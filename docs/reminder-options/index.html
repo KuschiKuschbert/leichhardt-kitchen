@@ -133,11 +133,6 @@ body:has(#simulator[hidden]) #add-line-dock{display:none}
 #made-today[aria-pressed=true]{font-weight:700}
 #new-line-fields:has(#made-today:not([hidden]))>div{justify-content:flex-start}
 #notice .undo-link{min-height:44px;padding:0 .5rem;border:0;background:transparent;color:var(--ink);font:inherit;text-decoration:underline;cursor:pointer}
-#notice time{white-space:nowrap}
-#notice .recheck-actions{display:flex;align-items:center;flex-wrap:wrap;gap:0 .35rem}
-#notice .recheck-actions .undo-link{padding:0 .2rem;white-space:nowrap}
-.kb-preview .kb-work .nb-row:has(>#notice .recheck-actions){display:grid;grid-template-columns:auto minmax(0,1fr) auto}
-.kb-preview .kb-work .nb-row>#notice:has(.recheck-actions){grid-column:2/-1;margin:.1rem 0 .2rem;padding:.25rem .5rem;font:600 .875rem/1.35 var(--body)}
 .kb-work .nb-row:has(#notice){background:var(--surface-reference,#f2efe8)}
 .kb-history li:has(.kb-prep-more){flex-wrap:wrap}
 </style><style>/* The Kitchen Book's notebook and ping inbox, scoped to the synthetic service preview.
@@ -1518,11 +1513,10 @@ window.kitchenCouncil = {
     let entries=rechecksByLedger.get(log);
     if(!entries){entries=[];rechecksByLedger.set(log,entries);}
     const on=D.add(date,1);
-    const existing=entries.find(r=>r.batchId===batch.id && r.on===on);
-    if(existing)return {entry:existing,created:false};
+    if(entries.some(r=>r.batchId===batch.id && r.on===on))return null;
     const entry={batchId:batch.id,on,seenAt:''};
     entries.push(entry);
-    return {entry,created:true};
+    return entry;
   }
   function dueRechecks(id) {
     return (rechecksByLedger.get(log)||[]).filter(r=>
@@ -1737,10 +1731,10 @@ window.kitchenCouncil = {
   $('new-prep-date').oninput=()=>{
     if(prepDraft)$('made-today').setAttribute('aria-pressed',String($('new-prep-date').value===prepDraft.day));
   };
-  function revealPrepLine(line,text,{closeExpiry=true,undoLine=false,recheck=null}={}) {
+  function revealPrepLine(line,text,{closeExpiry=true,undoLine=false,addedRecheck=null}={}) {
     message=text;
     if(closeExpiry){detail='';if(design==='D')foldState.set('D/expiry',false);}
-    addReceipt={id:line.id,message,ledger:log,undoLine,recheck,undo:undoLine||recheck?.created};
+    addReceipt={id:line.id,message,ledger:log,undoLine,addedRecheck,undo:undoLine||!!addedRecheck};
     draw();
     const box=$('surface').querySelector('[data-prep-id="'+line.id+'"]');
     if(box){box.focus({preventScroll:true});box.closest('.nb-row').scrollIntoView({block:'center',inline:'nearest'});}
@@ -1756,17 +1750,9 @@ window.kitchenCouncil = {
     const line=existing || {id:'local-'+(extraLines.length+1),name,date,made:'',storage:'unknown',useBy:''};
     line.confirmAtTick=true;
     if(!existing)extraLines.push(line);
-    let text=name+(existing?' already on today’s ':' added to ')+model.section+' Prep.';
-    const recheck=scheduleRecheck(source);
-    if(recheck){
-      recheck.label=tag(model.batches.findIndex(b=>b.id===source.id));
-      recheck.when=D.format(recheck.entry.on).replace(/,/g,'');
-      recheck.prefix=(existing?'Already on '+model.section+' Prep':model.section+' Prep added')+' · '+recheck.label+' recheck ';
-      text=recheck.prefix+recheck.when;
-    }else if(source && canRecord(source)) {
-      text+=' Next-day recheck falls outside the preview calendar.';
-    }
-    revealPrepLine(line,text,{undoLine:!existing,recheck});
+    const text=name+(existing?' already on today’s ':' added to ')+model.section+' Prep.';
+    const addedRecheck=scheduleRecheck(source);
+    revealPrepLine(line,text,{undoLine:!existing,addedRecheck});
   }
   for (const p of D.presets) $('case').add(new Option(p.title,p.id));
   function reset(p, anchor, keepSections=false) {
@@ -1779,17 +1765,10 @@ window.kitchenCouncil = {
     detail=''; cover=false; bellOpened=false; bellDismissed=false; message='';
     draw();
   }
-  function switchDay(value,recheckId='') {
+  function switchDay(value) {
     if (!value || !Number.isFinite(D.difference(value,model.start)) || value<'1900-01-01' || value>'2099-12-31') return;
-    date=value; detail=recheckId; bellOpened=false; bellDismissed=false; message='';
-    if(recheckId && design==='D')foldState.set('D/expiry',true);
+    date=value; detail=''; bellOpened=false; bellDismissed=false; message='';
     draw();
-    if(recheckId){
-      const row=$('surface').querySelector('[data-action="inspect"][data-id="'+recheckId+'"]');
-      if(!row)return;
-      for(let fold=row.closest('details');fold;fold=fold.parentElement?.closest('details'))fold.open=true;
-      row.focus({preventScroll:true});row.scrollIntoView({block:'center',inline:'nearest'});
-    }
   }
   function tag(i) {return 'Batch ' + (i<26 ? String.fromCharCode(65+i) : String(i+1));}
   function batchName(b) {
@@ -1877,31 +1856,15 @@ window.kitchenCouncil = {
     const expiry=$('kb-expiry');
     if(addReceipt && (addReceipt.message!==message || addReceipt.ledger!==log))addReceipt=null;
     const addedRow=addReceipt && $('surface').querySelector('[data-prep-id="'+addReceipt.id+'"]')?.closest('.nb-row');
-    if(addedRow)(addReceipt.recheck?addedRow:addedRow.querySelector('.nb-main')).append(notice);
+    if(addedRow)addedRow.querySelector('.nb-main').append(notice);
     else if(expiry?.open) $('kb-expiry-summary').after(notice);
     else if(notice.previousElementSibling!==$('surface')) $('surface').after(notice);
     notice.textContent=message;
-    let checkActions=null;
-    if(addedRow && addReceipt.recheck){
-      const {entry,prefix,when,label}=addReceipt.recheck;
-      const time=el('time',when);time.dateTime=entry.on;
-      notice.replaceChildren(document.createTextNode(prefix),time);
-      checkActions=el('span','');checkActions.className='recheck-actions';
-      const view=el('button','View recheck');view.type='button';view.dataset.action='view-recheck';view.className='undo-link';
-      view.title='Preview this tub on the recheck date';
-      const item=model.batches.find(b=>b.id===entry.batchId);
-      view.setAttribute('aria-label','View recheck for '+item.name+', '+label+', '+when);
-      checkActions.append(view);notice.append(checkActions);
-    }
     if(addedRow && addReceipt.undo){
-      const undo=el('button',addReceipt.undoLine?'Undo':'Undo recheck');
-      undo.type='button';undo.dataset.action='undo-prep-more';undo.className='undo-link';
-      const entry=addReceipt.recheck?.entry;
-      const label=entry ? tag(model.batches.findIndex(b=>b.id===entry.batchId)) : '';
-      undo.setAttribute('aria-label',addReceipt.undoLine?'Undo adding '+extraLines.at(-1).name+' to Prep':'Undo recheck for '+label);
-      const wrap=el('span','');wrap.dataset.undoPrep='';
-      if(!checkActions)wrap.append(' · ');
-      wrap.append(undo);(checkActions||notice).append(wrap);
+      const undo=el('button','Undo');undo.type='button';undo.dataset.action='undo-prep-more';undo.className='undo-link';
+      const item=extraLines.find(line=>line.id===addReceipt.id);
+      undo.setAttribute('aria-label','Undo Prep more for '+item.name);
+      const wrap=el('span','');wrap.dataset.undoPrep='';wrap.append(' · ',undo);notice.append(wrap);
     }
     if(noticePrepMore && (noticePrepMore.section!==model.section || noticePrepMore.entryDay!==date ||
       !noticeWasteDay || !message || (noticePrepMore.message && noticePrepMore.message!==message)))noticePrepMore=null;
@@ -1917,31 +1880,24 @@ window.kitchenCouncil = {
     if(!$('wastage').hidden)renderWaste();
   }
   notice.addEventListener('click',e=>{
-    if(e.target.closest('[data-action="view-recheck"]')){
-      e.stopPropagation();
-      const entry=addReceipt?.recheck?.entry;
-      if(!entry || addReceipt.ledger!==log)return;
-      window.PreviewInteractions.guardRepeatTap(e);
-      switchDay(entry.on,entry.batchId);return;
-    }
     if(e.target.closest('[data-action="undo-prep-more"]')){
       e.stopPropagation();
       if(!addReceipt?.undo || addReceipt.ledger!==log)return;
-      const {undoLine,recheck}=addReceipt, line=extraLines.at(-1);
+      const {undoLine,addedRecheck}=addReceipt, line=extraLines.at(-1);
       if(undoLine && (line?.id!==addReceipt.id || line.date!==date || prepTicks.has(prepKey(line.id)) ||
         model.batches.some(b=>b.id===line.id)))return;
       window.PreviewInteractions.guardRepeatTap(e);
       if(undoLine)extraLines.pop();
-      if(recheck?.created)rechecksByLedger.set(log,rechecksByLedger.get(log).filter(r=>r!==recheck.entry));
+      if(addedRecheck)rechecksByLedger.set(log,rechecksByLedger.get(log).filter(r=>r!==addedRecheck));
       addReceipt=null;
-      message=undoLine?line.name+' removed from today’s Prep list.':'Recheck removed. The existing prep job stays on the list.';
+      message=undoLine?line.name+' removed from today’s Prep list.':'Prep more undone. The existing job stays on the list.';
       draw();($('kb-expiry-summary')||$('add-preview-line')).focus();return;
     }
     if(!e.target.closest('[data-action="prep-more"]')||!noticePrepMore)return;
     e.stopPropagation();startPrepMore(noticePrepMore.name,e);
   });
   document.addEventListener('click',e=>{
-    if(!addReceipt?.undo || e.target.closest('[data-action="undo-prep-more"],[data-action="view-recheck"]'))return;
+    if(!addReceipt?.undo || e.target.closest('[data-action="undo-prep-more"]'))return;
     addReceipt.undo=false;
     notice.querySelector('[data-undo-prep]')?.remove();
   },true);
