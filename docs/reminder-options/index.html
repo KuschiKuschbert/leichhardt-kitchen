@@ -125,6 +125,12 @@ body:has(#simulator[hidden]) #add-line-dock{display:none}
 }
 .new-line-fields>div{display:flex;flex-direction:column;justify-content:flex-end}
 .new-line-fields>div:first-child{grid-column:1/-1}
+#made-today:not([hidden]){align-self:flex-start;min-height:44px;padding:0 .25rem;border:0;background:transparent;color:var(--ink);font-weight:600;text-decoration:underline;cursor:pointer}
+#made-today[aria-pressed=true]{font-weight:700}
+#new-line-fields:has(#made-today:not([hidden]))>div{justify-content:flex-start}
+#notice .prep-more-link{min-height:44px;padding:0 .5rem;border:0;background:transparent;color:var(--ink);font:inherit;text-decoration:underline;cursor:pointer}
+.kb-work .nb-row:has(#notice){background:var(--surface-reference,#f2efe8)}
+.kb-history li:has(.kb-prep-more){flex-wrap:wrap}
 </style><style>/* The Kitchen Book's notebook and ping inbox, scoped to the synthetic service preview.
    Source proportions: css/app.css .nb-page, .nb-ph, .nb-row, the 360–479px Prep rules,
    section bar .nb-hbar, .nt-i and .ux-modal.nt.nt-board .nt-head. */
@@ -383,14 +389,14 @@ body:has(#simulator[hidden]) #add-line-dock{display:none}
 .pw-choice input:checked + .pw-choice-body { background:var(--ink); color:var(--paper); }
 .pw-choice input:focus-visible + .pw-choice-body { outline:3px solid var(--accent); outline-offset:2px; }
 .pw-choice strong { font-size:.9375rem; font-weight:600; }
-.pw-choice small,.pw-final-choices small { font:400 .8rem/1.2 var(--body); }
+.pw-choice small { font:400 .8rem/1.2 var(--body); }
 .pw-units .pw-choice-body { min-width:44px; padding:4px 12px; border-radius:999px; text-align:center; }
 .pw-reasons .pw-choice-body { min-height:52px; }.pw-reasons .pw-choice strong { font-weight:700; }
-.pw-final-choices { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
-.pw-final-choices button { display:flex; flex-direction:column; align-items:flex-start; justify-content:center; min-height:60px; padding:8px 11px; border:1.5px solid var(--accent-ink); border-radius:8px; background:var(--paper); color:var(--ink); line-height:1.2; text-align:left; }
-.pw-final-choices button:focus-visible,.pw-final-choices button:hover { background:#fff1e6; }
-.pw-final-choices strong { margin-bottom:3px; font:700 .97rem/1.15 var(--body); }
-.pw-actions { display:flex; margin-top:10px; }.pw-cancel { width:100%; min-height:44px; border:1.5px solid var(--ink); border-radius:8px; background:var(--paper); font-weight:600; }
+.pw-consequence { margin:12px 0 4px; font-size:.9375rem; }
+.pw-actions { display:flex; gap:8px; margin-top:10px; }
+.pw-actions button { min-height:44px; flex:1; padding:7px 12px; border:1.5px solid var(--ink); border-radius:8px; background:var(--paper); font-weight:600; }
+.pw-actions .pw-save { border-color:var(--accent-ink); background:var(--accent-ink); color:white; }
+.pw-actions .pw-save:hover { border-color:var(--ink); background:var(--ink); }
 .pw-form-status:empty { display:none; }.pw-form-status,.pw-offline { margin:5px 0 0; border-left:3px solid var(--accent); background:#fff1e6; padding:5px 10px; font-weight:600; }
 .pw-offline { margin-bottom:9px; }
 .pw-sheet { max-width:46rem; margin:0 auto; padding:0 16px 16px; background:var(--surface-paper); border:1.5px solid var(--surface-work-edge); border-radius:10px; color:var(--ink); }
@@ -411,7 +417,6 @@ body:has(#simulator[hidden]) #add-line-dock{display:none}
 }
 @media(max-width:355px){
   .pw-units { gap:3px; }.pw-units .pw-choice-body { padding-inline:7px; }.pw-reasons { grid-template-columns:1fr 1fr; }
-  .pw-final-choices { grid-template-columns:1fr; }
 }
 </style>
 
@@ -500,9 +505,9 @@ body:has(#simulator[hidden]) #add-line-dock{display:none}
     <label for="new-item">Prep item</label>
     <input type="text" id="new-item" name="item" autofocus required maxlength="160" autocomplete="off" aria-describedby="new-item-hint" placeholder="Write a new line…">
     <p class="hint" id="new-item-hint">Try pumpkin soup, cracked eggs or cooked rice.</p>
-    <div class="new-line-fields">
-      <div><label for="new-storage">Storage</label><select id="new-storage" name="storage"><option value="unknown">Check storage</option><option value="fridge">Refrigerator</option><option value="vac">Vacuum packed</option></select></div>
-      <div><label for="new-prep-date">Actual prep date <small>(leave blank if unknown)</small></label><input type="date" id="new-prep-date" name="made" min="1900-01-01" max="2099-12-31"></div>
+    <div class="new-line-fields" id="new-line-fields">
+      <div><label for="new-storage">Storage</label><select id="new-storage" name="storage"><option value="" disabled hidden>Choose storage</option><option value="unknown" selected>Check storage</option><option value="fridge">Refrigerator</option><option value="vac">Vacuum packed</option></select></div>
+      <div><label for="new-prep-date">Actual prep date <small>(leave blank if unknown)</small></label><input type="date" id="new-prep-date" name="made" min="1900-01-01" max="2099-12-31"><button type="button" id="made-today" aria-pressed="false" hidden>Made today</button></div>
       <div><label for="new-useby">Original package use-by <small>(optional)</small></label><input type="date" id="new-useby" name="useBy" min="1900-01-01" max="2099-12-31"></div>
     </div>
     <div id="repeat-prep" hidden></div>
@@ -512,6 +517,33 @@ body:has(#simulator[hidden]) #add-line-dock{display:none}
 <footer class="site-foot">Leichhardt Kitchen Book · Reminder preview</footer>
 <nav class="tabbar" aria-label="Main"><a aria-disabled="true" title="Outside this Prep preview"><svg width="26" height="26" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="32" cy="32" r="22"></circle><circle cx="32" cy="32" r="13" stroke-dasharray="4 5"></circle><path d="M6 14v14M10 14v14M14 14v14M6 28h8M10 28v22"></path><path d="M58 14c-3 2-5 6-5 11v3h5v22"></path></svg><span>Recipes</span></a><a href="#simulator" aria-current="page"><svg width="26" height="26" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="12" y="10" width="40" height="48" rx="5"></rect><path d="M24 10V7h16v3"></path><path d="M20 24l3 3 5-6M20 38l3 3 5-6"></path><path d="M34 25h12M34 39h12"></path></svg><span>Prep</span></a><a aria-disabled="true" title="Outside this Prep preview"><svg width="26" height="26" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 20l24-12 24 12v26L32 58 8 46z"></path><path d="M8 20l24 12 24-12M32 32v26"></path><path d="M20 14l24 12"></path></svg><span>Orders</span></a><a href="#wastage"><svg width="26" height="26" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 18h44"></path><path d="M25 18v-6h14v6"></path><path d="M15 18l3 38h28l3-38"></path><path d="M27 28v18M37 28v18"></path></svg><span>Wastage</span></a><a aria-disabled="true" title="Outside this Prep preview"><svg width="26" height="26" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 22h40"></path><path d="M42 14l8 8-8 8"></path><path d="M54 42H14"></path><path d="M22 34l-8 8 8 8"></path></svg><span>Transfers</span></a><a aria-disabled="true" title="Outside this Prep preview"><svg width="26" height="26" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 28h18l6 28H18zM28 28V16h10v12M28 16V9h17M38 9v7h8"></path><path d="m25 42 5 5 10-11M50 22v8M46 26h8"></path></svg><span>Cleaning</span></a></nav>
 <script id="font-licences" type="application/json">{"OFL-barlow-condensed.txt": "Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttp://scripts.sil.org/OFL\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.\n", "OFL-barlow.txt": "Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttp://scripts.sil.org/OFL\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.\n", "OFL-caveat.txt": "Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttp://scripts.sil.org/OFL\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.\n"}</script>
+<script>
+(() => {
+  'use strict';
+  // Guard the same screen position briefly when a tap replaces the controls under it.
+  function guardRepeatTap(activation) {
+    if (!activation?.detail) return;
+    const controller = new AbortController();
+    const options = {capture: true, signal: controller.signal};
+    function guard(event) {
+      if (event.type === 'click' && !event.detail) return;
+      const distance = Math.hypot(event.clientX - activation.clientX, event.clientY - activation.clientY);
+      if (distance > 16) {
+        controller.abort();
+        return;
+      }
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+    window.addEventListener('pointerdown', guard, options);
+    window.addEventListener('click', guard, options);
+    window.setTimeout(() => controller.abort(), 500);
+  }
+
+  window.PreviewInteractions = Object.freeze({guardRepeatTap});
+})();
+
+</script>
 <script>
 // Synthetic section work. The food rules come from Food Acceptance Chart v2.0, page 1.
 (() => {
@@ -771,9 +803,10 @@ body:has(#simulator[hidden]) #add-line-dock{display:none}
     ];
     if (b.tag) lines.unshift(['Batch label', b.tag]);
     if (item.due && item.state !== 'review' && item.state !== 'blocked') lines.push(['Check date', dateText(item.due)]);
-    const controls = item.pending ? '<p class="kb-queued" role="status">Outcome waiting to sync. This check stays visible until it is saved.</p>' :
+    const more = action('prep-more','Prep more',b.id,'kb-flat kb-prep-more');
+    const controls = item.pending ? '<p class="kb-queued" role="status">Outcome waiting to sync. This check stays visible until it is saved.</p>' + more :
       '<div class="kb-actions">' + (item.type === 'quality' ? action('quality-checked', 'Quality checked', b.id, 'kb-primary') : '') +
-      (item.state === 'blocked' ? '' : action('used', 'Already used up', b.id)) + action('discarded', 'Discarded', b.id) + '</div>';
+      (item.state === 'blocked' ? '' : action('used', 'Already used up', b.id)) + action('discarded', 'Discarded', b.id) + more + '</div>';
     return '<section class="ps-standard kb-detail" aria-label="Batch detail"><div class="kb-detailhead"><span>' + icon('label') + ' Batch detail</span>' +
       action('close-detail', 'Close', null, 'kb-flat') + '</div><h4>' + escape(b.name) + '</h4><dl>' +
       lines.map(x => '<div><dt>' + x[0] + '</dt><dd>' + escape(x[1]) + '</dd></div>').join('') + '</dl><p class="kb-advice">' + escape(prompt) + '</p>' +
@@ -784,7 +817,7 @@ body:has(#simulator[hidden]) #add-line-dock{display:none}
     if (!items.length) return '';
     return '<details class="a-details kb-fold kb-closed"><summary>' + icon('check') + ' Closed batches <span>' + items.length + '</span></summary>' +
       '<ul class="kb-history">' + items.map(({batch: b}) => '<li><div><b>' + escape(b.name) + '</b><small>' + escape([b.tag, dateText(b.made)].filter(Boolean).join(' · ')) + '</small></div><span>' +
-      escape(outcomes[b.id]) + '</span></li>').join('') + '</ul></details>';
+      escape(outcomes[b.id]) + '</span>' + (String(outcomes[b.id]).startsWith('Discarded') ? action('prep-more','Prep more',b.id,'kb-flat kb-prep-more') : '') + '</li>').join('') + '</ul></details>';
   }
   function later(list, activeId) {
     if (!list.length) return '';
@@ -875,9 +908,10 @@ body:has(#simulator[hidden]) #add-line-dock{display:none}
     const known = i.due && i.state !== 'review' && i.state !== 'blocked';
     const facts = (opened(b) ? 'Opened ' : 'Prepared ') + date + (known ? ' · ' + deadlineName(i) + ' ' + shortDate(i.due) : '');
     const evidence = [['Chart category',b.category],['Storage',b.storage],['Prep tick',b.tick && dateText(b.tick)],['Package use-by',b.useBy && shortDate(b.useBy)],['Chart instruction',i.rule]];
-    const result = i.pending ? '<p class="kb-queued" role="status">Outcome waiting to sync. This check stays open.</p>' :
+    const more = action('prep-more','Prep more',b.id,'kb-flat kb-prep-more');
+    const result = i.pending ? '<p class="kb-queued" role="status">Outcome waiting to sync. This check stays open.</p>' + more :
       '<div class="kb-actions">' + (i.type === 'quality' ? action('quality-checked','Quality checked',b.id,'kb-primary') : '') +
-      (i.state === 'blocked' ? '' : action('used','Already used up',b.id)) + action('discarded','Discarded',b.id) + '</div>';
+      (i.state === 'blocked' ? '' : action('used','Already used up',b.id)) + action('discarded','Discarded',b.id) + more + '</div>';
     return '<section id="kb-batch-detail" class="kb-detail kb-inline-detail" aria-label="' + escape('Batch details for ' + b.name + ' ' + (b.tag || '')) + '">' +
       '<div class="kb-detailhead"><strong>' + escape(facts) + '</strong>' + action('close-detail','Close',null,'kb-flat') + '</div>' +
       '<p class="kb-advice">' + escape(compactInstructions(i)) + '</p>' + result +
@@ -1014,7 +1048,7 @@ window.kitchenCouncil = {
       </a>
       <p>One row on Prep counts the checks. Open it to see the three most urgent batches. Tap a batch for its dates and actions, or close the row to carry on prepping.</p>
       <p><a href="#busy-prep">Try a busy shift · 14 jobs, 12 checks</a></p>
-      <p><a href="#stock-and-waste">Try repeat prep and Wastage with two tubs</a></p>
+      <p><a href="#top-up-and-waste">Try discarding a tub and prepping more</a></p>
     </article>
   </div>
   <div class="compare-evidence">
@@ -1027,7 +1061,8 @@ window.kitchenCouncil = {
     </details>
     <details class="settings-fold"><summary>How this fits the existing app</summary>
       <p><strong>Prep and the chart.</strong> The Prep tick records when someone ticked the line. A late tick needs the actual date from the tub. The matcher can suggest a category. Each batch still needs its own identity, storage method and any earlier package use-by. Add a line lets you try three example category matches.</p>
-      <p><strong>Repeat prep and Wastage.</strong> Adding the same item offers due batches from the section. Select a tub only if it was used up. Leaving it unticked keeps its check open. A discard records the measured amount and unit on the example kitchen day. Logging part keeps the original check date. Logging the rest closes the batch. There is a single Wastage entry for each confirmed discard.</p>
+      <p><strong>Discarded.</strong> Enter the amount left in the selected tub. Log wastage closes its check and puts that amount on the section’s Wastage sheet for the day it was discarded.</p>
+      <p><strong>Prep more.</strong> Tap it on a batch or its discard confirmation. Kitchen Book opens today’s unfinished job for that food in the section or adds one with Undo. When the new tub is ready, tick the job, choose its storage and use Made today or enter its actual prep date. An earlier tub keeps its original deadline.</p>
       <p><strong>Section checks and pings.</strong> Existing stock rotation and label checks provide a place for this work. Kitchen Book currently addresses pings to everyone or one person. Delivery to the section covering a shift, across devices, would need new routing and a durable record of who checked each batch.</p>
       <p><strong>Dates and connection.</strong> The kitchen date changes at Brisbane midnight. The daily 4 am PIN lock is a separate event. The example holds an offline outcome until you reconnect. Live delivery, restart recovery and two-device acknowledgements still need integration testing.</p>
       <p>Scenario controls use sample batches. Resetting the example clears its work. A saved design decision stays in this browser and can be copied or downloaded.</p>
@@ -1133,12 +1168,12 @@ window.kitchenCouncil = {
     host.replaceChildren(field); host.hidden = false;
     if (oldFocus) rows.find(row => row.id === oldFocus)?.input.focus({preventScroll:true});
   }
-  window.PreviewRepeatPrep = Object.freeze({render,selectedIds,reset});
+  window.PreviewRepeatPrep = Object.freeze({render,selectedIds,reset,normalizeName:normal});
 })();
 
 </script>
 <script>
-// Local Wastage preview. The caller owns all records and decides when a batch closes.
+// Local Wastage preview. The caller records the measured discard and closes its batch.
 (() => {
   'use strict';
   const units = ['g', 'kg', 'L', 'portions', 'pieces'];
@@ -1191,26 +1226,6 @@ window.kitchenCouncil = {
     return amount > 0 && amount < 100000 ? amount : NaN;
   }
 
-  // A second tap at the submit position can hit a different control once the sheet closes.
-  function guardRepeatTap(submitEvent) {
-    if (!submitEvent.detail) return;
-    const controller = new AbortController();
-    const options = {capture: true, signal: controller.signal};
-    function guard(event) {
-      if (event.type === 'click' && !event.detail) return;
-      const distance = Math.hypot(event.clientX - submitEvent.clientX, event.clientY - submitEvent.clientY);
-      if (distance > 16) {
-        controller.abort();
-        return;
-      }
-      event.preventDefault();
-      event.stopImmediatePropagation();
-    }
-    window.addEventListener('pointerdown', guard, options);
-    window.addEventListener('click', guard, options);
-    window.setTimeout(() => controller.abort(), 500);
-  }
-
   function open(settings) {
     if (active?.open) {
       active.focus();
@@ -1230,7 +1245,7 @@ window.kitchenCouncil = {
     target.append(node('strong', batchName), node('span', batchLabel), node('small', section + ' · ' + dateLabel(date)));
     const form = node('form');
     form.id = 'waste-discard-form';
-    const amountLabel = node('label', 'Actual amount discarded', 'pw-label');
+    const amountLabel = node('label', 'Amount remaining to discard', 'pw-label');
     amountLabel.htmlFor = 'waste-amount';
     const amount = node('input');
     amount.id = 'waste-amount';
@@ -1241,39 +1256,30 @@ window.kitchenCouncil = {
     amount.maxLength = 8;
     amount.required = true;
     amount.autofocus = true;
-    amount.placeholder = 'Weigh or count this discard';
+    amount.placeholder = 'Weigh or count the remainder';
     const unit = options('Unit', 'waste-unit', units.map(key => [key, key]), defaultUnit, 'pw-units');
     const reason = options('Reason', 'waste-reason', reasons, defaultReason, 'pw-reasons');
-    const remains = node('fieldset', null, 'pw-field pw-outcome-choice');
-    remains.append(node('legend', 'Any left in this batch?'));
-    const choices = node('div', null, 'pw-final-choices');
-    const whole = node('button');
-    whole.type = 'button';
-    whole.id = 'waste-log-whole';
-    whole.dataset.wasteRemains = 'whole';
-    const action = settings.offline ? 'Queue' : 'Log';
-    whole.append(node('strong', action + ' wastage · close batch'), node('small', 'No food remains in this batch.'));
-    const part = node('button');
-    part.type = 'button';
-    part.id = 'waste-log-partial';
-    part.dataset.wasteRemains = 'partial';
-    part.append(node('strong', action + ' part · keep check open'), node('small', 'Some food remains in this batch.'));
-    choices.append(whole, part);
-    remains.append(choices);
+    const consequence = node('p', 'Logging the measured remainder closes the expiry check for this batch.', 'pw-consequence');
+    consequence.id = 'waste-close-note';
+    const save = node('button', 'Log wastage', 'pw-save');
+    save.type = 'submit';
+    save.id = 'waste-log-whole';
+    save.setAttribute('aria-describedby', consequence.id);
     const status = node('p', '', 'pw-form-status');
     status.setAttribute('role', 'status');
     const actions = node('div', null, 'pw-actions');
     const cancel = node('button', 'Cancel', 'pw-cancel');
     cancel.type = 'button';
-    actions.append(cancel);
-    form.append(amountLabel, amount, unit, reason, remains, status, actions);
+    actions.append(save, cancel);
+    form.append(amountLabel, amount, unit, reason, consequence, status, actions);
     dialog.append(grip, heading, target);
-    if (settings.offline) dialog.append(node('p', 'Offline · This entry will be queued until you reconnect.', 'pw-offline'));
+    if (settings.offline) dialog.append(node('p', 'Offline · The entry and batch closure will be queued until you reconnect.', 'pw-offline'));
     dialog.append(form);
     document.body.append(dialog);
     active = dialog;
     let done = false;
     let checkedLargeAmount = '';
+    let saveClick = null;
     function finish(value) {
       if (done) return;
       done = true;
@@ -1286,14 +1292,18 @@ window.kitchenCouncil = {
     form.addEventListener('input', () => {
       amount.setCustomValidity('');
       checkedLargeAmount = '';
+      saveClick = null;
       status.textContent = '';
+    });
+    save.addEventListener('click', event => { saveClick = event; });
+    form.addEventListener('keydown', event => {
+      if (event.key === 'Enter' && event.repeat) event.preventDefault();
     });
     form.addEventListener('submit', event => {
       event.preventDefault();
-      status.textContent = 'Choose how much of this batch remains to log the discard.';
-    });
-    function log(remainder, event) {
-      if (!form.reportValidity()) return;
+      const click = saveClick;
+      saveClick = null;
+      if (done || !form.reportValidity()) return;
       const quantity = parsedAmount(amount.value);
       if (!Number.isFinite(quantity)) {
         amount.setCustomValidity('Enter an amount greater than zero and below 100,000.');
@@ -1305,17 +1315,14 @@ window.kitchenCouncil = {
       const chosenReason = data.get('waste-reason');
       if (!units.includes(chosenUnit) || !reasonNames.has(chosenReason)) return;
       const key = quantity + ' ' + chosenUnit;
-      const confirmation = key + '/' + remainder;
-      if (quantity > bigAmount[chosenUnit] && confirmation !== checkedLargeAmount) {
-        checkedLargeAmount = confirmation;
-        status.textContent = 'Check the unit for ' + key + '. Choose the same action again to confirm this amount.';
+      if (quantity > bigAmount[chosenUnit] && key !== checkedLargeAmount) {
+        checkedLargeAmount = key;
+        status.textContent = 'Check the unit for ' + key + '. Choose Log wastage again to confirm this amount.';
         return;
       }
-      guardRepeatTap(event);
-      finish({ amount: quantity, unit: chosenUnit, reason: chosenReason, partial: remainder === 'partial' });
-    }
-    whole.addEventListener('click', event => log('whole', event));
-    part.addEventListener('click', event => log('partial', event));
+      window.PreviewInteractions.guardRepeatTap(click);
+      finish({ amount: quantity, unit: chosenUnit, reason: chosenReason });
+    });
     cancel.addEventListener('click', () => finish());
     dialog.addEventListener('cancel', event => { event.preventDefault(); finish(); });
     dialog.addEventListener('close', () => finish());
@@ -1393,7 +1400,7 @@ window.kitchenCouncil = {
         if (reasonNames.has(item.reason)) reason.append(node('i', null, 'pw-colour-' + item.reason));
         reason.append(document.createTextNode(reasonNames.get(item.reason) || 'Reason unconfirmed'));
         meta.append(reason, document.createTextNode(' · ' + [item.section, item.tag].filter(Boolean).join(' · ')));
-        const note = node('p', item.partial ? 'Partial discard · Some remains in this batch.' : 'Whole batch · No food remains.', 'pw-outcome');
+        const note = node('p', item.pending ? 'Remainder discarded · Batch closure waiting to sync.' : 'Remainder discarded · Batch closed.', 'pw-outcome');
         row.append(lead, meta, note);
         list.append(row);
       }
@@ -1411,7 +1418,7 @@ window.kitchenCouncil = {
   const D = window.PreviewDates, $ = id => document.getElementById(id);
   const optNames = {A:'On the Prep list', B:'Expiry check', C:'Shift bell', D:'Expiry check on Prep'};
   const key = 'kitchenbook.reminder-design-review.v1';
-  const currentRevision = 'stock-and-waste';
+  const currentRevision = 'top-up-and-waste';
   function earlierDesign(v) { return v?.design==='D' && v.revision!==currentRevision; }
   const el = (tag, text) => { const node = document.createElement(tag); node.textContent = text; return node; };
   let base, model, date, design = 'B', detail = '', cover = false, offline = false;
@@ -1422,17 +1429,14 @@ window.kitchenCouncil = {
   const extraLines = [];
   const operations = new Map();
   let addReceipt = null;
+  let prepDraft = null, noticePrepMore = null;
   let sheetDay = '', noticeWasteDay = '';
   let operationNumber = 0;
   function queuedFor(batchId) {
     return Array.from(operations.values()).some(op=>op.ledger===log && op.queued && op.batchId===batchId);
   }
   function batchInStock(batch) {
-    if(!batch || batch.tick>date)return false;
-    if(batch.id!==undone && !suppressed.has(batch.id))return true;
-    // A recorded part-discard confirms physical stock independently of the Prep tick.
-    return Array.from(operations.values()).some(op=>
-      op.ledger===log && op.batchId===batch.id && op.entry?.partial && op.at<=date);
+    return !!batch && batch.tick<=date && batch.id!==undone && !suppressed.has(batch.id);
   }
   function canRecord(batch) {
     return batchInStock(batch) && !log[batch.id] && !queuedFor(batch.id) &&
@@ -1450,7 +1454,7 @@ window.kitchenCouncil = {
   function applyOperation(op) {
     op.queued=false;
     if(op.entry)op.entry.pending=false;
-    if(!op.entry?.partial)op.ledger[op.batchId]={at:op.at,outcome:op.outcome};
+    op.ledger[op.batchId]={at:op.at,outcome:op.outcome};
   }
   function wasteEntries() {
     return Array.from(operations.values(),op=>op.entry).filter(Boolean);
@@ -1460,6 +1464,7 @@ window.kitchenCouncil = {
     window.PreviewWastage.render(wasteEntries(),sheetDay);
   }
   function renderRepeat(){
+    if(prepDraft){window.PreviewRepeatPrep.reset($('repeat-prep'));return;}
     const candidates=exampleBatches().flatMap((b,i)=>{
       const state=D.state(b,date);
       return canRecord(b) && (state==='due'||state==='overdue')
@@ -1468,7 +1473,10 @@ window.kitchenCouncil = {
     window.PreviewRepeatPrep.render({host:$('repeat-prep'),name:$('new-item').value,candidates});
   }
   $('new-item').addEventListener('input',renderRepeat);
-  $('add-line-dialog').addEventListener('close',()=>window.PreviewRepeatPrep.reset($('repeat-prep')));
+  $('add-line-dialog').addEventListener('close',()=>{
+    if($('add-line-dialog').open)return;
+    prepDraft=null;window.PreviewRepeatPrep.reset($('repeat-prep'));
+  });
   $('waste-date').onchange=e=>{
     if(e.target.validity.valid && e.target.value){sheetDay=e.target.value;renderWaste();}
   };
@@ -1484,7 +1492,8 @@ window.kitchenCouncil = {
       onSubmit:value=>{
         if(ledger!==log || day!==date || !record(opId,batch,'Discarded · '+value.amount+' '+value.unit,value))return;
         detail='';noticeWasteDay=date;
-        const status=offline?'Wastage waiting to sync':value.partial?'Logged to Wastage · batch still open':'Logged to Wastage · batch closed';
+        noticePrepMore={section:model.section,name:batch.name,entryDay:date};
+        const status=offline?'Wastage and batch closure waiting to sync':'Logged to Wastage · batch closed';
         message=[batch.name,label,value.amount+' '+value.unit,status].join(' · ');
         draw();
         if(design==='D')focusNextExpiry();
@@ -1503,7 +1512,8 @@ window.kitchenCouncil = {
   function newBatch(line) {
     const storage = {fridge:'Refrigerator',vac:'Vacuum packed',unknown:'Unconfirmed'}[line.storage];
     const facts={id:line.id, name:line.name, tick:line.date, made:line.made, storage, useBy:line.useBy};
-    const normalized=line.name.toLowerCase().replace(/[^a-z ]/g,'').replace(/ +/g,' ').trim();
+    const normalized=line.confirmAtTick ? window.PreviewRepeatPrep.normalizeName(line.name) :
+      line.name.toLowerCase().replace(/[^a-z ]/g,'').replace(/ +/g,' ').trim();
     const matches={
       'pumpkin soup':{category:'Soups',fridge:3,vac:6},
       'cracked eggs':{category:'Fresh eggs out of shell',fridge:1},
@@ -1599,6 +1609,63 @@ window.kitchenCouncil = {
   }
   function prepKey(id) {
     return [base.id, model.start, date, model.section, id].join('/');
+  }
+  function openPrepSheet(line=null) {
+    const dialog=$('add-line-dialog');
+    if(dialog.open)return;
+    prepDraft=line ? {ledger:log,day:date,line} : null;
+    $('add-line-form').reset();window.PreviewRepeatPrep.reset($('repeat-prep'));
+    $('new-line-title').textContent=line?'Label the new batch':'Add to prep';
+    $('new-item').value=line?.name||'';$('new-item').readOnly=!!line;
+    $('new-item-hint').textContent=line ? 'Enter the actual prep date and storage. Copy any use-by from this tub’s original package.'
+      : 'Try pumpkin soup, cracked eggs or cooked rice.';
+    $('new-prep-date').max=date;
+    $('new-storage').required=!!line;
+    $('new-storage').options[0].hidden=!line;
+    $('new-storage').value=line?'':'unknown';
+    $('submit-add-line').textContent=line?'Confirm prep tick':'Add';
+    $('made-today').hidden=!line;
+    if(line){
+      $('new-prep-date').value=line.made||'';
+      $('new-useby').value=line.useBy||'';
+      if(line.storage!=='unknown')$('new-storage').value=line.storage;
+      $('made-today').textContent='Made today · '+D.format(date,{day:'numeric',month:'short'});
+      $('made-today').setAttribute('aria-pressed',String($('new-prep-date').value===date));
+    }
+    dialog.showModal();
+    (line?$('new-prep-date'):$('new-item')).focus();
+  }
+  $('made-today').onclick=()=>{
+    if(!prepDraft)return;
+    $('new-prep-date').value=prepDraft.day;$('made-today').setAttribute('aria-pressed','true');
+  };
+  $('new-prep-date').oninput=()=>{
+    if(prepDraft)$('made-today').setAttribute('aria-pressed',String($('new-prep-date').value===prepDraft.day));
+  };
+  function revealPrepLine(line,text,{closeExpiry=true,undo=false}={}) {
+    message=text;
+    if(closeExpiry){detail='';if(design==='D')foldState.set('D/expiry',false);}
+    addReceipt={id:line.id,message,ledger:log,undo};
+    draw();
+    const box=$('surface').querySelector('[data-prep-id="'+line.id+'"]');
+    if(box){box.focus({preventScroll:true});box.closest('.nb-row').scrollIntoView({block:'center',inline:'nearest'});}
+  }
+  function unfinishedPrep(name) {
+    const normalize=window.PreviewRepeatPrep.normalizeName;
+    return extraLines.find(line=>line.date===date && normalize(line.name)===normalize(name) &&
+      !prepTicks.has(prepKey(line.id)) && !model.batches.some(b=>b.id===line.id));
+  }
+  function startPrepMore(name,click) {
+    window.PreviewInteractions.guardRepeatTap(click);
+    const existing=unfinishedPrep(name);
+    if(existing){
+      existing.confirmAtTick=true;
+      revealPrepLine(existing,name+' is already on today’s '+model.section+' Prep list. Tick this line when the new batch is ready.');
+      return;
+    }
+    const line={id:'local-'+(extraLines.length+1),name,date,made:'',storage:'unknown',useBy:'',confirmAtTick:true};
+    extraLines.push(line);
+    revealPrepLine(line,name+' added to '+model.section+' Prep. Tick when the separate tub is ready to label.',{undo:true});
   }
   for (const p of D.presets) $('case').add(new Option(p.title,p.id));
   function reset(p, anchor, keepSections=false) {
@@ -1698,22 +1765,42 @@ window.kitchenCouncil = {
     else if(expiry?.open) $('kb-expiry-summary').after(notice);
     else if(notice.previousElementSibling!==$('surface')) $('surface').after(notice);
     notice.textContent=message;
+    if(addedRow && addReceipt.undo){
+      const undo=el('button','Undo');undo.type='button';undo.dataset.action='undo-prep-more';undo.className='prep-more-link';
+      undo.setAttribute('aria-label','Undo adding '+extraLines.at(-1).name+' to Prep');
+      notice.append(' · ',undo);
+    }
+    if(noticePrepMore && (noticePrepMore.section!==model.section || noticePrepMore.entryDay!==date ||
+      !noticeWasteDay || !message || (noticePrepMore.message && noticePrepMore.message!==message)))noticePrepMore=null;
     if(noticeWasteDay && /Wastage/i.test(message)){
       const link=el('a','View wastage');link.href='#wastage';link.dataset.wasteDay=noticeWasteDay;
       notice.append(' · ',link);
-    }
-    const selected=$('surface').querySelector('.kb-detail');
-    if(selected && detail){
-      const lastPart=Array.from(operations.values()).filter(op=>op.ledger===log && op.batchId===detail && op.entry?.partial && op.at<=date).at(-1);
-      if(lastPart){
-        const entry=lastPart.entry, line=el('p','Last part discarded · '+entry.amount+' '+entry.unit+' · '+D.format(entry.date)+(entry.pending?' · Waiting to sync':''));
-        line.className='kb-queued';
-        const link=el('a','View wastage');link.href='#wastage';link.dataset.wasteDay=entry.date;
-        line.append(' · ',link);selected.append(line);
+      if(noticePrepMore){
+        noticePrepMore.message=message;
+        const more=el('button','Prep more');more.type='button';more.dataset.action='prep-more';more.className='prep-more-link';
+        notice.append(' · ',more);
       }
     }
     if(!$('wastage').hidden)renderWaste();
   }
+  notice.addEventListener('click',e=>{
+    if(e.target.closest('[data-action="undo-prep-more"]')){
+      e.stopPropagation();
+      const line=extraLines.at(-1);
+      if(!addReceipt?.undo || addReceipt.ledger!==log || line?.id!==addReceipt.id ||
+        line.date!==date || prepTicks.has(prepKey(line.id)) || model.batches.some(b=>b.id===line.id))return;
+      window.PreviewInteractions.guardRepeatTap(e);
+      extraLines.pop();addReceipt=null;message=line.name+' removed from today’s Prep list.';
+      draw();($('kb-expiry-summary')||$('add-preview-line')).focus();return;
+    }
+    if(!e.target.closest('[data-action="prep-more"]')||!noticePrepMore)return;
+    e.stopPropagation();startPrepMore(noticePrepMore.name,e);
+  });
+  document.addEventListener('click',e=>{
+    if(!addReceipt?.undo || e.target.closest('[data-action="undo-prep-more"]'))return;
+    addReceipt.undo=false;
+    if(notice.querySelector('[data-action="undo-prep-more"]'))notice.textContent=message;
+  },true);
   document.addEventListener('click',e=>{
     const wasteLink=e.target.closest('a[href="#wastage"]');
     if(wasteLink){
@@ -1722,9 +1809,7 @@ window.kitchenCouncil = {
     }
     const tab=e.target.closest('[data-preview-section]');
     if(e.target.closest('#add-preview-line')){
-      const dialog=$('add-line-dialog');
-      $('add-line-form').reset();window.PreviewRepeatPrep.reset($('repeat-prep'));$('new-prep-date').max=date;
-      dialog.showModal();$('new-item').focus();return;
+      openPrepSheet();return;
     }
     if(e.target.closest('#close-add-line')){$('add-line-dialog').close();return;}
     if(tab){
@@ -1743,10 +1828,21 @@ window.kitchenCouncil = {
     if(e.target.id!=='add-line-form')return;
     e.preventDefault();
     if(!$('add-line-dialog').open)return;
+    if(prepDraft && (prepDraft.ledger!==log || prepDraft.day!==date)){$('add-line-dialog').close();return;}
+    if(!$('add-line-form').reportValidity())return;
     const name=$('new-item').value.trim();
     if(!name){$('new-item').focus();return;}
+    if(prepDraft){
+      const line=prepDraft.line;
+      if(!extraLines.includes(line) || line.date!==date || model.batches.some(b=>b.id===line.id)){
+        $('add-line-dialog').close();return;
+      }
+      line.made=$('new-prep-date').value;line.storage=$('new-storage').value;line.useBy=$('new-useby').value;
+      $('add-line-dialog').close();
+      completePrepLine(line);return;
+    }
     const line={id:'local-'+(extraLines.length+1),name,date,made:$('new-prep-date').value,
-      storage:$('new-storage').value,useBy:$('new-useby')?.value||''};
+      storage:$('new-storage').value,useBy:$('new-useby').value};
     renderRepeat();
     const used=window.PreviewRepeatPrep.selectedIds($('repeat-prep')).map(id=>exampleBatches().find(b=>b.id===id)).filter(canRecord);
     extraLines.push(line);
@@ -1756,14 +1852,7 @@ window.kitchenCouncil = {
     message+=used.length
       ? used.map(b=>tag(model.batches.findIndex(x=>x.id===b.id))).join(', ')+(offline?' · Used up, waiting to sync.':' · Recorded as used up.')
       : 'Tick the Prep line to create the batch check.';
-    addReceipt={id:line.id,message,ledger:log};
-    draw();
-    const first=$('surface').querySelector('[data-prep-id="'+line.id+'"]');
-    if(first){
-      const row=first.closest('.nb-row');
-      first.focus({preventScroll:true});
-      row.scrollIntoView({block:'center',inline:'nearest'});
-    }
+    revealPrepLine(line,message,{closeExpiry:false});
   });
   $('case').onchange=e=>reset(D.presets.find(p=>p.id===e.target.value));
   $('start').onchange=e=>{if(e.target.validity.valid&&e.target.value)reset(base,e.target.value);};
@@ -1772,7 +1861,7 @@ window.kitchenCouncil = {
   $('rail').onclick=e=>{const b=e.target.closest('[data-day]');if(b)switchDay(b.dataset.day);};
   $('layout').onchange=e=>{
     design=e.target.value;detail='';bellOpened=false;bellDismissed=false;message='';
-    if(location.hash.startsWith('#design-') || ['#busy-prep','#stock-and-waste'].includes(location.hash))history.replaceState(null,'','#simulator');
+    if(location.hash.startsWith('#design-') || ['#busy-prep','#stock-and-waste','#top-up-and-waste'].includes(location.hash))history.replaceState(null,'','#simulator');
     draw();
   };
   $('reset').onclick=()=>reset(base);
@@ -1817,23 +1906,32 @@ window.kitchenCouncil = {
       e.target.scrollIntoView({block:'center',inline:'nearest'});
     }
   });
+  function completePrepLine(line) {
+    const id=line.id;
+    prepTicks.add(prepKey(id));
+    let batch=model.batches.find(b=>b.id===id);
+    if(!batch){batch=newBatch(line);model.batches.push(batch);}
+    suppressed.delete(id);if(undone===id)undone='';
+    const due=D.due(batch);
+    const text=batchName(batch)+' · '+(due?'Check '+D.format(due)+'.':D.rule(batch));
+    if(line.confirmAtTick)revealPrepLine(line,text);
+    else {message=text;draw();focusAfter('[data-prep-id="'+id+'"]');}
+  }
   $('surface').onchange = e => {
     const box = e.target.closest('[data-prep-id]');
     if (!box) return;
     const id=box.dataset.prepId;
     const line=extraLines.find(l=>l.id===id);
     if (line && queuedFor(id)) {box.checked=!box.checked;return;}
+    if(line && box.checked){
+      if(line.confirmAtTick && !model.batches.some(b=>b.id===id)){
+        box.checked=false;openPrepSheet(line);
+      }else completePrepLine(line);
+      return;
+    }
     if (box.checked) prepTicks.add(prepKey(id));
     else prepTicks.delete(prepKey(id));
-    if(line){
-      if(box.checked){
-        let batch=model.batches.find(b=>b.id===id);
-        if(!batch){batch=newBatch(line);model.batches.push(batch);}
-        suppressed.delete(id);if(undone===id)undone='';
-        const due=D.due(batch);
-        message=batchName(batch)+' · '+(due?'Check '+D.format(due)+'.':D.rule(batch));
-      }else{suppressed.add(id);detail='';message='Prep tick removed for '+line.name+'.';}
-    }
+    if(line){suppressed.add(id);detail='';message='Prep tick removed for '+line.name+'.';}
     draw();focusAfter('[data-prep-id="'+id+'"]');
   };
   $('surface').onclick=e=>{
@@ -1853,6 +1951,7 @@ window.kitchenCouncil = {
     }
     const button=e.target.closest('[data-action]');if(!button)return;
     const a=button.dataset.action,id=button.dataset.id;const batch=exampleBatches().find(b=>b.id===id);message='';noticeWasteDay='';
+    if(a==='prep-more' && batch){startPrepMore(batch.name,e);return;}
     if(a==='open-expiry'){openExpiryCheck();return;}
     if(a==='close-expiry'){
       foldState.set('D/expiry',false);detail='';draw();
@@ -1896,12 +1995,17 @@ window.kitchenCouncil = {
     const route=location.hash.slice(1);
     const target=/^design-([ABCD])$/.exec(route);
     const busy=route==='busy-prep';
-    const stock=route==='stock-and-waste';
+    const stock=route==='stock-and-waste' || route==='top-up-and-waste';
     if(target || busy || stock){
       design=busy || stock ? 'D' : target[1];
       reset(D.presets.find(p=>p.id===(busy?'busy-prep':'fridge-soup')));
       if(!busy)date=D.add(model.view,1);
       takeShift();
+      if(route==='top-up-and-waste'){
+        acknowledgeShiftPing();
+        foldState.set('D/expiry',true);
+        detail=model.batches[0].id;
+      }
       draw();
     }
     const page=['simulator','council','decision','wastage'].includes(route)?route:'simulator';
@@ -1934,7 +2038,8 @@ window.kitchenCouncil = {
     $('receipt').hidden=false;
     const previous=earlierDesign(saved);
     $('receipt').querySelector('h2').textContent=previous?'Decision on the earlier D design':'Decision summary';
-    const name=previous?(saved.revision==='inline-prep'?'Earlier D · Expiry check on Prep':'Earlier D · Prep cue + expiry check'):optNames[saved.design];
+    const earlierNames={'inline-prep':'Expiry check on Prep','stock-and-waste':'Repeat prep and measured discards'};
+    const name=previous?'Earlier D · '+(earlierNames[saved.revision]||'Prep cue + expiry check'):optNames[saved.design];
     $('receipt-text').textContent=saved.choice+' · '+name+(saved.note?'\n'+saved.note:'')+'\nKitchenbook reminder design review · Prototype decision only';
   }
   try{const v=JSON.parse(localStorage.getItem(key)||'null');if(v&&Object.hasOwn(optNames,v.design)&&['Approve this design','Request changes','Decline this design'].includes(v.choice)&&typeof v.note==='string'){saved=v;$('decdesign').value=v.design;$('feedback').value=earlierDesign(v)?'':v.note;document.querySelectorAll('[name=choice]').forEach(r=>r.checked=!earlierDesign(v)&&r.value===v.choice);receipt();}}catch{}
