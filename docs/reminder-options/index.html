@@ -316,13 +316,13 @@ body:has(#simulator[hidden]) #add-line-dock{display:none}
     <header class="settings-head"><h1 id="preview-title">Scenario settings</h1><a href="#simulator">Back to Prep ↑</a></header>
     <div class="settings-grid">
       <div><label for="case">Scenario</label><select id="case"></select><p class="hint" id="story"></p></div>
-      <div><label for="layout">Reminder design</label><select id="layout"><option value="A">A · On the Prep list</option><option value="B" selected>B · Section handover</option><option value="C">C · Shift bell</option></select></div>
+      <div><label for="layout">Reminder design</label><select id="layout"><option value="A">A · On the Prep list</option><option value="B" selected>B · Expiry check</option><option value="C">C · Shift bell</option></select></div>
       <div><label for="start">Shift example dates</label><input type="date" id="start" min="1901-01-01" max="2098-12-15"><p class="hint">Moves every batch and package date together.</p></div>
     </div>
     <div class="example-day"><div><span id="view-title"></span><small id="shift"></small></div><div class="rail" id="rail" aria-label="Days in the example"></div></div>
     <details class="settings-fold"><summary>Batch details</summary><div id="facts"></div></details>
     <details class="settings-fold"><summary>Try a shift change or Undo</summary><div class="sim-actions">
-      <button type="button" id="handover">Hand over the section</button><button type="button" id="offline" aria-pressed="false">Go offline</button>
+      <button type="button" id="handover">Switch to the next shift</button><button type="button" id="offline" aria-pressed="false">Go offline</button>
       <button type="button" id="untick">Undo latest prep tick</button><button type="button" id="reset">Reset this scenario</button>
     </div></details>
   </section>
@@ -334,7 +334,7 @@ body:has(#simulator[hidden]) #add-line-dock{display:none}
 <section id="decision" hidden aria-labelledby="d-title"><div class="editorial decision">
   <h1 id="d-title">Would this work on shift?</h1>
   <p>Your decision stays in this browser. Copy it back to the conversation to share it.</p>
-  <form id="decform"><label for="decdesign">Design to review</label><select id="decdesign"><option value="A">A · On the Prep list</option><option value="B">B · Section handover</option><option value="C">C · Shift bell</option></select>
+  <form id="decform"><label for="decdesign">Design to review</label><select id="decdesign"><option value="A">A · On the Prep list</option><option value="B">B · Expiry check</option><option value="C">C · Shift bell</option></select>
     <fieldset><legend>Your choice</legend><label><input required type="radio" name="choice" value="Approve this design">Approve this design</label><label><input type="radio" name="choice" value="Request changes">Request changes</label><label><input type="radio" name="choice" value="Decline this design">Decline this design</label></fieldset>
     <label for="feedback">Notes for the builder <small>(optional)</small></label><textarea id="feedback" maxlength="1500" rows="4" placeholder="What should appear differently on shift?"></textarea><button class="primary" type="submit">Save my decision</button>
   </form>
@@ -647,7 +647,7 @@ body:has(#simulator[hidden]) #add-line-dock{display:none}
     }
     const group = (name, list) => list.length ? heading(name, count(list.length, 'batch', 'batches')) + batchList(list, s.id) : '';
     return work(s.section, opts) + '<details class="a-details kb-fold kb-handover-fold" id="kb-handover" data-preview-fold="handover"' +
-      (opts.handoverOpen === false ? '' : ' open') + '><summary>Section handover <span>(' + n + ' outstanding)</span><small>' + escape(prompt) + '</small></summary>' +
+      (opts.handoverOpen === false ? '' : ' open') + '><summary>Expiry check <span>(' + n + ' outstanding)</span><small>' + escape(prompt) + '</small></summary>' +
       group('Overdue and due today', due) + group('Label and storage checks', review) +
       later(s.later, s.id) + s.detail + '</details>';
   }
@@ -685,7 +685,7 @@ body:has(#simulator[hidden]) #add-line-dock{display:none}
     const s = { id, section, attention: active.filter(i => ['blocked', 'overdue', 'due', 'review'].includes(i.state)), later: active.filter(i => ['future', 'upcoming'].includes(i.state)),
       detail: detail(active.find(i => String(i.batch.id) === id)) };
     const mode = opts.design === 'B' || opts.design === 'C' ? opts.design : 'A';
-    const name = { A: 'Prep list', B: 'Section handover', C: 'Section bell' }[mode];
+    const name = { A: 'Prep list', B: 'Expiry check', C: 'Section bell' }[mode];
     const date = dates.format ? dates.format(opts.date, {day:'numeric',month:'long',year:'numeric'}) : dateText(opts.date);
     const pingView = mode === 'C' ? ping(s, opts) : '';
     const closedWork = closes(closed, outcomes);
@@ -695,7 +695,7 @@ body:has(#simulator[hidden]) #add-line-dock{display:none}
       '<div class="nb-body">' + (opts.offline ? '<p class="kb-offline" role="status">No signal · Showing the section’s saved checks.</p>' : '') +
       (mode === 'A' ? notebook(s,opts) : mode === 'B' ? handover(s,opts) : bell(s,opts)) + '</div></section>' +
       '<span class="nb-spine" aria-hidden="true"></span><aside class="nb-page nb-right"><header class="nb-ph"><div><h3 class="nb-title">Handy</h3>' +
-      '<span class="nb-date">Section checks and handover</span></div></header><div class="nb-body">' + pingView +
+      '<span class="nb-date">Section check history</span></div></header><div class="nb-body">' + pingView +
       heading('Closed checks',String(closed.length)) + (closedWork || '<p class="nb-empty kb-empty">Nothing closed yet.</p>') +
       '</div></aside></div></article>';
   }
@@ -705,22 +705,22 @@ body:has(#simulator[hidden]) #add-line-dock{display:none}
 </script>
 <script>
 window.kitchenCouncil = {
-  summary: 'Recommend B · Section handover. A dated check stays with the section until someone records what happened to that batch. The next cook can pick it up after handover.',
+  summary: 'Recommend B · Expiry check. A dated check stays with the section until someone records what happened to that batch. The next cook can pick it up when their shift starts.',
   html: `
   <p>All five first-round reviewers favoured a smaller first release. All seven reviewers in the design round ranked B first. This was a role-based review against Kitchen Book’s code and screen references. A service trial with kitchen staff is still needed.</p>
   <div class="option-list">
     <p><a href="#simulator" data-design="A">Try A · On the Prep list</a><br>Due checks appear above ordinary prep. They are easy to spot, but several due tubs can push the next job down.</p>
-    <p><a href="#simulator" data-design="B">Try B · Section handover</a><br>A fold under the section’s prep lines names the first batch, its status and the outstanding count. A cook can miss a closed fold on a busy list.</p>
+    <p><a href="#simulator" data-design="B">Try B · Expiry check</a><br>A fold under the section’s prep lines names the first batch, its status and the outstanding count. A cook can miss a closed fold on a busy list.</p>
     <p><a href="#simulator" data-design="C">Try C · Shift bell</a><br>A section ping opens the check. Dismissing the ping leaves the batch on the list for the next cook.</p>
   </div>
   <details class="settings-fold"><summary>What the council checked</summary>
     <p>The cook, head chef, skeptic, new starter, technical keeper and two designers compared the three placements. Each scored B 4/5, A 3/5 and C 2/5. Combining all three would put the same instruction in three places. B already shows the batch name, physical label and dates together.</p>
-    <p>The review led to three changes. The closed handover names the overdue batch. Undoing a Prep tick preserves a recorded disposal. A cook who checks an ambiguous gravy label can record the method and get the right chart instruction.</p>
-    <p>The prototype was compared with Kitchen Book at phone, tablet, laptop and section-screen widths. From the open handover it takes two taps to record a physical outcome. A closed handover adds one tap. The examples contain two routine prep lines. Time saved and visibility on a busy real list need a service trial.</p>
+    <p>The review led to three changes. The Expiry check heading names the overdue batch even when the list is closed. Undoing a Prep tick preserves a recorded disposal. A cook who checks an ambiguous gravy label can record the method and get the right chart instruction.</p>
+    <p>The prototype was compared with Kitchen Book at phone, tablet, laptop and section-screen widths. With Expiry check open, it takes two taps to record what happened to a batch. Opening the list adds one tap. The examples contain two routine prep lines. Time saved and visibility on a busy real list need a service trial.</p>
   </details>
   <details class="settings-fold"><summary>How this fits the existing app</summary>
     <p><strong>Prep and the chart.</strong> Today’s Prep tick records when someone ticked the line. A late tick needs the actual date from the tub. The current matcher can suggest a category. Each batch still needs its own identity, storage and any earlier package use-by. In this preview, Add a line lets you try three example category matches.</p>
-    <p><strong>Handover and pings.</strong> Existing stock rotation and label checks provide a place for this work. Kitchen Book currently addresses pings to everyone or one person. Delivery to the section covering a shift, across devices, would need new routing and a durable record of who checked each batch.</p>
+    <p><strong>Expiry checks and pings.</strong> Existing stock rotation and label checks provide a place for this work. Kitchen Book currently addresses pings to everyone or one person. Delivery to the section covering a shift, across devices, would need new routing and a durable record of who checked each batch.</p>
     <p><strong>Dates and connection.</strong> The kitchen date changes at Brisbane midnight. The daily 4 am PIN lock is a separate event. The example holds an offline outcome until you reconnect. Live delivery, restart recovery and two-device acknowledgements still need integration testing.</p>
     <p>Scenario controls use sample batches. Resetting the example clears its work. A saved design decision stays in this browser and can be copied or downloaded.</p>
   </details>
@@ -732,7 +732,7 @@ window.kitchenCouncil = {
 (() => {
   'use strict';
   const D = window.PreviewDates, $ = id => document.getElementById(id);
-  const optNames = {A:'On the Prep list', B:'Section handover', C:'Shift bell'};
+  const optNames = {A:'On the Prep list', B:'Expiry check', C:'Shift bell'};
   const key = 'kitchenbook.reminder-design-review.v1';
   const el = (tag, text) => { const node = document.createElement(tag); node.textContent = text; return node; };
   let base, model, date, design = 'B', detail = '', cover = false, offline = false, pending = null;
@@ -858,7 +858,7 @@ window.kitchenCouncil = {
       item.append(el('strong',tag(i)+' · '+b.name),el('p',b.storage+' · '+D.format(b.made)),el('p',D.rule(b)));
       return item;
     }));
-    $('handover').textContent=cover?'Return to day shift':'Hand over the section';
+    $('handover').textContent=cover?'Return to day shift':'Switch to the next shift';
     $('handover').setAttribute('aria-pressed',String(cover)); $('offline').textContent=offline?'Reconnect and sync':'Go offline';
     $('offline').setAttribute('aria-pressed',String(offline));
     const eligible=model.batches.filter(b=>b.tick<=date);
@@ -955,7 +955,7 @@ window.kitchenCouncil = {
     if(undone){undone='';message='Example tick restored.';}else if(last){undone=last.id;message='Example tick undone for '+batchName(last)+'.';}
     detail='';draw();
   };
-  $('handover').onclick=()=>{cover=!cover;detail='';bellOpened=false;bellDismissed=false;message='The section keeps its outstanding batches through handover.';draw();};
+  $('handover').onclick=()=>{cover=!cover;detail='';bellOpened=false;bellDismissed=false;message='Outstanding expiry checks stay with the section for the next cook.';draw();};
   $('offline').onclick=()=>{offline=!offline;message='';
     if(!offline&&pending){log[pending.id]={outcome:pending.outcome,at:pending.at};message=pending.outcome+' saved in the example for '+pending.name+'.';pending=null;detail='';}draw();};
   function focusAfter(selector) {const target=$('surface').querySelector(selector); if(target)target.focus({preventScroll:true});}
