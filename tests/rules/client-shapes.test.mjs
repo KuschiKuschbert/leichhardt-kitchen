@@ -267,6 +267,7 @@ row('js/prep.js pastRead() (admin Reports): a past day\'s wastage lines', { ok: 
 // transfers
 row('js/prep.js watchXOpen(): open loans listener (transferOpen, open == true)', { ok: KITCHEN, asks: KITCHEN, run: db => listen(query(C(db, 'transferOpen'), where('open', '==', true))) });
 row('js/prep.js dashHTML() loans(): the admin Dashboard\'s open loans, one query (transferOpen, open == true)', { ok: KITCHEN, asks: GOOGLE, run: db => getDocs(query(C(db, 'transferOpen'), where('open', '==', true))) });
+row('Admin Prep reads the latest food acceptance chart matches', { ok: GOOGLE, asks: GOOGLE, run: db => getDocFromServer(D(db, 'analysis/prep-chart')) });
 row('js/prep.js dashHTML() get(): the admin Dashboard\'s nightly numbers and run health (analysis/dashboard, analysis/health)', { ok: GOOGLE, asks: GOOGLE, run: db => Promise.all([getDocFromServer(D(db, 'analysis/dashboard')), getDocFromServer(D(db, 'analysis/health'))]) });
 row('js/prep.js dashHTML() watch(): the admin Dashboard\'s watch list get (dashwatch/main)', { ok: GOOGLE, asks: GOOGLE, run: db => getDocFromServer(D(db, 'dashwatch/main')) });
 row('js/prep.js dashHTML() saveWatch(): the admin Dashboard\'s watch list set (dashwatch/main)', { ok: GOOGLE, asks: GOOGLE, run: (db, w, r) => W(r, [['set', 'dashwatch/main', { list: ['sec:Larder', 'person:ann'], v: 2, at: Date.now() }]]) });

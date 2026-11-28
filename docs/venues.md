@@ -34,7 +34,7 @@ Every job that holds a venue's secrets runs in that venue's environment (with no
 
 | Workflow | Per venue |
 | --- | --- |
-| Nightly learning, Cut-off pushes | One job per venue, its own service account and kitchen PIN |
+| Nightly learning, Cut-off pushes | One job per venue, its own service account and kitchen PIN. The cut-off timer also runs [Prep chart matching](prep-standards.md#food-acceptance-chart-matching) for venues with `prepChart: true` |
 | Nightly backup | One job per venue. Its artifact is `kitchen-book-<venue>-backup-<run>`; the file names its project, and last night's file is reused only for the same venue and project ([backup-recovery.md](backup-recovery.md)) |
 | Publish rules | One job per venue (input `venue`: one id or `all`), filled with that venue's secrets, published only to its project (`scripts/publish-rules.cjs` refuses any other), then that venue's Lock probe |
 | Lock probe | One job per venue, against its own project and address |

@@ -3,7 +3,10 @@
   'use strict';
   var api, identity = '', state, generation = 0;
   var PAGE = 100, STAFF_LIMIT = 1000, AWAY = 30 * 60 * 1000, SAVE = 'ps';
+  var chart = null;
+  function clearChart() { chart = null; }
   function reset() {
+    clearChart();
     generation += 1; identity = '';
     state = { cache: Object.create(null), staff: Object.create(null), section: '', reference: '', referenceDefault: '', selected: '', draft: null, base: null, editToken: 0, busy: false, message: '', bad: false, picked: null, hintSection: '', hintText: '', rowMessage: '', rowId: '' };
   }
@@ -258,6 +261,68 @@
     return '<section class="ps-reference" aria-labelledby="rtitle"><p class="nb-sd">Check the head chef’s minimums, including items already ticked or absent from today’s list.</p>' +
       (ready ? '' : section + status) + list + '</section>';
   }
+  function chartValid(report) {
+    return report && report.v === 1 && typeof report.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(report.day) &&
+      Number.isSafeInteger(report.at) && report.at > 0 && Array.isArray(report.rows) &&
+      report.rows.every(function (r) {
+        return r && typeof r.id === 'string' && typeof r.text === 'string' && typeof r.section === 'string' && typeof r.done === 'boolean' &&
+          Array.isArray(r.categories) && r.categories.every(function (name) { return typeof name === 'string' && name.trim(); }) &&
+          (r.status === 'matched' && r.categories.length === 1 || r.status === 'review' || r.status === 'unmatched' && !r.categories.length);
+      });
+  }
+  function loadChart() {
+    var context = api.chartContext();
+    if (!context || chart && chart.loading) return;
+    var request = { context: context, loading: true, report: null, error: false };
+    chart = request;
+    redraw();
+    api.readChart().then(function (report) {
+      if (report !== null && !chartValid(report)) throw { code: 'chart-data' };
+      request.report = report;
+    }).catch(function () {
+      request.error = true;
+    }).then(function () {
+      if (chart !== request) return;
+      if (context !== api.chartContext()) { api.clearChart(); return; }
+      request.loading = false;
+      redraw();
+    });
+  }
+  function chartHTML() {
+    var context = api.chartContext();
+    if (!context) return '';
+    if (chart && context !== chart.context) api.clearChart();
+    var control = button('chart-toggle', chart ? 'Hide matches' : 'View matches', '', false, 'btn',
+      ' aria-controls="ps-chart-results" aria-expanded="' + !!chart + '"');
+    var contents = '';
+    if (chart) {
+      if (chart.loading) contents = api.inkWait('Reading food chart matches...', 'prep', 0);
+      else if (chart.error) contents = '<p class="p-err" role="alert">Could not read the matching report. Try again.</p>';
+      else if (!chart.report) contents = '<p class="hint" role="status">Waiting for the first matching report.</p>';
+      else {
+        var report = chart.report, day = esc(api.longDate(report.day));
+        contents = '<p class="hint" role="status">' + (report.day === api.day() ? 'Today’s prep list' : 'Earlier prep list') +
+          ' · ' + day + ' · Matched ' + esc(api.clock(report.at)) + '</p><p class="hint">The hourly check compares prep wording with chart categories. For shelf life, check the chart instructions, storage method and package label.</p>';
+        if (report.day === api.day() && api.now() - report.at >= 2 * 3600000) contents += '<p class="hint">This report is at least two hours old. Recent prep changes may be missing.</p>';
+        contents += report.rows.length ? api.listHTML({
+          key: 'ps-chart', items: report.rows, step: 15, noun: ['prep line', 'prep lines'], ph: 'Find an item or section',
+          filters: [['all', 'All'], ['matched', 'Matched', function (r) { return r.status === 'matched'; }],
+            ['review', 'Needs review', function (r) { return r.status === 'review'; }], ['unmatched', 'No match', function (r) { return r.status === 'unmatched'; }]],
+          sorts: [['az', 'A to Z', function (a, b) { return a.text.localeCompare(b.text); }]],
+          find: function (r) { return r.text + ' ' + r.section + ' ' + r.categories.join(' '); },
+          card: function (r) {
+            var status = r.status === 'matched' ? 'Matched' : r.status === 'review' ? 'Needs review' : 'No match';
+            return '<li class="ps-catalogue-row"><div><strong>' + esc(r.text) + '</strong><p class="hint">' +
+              esc(r.section || 'No section') + ' · ' + (r.done ? 'Ticked' : 'Open') + '</p><p>' + status +
+              (r.categories.length ? ' · ' + esc(r.categories.join(' / ')) : '') + '</p></div></li>';
+          }
+        }) : '<p class="hint">No prep lines on this list when it was checked.</p>';
+      }
+      if (!chart.loading) contents += button('chart-refresh', chart.error ? 'Try again' : 'Refresh matches', '', false, 'p-link');
+    }
+    return '<section class="set-block ps-chart" aria-labelledby="ps-chart-title"><h3 class="a-ch-h" id="ps-chart-title">Food acceptance chart matches</h3>' +
+      control + '<div id="ps-chart-results"' + (chart ? '' : ' hidden') + '>' + contents + '</div></section>';
+  }
   function save(archived) {
     if (!valid() || !api.canEdit() || state.busy || api.saveHeld(SAVE)) return;
     var d = state.draft, c = d && state.cache[d.sectionId];
@@ -285,6 +350,14 @@
   function click(el) {
     if (!valid()) return;
     var action = el.getAttribute('data-ps'), id = el.getAttribute('data-id') || '', sec = el.getAttribute('data-section') || state.section, item;
+    if (action === 'chart-toggle' || action === 'chart-refresh') {
+      if (!api.chartContext || !api.chartContext()) return;
+      if (action === 'chart-toggle' && chart) { api.clearChart(); redraw(); }
+      else loadChart();
+      var toggle = document.querySelector('[data-ps="chart-toggle"]');
+      if (toggle) toggle.focus({ preventScroll: true });
+      return;
+    }
     if (action === 'refresh') { if (!state.busy) { state.picked = null; ensure(sec, true, el.getAttribute('data-audience')); redraw(); } return; }
     if (action === 'more') { if (!state.busy) { ensure(sec, false, 'manage', true); redraw(); } return; }
     if (action === 'choose') {
@@ -339,5 +412,5 @@
     Object.keys(state.staff).forEach(function (id) { state.staff[id].request += 1; });
     state.staff = Object.create(null); state.picked = null;
   }
-  window.LK_PREP_STANDARDS = { API: 1, render: render, reference: reference, hint: hint, match: match, click: click, input: input, reset: reset, draft: draft, unsaved: unsaved, busy: busy, availabilityChanged: availabilityChanged };
+  window.LK_PREP_STANDARDS = { API: 1, chart: chartHTML, clearChart: clearChart, render: render, reference: reference, hint: hint, match: match, click: click, input: input, reset: reset, draft: draft, unsaved: unsaved, busy: busy, availabilityChanged: availabilityChanged };
 })();

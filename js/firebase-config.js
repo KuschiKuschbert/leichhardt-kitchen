@@ -14,3 +14,5 @@ window.LK_FIREBASE = {
 
 // The weekly sales pilot is enabled for this book. Other venues get their own generated settings.
 window.LK_SUPPLIER_SALES_ENABLED = true;
+
+window.LK_PREP_CHART_ENABLED = true;

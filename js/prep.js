@@ -62,7 +62,7 @@
   function lsGet(k) { try { return LS ? LS.getItem(k) : null; } catch (e) { return null; } }
   function lsSet(k, v) { try { if (LS) { if (v == null || v === '') LS.removeItem(k); else LS.setItem(k, v); } } catch (e) {} }
   // (secMem: the sections said today, the tab's own copy of lk.said.day, goes with it)
-  function clearPrivateCache() { secMem = null; try { Object.keys(LS || {}).forEach(function (k) { if (privateKey(k) || k === 'lk.fn') LS.removeItem(k); }); } catch (e) {} }
+  function clearPrivateCache() { secMem = null; psClearChart(); try { Object.keys(LS || {}).forEach(function (k) { if (privateKey(k) || k === 'lk.fn') LS.removeItem(k); }); } catch (e) {} }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   // Motion follows the existing work state. It adds no reads, timers or save acknowledgements.
   // A pending operation keeps its busy markup even when drawn offline: the ink-offline class pauses it, so the same
@@ -6990,6 +6990,24 @@
         next: sn.docs.length > 100 ? docs[docs.length - 1].id : '' };
     });
   }
+  function psChartContext() {
+    return window.LK_PREP_CHART_ENABLED === true && adminPage('prep-standards') ? stableIdentity() + '|' + accessEpoch : '';
+  }
+  function psClearChart() {
+    var p = psModule();
+    if (p && p.clearChart) p.clearChart();
+    if (LVR) delete LVR['ps-chart'];
+    if (LV) delete LV['ps-chart'];
+  }
+  // One server document when the verified admin opens or refreshes the report. No listener or staff read.
+  function psReadChart() {
+    var context = psChartContext();
+    if (!context) return Promise.reject({ code: 'permission-denied' });
+    return fb.fs.getDocFromServer(docRef('analysis', 'prep-chart')).then(function (sn) {
+      if (context !== psChartContext()) throw { code: 'cancelled' };
+      return sn.exists() ? sn.data() : null;
+    });
+  }
   function psSave(record) {
     if (!psCanEdit() || !record || !kitSecs().some(function (s) { return s.id === record.sectionId; })) return Promise.reject({ code: 'permission-denied' });
     var context = writeContext(), f = fb.fs, id = record.id;
@@ -7027,7 +7045,7 @@
   function psAdapter() {
     return { canRead: psCanRead, canEdit: psCanEdit, canAdd: psCanAdd, identity: stableIdentity, workLock: workLock,
       sections: kitSecs, defaultSection: psDefaultSection, recipes: function () { return D.recipes.filter(function (r) { return r.id && r.name; }); },
-      read: psRead, save: psSave, draw: draw, refreshHint: psHintPaint, listHTML: lvHTML,
+      read: psRead, save: psSave, chartContext: psChartContext, readChart: psReadChart, clearChart: psClearChart, longDate: longDate, draw: draw, refreshHint: psHintPaint, listHTML: lvHTML,
       // one date style across both panels (head chef, 27 Nov 2026, step 4): "Read 14:00" today, "Thu, 26 Nov, 14:00" before,
       // as Kitchen mail and Records say it (it was 2026-11-27 14:00)
       now: now, day: dayNow, clock: function (ms) { return T.day(ms) === dayNow() ? T.clock(ms) : mlWhen(ms); }, esc: esc, inkWait: inkWait,
@@ -7035,7 +7053,13 @@
       saveStop: svStop, saveHeld: svHeld, arm: arm, armed: armed, btnPatch: btnPatch, errMsg: errMsg,
       pick: psPick, add: psAdd, openWork: psOpenWork };
   }
-  function psPanelHTML() { var p = psModule(); return !psCanRead() ? '' : psRolloutHTML() + (p ? p.render(psAdapter()) : psWaitHTML()); }
+  function psPanelHTML() {
+    if (!psCanRead()) return '';
+    var p = psModule();
+    if (!p) return psRolloutHTML() + psWaitHTML();
+    var standards = p.render(psAdapter());
+    return psRolloutHTML() + (p.chart && psChartContext() ? p.chart() : '') + standards;
+  }
   function psHintHTML() {
     if (!S.pLog || !psEnabled() || !psCanRead()) return '';
     var p = psModule(); return p ? p.hint(psAdapter(), psInputSection(), S.text) : psWaitHTML();
@@ -7048,7 +7072,7 @@
   function psViewHTML() {
     return '<div class="chips ps-viewbar" role="group" aria-label="Prep view"><button type="button" class="chip" data-p="ps-view" data-v="work" aria-pressed="' + (psView === 'work') + '">Work</button><button type="button" class="chip" data-p="ps-view" data-v="reference" aria-pressed="' + (psView === 'reference') + '">Before service</button></div>';
   }
-  function psEventTarget(el) { return !!(el && psCanRead() && (el.closest('.ps-manager') || psEnabled() && el.closest('#ps-hint, .ps-reference'))); }
+  function psEventTarget(el) { return !!(el && psCanRead() && (el.closest('.ps-manager') || psChartContext() && el.closest('.ps-chart') || psEnabled() && el.closest('#ps-hint, .ps-reference'))); }
   document.addEventListener('click', function (e) { var el = e.target.closest('[data-ps]'), p = psModule(); if (p && psEventTarget(el)) { e.preventDefault(); p.click(el); } });
   function psInputEvent(e) { var p = psModule(); if (p && e.target.matches('[data-ps-field]') && psEventTarget(e.target)) p.input(e.target); }
   document.addEventListener('input', psInputEvent);
