@@ -1485,6 +1485,7 @@ window.kitchenCouncil = {
   // Each scenario and section keeps its own outcome ledger, including across shift changes.
   const rechecksByLedger = new WeakMap();
   let addReceipt = null;
+  let prepNoticeTimer;
   let prepDraft = null, noticePrepMore = null;
   let sheetDay = '', noticeWasteDay = '';
   let operationNumber = 0;
@@ -1731,13 +1732,29 @@ window.kitchenCouncil = {
   $('new-prep-date').oninput=()=>{
     if(prepDraft)$('made-today').setAttribute('aria-pressed',String($('new-prep-date').value===prepDraft.day));
   };
-  function revealPrepLine(line,text,{closeExpiry=true,undoLine=false,addedRecheck=null}={}) {
+  function schedulePrepNoticeDismissal(receipt) {
+    clearTimeout(prepNoticeTimer);
+    if(!receipt?.transient || notice.contains(document.activeElement))return;
+    prepNoticeTimer=setTimeout(()=>{
+      if(addReceipt!==receipt || message!==receipt.message || log!==receipt.ledger)return;
+      addReceipt=null;
+      message='';
+      notice.replaceChildren();
+      $('surface').after(notice);
+    },receipt.undo ? 9000 : 3500);
+  }
+  notice.addEventListener('focusin',()=>clearTimeout(prepNoticeTimer));
+  notice.addEventListener('focusout',e=>{
+    if(!notice.contains(e.relatedTarget))queueMicrotask(()=>schedulePrepNoticeDismissal(addReceipt));
+  });
+  function revealPrepLine(line,text,{closeExpiry=true,undoLine=false,addedRecheck=null,transient=false}={}) {
     message=text;
     if(closeExpiry){detail='';if(design==='D')foldState.set('D/expiry',false);}
-    addReceipt={id:line.id,message,ledger:log,undoLine,addedRecheck,undo:undoLine||!!addedRecheck};
+    addReceipt={id:line.id,message,ledger:log,undoLine,addedRecheck,undo:undoLine||!!addedRecheck,transient};
     draw();
     const box=$('surface').querySelector('[data-prep-id="'+line.id+'"]');
     if(box){box.focus({preventScroll:true});box.closest('.nb-row').scrollIntoView({block:'center',inline:'nearest'});}
+    schedulePrepNoticeDismissal(addReceipt);
   }
   function unfinishedPrep(name) {
     const normalize=window.PreviewRepeatPrep.normalizeName;
@@ -1752,7 +1769,7 @@ window.kitchenCouncil = {
     if(!existing)extraLines.push(line);
     const text=name+(existing?' already on today’s ':' added to ')+model.section+' Prep.';
     const addedRecheck=scheduleRecheck(source);
-    revealPrepLine(line,text,{undoLine:!existing,addedRecheck});
+    revealPrepLine(line,text,{undoLine:!existing,addedRecheck,transient:true});
   }
   for (const p of D.presets) $('case').add(new Option(p.title,p.id));
   function reset(p, anchor, keepSections=false) {
@@ -1952,7 +1969,7 @@ window.kitchenCouncil = {
     message+=used.length
       ? used.map(b=>tag(model.batches.findIndex(x=>x.id===b.id))).join(', ')+(offline?' · Used up, waiting to sync.':' · Recorded as used up.')
       : 'Tick the Prep line to create the batch check.';
-    revealPrepLine(line,message,{closeExpiry:false});
+    revealPrepLine(line,message,{closeExpiry:false,transient:true});
   });
   $('case').onchange=e=>reset(D.presets.find(p=>p.id===e.target.value));
   $('start').onchange=e=>{if(e.target.validity.valid&&e.target.value)reset(base,e.target.value);};
