@@ -1,18 +1,22 @@
 # Prep date reminders
 
-Decision pending. Open [the interactive preview](index.html) to try ten chart scenarios, add a sample Prep line, compare the three placements and record a design decision. All work uses synthetic batches. The single HTML file contains the Kitchen Book mark, local fonts, their licences and the full simulator.
+Decision pending. Open [the design comparison](index.html#council) to try ten chart scenarios, add a sample Prep line, compare four placements on the same shift and record a design decision. All work uses synthetic batches. The single HTML file contains the Kitchen Book mark, local fonts, their licences and the full simulator.
 
 ## Where the reminder belongs
 
-All five first-round service council roles favoured a smaller release with stable batch identity and a persistent section check. In round two the cook, head chef, skeptic, new starter, keeper, screen designer and interaction designer each scored Expiry check 4/5, inline on Prep 3/5 and a shift bell 2/5. These are role-based reviews. A kitchen service trial remains outstanding.
+All five first-round service council roles favoured a smaller release with stable batch identity and a persistent section check. In round two the cook, head chef, skeptic, new starter, keeper, screen designer and interaction designer each scored Expiry check 4/5, inline on Prep 3/5 and a shift bell 2/5. These rankings cover A, B and C. The cook and interaction designer later exercised the combined D and preferred it for a busy list. These are role-based reviews. A kitchen service trial remains outstanding.
 
 | Placement | Opening the batch | What stays visible | Trade-off |
 | --- | --- | --- | --- |
-| A · On the Prep list | Open the dated row before normal Prep | Due checks and quiet upcoming checks | Many due batches can crowd Prep |
-| B · Expiry check | Open the batch in the fold underneath Prep | Closed summary names the first batch and its status | Cooks can miss the fold on a busy section |
-| C · Shift bell | Open the ping or the section list | Dismissal leaves the physical check open | Extra signal and section delivery logic |
+| [A · On the Prep list](index.html#design-A) | Open the dated row before normal Prep | Due checks and quiet upcoming checks | Many due batches can crowd Prep |
+| [B · Expiry check](index.html#design-B) | Open the batch in the fold underneath Prep | Closed summary names the first batch and its status | Cooks can miss the fold on a busy section |
+| [C · Shift bell](index.html#design-C) | Open the ping or the section list | Dismissal leaves the physical check open | Extra signal and section delivery logic |
+| [D · Prep cue + expiry check](index.html#design-D) | The cue or shift ping opens the same expiry list | An outstanding check appears above Prep, with the dated batch named | The cue costs one Prep row on a busy screen |
 
-Recommend B. With Expiry check open, it takes two taps to record an outcome. Closing the fold adds one tap. Combining all three would duplicate the job in Prep, handover and Pings. In the 390 × 844 two-line phone fixture, each preview showed the two routine Prep lines and one dated check. The real reference uses a different workload. Counts on a busy list and legibility from the bench still need a service trial.
+Each design opens the same fresh Pans cover shift on Thursday 3 December 2026. Pumpkin soup batch A was due Wednesday and batch B is due Thursday. D’s shift reminder covers fixed shelf-life or use-by batches that were already overdue when the next cook took over. Dismissing or opening that reminder leaves the batches available until someone records a physical outcome. Quality and ambiguous-label checks stay on the section list.
+
+For the original three, B was the council’s choice. For a trial on a busy list, the two follow-up reviewers preferred D. In the eight-job, 390 × 844 phone example, B showed seven Prep rows and its expiry fold was below the visible area. D showed six Prep rows plus the overdue tub. Going from D’s cue to a recorded physical outcome took three taps. B’s initially open list took two. These measurements concern the synthetic preview. Bench readability and service use still need staff testing.
+
 
 ## App contracts and verification
 
