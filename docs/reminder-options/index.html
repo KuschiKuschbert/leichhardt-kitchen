@@ -133,6 +133,11 @@ body:has(#simulator[hidden]) #add-line-dock{display:none}
 #made-today[aria-pressed=true]{font-weight:700}
 #new-line-fields:has(#made-today:not([hidden]))>div{justify-content:flex-start}
 #notice .undo-link{min-height:44px;padding:0 .5rem;border:0;background:transparent;color:var(--ink);font:inherit;text-decoration:underline;cursor:pointer}
+#notice time{white-space:nowrap}
+#notice .recheck-actions{display:flex;align-items:center;flex-wrap:wrap;gap:0 .35rem}
+#notice .recheck-actions .undo-link{padding:0 .2rem;white-space:nowrap}
+.kb-preview .kb-work .nb-row:has(>#notice .recheck-actions){display:grid;grid-template-columns:auto minmax(0,1fr) auto}
+.kb-preview .kb-work .nb-row>#notice:has(.recheck-actions){grid-column:2/-1;margin:.1rem 0 .2rem;padding:.25rem .5rem;font:600 .875rem/1.35 var(--body)}
 .kb-work .nb-row:has(#notice){background:var(--surface-reference,#f2efe8)}
 .kb-history li:has(.kb-prep-more){flex-wrap:wrap}
 </style><style>/* The Kitchen Book's notebook and ping inbox, scoped to the synthetic service preview.
@@ -175,8 +180,10 @@ body:has(#simulator[hidden]) #add-line-dock{display:none}
 .kb-preview .kb-dueinfo { display:flex; flex-direction:column; gap:2px; align-items:flex-end; max-width:9em; text-align:right; }
 .kb-preview .nb-also { display:inline-block; max-width:100%; padding:1px 6px; border:1px solid currentColor; border-radius:4px; color:#55585e; font:700 .75rem/1.3 var(--kb-display); text-transform:uppercase; letter-spacing:.055em; overflow-wrap:anywhere; }
 .kb-preview .kb-date { color:var(--kb-muted); font:400 .75rem/1.3 var(--kb-body); }
+.kb-preview .kb-stock-recheck { display:inline-block; margin-inline-start:.2rem; padding-inline-start:.4rem; border-inline-start:1px solid var(--kb-edge); color:#74500d; font:700 .75rem/1.25 var(--kb-body); }
 .kb-preview .kb-overdue .nb-also,.kb-preview .kb-blocked .nb-also { color:#9b2716; }
 .kb-preview .kb-due .nb-also,.kb-preview .kb-review .nb-also { color:#805616; }
+.kb-preview .kb-stock-only .kb-status { color:#74500d; }
 .kb-preview :is(.nb-box,.nb-action) input { position:absolute; inset:0; opacity:0; width:100%; height:100%; min-height:0; padding:0; margin:0; cursor:pointer; }
 .kb-preview .nb-box>span { display:grid; place-items:center; width:28px; height:28px; border:2.5px solid var(--kb-ink); border-radius:5px; pointer-events:none; }
 .kb-preview .nb-box>span svg { visibility:hidden; width:22px; height:22px; stroke-width:2.8; }
@@ -786,15 +793,31 @@ body:has(#simulator[hidden]) #add-line-dock{display:none}
   }
   function pendingId(value) { return value && typeof value === 'object' ? String(value.id ?? value.batchId ?? '') : ''; }
   function count(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+  function stockOnly(item) { return item.recheckOn && (item.state === 'upcoming' || item.qualityChecked); }
+  function rowStatus(item) {
+    return stockOnly(item) ? 'Stock recheck' : titleFor(item.state, item.type);
+  }
+  function recheckLabel(item) { return item.recheckOn ? 'Recheck ' + shortDate(item.recheckOn) : ''; }
+  function recheckMark(item) {
+    return item.recheckOn ? ' <strong class="kb-stock-recheck">' + escape(recheckLabel(item)) + '</strong>' : '';
+  }
+  function recheckAction(item) {
+    if (!item.recheckOn) return '';
+    const b = item.batch;
+    const label = ['Still here', b.name, b.tag, recheckLabel(item), 'Record that you found the tub. Its label dates stay the same.'].filter(Boolean).join('. ');
+    return '<button type="button" class="kb-btn" data-action="recheck-seen" data-id="' + escape(b.id) + '" aria-label="' + escape(label) +
+      '" title="Record that you found the tub. Its label dates stay the same.">Still here</button>';
+  }
   function row(item, activeId) {
     const b = item.batch, selected = String(b.id) === activeId;
     const state = item.state, hasDue = item.due && state !== 'review' && state !== 'blocked';
     const subline = [b.tag, b.made ? (opened(b) ? 'Opened ' : 'Prepped ') + dateText(b.made) : 'Start date unconfirmed', b.storage].filter(Boolean).join(' · ');
-    const due = hasDue ? '<span class="kb-date">Check ' + escape(dateText(item.due)) + '</span>' : '';
-    return '<li class="nb-row kb-row kb-' + state + (selected ? ' kb-selected' : '') + '"><button type="button" class="kb-rowbutton" data-action="inspect" data-id="' + escape(b.id) +
-      '" aria-label="' + escape('Check ' + b.name + ', ' + subline + ', ' + titleFor(state, item.type)) + '">' +
+    const dateLabel = stockOnly(item) ? deadlineName(item) : 'Check';
+    const due = hasDue ? '<span class="kb-date">' + dateLabel + ' ' + escape(dateText(item.due)) + '</span>' : '';
+    return '<li class="nb-row kb-row kb-' + state + (stockOnly(item) ? ' kb-stock-only' : '') + (selected ? ' kb-selected' : '') + '"><button type="button" class="kb-rowbutton" data-action="inspect" data-id="' + escape(b.id) +
+      '" aria-label="' + escape(['Check ' + b.name, subline, rowStatus(item), recheckLabel(item)].filter(Boolean).join(', ')) + '">' +
       '<span class="nb-box kb-checkmark" aria-hidden="true">' + icon('calendar') + '</span><span class="nb-main kb-linecopy"><span class="nb-t">' + 'Check ' + escape(b.name) +
-      '</span><span class="nb-meta">' + escape(subline) + '</span></span><span class="kb-dueinfo"><span class="nb-also kb-status">' + escape(titleFor(state,item.type)) +
+      '</span><span class="nb-meta">' + escape(subline) + recheckMark(item) + '</span></span><span class="kb-dueinfo"><span class="nb-also kb-status">' + escape(rowStatus(item)) +
       '</span>' + due + '</span></button>' + (item.pending ? '<p class="kb-queued">Outcome waiting to sync</p>' : '') + '</li>';
   }
   function batchList(list, activeId) {
@@ -805,6 +828,7 @@ body:has(#simulator[hidden]) #add-line-dock{display:none}
     const b = item.batch;
     let prompt = 'Find this batch by its prep date and check the container label.';
     if (item.state === 'blocked') prompt = 'The chart prohibits this storage method. Set this batch aside and ask the chef to check it.';
+    else if (item.qualityChecked) prompt = 'Locate the tub by its batch label. The quality check is recorded.';
     else if (item.type === 'quality') prompt = 'Check the condition and any best-before label to assess quality.';
     else if (item.state === 'overdue' && (b.kind === 'fixed' || item.type === 'useby')) prompt = 'This batch is past its recorded date. Remove it from use and follow the kitchen’s disposal procedure.';
     else if (item.type === 'useby') prompt = 'Check the package use-by. Remove the batch from use if that date has passed.';
@@ -820,7 +844,7 @@ body:has(#simulator[hidden]) #add-line-dock{display:none}
     if (item.due && item.state !== 'review' && item.state !== 'blocked') lines.push(['Check date', dateText(item.due)]);
     const more = action('prep-more','Prep more',b.id,'kb-prep-more');
     const controls = item.pending ? '<p class="kb-queued" role="status">Outcome waiting to sync. This check stays visible until it is saved.</p>' + more :
-      '<div class="kb-actions">' + (item.type === 'quality' ? action('quality-checked', 'Quality checked', b.id) : '') +
+      '<div class="kb-actions">' + recheckAction(item) + (item.type === 'quality' && !item.qualityChecked ? action('quality-checked', 'Quality checked', b.id) : '') +
       (item.state === 'blocked' ? '' : action('used', 'Already used up', b.id)) + action('discarded', 'Discarded', b.id) + more + '</div>';
     return '<section class="ps-standard kb-detail" aria-label="Batch detail"><div class="kb-detailhead"><span>' + icon('label') + ' Batch detail</span>' +
       action('close-detail', 'Close', null, 'kb-flat') + '</div><h4>' + escape(b.name) + '</h4><dl>' +
@@ -862,26 +886,31 @@ body:has(#simulator[hidden]) #add-line-dock{display:none}
     if (!item) return 'No outstanding checks';
     const dates = window.PreviewDates;
     const dueDay = item.state === 'overdue' && item.due ? ' ' + (dates.format ? dates.format(item.due, {day:'numeric',month:'short'}) : dateText(item.due)) : '';
-    return 'Check ' + item.batch.name + (item.batch.tag ? ' · ' + item.batch.tag : '') + ' · ' + titleFor(item.state, item.type) + dueDay;
+    const status = stockOnly(item) ? recheckLabel(item) : titleFor(item.state, item.type) + dueDay;
+    return 'Check ' + item.batch.name + (item.batch.tag ? ' · ' + item.batch.tag : '') + ' · ' + status;
   }
   function mixedPing(s, opts) {
     if (!opts.mixedShiftPing) return '';
-    const items = s.attention.filter(i => i.state === 'overdue' && (i.batch.kind === 'fixed' || i.batch.kind === 'useby') &&
-      (!opts.mixedShiftIds || opts.mixedShiftIds.includes(i.batch.id)));
+    const expired = i => i.state === 'overdue' && (i.batch.kind === 'fixed' || i.batch.kind === 'useby');
+    const items = s.attention.filter(i => !i.pending && (expired(i) || i.recheckOn) && (!opts.mixedShiftIds || opts.mixedShiftIds.includes(i.batch.id)));
     if (!items.length) return '';
-    return '<section class="kb-shift-ping" aria-label="Shift reminder"><div class="nt-i"><span class="nt-dot" aria-hidden="true"></span><div class="nt-w"><p>Overdue food on this shift</p>' +
-      '<span class="nt-meta">' + escape(s.section) + ' · ' + count(items.length,'batch','batches') + ' past the recorded date</span></div></div>' +
+    const stock = items.some(i => i.recheckOn);
+    const title = !stock ? 'Overdue food on this shift' : items.some(expired) ? 'Overdue food and stock rechecks' : 'Stock recheck on this shift';
+    const description = count(items.length,'batch','batches') + (stock ? ' to check' : ' past the recorded date');
+    return '<section class="kb-shift-ping" aria-label="Shift reminder"><div class="nt-i"><span class="nt-dot" aria-hidden="true"></span><div class="nt-w"><p>' + title + '</p>' +
+      '<span class="nt-meta">' + escape(s.section) + ' · ' + description + '</span></div></div>' +
       '<div class="kb-actions"><button type="button" class="kb-btn" data-action="open-expiry" aria-controls="kb-expiry">Open expiry check</button>' +
       action('dismiss-mixed-ping','Dismiss',null,'kb-flat') + '</div></section>';
   }
   function handover(s, opts) {
-    const due = s.attention.filter(i => i.state !== 'review' && i.state !== 'blocked');
+    const due = s.attention.filter(i => !stockOnly(i) && (i.state === 'due' || i.state === 'overdue'));
     const review = s.attention.filter(i => i.state === 'review' || i.state === 'blocked');
-    const n = s.attention.length, prompt = batchPrompt(due[0] || review[0]);
+    const stock = s.attention.filter(stockOnly);
+    const n = s.attention.length, prompt = batchPrompt(due[0] || review[0] || stock[0]);
     const group = (name, list) => list.length ? heading(name, count(list.length, 'batch', 'batches')) + batchList(list, s.id) : '';
     return work(s.section,opts) + '<details class="a-details kb-fold kb-handover-fold" id="kb-handover" data-preview-fold="handover"' +
       (opts.handoverOpen !== false ? ' open' : '') + '><summary>Expiry check <span>(' + n + ' outstanding)</span><small>' + escape(prompt) + '</small></summary>' +
-      group('Overdue and due today',due) + group('Label and storage checks',review) + later(s.later,s.id) + s.detail + '</details>';
+      group('Overdue and due today',due) + group('Label and storage checks',review) + group('Stock rechecks',stock) + later(s.later,s.id) + s.detail + '</details>';
   }
   function shortDate(iso) {
     return window.PreviewDates.format ? window.PreviewDates.format(iso,{day:'numeric',month:'short'}) : dateText(iso);
@@ -897,6 +926,7 @@ body:has(#simulator[hidden]) #add-line-dock{display:none}
     if (i.state === 'overdue' && i.type !== 'quality') return 1;
     if (i.state === 'due' && i.type !== 'quality') return 2;
     if (i.state === 'review') return 3;
+    if (stockOnly(i)) return 6;
     return i.state === 'overdue' ? 4 : 5;
   }
   function compactStatus(items) {
@@ -905,7 +935,10 @@ body:has(#simulator[hidden]) #add-line-dock{display:none}
     const past = items.filter(i => i.state === 'overdue' && i.type !== 'quality').length;
     const labels = items.filter(i => i.state === 'review').length;
     const quality = items.filter(i => i.type === 'quality').length;
-    const reason = holds ? holds + ' on hold' : past ? past + ' overdue' : labels ? labels + ' to confirm' : quality === items.length ? 'quality' : '';
+    const rechecks = items.filter(i => i.recheckOn);
+    const stock = items.length === 1 && stockOnly(items[0]) ? recheckLabel(items[0]) : count(rechecks.length,'recheck','rechecks');
+    const reason = holds ? holds + ' on hold' : past ? past + ' overdue' : labels ? labels + ' to confirm' :
+      rechecks.length ? stock : quality === items.length ? 'quality' : '';
     return items.length + ' to check' + (reason ? ' · ' + reason : '');
   }
   function compactInstructions(i) {
@@ -914,6 +947,7 @@ body:has(#simulator[hidden]) #add-line-dock{display:none}
     if (b.kind === 'missingdate') return 'Read the date on the tub.';
     if (b.kind === 'unknown') return 'Confirm the gravy method.';
     if (i.state === 'review') return 'Check food and storage.';
+    if (i.qualityChecked) return 'Locate this tub. Quality check recorded.';
     if (i.type === 'quality') return 'Check quality.';
     if (i.state === 'overdue') return 'Remove from service.';
     return deadlineName(i) === 'Use-by' ? 'Check the package use-by.' : 'Check tub and use-by labels.';
@@ -921,9 +955,10 @@ body:has(#simulator[hidden]) #add-line-dock{display:none}
   function compactDetail(i) {
     const b = i.batch;
     const evidence = [['Chart category',b.category],['Storage',b.storage],['Prep tick',b.tick && dateText(b.tick)],['Package use-by',b.useBy && shortDate(b.useBy)],['Chart instruction',i.rule]];
+    if (i.recheckOn) evidence.push(['Stock recheck', shortDate(i.recheckOn) + '. Still here records that you found the tub. Its label dates stay the same.']);
     const more = action('prep-more','Prep more',b.id,'kb-prep-more');
     const outcomes = i.pending ? '<span class="kb-queued" role="status">Waiting to sync</span>' :
-      (i.type === 'quality' ? action('quality-checked','Quality checked',b.id) : '') +
+      recheckAction(i) + (i.type === 'quality' && !i.qualityChecked ? action('quality-checked','Quality checked',b.id) : '') +
       (i.state === 'blocked' ? '' : action('used','Used up',b.id)) + action('discarded','Discarded',b.id);
     return '<section id="kb-batch-detail" class="kb-detail kb-inline-detail" aria-label="' + escape('Batch details for ' + b.name + ' ' + (b.tag || '')) + '">' +
       '<details class="a-details kb-chart-fold" data-preview-fold="expiry-chart-' + escape(b.id) + '"><summary><span class="kb-advice">' +
@@ -935,13 +970,13 @@ body:has(#simulator[hidden]) #add-line-dock{display:none}
   }
   function compactRows(items, id) {
     return '<ul class="nb-rows kb-rows kb-short-batches">' + items.map(i => {
-      const b=i.batch, selected=String(b.id)===id, state=titleFor(i.state,i.type);
+      const b=i.batch, selected=String(b.id)===id, state=rowStatus(i);
       const date = i.due && i.state !== 'review' && i.state !== 'blocked' ? deadlineName(i) + ' ' + shortDate(i.due) : '';
       const start = b.made ? (opened(b) ? 'Opened ' : 'Made ') + shortDate(b.made) : 'Date unconfirmed';
       const label = [b.tag, selected || !b.tag ? start : ''].filter(Boolean).join(' · ');
-      return '<li class="nb-row kb-row kb-' + i.state + (selected ? ' kb-selected' : '') + '"><button type="button" class="kb-rowbutton kb-short-row" data-action="inspect" data-id="' +
+      return '<li class="nb-row kb-row kb-' + i.state + (stockOnly(i) ? ' kb-stock-only' : '') + (selected ? ' kb-selected' : '') + '"><button type="button" class="kb-rowbutton kb-short-row" data-action="inspect" data-id="' +
         escape(b.id) + '" aria-expanded="' + selected + '"' + (selected ? ' aria-controls="kb-batch-detail"' : '') + '><span class="nb-main"><span class="nb-t">' + escape(b.name) +
-        '</span><small class="nb-meta">' + escape(label) + '</small></span>' +
+        '</span><small class="nb-meta">' + escape(label) + recheckMark(i) + '</small></span>' +
         '<span class="kb-dueinfo"><span class="nb-also kb-status">' + escape(state) + '</span>' + (date ? '<small class="kb-date">' + escape(date) + '</small>' : '') + '</span></button>' +
         (selected ? compactDetail(i) : i.pending ? '<p class="kb-queued">Outcome waiting to sync</p>' : '') + '</li>';
     }).join('') + '</ul>';
@@ -993,12 +1028,20 @@ body:has(#simulator[hidden]) #add-line-dock{display:none}
     (opts.batches || []).forEach(b => {
       if (b.section && b.section !== section) return;
       const state = dates.state(b, opts.date), rule = dates.rule(b);
-      const item = { batch: b, state: words[state] ? state : 'review', rule, type: checkType(b, rule), due: dates.due(b), pending: opts.pendingIds?.includes(b.id) || pendingId(opts.pending) === String(b.id) };
+      const pending = opts.pendingIds?.includes(b.id) || pendingId(opts.pending) === String(b.id);
+      const recheckOn = !pending && !outcomes[b.id] && state !== 'future' && b.recheckOn && b.recheckOn <= opts.date ? b.recheckOn : '';
+      const qualityChecked = Boolean(b.qualityChecked && (b.kind === 'quality' || b.kind === 'bestbefore'));
+      const item = { batch: b, state: words[state] ? state : 'review', rule, type: checkType(b, rule), due: dates.due(b), pending, recheckOn, qualityChecked };
       (outcomes[b.id] && !item.pending ? closed : active).push(item);
     });
-    active.sort((a,b) => order.indexOf(a.state) - order.indexOf(b.state) || String(a.due).localeCompare(String(b.due)) || String(a.batch.made).localeCompare(String(b.batch.made)));
-    const s = { id, section, attention: active.filter(i => ['blocked', 'overdue', 'due', 'review'].includes(i.state)), later: active.filter(i => ['future', 'upcoming'].includes(i.state)),
-      detail: detail(active.find(i => String(i.batch.id) === id)) };
+    active.sort((a,b) => order.indexOf(a.state) - order.indexOf(b.state) ||
+      (a.state === 'upcoming' ? a.recheckOn.localeCompare(b.recheckOn) : 0) ||
+      String(a.due).localeCompare(String(b.due)) || String(a.batch.made).localeCompare(String(b.batch.made)));
+    const s = { id, section, attention: [], later: [], detail: detail(active.find(i => String(i.batch.id) === id)) };
+    for (const item of active) {
+      const upcoming = item.state === 'upcoming' || item.state === 'future';
+      (upcoming && !item.recheckOn ? s.later : s.attention).push(item);
+    }
     const mode = ['B','C','D'].includes(opts.design) ? opts.design : 'A';
     const name = { A: 'Prep list', B: 'Expiry check', C: 'Section bell', D: 'Expiry check on Prep' }[mode];
     const date = dates.format ? dates.format(opts.date, {day:'numeric',month:'long',year:'numeric'}) : dateText(opts.date);
@@ -1064,6 +1107,7 @@ window.kitchenCouncil = {
       <p>One row on Prep counts the checks. Open it to see the three most urgent batches. Tap a batch for its dates and actions, or close the row to carry on prepping.</p>
       <p><a href="#busy-prep">Try a busy shift · 14 jobs, 12 checks</a></p>
       <p><a href="#top-up-and-waste">Try discarding a tub and prepping more</a></p>
+      <p><a href="#next-day-recheck">Try a next-day batch check</a></p>
     </article>
   </div>
   <div class="compare-evidence">
@@ -1077,7 +1121,7 @@ window.kitchenCouncil = {
     <details class="settings-fold"><summary>How this fits the existing app</summary>
       <p><strong>Prep and the chart.</strong> The Prep tick records when someone ticked the line. A late tick needs the actual date from the tub. The matcher can suggest a category. Each batch still needs its own identity, storage method and any earlier package use-by. Add a line lets you try three example category matches.</p>
       <p><strong>Discarded.</strong> Enter the amount left in the selected tub. Log wastage closes its check and puts that amount on the section’s Wastage sheet for the day it was discarded.</p>
-      <p><strong>Prep more.</strong> Tap it on a batch or its discard confirmation. Kitchen Book opens today’s unfinished job for that food in the section or adds one with Undo. When the new tub is ready, tick the job, choose its storage and use Made today or enter its actual prep date. An earlier tub keeps its original deadline.</p>
+      <p><strong>Prep more.</strong> Tap it to open or add today’s job. If the original tub is still open, the section gets one recheck for it on the next kitchen day. Tap Still here to record that it was found. Its expiry date stays the same. Used up or Discarded clears the follow-up. Tick the new job when the fresh tub is ready to label.</p>
       <p><strong>Section checks and pings.</strong> Existing stock rotation and label checks provide a place for this work. Kitchen Book currently addresses pings to everyone or one person. Delivery to the section covering a shift, across devices, would need new routing and a durable record of who checked each batch.</p>
       <p><strong>Dates and connection.</strong> The kitchen date changes at Brisbane midnight. The daily 4 am PIN lock is a separate event. The example holds an offline outcome until you reconnect. Live delivery, restart recovery and two-device acknowledgements still need integration testing.</p>
       <p>Scenario controls use sample batches. Resetting the example clears its work. A saved design decision stays in this browser and can be copied or downloaded.</p>
@@ -1433,7 +1477,7 @@ window.kitchenCouncil = {
   const D = window.PreviewDates, $ = id => document.getElementById(id);
   const optNames = {A:'On the Prep list', B:'Expiry check', C:'Shift bell', D:'Expiry check on Prep'};
   const key = 'kitchenbook.reminder-design-review.v1';
-  const currentRevision = 'top-up-and-waste';
+  const currentRevision = 'next-day-recheck';
   function earlierDesign(v) { return v?.design==='D' && v.revision!==currentRevision; }
   const el = (tag, text) => { const node = document.createElement(tag); node.textContent = text; return node; };
   let base, model, date, design = 'B', detail = '', cover = false, offline = false;
@@ -1443,6 +1487,8 @@ window.kitchenCouncil = {
   const prepTicks = new Set();
   const extraLines = [];
   const operations = new Map();
+  // Each scenario and section keeps its own outcome ledger, including across shift changes.
+  const rechecksByLedger = new WeakMap();
   let addReceipt = null;
   let prepDraft = null, noticePrepMore = null;
   let sheetDay = '', noticeWasteDay = '';
@@ -1454,11 +1500,43 @@ window.kitchenCouncil = {
     return !!batch && batch.tick<=date && batch.id!==undone && !suppressed.has(batch.id);
   }
   function canRecord(batch) {
-    return batchInStock(batch) && !log[batch.id] && !queuedFor(batch.id) &&
+    if(!batchInStock(batch))return false;
+    const latest=log[batch.id];
+    const checkingStock=latest?.outcome==='Quality checked' && dueRechecks(batch.id).length>0;
+    return (!latest || checkingStock) && !queuedFor(batch.id) &&
       !Array.from(operations.values()).some(op=>op.ledger===log && op.batchId===batch.id && op.at>date);
   }
+  function recordedOnViewedDay() {
+    const outcomes={};
+    for(const op of operations.values()){
+      if(op.ledger===log && !op.queued && op.at<=date)outcomes[op.batchId]=op.outcome;
+    }
+    return outcomes;
+  }
+  function scheduleRecheck(batch) {
+    if(!canRecord(batch) || date==='2099-12-31')return null;
+    let entries=rechecksByLedger.get(log);
+    if(!entries){entries=[];rechecksByLedger.set(log,entries);}
+    const on=D.add(date,1);
+    const existing=entries.find(r=>r.batchId===batch.id && r.on===on);
+    if(existing)return {entry:existing,created:false};
+    const entry={batchId:batch.id,on,seenAt:''};
+    entries.push(entry);
+    return {entry,created:true};
+  }
+  function dueRechecks(id) {
+    return (rechecksByLedger.get(log)||[]).filter(r=>
+      r.batchId===id && r.on<=date && (!r.seenAt || r.seenAt>date));
+  }
+  function openOnViewedDay(batch) {
+    if(!batchInStock(batch))return false;
+    const outcome=recordedOnViewedDay()[batch.id];
+    return (!outcome || outcome==='Quality checked' && dueRechecks(batch.id).length>0) &&
+      !Array.from(operations.values()).some(op=>op.ledger===log && op.batchId===batch.id && op.queued && op.at<=date);
+  }
   function record(opId,batch,outcome,waste) {
-    if(operations.has(opId)||!canRecord(batch))return false;
+    if(operations.has(opId)||!canRecord(batch) ||
+      outcome==='Quality checked' && log[batch.id]?.outcome===outcome)return false;
     const label=tag(model.batches.findIndex(b=>b.id===batch.id));
     const entry=waste ? {...waste,id:opId,batchId:batch.id,name:batch.name,tag:label,section:model.section,date,pending:offline} : null;
     const op={ledger:log,batchId:batch.id,at:date,outcome,entry,queued:offline};
@@ -1546,13 +1624,15 @@ window.kitchenCouncil = {
   function shiftKey() {
     return [base.id,model.start,model.section,date].join('/');
   }
+  function shiftCheck(batch,recheck) {
+    return recheck || (batch.kind==='fixed'||batch.kind==='useby') && D.state(batch,date)==='overdue';
+  }
   function takeShift() {
     cover=true;
     const k=shiftKey();
     if(shiftPings.has(k)) return;
-    const eligible=exampleBatches().filter(b=>
-      (b.kind==='fixed'||b.kind==='useby') && D.state(b,date)==='overdue' &&
-      batchInStock(b) && !(log[b.id] && log[b.id].at<=date));
+    const eligible=exampleBatches().filter(b=>openOnViewedDay(b) &&
+      shiftCheck(b,dueRechecks(b.id).length));
     shiftPings.set(k,{ids:eligible.map(b=>b.id),seen:false});
   }
   function acknowledgeShiftPing() {
@@ -1657,10 +1737,10 @@ window.kitchenCouncil = {
   $('new-prep-date').oninput=()=>{
     if(prepDraft)$('made-today').setAttribute('aria-pressed',String($('new-prep-date').value===prepDraft.day));
   };
-  function revealPrepLine(line,text,{closeExpiry=true,undo=false}={}) {
+  function revealPrepLine(line,text,{closeExpiry=true,undoLine=false,recheck=null}={}) {
     message=text;
     if(closeExpiry){detail='';if(design==='D')foldState.set('D/expiry',false);}
-    addReceipt={id:line.id,message,ledger:log,undo};
+    addReceipt={id:line.id,message,ledger:log,undoLine,recheck,undo:undoLine||recheck?.created};
     draw();
     const box=$('surface').querySelector('[data-prep-id="'+line.id+'"]');
     if(box){box.focus({preventScroll:true});box.closest('.nb-row').scrollIntoView({block:'center',inline:'nearest'});}
@@ -1670,17 +1750,23 @@ window.kitchenCouncil = {
     return extraLines.find(line=>line.date===date && normalize(line.name)===normalize(name) &&
       !prepTicks.has(prepKey(line.id)) && !model.batches.some(b=>b.id===line.id));
   }
-  function startPrepMore(name,click) {
+  function startPrepMore(name,click,source=null) {
     window.PreviewInteractions.guardRepeatTap(click);
     const existing=unfinishedPrep(name);
-    if(existing){
-      existing.confirmAtTick=true;
-      revealPrepLine(existing,name+' already on today’s '+model.section+' Prep.');
-      return;
+    const line=existing || {id:'local-'+(extraLines.length+1),name,date,made:'',storage:'unknown',useBy:''};
+    line.confirmAtTick=true;
+    if(!existing)extraLines.push(line);
+    let text=name+(existing?' already on today’s ':' added to ')+model.section+' Prep.';
+    const recheck=scheduleRecheck(source);
+    if(recheck){
+      recheck.label=tag(model.batches.findIndex(b=>b.id===source.id));
+      recheck.when=D.format(recheck.entry.on).replace(/,/g,'');
+      recheck.prefix=(existing?'Already on '+model.section+' Prep':model.section+' Prep added')+' · '+recheck.label+' recheck ';
+      text=recheck.prefix+recheck.when;
+    }else if(source && canRecord(source)) {
+      text+=' Next-day recheck falls outside the preview calendar.';
     }
-    const line={id:'local-'+(extraLines.length+1),name,date,made:'',storage:'unknown',useBy:'',confirmAtTick:true};
-    extraLines.push(line);
-    revealPrepLine(line,name+' added to '+model.section+' Prep.',{undo:true});
+    revealPrepLine(line,text,{undoLine:!existing,recheck});
   }
   for (const p of D.presets) $('case').add(new Option(p.title,p.id));
   function reset(p, anchor, keepSections=false) {
@@ -1693,9 +1779,17 @@ window.kitchenCouncil = {
     detail=''; cover=false; bellOpened=false; bellDismissed=false; message='';
     draw();
   }
-  function switchDay(value) {
+  function switchDay(value,recheckId='') {
     if (!value || !Number.isFinite(D.difference(value,model.start)) || value<'1900-01-01' || value>'2099-12-31') return;
-    date=value; detail=''; bellOpened=false; bellDismissed=false; message=''; draw();
+    date=value; detail=recheckId; bellOpened=false; bellDismissed=false; message='';
+    if(recheckId && design==='D')foldState.set('D/expiry',true);
+    draw();
+    if(recheckId){
+      const row=$('surface').querySelector('[data-action="inspect"][data-id="'+recheckId+'"]');
+      if(!row)return;
+      for(let fold=row.closest('details');fold;fold=fold.parentElement?.closest('details'))fold.open=true;
+      row.focus({preventScroll:true});row.scrollIntoView({block:'center',inline:'nearest'});
+    }
   }
   function tag(i) {return 'Batch ' + (i<26 ? String.fromCharCode(65+i) : String(i+1));}
   function batchName(b) {
@@ -1731,13 +1825,20 @@ window.kitchenCouncil = {
       b.append(el('small',D.format(day,{weekday:'short'})),el('b',D.format(day,{day:'numeric'}))); return b;
     }));
     $('prev').disabled=date==='1900-01-01';$('next').disabled=date==='2099-12-31';
-    const batches=exampleBatches().map((b,i)=>({...b,tag:tag(i)})).filter(b=>batchInStock(b) || (log[b.id] && log[b.id].at<=date));
-    const outcomes=Object.fromEntries(Object.entries(log).filter(([,v])=>v.at<=date).map(([id,v])=>[id,v.outcome]));
+    const outcomes=recordedOnViewedDay();
+    const pendingIds=Array.from(operations.values()).filter(op=>op.ledger===log && op.queued && op.at<=date).map(op=>op.batchId);
+    const batches=exampleBatches().map((b,i)=>{
+      const quality=outcomes[b.id]==='Quality checked';
+      const due=batchInStock(b) && (!outcomes[b.id] || quality) && !pendingIds.includes(b.id) ? dueRechecks(b.id) : [];
+      const recheckOn=due.reduce((first,r)=>!first || r.on<first ? r.on : first,null);
+      if(recheckOn && quality)delete outcomes[b.id];
+      return {...b,tag:tag(i),recheckOn,qualityChecked:!!recheckOn && quality};
+    }).filter(b=>batchInStock(b) || outcomes[b.id]);
     const todaysLines=extraLines.filter(line=>line.date===date);
     const doneIds=['trays','utensils',...todaysLines.map(line=>line.id)].filter(id=>id!==undone && prepTicks.has(prepKey(id)));
     const shiftPing=cover && shiftPings.get(shiftKey());
-    const mixedShiftIds=shiftPing && !shiftPing.seen ? shiftPing.ids.filter(id=>!outcomes[id] && batches.some(b=>b.id===id)) : [];
-    const pendingIds=Array.from(operations.values()).filter(op=>op.ledger===log && op.queued && op.at<=date).map(op=>op.batchId);
+    const mixedShiftIds=shiftPing && !shiftPing.seen ? shiftPing.ids.filter(id=>!outcomes[id] && !pendingIds.includes(id) &&
+      batches.some(b=>b.id===id && shiftCheck(b,b.recheckOn))) : [];
     $('surface').innerHTML=window.ReminderLayouts.render({pendingIds,mixedShiftPing:mixedShiftIds.length>0,mixedShiftIds,extraLines:todaysLines,prepDone:doneIds.length,prepTotal:2+todaysLines.length,design,section:model.section,date,batches,outcomes,offline,cover,bellOpened,bellDismissed,detail});
     mountAdd();
     for (const fold of $('surface').querySelectorAll('details')) {
@@ -1776,14 +1877,31 @@ window.kitchenCouncil = {
     const expiry=$('kb-expiry');
     if(addReceipt && (addReceipt.message!==message || addReceipt.ledger!==log))addReceipt=null;
     const addedRow=addReceipt && $('surface').querySelector('[data-prep-id="'+addReceipt.id+'"]')?.closest('.nb-row');
-    if(addedRow)addedRow.querySelector('.nb-main').append(notice);
+    if(addedRow)(addReceipt.recheck?addedRow:addedRow.querySelector('.nb-main')).append(notice);
     else if(expiry?.open) $('kb-expiry-summary').after(notice);
     else if(notice.previousElementSibling!==$('surface')) $('surface').after(notice);
     notice.textContent=message;
+    let checkActions=null;
+    if(addedRow && addReceipt.recheck){
+      const {entry,prefix,when,label}=addReceipt.recheck;
+      const time=el('time',when);time.dateTime=entry.on;
+      notice.replaceChildren(document.createTextNode(prefix),time);
+      checkActions=el('span','');checkActions.className='recheck-actions';
+      const view=el('button','View recheck');view.type='button';view.dataset.action='view-recheck';view.className='undo-link';
+      view.title='Preview this tub on the recheck date';
+      const item=model.batches.find(b=>b.id===entry.batchId);
+      view.setAttribute('aria-label','View recheck for '+item.name+', '+label+', '+when);
+      checkActions.append(view);notice.append(checkActions);
+    }
     if(addedRow && addReceipt.undo){
-      const undo=el('button','Undo');undo.type='button';undo.dataset.action='undo-prep-more';undo.className='undo-link';
-      undo.setAttribute('aria-label','Undo adding '+extraLines.at(-1).name+' to Prep');
-      notice.append(' · ',undo);
+      const undo=el('button',addReceipt.undoLine?'Undo':'Undo recheck');
+      undo.type='button';undo.dataset.action='undo-prep-more';undo.className='undo-link';
+      const entry=addReceipt.recheck?.entry;
+      const label=entry ? tag(model.batches.findIndex(b=>b.id===entry.batchId)) : '';
+      undo.setAttribute('aria-label',addReceipt.undoLine?'Undo adding '+extraLines.at(-1).name+' to Prep':'Undo recheck for '+label);
+      const wrap=el('span','');wrap.dataset.undoPrep='';
+      if(!checkActions)wrap.append(' · ');
+      wrap.append(undo);(checkActions||notice).append(wrap);
     }
     if(noticePrepMore && (noticePrepMore.section!==model.section || noticePrepMore.entryDay!==date ||
       !noticeWasteDay || !message || (noticePrepMore.message && noticePrepMore.message!==message)))noticePrepMore=null;
@@ -1799,22 +1917,33 @@ window.kitchenCouncil = {
     if(!$('wastage').hidden)renderWaste();
   }
   notice.addEventListener('click',e=>{
+    if(e.target.closest('[data-action="view-recheck"]')){
+      e.stopPropagation();
+      const entry=addReceipt?.recheck?.entry;
+      if(!entry || addReceipt.ledger!==log)return;
+      window.PreviewInteractions.guardRepeatTap(e);
+      switchDay(entry.on,entry.batchId);return;
+    }
     if(e.target.closest('[data-action="undo-prep-more"]')){
       e.stopPropagation();
-      const line=extraLines.at(-1);
-      if(!addReceipt?.undo || addReceipt.ledger!==log || line?.id!==addReceipt.id ||
-        line.date!==date || prepTicks.has(prepKey(line.id)) || model.batches.some(b=>b.id===line.id))return;
+      if(!addReceipt?.undo || addReceipt.ledger!==log)return;
+      const {undoLine,recheck}=addReceipt, line=extraLines.at(-1);
+      if(undoLine && (line?.id!==addReceipt.id || line.date!==date || prepTicks.has(prepKey(line.id)) ||
+        model.batches.some(b=>b.id===line.id)))return;
       window.PreviewInteractions.guardRepeatTap(e);
-      extraLines.pop();addReceipt=null;message=line.name+' removed from today’s Prep list.';
+      if(undoLine)extraLines.pop();
+      if(recheck?.created)rechecksByLedger.set(log,rechecksByLedger.get(log).filter(r=>r!==recheck.entry));
+      addReceipt=null;
+      message=undoLine?line.name+' removed from today’s Prep list.':'Recheck removed. The existing prep job stays on the list.';
       draw();($('kb-expiry-summary')||$('add-preview-line')).focus();return;
     }
     if(!e.target.closest('[data-action="prep-more"]')||!noticePrepMore)return;
     e.stopPropagation();startPrepMore(noticePrepMore.name,e);
   });
   document.addEventListener('click',e=>{
-    if(!addReceipt?.undo || e.target.closest('[data-action="undo-prep-more"]'))return;
+    if(!addReceipt?.undo || e.target.closest('[data-action="undo-prep-more"],[data-action="view-recheck"]'))return;
     addReceipt.undo=false;
-    if(notice.querySelector('[data-action="undo-prep-more"]'))notice.textContent=message;
+    notice.querySelector('[data-undo-prep]')?.remove();
   },true);
   document.addEventListener('click',e=>{
     const wasteLink=e.target.closest('a[href="#wastage"]');
@@ -1876,7 +2005,7 @@ window.kitchenCouncil = {
   $('rail').onclick=e=>{const b=e.target.closest('[data-day]');if(b)switchDay(b.dataset.day);};
   $('layout').onchange=e=>{
     design=e.target.value;detail='';bellOpened=false;bellDismissed=false;message='';
-    if(location.hash.startsWith('#design-') || ['#busy-prep','#stock-and-waste','#top-up-and-waste'].includes(location.hash))history.replaceState(null,'','#simulator');
+    if(location.hash.startsWith('#design-') || ['#busy-prep','#stock-and-waste','#top-up-and-waste','#next-day-recheck'].includes(location.hash))history.replaceState(null,'','#simulator');
     draw();
   };
   $('reset').onclick=()=>reset(base);
@@ -1969,7 +2098,20 @@ window.kitchenCouncil = {
     }
     const button=e.target.closest('[data-action]');if(!button)return;
     const a=button.dataset.action,id=button.dataset.id;const batch=exampleBatches().find(b=>b.id===id);message='';noticeWasteDay='';
-    if(a==='prep-more' && batch){startPrepMore(batch.name,e);return;}
+    if(a==='prep-more' && batch){startPrepMore(batch.name,e,button.closest('.kb-detail')?batch:null);return;}
+    if(a==='recheck-seen' && openOnViewedDay(batch)){
+      const due=dueRechecks(id);
+      if(!due.length)return;
+      for(const entry of due)entry.seenAt=date;
+      window.PreviewInteractions.guardRepeatTap(e);
+      message=tag(model.batches.findIndex(b=>b.id===id))+' confirmed still here.';
+      if(recordedOnViewedDay()[id]==='Quality checked')detail='';
+      draw();
+      if(detail)focusBatchControl(id);
+      else if(design==='D')focusNextExpiry();
+      else ($('surface').querySelector('.kb-closed summary')||$('add-preview-line')).focus();
+      return;
+    }
     if(a==='open-expiry'){openExpiryCheck();return;}
     if(a==='close-expiry'){
       foldState.set('D/expiry',false);detail='';draw();
@@ -2013,16 +2155,17 @@ window.kitchenCouncil = {
     const route=location.hash.slice(1);
     const target=/^design-([ABCD])$/.exec(route);
     const busy=route==='busy-prep';
-    const stock=route==='stock-and-waste' || route==='top-up-and-waste';
+    const recheck=route==='next-day-recheck';
+    const stock=recheck || route==='stock-and-waste' || route==='top-up-and-waste';
     if(target || busy || stock){
       design=busy || stock ? 'D' : target[1];
       reset(D.presets.find(p=>p.id===(busy?'busy-prep':'fridge-soup')));
-      if(!busy)date=D.add(model.view,1);
+      if(!busy)date=D.add(model.view,recheck?-1:1);
       takeShift();
-      if(route==='top-up-and-waste'){
+      if(recheck || route==='top-up-and-waste'){
         acknowledgeShiftPing();
         foldState.set('D/expiry',true);
-        detail=model.batches[0].id;
+        detail=recheck?'soup-second':model.batches[0].id;
       }
       draw();
     }
@@ -2043,6 +2186,10 @@ window.kitchenCouncil = {
       }
     }
     if(target||busy||stock||page==='council'||page==='decision'||page==='wastage')window.scrollTo(0,0);
+    if(recheck && !desktopBook.matches){
+      const action=$('surface').querySelector('.kb-inline-detail [data-action="prep-more"]');
+      if(action)action.scrollIntoView({block:'nearest',inline:'nearest'});
+    }
     if(page==='wastage')$('waste-title').focus({preventScroll:true});
     else if(page==='simulator' && lastPage==='wastage'){
       const back=wasteReturn?.isConnected && wasteReturn.getClientRects().length ? wasteReturn : $('add-preview-line');
@@ -2056,7 +2203,7 @@ window.kitchenCouncil = {
     $('receipt').hidden=false;
     const previous=earlierDesign(saved);
     $('receipt').querySelector('h2').textContent=previous?'Decision on the earlier D design':'Decision summary';
-    const earlierNames={'inline-prep':'Expiry check on Prep','stock-and-waste':'Repeat prep and measured discards'};
+    const earlierNames={'inline-prep':'Expiry check on Prep','stock-and-waste':'Repeat prep and measured discards','top-up-and-waste':'Prep more and Wastage'};
     const name=previous?'Earlier D · '+(earlierNames[saved.revision]||'Prep cue + expiry check'):optNames[saved.design];
     $('receipt-text').textContent=saved.choice+' · '+name+(saved.note?'\n'+saved.note:'')+'\nKitchenbook reminder design review · Prototype decision only';
   }
