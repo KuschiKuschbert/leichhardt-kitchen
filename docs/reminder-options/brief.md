@@ -17,7 +17,7 @@ Each design opens the same fresh Pans cover shift on Thursday 3 December 2026. P
 
 For the original three, B was the council’s choice. The cook and interaction designer tested D again after the head chef requested an inline expansion and shorter details. The heavy Pans fixture has 14 prep jobs, 4 overdue batches and 8 checks due today. The phone (390 × 844) showed 6 complete jobs below the closed control, and the 1920 × 1080 section screen showed 13. Opening the list shows the first 3 checks and a disclosure counting the other 9, including 1 overdue. A selected batch shows its preparation or opening date, applicable deadline, instruction and outcome controls in place. Chart and label details have their own disclosure.
 
-From the folded row it took three taps to record an outcome. Back to prep then collapsed the list and focused the first unfinished checkbox in one tap. In the phone preview the first batch’s disposition button was 137 px below its row, compared with 1,157 px in the earlier D heavy-list test. These are preview measurements. Bench readability and live service use still need kitchen staff testing. The review keeps an earlier D decision identified as a decision on the prior layout.
+On the 390 × 844 phone preview, the open soup check now takes 136 px including the batch heading, down from 232 px. Both routine Prep jobs fit above the fixed Add button with the check open. The heading shows the tub’s identity and dates and toggles the check. **Details** opens the chart and label information. The three stock and Prep buttons stay on one line with 44 px touch targets, including at the 320 px phone width. Bench readability and live service use still need kitchen staff testing.
 
 ## App contracts and verification
 
