@@ -1378,9 +1378,10 @@
   }
   /* A long list of writes (a rollover, a big merge) goes in batches of 400, one after the other, so nothing past the
      first 400 is dropped (a Firestore batch holds 500 writes). */
-  function Wall(ops) {
+  function Wall(ops, size) {
     var p = Promise.resolve(), k, context = writeContext();
-    for (k = 0; k < ops.length; k += 400) (function (part) { p = p.then(function () { return W(part, context); }); })(ops.slice(k, k + 400));
+    size = size || 400;
+    for (k = 0; k < ops.length; k += size) (function (part) { p = p.then(function () { return W(part, context); }); })(ops.slice(k, k + size));
     return p;
   }
   function sset(ref, data, merge) { return W([['set', ref, data, merge]]); }
@@ -1752,6 +1753,7 @@
     if (S.privacyLocked || !S.who && !S.user) return;
     // Wastage page reviews keep their own dated drafts and can be acknowledged while this lock is on.
     S.lockHasDraft = !!(workLock() && S.lockHasDraft) || draftsForUpdate(true); S.lockIdentity = stableIdentity();
+    if (window.LK_PREP_EXPIRY_UI) window.LK_PREP_EXPIRY_UI.reset({ retainDraft: true, identity: S.lockIdentity });
     if (pt && pt.busy) pt.lockRetained = S.lockIdentity;
     S.lockRecorder = S.who || ''; S.privacyLocked = true; S.lockReason = reason; S.authed = false; S.level = ''; S.grantExp = 0; accessEpoch++; digestMem = null; S.tmrPlan = null;
     prepTickFaults.clear(); stopLive(); clearPrivateCache(); ptClose(true, true); ksClose(); noteClose('shut'); lmClose();
@@ -1788,6 +1790,7 @@
      section typed on the prep list, which went on the next person's lines; and an open recipe, drawing or function
      form, which the page closing after the sign-out kept as a draft again for the next person) */
   function leave() {
+    if (window.LK_PREP_EXPIRY_UI) window.LK_PREP_EXPIRY_UI.reset();
     ptClose(true, true);
     cleaningAttempt = null; cleaningActionAttempts = Object.create(null);
     S.privacyLocked = false; S.unlocking = false; S.lockRecorder = ''; S.lockHasDraft = false; S.lockIdentity = ''; S.workNotice = ''; S.grantExp = 0;
@@ -1999,6 +2002,8 @@
      recipes) closes too, search and all (head chef, 29 Oct 2026): it holds nothing typed, and left open it kept the chef
      hat's Sign out and the self-updates saying "Not saved yet" on the other pages. Prep shows it closed. */
   function leftPrep() {
+    clearTimeout(expiryMidnightTimer); expiryViewDay = '';
+    if (!S.privacyLocked && window.LK_PREP_EXPIRY_UI) window.LK_PREP_EXPIRY_UI.reset();
     ptClose(true, true);
     // the section's sentence on a slip belongs to the prep list: a page this file does not draw (Home, Recipes, a
     // recipe card) draws nothing here, so it is taken away now, and it does not come back with the cook
@@ -2661,12 +2666,13 @@
   }
 
   /* ---------- item actions ---------- */
-  function newItem(extra, date) {
+  function newItem(extra, date, companionOps) {
     var p = me(), f = fb.fs, d = date || S.date, ref = f.doc(itemsCol(d));
     // a line for a later day is planned (17 Nov 2026): marked with its day, so the rules keep it for the admin
     var data = Object.assign({ text: '', station: '', qty: '', recipe: '', addedBy: p ? p.name : '', addedById: p ? p.id : '', addedAt: now(), done: false, deleted: false }, extra, d > dayNow() ? { plan: d } : {});
     amtOn(data); practiceOn(data);
-    var pr = sset(ref, data); pr.id = ref.id; return pr;
+    var pr = companionOps ? W([['set', ref, data]].concat(companionOps)) : sset(ref, data);
+    pr.id = ref.id; return pr;
   }
   /* The amount read into a number and one unit (js/amounts.js), saved next to the typed text so amounts can be added up
      later (22 Oct 2026): qn and qu, or nothing when it cannot be read for sure. */
@@ -2689,15 +2695,66 @@
   /* The section box after a line is added: a section the person typed or picked stays for the next line; one the book
      filled in (the usual section from a suggestion or from what it learned) is cleared, so the next line gets its own. */
   function keptSection(sec) { return S.secTyped ? sec : ''; }
+  var expiryAddPending = null;
+  function addUsingBatches(rows, data) {
+    var day = S.date, identity = stableIdentity(), context = writeContext();
+    var draft = [S.text, S.qty, S.section], section = secNow(data.station) || 'General';
+    var twin = S.items.find(function (x) {
+      return !x.done && !x.deleted && !x.fn && (lineSec(x) || 'General') === section &&
+        dupKey(x.text) === dupKey(data.text) && (!x.qty || !data.qty || qtyKey(x.qty) === qtyKey(data.qty));
+    });
+    var ops, saving, newId;
+    try {
+      ops = window.LK_PREP_EXPIRY_STORE.usedOps(rows, section, data.text);
+      if (!ops.length) throw new Error('Choose the batch again.');
+      if (twin) {
+        var ref = itemRef(day, twin.id);
+        if (!twin.qty && data.qty) ops.push(['upd', ref, amtOn({ qty: data.qty })]);
+        // Reusing an existing job reads that one job on Save. A competing tick must leave the selected tubs open.
+        saving = window.LK_PREP_EXPIRY_STORE.trackUsed(rows, function () {
+          return W(ops, context, async function (tx) {
+            var snap = await tx.get(ref), row = snap.exists() && snap.data();
+            if (!row || row.deleted || row.done || ptSignature(row) !== ptSignature(twin)) throw new Error('The prep job changed.');
+          });
+        });
+      } else {
+        saving = window.LK_PREP_EXPIRY_STORE.trackUsed(rows, function () {
+          var created = newItem(data, day, ops); newId = created.id; return created;
+        });
+      }
+    } catch (e) { toast('Check the selected batches before adding this job.'); return; }
+    expiryAddPending = saving;
+    liveSay('Saving ' + slipName(data.text) + ' and the selected batches.');
+    saving.then(function () {
+      if (identity !== stableIdentity() || !kitchenAccess() || S.name !== 'prep' || S.date !== day) return;
+      if (S.text === draft[0] && S.qty === draft[1] && S.section === draft[2]) {
+        S.text = ''; S.qty = ''; S.pickedText = ''; S.section = keptSection(data.station);
+        window.LK_PREP_EXPIRY_UI.clearAdd();
+      }
+      if (!twin) { justMark(newId); noteSection(data.station); bump({ added: 1, lastAdded: now() }); }
+      toast(slipName(data.text) + (twin ? ' is already on Prep. ' : ' added to Prep. ') +
+        rows.length + (rows.length === 1 ? ' batch recorded' : ' batches recorded') + ' as used up.');
+    }, function () {
+      if (identity === stableIdentity() && kitchenAccess()) toast('Could not confirm the job and used batches. Check the list and try again.');
+    }).finally(function () { if (expiryAddPending === saving) expiryAddPending = null; });
+  }
   function addTyped() {
     var t = S.text.trim();
-    if (!t || !can('add') || !addDayOk()) return;
+    if (!t || !can('add') || !addDayOk() || expiryAddPending) return;
     var secInfo = {}, sec = cleanSection(S.section, secInfo), typedAs = t, pr = proofread(t), fixed = pr.changes.length || pr.text !== t;
     t = pr.text;
     var rm = matchRecipe(t);
     if (!sec) sec = mySec();
     if (!sec) { var lx = learnedFor(t); if (lx && bestSection(lx)) sec = bestSection(lx); }
-    var q0 = S.qty, tw = openTwin(t, q0);
+    if (window.LK_PREP_CHART_ENABLED === true && S.date === dayNow() && can('tick') && !practice()) {
+      var picked = window.LK_PREP_EXPIRY_UI.selected(secNow(sec) || 'General', t);
+      if (picked.length) {
+        addUsingBatches(picked, Object.assign({ text: t.slice(0, 160), qty: S.qty.trim().slice(0, 40), station: sec, recipe: rm ? rm.id : '' },
+          fixed ? { orig: typedAs.slice(0, 160) } : {}));
+        return;
+      }
+    }
+    var q0 = S.qty, tw = openTwin(t, q0, sec);
     if (tw) {
       addToTwin(tw, { text: t.slice(0, 160), qty: q0.trim().slice(0, 40), station: sec, recipe: rm ? rm.id : '' }, function () { noteSection(sec); bump({ added: 1, lastAdded: now() }); });
       S.text = ''; S.qty = ''; S.section = keptSection(sec); S.pickedText = ''; draw();
@@ -2735,7 +2792,7 @@
     var r = D.recipes.filter(function (x) { return x.id === id; })[0];
     if (!r || !can('add') || !addDayOk()) return;
     var secInfo = {}, sec = cleanSection(S.section, secInfo) || mySec();
-    var q0 = S.qty, tw = openTwin(r.short || r.name, q0);
+    var q0 = S.qty, tw = openTwin(r.short || r.name, q0, sec);
     if (tw) {
       addToTwin(tw, { text: (r.short || r.name), recipe: r.id, qty: q0.trim().slice(0, 40), station: sec }, function () { noteSection(sec); bump({ added: 1, lastAdded: now() }); });
       S.qty = ''; S.recipeSearch = ''; S.recipeOpen = false; S.recipeAll = false; S.section = sec;
@@ -2859,12 +2916,13 @@
       if (next && !next.disabled) next.focus({ preventScroll: true });
     }
   }
-  function ptOpen(date, id, mode) {
+  function ptOpen(date, id, mode, label) {
     var x = ptItem(id), actor = me();
     if (!actor) { toast('Choose your name before ticking prep.');return; }
-    if (ovBack) { var epoch = accessEpoch, recorder = actor.id;ovAfterBack(function () { if (epoch === accessEpoch && S.who === recorder) ptOpen(date, id, mode); });return; }
+    if (ovBack) { var epoch = accessEpoch, recorder = actor.id;ovAfterBack(function () { if (epoch === accessEpoch && S.who === recorder) ptOpen(date, id, mode, label); });return; }
     if (pt || !x || x.done || x.deleted || !can('tick') || !kitchenAccess() || !canW() || date !== S.date || sheetOpen() || ksWait || dkFirstUp()) return;
     pt = { mode: mode === 'on' ? 'on' : 'tick', id: id, date: date, pin: S.pin, uid: S.uid, recorder: actor.id, pinAt: S.sessPinAt, epoch: accessEpoch, openedDay: dayNow(), signature: ptSignature(x), before: Object.assign({}, x), others: false, selected: '', error: '', busy: false, stale: false, latest: null };
+    pt.expiryLabel = label || null;
     var box = document.createElement('div');box.id = 'pt-sheet';box.innerHTML = '<div class="sheet-bg" data-pt="cancel"></div><section class="sheet pt-sheet" role="dialog" aria-modal="true" aria-labelledby="pt-h" tabindex="-1"></section>';
     ptPop = box;document.body.appendChild(box);ovPush('pt', ptBack);document.documentElement.classList.add('sheet-open');ptDraw();whoSync();
     var first = box.querySelector('.pt-on .chip') || box.querySelector('.pt-recent .chip') || box.querySelector('.pt-others .chip') || box.querySelector('[data-pt="others"]') || box.querySelector('[data-pt="cancel"]');if (first) first.focus({ preventScroll: true });
@@ -2926,7 +2984,8 @@
     if (!ptSource(d) || !worker || !actor) { d.stale = true;d.error = 'The prep line or person changed. Close and try again.';ptDraw();return; }
     var at = now(), value = d.mode === 'on' ? { onBy: worker.name, onById: worker.id, onAt: at } : { done: true, doneBy: actor.name, doneById: actor.id, doneAt: at, preparedBy: worker.name, preparedById: worker.id, preparedAt: at };
     d.selected = worker.id;d.error = '';d.busy = true;d.latest = null;d.latestServer = false;d.value = value;ptDraw();whoSync();
-    supd(itemRef(d.date, d.id), value).then(function () {
+    var saving = d.mode === 'on' ? supd(itemRef(d.date, d.id), value) : savePrepTick(d.date, d.before, value, d.expiryLabel);
+    saving.then(function () {
       if ((pt !== d || !ptContext(d)) && !ptRetained(d)) return;
       ptComplete(d);
     }, function (error) {
@@ -2961,12 +3020,52 @@
   function canUntick(x) {
     return canBrowse() || (!!x.doneById && x.doneById === S.who && now() - (x.doneAt || 0) < 110000);
   }
+  function canLabelPrep(date, item) {
+    return window.LK_PREP_CHART_ENABLED === true && S.name === 'prep' && kitchenAccess() && canW() && can('tick') &&
+      S.date === date && date === dayNow() && !!item && !item.deleted && !item.tst && !practice();
+  }
+  function prepFoodMatch(date, item) {
+    var chart = window.LK_FOOD_EXPIRY, hint = item.prepChartHint;
+    if (hint && hint.day === date && hint.text === item.text && hint.station === (item.station || '') &&
+      (hint.status === 'matched' || hint.status === 'review') && Array.isArray(hint.categories) &&
+      (hint.status === 'review' || hint.categories.length === 1) && hint.categories.every(function (v) { return chart.categories.includes(v); })) {
+      return hint;
+    }
+    return chart.matchFoodCategory(item.text);
+  }
+  function savePrepTick(date, item, patch, label) {
+    var store = window.LK_PREP_EXPIRY_STORE;
+    if (item.expiryId && !patch.done && store) return store.cancelTick(date, item, patch);
+    if (patch.done && canLabelPrep(date, item)) {
+      var match = prepFoodMatch(date, item);
+      if (label || item.expiryPrep || match.status !== 'unmatched') {
+        // A normal tick proves the recording time. A cook confirms the physical label before we calculate a date.
+        return store.tick(date, item, patch, label || { category: match.status === 'matched' ? match.categories[0] : '', storage: 'unknown' });
+      }
+    }
+    return supd(itemRef(date, item.id), patch);
+  }
+  function labelPrepTick(date, item) {
+    if (!canLabelPrep(date, item) || item.done || !window.LK_PREP_EXPIRY_UI) return false;
+    var epoch = accessEpoch, identity = stableIdentity(), signature = ptSignature(item);
+    function current() {
+      var row = ptItem(item.id);
+      return epoch === accessEpoch && identity === stableIdentity() && canLabelPrep(date, row) && !row.done && signature === ptSignature(row);
+    }
+    return window.LK_PREP_EXPIRY_UI.label({ name: item.text, day: date, source: item.id, identity: identity, match: prepFoodMatch(date, item), onConfirm: function (label) {
+      if (!current()) return Promise.reject(new Error('This prep line changed. Open it again.'));
+      if (shared()) return function () { if (current()) ptOpen(date, item.id, 'tick', label); };
+      var write = tickNow(date, item.id, true, label);
+      return write || Promise.reject(new Error('Open this prep line and try again.'));
+    } });
+  }
   // want: true or false from an Undo, which only ever sets the line back and does nothing if it is already that way
   // (4 Nov 2026, LF-01: a toggle ticked a line again when the tick had failed or was undone on another phone)
   // true when the tap changed the line (or opened Who did this?), false when it did nothing, so an Undo that finds the
   // line gone from the list on screen never says Undone (13 Nov 2026, undoMiss())
   function tick(date, id, want) {
     var item = ptItem(id);if (pt && pt.busy) return false;if (typeof want === 'boolean' && item && !!item.done === want) return false;
+    if (item && item.expiryPrep && !item.done && canLabelPrep(date, item)) return labelPrepTick(date, item);
     // one tap = done (I'm on it has its own button, onTap()); the shared device asks Who did this? first, the cook on
     // the line at the top, and saves through the picker's careful save
     if (item && !item.done && shared() && S.name === 'prep') { ptOpen(date, id, 'tick'); return true; }
@@ -2983,7 +3082,7 @@
   }
   // Keep a failed personal tick on its own line for this session and kitchen day.
   var prepTickFaultDay = '', prepTickFaults = new Map();
-  function tickNow(date, id, want) {
+  function tickNow(date, id, want, label) {
     var it = S.items.filter(function (x) { return x.id === id; })[0], p = me();
     if (S.date !== date) it = null;   // another day's list is on screen: its lines are not this day's
     if (date > dayNow()) return false;   // nothing is ticked before its day (17 Nov 2026)
@@ -2997,15 +3096,19 @@
     var fault = todayPrep && prepTickFaults.get(id);
     if (fault === 'retrying') return false;
     var done = !it.done, retry = done && fault === 'failed';
+    var checkingUndo = !done && !!it.expiryId, undoWait = 'Undoing ' + slipName(it.text) + '...';
     if (!done && !canUntick(it)) { toast('Ticked lines stay ticked. Ask the head chef or sous chef to undo it.'); return false; }
     // the tick keeps the On it stamp (10 Nov 2026): doneAt less onAt is how long the job took (onItHTML())
     var at = done ? now() : 0, w = p;
     // the tick's own slip (its Undo): once the server has the tick it may gain the section's sentence (secSay())
     var act = done ? { label: 'Undo', fn: function () { return tick(date, id, false) || undoMiss(date, it.text); } } : null;
     if (retry) prepTickFaults.set(id, 'retrying');
-    supd(itemRef(date, id), { done: done, doneBy: done ? p.name : '', doneById: done ? p.id : '', doneAt: at, preparedBy: done ? w.name : '', preparedById: done ? w.id : '', preparedAt: at }).then(function () {
+    var saving = savePrepTick(date, it, { done: done, doneBy: done ? p.name : '', doneById: done ? p.id : '', doneAt: at, preparedBy: done ? w.name : '', preparedById: done ? w.id : '', preparedAt: at }, label);
+    saving.then(function () {
       markPast('p', date);
       if (epoch !== accessEpoch) return;
+      if (!done && it.doneById && fb) sset(docRef('activity', it.doneById), { name: it.doneBy || '', ticked: fb.fs.increment(-1) }, true).catch(function () {});
+      if (checkingUndo && S.date === date && S.name === 'prep' && (!S.toast || S.toast === undoWait)) toast('Unticked ' + slipName(it.text) + '. It is open again.');
       if (retry && prepTickFaultDay === date) {
         prepTickFaults.delete(id);
         if (S.name === 'prep' && S.date === date) toast('Ticked ' + slipName(it.text), act);
@@ -3033,9 +3136,8 @@
       if (retry) { liveSay('Retrying: ' + slipName(it.text) + '. Waiting to send.'); draw(); }
       else toast('Ticked ' + slipName(it.text), act);
       setTimeout(draw, LINGER + 100);
-    } else toast('Unticked ' + slipName(it.text) + '. It is open again.');
-    if (!done && it.doneById && fb) sset(docRef('activity', it.doneById), { name: it.doneBy || '', ticked: fb.fs.increment(-1) }, true).catch(function () {});
-    return true;
+    } else toast(checkingUndo ? undoWait : 'Unticked ' + slipName(it.text) + '. It is open again.');
+    return label ? saving : true;
   }
   function removeItem(date, id, restore) {
     var p = me(), it = S.items.filter(function (x) { return x.id === id; })[0];
@@ -3203,12 +3305,12 @@
         if (have[id]) return;
         have[id] = true;
         jobs.push(['set', itemRef(today, id), Object.assign({
-          text: x.text, station: lineSec(x), qty: x.qty || '', recipe: x.recipe || '',
+          text: x.text, station: x.expiryPrep ? x.station || '' : lineSec(x), qty: x.qty || '', recipe: x.recipe || '',
           addedBy: 'Rolled over', addedById: '', addedAt: now(), done: false, deleted: false,
           // a planned line was first on a list the day it was planned for, so "from Kim, Sat" names that day
           rolled: (x.rolled || 0) + 1, root: root, from: x.id, rolledFrom: day, origBy: x.origBy || x.addedBy || '', origAt: planned(x) ? T.at(day, 0) : x.origAt || (x.rolled ? 0 : x.addedAt || 0), urgent: !!x.urgent,
           ahead: !!(x.ahead || late)
-        }, Array.isArray(x.fnFor) && x.fnFor.length ? { fnFor: x.fnFor.slice(0, 4) } : {}, x.keep ? { keep: true } : {})]);   // a function's link and a kept line roll with it
+        }, Array.isArray(x.fnFor) && x.fnFor.length ? { fnFor: x.fnFor.slice(0, 4) } : {}, x.keep ? { keep: true } : {}, x.expiryPrep ? { expiryPrep: true, dupOk: true } : {})]);
       }
       if (src) src.items.forEach(function (x) {
         if (x.done || x.fn) return;   // a function's platters belong to its day (js/fnedit.js), they never roll over
@@ -3223,7 +3325,9 @@
       extra.forEach(function (e) { copy(e.x, e.day, false); });
       if (!jobs.length) { lsSet('lk.prep.rolled', today); return; }
       var from = src ? src.date : extra[0].day;
-      return Wall(jobs).then(function () { lsSet('lk.prep.rolled', today); toast(jobs.length + (jobs.length === 1 ? ' line' : ' lines') + ' rolled over from ' + dayName(from).toLowerCase()); });
+      // Each protected replacement also checks its original line in the rules.
+      var guarded = jobs.filter(function (job) { return job[2].expiryPrep; }).length;
+      return Wall(jobs, guarded > 6 ? 6 : 400).then(function () { lsSet('lk.prep.rolled', today); toast(jobs.length + (jobs.length === 1 ? ' line' : ' lines') + ' rolled over from ' + dayName(from).toLowerCase()); });
     }).catch(function () { S.rolledFor = ''; retryLater('roll'); });
   }
   function toggleUrgent(id) {
@@ -3464,7 +3568,7 @@
   }
   function sameQty(g) { var q = {}; g.forEach(function (x) { if (qtyKey(x.qty)) q[qtyKey(x.qty)] = 1; }); return Object.keys(q).length <= 1; }
   /* the obvious ones: amounts agree, and no line was kept apart on purpose (dupOk, from Add anyway or Undo) */
-  function obviousDups(items) { return dupGroups(items.filter(function (x) { return !x.dupOk; })).filter(sameQty); }
+  function obviousDups(items) { return dupGroups(items.filter(function (x) { return !x.dupOk && !x.expiryPrep; })).filter(sameQty); }
   var DUP_BLANK = { qty: '', urgent: false, urgentBy: '', urgentById: '', urgentAt: 0, station: '', recipe: '', also: [], fnFor: [] };
   // an Undo never links a line to a function again: the book writes fnFor only with a new line, and only clears it later
   function unlinked(p) { delete p.fnFor; return p; }
@@ -3529,10 +3633,16 @@
   /* Writing an item that is already open on the page does not add it again. The open line takes the amount if it had
      none, and the section written (also). An amount that differs is not a double up, so that line is added as usual.
      Add anyway undoes the change and adds the line, kept apart (dupOk). */
-  function openTwin(text, qty) {
+  function openTwin(text, qty, section) {
     var k = dupKey(text), q = qtyKey(qty);
+    function exact(value) { return String(value || '').trim().toLowerCase().replace(/\s+/g, ' '); }
     if (!k) return null;
-    return S.items.filter(function (x) { return !x.done && !x.deleted && dupKey(x.text) === k && (!q || !qtyKey(x.qty) || qtyKey(x.qty) === q); }).sort(byFirst)[0] || null;
+    return S.items.filter(function (x) {
+      // A promised physical replacement belongs to its section. The usual fuzzy, cross-section twin
+      // matching only applies to ordinary jobs; it must not silently redirect another section's prep.
+      if (x.expiryPrep && (exact(lineSec(x) || 'General') !== exact(secNow(section) || 'General') || exact(x.text) !== exact(text))) return false;
+      return !x.done && !x.deleted && dupKey(x.text) === k && (!q || !qtyKey(x.qty) || qtyKey(x.qty) === q);
+    }).sort(byFirst)[0] || null;
   }
   function addToTwin(tw, data, after) {
     var dte = S.date, up = {};
@@ -3553,7 +3663,7 @@
   /* Functions (22 Oct 2026): a function's platter lines (fn, written by js/fnedit.js) sit on their own highlighted tab,
      never mixed into All or the day's count, so the daily prep reads as before. FN_TAB is that tab (no section has an @). */
   var FN_TAB = '@fn';
-  function inTab(x) { if (S.tab === FN_TAB) return !!x.fn; if (x.fn) return false; return !S.tab || lineSec(x) === S.tab || alsoNow(x).indexOf(S.tab) >= 0; }
+  function inTab(x) { if (S.tab === FN_TAB) return !!x.fn; if (x.fn) return false; return !S.tab || lineSec(x) === S.tab || (!lineSec(x) && S.tab === 'General' && pxActive()) || alsoNow(x).indexOf(S.tab) >= 0; }
   // the other sections a line was written under, by their names now
   function alsoNow(x) { return (Array.isArray(x.also) ? x.also : []).map(secNow); }
   /* "Also" on a line: the other sections it was written under, and any other open line for the same item (a different
@@ -3679,7 +3789,7 @@
   /* One-tap adds (Quick add in Handy): the line goes on with its usual amount, and the toast says where, with Undo. */
   function oneTap(text, sec) {
     if (!addDayOk()) return;
-    var rm = matchRecipe(text), uq = usualQty(text), dte = S.date, tw = openTwin(text, uq);
+    var rm = matchRecipe(text), uq = usualQty(text), dte = S.date, tw = openTwin(text, uq, sec);
     if (tw) { addToTwin(tw, { text: text.slice(0, 160), station: sec, recipe: rm ? rm.id : '', qty: uq }, function () { noteSection(sec); bump({ added: 1, lastAdded: now() }); }); return; }
     var tp = tmrTwin(text);
     if (tp) { tmrTwinSay(tp, { text: text.slice(0, 160), station: sec, recipe: rm ? rm.id : '', qty: uq }, function () { noteSection(sec); bump({ added: 1, lastAdded: now() }); }); return; }
@@ -3728,6 +3838,38 @@
     }
     var today = dayNow(), dates = [], k;
     for (k = 0; k < 400; k++) dates.push(shift(today, -k));
+    // Owner Backup only: one fresh batch collection read, plus named linked lines outside the
+    // 400 complete days. Group those rare links by day, at most 30 ids per query.
+    function expiryBackup() {
+      part = 'expiry batches';
+      return f.getDocsFromServer(colRef('expiryBatches')).then(function (snap) {
+        out.expiryBatches = grab(snap);
+        var days = new Map();
+        out.expiryBatches.forEach(function (batch) {
+          window.LK_FOOD_EXPIRY.linkedLines(batch).forEach(function (line) {
+            if (line.day >= dates[dates.length - 1] && line.day <= today) return;
+            var key = line.group + '/' + line.day;
+            if (!days.has(key)) days.set(key, { group: line.group, day: line.day, ids: new Set() });
+            days.get(key).ids.add(line.id);
+          });
+        });
+        var tasks = [];
+        days.forEach(function (group) {
+          var ids = Array.from(group.ids);
+          for (var i = 0; i < ids.length; i += 30) {
+            var ref = group.group === 'days' ? itemsCol(group.day) : wCol(group.day);
+            var q = f.query(ref, f.where(f.documentId(), 'in', ids.slice(i, i + 30)));
+            tasks.push(f.getDocsFromServer(q).then(function (result) {
+              if (result.docs.length) out[group.group][group.day] = (out[group.group][group.day] || []).concat(grab(result));
+            }));
+          }
+        });
+        return Promise.all(tasks);
+      }, function (e) {
+        if (e && e.code === 'permission-denied') { left.push('expiry batches'); return; }
+        throw e;
+      });
+    }
     f.getDoc(cfgDoc()).then(function (sn) { out.config = sn.exists() ? sn.data() : null; })
       // Two named canonical reads on this manual backup: the shared timer and staff declarations with exact times.
       .then(function () { part = 'cooling current'; return f.getDocFromServer(docRef('cooling', 'current')).then(function (sn) { out.coolingCurrent = sn.exists() ? sn.data() : null; }, function (e) { if (e && e.code === 'permission-denied') { left.push('cooling current'); return; } throw e; }); })
@@ -3743,6 +3885,7 @@
       .then(function () { return all('analysisDaily'); }).then(function (r) { out.analysisDaily = r; })
       .then(function () { return all('proofHistory'); }).then(function (r) { out.proofHistory = r; })
       .then(function () { return all('prepStandards'); }).then(function (r) { out.prepStandards = r; })
+      .then(expiryBackup)
       .then(function () { return all('dashwatch'); }).then(function (r) { out.dashwatch = r; })
       .then(function () { return all('references'); }).then(function (r) { out.references = r; out.referencesHist = {}; return subs(r, 'references', 'hist', out.referencesHist); })
       .then(function () { return all('training'); }).then(function (r) { out.training = r; out.trainingHist = {}; return subs(r, 'training', 'hist', out.trainingHist); })
@@ -3772,20 +3915,20 @@
       .then(function () { return all('minutes'); }).then(function (r) { out.minutes = r; return Promise.all([subs(r, 'minutes', 'hist', out.minutesHist), subs(r, 'minutes', 'signs', out.minutesSigns)]); })
       .then(function () { return all('pinset'); }).then(function (r) { out.pins = r.map(function (x) { return { id: x.id, name: x.name, setAt: x.setAt }; }); })
       .then(function () {
-        var i = 0, n = 0;
+        var i = 0;
         function next() {
           if (i >= dates.length) return;
           var chunk = dates.slice(i, i + 20); i += 20;
           part = 'past days'; S.exporting = 'Reading days ' + Math.min(i, dates.length) + ' of ' + dates.length + '...'; draw();
           return Promise.all(chunk.map(function (d) { return Promise.all([
-            f.getDocs(itemsCol(d)).then(function (sn) { if (sn.docs.length) { out.days[d] = grab(sn); n += sn.docs.length; } }),
+            f.getDocs(itemsCol(d)).then(function (sn) { if (sn.docs.length) out.days[d] = grab(sn); }),
             f.getDocs(ordCol(d)).then(function (sn) { if (sn.docs.length) out.orders[d] = grab(sn); }),
             f.getDocs(wCol(d)).then(function (sn) { if (sn.docs.length) out.waste[d] = grab(sn); }),
             f.getDoc(wDay(d)).then(function (sn) { if (sn.exists()) out.wasteReviews[d] = sn.data(); }),
             f.getDocs(xCol(d)).then(function (sn) { if (sn.docs.length) out.transfers[d] = grab(sn); }, function (e) { if (e && e.code === 'permission-denied') { if (left.indexOf('transfers') < 0) left.push('transfers'); return; } throw e; })
           ]); })).then(next);
         }
-        return next().then(function () { return n; });
+        return next().then(function () { return Object.keys(out.days).reduce(function (total, date) { return total + out.days[date].length; }, 0); });
       })
       .then(function (n) {
         var blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' }), a = document.createElement('a');
@@ -3892,7 +4035,15 @@
         }
       });
     }
-    coolingMoveCheck().then(function () {
+    // A batch must retain the original Prep tick, versions, rechecks and any linked Wastage entry.
+    // The source-bound rules cannot recreate its history through the PIN copy. One read per check.
+    function expiryMoveCheck() {
+      return f.getDocsFromServer(f.query(oc('expiryBatches'), f.limit(1))).then(function (sn) {
+        got(sn); guard();
+        if (sn.docs.length) throw { code: 'expiry-copy' };
+      });
+    }
+    coolingMoveCheck().then(expiryMoveCheck).then(function () {
       return f.getDoc(f.doc(fb.db, 'kitchens', old, 'config', 'main'));
     }).then(function (sn) {
       got(); if (!sn.exists()) throw { code: 'permission-denied' }; config = sn.data(); n++;
@@ -3929,7 +4080,19 @@
           var chunk = dates.slice(i, i + 20); i += 20;
           S.moveMsg = 'Reading days ' + Math.min(i, dates.length) + ' of ' + dates.length + '...'; draw();
           return Promise.all(chunk.map(function (d) {
-            function sub(top, col) { return f.getDocs(f.collection(fb.db, 'kitchens', old, top, d, col)).then(function (sn) { got(sn); return sn.docs.map(function (x) { return { ref: f.doc(fb.db, 'kitchens', np, top, d, col, x.id), data: x.data() }; }); }); }
+            function sub(top, col) {
+              return f.getDocs(f.collection(fb.db, 'kitchens', old, top, d, col)).then(function (sn) {
+                got(sn);
+                return sn.docs.map(function (x) {
+                  var data = x.data();
+                  // Matching hints are regenerated by the destination's server from its own catalogue.
+                  if (top === 'days' && Object.prototype.hasOwnProperty.call(data, 'prepChartHint')) {
+                    data = Object.assign({}, data); delete data.prepChartHint;
+                  }
+                  return { ref: f.doc(fb.db, 'kitchens', np, top, d, col, x.id), data: data };
+                });
+              });
+            }
             return Promise.all([sub('days', 'items'), sub('orders', 'lines'), sub('waste', 'lines'), sub('transfers', 'lines'),
               f.getDoc(f.doc(fb.db, 'kitchens', old, 'waste', d)).then(function (sn) { got(); return sn.exists() ? [{ ref: f.doc(fb.db, 'kitchens', np, 'waste', d), data: sn.data() }] : []; })]);
           })).then(function (days) { step([].concat.apply([], [].concat.apply([], days))); return next(); });
@@ -3941,7 +4104,7 @@
         step(sn.docs.map(function (d) { var v = d.data(); return { batch: [{ ref: f.doc(fb.db, 'kitchens', np, 'transfers', v.date, 'lines', v.lineId), data: v.record }, { ref: f.doc(fb.db, 'kitchens', np, 'transferOpen', d.id), data: v }] }; }));
       }); })
       // everything is read and the book is small enough: only now is anything written, the new PIN's own records first
-      .then(coolingMoveCheck).then(function () { S.moveMsg = 'Copying ' + n + ' records...'; draw(); return moveBootstrap(np, config); })
+      .then(coolingMoveCheck).then(expiryMoveCheck).then(function () { S.moveMsg = 'Copying ' + n + ' records...'; draw(); return moveBootstrap(np, config); })
       .then(function (session) { destinationSession = session; return f.setDoc(f.doc(fb.db, 'kitchens', np, 'config', 'main'), config).then(function () { done++; }); })
       .then(function () {
         var i = 0;
@@ -3972,6 +4135,7 @@
       }).catch(function (e) {
         S.moving = false;
         if (e && e.code === 'cooling-active') { S.moveMsg = errMsg('Finish the current Operandio batch before changing the kitchen PIN. Nothing was copied.'); draw(); return; }
+        if (e && e.code === 'expiry-copy') { S.moveMsg = errMsg('Not moved. Expiry batches need a reviewed recovery with their Prep and Wastage records. Keep using the current PIN.'); draw(); return; }
         if (e && e.code === 'cleaning-copy') { S.moveMsg = errMsg('Not moved. Cleaning history needs a reviewed copy procedure before changing the kitchen PIN. Nothing was written and the current PIN keeps working.'); draw(); return; }
         if (e && e.code === 'too-big') { var c = { at: now(), n: n, reads: reads, why: e.why }; lsSet('lk.move.big', JSON.stringify(c)); S.moveMsg = errMsg(moveBigText(c)); draw(); return; }
         S.moveMsg = errMsg(e && e.code === 'permission-denied' ? 'The rules do not allow the new PIN yet. Nothing was changed on the old PIN.' : 'Stopped part way. Nothing was changed on the old PIN, so it is safe to try again.'); draw();
@@ -5642,7 +5806,7 @@
       // it, so a tap a little below the words landed on the second line and did nothing
       '<span class="nb-main' + (tickOk && !readonly ? '" data-p="tick" data-id="' + esc(x.id) + '" data-d="' + esc(date) + '"' : '"') + '><span class="nb-t' + (tickOk && !readonly ? ' nb-tt' : '') + '"' + (tickOk && !readonly ? ' data-p="tick" data-id="' + esc(x.id) + '" data-d="' + esc(date) + '"' : '') + (x.orig ? ' title="' + esc('Corrected from: ' + x.orig) + '"' : '') + num + '>' + esc(x.text) + (x.qty ? ' <span class="nb-q">' + esc(x.qty) + '</span>' : '') + numSay + (planRow ? '<span class="visually-hidden">. Planned for ' + esc(dayFull(date)) + '</span>' : '') + (marks ? ' <span class="nb-marks">' + marks + '</span>' : '') + unsentMark(x) + justStamp(x.id) + '</span>' +
       // the stamp leads the second line (it never adds a line, so a stamp or a tick moves no row)
-      metaHTML(on ? ['<b class="nb-on">' + (onMine(x) && !shared() ? 'You\'re on it' : esc(on.name) + ' on it') + '</b>'] : [], by, x.done ? 'Recorded by ' + (x.doneBy || '') : '') + tickStatus + '</span>' + (onBtn || star || link || del ? '<span class="nb-acts">' + onBtn + star + link + del + ((del || keep) && !readonly ? moreBtn(x, keep) : '') + '</span>' : '') + '</li>';
+      metaHTML(on ? ['<b class="nb-on">' + (onMine(x) && !shared() ? 'You\'re on it' : esc(on.name) + ' on it') + '</b>'] : [], by, x.done ? 'Recorded by ' + (x.doneBy || '') : '') + tickStatus + '</span>' + (!readonly && pxUI() ? pxUI().planNotice(x.id) : '') + (onBtn || star || link || del ? '<span class="nb-acts">' + onBtn + star + link + del + ((del || keep) && !readonly ? moreBtn(x, keep) : '') + '</span>' : '') + '</li>';
   }
   /* The line menu (22 Oct 2026, Option B): on a phone, Remove (or Put back) and who wrote the line move behind a ⋯ on
      the line, so the item and the amount lead. On a laptop everything stays in the line and the ⋯ is not shown. The sheet
@@ -5708,7 +5872,8 @@
     box.id = 'lm-sheet';
     box.innerHTML = '<div class="sheet-bg" data-lm="close"></div><div class="sheet lm-sheet" role="dialog" aria-modal="true" aria-labelledby="lm-h"><div class="sheet-grip" aria-hidden="true"></div>' +
       '<h3 id="lm-h">' + esc(name) + '</h3>' + (completionWho ? '<p class="lm-who">' + esc(completionWho) + '</p>' : who.trim() ? '<p class="lm-who">' + esc(/^(from|Ordered by) /.test(who.trim()) ? who.trim() : 'Written by ' + who.trim()) + '</p>' : '') +
-      fixHTML + (act ? '<button type="button" class="sheet-o lm-act' + (/^Remove/.test(act.textContent.trim()) ? ' lk-del' : '') + '" data-lm="act"><strong>' + esc(act.textContent.trim() === 'Remove' ? 'Remove line' : act.textContent.trim()) + '</strong></button>' : '') +
+      fixHTML + (kind === 'p' && canLabelPrep(ln[0], line) && !line.done ? '<button type="button" class="sheet-o" data-lm="label-batch" data-id="' + esc(line.id) + '" data-day="' + esc(ln[0]) + '"><strong>Tick and label batch</strong></button>' : '') +
+      (act ? '<button type="button" class="sheet-o lm-act' + (/^Remove/.test(act.textContent.trim()) ? ' lk-del' : '') + '" data-lm="act"><strong>' + esc(act.textContent.trim() === 'Remove' ? 'Remove line' : act.textContent.trim()) + '</strong></button>' : '') +
       '<button type="button" class="btn sheet-x" data-lm="close">Cancel</button></div>';
     // what the button does, as well as the button: the list is often drawn again while the sheet is open
     lmOpenFrom = btn; box._act = act; box._sel = act ? guestSel(act) : ''; box._line = fix ? { kind: kind, date: ln[0], id: ln[1], name: name } : null;
@@ -5787,6 +5952,11 @@
     var a = el.getAttribute('data-lm');
     if (a === 'open') { e.preventDefault(); lmOpen(el); return; }
     var box = document.getElementById('lm-sheet');
+    if (a === 'label-batch' && box && box.contains(el)) {
+      var date = el.dataset.day, id = el.dataset.id, epoch = accessEpoch;
+      lmClose(); ovAfterBack(function () { if (epoch === accessEpoch) labelPrepTick(date, ptItem(id)); });
+      return;
+    }
     if (a === 'act') {
       // another phone's tick or a toast drew the list again since the sheet opened: the same line's own button, found by
       // what it does (guestSel()), so Undo works as before. A line removed or ticked elsewhere no longer matches it.
@@ -6172,8 +6342,10 @@
     // there are some (today finishes today, 17 Nov 2026), else after every section. On a section's tab tomorrow's
     // lines sit last under their own heading too, but only with a real night list (nightCut()).
     var TONIGHT = '\u0001tonight', FNS = 'Function platters', FNCOL = '\u0002fn', cut = date !== dayNow() ? -1 : !S.tab ? cutFor(date, items) : S.tab !== FN_TAB && !board ? nightCut(date) : -1;
-    function secOf(x) { if (board && x.fn) return FNCOL; if (tonightLine(x, date, cut)) return TONIGHT; return S.tab === FN_TAB ? FNS : S.tab || lineSec(x); }
+    var monitored = date === dayNow() && pxUI() && pxUI().section();
+    function secOf(x) { if (board && x.fn) return FNCOL; if (tonightLine(x, date, cut)) return TONIGHT; return S.tab === FN_TAB ? FNS : S.tab || lineSec(x) || (monitored === 'General' ? 'General' : ''); }
     shown.forEach(function (x) { var k = secOf(x); if (!seen[k]) { seen[k] = 1; order.push(k); } });
+    if (monitored && !seen[monitored]) { seen[monitored] = 1; order.push(monitored); }
     [FNCOL, TONIGHT].forEach(function (last) { if (seen[last]) order = order.filter(function (k) { return k !== last; }).concat([last]); });
     // Your own section first under All on today's list (head chef, 26 Nov 2026, step 2 findings, D): the section you are
     // on today (mySecNow(): Today's team or your own pick, no read), then the rest in their usual order. Staff and leads
@@ -6202,14 +6374,15 @@
       var live = all.filter(function (x) { return !x.deleted; });
       var rows = all.filter(function (x) { return !(x.done && !x.deleted) || lingers(x); });
       // on the board a section with every line done keeps its column, so the others never slide into its place
-      if (!rows.length && anyOpen && live.length && sec !== TONIGHT) return '<section class="wb-col is-done" aria-label="' + esc(sec === FNCOL ? FNS : sec || 'No section') + '"><div class="nb-hd"><span>' + esc(sec === FNCOL ? FNS : sec || 'No section') + '</span>' + secBar(live) + '<span>' + live.length + '/' + live.length + '</span></div><p class="nb-empty">Nothing left to do.</p></section>';
-      if (!rows.length) return '';
+      var expiry = sec === monitored && pxUI() ? pxUI().row(sec) : '';
+      if (!expiry && !rows.length && anyOpen && live.length && sec !== TONIGHT) return '<section class="wb-col is-done" aria-label="' + esc(sec === FNCOL ? FNS : sec || 'No section') + '"><div class="nb-hd"><span>' + esc(sec === FNCOL ? FNS : sec || 'No section') + '</span>' + secBar(live) + '<span>' + live.length + '/' + live.length + '</span></div><p class="nb-empty">Nothing left to do.</p></section>';
+      if (!rows.length && !expiry) return '';
       var name = sec === FNCOL ? FNS : sec || (board ? 'No section' : ''), out;
       if (sec === TONIGHT) out = (fin && !board ? (finUsed = true, fin) : '') + '<div class="nb-hd nb-hd-tonight"><span>Tonight, for tomorrow</span><span>' + live.length + '</span></div><p class="nb-sd nb-tonight-sd">On tomorrow\'s list. Tick here if it gets done tonight.</p>' +
         '<ul class="nb-rows nb-tmr">' + rows.map(function (x) { return rowHTML(x, date, false, (lineSec(x) ? '<span class="nb-also">' + esc(lineSec(x)) + '</span>' : '') + alsoHTML(x, lineSec(x), twins)); }).join('') + '</ul>';
       // a later day has nothing ticked yet: its sections say how many lines are planned, with no bar (17 Nov 2026)
       else out = (name ? '<div class="nb-hd"><span>' + esc(name) + '</span>' + (date > dayNow() ? '<span>' + live.length + (live.length === 1 ? ' line' : ' lines') + '</span>' : secBar(live) + '<span>' + live.filter(function (x) { return x.done; }).length + '/' + live.length + '</span>') + '</div>' : '') +
-        '<ul class="nb-rows">' + rows.map(function (x) { return rowHTML(x, date, false, alsoHTML(x, sec === FNCOL ? FNS : sec, twins)); }).join('') + '</ul>';
+        '<ul class="nb-rows">' + expiry + rows.map(function (x) { return rowHTML(x, date, false, alsoHTML(x, sec === FNCOL ? FNS : sec, twins)); }).join('') + '</ul>';
       return board ? '<section class="wb-col" aria-label="' + esc(sec === TONIGHT ? 'Tonight, for tomorrow' : name) + '">' + out + '</section>' : out;
     }).join('');
     return out + (fin && !finUsed ? fin : '');
@@ -6363,7 +6536,7 @@
       return '<p class="fnn-day">' + (d.day === dayNow() ? 'Today' : 'Tomorrow') + '</p><ul class="fnn">' + d.items.map(function (e) {
         var qty = e.read ? window.LK_AMT.say(e.n, e.u) : '', i = S.fnNeed.push({ text: e.name, qty: qty, recipe: e.link, k: e.k, day: d.day, fids: Object.keys(e.fids || {}).slice(0, 4) }) - 1;
         var who = Object.keys(e.fns).map(function (f) { return f + ': ' + e.fns[f] + (e.fns[f] === 1 ? ' platter' : ' platters'); }).join(', ');
-        var on = openTwin(e.name, qty);
+        var on = openTwin(e.name, qty, mySec() || 'Functions');
         return '<li><span class="fnn-t"><strong>' + esc(e.name) + '</strong> ' + (qty ? '<span class="fnn-q">' + esc(qty) + '</span>' : '<span class="fnn-tc">amount to come</span>') + '<span class="fnn-w">' + esc(who) + '</span></span>' +
           (on ? '<span class="fnn-on">On the list</span>' : '<button type="button" class="nb-btn fnn-add" data-p="fnneed" data-i="' + i + '" aria-label="' + esc('Add ' + e.name + (qty ? ', ' + qty : '')) + '">Add</button>') +
           '<button type="button" class="p-x" data-p="fnneed-hide" data-i="' + i + '" aria-label="' + esc('Not needed: ' + e.name) + '">Not needed</button></li>';
@@ -6374,7 +6547,7 @@
     var x = (S.fnNeed || [])[i];
     if (!x || !can('add')) return;
     sg('fnneed', 't');
-    var sec = mySec() || 'Functions', dte = S.date, tw = openTwin(x.text, x.qty);
+    var sec = mySec() || 'Functions', dte = S.date, tw = openTwin(x.text, x.qty, sec);
     // linked to the functions it is for (fnFor, 14 Nov 2026): it leaves the list once they are all sent. An open line for
     // the same thing takes it instead, and that line, the kitchen's own, is never linked
     var link = x.fids && x.fids.length ? { fnFor: x.fids.slice(0, 4) } : {};
@@ -6403,6 +6576,83 @@
      turns it on, Back to the prep list turns it off. A browser choice, kept in lk.wall ('1'): never out of date,
      like the text size. The existing Prep access gate and each line's permissions still apply. */
   function wallOn() { return S.name === 'prep' && S.date === dayNow() && lsGet('lk.wall') === '1'; }
+  // One open stock list at a time, chosen by the section tab, this cook's assignment or the actual Add section.
+  function pxUI() { return window.LK_PREP_EXPIRY_UI; }
+  function pxActive() {
+    return !!(window.LK_PREP_CHART_ENABLED === true && window.LK_PREP_EXPIRY_IO && window.LK_PREP_EXPIRY_IO.scope() &&
+      !practice() && !(psEnabled() && psView === 'reference'));
+  }
+  function pxAddSection() {
+    var entered = secNow((S.section || '').trim());
+    if (entered) return entered;
+    var mine = mySec();
+    if (mine) return mine;
+    // If Add will suggest a section from past work, let the cook confirm it before showing physical tubs.
+    var learned = learnedFor(S.text);
+    return learned && bestSection(learned) ? '' : 'General';
+  }
+  var expiryViewDay = '', expiryMidnightTimer;
+  function expiryCalendar() {
+    clearTimeout(expiryMidnightTimer);
+    if (location.hash !== '#/prep' || !kitchenAccess() || window.LK_PREP_CHART_ENABLED !== true) { expiryViewDay = ''; return; }
+    var today = dayNow();
+    if (expiryViewDay && expiryViewDay !== today && S.date === expiryViewDay) {
+      // A screen left on Today follows the calendar at midnight, separately from the 04:00 PIN lock.
+      // A chef who chose a different date keeps that page. Existing writes retain their original date.
+      S.date = today; expiryViewDay = today;
+      watchItems(); draw();
+    }
+    expiryViewDay = today;
+    expiryMidnightTimer = setTimeout(expiryCalendar, Math.max(1, T.at(shift(today, 1)) - now()));
+  }
+  window.addEventListener('lk-clock', expiryCalendar);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) expiryCalendar(); });
+  function pxBind() {
+    if (!pxUI()) return;
+    if (!expiryViewDay && pxActive()) expiryCalendar();
+    var wanted = '';
+    if (pxActive() && S.tab !== FN_TAB) {
+      wanted = S.tab || mySec() || '';
+      if (S.pLog) {
+        var addSection = pxAddSection(), known = ['General'].concat(kitSecs().map(function (s) { return s.name; }),
+          S.items.filter(function (x) { return !x.deleted && !x.fn; }).map(lineSec));
+        wanted = known.find(function (key) { return key && key.toLowerCase() === addSection.toLowerCase(); }) || '';
+      }
+    }
+    pxUI().bind(pxAdapter, wanted);
+  }
+  function pxPaintAdd() {
+    var slot = S.root && S.root.querySelector('[data-px-add]');
+    if (!slot || !pxUI()) return;
+    pxBind();
+    slot.innerHTML = pxUI().addHTML(pxAddSection(), S.text);
+  }
+  function pxShift(section) {
+    var p = me(), assigned = p && mySecNow();
+    if (!assigned || assigned.name !== section) return '';
+    // tmNow also suggests upcoming shifts; a shift nudge requires a current clocked window or explicit cover pick.
+    var live = tmMy(p.id).filter(function (x) { return x.s.from != null && x.s.to != null && x.s.from <= T.mins() && T.mins() < x.s.to; })[0];
+    var own = ksGet(p.id), shift = own && own.self && own.sec === assigned.id && (!live || own.sh === live.s.id) ? 'cover-' + (own.sh || own.at) :
+      live && live.sec === assigned.id ? live.s.id : '';
+    return shift ? [dayNow(),p.id,assigned.id,shift].join('.') : '';
+  }
+  var pxAdapter = {
+    active: pxActive, identity: stableIdentity, esc: esc, draw: draw, day: dayNow, short: dayShort, shift: pxShift,
+    permissions: function () { return { tick: can('tick'), add: can('add') }; },
+    wastage: function (name) { return { units: UNITS, reasons: REASONS, big: W_BIG, unit: (wLastAll(name) || {}).unit || '' }; },
+    tickDay: function (at) { return T.day(at); },
+    tickDate: function (at) { return dayShort(T.day(at)) + ' · ' + clock(at); },
+    planVisible: function (id) { return S.items.some(function (x) { return x.id === id && !x.done && !x.deleted && inTab(x); }); },
+    focusPlan: function (id) {
+      var box = document.getElementById('nbr-' + id);
+      if (box) { box.scrollIntoView({ block: 'nearest' }); var input = box.querySelector('button'); if (input) input.focus({preventScroll:true}); }
+    },
+    restoreFocus: function (action,id) {
+      var pick = action && S.root && S.root.querySelector('[data-p="' + CSS.escape(action) + '"]' + (id ? '[data-id="' + CSS.escape(id) + '"]' : ''));
+      if (!pick && S.root) pick = S.root.querySelector('.px-expiry > summary');
+      if (pick) pick.focus({preventScroll:true});
+    }
+  };
   function listHTML() {
     var today = dayNow();
     if (S.date !== today && !canBrowse() && !S.user) { S.date = today; S.tab = ''; watchItems(); }
@@ -6418,12 +6668,16 @@
     if (S.tab === FN_TAB && !fnLive.length && !fnGone) S.tab = '';
     var wall = wallOn();
     if (wall) S.tab = '';
+    pxBind();
     // today finishes today (17 Nov 2026): with a real night list, tomorrow's lines are not counted against today
     var dayL = dayLines(S.date), tmrN = daily.length - dayL.length;
     var live = S.tab === FN_TAB ? fnLive : dayL, doneN = live.filter(function (x) { return x.done; }).length;
     var removed = S.items.filter(function (x) { return x.deleted; });
     var secs = {}, tabs = [];
     daily.forEach(function (x) { [lineSec(x)].concat(alsoNow(x)).forEach(function (n) { if (n && !secs[n]) { secs[n] = 1; tabs.push(n); } }); });
+    if (pxActive()) kitSecs().map(function (s) { return s.name; }).concat('General').forEach(function (n) {
+      if (!secs[n]) { secs[n] = 1; tabs.push(n); }
+    });
     var fnTab = fnLive.length || fnGone ? '<button type="button" class="nb-tab nb-tab-fn" data-p="tab" data-v="' + FN_TAB + '" aria-pressed="' + (S.tab === FN_TAB) + '">Functions' + (fnOpen ? ' <span class="nb-tab-n">' + fnOpen + '</span>' : '') + '</button>' : '';
     var tabHTML = tabs.length || fnTab ? '<nav class="nb-tabs" aria-label="Sections"><button type="button" class="nb-tab" data-p="tab" data-v="" aria-pressed="' + !S.tab + '">All</button>' +
       tabs.map(function (t) { return '<button type="button" class="nb-tab" data-p="tab" data-v="' + esc(t) + '" aria-pressed="' + (S.tab === t) + '">' + esc(t) + '</button>'; }).join('') + fnTab +
@@ -6434,7 +6688,8 @@
     // the lines this phone wrote since)
     var flags = closeoutHTML(S.itemsState === 'offline' ? null : dayL, S.date) + wNoteHTML();
     S.startN = startNums(dayL);
-    var sideH = sideHTML(today, flags);
+    var shiftNudge = pxUI() ? pxUI().shiftHTML() : '';
+    var sideH = shiftNudge + sideHTML(today, flags);
     /* A later day (head chef, 17 Nov 2026: the mix; docs/prep-ahead-options/brief.md): the admin plans lines on it from the
        day after tomorrow up to 4 weeks ahead, with the same add sheet named for the day; everyone else reads them. It is
        one page (no Handy: nothing is ticked before the day), its count says what is planned, in graphite, and a note at
@@ -6451,6 +6706,7 @@
       '<div class="nb-add-row"><label class="visually-hidden" for="p-text">Prep item</label><input id="p-text" class="nb-in nb-in-text" data-k="p-text" enterkeyhint="done" autocomplete="off" autocapitalize="sentences" placeholder="' + (planHere ? esc('Write a line for ' + (S.date === tmr ? 'tomorrow' : dayName(S.date)) + '...') : 'Write a new line...') + '" maxlength="160" value="' + esc(S.text) + '">' +
       '<div class="nb-sugg nb-sgl" id="p-sugg">' + suggestHTML() + '</div>' +
       '<div id="ps-hint" class="ps-hint" aria-live="polite">' + psHintHTML() + '</div>' +
+      (pxActive() && S.pLog ? '<div data-px-add>' + pxUI().addHTML(pxAddSection(), S.text) + '</div>' : '') +
       '<label class="visually-hidden" for="p-section">Section</label><input id="p-section" class="nb-in nb-in-sec" data-k="p-section" enterkeyhint="next" autocomplete="off" placeholder="Section" maxlength="40" value="' + esc(S.section || (S.secTyped ? '' : mySec())) + '">' +
       '<label class="visually-hidden" for="p-qty">Amount to make</label><input id="p-qty" class="nb-in nb-in-qty" data-k="p-qty" enterkeyhint="done" autocomplete="off" placeholder="Amount to make" maxlength="40" value="' + esc(S.qty) + '">' +
       '<button type="submit" class="nb-addbtn">Add</button></div>' + justHTML('p') + secChipsHTML('p-section', S.section || (S.secTyped ? '' : mySec())) + '<div class="w-pick nb-units" id="p-units">' + unitChipsHTML('p', S.qty) + '</div><div class="nb-sugg nb-qs" id="p-qsugg">' + qtyChipsHTML() + '</div><p class="nb-hint" id="p-hint" aria-live="polite">' + esc(hintText(S.text)) + '</p>' + recipePicker() + (S.quickChips && !later ? '<div class="nb-qadd"><span class="nb-ql">Quick add</span><div class="nb-usual">' + S.quickChips + '</div></div>' : '') + '</form>' : '';
@@ -6494,7 +6750,7 @@
       return whoTopHTML() + badgeStrip() + '<section class="wb" aria-labelledby="rtitle"><header class="nb-ph wb-h"><button type="button" class="chip wb-list" data-p="wall" data-v="0"><span aria-hidden="true">&lsaquo; </span>Back to the prep list</button><div class="wb-t"><h2 class="nb-title" id="rtitle" tabindex="-1">' + esc(dayName(S.date)) + '</h2><span class="nb-date">' + esc(longDate(S.date)) + '</span></div>' +
         (S.itemsState !== 'ok' && !live.length || S.itemsState === 'offline' ? '' : '<div class="nb-prog">' + doneN + ' of ' + live.length + ' done</div>') +
         (add ? dockBtn('nb-addline', 'write', 'Add a line') : '') + '</header>' +
-        (S.itemsState === 'error' ? readErr(pageErr(), 'items') : '') + (flags ? '<div class="wb-flags">' + flags + '</div>' : '') + offNote +
+        (S.itemsState === 'error' ? readErr(pageErr(), 'items') : '') + shiftNudge + (flags ? '<div class="wb-flags">' + flags + '</div>' : '') + offNote +
         '<div class="wb-cols">' + pageBody(S.items, S.date, true) + '</div>' + todayEmpty + '</section>' + pSheet;
     }
     if (!psEnabled()) psView = 'work';
@@ -7421,7 +7677,7 @@
       peopleListHTML(d) + '<div class="pp-folds"><div class="pp-bulk">' + bulk + '</div><details class="a-how"><summary>How roles and ticks work</summary><p class="hint">Pick a role to set the usual permissions (Sous chef can also add and remove people from the prep book itself), then tap their name and adjust their ticks if you need to: Add writes lines, Tick ticks them off, Remove takes lines off, Functions enters and changes function bookings. Shift pings are written by you and the sous chefs. Functions coordinator ticks Functions for you; only your save here gives it or takes it away, and nothing else comes with it. Reset PIN lets that person choose a new one: do it with them there, as whoever signs in with that name next sets the PIN. Stopped working here keeps their name on old lines, and their PIN stops working for anything. Delete for good takes them off the list and wipes their PIN when you save. Head chef is for your own name: it gets the kitchen and sous chef pages, and a sous chef cannot change or remove it.</p></details></div></section>' + saveBlock
     ) : (
       '<section class="set-block"><span class="label">Backup</span><span class="hint">Saves everything the prep book holds as one file on this device. The server also backs the book up every night at 03:30.</span><div class="btn-row"><button type="button" class="btn" data-p="export"' + (S.exporting ? ' disabled' : '') + '>' + (S.exporting ? esc(S.exporting) : 'Download a backup') + '</button></div>' +
-        '<details class="a-how"><summary>What a backup holds</summary><p class="hint">People, prep lines, orders, wastage, delivery temperatures and transfers between venues from the last 400 days, shift pings and who has seen them, meeting minutes with earlier versions and sign-offs, function bookings with their contacts and earlier versions, the chef to-do list, what the prep and order lists have learned, tallies and the guides\' words. The current Operandio timer and its start times are included. People\'s PIN fingerprints and the guides\' page pictures are left out (keep the original files).</p></details></section>' +
+        '<details class="a-how"><summary>What a backup holds</summary><p class="hint">People, prep lines, orders, wastage, delivery temperatures and transfers between venues from the last 400 days, shift pings and who has seen them, meeting minutes with earlier versions and sign-offs, function bookings with their contacts and earlier versions, the chef to-do list, what the prep and order lists have learned, tallies and the guides\' words. The current Operandio timer and its start times are included. Expiry batches include their labels, stock checks and links to Prep and Wastage. People\'s PIN fingerprints and the guides\' page pictures are left out (keep the original files).</p></details></section>' +
       '<section class="set-block"><span class="label">Kitchen PIN</span><span class="hint">The kitchen PIN is the lock on the whole book, so keep it to staff only. Writing needs a person\'s own PIN as well.</span>' +
       '<p class="hint a-step"><strong>Step 1.</strong> Ask for the new PIN to be added to the security rules. <strong>Step 2.</strong> Type it twice below and copy everything to it. The old PIN keeps working until its rules are removed.</p>' +
       '<div class="field"><label class="label" for="a-newpin">New 4 digit kitchen PIN</label><input id="a-newpin" class="search" inputmode="numeric" maxlength="4" autocomplete="off" data-k="a-newpin" placeholder="4 digits" value="' + esc(S.newPin) + '"></div>' +
@@ -9513,6 +9769,7 @@ if (list.length) sg('oreg', 's');
   }
   function wSheetClose(noBack) {
     if (!S.wLog && !S.wRv && !S.xLog && !S.pLog && !S.oLog) return;
+    if (S.pLog && window.LK_PREP_EXPIRY_UI) window.LK_PREP_EXPIRY_UI.clearAdd();
     if (S.wRv) rvShowDay('');
     var back = S.wLog ? '.w-logbtn' : S.wRv ? '.w-rvbtn' : S.pLog || S.oLog ? '.nb-addline' : '.tr-logbtn', pg = sheetPg(); S.wLog = S.wRv = S.xLog = S.pLog = S.oLog = false;
     ovDone('wsheet', noBack); if (pg) justClosed(pg); draw(); focusSel(back);
@@ -14515,6 +14772,7 @@ if (list.length) sg('oreg', 's');
     var el = e.target.closest('[data-p]');
     if (!el || !S.root || !S.root.contains(el)) return;
     var a = el.getAttribute('data-p'), id = el.getAttribute('data-id'), i = +el.getAttribute('data-i'), dt = el.getAttribute('data-d');
+    if (a.indexOf('px-') === 0 && pxUI()) { pxUI().click(el,e); return; }
     if (a === 'ps-load') { psError = false; psLoad(); draw(); return; }
     if (a === 'read-retry') { readRetry(el.getAttribute('data-r')); draw(); return; }
     if (a === 'mail-retry') { loadMail(true); return; }
@@ -15009,7 +15267,7 @@ if (list.length) sg('oreg', 's');
       return;
     }
     if (k === 'pf2') { var p2 = S.pf2.length; S.pf2 = el.value.replace(/\D/g, '').slice(0, 4); el.value = S.pf2; pinCells(el); if (p2 < 4 && S.pf2.length === 4 && /^\d{4}$/.test(S.pf1)) submitPin(); return; }
-    if (k === 'p-text') { S.text = el.value; var hn = S.root.querySelector('#p-hint'); if (hn) hn.textContent = hintText(S.text); var suggestionBox = S.root.querySelector('#p-sugg'); if (suggestionBox) suggestionBox.innerHTML = suggestHTML(); var qs = S.root.querySelector('#p-qsugg'); if (qs) qs.innerHTML = qtyChipsHTML(); psHintPaint(); return; }
+    if (k === 'p-text') { S.text = el.value; var hn = S.root.querySelector('#p-hint'); if (hn) hn.textContent = hintText(S.text); var suggestionBox = S.root.querySelector('#p-sugg'); if (suggestionBox) suggestionBox.innerHTML = suggestHTML(); var qs = S.root.querySelector('#p-qsugg'); if (qs) qs.innerHTML = qtyChipsHTML(); psHintPaint(); pxPaintAdd(); return; }
     if (k === 'o-text') { S.otext = el.value; oAutoQty(); var og = S.root.querySelector('#o-sugg'); if (og) og.innerHTML = ordSuggHTML(); return; }
     if (k === 'o-qty') { if (S.oqtyAuto && S.oqtyAuto !== el.value) sg('ordfill', 'e'); S.oqty = el.value; S.oqtyAuto = ''; var ou2 = S.root.querySelector('#o-units'); if (ou2) ou2.innerHTML = unitChipsHTML('o', S.oqty); oFillPatch(); return; }
     if (k === 'g-q') { S.gq = el.value; var gl = S.root.querySelector('#g-list'); if (gl) gl.innerHTML = gListHTML(); var gWrap = el.closest('.g-qwrap'); if (gWrap) gWrap.classList.toggle('has-q', !!S.gq); return; }
@@ -15043,7 +15301,7 @@ if (list.length) sg('oreg', 's');
       return;
     }
     if (k === 'p-qty') { S.qty = el.value; var qs2 = S.root.querySelector('#p-qsugg'); if (qs2) qs2.innerHTML = qtyChipsHTML(); var pu = S.root.querySelector('#p-units'); if (pu) pu.innerHTML = unitChipsHTML('p', S.qty); return; }
-    if (k === 'p-section') { S.section = el.value; S.secTyped = !!el.value.trim(); psHintPaint(); return; }
+    if (k === 'p-section') { S.section = el.value; S.secTyped = !!el.value.trim(); psHintPaint(); pxPaintAdd(); return; }
     if (k === 'p-rs') { S.recipeSearch = el.value; S.recipeOpen = true; draw(); return; }
     var a = el.getAttribute && el.getAttribute('data-a');
     if (!a || !S.draft) return;
@@ -15055,6 +15313,7 @@ if (list.length) sg('oreg', 's');
   function onChange(e) {
     var el = e.target, k = el.getAttribute && el.getAttribute('data-k');
     if (!S.root || !S.root.contains(el)) return;
+    if (el.hasAttribute('data-px-repeat-id') && pxUI()) { pxUI().change(el); return; }
     if (k === 'c-date') {
       if (!chefAllowed() || S.name !== 'chef') return;
       if (/^\d{4}-\d{2}-\d{2}$/.test(el.value) && T.day(T.at(el.value, 720)) === el.value && el.value <= dayNow()) S.cDate = el.value;
@@ -18018,6 +18277,7 @@ if (list.length) sg('oreg', 's');
      (LK_UPDATE.letGo() in js/upkeep.js). iPhone Safari never asks, and a phone that drops the tab in the background
      does not either. */
   function typedHere(skipPageReview) {
+    if (window.LK_PREP_EXPIRY_UI && window.LK_PREP_EXPIRY_UI.hasDraft()) return true;
     return (!skipPageReview && rvPageDirty()) || !!(psModule() && psModule().unsaved()) || !!(proofModule() && proofModule().dirty()) || !!(window.LK_INTELLIGENCE && window.LK_INTELLIGENCE.dirty()) || draftsDirty() || !!mlf.text.trim() || tdDirty() || tmAnyDirty() || dkDirty() || whReviewDirty() ||
       !!(S.text.trim() || S.qty.trim() || S.otext.trim() || S.oqty.trim() || S.wf.text.trim() || String(S.wf.amt).trim() || S.wf.act.trim() || S.xf.text.trim() || String(S.xf.amt).trim() || S.xf.note.trim() || !!(S.xf.basket || []).length);
   }
@@ -18177,6 +18437,47 @@ if (list.length) sg('oreg', 's');
   window.addEventListener('hashchange', function () { if (location.hash !== '#/cooling') { coolingRouteWant = false; coolingRouteHandled = ''; } });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { coolingSync(); coolingTick(); } });
 
+  // The expiry module uses the same personal session, clock, writer and paths as the native Prep and Wastage lists.
+  // Only today's open section is watched, at most 100 batches plus a sentinel. No extra listener on Home or All.
+  window.LK_PREP_EXPIRY_IO = {
+    scope: function () {
+      if (!fb || window.LK_PREP_CHART_ENABLED !== true || !kitchenAccess() || !canW() || !me() || S.name !== 'prep' || S.date !== dayNow()) return null;
+      return { key: stableIdentity() + '|' + accessEpoch + '|' + millis(S.sessIssuedAt) + '|' + dayNow(),
+        day: dayNow(), person: me(), context: writeContext(), items: S.items, freshItems: S.itemsState === 'ok' && !itemsCold,
+        tick: can('tick'), add: can('add'), del: can('del') };
+    },
+    query: function (section, cursor) {
+      var names = [section], canonical = secNow(section);
+      kitSecs().forEach(function (s) {
+        if (s.name !== canonical) return;
+        (s.was || []).forEach(function (old) { if (secNow(old) === canonical && names.indexOf(old) < 0) names.push(old); });
+      });
+      var f = fb.fs, constraints = [colRef('expiryBatches'), f.where('section', names.length === 1 ? '==' : 'in', names.length === 1 ? section : names), f.where('open', '==', true), f.orderBy(f.documentId())];
+      if (cursor) constraints.push(f.startAfter(cursor));
+      constraints.push(f.limit(101));
+      return f.query.apply(f, constraints);
+    },
+    watch: function (query, next, fail) { return fb.fs.onSnapshot(query, { includeMetadataChanges: true }, next, fail); },
+    page: function (query) { return fb.fs.getDocsFromServer(query); },
+    pastWaste: function (day, identity) { if (identity === stableIdentity() && day !== dayNow()) markPast('w', day); },
+    batchRef: function (id) { return docRef('expiryBatches', id); },
+    itemRef: itemRef, wasteRef: wRef, write: W, time: now, dayAt: function (at) { return T.day(at); }, tomorrow: function (day) { return shift(day, 1); },
+    // One targeted server read only after an ambiguous acknowledgement, or when a tracked source tick is undone.
+    get: function (ref) { return fb.fs.getDocFromServer(ref); },
+    hash: sha, section: secNow, practice: practiceOn,
+    item: function (name, station) {
+      var p = me(), recipe = matchRecipe(name);
+      return practiceOn({ text: name, station: station, qty: '', recipe: recipe ? recipe.id : '',
+        addedBy: p.name, addedById: p.id, addedAt: now(), done: false, deleted: false, expiryPrep: true });
+    },
+    waste: function (batch, amount, unit, reason, action, version) {
+      if (UNITS.indexOf(unit) < 0 || !REASONS.some(function (r) { return r[0] === reason; })) return null;
+      var p = me(), text = batch.name.slice(0, 80), recipe = matchRecipe(text);
+      return practiceOn({ text: text, amount: amount, unit: unit, reason: reason, action: action, station: batch.section,
+        recipe: recipe ? recipe.id : '', addedBy: p.name, addedById: p.id, addedAt: now(), deleted: false,
+        expiryBatch: batch.id, expiryVersion: version });
+    }
+  };
   window.LK_PREP = {
     afterOverlay: ovAfterBack,
     // a function that went out (js/functions.js offSlip() and its All sent box): what came off the lists, by name

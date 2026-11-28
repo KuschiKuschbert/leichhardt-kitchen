@@ -84,7 +84,7 @@ async function visibleLines(tx, K, day) {
   // One read per persisted line (one minimum), up to 501 including the overflow sentinel. Read legacy
   // records without requiring deleted=false. Practice and removed rows never enter the report.
   const source = await tx.get(K.collection('days').doc(day).collection('items')
-    .select('text', 'station', 'done', 'deleted', 'removed', 'tst', 'fn', 'fnFor', 'keep').limit(MAX_LINES + 1));
+    .select('text', 'station', 'done', 'deleted', 'removed', 'tst', 'fn', 'fnFor', 'keep', 'prepChartHint').limit(MAX_LINES + 1));
   if (source.size > MAX_LINES) refuse('lines-limit');
   const lines = source.docs.map(doc => ({ ...doc.data(), id: doc.id })).filter(x => !x.deleted && !x.removed && !x.tst);
   if (lines.some(x => typeof x.text !== 'string' || x.station !== undefined && typeof x.station !== 'string' ||
@@ -127,23 +127,43 @@ export async function updatePrepChart(K, at) {
   return K.firestore.runTransaction(async tx => {
     // Every scheduler wake reads one small projection. The transaction serialises overlapping jobs
     // and rechecks the hour on retry. Failed source reads never publish a partial or empty report.
-    const [last] = await tx.getAll(ref, { fieldMask: ['v', 'day', 'at'] });
+    const [last] = await tx.getAll(ref, { fieldMask: ['v', 'day', 'at', 'hintsPending'] });
     if (last.exists) {
       const prior = last.data();
       if (prior.v !== 1 || !Number.isSafeInteger(prior.at) || prior.at <= 0 || prior.day !== qldDay(prior.at)) refuse('snapshot');
-      if (Math.floor(prior.at / HOUR) >= Math.floor(at / HOUR)) return { updated: false, day: prior.day, at: prior.at };
+      if (prior.at > at || (Math.floor(prior.at / HOUR) === Math.floor(at / HOUR) && !prior.hintsPending)) {
+        return { updated: false, day: prior.day, at: prior.at };
+      }
     }
     const lines = await visibleLines(tx, K, day);
     const sections = await sectionNames(tx, K, lines);
     const index = await catalogue(tx, K, sections);
+    const hints = [];
     const rows = lines.map(x => {
       const s = sections.get(x.station), section = s ? s.name : x.station || '';
       const exact = s && index.get(JSON.stringify([s.id, normal(x.text)]));
-      return { id: x.id, text: x.text, section, done: x.done === true, ...matchLine(x.text, exact || []) };
+      const result = matchLine(x.text, exact || []);
+      if (!x.done) {
+        const direct = matchFoodCategory(x.text);
+        // Ordinary chart matches are already on the phone. Only a different section result needs a hint.
+        const differs = direct.status !== result.status || direct.categories.join('|') !== result.categories.join('|');
+        const hint = differs ? { day, text: x.text, station: x.station || '', ...result } : null;
+        const old = x.prepChartHint;
+        if (hint ? !old || old.day !== day || old.text !== hint.text || old.station !== hint.station ||
+          old.status !== hint.status || !Array.isArray(old.categories) || old.categories.join('|') !== hint.categories.join('|') : !!old) {
+          hints.push({ id: x.id, hint });
+        }
+      }
+      return { id: x.id, text: x.text, section, done: x.done === true, ...result };
     });
     const snapshot = { v: 1, day, at, rows };
     // Reserve over 200 KiB below the Firestore document limit for its map and field encoding.
     if (Buffer.byteLength(JSON.stringify(snapshot)) > 800 * 1024) refuse('size');
+    // Reserve the last slot for the report. A full 500 changed aliases finishes on the next scheduler wake.
+    if (hints.length > 499) snapshot.hintsPending = true;
+    for (const { id, hint } of hints.slice(0, 499)) {
+      tx.update(K.collection('days').doc(day).collection('items').doc(id), { prepChartHint: hint });
+    }
     tx.set(ref, snapshot);
     return { updated: true, day, at, count: rows.length };
   });

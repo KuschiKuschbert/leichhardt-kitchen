@@ -28,7 +28,7 @@ The existing ten-minute timer checks the latest report header. The first success
 
 [Admin report with sample Prep lines](images/prep-chart-matches.png)
 
-Only venues with `prepChart: true` run the job and show the report. Leichhardt uses this chart. A manual **Cut-off pushes** dispatch can select **Refresh the Prep category report only** to run just the matcher, subject to the same hourly check. For rollback, turning off the venue flag stops matching and hides the report at the next release. Daily Prep lines and standards keep their original data.
+Only venues with `prepChart: true` run the job and show the report. Leichhardt uses this chart. A manual **Cut-off pushes** dispatch can select **Refresh the Prep category report only** to run just the matcher, subject to the same hourly check. For rollback, turning off the venue flag stops matching and hides the report at the next release. Existing batch and Wastage records stay in the venue. An hourly scan can attach a category hint to an unfinished line when an approved section alias changes its match. The hint identifies the exact name, section and day. The phone uses its existing Prep listener to receive it. Ordinary direct matches need zero hint writes. [Batch checks](reminder-options/brief.md#implemented-app)
 
 ## Existing patterns
 

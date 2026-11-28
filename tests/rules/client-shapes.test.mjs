@@ -235,6 +235,30 @@ row('js/prep.js platformLockLoad(): config/platform get from the server (the adm
 
 // prep list
 row('js/prep.js watchItems(): today\'s prep lines listener', { ok: KITCHEN, asks: KITCHEN, run: db => listen(C(db, `days/${TODAY}/items`)) });
+row('Prep expiry: a bounded section list of open batches', { ok: KITCHEN, asks: KITCHEN,
+  run: db => getDocsFromServer(query(C(db, 'expiryBatches'), where('section', '==', 'Larder'), where('open', '==', true), orderBy(documentId()), limit(101))) });
+row('Prep expiry: a known batch receipt for a guarded save', { ok: KITCHEN, asks: TICKS,
+  run: db => getDocFromServer(D(db, 'expiryBatches/' + TODAY + '~fixture~1')) });
+// The dedicated expiry suite also distinguishes independent Add/Tick grants, concurrent work and wrong-day pairs.
+function expiryFixture(role, by) {
+  const sourceId = 'expiry-' + role, id = TODAY + '~' + sourceId + '~' + NOW;
+  return { id, path:'expiryBatches/' + id, source:'days/' + TODAY + '/items/' + sourceId,
+    data:{ sourceDay:TODAY, sourceId, tickAt:NOW, name:'Pumpkin soup', section:'Pans', category:'Soups', storage:'fridge',
+      made:TODAY, useBy:'', bestBefore:'', checkOn:'', recheckOn:'', recheckNext:'', qualityOn:'', outcome:'', open:true,
+      v:1, at:NOW, by, lastOp:'tick', planDay:'',planId:'',wasteDay:'',moreBefore:{} } };
+}
+row('Prep expiry: native Prep tick and dated physical batch', { ok:TICKS, asks:TICKS,
+  prep:(r,w) => { const f = expiryFixture(r,w); return put({ [f.path]:null, [f.source]:{text:f.data.name,station:'Pans',done:false,deleted:false,addedById:w,addedAt:NOW-1} }); },
+  run:(db,w,r) => { const f = expiryFixture(r,w); return W(r,[['upd',f.source,{done:true,doneAt:NOW,doneById:w,doneBy:NAME[r],expiryId:f.id}],['set',f.path,f.data]]); } });
+row('Prep expiry: confirm one tub used up', { ok:TICKS, asks:TICKS,
+  prep:(r,w) => { const f=expiryFixture(r,w); return put({[f.path]:f.data}); },
+  run:(db,w,r) => W(r,[['upd',expiryFixture(r,w).path,{v:2,at:NOW,open:false,outcome:'used',lastOp:'used'}]]) });
+row('Prep expiry: measured disposal and daily Wastage entry', { ok:TICKS.filter(r => ADDS.includes(r)), asks:TICKS.filter(r => ADDS.includes(r)),
+  prep:(r,w) => { const f=expiryFixture(r,w); return put({[f.path]:f.data,['waste/'+TODAY+'/lines/'+f.id]:null}); },
+  run:(db,w,r) => { const f=expiryFixture(r,w); return W(r,[
+    ['upd',f.path,{v:2,at:NOW,open:false,outcome:'discarded',lastOp:'discard',wasteDay:TODAY}],
+    ['set','waste/'+TODAY+'/lines/'+f.id,{text:f.data.name,amount:1.5,unit:'kg',reason:'expired',station:'Pans',addedAt:NOW,addedById:w,
+      addedBy:NAME[r],action:'',recipe:'',deleted:false,expiryBatch:f.id,expiryVersion:2}]]); } });
 row('js/prep.js sumList(): summary/learned get', { ok: KITCHEN, asks: KITCHEN, run: db => getDoc(D(db, 'summary/learned')) });
 // Day digests (Plan B 2.1, 5 Nov 2026): read like the past lines, written only by the nightly job
 row('js/prep.js digestRead(): digest/_index get (when the job last read the lines)', { ok: KITCHEN, asks: KITCHEN, run: db => getDoc(D(db, 'digest/_index')) });

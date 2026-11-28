@@ -211,6 +211,12 @@ jobs:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
           KITCHEN_PIN: ${{ secrets.KITCHEN_PIN }}
         run: node ping-index.mjs
+      - name: Check section expiry and archive indexes
+        if: matrix.venue.prepChart == true && (github.event_name != 'workflow_dispatch' || inputs.mode == 'publish')
+        working-directory: scripts
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+        run: node ping-index.mjs --prep-expiry
       # Two admins at a venue (19 Nov 2026, docs/venues.md): PLATFORM_EMAIL is OWNER_EMAIL when the venue has none (at
       # Leichhardt they are one person) and PLATFORM_ID is the platform owner's profile there, empty at Leichhardt.
       - name: Fill in the template

@@ -2,6 +2,7 @@
 // record below carries a booby-trapped line, as another phone (or a damaged record) could have saved it, and every page
 // that shows it must show the words and add no markup: no <i id="pwn">, no img with onerror, no attribute broken open.
 // Prep chart report text, sections and categories are also exercised in prep-chart-report.test.js.
+// The editable source name and the linked stock row are checked together in prep-expiry-hints.test.js.
 const L = require('./lib');
 const { R, ok } = L.results();
 const fsKey = p => ['kitchens', L.PIN].concat(p).join('/');

@@ -42,7 +42,12 @@ function fixture(seed = {}) {
             .sort().slice(0, q.max).map(k => snap(k, q.fields));
           return { size: rows.length, docs: rows };
         },
-        set(ref, value) { assert.equal(ref.path, report); pending.set(ref.path, copy(value)); }
+        set(ref, value) { assert.equal(ref.path, report); pending.set(ref.path, copy(value)); },
+        update(ref, patch) {
+          assert.ok(snapshot[ref.path] && ref.path.startsWith('days/'));
+          assert.deepEqual(Object.keys(patch), ['prepChartHint']);
+          pending.set(ref.path, Object.assign({}, snapshot[ref.path], copy(patch)));
+        }
       };
       const result = await work(tx);
       if (f.interleave && pending.size) { const interleave = f.interleave; f.interleave = null; await interleave(); }
@@ -126,6 +131,11 @@ function fixture(seed = {}) {
   assert.equal(conflicts.direct.status, 'review'); assert.equal(conflicts.direct.categories.length, 2);
   assert.equal(conflicts.partial.status, 'unmatched');
   assert.equal(conflicts.gravy.status, 'matched'); assert.deepEqual(conflicts.gravy.categories, ['Stock-based gravy and steak sauces']);
+  assert.deepEqual(conflict.docs[list + 'gravy'].prepChartHint, {
+    day, text: 'Gravy', station: 'Pass', status: 'matched', categories: ['Stock-based gravy and steak sauces']
+  });
+  assert.equal(conflict.docs[list + 'direct'].prepChartHint.status, 'review');
+  assert.equal(conflict.docs[list + 'partial'].prepChartHint, undefined);
   assert.equal(conflicts.wrong.status, 'review', 'a claimed soup alias cannot resolve the chart candidates for gravy');
 
   // The competing run publishes while an old scan is in progress. Its write aborts the old
@@ -134,7 +144,9 @@ function fixture(seed = {}) {
     const race = fixture(seed);
     race.interleave = () => updatePrepChart(race.K, competingAt);
     assert.equal((await updatePrepChart(race.K, first)).updated, false);
-    assert.equal(race.docs[report].at, competingAt); assert.equal(race.writes.length, 1);
+    assert.equal(race.docs[report].at, competingAt);
+    assert.equal(race.writes.filter(record => Array.isArray(record.rows)).length, 1);
+    assert.equal(race.writes.length, competingAt < first + HOUR ? 2 : 1, 'only the winning day can attach its section hint');
     assert.equal(race.reads.at(-1), report);
   }
 
