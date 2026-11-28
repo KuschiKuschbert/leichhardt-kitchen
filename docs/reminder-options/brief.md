@@ -1,6 +1,6 @@
 # Prep date reminders
 
-Decision pending. Open [the design comparison](index.html#council) to try ten chart scenarios, add a sample Prep line, compare four placements on the same shift and record a design decision. All work uses synthetic batches. The single HTML file contains the Kitchen Book mark, local fonts, their licences and the full simulator.
+Decision pending. Open [the design comparison](index.html#council) to try the ten chart scenarios, compare four placements and record a design decision. The [busy prep shift](index.html#busy-prep) opens the revised D with 14 prep jobs and 12 batch checks. All work uses synthetic batches. The single HTML file contains the Kitchen Book mark, local fonts, their licences and the full simulator.
 
 ## Where the reminder belongs
 
@@ -11,12 +11,13 @@ All five first-round service council roles favoured a smaller release with stabl
 | [A · On the Prep list](index.html#design-A) | Open the dated row before normal Prep | Due checks and quiet upcoming checks | Many due batches can crowd Prep |
 | [B · Expiry check](index.html#design-B) | Open the batch in the fold underneath Prep | Closed summary names the first batch and its status | Cooks can miss the fold on a busy section |
 | [C · Shift bell](index.html#design-C) | Open the ping or the section list | Dismissal leaves the physical check open | Extra signal and section delivery logic |
-| [D · Prep cue + expiry check](index.html#design-D) | The cue or shift ping opens the same expiry list | An outstanding check appears above Prep, with the dated batch named | The cue costs one Prep row on a busy screen |
+| [D · Expiry check on Prep](index.html#design-D) | Expand the row inside the section and select the physical batch | A closed 44 px row shows a count and urgency, followed by ordinary Prep jobs | The batch name takes one tap to reveal |
 
 Each design opens the same fresh Pans cover shift on Thursday 3 December 2026. Pumpkin soup batch A was due Wednesday and batch B is due Thursday. D’s shift reminder covers fixed shelf-life or use-by batches that were already overdue when the next cook took over. Dismissing or opening that reminder leaves the batches available until someone records a physical outcome. Quality and ambiguous-label checks stay on the section list.
 
-For the original three, B was the council’s choice. For a trial on a busy list, the two follow-up reviewers preferred D. In the eight-job, 390 × 844 phone example, B showed seven Prep rows and its expiry fold was below the visible area. D showed six Prep rows plus the overdue tub. Going from D’s cue to a recorded physical outcome took three taps. B’s initially open list took two. These measurements concern the synthetic preview. Bench readability and service use still need staff testing.
+For the original three, B was the council’s choice. The cook and interaction designer tested D again after the head chef requested an inline expansion and shorter details. The heavy Pans fixture has 14 prep jobs, 4 overdue batches and 8 checks due today. The phone (390 × 844) showed 6 complete jobs below the closed control, and the 1920 × 1080 section screen showed 13. Opening the list shows the first 3 checks and a disclosure counting the other 9, including 1 overdue. A selected batch shows its preparation or opening date, applicable deadline, instruction and outcome controls in place. Chart and label details have their own disclosure.
 
+From the folded row it took three taps to record an outcome. Back to prep then collapsed the list and focused the first unfinished checkbox in one tap. In the phone preview the first batch’s disposition button was 137 px below its row, compared with 1,157 px in the earlier D heavy-list test. These are preview measurements. Bench readability and live service use still need kitchen staff testing. The review keeps an earlier D decision identified as a decision on the prior layout.
 
 ## App contracts and verification
 
