@@ -154,6 +154,7 @@ body:has(#simulator[hidden]) #add-line-dock{display:none}
 .kb-preview :is(.nb-rows,.kb-history,.nt-list) { list-style:none; padding:0; margin:0; }
 .kb-preview .nb-row { display:flex; align-items:center; gap:.6rem; min-height:44px; padding:3px 0; margin:0; border-bottom:1px solid var(--kb-rule); font:700 1.65rem/1.1 var(--kb-hand); }
 .kb-preview .nb-main { display:flex; flex:1 1 auto; min-width:0; flex-direction:column; gap:1px; }
+.kb-preview .nb-main #notice { margin:.2rem 0; padding:.3rem .5rem; font:600 .875rem/1.35 var(--kb-body); }
 .kb-preview .nb-t { min-width:0; overflow-wrap:anywhere; font:inherit; color:var(--kb-ink); }
 .kb-preview .nb-meta { display:block; min-width:0; font:400 .75rem/1.35 var(--kb-body); color:var(--kb-muted); }
 .kb-preview .kb-row { display:block; }
@@ -341,6 +342,77 @@ body:has(#simulator[hidden]) #add-line-dock{display:none}
   .compare-grid { grid-template-columns:minmax(0,1fr); gap:13px; }
   #council .compare-open h2 { font-size:1.35rem; min-height:44px; }
 }
+</style><style>/* Optional batch outcomes in the Kitchen Book's Add sheet. */
+#repeat-prep[hidden] { display:none; }
+#repeat-prep .rp-field { min-width:0; margin:.55rem 0 .4rem; padding:.35rem .65rem .45rem; border:1px solid var(--edge,#d9d4c8); border-radius:8px; background:var(--surface-paper,#fbf8f1); color:var(--ink,#1c1d1f); }
+#repeat-prep .rp-question { margin:0; padding:0 .18rem; font:700 1.06rem/1.2 var(--display,'Barlow Condensed',sans-serif); letter-spacing:normal; text-transform:none; }
+#repeat-prep .rp-hint { margin:.05rem 0 .3rem; color:var(--muted,#55585e); font:400 .8125rem/1.35 var(--body,'Barlow',sans-serif); }
+#repeat-prep .rp-batches { margin:0; padding:0; list-style:none; }
+#repeat-prep .rp-batch { margin:0; padding:0; border-top:1px solid var(--line,#e0dbcf); }
+#repeat-prep .rp-choice { display:flex; align-items:center; justify-content:space-between; gap:.5rem; min-height:44px; padding:.35rem 0; margin:0; text-transform:none; letter-spacing:normal; cursor:pointer; font:400 .875rem/1.25 var(--body,'Barlow',sans-serif); }
+#repeat-prep .rp-info { min-width:0; display:grid; gap:2px; }
+#repeat-prep .rp-id { font:600 .875rem/1.2 var(--body,'Barlow',sans-serif); overflow-wrap:anywhere; }
+#repeat-prep .rp-dates { color:var(--muted,#55585e); font-size:.75rem; line-height:1.25; }
+#repeat-prep .rp-action { flex:none; display:flex; align-items:center; gap:.35rem; color:var(--ink,#1c1d1f); font-size:.8125rem; font-weight:600; }
+#repeat-prep .rp-action input { appearance:auto; accent-color:var(--ink,#1c1d1f); width:18px; height:18px; min-height:0; margin:0; padding:0; cursor:pointer; }
+#repeat-prep .rp-choice:has(input:checked) { background:var(--surface-reference,#f2efe8); }
+#repeat-prep .rp-choice:has(input:focus-visible), #repeat-prep summary:focus-visible { outline:2px solid var(--ink,#1c1d1f); outline-offset:0; }
+#repeat-prep .rp-more { margin:0; padding:0; border-top:1px solid var(--line,#e0dbcf); }
+#repeat-prep .rp-more>summary { display:list-item; min-height:44px; padding:.7rem 0 .5rem; color:var(--ink,#1c1d1f); font:600 .8125rem/1.3 var(--body,'Barlow',sans-serif); cursor:pointer; }
+</style><style>/* The Kitchen Book's Log waste sheet, native unit/reason controls and dated Wastage page. */
+.pw-dialog {
+  width:min(38rem,calc(100% - 32px)); max-width:100%; max-height:min(82dvh,48rem); margin:auto; padding:18px;
+  overflow:auto; border:1px solid var(--edge); border-radius:12px; background:var(--surface-paper); color:var(--ink);
+  box-shadow:0 10px 36px rgb(28 29 31/.24); font:400 1rem/1.4 var(--body);
+}
+.pw-dialog::backdrop { background:#1c1d1f88; backdrop-filter:blur(4px); }
+.pw-dialog h2 { margin:0 0 8px; font:700 1.5rem var(--display); }
+.pw-grip { display:none; }
+.pw-target { padding:8px 12px; border-left:3px solid var(--accent); background:var(--beige); margin:0 0 12px; overflow-wrap:anywhere; }
+.pw-target strong { display:block; font:700 1.55rem/1.1 Caveat,cursive; }
+.pw-target span,.pw-target small { display:block; }
+.pw-target span { font-weight:600; }.pw-target small { color:var(--muted); font-size:.875rem; }
+.pw-field { margin:10px 0 0; padding:0; min-width:0; border:0; }
+.pw-label,.pw-field legend { display:block; margin:0 0 4px; padding:0; color:var(--muted); font:700 .875rem var(--display); letter-spacing:.05em; text-transform:uppercase; }
+#waste-amount { display:block; width:100%; min-height:44px; padding:0 .6rem; border:0; border-bottom:2px dashed #bdb5a3; border-radius:0; background:transparent; font:600 1.05rem var(--body); }
+.pw-units { display:flex; flex-wrap:wrap; gap:5px; }
+.pw-reasons { display:grid; grid-template-columns:repeat(auto-fit,minmax(9rem,1fr)); gap:5px; }
+.pw-choice { position:relative; display:flex; min-width:0; cursor:pointer; }
+.pw-choice input { position:absolute; left:50%; bottom:45%; width:1px; height:1px; opacity:0; }
+.pw-choice-body { display:flex; flex-direction:column; justify-content:center; width:100%; min-height:44px; padding:5px 10px; border:1.5px solid var(--ink); border-radius:8px; background:var(--paper); }
+.pw-choice input:checked + .pw-choice-body { background:var(--ink); color:var(--paper); }
+.pw-choice input:focus-visible + .pw-choice-body { outline:3px solid var(--accent); outline-offset:2px; }
+.pw-choice strong { font-size:.9375rem; font-weight:600; }
+.pw-choice small,.pw-final-choices small { font:400 .8rem/1.2 var(--body); }
+.pw-units .pw-choice-body { min-width:44px; padding:4px 12px; border-radius:999px; text-align:center; }
+.pw-reasons .pw-choice-body { min-height:52px; }.pw-reasons .pw-choice strong { font-weight:700; }
+.pw-final-choices { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.pw-final-choices button { display:flex; flex-direction:column; align-items:flex-start; justify-content:center; min-height:60px; padding:8px 11px; border:1.5px solid var(--accent-ink); border-radius:8px; background:var(--paper); color:var(--ink); line-height:1.2; text-align:left; }
+.pw-final-choices button:focus-visible,.pw-final-choices button:hover { background:#fff1e6; }
+.pw-final-choices strong { margin-bottom:3px; font:700 .97rem/1.15 var(--body); }
+.pw-actions { display:flex; margin-top:10px; }.pw-cancel { width:100%; min-height:44px; border:1.5px solid var(--ink); border-radius:8px; background:var(--paper); font-weight:600; }
+.pw-form-status:empty { display:none; }.pw-form-status,.pw-offline { margin:5px 0 0; border-left:3px solid var(--accent); background:#fff1e6; padding:5px 10px; font-weight:600; }
+.pw-offline { margin-bottom:9px; }
+.pw-sheet { max-width:46rem; margin:0 auto; padding:0 16px 16px; background:var(--surface-paper); border:1.5px solid var(--surface-work-edge); border-radius:10px; color:var(--ink); }
+.pw-head { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; padding:12px 0 8px; border-bottom:2px solid var(--surface-work-edge); background:var(--surface-work); }
+.pw-sheet .pw-head h2 { margin:0; font:700 2.7rem/.95 Caveat,cursive; }.pw-head span,.pw-head small { color:var(--muted); font-size:.875rem; }
+.pw-count { display:flex; flex-direction:column; align-items:flex-end; text-align:right; }.pw-count strong { color:var(--accent-ink); font:700 1.65rem/1.1 Caveat,cursive; }.pw-count small,.pw-pending { color:var(--small-ink); font-weight:700; }
+.pw-totals { margin-top:10px; }.pw-total { margin:0 0 5px; font-size:.9rem; color:var(--muted); }.pw-total strong { color:var(--ink); font:700 1.4rem var(--display); }
+.pw-bar { display:flex; height:8px; overflow:hidden; border-radius:5px; gap:2px; }
+.pw-bar span { min-width:5px; }.pw-legend { display:flex; flex-wrap:wrap; gap:3px 10px; margin:5px 0; padding:0; list-style:none; font-size:.85rem; }
+.pw-legend li,.pw-row-reason { display:inline-flex; align-items:center; gap:5px; }.pw-legend i,.pw-row-reason i { display:inline-block; flex:none; width:8px; height:8px; border-radius:50%; }
+.pw-colour-prep{background:#7a7f86}.pw-colour-expired{background:#b83f15}.pw-colour-fault{background:#e2602a}.pw-colour-returned{background:#2f6f8f}.pw-colour-excess{background:#5e7f35}
+.pw-rows { list-style:none; padding:0; margin:8px 0 0; }.pw-row { min-height:48px; padding:6px 0; border-bottom:1px solid #ddd5c5; overflow-wrap:anywhere; }
+.pw-lead { display:flex; flex-wrap:wrap; gap:3px 8px; align-items:baseline; }.pw-lead strong { font:700 1.45rem/1.1 Caveat,cursive; }.pw-lead b { font-size:1rem; }.pw-pending { font:700 .8rem var(--display); text-transform:uppercase; }
+.pw-meta,.pw-outcome { color:var(--muted); margin:2px 0 0; font-size:.8125rem; }.pw-empty { color:var(--muted); font-size:.9375rem; }
+@media(max-width:767px){
+  .pw-dialog { inset:auto 0 0; width:100%; max-width:none; max-height:92dvh; margin:0; padding:0 16px calc(12px + env(safe-area-inset-bottom)); border:0; border-radius:16px 16px 0 0; }
+  .pw-grip { display:grid; place-items:center; height:23px; }.pw-grip::after { content:""; width:44px; height:5px; background:var(--muted); border-radius:5px; }
+}
+@media(max-width:355px){
+  .pw-units { gap:3px; }.pw-units .pw-choice-body { padding-inline:7px; }.pw-reasons { grid-template-columns:1fr 1fr; }
+  .pw-final-choices { grid-template-columns:1fr; }
+}
 </style>
 
 
@@ -355,7 +427,7 @@ body:has(#simulator[hidden]) #add-line-dock{display:none}
       <span class="rb-venue" aria-hidden="true">Leichhardt</span><span class="rb-text"><span class="rb-eb">Leichhardt Hotel Kitchen</span><b>Kitchen Book</b></span>
     </a>
   </div>
-  <nav class="pnav" aria-label="Kitchen Book sections"><a aria-disabled="true" title="Outside this Prep preview">Recipes</a><a href="#simulator" aria-current="page">Prep</a><a aria-disabled="true" title="Outside this Prep preview">Orders</a><a aria-disabled="true" title="Outside this Prep preview">Wastage</a><a aria-disabled="true" title="Outside this Prep preview">Transfers</a><a aria-disabled="true" title="Outside this Prep preview">Cleaning</a></nav>
+  <nav class="pnav" aria-label="Kitchen Book sections"><a aria-disabled="true" title="Outside this Prep preview">Recipes</a><a href="#simulator" aria-current="page">Prep</a><a aria-disabled="true" title="Outside this Prep preview">Orders</a><a href="#wastage">Wastage</a><a aria-disabled="true" title="Outside this Prep preview">Transfers</a><a aria-disabled="true" title="Outside this Prep preview">Cleaning</a></nav>
   <div class="wtop-icons">
     <span class="wtop-btn clock-ring" aria-hidden="true" title="Cooling timer in Kitchen Book"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.9"></circle><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"></path></svg></span>
     <span class="wtop-btn team-ring" aria-hidden="true" title="Today's team in Kitchen Book"><svg class="tm-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><defs><mask id="tmm3"><rect width="24" height="24" fill="#fff"></rect><circle cx="17.2" cy="17" r="7.1" fill="#000"></circle></mask></defs><g mask="url(#tmm3)"><circle cx="8.3" cy="7.4" r="3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></circle><path d="M2.6 18.5c.6-3.1 2.9-5 5.7-5s5.1 1.9 5.7 5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="16" cy="6.6" r="2.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></circle><path d="M15.2 11.4c2.4-.2 4.4 1.2 5.2 3.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></g><circle cx="17.2" cy="17" r="5.3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></circle><path d="M17.2 14.3v2.9l2 1.3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
@@ -401,6 +473,12 @@ body:has(#simulator[hidden]) #add-line-dock{display:none}
     </div></details>
   </section>
 </section>
+<section id="wastage" hidden aria-labelledby="waste-title">
+  <header class="settings-head"><h1 id="waste-title" tabindex="-1">Wastage</h1><a href="#simulator">Back to Prep</a></header>
+  <label for="waste-date">Example kitchen day</label>
+  <input type="date" id="waste-date" min="1900-01-01" max="2099-12-31">
+  <div id="waste-list" aria-live="polite"></div>
+</section>
 <nav class="tabs" aria-label="Design review"><a href="#simulator">Prep preview</a><a href="#council">Compare designs</a><a href="#decision">Your decision</a></nav>
 <section id="council" hidden aria-labelledby="c-title"><div class="editorial">
   <h1 id="c-title">Compare reminder designs</h1><p id="recommendation"></p><div id="council-content"></div>
@@ -427,11 +505,12 @@ body:has(#simulator[hidden]) #add-line-dock{display:none}
       <div><label for="new-prep-date">Actual prep date <small>(leave blank if unknown)</small></label><input type="date" id="new-prep-date" name="made" min="1900-01-01" max="2099-12-31"></div>
       <div><label for="new-useby">Original package use-by <small>(optional)</small></label><input type="date" id="new-useby" name="useBy" min="1900-01-01" max="2099-12-31"></div>
     </div>
+    <div id="repeat-prep" hidden></div>
     <div class="new-line-acts"><button type="submit" id="submit-add-line">Add</button><button type="button" id="close-add-line">Close</button></div>
   </form>
 </dialog>
 <footer class="site-foot">Leichhardt Kitchen Book · Reminder preview</footer>
-<nav class="tabbar" aria-label="Main"><a aria-disabled="true" title="Outside this Prep preview"><svg width="26" height="26" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="32" cy="32" r="22"></circle><circle cx="32" cy="32" r="13" stroke-dasharray="4 5"></circle><path d="M6 14v14M10 14v14M14 14v14M6 28h8M10 28v22"></path><path d="M58 14c-3 2-5 6-5 11v3h5v22"></path></svg><span>Recipes</span></a><a href="#simulator" aria-current="page"><svg width="26" height="26" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="12" y="10" width="40" height="48" rx="5"></rect><path d="M24 10V7h16v3"></path><path d="M20 24l3 3 5-6M20 38l3 3 5-6"></path><path d="M34 25h12M34 39h12"></path></svg><span>Prep</span></a><a aria-disabled="true" title="Outside this Prep preview"><svg width="26" height="26" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 20l24-12 24 12v26L32 58 8 46z"></path><path d="M8 20l24 12 24-12M32 32v26"></path><path d="M20 14l24 12"></path></svg><span>Orders</span></a><a aria-disabled="true" title="Outside this Prep preview"><svg width="26" height="26" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 18h44"></path><path d="M25 18v-6h14v6"></path><path d="M15 18l3 38h28l3-38"></path><path d="M27 28v18M37 28v18"></path></svg><span>Wastage</span></a><a aria-disabled="true" title="Outside this Prep preview"><svg width="26" height="26" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 22h40"></path><path d="M42 14l8 8-8 8"></path><path d="M54 42H14"></path><path d="M22 34l-8 8 8 8"></path></svg><span>Transfers</span></a><a aria-disabled="true" title="Outside this Prep preview"><svg width="26" height="26" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 28h18l6 28H18zM28 28V16h10v12M28 16V9h17M38 9v7h8"></path><path d="m25 42 5 5 10-11M50 22v8M46 26h8"></path></svg><span>Cleaning</span></a></nav>
+<nav class="tabbar" aria-label="Main"><a aria-disabled="true" title="Outside this Prep preview"><svg width="26" height="26" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="32" cy="32" r="22"></circle><circle cx="32" cy="32" r="13" stroke-dasharray="4 5"></circle><path d="M6 14v14M10 14v14M14 14v14M6 28h8M10 28v22"></path><path d="M58 14c-3 2-5 6-5 11v3h5v22"></path></svg><span>Recipes</span></a><a href="#simulator" aria-current="page"><svg width="26" height="26" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="12" y="10" width="40" height="48" rx="5"></rect><path d="M24 10V7h16v3"></path><path d="M20 24l3 3 5-6M20 38l3 3 5-6"></path><path d="M34 25h12M34 39h12"></path></svg><span>Prep</span></a><a aria-disabled="true" title="Outside this Prep preview"><svg width="26" height="26" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 20l24-12 24 12v26L32 58 8 46z"></path><path d="M8 20l24 12 24-12M32 32v26"></path><path d="M20 14l24 12"></path></svg><span>Orders</span></a><a href="#wastage"><svg width="26" height="26" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 18h44"></path><path d="M25 18v-6h14v6"></path><path d="M15 18l3 38h28l3-38"></path><path d="M27 28v18M37 28v18"></path></svg><span>Wastage</span></a><a aria-disabled="true" title="Outside this Prep preview"><svg width="26" height="26" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 22h40"></path><path d="M42 14l8 8-8 8"></path><path d="M54 42H14"></path><path d="M22 34l-8 8 8 8"></path></svg><span>Transfers</span></a><a aria-disabled="true" title="Outside this Prep preview"><svg width="26" height="26" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 28h18l6 28H18zM28 28V16h10v12M28 16V9h17M38 9v7h8"></path><path d="m25 42 5 5 10-11M50 22v8M46 26h8"></path></svg><span>Cleaning</span></a></nav>
 <script id="font-licences" type="application/json">{"OFL-barlow-condensed.txt": "Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttp://scripts.sil.org/OFL\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.\n", "OFL-barlow.txt": "Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttp://scripts.sil.org/OFL\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.\n", "OFL-caveat.txt": "Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license is copied below, and is also available with a FAQ at:\nhttp://scripts.sil.org/OFL\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded, \nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.\n"}</script>
 <script>
 // Synthetic section work. The food rules come from Food Acceptance Chart v2.0, page 1.
@@ -723,7 +802,7 @@ body:has(#simulator[hidden]) #add-line-dock{display:none}
     }
     return heading(section, opts.prepDone + '/' + opts.prepTotal, opts.prepTotal ? opts.prepDone / opts.prepTotal : 0) + '<ul class="nb-rows kb-work">' + firstRow + rows.map(({id,name,qty}) => '<li class="nb-row"><label class="nb-box">' +
       '<input type="checkbox" class="kb-tickinput" data-prep-id="' + escape(id) + '" aria-label="' + escape('Tick ' + name) + '"><span aria-hidden="true">' + icon('check') + '</span></label>' +
-      '<span class="nb-main"><span class="nb-t">' + escape(name) + (qty ? ' <span class="nb-q">' + escape(qty) + '</span>' : '') + '</span></span><span class="nb-acts">' + workMark(id, 'urgent', 'Urgent', 'flag') +
+      '<div class="nb-main"><span class="nb-t">' + escape(name) + (qty ? ' <span class="nb-q">' + escape(qty) + '</span>' : '') + '</span></div><span class="nb-acts">' + workMark(id, 'urgent', 'Urgent', 'flag') +
       workMark(id, 'on', 'On it', 'person') + '</span></li>').join('') + '</ul>';
   }
   function notebook(s, opts) {
@@ -865,7 +944,7 @@ body:has(#simulator[hidden]) #add-line-dock{display:none}
     (opts.batches || []).forEach(b => {
       if (b.section && b.section !== section) return;
       const state = dates.state(b, opts.date), rule = dates.rule(b);
-      const item = { batch: b, state: words[state] ? state : 'review', rule, type: checkType(b, rule), due: dates.due(b), pending: pendingId(opts.pending) === String(b.id) };
+      const item = { batch: b, state: words[state] ? state : 'review', rule, type: checkType(b, rule), due: dates.due(b), pending: opts.pendingIds?.includes(b.id) || pendingId(opts.pending) === String(b.id) };
       (outcomes[b.id] && !item.pending ? closed : active).push(item);
     });
     active.sort((a,b) => order.indexOf(a.state) - order.indexOf(b.state) || String(a.due).localeCompare(String(b.due)) || String(a.batch.made).localeCompare(String(b.batch.made)));
@@ -935,6 +1014,7 @@ window.kitchenCouncil = {
       </a>
       <p>One row on Prep counts the checks. Open it to see the three most urgent batches. Tap a batch for its dates and actions, or close the row to carry on prepping.</p>
       <p><a href="#busy-prep">Try a busy shift · 14 jobs, 12 checks</a></p>
+      <p><a href="#stock-and-waste">Try repeat prep and Wastage with two tubs</a></p>
     </article>
   </div>
   <div class="compare-evidence">
@@ -947,6 +1027,7 @@ window.kitchenCouncil = {
     </details>
     <details class="settings-fold"><summary>How this fits the existing app</summary>
       <p><strong>Prep and the chart.</strong> The Prep tick records when someone ticked the line. A late tick needs the actual date from the tub. The matcher can suggest a category. Each batch still needs its own identity, storage method and any earlier package use-by. Add a line lets you try three example category matches.</p>
+      <p><strong>Repeat prep and Wastage.</strong> Adding the same item offers due batches from the section. Select a tub only if it was used up. Leaving it unticked keeps its check open. A discard records the measured amount and unit on the example kitchen day. Logging part keeps the original check date. Logging the rest closes the batch. There is a single Wastage entry for each confirmed discard.</p>
       <p><strong>Section checks and pings.</strong> Existing stock rotation and label checks provide a place for this work. Kitchen Book currently addresses pings to everyone or one person. Delivery to the section covering a shift, across devices, would need new routing and a durable record of who checked each batch.</p>
       <p><strong>Dates and connection.</strong> The kitchen date changes at Brisbane midnight. The daily 4 am PIN lock is a separate event. The example holds an offline outcome until you reconnect. Live delivery, restart recovery and two-device acknowledgements still need integration testing.</p>
       <p>Scenario controls use sample batches. Resetting the example clears its work. A saved design decision stays in this browser and can be copied or downloaded.</p>
@@ -957,20 +1038,459 @@ window.kitchenCouncil = {
 
 </script>
 <script>
+/* Local Add-to-prep choices. Saving the new line and any confirmed outcomes belongs to the caller. */
+(() => {
+  'use strict';
+  const drafts = new WeakMap();
+  const normal = value => typeof value === 'string' ? value.trim().toLowerCase().replace(/\s+/g, ' ') : '';
+  const day = /^\d{4}-\d{2}-\d{2}$/;
+  const dayFormat = new Intl.DateTimeFormat('en-AU', {day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+  function dateLabel(date) {
+    const ms = Date.parse(date + 'T12:00:00Z');
+    return Number.isFinite(ms) && new Date(ms).toISOString().slice(0,10) === date
+      ? dayFormat.format(ms) : '';
+  }
+  function candidatesFor(name, candidates) {
+    const eligible = [], ids = new Map(), labels = new Map();
+    for (const b of candidates || []) {
+      if (!b || normal(b.name) !== name || typeof b.id !== 'string' || !b.id.trim() ||
+          typeof b.tag !== 'string' || !b.tag.trim() || !day.test(b.made) || !day.test(b.due)) continue;
+      const made = dateLabel(b.made), due = dateLabel(b.due);
+      if (!made || !due) continue;
+      const label = JSON.stringify([normal(b.tag), b.made, b.due, normal(b.storage)]);
+      ids.set(b.id, (ids.get(b.id) || 0) + 1);
+      labels.set(label, (labels.get(label) || 0) + 1);
+      eligible.push({id:b.id, name:b.name.trim(), tag:b.tag.trim(), storage:typeof b.storage === 'string' ? b.storage.trim() : '',
+        made, due, madeDay:b.made, dueDay:b.due, label});
+    }
+    // An ambiguous identifier or indistinguishable physical label cannot confirm which tub was used.
+    return eligible.filter(row => ids.get(row.id) === 1 && labels.get(row.label) === 1)
+      .sort((a,b) => a.dueDay.localeCompare(b.dueDay) || a.madeDay.localeCompare(b.madeDay) || a.tag.localeCompare(b.tag));
+  }
+  function node(tag, className, text) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text) el.textContent = text;
+    return el;
+  }
+  function selectedIds(host) {
+    const draft = drafts.get(host);
+    return draft ? draft.rows.filter(row => row.input.checked).map(row => row.id) : [];
+  }
+  function reset(host) {
+    if (!host) return;
+    drafts.delete(host);
+    host.replaceChildren();
+    host.hidden = true;
+  }
+  function render({host, name, candidates}) {
+    if (!host) return;
+    const key = normal(name);
+    if (!key) { reset(host); return; }
+    const rows = candidatesFor(key,candidates);
+    if (!rows.length) { reset(host); return; }
+    const prev = drafts.get(host);
+    const same = !!(prev && prev.key === key);
+    const signature = JSON.stringify(rows.map(row => [row.id, row.label, row.name, row.tag, row.storage]));
+    if (same && prev.signature === signature) return;
+    const kept = new Map(same ? prev.rows.filter(r => r.input.checked).map(r => [r.id,r.label]) : []);
+    const hadMoreOpen = same && !!prev.more?.open;
+    const oldFocus = same ? prev.rows.find(r => r.input === document.activeElement)?.id : null;
+    const field = node('fieldset','rp-field');
+    const legend = node('legend','rp-question','Did you finish an earlier batch?');
+    const hint = node('p','rp-hint');
+    hint.setAttribute('aria-live','polite');
+    field.append(legend,hint);
+    const first = node('ul','rp-batches'), rest = node('ul','rp-batches');
+    field.append(first);
+    function updateHint() {
+      const n = rows.filter(row => row.input.checked).length;
+      hint.textContent = n ? (n === 1 ? '1 batch will be' : n + ' batches will be') + ' marked used up when you add this line.'
+        : 'Topping up? Add the line to keep earlier batches open.';
+    }
+    for (const [index,row] of rows.entries()) {
+      const li = node('li','rp-batch'), label = node('label','rp-choice');
+      const info = node('span','rp-info');
+      info.append(node('strong','rp-id',row.tag + (row.storage ? ' · ' + row.storage : '')),
+        node('small','rp-dates','Batch date ' + row.made + ' · Due ' + row.due));
+      const action = node('span','rp-action'), input = node('input');
+      input.type = 'checkbox'; input.dataset.repeatBatch = row.id; input.checked = kept.get(row.id) === row.label;
+      input.setAttribute('aria-label','Used up · ' + row.name + ' · ' + row.tag + (row.storage ? ' · ' + row.storage : '') + ' · Batch date ' + row.made + ' · Due ' + row.due);
+      row.input = input;
+      action.append(input, node('span','','Used up'));
+      label.append(info,action); li.append(label); (index < 2 ? first : rest).append(li);
+    }
+    let more = null;
+    if (rows.length > 2) {
+      more = node('details','rp-more'); more.open = hadMoreOpen;
+      const n = rows.length - 2;
+      more.append(node('summary','',n + ' more ' + (n === 1 ? 'batch' : 'batches')),rest);
+      field.append(more);
+    }
+    field.addEventListener('change',updateHint);
+    updateHint();
+    drafts.set(host,{key,signature,rows,more});
+    host.replaceChildren(field); host.hidden = false;
+    if (oldFocus) rows.find(row => row.id === oldFocus)?.input.focus({preventScroll:true});
+  }
+  window.PreviewRepeatPrep = Object.freeze({render,selectedIds,reset});
+})();
+
+</script>
+<script>
+// Local Wastage preview. The caller owns all records and decides when a batch closes.
+(() => {
+  'use strict';
+  const units = ['g', 'kg', 'L', 'portions', 'pieces'];
+  const reasons = [
+    ['prep', 'Prep waste', 'Trim, peel and offcuts'],
+    ['expired', 'Expired stock', 'Past its date or gone off'],
+    ['fault', 'Cooking fault', 'Burnt, dropped or done wrong'],
+    ['returned', 'Returned', 'Sent back by a guest'],
+    ['excess', 'Excess production', 'Made more than was needed']
+  ];
+  const reasonNames = new Map(reasons.map(([key, label]) => [key, label]));
+  const bigAmount = { g: 2000, kg: 20, L: 20, portions: 100, pieces: 100 };
+  const number = new Intl.NumberFormat('en-AU', { maximumSignificantDigits: 15 });
+  let active = null;
+
+  function node(tag, text, cls) {
+    const element = document.createElement(tag);
+    if (text != null) element.textContent = String(text);
+    if (cls) element.className = cls;
+    return element;
+  }
+  function dateLabel(value) {
+    return window.PreviewDates.format(value, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  }
+  function options(legend, name, values, initial, className) {
+    const field = node('fieldset', null, 'pw-field');
+    field.append(node('legend', legend));
+    const group = node('div', null, className);
+    values.forEach(([key, label, hint]) => {
+      const wrap = node('label', null, 'pw-choice');
+      const input = node('input');
+      input.type = 'radio';
+      input.name = name;
+      input.value = key;
+      input.required = true;
+      input.checked = initial === key;
+      const body = node('span', null, 'pw-choice-body');
+      body.append(node('strong', label));
+      if (hint) body.append(node('small', hint));
+      wrap.append(input, body);
+      group.append(wrap);
+    });
+    field.append(group);
+    return field;
+  }
+  function parsedAmount(text) {
+    const clean = text.trim().replace(',', '.');
+    if (!/^(?:\d+\.?\d*|\.\d+)$/.test(clean)) return NaN;
+    const amount = Number(clean);
+    return amount > 0 && amount < 100000 ? amount : NaN;
+  }
+
+  // A second tap at the submit position can hit a different control once the sheet closes.
+  function guardRepeatTap(submitEvent) {
+    if (!submitEvent.detail) return;
+    const controller = new AbortController();
+    const options = {capture: true, signal: controller.signal};
+    function guard(event) {
+      if (event.type === 'click' && !event.detail) return;
+      const distance = Math.hypot(event.clientX - submitEvent.clientX, event.clientY - submitEvent.clientY);
+      if (distance > 16) {
+        controller.abort();
+        return;
+      }
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+    window.addEventListener('pointerdown', guard, options);
+    window.addEventListener('click', guard, options);
+    window.setTimeout(() => controller.abort(), 500);
+  }
+
+  function open(settings) {
+    if (active?.open) {
+      active.focus();
+      return active;
+    }
+    const { batchName, batchLabel, section, date, defaultUnit, defaultReason, onSubmit, onCancel } = settings;
+    const dialog = node('dialog', null, 'pw-dialog');
+    dialog.id = 'waste-discard-dialog';
+    dialog.setAttribute('aria-labelledby', 'waste-discard-title');
+    dialog.setAttribute('aria-describedby', 'waste-target');
+    const grip = node('div', null, 'pw-grip');
+    grip.setAttribute('aria-hidden', 'true');
+    const heading = node('h2', 'Log waste');
+    heading.id = 'waste-discard-title';
+    const target = node('div', null, 'pw-target');
+    target.id = 'waste-target';
+    target.append(node('strong', batchName), node('span', batchLabel), node('small', section + ' · ' + dateLabel(date)));
+    const form = node('form');
+    form.id = 'waste-discard-form';
+    const amountLabel = node('label', 'Actual amount discarded', 'pw-label');
+    amountLabel.htmlFor = 'waste-amount';
+    const amount = node('input');
+    amount.id = 'waste-amount';
+    amount.name = 'amount';
+    amount.type = 'text';
+    amount.inputMode = 'decimal';
+    amount.autocomplete = 'off';
+    amount.maxLength = 8;
+    amount.required = true;
+    amount.autofocus = true;
+    amount.placeholder = 'Weigh or count this discard';
+    const unit = options('Unit', 'waste-unit', units.map(key => [key, key]), defaultUnit, 'pw-units');
+    const reason = options('Reason', 'waste-reason', reasons, defaultReason, 'pw-reasons');
+    const remains = node('fieldset', null, 'pw-field pw-outcome-choice');
+    remains.append(node('legend', 'Any left in this batch?'));
+    const choices = node('div', null, 'pw-final-choices');
+    const whole = node('button');
+    whole.type = 'button';
+    whole.id = 'waste-log-whole';
+    whole.dataset.wasteRemains = 'whole';
+    const action = settings.offline ? 'Queue' : 'Log';
+    whole.append(node('strong', action + ' wastage · close batch'), node('small', 'No food remains in this batch.'));
+    const part = node('button');
+    part.type = 'button';
+    part.id = 'waste-log-partial';
+    part.dataset.wasteRemains = 'partial';
+    part.append(node('strong', action + ' part · keep check open'), node('small', 'Some food remains in this batch.'));
+    choices.append(whole, part);
+    remains.append(choices);
+    const status = node('p', '', 'pw-form-status');
+    status.setAttribute('role', 'status');
+    const actions = node('div', null, 'pw-actions');
+    const cancel = node('button', 'Cancel', 'pw-cancel');
+    cancel.type = 'button';
+    actions.append(cancel);
+    form.append(amountLabel, amount, unit, reason, remains, status, actions);
+    dialog.append(grip, heading, target);
+    if (settings.offline) dialog.append(node('p', 'Offline · This entry will be queued until you reconnect.', 'pw-offline'));
+    dialog.append(form);
+    document.body.append(dialog);
+    active = dialog;
+    let done = false;
+    let checkedLargeAmount = '';
+    function finish(value) {
+      if (done) return;
+      done = true;
+      active = null;
+      if (dialog.open) dialog.close();
+      dialog.remove();
+      if (value) onSubmit?.(value);
+      else onCancel?.();
+    }
+    form.addEventListener('input', () => {
+      amount.setCustomValidity('');
+      checkedLargeAmount = '';
+      status.textContent = '';
+    });
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      status.textContent = 'Choose how much of this batch remains to log the discard.';
+    });
+    function log(remainder, event) {
+      if (!form.reportValidity()) return;
+      const quantity = parsedAmount(amount.value);
+      if (!Number.isFinite(quantity)) {
+        amount.setCustomValidity('Enter an amount greater than zero and below 100,000.');
+        amount.reportValidity();
+        return;
+      }
+      const data = new FormData(form);
+      const chosenUnit = data.get('waste-unit');
+      const chosenReason = data.get('waste-reason');
+      if (!units.includes(chosenUnit) || !reasonNames.has(chosenReason)) return;
+      const key = quantity + ' ' + chosenUnit;
+      const confirmation = key + '/' + remainder;
+      if (quantity > bigAmount[chosenUnit] && confirmation !== checkedLargeAmount) {
+        checkedLargeAmount = confirmation;
+        status.textContent = 'Check the unit for ' + key + '. Choose the same action again to confirm this amount.';
+        return;
+      }
+      guardRepeatTap(event);
+      finish({ amount: quantity, unit: chosenUnit, reason: chosenReason, partial: remainder === 'partial' });
+    }
+    whole.addEventListener('click', event => log('whole', event));
+    part.addEventListener('click', event => log('partial', event));
+    cancel.addEventListener('click', () => finish());
+    dialog.addEventListener('cancel', event => { event.preventDefault(); finish(); });
+    dialog.addEventListener('close', () => finish());
+    dialog.addEventListener('click', event => {
+      if (event.target !== dialog) return;
+      const rect = dialog.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) finish();
+    });
+    dialog.showModal();
+    amount.focus();
+    return dialog;
+  }
+
+  function dailyTotals(saved) {
+    const amounts = new Map();
+    const counts = new Map();
+    for (const item of saved) {
+      const amount = Number(item.amount);
+      if (Number.isFinite(amount) && amount > 0 && units.includes(item.unit)) {
+        const key = item.unit === 'g' ? 'kg' : item.unit;
+        amounts.set(key, (amounts.get(key) || 0) + (item.unit === 'g' ? amount / 1000 : amount));
+      }
+      if (reasonNames.has(item.reason)) counts.set(item.reason, (counts.get(item.reason) || 0) + 1);
+    }
+    const box = node('div', null, 'pw-totals');
+    const summary = node('p', null, 'pw-total');
+    const totals = ['kg', 'L', 'portions', 'pieces'].filter(k => amounts.has(k)).map(k => number.format(amounts.get(k)) + ' ' + k);
+    if (totals.length) summary.append(node('strong', totals.join(', ')), document.createTextNode(' logged'));
+    const bar = node('div', null, 'pw-bar');
+    bar.setAttribute('aria-hidden', 'true');
+    const legend = node('ul', null, 'pw-legend');
+    for (const [key, label] of reasons) {
+      const count = counts.get(key);
+      if (!count) continue;
+      const segment = node('span', null, 'pw-colour-' + key);
+      segment.style.flexGrow = String(count);
+      bar.append(segment);
+      const li = node('li');
+      li.append(node('i', null, 'pw-colour-' + key), document.createTextNode(label + ' ' + count));
+      legend.append(li);
+    }
+    box.append(summary, bar, legend);
+    return box;
+  }
+
+  function render(entries, date) {
+    const target = document.getElementById('waste-list');
+    if (!target) return;
+    const day = dateLabel(date);
+    const lines = day && Array.isArray(entries) ? entries.filter(entry => entry && entry.date === date) : [];
+    const saved = lines.filter(entry => !entry.pending);
+    const pending = lines.length - saved.length;
+    const sheet = node('section', null, 'pw-sheet');
+    sheet.setAttribute('aria-label', 'Sample wastage entries');
+    const header = node('header', null, 'pw-head');
+    const title = node('div');
+    title.append(node('h2', 'Wastage'), node('span', day || 'Choose a date'));
+    const count = node('div', null, 'pw-count');
+    count.append(node('strong', saved.length + (saved.length === 1 ? ' entry' : ' entries')));
+    if (pending) count.append(node('small', pending + ' not sent'));
+    header.append(title, count);
+    sheet.append(header);
+    if (saved.length) sheet.append(dailyTotals(saved));
+    if (!lines.length) {
+      sheet.append(node('p', day ? 'No sample wastage logged for this date.' : 'Choose a date to see its sample wastage.', 'pw-empty'));
+    } else {
+      const list = node('ul', null, 'pw-rows');
+      for (const item of lines) {
+        const row = node('li', null, 'pw-row');
+        const lead = node('div', null, 'pw-lead');
+        lead.append(node('strong', item.name), node('b', number.format(item.amount) + ' ' + item.unit));
+        if (item.pending) lead.append(node('span', 'Not sent', 'pw-pending'));
+        const meta = node('div', null, 'pw-meta');
+        const reason = node('span', null, 'pw-row-reason');
+        if (reasonNames.has(item.reason)) reason.append(node('i', null, 'pw-colour-' + item.reason));
+        reason.append(document.createTextNode(reasonNames.get(item.reason) || 'Reason unconfirmed'));
+        meta.append(reason, document.createTextNode(' · ' + [item.section, item.tag].filter(Boolean).join(' · ')));
+        const note = node('p', item.partial ? 'Partial discard · Some remains in this batch.' : 'Whole batch · No food remains.', 'pw-outcome');
+        row.append(lead, meta, note);
+        list.append(row);
+      }
+      sheet.append(list);
+    }
+    target.replaceChildren(sheet);
+  }
+  window.PreviewWastage = { open, render };
+})();
+
+</script>
+<script>
 (() => {
   'use strict';
   const D = window.PreviewDates, $ = id => document.getElementById(id);
   const optNames = {A:'On the Prep list', B:'Expiry check', C:'Shift bell', D:'Expiry check on Prep'};
   const key = 'kitchenbook.reminder-design-review.v1';
-  const inlineRevision = 'inline-prep';
-  function earlierDesign(v) { return v?.design==='D' && v.revision!==inlineRevision; }
+  const currentRevision = 'stock-and-waste';
+  function earlierDesign(v) { return v?.design==='D' && v.revision!==currentRevision; }
   const el = (tag, text) => { const node = document.createElement(tag); node.textContent = text; return node; };
-  let base, model, date, design = 'B', detail = '', cover = false, offline = false, pending = null;
+  let base, model, date, design = 'B', detail = '', cover = false, offline = false;
   let bellOpened = false, bellDismissed = false, log = {}, undone = '', message = '';
   let saved = null;
   let sectionFilter = '', correction = null;
   const prepTicks = new Set();
   const extraLines = [];
+  const operations = new Map();
+  let addReceipt = null;
+  let sheetDay = '', noticeWasteDay = '';
+  let operationNumber = 0;
+  function queuedFor(batchId) {
+    return Array.from(operations.values()).some(op=>op.ledger===log && op.queued && op.batchId===batchId);
+  }
+  function batchInStock(batch) {
+    if(!batch || batch.tick>date)return false;
+    if(batch.id!==undone && !suppressed.has(batch.id))return true;
+    // A recorded part-discard confirms physical stock independently of the Prep tick.
+    return Array.from(operations.values()).some(op=>
+      op.ledger===log && op.batchId===batch.id && op.entry?.partial && op.at<=date);
+  }
+  function canRecord(batch) {
+    return batchInStock(batch) && !log[batch.id] && !queuedFor(batch.id) &&
+      !Array.from(operations.values()).some(op=>op.ledger===log && op.batchId===batch.id && op.at>date);
+  }
+  function record(opId,batch,outcome,waste) {
+    if(operations.has(opId)||!canRecord(batch))return false;
+    const label=tag(model.batches.findIndex(b=>b.id===batch.id));
+    const entry=waste ? {...waste,id:opId,batchId:batch.id,name:batch.name,tag:label,section:model.section,date,pending:offline} : null;
+    const op={ledger:log,batchId:batch.id,at:date,outcome,entry,queued:offline};
+    operations.set(opId,op);
+    if(!offline)applyOperation(op);
+    return true;
+  }
+  function applyOperation(op) {
+    op.queued=false;
+    if(op.entry)op.entry.pending=false;
+    if(!op.entry?.partial)op.ledger[op.batchId]={at:op.at,outcome:op.outcome};
+  }
+  function wasteEntries() {
+    return Array.from(operations.values(),op=>op.entry).filter(Boolean);
+  }
+  function renderWaste(){
+    $('waste-date').value=sheetDay;
+    window.PreviewWastage.render(wasteEntries(),sheetDay);
+  }
+  function renderRepeat(){
+    const candidates=exampleBatches().flatMap((b,i)=>{
+      const state=D.state(b,date);
+      return canRecord(b) && (state==='due'||state==='overdue')
+        ? [{id:b.id,name:b.name,tag:tag(i),made:b.made,due:D.due(b),storage:b.storage}] : [];
+    });
+    window.PreviewRepeatPrep.render({host:$('repeat-prep'),name:$('new-item').value,candidates});
+  }
+  $('new-item').addEventListener('input',renderRepeat);
+  $('add-line-dialog').addEventListener('close',()=>window.PreviewRepeatPrep.reset($('repeat-prep')));
+  $('waste-date').onchange=e=>{
+    if(e.target.validity.valid && e.target.value){sheetDay=e.target.value;renderWaste();}
+  };
+  function openDiscard(batch){
+    const opId=++operationNumber, ledger=log, day=date;
+    const label=tag(model.batches.findIndex(b=>b.id===batch.id));
+    const previous=wasteEntries().filter(e=>!e.pending && e.name===batch.name && e.section===model.section && e.date<=date).at(-1);
+    const expired=['fixed','useby'].includes(batch.kind) && D.state(batch,date)==='overdue';
+    window.PreviewWastage.open({
+      batchName:batch.name,batchLabel:[label,batch.made && 'Batch date '+D.format(batch.made)].filter(Boolean).join(' · '),
+      section:model.section,date,offline,defaultUnit:previous?.unit,defaultReason:expired?'expired':undefined,
+      onCancel:()=>focusAfter('[data-action="discarded"][data-id="'+batch.id+'"]'),
+      onSubmit:value=>{
+        if(ledger!==log || day!==date || !record(opId,batch,'Discarded · '+value.amount+' '+value.unit,value))return;
+        detail='';noticeWasteDay=date;
+        const status=offline?'Wastage waiting to sync':value.partial?'Logged to Wastage · batch still open':'Logged to Wastage · batch closed';
+        message=[batch.name,label,value.amount+' '+value.unit,status].join(' · ');
+        draw();
+        if(design==='D')focusNextExpiry();
+      }
+    });
+  }
   const suppressed = new Set();
   const addDock = $('add-line-dock');
   const notice = $('notice');
@@ -1007,7 +1527,7 @@ window.kitchenCouncil = {
     if(shiftPings.has(k)) return;
     const eligible=exampleBatches().filter(b=>
       (b.kind==='fixed'||b.kind==='useby') && D.state(b,date)==='overdue' &&
-      b.id!==undone && !suppressed.has(b.id) && !(log[b.id] && log[b.id].at<=date));
+      batchInStock(b) && !(log[b.id] && log[b.id].at<=date));
     shiftPings.set(k,{ids:eligible.map(b=>b.id),seen:false});
   }
   function acknowledgeShiftPing() {
@@ -1023,14 +1543,14 @@ window.kitchenCouncil = {
   }
   function changeSection(section) {
     const kitchenDate=date;
-    sectionStates.set(model.section, {base,model,log,undone,cover,offline,pending,correction,
+    sectionStates.set(model.section, {base,model,log,undone,cover,correction,
       extra:[...extraLines],ticks:[...prepTicks],hidden:[...suppressed],folds:[...foldState]});
     const cached=sectionStates.get(section);
     if(!cached){
       const p=D.presets.find(p=>p.section===section);
       if(p)reset(p,null,true);
     }else{
-      ({base,model,log,undone,cover,offline,pending,correction}=cached);
+      ({base,model,log,undone,cover,correction}=cached);
       extraLines.splice(0,extraLines.length,...cached.extra);
       prepTicks.clear();cached.ticks.forEach(k=>prepTicks.add(k));
       suppressed.clear();cached.hidden.forEach(k=>suppressed.add(k));
@@ -1082,13 +1602,13 @@ window.kitchenCouncil = {
   }
   for (const p of D.presets) $('case').add(new Option(p.title,p.id));
   function reset(p, anchor, keepSections=false) {
-    if(!keepSections){sectionStates.clear();shiftPings.clear();}
+    if(!keepSections){sectionStates.clear();shiftPings.clear();operations.clear();offline=false;noticeWasteDay='';}
     prepTicks.clear();extraLines.length=0;suppressed.clear();foldState.clear();correction=null;sectionFilter=p.section;
     base=p; model=D.shift(p,anchor || p.start); date=model.view; log={}; undone='';
     (p.prepJobs || []).forEach((name,index)=>extraLines.push({
       id:'job-'+(index+1), name, date:model.view, made:'', storage:'unknown', useBy:''
     }));
-    detail=''; cover=false; offline=false; pending=null; bellOpened=false; bellDismissed=false; message='';
+    detail=''; cover=false; bellOpened=false; bellDismissed=false; message='';
     draw();
   }
   function switchDay(value) {
@@ -1120,7 +1640,7 @@ window.kitchenCouncil = {
     $('handover').setAttribute('aria-pressed',String(cover)); $('offline').textContent=offline?'Reconnect and sync':'Go offline';
     $('offline').setAttribute('aria-pressed',String(offline));
     const eligible=model.batches.filter(b=>b.tick<=date);
-    $('untick').disabled=!!pending || !eligible.length;
+    $('untick').disabled=!eligible.length || eligible.some(b=>queuedFor(b.id));
     $('untick').textContent=undone?'Restore example tick':'Undo latest prep tick';
     const from=date<'1900-01-03'?'1900-01-01':date>'2099-12-29'?'2099-12-27':D.add(date,-2);
     $('rail').replaceChildren(...Array.from({length:5},(_,i)=>{
@@ -1129,13 +1649,14 @@ window.kitchenCouncil = {
       b.append(el('small',D.format(day,{weekday:'short'})),el('b',D.format(day,{day:'numeric'}))); return b;
     }));
     $('prev').disabled=date==='1900-01-01';$('next').disabled=date==='2099-12-31';
-    const batches=exampleBatches().map((b,i)=>({...b,tag:tag(i)})).filter(b=>b.tick<=date && ((b.id!==undone && !suppressed.has(b.id)) || (log[b.id] && log[b.id].at<=date)));
+    const batches=exampleBatches().map((b,i)=>({...b,tag:tag(i)})).filter(b=>batchInStock(b) || (log[b.id] && log[b.id].at<=date));
     const outcomes=Object.fromEntries(Object.entries(log).filter(([,v])=>v.at<=date).map(([id,v])=>[id,v.outcome]));
     const todaysLines=extraLines.filter(line=>line.date===date);
     const doneIds=['trays','utensils',...todaysLines.map(line=>line.id)].filter(id=>id!==undone && prepTicks.has(prepKey(id)));
     const shiftPing=cover && shiftPings.get(shiftKey());
     const mixedShiftIds=shiftPing && !shiftPing.seen ? shiftPing.ids.filter(id=>!outcomes[id] && batches.some(b=>b.id===id)) : [];
-    $('surface').innerHTML=window.ReminderLayouts.render({mixedShiftPing:mixedShiftIds.length>0,mixedShiftIds,extraLines:todaysLines,prepDone:doneIds.length,prepTotal:2+todaysLines.length,design,section:model.section,date,batches,outcomes,offline,cover,bellOpened,bellDismissed,detail,pending:pending&&pending.at<=date?pending:null});
+    const pendingIds=Array.from(operations.values()).filter(op=>op.ledger===log && op.queued && op.at<=date).map(op=>op.batchId);
+    $('surface').innerHTML=window.ReminderLayouts.render({pendingIds,mixedShiftPing:mixedShiftIds.length>0,mixedShiftIds,extraLines:todaysLines,prepDone:doneIds.length,prepTotal:2+todaysLines.length,design,section:model.section,date,batches,outcomes,offline,cover,bellOpened,bellDismissed,detail});
     mountAdd();
     for (const fold of $('surface').querySelectorAll('details')) {
       const id=foldKey(fold);
@@ -1171,15 +1692,38 @@ window.kitchenCouncil = {
     $('connection').replaceChildren();
     if(!batches.length) $('connection').append(el('p',undone?'The example prep tick was undone. Checks for other batches keep their own dates.':'No batch has been ticked on this example date. Step forward to see when a check appears.'));
     const expiry=$('kb-expiry');
-    if(expiry?.open) $('kb-expiry-summary').after(notice);
+    if(addReceipt && (addReceipt.message!==message || addReceipt.ledger!==log))addReceipt=null;
+    const addedRow=addReceipt && $('surface').querySelector('[data-prep-id="'+addReceipt.id+'"]')?.closest('.nb-row');
+    if(addedRow)addedRow.querySelector('.nb-main').append(notice);
+    else if(expiry?.open) $('kb-expiry-summary').after(notice);
     else if(notice.previousElementSibling!==$('surface')) $('surface').after(notice);
     notice.textContent=message;
+    if(noticeWasteDay && /Wastage/i.test(message)){
+      const link=el('a','View wastage');link.href='#wastage';link.dataset.wasteDay=noticeWasteDay;
+      notice.append(' · ',link);
+    }
+    const selected=$('surface').querySelector('.kb-detail');
+    if(selected && detail){
+      const lastPart=Array.from(operations.values()).filter(op=>op.ledger===log && op.batchId===detail && op.entry?.partial && op.at<=date).at(-1);
+      if(lastPart){
+        const entry=lastPart.entry, line=el('p','Last part discarded · '+entry.amount+' '+entry.unit+' · '+D.format(entry.date)+(entry.pending?' · Waiting to sync':''));
+        line.className='kb-queued';
+        const link=el('a','View wastage');link.href='#wastage';link.dataset.wasteDay=entry.date;
+        line.append(' · ',link);selected.append(line);
+      }
+    }
+    if(!$('wastage').hidden)renderWaste();
   }
   document.addEventListener('click',e=>{
+    const wasteLink=e.target.closest('a[href="#wastage"]');
+    if(wasteLink){
+      sheetDay=wasteLink.dataset.wasteDay||date;
+      if(!$('simulator').hidden)wasteReturn=wasteLink;
+    }
     const tab=e.target.closest('[data-preview-section]');
     if(e.target.closest('#add-preview-line')){
       const dialog=$('add-line-dialog');
-      $('add-line-form').reset();$('new-prep-date').max=date;
+      $('add-line-form').reset();window.PreviewRepeatPrep.reset($('repeat-prep'));$('new-prep-date').max=date;
       dialog.showModal();$('new-item').focus();return;
     }
     if(e.target.closest('#close-add-line')){$('add-line-dialog').close();return;}
@@ -1198,14 +1742,28 @@ window.kitchenCouncil = {
   document.addEventListener('submit',e=>{
     if(e.target.id!=='add-line-form')return;
     e.preventDefault();
+    if(!$('add-line-dialog').open)return;
     const name=$('new-item').value.trim();
     if(!name){$('new-item').focus();return;}
     const line={id:'local-'+(extraLines.length+1),name,date,made:$('new-prep-date').value,
       storage:$('new-storage').value,useBy:$('new-useby')?.value||''};
-    extraLines.push(line);$('add-line-dialog').close();
-    message=line.name+' added to '+model.section+'. Tick the Prep line to create the batch check.';draw();
+    renderRepeat();
+    const used=window.PreviewRepeatPrep.selectedIds($('repeat-prep')).map(id=>exampleBatches().find(b=>b.id===id)).filter(canRecord);
+    extraLines.push(line);
+    for(const batch of used)record(++operationNumber,batch,'Already used up');
+    $('add-line-dialog').close();
+    message=line.name+' added to '+model.section+'. ';
+    message+=used.length
+      ? used.map(b=>tag(model.batches.findIndex(x=>x.id===b.id))).join(', ')+(offline?' · Used up, waiting to sync.':' · Recorded as used up.')
+      : 'Tick the Prep line to create the batch check.';
+    addReceipt={id:line.id,message,ledger:log};
+    draw();
     const first=$('surface').querySelector('[data-prep-id="'+line.id+'"]');
-    if(first){first.focus({preventScroll:true});first.closest('.nb-row')?.scrollIntoView({block:'nearest'});}
+    if(first){
+      const row=first.closest('.nb-row');
+      first.focus({preventScroll:true});
+      row.scrollIntoView({block:'center',inline:'nearest'});
+    }
   });
   $('case').onchange=e=>reset(D.presets.find(p=>p.id===e.target.value));
   $('start').onchange=e=>{if(e.target.validity.valid&&e.target.value)reset(base,e.target.value);};
@@ -1214,18 +1772,30 @@ window.kitchenCouncil = {
   $('rail').onclick=e=>{const b=e.target.closest('[data-day]');if(b)switchDay(b.dataset.day);};
   $('layout').onchange=e=>{
     design=e.target.value;detail='';bellOpened=false;bellDismissed=false;message='';
-    if(location.hash.startsWith('#design-') || location.hash==='#busy-prep')history.replaceState(null,'','#simulator');
+    if(location.hash.startsWith('#design-') || ['#busy-prep','#stock-and-waste'].includes(location.hash))history.replaceState(null,'','#simulator');
     draw();
   };
   $('reset').onclick=()=>reset(base);
-  $('untick').onclick=()=>{if(pending)return;
+  $('untick').onclick=()=>{if($('untick').disabled)return;
     const last=model.batches.filter(b=>b.tick<=date && !suppressed.has(b.id)).reverse().sort((a,b)=>b.tick.localeCompare(a.tick)).at(0);
     if(undone){undone='';message='Example tick restored.';}else if(last){undone=last.id;message='Example tick undone for '+batchName(last)+'.';}
     detail='';draw();
   };
   $('handover').onclick=()=>{if(cover)cover=false;else takeShift();detail='';bellOpened=false;bellDismissed=false;message='Outstanding expiry checks stay with the section for the next cook.';draw();};
-  $('offline').onclick=()=>{offline=!offline;message='';
-    if(!offline&&pending){log[pending.id]={outcome:pending.outcome,at:pending.at};message=pending.outcome+' saved in the example for '+pending.name+'.';pending=null;detail='';}draw();};
+  $('offline').onclick=()=>{
+    offline=!offline;message='';noticeWasteDay='';
+    if(!offline){
+      const queued=Array.from(operations.values()).filter(op=>op.queued);
+      for(const op of queued)applyOperation(op);
+      if(queued.length){
+        const last=queued.at(-1);
+        message=queued.length===1 ? last.outcome+' saved in the example.' : queued.length+' outcomes saved in the example.';
+        if(last.entry){noticeWasteDay=last.at;message+=' Wastage saved for '+D.format(last.at)+'.';}
+        detail='';
+      }
+    }
+    draw();
+  };
   function focusAfter(selector) {
     const target=$('surface').querySelector(selector);
     if(!target)return;
@@ -1252,7 +1822,7 @@ window.kitchenCouncil = {
     if (!box) return;
     const id=box.dataset.prepId;
     const line=extraLines.find(l=>l.id===id);
-    if (line && pending && pending.id===id) {box.checked=!box.checked;return;}
+    if (line && queuedFor(id)) {box.checked=!box.checked;return;}
     if (box.checked) prepTicks.add(prepKey(id));
     else prepTicks.delete(prepKey(id));
     if(line){
@@ -1282,7 +1852,7 @@ window.kitchenCouncil = {
       }
     }
     const button=e.target.closest('[data-action]');if(!button)return;
-    const a=button.dataset.action,id=button.dataset.id;const batch=model.batches.find(b=>b.id===id);message='';
+    const a=button.dataset.action,id=button.dataset.id;const batch=exampleBatches().find(b=>b.id===id);message='';noticeWasteDay='';
     if(a==='open-expiry'){openExpiryCheck();return;}
     if(a==='close-expiry'){
       foldState.set('D/expiry',false);detail='';draw();
@@ -1305,33 +1875,44 @@ window.kitchenCouncil = {
     }
     if(a==='dismiss-bell'){bellDismissed=true;bellOpened=false;detail='';draw();focusAfter('[data-action="inspect"]');return;}
     const names={used:'Already used up',discarded:'Discarded','quality-checked':'Quality checked'};
-    if(!batch||!names[a]||batch.tick>date||batch.id===undone)return;
-    if(pending){message='Reconnect to save the pending outcome first.';draw();return;}
-    if(offline){pending={id,outcome:names[a],at:date,name:batchName(batch)};message=batchName(batch)+' · Outcome waiting to sync. Reconnect to save it.';}
+    if(!names[a] || !batch)return;
+    if(!canRecord(batch)){
+      message=queuedFor(id) ? 'The outcome for this batch is waiting to sync.' : 'This batch has a recorded outcome. Check the action date in this example.';
+      draw();return;
+    }
+    if(a==='discarded'){openDiscard(batch);return;}
+    if(!record(++operationNumber,batch,names[a]))return;
+    if(offline){message=batchName(batch)+' · Outcome waiting to sync. Reconnect to save it.';}
     else{
-      log[id]={outcome:names[a],at:date};detail='';
+      detail='';
       message=design==='D' ? batchName(batch)+' · '+names[a] : names[a]+' recorded in the example for '+batchName(batch)+'.';
     }
     draw();
     if(design==='D')focusNextExpiry();
     else if(!offline)focusAfter('[data-action="inspect"]');
   };
-  let lastPage='';
+  let lastPage='', wasteReturn=null;
   function navigate(){
     const route=location.hash.slice(1);
     const target=/^design-([ABCD])$/.exec(route);
     const busy=route==='busy-prep';
-    if(target || busy){
-      design=busy?'D':target[1];
+    const stock=route==='stock-and-waste';
+    if(target || busy || stock){
+      design=busy || stock ? 'D' : target[1];
       reset(D.presets.find(p=>p.id===(busy?'busy-prep':'fridge-soup')));
       if(!busy)date=D.add(model.view,1);
       takeShift();
       draw();
     }
-    const page=['simulator','council','decision'].includes(route)?route:'simulator';
-    for(const id of ['simulator','council','decision'])$(id).hidden=id!==page;
+    const page=['simulator','council','decision','wastage'].includes(route)?route:'simulator';
+    for(const id of ['simulator','council','decision','wastage'])$(id).hidden=id!==page;
     for(const a of document.querySelectorAll('.tabs a')){if(a.hash==='#'+page)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
-    if(page==='decision' && (lastPage==='simulator' || !saved)){
+    if(page==='wastage'){sheetDay=sheetDay||date;renderWaste();}
+    for(const link of document.querySelectorAll('.pnav a[href],.tabbar a[href]')){
+      const section=page==='wastage'?'#wastage':'#simulator';
+      if(link.hash===section)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
+    }
+    if(page==='decision' && (lastPage==='simulator' || lastPage==='wastage' || !saved)){
       $('decdesign').value=design;
       if(saved){
         const matches=saved.design===design && !earlierDesign(saved);
@@ -1339,7 +1920,13 @@ window.kitchenCouncil = {
         document.querySelectorAll('[name=choice]').forEach(r=>r.checked=matches && r.value===saved.choice);
       }
     }
-    if(target||busy||page==='council'||page==='decision')window.scrollTo(0,0);
+    if(target||busy||stock||page==='council'||page==='decision'||page==='wastage')window.scrollTo(0,0);
+    if(page==='wastage')$('waste-title').focus({preventScroll:true});
+    else if(page==='simulator' && lastPage==='wastage'){
+      const back=wasteReturn?.isConnected && wasteReturn.getClientRects().length ? wasteReturn : $('add-preview-line');
+      back.focus();
+      wasteReturn=null;
+    }
     lastPage=page;
   }
   window.addEventListener('hashchange',navigate);
@@ -1347,12 +1934,12 @@ window.kitchenCouncil = {
     $('receipt').hidden=false;
     const previous=earlierDesign(saved);
     $('receipt').querySelector('h2').textContent=previous?'Decision on the earlier D design':'Decision summary';
-    const name=previous?'Earlier D · Prep cue + expiry check':optNames[saved.design];
+    const name=previous?(saved.revision==='inline-prep'?'Earlier D · Expiry check on Prep':'Earlier D · Prep cue + expiry check'):optNames[saved.design];
     $('receipt-text').textContent=saved.choice+' · '+name+(saved.note?'\n'+saved.note:'')+'\nKitchenbook reminder design review · Prototype decision only';
   }
   try{const v=JSON.parse(localStorage.getItem(key)||'null');if(v&&Object.hasOwn(optNames,v.design)&&['Approve this design','Request changes','Decline this design'].includes(v.choice)&&typeof v.note==='string'){saved=v;$('decdesign').value=v.design;$('feedback').value=earlierDesign(v)?'':v.note;document.querySelectorAll('[name=choice]').forEach(r=>r.checked=!earlierDesign(v)&&r.value===v.choice);receipt();}}catch{}
   $('decform').onsubmit=e=>{e.preventDefault();const v=new FormData(e.target);saved={design:$('decdesign').value,choice:v.get('choice'),note:$('feedback').value.trim()};
-    if(saved.design==='D')saved.revision=inlineRevision;
+    if(saved.design==='D')saved.revision=currentRevision;
     let status='Decision saved in this browser. Copy it back to the conversation when ready.';
     try{localStorage.setItem(key,JSON.stringify(saved));}catch{status='Decision recorded for this visit. Download it to keep a copy.';}
     receipt();$('decision-status').textContent=status;
