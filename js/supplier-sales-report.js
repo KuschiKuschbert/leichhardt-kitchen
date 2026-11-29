@@ -131,9 +131,29 @@
     return typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= Number.MAX_SAFE_INTEGER ? value : NaN;
   }
 
-  function readReport(records, missingHeaderOk) {
+  // Read only an explicitly dated trading column. Resolve slash dates against the approved
+  // range when present. A number is a serial only inside an Excel workbook date column.
+  function tradingDate(value, excelEpoch, start, end) {
+    if (typeof value === 'number') {
+      if (excelEpoch == null || !Number.isInteger(value) || value < 0 || value > 2958465) return '';
+      if (!excelEpoch && (value === 0 || value === 60)) return ''; // Excel's fictitious leap day in 1900.
+      const epoch = excelEpoch ? Date.UTC(1904, 0, 1) : Date.UTC(1899, 11, value < 60 ? 31 : 30);
+      const day = new Date(epoch + value * 86400000).toISOString().split('T')[0];
+      return /^\d{4}-/.test(day) ? day : '';
+    }
+    if (typeof value !== 'string') return '';
+    const source = value.trim();
+    const slash = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(source);
+    if (!slash) return dateValue(source);
+    const choices = new Set([dateValue(source), dateValue(slash[2] + '/' + slash[1] + '/' + slash[3])]);
+    const possible = [...choices].filter(day => day && (!start || day >= start) && (!end || day <= end));
+    return possible.length === 1 ? possible[0] : '';
+  }
+
+  function readReport(records, missingHeaderOk, planning, excelEpoch) {
     let nameCol = -1, qtyCol = -1, productCount = 0;
-    const found = new Map();
+    const found = new Map(), dated = [];
+    let dateCol = -1, daysNotice = '';
     const adjustments = [];
     const metadata = { venue: new Map(), start: new Set(), end: new Set() };
     for (const { line, cells } of records) {
@@ -143,6 +163,11 @@
         if (nameCol >= 0 && qtyCol >= 0) {
           if (cells.filter(value => key(value) === 'product name' || key(value) === 'quantity').length !== 2) {
             fail('columns', 'Use one Product Name column and one Quantity column.');
+          }
+          if (planning) {
+            const dateHeaders = cells.map(key).filter(label => /^(?:(?:trading|business|sales?|transaction) date|date)$/.test(label));
+            if (dateHeaders.length === 1) dateCol = cells.findIndex(value => key(value) === dateHeaders[0]);
+            if (dateHeaders.length > 1) daysNotice = 'Several date columns were found. Weekly totals only.';
           }
           continue;
         }
@@ -172,6 +197,7 @@
         continue;
       }
       const id = key(name);
+      if (dateCol >= 0) dated.push({ value: cells[dateCol], name, qty, line });
       const previous = found.get(id);
       const sum = (previous ? previous.qty : 0) + qty;
       if (sum > Number.MAX_SAFE_INTEGER) fail('quantity', 'The combined quantity is too large on row ' + line + '.');
@@ -187,7 +213,24 @@
     const one = values => values.size === 1 ? values.values().next().value : '';
     let start = one(metadata.start), end = one(metadata.end);
     if (start && end && start > end) { start = ''; end = ''; }
-    return { rows: Array.from(found.values()), venue: one(metadata.venue), start, end, adjustments };
+    const report = { rows: Array.from(found.values()), venue: one(metadata.venue), start, end, adjustments };
+    if (planning) {
+      const byDay = new Map();
+      for (const entry of dated) {
+        const date = tradingDate(entry.value, excelEpoch, start, end);
+        if (!date || (start && date < start) || (end && date > end)) {
+          daysNotice = 'Check the trading date on row ' + entry.line + '. Weekly totals only.';
+          break;
+        }
+        const id = date + ':' + key(entry.name);
+        if (byDay.has(id)) byDay.get(id).qty += entry.qty;
+        else byDay.set(id, { date, name: found.get(key(entry.name)).name, qty: entry.qty });
+      }
+      if (dateCol < 0 && !daysNotice) daysNotice = 'No trading date column. Weekly totals only.';
+      report.days = daysNotice ? [] : [...byDay.values()];
+      report.daysNotice = daysNotice;
+    }
+    return report;
   }
 
   // ZIP names are used only to select XML parts from the archive. They never become network requests.
@@ -325,7 +368,7 @@
     }).join('');
   }
 
-  function cellValue(cell, shared) {
+  function cellValue(cell, shared, planning) {
     const kind = cell.getAttribute('t') || 'n';
     if (child(cell, 'f')) return FORMULA;
     if (kind === 'inlineStr') return richText(child(cell, 'is'));
@@ -334,12 +377,15 @@
     const value = source.textContent;
     if (kind === 's') return /^\d+$/.test(value) && shared[Number(value)] !== undefined ? shared[Number(value)] : INVALID_CELL;
     if (kind === 'str') return value;
-    if (kind === 'd') return dateValue(value) || INVALID_CELL;
+    if (kind === 'd') {
+      const date = planning ? value.replace(/T00:00:00(?:\.0+)?Z?$/, '') : value;
+      return dateValue(date) || INVALID_CELL;
+    }
     if (kind !== 'n' || !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(value)) return INVALID_CELL;
     return Number(value);
   }
 
-  function* sheetRows(sheet, shared) {
+  function* sheetRows(sheet, shared, planning) {
     let previousLine = 0, records = 0;
     const data = child(requireTag(sheet, 'worksheet'), 'sheetData');
     if (!data) badWorkbook();
@@ -361,7 +407,7 @@
           column--;
         }
         if (column <= previousCol || column >= 16384) badWorkbook();
-        cells[column] = cellValue(cell, shared);
+        cells[column] = cellValue(cell, shared, planning);
         previousCol = column;
       }
       previousLine = line;
@@ -369,7 +415,7 @@
     }
   }
 
-  async function readWorkbook(bytes) {
+  async function readWorkbook(bytes, planning) {
     const zip = archive(bytes);
     let workbookPath = 'xl/workbook.xml';
     if (zip.has('_rels/.rels')) {
@@ -379,6 +425,10 @@
       workbookPath = related('', office[0]);
     }
     const workbook = requireTag(await zip.xml(workbookPath), 'workbook');
+    const props = child(workbook, 'workbookPr');
+    const dateSetting = props && props.getAttribute('date1904');
+    const excelEpoch = dateSetting == null || /^(0|false)$/.test(dateSetting) ? false :
+      /^(1|true)$/.test(dateSetting) ? true : null;
     const links = relationships(await zip.xml(relsPath(workbookPath)));
     const sheets = children(child(workbook, 'sheets'), 'sheet');
     if (!sheets.length || sheets.length > 40) badWorkbook();
@@ -407,7 +457,7 @@
       }
       const sheetPath = related(workbookPath, link);
       const worksheet = await zip.xml(sheetPath);
-      const read = readReport(sheetRows(worksheet, shared), !preferred.length);
+      const read = readReport(sheetRows(worksheet, shared, planning), !preferred.length, planning, excelEpoch);
       if (!read) continue;
       if (result) fail('columns', 'More than one worksheet has sales columns. Export just the sales sheet or name it Sales Import.');
       result = read;
@@ -416,7 +466,8 @@
     return result;
   }
 
-  async function parse(file) {
+  async function parse(file, options) {
+    const planning = !!options && options.planning === true;
     const extension = file && /\.(csv|xlsx)$/i.exec(file.name);
     if (!extension || typeof file.arrayBuffer !== 'function') fail('file', 'Choose a CSV or XLSX sales report.');
     if (file.size === 0) fail('empty', 'The sales report is empty.');
@@ -425,11 +476,11 @@
     try { bytes = new Uint8Array(await file.arrayBuffer()); }
     catch (_) { fail('file', 'The sales report could not be opened. Choose the file again.'); }
     if (bytes.length > MAX_FILE) fail('file', 'The report is over 5 MB. Export one week of sales and try again.');
-    if (extension[1].toLowerCase() === 'csv') return readReport(csvRows(utf8(bytes, 'csv')), false);
-    return readWorkbook(bytes);
+    if (extension[1].toLowerCase() === 'csv') return readReport(csvRows(utf8(bytes, 'csv')), false, planning, null);
+    return readWorkbook(bytes, planning);
   }
 
-  const report = { api: 1, parse };
+  const report = { api: 1, planning: 1, parse };
   if (typeof module === 'object' && module.exports) module.exports = report;
   else window.LK_SUP_SALES_REPORT = report;
 })();

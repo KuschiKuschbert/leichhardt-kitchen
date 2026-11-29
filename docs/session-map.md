@@ -105,6 +105,10 @@ The head chef chose the combined view. View opens one supplier on phone and tabl
 
 The existing cut-off and Last order sit in the wide supplier rail, with More on narrower screens and when the rail is hidden. One opening Order history action jumps to the existing list. Back keeps the draft and return position. [Two council rounds and measurements](supplier-order-rail-options/brief.md).
 
+## Sales planning trial, 29 November 2026
+
+Chef-approved opt-in pilot using recent private reports, separate pre-cut item counts, section minimums, and the ordinary supplier draft and Prep Add sheet. [Workflow, read costs and verification](supplier-sales.md#try-sales-planning).
+
 ## Sunday sales suggestions in Supplier order, 22 November 2026 (chosen)
 
 The head chef chose A's inline amount and Use, B's visible current amount in a Keep or Replace step and C's calculation disclosure and focus on the draft field. Round 1 was Build smaller, four of five. All six round 2 reviewers ranked A first. One weekly CSV or XLSX and confirmed links feed the chef's manual draft. A single private weekly snapshot serves authorised chefs. [Design, preview measurements, data contract and pending checks](supplier-sales.md)

@@ -1,5 +1,7 @@
 # Head chef decisions
 
+- **29 November 2026, pre-cut steak ordering and prep trial.** Keep each purchased steak size distinct. Count dishes that use the same confirmed item together. The chef reviews an order draft or tomorrow’s prep amount in the existing workflow. [Sales planning trial](supplier-sales.md#try-sales-planning)
+
 - **29 November 2026, update highlight in Settings.** Keep the update cue in About and help’s Version row. Highlight it whenever a new copy is ready. [Settings](settings-options/brief.md#build-steps-a).
 
 - **29 November 2026, one combined order for function stock.** Show each ingredient once on Orders. Open it to see which dated bookings need it and mark each share as it is ordered. Someone buying the whole outstanding quantity can tick the ingredient once. Keep the ordinary request list independent. [Decision and examples](fn-order-ingredients-options/brief.md#one-combined-order-on-orders)

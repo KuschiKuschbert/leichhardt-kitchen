@@ -168,7 +168,10 @@ function listCol(path, c, group, appName = '[DEFAULT]') {
       docs = docs.filter(d => { const id = group ? key(d.ref.path) : d.id; return x.op === 'in' ? v.indexOf(id) >= 0 : x.op === '>=' ? id >= v : x.op === '<=' ? id <= v : x.op === '<' ? id < v : x.op === '>' ? id > v : id === v; }); return;
     }
     if (x.k === 'where') docs = docs.filter(d => { const v = (d.data() || {})[x.f]; if (x.op === 'in') return x.v.indexOf(v) >= 0; return x.op === '==' ? v === x.v : x.op === '>=' ? v >= x.v : x.op === '<' ? v < x.v : x.op === '<=' ? v <= x.v : x.op === '>' ? v > x.v : true; });
-    if (x.k === 'order') docs.sort((a, b) => { const A = x.f === '__name__' ? a.id : a.data()[x.f], B = x.f === '__name__' ? b.id : b.data()[x.f]; return (A > B ? 1 : A < B ? -1 : 0) * (x.dir === 'desc' ? -1 : 1); });
+    if (x.k === 'order') {
+      const value = d => x.f === '__name__' ? d.id : x.f.split('.').reduce((v, part) => v && v[part], d.data());
+      docs.sort((a, b) => { const A = value(a), B = value(b); return (A > B ? 1 : A < B ? -1 : 0) * (x.dir === 'desc' ? -1 : 1); });
+    }
     if (x.k === 'after') { if (x.byName) { const order = (c || []).find(y => y.k === 'order' && y.f === '__name__'); docs = docs.filter(d => order && order.dir === 'desc' ? d.id < x.id : d.id > x.id); } else { const i = docs.findIndex(d => d.id === x.id); docs = i < 0 ? [] : docs.slice(i + 1); } }
     if (x.k === 'limit') docs = docs.slice(0, x.n);
   });
@@ -245,6 +248,7 @@ function colRefused(ref, list) {
   if (ref.path[0] !== 'kitchens' || ref.group) return false;
   // A live kitchen session reads the shared timer and declarations, including View only. No list exception.
   if (coolingCollection(ref)) return list || rel.length !== 2 || !['current', 'recorded'].includes(rel[1]) || !kitchenReader(ref);
+  if (c === 'supplierSalesWeeks') return !chefReader(ref) || list && !isAdmin(ref) && !(ref.c || []).some(x => x.k === 'limit' && x.n <= 8);
   if (c === 'suppliersales') return list || rel.length !== 2 || rel[1] !== 'weekly' || !chefReader(ref);
   if (c === 'adminDevices') return list || !(rawOwner(ref) || rawPlatform(ref) || authUid(ref) && rel[1] === authUid(ref));
   if (c === 'sessions') return list || !authUid(ref) || rel[1] !== authUid(ref);
@@ -776,21 +780,29 @@ function commitOps(ops) {
   });
   if (badPrepStandard) return Promise.reject({ code: 'permission-denied' });
 
-  // Weekly sales use one private document with a bounded payload and a protected revision.
+  // Published sales and confirmed trial weeks share the same role and report bounds as the real rules.
   const badSupplierSales = ops.some(o => {
-    const path = key(o.ref.path);
-    if (!at3(path, 'suppliersales(/|$)')) return false;
-    if (!at3(path, 'suppliersales/weekly$') || o.kind === 'delete') return true;
+    const path = key(o.ref.path), week = at3(path, 'supplierSalesWeeks(/|$)');
+    if (!week && !at3(path, 'suppliersales(/|$)')) return false;
+    if (!week && !at3(path, 'suppliersales/weekly$') || o.kind === 'delete') return true;
     const old = store[path], next = after(o), by = kitchenReader(o.ref), owner = isAdmin(o.ref);
     if (!owner && (!by || by !== cfgOf(o.ref).headId || next.by !== by)) return true;
     const day = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
     const report = next.report;
-    if (!exactKeys(next, ['v', 'report', 'links', 'at', 'by']) || !Number.isSafeInteger(next.v) || next.v < 1 ||
+    if (!exactKeys(next, ['v', 'report', week ? 'days' : 'links', 'at', 'by']) || !Number.isSafeInteger(next.v) || next.v < 1 ||
       !Number.isSafeInteger(next.at) || next.at < 0 || typeof next.by !== 'string' || !next.by || next.by.length > 80 ||
       !exactKeys(report, ['start', 'end', 'rows']) || !day(report.start) || !day(report.end) ||
-      !Array.isArray(report.rows) || !report.rows.length || report.rows.length > 1000 || !Array.isArray(next.links) || next.links.length > 1000) return true;
-    if (owner && old && equalField(next, old)) return false;
-    return old ? next.v !== old.v + 1 || next.at <= old.at : !owner && next.v !== 1;
+      !Array.isArray(report.rows) || !report.rows.length || report.rows.length > 1000) return true;
+    if (week ? report.start !== o.ref.path.at(-1) || !Array.isArray(next.days) || next.days.length > 7000 : !Array.isArray(next.links) || next.links.length > 1000) return true;
+    if (owner && (!old || equalField(next, old))) return false;
+    if (old ? next.v !== old.v + 1 || next.at <= old.at : next.v !== 1) return true;
+    if (!week) return false;
+    const weeklyPath = rootOf(o) + '/suppliersales/weekly';
+    const published = ops.find(w => key(w.ref.path) === weeklyPath && w.kind === 'set');
+    if (!published) return true;
+    const record = after(published), prior = store[weeklyPath];
+    return record.v !== (prior ? prior.v + 1 : 1) || record.at !== next.at || record.by !== next.by ||
+      !(equalField(record.report, report) || !next.days.length && prior && equalField(prior.report, report));
   });
   if (badSupplierSales) return Promise.reject({ code: 'permission-denied' });
 
