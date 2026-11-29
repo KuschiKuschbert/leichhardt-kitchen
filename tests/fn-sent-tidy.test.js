@@ -62,7 +62,11 @@ const rowText = p => p.evaluate(() => [...document.querySelectorAll('.nb-row')].
   await L.waitFor(p, () => /Jones/.test(document.body.textContent), null, 6000).catch(() => {});
   rows = await rowText(p);
   ok(!rows.some(t => /Smith 60th/.test(t)), 'orders: Smith 60th\'s stock line is off the list (' + rows.join(' | ').slice(0, 200) + ')');
-  ok(rows.some(t => /Function stock: Jones/.test(t)), 'orders: Jones, ticked Sent a day before its day, keeps its stock line');
+  const roster = p.locator('.fno-order [data-p="fno-roster"]');
+  await roster.click();
+  const rosterBooking = id => p.locator('.fno-order [data-p="fno-booking"][data-f="' + id + '"]');
+  ok(await rosterBooking('jones').isVisible() && !await rosterBooking('smith').count(),
+    'orders: Jones stays on the combined order after a Sent tick made early, while Smith leaves it');
   await tap(p, '[data-p="oremoved"]'); await L.settle(p, 300);
   const rem = (await rowText(p)).filter(t => /Smith 60th/.test(t))[0] || '';
   ok(/Not needed: Smith 60th all sent 12:48/.test(rem), 'orders: Show removed lists it as not needed, by the function (' + rem.slice(0, 160) + ')');
@@ -70,7 +74,7 @@ const rowText = p => p.evaluate(() => [...document.querySelectorAll('.nb-row')].
   const kept = (await store(p))[fsKey(['orders', today, 'lines', 'r' + D8 + '-fn-smith'])];
   ok(kept && kept.keep === true && kept.deleted === false, 'orders: Put back keeps the line (keep), so it is not taken off again');
   await tap(p, '[data-p="oremoved"]'); await L.settle(p, 300);
-  ok((await rowText(p)).some(t => /Function stock: Smith 60th/.test(t) && !/Not needed/.test(t)), 'orders: the kept line is back on the list');
+  ok(await rosterBooking('smith').isVisible(), 'orders: the restored booking is back on the combined list');
   ok(p.errors.length === 0, 'orders: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 

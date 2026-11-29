@@ -3247,18 +3247,65 @@ a.fn-svc { display: inline-flex; align-items: center; color: var(--bar-text); te
 .fnn-w { flex-basis: 100%; font-size: 0.8125rem; color: var(--muted); }
 .fnn-on { font-size: 0.875rem; font-weight: 600; color: var(--done-ink); }
 .fnn-add { min-height: 44px; }
-/* What it needs on a function's order line (18 Nov 2026, docs/fn-order-ingredients-options/brief.md): the body font
-   inside the handwritten row, and the tick and the row's buttons stay on the first line while it is open */
-.nb-row.fno-row { align-items: flex-start; }
-.nb-row.fno-row > .nb-box, .nb-row.fno-row > .nb-more, .nb-row.fno-row > .p-x { align-self: flex-start; }
-.nb-main > .fno-sum { display: flex; align-items: center; gap: 0.3rem; font-size: 0.9375rem; }
-.fno-box { margin: 0.1rem 0 0.4rem; font-family: var(--body); font-size: 0.9375rem; font-weight: 400; line-height: 1.3; color: var(--ink); }
-.fno-box .fnn li { min-height: 44px; }
-.fno-box .fnn strong { font-size: 1rem; }
-.fno-rule { margin: 0.1rem 0 0.3rem; font-size: 0.875rem; font-weight: 700; }
-.fno-note { margin: 0.5rem 0 0; font-size: 0.875rem; }
-.fno-ask { font-weight: 700; color: var(--ink); }
-.fno-sum.fno-held { visibility: hidden; }
+/* The function order stays in the Orders notebook. Its ingredient list and its named bookings open independently. */
+.o-page:has(.fno-order) .nb-ph .nb-prog { min-width: 0; white-space: normal; text-align: right; line-height: 1.1; }
+.fno-order { margin: 1rem 0 .5rem; padding-top: .7rem; border-top: 2px solid var(--surface-work-edge); color: var(--ink); font: 400 1rem/1.35 var(--body); }
+.fno-layout, .fno-head, .fno-purchases, .fno-roster, #fno-purchase-list { min-width: 0; }
+.fno-order h3 { margin: 0; font: 700 clamp(1.85rem, 3vw, 2.45rem)/1.05 'Caveat', cursive; }
+.fno-order p { margin: .25rem 0; }
+.fno-order ul { list-style: none; margin: 0; padding: 0; }
+.fno-order small { display: block; color: var(--muted); font: 500 .875rem/1.3 var(--body); }
+.fno-order button { min-height: 44px; max-width: 100%; overflow-wrap: anywhere; }
+.fno-headline, .fno-controls, .fno-line, .fno-filters, .fno-confirm, .fno-feedback { display: flex; align-items: center; gap: .35rem .7rem; }
+.fno-headline { justify-content: space-between; align-items: flex-start; }
+.fno-headline p, .fno-small { color: var(--muted); font: 500 .925rem/1.35 var(--body); }
+.fno-count { flex: none; text-align: right; font: 700 1.85rem/1 'Caveat', cursive; }
+.fno-progress { display: block; appearance: none; width: 100%; height: 5px; margin: .4rem 0; border: 0; border-radius: 3px; background: var(--line); color: var(--done-ink); }
+.fno-progress::-webkit-progress-bar { border-radius: 3px; background: var(--line); }
+.fno-progress::-webkit-progress-value { border-radius: 3px; background: var(--done-ink); }
+.fno-progress::-moz-progress-bar { border-radius: 3px; background: var(--done-ink); }
+.fno-controls { justify-content: space-between; flex-wrap: wrap; }
+.fno-deadline { flex: 1 1 12rem; color: var(--muted); font-size: .9rem; }
+.fno-deadline b { display: inline-block; margin-right: .4rem; padding: .12rem .4rem; border-radius: 4px; color: var(--bad-ink); background: var(--bad-tint); }
+.fno-order .fno-link, .fno-order .fno-name, .fno-booking { padding: .25rem .12rem; color: var(--ink); background: none; border: 0; text-align: left; cursor: pointer; }
+.fno-order .fno-link, .fno-order .fno-name { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.fno-order .fno-link { font: 600 .95rem/1.3 var(--body); }
+.fno-roster { margin-block: .4rem; padding-inline: .4rem; border-block: 1px solid var(--line); }
+.fno-roster > .fno-link { width: 100%; }
+.fno-roster li, .fno-buy-list > li, .fno-reference li { border-bottom: 1px solid var(--line); }
+.fno-roster li:last-child { border-bottom: 0; }
+.fno-booking { display: flex; width: 100%; gap: .6rem; justify-content: space-between; align-items: center; }
+.fno-booking > span:first-child { min-width: 0; }
+.fno-booking > span:last-child { flex: none; font: 600 .875rem/1.25 var(--body); }
+.fno-booking b { font: 700 1.4rem/1.05 'Caveat', cursive; }
+.fno-filters, .fno-confirm, .fno-feedback { flex-wrap: wrap; }
+.fno-filters { gap: .3rem; margin: .5rem 0; }
+.fno-filters .chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.fno-line { min-height: 49px; gap: .3rem; }
+.fno-tick { display: grid; place-items: center; flex: 0 0 44px; width: 44px; padding: 0; color: var(--ink); border: 0; background: none; cursor: pointer; }
+.fno-tick svg { width: 28px; height: 28px; }
+.fno-tick[aria-pressed="true"] { color: var(--done-ink); }
+.fno-tick[aria-pressed="mixed"] span { width: 24px; height: 24px; border: 2px solid currentColor; border-radius: 3px; font: 700 1.2rem/1.05 var(--body); }
+.fno-name { flex: 1; min-width: 0; font: 700 1.55rem/1.1 'Caveat', cursive; }
+.fno-name span { color: var(--muted); font: 600 .75rem/1 var(--body); vertical-align: middle; }
+.is-ordered .fno-name { color: var(--done-ink); }
+.fno-amount { text-align: right; max-width: 45%; font-weight: 650; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.fno-allocations { margin: 0 0 .4rem .8rem !important; padding-left: .6rem !important; border-left: 2px solid var(--surface-work-edge); }
+.fno-allocations li { display: flex; align-items: center; gap: .4rem; min-height: 44px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.fno-allocations li > div { flex: 1; min-width: 0; }
+.fno-allocations li > span { max-width: 40%; text-align: right; }
+.fno-feedback { padding: .25rem .45rem; color: var(--ink); background: var(--surface-reference); font-size: .9rem; }
+.fno-feedback.is-error { color: var(--bad-ink); background: var(--bad-tint); }
+.fno-confirm { margin-block: .35rem; padding: .65rem; background: var(--surface-reference); border-left: 3px solid var(--accent-ink); }
+.fno-confirm p { width: 100%; }
+.fno-reference li { padding: .3rem 0; }
+.fno-bulk { margin-top: .65rem; }
+@media (min-width: 1100px) {
+  .fno-layout { display: grid; grid-template-columns: minmax(0,2fr) minmax(14.5rem,1fr); gap: 0 clamp(1rem,2.5vw,2.5rem); align-items: start; }
+  .fno-head { grid-column: 1; grid-row: 1; }
+  .fno-roster { grid-column: 2; grid-row: 1 / span 2; margin-top: 0; padding: 0 .8rem .25rem; background: var(--surface-reference); border: 1px solid var(--line); border-top: 3px solid var(--surface-work-edge); border-radius: 4px; }
+  #fno-purchase-list { grid-column: 1; grid-row: 2; }
+}
 
 /* Option B (22 Oct 2026): the admin jump list is one button on a phone, the People how-to folds, the wastage action folds */
 .a-jumpbtn { display: none; flex: 0 0 auto; align-self: flex-start; min-height: 40px; padding: 0 0.9rem; border: 1px solid var(--line); border-radius: var(--r-pick); background: var(--paper); font: 600 0.875rem var(--body); color: var(--ink); cursor: pointer; }

@@ -2,9 +2,24 @@
 
 ## Status
 
+The head chef chose [one combined order on Orders](#one-combined-order-on-orders) on 29 November 2026. The 18 November decision below records the earlier design.
+
 18 November 2026. Council round 1: **Build smaller, 5 of 5.** Round 2: A first with all six reviewers (44 of 60; B 23, C 23). **Recommended: A + B's shared-order totals (the combined preview).** **Chosen 18 Nov 2026: the head chef said "Build the mix". Built** (see Chosen and Built at the end).
 
 [Proposal and evidence packet](proposal.md) · [Capture script](capture.cjs) · [Measurements and sums](measurements.json)
+
+## One combined order on Orders
+
+**Chosen 29 November 2026.** Four function rows could each open the same 32-item list. The council’s first round was **Build smaller, 5 of 5**. The two designs compared in the second round put the ingredient first or the booking first. An itemised list per booking makes a single function easy to check, but the cook has to find and add the same item across lists before buying. The head chef chose one combined list with the dated booking detail inside it.
+
+- Show each ingredient once with its outstanding quantity. For example, if two bookings need 20 and 30 party pies, the buying line shows 50. Tick the first booking’s 20 and the line shows 30 still to order. Tick the ingredient to cover all its outstanding bookings. Show the service date beside the name, including when two bookings share a name.
+- Keep ordinary kitchen requests easy to reach and independently tickable. If a request matches a function ingredient, its quantity stays on its own line. Keep stocked sauces and dips under **Check you have** and house recipes under **Made here, on Prep**. Keep ranges and unknown amounts as given on the platter cards.
+- Keep the booking’s order deadline distinct from its service date. Leave changed, cancelled and restored order notices available for checking against what was bought. A booking that is already ordered contributes no outstanding quantity.
+- A tick that is waiting for the signal says so. Confirmed purchases reduce the outstanding order on other kitchen screens and carry into the next day. A failed tick leaves the ingredient available to retry.
+
+Booking edits compare each booked platter’s recipe ID and quantity. Two quantities can change beyond the 120-character reminder without changing its total. On or before the order day the edit refreshes the reminder. After the order day it adds the usual change notice. Changing only the event time or kitchen notes leaves the order alone. The regression check is `tests/fn-order-changes.test.js`.
+
+Ingredient ticks stay under the booking ID across order days. Both backups preserve the purchased quantities and who recorded them. The isolated recovery rehearsal includes a cancelled booking with previously ordered ingredients and an older archive with no ingredient ticks. [Backup and recovery](../backup-recovery.md)
 
 ## The ask
 

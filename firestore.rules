@@ -625,6 +625,27 @@ service cloud.firestore {
       allow update: if orderLineWrite(day, line, false);
       allow delete: if false;
     }
+    match /kitchens/KITCHEN_PIN/fnorders/{fid} {
+      function progressCopy(d) {
+        // Keep the original PIN in this path in the temporary destination rules.
+        let src = /databases/$(database)/documents/kitchens/KITCHEN_PIN/fnorders/$(fid);
+        return request.path != src && isAdmin() && (resource == null || resource.data == d)
+          && exists(src) && get(src).data == d;
+      }
+      function progressWrite() {
+        let d = request.resource.data;
+        let f = getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/functions/$(fid)).data;
+        return d.keys().hasOnly(['by', 'at', 'coverage', 'rev']) && d.rev is int && d.rev > 0
+          && d.by is string && d.by.size() > 0 && d.by.size() <= 160
+          && d.at is int && d.at > 0 && d.at <= request.time.toMillis() + 60000
+          && d.coverage is map && d.coverage.size() <= 256 && f is map
+          && (staff() && (chefId(d.by) || isAdmin()) && f.status == 'confirmed' && f.get('removed', false) == false
+            && d.rev == (resource == null ? 1 : resource.data.rev + 1) || progressCopy(d));
+      }
+      allow read: if kitchenRead();
+      allow create, update: if progressWrite();
+      allow delete: if false;
+    }
     // Today in kitchen time (Queensland, UTC+10, no daylight saving), with 15 minutes either side for a phone's clock.
     // day is the path's YYYY-MM-DD: its kitchen midnight is 10 hours before UTC midnight of that date.
     function isToday(day) {

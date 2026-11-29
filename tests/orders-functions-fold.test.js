@@ -63,7 +63,7 @@ const paint = p => p.evaluate(() => window.LK_FN.paint());
 (async () => {
   const b = await L.start();
   let p = await open(b);
-  await L.waitFor(p, () => /Smith/.test(document.getElementById('fn-band').textContent) && !!document.querySelector('.o-fn-tag'));
+  await L.waitFor(p, () => /Smith/.test(document.getElementById('fn-band').textContent) && !!document.querySelector('.fno-order'));
   const initial = await slot(p);
   ok(initial.closed && initial.h >= 44 && initial.h <= 55 && /18:30 Smith/.test(initial.text), 'routine Orders starts with the one-line fold and actual time and name (' + JSON.stringify(initial) + ')');
   if (initial.closed) {
@@ -100,11 +100,11 @@ const paint = p => p.evaluate(() => window.LK_FN.paint());
   const undo = p.locator('.p-toast').filter({ hasText: 'Milk' }).getByRole('button', { name: 'Undo' });
   await undo.click();
   await L.waitFor(p, k => window.__fake.dump()[k]?.ordered === false, key('orders', day, 'lines', 'milk'));
-  ok(await p.locator('.o-fn-tag').textContent() === 'Order today' && await p.locator('[data-p="o-write"]').isVisible(), 'real Orders tick, named Undo, cut-off placed and Undo, stock tag and Add request still work');
+  ok(await p.locator('.fno-order').isVisible() && await p.locator('[data-p="o-write"]').isVisible(), 'real Orders tick, named Undo, cut-off placed and Undo, combined function order and Add request still work');
 
   await p.context().close();
   p = await open(b);
-  await L.waitFor(p, () => /Smith/.test(document.getElementById('fn-band').textContent) && !!document.querySelector('.o-fn-tag'));
+  await L.waitFor(p, () => /Smith/.test(document.getElementById('fn-band').textContent) && !!document.querySelector('.fno-order'));
   await L.settle(p, 200);
   // Focus and exact untouched nodes while a late listener arrives while the first order is being handled.
   await p.evaluate(sel => {
