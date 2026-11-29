@@ -388,6 +388,9 @@ html .a-table input[type=checkbox], html .a-check input[type=checkbox] { width: 
 .st-grp .st-v > span { overflow: visible; overflow-wrap: anywhere; white-space: normal; }
 .st-grp .st-body.set-block { padding-inline: 0.75rem; }
 .st-grp .st-sub { color: var(--muted); }
+.st-row[data-update="ready"] .st-btn { background: var(--hit); box-shadow: inset 4px 0 var(--small-ink); }
+.st-row[data-update="ready"] .st-v { color: var(--small-ink); font-weight: 700; }
+.st-row[data-update="current"] .st-v { color: var(--done-ink); }
 .st-grp .st-row:nth-child(even of :not([hidden], .st-qr)) { background: var(--beige); }
 @media (min-width: 900px) {
   .st-grp .st-row:nth-child(even of :not([hidden], .st-qr)) { background: none; }
@@ -678,7 +681,6 @@ html .a-table input[type=checkbox], html .a-check input[type=checkbox] { width: 
 .nb-star[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
 .nb-sh { margin: 1.1rem 0 0.4rem; font-family: var(--display); font-weight: 700; font-size: 0.9375rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--small-ink); }
 .nb-sd { margin: 0 0 0.5rem; font-size: 0.8125rem; color: var(--muted); }
-.nb-usual { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .nb-us { font-size: 0.75rem; color: var(--muted); margin-left: 0.3rem; }
 .nb-side { padding-bottom: 1rem; }
 @media print {
@@ -976,6 +978,22 @@ html .a-table input[type=checkbox], html .a-check input[type=checkbox] { width: 
 .nb-dw { opacity: .65; font-size: .82rem; }
 .nb-undo { min-height: 32px; padding: 0 .6rem; align-self: center; }
 
+/* Keep the latest tick and any delayed ticks on the paper. Earlier jobs share a bounded list. */
+.nb-history { margin: .6rem 0; }
+.nb-history-head { display: flex; align-items: baseline; justify-content: space-between; gap: .25rem .7rem; flex-wrap: wrap; }
+.nb-history .nb-sh { margin: 0; color: var(--muted); letter-spacing: .025em; text-transform: none; }
+.nb-history-fold { min-height: 44px; padding: 0 .2rem; font-size: .875rem; color: var(--small-ink); text-decoration: none; }
+.nb-history-fold::after { content: ''; width: .4em; height: .4em; margin: -.2em .15em 0 .5em; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.nb-history-fold[aria-expanded="true"]::after { margin-top: .25em; transform: rotate(225deg); }
+.nb-history .nb-history-fold[hidden], .nb-history .nb-done li[hidden] { display: none; }
+.nb-history .nb-done { position: relative; margin: .2rem 0 0; border: 0; border-block: 1px solid var(--line); border-radius: 0; background: transparent; }
+.nb-history.is-today .nb-done { max-height: none; }
+.nb-history.is-today .nb-done.is-history-open { max-height: min(18rem, 40vh); }
+.nb-history .nb-done li { min-height: 2.75rem; padding: 0 .2rem; gap: .4rem; align-items: center; grid-template-columns: auto minmax(0, 1fr) fit-content(24%) auto; overflow-wrap: anywhere; }
+.nb-history .nb-dt, .nb-history .nb-dw, .nb-history .nb-dx em { color: var(--muted); opacity: 1; }
+.nb-history .nb-undo { min-width: 44px; }
+.nb-history .nb-done:focus-visible { outline-offset: -2px; }
+
 /* Closing soon, Pace and the waste review note on the prep list */
 .nb-flag { margin: 0 0 12px; padding: 8px 10px 10px; border: 2px solid var(--ink); border-radius: 8px; background: #FFFEFA; }
 .nb-flag { border-color: var(--accent-ink); background: #FFF6EF; }
@@ -1242,9 +1260,9 @@ html .a-table input[type=checkbox], html .a-check input[type=checkbox] { width: 
   .w-rchips { display: none; }
   .w-rbtn { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%; min-height: 48px; padding: 0 0.9rem; border: 1.5px solid var(--ink); border-radius: 10px; background: var(--paper); color: var(--ink); font: 600 1rem var(--body); text-align: left; cursor: pointer; }
   .w-rbtn.is-empty { color: var(--muted); }
-  .nb-sugg, .chiprow, .nb-usual { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-bottom: 2px; -webkit-mask-image: linear-gradient(to right, #000 86%, transparent); mask-image: linear-gradient(to right, #000 86%, transparent); }
-  .nb-sugg::-webkit-scrollbar, .chiprow::-webkit-scrollbar, .nb-usual::-webkit-scrollbar { display: none; }
-  .nb-sugg > *, .chiprow > *, .nb-usual > * { flex: 0 0 auto; }
+  .nb-sugg, .chiprow { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-bottom: 2px; -webkit-mask-image: linear-gradient(to right, #000 86%, transparent); mask-image: linear-gradient(to right, #000 86%, transparent); }
+  .nb-sugg::-webkit-scrollbar, .chiprow::-webkit-scrollbar { display: none; }
+  .nb-sugg > *, .chiprow > * { flex: 0 0 auto; }
   .seg-b { font-size: 0.875rem; }
 }
 /* bottom sheet */
@@ -1450,7 +1468,7 @@ html.ks-open, html.ks-open body { overflow: hidden; }
 .o-page .nb-body { overflow: visible; min-height: 0; }
 .w-review { max-width: 46rem; }
 
-/* Prep list on big screens: show more lines. The notebook page uses the screen height (no 780 px cap), Closing soon and the waste review note move to the Handy page (.nb-rc), the add row is one line, and lines are a little tighter for a mouse or a keyboard. Phones and tablets keep the big touch rows, with the Quick add chips in the add box only (Handy's copy, .nb-quick, is for big screens). */
+/* Prep list on big screens: show more lines. The notebook page uses the screen height (no 780 px cap), Closing soon and the waste review note move to the Handy page (.nb-rc), the add row is one line, and lines are a little tighter for a mouse or a keyboard. Phones and tablets keep the big touch rows, with Quick add in Add a line. Handy holds it on big screens. */
 .nb-rc { display: none; }
 .nb-qadd { display: none; }
 @media (max-width: 899px) { .nb-qadd { display: block; margin-top: 0.6rem; } .nb-side .nb-quick, .nb-qsub { display: none; } }
@@ -1579,6 +1597,10 @@ html.ks-open, html.ks-open body { overflow: hidden; }
   .o-page .o-add .nb-in-text { flex: 5 1 0; min-width: 0; }
   .o-page .o-add .nb-in-qty { flex: 1 1 0; min-width: 6rem; }
 }
+/* A cook's Orders on a section screen (head chef, 26 Nov 2026, docs/screen-1920-options/brief.md, Chosen): from 1536 px
+   the list keeps a reading width, so ⋯ sits about 600 px from the tick, not 1,000. A chef's list (the cut-offs sit
+   beside it) is left as it is; with Ordered today beside it the list is narrower than this anyway. */
+@media (min-width: 1536px) { .o-page:not(:has(> .o-cut-fold)) .o-cols > .o-main { max-width: 47rem; } }
 
 /* ---------- big admin lists: search, filter chips, sort, Show more ---------- */
 /* One look for every list in the admin area that can grow (People, learned items, notes, minutes register, waste, orders, team, insights).
@@ -1815,6 +1837,19 @@ html.ks-open, html.ks-open body { overflow: hidden; }
 .jumps .chip { min-height: 44px; }
 @media (min-width: 900px) { .jumps { display: none; } }
 #r-allergens, #r-ing, .jump-at { scroll-margin-top: 0.75rem; }
+/* The Pass view's recipe (step 2 findings, head chef 26 Nov 2026): from 900 px the drawing takes the left column, so
+   Method sits under the ingredients, below the first screen. The jump row joins the trail row, between the trail and
+   Keep screen on, wrapping under the trail when it does not fit. Under 900 px the wrapper has no box of its own, so the
+   row still sticks under the top bar as before. The Tiles card keeps its two columns and no row. */
+.rx-top { display: contents; }
+@media (min-width: 900px) {
+  .rx-top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+  .rx-top > .ko-row { display: contents; }
+  .rx-top > .crumbs, .rx-top > .ko-row > .crumbs { flex: 1 1 auto; min-width: 0; order: 0; }
+  .rx-top > .jumps { display: flex; order: 1; }
+  .rx-top > .ko-row > .ko-chip { order: 2; }
+  .rx-top > .ko-say { flex: 1 1 100%; order: 3; }
+}
 .jump-at { height: 0; }
 @media (max-width: 599px) { .find-bar { margin: 0 -1rem; padding: 0.6rem 1rem 0.7rem; } }
 
@@ -2954,6 +2989,9 @@ html.has-upd .dw-studio .dw-stage { top: 0; }
 .fn-land-h { font: 700 0.8rem var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink); }
 .fn-land ul { margin: 0.3rem 0 0.4rem; padding-left: 1.1rem; }
 .fn-land-go { font-weight: 700; }
+/* Open functions and the service board's function names take a 44 px tap without moving anything (26 Nov 2026, step 3) */
+.fn-land-go, .fn-svc-name { position: relative; }
+.fn-land-go::after, .fn-svc-name::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
 /* To check before the functions (chefs, 22 Oct 2026): the same yellow as the functions card, a plain list of links */
 .fn-ck { margin: 0 0 1rem; padding: 0.75rem 1rem; border: 1.5px solid var(--ink); border-left: 5px solid var(--accent-ink); border-radius: 12px; background: var(--paper); }
 .fn-ck-h { font: 700 0.8rem var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--small-ink); }
@@ -2980,6 +3018,11 @@ html.has-upd .dw-studio .dw-stage { top: 0; }
    whole row the link, its name, what this role can do there and Open in words. One layout at every width, the block
    capped so the rows do not stop short of it on a laptop. */
 .p-admin.ad-admin .a-pane:has(> .c-tools) { max-width: 48rem; }
+/* the admin Kitchen Overview at the chef Kitchen's width, each value whole and wrapping beside its label (head chef,
+   27 Nov 2026, step 4: labels sat 700 to 1,050 px from their values, and Shifts was cut to "Dinner 16:00 ...") */
+.p-admin.ad-admin .a-pane:has(> .k-home) { max-width: 48rem; }
+.k-home .st-v { max-width: 26rem; }
+.k-home .st-v > span { overflow: visible; overflow-wrap: anywhere; white-space: normal; }
 .p-admin.ad-admin .a-tabs[hidden] { display: none; }
 .c-tool { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; align-items: baseline; column-gap: .8rem; min-height: 56px; padding: .4rem 0; border-top: 1px solid var(--line); color: inherit; text-decoration: none; }
 .c-tool strong { font-size: 1.0625rem; }
@@ -3136,7 +3179,7 @@ html.has-upd .dw-studio .dw-stage { top: 0; }
 .fn-sent-ok { display: inline-flex; flex-direction: column; align-items: center; font-weight: 700; color: var(--done-ink); line-height: 1.2; margin-right: 0.4rem; }
 .fn-sent-ok small { font-weight: 400; color: var(--muted); }
 /* the order reminder and tomorrow's functions in the band, and the strip pinned to the top once the band scrolls away */
-.fn-row.is-soon { min-height: 40px; border-left-color: var(--steel-dark); }
+.fn-row.is-soon { min-height: 44px; border-left-color: var(--steel-dark); }   /* 44 px to tap on a touch screen (26 Nov 2026, step 3) */
 .fn-t-order { background: #FFE0CC; border-color: var(--accent); color: var(--accent-ink); }
 .fn-t-tom { background: #EEF0F3; border-color: var(--steel-dark); }
 .fn-strip { position: fixed; top: 0; left: 0; right: 0; z-index: 44; background: var(--beige); border-bottom: 1.5px solid var(--ink); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12); }
@@ -3185,6 +3228,20 @@ a.fn-svc { display: inline-flex; align-items: center; color: var(--bar-text); te
 .fe .fe-num, .fe .fe-time { min-height: 40px; }
 .fe-row { padding: 0.4rem 0.6rem; }
 @media (min-width: 900px) { .fe .set-block .fe-row2 { grid-template-columns: repeat(2, minmax(0, 18rem)); } }
+/* The booking form in two columns from 1150 px (head chef, 26 Nov 2026, docs/foh-layout-options/brief.md): The function,
+   then the notes and the kitchen comment on the left (.fe-side); Platters and When the platters go out on the right
+   (.fe-out), which spans both rows so no gap opens under The function. The wrappers are plain and in the page's own
+   order, so the keyboard and a screen reader go The function, Platters, When, notes, comment, and the Save bar stays
+   last; below 1150 px they take no room. Each section keeps its line under it inside its wrapper. */
+.fe-body, .fe-out, .fe-side { display: contents; }
+.fe-out > .set-block:last-child, .fe-side > .set-block:last-child { border-bottom: 1px solid var(--line); }
+@media (min-width: 1150px) {
+  .fe .fe-body { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); grid-template-rows: auto 1fr; gap: 0.6rem 1.5rem; align-items: start; }
+  .fe .fe-body > .set-block { grid-column: 1; grid-row: 1; }
+  .fe .fe-out { display: flex; flex-direction: column; gap: 0.6rem; grid-column: 2; grid-row: 1 / span 2; min-width: 0; }
+  .fe .fe-side { display: flex; flex-direction: column; gap: 0.6rem; grid-column: 1; grid-row: 2; min-width: 0; }
+  .fe .fe-body .set-block .fe-row2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 /* the prep list's Functions tab (22 Oct 2026): a function's platters, kept apart from the day's own prep by its name and
    place; since the consistency sweep, step 3, 20 Nov 2026, it looks like the other section tabs, orange when chosen (no yellow) */
 .nb-tab-n { display: inline-block; min-width: 1.3em; margin-left: 0.3em; padding: 0 0.3em; border-radius: 999px; background: var(--accent); color: var(--ink); font-size: 0.8em; text-align: center; }
@@ -3208,18 +3265,65 @@ a.fn-svc { display: inline-flex; align-items: center; color: var(--bar-text); te
 .fnn-w { flex-basis: 100%; font-size: 0.8125rem; color: var(--muted); }
 .fnn-on { font-size: 0.875rem; font-weight: 600; color: var(--done-ink); }
 .fnn-add { min-height: 44px; }
-/* What it needs on a function's order line (18 Nov 2026, docs/fn-order-ingredients-options/brief.md): the body font
-   inside the handwritten row, and the tick and the row's buttons stay on the first line while it is open */
-.nb-row.fno-row { align-items: flex-start; }
-.nb-row.fno-row > .nb-box, .nb-row.fno-row > .nb-more, .nb-row.fno-row > .p-x { align-self: flex-start; }
-.nb-main > .fno-sum { display: flex; align-items: center; gap: 0.3rem; font-size: 0.9375rem; }
-.fno-box { margin: 0.1rem 0 0.4rem; font-family: var(--body); font-size: 0.9375rem; font-weight: 400; line-height: 1.3; color: var(--ink); }
-.fno-box .fnn li { min-height: 44px; }
-.fno-box .fnn strong { font-size: 1rem; }
-.fno-rule { margin: 0.1rem 0 0.3rem; font-size: 0.875rem; font-weight: 700; }
-.fno-note { margin: 0.5rem 0 0; font-size: 0.875rem; }
-.fno-ask { font-weight: 700; color: var(--ink); }
-.fno-sum.fno-held { visibility: hidden; }
+/* The function order stays in the Orders notebook. Its ingredient list and its named bookings open independently. */
+.o-page:has(.fno-order) .nb-ph .nb-prog { min-width: 0; white-space: normal; text-align: right; line-height: 1.1; }
+.fno-order { margin: 1rem 0 .5rem; padding-top: .7rem; border-top: 2px solid var(--surface-work-edge); color: var(--ink); font: 400 1rem/1.35 var(--body); }
+.fno-layout, .fno-head, .fno-purchases, .fno-roster, #fno-purchase-list { min-width: 0; }
+.fno-order h3 { margin: 0; font: 700 clamp(1.85rem, 3vw, 2.45rem)/1.05 'Caveat', cursive; }
+.fno-order p { margin: .25rem 0; }
+.fno-order ul { list-style: none; margin: 0; padding: 0; }
+.fno-order small { display: block; color: var(--muted); font: 500 .875rem/1.3 var(--body); }
+.fno-order button { min-height: 44px; max-width: 100%; overflow-wrap: anywhere; }
+.fno-headline, .fno-controls, .fno-line, .fno-filters, .fno-confirm, .fno-feedback { display: flex; align-items: center; gap: .35rem .7rem; }
+.fno-headline { justify-content: space-between; align-items: flex-start; }
+.fno-headline p, .fno-small { color: var(--muted); font: 500 .925rem/1.35 var(--body); }
+.fno-count { flex: none; text-align: right; font: 700 1.85rem/1 'Caveat', cursive; }
+.fno-progress { display: block; appearance: none; width: 100%; height: 5px; margin: .4rem 0; border: 0; border-radius: 3px; background: var(--line); color: var(--done-ink); }
+.fno-progress::-webkit-progress-bar { border-radius: 3px; background: var(--line); }
+.fno-progress::-webkit-progress-value { border-radius: 3px; background: var(--done-ink); }
+.fno-progress::-moz-progress-bar { border-radius: 3px; background: var(--done-ink); }
+.fno-controls { justify-content: space-between; flex-wrap: wrap; }
+.fno-deadline { flex: 1 1 12rem; color: var(--muted); font-size: .9rem; }
+.fno-deadline b { display: inline-block; margin-right: .4rem; padding: .12rem .4rem; border-radius: 4px; color: var(--bad-ink); background: var(--bad-tint); }
+.fno-order .fno-link, .fno-order .fno-name, .fno-booking { padding: .25rem .12rem; color: var(--ink); background: none; border: 0; text-align: left; cursor: pointer; }
+.fno-order .fno-link, .fno-order .fno-name { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.fno-order .fno-link { font: 600 .95rem/1.3 var(--body); }
+.fno-roster { margin-block: .4rem; padding-inline: .4rem; border-block: 1px solid var(--line); }
+.fno-roster > .fno-link { width: 100%; }
+.fno-roster li, .fno-buy-list > li, .fno-reference li { border-bottom: 1px solid var(--line); }
+.fno-roster li:last-child { border-bottom: 0; }
+.fno-booking { display: flex; width: 100%; gap: .6rem; justify-content: space-between; align-items: center; }
+.fno-booking > span:first-child { min-width: 0; }
+.fno-booking > span:last-child { flex: none; font: 600 .875rem/1.25 var(--body); }
+.fno-booking b { font: 700 1.4rem/1.05 'Caveat', cursive; }
+.fno-filters, .fno-confirm, .fno-feedback { flex-wrap: wrap; }
+.fno-filters { gap: .3rem; margin: .5rem 0; }
+.fno-filters .chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.fno-line { min-height: 49px; gap: .3rem; }
+.fno-tick { display: grid; place-items: center; flex: 0 0 44px; width: 44px; padding: 0; color: var(--ink); border: 0; background: none; cursor: pointer; }
+.fno-tick svg { width: 28px; height: 28px; }
+.fno-tick[aria-pressed="true"] { color: var(--done-ink); }
+.fno-tick[aria-pressed="mixed"] span { width: 24px; height: 24px; border: 2px solid currentColor; border-radius: 3px; font: 700 1.2rem/1.05 var(--body); }
+.fno-name { flex: 1; min-width: 0; font: 700 1.55rem/1.1 'Caveat', cursive; }
+.fno-name span { color: var(--muted); font: 600 .75rem/1 var(--body); vertical-align: middle; }
+.is-ordered .fno-name { color: var(--done-ink); }
+.fno-amount { text-align: right; max-width: 45%; font-weight: 650; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.fno-allocations { margin: 0 0 .4rem .8rem !important; padding-left: .6rem !important; border-left: 2px solid var(--surface-work-edge); }
+.fno-allocations li { display: flex; align-items: center; gap: .4rem; min-height: 44px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.fno-allocations li > div { flex: 1; min-width: 0; }
+.fno-allocations li > span { max-width: 40%; text-align: right; }
+.fno-feedback { padding: .25rem .45rem; color: var(--ink); background: var(--surface-reference); font-size: .9rem; }
+.fno-feedback.is-error { color: var(--bad-ink); background: var(--bad-tint); }
+.fno-confirm { margin-block: .35rem; padding: .65rem; background: var(--surface-reference); border-left: 3px solid var(--accent-ink); }
+.fno-confirm p { width: 100%; }
+.fno-reference li { padding: .3rem 0; }
+.fno-bulk { margin-top: .65rem; }
+@media (min-width: 1100px) {
+  .fno-layout { display: grid; grid-template-columns: minmax(0,2fr) minmax(14.5rem,1fr); gap: 0 clamp(1rem,2.5vw,2.5rem); align-items: start; }
+  .fno-head { grid-column: 1; grid-row: 1; }
+  .fno-roster { grid-column: 2; grid-row: 1 / span 2; margin-top: 0; padding: 0 .8rem .25rem; background: var(--surface-reference); border: 1px solid var(--line); border-top: 3px solid var(--surface-work-edge); border-radius: 4px; }
+  #fno-purchase-list { grid-column: 1; grid-row: 2; }
+}
 
 /* Option B (22 Oct 2026): the admin jump list is one button on a phone, the People how-to folds, the wastage action folds */
 .a-jumpbtn { display: none; flex: 0 0 auto; align-self: flex-start; min-height: 40px; padding: 0 0.9rem; border: 1px solid var(--line); border-radius: var(--r-pick); background: var(--paper); font: 600 0.875rem var(--body); color: var(--ink); cursor: pointer; }
@@ -3640,6 +3744,10 @@ input:is([type="date"], [type="time"]):disabled, input:is([type="date"], [type="
 .p-admin.ad-admin { display: block; width: 100%; max-width: none; margin: 0 auto; }
 .p-admin.ad-admin > .p-bar { align-items: center; gap: .25rem 1rem; margin-bottom: .8rem; padding-bottom: .55rem; border-bottom: 1px solid var(--line); color: var(--muted); font-size: .8125rem; overflow-wrap: anywhere; }
 .p-admin.ad-admin > .p-bar > span { min-width: 0; }
+/* a page's heading that only repeats its tab, from 1000 px where the rail and the room's tabs name the page (head chef,
+   27 Nov 2026, step 4: studied at 1920 and 1280); phones and the tablet keep it drawn. Read by screen readers either way */
+@media (min-width: 1000px) { .a-tab-echo { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; } }
+@media (min-width: 720px) { .dsh-head-echo { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; } }
 .p-admin.ad-admin > .p-bar strong { color: var(--ink); font-weight: 600; }
 .p-admin.ad-admin .ad-layout { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; min-width: 0; }
 .p-admin.ad-admin .a-nav { position: sticky; top: calc(var(--fn-stick, 0px) + var(--upd-h, 0px)); z-index: 12; display: flex; flex-direction: column; gap: .4rem; min-width: 0; margin: 0 0 1.3rem; padding: .5rem 0 .8rem; border: 0; border-bottom: 1px solid var(--line); background: var(--bg); transform: none; transition: none; }
@@ -4497,7 +4605,7 @@ html.tm-open, html.tm-open body { overflow: hidden; }
 .hm-board::before, .hm-paper::before { content: ''; position: absolute; left: 50%; top: -6px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--accent-ink); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25); }
 .hm-board { padding: 0.9rem 1rem 0.4rem; background: var(--bar); color: var(--bar-text); box-shadow: 0 6px 0 rgba(28, 29, 31, 0.18); }
 .hm-bh { display: flex; align-items: baseline; justify-content: space-between; gap: 0.6rem; padding-bottom: 0.5rem; border-bottom: 1px solid rgba(251, 248, 241, 0.18); }
-.hm-bt { margin: 0; font: 700 0.8rem/1.2 var(--display); letter-spacing: 0.16em; text-transform: uppercase; color: var(--bar-text); }
+.hm-bt { min-width: 0; margin: 0; font: 700 0.8rem/1.2 var(--display); letter-spacing: 0.16em; text-transform: uppercase; color: var(--bar-text); overflow-wrap: anywhere; }   /* a shared screen's "<name>'s day" wraps a long name */
 .hm-clock { font: 700 1rem/1 var(--display); letter-spacing: 0.06em; color: var(--bar-accent); }
 .hm-rows { list-style: none; margin: 0; padding: 0; }
 .hm-rows li + li { border-top: 1px solid rgba(251, 248, 241, 0.14); }
@@ -4804,6 +4912,10 @@ html.tm-open, html.tm-open body { overflow: hidden; }
 .fn-cnext .fn-due { color: var(--bar-accent); }
 .fn-cnext .fn-due.is-late, .fn-cnext .fn-late { color: var(--bad-on-dark); }
 .fn-cnext .fn-of { color: rgba(251, 248, 241, 0.65); }
+/* a trip waiting to be confirmed out, named on its card above Next out (26 Nov 2026, step 3) */
+.fn-cwait + .fn-cnext { margin-top: 0; }
+/* "Up to date" on the Today heading line of #/fn (26 Nov 2026, step 3): quiet, at the line's end */
+.fn-sec-fresh { margin-left: auto; font: 400 0.8125rem/1.3 var(--body); color: var(--muted); }
 .fn-cnext-l { font: 700 0.72rem var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--bar-accent); }
 .fn-cnext.is-done { background: var(--done-tint); color: var(--done-ink); }
 .fn-cnext.is-done .fn-of { color: var(--muted); }
@@ -4919,11 +5031,18 @@ html.tm-open, html.tm-open body { overflow: hidden; }
   .fn-svc-board > .fn-svc-wl { grid-area: 2 / 1; }
   .fn-svc-board > .fn-svc-rows { grid-area: 3 / 1; }
   .fn-svc-board > .fn-svc-rows + .fn-svc-shelf { grid-area: 2 / 2 / span 2; min-width: 0; margin: 0; padding: 0.65rem 0 0.35rem 1rem; border-top: 0; border-inline-start: 1px solid rgba(251, 248, 241, 0.32); scroll-margin-block-start: 5rem; }
+  /* The functions person's shelf (head chef, 26 Nov 2026, docs/foh-layout-options/brief.md): the trips waiting for them
+     side by side as cards, each with what went, sent and Waiting, the dietaries and Confirm out at its foot; the shelf
+     stays first and on top, the rounds under it. The kitchen's shelf beside its rounds is as it was. */
+  .fn-svc-board:has(> .fn-svc-sec) .fn-svc-trips { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 0.75rem; margin: 0.4rem 0 0.6rem; }
+  .fn-svc-board:has(> .fn-svc-sec) .fn-svc-trip { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.65rem 0.8rem 0.75rem; border: 1px solid rgba(251, 248, 241, 0.24); border-radius: 10px; }
+  .fn-svc-board:has(> .fn-svc-sec) .fn-svc-trip > .fn-svc-tacts { margin-top: auto; padding-top: 0.2rem; }
 }
 .fn-band .fn-li-out { display: flex; align-items: center; gap: 0.5rem; border-top: 1px solid rgba(251, 248, 241, 0.16); }
 .fn-band .fn-li-out:first-child { border-top: 0; }
 .fn-band .fn-li-out > .fn-row { flex: 1 1 auto; min-width: 0; border-top: 0; }
 .fn-band .fn-out-b { flex: 0 0 auto; }
+.fn-out-slot { visibility: hidden; }   /* a held trip keeps its button's room (js/functions.js holdOut) */
 .fn-band .fn-out-b:focus-visible { outline: 3px solid var(--bar-accent); outline-offset: 2px; }
 .fn-round-trips { list-style: none; grid-column: 1 / -1; margin: 0.3rem 0 0; padding: 0; font-size: 0.92rem; }
 .fn-round-trips li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.5rem; padding: 0.15rem 0; }
@@ -5390,6 +5509,12 @@ html.tm-open, html.tm-open body { overflow: hidden; }
   .p-admin.ad-admin .a-group[aria-current="page"] { background: rgba(251, 248, 241, .12); box-shadow: inset 3px 0 var(--accent); color: var(--bar-text); }
   .p-admin.ad-admin .a-find-rail { display: flex; width: 100%; margin-bottom: .7rem; border-color: rgba(251, 248, 241, .4); background: rgba(251, 248, 241, .08); color: var(--bar-text); }
   .p-admin.ad-admin .a-quick-list { display: flex; flex-direction: column; gap: .2rem; }
+  /* the Google account line (and the chef panel's name line) at the top of the page column, level with the rail's Find,
+     instead of a line across the whole panel (head chef, 27 Nov 2026, step 4: about 90 px back on every page) */
+  .p-admin.ad-admin:has(> .p-bar) { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .p-admin.ad-admin > .p-bar { grid-area: 1 / 1; justify-self: end; align-self: start; position: relative; z-index: 13; max-width: calc(100% - 14rem); margin: .35rem 0 0; padding: 0; border: 0; text-align: right; }
+  .p-admin.ad-admin > .ad-layout { grid-area: 1 / 1; }
+  .p-admin.ad-admin:has(.a-quick em) .a-g-n { display: none; }   /* one Inbox count where the Inbox shows its own (27 Nov 2026) */
   .p-admin.ad-admin .a-quick { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 44px; padding: .5rem .7rem; border: 0; border-radius: 8px; background: transparent; color: var(--bar-text); font: 600 1rem/1.1 var(--body); text-align: left; cursor: pointer; }
   .p-admin.ad-admin .a-quick[aria-current="true"] { background: rgba(251, 248, 241, .12); box-shadow: inset 3px 0 var(--accent); }
   .p-admin.ad-admin .a-quick em { min-width: 1.5rem; padding: 2px 7px; border-radius: 11px; background: var(--small-ink); color: #fff; font: normal 700 .8125rem/1.25 var(--body); text-align: center; }
@@ -5414,6 +5539,8 @@ html.tm-open, html.tm-open body { overflow: hidden; }
 /* today's team not set: attention, not failure (its words and the filled button carry it) */
 .dsh-tag-att { color: var(--small-ink); }
 .dsh-need-att .dsh-need-mark { background: var(--accent); }
+/* last night's missed weekly and monthly cleaning (26 Nov 2026): attention, with the plain button, since a finished night can only be read */
+.dsh-need-miss .dsh-need-mark { background: var(--accent); }
 /* today's numbers on the Inbox: one line each, a tap into its report */
 .dsh-inbox .dsh-dtiles { grid-template-columns: minmax(0, 1fr); gap: 0; margin: 0; }
 .dsh-inbox .dsh-dtile { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: .15rem .5rem; padding: .55rem 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; text-align: left; }
@@ -5605,6 +5732,12 @@ html.tm-open, html.tm-open body { overflow: hidden; }
 .ps-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 2rem; align-items: start; margin-top: 1rem; }
 .ps-grid > *, .ps-fields, .ps-form-grid > * { min-width: 0; }
 .ps-section { max-width: 24rem; margin: .85rem 0; }
+/* the Section picker, the read time and Add standard on one row where they fit, wrapping on a phone (head chef, 27 Nov
+   2026, step 4: the standards start about 160 px higher) */
+.ps-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .5rem 1.25rem; margin: .85rem 0 0; }
+.ps-bar > .ps-section { flex: 0 1 20rem; margin: 0; }
+.ps-bar > .ps-read, .ps-bar > .hint, .ps-bar > .p-err { margin: 0; align-self: center; }
+.ps-bar > .ps-bar-add { margin: 0 0 0 auto; }
 .ps-reference .lv-tools { flex-wrap: wrap; align-items: flex-end; gap: .25rem .5rem; }
 .ps-reference .lv-tools > .ps-section { flex: 0 1 8rem; min-width: 0; margin: 0; }
 .ps-reference .lv-tools > .ps-section select { min-width: 0; width: 100%; }
@@ -5659,6 +5792,26 @@ html.tm-open, html.tm-open body { overflow: hidden; }
 .cln-mine-title { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 .6rem; margin-top: .4rem; }
 .cln-mine-title small { font: 400 .8125rem/1.3 var(--body); color: var(--muted); text-align: right; }
 .cln-mine .cln-packdown-group > .hint { margin: .2rem 0 .65rem; line-height: 1.4; }
+/* Design M (head chef, 26 Nov 2026, docs/cleaning-look-options/brief.md): a cook's count in plain ink, not the handwritten
+   orange; on a station screen the heading says whose list it is and a cook from another section gets one quiet band;
+   the temperature reminder in full after the cook's own jobs. New classes only, so an older saved page ignores them. */
+.cln-count { flex: none; text-align: right; }
+.cln-count b { display: block; font: 700 1.25rem/1.2 var(--display); color: var(--ink); white-space: nowrap; }
+.cln-count small { display: block; font-size: .8125rem; color: var(--muted); }
+.cln-mine-title.is-screen { font-size: 2.4rem; }
+.cln-you { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem .8rem; margin: .5rem 0 .2rem; padding: .55rem .8rem; border: 2px solid var(--ink); border-radius: 8px; background: var(--paper); }
+.cln-you b { font: 700 1.5rem/1.2 var(--display); overflow-wrap: anywhere; }
+.cln-you .btn { min-height: 44px; margin: 0; }
+/* Design M step 2: from 1100 px a cook's section and the rest of the kitchen side by side, not sticky, across the screen's
+   width (the page is held to 1240 px elsewhere; only a cook's Cleaning page lifts it). */
+@media (min-width: 1100px) {
+  .page:has(#cleaning-root .cln-split) { max-width: 1880px; }
+  .cln-split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 2.5rem; align-items: start; }
+  .cln-split > .cln-mine > .cln-you:first-child, .cln-split > .cln-mine > .cln-mine-title:first-child { margin-top: .4rem; }
+  .cln-split > .cln-others .nb-row { max-width: 60rem; }
+}
+.cln-page:not(.cln-chef-page) .cln-group-count { text-transform: none; letter-spacing: 0; }
+.cln-temp-line { margin: .6rem 0 .2rem; padding-top: .5rem; border-top: 1px solid var(--line); font-size: .875rem; color: var(--ink); }
 .cln-row { flex-wrap: nowrap; }
 .cln-row .nb-box { align-self: center; margin-top: 0; }
 .cln-row .nb-main { min-width: 0; }
@@ -5799,6 +5952,75 @@ button[data-cln-ready-label] > span { position: absolute; inset: 0; display: gri
 .cln-chef-page .cln-pager button { min-width: 44px; min-height: 44px; max-width: 100%; white-space: normal; }
 .cln-chef-page .cln-repeat-browser { min-width: 0; padding-top: .2rem; }
 .cln-chef-page .cln-repeat-browser > .field { max-width: 22rem; }
+/* Weights and days (head chef, 26 Nov 2026, results by section, step 3): every weekly and monthly job as a row by
+   section, Light / Medium / Heavy chips and an optional kind, then the one Save bar frame (.sv-dock), docked above the
+   phone tab bar. Chosen is ink, as every chip; no colour carries a state. */
+.cln-weigh-filter { margin: .5rem 0 .2rem; }
+.cln-weigh-h { margin-top: .9rem; }
+.cln-weigh-h span { font: 400 .8125rem var(--body); letter-spacing: 0; text-transform: none; color: var(--muted); }
+.cln-weigh-list { list-style: none; margin: 0; padding: 0; }
+.cln-chef-page .cln-weigh-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .2rem .8rem; padding: .35rem 0 .55rem; border-bottom: 1px solid var(--rule); }
+.cln-chef-page .cln-weigh-row .cln-template-summary { padding: .25rem 0; border-bottom: 0; }
+.cln-weigh-ctl { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .35rem; }
+.cln-weigh-ctl .chips { gap: .35rem; }
+.cln-weigh-ctl .chip { padding: 0 .75rem; }
+.cln-kind select { min-height: 44px; max-width: 13rem; }
+.cln-weigh-dock { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem 1rem; margin-top: 1rem; padding: .6rem 0; }
+.cln-weigh-dock .hint { flex: 1 1 12rem; }
+.cln-weigh-dock .btn-row { margin: 0; }
+.cln-weigh-err { color: var(--bad-ink); font-weight: 700; }
+/* What each day takes (head chef, 26 Nov 2026, results by section, step 4a): a fold above the weights list, seven rows
+   with three chips each (Friday and Saturday fixed at light), the staffing suggestion in words under each, and its own
+   Save. */
+.cln-days { margin: .4rem 0 .6rem; }
+.cln-days-sum { margin: .1rem 0 0; }
+/* Suggest the days (results by section, step 4b, 26 Nov 2026): each change in its row, under a rule like the m3 picture */
+.cln-sug-wrap { margin: .4rem 0 .6rem; }
+.cln-sug-start .btn { margin: .3rem 0 0; }
+.cln-sug-off { margin: .4rem 0; }
+.cln-sug-notes b { color: var(--ink); }
+.cln-sug-dock .btn-row { flex-wrap: wrap; }
+.cln-chef-page .cln-sug-sum { flex-direction: column; align-items: flex-start; gap: .2rem; }
+.cln-sug-rules { margin: .5rem 0 .2rem; }
+.cln-sug-rules .label { display: block; margin-bottom: .25rem; }
+.cln-sug-rules .chips { gap: .35rem; flex-wrap: wrap; max-width: 100%; }
+.cln-sug-rules .chip { white-space: normal; text-align: left; min-height: 44px; height: auto; max-width: 100%; min-width: 0; flex: 0 1 auto; overflow-wrap: anywhere; }
+.cln-sug-list { list-style: none; margin: 0; padding: 0; }
+.cln-chef-page .cln-sug-row { padding: .35rem 0 .7rem; border-bottom: 1px solid var(--rule); }
+.cln-chef-page .cln-sug-row .cln-template-summary { padding: .25rem 0; border-bottom: 0; }
+.cln-sug { margin: .3rem 0 0; padding: .2rem 0 .2rem .75rem; border-left: 3px solid var(--ink); }
+.cln-sug .hint { margin: .15rem 0 .45rem; }
+.cln-sug .btn-row { margin: 0; }
+.cln-sug-pick { display: block; margin: 0 0 .45rem; }
+.cln-sug-pick input { min-height: 44px; max-width: 100%; }
+.cln-sug-state { margin: .4rem 0 0; }
+/* A new job's day in the Add form (step 4c): two-line day chips, the suggestion box, the weight and the kind */
+.cln-editor .cln-repeat .cln-day-chip { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: 4.1rem; min-height: 52px; line-height: 1.15; }
+.cln-day-chip small { font: 400 .72rem/1.2 var(--body); color: var(--muted); }
+.cln-day-chip[aria-pressed="true"] small { color: #fff; }
+.cln-add-sug { display: flex; flex-direction: column; gap: .3rem; margin: .7rem 0 .2rem; }
+.cln-chef-page .cln-editor .cln-add-sug .hint { margin: 0; }
+.cln-chef-page .cln-editor .cln-add-sug .cln-add-tonight { color: var(--ink); font: 600 .875rem/1.4 var(--body); }
+.cln-add-weight { margin-top: .6rem; }
+.cln-add-weight .chips { gap: .35rem; margin: .3rem 0 .2rem; }
+.cln-add-kind { margin-top: .4rem; max-width: 22rem; }
+.cln-add-note { margin: .5rem 0 0; }
+.cln-day-list { list-style: none; margin: .3rem 0 0; padding: 0; }
+.cln-day-row { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); align-items: center; gap: .2rem .8rem; padding: .35rem 0; border-bottom: 1px solid var(--rule); }
+.cln-day-row .chips { gap: .35rem; }
+.cln-day-fixed { font-weight: 600; }
+.cln-day-staff { grid-column: 2; color: var(--muted); font-size: .8125rem; }
+.cln-days-save { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem 1rem; padding: .6rem 0 .2rem; }
+.cln-days-save .hint { flex: 1 1 12rem; }
+.cln-days-save .btn-row { margin: 0; }
+@media (max-width: 719px) { .cln-day-row { grid-template-columns: minmax(0, 1fr); } .cln-day-staff { grid-column: 1; } }
+@media (max-width: 719px) {
+  .cln-chef-page .cln-weigh-row { grid-template-columns: minmax(0, 1fr); }
+  .cln-weigh-ctl { justify-content: flex-start; }
+  .cln-kind { flex: 1 0 100%; }   /* its own line, so a longer or shorter kind never re-wraps the row */
+  .cln-weigh-dock { bottom: var(--tabbar-h); }
+  html:has(.cln-weigh-dock) { scroll-padding-bottom: calc(var(--tabbar-h) + 96px); }
+}
 .cln-chef-page .cln-repeat-browser > .hint { margin: .6rem 0; }
 .cln-chef-page .cln-repeat-browser .cln-searchbar > .btn { flex: 0 0 auto; max-width: 100%; white-space: normal; }
 .cln-chef-page .cln-repeat-layout { margin: .75rem 0 .4rem; }
@@ -6404,6 +6626,17 @@ html:has(.tm-focus-page) {
 .rec-dayrow:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 .rec-adv { color: var(--bad-ink); font-weight: 700; }
 .rec-wait { color: var(--muted); font-weight: 700; }
+/* Results by section, step 2 (head chef, 26 Nov 2026, docs/cleaning-tracking-options/brief.md): a day's weekly and
+   monthly cleaning jobs under Records' own lines. A section with a missed job is attention (an accent edge on quiet
+   paper, said in words), not failure; who was on sits behind the page's fold (.tm-fold). */
+.rec-sec-h { margin: 1rem 0 .3rem; scroll-margin-top: 5rem; }
+.rec-sec-h:focus { outline: none; }
+.rec-sec-h:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.rec-sec { margin: .5rem 0; }
+.rec-miss { padding: .55rem .75rem; border-left: 4px solid var(--accent); background: var(--surface-paper); }
+.rec-miss-h { margin: 0 0 .2rem; font: 700 1.1rem/1.2 var(--display); }
+.rec-who { margin-top: .3rem; }
+.rec-who-list { padding-bottom: .2rem; }
 .rec-dt { margin: 0; font: 700 1.35rem var(--display); }
 .rec-line { margin: .25rem 0; font-size: .9375rem; }
 .rec-bad { margin: .3rem 0; padding: .5rem .7rem; border-left: 3px solid var(--bad-ink); background: var(--bad-tint); color: var(--bad-ink); font-weight: 700; font-size: .875rem; display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
@@ -6507,9 +6740,10 @@ html:has(.tm-focus-page) {
   .tm-tlsvc > .tm-tlsvc-more { justify-self: end; }
 }
 @media (min-width: 1100px) {
-  /* the sentence first, the break line beside it when both fit; a longer line (an older day with more breaks, large
-     text) drops under the sentence and wraps there, never scrolling the page sideways */
-  .tm-tlday > .tm-roster-time { flex: 1 1 12rem; }
+  /* the sentence first, the break line straight after it when both fit (not at the far end of the row: on the section
+     screens that was about 200 px away, step 2 findings, head chef 26 Nov 2026); a longer line (an older day with more
+     breaks, large text) drops under the sentence and wraps there, never scrolling the page sideways */
+  .tm-tlday > .tm-roster-time { flex: 0 1 auto; }
   .tm-tlday > .tm-brline { flex: 0 1 auto; margin: 0; }
   .tm-tlsvc { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; }
   .tm-tlsvc > .tm-tlsvc-name { flex: 0 0 10rem; }
@@ -6534,3 +6768,80 @@ html:has(.tm-focus-page) {
 .sheet-o.lk-del { justify-content: center; margin-top: 6px; padding-left: 12px; padding-right: 12px; }
 .fe-rows .fn-card-actions button.lk-del { border: 1.5px solid var(--del-ink); text-decoration: none; }
 .dw-ctx { --del-ink: var(--bad-on-dark); }
+
+/* File uploads shares the Kitchen heading's line, leaving the usual tools in place. */
+.up-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
+.up-heading .a-ch-h { margin: 0; }
+.up-toggle {
+  display: inline-flex; align-items: center; gap: .6rem; flex: none; min-height: 44px;
+  margin-block: -.5rem; padding: .35rem .8rem; cursor: pointer;
+  border: 1px solid var(--surface-work-edge); border-radius: var(--r-act);
+  background: var(--surface-work); color: var(--ink); font: 650 .95rem/1.3 var(--body);
+}
+.up-arrow {
+  display: block; width: .47rem; height: .47rem; margin: 0 .1rem 0 0;
+  border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg);
+}
+[aria-expanded=false] > .up-arrow { transform: rotate(45deg); margin-bottom: .2rem; }
+[aria-expanded=true] > .up-arrow { transform: rotate(225deg); margin-top: .2rem; }
+.up-toggle[aria-expanded=true] { border-color: var(--ink); }
+.up-jobs, .up-cue {
+  color: var(--ink); font-family: var(--body); border: 1px solid var(--surface-work-edge);
+  border-left-width: 4px; border-radius: var(--r-act); background: var(--surface-paper);
+}
+.up-jobs { padding: 0 .85rem; margin: .1rem 0 0; }
+.up-row, .up-cue {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  column-gap: 1rem; width: 100%; min-height: 44px; cursor: pointer; text-align: left;
+}
+.up-row {
+  padding: .6rem 0; border: 0; border-bottom: 1px solid var(--line);
+  background: none; border-radius: 0; color: var(--ink);
+}
+.up-row strong, .up-cue strong { display: block; font: 700 1.04rem/1.25 var(--display); }
+.up-row small, .up-cue small { display: block; margin-top: .12rem; font: 400 .91rem/1.35 var(--body); color: var(--muted); }
+.up-row:hover { background: var(--surface-reference); }
+.up-state { display: inline-block; margin-left: .4rem; padding: .1rem .42rem; border-radius: 3px; background: var(--hit); color: var(--small-ink); font: 700 .78rem/1.3 var(--body); vertical-align: middle; }
+.up-cue { background: var(--hit); border-color: var(--line); border-left-color: var(--accent-ink); margin: 0 0 .5rem; padding: .55rem .85rem; }
+.up-cue strong { font-size: 1.13rem; }
+.up-form { padding: .8rem 0 1rem; border-bottom: 1px solid var(--line); max-width: 31rem; }
+.up-form label { color: var(--ink); font-weight: 600; }
+.up-check { display: flex; gap: .6rem; align-items: center; min-height: 44px; }
+.up-check input { margin: 0; width: 1.18rem; height: 1.18rem; accent-color: var(--ink); }
+.up-form > p, .up-help p { margin: .3rem 0 .6rem; font: 400 .91rem/1.45 var(--body); color: var(--muted); }
+.up-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin: .55rem 0 .8rem; }
+.up-fields label { display: grid; gap: .32rem; font-size: .9rem; }
+.up-fields :is(select, input) { width: 100%; min-width: 0; font: inherit; }
+.up-feedback { margin-top: .4rem; }
+.up-other {
+  display: flex; gap: .6rem; align-items: center; min-height: 44px; padding: 0;
+  background: transparent; border: none; color: var(--muted); cursor: pointer; font: 600 .9rem/1.25 var(--body);
+}
+.up-jobs :focus-visible, .up-toggle:focus-visible, .up-cue:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+/* Service close uses the same paper, steel and action ink as the work books. */
+#night-guide { max-width: 1000px; margin: 1rem auto; background: var(--surface-paper); border: 1px solid var(--edge); border-radius: var(--radius); overflow: hidden; }
+.nc-head, .nc-tools, .nc-return, .nc-cue { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; padding: .6rem 1rem; }
+.nc-head { justify-content: space-between; background: var(--surface-work); border-bottom: 2px solid var(--surface-work-edge); }
+.nc-head h1 { margin: 0; font: 700 2rem/1.1 var(--display); }
+.nc-tabs { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); background: var(--surface-reference); }
+.nc-tabs button { min-height: 54px; color: var(--ink); background: transparent; border: 0; border-bottom: 3px solid transparent; font: 700 1rem/1.15 var(--display); overflow-wrap: anywhere; }
+.nc-tabs button[aria-current=step] { border-color: var(--accent); background: var(--surface-paper); }
+.nc-tabs small { display:block; font: 400 .8rem/1.2 var(--body); }
+.nc-work, #night-guide [data-night-finish] { padding: 1rem; }
+.nc-work h2 { font: 700 2.2rem/1.15 Caveat,cursive; margin: .2rem 0 .8rem; }
+.nc-return { position: sticky; top: 0; background: var(--bar); color:var(--bar-text); z-index: 8; }
+.nc-cue { background: var(--surface-reference); border-left: 4px solid var(--accent); }
+@media(min-width:900px){
+ #night-guide:has(.nc-head){display:grid;grid-template-columns:minmax(165px,22%) 1fr}
+ .nc-head{grid-column:1/-1}
+ .nc-tabs{grid-column:1;grid-row:2/span 6;display:flex;flex-direction:column;align-items:stretch;border-right:1px solid var(--edge)}
+ .nc-tabs button{text-align:left;padding:.8rem 1rem;border-bottom:1px solid var(--edge);border-left:4px solid transparent}
+ .nc-tabs button[aria-current=step]{border-left-color:var(--accent)}
+ #night-guide>.nc-tools,#night-guide>.nc-work,#night-guide>[data-night-finish]{grid-column:2}
+}
+
+.nc-actions {display:flex;flex-wrap:wrap;gap:.5rem}
+.nc-actions [data-night-action=add], [data-night-finish] .btn {background:var(--bar);color:var(--bar-text)}
+.nc-short {display:none}
+@media(max-width:600px){.nc-tabs .nc-long{display:none}.nc-tabs .nc-short{display:block}.nc-tabs button{padding-inline:2px}}

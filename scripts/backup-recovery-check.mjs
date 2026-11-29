@@ -33,13 +33,17 @@ const folder = mkdtempSync(join(tmpdir(), 'lk-backup-recovery-')), key = randomB
 const scripts = fileURLToPath(new URL('.', import.meta.url)), at = Date.now();
 const day = n => new Date(at + 36000000 - n * 86400000).toISOString().slice(0, 10);
 const dayAt = n => Date.parse(day(n) + 'T00:00:00+10:00');
-const ARRAY_COLLECTIONS = ['activity', 'sections', 'prepStandards', 'learned', 'ordlearned', 'learnlog', 'summary', 'analysis', 'analysisDaily', 'references', 'training', 'proofHistory', 'dashwatch', 'misses', 'views', 'guides', 'mail', 'mailstat', 'drinks', 'shifts', 'daily', 'todos', 'team', 'cutdone', 'transferOpen',
-  'deliveries', 'cleaningTasks', 'cleaningDone', 'cleaningActions', 'notes', 'directnotes', 'minutes', 'book', 'recipes', 'drawings', 'drawtpl', 'drawlib', 'suppliers', 'supplierlinks', 'functions', 'fncontact', 'fnsent', 'fnseen'];
+const ARRAY_COLLECTIONS = ['activity', 'sections', 'prepStandards', 'expiryBatches', 'learned', 'ordlearned', 'learnlog', 'summary', 'analysis', 'analysisDaily', 'references', 'training', 'proofHistory', 'dashwatch', 'misses', 'views', 'guides', 'mail', 'mailstat', 'drinks', 'shifts', 'daily', 'todos', 'team', 'cutdone', 'transferOpen',
+  'deliveries', 'cleaningTasks', 'cleaningDone', 'cleaningActions', 'cleaningPlan', 'notes', 'directnotes', 'minutes', 'book', 'recipes', 'drawings', 'drawtpl', 'drawlib', 'suppliers', 'supplierlinks', 'supplierSalesWeeks', 'salesreminders', 'functions', 'fncontact', 'fnsent', 'fnseen', 'fnorders'];
 const HISTORIES = { referencesHist: ['references', 'hist'], trainingHist: ['training', 'hist'], notesSeen: ['notes', 'seen'], directnotesSeen: ['directnotes', 'seen'], minutesHist: ['minutes', 'hist'], minutesSigns: ['minutes', 'signs'], recipesHist: ['recipes', 'hist'], drawingsHist: ['drawings', 'hist'], supplierOrders: ['suppliers', 'orders'], supplierAudit: ['suppliers', 'audit'], functionsHist: ['functions', 'hist'] };
 const DATED = { days: ['days', 'items'], orders: ['orders', 'lines'], waste: ['waste', 'lines'], transfers: ['transfers', 'lines'] };
 const EXPECTED_FIELDS = ['exportedAt', 'by', 'project', 'config', 'pins', 'wasteReviews', 'coolingCurrent', 'coolingRecorded', 'supplierSales', ...ARRAY_COLLECTIONS, ...Object.keys(HISTORIES), ...Object.keys(DATED)].sort();
 const identities = Object.fromEntries(ARRAY_COLLECTIONS.map(name => [name, name + '-sample']));
-Object.assign(identities, { activity: 'cook-a', drinks: 'cook-a', book: 'index', references: 'ref-a', training: 'training-a', notes: 'note-a', directnotes: 'direct-a', minutes: 'meeting-a', recipes: 'recipe-a', drawings: 'drawing-a', suppliers: 'supplier-a', functions: 'function-a' });
+Object.assign(identities, { activity: 'cook-a', drinks: 'cook-a', salesreminders: 'cook-a', book: 'index', references: 'ref-a', training: 'training-a', notes: 'note-a', directnotes: 'direct-a', minutes: 'meeting-a', recipes: 'recipe-a', drawings: 'drawing-a', suppliers: 'supplier-a', functions: 'function-a' });
+identities.fnorders = identities.functions;
+const functionOrder = { rev: 3, by: 'cook-a', at: dayAt(1), coverage: {
+  'i_partypies%7Cpieces': { name: 'Party pies', u: 'pieces', read: true, ranged: false, lo: 20, n: 20, sig: '' }
+} };
 identities.cleaningDone = day(2) + '_' + identities.cleaningTasks + '__daily';
 identities.cleaningActions = identities.cleaningDone + '_v1';
 const standard = { sectionId: identities.sections, name: 'Synthetic dressing', aliases: ['Synthetic sauce'], minimum: 1.25, unit: 'L', instruction: 'Check the labelled date and chill before service.', recipe: 'recipe-a', archived: false, v: 2, at: at - 60 * 86400000, by: 'cook-a' };
@@ -49,6 +53,17 @@ const prepStandards = [
   { id: 'standard-unset', ...standard, name: 'Synthetic unset minimum', minimum: null },
   { id: 'standard-archived', ...standard, name: 'Synthetic archived standard', archived: true, v: 3 }
 ].sort((a, b) => a.id.localeCompare(b.id));
+const sourceDay = day(6), receiptDay = day(1);
+const batch = (sourceId, tickAt, extra = {}) => ({
+  id: sourceDay + '~' + sourceId + '~' + tickAt, sourceId, sourceDay, tickAt,
+  name: 'Synthetic soup', section: 'Pans', category: 'Soups', storage: 'fridge', made: sourceDay,
+  useBy: day(3), bestBefore: '', checkOn: '', qualityOn: '', recheckOn: '', recheckNext: '',
+  planId: '', planDay: '', wasteDay: '', open: true, outcome: '', v: 1, by: 'cook-a', at: tickAt, lastOp: 'tick', moreBefore: {}, ...extra
+});
+const openTub = batch('first-tub', dayAt(6), { v: 2, lastOp: 'more', recheckOn: day(5), planDay: sourceDay, planId: 'same-prep-job',
+  moreBefore: { created: true, planDay: '', planId: '', recheckOn: '', recheckNext: '' } });
+const emptyTub = batch('second-tub', dayAt(6) + 1000, { v: 3, open: false, outcome: 'discarded', wasteDay: receiptDay, lastOp: 'discard', at: dayAt(1) });
+const oldTub = batch('old-used', dayAt(6) + 2000, { v: 2, open: false, outcome: 'used', at: dayAt(5), lastOp: 'used' });
 const capabilityIds = { addIds: ['cook-a'], tickIds: ['cook-a', 'worker-a'], delIds: ['cook-a'] };
 const supplierSales = {
   v: 3, report: { start: day(10), end: day(4), rows: [{ name: 'Synthetic schnitzel meal', qty: 340 }] },
@@ -58,6 +73,12 @@ const supplierSales = {
   ],
   at: dayAt(4), by: 'cook-a'
 };
+const supplierSalesWeeks = [
+  { id: day(17), report: { start: day(17), end: day(11), rows: [{ name: 'Synthetic schnitzel meal', qty: 215 }] },
+    days: [], v: 1, at: dayAt(10), by: 'cook-a' },
+  { id: supplierSales.report.start, report: supplierSales.report, days: [{ date: day(9), name: 'Synthetic schnitzel meal', qty: 340 }],
+    v: 2, at: supplierSales.at, by: supplierSales.by }
+];
 const orderEffect = text => ({ text, qty: '2 platters', recipes: ['recipe-a'], fn: 'function-a', dupOk: true });
 const effects = { prep: { 'fn-function-a-recipe-a': { text: 'Synthetic platter: Synthetic function', qty: '2 platters', station: 'Functions', recipe: 'recipe-a', fn: 'function-a', dupOk: true } },
   order: orderEffect('Function stock: Synthetic function'), cancel: orderEffect('Function cancelled, check the order: Synthetic function'), restore: orderEffect('Function restored, check the order: Synthetic function') };
@@ -76,6 +97,8 @@ function record(path, data, rows) {
   rows.push([path, data]);
 }
 function flatten(archive) {
+  // Older archives may omit ingredient ticks and the weekly sales history. Recover only the records present.
+  archive = { fnorders: [], supplierSalesWeeks: [], salesreminders: [], ...archive };
   assert.deepEqual(Object.keys(archive).sort(), EXPECTED_FIELDS, 'An added or omitted backup section requires an explicit recovery mapping.');
   const rows = [];
   record(['config', 'main'], archive.config, rows);
@@ -121,8 +144,9 @@ try {
   await put(source, 'config/main', { people, staffIds: people.map(x => x.id), headId: 'cook-a', sousIds: ['cook-a'], ...capabilityIds, proofWords: ['burrata'], proofV: 2 });
   await put(source, 'suppliersales/weekly', supplierSales);
   await put(source, 'suppliersales/unrelated', { excluded: 'synthetic-excluded-sales-document' });
+  for (const { id, ...week } of supplierSalesWeeks) await put(source, 'supplierSalesWeeks/' + id, week);
   for (const name of ARRAY_COLLECTIONS) {
-    if (name === 'prepStandards') continue;
+    if (name === 'prepStandards' || name === 'expiryBatches' || name === 'supplierSalesWeeks') continue;
     let data = { text: 'Synthetic ' + name, v: 2, by: 'cook-a', at: Timestamp.fromMillis(at), nested: { zero: 0, missing: null, labels: ['°C', 'quotes " and commas,'] } };
     if (name === 'cleaningTasks') data = { root: identities.cleaningTasks, prev: '', next: 'cleaning-revision-2', text: 'Synthetic original cleaning job', area: 'Synthetic area', section: '', sectionName: '', shared: true, dows: [0, 1, 2, 3, 4, 5, 6], guide: '', from: dayAt(5), until: dayAt(1), at: dayAt(5) + 60000, by: 'cook-a', plan: { template: 'synthetic', method: 'Synthetic method', responsibility: 'Synthetic role', checks: ['Synthetic required check'], timing: 'daily', verification: false, verifiers: [], review: '' } };
     if (name === 'cleaningDone') data = { day: day(2), task: identities.cleaningTasks, version: 1, done: true, doneAt: dayAt(2) + 3600000, doneById: 'cook-a', doneBy: 'Synthetic recorder', workerId: 'worker-a', worker: 'Synthetic cleaner', by: 'cook-a', flow: { slot: 'daily', kind: 'daily', status: 'complete', checked: ['Synthetic required check'], note: '', verifiedBy: '', verifiedAt: 0 } };
@@ -130,6 +154,8 @@ try {
     if (name === 'deliveries') Object.assign(data, { supplier: 'Synthetic supplier', day: day(0), chilled: 0, frozen: -18.5, receivedById: 'cook-a', receivedAt: at - 60000, recordedAt: at });
     if (name === 'guides') Object.assign(data, { title: 'Synthetic guide', pages: 1, thumb: 'synthetic-small-picture', words: 'Included words' });
     if (name === 'transferOpen') Object.assign(data, { date: day(4), line: 'old-loan', amount: 3, unit: 'kg', returned: false });
+    if (name === 'salesreminders') data = { by: 'cook-a', v: 3, enabled: false, day: 0, minute: 490 };
+    if (name === 'fnorders') data = functionOrder;
     if (name === 'functions') Object.assign(data, { name: 'Synthetic function', status: 'cancelled', date: day(0), rounds: [{ at: at + 3600000 }], lines: [{ rid: 'recipe-a', name: 'Synthetic platter', unit: 'platter', qty: 2, u: [0, 0] }], effects, removed: false });
     if (name === 'recipes') Object.assign(data, { r: { id: 'recipe-a', kind: 'main', name: 'Synthetic recipe', yield: 'Per plate', ingredients: [], pins: [], sections: [], art: '@drawing-a' }, src: 'new', base: '', removed: false, upd: at });
     if (name === 'drawings') Object.assign(data, { rid: 'recipe-a', slot: 'plate', name: 'Synthetic plate', vb: '-110 -110 220 220', k: 1, surf: { fam: 'plate', size: 30 }, els: [], defs: '{}', svgS: '<circle cx="0" cy="0" r="100" fill="#FFFFFF"/>', svgF: '', alt: 'Synthetic drawing', layout: { auto: 1 }, removed: false, upd: at });
@@ -137,6 +163,13 @@ try {
     await put(source, name + '/' + identities[name], data);
   }
   for (const { id, ...data } of prepStandards) await put(source, 'prepStandards/' + id, data);
+  for (const { id, ...entry } of [openTub, emptyTub, oldTub]) {
+    await put(source, 'expiryBatches/' + id, entry);
+    await put(source, 'days/' + entry.sourceDay + '/items/' + entry.sourceId, { text: entry.name, station: entry.section, done: true, doneAt: entry.tickAt, expiryId: id });
+  }
+  await put(source, 'days/' + sourceDay + '/items/same-prep-job', { text: openTub.name, station: openTub.section, expiryPrep: true, done: false });
+  await put(source, 'waste/' + receiptDay + '/lines/' + emptyTub.id, { text: emptyTub.name, amount: 0.25, unit: 'kg', reason: 'expired', station: emptyTub.section,
+    expiryBatch: emptyTub.id, expiryVersion: emptyTub.v, addedAt: emptyTub.at, addedById: 'cook-a' });
   const firstStart = new Timestamp((dayAt(4) + 10.5 * 3600000) / 1000, 123456000);
   const oldCooling = { v: 1, run: 'cooling-current-older', rev: 2, windowAt: dayAt(4) + 10 * 3600000, firstAt: firstStart, firstBy: 'cook-a',
     secondAt: new Timestamp(firstStart.seconds + 7200 + 600, 789012000), secondBy: 'worker-a', by: 'worker-a' };
@@ -176,9 +209,15 @@ try {
   const originalFile = join(folder, 'source.json'), encryptedFile = join(folder, 'protected.json.enc'), recoveredFile = join(folder, 'verified.json');
   const original = exportFile(sourcePin, originalFile);
   assert.deepEqual(original.prepStandards, prepStandards, 'Full active and archived standards survive regardless of age, preserving zero and unset minima, section identity, aliases, guidance and recipe links.');
+  assert.deepEqual(original.expiryBatches, [openTub, emptyTub], 'The archive retains old active tubs and recent disposals with their exact source IDs, labels, follow-ups, versions and outcomes.');
+  assert(!original.expiryBatches.some(b => b.id === oldTub.id), 'An old terminal batch is outside this selected window.');
+  assert.deepEqual(original.days[sourceDay].map(x => x.id).sort(), ['first-tub', 'same-prep-job', 'second-tub']);
+  assert.equal(original.days[sourceDay].find(x => x.id === openTub.sourceId).expiryId, openTub.id);
+  assert.equal(original.waste[receiptDay].find(x => x.id === emptyTub.id).expiryVersion, emptyTub.v);
   for (const [field, ids] of Object.entries(capabilityIds)) assert.deepEqual(original.config[field], ids, 'Canonical action ids must be included exactly.');
   assert.deepEqual(original.functions.find(x => x.id === identities.functions).effects, effects);
   assert.deepEqual(original.functionsHist[identities.functions][0].was.effects, effects);
+  assert.deepEqual(original.fnorders, [{ id: identities.functions, ...functionOrder }]);
   assert.equal(original.deliveries.length, 2); assert(!original.deliveries.some(x => x.id === 'outside-window'));
   const archivedCooling = { ...oldCooling, firstAt: { seconds: oldCooling.firstAt.seconds, nanoseconds: oldCooling.firstAt.nanoseconds },
     secondAt: { seconds: oldCooling.secondAt.seconds, nanoseconds: oldCooling.secondAt.nanoseconds } };
@@ -188,6 +227,7 @@ try {
   assert.deepEqual(original.coolingRecorded, archivedRecorded, 'Recording confirmations retain their exact run, actors and Timestamp components outside the date window.');
   assert(!JSON.stringify(original).includes('synthetic-excluded-cooling'), 'The exporter reads only the two named cooling documents.');
   assert.deepEqual(original.supplierSales, supplierSales, 'The latest sales report and mapping are included outside the dated window.');
+  assert.deepEqual(original.supplierSalesWeeks, supplierSalesWeeks, 'Both weekly totals and dated sales retain their period, revision and original attribution outside the dated window.');
   assert(!JSON.stringify(original).includes('synthetic-excluded-sales'), 'The exporter reads only the named supplier sales record.');
   assert.equal(original.cleaningTasks.length, 3, 'Every cleaning revision survives, including archived schedules older than the selected window.');
   assert.equal(original.cleaningDone.length, 2, 'Only cleaning completion records inside the selected window are included.');
@@ -209,6 +249,12 @@ try {
   const recovered = JSON.parse(readFileSync(recoveredFile, 'utf8')); assert.deepEqual(recovered, original);
   assert.equal(statSync(recoveredFile).mode & 0o777, 0o600);
   assert.equal((await restored.listCollections()).length, 0, 'No target document is written before validation completes.');
+  const { supplierSalesWeeks: omittedWeeks, ...beforeSalesHistory } = recovered;
+  assert.deepEqual(flatten(beforeSalesHistory), rows.filter(([path]) => path[0] !== 'supplierSalesWeeks'));
+  assert.throws(() => flatten({ ...beforeSalesHistory, supplierSalesWeeks: null }), 'A damaged sales history cannot be restored as an empty history.');
+  const { fnorders, salesreminders, ...olderArchive } = beforeSalesHistory;
+  assert.deepEqual(flatten(olderArchive), rows.filter(([path]) => !['fnorders', 'supplierSalesWeeks', 'salesreminders'].includes(path[0])));
+  assert.throws(() => flatten({ ...olderArchive, fnorders: null }), 'A damaged section must not be read as an old archive.');
   const invalid = { ...recovered, unexpectedSection: [] }; assert.throws(() => flatten(invalid));
   assert.throws(() => flatten({ ...recovered, coolingCurrent: { ...archivedCooling, firstAt: oldCooling.firstAt.toMillis() } }), 'Numeric starts cannot be restored as canonical cooling timestamps.');
   assert.throws(() => flatten({ ...recovered, coolingRecorded: { ...archivedRecorded, firstAt: oldRecorded.firstAt.toMillis() } }), 'Numeric confirmation times cannot be restored as canonical cooling timestamps.');
@@ -219,6 +265,7 @@ try {
   for (const [path, data] of rows) assert.deepEqual((await document(restored, path).get()).data(), data, 'Included document identity and fields must survive.');
   for (const [field, ids] of Object.entries(capabilityIds)) assert.deepEqual((await restored.collection('config').doc('main').get()).data()[field], ids);
   assert.deepEqual((await restored.collection('functions').doc(identities.functions).get()).data().effects, effects);
+  assert.deepEqual((await restored.collection('fnorders').doc(identities.functions).get()).data(), functionOrder);
   assert.deepEqual((await restored.collection('functions').doc(identities.functions).collection('hist').doc('version-1').get()).data().was.effects, effects);
   const roundTrip = exportFile(restoredPin, join(folder, 'roundtrip.json'));
   delete original.exportedAt; delete roundTrip.exportedAt;
@@ -257,6 +304,7 @@ try {
   assert.equal(absent.coolingCurrent, null);
   assert.equal(absent.coolingRecorded, null);
   assert.equal(absent.supplierSales, null);
+  assert.deepEqual(absent.supplierSalesWeeks, supplierSalesWeeks, 'Sales history is recoverable independently of the latest sales suggestion.');
   assert.equal((await restored.collection('guides').doc(identities.guides).collection('pages').get()).size, 0);
   assert.equal((await restored.collection('pinset').doc('cook-a').get()).data().at, undefined);
   console.log('Backup recovery: local demo guards, authenticated export and ' + recordCount + ' included documents round-tripped with identities, prep standards, temperatures, history and versions. Intentional omissions remain explicit.');

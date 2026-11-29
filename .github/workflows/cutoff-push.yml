@@ -13,6 +13,11 @@ on:
   schedule:
     - cron: '*/10 * * * *'
   workflow_dispatch:
+    inputs:
+      prep_chart_only:
+        description: Refresh the Prep category report only
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -52,17 +57,38 @@ jobs:
           cache: npm
           cache-dependency-path: scripts/package-lock.json
       - name: This venue's own project
+        id: guard
         env:
           VENUE: ${{ matrix.venue.id }}
           VENUE_PROJECT: ${{ vars.VENUE_PROJECT }}
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
         run: node scripts/venues.cjs guard "$VENUE"
       - name: Install
+        id: install
         working-directory: scripts
         run: npm ci --no-audit --no-fund
       - name: Send
+        if: ${{ !inputs.prep_chart_only }}
         working-directory: scripts
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
           KITCHEN_PIN: ${{ secrets.KITCHEN_PIN }}
         run: node cutoff-push.mjs
+      - name: Match food categories on today's Prep
+        if: ${{ !cancelled() && steps.guard.outcome == 'success' && steps.install.outcome == 'success' && matrix.venue.prepChart }}
+        working-directory: scripts
+        env:
+          VENUE: ${{ matrix.venue.id }}
+          VENUE_PROJECT: ${{ vars.VENUE_PROJECT }}
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          KITCHEN_PIN: ${{ secrets.KITCHEN_PIN }}
+        run: node match-live-prep.mjs
+      - name: Reconcile function orders from older installed books
+        if: ${{ !cancelled() && !inputs.prep_chart_only && steps.guard.outcome == 'success' && steps.install.outcome == 'success' }}
+        working-directory: scripts
+        env:
+          VENUE: ${{ matrix.venue.id }}
+          VENUE_PROJECT: ${{ vars.VENUE_PROJECT }}
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          KITCHEN_PIN: ${{ secrets.KITCHEN_PIN }}
+        run: node function-order-receipts.mjs

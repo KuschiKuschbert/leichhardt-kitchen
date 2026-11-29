@@ -276,6 +276,230 @@
     return { suggestions: suggestions, review: review };
   }
 
+  // Weekly rows are still the authoritative totals. Retain detail only if every nonzero
+  // sale is accounted for, even when names occur more than once in the export.
+  function validateDays(report, days) { return checkedDays(validateReport(report), days); }
+
+  function checkedDays(report, days) {
+    if (!Array.isArray(days) || days.length > 7 * MAX_ROWS) invalid('days', 'Use up to seven days of sales detail.');
+    if (!days.length) return [];
+    var products = new Map(), amounts = new Map();
+    report.rows.forEach(function (row) {
+      products.set(nameKey(row.name), { name: row.name, qty: row.qty, dated: 0 });
+    });
+    for (var row of days) {
+      fields(row, ['date', 'name', 'qty'], 'dated sales row');
+      if (!Number.isFinite(dateValue(row.date)) || row.date < report.start || row.date > report.end) {
+        invalid('days', 'A trading date is outside the confirmed sales week.');
+      }
+      var name = nameKey(cleanName(row.name)), product = products.get(name);
+      if (!product || !Number.isFinite(row.qty) || row.qty < 0 || row.qty > MAX_SALES) {
+        invalid('days', 'Check the product names and quantities in the daily detail.');
+      }
+      var dayKey = row.date + ':' + name;
+      if (!amounts.has(dayKey)) amounts.set(dayKey, { date: row.date, name: product.name, qty: 0 });
+      amounts.get(dayKey).qty += row.qty;
+      product.dated += row.qty;
+    }
+    products.forEach(function (product) {
+      if (!sameAmount(product.dated, product.qty)) invalid('days', 'Daily quantities must add up to the weekly sales for ' + product.name + '.');
+    });
+    return sortedKeys(amounts).map(function (key) { return amounts.get(key); });
+  }
+
+  function emptyForecast(reason) {
+    return { amount: null, unit: '', orderUnit: '', perOrder: null, weekly: null,
+      weeks: 0, datedWeeks: 0, dates: [], source: 'none', reason: reason };
+  }
+
+  // A pack link may use pieces, grams or a chef-defined unit. Never translate differently
+  // sized pre-cut items by label, or count one confirmed part of a stale multi-part dish.
+  function planningPortions(links, catalogue, sid, iid) {
+    checkLinkList(links);
+    var wanted = itemKey(cleanId(sid), cleanId(iid)), items = catalogueItems(catalogue);
+    var byName = new Map(), wantedNames = new Set(), factors = new Map();
+    for (var link of links) {
+      if (!link || typeof link.name !== 'string') continue;
+      var name = nameKey(link.name);
+      if (!byName.has(name)) byName.set(name, []);
+      byName.get(name).push(link);
+      if (Array.isArray(link.parts) && link.parts.some(function (part) { return part && part.sid === sid && part.iid === iid; })) {
+        wantedNames.add(name);
+      }
+    }
+    if (!wantedNames.size) return { reason: 'Confirm a sales link for this supplier item first.' };
+    var entries = sortedKeys(byName).map(function (name) { return inspectRow({ name: name, qty: 1 }, byName, items); });
+    var reasons = new Map();
+    quantityBuckets(entries).forEach(function (uses, key) {
+      if (conflicting(uses)) reasons.set(key, 'Sales links disagree on a supplier item’s unit or conversion.');
+    });
+    holdAffected(entries, reasons);
+    var first = null;
+    for (var entry of entries) {
+      if (!wantedNames.has(entry.row.name)) continue;
+      if (entry.reason) return { reason: entry.reason };
+      var part = entry.uses.find(function (use) { return use.key === wanted; }).part;
+      if (!first) first = part;
+      var quantity = C.convert(part.amount, part.unit, first.unit);
+      var perOrder = C.convert(part.perOrder, part.unit, first.unit);
+      if (quantity === null || perOrder === null || !sameAmount(first.perOrder, perOrder)) {
+        return { reason: 'Confirm a common portion unit and pack conversion for this item.' };
+      }
+      factors.set(entry.row.name, quantity);
+    }
+    return { factors: factors, unit: first.unit, orderUnit: first.orderUnit, perOrder: first.perOrder };
+  }
+
+  function measured(amount) { return Number.isFinite(amount) && amount >= 0 && amount < MAX_AMOUNT; }
+
+  // Validate and index an opt-in read once. The opaque snapshot has no private fields to
+  // persist, and expires with the planner. Raw arrays still work for one-off callers.
+  var historySnapshots = new WeakMap();
+  function prepareHistory(weeks) {
+    if (historySnapshots.has(weeks)) return weeks;
+    if (!Array.isArray(weeks)) invalid('weeks', 'Check the approved planning weeks.');
+    var byStart = new Map();
+    for (var week of weeks) {
+      var report = validateReport(week.report), totals = new Map(), days = new Map();
+      report.rows.forEach(function (row) { totals.set(nameKey(row.name), row.qty); });
+      for (var row of checkedDays(report, week.days || [])) {
+        var weekday = new Date(dateValue(row.date)).getUTCDay();
+        if (!days.has(weekday)) days.set(weekday, new Map());
+        days.get(weekday).set(nameKey(row.name), row.qty);
+      }
+      byStart.set(report.start, { start: report.start, end: report.end, totals: totals, days: days });
+    }
+    var snapshot = Object.freeze({});
+    historySnapshots.set(snapshot, sortedKeys(byStart).map(function (start) { return byStart.get(start); }));
+    return snapshot;
+  }
+
+  function itemTotal(counts, factors) {
+    var total = null; // Keep a missing item distinct from an explicit zero.
+    factors.forEach(function (factor, name) {
+      if (counts.has(name)) total = (total || 0) + counts.get(name) * factor;
+    });
+    return total;
+  }
+
+  function sampleForecast(weeks, factors, start, end) {
+    var result = emptyForecast('No earlier approved sales week contains this item.');
+    var from = dateValue(start), until = dateValue(end);
+    if (!Number.isFinite(from) || !Number.isFinite(until) || until < from || until - from > 365 * DAY_MS) {
+      result.reason = 'Choose a planning period of one to 366 days.';
+      return result;
+    }
+    // A corrected week supersedes its predecessor. Overlapping periods from different
+    // uploads must be resolved before their days can count as independent history.
+    var periods = historySnapshots.get(prepareHistory(weeks));
+    var lastEnd = '', sum = 0, samples = new Map(), neededWeekdays = new Set();
+    for (var dateMs = from; dateMs <= until && neededWeekdays.size < 7; dateMs += DAY_MS) {
+      neededWeekdays.add(new Date(dateMs).getUTCDay());
+    }
+    for (var period of periods) {
+      if (period.end >= start) continue;
+      if (lastEnd >= period.start) return emptyForecast('Two approved weeks overlap. Check their trading dates.');
+      lastEnd = period.end;
+      var weekly = itemTotal(period.totals, factors);
+      if (weekly === null) continue;
+      result.weeks++;
+      sum += weekly;
+      var contributed = false;
+      period.days.forEach(function (counts, weekday) {
+        if (!neededWeekdays.has(weekday)) return;
+        // A zero is evidence only on a trading date actually present in a reconciled export.
+        var amount = itemTotal(counts, factors) || 0;
+        if (!samples.has(weekday)) samples.set(weekday, { count: 0, total: 0 });
+        var sample = samples.get(weekday);
+        sample.count++;
+        sample.total += amount;
+        contributed = true;
+      });
+      if (contributed) result.datedWeeks++;
+    }
+    if (!result.weeks) return result;
+    result.weekly = sum / result.weeks;
+    result.source = 'weekly';
+    var horizon = [], total = 0;
+    for (var when = from; when <= until; when += DAY_MS) {
+      var calendar = new Date(when), sample = samples.get(calendar.getUTCDay());
+      if (!sample) {
+        result.reason = 'Weekly demand is available. Enter an expected count for this period, or import matching trading dates.';
+        return result;
+      }
+      var amount = sample.total / sample.count;
+      horizon.push({ date: calendar.toISOString().slice(0, 10), amount: amount });
+      total += amount;
+    }
+    result.amount = total;
+    result.dates = horizon;
+    result.source = 'daily';
+    result.reason = 'Average sales for the matching weekdays in approved reports.';
+    return result;
+  }
+
+  function productForecast(weeks, productName, start, end) {
+    var name = nameKey(cleanName(productName));
+    var result = sampleForecast(weeks, new Map([[name, 1]]), start, end);
+    result.unit = 'pieces';
+    return result;
+  }
+
+  function forecast(weeks, links, catalogue, options) {
+    var portions = planningPortions(links, catalogue, options.sid, options.iid);
+    if (portions.reason) return emptyForecast(portions.reason);
+    var result = sampleForecast(weeks, portions.factors, options.start, options.end);
+    result.unit = portions.unit;
+    result.perOrder = portions.perOrder;
+    result.orderUnit = portions.orderUnit;
+    if (options.allocation != null && result.weeks) {
+      if (!measured(options.allocation)) invalid('allocation', 'Enter an expected quantity from zero to below 100,000.');
+      result.amount = options.allocation;
+      result.source = 'allocation';
+      result.dates = [];
+      result.reason = 'Chef-entered demand for the selected period.';
+    }
+    return result;
+  }
+
+  function quantityInUnit(value, unit) {
+    if (measured(value)) return value;
+    if (!value || !measured(value.amount)) return null;
+    return C.convert(value.amount, value.unit, unit);
+  }
+
+  function roundedTopUp(amount, unit, reason) {
+    var scale = ['g', 'kg', 'ml', 'L'].indexOf(unit) >= 0 ? 1000 : 1;
+    var steps = amount * scale;
+    var rounded = Math.ceil(steps - steps * Number.EPSILON * 8) / scale;
+    if (!measured(rounded)) return null;
+    var qty = rounded + ' ' + unit;
+    if (rounded > 0 && !C.parseQuantity(qty)) return null;
+    if (rounded !== amount && !sameAmount(rounded, amount)) reason += ' Rounded up to ' + qty + '.';
+    return { amount: rounded, unit: unit, qty: qty, reason: reason };
+  }
+
+  function prepTopUp(demand, onHand, minimum) {
+    if (!demand || !Number.isFinite(demand.amount) || demand.amount < 0 || !demand.unit) return null;
+    var usable = quantityInUnit(onHand, demand.unit);
+    var floor = quantityInUnit(minimum === undefined ? 0 : minimum, demand.unit);
+    if (usable === null || floor === null) return null;
+    var target = Math.max(demand.amount, floor);
+    var reason = 'Target ' + displayAmount(target, demand.unit) + ', usable ' + displayAmount(usable, demand.unit) + '.';
+    return roundedTopUp(Math.max(0, target - usable), demand.unit, reason);
+  }
+
+  function orderTopUp(demand, onHand, dueIn) {
+    if (!demand || !Number.isFinite(demand.amount) || demand.amount < 0 || !(demand.perOrder > 0) || !demand.orderUnit) return null;
+    var usable = quantityInUnit(onHand, demand.unit), incoming = quantityInUnit(dueIn, demand.unit);
+    if (usable === null || incoming === null) return null;
+    var need = Math.max(0, demand.amount - usable - incoming);
+    var reason = 'Demand ' + displayAmount(demand.amount, demand.unit) + ', usable ' + displayAmount(usable, demand.unit)
+      + ', due in ' + displayAmount(incoming, demand.unit) + '. Each order unit contains ' + displayAmount(demand.perOrder, demand.unit) + '.';
+    return roundedTopUp(need / demand.perOrder, demand.orderUnit, reason);
+  }
+
   return { API: 1, nameKey: nameKey, itemKey: itemKey, catalogKey: catalogKey, validateReport: validateReport,
-    validateLink: validateLink, validateSales: validateSales, suggest: suggest };
+    validateLink: validateLink, validateSales: validateSales, suggest: suggest, validateDays: validateDays,
+    prepareHistory: prepareHistory, productForecast: productForecast, forecast: forecast, prepTopUp: prepTopUp, orderTopUp: orderTopUp };
 });

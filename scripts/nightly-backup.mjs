@@ -26,6 +26,7 @@
   Nov 2026), so it is in the next night's backup. BACKUP_NOW (milliseconds) sets the time for the emulator check only.
 */
 import { initializeApp, cert } from 'firebase-admin/app';
+import Expiry from '../js/food-expiry.js';
 import { getFirestore } from 'firebase-admin/firestore';
 import { writeFileSync, readFileSync } from 'fs';
 
@@ -88,12 +89,28 @@ for (const [index, section] of ['coolingCurrent', 'coolingRecorded'].entries()) 
 for (const name of ['activity', 'sections', 'learned', 'ordlearned', 'learnlog', 'summary', 'analysis', 'analysisDaily', 'references', 'training', 'proofHistory', 'dashwatch', 'misses', 'views', 'guides', 'mail', 'mailstat', 'drinks', 'shifts', 'daily', 'todos', 'team', 'cutdone', 'transferOpen']) { out[name] = await all(name); reads += out[name].length; }
 // All prep standards, including archived records. Always current, independent of the dated window and reuse.
 out.prepStandards = await all('prepStandards'); reads += Math.max(1, out.prepStandards.length);
+// Every open tub, even a frozen batch from months ago, plus every outcome recorded during the window.
+// Two single-field queries avoid repeatedly reading older terminal history. An open tub can appear in both.
+const expiryFrom = shift(today, -(DAYS - 1));
+const expiryRows = new Map();
+for (const query of [K.collection('expiryBatches').where('open', '==', true),
+  K.collection('expiryBatches').where('at', '>=', Date.parse(expiryFrom + 'T00:00:00+10:00'))]) {
+  const snap = await query.get();
+  reads += Math.max(1, snap.size);
+  for (const b of grab(snap)) {
+    const prior = expiryRows.get(b.id);
+    if (!prior || b.v >= prior.v) expiryRows.set(b.id, b);
+  }
+}
+out.expiryBatches = [...expiryRows.values()].sort((a, b) => a.id.localeCompare(b.id));
 // One day range query, only the backup window. No separate read for each delivery day.
 out.deliveries = grab(await K.collection('deliveries').where('day', '>=', shift(today, -(DAYS - 1))).where('day', '<=', today).get());
 reads += Math.max(1, out.deliveries.length);
 // Nightly only: retain every schedule revision, including ones closed before the backup window, so the original
 // task wording and revision links survive. One completion range query costs one read per record (or one if empty).
 out.cleaningTasks = await all('cleaningTasks'); reads += Math.max(1, out.cleaningTasks.length);
+// The cleaning weights (26 Nov 2026): one record, read whole every night. One read.
+out.cleaningPlan = await all('cleaningPlan'); reads += Math.max(1, out.cleaningPlan.length);
 out.cleaningDone = grab(await K.collection('cleaningDone').where('day', '>=', shift(today, -(DAYS - 1))).where('day', '<=', today).get());
 reads += Math.max(1, out.cleaningDone.length);
 // One additional dated query keeps the immutable action trail beside each included occurrence.
@@ -115,10 +132,17 @@ reads += out.suppliers.length + out.supplierlinks.length;
 // The latest private sales report and mapping take one named read per backup, including when absent.
 const sales = await K.collection('suppliersales').doc('weekly').get(); reads++;
 out.supplierSales = sales.exists ? plain(sales.data()) : null;
+// Every saved sales week remains part of the private backup, including corrections outside the dated window.
+// One query nightly, one read per week or one for an empty collection.
+out.supplierSalesWeeks = await all('supplierSalesWeeks'); reads += Math.max(1, out.supplierSalesWeeks.length);
+// Server backup only. One nightly query reads one document per personal reminder (one read when empty).
+out.salesreminders = await all('salesreminders'); reads += Math.max(1, out.salesreminders.length);
 // function bookings (21 Oct 2026), their earlier versions and the booking contacts
 out.functions = await all('functions'); out.functionsHist = await subs(out.functions, 'functions', 'hist'); out.fncontact = await all('fncontact'); out.fnsent = await all('fnsent');
 // who said Got it to a function on Home (fnseen, 10 Nov 2026)
 out.fnseen = await all('fnseen');
+// A booking's ingredient ticks may still matter after its order day. Read every ledger once per nightly backup.
+out.fnorders = await all('fnorders'); reads += Math.max(1, out.fnorders.length);
 reads += out.functions.length + out.fncontact.length + out.fnsent.length + out.fnseen.length;
 reads += out.book.length + out.recipes.length + out.drawings.length;
 out.pins = (await all('pinset')).map(x => ({ id: x.id, name: x.name, setAt: x.setAt }));
@@ -169,6 +193,25 @@ for (let k = 1; k <= AHEAD; k++) {
   const d = shift(today, k), items = await K.collection('days').doc(d).collection('items').get();
   reads += Math.max(1, items.size);
   if (items.size) { out.days[d] = grab(items); planned += items.size; }
+}
+// Fetch distinct linked lines outside the full day window only, scoped to this kitchen. An archived
+// day's small selection of linked lines is not a full day and never becomes eligible for day reuse.
+const links = new Map();
+for (const b of out.expiryBatches) for (const link of Expiry.linkedLines(b)) {
+  if (link.day >= expiryFrom && link.day <= (link.group === 'days' ? shift(today, AHEAD) : today)) continue;
+  const ref = K.collection(link.group).doc(link.day).collection(link.group === 'days' ? 'items' : 'lines').doc(link.id);
+  links.set(ref.path, { ...link, ref });
+}
+const outside = [...links.values()];
+for (let offset = 0; offset < outside.length; offset += 100) {
+  const chunk = outside.slice(offset, offset + 100);
+  const result = await db.getAll(...chunk.map(link => link.ref));
+  reads += chunk.length;
+  for (const [i, snap] of result.entries()) {
+    if (!snap.exists) continue; // A retired plan may be absent. Never invent a linked record.
+    const { group, day: date } = chunk[i];
+    (out[group][date] ||= []).push({ ...plain(snap.data()), id: snap.id });
+  }
 }
 writeFileSync(OUT, JSON.stringify(out, null, 1), { mode: 0o600, flag: 'wx' });
 console.log(taken ? taken + ' older days taken from the last backup (' + reads + ' reads).' : 'Every day read (' + reads + ' reads)' + (prev ? '' : ', no earlier backup to take older days from') + '.');

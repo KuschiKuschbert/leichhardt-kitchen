@@ -2,6 +2,17 @@
 
 Chosen 22 November 2026 and built. Checked with made-up data. Leichhardt's rules were published first and passed the live Lock probe before the book changed.
 
+## File uploads and personal reminders
+
+Open the chef hat, select your panel and open **Kitchen → File uploads**. In **Admin → Kitchen**, choose **Overview**. File uploads sits beside the first section heading. Find also recognises job names such as upload, sales, roster and catalogue.
+
+- Weekly sales opens Supplier order. A head chef or verified admin reviews and publishes the POS file. A sous chef can check the latest approved report and give the export to the head chef or admin.
+- Supplier catalogue opens the existing JSON importer for the head chef or admin. Weekly roster opens the admin’s Humanforce CSV importer inside Team → Today's team. **Other file types** gives directions for guide pages and drawing-library pieces, which need a guide or drawing.
+- The sales pilot controls sales and reminder availability. **My sales reminder** belongs to the signed-in person at that kitchen. Turn it on, choose a weekday and Queensland time, then save. A new preference starts off. An opted-in person sees a due action in their private panel when they open Admin Inbox or the chef Dashboard.
+- The reporting week runs Sunday to Saturday. Each Sunday starts a new reminder cycle for the seven completed days ending the day before. Once the selected weekday and time arrive, the app checks the dates on the accepted report. The cue clears for everyone with that expected week when their panel next checks the confirmed report. Choosing a file, changing a product link or handing a report to another person does not publish it. An unavailable check leaves the status unknown. The 04:00 device lock is independent of the weekly schedule.
+
+[Screenshots from the implemented app](weekly-sales-reminders-options/room-proposal.md#implemented-app) · [File types and role access](weekly-sales-reminders-options/upload-inventory.md)
+
 ## The Sunday job
 
 1. Open **Chef hat → Supplier order** and choose **Import sales report**.
@@ -79,7 +90,7 @@ Who can do what, checked by the server in the venue's own kitchen:
 
 Shared screens use the normal lock and handover. A report under review, a pending action or an answer from an earlier session stays with that session. [Private access](private-kitchen-access.md#access-contract), [device sessions](device-sessions.md#the-daily-boundary-and-work-in-progress)
 
-Reads: one document, read only when Supplier order asks for it. Nothing at startup, no listeners, no per-item reads, no polling, no copy kept in the browser. A publish or link change checks the revision in a transaction, then writes once. The same retry twice changes nothing. A clash with a newer revision asks for a reload and a fresh review. The document is in the private backups and the kitchen PIN copy. [Firestore usage](firestore-usage.md#supplier-sales-suggestions-22-november-2026)
+Supplier order reads this document when requested. The private panel also checks it when a personal weekly reminder comes due. Nothing at startup, no listeners, no per-item reads, no polling, no copy kept in the browser. A publish or link change checks the revision in a transaction, then writes once. The same retry twice changes nothing. A clash with a newer revision asks for a reload and a fresh review. The document is in the private backups and the kitchen PIN copy. [Firestore usage](firestore-usage.md#supplier-sales-suggestions-22-november-2026)
 
 ## Verification and release
 
@@ -90,3 +101,25 @@ Reads: one document, read only when Supplier order asks for it. Nothing at start
 - The first real Sunday report: check the export shape, the venue, the protein links and conversions. Compare the time and the orders with the workbook before the trial grows. Real supplier data only in the signed-in workspace.
 
 Rollback: revert the client change to take the sales controls off. Keep the snapshot private, and keep the supplier catalogue, drafts and recorded orders working.
+
+## Try sales planning
+
+The head chef approved a trial on 29 November 2026. In **Chef hat → Supplier order**, open **Sales links** or the weekly import review and choose **Try sales planning**. Turn it on for each session in which a new week should join the planning history. A chef can include the existing approved weekly totals. Import the original dated export in the trial to add trading dates for that week.
+
+**Set up pre-cut items.** In Sales links, choose the purchased cut and size by its supplier catalogue item. For a dish using one pre-cut steak, confirm one piece per sale and the number of pieces in its order unit. Separate purchased sizes need distinct catalogue items. Multiple dishes can use the same purchased item. Confirm each link against the dish and current supplier pack. An existing weight-based link continues to mean weight until a chef changes it.
+
+**Order for the next delivery.** Open **Plan order or prep** on the linked supplier row, choose the last service day to cover and check the expected demand. Enter usable stock and confirmed incoming stock available in time. The planner subtracts both before rounding to the supplier’s order unit. Use **Use in draft** to transfer the amount. A typed figure has the usual Keep and Replace controls. Placing and recording the order remain separate chef actions.
+
+**Get ready for tomorrow.** On the same row choose **Tomorrow’s prep**, choose the kitchen section, check the item and count what will still be usable. The target is the greater of expected demand and the section minimum. The suggestion is the shortfall, with a floor of zero. **Review in Prep** opens the ordinary editable Add sheet. The admin can plan tomorrow on the normal dated list. A chef with Add permission can use the existing night list once it has started. Only the ordinary confirmed prep task reaches staff.
+
+**Make a recipe component.** In Sales links choose **Plan recipe prep**. Select each POS product, the actual dish and its fixed linked ingredient, then choose **Include dish**. The same prepared component can serve several dishes. The calculation uses their combined demand, the chosen section minimum and the amount still usable. It shows the recipe yield for reference. Dish selections in this form last for the current planner session. Check them again when the kitchen changes a recipe. Costing choices, alternatives and unclear portions require chef review.
+
+**How the estimate works.** The trial reads up to eight recent approved planning weeks. Dated rows must reconcile to the weekly report. A weekday estimate uses matching recorded trading days. If a necessary day has no evidence, enter expected demand for that service or period. A weekly total alone cannot establish tomorrow’s sales. Missing items across an entire week provide no observation. Figures describe sales while the product was available; a sell-out or function may warrant a chef adjustment. Wastage remains available through the existing log.
+
+**Storage and recovery.** The ordinary weekly report and links keep their original format and access roles. Each enrolled week has a separate private document in `supplierSalesWeeks` keyed by starting date. Re-importing the same week replaces its figures. Changing totals without supplying a day breakdown clears its prior day figures. Old apps can continue publishing the original weekly document. A current app reconciles an observed older-client correction with the archive. If an old app corrects and then replaces a week again before any current app observes it, the archive retains its last verified copy.
+
+There is no new startup read or listener. Opening planning reads up to eight saved weeks. Selecting a section for Prep reads its active standards. Publishing a changed ordinary report can recheck the incoming and outgoing dated documents. An enrolled report checks overlapping periods and its revision, then saves the weekly report and history atomically. Manual and nightly backup include the enrolled weeks. Publish the additive rules before enabling the trial in the live client. Older rules still support ordinary report publishing; trial history requires the new rules.
+
+**First kitchen check.** Compare one pre-cut item against the supplier sheet at the next order and compare tomorrow’s suggested portion count with the physical count. Keep a note of an early sell-out or excess production. The test suite uses synthetic reports, supplier links and stock counts.
+
+**Workflow check.** The opt-in reuses the inline supplier control and the dated Prep Add sheet chosen for the kitchen. A synthetic full-app comparison found the same complete supplier rows and visible To order fields before the change, with the trial off and with the trial on and Sales links folded. At 390 × 844 those counts were 0 and 1. At 768 × 1024 they were 2 and 2. At 1280 × 900 they were 1 and 2. At 1920 × 1080 they were 3 and 3. The ordinary field is still one tap. A browser test followed twelve expected flank sales and 160 g of usable Cowboy Butter through to an editable 800 g suggestion on tomorrow’s sheet.

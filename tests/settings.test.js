@@ -9,6 +9,19 @@ const groups = p => p.evaluate(() => [...document.querySelectorAll('.st-grp .st-
 const rows = p => p.evaluate(() => [...document.querySelectorAll('.st-row')].map(e => e.getAttribute('data-row')));
 const value = (p, id) => p.evaluate(i => { const v = document.querySelector('[data-row="' + i + '"] .st-v'); return v ? v.textContent : null; }, id);
 const caps = p => p.evaluate(() => [...document.querySelectorAll('.st-caps li')].map(e => e.textContent));
+const versionColours = (p, ready) => p.evaluate(ready => {
+  const header = document.querySelector('#st-h-version'), value = header.querySelector('.st-v span');
+  const sample = document.createElement('span');
+  sample.style.color = ready ? 'var(--small-ink)' : 'var(--done-ink)';
+  sample.style.backgroundColor = 'var(--hit)';
+  header.appendChild(sample);
+  const headerColour = getComputedStyle(header).backgroundColor;
+  const background = headerColour === 'rgba(0, 0, 0, 0)' ? getComputedStyle(header.parentElement).backgroundColor : headerColour;
+  const matches = getComputedStyle(value).color === getComputedStyle(sample).color &&
+    (background === getComputedStyle(sample).backgroundColor) === ready;
+  sample.remove();
+  return matches;
+}, ready);
 
 (async () => {
   const b = await L.start();
@@ -41,18 +54,34 @@ const caps = p => p.evaluate(() => [...document.querySelectorAll('.st-caps li')]
   ok(p.errors.length === 0, 'staff: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 
-  // A new version known (silent updates, 13 Nov 2026): no band offers it, so the Settings button says Update now and
-  // a tap starts the update straight away, with the band saying what it does (or the book reloads)
+  // A release arrives with Version folded. A later release is found from its changed stamp while Settings is closed.
   p = await L.open(b, '#/settings', { who: 'ann', wait: 1500 });
-  await L.setRow(p, 'version');
-  await p.clock.fastForward(10000);
+  await L.waitFor(p, () => document.querySelector('#st-h-version .st-v')?.textContent === 'Up to date');
+  ok(await versionColours(p, false), 'the current copy has a green Version value on its normal row');
+  await p.locator('#st-h-text').focus();
   await p.evaluate(() => navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: 'lk-new' })));
-  await L.waitFor(p, () => /Update now/.test((document.querySelector('[data-act="updcheck"]') || {}).textContent || ''), null, 5000).catch(() => {});
-  ok(await L.txt(p, '[data-act="updcheck"]') === 'Update now' && await value(p, 'version') === 'Update ready' && !(await p.$('.upd-bar.is-on')), 'a new version known: the button says Update now, the row Update ready, and no band shows');
-  await p.evaluate(() => { window.__mark = 1; });
-  await p.click('[data-act="updcheck"]');
-  const started = await L.waitFor(p, () => window.__mark !== 1 || /Checking the signal|Updating/.test((document.querySelector('.upd-bar.is-on') || {}).textContent || ''), null, 5000).then(() => true, () => false);
-  ok(started, 'Update now in Settings starts the update: the band says Checking the signal... or the book reloads');
+  ok(await value(p, 'version') === 'Update ready' && await p.locator('#st-b-version').isHidden() && await versionColours(p, true),
+    'an update highlights the folded Version row in orange and says Update ready');
+  ok(await p.getByText('Update ready', { exact: true }).count() === 1 && !await p.getByRole('button', { name: 'Update now', exact: true }).count() &&
+    await p.evaluate(() => document.activeElement.id === 'st-h-text' && !document.querySelector('.upd-bar.is-on')),
+    'the folded row shows the update once, keeps keyboard focus and adds no separate action or floating band');
+  await L.setRow(p, 'version');
+  const updateButton = p.locator('#st-b-version').getByRole('button', { name: 'Update now', exact: true });
+  await Promise.all([p.waitForEvent('load'), updateButton.click()]);
+  await L.waitFor(p, () => document.querySelector('#st-h-version .st-v')?.textContent === 'Up to date');
+  ok(await versionColours(p, false) && await L.txt(p, '[data-act="updcheck"]') === 'Check for an update',
+    'Update now in Version reloads the book and clears the highlight');
+
+  await p.click('.st-head [data-act="done"]');
+  await p.locator('#st-h-version').waitFor({ state: 'detached' });
+  await p.route(u => u.href === L.BASE + 'index.html', r => r.request().method() === 'HEAD' ?
+    r.fulfill({ status: 200, headers: { etag: '"next-settings-release"' } }) : r.fallback());
+  await p.evaluate(() => LK_UPDATE.check());
+  ok(!(await p.$('.upd-bar.is-on')), 'finding the next release on another page stays silent');
+  await p.evaluate(() => { location.hash = '#/settings'; });
+  await p.locator('#st-h-version').waitFor();
+  ok(await value(p, 'version') === 'Update ready' && await versionColours(p, true) && await L.txt(p, '[data-act="updcheck"]') === 'Update now',
+    'returning to Settings highlights the next known release and offers Update now inside Version');
   await p.context().close();
 
   // Sous chef: their permissions and the cut-off pushes on this phone
@@ -78,15 +107,24 @@ const caps = p => p.evaluate(() => [...document.querySelectorAll('.st-caps li')]
   const headCan = await caps(p);
   ok(headCan.indexOf('Admin panel on this device') >= 0 && headCan.indexOf('Manage staff') < 0, 'head chef: Admin panel on this device, no Manage staff (' + headCan + ')');
   ok(/You set what everyone else can do in People/.test(await L.txt(p, '#st-b-can')), 'head chef: says where everyone\'s permissions are set');
-  ok(JSON.stringify(await groups(p)) === JSON.stringify(['You', 'This phone', 'Notifications', 'The kitchen', 'About and help']), 'head chef: The kitchen, no Team (' + (await groups(p)) + ')');
+  ok(JSON.stringify(await groups(p)) === JSON.stringify(['You', 'This phone', 'Notifications', 'Venue', 'About and help']), 'head chef: The kitchen, no Team (' + (await groups(p)) + ')');
   ok(await value(p, 'k-people') === '4 people, 1 sous chef' && await value(p, 'k-sound') === 'Pass bell' && await value(p, 'k-mail') === 'Off', 'head chef: the kitchen rows say what each is set to');
   await p.fill('#st-find', 'sound'); await L.settle(p, 400);
   const found = await p.evaluate(() => [...document.querySelectorAll('.st-row')].filter(r => !r.hidden).map(r => r.getAttribute('data-row')));
   ok(JSON.stringify(found) === JSON.stringify(['k-sound']), 'Find a setting: "sound" leaves the kitchen\'s ping sound row (' + found + ')');
   ok(await p.evaluate(() => [...document.querySelectorAll('.st-grp')].filter(g => !g.hidden).length) === 1, 'Find a setting: groups with nothing found go');
+  await p.fill('#st-find', 'Update ready');
+  await L.waitFor(p, () => document.querySelector('.st-none').textContent.includes('Update ready'));
+  ok(await p.locator('#st-h-version').isHidden(), 'searching for Update ready hides Version while the copy is current');
+  await p.evaluate(() => navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: 'lk-new' })));
+  ok(await p.locator('#st-h-version').isVisible() && await versionColours(p, true) &&
+    await p.evaluate(() => document.activeElement.id === 'st-find'),
+    'a new release appears in the matching search and leaves focus in the search field');
   await p.fill('#st-find', 'zzzz'); await L.settle(p, 400);
   ok(/No setting matches/.test(await L.txt(p, '.st-none')), 'Find a setting: says when nothing matches');
   await p.fill('#st-find', ''); await p.click('.ux-search-clear').catch(() => {}); await L.settle(p, 400);
+  ok(await p.locator('[data-row="venue"]').isVisible() && await p.locator('[data-row="k-sound"]').isHidden(), 'clearing search restores the single Venue entry');
+  await p.fill('#st-find', 'sound');
   await p.click('[data-row="k-sound"] .st-btn'); await L.settle(p, 800);
   ok(await p.evaluate(() => location.hash) === '#/admin' && await p.evaluate(() => localStorage.getItem('lk.prep.atab')) === 'notes', 'head chef: Ping sound for every phone opens the admin Shift pings page');
   ok(p.errors.length === 0, 'head chef: no page errors ' + p.errors.join(' | '));

@@ -29,8 +29,14 @@ function past(n) { const d = new Date(); d.setDate(d.getDate() - n); return L.ym
   await L.settle(p, 3600);
   ok(await p.$('#nbr-i5') === null, 'tick: line leaves after 3.5 seconds');
 
-  // quick add from Handy: toast with Undo
-  await p.evaluate(() => { const b = [...document.querySelectorAll('[data-p="quick"]')].find(x => /Mise onions/.test(x.textContent)); b.scrollIntoView(); b.click(); });
+  // On a phone the cook uses Add a line, then sees the same named receipt after closing the sheet.
+  await L.pLog(p);
+  const sheet = p.locator('.p-sheet');
+  await sheet.getByRole('button', { name: /^Add Mise onions / }).click();
+  const receipt = sheet.locator('.just-l').filter({ hasText: 'Mise onions' });
+  await receipt.getByRole('button', { name: 'Undo Mise onions' }).waitFor();
+  ok(/to Larder/.test(await receipt.innerText()), 'phone: the Quick add receipt names its destination');
+  await sheet.locator('[data-p="p-log-close"].sheet-x').click();
   await L.settle(p, 300);
   // since 5 Nov 2026 the slip names the line and where it went (docs/action-feedback.md)
   ok(/^Added Mise onions to Larder\s*Undo/.test((await txt(p, '.p-toast') || '').trim()), 'one tap add: names the line and where it went (' + await txt(p, '.p-toast') + ')');

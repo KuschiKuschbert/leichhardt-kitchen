@@ -2,9 +2,36 @@
 
 ## Status
 
+The head chef chose [one combined order on Orders](#one-combined-order-on-orders) on 29 November 2026. The 18 November decision below records the earlier design.
+
 18 November 2026. Council round 1: **Build smaller, 5 of 5.** Round 2: A first with all six reviewers (44 of 60; B 23, C 23). **Recommended: A + B's shared-order totals (the combined preview).** **Chosen 18 Nov 2026: the head chef said "Build the mix". Built** (see Chosen and Built at the end).
 
 [Proposal and evidence packet](proposal.md) · [Capture script](capture.cjs) · [Measurements and sums](measurements.json)
+
+## One combined order on Orders
+
+**Chosen 29 November 2026.** Four function rows could each open the same 32-item list. The council’s first round was **Build smaller, 5 of 5**. The two designs compared in the second round put the ingredient first or the booking first. An itemised list per booking makes a single function easy to check, but the cook has to find and add the same item across lists before buying. The head chef chose one combined list with the dated booking detail inside it.
+
+- Show each ingredient once with its outstanding quantity. For example, if two bookings need 20 and 30 party pies, the buying line shows 50. Tick the first booking’s 20 and the line shows 30 still to order. Tick the ingredient to cover all its outstanding bookings. Show the service date beside the name, including when two bookings share a name.
+- Keep ordinary kitchen requests easy to reach and independently tickable. If a request matches a function ingredient, its quantity stays on its own line. Keep stocked sauces and dips under **Check you have** and house recipes under **Made here, on Prep**. Keep ranges and unknown amounts as given on the platter cards.
+- Keep the booking’s order deadline distinct from its service date. Leave changed, cancelled and restored order notices available for checking against what was bought. A booking that is already ordered contributes no outstanding quantity.
+- A tick that is waiting for the signal says so. Confirmed purchases reduce the outstanding order on other kitchen screens and carry into the next day. A failed tick leaves the ingredient available to retry.
+
+Booking edits compare each booked platter’s recipe ID and quantity. Two quantities can change beyond the 120-character reminder without changing its total. On or before the order day the edit refreshes the reminder. After the order day it adds the usual change notice. Changing only the event time or kitchen notes leaves the order alone. The regression check is `tests/fn-order-changes.test.js`.
+
+Ingredient ticks stay under the booking ID across order days. Both backups preserve the purchased quantities and who recorded them. The isolated recovery rehearsal includes a cancelled booking with previously ordered ingredients and an older archive with no ingredient ticks. [Backup and recovery](../backup-recovery.md)
+
+### Audit of the Order today reminder
+
+**29 November 2026.** The head chef asked for a completed booking's buying reminder to clear on every screen. The booking's service notice, and any booking still needing stock, keep their place.
+
+**What went wrong.** In Chrome at 390 px, a synthetic sous chef ordered all five ingredients for two Aussie platters. The Function order sheet showed **5 / 5 ordered**. The banner on the same screen still said **Order today**. Prep, Recipes and Home did the same. The old banner used only the booking's order day (`od`) and the Queensland date. The order sheet had saved both the ingredient quantities and the completed booking stock line. A supplier sheet records what the supplier was asked for and carries no allocation to a booking. The published Functions and Orders JavaScript matched the audited commit. The reproduction used the Firebase stand-in. [Screenshot before the fix](confirmed-order-banner.png) · [Audited source](https://github.com/KuschiKuschbert/leichhardt-kitchen/tree/39a4b98d93f5731c7e783b852486927ce1940e88)
+
+**What clears it.** On the order day, completing a booking's stock in Orders records that confirmation in the same transaction as the order. Each screen hears the result through the Functions service feed it already follows. One booking leaves the list before the banner calculates its counts and short-notice priority. The full banner, folded banner, Prep strip, quiet line and Home use the same list. A partial purchase leaves its booking visible. Undo restores the affected booking. Changing the required stock, even back to a previous quantity, or moving the service date requires a fresh confirmation. A note or service-time edit keeps it. Tomorrow's notice follows the service date independently. While a screen is waiting for a verified order status, it says **Check order status**.
+
+**Already ordered.** Before release, the venue's rules publication checks today's due bookings against their dated stock rows. It recognises an older valid whole-booking tick without ingredient history. An unconfirmed line, an open correction or a tick older than the stock revision keeps the reminder open. The same reconciliation runs on the existing ten-minute job for changes from older installed copies. A newly updated book sends its own confirmation immediately. A Functions-only screen receives the result through its existing access. Buying from a supplier alone leaves booking coverage for the chef to confirm on Orders.
+
+**Verification.** Before the fix the cross-screen browser test failed seven checks. It exercises a partial purchase, two bookings sharing an ingredient, completing just one, bulk confirmation, Undo, and separate kitchen and Functions-only screens. The editor check changes the quantity twice and requires a fresh confirmation, including after a refused write. The ingredient test also buys the additional stock on an amended booking and undoes that purchase. The rules emulator covers the roles, the source order and the largest transaction. The reconciliation check covers historical orders, corrections, old-client Undo, repeat runs and concurrent updates. [Cross-screen check](../../tests/function-order-reminder.test.js) · [Ingredient checks](../../tests/fn-order-needs.test.js) · [Rules checks](../../tests/rules/function-orders.test.mjs) · [Reconciliation check](../../scripts/function-order-receipts-check.mjs)
 
 ## The ask
 

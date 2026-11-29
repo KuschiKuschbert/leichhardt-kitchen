@@ -39,7 +39,7 @@
     });
   }
   function onlineRead(promise) { return bounded(promise, READ_MS, false); }
-  var SALES_PATH = ['suppliersales', 'weekly'], SALES_MAX_BYTES = 650 * 1024;
+  var SALES_PATH = ['suppliersales', 'weekly'], SALES_WEEKS = 'supplierSalesWeeks', SALES_MAX_BYTES = 650 * 1024;
   function salesContent(report, links) {
     var sales = window.LK_SUP_SALES_CORE;
     if (!sales || !sales.validateSales) throw error('invalid', 'The sales report tools could not load. Reopen Supplier order.');
@@ -519,32 +519,124 @@
       var c = await access(), sn = await onlineRead(c.fs.getDoc(ref(c, SALES_PATH)));
       check(c.ctx); return salesRecord(sn);
     }
-    // One document read per publish attempt. The transaction checks its version even after a timeout or another save.
-    async function saveSales(expectedVersion, report, links) {
+    function salesWeek(report, days) {
+      var sales = window.LK_SUP_SALES_CORE;
+      if (!sales || !sales.validateDays) throw error('invalid', 'The weekly sales tools could not load. Reopen Supplier order.');
+      var week = { report: report, days: sales.validateDays(report, days) };
+      if (new TextEncoder().encode(JSON.stringify(week)).length > SALES_MAX_BYTES) {
+        throw error('invalid', 'This sales week has too many dated product rows to save.');
+      }
+      return week;
+    }
+    function readWeek(sn) {
+      var d = sn.data();
+      if (!d || Object.keys(d).length !== 5 || !Number.isSafeInteger(d.v) || d.v < 1 ||
+          !Number.isSafeInteger(d.at) || d.at < 0 || typeof d.by !== 'string' || !d.by || d.by.length > 80 ||
+          !d.report || d.report.start !== sn.id || !Array.isArray(d.days)) throw error('invalid', 'A saved sales week needs review.');
+      var report = window.LK_SUP_SALES_CORE.validateReport(d.report);
+      return { v: d.v, at: d.at, week: salesWeek(report, d.days) };
+    }
+    // One trial query for up to eight weeks. Reuse the loaded weekly snapshot or read it once to reconcile a
+    // correction made by an older app. Do not keep dated counts from before the correction.
+    async function loadSalesWeeks(published) {
+      var c = await access(), fs = c.fs;
+      var result = await Promise.all([
+        onlineRead(fs.getDocs(fs.query(col(c, [SALES_WEEKS]), fs.orderBy('report.start', 'desc'), fs.limit(8)))),
+        published === undefined ? onlineRead(fs.getDoc(ref(c, SALES_PATH))).then(salesRecord) : published
+      ]);
+      check(c.ctx);
+      var current = result[1];
+      return result[0].docs.map(function (sn) {
+        var entry = readWeek(sn), week = entry.week;
+        if (current && current.at > entry.at && current.report.start === sn.id &&
+            JSON.stringify(current.report) !== JSON.stringify(week.report)) return { report: current.report, days: [] };
+        return week;
+      });
+    }
+    // A range query reads up to two candidate weeks before an import. All trial writes also change the shared
+    // revision in the transaction, so another device cannot insert an overlapping week after this check.
+    async function checkWeekOverlap(c, report) {
+      var fs = c.fs, id = fs.documentId(), earliest = window.LK_TIME.day(window.LK_TIME.at(report.start) - 6 * 86400000);
+      var snapshot = await onlineRead(fs.getDocs(fs.query(col(c, [SALES_WEEKS]), fs.where(id, '>=', earliest), fs.where(id, '<=', report.end), fs.limit(2))));
+      check(c.ctx, true);
+      var overlap = snapshot.docs.find(function (sn) { return sn.id !== report.start; });
+      if (overlap) throw error('invalid', 'This report overlaps the saved week starting ' + overlap.id + '. Check the dates before saving.');
+    }
+    // A normal same-week link edit uses the existing single record. Changing reports also checks both
+    // archived weeks for corrections. A trial import writes both records together. An identical retry is a no-op.
+    async function saveSales(expectedVersion, report, links, trialDays) {
       if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 0) throw error('invalid', 'The sales report revision is invalid.');
-      var next = salesContent(report, links), c = await access(true);
-      var content = JSON.stringify(next);
-      return transaction(c, async function (tx, by) {
-        var r = ref(c, SALES_PATH), previous = salesRecord(await tx.get(r));
-        if (previous && JSON.stringify({ report: previous.report, links: previous.links }) === content) return previous;
-        var currentVersion = previous ? previous.v : 0;
-        if (currentVersion !== expectedVersion) throw error('stale', 'The saved sales report changed. Reload it and review your changes before publishing.');
-        var at = previous ? Math.max(B.now(), previous.at + 1) : B.now();
-        var record = Object.assign({ v: currentVersion + 1 }, next, { at: at, by: by });
-        tx.set(r, record); return record;
-      }, true, false, false);
+      var next = salesContent(report, links), week = trialDays === undefined ? null : salesWeek(next.report, trialDays);
+      var c = await access(true), content = JSON.stringify(next);
+      if (week) await checkWeekOverlap(c, next.report);
+      async function historyDoc(tx, reference) {
+        try { return await tx.get(reference); }
+        catch (e) {
+          // Only optional archive reads can identify a venue still using the previous rules.
+          if (!week && e.code === 'permission-denied') throw error('archive-unavailable', 'Sales history is unavailable.');
+          throw e;
+        }
+      }
+      function persist(withHistory) {
+        return transaction(c, async function (tx, by) {
+          var r = ref(c, SALES_PATH), previous = salesRecord(await tx.get(r));
+          var wr, savedWeek, nextWeek = week, writeWeek = false;
+          var sameReport = !!previous && JSON.stringify(previous.report) === JSON.stringify(next.report);
+          if (withHistory && (week || !sameReport)) {
+            // A normal import may correct a week that was archived during the trial. Without replacement
+            // daily figures, retain its corrected total only. New normal imports do not start trial history.
+            wr = ref(c, [SALES_WEEKS, next.report.start]);
+            var sn = await historyDoc(tx, wr);
+            savedWeek = sn.exists() ? readWeek(sn) : null;
+            if (!week && savedWeek && JSON.stringify(savedWeek.week.report) !== JSON.stringify(next.report)) {
+              nextWeek = salesWeek(next.report, []);
+            }
+            writeWeek = !!nextWeek && (!savedWeek || JSON.stringify(savedWeek.week) !== JSON.stringify(nextWeek));
+          }
+          // A legacy client can correct the current snapshot without writing the archive. Carry that observed
+          // correction into its own week before a later import displaces the last evidence of it.
+          var outgoing, outgoingRef;
+          if (withHistory && previous && previous.report.start !== next.report.start) {
+            outgoingRef = ref(c, [SALES_WEEKS, previous.report.start]);
+            var oldSn = await historyDoc(tx, outgoingRef);
+            if (oldSn.exists()) {
+              var oldWeek = readWeek(oldSn);
+              if (previous.at > oldWeek.at && JSON.stringify(oldWeek.week.report) !== JSON.stringify(previous.report)) outgoing = oldWeek;
+            }
+          }
+          if (!writeWeek && previous && JSON.stringify({ report: previous.report, links: previous.links }) === content) return previous;
+          var currentVersion = previous ? previous.v : 0;
+          if (currentVersion !== expectedVersion) throw error('stale', 'The saved sales report changed. Reload it and review your changes before publishing.');
+          var at = Math.max(B.now(), previous ? previous.at + 1 : 0, savedWeek ? savedWeek.at + 1 : 0);
+          var record = Object.assign({ v: currentVersion + 1 }, next, { at: at, by: by });
+          tx.set(r, record);
+          if (writeWeek) tx.set(wr, Object.assign({ v: savedWeek ? savedWeek.v + 1 : 1 }, nextWeek, { at: at, by: by }));
+          if (outgoing) tx.set(outgoingRef, { v: outgoing.v + 1, report: previous.report, days: [], at: at, by: by });
+          return record;
+        }, true, false, false);
+      }
+      try { return await persist(true); }
+      catch (e) {
+        if (e.code !== 'archive-unavailable') throw e;
+        // Restart on the original weekly path with the original version and permission checks.
+        return persist(false);
+      }
     }
     // Explicit owner backup only. Catalogue partitions need one query each for audit and orders; none are read per item.
     async function exportAll() {
       var c = await access(false, true), sn = await onlineRead(c.fs.getDocs(col(c, ['suppliers']))), suppliers = sn.docs.map(data);
-      var out = { suppliers: suppliers, supplierAudit: {}, supplierOrders: {}, supplierlinks: [], supplierSales: null };
+      var out = { suppliers: suppliers, supplierAudit: {}, supplierOrders: {}, supplierlinks: [], supplierSales: null, supplierSalesWeeks: [] };
       var tasks = suppliers.map(async function (s) {
         var reads = await Promise.all([onlineRead(c.fs.getDocs(col(c, ['suppliers', s.id, 'audit']))), onlineRead(c.fs.getDocs(col(c, ['suppliers', s.id, 'orders'])))]);
         check(c.ctx, false, true); out.supplierAudit[s.id] = reads[0].docs.map(data); out.supplierOrders[s.id] = reads[1].docs.map(data);
       });
       tasks.push(onlineRead(c.fs.getDocs(col(c, ['supplierlinks']))).then(function (links) { out.supplierlinks = links.docs.map(data); }));
       // One read of the weekly record in the owner backup or PIN move. An absent record leaves old backups compatible.
-      if (B.salesEnabled) tasks.push(onlineRead(c.fs.getDoc(ref(c, SALES_PATH))).then(function (sales) { if (sales.exists()) out.supplierSales = copy(sales.data()); }));
+      if (B.salesEnabled) {
+        tasks.push(onlineRead(c.fs.getDoc(ref(c, SALES_PATH))).then(function (sales) { if (sales.exists()) out.supplierSales = copy(sales.data()); }));
+        // The owner export includes every archived week even if the trial is currently paused.
+        tasks.push(onlineRead(c.fs.getDocs(col(c, [SALES_WEEKS]))).then(function (weeks) { out.supplierSalesWeeks = weeks.docs.map(data); }));
+      }
       await Promise.all(tasks); check(c.ctx, false, true); return out;
     }
     // Explicit owner PIN migration only. Same online-only client; copied records retain their original author and time.
@@ -562,6 +654,7 @@
       });
       out.supplierlinks.forEach(function (l) { add(['supplierlinks', l.id], l, 'links'); });
       if (out.supplierSales) add(SALES_PATH, out.supplierSales, 'sales');
+      (out.supplierSalesWeeks || []).forEach(function (week) { add([SALES_WEEKS, week.id], week, 'sales'); });
       for (var start = 0; start < ops.length;) {
         var chunk = [], bytes = 0;
         while (start < ops.length && chunk.length < 350) {
@@ -576,8 +669,8 @@
     }
     return { loadSuppliers: loadSuppliers, load: load, history: history,
       audit: function (sid, n, cursor) { return page(sid, 'audit', n, cursor); }, saveCatalogue: saveCatalogue, importCatalogue: importCatalogue, previewSplit: previewSplit, applyTemplateOrder: applyTemplateOrder,
-      record: record, link: link, loadSales: loadSales, saveSales: saveSales,
+      record: record, link: link, loadSales: loadSales, loadSalesWeeks: loadSalesWeeks, saveSales: saveSales,
       exportAll: exportAll, copyTo: copyTo, reset: function () { generation++; catalogues.clear(); } };
   }
-  window.LK_SUP_STORE = { API: API, sales: 1, templateOrder: 1, catalogueOrder: 1, splitCatalogue: 1, splitHistoryItems: splitHistoryItems, create: create };
+  window.LK_SUP_STORE = { API: API, sales: 1, salesHistory: 1, templateOrder: 1, catalogueOrder: 1, splitCatalogue: 1, splitHistoryItems: splitHistoryItems, create: create };
 })();

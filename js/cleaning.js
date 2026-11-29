@@ -8,8 +8,9 @@
   var K = window.LK_CLEANING_CORE;
   var OPEN = 253402178400000, DAYS = [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri'], [6, 'Sat'], [0, 'Sun']];
   var AREAS = ['Coldroom', 'Freezer', 'Dry store', 'Oven', 'Fryers', 'Behind equipment', 'Pass', 'Shelves'];
+  var closeView = null, rangeRead = null, writeRevision = 0;
   var M = blank(), generation = 0, recorder = '', context = '', picker = null, popup = null, savedTimer = null, boundaryTimer = null;
-  function blank() { return { root: null, view: 'today', today: T.day(), week: monday(T.day()), selected: T.day(), tasks: [], done: [], state: 'idle', error: '', readAt: 0, readAgain: false, cache: Object.create(null), range: '', pending: Object.create(null), tickErrors: Object.create(null), editor: false, draft: null, original: '', editId: '', saveBusy: false, saveState: '', saveError: '', savedText: '', archiveBusy: '', suspended: false, expanded: Object.create(null), workDrafts: Object.create(null), flowErrors: Object.create(null), flowSaved: Object.create(null), importBusy: false, importError: '', importText: '', temperatureOpen: false, lead: null, leadStale: false, workGroup: '', workPage: 0, workQuery: '', workFilter: 'all', repeatPage: 0, repeatQuery: '', repeatGroup: 'all' }; }
+  function blank() { return { root: null, view: 'today', today: T.day(), week: monday(T.day()), selected: T.day(), tasks: [], done: [], state: 'idle', error: '', readAt: 0, readAgain: false, cache: Object.create(null), range: '', pending: Object.create(null), tickErrors: Object.create(null), editor: false, draft: null, original: '', editId: '', saveBusy: false, saveState: '', saveError: '', savedText: '', archiveBusy: '', suspended: false, expanded: Object.create(null), workDrafts: Object.create(null), flowErrors: Object.create(null), flowSaved: Object.create(null), importBusy: false, importError: '', importText: '', temperatureOpen: false, lead: null, leadStale: false, workGroup: '', workPage: 0, workQuery: '', workFilter: 'all', repeatPage: 0, repeatQuery: '', repeatGroup: 'all', plan: { state: 'idle', w: {}, k: {}, d: null, error: '' }, weights: false, wDraft: {}, kDraft: {}, wBusy: false, wError: '', wSaved: 0, wFilter: 'all', daysOpen: false, dDraft: null, dBusy: false, dError: '', dSaved: 0, staff: { state: 'idle' }, sug: null, sugNote: '', newW: 0, newK: '', addLoad: '' }; }
   function shift(day, n) { return T.day(T.at(day) + n * 86400000 + 43200000); }
   function monday(day) { return shift(day, -((T.dow(T.at(day)) + 6) % 7)); }
   function dates() { return DAYS.map(function (_, i) { return shift(M.week, i); }); }
@@ -20,8 +21,8 @@
   function shown() { return !!(M.root && document.body.contains(M.root)); }
   function dirtyDraft() { return !!(M.draft && JSON.stringify(M.draft) !== M.original); }
   function workDirty(draft) { return !!(draft && (draft.newEvent || JSON.stringify([draft.checked, draft.note]) !== draft.original)); }
-  function dirty() { return dirtyDraft() || M.saveBusy || M.importBusy || !!M.archiveBusy || Object.keys(M.pending).length > 0 || Object.keys(M.workDrafts).some(function (key) { return workDirty(M.workDrafts[key]); }) || !!(picker && (picker.busy || picker.selected)); }
-  function busy() { return M.saveBusy || M.importBusy || !!M.archiveBusy || Object.keys(M.pending).length > 0; }
+  function dirty() { return dirtyDraft() || weighDirty() || daysDirty() || sugDirty() || !!(M.sug && M.sug.saving) || M.wBusy || M.dBusy || M.saveBusy || M.importBusy || !!M.archiveBusy || Object.keys(M.pending).length > 0 || Object.keys(M.workDrafts).some(function (key) { return workDirty(M.workDrafts[key]); }) || !!(picker && (picker.busy || picker.selected)); }
+  function busy() { return M.wBusy || M.dBusy || !!(M.sug && M.sug.saving) || M.saveBusy || M.importBusy || !!M.archiveBusy || Object.keys(M.pending).length > 0; }
   function clearReads() { generation++; M.tasks = []; M.done = []; M.cache = Object.create(null); M.state = 'idle'; M.range = ''; M.error = ''; M.readAt = 0; }
   function reset() { var root = M.root; closePicker(true, true); clearTimeout(savedTimer); clearTimeout(boundaryTimer); if (C.discardAttempt) C.discardAttempt(); generation++; recorder = context = ''; M = blank(); M.root = root; }
   function access() {
@@ -40,6 +41,7 @@
     return true;
   }
   function range() {
+    if (closeView) return [closeView.day, closeView.day];
     // Setup reuses the loaded programme and its bounded range, including an existing post-save refresh.
     // A cleared permission/date context has no range and opens today's normal pair instead.
     if (M.view === 'setup' && C.chef() && M.range) return M.range.split('|');
@@ -50,10 +52,21 @@
     // The section the page opens on (25 Nov 2026): worked out when the list is read (open, Refresh, a save's reload), never
     // on a redraw, so the list cannot reorder under a thumb. An older book without the bridge gives none.
     M.lead = leadNow();
+    if (!closeView && M.view === 'setup' && C.chef()) loadPlan();
     Object.keys(M.workDrafts).forEach(function (key) { var d = M.workDrafts[key], r = M.done.filter(function (value) { return value.task === d.task && value.day === d.day && value.flow && value.flow.slot === d.slot; })[0]; if (r && JSON.stringify([d.checked.slice().sort(), d.note.trim()]) === JSON.stringify([r.flow.checked.slice().sort(), r.flow.note])) { if (M.flowErrors[key]) { var task = M.tasks.filter(function (value) { return value.id === d.task; })[0]; M.flowSaved[key] = 'Earlier save confirmed for ' + (task ? task.text : 'this clean') + '. Checked ' + T.clock(data.readAt) + '.'; } delete M.workDrafts[key]; delete M.flowErrors[key]; } });
   }
+  // Concurrent requests for the same Cleaning range and device session share the server query.
+  // Keep no resolved result here. A later final handover always goes back to the server.
+  function readRange(from, to) {
+    var key = [C.context(), from, to, writeRevision].join('|');
+    if (rangeRead && rangeRead.key === key) return rangeRead.promise;
+    var next = { key: key };
+    next.promise = C.load(from, to).finally(function () { if (rangeRead === next) rangeRead = null; });
+    rangeRead = next;
+    return next.promise;
+  }
   function load(force) {
-    if (!shown() || !C.allowed() || !C.permissionsReady()) return;
+    if (!shown() || !C.allowed() || !C.permissionsReady() || (closeView && closeAccess(closeView.day, closeView.sectionId))) return;
     // A requested refresh/unlock waits for this device's writes, so an older response cannot hide a new acknowledgement.
     if (busy()) { M.readAgain = true; return; }
     var r = range(), key = r.join('|');
@@ -62,7 +75,7 @@
     if (!force && M.cache[key]) { useData(M.cache[key]); draw(); return; }
     var gen = ++generation, who = C.identity(); M.state = 'loading'; M.error = ''; draw();
     // One explicit server range read on opening/selection/Refresh. The bridge enforces the role and document limits.
-    C.load(r[0], r[1]).then(function (data) {
+    readRange(r[0], r[1]).then(function (data) {
       if (gen !== generation || !C.allowed() || C.identity() !== who) return;
       M.cache[key] = data; useData(data); M.tickErrors = Object.create(null); draw();
     }, function (error) {
@@ -172,8 +185,8 @@
           (canAdd ? '' : ' disabled') + (adding ? flowWaiting('Add ' + kind + ' clean', 'Adding ' + kind + ' clean...') : '>Add ' + kind + ' clean') + '</button>';
       }).join('') + '</div>' : '') + '</div>';
   }
-  function planRow(task, day) {
-    var key = occurrence(task, day), open = !!M.expanded[key], summary = flowSummary(task, day), completed = summary.done && flowList(task, day)[0].record, stateText = completed ? completionText(completed) : flowState(task, day), how = rhythm(task), meta = (how ? how + ' · ' : '') + task.area + (C.chef() && !task.shared ? ' · ' + owner(task, day) : '') + (task.plan.responsibility.toLowerCase() === task.area.toLowerCase() ? '' : ' · ' + task.plan.responsibility) + ' · ' + stateText, quick = !task.plan.checks.length && !task.plan.verification && !summary.events, slot = task.plan.timing === 'close' ? 'close' : 'daily', quickRecord = quick && flowRecord(task, day, slot), quickUndo = quickRecord && quickRecord.done && C.canUndo(quickRecord);
+  function planRow(task, day, under) {
+    var key = occurrence(task, day), open = !!M.expanded[key], summary = flowSummary(task, day), completed = summary.done && flowList(task, day)[0].record, stateText = completed ? completionText(completed) : flowState(task, day), how = rhythm(task), at = place(task, under), meta = (how ? how + ' · ' : '') + [at, C.chef() && !task.shared ? owner(task, day) : '', task.plan.responsibility.toLowerCase() === task.area.toLowerCase() ? '' : task.plan.responsibility].filter(Boolean).map(function (part) { return part + ' · '; }).join('') + stateText, quick = !task.plan.checks.length && !task.plan.verification && !summary.events, slot = task.plan.timing === 'close' ? 'close' : 'daily', quickRecord = quick && flowRecord(task, day, slot), quickUndo = quickRecord && quickRecord.done && C.canUndo(quickRecord);
     var quickPending = quick && M.pending[key] && M.pending[key].control === 'quick';
     return '<li class="nb-row cln-row cln-plan-row' + (summary.done ? ' is-done' : '') + (M.pending[key] ? ' is-pending' : '') + '" data-id="' + esc(task.id) + '" data-cln-row="' + esc(key) + '">' +
       '<button type="button" class="nb-box" data-cln="' + (quick ? 'flow-quick' : 'details') + '" data-id="' + esc(task.id) + '" data-day="' + esc(day) + '"' + (quick ? ' data-slot="' + slot + '" data-kind="' + slot + '" aria-pressed="' + summary.done + '"' + (workEnabled(task, day) && (!summary.done || quickUndo) ? '' : ' disabled') : ' aria-expanded="' + open + '" aria-controls="cln-detail-' + esc(key) + '"') + (quickPending ? ' aria-busy="true"' : '') + ' aria-label="' + esc((quick ? summary.done ? quickUndo ? 'Undo: ' : 'Done: ' : 'Mark done: ' : open ? 'Close checks: ' : 'Open checks: ') + task.text + '. ' + flowState(task, day)) + '">' + C.box(summary.done) + '</button>' +
@@ -187,6 +200,8 @@
   /* How often a job comes round, for its small line: nothing for a nightly job, "Every Monday" for one weekday, "Mon, Wed,
      Fri" for several, "Every 4 weeks" or "Every 2 days" for a repeat. templateLabel() below is the chef's setup line (every
      day listed, with the first date); this is the short form a cook reads on the row (25 Nov 2026). */
+  var TEMPERATURE = 'Temperature logs must be completed first thing in the morning and before dinner service. Record them in the venue\'s temperature log.';
+  var REPEATS = 'Jobs after each service, prep or use: record each one. The count only knows the ones recorded.';
   var DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   function rhythm(task) {
     var repeat = task.plan && task.plan.repeat, days = Array.isArray(task.dows) ? task.dows : [];
@@ -215,28 +230,30 @@
   function leadPlan(grouped) {
     var live = function (x) { return !!x && C.sections().some(function (section) { return section.id === x.id; }); };
     var has = function (x) { return grouped.filter(function (group) { return (group.own || group.pack) && group.sec === x.id; }); };
-    var lead = C.chef() ? null : M.lead, first = live(lead) ? lead : null, mine = first ? has(first) : [], why = 'Your section today', mate = null;
+    var lead = C.chef() ? null : M.lead, first = live(lead) ? lead : null, mine = first ? has(first) : [], why = 'Your section today', mate = null, you = '';
     if (first && first.screen && mine.length) {
       var mateNow = C.section ? C.section() : null;
-      if (live(mateNow) && mateNow.id !== first.id) { why = 'This screen. You are on ' + mateNow.name + ' today'; mate = grouped.filter(function (group) { return group.pack && group.sec === mateNow.id; })[0] || null; }
+      if (live(mateNow) && mateNow.id !== first.id) { why = 'This screen. You are on ' + mateNow.name + ' today'; you = mateNow.name; mate = grouped.filter(function (group) { return group.pack && group.sec === mateNow.id; })[0] || null; }
       else why = 'This screen';
     } else if (lead && lead.screen && live(lead.own) && lead.own.id !== lead.id) { first = lead.own; mine = has(first); }
-    return { first: mine.length ? first : null, mine: mine, why: why, mate: mate };
+    // repeats: the day has jobs recorded after each service, prep or use, so Shared kitchen carries the plain hint (design M)
+    var repeats = grouped.some(function (group) { return workTotals(group.tasks, T.day()).events; });
+    return { first: mine.length ? first : null, mine: mine, why: why, mate: mate, you: you, repeats: repeats };
   }
   /* Which kitchen section a Pack down group belongs to (25 Nov 2026, step 2, docs/cleaning-schedule.md). Never by name: it
      is the section a chef chose for that group's section cleaning jobs at Load (the sc-hot-, sc-grill- and sc-pans- jobs),
      and only while every one of those jobs in force that day is saved to the same live section. One job moved, the group
      left on Shared kitchen, or the section removed: no link, and Pack down stays where it was. No read: the loaded tasks. */
-  function packLinks(day) {
+  function packLinks(day, programme) {
     var at = T.at(day), live = C.sections().map(function (section) { return section.id; }), out = {};
     PACK_GROUPS.forEach(function (group) {
-      var ids = M.tasks.filter(function (task) { return task.from <= at && task.until > at && task.plan && String(task.plan.template || '').indexOf('sc-' + group[0] + '-') === 0; }).map(function (task) { return task.shared ? '' : task.section; });
+      var ids = (programme || M.tasks).filter(function (task) { return task.from <= at && task.until > at && task.plan && String(task.plan.template || '').indexOf('sc-' + group[0] + '-') === 0; }).map(function (task) { return task.shared ? '' : task.section; });
       if (ids.length && ids[0] && live.indexOf(ids[0]) >= 0 && ids.every(function (id) { return id === ids[0]; })) out[group[1]] = ids[0];
     });
     return out;
   }
-  function groups(tasks, day) {
-    var out = [], ids = [], pack = tasks.filter(function (task) { return !!packSection(task); }), floors = [], links = packLinks(day);
+  function groups(tasks, day, programme) {
+    var out = [], ids = [], pack = tasks.filter(function (task) { return !!packSection(task); }), floors = [], links = packLinks(day, programme);
     tasks.forEach(function (task) { if (packSection(task)) return; if (pack.length && task.plan && task.plan.template === 'c03') { floors.push(task); return; } var id = task.shared ? '_shared' : task.section, i = ids.indexOf(id); if (i < 0) { ids.push(id); out.push({ name: owner(task, day), own: !task.shared, sec: task.shared ? '' : task.section, tasks: [] }); i = out.length - 1; } out[i].tasks.push(task); });
     out.sort(function (a, b) { return a.name === 'Shared kitchen' ? 1 : b.name === 'Shared kitchen' ? -1 : a.name.localeCompare(b.name); });
     PACK_GROUPS.forEach(function (info) {
@@ -259,11 +276,14 @@
   }
   function completionText(r) { return (r.worker || r.doneBy || 'Recorded') + ' · ' + T.clock(r.doneAt); }
   function canAct(task, day) { return day === T.day() && C.canTick() && due(task, day) && M.state === 'ok' && !M.pending[occurrence(task, day)] && !M.tickErrors[occurrence(task, day)]; }
-  function row(task, day) {
-    if (hasPlan(task)) return planRow(task, day);
+  /* A row's place on its small line, unless the heading above already says it: under Grill a Grill job reads "To do",
+     not "Grill · To do" (head chef, 26 Nov 2026, design M, docs/cleaning-look-options/brief.md). Chefs keep it. */
+  function place(task, under) { return under && String(task.area || '').toLowerCase() === String(under).toLowerCase() ? '' : task.area; }
+  function row(task, day, under) {
+    if (hasPlan(task)) return planRow(task, day, under);
     var r = record(task, day), key = occurrence(task, day), p = M.pending[key], complete = p ? !p.undo : !!(r && r.done), error = M.tickErrors[key];
-    var can = canAct(task, day) && (!r || !r.done || C.canUndo(r)), state = status(task, day);
-    var how = rhythm(task), meta = (how ? how + ' · ' : '') + task.area + (C.chef() ? ' · ' + owner(task, day) : '') + ' · ' + (p ? 'Not sent' : r && r.done ? completionText(r) : day === T.day() ? 'To do today' : state);
+    var can = canAct(task, day) && (!r || !r.done || C.canUndo(r)), state = status(task, day), at = place(task, under);
+    var how = rhythm(task), meta = (how ? how + ' · ' : '') + (at ? at + ' · ' : '') + (C.chef() ? owner(task, day) + ' · ' : '') + (p ? 'Not sent' : r && r.done ? completionText(r) : day === T.day() ? 'To do today' : state);
     var label = (r && r.done ? C.canUndo(r) && day === T.day() ? 'Undo: ' : 'Done: ' : 'Mark done: ') + task.text + '. ' + meta;
     return '<li class="nb-row cln-row' + (complete ? ' is-done' : '') + (p ? ' is-pending' : '') + '" data-id="' + esc(task.id) + '" data-cln-row="' + esc(key) + '">' +
       '<button type="button" class="nb-box" data-cln="tick" data-id="' + esc(task.id) + '" data-day="' + esc(day) + '" aria-pressed="' + complete + '" aria-label="' + esc(label) + '"' + (can ? '' : ' disabled') + (p ? ' aria-busy="true"' : '') + '>' + C.box(complete) + '</button>' +
@@ -282,7 +302,7 @@
     function groupHTML(group, i, title, tag, note) {
       var count = workTotals(group.tasks, day), heading = tag || (group.pack ? 'h4' : 'h3'), id = 'cln-group-' + i + '-' + day;
       if (note !== undefined && group.pack && !jumped && (!plan.mate || group === plan.mate)) { jumped = true; id = jump; }
-      return '<section' + (group.pack ? ' class="cln-packdown-group" data-cln-packdown-group="' + esc(group.name) + '"' : '') + ' aria-labelledby="' + id + '"><' + heading + ' class="nb-hd" id="' + id + '"' + (id === jump ? ' tabindex="-1"' : '') + '><span>' + esc(title || group.name + (group.own ? ': section clean' : '')) + '</span><span class="cln-group-count">' + count.complete + '/' + count.total + (count.events ? ' + repeats' : '') + '</span></' + heading + '>' + (note ? '<p class="hint">' + esc(note) + '</p>' : '') + '<ul class="nb-rows">' + group.tasks.map(function (task) { return row(task, day); }).join('') + '</ul></section>';
+      return '<section' + (group.pack ? ' class="cln-packdown-group" data-cln-packdown-group="' + esc(group.name) + '"' : '') + ' aria-labelledby="' + id + '"><' + heading + ' class="nb-hd" id="' + id + '"' + (id === jump ? ' tabindex="-1"' : '') + '><span>' + esc(title || group.name + (group.own ? ': section clean' : '')) + '</span><span class="cln-group-count">' + (C.chef() ? count.complete + '/' + count.total + (count.events ? ' + repeats' : '') : count.complete + ' of ' + count.total) + '</span></' + heading + '>' + (note ? '<p class="hint">' + esc(note) + '</p>' : '') + '<ul class="nb-rows">' + group.tasks.map(function (task) { return row(task, day, C.chef() || group.floors ? '' : group.name); }).join('') + '</ul></section>';
     }
     /* Your section first (head chef, 25 Nov 2026, design D): the page opens on the section this person is on today, with
        its section clean and then its Pack down. Shared kitchen follows, then the rest of the kitchen, all open; floors stay
@@ -290,17 +310,26 @@
        no cleaning list keep the page's usual order below. */
     var lead = plan.first, mine = plan.mine;
     if (lead) {
-      var at = function (group) { return grouped.indexOf(group); }, html = '<section class="cln-mine" aria-labelledby="cln-mine-' + day + '"><h3 class="cln-mine-title" id="cln-mine-' + day + '"><span>' + esc(lead.name) + '</span><small>' + esc(plan.why) + '</small></h3>';
+      /* Design M (head chef, 26 Nov 2026): on a station screen the heading says whose list it is ("This screen: Grill"), and
+         a cook from another section gets one quiet band with their own Pack down count and the one link to it, so the
+         read line does not repeat it. The words and the count follow the cook as they are now; nothing moves. */
+      var at = function (group) { return grouped.indexOf(group); }, mateCount = plan.mate ? workTotals(plan.mate.tasks, day) : null;
+      var html = '<section class="cln-mine" aria-labelledby="cln-mine-' + day + '">' + (plan.you ? '<div class="cln-you"><b>You: ' + esc(plan.you) + (mateCount ? ', pack down ' + mateCount.complete + ' of ' + mateCount.total : '') + '</b>' + (plan.mate ? '<button type="button" class="btn" data-cln="pack-down-jump" aria-controls="cln-packdown-' + day + '">Go to ' + esc(plan.mate.name) + ' pack down</button>' : '') + '</div>' : '') +
+        '<h3 class="cln-mine-title' + (lead.screen ? ' is-screen' : '') + '" id="cln-mine-' + day + '"><span>' + esc(lead.screen ? 'This screen: ' + lead.name : lead.name) + '</span>' + (lead.screen ? '' : '<small>' + esc(plan.why) + '</small>') + '</h3>';
       mine.filter(function (group) { return group.own; }).forEach(function (group) { html += groupHTML(group, at(group), 'Section clean', 'h4', ''); });
       mine.filter(function (group) { return group.pack; }).forEach(function (group) { html += groupHTML(group, at(group), 'Pack down', 'h4', 'Overhead shelves and frames first. Floors are last.'); });
-      html += '</section>';
-      grouped.filter(function (group) { return !group.own && !group.pack && !group.floors; }).forEach(function (group) { html += groupHTML(group, at(group)); });
+      // the temperature reminder in full, after the cook's own jobs, not ahead of them (design M)
+      html += '<p class="hint cln-temp-line">' + esc(TEMPERATURE) + '</p></section><div class="cln-others">';
+      grouped.filter(function (group) { return !group.own && !group.pack && !group.floors; }).forEach(function (group) { html += groupHTML(group, at(group), '', '', !group.own && plan.repeats ? REPEATS : undefined); });
       // the rest: each Pack down group in its usual order with its own section's clean above it, then any other section
       var rest = [], others = grouped.filter(function (group) { return mine.indexOf(group) < 0 && (group.own || group.pack); });
       others.filter(function (group) { return group.pack; }).forEach(function (group) { var own = group.sec && others.filter(function (other) { return other.own && other.sec === group.sec; })[0]; if (own) rest.push(own); rest.push(group); });
       others.forEach(function (group) { if (rest.indexOf(group) < 0) rest.push(group); });
       if (rest.length) html += '<h3 class="cln-rest-title">Rest of the kitchen</h3>' + rest.map(function (group) { return groupHTML(group, at(group), group.name + (group.pack ? ': pack down' : ': section clean'), 'h4', ''); }).join('');
-      return html + grouped.filter(function (group) { return group.floors; }).map(function (group) { return groupHTML(group, at(group)); }).join('');
+      /* Design M step 2 (head chef, 26 Nov 2026): the cook's section and the rest of the kitchen as two blocks, side by side
+         from 1100 px (css/app.css .cln-split), so a section screen shows the whole width. The order is the same; only the
+         layout changes, and without the new rules (an older saved stylesheet) it is the one column it was. */
+      return '<div class="cln-split">' + html + grouped.filter(function (group) { return group.floors; }).map(function (group) { return groupHTML(group, at(group)); }).join('') + '</div></div>';
     }
     var regular = '', pack = '', floors = '';
     grouped.forEach(function (group, i) { var html = groupHTML(group, i); if (group.pack) pack += html; else if (group.floors) floors += html; else regular += html; });
@@ -441,22 +470,455 @@
       '<label class="field" for="cln-text"><span class="label">What needs cleaning?</span><input id="cln-text" data-cln-field="text" type="text" maxlength="160" value="' + esc(d.text) + '" required></label>' +
       '<div class="cln-fields"><label class="field" for="cln-area"><span class="label">Area or equipment</span><input id="cln-area" data-cln-field="area" type="text" list="cln-areas" maxlength="80" value="' + esc(d.area) + '" required><datalist id="cln-areas">' + AREAS.map(function (area) { return '<option value="' + esc(area) + '">'; }).join('') + '</datalist></label>' +
       '<label class="field" for="cln-section"><span class="label">Responsible section</span><select id="cln-section" data-cln-field="section" required><option value="">Choose a section</option><option value="_shared"' + (d.shared ? ' selected' : '') + '>Shared kitchen</option>' + C.sections().map(function (s) { return '<option value="' + esc(s.id) + '"' + (!d.shared && d.section === s.id ? ' selected' : '') + '>' + esc(s.name) + '</option>'; }).join('') + '</select></label></div>' +
-      '<div><span class="label" id="cln-repeat-label">Repeat on</span><div class="chips cln-repeat" role="group" aria-labelledby="cln-repeat-label">' + DAYS.map(function (day) { return '<button type="button" class="chip" data-cln="repeat" data-dow="' + day[0] + '" aria-pressed="' + (d.dows.indexOf(day[0]) >= 0) + '">' + day[1] + '</button>'; }).join('') + '</div></div>' +
+      addDayBlock(d) +
       planEditor(d) + (P.featOn('guides') && (guides.length || d.guide) ? '<label class="field" for="cln-guide"><span class="label">How-to guide (optional)</span><select id="cln-guide" data-cln-field="guide"><option value="">No guide</option>' + (d.guide && !guides.some(function (g) { return g.id === d.guide; }) ? '<option value="' + esc(d.guide) + '" selected>Current linked guide</option>' : '') + guides.map(function (g) { return '<option value="' + esc(g.id) + '"' + (d.guide === g.id ? ' selected' : '') + '>' + esc(g.title) + '</option>'; }).join('') + '</select></label>' : '') + '</fieldset>' +
       '<p class="cln-save-note' + (M.saveError ? ' p-err' : ' hint') + '" role="' + (M.saveError ? 'alert' : 'status') + '">' + esc(M.saveError || (M.saveBusy ? 'Saving cleaning task. Not saved yet.' : M.savedText)) + '</p><div class="btn-row">' + saveButton() + '<button type="button" class="btn" data-cln="revert"' + (M.saveBusy || !dirtyDraft() ? ' disabled' : '') + '>Undo unsaved changes</button><button type="button" class="p-link' + (B.armed && B.armed('cln-cancel') ? ' lk-del' : '') + '" data-cln="cancel-edit"' + (M.saveBusy ? ' disabled' : '') + '>' + (B.armed && B.armed('cln-cancel') ? 'Tap again to discard' : 'Cancel') + '</button></div></form>';
   }
   function repeatTasks() { return chefGroups(M.tasks.filter(function (task) { return task.until === OPEN; })).reduce(function (list, group) { return list.concat(group.tasks); }, []); }
   function repeatMatches() { return repeatTasks().filter(function (task) { return (M.repeatQuery.trim() || M.repeatGroup === 'all' || chefGroupId(task) === M.repeatGroup) && matchesWords(task, M.repeatQuery, T.day()); }); }
   function editorBlock(outside) { return '<div class="cln-editor">' + (outside ? '<p class="hint cln-editor-context">Your selected task is outside this search or page. Its changes are kept here.</p>' : '') + '<h3 class="cln-editor-title">' + esc(M.editId ? M.draft.text || 'Edit cleaning task' : 'New cleaning task') + '</h3>' + editorForm() + '</div>'; }
+  /* A new job's day (head chef, 26 Nov 2026, results by section, step 4c; docs/cleaning-schedule.md, A new job's day).
+     Only in the Add form and only once Cleaning is on for the team: the council chose no offers on a job that already
+     has a day (m5), and while Cleaning is off Suggest the days does it in bulk. The chef gives the weight (and a kind);
+     the planner (js/cleaning-plan.js, lazy) suggests a day from the saved weights, kinds and what each day takes. The
+     suggestion is a default the chef sees and presses, never saved on its own (c3: no day is chosen until pressed). A
+     new job starts the day it is saved, so today's chip says so: pressed, the job is due at tonight's close. The weight
+     saves in the job's own batch (cleaningSave in js/prep.js). No reads: the weights are the ones read with Repeat tasks. */
+  function addOn() { return !!(M.draft && !M.editId && !M.draft.plan && C.chef() && teamOn() === true); }
+  function addPlanner() {
+    var Pl = window.LK_CLEANING_PLAN; if (Pl && Pl.api === 1) return Pl;
+    if (M.addLoad) return null;   // loading, or failed until Try again
+    var model = M; M.addLoad = 'loading';
+    window.LK_APP.load('js/cleaning-plan.js?v=1').then(function () { if (M !== model) return; M.addLoad = window.LK_CLEANING_PLAN && window.LK_CLEANING_PLAN.api === 1 ? '' : 'error'; patchAddDay(); },
+      function () { if (M !== model) return; M.addLoad = 'error'; patchAddDay(); });
+    return null;
+  }
+  function addSecName(d) { var sec = C.sections().filter(function (x) { return x.id === d.section; })[0]; return d.shared ? '' : sec ? sec.name : null; }
+  // the section's points each night before this job (light 1, medium 2, heavy 3; no weight counts medium), and the
+  // suggestion for the new job: two runs of the pure planner over the jobs already in memory
+  function addPlan(d) {
+    var Pl = window.LK_CLEANING_PLAN, name = addSecName(d);
+    if (!Pl || Pl.api !== 1 || M.plan.state !== 'ok' || name === null || d.dows.length >= 7) return null;
+    var lv = M.plan.d || LEVEL_DEFAULT, opts = { level: lv, order: 'fewest', even: false, only: 'new', needWeight: true, twoHeavy: true, cap: 5 };
+    var jobs = function () { return Pl.jobsFrom(weighJobs(), { w: M.plan.w, k: M.plan.k, key: jobKey, sec: function (task) { return task.shared ? '' : owner(task, T.day()); }, clock: sugClock() }); };
+    var base = Pl.plan(jobs(), opts), has = name ? (base.load.sections[name] || [0, 0, 0, 0, 0, 0, 0]).slice() : null, out = { has: has, name: name };
+    if (!M.newW || d.dows.length > 3) return out;
+    var list = jobs(), job = { id: '_new', key: '_new', text: d.text, sec: name, kind: M.newK, w: M.newW, per: Math.max(1, d.dows.length), days: [], every: 0, move: true };
+    list.push(job);
+    var r = Pl.plan(list, opts), why = r.why._new || '';
+    out.noFit = /No day fits/.test(why) || !(r.days._new || []).length;
+    out.days = out.noFit ? [] : r.days._new.slice().sort(function (a, b) { return DAY_ORDER.indexOf(a) - DAY_ORDER.indexOf(b); });
+    out.why = why; out.heaviest = (r.heaviest || []).indexOf('_new') >= 0;
+    // c3: name the sections that clean the same kind that night ("Hot larder cleans its fridges on a Monday too")
+    out.mates = M.newK && out.days.length ? list.filter(function (j) { return j.id !== '_new' && j.kind === M.newK && j.sec && j.sec !== name && (r.days[j.id] || j.days || []).indexOf(out.days[0]) >= 0; }).map(function (j) { return j.sec; }).filter(function (x, i, a) { return a.indexOf(x) === i; }) : [];
+    return out;
+  }
+  function addTag(dow, p, lv, today) {
+    if (p && p.days && p.days.indexOf(dow) >= 0) return 'suggested';
+    if (dow === today) return 'today';
+    if (lv[dow] === 1) return 'light only';
+    return p && p.has ? 'has ' + p.has[dow] : '';
+  }
+  function levelWords(lv) {
+    var at = function (n) { return DAY_ORDER.filter(function (d) { return lv[d] === n; }).map(function (d) { return DAY_NAME[d]; }); }, light = at(1), mid = at(2), and = function (a) { return a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0]; };
+    return (light.length ? and(light) + (light.length > 1 ? ' take' : ' takes') + ' light jobs only. ' : '') + (mid.length ? and(mid) + (mid.length > 1 ? ' take' : ' takes') + ' up to medium. ' : '');
+  }
+  function addDayBlock(d) {
+    var on = addOn(), p = null, lv = M.plan.d || LEVEL_DEFAULT, today = T.dow(T.at(T.day()));
+    if (on && M.plan.state === 'ok' && addPlanner()) p = addPlan(d);
+    var chips = DAYS.map(function (day) {
+      var tag = on ? addTag(day[0], p, lv, today) : '';
+      return '<button type="button" class="chip' + (on ? ' cln-day-chip' : '') + '"' + (on ? ' style="display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-height:52px;line-height:1.15"' : '') + ' data-cln="repeat" data-dow="' + day[0] + '" aria-pressed="' + (d.dows.indexOf(day[0]) >= 0) + '"' + (M.saveBusy ? ' disabled' : '') + '>' + (on ? '<span>' + day[1] + '</span> <small style="font-size:.72rem;font-weight:400">' + esc(tag || '\u00a0') + '</small>' : day[1]) + '</button>';
+    }).join('');
+    return '<div class="cln-add-day"><div><span class="label" id="cln-repeat-label">Repeat on</span><div class="chips cln-repeat" role="group" aria-labelledby="cln-repeat-label">' + chips + '</div></div>' + (on ? addDayMore(d, p, lv, today) : '') + '</div>';
+  }
+  function addDayMore(d, p, lv, today) {
+    var n = d.dows.length, todayName = DAY_NAME[today], box = [], tonight;
+    if (M.plan.state === 'error') return '<p class="hint cln-add-note" role="status">Could not read the weights, so the book cannot suggest a day. The job still saves; give it a weight later in Weights and days.</p>';
+    if (M.plan.state !== 'ok') return '<p class="hint cln-add-note" role="status">' + ink('Reading the weights...') + '</p>';
+    if (n >= 7) return '<p class="hint cln-add-note">A job on every day needs no weight. Weights are for weekly and monthly jobs.</p>';
+    if (M.addLoad === 'error') box.push('<span class="hint">Could not open the day planner. Choose the days yourself. <button type="button" class="p-link" data-cln="add-planner">Try again</button></span>');
+    else if (!window.LK_CLEANING_PLAN) box.push('<span class="hint">' + ink('Opening the day planner...') + '</span>');
+    else if (!p) box.push('<span class="hint">Choose the responsible section, and the book suggests a day.</span>');
+    else if (!M.newW) box.push('<span class="hint">Choose how long it takes, and the book suggests a day.</span>');
+    else if (n > 3) box.push('<span class="hint">On 4 or more days a week the book does not suggest one.</span>');
+    else if (p.noFit) box.push('<b>No day fits</b><span class="hint">No ' + (n > 1 ? 'set of days' : 'day') + ' takes a ' + WEIGHTS[M.newW].toLowerCase() + ' job here under the rules. Choose ' + (n > 1 ? 'the days' : 'a day') + ' yourself.</span>');
+    else {
+      var same = n > 0 && d.dows.slice().sort().join() === p.days.slice().sort().join();
+      box.push('<b>Suggested: ' + esc(dayWords(p.days)) + '</b><span class="hint">' + esc(sentence(p.why)) + (p.mates.length && /of its kind/.test(p.why) ? ' ' + esc(p.mates.join(' and ') + (p.mates.length > 1 ? ' clean their ' : ' cleans its ') + M.newK.toLowerCase() + ' on a ' + DAY_NAME[p.days[0]] + ' too.') : '') + (p.heaviest ? ' Pick another day if that is too much.' : '') + ' ' + (same ? 'Chosen.' : n ? 'You chose ' + esc(dayWords(d.dows.slice().sort(function (a, b) { return DAY_ORDER.indexOf(a) - DAY_ORDER.indexOf(b); }))) + '.' : 'No day is chosen until you press one.') + '</span>');
+    }
+    // a new job starts the day it is saved: today's chip pressed makes it due at tonight's close
+    tonight = d.dows.indexOf(today) >= 0 ? '<strong class="cln-add-tonight">' + todayName + ' is today: saved now, this job is due at tonight\'s close.</strong>' : p && p.days && p.days.indexOf(today) >= 0 ? '<strong class="cln-add-tonight">' + todayName + ' is today and the suggested day: pressed, this job is due at tonight\'s close.</strong>' : '<span class="hint">' + todayName + ' is today: a new job starts the day it is saved, so pressing ' + DAYS.filter(function (x) { return x[0] === today; })[0][1] + ' makes it due tonight.</span>';
+    box.push(tonight);
+    if (p && p.has) box.push('<span class="hint">Under each day: the points ' + esc(p.name) + ' already has that night (light 1, medium 2, heavy 3).</span>');
+    var weight = '<div class="cln-add-weight"><span class="label" id="cln-weight-label">How long it takes</span><div class="chips" role="group" aria-labelledby="cln-weight-label">' + [1, 2, 3].map(function (w) { return '<button type="button" class="chip" data-cln="add-weight" data-w="' + w + '" aria-pressed="' + (M.newW === w) + '"' + (M.saveBusy ? ' disabled' : '') + '>' + WEIGHTS[w] + '</button>'; }).join('') + '</div>' +
+      '<p class="hint">' + (M.newW ? 'Your call. ' + esc(levelWords(lv)) : 'Your call. The book needs it to suggest a day.') + '</p></div>';
+    var kind = '<label class="field cln-add-kind" for="cln-add-kind"><span class="label">Kind of job (optional)</span><select id="cln-add-kind" data-cln-field="addkind"' + (M.saveBusy ? ' disabled' : '') + '><option value="">None</option>' + KINDS.map(function (x) { return '<option' + (x === M.newK ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></label>';
+    return '<div class="cln-sug cln-add-sug" aria-live="polite">' + box.join('') + '</div>' + weight + kind;
+  }
+  // the new job's day block brought up to date in place: the day chips, the weight chips and the kind keep their nodes
+  // (focus and the kind's picker stay put), and the box keeps its live region, so a new suggestion is announced. Only
+  // when what the form offers changes (the weights came in, a section chosen, every day pressed) is it drawn again.
+  function patchAddDay() {
+    var at = M.root && M.root.querySelector('.cln-add-day'); if (!at || !M.draft) return;
+    var tmp = document.createElement('div'); tmp.innerHTML = addDayBlock(M.draft); var next = tmp.firstChild;
+    var shape = function (el) { return [].map.call(el.querySelectorAll('[data-cln], select, .cln-add-sug, .cln-add-note'), function (x) { return x.tagName + (x.getAttribute('data-cln') || '') + (x.getAttribute('data-dow') || x.getAttribute('data-w') || '') + (x.className === 'cln-add-note' ? x.textContent : ''); }).join(); };
+    if (shape(at) !== shape(next)) {
+      var a = document.activeElement, dow = a && at.contains(a) && a.getAttribute('data-dow');
+      at.replaceWith(next); if (dow) { var back = next.querySelector('[data-cln="repeat"][data-dow="' + dow + '"]'); if (back) back.focus({ preventScroll: true }); } return;
+    }
+    [].forEach.call(next.querySelectorAll('[data-cln="repeat"], [data-cln="add-weight"]'), function (b) {
+      var attr = b.hasAttribute('data-dow') ? 'data-dow' : 'data-w', old = at.querySelector('[data-cln="' + b.getAttribute('data-cln') + '"][' + attr + '="' + b.getAttribute(attr) + '"]'); if (!old) return;
+      old.setAttribute('aria-pressed', b.getAttribute('aria-pressed')); old.disabled = b.disabled; if (old.innerHTML !== b.innerHTML) old.innerHTML = b.innerHTML;
+    });
+    ['.cln-add-sug', '.cln-add-weight > .hint'].forEach(function (sel) { var o = at.querySelector(sel), n = next.querySelector(sel); if (o && n && o.innerHTML !== n.innerHTML) o.innerHTML = n.innerHTML; });
+  }
+  // what a new job's save carries: its weight and kind, only for a job that comes round weekly (1 to 6 days)
+  function addWeigh() { return addOn() && M.newW && M.plan.state === 'ok' && M.draft.dows.length >= 1 && M.draft.dows.length <= 6 ? { w: M.newW, k: M.newK } : null; }
+  /* Weights and days (head chef, 26 Nov 2026, results by section, step 3; docs/cleaning-schedule.md, Weights and days).
+     Every weekly and monthly job (K.round(): the jobs whose row says how often) as one row by section, with Light,
+     Medium and Heavy and an optional kind, and one Save. The weights live in one record keyed by each job's root id,
+     so a job moved to another day keeps its weight: C.planRead (1 read when a chef opens Repeat tasks, and Refresh)
+     and C.planSave (one merged write of the jobs changed). A failed read is never "no weight yet": the count waits and
+     Save stays off. Unsaved weights are this page's work: they count as unsent, and go with a lock or a handover. */
+  var WEIGHTS = ['', 'Light', 'Medium', 'Heavy'], KINDS = ['Shelves', 'Fridges', 'Behind equipment', 'Floors', 'Drawers', 'Equipment'];
+  function jobKey(task) { return typeof task.root === 'string' && task.root ? task.root : task.id; }
+  function weighJobs() { return K && K.round ? M.tasks.filter(function (task) { return task.until === OPEN && K.round(task); }) : []; }
+  // only the values this page knows: a weight of 1 to 3, a kind from the list. Anything else in the record is left alone
+  function planClean(data) {
+    var w = {}, k = {}, dw = data && data.w && typeof data.w === 'object' ? data.w : {}, dk = data && data.k && typeof data.k === 'object' ? data.k : {};
+    Object.keys(dw).forEach(function (key) { if ([1, 2, 3].indexOf(dw[key]) >= 0) w[key] = dw[key]; });
+    Object.keys(dk).forEach(function (key) { if (KINDS.indexOf(dk[key]) >= 0) k[key] = dk[key]; });
+    var d = data && Array.isArray(data.d) && data.d.length === 7 && data.d.every(function (v) { return v === 1 || v === 2 || v === 3; }) ? data.d.slice() : null;
+    return { w: w, k: k, d: d };
+  }
+  function weightOf(task) { var key = jobKey(task); return M.wDraft[key] || M.plan.w[key] || 0; }
+  function kindOf(task) { var key = jobKey(task); return key in M.kDraft ? M.kDraft[key] : M.plan.k[key] || ''; }
+  function weighChanges() {
+    var w = {}, k = {}, n = {};
+    Object.keys(M.wDraft).forEach(function (key) { if (M.wDraft[key] !== (M.plan.w[key] || 0)) { w[key] = M.wDraft[key]; n[key] = 1; } });
+    Object.keys(M.kDraft).forEach(function (key) { if (M.kDraft[key] !== (M.plan.k[key] || '')) { k[key] = M.kDraft[key]; n[key] = 1; } });
+    return { w: w, k: k, jobs: Object.keys(n).length };
+  }
+  function weighDirty() { return weighChanges().jobs > 0; }
+  function loadPlan(force) {
+    if (!C.chef() || !C.planRead || M.plan.state === 'loading' || M.plan.again || (M.plan.state === 'ok' && !force)) return;
+    var gen = generation, again = M.plan.state === 'ok';
+    // read again (Refresh): the list and its unsaved changes stay on screen until the answer
+    if (again) { M.plan.again = true; C.planRead().then(function (data) { if (gen !== generation) return; var c = planClean(data); M.plan = { state: 'ok', w: c.w, k: c.k, d: c.d, error: '' }; if (M.weights) draw(); else { patchNotice(); patchAddDay(); } },
+      function () { if (gen !== generation) return; M.plan.again = false; if (M.weights) { M.wError = 'Could not check the weights again. These are the ones read before.'; patchWeigh(); } }); return; }
+    M.plan.state = 'loading'; M.plan.error = '';
+    // On Repeat tasks only the one line changes (patchNotice), so the page is not drawn again under the chef's hand
+    C.planRead().then(function (data) { if (gen !== generation) return; var c = planClean(data); M.plan = { state: 'ok', w: c.w, k: c.k, d: c.d, error: '' }; if (M.weights) draw(); else { patchNotice(); patchAddDay(); } },
+      function (error) { if (gen !== generation) return; M.plan.state = 'error'; M.plan.error = error && error.code === 'permission-denied' ? 'Only the head chef and the sous chefs can read the weights.' : navigator.onLine === false || error && (error.code === 'unavailable' || error.code === 'deadline-exceeded') ? 'No signal.' : 'Check the connection.'; if (M.weights) draw(); else { patchNotice(); patchAddDay(); } });
+  }
+  function patchNotice() {
+    var at = M.root && M.root.querySelector('.cln-weights-notice, .cln-weights-link'); if (!at) return;   // no line on the page: nothing to show
+    var had = at.contains(document.activeElement), html = weightsNotice();
+    if (!html) { at.remove(); return; }
+    at.outerHTML = html; if (had) { var link = M.root.querySelector('[data-cln="weights"]'); if (link) link.focus({ preventScroll: true }); }
+  }
+  // the line on Repeat tasks that opens the list: how many jobs still have no weight, once the weights are read
+  function weightsNotice() {
+    if (!C.planRead || M.state !== 'ok') return '';
+    var jobs = weighJobs(); if (!jobs.length) return '';
+    var link = '<button type="button" class="p-link" data-cln="weights">Weights and days</button>';
+    var none = M.plan.state === 'ok' ? jobs.filter(function (task) { return !M.plan.w[jobKey(task)]; }).length : -1;
+    if (none > 0) return '<div class="cln-attention cln-weights-notice" role="status"><b>' + none + (none === 1 ? ' weekly or monthly job has' : ' weekly and monthly jobs have') + ' no weight yet</b><span class="hint">Say how long each takes at close: light, medium or heavy.</span>' + link + '</div>';
+    return '<p class="hint cln-weights-link">' + (M.plan.state === 'error' ? 'Could not read the weights. ' : M.plan.state === 'ok' ? 'Every weekly and monthly job has a weight. ' : '') + link + '</p>';
+  }
+  function weighRow(task) {
+    var w = weightOf(task), kind = kindOf(task), id = esc(task.id), name = esc(task.text);
+    return '<li class="cln-template-item cln-weigh-row" role="listitem" data-template="' + id + '"><div class="cln-template-summary"><div><b>' + name + '</b><small class="cln-weigh-meta">' + esc(rhythm(task)) + (w ? '' : ' · No weight yet') + '</small></div></div>' +
+      '<div class="cln-weigh-ctl"><span class="chips" role="group" aria-label="How long ' + name + ' takes">' + [1, 2, 3].map(function (n) { return '<button type="button" class="chip" data-cln="weigh" data-id="' + id + '" data-w="' + n + '" aria-pressed="' + (w === n) + '"' + (M.wBusy ? ' disabled' : '') + '>' + WEIGHTS[n] + '</button>'; }).join('') + '</span>' +
+      '<label class="cln-kind"><span class="visually-hidden">Kind of job, optional: ' + name + '</span><select data-cln-kind="' + id + '"' + (M.wBusy ? ' disabled' : '') + '><option value="">Kind (optional)</option>' + KINDS.map(function (x) { return '<option' + (x === kind ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></label></div></li>';
+  }
+  function weighDock() {
+    var c = weighChanges(), none = weighJobs().filter(function (task) { return !M.plan.w[jobKey(task)]; }).length;   // saved, like the No weight filter
+    var say = M.wError ? '<span class="cln-weigh-err" role="alert">' + esc(M.wError) + '</span>' : M.wBusy ? 'Saving ' + c.jobs + (c.jobs === 1 ? ' job...' : ' jobs...') : c.jobs ? '<b>' + c.jobs + ' not saved.</b>' + (none ? ' ' + none + ' with no weight saved yet.' : '') : M.wSaved ? '<span class="lk-stamp">Saved</span> ' + esc(T.clock(M.wSaved)) + '.' + (none ? ' ' + none + ' with no weight yet.' : '') : none ? none + ' with no weight yet.' : 'Every job has a weight.';
+    return '<div class="cln-weigh-dock sv-dock"><span class="hint" role="status">' + say + '</span><span class="btn-row">' + (c.jobs && !M.wBusy ? '<button type="button" class="btn" data-cln="weights-undo">Undo changes</button>' : '') +
+      '<button type="button" class="btn dark" data-cln="weights-save"' + (c.jobs && !M.wBusy && M.plan.state === 'ok' ? '' : ' disabled') + '>' + (M.wBusy ? ink('Saving...') : 'Save ' + (c.jobs || '') + (c.jobs === 1 ? ' job' : ' jobs')) + '</button></span></div>';
+  }
+  function weightsPage() {
+    var jobs = weighJobs(), st = M.plan.state;
+    var head = '<section class="nb-page cln-plan cln-weights" aria-labelledby="rtitle"><header class="nb-ph"><div><h2 class="nb-title" id="rtitle" tabindex="-1">Cleaning</h2><p class="nb-date" id="cln-plan-title" tabindex="-1">Weights and days' + (M.state === 'ok' ? ' · ' + jobs.length + ' weekly and monthly jobs' : '') + '</p></div><button type="button" class="p-link" data-cln="weights-back">Back to Repeat tasks</button></header><div class="cln-plan-body">' + readLine();
+    if (M.state === 'error') return head + clnFailLine() + '</div></section>';
+    if (M.state !== 'ok' || st === 'loading' || st === 'idle') return head + loading() + '</div></section>';
+    if (st === 'error') return head + '<div class="p-err" role="alert">Could not read the weights. ' + esc(M.plan.error) + ' <button type="button" class="chip" data-cln="weights-retry">Try again</button></div></div></section>';
+    if (!jobs.length) return head + '<p class="hint" role="status">No weekly or monthly jobs yet. Add one, or load the section cleaning list in Repeat tasks.</p></div></section>';
+    if (M.wFilter === 'changes' && !(M.sug && M.sug.state === 'ready')) M.wFilter = 'all';
+    var none = jobs.filter(function (task) { return !M.plan.w[jobKey(task)]; }).length, shown = M.wFilter === 'none' ? jobs.filter(function (task) { return !M.plan.w[jobKey(task)]; }) : jobs;
+    var groupsOf = {}, order = [];
+    shown.forEach(function (task) { var name = owner(task, T.day()); if (!groupsOf[name]) { groupsOf[name] = []; order.push(name); } groupsOf[name].push(task); });
+    order.sort(function (a, b) { return (a === 'Shared kitchen' ? 1 : 0) - (b === 'Shared kitchen' ? 1 : 0) || (a < b ? -1 : a > b ? 1 : 0); });
+    var sugOn = !!(M.sug && M.sug.state === 'ready'), nChanges = sugOn ? sugPending().length + M.sug.saved.length : 0;
+    return head + '<p class="hint">How long each weekly or monthly job takes at close: light, medium or heavy. Nightly jobs and the numbered Pack down steps are not here.</p>' + daysBlock() + sugBlock() +
+      '<div class="chips cln-weigh-filter" role="group" aria-label="Show"><button type="button" class="chip" data-cln="weights-filter" data-f="all" aria-pressed="' + (M.wFilter === 'all') + '">All ' + jobs.length + '</button>' + (sugOn ? '<button type="button" class="chip" data-cln="weights-filter" data-f="changes" aria-pressed="' + (M.wFilter === 'changes') + '">Changes ' + nChanges + '</button>' : '') + '<button type="button" class="chip" data-cln="weights-filter" data-f="none" aria-pressed="' + (M.wFilter === 'none') + '">No weight ' + none + '</button></div>' +
+      (M.wFilter === 'changes' ? sugRows() + sugDock() + '</div></section>' : (shown.length ? order.map(function (name) { return '<h3 class="nb-hd cln-weigh-h">' + esc(name) + '<span>' + groupsOf[name].length + (groupsOf[name].length === 1 ? ' job' : ' jobs') + '</span></h3><ul class="cln-templates cln-weigh-list" role="list">' + groupsOf[name].map(weighRow).join('') + '</ul>'; }).join('')
+        : '<p class="hint" role="status">Every weekly and monthly job has a weight.</p>') +
+      weighDock() + '</div></section>');
+  }
+  /* What each day takes (head chef, 26 Nov 2026: "sunday Monday Wednesday and Thursday are the heavy days in my pub but
+     we can let the admin decide which days are heavy load days and learn then based on what days we have more staff
+     on"). Each weekday takes jobs up to light, medium or heavy; Friday and Saturday light only (his rule, 26 Nov).
+     Kept in the same record as d, Sunday first. Until it is saved, the page shows his days. The chefs who set the
+     weights set the days too (head chef, 26 Nov 2026: "admin, headchef or sous chef of that venue, they will know best
+     when their busy days are"), each venue its own. The book suggests from staffing: how many people were on
+     each weekday in the last 30 days of plans and picks (C.staffing()). Busier days with more people take heavier
+     jobs; Friday and Saturday stay light whatever the roster says. A suggestion is never saved on its own. */
+  var LEVEL_DEFAULT = [3, 3, 2, 3, 3, 1, 1], DAY_ORDER = [1, 2, 3, 4, 5, 6, 0], QUIET = [5, 6], DAY_NAME = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  function dayLevels() { return M.dDraft || M.plan.d || LEVEL_DEFAULT; }
+  function daysDirty() { return !!M.dDraft && JSON.stringify(M.dDraft) !== JSON.stringify(M.plan.d || LEVEL_DEFAULT); }
+  function canDays() { return !!(C.chef && C.chef()); }
+  // a suggestion for Sunday to Thursday: a day with as many people as the middle day, or more, takes heavy; fewer, medium
+  function daySuggest(s) {
+    if (!s || !s.fresh || !s.avg) return null;
+    var days = [0, 1, 2, 3, 4].filter(function (d) { return s.n[d] >= 3 && s.avg[d] != null; });
+    if (days.length < 3) return null;
+    var sorted = days.map(function (d) { return s.avg[d]; }).sort(function (a, b) { return a - b; }), mid = sorted[Math.floor(sorted.length / 2)];
+    var out = [null, null, null, null, null, 1, 1];
+    days.forEach(function (d) { out[d] = s.avg[d] >= mid ? 3 : 2; });
+    return out;
+  }
+  function loadStaff() {
+    if (!canDays() || !C.staffing || M.staff.state === 'loading' || M.staff.state === 'ok') return;
+    var model = M; M.staff = { state: 'loading' };
+    C.staffing().then(function (s) { if (M !== model) return; M.staff = Object.assign({ state: 'ok' }, s); patchDays(); },
+      function () { if (M !== model) return; M.staff = { state: 'error' }; patchDays(); });
+  }
+  // in one short line, heaviest first: "Heavy: Mon, Wed, Thu, Sun. Medium: Tue. Light: Fri, Sat."
+  function daysSummary() { var lv = dayLevels(); return [3, 2, 1].map(function (n) { var on = DAY_ORDER.filter(function (d) { return lv[d] === n; }).map(function (d) { return DAY_NAME[d].slice(0, 3); }); return on.length ? WEIGHTS[n] + ': ' + on.join(', ') + '.' : ''; }).filter(Boolean).join(' '); }
+  function daysBlock() {
+    if (M.plan.state !== 'ok') return '';   // drawn only from a record read from the server, never from no answer
+    var lv = dayLevels(), saved = !!M.plan.d, open = M.daysOpen;
+    var html = '<div class="cln-days">' + '<button type="button" class="tm-fold cln-days-fold" data-cln="days-fold" aria-expanded="' + open + '">What each day takes' + (saved ? '' : ' (not saved yet)') + '</button>';
+    if (!open) return html + '<p class="hint cln-days-sum">' + esc(daysSummary()) + '</p></div>';
+    var s = M.staff, sug = s.state === 'ok' ? daySuggest(s) : null;
+    var staffWords = function (d) {
+      if (QUIET.indexOf(d) >= 0) return 'Light only.';
+      if (s.state === 'loading' || s.state === 'idle') return 'Reading the team.';
+      if (s.state === 'error') return 'Could not read the team.';
+      if (s.none) return 'No team count yet.';
+      if (!s.fresh) return 'The team count is not up to date.';
+      if (!s.n[d] || s.n[d] < 3) return 'Not enough weeks yet.';
+      return 'About ' + Math.round(s.avg[d]) + ' on' + (sug && sug[d] ? '. Suggests ' + WEIGHTS[sug[d]].toLowerCase() + '.' : '.');
+    };
+    html += '<p class="hint">Each day takes jobs up to that weight. The book suggests from how many people were on each day in the last 30 days of Today\'s team: a day with more people takes heavier jobs. Friday and Saturday stay light.</p>' +
+      '<ul class="cln-day-list" role="list">' + DAY_ORDER.map(function (d) {
+        var quiet = QUIET.indexOf(d) >= 0;
+        return '<li class="cln-day-row"><b>' + DAY_NAME[d] + '</b>' +
+          (quiet ? '<span class="cln-day-fixed">Light</span>' : '<span class="chips" role="group" aria-label="What ' + DAY_NAME[d] + ' takes">' + [1, 2, 3].map(function (n) { return '<button type="button" class="chip" data-cln="day-level" data-dow="' + d + '" data-w="' + n + '" aria-pressed="' + (lv[d] === n) + '"' + (M.dBusy ? ' disabled' : '') + '>' + WEIGHTS[n] + '</button>'; }).join('') + '</span>') +
+          '<small class="cln-day-staff">' + esc(staffWords(d)) + '</small></li>';
+      }).join('') + '</ul>';
+    var useful = sug && [0, 1, 2, 3, 4].some(function (d) { return sug[d] && sug[d] !== lv[d]; });
+    var say = M.dError ? '<span class="cln-weigh-err" role="alert">' + esc(M.dError) + '</span>' : M.dBusy ? 'Saving the days...' : daysDirty() ? '<b>Not saved.</b>' : M.dSaved ? '<span class="lk-stamp">Saved</span> ' + esc(T.clock(M.dSaved)) + '.' : saved ? '' : 'Not saved yet: these are the starting days.';
+    return html + '<div class="cln-days-save"><span class="hint" role="status">' + say + '</span><span class="btn-row">' +
+      (useful && !M.dBusy ? '<button type="button" class="btn" data-cln="days-suggest">Use the suggestions</button>' : '') +
+      (daysDirty() && !M.dBusy ? '<button type="button" class="btn" data-cln="days-undo">Undo</button>' : '') +
+      '<button type="button" class="btn dark" data-cln="days-save"' + ((daysDirty() || !saved) && !M.dBusy && M.plan.state === 'ok' ? '' : ' disabled') + '>' + (M.dBusy ? ink('Saving...') : 'Save the days') + '</button></span></div></div>';
+  }
+  function patchDays() { var at = M.root && M.root.querySelector('.cln-days'); if (at) { var had = at.contains(document.activeElement) && document.activeElement.getAttribute('data-cln'), dw = document.activeElement && document.activeElement.getAttribute('data-dow'), wv = document.activeElement && document.activeElement.getAttribute('data-w'); at.outerHTML = daysBlock(); if (had) { var back = [].filter.call(M.root.querySelectorAll('.cln-days [data-cln="' + had + '"]'), function (b) { return !b.disabled && (!dw || b.getAttribute('data-dow') === dw) && (!wv || b.getAttribute('data-w') === wv); })[0] || M.root.querySelector('.cln-days [data-cln="days-save"]:not([disabled])') || M.root.querySelector('[data-cln="days-fold"]'); if (back) back.focus({ preventScroll: true }); } } patchSug(); }
+  function saveDays() {
+    if (!canDays() || M.dBusy || M.plan.state !== 'ok' || !C.planSave) return;
+    var d = dayLevels().slice(), model = M; M.dBusy = true; M.dError = ''; patchDays();
+    C.planSave(null, null, d).then(function () { if (M !== model) return; M.plan.d = d; M.dDraft = null; M.dBusy = false; M.dSaved = T.now(); patchDays(); },
+      function (error) { if (M !== model) return; M.dBusy = false; M.dError = error && error.code === 'unauthenticated' ? 'Not saved: unlock with your PIN, then press Save the days. Your change is kept here.' : error && error.code === 'permission-denied' ? 'Refused: only the head chef and the sous chefs set the days. Nothing was saved.' : 'Not saved. ' + (navigator.onLine === false ? 'No signal. ' : '') + 'Press Save the days again.'; patchDays(); });
+  }
+  // a weight or a kind changes this page's work without drawing it again, so nothing moves under the thumb
+  function patchWeigh() { var dock = M.root && M.root.querySelector('.cln-weigh-dock'); if (dock) dock.outerHTML = weighDock(); patchSug(); }
+  // the Suggest block after a weight or a kind changed: a suggestion made from the old weights is dropped, in words
+  function patchSug() {
+    if (!M.root) return;
+    var was = M.wFilter === 'changes', had = !!M.sug;
+    if (M.sug && !M.sug.saving && (weighDirty() || daysDirty() || M.sug.levels && M.sug.levels !== JSON.stringify(M.plan.d || LEVEL_DEFAULT))) { sugDrop(M.sug.saved.length ? 'A weight or a day changed: saved changes stay. Save the weight, then press Suggest the days again.' : 'A weight or a day changed: save it, then press Suggest the days again.'); var chg = M.root.querySelector('[data-cln="weights-filter"][data-f="changes"]'); if (chg) chg.remove(); }
+    if (was && had && !M.sug) { draw(); var sf = M.root.querySelector('.cln-sug-wrap [role="status"]'); if (sf) { sf.setAttribute('tabindex', '-1'); sf.focus({ preventScroll: true }); } return; }
+    var at = M.root.querySelector('.cln-sug-wrap'); if (at) at.outerHTML = sugBlock();
+  }
+  function saveWeights() {
+    var c = weighChanges(); if (!c.jobs || M.wBusy || M.plan.state !== 'ok' || !C.planSave) return;
+    var model = M; M.wBusy = true; M.wError = ''; draw();
+    C.planSave(c.w, c.k).then(function () {
+      if (M !== model) return;
+      Object.keys(c.w).forEach(function (key) { M.plan.w[key] = c.w[key]; }); Object.keys(c.k).forEach(function (key) { if (c.k[key]) M.plan.k[key] = c.k[key]; else delete M.plan.k[key]; });
+      M.wDraft = {}; M.kDraft = {}; M.wBusy = false; M.wSaved = T.now(); draw();
+    }, function (error) {
+      if (M !== model) return;
+      M.wBusy = false; M.wError = error && error.code === 'unauthenticated' ? 'Not saved: unlock with your PIN, then press Save. Your changes are kept here.' : error && error.code === 'permission-denied' ? 'Refused: only the head chef and the sous chefs change the weights. Nothing was saved.' : 'Not saved. ' + (navigator.onLine === false ? 'No signal. ' : '') + 'Your changes are kept here: press Save again.'; draw();
+    });
+  }
+  /* Suggest the days (head chef, 26 Nov 2026, results by section, step 4b; docs/cleaning-schedule.md, Suggest the days).
+     Only while Cleaning is off for the team (C.teamOn() false): after switch-on a job's day changes one at a time in
+     Repeat tasks. The planner (js/cleaning-plan.js) is lazy, loaded on the press. Fewest moves (the council's m3): a dated
+     job moves when its day breaks a rule that is on, or to make its section's heaviest night lighter; a monthly job with
+     no first date gets one, and Pick a date sets it by hand. It plans from the saved weights
+     and the saved days only, never a guessed weight. Each change sits in its row with the old day and the reason, Keep
+     (not where the old day breaks a day's level) and Another day; both plan the rest again. Nothing moves until Save:
+     5 jobs at a time through C.moveTasks, each row saying Saved, Refused, Not sent or Waiting to send. No reads. */
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  function teamOn() { return C.teamOn ? C.teamOn() : null; }
+  function sugPending() { return M.sug && M.sug.changes ? M.sug.changes.filter(function (c) { var r = M.sug.rows[c.id]; return !r || r.st !== 'saved'; }) : []; }
+  function sugDirty() { return !!(M.sug && M.sug.changes && sugPending().length); }
+  function sugClock() { return { at: function (day) { return T.at(day); }, dow: function (ms) { return T.dow(ms); }, day: function (ms) { return T.day(ms); } }; }
+  function sugRun() {
+    var Pl = window.LK_CLEANING_PLAN, s = M.sug; if (!Pl || !s) return;
+    var tasks = weighJobs(), jobs = Pl.jobsFrom(tasks, { w: M.plan.w, k: M.plan.k, key: jobKey, sec: function (task) { return task.shared ? '' : owner(task, T.day()); }, clock: sugClock() });
+    // a monthly date the chef picked is his: it only counts toward that weekday, and is saved as picked
+    jobs.forEach(function (j) { if (s.keep[j.id]) j.move = false; if (s.pick[j.id]) { j.move = false; j.days = [T.dow(T.at(s.pick[j.id]))]; } });
+    s.levels = JSON.stringify(M.plan.d || LEVEL_DEFAULT);
+    // fewest moves as the council chose it (m3): a dated job moves when its day breaks a rule, or to make its section's
+    // heaviest night lighter (each with Keep where its old day takes it); planning again after a save moves nothing
+    var opts = { level: M.plan.d || LEVEL_DEFAULT, order: 'fewest', even: true, needWeight: true, twoHeavy: s.twoHeavy, cap: s.cap ? 5 : false, avoid: s.avoid }, out = Pl.plan(jobs, opts);
+    s.jobs = jobs; s.out = out; s.state = 'ready'; s.day = T.day();
+    // what the plan as it stands still breaks, in words: a kept day, a night over 5 points, a job left where it was
+    s.notes = Pl.check(jobs, out.days, opts);
+    s.changes = Pl.changes(jobs, out, sugClock(), T.day());
+    Object.keys(s.pick).forEach(function (id) { s.changes.push({ id: id, days: [T.dow(T.at(s.pick[id]))], was: [], anchor: s.pick[id], picked: true }); });
+    s.noFit = jobs.filter(function (j) { return j.move && /No day fits/.test(out.why[j.id] || ''); }).map(function (j) { return j.id; });
+  }
+  function sugStart() {
+    if (!C.chef() || teamOn() !== false || weighDirty() || daysDirty() || M.plan.state !== 'ok') return;
+    M.sug = { state: 'loading', twoHeavy: true, cap: true, keep: {}, avoid: {}, pick: {}, rows: {}, saved: [], saving: false, error: '' }; M.sugNote = ''; draw();
+    var model = M, go = function () { if (M !== model || !M.sug) return; sugRun(); M.wFilter = 'changes'; draw(); var h = M.root.querySelector('.cln-sug-sum'); if (h) h.focus({ preventScroll: true }); };
+    if (window.LK_CLEANING_PLAN && window.LK_CLEANING_PLAN.api === 1) { go(); return; }
+    window.LK_APP.load('js/cleaning-plan.js?v=1').then(function () { if (!window.LK_CLEANING_PLAN || window.LK_CLEANING_PLAN.api !== 1) throw new Error('planner'); go(); },
+      function () { if (M !== model || !M.sug) return; M.sug.state = 'error'; draw(); });
+  }
+  function sugDrop(note) { M.sug = null; M.sugNote = note || ''; if (M.wFilter === 'changes') M.wFilter = 'all'; }
+  function dayWords(days) { return days.map(function (d) { return DAY_NAME[d]; }).join(' and '); }
+  function dateWords(day) { var p = day.split('-'); return DAY_NAME[T.dow(T.at(day))] + ' ' + (+p[2]) + ' ' + MONTHS[+p[1] - 1]; }
+  function sentence(text) { return text ? text.charAt(0).toUpperCase() + text.slice(1) + '.' : ''; }
+  // the block under What each day takes: the button, or why there is none
+  function sugBlock() { return '<div class="cln-sug-wrap">' + sugInner() + '</div>'; }
+  function sugInner() {
+    var on = teamOn(); if (on === null || M.plan.state !== 'ok') return '';
+    if (on) return '<div class="cln-attention cln-sug-off" role="status"><b>Cleaning is on</b><span class="hint">The book now suggests a day for new jobs only, in Add cleaning task. A job that has a day stays there until you open it and change it.</span></div>';
+    var s = M.sug, wait = weighDirty() || daysDirty();
+    if (!s) return '<div class="cln-sug-start">' + (M.sugNote ? '<p class="hint" role="status">' + esc(M.sugNote) + '</p>' : '') + '<p class="hint">Cleaning is off for the team, so the book can suggest a day for each weekly and monthly job. It moves as few as it can. Nothing moves until you save.</p>' +
+      '<button type="button" class="btn" data-cln="sug-start"' + (wait ? ' disabled' : '') + '>Suggest the days</button>' + (wait ? '<p class="hint" role="status">Save the weights and the days first.</p>' : '') + '</div>';
+    if (s.state === 'loading') return '<div class="cln-sug-start" role="status">' + ink('Working out the days...') + '</div>';
+    if (s.state === 'error') return '<div class="cln-sug-start"><p class="p-err" role="alert">Could not open the day planner. Check the connection.</p><button type="button" class="btn" data-cln="sug-start">Try again</button></div>';
+    var pend = sugPending(), moves = pend.filter(function (c) { return c.was.length; }).length, firsts = pend.length - moves, noW = s.out.noWeight.length;
+    var head = s.saved.length ? s.saved.length + ' of ' + (s.saved.length + pend.length) + ' changes saved' : pend.length ? 'The book suggests ' + pend.length + (pend.length === 1 ? ' change' : ' changes') : 'Every weighed job\'s day already fits';
+    var bits = [];
+    if (moves) bits.push(moves + (moves === 1 ? ' job moves' : ' jobs move') + ' to another day.');
+    if (firsts) bits.push(firsts + (firsts === 1 ? ' monthly job gets' : ' monthly jobs get') + ' a first date.');
+    if (s.noFit.length) bits.push(s.noFit.length + (s.noFit.length === 1 ? ' job has' : ' jobs have') + ' no day that fits.');
+    bits.push(s.saved.length ? 'A saved day starts tomorrow.' : 'Nothing is saved yet. A saved day starts tomorrow.');
+    return '<div class="cln-attention cln-sug-sum" tabindex="-1" role="status"><b>' + esc(head) + '</b><span class="hint">' + esc(bits.join(' ')) + '</span>' +
+      (s.notes.length ? '<span class="hint cln-sug-notes"><b>Still against a rule:</b> ' + esc(s.notes.slice(0, 4).join('. ') + '.' + (s.notes.length > 4 ? ' And ' + (s.notes.length - 4) + ' more.' : '')) + '</span>' : '') +
+      (noW ? '<span class="hint">' + noW + (noW === 1 ? ' job has' : ' jobs have') + ' no weight yet, so ' + (noW === 1 ? 'it is' : 'they are') + ' not planned. The book never guesses a weight. <button type="button" class="p-link" data-cln="weights-filter" data-f="none">Weigh ' + (noW === 1 ? 'it' : 'them') + ' first</button></span>' : '') + '</div>' +
+      '<div class="cln-sug-rules"><span class="label" id="cln-sug-rules-l">Suggested rules, yours to keep or drop</span><span class="chips" role="group" aria-labelledby="cln-sug-rules-l">' +
+      '<button type="button" class="chip" data-cln="sug-rule" data-rule="twoHeavy" aria-pressed="' + s.twoHeavy + '"' + (s.saving ? ' disabled' : '') + '>No section gets two heavy jobs on one night</button>' +
+      '<button type="button" class="chip" data-cln="sug-rule" data-rule="cap" aria-pressed="' + s.cap + '"' + (s.saving ? ' disabled' : '') + '>A section\'s night over 5 points is too heavy</button></span></div>';
+  }
+  function sugTag(r) {
+    if (!r) return '';
+    if (r.st === 'saved') return '<p class="cln-sug-state"><span class="lk-stamp">Saved</span> ' + esc(T.clock(r.at)) + '. Starts tomorrow.</p>';
+    if (r.st === 'wait') return '<p class="cln-sug-state hint">Waiting to send.</p>';
+    if (r.st === 'busy') return '<p class="cln-sug-state hint">' + ink('Sending...') + '</p>';
+    if (r.st === 'unsent') return '<p class="cln-sug-state"><b>Not sent.</b> ' + esc(r.msg) + '</p>';
+    return '<p class="cln-sug-state cln-weigh-err" role="alert">Refused. ' + esc(r.msg) + '</p>';
+  }
+  function sugRowFor(task, inner, state) {
+    var w = weightOf(task), kind = kindOf(task);
+    return '<li class="cln-template-item cln-sug-row" role="listitem" data-template="' + esc(task.id) + '"><div class="cln-template-summary"><div><b>' + esc(task.text) + '</b><small class="cln-weigh-meta">' + esc([owner(task, T.day()), rhythm(task), WEIGHTS[w] || 'No weight', kind].filter(Boolean).join(' · ')) + '</small></div></div>' +
+      '<div class="cln-sug">' + inner + '</div>' + state + '</li>';
+  }
+  function sugRows() {
+    var s = M.sug, Pl = s, busyNow = s.saving, rows = [];
+    s.saved.forEach(function (x) { var task = taskById(x.taskId) || x.task; rows.push(sugRowFor(task, '<b>' + esc(x.title) + '</b><p class="hint">' + esc(sentence(x.why)) + '</p>', sugTag(s.rows[x.id]))); });
+    s.changes.forEach(function (c) {
+      var r = s.rows[c.id]; if (r && r.st === 'saved') return;
+      var task = taskById(c.id); if (!task) return;
+      var why = c.picked ? 'you picked this date' : Pl.out.why[c.id] || '', breaks = /^\w+ takes up to /.test(why), every = task.plan && task.plan.repeat ? task.plan.repeat.days : 0;
+      var title = c.anchor ? dateWords(c.anchor) + ', then every ' + (every % 7 ? every + ' days' : every / 7 + ' weeks') : dayWords(c.days) + ', was ' + dayWords(c.was);
+      // a monthly job: Pick a date (from tomorrow) as drawn in m3; a picked date offers Suggest again
+      var pick = c.anchor ? '<label class="cln-sug-pick"><span class="label">Pick a date</span><input type="date" data-cln-sugdate="' + esc(c.id) + '" min="' + esc(shift(T.day(), 1)) + '" value="' + esc(c.anchor) + '"></label>' : '';
+      var ctl = busyNow || r && r.st === 'busy' ? '' : pick + '<span class="btn-row">' + (c.was.length && !breaks ? '<button type="button" class="btn" data-cln="sug-keep" data-id="' + esc(c.id) + '">Keep ' + esc(dayWords(c.was)) + '</button>' : '') + (c.picked ? '<button type="button" class="btn" data-cln="sug-reset" data-id="' + esc(c.id) + '">Suggest again</button>' : '<button type="button" class="btn" data-cln="sug-other" data-id="' + esc(c.id) + '">Another day</button>') + '</span>';
+      rows.push(sugRowFor(task, '<b>' + esc(title) + '</b><p class="hint">' + esc(sentence(why)) + '</p>' + ctl, sugTag(r)));
+    });
+    s.jobs.filter(function (j) { return s.keep[j.id] || s.noFit.indexOf(j.id) >= 0; }).forEach(function (j) {
+      var task = taskById(j.id); if (!task) return;
+      var title = s.keep[j.id] ? 'Stays on ' + dayWords(j.days) + '. You kept it.' : j.days.length ? 'No day fits. Left on ' + dayWords(j.days) + '.' : 'No day fits yet.';
+      var why = s.keep[j.id] ? '' : (s.avoid[j.id] ? 'Every other day the rules allow was taken out with Another day.' : 'Every day breaks one of the rules that are on. Drop a suggested rule above, or change what each day takes.');
+      rows.push(sugRowFor(task, '<b>' + esc(title) + '</b>' + (why ? '<p class="hint">' + esc(why) + '</p>' : '') + (busyNow ? '' : '<span class="btn-row"><button type="button" class="btn" data-cln="sug-reset" data-id="' + esc(j.id) + '">Suggest again</button></span>'), ''));
+    });
+    return rows.length ? '<ul class="cln-templates cln-weigh-list cln-sug-list" role="list">' + rows.join('') + '</ul>' : '<p class="hint" role="status">Nothing to change.</p>';
+  }
+  function sugDock() {
+    var s = M.sug, pend = sugPending(), left = pend.filter(function (c) { var r = s.rows[c.id]; return !r || r.st !== 'refused'; }).length, failed = pend.length - left;
+    var tried = pend.some(function (c) { return s.rows[c.id]; });
+    var say = s.error ? '<span class="cln-weigh-err" role="alert">' + esc(s.error) + '</span>' : s.saving ? 'Saving ' + pend.length + (pend.length === 1 ? ' change' : ' changes') + ', 5 at a time...' : !pend.length ? (s.saved.length ? '<span class="lk-stamp">Saved</span> every change. They start tomorrow.' : 'Nothing to save.') : tried ? '<b>' + pend.length + ' not saved yet.</b>' + (failed ? ' ' + failed + ' refused: refresh, then suggest again.' : '') : '<b>Nothing is saved yet.</b>';
+    var label = tried ? 'Send the rest' : 'Save ' + pend.length + (pend.length === 1 ? ' day' : ' days');
+    return '<div class="cln-weigh-dock cln-sug-dock sv-dock"><span class="hint" role="status">' + say + '</span><span class="btn-row">' + (!s.saving ? '<button type="button" class="btn" data-cln="sug-drop">' + (pend.length ? 'Drop the suggestion' : 'Close') + '</button>' : '') +
+      (pend.length ? '<button type="button" class="btn dark" data-cln="sug-save"' + (s.saving || !left ? ' disabled' : '') + '>' + (s.saving ? ink('Saving...') : esc(label)) + '</button>' : '') + '</span></div>';
+  }
+  // Save: 5 jobs at a time, one after another. A batch lands whole or not at all; a refused batch is tried one job at a
+  // time to find the job the rules refuse. A lost answer stops here: Send the rest checks what landed first.
+  function sugSave() {
+    var s = M.sug; if (!s || s.saving || !C.moveTasks) return;
+    if (s.day !== T.day()) { sugDrop('A new day began, so the suggestion was dropped. Press Suggest the days again.'); draw(); return; }
+    if (teamOn() !== false) { s.error = 'Cleaning is on for the team now, so the book no longer moves days in bulk. Nothing more was saved.'; draw(); return; }
+    var list = sugPending().filter(function (c) { var r = s.rows[c.id]; return !r || r.st !== 'refused'; }), model = M;
+    if (!list.length) return;
+    s.saving = true; s.error = ''; list.forEach(function (c) { s.rows[c.id] = { st: 'wait' }; }); draw();
+    var title = function (c, task) { var every = task.plan && task.plan.repeat ? task.plan.repeat.days : 0; return c.anchor ? dateWords(c.anchor) + ', then every ' + (every % 7 ? every + ' days' : every / 7 + ' weeks') : dayWords(c.days) + ', was ' + dayWords(c.was); };
+    var done = function (r, c) { var task = taskById(c.id); if (r.closed) putTask(r.closed); putTask(r.task); s.rows[c.id] = { st: 'saved', at: T.now() }; s.saved.push({ id: c.id, taskId: r.task.id, task: r.task, title: title(c, task || r.task), why: s.out.why[c.id] || '' }); };
+    var stop = function (msg, st, from) { list.slice(from).forEach(function (c) { if (s.rows[c.id].st === 'wait' || s.rows[c.id].st === 'busy') s.rows[c.id] = { st: st, msg: msg }; }); };
+    var send = function (batch) {
+      batch.forEach(function (c) { s.rows[c.id] = { st: 'busy' }; }); draw();
+      return C.moveTasks(batch.map(function (c) { var old = taskById(c.id); return { old: old, dows: c.anchor ? old.dows.slice() : c.days.slice(), anchor: c.anchor }; }))
+        .then(function (results) { if (M !== model) return; results.forEach(function (r) { done(r, batch.filter(function (c) { return c.id === r.id; })[0]); }); });
+    };
+    var step = function (i) {
+      if (M !== model) return null;
+      if (i >= list.length) return null;
+      // a job read again since (Refresh, or the page's own reload) may show this save already landed: its closed
+      // revision names the new one, which came from the server, so it is Saved, never sent twice
+      var batch = list.slice(i, i + 5).filter(function (c) {
+        var t = taskById(c.id), n = t && t.until !== OPEN && t.next ? taskById(t.next) : null;
+        if (t && t.until === OPEN) return true;
+        if (n && n.prev === c.id && n.until === OPEN && (c.anchor ? n.plan && n.plan.repeat && n.plan.repeat.anchor === c.anchor : n.dows.slice().sort().join() === c.days.join())) { done({ task: n, closed: null }, c); return false; }
+        s.rows[c.id] = { st: 'refused', msg: 'This job changed. Refresh, then suggest again.' }; return false;
+      });
+      if (!batch.length) return step(i + 5);
+      return send(batch).then(function () { return step(i + 5); }, function (error) {
+        if (M !== model) return null;
+        (error && error.saved || []).forEach(function (r) { done(r, batch.filter(function (c) { return c.id === r.id; })[0]); });
+        var code = error && error.code, ids = error && error.ids || [];
+        if (ids.length && (code === 'stale' || code === 'invalid-argument')) {
+          batch.forEach(function (c) { if (ids.indexOf(c.id) >= 0) s.rows[c.id] = { st: 'refused', msg: code === 'stale' ? 'This job changed. Refresh, then suggest again.' : 'This job cannot be saved as it is. Open it in Repeat tasks.' }; });
+          var rest = batch.filter(function (c) { return ids.indexOf(c.id) < 0 && s.rows[c.id].st !== 'saved'; });
+          return (rest.length ? send(rest) : Promise.resolve()).then(function () { return step(i + 5); }, function () { stop('Press Send the rest.', 'unsent', i); return null; });
+        }
+        if (code === 'permission-denied' && batch.length > 1) {
+          // one at a time, to find the job the rules refuse; the others still save
+          // every job of the batch is tried; one not sent stops the batches after it, which wait
+          var lostOne = false, one = function (k) { if (k >= batch.length || M !== model) return Promise.resolve(); var c = batch[k]; if (s.rows[c.id].st === 'saved') return one(k + 1);
+            return send([c]).then(function () { return one(k + 1); }, function (e) { if (M !== model) return null; if (e && e.code === 'permission-denied') s.rows[c.id] = { st: 'refused', msg: 'Refresh, then suggest again. Someone may have changed this job on another phone.' }; else { lostOne = true; s.rows[c.id] = { st: 'unsent', msg: (navigator.onLine === false ? 'No signal. ' : '') + 'Your choice is kept on this phone. Send the rest checks what landed first.' }; } return one(k + 1); }); };
+          return one(0).then(function () { if (!lostOne) return step(i + 5); stop('Press Send the rest.', 'wait', i + 5); return null; });
+        }
+        if (code === 'permission-denied') { s.rows[batch[0].id] = { st: 'refused', msg: 'Refresh, then suggest again. Someone may have changed this job on another phone.' }; return step(i + 5); }
+        if (code === 'cleaning-on') { s.error = 'Cleaning is on for the team now, so the book no longer moves days in bulk. Nothing more was saved.'; stop('Cleaning is on for the team.', 'refused', i); return null; }
+        if (code === 'unauthenticated') { stop('Unlock with your PIN, then press Send the rest.', 'unsent', i); return null; }
+        if (code === 'cancelled') { s.error = 'The day or the person on this phone changed. Nothing more was saved: press Send the rest.'; stop('Press Send the rest.', 'unsent', i); return null; }
+        batch.forEach(function (c) { if (s.rows[c.id].st !== 'saved') s.rows[c.id] = { st: 'unsent', msg: (navigator.onLine === false ? 'No signal. ' : '') + 'Your choice is kept on this phone. Send the rest checks what landed first.' }; });
+        return null;
+      });
+    };
+    Promise.resolve(step(0)).then(function () { if (M !== model || !M.sug) return; s.saving = false; draw(); var st = M.root.querySelector('.cln-sug-dock [role="status"]'); if (st) { st.setAttribute('tabindex', '-1'); st.focus({ preventScroll: true }); } },
+      function () { if (M !== model || !M.sug) return; s.saving = false; draw(); });
+  }
   function editor() {
     if (!C.chef() || !M.editor) return '';
+    if (M.weights) return weightsPage();
     var current = repeatTasks(), matching = repeatMatches(), d = M.draft; M.repeatPage = Math.max(0, Math.min(M.repeatPage, Math.ceil(matching.length / 6) - 1));
     var shownTasks = matching.slice(M.repeatPage * 6, M.repeatPage * 6 + 6), inline = d && M.editId && shownTasks.some(function (task) { return task.id === M.editId; });
     var items = shownTasks.map(function (task, i) { return '<li class="cln-template-item" role="listitem" data-template="' + esc(task.id) + '"><div class="cln-template-summary" style="--cln-row:' + (i + 1) + '"><div><b>' + esc(task.text) + '</b><small>' + esc(task.area + ' · ' + owner(task, T.day())) + '</small><small>' + esc(templateLabel(task)) + (task.from > T.at(T.day()) ? ' · Starts ' + esc(shortDay(T.day(task.from))) : '') + '</small></div><div class="cln-template-actions"><button type="button" class="p-link" data-cln="edit" data-id="' + esc(task.id) + '"' + (M.saveBusy || M.archiveBusy ? ' disabled' : '') + '>Edit</button><button type="button" class="p-link" data-cln="archive" data-id="' + esc(task.id) + '"' + (M.saveBusy || M.archiveBusy ? ' disabled' : '') + '>' + (M.archiveBusy === task.id ? ink('Archiving...') : B.armed && B.armed('cln-archive-' + task.id) ? 'Tap again to archive' : 'Archive') + '</button></div></div>' + (d && M.editId === task.id ? editorBlock(false) : '') + '</li>'; }).join('');
     if (d && !inline) items = '<li class="cln-template-item cln-new-editor" role="listitem">' + editorBlock(!!M.editId) + '</li>' + items;
     if (!d) items += '<li class="cln-template-item cln-new-editor" role="listitem"><div class="cln-editor"><p class="hint">Choose Edit beside a task, or Add cleaning task. One editor opens here.</p></div></li>';
     return '<section class="nb-page cln-plan" aria-labelledby="rtitle"><header class="nb-ph"><div><h2 class="nb-title" id="rtitle" tabindex="-1">Cleaning</h2><p class="nb-date" id="cln-plan-title" tabindex="-1">Repeat tasks' + (M.state === 'ok' ? ' · ' + current.length + ' current tasks' : '') + '</p></div><button type="button" class="p-link" data-cln="hide-setup">Back to Today</button></header><div class="cln-plan-body">' + readLine() + earlierNotice() +
-      '<p class="hint">New tasks start today. Changes and archiving start tomorrow. Earlier cleaning records stay as recorded.</p>' + firstDateNotice() + workNotices(tasksOn(T.day()), T.day()) +
+      '<p class="hint">New tasks start today. Changes and archiving start tomorrow. Earlier cleaning records stay as recorded.</p>' + firstDateNotice() + weightsNotice() + workNotices(tasksOn(T.day()), T.day()) +
       (M.state === 'error' ? clnFailLine() : M.state !== 'ok' ? loading() : '') +
       (M.saveError && !d ? '<p class="p-err" role="alert">' + esc(M.saveError) + '</p>' : '') +
       '<div class="cln-repeat-browser"><div class="cln-searchbar"><label class="visually-hidden" for="cln-repeat-search">Find a repeat task in all groups</label><input type="search" class="search" id="cln-repeat-search" data-cln-control="repeat-query" placeholder="Find a repeat task or area" value="' + esc(M.repeatQuery) + '"><button type="button" class="btn dark" data-cln="add"' + (M.state !== 'ok' || M.saveBusy || M.archiveBusy ? ' disabled' : '') + '>Add cleaning task</button></div><label class="field" for="cln-repeat-group"><span class="label">Work group</span><select id="cln-repeat-group" data-cln-control="repeat-group"><option value="all">All groups</option>' + CHEF_GROUPS.map(function (group) { return '<option value="' + group[0] + '"' + (M.repeatGroup === group[0] ? ' selected' : '') + '>' + esc(group[1]) + '</option>'; }).join('') + '</select></label>' + (M.repeatQuery.trim() ? '<p class="hint cln-repeat-scope" role="status">Searching all groups. Clear search to use the selected work group.</p>' : '') + pager(matching.length, M.repeatPage, 'repeat-page', M.repeatGroup) +
@@ -467,9 +929,118 @@
       (packDown ? '<button type="button" class="p-link" data-cln="pack-down-jump" aria-controls="cln-packdown-' + T.day() + '">Go to ' + (own ? esc(own) + ' pack down' : 'Pack down') + '</button>' : '') +
       '<button type="button" class="p-link" data-cln="refresh"' + (M.state === 'loading' || busy() ? ' disabled' : '') + '>Refresh</button></div>';
   }
+  /* A cook's count, in plain ink (head chef, 26 Nov 2026, design M): their own section first on their own phone ("Grill: 0
+     of 9", the kitchen's under it); on a station screen only the kitchen's, since the heading and the band carry the
+     sections'; with no section, the day's. Not the handwritten done count: that stays the chefs'. */
+  function staffCount(totals, plan) {
+    var lead = plan && plan.first, kitchen = totals.complete + ' of ' + totals.total;
+    if (lead && !lead.screen) { var own = workTotals(plan.mine.reduce(function (all, group) { return all.concat(group.tasks); }, []), T.day()); return '<div class="cln-progress cln-count"><b>' + esc(lead.name) + ': ' + own.complete + ' of ' + own.total + '</b><small>' + kitchen + ' in the kitchen</small></div>'; }
+    return '<div class="cln-progress cln-count"><b>' + kitchen + '</b><small>' + (lead ? 'in the kitchen' : 'done today') + '</small></div>';
+  }
+  // The station uses the same ordered groups, task rows, slots and worker picker as Cleaning.
+  // An unavailable list or an unlinked pack-down group cannot confirm an empty section.
+  function closeAccess(day, sectionId) {
+    if (!C.allowed() || !C.permissionsReady()) return 'Cleaning unavailable';
+    if (day !== T.day()) return 'This cleaning day has ended';
+    if (!sectionId || !C.sections().some(function (section) { return section.id === sectionId; })) return 'Choose a kitchen section';
+    return '';
+  }
+  function closeStatus(label) { return { checked: false, total: 0, done: 0, label: label }; }
+  function closeLists(tasks, day, sectionId) {
+    var dueGroups = groups(tasks.filter(function (task) { return due(task, day); }), day, tasks);
+    var lists = { pack: [], clean: [], unlinked: false };
+    dueGroups.forEach(function (group) {
+      if (group.pack && !group.sec) lists.unlinked = true;
+      if (group.sec === sectionId) {
+        var step = group.pack ? 'pack' : 'clean';
+        lists[step] = lists[step].concat(group.tasks);
+      }
+    });
+    return lists;
+  }
+  function closeStep(tasks, day, records, unavailable) {
+    var result = closeStatus(unavailable), blocked = false, pass = false, event = false, unsent = false;
+    var own = recorder === C.identity(), localDrafts = own ? Object.values(M.workDrafts) : [];
+    result.total = tasks.length;
+    tasks.forEach(function (task) {
+      var key = occurrence(task, day);
+      var draft = localDrafts.some(function (d) { return d.task === task.id && d.day === day && (workDirty(d) || M.flowErrors[flowKey(task, day, d.slot)]); });
+      if ((own && (M.pending[key] || M.tickErrors[key])) || draft) { unsent = true; return; }
+      if (!hasPlan(task)) {
+        var r = K.record(task, day, records);
+        if (r && r.done) result.done++;
+        return;
+      }
+      var summary = K.summary(task, K.slots(task, day, records));
+      if (summary.done) result.done++;
+      blocked = blocked || summary.blocked > 0;
+      pass = pass || summary.awaiting > 0;
+      event = event || summary.events;
+    });
+    result.checked = !unavailable && result.done === tasks.length;
+    result.label = unavailable || (unsent ? 'Not sent' : blocked ? 'Unable to complete' : pass ? 'Awaiting Pass check' :
+      event ? 'Record each occurrence' : !tasks.length ? 'No jobs due' : result.checked ? 'Done' : result.done + ' of ' + result.total + ' done');
+    return result;
+  }
+  function closeSnapshot(day, sectionId, tasks, records, reason, lists) {
+    var progress = { day: day, sectionId: sectionId, pack: closeStatus(reason), clean: closeStatus(reason) };
+    if (reason) return progress;
+    lists = lists || closeLists(tasks, day, sectionId);
+    var at = T.at(day);
+    var unset = tasks.some(function (task) { return task.from <= at && task.until > at; }) ? '' : 'No cleaning schedule set';
+    progress.pack = closeStep(lists.pack, day, records, unset || (!lists.pack.length && lists.unlinked ? 'Pack down needs a section link' : ''));
+    progress.clean = closeStep(lists.clean, day, records, unset);
+    return progress;
+  }
+  function closeReadReason(day, sectionId) {
+    var unavailable = closeAccess(day, sectionId);
+    if (unavailable) return unavailable;
+    if (M.state === 'error') return 'Cleaning could not be checked';
+    return M.state === 'ok' && M.range === [day, day].join('|') && recorder === C.identity() && context === C.context() ? '' : 'Checking cleaning';
+  }
+  function closeProgress(day, sectionId) {
+    return closeSnapshot(day, sectionId, M.tasks, M.done, closeReadReason(day, sectionId));
+  }
+  async function readCloseProgress(day, sectionId) {
+    var reason = closeAccess(day, sectionId);
+    if (reason) return closeSnapshot(day, sectionId, [], [], reason);
+    var session = C.context(), revision = writeRevision;
+    try {
+      // Final handover verifies both bounded queries from the server once; the active book and its inputs stay put.
+      var data = await readRange(day, day);
+      reason = closeAccess(day, sectionId) || (session !== C.context() ? 'Cleaning unavailable' : '');
+      if (revision !== writeRevision) reason = 'The jobs changed. Recheck cleaning.';
+      // A stable, collapsed station list can show the same fresh result as its step count.
+      // Leave open procedures, drafts and worker pickers in place for their own Refresh.
+      if (!reason && shown() && closeView && closeView.day === day && closeView.sectionId === sectionId &&
+          M.state === 'ok' && M.range === [day, day].join('|') && !dirty() && !picker && !M.root.querySelector('.cln-task-detail[aria-expanded="true"]') &&
+          (M.tasks !== data.tasks || M.done !== data.done)) {
+        M.cache[M.range] = data; useData(data); draw();
+      }
+      return closeSnapshot(day, sectionId, data.tasks, data.done, reason);
+    } catch (error) { return closeSnapshot(day, sectionId, [], [], clnErrWords(error)); }
+  }
+  function reportClose(progress) {
+    if (!closeView || typeof closeView.onProgress !== 'function') return;
+    var key = JSON.stringify(progress);
+    if (key === closeView.last) return;
+    closeView.last = key;
+    closeView.onProgress(progress);
+  }
+  function drawClose() {
+    var day = closeView.day, sectionId = closeView.sectionId, step = closeView.step;
+    var reason = closeReadReason(day, sectionId);
+    var lists = reason ? null : closeLists(M.tasks, day, sectionId);
+    var progress = closeSnapshot(day, sectionId, M.tasks, M.done, reason, lists), state = progress[step];
+    var body = M.state === 'error' && !closeAccess(day, sectionId) ? clnFailLine() :
+      !reason && lists[step].length ? '<ul class="nb-rows">' + lists[step].map(function (task) { return row(task, day); }).join('') + '</ul>' : '';
+    var refresh = !reason ? ' <button type="button" class="p-link" data-cln="refresh">Refresh</button>' : '';
+    M.root.innerHTML = '<section class="cln-page cln-body" aria-label="' + (step === 'pack' ? 'Pack down' : 'Cleaning') + '"><p class="hint" role="status">' + esc(state.label) + refresh + '</p>' + body + '</section>';
+    return progress;
+  }
   function draw() {
     if (!shown()) return;
-    if (!C.allowed()) { M.root.innerHTML = ''; return; }
+    if (!C.allowed()) { M.root.innerHTML = ''; if (closeView) reportClose(closeProgress(closeView.day, closeView.sectionId)); return; }
     if (M.readAgain && !busy()) { M.readAgain = false; load(true); return; }
     /* A section that becomes known after the list was read is taken once: the cook answers Your section today, or the
        Today's team plan arrives. It never replaces a section already leading, and never while a tick is sending, so the
@@ -478,26 +1049,37 @@
     var active = document.activeElement, focusAttribute = active && ['data-cln-field', 'data-cln-plan', 'data-cln-repeat', 'data-cln-control'].filter(function (attribute) { return active.hasAttribute(attribute); })[0], field = focusAttribute && active.getAttribute(focusAttribute), action = active && M.root.contains(active) && active.getAttribute('data-cln');
     var focusAttrs = {}; if (action) ['data-id', 'data-day', 'data-dow', 'data-group', 'data-page', 'data-cln-direction'].forEach(function (attribute) { if (active.hasAttribute(attribute)) focusAttrs[attribute] = active.getAttribute(attribute); }); if (action === 'group-page' || action === 'repeat-page') delete focusAttrs['data-page'];
     var pos = focusAttribute && typeof active.selectionStart === 'number' ? [active.selectionStart, active.selectionEnd] : null;
-    var today = tasksOn(T.day()), totals = workTotals(today, T.day()), chef = C.chef(), week = chef && M.view === 'week', setup = chef && M.view === 'setup';
-    // a cook's day: its groups and what leads, worked out once for the read line and the list
-    var staffGroups = !chef && M.state === 'ok' && today.length ? groups(today, T.day()) : null, staffPlan = staffGroups ? leadPlan(staffGroups) : null;
-    var toolbar = chef ? '<div class="cln-toolbar"><div class="chips" role="group" aria-label="Cleaning view"><button type="button" class="chip" data-cln="today" aria-pressed="' + (!week && !setup) + '">Today</button><button type="button" class="chip" data-cln="week" aria-pressed="' + week + '">Week</button><button type="button" class="chip" data-cln="setup" aria-pressed="' + setup + '" aria-expanded="' + setup + '" aria-controls="cln-plan-title">Repeat tasks</button></div>' + (!setup && M.draft ? '<button type="button" class="p-link cln-draft-return" data-cln="setup">' + (dirtyDraft() ? 'Unsaved repeat task' : 'Return to repeat task') + '</button>' : '') + '</div>' : '';
-    M.root.innerHTML = '<div class="nb-wrap cln-page' + (chef ? ' cln-chef-page' : '') + '" data-cln-view="' + (setup ? 'setup' : week ? 'week' : 'today') + '">' + toolbar + (setup ? editor() :
-      '<section class="nb-page cln-book" aria-labelledby="rtitle"><header class="nb-ph"><div><h2 class="nb-title" id="rtitle" tabindex="-1">Cleaning</h2><span class="nb-date">' + esc(week ? 'Week commencing ' + longDay(M.week) : longDay(T.day())) + '</span></div>' + (!week && M.state === 'ok' && today.length ? '<div class="nb-prog cln-progress">' + totals.complete + '/' + totals.total + '<small>' + (totals.events ? 'recorded; repeats apply' : 'done today') + '</small></div>' : '') + '</header>' + readLine(!chef && M.state === 'ok' && today.some(packSection), staffPlan && staffPlan.mate && staffPlan.mate.name) +
-      '<div class="cln-temperature"><button type="button" class="p-link" data-cln="temperature" aria-expanded="' + M.temperatureOpen + '">Temperature logs: morning and before dinner service</button>' + (M.temperatureOpen ? '<p class="hint">Temperature logs must be completed first thing in the morning and before dinner service. The temperature log is not connected here. Record readings in the venue\'s temperature log. Cleaning checks do not record or validate temperatures.</p>' : '') + '</div>' + earlierNotice() +
-      (!week && M.state === 'ok' && (totals.events || totals.awaiting || totals.blocked) ? '<p class="hint cln-coverage">' + (totals.events ? 'Record every required service, prep or use. The count covers known occurrences; repeat coverage is not configured. ' : '') + (totals.awaiting ? totals.awaiting + ' awaiting Pass check. ' : '') + (totals.blocked ? totals.blocked + ' unable to complete.' : '') + '</p>' : '') +
-      '<div class="nb-body cln-body">' + (M.state === 'error' ? clnFailLine() : M.state !== 'ok' ? loading() : week ? weekly() : chef ? chefDaily(T.day()) : daily(T.day(), staffGroups, staffPlan)) + '</div></section>') + '</div>';
+    var progress;
+    if (closeView) progress = drawClose(); else drawBook();
     if (busy()) Array.prototype.forEach.call(M.root.querySelectorAll('[data-cln="refresh"], [data-cln="today"], [data-cln="week"], [data-cln="setup"], [data-cln="previous"], [data-cln="next"], [data-cln="this-week"]'), function (button) { button.disabled = true; });
     if (window.LK_UX) window.LK_UX.enhance(M.root);
     if (focusAttribute) { var el = Array.prototype.filter.call(M.root.querySelectorAll('input, textarea, select'), function (element) { return element.getAttribute(focusAttribute) === field; })[0]; if (el && !el.disabled) { el.focus({ preventScroll: true }); if (pos && el.setSelectionRange) el.setSelectionRange(pos[0], pos[1]); } }
     else if (action) { var button = Array.prototype.filter.call(M.root.querySelectorAll('[data-cln="' + action + '"]'), function (element) { return Object.keys(focusAttrs).every(function (attribute) { return element.getAttribute(attribute) === focusAttrs[attribute]; }); })[0]; if (button && !button.disabled && button.getClientRects().length) button.focus({ preventScroll: true }); else if (button && (action === 'group-page' || action === 'repeat-page')) { var count = button.closest('.cln-pager').querySelector('[role="status"]'); if (count) count.focus({ preventScroll: true }); } }
     armBoundary();
+    if (progress) reportClose(progress);
+  }
+  function drawBook() {
+    var today = tasksOn(T.day()), totals = workTotals(today, T.day()), chef = C.chef(), week = chef && M.view === 'week', setup = chef && M.view === 'setup';
+    // a cook's day: its groups and what leads, worked out once for the read line and the list
+    var staffGroups = !chef && M.state === 'ok' && today.length ? groups(today, T.day()) : null, staffPlan = staffGroups ? leadPlan(staffGroups) : null, staffLead = !!(staffPlan && staffPlan.first), staffHint = staffLead && staffGroups.some(function (group) { return !group.own && !group.pack && !group.floors; });
+    var toolbar = chef ? '<div class="cln-toolbar"><div class="chips" role="group" aria-label="Cleaning view"><button type="button" class="chip" data-cln="today" aria-pressed="' + (!week && !setup) + '">Today</button><button type="button" class="chip" data-cln="week" aria-pressed="' + week + '">Week</button><button type="button" class="chip" data-cln="setup" aria-pressed="' + setup + '" aria-expanded="' + setup + '" aria-controls="cln-plan-title">Repeat tasks</button></div>' + (!setup && M.draft ? '<button type="button" class="p-link cln-draft-return" data-cln="setup">' + (dirtyDraft() ? 'Unsaved repeat task' : 'Return to repeat task') + '</button>' : '') + '</div>' : '';
+    M.root.innerHTML = '<div class="nb-wrap cln-page' + (chef ? ' cln-chef-page' : '') + '" data-cln-view="' + (setup ? 'setup' : week ? 'week' : 'today') + '">' + toolbar + (setup ? editor() :
+      '<section class="nb-page cln-book" aria-labelledby="rtitle"><header class="nb-ph"><div><h2 class="nb-title" id="rtitle" tabindex="-1">Cleaning</h2><span class="nb-date">' + esc(week ? 'Week commencing ' + longDay(M.week) : longDay(T.day())) + '</span></div>' + (!week && M.state === 'ok' && today.length ? (chef ? '<div class="nb-prog cln-progress">' + totals.complete + '/' + totals.total + '<small>' + (totals.events ? 'recorded; repeats apply' : 'done today') + '</small></div>' : staffCount(totals, staffPlan)) : '') + '</header>' + readLine(!chef && M.state === 'ok' && today.some(packSection) && !(staffLead && staffPlan.you && staffPlan.mate), staffPlan && staffPlan.mate && staffPlan.mate.name) +
+      (staffLead ? '' : '<div class="cln-temperature"><button type="button" class="p-link" data-cln="temperature" aria-expanded="' + M.temperatureOpen + '">Temperature logs: morning and before dinner service</button>' + (M.temperatureOpen ? '<p class="hint">Temperature logs must be completed first thing in the morning and before dinner service. The temperature log is not connected here. Record readings in the venue\'s temperature log. Cleaning checks do not record or validate temperatures.</p>' : '') + '</div>') + earlierNotice() +
+      (!week && M.state === 'ok' && (totals.events && !staffHint || totals.awaiting || totals.blocked) ? '<p class="hint cln-coverage">' + (totals.events && !staffHint ? 'Record every required service, prep or use. The count covers known occurrences; repeat coverage is not configured. ' : '') + (totals.awaiting ? totals.awaiting + ' awaiting Pass check. ' : '') + (totals.blocked ? totals.blocked + ' unable to complete.' : '') + '</p>' : '') +
+      '<div class="nb-body cln-body">' + (M.state === 'error' ? clnFailLine() : M.state !== 'ok' ? loading() : week ? weekly() : chef ? chefDaily(T.day()) : daily(T.day(), staffGroups, staffPlan)) + '</div></section>') + '</div>';
+  }
+  // A detour returns after the book confirms its save. Opening details or starting a new occurrence keeps the job open.
+  function jobSaved() {
+    if (!closeView && shown() && C.allowed()) window.dispatchEvent(new CustomEvent('lk:night-book-saved', { detail: { book: 'cleaning' } }));
   }
   function putDone(value) {
+    writeRevision++;
     function put(list) { var index = list.map(function (r) { return r.id; }).indexOf(value.id); if (index < 0) list.push(value); else list[index] = value; }
     put(M.done); Object.keys(M.cache).forEach(function (key) { var data = M.cache[key]; if (data.done !== M.done && value.day >= data.from && value.day <= data.to) put(data.done); });
   }
   function putTask(value) {
+    writeRevision++;
     var index = M.tasks.map(function (task) { return task.id; }).indexOf(value.id); if (index < 0) M.tasks.push(value); else M.tasks[index] = value;
     M.cache = Object.create(null);
   }
@@ -538,6 +1120,7 @@
       M.flowSaved[key] = words + ' Saved ' + T.clock(T.now()) + '.'; draw();
       if (picker === sheet && sheet) { sheet.busy = false; closePicker(); }
       if (C.allowed()) P.toast(words);
+      if (control !== 'add' && !value.advanced && !(value.recovered && value.changed)) jobSaved();
     }, function (error) {
       if (M !== model) return; delete M.pending[occurrence(task, day)]; M.flowErrors[key] = error && error.code === 'stale' ? 'This clean changed on another screen. Refresh before trying again. Your checks are kept.' : error && error.message || 'Could not save this clean. Your checks are kept. Try again.';
       if (picker === sheet && sheet) { sheet.busy = false; sheet.error = M.flowErrors[key]; sheet.failed = true; drawPicker(); }
@@ -568,6 +1151,7 @@
     if (input.hasAttribute('data-cln-note')) d.note = input.value;
     else { var label = task.plan.checks[+input.getAttribute('data-cln-check')], at = d.checked.indexOf(label); if (input.checked && at < 0) d.checked.push(label); else if (!input.checked && at >= 0) d.checked.splice(at, 1); }
     patchWork(task, day, item);
+    if (closeView) reportClose(closeProgress(closeView.day, closeView.sectionId));
   }
   function changePlan(input) {
     if (!M.draft || !M.draft.plan || M.saveBusy) return;
@@ -587,6 +1171,7 @@
       if (M !== model) return; delete M.pending[key]; putDone(value);
       draw(); if (picker === sheet && sheet) { sheet.busy = false; closePicker(); }
       if (C.allowed()) P.toast('Marked ' + task.text + ' done', C.canUndo(value) ? { label: 'Undo', fn: function () { undo(value, task.text); } } : null);
+      jobSaved();
     }, function (error) {
       if (M !== model) return; delete M.pending[key]; var message = error && error.message || 'Could not confirm this tick. Refresh to check before trying again.';
       M.tickErrors[key] = message;
@@ -597,12 +1182,12 @@
   function undo(value, text) {
     if (!C.allowed() || !C.canUndo(value)) { P.toast('This tick can no longer be undone. Refresh to check the list.', null, 0, 'bad'); return; }
     var key = value.day + '_' + value.task, model = M; if (M.pending[key]) return; M.pending[key] = { undo: true }; delete M.tickErrors[key]; draw();
-    C.undo(value).then(function (next) { if (M !== model) return; delete M.pending[key]; putDone(next); draw(); if (C.allowed()) P.toast('Undone: ' + text); }, function (error) { if (M !== model) return; delete M.pending[key]; M.tickErrors[key] = error && error.message || 'Could not undo this tick. Refresh to check the list.'; draw(); });
+    C.undo(value).then(function (next) { if (M !== model) return; delete M.pending[key]; putDone(next); draw(); if (C.allowed()) P.toast('Undone: ' + text); jobSaved(); }, function (error) { if (M !== model) return; delete M.pending[key]; M.tickErrors[key] = error && error.message || 'Could not undo this tick. Refresh to check the list.'; draw(); });
   }
   function startEditor(task) {
     if (!C.chef() || M.saveBusy || M.archiveBusy) return;
     if (dirtyDraft()) { M.saveError = 'Save or undo your unsaved changes before choosing another task.'; draw(); return; }
-    M.editor = true; M.view = 'setup'; M.editId = task ? task.id : ''; if (task) { var selectedIndex = repeatMatches().map(function (item) { return item.id; }).indexOf(task.id); if (selectedIndex >= 0) M.repeatPage = Math.floor(selectedIndex / 6); } M.draft = draftFor(task); M.original = JSON.stringify(M.draft); M.saveError = M.savedText = M.saveState = ''; draw();
+    M.editor = true; M.view = 'setup'; M.editId = task ? task.id : ''; if (task) { var selectedIndex = repeatMatches().map(function (item) { return item.id; }).indexOf(task.id); if (selectedIndex >= 0) M.repeatPage = Math.floor(selectedIndex / 6); } M.draft = draftFor(task); M.original = JSON.stringify(M.draft); M.newW = 0; M.newK = ''; M.saveError = M.savedText = M.saveState = ''; draw();
     var field = M.root.querySelector('#cln-text'); if (field) field.focus();
   }
   function patchSave() {
@@ -620,22 +1205,36 @@
   }
   function changeField(input) {
     if (!M.draft || M.saveBusy) return; var key = input.getAttribute('data-cln-field');
+    if (key === 'addkind') { if (M.newK !== input.value) { M.newK = KINDS.indexOf(input.value) >= 0 ? input.value : ''; patchAddDay(); } return; }
     if (key === 'section') { M.draft.shared = input.value === '_shared'; M.draft.section = M.draft.shared ? '' : input.value; }
     else M.draft[key] = input.value;
     M.saveError = M.savedText = M.saveState = ''; clearTimeout(savedTimer); patchSave();
+    if (key === 'section' && addOn()) patchAddDay();
   }
   function save() {
     if (!C.chef() || !M.draft || !dirtyDraft() || M.saveBusy) return;
     if (M.state !== 'ok' || M.editId && !taskById(M.editId)) { M.saveError = 'Refresh cleaning before saving this task. Your changes are kept.'; draw(); return; }
     var d = M.draft, error = !d.text.trim() ? 'Write the cleaning task.' : !d.area.trim() ? 'Choose or write the area or equipment.' : !d.shared && !C.sections().some(function (s) { return s.id === d.section; }) ? 'Choose the responsible section.' : !d.dows.length ? 'Choose at least one repeat day.' : d.plan && d.plan.repeat && !(Number.isInteger(d.plan.repeat.days) && d.plan.repeat.days >= 2 && d.plan.repeat.days <= 30) ? 'Repeat every 2 to 30 days, whole days only.' : d.plan && d.plan.verification && cannotCheck(d.plan.verifiers).length ? cannotCheck(d.plan.verifiers).map(checkerName).join(', ') + ' cannot do the Pass check. Untick them, or give them Tick in Staff.' : '';
     if (error) { M.saveError = error; M.saveState = 'error'; draw(); return; }
-    var model = M, old = M.editId ? taskById(M.editId) : null; M.saveBusy = true; M.saveError = M.savedText = ''; M.saveState = 'busy'; draw();
-    C.saveTask(Object.assign({}, d, { text: d.text.trim(), area: d.area.trim(), dows: d.dows.slice() }), old).then(function (result) {
+    var model = M, old = M.editId ? taskById(M.editId) : null, weigh = old ? null : addWeigh(), today = T.dow(T.at(T.day())); M.saveBusy = true; M.saveError = M.savedText = ''; M.saveState = 'busy'; draw();
+    // a new job's weight goes in the job's own batch (step 4c): both land, or neither
+    C.saveTask(Object.assign({}, d, { text: d.text.trim(), area: d.area.trim(), dows: d.dows.slice() }), old, weigh).then(function (result) {
       if (M !== model) return; M.saveBusy = false; if (result.closed) putTask(result.closed); putTask(result.task); M.editId = result.task.id;
+      var root = jobKey(result.task), landed = result.weighed, note = '';
+      if (landed) { M.plan.w[root] = landed.w; if (landed.k) M.plan.k[root] = landed.k; }
+      // an earlier send landed after its answer was lost, with another weight or none: the weight chosen now is sent apart
+      if (result.recovered && weigh && (!landed || landed.w !== weigh.w || landed.k !== weigh.k) && C.planSave) {
+        var w1 = {}, k1 = {}; w1[root] = weigh.w; k1[root] = weigh.k;
+        C.planSave(w1, k1).then(function () { M.plan.w[root] = weigh.w; if (weigh.k) M.plan.k[root] = weigh.k; else delete M.plan.k[root]; },
+          function () { if (M !== model) return; M.savedText += ' Its weight did not save: set it in Weights and days.'; patchSave(); });
+      }
+      M.newW = 0; M.newK = '';
+      if (landed && !result.recovered) note = ' ' + WEIGHTS[landed.w] + (landed.k ? ', ' + landed.k.toLowerCase() : '') + ': its weight is saved.';
       if (result.recovered) { M.original = JSON.stringify(draftFor(result.task)); M.saveState = ''; M.savedText = 'Earlier save confirmed. Your further changes are kept; save them to apply from tomorrow.'; draw(); return; }
-      M.draft = draftFor(result.task); M.original = JSON.stringify(M.draft); M.saveState = 'done'; M.savedText = 'Saved ' + result.task.text + '. ' + (result.task.from > T.at(T.day()) ? 'Starts tomorrow.' : 'Starts today.'); draw();
+      var tonight = !old && result.task.from <= T.at(T.day()) && result.task.dows.indexOf(today) >= 0;
+      M.draft = draftFor(result.task); M.original = JSON.stringify(M.draft); M.saveState = 'done'; M.savedText = 'Saved ' + result.task.text + '. ' + (result.task.from > T.at(T.day()) ? 'Starts tomorrow.' : tonight ? 'Starts today: due at tonight\'s close.' : 'Starts today.') + note; draw();
       savedTimer = setTimeout(function () { if (M === model && M.saveState === 'done') { M.saveState = ''; patchSave(); } }, 1400);
-    }, function (error) { if (M !== model) return; M.saveBusy = false; M.saveState = 'error'; M.saveError = error && error.code === 'stale' ? 'This repeat task changed. Refresh and choose its current version. Your changes are kept.' : error && error.message || 'Could not save. Your changes are kept. Try again.'; draw(); });
+    }, function (error) { if (M !== model) return; M.saveBusy = false; M.saveState = 'error'; M.saveError = error && error.code === 'stale' ? 'This repeat task changed. Refresh and choose its current version. Your changes are kept.' : weigh && error && error.code === 'permission-denied' ? 'Refused: nothing was saved, neither the job nor its weight. Your changes are kept.' : error && error.message || 'Could not save. Your changes are kept. Try again.'; draw(); });
   }
   function archive(task) {
     if (!C.chef() || dirtyDraft() || busy()) { if (dirtyDraft()) { M.saveError = 'Save or undo your unsaved changes before archiving.'; draw(); } return; }
@@ -678,7 +1277,10 @@
     if (checkDay()) { event.preventDefault(); return; }
     var action = button.getAttribute('data-cln'), id = button.getAttribute('data-id'), task = id && taskById(id); event.preventDefault();
     if (busy() && ['refresh', 'today', 'week', 'setup', 'first-date', 'previous', 'next', 'this-week'].indexOf(action) >= 0) { P.toast('Wait for the cleaning change to save.'); return; }
-    if (action === 'tick' && task) tick(task, button.getAttribute('data-day'));
+    if (M.weights && weighDirty() && ['weights-back', 'today', 'week', 'setup', 'hide-setup'].indexOf(action) >= 0) { M.wError = 'Save your weight changes, or Undo changes, before leaving.'; patchWeigh(); var sv = M.root.querySelector('[data-cln="weights-save"]'); if (sv) sv.focus(); }
+    else if (M.weights && (sugDirty() || M.sug && M.sug.saving) && ['weights-back', 'today', 'week', 'setup', 'hide-setup'].indexOf(action) >= 0) { M.sug.error = M.sug.saving ? 'Wait for the save to finish.' : 'Save the days, or Drop the suggestion, before leaving.'; M.wFilter = 'changes'; draw(); var sb = M.root.querySelector('[data-cln="sug-save"]:not([disabled])') || M.root.querySelector('.cln-sug-dock [role="status"]'); if (sb) { sb.setAttribute('tabindex', sb.tagName === 'BUTTON' ? '0' : '-1'); sb.focus(); } }
+    else if (M.weights && daysDirty() && ['weights-back', 'today', 'week', 'setup', 'hide-setup'].indexOf(action) >= 0) { M.dError = 'Save the days, or Undo, before leaving.'; patchDays(); var sd = M.root.querySelector('[data-cln="days-save"]'); if (sd) sd.focus(); }
+    else if (action === 'tick' && task) tick(task, button.getAttribute('data-day'));
     else if (action === 'details' && hasPlan(task)) { var detailDay = button.getAttribute('data-day'), detailKey = occurrence(task, detailDay); M.expanded[detailKey] = !M.expanded[detailKey]; draw(); }
     else if (action === 'week-details' && hasPlan(task) && C.chef()) { M.selected = button.getAttribute('data-day'); M.expanded[occurrence(task, M.selected)] = true; draw(); var detail = M.root.querySelector('#cln-detail-' + occurrence(task, M.selected)); if (detail) { detail.setAttribute('tabindex', '-1'); detail.focus({ preventScroll: true }); } }
     else if (action === 'group' && C.chef()) { var group = button.getAttribute('data-group'); M.workGroup = M.workGroup === group ? '' : group; M.workPage = 0; draw(); }
@@ -700,17 +1302,51 @@
     else if (action === 'flow-discard' && hasPlan(task)) { var discardKey = flowKey(task, button.getAttribute('data-day'), button.getAttribute('data-slot')); delete M.workDrafts[discardKey]; delete M.flowErrors[discardKey]; draw(); }
     else if (action === 'flow-quick' && hasPlan(task)) { var quickDay = button.getAttribute('data-day'), quickSlot = button.getAttribute('data-slot'), quickKind = button.getAttribute('data-kind'), quickCurrent = flowRecord(task, quickDay, quickSlot); if (quickCurrent && quickCurrent.done) { if (!C.canUndo(quickCurrent)) return; workDraft(task, quickDay, { slot: quickSlot, kind: quickKind, record: quickCurrent }).note = 'Undo by recorder'; flowAction(task, quickDay, quickSlot, quickKind, 'reopen', null, 'quick'); } else flowAction(task, quickDay, quickSlot, quickKind, 'perform', null, 'quick'); }
     else if (hasPlan(task) && ['flow-save', 'flow-block', 'flow-perform', 'flow-verify', 'flow-reopen'].indexOf(action) >= 0) flowAction(task, button.getAttribute('data-day'), button.getAttribute('data-slot'), button.getAttribute('data-kind'), action.slice(5));
-    else if (action === 'refresh') load(true);
+    else if (action === 'refresh') { if (M.sug && !M.sug.saving) sugDrop('Refreshed: the jobs were read again, so press Suggest the days again.'); load(true); if (M.view === 'setup' && C.chef() && !M.wBusy) loadPlan(true); }
+    else if (action === 'weights' && C.chef()) { M.weights = true; M.wError = ''; draw(); loadPlan(); var wh = M.root.querySelector('#cln-plan-title'); if (wh) wh.focus(); }
+    else if (action === 'weights-back' && C.chef()) { M.weights = false; draw(); var wb = M.root.querySelector('[data-cln="weights"]'); if (wb) wb.focus(); else { var rh = M.root.querySelector('#cln-plan-title'); if (rh) rh.focus(); } }
+    else if (action === 'weights-retry' && C.chef()) { M.plan.state = 'idle'; loadPlan(); draw(); }
+    else if (action === 'weights-filter' && C.chef()) { var wf = button.getAttribute('data-f'); M.wFilter = wf === 'none' ? 'none' : wf === 'changes' && M.sug ? 'changes' : 'all'; draw(); var fc = M.root.querySelector('.cln-weigh-filter [data-f="' + M.wFilter + '"]'); if (fc) fc.focus({ preventScroll: true }); }
+    else if (action === 'weights-undo' && C.chef() && !M.wBusy) { M.wDraft = {}; M.kDraft = {}; M.wError = ''; draw(); }
+    else if (action === 'weights-save' && C.chef()) saveWeights();
+    else if (action === 'sug-start' && C.chef()) sugStart();
+    else if (action === 'sug-save' && C.chef()) sugSave();
+    else if (action === 'sug-drop' && C.chef() && M.sug && !M.sug.saving) { var had = M.sug.saved.length; sugDrop(had ? 'Saved changes stay. The rest was dropped.' : 'Suggestion dropped. Nothing was saved.'); draw(); var ss = M.root.querySelector('[data-cln="sug-start"]'); if (ss) ss.focus(); }
+    else if (['sug-rule', 'sug-keep', 'sug-other', 'sug-reset'].indexOf(action) >= 0 && C.chef() && M.sug && M.sug.state === 'ready' && !M.sug.saving) {
+      var sid = button.getAttribute('data-id'), sg2 = M.sug, focusId = sid;
+      if (action === 'sug-rule') { var rule = button.getAttribute('data-rule'); if (rule === 'twoHeavy' || rule === 'cap') sg2[rule] = !sg2[rule]; }
+      else if (action === 'sug-keep') sg2.keep[sid] = true;
+      else if (action === 'sug-other') { var ch2 = sg2.changes.filter(function (c) { return c.id === sid; })[0]; if (ch2) sg2.avoid[sid] = (sg2.avoid[sid] || []).concat(ch2.days); }
+      else { delete sg2.keep[sid]; delete sg2.avoid[sid]; delete sg2.pick[sid]; }
+      sg2.error = ''; sugRun(); draw();
+      // focus stays with the job that was changed, or the rule pressed
+      var back2 = action === 'sug-rule' ? M.root.querySelector('[data-cln="sug-rule"][data-rule="' + button.getAttribute('data-rule') + '"]') : Array.prototype.filter.call(M.root.querySelectorAll('.cln-sug-row'), function (row) { return row.getAttribute('data-template') === focusId; })[0];
+      if (back2) { var bt = back2.matches('button') ? back2 : back2.querySelector('button') || back2; if (!bt.matches('button')) bt.setAttribute('tabindex', '-1'); bt.focus({ preventScroll: true }); }
+    }
+    else if (action === 'days-fold' && C.chef()) { M.daysOpen = !M.daysOpen; patchDays(); if (M.daysOpen) loadStaff(); var df = M.root.querySelector('[data-cln="days-fold"]'); if (df) df.focus({ preventScroll: true }); }
+    else if (action === 'day-level' && canDays() && !M.dBusy) { var dl = dayLevels().slice(), dd = +button.getAttribute('data-dow'); if (QUIET.indexOf(dd) < 0) { dl[dd] = +button.getAttribute('data-w'); M.dDraft = dl; M.dError = ''; M.dSaved = 0; patchDays(); } }
+    else if (action === 'days-suggest' && canDays() && !M.dBusy) { var sg = daySuggest(M.staff), dn = dayLevels().slice(); if (sg) { [0, 1, 2, 3, 4].forEach(function (x) { if (sg[x]) dn[x] = sg[x]; }); M.dDraft = dn; M.dError = ''; M.dSaved = 0; patchDays(); } }
+    else if (action === 'days-undo' && canDays() && !M.dBusy) { M.dDraft = null; M.dError = ''; patchDays(); }
+    else if (action === 'days-save' && canDays()) saveDays();
+    else if (action === 'weigh' && C.chef() && task && !M.wBusy) {
+      var wk = jobKey(task), wv = +button.getAttribute('data-w');
+      M.wDraft[wk] = wv; M.wError = ''; M.wSaved = 0;
+      Array.prototype.forEach.call(button.parentNode.querySelectorAll('[data-cln="weigh"]'), function (chip) { chip.setAttribute('aria-pressed', String(+chip.getAttribute('data-w') === wv)); });
+      var meta = button.closest('.cln-weigh-row').querySelector('.cln-weigh-meta'); if (meta) meta.textContent = rhythm(task);
+      patchWeigh();
+    }
     else if (action === 'today' || action === 'week') { M.view = action === 'week' && C.chef() ? 'week' : 'today'; draw(); load(); }
     else if (C.chef() && (action === 'previous' || action === 'next' || action === 'this-week')) { M.week = action === 'this-week' ? monday(T.day()) : shift(M.week, action === 'previous' ? -7 : 7); M.selected = M.week <= T.day() && T.day() <= shift(M.week, 6) ? T.day() : M.week; draw(); load(); }
     else if (action === 'day' && C.chef()) { M.selected = button.getAttribute('data-day'); M.workPage = 0; draw(); }
-    else if (action === 'setup' && C.chef()) { M.editor = true; M.view = 'setup'; draw(); if (M.state === 'idle') load(); var heading = M.root.querySelector('#cln-plan-title'); if (heading) heading.focus(); }
+    else if (action === 'setup' && C.chef()) { M.editor = true; M.view = 'setup'; M.weights = false; draw(); if (M.state === 'idle') load(); else loadPlan(); var heading = M.root.querySelector('#cln-plan-title'); if (heading) heading.focus(); }
     else if (action === 'hide-setup' && C.chef()) { if (dirtyDraft() || M.saveBusy) { M.saveError = 'Save or undo your unsaved changes before closing.'; draw(); } else { M.editor = false; M.view = 'today'; draw(); load(); } }
     else if (action === 'add') startEditor(null);
     else if (action === 'edit' && task) startEditor(task);
     else if (action === 'archive' && task) archive(task);
-    else if (action === 'repeat' && M.draft && !M.saveBusy) { var dow = +button.getAttribute('data-dow'), i = M.draft.dows.indexOf(dow); if (i < 0) M.draft.dows.push(dow); else M.draft.dows.splice(i, 1); M.draft.dows.sort(); M.saveError = M.savedText = M.saveState = ''; button.setAttribute('aria-pressed', String(i < 0)); patchSave(); }
-    else if (action === 'revert' && !M.saveBusy) { if (C.discardAttempt) C.discardAttempt(); M.draft = JSON.parse(M.original); M.saveError = M.savedText = M.saveState = ''; draw(); }
+    else if (action === 'repeat' && M.draft && !M.saveBusy) { var dow = +button.getAttribute('data-dow'), i = M.draft.dows.indexOf(dow); if (i < 0) M.draft.dows.push(dow); else M.draft.dows.splice(i, 1); M.draft.dows.sort(); M.saveError = M.savedText = M.saveState = ''; if (addOn()) patchAddDay(); else button.setAttribute('aria-pressed', String(i < 0)); patchSave(); }
+    else if (action === 'add-weight' && M.draft && !M.saveBusy && addOn()) { var wv = +button.getAttribute('data-w'); M.newW = M.newW === wv ? 0 : wv; patchAddDay(); }
+    else if (action === 'add-planner' && addOn()) { M.addLoad = ''; patchAddDay(); }
+    else if (action === 'revert' && !M.saveBusy) { if (C.discardAttempt) C.discardAttempt(); M.draft = JSON.parse(M.original); M.newW = 0; M.newK = ''; M.saveError = M.savedText = M.saveState = ''; draw(); }
     else if (action === 'cancel-edit' && !M.saveBusy) { if (dirtyDraft() && B.arm && !B.arm('cln-cancel', draw)) return; if (C.discardAttempt) C.discardAttempt(); M.draft = null; M.original = ''; M.editId = ''; M.saveError = M.savedText = M.saveState = ''; draw(); }
     else if (action === 'save') save();
   }
@@ -723,10 +1359,15 @@
   }
   function checkDay() {
     if (M.today === T.day()) { armBoundary(); return false; }
+    if (M.sug && !M.sug.saving) sugDrop('A new day began, so the suggestion was dropped. Press Suggest the days again.');
     M.today = T.day(); M.selected = T.day(); M.week = monday(T.day()); closePicker(true, true); clearReads(); draw(); load(); return true;
   }
-  function mount(root) { if (!C.act || !C.importTasks || !C.due || !window.LK_CLEANING_SCHEDULE || !K || K.api !== 1) { root.innerHTML = '<p class="hint" role="status">Reload the book to use the current cleaning schedule.</p><button type="button" class="btn dark" data-act="reload">Reload</button>'; return; } access(); M.root = root; checkDay(); draw(); load(); }
-  function unmount() { closePicker(true, true); clearTimeout(boundaryTimer); M.root = null; generation++; if (M.state === 'loading') M.state = 'idle'; }
+  function mount(root, close) { closeView = close || null; if (!C.act || !C.importTasks || !C.due || !window.LK_CLEANING_SCHEDULE || !K || K.api !== 1) { root.innerHTML = '<p class="hint" role="status">Reload the book to use the current cleaning schedule.</p><button type="button" class="btn dark" data-act="reload">Reload</button>'; return; } access(); M.root = root; checkDay(); draw(); load(); }
+  function mountClose(root, options) {
+    if (!options || ['pack', 'clean'].indexOf(options.step) < 0) return;
+    mount(root, { day: options.day, sectionId: options.sectionId, step: options.step, onProgress: options.onProgress });
+  }
+  function unmount() { closeView = null; closePicker(true, true); clearTimeout(boundaryTimer); M.root = null; generation++; if (M.state === 'loading') M.state = 'idle'; }
   document.addEventListener('click', click);
   document.addEventListener('input', function (event) { if (M.root && M.root.contains(event.target) && event.target.hasAttribute('data-cln-field')) changeField(event.target); });
   document.addEventListener('change', function (event) { if (M.root && M.root.contains(event.target) && event.target.hasAttribute('data-cln-field')) changeField(event.target); });
@@ -741,6 +1382,20 @@
   document.addEventListener('toggle', function (event) { if (event.target.classList && event.target.classList.contains('cln-import')) { if (event.target.classList.contains('cln-pack-import')) M.packImportOpen = event.target.open; else if (event.target.classList.contains('cln-section-import')) M.sectionImportOpen = event.target.open; else M.importOpen = event.target.open; } }, true);
   document.addEventListener('input', function (event) { if (M.root && M.root.contains(event.target) && event.target.hasAttribute('data-cln-control') && event.target.tagName === 'INPUT') changeControl(event.target); });
   document.addEventListener('change', function (event) { if (M.root && M.root.contains(event.target) && event.target.hasAttribute('data-cln-control') && event.target.tagName === 'SELECT') changeControl(event.target); });
+  // Pick a date on a monthly job's suggestion: a real date from tomorrow; the rest is planned again around it
+  document.addEventListener('change', function (event) {
+    var el = event.target; if (!M.root || !M.root.contains(el) || !el.hasAttribute('data-cln-sugdate') || !C.chef() || !M.sug || M.sug.state !== 'ready' || M.sug.saving) return;
+    var id = el.getAttribute('data-cln-sugdate'), v = el.value;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || T.day(T.at(v)) !== v || v <= T.day()) { M.sug.error = 'Pick a date from tomorrow.'; draw(); return; }
+    M.sug.pick[id] = v; delete M.sug.avoid[id]; M.sug.error = ''; sugRun(); draw();
+    var back = M.root.querySelector('[data-cln-sugdate="' + id + '"]'); if (back) back.focus({ preventScroll: true });
+  });
+  // a job's kind on Weights and days: kept as this page's work, no redraw (see patchWeigh)
+  document.addEventListener('change', function (event) {
+    var el = event.target; if (!M.root || !M.root.contains(el) || !el.hasAttribute('data-cln-kind') || !C.chef() || M.wBusy) return;
+    var task = taskById(el.getAttribute('data-cln-kind')); if (!task) return;
+    M.kDraft[jobKey(task)] = KINDS.indexOf(el.value) >= 0 ? el.value : ''; M.wError = ''; M.wSaved = 0; patchWeigh();
+  });
   document.addEventListener('submit', function (event) { if (event.target.id === 'cln-form') { event.preventDefault(); save(); } });
   document.addEventListener('click', function (event) {
     if (!popup || !popup.contains(event.target)) return; var button = event.target.closest('[data-cln-person], [data-cln-picker]'); if (!button || button.disabled) return; event.preventDefault();
@@ -759,5 +1414,5 @@
   // This screen's section was changed, here or in another tab on this device: take it at the next draw that is not
   // waiting on a tick (draw() reads M.leadStale), so the change is never dropped and never lands mid-tick
   window.addEventListener('lk-device-section', function () { M.leadStale = true; if (shown() && M.state === 'ok') draw(); });
-  window.LK_CLEANING = { api: 2, mount: mount, unmount: unmount, reset: reset, dirty: dirty, busy: busy, overlay: function () { return !!popup; } };
+  window.LK_CLEANING = { api: 2, mount: mount, mountClose: mountClose, closeProgress: closeProgress, readCloseProgress: readCloseProgress, unmount: unmount, reset: reset, dirty: dirty, busy: busy, overlay: function () { return !!popup; } };
 })();

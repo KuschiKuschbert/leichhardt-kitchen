@@ -9,19 +9,21 @@ const rules = readFileSync(new URL('../../firestore.rules', import.meta.url), 'u
 const env = await initializeTestEnvironment({ projectId: 'demo-access', firestore: { rules } });
 await env.clearFirestore();
 const now = Date.now(), today = new Date(now + 10 * 3600000).toISOString().slice(0, 10);
+const dinner = new Date(now + 6 * 3600000).toISOString().slice(0, 10), stationReview = 'nightClose/' + dinner + '/sections/grill';
 const paths = [
+ stationReview,
  'config/main','config/admins','config/rosterLinks','proofHistory/x',`days/${today}/items/x`,`orders/${today}/lines/x`,`waste/${today}/lines/x`,`waste/${today}`,
  'transferOpen/x',`transfers/${today}/lines/x`,'daily/x','summary/waste','misses/x','views/x','notes/x','notes/x/seen/x',
  'minutes/x','minutes/x/hist/1','minutes/x/signs/x','minutes/x/signs/1_staff','guides/x','guides/x/pages/0','tutorials/staff','tutorials/chefs','functions/x','functions/x/hist/1',
- 'fncontact/x','fnsent/x','fnseen/x','fools/2027-04-01_staff','mail/x','mailstat/x','todos/x','push/x','cutdone/x','suppliers/x','suppliers/x/audit/1',
- 'suppliers/x/orders/x','supplierlinks/x','drinks/x','shifts/x','staffpins/x','pinset/x','sessions/x','proofs/x','activity/x',
+ 'fncontact/x','fnsent/x','fnseen/x','fnorders/x','fools/2027-04-01_staff','mail/x','mailstat/x','todos/x','push/x','cutdone/x','suppliers/x','suppliers/x/audit/1',
+ 'suppliers/x/orders/x','supplierlinks/x','salesreminders/x','drinks/x','shifts/x','staffpins/x','pinset/x','sessions/x','proofs/x','activity/x',
  'sections/x','learned/x','ordlearned/x','learnlog/x','recipes/x/hist/1','drawings/x/hist/1'
 ];
 const cfg = { people: [{id:'head',name:'Head',role:'head'}, {id:'sous',name:'Sous',role:'sous'}, {id:'staff',name:'Staff',role:'staff'}, {id:'fn',name:'Functions',role:'fnc'}], staffIds:['head','sous','staff','fn'], sousIds:['head','sous'], headId:'head', fnIds:['fn'], fnOnlyIds:['fn'] };
 await env.withSecurityRulesDisabled(async c => {
  const db=c.firestore();
  for (const p of paths) await setDoc(doc(db,K+p), { status:'published',pubAt:1,open:true,by:'staff',at:1 });
- await setDoc(doc(db,K+'config/main'),cfg);
+ await setDoc(doc(db,K+'config/main'),{ ...cfg, staffSee: { cleaning: true } });
  await setDoc(doc(db,K+'login/roster'),{people:cfg.people,staffIds:cfg.staffIds,sousIds:cfg.sousIds,headId:'head',fnIds:['fn'],fnOnlyIds:['fn']});
  for (const id of cfg.staffIds) {
   await setDoc(doc(db,K+'pinset/'+id),{at:1});
@@ -37,9 +39,10 @@ for(const db of [env.unauthenticatedContext().firestore(),env.authenticatedConte
  for(const p of ['publicBook/index','publicRecipes/x','publicDrawings/x',K+'recipes/x']) { await assertSucceeds(getDoc(doc(db,p)));checks++; }
 }
 const fn=anonContext(env,'fn').firestore(), staff=anonContext(env,'staff').firestore();
+await assertSucceeds(getDoc(doc(staff,K+stationReview)));checks++;
 for(const p of paths.filter(p=>!['functions/x','functions/x/hist/1','fncontact/x','fnsent/x'].includes(p))) { await assertFails(getDoc(doc(fn,K+p)));checks++; }
 for(const p of ['functions/x','functions/x/hist/1','fncontact/x','fnsent/x']) { await assertSucceeds(getDoc(doc(fn,K+p)));checks++; }
-for(const p of ['config/main',`days/${today}/items/x`,`orders/${today}/lines/x`,`waste/${today}/lines/x`,'notes/x','guides/x']) { await assertSucceeds(getDoc(doc(staff,K+p)));checks++; }
+for(const p of ['config/main',`days/${today}/items/x`,`orders/${today}/lines/x`,`waste/${today}/lines/x`,'fnorders/x','notes/x','guides/x']) { await assertSucceeds(getDoc(doc(staff,K+p)));checks++; }
 await assertFails(getDoc(doc(staff,K+'fnseen/x')));checks++;
 await assertSucceeds(getDoc(doc(anonContext(env,'sous').firestore(),K+'fnseen/x')));checks++;
 await assertFails(setDoc(doc(fn,K+`days/${today}/items/foreign`),{text:'Injected',qty:'1',by:'fn'}));checks++;

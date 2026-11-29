@@ -49,6 +49,11 @@ extra[fsKey(['days', today, 'items', 'stuck1'])] = { text: 'Cure salmon', statio
   ok(/^1 of \d+ done$/.test((await txt(p, 'button.nb-prog') || '').trim()), 'one ticked: "1 of n done" is a button');
   await p.click('button.nb-prog'); await L.settle(p, 900);
   ok(await p.evaluate(() => { const r = document.getElementById('nb-donebox').getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight; }), 'a tap on the count goes to Done today');
+  await p.evaluate(key => __fake.write(key, { text: 'Blanch beans', station: 'Pans', done: true, doneAt: Date.now(), doneBy: 'Ann', doneById: 'ann' }),
+    fsKey(['days', today, 'items', 'another']));
+  await L.waitFor(p, () => document.querySelectorAll('#nb-history-list li').length === 2);
+  ok(await p.locator('#nb-history-list li:visible').count() === 2 && await p.locator('[data-p="history-fold"]').getAttribute('aria-expanded') === 'true',
+    'a progress jump with one tick keeps the full history open when a second cook ticks');
   ok(!(await L.overflow(p)) && p.errors.length === 0, 'phone: no sideways scroll, no page errors ' + p.errors.join(' | '));
   await p.context().close();
 
@@ -63,9 +68,64 @@ extra[fsKey(['days', today, 'items', 'stuck1'])] = { text: 'Cure salmon', statio
   ok(p.errors.length === 0, 'tonight: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 
-  // laptop: the button sits in the page header, the sheet in the middle
+  const finished = {};
+  for (let i = 0; i < 12; i++) {
+    finished[fsKey(['days', today, 'items', 'finished' + i])] = { text: 'Roast veg batch ' + i, station: 'Pans', qty: '2 trays',
+      done: true, doneBy: 'Ann', doneById: 'ann', doneAt: L.NOW - (i + 1) * 60000, deleted: false };
+  }
+  // Tablet and laptop: one receipt, an explicit history fold, and the usual Undo.
   for (const [w, h] of [[768, 1024], [1280, 900]]) {
-    p = await L.open(b, '#/prep', { who: 'sam', width: w, height: h, wait: 1600 });
+    p = await L.open(b, '#/prep', { who: 'sam', extra: finished, width: w, height: h, wait: 1600 });
+    await L.waitFor(p, () => document.querySelectorAll('#nb-history-list li').length === 12);
+    const history = p.locator('#nb-history-list');
+    const fold = p.getByRole('button', { name: /^(Show|Hide) earlier/ });
+    ok(await history.locator('li:visible').count() === 1 && /Roast veg batch 0/.test(await history.innerText()) &&
+      await fold.innerText() === 'Show earlier (11)', w + ' px: only the latest receipt and eligible Undo are shown');
+    await history.getByRole('button', { name: 'Undo the tick on Roast veg batch 0' }).focus();
+    const added = fsKey(['days', today, 'items', 'newest']);
+    await p.evaluate(([key, row]) => __fake.write(key, row), [added, { ...Object.values(finished)[0], text: 'Dress slaw', doneAt: L.NOW }]);
+    await L.waitFor(p, () => document.querySelector('#nb-history-list li')?.innerText.includes('Dress slaw'));
+    ok(await fold.evaluate(el => el === document.activeElement) && await history.locator('li:visible').count() === 1,
+      w + ' px: if another cook overtakes the focused compact Undo, focus moves to Show earlier');
+    await p.click('[data-p="donejump"]');
+    ok(await history.locator('li:visible').count() === 13 && await history.evaluate(el => !el.scrollTop && el === document.activeElement) &&
+      await fold.getAttribute('aria-expanded') === 'true', w + ' px: the progress count opens all ticks in one tap and focuses the list');
+    await fold.click();
+    ok(await history.locator('li:visible').count() === 1 && await fold.getAttribute('aria-expanded') === 'false',
+      w + ' px: Hide earlier restores the one-line history');
+    await fold.click();
+    const old = history.locator('[data-ln$="/finished4"]');
+    const offset = () => old.evaluate(el => el.offsetTop - el.parentElement.scrollTop);
+    await old.evaluate(el => { el.parentElement.scrollTop = el.offsetTop + 4; });
+    const before = await offset();
+    const second = fsKey(['days', today, 'items', 'next']);
+    await p.evaluate(([key, row]) => __fake.write(key, row), [second, { ...Object.values(finished)[0], text: 'Chop dill', doneAt: L.NOW + 1 }]);
+    await L.waitFor(p, () => document.querySelector('#nb-history-list li')?.innerText.includes('Chop dill'));
+    ok(Math.abs(await offset() - before) <= 1, w + ' px: another cook finishing a job keeps the older tick in place');
+    await p.getByRole('button', { name: 'Undo the tick on Roast veg batch 4' }).click();
+    await L.waitFor(p, () => !document.querySelector('#nb-history-list [data-ln$="/finished4"]'));
+    ok(await p.locator('#nbr-finished4 .nb-box').getAttribute('aria-pressed') === 'false', w + ' px: Undo on an earlier tick returns the job to Prep');
+    const nextOffset = await history.locator('[data-ln$="/finished5"]').evaluate(el => el.offsetTop - el.parentElement.scrollTop);
+    ok(Math.abs(nextOffset) < 44, w + ' px: undoing the top visible tick keeps its older neighbour in view');
+    await p.click('[data-p="donejump"]');
+    ok(await history.evaluate(el => !el.scrollTop && el === document.activeElement), w + ' px: the progress count focuses the newest tick in one tap');
+    if (w === 1280) {
+      await fold.click();
+      await p.evaluate(() => { __fake.mode = 'hold'; });
+      await p.locator('#nbr-finished4 .nb-box').click();
+      await p.clock.runFor(4000);
+      const pendingRow = history.locator('[data-ln$="/finished4"]');
+      await L.waitFor(p, () => !!document.querySelector('#nb-history-list [data-ln$="/finished4"] .nb-unsent'));
+      await p.evaluate(([key, row]) => __fake.write(key, { ...row, text: 'Whisk dressing', doneAt: Date.now() + 1000 }),
+        [fsKey(['days', today, 'items', 'after-held']), Object.values(finished)[0]]);
+      await L.waitFor(p, () => document.querySelector('#nb-history-list li')?.textContent.includes('Whisk dressing'));
+      ok(await pendingRow.isVisible() && await history.locator('li:visible').count() === 2 && await fold.getAttribute('aria-expanded') === 'false',
+        'a newer tick leaves the older Not sent receipt in the compact history');
+      await p.evaluate(() => { __fake.mode = 'ok'; __fake.release(); });
+      await L.waitFor(p, () => !document.querySelector('#nb-history-list [data-ln$="/finished4"] .nb-unsent'));
+      ok(!await pendingRow.isVisible() && await history.locator('li:visible').count() === 1,
+        'acknowledgement folds the older job again and keeps the latest visible');
+    }
     const inHead = await p.evaluate(() => !!document.querySelector('.nb-ph .nb-addline') && getComputedStyle(document.querySelector('.nb-addline')).position !== 'fixed');
     await L.pLog(p);
     const fits = await p.evaluate(() => { const s = document.querySelector('.p-sheet').getBoundingClientRect(); return s.left >= 0 && s.right <= innerWidth && s.top >= 0 && s.bottom <= innerHeight; });

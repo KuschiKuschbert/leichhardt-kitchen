@@ -19,6 +19,7 @@ const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
 const DIR = path.join(ROOT, 'venues');
 const FIELDS = ['id', 'name', 'short', 'address', 'host', 'book', 'secrets', 'firebase'];
+const OPTIONAL_FLAGS = ['supplierSales', 'prepChart'];
 const WEB = ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId', 'appCheckEnterpriseKey'];
 // A name goes into page text and into quoted strings in the copied code, so it holds only plain letters and spaces.
 const NAME = /^[A-Za-z0-9][A-Za-z0-9 .-]{1,38}[A-Za-z0-9.]$/;
@@ -29,10 +30,12 @@ function fail(file, what) { throw new Error((file ? file + ': ' : '') + what); }
 function validVenue(v, file) {
   if (!v || typeof v !== 'object' || Array.isArray(v)) fail(file, 'not a venue');
   const keys = Object.keys(v);
-  if (!FIELDS.every(k => keys.includes(k)) || keys.some(k => !FIELDS.includes(k) && k !== 'supplierSales')) {
-    fail(file, 'needs exactly these fields: ' + FIELDS.join(', ') + ', with optional supplierSales');
+  if (!FIELDS.every(k => keys.includes(k)) || keys.some(k => !FIELDS.includes(k) && !OPTIONAL_FLAGS.includes(k))) {
+    fail(file, 'needs exactly these fields: ' + FIELDS.join(', ') + ', with optional ' + OPTIONAL_FLAGS.join(', '));
   }
-  if (keys.includes('supplierSales') && typeof v.supplierSales !== 'boolean') fail(file, 'supplierSales is true or false');
+  for (const flag of OPTIONAL_FLAGS) {
+    if (keys.includes(flag) && typeof v[flag] !== 'boolean') fail(file, flag + ' is true or false');
+  }
   if (typeof v.id !== 'string' || !/^[a-z][a-z0-9-]{1,30}$/.test(v.id)) fail(file, 'id is lower case letters, digits and -');
   if (file && path.basename(file) !== v.id + '.json') fail(file, 'the file is named after its id');
   if (typeof v.name !== 'string' || !NAME.test(v.name) || /Kitchen/.test(v.name)) fail(file, 'name is plain letters and spaces, 3 to 40, like "Leichhardt Hotel"');
@@ -98,7 +101,7 @@ function venueById(id, list = loadVenues()) {
 // The one line of JSON a workflow matrix reads. The GitHub environment is named like the venue.
 function matrix(list, hosted) {
   return list.filter(v => !hosted || v.host === 'firebase')
-    .map(v => ({ id: v.id, name: v.name, project: v.firebase.projectId, env: v.id, address: v.address, host: v.host }));
+    .map(v => ({ id: v.id, name: v.name, project: v.firebase.projectId, env: v.id, address: v.address, host: v.host, prepChart: v.prepChart === true }));
 }
 
 // Before a job touches a venue. sa is the FIREBASE_SA text ('' when the job has none), envProject the environment's
@@ -130,7 +133,7 @@ function configJs(v) {
     "  appCheckEnterpriseKey: '" + f.appCheckEnterpriseKey + "'\n" +
     "};\n" + (v.supplierSales === true
       ? "\n// The weekly sales pilot is enabled for this book. Other venues get their own generated settings.\nwindow.LK_SUPPLIER_SALES_ENABLED = true;\n"
-      : "");
+      : "") + (v.prepChart === true ? "\nwindow.LK_PREP_CHART_ENABLED = true;\n" : "");
 }
 
 // The security header's Firebase sign-in hosts: every https://<host>.firebaseapp.com or .web.app it names.

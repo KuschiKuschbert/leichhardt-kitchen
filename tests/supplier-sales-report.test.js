@@ -16,7 +16,7 @@ const sheet = body => xmlHeader + '<worksheet xmlns="' + workbookNS + '"><sheetD
 const row = (number, ...cells) => '<row r="' + number + '">' + cells.join('') + '</row>';
 const inline = (cell, text) => '<c r="' + cell + '" t="inlineStr"><is><t>' + text + '</t></is></c>';
 const value = (cell, text, type = 'n') => '<c r="' + cell + '" t="' + type + '"><v>' + text + '</v></c>';
-const csv = input => Parser.parse(new File([input], 'sales.CSV'));
+const csv = (input, options) => Parser.parse(new File([input], 'sales.CSV'), options);
 
 async function test(name, run) {
   try { await run(); ok(true, name); }
@@ -83,6 +83,7 @@ function xlsx(body = special, options = {}) {
   return zip([
     ['_rels/.rels', relationships(link('wb', 'officeDocument', 'books/report.xml')), { store: true }],
     ['books/report.xml', xmlHeader + '<workbook xmlns="' + workbookNS + '" xmlns:r="' + relationshipNS + '">' +
+      (options.date1904 ? '<workbookPr date1904="1"/>' : '') +
       '<sheets><sheet name="Summary" sheetId="1" r:id="sheet1"/><sheet name="' + (options.name || 'Sales Import') +
       '" sheetId="2" r:id="sheet2"/></sheets></workbook>'],
     ['books/_rels/report.xml.rels', relationships(
@@ -140,19 +141,43 @@ function xlsx(body = special, options = {}) {
     await assert.rejects(Parser.parse({ name: 'sales.csv', size: 6 * 1024 * 1024, arrayBuffer: () => assert.fail('Oversized file was read') }), { code: 'file' });
   });
 
+  await test('planning CSV keeps dated quantities, ignores refunds and reconciles the complete week', async () => {
+    const input = 'Period: 2026-11-16 to 2026-11-22\nProduct Name,Quantity,Trading Date\n' +
+      'Dish A,1,2026-11-16\nDish B,0,2026-11-17\nDish a,4,16/11/2026\nDish A,-1,';
+    const planned = await csv(input, { planning: true });
+    assert.deepEqual(planned.days, [{ date: '2026-11-16', name: 'Dish A', qty: 5 },
+      { date: '2026-11-17', name: 'Dish B', qty: 0 }]);
+    assert.equal(planned.daysNotice, '');
+    assert.equal(planned.adjustments.length, 1);
+    assert.equal('days' in await csv(input), false);
+    const local = await csv('Period: 2026-11-02 to 2026-11-08\nProduct Name,Quantity,Date\nDish,1,05/11/2026', { planning: true });
+    assert.equal(local.days[0].date, '2026-11-05');
+  });
+  await test('planning CSV preserves weekly totals and explains ambiguous, missing and out-of-week dates', async () => {
+    const header = 'Product Name,Quantity,Date\nDish,2,2026-11-17\nSecond,3,';
+    for (const input of [header, header + '05/11/2026', header + '12345', header + 'not a date',
+      'Period: 2026-11-16 to 2026-11-22\n' + header + '2026-11-23',
+      'Product Name,Quantity,Date,Trading Date\nDish,2,2026-11-16,2026-11-16', CSV_HEADER + 'Dish,4']) {
+      const read = await csv(input, { planning: true });
+      assert.deepEqual(read.days, []);
+      assert.match(read.daysNotice, /Weekly totals only/);
+      assert.deepEqual(read.rows, (await csv(input)).rows);
+    }
+  });
+
   const browser = await L.start();
   try {
     const page = await (await browser.newContext()).newPage();
     await page.addScriptTag({ path: path.join(__dirname, '..', 'js', 'supplier-sales-report.js') });
-    function excel(bytes) {
-      return page.evaluate(async data => {
+    function excel(bytes, planning = false) {
+      return page.evaluate(async ({ data, planning }) => {
         const parser = window.LK_SUP_SALES_REPORT;
         try {
-          return { api: parser.api, report: await parser.parse(new File([new Uint8Array(data)], 'sales.xlsx')) };
+          return { api: parser.api, report: await parser.parse(new File([new Uint8Array(data)], 'sales.xlsx'), { planning }) };
         } catch (error) {
           return { code: error.code, message: error.message };
         }
-      }, Array.from(bytes));
+      }, { data: Array.from(bytes), planning });
     }
     await test('XLSX follows package and workbook relationships and prefers Sales Import', async () => {
       const result = await excel(xlsx());
@@ -163,6 +188,24 @@ function xlsx(body = special, options = {}) {
           adjustments: [{ name: 'Refunded dish', qty: -2, row: 9 }]
         }
       });
+    });
+    await test('planning XLSX honours both Excel date systems and refuses fictional or fractional trading dates', async () => {
+      const dateHeader = row(1, inline('A1', 'Product Name'), inline('B1', 'Quantity'), inline('C1', 'Business Date'));
+      const withDate = date => dateHeader + row(2, inline('A2', 'Dish'), value('B2', '2'), date);
+      const when = Date.UTC(2026, 10, 16);
+      for (const date1904 of [false, true]) {
+        const epoch = date1904 ? Date.UTC(1904, 0, 1) : Date.UTC(1899, 11, 30);
+        const serial = (when - epoch) / 86400000;
+        const result = await excel(xlsx(withDate(value('C2', serial)), { date1904 }), true);
+        assert.deepEqual(result.report.days, [{ date: '2026-11-16', name: 'Dish', qty: 2 }]);
+      }
+      const iso = await excel(xlsx(withDate(value('C2', '2026-11-16T00:00:00', 'd'))), true);
+      assert.equal(iso.report.days[0].date, '2026-11-16');
+      for (const serial of ['60', '44221.5']) {
+        const held = await excel(xlsx(withDate(value('C2', serial))), true);
+        assert.deepEqual(held.report.days, []);
+        assert.match(held.report.daysNotice, /row 2/);
+      }
     });
     await test('XLSX finds the only compatible worksheet and refuses ambiguous sales worksheets', async () => {
       const result = await excel(xlsx(special, { name: 'Weekly Sales', otherBody: row(1, inline('A1', 'Other data')) }));

@@ -45,7 +45,7 @@
 */
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { doc, getDoc, getDocs, getDocFromServer, getDocsFromServer, onSnapshot, collection, query, where, orderBy, limit, documentId, startAfter,
-  setDoc, deleteDoc, writeBatch, runTransaction, increment, serverTimestamp, Timestamp, setLogLevel } from 'firebase/firestore';
+  setDoc, deleteDoc, deleteField, writeBatch, runTransaction, increment, serverTimestamp, Timestamp, setLogLevel } from 'firebase/firestore';
 import { anonContext, dailySession, adminGrant, seedOwnerDevice, nextFour } from './device-auth-fixtures.mjs';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -223,6 +223,56 @@ const ROWS = [];
 const row = (label, o) => ROWS.push(Object.assign({ label }, o));
 const ownId = (role, who) => who || 'owner';   // the owner's own record id, where a page would use one
 
+// Station close uses the authentication day. A shared confirmation never changes the owning books.
+const DINNER = kday(NOW - 4 * 3600000), NIGHT = 'nightClose/' + DINNER + '/sections/larder';
+function stationMark(by, step = 'waste', revision = 'a'.repeat(64)) {
+  return { step, sectionIndex: 0, [step]: { by, revision, at: serverTimestamp() } };
+}
+row('nightReviewLoad(): one named station record for this dinner', { ok: KITCHEN, asks: KITCHEN,
+  run: db => getDocFromServer(D(db, NIGHT)) });
+row('nightReviewMark(): a new source fingerprint acknowledged as the current cook', { ok: ADDS, asks: ADDS,
+  prep: () => put({ [NIGHT]: null }), run: (db, by, role) => W(role, [['set', NIGHT, stationMark(by), true]]) });
+row('nightReviewMark(): another writer can review Prep without losing the Wastage check', { ok: ADDS, asks: ADDS,
+  prep: () => put({ [NIGHT]: { by: 'ann', step: 'waste', sectionIndex: 0, waste: { by: 'ann', revision: 'a'.repeat(64), at: Timestamp.fromMillis(NOW) } } }),
+  run: (db, by, role) => W(role, [['set', NIGHT, stationMark(by, 'prep'), true]]) });
+row('nightReviewMark(): Add-only Ann and Tick-only Lou cannot review the station', {
+  ok: ADDS.filter(role => !['ann', 'lou'].includes(role)), asks: ADDS.filter(role => !['ann', 'lou'].includes(role)),
+  prep: () => cfgMerge({ addIds: CFG.addIds.filter(id => id !== 'lou'), tickIds: CFG.tickIds.filter(id => id !== 'ann') }),
+  run: (db, by, role) => W(role, [['set', NIGHT, stationMark(by, 'orders'), true]]),
+  after: () => cfgMerge({ addIds: CFG.addIds, tickIds: CFG.tickIds }) });
+row('Night close: another cook cannot be named as the reviewer', { ok: [], asks: [],
+  run: (db, by, role) => W(role, [['set', NIGHT, stationMark(by === 'ann' ? 'sam' : 'ann'), true]]) });
+row('Night close: an empty or unknown revision cannot mark Orders reviewed', { ok: [], asks: [],
+  run: (db, by, role) => W(role, [['set', NIGHT, stationMark(by, 'orders', ''), true]]) });
+row('Night close: station collection cannot be listed', { ok: [], asks: [],
+  run: db => getDocs(C(db, 'nightClose/' + DINNER + '/sections')) });
+row('Night close: a station outside the configured section cannot be marked', { ok: [], asks: [],
+  run: (db, by, role) => W(role, [['set', 'nightClose/' + DINNER + '/sections/gone', stationMark(by), true]]) });
+row('Night close: an earlier dinner cannot be reviewed', { ok: [], asks: [],
+  run: (db, by, role) => W(role, [['set', 'nightClose/' + PAST + '/sections/larder', stationMark(by), true]]) });
+row('Night close: release off closes operational station reads, including chef devices', { ok: [], asks: [],
+  prep: () => cfgMerge({ staffSee: { cleaning: false } }), run: db => getDocFromServer(D(db, NIGHT)),
+  after: () => cfgMerge({ staffSee: { cleaning: true } }) });
+row('Night close: release off closes operational review writes', { ok: [], asks: [],
+  prep: () => cfgMerge({ staffSee: { cleaning: false } }), run: (db, by, role) => W(role, [['set', NIGHT, stationMark(by), true]]),
+  after: () => cfgMerge({ staffSee: { cleaning: true } }) });
+row('Night close: the owner can pause the wizard', { ok: GOOGLE, asks: GOOGLE,
+  prep: () => cfgMerge({ nightCloseEnabled: true }), run: (db, by, role) => W(role, [['set', 'config/main', { nightCloseEnabled: false }, true]]),
+  after: () => cfgMerge({ nightCloseEnabled: true }) });
+row('Night close: an older settings save cannot drop a pause', { ok: [], asks: [],
+  prep: () => cfgMerge({ nightCloseEnabled: false }), run: (db, by, role) => W(role, [['set', 'config/main', { nightCloseEnabled: deleteField() }, true]]),
+  after: () => cfgMerge({ nightCloseEnabled: true }) });
+row('Night close: a disabled wizard refuses a station review', { ok: [], asks: [],
+  prep: () => cfgMerge({ nightCloseEnabled: false }), run: (db, by, role) => W(role, [['set', NIGHT, stationMark(by), true]]),
+  after: () => cfgMerge({ nightCloseEnabled: true }) });
+row('Night close: only owner-admin sets the venue close time', { ok: GOOGLE, asks: GOOGLE,
+  prep: () => cfgMerge({ nightCloseTime: '' }), run: (db, by, role) => W(role, [['set', 'config/main', { nightCloseTime: '21:00' }, true]]) });
+row('Night close: invalid times are refused', { ok: [], asks: [],
+  run: (db, by, role) => W(role, [['set', 'config/main', { nightCloseTime: '24:61' }, true]]) });
+row('Night close: the owner can restore manual start', { ok: GOOGLE, asks: GOOGLE,
+  prep: () => cfgMerge({ nightCloseTime: '21:00' }), run: (db, by, role) => W(role, [['set', 'config/main', { nightCloseTime: '' }, true]]),
+  after: () => cfgMerge({ nightCloseTime: '' }) });
+
 // sign-in and settings (js/prep.js)
 row('js/prep.js connect(): login/roster listener (the name picker, and functions only)', { ok: ALL, asks: ALL, run: db => listen(D(db, 'login/roster')) });
 row('js/prep.js connect(): config/main listener (the kitchen settings)', { ok: KITCHEN, asks: KITCHEN, run: db => listen(D(db, 'config/main')) });
@@ -235,6 +285,30 @@ row('js/prep.js platformLockLoad(): config/platform get from the server (the adm
 
 // prep list
 row('js/prep.js watchItems(): today\'s prep lines listener', { ok: KITCHEN, asks: KITCHEN, run: db => listen(C(db, `days/${TODAY}/items`)) });
+row('Prep expiry: a bounded section list of open batches', { ok: KITCHEN, asks: KITCHEN,
+  run: db => getDocsFromServer(query(C(db, 'expiryBatches'), where('section', '==', 'Larder'), where('open', '==', true), orderBy(documentId()), limit(101))) });
+row('Prep expiry: a known batch receipt for a guarded save', { ok: KITCHEN, asks: TICKS,
+  run: db => getDocFromServer(D(db, 'expiryBatches/' + TODAY + '~fixture~1')) });
+// The dedicated expiry suite also distinguishes independent Add/Tick grants, concurrent work and wrong-day pairs.
+function expiryFixture(role, by) {
+  const sourceId = 'expiry-' + role, id = TODAY + '~' + sourceId + '~' + NOW;
+  return { id, path:'expiryBatches/' + id, source:'days/' + TODAY + '/items/' + sourceId,
+    data:{ sourceDay:TODAY, sourceId, tickAt:NOW, name:'Pumpkin soup', section:'Pans', category:'Soups', storage:'fridge',
+      made:TODAY, useBy:'', bestBefore:'', checkOn:'', recheckOn:'', recheckNext:'', qualityOn:'', outcome:'', open:true,
+      v:1, at:NOW, by, lastOp:'tick', planDay:'',planId:'',wasteDay:'',moreBefore:{} } };
+}
+row('Prep expiry: native Prep tick and dated physical batch', { ok:TICKS, asks:TICKS,
+  prep:(r,w) => { const f = expiryFixture(r,w); return put({ [f.path]:null, [f.source]:{text:f.data.name,station:'Pans',done:false,deleted:false,addedById:w,addedAt:NOW-1} }); },
+  run:(db,w,r) => { const f = expiryFixture(r,w); return W(r,[['upd',f.source,{done:true,doneAt:NOW,doneById:w,doneBy:NAME[r],expiryId:f.id}],['set',f.path,f.data]]); } });
+row('Prep expiry: confirm one tub used up', { ok:TICKS, asks:TICKS,
+  prep:(r,w) => { const f=expiryFixture(r,w); return put({[f.path]:f.data}); },
+  run:(db,w,r) => W(r,[['upd',expiryFixture(r,w).path,{v:2,at:NOW,open:false,outcome:'used',lastOp:'used'}]]) });
+row('Prep expiry: measured disposal and daily Wastage entry', { ok:TICKS.filter(r => ADDS.includes(r)), asks:TICKS.filter(r => ADDS.includes(r)),
+  prep:(r,w) => { const f=expiryFixture(r,w); return put({[f.path]:f.data,['waste/'+TODAY+'/lines/'+f.id]:null}); },
+  run:(db,w,r) => { const f=expiryFixture(r,w); return W(r,[
+    ['upd',f.path,{v:2,at:NOW,open:false,outcome:'discarded',lastOp:'discard',wasteDay:TODAY}],
+    ['set','waste/'+TODAY+'/lines/'+f.id,{text:f.data.name,amount:1.5,unit:'kg',reason:'expired',station:'Pans',addedAt:NOW,addedById:w,
+      addedBy:NAME[r],action:'',recipe:'',deleted:false,expiryBatch:f.id,expiryVersion:2}]]); } });
 row('js/prep.js sumList(): summary/learned get', { ok: KITCHEN, asks: KITCHEN, run: db => getDoc(D(db, 'summary/learned')) });
 // Day digests (Plan B 2.1, 5 Nov 2026): read like the past lines, written only by the nightly job
 row('js/prep.js digestRead(): digest/_index get (when the job last read the lines)', { ok: KITCHEN, asks: KITCHEN, run: db => getDoc(D(db, 'digest/_index')) });
@@ -253,6 +327,26 @@ row('js/prep.js loadMisses(): the misses list (admin Insights)', { ok: KITCHEN, 
 
 // orders
 row('js/prep.js watchOrders(): today\'s order lines listener', { ok: KITCHEN, asks: KITCHEN, run: db => listen(C(db, `orders/${TODAY}/lines`)) });
+row('Combined function order: read progress for the dated bookings on this order list', { ok: KITCHEN, asks: KITCHEN,
+  run: db => listen(query(C(db, 'fnorders'), where(documentId(), 'in', ['fn-a', 'fn-b']))) });
+row('Combined function order: a chef saves one booking share in the shared order', { ok: CHEFS, asks: CHEFS,
+  prep: r => put({ ['functions/stock-' + r]: fnRec('stock-' + r), ['fnorders/stock-' + r]: null }),
+  run: (db, w, r) => runTransaction(db, async tx => {
+    const ref = D(db, 'fnorders/stock-' + r), current = await tx.get(ref);
+    tx.set(ref, { by: w, at: Date.now(), rev: current.exists() ? current.data().rev + 1 : 1,
+      coverage: { 'i_party%20pies%7Cpieces': { name: 'Party pies', u: 'pieces', read: true, ranged: false, n: 20, lo: 20, sig: '' } } });
+  }) });
+row('Function banner: a chef publishes the verified stock row on the functions feed', { ok: CHEFS, asks: CHEFS,
+  prep: r => {
+    const id = 'reminder-' + r, f = fnRec(id, { date: TMW });
+    return put({ ['functions/' + id]: f, [`orders/${TODAY}/lines/fn-${id}`]: {
+      ...f.effects.order, addedAt: NOW - 100, orderedAt: NOW, ordered: true, by: 'sam' } });
+  },
+  run: (db, w, r) => {
+    const fid = 'reminder-' + r;
+    return W(r, [['set', `fnsent/stock_${fid}_${TODAY}`, { fid, day: TODAY, date: TMW, line: 'fn-' + fid,
+      stock: { pizza: 2 }, ordered: true, at: NOW }]]);
+  } });
 row('js/prep.js loadOrdHist(), ordRoll(), loadOrdStats(): a past day\'s order lines', { ok: KITCHEN, asks: KITCHEN, run: db => getDocs(C(db, `orders/${PAST}/lines`)) });
 row('js/prep.js loadOrdLearned(): summary/ordlearned get', { ok: KITCHEN, asks: KITCHEN, run: db => getDoc(D(db, 'summary/ordlearned')) });
 row('js/prep.js loadOrdLearned(): ordlearned, the 300 most used (summary missing or old)', { ok: KITCHEN, asks: KITCHEN, run: db => getDocs(query(C(db, 'ordlearned'), orderBy('uses', 'desc'), limit(300))) });
@@ -267,6 +361,7 @@ row('js/prep.js pastRead() (admin Reports): a past day\'s wastage lines', { ok: 
 // transfers
 row('js/prep.js watchXOpen(): open loans listener (transferOpen, open == true)', { ok: KITCHEN, asks: KITCHEN, run: db => listen(query(C(db, 'transferOpen'), where('open', '==', true))) });
 row('js/prep.js dashHTML() loans(): the admin Dashboard\'s open loans, one query (transferOpen, open == true)', { ok: KITCHEN, asks: GOOGLE, run: db => getDocs(query(C(db, 'transferOpen'), where('open', '==', true))) });
+row('Admin Prep reads the latest food acceptance chart matches', { ok: GOOGLE, asks: GOOGLE, run: db => getDocFromServer(D(db, 'analysis/prep-chart')) });
 row('js/prep.js dashHTML() get(): the admin Dashboard\'s nightly numbers and run health (analysis/dashboard, analysis/health)', { ok: GOOGLE, asks: GOOGLE, run: db => Promise.all([getDocFromServer(D(db, 'analysis/dashboard')), getDocFromServer(D(db, 'analysis/health'))]) });
 row('js/prep.js dashHTML() watch(): the admin Dashboard\'s watch list get (dashwatch/main)', { ok: GOOGLE, asks: GOOGLE, run: db => getDocFromServer(D(db, 'dashwatch/main')) });
 row('js/prep.js dashHTML() saveWatch(): the admin Dashboard\'s watch list set (dashwatch/main)', { ok: GOOGLE, asks: GOOGLE, run: (db, w, r) => W(r, [['set', 'dashwatch/main', { list: ['sec:Larder', 'person:ann'], v: 2, at: Date.now() }]]) });
@@ -342,6 +437,25 @@ row('js/supplier-store.js: a supplier\'s own orders, including before lineage at
 row('js/supplier-store.js: inherited split history before its fixed cutoff (parent orders, bounded 21)', { ok: CHEFS, asks: CHEFS,
   run: db => getDocs(query(C(db, 'suppliers/s1/orders'), where('at', '<=', NOW), orderBy('at', 'desc'), limit(21))) });
 row('js/supplier-store.js: a cut-off\'s link (supplierlinks/<day>_<cut-off>)', { ok: CHEFS, asks: CHEFS, run: db => getDoc(D(db, `supplierlinks/${TODAY}_northside`)) });
+// The panel reads the signed-in person's preference. Its first save and each edit use W() and the displayed revision.
+const reminderPath = who => 'salesreminders/' + who;
+const reminder = (who, v) => ({ by: who, v, enabled: true, day: 1, minute: 600 });
+function saveReminder(db, who, displayedVersion) {
+  const ref = D(db, reminderPath(who));
+  return runTransaction(db, async tx => {
+    const saved = await tx.get(ref);
+    if ((saved.exists() ? saved.data().v : 0) !== displayedVersion) throw new Error('stale reminder');
+    tx.set(ref, reminder(who, displayedVersion + 1));
+  });
+}
+row('js/prep.js: read own weekly sales reminder on panel entry', { ok: CHEFS, asks: CHEFS,
+  run: (db, w) => getDocFromServer(D(db, reminderPath(w))) });
+row('js/prep.js: create own weekly sales reminder', { ok: CHEFS, asks: CHEFS,
+  prep: (r, w) => put({ [reminderPath(w)]: null }),
+  run: (db, w) => saveReminder(db, w, 0) });
+row('js/prep.js: change own weekly sales reminder from its saved revision', { ok: CHEFS, asks: CHEFS,
+  prep: (r, w) => put({ [reminderPath(w)]: reminder(w, 1) }),
+  run: (db, w) => saveReminder(db, w, 1) });
 const SALES_PATH = 'suppliersales/weekly';
 const weeklySales = { v: 1, report: { start: kday(NOW - 7 * DAY), end: YDAY, rows: [{ name: 'Synthetic meal', qty: 20 }] }, links: [], at: NOW - MIN, by: 'kit' };
 row('js/supplier-store.js loadSales() and exportAll(): one private weekly sales document', { ok: CHEFS, asks: CHEFS,
@@ -357,6 +471,21 @@ row('js/supplier-store.js saveSales(): first weekly sales report transaction', {
   prep: () => put({ [SALES_PATH]: null }), run: saveWeeklySales });
 row('js/supplier-store.js saveSales(): next revision of the weekly sales report', { ok: HEAD_CHEFS, asks: HEAD_CHEFS,
   prep: () => put({ [SALES_PATH]: { ...weeklySales, report: { ...weeklySales.report, rows: [{ name: 'Synthetic meal', qty: 19 }] } } }), run: saveWeeklySales });
+const SALES_WEEK_PATH = 'supplierSalesWeeks/' + weeklySales.report.start;
+row('js/supplier-store.js loadSalesWeeks(): eight latest week starts', { ok: CHEFS, asks: CHEFS,
+  run: db => getDocs(query(C(db, 'supplierSalesWeeks'), orderBy('report.start', 'desc'), limit(8))) });
+row('js/supplier-store.js checkWeekOverlap(): bounded date range', { ok: CHEFS, asks: HEAD_CHEFS,
+  run: db => getDocs(query(C(db, 'supplierSalesWeeks'), where(documentId(), '>=', kday(NOW - 13 * DAY)), where(documentId(), '<=', YDAY), limit(2))) });
+row('js/supplier-store.js exportAll(): complete trial history for backup', { ok: GOOGLE, asks: GOOGLE,
+  run: db => getDocs(C(db, 'supplierSalesWeeks')) });
+row('js/supplier-store.js saveSales(): atomic dated week and current snapshot', { ok: HEAD_CHEFS, asks: HEAD_CHEFS,
+  prep: () => put({ [SALES_PATH]: null, [SALES_WEEK_PATH]: null }),
+  run: (db, who) => runTransaction(db, async tx => {
+    const wk = D(db, SALES_WEEK_PATH), latest = D(db, SALES_PATH);
+    await tx.get(latest); await tx.get(wk);
+    tx.set(latest, { ...weeklySales, v: 1, at: NOW, by: who });
+    tx.set(wk, { v: 1, report: weeklySales.report, days: [], at: NOW, by: who });
+  }) });
 // the admin Backup (exportAll(), the Google device only): one row per list that has a rule of its own, so a rule
 // loosened for one of them shows on its own row. The lists every kitchen phone reads are rows above.
 const EXP_ALL = 'js/prep.js exportAll() (admin Backup): ';
@@ -480,6 +609,8 @@ row('js/prep.js dailyFlush(): daily/<day>_<tag> (usage counts)', { ok: KITCHEN, 
   run: (db, w, r) => W(r, [['set', `daily/${YDAY}_${r}`, { day: YDAY, tag: r, sg: {}, pf: {}, at: Date.now() }]]) });
 row('js/prep.js addOrder(): an order line', { ok: ADDS, asks: ADDS,
   run: (db, w, r) => W(r, [['set', `orders/${TODAY}/lines/${MINE(r)}`, { text: 'Lemons', qty: '2 kg', qn: 2, qu: 'kg', recipes: [], addedBy: NAME[r], addedById: w, addedAt: Date.now(), ordered: false, deleted: false }]]) });
+row('js/prep.js addOrder(): a close-origin request carries its station', { ok: ADDS, asks: ADDS,
+  run: (db, w, r) => W(r, [['set', `orders/${TODAY}/lines/station-${r}`, { text: 'Lemons', station: 'Grill', qty: '2 kg', qn: 2, qu: 'kg', recipes: [], addedBy: NAME[r], addedById: w, addedAt: Date.now(), ordered: false, deleted: false }]]) });
 row('js/prep.js addOrder(): an order line marked Out (need, 5 Nov 2026)', { ok: ADDS, asks: ADDS,
   run: (db, w, r) => W(r, [['set', `orders/${TODAY}/lines/n-${r}`, { text: 'Lemons', qty: '2 kg', qn: 2, qu: 'kg', recipes: [], addedBy: NAME[r], addedById: w, addedAt: Date.now(), ordered: false, deleted: false, need: 'out' }]]) });
 row('js/prep.js orderedOp(): tick an order line ordered', { ok: CHEFS, asks: CHEFS,
@@ -855,22 +986,14 @@ row('js/prep.js: an April Fools record in another person\'s name (never sent)', 
   run: (db, w, r) => { const o = w === 'ann' ? 'sam' : 'ann'; return W(r, [['set', FOOL(o), Object.assign(foolRec(), { by: o })]]); } });
 row('js/prep.js: an April Fools record for another day (never sent)', { ok: [], asks: [],
   prep: (r, w) => put({ [`fools/2027-04-02_${w}`]: null }), run: (db, w, r) => W(r, [['set', `fools/2027-04-02_${w}`, { day: '2027-04-02', at: Date.now() }]]) });
-// Screens the book runs on (26 Nov 2026, docs/device-coverage.md): screens/<this device's uid>, saved after a PIN when
-// the device has not saved its screen yet or its screen changed; read by the verified admin in Admin, Kitchen
+// Screens the book runs on (added and removed 26 Nov 2026, docs/device-coverage.md): the Screens row is gone, so the
+// rules refuse screens/<device uid> to everyone, writes and the admin's list alike (stricter, published after the code)
 const SCR = r => `screens/${UID[r]}`;
-const scrRec = o => Object.assign({ sw: 1536, sh: 864, w: 1536, h: 730, dpr: 1.25, tp: 10, ptr: 'coarse', mouse: false, hov: false, app: true, kind: 'shared', sec: '', at: Date.now() }, o || {});
-row('js/prep.js scrMark(): this device saves its screen after a PIN (screens/<my device uid>, the whole record)', { ok: PINS, asks: PINS,
+const scrRec = () => ({ sw: 1920, sh: 1080, w: 1920, h: 1008, dpr: 1, tp: 10, ptr: 'coarse', mouse: true, hov: true, app: true, kind: 'shared', sec: '', at: Date.now() });
+row('js/prep.js: this device saving its screen (the Screens row, removed; never sent)', { ok: [], asks: [],
   prep: r => put({ [SCR(r)]: null }), run: (db, w, r) => W(r, [['set', SCR(r), scrRec()]]) });
-row('js/prep.js scrMark(): someone else signs in on the same device after its screen changed (replaces the record)', { ok: PINS, asks: PINS,
-  prep: r => put({ [SCR(r)]: scrRec({ by: 'zed', at: NOW }) }), run: (db, w, r) => W(r, [['set', SCR(r), scrRec({ sw: 1920, sh: 1080, dpr: 1, kind: 'personal' })]]) });
-row('js/prep.js: another device\'s screen record (never sent)', { ok: [], asks: [],
-  prep: () => put({ 'screens/another-device': null }), run: (db, w, r) => W(r, [['set', 'screens/another-device', scrRec()]]) });
-row('js/prep.js scrMark(): a field that is not a screen number or word, like a browser name (never sent)', { ok: [], asks: [],
-  prep: r => put({ [SCR(r)]: null }), run: (db, w, r) => W(r, [['set', SCR(r), scrRec({ ua: 'Chrome' })]]) });
-row('js/prep.js scrMark(): a size out of range or a word off the list (never sent)', { ok: [], asks: [],
-  prep: r => put({ [SCR(r)]: null }), run: (db, w, r) => W(r, [['set', SCR(r), scrRec({ sw: 99999, ptr: 'pen' })]]) });
-row('js/prep.js scrLoad(): the verified admin reads every screen when the Screens row opens', { ok: GOOGLE, asks: GOOGLE,
-  prep: r => put({ [SCR(r)]: scrRec({ by: WHO[r], at: NOW }) }), run: db => getDocsFromServer(query(C(db, 'screens'), limit(201))) });
+row('js/prep.js: the admin reading every screen (the Screens row, removed; never sent)', { ok: [], asks: [],
+  prep: r => put({ [SCR(r)]: Object.assign(scrRec(), { by: WHO[r], at: NOW }) }), run: db => getDocsFromServer(query(C(db, 'screens'), limit(201))) });
 // who said Got it to a function on Home (fnseen, 10 Nov 2026): once, as myself; never changed or deleted
 const SEEN = (w, s, g) => `fnseen/f1_${w}_${s || 'week'}_${g || '1abc2'}`;
 const seenRec = (s, at, by) => Object.assign({ fid: 'f1', g: '1abc2', s: s || 'week', day: TODAY, at: at || Date.now() }, by ? { by } : {});
@@ -902,7 +1025,7 @@ row('js/fnedit.js save(): change a confirmed function (2 platters to 3)', { ok: 
     [`orders/${TODAY}/lines/fn-${id}`]: Object.assign(oline(id), { deleted: false, addedBy: 'Fay', addedById: 'fay', addedAt: NOW - 3 * DAY, by: 'fay' }) }); },
   run: async (db, w, r) => { const id = 'e' + FN(r), before = await serverRec('functions/' + id), t = Date.now(), what = 'Pizza Platter 2 to 3', who = NAME[r] || 'Head chef';
     const f = Object.assign(JSON.parse(JSON.stringify(before)), { v: before.v + 1, upd: t, by: w });
-    f.lines[0].qty = 3; f.lines[0].u = [0, 0, 0]; f.chg = [{ at: t, by: w, what }].concat(before.chg || []).slice(0, 8);
+    f.stockAt = t; f.lines[0].qty = 3; f.lines[0].u = [0, 0, 0]; f.chg = [{ at: t, by: w, what }].concat(before.chg || []).slice(0, 8);
     f.effects = functionModel.effects(f, id);
     return W(r, [['set', 'functions/' + id, f], ['set', `functions/${id}/hist/${before.v}`, { was: before, at: t, what }],
       ['set', `days/${TODAY}/items/fn-${id}-pizza`, Object.assign(functionModel.prepBody(f, f.lines[0], id), { deleted: false, addedBy: who, addedById: w, addedAt: t }), true],
@@ -991,10 +1114,29 @@ row('js/prep.js cleaningSave(): retry reads the generated revision from the serv
   run: (db, w, r) => getDocFromServer(D(db, 'cleaningTasks/clean-save-retry-' + r)) });
 row('js/prep.js cleaningSave(): chef creates a schedule starting today', { ok: CHEFS, asks: CHEFS,
   run: (db, w, r) => W(r, [['set', 'cleaningTasks/clean-new-' + r, cleanTask('clean-new-' + r, { by: w })]]) });
+row('js/prep.js cleaningSave(): a new job and its weight and kind in one batch (step 4c), merged into the weights record', { ok: CHEFS, asks: CHEFS,
+  prep: () => put({ 'cleaningPlan/main': { v: 1, w: { seed: 2 }, at: NOW, by: 'kit' } }),
+  run: (db, w, r) => W(r, [['set', 'cleaningTasks/clean-wnew-' + r, cleanTask('clean-wnew-' + r, { by: w, dows: [1] })],
+    ['set', 'cleaningPlan/main', { v: 1, w: { ['clean-wnew-' + r]: 2 }, k: { ['clean-wnew-' + r]: 'Fridges' }, at: Date.now() }, true]]) });
 row('js/prep.js cleaningSave(): chef replaces a schedule tomorrow in one batch', { ok: CHEFS, asks: CHEFS,
   prep: r => put({ ['cleaningTasks/clean-old-' + r]: cleanTask('clean-old-' + r), ['cleaningTasks/clean-next-' + r]: null }),
   run: (db, w, r) => W(r, [['upd', 'cleaningTasks/clean-old-' + r, { until: MIDNIGHT + DAY, next: 'clean-next-' + r }],
     ['set', 'cleaningTasks/clean-next-' + r, cleanTask('clean-old-' + r, { prev: 'clean-old-' + r, from: MIDNIGHT + DAY, by: w })]]) });
+row('js/prep.js cleaningMoves(): Suggest the days saves 5 jobs in one batch, each replaced from tomorrow', { ok: CHEFS, asks: CHEFS,
+  prep: r => { const m = {}; for (let i = 0; i < 5; i++) { m['cleaningTasks/mv-old-' + i + '-' + r] = cleanTask('mv-old-' + i + '-' + r, { dows: [2] }); m['cleaningTasks/mv-new-' + i + '-' + r] = null; } return put(m); },
+  run: (db, w, r) => W(r, [0, 1, 2, 3, 4].flatMap(i => [['upd', 'cleaningTasks/mv-old-' + i + '-' + r, { until: MIDNIGHT + DAY, next: 'mv-new-' + i + '-' + r }],
+    ['set', 'cleaningTasks/mv-new-' + i + '-' + r, cleanTask('mv-old-' + i + '-' + r, { prev: 'mv-old-' + i + '-' + r, dows: [3], from: MIDNIGHT + DAY, by: w })]])) });
+row('js/prep.js cleaningMoves(): Send again reads a remembered new revision from the server after a lost answer', { ok: KITCHEN, asks: CHEFS,
+  prep: r => put({ ['cleaningTasks/mv-lost-' + r]: cleanTask('mv-lost-' + r) }),
+  run: (db, w, r) => getDocFromServer(D(db, 'cleaningTasks/mv-lost-' + r)) });
+row('js/prep.js cleaningPlanRead(): a chef reads the weights once when the list opens', { ok: CHEFS, asks: CHEFS,
+  prep: () => put({ 'cleaningPlan/main': { v: 1, w: { seed: 2 }, at: NOW, by: 'kit' } }),
+  run: db => getDocFromServer(D(db, 'cleaningPlan/main')) });
+row('js/prep.js cleaningPlanSave(): a chef saves weights and kinds, merged into the one record', { ok: CHEFS, asks: CHEFS,
+  run: (db, w, r) => W(r, [['set', 'cleaningPlan/main', { v: 1, w: { ['job-' + r]: 2 }, k: { ['job-' + r]: 'Shelves' }, at: Date.now() }, true]]) });
+row('js/prep.js cleaningPlanSave(): what each day takes, saved whole by a chef (head chef, sous chefs, the admin)', { ok: CHEFS, asks: CHEFS,
+  prep: () => put({ 'cleaningPlan/main': { v: 1, w: { seed: 2 }, d: [1, 1, 1, 1, 1, 1, 1], at: NOW, by: 'kit' } }),
+  run: (db, w, r) => W(r, [['set', 'cleaningPlan/main', { v: 1, d: [3, 3, 2, 3, 3, 1, 1], at: Date.now() }, true]]) });
 row('js/prep.js cleaningArchive(): chef archives a schedule from tomorrow', { ok: CHEFS, asks: CHEFS,
   prep: r => put({ ['cleaningTasks/clean-archive-' + r]: cleanTask('clean-archive-' + r) }),
   run: (db, w, r) => W(r, [['upd', 'cleaningTasks/clean-archive-' + r, { until: MIDNIGHT + DAY, next: '' }]]) });

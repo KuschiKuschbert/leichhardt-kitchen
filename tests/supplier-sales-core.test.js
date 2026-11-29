@@ -132,3 +132,104 @@ test('ambiguous mapping and amounts beyond the order parser limit remain for rev
   assert.match(result.review[0].reason, /cannot be entered/);
   assert.match(result.review[1].reason, /More than one/);
 });
+
+const smallSteak = { id: 'cut-250', pack: '8 each', orderUnit: 'box', parUnit: 'pieces', factor: 8 };
+const largeSteak = { id: 'cut-500', pack: '4 each', orderUnit: 'box', parUnit: 'pieces', factor: 4 };
+const cuts = [{ id: supplierId, items: [smallSteak, largeSteak, rump] }];
+const cutParts = [
+  link('Small plate', part(smallSteak, 1, 'pieces', 8)),
+  link('Board', part(smallSteak, 1, 'pieces', 8)),
+  link('Large plate', part(largeSteak, 1, 'pieces', 4))
+];
+function sold(date, name, qty) { return { date, name, qty }; }
+function sample(start, end, rows, days = []) { return { report: { start, end, rows }, days }; }
+const firstWeek = sample('2024-03-04', '2024-03-10',
+  [row('Small plate', 7), row('Board', 4), row('Large plate', 9), row('Other', 1)],
+  [sold('2024-03-04', 'Small plate', 5), sold('2024-03-04', 'Board', 4), sold('2024-03-05', 'Small plate', 2),
+    sold('2024-03-04', 'Large plate', 9), sold('2024-03-06', 'Other', 1)]);
+const secondWeek = sample('2024-03-11', '2024-03-17', [row('Small plate', 5), row('Board', 2), row('Large plate', 1)],
+  [sold('2024-03-11', 'Small plate', 5), sold('2024-03-11', 'Board', 2), sold('2024-03-12', 'Large plate', 1)]);
+function cutForecast(weeks, item, options = {}, links = cutParts) {
+  return S.forecast(weeks, links, cuts, { sid: supplierId, iid: item.id, start: '2024-03-18', end: '2024-03-18', ...options });
+}
+
+test('the whole dated export reconciles by product, with bounded dates and canonical spellings', () => {
+  const weekly = report([row('Dish', 0.3), row('Other', 0)]);
+  assert.deepEqual(S.validateDays(weekly, []), []);
+  assert.deepEqual(S.validateDays(weekly, [sold('2024-02-26', 'DISH', 0.1), sold('2024-02-26', ' dish ', 0.2)]),
+    [sold('2024-02-26', 'Dish', 0.1 + 0.2)]);
+  for (const bad of [[sold('2024-02-29', 'Dish', 1)], [sold('2024-03-04', 'Dish', 0.3)],
+    [sold('2024-02-30', 'Dish', 0.3)], [sold('2024-02-29', 'Unknown', 0.3)],
+    [sold('2024-02-29', 'Dish', -1)], [sold('2024-02-29', 'Other', 0)], Array(7001).fill(sold('2024-02-29', 'Dish', 0))]) {
+    invalid(() => S.validateDays(weekly, bad));
+  }
+});
+
+test('pre-cut IDs stay separate, dish aliases consolidate and whole packs round after usable stock and incoming', () => {
+  const weeks = [firstWeek, secondWeek], options = { end: '2024-03-19' };
+  const small = cutForecast(weeks, smallSteak, options);
+  assert.deepEqual([small.amount, small.weekly, small.weeks, small.datedWeeks, small.source, small.unit, small.perOrder],
+    [9, 9, 2, 2, 'daily', 'pieces', 8]);
+  assert.deepEqual(small.dates, [{ date: '2024-03-18', amount: 8 }, { date: '2024-03-19', amount: 1 }]);
+  assert.equal(cutForecast(weeks, largeSteak, options).amount, 5);
+  assert.equal(S.orderTopUp(small, 0, 0).qty, '2 boxes');
+  assert.equal(S.orderTopUp(small, 0, 1).qty, '1 boxes');
+  assert.equal(S.orderTopUp(small, 2, 7).amount, 0);
+  assert.equal(S.orderTopUp(small, 0, null), null);
+  assert.equal(S.prepTopUp(small, 2, 0).qty, '7 pieces');
+  assert.equal(S.prepTopUp(small, 2, 12).qty, '10 pieces');
+  assert.equal(S.prepTopUp(small, 12, 9).amount, 0);
+  assert.equal(S.prepTopUp(small, { amount: 0, unit: 'g' }, 0), null);
+});
+
+test('weekly-only needs an explicit horizon count and entirely absent weeks do not train a zero', () => {
+  const weeklyOnly = { report: firstWeek.report, days: [] };
+  const absent = sample('2024-03-11', '2024-03-17', [row('Other', 12)], [sold('2024-03-11', 'Other', 12)]);
+  const summary = cutForecast([weeklyOnly, absent], smallSteak);
+  assert.deepEqual([summary.amount, summary.weekly, summary.weeks, summary.datedWeeks, summary.source], [null, 11, 1, 0, 'weekly']);
+  assert.equal(S.orderTopUp(summary, 0, 0), null);
+  assert.equal(cutForecast([weeklyOnly], smallSteak, { allocation: 0 }).amount, 0);
+  assert.equal(cutForecast([weeklyOnly], smallSteak, { allocation: 4 }).source, 'allocation');
+  invalid(() => cutForecast([weeklyOnly], smallSteak, { allocation: -1 }));
+  assert.equal(cutForecast([absent], smallSteak, { allocation: 4 }).source, 'none');
+  assert.equal(cutForecast([], largeSteak).weekly, null);
+  assert.equal(cutForecast([firstWeek], smallSteak, { start: '2024-03-21', end: '2024-03-21' }).amount, null);
+  assert.equal(cutForecast([firstWeek], smallSteak, { start: '2024-03-20', end: '2024-03-20' }).amount, 0);
+});
+
+test('weekly corrections replace earlier counts, overlapping weeks and future training are withheld', () => {
+  const correction = sample(firstWeek.report.start, firstWeek.report.end, [row('Small plate', 2)], [sold('2024-03-04', 'Small plate', 2)]);
+  const corrected = cutForecast([firstWeek, correction], smallSteak);
+  assert.deepEqual([corrected.amount, corrected.weeks], [2, 1]);
+  assert.equal(S.productForecast([firstWeek, correction], ' small PLATE ', '2024-03-18', '2024-03-18').amount, 2);
+  assert.equal(cutForecast([firstWeek], smallSteak, { start: '2024-03-05', end: '2024-03-06' }).amount, null);
+  const overlap = sample('2024-03-05', '2024-03-11', [row('Small plate', 99)]);
+  assert.equal(cutForecast([firstWeek, overlap], smallSteak, { allocation: 2 }).amount, null);
+});
+
+test('stale links hold the affected item without silently using just its other dishes', () => {
+  const stale = link('Board', part(smallSteak, 1, 'pieces', 6));
+  assert.equal(cutForecast([firstWeek], smallSteak, {}, [cutParts[0], stale]).source, 'none');
+  assert.equal(cutForecast([firstWeek], smallSteak, {}, [cutParts[0], cutParts[0]]).source, 'none');
+  assert.equal(cutForecast([firstWeek], smallSteak, {}, [cutParts[2]]).source, 'none');
+});
+
+test('compatible metric portions convert before top-up, incompatible portions need review', () => {
+  const metric = [link('Board', part(rump, 0.25, 'kg')), link('Small plate', part(rump, 250, 'g'))];
+  const demand = cutForecast([firstWeek], rump, {}, metric);
+  assert.deepEqual([demand.unit, demand.amount, demand.perOrder], ['kg', 2.25, 1]);
+  assert.equal(S.prepTopUp(demand, { amount: 500, unit: 'g' }, 1.5).qty, '1.75 kg');
+  assert.equal(S.orderTopUp(demand, 0.5, { amount: 500, unit: 'g' }).qty, '1.25 kg');
+  const mixed = [metric[0], link('Small plate', part(rump, 1, 'pieces', 4))];
+  assert.equal(cutForecast([firstWeek], rump, {}, mixed).amount, null);
+});
+
+test('preparing once freezes the observed weeks while a new read uses its corrected counts', () => {
+  const weeks = [structuredClone(firstWeek)], snapshot = S.prepareHistory(weeks);
+  assert.equal(S.prepareHistory(snapshot), snapshot);
+  assert.deepEqual(cutForecast(snapshot, smallSteak), cutForecast(weeks, smallSteak));
+  weeks[0].report.rows[0].qty = 10;
+  weeks[0].days[0].qty = 8;
+  assert.equal(S.productForecast(snapshot, 'Small plate', '2024-03-18', '2024-03-18').amount, 5);
+  assert.equal(S.productForecast(S.prepareHistory(weeks), 'Small plate', '2024-03-18', '2024-03-18').amount, 8);
+});

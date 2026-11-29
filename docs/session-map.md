@@ -1,5 +1,29 @@
 # Session map: which note to read, and every file
 
+## Venue settings, 29 November 2026
+
+The existing admin Kitchen room becomes Venue. [Settings ownership and dependencies](venue-settings-dependencies.md).
+
+## Night close, 29 November 2026
+
+The approved section notebook uses a scheduled shared-station foreground, temporary book visits, section reviews and the current PIN lock. [Workflow and access](night-close.md).
+
+## Done today and Quick add on Prep
+
+29 November 2026. The head chef chose B’s interactions with highlighted Expiry check first, then Quick add and Done today last. An outstanding tick is named in the ordinary Prep signal notice. Draft PR #926 implements the layout. [Chosen screens and checks](prep-handy-options/brief.md#chosen-layout) · [Three council designs](prep-handy-options/index.html).
+
+## Function stock reminders
+
+29 November 2026. Orders confirms each booking's stock on the shared Functions service feed. Home and the work pages clear that booking's buying prompt. The venue job in `scripts/function-order-receipts.mjs` picks up ticks from older installed copies. [Audit, implementation and tests](fn-order-ingredients-options/brief.md#audit-of-the-order-today-reminder).
+
+## Finding uploads from the private panels
+
+29 November 2026. Design review requested. The current app has five file choosers across four workspaces. The council compared Find, a sixth room and a Kitchen fold, then examined the combined entry beside the Kitchen heading. The head chef chose the compact File uploads control in the existing Kitchen room. The personal reminder is opt-in and uses Queensland time. [Proposal and council](weekly-sales-reminders-options/room-proposal.md), [actual app screenshots](weekly-sales-reminders-options/actual/index.md), [file and role inventory](weekly-sales-reminders-options/upload-inventory.md).
+
+## Section expiry checks
+
+29 November 2026. The head chef chose compact inline design D for Prep. The chart, live batch store and section controls are in `js/food-expiry.js`, `js/prep-expiry-store.js`, `js/prep-expiry-ui.js` and `css/prep-expiry.css`. The normal Prep and Wastage paths share atomic updates. [Decision, comparisons and release](reminder-options/brief.md).
+
 ## Ask Prep, 26 November 2026
 
 [Study and runner](ask-prep-options/brief.md). The council recommends the separate personal trial. The live interface choice and shift results are pending.
@@ -23,7 +47,15 @@ Next: the tab's name and the page's design are looked at again with the head che
 
 Records' nightly cleaning count kept its own copy of how the Cleaning page reads a day, as did `cleaningDue()` in `js/prep.js`. All three now use `js/cleaning-core.js` (lazy, shared with node, like `js/analysis-core.js`). `cleaningDue()` asks the core, which loads with the Cleaning page, and refuses a write without it. A tidy-up, no council: the results are the same, proved on a synthetic programme of 124 jobs and 14,089 records against the copies as they were, so `CLEAN_V` stays 1. `tests/cleaning-core.test.js`, [Cleaning](cleaning-schedule.md#one-reading-of-a-day).
 
-## Cleaning results by section and planning the days, 26 November 2026 (the combined design chosen; step 1 next)
+## Cleaning: its name and its look, 26 November 2026 (M chosen, the name stays Cleaning; to build)
+
+Once every cleaning step was built, the head chef asked to "brainstorm name and design again" and chose the full council. Round 1: the look Build smaller 5 of 5 (the cook's page only: cut the frame above the first job, keep the order, nothing folded), the name his call between Cleaning and Clean down. Round 2: three designs drawn inside the real page and ticked for real (A the same page tidied, B your section beside the rest, C tonight first with the rest folded); A first for 4 of 7, B for 3, C last for all 7. Recommended: M, A's page on every device with B's two columns on the section screens and a quiet "You: Pans" band, checked by four scorers after it was drawn. The name: keep Cleaning (4 of 7). Also carries his four open list questions. No change to the book. [Brief](cleaning-look-options/brief.md).
+
+| Files | Role and checks |
+| --- | --- |
+| `docs/cleaning-look-options/` | `proposal.md`, `round1-packet.md` (contract excerpts copied by heading), `round2-packet.md`, `brief.md`, `baseline/` (today's cook, section screen and chef pages from main, with the tab names measured at 360 and 390 px and Extra large text, by `designs/baseline.cjs`), `designs/` (A, B, C and M put into the real page after every redraw by `build.cjs`, with a real tick, Undo, Not sent and Who did this measured, `measurements.json`). Uses `docs/cleaning-tracking-options/designs/frame.cjs`, which now also exports `cleaning`, `browser()` and `base()`. |
+
+## Cleaning results by section and planning the days, 26 November 2026 (the combined design chosen; steps 1 to 3 of 4 built)
 
 The head chef asked for cleaning tracking in the admin panel and a button that plans which day each cleaning job falls on: a weight in three steps on each job, each weekday set for the heaviest job it takes, Friday and Saturday light only, dated jobs can move, same-kind jobs on one day, a missed job as its section's with a flag the next morning. A first council ran, then he asked for it to start again from scratch with the screen designer in both rounds. Second council: round 1 Build smaller 6 of 6; round 2, three whole designs drawn inside the book's real pages, B (one list) first for 5 of 6; a combined design checked by three reviewers and redrawn. Chosen by the head chef: the combined design, built results first (the nightly count, the Inbox row and Records, the weights list, then suggested days), each step its own pull request. These notes change nothing in the book. [Brief](cleaning-tracking-options/brief.md).
 
@@ -31,7 +63,19 @@ The head chef asked for cleaning tracking in the admin panel and a button that p
 | --- | --- |
 | `docs/cleaning-tracking-options/` | `proposal.md`, the three reviewer packets, `brief.md`, the design page (`index.html`), `baseline/` (today's pages from main, `shots.cjs`), `designs/` (A, B, C and the combined design drawn inside the real pages by `build.cjs` and `frame.cjs`, with `measurements.json`), `previews/` (the preview planner `planner.js` with `plan()`, `check()`, `tonight()`, 40 node checks run by hand, `many.js` for 2,000 random weightings, `jobs.js` with made-up kinds and weights), and `first-council*` (the first council, set aside). |
 
-Open with the head chef: the build order, whether the book suggests in bulk only while Cleaning is off, whether the flag covers nightly Pack down, whether Sunday, Monday and Wednesday take heavy jobs, which section owns a shared job that names two, one word for a miss, who sets what each day takes, and the lead's two suggested planner rules.
+Step 1, the nightly count (pull request 890): `scripts/analysis.mjs` (`cleanFrom`), `scripts/records-core.mjs` (`CLEAN_V` 2, `cleanDay()`, `rostered()`, `fitClean()`), `round()` in `js/cleaning-core.js`, checked by `tests/records-core.test.js`, `tests/cleaning-core.test.js`, `tests/records.test.js` and `scripts/analysis-check.mjs` on the emulator. What it keeps: `docs/cleaning-schedule.md`, What the nightly count keeps.
+
+Step 2, the Inbox row and that night in Records: `cleanCount()` and `cleanNeed()` in `js/admin-dashboard.js` (lazy, loaded as `?v=8`), `recCleanSecs()`, `recBefore()`, `recWhoWords()`, `recJump()` and the dash API's `openRecords` and `secName` in `js/prep.js`, `.dsh-need-miss`, `.rec-miss` and `.rec-sec-h` in `css/app.css`. Checked by `tests/cleaning-results.test.js` (new), `tests/safe-text.test.js` and `tests/design-patterns.test.js`. As built against the previews: the brief, and `docs/cleaning-tracking-options/built/`.
+
+Step 3, Weights and days: `cleaningPlan/{id}` in `firestore.rules` (one record, `main`), `cleaningPlanRead()` and `cleaningPlanSave()` in `js/prep.js` (on the Cleaning bridge as `planRead`, `planSave`; in the owner's backup), `weightsNotice()`, `weightsPage()`, `saveWeights()` and `patchWeigh()` in `js/cleaning.js`, `.cln-weigh-*` in `css/app.css`, `scripts/nightly-backup.mjs`. Checked by `tests/cleaning-weights.test.js` (new), `tests/rules/cleaning.test.mjs`, `tests/rules/client-shapes.test.mjs`, `scripts/backup-recovery-check.mjs`.
+
+Step 4a, What each day takes (26 Nov 2026, his days and the staffing suggestion): `d` in `cleaningPlan/main`, set by the same chefs as the weights; `cleaningStaffing()` (through `tsLoad()`) and `cleaningPlanSave(w, k, d)` in `js/prep.js` (bridge `staffing`); `daysBlock()`, `daySuggest()`, `loadStaff()`, `patchDays()` and `saveDays()` in `js/cleaning.js`; `.cln-day*` in `css/app.css`. Checked by `tests/cleaning-days.test.js` (new) and `tests/rules/cleaning.test.mjs`. Pictures: `docs/cleaning-tracking-options/built/days-*`.
+
+Step 4b, Suggest the days (26 Nov 2026, in bulk only while Cleaning is off, fewest moves): `js/cleaning-plan.js` (new, lazy, `LK_CLEANING_PLAN`, the council's preview planner with `even`, `twoHeavy`, `avoid`, `jobsFrom()` and `changes()` added; not in the saved shell), loaded by `sugStart()` in `js/cleaning.js` with `sugRun()`, `sugBlock()`, `sugRows()`, `sugDock()`, `sugSave()` and `patchSug()`; `cleaningMoves()` and `teamOn` in `js/prep.js` (bridge `moveTasks`, `teamOn`); `.cln-sug*` in `css/app.css`; `__fake.lose` in `tests/fake/firebase-firestore.js`. Checked by `tests/cleaning-plan.test.js` (new, node, with `tests/cleaning-plan-jobs.js`), `tests/cleaning-suggest.test.js` (new), `tests/rules/cleaning.test.mjs` and `tests/rules/client-shapes.test.mjs`. Pictures: `docs/cleaning-tracking-options/built/suggest-*`.
+
+Step 4c, a new job's day (26 Nov 2026, after switch-on, in the Add form only, the council's `c3`): `addOn()`, `addPlan()`, `addDayBlock()`, `addDayMore()`, `patchAddDay()` and `addWeigh()` in `js/cleaning.js` (the planner loaded on the form, `only: 'new'`); `cleaningSave(draft, old, weigh)` in `js/prep.js` puts the weight in the job's own batch, with `cleaningPlanData()` shared with `cleaningPlanSave()`; `.cln-day-chip`, `.cln-add-*` in `css/app.css`. No rules change. Checked by `tests/cleaning-add-day.test.js` (72 click checks at 390, 768 and 1280) and a row in `tests/rules/client-shapes.test.mjs`.
+
+Open with the head chef: whether Sunday, Monday and Wednesday take heavy jobs, which section owns a shared job that names two, who sets what each day takes, and the lead's two suggested planner rules.
 
 ## Fewer reloads and a clearer long wait, 24 November 2026 (chosen)
 
@@ -84,6 +128,10 @@ The head chef chose the combined view. View opens one supplier on phone and tabl
 ## Supplier order context and History, 22 November 2026 (A chosen and built)
 
 The existing cut-off and Last order sit in the wide supplier rail, with More on narrower screens and when the rail is hidden. One opening Order history action jumps to the existing list. Back keeps the draft and return position. [Two council rounds and measurements](supplier-order-rail-options/brief.md).
+
+## Sales planning trial, 29 November 2026
+
+Chef-approved opt-in pilot using recent private reports, separate pre-cut item counts, section minimums, and the ordinary supplier draft and Prep Add sheet. [Workflow, read costs and verification](supplier-sales.md#try-sales-planning).
 
 ## Sunday sales suggestions in Supplier order, 22 November 2026 (chosen)
 
@@ -207,7 +255,7 @@ The owner asked to dress the mascot for the celebrations, then for a Christmas c
 
 ## AI drawing in the studio, 18 November 2026 (round 1 only; waiting for the owner)
 
-The owner has US$100 of Claude API credit and asked whether Claude could draw in the app, limited per day and before the credit runs out. Round 1: Build smaller, 3 of 5 (the head chef and the skeptic: Don't build, not now). All five: only Claude picking and placing the book's own library pieces, never a whole new SVG (no parts means no Pass labels for the allergen lens). Three of five: prove it offline first, against Draw it for me (98% matched, plating median 0.01 since 15 Nov). The lead recommends that bake-off (about US$10 to 15) before round 2. `docs/ai-drawing-options/brief.md`, `proposal.md`, `shots/`.
+The owner has US$100 of Claude API credit and asked whether Claude could draw in the app, limited per day and before the credit runs out. Round 1: Build smaller, 3 of 5 (the head chef and the skeptic: Don't build, not now). All five: only Claude picking and placing the book's own library pieces, never a whole new SVG (no parts means no Pass labels for the allergen lens). Three of five: prove it offline first, against Draw it for me (98% matched, plating median 0.01 since 15 Nov). The lead recommends that bake-off (about US$10 to 15) before round 2. `docs/ai-drawing-options/brief.md`, `proposal.md`, `shots/`. 24 Nov 2026: the owner chose the bake-off; `scripts/ai-bakeoff/` runs it (Claude places the book's parts on all 81 dishes, scored by `tests/plating-check.js`, US$15 cap, a blind page of 15), run on the owner's Mac on 26 Nov 2026: the head chef picked Claude's plate 10 times of 15 blind (Draw it for me once, neither 4, three of them boards), at US$2.46 for all 81 (US$0.03 a plate, 9 s median wait). `tests/plating-check.js` scored Claude worse (median 0.44 against 0.01) and disagrees with the eye on loaded and share dishes, so it is not a gate for AI plates. Round 2 (26 Nov 2026): a design frame, designs A (in the note, seconds), B (two buttons, a panel) and C (tonight, a review page), seven scorers (first place A 4, C 3; B last for all seven), and a blend endorsed in follow-up by the UX designer, screen designer and keeper: Ask Claude tonight in the book's note, the nightly job (about US$0.19 for a night's first plate, US$0.03 for each further one; no Blaze or header change), a Claude's plates chip in Recipes & drawings, Claude's plate full size on the canvas and Save keeping the plate on screen. `round2/`. Chosen 26 Nov 2026: the blend, and the drawings already saved stay (the bake-off's plates are not filled in); the build plan is in the brief's Chosen section.
 
 ## A smarter mascot, 17 November 2026 (round 1 only; Orders and Functions held a month)
 
@@ -412,7 +460,7 @@ Section prep standards, chosen 8 November 2026: `docs/prep-standards.md` records
 | Ping sound and the head chef's choice of sound | `docs/ping-sound.md` |
 | Back arrow, page trail and main-tab swipes | `docs/navigation.md`: 15 November 2026, owner chose main-tab order and smooth motion; `js/app.js`, `css/app.css`, `tests/swipe-pages.test.js`. Touch swipes use the permitted tabs, keep fields/sheets/scrollers and fixed controls steady, and respect reduced motion. |
 | Merging: ready means merge in the next release window, the one-at-a-time queue, `urgent`, the token | `docs/auto-merge.md` |
-| Publishing the site (13 Nov 2026): Publish site compares `main` with the live commit and publishes only when `scripts/site-changed.sh` finds a file the phones or live tests load; Live click tests follow its Deploy job, Publish rules its Published job; needs Pages Source: GitHub Actions; `tests/site-publish.test.js` | `docs/site-publishing.md` |
+| Publishing the site (13 Nov 2026): Publish site compares `main` with the live commit and publishes only when `scripts/site-changed.sh` finds a file the phones or live tests load; Live click tests follow its Deploy job, Publish rules its Published job; after a window run (started by GitHub's bot, which starts no follower) that run starts both itself, Publish rules told its run and commit (27 Nov 2026); needs Pages Source: GitHub Actions; `tests/site-publish.test.js` | `docs/site-publishing.md` |
 | Seasonal celebrations, festival dates and their sources | `docs/seasonal-celebrations.md`, `docs/seasonal-calendar.md` |
 | Admin flow baseline behind The Chef's Desk | `docs/admin-flow-spec.md` |
 | Smoker batch cards and what was left out (30 Oct 2026) | `docs/smoker-batches.md` |
@@ -481,7 +529,9 @@ Section prep standards, chosen 8 November 2026: `docs/prep-standards.md` records
 | `.claude/settings.json`, `scripts/guard-main.mjs` | The main-branch guard: a Claude Code hook that refuses edits and commits on `main` |
 | `scripts/pre-merge.sh`, `.github/pull_request_template.md` | Run before marking ready (open pull requests with their merge state, worktrees, whether `main` moved); the pull request sections. Reads GitHub through the REST API, since cloud sessions refuse GraphQL (10 Nov 2026). Says when the branch changes the rules, the saved shell and startup files, or `js/prep.js` or `js/app.js` by 100 lines or more, and so needs a `/code-review medium` first (25 Nov 2026; first version counted every code change, 151 of 200 pull requests, and was narrowed to 37). `tests/pre-merge.test.js` |
 | `.github/workflows/auto-merge.yml` | Merges a ready pull request once Click tests pass, in a release window (15:00 to 16:30 or 22:30 to 09:30, to 09:30 since 15 Nov 2026; `urgent` at any time), and brings `main` in one at a time, with the `AUTOMERGE_TOKEN` secret. `docs/auto-merge.md`. One-off `RELEASE_UNTIL` expires at 08:00 Queensland on 10 Nov 2026 (owner, 9 Nov); switch, queue and waiting job share the dated cutoff. `tests/auto-merge-queue.test.js` runs the queue step (found by its name, "Move the queue on by one") with a stand-in for `gh`: change the two together |
-| `docs/device-coverage.md`, `docs/device-coverage/` | The kitchen's screens (phones, the kitchen tablet, five touch section screens, a front of house screen for Functions, a laptop), which widths each merged pull request's text names and each page's tests cover, and a proposed plan for the rest (26 Nov 2026, after the cleaning sessions, each step with the head chef's go). `prs.md` is the per pull request list; the three scripts rebuild it. The Screens row (Admin, Kitchen, 26 Nov 2026): each device saves `screens/<uid>` once after a PIN (`scrMark()`), the admin reads them on tap (`scrLoad()`, `scrAdminHTML()`), `tests/screen-sizes.test.js` and rows in `tests/rules/client-shapes.test.mjs` |
+| `docs/device-coverage.md`, `docs/device-coverage/` | The kitchen's screens (phones, the kitchen tablet, five touch section screens, a front of house screen for Functions, a laptop), which widths each merged pull request's text names and each page's tests cover, and a proposed plan for the rest (26 Nov 2026, after the cleaning sessions, each step with the head chef's go). `prs.md` is the per pull request list; the three scripts rebuild it. The Screens row (Admin, Kitchen, 26 Nov 2026) read the screens and was removed the same day; the rules refuse `screens/`, checked in `tests/rules/client-shapes.test.mjs`. `tests/pages-wide.test.js` (26 Nov 2026): every page, admin tab and Manage page at 1920 x 1080 with touch and with a mouse, and the eight pages `tests/pages.test.js` leaves out at all five sizes |
+| `docs/screen-1920-options/` | The service council on how the service pages use the 1920 x 1080 section screens (26 Nov 2026, head chef asked for a full council). `proposal.md` and `round1-packet.md` (what the reviewers read), `brief.md` (round 1: Build smaller, five of five; the fold measured before and after; round 2 scope waits for the head chef), `taps.cjs` and `taps.json` (the real tap areas of the row controls at 1920, 768 and 390: 44 px) |
+| `docs/foh-layout-options/` | The front of house layout study (26 Nov 2026; the head chef chose a design study from step 3 of the device coverage plan): `proposal.md` and `packet.md` (what the frame and scorers read), `brief.md` (the design frame, designs A, B and C, seven scores, break-it findings, the mix and the recommendation; chosen: B's form with A's service view, and the second-tap fix), `scores.md` (the scorers' answers as given), `study.cjs` (the implemented app on the stand-in at 1920, 1536, 1280, 768 and 390, with a design's CSS laid over it: `DESIGN=a`, `b`, `c` or `mix`; tap, order and same-pixel checks), `designs/` (each design's CSS, and `mix.js`, the wrappers the build draws in `js/fnedit.js`), `today/` and `previews/` (pictures and `study.json`) |
 | `docs/design-misses.md` | The cases where a change was reworked after use (too loud, too crowded, in the wrong place), seeded from `docs/head-chef-decisions.md` on 26 Nov 2026 for the head chef to correct, each with a question to ask next time. Pasted into the council's evidence packet with the Where it goes rule in `docs/design-patterns.md` |
 | `.claude/skills/service-council/`, `scripts/council-check.mjs`, `.github/workflows/council-check.yml` | The service council (when it runs, the two rounds with a design frame first and a UX and interaction designer scoring, the Where it goes questions, the reviewer briefs) and the Council check: red on a ready pull request that changes the app without a `Verdict:` line. Advice only, not required. `tests/council-check.test.js` |
 | `scripts/flaky-report.mjs`, `.github/workflows/flaky-report.yml` | Every Monday 07:13: the files that passed only on retry, hit the 10 minute limit or failed on the live site, kept in one issue (label `flaky-report`). `tests/flaky-report.test.js` |

@@ -43,6 +43,10 @@ function registry(extra) {
   ok(fs.readFileSync(path.join(root, 'js', 'firebase-config.js'), 'utf8') === V.configJs(home), 'the settings the phones load are made from venues/leichhardt.json');
   ok(V.configJs(home).includes('window.LK_SUPPLIER_SALES_ENABLED = true;') &&
     !V.configJs(demo).includes('LK_SUPPLIER_SALES_ENABLED'), 'the generated settings enable the supplier sales pilot only for an opted-in venue');
+  ok(V.configJs(home).includes('window.LK_PREP_CHART_ENABLED = true;') &&
+    !V.configJs(demo).includes('LK_PREP_CHART_ENABLED') &&
+    V.matrix([home, demo]).map(v => v.prepChart).join(',') === 'true,false', 'only venues using the acceptance chart run the matcher and show its report');
+  ok(throws(() => V.validVenue(Object.assign(copy(home), { prepChart: 'true' })), /prepChart is true or false/), 'an invalid chart opt-in is refused');
   const other = Object.assign(copy(home), { firebase: Object.assign(copy(home.firebase), { projectId: 'another-project', authDomain: 'another-project.firebaseapp.com', storageBucket: 'another-project.firebasestorage.app' }) });
   const fake = fs.mkdtempSync(path.join(tmp, 'pages-'));
   fs.mkdirSync(path.join(fake, 'js'));

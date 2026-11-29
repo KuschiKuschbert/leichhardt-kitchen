@@ -234,13 +234,51 @@
      can arrive: the latest Sunday that is 4 days or more before the function. Booked later than that, it is ordered today. */
   function orderDay(date) { var d = addDays(date, -4), dw = new Date(kat(d, 12 * 60) + ZONE).getUTCDay(); return addDays(d, -dw); }
   function orderOn(date, today) { var o = orderDay(date); return o < today ? today : o; }
+  // Stock is bought by platter and quantity. Moving a round or editing a kitchen note uses the same purchase.
+  function orderStock(f) {
+    var stock = Object.create(null);
+    (f.lines || []).forEach(function (l) { stock[l.rid] = (stock[l.rid] || 0) + l.qty; });
+    return stock;
+  }
+  // An order receipt names the actual stock document. Rolled copies and free-text requests cannot prove a purchase.
+  function orderProofLine(f, fid, x, day) {
+    if (!f || f.removed || f.status !== 'confirmed' || f.od !== day || !isYmd(day) || !isYmd(f.date) || f.date <= day) return false;
+    if (!x || x.date !== day || x.deleted || x.root && x.root !== x.id || !/^[a-z0-9][a-z0-9-]{0,47}$/.test(fid)) return false;
+    var saved = f.effects && f.effects.order;
+    if (x.fn !== fid && (!saved || x.fn !== undefined && x.fn !== '')) return false;
+    if (!Array.isArray(f.lines) || !f.lines.length || f.lines.length > 12 ||
+        f.lines.some(function (l) { return !l || !l.rid || !Number.isInteger(l.qty); }) ||
+        Object.keys(orderStock(f)).length !== f.lines.length) return false;
+    var base = 'fn-' + fid, stamp = day.replace(/-/g, ''), prefix;
+    if (x.id === base) prefix = '';
+    else if (x.id === base + '-' + stamp) prefix = 'Function stock changed';
+    else if (x.id === base + '-r' + stamp) prefix = 'Function restored, check the order';
+    else return false;
+    var body = orderBody(f, fid, prefix);
+    if ('effects' in f) {
+      var expected = saved && (prefix === 'Function restored, check the order' ? f.effects.restore && f.effects.restore.text :
+        prefix ? String(saved.text).replace(/^Function stock:/, 'Function stock changed:').slice(0, 120) : saved.text);
+      if (expected !== body.text || !saved || saved.qty !== body.qty || JSON.stringify(saved.recipes) !== JSON.stringify(body.recipes)) return false;
+    }
+    return x.text === body.text && x.qty === body.qty && JSON.stringify(x.recipes) === JSON.stringify(body.recipes);
+  }
+  function stockConfirmed(f, receipt) {
+    if (!receipt || receipt.ordered !== true || receipt.fid !== f.id || receipt.day !== f.od ||
+        receipt.date !== f.date || !receipt.stock || !Number.isFinite(receipt.at) ||
+        receipt.at < Math.max(f.stockAt || 0, f.canAt || 0, f.confAt || 0)) return false;
+    var stock = orderStock(f), keys = Object.keys(stock);
+    return keys.length > 0 && Object.keys(receipt.stock).length === keys.length &&
+      keys.every(function (id) { return stock[id] === receipt.stock[id]; });
+  }
   /* What the band shows besides today's functions: on its order day a reminder to order a function's stock, and the
      day before, a short line for each function tomorrow. Confirmed functions only, by the time food first goes out. */
-  function soon(list, now) {
+  function soon(list, now, receipts) {
     var today = kday(now), tom = addDays(today, 1), out = [];
     list.forEach(function (f) {
       if (f.status !== 'confirmed' || !isYmd(f.date)) return;
-      if (f.od === today && f.date > today) out.push({ f: f, kind: 'order', short: orderDay(f.date) < today });
+      if (f.od === today && f.date > today && !stockConfirmed(f, receipts && receipts['stock_' + f.id + '_' + today])) {
+        out.push({ f: f, kind: 'order', short: orderDay(f.date) < today, checking: receipts === null });
+      }
       if (f.date === tom) out.push({ f: f, kind: 'tomorrow' });
     });
     return out.sort(function (a, b) { return (a.kind === b.kind ? 0 : a.kind === 'order' ? -1 : 1) || (a.f.date < b.f.date ? -1 : a.f.date > b.f.date ? 1 : (a.f.first || 0) - (b.f.first || 0)); });
@@ -315,6 +353,7 @@
   function lineOf(x, kind, fid) {
     if (!x || !fid) return false;
     if (kind === 'p') return x.fn === fid || (Array.isArray(x.fnFor) && x.fnFor.indexOf(fid) >= 0);
+    if (x.fn && x.fn !== fid) return false;
     var key = ('fn-' + fid).slice(0, 120), r = String(x.root || x.id || '');
     return r === key || (r.indexOf(key + '-') === 0 && /^[xr]?\d{8}$/.test(r.slice(key.length + 1)));
   }
@@ -340,27 +379,41 @@
      on the card, added up in n. A range ("6-8ea") is not read: n adds up its top and lo its bottom, so "36 to 48" can
      be said; anything else ("handful") is neither, amount to come, never a guess. missing: platters with no card. */
   function platterNeeds(entries, recipeOf, A, keyOf, stock) {
-    var items = {}, order = [], missing = [], st = stock || [];
+    var items = Object.create(null), order = [], missing = [], st = stock || [];
     function range(q) {
-      var m = String(q == null ? '' : q).trim().match(/^(\d+(?:[.,]\d+)?)\s*(?:-|to)\s*(.+)$/i), hi = m && A.parse(m[2]), lo = m && A.parse(m[1]);
-      return hi && lo && !lo.u && lo.n < hi.n ? { lo: lo.n, n: hi.n, u: hi.u } : null;
+      var m = String(q == null ? '' : q).trim().match(/^(.+?)\s*(?:-|\u2013|\u2014|to)\s*(.+)$/i);
+      var hi = m && A.parse(m[2]), lo = m && A.parse(m[1]);
+      return hi && lo && (!lo.u || !hi.u || lo.u === hi.u) && lo.n < hi.n ? { lo: lo.n, n: hi.n, u: hi.u || lo.u } : null;
+    }
+    // An exact amount and a range in the same unit can share an order row. An unreadable
+    // contribution keeps the sum unknown regardless of which platter was entered first.
+    function addAmount(sum, a, g, plat) {
+      if (!a && !g) { sum.read = false; sum.ranged = false; return; }
+      if (g && sum.read) { sum.read = false; sum.ranged = true; }
+      sum.n += (a || g).n * plat;
+      sum.lo += (a ? a.n : g.lo) * plat;
     }
     (entries || []).forEach(function (en) {
-      var plat = +en.n, r = en && recipeOf(en.rid);
-      if (!(plat > 0)) return;
-      if (!r) { if (missing.indexOf(en.pname || en.rid) < 0) missing.push(en.pname || en.rid); return; }
+      if (!en || !(+en.n > 0)) return;
+      var plat = +en.n, r = recipeOf(en.rid);
+      if (!r || !Array.isArray(r.ingredients) || !r.ingredients.some(function (i) { return i && String(i.name || '').trim(); })) {
+        if (missing.indexOf(en.pname || en.rid) < 0) missing.push(en.pname || en.rid);
+        return;
+      }
       (r.ingredients || []).forEach(function (i) {
-        if (!i || !i.name) return;
-        var a = A.parse(i.q), g = a ? null : range(i.q), k = keyOf(i.name, a), e = items[k];
+        if (!i || !String(i.name || '').trim()) return;
+        var a = A.parse(i.q);
+        if (a && !(a.n > 0)) a = null;
+        var g = a ? null : range(i.q), k = keyOf(i.name, a, g), e = items[k];
         if (!e) {
           e = items[k] = { k: k, name: i.name, link: i.link || '', kind: i.link ? 'made' : st.indexOf(String(i.name).toLowerCase()) >= 0 ? 'check' : 'order',
-            u: a ? a.u : g ? g.u : '', n: 0, lo: 0, read: !!a, ranged: !!g, plat: 0, fns: {}, fids: {}, per: {} };
+            u: a ? a.u : g ? g.u : '', n: 0, lo: 0, read: true, ranged: false, plat: 0, fns: Object.create(null), fids: Object.create(null), per: Object.create(null) };
           order.push(e);
         }
-        if (!g) e.ranged = false;
-        var p = e.per[en.fid || ''] = e.per[en.fid || ''] || { name: en.name || 'Function', n: 0, lo: 0, plats: [] };
-        if (a) { e.n += a.n * plat; p.n += a.n * plat; }
-        if (g) { e.n += g.n * plat; e.lo += g.lo * plat; p.n += g.n * plat; p.lo += g.lo * plat; }
+        var p = e.per[en.fid || ''] = e.per[en.fid || ''] || { name: en.name || 'Function', n: 0, lo: 0, read: true, ranged: false, plats: [] };
+        addAmount(e, a, g, plat);
+        addAmount(p, a, g, plat);
+        if (!a && !g) (p.unknown || (p.unknown = [])).push([en.rid, plat, String(i.q || '').trim()]);
         e.plat += plat;
         p.plats.push([plat, en.pname || '']);
         var fname = en.name || 'Function';
@@ -371,8 +424,85 @@
     order.forEach(function (e) { if (!e.ranged) e.lo = 0; });
     return { items: order, missing: missing };
   }
+  // Orders' normalised ingredient key already contains the unit (or ? for an unmeasured
+  // amount). Encode field-path punctuation so marks for different goods stay independent.
+  function purchaseKey(item) {
+    return 'i_' + encodeURIComponent(item.k).replace(/[.!'()*~]/g, function (c) { return '%' + c.charCodeAt(0).toString(16).toUpperCase(); });
+  }
+  function purchaseAmount(name, unit, low, high, signature) {
+    var lo = Math.round(low * 1000) / 1000, n = Math.round(high * 1000) / 1000;
+    return { name: name, u: unit, read: !signature && lo === n, ranged: !signature && lo < n, lo: lo, n: n, sig: signature || '' };
+  }
+  function purchaseRequirement(item, part) {
+    var name = String(item.name || '').trim().slice(0, 160), unit = item.u || '';
+    var read = part.read == null ? item.read : part.read, ranged = part.ranged == null ? item.ranged : part.ranged;
+    if (read || ranged) return purchaseAmount(name, unit, ranged ? part.lo : part.n, part.n);
+    // Only this ingredient on this booking invalidates its acknowledgement. Reordering or
+    // renaming platters, or editing a different ingredient, preserves the kitchen's tick.
+    var sources = (part.unknown || part.plats || []).map(function (s) { return JSON.stringify(s); }).sort();
+    var text = JSON.stringify([sources, part.lo, part.n]), h1 = 5381, h2 = 2166136261;
+    for (var i = 0; i < text.length; i++) {
+      h1 = ((h1 * 33) ^ text.charCodeAt(i)) >>> 0;
+      h2 = Math.imul(h2 ^ text.charCodeAt(i), 16777619) >>> 0;
+    }
+    return purchaseAmount(name, unit, 0, 0, h1.toString(36) + '-' + h2.toString(36));
+  }
+  function purchaseSaved(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length !== 7 ||
+        typeof value.name !== 'string' || !value.name.trim() || value.name.length > 160 ||
+        typeof value.u !== 'string' || value.u.length > 40 || typeof value.sig !== 'string' || value.sig.length > 24 ||
+        !Number.isFinite(value.lo) || !Number.isFinite(value.n) || value.lo < 0 || value.lo > value.n || value.n > Number.MAX_SAFE_INTEGER / 1000) return null;
+    if (value.lo !== Math.round(value.lo * 1000) / 1000 || value.n !== Math.round(value.n * 1000) / 1000) return null;
+    if (value.read === true && value.ranged === false && value.lo === value.n && value.n > 0 && !value.sig ||
+        value.read === false && value.ranged === true && value.lo > 0 && value.lo < value.n && !value.sig ||
+        value.read === false && value.ranged === false && value.n === 0 && /^[a-z0-9]+-[a-z0-9]+$/.test(value.sig)) {
+      return purchaseAmount(value.name, value.u, value.lo, value.n, value.sig);
+    }
+    return null;
+  }
+  function purchaseSum(a, b) {
+    if (!a || !b) return a || b;
+    if (a.sig || b.sig || a.u !== b.u) return purchaseAmount(a.name, a.u === b.u ? a.u : '', 0, 0, 'unknown');
+    return purchaseAmount(a.name, a.u, a.lo + b.lo, a.n + b.n);
+  }
+  // For a previously acknowledged range the exact purchase is unknown. If its requirement
+  // changes, the most still needed subtracts the smallest recorded purchase, and vice versa.
+  function purchaseDifference(a, b) {
+    var high = Math.max(0, a.n - b.lo), low = Math.max(0, a.lo - b.n);
+    return Math.round(high * 1000) > 0 ? purchaseAmount(a.name, a.u, low, high) : null;
+  }
+  function purchaseCoverage(item, savedByFid) {
+    var parts = item.per || {}, marks = savedByFid || {}, per = Object.create(null);
+    var total = { required: null, saved: null, remaining: null, covered: true, surplus: null, per: per };
+    var ids = new Set(Object.keys(parts).concat(Object.keys(marks)));
+    ids.forEach(function (fid) {
+      var part = Object.prototype.hasOwnProperty.call(parts, fid) ? parts[fid] : null;
+      var required = part ? purchaseRequirement(item, part) : null;
+      var saved = Object.prototype.hasOwnProperty.call(marks, fid) ? purchaseSaved(marks[fid]) : null;
+      if (!required && !saved) return;
+      var remaining = required, surplus = required ? null : saved;
+      if (required && saved && required.u === saved.u) {
+        if (required.sig || saved.sig) {
+          if (required.sig && required.sig === saved.sig) remaining = null;
+        } else if (required.lo === saved.lo && required.n === saved.n) {
+          remaining = null;
+        } else {
+          remaining = purchaseDifference(required, saved);
+          surplus = purchaseDifference(saved, required);
+        }
+      }
+      per[fid] = { required: required, saved: saved, remaining: remaining, covered: !remaining, surplus: surplus };
+      total.required = purchaseSum(total.required, required);
+      total.saved = purchaseSum(total.saved, saved);
+      total.remaining = purchaseSum(total.remaining, remaining);
+      total.surplus = purchaseSum(total.surplus, surplus);
+      if (remaining) total.covered = false;
+    });
+    return total;
+  }
   var M = {
-    platterNeeds: platterNeeds,
+    platterNeeds: platterNeeds, purchaseKey: purchaseKey, purchaseSaved: purchaseSaved, purchaseCoverage: purchaseCoverage,
+    orderStock: orderStock, orderProofLine: orderProofLine, stockConfirmed: stockConfirmed,
     MIN: MIN, HOUR: HOUR, DAY: DAY, MAX_LINES: MAX_LINES, SENT_EARLY: SENT_EARLY, roundSent: roundSent, allSentAt: allSentAt, lineOf: lineOf, lineOff: lineOff, MAX_ROUNDS: MAX_ROUNDS, MAX_QTY: MAX_QTY, MAX_PER: MAX_PER,
     kday: kday, kat: kat, kclock: kclock, dayStart: dayStart, addDays: addDays, isYmd: isYmd, hmMin: hmMin, dayName: dayName, when: when,
     even: even, toU: toU, fromU: fromU, sum: sum, roundTimes: roundTimes, windowOf: windowOf, derive: derive, counts: counts,
@@ -415,7 +545,7 @@
   }
   function watch() {
     var prep = P(); if (!prep || !prep.state) return;
-    if (!prep.privateAccess()) { stop(); sheetClose(false, true); SEEN = { who: '', by: {} }; PK = { who: '', r: {}, note: {} }; F.pend = {}; F.sv++; if (window.LK_PRINT && document.getElementById('fn-print')) window.LK_PRINT.end(); var printed = document.getElementById('fn-print'); if (printed) printed.remove(); F.list = []; F.all = null; F.sent = {}; F.state = 'idle'; F.at = 0; F.offline = false; lsSet('lk.fn', null); changed(); return; }
+    if (!prep.privateAccess()) { stop(); sheetClose(false, true); SEEN = { who: '', by: {} }; PK = { who: '', r: {}, note: {} }; F.pend = {}; F.sv++; if (window.LK_PRINT && document.getElementById('fn-print')) window.LK_PRINT.end(); var printed = document.getElementById('fn-print'); if (printed) printed.remove(); F.list = []; F.all = null; F.sent = {}; F.stock = null; F.state = 'idle'; F.at = 0; F.offline = false; lsSet('lk.fn', null); changed(); return; }
     var st = prep.state;
     if (!/^\d{4,6}$/.test(st.pin || '') || st.configState !== 'ok') return;
     var key = st.pin + '|' + T.day();
@@ -424,6 +554,7 @@
     clearTimeout(retryT); retryT = 0;   // starting now: a try still waiting is not needed (retryLater())
     // a failed read with nothing known goes back to the loading words while it reads again (the consistency sweep,
     // step 2, 20 Nov 2026), so its Try again goes and a second tap finds nothing to start
+    if (key !== F.key) F.stock = null;
     F.key = key; F.wait = key; if (!F.list.length || F.state === 'idle' || F.state === 'error' && !F.at) F.state = 'loading';
     var api = prep.book();
     api.ready().then(function () {
@@ -475,6 +606,9 @@
   // running or starting (a second tap before the answer), so there is never a second listener.
   function retryNow() {
     clearTimeout(retryT); retryT = 0;
+    if (F.unsub && F.sentState === 'error' && !F.unsub2 && P().privateAccess()) {
+      var api = P().book(); watchSent(api, api.fs()); return;
+    }
     if (F.state !== 'error' || F.unsub || F.wait) return;
     watch(); changed();
   }
@@ -484,19 +618,34 @@
      at most this phone's own unsent ticks (LK_PREP.book().listSnap says 'wait'). The rounds already read stay sent, with
      this phone's ticks on top, until the server answers; before, every round showed as not sent and could go out twice.
      includeMetadataChanges: the server's first answer comes in even when nothing changed (not billed). */
-  F.sent = {}; F.sv = 0; F.pend = {};
+  F.sent = {}; F.sv = 0; F.pend = {}; F.stock = null;
   function watchSent(api, fs) {
     if (F.unsub2) F.unsub2();
-    var state = 'loading', last = {}; F.sentState = 'loading';
+    var state = 'loading', last = {}, key = F.key; F.sentState = 'loading';
     F.unsub2 = fs.onSnapshot(fs.query(api.colRef('fnsent'), fs.where('day', '>=', kday(now() - DAY))), { includeMetadataChanges: true }, function (snap) {
-      var k = api.listSnap ? api.listSnap(snap, state, last) : 'new';
-      if (k === 'same') return;
+      if (key !== F.key) return;
+      var k = api.listSnap ? api.listSnap(snap, state, last) : 'new', stockChanged = false;
+      // Keep the last acknowledged state through a local write. Its server acknowledgement may be a metadata-only event.
+      if (!(snap.metadata && snap.metadata.fromCache)) {
+        var stock = {};
+        snap.docs.forEach(function (d) {
+          if (!d.id.startsWith('stock_')) return;
+          var receipt = d.metadata && d.metadata.hasPendingWrites ? F.stock && F.stock[d.id] : d.data();
+          if (receipt) stock[d.id] = receipt;
+        });
+        stockChanged = JSON.stringify(stock) !== JSON.stringify(F.stock);
+        F.stock = stock;
+      }
+      if (k === 'same') { if (stockChanged) changed(); return; }
       // _pending: a tick the server does not hold yet (this phone's own, still sending); it shows, but takes no line off
       var m = k === 'wait' ? Object.assign({}, F.sent) : {};
       snap.docs.forEach(function (d) { m[d.id] = Object.assign(d.data(), d.metadata && d.metadata.hasPendingWrites ? { _pending: true } : {}); }); F.sent = m; F.sv++;
       state = k === 'wait' ? 'offline' : 'ok'; F.sentState = state;
       changed();
-    }, function () { F.unsub2 = null; });
+    }, function (error) {
+      if (key !== F.key) return;
+      F.unsub2 = null; F.sentState = 'error'; F.stock = null; retryLater(error); changed();
+    });
   }
   /* A round is sent when its own Sent record says so (an older phone, or the last trip), or when its trips add up to what
      is booked in it (14 Nov 2026). For a round sent in trips the time and the name are the last trip's. */
@@ -570,6 +719,28 @@
     });
     return out.sort(function (a, b) { return a.t.sentAt - b.t.sentAt || a.t.k - b.t.k; });
   }
+  // A trip confirmed on this screen holds its place a moment once the server has it (head chef, 26 Nov 2026,
+  // docs/foh-layout-options/brief.md, break-it): it says it is out, with no button, so the next trip's Confirm out does
+  // not slide under a second tap. Prep's ticked lines linger the same way. In memory only; HELD[id] is true until it goes.
+  var HELD = {}, HOLD_MS = 3500;
+  function holdOut(id) { HELD[id] = true; setTimeout(function () { delete HELD[id]; F.sv++; changed(); }, HOLD_MS); }
+  // the trips held in place (confirmed here, still showing), with the trips still waiting, in the shelf's order
+  function heldTrips(fid) {
+    var out = [];
+    F.list.forEach(function (f) {
+      if (fid && f.id !== fid) return;
+      (f.rounds || []).forEach(function (r, i) { tripsOf(f.id, r.at).forEach(function (t) { if (HELD[t.id] && t.outAt && !t.void && !F.pend[t.id]) out.push({ f: f, i: i, t: t, held: true }); }); });
+    });
+    return out;
+  }
+  function withHeld(wt, fid) {
+    var h = heldTrips(fid);
+    return h.length ? wt.concat(h).sort(function (a, b) { return a.t.sentAt - b.t.sentAt || a.t.k - b.t.k; }) : wt;
+  }
+  // the room of the Confirm out a held trip no longer has, so nothing moves and a second tap lands on nothing (Prep's
+  // .nb-onslot does the same for a ticked line)
+  function outSlot() { return '<span class="btn fn-out-b fn-out-slot" aria-hidden="true">' + I_TICKS + ' Confirm out</span>'; }
+  function outWords(x) { return '<span class="fn-trip-out">' + I_TICKS + ' out ' + esc(kclock(x.outAt)) + ', ' + esc(x.outFor ? 'confirmed by ' + nameOf(x.outBy) + ' for Functions' : nameOf(x.outBy)) + '</span>'; }
   // trips confirmed out today, newest first
   function outTrips(t) {
     var day = kday(t), out = [];
@@ -589,7 +760,7 @@
   function changed() {
     ahFirst(); huFirst(); paint();
     // The Orders stock tags and platter needs also follow lk-fn. Keep their tick targets in the same place until lift.
-    if (ordersBandBusy()) { ordersFnPending = true; return; }
+    if (ordersBand() && foldBusy()) { ordersFnPending = true; return; }
     ordersFnPending = false;
     try { window.dispatchEvent(new Event('lk-fn')); } catch (e) {}
   }
@@ -615,12 +786,13 @@
     }
     // Functions people (14 Nov 2026): a trip the kitchen sent waits here with Confirm out beside the row (never their own)
     var me = ahWho(), wt = fnPerson(me) ? waitingTrips(f.id).filter(function (y) { return y.t.sentBy !== me; }) : [];
+    var hw = wt.length ? withHeld(wt, f.id) : [];   // a trip just confirmed here holds the row a moment (holdOut)
     if (wt.length) {
-      var w0 = wt[0].t;
-      return '<li class="fn-li fn-li-out">' + out.slice('<li class="fn-li">'.length) + '<span class="fn-r1"><span class="fn-due">' + esc(when(f.rounds[wt[0].i].at, kday(t))) + '</span> <b>' + esc(f.name) + '</b>' + (f.loc ? ' · ' + esc(f.loc) : '') + '</span>' +
-        '<span class="fn-r2">Trip ' + w0.k + ': <b>' + esc(tripText(f, w0.n, true)) + '</b>, sent ' + esc(kclock(w0.sentAt)) + ' ' + esc(nameOf(w0.sentBy)) + ' ' + waitPill(f, w0, t) +
-        (wt.length > 1 ? ' <span class="fn-of">+' + (wt.length - 1) + ' more waiting</span>' : '') + '</span></button>' +
-        (F.pend[w0.id] ? '' : '<button type="button" class="btn fn-out-b" data-fn="trip-out" data-id="' + esc(w0.id) + '">' + I_TICKS + ' Confirm out</button>') + '</li>';
+      var w0 = hw[0].t, wi = hw[0].i, held = !!hw[0].held;
+      return '<li class="fn-li fn-li-out">' + out.slice('<li class="fn-li">'.length) + '<span class="fn-r1"><span class="fn-due">' + esc(when(f.rounds[wi].at, kday(t))) + '</span> <b>' + esc(f.name) + '</b>' + (f.loc ? ' · ' + esc(f.loc) : '') + '</span>' +
+        '<span class="fn-r2">Trip ' + w0.k + ': <b>' + esc(tripText(f, w0.n, true)) + '</b>, sent ' + esc(kclock(w0.sentAt)) + ' ' + esc(nameOf(w0.sentBy)) + ' ' + (held ? outWords(w0) : waitPill(f, w0, t)) +
+        (wt.length > (held ? 0 : 1) ? ' <span class="fn-of">+' + (wt.length - (held ? 0 : 1)) + ' more waiting</span>' : '') + '</span></button>' +
+        (held ? outSlot() : F.pend[w0.id] ? '' : '<button type="button" class="btn fn-out-b" data-fn="trip-out" data-id="' + esc(w0.id) + '">' + I_TICKS + ' Confirm out</button>') + '</li>';
     }
     // two lines (22 Oct 2026): the time of the next round not sent, the name and place; then what goes in it
     var c = recent(f), w = nowOf(f, t);
@@ -643,13 +815,14 @@
   // the order reminder and tomorrow's functions: one short line each
   function soonRow(x) {
     var f = x.f, tot = totalQty(f), out = '<li class="fn-li"><button type="button" class="fn-row is-soon" data-fn="open" data-id="' + esc(f.id) + '" aria-haspopup="dialog"><span class="fn-r2">';
+    if (x.checking) return out + '<span class="fn-tag fn-t-order">Check order status</span> <b>' + esc(f.name) + '</b>, ' + esc(dayName(f.date)) + '</span></button></li>';
     if (x.kind === 'order') return out + '<span class="fn-tag fn-t-order">Order today</span>' + (x.short ? ' <span class="fn-tag fn-t-off">Short notice</span>' : '') + ' Stock for <b>' + esc(f.name) + '</b>, ' + esc(dayName(f.date)) + ': ' + esc(linesText(f)) + ' (' + tot + '). It is on the order list.</span></button></li>';
     return out + '<span class="fn-tag fn-t-tom">Tomorrow</span> <b>' + esc(f.name) + '</b> · event ' + esc(when(f.start, f.date)) + ' · food ' + esc(when(f.first, f.date)) + ' · ' + esc(linesText(f)) + ' (' + tot + ')</span></button></li>';
   }
   /* The band's own rows: today's functions (two, then "+1 more"), then up to two order reminders and tomorrow's
      functions; all of them once "+N more" is open. The landing card leaves out the functions drawn here (landHTML()). */
   function bandRows(t) {
-    var xs = showing(F.list, t, isSentK, keepK), ys = soon(F.list, t), me = ahWho();
+    var xs = showing(F.list, t, isSentK, keepK), ys = soon(F.list, t, F.stock), me = ahWho();
     // for Functions people, a function with a trip waiting for them comes first, the longest waiting first (14 Nov 2026)
     if (fnPerson(me)) {
       var first = function (x) { var w = x.kind === 'on' ? waitingTrips(x.f.id).filter(function (y) { return y.t.sentBy !== me; }) : []; return w.length ? w[0].t.sentAt : 0; };
@@ -667,17 +840,21 @@
   // other workbooks keep their regular band. The Next function line is unchanged.
   function prepStrip() { return location.hash.split('?')[0] === '#/prep'; }
   function ordersBand() { return location.hash.split('?')[0] === '#/orders'; }
-  var ordersBandWho = '', ordersBandShown = '';
-  function ordersBandPerson() {
+  /* The fold pages open with the band folded to one line until food is close: Orders (23 Nov 2026), then Wastage,
+     Transfers, Cleaning, Today's team and the recipe card (head chef, 26 Nov 2026, docs/band-options/brief.md, The fold
+     on five more pages). The other pages keep the full band and its per-day minus (lk.fn.fold); Prep keeps its strip. */
+  function foldBand() { return /^#\/(?:orders|waste|transfers|cleaning|team|r\/.+)$/.test(location.hash.split('?')[0]); }
+  var foldWho = '', foldShown = '';
+  function foldPerson() {
     var who = ahWho();
-    if (who !== ordersBandWho) {
-      ordersBandWho = who; ordersBandShown = ''; ordersFnPending = false; stripWords = '';
+    if (who !== foldWho) {
+      foldWho = who; foldShown = ''; ordersFnPending = false; stripWords = '';
     }
   }
-  function ordersBandBusy() {
-    return ordersBand() && !!ordersBandWho && ordersBandWho === ahWho() && P().privateAccess() && ahWait();
+  function foldBusy() {
+    return foldBand() && !!foldWho && foldWho === ahWho() && P().privateAccess() && ahWait();
   }
-  function ordersBandAlert(x, t, me) {
+  function foldAlert(x, t, me) {
     if (x.kind !== 'on') return true;
     var f = x.f, w = nowOf(f, t);
     return !!recent(f) || !!f.kc || (!w.done && (!f.first || f.rounds[w.k].at <= t + HOUR)) ||
@@ -709,25 +886,27 @@
     var t = now(), R = bandRows(t), xs = R.xs, stale = staleWords(t, xs);
     var ys = R.ys;
     if (!xs.length && !ys.length && !stale) return '';
-    var a = R.a, b = R.b, orders = ordersBand(), warn = false;
-    if (orders) {
-      var me = ahWho();
-      var todayAlerts = xs.filter(function (x) { return ordersBandAlert(x, t, me); });
-      var soonAlerts = ys.filter(function (x) { return x.kind === 'order' && x.short; });
-      warn = !!(stale || todayAlerts.length || soonAlerts.length);
-      a = alertsFirst(a, todayAlerts);
-      b = alertsFirst(b, soonAlerts);
-    }
+    // A warning keeps the band open and first on every page (head chef, 26 Nov 2026, docs/device-coverage/step3/findings.md,
+    // Chosen): a trip waiting for this person, a cancellation, a move, a change, a kitchen comment, a short-notice order,
+    // a round due within the hour or a failed read. On the pages with the full band the minus used to fold it for the day
+    // even while a trip waited, which hid Confirm out on the front of house screen until the next day.
+    var a = R.a, b = R.b, folds = foldBand(), me = ahWho();
+    var todayAlerts = xs.filter(function (x) { return foldAlert(x, t, me); });
+    var soonAlerts = ys.filter(function (x) { return x.kind === 'order' && x.short; });
+    var warn = !!(stale || todayAlerts.length || soonAlerts.length);
+    a = alertsFirst(a, todayAlerts);
+    b = alertsFirst(b, soonAlerts);
     var left = xs.length + ys.length - a.length - b.length;
     var more = left > 0 ? '<button type="button" class="fn-more" data-fn="more" aria-expanded="false">+' + left + ' more</button>' : F.more && (xs.length > 2 || ys.length > 2) ? '<button type="button" class="fn-more" data-fn="more" aria-expanded="true">Show fewer</button>' : '';
     // two or more functions on at once: one view of everything that goes out now
-    var svc = xs.filter(function (x) { return x.kind === 'on'; }).length >= 2 ? '<a class="fn-more fn-svc" href="#/fn/now">Service view</a>' : '';
+    // (#/fn has its own Service view under Today, so the band leaves its copy out there: 26 Nov 2026, step 3)
+    var svc = xs.filter(function (x) { return x.kind === 'on'; }).length >= 2 && location.hash.split('?')[0] !== '#/fn' ? '<a class="fn-more fn-svc" href="#/fn/now">Service view</a>' : '';
     // a label says what the band holds: today's functions, the coming ones (order and tomorrow lines), or both
     var on = xs.filter(function (x) { return x.kind === 'on'; }).length;
     var lab = xs.length && ys.length ? 'Functions today and soon' : xs.length ? 'Functions today' : ys.length ? 'Functions coming up' : 'Functions';
-    // Orders opens folded for routine information. Show lasts for this person and kitchen day in this tab.
-    // Other pages keep their usual per-day minus (lk.fn.fold). A warning on Orders cannot be folded away.
-    var fold = (a.length + b.length) && (orders ? !warn && ordersBandShown !== kday(t) : lsGet('lk.fn.fold') === kday(t));
+    // The fold pages open folded for routine information. Show lasts for this person and kitchen day in this tab, on
+    // every fold page. Other pages keep their usual per-day minus (lk.fn.fold). A warning on any page cannot be folded away.
+    var fold = (a.length + b.length) && !warn && (folds ? foldShown !== kday(t) : lsGet('lk.fn.fold') === kday(t));
     var foldLabel = warn ? 'Function alerts are shown' : fold ? 'Show functions' : 'Hide functions';
     var btn = a.length + b.length ? '<button type="button" class="fn-fold" data-fn="fold" aria-expanded="' + !fold + '" aria-label="' + foldLabel +
       '" title="' + (warn ? foldLabel : fold ? 'Show' : 'Hide') + '"' + (warn ? ' aria-disabled="true"' : '') + '>' + (fold ? '+' : '\u2212') + '</button>' : '';
@@ -736,7 +915,7 @@
       var sum = xs.concat(ys).map(function (x) {
         var w = x.kind === 'on' ? nowOf(x.f, t) : null;
         return '<span class="fn-sum-i">' + (w ? '<b class="fn-due' + (w.late ? ' is-late' : '') + '">' + esc(w.time) + '</b> ' : x.kind === 'cancelled' ? '<span class="fn-late">Cancelled</span> ' :
-          x.kind === 'moved' ? '<span class="fn-tag fn-t-moved">Rescheduled</span> ' : x.kind === 'order' ? '<span class="fn-tag fn-t-order">Order</span> ' : x.kind === 'tomorrow' ? '<span class="fn-tag fn-t-tom">Tomorrow</span> ' : '') + esc(x.f.name) + '</span>';
+          x.kind === 'moved' ? '<span class="fn-tag fn-t-moved">Rescheduled</span> ' : x.kind === 'order' ? '<span class="fn-tag fn-t-order">' + (x.checking ? 'Check order status' : 'Order') + '</span> ' : x.kind === 'tomorrow' ? '<span class="fn-tag fn-t-tom">Tomorrow</span> ' : '') + esc(x.f.name) + '</span>';
       }).join('');
       return '<div class="fn-band-top is-fold"><h2 class="fn-band-h">Functions</h2><span class="fn-band-sum">' + sum + '</span><span class="fn-tag fn-sum-more" hidden></span>' + btn + '</div>' + (stale ? '<p class="fn-stale" role="status">' + esc(stale) + '</p>' : '');
     }
@@ -800,7 +979,7 @@
   // the line's words: row 1 starts with what it is (never cut), row 2 the name (shortened) and one short part
   var AH_CHEV = '<svg class="fn-ahead-chev" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function ahHTML(t, xs) {
-    var list = ahList(t), ys = soon(F.list, t), today = kday(t), tom = addDays(today, 1), end = addDays(today, AH_DAYS);
+    var list = ahList(t), ys = soon(F.list, t, F.stock), today = kday(t), tom = addDays(today, 1), end = addDays(today, AH_DAYS);
     // what the line says, the most pressing first: a function today waiting for the finger to lift, then the band's own
     // Order and Tomorrow words, then the nearest function (Cancelled before its day, or Next function)
     var f, kind;
@@ -826,8 +1005,9 @@
       s = '<span class="fn-ahead-k is-pending" role="status">' + word + '</span>'; dd = d('updated ' + upd); x = '\u00a0\u00b7 ' + esc(dayName(f.date));
       aria = word + '. Functions last updated ' + upd + '. Next function: ' + f.name + ', ' + dayName(f.date) + '. Open the function';
     } else if (kind === 'order') {
-      s = '<span class="fn-tag fn-t-order">Order today</span>'; dd = d(dayName(f.date)); pre = '<span class="fn-ahead-p">Stock:\u00a0</span>';
-      aria = 'Order today: stock for ' + f.name + ', ' + dayName(f.date) + '. It is on the order list. Open the function';
+      var label = ys[0].checking ? 'Check order status' : 'Order today';
+      s = '<span class="fn-tag fn-t-order">' + label + '</span>'; dd = d(dayName(f.date)); pre = '<span class="fn-ahead-p">Stock:\u00a0</span>';
+      aria = label + ': stock for ' + f.name + ', ' + dayName(f.date) + '. Open the function';
     } else if (kind === 'tomorrow') {
       s = '<span class="fn-tag fn-t-tom">Tomorrow</span>'; dd = d(dayName(f.date)); x = '\u00a0\u00b7 ' + (f.first ? 'food ' + esc(kclock(f.first)) : 'times TBC');
       aria = 'Tomorrow: ' + f.name + ', ' + dayName(f.date) + (f.first ? ', food ' + kclock(f.first) : ', times TBC') + '. Open the function';
@@ -1102,7 +1282,7 @@
   }
   // js/app.js draws the empty slot under the top bar; this fills it, and refills it when anything changes
   var lastBand = null;
-  function ordersBandFocus(el, from) {
+  function foldFocus(el, from) {
     var fn = from.getAttribute('data-fn'), id = from.getAttribute('data-id'), href = from.getAttribute('href');
     var next = Array.prototype.find.call(el.querySelectorAll('button[data-fn],a[href]'), function (x) {
       return fn ? x.getAttribute('data-fn') === fn && x.getAttribute('data-id') === id : href && x.getAttribute('href') === href;
@@ -1112,18 +1292,18 @@
   }
   function paint(userDisclosure) {
     var el = document.getElementById('fn-band');
-    if (el && (userDisclosure === true || !ordersBandBusy())) {
-      ordersBandPerson();
+    if (el && (userDisclosure === true || !foldBusy())) {
+      foldPerson();
       // compared with what this element was given (el.lkH), not its innerHTML: the browser writes text back differently
       // (a no-break space as &nbsp;), so that never matched and the slot was rebuilt every 20 seconds, losing focus
       var h = bandHTML(), from = document.activeElement;
       if (h !== lastBand || el.lkH !== h) {
-        var restore = ordersBand() && el.contains(from);
+        var restore = foldBand() && el.contains(from);
         el.innerHTML = h; lastBand = h; el.lkH = h;
         el.hidden = !h;
-        if (restore) ordersBandFocus(el, from);
-        if (ordersBand() && document.fonts && document.fonts.status === 'loading' && el.querySelector('.fn-band-sum')) {
-          document.fonts.ready.then(function () { if (el.isConnected && ordersBand() && !ordersBandBusy()) fitFold(); });
+        if (restore) foldFocus(el, from);
+        if (foldBand() && document.fonts && document.fonts.status === 'loading' && el.querySelector('.fn-band-sum')) {
+          document.fonts.ready.then(function () { if (el.isConnected && foldBand() && !foldBusy()) fitFold(); });
         }
       }
       el.hidden = !h; fitFold();
@@ -1172,7 +1352,7 @@
       var f = x.f;
       if (x.kind === 'cancelled') words = '<span class="fn-late">Cancelled, do not send</span> · <s>' + esc(f.name) + '</s>';
       else if (x.kind === 'moved') words = '<span class="fn-tag fn-t-moved">Rescheduled</span> ' + esc(f.name) + ' · now ' + esc(dayName(f.date));
-      else if (x.kind === 'order') words = '<span class="fn-tag fn-t-order">Order today</span> ' + esc(f.name);
+      else if (x.kind === 'order') words = '<span class="fn-tag fn-t-order">' + (x.checking ? 'Check order status' : 'Order today') + '</span> ' + esc(f.name);
       else if (x.kind === 'tomorrow') words = '<span class="fn-tag fn-t-tom">Tomorrow</span> ' + esc(f.name) + (f.first ? ' · food ' + esc(when(f.first, f.date)) : '');
       else {
         var w = nowOf(f, t), c = recent(f), me = ahWho();
@@ -1191,7 +1371,7 @@
      top (search, signal, update, admin nav) move down by its height through --fn-stick. On Prep the band itself starts
      as the same strip (prepStrip()), so it pins the moment it scrolls away. */
   function strip() {
-    var band = document.getElementById('fn-band'), held = ordersBandBusy();
+    var band = document.getElementById('fn-band'), held = foldBusy();
     var h = band && !band.hidden && !AH.on ? held ? stripWords : stripInner(now()) : '';
     if (!held) stripWords = h;
     // --fn-pad: room at the top for the strip while it could show, so a jump (a recipe's Ingredients chip) lands below it
@@ -1199,10 +1379,10 @@
     var off = !!h && band.getBoundingClientRect().bottom < 0 && !sheetEl;
     if (!off) { if (stripEl) { stripEl.hidden = true; } setStick(0); return; }
     if (!stripEl) { stripEl = document.createElement('div'); stripEl.className = 'fn-strip'; stripEl.setAttribute('role', 'region'); stripEl.setAttribute('aria-label', 'Functions'); document.body.appendChild(stripEl); }
-    if (ordersBand() ? stripEl.lkH !== h : stripEl.innerHTML !== h) {
-      var from = document.activeElement, restore = ordersBand() && stripEl.contains(from);
+    if (foldBand() ? stripEl.lkH !== h : stripEl.innerHTML !== h) {
+      var from = document.activeElement, restore = foldBand() && stripEl.contains(from);
       stripEl.innerHTML = h; stripEl.lkH = h;
-      if (restore) ordersBandFocus(stripEl, from);
+      if (restore) foldFocus(stripEl, from);
     }
     stripEl.hidden = false;
     setStick(stripEl.offsetHeight);
@@ -1218,7 +1398,7 @@
     if (!box || !more) return;
     // Measure the items at full width before the first can shorten. Otherwise a partly clipped second name can
     // disappear beyond the edge without being counted, after the font arrives or a one-name summary is refitted.
-    if (ordersBand()) box.classList.remove('is-one');
+    if (foldBand()) box.classList.remove('is-one');
     var it = box.querySelectorAll('.fn-sum-i'), n = it.length, i;
     for (i = 0; i < n; i++) it[i].hidden = false;
     more.hidden = true;
@@ -1389,7 +1569,7 @@
     var up = { outAt: now(), outBy: me, outFor: !!forFn }, what = f.name + ' trip ' + t0.k + ' (' + tripText(f, t0.n) + ')';
     F.sent[id] = Object.assign({}, x, up); F.pend[id] = true; F.sv++; changed();
     api.ready().then(function () { return api.W([['set', api.docRef('fnsent', id), up, true]]); }).then(function () {
-      delete F.pend[id]; F.sv++; changed();
+      delete F.pend[id]; holdOut(id); F.sv++; changed();
       api.say('Confirmed out: ' + what + '.');
     }, function (e) {
       delete F.pend[id]; F.sent[id] = x; F.sv++; changed();
@@ -1507,12 +1687,13 @@
       f.status === 'draft' ? '<p class="fn-banner" role="note"><b>Draft.</b> Not confirmed yet: the kitchen does not see it.</p>' : '';
     // one quiet line for the day, the place, the event start and the guests (10 Nov 2026); then what goes out next, every round, the comment
     var sub = [dayName(f.date), f.loc, 'event ' + when(f.start, f.date), guestsText(f)].filter(Boolean).join(' · ');
-    var out = status + '<p class="fn-sub">' + esc(sub) + '</p>' + nextHTML(f) + wholeHTML(f) +
+    // the service and dietary notes come straight under the day line, before the kitchen's Next out (head chef, 26 Nov
+    // 2026, step 3: on a function's page they sat below the first screen); the sheet, the page and Check and confirm agree
+    var out = status + '<p class="fn-sub">' + esc(sub) + '</p>' + (f.notes ? '<h3 class="fn-h">Service and dietary notes</h3><p class="fn-text">' + esc(f.notes) + '</p>' : '') + nextHTML(f) + wholeHTML(f) +
       ((f.rounds || []).length > 1 || f.status !== 'confirmed' ? '<h3 class="fn-h">Every round</h3>' + roundsList(f) +
         (f.status === 'confirmed' && f.first ? '<p class="hint fn-note">Tick each round as it goes out.</p>' : '') : '');
     if (f.kc) out += '<section class="fn-kc" aria-labelledby="fn-kc-' + esc(f.id) + '"><h3 class="fn-h" id="fn-kc-' + esc(f.id) + '">Kitchen comment</h3><p class="fn-text">' + esc(f.kc) + '</p>' +
       '<p class="fn-by">' + esc(nameOf(f.kcBy)) + ', ' + esc(dayName(kday(f.kcAt)) + ' ' + kclock(f.kcAt)) + '</p></section>';
-    if (f.notes) out += '<h3 class="fn-h">Service and dietary notes</h3><p class="fn-text">' + esc(f.notes) + '</p>';
     if (c.length) out += '<h3 class="fn-h">Changes</h3><ul class="fn-chg">' + c.slice(0, 5).map(function (x) { return '<li><span>' + esc(dayName(kday(x.at)) + ' ' + kclock(x.at)) + ', ' + esc(nameOf(x.by)) + '</span> ' + esc(x.what) + '</li>'; }).join('') + '</ul>';
     out += '<p class="fn-by fn-last">Last changed by ' + esc(nameOf(f.by)) + ', ' + esc(dayName(kday(f.upd)) + ' ' + kclock(f.upd)) + '.</p>';
     if (bare) return out;
@@ -1561,6 +1742,8 @@
     var fs = api.fs(), ops = [], who = P().whoName() || 'Head chef', day = kday(now());
     function ref(d, suffix) { return fs.doc(api.db(), 'kitchens', api.pin(), 'orders', d, 'lines', ('fn-' + id + (suffix || '')).slice(0, 120)); }
     function line(g, pre) { return M.orderBody(g, id, pre); }
+    // A stock change can fall beyond the reminder's 120 characters and still leave its total unchanged.
+    function stockLines(g) { return JSON.stringify((g.lines || []).map(function (l) { return [l.rid, l.qty]; })); }
     if (undo && f.od && f.od < day) {
       // A past order was never removed by Cancel. Correct its cancellation notice instead of rewriting that history.
       var cancelledDay = kday(prev.canAt);
@@ -1571,7 +1754,7 @@
     var had = prev && prev.status === 'confirmed' && prev.od ? { day: prev.od, l: line(prev) } : null;
     var want = f.od ? { day: f.od, l: line(f) } : null;
     if (had && (!want || want.day !== had.day) && had.day >= day) ops.push(['set', ref(had.day), Object.assign({}, had.l, { deleted: true, deletedBy: who, deletedAt: t }), true]);
-    if (want && !(had && had.day === want.day && had.l.text === want.l.text && had.l.qty === want.l.qty)) {
+    if (want && !(had && had.day === want.day && had.l.text === want.l.text && had.l.qty === want.l.qty && stockLines(prev) === stockLines(f))) {
       var late = had && had.day < day;   // the first line is already in the past (maybe ordered): a new line today says what changed
       ops.push(['set', late ? ref(day, '-' + day.replace(/-/g, '')) : ref(want.day), Object.assign({}, late ? line(f, 'Function stock changed') : want.l, { deleted: false, addedBy: who, addedById: api.who(), addedAt: t }), true]);
     }
@@ -1818,15 +2001,21 @@
      opens the function; Cancel sits at its end. x: the band's entry for a function on today, for its next round. */
   function cardHTML(f, x) {
     var n = (f.rounds || []).length, tot = totalQty(f), off = f.status === 'cancelled', nx = '';
+    var once = false;
     if (x && x.kind === 'on' && !off && f.first) {
-      var w = nowOf(f, now());
+      var w = nowOf(f, now()), wt = waitingTrips(f.id);
       nx = '<span class="fn-cnext' + (w.done ? ' is-done' : '') + '">' + (w.done ? w.html : '<span class="fn-cnext-l">Next out</span> <b class="fn-due' + (w.late ? ' is-late' : '') + '">' + esc(w.time) + '</b> ' + w.html) + '</span>';
+      // a trip the kitchen sent and Functions has not confirmed is named on the card too, so the card and the band agree
+      // on what is happening now (head chef, 26 Nov 2026, step 3: the band said 14:10 waiting, the card only 14:50)
+      if (wt.length) nx = '<span class="fn-cnext fn-cwait"><span class="fn-cnext-l">Waiting</span> Trip ' + wt[0].t.k + ': ' + esc(tripText(f, wt[0].t.n, true)) + ', sent ' + esc(kclock(wt[0].t.sentAt)) + ' ' + esc(nameOf(wt[0].t.sentBy)) +
+        (wt.length > 1 ? ' <span class="fn-of">+' + (wt.length - 1) + ' more waiting</span>' : '') + '</span>' + nx;
+      once = n === 1 && !w.done;   // one round, not sent yet: Next out already says its time and its platters
     }
     var eb = ['Event ' + when(f.start, f.date), f.loc, guestsText(f)].filter(Boolean).join(' · ');
     var food = (f.first ? 'Food from ' + when(f.first, f.date) : 'Food times TBC') + (n > 1 ? ' · ' + n + ' rounds' : '');
     return '<li class="fn-card' + (off ? ' is-off' : '') + '"><a href="#/fn/' + encodeURIComponent(f.id) + '"><span class="fn-c0">' + esc(eb) + '</span><span class="fn-c1"><b>' + esc(f.name) + '</b>' +
       (off ? ' <span class="fn-tag fn-t-off">Cancelled</span>' : '') + (f.kc ? ' <span class="fn-tag fn-t-kc">Kitchen comment</span>' : '') + '</span>' + nx +
-      '<span class="fn-c2">' + esc(food) + '</span><span class="fn-c3">' + esc(linesText(f)) + ' (' + tot + ')</span>' +
+      (once ? '' : '<span class="fn-c2">' + esc(food) + '</span><span class="fn-c3">' + esc(linesText(f)) + ' (' + tot + ')</span>') +
       (f.notes ? '<span class="fn-cnote"><span class="fn-cnote-l">Notes</span> ' + esc(f.notes) + '</span>' : '') + '</a>' +
       (statusHTML(f) ? '<div class="fn-card-actions">' + statusHTML(f) + '</div>' : '') + '</li>';
   }
@@ -1844,8 +2033,9 @@
     if (F.state === 'error') return '<p class="p-err" role="alert">Could not load functions. Showing the copy from ' + esc(dayName(kday(F.at)) + ' ' + kclock(F.at)) + '.</p>';
     if (F.state === 'loading' || F.state === 'idle') return F.at ? '<p class="hint" role="status">Checking for changes. Showing the copy from ' + esc(when(F.at, kday(t))) + '.</p>' : '';
     if (F.offline || navigator.onLine === false) return F.at ? '<p class="hint" role="status">No signal. Last updated ' + esc(dayName(kday(F.at)) + ' ' + kclock(F.at)) + '.</p>' : '';
-    return '<p class="hint fn-fresh">Up to date, ' + esc(kclock(F.at)) + '. Changes show here by themselves.</p>';
+    return '<p class="hint fn-fresh">' + esc(freshWords()) + '</p>';
   }
+  function freshWords() { return 'Up to date, ' + kclock(F.at) + '. Changes show here by themselves.'; }
   /* The failed-read line, one look on every page (LK_PREP.readErr(), docs/design-patterns.md, A page): what could not
      load, never "nothing", then Try again (data-fn="retry", retryNow()). No signal only when the signal is the cause
      (js/prep.js noSignal()); with today's reads used up the line at the top says why, so no "Check the connection". */
@@ -1888,9 +2078,10 @@
     var detail = onlySending ? 'waiting for the send to finish' : coord ? 'confirm each trip when it is out' : 'sent, not confirmed yet';
     if (sending && !onlySending) detail += ' · sending shown below';
     var out = '<section class="fn-svc-shelf" id="fn-shelf" aria-label="' + heading + '"><h4 class="fn-svc-sh">' + heading + ' <small>' + detail + '</small></h4>';
-    if (wt.length) out += '<ul class="fn-svc-trips">' + wt.map(function (w) {
+    if (wt.length) out += '<ul class="fn-svc-trips">' + withHeld(wt).map(function (w) {
       var f = w.f, x = w.t, pend = !!F.pend[x.id], age = t - x.sentAt, mine = x.sentBy === me, acts = '';
-      if (!pend) {
+      if (w.held) acts = outSlot();
+      else if (!pend) {
         if (fnPerson(me) && !mine) acts += '<button type="button" class="btn fn-out-b" data-fn="trip-out" data-id="' + esc(x.id) + '">' + I_TICKS + ' Confirm out</button>';
         else if (chef && age >= 10 * MIN) acts += '<button type="button" class="btn fn-for-b" data-fn="trip-for" data-id="' + esc(x.id) + '">Confirm for Functions</button>';
         if (canSend() && (chef || mine && age < 2 * MIN)) acts += '<button type="button" class="linkish fn-svc-link" data-fn="trip-undo" data-id="' + esc(x.id) + '">Undo</button>';
@@ -1899,7 +2090,11 @@
       // who sent it are the small lines around it
       return '<li class="fn-svc-trip"><p class="fn-svc-th"><span class="fn-trip-k">Trip ' + x.k + '</span> · ' + esc(kclock(f.rounds[w.i].at)) + ' <b>' + esc(f.name) + '</b>' + (f.loc ? ' · ' + esc(f.loc) : '') + '</p>' +
         '<p class="fn-svc-what fn-svc-tq">' + tripQs(f, x.n) + '</p>' +
-        '<p class="fn-svc-tm">' + (pend && !x.outAt ? '' : I_TICK + ' sent ' + esc(kclock(x.sentAt)) + ' ' + esc(nameOf(x.sentBy)) + ' ') + waitPill(f, x, t) + '</p>' + (acts ? '<div class="fn-svc-tacts">' + acts + '</div>' : '') + '</li>';
+        '<p class="fn-svc-tm">' + (pend && !x.outAt ? '' : I_TICK + ' sent ' + esc(kclock(x.sentAt)) + ' ' + esc(nameOf(x.sentBy)) + ' ') + (w.held ? outWords(x) : waitPill(f, x, t)) + '</p>' +
+        // the dietaries go with the trip, read before Confirm out (head chef, 26 Nov 2026, step 3): they were only on the
+        // rounds still to go, so a function's last trip showed none
+        (f.notes ? '<p class="fn-svc-diet"><span class="fn-svc-dl">Dietaries and notes</span><span class="fn-svc-dt">' + esc(f.notes) + '</span></p>' : '') +
+        (acts ? '<div class="fn-svc-tacts">' + acts + '</div>' : '') + '</li>';
     }).join('') + '</ul>';
     if (outs.length) {
       var o = outs[0];
@@ -2036,11 +2231,14 @@
        extra tap. Upcoming shows only the days with a function, each with its Print prep sheet; the days with nothing
        booked fold into one quiet line (they had a heading, a grey Print prep sheet and "None." each). */
     var on = showing(F.list, t, isSentK), totals = dayTotals(F.list), days = [], i;
+    // "Up to date" sits on the Today heading line here (head chef, 26 Nov 2026, step 3: about 50 px back above today's
+    // cards); a failed read, an old copy or no signal stay right under the page heading, as on every functions page
+    var note = stateNote(), fresh = known() && /fn-fresh/.test(note);
     for (i = 1; i <= pageDays; i++) days.push(addDays(today, i));
     var body = '';
     if (!known()) body = waitHTML();
     else {
-      body += '<div class="fn-sec"><h3 class="fn-h fn-sec-h">Today <span class="fn-sec-d">' + esc(dayName(today)) + '</span></h3><div class="btn-row fn-sec-acts">' + (on.length ? '<a class="btn dark" href="#/fn/now">Service view</a>' : '') + prepButton(today, t) + '</div>' +
+      body += '<div class="fn-sec"><h3 class="fn-h fn-sec-h">Today <span class="fn-sec-d">' + esc(dayName(today)) + '</span>' + (fresh ? '<span class="fn-fresh fn-sec-fresh">' + esc(freshWords()) + '</span>' : '') + '</h3><div class="btn-row fn-sec-acts">' + (on.length ? '<a class="btn dark" href="#/fn/now">Service view</a>' : '') + prepButton(today, t) + '</div>' +
         (on.length ? '<ul class="fn-cards">' + on.map(function (x) { return cardHTML(x.f, x); }).join('') + '</ul>' + totalsHTML(totals[today]) : '<p class="hint">No functions on now.</p>') + '</div>';
       var empty = [], booked = 0;
       body += '<div class="fn-sec"><h3 class="fn-h fn-sec-h">Upcoming functions <span class="fn-sec-d">the next ' + pageDays + ' days</span></h3>';
@@ -2056,7 +2254,7 @@
     }
     var can = prep.fnOK && prep.fnOK();
     return '<section class="set-block fn-page fn-list-page"><h2 id="rtitle" tabindex="-1">Functions</h2><p class="hint">Confirmed functions and their platters.</p>' +
-      stateNote() + body + (can ? '<div class="btn-row"><a class="btn dark" href="#/functions">Manage functions</a></div>' : '') + '</section>';
+      (fresh ? '' : note) + body + (can ? '<div class="btn-row"><a class="btn dark" href="#/functions">Manage functions</a></div>' : '') + '</section>';
   }
 
   /* ---------- the landing card: today and the next three days, less what the band shows ----------
@@ -2081,8 +2279,8 @@
       out.push({ id: f.id, kind: 'on', name: f.name, sub: (!f.first ? 'Times TBC' : n > 1 ? 'Round ' + (k + 1) + ' of ' + n : 'All') + (what ? ' · ' + what : ''), time: w.time, at: at,
         note: w.late ? 'Not sent yet' : left != null && left <= 60 ? 'In ' + left + ' min' : n > 1 ? 'Round ' + (k + 1) : '', hot: !!w.late || (left != null && left <= 15) });
     });
-    soon(F.list, t).forEach(function (x) {
-      if (x.kind === 'order') out.push({ id: x.f.id, kind: 'order', name: 'Order the stock for ' + x.f.name, sub: dayName(x.f.date) + ' · ' + linesText(x.f), time: '', note: x.short ? 'Short notice' : 'Today', hot: !!x.short, at: 0 });
+    soon(F.list, t, F.stock).forEach(function (x) {
+      if (x.kind === 'order') out.push({ id: x.f.id, kind: 'order', name: (x.checking ? 'Check order status for ' : 'Order the stock for ') + x.f.name, sub: dayName(x.f.date) + ' · ' + linesText(x.f), time: '', note: x.short ? 'Short notice' : 'Today', hot: !!x.short, at: 0 });
     });
     return out;
   }
@@ -2203,7 +2401,7 @@
     if (a === 'ckhide') { try { localStorage.setItem('lk.fn.ckhide', kday(now())); } catch (x) {} if (window.LK_PREP && window.LK_PREP.sg) window.LK_PREP.sg('checks', 'd'); paint(); return; }
     if (a === 'fold') {
       if (el.getAttribute('aria-disabled') === 'true') return;
-      if (ordersBand()) ordersBandShown = el.getAttribute('aria-expanded') === 'false' ? kday(now()) : '';
+      if (foldBand()) foldShown = el.getAttribute('aria-expanded') === 'false' ? kday(now()) : '';
       else lsSet('lk.fn.fold', lsGet('lk.fn.fold') === kday(now()) ? null : kday(now()));
       lastBand = null; paint(true);
       var fb = document.querySelector('#fn-band [data-fn="fold"]'); if (fb) fb.focus({ preventScroll: true });
@@ -2268,7 +2466,7 @@
   }, 20000);
   // back on screen is an open for the Next function line (ahOpen())
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { watch(); ahOpen(); huOpen(); changed(); } });
-  window.addEventListener('online', function () { watch(); changed(); });
+  window.addEventListener('online', function () { if (F.sentState === 'error') retryNow(); watch(); changed(); });
   window.addEventListener('offline', changed);
   window.addEventListener('lk-clock', changed);
   window.addEventListener('lk-cfg', function () { watch(); changed(); });
@@ -2299,7 +2497,7 @@
     // every booking from today on as the live list has them, removed ones included; null until the server answered
     live: function () { return F.state === 'ok' && F.all ? F.all.slice() : null; },
     // a page draws the slot: an open, so the Next function line is decided here (ahOpen())
-    bandSlot: function () { ordersBandPerson(); ahOpen(); var h = bandHTML(); lastBand = h; return '<div class="fn-band' + (AH.on ? ' is-ahead' : h && prepStrip() ? ' is-strip' : '') + '" id="fn-band" role="region" aria-label="' + (AH.on ? 'Next function' : 'Functions') + '"' + (h ? '' : ' hidden') + '>' + h + '</div>'; },
+    bandSlot: function () { foldPerson(); ahOpen(); var h = bandHTML(); lastBand = h; return '<div class="fn-band' + (AH.on ? ' is-ahead' : h && prepStrip() ? ' is-strip' : '') + '" id="fn-band" role="region" aria-label="' + (AH.on ? 'Next function' : 'Functions') + '"' + (h ? '' : ' hidden') + '>' + h + '</div>'; },
     landSlot: function (home) { landHome = !!home; var h = landHTML(); return '<div id="fn-land"' + (h ? '' : ' hidden') + '>' + h + '</div>'; },
     homeRows: fnHomeRows, homeReadHTML: homeReadHTML,
     // Home's Function this week card and Next function line, under Your day (js/prep.js homeSlot()): drawn at Home's open

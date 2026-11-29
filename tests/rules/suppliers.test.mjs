@@ -83,7 +83,41 @@ for (const [name, db, allowed] of [
   await ok(getDocs(collection(db, K + 'suppliers/' + SID + '/audit')), allowed, name + ' audit read');
   await ok(snap(db, 'supplierlinks/2026-10-20_' + CUT), allowed, name + ' occurrence read');
   await ok(snap(db, 'suppliersales/weekly'), allowed, name + ' weekly sales read');
+  await ok(snap(db, 'supplierSalesWeeks/2026-10-19'), allowed, name + ' dated sales week read');
+  await ok(getDocs(query(collection(db, K + 'supplierSalesWeeks'), orderBy('report.start', 'desc'), limit(8))), allowed, name + ' recent sales weeks query');
 }
+
+const preference = (by, changes = {}) => ({ by, v: 1, enabled: true, day: 0, minute: 540, ...changes });
+const reminderDoc = (db, id) => doc(db, K + 'salesreminders/' + id);
+for (const [name, db, id, allowed] of [
+  ['head', head, 'head', true], ['sous', sous, 'sous', true],
+  ['staff', staff, 'staff', false], ['lead', phone('lead-phone'), 'lead', false],
+  ['functions only', phone('function-phone'), 'function', false], ['removed', phone('removed-phone'), 'removed', false],
+  ['expired session', phone('expired-phone'), 'head', false], ['reset PIN', phone('reset-phone'), 'head', false],
+  ['no session', phone('unknown-phone'), 'head', false], ['signed out', anon, 'head', false],
+  ['verified Google alone', env.authenticatedContext('google', { email: OWNER, email_verified: true }).firestore(), 'head', false]
+]) {
+  await ok(getDocFromServer(reminderDoc(db, id)), allowed, name + ' own reminder read including a missing preference');
+  await ok(setDoc(reminderDoc(db, id), preference(id)), allowed, name + ' own reminder create');
+}
+await ok(getDocFromServer(reminderDoc(owner, 'head')), true, 'verified admin reads own head preference on another device');
+await ok(setDoc(reminderDoc(owner, 'head'), preference('head', { v: 2, enabled: false, day: 6, minute: 1439 })), true, 'verified admin updates own reminder from another device');
+await ok(setDoc(reminderDoc(head, 'head'), preference('head', { v: 2 })), false, 'stale second-device save declined');
+for (const [who, db, other] of [['admin', owner, 'sous'], ['sous', sous, 'head']]) {
+  await ok(getDocFromServer(reminderDoc(db, other)), false, who + ' cannot read another person’s schedule');
+  await ok(setDoc(reminderDoc(db, other), preference(other, { v: other === 'head' ? 3 : 2 })), false, who + ' cannot overwrite another person’s schedule');
+  await ok(getDocs(collection(db, K + 'salesreminders')), false, who + ' cannot list schedules');
+}
+for (const [name, change] of [
+  ['new field', { comment: 'extra' }], ['different author', { by: 'head' }],
+  ['nonboolean switch', { enabled: 1 }], ['preceding weekday', { day: -1 }], ['eighth weekday', { day: 7 }],
+  ['fractional minute', { minute: 1.5 }], ['negative minute', { minute: -1 }], ['end of day', { minute: 1440 }],
+  ['skipped version', { v: 3 }]
+]) await ok(setDoc(reminderDoc(sous, 'sous'), preference('sous', { v: 2, ...change })), false, 'reminder refuses ' + name);
+await ok(deleteDoc(reminderDoc(sous, 'sous')), false, 'disable keeps the revision instead of deleting the schedule');
+await ok(setDoc(reminderDoc(sous, 'sous'), preference('sous', { v: 2, minute: 0 })), true, 'midnight reminder accepted');
+await ok(getDocFromServer(doc(head, 'kitchens/other/salesreminders/head')), false, 'other kitchen reminder read refused');
+await ok(setDoc(doc(head, 'kitchens/other/salesreminders/head'), preference('head')), false, 'other kitchen reminder write refused');
 
 const salesDoc = db => doc(db, K + 'suppliersales/weekly');
 const firstSales = {
@@ -111,6 +145,39 @@ await ok(setDoc(salesDoc(head), { ...correctedSales, at: firstSales.at }), false
 await ok(setDoc(salesDoc(head), correctedSales), true, 'head replaces sales and saves an explicit ignored item');
 await ok(setDoc(salesDoc(owner), correctedSales), true, 'owner may retry an exact sales copy during PIN move');
 await ok(deleteDoc(salesDoc(owner)), false, 'even an admin cannot delete published sales');
+
+const weekDoc = db => doc(db, K + 'supplierSalesWeeks/' + firstSales.report.start);
+const savedWeek = { v: 1, at: 120, by: 'head', report: firstSales.report, days: [{ date: firstSales.report.start, name: 'Test dish', qty: 12 }] };
+function publishWeek(db, snapshot, week) {
+  const batch = writeBatch(db);
+  batch.set(salesDoc(db), snapshot);
+  batch.set(weekDoc(db), week);
+  return batch.commit();
+}
+const withWeek = { ...correctedSales, v: 3, at: savedWeek.at };
+await ok(getDocs(collection(sous, K + 'supplierSalesWeeks')), false, 'sous must limit the week history query');
+await ok(getDocs(query(collection(head, K + 'supplierSalesWeeks'), limit(9))), false, 'head cannot scan more than eight recent sales weeks');
+await ok(getDocs(collection(owner, K + 'supplierSalesWeeks')), true, 'verified owner may export every week');
+await ok(setDoc(weekDoc(head), savedWeek), false, 'head must save a matching weekly snapshot with the archive');
+await ok(publishWeek(sous, withWeek, savedWeek), false, 'sous cannot publish a trial week');
+await ok(publishWeek(head, withWeek, { ...savedWeek, days: 'Monday' }), false, 'daily breakdown must be a bounded list');
+await ok(publishWeek(head, withWeek, { ...savedWeek, report: { ...savedWeek.report, start: '2026-10-20' } }), false, 'document ID must match week start');
+await ok(publishWeek(head, withWeek, { ...savedWeek, report: { ...savedWeek.report, rows: [] } }), false, 'empty sales week is refused');
+await ok(publishWeek(head, withWeek, { ...savedWeek, report: { ...savedWeek.report, rows: [{ name: 'Other', qty: 7 }] } }), false, 'head cannot archive a different report');
+await ok(publishWeek(head, withWeek, savedWeek), true, 'head publishes the week and dated counts with matching snapshot');
+await ok(setDoc(weekDoc(head), { ...savedWeek, v: 2, at: 121 }), false, 'head cannot silently alter archived counts');
+const changedWeek = { ...savedWeek, days: [], v: 2, at: 130 };
+await ok(publishWeek(head, { ...withWeek, v: 4, at: 130 }, changedWeek), true, 'same-period corrected report updates the one week');
+await ok(setDoc(weekDoc(owner), changedWeek), true, 'owner can replay an exact archived-week copy');
+await ok(setDoc(weekDoc(owner), { ...changedWeek, v: 1 }), false, 'owner cannot rewind an archived week');
+await ok(deleteDoc(weekDoc(owner)), false, 'even the owner cannot delete archived weeks');
+const changedReport = { ...firstSales.report, rows: [{ name: 'Test dish', qty: 20 }] };
+await ok(setDoc(salesDoc(head), { ...withWeek, v: 5, at: 140, report: changedReport }), true, 'an older client may correct its ordinary weekly report');
+const nextReport = { ...changedReport, start: '2026-10-26', end: '2026-11-01' };
+const repaired = { ...changedWeek, v: 3, at: 150, report: changedReport };
+await ok(publishWeek(head, { ...withWeek, v: 6, at: 150, report: nextReport }, { ...repaired, days: savedWeek.days }), false, 'repair cannot invent dated counts for the outgoing weekly report');
+await ok(publishWeek(head, { ...withWeek, v: 6, at: 150, report: nextReport }, repaired), true, 'next import can repair the displaced historical total from the previous snapshot');
+await ok(snap(sous, 'supplierSalesWeeks/' + firstSales.report.start).then(sn => assert.deepEqual(sn.data(), repaired)), true, 'sous may read the chef-confirmed correction');
 
 await ok(saveCatalogue(sous, catalogue({ v: 2, at: 20, by: 'sous' })), false, 'sous cannot change catalogue');
 await ok(saveCatalogue(staff, catalogue({ v: 2, at: 20, by: 'head' })), false, 'staff cannot spoof head chef writer');

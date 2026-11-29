@@ -1,0 +1,143 @@
+// Exercise the actual router and shared PIN lock on the Firebase stand-in.
+const assert = require('node:assert/strict');
+const L = require('./lib');
+const key = ['kitchens', L.PIN, 'config', 'main'].join('/');
+const config = { ...L.seed()[key], kitSecs: [{ id: 'grill', name: 'Grill' }], nightCloseTime: '13:59' };
+function pick() {
+  localStorage.setItem(
+    'lk.sec.ann',
+    JSON.stringify({
+      d: new Date(Date.now() + 36000000).toISOString().slice(0, 10),
+      sec: 'grill',
+      name: 'Grill',
+      self: true,
+      at: Date.now()
+    })
+  );
+}
+async function switchKitchen(page, enabled) {
+  await page.evaluate(([path, enabled]) => {
+    __fake.write(path, { ...__fake.dump()[path], nightCloseEnabled: enabled });
+  }, [key, enabled]);
+}
+(async () => {
+  const browser = await L.start();
+  try {
+    for (const width of [390, 768, 1280, 1920]) {
+      const page = await L.open(browser, '#/', {
+        width,
+        who: 'ann',
+        deviceMode: 'shared',
+        profile: { v: 2, mode: 'shared', ownerId: '', sec: 'grill' },
+        init: pick,
+        extra: { [key]: config }
+      });
+      const action = (k) => page.locator('[data-night-action="' + k + '"]').first();
+      await L.waitFor(page, () => !!document.querySelector('#night-guide [data-night-step]'));
+      assert.equal(await page.locator('[data-night-step]').count(), 5);
+      assert.equal(await L.overflow(page), false);
+      await page.locator('[data-night-step="3"]').click();
+      await page.evaluate(() => {
+        location.hash = '#/recipes';
+      });
+      await L.waitFor(page, () => location.hash === '#/night-close');
+      await action('books').click();
+      await page.locator('[data-night-action="book"][data-book="orders"]').click();
+      await L.waitFor(page, () => location.hash === '#/orders' && !!document.querySelector('.nc-return'));
+      await action('return').click();
+      await L.waitFor(page, () => document.querySelector('[aria-current="step"]')?.dataset.nightStep === '3');
+      if (width === 390) {
+        await switchKitchen(page, false);
+        await page.waitForURL(/#\/$/);
+        await page.evaluate(() => { location.hash = '#/night-close'; });
+        await L.waitFor(page, () => location.hash === '#/' && !LK_NIGHT.menuLabel());
+        await switchKitchen(page, true);
+        await L.waitFor(page, () => document.querySelector('[aria-current="step"]')?.dataset.nightStep === '3');
+        await page.locator('[data-night-step="4"]').click();
+        await action('add').click();
+        await page.locator('#o-text').fill('Extra lemons');
+        await switchKitchen(page, false);
+        await L.waitFor(page, () => location.hash === '#/orders' && !document.querySelector('.nc-return') && !LK_NIGHT.restricted());
+        assert.equal(await page.locator('#o-text').inputValue(), 'Extra lemons');
+        await page.locator('[data-p-form="oadd"] button[type="submit"]').click();
+        await L.waitFor(page, () => Object.values(__fake.dump()).some(x => x.text === 'Extra lemons'));
+        assert.equal(await page.evaluate(() => location.hash), '#/orders');
+        await page.evaluate(() => { location.hash = '#/recipes'; });
+        await page.waitForURL(/#\/recipes$/);
+        await switchKitchen(page, true);
+        await L.waitFor(page, () => !!document.querySelector('#night-guide [data-night-step]'));
+      }
+      await action('lock').click();
+      assert.equal(await page.locator('#night-guide,.nc-return').count(), 0);
+      assert.equal(await page.evaluate(() => LK_PREP.privateAccess()), false);
+      await page.context().close();
+    }
+    const admin = await L.open(browser, '#/admin', {
+      admin: true,
+      who: '',
+      adminPage: 'kitchen-home',
+      extra: { [key]: config }
+    });
+    await admin.click('[data-p="k-row"][data-r="night"]');
+    const time = admin.locator('[data-a="night-time"]');
+    await time.fill('21:35');
+    await time.press('Tab');
+    await admin.click('[data-p="a-save"]:visible');
+    await L.waitFor(admin, (path) => __fake.dump()[path].nightCloseTime === '21:35', key);
+    const toggle = admin.getByRole('switch', { name: 'Night close' });
+    await toggle.click();
+    assert.equal(await toggle.getAttribute('aria-checked'), 'false');
+    assert.equal(await time.isDisabled(), true);
+    await admin.click('[data-p="a-save"]:visible');
+    await L.waitFor(admin, path => __fake.dump()[path].nightCloseEnabled === false, key);
+    assert.equal(await time.inputValue(), '21:35');
+    await toggle.click();
+    await admin.click('[data-p="a-save"]:visible');
+    await L.waitFor(admin, path => __fake.dump()[path].nightCloseEnabled === true, key);
+    for (const width of [390, 768, 1280, 1920]) {
+      await admin.setViewportSize({width, height: 900});
+      await L.waitFor(admin, () => document.querySelector('[data-p="night-toggle"]')?.getBoundingClientRect().height >= 44);
+      assert.equal(await L.overflow(admin), false);
+    }
+    // A delayed time change cannot undo another owner's pause.
+    await time.fill('21:40');
+    await time.press('Tab');
+    await admin.evaluate(() => { __fake.mode = 'hold'; });
+    await admin.click('[data-p="a-save"]:visible');
+    await L.waitFor(admin, () => LK_PREP.unsent());
+    await switchKitchen(admin, false);
+    await admin.evaluate(() => { __fake.mode = 'ok'; __fake.release(); });
+    await L.waitFor(admin, path => __fake.dump()[path].nightCloseTime === '21:40', key);
+    assert.equal(await admin.evaluate(path => __fake.dump()[path].nightCloseEnabled, key), false);
+    await admin.context().close();
+    const phone = await L.open(browser, '#/prep', {
+      who: 'ann',
+      deviceMode: 'personal',
+      init: pick,
+      extra: { [key]: config }
+    });
+    await L.waitFor(phone, () => !!document.querySelector('[data-night-action="later"]'));
+    await switchKitchen(phone, false);
+    await L.waitFor(phone, () => !document.querySelector('#night-cue') && !LK_NIGHT.menuLabel());
+    await switchKitchen(phone, true);
+    await phone.locator('[data-night-action="later"]').click();
+    assert.equal(await phone.evaluate(() => location.hash), '#/prep');
+    assert.equal(await phone.locator('[data-night-action="later"]').count(), 0);
+    assert.equal(await phone.locator('#night-cue').count(), 0);
+    await phone.click('.wtop-who');
+    await phone.getByRole('button', { name: 'Night close' }).click();
+    await L.waitFor(phone, () => !!document.querySelector('#night-guide [data-night-step]'));
+    assert.equal(await phone.locator('.wm-wrap').count(), 0);
+    await phone.click('.wtop-who');
+    assert.equal(await phone.locator('.wm [data-night-action="start"]').count(), 0);
+    await phone.keyboard.press('Escape');
+    await phone.locator('[data-night-action="exit"]').click();
+    await phone.waitForURL(/#\/prep$/);
+    console.log('PASS shared close, book routing, private lock, four widths and quiet personal invitation');
+  } finally {
+    await browser.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

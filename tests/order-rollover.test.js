@@ -18,6 +18,10 @@ const rid = id => 'r' + today.replace(/-/g, '') + '-' + id;
   extra[fsKey(['orders', yday, 'lines', 'y1'])] = line('Cream', { qty: '4 L' });
   extra[fsKey(['orders', yday, 'lines', 'y2'])] = line('Butter', { ordered: true, orderedBy: 'Sam', orderedAt: L.NOW - 80000000 });
   extra[fsKey(['orders', yday, 'lines', 'y3'])] = line('Eggs', { deleted: true });
+  // A booked quantity changed after the chef ordered. Yesterday's tick stays in history.
+  extra[fsKey(['orders', yday, 'lines', 'fn-lunch'])] = line('Function stock: Lunch, Fri 4 Dec: 3 Pizza', {
+    fn: 'lunch', qty: '3 platters', recipes: ['pizza-platter'], ordered: true, orderedAt: L.NOW - 90001000
+  });
 
   p = await L.open(b, '#/orders', { who: 'ann', wait: 2000, extra });
   s = await store(p);
@@ -25,6 +29,11 @@ const rid = id => 'r' + today.replace(/-/g, '') + '-' + id;
   ok(!!cream && cream.rolled === 1 && cream.from === 'y1' && cream.ordered === false, 'rollover: a line not ordered yesterday is on today\'s list');
   ok(!!flour && flour.rolled === 2 && flour.since === ago2 && flour.origBy === 'Ann', 'rollover: it keeps rolling, counting days and the first day');
   ok(!!cream && cream.origAt === L.NOW - 90000000 && !!flour && flour.origAt === 0, 'rollover: origAt is the first written time (0 for a line rolled before it was kept)');
+  const changeRoot = 'fn-lunch-' + yday.replace(/-/g, '');
+  const correction = s[fsKey(['orders', today, 'lines', rid(changeRoot)])];
+  ok(correction && !correction.ordered && correction.text === 'Function stock changed: Lunch, Fri 4 Dec: 3 Pizza'
+    && correction.root === changeRoot && s[fsKey(['orders', yday, 'lines', 'fn-lunch'])].ordered,
+    'an edit after purchase rolls as a change to review, preserving the already ordered root');
   ok(!s[fsKey(['orders', today, 'lines', rid('y2')])], 'rollover: an ordered line does not roll');
   ok(!s[fsKey(['orders', today, 'lines', rid('y3')])], 'rollover: a removed line does not roll');
   ok(!(await p.$('.o-page .nb-roll, .o-wait, #o-overdue')), 'staff rollover: the requests stay visible without waiting-age labels or groups');

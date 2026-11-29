@@ -1,0 +1,27 @@
+{
+  "design": "C",
+  "olderPending": {
+    "words": "14:00\nBlanch broccolini 2 tubsNot sent\nSam\nUndo",
+    "display": "grid",
+    "withinList": true,
+    "marked": true
+  },
+  "newerConfirmed": true,
+  "outOfOrderAcknowledged": true,
+  "coldTrue": true,
+  "confirmedEmpty": true,
+  "focus": {
+    "background": [
+      251,
+      248,
+      241
+    ],
+    "ratio": 15.90398420546879,
+    "threshold": 3,
+    "width": 2,
+    "style": "solid",
+    "keyboard": true,
+    "name": "Roast sweet potato 2 tubs Pans · 4 Sundays"
+  },
+  "errors": []
+}
