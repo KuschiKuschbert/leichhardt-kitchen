@@ -269,6 +269,20 @@ async function openCard(p) {
     ok(/^20 pieces/.test(await value(item(p, 'Party pies'))), 'a previously completed stock order never asks for its pies again');
     const covered = await p.evaluate(k => window.__fake.dump()[k].ordered, key(['orders', today, 'lines', 'fn-smith']));
     ok(covered, 'opening the order preserves the completed legacy tick');
+    ok(!await p.locator('.fno-legacy-review').count(), 'an unchanged whole-booking tick needs no supplier review');
+    const more = { ...SMITH, v: 2, lines: [ln('aussie-platter', 6)] };
+    const rowKey = key(['orders', today, 'lines', 'fn-smith']), progressKey = key(['fnorders', 'smith']);
+    await p.evaluate(([bookingPath, booking, linePath, line]) => {
+      window.__fake.write(bookingPath, booking);
+      window.__fake.write(linePath, line);
+    }, [key(['functions', 'smith']), more, rowKey,
+      stock(more, 'smith', { ordered: true, orderedAt: L.NOW - 20 * 60000, orderedBy: 'Sam', addedAt: L.NOW - 60000 })]);
+    const notice = p.locator('.fno-legacy-review');
+    await notice.waitFor();
+    ok((await notice.innerText()).includes('6 Aussie Platter') && /^20 pieces/.test(await value(item(p, 'Party pies'))),
+      'a whole-booking tick amended after purchase stays visible for manual review without assuming any ingredient purchase');
+    ok(await p.evaluate(([line, history]) => window.__fake.dump()[line].ordered && !window.__fake.dump()[history], [rowKey, progressKey]),
+      'the manual review preserves the original whole-booking tick and creates no ingredient history');
   });
 
   await step('stock change and cancellation notices', async () => {

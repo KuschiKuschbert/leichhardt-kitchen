@@ -9057,6 +9057,13 @@
      and a tick or remove on an older line is applied to the copy here. No re-reading after every tap. */
   function ordReload() { draw(); }
   function ordPatch(date, id, ch) { (S.ordAll || []).forEach(function (x) { if (x.date === date && x.id === id) Object.assign(x, ch); }); draw(); }
+  // The booking form rewrites addedAt when it changes the stock reminder. A later edit
+  // to an already ticked reminder needs a supplier check today and after rollover.
+  function revisedOrderRoot(x, date) {
+    if (!x.ordered || !x.fn || x.rolled || !millis(x.orderedAt) || millis(x.addedAt) <= millis(x.orderedAt)) return '';
+    var root = x.root || x.id, booked = 'fn-' + x.fn, changed = booked + '-' + date.replace(/-/g, '');
+    return (root === booked && /^Function stock: /.test(x.text) || root === changed && /^Function stock changed: /.test(x.text)) ? changed : '';
+  }
   /* Like the prep list: anything not ordered on the last written day rolls onto today's order list by itself, every day
      until someone ticks it as ordered. The copy's id comes from the first line (root), so two phones rolling at once
      write the same line once. Each phone tries once a day (lk.ord.rolled), so the reads stay small. */
@@ -9098,12 +9105,9 @@
           // A booking edit replaces the words and addedAt on its own reminder, preserving
           // the chef's earlier tick. Carry just the change for review, including a second
           // edit of an already checked change notice. Ordinary ticks and rolled copies stand.
-          if (!x.fn || x.rolled || !millis(x.orderedAt) || millis(x.addedAt) <= millis(x.orderedAt)) return;
-          var bookedRoot = 'fn-' + x.fn, changedRoot = bookedRoot + '-' + src.date.replace(/-/g, '');
-          if (root === bookedRoot && /^Function stock: /.test(text)) {
-            root = changedRoot;
-            text = text.replace(/^Function stock:/, 'Function stock changed:').slice(0, 120);
-          } else if (root !== changedRoot || !/^Function stock changed: /.test(text)) return;
+          root = revisedOrderRoot(x, src.date);
+          if (!root) return;
+          text = text.replace(/^Function stock:/, 'Function stock changed:').slice(0, 120);
         }
         var id = 'r' + today.replace(/-/g, '') + '-' + root;
         if (have[id] || gone[root]) return;
@@ -9341,10 +9345,13 @@
       }).filter(function (g) { return g.match.length; });
   }
   function fnoSelection() {
-    var candidates = fnoCandidates(), ledger = fnbWatch(candidates.map(function (g) { return g.f.id; })), group = [];
+    var candidates = fnoCandidates(), ledger = fnbWatch(candidates.map(function (g) { return g.f.id; })), group = [], manual = [];
+    var status = ledger.status === 'ready' ? fnbSources() : ledger.status;
     candidates.forEach(function (c) {
       var doc = ledger.docs[c.f.id], tracked = doc && doc.rev > 0;
       var current = c.match.filter(function (x) { return tracked || !x.ordered && (x.root || x.id) === c.root; });
+      if (status === 'ready' && doc && !tracked && c.match.every(function (x) { return x.ordered; }) &&
+          c.match.some(function (x) { return revisedOrderRoot(x, S.ordDate); })) manual.push(c.f);
       if (!current.length) return;
       if (tracked && (current[0].root || current[0].id) !== c.root) {
         c.related.forEach(function (x) {
@@ -9355,7 +9362,7 @@
       group.push({ f: c.f, x: current[0], lines: current, record: doc });
     });
     group.sort(function (a, b) { return a.f.date.localeCompare(b.f.date) || a.f.name.localeCompare(b.f.name) || a.f.id.localeCompare(b.f.id); });
-    return { group: group, status: ledger.status === 'ready' ? fnbSources() : ledger.status };
+    return { group: group, status: status, manual: manual };
   }
   function fnoNeeds(group) {
     var M = window.LK_FN.M, ents = [];
@@ -9757,6 +9764,10 @@ if (list.length) sg('oreg', 's');
     var selection = fnoSelection(), group = selection.group, groupedIds = new Set();
     group.forEach(function (g) { g.lines.forEach(function (x) { groupedIds.add(x.id); }); });
     var combined = group.length ? fnoHTML(group, fnoModel(selection)) : '';
+    combined += selection.manual.map(function (f) {
+      return '<p class="fno-small fno-legacy-review"><b>' + esc(fnoBookingName(f)) + '</b> changed after the order was ticked. Check the supplier order against the revised booking: ' +
+        esc(f.lines.map(function (l) { return l.qty + ' ' + l.name; }).join(', ')) + '.</p>';
+    }).join('');
     var live = (S.ordLines || []).filter(function (x) { return !x.deleted && !groupedIds.has(x.id); });
     var nOrd = live.filter(function (x) { return x.ordered; }).length;
     fnOrdSeen = fnOrdSig();   // the function stock tags these rows are drawn with (the lk-fn listener above)
