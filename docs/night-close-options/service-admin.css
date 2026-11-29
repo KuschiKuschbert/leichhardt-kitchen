@@ -1,0 +1,135 @@
+/* The Admin panel's Kitchen overview, in its focused editor view. */
+.night-admin {
+  --admin-ink: #1c1d1f;
+  --admin-muted: #55585e;
+  --admin-line: #e0dbcf;
+  --admin-paper: #fbf8f1;
+  --admin-accent: #c2451a;
+  margin: 0 auto;
+  max-width: 64rem;
+  padding: clamp(16px, 3vw, 40px);
+  color: var(--admin-ink);
+  background: var(--admin-paper);
+  border: 1px solid var(--admin-line);
+  border-radius: 10px;
+  font: 400 1rem/1.45 Barlow, system-ui, sans-serif;
+}
+.night-admin * { box-sizing: border-box; }
+.night-admin-head {
+  padding-bottom: 1.35rem;
+  border-bottom: 3px solid var(--admin-ink);
+}
+.night-admin .ad-eyebrow {
+  margin: 0 0 .55rem;
+  color: #b83f15;
+  font: 700 .8125rem/1.3 "Barlow Condensed", "Arial Narrow", sans-serif;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+.night-admin h1 {
+  margin: 0;
+  font: 700 clamp(2.6rem, 4.7vw, 4.2rem)/1 "Barlow Condensed", "Arial Narrow", sans-serif;
+  letter-spacing: -.025em;
+}
+.night-admin-sheet { max-width: 46rem; margin-top: 1rem; }
+.night-admin-current {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding-bottom: .65rem;
+  border-bottom: 1.5px solid var(--admin-ink);
+}
+.night-admin .label {
+  margin: 0;
+  font: 700 1.5rem/1.15 "Barlow Condensed", "Arial Narrow", sans-serif;
+}
+.night-admin-current p, .night-admin-time small, .night-admin-effect, .night-admin-access {
+  margin: 0;
+  color: var(--admin-muted);
+}
+.night-admin-current p { font-size: .9375rem; }
+.night-admin-current strong { color: var(--admin-ink); font-variant-numeric: tabular-nums; }
+.night-admin-fieldset {
+  min-width: 0;
+  margin: 1.15rem 0 0;
+  padding: 0;
+  border: 0;
+}
+.night-admin legend, .night-admin-time label { padding: 0; font-weight: 700; }
+.night-admin-choices, .night-admin-dock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+.night-admin-choices { margin-top: .5rem; }
+.night-admin button, .night-admin-time input {
+  min-height: 44px;
+  max-width: 100%;
+  font-family: inherit;
+}
+.night-admin-choices button {
+  padding: .45rem 1rem;
+  border: 1.5px solid var(--admin-muted);
+  border-radius: 999px;
+  color: var(--admin-ink);
+  background: #fff;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.night-admin-choices button[aria-pressed="true"] {
+  border-color: var(--admin-ink);
+  background: var(--admin-ink);
+  color: #fff;
+}
+.night-admin-time { display: grid; justify-items: start; gap: .3rem; margin-top: 1.05rem; }
+.night-admin-time input {
+  width: 10rem;
+  padding: .35rem .65rem;
+  border: 1.5px solid var(--admin-muted);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--admin-ink);
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+}
+.night-admin-time small { font-size: .875rem; }
+.night-admin-effect { margin-top: .9rem; max-width: 54ch; }
+.night-admin-dock {
+  margin-top: 1.2rem;
+  border-top: 1px solid var(--admin-line);
+  padding-top: .95rem;
+}
+.night-admin .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--admin-ink);
+  border-radius: 8px;
+  padding: .65rem 1rem;
+  background: #fff;
+  color: var(--admin-ink);
+  font: 700 1rem/1.25 Barlow, system-ui, sans-serif;
+}
+.night-admin .btn.dark { background: var(--admin-accent); border-color: var(--admin-accent); color: #fff; }
+.night-admin .btn:disabled { background: #f2efe8; border-color: #b9b3a8; color: var(--admin-muted); opacity: 1; }
+.night-admin button:focus-visible, .night-admin input:focus-visible, .night-admin summary:focus-visible {
+  outline: 3px solid var(--admin-ink);
+  outline-offset: 3px;
+}
+.night-admin-feedback { flex-basis: 100%; font-weight: 600; margin: 0; }
+.night-admin-feedback:empty { display: none; }
+.night-admin-access {
+  margin-top: 1.25rem;
+  border-top: 1px solid var(--admin-line);
+  font-size: .875rem;
+}
+.night-admin-access summary { width: fit-content; min-height: 44px; padding: .7rem 0; cursor: pointer; font-weight: 600; }
+.night-admin-access p { margin: 0; max-width: 64ch; }
+
+@media (hover: hover) {
+  .night-admin-choices button:hover, .night-admin .btn:not(:disabled):hover { box-shadow: inset 0 0 0 1px currentColor; }
+  .night-admin .btn.dark:not(:disabled):hover { border-color: var(--admin-ink); background: var(--admin-ink); }
+}
