@@ -85,6 +85,38 @@ for (const [name, db, allowed] of [
   await ok(snap(db, 'suppliersales/weekly'), allowed, name + ' weekly sales read');
 }
 
+const preference = (by, changes = {}) => ({ by, v: 1, enabled: true, day: 0, minute: 540, ...changes });
+const reminderDoc = (db, id) => doc(db, K + 'salesreminders/' + id);
+for (const [name, db, id, allowed] of [
+  ['head', head, 'head', true], ['sous', sous, 'sous', true],
+  ['staff', staff, 'staff', false], ['lead', phone('lead-phone'), 'lead', false],
+  ['functions only', phone('function-phone'), 'function', false], ['removed', phone('removed-phone'), 'removed', false],
+  ['expired session', phone('expired-phone'), 'head', false], ['reset PIN', phone('reset-phone'), 'head', false],
+  ['no session', phone('unknown-phone'), 'head', false], ['signed out', anon, 'head', false],
+  ['verified Google alone', env.authenticatedContext('google', { email: OWNER, email_verified: true }).firestore(), 'head', false]
+]) {
+  await ok(getDocFromServer(reminderDoc(db, id)), allowed, name + ' own reminder read including a missing preference');
+  await ok(setDoc(reminderDoc(db, id), preference(id)), allowed, name + ' own reminder create');
+}
+await ok(getDocFromServer(reminderDoc(owner, 'head')), true, 'verified admin reads own head preference on another device');
+await ok(setDoc(reminderDoc(owner, 'head'), preference('head', { v: 2, enabled: false, day: 6, minute: 1439 })), true, 'verified admin updates own reminder from another device');
+await ok(setDoc(reminderDoc(head, 'head'), preference('head', { v: 2 })), false, 'stale second-device save declined');
+for (const [who, db, other] of [['admin', owner, 'sous'], ['sous', sous, 'head']]) {
+  await ok(getDocFromServer(reminderDoc(db, other)), false, who + ' cannot read another person’s schedule');
+  await ok(setDoc(reminderDoc(db, other), preference(other, { v: other === 'head' ? 3 : 2 })), false, who + ' cannot overwrite another person’s schedule');
+  await ok(getDocs(collection(db, K + 'salesreminders')), false, who + ' cannot list schedules');
+}
+for (const [name, change] of [
+  ['new field', { comment: 'extra' }], ['different author', { by: 'head' }],
+  ['nonboolean switch', { enabled: 1 }], ['preceding weekday', { day: -1 }], ['eighth weekday', { day: 7 }],
+  ['fractional minute', { minute: 1.5 }], ['negative minute', { minute: -1 }], ['end of day', { minute: 1440 }],
+  ['skipped version', { v: 3 }]
+]) await ok(setDoc(reminderDoc(sous, 'sous'), preference('sous', { v: 2, ...change })), false, 'reminder refuses ' + name);
+await ok(deleteDoc(reminderDoc(sous, 'sous')), false, 'disable keeps the revision instead of deleting the schedule');
+await ok(setDoc(reminderDoc(sous, 'sous'), preference('sous', { v: 2, minute: 0 })), true, 'midnight reminder accepted');
+await ok(getDocFromServer(doc(head, 'kitchens/other/salesreminders/head')), false, 'other kitchen reminder read refused');
+await ok(setDoc(doc(head, 'kitchens/other/salesreminders/head'), preference('head')), false, 'other kitchen reminder write refused');
+
 const salesDoc = db => doc(db, K + 'suppliersales/weekly');
 const firstSales = {
   v: 1, at: 100, by: 'head',

@@ -6753,3 +6753,53 @@ html:has(.tm-focus-page) {
 .sheet-o.lk-del { justify-content: center; margin-top: 6px; padding-left: 12px; padding-right: 12px; }
 .fe-rows .fn-card-actions button.lk-del { border: 1.5px solid var(--del-ink); text-decoration: none; }
 .dw-ctx { --del-ink: var(--bad-on-dark); }
+
+/* File uploads shares the Kitchen heading's line, leaving the usual tools in place. */
+.up-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
+.up-heading .a-ch-h { margin: 0; }
+.up-toggle {
+  display: inline-flex; align-items: center; gap: .6rem; flex: none; min-height: 44px;
+  margin-block: -.5rem; padding: .35rem .8rem; cursor: pointer;
+  border: 1px solid var(--surface-work-edge); border-radius: var(--r-act);
+  background: var(--surface-work); color: var(--ink); font: 650 .95rem/1.3 var(--body);
+}
+.up-arrow {
+  display: block; width: .47rem; height: .47rem; margin: 0 .1rem 0 0;
+  border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg);
+}
+[aria-expanded=false] > .up-arrow { transform: rotate(45deg); margin-bottom: .2rem; }
+[aria-expanded=true] > .up-arrow { transform: rotate(225deg); margin-top: .2rem; }
+.up-toggle[aria-expanded=true] { border-color: var(--ink); }
+.up-jobs, .up-cue {
+  color: var(--ink); font-family: var(--body); border: 1px solid var(--surface-work-edge);
+  border-left-width: 4px; border-radius: var(--r-act); background: var(--surface-paper);
+}
+.up-jobs { padding: 0 .85rem; margin: .1rem 0 0; }
+.up-row, .up-cue {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  column-gap: 1rem; width: 100%; min-height: 44px; cursor: pointer; text-align: left;
+}
+.up-row {
+  padding: .6rem 0; border: 0; border-bottom: 1px solid var(--line);
+  background: none; border-radius: 0; color: var(--ink);
+}
+.up-row strong, .up-cue strong { display: block; font: 700 1.04rem/1.25 var(--display); }
+.up-row small, .up-cue small { display: block; margin-top: .12rem; font: 400 .91rem/1.35 var(--body); color: var(--muted); }
+.up-row:hover { background: var(--surface-reference); }
+.up-state { display: inline-block; margin-left: .4rem; padding: .1rem .42rem; border-radius: 3px; background: var(--hit); color: var(--small-ink); font: 700 .78rem/1.3 var(--body); vertical-align: middle; }
+.up-cue { background: var(--hit); border-color: var(--line); border-left-color: var(--accent-ink); margin: 0 0 .5rem; padding: .55rem .85rem; }
+.up-cue strong { font-size: 1.13rem; }
+.up-form { padding: .8rem 0 1rem; border-bottom: 1px solid var(--line); max-width: 31rem; }
+.up-form label { color: var(--ink); font-weight: 600; }
+.up-check { display: flex; gap: .6rem; align-items: center; min-height: 44px; }
+.up-check input { margin: 0; width: 1.18rem; height: 1.18rem; accent-color: var(--ink); }
+.up-form > p, .up-help p { margin: .3rem 0 .6rem; font: 400 .91rem/1.45 var(--body); color: var(--muted); }
+.up-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin: .55rem 0 .8rem; }
+.up-fields label { display: grid; gap: .32rem; font-size: .9rem; }
+.up-fields :is(select, input) { width: 100%; min-width: 0; font: inherit; }
+.up-feedback { margin-top: .4rem; }
+.up-other {
+  display: flex; gap: .6rem; align-items: center; min-height: 44px; padding: 0;
+  background: transparent; border: none; color: var(--muted); cursor: pointer; font: 600 .9rem/1.25 var(--body);
+}
+.up-jobs :focus-visible, .up-toggle:focus-visible, .up-cue:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }

@@ -17,6 +17,7 @@ const CLASSES = [
   'page-swiping', 'page-swipe-surface',
   'wall-sign', 'wall-hint',
   'hm-welcome', 'hm-welcome-long', 'hm-welcome-compact', 'hm-say', 'nb-tmr-n', 'nb-pw-row', 'mascot', 'mascot-host', 'mascot-still', 'nb-fin', 'nb-fin-art', 'nb-fin-w', 'nb-fin-say', 'nb-fin-sec', 'tm-glance', 'nb-scene', 'nb-w40', 'nb-w28', 'nb-f192', 'nb-f96', 'nb-f64', 'nb-f48', 'nb-f0', 'nb-noart', 'p-toast-two', 'p-toast-say',
+  'up-heading', 'up-toggle', 'up-jobs', 'up-cue',
   'su-last-kind', 'su-last-wide', 'su-last-dow',
   'ko-row', 'ko-chip', 'ko-say',
   'fe-list-tools', 'fe-contact-row', 'fe-tcell', 'fe-time', 'fe-tsay', 'fe-tq', 'fe-tamb', 'fe-tl', 'fe-tl-o',

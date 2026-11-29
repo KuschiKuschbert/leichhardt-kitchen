@@ -1,5 +1,9 @@
 # Session map: which note to read, and every file
 
+## Finding uploads from the private panels
+
+29 November 2026. Design review requested. The current app has five file choosers across four workspaces. The council compared Find, a sixth room and a Kitchen fold, then examined the combined entry beside the Kitchen heading. The head chef chose the compact File uploads control in the existing Kitchen room. The personal reminder is opt-in and uses Queensland time. [Proposal and council](weekly-sales-reminders-options/room-proposal.md), [actual app screenshots](weekly-sales-reminders-options/actual/index.md), [file and role inventory](weekly-sales-reminders-options/upload-inventory.md).
+
 ## Section expiry checks
 
 29 November 2026. The head chef chose compact inline design D for Prep. The chart, live batch store and section controls are in `js/food-expiry.js`, `js/prep-expiry-store.js`, `js/prep-expiry-ui.js` and `css/prep-expiry.css`. The normal Prep and Wastage paths share atomic updates. [Decision, comparisons and release](reminder-options/brief.md).

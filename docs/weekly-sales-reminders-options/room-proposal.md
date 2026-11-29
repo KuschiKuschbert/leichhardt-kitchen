@@ -78,6 +78,20 @@ A search sheet and B’s regular-job rows measured 15.90:1 for the text/backgrou
 
 The combined design gives one directory two ways in. The kitchen task rows exist once; search and the personal due cue can open the owning task directly. Render the compact disclosure in the existing Kitchen section heading. Admin’s first section is on Overview. Its Find entry must explicitly select that subpage when returning from a different Kitchen tab.
 
+## Implemented app
+
+Open the chef hat, choose your panel, then **Kitchen → File uploads**. Admin uses **Kitchen → Overview → File uploads**. A direct shortcut from Today opens the sales task in one tap when the signed-in person's reminder is due. A head chef or admin can then open the POS file chooser with one more tap. Sous chefs see who can publish it.
+
+| Where to look | Running app screenshot |
+| --- | --- |
+| Admin Kitchen, first section heading | [Find File uploads](implemented/admin-390-closed.webp) |
+| Admin, head chef and sous chef directories | [Admin](implemented/admin-390-open.webp) · [Head chef](implemented/head-390-open.webp) · [Sous chef](implemented/sous-390-open.webp) |
+| Set the weekday and time | [My sales reminder](implemented/head-390-reminder.webp) |
+| Open an outstanding week directly | [Head chef Dashboard](implemented/head-390-due.webp) |
+| Kitchen on a laptop | [1280 px](implemented/head-1280-open.webp) |
+
+These screenshots show the implemented HTML, CSS and JavaScript in Chromium with the book’s synthetic test accounts. On a 390 × 844 phone the closed button is 137 × 44 px. Four existing tools still fit above the bottom bar for each chef and one complete settings row fits for Admin. Five original chef tools fit at 768, 1280 and 1920 px. The established shortcuts and five room buttons stay in place. Browser checks cover Find and Back, the role-specific file choosers, error recovery and an actual report publish through the existing importer.
+
 ## Recommended combined preview
 
 **Choose the compact File uploads control inside Kitchen for a staff trial.** It shares the heading of Kitchen tools for the head and sous chef, and The kitchen in Admin → Kitchen → Overview. One press reveals that person's file jobs, My sales reminder and directions to attached files. Searchers get the same names in Find. A verified due week gets a direct route from Inbox or Dashboard into the report task. Under current access the sous chef sees “Weekly sales handoff”, the dates and who can publish. The operating week in the pictures is an example.
