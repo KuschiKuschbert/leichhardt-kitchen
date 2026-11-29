@@ -81,6 +81,7 @@
   var PIN_AGAIN = 'Your PIN is saved. Type it again to sign in.';
   var SV_SLOW = 4000, SV_DONE = 1200, SV_WAIT = 'Waiting for the signal. Keep the book open.', svRec = {}, errSeen = {};
   function svForm(k) {
+    if (k === 'uploads') return JSON.stringify(uploadUI && uploadUI.draft);
     if (k.startsWith('rvPage:') || k === 'rvAdmin') { var r = svObj(k); return r ? JSON.stringify([r.avoidable, r.change]) : ''; }
     return k === 'ps' ? JSON.stringify(psModule() && psModule().draft() || null) : k === 't' ? tmSig(tmf) : k === 'n' ? JSON.stringify(S.nf || null) : k === 'm' ? mfSnap(S.mf) : k === 'g' ? gfSnap(S.gf) : k === 'c' ? JSON.stringify(S.cutDraft || null) : k === 'od' ? JSON.stringify(S.odDraft || null) : k === 'v' ? JSON.stringify(S.vf && S.vf.raw || null) : JSON.stringify(S.draft || null);
   }
@@ -133,7 +134,7 @@
     var st = svOf(o.k, o.act), busyText = o.busyText || 'Saving...', doneText = o.doneText || 'Saved';
     st = o.busy ? 'busy' : st === 'busy' ? '' : st;
     var label = st === 'busy' ? inkLabel(busyText, o.icon) : st === 'done' ? (window.LK_MOTION ? window.LK_MOTION.label(doneText, 'save', 'done') : esc(doneText)) : esc(o.ask || (st === 'fail' ? 'Try again' : o.idle));
-    return '<button type="button" class="' + (o.cls || 'btn dark') + (o.ask ? ' lk-del' : '') + ' ink-busy-button sv-btn" data-p="' + esc(o.p) + '"' +
+    return '<button type="' + (o.submit ? 'submit' : 'button') + '" class="' + (o.cls || 'btn dark') + (o.ask ? ' lk-del' : '') + ' ink-busy-button sv-btn" data-p="' + esc(o.p) + '"' +
       (o.value ? ' data-v="' + esc(o.value) + '"' : '') + ' data-idle="' + esc(o.idle) + '" data-wide="' + esc(o.wideText || busyText) + '"' +
       (st === 'done' || st === 'fail' ? ' data-sv="' + st + '"' : '') + ' aria-busy="' + (st === 'busy') + '"' + (st === 'busy' || st === 'done' || o.off ? ' disabled' : '') + '><span class="sv-now">' + label + '</span></button>';
   }
@@ -1752,6 +1753,9 @@
      person never finds it (docs/private-kitchen-access.md). */
   function privacyLock(reason) {
     if (S.privacyLocked || !S.who && !S.user) return;
+    // A new session may resume the same recorder's local words after the preference is read again.
+    if (uploadUI && uploadUI.draft) uploadUI.held = uploadDirty() && uploadUI.key === stableIdentity();
+    uploadTrail = []; uploadTarget = null;
     // Wastage page reviews keep their own dated drafts and can be acknowledged while this lock is on.
     S.lockHasDraft = !!(workLock() && S.lockHasDraft) || draftsForUpdate(true); S.lockIdentity = stableIdentity();
     if (window.LK_PREP_EXPIRY_UI) window.LK_PREP_EXPIRY_UI.reset({ retainDraft: true, identity: S.lockIdentity });
@@ -1792,6 +1796,7 @@
      form, which the page closing after the sign-out kept as a draft again for the next person) */
   function leave() {
     supplierPrepDraft = null;
+    uploadUI = null; uploadTrail = []; uploadTarget = null; svStop('uploads');
     if (window.LK_PREP_EXPIRY_UI) window.LK_PREP_EXPIRY_UI.reset();
     ptClose(true, true);
     cleaningAttempt = null; cleaningActionAttempts = Object.create(null);
@@ -1917,6 +1922,238 @@
       }) +
       '<div class="btn-row"><label class="a-f"><span>Any joke</span><select id="fools-any" data-k="fools-any">' + any + '</select></label><button type="button" class="btn" data-p="fools-any">Preview</button></div>';
   }
+  /* File uploads lives beside the Kitchen heading. Its jobs point to the tools that
+     already own file selection, review and publication. Find uses the same list. */
+  var uploadDays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var uploadUI = null, uploadTrail = [], uploadTarget = null, uploadSerial = 0;
+  function uploadSession() {
+    var key = stableIdentity();
+    if (!uploadUI || uploadUI.key !== key) {
+      uploadUI = { key: key, open: false, editor: false, other: false, draft: null, message: '', failed: '', saving: false };
+      uploadTrail = []; uploadTarget = null;
+    }
+    return uploadUI;
+  }
+  function uploadAllowed() {
+    return !S.privacyLocked && (S.name === 'admin' ? S.level === 'owner' && adminTabs() : S.name === 'chef' && chefAllowed());
+  }
+  function uploadJobs() {
+    if (!uploadAllowed()) return [];
+    var list = [], edit = supplierEdit(), sales = window.LK_SUPPLIER_SALES_ENABLED === true && supplierRead();
+    function add(id, name, words, where) { list.push({ k: 'upload', v: id, name: name, words: words, where: where }); }
+    if (sales) add('sales', edit ? 'Weekly sales report' : 'Weekly sales handoff', 'upload import POS CSV XLSX weekly sales report handoff', 'Supplier order');
+    if (S.name === 'admin' && teamOK()) add('roster', 'Weekly roster', 'upload import Humanforce CSV team department roster report', 'Today’s team');
+    if (edit) add('catalogue', 'Supplier catalogue', 'upload import supplier catalog JSON template sequence', 'Manage catalogue');
+    if (sales && salesReminderState().key) add('reminder', 'My sales reminder', 'upload schedule personal time settings weekly sales reminder', 'Kitchen · File uploads');
+    if (list.length) list.unshift({ k: 'upload', v: 'fold', name: 'File uploads', words: 'file upload uploads import imports', where: S.name === 'admin' ? 'Kitchen · Overview' : 'Kitchen' });
+    return list;
+  }
+  function uploadRange(s) {
+    if (!s.start || !s.end) return '';
+    var fmt = function (day, month) { return parseYmd(day).toLocaleDateString('en-AU', month ? { day: 'numeric', month: 'short' } : { day: 'numeric' }); };
+    return fmt(s.start, s.start.slice(0, 7) !== s.end.slice(0, 7)) + '–' + fmt(s.end, true);
+  }
+  function uploadMinute(str) {
+    return /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(str) ? Number(str.slice(0, 2)) * 60 + Number(str.slice(3)) : null;
+  }
+  function uploadDirty() {
+    var d = uploadUI && uploadUI.draft;
+    return !!(d && (d.enabled !== d.base.enabled || d.day !== d.base.day || d.time !== tmHHMM(d.base.minute)));
+  }
+  function uploadDraft(s) {
+    var u = uploadSession(), p = s.pref;
+    if (u.held) {
+      u.held = false;
+      if (u.draft && u.key === stableIdentity()) {
+        u.draft.key = s.key;
+        if (u.draft.base.v !== p.v && u.draft.enabled === p.enabled && u.draft.day === p.day && uploadMinute(u.draft.time) === p.minute) {
+          u.draft = null; u.message = 'Your saved reminder matches these settings.'; u.failed = '';
+        } else if (u.draft.base.v !== p.v) {
+          u.failed = 'conflict'; u.message = 'Your reminder changed on another device. Reload it before editing again.';
+        }
+      }
+    }
+    if (!u.draft || u.draft.key !== s.key || u.draft.base.v !== p.v && !uploadDirty()) {
+      u.draft = { key: s.key, enabled: p.enabled, day: p.day, time: tmHHMM(p.minute), base: Object.assign({}, p) };
+    }
+    return u.draft;
+  }
+  function uploadCanSave(u, d) {
+    return uploadDirty() && !u.saving && u.failed !== 'conflict' && (!d.enabled || uploadMinute(d.time) !== null);
+  }
+  function uploadSaveButton(u, d) {
+    return svButton({ k: 'uploads', p: 'uploads-save', idle: 'Save reminder', submit: true, busy: u.saving, off: !uploadCanSave(u, d) });
+  }
+  function uploadFeedback(u, d) {
+    var invalid = d.enabled && uploadMinute(d.time) === null;
+    return svLine('uploads', u.saving, u.failed ? errMsg(u.message) : u.message || (invalid ? 'Enter a 24-hour time, such as 09:00.' : ''));
+  }
+  var uploadArrow = '<i class="up-arrow" aria-hidden="true"></i>';
+  function uploadReminderHTML(s) {
+    var u = uploadSession(), p = s.pref, summary = s.phase === 'ready' ? (p.enabled ? uploadDays[p.day] + ' at ' + tmHHMM(p.minute) + ' · Queensland time' : 'Off') : s.phase === 'error' ? 'Could not load' : 'Checking…';
+    var head = '<button type="button" class="up-row" data-p="uploads-reminder" aria-expanded="' + u.editor + '" aria-controls="up-editor"><span><strong>My sales reminder</strong><small>' + esc(summary) + '</small></span>' + uploadArrow + '</button>';
+    if (!u.editor) return head + '<div id="up-editor" hidden></div>';
+    if (s.phase !== 'ready') return head + '<div id="up-editor" class="up-form"><p role="status">' + (s.phase === 'error' ? 'Could not load your reminder. Check your connection.' : 'Loading your reminder…') + '</p>' +
+      (s.phase === 'error' ? '<button type="button" class="btn" data-p="uploads-reload">Try again</button>' : '') + '</div>';
+    var d = uploadDraft(s), locked = u.saving || u.failed === 'conflict', disabled = locked || !d.enabled ? ' disabled' : '';
+    return head + '<form data-p-form="uploads" id="up-editor" class="up-form"><label class="up-check"><input type="checkbox" data-k="uploads-enabled"' + (d.enabled ? ' checked' : '') + (locked ? ' disabled' : '') + '> Remind me each week</label>' +
+      '<p>Only you see this reminder when you open the panel. Queensland time (UTC+10).</p><div class="up-fields"><label>Day<select class="search" data-k="uploads-day"' + disabled + '>' +
+      uploadDays.map(function (day, i) { return '<option value="' + i + '"' + (d.day === i ? ' selected' : '') + '>' + day + '</option>'; }).join('') +
+      '</select></label><label>Time (24-hour)<input type="text" class="search" data-k="uploads-time" aria-describedby="up-feedback" aria-invalid="' + (d.enabled && uploadMinute(d.time) === null) + '" maxlength="5" placeholder="09:00" autocomplete="off" value="' + esc(d.time) + '"' + disabled + '></label></div>' +
+      uploadSaveButton(u, d) + '<div class="up-feedback" id="up-feedback">' + uploadFeedback(u, d) + '</div>' +
+      (u.failed === 'conflict' ? '<button type="button" class="btn" data-p="uploads-reload">Reload reminder</button>' : '') + '</form>';
+  }
+  function uploadHeadingHTML(title) {
+    var heading = '<h3 class="a-ch-h">' + title + '</h3>', jobs = uploadJobs();
+    if (!jobs.length) return heading;
+    var u = uploadSession(), sales = jobs.some(function (x) { return x.v === 'reminder'; });
+    var s = sales ? salesReminderLoad(false) : null;
+    var top = '<div class="up-heading">' + heading + '<button type="button" class="up-toggle" id="up-toggle" data-p="uploads-toggle" aria-controls="up-jobs" aria-expanded="' + u.open + '">File uploads ' + uploadArrow + '</button></div>';
+    if (!u.open) return top + '<section id="up-jobs" hidden></section>';
+    var date = s ? uploadRange(s) : '', state = s && ({ due: 'Due', received: 'Received', unknown: 'Status unavailable' }[s.period]);
+    var descriptions = { sales: (date ? date + ' · ' : '') + (supplierEdit() ? 'Import the POS export (CSV or XLSX).' : 'Give the POS export to the head chef or admin.'),
+      roster: 'Fill Today’s team from a Humanforce CSV.', catalogue: 'Review a catalogue or template sequence (JSON).' };
+    return top + '<section class="up-jobs" id="up-jobs" aria-labelledby="up-toggle">' + jobs.slice(1).map(function (x) {
+      if (x.v === 'reminder') return uploadReminderHTML(s);
+      return '<button type="button" class="up-row" data-p="uploads-job" data-v="' + x.v + '"><span><strong>' + esc(x.name) +
+        (x.v === 'sales' && state ? ' <b class="up-state">' + state + '</b>' : '') + '</strong><small>' + esc(descriptions[x.v]) + '</small></span>' + uploadArrow + '</button>';
+    }).join('') + (s && s.period === 'unknown' ? '<button type="button" class="p-link" data-p="uploads-check">Check report status again</button>' : '') +
+      '<button type="button" class="up-other" data-p="uploads-other" aria-expanded="' + u.other + '" aria-controls="up-help">Other file types ' + uploadArrow + '</button><div class="up-help" id="up-help"' + (u.other ? '' : ' hidden') + '>' +
+      (S.name === 'admin' ? '<p><b>Guide pages</b> · Admin › Kitchen › Guides › Add a guide</p>' : '') +
+      '<p><b>Drawings</b> · Recipes &amp; drawings › Drawing studio › Add food</p></div></section>';
+  }
+  function uploadCueHTML() {
+    if (!uploadAllowed() || window.LK_SUPPLIER_SALES_ENABLED !== true || !supplierRead()) return '';
+    var s = salesReminderLoad(false);
+    if (!s.key || s.period !== 'due' || s.phase !== 'ready' || !s.pref.enabled) return '';
+    return '<button type="button" class="up-cue" data-p="uploads-due"><span><strong>Weekly sales due</strong><small>' + esc(uploadRange(s)) + ' · ' +
+      (supplierEdit() ? 'Open the report task' : 'View handoff') + '</small></span>' + uploadArrow + '</button>';
+  }
+  function uploadField(k, el) {
+    if (!uploadAllowed() || !uploadUI || !uploadUI.draft) return;
+    var d = uploadUI.draft;
+    if (!d.key || d.key !== salesReminderState().key || uploadUI.saving || uploadUI.failed === 'conflict') return;
+    uploadUI.message = ''; uploadUI.failed = ''; svStop('uploads');
+    if (k === 'uploads-enabled') { d.enabled = el.checked; draw(); }
+    else if (k === 'uploads-day') { d.day = Number(el.value); draw(); }
+    else if (k === 'uploads-time') {
+      d.time = el.value; el.setAttribute('aria-invalid', String(d.enabled && uploadMinute(d.time) === null));
+      var form = el.closest('.up-form'); if (!form) return;
+      btnPatch(form.querySelector('[data-p="uploads-save"]'), uploadSaveButton(uploadUI, d));
+      form.querySelector('.up-feedback').innerHTML = uploadFeedback(uploadUI, d);
+    }
+  }
+  function uploadSave() {
+    var u = uploadSession(), s = salesReminderState(), d = u.draft;
+    if (!s.key || !d || s.key !== d.key || s.phase !== 'ready' || !uploadCanSave(u, d)) return;
+    var minute = uploadMinute(d.time);
+    u.saving = true; u.message = ''; u.failed = ''; svStart('uploads'); draw();
+    salesReminderSave({ enabled: d.enabled, day: d.day, minute: minute === null ? d.base.minute : minute, v: d.base.v }).then(function () {
+      if (uploadUI !== u || s.key !== salesReminderState().key) return;
+      u.draft = null; u.message = d.enabled ? 'Weekly sales reminder saved for ' + uploadDays[d.day] + ' at ' + d.time + '.' : 'Weekly sales reminder switched off.';
+      var saved = salesReminderState();
+      if (saved.phase === 'ready') uploadDraft(saved);
+      svDone('uploads', uploadAllowed() && u.editor, function () {});
+    }, function (err) {
+      if (uploadUI !== u || s.key !== salesReminderState().key) return;
+      svFail('uploads', true);
+      u.failed = err && err.code || 'unavailable';
+      u.message = u.failed === 'conflict' ? 'Your reminder changed on another device. Reload it before editing again.' : 'Could not save. Your changes are here. Check your connection and try again.';
+    }).finally(function () {
+      u.saving = false;
+      if (uploadUI === u && uploadAllowed()) draw();
+    });
+  }
+  function uploadTab() { return S.name === 'chef' ? S.ctab : S.atab; }
+  function uploadFocus(selector) {
+    uploadTarget = { selector: selector, hash: location.hash, tab: uploadTab(), key: stableIdentity() };
+    uploadFocusReady();
+  }
+  function uploadFocusReady() {
+    var target = uploadTarget;
+    if (!target) return;
+    if (location.hash !== target.hash || uploadTab() !== target.tab || stableIdentity() !== target.key || !uploadAllowed()) { uploadTarget = null; return; }
+    var el = S.root && S.root.querySelector(target.selector);
+    if (!el && target.selector === '[data-p="tm-roster-choose"]' && S.root) {
+      var blocked = S.root.querySelector('.tm-page [data-p="tm-setup"], .tm-page [data-p="tm-pin"], .tm-page .p-err + .btn-row [data-p="tm-refresh"]');
+      if (blocked) { target.selector = '[data-p="' + blocked.dataset.p + '"]'; el = blocked; }
+    }
+    if (!el && target.selector === '[data-p="uploads-due"]') {
+      var s = salesReminderState();
+      if (s.key && (s.phase === 'idle' || s.phase === 'loading' || s.period === 'checking')) return;
+      target.selector = '#rtitle'; el = S.root && S.root.querySelector(target.selector);
+    }
+    if (!el || el.disabled) return;
+    uploadTarget = null;
+    requestAnimationFrame(function () {
+      if (location.hash !== target.hash || uploadTab() !== target.tab || stableIdentity() !== target.key) return;
+      var current = S.root && S.root.querySelector(target.selector);
+      if (current) { current.scrollIntoView({ block: 'center' }); current.focus({ preventScroll: true }); }
+    });
+  }
+  function uploadGo(id, from, query) {
+    if (!uploadJobs().some(function (job) { return job.v === id; }) || localBackBusy()) return;
+    var u = uploadSession(), h = history.state || {}, local = id === 'fold' || id === 'reminder' || id === 'roster';
+    var origin = { id: id, from: from, query: query, hash: location.hash, tab: uploadTab(), key: u.key, page: h.lkPage, token: h.lkUpload || 0,
+      local: local, destination: id === 'roster' ? 'plan' : 'kitchen-home', open: u.open, editor: u.editor };
+    if (local) {
+      origin.next = ++uploadSerial;
+      try { history.pushState(Object.assign({}, h, { lkUpload: origin.next }), '', location.href); } catch (e) { origin.next = 0; }
+      uploadTrail.push(origin);
+      if (id !== 'roster') { u.open = true; if (id === 'reminder') u.editor = true; }
+      fdPage(origin.destination);
+      if (id === 'roster' && tmPlanDay() < dayNow()) tmPlanSelect(dayNow());
+      uploadFocus(id === 'roster' ? '[data-p="tm-roster-choose"]' : id === 'reminder' ? '[data-p="uploads-reminder"]' : '[data-p="uploads-toggle"]');
+      window.dispatchEvent(new Event('lk-back')); return;
+    }
+    var s = id === 'sales' ? salesReminderState() : null;
+    uploadTrail.push(origin);
+    location.hash = '#/suppliers/upload/' + id + (s && s.key && s.start && s.end ? '/' + s.start + '/' + s.end : '');
+  }
+  function uploadRestore(o) {
+    if (o.key !== stableIdentity() || location.hash !== o.hash || !uploadAllowed()) return;
+    var u = uploadSession();
+    u.open = o.open; u.editor = o.editor;
+    fdPage(o.tab);
+    if (o.from === 'find') {
+      fdOpen(fdTrigger());
+      var q = document.getElementById('fd-q'), list = document.getElementById('fd-list');
+      if (!q || !list) return;
+      q.value = o.query; list.innerHTML = fdListHTML(q.value);
+      var i = fdLast.findIndex(function (x) { return x.k === 'upload' && x.v === o.id; });
+      var result = list.querySelector('[data-i="' + i + '"]'); if (result) result.focus(); else q.focus();
+    } else if (o.from === 'due') {
+      uploadFocus('[data-p="uploads-due"]');
+    } else uploadFocus('[data-p="uploads-job"][data-v="' + o.id + '"]');
+    window.dispatchEvent(new Event('lk-back'));
+  }
+  // Only a return to the actual source history entry restores its Find query or row.
+  // Sheet history entries can share its address, so match the panel entry and the local task token.
+  window.addEventListener('popstate', function () {
+    var o = uploadTrail[uploadTrail.length - 1], h = history.state || {};
+    if (!o || o.hash !== location.hash || o.page !== h.lkPage || o.token !== (h.lkUpload || 0) || h.lkOv) return;
+    uploadTrail.pop();
+    requestAnimationFrame(function () { requestAnimationFrame(function () { uploadRestore(o); }); });
+  });
+  function uploadLocalReturn() {
+    var o = uploadTrail[uploadTrail.length - 1];
+    return o && o.local && o.key === stableIdentity() && location.hash === o.hash && uploadTab() === o.destination && uploadAllowed() && o;
+  }
+  function uploadClick(a, el) {
+    if (!uploadAllowed()) return;
+    var u = uploadSession();
+    if (a === 'uploads-job' || a === 'uploads-due') { uploadGo(a === 'uploads-due' ? 'sales' : el.dataset.v, a === 'uploads-due' ? 'due' : 'row'); return; }
+    if (a === 'uploads-toggle') u.open = !u.open;
+    if (a === 'uploads-other') u.other = !u.other;
+    if (a === 'uploads-reminder') u.editor = !u.editor;
+    if (a === 'uploads-save') return;   // clicking or pressing Enter both submit the reminder form
+    if (a === 'uploads-check' || a === 'uploads-reload') {
+      if (!salesReminderState().key || u.saving) return;
+      if (a === 'uploads-reload') { u.draft = null; u.message = ''; u.failed = ''; svStop('uploads'); }
+      salesReminderLoad(true);
+    }
+    draw();
+  }
   function kitchenHomeHTML(d, saveBlock) {
     var k = kitchenInfo(), plural = function (n, one, many) { return n + ' ' + (n === 1 ? one : many); };
     var list = function (a) { return a.length ? a.join(', ') : 'None'; };
@@ -1930,7 +2167,7 @@
       return '<div class="st-row k-row"><button type="button" class="st-btn" id="k-h-' + id + '" data-p="k-row" data-r="' + id + '" data-k="k-row:' + id + '" aria-expanded="' + open + '"' + (open ? ' aria-controls="k-b-' + id + '"' : '') + '><span class="st-l">' + esc(label) + '</span><span class="st-v"><span>' + esc(k ? value : '') + '</span></span></button>' +
         (open ? '<div class="st-body k-body" id="k-b-' + id + '" role="region" aria-label="' + esc(label) + '">' + body() + saveBlock + '</div>' : '') + '</div>';
     };
-    var group = function (title, rows) { return '<section class="set-block k-home"><h3 class="a-ch-h">' + title + '</h3><div class="st-rows">' + rows + '</div></section>'; };
+    var group = function (title, rows) { return '<section class="set-block k-home">' + (title === 'The kitchen' ? uploadHeadingHTML(title) : '<h3 class="a-ch-h">' + title + '</h3>') + '<div class="st-rows">' + rows + '</div></section>'; };
     // unsaved changes in a row that is closed: its Save bar shows under the first line, so they are not lost from sight
     var held = !S.kOpen && draftPages().some(function (x) { return x !== 'people'; });
     return '<p class="hint k-home-lead">Each row says what it is set to. Tap it to change it.</p>' + (held ? saveBlock : '') +
@@ -2474,8 +2711,9 @@
   /* Supplier workspace (24 Oct 2026). This bridge shares the kitchen's sign-in, writer, clock and pending-write
      handling. Its separate Lite client has no offline catalogue cache. Nothing here reads supplier data on start. */
   function supplierRead() {
-    if (!tdCanRead()) return false;
-    if (!who()) return !!(S.user && S.level === 'owner' && ownerHere());
+    // A verified platform admin can hold a staff profile at this venue. The grant matches their active PIN session.
+    if (S.pin && fb && S.configState === 'ok' && S.level === 'owner' && ownerHere()) return true;
+    if (!tdCanRead() || !who()) return false;
     return !!(S.authed && isSous() && canW() && S.sessExp > now() && S.config && (S.config.staffIds || []).indexOf(S.who) >= 0);
   }
   function supplierEdit() { return supplierRead() && (whoHead() || S.level === 'owner' && ownerHere()); }
@@ -2570,7 +2808,7 @@
       // Existing owner maintenance (backup and PIN move) retains its established admin-device gate. It grants no
       // catalogue editor rights to a sous-chef persona: edit() remains the narrower check above.
       owner: function () { return !!(S.user && S.level === 'owner' && ownerHere() && supplierRead()); },
-      base: base, writer: function () { return isSous() && canW() ? S.who : (supplierRead() && S.level === 'owner' ? 'owner' : ''); },
+      base: base, writer: function () { return supplierRead() ? wBy() : ''; },
       wait: function () { return Promise.resolve(sessP).then(function () { if (!supplierRead()) throw { code: 'permission' }; }); },
       track: track, now: now, day: function (ms) { return T.day(ms == null ? now() : ms); },
       name: function (id) { if (id == null) return whoName() || 'Head chef'; if (id === 'owner') return 'Head chef'; var p = people().filter(function (x) { return x.id === id; })[0]; return p ? p.name : 'Former chef'; },
@@ -2589,7 +2827,7 @@
         var preserve = !!(options && options.preserveWriter);
         function check() { if (key !== supplierContext() || !supplierRead()) throw { code: 'context' }; if (preserve && !(S.user && S.level === 'owner' && ownerHere())) throw { code: 'permission' }; }
         return track(Promise.resolve(sessP).then(function () {
-          check(); var by = isSous() && canW() ? S.who : (S.level === 'owner' ? 'owner' : '');
+          check(); var by = wBy();
           if (!by) throw { code: 'permission' };
           return fs.runTransaction(db, function (tx) {
             check();
@@ -2611,16 +2849,169 @@
     };
   }
   var supplierToolsPromise = null, supplierService = null;
+  // A lost module request must release the cached loader so the next explicit retry can run.
+  function supplierModule(file) {
+    var timer;
+    return Promise.race([window.LK_APP.load(file), new Promise(function (_, reject) {
+      timer = setTimeout(function () { reject({ code: 'unavailable' }); }, 8000);
+    })]).finally(function () { clearTimeout(timer); });
+  }
   function supplierTools() {
     if (!supplierToolsPromise) supplierToolsPromise = Promise.resolve().then(function () {
       if (!window.LK_APP || !window.LK_APP.load) throw { code: 'unavailable' };
-      return window.LK_SUP_CORE && window.LK_SUP_CORE.API === 7 ? null : window.LK_APP.load('js/supplier-core.js?v=8');
-    }).then(function () { return window.LK_SUP_STORE && window.LK_SUP_STORE.API === 5 && window.LK_SUP_STORE.sales === 1 && window.LK_SUP_STORE.salesHistory === 1 ? null : window.LK_APP.load('js/supplier-store.js?v=10'); }).then(function () {
+      return window.LK_SUP_CORE && window.LK_SUP_CORE.API === 7 ? null : supplierModule('js/supplier-core.js?v=8');
+    }).then(function () { return window.LK_SUP_STORE && window.LK_SUP_STORE.API === 5 && window.LK_SUP_STORE.sales === 1 && window.LK_SUP_STORE.salesHistory === 1 ? null : supplierModule('js/supplier-store.js?v=10'); }).then(function () {
       if (!window.LK_SUP_CORE || window.LK_SUP_CORE.API !== 7 || !window.LK_SUP_STORE || window.LK_SUP_STORE.API !== 5 || window.LK_SUP_STORE.sales !== 1 || window.LK_SUP_STORE.salesHistory !== 1) throw { code: 'version' };
       supplierService = window.LK_SUP_STORE.create(supplierApi()); return supplierService;
     }).catch(function (e) { supplierToolsPromise = null; throw e; });
     return supplierToolsPromise;
   }
+  // A personal reminder is read only on its private panel. Keep the last answer in this view's
+  // memory. A change of kitchen, recorder, PIN cycle or grant fences every pending answer.
+  var reminderView = null, reminderTimer = 0, reminderWake = 0;
+  function salesReminderKey() {
+    if (window.LK_SUPPLIER_SALES_ENABLED !== true || !fb || !S.who || !canW() ||
+        !(chefAllowed() || S.level === 'owner' && ownerHere())) return '';
+    return supplierContext() + '|' + accessEpoch;
+  }
+  function salesReminderHere() {
+    if (document.hidden || !S.root || !document.body.contains(S.root) || location.hash.split('?')[0] !== '#/' + S.name) return false;
+    return chefPage('dashboard') || chefPage('kitchen-home') || adminPage('inbox') || adminPage('kitchen-home');
+  }
+  function salesReminderDefault() { return { enabled: false, day: 0, minute: 540, v: 0 }; }
+  function salesReminderWindow(pref, at) {
+    var sunday = shift(T.day(at), -T.dow(at));
+    var due = T.at(shift(sunday, pref.day), pref.minute);
+    return { due: at >= due, start: shift(sunday, -7), end: shift(sunday, -1),
+      wake: at < due ? due : T.at(shift(sunday, 7), 0) };
+  }
+  function salesReminderState() {
+    var key = salesReminderKey(), view = key && reminderView && reminderView.key === key ? reminderView : null;
+    var pref = view && view.phase === 'ready' ? view.pref : salesReminderDefault();
+    var range = salesReminderWindow(pref, now());
+    var period = 'off';
+    if (view && view.phase === 'error') period = 'unknown';
+    if (pref.enabled) period = !range.due ? 'upcoming' : view.reportWeek === range.start ? view.period : 'checking';
+    return { key: key, phase: view ? view.phase : 'idle', pref: Object.assign({}, pref), period: period,
+      start: range.start, end: range.end, saving: !!(view && view.saving) };
+  }
+  function validSalesReminder(pref) {
+    return pref && typeof pref.enabled === 'boolean' && Number.isInteger(pref.day) && pref.day >= 0 && pref.day <= 6 &&
+      Number.isInteger(pref.minute) && pref.minute >= 0 && pref.minute < 1440;
+  }
+  function salesReminderRecord(sn, person) {
+    if (sn.metadata && (sn.metadata.fromCache || sn.metadata.hasPendingWrites)) throw { code: 'unavailable' };
+    if (!sn.exists()) return salesReminderDefault();
+    var p = sn.data();
+    if (!validSalesReminder(p) || Object.keys(p).length !== 5 || p.by !== person || !Number.isSafeInteger(p.v) || p.v < 1) throw { code: 'unavailable' };
+    return { enabled: p.enabled, day: p.day, minute: p.minute, v: p.v };
+  }
+  function reminderActive(view) { return reminderView === view && view.key === salesReminderKey() && salesReminderHere(); }
+  function reminderStopTimer() { clearTimeout(reminderTimer); reminderTimer = 0; reminderWake = 0; }
+  function reminderLeave() {
+    if (reminderView && !salesReminderHere()) {
+      reminderStopTimer();
+      if (!reminderView.saving) reminderView = null;
+    }
+  }
+  function reminderPeriod(view) {
+    if (!view.pref.enabled) { reminderStopTimer(); return; }
+    var range = salesReminderWindow(view.pref, now());
+    if (reminderWake !== range.wake) {
+      reminderStopTimer(); reminderWake = range.wake;
+      reminderTimer = setTimeout(function () {
+        reminderWake = 0;
+        if (reminderActive(view)) { reminderPeriod(view); draw(); }
+      }, Math.max(1, range.wake - now()));
+    }
+    if (!range.due) { view.reportWeek = ''; return; }
+    if (view.reportWeek === range.start) return;
+    view.reportWeek = range.start; view.period = 'checking';
+    // The same server-only, validated record that Supplier order uses. Retain just the answer
+    // for this period, never sales rows, links, a selected file or an upload timestamp.
+    var read = ++view.reportRead;
+    function relevant() { return reminderActive(view) && view.reportRead === read && view.reportWeek === range.start; }
+    supplierTools().then(function (store) {
+      if (!relevant()) throw { code: 'context' };
+      var core = window.LK_SUP_SALES_CORE ? null : supplierModule('js/supplier-sales-core.js?v=2');
+      return Promise.resolve(core).then(function () {
+        if (!relevant()) throw { code: 'context' };
+        return store.loadSales();
+      });
+    }).then(function (record) {
+      if (relevant()) { view.period = record && record.report.start === range.start && record.report.end === range.end ? 'received' : 'due'; draw(); }
+    }).catch(function () { if (relevant()) { view.period = 'unknown'; draw(); } });
+  }
+  function salesReminderLoad(force) {
+    var key = salesReminderKey();
+    if (!key || !salesReminderHere()) return salesReminderState();
+    var view = reminderView;
+    if (!view || view.key !== key || force && !view.saving) {
+      reminderStopTimer();
+      reminderView = view = { key: key, phase: 'loading', pref: salesReminderDefault(), reportWeek: '', reportRead: 0 };
+      var who = S.who;
+      fromServer(docRef('salesreminders', who)).then(function (sn) {
+        if (!reminderActive(view)) return;
+        view.pref = salesReminderRecord(sn, who); view.phase = 'ready'; reminderPeriod(view); draw();
+      }).catch(function () {
+        if (reminderActive(view)) { view.phase = 'error'; draw(); }
+      });
+    } else if (view.phase === 'ready') reminderPeriod(view);
+    return salesReminderState();
+  }
+  async function salesReminderSave(pref) {
+    var view = reminderView, key = salesReminderKey();
+    if (!key || !view || key !== view.key || !salesReminderHere()) throw { code: 'context' };
+    if (view.phase !== 'ready' || view.saving || !validSalesReminder(pref)) throw { code: 'unavailable' };
+    if (view.pref.v !== pref.v) throw { code: 'conflict' };
+    var ctx = writeContext(), ref = docRef('salesreminders', ctx.person);
+    var next = { enabled: pref.enabled, day: pref.day, minute: pref.minute, v: pref.v + 1 };
+    // An uncertain acknowledgement can be retried. The next transaction either confirms exactly
+    // this change, commits it once, or reports the intervening revision to the editor.
+    var timer, live = true;
+    function guard() { if (!live || key !== salesReminderKey()) throw { code: 'context' }; }
+    view.saving = true;
+    try {
+      var write = W([['set', ref, next]], ctx, async function (tx) {
+        guard();
+        var current = salesReminderRecord(await tx.get(ref), ctx.person);
+        guard();
+        if (current.v === next.v && current.enabled === next.enabled && current.day === next.day && current.minute === next.minute) throw { code: 'already-saved' };
+        if (current.v !== pref.v) throw { code: 'conflict' };
+      });
+      await Promise.race([write.catch(function (e) { if (e.code !== 'already-saved') throw e; }),
+        new Promise(function (_, reject) { timer = setTimeout(function () { live = false; reject({ code: 'unavailable' }); }, 15000); })]);
+      guard();
+      view.pref = next; view.reportWeek = ''; view.reportRead++;
+      return Object.assign({}, next);
+    } catch (e) {
+      if (key !== salesReminderKey()) throw { code: 'context' };
+      if (e.code === 'conflict' && reminderActive(view)) { view.saving = false; salesReminderLoad(true); }
+      throw e;
+    } finally {
+      clearTimeout(timer); live = false; view.saving = false;
+      if (reminderActive(view)) { reminderPeriod(view); draw(); } else if (view === reminderView) reminderView = null;
+    }
+  }
+  function reminderRefresh() {
+    if (reminderView && salesReminderHere() && salesReminderKey()) { salesReminderLoad(true); draw(); }
+    else reminderLeave();
+  }
+  window.addEventListener('hashchange', reminderLeave);
+  window.addEventListener('lk-clock', function () {
+    reminderStopTimer();
+    if (reminderView && reminderActive(reminderView)) { salesReminderLoad(); draw(); }
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) reminderLeave(); else if (salesReminderHere() && salesReminderKey()) { salesReminderLoad(true); draw(); }
+  });
+  window.addEventListener('online', reminderRefresh);
+  window.addEventListener('offline', reminderRefresh);
+  document.addEventListener('lk-weekly-sales-saved', function () {
+    if (!reminderView) return;
+    reminderView.reportWeek = ''; reminderView.reportRead++;
+    if (reminderActive(reminderView)) { salesReminderLoad(); draw(); }
+  });
   // A linked supplier goes through review; an older or unlinked supplier keeps the established reminder-only tick.
   /* A read that must come from the server (the version check before a recipe, drawing or function save). On a slow or
      half-dropped connection getDocFromServer can wait a long time without failing, and the save never even went into the
@@ -7816,7 +8207,8 @@
     // board ends above the Save dock on the first screen (16 Nov 2026, docs/team-minimum-options/brief.md, Board above the dock)
     // a page's first heading that only repeats the tab just above it is kept for screen readers and the jump chips, not
     // drawn (head chef, 27 Nov 2026, step 4: People under People, Insights under Insights)
-    if (at !== 'inbox') pane = tabEcho(pane, A_TAB_NAMES[at]);   // the Inbox's head has its own rule (.dsh-head-echo)
+    if (at === 'inbox') pane = uploadCueHTML() + pane;
+    else pane = tabEcho(pane, A_TAB_NAMES[at]);   // the Inbox's head has its own rule (.dsh-head-echo)
     return panelShellHTML(bar, railHTML(), findBtn('a-find-head') + adminHeadingHTML(ag, at), tabsBar, (owner ? idCardHTML() : '') + resume + pane, at === 'plan' ? 'tm-admin-plan' : '');
   }
   // The owner and PIN chefs use one responsive panel shell. Each supplies its own permitted rooms and real pages.
@@ -7935,7 +8327,7 @@
   // One row per tool the chef may open: its name, what this role can do there, and Open in words. The whole row is the link.
   function chefKitchenHTML() {
     var tools = chefTools();
-    return '<section class="set-block c-tools"><h3 class="a-ch-h">Kitchen tools</h3>' +
+    return '<section class="set-block c-tools">' + uploadHeadingHTML('Kitchen tools') +
       C_TOOLS.filter(chefToolAllowed).map(function (t) {
         var c = tools[t];
         return '<a class="c-tool" href="' + c[2] + '" data-tool="' + t + '"><strong>' + esc(c[0]) + '</strong><span class="c-tool-go">Open <span aria-hidden="true">›</span></span><small>' + esc(c[1]) + '</small></a>';
@@ -7954,7 +8346,7 @@
     // Kitchen is one page: its tab row is not shown
     var nav = '<nav class="a-tabs" aria-label="' + group[1] + ' pages"' + (group[0] === 'kitchen' ? ' hidden' : '') + '>' + tabs.map(function (t) { return '<button type="button" class="a-tab" data-p="c-tab" data-t="' + t + '" aria-pressed="' + (at === t) + '">' + C_NAMES[t] + '</button>'; }).join('') + '</nav><nav class="a-onpage" aria-label="On this page" hidden></nav>';
     var pane;
-    if (at === 'dashboard') pane = chefDashboardHTML();
+    if (at === 'dashboard') pane = uploadCueHTML() + chefDashboardHTML();
     else if (at === 'prep-standards') pane = psPanelHTML();
     else if (at === 'todo') pane = todoPageHTML();
     else if (at === 'plan') pane = teamPageHTML();
@@ -8439,7 +8831,7 @@
     if (!pane || pane.querySelector('.ai-desk, .ai-detail')) return [];
     var hs = pane.querySelectorAll('.a-sh');
     // the Shift pings tab's editor and list sit in their own workspace (.n-ws), with Ping sound under them
-    if (!hs.length) hs = pane.querySelectorAll(':scope > .set-block > .label:first-child, :scope > .set-block > h3.a-ch-h, .ai-workspace > .set-block > .label, :scope > .n-ws > .n-ed > .set-block > .label:first-child, :scope > .n-ws > .n-lst > .n-lh .label:first-child');
+    if (!hs.length) hs = pane.querySelectorAll(':scope > .set-block > .label:first-child, :scope > .set-block > h3.a-ch-h, :scope > .set-block > .up-heading > h3.a-ch-h, .ai-workspace > .set-block > .label, :scope > .n-ws > .n-ed > .set-block > .label:first-child, :scope > .n-ws > .n-lst > .n-lh .label:first-child');
     return Array.prototype.filter.call(hs, function (h) { return h.offsetParent && h.textContent.trim(); });
   }
   function adminJumps() {
@@ -8574,7 +8966,7 @@
   // search bar (LK_UX) wraps a type="search" box after it is drawn, which would take the cursor out of it
   function fdListHTML(q) {
     var words = String(q || '').toLowerCase().split(/\s+/).filter(Boolean), all = fdItems();
-    fdLast = (words.length ? all.filter(function (x) { var s = (x.name + ' ' + x.where).toLowerCase(); return words.every(function (w) { return s.indexOf(w) >= 0; }); }) : all.filter(function (x) { return x.k !== 'person'; })).slice(0, 40);
+    fdLast = (words.length ? uploadJobs().concat(all).filter(function (x) { var s = (x.name + ' ' + x.where + ' ' + (x.words || '')).toLowerCase(); return words.every(function (w) { return s.indexOf(w) >= 0; }); }) : all.filter(function (x) { return x.k !== 'person'; })).slice(0, 40);
     if (!fdLast.length) return '<p class="hint fd-none" role="status">Nothing called that. Try another word.</p>';
     return fdLast.map(function (x, i) { return '<button type="button" class="sheet-o" data-fd="go" data-i="' + i + '"><strong>' + esc(x.name) + '</strong><span>' + esc(x.where) + '</span></button>'; }).join('');
   }
@@ -8604,8 +8996,10 @@
   // A page, person or part of the open page opens with focus on its heading.
   function fdGo(x) {
     if (!x || !panelHere()) return;
+    var query = document.getElementById('fd-q'), search = query ? query.value : '';
     fdClose(true);
     ovAfterBack(function () {
+      if (x.k === 'upload') { uploadGo(x.v, 'find', search); return; }
       if (x.k === 'part') { adminJumpTo(x.v, true); return; }
       // a Kitchen tool has its own page: only an address from this file's own list
       if (x.k === 'tool') { if (S.name === 'chef' && /^#\/[a-z]+$/.test(x.v)) location.hash = x.v; return; }
@@ -8844,6 +9238,7 @@
     }, ms);
   }
   function draw() {
+    reminderLeave();
     if (holdDraw) { heldDraw = true; return; }
     svTidy();
     if (S.cutStamp && !(S.name === 'admin' && S.atab === 'cutoffs')) S.cutStamp = null;   // the stamp goes with the page
@@ -8892,7 +9287,7 @@
       if (back) back.focus({ preventScroll: true }); else focusPin();
     }
     else focusPin();
-    if (panelHere()) { adminJumps(); if (S.name === 'admin') kRowInView(); }
+    if (panelHere()) { adminJumps(); if (S.name === 'admin') kRowInView(); uploadFocusReady(); }
     if (ptPop) ptDraw();
     rendering = false;
     bandSync();
@@ -15406,6 +15801,7 @@ if (list.length) sg('oreg', 's');
     if (guest() && GUEST_WRITES[a]) { e.preventDefault(); guestAsk({ sel: guestSel(el) }); return; }
     if (a !== armKey) clearReturnArm();
     if (localReturn(a)) return;
+    if (a.indexOf('uploads-') === 0) { uploadClick(a, el); return; }
     if (a.indexOf('lv-') === 0) { lvClick(a, el); return; }
     if (a.indexOf('dk-') === 0) { dkClick(a, el); return; }
     if (a === 'o-cut-toggle') {
@@ -15835,6 +16231,7 @@ if (list.length) sg('oreg', 's');
     var el = e.target, k = el.getAttribute && el.getAttribute('data-k');
     if (!S.root || !S.root.contains(el)) return;
     clearReturnArm();
+    if (k === 'uploads-time') { uploadField(k, el); return; }
     if (k === 'tm-q') {
       tmFind = String(el.value || '').slice(0, 100);
       var tmListEl = S.root.querySelector('.tm-people'), tmListShift = tmShift(tmShNow());
@@ -15938,6 +16335,7 @@ if (list.length) sg('oreg', 's');
   function onChange(e) {
     var el = e.target, k = el.getAttribute && el.getAttribute('data-k');
     if (!S.root || !S.root.contains(el)) return;
+    if (k === 'uploads-enabled' || k === 'uploads-day') { uploadField(k, el); return; }
     if (el.hasAttribute('data-px-repeat-id') && pxUI()) { pxUI().change(el); return; }
     if (k === 'c-date') {
       if (!chefAllowed() || S.name !== 'chef') return;
@@ -15989,6 +16387,7 @@ if (list.length) sg('oreg', 's');
   }
   function onSubmit(e) {
     var f = e.target.getAttribute && e.target.getAttribute('data-p-form');
+    if (f === 'uploads') { e.preventDefault(); if (uploadAllowed() && S.root && S.root.contains(e.target)) uploadSave(); return; }
     if (guest() && (f === 'add' || f === 'oadd' || f === 'wadd' || f === 'tradd')) { e.preventDefault(); if (f !== 'add' || S.text.trim()) guestAsk({ form: f }); return; }
     if (f === 'add') { e.preventDefault(); if (!S.text.trim()) { var pt = S.root.querySelector('[data-k="p-text"]'); if (pt) pt.focus(); return; } addTyped(); }
     else if (f === 'oadd') { e.preventDefault(); addOrder(); }
@@ -18008,7 +18407,7 @@ if (list.length) sg('oreg', 's');
     draw();
     if (file.size > 1000000) { refuse('The file is too big for one week of roster.'); return; }
     // the reader loads on this tap only (fetched fresh like the other lazy files, never in the saved shell)
-    window.LK_APP.load('js/roster-import.js?v=3').then(function () {
+    window.LK_APP.load('js/roster-import.js?v=4').then(function () {
       // api 2 knows name links; an older copy left on the device must never import without them
       if (!window.LK_ROSTER || window.LK_ROSTER.api !== 2) throw { code: 'missing' };
       return file.text();
@@ -18835,6 +19234,12 @@ if (list.length) sg('oreg', 's');
     window.dispatchEvent(new Event('lk-back'));
   }
   function localReturn(a) {
+    if (a === 'uploads-back') {
+      var o = uploadLocalReturn(); if (!o) return false;
+      if (o.next && history.state && history.state.lkUpload === o.next) history.back();
+      else { uploadTrail.pop(); uploadRestore(o); }
+      return true;
+    }
     if (a === 'pt-cancel' && ptPop) { ptClose();return true; }
     if (a === 'proofreader-back') return !!(proofVisible() && proofModule().back());
     if (a === 'intelligence-back') return !!(intelligenceVisible() && window.LK_INTELLIGENCE.back && window.LK_INTELLIGENCE.back());
@@ -18856,6 +19261,8 @@ if (list.length) sg('oreg', 's');
   function localBackAction() {
     if (!S.root || !document.body.contains(S.root)) return null;
     var pick = function (a, label) { return { action: a, label: label }; };
+    var uploadOrigin = uploadLocalReturn();
+    if (uploadOrigin && !sheetOpen()) return pick('uploads-back', uploadOrigin.from === 'find' ? 'Back to Find' : 'Back to File uploads');
     if (ptPop) return pick('pt-cancel', 'Back to prep list');
     if (proofVisible() && proofModule().backLabel()) return pick('proofreader-back', proofModule().backLabel());
     if (intelligenceVisible() && window.LK_INTELLIGENCE.backLabel) {
@@ -18902,6 +19309,7 @@ if (list.length) sg('oreg', 's');
      (LK_UPDATE.letGo() in js/upkeep.js). iPhone Safari never asks, and a phone that drops the tab in the background
      does not either. */
   function typedHere(skipPageReview) {
+    if (uploadDirty()) return true;
     if (window.LK_PREP_EXPIRY_UI && window.LK_PREP_EXPIRY_UI.hasDraft()) return true;
     return (!skipPageReview && rvPageDirty()) || !!(psModule() && psModule().unsaved()) || !!(proofModule() && proofModule().dirty()) || !!(window.LK_INTELLIGENCE && window.LK_INTELLIGENCE.dirty()) || draftsDirty() || !!mlf.text.trim() || tdDirty() || tmAnyDirty() || dkDirty() || whReviewDirty() ||
       !!(S.text.trim() || S.qty.trim() || S.otext.trim() || S.oqty.trim() || S.wf.text.trim() || String(S.wf.amt).trim() || S.wf.act.trim() || S.xf.text.trim() || String(S.xf.amt).trim() || S.xf.note.trim() || !!(S.xf.basket || []).length);

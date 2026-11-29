@@ -376,6 +376,25 @@ row('js/supplier-store.js: a supplier\'s own orders, including before lineage at
 row('js/supplier-store.js: inherited split history before its fixed cutoff (parent orders, bounded 21)', { ok: CHEFS, asks: CHEFS,
   run: db => getDocs(query(C(db, 'suppliers/s1/orders'), where('at', '<=', NOW), orderBy('at', 'desc'), limit(21))) });
 row('js/supplier-store.js: a cut-off\'s link (supplierlinks/<day>_<cut-off>)', { ok: CHEFS, asks: CHEFS, run: db => getDoc(D(db, `supplierlinks/${TODAY}_northside`)) });
+// The panel reads the signed-in person's preference. Its first save and each edit use W() and the displayed revision.
+const reminderPath = who => 'salesreminders/' + who;
+const reminder = (who, v) => ({ by: who, v, enabled: true, day: 1, minute: 600 });
+function saveReminder(db, who, displayedVersion) {
+  const ref = D(db, reminderPath(who));
+  return runTransaction(db, async tx => {
+    const saved = await tx.get(ref);
+    if ((saved.exists() ? saved.data().v : 0) !== displayedVersion) throw new Error('stale reminder');
+    tx.set(ref, reminder(who, displayedVersion + 1));
+  });
+}
+row('js/prep.js: read own weekly sales reminder on panel entry', { ok: CHEFS, asks: CHEFS,
+  run: (db, w) => getDocFromServer(D(db, reminderPath(w))) });
+row('js/prep.js: create own weekly sales reminder', { ok: CHEFS, asks: CHEFS,
+  prep: (r, w) => put({ [reminderPath(w)]: null }),
+  run: (db, w) => saveReminder(db, w, 0) });
+row('js/prep.js: change own weekly sales reminder from its saved revision', { ok: CHEFS, asks: CHEFS,
+  prep: (r, w) => put({ [reminderPath(w)]: reminder(w, 1) }),
+  run: (db, w) => saveReminder(db, w, 1) });
 const SALES_PATH = 'suppliersales/weekly';
 const weeklySales = { v: 1, report: { start: kday(NOW - 7 * DAY), end: YDAY, rows: [{ name: 'Synthetic meal', qty: 20 }] }, links: [], at: NOW - MIN, by: 'kit' };
 row('js/supplier-store.js loadSales() and exportAll(): one private weekly sales document', { ok: CHEFS, asks: CHEFS,

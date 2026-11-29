@@ -76,6 +76,10 @@ async function run(browser) {
   await p.click(qty);
   ok(await p.$eval(qty, input => document.activeElement === input), 'head chef can focus To order with one tap in the usual supplier sheet');
   await p.fill(qty, '1');
+  await p.evaluate(() => {
+    window.publishedPeriods = [];
+    document.addEventListener('lk-weekly-sales-saved', e => window.publishedPeriods.push(e.detail));
+  });
   const [fileChooser] = await Promise.all([p.waitForEvent('filechooser'), p.click(action('sales-import'))]);
   await fileChooser.setFiles(csv);
   await p.locator(field('start')).waitFor({ state: 'visible' });
@@ -93,6 +97,7 @@ async function run(browser) {
   await L.waitFor(p, key => window.__fake.writes.some(batch => batch.some(write => write.path === key)), salesDoc);
   await p.locator('#su-sales-status[role="alert"]').waitFor({ state: 'visible' });
   ok(!await state(p, salesDoc) && await p.inputValue(field('start')) === start && await p.inputValue(field('end')) === end && await p.locator(field('venue')).isChecked(), 'failed publication keeps the report dates and venue confirmation for retry');
+  ok(!await p.evaluate(() => publishedPeriods.length), 'file selection and a failed publication do not signal a received report');
   await p.evaluate(() => { window.__fake.deny = null; });
   await p.click(action('sales-save'));
   await L.waitFor(p, key => window.__fake.dump()[key]?.v === 1, salesDoc);
@@ -113,6 +118,9 @@ async function run(browser) {
   await p.click(action('sales-save-link'));
   await L.waitFor(p, key => window.__fake.dump()[key]?.v === 2, salesDoc);
   await ready(p);
+  const periods = await p.evaluate(() => publishedPeriods);
+  ok(periods.length === 1 && periods[0].start === start && periods[0].end === end,
+    'only the confirmed report signals its trading dates, and saving a link sends no report signal');
   const linked = await state(p, salesDoc);
   const link = linked.links[0], product = link?.parts[0];
   ok(link?.name === dish && product?.sid === supplierId && product.iid === itemId && product.amount === 250 && product.unit === 'g' && product.perOrder === 3000 && /^cases?$/.test(product.orderUnit), 'saved link contains stable supplier and product IDs and the confirmed portion and case conversion');

@@ -1,0 +1,77 @@
+[
+  {
+    "role": "head",
+    "word": "upload",
+    "results": "Nothing called that. Try another word."
+  },
+  {
+    "role": "head",
+    "word": "sales",
+    "results": "Nothing called that. Try another word."
+  },
+  {
+    "role": "head",
+    "word": "roster",
+    "results": "Nothing called that. Try another word."
+  },
+  {
+    "role": "head",
+    "word": "catalogue",
+    "results": "Nothing called that. Try another word."
+  },
+  {
+    "role": "head",
+    "word": "supplier",
+    "results": "Supplier order\nKitchen"
+  },
+  {
+    "role": "sous",
+    "word": "upload",
+    "results": "Nothing called that. Try another word."
+  },
+  {
+    "role": "sous",
+    "word": "sales",
+    "results": "Nothing called that. Try another word."
+  },
+  {
+    "role": "sous",
+    "word": "roster",
+    "results": "Nothing called that. Try another word."
+  },
+  {
+    "role": "sous",
+    "word": "catalogue",
+    "results": "Nothing called that. Try another word."
+  },
+  {
+    "role": "sous",
+    "word": "supplier",
+    "results": "Supplier order\nKitchen"
+  },
+  {
+    "role": "admin",
+    "word": "upload",
+    "results": "Nothing called that. Try another word."
+  },
+  {
+    "role": "admin",
+    "word": "sales",
+    "results": "Nothing called that. Try another word."
+  },
+  {
+    "role": "admin",
+    "word": "roster",
+    "results": "Nothing called that. Try another word."
+  },
+  {
+    "role": "admin",
+    "word": "catalogue",
+    "results": "Nothing called that. Try another word."
+  },
+  {
+    "role": "admin",
+    "word": "supplier",
+    "results": "Suppliers & pars\nKitchen"
+  }
+]

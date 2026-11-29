@@ -2,6 +2,17 @@
 
 Chosen 22 November 2026 and built. Checked with made-up data. Leichhardt's rules were published first and passed the live Lock probe before the book changed.
 
+## File uploads and personal reminders
+
+Open the chef hat, select your panel and open **Kitchen → File uploads**. In **Admin → Kitchen**, choose **Overview**. File uploads sits beside the first section heading. Find also recognises job names such as upload, sales, roster and catalogue.
+
+- Weekly sales opens Supplier order. A head chef or verified admin reviews and publishes the POS file. A sous chef can check the latest approved report and give the export to the head chef or admin.
+- Supplier catalogue opens the existing JSON importer for the head chef or admin. Weekly roster opens the admin’s Humanforce CSV importer inside Team → Today's team. **Other file types** gives directions for guide pages and drawing-library pieces, which need a guide or drawing.
+- The sales pilot controls sales and reminder availability. **My sales reminder** belongs to the signed-in person at that kitchen. Turn it on, choose a weekday and Queensland time, then save. A new preference starts off. An opted-in person sees a due action in their private panel when they open Admin Inbox or the chef Dashboard.
+- The reporting week runs Sunday to Saturday. Each Sunday starts a new reminder cycle for the seven completed days ending the day before. Once the selected weekday and time arrive, the app checks the dates on the accepted report. The cue clears for everyone with that expected week when their panel next checks the confirmed report. Choosing a file, changing a product link or handing a report to another person does not publish it. An unavailable check leaves the status unknown. The 04:00 device lock is independent of the weekly schedule.
+
+[Screenshots from the implemented app](weekly-sales-reminders-options/room-proposal.md#implemented-app) · [File types and role access](weekly-sales-reminders-options/upload-inventory.md)
+
 ## The Sunday job
 
 1. Open **Chef hat → Supplier order** and choose **Import sales report**.
@@ -79,7 +90,7 @@ Who can do what, checked by the server in the venue's own kitchen:
 
 Shared screens use the normal lock and handover. A report under review, a pending action or an answer from an earlier session stays with that session. [Private access](private-kitchen-access.md#access-contract), [device sessions](device-sessions.md#the-daily-boundary-and-work-in-progress)
 
-Reads: one document, read only when Supplier order asks for it. Nothing at startup, no listeners, no per-item reads, no polling, no copy kept in the browser. A publish or link change checks the revision in a transaction, then writes once. The same retry twice changes nothing. A clash with a newer revision asks for a reload and a fresh review. The document is in the private backups and the kitchen PIN copy. [Firestore usage](firestore-usage.md#supplier-sales-suggestions-22-november-2026)
+Supplier order reads this document when requested. The private panel also checks it when a personal weekly reminder comes due. Nothing at startup, no listeners, no per-item reads, no polling, no copy kept in the browser. A publish or link change checks the revision in a transaction, then writes once. The same retry twice changes nothing. A clash with a newer revision asks for a reload and a fresh review. The document is in the private backups and the kitchen PIN copy. [Firestore usage](firestore-usage.md#supplier-sales-suggestions-22-november-2026)
 
 ## Verification and release
 

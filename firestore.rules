@@ -2197,6 +2197,17 @@ service cloud.firestore {
       allow update: if weekShape() && ((isAdmin() && request.resource.data == resource.data)
         || ((isAdmin() || headWrite()) && nextVersion() && request.resource.data.at > resource.data.at && weekPublished()));
     }
+    // Personal sales reminders follow the signed-in person across devices in this kitchen.
+    match /kitchens/KITCHEN_PIN/salesreminders/{id} {
+      function ownReminder() { return reader() == id && supRead(); }
+      function validReminder(d) {
+        return d.keys().hasOnly(['by', 'v', 'enabled', 'day', 'minute'])
+          && d.by == id && d.enabled is bool && d.day is int && d.day >= 0 && d.day <= 6
+          && d.minute is int && d.minute >= 0 && d.minute < 1440 && nextVersion();
+      }
+      allow get: if ownReminder();
+      allow create, update: if ownReminder() && validReminder(request.resource.data);
+    }
     match /kitchens/KITCHEN_PIN/drinks/{id} {
       // pushsent (what the server has sent) has no rule: only the server reads and writes it.
       // The drinks run: each person's usual coffee or drink, one record per person (the record id is their id).

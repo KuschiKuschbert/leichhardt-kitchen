@@ -27,12 +27,17 @@ async function run(browser) {
   await p.locator(qty).waitFor({ state: 'visible' });
   await p.locator(cmd('sales-links')).waitFor({ state: 'visible' });
   const initialOrders = await currentOrders(p);
+  await p.evaluate(() => {
+    window.publishedPeriods = [];
+    document.addEventListener('lk-weekly-sales-saved', event => window.publishedPeriods.push(event.detail));
+  });
   ok(!await p.evaluate(() => window.__fake.bill.some(e => e.path.includes('supplierSalesWeeks'))), 'ordinary supplier work reads zero planning weeks');
   await p.fill(qty, '6');
   await p.click(cmd('sales-links'));
   await p.click(cmd('sales-trial'));
   await p.click(plan('archive'));
   await L.waitFor(p, path => window.__fake.dump()[path]?.v === 1, week);
+  ok(!await p.evaluate(() => window.publishedPeriods.length), 'enrolling an existing week leaves the upload reminder alone');
   await p.click(own('open'));
   await p.fill(field('until'),F.today);
   await p.fill(field('expected'),'18');
@@ -68,6 +73,9 @@ async function run(browser) {
   await p.click(plan('recipe'));
   await p.click(cmd('sales-trial'));
   ok(!await p.locator(own('open')).count() && /^2(?: cases?)?$/.test(await p.inputValue(qty)), 'stopping the trial closes planning and preserves the supplier draft');
+  await p.evaluate(path => { location.hash = path; }, '#/suppliers/upload/sales/' + start + '/' + end);
+  await L.waitFor(p, () => document.querySelector('#su-upload-report')?.textContent.includes('Report received for this week.'));
+  ok(/^2(?: cases?)?$/.test(await p.inputValue(qty)), 'opening the weekly upload from a reminder keeps the planned supplier draft');
   const dated = csv('Product Name,Quantity,Trading Date\n'+name+',18,'+start+'\n'+name+',9,'+end+'\n');
   await p.locator('[data-sf="sales-file"]').setInputFiles(dated);
   await p.locator('[data-sf="sales-start"]').waitFor({state:'visible'});
@@ -81,6 +89,8 @@ async function run(browser) {
   await p.click(cmd('sales-save'));
   await L.waitFor(p, path => window.__fake.dump()[path]?.v === 2,week);
   const stored = await p.evaluate(path => window.__fake.dump()[path],week);
+  const periods = await p.evaluate(() => window.publishedPeriods);
+  ok(periods.length === 1 && periods[0].start === start && periods[0].end === end, 'an approved trial report signals its published period once to the personal reminder');
   ok(stored.days.length===2 && stored.report.rows[0].qty===27, 'opt-in inside the existing import preview retains entered dates and replaces the corrected week with its dated counts');
   await p.locator(own('open')).waitFor();
   await p.click(own('open'));

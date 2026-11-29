@@ -14,7 +14,7 @@ const paths = [
  'transferOpen/x',`transfers/${today}/lines/x`,'daily/x','summary/waste','misses/x','views/x','notes/x','notes/x/seen/x',
  'minutes/x','minutes/x/hist/1','minutes/x/signs/x','minutes/x/signs/1_staff','guides/x','guides/x/pages/0','tutorials/staff','tutorials/chefs','functions/x','functions/x/hist/1',
  'fncontact/x','fnsent/x','fnseen/x','fnorders/x','fools/2027-04-01_staff','mail/x','mailstat/x','todos/x','push/x','cutdone/x','suppliers/x','suppliers/x/audit/1',
- 'suppliers/x/orders/x','supplierlinks/x','drinks/x','shifts/x','staffpins/x','pinset/x','sessions/x','proofs/x','activity/x',
+ 'suppliers/x/orders/x','supplierlinks/x','salesreminders/x','drinks/x','shifts/x','staffpins/x','pinset/x','sessions/x','proofs/x','activity/x',
  'sections/x','learned/x','ordlearned/x','learnlog/x','recipes/x/hist/1','drawings/x/hist/1'
 ];
 const cfg = { people: [{id:'head',name:'Head',role:'head'}, {id:'sous',name:'Sous',role:'sous'}, {id:'staff',name:'Staff',role:'staff'}, {id:'fn',name:'Functions',role:'fnc'}], staffIds:['head','sous','staff','fn'], sousIds:['head','sous'], headId:'head', fnIds:['fn'], fnOnlyIds:['fn'] };
