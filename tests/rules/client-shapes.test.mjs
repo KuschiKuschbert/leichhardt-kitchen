@@ -235,6 +235,11 @@ row('nightReviewMark(): a new source fingerprint acknowledged as the current coo
 row('nightReviewMark(): another writer can review Prep without losing the Wastage check', { ok: ADDS, asks: ADDS,
   prep: () => put({ [NIGHT]: { by: 'ann', step: 'waste', sectionIndex: 0, waste: { by: 'ann', revision: 'a'.repeat(64), at: Timestamp.fromMillis(NOW) } } }),
   run: (db, by, role) => W(role, [['set', NIGHT, stationMark(by, 'prep'), true]]) });
+row('nightReviewMark(): Add-only Ann and Tick-only Lou cannot review the station', {
+  ok: ADDS.filter(role => !['ann', 'lou'].includes(role)), asks: ADDS.filter(role => !['ann', 'lou'].includes(role)),
+  prep: () => cfgMerge({ addIds: CFG.addIds.filter(id => id !== 'lou'), tickIds: CFG.tickIds.filter(id => id !== 'ann') }),
+  run: (db, by, role) => W(role, [['set', NIGHT, stationMark(by, 'orders'), true]]),
+  after: () => cfgMerge({ addIds: CFG.addIds, tickIds: CFG.tickIds }) });
 row('Night close: another cook cannot be named as the reviewer', { ok: [], asks: [],
   run: (db, by, role) => W(role, [['set', NIGHT, stationMark(by === 'ann' ? 'sam' : 'ann'), true]]) });
 row('Night close: an empty or unknown revision cannot mark Orders reviewed', { ok: [], asks: [],
@@ -595,6 +600,8 @@ row('js/prep.js dailyFlush(): daily/<day>_<tag> (usage counts)', { ok: KITCHEN, 
   run: (db, w, r) => W(r, [['set', `daily/${YDAY}_${r}`, { day: YDAY, tag: r, sg: {}, pf: {}, at: Date.now() }]]) });
 row('js/prep.js addOrder(): an order line', { ok: ADDS, asks: ADDS,
   run: (db, w, r) => W(r, [['set', `orders/${TODAY}/lines/${MINE(r)}`, { text: 'Lemons', qty: '2 kg', qn: 2, qu: 'kg', recipes: [], addedBy: NAME[r], addedById: w, addedAt: Date.now(), ordered: false, deleted: false }]]) });
+row('js/prep.js addOrder(): a close-origin request carries its station', { ok: ADDS, asks: ADDS,
+  run: (db, w, r) => W(r, [['set', `orders/${TODAY}/lines/station-${r}`, { text: 'Lemons', station: 'Grill', qty: '2 kg', qn: 2, qu: 'kg', recipes: [], addedBy: NAME[r], addedById: w, addedAt: Date.now(), ordered: false, deleted: false }]]) });
 row('js/prep.js addOrder(): an order line marked Out (need, 5 Nov 2026)', { ok: ADDS, asks: ADDS,
   run: (db, w, r) => W(r, [['set', `orders/${TODAY}/lines/n-${r}`, { text: 'Lemons', qty: '2 kg', qn: 2, qu: 'kg', recipes: [], addedBy: NAME[r], addedById: w, addedAt: Date.now(), ordered: false, deleted: false, need: 'out' }]]) });
 row('js/prep.js orderedOp(): tick an order line ordered', { ok: CHEFS, asks: CHEFS,

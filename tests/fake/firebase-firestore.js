@@ -742,7 +742,7 @@ function commitOps(ops) {
   const capabilityRefused = ops.some(o => {
     const path = key(o.ref.path), old = store[path], next = o.kind === 'delete' ? null : after(o), c = cfgOf(o.ref), changes = fieldsChanged(old, next);
     if (o.ref.path[2] === 'nightClose') {
-      if (!next || colRefused(o.ref, false) || !(admin || hasCap(c, 'add')) || next.by !== kitchenReader(o.ref)) return true;
+      if (!next || colRefused(o.ref, false) || !(admin || hasCap(c, 'add') && hasCap(c, 'tick')) || next.by !== kitchenReader(o.ref)) return true;
       const section = (c.kitSecs || [])[next.sectionIndex], mark = next[next.step];
       return !['waste', 'prep', 'orders'].includes(next.step) || !Number.isInteger(next.sectionIndex) || !section ||
         section.id !== o.ref.path[5] || section.off === true || changes.some(k => !['by', 'sectionIndex', 'step', next.step].includes(k)) ||

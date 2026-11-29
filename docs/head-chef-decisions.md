@@ -2,7 +2,7 @@
 
 ## 29 November 2026
 
-Use the guided section close on shared kitchen stations at the admin-set end of dinner. Keep the current PIN lock, resume unfinished work and allow temporary book visits. Personal devices get a quiet invitation. [Night close](night-close.md).
+Use the guided section close on shared kitchen stations at the admin-set end of dinner. Keep the current PIN lock, resume unfinished work and allow temporary book visits. Personal devices get a quiet invitation. Keep unfinished pack down pinned across midnight until the 04:00 reset, with temporary book visits. [Night close](night-close.md).
 
 
 - **29 November 2026, a function order reminder clears for everyone once that booking is ordered.** The head chef confirmed that finishing one function's stock on Orders clears its order reminder on every screen. Functions still needing stock keep theirs. [Audit and fix](fn-order-ingredients-options/brief.md#audit-of-the-order-today-reminder).

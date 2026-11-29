@@ -868,7 +868,7 @@ service cloud.firestore {
           && mark.by == d.by && mark.at == request.time;
       }
       allow get: if kitchenRead() && openDinner();
-      allow create, update: if staff() && (isAdmin() || capability(request.resource.data.by, 'add'))
+      allow create, update: if staff() && (isAdmin() || (capability(request.resource.data.by, 'add') && capability(request.resource.data.by, 'tick')))
         && openDinner() && namedReview();
       allow list, delete: if false;
     }

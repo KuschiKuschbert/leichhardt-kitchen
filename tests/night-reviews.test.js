@@ -18,7 +18,7 @@ const path = key('nightClose/' + day + '/sections/grill');
     const initial = await load();
     ok(initial.waste.canReview && !initial.waste.reviewed && initial.waste.revision.length === 64, 'A confirmed empty Wastage step still needs an explicit review');
     ok(!initial.prep.canReview && !initial.prep.revision, 'An unrecognised tomorrow list cannot be confirmed');
-    ok(await mark('waste', initial.waste.revision) === 'saved', 'Staff with Add records the reviewed fingerprint');
+    ok(await mark('waste', initial.waste.revision) === 'saved', 'Staff with Add and Tick records the reviewed fingerprint');
     const before = await page.evaluate(path => __fake.dump()[path], path);
     ok(before.waste.by === 'ann' && before.waste.revision === initial.waste.revision, 'The authenticated recorder and the displayed fingerprint are saved');
     ok(await mark('waste', initial.waste.revision) === 'saved' &&
@@ -33,6 +33,15 @@ const path = key('nightClose/' + day + '/sections/grill');
     await page.evaluate(() => { __fake.denyReads = /\/waste\/[^/]+\/lines$/; });
     const refused = await load();
     ok(!refused.waste.canReview && !refused.waste.reviewed && !refused.waste.revision && refused.orders.reviewed, 'A failed read keeps the affected book unchecked');
+    await page.evaluate(() => { __fake.denyReads = null; });
+    for (const missing of ['tickIds', 'addIds']) {
+      const next = { ...config, [missing]: config[missing].filter(id => id !== 'ann') };
+      await page.evaluate(([path, cfg]) => __fake.write(path, cfg), [key('config/main'), next]);
+      await L.waitFor(page, field => !LK_PREP.state.config[field].includes('ann'), missing);
+      const result = await load();
+      ok(!result.waste.canReview && await mark('waste', changed.waste.revision) === 'permission-denied',
+        'Losing ' + (missing === 'tickIds' ? 'Tick' : 'Add') + ' prevents a station review on an already open screen');
+    }
   } finally { await browser.close(); }
   L.report(R);
 })().catch(error => { console.error(error); process.exit(1); });

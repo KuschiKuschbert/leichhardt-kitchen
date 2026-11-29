@@ -733,7 +733,7 @@
       // with only the lines this phone wrote since, never "nothing written"
       var k = listSnap(snap, S.itemsState, itemsLast), coldTurn = cacheOnly(snap) !== itemsCold;
       itemsCold = cacheOnly(snap);
-      if (S.itemsState === 'ok' && k === 'new' && !cacheOnly(snap) && !(snap.metadata && snap.metadata.hasPendingWrites) && window.LK_NIGHT) window.LK_NIGHT.changed('prep');
+      nightSourceChanged('prep', snap, itemsLast);
       S.items = snapLines(snap, '');
       if (!itemsCold && S.date === prepTickFaultDay && prepTickFaults.size) S.items.forEach(function (x) {
         if ((x.done || x.deleted) && !x._unsent && prepTickFaults.get(x.id) === 'failed') prepTickFaults.delete(x.id);
@@ -2752,6 +2752,43 @@
   // Closing reviews read the ordinary books. A trip keeps the service date, section and recorder that opened it.
   var nightBookTrip = null, nightHeld = {};
   var nightForms = { waste: 'log', prep: 'plog', orders: 'olog' };
+  var nightOrderWatch = null, nightWasteWatch = null;
+  function nightBookWatch(enabled) {
+    var today = dayNow(), ordersHere = location.hash === '#/orders', wasteHere = location.hash === '#/waste';
+    if (enabled && shared() && canW() && listsMay()) {
+      // Start the existing current-day live books when a shared close first needs late changes.
+      // Each missing listener costs one read per row (at least one). Already-open books reuse their listener.
+      if (!ordersHere || S.ordDate === today) {
+        if (S.ordDate !== today && !nightBookDirty('orders')) S.ordDate = today;
+        if (S.ordDate === today && (!unsubOrd || ordKey !== S.pin + '|' + today)) {
+          watchOrders(); nightOrderWatch = unsubOrd;
+        }
+      }
+      var dinnerToday = today === T.day(now() - 4 * 3600000);
+      if (!dinnerToday && !wasteHere && nightWasteWatch && nightWasteWatch === unsubW) {
+        unsubW(); nightWasteWatch = unsubW = null; wKey = '';
+      }
+      if ((!wasteHere || S.wDate === today) && dinnerToday) {
+        if (S.wDate !== today && !nightBookDirty('waste')) S.wDate = today;
+        if (S.wDate === today && (!unsubW || wKey !== S.pin + '|' + today)) {
+          watchWaste(); nightWasteWatch = unsubW;
+        }
+      }
+      return;
+    }
+    if (nightOrderWatch && nightOrderWatch === unsubOrd && !ordersHere) { unsubOrd(); unsubOrd = null; ordKey = ''; }
+    if (nightWasteWatch && nightWasteWatch === unsubW && !wasteHere) { unsubW(); unsubW = null; wKey = ''; }
+    nightOrderWatch = nightWasteWatch = null;
+  }
+  function nightSourceChanged(book, snapshot, last) {
+    if (cacheOnly(snapshot) || snapshot.metadata && snapshot.metadata.hasPendingWrites ||
+        snapshot.docs.some(function (doc) { return doc.metadata && doc.metadata.hasPendingWrites; })) return;
+    // An optimistic or cached copy can carry the same words as the later server answer.
+    // Compare two confirmed copies so that acknowledgement still reopens a stale review.
+    var previous = last.nightConfirmed;
+    last.nightConfirmed = last.sig;
+    if (previous !== undefined && previous !== last.sig && window.LK_NIGHT) window.LK_NIGHT.changed(book);
+  }
   function nightBookScope(book, day, sectionId) {
     if (!Object.prototype.hasOwnProperty.call(nightForms, book) || !T.ready() || !canW() || !kitchenAccess() || practice() ||
         day !== T.day(now() - 4 * 3600000)) return null;
@@ -3338,6 +3375,7 @@
     }, function () {
       if (identity === stableIdentity() && kitchenAccess()) toast('Could not confirm the job and used batches. Check the list and try again.');
     }).finally(function () { if (expiryAddPending === saving) expiryAddPending = null; });
+    nightBookAck('prep', saving);
   }
   function addTyped() {
     var t = S.text.trim();
@@ -3411,7 +3449,7 @@
   }
   function addRecipe(id) {
     var r = D.recipes.filter(function (x) { return x.id === id; })[0];
-    if (!r || !can('add') || !addDayOk()) return;
+    if (!r || !can('add') || !nightBookCanSave('prep', S.section) || !addDayOk()) return;
     var secInfo = {}, sec = cleanSection(S.section, secInfo) || mySec();
     var q0 = S.qty, tw = openTwin(r.short || r.name, q0, sec);
     if (tw) {
@@ -3860,8 +3898,9 @@
     return c.lines.filter(function (x) { return dupKey(x.text) === k; })[0] || null;
   }
   function tmrTwinSay(tp, data, after) {
-    var dte = S.date;
+    var dte = S.date, binding = nightFormBinding('prep');
     toast('Planned for tomorrow: ' + tp.text + (tp.qty ? ', ' + tp.qty : '') + '.', { label: 'Add anyway', fn: function () {
+      if (!nightPrepRepeat(binding, dte, data.station)) return;
       var made = newItem(Object.assign({}, data, { dupOk: true }), dte);   // kept apart: the rollover copies it next to the plan
       made.catch(failed);
       if (after) after();
@@ -4271,8 +4310,15 @@
       return !x.done && !x.deleted && dupKey(x.text) === k && (!q || !qtyKey(x.qty) || qtyKey(x.qty) === q);
     }).sort(byFirst)[0] || null;
   }
+  function nightPrepRepeat(binding, date, section) {
+    if (binding !== nightFormBinding('prep') || binding && (location.hash !== '#/prep' || date !== S.date)) {
+      toast('The entry changed. Open the dated form again.'); return false;
+    }
+    return nightBookCanSave('prep', section);
+  }
   function addToTwin(tw, data, after) {
-    var dte = S.date, up = {};
+    if (!nightBookCanSave('prep', data.station)) return;
+    var dte = S.date, binding = nightFormBinding('prep'), up = {};
     if (data.qty && !tw.qty) up.qty = data.qty;
     if (data.station && secNow(data.station) !== lineSec(tw) && alsoNow(tw).indexOf(secNow(data.station)) < 0) up.also = (tw.also || []).concat([data.station]).slice(0, 8);
     // a line added for a function that now holds another need too is the kitchen's: it no longer leaves with the function
@@ -4284,6 +4330,7 @@
       updated.catch(failed);
     }
     toast('On the list' + forDay(dte) + ': ' + tw.text + (up.qty || tw.qty ? ', ' + (up.qty || tw.qty) : '') + '.', { label: 'Add anyway', fn: function () {
+      if (!nightPrepRepeat(binding, dte, data.station)) return;
       if (Object.keys(prev).length) supd(itemRef(dte, tw.id), prev).catch(failed);
       var made = newItem(Object.assign({}, data, { dupOk: true }));   // kept apart, so it keeps its own link (fnFor) if it had one
       made.catch(failed);
@@ -4419,7 +4466,7 @@
   }
   /* One-tap adds (Quick add in Handy): the line goes on with its usual amount, and the toast says where, with Undo. */
   function oneTap(text, sec) {
-    if (!addDayOk()) return;
+    if (!nightBookCanSave('prep', sec || '') || !addDayOk()) return;
     var rm = matchRecipe(text), uq = usualQty(text), dte = S.date, tw = openTwin(text, uq, sec);
     if (tw) { addToTwin(tw, { text: text.slice(0, 160), station: sec, recipe: rm ? rm.id : '', qty: uq }, function () { noteSection(sec); bump({ added: 1, lastAdded: now() }); }); return; }
     var tp = tmrTwin(text);
@@ -4887,9 +4934,10 @@
      this draft touched are carried onto the list as it is now (mergeDraft), so a copy taken when the page opened never
      wipes what someone else saved in the meantime. */
   function nightTime(c) { return c && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(c.nightCloseTime) ? c.nightCloseTime : ''; }
+  function nightReviewAllowed() { return can('add') && can('tick'); }
   function nightContext() {
     if (practice() || !T.ready() || !canW() || !kitchenAccess() || !S.configFull || !S.config || S.configState !== 'ok' ||
-        (S.config.staffSee || {}).cleaning !== true || !can('add') || !can('tick')) return null;
+        (S.config.staffSee || {}).cleaning !== true || !nightReviewAllowed()) return null;
     var sections = kitSecs(), station = shared(), mine = mySecNow();
     var id = station ? screenSecId() : mine && mine.id;
     if (!sections.length || station && !sections.some(function (x) { return x.id === id; })) return null;
@@ -7209,7 +7257,9 @@
     var x = (S.fnNeed || [])[i];
     if (!x || !can('add')) return;
     sg('fnneed', 't');
-    var sec = mySec() || 'Functions', dte = S.date, tw = openTwin(x.text, x.qty, sec);
+    var sec = mySec() || 'Functions', dte = S.date;
+    if (!nightBookCanSave('prep', sec)) return;
+    var tw = openTwin(x.text, x.qty, sec);
     // linked to the functions it is for (fnFor, 14 Nov 2026): it leaves the list once they are all sent. An open line for
     // the same thing takes it instead, and that line, the kitchen's own, is never linked
     var link = x.fids && x.fids.length ? { fnFor: x.fids.slice(0, 4) } : {};
@@ -9728,7 +9778,7 @@
       // 'wait': no signal and not loaded yet, so only this phone's unsent lines (see listSnap)
       var k = listSnap(snap, S.ordState, ordSnap), cold = cacheOnly(snap), coldChanged = ordSnap.cold !== cold;
       ordSnap.cold = cold;
-      if (S.ordState === 'ok' && k === 'new' && !cacheOnly(snap) && !(snap.metadata && snap.metadata.hasPendingWrites) && window.LK_NIGHT) window.LK_NIGHT.changed('orders');
+      nightSourceChanged('orders', snap, ordSnap);
       S.ordLines = fnOffMark(snapLines(snap, S.ordDate), 'o');
       if (k === 'same' && !coldChanged) { patchOrDraw(function () { patchLines(S.ordLines); }); return; }
       S.ordState = k === 'wait' ? 'offline' : 'ok'; draw();
@@ -10553,7 +10603,7 @@ if (list.length) sg('oreg', 's');
     wKey = key; S.wState = 'loading'; wSnap = {};
     var u = unsubW = fb.fs.onSnapshot(wCol(S.wDate), { includeMetadataChanges: true }, function (snap) {
       var k = listSnap(snap, S.wState, wSnap);   // 'wait': only this phone's unsent lines (see listSnap)
-      if (S.wState === 'ok' && k === 'new' && !cacheOnly(snap) && !(snap.metadata && snap.metadata.hasPendingWrites) && window.LK_NIGHT) window.LK_NIGHT.changed('waste');
+      nightSourceChanged('waste', snap, wSnap);
       S.wLines = snapLines(snap, S.wDate);
       if (k === 'same') { patchOrDraw(function () { patchLines(S.wLines); }); return; }
       S.wState = k === 'wait' ? 'offline' : 'ok'; draw();
@@ -19803,19 +19853,19 @@ if (list.length) sg('oreg', 's');
       steps.forEach(function (step, i) {
         var source = results[1][i], mark = marks[step], reviewed = !!(source.revision && mark && mark.revision === source.revision);
         out[step] = Object.assign({}, source, { rows: source.lines, reviewed: reviewed, by: reviewed ? mark.by : '',
-          canReview: can('add') && !!source.revision });
+          canReview: nightReviewAllowed() && !!source.revision });
       });
       return out;
     });
   }
   function nightReviewMark(day, section, step, revision) {
     var epoch = accessEpoch, index = nightReviewSection(day, section), context = writeContext();
-    if (index < 0 || !can('add')) return Promise.reject({ code: 'permission-denied' });
+    if (index < 0 || !nightReviewAllowed()) return Promise.reject({ code: 'permission-denied' });
     if (!nightReviewSteps.includes(step) || typeof revision !== 'string' || !/^[0-9a-f]{64}$/.test(revision)) {
       return Promise.reject({ code: 'failed-precondition' });
     }
     function guard() {
-      if (epoch !== accessEpoch || index !== nightReviewSection(day, section) || !can('add')) throw { code: 'cancelled' };
+      if (epoch !== accessEpoch || index !== nightReviewSection(day, section) || !nightReviewAllowed()) throw { code: 'cancelled' };
     }
     return sdk().then(function () {
       guard();
@@ -19928,7 +19978,7 @@ if (list.length) sg('oreg', 's');
     todoOK: todoOK, cleaningOK: cleaningOK, cleaning: cleaningApi,
     // Today's team (7 Nov 2026): the chef chip in the top bar and its icon for the chef hat tile (js/app.js)
     teamOK: teamOK, teamChip: teamChipHTML, teamIcon: tmIcon,
-    nightBooks: { snapshot: nightBookSnapshot, open: nightBookOpen, leave: nightBookLeave },
+    nightBooks: { snapshot: nightBookSnapshot, open: nightBookOpen, leave: nightBookLeave, watch: nightBookWatch },
     book: bookApi,
     supplier: supplierApi,
     chefMenu: chefMenu,

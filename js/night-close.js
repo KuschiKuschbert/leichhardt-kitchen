@@ -28,6 +28,8 @@
     checkAgain = false;
   var generation = 0,
     reading = null,
+    readingFull = false,
+    mountedGuide = false,
     timer,
     tripTimer,
     tripAt = 0,
@@ -80,6 +82,7 @@
     if (!c) return null;
     var ms = T.now();
     c.day = T.day(ms - 4 * 3600000);
+    c.calendar = T.day(ms);
     var d = c.time.split(':').map(Number),
       minutes = d[0] * 60 + d[1];
     c.boundary = T.at(c.day, 1680);
@@ -101,6 +104,7 @@
       c &&
       context &&
       c.day === context.day &&
+      c.calendar === context.calendar &&
       c.person === context.person &&
       c.section === context.section &&
       c.venue === context.venue
@@ -131,13 +135,16 @@
       pending = false;
       if (released) setTimeout(changed, 0);
     }
+    if (c && context && c.calendar !== context.calendar) {
+      generation++; reading = null; reviews = clean = null; saving = false;
+    }
     context = c;
     clearTimeout(timer);
-    if (c)
-      timer = setTimeout(
-        sync,
-        Math.max(1, (c.end && !c.due ? Math.min(c.boundary, c.end) : c.boundary) - T.now() + 10)
-      );
+    if (c) {
+      var nextCheck = c.calendar === c.day ? T.at(c.day,1440) : c.boundary;
+      if(c.end && !c.due) nextCheck=Math.min(nextCheck,c.end);
+      timer=setTimeout(sync,Math.max(1,nextCheck-T.now()+10));
+    }
   }
   function guide() {
     return location.hash === '#/night-close';
@@ -149,6 +156,7 @@
   function start() {
     if (!context) return;
     previous = location.hash || '#/';
+    save('open-day', context.day);
     active = true;
     released = false;
     pending = false;
@@ -192,6 +200,11 @@
   function guard(route) {
     updateContext();
     if (!context) return false;
+    if (route === 'night-close' && read('open-day') && read('open-day') !== context.day) {
+      save('open-day', '');
+      location.replace('#/');
+      return true;
+    }
     if (trip && route !== trip) {
       trip = '';
       clearTimeout(tripTimer);
@@ -214,9 +227,9 @@
     return false;
   }
   function sync() {
-    var prior = generation;
+    var prior = generation, wasStation = restricted() || !!trip;
     if (guard(location.hash.slice(2).split('/')[0])) return;
-    if (guide() && generation !== prior) {
+    if ((guide() || wasStation) && generation !== prior) {
       window.dispatchEvent(new Event('lk-night-render'));
       return;
     }
@@ -247,7 +260,10 @@
       changedBooks.clear();
       refresh(!reviews || !clean || affected.includes('all') ? null : affected).then(function (ok) {
         if (!same(epoch) || !released || !context.shared) return;
-        if (!ok || count() < 5) {
+        if (!ok || context.calendar!==context.day) return;
+        var reopenedJob = clean && ['pack','clean'].some(function(k){ return clean[k].total>0 && !clean[k].checked; });
+        var reopenedList = reviews && keys.slice(2).some(function(k){ return reviews[k] && reviews[k].revision && !reviews[k].reviewed; });
+        if (reopenedJob || reopenedList) {
           released = false;
           save(scope, '');
           sync();
@@ -312,7 +328,12 @@
     else location.hash = '#/' + book;
   }
   function refresh(affected) {
-    if (reading) return reading;
+    if (reading) {
+      if (affected || readingFull) return reading;
+      var waitingEpoch = generation;
+      return reading.then(function(){return same(waitingEpoch) && refresh();});
+    }
+    readingFull = !affected;
     var epoch = generation,
       c = context;
     if (!c || !c.section || !loadCleaning) return Promise.resolve(false);
@@ -478,8 +499,12 @@
         });
   }
   function mount(route, loader) {
+    var entering = !mountedGuide && route === 'night-close';
+    mountedGuide = route === 'night-close';
     loadCleaning = loader;
+    P.nightBooks.watch(!!context && context.shared && (active || released || route === 'night-close'));
     if (route === 'night-close' && context) {
+      save('open-day', context.day);
       if (!active) {
         active = true;
         released = false;
@@ -487,7 +512,7 @@
       }
       trip = '';
       repaint();
-      if (!reviews && !reading) refresh();
+      if (entering || (!reviews && !reading)) refresh();
     } else if (
       route === 'night-close' &&
       P.kitchenAccess() &&

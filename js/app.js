@@ -2203,7 +2203,7 @@
     // Swipeable chip rows keep their place when the page redraws (for example after tapping a chip at the far end).
     var rowsAt = Array.prototype.map.call(app.querySelectorAll('.chips.scroll'), function (el) { return el.scrollLeft; });
     if (!locked && night && night.restricted()) {
-      html = '<header class="wtop"><div class="wtop-start"><span class="wtop-brand">' + LOGO_MARK + ' Kitchen Book</span></div><button class="btn" data-night-action="lock">Change cook</button></header>' + night.tripBar() + html;
+      html = '<header class="wtop"><div class="wtop-start"><span class="wtop-brand">' + LOGO_MARK + ' Kitchen Book</span></div><button class="btn" data-night-action="lock">' + esc(window.LK_PREP.whoName()) + ' · Change cook</button></header>' + night.tripBar() + html;
     } else if (route.name !== 'landing') {
       html = topBar() + (night ? night.tripBar() : '') + fnBand() + html + tabBar();
     }
