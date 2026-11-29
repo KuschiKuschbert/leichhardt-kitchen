@@ -1795,6 +1795,7 @@
      section typed on the prep list, which went on the next person's lines; and an open recipe, drawing or function
      form, which the page closing after the sign-out kept as a draft again for the next person) */
   function leave() {
+    supplierPrepDraft = null;
     uploadUI = null; uploadTrail = []; uploadTarget = null; svStop('uploads');
     if (window.LK_PREP_EXPIRY_UI) window.LK_PREP_EXPIRY_UI.reset();
     ptClose(true, true);
@@ -2742,11 +2743,68 @@
     }
     return out;
   }
+  // Chef-only handoff from an explicitly reviewed trial. Only the normal item, unit, amount and
+  // section enter the Add sheet. Sales evidence and on-hand counts stay in Supplier order.
+  var supplierPrepDraft = null;
+  function supplierPrepAllowed() { return window.LK_SUPPLIER_SALES_ENABLED === true && supplierRead() && !S.privacyLocked; }
+  function supplierPrepSections() {
+    return supplierPrepAllowed() ? kitSecs().map(function (section) { return { id: section.id, name: section.name }; }) : [];
+  }
+  function supplierPrepStandards(sectionId) {
+    if (!supplierPrepAllowed() || !psCanRead() || !kitSecs().some(function (s) { return s.id === sectionId; })) return Promise.reject({ code: 'permission-denied' });
+    var context = supplierContext(), f = fb.fs;
+    // One server query only when the chef chooses a section. Same 1,000-active-standard ceiling as
+    // Before service, with one sentinel to reject an incomplete list. No staff listener or startup read.
+    return f.getDocsFromServer(f.query(colRef('prepStandards'), f.where('sectionId', '==', sectionId), f.where('archived', '==', false), f.limit(1001))).then(function (sn) {
+      if (!supplierPrepAllowed() || context !== supplierContext() || !psCanRead()) throw { code: 'cancelled' };
+      if (cacheOnly(sn) || sn.docs.length > 1000) throw { code: 'standards-unavailable' };
+      return sn.docs.map(function (doc) {
+        var x = doc.data();
+        if (x.sectionId !== sectionId || x.archived !== false || typeof x.name !== 'string' || !x.name.trim() ||
+            typeof x.unit !== 'string' || !x.unit.trim() || x.recipe != null && typeof x.recipe !== 'string' || !Array.isArray(x.aliases) || !x.aliases.every(function (a) { return typeof a === 'string'; }) ||
+            !(x.minimum === null || Number.isFinite(x.minimum) && x.minimum >= 0)) throw { code: 'standards-data' };
+        return { id: doc.id, name: x.name, aliases: x.aliases.slice(), recipe: x.recipe || '', minimum: x.minimum, unit: x.unit };
+      }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+    });
+  }
+  function supplierPrepTomorrow() { return shift(dayNow(), 1); }
+  function supplierPrepNight() {
+    return S.date === dayNow() && S.itemsState === 'ok' && !itemsCold && nightCut(S.date) >= 0;
+  }
+  function supplierPrepForTomorrow(line) {
+    if (!supplierPrepAllowed() || !can('add') || !/^#\/suppliers(?:\/|$)/.test(location.hash)) return 'Open Supplier order with a chef sign-in that can add prep.';
+    if (!line || line.day !== supplierPrepTomorrow()) return 'The day has changed. Review tomorrow’s plan again.';
+    var section = supplierPrepSections().find(function (s) { return s.id === line.sectionId; });
+    if (!section || psSectionId(section.name) !== section.id) return 'Choose a current kitchen section.';
+    var name = typeof line.name === 'string' ? line.name.trim() : '', unit = typeof line.unit === 'string' ? line.unit.trim() : '';
+    var amount = line.amount;
+    var quantity = amount + ' ' + unit;
+    if (!name || name.length > 160 || !Number.isFinite(amount) || amount <= 0 || !unit || quantity.length > 40) return 'Check the prep item, amount and unit.';
+    if (S.text.trim() || S.qty.trim() || S.staffOpen || S.notesOpen || S.minOpen) return 'Finish or clear your current work on Prep, then return to this suggestion.';
+    var date = planOK() ? line.day : supplierPrepNight() ? dayNow() : '';
+    if (!date) return 'Plan ahead from the signed-in Admin device, or use Prep once the kitchen has started its night list.';
+    supplierPrepDraft = { context: supplierContext(), day: line.day, date: date, name: name, qty: quantity, section: section.name, source: location.hash, stage: 'opening' };
+    location.hash = '#/prep';
+    return '';
+  }
+  function supplierPrepOpen() {
+    var draft = supplierPrepDraft;
+    if (!draft || draft.stage !== 'opening') return false;
+    supplierPrepDraft = null;
+    if (draft.context !== supplierContext() || !supplierPrepAllowed() || !can('add') || draft.day !== supplierPrepTomorrow() ||
+        (draft.date === draft.day ? !planOK() : !supplierPrepNight()) || S.text.trim() || S.qty.trim()) return false;
+    draft.stage = 'review'; supplierPrepDraft = draft;
+    S.date = draft.date; S.tab = ''; S.text = draft.name; S.pickedText = draft.name;
+    S.qty = draft.qty; S.section = draft.section; S.secTyped = true; psView = 'work';
+    watchItems(); wSheetOpen('plog'); focusK('p-qty');
+    return true;
+  }
   function supplierApi() {
     return {
       ready: function () { return sdk().then(function () { return fb; }); },
       read: supplierRead, edit: supplierEdit, state: supplierState, context: supplierContext,
       salesEnabled: window.LK_SUPPLIER_SALES_ENABLED === true,
+      prepSections: supplierPrepSections, prepStandards: supplierPrepStandards, prepTomorrow: supplierPrepTomorrow, prepForTomorrow: supplierPrepForTomorrow,
       // Existing owner maintenance (backup and PIN move) retains its established admin-device gate. It grants no
       // catalogue editor rights to a sous-chef persona: edit() remains the narrower check above.
       owner: function () { return !!(S.user && S.level === 'owner' && ownerHere() && supplierRead()); },
@@ -2802,8 +2860,8 @@
     if (!supplierToolsPromise) supplierToolsPromise = Promise.resolve().then(function () {
       if (!window.LK_APP || !window.LK_APP.load) throw { code: 'unavailable' };
       return window.LK_SUP_CORE && window.LK_SUP_CORE.API === 7 ? null : supplierModule('js/supplier-core.js?v=8');
-    }).then(function () { return window.LK_SUP_STORE && window.LK_SUP_STORE.API === 5 && window.LK_SUP_STORE.sales === 1 ? null : supplierModule('js/supplier-store.js?v=9'); }).then(function () {
-      if (!window.LK_SUP_CORE || window.LK_SUP_CORE.API !== 7 || !window.LK_SUP_STORE || window.LK_SUP_STORE.API !== 5 || window.LK_SUP_STORE.sales !== 1) throw { code: 'version' };
+    }).then(function () { return window.LK_SUP_STORE && window.LK_SUP_STORE.API === 5 && window.LK_SUP_STORE.sales === 1 && window.LK_SUP_STORE.salesHistory === 1 ? null : supplierModule('js/supplier-store.js?v=10'); }).then(function () {
+      if (!window.LK_SUP_CORE || window.LK_SUP_CORE.API !== 7 || !window.LK_SUP_STORE || window.LK_SUP_STORE.API !== 5 || window.LK_SUP_STORE.sales !== 1 || window.LK_SUP_STORE.salesHistory !== 1) throw { code: 'version' };
       supplierService = window.LK_SUP_STORE.create(supplierApi()); return supplierService;
     }).catch(function (e) { supplierToolsPromise = null; throw e; });
     return supplierToolsPromise;
@@ -2875,7 +2933,7 @@
     function relevant() { return reminderActive(view) && view.reportRead === read && view.reportWeek === range.start; }
     supplierTools().then(function (store) {
       if (!relevant()) throw { code: 'context' };
-      var core = window.LK_SUP_SALES_CORE ? null : supplierModule('js/supplier-sales-core.js?v=1');
+      var core = window.LK_SUP_SALES_CORE ? null : supplierModule('js/supplier-sales-core.js?v=2');
       return Promise.resolve(core).then(function () {
         if (!relevant()) throw { code: 'context' };
         return store.loadSales();
@@ -3133,6 +3191,17 @@
   function addTyped() {
     var t = S.text.trim();
     if (!t || !can('add') || !addDayOk() || expiryAddPending) return;
+    if (supplierPrepDraft && supplierPrepDraft.stage === 'review') {
+      var offer = supplierPrepDraft;
+      if (!supplierPrepAllowed() || offer.context !== supplierContext() || S.date !== offer.date || supplierPrepTomorrow() !== offer.day) {
+        toast('The day or chef sign-in changed. Close the Add sheet and review tomorrow’s suggestion again.'); return;
+      }
+      if (S.itemsState !== 'ok' || itemsCold) { toast('Wait for the prep list to load before adding this suggestion.'); return; }
+      if (offer.date !== offer.day && (!supplierPrepNight() || !S.tmrPlan || S.tmrPlan.day !== offer.day || !S.tmrPlan.lines)) {
+        tmrPlanLoad(); toast('Check tomorrow’s planned lines before adding this suggestion.'); return;
+      }
+    }
+    if (supplierPrepDraft) supplierPrepDraft.stage = 'submitted';
     var secInfo = {}, sec = cleanSection(S.section, secInfo), typedAs = t, pr = proofread(t), fixed = pr.changes.length || pr.text !== t;
     t = pr.text;
     var rm = matchRecipe(t);
@@ -3155,6 +3224,15 @@
     }
     // tonight's list writing again a line planned for tomorrow (19 Nov 2026): not added, the slip says so (Add anyway)
     var tp = tmrTwin(t);
+    if (!tp && offer) {
+      // A chef may have edited the amount on an earlier suggestion. Show that existing plan
+      // before adding the same item again. Ordinary manual lines keep their usual amount matching.
+      var cut = offer.date === offer.day ? -1 : nightCut(S.date);
+      tp = S.items.find(function (x) {
+        return !x.done && !x.deleted && !x.fn && lineSec(x) === secNow(sec) && dupKey(x.text) === dupKey(t) &&
+          (x.plan === offer.day || tonightLine(x, S.date, cut));
+      });
+    }
     tmrPlanLoad();
     if (tp) {
       tmrTwinSay(tp, { text: t.slice(0, 160), qty: q0.trim().slice(0, 40), station: sec, recipe: rm ? rm.id : '' }, function () { noteSection(sec); bump({ added: 1, lastAdded: now() }); });
@@ -4473,9 +4551,10 @@
       .then(function () { return supplierTools().then(function (store) { return store.exportAll().then(function (out) {
         var m = (out.suppliers || []).length + (out.supplierlinks || []).length;
         (out.suppliers || []).forEach(function (s) { m += ((out.supplierAudit || {})[s.id] || []).length + ((out.supplierOrders || {})[s.id] || []).length; });
-        // The weekly sales document is a single read even when this kitchen has no import yet.
-        reads += Math.max(1, m) + 2 * (out.suppliers || []).length + (window.LK_SUPPLIER_SALES_ENABLED === true ? 1 : 0);
-        n += m + (out.supplierSales ? 1 : 0); guard();
+        var salesWeeks = (out.supplierSalesWeeks || []).length;
+        // Enabled venues read the current report and a history query (at least one read even if empty).
+        reads += Math.max(1, m) + 2 * (out.suppliers || []).length + (window.LK_SUPPLIER_SALES_ENABLED === true ? 1 + Math.max(1, salesWeeks) : 0);
+        n += m + (out.supplierSales ? 1 : 0) + salesWeeks; guard();
         steps.push({ run: function () { return store.copyTo(np, out).then(function (r) { done += r.suppliers + r.orders + r.audits + r.links + (r.sales || 0); }); } });
       }); }); })
       .then(function () {
@@ -7175,7 +7254,9 @@
       (addNote || removed.length && can('del') ? '<div class="nb-foot">' + addNote + (removed.length && can('del') ? '<button type="button" class="nb-link" data-p="removed">' + (S.showRemoved ? 'Hide' : 'Show') + ' removed (' + removed.length + ')</button>' : '') + '</div>' : '') + '</section>';
     // the add form as a sheet (3 Nov 2026), drawn with the page from S.pLog like Log waste, so a redraw keeps what is typed
     var pSheet = add && S.pLog ? '<div class="sheet-bg" data-p="p-log-close"></div><div class="sheet p-sheet" role="dialog" aria-modal="true" aria-labelledby="p-log-h"><div class="sheet-grip" aria-hidden="true"></div><h3 id="p-log-h">' + (planHere ? esc('Add to ' + dayAbbr(S.date)) : 'Add to prep') + '</h3>' +
-      (planHere ? '<p class="pa-for">For <b>' + esc(dayFull(S.date)) + '</b>. Not on today\'s list.</p>' : '') + add +
+      (planHere ? '<p class="pa-for">For <b>' + esc(dayFull(S.date)) + '</b>. Not on today\'s list.</p>' :
+        supplierPrepDraft ? '<p class="pa-for">Tonight, for tomorrow · ' + esc(dayFull(supplierPrepDraft.day)) + '</p>' : '') + add +
+      (supplierPrepDraft ? '<p class="hint"><a href="' + esc(supplierPrepDraft.source) + '">Back to Supplier order</a></p>' : '') +
       (!can('del') ? '<p class="hint nb-who">Wrote the wrong thing? Undo it straight away, or ask the head chef or a sous chef to remove it.</p>' : '') + '<button type="button" class="btn sheet-x" data-p="p-log-close">Close</button></div>' : '';
     // the add sheet was open for a day it can no longer write to (midnight came, the admin's sign-in lapsed): it closes,
     // its words stay in the box, and the slip says why (council findings 9 and 17)
@@ -10696,6 +10777,14 @@ if (list.length) sg('oreg', 's');
   }
   function wSheetClose(noBack) {
     if (!S.wLog && !S.wRv && !S.xLog && !S.pLog && !S.oLog) return;
+    if (S.pLog && supplierPrepDraft) {
+      // An untouched suggestion can be reviewed again from the planner. Keep the chef's own edits
+      // in the normal form when it closes, just as for a manually typed line.
+      if (supplierPrepDraft.stage === 'review' && S.text === supplierPrepDraft.name && S.qty === supplierPrepDraft.qty && S.section === supplierPrepDraft.section) {
+        S.text = ''; S.pickedText = ''; S.qty = '';
+      }
+      supplierPrepDraft = null;
+    }
     if (S.pLog && window.LK_PREP_EXPIRY_UI) window.LK_PREP_EXPIRY_UI.clearAdd();
     if (S.wRv) rvShowDay('');
     var back = S.wLog ? '.w-logbtn' : S.wRv ? '.w-rvbtn' : S.pLog || S.oLog ? '.nb-addline' : '.tr-logbtn', pg = sheetPg(); S.wLog = S.wRv = S.xLog = S.pLog = S.oLog = false;
@@ -19469,7 +19558,7 @@ if (list.length) sg('oreg', 's');
       wire();
       S.name = name; S.root = root;
       // Prep always opens on Today (17 Nov 2026): a chef who left it on another day never adds there by habit
-      if (name === 'prep' && S.date !== dayNow()) { S.date = dayNow(); S.tab = ''; watchItems(); }
+      if (name === 'prep' && !supplierPrepOpen() && !(supplierPrepDraft && S.pLog && supplierPrepDraft.date === S.date) && S.date !== dayNow()) { S.date = dayNow(); S.tab = ''; watchItems(); }
       prepPlaceWant = name === 'prep' && prepPlace && prepPlace.k === prepPlaceKey() ? prepPlace : null;
       try { finFresh(); } catch (e) {}
       if (name === 'guides') { if ((sel || '') !== S.gSel) S.gSel = sel || ''; }

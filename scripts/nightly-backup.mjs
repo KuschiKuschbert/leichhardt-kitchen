@@ -132,6 +132,9 @@ reads += out.suppliers.length + out.supplierlinks.length;
 // The latest private sales report and mapping take one named read per backup, including when absent.
 const sales = await K.collection('suppliersales').doc('weekly').get(); reads++;
 out.supplierSales = sales.exists ? plain(sales.data()) : null;
+// Every saved sales week remains part of the private backup, including corrections outside the dated window.
+// One query nightly, one read per week or one for an empty collection.
+out.supplierSalesWeeks = await all('supplierSalesWeeks'); reads += Math.max(1, out.supplierSalesWeeks.length);
 // Server backup only. One nightly query reads one document per personal reminder (one read when empty).
 out.salesreminders = await all('salesreminders'); reads += Math.max(1, out.salesreminders.length);
 // function bookings (21 Oct 2026), their earlier versions and the booking contacts

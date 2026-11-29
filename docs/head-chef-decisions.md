@@ -1,5 +1,7 @@
 # Head chef decisions
 
+- **29 November 2026, pre-cut steak ordering and prep trial.** Keep each purchased steak size distinct. Count dishes that use the same confirmed item together. The chef reviews an order draft or tomorrow’s prep amount in the existing workflow. [Sales planning trial](supplier-sales.md#try-sales-planning)
+
 - **29 November 2026, file uploads in Kitchen and personal weekly sales reminders.** The head chef chose the council’s compact combined design. File uploads opens beside Kitchen tools in the chef panels and The kitchen under Admin → Kitchen → Overview. Find uses the file and job names. A personal in-app due action opens the sales task from Admin Inbox or the chef Dashboard. Head chefs and admins can publish weekly sales, and sous chefs get a handoff and their own schedule. [Decision and screenshots](weekly-sales-reminders-options/room-proposal.md).
 
 - **29 November 2026, update highlight in Settings.** Keep the update cue in About and help’s Version row. Highlight it whenever a new copy is ready. [Settings](settings-options/brief.md#build-steps-a).

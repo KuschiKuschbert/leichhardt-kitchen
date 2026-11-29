@@ -410,6 +410,21 @@ row('js/supplier-store.js saveSales(): first weekly sales report transaction', {
   prep: () => put({ [SALES_PATH]: null }), run: saveWeeklySales });
 row('js/supplier-store.js saveSales(): next revision of the weekly sales report', { ok: HEAD_CHEFS, asks: HEAD_CHEFS,
   prep: () => put({ [SALES_PATH]: { ...weeklySales, report: { ...weeklySales.report, rows: [{ name: 'Synthetic meal', qty: 19 }] } } }), run: saveWeeklySales });
+const SALES_WEEK_PATH = 'supplierSalesWeeks/' + weeklySales.report.start;
+row('js/supplier-store.js loadSalesWeeks(): eight latest week starts', { ok: CHEFS, asks: CHEFS,
+  run: db => getDocs(query(C(db, 'supplierSalesWeeks'), orderBy('report.start', 'desc'), limit(8))) });
+row('js/supplier-store.js checkWeekOverlap(): bounded date range', { ok: CHEFS, asks: HEAD_CHEFS,
+  run: db => getDocs(query(C(db, 'supplierSalesWeeks'), where(documentId(), '>=', kday(NOW - 13 * DAY)), where(documentId(), '<=', YDAY), limit(2))) });
+row('js/supplier-store.js exportAll(): complete trial history for backup', { ok: GOOGLE, asks: GOOGLE,
+  run: db => getDocs(C(db, 'supplierSalesWeeks')) });
+row('js/supplier-store.js saveSales(): atomic dated week and current snapshot', { ok: HEAD_CHEFS, asks: HEAD_CHEFS,
+  prep: () => put({ [SALES_PATH]: null, [SALES_WEEK_PATH]: null }),
+  run: (db, who) => runTransaction(db, async tx => {
+    const wk = D(db, SALES_WEEK_PATH), latest = D(db, SALES_PATH);
+    await tx.get(latest); await tx.get(wk);
+    tx.set(latest, { ...weeklySales, v: 1, at: NOW, by: who });
+    tx.set(wk, { v: 1, report: weeklySales.report, days: [], at: NOW, by: who });
+  }) });
 // the admin Backup (exportAll(), the Google device only): one row per list that has a rule of its own, so a rule
 // loosened for one of them shows on its own row. The lists every kitchen phone reads are rows above.
 const EXP_ALL = 'js/prep.js exportAll() (admin Backup): ';
