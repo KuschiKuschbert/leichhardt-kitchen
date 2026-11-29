@@ -26,6 +26,11 @@ const fixture = {
   [key('cleaningTasks/' + packJob)]: task(packJob, ''),
   [key('cleaningTasks/' + cleanJob)]: task(cleanJob, 'grill')
 };
+// This dinner owns its book contents even when the shared seed happens to use the same date.
+const dinnerBooks = ['orders/' + day + '/lines/', 'waste/' + day + '/lines/', 'days/' + day + '/items/'].map(key);
+for (const path of Object.keys(L.seed())) {
+  if (dinnerBooks.some(prefix => path.startsWith(prefix))) fixture[path] = undefined;
+}
 for (let i = 0; i < 6; i++) {
   fixture[key('days/' + day + '/items/late' + i)] = {
     text: 'Prep job ' + (i + 1), station: 'Grill', qty: '', addedAt: evening - (20 - i) * 60000,
