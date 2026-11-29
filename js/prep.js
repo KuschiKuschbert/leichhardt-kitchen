@@ -9550,6 +9550,41 @@
     var body = M.orderBody(f, fid, prefix);
     return x.text === body.text && x.qty === body.qty && JSON.stringify(x.recipes) === JSON.stringify(body.recipes);
   }
+  function stockReceiptLine(f, fid, x, day) {
+    return day === dayNow() && x && !x._leaving && !x._fnOff && window.LK_FN.M.orderProofLine(f, fid, x, day);
+  }
+  // Read the other stock notices only on a whole-booking tick. The booking and these rows are part of the
+  // same transaction, so a concurrent change or Undo cannot leave a completed receipt for an open order.
+  function stockReceipt(tx, ops, f, fid, day, rows, after) {
+    var proof = rows.find(function (x) { return after.has(x.id) && stockReceiptLine(f, fid, x, day); });
+    if (!proof) return Promise.resolve();
+    var M = window.LK_FN.M, base = 'fn-' + fid, stamp = day.replace(/-/g, '');
+    var ids = new Set([base, base + '-' + stamp, base + '-r' + stamp, base + '-x' + stamp]);
+    (S.ordLines || []).forEach(function (x) { if (x.date === day && M.lineOf(x, 'o', fid)) ids.add(x.id); });
+    var known = new Map(rows.map(function (x) { return [x.id, x]; }));
+    return Promise.all(Array.from(ids).filter(function (id) { return !known.has(id); }).map(function (id) {
+      return tx.get(ordRef(day, id)).then(function (sn) {
+        if (sn.exists()) known.set(id, Object.assign({}, sn.data(), { date: day, id: id }));
+      });
+    })).then(function () {
+      var current = Array.from(known.values()).filter(function (x) { return !x.deleted && M.lineOf(x, 'o', fid); });
+      function result(x) { return after.get(x.id) || x; }
+      function checked(x) {
+        var next = result(x);
+        return !!next.ordered && millis(next.orderedAt) > 0 && millis(next.orderedAt) >= millis(x.addedAt);
+      }
+      var complete = current.every(checked);
+      // The line named on a receipt must itself prove its state. An open correction always wins.
+      var line = checked(proof) === complete ? proof : current.find(function (x) {
+        return stockReceiptLine(f, fid, x, day) && checked(x) === complete;
+      });
+      if (!line) return;
+      var at = complete ? millis(result(line).orderedAt) : now();
+      if (complete && at < Math.max(f.stockAt || 0, f.canAt || 0, f.confAt || 0)) return;
+      ops.push(['set', docRef('fnsent', 'stock_' + fid + '_' + day),
+        { fid: fid, day: day, date: f.date, line: line.id, ordered: complete, stock: M.orderStock(f), at: at }]);
+    });
+  }
   // On tap each transaction reads the progress, booking and affected lines for up to eight bookings. The observed
   // revision and booking version guard the first save, retry and Undo. An interrupted larger order reports precisely
   // which bookings the server saved and which still need checking.
@@ -9589,7 +9624,7 @@
             var refs = [p.progress, p.booking].concat(p.rows.map(function (r) { return ordRef(day, r.id); }));
             return Promise.all(refs.map(function (ref) { return tx.get(ref); })).then(function (sn) {
               var ch = p.ch, before = sn[0].exists() ? fnbRecord(sn[0].data()) : { rev: 0, coverage: {} };
-              var f = sn[1].exists() && sn[1].data(), prior = [], key = 'fn-' + ch.fid;
+              var f = sn[1].exists() && sn[1].data(), prior = [], rows = [], after = new Map(), key = 'fn-' + ch.fid;
               if (!before || before.rev !== ch.rev || !f || f.v !== ch.bookingVersion || window.LK_FN.allSent(Object.assign({ id: ch.fid }, f))) conflict();
               p.rows.forEach(function (row, i) {
                 var x = sn[i + 2].exists() && Object.assign({}, sn[i + 2].data(), { date: day, id: row.id });
@@ -9603,17 +9638,22 @@
                 var next = typeof row.restoreOrdered === 'boolean' ? row.restoreOrdered : ch.complete;
                 var inverseRow = Object.assign({}, row, { ordered: next, restoreOrdered: !!x.ordered, restoreBy: x.orderedBy || '', restoreAt: x.orderedAt || 0,
                   expectedBy: x.orderedBy || '', expectedAt: x.orderedAt || 0 });
-                if (!!x.ordered !== next) {
+                // A booking edit keeps the previous whole-order tick. Rechecking its new stock refreshes the
+                // tick, and Undo restores the original time so the supplier check can be made again.
+                var recheck = next && stockReceiptLine(f, ch.fid, x, day) && (row.restoreOrdered === true
+                  ? x.orderedAt !== row.restoreAt || x.orderedBy !== row.restoreBy : !!revisedOrderRoot(x, day));
+                if (!!x.ordered !== next || recheck) {
                   var tick = orderedOp(day, row.id, next);
                   if (next && row.restoreOrdered) { tick[2].orderedBy = row.restoreBy; tick[2].orderedAt = row.restoreAt; }
                   inverseRow.expectedBy = tick[2].orderedBy; inverseRow.expectedAt = tick[2].orderedAt;
-                  ops.push(tick);
+                  ops.push(tick); after.set(x.id, tick[2]);
                 }
-                prior.push(inverseRow);
+                prior.push(inverseRow); rows.push(x);
               });
               ops.push(['set', p.progress, { rev: before.rev + 1, at: now(), coverage: ch.coverage }]);
               inverse.push({ fid: ch.fid, rev: before.rev + 1, bookingVersion: f.v, coverage: before.coverage, complete: !!ch.line.ordered,
                 line: prior[0], lines: prior.slice(1), context: scope, visit: visit });
+              return stockReceipt(tx, ops, f, ch.fid, day, rows, after);
             });
           }));
           var timer, limit = new Promise(function (_, reject) { timer = setTimeout(function () { reject({ code: 'deadline-exceeded' }); }, 10000); });
@@ -9846,16 +9886,40 @@
   }
   function ingredientFor(text) { return ingIndex()[okey(text)] || null; }
   function orderedOp(date, id, on) { var p = me(); return ['upd', ordRef(date, id), { ordered: on, orderedBy: on ? p.name : '', orderedAt: on ? now() : 0 }]; }
-  function setOrdered(date, id, on) {
-    if (!canBrowse()) return Promise.resolve();
-    return W([orderedOp(date, id, on)]);
+  function setOrdered(date, id, on, booked) {
+    if (!canBrowse()) return Promise.reject({ code: 'permission-denied' });
+    var tick = orderedOp(date, id, on);
+    if (!booked) return W([tick]);
+    var context = writeContext(), ops = [];
+    return W(ops, context, function (tx) {
+      ops.length = 0;
+      return Promise.all([tx.get(docRef('functions', booked.id)), tx.get(tick[1])]).then(function (sn) {
+        var f = sn[0].exists() && sn[0].data(), x = sn[1].exists() && Object.assign({}, sn[1].data(), { id: id, date: date });
+        if (!f || f.v !== booked.v || !stockReceiptLine(f, booked.id, x, date) || !!x.ordered === on ||
+            context.identity !== stableIdentity() || !canBrowse()) throw { code: 'failed-precondition' };
+        ops.push(tick);
+        return stockReceipt(tx, ops, f, booked.id, date, [x], new Map([[id, tick[2]]]));
+      });
+    });
   }
   function tickOrderLine(date, id, on) {
-    var it = (S.ordLines || []).concat(S.ordAll || []).filter(function (x) { return x.id === id; })[0], nm = it ? ' ' + slipName(it.text) : '';
-    // an earlier day's tick names that day as changed, like a remove, so other phones read it again (markPast())
-    setOrdered(date, id, on).then(function () { ordPatch(date, id, { ordered: on }); markPast('o', date); }, failed);
-    if (on) toast('Ordered' + nm, { label: 'Undo', fn: function () { tickOrderLine(date, id, false); } });
-    else toast((it ? slipName(it.text) + ' is' : 'It is') + ' back on the order list.');
+    var it = (S.ordLines || []).concat(S.ordAll || []).find(function (x) { return x.date === date && x.id === id; }), nm = it ? ' ' + slipName(it.text) : '';
+    var fn = window.LK_FN, booked = it && id.indexOf('fn-') === 0 && date === dayNow() && fn && fn.list().find(function (f) {
+      return stockReceiptLine(f, f.id, it, date);
+    });
+    function acknowledge() {
+      if (on) toast('Ordered' + nm, { label: 'Undo', fn: function () { tickOrderLine(date, id, false); } });
+      else toast((it ? slipName(it.text) : 'It') + ' is back on the order list.');
+    }
+    // An earlier day's tick names that day as changed, like a remove, so other phones read it again.
+    // Ordinary requests still answer immediately when queued. The booking receipt waits for the server check.
+    var identity = stableIdentity();
+    setOrdered(date, id, on, booked).then(function () {
+      if (identity !== stableIdentity()) return;
+      ordPatch(date, id, { ordered: on }); markPast('o', date);
+      if (booked && S.name === 'orders' && S.ordDate === date) acknowledge();
+    }, failed);
+    if (!booked) acknowledge();
   }
 
   function removeOrderLine(date, id, restore) {
@@ -10074,8 +10138,8 @@
         var f = g.f, show = fnoView.booking === f.id, ready = model.status === 'ready', due = f.od < dayNow() ? 'Overdue' : 'Due today';
         var covered = model.buy.filter(function (e) { return e.per[f.id]; }), left = covered.filter(function (e) { return e.progress.per[f.id].remaining; });
         var label = due;
-        if (ready && !left.length && g.lines.every(function (x) { return x.ordered; })) label = 'Ordered';
-        else if (fnoCanConfirm(g, model)) label = 'Check booking stock';
+        if (fnoCanConfirm(g, model)) label = 'Check booking stock';
+        else if (ready && !left.length && g.lines.every(function (x) { return x.ordered; })) label = 'Ordered';
         else if ((g.x.root || g.x.id) !== ('fn-' + f.id).slice(0, 120)) label = 'Changed · ' + due;
         return '<li>' + fnoButton('booking', '<span><b>' + esc(f.name) + '</b><small>' + esc(dayShort(f.date)) + '</small></span><span>' + esc(label) + ' ' + (show ? '▴' : '▾') + '</span>',
           'fno-booking', ' data-f="' + esc(f.id) + '" aria-expanded="' + show + '"') +
@@ -10230,7 +10294,7 @@
     return model;
   }
   function fnoCanConfirm(g, model) {
-    if (!g.record || model.status !== 'ready' || !g.lines.some(function (x) { return !x.ordered; })) return false;
+    if (!g.record || model.status !== 'ready' || !g.lines.some(function (x) { return !x.ordered || stockReceiptLine(g.f, g.f.id, x, x.date) && revisedOrderRoot(x, x.date); })) return false;
     return !model.buy.some(function (e) {
       var share = e.progress.per[g.f.id];
       return share && share.remaining;

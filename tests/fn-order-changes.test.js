@@ -38,4 +38,8 @@ const restored = orderOps(api, cancelled, late, 'event', at, true);
 assert.equal(restored.length, 2);
 assert.equal(restored[0][2].deleted, true);
 assert.ok(restored[1][1].endsWith('/fn-event-r20261129'));
+const tomorrow = { ...booking, id: 'event', date: M.addDays(day, 1) };
+const receipt = { fid: tomorrow.id, date: tomorrow.date, day, ordered: true, stock: M.orderStock(tomorrow), at };
+assert.deepEqual(Array.from(M.soon([tomorrow], at, { ['stock_event_' + day]: receipt }), x => x.kind), ['tomorrow'],
+  'confirming the stock leaves tomorrow’s service reminder for the same booking');
 console.log('Platter edits refresh the reminder or raise a late change. Notes, cancellation and restoration keep their own behaviour.');

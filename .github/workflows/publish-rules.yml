@@ -181,6 +181,13 @@ jobs:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
           KITCHEN_PIN: ${{ secrets.KITCHEN_PIN }}
         run: node transfer-index.mjs
+      - name: Carry confirmed function orders into today's reminders
+        if: github.event_name != 'workflow_dispatch' || inputs.mode == 'publish'
+        working-directory: scripts
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          KITCHEN_PIN: ${{ secrets.KITCHEN_PIN }}
+        run: node function-order-receipts.mjs
       # PLATFORM_ID (24 Nov 2026, docs/venues.md): the platform owner's profile at this venue, written to config/platform
       # (empty at Leichhardt, where that record must not exist). Checked before any read; never printed.
       - name: Preview, verify or prepare canonical access

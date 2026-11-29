@@ -83,3 +83,12 @@ jobs:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
           KITCHEN_PIN: ${{ secrets.KITCHEN_PIN }}
         run: node match-live-prep.mjs
+      - name: Reconcile function orders from older installed books
+        if: ${{ !cancelled() && !inputs.prep_chart_only && steps.guard.outcome == 'success' && steps.install.outcome == 'success' }}
+        working-directory: scripts
+        env:
+          VENUE: ${{ matrix.venue.id }}
+          VENUE_PROJECT: ${{ vars.VENUE_PROJECT }}
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          KITCHEN_PIN: ${{ secrets.KITCHEN_PIN }}
+        run: node function-order-receipts.mjs
