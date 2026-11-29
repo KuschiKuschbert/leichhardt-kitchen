@@ -120,10 +120,29 @@ async function run() {
     assert.equal((await snapshot(late, 'waste')).revision, '');
     assert.match(await openForm(late, 'waste'), /Wastage date has ended/);
     await late.context().close();
+    const earlyKey = prefix + 'days/' + day + '/items/morning';
+    const evening = await L.open(browser, '#/prep', {...options, extra: {...source, [earlyKey]: {
+      text:'Portion lemons', station:'Grill', qty:'', addedById:'ann', addedAt:at - 6 * 3600000, done:false, deleted:false
+    }}});
+    await L.waitFor(evening, () => LK_PREP.kitchenAccess() && LK_PREP.state.itemsState === 'ok' && LK_PREP.state.lists);
+    assert.equal(await openForm(evening, 'prep'), '');
+    await evening.locator('#p-text').fill('Portion lemons');
+    await evening.evaluate(() => LK_PREP.nightBooks.leave(true));
+    await evening.locator('.p-sheet .nb-addbtn').click();
+    await L.waitFor(evening, () => Object.values(__fake.dump()).some(x => x.text === 'Portion lemons' && x.dupOk === true));
+    assert.equal(await evening.evaluate(path => __fake.dump()[path].deleted, earlyKey), false);
+    await evening.context().close();
     const admin = await L.open(browser, '#/orders', {admin: true, extra: {[cfg]: source[cfg]}, clock: at});
     await L.waitFor(admin, () => LK_PREP.ownerHere());
     assert.equal(await openForm(admin, 'prep'), '');
     await admin.locator('#p-text').fill('Roast carrots');
+    // The station releases the trip while the ordinary book keeps the draft and its destination.
+    await admin.evaluate(path => {
+      LK_PREP.nightBooks.leave(true);
+      __fake.write(path, {...__fake.dump()[path], nightCloseEnabled:false});
+      window.dispatchEvent(new Event('lk-night-render'));
+    }, cfg);
+    await L.waitFor(admin, target => LK_PREP.nightCloseOff() && LK_PREP.state.date === target, next);
     await admin.locator('.p-sheet .nb-addbtn').click();
     await L.waitFor(admin, target => Object.entries(__fake.dump()).some(([key, x]) => key.includes('/days/' + target + '/items/') && x.plan === target && x.station === 'Grill' && x.text === 'Roast carrots'), next);
     await admin.context().close();
