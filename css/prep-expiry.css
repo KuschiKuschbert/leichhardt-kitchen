@@ -61,6 +61,13 @@
   .px-btn.nb-btn { padding-inline: .35rem; }
   .px-sheet { max-height: 94dvh; margin-block: auto 0; }
 }
+.nb-quick-item {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
+  min-height: 44px; max-width: 100%; padding: .28rem .65rem; gap: 1px;
+  text-align: left; line-height: 1.2; white-space: normal; overflow-wrap: anywhere;
+}
+.nb-quick-item .nb-us { margin: 0; font-weight: 400; }
+.nb-quick-item .nb-uq { font-size: .875em; }
 /* Handy sits beside today's notebook at 900px. Only the suggestions scroll inside their card. */
 @media screen and (min-width: 900px) {
   .nb-side .nb-quick, .px-side-card {
@@ -68,12 +75,25 @@
     border-radius: var(--r-act); background: var(--surface-paper);
   }
   .nb-side .nb-quick { padding: .6rem .7rem; }
-  .nb-side .nb-quick .nb-sh { margin: 0 0 .25rem; }
+  .nb-quick-head { display: flex; align-items: center; flex-wrap: wrap; gap: .2rem .8rem; margin-bottom: .2rem; }
+  .nb-side .nb-quick .nb-sh, .nb-quick-head .nb-sd { margin: 0; }
+  .nb-quick-head .nb-sd { margin-inline-start: auto; }
+  .nb-quick-head .search { height: 44px; min-width: 0; font-size: .875rem; padding-inline: .6rem; }
+  .nb-quick-head .ux-search { flex: 1 1 10rem; }
   .nb-side .nb-quick .nb-usual {
     max-height: clamp(5.5rem, 18vh, 11rem); overflow-y: auto; overscroll-behavior-y: contain;
-    align-content: flex-start; padding: 3px; scrollbar-gutter: stable;
+    display: grid; gap: 0; align-content: start; padding: 3px; scrollbar-gutter: stable;
   }
-  .nb-side .nb-quick .chip { min-height: 44px; max-width: 100%; overflow-wrap: anywhere; }
+  .nb-quick .nb-quick-item {
+    position: relative; width: 100%; border: 0; border-top: 1px solid var(--line);
+    border-radius: 0; background: transparent; padding-inline: .25rem 1.5rem;
+  }
+  .nb-quick .nb-quick-item::after {
+    content: '+' / ''; position: absolute; inset-inline-end: .35rem;
+    color: var(--muted); font-size: 1.15em;
+  }
+  .nb-quick .nb-quick-item[hidden] { display: none; }
+  .nb-quick .nb-quick-empty { margin: .35rem .25rem; }
   .px-side-list { margin: 0; padding: 0; list-style: none; }
   .px-side-list > .px-line { border-bottom: 0; }
   .px-side-card .px-shift { margin: 0; border-bottom: 1px solid var(--line); }

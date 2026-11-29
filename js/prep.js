@@ -4254,9 +4254,30 @@
     try { new PerformanceObserver(function (l) { l.getEntries().forEach(function (e) { if (e.interactionId && e.duration > worst) worst = e.duration; }); }).observe({ type: 'event', durationThreshold: 16, buffered: true }); } catch (e) {}
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden' && worst) { pfAdd('tap', worst, TAP_B); worst = 0; } });
   })();
+  var quickFindVisit = 0, quickFindOwner = '';
+  function quickFindHTML() {
+    var previous = S.root.querySelector('[data-k="p-quick-find"]');
+    var owner = stableIdentity() + '|' + accessEpoch + '|' + S.date;
+    var continuing = previous && quickFindOwner === owner;
+    var query = continuing ? previous.dataset.committedQuery || '' : '';
+    if (S.quick.length <= 12 && !query) return '';
+    // A fresh field ID gives the shared search a fresh draft on return, day change or handover.
+    if (!continuing) quickFindVisit++;
+    quickFindOwner = owner;
+    return '<input type="search" class="search" id="p-quick-find-' + quickFindVisit + '" data-k="p-quick-find" ' +
+      'aria-label="Find a Quick add item or section" placeholder="Find item or section" autocomplete="off" maxlength="160" value="' + esc(query) + '">';
+  }
+  function filterQuickAdd(field, query) {
+    var card = field.closest('.nb-quick'), term = query.trim().toLowerCase(), matches = 0;
+    card.querySelectorAll('[data-p="quick"]').forEach(function (button) {
+      button.hidden = !!term && button.textContent.toLowerCase().indexOf(term) < 0;
+      if (!button.hidden) matches++;
+    });
+    card.querySelector('.nb-quick-empty').hidden = matches > 0;
+  }
   function quickAdd(i) {
     var x = (S.quick || [])[i];
-    if (!x || !can('add')) return;
+    if (!x || !can('add') || S.itemsState !== 'ok' || S.date !== dayNow()) return;
     sg('quick', 't');
     oneTap(x.text, mySec() || x.section);
   }
@@ -6953,25 +6974,40 @@
     today2.forEach(function (x) { shownK[x.id] = 1; });
     var regs = S.learned.filter(function (x) { return isRegular(x) && !have[x.id] && !shownK[x.id] && x.text; }).sort(function (a, b) { return (b.uses || 0) - (a.uses || 0); }).slice(0, 14);
     S.quick = [];
-    function chip(text, sec, note) { var uq = usualQty(text); S.quick.push({ text: text, section: sec }); return '<button type="button" class="chip sq" data-p="quick" data-i="' + (S.quick.length - 1) + '">' + esc(text) + (uq ? ' <span class="nb-uq">' + esc(uq) + '</span>' : '') + ' <span class="nb-us">' + esc(note) + '</span></button>'; }
-    var chips = can('add') && onToday && !off ? due.map(function (x) { return chip(x.text, x.sec, (x.gap === 1 ? 'daily' : 'every ' + x.gap + ' days') + ', last ' + parseYmd(x.last).toLocaleDateString('en-AU', { weekday: 'short' })); })
+    var mySection = mySec();
+    function chip(text, sec, note) {
+      var uq = usualQty(text);
+      S.quick.push({ text: text, section: sec });
+      return '<button type="button" class="chip sq nb-quick-item" data-p="quick" data-i="' + (S.quick.length - 1) + '">' +
+        '<span>' + esc(text) + (uq ? ' <span class="nb-uq">' + esc(uq) + '</span>' : '') + '</span> ' +
+        '<span class="nb-us">' + esc(mySection || sec || 'General') + ' · ' + esc(note) + '</span></button>';
+    }
+    var chips = can('add') && onToday && S.itemsState === 'ok' ? due.map(function (x) { return chip(x.text, x.sec, 'Due today · ' + (x.gap === 1 ? 'daily' : 'every ' + x.gap + ' days') + ', last ' + parseYmd(x.last).toLocaleDateString('en-AU', { weekday: 'short' })); })
       .concat(today2.map(function (x) { return chip(x.text, bestSection(x), ((x.dow || {})[dn] || 0) + ' ' + dname + 's'); }))
-      .concat(regs.map(function (x) { return chip(x.text, bestSection(x), x.uses + 'x'); })).join('') : '';
+      .concat(regs.map(function (x) { return chip(x.text, bestSection(x), x.uses + ' uses'); })).join('') : '';
     S.quickChips = chips;
     if (chips) sg('quick', 's');
-    // on phones and tablets the same chips are in the add box (.nb-qadd), so this copy shows on big screens only (.nb-quick)
-    var quick = chips ? '<section class="nb-quick" aria-label="Quick add"><h3 class="nb-sh">Quick add</h3><p class="nb-sd">Due today, usual for a ' + esc(dname) + ' and regulars. Tap to add.</p><div class="nb-usual">' + chips + '</div></section>' : '';
+    // Narrow screens use the same suggestions in Add a line. Only a long desktop list gets a find box.
+    var findQuick = desktop && chips ? quickFindHTML() : '';
+    var quick = chips ? '<section class="nb-quick" aria-label="Quick add"><div class="nb-quick-head"><h3 class="nb-sh">Quick add</h3>' +
+      (findQuick || '<span class="nb-sd">Tap to add</span>') + '</div><div class="nb-usual">' + chips +
+      (findQuick ? '<p class="nb-sd nb-quick-empty" role="status" hidden>No matching suggestions.</p>' : '') + '</div></section>' : '';
     var pc = canBrowse() && S.date === dayNow() && S.past ? pace() : null;
     var paceHTML = pc ? '<div class="nb-pace' + (pc.today + 0.1 < pc.usual ? ' is-behind' : '') + '"><span class="nb-sl">Pace</span><p><strong>' + Math.round(pc.today * 100) + '%</strong> ticked now (' + pc.done + ' of ' + pc.n + '). By ' + clock(now()) + ' it is usually <strong>' + Math.round(pc.usual * 100) + '%</strong>' + (pc.sameDay ? ' on a ' + esc(dname) : '') + '.</p><span class="nb-sw">' + (pc.today + 0.1 < pc.usual ? 'Behind the usual pace. Check who needs a hand.' : 'On pace.') + ' Only the head chef and sous chefs see this.</span></div>' : '';
     var stuck = canBrowse() && S.date === dayNow() ? live.filter(function (x) { return !x.done && rolledN(x) >= 3; }) : [];
     var stuckHTML = stuck.length ? '<h3 class="nb-sh">Stuck lines</h3><p class="nb-sd">Rolled over 3 or more times. Mark it urgent with ! on its line, split it into smaller jobs, or remove it if it is not needed.</p><ul class="nb-stuck">' + stuck.map(function (x) {
       return '<li><span>' + esc(x.text) + ' <span class="nb-us">x' + rolledN(x) + '</span></span>' + (can('del') ? '<button type="button" class="p-x lk-del" data-p="del" data-id="' + esc(x.id) + '" data-d="' + esc(S.date) + '">Remove</button>' : '') + '</li>';
     }).join('') + '</ul>' : '';
-    var dl = live.filter(function (x) { return x.done; }).sort(function (a, b) { return (b.doneAt || 0) - (a.doneAt || 0); });
-    var donebox = '<h3 class="nb-sh" id="nb-donebox">' + (onToday ? 'Done today' : 'Done on ' + esc(dayShort(S.date))) + (off ? '' : ' (' + dl.length + ')') + '</h3>' +
-      (off ? '<p class="nb-sd" role="status">' + (onToday ? 'No signal. Lines ticked today show when the phone is back online.' : 'No signal. Ticked lines show when the phone is back online.') + '</p>' : '') + (dl.length ? '<ul class="nb-done">' + dl.map(function (x) {
+    var known = S.itemsState === 'ok';
+    var dl = (known || off ? live : []).filter(function (x) { return x.done; }).sort(function (a, b) { return (b.doneAt || 0) - (a.doneAt || 0); });
+    var historyNote = off ? (onToday ? 'No signal. Lines ticked today show when the phone is back online.' : 'No signal. Ticked lines show when the phone is back online.') :
+      known ? '' : S.itemsState === 'error' ? 'Could not load ticked lines.' : 'Loading ticked lines...';
+    var donebox = '<section class="nb-history' + (onToday ? ' is-today' : '') + '"><div class="nb-history-head"><h3 class="nb-sh" id="nb-donebox">' +
+      (onToday ? 'Done today' : 'Done on ' + esc(dayShort(S.date))) + (known ? ' (' + dl.length + ')' : '') + '</h3>' +
+      (onToday && dl.length > 2 ? '<span class="nb-history-hint">Scroll for earlier ticks</span>' : '') + '</div>' +
+      (historyNote ? '<p class="nb-sd" role="status">' + historyNote + '</p>' : '') + (dl.length ? '<ul class="nb-done" id="nb-history-list" data-k="prep-history" aria-labelledby="nb-donebox" tabindex="0">' + dl.map(function (x) {
       return '<li data-ln="' + esc(S.date + '/' + x.id) + '"><span class="nb-dt">' + (x.doneAt ? clock(x.doneAt) : '') + '</span><span class="nb-dx">' + esc(x.text) + (x.qty ? ' <em>' + esc(x.qty) + '</em>' : '') + unsentMark(x) + '</span><span class="nb-dw" title="' + esc('Recorded by ' + (x.doneBy || '')) + '">' + esc(preparedWorker(x).name) + '</span>' + (can('tick') && canUntick(x) ? '<button type="button" class="p-x nb-undo" data-p="tick" data-id="' + esc(x.id) + '" data-d="' + esc(S.date) + '" aria-label="' + esc('Undo the tick on ' + x.text) + '">Undo</button>' : '') + '</li>';
-    }).join('') + '</ul>' : off ? '' : '<p class="nb-sd">' + (onToday ? 'Nothing ticked yet.' : 'Nothing was ticked.') + '</p>');
+    }).join('') + '</ul>' : '') + '</section>';
     var checks = desktop && pxUI() && pxUI().row(pxUI().section(), true);
     var card = checks ? '<section class="px-side-card" aria-label="Expiry check for ' + esc(pxUI().section()) + '">' +
       shiftNudge + '<ul class="px-side-list">' + checks + '</ul></section>' : '';
@@ -9252,10 +9288,18 @@
     if (key && /^fno-/.test(ae.getAttribute('data-p') || '')) key = '';   // a booking share has a button key, not an input key
     if (key && ae.classList.contains('pin-auto') && !canFocusPin()) key = '';
     var btnSel = !key && ae && S.root.contains(ae) && ae.getAttribute && ae.getAttribute('data-p') ? guestSel(ae) : '', tickAt = -1;
+    var focusedOffer = btnSel && ae.dataset.p === 'quick' && S.quick[+ae.dataset.i];
     if (btnSel && ae.getAttribute('data-p') === 'tick') tickAt = Array.prototype.indexOf.call(S.root.querySelectorAll('.nb-box[data-p="tick"]'), ae);
     if (key && ae.selectionStart != null) { try { start = ae.selectionStart; end = ae.selectionEnd; } catch (e) {} }
     var bodyEl = S.root.querySelector('.nb-body'), keepScroll = bodyEl ? S.root.querySelectorAll('.nb-body') : null, scrolls = [];
     var previousPerson = S.name === 'admin' && S.root.querySelector('.pp-editor'), previousY = window.scrollY, previousEditorY = previousPerson ? previousPerson.scrollTop : 0;
+    // Keep an older tick in view when another cook finishes a line above it.
+    var history = S.name === 'prep' && S.root.querySelector('#nb-history-list'), tickAnchor, tickOffset;
+    var historyY = history && history.scrollTop;
+    if (historyY) {
+      tickAnchor = Array.prototype.find.call(history.children, function (row) { return row.offsetTop + row.offsetHeight > historyY; });
+      if (tickAnchor) tickOffset = tickAnchor.offsetTop - historyY;
+    }
     if (keepScroll) Array.prototype.forEach.call(keepScroll, function (b) { scrolls.push(b.scrollTop); });
     var quickList = S.name === 'prep' && S.root.querySelector('.nb-quick .nb-usual');
     var quickY = quickList && quickList.scrollTop;
@@ -9274,17 +9318,39 @@
     S.root.classList.toggle('is-book', S.name === 'prep' && !!S.root.querySelector('.nb'));
     document.documentElement.classList.toggle('sheet-open', !!S.root.querySelector('.sheet') || !!ptPop);
     if (scrolls.length) Array.prototype.forEach.call(S.root.querySelectorAll('.nb-body'), function (b, i) { if (scrolls[i] != null) b.scrollTop = scrolls[i]; });
+    var quickFind = S.name === 'prep' && S.root.querySelector('[data-k="p-quick-find"]');
+    if (quickFind && quickFind.value) filterQuickAdd(quickFind, quickFind.value);
     if (quickY) {
       quickList = S.root.querySelector('.nb-quick .nb-usual');
       if (quickList) quickList.scrollTop = quickY;
+    }
+    if (tickAnchor && tickAnchor.dataset.ln.startsWith(S.date + '/')) {
+      history = S.root.querySelector('#nb-history-list');
+      if (history) {
+        var sameTick = history.querySelector('[data-ln="' + CSS.escape(tickAnchor.dataset.ln) + '"]');
+        history.scrollTop = sameTick ? sameTick.offsetTop - tickOffset : historyY;
+      }
     }
     if (window.LK_UX) window.LK_UX.enhance(S.root);
     if (teamHere()) tmRestoreView();
     if (key) { var el = S.root.querySelector('[data-k="' + key + '"]'); if (el && el._uxTrigger) el = el._uxTrigger; if (el) { if (window.LK_UX && window.LK_UX.restoreFocus) window.LK_UX.restoreFocus(el); else el.focus({ preventScroll: true }); if (start != null && el.setSelectionRange) { try { el.setSelectionRange(start, end); } catch (e) {} } } }
     else if (btnSel) {
       var back = ae.classList.contains('a-find') ? fdTrigger() : S.root.querySelector(btnSel);
+      if (focusedOffer) {
+        // Adding an offer or refreshing its rank changes data-i. Follow the same item in its visible list.
+        var inSheet = !!ae.closest('.nb-qadd'), group = S.root.querySelector(inSheet ? '.nb-qadd' : '.nb-quick');
+        back = null;
+        if (group && group.getClientRects().length) {
+          var choices = group.querySelectorAll('[data-p="quick"]:not([hidden])');
+          back = Array.prototype.find.call(choices, function (b) { return S.quick[+b.dataset.i].text === focusedOffer.text; }) ||
+            group.querySelector('[data-k="p-quick-find"]') || choices[0];
+        }
+        if (!back) back = S.root.querySelector(inSheet ? '#p-text' : '[data-p="write"]');
+      }
       if (!back && tickAt >= 0) { var ticks2 = S.root.querySelectorAll('.nb-box[data-p="tick"]:not([disabled])'); back = ticks2[Math.min(tickAt, ticks2.length - 1)]; }
-      if (back) back.focus({ preventScroll: true }); else focusPin();
+      if (back && focusedOffer && back.dataset.k === 'p-quick-find' && window.LK_UX) window.LK_UX.restoreFocus(back);
+      else if (back) back.focus({ preventScroll: true });
+      else focusPin();
     }
     else focusPin();
     if (panelHere()) { adminJumps(); if (S.name === 'admin') kRowInView(); uploadFocusReady(); }
@@ -16094,7 +16160,12 @@ if (list.length) sg('oreg', 's');
     if (a === 'oqset') { S.oqty = el.getAttribute('data-v') || ''; if (S.otext.trim()) addOrder(); else { draw(); var to = S.root.querySelector('[data-k="o-text"]'); if (to) to.focus(); } return; }
     if (a === 'qset') { S.qty = el.getAttribute('data-v') || ''; if (S.text.trim()) addTyped(); else { draw(); var tq = S.root.querySelector('[data-k="p-text"]'); if (tq) tq.focus(); } return; }
     if (a === 'goto') { gotoRow(id); return; }
-    if (a === 'donejump') { var dj = S.root.querySelector('#nb-donebox'); if (dj) dj.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+    if (a === 'donejump') {
+      var dj = S.root.querySelector('#nb-donebox'), ticks = S.root.querySelector('#nb-history-list');
+      if (ticks) { ticks.scrollTop = 0; ticks.focus({ preventScroll: true }); }
+      if (dj) dj.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+      return;
+    }
     // Add a line (3 Nov 2026, work pages redesign A): the add form opens as a sheet, like Log waste
     if (a === 'write') { wSheetOpen('plog'); return; }
     if (a === 'learn-hide') { hideLearned(id, el.getAttribute('data-hide') === '1'); return; }
@@ -16231,6 +16302,11 @@ if (list.length) sg('oreg', 's');
     var el = e.target, k = el.getAttribute && el.getAttribute('data-k');
     if (!S.root || !S.root.contains(el)) return;
     clearReturnArm();
+    if (k === 'p-quick-find') {
+      filterQuickAdd(el, el.value);
+      el.closest('.nb-quick').querySelector('.nb-usual').scrollTop = 0;
+      return;
+    }
     if (k === 'uploads-time') { uploadField(k, el); return; }
     if (k === 'tm-q') {
       tmFind = String(el.value || '').slice(0, 100);

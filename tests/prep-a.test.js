@@ -63,9 +63,32 @@ extra[fsKey(['days', today, 'items', 'stuck1'])] = { text: 'Cure salmon', statio
   ok(p.errors.length === 0, 'tonight: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 
-  // laptop: the button sits in the page header, the sheet in the middle
+  const finished = {};
+  for (let i = 0; i < 12; i++) {
+    finished[fsKey(['days', today, 'items', 'finished' + i])] = { text: 'Roast veg batch ' + i, station: 'Pans', qty: '2 trays',
+      done: true, doneBy: 'Ann', doneById: 'ann', doneAt: L.NOW - (i + 1) * 60000, deleted: false };
+  }
+  // Tablet and laptop: a short history with all ticks and the usual Undo still reachable.
   for (const [w, h] of [[768, 1024], [1280, 900]]) {
-    p = await L.open(b, '#/prep', { who: 'sam', width: w, height: h, wait: 1600 });
+    p = await L.open(b, '#/prep', { who: 'sam', extra: finished, width: w, height: h, wait: 1600 });
+    await L.waitFor(p, () => document.querySelectorAll('#nb-history-list li').length === 12);
+    const history = p.locator('#nb-history-list');
+    ok(await history.evaluate(el => el.clientHeight <= 106 && el.scrollHeight > el.clientHeight && el.firstElementChild.innerText.includes('Roast veg batch 0')), w + ' px: latest ticks fit in a short scrollable list');
+    const old = history.locator('[data-ln$="/finished8"]');
+    const offset = () => old.evaluate(el => el.offsetTop - el.parentElement.scrollTop);
+    await old.evaluate(el => { el.parentElement.scrollTop = el.offsetTop + 4; });
+    const before = await offset();
+    const added = fsKey(['days', today, 'items', 'newest']);
+    await p.evaluate(([key, row]) => __fake.write(key, row), [added, { ...Object.values(finished)[0], text: 'Dress slaw', doneAt: L.NOW }]);
+    await L.waitFor(p, () => document.querySelector('#nb-history-list li')?.innerText.includes('Dress slaw'));
+    ok(Math.abs(await offset() - before) <= 1, w + ' px: another cook finishing a job keeps the older tick in place');
+    await p.getByRole('button', { name: 'Undo the tick on Roast veg batch 8' }).click();
+    await L.waitFor(p, () => !document.querySelector('#nb-history-list [data-ln$="/finished8"]'));
+    ok(await p.locator('#nbr-finished8 .nb-box').getAttribute('aria-pressed') === 'false', w + ' px: Undo on an earlier tick returns the job to Prep');
+    const nextOffset = await history.locator('[data-ln$="/finished9"]').evaluate(el => el.offsetTop - el.parentElement.scrollTop);
+    ok(Math.abs(nextOffset) < 44, w + ' px: undoing the top visible tick keeps its older neighbour in view');
+    await p.click('[data-p="donejump"]');
+    ok(await history.evaluate(el => !el.scrollTop && el === document.activeElement), w + ' px: the progress count focuses the newest tick in one tap');
     const inHead = await p.evaluate(() => !!document.querySelector('.nb-ph .nb-addline') && getComputedStyle(document.querySelector('.nb-addline')).position !== 'fixed');
     await L.pLog(p);
     const fits = await p.evaluate(() => { const s = document.querySelector('.p-sheet').getBoundingClientRect(); return s.left >= 0 && s.right <= innerWidth && s.top >= 0 && s.bottom <= innerHeight; });

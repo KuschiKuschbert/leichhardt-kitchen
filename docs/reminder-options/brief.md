@@ -58,6 +58,21 @@ The Service Council quick check used the existing notebook surfaces, section cou
 
 In the real notebook with synthetic stock, 26 suggestions occupied 1,344 px before the change. On the 1280 × 900 laptop they now scroll within 162 px. Fully visible unfinished jobs increased from eight to nine at 1280 px and from twelve to thirteen at 1920 px. At 390 px the list showed six both ways. Resizing with a tub selected kept the same check, keyboard focus and section subscription. [Desktop screenshot with Quick add and two due tubs](expiry-check-desktop.png)
 
+### Done today and Quick add
+
+The head chef asked for less space for completed jobs ahead of the first expiry checks. The Service Council quick check favoured keeping the latest ticks visible. Scroll inside Done today for an earlier job or its Undo. The progress count takes the cook directly to the latest tick. Quick add shows what a tap will write, including the usual amount and destination section. When the desktop card has more than 12 suggestions, its heading includes Find item or section.
+
+In the implemented notebook, 12 finished jobs and 26 suggestions occupied 322 px from the Done today heading to Quick add at both desktop widths on base `39a4b98d`. The same span now takes 135 px. On the laptop, the section’s entire Expiry check fits inside Handy. If Closing soon also appears, the cook needs a short scroll on the laptop. The section screen fits the check in both cases. Earlier completed jobs take more scrolling inside the shorter list. [Laptop screenshot with a due check](compact-prep-handy.png)
+
+| Screen | Fully visible unfinished jobs, before and after | Taps to add a suggested job, before and after |
+| --- | --- | --- |
+| 390 × 844 phone | 5 | 2, including Add a line |
+| 768 × 1024 tablet | 10 | 2, including Add a line |
+| 1280 × 900 laptop | 8 | 1 |
+| 1920 × 1080 touch section screen | 11 | 1 |
+
+These measurements used the browser test kitchen, a Pans section shift, default text size and a due batch. The short history uses the book’s normal paper and muted ink. The due batch keeps the stronger section cue. Things 3 informed the size of the history, and Todoist informed showing the add defaults before a tap. Browser checks covered scrolling to older ticks during a live update, Undo, returning focus from the progress count, the displayed Quick add destination and the section check. This was a role-based review with synthetic data.
+
 ### Storage and release
 
 The venue flag enables this chart at Leichhardt. Each kitchen stores its batches under its private `expiryBatches` collection. A batch ID includes its Prep day, source line ID and tick time. Undo and later re-ticks keep completed stock outcomes and measured wastage attached to their original tub. Label details, stock checks and Wastage use revision checks to reject stale actions. A queued disposal retains its original day and stays pending until acknowledged. Planning against another cook’s live jobs needs a connection.

@@ -979,6 +979,18 @@ html .a-table input[type=checkbox], html .a-check input[type=checkbox] { width: 
 .nb-dw { opacity: .65; font-size: .82rem; }
 .nb-undo { min-height: 32px; padding: 0 .6rem; align-self: center; }
 
+/* In Handy the recent ticks sit on the paper, above Quick add and the section's stock check. */
+.nb-history { margin: .6rem 0; }
+.nb-history-head { display: flex; align-items: baseline; justify-content: space-between; gap: .25rem .7rem; flex-wrap: wrap; }
+.nb-history .nb-sh { margin: 0; color: var(--muted); letter-spacing: .025em; text-transform: none; }
+.nb-history-hint { font-size: .8125rem; color: var(--muted); }
+.nb-history .nb-done { position: relative; margin: .2rem 0 0; border: 0; border-block: 1px solid var(--line); border-radius: 0; background: transparent; }
+.nb-history.is-today .nb-done { max-height: 6.25rem; }
+.nb-history .nb-done li { min-height: 2.75rem; padding: 0 .2rem; gap: .4rem; align-items: center; grid-template-columns: auto minmax(0, 1fr) fit-content(24%) auto; overflow-wrap: anywhere; }
+.nb-history .nb-dt, .nb-history .nb-dw, .nb-history .nb-dx em { color: var(--muted); opacity: 1; }
+.nb-history .nb-undo { min-width: 44px; }
+.nb-history .nb-done:focus-visible { outline-offset: -2px; }
+
 /* Closing soon, Pace and the waste review note on the prep list */
 .nb-flag { margin: 0 0 12px; padding: 8px 10px 10px; border: 2px solid var(--ink); border-radius: 8px; background: #FFFEFA; }
 .nb-flag { border-color: var(--accent-ink); background: #FFF6EF; }
