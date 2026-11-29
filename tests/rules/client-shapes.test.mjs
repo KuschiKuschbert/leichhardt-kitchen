@@ -286,6 +286,17 @@ row('Combined function order: a chef saves one booking share in the shared order
     tx.set(ref, { by: w, at: Date.now(), rev: current.exists() ? current.data().rev + 1 : 1,
       coverage: { 'i_party%20pies%7Cpieces': { name: 'Party pies', u: 'pieces', read: true, ranged: false, n: 20, lo: 20, sig: '' } } });
   }) });
+row('Function banner: a chef publishes the verified stock row on the functions feed', { ok: CHEFS, asks: CHEFS,
+  prep: r => {
+    const id = 'reminder-' + r, f = fnRec(id, { date: TMW });
+    return put({ ['functions/' + id]: f, [`orders/${TODAY}/lines/fn-${id}`]: {
+      ...f.effects.order, addedAt: NOW - 100, orderedAt: NOW, ordered: true, by: 'sam' } });
+  },
+  run: (db, w, r) => {
+    const fid = 'reminder-' + r;
+    return W(r, [['set', `fnsent/stock_${fid}_${TODAY}`, { fid, day: TODAY, date: TMW, line: 'fn-' + fid,
+      stock: { pizza: 2 }, ordered: true, at: NOW }]]);
+  } });
 row('js/prep.js loadOrdHist(), ordRoll(), loadOrdStats(): a past day\'s order lines', { ok: KITCHEN, asks: KITCHEN, run: db => getDocs(C(db, `orders/${PAST}/lines`)) });
 row('js/prep.js loadOrdLearned(): summary/ordlearned get', { ok: KITCHEN, asks: KITCHEN, run: db => getDoc(D(db, 'summary/ordlearned')) });
 row('js/prep.js loadOrdLearned(): ordlearned, the 300 most used (summary missing or old)', { ok: KITCHEN, asks: KITCHEN, run: db => getDocs(query(C(db, 'ordlearned'), orderBy('uses', 'desc'), limit(300))) });
@@ -962,7 +973,7 @@ row('js/fnedit.js save(): change a confirmed function (2 platters to 3)', { ok: 
     [`orders/${TODAY}/lines/fn-${id}`]: Object.assign(oline(id), { deleted: false, addedBy: 'Fay', addedById: 'fay', addedAt: NOW - 3 * DAY, by: 'fay' }) }); },
   run: async (db, w, r) => { const id = 'e' + FN(r), before = await serverRec('functions/' + id), t = Date.now(), what = 'Pizza Platter 2 to 3', who = NAME[r] || 'Head chef';
     const f = Object.assign(JSON.parse(JSON.stringify(before)), { v: before.v + 1, upd: t, by: w });
-    f.lines[0].qty = 3; f.lines[0].u = [0, 0, 0]; f.chg = [{ at: t, by: w, what }].concat(before.chg || []).slice(0, 8);
+    f.stockAt = t; f.lines[0].qty = 3; f.lines[0].u = [0, 0, 0]; f.chg = [{ at: t, by: w, what }].concat(before.chg || []).slice(0, 8);
     f.effects = functionModel.effects(f, id);
     return W(r, [['set', 'functions/' + id, f], ['set', `functions/${id}/hist/${before.v}`, { was: before, at: t, what }],
       ['set', `days/${TODAY}/items/fn-${id}-pizza`, Object.assign(functionModel.prepBody(f, f.lines[0], id), { deleted: false, addedBy: who, addedById: w, addedAt: t }), true],

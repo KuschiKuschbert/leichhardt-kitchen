@@ -119,7 +119,9 @@ async function openCard(p) {
     ok(await share(pies, 'early').count() === 1 && await share(pies, 'later').count() === 1 &&
       datedLunches.every(date => breakdown.includes('Garden lunch · ' + date)), 'the two same-named lunches have separate dated shares');
     await share(pies, 'early').click();
-    await L.waitFor(p, () => /70 pieces/.test(document.querySelector('.fno-order')?.textContent || ''));
+    await L.waitFor(p, () => /^70 pieces/.test(document.querySelector(
+      '.fno-item:has([data-p="fno-split"][aria-label$="quantities for Party pies"]) .fno-amount'
+    )?.textContent || ''));
     ok(/^70 pieces/.test(await value(pies)), 'ordering the overdue lunch’s 20 leaves 70 pies');
     const reqPath = key(['orders', today, 'lines', 'a2']);
     ok(await p.evaluate(k => !window.__fake.dump()[k].ordered, reqPath), 'the box on the regular list remains open');
@@ -192,6 +194,56 @@ async function openCard(p) {
     await L.waitFor(p, () => [...document.querySelectorAll('.fno-item')].some(el =>
       /Party pies/.test(el.textContent) && /10 pieces/.test(el.querySelector('.fno-amount')?.textContent || '')));
     ok(/^10 pieces/.test(await value(pies)), 'increasing two Aussie platters to three after buying 20 pies asks for the extra 10');
+  });
+
+  await step('a larger tracked booking after its first purchase', async () => {
+    const original = fn({ name: 'Club lunch', date: plus(2), od: today, lines: [ln('aussie-platter', 2)] });
+    p = await L.open(b, '#/orders', { who: 'sam', extra: extra({ fns: { club: original } }) });
+    const orderPath = key(['orders', today, 'lines', 'fn-club']);
+    const bookingPath = key(['functions', 'club']);
+    const historyPath = key(['fnorders', 'club']);
+    const receiptPath = key(['fnsent', 'stock_club_' + today]);
+    const finish = async () => {
+      await card(p).locator(action('bulk')).click();
+      await card(p).locator(action('confirm')).click();
+    };
+    await openCard(p);
+    await finish();
+    await L.waitFor(p, path => window.__fake.dump()[path]?.ordered === true, receiptPath);
+    const before = await p.evaluate(([order, history]) => {
+      const docs = window.__fake.dump();
+      return { orderedAt: docs[order].orderedAt, coverage: docs[history].coverage };
+    }, [orderPath, historyPath]);
+    const more = { ...original, v: 2, lines: [ln('aussie-platter', 3)], upd: before.orderedAt + 1 };
+    more.effects = M.effects(more, 'club');
+    await p.evaluate(({ booking, f, order, addedAt }) => {
+      window.__fake.write(booking, f);
+      const old = window.__fake.dump()[order];
+      window.__fake.write(order, { ...old, ...window.LK_FN.M.orderBody(f, 'club'), addedAt });
+    }, { booking: bookingPath, f: more, order: orderPath, addedAt: more.upd });
+    await L.waitFor(p, () => /^10 pieces/.test(document.querySelector(
+      '.fno-item:has([data-p="fno-split"][aria-label$="quantities for Party pies"]) .fno-amount'
+    )?.textContent || ''));
+    await p.locator('#fn-band .fn-t-order').waitFor();
+    await finish();
+    await L.waitFor(p, ({ order, receipt, old }) => {
+      const docs = window.__fake.dump();
+      return docs[order].orderedAt > old && docs[receipt]?.stock?.['aussie-platter'] === 3 && docs[receipt].ordered;
+    }, { order: orderPath, receipt: receiptPath, old: before.orderedAt });
+    await L.waitFor(p, () => !document.querySelector('#fn-band .fn-t-order'));
+    ok(await card(p).getByText(/All listed ingredients ordered/).isVisible(),
+      'finishing the larger booking refreshes its confirmation and clears the reminder');
+    await card(p).locator(action('undo')).first().click();
+    await L.waitFor(p, ({ order, history, receipt, before }) => {
+      const docs = window.__fake.dump();
+      const saved = docs[history]?.coverage || {};
+      return docs[order].orderedAt === before.orderedAt && docs[receipt]?.ordered === false &&
+        Object.keys(saved).length === Object.keys(before.coverage).length &&
+        Object.keys(saved).every(k => JSON.stringify(saved[k]) === JSON.stringify(before.coverage[k]));
+    }, { order: orderPath, history: historyPath, receipt: receiptPath, before });
+    await p.locator('#fn-band .fn-t-order').waitFor();
+    ok(/^10 pieces/.test(await value(item(p, 'Party pies'))),
+      'Undo restores the old order timestamp and bought quantities and reopens the reminder');
   });
 
   await step('progress read fails and recovers', async () => {

@@ -483,6 +483,13 @@ const fnc = x => Object.assign({ v: 1, effects: { prep: {}, order: {}, cancel: {
   rounds: [{ at: T0 + 1800000, note: '' }, { at: T0 + 3600000, note: '' }, { at: T0 + 5400000, note: '' }],
   notes: '', kc: '', kcBy: '', kcAt: 0, first: T0 + 1800000, last: T0 + 5400000, from: T0 - 18 * 3600000, until: T0 + 7200000, kq: 0,
   was: {}, chg: [], cBy: 'fay', cAt: 1, upd: 1 }, x || {});
+const stockEdit = (v, fields = {}) => fnc({ v, status: 'confirmed', upd: 20 + v, ...fields });
+await ok(W([['functions/stock-clock', stockEdit(1, { stockAt: 21 })]], { id: 'fay' }), true, 'functions: a stock change records its booking time');
+await ok(W([['functions/stock-clock', stockEdit(2, { loc: 'Garden', stockAt: 21 })]], { id: 'fay' }), true, 'functions: changing the location keeps the stock time');
+for (const stockAt of [20, 24, -1, '21']) {
+  await ok(W([['functions/stock-clock', stockEdit(3, { stockAt })]], { id: 'fay' }), false, 'functions: stock time must be an integer within the previous stock time and this save');
+}
+await ok(W([['functions/stock-clock', stockEdit(3)]], { id: 'fay' }), true, 'functions: an older booking editor can still save without stock time');
 await ok(W([['functions/f1', fnc()]], { id: 'fay' }), true, 'functions: a coordinator ticked for Manage functions saves a draft');
 await ok(W([['functions/f1', fnc()]], { id: 'fay' }), false, 'functions: the same first save again (a double tap) is refused, no second copy');
 await ok(W([['functions/f1', fnc({ v: 2, status: 'confirmed', confBy: 'fay', confAt: 2 })], ['functions/f1/hist/1', { was: fnc(), at: 2, what: 'Confirmed' }], ['fncontact/f1', { cname: 'Jo Smith', phone: '0400 000 000', email: 'jo@example.com', upd: 2 }]], { id: 'fay' }), true, 'functions: confirmed with its earlier version and contact in one batch');

@@ -1,5 +1,9 @@
 # Session map: which note to read, and every file
 
+## Function stock reminders
+
+29 November 2026. Orders confirms each booking's stock on the shared Functions service feed. Home and the work pages clear that booking's buying prompt. The venue job in `scripts/function-order-receipts.mjs` picks up ticks from older installed copies. [Audit, implementation and tests](fn-order-ingredients-options/brief.md#audit-of-the-order-today-reminder).
+
 ## Finding uploads from the private panels
 
 29 November 2026. Design review requested. The current app has five file choosers across four workspaces. The council compared Find, a sixth room and a Kitchen fold, then examined the combined entry beside the Kitchen heading. The head chef chose the compact File uploads control in the existing Kitchen room. The personal reminder is opt-in and uses Queensland time. [Proposal and council](weekly-sales-reminders-options/room-proposal.md), [actual app screenshots](weekly-sales-reminders-options/actual/index.md), [file and role inventory](weekly-sales-reminders-options/upload-inventory.md).

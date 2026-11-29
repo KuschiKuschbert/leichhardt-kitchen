@@ -24,6 +24,12 @@ The Videos group in Guides reads nothing: the videos' titles and steps travel in
 
 On 1 April only: one read per person per device (their own `fools/<1 April>_<staff id>`, from the server, on their first Home view that day) and one write per person (when their joke starts, with which joke it was). About 20 to 40 reads and 20 writes that day; none on any other day, no listener. The admin panel's April Fools row and its Preview read nothing. `docs/april-fools.md`.
 
+## Function stock confirmations
+
+On its order day, the last ingredient tick or a whole-booking check writes one service receipt in the chef's order transaction. Undo reopens it. Checking a booking also reads the other direct notice IDs and any additional rolled notices visible on today's list. Ordinary kitchen requests skip these reads. A changed receipt costs one document delivery per open Functions listener. At startup the existing service query includes receipts from yesterday onwards. [Function order](fn-order-ingredients-options/brief.md#audit-of-the-order-today-reminder)
+
+Rules publication and the existing ten-minute job reconcile older clients. A run with no due bookings costs one empty query read, about 144 reads per venue for a quiet day on the timer. On a due day, each page reads up to 64 booking documents, the direct and rolled function lines in their ID range, and one receipt per eligible booking. A repeat writes only differences. The job reads the dated stock lines without opening supplier history.
+
 ## Function sent, lines off, 14 November 2026
 
 [Function sent, lines off](fn-sent-tidy-options/brief.md): the phones decide from the functions and Sent listeners they already run, so no new listener and no read while a list shows. The slip on the phone that sends the last trip names what came off from the lists that phone holds, with no read (the service view reads nothing); when Orders is not loaded there it says "the Function stock line if it was not ordered". The 03:00 job reads the last 7 days' Sent ticks (one query), each function that has them, and four small queries a day from an all-sent function's day to today: about 8 to 36 reads a function a night, for 7 nights. It writes only the lines that come off, and stamps `config/main.pastEdit` when a past day changed (every phone's config listener hears it once).
