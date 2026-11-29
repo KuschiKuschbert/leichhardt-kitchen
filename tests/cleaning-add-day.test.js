@@ -58,17 +58,18 @@ let ON_HEIGHT = 0;
 (async () => {
   const b = await L.start();
   // the form at each width: tags under the days, weight, kind, the suggestion, the tonight line; Save carries the weight
+  const tuesday = L.NOW + ((2 - TODAY + 7) % 7) * DAY;
   for (const width of [390, 768, 1280]) {
-    const p = await open(b, width, base()), reads0 = await p.evaluate(() => window.__fake.reads.length);
+    const p = await open(b, width, base(), { clock: tuesday }), reads0 = await p.evaluate(() => window.__fake.reads.length);
     await add(p, 'Made-up drawer fridge wipe ' + width, null);
     const c0 = await chips(p);
     // a Monday-first week: Mon to Sun, each label on its own weekday, today and the light days tagged on the right chip
     ok(c0.map(c => c.day).join() === 'Mon,Tue,Wed,Thu,Fri,Sat,Sun' && c0.every(c => SHORT[c.dow] === c.day), width + ': the week starts on Monday and each chip is its own weekday (' + c0.map(c => c.day + c.dow).join() + ')');
-    ok(c0.find(c => c.dow === TODAY).tag === 'today' && c0.filter(c => c.dow !== TODAY && (c.dow === 5 || c.dow === 6)).every(c => c.tag === 'light only'), width + ': today\'s chip says today, Friday and Saturday say light only (' + c0.map(c => c.day + ':' + c.tag).join(' ') + ')');
+    ok(c0.find(c => c.dow === 2).tag === 'today' && c0.filter(c => c.dow !== 2 && (c.dow === 5 || c.dow === 6)).every(c => c.tag === 'light only'), width + ': today\'s chip says today, Friday and Saturday say light only (' + c0.map(c => c.day + ':' + c.tag).join(' ') + ')');
     ok(/Choose the responsible section, and the book suggests a day/.test(await text(p, '.cln-add-sug')) && await p.locator('[data-cln="add-weight"]').count() === 3, width + ': before a section, the box says what it needs; the three weights are there');
     await L.pick(p, '#cln-section', 'pans'); await L.settle(p, 50);
     const c1 = await chips(p);
-    ok(c1.filter(c => c.dow !== TODAY && c.dow !== 5 && c.dow !== 6).every(c => /^has \d+$/.test(c.tag)) && /points Pans already has that night/.test(await text(p, '.cln-add-sug')), width + ': with Pans chosen, each other day says the points Pans has that night (' + c1.map(c => c.day + ':' + c.tag).join(' ') + ')');
+    ok(c1.filter(c => c.dow !== 2 && c.dow !== 5 && c.dow !== 6).every(c => /^has \d+$/.test(c.tag)) && /points Pans already has that night/.test(await text(p, '.cln-add-sug')), width + ': with Pans chosen, each other day says the points Pans has that night (' + c1.map(c => c.day + ':' + c.tag).join(' ') + ')');
     ok(/Choose how long it takes, and the book suggests a day/.test(await text(p, '.cln-add-sug')) && /The book needs it to suggest a day/.test(await text(p, '.cln-add-weight')), width + ': with no weight, no suggestion: "Your call. The book needs it to suggest a day."');
     if (width === 390) await SHOT(p, 'no-weight');
     await weigh(p, 2);
@@ -79,7 +80,7 @@ let ON_HEIGHT = 0;
     ok(sug.length === 1 && new RegExp('Suggested: ' + NAME[sug[0]]).test(box) && /No day is chosen until you press one/.test(box) && (await chips(p)).every(c => !c.on), width + ': Medium and Fridges give one suggested day, shown on its chip and in words, nothing pressed (' + box + ')');
     ok(/Pans has the least|with the other jobs of its kind|heaviest night/i.test(box), width + ': the reason is in plain words (' + box + ')');
     ok(!/of its kind/i.test(box) || new RegExp('(cleans its|clean their) fridges on a ' + NAME[sug[0]] + ' too').test(box), width + ': a shared kind names the section that cleans it that night, as c3 draws it (' + box + ')');
-    ok(new RegExp(NAME[TODAY] + ' is today: a new job starts the day it is saved').test(box), width + ': the today line says a new job starts the day it is saved');
+    ok(/Tuesday is today: a new job starts the day it is saved/.test(box), width + ': the today line says a new job starts the day it is saved');
     ok(/Friday and Saturday take light jobs only/.test(await text(p, '.cln-add-weight')), width + ': the weight line says what the days take');
     // nothing saved by the suggestion; Save is about the typed job only
     ok(!newJobs(await store(p), 'Made-up drawer fridge wipe ' + width).length && await p.evaluate(() => window.__fake.reads.length) === reads0, width + ': the suggestion saves nothing and reads nothing');

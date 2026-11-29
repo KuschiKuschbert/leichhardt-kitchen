@@ -2,7 +2,7 @@
 
 ## Venue settings, 29 November 2026
 
-The existing admin Kitchen room becomes Venue. [Settings ownership and dependencies](venue-settings-dependencies.md).
+The existing admin Kitchen room becomes Venue. [Settings ownership and dependencies](venue-settings-dependencies.md). [Venue restyling council and previews](venue-restyle-options/brief.md).
 
 ## Night close, 29 November 2026
 
@@ -16,6 +16,10 @@ The approved section notebook uses a scheduled shared-station foreground, tempor
 
 29 November 2026. Orders confirms each booking's stock on the shared Functions service feed. Home and the work pages clear that booking's buying prompt. The venue job in `scripts/function-order-receipts.mjs` picks up ticks from older installed copies. [Audit, implementation and tests](fn-order-ingredients-options/brief.md#audit-of-the-order-today-reminder).
 
+## Night close design study
+
+29 November 2026. Four routes through Pack down, Cleaning, Wastage, tomorrow’s Prep and Order requests, plus a combined section notebook. The head chef selected the mix for a [timed transition preview](night-close-options/transition.html) with a venue admin setting. Shared stations keep pack down in front, allow a temporary book visit and resume after the normal PIN lock. Production approval is pending. [Original previews](night-close-options/index.html) and [council brief](night-close-options/brief.md).
+
 ## Finding uploads from the private panels
 
 29 November 2026. Design review requested. The current app has five file choosers across four workspaces. The council compared Find, a sixth room and a Kitchen fold, then examined the combined entry beside the Kitchen heading. The head chef chose the compact File uploads control in the existing Kitchen room. The personal reminder is opt-in and uses Queensland time. [Proposal and council](weekly-sales-reminders-options/room-proposal.md), [actual app screenshots](weekly-sales-reminders-options/actual/index.md), [file and role inventory](weekly-sales-reminders-options/upload-inventory.md).
@@ -23,6 +27,10 @@ The approved section notebook uses a scheduled shared-station foreground, tempor
 ## Section expiry checks
 
 29 November 2026. The head chef chose compact inline design D for Prep. The chart, live batch store and section controls are in `js/food-expiry.js`, `js/prep-expiry-store.js`, `js/prep-expiry-ui.js` and `css/prep-expiry.css`. The normal Prep and Wastage paths share atomic updates. [Decision, comparisons and release](reminder-options/brief.md).
+
+## Ask Prep, 26 November 2026
+
+[Study and runner](ask-prep-options/brief.md). The council recommends the separate personal trial. The live interface choice and shift results are pending.
 
 ## Section cleaning, 25 and 26 November 2026 (all three steps built)
 

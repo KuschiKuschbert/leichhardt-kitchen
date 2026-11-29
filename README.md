@@ -4,10 +4,13 @@
 
 Night close guides a configured shared station through pack down, Cleaning, Wastage, tomorrow’s Prep and order requests. The owner can switch Night close on or off and set the dinner time under Admin → Venue → Overview → Start pack down after dinner. Existing kitchens start in manual mode. [Setup and session behaviour](docs/night-close.md)
 
+**Night close design study.** Try four nightly routines and the combined section notebook. Try the [shared-station pack down, temporary book visits and PIN return](docs/night-close-options/transition.html). [Original clickable previews](docs/night-close-options/index.html) and [council brief](docs/night-close-options/brief.md).
 
 [Operandio cooling](docs/operandio-cooling.md) uses the B desktop countdown pill and fixed mobile ring, with one batch between 10:00 and 21:00 Queensland time and separate manual two-hour and four-hour stages. Each stage pings once per device. **I’ve recorded this in Operandio** clears that stage’s reminder for everyone after the server confirms; **Not yet** closes it quietly and leaves the active check accessible from the clock. At 21:00 every batch expires, even unfinished, and its pings stop. The visible clock stays inert overnight and returns to unarmed idle at 10:00, requiring a fresh manual start. Stored records remain for recovery, without reviving old reminders or claiming external work was completed. There is no external Operandio integration or scheduled reset job. [Daily window, release order and checks](docs/operandio-cooling.md#daily-window-10-november-2026).
 
 # Leichhardt Kitchen Book
+
+[Ask Prep service study](docs/ask-prep-options/brief.md) tests spoken lookups and proposed ticks on a personal phone with a practice board. Shift results are pending.
 
 **Swipe between main tabs (15 November 2026).** On a touch screen, swipe left for the next tab or right for the
 previous one, in the visible tab order. The page follows the finger and settles smoothly; reduced motion removes

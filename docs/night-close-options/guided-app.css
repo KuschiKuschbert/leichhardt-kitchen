@@ -1,0 +1,213 @@
+/* The selected study uses the notebook materials from css/app.css. */
+.service-story :is(.nc-notebook, .nw-work) {
+  --paper: var(--surface-paper);
+  --cream: var(--surface-reference);
+  --rule: #ddd5c5;
+  --nc-edge: var(--surface-work-edge);
+  --dark: var(--bar);
+  --orange: var(--accent-ink);
+  --amber: var(--small-ink);
+  --green: var(--done-ink);
+  --red: var(--bad-ink);
+  --hand: 'Caveat', cursive;
+  color: var(--ink);
+  font-family: var(--body);
+}
+
+/* The steel header and warm paper identify a work book at every size. */
+.service-story .nc-notebook .nc-binder {
+  border: 1.5px solid var(--nc-edge);
+  border-radius: 10px;
+  box-shadow: 0 6px 0 rgb(28 29 31 / 12%);
+  background: var(--paper);
+}
+.service-story .nc-notebook .nc-binder-head {
+  border-radius: 9px 9px 0 0;
+  border-bottom: 2px solid var(--nc-edge);
+  background: var(--surface-work);
+  color: var(--ink);
+}
+.service-story .nc-notebook .nc-binder-brand {
+  font: 700 1.65rem/1 var(--display);
+}
+.service-story .nc-notebook .nc-binder-head > span {
+  color: var(--ink);
+  font-weight: 600;
+}
+.service-story .nc-notebook .nc-utility { flex-wrap: wrap; }
+.service-story .nc-notebook .nc-utility-end { margin-inline-start: auto; }
+.service-story .nc-notebook .nc-section-picker summary {
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  padding-inline: .8rem;
+  background: white;
+  color: var(--ink);
+}
+.service-story .nc-notebook .nc-section-list {
+  border-color: var(--ink);
+  background: white;
+}
+.service-story .nc-notebook .nc-section-list [aria-pressed="true"] {
+  color: white;
+  background: var(--ink);
+}
+.service-story .nc-notebook .eyebrow {
+  color: var(--amber);
+  font: 700 .8125rem/1.3 var(--display);
+  letter-spacing: .13em;
+}
+.service-story .nc-notebook .nc-index { background: var(--cream); }
+.service-story .nc-notebook .nc-index-title h2 {
+  font: 700 clamp(2.35rem, 4vw, 3.25rem)/1 var(--hand);
+}
+.service-story .nc-notebook .nc-index-steps button[aria-current="step"] {
+  background: var(--orange);
+  border-color: var(--orange);
+  color: white;
+  box-shadow: none;
+}
+.service-story .nc-notebook .nc-index-steps [aria-current="step"] .nc-index-copy small {
+  color: white;
+}
+.service-story .nc-notebook .nc-writing {
+  position: relative;
+  background: var(--paper);
+}
+.service-story .nc-notebook .nc-writing-head {
+  align-items: center;
+  border-bottom: 2px solid var(--nc-edge);
+  padding-bottom: .55rem;
+  margin-bottom: .75rem;
+}
+.service-story .nc-notebook .nc-writing-head h1 {
+  font: 700 clamp(2.6rem, 4.3vw, 3.55rem)/1.02 var(--hand);
+  letter-spacing: normal;
+  margin-top: .12rem;
+}
+.service-story .nc-notebook .nc-btn { font-weight: 700; }
+.service-story .nc-notebook :is(.nc-book-link, .nc-utility .quiet, .nc-foot .quiet) {
+  color: var(--ink);
+  background: transparent;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.service-story .nc-notebook .nc-foot { border-color: var(--rule); }
+.service-story .nc-notebook .nc-push-right .nc-btn {
+  background: white;
+  border: 1.5px solid var(--ink);
+  border-radius: 8px;
+  min-height: 48px;
+  color: var(--ink);
+}
+
+/* Cleaning's ruled lines, handwritten job and named worker stay together. */
+.service-story .nw-work { --nw-line: var(--rule); }
+.service-story .nw-work :is(.nw-top strong, .nw-target b, .nw-label > label) {
+  font: 700 .9375rem/1.2 var(--display);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.service-story .nw-work .nw-top strong { color: var(--amber); }
+.service-story .nw-work :is(.nw-jobwords strong, .nw-saved strong) {
+  font: 700 1.55rem/1.08 var(--hand);
+}
+.service-story .nw-work .nw-stamp {
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+}
+.service-story .nw-work .nw-done {
+  border-color: var(--green);
+  background: var(--green);
+}
+.service-story .nw-work .nw-done + .nw-jobwords strong {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.service-story .nw-work .nw-attn {
+  border: 0;
+  color: var(--amber);
+}
+.service-story .nw-work .nw-jobwords small,
+.service-story .nw-work .nw-target > span { color: var(--muted); }
+.service-story .nw-work .nw-unsaved { color: var(--amber); }
+.service-story .nw-work .nw-picker {
+  border-color: var(--dark);
+  background: var(--cream);
+}
+.service-story .nw-work .nw-btn {
+  border: 1.5px solid var(--ink);
+  border-radius: 8px;
+  color: var(--ink);
+  background: white;
+  font-weight: 700;
+}
+.service-story .nw-work .nw-primary {
+  min-height: 48px;
+  color: white;
+  border-color: var(--orange);
+  background: var(--orange);
+}
+.service-story .nw-work .nw-primary:disabled {
+  color: var(--ink);
+  background: #b9b3a8;
+  border-color: #b9b3a8;
+  opacity: 1;
+}
+.service-story .nw-work .nw-btn.nw-subtle {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+}
+.service-story .nw-work .nw-label input,
+.service-story .nw-work .nw-label select {
+  border: 0;
+  border-bottom: 2px dashed var(--muted);
+  border-radius: 0;
+  min-height: 46px;
+  background: transparent;
+  color: var(--ink);
+}
+.service-story .nw-work .nw-label select {
+  border: 1.5px solid var(--muted);
+  border-radius: 8px;
+  background: white;
+}
+.service-story .nw-work input[data-nw-field="item"] { font: 700 1.5rem/1.15 var(--hand); }
+.service-story .nw-work .nw-label input::placeholder { color: var(--muted); }
+.service-story .nw-work .nw-response.nw-error { color: var(--red); }
+.service-story :is(.nc-notebook, .nw-work) :is(button, summary, input, select):focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .service-story .nw-work .nw-primary:not(:disabled):hover {
+    border-color: var(--ink);
+    background: var(--ink);
+  }
+}
+@media (min-width: 900px) {
+  .service-story .nc-notebook .nc-index { border-right: 0; }
+  .service-story .nc-notebook .nc-writing::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 -7px;
+    width: 14px;
+    background: repeating-linear-gradient(to bottom, var(--dark) 0 7px, transparent 7px 54px), var(--surface-work);
+    pointer-events: none;
+  }
+}
+@media (min-width: 1500px) {
+  .service-story .nw-work .nw-jobwords strong { font-size: 1.85rem; }
+}
+@media (max-width: 640px) {
+  .service-story .nc-notebook .nc-binder-brand { font-size: 1.4rem; }
+  .service-story .nc-notebook .nc-index-short { font: 700 .875rem/1.05 var(--display); }
+  .service-story .nc-notebook .nc-index-steps button[aria-current="step"] {
+    box-shadow: inset 0 -3px 0 var(--ink);
+  }
+  .service-story .nc-notebook .nc-writing-head .nc-book-link { flex-shrink: 0; }
+  .service-story .nc-notebook .nc-writing-head h1 { font-size: 2.5rem; }
+  .service-story .nw-work .nw-jobline { min-height: 54px; }
+}

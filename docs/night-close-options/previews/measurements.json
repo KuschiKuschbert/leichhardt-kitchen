@@ -1,0 +1,186 @@
+{
+  "fixture": "Synthetic shared Grill screen, Barlow family, browser CSS pixels. Rows count only fully visible entries at guide start.",
+  "results": [
+    {
+      "key": "A",
+      "width": 390,
+      "height": 844,
+      "jobs": 3,
+      "boardRows": 0,
+      "index": 0,
+      "overflow": false
+    },
+    {
+      "key": "B",
+      "width": 390,
+      "height": 844,
+      "jobs": 0,
+      "boardRows": 7,
+      "index": 0,
+      "overflow": false
+    },
+    {
+      "key": "C",
+      "width": 390,
+      "height": 844,
+      "jobs": 3,
+      "boardRows": 0,
+      "index": 4,
+      "overflow": false
+    },
+    {
+      "key": "D",
+      "width": 390,
+      "height": 844,
+      "jobs": 0,
+      "boardRows": 2,
+      "index": 0,
+      "overflow": false
+    },
+    {
+      "key": "M",
+      "width": 390,
+      "height": 844,
+      "jobs": 3,
+      "boardRows": 0,
+      "index": 5,
+      "overflow": false
+    },
+    {
+      "key": "A",
+      "width": 768,
+      "height": 1024,
+      "jobs": 3,
+      "boardRows": 0,
+      "index": 0,
+      "overflow": false
+    },
+    {
+      "key": "B",
+      "width": 768,
+      "height": 1024,
+      "jobs": 0,
+      "boardRows": 15,
+      "index": 0,
+      "overflow": false
+    },
+    {
+      "key": "C",
+      "width": 768,
+      "height": 1024,
+      "jobs": 3,
+      "boardRows": 0,
+      "index": 4,
+      "overflow": false
+    },
+    {
+      "key": "D",
+      "width": 768,
+      "height": 1024,
+      "jobs": 0,
+      "boardRows": 5,
+      "index": 0,
+      "overflow": false
+    },
+    {
+      "key": "M",
+      "width": 768,
+      "height": 1024,
+      "jobs": 3,
+      "boardRows": 0,
+      "index": 5,
+      "overflow": false
+    },
+    {
+      "key": "A",
+      "width": 1280,
+      "height": 900,
+      "jobs": 3,
+      "boardRows": 0,
+      "index": 0,
+      "overflow": false
+    },
+    {
+      "key": "B",
+      "width": 1280,
+      "height": 900,
+      "jobs": 0,
+      "boardRows": 15,
+      "index": 0,
+      "overflow": false
+    },
+    {
+      "key": "C",
+      "width": 1280,
+      "height": 900,
+      "jobs": 3,
+      "boardRows": 0,
+      "index": 4,
+      "overflow": false
+    },
+    {
+      "key": "D",
+      "width": 1280,
+      "height": 900,
+      "jobs": 0,
+      "boardRows": 5,
+      "index": 0,
+      "overflow": false
+    },
+    {
+      "key": "M",
+      "width": 1280,
+      "height": 900,
+      "jobs": 3,
+      "boardRows": 0,
+      "index": 5,
+      "overflow": false
+    },
+    {
+      "key": "A",
+      "width": 1920,
+      "height": 1008,
+      "jobs": 3,
+      "boardRows": 0,
+      "index": 0,
+      "overflow": false
+    },
+    {
+      "key": "B",
+      "width": 1920,
+      "height": 1008,
+      "jobs": 0,
+      "boardRows": 15,
+      "index": 0,
+      "overflow": false
+    },
+    {
+      "key": "C",
+      "width": 1920,
+      "height": 1008,
+      "jobs": 3,
+      "boardRows": 0,
+      "index": 4,
+      "overflow": false
+    },
+    {
+      "key": "D",
+      "width": 1920,
+      "height": 1008,
+      "jobs": 0,
+      "boardRows": 5,
+      "index": 0,
+      "overflow": false
+    },
+    {
+      "key": "M",
+      "width": 1920,
+      "height": 1008,
+      "jobs": 3,
+      "boardRows": 0,
+      "index": 5,
+      "overflow": false
+    }
+  ],
+  "issues": []
+}
