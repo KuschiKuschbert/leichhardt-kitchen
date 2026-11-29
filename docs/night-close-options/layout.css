@@ -1,0 +1,288 @@
+.nc-layout {
+  --nc-edge: #bdb9ab;
+  --nc-shadow: 0 3px 8px #352e2210, 0 1px 1px #352e2212;
+  margin-inline: auto;
+  max-width: 1180px;
+  min-width: 0;
+  color: var(--ink);
+}
+.nc-layout *, .nc-layout *::before, .nc-layout *::after { box-sizing: border-box; }
+.nc-layout :is(h1, h2, p) { margin: 0; }
+.nc-layout h1, .nc-layout h2, .nc-layout .nc-binder-brand, .nc-lane-count {
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+}
+.nc-layout h1 { font-size: clamp(32px, 4vw, 51px); line-height: 1.02; letter-spacing: -.018em; }
+.nc-layout h2 { font-size: 29px; line-height: 1.1; }
+.nc-layout button, .nc-layout summary { cursor: pointer; }
+.nc-layout button:disabled { cursor: default; }
+.nc-layout button, .nc-layout input { font: inherit; }
+.nc-layout :is(summary, button, input):focus-visible {
+  outline: 3px solid #005b74;
+  outline-offset: 2px;
+  position: relative;
+  z-index: 2;
+}
+.nc-layout :is(.nc-btn, .eyebrow, .nc-date, .nc-status, .nc-stock-current, .nc-trail-label,
+  .nc-assigned-meta, .nc-assigned-meta > span, .nc-trail-end > span, .nc-binder-brand, .nc-section-picker summary,
+  .nc-ticket-meta > span) { display: inline-flex; align-items: center; gap: 7px; }
+.nc-layout .eyebrow { font-size: .76rem; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; }
+.nc-layout .icon { flex-shrink: 0; }
+.nc-layout .nc-btn { min-height: 44px; line-height: 1.2; justify-content: center; }
+.nc-layout .quiet { background: transparent; color: var(--ink); }
+.nc-utility, .nc-utility-end, .nc-ticket-meta, .nc-foot, .nc-book-cover, .nc-board-title,
+.nc-lane header, .nc-stock-rest-head, .nc-stock-top, .nc-stock-switch, .nc-binder-head,
+.nc-writing-head, .nc-trail-end {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.nc-utility { margin: 0 0 14px; position: relative; z-index: 3; }
+.nc-utility-end { justify-content: flex-end; gap: 14px; }
+.nc-date { color: var(--muted); font-weight: 600; white-space: nowrap; }
+.nc-utility .btn, .nc-external .btn, .nc-book-link, .nc-board-review .btn { border: 0; }
+.nc-section-picker, .nc-jump { position: relative; }
+.nc-layout summary { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; list-style: none; }
+.nc-layout summary::-webkit-details-marker { display: none; }
+.nc-section-picker summary, .nc-jump summary {
+  font-weight: 650;
+  border-radius: 7px;
+  padding: 4px 10px;
+  border: 1px solid var(--nc-edge);
+  background: var(--paper);
+}
+.nc-section-picker[open] summary, .nc-jump[open] summary { border-color: var(--ink); }
+.nc-section-list, .nc-jump > div {
+  position: absolute; top: calc(100% + 4px); right: 0; z-index: 5; min-width: 148px; max-width: min(300px, 82vw);
+  background: var(--paper); border: 1px solid var(--nc-edge); padding: 4px; border-radius: 6px;
+  box-shadow: 0 6px 16px #211d1524;
+}
+.nc-section-list button, .nc-jump > div button {
+  min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;
+  border: 0; padding: 5px 9px; background: transparent; color: var(--ink); text-align: left; border-radius: 4px;
+}
+.nc-section-list button[aria-pressed=true], .nc-jump button[aria-current=step] { background: var(--cream); font-weight: 700; }
+.nc-layout .nc-status { font-size: .87rem; font-weight: 600; color: var(--muted); line-height: 1.15; gap: 5px; }
+.nc-layout .nc-status.is-checked { color: var(--green); }
+.nc-open-dot { border: 1.5px solid currentColor; border-radius: 50%; width: 11px; height: 11px; flex-shrink: 0; }
+.nc-foot { gap: 8px; padding: 13px 0 0; border-top: 1px solid var(--rule); margin-top: 18px; }
+.nc-foot .nc-btn { border: 1px solid var(--nc-edge); background: var(--paper); color: var(--ink); }
+.nc-foot .quiet { border-color: transparent; background: transparent; }
+.nc-push-right { margin-left: auto; }
+.nc-push-right .nc-btn { flex-direction: row-reverse; font-weight: 700; }
+.nc-external, .nc-board-review { display: flex; justify-content: flex-end; margin-top: 4px; }
+
+/* A single docket from the rail. */
+.nc-ticket { max-width: 760px; }
+.nc-ticket-paper {
+  border: 1px solid var(--nc-edge); border-top: 5px solid var(--dark); background: var(--paper);
+  border-radius: 4px; padding: clamp(18px, 4vw, 34px); box-shadow: var(--nc-shadow);
+}
+.nc-ticket-head { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: start; gap: 16px; }
+.nc-ticket-head h1 { max-width: 16ch; margin-top: 9px; }
+.nc-ticket-count { display: grid; justify-items: center; align-content: center; width: 65px; min-height: 66px; border-left: 1px solid var(--rule); }
+.nc-ticket-count b { font: 700 45px/1 'Barlow Condensed','Arial Narrow',sans-serif; }
+.nc-ticket-count span { color: var(--muted); font-weight: 650; font-size: .87rem; }
+.nc-ticket-rule { height: 1px; background: repeating-linear-gradient(to right,var(--nc-edge) 0 5px,transparent 5px 9px); margin: 21px -1px 10px; }
+.nc-ticket-meta { margin-bottom: 12px; }
+.nc-ticket-meta > span { font-weight: 700; }
+.nc-jump summary { background: transparent; border-color: transparent; }
+.nc-jump > div { min-width: min(285px, 79vw); }
+.nc-jump > div button > span:first-child { display: flex; align-items: center; gap: 8px; }
+.nc-ticket-work, .nc-assigned-work, .nc-trail-work, .nc-stock-form, .nc-notebook-work { min-width: 0; }
+
+/* Team dispatch has a stable column for each section. */
+.nc-board-title { align-items: flex-end; padding: 6px 1px 18px; }
+.nc-board-title h1, .nc-stock-head h1 { margin-top: 6px; }
+.nc-board-title p, .nc-stock-card header p { color: var(--muted); line-height: 1.35; }
+.nc-lanes { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px; }
+.nc-lane {
+  min-width: 0; border: 1px solid var(--nc-edge); background: var(--paper);
+  border-radius: 8px; overflow: hidden; box-shadow: var(--nc-shadow);
+}
+.nc-lane header, .nc-binder-head {
+  background: var(--dark); color: #fffaf0; padding: 14px 17px;
+}
+.nc-lane-note { display: block; color: #dfded5; font-size: .75rem; font-weight: 650; text-transform: uppercase; letter-spacing: .1em; }
+.nc-lane h2 { margin-top: 4px; }
+.nc-lane-count { font-size: 1.3rem; font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.nc-job {
+  display: grid; grid-template-columns: 29px minmax(0,1fr) auto; align-items: center; gap: 9px; width: 100%;
+  padding: 11px 14px; min-height: 61px; color: var(--ink); background: transparent;
+  text-align: left; border: 0; border-bottom: 1px solid var(--rule);
+}
+.nc-job:last-child { border-bottom: 0; }
+.nc-job-glyph { display: grid; place-items: center; }
+.nc-job-words { display: grid; gap: 4px; }
+.nc-job-words b { font-size: 1.03rem; line-height: 1.1; }
+.nc-job > .icon:last-child { color: var(--muted); }
+.nc-assigned { max-width: 850px; margin-inline: auto; background: var(--paper); border: 1px solid var(--nc-edge); border-radius: 8px; box-shadow: var(--nc-shadow); overflow: hidden; }
+.nc-board:has(.nc-assigned) { max-width: 850px; }
+.nc-assigned-head { background: var(--dark); color: #fffaf0; padding: 19px clamp(16px, 3vw, 30px); }
+.nc-assigned-head h1 { margin: 7px 0; }
+.nc-assigned-meta { gap: 14px; }
+.nc-assigned-head .nc-status, .nc-assigned-head .nc-status.is-checked { color: #fffaf0; }
+.nc-assigned-work, .nc-stock-form { padding: 18px clamp(15px, 3vw, 30px) 0; }
+.nc-assigned > .nc-foot, .nc-stock-page > .nc-foot { margin: 17px clamp(15px, 3vw, 30px) 0; padding-bottom: 15px; }
+
+/* Browse the books. The selected book retains its own cover. */
+.nc-trail { max-width: 860px; }
+.nc-trail-label { gap: 9px; font-weight: 650; color: var(--muted); margin: 3px 0 16px; }
+.nc-trail-label i { width: 16px; height: 1px; background: var(--nc-edge); }
+.nc-book-tabs { display: flex; align-items: end; padding: 0 6px; gap: 4px; }
+.nc-book-tabs button {
+  display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--ink); min-height: 44px;
+  padding: 7px 16px; border-radius: 8px 8px 0 0; border: 1px solid var(--nc-edge); border-bottom: 0;
+  background: var(--cream); font-weight: 650; white-space: nowrap;
+}
+.nc-book-tabs button[aria-current=page] { color: #fffaf0; background: var(--dark); border-color: var(--dark); }
+.nc-book-spread { background: var(--paper); border: 1px solid var(--nc-edge); border-radius: 5px; overflow: hidden; box-shadow: var(--nc-shadow); }
+.nc-book-cover { background: var(--steel); flex-direction: column; align-items: flex-start; gap: 5px; padding: 18px clamp(16px, 3vw, 30px); color: var(--ink); border-bottom: 1px solid var(--nc-edge); }
+.nc-book-cover > div { color: var(--ink); }
+.nc-book-cover > div span { padding-inline: 4px; }
+.nc-cleaning-choices { display: flex; gap: 2px; flex-wrap: wrap; padding: 6px clamp(10px, 2vw, 20px) 0; border-bottom: 1px solid var(--rule); }
+.nc-cleaning-choices button { background: transparent; border: 0; border-bottom: 3px solid transparent; min-height: 44px; padding: 4px 10px; color: var(--muted); }
+.nc-cleaning-choices button[aria-current=page] { color: var(--ink); border-color: var(--ink); font-weight: 700; }
+.nc-trail-work { padding: 17px clamp(15px, 3vw, 30px) 19px; }
+.nc-trail-end { padding: 3px 2px; color: var(--muted); }
+.nc-trail > .nc-foot { margin-top: 0; }
+
+/* Capture one stock item and explicitly choose its first destination. */
+.nc-stock-head { margin-bottom: 18px; }
+.nc-stock-spread { display: grid; grid-template-columns: minmax(0,1.25fr) minmax(265px,.85fr); gap: 18px; align-items: start; }
+.nc-stock-card, .nc-stock-rest, .nc-stock-page {
+  background: var(--paper); border: 1px solid var(--nc-edge); border-radius: 8px; box-shadow: var(--nc-shadow);
+}
+.nc-stock-card { border-top: 4px solid var(--dark); padding: clamp(16px, 3.5vw, 30px); }
+.nc-stock-card header { display: flex; gap: 12px; align-items: flex-start; }
+.nc-stock-card header p { margin-top: 5px; }
+.nc-stock-glyph { width: 39px; height: 39px; border-radius: 6px; display: grid; place-items: center; background: var(--cream); flex-shrink: 0; }
+.nc-stock-card > label { display: block; font-weight: 700; margin: 22px 0 6px; }
+.nc-stock-card > input { width: 100%; min-height: 48px; padding: 8px 12px; border: 1px solid #827c6e; border-radius: 6px; color: var(--ink); background: var(--paper); }
+.nc-stock-dests { display: grid; margin-top: 14px; }
+.nc-stock-dests button {
+  display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 12px;
+  padding: 7px 4px; min-height: 48px; background: transparent; color: var(--ink);
+  border: 0; border-bottom: 1px solid var(--rule); text-align: left; font-weight: 650;
+}
+.nc-stock-dests button:last-child { border: 0; }
+.nc-stock-dests button:disabled { color: var(--muted); }
+.nc-stock-dests button:disabled .icon:last-child { visibility: hidden; }
+.nc-stock-rest { overflow: hidden; }
+.nc-stock-rest-head { background: var(--cream); align-items: baseline; padding: 13px 16px; border-bottom: 1px solid var(--rule); flex-wrap: wrap; }
+.nc-stock-rest-head h2 { font-size: 24px; }
+.nc-stock-rest-head > span { color: var(--muted); font-size: .91rem; }
+.nc-stock-page { max-width: 840px; margin-inline: auto; }
+.nc-stock:has(.nc-stock-page) { max-width: 840px; }
+.nc-stock-page > header { background: var(--cream); border-bottom: 1px solid var(--rule); padding: 17px clamp(15px, 3vw, 30px); border-radius: 8px 8px 0 0; }
+.nc-stock-page > header h1 { margin-top: 8px; }
+.nc-stock-current { min-width: 0; flex-wrap: wrap; }
+.nc-stock-current > span { overflow-wrap: anywhere; }
+.nc-stock-switch { margin: 15px clamp(15px, 3vw, 30px) -6px; gap: 4px; flex-wrap: wrap; }
+.nc-stock-switch > .btn { border: 0; }
+
+/* A two-page binder. The index collapses to five named tabs on a phone. */
+.nc-binder { border: 1px solid #87857a; border-radius: 9px; box-shadow: 0 3px 7px #2e291c1f; background: var(--paper); }
+.nc-binder-head { border-radius: 8px 8px 0 0; padding: 12px 22px; }
+.nc-binder-brand { font-size: 1.55rem; line-height: 1; }
+.nc-binder-progress { display: none; }
+.nc-binder-head > span { color: #e3e1d9; font-weight: 550; }
+.nc-pages { display: grid; grid-template-columns: minmax(224px,.75fr) minmax(0,1.7fr); }
+.nc-index { min-width: 0; padding: 23px 19px 22px; background: var(--cream); border-right: 1px solid var(--nc-edge); border-radius: 0 0 0 9px; }
+.nc-index-title h2 { font-size: 39px; margin: 4px 0; }
+.nc-index-count { color: var(--muted); font-weight: 600; }
+.nc-index-steps { display: grid; gap: 3px; margin-top: 18px; }
+.nc-index-steps button {
+  display: grid; grid-template-columns: 28px minmax(0,1fr); align-items: center; gap: 7px; padding: 10px;
+  border: 1px solid transparent; background: transparent; color: var(--ink); min-height: 54px;
+  text-align: left; border-radius: 6px;
+}
+.nc-index-steps button[aria-current=step] { background: var(--paper); border-color: var(--nc-edge); box-shadow: inset 3px 0 0 var(--ink); }
+.nc-index-symbol { display: grid; place-items: center; }
+.nc-index-copy { display: grid; gap: 2px; }
+.nc-index-copy strong { font-size: 1.08rem; line-height: 1.15; }
+.nc-index-copy small { font-size: .87rem; color: var(--muted); line-height: 1.2; }
+.nc-index-short { display: none; }
+.nc-writing {
+  border-radius: 0 0 9px 0; min-width: 0;
+  background: linear-gradient(90deg,#56513f0b,transparent 10px), var(--paper);
+  padding: 23px clamp(17px, 3vw, 34px) 20px;
+}
+.nc-writing-head { align-items: flex-end; margin-bottom: 18px; }
+.nc-writing-head h1 { margin-top: 5px; }
+.nc-writing-head .nc-book-link { padding-inline: 8px; font-weight: 600; }
+@media (hover:hover) {
+  .nc-job:hover, .nc-stock-dests button:not(:disabled):hover, .nc-section-list button:hover,
+  .nc-jump > div button:hover, .nc-index-steps button:hover, .nc-cleaning-choices button:hover { background-color: var(--cream); }
+  .nc-index-steps button:hover { border-color: var(--nc-edge); }
+}
+@media (min-width: 1500px) {
+  .nc-layout { max-width: 1470px; }
+  .nc-ticket, .nc-trail, .nc-stock:has(.nc-stock-page), .nc-board:has(.nc-assigned) { max-width: 980px; }
+  .nc-board h1, .nc-notebook h1 { font-size: 57px; }
+  .nc-lane h2, .nc-index-title h2 { font-size: 42px; }
+  .nc-job { padding: 15px 20px; min-height: 72px; grid-template-columns: 34px minmax(0,1fr) auto; }
+  .nc-job-words b { font-size: 1.25rem; }
+  .nc-index { padding: 28px; }
+  .nc-index-steps button { min-height: 65px; }
+  .nc-index-copy strong { font-size: 1.25rem; }
+  .nc-writing { padding: 28px 38px 23px; }
+}
+@media (max-width: 850px) {
+  .nc-lanes { gap: 8px; }
+  .nc-lane header { padding: 12px; }
+  .nc-job { padding: 10px 9px; gap: 5px; grid-template-columns: 24px minmax(0,1fr) auto; }
+  .nc-pages { grid-template-columns: minmax(177px,.62fr) minmax(0,1.6fr); }
+  .nc-index { padding: 19px 10px; }
+  .nc-stock-spread { grid-template-columns: minmax(0,1.1fr) minmax(230px,.8fr); gap: 10px; }
+}
+@media (max-width: 640px) {
+  .nc-layout h1 { font-size: 35px; }
+  .nc-utility { margin-bottom: 8px; gap: 5px; }
+  .nc-utility-end { gap: 7px; }
+  .nc-date { font-size: .8rem; gap: 3px; }
+  .nc-section-picker summary, .nc-utility .btn { padding-inline: 6px; }
+  .nc-ticket-paper { padding: 16px 13px 13px; }
+  .nc-ticket-head h1 { margin-top: 6px; }
+  .nc-ticket-count { width: 45px; min-height: 53px; }
+  .nc-ticket-count b { font-size: 37px; }
+  .nc-ticket-rule { margin: 15px 0 3px; }
+  .nc-ticket-meta { margin-bottom: 7px; }
+  .nc-lanes, .nc-stock-spread, .nc-pages { grid-template-columns: minmax(0,1fr); }
+  .nc-board-title { display: block; padding: 3px 0 12px; }
+  .nc-board-title p { margin-top: 6px; }
+  .nc-lanes { gap: 14px; }
+  .nc-job { padding: 8px 12px; min-height: 53px; gap: 9px; }
+  .nc-job-words { grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 5px; }
+  .nc-job-words .nc-status { font-size: .8rem; }
+  .nc-lane h2 { font-size: 27px; }
+  .nc-lane header { padding: 10px 14px; }
+  .nc-trail-label { margin: 0 0 10px; }
+  .nc-book-tabs { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 2px; padding-inline: 2px; }
+  .nc-book-tabs button { flex-direction: column; gap: 0; padding: 3px; font-size: .85rem; }
+  .nc-book-tabs .icon { height: 17px; }
+  .nc-book-cover { gap: 3px; padding: 12px 14px; }
+  .nc-stock-head { margin-bottom: 12px; }
+  .nc-stock-spread { gap: 14px; }
+  .nc-stock-top { flex-wrap: wrap; gap: 6px; }
+  .nc-binder-head { padding: 10px 12px; }
+  .nc-binder-brand { font-size: 1.35rem; }
+  .nc-binder-head > span { font-size: .86rem; }
+  .nc-binder-service { display: none; }
+  .nc-binder-progress { display: inline; }
+  .nc-index { padding: 6px 5px; border: 0; border-bottom: 1px solid var(--nc-edge); border-radius: 0; }
+  .nc-index-title { display: none; }
+  .nc-index-steps { grid-template-columns: repeat(5,minmax(0,1fr)); margin: 0; gap: 1px; }
+  .nc-index-steps button { grid-template-columns: minmax(0,1fr); justify-items: center; align-content: center; min-height: 48px; padding: 2px; gap: 3px; text-align: center; }
+  .nc-index-steps button[aria-current=step] { box-shadow: inset 0 -2px 0 var(--ink); }
+  .nc-index-copy { display: none; }
+  .nc-index-short { display: inline; font-size: .75rem; font-weight: 650; line-height: 1.15; }
+  .nc-index-symbol .icon { width: 17px; height: 17px; }
+  .nc-writing { background: var(--paper); padding: 14px 12px; border-radius: 0 0 9px 9px; }
+  .nc-writing-head { margin-bottom: 12px; gap: 4px; }
+  .nc-writing-head h1 { font-size: 32px; }
+  .nc-writing-head .nc-btn { font-size: .86rem; padding-inline: 4px; }
+  .nc-stock-current { font-size: .9rem; }
+}
+@media (max-width: 360px) {
+  .nc-utility .nc-date .icon { display: none; }
+  .nc-utility-end { gap: 3px; }
+  .nc-layout .nc-btn { font-size: .9rem; }
+}
