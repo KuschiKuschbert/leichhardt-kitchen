@@ -733,6 +733,7 @@
       // with only the lines this phone wrote since, never "nothing written"
       var k = listSnap(snap, S.itemsState, itemsLast), coldTurn = cacheOnly(snap) !== itemsCold;
       itemsCold = cacheOnly(snap);
+      if (S.itemsState === 'ok' && k === 'new' && !cacheOnly(snap) && !(snap.metadata && snap.metadata.hasPendingWrites) && window.LK_NIGHT) window.LK_NIGHT.changed('prep');
       S.items = snapLines(snap, '');
       if (!itemsCold && S.date === prepTickFaultDay && prepTickFaults.size) S.items.forEach(function (x) {
         if ((x.done || x.deleted) && !x._unsent && prepTickFaults.get(x.id) === 'failed') prepTickFaults.delete(x.id);
@@ -1795,7 +1796,7 @@
      section typed on the prep list, which went on the next person's lines; and an open recipe, drawing or function
      form, which the page closing after the sign-out kept as a draft again for the next person) */
   function leave() {
-    supplierPrepDraft = null;
+    supplierPrepDraft = nightBookTrip = null; nightHeld = {};
     uploadUI = null; uploadTrail = []; uploadTarget = null; svStop('uploads');
     if (window.LK_PREP_EXPIRY_UI) window.LK_PREP_EXPIRY_UI.reset();
     ptClose(true, true);
@@ -1877,7 +1878,7 @@
      with its one Save (draftOf(), adminSave()), so the canonical capability lists keep their one save path
      (docs/staff-capabilities.md). A closed row draws nothing behind it: the sections' who is on today reads (loadShifts)
      only once that row is open. */
-  var K_ROWS = { secs: 'Kitchen sections', shifts: 'Shifts', see: 'Pages staff see', badges: 'Weekly top tickers', fools: 'April Fools' };
+  var K_ROWS = { night: 'End of dinner service', secs: 'Kitchen sections', shifts: 'Shifts', see: 'Pages staff see', badges: 'Weekly top tickers', fools: 'April Fools' };
   /* April Fools (head chef, 17 Nov 2026; docs/april-fools.md): who gets which joke on the next 1 April, from the same deal
      the phones make (js/fools.js deal(), from the staff list: no reads), and Preview, which opens Home and plays it now
      with that name (js/app.js LK_APP.fools; nothing is kept). js/fools.js loads when this row opens. */
@@ -2172,7 +2173,9 @@
     var held = !S.kOpen && draftPages().some(function (x) { return x !== 'people'; });
     return '<p class="hint k-home-lead">Each row says what it is set to. Tap it to change it.</p>' + (held ? saveBlock : '') +
       group('The kitchen', row('Order cut-offs', k ? plural(k.cuts, 'supplier', 'suppliers') : '', 'cutoffs') + row('Suppliers & pars', 'Catalogue and pars', 'suppliers') +
-        edit('secs', 'Kitchen sections', k ? list(k.secs) : '', function () { return ksAdminHTML(d); }) +
+        (ownerHere() ? edit('night', 'End of dinner service', nightTime(S.config) || 'Manual start', function () {
+          return '<label>Dinner ends (Queensland time)<input data-a="night-time" type="time" value="' + esc(nightTime(d)) + '"></label><p class="hint">Leave blank for manual start. At this time shared section screens open pack down. Personal devices get one invitation.</p>';
+        }) : '') + edit('secs', 'Kitchen sections', k ? list(k.secs) : '', function () { return ksAdminHTML(d); }) +
         edit('shifts', 'Shifts', k ? list(k.shifts) : '', function () { return shAdminHTML(d); }) + row('Shift pings', k ? 'Sound: ' + sound(k.sound) : '', 'notes') +
         row('Meeting minutes', 'Write and publish', 'minutes') + row('Guides', 'How-to guides', 'guides')) +
       group('The team\'s access', edit('see', 'Pages staff see', k ? (k.hidden.length ? list(k.shown) + '. Held back: ' + k.hidden.join(', ') : 'All pages') : '', function () {
@@ -2746,6 +2749,150 @@
   // Chef-only handoff from an explicitly reviewed trial. Only the normal item, unit, amount and
   // section enter the Add sheet. Sales evidence and on-hand counts stay in Supplier order.
   var supplierPrepDraft = null;
+  // Closing reviews read the ordinary books. A trip keeps the service date, section and recorder that opened it.
+  var nightBookTrip = null, nightHeld = {};
+  var nightForms = { waste: 'log', prep: 'plog', orders: 'olog' };
+  function nightBookScope(book, day, sectionId) {
+    if (!Object.prototype.hasOwnProperty.call(nightForms, book) || !T.ready() || !canW() || !kitchenAccess() || practice() ||
+        day !== T.day(now() - 4 * 3600000)) return null;
+    if (shared() && screenSecId() && screenSecId() !== sectionId) return null;
+    return kitSecs().find(function (s) { return s.id === sectionId; }) || null;
+  }
+  function nightBookDirty(book) {
+    if (book === 'orders') return !!(S.otext.trim() || S.oqty.trim() || S.oneed);
+    if (book === 'prep') return !!(S.text.trim() || S.qty.trim() || S.recipeOpen);
+    return !!(S.wf.text.trim() || String(S.wf.amt).trim() || S.wf.reason || S.wf.act.trim());
+  }
+  function nightBookDestination(book, day, cut) {
+    if (book === 'waste') return day === dayNow() ? day : '';
+    if (book === 'orders') return dayNow();
+    var next = shift(day, 1);
+    if (next === dayNow() || planOK()) return next;
+    return cut >= 0 && T.mins(now()) >= cut ? day : '';
+  }
+  function nightBookReason(book) {
+    return book === 'waste' ? 'This dinner’s Wastage date has ended. Ask the head chef to check the dated log.' :
+      'Tomorrow’s prep list has not started. Use the recognised night list or ask the signed-in admin to plan ahead.';
+  }
+  async function nightReadRows(ref, day) {
+    // One server query per source list on opening or confirming a close review. Prep reads its dinner and target lists.
+    // Each returned document costs one read. The 501st is a sentinel: a partial day cannot be reviewed as complete.
+    var f = fb.fs, snap = await f.getDocsFromServer(f.query(ref, f.limit(501)));
+    if (cacheOnly(snap) || snap.metadata && snap.metadata.hasPendingWrites || snap.docs.length > 500 ||
+        snap.docs.some(function (d) { return d.metadata && d.metadata.hasPendingWrites; })) throw new Error('The complete list could not be confirmed. Try again.');
+    return snap.docs.map(function (d) { return Object.assign({}, d.data(), { id: d.id, date: day }); });
+  }
+  async function nightBookSnapshot(book, day, sectionId) {
+    var section = nightBookScope(book, day, sectionId), identity = stableIdentity(), epoch = accessEpoch;
+    if (!section) throw new Error('Open the current dinner with an authorised kitchen sign-in and section.');
+    var today = dayNow(), target = shift(day, 1), rows, cut = -1;
+    if (book === 'prep' && day === today) {
+      var source = await Promise.all([nightReadRows(itemsCol(day), day), nightReadRows(fb.fs.query(itemsCol(target), fb.fs.where('plan', '==', target)), target)]);
+      cut = nightCut(day, source[0]);
+      rows = source[0].filter(function (x) { return tonightLine(x, day, cut); })
+        .concat(source[1].filter(function (x) { return x.plan === target; }));
+    } else if (book === 'prep') rows = await nightReadRows(itemsCol(target), target);
+    else if (book === 'orders') rows = await nightReadRows(ordCol(today), today);
+    else if (day === today) rows = await nightReadRows(wCol(day), day);
+    else rows = [];
+    var dest = nightBookDestination(book, day, cut);
+    var functions = window.LK_FN, kind = book === 'prep' ? 'p' : book === 'orders' ? 'o' : '';
+    var checkFunction = kind && functions && functions.offReady && functions.offReady();
+    rows = rows.filter(function (x) {
+      if (checkFunction && functions.off(x, kind)) return false;
+      if (x.deleted || x.tst || (book === 'prep' && x.done) || (book === 'orders' && x.ordered)) return false;
+      return lineSec(x) === section.name || (book === 'orders' && !x.station) ||
+        (book === 'prep' && alsoNow(x).includes(section.name));
+    }).sort(function (a, b) { return a.date.localeCompare(b.date) || a.id.localeCompare(b.id); });
+    var lines = rows.map(function (x) {
+      return { id: x.date + '/' + x.id, text: x.text, qty: book === 'waste' ? num(x.amount) + ' ' + x.unit : x.qty || '' };
+    });
+    var version = rows.map(function (x) {
+      return [x.date, x.id, x.text, x.qty || '', x.station || '', x.amount || 0, x.unit || '', x.reason || '', x.action || '',
+        x.need || '', x.addedAt || 0, x.addedById || '', x.addedBy || '', x.recipe || '', x.recipes || [], x.fn || '', alsoNow(x).sort()];
+    });
+    var revision = dest ? await sha(JSON.stringify([book, day, sectionId, section.name, target, book === 'orders' ? today : '', version])) : '';
+    if (epoch !== accessEpoch || identity !== stableIdentity() || today !== dayNow() ||
+        nightBookScope(book, day, sectionId)?.name !== section.name) throw new Error('The sign-in, date or section changed. Open the close again.');
+    return { revision: revision, lines: lines, canAdd: !!dest && can('add'), message: !dest ? nightBookReason(book) : !can('add') ? 'Ask someone with Add permission to write a line.' : '' };
+  }
+  function nightBookLeave() {
+    var trip = nightBookTrip;
+    if (!trip) return;
+    nightBookTrip = null;
+    if (nightBookDirty(trip.book)) nightHeld[trip.book] = trip;
+    else delete nightHeld[trip.book];
+    if (S.name === trip.book && (S.wLog || S.pLog || S.oLog)) wSheetClose(true);
+  }
+  function nightFormDate(book, day) {
+    var cut = book === 'prep' && S.date === day && S.itemsState === 'ok' && !itemsCold ? nightCut(day) : -1;
+    return nightBookDestination(book, day, cut);
+  }
+  function nightBookReady(trip) {
+    var section = nightBookScope(trip.book, trip.day, trip.sectionId);
+    return section && section.name === trip.name && can('add') && stableIdentity() === trip.identity &&
+      trip.date === nightFormDate(trip.book, trip.day);
+  }
+  function nightBookMount(book) {
+    var trip = nightBookTrip;
+    if (!trip || trip.book !== book || !nightBookReady(trip)) return false;
+    if (book === 'prep') {
+      S.date = trip.date; S.tab = ''; psView = 'work'; S.section = trip.name; S.secTyped = true;
+      watchItems();
+    }
+    if (book === 'waste') S.wf.sec = trip.name;
+    if (trip.opening) { trip.opening = false; wSheetOpen(nightForms[book]); }
+    return true;
+  }
+  async function nightBookOpen(book, day, sectionId) {
+    var section = nightBookScope(book, day, sectionId);
+    if (!section || !can('add') || sendingNow()) return 'Finish sending and sign in with permission to add to this section.';
+    var date = nightFormDate(book, day);
+    if (!date) return nightBookReason(book);
+    var held = nightBookTrip && nightBookTrip.book === book ? nightBookTrip : nightHeld[book], identity = stableIdentity();
+    if (nightBookDirty(book) && (!held || held.identity !== identity || held.sectionId !== sectionId || held.date !== date || held.day !== day)) {
+      return 'Finish your existing entry in the book before opening this dated form.';
+    }
+    nightBookTrip = { book: book, day: day, sectionId: sectionId, name: section.name, date: date, identity: identity, opening: true };
+    if (location.hash === '#/' + book && S.name === book) nightBookMount(book);
+    else location.hash = '#/' + book;
+    return '';
+  }
+  function nightFormBinding(book) {
+    return nightBookTrip && nightBookTrip.book === book ? nightBookTrip : nightHeld[book];
+  }
+  function nightBookCanSave(book, section) {
+    var trip = nightFormBinding(book);
+    if (!trip) return true;
+    var formDay = book === 'prep' ? S.date : book === 'waste' ? S.wDate : S.ordDate;
+    if (nightBookReady(trip) && formDay === trip.date && (section === undefined || secNow(section) === trip.name)) return true;
+    toast('This entry belongs to ' + trip.name + ' for ' + dayAbbr(trip.day) + ' dinner. ' +
+      (nightBookTrip === trip ? 'Return to pack down to check its date and section.' : 'Clear the item to start a new entry.'));
+    return false;
+  }
+  function nightBookLabel(book) {
+    var trip = nightFormBinding(book);
+    if (!trip) return '';
+    var date = book === 'prep' ? shift(trip.day, 1) : trip.date;
+    return '<p class="pa-for">Night close · ' + esc(trip.name) + ' · ' + esc(dayFull(date)) + '</p>';
+  }
+  function nightBookAck(book, promise) {
+    var trip = nightBookTrip, identity = stableIdentity();
+    if (location.hash !== '#/' + book || trip && trip.book !== book) return;
+    promise.then(function () {
+      if (!trip) {
+        if (!nightBookTrip && location.hash === '#/' + book && stableIdentity() === identity && canW() && !nightBookDirty(book)) {
+          delete nightHeld[book];
+          window.dispatchEvent(new CustomEvent('lk:night-book-saved', { detail: { book: book } }));
+        }
+        return;
+      }
+      if (nightBookTrip === trip && !trip.opening && location.hash === '#/' + book && nightBookReady(trip) && !nightBookDirty(book)) {
+        delete nightHeld[book];
+        window.dispatchEvent(new CustomEvent('lk:night-book-saved', {detail: { book: book, day: trip.day, sectionId: trip.sectionId }}));
+      }
+    }, function () { /* The owning form retains refused work and explains its retry. */ });
+  }
   function supplierPrepAllowed() { return window.LK_SUPPLIER_SALES_ENABLED === true && supplierRead() && !S.privacyLocked; }
   function supplierPrepSections() {
     return supplierPrepAllowed() ? kitSecs().map(function (section) { return { id: section.id, name: section.name }; }) : [];
@@ -3120,9 +3267,13 @@
     var p = me(), f = fb.fs, d = date || S.date, ref = f.doc(itemsCol(d));
     // a line for a later day is planned (17 Nov 2026): marked with its day, so the rules keep it for the admin
     var data = Object.assign({ text: '', station: '', qty: '', recipe: '', addedBy: p ? p.name : '', addedById: p ? p.id : '', addedAt: now(), done: false, deleted: false }, extra, d > dayNow() ? { plan: d } : {});
+    // A closing line is intended for tomorrow. Today's earlier matching line must survive the ordinary auto-merge.
+    if (S.pLog && S.name === 'prep' && nightBookTrip && nightBookTrip.book === 'prep' && d === nightBookTrip.day) data.dupOk = true;
     amtOn(data); practiceOn(data);
     var pr = companionOps ? W([['set', ref, data]].concat(companionOps)) : sset(ref, data);
-    pr.id = ref.id; return pr;
+    pr.id = ref.id;
+    if (S.pLog && S.name === 'prep') nightBookAck('prep', pr);
+    return pr;
   }
   /* The amount read into a number and one unit (js/amounts.js), saved next to the typed text so amounts can be added up
      later (22 Oct 2026): qn and qu, or nothing when it cannot be read for sure. */
@@ -3190,7 +3341,7 @@
   }
   function addTyped() {
     var t = S.text.trim();
-    if (!t || !can('add') || !addDayOk() || expiryAddPending) return;
+    if (!t || !can('add') || !nightBookCanSave('prep', S.section) || !addDayOk() || expiryAddPending) return;
     if (supplierPrepDraft && supplierPrepDraft.stage === 'review') {
       var offer = supplierPrepDraft;
       if (!supplierPrepAllowed() || offer.context !== supplierContext() || S.date !== offer.date || supplierPrepTomorrow() !== offer.day) {
@@ -4111,7 +4262,9 @@
     var k = dupKey(text), q = qtyKey(qty);
     function exact(value) { return String(value || '').trim().toLowerCase().replace(/\s+/g, ' '); }
     if (!k) return null;
+    var closingCut = nightBookTrip && nightBookTrip.book === 'prep' && nightBookTrip.date === nightBookTrip.day ? nightCut(S.date) : -1;
     return S.items.filter(function (x) {
+      if (closingCut >= 0 && !tonightLine(x, S.date, closingCut)) return false;
       // A promised physical replacement belongs to its section. The usual fuzzy, cross-section twin
       // matching only applies to ordinary jobs; it must not silently redirect another section's prep.
       if (x.expiryPrep && (exact(lineSec(x) || 'General') !== exact(secNow(section) || 'General') || exact(x.text) !== exact(text))) return false;
@@ -4125,7 +4278,11 @@
     // a line added for a function that now holds another need too is the kitchen's: it no longer leaves with the function
     if (Array.isArray(tw.fnFor) && tw.fnFor.length) up.fnFor = [];
     var prev = unlinked(prevOf(tw, up)), changed = Object.keys(up).length;
-    if (changed) supd(itemRef(dte, tw.id), up).catch(failed);
+    if (changed) {
+      var updated = supd(itemRef(dte, tw.id), up);
+      if (S.pLog) nightBookAck('prep', updated);
+      updated.catch(failed);
+    }
     toast('On the list' + forDay(dte) + ': ' + tw.text + (up.qty || tw.qty ? ', ' + (up.qty || tw.qty) : '') + '.', { label: 'Add anyway', fn: function () {
       if (Object.keys(prev).length) supd(itemRef(dte, tw.id), prev).catch(failed);
       var made = newItem(Object.assign({}, data, { dupOk: true }));   // kept apart, so it keeps its own link (fnFor) if it had one
@@ -4673,9 +4830,9 @@
      LK_LEARN.listStart(), lines the server holds) that started no earlier than 90 minutes before the kitchen's usual
      night list for that weekday, or any night (summary/learned, already read: no read of its own). Anything else, an
      afternoon batch of dinner lines, one late line, or no usual night known yet, is -1, and every count is as before. */
-  function nightCut(day) {
+  function nightCut(day, confirmedLines) {
     if (day !== dayNow() || !window.LK_LEARN || !S.lists) return -1;
-    var own = window.LK_LEARN.listStart(S.items.filter(function (x) { return !x._unsent; }), day, T);
+    var own = window.LK_LEARN.listStart(confirmedLines || S.items.filter(function (x) { return !x._unsent; }), day, T);
     if (!own || own.m < 0) return -1;
     var w = S.lists.dow ? S.lists.dow[String(parseYmd(day).getDay())] : undefined, usual = typeof w === 'number' ? w : S.lists.usual;
     return typeof usual === 'number' && usual >= 0 && own.m >= usual - 90 ? own.m : -1;
@@ -4729,7 +4886,17 @@
      A draft with nothing changed yet follows it. One with changes keeps them: when it is saved, only the rows and fields
      this draft touched are carried onto the list as it is now (mergeDraft), so a copy taken when the page opened never
      wipes what someone else saved in the meantime. */
-  function draftOf(c) { return { people: c.people || [], showBadges: c.showBadges !== false, staffSee: staffSee(c), kitSecs: c.kitSecs || [], kitShifts: c.kitShifts || [] }; }
+  function nightTime(c) { return c && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(c.nightCloseTime) ? c.nightCloseTime : ''; }
+  function nightContext() {
+    if (practice() || !T.ready() || !canW() || !kitchenAccess() || !S.configFull || !S.config || S.configState !== 'ok' ||
+        (S.config.staffSee || {}).cleaning !== true || !can('add') || !can('tick')) return null;
+    var sections = kitSecs(), station = shared(), mine = mySecNow();
+    var id = station ? screenSecId() : mine && mine.id;
+    if (!sections.length || station && !sections.some(function (x) { return x.id === id; })) return null;
+    return {section:id || '', sections:sections.map(function (x) { return {id:x.id,name:x.name}; }), shared:station,
+      venue:FB.projectId, person:S.who, time:nightTime(S.config)};
+  }
+  function draftOf(c) { return { nightCloseTime:nightTime(c), people: c.people || [], showBadges: c.showBadges !== false, staffSee: staffSee(c), kitSecs: c.kitSecs || [], kitShifts: c.kitShifts || [] }; }
   function draftBase() { try { return JSON.parse(S.draftSnap || 'null'); } catch (e) { return null; } }
   function refreshDraft() { if (S.draft && !draftDirty()) { var msg = S.saveMsg; startDraft(); S.saveMsg = msg; } }
   function draftStale() {
@@ -4751,7 +4918,7 @@
       if (!now_) return;
       Object.keys(p).forEach(function (k) { if (JSON.stringify(p[k]) !== JSON.stringify(w[k])) now_[k] = p[k]; });
     });
-    var m = { people: out, showBadges: d.showBadges !== was.showBadges ? d.showBadges : c.showBadges !== false, staffSee: {}, kitSecs: JSON.stringify(d.kitSecs) !== JSON.stringify(was.kitSecs) ? d.kitSecs : (c.kitSecs || []), kitShifts: JSON.stringify(d.kitShifts) !== JSON.stringify(was.kitShifts) ? d.kitShifts : (c.kitShifts || []) }, see = staffSee(c);
+    var m = { nightCloseTime:d.nightCloseTime !== was.nightCloseTime ? nightTime(d) : nightTime(c), people: out, showBadges: d.showBadges !== was.showBadges ? d.showBadges : c.showBadges !== false, staffSee: {}, kitSecs: JSON.stringify(d.kitSecs) !== JSON.stringify(was.kitSecs) ? d.kitSecs : (c.kitSecs || []), kitShifts: JSON.stringify(d.kitShifts) !== JSON.stringify(was.kitShifts) ? d.kitShifts : (c.kitShifts || []) }, see = staffSee(c);
     FEATS.forEach(function (f) { var k = f[0]; m.staffSee[k] = (d.staffSee || {})[k] !== (was.staffSee || {})[k] ? d.staffSee[k] : see[k]; });
     return m;
   }
@@ -4847,6 +5014,7 @@
       updated: now(), updatedBy: S.user ? 'Head chef' : (who() ? who().name : '')   // never the Google email: anyone with the kitchen PIN can read this record
     };
     // the order days: set only on the Order cut-offs page (odSave), kept here as stored so a People save never drops them
+    if (cfg.nightCloseTime !== undefined || nightTime(S.config)) clean.nightCloseTime = cfg.nightCloseTime !== undefined ? nightTime(cfg) : nightTime(S.config);
     if (S.config && S.config.orderDay !== undefined) clean.orderDay = S.config.orderDay;
     /* a sous chef may only change the people list and who may set a PIN, so only those are sent (merged): the rules refuse any other field */
     return sdk().then(function () { if (S.user && S.level === 'owner') {
@@ -7255,7 +7423,7 @@
     // the add form as a sheet (3 Nov 2026), drawn with the page from S.pLog like Log waste, so a redraw keeps what is typed
     var pSheet = add && S.pLog ? '<div class="sheet-bg" data-p="p-log-close"></div><div class="sheet p-sheet" role="dialog" aria-modal="true" aria-labelledby="p-log-h"><div class="sheet-grip" aria-hidden="true"></div><h3 id="p-log-h">' + (planHere ? esc('Add to ' + dayAbbr(S.date)) : 'Add to prep') + '</h3>' +
       (planHere ? '<p class="pa-for">For <b>' + esc(dayFull(S.date)) + '</b>. Not on today\'s list.</p>' :
-        supplierPrepDraft ? '<p class="pa-for">Tonight, for tomorrow · ' + esc(dayFull(supplierPrepDraft.day)) + '</p>' : '') + add +
+        supplierPrepDraft ? '<p class="pa-for">Tonight, for tomorrow · ' + esc(dayFull(supplierPrepDraft.day)) + '</p>' : '') + nightBookLabel('prep') + add +
       (supplierPrepDraft ? '<p class="hint"><a href="' + esc(supplierPrepDraft.source) + '">Back to Supplier order</a></p>' : '') +
       (!can('del') ? '<p class="hint nb-who">Wrote the wrong thing? Undo it straight away, or ask the head chef or a sous chef to remove it.</p>' : '') + '<button type="button" class="btn sheet-x" data-p="p-log-close">Close</button></div>' : '';
     // the add sheet was open for a day it can no longer write to (midnight came, the admin's sign-in lapsed): it closes,
@@ -8424,7 +8592,7 @@
   ['change', 'input'].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.target && e.target.getAttribute && e.target.getAttribute('data-a')) setTimeout(saveBarRefresh, 0); }, true); });
   /* The team list (Team, People) and Kitchen's sections, pages staff see and top tickers rows share one draft and one Save
      (5 Nov 2026, admin pages step 6), so the Save bar names where the unsaved changes are when one is not what is open. */
-  var DRAFT_PARTS = [['people', 'people', 'People'], ['secs', 'kitSecs', 'Kitchen sections'], ['shifts', 'kitShifts', 'Shifts'], ['see', 'staffSee', 'Pages staff see'], ['badges', 'showBadges', 'Weekly top tickers']];
+  var DRAFT_PARTS = [['night','nightCloseTime','End of dinner service'], ['people', 'people', 'People'], ['secs', 'kitSecs', 'Kitchen sections'], ['shifts', 'kitShifts', 'Shifts'], ['see', 'staffSee', 'Pages staff see'], ['badges', 'showBadges', 'Weekly top tickers']];
   function draftPages() {
     var old = draftBase(); if (!S.draft || !old) return [];
     return DRAFT_PARTS.filter(function (g) { return JSON.stringify(S.draft[g[1]]) !== JSON.stringify(old[g[1]]); }).map(function (g) { return g[0]; });
@@ -9560,6 +9728,7 @@
       // 'wait': no signal and not loaded yet, so only this phone's unsent lines (see listSnap)
       var k = listSnap(snap, S.ordState, ordSnap), cold = cacheOnly(snap), coldChanged = ordSnap.cold !== cold;
       ordSnap.cold = cold;
+      if (S.ordState === 'ok' && k === 'new' && !cacheOnly(snap) && !(snap.metadata && snap.metadata.hasPendingWrites) && window.LK_NIGHT) window.LK_NIGHT.changed('orders');
       S.ordLines = fnOffMark(snapLines(snap, S.ordDate), 'o');
       if (k === 'same' && !coldChanged) { patchOrDraw(function () { patchLines(S.ordLines); }); return; }
       S.ordState = k === 'wait' ? 'offline' : 'ok'; draw();
@@ -9632,7 +9801,7 @@
           text: text, qty: x.qty || '', need: needOf(x), recipes: x.recipes || [], addedBy: 'Rolled over', addedById: '', addedAt: now(), ordered: false, deleted: false,
           rolled: (x.rolled || 0) + 1, root: root, from: x.id, rolledFrom: src.date, origBy: x.origBy || x.addedBy || '', origAt: x.origAt || (x.rolled ? 0 : x.addedAt || 0),
           ahead: !!(x.ahead || writtenLate(x, src.date, cut)), since: x.since || (writtenLate(x, src.date, cut) ? today : src.date)
-        }, x.keep ? { keep: true } : {})]);
+        }, x.station ? { station: x.station } : {}, x.keep ? { keep: true } : {})]);
       });
       if (!jobs.length) { S.ordRolling = false; lsSet('lk.ord.rolled', today); return; }
       return Wall(jobs).then(function () {
@@ -9711,7 +9880,7 @@
     var t = (reg ? String(reg.text || '') : S.otext).trim();
     // an empty Add puts the cursor in the box, as on the prep list (it did nothing at all before, 5 Nov 2026)
     if (!t && !reg && can('add')) { focusK('o-text'); return; }
-    if (!t || !can('add')) return;
+    if (!t || !can('add') || !nightBookCanSave('orders')) return;
     var typed = t, pr = proofread(t); t = (pr.text || t).slice(0, 120);
     var hit = ingredientFor(t), p = me(), ref = fb.fs.doc(ordCol(S.ordDate));
     var oFix = pr.changes.map(function (c) { return c[0] + ' to ' + c[1]; }).join(', ');
@@ -9720,7 +9889,7 @@
        the same amount or none, is not added a second time (staff cannot take one off). The slip says so, with Add anyway,
        like the prep list. Only a list that loaded is checked: a list still loading never reads as "not there". */
     if (!S.oDupOk && S.ordDate === dayNow() && S.ordState === 'ok') {
-      var odk = dupKey(t), odq = qtyKey(q), otw = odk && S.ordLines.filter(function (x) { return !x.deleted && !x.ordered && dupKey(x.text) === odk && (!odq || !qtyKey(x.qty) || qtyKey(x.qty) === odq); })[0];
+      var odk = dupKey(t), odq = qtyKey(q), otw = odk && S.ordLines.filter(function (x) { return !(nightBookTrip && nightBookTrip.book === 'orders' && x.station && lineSec(x) !== nightBookTrip.name) && !x.deleted && !x.ordered && dupKey(x.text) === odk && (!odq || !qtyKey(x.qty) || qtyKey(x.qty) === odq); })[0];
       if (otw) {
         var oWho = [otw.qty, otw.addedBy].filter(Boolean).join(', ');
         toast(slipName(otw.text) + ' is already on the list' + (oWho ? ' (' + oWho + ')' : '') + '.', { label: 'Add anyway', fn: function () { S.oDupOk = true; try { addOrder(oneTapAdd, reg); } finally { S.oDupOk = false; } } });
@@ -9738,8 +9907,10 @@
     draw();
     ordLearn(t, q);
     // a typed line that was not saved goes back in its box; a regular is still in its row to tap again
-    sset(ref, practiceOn(amtOn(Object.assign({ text: t, qty: q, recipes: hit ? hit.ids : [], addedBy: p ? p.name : '', addedById: p ? p.id : '', addedAt: now(), ordered: false, deleted: false, orig: t !== typed ? typed.slice(0, 120) : '' }, need ? { need: need } : {}))))
-      .then(ordReload, function (e) { failed(e, reg ? undefined : function () { if (!S.otext.trim()) { S.otext = typed; S.oqty = q; S.oneed = need; } }); });
+    var binding = nightFormBinding('orders'), station = binding ? {station: binding.name} : {};
+    var ordered = sset(ref, practiceOn(amtOn(Object.assign({ text: t, qty: q, recipes: hit ? hit.ids : [], addedBy: p ? p.name : '', addedById: p ? p.id : '', addedAt: now(), ordered: false, deleted: false, orig: t !== typed ? typed.slice(0, 120) : '' }, station, need ? { need: need } : {}))));
+    nightBookAck('orders', ordered);
+    ordered.then(ordReload, function (e) { failed(e, reg ? undefined : function () { if (!S.otext.trim()) { S.otext = typed; S.oqty = q; S.oneed = need; } }); });
     /* like the prep list: Undo takes the line back, or after a spelling fix puts back what was typed */
     if (oFix) toast('Added, corrected ' + oFix, { label: 'Undo', fn: function () { keepWords(pr.changes); supd(ref, { text: typed.slice(0, 120), orig: '' }).then(ordReload, failed); } });
     var oUndo = function () { supd(ref, { deleted: true, deletedBy: (me() || {}).name || '', deletedAt: now() }).then(ordReload, failed); };
@@ -10358,7 +10529,7 @@ if (list.length) sg('oreg', 's');
       closeoutHTML(null, S.ordDate) +
       '<div class="o-cols"><div class="nb-body o-main">' + body + (S.ordState === 'error' ? '' : combined) + removedBox + '</div>' + (orderedBox ? '<div class="o-ordered">' + orderedBox + '</div>' : '') + '</div></div></section>' +
       // the add form as a sheet (3 Nov 2026), like Add a line on the prep list
-      (add && S.oLog ? '<div class="sheet-bg" data-p="o-log-close"></div><div class="sheet o-sheet" role="dialog" aria-modal="true" aria-labelledby="o-log-h"><div class="sheet-grip" aria-hidden="true"></div><h3 id="o-log-h">Add request</h3>' + add +
+      (add && S.oLog ? '<div class="sheet-bg" data-p="o-log-close"></div><div class="sheet o-sheet" role="dialog" aria-modal="true" aria-labelledby="o-log-h"><div class="sheet-grip" aria-hidden="true"></div><h3 id="o-log-h">Add request</h3>' + nightBookLabel('orders') + add +
         (canBrowse() ? '' : '<p class="hint nb-who">Only the head chef or a sous chef ticks a line as ordered or removes it. Wrote the wrong thing? Undo it straight away, or ask them.</p>') + '<button type="button" class="btn sheet-x" data-p="o-log-close">Close</button></div>' : '');
   }
 
@@ -10382,6 +10553,7 @@ if (list.length) sg('oreg', 's');
     wKey = key; S.wState = 'loading'; wSnap = {};
     var u = unsubW = fb.fs.onSnapshot(wCol(S.wDate), { includeMetadataChanges: true }, function (snap) {
       var k = listSnap(snap, S.wState, wSnap);   // 'wait': only this phone's unsent lines (see listSnap)
+      if (S.wState === 'ok' && k === 'new' && !cacheOnly(snap) && !(snap.metadata && snap.metadata.hasPendingWrites) && window.LK_NIGHT) window.LK_NIGHT.changed('waste');
       S.wLines = snapLines(snap, S.wDate);
       if (k === 'same') { patchOrDraw(function () { patchLines(S.wLines); }); return; }
       S.wState = k === 'wait' ? 'offline' : 'ok'; draw();
@@ -10557,7 +10729,7 @@ if (list.length) sg('oreg', 's');
   function fillAfterTap(fn) { if (fillPtr) fillLater = fn; else fn(); }
   function addWaste() {
     var f = S.wf, p = me();
-    if (!can('add')) return;
+    if (!can('add') || !nightBookCanSave('waste', f.sec)) return;
     var wpr = proofread(f.text.trim()), t = (wpr.text || '').slice(0, 80), amt = parseFloat(String(f.amt).replace(',', '.'));
     if (!t) { toast('Write what was wasted.'); focusK('w-text'); return; }
     if (!(amt > 0) || amt >= 100000) { toast('Write the amount as a number.'); focusK('w-amt'); return; }
@@ -10568,8 +10740,10 @@ if (list.length) sg('oreg', 's');
     // the page may still be on yesterday's list just after midnight (typing does not redraw): the line goes on today's
     if (S.wDate !== dayNow()) { S.wDate = dayNow(); watchWaste(); }
     var secInfo = {}, sec = cleanSection(f.sec, secInfo) || mySec(), rm = matchRecipe(t), ref = fb.fs.doc(wCol(S.wDate));
-    sset(ref, practiceOn({ text: t, amount: amt, unit: f.unit, reason: f.reason, action: f.act.trim().slice(0, 120), station: sec, recipe: rm ? rm.id : '',
-      addedBy: p ? p.name : '', addedById: p ? p.id : '', addedAt: now(), deleted: false })).catch(function (e) { failed(e, function () { if (!S.wf.text.trim()) S.wf = f; }); });
+    var logged = sset(ref, practiceOn({ text: t, amount: amt, unit: f.unit, reason: f.reason, action: f.act.trim().slice(0, 120), station: sec, recipe: rm ? rm.id : '',
+      addedBy: p ? p.name : '', addedById: p ? p.id : '', addedAt: now(), deleted: false }));
+    nightBookAck('waste', logged);
+    logged.catch(function (e) { failed(e, function () { if (!S.wf.text.trim()) S.wf = f; }); });
     if (sec) noteSection(sec);
     if (f.fill) sg('wfill', 't');
     // a section the book filled for this item is not kept for the next one (like keptSection() on Prep); a typed one is
@@ -10904,7 +11078,7 @@ if (list.length) sg('oreg', 's');
     }
     // Print puts the same review status at the foot of the entries.
     var rvFoot = rv ? '<div class="w-rvfoot">' + rv + '<p class="hint" id="w-review-help">Chefs only. What you write shows on the next prep list.</p></div>' : '';
-    var logSheet = add && S.wLog ? '<div class="sheet-bg" data-p="w-log-close"></div><div class="sheet w-sheet" role="dialog" aria-modal="true" aria-labelledby="w-log-h"><div class="sheet-grip" aria-hidden="true"></div><h3 id="w-log-h">Log waste</h3>' +
+    var logSheet = add && S.wLog ? '<div class="sheet-bg" data-p="w-log-close"></div><div class="sheet w-sheet" role="dialog" aria-modal="true" aria-labelledby="w-log-h"><div class="sheet-grip" aria-hidden="true"></div><h3 id="w-log-h">Log waste</h3>' + nightBookLabel('waste') +
       '<p class="w-rule">Write the actual amount and unit, not a dollar value. Unsafe food must never be reused to avoid logging waste.</p>' + add + '<button type="button" class="btn sheet-x" data-p="w-log-close">Close</button></div>' : '';
     var rvSheet = rv && S.wRv ? pageReviewSheet(today, earlier) : '';
     return whoTopHTML() +
@@ -16295,6 +16469,8 @@ if (list.length) sg('oreg', 's');
     var el = e.target, k = el.getAttribute && el.getAttribute('data-k');
     if (!S.root || !S.root.contains(el)) return;
     clearReturnArm();
+    // Removing the main item deliberately releases a parked close draft's date and section.
+    if (!nightBookTrip && nightHeld[S.name] && !el.value && ['w-text', 'p-text', 'o-text'].includes(k)) delete nightHeld[S.name];
     if (k === 'uploads-time') { uploadField(k, el); return; }
     if (k === 'tm-q') {
       tmFind = String(el.value || '').slice(0, 100);
@@ -16434,6 +16610,7 @@ if (list.length) sg('oreg', 's');
     if (k === 'af-sec' || k === 'af-who' || k === 'af-dow' || k === 'af-reason' || k === 'af-venue') { AF()[k.slice(3)] = el.value; afSave(); draw(); return; }
     var a = el.getAttribute && el.getAttribute('data-a');
     if (!a || !S.draft) return;
+    if (a === 'night-time' && ownerHere()) { S.draft.nightCloseTime = el.value; saveBarRefresh(); return; }
     if (a === 'badges') { S.draft.showBadges = el.checked; return; }
     if (a === 'staffsee') { S.draft.staffSee[el.getAttribute('data-f')] = el.checked; return; }
     // a shift's name or times, once the box is left or a time picked: drawn again so Save changes follows
@@ -19593,7 +19770,77 @@ if (list.length) sg('oreg', 's');
         expiryBatch: batch.id, expiryVersion: version });
     }
   };
+  /* The three named reviews are independent. Only their fingerprints and recorders are shared.
+     Opening or refreshing the close reads one station record plus the bounded owning-book snapshots. */
+  var nightReviewSteps = ['waste', 'prep', 'orders'];
+  function nightReviewSection(day, section) {
+    if (!kitchenAccess() || practice() || !cleaningPermissionsReady() || (S.config.staffSee || {}).cleaning !== true ||
+        day !== T.day(now() - 4 * 3600000) || !/^[a-zA-Z0-9_-]{1,80}$/.test(section || '')) return -1;
+    return (S.config.kitSecs || []).findIndex(function (s) { return s && s.id === section && !s.off && s.name; });
+  }
+  function nightReviewRef(day, section) {
+    return fb.fs.doc.apply(null, [fb.db].concat(base(), ['nightClose', day, 'sections', section]));
+  }
+  function nightReviewLoad(day, section, requested) {
+    var steps = requested ? nightReviewSteps.filter(function (k) { return requested.includes(k); }) : nightReviewSteps;
+    var epoch = accessEpoch;
+    function guard() {
+      if (epoch !== accessEpoch || nightReviewSection(day, section) < 0) throw { code: 'permission-denied' };
+    }
+    return sdk().then(function () {
+      guard();
+      var books = window.LK_PREP.nightBooks;
+      var sources = steps.map(function (step) {
+        return books.snapshot(step, day, section).catch(function (error) {
+          return { lines: [], revision: '', canAdd: false, message: 'Could not check this book.', error: error.code || 'unavailable' };
+        });
+      });
+      return Promise.all([fb.fs.getDocFromServer(nightReviewRef(day, section)), Promise.all(sources)]);
+    }).then(function (results) {
+      guard();
+      var snap = results[0], marks = snap.exists() ? snap.data() : {}, out = {};
+      if (snap.metadata && (snap.metadata.fromCache || snap.metadata.hasPendingWrites)) throw { code: 'unavailable' };
+      steps.forEach(function (step, i) {
+        var source = results[1][i], mark = marks[step], reviewed = !!(source.revision && mark && mark.revision === source.revision);
+        out[step] = Object.assign({}, source, { rows: source.lines, reviewed: reviewed, by: reviewed ? mark.by : '',
+          canReview: can('add') && !!source.revision });
+      });
+      return out;
+    });
+  }
+  function nightReviewMark(day, section, step, revision) {
+    var epoch = accessEpoch, index = nightReviewSection(day, section), context = writeContext();
+    if (index < 0 || !can('add')) return Promise.reject({ code: 'permission-denied' });
+    if (!nightReviewSteps.includes(step) || typeof revision !== 'string' || !/^[0-9a-f]{64}$/.test(revision)) {
+      return Promise.reject({ code: 'failed-precondition' });
+    }
+    function guard() {
+      if (epoch !== accessEpoch || index !== nightReviewSection(day, section) || !can('add')) throw { code: 'cancelled' };
+    }
+    return sdk().then(function () {
+      guard();
+      var ref = nightReviewRef(day, section), data = { sectionIndex: index, step: step };
+      data[step] = { revision: revision, by: context.by, at: fb.fs.serverTimestamp() };
+      // One station read and one fresh source check per transaction attempt. Another cook's mark
+      // makes the transaction retry. A late line makes the recorded fingerprint cease matching.
+      return W([['set', ref, data, true]], context, function (tx) {
+        guard();
+        return tx.get(ref).then(function (snap) {
+          guard();
+          return window.LK_PREP.nightBooks.snapshot(step, day, section).then(function (source) {
+            guard();
+            if (source.revision !== revision) throw { code: 'failed-precondition' };
+            var prior = snap.exists() && snap.data()[step];
+            if (prior && prior.revision === revision) throw { code: 'night-review-confirmed' };
+          });
+        });
+      }).catch(function (error) {
+        if (error.code !== 'night-review-confirmed') throw error;
+      });
+    });
+  }
   window.LK_PREP = {
+    nightReviews: { load: nightReviewLoad, mark: nightReviewMark },
     afterOverlay: ovAfterBack,
     // a function that went out (js/functions.js offSlip() and its All sent box): what came off the lists, by name
     fnOffNames: fnOffNames,
@@ -19609,6 +19856,7 @@ if (list.length) sg('oreg', 's');
     identity: stableIdentity,
     dirtyForUpdate: dirtyForUpdate,
     blockedRecorder: blockedRecorder,
+    nightContext: nightContext, nightLock: function () { if (shared() && canW()) privacyLock('idle'); }, nightBusy: function () { return unsavedHere() || sendingNow() || sheetOpen() || S.pLog || S.oLog; },
     canChangeDevice: canChangeDevice, setScreenSection: setScreenSection, screenSectionId: screenSecId, kitSections: secList,
     changeDevice: changeDevice,
     // the kitchen PIN is on this device (js/app.js: the signed-out Home says a new device enters it first)
@@ -19622,7 +19870,8 @@ if (list.length) sg('oreg', 's');
       wire();
       S.name = name; S.root = root;
       // Prep always opens on Today (17 Nov 2026): a chef who left it on another day never adds there by habit
-      if (name === 'prep' && !supplierPrepOpen() && !(supplierPrepDraft && S.pLog && supplierPrepDraft.date === S.date) && S.date !== dayNow()) { S.date = dayNow(); S.tab = ''; watchItems(); }
+      var closingForm = nightBookMount(name);
+      if (name === 'prep' && !closingForm && !supplierPrepOpen() && !(supplierPrepDraft && S.pLog && supplierPrepDraft.date === S.date) && S.date !== dayNow()) { S.date = dayNow(); S.tab = ''; watchItems(); }
       prepPlaceWant = name === 'prep' && prepPlace && prepPlace.k === prepPlaceKey() ? prepPlace : null;
       try { finFresh(); } catch (e) {}
       if (name === 'guides') { if ((sel || '') !== S.gSel) S.gSel = sel || ''; }
@@ -19679,6 +19928,7 @@ if (list.length) sg('oreg', 's');
     todoOK: todoOK, cleaningOK: cleaningOK, cleaning: cleaningApi,
     // Today's team (7 Nov 2026): the chef chip in the top bar and its icon for the chef hat tile (js/app.js)
     teamOK: teamOK, teamChip: teamChipHTML, teamIcon: tmIcon,
+    nightBooks: { snapshot: nightBookSnapshot, open: nightBookOpen, leave: nightBookLeave },
     book: bookApi,
     supplier: supplierApi,
     chefMenu: chefMenu,

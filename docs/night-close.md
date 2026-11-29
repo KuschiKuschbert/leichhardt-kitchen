@@ -1,0 +1,13 @@
+# Night close
+
+The venue owner chooses **Admin → Kitchen → Overview → End of dinner service**. Save a Queensland time, or clear the field for manual start. The schedule is off in existing kitchens. Release Cleaning to the team and assign each shared section screen in Settings. An eligible cook needs a current kitchen PIN with Add and Tick. Front of house, practice mode, read-only accounts and unassigned shared screens keep their ordinary pages.
+
+At the chosen time, a shared section screen opens the five steps. An open entry waits for completion or an explicit decision to keep its draft. Staff can move between steps and take a temporary visit to one book. A confirmed save, Return to pack down or two idle minutes with clean fields ends that visit. Personal devices get an invitation. They can choose Still serving and return later.
+
+Pack down and Cleaning use the current schedule, section assignments, worker picker, evidence and Pass verification. Wastage belongs to dinner's calendar date. Tomorrow's Prep uses the existing recognised evening list or authorised future planning. Orders creates requests on the regular order list. It never submits a supplier order. A missing section link, an unresolved Prep cut, a failed read and an outstanding Pass check each leave the corresponding step open.
+
+Each of the last three steps requires an explicit review against the visible entries. The station rechecks the books when finishing. A later accepted change can reopen the review. Confirmed marks live under the current service date and section in nightClose. The normal books own the underlying history. The schedule uses the existing config listener. Journal reads run on guide entry, return, relevant changes and explicit recheck. There is no new Firestore listener.
+
+The shared ten-minute idle lock and the Queensland 04:00 PIN boundary apply throughout. Navigation resumes from the dated section and cook. Private working data and waiting writes follow the original book's recovery rules. A dinner before 04:00 belongs to the previous service day. Staff access to yesterday's Wastage and Cleaning ends at midnight. The guide leaves unavailable work open and identifies the dated issue. Teams closing across midnight need to complete those records before their calendar date turns. No unconfirmed cut or missing write counts towards Finish.
+
+Approved from [the interactive council study](https://github.com/KuschiKuschbert/leichhardt-kitchen/pull/928). The admin setting, actual diner timings, two-minute book return and lock behaviour should be tried on a real station before choosing a venue time.

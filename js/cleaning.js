@@ -8,6 +8,7 @@
   var K = window.LK_CLEANING_CORE;
   var OPEN = 253402178400000, DAYS = [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri'], [6, 'Sat'], [0, 'Sun']];
   var AREAS = ['Coldroom', 'Freezer', 'Dry store', 'Oven', 'Fryers', 'Behind equipment', 'Pass', 'Shelves'];
+  var closeView = null, rangeRead = null, writeRevision = 0;
   var M = blank(), generation = 0, recorder = '', context = '', picker = null, popup = null, savedTimer = null, boundaryTimer = null;
   function blank() { return { root: null, view: 'today', today: T.day(), week: monday(T.day()), selected: T.day(), tasks: [], done: [], state: 'idle', error: '', readAt: 0, readAgain: false, cache: Object.create(null), range: '', pending: Object.create(null), tickErrors: Object.create(null), editor: false, draft: null, original: '', editId: '', saveBusy: false, saveState: '', saveError: '', savedText: '', archiveBusy: '', suspended: false, expanded: Object.create(null), workDrafts: Object.create(null), flowErrors: Object.create(null), flowSaved: Object.create(null), importBusy: false, importError: '', importText: '', temperatureOpen: false, lead: null, leadStale: false, workGroup: '', workPage: 0, workQuery: '', workFilter: 'all', repeatPage: 0, repeatQuery: '', repeatGroup: 'all', plan: { state: 'idle', w: {}, k: {}, d: null, error: '' }, weights: false, wDraft: {}, kDraft: {}, wBusy: false, wError: '', wSaved: 0, wFilter: 'all', daysOpen: false, dDraft: null, dBusy: false, dError: '', dSaved: 0, staff: { state: 'idle' }, sug: null, sugNote: '', newW: 0, newK: '', addLoad: '' }; }
   function shift(day, n) { return T.day(T.at(day) + n * 86400000 + 43200000); }
@@ -40,6 +41,7 @@
     return true;
   }
   function range() {
+    if (closeView) return [closeView.day, closeView.day];
     // Setup reuses the loaded programme and its bounded range, including an existing post-save refresh.
     // A cleared permission/date context has no range and opens today's normal pair instead.
     if (M.view === 'setup' && C.chef() && M.range) return M.range.split('|');
@@ -50,11 +52,21 @@
     // The section the page opens on (25 Nov 2026): worked out when the list is read (open, Refresh, a save's reload), never
     // on a redraw, so the list cannot reorder under a thumb. An older book without the bridge gives none.
     M.lead = leadNow();
-    if (M.view === 'setup' && C.chef()) loadPlan();
+    if (!closeView && M.view === 'setup' && C.chef()) loadPlan();
     Object.keys(M.workDrafts).forEach(function (key) { var d = M.workDrafts[key], r = M.done.filter(function (value) { return value.task === d.task && value.day === d.day && value.flow && value.flow.slot === d.slot; })[0]; if (r && JSON.stringify([d.checked.slice().sort(), d.note.trim()]) === JSON.stringify([r.flow.checked.slice().sort(), r.flow.note])) { if (M.flowErrors[key]) { var task = M.tasks.filter(function (value) { return value.id === d.task; })[0]; M.flowSaved[key] = 'Earlier save confirmed for ' + (task ? task.text : 'this clean') + '. Checked ' + T.clock(data.readAt) + '.'; } delete M.workDrafts[key]; delete M.flowErrors[key]; } });
   }
+  // Concurrent requests for the same Cleaning range and device session share the server query.
+  // Keep no resolved result here. A later final handover always goes back to the server.
+  function readRange(from, to) {
+    var key = [C.context(), from, to, writeRevision].join('|');
+    if (rangeRead && rangeRead.key === key) return rangeRead.promise;
+    var next = { key: key };
+    next.promise = C.load(from, to).finally(function () { if (rangeRead === next) rangeRead = null; });
+    rangeRead = next;
+    return next.promise;
+  }
   function load(force) {
-    if (!shown() || !C.allowed() || !C.permissionsReady()) return;
+    if (!shown() || !C.allowed() || !C.permissionsReady() || (closeView && closeAccess(closeView.day, closeView.sectionId))) return;
     // A requested refresh/unlock waits for this device's writes, so an older response cannot hide a new acknowledgement.
     if (busy()) { M.readAgain = true; return; }
     var r = range(), key = r.join('|');
@@ -63,7 +75,7 @@
     if (!force && M.cache[key]) { useData(M.cache[key]); draw(); return; }
     var gen = ++generation, who = C.identity(); M.state = 'loading'; M.error = ''; draw();
     // One explicit server range read on opening/selection/Refresh. The bridge enforces the role and document limits.
-    C.load(r[0], r[1]).then(function (data) {
+    readRange(r[0], r[1]).then(function (data) {
       if (gen !== generation || !C.allowed() || C.identity() !== who) return;
       M.cache[key] = data; useData(data); M.tickErrors = Object.create(null); draw();
     }, function (error) {
@@ -232,16 +244,16 @@
      is the section a chef chose for that group's section cleaning jobs at Load (the sc-hot-, sc-grill- and sc-pans- jobs),
      and only while every one of those jobs in force that day is saved to the same live section. One job moved, the group
      left on Shared kitchen, or the section removed: no link, and Pack down stays where it was. No read: the loaded tasks. */
-  function packLinks(day) {
+  function packLinks(day, programme) {
     var at = T.at(day), live = C.sections().map(function (section) { return section.id; }), out = {};
     PACK_GROUPS.forEach(function (group) {
-      var ids = M.tasks.filter(function (task) { return task.from <= at && task.until > at && task.plan && String(task.plan.template || '').indexOf('sc-' + group[0] + '-') === 0; }).map(function (task) { return task.shared ? '' : task.section; });
+      var ids = (programme || M.tasks).filter(function (task) { return task.from <= at && task.until > at && task.plan && String(task.plan.template || '').indexOf('sc-' + group[0] + '-') === 0; }).map(function (task) { return task.shared ? '' : task.section; });
       if (ids.length && ids[0] && live.indexOf(ids[0]) >= 0 && ids.every(function (id) { return id === ids[0]; })) out[group[1]] = ids[0];
     });
     return out;
   }
-  function groups(tasks, day) {
-    var out = [], ids = [], pack = tasks.filter(function (task) { return !!packSection(task); }), floors = [], links = packLinks(day);
+  function groups(tasks, day, programme) {
+    var out = [], ids = [], pack = tasks.filter(function (task) { return !!packSection(task); }), floors = [], links = packLinks(day, programme);
     tasks.forEach(function (task) { if (packSection(task)) return; if (pack.length && task.plan && task.plan.template === 'c03') { floors.push(task); return; } var id = task.shared ? '_shared' : task.section, i = ids.indexOf(id); if (i < 0) { ids.push(id); out.push({ name: owner(task, day), own: !task.shared, sec: task.shared ? '' : task.section, tasks: [] }); i = out.length - 1; } out[i].tasks.push(task); });
     out.sort(function (a, b) { return a.name === 'Shared kitchen' ? 1 : b.name === 'Shared kitchen' ? -1 : a.name.localeCompare(b.name); });
     PACK_GROUPS.forEach(function (info) {
@@ -925,9 +937,110 @@
     if (lead && !lead.screen) { var own = workTotals(plan.mine.reduce(function (all, group) { return all.concat(group.tasks); }, []), T.day()); return '<div class="cln-progress cln-count"><b>' + esc(lead.name) + ': ' + own.complete + ' of ' + own.total + '</b><small>' + kitchen + ' in the kitchen</small></div>'; }
     return '<div class="cln-progress cln-count"><b>' + kitchen + '</b><small>' + (lead ? 'in the kitchen' : 'done today') + '</small></div>';
   }
+  // The station uses the same ordered groups, task rows, slots and worker picker as Cleaning.
+  // An unavailable list or an unlinked pack-down group cannot confirm an empty section.
+  function closeAccess(day, sectionId) {
+    if (!C.allowed() || !C.permissionsReady()) return 'Cleaning unavailable';
+    if (day !== T.day()) return 'This cleaning day has ended';
+    if (!sectionId || !C.sections().some(function (section) { return section.id === sectionId; })) return 'Choose a kitchen section';
+    return '';
+  }
+  function closeStatus(label) { return { checked: false, total: 0, done: 0, label: label }; }
+  function closeLists(tasks, day, sectionId) {
+    var dueGroups = groups(tasks.filter(function (task) { return due(task, day); }), day, tasks);
+    var lists = { pack: [], clean: [], unlinked: false };
+    dueGroups.forEach(function (group) {
+      if (group.pack && !group.sec) lists.unlinked = true;
+      if (group.sec === sectionId) {
+        var step = group.pack ? 'pack' : 'clean';
+        lists[step] = lists[step].concat(group.tasks);
+      }
+    });
+    return lists;
+  }
+  function closeStep(tasks, day, records, unavailable) {
+    var result = closeStatus(unavailable), blocked = false, pass = false, event = false, unsent = false;
+    var own = recorder === C.identity(), localDrafts = own ? Object.values(M.workDrafts) : [];
+    result.total = tasks.length;
+    tasks.forEach(function (task) {
+      var key = occurrence(task, day);
+      var draft = localDrafts.some(function (d) { return d.task === task.id && d.day === day && (workDirty(d) || M.flowErrors[flowKey(task, day, d.slot)]); });
+      if ((own && (M.pending[key] || M.tickErrors[key])) || draft) { unsent = true; return; }
+      if (!hasPlan(task)) {
+        var r = K.record(task, day, records);
+        if (r && r.done) result.done++;
+        return;
+      }
+      var summary = K.summary(task, K.slots(task, day, records));
+      if (summary.done) result.done++;
+      blocked = blocked || summary.blocked > 0;
+      pass = pass || summary.awaiting > 0;
+      event = event || summary.events;
+    });
+    result.checked = !unavailable && result.done === tasks.length;
+    result.label = unavailable || (unsent ? 'Not sent' : blocked ? 'Unable to complete' : pass ? 'Awaiting Pass check' :
+      event ? 'Record each occurrence' : !tasks.length ? 'No jobs due' : result.checked ? 'Done' : result.done + ' of ' + result.total + ' done');
+    return result;
+  }
+  function closeSnapshot(day, sectionId, tasks, records, reason, lists) {
+    var progress = { day: day, sectionId: sectionId, pack: closeStatus(reason), clean: closeStatus(reason) };
+    if (reason) return progress;
+    lists = lists || closeLists(tasks, day, sectionId);
+    var at = T.at(day);
+    var unset = tasks.some(function (task) { return task.from <= at && task.until > at; }) ? '' : 'No cleaning schedule set';
+    progress.pack = closeStep(lists.pack, day, records, unset || (!lists.pack.length && lists.unlinked ? 'Pack down needs a section link' : ''));
+    progress.clean = closeStep(lists.clean, day, records, unset);
+    return progress;
+  }
+  function closeReadReason(day, sectionId) {
+    var unavailable = closeAccess(day, sectionId);
+    if (unavailable) return unavailable;
+    if (M.state === 'error') return 'Cleaning could not be checked';
+    return M.state === 'ok' && M.range === [day, day].join('|') && recorder === C.identity() && context === C.context() ? '' : 'Checking cleaning';
+  }
+  function closeProgress(day, sectionId) {
+    return closeSnapshot(day, sectionId, M.tasks, M.done, closeReadReason(day, sectionId));
+  }
+  async function readCloseProgress(day, sectionId) {
+    var reason = closeAccess(day, sectionId);
+    if (reason) return closeSnapshot(day, sectionId, [], [], reason);
+    var session = C.context(), revision = writeRevision;
+    try {
+      // Final handover verifies both bounded queries from the server once; the active book and its inputs stay put.
+      var data = await readRange(day, day);
+      reason = closeAccess(day, sectionId) || (session !== C.context() ? 'Cleaning unavailable' : '');
+      if (revision !== writeRevision) reason = 'The jobs changed. Recheck cleaning.';
+      // A stable, collapsed station list can show the same fresh result as its step count.
+      // Leave open procedures, drafts and worker pickers in place for their own Refresh.
+      if (!reason && shown() && closeView && closeView.day === day && closeView.sectionId === sectionId &&
+          M.state === 'ok' && M.range === [day, day].join('|') && !dirty() && !picker && !M.root.querySelector('.cln-task-detail[aria-expanded="true"]') &&
+          (M.tasks !== data.tasks || M.done !== data.done)) {
+        M.cache[M.range] = data; useData(data); draw();
+      }
+      return closeSnapshot(day, sectionId, data.tasks, data.done, reason);
+    } catch (error) { return closeSnapshot(day, sectionId, [], [], clnErrWords(error)); }
+  }
+  function reportClose(progress) {
+    if (!closeView || typeof closeView.onProgress !== 'function') return;
+    var key = JSON.stringify(progress);
+    if (key === closeView.last) return;
+    closeView.last = key;
+    closeView.onProgress(progress);
+  }
+  function drawClose() {
+    var day = closeView.day, sectionId = closeView.sectionId, step = closeView.step;
+    var reason = closeReadReason(day, sectionId);
+    var lists = reason ? null : closeLists(M.tasks, day, sectionId);
+    var progress = closeSnapshot(day, sectionId, M.tasks, M.done, reason, lists), state = progress[step];
+    var body = M.state === 'error' && !closeAccess(day, sectionId) ? clnFailLine() :
+      !reason && lists[step].length ? '<ul class="nb-rows">' + lists[step].map(function (task) { return row(task, day); }).join('') + '</ul>' : '';
+    var refresh = !reason ? ' <button type="button" class="p-link" data-cln="refresh">Refresh</button>' : '';
+    M.root.innerHTML = '<section class="cln-page cln-body" aria-label="' + (step === 'pack' ? 'Pack down' : 'Cleaning') + '"><p class="hint" role="status">' + esc(state.label) + refresh + '</p>' + body + '</section>';
+    return progress;
+  }
   function draw() {
     if (!shown()) return;
-    if (!C.allowed()) { M.root.innerHTML = ''; return; }
+    if (!C.allowed()) { M.root.innerHTML = ''; if (closeView) reportClose(closeProgress(closeView.day, closeView.sectionId)); return; }
     if (M.readAgain && !busy()) { M.readAgain = false; load(true); return; }
     /* A section that becomes known after the list was read is taken once: the cook answers Your section today, or the
        Today's team plan arrives. It never replaces a section already leading, and never while a tick is sending, so the
@@ -936,6 +1049,16 @@
     var active = document.activeElement, focusAttribute = active && ['data-cln-field', 'data-cln-plan', 'data-cln-repeat', 'data-cln-control'].filter(function (attribute) { return active.hasAttribute(attribute); })[0], field = focusAttribute && active.getAttribute(focusAttribute), action = active && M.root.contains(active) && active.getAttribute('data-cln');
     var focusAttrs = {}; if (action) ['data-id', 'data-day', 'data-dow', 'data-group', 'data-page', 'data-cln-direction'].forEach(function (attribute) { if (active.hasAttribute(attribute)) focusAttrs[attribute] = active.getAttribute(attribute); }); if (action === 'group-page' || action === 'repeat-page') delete focusAttrs['data-page'];
     var pos = focusAttribute && typeof active.selectionStart === 'number' ? [active.selectionStart, active.selectionEnd] : null;
+    var progress;
+    if (closeView) progress = drawClose(); else drawBook();
+    if (busy()) Array.prototype.forEach.call(M.root.querySelectorAll('[data-cln="refresh"], [data-cln="today"], [data-cln="week"], [data-cln="setup"], [data-cln="previous"], [data-cln="next"], [data-cln="this-week"]'), function (button) { button.disabled = true; });
+    if (window.LK_UX) window.LK_UX.enhance(M.root);
+    if (focusAttribute) { var el = Array.prototype.filter.call(M.root.querySelectorAll('input, textarea, select'), function (element) { return element.getAttribute(focusAttribute) === field; })[0]; if (el && !el.disabled) { el.focus({ preventScroll: true }); if (pos && el.setSelectionRange) el.setSelectionRange(pos[0], pos[1]); } }
+    else if (action) { var button = Array.prototype.filter.call(M.root.querySelectorAll('[data-cln="' + action + '"]'), function (element) { return Object.keys(focusAttrs).every(function (attribute) { return element.getAttribute(attribute) === focusAttrs[attribute]; }); })[0]; if (button && !button.disabled && button.getClientRects().length) button.focus({ preventScroll: true }); else if (button && (action === 'group-page' || action === 'repeat-page')) { var count = button.closest('.cln-pager').querySelector('[role="status"]'); if (count) count.focus({ preventScroll: true }); } }
+    armBoundary();
+    if (progress) reportClose(progress);
+  }
+  function drawBook() {
     var today = tasksOn(T.day()), totals = workTotals(today, T.day()), chef = C.chef(), week = chef && M.view === 'week', setup = chef && M.view === 'setup';
     // a cook's day: its groups and what leads, worked out once for the read line and the list
     var staffGroups = !chef && M.state === 'ok' && today.length ? groups(today, T.day()) : null, staffPlan = staffGroups ? leadPlan(staffGroups) : null, staffLead = !!(staffPlan && staffPlan.first), staffHint = staffLead && staffGroups.some(function (group) { return !group.own && !group.pack && !group.floors; });
@@ -945,17 +1068,18 @@
       (staffLead ? '' : '<div class="cln-temperature"><button type="button" class="p-link" data-cln="temperature" aria-expanded="' + M.temperatureOpen + '">Temperature logs: morning and before dinner service</button>' + (M.temperatureOpen ? '<p class="hint">Temperature logs must be completed first thing in the morning and before dinner service. The temperature log is not connected here. Record readings in the venue\'s temperature log. Cleaning checks do not record or validate temperatures.</p>' : '') + '</div>') + earlierNotice() +
       (!week && M.state === 'ok' && (totals.events && !staffHint || totals.awaiting || totals.blocked) ? '<p class="hint cln-coverage">' + (totals.events && !staffHint ? 'Record every required service, prep or use. The count covers known occurrences; repeat coverage is not configured. ' : '') + (totals.awaiting ? totals.awaiting + ' awaiting Pass check. ' : '') + (totals.blocked ? totals.blocked + ' unable to complete.' : '') + '</p>' : '') +
       '<div class="nb-body cln-body">' + (M.state === 'error' ? clnFailLine() : M.state !== 'ok' ? loading() : week ? weekly() : chef ? chefDaily(T.day()) : daily(T.day(), staffGroups, staffPlan)) + '</div></section>') + '</div>';
-    if (busy()) Array.prototype.forEach.call(M.root.querySelectorAll('[data-cln="refresh"], [data-cln="today"], [data-cln="week"], [data-cln="setup"], [data-cln="previous"], [data-cln="next"], [data-cln="this-week"]'), function (button) { button.disabled = true; });
-    if (window.LK_UX) window.LK_UX.enhance(M.root);
-    if (focusAttribute) { var el = Array.prototype.filter.call(M.root.querySelectorAll('input, textarea, select'), function (element) { return element.getAttribute(focusAttribute) === field; })[0]; if (el && !el.disabled) { el.focus({ preventScroll: true }); if (pos && el.setSelectionRange) el.setSelectionRange(pos[0], pos[1]); } }
-    else if (action) { var button = Array.prototype.filter.call(M.root.querySelectorAll('[data-cln="' + action + '"]'), function (element) { return Object.keys(focusAttrs).every(function (attribute) { return element.getAttribute(attribute) === focusAttrs[attribute]; }); })[0]; if (button && !button.disabled && button.getClientRects().length) button.focus({ preventScroll: true }); else if (button && (action === 'group-page' || action === 'repeat-page')) { var count = button.closest('.cln-pager').querySelector('[role="status"]'); if (count) count.focus({ preventScroll: true }); } }
-    armBoundary();
+  }
+  // A detour returns after the book confirms its save. Opening details or starting a new occurrence keeps the job open.
+  function jobSaved() {
+    if (!closeView && shown() && C.allowed()) window.dispatchEvent(new CustomEvent('lk:night-book-saved', { detail: { book: 'cleaning' } }));
   }
   function putDone(value) {
+    writeRevision++;
     function put(list) { var index = list.map(function (r) { return r.id; }).indexOf(value.id); if (index < 0) list.push(value); else list[index] = value; }
     put(M.done); Object.keys(M.cache).forEach(function (key) { var data = M.cache[key]; if (data.done !== M.done && value.day >= data.from && value.day <= data.to) put(data.done); });
   }
   function putTask(value) {
+    writeRevision++;
     var index = M.tasks.map(function (task) { return task.id; }).indexOf(value.id); if (index < 0) M.tasks.push(value); else M.tasks[index] = value;
     M.cache = Object.create(null);
   }
@@ -996,6 +1120,7 @@
       M.flowSaved[key] = words + ' Saved ' + T.clock(T.now()) + '.'; draw();
       if (picker === sheet && sheet) { sheet.busy = false; closePicker(); }
       if (C.allowed()) P.toast(words);
+      if (control !== 'add' && !value.advanced && !(value.recovered && value.changed)) jobSaved();
     }, function (error) {
       if (M !== model) return; delete M.pending[occurrence(task, day)]; M.flowErrors[key] = error && error.code === 'stale' ? 'This clean changed on another screen. Refresh before trying again. Your checks are kept.' : error && error.message || 'Could not save this clean. Your checks are kept. Try again.';
       if (picker === sheet && sheet) { sheet.busy = false; sheet.error = M.flowErrors[key]; sheet.failed = true; drawPicker(); }
@@ -1026,6 +1151,7 @@
     if (input.hasAttribute('data-cln-note')) d.note = input.value;
     else { var label = task.plan.checks[+input.getAttribute('data-cln-check')], at = d.checked.indexOf(label); if (input.checked && at < 0) d.checked.push(label); else if (!input.checked && at >= 0) d.checked.splice(at, 1); }
     patchWork(task, day, item);
+    if (closeView) reportClose(closeProgress(closeView.day, closeView.sectionId));
   }
   function changePlan(input) {
     if (!M.draft || !M.draft.plan || M.saveBusy) return;
@@ -1045,6 +1171,7 @@
       if (M !== model) return; delete M.pending[key]; putDone(value);
       draw(); if (picker === sheet && sheet) { sheet.busy = false; closePicker(); }
       if (C.allowed()) P.toast('Marked ' + task.text + ' done', C.canUndo(value) ? { label: 'Undo', fn: function () { undo(value, task.text); } } : null);
+      jobSaved();
     }, function (error) {
       if (M !== model) return; delete M.pending[key]; var message = error && error.message || 'Could not confirm this tick. Refresh to check before trying again.';
       M.tickErrors[key] = message;
@@ -1055,7 +1182,7 @@
   function undo(value, text) {
     if (!C.allowed() || !C.canUndo(value)) { P.toast('This tick can no longer be undone. Refresh to check the list.', null, 0, 'bad'); return; }
     var key = value.day + '_' + value.task, model = M; if (M.pending[key]) return; M.pending[key] = { undo: true }; delete M.tickErrors[key]; draw();
-    C.undo(value).then(function (next) { if (M !== model) return; delete M.pending[key]; putDone(next); draw(); if (C.allowed()) P.toast('Undone: ' + text); }, function (error) { if (M !== model) return; delete M.pending[key]; M.tickErrors[key] = error && error.message || 'Could not undo this tick. Refresh to check the list.'; draw(); });
+    C.undo(value).then(function (next) { if (M !== model) return; delete M.pending[key]; putDone(next); draw(); if (C.allowed()) P.toast('Undone: ' + text); jobSaved(); }, function (error) { if (M !== model) return; delete M.pending[key]; M.tickErrors[key] = error && error.message || 'Could not undo this tick. Refresh to check the list.'; draw(); });
   }
   function startEditor(task) {
     if (!C.chef() || M.saveBusy || M.archiveBusy) return;
@@ -1235,8 +1362,12 @@
     if (M.sug && !M.sug.saving) sugDrop('A new day began, so the suggestion was dropped. Press Suggest the days again.');
     M.today = T.day(); M.selected = T.day(); M.week = monday(T.day()); closePicker(true, true); clearReads(); draw(); load(); return true;
   }
-  function mount(root) { if (!C.act || !C.importTasks || !C.due || !window.LK_CLEANING_SCHEDULE || !K || K.api !== 1) { root.innerHTML = '<p class="hint" role="status">Reload the book to use the current cleaning schedule.</p><button type="button" class="btn dark" data-act="reload">Reload</button>'; return; } access(); M.root = root; checkDay(); draw(); load(); }
-  function unmount() { closePicker(true, true); clearTimeout(boundaryTimer); M.root = null; generation++; if (M.state === 'loading') M.state = 'idle'; }
+  function mount(root, close) { closeView = close || null; if (!C.act || !C.importTasks || !C.due || !window.LK_CLEANING_SCHEDULE || !K || K.api !== 1) { root.innerHTML = '<p class="hint" role="status">Reload the book to use the current cleaning schedule.</p><button type="button" class="btn dark" data-act="reload">Reload</button>'; return; } access(); M.root = root; checkDay(); draw(); load(); }
+  function mountClose(root, options) {
+    if (!options || ['pack', 'clean'].indexOf(options.step) < 0) return;
+    mount(root, { day: options.day, sectionId: options.sectionId, step: options.step, onProgress: options.onProgress });
+  }
+  function unmount() { closeView = null; closePicker(true, true); clearTimeout(boundaryTimer); M.root = null; generation++; if (M.state === 'loading') M.state = 'idle'; }
   document.addEventListener('click', click);
   document.addEventListener('input', function (event) { if (M.root && M.root.contains(event.target) && event.target.hasAttribute('data-cln-field')) changeField(event.target); });
   document.addEventListener('change', function (event) { if (M.root && M.root.contains(event.target) && event.target.hasAttribute('data-cln-field')) changeField(event.target); });
@@ -1283,5 +1414,5 @@
   // This screen's section was changed, here or in another tab on this device: take it at the next draw that is not
   // waiting on a tick (draw() reads M.leadStale), so the change is never dropped and never lands mid-tick
   window.addEventListener('lk-device-section', function () { M.leadStale = true; if (shown() && M.state === 'ok') draw(); });
-  window.LK_CLEANING = { api: 2, mount: mount, unmount: unmount, reset: reset, dirty: dirty, busy: busy, overlay: function () { return !!popup; } };
+  window.LK_CLEANING = { api: 2, mount: mount, mountClose: mountClose, closeProgress: closeProgress, readCloseProgress: readCloseProgress, unmount: unmount, reset: reset, dirty: dirty, busy: busy, overlay: function () { return !!popup; } };
 })();

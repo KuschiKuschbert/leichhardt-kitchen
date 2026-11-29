@@ -1,5 +1,10 @@
 # Head chef decisions
 
+## 29 November 2026
+
+Use the guided section close on shared kitchen stations at the admin-set end of dinner. Keep the current PIN lock, resume unfinished work and allow temporary book visits. Personal devices get a quiet invitation. [Night close](night-close.md).
+
+
 - **29 November 2026, a function order reminder clears for everyone once that booking is ordered.** The head chef confirmed that finishing one function's stock on Orders clears its order reminder on every screen. Functions still needing stock keep theirs. [Audit and fix](fn-order-ingredients-options/brief.md#audit-of-the-order-today-reminder).
 
 - **29 November 2026, pre-cut steak ordering and prep trial.** Keep each purchased steak size distinct. Count dishes that use the same confirmed item together. The chef reviews an order draft or tomorrow’s prep amount in the existing workflow. [Sales planning trial](supplier-sales.md#try-sales-planning)

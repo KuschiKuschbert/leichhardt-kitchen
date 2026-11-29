@@ -246,6 +246,11 @@ const coolingCollection = ref => ref.path[0] === 'kitchens' && ref.path[2] === '
 function colRefused(ref, list) {
   const rel = ref.path.slice(2), c = rel[0], k = key(ref.path);
   if (ref.path[0] !== 'kitchens' || ref.group) return false;
+  if (c === 'nightClose') {
+    const dinner = new Date(requestNow() + 6 * 3600000).toISOString().slice(0, 10);
+    return list || rel.length !== 4 || rel[1] !== dinner || rel[2] !== 'sections' || !/^[a-zA-Z0-9_-]{1,80}$/.test(rel[3]) ||
+      !kitchenReader(ref) || (cfgOf(ref).staffSee || {}).cleaning !== true;
+  }
   // A live kitchen session reads the shared timer and declarations, including View only. No list exception.
   if (coolingCollection(ref)) return list || rel.length !== 2 || !['current', 'recorded'].includes(rel[1]) || !kitchenReader(ref);
   if (c === 'supplierSalesWeeks') return !chefReader(ref) || list && !isAdmin(ref) && !(ref.c || []).some(x => x.k === 'limit' && x.n <= 8);
@@ -736,8 +741,16 @@ function commitOps(ops) {
   };
   const capabilityRefused = ops.some(o => {
     const path = key(o.ref.path), old = store[path], next = o.kind === 'delete' ? null : after(o), c = cfgOf(o.ref), changes = fieldsChanged(old, next);
+    if (o.ref.path[2] === 'nightClose') {
+      if (!next || colRefused(o.ref, false) || !(admin || hasCap(c, 'add')) || next.by !== kitchenReader(o.ref)) return true;
+      const section = (c.kitSecs || [])[next.sectionIndex], mark = next[next.step];
+      return !['waste', 'prep', 'orders'].includes(next.step) || !Number.isInteger(next.sectionIndex) || !section ||
+        section.id !== o.ref.path[5] || section.off === true || changes.some(k => !['by', 'sectionIndex', 'step', next.step].includes(k)) ||
+        !mark || !exactKeys(mark, ['by', 'revision', 'at']) || mark.by !== next.by || !/^[0-9a-f]{64}$/.test(mark.revision) || !freshStamp(mark.at);
+    }
     if (/\/config\/main$/.test(path) && next) {
       const names = ['addIds', 'tickIds', 'delIds'];
+      if (changes.includes('nightCloseTime') && (!admin || typeof next.nightCloseTime !== 'string' || !/^(?:|(?:[01][0-9]|2[0-3]):[0-5][0-9])$/.test(next.nightCloseTime))) return true;
       if (admin) return names.some(k => next[k] !== undefined && (!Array.isArray(next[k]) || next[k].length > 80)) || names.some(k => old && old[k] !== undefined) && names.some(k => next[k] === undefined);
       return names.some(k => changes.includes(k)) || changes.includes('prepStandardsEnabled');
     }

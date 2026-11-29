@@ -223,6 +223,42 @@ const ROWS = [];
 const row = (label, o) => ROWS.push(Object.assign({ label }, o));
 const ownId = (role, who) => who || 'owner';   // the owner's own record id, where a page would use one
 
+// Station close uses the authentication day. A shared confirmation never changes the owning books.
+const DINNER = kday(NOW - 4 * 3600000), NIGHT = 'nightClose/' + DINNER + '/sections/larder';
+function stationMark(by, step = 'waste', revision = 'a'.repeat(64)) {
+  return { step, sectionIndex: 0, [step]: { by, revision, at: serverTimestamp() } };
+}
+row('nightReviewLoad(): one named station record for this dinner', { ok: KITCHEN, asks: KITCHEN,
+  run: db => getDocFromServer(D(db, NIGHT)) });
+row('nightReviewMark(): a new source fingerprint acknowledged as the current cook', { ok: ADDS, asks: ADDS,
+  prep: () => put({ [NIGHT]: null }), run: (db, by, role) => W(role, [['set', NIGHT, stationMark(by), true]]) });
+row('nightReviewMark(): another writer can review Prep without losing the Wastage check', { ok: ADDS, asks: ADDS,
+  prep: () => put({ [NIGHT]: { by: 'ann', step: 'waste', sectionIndex: 0, waste: { by: 'ann', revision: 'a'.repeat(64), at: Timestamp.fromMillis(NOW) } } }),
+  run: (db, by, role) => W(role, [['set', NIGHT, stationMark(by, 'prep'), true]]) });
+row('Night close: another cook cannot be named as the reviewer', { ok: [], asks: [],
+  run: (db, by, role) => W(role, [['set', NIGHT, stationMark(by === 'ann' ? 'sam' : 'ann'), true]]) });
+row('Night close: an empty or unknown revision cannot mark Orders reviewed', { ok: [], asks: [],
+  run: (db, by, role) => W(role, [['set', NIGHT, stationMark(by, 'orders', ''), true]]) });
+row('Night close: station collection cannot be listed', { ok: [], asks: [],
+  run: db => getDocs(C(db, 'nightClose/' + DINNER + '/sections')) });
+row('Night close: a station outside the configured section cannot be marked', { ok: [], asks: [],
+  run: (db, by, role) => W(role, [['set', 'nightClose/' + DINNER + '/sections/gone', stationMark(by), true]]) });
+row('Night close: an earlier dinner cannot be reviewed', { ok: [], asks: [],
+  run: (db, by, role) => W(role, [['set', 'nightClose/' + PAST + '/sections/larder', stationMark(by), true]]) });
+row('Night close: release off closes operational station reads, including chef devices', { ok: [], asks: [],
+  prep: () => cfgMerge({ staffSee: { cleaning: false } }), run: db => getDocFromServer(D(db, NIGHT)),
+  after: () => cfgMerge({ staffSee: { cleaning: true } }) });
+row('Night close: release off closes operational review writes', { ok: [], asks: [],
+  prep: () => cfgMerge({ staffSee: { cleaning: false } }), run: (db, by, role) => W(role, [['set', NIGHT, stationMark(by), true]]),
+  after: () => cfgMerge({ staffSee: { cleaning: true } }) });
+row('Night close: only owner-admin sets the venue close time', { ok: GOOGLE, asks: GOOGLE,
+  prep: () => cfgMerge({ nightCloseTime: '' }), run: (db, by, role) => W(role, [['set', 'config/main', { nightCloseTime: '21:00' }, true]]) });
+row('Night close: invalid times are refused', { ok: [], asks: [],
+  run: (db, by, role) => W(role, [['set', 'config/main', { nightCloseTime: '24:61' }, true]]) });
+row('Night close: the owner can restore manual start', { ok: GOOGLE, asks: GOOGLE,
+  prep: () => cfgMerge({ nightCloseTime: '21:00' }), run: (db, by, role) => W(role, [['set', 'config/main', { nightCloseTime: '' }, true]]),
+  after: () => cfgMerge({ nightCloseTime: '' }) });
+
 // sign-in and settings (js/prep.js)
 row('js/prep.js connect(): login/roster listener (the name picker, and functions only)', { ok: ALL, asks: ALL, run: db => listen(D(db, 'login/roster')) });
 row('js/prep.js connect(): config/main listener (the kitchen settings)', { ok: KITCHEN, asks: KITCHEN, run: db => listen(D(db, 'config/main')) });

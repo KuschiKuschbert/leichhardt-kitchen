@@ -1,5 +1,10 @@
 # Session map: which note to read, and every file
 
+## Night close, 29 November 2026
+
+The approved section notebook uses a scheduled shared-station foreground, temporary book visits, section reviews and the current PIN lock. [Workflow and access](night-close.md).
+
+
 ## Function stock reminders
 
 29 November 2026. Orders confirms each booking's stock on the shared Functions service feed. Home and the work pages clear that booking's buying prompt. The venue job in `scripts/function-order-receipts.mjs` picks up ticks from older installed copies. [Audit, implementation and tests](fn-order-ingredients-options/brief.md#audit-of-the-order-today-reminder).

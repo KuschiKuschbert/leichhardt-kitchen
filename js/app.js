@@ -1671,6 +1671,13 @@
   }
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-delivery-retry]')) mountDeliveries(); });
   var cleaningLoad = null;
+  function loadCleaning() {
+    // the schedule and the shared reading of a day (js/cleaning-core.js) first, side by side, then the page, which needs both
+    if (!cleaningLoad) cleaningLoad = Promise.all([window.LK_CLEANING_SCHEDULE ? null : mgScript('js/cleaning-schedule.js?v=1'), window.LK_CLEANING_CORE ? null : mgScript('js/cleaning-core.js?v=1')]).then(function () { return mgScript('js/cleaning.js?v=11'); }).then(function () {
+      if (!window.LK_CLEANING) throw new Error('Cleaning did not load');
+    }).catch(function (e) { cleaningLoad = null; throw e; });
+    return cleaningLoad;
+  }
   function viewCleaning() { return '<div class="page"><main id="main"><div id="cleaning-root"></div></main>' + footer() + '</div>'; }
   function mountCleaning() {
     var root = document.getElementById('cleaning-root'); if (!root) return;
@@ -1687,10 +1694,7 @@
       return;
     }
     root.innerHTML = mgNote('Cleaning', 'Opening Cleaning...', ' ', 'prep');
-    // the schedule and the shared reading of a day (js/cleaning-core.js) first, side by side, then the page, which needs both
-    if (!cleaningLoad) cleaningLoad = Promise.all([window.LK_CLEANING_SCHEDULE ? null : mgScript('js/cleaning-schedule.js?v=1'), window.LK_CLEANING_CORE ? null : mgScript('js/cleaning-core.js?v=1')]).then(function () { return mgScript('js/cleaning.js?v=10'); }).then(function () {
-      if (!window.LK_CLEANING) throw new Error('Cleaning did not load');
-    }).catch(function (e) { cleaningLoad = null; throw e; });
+    loadCleaning();
     cleaningLoad.then(function () { if (parseRoute().name === 'cleaning') mountCleaning(); }, function () {
       if (parseRoute().name === 'cleaning' && root.isConnected) root.innerHTML = mgNote('Could not open Cleaning', 'Check the connection and try again.', '<button type="button" class="btn dark" data-cleaning-retry>Try again</button>');
     });
@@ -2008,6 +2012,7 @@
     }
     if (parts[0] === 'deliveries') return { name: 'deliveries', stack: [] };
     if (parts[0] === 'cooling') return { name: 'prep', stack: [], cooling: true };
+    if (parts[0] === 'night-close') return {name:'night-close', stack:[]};
     if (parts[0] === 'cleaning') return { name: 'cleaning', stack: [] };
     if (parts[0] === 'settings') return { name: 'settings', stack: [] };
     if (parts[0] === 'prep' || parts[0] === 'admin' || parts[0] === 'chef' || parts[0] === 'orders' || parts[0] === 'waste' || parts[0] === 'transfers' || parts[0] === 'minutes' || parts[0] === 'mail' || parts[0] === 'drinks' || parts[0] === 'todo' || parts[0] === 'team') return { name: parts[0], stack: [] };
@@ -2163,11 +2168,14 @@
     a.focus({ preventScroll: true });
     requestAnimationFrame(function () { requestAnimationFrame(function () { app.classList.remove('cv-all'); }); });
   }
+  window.addEventListener('lk-night-render', render);
   window.addEventListener('lk-access', function () { whoMenuClose(false, true); render(); });
   function render() {
     if (navBackTarget && (!history.state || history.state.lkPage !== navBackTarget)) return;
     var returning = navVisit();
     var route = parseRoute();
+    var night = window.LK_NIGHT;
+    if (night && night.guard(route.name)) return;
     if (route.name !== 'landing') homeWelcomeKey = '';
     var changed = location.hash !== lastHash;
     if (changed) { ui.pick = null; }
@@ -2180,6 +2188,7 @@
     restStop();
     homeFew = changed && route.name === 'home' && lastRoute !== 'recipe';
     if (locked) html = viewPrep();
+    else if (route.name === 'night-close') html = '<div class="page"><main id="main"><section id="night-guide"></section></main></div>';
     else if (route.name === 'landing') html = viewLanding();
     else if (route.name === 'settings') html = viewSettings();
     else if (PREP_PAGES[route.name]) html = viewPrep();
@@ -2193,8 +2202,10 @@
     else html = viewTiles(route);
     // Swipeable chip rows keep their place when the page redraws (for example after tapping a chip at the far end).
     var rowsAt = Array.prototype.map.call(app.querySelectorAll('.chips.scroll'), function (el) { return el.scrollLeft; });
-    if (route.name !== 'landing') {
-      html = topBar() + fnBand() + html + tabBar();
+    if (!locked && night && night.restricted()) {
+      html = '<header class="wtop"><div class="wtop-start"><span class="wtop-brand">' + LOGO_MARK + ' Kitchen Book</span></div><button class="btn" data-night-action="lock">Change cook</button></header>' + night.tripBar() + html;
+    } else if (route.name !== 'landing') {
+      html = topBar() + (night ? night.tripBar() : '') + fnBand() + html + tabBar();
     }
     homeFew = false;
     pageSwipeReset(false); pageSwipeClearMotion();
@@ -2216,18 +2227,19 @@
     fitPins();
     if (!locked && route.name === 'manage') mountManage(route); else if (window.LK_MG) window.LK_MG.unmount();
     if (!locked && route.name === 'deliveries') mountDeliveries(); else if (window.LK_DELIVERY) window.LK_DELIVERY.unmount();
-    if (!locked && route.name === 'cleaning') mountCleaning(); else if (window.LK_CLEANING) window.LK_CLEANING.unmount();
+    if (!locked && route.name === 'cleaning') mountCleaning(); else if (window.LK_CLEANING && (locked || route.name !== 'night-close')) window.LK_CLEANING.unmount();
     if (!locked && route.name === 'suppliers') mountSuppliers(route); else if (window.LK_SUP) window.LK_SUP.unmount();
     if (!locked && route.name === 'functions') mountFunctions(route); else if (window.LK_FE) window.LK_FE.unmount();
     if ((locked || PREP_PAGES[route.name]) && window.LK_PREP) window.LK_PREP.mount(route.name, document.getElementById('prep-root'), route.gid);
     // On any other page, connect to the prep book in the background so Prep, Orders and Wastage open straight away.
     else if (window.LK_PREP && window.LK_PREP.warm && !warmed) { warmed = true; setTimeout(function () { window.LK_PREP.warm(); }, 900); }
+    if (night) night.mount(route.name, loadCleaning);
     backSync();
     mascotSync();
     foolsSync();
     koSync();   // Keep screen on: holds on a recipe page when chosen, lets go everywhere else and while this device is locked
     var r = route.stack.length ? byId[route.stack[route.stack.length - 1]] : null;
-    document.title = (r ? r.name + ' · ' : (route.name === 'settings' ? 'Settings · ' : route.name === 'prep' ? 'Prep list · ' : route.name === 'orders' ? 'Order list · ' : route.name === 'waste' ? 'Wastage · ' : route.name === 'transfers' ? 'Transfers · ' : route.name === 'minutes' ? 'Meeting minutes · ' : route.name === 'mail' ? 'Kitchen mail · ' : route.name === 'drinks' ? 'Drinks run · ' : route.name === 'todo' ? 'Chef to-do · ' : route.name === 'team' ? 'Today\'s team · ' : route.name === 'suppliers' ? 'Supplier order · ' : route.name === 'manage' ? 'Recipes & drawings · ' : route.name === 'fn' ? 'Functions · ' : route.name === 'functions' ? 'Manage functions · ' : route.name === 'cleaning' ? 'Cleaning · ' : route.name === 'guides' ? 'Guides · ' : route.name === 'landing' ? '' : route.name === 'home' ? 'Recipes · ' : route.name === 'admin' ? 'Admin panel · ' : route.name === 'chef' ? 'Chef panel · ' : '')) + 'Leichhardt Kitchen Book';
+    document.title = (r ? r.name + ' · ' : (route.name === 'night-close' ? 'Night close · ' : route.name === 'settings' ? 'Settings · ' : route.name === 'prep' ? 'Prep list · ' : route.name === 'orders' ? 'Order list · ' : route.name === 'waste' ? 'Wastage · ' : route.name === 'transfers' ? 'Transfers · ' : route.name === 'minutes' ? 'Meeting minutes · ' : route.name === 'mail' ? 'Kitchen mail · ' : route.name === 'drinks' ? 'Drinks run · ' : route.name === 'todo' ? 'Chef to-do · ' : route.name === 'team' ? 'Today\'s team · ' : route.name === 'suppliers' ? 'Supplier order · ' : route.name === 'manage' ? 'Recipes & drawings · ' : route.name === 'fn' ? 'Functions · ' : route.name === 'functions' ? 'Manage functions · ' : route.name === 'cleaning' ? 'Cleaning · ' : route.name === 'guides' ? 'Guides · ' : route.name === 'landing' ? '' : route.name === 'home' ? 'Recipes · ' : route.name === 'admin' ? 'Admin panel · ' : route.name === 'chef' ? 'Chef panel · ' : '')) + 'Leichhardt Kitchen Book';
     var prevRoute = lastRoute; lastRoute = route.name;
     if (changed && route.name === 'recipe') noteView(route.stack[route.stack.length - 1]);
     // opening the recipes checks for the head chef's recipe changes when the last check is 30 minutes old (one read)
