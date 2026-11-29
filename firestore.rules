@@ -245,14 +245,18 @@ service cloud.firestore {
         return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['proofWords', 'proofV', 'proofEvent'])
           || proofConfigChange();
       }
+      function nightCloseTimeOk() {
+        let time = request.resource.data.get('nightCloseTime', '');
+        return time is string && (time == '' || time.matches('([01][0-9]|2[0-3]):[0-5][0-9]'));
+      }
       allow get: if kitchenRead() || (ownerIdentity() && resource.data.get('headId', '') == '');
       allow list: if kitchenRead();
-      allow create: if (isAdmin() || ownerInitialConfig()) && proofState(request.resource.data) && capabilityLists(request.resource.data);
+      allow create: if (isAdmin() || ownerInitialConfig()) && proofState(request.resource.data) && capabilityLists(request.resource.data) && nightCloseTimeOk();
       // A sous chef (own PIN, no Google sign-in) may only change the people list and staffIds (who may set a PIN),
       // and only if listed in sousIds. sousIds and pingIds can only be changed by the head chef: the admin panel
       // shows the head chef any role or Pings tick a sous chef changed in the people list before it takes effect.
       allow update: if (ownerBootstrap() && platformKept()) || ownerHeadRecovery()
-        || (isAdmin() && proofConfigKept() && capabilitiesKept() && platformKept()) || (staff()
+        || (isAdmin() && proofConfigKept() && capabilitiesKept() && platformKept() && nightCloseTimeOk()) || (staff()
         && request.resource.data.by in resource.data.get('sousIds', [])
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['people', 'staffIds', 'pinOpen', 'updated', 'updatedBy', 'by'])
         && request.resource.data.people is list && request.resource.data.people.size() <= 80
@@ -841,6 +845,32 @@ service cloud.firestore {
         && request.resource.data.get('avoidable', '') is string && request.resource.data.get('avoidable', '').size() <= 300
         && request.resource.data.get('change', '') is string && request.resource.data.get('change', '').size() <= 300;
       allow delete: if false;
+    }
+    // One station record per dinner. Each book's mark attests only to the fingerprint the cook saw.
+    // A changed source needs another affirmative review. Existing source books own all operational writes.
+    match /kitchens/KITCHEN_PIN/nightClose/{day}/sections/{section} {
+      function openDinner() {
+        let first = cleanDayStart(day) + 14400000;
+        return cleanDay(day) && cleanId(section) && request.time.toMillis() >= first
+          && request.time.toMillis() < first + 86400000 && cfg().get('staffSee', {}).get('cleaning', false) == true;
+      }
+      function namedReview() {
+        let d = request.resource.data;
+        let sections = cfg().get('kitSecs', []);
+        let i = d.sectionIndex;
+        let keys = ['step', 'sectionIndex', 'by', d.step];
+        let mark = d[d.step];
+        return d.step in ['waste', 'prep', 'orders'] && i is int && i >= 0 && i < sections.size()
+          && sections[i].id == section && sections[i].get('off', false) == false
+          && (resource == null ? d.keys().hasOnly(keys) : d.diff(resource.data).affectedKeys().hasOnly(keys))
+          && mark is map && mark.keys().hasOnly(['revision', 'by', 'at'])
+          && mark.revision is string && mark.revision.matches('[0-9a-f]{64}')
+          && mark.by == d.by && mark.at == request.time;
+      }
+      allow get: if kitchenRead() && openDinner();
+      allow create, update: if staff() && (isAdmin() || (capability(request.resource.data.by, 'add') && capability(request.resource.data.by, 'tick')))
+        && openDinner() && namedReview();
+      allow list, delete: if false;
     }
     // The open index is an exact copy of its dated line in the same atomic write.
     // Staff can query open loans across all dates without reading the private history.
