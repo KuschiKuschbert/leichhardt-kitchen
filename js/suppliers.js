@@ -1080,7 +1080,17 @@
     if (!salesEnabled()) return;
     var sale = M.sales;
     if (cmd === 'sales-read-dates' && sale.planning && canEdit() && sale.preview) {
-      var datesFile = M.root.querySelector('[data-sf="sales-dates-file"]'); if (datesFile) datesFile.click();
+      var root = M.root, datesFile = root.querySelector('[data-sf="sales-dates-file"]');
+      if (!datesFile) return;
+      var preview = sale.preview, token = sale.trialToken, context = ctx();
+      // The OS picker can outlive this input's place in the page when a planning read redraws the preview.
+      datesFile.onchange = function (event) {
+        event.stopPropagation();
+        if (M.root !== root || !root.isConnected || M.saving || M.sales !== sale || sale.preview !== preview ||
+            sale.trialToken !== token || ctx() !== context) return;
+        readTrialDates(datesFile.files && datesFile.files[0]);
+      };
+      datesFile.click();
       return;
     }
     if (cmd === 'sales-week-only' && sale.planning && canEdit() && sale.preview) {

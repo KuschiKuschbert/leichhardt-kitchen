@@ -83,7 +83,20 @@ async function run(browser) {
   await p.fill('[data-sf="sales-end"]',end);
   await p.check('[data-sf="sales-venue"]');
   await p.click(cmd('sales-trial'));
-  await p.locator('[data-sf="sales-dates-file"]').setInputFiles(dated);
+  const openDates = async () => {
+    const [chooser] = await Promise.all([p.waitForEvent('filechooser'), p.click(cmd('sales-read-dates'))]);
+    return chooser;
+  };
+  const oldChooser = await openDates();
+  await p.click(cmd('sales-trial'));
+  await p.click(cmd('sales-trial'));
+  await oldChooser.setFiles(dated);
+  ok(!await p.locator(cmd('sales-week-only')).count(), 'returning from an earlier trial’s file picker cannot update this trial');
+  const chooser = await openDates();
+  // Reconnecting redraws the same preview, just as the initial planning read can while the OS picker is open.
+  await p.evaluate(() => window.dispatchEvent(new Event('online')));
+  ok(!await chooser.element().evaluate(input => input.isConnected), 'the native picker’s original input was replaced by the redraw');
+  await chooser.setFiles(dated);
   await p.locator(cmd('sales-week-only')).waitFor();
   await p.locator(cmd('sales-save')+':enabled').waitFor();
   await p.click(cmd('sales-save'));
