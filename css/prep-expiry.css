@@ -1,7 +1,14 @@
 /* A dated stock check belongs to its section's working paper. The fold never counts as a Prep job. */
 .px-line { list-style: none; min-width: 0; margin: 0; padding: 0; color: var(--ink); border-bottom: 1px solid var(--line); }
-.px-expiry { border-inline-start: 3px solid var(--line); }
-.px-expiry.px-attention { border-inline-start-color: var(--accent-ink); }
+.px-expiry { border-inline-start: 4px solid var(--surface-work-edge); }
+.px-expiry > summary { background: var(--surface-work); }
+.px-expiry > summary:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+.px-expiry.px-attention { border-inline-start-color: var(--tag); }
+.px-expiry.px-attention > summary { background: var(--hit); }
+.px-expiry.px-attention > summary > span { background: var(--tag); color: var(--paper); padding: .12em .5em; border-radius: 4px; }
+.px-expiry.px-read-error { border-inline-start-color: var(--bad-ink); }
+.px-expiry.px-read-error > summary { background: var(--bad-tint); }
+.px-expiry.px-read-error > summary > span { color: var(--bad-ink); }
 .px-expiry summary { cursor: pointer; min-height: 44px; box-sizing: border-box; }
 .px-expiry > summary, .px-chart > summary { display: flex; align-items: center; gap: .5rem; padding: .2rem .55rem; }
 .px-expiry > summary::-webkit-details-marker, .px-chart > summary::-webkit-details-marker { display: none; }
@@ -61,22 +68,52 @@
   .px-btn.nb-btn { padding-inline: .35rem; }
   .px-sheet { max-height: 94dvh; margin-block: auto 0; }
 }
-/* Handy sits beside today's notebook at 900px. Only the suggestions scroll inside their card. */
+/* Quick add shows three ranked rows. More opens the same searchable list in Handy or Add a line. */
+:is(.nb-quick, .nb-qadd) .nb-usual {
+  display: grid; align-content: start;
+}
+:is(.nb-quick, .nb-qadd).is-expanded .nb-usual {
+  max-height: min(16rem, 35vh); overflow-y: auto; overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+}
+.nb-quick-item.chip {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; align-items: center; gap: .05rem .5rem;
+  min-height: 44px; width: 100%; margin: 0; padding: .25rem .2rem; border: 0; border-top: 1px solid var(--line);
+  border-radius: 0; background: transparent; color: var(--ink); text-align: left;
+  font: 600 1rem/1.15 var(--body); white-space: normal; overflow-wrap: anywhere;
+}
+.nb-quick-item > span { grid-column: 1; }
+.nb-quick-item .nb-uq { font-size: .875em; }
+.nb-quick-item .nb-us { margin: 0; font: 400 .84rem/1.2 var(--body); }
+.nb-quick-item .nb-quick-add {
+  grid-column: 2; grid-row: 1 / span 2; padding: .25rem .48rem; border: 1px solid var(--edge);
+  border-radius: var(--r-act); color: var(--small-ink); font: 600 .875rem/1.15 var(--body);
+}
+.nb-quick-item[hidden] { display: none; }
+.nb-quick-item:focus-visible { outline-offset: -3px; }
+.nb-quick-head { margin-bottom: .4rem; }
+.nb-quick-head :is(.nb-ql, .nb-sh) { margin: 0; }
+.nb-quick-head .search { min-height: 44px; width: 100%; }
+.nb-quick-head .ux-search { margin-top: .35rem; }
+.nb-quick-empty { margin: .35rem .25rem; }
+.nb-quick-more {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 .35rem; cursor: pointer; border: 0;
+  background: transparent; color: var(--small-ink); font: 600 .9rem/1.2 var(--body);
+}
+.nb-quick-more::after {
+  content: ''; width: .4em; height: .4em; margin: -.2em .18em 0 .6em;
+  border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+}
+.nb-quick-more[aria-expanded="true"]::after { transform: rotate(225deg); margin-top: .22em; }
 @media screen and (min-width: 900px) {
   .nb-side .nb-quick, .px-side-card {
     min-width: 0; margin: 0 0 .65rem; border: 1px solid var(--edge);
     border-radius: var(--r-act); background: var(--surface-paper);
   }
   .nb-side .nb-quick { padding: .6rem .7rem; }
-  .nb-side .nb-quick .nb-sh { margin: 0 0 .25rem; }
-  .nb-side .nb-quick .nb-usual {
-    max-height: clamp(5.5rem, 18vh, 11rem); overflow-y: auto; overscroll-behavior-y: contain;
-    align-content: flex-start; padding: 3px; scrollbar-gutter: stable;
-  }
-  .nb-side .nb-quick .chip { min-height: 44px; max-width: 100%; overflow-wrap: anywhere; }
   .px-side-list { margin: 0; padding: 0; list-style: none; }
   .px-side-list > .px-line { border-bottom: 0; }
-  .px-side-card .px-shift { margin: 0; border-bottom: 1px solid var(--line); }
+  .px-side-card .px-shift { margin: 0; border-top: 1px solid var(--line); }
   .px-side-card .px-expiry > summary { padding: .4rem .65rem; }
   .px-side-card .px-expiry > summary small { display: block; font-size: .82rem; font-weight: 400; color: var(--muted); }
 }

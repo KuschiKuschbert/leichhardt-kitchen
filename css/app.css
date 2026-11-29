@@ -681,7 +681,6 @@ html .a-table input[type=checkbox], html .a-check input[type=checkbox] { width: 
 .nb-star[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
 .nb-sh { margin: 1.1rem 0 0.4rem; font-family: var(--display); font-weight: 700; font-size: 0.9375rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--small-ink); }
 .nb-sd { margin: 0 0 0.5rem; font-size: 0.8125rem; color: var(--muted); }
-.nb-usual { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .nb-us { font-size: 0.75rem; color: var(--muted); margin-left: 0.3rem; }
 .nb-side { padding-bottom: 1rem; }
 @media print {
@@ -979,6 +978,22 @@ html .a-table input[type=checkbox], html .a-check input[type=checkbox] { width: 
 .nb-dw { opacity: .65; font-size: .82rem; }
 .nb-undo { min-height: 32px; padding: 0 .6rem; align-self: center; }
 
+/* Keep the latest tick and any delayed ticks on the paper. Earlier jobs share a bounded list. */
+.nb-history { margin: .6rem 0; }
+.nb-history-head { display: flex; align-items: baseline; justify-content: space-between; gap: .25rem .7rem; flex-wrap: wrap; }
+.nb-history .nb-sh { margin: 0; color: var(--muted); letter-spacing: .025em; text-transform: none; }
+.nb-history-fold { min-height: 44px; padding: 0 .2rem; font-size: .875rem; color: var(--small-ink); text-decoration: none; }
+.nb-history-fold::after { content: ''; width: .4em; height: .4em; margin: -.2em .15em 0 .5em; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.nb-history-fold[aria-expanded="true"]::after { margin-top: .25em; transform: rotate(225deg); }
+.nb-history .nb-history-fold[hidden], .nb-history .nb-done li[hidden] { display: none; }
+.nb-history .nb-done { position: relative; margin: .2rem 0 0; border: 0; border-block: 1px solid var(--line); border-radius: 0; background: transparent; }
+.nb-history.is-today .nb-done { max-height: none; }
+.nb-history.is-today .nb-done.is-history-open { max-height: min(18rem, 40vh); }
+.nb-history .nb-done li { min-height: 2.75rem; padding: 0 .2rem; gap: .4rem; align-items: center; grid-template-columns: auto minmax(0, 1fr) fit-content(24%) auto; overflow-wrap: anywhere; }
+.nb-history .nb-dt, .nb-history .nb-dw, .nb-history .nb-dx em { color: var(--muted); opacity: 1; }
+.nb-history .nb-undo { min-width: 44px; }
+.nb-history .nb-done:focus-visible { outline-offset: -2px; }
+
 /* Closing soon, Pace and the waste review note on the prep list */
 .nb-flag { margin: 0 0 12px; padding: 8px 10px 10px; border: 2px solid var(--ink); border-radius: 8px; background: #FFFEFA; }
 .nb-flag { border-color: var(--accent-ink); background: #FFF6EF; }
@@ -1245,9 +1260,9 @@ html .a-table input[type=checkbox], html .a-check input[type=checkbox] { width: 
   .w-rchips { display: none; }
   .w-rbtn { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%; min-height: 48px; padding: 0 0.9rem; border: 1.5px solid var(--ink); border-radius: 10px; background: var(--paper); color: var(--ink); font: 600 1rem var(--body); text-align: left; cursor: pointer; }
   .w-rbtn.is-empty { color: var(--muted); }
-  .nb-sugg, .chiprow, .nb-usual { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-bottom: 2px; -webkit-mask-image: linear-gradient(to right, #000 86%, transparent); mask-image: linear-gradient(to right, #000 86%, transparent); }
-  .nb-sugg::-webkit-scrollbar, .chiprow::-webkit-scrollbar, .nb-usual::-webkit-scrollbar { display: none; }
-  .nb-sugg > *, .chiprow > *, .nb-usual > * { flex: 0 0 auto; }
+  .nb-sugg, .chiprow { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-bottom: 2px; -webkit-mask-image: linear-gradient(to right, #000 86%, transparent); mask-image: linear-gradient(to right, #000 86%, transparent); }
+  .nb-sugg::-webkit-scrollbar, .chiprow::-webkit-scrollbar { display: none; }
+  .nb-sugg > *, .chiprow > * { flex: 0 0 auto; }
   .seg-b { font-size: 0.875rem; }
 }
 /* bottom sheet */
@@ -1453,7 +1468,7 @@ html.ks-open, html.ks-open body { overflow: hidden; }
 .o-page .nb-body { overflow: visible; min-height: 0; }
 .w-review { max-width: 46rem; }
 
-/* Prep list on big screens: show more lines. The notebook page uses the screen height (no 780 px cap), Closing soon and the waste review note move to the Handy page (.nb-rc), the add row is one line, and lines are a little tighter for a mouse or a keyboard. Phones and tablets keep the big touch rows, with the Quick add chips in the add box only (Handy's copy, .nb-quick, is for big screens). */
+/* Prep list on big screens: show more lines. The notebook page uses the screen height (no 780 px cap), Closing soon and the waste review note move to the Handy page (.nb-rc), the add row is one line, and lines are a little tighter for a mouse or a keyboard. Phones and tablets keep the big touch rows, with Quick add in Add a line. Handy holds it on big screens. */
 .nb-rc { display: none; }
 .nb-qadd { display: none; }
 @media (max-width: 899px) { .nb-qadd { display: block; margin-top: 0.6rem; } .nb-side .nb-quick, .nb-qsub { display: none; } }

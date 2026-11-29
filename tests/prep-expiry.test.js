@@ -669,7 +669,60 @@ async function rolledLabelDrafts(browser) {
   }
 }
 
-// At the two-page notebook breakpoint the active section's one stock list moves below Handy's Quick add.
+// Only confirmed due stock gets the due highlight. The summary names a cold or failed read.
+async function expiryHighlight(browser) {
+  const p = await openPrep(browser, fixtures(), { width: 1280, cold: '/expiryBatches$' });
+  try {
+    await selectSection(p, section);
+    const check = fold(p), summary = check.locator(':scope > summary');
+    await summary.getByText('Waiting for connection', { exact: true }).waitFor();
+    assert.equal(await check.evaluate(el => el.classList.contains('px-attention')), false);
+    await p.evaluate(() => __fake.warm());
+    await summary.getByText('1 to check', { exact: true }).waitFor();
+    assert.equal(await check.evaluate(el => el.classList.contains('px-attention')), true);
+    const dueFill = await summary.evaluate(el => getComputedStyle(el).backgroundColor);
+    assert.notEqual(dueFill, 'rgba(0, 0, 0, 0)');
+    await p.evaluate(key => __fake.write(key, { ...__fake.dump()[key], open: false }), a.key);
+    await summary.getByText('None due', { exact: true }).waitFor();
+    assert.equal(await check.evaluate(el => el.classList.contains('px-attention')), false);
+    assert.notEqual(await summary.evaluate(el => getComputedStyle(el).backgroundColor), dueFill);
+    await p.evaluate(() => { __fake.denyListen = /\/expiryBatches$/; });
+    await selectSection(p, 'Larder');
+    await summary.getByText('Access required', { exact: true }).waitFor();
+    assert.equal(await check.evaluate(el => el.classList.contains('px-read-error')), true);
+    assert.deepEqual(p.errors, []);
+  } finally { await p.context().close(); }
+}
+
+// An unconfirmed answer retains the last server page, including its known 100-batch limit.
+async function partialExpiryHighlight(browser) {
+  const data = fixtures();
+  for (let i = 0; i < 101; i++) {
+    const batch = tub('partial-' + i, 0);
+    data[batch.key] = batch.data;
+  }
+  const p = await openPrep(browser, data, { width: 1280, height: 900 });
+  try {
+    await selectSection(p, section);
+    const summary = fold(p).locator(':scope > summary');
+    await summary.getByText('Partial list', { exact: true }).waitFor();
+    await p.evaluate(() => { __fake.cold = /\/expiryBatches$/; __fake.ack(); });
+    await summary.getByText('Partial list · saved copy', { exact: true }).waitFor();
+    assert.equal(await fold(p).evaluate(el => el.classList.contains('px-attention')), true);
+    await p.evaluate(() => __fake.warm());
+    await summary.getByText('Partial list', { exact: true }).waitFor();
+    await details(p, a);
+    await p.evaluate(() => { __fake.mode = 'hold'; });
+    await p.locator(action('used')).click();
+    await summary.getByText('Partial list · awaiting save', { exact: true }).waitFor();
+    await p.evaluate(() => { __fake.mode = 'ok'; __fake.release(); });
+    await waitField(p, a.key, 'outcome', 'used');
+    await summary.getByText('Partial list', { exact: true }).waitFor();
+    assert.deepEqual(p.errors, []);
+  } finally { await p.context().close(); }
+}
+
+// In the two-page notebook the section check comes first, followed by Quick add, with Done today at the bottom.
 async function desktopSidebar(browser) {
   const extra = fixtures(true);
   const offers = [
@@ -704,16 +757,25 @@ async function desktopSidebar(browser) {
     assert.equal(await fold(p).evaluate(el => el.open), false);
     const heading = fold(p).locator(':scope > summary');
     assert.ok(await heading.getByText(/Pans/i).count() || /Pans/i.test(await heading.getAttribute('aria-label') || ''));
+    const side = p.locator('.nb-right .nb-side');
+    const quick = side.locator('.nb-quick');
     const queue = q.locator('button');
-    await L.waitFor(p, count => document.querySelectorAll('.nb-right .nb-quick .nb-usual button').length === count, offers.length);
-    const quickBox = await q.boundingBox(), stockBox = await heading.boundingBox();
-    assert.ok(stockBox.y >= quickBox.y + quickBox.height - 1, 'the stock summary sits below the entire Quick add viewport');
+    const card = side.locator('.px-side-card');
+    const stockBox = await card.boundingBox(), quickBox = await quick.boundingBox();
+    const doneBox = await side.locator('.nb-history').boundingBox();
+    assert.ok(stockBox.y + stockBox.height <= quickBox.y + 1, 'the whole expiry card comes before Quick add');
+    assert.ok(quickBox.y + quickBox.height <= doneBox.y + 1, 'Done today comes after Quick add');
+    assert.equal(await side.locator(':scope > :first-child').evaluate(el => el.matches('.px-side-card')), true);
+    assert.equal(await side.locator(':scope > :last-child').evaluate(el => el.matches('.nb-history')), true);
+    assert.equal(await q.locator('button:visible').count(), 3);
     const shiftPrompt = p.locator('.px-shift');
     assert.equal(await shiftPrompt.count(), 1);
     assert.equal(await shiftPrompt.evaluate(el => !!el.closest('.px-side-card')), true);
     await shiftPrompt.getByRole('button', { name: 'Dismiss' }).click();
     assert.equal(await shiftPrompt.count(), 0);
     assert.equal((await dump(p))[a.key].open, true);
+    await quick.getByRole('button', { name: /more suggestions/i }).click();
+    await L.waitFor(p, count => document.querySelectorAll('.nb-right .nb-quick .nb-usual button').length === count, offers.length);
     assert.ok(await q.evaluate(el => el.scrollHeight > el.clientHeight + 44 && /auto|scroll/.test(getComputedStyle(el).overflowY)));
     await q.hover();
     const readPositions = () => p.evaluate(() => [document.querySelector('.nb-left .nb-body').scrollTop,
@@ -814,7 +876,7 @@ async function busyService(browser) {
 (async () => {
   const browser = await L.start();
   try {
-    for (const test of [desktopSidebar, busyService, regularTick, topUp, logDiscard, lastTubFocus, restrictedRoles, sharedTick, physicalQuality, queuedOutcome, repeatPrep, emptySections, midnight, overnightDrafts, rolledLabelDrafts]) {
+    for (const test of [expiryHighlight, partialExpiryHighlight, desktopSidebar, busyService, regularTick, topUp, logDiscard, lastTubFocus, restrictedRoles, sharedTick, physicalQuality, queuedOutcome, repeatPrep, emptySections, midnight, overnightDrafts, rolledLabelDrafts]) {
       await test(browser);
       console.log('PASS ' + test.name);
     }

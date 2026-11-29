@@ -1,0 +1,12 @@
+{
+  "jobs": 8,
+  "historyHeight": 91,
+  "expiryTop": 725,
+  "expiryInView": true,
+  "receiptTop": 836,
+  "receiptInView": false,
+  "undoInView": false,
+  "confirmed": 12,
+  "overflow": false,
+  "fonts": true
+}

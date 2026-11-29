@@ -194,12 +194,24 @@
     var overdue=due.filter(function(r){return r.status.state==='overdue';}).length, held=due.filter(function(r){return r.status.state==='blocked';}).length;
     var count=due.length+' to check'+(held?' · '+held+' on hold':overdue?' · '+overdue+' overdue':'');
     if(!due.length)count='None due';
-    if(read==='loading')count='Loading';
-    if(read==='error')count='Could not load';
-    if(read==='denied')count='Access required';
-    if(read==='cached')count=rows.length?'Saved copy':'Waiting for connection';
-    if(rows.some(function(b){return b._expiryPending;}))count=due.length?due.length+' to check · awaiting save':'Awaiting save';
-    if(truncated)count='Partial list';
+    var pending=rows.some(function(b){return b._expiryPending;});
+    var tone = '';
+    if (read === 'error' || read === 'denied') {
+      count = read === 'error' ? 'Could not load' : 'Access required';
+      tone = ' px-read-error';
+    } else if (read === 'loading') {
+      count = 'Loading';
+    } else if (truncated) {
+      count = 'Partial list' + (pending ? ' · awaiting save' : read === 'cached' ? ' · saved copy' : '');
+      tone = ' px-attention';
+    } else if (pending) {
+      count = read === 'ok' && due.length ? due.length+' to check · awaiting save' : 'Awaiting save';
+      tone = ' px-attention';
+    } else if (read === 'cached') {
+      count = rows.length ? 'Saved copy' : 'Waiting for connection';
+    } else if (due.length) {
+      tone = ' px-attention';
+    }
     var contents = (read==='error'?'<p class="px-note">Could not load section checks. '+btn('retry','Try again')+'</p>':'')+
       (read==='denied'?'<p class="px-note">This sign-in cannot read section checks. '+btn('retry','Try again')+'</p>':'')+
       (read==='cached'?'<p class="px-note">Showing this device’s saved checks. Reconnect to confirm the section list.</p>':'')+
@@ -208,7 +220,7 @@
       (due.length>3?group('more','Show remaining '+(due.length-3)+(due.slice(3).some(function(r){return r.status.state==='overdue';})?' · includes overdue':''),batches(due.slice(3))):'')+
       (later.length?group('upcoming','Upcoming checks ('+later.length+')',batches(later)):'')+
       (quiet.length?group('stock','Quality checked ('+quiet.length+')',batches(quiet)):'');
-    return '<li class="px-line"><details class="px-expiry'+(due.length?' px-attention':'')+'" data-section="'+esc(section)+'"'+(open?' open':'')+
+    return '<li class="px-line"><details class="px-expiry'+tone+'" data-section="'+esc(section)+'"'+(open?' open':'')+
       '><summary data-p="px-fold"><b>Expiry check'+(showSection?' <small>'+esc(name)+'</small>':'')+'</b><span>'+esc(count)+'</span></summary>'+contents+'</details>'+((!receipt || !receipt.planId || !api.planVisible(receipt.planId))?noticeHTML():'')+'</li>';
   }
   function clearAdd() { addKey=''; checked.clear(); }
