@@ -170,6 +170,12 @@ async function platformWrites(where, list) {
     await check('venue admin: reads config/admins', () => admins(vAdmin));
     await check('platform admin: reads config/admins', () => admins(pAdmin));
     await check('platform admin: reads the kitchen', () => privateRead(pAdmin));
+    const platReminder = d => doc(d, K + 'salesreminders/plat');
+    await check('platform admin saves own personal reminder', () => setDoc(platReminder(pAdmin),
+      { v: 1, by: 'plat', enabled: true, day: 3, minute: 600 }));
+    await check('platform admin reads own personal reminder', () => getDoc(platReminder(pAdmin)));
+    await check('venue admin cannot read platform admin personal reminder', () => getDoc(platReminder(vAdmin)), false);
+    await check('platform admin cannot read venue head personal reminder', () => getDoc(doc(pAdmin, K + 'salesreminders/hc')), false);
     await check('venue admin: reads config/platform, the platform owner\'s id', async () => { const s = await platformGet(vAdmin); if (!s.exists() || s.data().id !== 'plat') throw new Error('not his id'); });
     await check('platform admin: reads config/platform', () => platformGet(pAdmin));
     await check('venue admin: cannot list config/platform', () => platformList(vAdmin), false);

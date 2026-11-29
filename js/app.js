@@ -1696,7 +1696,7 @@
     });
   }
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-cleaning-retry]')) mountCleaning(); });
-  var SUP_API = 12, supLoad = null;
+  var SUP_API = 13, supLoad = null;
   function viewSuppliers() { return '<div class="page sup-page"><main id="main"><div id="supplier-root"></div></main>' + footer() + '</div>'; }
   function mountSuppliers(route) {
     var root = document.getElementById('supplier-root'), P = window.LK_PREP, B = P && P.supplier ? P.supplier() : null;
@@ -1709,13 +1709,17 @@
       if (window.LK_SUP) window.LK_SUP.reset();
       root.innerHTML = mgNote(st === 'nopin' ? 'Sign in to the kitchen' : route.mode === 'manage' ? 'Head chef access needed' : 'Chef access needed', st === 'nopin' ? 'Open the Prep list, enter the kitchen PIN and sign in.' : route.mode === 'manage' ? 'Only the head chef or admin can change suppliers and pars.' : 'The head chef and sous chefs can open supplier orders with their own PIN.', '<div class="btn-row"><a class="btn dark" href="#/prep">Open the Prep list</a></div>'); return;
     }
+    if (route.upload === 'sales' && window.LK_SUPPLIER_SALES_ENABLED !== true) {
+      if (window.LK_SUP) window.LK_SUP.unmount();
+      root.innerHTML = mgNote('Weekly sales', 'Sales imports are off for this kitchen.', '<a class="btn" href="#/suppliers">Supplier order</a>'); return;
+    }
     if (window.LK_SUP) {
       if (window.LK_SUP.api === SUP_API) window.LK_SUP.mount(root, route);
       else root.innerHTML = mgNote('Reload the book', 'The supplier tools on this device need the current book.', '<button type="button" class="btn dark" data-act="reload">Reload</button>');
       return;
     }
     root.innerHTML = mgNote('Supplier order', 'Opening supplier tools...', ' ', 'orders');
-    if (!supLoad) supLoad = mgScript('js/suppliers.js?v=33').catch(function (e) { supLoad = null; throw e; });
+    if (!supLoad) supLoad = mgScript('js/suppliers.js?v=34').catch(function (e) { supLoad = null; throw e; });
     supLoad.then(function () { if (parseRoute().name === 'suppliers') mountSuppliers(parseRoute()); }, function () {
       if (parseRoute().name === 'suppliers') root.innerHTML = mgNote('Could not open supplier tools', 'Check the connection and try again. The other kitchen pages still work.', '<div class="btn-row"><button type="button" class="btn dark" data-sup-retry>Try again</button><a class="btn" href="#/orders">Order list</a></div>');
     });
@@ -1992,6 +1996,13 @@
     var parts = (hash == null ? location.hash : hash).replace(/^#\/?/, '').split('/').filter(Boolean).map(routePart);
     if (parts[0] === 'suppliers') {
       var valid = function (v) { return /^[a-zA-Z0-9_-]{1,80}$/.test(v || '') ? v : ''; };
+      if (parts[1] === 'upload' && (parts[2] === 'sales' || parts[2] === 'catalogue')) {
+        var start = parts[3] || '', end = parts[4] || '', clock = window.LK_TIME;
+        var period = /^\d{4}-\d{2}-\d{2}$/.test(start) && /^\d{4}-\d{2}-\d{2}$/.test(end) &&
+          clock.day(clock.at(start)) === start && clock.day(clock.at(start) + 6 * 86400000) === end;
+        return { name: 'suppliers', stack: [], sid: '', mode: parts[2] === 'catalogue' ? 'manage' : 'order',
+          upload: parts[2], start: period ? start : '', end: period ? end : '' };
+      }
       if (parts[1] === 'cutoff') return { name: 'suppliers', stack: [], sid: '', mode: 'order', cutoffId: valid(parts[2]), cutoffDay: /^\d{4}-\d{2}-\d{2}$/.test(parts[3] || '') ? parts[3] : '' };
       return { name: 'suppliers', stack: [], sid: parts[1] === 'manage' ? '' : valid(parts[1]), mode: parts[1] === 'manage' || parts[2] === 'manage' ? 'manage' : 'order', cutoffId: '', cutoffDay: '' };
     }

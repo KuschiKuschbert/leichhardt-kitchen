@@ -3,7 +3,7 @@
    lookahead); older history and audit load on a tap. No polling, per-item reads or persistent private cache. */
 (function () {
   'use strict';
-  var API = 12, A = window.LK_APP, P = window.LK_PREP, T = window.LK_TIME, esc = A.esc;
+  var API = 13, A = window.LK_APP, P = window.LK_PREP, T = window.LK_TIME, esc = A.esc;
   var C, store, loadingCode = null, contextKey = '', identityKey = '', lockedIdentity = '', generation = 0;
   var orderWide = window.matchMedia('(min-width: 900px)');
   var M = blank();
@@ -13,7 +13,7 @@
   function blank() {
     var collapsed = false; try { collapsed = localStorage.getItem('lk.sup.sidebar') === 'hide'; } catch (e) {}
     // readFail: what a failed catalogue read says (readText()); err stays for saves and checks
-    return { root: null, route: {}, routeKey: '', openItems: Object.create(null), suppliers: null, unread: [], sid: '', mode: 'order', busy: false, readFail: '', err: '', msg: '', validation: null,
+    return { root: null, route: {}, routeKey: '', focusUpload: false, openItems: Object.create(null), suppliers: null, unread: [], sid: '', mode: 'order', busy: false, readFail: '', err: '', msg: '', validation: null,
       sidebar: !collapsed, q: '', group: '', filter: '', infoOpen: null, requestsWant: false, page: 0, drafts: Object.create(null), history: Object.create(null),
       audit: Object.create(null), historyOpen: false, historyReturnY: null, historyId: '', historyQ: '', smart: false, requests: null,
       requestsBusy: false, requestsError: '', requestsDay: '', cutQ: '', ed: null, supplierEd: null, review: null, additional: '',
@@ -631,7 +631,7 @@
   }
   function loadSales(force) {
     var sale = M.sales;
-    if (!salesEnabled() || !store || !canRead() || M.mode !== 'order' || !supplier() || cutCard() || sale.reading || (!force && (sale.ready || sale.problem))) return;
+    if (!salesEnabled() || !store || !canRead() || M.mode !== 'order' || (!supplier() && M.route.upload !== 'sales') || cutCard() || sale.reading || (!force && (sale.ready || sale.problem))) return;
     var g = generation, key = ctx();
     var prior = sale.data, hadProblem = !!sale.problem;
     sale.reading = true; sale.problem = '';
@@ -650,7 +650,7 @@
         sale.note = 'Latest sales links loaded. Check your changes, then save again.';
       }
       // An empty snapshot only enables the import button. Keep an existing order field or history control in place.
-      if (!saved && !prior && !hadProblem) syncSalesImport();
+      if (!saved && !prior && !hadProblem && M.route.upload !== 'sales') syncSalesImport();
       else draw();
     }, function (e) {
       if (g !== generation || key !== ctx()) return;
@@ -684,7 +684,7 @@
     return e && (e.field || /^sales[-_]/.test(e.code || '') || e.code === 'invalid') && e.message ? e.message : fallback;
   }
   function showSalesFile(file) {
-    if (!file || !canEdit() || !M.sales.ready || M.sales.reading || M.sales.readingFile || M.saving) return;
+    if (!file || !salesEnabled() || !canEdit() || !M.sales.ready || M.sales.reading || M.sales.readingFile || M.saving) return;
     var sale = M.sales, g = generation, key = ctx();
     sale.readingFile = true; sale.problem = ''; sale.note = ''; sale.preview = null; sale.link = null; draw();
     if (!salesReportLoad) salesReportLoad = (window.LK_SUP_SALES_REPORT ? Promise.resolve() : A.load('js/supplier-sales-report.js?v=1')).then(function () {
@@ -804,11 +804,36 @@
     if (control) control.disabled = salesImportBlocked() || M.saving;
   }
   function salesImportHTML() {
-    if (!salesEnabled() || !canEdit() || M.mode !== 'order' || !supplier() || cutCard()) return '';
+    if (!salesEnabled() || !canEdit() || M.mode !== 'order' || (!supplier() && M.route.upload !== 'sales') || cutCard()) return '';
     var sale = M.sales;
     return button('sales-import', sale.readingFile ? 'Reading report...' : '<span class="su-sales-wide">Import sales report</span><span class="su-sales-compact" aria-hidden="true">Import sales</span>',
       (salesImportBlocked() ? ' disabled' : '') + ' aria-label="' + (sale.readingFile ? 'Reading report...' : 'Import sales report') + '"') +
       '<input class="visually-hidden" type="file" tabindex="-1" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-sf="sales-file" aria-label="Sales report file">';
+  }
+  function salesUploadSummary() {
+    if (M.route.upload !== 'sales' || M.mode !== 'order' || !salesEnabled() || !M.suppliers) return '';
+    var sale = M.sales, report = sale.data && sale.data.report, expected = M.route.start && M.route.end;
+    var matches = expected && report && report.start === M.route.start && report.end === M.route.end;
+    var status;
+    if (!sale.ready || sale.reading) status = sale.problem ? 'Could not check the latest report.' : 'Checking the latest report...';
+    else if (matches) status = 'Report received for this week.';
+    else if (!report) status = 'No sales report has been published yet.';
+    else status = 'Last approved report covers ' + salesPeriod(report) + '.';
+    return '<section class="su-status" id="su-upload-report" tabindex="-1"><strong>' + (canEdit() ? 'Weekly sales report' : 'Weekly sales handoff') + '</strong><p>' +
+      (expected ? esc(salesPeriod(M.route)) + '. ' : '') + esc(status) +
+      (!canEdit() && sale.ready && !sale.reading && !matches ? ' Give the export to the head chef or admin to import.' : '') + '</p></section>';
+  }
+  function uploadFocusTarget() {
+    if (M.route.upload === 'catalogue' && M.mode === 'manage') {
+      return activeTask() === 'catalogue' ? '[data-su="import"]:not(:disabled)' : '#rtitle';
+    }
+    if (M.route.upload !== 'sales' || M.mode !== 'order') return '';
+    if (M.sales.problem) return '#su-sales-status';
+    if (!M.sales.ready || M.sales.reading) return '';
+    if (!canEdit()) return '#su-upload-report';
+    if (M.sales.preview) return '#su-sales-preview';
+    if (M.sales.link) return '#su-sales-link-title';
+    return '[data-su="sales-import"]:not(:disabled)';
   }
   function salesLinksButtonHTML() {
     if (!salesEnabled() || M.mode !== 'order' || cutCard()) return '';
@@ -853,7 +878,10 @@
       if (g !== generation || key !== ctx()) return;
       M.saving = false; sale.data = saved; sale.calc = null; sale.replace = null;
       sale.note = kind === 'report' && prior && saved.v === prior.v ? 'This report is already loaded. Your draft quantities are kept.' : note;
-      if (kind === 'report') { sale.preview = null; sale.opened = false; sale.q = ''; sale.page = 0; }
+      if (kind === 'report') {
+        sale.preview = null; sale.opened = false; sale.q = ''; sale.page = 0;
+        document.dispatchEvent(new CustomEvent('lk-weekly-sales-saved', { detail: { start: saved.report.start, end: saved.report.end } }));
+      }
       else sale.link = null;
       draw(); focusBack('#su-sales-status');
     }, function (e) {
@@ -957,6 +985,7 @@
     P.book().say(i.name + ' added to the supplier draft. ' + suggestion.qty + '.');
   }
   function salesClick(cmd, el, id) {
+    if (!salesEnabled()) return;
     var sale = M.sales;
     if (cmd === 'sales-use') { useSalesSuggestion(id, false); return; }
     if (cmd === 'sales-replace') { useSalesSuggestion(id, true); return; }
@@ -1049,11 +1078,11 @@
     var order = M.mode === 'order' && M.suppliers && M.suppliers.length && !cutCard();
     var tools = '<div class="su-workspace-tools">' + button('collapse', M.sidebar ? 'Hide suppliers' : 'Show suppliers', ' aria-expanded="' + M.sidebar + '"') + '</div>';
     var header = headerHTML();
-    var html = (order ? '<div class="su-order-heading">' + header + tools + '</div>' : header) + statusHTML() + unreadHTML();
+    var html = (order ? '<div class="su-order-heading">' + header + tools + '</div>' : header) + statusHTML() + unreadHTML() + salesUploadSummary();
     if (M.busy && !M.suppliers) return '<section class="su-wrap">' + html + loading('Reading the supplier catalogue...', 'orders', 3) + '</section>';
     if (!M.suppliers) return '<section class="su-wrap">' + html + '</section>';
     if (cutCard()) return '<section class="su-wrap">' + html + cutCardHTML() + '</section>';
-    if (!M.suppliers.length) return '<section class="su-wrap">' + html + ((M.unread || []).length ? '' : emptyHTML() + importInputHTML()) + '</section>';
+    if (!M.suppliers.length) return '<section class="su-wrap">' + html + (M.route.upload === 'sales' ? salesPanelHTML() : '') + ((M.unread || []).length ? '' : emptyHTML() + importInputHTML()) + '</section>';
     return '<section class="su-wrap' + (order ? ' su-order-workspace' : '') + '">' + html + (order ? '' : tools) + '<div class="su-layout' + (M.sidebar ? '' : ' is-collapsed') + '">' + sidebarHTML() + '<div class="su-content">' + (M.mode === 'manage' ? manageHTML() : orderHTML()) + '</div></div>' + importInputHTML() + '</section>';
   }
   // Move the same cut-off, Last order and History controls at the layout boundary. Keep any field or action in focus.
@@ -1082,6 +1111,7 @@
     if (!M.msg) M.msgAt = '';
     var active = document.activeElement, keep = active && M.root.contains(active) ? { field: active.getAttribute('data-sf'), id: active.getAttribute('data-i'), part: active.getAttribute('data-part'), start: active.selectionStart, end: active.selectionEnd } : null;
     var historyFocus = active && active.id === 'su-history-title';
+    var uploadTarget = uploadFocusTarget(), keepUpload = uploadTarget && active && M.root.contains(active) && active.matches(uploadTarget);
     var ux = window.LK_UX, keepSearch = keep && (keep.field === 'q' || keep.field === 'historyQ') && ux && ux.restoreFocus;
     var y = window.scrollY;
     if (keepSearch) active._uxRedrawing = true;
@@ -1096,6 +1126,17 @@
       }
     }
     if (historyFocus) { var title = M.root.querySelector('#su-history-title'); if (title) title.focus({ preventScroll: true }); }
+    if (uploadTarget && (M.focusUpload || keepUpload) && M.root.querySelector(uploadTarget)) {
+      M.focusUpload = false;
+      var root = M.root;
+      // The app focuses the page heading on entry. Once the target is ready, finish that navigation at the file action.
+      requestAnimationFrame(function () {
+        if (M.root !== root || !root.isConnected || !canRead()) return;
+        var current = document.activeElement;
+        if (current !== document.body && current.id !== 'rtitle' && !current.matches(uploadTarget)) return;
+        focusBack(uploadTarget);
+      });
+    }
     window.dispatchEvent(new Event('lk-nav'));
   }
   function leaveForm(key) { if (!formDirty() || M.armedLeave === key) { M.ed = null; M.supplierEd = null; M.armedLeave = ''; return true; } M.armedLeave = key; message('These changes are not saved. Save them, or press Back again to discard them.'); return false; }
@@ -1168,7 +1209,7 @@
     if (task === 'review' || task === 'history') return 'Back to draft';
     if (task === 'reuse') return 'Back to order history';
     if (task === 'catalogue' && M.auditOpen) return 'Back to catalogue';
-    return M.mode === 'manage' ? 'Back to supplier order' : '';
+    return M.mode === 'manage' && M.route.upload !== 'catalogue' ? 'Back to supplier order' : '';
   }
   // The shared Back control unwinds the visible task before changing its address. Draft quantities stay in memory.
   function back() {
@@ -1183,7 +1224,7 @@
     if (task === 'reuse') { M.reuse = ''; draw(); return true; }
     if (task === 'history') { closeHistory(); return true; }
     if (task === 'catalogue' && M.auditOpen) { M.auditOpen = false; draw(); focusBack('[data-su="audit"]'); return true; }
-    if (M.mode === 'manage') { orderMode(); return true; }
+    if (M.mode === 'manage' && M.route.upload !== 'catalogue') { orderMode(); return true; }
     return false;
   }
   function orderMode() {
@@ -1438,14 +1479,26 @@
     contextKey = ctx(); identityKey = current; return true;
   }
   function mount(root, route) {
-    syncContext(); M.root = root;
-    var previous = M.sid, routeKey = [route && route.sid || '', route && route.mode || 'order', route && route.cutoffId || '', route && route.cutoffDay || ''].join('|');
-    if (routeKey !== M.routeKey) { M.route = Object.assign({}, route || {}); M.routeKey = routeKey; M.mode = route && route.mode === 'manage' ? 'manage' : 'order'; if (route && route.sid) M.sid = route.sid; }
-    if (editorHere() && M.ed.routeKey === routeKey || supplierEditorHere() && M.supplierEd.routeKey === routeKey) M.mode = 'manage';
+    syncContext(); var entering = !M.root; M.root = root;
+    var previous = M.sid, routeKey = [route && route.sid || '', route && route.mode || 'order', route && route.cutoffId || '', route && route.cutoffDay || '', route && route.upload || '', route && route.start || '', route && route.end || ''].join('|');
+    var openUpload = route && route.upload && (entering || routeKey !== M.routeKey);
+    if (openUpload) {
+      M.focusUpload = true;
+      // Returning from the panel asks for this file task again, even if the chef had switched workspace tabs.
+      resetHistoryView(); M.auditOpen = false;
+      if (M.review && !M.saving && !M.review.uncertain && !M.review.recorded) M.review = null; // quantities stay in the draft
+    }
+    if (routeKey !== M.routeKey || openUpload) { M.route = Object.assign({}, route || {}); M.routeKey = routeKey; M.mode = route && route.mode === 'manage' ? 'manage' : 'order'; if (route && route.sid) M.sid = route.sid; }
+    if (M.route.upload !== 'sales' && (editorHere() && M.ed.routeKey === routeKey || supplierEditorHere() && M.supplierEd.routeKey === routeKey)) M.mode = 'manage';
     if (M.route.cutoffId && M.suppliers) { var linked = M.suppliers.filter(function (s) { return s.cutoffId === M.route.cutoffId; }); if (linked.length === 1) M.sid = linked[0].id; }
     if (M.sid !== previous) { M.infoOpen = null; resetHistoryView(); }
+    // Opening a sales task can follow another person's upload. Check its single report document again on entry.
+    if (openUpload && M.route.upload === 'sales' && !M.sales.reading) { M.sales.ready = false; M.sales.problem = ''; }
     draw(); load(false);
-    if (M.suppliers && M.sid && !cutCard()) { loadHistory(false, false); loadSales(false); }
+    if (M.suppliers && !cutCard()) {
+      if (M.sid) loadHistory(false, false);
+      loadSales(openUpload && M.route.upload === 'sales');
+    }
   }
   // leaving the page drops a waiting try (againArm()): opening it again reads what never loaded, and a line that
   // stays keeps its Try again

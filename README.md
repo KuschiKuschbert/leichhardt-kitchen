@@ -284,6 +284,8 @@ In **Order history**, select a matching date to see its details, copy its text o
 
 **Find an item** in Supplier order and Manage catalogue keeps the caret while results update. Keyboard Clear returns focus to the search. [Supplier search behaviour](docs/supplier-workspace.md#find-an-item-in-supplier-order-and-catalogue)
 
+**File uploads** is in the Kitchen room of the Head chef and Sous chef panels. In Admin, open Kitchen → Overview. Choose **My sales reminder** for a personal day and time in Queensland. When the expected report is due, the chef Dashboard or Admin Inbox opens the sales task. Find also recognises upload, sales, catalogue and roster for the current role. [File uploads and personal reminders](docs/supplier-sales.md#file-uploads-and-personal-reminders)
+
 **Sunday sales suggestions** use one reviewed POS export and confirmed product links to show weekly amounts beside **To order**. The chef chooses what to put in the draft and places the order with the supplier. Final checks and live release are pending. [Sales suggestions and the chosen design](docs/supplier-sales.md)
 
 ## Delivery temperatures (26 Oct 2026)

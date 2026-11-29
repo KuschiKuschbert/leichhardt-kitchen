@@ -1,0 +1,22 @@
+/* The heading's vertical space includes the existing gap above and below the text. */
+.m-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
+.m-heading .a-ch-h { margin: 0; }
+.m-toggle {
+  display: inline-flex; align-items: center; gap: .6rem; flex: none; min-height: 44px;
+  margin-block: -.5rem; padding: .35rem .8rem; cursor: pointer;
+  border: 1px solid var(--surface-work-edge); border-radius: var(--r-act);
+  background: var(--surface-work); color: var(--ink); font: 650 .95rem/1.3 var(--body);
+}
+.m-toggle i {
+  width: .47rem; height: .47rem; margin: 0 .1rem .2rem 0;
+  border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.m-toggle[aria-expanded=true] i { transform: rotate(225deg); margin-bottom: -.18rem; }
+.m-toggle[aria-expanded=true] { border-color: var(--ink); }
+.m-toggle:focus-visible, .m-handoff:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+#m-jobs { margin: .1rem 0 0; }
+#m-jobs[hidden] { display: none; }
+#m-jobs .cu-jobs { padding: 0 .85rem; }
+.m-handoff { padding: .65rem .85rem; border-left: 3px solid var(--accent-ink); background: var(--surface-paper); }
+.m-handoff p { margin: .2rem 0 0; }
+.cu-cue, .cu-row, .cu-subhead { color: var(--ink); }
