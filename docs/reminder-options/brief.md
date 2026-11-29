@@ -62,7 +62,7 @@ In the real notebook with synthetic stock, 26 suggestions occupied 1,344 px befo
 
 The head chef asked for less space for completed jobs ahead of the first expiry checks. The Service Council quick check favoured keeping the latest ticks visible. Scroll inside Done today for an earlier job or its Undo. The progress count takes the cook directly to the latest tick. Quick add shows what a tap will write, including the usual amount and destination section. When the desktop card has more than 12 suggestions, its heading includes Find item or section.
 
-In the implemented notebook, 12 finished jobs and 26 suggestions occupied 322 px from the Done today heading to Quick add at both desktop widths on base `39a4b98d`. The same span now takes 135 px. On the laptop, the section’s entire Expiry check fits inside Handy. If Closing soon also appears, the cook needs a short scroll on the laptop. The section screen fits the check in both cases. Earlier completed jobs take more scrolling inside the shorter list. [Laptop screenshot with a due check](compact-prep-handy.png)
+In the implemented notebook with 12 finished jobs and 26 suggestions, Done today occupied 322 px from its heading to the start of Quick add at both desktop widths on base `39a4b98d`. The same span now takes 135 px. On the laptop, the section’s entire Expiry check fits inside Handy. If Closing soon also appears, the cook needs a short scroll on the laptop. The section screen fits the check in both cases. Earlier completed jobs take more scrolling inside the shorter list. [Laptop screenshot with a due check](compact-prep-handy.png)
 
 | Screen | Fully visible unfinished jobs, before and after | Taps to add a suggested job, before and after |
 | --- | --- | --- |

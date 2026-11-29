@@ -86,6 +86,13 @@ const side = (page, where) => page.evaluate(w => {
   const p = await L.open(b, '#/prep', { extra: offers, width: 1280 });
   const find = p.getByRole('searchbox', { name: 'Find a Quick add item or section' });
   const card = p.locator('.nb-quick'), visible = card.locator('[data-p="quick"]:visible');
+  const interruption = fsKey(['days', today, 'items', 'interruption']);
+  await find.fill('b');
+  await p.evaluate(([key, sample]) => __fake.write(key, { ...__fake.dump()[sample], text: 'Prep tray 1' }), [interruption, fsKey(['days', today, 'items', 'i1'])]);
+  await L.waitFor(p, () => document.querySelectorAll('.nb-quick [data-p="quick"]').length === 12);
+  ok(await p.evaluate(() => document.activeElement.matches('[data-k="p-quick-find"]') && document.activeElement.value === 'b'), 'a live drop to twelve offers keeps an unfinished one-letter search and keyboard focus');
+  await p.evaluate(key => __fake.write(key, { ...__fake.dump()[key], deleted: true }), interruption);
+  await L.waitFor(p, () => document.querySelectorAll('.nb-quick [data-p="quick"]').length === 13);
   await find.fill('lArDeR');
   await L.waitFor(p, () => document.querySelector('.nb-quick [data-k="p-quick-find"]').dataset.committedQuery === 'lArDeR');
   ok(await visible.count() === 1 && /Pick basil/.test(await visible.innerText()), 'a section filter finds the right suggestion, ignoring case');
@@ -124,6 +131,12 @@ const side = (page, where) => page.evaluate(w => {
   await card.getByRole('button', { name: 'Clear search' }).click();
   ok(await visible.count() === 12 && /General/.test(await visible.first().innerText()), 'unknown sections are shown under General');
   ok(!(await L.overflow(p)) && !p.errors.length, 'search and clear keep the page within the viewport without errors');
+  await p.evaluate(prefix => {
+    const sample = __fake.dump()[prefix + 'i1'];
+    for (let i = 1; i < 13; i++) __fake.write(prefix + 'finished-tray-' + i, { ...sample, text: 'Prep tray ' + i });
+  }, fsKey(['days', today, 'items']) + '/');
+  await card.waitFor({ state: 'detached' });
+  ok(!await find.count(), 'once every suggestion is on the list the card gives all its space back');
   await p.context().close();
 
   const config = fsKey(['config', 'main']);

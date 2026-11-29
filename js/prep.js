@@ -4260,7 +4260,8 @@
     var owner = stableIdentity() + '|' + accessEpoch + '|' + S.date;
     var continuing = previous && quickFindOwner === owner;
     var query = continuing ? previous.dataset.committedQuery || '' : '';
-    if (S.quick.length <= 12 && !query) return '';
+    var editing = continuing && (previous.value || document.activeElement === previous);
+    if (S.quick.length <= 12 && !query && !editing) return '';
     // A fresh field ID gives the shared search a fresh draft on return, day change or handover.
     if (!continuing) quickFindVisit++;
     quickFindOwner = owner;
