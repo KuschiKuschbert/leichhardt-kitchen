@@ -1,6 +1,6 @@
 # Where should I change a Venue setting?
 
-The Service Council recommends **A, the open list**, pending the owner's choice. Six of seven reviewers preferred A. The new starter preferred C because the weekly roster upload was immediately visible alongside the two clocks. [Desktop view](A-1280-open.png) · [Phone view](A-390-open.png) · [Switch between all views locally](index.html)
+The Service Council recommended **A, the open list**. On 30 November the owner chose **A + B**, keeping the open list and adopting clearer headings. [Chosen design and previews](https://github.com/KuschiKuschbert/leichhardt-kitchen/pull/932). Six of seven reviewers preferred A. The new starter preferred C because the weekly roster upload was immediately visible alongside the two clocks. [Desktop view](A-1280-open.png) · [Phone view](A-390-open.png) · [Switch between all views locally](index.html)
 
 ## What the five reviewers agreed to change
 
@@ -41,4 +41,4 @@ Keep A's structure. B's examples help when choosing a topic, but adding that ind
 - B adds a return journey between subjects. C's prototype collapses its groups on redraw and its uploads button straddles the group's edge on phone and tablet. Draft recovery across those journeys needs testing if either design is chosen.
 - Across 390, 768 and 1280 px, opening views had no horizontal overflow. The smallest measured controls were 44 px in A and C and 69 px in B. Sampled normal-state phone text measured 6.73:1 to 15.90:1. Physical use, keyboard focus and return, other contrast states, 1920 px layout, staff comprehension and task frequency were outside these checks. [Measurements](measurements.json)
 
-A is the actual implementation in [draft PR 932](https://github.com/KuschiKuschbert/leichhardt-kitchen/pull/932). B and C are prototypes over the same app and fixture. This review changes documentation only. The owner has yet to choose a design.
+A is the actual implementation in [draft PR 932](https://github.com/KuschiKuschbert/leichhardt-kitchen/pull/932). B and C are prototypes over the same app and fixture. This review changes documentation only. The chosen mix keeps Files below the settings for service and sections.
