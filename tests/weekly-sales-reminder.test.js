@@ -57,10 +57,11 @@ async function edits(browser) {
     await p.fill(time, '16:45');
     await p.evaluate(() => { __fake.lose = /\/salesreminders\/bo$/; });
     await p.click(save);
-    await L.waitFor(p, () => document.querySelector('#up-editor output')?.textContent.includes('Could not save'));
+    const feedback = p.locator('#up-feedback');
+    await feedback.getByRole('alert').filter({ hasText: 'Could not save' }).waitFor();
     await p.evaluate(() => { __fake.lose = null; });
     await p.click(save);
-    await L.waitFor(p, () => document.querySelector('#up-editor output')?.textContent.includes('Reminder saved'));
+    await feedback.getByRole('status').filter({ hasText: 'Weekly sales reminder saved for Saturday at 16:45.' }).waitFor();
     ok(await p.evaluate(key => __fake.dump()[key].v === 3 && __fake.dump()[key].minute === 1005, prefPath), 'Retrying a lost acknowledgement confirms the same revision once');
     ok(!p.errors.length, 'Concurrent and retried preference edits have no browser errors');
   } finally { await p.context().close(); }
@@ -118,4 +119,4 @@ async function lateRead(browser) {
   const b = await L.start();
   try { await boundary(b); await edits(b); await dailyLock(b); await lateRead(b); } finally { await b.close(); }
   L.report(R);
-})().catch(error => { console.error(error); process.exitCode = 1; });
+})().catch(error => { console.error(error); process.exit(1); });
