@@ -1903,7 +1903,7 @@
       row('k-backup', 'Backup', 'Every night at 03:30', 'tools');
   }
   /* Find a setting (the head chef, who sees more than 20 rows): hides the rows and groups that do not match, from the
-     words each row shows. What is typed is kept for the visit (stFind) and put back after a redraw (stAfter()). */
+     words each row shows. What is typed is kept for the visit (stFind) and put back after a redraw. */
   var stFind = '';
   function stFilter() {
     var q = stFind.trim().toLowerCase(), shown = 0;
@@ -1918,10 +1918,6 @@
     var none = app.querySelector('.st-none');
     if (none) { none.hidden = !q || shown > 0; none.textContent = q && !shown ? 'No setting matches \u2018' + stFind.trim() + '\u2019. Try sound, PIN or sections.' : ''; }
   }
-  function stAfter() { if (stFind && app.querySelector('#st-find')) stFilter(); }
-  // the button says Update now once a new version is known (silent updates, 13 Nov 2026), Check for an update before
-  function stUpdLabel() { var U = window.LK_UPDATE; return U && U.state && U.state() === 'ready' ? 'Update now' : 'Check for an update'; }
-  function stVersion() { var U = window.LK_UPDATE, st = U && U.state ? U.state() : ''; return st === 'ready' ? 'Update ready' : st === 'current' ? 'Up to date' : 'Not checked yet'; }
   function stVersionNote() { var U = window.LK_UPDATE, t = U && U.copied ? U.copied() : 0; return (t ? 'This copy of the book is from ' + stStamp(t) + '. ' : '') + 'The book updates by itself when nothing is waiting to send.'; }
   function viewSettings() {
     var nTicks = Object.keys(ticks).filter(function (k) { return ticks[k]; }).length;
@@ -1972,7 +1968,7 @@
         return '<div><dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd></div>'; }).join('') + '</dl><p class="hint">Only the head chef changes these.</p>' : '<p class="hint">The kitchen\'s settings are not in yet.</p>') : '';
     var kitchen = m.tab ? stKitchen(k) : '';
     // About and help
-    var about = stRow('version', 'Version', stVersion(), '<p class="hint st-vnote">' + esc(stVersionNote()) + '</p><div class="btn-row"><button type="button" class="btn" data-act="updcheck" data-k="updcheck">' + stUpdLabel() + '</button></div><p class="hint st-umsg" role="status"></p>') +
+    var about = stRow('version', 'Version', 'Not checked yet', '<p class="hint st-vnote"></p><div class="btn-row"><button type="button" class="btn" data-act="updcheck" data-k="updcheck">Check for an update</button></div><p class="hint st-umsg" role="status"></p>') +
       stRow('qr', 'Open on another phone', 'QR code', '<div class="qr-row"><img class="qr-img" src="qr.svg" width="180" height="180" alt="QR code that opens the Kitchen Book">' +
         '<div><p class="hint">Scan with a phone camera to open the Kitchen Book on that phone, then add it to the home screen so it is one tap away.</p><p class="qr-url">kuschikuschbert.github.io/leichhardt-kitchen</p>' +
         '<div class="btn-row"><a class="btn" href="qr-sign.pdf" target="_blank" rel="noopener">Print the A4 sign</a><a class="btn" href="qr.png" download="Leichhardt Kitchen Book QR.png">Download the QR code</a></div></div></div>', { cls: 'st-qr', aria: 'Open on a phone' }) +
@@ -2203,7 +2199,7 @@
       var dockets = app.querySelector('.dockets, .hm'); if (dockets) dockets.classList.add('ink-docket-arrive');
     }
     paintRecipeStatus();
-    if (route.name === 'settings') stAfter();
+    if (route.name === 'settings') stVersionPaint();
     if (route.cooling && window.LK_PREP && window.LK_PREP.coolingRoute) window.LK_PREP.coolingRoute();
     if (!changed) Array.prototype.forEach.call(app.querySelectorAll('.chips.scroll'), function (el, i) { if (rowsAt[i]) el.scrollLeft = rowsAt[i]; });
     fitPins();
@@ -2521,11 +2517,20 @@
      it for nothing. Celebrations On or Off shows in its row straight away (js/seasonal/seasonal.js keeps it). */
   function stSay(t) { var m = app.querySelector('.st-umsg'); if (m) m.textContent = t; }
   function stVersionPaint() {
-    var v = document.querySelector('#st-h-version .st-v span'), n = app.querySelector('.st-vnote');
-    if (v) v.textContent = stVersion();
-    if (n) n.textContent = stVersionNote();
-    var b = app.querySelector('[data-act="updcheck"]');
-    if (b && !b.disabled) b.textContent = stUpdLabel();
+    var row = app.querySelector('[data-row="version"]');
+    if (!row) return;
+    var U = window.LK_UPDATE, state = U && U.state ? U.state() : '', ready = state === 'ready';
+    if (row.dataset.update !== state) {
+      row.dataset.update = state;
+      var value = row.querySelector('.st-v span');
+      value.setAttribute('aria-live', 'polite');
+      value.textContent = ready ? 'Update ready' : state === 'current' ? 'Up to date' : 'Not checked yet';
+      if (ready) stSay('');
+      if (stFind && app.querySelector('#st-find')) stFilter();
+    }
+    row.querySelector('.st-vnote').textContent = stVersionNote();
+    var button = row.querySelector('[data-act="updcheck"]');
+    if (!button.disabled) button.textContent = ready ? 'Update now' : 'Check for an update';
   }
   window.addEventListener('lk-upd', stVersionPaint);
   function stRedraw() { if (parseRoute().name === 'settings' && stSig() !== stSigWas) render(); }

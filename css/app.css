@@ -388,6 +388,9 @@ html .a-table input[type=checkbox], html .a-check input[type=checkbox] { width: 
 .st-grp .st-v > span { overflow: visible; overflow-wrap: anywhere; white-space: normal; }
 .st-grp .st-body.set-block { padding-inline: 0.75rem; }
 .st-grp .st-sub { color: var(--muted); }
+.st-row[data-update="ready"] .st-btn { background: var(--hit); box-shadow: inset 4px 0 var(--small-ink); }
+.st-row[data-update="ready"] .st-v { color: var(--small-ink); font-weight: 700; }
+.st-row[data-update="current"] .st-v { color: var(--done-ink); }
 .st-grp .st-row:nth-child(even of :not([hidden], .st-qr)) { background: var(--beige); }
 @media (min-width: 900px) {
   .st-grp .st-row:nth-child(even of :not([hidden], .st-qr)) { background: none; }
