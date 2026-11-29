@@ -78,6 +78,9 @@ async function head(browser) {
     }
     await p.setViewportSize({ width: 390, height: 844 });
     await p.locator(toggle).click();
+    await p.click('[data-p="uploads-other"]');
+    const help = await p.locator('#up-help').innerText();
+    ok(/Drawing studio/.test(help) && !/Guide pages/.test(help), 'head chef can locate drawing attachments from the directory');
     await p.locator(reminder).click();
     await p.locator(enabled).waitFor();
     ok(!await p.locator(enabled).isChecked(), 'new schedule starts off');
@@ -141,6 +144,9 @@ async function admin(browser) {
     await restoredFind(p, 'upload', 'File uploads');
     ok(await p.evaluate(() => LK_PREP.state.atab === 'suppliers'), 'Back from the local File uploads directory restores Find on its original Admin page');
     await p.keyboard.press('Enter');
+    await p.click('[data-p="uploads-other"]');
+    const help = await p.locator('#up-help').innerText();
+    ok(/Add a guide/.test(help) && /Drawing studio/.test(help), 'admin can locate guide pages and drawing attachments in their owning editors');
     await p.locator(job('roster')).click();
     const rosterFile = await chooser(p, '[data-p="tm-roster-choose"]');
     ok(/csv/.test(await rosterFile.element().getAttribute('accept')) &&
