@@ -10,12 +10,15 @@ const cfgKey = ['kitchens', L.PIN, 'config', 'main'].join('/');
   const b = await L.start();
   const seed = L.seed()[cfgKey];
   const extra = { [cfgKey]: { ...seed, kitSecs: [{ id: 's-grill', name: 'Grill' }, { id: 's-larder', name: 'Larder' }], showBadges: false, cutoffs: [{ id: 'pfd', name: 'PFD', dd: [2, 5], at: 14 * 60, pre: 1 }] } };
-  for (const width of [390, 1280]) {
+  for (const width of [390, 768, 1280]) {
     const p = await L.open(b, '#/admin', { admin: true, adminPage: '', who: '', width, height: 900, extra, wait: 1600 });
     await L.settle(p, 600);
     const before = await p.evaluate(() => window.__fake.reads.length);
     await p.click('[data-p="a-group"][data-g="kitchen"]'); await L.settle(p, 400);
     ok(await p.evaluate(() => LK_PREP.state.atab) === 'kitchen-home', width + ': the Kitchen room opens on its Overview');
+    ok(await p.locator('[data-p="a-group"][data-g="kitchen"]').innerText() === 'Venue', width + ': admin room is named Venue');
+    const headings = await p.locator('.k-home h3.a-ch-h').allTextContents();
+    ok(['Service & closing', 'Sections & screens', 'Ordering & reminders', 'Staff visibility'].every(h => headings.includes(h)), width + ': Venue groups settings by task');
     const rows = await p.$$eval('.k-home .st-row', els => els.map(e => e.textContent.replace(/\s+/g, ' ').trim()));
     const has = re => rows.some(r => re.test(r));
     ok(has(/^Order cut-offs ?1 supplier/) && has(/^Kitchen sections ?Grill, Larder/) && has(/^Weekly top tickers on the prep book ?Hidden/) && has(/^Backup ?Every night at 03:30/),
@@ -23,7 +26,7 @@ const cfgKey = ['kitchens', L.PIN, 'config', 'main'].join('/');
     ok(await p.evaluate(() => window.__fake.reads.length) === before, width + ': the Overview reads nothing');
     ok(!await L.overflow(p), width + ': no sideways scroll on the Overview');
     // a row opens the page that changes it, in whichever room that page lives
-    await p.click('.k-home [data-p="k-open"][data-t="cutoffs"]'); await L.settle(p, 300);
+    await p.click('.k-home [data-p="k-open"][data-t="cutoffs"]:not([data-jump])'); await L.settle(p, 300);
     ok(await p.evaluate(() => LK_PREP.state.atab) === 'cutoffs' && await p.locator('[data-g="kitchen"][aria-current="page"]').count() === 1, width + ': Order cut-offs opens its page in Kitchen');
     // part 2: sections, pages staff see and the top tickers open in place, one at a time; who books functions stays with
     // the people, in Team
@@ -80,19 +83,42 @@ const cfgKey = ['kitchens', L.PIN, 'config', 'main'].join('/');
       'one Save: the new section and the held back page are stored, the top tickers left as they were (' + JSON.stringify(c.kitSecs) + ' ' + JSON.stringify(c.staffSee) + ')');
     ok((c.delIds || []).includes('bo') && !(c.delIds || []).includes('ann') && (c.sousIds || []).includes('sam') && !(c.sousIds || []).includes('bo') && (c.staffIds || []).includes('bo'),
       'one Save: the canonical lists come from the list (delIds ' + JSON.stringify(c.delIds) + ', sousIds ' + JSON.stringify(c.sousIds) + ')');
+    await L.waitFor(p, () => !document.querySelector('.a-savebar .a-unsaved')?.textContent.trim() && !!document.querySelector('[data-p="a-save"][disabled]'));
     ok(await unsaved() === '' && await p.locator('[data-p="a-save"][disabled]').count() === 1, 'one Save: nothing left unsaved after it');
     await L.adminTab(p, 'kitchen-home'); await L.settle(p, 300);
     ok(await p.locator('.k-home .a-savebar').count() === 0, 'one Save: no Save bar on the Overview once saved');
     ok(p.errors.length === 0, 'one Save: no page errors ' + p.errors.join(' | '));
     await p.context().close();
   }
+  // Follow the real Settings and section-screen links with a pending venue draft.
+  const station = await L.open(b, '#/settings', { admin: true, deviceMode: 'shared', extra, width: 768 });
+  await station.locator('[data-row="venue"] button').click();
+  await station.locator('#k-h-badges').click();
+  await station.locator('#k-b-badges [data-a="badges"]').check();
+  await station.locator('a[href="#/settings/screen-section"]').click();
+  await station.locator('#st-b-screensec [data-val="s-grill"]').click();
+  ok(await station.evaluate(() => LK_DEVICE.section() === 's-grill'), 'Venue opens the existing shared-screen editor');
+  await station.goBack();
+  await station.locator('#k-b-badges [data-p="a-save"]:enabled').waitFor();
+  ok(await station.locator('#k-b-badges [data-a="badges"]').isChecked(), 'Back restores the venue draft after a local device edit');
+  await station.locator('[data-jump="venue-order-days"]').click();
+  ok(await station.locator('#venue-order-days').evaluate(e => e === document.activeElement), 'Order days opens its own editor on the supplier settings page');
+  await station.context().close();
+
   // the Settings page's kitchen rows say where each setting is changed, by room
   const s = await L.open(b, '#/settings', { admin: true, width: 1280, height: 900, extra, wait: 1600 });
   await L.settle(s, 600);
   const subs = await s.$$eval('.st-sub', els => els.map(e => e.textContent.trim()).filter(t => /^Changed in Admin/.test(t)));
-  ok(subs.length > 0 && subs.every(t => /^Changed in Admin, (Today|Reports|Team|Kitchen), /.test(t)), 'Settings names the admin rooms where each kitchen setting is changed (' + subs.join(' | ') + ')');
-  const kRows = await s.$$eval('[data-act="stadmin"]', els => els.map(e => e.getAttribute('data-val') + ':' + e.querySelector('.st-sub').textContent));
-  ok(['kitchen-home:secs', 'kitchen-home:see', 'kitchen-home:badges'].every(v => kRows.includes(v + ':Changed in Admin, Kitchen, Overview')), 'Settings sends sections, pages staff see and top tickers to Kitchen, Overview (' + kRows.join(' | ') + ')');
+  ok(subs.length > 0 && subs.every(t => /^Changed in Admin, (Today|Reports|Team|Venue), /.test(t)), 'Settings names the admin rooms where each kitchen setting is changed (' + subs.join(' | ') + ')');
+  const kRows = await s.$$eval('[data-act="stadmin"]', els => els.map(e => e.getAttribute('data-val') + ':' + (e.querySelector('.st-sub') || {}).textContent));
+  ok(['kitchen-home:secs', 'kitchen-home:see', 'kitchen-home:badges'].every(v => kRows.includes(v + ':Changed in Admin, Venue, Overview')), 'Settings sends sections, pages staff see and top tickers to Kitchen, Overview (' + kRows.join(' | ') + ')');
+  await L.waitFor(s, () => document.querySelector('[data-row="k-secs"] .st-v')?.textContent.includes('Larder'));
+  await s.fill('#st-find', 'Larder');
+  await s.press('#st-find', 'Enter');
+  await s.locator('[data-row="k-secs"] button').waitFor({ state: 'visible' });
+  ok(await s.locator('[data-row="k-secs"] button').innerText().then(text => text.includes('Larder')), 'a current section name finds its venue editor');
+  await s.fill('#st-find', 'top tickers');
+  await s.press('#st-find', 'Enter');
   await s.click('[data-act="stadmin"][data-val="kitchen-home:badges"]'); await L.settle(s, 900);
   ok(await s.evaluate(() => location.hash === '#/admin' && LK_PREP.state.atab === 'kitchen-home' && !!document.querySelector('#k-b-badges [data-a="badges"]')), 'Settings opens Kitchen, Overview with Weekly top tickers open');
   const kt = await s.evaluate(() => document.getElementById('k-h-badges').getBoundingClientRect().top);

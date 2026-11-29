@@ -83,9 +83,9 @@ const findList = p => p.$$eval('#fd-list .sheet-o', els => els.map(e => e.queryS
     await findOpen(p, width >= 1000 ? 'key' : 'tap');
     ok(!!(await p.$('#fd-sheet .sheet-bg')) && await p.evaluate(() => document.activeElement && document.activeElement.id) === 'fd-q', width + ': Find opens as a sheet over the page with the cursor in its box' + (width >= 1000 ? ', from the / key' : ''));
     const all = await findList(p);
-    ok(all.length >= 20 && all.indexOf('Order cut-offs|Kitchen') >= 0 && !all.some(x => /\|People$/.test(x)), width + ': before typing it lists every page with its room, and no people yet (' + all.length + ')');
+    ok(all.length >= 20 && all.indexOf('Order cut-offs|Venue') >= 0 && !all.some(x => /\|People$/.test(x)), width + ': before typing it lists every page with its room, and no people yet (' + all.length + ')');
     await p.keyboard.type('cut', { delay: 20 }); await L.settle(p, 150);
-    ok((await findList(p))[0] === 'Order cut-offs|Kitchen', width + ': typing narrows it (' + (await findList(p)).join(', ') + ')');
+    ok((await findList(p))[0] === 'Order cut-offs|Venue', width + ': typing narrows it (' + (await findList(p)).join(', ') + ')');
     await p.keyboard.press('Enter'); await L.settle(p, 300);
     ok(!(await p.$('#fd-sheet')) && await atab(p) === 'cutoffs' && await p.evaluate(() => document.activeElement && document.activeElement.id) === 'rtitle', width + ': Enter opens Order cut-offs, on its heading');
     ok(await bill(p) === before, width + ': Find reads nothing');

@@ -1898,16 +1898,20 @@
   /* The kitchen (the verified admin): each kitchen-wide setting with its value, opening the admin page that saves it
      (LK_PREP.adminOpen()). Nothing moved out of the admin panel (head chef, 3 Nov 2026). Sections, pages staff see and
      top tickers open Kitchen's Overview with their row open ('kitchen-home:secs', 5 Nov 2026). */
-  var ST_WHERE = { people: 'Admin, Team, People', 'kitchen-home:secs': 'Admin, Kitchen, Overview', 'kitchen-home:see': 'Admin, Kitchen, Overview', 'kitchen-home:badges': 'Admin, Kitchen, Overview', notes: 'Admin, Kitchen, Shift pings', mail: 'Admin, Today, Kitchen mail', cutoffs: 'Admin, Kitchen, Order cut-offs', tools: 'Admin, Kitchen, Backup and PIN' };
+  var ST_WHERE = { people: 'Admin, Team, People', 'kitchen-home:shifts': 'Admin, Venue, Overview', 'kitchen-home:night': 'Admin, Venue, Overview', 'kitchen-home:secs': 'Admin, Venue, Overview', 'kitchen-home:see': 'Admin, Venue, Overview', 'kitchen-home:badges': 'Admin, Venue, Overview', notes: 'Admin, Venue, Shift pings', mail: 'Admin, Today, Kitchen mail', 'cutoffs:order-days': 'Admin, Venue, Order cut-offs', cutoffs: 'Admin, Venue, Order cut-offs', tools: 'Admin, Venue, Backup and PIN' };
   function stKitchen(k) {
-    var row = function (id, label, value, tab) { return stRow(id, label, value, '', { act: 'stadmin', val: tab, sub: 'Changed in ' + ST_WHERE[tab] }); };
-    return row('k-people', 'People and roles', k ? plural(k.people, 'person', 'people') + ', ' + plural(k.sous, 'sous chef', 'sous chefs') : '', 'people') +
+    var row = function (id, label, value, tab) { return stRow(id, label, value, '', { cls: 'st-venue-result', act: 'stadmin', val: tab, sub: 'Changed in ' + ST_WHERE[tab] }); };
+    return stRow('venue', 'Open venue settings', '', '', { act: 'stadmin', val: 'kitchen-home' }) +
+      row('k-people', 'People and roles', k ? plural(k.people, 'person', 'people') + ', ' + plural(k.sous, 'sous chef', 'sous chefs') : '', 'people') +
+      row('k-shifts', 'Shifts and service times', k ? stList(k.shifts) : '', 'kitchen-home:shifts') +
+      (window.LK_PREP.ownerHere() ? row('k-night', 'Night close time and end of dinner service', k ? k.close : '', 'kitchen-home:night') : '') +
       row('k-secs', 'Kitchen sections', k ? stList(k.secs) : '', 'kitchen-home:secs') +
       row('k-pages', 'Pages staff see', k ? (k.hidden.length ? stList(k.shown) + '. Held back: ' + k.hidden.join(', ') : 'All three') : '', 'kitchen-home:see') +
       row('k-badges', 'Weekly top tickers on the prep book', k ? (k.badges ? 'Shown' : 'Hidden') : '', 'kitchen-home:badges') +
       row('k-sound', 'Ping sound for every phone', k ? stSound(k.sound) : '', 'notes') +
       row('k-mail', 'Sous chefs read Kitchen mail', k ? (k.sousMail ? 'On' : 'Off') : '', 'mail') +
       row('k-fn', 'Who books functions', k ? plural(k.fns, 'person', 'people') : '', 'people') +
+      row('k-days', 'Order days and reminders', k ? k.orderDays : '', 'cutoffs:order-days') +
       row('k-cuts', 'Order cut-offs', k ? plural(k.cuts, 'supplier', 'suppliers') : '', 'cutoffs') +
       row('k-pin', 'Change the kitchen PIN', '', 'tools') +
       row('k-backup', 'Backup', 'Every night at 03:30', 'tools');
@@ -1920,7 +1924,7 @@
     Array.prototype.forEach.call(app.querySelectorAll('.st-grp'), function (g) {
       var any = false, title = (g.querySelector('.st-gh .label') || {}).textContent || '';
       Array.prototype.forEach.call(g.querySelectorAll('.st-row'), function (r) {
-        var hit = !q || (title + ' ' + r.querySelector('.st-btn').textContent).toLowerCase().indexOf(q) >= 0;
+        var hit = !q ? !r.classList.contains('st-venue-result') : (title + ' ' + r.querySelector('.st-btn').textContent).toLowerCase().indexOf(q) >= 0;
         r.hidden = !hit; if (hit) any = true;
       });
       g.hidden = !any; if (any) shown++;
@@ -1991,7 +1995,7 @@
       stGroup('phone', 'This phone', 'Saved on this phone or tablet only.', phone) +
       stGroup('alerts', 'Notifications', 'What this phone does when something needs you.', alerts) +
       stGroup('team', 'Team', 'What a sous chef looks after.', team) +
-      stGroup('kitchen', 'The kitchen', 'Every phone in the kitchen. Only you change these. Each row opens the admin page that saves it.', kitchen) +
+      stGroup('kitchen', 'Venue', 'Settings shared across this kitchen.', kitchen) +
       stGroup('about', 'About and help', 'The book itself.', about) + '</main>' + footer() + '</div>';
   }
 
@@ -2180,7 +2184,10 @@
     if (night && night.guard(route.name)) return;
     if (route.name !== 'landing') homeWelcomeKey = '';
     var changed = location.hash !== lastHash;
-    if (changed) { ui.pick = null; }
+    if (changed) {
+      ui.pick = null;
+      if (location.hash === '#/settings/screen-section') { stFind = ''; stOpen.screensec = true; }
+    }
     var keepHeading = document.activeElement && document.activeElement.id === 'rtitle';
     var keep = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute('data-k');
     var view = settings.view || 'pass';
@@ -2254,6 +2261,10 @@
       var title = document.getElementById('rtitle'), ae = document.activeElement;
       if (title && route.name !== 'home' && !(ae && ae.classList && ae.classList.contains('pin-auto'))) title.focus({ preventScroll: true });
       if (returning && route.name !== 'home') window.scrollTo(0, returning.y);
+      else if (location.hash === '#/settings/screen-section') {
+        var screenHeading = document.getElementById('st-h-screensec');
+        if (screenHeading) { screenHeading.focus(); screenHeading.scrollIntoView({ block: 'center' }); }
+      }
     } else if (keep) {
       var el = app.querySelector('[data-k="' + keep + '"]');
       if (el) {
@@ -2551,7 +2562,7 @@
       value.setAttribute('aria-live', 'polite');
       value.textContent = ready ? 'Update ready' : state === 'current' ? 'Up to date' : 'Not checked yet';
       if (ready) stSay('');
-      if (stFind && app.querySelector('#st-find')) stFilter();
+      if (app.querySelector('#st-find')) stFilter();
     }
     row.querySelector('.st-vnote').textContent = stVersionNote();
     var button = row.querySelector('[data-act="updcheck"]');

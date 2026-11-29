@@ -1,5 +1,9 @@
 # Session map: which note to read, and every file
 
+## Venue settings, 29 November 2026
+
+The existing admin Kitchen room becomes Venue. [Settings ownership and dependencies](venue-settings-dependencies.md).
+
 ## Night close, 29 November 2026
 
 The approved section notebook uses a scheduled shared-station foreground, temporary book visits, section reviews and the current PIN lock. [Workflow and access](night-close.md).

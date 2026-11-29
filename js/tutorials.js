@@ -342,7 +342,7 @@ window.LK_TUTORIALS = {
    "sum": "Here's what needs you today, and how to find any page fast.",
    "len": 126,
    "steps": [
-    "Five rooms: The admin panel has five rooms: Today, Reports, Team, Kitchen and Prep. Each room keeps its pages as tabs, under its name. Today opens on the Inbox.",
+    "Five rooms: The admin panel has five rooms: Today, Reports, Team, Venue and Prep. Each room keeps its pages as tabs, under its name. Today opens on the Inbox.",
     "The Inbox: The Inbox lists what needs you today. Open kitchen mail comes first, the most urgent at the top. Then minutes still to sign, item links to check and transfers not back. Each line has a button that opens its page.",
     "Today's numbers: Under it are today's numbers, from the nightly run. Prep ticked yesterday, waste in the last seven days and functions today. Tap a number to open its report. Waste opens Wastage, in Reports. Tap Today to come back.",
     "Dashboard: The Dashboard shows how the kitchen is going. Pick 7, 30 or 90 days. What changed says it in plain words, with a link to the report. The week ahead lists functions and order cut-offs.",
@@ -374,14 +374,14 @@ window.LK_TUTORIALS = {
   {
    "id": "admin-kitchen",
    "n": 21,
-   "title": "Admin: Team and Kitchen",
+   "title": "Admin: Team and Venue",
    "who": "chefs",
    "sum": "Here's how to set up the people, the day's team and the kitchen.",
    "len": 128,
    "steps": [
     "People: Team opens on People: everyone in the book. Pick a role for each person. Then tick what they can do: write, tick and remove lines. Create or edit functions sets who books functions. Fay has it. Reset PIN lets a person choose a new PIN. Do it with them there.",
     "Today's team: Today's team sets who is on each shift, their section and their break. Each row is one person, with their hours, sections and break. Choose roster file fills next week from the Humanforce roster. The days come in as drafts. Check each one, then save it.",
-    "Kitchen overview: The Kitchen room opens on Overview. Each row says what it is set to. Tap it to change it. Kitchen sections opens in place. Shifts sets each service and its times. Pages staff see and the weekly top tickers are here too.",
+    "Venue overview: The Venue room opens on Overview. Each row says what it is set to. Tap it to change it. Kitchen sections opens in place. Shifts sets each service and its times. Pages staff see and the weekly top tickers are here too.",
     "Cut-offs and suppliers: Order cut-offs: tick the days each supplier delivers, and the time the order has to be in. The book reminds the team before each cut-off. Suppliers and pars opens the catalogue and the supplier order.",
     "Pings and minutes: Shift pings pop up on every phone at the time you set. Tap Write a ping to add one. Today's pings are listed under it. Minutes: write them after the meeting. The team reads them and signs with their own PIN. The register shows who has signed.",
     "Guides and links: Guides are the team's how-to sheets. Tap Add a guide to add one. Confirmed links lists every name linked to a recipe or a supplier item.",
