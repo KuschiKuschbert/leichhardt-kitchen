@@ -1,0 +1,2901 @@
+[
+  {
+    "role": "head",
+    "width": 390,
+    "screens": {
+      "closed": "m-head-closed-390.webp",
+      "open": "m-head-open-390.webp",
+      "reminder": "m-head-reminder-390.webp",
+      "find": "m-head-find-390.webp",
+      "due": "m-head-due-390.webp"
+    },
+    "checks": {
+      "keyboard": {
+        "visible": true,
+        "outline": "rgb(28, 29, 31) solid 3px",
+        "width": 137,
+        "height": 44,
+        "expanded": "true"
+      },
+      "sizes": [
+        [
+          "Remind me each week",
+          44
+        ],
+        [
+          "day",
+          0
+        ],
+        [
+          "time",
+          46
+        ],
+        [
+          "Other file types ",
+          44
+        ]
+      ],
+      "disabledCue": 0,
+      "aliases": {
+        "report": [
+          "Weekly sales report"
+        ],
+        "sales": [
+          "Weekly sales report",
+          "My sales reminder"
+        ],
+        "humanforce": [],
+        "JSON": [
+          "Supplier catalogue"
+        ],
+        "sales reminder": [
+          "My sales reminder"
+        ],
+        "upload": [
+          "File uploads",
+          "Weekly sales report",
+          "Supplier catalogue",
+          "My sales reminder"
+        ]
+      },
+      "findFold": {
+        "hash": "#/chef",
+        "tab": "kitchen-home",
+        "focus": "m-toggle",
+        "expanded": "true"
+      },
+      "futureCue": 0,
+      "unknownCue": 0,
+      "receivedCue": 0,
+      "dueCue": 1,
+      "directDue": {
+        "focus": true,
+        "hash": "#/suppliers",
+        "text": "Import sales"
+      },
+      "salesChooser": ".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "backFromDue": {
+        "hash": "#/chef",
+        "focus": true
+      },
+      "catalogueChooser": "application/json,.json",
+      "backFromJob": {
+        "hash": "#/chef",
+        "row": "catalogue",
+        "open": true
+      },
+      "pageErrors": []
+    },
+    "baseline": {
+      "viewport": [
+        390,
+        844
+      ],
+      "scrollY": 0,
+      "usableBottom": 776,
+      "horizontalOverflow": 0,
+      "rooms": [
+        {
+          "label": "Today",
+          "x": 16,
+          "y": 212,
+          "width": 72,
+          "height": 44,
+          "bottom": 256
+        },
+        {
+          "label": "Reports",
+          "x": 88,
+          "y": 212,
+          "width": 72,
+          "height": 44,
+          "bottom": 256
+        },
+        {
+          "label": "Team",
+          "x": 159,
+          "y": 212,
+          "width": 72,
+          "height": 44,
+          "bottom": 256
+        },
+        {
+          "label": "Kitchen",
+          "x": 231,
+          "y": 212,
+          "width": 72,
+          "height": 44,
+          "bottom": 256
+        },
+        {
+          "label": "Prep",
+          "x": 302,
+          "y": 212,
+          "width": 72,
+          "height": 44,
+          "bottom": 256
+        }
+      ],
+      "firstTool": 470,
+      "fullyVisibleTools": [
+        "Recipes & drawings",
+        "Supplier order",
+        "Functions",
+        "Delivery received"
+      ],
+      "rows": [
+        {
+          "label": "Recipes & drawings",
+          "x": 16,
+          "y": 470,
+          "width": 358,
+          "height": 57,
+          "bottom": 527
+        },
+        {
+          "label": "Supplier order",
+          "x": 16,
+          "y": 537,
+          "width": 358,
+          "height": 76,
+          "bottom": 613
+        },
+        {
+          "label": "Functions",
+          "x": 16,
+          "y": 623,
+          "width": 358,
+          "height": 76,
+          "bottom": 699
+        },
+        {
+          "label": "Delivery received",
+          "x": 16,
+          "y": 708,
+          "width": 358,
+          "height": 57,
+          "bottom": 766
+        },
+        {
+          "label": "Guides",
+          "x": 16,
+          "y": 775,
+          "width": 358,
+          "height": 57,
+          "bottom": 833
+        }
+      ],
+      "control": null
+    },
+    "closed": {
+      "viewport": [
+        390,
+        844
+      ],
+      "scrollY": 0,
+      "usableBottom": 776,
+      "horizontalOverflow": 0,
+      "rooms": [
+        {
+          "label": "Today",
+          "x": 16,
+          "y": 212,
+          "width": 72,
+          "height": 44,
+          "bottom": 256
+        },
+        {
+          "label": "Reports",
+          "x": 88,
+          "y": 212,
+          "width": 72,
+          "height": 44,
+          "bottom": 256
+        },
+        {
+          "label": "Team",
+          "x": 159,
+          "y": 212,
+          "width": 72,
+          "height": 44,
+          "bottom": 256
+        },
+        {
+          "label": "Kitchen",
+          "x": 231,
+          "y": 212,
+          "width": 72,
+          "height": 44,
+          "bottom": 256
+        },
+        {
+          "label": "Prep",
+          "x": 302,
+          "y": 212,
+          "width": 72,
+          "height": 44,
+          "bottom": 256
+        }
+      ],
+      "firstTool": 471,
+      "fullyVisibleTools": [
+        "Recipes & drawings",
+        "Supplier order",
+        "Functions",
+        "Delivery received"
+      ],
+      "rows": [
+        {
+          "label": "Recipes & drawings",
+          "x": 16,
+          "y": 471,
+          "width": 358,
+          "height": 57,
+          "bottom": 529
+        },
+        {
+          "label": "Supplier order",
+          "x": 16,
+          "y": 538,
+          "width": 358,
+          "height": 76,
+          "bottom": 614
+        },
+        {
+          "label": "Functions",
+          "x": 16,
+          "y": 624,
+          "width": 358,
+          "height": 76,
+          "bottom": 700
+        },
+        {
+          "label": "Delivery received",
+          "x": 16,
+          "y": 710,
+          "width": 358,
+          "height": 57,
+          "bottom": 767
+        },
+        {
+          "label": "Guides",
+          "x": 16,
+          "y": 777,
+          "width": 358,
+          "height": 57,
+          "bottom": 834
+        }
+      ],
+      "control": {
+        "x": 237,
+        "y": 426,
+        "width": 137,
+        "height": 44,
+        "bottom": 470
+      }
+    },
+    "colours": {
+      ".m-toggle": {
+        "fg": [
+          28,
+          29,
+          31
+        ],
+        "bg": [
+          224,
+          226,
+          230
+        ],
+        "ratio": 13.01
+      },
+      ".cu-row strong": {
+        "fg": [
+          28,
+          29,
+          31
+        ],
+        "bg": [
+          251,
+          248,
+          241
+        ],
+        "ratio": 15.9
+      },
+      ".cu-row small": {
+        "fg": [
+          85,
+          88,
+          94
+        ],
+        "bg": [
+          251,
+          248,
+          241
+        ],
+        "ratio": 6.73
+      },
+      ".cu-state": {
+        "fg": [
+          184,
+          63,
+          21
+        ],
+        "bg": [
+          255,
+          241,
+          230
+        ],
+        "ratio": 5.05
+      },
+      ".cu-subhead small": {
+        "fg": [
+          85,
+          88,
+          94
+        ],
+        "bg": [
+          251,
+          248,
+          241
+        ],
+        "ratio": 6.73
+      },
+      ".cu-help summary": {
+        "fg": [
+          85,
+          88,
+          94
+        ],
+        "bg": [
+          251,
+          248,
+          241
+        ],
+        "ratio": 6.73
+      }
+    },
+    "open": {
+      "viewport": [
+        390,
+        844
+      ],
+      "scrollY": 0,
+      "usableBottom": 776,
+      "horizontalOverflow": 0,
+      "rooms": [
+        {
+          "label": "Today",
+          "x": 16,
+          "y": 212,
+          "width": 72,
+          "height": 44,
+          "bottom": 256
+        },
+        {
+          "label": "Reports",
+          "x": 88,
+          "y": 212,
+          "width": 72,
+          "height": 44,
+          "bottom": 256
+        },
+        {
+          "label": "Team",
+          "x": 159,
+          "y": 212,
+          "width": 72,
+          "height": 44,
+          "bottom": 256
+        },
+        {
+          "label": "Kitchen",
+          "x": 231,
+          "y": 212,
+          "width": 72,
+          "height": 44,
+          "bottom": 256
+        },
+        {
+          "label": "Prep",
+          "x": 302,
+          "y": 212,
+          "width": 72,
+          "height": 44,
+          "bottom": 256
+        }
+      ],
+      "firstTool": 760,
+      "fullyVisibleTools": [],
+      "rows": [
+        {
+          "label": "Recipes & drawings",
+          "x": 16,
+          "y": 760,
+          "width": 358,
+          "height": 57,
+          "bottom": 817
+        },
+        {
+          "label": "Supplier order",
+          "x": 16,
+          "y": 826,
+          "width": 358,
+          "height": 76,
+          "bottom": 903
+        },
+        {
+          "label": "Functions",
+          "x": 16,
+          "y": 912,
+          "width": 358,
+          "height": 76,
+          "bottom": 988
+        },
+        {
+          "label": "Delivery received",
+          "x": 16,
+          "y": 998,
+          "width": 358,
+          "height": 57,
+          "bottom": 1055
+        },
+        {
+          "label": "Guides",
+          "x": 16,
+          "y": 1065,
+          "width": 358,
+          "height": 57,
+          "bottom": 1122
+        }
+      ],
+      "control": {
+        "x": 237,
+        "y": 426,
+        "width": 137,
+        "height": 44,
+        "bottom": 470
+      }
+    }
+  },
+  {
+    "role": "sous",
+    "width": 390,
+    "screens": {
+      "closed": "m-sous-closed-390.webp",
+      "open": "m-sous-open-390.webp",
+      "handoff": "m-sous-handoff-390.webp"
+    },
+    "checks": {
+      "keyboard": {
+        "visible": true,
+        "outline": "rgb(28, 29, 31) solid 3px",
+        "width": 137,
+        "height": 44,
+        "expanded": "true"
+      },
+      "sizes": [
+        [
+          "Remind me each week",
+          44
+        ],
+        [
+          "day",
+          0
+        ],
+        [
+          "time",
+          46
+        ],
+        [
+          "Other file types ",
+          44
+        ]
+      ],
+      "disabledCue": 0,
+      "aliases": {
+        "report": [
+          "Weekly sales handoff"
+        ],
+        "sales": [
+          "Weekly sales handoff",
+          "My sales reminder"
+        ],
+        "humanforce": [],
+        "JSON": [],
+        "sales reminder": [
+          "My sales reminder"
+        ],
+        "upload": [
+          "File uploads",
+          "Weekly sales handoff",
+          "My sales reminder"
+        ]
+      },
+      "findFold": {
+        "hash": "#/chef",
+        "tab": "kitchen-home",
+        "focus": "m-toggle",
+        "expanded": "true"
+      },
+      "futureCue": 0,
+      "unknownCue": 0,
+      "receivedCue": 0,
+      "dueCue": 1,
+      "directDue": {
+        "focus": true,
+        "hash": "#/suppliers",
+        "text": "Weekly sales handoff\n\n22–28 Nov · Due. Give the export to the head chef or admin to import."
+      },
+      "noImport": true,
+      "lastReport": "Sales report · Sun 15 Nov to Sat 21 Nov 2026",
+      "backFromDue": {
+        "hash": "#/chef",
+        "focus": true
+      },
+      "pageErrors": []
+    },
+    "baseline": {
+      "viewport": [
+        390,
+        844
+      ],
+      "scrollY": 0,
+      "usableBottom": 776,
+      "horizontalOverflow": 0,
+      "rooms": [
+        {
+          "label": "Today",
+          "x": 16,
+          "y": 212,
+          "width": 72,
+          "height": 44,
+          "bottom": 256
+        },
+        {
+          "label": "Reports",
+          "x": 88,
+          "y": 212,
+          "width": 72,
+          "height": 44,
+          "bottom": 256
+        },
+        {
+          "label": "Team",
+          "x": 159,
+          "y": 212,
+          "width": 72,
+          "height": 44,
+          "bottom": 256
+        },
+        {
+          "label": "Kitchen",
+          "x": 231,
+          "y": 212,
+          "width": 72,
+          "height": 44,
+          "bottom": 256
+        },
+        {
+          "label": "Prep",
+          "x": 302,
+          "y": 212,
+          "width": 72,
+          "height": 44,
+          "bottom": 256
+        }
+      ],
+      "firstTool": 470,
+      "fullyVisibleTools": [
+        "Recipes & drawings",
+        "Supplier order",
+        "Functions",
+        "Delivery received"
+      ],
+      "rows": [
+        {
+          "label": "Recipes & drawings",
+          "x": 16,
+          "y": 470,
+          "width": 358,
+          "height": 57,
+          "bottom": 527
+        },
+        {
+          "label": "Supplier order",
+          "x": 16,
+          "y": 537,
+          "width": 358,
+          "height": 76,
+          "bottom": 613
+        },
+        {
+          "label": "Functions",
+          "x": 16,
+          "y": 623,
+          "width": 358,
+          "height": 76,
+          "bottom": 699
+        },
+        {
+          "label": "Delivery received",
+          "x": 16,
+          "y": 708,
+          "width": 358,
+          "height": 57,
+          "bottom": 766
+        },
+        {
+          "label": "Guides",
+          "x": 16,
+          "y": 775,
+          "width": 358,
+          "height": 57,
+          "bottom": 833
+        }
+      ],
+      "control": null
+    },
+    "closed": {
+      "viewport": [
+        390,
+        844
+      ],
+      "scrollY": 0,
+      "usableBottom": 776,
+      "horizontalOverflow": 0,
+      "rooms": [
+        {
+          "label": "Today",
+          "x": 16,
+          "y": 212,
+          "width": 72,
+          "height": 44,
+          "bottom": 256
+        },
+        {
+          "label": "Reports",
+          "x": 88,
+          "y": 212,
+          "width": 72,
+          "height": 44,
+          "bottom": 256
+        },
+        {
+          "label": "Team",
+          "x": 159,
+          "y": 212,
+          "width": 72,
+          "height": 44,
+          "bottom": 256
+        },
+        {
+          "label": "Kitchen",
+          "x": 231,
+          "y": 212,
+          "width": 72,
+          "height": 44,
+          "bottom": 256
+        },
+        {
+          "label": "Prep",
+          "x": 302,
+          "y": 212,
+          "width": 72,
+          "height": 44,
+          "bottom": 256
+        }
+      ],
+      "firstTool": 471,
+      "fullyVisibleTools": [
+        "Recipes & drawings",
+        "Supplier order",
+        "Functions",
+        "Delivery received"
+      ],
+      "rows": [
+        {
+          "label": "Recipes & drawings",
+          "x": 16,
+          "y": 471,
+          "width": 358,
+          "height": 57,
+          "bottom": 529
+        },
+        {
+          "label": "Supplier order",
+          "x": 16,
+          "y": 538,
+          "width": 358,
+          "height": 76,
+          "bottom": 614
+        },
+        {
+          "label": "Functions",
+          "x": 16,
+          "y": 624,
+          "width": 358,
+          "height": 76,
+          "bottom": 700
+        },
+        {
+          "label": "Delivery received",
+          "x": 16,
+          "y": 710,
+          "width": 358,
+          "height": 57,
+          "bottom": 767
+        },
+        {
+          "label": "Guides",
+          "x": 16,
+          "y": 777,
+          "width": 358,
+          "height": 57,
+          "bottom": 834
+        }
+      ],
+      "control": {
+        "x": 237,
+        "y": 426,
+        "width": 137,
+        "height": 44,
+        "bottom": 470
+      }
+    },
+    "colours": {
+      ".m-toggle": {
+        "fg": [
+          28,
+          29,
+          31
+        ],
+        "bg": [
+          224,
+          226,
+          230
+        ],
+        "ratio": 13.01
+      },
+      ".cu-row strong": {
+        "fg": [
+          28,
+          29,
+          31
+        ],
+        "bg": [
+          251,
+          248,
+          241
+        ],
+        "ratio": 15.9
+      },
+      ".cu-row small": {
+        "fg": [
+          85,
+          88,
+          94
+        ],
+        "bg": [
+          251,
+          248,
+          241
+        ],
+        "ratio": 6.73
+      },
+      ".cu-state": {
+        "fg": [
+          184,
+          63,
+          21
+        ],
+        "bg": [
+          255,
+          241,
+          230
+        ],
+        "ratio": 5.05
+      },
+      ".cu-subhead small": {
+        "fg": [
+          85,
+          88,
+          94
+        ],
+        "bg": [
+          251,
+          248,
+          241
+        ],
+        "ratio": 6.73
+      },
+      ".cu-help summary": {
+        "fg": [
+          85,
+          88,
+          94
+        ],
+        "bg": [
+          251,
+          248,
+          241
+        ],
+        "ratio": 6.73
+      }
+    },
+    "open": {
+      "viewport": [
+        390,
+        844
+      ],
+      "scrollY": 0,
+      "usableBottom": 776,
+      "horizontalOverflow": 0,
+      "rooms": [
+        {
+          "label": "Today",
+          "x": 16,
+          "y": 212,
+          "width": 72,
+          "height": 44,
+          "bottom": 256
+        },
+        {
+          "label": "Reports",
+          "x": 88,
+          "y": 212,
+          "width": 72,
+          "height": 44,
+          "bottom": 256
+        },
+        {
+          "label": "Team",
+          "x": 159,
+          "y": 212,
+          "width": 72,
+          "height": 44,
+          "bottom": 256
+        },
+        {
+          "label": "Kitchen",
+          "x": 231,
+          "y": 212,
+          "width": 72,
+          "height": 44,
+          "bottom": 256
+        },
+        {
+          "label": "Prep",
+          "x": 302,
+          "y": 212,
+          "width": 72,
+          "height": 44,
+          "bottom": 256
+        }
+      ],
+      "firstTool": 677,
+      "fullyVisibleTools": [
+        "Recipes & drawings"
+      ],
+      "rows": [
+        {
+          "label": "Recipes & drawings",
+          "x": 16,
+          "y": 677,
+          "width": 358,
+          "height": 57,
+          "bottom": 735
+        },
+        {
+          "label": "Supplier order",
+          "x": 16,
+          "y": 744,
+          "width": 358,
+          "height": 76,
+          "bottom": 820
+        },
+        {
+          "label": "Functions",
+          "x": 16,
+          "y": 830,
+          "width": 358,
+          "height": 76,
+          "bottom": 906
+        },
+        {
+          "label": "Delivery received",
+          "x": 16,
+          "y": 916,
+          "width": 358,
+          "height": 57,
+          "bottom": 973
+        },
+        {
+          "label": "Guides",
+          "x": 16,
+          "y": 983,
+          "width": 358,
+          "height": 57,
+          "bottom": 1040
+        }
+      ],
+      "control": {
+        "x": 237,
+        "y": 426,
+        "width": 137,
+        "height": 44,
+        "bottom": 470
+      }
+    }
+  },
+  {
+    "role": "admin",
+    "width": 390,
+    "screens": {
+      "closed": "m-admin-closed-390.webp",
+      "open": "m-admin-open-390.webp",
+      "due": "m-admin-due-390.webp"
+    },
+    "checks": {
+      "keyboard": {
+        "visible": true,
+        "outline": "rgb(28, 29, 31) solid 3px",
+        "width": 137,
+        "height": 44,
+        "expanded": "true"
+      },
+      "sizes": [
+        [
+          "Remind me each week",
+          44
+        ],
+        [
+          "day",
+          0
+        ],
+        [
+          "time",
+          46
+        ],
+        [
+          "Other file types ",
+          44
+        ]
+      ],
+      "disabledCue": 0,
+      "findFrom": "suppliers",
+      "aliases": {
+        "report": [
+          "Weekly sales report"
+        ],
+        "sales": [
+          "Weekly sales report",
+          "My sales reminder"
+        ],
+        "humanforce": [
+          "Weekly roster"
+        ],
+        "JSON": [
+          "Supplier catalogue"
+        ],
+        "sales reminder": [
+          "My sales reminder"
+        ],
+        "upload": [
+          "File uploads",
+          "Weekly sales report",
+          "Weekly roster",
+          "Supplier catalogue",
+          "My sales reminder"
+        ]
+      },
+      "findFold": {
+        "hash": "#/admin",
+        "tab": "kitchen-home",
+        "focus": "m-toggle",
+        "expanded": "true"
+      },
+      "futureCue": 0,
+      "unknownCue": 0,
+      "receivedCue": 0,
+      "dueCue": 1,
+      "directDue": {
+        "focus": true,
+        "hash": "#/suppliers",
+        "text": "Import sales"
+      },
+      "salesChooser": ".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "backFromDue": {
+        "hash": "#/admin",
+        "focus": true
+      },
+      "catalogueChooser": "application/json,.json",
+      "backFromJob": {
+        "hash": "#/admin",
+        "row": "catalogue",
+        "open": true
+      },
+      "rosterChooser": ".csv,text/csv",
+      "pageErrors": []
+    },
+    "baseline": {
+      "viewport": [
+        390,
+        844
+      ],
+      "scrollY": 0,
+      "usableBottom": 776,
+      "horizontalOverflow": 0,
+      "rooms": [
+        {
+          "label": "Today",
+          "x": 16,
+          "y": 238,
+          "width": 72,
+          "height": 44,
+          "bottom": 282
+        },
+        {
+          "label": "Reports",
+          "x": 88,
+          "y": 238,
+          "width": 72,
+          "height": 44,
+          "bottom": 282
+        },
+        {
+          "label": "Team",
+          "x": 159,
+          "y": 238,
+          "width": 72,
+          "height": 44,
+          "bottom": 282
+        },
+        {
+          "label": "Kitchen",
+          "x": 231,
+          "y": 238,
+          "width": 72,
+          "height": 44,
+          "bottom": 282
+        },
+        {
+          "label": "Prep",
+          "x": 302,
+          "y": 238,
+          "width": 72,
+          "height": 44,
+          "bottom": 282
+        }
+      ],
+      "firstTool": 664,
+      "fullyVisibleTools": [
+        "Order cut-offs"
+      ],
+      "rows": [
+        {
+          "label": "Order cut-offs",
+          "x": 16,
+          "y": 664,
+          "width": 358,
+          "height": 56,
+          "bottom": 720
+        },
+        {
+          "label": "Suppliers & pars",
+          "x": 16,
+          "y": 721,
+          "width": 358,
+          "height": 56,
+          "bottom": 777
+        },
+        {
+          "label": "Kitchen sections",
+          "x": 16,
+          "y": 778,
+          "width": 358,
+          "height": 56,
+          "bottom": 834
+        },
+        {
+          "label": "Shifts",
+          "x": 16,
+          "y": 835,
+          "width": 358,
+          "height": 56,
+          "bottom": 891
+        },
+        {
+          "label": "Shift pings",
+          "x": 16,
+          "y": 892,
+          "width": 358,
+          "height": 56,
+          "bottom": 948
+        },
+        {
+          "label": "Meeting minutes",
+          "x": 16,
+          "y": 949,
+          "width": 358,
+          "height": 56,
+          "bottom": 1005
+        },
+        {
+          "label": "Guides",
+          "x": 16,
+          "y": 1006,
+          "width": 358,
+          "height": 56,
+          "bottom": 1062
+        },
+        {
+          "label": "Pages staff see",
+          "x": 16,
+          "y": 1153,
+          "width": 358,
+          "height": 87,
+          "bottom": 1240
+        },
+        {
+          "label": "Weekly top tickers on the prep book",
+          "x": 16,
+          "y": 1241,
+          "width": 358,
+          "height": 64,
+          "bottom": 1305
+        },
+        {
+          "label": "Sous chefs read Kitchen mail",
+          "x": 16,
+          "y": 1306,
+          "width": 358,
+          "height": 69,
+          "bottom": 1375
+        },
+        {
+          "label": "Who books functions",
+          "x": 16,
+          "y": 1376,
+          "width": 358,
+          "height": 69,
+          "bottom": 1446
+        },
+        {
+          "label": "April Fools",
+          "x": 16,
+          "y": 1536,
+          "width": 358,
+          "height": 56,
+          "bottom": 1592
+        },
+        {
+          "label": "Confirmed item links",
+          "x": 16,
+          "y": 1683,
+          "width": 358,
+          "height": 87,
+          "bottom": 1770
+        },
+        {
+          "label": "Backup",
+          "x": 16,
+          "y": 1771,
+          "width": 358,
+          "height": 56,
+          "bottom": 1827
+        },
+        {
+          "label": "Kitchen PIN",
+          "x": 16,
+          "y": 1828,
+          "width": 358,
+          "height": 56,
+          "bottom": 1884
+        }
+      ],
+      "control": null
+    },
+    "closed": {
+      "viewport": [
+        390,
+        844
+      ],
+      "scrollY": 0,
+      "usableBottom": 776,
+      "horizontalOverflow": 0,
+      "rooms": [
+        {
+          "label": "Today",
+          "x": 16,
+          "y": 238,
+          "width": 72,
+          "height": 44,
+          "bottom": 282
+        },
+        {
+          "label": "Reports",
+          "x": 88,
+          "y": 238,
+          "width": 72,
+          "height": 44,
+          "bottom": 282
+        },
+        {
+          "label": "Team",
+          "x": 159,
+          "y": 238,
+          "width": 72,
+          "height": 44,
+          "bottom": 282
+        },
+        {
+          "label": "Kitchen",
+          "x": 231,
+          "y": 238,
+          "width": 72,
+          "height": 44,
+          "bottom": 282
+        },
+        {
+          "label": "Prep",
+          "x": 302,
+          "y": 238,
+          "width": 72,
+          "height": 44,
+          "bottom": 282
+        }
+      ],
+      "firstTool": 665,
+      "fullyVisibleTools": [
+        "Order cut-offs"
+      ],
+      "rows": [
+        {
+          "label": "Order cut-offs",
+          "x": 16,
+          "y": 665,
+          "width": 358,
+          "height": 56,
+          "bottom": 721
+        },
+        {
+          "label": "Suppliers & pars",
+          "x": 16,
+          "y": 722,
+          "width": 358,
+          "height": 56,
+          "bottom": 778
+        },
+        {
+          "label": "Kitchen sections",
+          "x": 16,
+          "y": 779,
+          "width": 358,
+          "height": 56,
+          "bottom": 835
+        },
+        {
+          "label": "Shifts",
+          "x": 16,
+          "y": 836,
+          "width": 358,
+          "height": 56,
+          "bottom": 892
+        },
+        {
+          "label": "Shift pings",
+          "x": 16,
+          "y": 893,
+          "width": 358,
+          "height": 56,
+          "bottom": 949
+        },
+        {
+          "label": "Meeting minutes",
+          "x": 16,
+          "y": 950,
+          "width": 358,
+          "height": 56,
+          "bottom": 1006
+        },
+        {
+          "label": "Guides",
+          "x": 16,
+          "y": 1007,
+          "width": 358,
+          "height": 56,
+          "bottom": 1063
+        },
+        {
+          "label": "Pages staff see",
+          "x": 16,
+          "y": 1154,
+          "width": 358,
+          "height": 87,
+          "bottom": 1241
+        },
+        {
+          "label": "Weekly top tickers on the prep book",
+          "x": 16,
+          "y": 1242,
+          "width": 358,
+          "height": 64,
+          "bottom": 1306
+        },
+        {
+          "label": "Sous chefs read Kitchen mail",
+          "x": 16,
+          "y": 1307,
+          "width": 358,
+          "height": 69,
+          "bottom": 1376
+        },
+        {
+          "label": "Who books functions",
+          "x": 16,
+          "y": 1377,
+          "width": 358,
+          "height": 69,
+          "bottom": 1447
+        },
+        {
+          "label": "April Fools",
+          "x": 16,
+          "y": 1537,
+          "width": 358,
+          "height": 56,
+          "bottom": 1593
+        },
+        {
+          "label": "Confirmed item links",
+          "x": 16,
+          "y": 1684,
+          "width": 358,
+          "height": 87,
+          "bottom": 1771
+        },
+        {
+          "label": "Backup",
+          "x": 16,
+          "y": 1772,
+          "width": 358,
+          "height": 56,
+          "bottom": 1828
+        },
+        {
+          "label": "Kitchen PIN",
+          "x": 16,
+          "y": 1829,
+          "width": 358,
+          "height": 56,
+          "bottom": 1885
+        }
+      ],
+      "control": {
+        "x": 237,
+        "y": 619,
+        "width": 137,
+        "height": 44,
+        "bottom": 663
+      }
+    },
+    "colours": {
+      ".m-toggle": {
+        "fg": [
+          28,
+          29,
+          31
+        ],
+        "bg": [
+          224,
+          226,
+          230
+        ],
+        "ratio": 13.01
+      },
+      ".cu-row strong": {
+        "fg": [
+          28,
+          29,
+          31
+        ],
+        "bg": [
+          251,
+          248,
+          241
+        ],
+        "ratio": 15.9
+      },
+      ".cu-row small": {
+        "fg": [
+          85,
+          88,
+          94
+        ],
+        "bg": [
+          251,
+          248,
+          241
+        ],
+        "ratio": 6.73
+      },
+      ".cu-state": {
+        "fg": [
+          184,
+          63,
+          21
+        ],
+        "bg": [
+          255,
+          241,
+          230
+        ],
+        "ratio": 5.05
+      },
+      ".cu-subhead small": {
+        "fg": [
+          85,
+          88,
+          94
+        ],
+        "bg": [
+          251,
+          248,
+          241
+        ],
+        "ratio": 6.73
+      },
+      ".cu-help summary": {
+        "fg": [
+          85,
+          88,
+          94
+        ],
+        "bg": [
+          251,
+          248,
+          241
+        ],
+        "ratio": 6.73
+      }
+    },
+    "open": {
+      "viewport": [
+        390,
+        844
+      ],
+      "scrollY": 0,
+      "usableBottom": 776,
+      "horizontalOverflow": 0,
+      "rooms": [
+        {
+          "label": "Today",
+          "x": 16,
+          "y": 238,
+          "width": 72,
+          "height": 44,
+          "bottom": 282
+        },
+        {
+          "label": "Reports",
+          "x": 88,
+          "y": 238,
+          "width": 72,
+          "height": 44,
+          "bottom": 282
+        },
+        {
+          "label": "Team",
+          "x": 159,
+          "y": 238,
+          "width": 72,
+          "height": 44,
+          "bottom": 282
+        },
+        {
+          "label": "Kitchen",
+          "x": 231,
+          "y": 238,
+          "width": 72,
+          "height": 44,
+          "bottom": 282
+        },
+        {
+          "label": "Prep",
+          "x": 302,
+          "y": 238,
+          "width": 72,
+          "height": 44,
+          "bottom": 282
+        }
+      ],
+      "firstTool": 1016,
+      "fullyVisibleTools": [],
+      "rows": [
+        {
+          "label": "Order cut-offs",
+          "x": 16,
+          "y": 1016,
+          "width": 358,
+          "height": 56,
+          "bottom": 1072
+        },
+        {
+          "label": "Suppliers & pars",
+          "x": 16,
+          "y": 1073,
+          "width": 358,
+          "height": 56,
+          "bottom": 1129
+        },
+        {
+          "label": "Kitchen sections",
+          "x": 16,
+          "y": 1130,
+          "width": 358,
+          "height": 56,
+          "bottom": 1186
+        },
+        {
+          "label": "Shifts",
+          "x": 16,
+          "y": 1187,
+          "width": 358,
+          "height": 56,
+          "bottom": 1243
+        },
+        {
+          "label": "Shift pings",
+          "x": 16,
+          "y": 1244,
+          "width": 358,
+          "height": 56,
+          "bottom": 1300
+        },
+        {
+          "label": "Meeting minutes",
+          "x": 16,
+          "y": 1301,
+          "width": 358,
+          "height": 56,
+          "bottom": 1357
+        },
+        {
+          "label": "Guides",
+          "x": 16,
+          "y": 1358,
+          "width": 358,
+          "height": 56,
+          "bottom": 1414
+        },
+        {
+          "label": "Pages staff see",
+          "x": 16,
+          "y": 1505,
+          "width": 358,
+          "height": 87,
+          "bottom": 1592
+        },
+        {
+          "label": "Weekly top tickers on the prep book",
+          "x": 16,
+          "y": 1593,
+          "width": 358,
+          "height": 64,
+          "bottom": 1657
+        },
+        {
+          "label": "Sous chefs read Kitchen mail",
+          "x": 16,
+          "y": 1658,
+          "width": 358,
+          "height": 69,
+          "bottom": 1727
+        },
+        {
+          "label": "Who books functions",
+          "x": 16,
+          "y": 1728,
+          "width": 358,
+          "height": 69,
+          "bottom": 1798
+        },
+        {
+          "label": "April Fools",
+          "x": 16,
+          "y": 1888,
+          "width": 358,
+          "height": 56,
+          "bottom": 1944
+        },
+        {
+          "label": "Confirmed item links",
+          "x": 16,
+          "y": 2035,
+          "width": 358,
+          "height": 87,
+          "bottom": 2122
+        },
+        {
+          "label": "Backup",
+          "x": 16,
+          "y": 2123,
+          "width": 358,
+          "height": 56,
+          "bottom": 2179
+        },
+        {
+          "label": "Kitchen PIN",
+          "x": 16,
+          "y": 2180,
+          "width": 358,
+          "height": 56,
+          "bottom": 2236
+        }
+      ],
+      "control": {
+        "x": 237,
+        "y": 619,
+        "width": 137,
+        "height": 44,
+        "bottom": 663
+      }
+    }
+  },
+  {
+    "role": "head",
+    "width": 768,
+    "screens": {
+      "open": "m-head-open-768.webp"
+    },
+    "checks": {
+      "keyboard": {
+        "visible": true,
+        "outline": "rgb(28, 29, 31) solid 3px",
+        "width": 137,
+        "height": 44,
+        "expanded": "true"
+      }
+    },
+    "baseline": {
+      "viewport": [
+        768,
+        1024
+      ],
+      "scrollY": 0,
+      "usableBottom": 1024,
+      "horizontalOverflow": 0,
+      "rooms": [
+        {
+          "label": "Today",
+          "x": 20,
+          "y": 274,
+          "width": 146,
+          "height": 44,
+          "bottom": 318
+        },
+        {
+          "label": "Reports",
+          "x": 166,
+          "y": 274,
+          "width": 146,
+          "height": 44,
+          "bottom": 318
+        },
+        {
+          "label": "Team",
+          "x": 311,
+          "y": 274,
+          "width": 146,
+          "height": 44,
+          "bottom": 318
+        },
+        {
+          "label": "Kitchen",
+          "x": 457,
+          "y": 274,
+          "width": 146,
+          "height": 44,
+          "bottom": 318
+        },
+        {
+          "label": "Prep",
+          "x": 602,
+          "y": 274,
+          "width": 146,
+          "height": 44,
+          "bottom": 318
+        }
+      ],
+      "firstTool": 558,
+      "fullyVisibleTools": [
+        "Recipes & drawings",
+        "Supplier order",
+        "Functions",
+        "Delivery received",
+        "Guides"
+      ],
+      "rows": [
+        {
+          "label": "Recipes & drawings",
+          "x": 20,
+          "y": 558,
+          "width": 728,
+          "height": 57,
+          "bottom": 615
+        },
+        {
+          "label": "Supplier order",
+          "x": 20,
+          "y": 625,
+          "width": 728,
+          "height": 57,
+          "bottom": 682
+        },
+        {
+          "label": "Functions",
+          "x": 20,
+          "y": 692,
+          "width": 728,
+          "height": 57,
+          "bottom": 749
+        },
+        {
+          "label": "Delivery received",
+          "x": 20,
+          "y": 759,
+          "width": 728,
+          "height": 57,
+          "bottom": 816
+        },
+        {
+          "label": "Guides",
+          "x": 20,
+          "y": 826,
+          "width": 728,
+          "height": 57,
+          "bottom": 883
+        }
+      ],
+      "control": null
+    },
+    "closed": {
+      "viewport": [
+        768,
+        1024
+      ],
+      "scrollY": 0,
+      "usableBottom": 1024,
+      "horizontalOverflow": 0,
+      "rooms": [
+        {
+          "label": "Today",
+          "x": 20,
+          "y": 274,
+          "width": 146,
+          "height": 44,
+          "bottom": 318
+        },
+        {
+          "label": "Reports",
+          "x": 166,
+          "y": 274,
+          "width": 146,
+          "height": 44,
+          "bottom": 318
+        },
+        {
+          "label": "Team",
+          "x": 311,
+          "y": 274,
+          "width": 146,
+          "height": 44,
+          "bottom": 318
+        },
+        {
+          "label": "Kitchen",
+          "x": 457,
+          "y": 274,
+          "width": 146,
+          "height": 44,
+          "bottom": 318
+        },
+        {
+          "label": "Prep",
+          "x": 602,
+          "y": 274,
+          "width": 146,
+          "height": 44,
+          "bottom": 318
+        }
+      ],
+      "firstTool": 559,
+      "fullyVisibleTools": [
+        "Recipes & drawings",
+        "Supplier order",
+        "Functions",
+        "Delivery received",
+        "Guides"
+      ],
+      "rows": [
+        {
+          "label": "Recipes & drawings",
+          "x": 20,
+          "y": 559,
+          "width": 728,
+          "height": 57,
+          "bottom": 617
+        },
+        {
+          "label": "Supplier order",
+          "x": 20,
+          "y": 626,
+          "width": 728,
+          "height": 57,
+          "bottom": 684
+        },
+        {
+          "label": "Functions",
+          "x": 20,
+          "y": 693,
+          "width": 728,
+          "height": 57,
+          "bottom": 751
+        },
+        {
+          "label": "Delivery received",
+          "x": 20,
+          "y": 760,
+          "width": 728,
+          "height": 57,
+          "bottom": 817
+        },
+        {
+          "label": "Guides",
+          "x": 20,
+          "y": 827,
+          "width": 728,
+          "height": 57,
+          "bottom": 884
+        }
+      ],
+      "control": {
+        "x": 611,
+        "y": 514,
+        "width": 137,
+        "height": 44,
+        "bottom": 558
+      }
+    },
+    "colours": {
+      ".m-toggle": {
+        "fg": [
+          28,
+          29,
+          31
+        ],
+        "bg": [
+          224,
+          226,
+          230
+        ],
+        "ratio": 13.01
+      },
+      ".cu-row strong": {
+        "fg": [
+          28,
+          29,
+          31
+        ],
+        "bg": [
+          251,
+          248,
+          241
+        ],
+        "ratio": 15.9
+      },
+      ".cu-row small": {
+        "fg": [
+          85,
+          88,
+          94
+        ],
+        "bg": [
+          251,
+          248,
+          241
+        ],
+        "ratio": 6.73
+      },
+      ".cu-state": {
+        "fg": [
+          184,
+          63,
+          21
+        ],
+        "bg": [
+          255,
+          241,
+          230
+        ],
+        "ratio": 5.05
+      },
+      ".cu-subhead small": {
+        "fg": [
+          85,
+          88,
+          94
+        ],
+        "bg": [
+          251,
+          248,
+          241
+        ],
+        "ratio": 6.73
+      },
+      ".cu-help summary": {
+        "fg": [
+          85,
+          88,
+          94
+        ],
+        "bg": [
+          251,
+          248,
+          241
+        ],
+        "ratio": 6.73
+      }
+    },
+    "open": {
+      "viewport": [
+        768,
+        1024
+      ],
+      "scrollY": 0,
+      "usableBottom": 1024,
+      "horizontalOverflow": 0,
+      "rooms": [
+        {
+          "label": "Today",
+          "x": 20,
+          "y": 274,
+          "width": 146,
+          "height": 44,
+          "bottom": 318
+        },
+        {
+          "label": "Reports",
+          "x": 166,
+          "y": 274,
+          "width": 146,
+          "height": 44,
+          "bottom": 318
+        },
+        {
+          "label": "Team",
+          "x": 311,
+          "y": 274,
+          "width": 146,
+          "height": 44,
+          "bottom": 318
+        },
+        {
+          "label": "Kitchen",
+          "x": 457,
+          "y": 274,
+          "width": 146,
+          "height": 44,
+          "bottom": 318
+        },
+        {
+          "label": "Prep",
+          "x": 602,
+          "y": 274,
+          "width": 146,
+          "height": 44,
+          "bottom": 318
+        }
+      ],
+      "firstTool": 808,
+      "fullyVisibleTools": [
+        "Recipes & drawings",
+        "Supplier order",
+        "Functions"
+      ],
+      "rows": [
+        {
+          "label": "Recipes & drawings",
+          "x": 20,
+          "y": 808,
+          "width": 728,
+          "height": 57,
+          "bottom": 866
+        },
+        {
+          "label": "Supplier order",
+          "x": 20,
+          "y": 875,
+          "width": 728,
+          "height": 57,
+          "bottom": 933
+        },
+        {
+          "label": "Functions",
+          "x": 20,
+          "y": 942,
+          "width": 728,
+          "height": 57,
+          "bottom": 1000
+        },
+        {
+          "label": "Delivery received",
+          "x": 20,
+          "y": 1009,
+          "width": 728,
+          "height": 57,
+          "bottom": 1066
+        },
+        {
+          "label": "Guides",
+          "x": 20,
+          "y": 1076,
+          "width": 728,
+          "height": 57,
+          "bottom": 1133
+        }
+      ],
+      "control": {
+        "x": 611,
+        "y": 514,
+        "width": 137,
+        "height": 44,
+        "bottom": 558
+      }
+    }
+  },
+  {
+    "role": "head",
+    "width": 1280,
+    "screens": {
+      "open": "m-head-open-1280.webp"
+    },
+    "checks": {
+      "keyboard": {
+        "visible": true,
+        "outline": "rgb(28, 29, 31) solid 3px",
+        "width": 137,
+        "height": 44,
+        "expanded": "true"
+      }
+    },
+    "baseline": {
+      "viewport": [
+        1280,
+        800
+      ],
+      "scrollY": 0,
+      "usableBottom": 800,
+      "horizontalOverflow": 0,
+      "rooms": [
+        {
+          "label": "Today",
+          "x": 32,
+          "y": 364,
+          "width": 164,
+          "height": 52,
+          "bottom": 416
+        },
+        {
+          "label": "Reports",
+          "x": 32,
+          "y": 422,
+          "width": 164,
+          "height": 52,
+          "bottom": 474
+        },
+        {
+          "label": "Team",
+          "x": 32,
+          "y": 481,
+          "width": 164,
+          "height": 52,
+          "bottom": 533
+        },
+        {
+          "label": "Kitchen",
+          "x": 32,
+          "y": 539,
+          "width": 164,
+          "height": 52,
+          "bottom": 591
+        },
+        {
+          "label": "Prep",
+          "x": 32,
+          "y": 597,
+          "width": 164,
+          "height": 52,
+          "bottom": 649
+        }
+      ],
+      "firstTool": 426,
+      "fullyVisibleTools": [
+        "Recipes & drawings",
+        "Supplier order",
+        "Functions",
+        "Delivery received",
+        "Guides"
+      ],
+      "rows": [
+        {
+          "label": "Recipes & drawings",
+          "x": 244,
+          "y": 426,
+          "width": 768,
+          "height": 57,
+          "bottom": 484
+        },
+        {
+          "label": "Supplier order",
+          "x": 244,
+          "y": 493,
+          "width": 768,
+          "height": 57,
+          "bottom": 550
+        },
+        {
+          "label": "Functions",
+          "x": 244,
+          "y": 560,
+          "width": 768,
+          "height": 57,
+          "bottom": 617
+        },
+        {
+          "label": "Delivery received",
+          "x": 244,
+          "y": 627,
+          "width": 768,
+          "height": 57,
+          "bottom": 684
+        },
+        {
+          "label": "Guides",
+          "x": 244,
+          "y": 694,
+          "width": 768,
+          "height": 57,
+          "bottom": 751
+        }
+      ],
+      "control": null
+    },
+    "closed": {
+      "viewport": [
+        1280,
+        800
+      ],
+      "scrollY": 0,
+      "usableBottom": 800,
+      "horizontalOverflow": 0,
+      "rooms": [
+        {
+          "label": "Today",
+          "x": 32,
+          "y": 364,
+          "width": 164,
+          "height": 52,
+          "bottom": 416
+        },
+        {
+          "label": "Reports",
+          "x": 32,
+          "y": 422,
+          "width": 164,
+          "height": 52,
+          "bottom": 474
+        },
+        {
+          "label": "Team",
+          "x": 32,
+          "y": 481,
+          "width": 164,
+          "height": 52,
+          "bottom": 533
+        },
+        {
+          "label": "Kitchen",
+          "x": 32,
+          "y": 539,
+          "width": 164,
+          "height": 52,
+          "bottom": 591
+        },
+        {
+          "label": "Prep",
+          "x": 32,
+          "y": 597,
+          "width": 164,
+          "height": 52,
+          "bottom": 649
+        }
+      ],
+      "firstTool": 428,
+      "fullyVisibleTools": [
+        "Recipes & drawings",
+        "Supplier order",
+        "Functions",
+        "Delivery received",
+        "Guides"
+      ],
+      "rows": [
+        {
+          "label": "Recipes & drawings",
+          "x": 244,
+          "y": 428,
+          "width": 768,
+          "height": 57,
+          "bottom": 485
+        },
+        {
+          "label": "Supplier order",
+          "x": 244,
+          "y": 494,
+          "width": 768,
+          "height": 57,
+          "bottom": 552
+        },
+        {
+          "label": "Functions",
+          "x": 244,
+          "y": 561,
+          "width": 768,
+          "height": 57,
+          "bottom": 619
+        },
+        {
+          "label": "Delivery received",
+          "x": 244,
+          "y": 628,
+          "width": 768,
+          "height": 57,
+          "bottom": 686
+        },
+        {
+          "label": "Guides",
+          "x": 244,
+          "y": 695,
+          "width": 768,
+          "height": 57,
+          "bottom": 753
+        }
+      ],
+      "control": {
+        "x": 875,
+        "y": 382,
+        "width": 137,
+        "height": 44,
+        "bottom": 426
+      }
+    },
+    "colours": {
+      ".m-toggle": {
+        "fg": [
+          28,
+          29,
+          31
+        ],
+        "bg": [
+          224,
+          226,
+          230
+        ],
+        "ratio": 13.01
+      },
+      ".cu-row strong": {
+        "fg": [
+          28,
+          29,
+          31
+        ],
+        "bg": [
+          251,
+          248,
+          241
+        ],
+        "ratio": 15.9
+      },
+      ".cu-row small": {
+        "fg": [
+          85,
+          88,
+          94
+        ],
+        "bg": [
+          251,
+          248,
+          241
+        ],
+        "ratio": 6.73
+      },
+      ".cu-state": {
+        "fg": [
+          184,
+          63,
+          21
+        ],
+        "bg": [
+          255,
+          241,
+          230
+        ],
+        "ratio": 5.05
+      },
+      ".cu-subhead small": {
+        "fg": [
+          85,
+          88,
+          94
+        ],
+        "bg": [
+          251,
+          248,
+          241
+        ],
+        "ratio": 6.73
+      },
+      ".cu-help summary": {
+        "fg": [
+          85,
+          88,
+          94
+        ],
+        "bg": [
+          251,
+          248,
+          241
+        ],
+        "ratio": 6.73
+      }
+    },
+    "open": {
+      "viewport": [
+        1280,
+        800
+      ],
+      "scrollY": 0,
+      "usableBottom": 800,
+      "horizontalOverflow": 0,
+      "rooms": [
+        {
+          "label": "Today",
+          "x": 32,
+          "y": 364,
+          "width": 164,
+          "height": 52,
+          "bottom": 416
+        },
+        {
+          "label": "Reports",
+          "x": 32,
+          "y": 422,
+          "width": 164,
+          "height": 52,
+          "bottom": 474
+        },
+        {
+          "label": "Team",
+          "x": 32,
+          "y": 481,
+          "width": 164,
+          "height": 52,
+          "bottom": 533
+        },
+        {
+          "label": "Kitchen",
+          "x": 32,
+          "y": 539,
+          "width": 164,
+          "height": 52,
+          "bottom": 591
+        },
+        {
+          "label": "Prep",
+          "x": 32,
+          "y": 597,
+          "width": 164,
+          "height": 52,
+          "bottom": 649
+        }
+      ],
+      "firstTool": 677,
+      "fullyVisibleTools": [
+        "Recipes & drawings"
+      ],
+      "rows": [
+        {
+          "label": "Recipes & drawings",
+          "x": 244,
+          "y": 677,
+          "width": 768,
+          "height": 57,
+          "bottom": 734
+        },
+        {
+          "label": "Supplier order",
+          "x": 244,
+          "y": 743,
+          "width": 768,
+          "height": 57,
+          "bottom": 801
+        },
+        {
+          "label": "Functions",
+          "x": 244,
+          "y": 810,
+          "width": 768,
+          "height": 57,
+          "bottom": 868
+        },
+        {
+          "label": "Delivery received",
+          "x": 244,
+          "y": 877,
+          "width": 768,
+          "height": 57,
+          "bottom": 935
+        },
+        {
+          "label": "Guides",
+          "x": 244,
+          "y": 944,
+          "width": 768,
+          "height": 57,
+          "bottom": 1002
+        }
+      ],
+      "control": {
+        "x": 875,
+        "y": 382,
+        "width": 137,
+        "height": 44,
+        "bottom": 426
+      }
+    }
+  },
+  {
+    "role": "head",
+    "width": 1920,
+    "screens": {
+      "open": "m-head-open-1920.webp"
+    },
+    "checks": {
+      "keyboard": {
+        "visible": true,
+        "outline": "rgb(28, 29, 31) solid 3px",
+        "width": 137,
+        "height": 44,
+        "expanded": "true"
+      }
+    },
+    "baseline": {
+      "viewport": [
+        1920,
+        1080
+      ],
+      "scrollY": 0,
+      "usableBottom": 1080,
+      "horizontalOverflow": 0,
+      "rooms": [
+        {
+          "label": "Today",
+          "x": 240,
+          "y": 400,
+          "width": 164,
+          "height": 52,
+          "bottom": 452
+        },
+        {
+          "label": "Reports",
+          "x": 240,
+          "y": 458,
+          "width": 164,
+          "height": 52,
+          "bottom": 510
+        },
+        {
+          "label": "Team",
+          "x": 240,
+          "y": 517,
+          "width": 164,
+          "height": 52,
+          "bottom": 569
+        },
+        {
+          "label": "Kitchen",
+          "x": 240,
+          "y": 575,
+          "width": 164,
+          "height": 52,
+          "bottom": 627
+        },
+        {
+          "label": "Prep",
+          "x": 240,
+          "y": 633,
+          "width": 164,
+          "height": 52,
+          "bottom": 685
+        }
+      ],
+      "firstTool": 469,
+      "fullyVisibleTools": [
+        "Recipes & drawings",
+        "Supplier order",
+        "Functions",
+        "Delivery received",
+        "Guides"
+      ],
+      "rows": [
+        {
+          "label": "Recipes & drawings",
+          "x": 452,
+          "y": 469,
+          "width": 768,
+          "height": 57,
+          "bottom": 527
+        },
+        {
+          "label": "Supplier order",
+          "x": 452,
+          "y": 536,
+          "width": 768,
+          "height": 57,
+          "bottom": 594
+        },
+        {
+          "label": "Functions",
+          "x": 452,
+          "y": 603,
+          "width": 768,
+          "height": 57,
+          "bottom": 660
+        },
+        {
+          "label": "Delivery received",
+          "x": 452,
+          "y": 670,
+          "width": 768,
+          "height": 57,
+          "bottom": 727
+        },
+        {
+          "label": "Guides",
+          "x": 452,
+          "y": 737,
+          "width": 768,
+          "height": 57,
+          "bottom": 794
+        }
+      ],
+      "control": null
+    },
+    "closed": {
+      "viewport": [
+        1920,
+        1080
+      ],
+      "scrollY": 0,
+      "usableBottom": 1080,
+      "horizontalOverflow": 0,
+      "rooms": [
+        {
+          "label": "Today",
+          "x": 240,
+          "y": 400,
+          "width": 164,
+          "height": 52,
+          "bottom": 452
+        },
+        {
+          "label": "Reports",
+          "x": 240,
+          "y": 458,
+          "width": 164,
+          "height": 52,
+          "bottom": 510
+        },
+        {
+          "label": "Team",
+          "x": 240,
+          "y": 517,
+          "width": 164,
+          "height": 52,
+          "bottom": 569
+        },
+        {
+          "label": "Kitchen",
+          "x": 240,
+          "y": 575,
+          "width": 164,
+          "height": 52,
+          "bottom": 627
+        },
+        {
+          "label": "Prep",
+          "x": 240,
+          "y": 633,
+          "width": 164,
+          "height": 52,
+          "bottom": 685
+        }
+      ],
+      "firstTool": 471,
+      "fullyVisibleTools": [
+        "Recipes & drawings",
+        "Supplier order",
+        "Functions",
+        "Delivery received",
+        "Guides"
+      ],
+      "rows": [
+        {
+          "label": "Recipes & drawings",
+          "x": 452,
+          "y": 471,
+          "width": 768,
+          "height": 57,
+          "bottom": 528
+        },
+        {
+          "label": "Supplier order",
+          "x": 452,
+          "y": 538,
+          "width": 768,
+          "height": 57,
+          "bottom": 595
+        },
+        {
+          "label": "Functions",
+          "x": 452,
+          "y": 604,
+          "width": 768,
+          "height": 57,
+          "bottom": 662
+        },
+        {
+          "label": "Delivery received",
+          "x": 452,
+          "y": 671,
+          "width": 768,
+          "height": 57,
+          "bottom": 729
+        },
+        {
+          "label": "Guides",
+          "x": 452,
+          "y": 738,
+          "width": 768,
+          "height": 57,
+          "bottom": 796
+        }
+      ],
+      "control": {
+        "x": 1083,
+        "y": 425,
+        "width": 137,
+        "height": 44,
+        "bottom": 469
+      }
+    },
+    "colours": {
+      ".m-toggle": {
+        "fg": [
+          28,
+          29,
+          31
+        ],
+        "bg": [
+          224,
+          226,
+          230
+        ],
+        "ratio": 13.01
+      },
+      ".cu-row strong": {
+        "fg": [
+          28,
+          29,
+          31
+        ],
+        "bg": [
+          251,
+          248,
+          241
+        ],
+        "ratio": 15.9
+      },
+      ".cu-row small": {
+        "fg": [
+          85,
+          88,
+          94
+        ],
+        "bg": [
+          251,
+          248,
+          241
+        ],
+        "ratio": 6.73
+      },
+      ".cu-state": {
+        "fg": [
+          184,
+          63,
+          21
+        ],
+        "bg": [
+          255,
+          241,
+          230
+        ],
+        "ratio": 5.05
+      },
+      ".cu-subhead small": {
+        "fg": [
+          85,
+          88,
+          94
+        ],
+        "bg": [
+          251,
+          248,
+          241
+        ],
+        "ratio": 6.73
+      },
+      ".cu-help summary": {
+        "fg": [
+          85,
+          88,
+          94
+        ],
+        "bg": [
+          251,
+          248,
+          241
+        ],
+        "ratio": 6.73
+      }
+    },
+    "open": {
+      "viewport": [
+        1920,
+        1080
+      ],
+      "scrollY": 0,
+      "usableBottom": 1080,
+      "horizontalOverflow": 0,
+      "rooms": [
+        {
+          "label": "Today",
+          "x": 240,
+          "y": 400,
+          "width": 164,
+          "height": 52,
+          "bottom": 452
+        },
+        {
+          "label": "Reports",
+          "x": 240,
+          "y": 458,
+          "width": 164,
+          "height": 52,
+          "bottom": 510
+        },
+        {
+          "label": "Team",
+          "x": 240,
+          "y": 517,
+          "width": 164,
+          "height": 52,
+          "bottom": 569
+        },
+        {
+          "label": "Kitchen",
+          "x": 240,
+          "y": 575,
+          "width": 164,
+          "height": 52,
+          "bottom": 627
+        },
+        {
+          "label": "Prep",
+          "x": 240,
+          "y": 633,
+          "width": 164,
+          "height": 52,
+          "bottom": 685
+        }
+      ],
+      "firstTool": 720,
+      "fullyVisibleTools": [
+        "Recipes & drawings",
+        "Supplier order",
+        "Functions",
+        "Delivery received",
+        "Guides"
+      ],
+      "rows": [
+        {
+          "label": "Recipes & drawings",
+          "x": 452,
+          "y": 720,
+          "width": 768,
+          "height": 57,
+          "bottom": 777
+        },
+        {
+          "label": "Supplier order",
+          "x": 452,
+          "y": 787,
+          "width": 768,
+          "height": 57,
+          "bottom": 844
+        },
+        {
+          "label": "Functions",
+          "x": 452,
+          "y": 853,
+          "width": 768,
+          "height": 57,
+          "bottom": 911
+        },
+        {
+          "label": "Delivery received",
+          "x": 452,
+          "y": 920,
+          "width": 768,
+          "height": 57,
+          "bottom": 978
+        },
+        {
+          "label": "Guides",
+          "x": 452,
+          "y": 987,
+          "width": 768,
+          "height": 57,
+          "bottom": 1045
+        }
+      ],
+      "control": {
+        "x": 1083,
+        "y": 425,
+        "width": 137,
+        "height": 44,
+        "bottom": 469
+      }
+    }
+  }
+]
