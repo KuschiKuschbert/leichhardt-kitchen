@@ -1,5 +1,6 @@
 # Head chef decisions
 
+- **29 November 2026, desktop Prep sidebar.** In the two-page notebook, Quick add scrolls within its card and the section’s Expiry check has its own card underneath. The phone list and wall board keep their section check inline. [Layout and measurements](reminder-options/brief.md#desktop-prep-sidebar).
 - **29 November 2026, build the compact Expiry check on Prep.** The head chef chose the expandable section row and orange **Prep more**. Recheck the original tub tomorrow. Discard the measured remainder into daily Wastage. The Prep confirmation clears on its own. [Approved design and implementation](reminder-options/brief.md).
 
 - **28 November 2026, match the Food Acceptance Chart to live Prep in the background.** The head chef asked for automatic category matching and confirmed that the prep or opening day counts as day 1. A category match supplies one input to a future batch date check. [Prep matching](prep-standards.md#food-acceptance-chart-matching).

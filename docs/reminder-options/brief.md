@@ -50,6 +50,14 @@ With the shift confirmation still on screen the phone held five complete jobs be
 
 The synthetic service fixture contains 14 unfinished jobs and 12 section batches. Ten are overdue, one is due today and one is upcoming. Browser hit-testing excluded rows obscured by the fixed Add control. The test used the actual notebook and the browser suite’s font environment. Ordinary Add and Tick kept their one-tap entry points. These figures describe the implemented app in the test environment. The earlier figures above describe the design preview.
 
+### Desktop Prep sidebar
+
+Verdict: Build. The head chef chose two cards in Handy. From the existing 900 px two-page breakpoint, the Quick add heading stays visible while its suggestions scroll. The next card names the section and shows its expiry count. The previous position of Quick add preserves the Done today jump. A section with stock can show its card even when there are no suggestions. A confirmed empty section gives the space back. Phones, narrower tablets and the wall board keep the inline check.
+
+The Service Council quick check used the existing notebook surfaces, section count and orange **Prep more** action. Keeping ordinary work in the main list fits the Things 3 principle of revealing detail on demand. The cost on desktop is looking across to Handy for the stock count. Expanding the check and choosing a tub still takes two taps. Quick add still takes one.
+
+In the real notebook with synthetic stock, 26 suggestions occupied 1,344 px before the change. On the 1280 × 900 laptop they now scroll within 162 px. Fully visible unfinished jobs increased from eight to nine at 1280 px and from twelve to thirteen at 1920 px. At 390 px the list showed six both ways. Resizing with a tub selected kept the same check, keyboard focus and section subscription. [Desktop screenshot with Quick add and two due tubs](expiry-check-desktop.png)
+
 ### Storage and release
 
 The venue flag enables this chart at Leichhardt. Each kitchen stores its batches under its private `expiryBatches` collection. A batch ID includes its Prep day, source line ID and tick time. Undo and later re-ticks keep completed stock outcomes and measured wastage attached to their original tub. Label details, stock checks and Wastage use revision checks to reject stale actions. A queued disposal retains its original day and stays pending until acknowledged. Planning against another cook’s live jobs needs a connection.

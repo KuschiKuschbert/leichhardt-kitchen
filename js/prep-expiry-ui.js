@@ -183,7 +183,7 @@
     return '<p class="px-note px-receipt" role="status">'+esc(r.text)+(r.undo?' '+btn('undo','Undo'):'')+
       (r.waste?' <a href="#/waste">View wastage</a> '+(api.permissions().add?btn('replacement','Prep more'):''):'')+'</p>';
   }
-  function row(name) {
+  function row(name, showSection) {
     if(!current() || !section || name!==section)return '';
     var list=ranked(sectionRows()), due=list.filter(function (r){return r.status.attention;}), later=list.filter(function (r){return !r.status.attention && !['quiet','future'].includes(r.status.state);});
     // A confirmed empty section keeps its ordinary Prep layout. The last tub's receipt stays within reach.
@@ -209,7 +209,7 @@
       (later.length?group('upcoming','Upcoming checks ('+later.length+')',batches(later)):'')+
       (quiet.length?group('stock','Quality checked ('+quiet.length+')',batches(quiet)):'');
     return '<li class="px-line"><details class="px-expiry'+(due.length?' px-attention':'')+'" data-section="'+esc(section)+'"'+(open?' open':'')+
-      '><summary data-p="px-fold"><b>Expiry check</b><span>'+esc(count)+'</span></summary>'+contents+'</details>'+((!receipt || !receipt.planId || !api.planVisible(receipt.planId))?noticeHTML():'')+'</li>';
+      '><summary data-p="px-fold"><b>Expiry check'+(showSection?' <small>'+esc(name)+'</small>':'')+'</b><span>'+esc(count)+'</span></summary>'+contents+'</details>'+((!receipt || !receipt.planId || !api.planVisible(receipt.planId))?noticeHTML():'')+'</li>';
   }
   function clearAdd() { addKey=''; checked.clear(); }
   function matching(sectionName,text) {

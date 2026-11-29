@@ -326,10 +326,12 @@ async function restrictedRoles(browser) {
     extra[path('pinset', who)] = { at: 1 };
     extra[path('drinks', who)] = { at: L.NOW, by: who, kind: 'flat', size: 'reg' };
   }
-  const reader = await openPrep(browser, extra, { who: 'reader' });
+  const reader = await openPrep(browser, extra, { who: 'reader', width: 1280, height: 900 });
   try {
     await selectSection(reader, section);
     await details(reader, a);
+    assert.equal(await reader.locator('.nb-right .nb-quick').count(), 0);
+    assert.equal(await reader.locator('.nb-right .px-expiry').isVisible(), true);
     assert.equal(await inspect(reader, a).isVisible(), true);
     assert.equal(await reader.locator('.px-actions button').count(), 0);
     assert.equal(await reader.locator('#nbr-job0 .nb-box').isDisabled(), true);
@@ -667,6 +669,103 @@ async function rolledLabelDrafts(browser) {
   }
 }
 
+// At the two-page notebook breakpoint the active section's one stock list moves below Handy's Quick add.
+async function desktopSidebar(browser) {
+  const extra = fixtures(true);
+  const offers = [
+    'Roast sweet potatoes for the salad', 'Portion vegetable stock for service', 'Cook pumpkin soup for the pass',
+    'Wash and dry salad leaves', 'Toast the sourdough crumbs', 'Prepare herb butter for service',
+    'Chop herbs for the dressing', 'Bring tomato passata to the boil', 'Pick thyme for the stock',
+    'Dice spring onions for garnish', 'Portion the roast vegetables', 'Whisk lemon and mustard dressing',
+    'Prepare roasted onion gravy', 'Cook brown rice for service', 'Whip cream for the dessert',
+    'Strain the pan sauces', 'Chop enough parsley for service', 'Trim peas for the risotto',
+    'Cut lemons for the fish', 'Roast mushrooms for garnish', 'Blanch beans for the pass',
+    'Weigh parmesan for service', 'Mix a fresh coleslaw', 'Peel garlic for the kitchen',
+    'Mix the crumb for service', 'Portion chilled soup for the pass'
+  ];
+  offers.forEach((text, i) => {
+    extra[path('learned', 'offer' + i)] = { text, uses: 30 - i, typed: 30 - i, secs: { pans: { name: section, n: 4 } },
+      dow: i < 12 ? { [new Date(L.NOW).getDay()]: 3 } : {} };
+  });
+  const p = await openPrep(browser, extra, { width: 1280, height: 900 });
+  const q = p.locator('.nb-right .nb-quick .nb-usual');
+  const selector = '.px-expiry';
+  async function locationIs(side) {
+    await L.waitFor(p, side => {
+      const folds = document.querySelectorAll('.px-expiry');
+      return folds.length === 1 && !!folds[0].closest('.nb-right') === side;
+    }, side);
+    assert.equal(await p.locator(selector + ':visible').count(), 1);
+    assert.equal(await L.overflow(p), false);
+  }
+  try {
+    await selectSection(p, section);
+    await locationIs(true);
+    assert.equal(await fold(p).evaluate(el => el.open), false);
+    const heading = fold(p).locator(':scope > summary');
+    assert.ok(await heading.getByText(/Pans/i).count() || /Pans/i.test(await heading.getAttribute('aria-label') || ''));
+    const queue = q.locator('button');
+    await L.waitFor(p, count => document.querySelectorAll('.nb-right .nb-quick .nb-usual button').length === count, offers.length);
+    const quickBox = await q.boundingBox(), stockBox = await heading.boundingBox();
+    assert.ok(stockBox.y >= quickBox.y + quickBox.height - 1, 'the stock summary sits below the entire Quick add viewport');
+    const shiftPrompt = p.locator('.px-shift');
+    assert.equal(await shiftPrompt.count(), 1);
+    assert.equal(await shiftPrompt.evaluate(el => !!el.closest('.px-side-card')), true);
+    await shiftPrompt.getByRole('button', { name: 'Dismiss' }).click();
+    assert.equal(await shiftPrompt.count(), 0);
+    assert.equal((await dump(p))[a.key].open, true);
+    assert.ok(await q.evaluate(el => el.scrollHeight > el.clientHeight + 44 && /auto|scroll/.test(getComputedStyle(el).overflowY)));
+    await q.hover();
+    const readPositions = () => p.evaluate(() => [document.querySelector('.nb-left .nb-body').scrollTop,
+      document.querySelector('.nb-right .nb-body').scrollTop, window.scrollY]);
+    const before = await readPositions();
+    await p.mouse.wheel(0, 250);
+    await L.waitFor(p, () => document.querySelector('.nb-quick .nb-usual').scrollTop > 100);
+    assert.deepEqual(await readPositions(), before, 'scrolling Quick add leaves the notebook and Handy in place');
+
+    await queue.last().click();
+    const lastOffer = offers.at(-1);
+    await L.waitFor(p, ([prefix, name]) => Object.entries(__fake.dump()).some(([k, v]) =>
+      k.startsWith(prefix) && v.text === name && v.station === 'Pans' && !v.done), [items(day(0)), lastOffer]);
+    assert.equal(await fold(p).getAttribute('data-section'), section);
+
+    await details(p, a);
+    const detailSummary = p.locator(action('details') + '[data-id="' + batchId(a) + '"]');
+    await detailSummary.focus();
+    const reads = () => p.evaluate(() => __fake.reads.filter(key => key.includes('/expiryBatches')).length);
+    const beforeResize = await reads();
+    for (const width of [899, 390, 768, 900, 1920]) {
+      await p.setViewportSize({ width, height: width < 900 ? 844 : 900 });
+      await locationIs(width >= 900);
+      assert.equal(await fold(p).getAttribute('data-section'), section);
+      assert.equal(await fold(p).evaluate(el => el.open), true);
+      assert.equal(await inspect(p, a).getAttribute('aria-expanded'), 'true');
+      assert.equal(await detailSummary.evaluate(el => el === document.activeElement), true, 'resize retains the selected tub and keyboard focus at ' + width);
+    }
+    assert.equal(await reads(), beforeResize);
+    await p.emulateMedia({ media: 'print' });
+    assert.equal(await fold(p).isVisible(), false);
+    assert.equal(await p.locator(action('discard')).isVisible(), false);
+    assert.equal(await p.locator('#nbr-job0').isVisible(), true);
+    await p.emulateMedia({ media: 'screen' });
+
+    await p.locator(action('used')).click();
+    await waitField(p, a.key, 'outcome', 'used');
+    await currentSlip(p).filter({ hasText: /used up/i }).waitFor();
+    assert.equal(await currentSlip(p).evaluate(el => !!el.closest('.nb-right')), true);
+    assert.equal((await dump(p))[b.key].open, true);
+    await selectSection(p, 'Larder');
+    await details(p, other);
+    assert.equal(await fold(p).getAttribute('data-section'), 'Larder');
+    assert.equal(await inspect(p, b).count(), 0);
+    assert.equal(await p.locator(selector).count(), 1);
+    await p.locator('[data-p="wall"][data-v="1"]').click();
+    await L.waitFor(p, () => !!document.querySelector('.wb-col .px-expiry'));
+    assert.equal(await p.locator(selector).count(), 1);
+    assert.deepEqual(p.errors, []);
+  } finally { await p.context().close(); }
+}
+
 async function busyService(browser) {
   // Allow a row for different browser fonts. The settled pre-feature notebook showed 6, 12, 9 and 12.
   for (const [width, height, touch, minimum] of [[390, 844, true, 5], [768, 1024, true, 10], [1280, 900, false, 7], [1920, 1080, true, 10]]) {
@@ -715,7 +814,7 @@ async function busyService(browser) {
 (async () => {
   const browser = await L.start();
   try {
-    for (const test of [busyService, regularTick, topUp, logDiscard, lastTubFocus, restrictedRoles, sharedTick, physicalQuality, queuedOutcome, repeatPrep, emptySections, midnight, overnightDrafts, rolledLabelDrafts]) {
+    for (const test of [desktopSidebar, busyService, regularTick, topUp, logDiscard, lastTubFocus, restrictedRoles, sharedTick, physicalQuality, queuedOutcome, repeatPrep, emptySections, midnight, overnightDrafts, rolledLabelDrafts]) {
       await test(browser);
       console.log('PASS ' + test.name);
     }
