@@ -2930,6 +2930,13 @@
     var date = book === 'prep' ? shift(trip.day, 1) : trip.date;
     return '<p class="pa-for">Night close · ' + esc(trip.name) + ' · ' + esc(dayFull(date)) + '</p>';
   }
+  function nightBookReturnReady(book) {
+    if (sendingNow() || location.hash !== '#/' + book) return false;
+    if (book === 'cleaning') return !window.LK_CLEANING || !window.LK_CLEANING.dirty();
+    if (S.name !== book || nightBookDirty(book)) return false;
+    if (S.pLog || S.oLog || S.wLog) wSheetClose(true);
+    return true;
+  }
   function nightBookAck(book, promise) {
     var trip = nightBookTrip, identity = stableIdentity();
     if (location.hash !== '#/' + book || trip && trip.book !== book) return;
@@ -5120,7 +5127,9 @@
       updated: now(), updatedBy: S.user ? 'Head chef' : (who() ? who().name : '')   // never the Google email: anyone with the kitchen PIN can read this record
     };
     // the order days: set only on the Order cut-offs page (odSave), kept here as stored so a People save never drops them
-    if (cfg.nightCloseTime !== undefined || nightTime(S.config)) clean.nightCloseTime = cfg.nightCloseTime !== undefined ? nightTime(cfg) : nightTime(S.config);
+    if (nightTime(cfg) || (S.config && S.config.nightCloseTime !== undefined)) {
+      clean.nightCloseTime = cfg.nightCloseTime !== undefined ? nightTime(cfg) : nightTime(S.config);
+    }
     if (S.config && S.config.orderDay !== undefined) clean.orderDay = S.config.orderDay;
     /* a sous chef may only change the people list and who may set a PIN, so only those are sent (merged): the rules refuse any other field */
     return sdk().then(function () { if (S.user && S.level === 'owner') {
@@ -20138,7 +20147,7 @@ if (list.length) sg('oreg', 's');
     todoOK: todoOK, cleaningOK: cleaningOK, cleaning: cleaningApi,
     // Today's team (7 Nov 2026): the chef chip in the top bar and its icon for the chef hat tile (js/app.js)
     teamOK: teamOK, teamChip: teamChipHTML, teamIcon: tmIcon,
-    nightBooks: { snapshot: nightBookSnapshot, open: nightBookOpen, leave: nightBookLeave, watch: nightBookWatch },
+    nightBooks: { snapshot: nightBookSnapshot, open: nightBookOpen, leave: nightBookLeave, watch: nightBookWatch, returnReady: nightBookReturnReady },
     book: bookApi,
     supplier: supplierApi,
     chefMenu: chefMenu,

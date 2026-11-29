@@ -30,6 +30,15 @@ async function run() {
     assert.equal(prep.lines.filter(x => x.text.startsWith('Late prep')).length, 5);
     assert.ok(prep.lines.some(x => x.text === 'Portion fish'));
     assert.equal(await openForm(page, 'prep'), '');
+    const prepWrites = () => page.evaluate(() => __fake.writes.flat().filter(op => op.path.includes('/items/')).length);
+    const beforeRecipe = await prepWrites();
+    await page.locator('#p-section').fill('Pans');
+    await page.locator('[data-p="recipe-toggle"]').click();
+    await page.locator('.ux-picker[open] [role="option"]').first().click();
+    await L.waitFor(page, () => document.body.innerText.includes('This entry belongs to Grill'));
+    assert.equal(await prepWrites(), beforeRecipe, 'A Grill trip cannot file a recipe under Pans');
+    assert.equal(await page.evaluate(() => bookReceipts.length), 0);
+    await page.locator('#p-section').fill('Grill');
     await page.locator('#p-text').fill('Fresh tomato garnish');
     assert.match(await page.locator('.p-sheet').innerText(), /Night close · Grill/);
     await page.locator('.p-sheet .nb-addbtn').click();

@@ -6840,3 +6840,8 @@ html:has(.tm-focus-page) {
  .nc-tabs button[aria-current=step]{border-left-color:var(--accent)}
  #night-guide>.nc-tools,#night-guide>.nc-work,#night-guide>[data-night-finish]{grid-column:2}
 }
+
+.nc-actions {display:flex;flex-wrap:wrap;gap:.5rem}
+.nc-actions [data-night-action=add], [data-night-finish] .btn {background:var(--bar);color:var(--bar-text)}
+.nc-short {display:none}
+@media(max-width:600px){.nc-tabs .nc-long{display:none}.nc-tabs .nc-short{display:block}.nc-tabs button{padding-inline:2px}}

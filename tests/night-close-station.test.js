@@ -46,13 +46,18 @@ function pick() {
       assert.equal(await page.evaluate(() => LK_PREP.privateAccess()), false);
       await page.context().close();
     }
-    const admin = await L.open(browser, '#/admin', { admin: true, who: '', adminPage:'kitchen-home', extra:{[key]:config} });
+    const admin = await L.open(browser, '#/admin', {
+      admin: true,
+      who: '',
+      adminPage: 'kitchen-home',
+      extra: { [key]: config }
+    });
     await admin.click('[data-p="k-row"][data-r="night"]');
     const time = admin.locator('[data-a="night-time"]');
     await time.fill('21:35');
     await time.press('Tab');
     await admin.click('[data-p="a-save"]:visible');
-    await L.waitFor(admin, (path) => __fake.dump()[path].nightCloseTime==='21:35',key);
+    await L.waitFor(admin, (path) => __fake.dump()[path].nightCloseTime === '21:35', key);
     await admin.context().close();
     const phone = await L.open(browser, '#/prep', {
       who: 'ann',

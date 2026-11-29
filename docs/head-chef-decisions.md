@@ -1,8 +1,6 @@
 # Head chef decisions
 
-## 29 November 2026
-
-Use the guided section close on shared kitchen stations at the admin-set end of dinner. Keep the current PIN lock, resume unfinished work and allow temporary book visits. Personal devices get a quiet invitation. Keep unfinished pack down pinned across midnight until the 04:00 reset, with temporary book visits. [Night close](night-close.md).
+- **29 November 2026, night close on shared stations.** Use the guided section close on shared kitchen stations at the admin-set end of dinner. Keep the current PIN lock, resume unfinished work and allow temporary book visits. Personal devices get a quiet invitation. Keep unfinished pack down pinned across midnight until the 04:00 reset, with temporary book visits. [Night close](night-close.md).
 
 - **29 November 2026, Expiry check first on Prep.** The head chef chose B’s three Quick add rows and compact Done today, with the section’s highlighted Expiry check at the top and completed jobs at the bottom. [Chosen screens and verification](prep-handy-options/brief.md#chosen-layout)
 

@@ -136,14 +136,17 @@
       if (released) setTimeout(changed, 0);
     }
     if (c && context && c.calendar !== context.calendar) {
-      generation++; reading = null; reviews = clean = null; saving = false;
+      generation++;
+      reading = null;
+      reviews = clean = null;
+      saving = false;
     }
     context = c;
     clearTimeout(timer);
     if (c) {
-      var nextCheck = c.calendar === c.day ? T.at(c.day,1440) : c.boundary;
-      if(c.end && !c.due) nextCheck=Math.min(nextCheck,c.end);
-      timer=setTimeout(sync,Math.max(1,nextCheck-T.now()+10));
+      var nextCheck = c.calendar === c.day ? T.at(c.day, 1440) : c.boundary;
+      if (c.end && !c.due) nextCheck = Math.min(nextCheck, c.end);
+      timer = setTimeout(sync, Math.max(1, nextCheck - T.now() + 10));
     }
   }
   function guide() {
@@ -227,7 +230,8 @@
     return false;
   }
   function sync() {
-    var prior = generation, wasStation = restricted() || !!trip;
+    var prior = generation,
+      wasStation = restricted() || !!trip;
     if (guard(location.hash.slice(2).split('/')[0])) return;
     if ((guide() || wasStation) && generation !== prior) {
       window.dispatchEvent(new Event('lk-night-render'));
@@ -241,8 +245,8 @@
   function changed(book) {
     if (!context || !context.section || !loadCleaning || !((released && context.shared) || (active && guide())))
       return;
-    if (typeof book==='string') changedBooks.add(book);
-    else if (book!==null) changedBooks.add('all');
+    if (typeof book === 'string') changedBooks.add(book);
+    else if (book !== null) changedBooks.add('all');
     clearTimeout(checkTimer);
     checkTimer = setTimeout(function () {
       if (reading) {
@@ -260,9 +264,17 @@
       changedBooks.clear();
       refresh(!reviews || !clean || affected.includes('all') ? null : affected).then(function (ok) {
         if (!same(epoch) || !released || !context.shared) return;
-        if (!ok || context.calendar!==context.day) return;
-        var reopenedJob = clean && ['pack','clean'].some(function(k){ return clean[k].total>0 && !clean[k].checked; });
-        var reopenedList = reviews && keys.slice(2).some(function(k){ return reviews[k] && reviews[k].revision && !reviews[k].reviewed; });
+        if (!ok || context.calendar !== context.day) return;
+        var reopenedJob =
+          clean &&
+          ['pack', 'clean'].some(function (k) {
+            return clean[k].total > 0 && !clean[k].checked;
+          });
+        var reopenedList =
+          reviews &&
+          keys.slice(2).some(function (k) {
+            return reviews[k] && reviews[k].revision && !reviews[k].reviewed;
+          });
         if (reopenedJob || reopenedList) {
           released = false;
           save(scope, '');
@@ -331,7 +343,9 @@
     if (reading) {
       if (affected || readingFull) return reading;
       var waitingEpoch = generation;
-      return reading.then(function(){return same(waitingEpoch) && refresh();});
+      return reading.then(function () {
+        return same(waitingEpoch) && refresh();
+      });
     }
     readingFull = !affected;
     var epoch = generation,
@@ -341,14 +355,26 @@
     // One bounded read of the three lists, their review marks and Cleaning on entry or explicit recheck.
     reading = Promise.all([
       P.nightReviews.load(c.day, c.section, affected),
-      affected ? clean : loadCleaning().then(function () {
-        return window.LK_CLEANING.readCloseProgress(c.day, c.section);
-      })
+      affected
+        ? clean
+        : loadCleaning().then(function () {
+            return window.LK_CLEANING.readCloseProgress(c.day, c.section);
+          })
     ])
       .then(function (results) {
         if (!same(epoch)) return false;
-        reviews = affected ? Object.assign({},reviews,results[0]) : results[0];
+        reviews = affected ? Object.assign({}, reviews, results[0]) : results[0];
         clean = results[1];
+        if (!affected && guide() && !read(scope + '|' + actor + '|step') && !busy()) {
+          var first = keys.findIndex(function (_, i) {
+            return !done(i);
+          });
+          if (first >= 0 && first !== step) {
+            step = first;
+            repaint();
+          }
+          save(scope + '|' + actor + '|step', String(step));
+        }
         return true;
       })
       .catch(function () {
@@ -386,6 +412,7 @@
     box.querySelectorAll('[data-night-step]').forEach(function (b, i) {
       b.setAttribute('aria-current', step === i ? 'step' : 'false');
       b.querySelector('small').textContent = done(i) ? 'Checked' : 'Open';
+      b.setAttribute('aria-label', names[i] + ', ' + b.querySelector('small').textContent);
     });
     var footer = box.querySelector('[data-night-finish]');
     footer.hidden = n !== 5 || !!reading || saving;
@@ -404,6 +431,7 @@
             .join('') +
           '</ul>'
         : '') +
+      '<div class="nc-actions">' +
       button(
         'add',
         ['Log wastage', 'Add tomorrow’s prep', 'Add order request'][step - 2],
@@ -414,7 +442,8 @@
         'review',
         done(step) ? 'Reviewed' : 'Mark reviewed',
         !book || !book.canReview || !book.revision || done(step) || saving ? 'disabled' : ''
-      );
+      ) +
+      '</div>';
   }
   function repaint() {
     var root = document.getElementById('night-guide');
@@ -435,14 +464,30 @@
     });
     root.innerHTML =
       '<div class="nc-head"><div><small>' +
-      esc(context.day) +
+      esc(
+        new Intl.DateTimeFormat('en-AU', {
+          weekday: 'short',
+          day: 'numeric',
+          month: 'short',
+          timeZone: 'Australia/Brisbane'
+        }).format(T.at(context.day, 720))
+      ) +
       ' · ' +
       esc(sec.name) +
       '</small><h1 id="rtitle" tabindex="-1">Night close</h1></div><span role="status" data-night-status></span></div>' +
       '<nav class="nc-tabs" aria-label="Close steps">' +
       names
         .map(function (name, i) {
-          return '<button data-night-step="' + i + '">' + esc(name) + '<small></small></button>';
+          var compact = ['Pack down', 'Clean', 'Waste', 'Prep', 'Orders'][i];
+          return (
+            '<button data-night-step="' +
+            i +
+            '"><span class="nc-long">' +
+            esc(name) +
+            '</span><span class="nc-short">' +
+            compact +
+            '</span><small></small></button>'
+          );
         })
         .join('') +
       '</nav>' +
@@ -649,12 +694,21 @@
     });
   });
   function afterAcceptedSave() {
-    if (!savedTrip || !same(savedTrip.epoch) || savedTrip.book !== trip || P.unsent()) return;
-    returnTrip();
+    if (!savedTrip || !same(savedTrip.epoch) || P.unsent()) return;
+    if (!P.nightBooks.returnReady(savedTrip.book)) return;
+    if (pending && !trip) {
+      savedTrip = null;
+      start();
+    } else if (savedTrip.book === trip) returnTrip();
   }
   window.addEventListener('lk:night-book-saved', function (e) {
-    if (!trip || !context || trip !== e.detail.book || !same(generation)) return;
-    savedTrip = { book: trip, epoch: generation };
+    if (
+      !context ||
+      !same(generation) ||
+      !(trip === e.detail.book || (pending && location.hash === '#/' + e.detail.book))
+    )
+      return;
+    savedTrip = { book: e.detail.book, epoch: generation };
     setTimeout(afterAcceptedSave, 0);
   });
   window.addEventListener('lk-sent', function () {

@@ -32,6 +32,52 @@ for (let i = 0; i < 6; i++) {
     addedBy: 'Ann', addedById: 'ann', by: 'ann', done: false, deleted: false
   };
 }
+async function checkOvernight(browser) {
+  const page = await L.open(browser, '#/', {
+    who: 'ann', clock: Date.parse(day + 'T23:59:30+10:00'), deviceMode: 'shared',
+    profile: { v: 2, mode: 'shared', sec: 'grill', ownerId: '' }, extra: fixture
+  });
+  await page.waitForURL(/#\/night-close$/);
+  const heading = page.locator('.nc-head small');
+  await heading.waitFor();
+  const dinner = await heading.innerText();
+  assert.match(dinner, /30 Nov.*Grill/);
+  await page.clock.runFor(31000);
+  await L.waitFor(page, () => LK_TIME.day() === '2026-12-01' && !!document.querySelector('.nc-work'));
+  assert.equal(await heading.innerText(), dinner);
+  await page.evaluate(() => { location.hash = '#/recipes'; });
+  await page.waitForURL(/#\/night-close$/);
+  await page.locator('[data-night-action="books"]').click();
+  await page.locator('[data-night-action="book"][data-book="orders"]').click();
+  await page.waitForURL(/#\/orders$/);
+  // The ordinary book may ask the recorder about Tuesday's shift after midnight.
+  const shiftPicker = page.locator('.ux-section-picker[open]');
+  await page.addLocatorHandler(shiftPicker, dialog => dialog.locator('[role="option"][data-v=""]').click());
+  await page.locator('.nc-return [data-night-action="return"]').click();
+  await page.waitForURL(/#\/night-close$/);
+  assert.equal(await heading.innerText(), dinner);
+
+  const beforeCutoff = Date.parse('2026-12-01T03:59:55+10:00');
+  const activity = () => page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', bubbles: true })));
+  let left = beforeCutoff - await page.evaluate(() => LK_TIME.now());
+  while (left > 0) {
+    await activity();
+    await page.clock.fastForward(Math.min(left, 8 * 60000));
+    left = beforeCutoff - await page.evaluate(() => LK_TIME.now());
+  }
+  assert.equal(await page.evaluate(() => LK_PREP.privateAccess()), true);
+  assert.equal(await heading.innerText(), dinner);
+  await page.clock.runFor(6200);
+  await activity();
+  await L.waitFor(page, () => !LK_PREP.privateAccess() && !document.querySelector('.nc-work'));
+  await L.waitFor(page, () => !!document.querySelector('#pf1,.p-name[data-id="ann"]'));
+  if (!await page.locator('#pf1').isVisible()) await page.locator('.p-name[data-id="ann"]').click();
+  await page.locator('#pf1').fill('2222');
+  await L.waitFor(page, () => LK_PREP.privateAccess() && LK_PREP.state.who === 'ann' && location.hash === '#/', null, 12000);
+  assert.equal(await page.locator('#night-guide').count(), 0);
+  assert.deepEqual(page.errors, []);
+  await page.context().close();
+}
 async function run() {
   const browser = await L.start();
   try {
@@ -65,6 +111,7 @@ async function run() {
       (row.path.endsWith('/orders/' + day + '/lines') || row.path.endsWith('/waste/' + day + '/lines'))), day);
     assert.equal(listeners.length, 2);
     assert.equal(listeners.reduce((n, row) => n + row.n, 0), 2, 'Both empty lists use one initial read');
+    await L.settle(page, 700);
     const marker = await page.evaluate(() => __fake.bill.length);
     const late = { text: 'Late fennel request', station: 'Grill', qty: '1 box', addedBy: 'Bo', addedById: 'bo', by: 'bo',
       addedAt: evening + 5000, ordered: false, deleted: false };
@@ -97,13 +144,22 @@ async function run() {
     await checked(4);
     await action('finish').click();
     await page.waitForURL(/#\/$/);
-    // On wake, a failed source read must not leave a remembered finish available as a confirmed result.
+    // A lost signal cannot undo an earned release. Manually reopening the guide still needs live evidence.
     await page.evaluate(() => { __fake.mode = 'fail'; window.dispatchEvent(new Event('focus')); });
-    await page.waitForURL(/#\/night-close$/, {timeout: 12000});
+    await L.settle(page, 800);
+    assert.equal(await page.evaluate(() => location.hash), '#/');
+    assert.match(await action('start').innerText(), /View section close/);
+    await action('start').click();
+    await page.waitForURL(/#\/night-close$/);
+    await L.waitFor(page, () => /Could not confirm/.test(document.querySelector('[data-night-status]')?.textContent));
     assert.equal(await action('finish').isVisible(), false);
+    assert.equal(await page.locator('[data-night-step] small', {hasText: 'Checked'}).count(), 0);
     await page.evaluate(() => { __fake.mode = 'ok'; window.dispatchEvent(new Event('focus')); });
     await L.waitFor(page, () => document.querySelector('[data-night-status]')?.textContent === '5 of 5 checked', null, 12000);
     assert.deepEqual(page.errors, []);
+    await page.context().close();
+    await checkOvernight(browser);
+    console.log('PASS overnight station pinning, temporary Orders access and fresh sign-in at 04:00');
     console.log('PASS all five recorded steps release Grill, a late order restores the guide, and a new review releases Grill again');
   } finally {
     await browser.close();
