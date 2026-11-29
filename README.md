@@ -2,7 +2,7 @@
 
 **Admin → Venue** groups service and closing times, sections and screens, ordering and reminders, and staff visibility. The chef panel keeps its Kitchen room. [Venue settings and dependencies](docs/venue-settings-dependencies.md).
 
-Night close guides a configured shared station through pack down, Cleaning, Wastage, tomorrow’s Prep and order requests. The owner can switch Night close on or off and set the dinner time under Admin → Venue → Overview → End of dinner service. Existing kitchens start in manual mode. [Setup and session behaviour](docs/night-close.md)
+Night close guides a configured shared station through pack down, Cleaning, Wastage, tomorrow’s Prep and order requests. The owner can switch Night close on or off and set the dinner time under Admin → Venue → Overview → Start pack down after dinner. Existing kitchens start in manual mode. [Setup and session behaviour](docs/night-close.md)
 
 
 [Operandio cooling](docs/operandio-cooling.md) uses the B desktop countdown pill and fixed mobile ring, with one batch between 10:00 and 21:00 Queensland time and separate manual two-hour and four-hour stages. Each stage pings once per device. **I’ve recorded this in Operandio** clears that stage’s reminder for everyone after the server confirms; **Not yet** closes it quietly and leaves the active check accessible from the clock. At 21:00 every batch expires, even unfinished, and its pings stop. The visible clock stays inert overnight and returns to unarmed idle at 10:00, requiring a fresh manual start. Stored records remain for recovery, without reviving old reminders or claiming external work was completed. There is no external Operandio integration or scheduled reset job. [Daily window, release order and checks](docs/operandio-cooling.md#daily-window-10-november-2026).
@@ -292,7 +292,7 @@ In **Order history**, select a matching date to see its details, copy its text o
 
 **Find an item** in Supplier order and Manage catalogue keeps the caret while results update. Keyboard Clear returns focus to the search. [Supplier search behaviour](docs/supplier-workspace.md#find-an-item-in-supplier-order-and-catalogue)
 
-**File uploads** is in the Kitchen room of the Head chef and Sous chef panels. In Admin, open Venue → Overview. Choose **My sales reminder** for a personal day and time in Queensland. When the expected report is due, the chef Dashboard or Admin Inbox opens the sales task. Find also recognises upload, sales, catalogue and roster for the current role. [File uploads and personal reminders](docs/supplier-sales.md#file-uploads-and-personal-reminders)
+**File uploads** is in the Kitchen room of the Head chef and Sous chef panels. In Admin, open Venue → Overview → Files, guides & minutes → File uploads. Choose **My sales reminder** for a personal day and time in Queensland. When the expected report is due, the chef Dashboard or Admin Inbox opens the sales task. Find also recognises upload, sales, catalogue and roster for the current role. [File uploads and personal reminders](docs/supplier-sales.md#file-uploads-and-personal-reminders)
 
 **Sunday sales suggestions** use one reviewed POS export and confirmed product links to show weekly amounts beside **To order**. The chef chooses what to put in the draft and places the order with the supplier. Final checks and live release are pending. [Sales suggestions and the chosen design](docs/supplier-sales.md)
 

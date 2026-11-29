@@ -2190,23 +2190,23 @@
     var group = function (title, rows, uploads) { return '<section class="set-block k-home">' + (uploads ? uploadHeadingHTML(title) : '<h3 class="a-ch-h">' + title + '</h3>') + '<div class="st-rows">' + rows + '</div></section>'; };
     // unsaved changes in a row that is closed: its Save bar shows under the first line, so they are not lost from sight
     var held = !S.kOpen && draftPages().some(function (x) { return x !== 'people'; });
-    return '<p class="hint k-home-lead">Each row says what it is set to. Tap it to change it.</p>' + (held ? saveBlock : '') +
-      group('Service &amp; closing', edit('shifts', 'Shifts', k ? list(k.shifts) : '', function () { return shAdminHTML(d); }) +
-        (ownerHere() ? edit('night', 'End of dinner service', k ? k.close : '', function () {
+    return (held ? saveBlock : '') +
+      group('Service times', edit('shifts', 'Roster shift times', k ? list(k.shifts) : '', function () { return shAdminHTML(d); }) +
+        (ownerHere() ? edit('night', 'Start pack down after dinner', k ? k.close : '', function () {
           return '<button type="button" class="mg-sw" role="switch" aria-labelledby="night-switch-label" aria-checked="' + d.nightCloseEnabled + '" data-p="night-toggle" data-k="night-toggle"' + (S.busy ? ' disabled' : '') + '><span class="mg-sw-t"><b id="night-switch-label">Night close</b><small>' + (d.nightCloseEnabled ? 'On' : 'Off') + '</small></span><span class="mg-sw-k" aria-hidden="true"></span></button>' +
             '<label>Dinner ends (Queensland time)<input data-a="night-time" type="time" value="' + esc(nightTime(d)) + '"' + (d.nightCloseEnabled ? '' : ' disabled') + '></label><p class="hint">' +
             (d.nightCloseEnabled ? 'Leave blank for manual start. At this time shared section screens open pack down. Personal devices get one invitation.' : 'While off, the guide stays hidden and shared screens can use the book. Your dinner time and recorded work are kept.') + '</p>';
-        }) : ''), true) +
+        }) : '')) +
       group('Sections &amp; screens', edit('secs', 'Kitchen sections', k ? list(k.secs) : '', function () { return ksAdminHTML(d); }) +
-        (psCanRead() ? row('Section standards', 'Prep needed before service', 'prep-standards') : '') +
+        (psCanRead() ? row('Prep needed by section', 'Before service', 'prep-standards') : '') +
         (shared() && whoName() && k && k.secs.length ? '<div class="st-row"><a class="st-btn st-go" href="#/settings/screen-section"><span class="st-l">This screen’s section</span><span class="st-v">' + esc((screenSection() || {}).name || (screenSecId() ? 'Section removed' : 'None')) + '</span></a></div>' :
-          '<p class="hint">Assign a section in Settings on each shared kitchen screen.</p>')) +
-      group('Ordering &amp; reminders', row('Order cut-offs', k ? plural(k.cuts, 'supplier', 'suppliers') : '', 'cutoffs',
+          '<p class="hint">On the kitchen tablet, open Settings → This screen’s section.</p>')) +
+      group('Ordering &amp; reminders', row('Supplier order deadlines', k ? plural(k.cuts, 'supplier', 'suppliers') : '', 'cutoffs',
         'Chef alerts stop when the supplier order is confirmed. Each phone chooses its own pushes.') +
-        (CUT_OK ? row('Order days', k ? k.orderDays : '', 'cutoffs', 'Your day shows the chef which suppliers still need an order.', 'venue-order-days') : '') +
+        (CUT_OK ? row('Days to place orders', k ? k.orderDays : '', 'cutoffs', 'Your day shows the chef which suppliers still need an order.', 'venue-order-days') : '') +
         row('Shift pings', k ? 'Sound: ' + sound(k.sound) : '', 'notes', 'One sound for the kitchen. Off also silences cooling chimes.') +
         row('Suppliers & pars', 'Catalogue and pars', 'suppliers')) +
-      group('Staff visibility', edit('see', 'Pages staff see', k ? (k.hidden.length ? list(k.shown) + '. Held back: ' + k.hidden.join(', ') : 'All pages') : '', function () {
+      group('What staff can see', edit('see', 'Pages staff see', k ? (k.hidden.length ? list(k.shown) + '. Held back: ' + k.hidden.join(', ') : 'All pages') : '', function () {
           return '<p class="hint">You and sous chefs can prepare these pages before the team sees them. Leads always see Guides, Shift pings and Meeting minutes.</p><div class="a-feats">' +
             FEATS.map(function (f) { return '<label class="a-check"><input type="checkbox" data-a="staffsee" data-f="' + f[0] + '"' + (d.staffSee[f[0]] ? ' checked' : '') + '> ' + (f[0] === 'cleaning' ? 'Turn on Cleaning for the team' : 'Staff see ' + f[1]) + '</label>'; }).join('') + '</div>' +
             '<p class="hint">Cleaning starts off. Set up the jobs and repeat days, then turn it on and save when ready. Turning it off keeps the schedule and completed records.</p><p><a class="btn" href="#/cleaning">Set up cleaning</a></p>';
@@ -2216,9 +2216,9 @@
         }) +
         (mlOwner() ? row('Sous chefs read Kitchen mail', k ? (k.sousMail ? 'On' : 'Off') : '', 'mail', 'Today, Kitchen mail') : '') +
         row('Who books functions', k ? plural(k.fns, 'person', 'people') : '', 'people', 'Team, People')) +
-      group('Kitchen resources', row('Meeting minutes', 'Write and publish', 'minutes') + row('Guides', 'How-to guides', 'guides')) +
-      group('Once a year', edit('fools', 'April Fools', '24 jokes on 1 April ' + foolsYear(), foolsAdminHTML)) +
-      group('Records and safety', row('Confirmed item links', 'Names linked to recipes and supplier items', 'reference-records') +
+      group('Files, guides &amp; minutes', row('Meeting minutes', 'Write and publish', 'minutes') + row('Guides', 'How-to guides', 'guides'), true) +
+      group('Seasonal events', edit('fools', 'April Fools', '24 jokes on 1 April ' + foolsYear(), foolsAdminHTML)) +
+      group('Records, backup &amp; PIN', row('Confirmed item links', 'Names linked to recipes and supplier items', 'reference-records') +
         row('Backup', 'Every night at 03:30', 'tools') + row('Kitchen PIN', 'Change the PIN', 'tools'));
   }
   var ADMIN_OPEN = ['people', 'kitchen-home', 'notes', 'mail', 'cutoffs', 'tools'];

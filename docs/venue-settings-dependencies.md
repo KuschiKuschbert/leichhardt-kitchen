@@ -53,3 +53,12 @@ The cut-off sender checks the recorded delivery stage in pushsent and the shared
 Local Chrome against the synthetic Firebase fixture passed Kitchen Overview (45 checks), Settings (71), staff drafts (13), order day (33), and the Night close timer scenario. The timer scenario exercised an unsaved entry at dinner, the temporary visit to Orders and the privacy lock. The order-day suite exercised independent Saves for the order day and cut-offs, plus a later People save. These are baseline checks of the current app. Physical tablets, push delivery and a proposed Venue layout have separate verification needs.
 
 Implementation verification used the same local Chrome fixture at 390, 768 and 1280 px. Opening Venue added zero reads in the fixture. Search by a configured section name opened the matching result. After changing a badge setting, the head chef could assign a section on the shared device and use Back to recover the outstanding venue edit. The order-day link focused its own heading in the existing supplier editor. Role, upload return, timer, read-budget and reminder checks ran against synthetic data.
+
+
+### Finding a setting
+
+On the Venue overview, each group has a shaded heading. Roster shift times and Start pack down after dinner open separate editors. File uploads sits beside Files, guides & minutes, also available through Find. Settings search recognises both the new labels and the previous names.
+
+Service Council quick check: clearer headings and labels on the existing page. The trade-off is that uploads now sits farther down the list. In the synthetic 390 × 844 admin fixture, three complete setting rows fit above the bottom navigation, previously two. Opening the dinner-time editor from the overview takes one tap in both versions. The same fixture was checked at 768 and 1280 px. This was a screen and navigation check, without a staff usability trial.
+
+[Phone view](venue-overview/phone.png) · [Desktop view](venue-overview/desktop.png). Both show a synthetic venue.

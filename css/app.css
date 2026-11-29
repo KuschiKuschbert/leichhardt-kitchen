@@ -6845,3 +6845,30 @@ html:has(.tm-focus-page) {
 .nc-actions [data-night-action=add], [data-night-finish] .btn {background:var(--bar);color:var(--bar-text)}
 .nc-short {display:none}
 @media(max-width:600px){.nc-tabs .nc-long{display:none}.nc-tabs .nc-short{display:block}.nc-tabs button{padding-inline:2px}}
+
+
+/* Venue overview: section headers and saved values have distinct visual roles. */
+.p-admin.ad-admin .a-pane > .set-block.k-home {
+  gap: 0;
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-paper);
+}
+.k-home > .a-ch-h,
+.k-home > .up-heading {
+  margin: 0;
+  padding: .52rem .8rem;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--surface-work);
+  color: var(--ink);
+  box-shadow: inset 4px 0 var(--surface-work-edge);
+}
+.k-home .a-ch-h { font-size: 1.3rem; }
+.k-home > .st-rows { border-top: 0; }
+.k-home > .st-rows > .st-row:last-child { border-bottom: 0; }
+.k-home > .st-rows > .st-row > .st-btn { padding-inline: .8rem; }
+.k-home > .st-rows > .hint, .k-home .k-body { padding-inline: .8rem; }
+.k-home .st-sub { color: var(--muted); }
+.k-home .st-btn[aria-expanded="true"] { background: var(--surface-reference); }

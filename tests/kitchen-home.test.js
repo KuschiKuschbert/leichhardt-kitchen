@@ -18,10 +18,10 @@ const cfgKey = ['kitchens', L.PIN, 'config', 'main'].join('/');
     ok(await p.evaluate(() => LK_PREP.state.atab) === 'kitchen-home', width + ': the Kitchen room opens on its Overview');
     ok(await p.locator('[data-p="a-group"][data-g="kitchen"]').innerText() === 'Venue', width + ': admin room is named Venue');
     const headings = await p.locator('.k-home h3.a-ch-h').allTextContents();
-    ok(['Service & closing', 'Sections & screens', 'Ordering & reminders', 'Staff visibility'].every(h => headings.includes(h)), width + ': Venue groups settings by task');
+    ok(['Service times', 'Sections & screens', 'Ordering & reminders', 'What staff can see'].every(h => headings.includes(h)), width + ': Venue groups settings by task');
     const rows = await p.$$eval('.k-home .st-row', els => els.map(e => e.textContent.replace(/\s+/g, ' ').trim()));
     const has = re => rows.some(r => re.test(r));
-    ok(has(/^Order cut-offs ?1 supplier/) && has(/^Kitchen sections ?Grill, Larder/) && has(/^Weekly top tickers on the prep book ?Hidden/) && has(/^Backup ?Every night at 03:30/),
+    ok(has(/^Supplier order deadlines ?1 supplier/) && has(/^Kitchen sections ?Grill, Larder/) && has(/^Weekly top tickers on the prep book ?Hidden/) && has(/^Backup ?Every night at 03:30/),
       width + ': each row says what the setting is (' + rows.slice(0, 4).join(' | ') + ')');
     ok(await p.evaluate(() => window.__fake.reads.length) === before, width + ': the Overview reads nothing');
     ok(!await L.overflow(p), width + ': no sideways scroll on the Overview');
@@ -113,6 +113,12 @@ const cfgKey = ['kitchens', L.PIN, 'config', 'main'].join('/');
   const kRows = await s.$$eval('[data-act="stadmin"]', els => els.map(e => e.getAttribute('data-val') + ':' + (e.querySelector('.st-sub') || {}).textContent));
   ok(['kitchen-home:secs', 'kitchen-home:see', 'kitchen-home:badges'].every(v => kRows.includes(v + ':Changed in Admin, Venue, Overview')), 'Settings sends sections, pages staff see and top tickers to Kitchen, Overview (' + kRows.join(' | ') + ')');
   await L.waitFor(s, () => document.querySelector('[data-row="k-secs"] .st-v')?.textContent.includes('Larder'));
+  for (const query of ['pack down', 'night close']) {
+    await s.fill('#st-find', query);
+    await s.press('#st-find', 'Enter');
+    await s.locator('[data-row="k-night"] button').waitFor({ state: 'visible' });
+    ok(await s.locator('[data-row="k-night"] .st-l').innerText() === 'Start pack down after dinner', query + ' finds the dinner setting');
+  }
   await s.fill('#st-find', 'Larder');
   await s.press('#st-find', 'Enter');
   await s.locator('[data-row="k-secs"] button').waitFor({ state: 'visible' });

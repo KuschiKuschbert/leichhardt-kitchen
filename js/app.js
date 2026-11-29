@@ -1903,28 +1903,34 @@
     var row = function (id, label, value, tab) { return stRow(id, label, value, '', { cls: 'st-venue-result', act: 'stadmin', val: tab, sub: 'Changed in ' + ST_WHERE[tab] }); };
     return stRow('venue', 'Open venue settings', '', '', { act: 'stadmin', val: 'kitchen-home' }) +
       row('k-people', 'People and roles', k ? plural(k.people, 'person', 'people') + ', ' + plural(k.sous, 'sous chef', 'sous chefs') : '', 'people') +
-      row('k-shifts', 'Shifts and service times', k ? stList(k.shifts) : '', 'kitchen-home:shifts') +
-      (window.LK_PREP.ownerHere() ? row('k-night', 'Night close time and end of dinner service', k ? k.close : '', 'kitchen-home:night') : '') +
+      row('k-shifts', 'Roster shift times', k ? stList(k.shifts) : '', 'kitchen-home:shifts') +
+      (window.LK_PREP.ownerHere() ? row('k-night', 'Start pack down after dinner', k ? k.close : '', 'kitchen-home:night') : '') +
       row('k-secs', 'Kitchen sections', k ? stList(k.secs) : '', 'kitchen-home:secs') +
       row('k-pages', 'Pages staff see', k ? (k.hidden.length ? stList(k.shown) + '. Held back: ' + k.hidden.join(', ') : 'All three') : '', 'kitchen-home:see') +
       row('k-badges', 'Weekly top tickers on the prep book', k ? (k.badges ? 'Shown' : 'Hidden') : '', 'kitchen-home:badges') +
       row('k-sound', 'Ping sound for every phone', k ? stSound(k.sound) : '', 'notes') +
       row('k-mail', 'Sous chefs read Kitchen mail', k ? (k.sousMail ? 'On' : 'Off') : '', 'mail') +
       row('k-fn', 'Who books functions', k ? plural(k.fns, 'person', 'people') : '', 'people') +
-      row('k-days', 'Order days and reminders', k ? k.orderDays : '', 'cutoffs:order-days') +
-      row('k-cuts', 'Order cut-offs', k ? plural(k.cuts, 'supplier', 'suppliers') : '', 'cutoffs') +
+      row('k-days', 'Days to place orders', k ? k.orderDays : '', 'cutoffs:order-days') +
+      row('k-cuts', 'Supplier order deadlines', k ? plural(k.cuts, 'supplier', 'suppliers') : '', 'cutoffs') +
       row('k-pin', 'Change the kitchen PIN', '', 'tools') +
       row('k-backup', 'Backup', 'Every night at 03:30', 'tools');
   }
   /* Find a setting (the head chef, who sees more than 20 rows): hides the rows and groups that do not match, from the
      words each row shows. What is typed is kept for the visit (stFind) and put back after a redraw. */
   var stFind = '';
+  var stSearchNames = {
+    'k-shifts': 'shifts and service times',
+    'k-night': 'night close time and end of dinner service',
+    'k-days': 'order days and reminders',
+    'k-cuts': 'order cut-offs'
+  };
   function stFilter() {
     var q = stFind.trim().toLowerCase(), shown = 0;
     Array.prototype.forEach.call(app.querySelectorAll('.st-grp'), function (g) {
       var any = false, title = (g.querySelector('.st-gh .label') || {}).textContent || '';
       Array.prototype.forEach.call(g.querySelectorAll('.st-row'), function (r) {
-        var hit = !q ? !r.classList.contains('st-venue-result') : (title + ' ' + r.querySelector('.st-btn').textContent).toLowerCase().indexOf(q) >= 0;
+        var hit = !q ? !r.classList.contains('st-venue-result') : (title + ' ' + r.querySelector('.st-btn').textContent + ' ' + (stSearchNames[r.dataset.row] || '')).toLowerCase().indexOf(q) >= 0;
         r.hidden = !hit; if (hit) any = true;
       });
       g.hidden = !any; if (any) shown++;
