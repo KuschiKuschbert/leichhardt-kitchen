@@ -1,6 +1,27 @@
 # Night close
 
-Design decision pending. Source checkout 39a4b98d. This study uses fictional work from a Sunday dinner service.
+The head chef selected the Guided section close to explore the timed transition. Production approval is pending. Original comparison source checkout 39a4b98d. This study uses fictional work from a Sunday dinner service.
+
+## Revised preview: timed end of dinner service
+
+[Try the timed transition](transition.html). The player starts on a shared screen waiting on the signed-in Kitchen Book Home. **Play transition** takes the example clock from 20:59 to 21:00 Queensland time. **Admin setting** opens the proposed editor. Change its time, save it and play again. Switch the preview device to **Shared screen · active Prep** or **Personal phone · active Prep** to try a late docket or partially typed line.
+
+The proposed owner setting is one venue-wide recurring dinner time. Manual start remains available. Changing the time applies after Save. The 21:00 default is a sample for this preview. This replaces the learned-time trigger proposed in the original comparison below.
+
+| At the saved time | What the cook sees |
+| --- | --- |
+| Unlocked shared station waiting on Home | First Pack down step for the station, a dated end-of-service cue, and Back to service. Touching Home or opening its menu makes the screen active. |
+| Shared screen in use, or personal phone | The existing service strip changes in place to Start pack down and Still serving. A focused Prep entry keeps its words, position and focus. |
+| Cook chooses Still serving or returns to service | The invitation stays quiet for that device and dinner. Open or resume when ready. Pressing Next alone never completes a job. |
+| Admin chooses Manual start | The timed transition is off. Cooks can still start and resume the guide themselves. |
+
+**Council follow-up.** The original recommendation stands. The screen designer traced the colour mismatch to the custom comparison palette and compared the revised screens against the actual Home, Prep and Cleaning notebooks. The Keeper supported an explicit venue time, one invitation per device per dinner and separate handling of the 04:00 lock. Automatically opening the wizard is a proposed exception limited to an already parked, unlocked shared Home. Personal devices and active pages get a choice. Admin approval for that behaviour and a real end time are still open.
+
+**Visual sources.** The standalone includes the root tokens directly from the real application stylesheet. The Home kraft wall, the charcoal header and navigation (#2B2A27), orange action ink (#C2451A), steel work cover, warm notebook paper (#FBF8F1), Barlow and Caveat, the KB mark, six tab icons and existing mascot are drawn from the Kitchen Book. The only toolbar outside the book is the labelled demo player. Current source compared with origin/main 597d4297. The fixture omits unrelated Home cards and non-closing work. [Current application stylesheet](../../css/app.css)
+
+**Preview evidence.** Chrome exercised the scheduled transition, admin edit and Save, private and shared device behaviour, service exit/resume and manual start on a 390 px phone, 768 px tablet, 1280 px laptop and 1920 px shared screen. A half-written line retained its exact viewport position and focus as the clock reached the new saved time. The smoke check uses a non-Queensland browser timezone. Start pack down and Still serving each take one tap from active service. Idle shared Home takes zero taps to open Pack down. [Before](previews/service-before-1280.png) · [After](previews/service-after-1280.png) · [Admin setting](previews/service-admin-390.png)
+
+**Integration remains a decision.** This is a local-clock simulation with fictional records. Production needs the existing Queensland server clock, confirmed venue config, real owner-admin authorisation, a named dinner-service key, identity-bound drafts, wake/unlock handling and the existing rights for dated work. In the demo, an end time before 04:00 is attached to the preceding dinner. Verify previous-day writes, Prep rollover and lock independently against the real books before enabling an overnight workflow.
 
 ## Proposal and council evidence
 
@@ -111,4 +132,4 @@ Four preferred C among the originals. Three favoured A. All seven preferred the 
 - **Not evidenced in production.** The fixtures simulate acknowledgement, worker selection and two devices on one browser origin. The actual private session, permissions, shared attribution, overlapping writes, timeouts and stale offline reads require client and rules-emulator checks. Use versioned reviews against authoritative work and stable IDs for retries. The full Cleaning checklist, shared jobs, tracked-batch disposal, tomorrow's list without a recognised cut, a second day across midnight, supplier deadlines and the 04:00 lock belong to their current books. No guessed list, date or whole-kitchen completion.
 - **Readiness.** After the head chef chooses, trial an invitation in a late service, including one phone left on a single page, one busy shared screen, and a cook helping another section. Record whether the team notices once, how many leave and resume, and whether the opener finds the prep and requests. Recheck full-list density, production read costs, role enforcement and the locked screen separately.
 
-Chosen design remains open. This study records the council's recommendation for the head chef to confirm.
+The head chef selected M for the timed preview. The production decision is open.

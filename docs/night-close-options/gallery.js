@@ -106,6 +106,7 @@ function galleryHTML() {
         </div>
         ${galleryGuideArt()}
       </a>
+      <p class="g-revision"><a href="transition.html">Try the guided close with an admin-set service time →</a></p>
       <section class="g-options" aria-labelledby="g-options-title">
         <h2 id="g-options-title">Four ways through the close</h2>
         <div class="g-cards">${cards}</div>

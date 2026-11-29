@@ -154,3 +154,5 @@
   .g-art { height: 122px; border-right: 0; border-bottom: 1px solid var(--g-line); }
   .g-hero-stage { padding: 13px; }
 }
+
+.g-revision{margin:8px 0 0}.g-revision a{color:var(--g-ember);font-weight:600;display:inline-flex;align-items:center;min-height:44px}

@@ -1,0 +1,70 @@
+/* The player sits outside the kitchen header. Inside the book use the source palette. */
+.service-story { color: var(--ink); background: var(--bg); font: 400 1rem/1.45 var(--body); --orange:var(--accent-ink); overflow-wrap:break-word }
+:root:has(.service-story) { font-size:16px }
+body:has(.service-story) { background:var(--bg) }
+.nt-demo { background:var(--surface-paper); border-bottom:1px solid var(--edge); color:var(--ink) }
+.nt-demo-inner { max-width:1240px; margin:auto; padding:10px 20px; display:flex; align-items:center; gap:12px; flex-wrap:wrap }
+.nt-demo-title { display:grid; line-height:1.08; margin-right:auto }
+.nt-demo-title>span,.nt-demo-device,.nt-timeline>span { color:var(--muted); font:700 .72rem/1.1 var(--display); letter-spacing:.09em; text-transform:uppercase }
+.nt-demo-title>strong { font:700 1.5rem/1.15 var(--display); margin-top:2px }
+.nt-demo-device,.nt-timeline { display:grid; gap:3px }
+.nt-demo-device select { font:600 .93rem/1.2 var(--body); letter-spacing:0; color:var(--ink); background:var(--paper); min-height:44px; padding:4px 8px; border:1px solid var(--steel-dark); border-radius:var(--r-act); max-width:100% }
+.nt-timeline { justify-items:center; min-width:79px }
+.nt-timeline time { font:700 1.55rem/1 var(--display); font-variant-numeric:tabular-nums }
+.nt-button { display:inline-flex; align-items:center; justify-content:center; gap:.4rem; background:var(--paper); color:var(--ink); border:1px solid var(--steel-dark); border-radius:var(--r-act); min-height:44px; padding:.45rem .85rem; font:600 .96rem/1.15 var(--body) }
+.nt-button:hover { background:var(--beige) }.nt-button:disabled{opacity:.65}
+.nt-play,.nt-action { background:var(--accent-ink); border-color:var(--accent-ink); color:#fff }
+.nt-play:hover,.nt-action:hover { background:var(--small-ink) }
+.nt-play::before { content:''; width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:8px solid currentColor;margin-right:2px }
+.nt-play:disabled::before {display:none}
+.nt-admin-toggle[aria-pressed=true],.nt-chosen { background:var(--bar); color:var(--bar-text); border-color:var(--bar) }
+.nt-kitchen { position:relative; background:var(--bg); min-width:0 }
+.nt-main { max-width:1240px; margin:auto; padding:14px 20px 22px }
+.nt-phase { display:flex; align-items:center; justify-content:space-between; gap:8px; background:var(--surface-reference); border:1px solid var(--edge); border-left:4px solid var(--steel-dark); border-radius:var(--r-act); margin:0 0 13px; padding:7px 12px; min-height:64px }
+.nt-phase.nt-due { border-left-color:var(--accent); background:var(--hit) }
+.nt-phase-text {display:flex; align-items:center; gap:10px}
+.nt-mark { color:var(--muted) }.nt-due .nt-mark{color:var(--small-ink)}
+.nt-phase-text strong { display:block; font:700 1.16rem/1.1 var(--display) }
+.nt-phase-text small { display:block;color:var(--muted);font-size:.88rem;line-height:1.2;margin-top:3px }
+.nt-phase-actions,.nt-subtabs,.nt-worker {display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.nt-arrived {display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:.95rem;color:var(--ink);border-left:4px solid var(--accent);background:var(--hit);padding:8px 12px;margin:0 auto 10px;max-width:1180px}
+.nt-book {background:var(--surface-paper);border:1px solid var(--surface-work-edge);border-radius:10px;max-width:940px;margin:auto;overflow:hidden}
+.nt-book>header {padding:18px 22px;background:var(--surface-work);border-bottom:2px solid var(--surface-work-edge)}
+.nt-book h1{font:700 clamp(2.4rem,5vw,3.6rem)/1 'Caveat',cursive}.nt-book .nw-work,.nt-subtabs {padding:14px 20px}
+.nt-recap { padding:0;list-style:none;margin:0 }.nt-recap li+li {border-top:1px solid var(--line)}
+.nt-recap button{display:flex;align-items:center;gap:15px;text-align:left;width:100%;min-height:52px;border:0;background:var(--surface-paper);padding:8px 18px;font:inherit}.nt-recap button span{margin-left:auto;color:var(--muted)}
+.nt-book>.nt-button {margin:10px 18px}
+.nt-tomorrow { margin:12px 0; background:var(--surface-paper); border:1px solid var(--edge);padding:0 12px;border-radius:var(--r-act) }
+.nt-tomorrow summary {min-height:44px;padding:10px 0;cursor:pointer;font-weight:600}.nt-tomorrow .nt-button{margin-bottom:10px}
+.nt-worker {padding:8px;background:var(--hit);color:var(--ink)}
+.nt-jump {animation:nt-enter 260ms ease-out}
+@keyframes nt-enter {from{opacity:.65}to{opacity:1}}
+@media(max-width:720px){
+ .nt-demo-inner {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding:8px 12px}
+ .nt-demo-title {grid-column:1;grid-row:1;display:flex;align-items:baseline;gap:7px}
+ .nt-demo-title>strong{font-size:1.16rem}
+ .nt-demo-device {grid-column:1;grid-row:2;max-width:100%}.nt-demo-device select{font-size:.9rem}
+ .nt-timeline {grid-column:2;grid-row:1;display:flex;align-items:baseline;gap:5px;justify-self:end}
+ .nt-timeline>span{font-size:.65rem}.nt-timeline time{font-size:1.25rem}
+ .nt-play{grid-column:2;grid-row:2;align-self:end}
+ .nt-admin-toggle{grid-column:1/-1;justify-self:start;border:0;background:transparent;color:var(--small-ink);padding:0 .3rem;text-decoration:underline;text-underline-offset:3px}
+ .nt-admin-toggle[aria-pressed=true]{background:transparent;color:var(--small-ink)}
+ .nt-main {padding:8px 10px 15px}
+ .nt-phase{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:6px 10px;min-height:94px}
+ .nt-phase-actions{gap:6px;justify-content:flex-start}.nt-phase-actions .nt-button{font-size:.88rem;padding:.3rem .72rem}
+ .nt-phase-text{gap:7px}.nt-phase-text small{font-size:.79rem}
+ .nt-demo-title>span{font-size:.67rem}
+}
+@media(max-width:365px){.nt-demo-title {display:grid;gap:0}.nt-demo-device select{font-size:.79rem}.nt-demo-inner{gap:4px}.nt-button{padding:.35rem .55rem}.nt-timeline>span{max-width:36px}}
+@media(prefers-reduced-motion:reduce){.nt-jump{animation:none}}
+.nt-play{min-width:145px}
+.nt-timeline{width:96px}
+@media(max-width:720px){
+ .nt-demo-title{display:none}
+ .nt-timeline{grid-column:1;grid-row:1;justify-self:start;width:auto;align-items:baseline}
+ .nt-admin-toggle{grid-column:2;grid-row:1;justify-self:end}
+ .nt-play{min-width:130px}
+ .nt-timeline>span{max-width:none}
+}
+
+.nt-demo-device,.nt-demo-device select{min-width:0}.nt-demo-device select{width:100%}.nt-demo-device{max-width:100%}

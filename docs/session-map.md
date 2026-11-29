@@ -2,7 +2,7 @@
 
 ## Night close design study
 
-29 November 2026. Four routes through Pack down, Cleaning, Wastage, tomorrow’s Prep and Order requests, plus a combined section notebook. Awaiting the head chef’s choice. [Previews](night-close-options/index.html) and [council brief](night-close-options/brief.md).
+29 November 2026. Four routes through Pack down, Cleaning, Wastage, tomorrow’s Prep and Order requests, plus a combined section notebook. The head chef selected the mix for a [timed transition preview](night-close-options/transition.html) with a venue admin setting. Production approval is pending. [Original previews](night-close-options/index.html) and [council brief](night-close-options/brief.md).
 
 ## Finding uploads from the private panels
 
