@@ -24,6 +24,10 @@ The approved section notebook uses a scheduled shared-station foreground, tempor
 
 29 November 2026. The head chef chose compact inline design D for Prep. The chart, live batch store and section controls are in `js/food-expiry.js`, `js/prep-expiry-store.js`, `js/prep-expiry-ui.js` and `css/prep-expiry.css`. The normal Prep and Wastage paths share atomic updates. [Decision, comparisons and release](reminder-options/brief.md).
 
+## Ask Prep, 26 November 2026
+
+[Study and runner](ask-prep-options/brief.md). The council recommends the separate personal trial. The live interface choice and shift results are pending.
+
 ## Section cleaning, 25 and 26 November 2026 (all three steps built)
 
 The head chef gave a written cleaning list for Grill, Pans, Fryers with salads and dessert, and Hot larder. Council: round 1 Build smaller 5 of 5; round 2 A first of three for 5 of 6, B last 6 of 6, closed rows rejected 5 of 6; a follow-up on the mix. Chosen: D, your section first with nothing hidden, in three steps. [Brief](cleaning-sections-options/brief.md), [designs](cleaning-sections-options/index.html), [contract](cleaning-schedule.md#section-cleaning-25-november-2026).
