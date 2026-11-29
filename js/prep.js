@@ -2190,8 +2190,10 @@
     var held = !S.kOpen && draftPages().some(function (x) { return x !== 'people'; });
     return '<p class="hint k-home-lead">Each row says what it is set to. Tap it to change it.</p>' + (held ? saveBlock : '') +
       group('The kitchen', row('Order cut-offs', k ? plural(k.cuts, 'supplier', 'suppliers') : '', 'cutoffs') + row('Suppliers & pars', 'Catalogue and pars', 'suppliers') +
-        (ownerHere() ? edit('night', 'End of dinner service', nightTime(S.config) || 'Manual start', function () {
-          return '<label>Dinner ends (Queensland time)<input data-a="night-time" type="time" value="' + esc(nightTime(d)) + '"></label><p class="hint">Leave blank for manual start. At this time shared section screens open pack down. Personal devices get one invitation.</p>';
+        (ownerHere() ? edit('night', 'End of dinner service', nightCloseOff() ? 'Off' : nightTime(S.config) || 'Manual start', function () {
+          return '<button type="button" class="mg-sw" role="switch" aria-labelledby="night-switch-label" aria-checked="' + d.nightCloseEnabled + '" data-p="night-toggle" data-k="night-toggle"' + (S.busy ? ' disabled' : '') + '><span class="mg-sw-t"><b id="night-switch-label">Night close</b><small>' + (d.nightCloseEnabled ? 'On' : 'Off') + '</small></span><span class="mg-sw-k" aria-hidden="true"></span></button>' +
+            '<label>Dinner ends (Queensland time)<input data-a="night-time" type="time" value="' + esc(nightTime(d)) + '"' + (d.nightCloseEnabled ? '' : ' disabled') + '></label><p class="hint">' +
+            (d.nightCloseEnabled ? 'Leave blank for manual start. At this time shared section screens open pack down. Personal devices get one invitation.' : 'While off, the guide stays hidden and shared screens can use the book. Your dinner time and recorded work are kept.') + '</p>';
         }) : '') + edit('secs', 'Kitchen sections', k ? list(k.secs) : '', function () { return ksAdminHTML(d); }) +
         edit('shifts', 'Shifts', k ? list(k.shifts) : '', function () { return shAdminHTML(d); }) + row('Shift pings', k ? 'Sound: ' + sound(k.sound) : '', 'notes') +
         row('Meeting minutes', 'Write and publish', 'minutes') + row('Guides', 'How-to guides', 'guides')) +
@@ -2870,13 +2872,13 @@
         nightBookScope(book, day, sectionId)?.name !== section.name) throw new Error('The sign-in, date or section changed. Open the close again.');
     return { revision: revision, lines: lines, canAdd: !!dest && can('add'), message: !dest ? nightBookReason(book) : !can('add') ? 'Ask someone with Add permission to write a line.' : '' };
   }
-  function nightBookLeave() {
+  function nightBookLeave(keepForm) {
     var trip = nightBookTrip;
     if (!trip) return;
     nightBookTrip = null;
     if (nightBookDirty(trip.book)) nightHeld[trip.book] = trip;
     else delete nightHeld[trip.book];
-    if (S.name === trip.book && (S.wLog || S.pLog || S.oLog)) wSheetClose(true);
+    if (!keepForm && S.name === trip.book && (S.wLog || S.pLog || S.oLog)) wSheetClose(true);
   }
   function nightFormDate(book, day) {
     var cut = book === 'prep' && S.date === day && S.itemsState === 'ok' && !itemsCold ? nightCut(day) : -1;
@@ -2888,8 +2890,8 @@
       trip.date === nightFormDate(trip.book, trip.day);
   }
   function nightBookMount(book) {
-    var trip = nightBookTrip;
-    if (!trip || trip.book !== book || !nightBookReady(trip)) return false;
+    var trip = nightFormBinding(book);
+    if (!trip || (!nightBookTrip && !nightBookDirty(book)) || !nightBookReady(trip)) return false;
     if (book === 'prep') {
       S.date = trip.date; S.tab = ''; psView = 'work'; S.section = trip.name; S.secTyped = true;
       watchItems();
@@ -3329,7 +3331,8 @@
     // a line for a later day is planned (17 Nov 2026): marked with its day, so the rules keep it for the admin
     var data = Object.assign({ text: '', station: '', qty: '', recipe: '', addedBy: p ? p.name : '', addedById: p ? p.id : '', addedAt: now(), done: false, deleted: false }, extra, d > dayNow() ? { plan: d } : {});
     // A closing line is intended for tomorrow. Today's earlier matching line must survive the ordinary auto-merge.
-    if (S.pLog && S.name === 'prep' && nightBookTrip && nightBookTrip.book === 'prep' && d === nightBookTrip.day) data.dupOk = true;
+    var closingPrep = S.pLog && S.name === 'prep' && nightFormBinding('prep');
+    if (closingPrep && d === closingPrep.day) data.dupOk = true;
     amtOn(data); practiceOn(data);
     var pr = companionOps ? W([['set', ref, data]].concat(companionOps)) : sset(ref, data);
     pr.id = ref.id;
@@ -4325,7 +4328,8 @@
     var k = dupKey(text), q = qtyKey(qty);
     function exact(value) { return String(value || '').trim().toLowerCase().replace(/\s+/g, ' '); }
     if (!k) return null;
-    var closingCut = nightBookTrip && nightBookTrip.book === 'prep' && nightBookTrip.date === nightBookTrip.day ? nightCut(S.date) : -1;
+    var closingPrep = nightFormBinding('prep');
+    var closingCut = closingPrep && closingPrep.date === closingPrep.day ? nightCut(S.date) : -1;
     return S.items.filter(function (x) {
       if (closingCut >= 0 && !tonightLine(x, S.date, closingCut)) return false;
       // A promised physical replacement belongs to its section. The usual fuzzy, cross-section twin
@@ -4999,17 +5003,18 @@
      this draft touched are carried onto the list as it is now (mergeDraft), so a copy taken when the page opened never
      wipes what someone else saved in the meantime. */
   function nightTime(c) { return c && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(c.nightCloseTime) ? c.nightCloseTime : ''; }
+  function nightCloseOff() { return !!(S.configFull && S.configState === 'ok' && S.config && S.config.nightCloseEnabled === false); }
   function nightReviewAllowed() { return can('add') && can('tick'); }
   function nightContext() {
     if (practice() || !T.ready() || !canW() || !kitchenAccess() || !S.configFull || !S.config || S.configState !== 'ok' ||
-        (S.config.staffSee || {}).cleaning !== true || !nightReviewAllowed()) return null;
+        nightCloseOff() || (S.config.staffSee || {}).cleaning !== true || !nightReviewAllowed()) return null;
     var sections = kitSecs(), station = shared(), mine = mySecNow();
     var id = station ? screenSecId() : mine && mine.id;
     if (!sections.length || station && !sections.some(function (x) { return x.id === id; })) return null;
     return {section:id || '', sections:sections.map(function (x) { return {id:x.id,name:x.name}; }), shared:station,
       venue:FB.projectId, person:S.who, time:nightTime(S.config)};
   }
-  function draftOf(c) { return { nightCloseTime:nightTime(c), people: c.people || [], showBadges: c.showBadges !== false, staffSee: staffSee(c), kitSecs: c.kitSecs || [], kitShifts: c.kitShifts || [] }; }
+  function draftOf(c) { return { nightCloseEnabled:c.nightCloseEnabled !== false, nightCloseTime:nightTime(c), people: c.people || [], showBadges: c.showBadges !== false, staffSee: staffSee(c), kitSecs: c.kitSecs || [], kitShifts: c.kitShifts || [] }; }
   function draftBase() { try { return JSON.parse(S.draftSnap || 'null'); } catch (e) { return null; } }
   function refreshDraft() { if (S.draft && !draftDirty()) { var msg = S.saveMsg; startDraft(); S.saveMsg = msg; } }
   function draftStale() {
@@ -5031,7 +5036,7 @@
       if (!now_) return;
       Object.keys(p).forEach(function (k) { if (JSON.stringify(p[k]) !== JSON.stringify(w[k])) now_[k] = p[k]; });
     });
-    var m = { nightCloseTime:d.nightCloseTime !== was.nightCloseTime ? nightTime(d) : nightTime(c), people: out, showBadges: d.showBadges !== was.showBadges ? d.showBadges : c.showBadges !== false, staffSee: {}, kitSecs: JSON.stringify(d.kitSecs) !== JSON.stringify(was.kitSecs) ? d.kitSecs : (c.kitSecs || []), kitShifts: JSON.stringify(d.kitShifts) !== JSON.stringify(was.kitShifts) ? d.kitShifts : (c.kitShifts || []) }, see = staffSee(c);
+    var m = { nightCloseEnabled:d.nightCloseEnabled !== was.nightCloseEnabled ? d.nightCloseEnabled : c.nightCloseEnabled !== false, nightCloseTime:d.nightCloseTime !== was.nightCloseTime ? nightTime(d) : nightTime(c), people: out, showBadges: d.showBadges !== was.showBadges ? d.showBadges : c.showBadges !== false, staffSee: {}, kitSecs: JSON.stringify(d.kitSecs) !== JSON.stringify(was.kitSecs) ? d.kitSecs : (c.kitSecs || []), kitShifts: JSON.stringify(d.kitShifts) !== JSON.stringify(was.kitShifts) ? d.kitShifts : (c.kitShifts || []) }, see = staffSee(c);
     FEATS.forEach(function (f) { var k = f[0]; m.staffSee[k] = (d.staffSee || {})[k] !== (was.staffSee || {})[k] ? d.staffSee[k] : see[k]; });
     return m;
   }
@@ -5127,6 +5132,8 @@
       updated: now(), updatedBy: S.user ? 'Head chef' : (who() ? who().name : '')   // never the Google email: anyone with the kitchen PIN can read this record
     };
     // the order days: set only on the Order cut-offs page (odSave), kept here as stored so a People save never drops them
+    var hasNightSwitch = S.config && typeof S.config.nightCloseEnabled === 'boolean';
+    if (typeof cfg.nightCloseEnabled === 'boolean' && cfg.nightCloseEnabled !== !nightCloseOff()) clean.nightCloseEnabled = cfg.nightCloseEnabled;
     if (nightTime(cfg) || (S.config && S.config.nightCloseTime !== undefined)) {
       clean.nightCloseTime = cfg.nightCloseTime !== undefined ? nightTime(cfg) : nightTime(S.config);
     }
@@ -5134,7 +5141,9 @@
     /* a sous chef may only change the people list and who may set a PIN, so only those are sent (merged): the rules refuse any other field */
     return sdk().then(function () { if (S.user && S.level === 'owner') {
       platformKeep(clean);
-      var b = fb.fs.writeBatch(fb.db); b.set(cfgDoc(), clean);
+      var b = fb.fs.writeBatch(fb.db);
+      // Once the switch is in use, an unrelated save leaves its live value on the server.
+      if (hasNightSwitch) b.update(cfgDoc(), clean); else b.set(cfgDoc(), clean);
       b.set(docRef('login', 'roster'), { people: clean.people, staffIds: clean.staffIds, sousIds: clean.sousIds, headId: clean.headId, fnIds: clean.fnIds, fnOnlyIds: clean.fnOnlyIds });
       // a person deleted for good loses their PIN in the same batch, so the list and the PIN never disagree
       (gone || []).forEach(function (id) { if (id && id !== clean.headId && id !== platformLocked() && !clean.people.some(function (p) { return p.id === id; })) { b.delete(docRef('staffpins', id)); b.delete(docRef('pinset', id)); } });
@@ -8739,10 +8748,10 @@
   ['change', 'input'].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.target && e.target.getAttribute && e.target.getAttribute('data-a')) setTimeout(saveBarRefresh, 0); }, true); });
   /* The team list (Team, People) and Kitchen's sections, pages staff see and top tickers rows share one draft and one Save
      (5 Nov 2026, admin pages step 6), so the Save bar names where the unsaved changes are when one is not what is open. */
-  var DRAFT_PARTS = [['night','nightCloseTime','End of dinner service'], ['people', 'people', 'People'], ['secs', 'kitSecs', 'Kitchen sections'], ['shifts', 'kitShifts', 'Shifts'], ['see', 'staffSee', 'Pages staff see'], ['badges', 'showBadges', 'Weekly top tickers']];
+  var DRAFT_PARTS = [['night','nightCloseTime','End of dinner service','nightCloseEnabled'], ['people', 'people', 'People'], ['secs', 'kitSecs', 'Kitchen sections'], ['shifts', 'kitShifts', 'Shifts'], ['see', 'staffSee', 'Pages staff see'], ['badges', 'showBadges', 'Weekly top tickers']];
   function draftPages() {
     var old = draftBase(); if (!S.draft || !old) return [];
-    return DRAFT_PARTS.filter(function (g) { return JSON.stringify(S.draft[g[1]]) !== JSON.stringify(old[g[1]]); }).map(function (g) { return g[0]; });
+    return DRAFT_PARTS.filter(function (g) { return JSON.stringify(S.draft[g[1]]) !== JSON.stringify(old[g[1]]) || (g[3] && S.draft[g[3]] !== old[g[3]]); }).map(function (g) { return g[0]; });
   }
   // dock: the bar stays at the bottom of a panel page, in the one Save bar frame (.sv-dock, the consistency sweep, step 3,
   // 20 Nov 2026); the chef's own Manage staff page keeps it in the flow, under the list
@@ -10083,7 +10092,8 @@
        the same amount or none, is not added a second time (staff cannot take one off). The slip says so, with Add anyway,
        like the prep list. Only a list that loaded is checked: a list still loading never reads as "not there". */
     if (!S.oDupOk && S.ordDate === dayNow() && S.ordState === 'ok') {
-      var odk = dupKey(t), odq = qtyKey(q), otw = odk && S.ordLines.filter(function (x) { return !(nightBookTrip && nightBookTrip.book === 'orders' && x.station && lineSec(x) !== nightBookTrip.name) && !x.deleted && !x.ordered && dupKey(x.text) === odk && (!odq || !qtyKey(x.qty) || qtyKey(x.qty) === odq); })[0];
+      var closingOrder = nightFormBinding('orders');
+      var odk = dupKey(t), odq = qtyKey(q), otw = odk && S.ordLines.filter(function (x) { return !(closingOrder && x.station && lineSec(x) !== closingOrder.name) && !x.deleted && !x.ordered && dupKey(x.text) === odk && (!odq || !qtyKey(x.qty) || qtyKey(x.qty) === odq); })[0];
       if (otw) {
         var oWho = [otw.qty, otw.addedBy].filter(Boolean).join(', ');
         toast(slipName(otw.text) + ' is already on the list' + (oWho ? ' (' + oWho + ')' : '') + '.', { label: 'Add anyway', fn: function () { S.oDupOk = true; try { addOrder(oneTapAdd, reg); } finally { S.oDupOk = false; } } });
@@ -16591,6 +16601,7 @@ if (list.length) sg('oreg', 's');
     if (a === 'sec-hide') { hideSection(id, el.getAttribute('data-hide') === '1'); return; }
     if (a === 'a-reset-pin') { resetPin(id); return; }
     // a Kitchen Overview row opens the page that changes its setting, in whichever room it lives
+    if (a === 'night-toggle' && ownerHere() && S.draft && !S.busy) { S.draft.nightCloseEnabled = !S.draft.nightCloseEnabled; draw(); return; }
     if (a === 'k-row') { var kr = el.getAttribute('data-r'); if (!K_ROWS[kr]) return; S.kOpen = S.kOpen === kr ? '' : kr; S.kJump = S.kOpen; draw(); return; }
     // April Fools, Preview: Home plays that joke now with that name (docs/april-fools.md). The verified admin only.
     if (a === 'fools-play' || a === 'fools-any') {
@@ -19993,7 +20004,7 @@ if (list.length) sg('oreg', 's');
      Opening or refreshing the close reads one station record plus the bounded owning-book snapshots. */
   var nightReviewSteps = ['waste', 'prep', 'orders'];
   function nightReviewSection(day, section) {
-    if (!kitchenAccess() || practice() || !cleaningPermissionsReady() || (S.config.staffSee || {}).cleaning !== true ||
+    if (!kitchenAccess() || practice() || !cleaningPermissionsReady() || nightCloseOff() || (S.config.staffSee || {}).cleaning !== true ||
         day !== T.day(now() - 4 * 3600000) || !/^[a-zA-Z0-9_-]{1,80}$/.test(section || '')) return -1;
     return (S.config.kitSecs || []).findIndex(function (s) { return s && s.id === section && !s.off && s.name; });
   }
@@ -20075,7 +20086,7 @@ if (list.length) sg('oreg', 's');
     identity: stableIdentity,
     dirtyForUpdate: dirtyForUpdate,
     blockedRecorder: blockedRecorder,
-    nightContext: nightContext, nightLock: function () { if (shared() && canW()) privacyLock('idle'); }, nightBusy: function () { return unsavedHere() || sendingNow() || sheetOpen() || S.pLog || S.oLog; },
+    nightContext: nightContext, nightCloseOff: nightCloseOff, nightLock: function () { if (shared() && canW()) privacyLock('idle'); }, nightBusy: function () { return unsavedHere() || sendingNow() || sheetOpen() || S.pLog || S.oLog; },
     canChangeDevice: canChangeDevice, setScreenSection: setScreenSection, screenSectionId: screenSecId, kitSections: secList,
     changeDevice: changeDevice,
     // the kitchen PIN is on this device (js/app.js: the signed-out Home says a new device enters it first)

@@ -114,6 +114,11 @@
     var c = derive(),
       next = c ? [c.venue, c.day, c.section, c.shared ? 'station' : c.person].join('|') : '';
     if (next !== scope || (c ? c.person : '') !== actor) {
+      if (P.nightCloseOff()) {
+        if (active) save(scope, '');
+        if (trip) P.nightBooks.leave(true);
+        P.nightBooks.watch(false);
+      }
       clearTimeout(checkTimer);
       checkAgain = false;
       generation++;
@@ -191,8 +196,16 @@
     if (el.innerHTML !== html) el.innerHTML = html;
   }
   function guard(route) {
+    var back = previous;
     updateContext();
-    if (!context) return false;
+    if (!context) {
+      if (route === 'night-close' && P.nightCloseOff()) {
+        var cleaning = window.LK_CLEANING;
+        location.replace(cleaning && cleaning.dirty() ? '#/cleaning' : back && back !== '#/night-close' ? back : '#/');
+        return true;
+      }
+      return false;
+    }
     if (route === 'night-close' && read('open-day') && read('open-day') !== context.day) {
       save('open-day', '');
       location.replace('#/');

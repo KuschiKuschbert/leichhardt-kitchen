@@ -45,7 +45,7 @@
 */
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { doc, getDoc, getDocs, getDocFromServer, getDocsFromServer, onSnapshot, collection, query, where, orderBy, limit, documentId, startAfter,
-  setDoc, deleteDoc, writeBatch, runTransaction, increment, serverTimestamp, Timestamp, setLogLevel } from 'firebase/firestore';
+  setDoc, deleteDoc, deleteField, writeBatch, runTransaction, increment, serverTimestamp, Timestamp, setLogLevel } from 'firebase/firestore';
 import { anonContext, dailySession, adminGrant, seedOwnerDevice, nextFour } from './device-auth-fixtures.mjs';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -256,6 +256,15 @@ row('Night close: release off closes operational station reads, including chef d
 row('Night close: release off closes operational review writes', { ok: [], asks: [],
   prep: () => cfgMerge({ staffSee: { cleaning: false } }), run: (db, by, role) => W(role, [['set', NIGHT, stationMark(by), true]]),
   after: () => cfgMerge({ staffSee: { cleaning: true } }) });
+row('Night close: the owner can pause the wizard', { ok: GOOGLE, asks: GOOGLE,
+  prep: () => cfgMerge({ nightCloseEnabled: true }), run: (db, by, role) => W(role, [['set', 'config/main', { nightCloseEnabled: false }, true]]),
+  after: () => cfgMerge({ nightCloseEnabled: true }) });
+row('Night close: an older settings save cannot drop a pause', { ok: [], asks: [],
+  prep: () => cfgMerge({ nightCloseEnabled: false }), run: (db, by, role) => W(role, [['set', 'config/main', { nightCloseEnabled: deleteField() }, true]]),
+  after: () => cfgMerge({ nightCloseEnabled: true }) });
+row('Night close: a disabled wizard refuses a station review', { ok: [], asks: [],
+  prep: () => cfgMerge({ nightCloseEnabled: false }), run: (db, by, role) => W(role, [['set', NIGHT, stationMark(by), true]]),
+  after: () => cfgMerge({ nightCloseEnabled: true }) });
 row('Night close: only owner-admin sets the venue close time', { ok: GOOGLE, asks: GOOGLE,
   prep: () => cfgMerge({ nightCloseTime: '' }), run: (db, by, role) => W(role, [['set', 'config/main', { nightCloseTime: '21:00' }, true]]) });
 row('Night close: invalid times are refused', { ok: [], asks: [],
