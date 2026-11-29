@@ -3,7 +3,7 @@
    lookahead); older history and audit load on a tap. No polling, per-item reads or persistent private cache. */
 (function () {
   'use strict';
-  var API = 13, A = window.LK_APP, P = window.LK_PREP, T = window.LK_TIME, esc = A.esc;
+  var API = 14, A = window.LK_APP, P = window.LK_PREP, T = window.LK_TIME, esc = A.esc;
   var C, store, loadingCode = null, contextKey = '', identityKey = '', lockedIdentity = '', generation = 0;
   var orderWide = window.matchMedia('(min-width: 900px)');
   var M = blank();
