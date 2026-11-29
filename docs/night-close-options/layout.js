@@ -181,8 +181,8 @@ function layoutSectionIndex(k) {
     }).join('') + '</nav></aside>';
 }
 
-function layoutNotebook(k) {
-  return '<section class="nc-layout nc-notebook">' + layoutBar() +
+function layoutNotebook(k, showUtility = true) {
+  return '<section class="nc-layout nc-notebook">' + (showUtility ? layoutBar() : '') +
     '<div class="nc-binder"><header class="nc-binder-head"><div class="nc-binder-brand">' + icon('book', 23) +
     '<strong>Night close</strong></div><span class="nc-binder-service">Sunday dinner</span>' +
     '<span class="nc-binder-progress">' + checkCount(s.section) + ' of 5 checked</span></header><div class="nc-pages">' +

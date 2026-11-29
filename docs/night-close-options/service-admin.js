@@ -18,7 +18,7 @@ function serviceAdmin(ctx) {
           <p>Currently <strong>${savedTime ? savedTime + ' Qld' : 'manual start'}</strong></p>
         </div>
         <fieldset class="night-admin-fieldset">
-          <legend>When to offer Night close</legend>
+          <legend>When to start Night close</legend>
           <div class="night-admin-choices">
             <button type="button" aria-pressed="${ctx.manualOn}" data-night="set-manual">Manual start</button>
             <button type="button" aria-pressed="${!ctx.manualOn}" data-night="set-scheduled">At a set time</button>
@@ -32,7 +32,7 @@ function serviceAdmin(ctx) {
         </div>`}
         <p class="night-admin-effect">${ctx.manualOn
           ? 'Cooks open Night close from Home when their section is ready.'
-          : 'A shared screen waiting on Home opens Pack down at this time. Phones and screens in use offer Start pack down or Still serving. Each device gets one invitation per dinner.'}</p>
+          : 'Shared kitchen stations open their section’s pack down and keep it in front until all five steps are checked. An open entry waits for the cook to finish. Personal phones get one invitation.'}</p>
         <div class="night-admin-dock">
           <button type="button" class="btn dark" data-night="save-time"${canSave ? '' : ' disabled'}>Save setting</button>
           <button type="button" class="btn" data-night="cancel-time"${ctx.adminDirty ? '' : ' disabled'}>Cancel</button>

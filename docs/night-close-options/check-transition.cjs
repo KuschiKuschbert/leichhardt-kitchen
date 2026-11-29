@@ -20,8 +20,11 @@ async function check() {
     await button('play').click();
     await page.locator('.nc-notebook').waitFor();
     assert.match(await page.locator('.nt-arrived').innerText(), /21:35/);
-    await page.locator('[data-act=back-service]').click();
-    assert.equal(await page.locator('.ns-home').count(), 1);
+    await page.locator('[data-station=books]').click();
+    await page.locator('[data-station=open-book][data-book=prep]').click();
+    await page.locator('.ns-prep').waitFor();
+    await page.locator('[data-station=return]').click();
+    await page.locator('.nc-notebook').waitFor();
 
     await page.locator('[data-night-scenario]').selectOption('personal-prep');
     await button('prep-add').click();
