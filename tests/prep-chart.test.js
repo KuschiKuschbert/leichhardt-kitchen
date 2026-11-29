@@ -137,6 +137,19 @@ function fixture(seed = {}) {
   assert.equal(conflict.docs[list + 'direct'].prepChartHint.status, 'review');
   assert.equal(conflict.docs[list + 'partial'].prepChartHint, undefined);
   assert.equal(conflicts.wrong.status, 'review', 'a claimed soup alias cannot resolve the chart candidates for gravy');
+  const crowded = fixture({'prepStandards/s':standard('Pumpkin soup',['Bench special'])});
+  for (let i=0; i<500; i++) crowded.docs[list+i] = {text:'Bench special', station:'Pass'};
+  await updatePrepChart(crowded.K, earlier);
+  assert.equal(crowded.docs[report].hintsPending,true);
+  assert.equal(crowded.writes.length,500,'the report and 499 hints fit one commit');
+  await updatePrepChart(crowded.K, earlier+60000);
+  assert.equal(crowded.docs[report].hintsPending,undefined);
+  assert.equal(Object.values(crowded.docs).filter(row=>row.prepChartHint?.categories[0]==='Soups').length,500);
+  assert.equal((await updatePrepChart(crowded.K,earlier+120000)).updated,false,'ordinary hourly budget resumes');
+  crowded.docs['prepStandards/s'].archived=true;
+  await updatePrepChart(crowded.K,first);
+  await updatePrepChart(crowded.K,first+60000);
+  assert.equal(Object.values(crowded.docs).filter(row=>row.prepChartHint).length,0,'a retired alias cannot keep a stale category');
 
   // The competing run publishes while an old scan is in progress. Its write aborts the old
   // transaction. A retry for the same hour or a later kitchen day may only read the header.

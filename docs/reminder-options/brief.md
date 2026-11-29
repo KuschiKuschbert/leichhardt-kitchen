@@ -37,6 +37,8 @@ A recognised food tick writes the native Prep completion and a linked batch toge
 
 **Prep more** reuses one compatible unfinished job. Tomorrow’s check belongs to the original tub. Repeated taps for that tub on the same day share one follow-up. Replacements after disposal start a separate job. **Discarded** requires an amount, unit and reason. Closing the batch and creating its Wastage line are one accepted write, dated to the disposal. **Already used up** closes a tub without a Wastage line. Ordinary Add offers matching due tubs to select explicitly.
 
+If midnight or the PIN lock interrupts a label or a measured discard, the original recorder can resume it on that device. A discard carried over midnight asks which day the food was thrown away. An unfinished replacement label follows the matching rolled Prep job and keeps the entered prep date. Cancelling the shared screen’s worker picker abandons the tick.
+
 | Busy Pans section, after the shift confirmation clears | Full prep jobs visible before | With expiry fold closed |
 | --- | ---: | ---: |
 | 390 × 844 phone | 6 | 6 |

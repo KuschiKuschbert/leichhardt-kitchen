@@ -246,6 +246,7 @@ try {
   const rollover=await initializeTestEnvironment({projectId:'demo-expiry-four',firestore:{rules:rules.replaceAll('request.time',
     'timestamp.value("'+new Date(afterLock).toISOString()+'")')}});
   try {
+    await rollover.clearFirestore();
     const before=fixture('lock','both',{sourceDay:lockDay,tickAt:beforeLock-10000,at:beforeLock-10000,made:lockDay});
     const roleDb=uid=>anonContext(rollover,uid).firestore();
     async function session(uid,who,stamp) {

@@ -231,7 +231,7 @@ async function logDiscard(browser) {
     const wastageLink = currentSlip(p).getByRole('link', { name: /view wastage/i });
     await wastageLink.waitFor();
     await currentSlip(p).locator(action('replacement')).click();
-    await waitForSlip(p, /pumpkin soup/i);
+    await waitForSlip(p, /pumpkin soup added to prep/i);
     assert.equal(namedPrep(await dump(p)).length, 1);
     assert.equal((await dump(p))[a.key].recheckOn, '');
     assert.equal((await dump(p))[a.key].outcome, 'discarded');
@@ -275,6 +275,7 @@ async function regularTick(browser) {
     await form.locator('[name="useBy"]').fill(day(0));
     await form.locator('[type="submit"]').click();
     await waitField(p, created.key, 'made', day(-1));
+    await L.waitFor(p, () => document.activeElement?.matches('.px-expiry > summary'));
     data = await dump(p);
     assert.equal(data[created.key].useBy, day(0));
     assert.equal(data[created.key].storage, 'fridge');
@@ -285,6 +286,27 @@ async function regularTick(browser) {
     await waitField(p, created.key, 'outcome', 'used');
     assert.equal((await dump(p))[b.key].open, true);
     assert.equal(records(await dump(p), waste(day(0))).length, 1);
+    assert.deepEqual(p.errors, []);
+  } finally { await p.context().close(); }
+}
+
+async function lastTubFocus(browser) {
+  const extra = fixtures();
+  delete extra[b.key];
+  const p = await openPrep(browser, extra);
+  try {
+    await selectSection(p, section);
+    await details(p, a);
+    await p.locator(action('discard')).click();
+    const form = p.locator('[data-px-form="discard"]');
+    await form.locator('[name="amount"]').fill('1.5');
+    await L.pick(p, '[data-px-form="discard"] [name="unit"]', 'kg');
+    await L.pick(p, '[data-px-form="discard"] [name="reason"]', 'expired');
+    await form.locator('[type="submit"]').press('Enter');
+    await waitForSlip(p, /wastage logged/i);
+    await L.waitFor(p, () => document.activeElement?.matches('#nbr-job0 .nb-box'));
+    assert.equal(await fold(p).count(), 0);
+    assert.equal((await dump(p))[items(day(0)) + 'job0'].done, false);
     assert.deepEqual(p.errors, []);
   } finally { await p.context().close(); }
 }
@@ -507,6 +529,144 @@ async function midnight(browser) {
   } finally { await p.context().close(); }
 }
 
+async function overnightDraft(browser, kind) {
+  const beforeMidnight = L.NOW + (9 * 60 + 57) * 60000;
+  const extra = fixtures();
+  const subject = kind === 'discard' ? a : b;
+  if (kind === 'label') extra[b.key] = { ...b.data, made: '', storage: 'unknown' };
+  extra[items(day(1)) + 'next-service'] = prepLine('After midnight service job');
+  const p = await openPrep(browser, extra, { clock: beforeMidnight, server: beforeMidnight });
+  try {
+    await selectSection(p, section);
+    await details(p, subject);
+    await p.locator(action(kind)).click();
+    const form = p.locator('[data-px-form="' + kind + '"]');
+    if (kind === 'discard') {
+      await form.locator('[name="amount"]').fill('1.75');
+      await L.pick(p, '[data-px-form="discard"] [name="unit"]', 'kg');
+      await L.pick(p, '[data-px-form="discard"] [name="reason"]', 'expired');
+    } else {
+      await form.locator('[name="made"]').fill(day(-1));
+      await L.pick(p, '[data-px-form="label"] [name="storage"]', 'fridge');
+      await form.locator('[name="useBy"]').fill(day(1));
+    }
+    await p.clock.pauseAt(beforeMidnight + 4 * 60000);
+    await p.clock.resume();
+    await L.waitFor(p, () => !!document.querySelector('#nbr-next-service'));
+    await p.locator('.ks-b[data-v="pans"]').click();
+    await selectSection(p, section);
+    const resume = p.locator(action('resume-draft'));
+    await resume.click();
+    if (kind === 'discard') {
+      const dateSelector = '[data-px-form="discard"] [name="disposalDay"]';
+      const actualDisposalDay = p.locator(dateSelector);
+      assert.equal(await actualDisposalDay.inputValue(), '', 'yesterday or today must be chosen explicitly');
+      assert.equal(await form.evaluate(el => el.checkValidity()), false);
+      if (await actualDisposalDay.isVisible()) await actualDisposalDay.selectOption(day(0));
+      else await L.pick(p, dateSelector, day(0));
+      assert.equal(await form.locator('[name="amount"]').inputValue(), '1.75');
+      assert.equal(await form.locator('[name="unit"]').inputValue(), 'kg');
+      assert.equal(await form.locator('[name="reason"]').inputValue(), 'expired');
+    } else {
+      assert.equal(await form.locator('[name="made"]').inputValue(), day(-1));
+      assert.equal(await form.locator('[name="made"]').getAttribute('max'), day(0));
+      assert.equal(await form.locator('[name="storage"]').inputValue(), 'fridge');
+      assert.equal(await form.locator('[name="useBy"]').inputValue(), day(1));
+    }
+    await form.locator('[type="submit"]').click();
+    if (kind === 'discard') {
+      await waitField(p, a.key, 'outcome', 'discarded');
+      const data = await dump(p);
+      const entries = records(data, waste(day(0))).filter(([, v]) => v.text === 'Pumpkin soup');
+      assert.equal(entries.length, 1);
+      assert.equal(Number(entries[0][1].amount), 1.75);
+      assert.equal(entries[0][1].unit, 'kg');
+      assert.equal(records(data, waste(day(1))).length, 0);
+      assert.equal(data[b.key].open, true);
+    } else {
+      await waitField(p, b.key, 'made', day(-1));
+      const data = await dump(p);
+      assert.equal(data[b.key].storage, 'fridge');
+      assert.equal(data[b.key].useBy, day(1));
+      assert.equal(data[b.key].open, true);
+      assert.equal(data[a.key].made, a.data.made);
+    }
+    assert.deepEqual(p.errors, []);
+  } finally { await p.context().close(); }
+}
+
+async function overnightDrafts(browser) {
+  await overnightDraft(browser, 'discard');
+  await overnightDraft(browser, 'label');
+}
+
+// An unfinished label has no batch yet. Only its actual rolled Prep line can become a fresh tub.
+async function rolledLabelDrafts(browser) {
+  const original = 'draft-job', rolled = 'r' + day(1).replace(/-/g, '') + '-' + original;
+  const beforeMidnight = L.NOW + (9 * 60 + 57) * 60000;
+  for (const scenario of ['matching', 'wrong source', 'shared picker']) {
+    const shared = scenario === 'shared picker', matching = scenario !== 'wrong source';
+    const extra = fixtures();
+    const job = { ...prepLine('Pumpkin soup'), expiryPrep: true, dupOk: true };
+    extra[items(day(0)) + original] = job;
+    extra[items(day(1)) + rolled] = { ...job, root: original, from: matching ? original : 'another-job', rolledFrom: day(0), rolled: 1 };
+    const p = await openPrep(browser, extra, { clock: beforeMidnight, server: beforeMidnight, settings: { shared } });
+    try {
+      await selectSection(p, section);
+      await p.locator('#nbr-' + original + ' .nb-box').click();
+      const form = p.locator('[data-px-form="label"]');
+      await form.locator('[name="made"]').fill(day(0));
+      await L.pick(p, '[data-px-form="label"] [name="storage"]', 'fridge');
+      if (shared) {
+        // Deliberate Cancel abandons the label. A midnight interruption must preserve a second attempt.
+        await form.locator('[type="submit"]').click();
+        await p.locator('#pt-sheet button[data-pt="cancel"]').click();
+        assert.equal(await p.locator(action('resume-draft')).count(), 0);
+        assert.equal((await dump(p))[items(day(0)) + original].done, false);
+        assert.equal(records(await dump(p), stock).length, 3);
+        await p.locator('#nbr-' + original + ' .nb-box').click();
+        await form.locator('[name="made"]').fill(day(0));
+        await L.pick(p, '[data-px-form="label"] [name="storage"]', 'fridge');
+        await form.locator('[type="submit"]').click();
+        await p.locator('#pt-sheet [role="dialog"]').waitFor();
+      }
+      await p.clock.pauseAt(beforeMidnight + 4 * 60000);
+      await p.clock.resume();
+      await L.waitFor(p, id => !!document.getElementById('nbr-' + id), rolled);
+      await p.locator('.ks-b[data-v="pans"]').click();
+      await selectSection(p, section);
+      await p.locator(action('resume-draft')).click();
+      if (matching) {
+        assert.match(await form.innerText(), /confirm today’s rolled prep job/i);
+        assert.equal(await form.locator('[name="made"]').inputValue(), day(0));
+        assert.equal(await form.locator('[name="storage"]').inputValue(), 'fridge');
+        await form.locator('[type="submit"]').click();
+        if (shared) {
+          const chosen = p.locator('#pt-sheet [data-pt="choose"][data-id="bo"]');
+          if (!await chosen.isVisible()) await p.locator('#pt-sheet [data-pt="others"]').click();
+          await chosen.click();
+        }
+        await waitField(p, items(day(1)) + rolled, 'done', true);
+        const data = await dump(p);
+        assert.equal(data[stock + data[items(day(1)) + rolled].expiryId].made, day(0));
+        if (shared) {
+          assert.equal(data[items(day(1)) + rolled].preparedById, 'bo');
+          assert.equal(data[items(day(1)) + rolled].doneById, 'ann');
+          await L.waitFor(p, () => !document.querySelector('[data-p="px-resume-draft"]'));
+        }
+      } else {
+        assert.equal(await form.count(), 0);
+        assert.match(await p.locator(action('resume-draft')).locator('..').innerText(), /label details are kept here/i);
+        assert.equal((await dump(p))[items(day(1)) + rolled].done, false);
+        await p.locator(action('forget-draft')).click();
+        assert.equal(await p.locator(action('resume-draft')).count(), 0);
+      }
+      assert.equal((await dump(p))[items(day(0)) + original].done, false);
+      assert.deepEqual(p.errors, []);
+    } finally { await p.context().close(); }
+  }
+}
+
 async function busyService(browser) {
   // Allow a row for different browser fonts. The settled pre-feature notebook showed 6, 12, 9 and 12.
   for (const [width, height, touch, minimum] of [[390, 844, true, 5], [768, 1024, true, 10], [1280, 900, false, 7], [1920, 1080, true, 10]]) {
@@ -555,7 +715,7 @@ async function busyService(browser) {
 (async () => {
   const browser = await L.start();
   try {
-    for (const test of [busyService, regularTick, topUp, logDiscard, restrictedRoles, sharedTick, physicalQuality, queuedOutcome, repeatPrep, emptySections, midnight]) {
+    for (const test of [busyService, regularTick, topUp, logDiscard, lastTubFocus, restrictedRoles, sharedTick, physicalQuality, queuedOutcome, repeatPrep, emptySections, midnight, overnightDrafts, rolledLabelDrafts]) {
       await test(browser);
       console.log('PASS ' + test.name);
     }

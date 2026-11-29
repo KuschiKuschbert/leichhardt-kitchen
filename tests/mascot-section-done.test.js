@@ -109,6 +109,11 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
     ok(v.say === 'Sauce is done. Grill has 1 left.', 'both answers in, the listener still behind: the words show: ' + JSON.stringify([v.msg, v.say]));
     await fake(p, 'ack'); v = await quiet(p, 300);
     ok(v.say === 'Sauce is done. Grill has 1 left.' && !v.unsent, 'and stay when the listener catches up: ' + JSON.stringify([v.say, v.unsent]));
+    const saved = await p.evaluate(([gravy, laksa, batches]) => {
+      const docs = window.__fake.dump(), first = docs[gravy], last = docs[laksa], tub = docs[batches + '/' + first.expiryId];
+      return first.done && last.done && !last.expiryId && tub && tub.open && tub.sourceId === 'i4' && tub.tickAt === first.doneAt;
+    }, [item('i4'), item('i5'), key(['expiryBatches'])]);
+    ok(saved, 'the confirmed gravy tick keeps its own stock batch alongside the ordinary Laksa tick');
   });
 
   await step('the listener hears before the write is answered', async () => {

@@ -61,6 +61,14 @@
   .px-btn.nb-btn { padding-inline: .35rem; }
   .px-sheet { max-height: 94dvh; margin-block: auto 0; }
 }
+/* The closed check shares the finished section's otherwise unused side space on a wide page.
+   Opening it (or showing a receipt) restores the full list width. */
+@media (min-width: 1280px) {
+  .nb-body:has(> .nb-fin-sec) > .px-finished-stock:has(> .px-line > details:not([open]):only-child) {
+    float: right; width: 35%; margin-inline-start: .6rem;
+  }
+  .px-finished-stock > .px-line > details:not([open]) > summary { flex-wrap: wrap; }
+}
 @media print {
   .px-line, .px-shift, .px-receipt, .px-sheet, [data-px-add] { display: none !important; }
 }

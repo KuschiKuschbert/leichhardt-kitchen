@@ -34,13 +34,13 @@
   function io() { return window.LK_PREP_EXPIRY_IO; }
   function chart() { return window.LK_FOOD_EXPIRY; }
   function error(code, message) { return Object.assign(new Error(message), {code}); }
-  function scope(capability,viewDay) {
-    const s = io() && io().scope(viewDay);
+  function scope(capability,viewDay,trackedUndo) {
+    const s = io() && io().scope(viewDay,trackedUndo);
     if (!s || capability && !s[capability]) throw error('permission-denied', 'Unlock today’s Prep with the required permission.');
     return s;
   }
-  function current(s,viewDay) {
-    if (scope(null,viewDay).key !== s.key) throw error('cancelled', 'This Prep session changed. Open the item again.');
+  function current(s,viewDay,trackedUndo) {
+    if (scope(null,viewDay,trackedUndo).key !== s.key) throw error('cancelled', 'This Prep session changed. Open the item again.');
   }
   function sourceKey(day, id, stamp) { return day + '~' + id + '~' + stamp; }
   function normal(text) { return String(text || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
@@ -128,6 +128,20 @@
     views.add(settle);
     return function(){active=false;previous=[];views.delete(settle);stop();};
   }
+  async function readForDraft(id,version,identity) {
+    const s=scope('tick');
+    if(s.context.identity!==identity)throw error('cancelled','Unlock with the original recorder’s PIN.');
+    if(typeof id!=='string' || !/^\d{4}-\d{2}-\d{2}~[a-zA-Z0-9_-]{1,160}~[1-9]\d{0,15}$/.test(id) ||
+      !Number.isSafeInteger(version) || version<1)throw error('failed-precondition','Choose the recorded tub again.');
+    // Explicit Resume after lock/day-change only: one server document, even when the cook's section has changed.
+    const sn=await io().get(io().batchRef(id));
+    current(s);
+    if(sn.metadata?.fromCache || sn.metadata?.hasPendingWrites)throw error('unavailable','Reconnect to verify this tub.');
+    const b=sn.exists() && sn.data();
+    if(!b || !b.open || b.v!==version || id!==sourceKey(b.sourceDay,b.sourceId,b.tickAt))
+      throw error('failed-precondition','The stock record changed. Review the tub before recording a new action.');
+    return bind(Object.assign({},b,{id}),s);
+  }
   async function tick(day, item, patch, facts, context, check) {
     const s = scope('tick');
     if (s.day !== day || !item || !item.id || item.deleted || !patch.done || !Number.isSafeInteger(patch.doneAt))
@@ -138,11 +152,16 @@
       planDay:'',planId:'',wasteDay:'',moreBefore:{},v:1,lastOp:'tick',at:patch.doneAt});
     await io().write([['upd',io().itemRef(day,item.id),Object.assign({},patch,{expiryId:id})],
       ['set',io().batchRef(id),data]],context || s.context,check);
-    if(io().scope()?.key===s.key)rememberTick(id,s);
+    if(io().scope()?.key===s.key){
+      rememberTick(id,s);
+      // A queued ordinary tick can be acknowledged in the same turn. Record this paired
+      // commit before the ordinary tick's receipt checks which Prep lines are still pending.
+      io().recordTickAck?.(item.id,patch.doneAt);
+    }
     return id;
   }
   async function cancelTick(day,item,patch,context,check) {
-    const s = scope('tick',day), id=item.expiryId;
+    const s = scope('tick',day,true), id=item.expiryId;
     if (day>s.day || !io().canUntick(item) || !id || id !== sourceKey(day,item.id,item.doneAt) || patch.done)
       throw error('failed-precondition','This tub has changed. Review the tick again.');
     const ref=io().batchRef(id), ops=[];
@@ -156,13 +175,13 @@
         recentTicks.delete(id);return;
       } catch(e) {
         if(!['permission-denied','failed-precondition'].includes(e?.code))throw e;
-        current(s,day);recentTicks.delete(id);
+        current(s,day,true);recentTicks.delete(id);
       }
     }
     // A tracked undo needs the current stock version, including other devices' outcomes. The paired untick
     // is never sent on its own; an offline transaction leaves the original tick and stock intact for retry.
     await io().write(ops,context || s.context,async tx=>{
-      ops.length=0;current(s,day);
+      ops.length=0;current(s,day,true);
       if(check)await check(tx);
       const sn=await tx.get(ref);
       if(!sn.exists())throw error('failed-precondition','This recorded batch could not be found.');
@@ -342,5 +361,5 @@
     if(changed)publish(s,changed);
     undoTickets.delete(token);
   }
-  window.LK_PREP_EXPIRY_STORE=Object.freeze({watch,tick,cancelTick,usedOps,trackUsed,act,undoMore});
+  window.LK_PREP_EXPIRY_STORE=Object.freeze({watch,readForDraft,tick,cancelTick,usedOps,trackUsed,act,undoMore});
 })();

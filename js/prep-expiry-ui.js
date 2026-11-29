@@ -3,7 +3,8 @@
   'use strict';
   var api, section = '', scope = '', scopeDay = '', stop = null, generation = 0, read = 'idle', rows = [], truncated = false;
   var open = false, selected = '', folds = new Set(), busy = new Set(), receipt = null, receiptTimer;
-  var addKey = '', checked = new Set(), panel = null, draft = null;
+  var addKey = '', checked = new Set(), panel = null;
+  var drafts = new Map();
   var loadMore = null, loadingMore = false;
   var shiftKey = '', shiftIds = [], shiftSeen = false;
   var shiftStorage = 'lk.prep.expiry.shifts.v1';
@@ -44,17 +45,22 @@
         a.batch.name.localeCompare(b.batch.name) || a.batch.id.localeCompare(b.batch.id);
     });
   }
+  function retainPanel(owner) {
+    if (!panel) return;
+    if (panel.record.identity === owner && (panel.edited || panel.busy)) {
+      panel.record.values = Object.fromEntries(new FormData(panel.form));
+      drafts.set(panel.record.key, panel.record);
+    }
+    dismissPanel(false);
+  }
   function reset(options) {
     generation++;
     if (stop) stop();
     stop=null; loadMore=null; loadingMore=false; scope=''; scopeDay=''; section=''; rows=[]; sameStamp.clear(); read='idle'; open=false; selected=''; folds.clear(); busy.clear();
     clearTimeout(receiptTimer); receipt=null; lastTap=null; clearAdd(); shiftKey=''; shiftIds=[]; shiftSeen=false;
-    if (panel) {
-      if (options && options.retainDraft && panel.identity === options.identity) {
-        draft={identity:panel.identity,day:panel.day,key:panel.key,values:Object.fromEntries(new FormData(panel.form))};
-      } else draft=null;
-      dismissPanel(false);
-    } else if (!options || !options.retainDraft) draft=null;
+    var owner = options && options.retainDraft && options.identity;
+    retainPanel(owner);
+    for (var entry of drafts.values()) if (entry.identity !== owner) drafts.delete(entry.key);
   }
   function getShift() {
     var next = api.shift(section);
@@ -103,8 +109,8 @@
       if(serial!==generation || !current())return;
       read='error';
       if(error && ['permission-denied','unauthenticated'].includes(error.code)){
-        read='denied';rows=[];selected='';truncated=false;loadMore=null;shiftIds=[];clearNotice();clearAdd();draft=null;
-        if(panel)dismissPanel(false);
+        read='denied';rows=[];selected='';truncated=false;loadMore=null;shiftIds=[];clearNotice();clearAdd();
+        retainPanel(scope);
       }
       redraw();
     }
@@ -115,10 +121,9 @@
   function bind(adapter, wanted) {
     api=adapter;
     var id=api.identity();
-    if (!api.active() || !id) { if(scope)reset();return; }
+    if (!api.active() || !id) { if(scope)reset({retainDraft:true,identity:id});return; }
     if (id===scope && api.day()===scopeDay && wanted===section) {getShift();return;}
-    var keep=draft && draft.identity===id && draft.day===api.day() ? draft : null;
-    reset(); draft=keep; scope=id; scopeDay=api.day(); section=wanted;
+    reset({retainDraft:true,identity:id}); scope=id; scopeDay=api.day(); section=wanted;
     if(section) refresh(section);
   }
   function btn(action,text,id,extras) {
@@ -181,6 +186,10 @@
   function row(name) {
     if(!current() || !section || name!==section)return '';
     var list=ranked(sectionRows()), due=list.filter(function (r){return r.status.attention;}), later=list.filter(function (r){return !r.status.attention && !['quiet','future'].includes(r.status.state);});
+    // A confirmed empty section keeps its ordinary Prep layout. The last tub's receipt stays within reach.
+    if(!list.length && read==='ok' && !truncated && !busy.size){
+      return receipt && (!receipt.planId || !api.planVisible(receipt.planId)) ? '<li class="px-line">'+noticeHTML()+'</li>' : '';
+    }
     var quiet=list.filter(function(r){return r.status.state==='quiet';});
     var overdue=due.filter(function(r){return r.status.state==='overdue';}).length, held=due.filter(function(r){return r.status.state==='blocked';}).length;
     var count=due.length+' to check'+(held?' · '+held+' on hold':overdue?' · '+overdue+' overdue':'');
@@ -272,7 +281,7 @@
       var r=await store().act(b,action,payload); if(!current() || serial!==generation)return;
       if(action==='more'){
         say(b.name+(r.reused?' is already on Prep.':' added to Prep.'),{undo:r.undo,planId:r.planId,timed:true,focusPlan:true});
-      }else if(action==='discard')say('Wastage logged for '+b.name+' · '+stamp(b)+'.',{waste:r.batch});
+      }else if(action==='discard')say('Wastage logged for '+b.name+' · '+stamp(b)+' · '+short(r.batch.wasteDay)+'.',{waste:r.batch});
       else if(action==='still')say(stamp(b)+' found. Original dates kept.');
       else if(action==='quality')say('Quality check recorded for '+stamp(b)+'.');
       else if(action==='used')say(stamp(b)+' used up.');
@@ -288,10 +297,49 @@
     finally{busy.delete('undo');}
   }
   function toggleKey(key) {if(folds.has(key))folds.delete(key);else folds.add(key);}
+  function draftHTML() {
+    if (!current() || read==='denied') return '';
+    return Array.from(drafts.values()).filter(function (d) { return d.identity===scope; }).map(function (d) {
+      var kind=d.type==='discard'?'Wastage':'Batch label';
+      var fields=d.values || {};
+      var words=[d.section,d.batch?d.batchStamp:'Prep job '+d.source,short(d.day)].filter(Boolean).join(' · ');
+      var measured=d.type==='discard'?[fields.amount,fields.unit].filter(Boolean).join(' '):
+        [fields.category,fields.storage && storageName(fields.storage),fields.made && 'Prepared/opened '+short(fields.made),
+          fields.useBy && 'Use-by '+short(fields.useBy),fields.bestBefore && 'Best-before '+short(fields.bestBefore),
+          fields.checkOn && 'Quality check '+short(fields.checkOn)].filter(Boolean).join(' · ');
+      return '<div class="px-note"><b>'+esc(kind+' draft · '+d.name)+'</b> '+esc(words)+
+        (measured?' · '+esc(measured):'')+(d.error?' <span role="status">'+esc(d.error)+'</span>':'')+' '+
+        (d.sending?'Waiting for confirmation.':btn('resume-draft','Resume draft',d.key)+' '+btn('forget-draft','Discard draft',d.key))+'</div>';
+    }).join('');
+  }
+  async function resumeDraft(key) {
+    var d=drafts.get(key), serial=generation;
+    if (!d || d.identity!==scope || d.sending || panel || !current()) return;
+    function here(){return current() && serial===generation && drafts.get(key)===d && !panel;}
+    try {
+      if(!api.permissions().tick || d.type==='discard' && !api.permissions().add) throw new Error('Unlock with permission to finish this draft.');
+      if (!d.batch) {
+        if (!api.resumeLabel(d)) throw new Error('The original unfinished prep job or its roll into today is unavailable. The label details are kept here.');
+        return;
+      }
+      var b=read==='ok' && rows.find(function (b) {return b.id===d.batch && !b._expiryPending && b.v===d.version;});
+      if (!b) b=await store().readForDraft(d.batch,d.version,d.identity);
+      if (!here()) return;
+      if (d.type==='discard') discard(b,d);
+      else batchLabel(b,d);
+    } catch(error) {
+      if (here()) {d.error=errorText(error);redraw();}
+    }
+  }
+  function batchLabel(b,draft) {
+    return label({day:day(),name:b.name,batch:b,source:b.id,identity:scope,draft:draft,onConfirm:function(v){return run(b,'label',v);}});
+  }
   function click(el,e) {
     if(!current())return;
     var a=el.getAttribute('data-p').slice(3), id=el.getAttribute('data-id');
     e.preventDefault();
+    if(a==='resume-draft'){resumeDraft(id);return;}
+    if(a==='forget-draft'){var old=drafts.get(id);if(old && old.identity===scope && !old.sending){drafts.delete(id);redraw();}return;}
     if(a==='fold'){open=!open;redraw();return;}
     if(['more','upcoming','stock','details'].includes(a)){toggleKey(a==='details'?a+':'+id:a);redraw();return;}
     if(a==='batch'){selected=selected===id?'':id;redraw();return;}
@@ -317,7 +365,7 @@
     var action=a==='prep-more'||a==='replacement'?'more':a;
     if((action==='more'?!p.add:!p.tick) || action==='discard'&&!p.add){say('Unlock Prep with the required permission.');return;}
     if(action==='discard'){discard(b);return;}
-    if(action==='label'){label({day:day(),name:b.name,batch:b,source:b.id,identity:scope,onConfirm:function(v){return run(b,'label',v);}});return;}
+    if(action==='label'){batchLabel(b);return;}
     if(['more','still','used','quality'].includes(action)){
       var serial=generation;run(b,action).catch(function(err){if(current() && serial===generation)say(errorText(err));});
     }
@@ -343,11 +391,16 @@
       '<button type="button" class="px-close" data-px-close aria-label="Close">×</button></header><p class="px-sub">'+esc(args.description)+'</p>'+
       args.html+'<p class="px-feedback" role="status"></p><div class="px-foot"><button type="button" class="nb-btn" data-px-close>Cancel</button>'+
       '<button type="submit" class="nb-addbtn">'+esc(args.submitText)+'</button></div></form>';
-    var form=dialog.querySelector('form'), restore=draft && draft.key===args.key && draft.identity===scope;
-    if(restore)Object.entries(draft.values).forEach(function(pair){if(form.elements[pair[0]])form.elements[pair[0]].value=pair[1];});
-    draft=null;
-    var session=panel={dialog:dialog,form:form,identity:scope,day:day(),key:args.key,focus:prior,focusAction:prior?.dataset?.p,focusId:prior?.dataset?.id,busy:false};
-    function close(){if(!session.busy && panel===session){dismissPanel(true);if(args.onCancel)args.onCancel();}}
+    var form=dialog.querySelector('form'), record=args.record;
+    var restored=drafts.get(record.key)===record;
+    if(restored)Object.entries(record.values).forEach(function(pair){if(form.elements[pair[0]])form.elements[pair[0]].value=pair[1];});
+    var session=panel={dialog:dialog,form:form,record:record,edited:restored,focus:prior,focusAction:prior?.dataset?.p,focusId:prior?.dataset?.id,busy:false};
+    form.addEventListener('input',function(){session.edited=true;});
+    form.addEventListener('change',function(){session.edited=true;});
+    function close(){if(!session.busy && panel===session){
+      if(restored)record.values=Object.fromEntries(new FormData(form));
+      dismissPanel(true);if(args.onCancel)args.onCancel();if(restored)redraw();
+    }}
     dialog.addEventListener('cancel',function(e){e.preventDefault();close();});
     dialog.addEventListener('click',function(e){
       if(args.type==='discard' && e.target.closest('[type="submit"]') && guardTap(e)){e.preventDefault();return;}
@@ -358,13 +411,30 @@
       e.preventDefault();if(!current() || panel!==session || session.busy || !form.reportValidity())return;
       var values=Object.fromEntries(new FormData(form)), info=form.querySelector('.px-feedback');
       if(args.validate){var message=args.validate(values);if(message){info.textContent=message;return;}}
-      session.busy=true;var submit=form.querySelector('[type="submit"]');
+      session.busy=true;record.sending=true;var submit=form.querySelector('[type="submit"]'), restoreAfterSave=false;
       submit.disabled=true;info.textContent='Waiting for confirmation.';
       try{
         var after=await args.save(values);
-        if(panel===session && current()){dismissPanel(true);if(typeof after==='function')after();}
+        // A shared screen still needs the native worker picker. Keep its physical label until
+        // the paired tick is acknowledged, including a lock between confirming the label and choosing the worker.
+        function acknowledged(){if(drafts.get(record.key)===record)drafts.delete(record.key);}
+        if(typeof after==='function'){
+          if(panel===session && current()){
+            record.values=values;drafts.set(record.key,record);dismissPanel(true);after(acknowledged);
+          }
+        }else{
+          acknowledged();
+          if(panel===session && current()){dismissPanel(false);restoreAfterSave=true;}
+        }
       }catch(err){if(panel===session)info.textContent=errorText(err);}
-      finally{if(panel===session){session.busy=false;submit.disabled=false;}}
+      finally{
+        record.sending=false;
+        if(panel===session){session.busy=false;submit.disabled=false;}
+        else {
+          redraw();
+          if(restoreAfterSave && current() && document.activeElement===document.body)api.restoreFocus(session.focusAction,session.focusId);
+        }
+      }
     });
     document.body.appendChild(dialog);dialog.showModal();
     var first=form.querySelector('input:not([readonly]),select:not([disabled])');if(first)first.focus({preventScroll:true});
@@ -372,6 +442,11 @@
   }
   function label(spec) {
     if(!current() || !api.permissions().tick || spec.day!==day() || spec.identity && spec.identity!==scope)return false;
+    if (!spec.draft) {
+      var saved=Array.from(drafts.values()).find(function(d){return d.identity===scope && d.type==='label' &&
+        (spec.batch?d.batch===spec.batch.id:!d.batch && d.day===spec.day && d.source===spec.source);});
+      if (saved) {resumeDraft(saved.key);return true;}
+    }
     var b=spec.batch || {}, match=spec.match || engine().matchFoodCategory(spec.name), category=b.category || (match.status==='matched'?match.categories[0]:'');
     var latestMade = b.tickAt ? api.tickDay(b.tickAt) : spec.day;
     var choices=match.categories.concat(engine().categories.filter(function(k){return !match.categories.includes(k);}));
@@ -390,8 +465,14 @@
       if (values.made && values.checkOn && values.checkOn < values.made) return 'Choose a quality check on or after the preparation date.';
       return '';
     }
-    var form=modal({type:'label',validate:validate,title:'Confirm batch label',description:spec.name+(b.id?' · '+stamp(b):'')+' · Read the physical label. The prep or opening day counts as day one.',
-      html:html,submitText:'Confirm label',key:'label|'+spec.day+'|'+(spec.source||b.id||spec.name),save:spec.onConfirm,onCancel:spec.onCancel});
+    var record=spec.draft || {type:'label',key:'label|'+spec.day+'|'+spec.source,day:spec.day,identity:scope,
+      name:spec.name,source:spec.source,section:b.section || spec.station || 'General',station:spec.station || '',
+      sourceRoot:spec.sourceRoot,sourceSignature:spec.sourceSignature,batch:b.id,version:b.v,batchStamp:b.id && stamp(b)};
+    var description=spec.name+(b.id?' · '+stamp(b):'')+' · Read the physical label. The prep or opening day counts as day one.';
+    if (spec.draft && record.day!==day()) description+=' Draft from '+short(record.day)+'. '+(b.id?'Saving updates this tub.':
+      'Confirm today’s rolled prep job for '+record.section+' on '+short(day())+' before ticking it.');
+    var form=modal({type:'label',validate:validate,title:'Confirm batch label',description:description,
+      html:html,submitText:'Confirm label',record:record,save:spec.onConfirm,onCancel:spec.onCancel});
     if(!form)return false;
     if(!spec.batch) form.elements.made.required=true;
     function describe(){
@@ -403,16 +484,30 @@
     }
     form.addEventListener('change',describe);describe();return true;
   }
-  function discard(b) {
+  function discard(b,retained) {
+    if (!retained) {
+      var saved=Array.from(drafts.values()).find(function(d){return d.identity===scope && d.type==='discard' && d.batch===b.id;});
+      if (saved) {resumeDraft(saved.key);return;}
+    }
     var s=stateOf(b), w=api.wastage(b.name), reason=s.state==='overdue' && ['fixed','useby'].includes(s.kind)?'expired':'';
     var html='<div class="px-fields">'+field('Measured amount left','<input name="amount" type="number" inputmode="decimal" min="0.000000001" max="99999.999999" step="any" required>')+
       field('Unit','<select name="unit" required>'+options([['','Choose unit']].concat(w.units),w.unit)+'</select>')+
       field('Reason','<select name="reason" required>'+options([['','Choose reason']].concat(w.reasons),reason)+'</select>')+'</div>';
+    var record=retained || {type:'discard',key:'discard|'+day()+'|'+b.id,day:day(),at:api.time(),identity:scope,
+      name:b.name,section:b.section,batch:b.id,version:b.v,batchStamp:stamp(b)};
+    var earlier=record.day!==day(), title='Log wastage';
+    if(earlier) html+=field('Which day was this tub discarded?','<select name="disposalDay" required>'+
+      options([['','Choose disposal day'],[record.day,short(record.day)+' · original draft'],[day(),short(day())+' · today']],'')+'</select>');
     var large='';
-    modal({type:'discard',title:'Log wastage',description:b.name+' · '+stamp(b)+' · '+b.section+' · '+short(day())+'. Weigh or count what was discarded.',
-      key:'discard|'+day()+'|'+b.id,html:html,submitText:'Log wastage',
+    modal({type:'discard',title:title,description:b.name+' · '+stamp(b)+' · '+b.section+' · '+short(record.day)+'. Weigh or count what was discarded.',
+      record:record,html:html,submitText:title,
       validate:function(v){var key=v.amount+' '+v.unit;if(+v.amount>w.big[v.unit] && large!==key){large=key;return 'Check '+key+'. Choose Log wastage again to confirm this amount.';}return '';},
-      save:function(v){return run(b,'discard',v);}});
+      save:function(v){
+        if(earlier && v.disposalDay!==record.day && v.disposalDay!==day())throw new Error('Choose the day of the physical disposal.');
+        if(earlier && v.disposalDay===record.day)v.disposalAt=record.at;
+        else {v.disposalDay=day();v.disposalAt=api.time();}
+        return run(b,'discard',v);
+      }});
   }
   // The job's list snapshot can arrive after its transaction. Focus it on the first draw that contains it.
   function planNotice(id) {
@@ -425,5 +520,5 @@
   }
   window.LK_PREP_EXPIRY_UI={bind:bind,reset:reset,refresh:refresh,row:row,shiftHTML:shiftHTML,click:click,change:change,addHTML:addHTML,
     clearAdd:clearAdd,selected:selectedAdd,section:function(){return current()?section:'';},label:label,
-    hasDraft:function(){return !!(panel || draft);},planNotice:planNotice};
+    draftHTML:draftHTML,hasDraft:function(){return !!(panel && (panel.edited || panel.busy) || drafts.size);},planNotice:planNotice};
 })();

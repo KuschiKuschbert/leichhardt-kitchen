@@ -2003,7 +2003,7 @@
      hat's Sign out and the self-updates saying "Not saved yet" on the other pages. Prep shows it closed. */
   function leftPrep() {
     clearTimeout(expiryMidnightTimer); expiryViewDay = '';
-    if (!S.privacyLocked && window.LK_PREP_EXPIRY_UI) window.LK_PREP_EXPIRY_UI.reset();
+    if (!S.privacyLocked && window.LK_PREP_EXPIRY_UI) window.LK_PREP_EXPIRY_UI.reset({ retainDraft: true, identity: stableIdentity() });
     ptClose(true, true);
     // the section's sentence on a slip belongs to the prep list: a page this file does not draw (Home, Recipes, a
     // recipe card) draws nothing here, so it is taken away now, and it does not come back with the cook
@@ -2880,6 +2880,8 @@
     if (!ptPop || pt && pt.busy && !force) return;
     var previous = pt;pt = null;ptPop.remove();ptPop = null;
     ovDone('pt', noBack);document.documentElement.classList.toggle('sheet-open', !!document.querySelector('.sheet'));
+    // Explicit Back or Cancel abandons its label. An automatic lock or calendar change keeps the draft.
+    if (!force && previous && previous.labelSaved && !previous.finished) { previous.labelSaved(); draw(); }
     if (previous && ptContext(previous)) ptFocus(previous);
     if (!force) { whoSync();sheetNext(); }
   }
@@ -2916,13 +2918,13 @@
       if (next && !next.disabled) next.focus({ preventScroll: true });
     }
   }
-  function ptOpen(date, id, mode, label) {
+  function ptOpen(date, id, mode, label, labelSaved) {
     var x = ptItem(id), actor = me();
     if (!actor) { toast('Choose your name before ticking prep.');return; }
-    if (ovBack) { var epoch = accessEpoch, recorder = actor.id;ovAfterBack(function () { if (epoch === accessEpoch && S.who === recorder) ptOpen(date, id, mode, label); });return; }
+    if (ovBack) { var epoch = accessEpoch, recorder = actor.id;ovAfterBack(function () { if (epoch === accessEpoch && S.who === recorder) ptOpen(date, id, mode, label, labelSaved); });return; }
     if (pt || !x || x.done || x.deleted || !can('tick') || !kitchenAccess() || !canW() || date !== S.date || sheetOpen() || ksWait || dkFirstUp()) return;
     pt = { mode: mode === 'on' ? 'on' : 'tick', id: id, date: date, pin: S.pin, uid: S.uid, recorder: actor.id, pinAt: S.sessPinAt, epoch: accessEpoch, openedDay: dayNow(), signature: ptSignature(x), before: Object.assign({}, x), others: false, selected: '', error: '', busy: false, stale: false, latest: null };
-    pt.expiryLabel = label || null;
+    pt.expiryLabel = label || null; pt.labelSaved = labelSaved;
     var box = document.createElement('div');box.id = 'pt-sheet';box.innerHTML = '<div class="sheet-bg" data-pt="cancel"></div><section class="sheet pt-sheet" role="dialog" aria-modal="true" aria-labelledby="pt-h" tabindex="-1"></section>';
     ptPop = box;document.body.appendChild(box);ovPush('pt', ptBack);document.documentElement.classList.add('sheet-open');ptDraw();whoSync();
     var first = box.querySelector('.pt-on .chip') || box.querySelector('.pt-recent .chip') || box.querySelector('.pt-others .chip') || box.querySelector('[data-pt="others"]') || box.querySelector('[data-pt="cancel"]');if (first) first.focus({ preventScroll: true });
@@ -2943,6 +2945,7 @@
   function ptRetained(d) { return !!(d && d.lockRetained && d.lockRetained === stableIdentity() && d.uid === S.uid && d.pin === S.pin && d.recorder === S.who && S.authed && canW() && kitchenAccess() && !workLock()); }
   function ptComplete(d) {
     if (d.finished) return;
+    if (d.labelSaved) d.labelSaved();
     if (pt !== d || !ptContext(d)) {
       if (ptRetained(d)) { d.finished = true; d.busy = false; d.uncertain = false; markPast('p', d.date); if (d.mode !== 'on') bump({ ticked: 1 }); }
       return;
@@ -3045,16 +3048,17 @@
     }
     return supd(itemRef(date, item.id), patch);
   }
-  function labelPrepTick(date, item) {
+  function labelPrepTick(date, item, draft) {
     if (!canLabelPrep(date, item) || item.done || !window.LK_PREP_EXPIRY_UI) return false;
     var epoch = accessEpoch, identity = stableIdentity(), signature = ptSignature(item);
     function current() {
       var row = ptItem(item.id);
       return epoch === accessEpoch && identity === stableIdentity() && canLabelPrep(date, row) && !row.done && signature === ptSignature(row);
     }
-    return window.LK_PREP_EXPIRY_UI.label({ name: item.text, day: date, source: item.id, identity: identity, match: prepFoodMatch(date, item), onConfirm: function (label) {
+    return window.LK_PREP_EXPIRY_UI.label({ name: item.text, day: date, source: item.id, identity: identity, draft: draft,
+      station: item.station || '', sourceRoot: item.root || item.id, sourceSignature: signature, match: prepFoodMatch(date, item), onConfirm: function (label) {
       if (!current()) return Promise.reject(new Error('This prep line changed. Open it again.'));
-      if (shared()) return function () { if (current()) ptOpen(date, item.id, 'tick', label); };
+      if (shared()) return function (saved) { if (current()) ptOpen(date, item.id, 'tick', label, saved); };
       var write = tickNow(date, item.id, true, label);
       return write || Promise.reject(new Error('Open this prep line and try again.'));
     } });
@@ -6113,6 +6117,7 @@
   function secMark(name) { var c = secDay(); if (c.s.indexOf(name) < 0) { c.s.push(name); lsSet(SEC_KEY, JSON.stringify(c)); } }
   // The server has this line as the phone shows it: the listener says nothing is waiting, or it is a tick whose own
   // write this phone has seen answered.
+  function recordTickAck(id, at) { secAck[id] = at; }
   function secSent(x) { return !x._unsent || (!!x.done && secAck[x.id] === x.doneAt); }
   // A name the words can carry: not a word that reads as the whole list, the kitchen, a service or a time of day
   // ("Kitchen is done.", "Dinner is done."), not the Functions tab's (the book itself writes daily lines under
@@ -6282,7 +6287,7 @@
   function secSay(date, id, at, who, act) {
     // words on a slip are an extra: nothing they do may break a tick
     try {
-      secAck[id] = at;
+      recordTickAck(id, at);
       if (!act || S.toastAct !== act || !S.toast || S.toastBad || S.toastLife - (Date.now() - toastAt) < SEC_MIN) return;
       act.sec = { date: date, id: id, who: who, tab: S.tab, name: '' };
       var words = secWords(act);
@@ -6375,6 +6380,9 @@
       var rows = all.filter(function (x) { return !(x.done && !x.deleted) || lingers(x); });
       // on the board a section with every line done keeps its column, so the others never slide into its place
       var expiry = sec === monitored && pxUI() ? pxUI().row(sec) : '';
+      // On its own tab a finished section already names itself. Keep the remaining stock check reachable.
+      if (expiry && !board && S.tab === sec && live.length && !rows.length)
+        return '<ul class="nb-rows px-finished-stock" aria-label="' + esc(sec) + '">' + expiry + '</ul>';
       if (!expiry && !rows.length && anyOpen && live.length && sec !== TONIGHT) return '<section class="wb-col is-done" aria-label="' + esc(sec === FNCOL ? FNS : sec || 'No section') + '"><div class="nb-hd"><span>' + esc(sec === FNCOL ? FNS : sec || 'No section') + '</span>' + secBar(live) + '<span>' + live.length + '/' + live.length + '</span></div><p class="nb-empty">Nothing left to do.</p></section>';
       if (!rows.length && !expiry) return '';
       var name = sec === FNCOL ? FNS : sec || (board ? 'No section' : ''), out;
@@ -6640,6 +6648,18 @@
     active: pxActive, identity: stableIdentity, esc: esc, draw: draw, day: dayNow, short: dayShort, shift: pxShift,
     permissions: function () { return { tick: can('tick'), add: can('add') }; },
     wastage: function (name) { return { units: UNITS, reasons: REASONS, big: W_BIG, unit: (wLastAll(name) || {}).unit || '' }; },
+    time: now,
+    resumeLabel: function (draft) {
+      var today = dayNow();
+      if (draft.identity !== stableIdentity() || S.date !== today || S.itemsState !== 'ok' || itemsCold) return false;
+      var rolled = today !== draft.day;
+      var target = rolled ? 'r' + today.replace(/-/g, '') + '-' + draft.sourceRoot : draft.source;
+      var job = ptItem(target);
+      if (!job || job.done || job.deleted || job._unsent || job.text !== draft.name || (job.station || '') !== draft.station) return false;
+      if (rolled ? !job.expiryPrep || job.from !== draft.source || job.root !== draft.sourceRoot || job.rolledFrom !== draft.day
+        : ptSignature(job) !== draft.sourceSignature) return false;
+      return labelPrepTick(today, job, draft);
+    },
     tickDay: function (at) { return T.day(at); },
     tickDate: function (at) { return dayShort(T.day(at)) + ' · ' + clock(at); },
     planVisible: function (id) { return S.items.some(function (x) { return x.id === id && !x.done && !x.deleted && inTab(x); }); },
@@ -6648,9 +6668,13 @@
       if (box) { box.scrollIntoView({ block: 'nearest' }); var input = box.querySelector('button'); if (input) input.focus({preventScroll:true}); }
     },
     restoreFocus: function (action,id) {
-      var pick = action && S.root && S.root.querySelector('[data-p="' + CSS.escape(action) + '"]' + (id ? '[data-id="' + CSS.escape(id) + '"]' : ''));
-      if (!pick && S.root) pick = S.root.querySelector('.px-expiry > summary');
-      if (pick) pick.focus({preventScroll:true});
+      if (!S.root) return;
+      var pick = action && S.root.querySelector('[data-p="' + CSS.escape(action) + '"]' + (id ? '[data-id="' + CSS.escape(id) + '"]' : ''));
+      if (pick) { pick.focus({preventScroll:true}); if (document.activeElement === pick) return; }
+      // The last tub can close the fold. Return to its section's remaining work beside the confirmation.
+      var list = S.root.querySelector('.px-receipt')?.closest('.nb-rows') || S.root;
+      var fallback = S.root.querySelector('.px-expiry > summary') || list.querySelector('.nb-box[data-p="tick"]:not([disabled])') || S.root.querySelector('[data-p="write"]');
+      if (fallback) fallback.focus({preventScroll:true});
     }
   };
   function listHTML() {
@@ -6689,6 +6713,7 @@
     var flags = closeoutHTML(S.itemsState === 'offline' ? null : dayL, S.date) + wNoteHTML();
     S.startN = startNums(dayL);
     var shiftNudge = pxUI() ? pxUI().shiftHTML() : '';
+    var expiryDrafts = pxUI() ? pxUI().draftHTML() : '';
     var sideH = shiftNudge + sideHTML(today, flags);
     /* A later day (head chef, 17 Nov 2026: the mix; docs/prep-ahead-options/brief.md): the admin plans lines on it from the
        day after tomorrow up to 4 weeks ahead, with the same add sheet named for the day; everyone else reads them. It is
@@ -6735,7 +6760,7 @@
       tmWrap(S.itemsState !== 'ok' && !live.length || S.itemsState === 'offline' ? '' : doneN ? '<button type="button" class="nb-prog nb-progbtn" data-p="donejump" aria-label="' + doneN + ' of ' + live.length + ' done. Show Done today">' + doneN + ' of ' + live.length + ' done</button>' : '<div class="nb-prog">' + doneN + ' of ' + live.length + ' done</div>', S.date, tmrN && S.tab !== FN_TAB ? '\u00b7 ' + tmrN + ' for tomorrow' : '')) + (add ? dockBtn('nb-addline', 'write', planHere ? 'Add to ' + (S.date === tmr ? 'tomorrow' : S.date <= shift(today, 6) ? dayName(S.date) : dayAbbr(S.date)) : 'Add a line') : '') + '</header>' +
       (S.itemsState === 'error' ? readErr(pageErr(), 'items') : '') +
       // the finished words go above tomorrow's lines when there are some (pageBody()), else where they always were
-      '<div class="nb-body">' + planNote + (flags ? '<div class="nb-lc">' + flags + '</div>' : '') + offNote + (S.tab === FN_TAB ? fnGone : '') + (tmrN && /nb-fin|nb-empty/.test(todayEmpty) ? pageBody(S.items, S.date, false, todayEmpty) : pageBody(S.items, S.date) + todayEmpty) + '</div>' +
+      '<div class="nb-body">' + expiryDrafts + planNote + (flags ? '<div class="nb-lc">' + flags + '</div>' : '') + offNote + (S.tab === FN_TAB ? fnGone : '') + (tmrN && /nb-fin|nb-empty/.test(todayEmpty) ? pageBody(S.items, S.date, false, todayEmpty) : pageBody(S.items, S.date) + todayEmpty) + '</div>' +
       (addNote || removed.length && can('del') ? '<div class="nb-foot">' + addNote + (removed.length && can('del') ? '<button type="button" class="nb-link" data-p="removed">' + (S.showRemoved ? 'Hide' : 'Show') + ' removed (' + removed.length + ')</button>' : '') + '</div>' : '') + '</section>';
     // the add form as a sheet (3 Nov 2026), drawn with the page from S.pLog like Log waste, so a redraw keeps what is typed
     var pSheet = add && S.pLog ? '<div class="sheet-bg" data-p="p-log-close"></div><div class="sheet p-sheet" role="dialog" aria-modal="true" aria-labelledby="p-log-h"><div class="sheet-grip" aria-hidden="true"></div><h3 id="p-log-h">' + (planHere ? esc('Add to ' + dayAbbr(S.date)) : 'Add to prep') + '</h3>' +
@@ -6750,7 +6775,7 @@
       return whoTopHTML() + badgeStrip() + '<section class="wb" aria-labelledby="rtitle"><header class="nb-ph wb-h"><button type="button" class="chip wb-list" data-p="wall" data-v="0"><span aria-hidden="true">&lsaquo; </span>Back to the prep list</button><div class="wb-t"><h2 class="nb-title" id="rtitle" tabindex="-1">' + esc(dayName(S.date)) + '</h2><span class="nb-date">' + esc(longDate(S.date)) + '</span></div>' +
         (S.itemsState !== 'ok' && !live.length || S.itemsState === 'offline' ? '' : '<div class="nb-prog">' + doneN + ' of ' + live.length + ' done</div>') +
         (add ? dockBtn('nb-addline', 'write', 'Add a line') : '') + '</header>' +
-        (S.itemsState === 'error' ? readErr(pageErr(), 'items') : '') + shiftNudge + (flags ? '<div class="wb-flags">' + flags + '</div>' : '') + offNote +
+        (S.itemsState === 'error' ? readErr(pageErr(), 'items') : '') + expiryDrafts + shiftNudge + (flags ? '<div class="wb-flags">' + flags + '</div>' : '') + offNote +
         '<div class="wb-cols">' + pageBody(S.items, S.date, true) + '</div>' + todayEmpty + '</section>' + pSheet;
     }
     if (!psEnabled()) psView = 'work';
@@ -7314,7 +7339,7 @@
     var p = psModule();
     if (!p) return psRolloutHTML() + psWaitHTML();
     var standards = p.render(psAdapter());
-    return psRolloutHTML() + (p.chart && psChartContext() ? p.chart() : '') + standards;
+    return psRolloutHTML() + standards + (p.chart && psChartContext() ? p.chart() : '');
   }
   function psHintHTML() {
     if (!S.pLog || !psEnabled() || !psCanRead()) return '';
@@ -18440,11 +18465,29 @@ if (list.length) sg('oreg', 's');
   // The expiry module uses the same personal session, clock, writer and paths as the native Prep and Wastage lists.
   // Only today's open section is watched, at most 100 batches plus a sentinel. No extra listener on Home or All.
   window.LK_PREP_EXPIRY_IO = {
-    scope: function () {
-      if (!fb || window.LK_PREP_CHART_ENABLED !== true || !kitchenAccess() || !canW() || !me() || S.name !== 'prep' || S.date !== dayNow()) return null;
-      return { key: stableIdentity() + '|' + accessEpoch + '|' + millis(S.sessIssuedAt) + '|' + dayNow(),
-        day: dayNow(), person: me(), context: writeContext(), items: S.items, freshItems: S.itemsState === 'ok' && !itemsCold,
+    scope: function (viewDay, trackedUndo) {
+      if (!fb || !kitchenAccess() || !canW() || !me() || S.name !== 'prep') return null;
+      if (window.LK_PREP_CHART_ENABLED !== true && !(trackedUndo && viewDay && can('tick'))) return null;
+      var today = dayNow();
+      if ((viewDay && S.date !== viewDay) || (S.date !== today && !(viewDay < today && canBrowse()))) return null;
+      return { key: stableIdentity() + '|' + accessEpoch + '|' + millis(S.sessIssuedAt) + '|' + today,
+        day: today, person: me(), context: writeContext(), items: S.items, freshItems: S.itemsState === 'ok' && !itemsCold,
         tick: can('tick'), add: can('add'), del: can('del') };
+    },
+    canUntick: canUntick,
+    recordTickAck: recordTickAck,
+    // Both names must identify the same active configured section, using its real unfiltered index for the rules.
+    sectionIndex: function (source, target) {
+      var canonical = secNow(source), slots = (S.config || {}).kitSecs || [], found = -1;
+      if (canonical !== secNow(target)) return -1;
+      for (var i = 0; i < slots.length; i++) {
+        var slot = slots[i];
+        if (!slot || slot.off || slot.name !== canonical || !Array.isArray(slot.was)) continue;
+        if (!(source === canonical && slot.was.includes(target) || target === canonical && slot.was.includes(source))) continue;
+        if (found !== -1) return -1;
+        found = i;
+      }
+      return found;
     },
     query: function (section, cursor) {
       var names = [section], canonical = secNow(section);
