@@ -520,10 +520,47 @@ service cloud.firestore {
               && next.get('doneBy', '') == old.get('doneBy', '') && next.get('doneById', '') == old.get('doneById', '')
             : preparedEmpty(next) || preparedPerson(next) || inert);
       }
+      function expiryPointer(day, item, creating) {
+        let d = request.resource.data;
+        let id = d.get('expiryId', '');
+        let old = creating ? '' : resource.data.get('expiryId', '');
+        return old == '' && id == '' || (!creating && (id != ''
+          ? (old == '' ? resource.data.get('done', false) == false && d.done == true
+                && id == day + '~' + item + '~' + string(d.doneAt)
+                && getAfter(expiryPath(id)).data.lastOp == 'tick'
+              : old == id && d.done == true && d.doneAt == resource.data.doneAt)
+          : old != '' && d.done == false && getAfter(expiryPath(old)).data.outcome in ['cancelled','used','discarded']));
+      }
+      function prepExpiryPlan(day, item, d) {
+        let stock = getAfter(expiryPath(d.expiryPlanUse)).data;
+        return expiryPlanJob(d, stock, d.expiryPlanUse) && cleanToday(day)
+          && (stock.open ? stock.planDay == day && stock.planId == item : stock.outcome in ['used','discarded']);
+      }
+      function expiryRolled(day, item, d) {
+        let previous = get(/databases/$(database)/documents/kitchens/KITCHEN_PIN/days/$(d.rolledFrom)/items/$(d.from)).data;
+        let parts = day.split('-');
+        return cleanToday(day) && cleanDay(d.rolledFrom) && d.rolledFrom < day && proofId(d.from)
+          && previous.get('expiryPrep', false) == true && !previous.get('done', false) && !previous.get('deleted', false)
+          && d.root == (previous.get('root', '') == '' ? d.from : previous.root)
+          && item == 'r' + parts[0] + parts[1] + parts[2] + '-' + d.root && d.rolled == previous.get('rolled', 0) + 1
+          && d.expiryPrep == true && d.get('expiryPlanUse','') == '' && d.dupOk == true
+          && d.get('addedById','') == '' && d.done == false && d.deleted == false
+          && d.text == previous.text && d.get('station', '') == previous.get('station', '');
+      }
+      function prepExpiryMetadata(day, item, creating) {
+        let d = request.resource.data;
+        let changed = creating ? d.keys() : d.diff(resource.data).affectedKeys();
+        // An ordinary name stamp or edit cannot detach or create a completion. Its one diff also keeps
+        // ticking “I'm on it” on a Functions platter inside the existing expression budget.
+        return !changed.hasAny(['prepChartHint','expiryId','expiryPrep','expiryPlanUse','expirySectionIndex','done','doneAt','mergedInto'])
+          || (!changed.hasAny(['prepChartHint']) && expiryPointer(day, item, creating)
+            && (!changed.hasAny(['expiryPrep','expiryPlanUse','expirySectionIndex']) || (creating && d.get('expiryPlanUse', '') == '' ? expiryRolled(day, item, d) : prepExpiryPlan(day, item, d)))
+            && (!changed.hasAny(['mergedInto']) || d.get('expiryPrep', false) != true || d.get('mergedInto', '') == ''));
+      }
       function prepCapabilities(creating) {
         let d = request.resource.data;
         let changed = creating ? d.keys() : d.diff(resource.data).affectedKeys();
-        let ticks = ['done', 'doneAt', 'doneBy', 'doneById', 'preparedBy', 'preparedById', 'preparedAt', 'onBy', 'onById', 'onAt'];
+        let ticks = ['done', 'doneAt', 'doneBy', 'doneById', 'preparedBy', 'preparedById', 'preparedAt', 'onBy', 'onById', 'onAt', 'expiryId'];
         let removals = ['deleted', 'deletedBy', 'deletedAt', 'mergedInto'];
         return creating ? capability(d.by, 'add') && d.get('done', false) != true && d.get('deleted', false) != true && onEmpty(d)
             && d.get('addedAt', 0) is number && d.get('addedAt', 0) <= request.time.toMillis() + 60000
@@ -549,7 +586,13 @@ service cloud.firestore {
       function prepLineWrite(day, id, creating) {
         let admin = isAdmin();
         let priority = statusEffectFirst(creating);
-        return (admin || (priority && functionLine(day, id, true)) || (prepCapabilities(creating) && staff() && planKept(day)) || (!priority && request.resource.data.get('fn', '') != '' && functionLine(day, id, true))) && lineOk(160) && lineWho(day, admin) && prepAttribution(admin)
+        // Both booking paths use explicit allowlists that already preserve the expiry pointer and server hint.
+        // Keep the extra checks on ordinary Prep writes so the largest cancellation still fits the rules budget.
+        return ((priority && functionLine(day, id, true))
+            || ((admin || (prepCapabilities(creating) && staff() && planKept(day)))
+              && prepExpiryMetadata(day, id, creating))
+            || (!priority && request.resource.data.get('fn', '') != '' && functionLine(day, id, true)))
+          && lineOk(160) && lineWho(day, admin) && prepAttribution(admin)
           && (creating ? proofLineCreate(admin) : tickKept(admin) && proofLineKept('prep', day, id, admin) && onStampOk());
       }
       allow read: if kitchenRead();
@@ -617,21 +660,136 @@ service cloud.firestore {
       allow update: if (isAdmin() || session()) && request.resource.data == resource.data;
       allow delete: if false;
     }
+    // The source line, batch and measured Wastage entry share an immutable physical batch id.
+    function expiryPath(id) { return /databases/$(database)/documents/kitchens/KITCHEN_PIN/expiryBatches/$(id); }
+    function expirySectionNames(entry, a, b) {
+      return entry.get('off', false) == false && entry.id is string && entry.id != '' && entry.get('was', []) is list
+        && (entry.name == a && b in entry.was || entry.name == b && a in entry.was);
+    }
+    function expiryRenamed(a, b, index) {
+      let sections = cfg().get('kitSecs', []);
+      return index is int && index >= 0 && index < sections.size() && expirySectionNames(sections[index], a, b);
+    }
+    function expiryPlanJob(job, stock, id) {
+      let station = job.get('station', '') == '' ? 'General' : job.station;
+      return job.get('done', false) == false && job.get('deleted', false) == false && job.expiryPrep == true && job.expiryPlanUse == id
+        && job.text.trim().lower().replace('[[:space:]]+', ' ') == stock.name.trim().lower().replace('[[:space:]]+', ' ')
+        && (station == stock.section || expiryRenamed(station, stock.section, job.get('expirySectionIndex', -1)));
+    }
+    match /kitchens/KITCHEN_PIN/expiryBatches/{id} {
+      function expiryCan(kind) {
+        let by = request.resource.data.by;
+        return by == reader() && (isAdmin() || (staff() && capability(by, kind)));
+      }
+      // A locked or offline phone retains its original recorder and event date. The current session must
+      // still authorise that person. Online Prep planning and its two-minute Undo use the live day.
+      function eventDayStart(at) { return at - (at + 36000000) % 86400000; }
+      function retainedEvent(at) {
+        return at is int && at >= request.time.toMillis() - 86400000 && at <= request.time.toMillis() + 60000;
+      }
+      function expiryLabels(d) {
+        return d.category is string && d.category.size() <= 100 && d.storage in ['unknown','fridge','vac','freezer']
+          && (d.made == '' || cleanDay(d.made) && cleanDayStart(d.made) <= eventDayStart(d.tickAt))
+          && (d.useBy == '' || cleanDay(d.useBy) && cleanDayStart(d.useBy) >= 0)
+          && (d.bestBefore == '' || cleanDay(d.bestBefore) && cleanDayStart(d.bestBefore) >= 0)
+          && (d.checkOn == '' || cleanDay(d.checkOn) && cleanDayStart(d.checkOn) >= 0);
+      }
+      function sourcePath(d) { return /databases/$(database)/documents/kitchens/KITCHEN_PIN/days/$(d.sourceDay)/items/$(d.sourceId); }
+      function newExpiry(d) {
+        let source = getAfter(sourcePath(d)).data;
+        return d.keys().hasOnly(['sourceDay','sourceId','tickAt','name','section','category','storage','made','useBy','bestBefore',
+            'checkOn','recheckOn','recheckNext','qualityOn','planDay','planId','wasteDay','outcome','open','v','at','by','lastOp','moreBefore'])
+          && cleanDay(d.sourceDay) && proofId(d.sourceId) && d.tickAt is int && d.tickAt == d.at && cleanDayStart(d.sourceDay) == eventDayStart(d.tickAt)
+          && id == d.sourceDay + '~' + d.sourceId + '~' + string(d.tickAt)
+          && source.done == true && source.get('deleted', false) != true && source.expiryId == id && source.doneAt == d.tickAt
+          && source.doneById == d.by && d.name == source.text && d.section == (source.get('station', '') == '' ? 'General' : source.station)
+          && d.open == true && d.outcome == '' && d.lastOp == 'tick' && d.qualityOn == ''
+          && d.recheckOn == '' && d.recheckNext == '' && d.planDay == '' && d.planId == '' && d.wasteDay == ''
+          && d.get('moreBefore', {}) == {} && expiryLabels(d);
+      }
+      function pairedDisposal(d) {
+        let path = /databases/$(database)/documents/kitchens/KITCHEN_PIN/waste/$(d.wasteDay)/lines/$(id);
+        let waste = getAfter(path).data;
+        // A same-person retry can land after midnight. The captured disposal time owns its dated Wastage line.
+        return !d.open && d.outcome == 'discarded' && cleanDay(d.wasteDay) && !exists(path)
+          && cleanDayStart(d.wasteDay) == eventDayStart(d.at)
+          && waste.expiryBatch == id && waste.expiryVersion == d.v && waste.by == d.by
+          && waste.addedById == d.by && waste.addedAt == d.at && waste.deleted == false && waste.station == d.section
+          && waste.text == (d.name.size() <= 80 ? d.name : d.name[0:80]);
+      }
+      function expiryChange(d, old) {
+        let base = ['v','at','by','lastOp'];
+        let changed = d.diff(old).affectedKeys();
+        return d.lastOp == 'discard' ? expiryCan('tick') && (isAdmin() || capability(d.by, 'add')) && changed.hasOnly(base.concat(['open','outcome','wasteDay'])) && pairedDisposal(d)
+          : d.lastOp in ['more','undoMore'] ? expiryCan('add') && changed.hasOnly(base.concat(['recheckOn','recheckNext','planDay','planId','moreBefore']))
+              && expiryPlan(d, old)
+          : expiryCan('tick') && (
+            d.lastOp == 'label' && changed.hasOnly(base.concat(['category','storage','made','useBy','bestBefore','checkOn'])) && expiryLabels(d)
+              && (old.category == '' || old.storage == 'unknown' || old.made == '' || d.category == old.category) && (old.storage == 'unknown' || d.storage == old.storage)
+              && (old.made == '' || d.made == old.made) && (old.useBy == '' || d.useBy == old.useBy)
+              && (old.bestBefore == '' || d.bestBefore == old.bestBefore) && (old.checkOn == '' || d.checkOn == old.checkOn)
+            || d.lastOp == 'used' && changed.hasOnly(base.concat(['open','outcome'])) && !d.open && d.outcome == 'used'
+            || d.lastOp == 'cancel' && changed.hasOnly(base.concat(['open','outcome'])) && !d.open && d.outcome == 'cancelled'
+              && get(sourcePath(old)).data.expiryId == id && getAfter(sourcePath(old)).data.get('expiryId','') == ''
+            || d.lastOp == 'quality' && changed.hasOnly(base.concat(['qualityOn'])) && cleanDay(d.qualityOn) && cleanDayStart(d.qualityOn) == eventDayStart(d.at) && old.qualityOn != d.qualityOn
+              && (old.checkOn != '' && old.checkOn <= d.qualityOn || old.bestBefore != '' && old.bestBefore <= d.qualityOn)
+            || d.lastOp == 'still' && changed.hasOnly(base.concat(['recheckOn','recheckNext'])) && old.recheckOn != ''
+              && cleanDayStart(old.recheckOn) <= eventDayStart(d.at) && d.recheckNext == ''
+              && d.recheckOn == (old.recheckNext != '' && cleanDayStart(old.recheckNext) > eventDayStart(d.at) ? old.recheckNext : '')
+          );
+      }
+      function undoExpiryPlan(d, old, before) {
+        let path = /databases/$(database)/documents/kitchens/KITCHEN_PIN/days/$(old.planDay)/items/$(old.planId);
+        return old.lastOp == 'more' && old.by == d.by && request.time.toMillis() - old.at < 120000
+          && d.moreBefore == {} && d.planDay == before.planDay && d.planId == before.planId
+          && d.recheckOn == before.recheckOn && d.recheckNext == before.recheckNext
+          && (!before.created || (get(path).data.expiryPlanUse == id && get(path).data.get('deleted', false) == false && getAfter(path).data.deleted == true));
+      }
+      function expiryPlan(d, old) {
+        let path = /databases/$(database)/documents/kitchens/KITCHEN_PIN/days/$(d.planDay)/items/$(d.planId);
+        let before = old.get('moreBefore', {});
+        return d.lastOp == 'undoMore'
+          ? undoExpiryPlan(d, old, before)
+          : cleanToday(d.planDay) && proofId(d.planId) && expiryPlanJob(getAfter(path).data, old, id)
+            && d.moreBefore.keys().hasOnly(['created','planDay','planId','recheckOn','recheckNext'])
+            && d.moreBefore.created == !exists(path)
+            && d.moreBefore.planDay == old.planDay && d.moreBefore.planId == old.planId
+            && d.moreBefore.recheckOn == old.recheckOn && d.moreBefore.recheckNext == old.recheckNext
+            && (old.recheckOn != '' && cleanDayStart(old.recheckOn) <= cleanStart()
+              ? d.recheckOn == old.recheckOn && cleanDayStart(d.recheckNext) == cleanStart() + 86400000
+              : cleanDayStart(d.recheckOn) == cleanStart() + 86400000 && d.recheckNext == '');
+      }
+      allow get: if kitchenRead();
+      allow list: if isAdmin() || (kitchenRead() && resource.data.open == true && request.query.limit <= 101);
+      allow create: if nextVersion() && retainedEvent(request.resource.data.at) && expiryCan('tick') && newExpiry(request.resource.data);
+      allow update: if resource.data.open == true && nextVersion() && request.resource.data.at >= resource.data.at
+        && (request.resource.data.lastOp in ['more','undoMore'] ? cleanRecent(request.resource.data.at) : retainedEvent(request.resource.data.at))
+        && expiryChange(request.resource.data, resource.data);
+      allow delete: if false;
+    }
     // Wastage log: anyone signed in adds a line; only the head chef's Google account removes or puts one back.
     // Head chef decision (22 Oct 2026): with the kitchen PIN only today's lines can be read. Past days are for the
     // head chef's Google account (the admin panel's wastage log). The phones get what they need from summary/waste.
     match /kitchens/KITCHEN_PIN/waste/{day}/lines/{line} {
+      function linkedExpiry(d) {
+        let batch = getAfter(expiryPath(line)).data;
+        return d.expiryBatch == line && batch.outcome == 'discarded' && batch.open == false
+          && batch.v == d.expiryVersion && batch.wasteDay == day && batch.by == d.by && batch.at == d.addedAt
+          && get(expiryPath(line)).data.open == true;
+      }
       allow read: if isAdmin() || (kitchenRead() && isToday(day));
       allow create: if (isAdmin() || (staff() && capability(request.resource.data.by, 'add')))
         && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 80
         && request.resource.data.amount is number && request.resource.data.amount > 0 && request.resource.data.amount < 100000
         && request.resource.data.unit in ['g', 'kg', 'L', 'portions', 'pieces']
         && request.resource.data.reason in ['prep', 'expired', 'fault', 'returned', 'excess']
+        && (!request.resource.data.keys().hasAny(['expiryBatch','expiryVersion']) || linkedExpiry(request.resource.data))
         && request.resource.data.get('action', '') is string && request.resource.data.get('action', '').size() <= 120
         && request.resource.data.get('station', '') is string && request.resource.data.get('station', '').size() <= 40;
       // Head chef decision (22 Oct 2026): only the head chef's Google account removes or puts back an entry. A sous chef
       // may Undo their own entry straight after logging it (2 minutes on the server's time), and only the removed fields.
-      allow update: if (isAdmin() && request.resource.data.text is string && request.resource.data.text.size() <= 80)
+      allow update: if (isAdmin() && request.resource.data.text is string && request.resource.data.text.size() <= 80
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['expiryBatch','expiryVersion']))
         || (staff() && sousBy() && resource.data.get('addedById', '') == request.resource.data.by
           && request.time.toMillis() - resource.data.get('addedAt', 0) < 120000
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleted', 'deletedBy', 'deletedAt', 'by']))

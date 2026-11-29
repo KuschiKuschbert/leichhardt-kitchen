@@ -16,6 +16,20 @@ In the existing Add sheet, typing an exact canonical name or a unique head-appro
 
 The existing combined free-text **Amount to make** field and unit chips remain. A match or section change never fills or changes that amount. Add from the reference starts with a blank amount. If another line is already being written, its draft is retained and opened first instead of being replaced.
 
+## Food acceptance chart matching
+
+The Leichhardt timer checks today's saved Prep list against the 49 product rows in Food Acceptance Chart v2.0, issued 6 May 2024. Both open and ticked rows appear. The same line keeps its ID through edits or Undo. Two lines with the same name appear separately. Removed, practice and no-longer-needed function lines are excluded.
+
+The matcher compares the whole food name with chart terms and explicit kitchen names. It also uses a section standard's approved matching names when the section resolves to one ID. For example, a Pans standard named “Stock-based gravy”, with “Gravy” as a matching name, can identify that section's gravy. Ambiguous terms, duplicate standards and conflicting categories go to **Needs review**. **No match** covers unrecognised products and ordinary jobs such as setting up a bench. A chef can clarify a recurring name in the existing section catalogue. The next scan picks up the change.
+
+In **Admin → Prep**, open **Food acceptance chart matches**. The private report shows its Prep day, check time, section and tick state. Search or filter the rows. Refresh reads the latest saved report. If the timer is delayed, the timestamp still identifies the last completed scan. The matcher identifies food categories only. A batch expiry needs its actual preparation or opening date, storage method and any earlier package use-by. The kitchen counts the prep or opening day as day 1. A three-day refrigerated soup prepared Monday is due Wednesday. Quality checks and manufacturer dates keep their own meanings.
+
+The existing ten-minute timer checks the latest report header. The first successful run in a Queensland clock hour replaces one document, `analysis/prep-chart`, under the venue's own kitchen. Overlapping runs are serialised. A failed or over-limit read leaves the previous report available. The job reads each of today's saved lines and standards in the represented sections once per scan, plus the config and any linked function rounds it needs. Opening or refreshing the report costs one admin read. Filtering it stays on the device. Reports stay in the admin's current session. The timer writes counts only to public job logs.
+
+[Admin report with sample Prep lines](images/prep-chart-matches.png)
+
+Only venues with `prepChart: true` run the job and show the report. Leichhardt uses this chart. A manual **Cut-off pushes** dispatch can select **Refresh the Prep category report only** to run just the matcher, subject to the same hourly check. For rollback, turning off the venue flag stops matching and hides the report at the next release. Existing batch and Wastage records stay in the venue. An hourly scan can attach a category hint to an unfinished line when an approved section alias changes its match. The hint identifies the exact name, section and day. The phone uses its existing Prep listener to receive it. Ordinary direct matches need zero hint writes. [Batch checks](reminder-options/brief.md#implemented-app)
+
 ## Existing patterns
 
 The panel uses `panelShellHTML()`, its existing navigation/Find descriptors and one `lvHTML()` catalogue. Staff use the existing notebook and body-mounted Add sheet. Colours, fonts, actions and pickers come from `css/app.css`; the new styles only lay out the added content. The design-pattern registry includes their names.

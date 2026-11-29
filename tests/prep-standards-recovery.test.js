@@ -19,6 +19,8 @@ const catalogue = {
   archived: { ...standard, sectionId: 'retired-section', name: 'Synthetic archived standard', archived: true, v: 11 }
 };
 const extra = {
+  [source('days', L.ymd(new Date(L.NOW)), 'items', 'with-hint')]: {text:'Synthetic soup', done:false, station:'Larder',
+    prepChartHint:{status:'matched',categories:['Soups']}},
   [source('config', 'main')]: { people, headId: head, sousIds: ['sam', head], staffIds: people.map(p => p.id), fnIds: [], fnOnlyIds: [], kitSecs: [{ id: 'larder', name: 'Larder' }, { id: 'grill', name: 'Grill' }], showBadges: true },
   ...Object.fromEntries(Object.entries(catalogue).map(([id, value]) => [source('prepStandards', id), value]))
 };
@@ -63,6 +65,9 @@ const facts = value => { const { v, by, at, ...data } = value; return data; };
     ok(records.every(value => value && value.v === 1), 'destination standards start at revision 1 despite older source revisions');
     ok(records.every(value => value && value.by === head), 'destination standards record the canonical current head chef instead of the former recorder');
     ok(records.every(value => value && Number.isFinite(value.at) && value.at >= started && value.at <= finished), 'destination standards receive the current copy time instead of their historical timestamps');
+    const date = L.ymd(new Date(L.NOW)), hintSource = source('days',date,'items','with-hint');
+    ok(equal(copied[key(NEW,'days',date,'items','with-hint')], {text:'Synthetic soup', done:false, station:'Larder'}) &&
+      equal(copied[hintSource].prepChartHint, extra[hintSource].prepChartHint), 'PIN move preserves the source hint and allows the destination to generate its own');
     ok(equal(under(copied, source() + '/'), under(beforeCopy, source() + '/')), 'PIN copy leaves every original kitchen record unchanged');
     ok(!(await p.evaluate(prefix => __fake.writes.flat().some(w => w.path.startsWith(prefix)), source('prepStandards') + '/')), 'PIN copy never writes or deletes a source standard');
     ok(await p.evaluate(() => LK_PREP.state.pin) === NEW, 'the device switches to the successfully copied kitchen');

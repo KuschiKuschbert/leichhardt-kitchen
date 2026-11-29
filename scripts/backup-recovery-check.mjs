@@ -33,7 +33,7 @@ const folder = mkdtempSync(join(tmpdir(), 'lk-backup-recovery-')), key = randomB
 const scripts = fileURLToPath(new URL('.', import.meta.url)), at = Date.now();
 const day = n => new Date(at + 36000000 - n * 86400000).toISOString().slice(0, 10);
 const dayAt = n => Date.parse(day(n) + 'T00:00:00+10:00');
-const ARRAY_COLLECTIONS = ['activity', 'sections', 'prepStandards', 'learned', 'ordlearned', 'learnlog', 'summary', 'analysis', 'analysisDaily', 'references', 'training', 'proofHistory', 'dashwatch', 'misses', 'views', 'guides', 'mail', 'mailstat', 'drinks', 'shifts', 'daily', 'todos', 'team', 'cutdone', 'transferOpen',
+const ARRAY_COLLECTIONS = ['activity', 'sections', 'prepStandards', 'expiryBatches', 'learned', 'ordlearned', 'learnlog', 'summary', 'analysis', 'analysisDaily', 'references', 'training', 'proofHistory', 'dashwatch', 'misses', 'views', 'guides', 'mail', 'mailstat', 'drinks', 'shifts', 'daily', 'todos', 'team', 'cutdone', 'transferOpen',
   'deliveries', 'cleaningTasks', 'cleaningDone', 'cleaningActions', 'cleaningPlan', 'notes', 'directnotes', 'minutes', 'book', 'recipes', 'drawings', 'drawtpl', 'drawlib', 'suppliers', 'supplierlinks', 'functions', 'fncontact', 'fnsent', 'fnseen'];
 const HISTORIES = { referencesHist: ['references', 'hist'], trainingHist: ['training', 'hist'], notesSeen: ['notes', 'seen'], directnotesSeen: ['directnotes', 'seen'], minutesHist: ['minutes', 'hist'], minutesSigns: ['minutes', 'signs'], recipesHist: ['recipes', 'hist'], drawingsHist: ['drawings', 'hist'], supplierOrders: ['suppliers', 'orders'], supplierAudit: ['suppliers', 'audit'], functionsHist: ['functions', 'hist'] };
 const DATED = { days: ['days', 'items'], orders: ['orders', 'lines'], waste: ['waste', 'lines'], transfers: ['transfers', 'lines'] };
@@ -49,6 +49,17 @@ const prepStandards = [
   { id: 'standard-unset', ...standard, name: 'Synthetic unset minimum', minimum: null },
   { id: 'standard-archived', ...standard, name: 'Synthetic archived standard', archived: true, v: 3 }
 ].sort((a, b) => a.id.localeCompare(b.id));
+const sourceDay = day(6), receiptDay = day(1);
+const batch = (sourceId, tickAt, extra = {}) => ({
+  id: sourceDay + '~' + sourceId + '~' + tickAt, sourceId, sourceDay, tickAt,
+  name: 'Synthetic soup', section: 'Pans', category: 'Soups', storage: 'fridge', made: sourceDay,
+  useBy: day(3), bestBefore: '', checkOn: '', qualityOn: '', recheckOn: '', recheckNext: '',
+  planId: '', planDay: '', wasteDay: '', open: true, outcome: '', v: 1, by: 'cook-a', at: tickAt, lastOp: 'tick', moreBefore: {}, ...extra
+});
+const openTub = batch('first-tub', dayAt(6), { v: 2, lastOp: 'more', recheckOn: day(5), planDay: sourceDay, planId: 'same-prep-job',
+  moreBefore: { created: true, planDay: '', planId: '', recheckOn: '', recheckNext: '' } });
+const emptyTub = batch('second-tub', dayAt(6) + 1000, { v: 3, open: false, outcome: 'discarded', wasteDay: receiptDay, lastOp: 'discard', at: dayAt(1) });
+const oldTub = batch('old-used', dayAt(6) + 2000, { v: 2, open: false, outcome: 'used', at: dayAt(5), lastOp: 'used' });
 const capabilityIds = { addIds: ['cook-a'], tickIds: ['cook-a', 'worker-a'], delIds: ['cook-a'] };
 const supplierSales = {
   v: 3, report: { start: day(10), end: day(4), rows: [{ name: 'Synthetic schnitzel meal', qty: 340 }] },
@@ -122,7 +133,7 @@ try {
   await put(source, 'suppliersales/weekly', supplierSales);
   await put(source, 'suppliersales/unrelated', { excluded: 'synthetic-excluded-sales-document' });
   for (const name of ARRAY_COLLECTIONS) {
-    if (name === 'prepStandards') continue;
+    if (name === 'prepStandards' || name === 'expiryBatches') continue;
     let data = { text: 'Synthetic ' + name, v: 2, by: 'cook-a', at: Timestamp.fromMillis(at), nested: { zero: 0, missing: null, labels: ['°C', 'quotes " and commas,'] } };
     if (name === 'cleaningTasks') data = { root: identities.cleaningTasks, prev: '', next: 'cleaning-revision-2', text: 'Synthetic original cleaning job', area: 'Synthetic area', section: '', sectionName: '', shared: true, dows: [0, 1, 2, 3, 4, 5, 6], guide: '', from: dayAt(5), until: dayAt(1), at: dayAt(5) + 60000, by: 'cook-a', plan: { template: 'synthetic', method: 'Synthetic method', responsibility: 'Synthetic role', checks: ['Synthetic required check'], timing: 'daily', verification: false, verifiers: [], review: '' } };
     if (name === 'cleaningDone') data = { day: day(2), task: identities.cleaningTasks, version: 1, done: true, doneAt: dayAt(2) + 3600000, doneById: 'cook-a', doneBy: 'Synthetic recorder', workerId: 'worker-a', worker: 'Synthetic cleaner', by: 'cook-a', flow: { slot: 'daily', kind: 'daily', status: 'complete', checked: ['Synthetic required check'], note: '', verifiedBy: '', verifiedAt: 0 } };
@@ -137,6 +148,13 @@ try {
     await put(source, name + '/' + identities[name], data);
   }
   for (const { id, ...data } of prepStandards) await put(source, 'prepStandards/' + id, data);
+  for (const { id, ...entry } of [openTub, emptyTub, oldTub]) {
+    await put(source, 'expiryBatches/' + id, entry);
+    await put(source, 'days/' + entry.sourceDay + '/items/' + entry.sourceId, { text: entry.name, station: entry.section, done: true, doneAt: entry.tickAt, expiryId: id });
+  }
+  await put(source, 'days/' + sourceDay + '/items/same-prep-job', { text: openTub.name, station: openTub.section, expiryPrep: true, done: false });
+  await put(source, 'waste/' + receiptDay + '/lines/' + emptyTub.id, { text: emptyTub.name, amount: 0.25, unit: 'kg', reason: 'expired', station: emptyTub.section,
+    expiryBatch: emptyTub.id, expiryVersion: emptyTub.v, addedAt: emptyTub.at, addedById: 'cook-a' });
   const firstStart = new Timestamp((dayAt(4) + 10.5 * 3600000) / 1000, 123456000);
   const oldCooling = { v: 1, run: 'cooling-current-older', rev: 2, windowAt: dayAt(4) + 10 * 3600000, firstAt: firstStart, firstBy: 'cook-a',
     secondAt: new Timestamp(firstStart.seconds + 7200 + 600, 789012000), secondBy: 'worker-a', by: 'worker-a' };
@@ -176,6 +194,11 @@ try {
   const originalFile = join(folder, 'source.json'), encryptedFile = join(folder, 'protected.json.enc'), recoveredFile = join(folder, 'verified.json');
   const original = exportFile(sourcePin, originalFile);
   assert.deepEqual(original.prepStandards, prepStandards, 'Full active and archived standards survive regardless of age, preserving zero and unset minima, section identity, aliases, guidance and recipe links.');
+  assert.deepEqual(original.expiryBatches, [openTub, emptyTub], 'The archive retains old active tubs and recent disposals with their exact source IDs, labels, follow-ups, versions and outcomes.');
+  assert(!original.expiryBatches.some(b => b.id === oldTub.id), 'An old terminal batch is outside this selected window.');
+  assert.deepEqual(original.days[sourceDay].map(x => x.id).sort(), ['first-tub', 'same-prep-job', 'second-tub']);
+  assert.equal(original.days[sourceDay].find(x => x.id === openTub.sourceId).expiryId, openTub.id);
+  assert.equal(original.waste[receiptDay].find(x => x.id === emptyTub.id).expiryVersion, emptyTub.v);
   for (const [field, ids] of Object.entries(capabilityIds)) assert.deepEqual(original.config[field], ids, 'Canonical action ids must be included exactly.');
   assert.deepEqual(original.functions.find(x => x.id === identities.functions).effects, effects);
   assert.deepEqual(original.functionsHist[identities.functions][0].was.effects, effects);
