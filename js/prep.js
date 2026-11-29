@@ -17919,7 +17919,7 @@ if (list.length) sg('oreg', 's');
     draw();
     if (file.size > 1000000) { refuse('The file is too big for one week of roster.'); return; }
     // the reader loads on this tap only (fetched fresh like the other lazy files, never in the saved shell)
-    window.LK_APP.load('js/roster-import.js?v=3').then(function () {
+    window.LK_APP.load('js/roster-import.js?v=4').then(function () {
       // api 2 knows name links; an older copy left on the device must never import without them
       if (!window.LK_ROSTER || window.LK_ROSTER.api !== 2) throw { code: 'missing' };
       return file.text();

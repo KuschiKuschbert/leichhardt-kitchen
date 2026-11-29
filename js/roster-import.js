@@ -52,8 +52,8 @@
   function no(why) { return { ok: false, why: why }; }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function ymd(d) { return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); }
-  function dmy(s) { // "16/11/2026" to a UTC date, or null
-    var m = /^(\d\d)\/(\d\d)\/(\d{4})$/.exec(s); if (!m) return null;
+  function dmy(s) { // The range can say "6/12/2026" while the day label says "Sun 06/12/2026".
+    var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s); if (!m) return null;
     var d = new Date(Date.UTC(+m[3], +m[2] - 1, +m[1]));
     return d.getUTCDate() === +m[1] && d.getUTCMonth() === +m[2] - 1 ? d : null;
   }
@@ -99,7 +99,7 @@
     if (!same(hdr.slice(0, FIXED.length), FIXED)) return no('This is not the Weekly Department Roster Report, or Humanforce has changed its layout.');
     var first = rows[1];
     if (first.length < FIXED.length || first[C.title] !== TITLE) return no('Line 2 is not a roster line.');
-    var span = /^Dates: (\d\d\/\d\d\/\d{4}) - (\d\d\/\d\d\/\d{4})$/.exec(first[C.dates] || '');
+    var span = /^Dates: (\S+) - (\S+)$/.exec(first[C.dates] || '');
     var from = span && dmy(span[1]), to = span && dmy(span[2]);
     if (!from || !to) return no('The file does not say which week it is for.');
     if (from.getUTCDay() !== 1 || to.getTime() - from.getTime() !== 6 * 86400000) return no('The file is not one week from Monday to Sunday.');
