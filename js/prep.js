@@ -515,6 +515,7 @@
   var unsubW = null, wKey = '', unsubX = null, xKey = '', unsubXO = null, wSnap = {}, xSnap = {}, xoSnap = {};
   /* Stops every live listener (kitchen PIN forgotten or moved), so nothing keeps reading the old PIN. */
   function stopLive() {
+    fnbReset();
     [unsubCfg, unsubItems, unsubAct, unsubOrd, unsubW, unsubX, unsubXO].forEach(function (u) { if (u) u(); });
     unsubCfg = unsubItems = unsubAct = unsubOrd = unsubW = unsubX = unsubXO = null; S.xOpen = []; S.xOpenState = 'idle'; cfgKey = itemsKey = ordKey = wKey = xKey = '';
     Object.keys(liveT).forEach(function (k) { clearTimeout(liveT[k]); retryDone(k); }); liveT = {};
@@ -1591,7 +1592,7 @@
   function guestAsk(pend) { S.pending = pend; S.picking = true; S.who = ''; draw(); window.scrollTo(0, 0); }
   function guestSel(el) {
     // data-sh and data-day too (16 Nov 2026): a person's Take off and + Break differ only by service and date
-    return ['data-p', 'data-id', 'data-sh', 'data-day', 'data-d', 'data-i', 'data-v', 'data-k2'].filter(function (k) { return el.hasAttribute(k); })
+    return ['data-p', 'data-id', 'data-sh', 'data-day', 'data-d', 'data-i', 'data-v', 'data-k2'].concat(/^fno-/.test(el.getAttribute('data-p') || '') ? ['data-k', 'data-f'] : []).filter(function (k) { return el.hasAttribute(k); })
       .map(function (k) { return '[' + k + '="' + String(el.getAttribute(k)).replace(/["\\]/g, '\\$&') + '"]'; }).join('');
   }
   function guestReplay(pend) {
@@ -3914,6 +3915,14 @@
       .then(function () { return all('drawtpl'); }).then(function (r) { out.drawtpl = r; return all('drawlib'); }).then(function (r) { out.drawlib = r; })
       .then(function () { out.functionsHist = {}; return all('functions'); }).then(function (r) { out.functions = r; return subs(r, 'functions', 'hist', out.functionsHist); })
       .then(function () { return all('fncontact'); }).then(function (r) { out.fncontact = r; return all('fnsent'); }).then(function (r) { out.fnsent = r; return all('fnseen'); }).then(function (r) { out.fnseen = r; })
+      .then(function () {
+        // One current collection read per manual backup. A refused read is an explicitly omitted part.
+        part = 'function order progress';
+        return f.getDocsFromServer(colRef('fnorders')).then(function (sn) { out.fnorders = grab(sn); }, function (e) {
+          if (e && e.code === 'permission-denied') { left.push(part); return; }
+          throw e;
+        });
+      })
       .then(function () { S.exporting = 'Reading shift pings and minutes...'; draw(); return all('notes'); }).then(function (r) { out.notes = r; return subs(r, 'notes', 'seen', out.notesSeen); })
       .then(function () { return all('directnotes'); }).then(function (r) { out.directnotes = r; out.directnotesSeen = {}; return subs(r, 'directnotes', 'seen', out.directnotesSeen); })
       .then(function () { return all('minutes'); }).then(function (r) { out.minutes = r; return Promise.all([subs(r, 'minutes', 'hist', out.minutesHist), subs(r, 'minutes', 'signs', out.minutesSigns)]); })
@@ -4068,6 +4077,7 @@
       .then(function () { return readCol('drawings'); }).then(function () { return readSub('drawings', 'hist'); })
       .then(function () { return readCol('drawtpl'); }).then(function () { return readCol('drawlib'); })
       .then(function () { return readCol('functions'); }).then(function () { return readSub('functions', 'hist'); }).then(function () { return readCol('fncontact'); }).then(function () { return readCol('fnsent'); }).then(function () { return readCol('fnseen'); })
+      .then(function () { return readCol('fnorders'); })
       // the supplier workspace reads its own records (js/supplier-store.js) and writes them in its own step, from the same read
       .then(function () { return supplierTools().then(function (store) { return store.exportAll().then(function (out) {
         var m = (out.suppliers || []).length + (out.supplierlinks || []).length;
@@ -8763,6 +8773,7 @@
     if (!S.root || !document.body.contains(S.root) || rendering) return;
     rendering = true;
     var ae = document.activeElement, key = ae && ae.getAttribute && (ae.getAttribute('data-k') || (ae._uxSource && ae._uxSource.getAttribute('data-k'))), start = null, end = null;
+    if (key && /^fno-/.test(ae.getAttribute('data-p') || '')) key = '';   // a booking share has a button key, not an input key
     if (key && ae.classList.contains('pin-auto') && !canFocusPin()) key = '';
     var btnSel = !key && ae && S.root.contains(ae) && ae.getAttribute && ae.getAttribute('data-p') ? guestSel(ae) : '', tickAt = -1;
     if (btnSel && ae.getAttribute('data-p') === 'tick') tickAt = Array.prototype.indexOf.call(S.root.querySelectorAll('.nb-box[data-p="tick"]'), ae);
@@ -8830,6 +8841,184 @@
   var ORD_HIDE = 10 * 60000, ordHideTimer = null;
   function ordCol(date) { return fb.fs.collection.apply(null, [fb.db].concat(base(), ['orders', date, 'lines'])); }
   function ordRef(date, id) { return fb.fs.doc.apply(null, [fb.db].concat(base(), ['orders', date, 'lines', id])); }
+  // Progress belongs to the booking. The request line may roll over, change or come back after a cancellation.
+  // Read only bookings on today's open Orders page, in groups of up to 30. A listener costs the records it returns
+  // (one read for an empty group) and subsequent changes. Drawing again reuses the listeners.
+  var fnbScope = '', fnbVisit = 0, fnbParts = new Map(), fnbDocs = Object.create(null);
+  function fnbContext() {
+    return listsMay() && S.name === 'orders' && S.ordDate === dayNow() && location.hash.split('?')[0] === '#/orders'
+      ? [stableIdentity(), accessEpoch, millis(S.sessIssuedAt), S.ordDate].join('|') : '';
+  }
+  function fnbSources() {
+    var fn = window.LK_FN && window.LK_FN.state && window.LK_FN.state();
+    if (S.ordState === 'error' || fn && fn.state === 'error') return 'error';
+    if (navigator.onLine === false || ordSnap.cold || S.ordState === 'offline' || fn && (fn.offline || fn.state === 'offline')) return 'offline';
+    return S.ordState === 'ok' && fn && fn.state === 'ok' ? 'ready' : 'loading';
+  }
+  function fnbReset() {
+    if (fnbParts) fnbParts.forEach(function (part) { if (part.stop) part.stop(); });
+    fnbScope = ''; fnbVisit++; fnbParts = new Map(); fnbDocs = Object.create(null);
+    clearTimeout(liveT && liveT.fnorders); if (liveT) delete liveT.fnorders;
+    retryDone('fnorders');
+    if (typeof fnoReset === 'function') fnoReset();
+  }
+  window.addEventListener('hashchange', function () { if (fnbScope && !fnbContext()) fnbReset(); });
+  function fnbCoverageOk(coverage) {
+    if (!coverage || typeof coverage !== 'object' || Array.isArray(coverage)) return false;
+    var keys = Object.keys(coverage);
+    return keys.length <= 256 && keys.every(function (key) { return key.startsWith('i_') && window.LK_FN.M.purchaseSaved(coverage[key]); });
+  }
+  function fnbRecord(data) {
+    return data && Number.isSafeInteger(data.rev) && data.rev > 0 && fnbCoverageOk(data.coverage)
+      ? { rev: data.rev, coverage: data.coverage } : null;
+  }
+  function fnbListen(key, ids) {
+    var fs = fb.fs, part = { status: 'loading', ids: ids, stop: null };
+    fnbParts.set(key, part);
+    function current() { return fnbParts.get(key) === part && fnbScope === fnbContext(); }
+    part.stop = fs.onSnapshot(fs.query(colRef('fnorders'), fs.where(fs.documentId(), 'in', ids)), { includeMetadataChanges: true }, function (snap) {
+      if (!current()) return;
+      var status = 'ready', changed = false;
+      if (cacheOnly(snap)) status = 'offline';
+      else if (snap.metadata && snap.metadata.hasPendingWrites) status = 'loading';
+      else {
+        var found = Object.create(null);
+        snap.docs.forEach(function (d) { found[d.id] = fnbRecord(d.data()); if (!found[d.id]) status = 'error'; });
+        ids.forEach(function (id) {
+          var record = Object.prototype.hasOwnProperty.call(found, id) ? found[id] : { rev: 0, coverage: {} };
+          if (record && fnbDocs[id] && record.rev === fnbDocs[id].rev) return;
+          if (record !== fnbDocs[id]) changed = true;
+          fnbDocs[id] = record;
+        });
+      }
+      if (changed || status !== part.status) { part.status = status; draw(); }
+    }, function (e) {
+      if (!current()) return;
+      part.status = 'error'; liveRetry('fnorders', fnbRetry, e); draw();
+    });
+  }
+  function fnbRetry() {
+    if (fnbScope && fnbContext() === fnbScope) {
+      if (S.ordState === 'error') watchOrders();
+      if (window.LK_FN && window.LK_FN.state().state === 'error') window.LK_FN.watch();
+      Array.from(fnbParts).forEach(function (entry) {
+        var key = entry[0], part = entry[1];
+        if (part.status === 'error') { if (part.stop) part.stop(); fnbParts.delete(key); fnbListen(key, part.ids); }
+      });
+      draw();
+    }
+  }
+  function fnbWatch(ids) {
+    var context = fnbContext();
+    if (fnbScope !== context) { fnbReset(); fnbScope = context; }
+    var active = context ? Array.from(new Set(ids || [])).sort() : [], keep = new Set(), parts = [];
+    for (var i = 0; i < active.length; i += 30) {
+      var group = active.slice(i, i + 30), key = JSON.stringify(group);
+      keep.add(key);
+      if (!fnbParts.has(key)) fnbListen(key, group);
+      parts.push(fnbParts.get(key));
+    }
+    fnbParts.forEach(function (part, k) { if (!keep.has(k)) { if (part.stop) part.stop(); fnbParts.delete(k); } });
+    Object.keys(fnbDocs).forEach(function (id) { if (active.indexOf(id) < 0) delete fnbDocs[id]; });
+    var status = ['error', 'offline', 'loading'].find(function (st) { return parts.some(function (p) { return p.status === st; }); });
+    return { status: status || (context ? 'ready' : 'loading'), docs: fnbDocs };
+  }
+  function fnbLineMatches(f, fid, x, day) {
+    var M = window.LK_FN && window.LK_FN.M;
+    if (!M || !f || !x || f.removed || f.status !== 'confirmed' || !M.isYmd(f.date) || !M.isYmd(f.od) ||
+        f.date < day || x.date !== day || x.deleted || x._fnOff || x._leaving || x.fn && x.fn !== fid) return false;
+    var key = 'fn-' + fid, root = x.root || x.id, prefix = '';
+    if (root === key) { if (f.od > day) return false; }
+    else {
+      if (typeof root !== 'string' || !root.startsWith(key + '-')) return false;
+      var suffix = root.slice(key.length + 1), compact = suffix.replace(/^r/, '');
+      var noticeDay = compact.slice(0, 4) + '-' + compact.slice(4, 6) + '-' + compact.slice(6);
+      if (!/^r?\d{8}$/.test(suffix) || !M.isYmd(noticeDay) || noticeDay > day) return false;
+      prefix = suffix[0] === 'r' ? 'Function restored, check the order' : 'Function stock changed';
+    }
+    var body = M.orderBody(f, fid, prefix);
+    return x.text === body.text && x.qty === body.qty && JSON.stringify(x.recipes) === JSON.stringify(body.recipes);
+  }
+  // On tap each transaction reads the progress, booking and affected lines for up to eight bookings. The observed
+  // revision and booking version guard the first save, retry and Undo. An interrupted larger order reports precisely
+  // which bookings the server saved and which still need checking.
+  function fnbWrite(changes) {
+    var scope = fnbContext(), visit = fnbVisit, context = writeContext(), day = S.ordDate, completed = [];
+    var view = fnoView, viewOpen = view.open, selectedBooking = view.booking, shownIngredient = view.split;
+    var initialBookings = Array.from(fnbParts.keys()).sort().join('|');
+    function guard() {
+      if (!scope || scope !== fnbContext() || visit !== fnbVisit || !canBrowse() || !canW()) throw { code: 'cancelled' };
+      if (changes.length > 8 && (view !== fnoView || view.open !== viewOpen || view.booking !== selectedBooking || view.split !== shownIngredient ||
+          initialBookings !== Array.from(fnbParts.keys()).sort().join('|'))) throw { code: 'cancelled' };
+      if (fnbSources() !== 'ready') throw { code: 'unavailable' };
+    }
+    function conflict() { throw { code: 'failed-precondition' }; }
+    return Promise.resolve().then(function () {
+      guard();
+      var seen = new Set();
+      var plan = changes.map(function (ch) {
+        if (!ch || seen.has(ch.fid) || !ch.line || !fnbCoverageOk(ch.coverage) || typeof ch.complete !== 'boolean') conflict();
+        if (ch.visit !== undefined ? ch.visit !== visit || ch.context !== scope : !fnbDocs[ch.fid] || fnbDocs[ch.fid].rev !== ch.rev) conflict();
+        if (ch.visit === undefined && !Array.from(fnbParts.values()).some(function (p) { return p.status === 'ready' && p.ids.indexOf(ch.fid) >= 0; })) throw { code: 'unavailable' };
+        seen.add(ch.fid);
+        var rows = [ch.line].concat(ch.lines || []).filter(function (row, i, all) {
+          return all.findIndex(function (r) { return r.id === row.id; }) === i;
+        });
+        if (rows.some(function (row) { return row.date !== day || !row.id; })) conflict();
+        return { ch: ch, rows: rows, progress: docRef('fnorders', ch.fid), booking: docRef('functions', ch.fid) };
+      });
+      if (!plan.length) conflict();
+      // Rules consult each booking and the shared chef session, with a separate budget per atomic commit.
+      function writePart(start) {
+        if (start === plan.length) return Promise.resolve(completed);
+        var part = plan.slice(start, start + 8), ops = [], inverse = [];
+        return W(ops, context, function (tx) {
+          guard(); ops.length = 0; inverse.length = 0;
+          var reads = Promise.all(part.map(function (p) {
+            var refs = [p.progress, p.booking].concat(p.rows.map(function (r) { return ordRef(day, r.id); }));
+            return Promise.all(refs.map(function (ref) { return tx.get(ref); })).then(function (sn) {
+              var ch = p.ch, before = sn[0].exists() ? fnbRecord(sn[0].data()) : { rev: 0, coverage: {} };
+              var f = sn[1].exists() && sn[1].data(), prior = [], key = 'fn-' + ch.fid;
+              if (!before || before.rev !== ch.rev || !f || f.v !== ch.bookingVersion || window.LK_FN.allSent(Object.assign({ id: ch.fid }, f))) conflict();
+              p.rows.forEach(function (row, i) {
+                var x = sn[i + 2].exists() && Object.assign({}, sn[i + 2].data(), { date: day, id: row.id });
+                if (!x || x.deleted || x.text !== row.text || (x.root || x.id) !== (row.root || row.id) || !!x.ordered !== !!row.ordered) conflict();
+                if (row.expectedAt !== undefined && (row.expectedAt !== (x.orderedAt || 0) || row.expectedBy !== (x.orderedBy || ''))) conflict();
+                if (!fnbLineMatches(f, ch.fid, x, day)) {
+                  var companion = i > 0 && (ch.line.root || ch.line.id) !== key && (x.root || x.id) === key &&
+                    (!x.fn || x.fn === ch.fid) && window.LK_FN.M.orderTag([Object.assign({}, f, { id: ch.fid })], Object.assign({}, x, { ordered: false }), day);
+                  if (!companion) conflict();
+                }
+                var next = typeof row.restoreOrdered === 'boolean' ? row.restoreOrdered : ch.complete;
+                var inverseRow = Object.assign({}, row, { ordered: next, restoreOrdered: !!x.ordered, restoreBy: x.orderedBy || '', restoreAt: x.orderedAt || 0,
+                  expectedBy: x.orderedBy || '', expectedAt: x.orderedAt || 0 });
+                if (!!x.ordered !== next) {
+                  var tick = orderedOp(day, row.id, next);
+                  if (next && row.restoreOrdered) { tick[2].orderedBy = row.restoreBy; tick[2].orderedAt = row.restoreAt; }
+                  inverseRow.expectedBy = tick[2].orderedBy; inverseRow.expectedAt = tick[2].orderedAt;
+                  ops.push(tick);
+                }
+                prior.push(inverseRow);
+              });
+              ops.push(['set', p.progress, { rev: before.rev + 1, at: now(), coverage: ch.coverage }]);
+              inverse.push({ fid: ch.fid, rev: before.rev + 1, bookingVersion: f.v, coverage: before.coverage, complete: !!ch.line.ordered,
+                line: prior[0], lines: prior.slice(1), context: scope, visit: visit });
+            });
+          }));
+          var timer, limit = new Promise(function (_, reject) { timer = setTimeout(function () { reject({ code: 'deadline-exceeded' }); }, 10000); });
+          return Promise.race([reads, limit]).finally(function () { clearTimeout(timer); }).then(guard);
+        }).then(function () {
+          completed = completed.concat(inverse);
+          return writePart(start + part.length);
+        }, function (error) {
+          if (!completed.length) throw error;
+          var pending = plan.slice(start).map(function (p) { return Object.assign({}, p.ch, { context: scope, visit: visit }); });
+          throw { code: 'partial-order', completed: completed.length, remaining: pending.length, cause: error, inverse: completed, pending: pending };
+        });
+      }
+      return writePart(0);
+    });
+  }
   function okey(t) { return String(t || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
   var ingIdx = null;
   function ingIndex() {
@@ -8845,6 +9034,7 @@
     return ingIdx;
   }
   function watchOrders() {
+    if (fnbScope && fnbScope !== fnbContext()) fnbReset();
     if (!listsMay()) return;
     var key = S.pin + '|' + S.ordDate;
     if (key === ordKey && unsubOrd) return;
@@ -8852,9 +9042,10 @@
     ordKey = key; S.ordState = 'loading'; ordSnap = {};
     var u = unsubOrd = fb.fs.onSnapshot(ordCol(S.ordDate), { includeMetadataChanges: true }, function (snap) {
       // 'wait': no signal and not loaded yet, so only this phone's unsent lines (see listSnap)
-      var k = listSnap(snap, S.ordState, ordSnap);
+      var k = listSnap(snap, S.ordState, ordSnap), cold = cacheOnly(snap), coldChanged = ordSnap.cold !== cold;
+      ordSnap.cold = cold;
       S.ordLines = fnOffMark(snapLines(snap, S.ordDate), 'o');
-      if (k === 'same') { patchOrDraw(function () { patchLines(S.ordLines); }); return; }
+      if (k === 'same' && !coldChanged) { patchOrDraw(function () { patchLines(S.ordLines); }); return; }
       S.ordState = k === 'wait' ? 'offline' : 'ok'; draw();
     }, function (e) {
       if (unsubOrd !== u) return;
@@ -8901,12 +9092,24 @@
       // has them (the past days on the phone), else the time the server clocked or the usual time
       var jobs = [], cut = src ? cutFor(src.date, S.past && S.past[src.date]) : 0;
       (src ? src.items : []).forEach(function (x) {
-        if (x.ordered) return;
-        var root = x.root || x.id, id = 'r' + today.replace(/-/g, '') + '-' + root;
+        var root = x.root || x.id, text = x.text;
+        if (gone[root]) return;
+        if (x.ordered) {
+          // A booking edit replaces the words and addedAt on its own reminder, preserving
+          // the chef's earlier tick. Carry just the change for review, including a second
+          // edit of an already checked change notice. Ordinary ticks and rolled copies stand.
+          if (!x.fn || x.rolled || !millis(x.orderedAt) || millis(x.addedAt) <= millis(x.orderedAt)) return;
+          var bookedRoot = 'fn-' + x.fn, changedRoot = bookedRoot + '-' + src.date.replace(/-/g, '');
+          if (root === bookedRoot && /^Function stock: /.test(text)) {
+            root = changedRoot;
+            text = text.replace(/^Function stock:/, 'Function stock changed:').slice(0, 120);
+          } else if (root !== changedRoot || !/^Function stock changed: /.test(text)) return;
+        }
+        var id = 'r' + today.replace(/-/g, '') + '-' + root;
         if (have[id] || gone[root]) return;
         have[id] = true;
         jobs.push(['set', ordRef(today, id), Object.assign({
-          text: x.text, qty: x.qty || '', need: needOf(x), recipes: x.recipes || [], addedBy: 'Rolled over', addedById: '', addedAt: now(), ordered: false, deleted: false,
+          text: text, qty: x.qty || '', need: needOf(x), recipes: x.recipes || [], addedBy: 'Rolled over', addedById: '', addedAt: now(), ordered: false, deleted: false,
           rolled: (x.rolled || 0) + 1, root: root, from: x.id, rolledFrom: src.date, origBy: x.origBy || x.addedBy || '', origAt: x.origAt || (x.rolled ? 0 : x.addedAt || 0),
           ahead: !!(x.ahead || writtenLate(x, src.date, cut)), since: x.since || (writtenLate(x, src.date, cut) ? today : src.date)
         }, x.keep ? { keep: true } : {})]);
@@ -9094,9 +9297,10 @@
   }
   // what the tags on the selected day's lines say, to draw again only when one would read differently (below)
   function fnOrdSig() {
-    return (S.ordLines || []).map(function (x) { var t = fnOrdRoom(x); return t ? [x.id, t.kind, t.day, t.od, !!t.held].join(':') : ''; }).join('|') +
-      // and what the What it needs folds would say: a booking's platters changed, or its line now matches it (fnoFn())
-      '#' + fnoGroup().map(function (g) { return g.x.id + ':' + (g.f.lines || []).map(function (l) { return l.rid + '*' + l.qty; }).join(','); }).join('|');
+    return fnbSources() + '/' + (S.ordLines || []).map(function (x) { var t = fnOrdRoom(x); return t ? [x.id, t.kind, t.day, t.od, !!t.held].join(':') : ''; }).join('|') +
+      '#' + JSON.stringify(fnoCandidates().map(function (g) {
+        return [g.f.id, g.f.name, g.f.date, g.f.od, g.f.lines.map(function (l) { return [l.rid, l.qty]; })];
+      }));
   }
   /* The functions listener (js/functions.js) can answer after the order list is drawn. The tag is part of its row as
      drawn: the page is drawn again only when a tag would read differently, as Prep does for the platters it needs
@@ -9120,31 +9324,43 @@
       when: t.kind === 'late' ? '<span class="o-fn-when' + cls + '"' + aria + '><span class="o-fn-for">For\u00a0' + whole(t.day) + '</span>' + (canBrowse() ? ' · order day was ' + whole(t.od) : '') + '</span>' : ''
     };
   }
-  /* What it needs (head chef chose the council's mix, 18 Nov 2026, docs/fn-order-ingredients-options/brief.md): a
-     function's own stock line on today's order list, still to tick, opens to what its platters need, added up from the
-     platter cards with the sum Prep's What the platters need uses (LK_FN.M.platterNeeds). Items to order come first,
-     each with its total. When other functions' stock lines are open on the list too, each of them opens to the same one
-     order: the split under each total, and the rule says to tick every line. A request already on the list for the same
-     item says so by name and is never added in. The sauces and dips the kitchen keeps (LK_DATA.fnStock) are Check you
-     have; house recipes are Made here, on Prep. Only a line whose words are still the booking's own (orderBody()) opens:
-     a line written before a change keeps its Used in links. Closed by default (S.fnoOpen, one line at a time, in memory);
-     nothing is read or written. */
-  function fnoFn(x) {
+  // Stock reminders still schedule each booking. On today's list the kitchen buys its ingredients together.
+  // A correction with no itemised purchase history stays a separate reminder to check the original order.
+  function fnoCandidates() {
     var fns = window.LK_FN;
-    if (!x || x.ordered || x.deleted || x._leaving || x._fnOff || !fns || !fns.M || !fns.M.platterNeeds) return null;
-    var t = fnOrdTag(x), f = t && (fns.list() || []).filter(function (g) { return g.id === t.id; })[0];
-    return f && x.text === fns.M.orderBody(f, f.id).text ? f : null;
+    if (S.ordDate !== dayNow() || !fns || !fns.M.purchaseCoverage) return [];
+    var lines = (S.ordLines || []).filter(function (x) { return !x.deleted && !x._leaving && !x._fnOff; });
+    return fns.list().filter(function (f) { return !f.removed && f.status === 'confirmed' && f.date >= S.ordDate && f.od && f.od <= S.ordDate; })
+      .map(function (f) {
+        var root = ('fn-' + f.id).slice(0, 120);
+        var related = lines.filter(function (x) { return fns.M.lineOf(x, 'o', f.id); });
+        var match = related.filter(function (x) { return fnbLineMatches(f, f.id, x, S.ordDate); });
+        // Prefer the canonical reminder when it is current. A verified correction can instead reconcile its older rolled reminder.
+        match.sort(function (a, b) { return Number((b.root || b.id) === root) - Number((a.root || a.id) === root); });
+        return { f: f, root: root, match: match, related: related };
+      }).filter(function (g) { return g.match.length; });
   }
-  // every open function stock line on the selected day's list: one order. self: a ticked line drawn with its fold
-  // (fnoHeld()), counted with the lines it was ordered with, so its fold reads as it did
-  function fnoGroup(self) { return (S.ordLines || []).map(function (x) { var f = x === self ? fnoHeld(x) : fnoFn(x); return f ? { x: x, f: f } : null; }).filter(Boolean); }
-  // a ticked line that had the fold keeps it, so a tick (or its Undo) moves no row: closed, its room stays, empty and
-  // silent, like the Orders tag; open, it stays open until its own button closes it
-  function fnoHeld(x) { return x && x.ordered && !x.deleted ? fnoFn(Object.assign({}, x, { ordered: false })) : null; }
+  function fnoSelection() {
+    var candidates = fnoCandidates(), ledger = fnbWatch(candidates.map(function (g) { return g.f.id; })), group = [];
+    candidates.forEach(function (c) {
+      var doc = ledger.docs[c.f.id], tracked = doc && doc.rev > 0;
+      var current = c.match.filter(function (x) { return tracked || !x.ordered && (x.root || x.id) === c.root; });
+      if (!current.length) return;
+      if (tracked && (current[0].root || current[0].id) !== c.root) {
+        c.related.forEach(function (x) {
+          if ((x.root || x.id) === c.root && current.indexOf(x) < 0 &&
+              String(x.text || '').indexOf(', ' + window.LK_FN.M.dayName(c.f.date) + ':') >= 0) current.push(x);
+        });
+      }
+      group.push({ f: c.f, x: current[0], lines: current, record: doc });
+    });
+    group.sort(function (a, b) { return a.f.date.localeCompare(b.f.date) || a.f.name.localeCompare(b.f.name) || a.f.id.localeCompare(b.f.id); });
+    return { group: group, status: ledger.status === 'ready' ? fnbSources() : ledger.status };
+  }
   function fnoNeeds(group) {
     var M = window.LK_FN.M, ents = [];
     group.forEach(function (g) { (g.f.lines || []).forEach(function (l) { ents.push({ fid: g.f.id, name: g.f.name, rid: l.rid, n: +l.qty || 0, pname: M.short(l.name) }); }); });
-    return M.platterNeeds(ents, recipeById, window.LK_AMT, function (name, a) { return dupKey(name) + '|' + (a ? a.u : '?'); },
+    return M.platterNeeds(ents, recipeById, window.LK_AMT, function (name, a, range) { return dupKey(name) + '|' + (a ? a.u : range ? range.u : '?'); },
       ((window.LK_DATA || {}).fnStock || []).map(function (n) { return String(n).toLowerCase(); }));
   }
   // an amount to say: one clear amount, or a range from the cards ("36 to 48 pieces"); '' is amount to come.
@@ -9152,7 +9368,8 @@
   function fnoAmt(e, plain) {
     var A = window.LK_AMT, u = plain && e.u === 'pieces' ? '' : e.u;
     if (e.read) return A.say(e.n, u);
-    return e.ranged && e.lo > 0 ? A.say(e.lo, '') + ' to ' + A.say(e.n, u) : '';
+    if (!e.ranged) return '';
+    return e.lo > 0 ? A.say(e.lo, '') + ' to ' + A.say(e.n, u) : 'up to ' + A.say(e.n, u);
   }
   // requests for the same item already on the list (not a function's own line): "1 box (Sam)", "Low (Ann)"
   function fnoAsked(name) {
@@ -9162,53 +9379,313 @@
       return w + (by ? ' (' + by + ')' : '');
     }) : [];
   }
-  function fnoHTML(x, f, held) {
-    var group = fnoGroup(held ? x : null);
-    if (!group.some(function (g) { return g.x.id === x.id; })) group = [{ x: x, f: f }];
-    var res = fnoNeeds(group), many = group.length > 1, open = S.fnoOpen === x.id;
-    var buy = res.items.filter(function (e) { return e.kind === 'order'; }), chk = res.items.filter(function (e) { return e.kind === 'check'; }), made = res.items.filter(function (e) { return e.kind === 'made'; });
-    var label = (!many ? 'What it needs: ' : group.length === 2 ? 'What both functions need: ' : 'What the ' + group.length + ' functions need: ') +
-      (buy.length ? buy.length + ' to order' : chk.length + made.length + ' to check');
-    var bid = 'fno-' + x.id;
-    var hide = held && !open;
-    var btn = '<button type="button" class="fnn-sum fno-sum' + (hide ? ' fno-held' : '') + '" data-p="fno-fold" data-id="' + esc(x.id) + '" aria-expanded="' + open + '" aria-controls="' + esc(bid) + '"' +
-      (hide ? ' aria-hidden="true" tabindex="-1"' : '') + '>' + esc(label) + ' <span aria-hidden="true">' + (open ? '▴' : '▾') + '</span></button>';
-    if (!open) return btn;
-    var plats = function (p) { return p.plats.map(function (q) { return q[0] + ' ' + q[1]; }).join(', '); };
-    var split = function (e) {
-      var ps = group.map(function (g) { return e.per[g.f.id]; }).filter(Boolean);
-      if (!many) return ps.map(plats).join(', ');
-      if (ps.length === 1) return ps[0].name + ' only (' + plats(ps[0]) + ')';
-      return ps.map(function (p) { return (fnoAmt({ read: e.read, ranged: e.ranged, n: p.n, lo: p.lo, u: e.u }) || 'amount to come') + ' ' + p.name; }).join(' · ') + ' (' + ps.map(plats).join(' · ') + ')';
-    };
-    var asked = function (e, amt) { var l = fnoAsked(e.name); return l.length ? '<span class="fnn-w fno-ask">Also on the list: ' + esc(l.join(', ')) + '. Not counted in ' + (amt ? 'the ' + esc(amt) : 'this') + '.</span>' : ''; };
-    var said = function (xs) { return xs.map(function (e) { var a = fnoAmt(e, true), l = fnoAsked(e.name); return esc(e.name + (a ? ' ' + a : '')) + (l.length ? ' (also on the list: ' + esc(l.join(', ')) + ')' : ''); }).join(', '); };
-    var names = group.map(function (g) { return g.f.name; });
-    var rule = many ? 'One order for ' + andList(names) + '. Once all ' + buy.length + ' are ordered, tick ' + (group.length === 2 ? 'both lines' : 'all ' + group.length + ' lines') + '.'
-      : 'Tick this line once all ' + buy.length + ' are ordered.';
-    return btn + '<div class="fno-box" id="' + esc(bid) + '">' + (buy.length ? '<p class="fno-rule">' + esc(rule) + '</p><ul class="fnn">' + buy.map(function (e) {
-      var amt = fnoAmt(e);
-      return '<li><span class="fnn-t"><strong>' + esc(e.name) + '</strong> ' + (amt ? '<span class="fnn-q">' + esc(amt) + '</span>' : '<span class="fnn-tc">amount to come</span>') +
-        '<span class="fnn-w">' + esc(split(e)) + '</span>' + asked(e, amt) + '</span></li>';
-    }).join('') + '</ul>' : '') +
-      (chk.length ? '<p class="fno-note"><strong>Check you have:</strong> ' + said(chk) + '</p>' : '') +
-      (made.length ? '<p class="fno-note"><strong>Made here, on Prep:</strong> ' + said(made) + '</p>' : '') +
-      (res.missing.length ? '<p class="fno-note"><strong>No card in the book:</strong> ' + esc(res.missing.join(', ')) + '. Check what they need by hand.</p>' : '') + '</div>';
+  // This view state belongs to the open order book. A handover or a change of day drops the selection and Undo.
+  var fnoView, fnoScreen;
+  function fnoReset() {
+    fnoScreen = null;
+    fnoView = { open: false, roster: null, booking: '', split: '', filter: 'all', reference: '', ask: null,
+      busy: false, note: '', noteKey: '', failed: false, undo: null, retry: null };
+  }
+  fnoReset();
+  function fnoButton(action, label, cls, attrs) {
+    return '<button type="button" data-p="fno-' + action + '" class="' + cls + '"' + (attrs || '') + '>' + label + '</button>';
+  }
+  function fnoAttrs(key, fid) { return ' data-k="' + esc(key || '') + '" data-f="' + esc(fid || '') + '"'; }
+  function fnoAmount(amount, plain) {
+    var text = amount && fnoAmt(amount, plain);
+    if (!text) return 'Amount to come';
+    if (!amount.read || amount.n !== 1 || !/s$/.test(amount.u)) return text;
+    var u = amount.u, singular = { loaves: 'loaf', boxes: 'box', batches: 'batch', bunches: 'bunch' };
+    return text.endsWith(' ' + u) ? '1 ' + (singular[u] || u.slice(0, -1)) : text;
+  }
+  function fnoCount(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
+  function fnoFeedback() {
+    var v = fnoView;
+    if (!v.note) return '';
+    return '<div class="fno-feedback' + (v.failed ? ' is-error' : '') + '" role="' + (v.failed ? 'alert' : 'status') + '">' + esc(v.note) +
+      (v.retry && !v.busy && canBrowse() ? fnoButton('retry-change', 'Retry remaining bookings', 'fno-link') : '') +
+      (v.undo && !v.busy && canBrowse() ? fnoButton('undo', 'Undo', 'fno-link') : '') + '</div>';
+  }
+  function fnoTick(e, fid, who) {
+    var p = fid ? e.progress.per[fid] : e.progress, done = !p.remaining, part = !done && !!p.saved;
+    var what = e.name + ', ' + fnoAmount(p.remaining || p.required) + (who ? ', for ' + who : ', across the function order');
+    if (!canBrowse()) return '';
+    return fnoButton('buy', done ? TICK : part ? '<span aria-hidden="true">−</span>' : BOX, 'fno-tick',
+      fnoAttrs(e.key, fid) + ' aria-pressed="' + (part ? 'mixed' : done) + '" aria-label="' + esc((done ? 'Undo ordered ' : 'Mark ordered ') + what) + '"' + (fnoView.busy || !canW() ? ' disabled' : ''));
+  }
+  function fnoBookingName(f) { return f.name + ' · ' + dayShort(f.date); }
+  function fnoConfirmItem(e) {
+    var ask = fnoView.ask;
+    if (!ask || ask.key !== e.key) return '';
+    return '<div class="fno-confirm"><p>Check the quantity of ' + esc(e.name) + ' for ' + esc(ask.scope) + ' with the supplier.</p>' +
+      fnoButton('check', 'I’ve checked and ordered it', 'btn dark', fnoAttrs(e.key, ask.fid)) + fnoButton('back', 'Back', 'btn') + '</div>';
+  }
+  function fnoIngredient(e, group) {
+    var p = e.progress, done = !p.remaining, partial = !done && !!p.saved, amount = fnoAmount(p.remaining || p.required);
+    var open = fnoView.split === e.key, forIt = group.filter(function (g) { return !!e.per[g.f.id]; });
+    var split = open ? '<ul class="fno-allocations" aria-label="Quantity by booking">' + forIt.map(function (g) {
+      var share = p.per[g.f.id], detail = e.per[g.f.id], named = fnoBookingName(g.f);
+      var plats = (detail.plats || []).map(function (pair) { return pair[0] + ' ' + pair[1]; }).join(', ');
+      var booked = fnoAmount(share.required), rest = share.remaining && share.saved ? fnoAmount(share.remaining) + ' still to order' : '';
+      return '<li><div><b>' + esc(named) + '</b><small>' + esc(plats) + '</small></div><span>' + esc(booked) +
+        '<small>' + esc(!share.remaining ? 'Ordered' : rest || 'To order') + '</small></span>' + fnoTick(e, g.f.id, named) + '</li>';
+    }).join('') + '</ul>' : '';
+    var leftN = forIt.filter(function (g) { return !!p.per[g.f.id].remaining; }).length, separate = fnoAsked(e.name);
+    var state = done ? 'Ordered' : partial ? 'Still to order for ' + fnoCount(leftN, 'function') : forIt.length > 1 ? 'For ' + fnoCount(forIt.length, 'function') : '';
+    return '<li class="fno-item' + (done ? ' is-ordered' : '') + '" data-k="' + esc(e.key) + '"><div class="fno-line">' +
+      fnoTick(e, '', '') + fnoButton('split', esc(e.name) + ' <span aria-hidden="true">' + (open ? '▴' : '▾') + '</span>', 'fno-name',
+      fnoAttrs(e.key) + ' aria-expanded="' + open + '" aria-label="' + esc((open ? 'Hide' : 'Show') + ' quantities for ' + e.name) + '"') +
+      '<span class="fno-amount">' + esc(amount) + (state ? '<small>' + esc(state) + '</small>' : '') + '</span></div>' + split +
+      (separate.length ? '<p class="fno-small"><b>Also on the list:</b> ' + esc(separate.join(', ')) + '. Counted separately.</p>' : '') +
+      (p.surplus ? '<p class="fno-small">Check possible excess with the supplier: ' + esc(fnoAmount(p.surplus)) + '.</p>' : '') +
+      fnoConfirmItem(e) + (fnoView.noteKey === e.key ? fnoFeedback() : '') + '</li>';
+  }
+  function fnoReference(kind, title, items) {
+    if (!items.length) return '';
+    var open = fnoView.reference === kind;
+    return '<div class="fno-reference">' + fnoButton('reference', esc(title + ' (' + items.length + ')') + (open ? ' ▴' : ' ▾'), 'fno-link',
+      ' data-v="' + kind + '" aria-expanded="' + open + '"') + (open ? '<ul>' + items.map(function (e) {
+        var asked = fnoAsked(e.name);
+        return '<li>' + esc(e.name) + ' <b>' + esc(fnoAmount(e, true)) + '</b>' + (asked.length ? '<small>Also on the list: ' + esc(asked.join(', ')) + '</small>' : '') + '</li>';
+      }).join('') + '</ul>' : '') + '</div>';
+  }
+  function fnoRoster(group, model) {
+    var open = fnoView.roster == null ? window.matchMedia('(min-width: 1100px)').matches : fnoView.roster;
+    return '<div class="fno-roster">' + fnoButton('roster', 'Bookings in this order (' + group.length + ') ' + (open ? '▴' : '▾'), 'fno-link', ' aria-expanded="' + open + '"') +
+      (open ? '<ul>' + group.map(function (g) {
+        var f = g.f, show = fnoView.booking === f.id, ready = model.status === 'ready', due = f.od < dayNow() ? 'Overdue' : 'Due today';
+        var covered = model.buy.filter(function (e) { return e.per[f.id]; }), left = covered.filter(function (e) { return e.progress.per[f.id].remaining; });
+        var label = due;
+        if (ready && !left.length && g.lines.every(function (x) { return x.ordered; })) label = 'Ordered';
+        else if (fnoCanConfirm(g, model)) label = 'Check booking stock';
+        else if ((g.x.root || g.x.id) !== ('fn-' + f.id).slice(0, 120)) label = 'Changed · ' + due;
+        return '<li>' + fnoButton('booking', '<span><b>' + esc(f.name) + '</b><small>' + esc(dayShort(f.date)) + '</small></span><span>' + esc(label) + ' ' + (show ? '▴' : '▾') + '</span>',
+          'fno-booking', ' data-f="' + esc(f.id) + '" aria-expanded="' + show + '"') +
+          (show ? '<p class="fno-small">' + esc((f.lines || []).map(function (l) { return l.qty + ' ' + l.name; }).join(', ')) + '</p>' +
+          (canBrowse() ? '<p class="fno-small">Order due ' + esc(dayShort(f.od)) + '.</p>' : '') + fnoRootActions(g, model) : '') + '</li>';
+      }).join('') + '</ul>' : '') + '</div>';
+  }
+  function fnoScope(group, fid, items) {
+    var targets = group.filter(function (g) {
+      if (fid) return g.f.id === fid;
+      return items.some(function (e) { var share = e.progress.per[g.f.id]; return share && share.remaining; });
+    });
+    if (targets.length === 1) return fnoBookingName(targets[0].f);
+    return targets.length ? (targets.length === group.length ? 'all ' : '') + fnoCount(targets.length, 'function') : '';
+  }
+  function fnoSig(group, items) {
+    return JSON.stringify([group.map(function (g) { return [g.f.id, g.f.v, g.x.id, g.x.ordered]; }),
+      items.map(function (e) { return [e.key, e.progress.per]; })]);
+  }
+  function fnoPurchaseList(group, m, left) {
+    var v = fnoView, done = m.buy.length - left.length;
+    var filters = [['all', 'All', m.buy.length], ['open', 'To order', left.length], ['done', 'Ordered', done]];
+    var visible = m.buy.filter(function (e) { return v.filter === 'all' || (v.filter === 'open' ? !!e.progress.remaining : !e.progress.remaining) || e.key === v.noteKey; });
+    var out = '<div class="fno-purchases"><div class="fno-filters" role="group" aria-label="Filter ingredients">' + filters.map(function (t) {
+      return fnoButton('filter', t[1] + ' ' + t[2], 'chip', ' data-v="' + t[0] + '" aria-pressed="' + (v.filter === t[0]) + '"');
+    }).join('') + '</div><ul class="fno-buy-list">' + visible.map(function (e) { return fnoIngredient(e, group); }).join('') + '</ul>' +
+      (!visible.length ? '<p class="hint">' + (v.filter === 'done' ? 'No ingredients marked ordered yet.' : m.missing.length ? 'Check the platters with an unavailable ingredient list.' : 'No ingredients left to order.') + '</p>' : '') +
+      fnoReference('check', 'Check you have', m.check) + fnoReference('made', 'Made in the kitchen', m.made);
+    if (left.length && canBrowse() && v.filter !== 'done') {
+      var unknown = left.filter(function (e) { return !fnoAmt(e.progress.remaining); }).map(function (e) { return e.name; });
+      out += '<div class="fno-bulk">' + (v.ask && v.ask.key === '' ? '<div class="fno-confirm"><p>Mark the remaining ' + fnoCount(left.length, 'ingredient') + ' ordered for ' + esc(fnoScope(group, '', left)) + '?' +
+        (unknown.length ? ' Confirm the quantities for ' + esc(unknown.join(', ')) + ' with the supplier first.' : '') + '</p>' + fnoButton('confirm', 'Mark ' + left.length + ' ordered', 'btn dark') + fnoButton('back', 'Keep checking', 'btn') + '</div>' :
+        fnoButton('bulk', 'Mark remaining ingredients ordered', 'btn', v.busy || !canW() ? ' disabled' : '')) + '</div>';
+    }
+    return out + '</div>';
+  }
+  function fnoHTML(group, model) {
+    if (!group.length) return '';
+    var v = fnoView, ready = model.status === 'ready', left = ready ? model.buy.filter(function (e) { return e.progress.remaining; }) : [];
+    var done = model.buy.length - left.length, partial = left.filter(function (e) { return !!e.progress.saved; }).length;
+    var late = group.filter(function (g) { return g.f.od < dayNow() && (!g.x.ordered || left.some(function (e) { var share = e.progress.per[g.f.id]; return share && share.remaining; })); });
+    fnoScreen = { group: group, model: model };
+    if (v.ask && (!ready || v.ask.sig !== fnoSig(group, model.buy))) { v.ask = null; v.noteKey = ''; v.note = 'The function order changed. Check the quantities again.'; v.undo = null; v.retry = null; }
+    var tally = ready ? (left.length ? fnoCount(left.length, 'ingredient') + ' still to order' : model.buy.length ? 'All listed ingredients ordered' : 'No listed ingredients to buy') : 'Checking ordering progress';
+    var waiting = model.status === 'loading' ? 'Loading ordering progress…' : model.status === 'offline' ? 'No signal. Ordering progress is unavailable.' : 'Could not load ordering progress.';
+    var note = model.missing.length ? '<p class="fno-small"><b>Ingredient list unavailable:</b> ' + esc(model.missing.join(', ')) + '. Check what these platters need by hand.</p>' : '';
+    note += (model.review || []).map(function (text) { return '<p class="fno-small">' + esc(text) + '</p>'; }).join('');
+    var out = '<section class="fno-order" aria-label="Function order"><div class="fno-layout"><div class="fno-head"><div class="fno-headline"><div><h3>Function order</h3><p>' +
+      esc(fnoCount(group.length, 'function') + ' · ' + tally + (partial ? ' · ' + partial + ' partly ordered' : '')) + '</p></div>' +
+      (ready ? '<span class="fno-count">' + done + ' / ' + model.buy.length + '<small>ordered</small></span>' : '') + '</div>' +
+      (ready && model.buy.length ? '<progress class="fno-progress" aria-label="Ingredients ordered" max="' + model.buy.length + '" value="' + done + '"></progress>' : '') +
+      '<div class="fno-controls">' + (late.length ? '<span class="fno-deadline"><b>' + late.length + ' overdue</b> ' + esc(late.map(function (g) {
+        return (canBrowse() ? 'Order due ' + dayShort(g.f.od) + ' · ' : '') + fnoBookingName(g.f);
+      }).join(', ')) + '</span>' : '') +
+      (ready ? fnoButton('fold', (v.open ? 'Hide ingredients' : 'View ' + fnoCount(model.buy.length, 'ingredient')) + (v.open ? ' ▴' : ' ▾'), 'btn', ' aria-expanded="' + v.open + '" aria-controls="fno-purchase-list"') :
+        '<p class="hint" role="status">' + waiting + (model.status === 'loading' ? '' : ' ' + fnoButton('retry', 'Try again', 'fno-link')) + '</p>') + '</div>' + note +
+      ((!v.noteKey || !v.open || !ready || !model.buy.some(function (e) { return e.key === v.noteKey; })) ? fnoFeedback() : '') + '</div>' + fnoRoster(group, model) +
+      '<div id="fno-purchase-list">' + (ready && v.open ? fnoPurchaseList(group, model, left) : '') + '</div></div></section>';
+    return out;
+  }
+  function fnoDrawFocus(action, key, fid, value) {
+    draw();
+    if (!S.root) return;
+    var node = Array.from(S.root.querySelectorAll('[data-p="fno-' + action + '"]')).find(function (el) {
+      return (!key || el.getAttribute('data-k') === key) && (!fid || el.getAttribute('data-f') === fid) && (!value || el.getAttribute('data-v') === value) && !el.disabled;
+    });
+    if (node) node.focus({ preventScroll: true });
+  }
+  function fnoSave(v, key, job, message) {
+    var previous = v.retry && { undo: v.undo, retry: v.retry };
+    v.busy = true; v.undo = null; v.retry = null; v.ask = null; v.failed = false; v.noteKey = key; v.note = 'Saving ' + message.label + '…';
+    draw();
+    Promise.resolve().then(job).then(function (undo) {
+      if (fnoView !== v) return;
+      v.busy = false; v.note = message.ok; v.undo = typeof undo === 'function' ? undo : null;
+      draw();
+    }, function (err) {
+      if (fnoView !== v) return;
+      v.busy = false; v.failed = true;
+      if (err && err.code === 'partial-order') {
+        v.note = message.label + ': saved for ' + fnoCount(err.completed, 'booking') + '. ' + fnoCount(err.remaining, 'booking') + ' still to save.';
+        var stale = err.cause && err.cause.code === 'failed-precondition';
+        if (stale) v.note += ' A booking changed. Check the latest quantities before recording the rest.';
+        v.undo = err.undo;
+        v.retry = stale ? null : { job: err.retry, message: message };
+      } else {
+        if (previous) { v.undo = previous.undo; v.retry = err && err.code === 'failed-precondition' ? null : previous.retry; }
+        v.note = err && err.code === 'failed-precondition' ? 'The function order changed on another device. Check the latest quantities and try again.' :
+          'Could not save ' + message.label + '. Check the signal and latest quantities, then try again.';
+      }
+      draw();
+    });
+  }
+  function fnoAction(action, el) {
+    var v = fnoView, screen = fnoScreen;
+    if (!screen || S.name !== 'orders') return;
+    var key = el.getAttribute('data-k') || '', fid = el.getAttribute('data-f') || '', value = el.getAttribute('data-v') || '';
+    var m = screen.model, group = screen.group, item = key && m.buy.find(function (e) { return e.key === key; }), cmd = action.slice(4);
+    if (cmd === 'retry') { fnbRetry(); return; }
+    if (cmd === 'booking') v.booking = v.booking === fid ? '' : fid;
+    else if (cmd === 'roster') v.roster = el.getAttribute('aria-expanded') !== 'true';
+    else if (cmd === 'fold') v.open = !v.open;
+    else if (cmd === 'split' && item) v.split = v.split === key ? '' : key;
+    else if (cmd === 'reference') v.reference = v.reference === value ? '' : value;
+    else if (cmd === 'filter') v.filter = value;
+    else if (cmd === 'back') { var old = v.ask; v.ask = null; fnoDrawFocus(old && old.key ? 'buy' : 'bulk', old && old.key, old && old.fid); return; }
+    else {
+      if (v.busy || !canBrowse() || !canW() || m.status !== 'ready') return;
+      var scope = fnoScope(group, fid, item ? [item] : m.buy), label = item ? item.name : 'the function order', ask = v.ask;
+      if (cmd === 'retry-change' && v.retry) { fnoSave(v, v.noteKey, v.retry.job, v.retry.message); return; }
+      if (cmd === 'undo' && v.undo) { fnoSave(v, v.noteKey, v.undo, { label: 'Undo', ok: 'Last order change undone.' }); return; }
+      var progress = item && (fid ? item.progress.per[fid] : item.progress);
+      if ((cmd === 'buy' || cmd === 'check') && (!progress || !progress.required)) return;
+      if (cmd === 'bulk' || (cmd === 'buy' && progress.remaining && !fnoAmt(progress.remaining))) {
+        v.ask = { key: key, fid: fid, scope: scope, sig: fnoSig(group, m.buy) };
+        fnoDrawFocus(key ? 'check' : 'confirm', key, fid); return;
+      }
+      if ((cmd === 'check' || cmd === 'confirm') && (!ask || ask.key !== key || ask.fid !== fid || ask.sig !== fnoSig(group, m.buy))) return;
+      if (cmd !== 'buy' && cmd !== 'check' && cmd !== 'confirm') return;
+      var on = !item || !!progress.remaining, amount = item ? fnoAmount(progress.remaining || progress.required) : '';
+      fnoSave(v, key, function () { return fnoCommit(key, fid, on); }, {
+        label: label, ok: item ? label + ', ' + amount + (on ? ' marked ordered.' : ' back on the order list.') : 'Remaining ingredients marked ordered.'
+      });
+      return;
+    }
+    v.ask = null;
+    if (!v.busy && !v.retry && cmd === 'filter') { v.undo = null; v.noteKey = ''; v.note = ''; }
+    fnoDrawFocus(cmd, key, fid, value);
+  }
+  function fnoModel(selection) {
+    var M = window.LK_FN.M, needs = fnoNeeds(selection.group);
+    var model = { status: selection.status, buy: [], check: [], made: [], missing: needs.missing, review: [] };
+    needs.items.forEach(function (item) {
+      if (item.kind !== 'order') { model[item.kind].push(item); return; }
+      item.key = M.purchaseKey(item);
+      var saved = Object.create(null);
+      selection.group.forEach(function (g) {
+        if (g.record && g.record.coverage[item.key]) saved[g.f.id] = g.record.coverage[item.key];
+      });
+      item.progress = M.purchaseCoverage(item, saved);
+      model.buy.push(item);
+    });
+    selection.group.forEach(function (g) {
+      if (!g.record) return;
+      if ((g.x.root || g.x.id) !== ('fn-' + g.f.id).slice(0, 120)) model.review.push(g.f.name + ', ' + M.dayName(g.f.date) + ': booking changed. Check the order.');
+      Object.keys(g.record.coverage).forEach(function (key) {
+        var saved = g.record.coverage[key];
+        if (!saved || typeof saved.name !== 'string' || model.buy.some(function (i) { return i.key === key && i.per[g.f.id]; })) return;
+        model.review.push(g.f.name + ', ' + M.dayName(g.f.date) + ': ' + saved.name + (fnoAmt(saved) ? ' (' + fnoAmt(saved) + ')' : '') + ' was ordered and is no longer on this booking. Check the stock.');
+      });
+    });
+    return model;
+  }
+  function fnoCanConfirm(g, model) {
+    if (!g.record || model.status !== 'ready' || !g.lines.some(function (x) { return !x.ordered; })) return false;
+    return !model.buy.some(function (e) {
+      var share = e.progress.per[g.f.id];
+      return share && share.remaining;
+    });
+  }
+  function fnoRootActions(g, model) {
+    var x = g.x;
+    var manual = canBrowse() && canW() && fnoCanConfirm(g, model);
+    return (manual ? fnoButton('manual-check', 'Confirm booking stock checked', 'p-x', ' data-f="' + esc(g.f.id) + '"' + (fnoView.busy ? ' disabled' : '')) : '') +
+      (canBrowse() && can('del') && !x.ordered ? '<button type="button" class="p-x lk-del" data-p="odel" data-id="' + esc(x.id) + '" data-d="' + esc(x.date) + '" aria-label="' + esc('Remove ' + x.text) + '">Remove</button>' : '') +
+      (!x.ordered && (canBrowse() && can('del') || lineMenuOk(x, x.date)) ? moreBtn(x, lineMenuOk(x, x.date)) : '');
+  }
+  function fnoChange(g, coverage, complete) {
+    function expected(x) { return { date: x.date, id: x.id, root: x.root || '', ordered: !!x.ordered, text: x.text }; }
+    return { fid: g.f.id, rev: g.record.rev, bookingVersion: g.f.v, line: expected(g.x), lines: g.lines.map(expected), coverage: coverage, complete: complete };
+  }
+  function fnoSaveChanges(changes, previous) {
+    var prior = previous || [];
+    return fnbWrite(changes).then(function (inverse) {
+      return function () { return fnoSaveChanges(inverse.concat(prior)); };
+    }, function (err) {
+      var partial = err && err.code === 'partial-order';
+      if (!partial && !prior.length) throw err;
+      var done = (partial ? err.inverse : []).concat(prior), pending = partial ? err.pending : changes;
+      throw { code: 'partial-order', cause: partial ? err.cause : err, completed: done.length, remaining: pending.length,
+        retry: function () { return fnoSaveChanges(pending, done); },
+        undo: function () { return fnoSaveChanges(done); } };
+    });
+  }
+  function fnoManual(fid) {
+    var selection = fnoSelection(), g = selection.group.find(function (booking) { return booking.f.id === fid; });
+    if (!canBrowse() || !canW() || !g || !fnoCanConfirm(g, fnoModel(selection))) return Promise.reject({ code: 'failed-precondition' });
+    return fnoSaveChanges([fnoChange(g, g.record.coverage, true)]);
+  }
+  function fnoCommit(key, fid, on) {
+    var selection = fnoSelection();
+    if (!canBrowse() || !canW() || selection.status !== 'ready' || !selection.group.length) return Promise.reject({ code: 'unavailable' });
+    var M = window.LK_FN.M, model = fnoModel(selection), changes = [];
+    selection.group.forEach(function (g) {
+      if (fid && g.f.id !== fid || !g.record) return;
+      var coverage = Object.assign(Object.create(null), g.record.coverage), changed = false;
+      model.buy.forEach(function (e) {
+        if (key && e.key !== key) return;
+        var a = e.progress.per[g.f.id];
+        if (!a || !a.required || (on ? a.covered : !a.saved)) return;
+        if (on) coverage[e.key] = a.required; else delete coverage[e.key];
+        changed = true;
+      });
+      if (!changed) return;
+      var needs = fnoNeeds([g]);
+      var complete = !needs.missing.length && needs.items.filter(function (e) { return e.kind === 'order'; }).every(function (e) {
+        var old = {}; old[g.f.id] = coverage[M.purchaseKey(e)];
+        return M.purchaseCoverage(e, old).covered;
+      });
+      changes.push(fnoChange(g, coverage, complete));
+    });
+    if (!changes.length) return Promise.reject({ code: 'failed-precondition' });
+    return fnoSaveChanges(changes);
   }
   function ordRow(x) {
     if (x._leaving) return fnLeavingRow(x, x.date);
-    var canTick = canBrowse() && !x.deleted, keep = lineMenuOk(x, x.date), fr = fnOrdRoom(x), fo = fnOrdHTML(fr), fnf = fnoFn(x), fnh = fnf ? null : fnoHeld(x);
+    var canTick = canBrowse() && !x.deleted, keep = lineMenuOk(x, x.date), fr = fnOrdRoom(x), fo = fnOrdHTML(fr);
     // an ordered line keeps the ⋯'s room with nothing in it, so ticking Ordered moves no row
     var held = '<span class="nb-more nb-more-held' + (keep ? ' nb-more-fix' : '') + '" aria-hidden="true"></span>';
     var by = x._fnOff ? '<b class="nb-offw">' + esc('Not needed: ' + x._fnOff.name + ' all sent ' + clock(x._fnOff.at)) + '</b>' : x.ordered && x.orderedBy ? 'Ordered by ' + esc(x.orderedBy) + (x.orderedAt ? ' ' + clock(x.orderedAt) : '') : (x.rolled ? (x.origBy ? 'from ' + esc(x.origBy) : '') : x.addedBy ? esc(x.addedBy) + (canBrowse() && x.addedAt ? ' ' + clock(x.addedAt) : '') : '');
-    return '<li class="nb-row' + (x.ordered ? ' is-done' : '') + (x.deleted ? ' is-removed' : '') + (fnf || fnh ? ' fno-row' : '') + '" data-ln="' + esc(x.date + '/' + x.id) + '">' +
+    return '<li class="nb-row' + (x.ordered ? ' is-done' : '') + (x.deleted ? ' is-removed' : '') + '" data-ln="' + esc(x.date + '/' + x.id) + '">' +
       '<button type="button" class="nb-box" data-p="otick" data-id="' + esc(x.id) + '" data-d="' + esc(x.date) + '" aria-pressed="' + !!x.ordered + '" aria-label="' + esc('Ordered: ' + x.text) + '"' + (canTick ? '' : ' disabled') + '>' + (x.ordered ? TICK : BOX) + '</button>' +
       // a tap on the words ticks too, as on Prep since 5 Nov 2026 (head chef, 20 Nov 2026, the consistency sweep, step 3):
       // the same rights as the box (canTick), and onClick() leaves the Used in links and What it needs to their own taps
       '<span class="nb-main' + (canTick ? '" data-p="otick" data-id="' + esc(x.id) + '" data-d="' + esc(x.date) + '"' : '"') + '><span class="nb-t' + (canTick ? ' nb-tt' : '') + '"' + (x.orig ? ' title="' + esc('Corrected from: ' + x.orig) + '"' : '') + '>' + esc(x.text) + (x.qty ? ' <span class="nb-q">' + esc(x.qty) + '</span>' : '') + needTag(x) + fo.tag +
       // Not sent on the words' line, before Used in (a line of its own, .o-used), so its room never adds a line
-      (canBrowse() && rolledN(x) && !fr ? ' <span class="nb-roll" title="Not ordered yet, so it rolled over">Since ' + esc(dayShort(x.since || x.rolledFrom || x.date)) + '</span>' : '') + unsentMark(x) + justStamp(x.id) + (fnf || fnh ? '' : recipeChips(x)) + '</span>' +
-      fo.when + (fnf ? fnoHTML(x, fnf) : fnh ? fnoHTML(x, fnh, true) : '') + metaHTML([], by) + '</span>' +
+      (canBrowse() && rolledN(x) && !fr ? ' <span class="nb-roll" title="Not ordered yet, so it rolled over">Since ' + esc(dayShort(x.since || x.rolledFrom || x.date)) + '</span>' : '') + unsentMark(x) + justStamp(x.id) + recipeChips(x) + '</span>' +
+      fo.when + metaHTML([], by) + '</span>' +
       // Remove (or Put back) before the ⋯, as on Prep, Wastage and Transfers, so the last control on every list opens
       // the menu (consistency sweep, 19 Nov 2026, ORDE-3)
       (canBrowse() && can('del') && !x.deleted && !x.ordered ? '<button type="button" class="p-x lk-del" data-p="odel" data-id="' + esc(x.id) + '" data-d="' + esc(x.date) + '" aria-label="' + esc('Remove ' + x.text) + '">Remove</button>' : '') +
@@ -9277,7 +9754,10 @@ if (list.length) sg('oreg', 's');
     var br = canBrowse(), today = dayNow(), onToday = S.ordDate === today;
     if (!br && S.ordDate !== today) { S.ordDate = today; watchOrders(); }
     if (S.ordDate === today && S.ordState === 'ok') ordRoll();
-    var live = (S.ordLines || []).filter(function (x) { return !x.deleted; });
+    var selection = fnoSelection(), group = selection.group, groupedIds = new Set();
+    group.forEach(function (g) { g.lines.forEach(function (x) { groupedIds.add(x.id); }); });
+    var combined = group.length ? fnoHTML(group, fnoModel(selection)) : '';
+    var live = (S.ordLines || []).filter(function (x) { return !x.deleted && !groupedIds.has(x.id); });
     var nOrd = live.filter(function (x) { return x.ordered; }).length;
     fnOrdSeen = fnOrdSig();   // the function stock tags these rows are drawn with (the lk-fn listener above)
     /* on today's list, a line that was ticked as ordered stays for 10 minutes (so a mis-tap can be undone), then leaves the list. Other days show everything. */
@@ -9314,18 +9794,18 @@ if (list.length) sg('oreg', 's');
     var offO = S.ordState === 'offline' ? '<p class="nb-empty" role="status">' + OFF_LIST + '</p>' : '';
     var body =
       (S.ordState === 'error' ? readErr(pageErr(), 'orders') :
-        offO + (shown.length ? '<ul class="nb-rows' + (br && onToday ? ' o-requests' : '') + '">' + shown.slice().sort(br && onToday ? requestOrder : byAdded).map(ordRow).join('') + '</ul>' : (offO ? '' : live.length ? '<p class="nb-empty">Everything on this list has been ordered. See Ordered today below.</p>' : S.ordState === 'ok' ? '<p class="nb-empty">Nothing on the order list for ' + esc(dayName(S.ordDate).toLowerCase()) + ' yet.</p>' : inkWait('Loading the order list...', 'orders', 4))));
+        offO + (shown.length ? '<ul class="nb-rows' + (br && onToday ? ' o-requests' : '') + '">' + shown.slice().sort(br && onToday ? requestOrder : byAdded).map(ordRow).join('') + '</ul>' : (combined || offO ? '' : live.length ? '<p class="nb-empty">Everything on this list has been ordered. See Ordered today below.</p>' : S.ordState === 'ok' ? '<p class="nb-empty">Nothing on the order list for ' + esc(dayName(S.ordDate).toLowerCase()) + ' yet.</p>' : inkWait('Loading the order list...', 'orders', 4))));
     return whoTopHTML() + tabs +
       '<section class="nb-page o-page"><header class="nb-ph"><div><h2 class="nb-title" id="rtitle" tabindex="-1">Order list</h2><span class="nb-date">' + esc(longDate(S.ordDate)) + '</span></div>' +
       (S.ordState !== 'offline' && (S.ordState === 'ok' || live.length) ?
         (orderedBox && S.ordState === 'ok' ? '<button type="button" class="nb-prog nb-progbtn" data-p="o-done-jump" aria-controls="o-donebox" aria-label="' +
-          nOrd + ' of ' + live.length + ' ordered. Show Ordered today">' + nOrd + ' of ' + live.length + ' ordered</button>' :
-          '<div class="nb-prog">' + nOrd + ' of ' + live.length + ' ordered</div>') : '') +
+          nOrd + ' of ' + live.length + ' ordered. Show Ordered today">' + nOrd + ' of ' + live.length + (combined ? ' requests ordered' : ' ordered') + '</button>' :
+          (combined && !live.length ? '' : '<div class="nb-prog">' + nOrd + ' of ' + live.length + (combined ? ' requests ordered' : ' ordered') + '</div>')) : '') +
       (add ? dockBtn('nb-addline', 'o-write', 'Add request') : '') + '</header>' +
       (onToday ? cutOrdHTML() : '') + '<div class="o-work">' +
       (can('add') || S.ordDate !== today ? '' : '<p class="hint o-ro">You can read the order list but not write in it.</p>') +
       closeoutHTML(null, S.ordDate) +
-      '<div class="o-cols"><div class="nb-body o-main">' + body + removedBox + '</div>' + (orderedBox ? '<div class="o-ordered">' + orderedBox + '</div>' : '') + '</div></div></section>' +
+      '<div class="o-cols"><div class="nb-body o-main">' + body + (S.ordState === 'error' ? '' : combined) + removedBox + '</div>' + (orderedBox ? '<div class="o-ordered">' + orderedBox + '</div>' : '') + '</div></div></section>' +
       // the add form as a sheet (3 Nov 2026), like Add a line on the prep list
       (add && S.oLog ? '<div class="sheet-bg" data-p="o-log-close"></div><div class="sheet o-sheet" role="dialog" aria-modal="true" aria-labelledby="o-log-h"><div class="sheet-grip" aria-hidden="true"></div><h3 id="o-log-h">Add request</h3>' + add +
         (canBrowse() ? '' : '<p class="hint nb-who">Only the head chef or a sous chef ticks a line as ordered or removes it. Wrote the wrong thing? Undo it straight away, or ask them.</p>') + '<button type="button" class="btn sheet-x" data-p="o-log-close">Close</button></div>' : '');
@@ -14995,7 +15475,7 @@ if (list.length) sg('oreg', 's');
       // the words of an Orders line (the consistency sweep, step 3, 20 Nov 2026): the line's box says which way the tick
       // goes, and a tap on a link, a button or the open What it needs inside the words keeps its own job
       var obx = el.classList.contains('nb-main') ? el.parentNode.querySelector('.nb-box[data-p="otick"]') : el;
-      if (el !== obx && (!obx || obx.disabled || e.target.closest('a, button, .o-used, .fno-box'))) return;
+      if (el !== obx && (!obx || obx.disabled || e.target.closest('a, button, .o-used'))) return;
       tickOrderLine(el.getAttribute('data-d'), id, obx.getAttribute('aria-pressed') !== 'true'); return;
     }
     if (a === 'odel') { removeOrderLine(el.getAttribute('data-d'), id); return; }
@@ -15044,8 +15524,12 @@ if (list.length) sg('oreg', 's');
     if (a === 'fnneed') { fnNeedAdd(i); return; }
     if (a === 'fnneed-hide') { fnNeedHide(i); return; }
     if (a === 'fnneed-fold') { S.fnnOpen = !S.fnnOpen; draw(); focusSel('[data-p="fnneed-fold"]'); return; }
-    // What it needs on a function's order line: one open at a time, in memory; the focus stays on the same button
-    if (a === 'fno-fold') { S.fnoOpen = S.fnoOpen === id ? '' : id; draw(); focusSel('[data-p="fno-fold"][data-id="' + CSS.escape(id) + '"]'); return; }
+    if (a === 'fno-manual-check') {
+      if (fnoView.busy || !canBrowse() || !canW()) return;
+      var checkFid = el.getAttribute('data-f');
+      fnoSave(fnoView, '', function () { return fnoManual(checkFid); }, { label: 'booking stock check', ok: 'Booking stock marked checked.' }); return;
+    }
+    if (a.indexOf('fno-') === 0) { fnoAction(a, el); return; }
     if (a === 'heat') { S.heat = el.getAttribute('data-v'); draw(); return; }
     if (a === 'calm') { S.calM = el.getAttribute('data-v'); draw(); return; }
     if (a === 'jump') { adminJumpTo(el.getAttribute('data-v')); return; }

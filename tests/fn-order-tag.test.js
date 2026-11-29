@@ -1,4 +1,4 @@
-// Functions ahead of time, step 3 (head chef, 10 Nov 2026, docs/function-ahead-options/brief.md, Chosen): a confirmed
+// Fallback stock lines, from Functions ahead of time, step 3 (head chef, 10 Nov 2026, docs/function-ahead-options/brief.md, Chosen): a confirmed
 // function's own stock line on today's order list says Order today on its order day and Not ordered yet after it, with
 // "For <day> · order day was <day>" under its words, until someone ticks it. It comes from the functions every phone
 // already holds: no read, no write. A function not held (not loaded, removed, cancelled, past) gives no tag, and the
@@ -32,10 +32,12 @@ const PATEL = fn({ name: 'Patel lunch', date: plus(5), od: plus(-1), x: { status
 const BROWN = fn({ name: 'Brown christening', date: plus(5), od: plus(-1) });       // removed: not in the list
 const TRAP = fn({ name: P, date: plus(6), od: plus(-1) });
 const FNS = { smith: SMITH, jones: JONES, lee: LEE, patel: PATEL, trap: TRAP };
-// order lines as js/functions.js writes them (orderOps()) and as the order rollover copies them (ordRoll(): no fn)
-const stock = (f, id, pre, more) => Object.assign({}, M.orderBody(f, id, pre), { deleted: false, ordered: false, addedBy: 'Bo', addedById: 'bo', addedAt: L.NOW - 5 * 3600000 }, more || {});
+// A reminder left from before the quantity changed stays a normal row with its original facts and tag.
+// Matching reminders are covered together by fn-order-needs.test.js. A rollover has no fn field.
+const beforeEdit = f => ({ ...f, lines: f.lines.map(l => ({ ...l, qty: 5, u: M.toU([5]) })) });
+const stock = (f, id, pre, more) => Object.assign({}, M.orderBody(beforeEdit(f), id, pre), { deleted: false, ordered: false, addedBy: 'Bo', addedById: 'bo', addedAt: L.NOW - 5 * 3600000 }, more || {});
 const rolled = (f, id, from, more) => {
-  const b = M.orderBody(f, id);
+  const b = M.orderBody(beforeEdit(f), id);
   return Object.assign({ text: b.text, qty: b.qty, need: '', recipes: b.recipes, addedBy: 'Rolled over', addedById: '', addedAt: L.NOW - 4 * 3600000, ordered: false, deleted: false,
     rolled: 1, root: 'fn-' + id, from: 'fn-' + id, rolledFrom: from, origBy: 'Bo', origAt: L.NOW - 3 * 86400000, ahead: false, since: from }, more || {});
 };

@@ -340,27 +340,41 @@
      on the card, added up in n. A range ("6-8ea") is not read: n adds up its top and lo its bottom, so "36 to 48" can
      be said; anything else ("handful") is neither, amount to come, never a guess. missing: platters with no card. */
   function platterNeeds(entries, recipeOf, A, keyOf, stock) {
-    var items = {}, order = [], missing = [], st = stock || [];
+    var items = Object.create(null), order = [], missing = [], st = stock || [];
     function range(q) {
-      var m = String(q == null ? '' : q).trim().match(/^(\d+(?:[.,]\d+)?)\s*(?:-|to)\s*(.+)$/i), hi = m && A.parse(m[2]), lo = m && A.parse(m[1]);
-      return hi && lo && !lo.u && lo.n < hi.n ? { lo: lo.n, n: hi.n, u: hi.u } : null;
+      var m = String(q == null ? '' : q).trim().match(/^(.+?)\s*(?:-|\u2013|\u2014|to)\s*(.+)$/i);
+      var hi = m && A.parse(m[2]), lo = m && A.parse(m[1]);
+      return hi && lo && (!lo.u || !hi.u || lo.u === hi.u) && lo.n < hi.n ? { lo: lo.n, n: hi.n, u: hi.u || lo.u } : null;
+    }
+    // An exact amount and a range in the same unit can share an order row. An unreadable
+    // contribution keeps the sum unknown regardless of which platter was entered first.
+    function addAmount(sum, a, g, plat) {
+      if (!a && !g) { sum.read = false; sum.ranged = false; return; }
+      if (g && sum.read) { sum.read = false; sum.ranged = true; }
+      sum.n += (a || g).n * plat;
+      sum.lo += (a ? a.n : g.lo) * plat;
     }
     (entries || []).forEach(function (en) {
-      var plat = +en.n, r = en && recipeOf(en.rid);
-      if (!(plat > 0)) return;
-      if (!r) { if (missing.indexOf(en.pname || en.rid) < 0) missing.push(en.pname || en.rid); return; }
+      if (!en || !(+en.n > 0)) return;
+      var plat = +en.n, r = recipeOf(en.rid);
+      if (!r || !Array.isArray(r.ingredients) || !r.ingredients.some(function (i) { return i && String(i.name || '').trim(); })) {
+        if (missing.indexOf(en.pname || en.rid) < 0) missing.push(en.pname || en.rid);
+        return;
+      }
       (r.ingredients || []).forEach(function (i) {
-        if (!i || !i.name) return;
-        var a = A.parse(i.q), g = a ? null : range(i.q), k = keyOf(i.name, a), e = items[k];
+        if (!i || !String(i.name || '').trim()) return;
+        var a = A.parse(i.q);
+        if (a && !(a.n > 0)) a = null;
+        var g = a ? null : range(i.q), k = keyOf(i.name, a, g), e = items[k];
         if (!e) {
           e = items[k] = { k: k, name: i.name, link: i.link || '', kind: i.link ? 'made' : st.indexOf(String(i.name).toLowerCase()) >= 0 ? 'check' : 'order',
-            u: a ? a.u : g ? g.u : '', n: 0, lo: 0, read: !!a, ranged: !!g, plat: 0, fns: {}, fids: {}, per: {} };
+            u: a ? a.u : g ? g.u : '', n: 0, lo: 0, read: true, ranged: false, plat: 0, fns: Object.create(null), fids: Object.create(null), per: Object.create(null) };
           order.push(e);
         }
-        if (!g) e.ranged = false;
-        var p = e.per[en.fid || ''] = e.per[en.fid || ''] || { name: en.name || 'Function', n: 0, lo: 0, plats: [] };
-        if (a) { e.n += a.n * plat; p.n += a.n * plat; }
-        if (g) { e.n += g.n * plat; e.lo += g.lo * plat; p.n += g.n * plat; p.lo += g.lo * plat; }
+        var p = e.per[en.fid || ''] = e.per[en.fid || ''] || { name: en.name || 'Function', n: 0, lo: 0, read: true, ranged: false, plats: [] };
+        addAmount(e, a, g, plat);
+        addAmount(p, a, g, plat);
+        if (!a && !g) (p.unknown || (p.unknown = [])).push([en.rid, plat, String(i.q || '').trim()]);
         e.plat += plat;
         p.plats.push([plat, en.pname || '']);
         var fname = en.name || 'Function';
@@ -371,8 +385,84 @@
     order.forEach(function (e) { if (!e.ranged) e.lo = 0; });
     return { items: order, missing: missing };
   }
+  // Orders' normalised ingredient key already contains the unit (or ? for an unmeasured
+  // amount). Encode field-path punctuation so marks for different goods stay independent.
+  function purchaseKey(item) {
+    return 'i_' + encodeURIComponent(item.k).replace(/[.!'()*~]/g, function (c) { return '%' + c.charCodeAt(0).toString(16).toUpperCase(); });
+  }
+  function purchaseAmount(name, unit, low, high, signature) {
+    var lo = Math.round(low * 1000) / 1000, n = Math.round(high * 1000) / 1000;
+    return { name: name, u: unit, read: !signature && lo === n, ranged: !signature && lo < n, lo: lo, n: n, sig: signature || '' };
+  }
+  function purchaseRequirement(item, part) {
+    var name = String(item.name || '').trim().slice(0, 160), unit = item.u || '';
+    var read = part.read == null ? item.read : part.read, ranged = part.ranged == null ? item.ranged : part.ranged;
+    if (read || ranged) return purchaseAmount(name, unit, ranged ? part.lo : part.n, part.n);
+    // Only this ingredient on this booking invalidates its acknowledgement. Reordering or
+    // renaming platters, or editing a different ingredient, preserves the kitchen's tick.
+    var sources = (part.unknown || part.plats || []).map(function (s) { return JSON.stringify(s); }).sort();
+    var text = JSON.stringify([sources, part.lo, part.n]), h1 = 5381, h2 = 2166136261;
+    for (var i = 0; i < text.length; i++) {
+      h1 = ((h1 * 33) ^ text.charCodeAt(i)) >>> 0;
+      h2 = Math.imul(h2 ^ text.charCodeAt(i), 16777619) >>> 0;
+    }
+    return purchaseAmount(name, unit, 0, 0, h1.toString(36) + '-' + h2.toString(36));
+  }
+  function purchaseSaved(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length !== 7 ||
+        typeof value.name !== 'string' || !value.name.trim() || value.name.length > 160 ||
+        typeof value.u !== 'string' || value.u.length > 40 || typeof value.sig !== 'string' || value.sig.length > 24 ||
+        !Number.isFinite(value.lo) || !Number.isFinite(value.n) || value.lo < 0 || value.lo > value.n || value.n > Number.MAX_SAFE_INTEGER / 1000) return null;
+    if (value.lo !== Math.round(value.lo * 1000) / 1000 || value.n !== Math.round(value.n * 1000) / 1000) return null;
+    if (value.read === true && value.ranged === false && value.lo === value.n && value.n > 0 && !value.sig ||
+        value.read === false && value.ranged === true && value.lo > 0 && value.lo < value.n && !value.sig ||
+        value.read === false && value.ranged === false && value.n === 0 && /^[a-z0-9]+-[a-z0-9]+$/.test(value.sig)) {
+      return purchaseAmount(value.name, value.u, value.lo, value.n, value.sig);
+    }
+    return null;
+  }
+  function purchaseSum(a, b) {
+    if (!a || !b) return a || b;
+    if (a.sig || b.sig || a.u !== b.u) return purchaseAmount(a.name, a.u === b.u ? a.u : '', 0, 0, 'unknown');
+    return purchaseAmount(a.name, a.u, a.lo + b.lo, a.n + b.n);
+  }
+  // For a previously acknowledged range the exact purchase is unknown. If its requirement
+  // changes, the most still needed subtracts the smallest recorded purchase, and vice versa.
+  function purchaseDifference(a, b) {
+    var high = Math.max(0, a.n - b.lo), low = Math.max(0, a.lo - b.n);
+    return Math.round(high * 1000) > 0 ? purchaseAmount(a.name, a.u, low, high) : null;
+  }
+  function purchaseCoverage(item, savedByFid) {
+    var parts = item.per || {}, marks = savedByFid || {}, per = Object.create(null);
+    var total = { required: null, saved: null, remaining: null, covered: true, surplus: null, per: per };
+    var ids = new Set(Object.keys(parts).concat(Object.keys(marks)));
+    ids.forEach(function (fid) {
+      var part = Object.prototype.hasOwnProperty.call(parts, fid) ? parts[fid] : null;
+      var required = part ? purchaseRequirement(item, part) : null;
+      var saved = Object.prototype.hasOwnProperty.call(marks, fid) ? purchaseSaved(marks[fid]) : null;
+      if (!required && !saved) return;
+      var remaining = required, surplus = required ? null : saved;
+      if (required && saved && required.u === saved.u) {
+        if (required.sig || saved.sig) {
+          if (required.sig && required.sig === saved.sig) remaining = null;
+        } else if (required.lo === saved.lo && required.n === saved.n) {
+          remaining = null;
+        } else {
+          remaining = purchaseDifference(required, saved);
+          surplus = purchaseDifference(saved, required);
+        }
+      }
+      per[fid] = { required: required, saved: saved, remaining: remaining, covered: !remaining, surplus: surplus };
+      total.required = purchaseSum(total.required, required);
+      total.saved = purchaseSum(total.saved, saved);
+      total.remaining = purchaseSum(total.remaining, remaining);
+      total.surplus = purchaseSum(total.surplus, surplus);
+      if (remaining) total.covered = false;
+    });
+    return total;
+  }
   var M = {
-    platterNeeds: platterNeeds,
+    platterNeeds: platterNeeds, purchaseKey: purchaseKey, purchaseSaved: purchaseSaved, purchaseCoverage: purchaseCoverage,
     MIN: MIN, HOUR: HOUR, DAY: DAY, MAX_LINES: MAX_LINES, SENT_EARLY: SENT_EARLY, roundSent: roundSent, allSentAt: allSentAt, lineOf: lineOf, lineOff: lineOff, MAX_ROUNDS: MAX_ROUNDS, MAX_QTY: MAX_QTY, MAX_PER: MAX_PER,
     kday: kday, kat: kat, kclock: kclock, dayStart: dayStart, addDays: addDays, isYmd: isYmd, hmMin: hmMin, dayName: dayName, when: when,
     even: even, toU: toU, fromU: fromU, sum: sum, roundTimes: roundTimes, windowOf: windowOf, derive: derive, counts: counts,
@@ -1591,6 +1681,8 @@
     var fs = api.fs(), ops = [], who = P().whoName() || 'Head chef', day = kday(now());
     function ref(d, suffix) { return fs.doc(api.db(), 'kitchens', api.pin(), 'orders', d, 'lines', ('fn-' + id + (suffix || '')).slice(0, 120)); }
     function line(g, pre) { return M.orderBody(g, id, pre); }
+    // A stock change can fall beyond the reminder's 120 characters and still leave its total unchanged.
+    function stockLines(g) { return JSON.stringify((g.lines || []).map(function (l) { return [l.rid, l.qty]; })); }
     if (undo && f.od && f.od < day) {
       // A past order was never removed by Cancel. Correct its cancellation notice instead of rewriting that history.
       var cancelledDay = kday(prev.canAt);
@@ -1601,7 +1693,7 @@
     var had = prev && prev.status === 'confirmed' && prev.od ? { day: prev.od, l: line(prev) } : null;
     var want = f.od ? { day: f.od, l: line(f) } : null;
     if (had && (!want || want.day !== had.day) && had.day >= day) ops.push(['set', ref(had.day), Object.assign({}, had.l, { deleted: true, deletedBy: who, deletedAt: t }), true]);
-    if (want && !(had && had.day === want.day && had.l.text === want.l.text && had.l.qty === want.l.qty)) {
+    if (want && !(had && had.day === want.day && had.l.text === want.l.text && had.l.qty === want.l.qty && stockLines(prev) === stockLines(f))) {
       var late = had && had.day < day;   // the first line is already in the past (maybe ordered): a new line today says what changed
       ops.push(['set', late ? ref(day, '-' + day.replace(/-/g, '')) : ref(want.day), Object.assign({}, late ? line(f, 'Function stock changed') : want.l, { deleted: false, addedBy: who, addedById: api.who(), addedAt: t }), true]);
     }

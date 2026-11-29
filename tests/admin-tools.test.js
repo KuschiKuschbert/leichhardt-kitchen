@@ -1,6 +1,7 @@
 // Moving to a new kitchen PIN, the backup file, sending missed recipe searches, and no learning writes from the phone.
 const L = require('./lib');
 const { isDeepStrictEqual } = require('node:util');
+const M = require('../js/functions');
 const { R, ok } = L.results();
 const today = L.ymd(new Date());
 const NEW = '4321';
@@ -25,6 +26,12 @@ const store = page => page.evaluate(() => window.__fake.dump());
   extra[fsKey(['deliveries', 'receipt-1'])] = { day: today, receivedAt: L.NOW - 60000, recordedAt: L.NOW, supplier: 'Test supplier', chilled: 0, frozen: -18.5, note: 'Sample goods', receivedBy: 'Ann', receivedById: 'ann', by: 'ann' };
   extra[fsKey(['notes', 'n1'])] = { text: 'Fryer oil change', tag: 'none', start: '2026-01-05', until: '2026-01-05', dows: [], removed: false, at: 1, upd: 1, by: 'sam' };
   extra[fsKey(['notes', 'n1', 'seen', today + '_ann'])] = { day: today, at: 1, by: 'ann' };
+  const booking = { name: 'Synthetic function', date: today, status: 'cancelled', v: 1, lines: [], rounds: [] };
+  extra[fsKey(['functions', 'booking'])] = { ...booking, effects: M.effects(booking, 'booking') };
+  const functionOrder = { by: 'sam', at: L.NOW - 1000, rev: 3, coverage: {
+    'i_partypies%7Cpieces': { name: 'Party pies', u: 'pieces', read: true, ranged: false, lo: 20, n: 20, sig: '' }
+  } };
+  extra[fsKey(['fnorders', 'booking'])] = functionOrder;
   extra[fsKey(['fnseen', 'smith_ann_week_1abc2'])] = { fid: 'smith', g: '1abc2', s: 'week', day: today, at: 1, by: 'ann' };
   extra[fsKey(['minutes', 'm1'])] = { no: 1, v: 2, status: 'published', date: today, att: [], acts: [], removed: false, at: 1, upd: 1 };
   extra[fsKey(['minutes', 'm1', 'hist', '1'])] = { no: 1, v: 1, status: 'published', date: today, att: [], acts: [], removed: false, at: 1, upd: 1 };
@@ -70,6 +77,7 @@ const store = page => page.evaluate(() => window.__fake.dump());
   ok(s[newKey(['references', 'ai-test'])].v === 2 && s[newKey(['references', 'ai-test', 'hist', '1'])].v === 1 && s[newKey(['training', 'ai-test', 'hist', '1'])].status === 'in-training' && !!s[newKey(['analysisDaily', 'g1_' + today])], 'move PIN: analysis, references, training and histories copied');
   ok(!!s[newKey(['notes', 'n1'])], 'move PIN: notes copied');
   ok(!!s[newKey(['notes', 'n1', 'seen', today + '_ann'])], 'move PIN: seen records copied');
+  ok(isDeepStrictEqual(s[newKey(['fnorders', 'booking'])], functionOrder), 'move PIN: a cancelled booking retains its ingredient quantities, recorder and original revision');
   ok((s[newKey(['fnseen', 'smith_ann_week_1abc2'])] || {}).by === 'ann', 'move PIN: who said Got it to a function copied as it is');
   ok(!!s[newKey(['minutes', 'm1'])], 'move PIN: minutes copied');
   ok(!!s[newKey(['minutes', 'm1', 'hist', '1'])], 'move PIN: earlier minutes versions copied');
@@ -105,6 +113,7 @@ const store = page => page.evaluate(() => window.__fake.dump());
   ok(bk.references[0].v === 2 && bk.referencesHist['ai-test'][0].v === 1 && bk.training[0].status === 'in-training' && bk.trainingHist['ai-test'][0].v === 1 && bk.analysisDaily[0].day === today, 'backup: analysis, references, training and histories preserved');
   ok(bk.notes.length === 1 && bk.notes[0].id === 'n1' && bk.notes[0].text === 'Fryer oil change', 'backup: shift pings included');
   ok((bk.notesSeen.n1 || []).some(x => x.id === today + '_ann' && x.by === 'ann'), 'backup: who has seen a note included');
+  ok(isDeepStrictEqual(bk.fnorders, [{ id: 'booking', ...functionOrder }]), 'backup: each booked ingredient quantity is included against its own booking id');
   ok((bk.fnseen || []).some(x => x.id === 'smith_ann_week_1abc2' && x.by === 'ann'), 'backup: who said Got it to a function included');
   ok(bk.minutes.length === 1 && bk.minutes[0].v === 2, 'backup: meeting minutes included');
   ok((bk.minutesHist.m1 || []).some(x => x.id === '1' && x.v === 1), 'backup: earlier versions of the minutes included');
@@ -122,7 +131,7 @@ const store = page => page.evaluate(() => window.__fake.dump());
   await p.context().close();
 
   // a part the published rules do not allow yet (summary, 22 Oct 2026) is left out and named, not the end of the backup
-  p = await L.open(b, '#/admin', { admin: true, wait: 1800, extra, denyReads: '/summary$|/cooling/recorded$' });
+  p = await L.open(b, '#/admin', { admin: true, wait: 1800, extra, denyReads: '/summary$|/cooling/recorded$|/fnorders$' });
   await L.adminTab(p, 'tools');
   await L.settle(p, 200);
   const dl2 = p.waitForEvent('download', { timeout: 15000 }).catch(() => null);
@@ -131,9 +140,10 @@ const store = page => page.evaluate(() => window.__fake.dump());
   ok(!!file2, 'backup with a refused part: the file still downloads');
   await L.waitFor(p, () => /Backup saved/.test(window.LK_PREP.state.toast || ''), null, 5000).catch(() => {});
   const msg2 = await p.evaluate(() => window.LK_PREP.state.toast || '');
-  ok(/Left out, the rules do not allow it yet: cooling recorded, summary\./.test(msg2), 'backup with refused parts: the message names cooling recorded and summary (' + msg2.slice(-100) + ')');
+  ok(/Left out, the rules do not allow it yet: cooling recorded, summary, function order progress\./.test(msg2), 'backup with refused parts: the message names each omitted section (' + msg2.slice(-100) + ')');
   const missingChunks = []; for await (const c of await file2.createReadStream()) missingChunks.push(c);
   const missingBackup = JSON.parse(Buffer.concat(missingChunks).toString('utf8'));
+  ok(!Object.hasOwn(missingBackup, 'fnorders'), 'backup: refused function order progress is omitted from the file');
   ok(!Object.hasOwn(missingBackup, 'coolingRecorded'), 'backup: a refused confirmation read is omitted, never represented as confirmed empty');
   ok(p.errors.length === 0, 'backup with a refused part: no page errors ' + p.errors.join(' | '));
   await p.context().close();

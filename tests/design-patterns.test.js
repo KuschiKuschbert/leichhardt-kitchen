@@ -54,7 +54,7 @@ const CLASSES = [
   'is-leaving', 'nb-offw', 'nb-fnoff', 'fn-next-off', 'nb-forfn', 'nb-tick-status', 'p-toast-chip',
   'fn-ahead', 'fn-ahead-b', 'fn-ahead-l', 'fn-ahead-t', 'fn-ahead-n', 'fn-ahead-p', 'fn-ahead-more', 'fn-ahead-hide', 'is-ahead',
   'fn-hm', 'fn-hm-line', 'fn-hu', 'fn-hu-got', 'fn-hu-undo', 'fn-ahead-ack', 'fn-wk', 'fn-seen', 'fn-seen-l', 'fn-seen-r', 'fn-seen-t',
-  'o-fn-tag', 'o-fn-when', 'o-fn-for', 'o-fn-held', 'fno-row', 'fno-sum', 'fno-box', 'fno-rule', 'fno-note', 'fno-ask',
+  'o-fn-tag', 'o-fn-when', 'o-fn-for', 'o-fn-held', 'fno-order', 'fno-tick', 'fno-allocations', 'fno-roster', 'fno-feedback',
   'lk-fb', 'lk-ftag', 'lk-fillnote', 'lk-weigh', 'lk-why',
   'dl-heading-line', 'dl-records-jump',
   // the consistency sweep, step 3 (20 Nov 2026): the main button, corners, the destructive look and the chosen state

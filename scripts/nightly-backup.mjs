@@ -136,6 +136,8 @@ out.supplierSales = sales.exists ? plain(sales.data()) : null;
 out.functions = await all('functions'); out.functionsHist = await subs(out.functions, 'functions', 'hist'); out.fncontact = await all('fncontact'); out.fnsent = await all('fnsent');
 // who said Got it to a function on Home (fnseen, 10 Nov 2026)
 out.fnseen = await all('fnseen');
+// A booking's ingredient ticks may still matter after its order day. Read every ledger once per nightly backup.
+out.fnorders = await all('fnorders'); reads += Math.max(1, out.fnorders.length);
 reads += out.functions.length + out.fncontact.length + out.fnsent.length + out.fnseen.length;
 reads += out.book.length + out.recipes.length + out.drawings.length;
 out.pins = (await all('pinset')).map(x => ({ id: x.id, name: x.name, setAt: x.setAt }));
