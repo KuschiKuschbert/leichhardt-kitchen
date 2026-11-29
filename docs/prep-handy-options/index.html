@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Done today &amp; Quick add · Leichhardt Kitchen Book</title>
+  <style>
+    :root {
+      --ink: #1c1d1f;
+      --muted: #51545a;
+      --paper: #fbf8f1;
+      --page: #eeece6;
+      --steel: #d9dce0;
+      --rule: #b6b7b4;
+      --edge: #797d80;
+      --focus: #934421;
+      --serif: Georgia, 'Times New Roman', serif;
+      color: var(--ink);
+      background: var(--page);
+      font: 100%/1.48 system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    h1, h2, p, figure { margin: 0; }
+    button, select { color: inherit; font: inherit; }
+    button { cursor: pointer; }
+    a { color: inherit; text-underline-offset: .2em; }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    .book {
+      width: min(100%, 1480px);
+      min-height: 100vh;
+      margin: auto;
+      padding: 0 clamp(1rem, 3.7vw, 4rem) clamp(2rem, 4vw, 4rem);
+      border-inline: 1px solid var(--rule);
+      background: var(--paper);
+    }
+    .mast {
+      display: flex;
+      align-items: center;
+      gap: .7rem;
+      min-height: 3.3rem;
+      border-bottom: 1px solid var(--edge);
+      color: var(--muted);
+      font-size: .84rem;
+    }
+    .mast b { color: var(--ink); }
+    .mast span::before { content: '/'; margin-right: .7rem; color: var(--edge); }
+    .intro {
+      display: grid;
+      grid-template-columns: minmax(0, 3fr) minmax(16rem, 2fr);
+      align-items: center;
+      gap: clamp(1.25rem, 4vw, 4rem);
+      padding: clamp(1.5rem, 3.7vw, 3.5rem) 0 clamp(1.4rem, 2.4vw, 2.3rem);
+    }
+    h1, h2 { font-family: var(--serif); font-weight: 500; line-height: 1.12; }
+    h1 { font-size: clamp(2.2rem, 4.25vw, 4.15rem); letter-spacing: -.045em; }
+    .intro-copy { max-width: 47ch; margin-top: .65rem; color: var(--muted); font-size: 1.04rem; }
+    .verdict { border-left: 3px solid var(--edge); padding: .22rem 0 .22rem 1rem; }
+    .verdict h2 { margin: .12rem 0 .25rem; font-size: clamp(1.15rem, 2vw, 1.55rem); }
+    .verdict p { margin-top: .28rem; color: var(--muted); font-size: .88rem; }
+    .combined { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; font-size: .9rem; }
+    .verdict-label, .control-label {
+      color: var(--muted);
+      font-size: .76rem;
+      font-weight: 750;
+      letter-spacing: .055em;
+      text-transform: uppercase;
+    }
+    .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(.65rem, 1.4vw, 1.4rem); }
+    .card {
+      display: grid;
+      grid-template-rows: auto minmax(4.3rem, auto) auto auto;
+      align-content: start;
+      padding: 1rem 1rem 0;
+      border: 1px solid var(--edge);
+      border-radius: .45rem;
+      background: #fffdf8;
+      text-align: left;
+      overflow: hidden;
+    }
+    .card[aria-selected="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+    @media (hover: hover) { .card:hover { background: #f2efe7; } }
+    .card-title { display: flex; align-items: center; gap: .55rem; font-size: clamp(.98rem, 1.43vw, 1.3rem); line-height: 1.22; font-weight: 730; }
+    .letter {
+      display: inline-grid;
+      place-items: center;
+      width: 1.7em;
+      height: 1.7em;
+      flex: none;
+      border: 1px solid var(--edge);
+      border-radius: .2em;
+      font: bold 1em/1 var(--serif);
+    }
+    .card[aria-selected="true"] .letter { border-color: var(--ink); background: var(--ink); color: white; }
+    .summary { padding: .55rem 0 .8rem; color: var(--muted); font-size: .89rem; }
+    .thumb {
+      display: grid;
+      place-items: center;
+      padding: .5rem;
+      border: 1px solid var(--rule);
+      background: #e5e4dd;
+    }
+    .thumb img { display: block; width: 100%; height: clamp(10rem, 19.75vw, 17.5rem); object-fit: contain; }
+    .card-tail { display: flex; justify-content: space-between; align-items: center; padding: .58rem 0 .66rem; font-size: .82rem; font-weight: 700; }
+    .card-tail::before { content: 'View walkthrough'; }
+    .card[aria-selected="true"] .card-tail::before { content: 'Viewing this design'; }
+    .card[data-recommended] .card-tail::before { content: 'Recommended · View walkthrough'; }
+    .card[data-recommended][aria-selected="true"] .card-tail::before { content: 'Recommended · Viewing this design'; }
+    .card-tail::after { content: '↓'; }
+    .walkthrough { margin-top: clamp(1.4rem, 3vw, 2.8rem); border-top: 2px solid var(--ink); scroll-margin-top: .5rem; }
+    .walk-head { display: flex; align-items: start; justify-content: space-between; gap: 1rem; padding: 1.05rem 0; }
+    .walk-head h2 { margin-top: .2rem; font-size: clamp(1.65rem, 3vw, 2.65rem); letter-spacing: -.035em; }
+    .walk-head p { max-width: 76ch; margin-top: .45rem; color: var(--muted); font-size: .95rem; }
+    .walk-links { display: flex; align-items: center; flex-wrap: wrap; gap: 0 1rem; }
+    .back { display: inline-flex; align-items: center; min-height: 44px; flex: none; font-size: .85rem; font-weight: 650; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .85rem 2.25rem;
+      padding: .9rem clamp(.8rem, 1.4vw, 1.4rem);
+      border: 1px solid var(--edge);
+      border-radius: .4rem .4rem 0 0;
+      background: var(--steel);
+    }
+    .control-label { display: block; color: #393c40; margin-bottom: .32rem; }
+    .choices { display: flex; gap: .3rem; flex-wrap: wrap; }
+    .choices button {
+      min-height: 44px;
+      min-width: 44px;
+      padding: .45rem .72rem;
+      border: 1px solid var(--edge);
+      border-radius: .25rem;
+      background: #fcfaf5;
+      font-size: .86rem;
+      font-weight: 600;
+    }
+    .choices button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: white; }
+    .capture { border: 1px solid var(--rule); border-top: 0; }
+    .capture figcaption {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .2rem 1rem;
+      flex-wrap: wrap;
+      padding: .45rem 1rem;
+      border-bottom: 1px solid var(--rule);
+      font-size: .88rem;
+    }
+    .capture figcaption p { margin-top: .08rem; color: var(--muted); }
+    .original { display: inline-flex; min-height: 44px; align-items: center; font-weight: 650; }
+    .image-bed { display: grid; place-items: start center; padding: clamp(.4rem, 1.5vw, 1.25rem); background: #e5e4dd; }
+    .recording { display: block; max-width: 100%; height: auto; border: 1px solid var(--rule); }
+    .image-dialog {
+      width: fit-content;
+      max-width: calc(100% - 1rem);
+      max-height: calc(100% - 1rem);
+      padding: 0;
+      border: 1px solid var(--ink);
+      background: var(--paper);
+      color: var(--ink);
+    }
+    .image-dialog::backdrop { background: rgb(28 29 31 / .76); }
+    .dialog-head {
+      position: sticky;
+      top: 0;
+      left: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: .3rem .7rem;
+      background: var(--paper);
+      border-bottom: 1px solid var(--edge);
+    }
+    .dialog-head h2 { font: 700 1rem/1.3 system-ui, sans-serif; }
+    .dialog-head button {
+      min-width: 52px;
+      min-height: 44px;
+      border: 1px solid var(--edge);
+      border-radius: .25rem;
+      background: white;
+    }
+    .original-bed { max-height: calc(100dvh - 5rem); overflow: auto; }
+    .original-bed img { display: block; max-width: none; }
+    @media (min-width: 651px) {
+      .cards { row-gap: 0; }
+      .card { grid-template-rows: subgrid; grid-row: span 4; }
+      .summary { min-height: 4.1rem; }
+    }
+    @media (min-width: 1550px) { .book { margin-block: 1rem; border: 1px solid var(--rule); } }
+    @media (max-width: 850px) {
+      .summary { font-size: .85rem; }
+      .card { padding: .7rem .7rem 0; }
+      .card-title { min-height: 2.6rem; }
+      .intro { grid-template-columns: minmax(0, 3fr) minmax(12rem, 2fr); }
+    }
+    @media (max-width: 650px) {
+      .book { border: 0; padding-inline: 1rem; }
+      .mast { min-height: 2.7rem; }
+      .intro { grid-template-columns: 1fr; gap: 1rem; padding: 1.2rem 0; }
+      .intro-copy { font-size: .96rem; }
+      .verdict { padding-block: 0; }
+      .cards { grid-template-columns: 1fr; gap: .55rem; }
+      .card {
+        grid-template-columns: minmax(0, 1fr) clamp(4.9rem, 20vw, 7rem);
+        grid-template-rows: auto 1fr auto;
+        gap: .15rem .6rem;
+        padding: .65rem;
+      }
+      .card-title { min-height: 0; }
+      .summary { padding: .15rem 0; }
+      .thumb { grid-column: 2; grid-row: 1 / span 3; padding: .12rem; }
+      .thumb img { height: 100%; max-height: 7.4rem; }
+      .card-tail { justify-content: start; gap: .4rem; padding: .1rem 0 0; font-size: .76rem; }
+      .walk-head { gap: .3rem; flex-wrap: wrap; padding-bottom: .55rem; }
+      .walk-head p { font-size: .9rem; }
+      .choices button { padding: .4rem .55rem; }
+      .capture figcaption { padding: .6rem .8rem .2rem; }
+    }
+  </style>
+</head>
+<body>
+  <main class="book">
+    <header>
+      <div class="mast"><b>Leichhardt Kitchen Book</b><span>Prep</span></div>
+      <div class="intro">
+        <div>
+          <h1>Done today &amp; Quick add</h1>
+          <p class="intro-copy">Compare how a cook checks an earlier tick, adds a usual job and gets to the section’s Expiry check.</p>
+        </div>
+        <aside class="verdict" aria-labelledby="verdict-title">
+          <span class="verdict-label" id="verdict-label">Council recommendation</span>
+          <h2 id="verdict-title">Council scoring in progress</h2>
+          <p id="reason" hidden></p>
+          <p id="downside" hidden></p>
+          <p id="votes" hidden></p>
+          <a class="combined" id="combined" href="#M" aria-controls="walkthrough">Compare the alternative mix</a>
+        </aside>
+      </div>
+    </header>
+    <div class="cards" id="designs" role="tablist" aria-label="Compare three designs">
+      <button type="button" class="card" id="tab-A" role="tab" data-choice="A" aria-controls="walkthrough" aria-selected="true" aria-label="A. Recent ticks and search">
+        <span class="card-title"><span class="letter">A</span>Recent ticks and search</span>
+        <span class="summary">Scroll back through recent ticks. Search long Quick add lists on the larger screens.</span>
+        <span class="thumb"><img src="shots/A-handy.webp" alt=""></span>
+        <span class="card-tail" aria-hidden="true"></span>
+      </button>
+      <button type="button" class="card" id="tab-B" role="tab" data-choice="B" aria-controls="walkthrough" aria-selected="false" tabindex="-1" aria-label="B. Latest tick and shortlist">
+        <span class="card-title"><span class="letter">B</span>Latest tick and shortlist</span>
+        <span class="summary">See the latest tick and three Add rows. Open the full history or find more suggestions.</span>
+        <span class="thumb"><img src="shots/B-handy.webp" alt=""></span>
+        <span class="card-tail" aria-hidden="true"></span>
+      </button>
+      <button type="button" class="card" id="tab-C" role="tab" data-choice="C" aria-controls="walkthrough" aria-selected="false" tabindex="-1" aria-label="C. Browse by touch">
+        <span class="card-title"><span class="letter">C</span>Browse by touch</span>
+        <span class="summary">Give Expiry check priority over history. Page through three Quick add suggestions at a time.</span>
+        <span class="thumb"><img src="shots/C-handy.webp" alt=""></span>
+        <span class="card-tail" aria-hidden="true"></span>
+      </button>
+    </div>
+    <section class="walkthrough" id="walkthrough" role="tabpanel" aria-labelledby="tab-A" tabindex="-1">
+      <div class="walk-head">
+        <div>
+          <span class="verdict-label">Recorded walkthrough</span>
+          <h2 id="walk-title">A · Recent ticks and search</h2>
+          <p id="tradeoff"></p>
+        </div>
+        <div class="walk-links">
+          <a class="back" id="crop" href="shots/A-handy.webp">Enlarge Handy detail</a>
+          <a class="back" id="back" href="#designs">Back to designs</a>
+        </div>
+      </div>
+      <div class="controls">
+        <div>
+          <span id="width-label" class="control-label">Screen width (px)</span>
+          <div class="choices" id="widths" role="group" aria-labelledby="width-label">
+            <button type="button" data-width="390">390</button>
+            <button type="button" data-width="768">768</button>
+            <button type="button" data-width="1280">1280</button>
+            <button type="button" data-width="1920">1920</button>
+          </div>
+        </div>
+        <div>
+          <span id="stage-label" class="control-label">Recorded screen</span>
+          <div class="choices" id="stages" role="group" aria-labelledby="stage-label">
+            <button type="button" data-stage="prep">Prep</button>
+            <button type="button" data-stage="done">Done today</button>
+            <button type="button" data-stage="quick">Quick add</button>
+            <button type="button" data-stage="find">Find an occasional item</button>
+            <button type="button" data-stage="added">After adding</button>
+            <button type="button" data-stage="closing-prep" hidden>Closing soon</button>
+          </div>
+        </div>
+      </div>
+      <figure class="capture">
+        <figcaption>
+          <div aria-live="polite" aria-atomic="true">
+            <strong id="capture-title"></strong>
+            <p id="caption"></p>
+          </div>
+          <a class="original" id="original" href="shots/A-1280-prep.webp">Open full-size capture</a>
+        </figcaption>
+        <div class="image-bed"><img id="recording" class="recording" alt=""></div>
+      </figure>
+    </section>
+  </main>
+  <dialog class="image-dialog" id="image-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-head">
+      <h2 id="dialog-title">Full-size capture</h2>
+      <form method="dialog"><button type="submit" autofocus>Close</button></form>
+    </div>
+    <div class="original-bed" role="region" aria-label="Full-size image" tabindex="0"><img id="full-image" alt=""></div>
+  </dialog>
+  <script src="verdict.js"></script>
+  <script>
+    (() => {
+      const byId = id => document.getElementById(id);
+      function imgURL(path) {
+        return window.prepCouncilImages?.[path] || path;
+      }
+      const designs = {
+        A: {
+          title: 'Recent ticks and search',
+          tradeoff: 'The existing draft (f62d188d) keeps recent ticks in a shallow scrolling list. A busy day takes more scrolling to reach an older Undo. Desktop search appears above 12 suggestions.',
+          done: 'Scroll inside Done today to reach earlier ticks and their Undo buttons.',
+          quick: 'Tap a suggestion showing the usual amount and destination section.'
+        },
+        B: {
+          title: 'Latest tick and shortlist',
+          tradeoff: 'The latest tick and three Add rows leave room for Expiry check. In Handy, Show earlier reveals the older ticks. More opens the other suggestions and their search field.',
+          done: 'The progress count opens the full history, including the earlier Undo buttons.',
+          quick: 'Three Add rows are in reach. More opens the longer list.'
+        },
+        C: {
+          title: 'Browse by touch',
+          tradeoff: 'On the larger screens, the section’s Expiry check sits above history. Next and Previous browse three suggestions per page without typing. An occasional job can be several pages away.',
+          done: 'The progress count takes the cook to completed jobs.',
+          quick: 'Three suggestions share the page with a count and paging controls.'
+        },
+        M: {
+          title: 'Alternative mix',
+          tradeoff: 'B’s latest tick and three labelled Add rows keep usual jobs in reach. More opens A’s ranked suggestions and search. On the larger screens, C’s order places Quick add first, then Expiry check, then Done today. With Closing soon on the busy laptop, the named pending tick sits below the visible pane.',
+          done: 'The progress count opens the full history. Show earlier also opens it from Handy.',
+          quick: 'The first three Add rows show their destination. More opens the ranked list and search.'
+        }
+      };
+      const tabs = [...byId('designs').querySelectorAll('[role="tab"]')];
+      const widths = [...byId('widths').querySelectorAll('button')];
+      const stages = [...byId('stages').querySelectorAll('button')];
+      const narrowLayout = matchMedia('(max-width: 650px)');
+      const initialWidth = innerWidth < 600 ? 390 : innerWidth < 1000 ? 768 : innerWidth < 1700 ? 1280 : 1920;
+      const state = { choice: 'A', width: initialWidth, stage: 'prep' };
+      let lastOriginal = 'A';
+
+      function readChoice() {
+        const hash = location.hash.slice(1).toUpperCase();
+        return Object.hasOwn(designs, hash) ? hash : 'A';
+      }
+
+      function describeScreen() {
+        const design = designs[state.choice];
+        const narrow = state.width < 900;
+        if (state.stage === 'prep') return narrow
+          ? 'The section’s Expiry check sits with the Prep list.'
+          : 'The active jobs and Handy share the open notebook.';
+        if (state.stage === 'closing-prep') return 'Closing soon also appears in Handy. Check where the section’s Expiry check sits below it.';
+        if (state.stage === 'done') return design.done;
+        if (state.stage === 'quick') return (narrow ? 'In Add a line. ' : 'In Handy. ') + design.quick;
+        if (state.stage === 'added') return 'The cook has added “Portion chilled soup for the pass”.';
+        if (state.choice === 'C') return 'Next brings the cook to the occasional job on the last page.';
+        if (state.choice === 'B' || state.choice === 'M') return 'Open More, then search the suggestions for the occasional job.';
+        return narrow ? 'Scroll the Add a line suggestions to find the occasional job.' : 'Search the Quick add list for the occasional job.';
+      }
+
+      function render() {
+        const design = designs[state.choice];
+        const combined = state.choice === 'M';
+        if (!combined) lastOriginal = state.choice;
+        if (state.width < 900 && state.stage === 'closing-prep') state.stage = 'prep';
+        tabs.forEach(tab => {
+          const selected = tab.dataset.choice === state.choice;
+          tab.setAttribute('aria-selected', String(selected));
+          tab.tabIndex = tab.dataset.choice === lastOriginal ? 0 : -1;
+        });
+        widths.forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.width) === state.width)));
+        stages.forEach(button => {
+          button.hidden = button.dataset.stage === 'closing-prep' && state.width < 900;
+          button.setAttribute('aria-pressed', String(button.dataset.stage === state.stage));
+        });
+        byId('combined').setAttribute('aria-current', combined ? 'location' : 'false');
+        byId('walkthrough').setAttribute('role', combined ? 'region' : 'tabpanel');
+        byId('walkthrough').setAttribute('aria-labelledby', combined ? 'walk-title' : 'tab-' + state.choice);
+        byId('walk-title').textContent = state.choice + ' · ' + design.title;
+        byId('tradeoff').textContent = design.tradeoff;
+
+        const stageLabel = stages.find(button => button.dataset.stage === state.stage).textContent;
+        const title = state.choice + ' · ' + stageLabel + ' · ' + state.width + ' px';
+        const caption = describeScreen();
+        byId('capture-title').textContent = title;
+        byId('caption').textContent = caption;
+        const src = imgURL('shots/' + [state.choice, state.width, state.stage].join('-') + '.webp');
+        const image = byId('recording');
+        image.alt = design.title + '. ' + stageLabel + ', recorded at ' + state.width + ' pixels. ' + caption;
+        image.width = state.width;
+        image.src = src;
+        byId('original').href = src;
+        byId('crop').href = imgURL('shots/' + state.choice + '-handy.webp');
+      }
+
+      function selectChoice(choice) {
+        state.choice = choice;
+        if (location.hash !== '#' + choice) location.hash = choice;
+        render();
+      }
+
+      function showWalkthrough(choice) {
+        selectChoice(choice);
+        byId('walkthrough').focus();
+        byId('walkthrough').scrollIntoView({ block: 'start' });
+      }
+      byId('combined').addEventListener('click', event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        showWalkthrough('M');
+      });
+      tabs.forEach((tab, index) => {
+        tab.querySelector('img').src = imgURL('shots/' + tab.dataset.choice + '-handy.webp');
+        tab.addEventListener('click', () => showWalkthrough(tab.dataset.choice));
+        tab.addEventListener('keydown', event => {
+          const next = narrowLayout.matches ? 'ArrowDown' : 'ArrowRight';
+          const previous = narrowLayout.matches ? 'ArrowUp' : 'ArrowLeft';
+          let target;
+          if (event.key === next) target = (index + 1) % tabs.length;
+          else if (event.key === previous) target = (index - 1 + tabs.length) % tabs.length;
+          else if (event.key === 'Home') target = 0;
+          else if (event.key === 'End') target = tabs.length - 1;
+          else return;
+          event.preventDefault();
+          tabs[target].focus();
+          selectChoice(tabs[target].dataset.choice);
+        });
+      });
+      function updateOrientation() {
+        byId('designs').setAttribute('aria-orientation', narrowLayout.matches ? 'vertical' : 'horizontal');
+      }
+      updateOrientation();
+      narrowLayout.addEventListener('change', updateOrientation);
+      byId('back').addEventListener('click', event => {
+        event.preventDefault();
+        if (state.choice === 'M') selectChoice(lastOriginal);
+        byId('tab-' + lastOriginal).focus();
+        byId('designs').scrollIntoView({ block: 'start' });
+      });
+      widths.forEach(button => button.addEventListener('click', () => {
+        state.width = Number(button.dataset.width);
+        render();
+      }));
+      stages.forEach(button => button.addEventListener('click', () => {
+        state.stage = button.dataset.stage;
+        render();
+      }));
+      window.addEventListener('hashchange', () => {
+        state.choice = readChoice();
+        render();
+      });
+      function openCapture(event) {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        const isCrop = event.currentTarget.id === 'crop';
+        const title = isCrop ? state.choice + ' · Handy detail at 1280 px' : byId('capture-title').textContent;
+        const full = byId('full-image');
+        full.src = event.currentTarget.href;
+        full.alt = isCrop ? title + '. ' + designs[state.choice].tradeoff : byId('recording').alt;
+        byId('dialog-title').textContent = title;
+        byId('image-dialog').showModal();
+        full.parentElement.scrollTo(0, 0);
+      }
+      byId('original').addEventListener('click', openCapture);
+      byId('crop').addEventListener('click', openCapture);
+      const verdict = window.prepCouncilVerdict;
+      if (verdict && verdict.headline) {
+        if (verdict.choice) byId('verdict-label').textContent = 'Council recommendation · ' + verdict.choice;
+        const favourite = tabs.find(tab => tab.dataset.choice === verdict.choice);
+        if (favourite) {
+          favourite.setAttribute('data-recommended', '');
+          favourite.setAttribute('aria-label', favourite.getAttribute('aria-label') + '. Recommended');
+        }
+        byId('verdict-title').textContent = verdict.headline;
+        for (const field of ['reason', 'downside', 'votes']) {
+          if (!verdict[field]) continue;
+          byId(field).textContent = verdict[field];
+          byId(field).hidden = false;
+        }
+      }
+      state.choice = readChoice();
+      render();
+      if (state.choice === 'M') byId('walkthrough').scrollIntoView({ block: 'start' });
+    })();
+  </script>
+</body>
+</html>

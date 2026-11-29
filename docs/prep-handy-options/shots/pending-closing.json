@@ -1,0 +1,75 @@
+{
+  "viewport": [
+    1280,
+    900
+  ],
+  "fixture": "Closing soon, three newer remote completions",
+  "M": {
+    "refusal": {
+      "top": 441,
+      "bottom": 457,
+      "visiblePx": 16,
+      "centreHit": true
+    },
+    "retry": {
+      "top": 389,
+      "bottom": 433,
+      "visiblePx": 44,
+      "centreHit": true
+    },
+    "band": {
+      "top": 132,
+      "bottom": 180,
+      "visiblePx": 48,
+      "centreHit": true
+    },
+    "railBottom": 851,
+    "namedPending": {
+      "top": 878,
+      "bottom": 923,
+      "visiblePx": 0,
+      "centreHit": false
+    },
+    "afterProgress": {
+      "top": 670,
+      "bottom": 715,
+      "visiblePx": 45,
+      "centreHit": true
+    },
+    "afterAck": "14:00\nBlanch broccolini 2 tubs\nAnn\nUndo"
+  },
+  "B": {
+    "refusal": {
+      "top": 441,
+      "bottom": 457,
+      "visiblePx": 16,
+      "centreHit": true
+    },
+    "retry": {
+      "top": 389,
+      "bottom": 433,
+      "visiblePx": 44,
+      "centreHit": true
+    },
+    "band": {
+      "top": 132,
+      "bottom": 180,
+      "visiblePx": 48,
+      "centreHit": true
+    },
+    "railBottom": 851,
+    "namedPending": {
+      "top": 577,
+      "bottom": 622,
+      "visiblePx": 45,
+      "centreHit": true
+    },
+    "afterProgress": {
+      "top": 484,
+      "bottom": 529,
+      "visiblePx": 45,
+      "centreHit": true
+    },
+    "afterAck": "14:00\nBlanch broccolini 2 tubs\nAnn\nUndo"
+  }
+}

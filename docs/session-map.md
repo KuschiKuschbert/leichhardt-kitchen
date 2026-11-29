@@ -1,5 +1,9 @@
 # Session map: which note to read, and every file
 
+## Done today and Quick add on Prep
+
+29 November 2026. Design choice pending on draft PR #926. The council compared three arrangements of the completed jobs, suggested additions and section expiry check. A is the existing draft implementation. B, C and the alternative combination are isolated previews. All seven reviewers ranked B first. [Compare the designs](prep-handy-options/index.html) · [Council and measurements](prep-handy-options/brief.md).
+
 ## Finding uploads from the private panels
 
 29 November 2026. Design review requested. The current app has five file choosers across four workspaces. The council compared Find, a sixth room and a Kitchen fold, then examined the combined entry beside the Kitchen heading. The head chef chose the compact File uploads control in the existing Kitchen room. The personal reminder is opt-in and uses Queensland time. [Proposal and council](weekly-sales-reminders-options/room-proposal.md), [actual app screenshots](weekly-sales-reminders-options/actual/index.md), [file and role inventory](weekly-sales-reminders-options/upload-inventory.md).

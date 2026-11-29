@@ -1,6 +1,6 @@
 # Head chef decisions
 
-- **29 November 2026, keep completed Prep jobs lightly in Handy.** The head chef asked for a shorter Done today ahead of the section expiry checks, and an easier Quick add. [Layout and measurements](reminder-options/brief.md#done-today-and-quick-add)
+- **29 November 2026, keep completed Prep jobs lightly in Handy.** The head chef asked for a shorter Done today ahead of the section expiry checks, and an easier Quick add. The layout choice is pending after [the three-design council comparison](prep-handy-options/brief.md).
 
 - **29 November 2026, pre-cut steak ordering and prep trial.** Keep each purchased steak size distinct. Count dishes that use the same confirmed item together. The chef reviews an order draft or tomorrow’s prep amount in the existing workflow. [Sales planning trial](supplier-sales.md#try-sales-planning)
 
