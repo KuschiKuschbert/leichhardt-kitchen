@@ -1,0 +1,119 @@
+[
+  {
+    "d": "A",
+    "w": 390,
+    "visible": [
+      "Roster shift times",
+      "Start pack down after dinner",
+      "Kitchen sections"
+    ],
+    "minTarget": 44,
+    "overflow": false
+  },
+  {
+    "d": "B",
+    "w": 390,
+    "visible": [
+      "Service times",
+      "Sections & screens",
+      "Ordering & reminders",
+      "What staff can see"
+    ],
+    "minTarget": 69.09375,
+    "overflow": false
+  },
+  {
+    "d": "C",
+    "w": 390,
+    "visible": [
+      "Roster shift times",
+      "Start pack down after dinner",
+      "File uploads",
+      "Sections & screens",
+      "Ordering & reminders",
+      "What staff can see"
+    ],
+    "minTarget": 44,
+    "overflow": false
+  },
+  {
+    "d": "A",
+    "w": 768,
+    "visible": [
+      "Roster shift times",
+      "Start pack down after dinner"
+    ],
+    "minTarget": 44,
+    "overflow": false
+  },
+  {
+    "d": "B",
+    "w": 768,
+    "visible": [
+      "Service times",
+      "Sections & screens",
+      "Ordering & reminders",
+      "What staff can see",
+      "Files, guides & minutes",
+      "Seasonal events",
+      "Records, backup & PIN"
+    ],
+    "minTarget": 69.09375,
+    "overflow": false
+  },
+  {
+    "d": "C",
+    "w": 768,
+    "visible": [
+      "Roster shift times",
+      "Start pack down after dinner",
+      "File uploads",
+      "Sections & screens",
+      "Ordering & reminders"
+    ],
+    "minTarget": 44,
+    "overflow": false
+  },
+  {
+    "d": "A",
+    "w": 1280,
+    "visible": [
+      "Roster shift times",
+      "Start pack down after dinner",
+      "Kitchen sections",
+      "Prep needed by section"
+    ],
+    "minTarget": 44,
+    "overflow": false
+  },
+  {
+    "d": "B",
+    "w": 1280,
+    "visible": [
+      "Service times",
+      "Sections & screens",
+      "Ordering & reminders",
+      "What staff can see",
+      "Files, guides & minutes",
+      "Seasonal events",
+      "Records, backup & PIN"
+    ],
+    "minTarget": 69.09375,
+    "overflow": false
+  },
+  {
+    "d": "C",
+    "w": 1280,
+    "visible": [
+      "Roster shift times",
+      "Start pack down after dinner",
+      "File uploads",
+      "Sections & screens",
+      "Ordering & reminders",
+      "What staff can see",
+      "Guides & minutes"
+    ],
+    "minTarget": 44,
+    "overflow": false
+  }
+]

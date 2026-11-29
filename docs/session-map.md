@@ -2,7 +2,7 @@
 
 ## Venue settings, 29 November 2026
 
-The existing admin Kitchen room becomes Venue. [Settings ownership and dependencies](venue-settings-dependencies.md).
+The existing admin Kitchen room becomes Venue. [Settings ownership and dependencies](venue-settings-dependencies.md). [Venue restyling council and previews](venue-restyle-options/brief.md).
 
 ## Night close, 29 November 2026
 
