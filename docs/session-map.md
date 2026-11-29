@@ -2,7 +2,7 @@
 
 ## Done today and Quick add on Prep
 
-29 November 2026. Design choice pending on draft PR #926. The council compared three arrangements of the completed jobs, suggested additions and section expiry check. A is the existing draft implementation. B, C and the alternative combination are isolated previews. All seven reviewers ranked B first. [Compare the designs](prep-handy-options/index.html) · [Council and measurements](prep-handy-options/brief.md).
+29 November 2026. The head chef chose B’s interactions with highlighted Expiry check first, then Quick add and Done today last. An outstanding tick is named in the ordinary Prep signal notice. Draft PR #926 implements the layout. [Chosen screens and checks](prep-handy-options/brief.md#chosen-layout) · [Three council designs](prep-handy-options/index.html).
 
 ## Finding uploads from the private panels
 

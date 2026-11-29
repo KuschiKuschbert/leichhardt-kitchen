@@ -708,7 +708,7 @@
     lines.forEach(function (x) { by[(date || x.date) + '/' + x.id] = x; });
     if (S.root) S.root.querySelectorAll('[data-ln]').forEach(function (row) { var x = by[row.getAttribute('data-ln')]; if (x) markRow(row, unsentOn(x)); });
   }
-  function patchUnsent() { patchLines(S.items, S.date); }
+  function patchUnsent() { patchLines(S.items, S.date); syncDoneHistory(); bandPrepTick(); }
   var itemsLast = {};   // listSnap's memory for the prep list's listener
   // The prep list's last answer came from memory, not the server: the browser can say it is online while the list is
   // out of touch (the wifi up, the internet down). The finished words on a wide screen give way then (finFit()).
@@ -727,6 +727,7 @@
     var key = S.pin + '|' + S.date;
     if (key === itemsKey && unsubItems) return;
     if (unsubItems) unsubItems();
+    doneHistoryOpenFor = '';
     itemsKey = key; S.itemsState = 'loading'; itemsLast = {}; itemsCold = false;
     var u = unsubItems = fb.fs.onSnapshot(itemsCol(S.date), { includeMetadataChanges: true }, function (snap) {
       // no signal and this day not loaded yet (a day the phone moved to, or today again after another day): 'offline',
@@ -1262,8 +1263,8 @@
      page bring it back. The update offer still waits behind it meanwhile, and the lines keep their Not sent marks. */
   var band = null, bandSt = '', bandHad = false, bandTimer = null, bandOut = null, bandAway = false;
   var BAND_SAY = {
-    off: '<strong>No signal.</strong> Keep the book open: your changes send when the signal is back.',
-    wait: '<strong>Not sent yet.</strong> Other devices cannot see your latest changes yet. Keep the book open.'
+    off: '<strong>No signal.</strong><span data-pending-tick></span> Keep the book open: your changes send when the signal is back.',
+    wait: '<strong>Not sent yet.</strong><span data-pending-tick></span> Keep the book open.'
   };
   function bandSync() {
     var here = !!(S.root && document.body.contains(S.root)), st = here ? stripOn() : '';
@@ -1276,8 +1277,21 @@
       bandHide();
     } else if (bandSt === 'ok' && !(here && privateAccess())) bandHide();
   }
+  // Done today sits at the foot of Handy. Name a waiting tick in the existing signal band
+  // while its history is available on this screen. Metadata-only acknowledgements update it too.
+  function bandPrepTick() {
+    var label = band && band.querySelector('[data-pending-tick]');
+    if (!label) return;
+    var words = bandSt === 'wait' ? ' Other devices cannot see your latest changes yet.' : '';
+    if (S.name === 'prep' && S.root && S.root.isConnected && kitchenAccess() && S.date === dayNow() && S.root.querySelector('.nb-history.is-today #nb-history-list')) {
+      var ticks = S.items.filter(function (x) { return x.done && !x.deleted && x._unsent; });
+      if (ticks.length) words = ' Done today: ' + slipName(ticks[0].text) +
+        (ticks.length > 1 ? ' (+' + (ticks.length - 1) + ' more)' : '') + '.';
+    }
+    if (label.textContent !== words) label.textContent = words;
+  }
   function bandShow(st) {
-    if (bandSt === st) return;   // already says it (All sent keeps its time and its 3 seconds)
+    if (bandSt === st) { if (st !== 'ok') bandPrepTick(); return; }   // already says it (All sent keeps its time and its 3 seconds)
     clearTimeout(bandTimer); clearTimeout(bandOut); bandTimer = bandOut = null;
     if (!band) {
       band = document.createElement('div'); band.className = 'p-sync'; band.setAttribute('role', 'status'); band.hidden = true; document.body.appendChild(band);
@@ -1291,6 +1305,7 @@
     bandSt = st; bandAway = false; band.setAttribute('data-st', st);
     // one span, so the bold words and the rest wrap together inside the band
     band.innerHTML = '<span>' + (st === 'ok' ? '<strong>All sent ' + esc(clock(now())) + '.</strong> Everyone can see your changes.' : BAND_SAY[st]) + '</span>';
+    if (st !== 'ok') bandPrepTick();
     document.documentElement.classList.add('has-sync');
     if (typeof lkBandPlace === 'function') lkBandPlace();
     // placed out of sight first, then moved in: it slides down from under the top bar (none with Reduce motion)
@@ -1314,6 +1329,8 @@
     clearTimeout(bandTimer); bandTimer = null; bandHad = false; bandAway = false;
     if (!band || !bandSt) return;
     bandSt = ''; band.classList.remove('is-on');
+    var label = band.querySelector('[data-pending-tick]');
+    if (label) label.remove();
     clearTimeout(bandOut);
     // gone once it has slid away (0.22 s in css/app.css), then the update offer comes back
     bandOut = setTimeout(function () {
@@ -4255,26 +4272,45 @@
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden' && worst) { pfAdd('tap', worst, TAP_B); worst = 0; } });
   })();
   var quickFindVisit = 0, quickFindOwner = '';
-  function quickFindHTML() {
-    var previous = S.root.querySelector('[data-k="p-quick-find"]');
-    var owner = stableIdentity() + '|' + accessEpoch + '|' + S.date;
-    var continuing = previous && quickFindOwner === owner;
-    var query = continuing ? previous.dataset.committedQuery || '' : '';
-    var editing = continuing && (previous.value || document.activeElement === previous);
-    if (S.quick.length <= 12 && !query && !editing) return '';
-    // A fresh field ID gives the shared search a fresh draft on return, day change or handover.
-    if (!continuing) quickFindVisit++;
+  function quickAddHTML(sheet) {
+    if (!S.quick.length) return '';
+    // The fold and search belong to this cook's visit, on this day and this surface only.
+    var owner = stableIdentity() + '|' + accessEpoch + '|' + S.date + '|' + (sheet ? 'sheet' : 'handy');
+    var previous = quickFindOwner === owner && S.root.querySelector('[data-p="quick-more"]');
+    var open = previous && previous.getAttribute('aria-expanded') === 'true';
+    var find = open && S.root.querySelector('[data-k="p-quick-find"]');
     quickFindOwner = owner;
-    return '<input type="search" class="search" id="p-quick-find-' + quickFindVisit + '" data-k="p-quick-find" ' +
-      'aria-label="Find a Quick add item or section" placeholder="Find item or section" autocomplete="off" maxlength="160" value="' + esc(query) + '">';
+    var heading = sheet ? '<h3 class="nb-ql">Quick add</h3>' : '<h3 class="nb-sh">Quick add</h3>';
+    var search = open ? '<input type="search" class="search" id="' + (find ? find.id : 'p-quick-find-' + ++quickFindVisit) +
+      '" data-k="p-quick-find" aria-label="Find a Quick add item or section" placeholder="Find item or section" autocomplete="off" maxlength="160" value="' +
+      esc(find && find.dataset.committedQuery || '') + '">' : '';
+    var rows = (open ? S.quick : S.quick.slice(0, 3)).map(function (x, i) {
+      return '<button type="button" class="chip sq nb-quick-item" data-p="quick" data-i="' + i + '" aria-label="' +
+        esc('Add ' + x.text + (x.qty ? ' ' + x.qty : '') + ' to ' + x.destination + ', ' + x.note) + '">' +
+        '<span>' + esc(x.text) + (x.qty ? ' <span class="nb-uq">' + esc(x.qty) + '</span>' : '') + '</span> ' +
+        '<span class="nb-us">' + esc(x.destination) + ' · ' + esc(x.note) + '</span><span class="nb-quick-add" aria-hidden="true">Add</span></button>';
+    }).join('');
+    var more = open || S.quick.length > 3 ? '<button type="button" class="nb-quick-more" data-p="quick-more" aria-controls="nb-quick-offers" aria-expanded="' +
+      (open ? 'true' : 'false') + '">' + (open ? 'Show fewer suggestions' : 'More suggestions (' + (S.quick.length - 3) + ')') + '</button>' : '';
+    return '<section class="' + (sheet ? 'nb-qadd' : 'nb-quick') + (open ? ' is-expanded' : '') + '" aria-label="Quick add">' +
+      '<div class="nb-quick-head">' + heading + search + '</div><div class="nb-usual" id="nb-quick-offers">' + rows +
+      (open ? '<p class="nb-sd nb-quick-empty" role="status" hidden>No matching suggestions.</p>' : '') + '</div>' + more + '</section>';
   }
   function filterQuickAdd(field, query) {
-    var card = field.closest('.nb-quick'), term = query.trim().toLowerCase(), matches = 0;
+    var card = field.closest('.nb-quick, .nb-qadd'), term = query.trim().toLowerCase(), matches = 0;
     card.querySelectorAll('[data-p="quick"]').forEach(function (button) {
-      button.hidden = !!term && button.textContent.toLowerCase().indexOf(term) < 0;
+      var offer = S.quick[+button.dataset.i];
+      button.hidden = !!term && [offer.text, offer.qty, offer.destination, offer.note].join(' ').toLowerCase().indexOf(term) < 0;
       if (!button.hidden) matches++;
     });
     card.querySelector('.nb-quick-empty').hidden = matches > 0;
+  }
+  // When a live edit removes a focused Quick add control, stay in the same form or notebook.
+  function quickFocusBack() {
+    if (S.name !== 'prep') return null;
+    var sheet = S.root.querySelector('.p-sheet'), surface = sheet || S.root;
+    return surface.querySelector('[data-p="quick"]:not([hidden])') ||
+      surface.querySelector(sheet ? '#p-text' : '[data-p="write"]');
   }
   function quickAdd(i) {
     var x = (S.quick || [])[i];
@@ -6959,6 +6995,28 @@
     var w = t && t.trim().length > 2 ? wasteFor(t, ['expired']) : null;
     return w ? 'Expired stock logged ' + w.n + (w.n === 1 ? ' time' : ' times') + ' in 14 days. Order a little less?' : '';
   }
+  var doneHistoryOpenFor = '';
+  // Delay marks can change without redrawing the notebook. Keep each outstanding tick in the closed list.
+  function syncDoneHistory(expand) {
+    var toggle = S.root && S.root.querySelector('[data-p="history-fold"]');
+    if (!toggle) return;
+    var scope = stableIdentity() + '|' + accessEpoch + '|' + S.date;
+    if (typeof expand === 'boolean') doneHistoryOpenFor = expand ? scope : '';
+    var open = doneHistoryOpenFor === scope, list = S.root.querySelector('#nb-history-list');
+    var earlier = 0, focused = document.activeElement;
+    Array.prototype.forEach.call(list.children, function (row, i) {
+      var foldable = i > 0 && !row.querySelector('.nb-unsent');
+      if (foldable) earlier++;
+      row.hidden = !open && foldable;
+    });
+    list.classList.toggle('is-history-open', open);
+    toggle.hidden = !earlier;
+    toggle.textContent = open ? 'Hide earlier' : 'Show earlier (' + earlier + ')';
+    toggle.setAttribute('aria-expanded', String(open));
+    if ((focused === toggle && toggle.hidden) || (focused && list.contains(focused) && focused.closest('[hidden]'))) {
+      (toggle.hidden ? list : toggle).focus({ preventScroll: true });
+    }
+  }
   /* flags: Closing soon and the waste review note, as listHTML() draws them above the lines; Handy draws them again at
      its top for big screens (.nb-rc) */
   function sideHTML(today, flags, shiftNudge, desktop) {
@@ -6976,23 +7034,16 @@
     var regs = S.learned.filter(function (x) { return isRegular(x) && !have[x.id] && !shownK[x.id] && x.text; }).sort(function (a, b) { return (b.uses || 0) - (a.uses || 0); }).slice(0, 14);
     S.quick = [];
     var mySection = mySec();
-    function chip(text, sec, note) {
-      var uq = usualQty(text);
-      S.quick.push({ text: text, section: sec });
-      return '<button type="button" class="chip sq nb-quick-item" data-p="quick" data-i="' + (S.quick.length - 1) + '">' +
-        '<span>' + esc(text) + (uq ? ' <span class="nb-uq">' + esc(uq) + '</span>' : '') + '</span> ' +
-        '<span class="nb-us">' + esc(mySection || sec || 'General') + ' · ' + esc(note) + '</span></button>';
+    function offer(text, sec, note) {
+      S.quick.push({ text: text, section: sec, destination: mySection || sec || 'General', qty: usualQty(text), note: note });
     }
-    var chips = can('add') && onToday && S.itemsState === 'ok' ? due.map(function (x) { return chip(x.text, x.sec, 'Due today · ' + (x.gap === 1 ? 'daily' : 'every ' + x.gap + ' days') + ', last ' + parseYmd(x.last).toLocaleDateString('en-AU', { weekday: 'short' })); })
-      .concat(today2.map(function (x) { return chip(x.text, bestSection(x), ((x.dow || {})[dn] || 0) + ' ' + dname + 's'); }))
-      .concat(regs.map(function (x) { return chip(x.text, bestSection(x), x.uses + ' uses'); })).join('') : '';
-    S.quickChips = chips;
-    if (chips) sg('quick', 's');
-    // Narrow screens use the same suggestions in Add a line. Only a long desktop list gets a find box.
-    var findQuick = desktop && chips ? quickFindHTML() : '';
-    var quick = chips ? '<section class="nb-quick" aria-label="Quick add"><div class="nb-quick-head"><h3 class="nb-sh">Quick add</h3>' +
-      (findQuick || '<span class="nb-sd">Tap to add</span>') + '</div><div class="nb-usual">' + chips +
-      (findQuick ? '<p class="nb-sd nb-quick-empty" role="status" hidden>No matching suggestions.</p>' : '') + '</div></section>' : '';
+    if (can('add') && onToday && S.itemsState === 'ok') {
+      due.forEach(function (x) { offer(x.text, x.sec, 'Due today · ' + (x.gap === 1 ? 'daily' : 'every ' + x.gap + ' days') + ', last ' + parseYmd(x.last).toLocaleDateString('en-AU', { weekday: 'short' })); });
+      today2.forEach(function (x) { offer(x.text, bestSection(x), ((x.dow || {})[dn] || 0) + ' ' + dname + 's'); });
+      regs.forEach(function (x) { offer(x.text, bestSection(x), x.uses + ' uses'); });
+      if (S.quick.length) sg('quick', 's');
+    }
+    var quick = desktop ? quickAddHTML(false) : '';
     var pc = canBrowse() && S.date === dayNow() && S.past ? pace() : null;
     var paceHTML = pc ? '<div class="nb-pace' + (pc.today + 0.1 < pc.usual ? ' is-behind' : '') + '"><span class="nb-sl">Pace</span><p><strong>' + Math.round(pc.today * 100) + '%</strong> ticked now (' + pc.done + ' of ' + pc.n + '). By ' + clock(now()) + ' it is usually <strong>' + Math.round(pc.usual * 100) + '%</strong>' + (pc.sameDay ? ' on a ' + esc(dname) : '') + '.</p><span class="nb-sw">' + (pc.today + 0.1 < pc.usual ? 'Behind the usual pace. Check who needs a hand.' : 'On pace.') + ' Only the head chef and sous chefs see this.</span></div>' : '';
     var stuck = canBrowse() && S.date === dayNow() ? live.filter(function (x) { return !x.done && rolledN(x) >= 3; }) : [];
@@ -7005,16 +7056,16 @@
       known ? '' : S.itemsState === 'error' ? 'Could not load ticked lines.' : 'Loading ticked lines...';
     var donebox = '<section class="nb-history' + (onToday ? ' is-today' : '') + '"><div class="nb-history-head"><h3 class="nb-sh" id="nb-donebox">' +
       (onToday ? 'Done today' : 'Done on ' + esc(dayShort(S.date))) + (known ? ' (' + dl.length + ')' : '') + '</h3>' +
-      (onToday && dl.length > 2 ? '<span class="nb-history-hint">Scroll for earlier ticks</span>' : '') + '</div>' +
+      (onToday && known && dl.length ? '<button type="button" class="p-link nb-history-fold" data-p="history-fold" aria-controls="nb-history-list">Show earlier</button>' : '') + '</div>' +
       (historyNote ? '<p class="nb-sd" role="status">' + historyNote + '</p>' : '') + (dl.length ? '<ul class="nb-done" id="nb-history-list" data-k="prep-history" aria-labelledby="nb-donebox" tabindex="0">' + dl.map(function (x) {
       return '<li data-ln="' + esc(S.date + '/' + x.id) + '"><span class="nb-dt">' + (x.doneAt ? clock(x.doneAt) : '') + '</span><span class="nb-dx">' + esc(x.text) + (x.qty ? ' <em>' + esc(x.qty) + '</em>' : '') + unsentMark(x) + '</span><span class="nb-dw" title="' + esc('Recorded by ' + (x.doneBy || '')) + '">' + esc(preparedWorker(x).name) + '</span>' + (can('tick') && canUntick(x) ? '<button type="button" class="p-x nb-undo" data-p="tick" data-id="' + esc(x.id) + '" data-d="' + esc(S.date) + '" aria-label="' + esc('Undo the tick on ' + x.text) + '">Undo</button>' : '') + '</li>';
     }).join('') + '</ul>' : '') + '</section>';
     var checks = desktop && pxUI() && pxUI().row(pxUI().section(), true);
     var card = checks ? '<section class="px-side-card" aria-label="Expiry check for ' + esc(pxUI().section()) + '">' +
-      shiftNudge + '<ul class="px-side-list">' + checks + '</ul></section>' : '';
+      '<ul class="px-side-list">' + checks + '</ul>' + shiftNudge + '</section>' : '';
     var warnings = (flags ? '<div class="nb-rc">' + flags + '</div>' : '');
-    var handy = paceHTML + stuckHTML + (off ? '' : fnNeedsHTML()) + donebox;
-    return (desktop ? '' : shiftNudge) + warnings + handy + quick + card;
+    var handy = paceHTML + stuckHTML + (off ? '' : fnNeedsHTML());
+    return (desktop ? card : shiftNudge) + warnings + handy + quick + donebox;
   }
   /* For the functions (22 Oct 2026, review F1): what today's and tomorrow's confirmed function platters need, every item
      on the platter cards added up across the platters (5 Aussie platters at 10 party pies each: Party pies 50 pieces).
@@ -7261,7 +7312,7 @@
       (pxActive() && S.pLog ? '<div data-px-add>' + pxUI().addHTML(pxAddSection(), S.text) + '</div>' : '') +
       '<label class="visually-hidden" for="p-section">Section</label><input id="p-section" class="nb-in nb-in-sec" data-k="p-section" enterkeyhint="next" autocomplete="off" placeholder="Section" maxlength="40" value="' + esc(S.section || (S.secTyped ? '' : mySec())) + '">' +
       '<label class="visually-hidden" for="p-qty">Amount to make</label><input id="p-qty" class="nb-in nb-in-qty" data-k="p-qty" enterkeyhint="done" autocomplete="off" placeholder="Amount to make" maxlength="40" value="' + esc(S.qty) + '">' +
-      '<button type="submit" class="nb-addbtn">Add</button></div>' + justHTML('p') + secChipsHTML('p-section', S.section || (S.secTyped ? '' : mySec())) + '<div class="w-pick nb-units" id="p-units">' + unitChipsHTML('p', S.qty) + '</div><div class="nb-sugg nb-qs" id="p-qsugg">' + qtyChipsHTML() + '</div><p class="nb-hint" id="p-hint" aria-live="polite">' + esc(hintText(S.text)) + '</p>' + recipePicker() + (S.quickChips && !later ? '<div class="nb-qadd"><span class="nb-ql">Quick add</span><div class="nb-usual">' + S.quickChips + '</div></div>' : '') + '</form>' : '';
+      '<button type="submit" class="nb-addbtn">Add</button></div>' + justHTML('p') + secChipsHTML('p-section', S.section || (S.secTyped ? '' : mySec())) + '<div class="w-pick nb-units" id="p-units">' + unitChipsHTML('p', S.qty) + '</div><div class="nb-sugg nb-qs" id="p-qsugg">' + qtyChipsHTML() + '</div><p class="nb-hint" id="p-hint" aria-live="polite">' + esc(hintText(S.text)) + '</p>' + recipePicker() + (!prepHandyMedia.matches && S.pLog && !later ? quickAddHTML(true) : '') + '</form>' : '';
     // no form (another day, or read only): the reason sits at the foot of the list, and there is no Add a line
     // (tomorrow is written tonight, on today's list; beyond 4 weeks nothing is planned; a later day's note is at the top)
     var addNote = add ? '' : S.date === tmr ? '<p class="hint">Tomorrow\'s list is written tonight, on today\'s list.</p>' :
@@ -9289,6 +9340,7 @@
     if (key && /^fno-/.test(ae.getAttribute('data-p') || '')) key = '';   // a booking share has a button key, not an input key
     if (key && ae.classList.contains('pin-auto') && !canFocusPin()) key = '';
     var btnSel = !key && ae && S.root.contains(ae) && ae.getAttribute && ae.getAttribute('data-p') ? guestSel(ae) : '', tickAt = -1;
+    var focusedHistoryUndo = btnSel && ae.classList.contains('nb-undo') && ae.closest('#nb-history-list');
     var focusedOffer = btnSel && ae.dataset.p === 'quick' && S.quick[+ae.dataset.i];
     if (btnSel && ae.getAttribute('data-p') === 'tick') tickAt = Array.prototype.indexOf.call(S.root.querySelectorAll('.nb-box[data-p="tick"]'), ae);
     if (key && ae.selectionStart != null) { try { start = ae.selectionStart; end = ae.selectionEnd; } catch (e) {} }
@@ -9302,8 +9354,9 @@
       if (tickAnchor) tickOffset = tickAnchor.offsetTop - historyY;
     }
     if (keepScroll) Array.prototype.forEach.call(keepScroll, function (b) { scrolls.push(b.scrollTop); });
-    var quickList = S.name === 'prep' && S.root.querySelector('.nb-quick .nb-usual');
-    var quickY = quickList && quickList.scrollTop;
+    var quickList = S.name === 'prep' && S.root.querySelector('#nb-quick-offers');
+    var quickY = quickList && quickList.scrollTop, quickOwner = quickFindOwner;
+    var quickSheet = quickList && quickList.closest('.p-sheet'), quickSheetY = quickSheet && quickSheet.scrollTop;
     if (key) ae._uxRedrawing = true;
     if (teamHere()) tmKeepView();
     try { S.root.innerHTML = practiceHTML() + quotaHTML() + bodyHTML() + toastHTML(); }
@@ -9318,12 +9371,17 @@
     if (S.toast) plainAway();
     S.root.classList.toggle('is-book', S.name === 'prep' && !!S.root.querySelector('.nb'));
     document.documentElement.classList.toggle('sheet-open', !!S.root.querySelector('.sheet') || !!ptPop);
+    if (S.name === 'prep') syncDoneHistory();
     if (scrolls.length) Array.prototype.forEach.call(S.root.querySelectorAll('.nb-body'), function (b, i) { if (scrolls[i] != null) b.scrollTop = scrolls[i]; });
     var quickFind = S.name === 'prep' && S.root.querySelector('[data-k="p-quick-find"]');
     if (quickFind && quickFind.value) filterQuickAdd(quickFind, quickFind.value);
-    if (quickY) {
-      quickList = S.root.querySelector('.nb-quick .nb-usual');
-      if (quickList) quickList.scrollTop = quickY;
+    if (quickOwner === quickFindOwner && (quickY || quickSheetY)) {
+      quickList = S.root.querySelector('#nb-quick-offers');
+      if (quickList) {
+        quickList.scrollTop = quickY;
+        quickSheet = quickList.closest('.p-sheet');
+        if (quickSheet) quickSheet.scrollTop = quickSheetY;
+      }
     }
     if (tickAnchor && tickAnchor.dataset.ln.startsWith(S.date + '/')) {
       history = S.root.querySelector('#nb-history-list');
@@ -9334,7 +9392,11 @@
     }
     if (window.LK_UX) window.LK_UX.enhance(S.root);
     if (teamHere()) tmRestoreView();
-    if (key) { var el = S.root.querySelector('[data-k="' + key + '"]'); if (el && el._uxTrigger) el = el._uxTrigger; if (el) { if (window.LK_UX && window.LK_UX.restoreFocus) window.LK_UX.restoreFocus(el); else el.focus({ preventScroll: true }); if (start != null && el.setSelectionRange) { try { el.setSelectionRange(start, end); } catch (e) {} } } }
+    if (key === 'p-quick-find' && !quickFind) {
+      var quickBack = quickFocusBack();
+      if (quickBack) quickBack.focus({ preventScroll: true });
+    }
+    else if (key) { var el = S.root.querySelector('[data-k="' + key + '"]'); if (el && el._uxTrigger) el = el._uxTrigger; if (el) { if (window.LK_UX && window.LK_UX.restoreFocus) window.LK_UX.restoreFocus(el); else el.focus({ preventScroll: true }); if (start != null && el.setSelectionRange) { try { el.setSelectionRange(start, end); } catch (e) {} } } }
     else if (btnSel) {
       var back = ae.classList.contains('a-find') ? fdTrigger() : S.root.querySelector(btnSel);
       if (focusedOffer) {
@@ -9346,7 +9408,13 @@
           back = Array.prototype.find.call(choices, function (b) { return S.quick[+b.dataset.i].text === focusedOffer.text; }) ||
             group.querySelector('[data-k="p-quick-find"]') || choices[0];
         }
-        if (!back) back = S.root.querySelector(inSheet ? '#p-text' : '[data-p="write"]');
+        if (!back) back = quickFocusBack();
+      }
+      if (!back && ae.dataset.p === 'quick-more') back = quickFocusBack();
+      if (focusedHistoryUndo) {
+        var currentHistory = S.root.querySelector('#nb-history-list');
+        back = currentHistory && (currentHistory.querySelector('li:not([hidden]) ' + btnSel) ||
+          S.root.querySelector('[data-p="history-fold"]:not([hidden])') || currentHistory);
       }
       if (!back && tickAt >= 0) { var ticks2 = S.root.querySelectorAll('.nb-box[data-p="tick"]:not([disabled])'); back = ticks2[Math.min(tickAt, ticks2.length - 1)]; }
       if (back && focusedOffer && back.dataset.k === 'p-quick-find' && window.LK_UX) window.LK_UX.restoreFocus(back);
@@ -16083,6 +16151,19 @@ if (list.length) sg('oreg', 's');
     if (a === 'move-pin') { movePin(); return; }
     if (a === 'sugg') { sg('ptype', 't'); pickSugg(i); return; }
     if (a === 'sgadd') { sg('ptype', 't'); sgAdd(i); return; }
+    if (a === 'quick-more') {
+      var expandOffers = el.getAttribute('aria-expanded') !== 'true';
+      var oldFind = S.root.querySelector('[data-k="p-quick-find"]');
+      if (!expandOffers && oldFind && window.LK_UX) window.LK_UX.resetSearch(oldFind);
+      el.setAttribute('aria-expanded', String(expandOffers));
+      draw();
+      if (expandOffers) focusK('p-quick-find');
+      else {
+        var quickReturn = S.root.querySelector('[data-p="quick-more"]') || quickFocusBack();
+        if (quickReturn) quickReturn.focus();
+      }
+      return;
+    }
     if (a === 'quick') { quickAdd(i); return; }
     if (a === 'fnneed') { fnNeedAdd(i); return; }
     if (a === 'fnneed-hide') { fnNeedHide(i); return; }
@@ -16161,7 +16242,9 @@ if (list.length) sg('oreg', 's');
     if (a === 'oqset') { S.oqty = el.getAttribute('data-v') || ''; if (S.otext.trim()) addOrder(); else { draw(); var to = S.root.querySelector('[data-k="o-text"]'); if (to) to.focus(); } return; }
     if (a === 'qset') { S.qty = el.getAttribute('data-v') || ''; if (S.text.trim()) addTyped(); else { draw(); var tq = S.root.querySelector('[data-k="p-text"]'); if (tq) tq.focus(); } return; }
     if (a === 'goto') { gotoRow(id); return; }
+    if (a === 'history-fold') { syncDoneHistory(el.getAttribute('aria-expanded') !== 'true'); return; }
     if (a === 'donejump') {
+      syncDoneHistory(true);
       var dj = S.root.querySelector('#nb-donebox'), ticks = S.root.querySelector('#nb-history-list');
       if (ticks) { ticks.scrollTop = 0; ticks.focus({ preventScroll: true }); }
       if (dj) dj.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
@@ -16305,7 +16388,7 @@ if (list.length) sg('oreg', 's');
     clearReturnArm();
     if (k === 'p-quick-find') {
       filterQuickAdd(el, el.value);
-      el.closest('.nb-quick').querySelector('.nb-usual').scrollTop = 0;
+      el.closest('.nb-quick, .nb-qadd').querySelector('.nb-usual').scrollTop = 0;
       return;
     }
     if (k === 'uploads-time') { uploadField(k, el); return; }

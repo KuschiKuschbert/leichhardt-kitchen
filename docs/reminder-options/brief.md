@@ -52,6 +52,8 @@ The synthetic service fixture contains 14 unfinished jobs and 12 section batches
 
 ### Desktop Prep sidebar
 
+The following records the original sidebar decision. The [chosen Prep layout](../prep-handy-options/brief.md#chosen-layout) moves the highlighted expiry card to the top.
+
 Verdict: Build. The head chef chose two cards in Handy. From the existing 900 px two-page breakpoint, the Quick add heading stays visible while its suggestions scroll. The next card names the section and shows its expiry count. The previous position of Quick add preserves the Done today jump. A section with stock can show its card even when there are no suggestions. A confirmed empty section gives the space back. Phones, narrower tablets and the wall board keep the inline check.
 
 The Service Council quick check used the existing notebook surfaces, section count and orange **Prep more** action. Keeping ordinary work in the main list fits the Things 3 principle of revealing detail on demand. The cost on desktop is looking across to Handy for the stock count. Expanding the check and choosing a tub still takes two taps. Quick add still takes one.
@@ -60,7 +62,7 @@ In the real notebook with synthetic stock, 26 suggestions occupied 1,344 px befo
 
 ### Done today and Quick add
 
-The following measurements describe the first draft, design A. The head chef requested a [full council and three-design comparison](../prep-handy-options/brief.md) before choosing a layout.
+These measurements describe the first draft, design A. After the [full council](../prep-handy-options/brief.md), the head chef chose B with highlighted Expiry check first and Done today last.
 
 The head chef asked for less space for completed jobs ahead of the first expiry checks. The Service Council quick check favoured keeping the latest ticks visible. Scroll inside Done today for an earlier job or its Undo. The progress count takes the cook directly to the latest tick. Quick add shows what a tap will write, including the usual amount and destination section. When the desktop card has more than 12 suggestions, its heading includes Find item or section.
 

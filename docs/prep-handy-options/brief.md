@@ -1,8 +1,16 @@
 # Done today and Quick add on Prep
 
-**Recommend B, Latest tick and shortlist.** Show the latest completed job with its time, amount, worker and eligible Undo. Keep earlier ticks behind **Show earlier**. Offer three ranked rows with a visible **Add** action, then **More suggestions** with search. In the ordinary 1280 px notebook the section’s full expiry check fits. With Closing soon showing, a cook can still identify a delayed tick by name and correct a mistaken tick without scrolling.
+## Chosen layout
 
-**Chef decision pending · 29 November 2026.** PR #926 contains the earlier A draft. B, C and the alternative mix run only in the isolated preview. The choice of layout, implementation and release are separate steps. [Compare the three originals](index.html) · [See the alternative mix](index.html#M)
+**29 November 2026. The head chef chose B’s controls and changed the order.** Expiry check comes first in the wide Prep notebook. The header uses amber with a labelled dark-orange count when a check needs attention and steel when the section only has upcoming stock. The existing inline check stays with the section on phones, tablets and the wall board. Quick add shows three ranked Add rows and search behind More suggestions. Done today comes last with one latest receipt, eligible Undo and access to all earlier entries.
+
+![Chosen wide notebook detail](shots/Chosen-handy.webp)
+
+**Implemented app, synthetic shift.** On the 1280 px laptop, the top of Expiry check is at y317 both normally and with Closing soon, compared with y823 for B in the warning fixture. At 1920 it also stays at y317. The ordinary phone, tablet, laptop and section-screen views retain 6, 10, 8 and 11 whole unfinished Pans jobs. Adding a usual suggestion takes two taps from narrow Prep or one from the wide notebook. The progress count opens all 12 receipts in one tap. Each four-width walkthrough exercised the section fold, a search for the last of 26 suggestions, its receipt and Undo. [Phone](shots/Chosen-390-prep.webp) · [Tablet](shots/Chosen-768-prep.webp) · [Laptop](shots/Chosen-1280-prep.webp) · [Section screen](shots/Chosen-1920-prep.webp) · [Closing soon on laptop](shots/Chosen-1280-closing-prep.webp)
+
+**Outstanding writes.** The latest receipt can sit below the visible laptop pane while Closing soon is showing. On Prep the existing signal notice names a waiting completion. With three newer jobs ticked in the 1280 px fixture, the outstanding row sat below the pane, while its name was fully visible in the signal notice. One tap on progress revealed the row. The notice cleared its name on acknowledgement. The refusal and retry control stayed visible on the live job. [Measured pending and retry](shots/Chosen-pending.json)
+
+The council recommendation below records its review of the original three and the combined alternative. The chef’s subsequent order and highlight are implemented in draft PR #926. The original proposals and scores remain available for comparison. The implementation review also checked the closed count on a partial, offline or pending stock list and keyboard focus when another cook takes the last suggestion. [Originals](index.html) · [Earlier alternative](index.html#M)
 
 ## What the kitchen asked for
 
@@ -106,10 +114,10 @@ The combined preview ran all three contributions together. Its own walkthrough a
 
 | Scenario | Observation | Disposition |
 | --- | --- | --- |
-| Closing soon, held retry and three newer completions at 1280 | **Reproduced.** The mix had zero visible pixels of the named pending row (y878–923, pane ended at y851). B showed it at y577–622. Both retained the global pending band at y132–180. Progress revealed the full history in one tap, and acknowledgement cleared Not sent. With A, newer ticks can move the named row out of its *inner* scrolling list. | Prefer B. Keep named outstanding rows outside the history fold. The mix needs a visible named recovery cue in this state. [Busy-shift verification](pending.cjs) · [Measured bounds](shots/pending-closing.json) |
+| Closing soon, held retry and three newer completions at 1280 | **Reproduced.** The mix had zero visible pixels of the named pending row (y878–923, pane ended at y851). B showed it at y577–622. Both retained the global pending band at y132–180. Progress revealed the full history in one tap, and acknowledgement cleared Not sent. With A, newer ticks can move the named row out of its *inner* scrolling list. | Prefer B. Keep named outstanding rows outside the history fold. The mix needs a visible named recovery cue in this state. [Original busy-shift verification](https://github.com/KuschiKuschbert/leichhardt-kitchen/blob/b26481cb096fd810bd06318b51c30caaf70aa158/docs/prep-handy-options/pending.cjs) · [Measured bounds](shots/pending-closing.json) |
 | Rejected tick and a cook retries | **Checked in the synthetic kitchen.** Both B and the mix kept the refusal on the open job and the retry control visible. In the Closing soon fixture the text was at y441–457 and its 44 px control at y389–433. Retrying once worked. | Preserve current failure handling. A delayed server rejection, a physical device and actual staff use remain untested here. |
 | Live redraw while finding an occasional job | **Reproduced and corrected in the previews.** B used to drop search focus, C could lose the focused position. Both were exercised again with keyboard input at 390 and 1280. | Use the book’s native render and focus-preservation paths if B is chosen. Recheck a live update while More is open, close/reopen, undo eligibility, new staff session and page position on the built version. |
 
 The original draft’s local broad expiry suite also had a phone top-up dialog Escape timeout on unchanged main. It is separate from this design decision. The existing A tip passed the hosted browser shards. Real-device reach and reading distance still need a bench check before a chosen design is called ready.
 
-**Chosen:** awaiting the head chef. All changes from this council pass are previews and decision notes. The draft PR remains open for the choice.
+**Chosen after the council:** B’s controls, with Expiry check first and Done today last. See the [implemented layout](#chosen-layout).

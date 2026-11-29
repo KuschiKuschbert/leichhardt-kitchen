@@ -1,7 +1,6 @@
 // The Handy page beside the prep list shows only what the list does not already show. No "Do these first" box and no
-// "Progress by section" bars. Quick add is one row of one-tap chips: due today, then usual for this weekday, then
-// regulars, each line once and never one that is already on the list. On a phone or tablet the chips are in the add
-// box only; Handy's copy is for big screens, where the add box has none (23 Oct 2026).
+// "Progress by section" bars. Quick add shows the first three ranked offers. More suggestions opens the rest.
+// Every row adds with one tap, from the narrow Add a line sheet or the wide Handy column.
 const L = require('./lib');
 const { R, ok } = L.results();
 const today = L.ymd(new Date(L.NOW));
@@ -43,12 +42,12 @@ const side = (page, where) => page.evaluate(w => {
     ok(h.sub === (wide ? 'Done today and quick add' : 'Done today'), tag + 'Handy says what is on it (' + h.sub + ')');
     ok(!/Do these first/.test(h.text), tag + 'no Do these first box');
     ok(!h.heads.some(x => /Progress by section|^Due today$|^Regulars$|^Usual for/.test(x)), tag + 'no separate Progress, Due today, Usual or Regulars headings (' + h.heads.join(', ') + ')');
-    ok(h.heads.indexOf('Quick add') > h.heads.indexOf('Done today (0)') && h.heads.indexOf('Done today (0)') >= 0 && h.heads.indexOf('Tools') < 0, tag + 'Done today, then Quick add, and no Tools (they moved to the chef menu)');
+    ok(h.heads.includes('Done today (0)') && h.heads.indexOf('Tools') < 0, tag + 'Handy retains Done today, with Tools in the chef menu');
     if (wide) {
-      ok(h.handyQuick && /Tap to add/.test(h.text) && !await p.locator('[data-k="p-quick-find"]').count(), tag + 'a short Quick add list needs only its one-tap suggestions');
+      ok(h.handyQuick && h.heads.indexOf('Quick add') < h.heads.indexOf('Done today (0)') && !await p.locator('[data-p="quick-more"]').count(), tag + 'the short list shows the three actions above Done today with no More control');
       ok(await p.evaluate(() => !document.querySelector('.nb-qadd') || !document.querySelector('.nb-qadd').getClientRects().length), tag + 'the add box has no second row of chips');
     } else {
-      ok(!h.handyQuick && !/Tap to add/.test(h.text), tag + 'Handy shows no second copy of Quick add: the chips are in the add box');
+      ok(!h.handyQuick && !p.errors.length, tag + 'the narrow sheet alone shows Quick add');
     }
     const names = h.chips.map(c => c.t.replace(/\s+/g, ' '));
     ok(names.length === 3 && /^Make aioli/.test(names[0]) && /^Pick mint/.test(names[1]) && /^Mise onions/.test(names[2]), tag + 'one row: due, then usual, then regular, each once (' + names.join(' | ') + ')');
@@ -87,6 +86,10 @@ const side = (page, where) => page.evaluate(w => {
   const find = p.getByRole('searchbox', { name: 'Find a Quick add item or section' });
   const card = p.locator('.nb-quick'), visible = card.locator('[data-p="quick"]:visible');
   const interruption = fsKey(['days', today, 'items', 'interruption']);
+  await card.getByRole('button', { name: 'More suggestions (10)' }).waitFor();
+  ok(await visible.count() === 3 && !await find.count(), 'three labelled rows make the shortlist with search behind More');
+  await card.getByRole('button', { name: 'More suggestions (10)' }).click();
+  ok(await find.evaluate(el => el === document.activeElement), 'More opens the complete list and focuses its search');
   await find.fill('b');
   await p.evaluate(([key, sample]) => __fake.write(key, { ...__fake.dump()[sample], text: 'Prep tray 1' }), [interruption, fsKey(['days', today, 'items', 'i1'])]);
   await L.waitFor(p, () => document.querySelectorAll('.nb-quick [data-p="quick"]').length === 12);
@@ -118,8 +121,10 @@ const side = (page, where) => page.evaluate(w => {
   await p.evaluate(() => { location.hash = '#/orders'; });
   await card.waitFor({ state: 'detached' });
   await p.evaluate(() => { location.hash = '#/prep'; });
-  await find.waitFor();
-  ok(await find.inputValue() === '' && await visible.count() === 13, 'returning to Prep starts with every suggestion and a fresh search');
+  await card.getByRole('button', { name: 'More suggestions (10)' }).waitFor();
+  ok(await visible.count() === 3 && !await find.count(), 'returning to Prep starts with the shortlist');
+  await card.getByRole('button', { name: 'More suggestions (10)' }).click();
+  ok(await find.inputValue() === '' && await visible.count() === 13, 'reopening shows every available suggestion with a fresh search');
   await find.fill('basil');
   await L.waitFor(p, () => document.querySelector('[data-k="p-quick-find"]').dataset.committedQuery === 'basil');
   await visible.focus();
@@ -131,13 +136,54 @@ const side = (page, where) => page.evaluate(w => {
   await card.getByRole('button', { name: 'Clear search' }).click();
   ok(await visible.count() === 12 && /General/.test(await visible.first().innerText()), 'unknown sections are shown under General');
   ok(!(await L.overflow(p)) && !p.errors.length, 'search and clear keep the page within the viewport without errors');
-  await p.evaluate(prefix => {
+  // Another device writes one or more offers onto the list while the local cook is browsing.
+  const takeTrays = (page, start, end) => page.evaluate(([prefix, start, end]) => {
     const sample = __fake.dump()[prefix + 'i1'];
-    for (let i = 1; i < 13; i++) __fake.write(prefix + 'finished-tray-' + i, { ...sample, text: 'Prep tray ' + i });
-  }, fsKey(['days', today, 'items']) + '/');
+    for (let i = start; i <= end; i++) __fake.write(prefix + 'finished-tray-' + i, { ...sample, text: 'Prep tray ' + i });
+  }, [fsKey(['days', today, 'items']) + '/', start, end]);
+  await find.focus();
+  await takeTrays(p, 1, 12);
   await card.waitFor({ state: 'detached' });
-  ok(!await find.count(), 'once every suggestion is on the list the card gives all its space back');
+  ok(!await find.count() && await p.locator('[data-p="write"]').evaluate(el => el === document.activeElement),
+    'when the last offer disappears while searching, focus returns to Add a line');
   await p.context().close();
+
+  const phone = await L.open(b, '#/prep', { extra: offers, width: 390, height: 844 });
+  await L.pLog(phone);
+  const sheet = phone.locator('.nb-qadd');
+  const rows = sheet.locator('[data-p="quick"]:visible');
+  const more = sheet.locator('[data-p="quick-more"]');
+  const search = sheet.locator('[data-k="p-quick-find"]');
+  ok(await rows.count() === 3 && await rows.first().getByText('Add', { exact: true }).isVisible(), 'phone shows three rows with a visible Add action');
+  await more.click();
+  await search.fill('basil');
+  await L.waitFor(phone, () => document.querySelector('.nb-qadd [data-k="p-quick-find"]').dataset.committedQuery === 'basil');
+  await rows.first().focus();
+  await phone.evaluate(k => __fake.write(k, { ...__fake.dump()[k], qty: '4 tubs' }), fsKey(['days', today, 'items', 'i1']));
+  await L.waitFor(phone, () => /4 tubs/.test(document.querySelector('#nbr-i1').textContent));
+  ok(await rows.count() === 1 && await rows.first().evaluate(el => el === document.activeElement), 'a live edit keeps the filtered phone result focused in the sheet');
+  await rows.first().press('Enter');
+  await sheet.getByText('No matching suggestions.').waitFor();
+  ok(await search.evaluate(el => el === document.activeElement), 'adding the last phone match returns focus to search');
+  await more.click();
+  ok(await rows.count() === 3 && !await search.count() && await more.evaluate(el => el === document.activeElement), 'Show fewer resets the search and returns to three suggestions');
+  await more.click();
+  ok(await rows.count() === 12 && await search.inputValue() === '', 'opening More after collapsing starts a fresh search');
+  await phone.locator('.p-sheet .sheet-x').click();
+  await L.pLog(phone);
+  ok(await rows.count() === 3 && !await search.count(), 'closing the sheet resets disclosure on the next open');
+  await more.click();
+  await takeTrays(phone, 1, 9);
+  await L.waitFor(phone, () => document.querySelectorAll('.nb-qadd [data-p="quick"]').length === 3);
+  await more.press('Enter');
+  ok(!await more.count() && await rows.first().evaluate(el => el === document.activeElement),
+    'when only three offers remain, Show fewer returns focus to the first visible Add row');
+  await takeTrays(phone, 10, 12);
+  await sheet.waitFor({ state: 'detached' });
+  ok(await phone.locator('#p-text').evaluate(el => el === document.activeElement),
+    'when the last suggestion disappears in the Add sheet, focus returns to the editable line');
+  ok(!await L.overflow(phone) && !phone.errors.length, 'phone shortlist and expanded results fit without page errors');
+  await phone.context().close();
 
   const config = fsKey(['config', 'main']);
   const staff = await L.open(b, '#/prep', { width: 1280, who: 'ann', extra: {

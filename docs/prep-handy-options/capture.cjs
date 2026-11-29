@@ -1,6 +1,6 @@
-// Capture a walkthrough against the local click-test kitchen. Run from any directory.
-// node docs/prep-handy-options/capture.cjs B 1280
-// node docs/prep-handy-options/capture.cjs B 1280 --try   opens a disposable Chrome window
+// Capture the chosen layout against the local click-test kitchen. To recreate the original A/B/C/M comparison, use commit b26481cb.
+// node docs/prep-handy-options/capture.cjs Chosen 1280
+// node docs/prep-handy-options/capture.cjs Chosen 1280 --try   opens a disposable Chrome window
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
@@ -9,7 +9,7 @@ const { L, fixture, offers, item } = require('./shift.cjs');
 const server = require('../../tests/serve');
 const [design, widthText, mode] = process.argv.slice(2);
 const width = Number(widthText), height = ({390:844,768:1024,1280:900,1920:1080})[width];
-if (!['A','B','C','M','Base'].includes(design) || !height) throw Error('Choose a design and 390, 768, 1280 or 1920 px.');
+if (!['A','B','C','M','Base','Chosen'].includes(design) || !height) throw Error('Choose a design and 390, 768, 1280 or 1920 px.');
 const narrow = width < 900, closing = !!process.env.CLOSING_SOON;
 const out = process.env.COUNCIL_SHOTS || path.join(__dirname, 'shots');
 const stem = path.join(out, design + '-' + width + (closing ? '-closing' : ''));
@@ -116,7 +116,7 @@ async function currentOffer(page) {
     metrics.historyTaps=1;
     metrics.latestUndo=await history.locator('li').first().locator('[data-p="tick"]:visible').count()===1;
     await capture(p,'done');
-    const historyToggle=p.locator(design === 'C' ? '[data-c-history]' : '[data-study-history-toggle]');
+    const historyToggle=p.locator(design === 'Chosen' ? '[data-p="history-fold"]' : design === 'C' ? '[data-c-history]' : '[data-study-history-toggle]');
     if (await historyToggle.count() && await historyToggle.first().getAttribute('aria-expanded')==='true') await historyToggle.first().click();
     const {group,first}=await currentOffer(p);
     metrics.firstSize=await first.boundingBox();
@@ -127,6 +127,10 @@ async function currentOffer(page) {
     if (design==='C') {
       const next=group.locator('[data-c-pager="next"]');
       while (!(await last.isVisible()) && pages<12) { await next.click(); pages++; }
+    } else if (design==='Chosen') {
+      assert.equal(await group.locator('[data-p="quick"]:visible').count(),3);
+      await group.locator('[data-p="quick-more"]').click();
+      await group.locator('[data-k="p-quick-find"]').fill('chilled soup');
     } else if (design==='B' || design==='M') {
       await group.locator('[data-study-more]').click();
       const find=group.locator('[data-study-find]');

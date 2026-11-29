@@ -107,7 +107,7 @@ const unsentOn = async (p, id) => { await rest(p); return p.evaluate(i => { cons
     await p.context().setOffline(true);
     await L.settle(p, 600);
     let s = await band(p, '.p-sync');
-    ok(s && s.seen && s.role === 'status' && s.text === 'No signal. Keep the book open: your changes send when the signal is back.', '390, no signal: the band says to keep the book open (' + JSON.stringify(s) + ')');
+    ok(s && s.seen && s.role === 'status' && s.text === 'No signal. Done today: Slice onions. Keep the book open: your changes send when the signal is back.', '390, no signal: the band names the unsent completion and says to keep the book open (' + JSON.stringify(s) + ')');
     ok(s && s.pos === 'fixed' && s.want != null && Math.abs(s.top - s.want) <= 1, '390, no signal: the band is fixed just under the top bar (' + JSON.stringify(s) + ')');
     ok(moved(l1, await lines(p, ids)) === 0, '390, no signal: a prep line\'s top does not move (' + moved(l1, await lines(p, ids)) + ' px)');
     u = await band(p, '.upd-bar');
@@ -192,6 +192,13 @@ const unsentOn = async (p, id) => { await rest(p); return p.evaluate(i => { cons
     const s = await band(p, '.p-sync');
     ok(s && s.seen && /^Not sent yet\./.test(s.text), 'slow: after 3 seconds the band says Not sent yet (' + JSON.stringify(s) + ')');
     ok(moved(l0, await lines(p, ids)) === 0, 'slow: Not sent yet moves no line (' + moved(l0, await lines(p, ids)) + ' px)');
+    ok(s.text.includes('Done today: Pick coriander.'), 'the existing band names the outstanding tick on Prep');
+    await p.evaluate(() => { location.hash = '#/orders'; });
+    await L.waitFor(p, () => document.querySelector('.o-page') && !document.querySelector('.p-sync').textContent.includes('Pick coriander'));
+    ok((await band(p, '.p-sync')).text.startsWith('Not sent yet.'), 'leaving Prep retains the warning without the job name');
+    await p.evaluate(() => { location.hash = '#/prep'; });
+    await L.waitFor(p, () => document.querySelector('.p-sync')?.textContent.includes('Done today: Pick coriander.'));
+
     await release(p);
     await L.settle(p, 500);
     ok(/^All sent \d\d:\d\d\./.test(((await band(p, '.p-sync')) || {}).text || ''), 'slow: once sent, All sent');

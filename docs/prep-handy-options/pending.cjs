@@ -1,11 +1,11 @@
 // node docs/prep-handy-options/pending.cjs
-// Compare B and the proposed mix when another cook finishes three jobs during a held retry.
+// Exercise the chosen app when another cook finishes three jobs during a held retry.
+// The original B and mix comparison is recorded at b26481cb.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { L, fixture, item } = require('./shift.cjs');
 const server = require('../../tests/serve');
-const preview = fs.readFileSync(path.join(__dirname, 'b.js'), 'utf8');
 const fontPage = fs.readFileSync(path.join(__dirname, '../reminder-options/index.html'), 'utf8');
 const fonts = fontPage.match(/@font-face\{[^}]+\}/g).join('\n');
 process.env.CLOSING_SOON = '1';
@@ -31,7 +31,7 @@ function fullyVisible(metric) {
   assert(Math.abs(metric.visiblePx - (metric.bottom - metric.top)) <= 1);
 }
 
-async function run(browser, design, base) {
+async function run(browser, base) {
   const p = await L.open(browser, '#/prep', {base, width: 1280, height: 900, who: 'ann',
     deviceMode: 'personal', extra: fixture(), wait: 1100});
   try {
@@ -42,8 +42,6 @@ async function run(browser, design, base) {
     const tab = p.locator('[data-p="tab"][data-v="Pans"]');
     if (await tab.getAttribute('aria-pressed') !== 'true') await tab.click();
     await p.getByText('Closing soon', {exact: true}).filter({visible:true}).first().waitFor();
-    await p.evaluate(mix => { window.prepCouncilMix = mix; }, design === 'M');
-    await p.evaluate(preview);
     await p.evaluate(() => document.fonts.ready.then(() => true));
 
     await p.evaluate(() => { __fake.mode = 'fail'; });
@@ -73,8 +71,10 @@ async function run(browser, design, base) {
     fullyVisible(result.band);
     result.railBottom = await p.locator('.nb-side').evaluate(el => Math.round(el.getBoundingClientRect().bottom));
     result.namedPending = await position(pending);
-    if (design === 'B') fullyVisible(result.namedPending);
-    else assert.equal(result.namedPending.visiblePx, 0);
+    const bandName = band.locator('[data-pending-tick]');
+    assert.match(await bandName.innerText(), /Blanch broccolini/);
+    result.pendingNameInBand = await position(bandName);
+    fullyVisible(result.pendingNameInBand);
 
     await p.locator('[data-p="donejump"]').click();
     await L.settle(p, 300);
@@ -85,6 +85,7 @@ async function run(browser, design, base) {
     result.afterAck = await pending.innerText();
     assert.match(result.afterAck, /Blanch broccolini/);
     assert.doesNotMatch(result.afterAck, /Not sent/);
+    assert.doesNotMatch(await band.textContent(), /Blanch broccolini/);
     return result;
   } finally {
     await p.context().close();
@@ -98,8 +99,8 @@ async function main() {
     browser = await L.start();
     const base = 'http://127.0.0.1:' + server.address().port + '/';
     const results = {viewport: [1280, 900], fixture: 'Closing soon, three newer remote completions'};
-    for (const design of ['M', 'B']) results[design] = await run(browser, design, base);
-    fs.writeFileSync(path.join(__dirname, 'shots/pending-closing.json'), JSON.stringify(results, null, 2) + '\n');
+    results.chosen = await run(browser, base);
+    fs.writeFileSync(path.join(__dirname, 'shots/Chosen-pending.json'), JSON.stringify(results, null, 2) + '\n');
   } finally {
     if (browser) await browser.close();
     server.close();
