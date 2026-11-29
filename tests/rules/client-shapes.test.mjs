@@ -277,6 +277,15 @@ row('js/prep.js loadMisses(): the misses list (admin Insights)', { ok: KITCHEN, 
 
 // orders
 row('js/prep.js watchOrders(): today\'s order lines listener', { ok: KITCHEN, asks: KITCHEN, run: db => listen(C(db, `orders/${TODAY}/lines`)) });
+row('Combined function order: read progress for the dated bookings on this order list', { ok: KITCHEN, asks: KITCHEN,
+  run: db => listen(query(C(db, 'fnorders'), where(documentId(), 'in', ['fn-a', 'fn-b']))) });
+row('Combined function order: a chef saves one booking share in the shared order', { ok: CHEFS, asks: CHEFS,
+  prep: r => put({ ['functions/stock-' + r]: fnRec('stock-' + r), ['fnorders/stock-' + r]: null }),
+  run: (db, w, r) => runTransaction(db, async tx => {
+    const ref = D(db, 'fnorders/stock-' + r), current = await tx.get(ref);
+    tx.set(ref, { by: w, at: Date.now(), rev: current.exists() ? current.data().rev + 1 : 1,
+      coverage: { 'i_party%20pies%7Cpieces': { name: 'Party pies', u: 'pieces', read: true, ranged: false, n: 20, lo: 20, sig: '' } } });
+  }) });
 row('js/prep.js loadOrdHist(), ordRoll(), loadOrdStats(): a past day\'s order lines', { ok: KITCHEN, asks: KITCHEN, run: db => getDocs(C(db, `orders/${PAST}/lines`)) });
 row('js/prep.js loadOrdLearned(): summary/ordlearned get', { ok: KITCHEN, asks: KITCHEN, run: db => getDoc(D(db, 'summary/ordlearned')) });
 row('js/prep.js loadOrdLearned(): ordlearned, the 300 most used (summary missing or old)', { ok: KITCHEN, asks: KITCHEN, run: db => getDocs(query(C(db, 'ordlearned'), orderBy('uses', 'desc'), limit(300))) });
