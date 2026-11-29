@@ -1,5 +1,7 @@
 # Head chef decisions
 
+- **29 November 2026, a function order reminder clears for everyone once that booking is ordered.** The head chef confirmed that finishing one function's stock on Orders clears its order reminder on every screen. Functions still needing stock keep theirs. [Audit and fix](fn-order-ingredients-options/brief.md#audit-of-the-order-today-reminder).
+
 - **29 November 2026, pre-cut steak ordering and prep trial.** Keep each purchased steak size distinct. Count dishes that use the same confirmed item together. The chef reviews an order draft or tomorrow’s prep amount in the existing workflow. [Sales planning trial](supplier-sales.md#try-sales-planning)
 
 - **29 November 2026, file uploads in Kitchen and personal weekly sales reminders.** The head chef chose the council’s compact combined design. File uploads opens beside Kitchen tools in the chef panels and The kitchen under Admin → Kitchen → Overview. Find uses the file and job names. A personal in-app due action opens the sales task from Admin Inbox or the chef Dashboard. Head chefs and admins can publish weekly sales, and sous chefs get a handoff and their own schedule. [Decision and screenshots](weekly-sales-reminders-options/room-proposal.md).

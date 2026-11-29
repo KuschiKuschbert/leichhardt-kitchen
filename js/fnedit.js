@@ -684,6 +684,10 @@
       if (f.status === 'confirmed' && M.isYmd(f.date)) f.od = prev && prev.status === 'confirmed' && prev.date === f.date ? (prev.od || '') : M.orderOn(f.date, today());
       else f.od = '';
       f.effects = M.effects(f, id);
+      var stockOps = FN.orderOps(api, prev, f, id, t);
+      // Use the same stock revision as the dated reminder, including when quantities change back to an earlier order.
+      if (f.od && stockOps.length) f.stockAt = t;
+      else if (prev && (prev.stockAt || prev.canAt)) f.stockAt = Math.max(prev.stockAt || 0, prev.canAt || 0);
       var what = M.changes(prev && prev.status ? prev : null, f).join('; ').slice(0, 300);
       f.chg = (prev && prev.chg || []).slice(0, 7);
       if (what && (f.status !== 'draft' || (prev && prev.status !== 'draft'))) f.chg.unshift({ at: t, by: me, what: what });
@@ -697,7 +701,7 @@
       var con = { cname: submitted.cname.trim().slice(0, 80), phone: submitted.phone.trim().slice(0, 30), email: submitted.email.trim().slice(0, 120) }, conWas = e.savedC || {};
       contactSubmitted = contactChanges(con, conWas).length > 0;
       if (contactSubmitted) ops.push(['set', api.docRef('fncontact', id), Object.assign(con, { upd: t })]);
-      return api.W(ops.concat(FN.prepOps(api, prev, f, id, t), FN.orderOps(api, prev, f, id, t)), context).then(function () { return f; });
+      return api.W(ops.concat(FN.prepOps(api, prev, f, id, t), stockOps), context).then(function () { return f; });
     }).then(function (f) {
       clearTimeout(slow);
       if (!f || E.ed !== e || !owned(owner)) return;

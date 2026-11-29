@@ -234,13 +234,51 @@
      can arrive: the latest Sunday that is 4 days or more before the function. Booked later than that, it is ordered today. */
   function orderDay(date) { var d = addDays(date, -4), dw = new Date(kat(d, 12 * 60) + ZONE).getUTCDay(); return addDays(d, -dw); }
   function orderOn(date, today) { var o = orderDay(date); return o < today ? today : o; }
+  // Stock is bought by platter and quantity. Moving a round or editing a kitchen note uses the same purchase.
+  function orderStock(f) {
+    var stock = Object.create(null);
+    (f.lines || []).forEach(function (l) { stock[l.rid] = (stock[l.rid] || 0) + l.qty; });
+    return stock;
+  }
+  // An order receipt names the actual stock document. Rolled copies and free-text requests cannot prove a purchase.
+  function orderProofLine(f, fid, x, day) {
+    if (!f || f.removed || f.status !== 'confirmed' || f.od !== day || !isYmd(day) || !isYmd(f.date) || f.date <= day) return false;
+    if (!x || x.date !== day || x.deleted || x.root && x.root !== x.id || !/^[a-z0-9][a-z0-9-]{0,47}$/.test(fid)) return false;
+    var saved = f.effects && f.effects.order;
+    if (x.fn !== fid && (!saved || x.fn !== undefined && x.fn !== '')) return false;
+    if (!Array.isArray(f.lines) || !f.lines.length || f.lines.length > 12 ||
+        f.lines.some(function (l) { return !l || !l.rid || !Number.isInteger(l.qty); }) ||
+        Object.keys(orderStock(f)).length !== f.lines.length) return false;
+    var base = 'fn-' + fid, stamp = day.replace(/-/g, ''), prefix;
+    if (x.id === base) prefix = '';
+    else if (x.id === base + '-' + stamp) prefix = 'Function stock changed';
+    else if (x.id === base + '-r' + stamp) prefix = 'Function restored, check the order';
+    else return false;
+    var body = orderBody(f, fid, prefix);
+    if ('effects' in f) {
+      var expected = saved && (prefix === 'Function restored, check the order' ? f.effects.restore && f.effects.restore.text :
+        prefix ? String(saved.text).replace(/^Function stock:/, 'Function stock changed:').slice(0, 120) : saved.text);
+      if (expected !== body.text || !saved || saved.qty !== body.qty || JSON.stringify(saved.recipes) !== JSON.stringify(body.recipes)) return false;
+    }
+    return x.text === body.text && x.qty === body.qty && JSON.stringify(x.recipes) === JSON.stringify(body.recipes);
+  }
+  function stockConfirmed(f, receipt) {
+    if (!receipt || receipt.ordered !== true || receipt.fid !== f.id || receipt.day !== f.od ||
+        receipt.date !== f.date || !receipt.stock || !Number.isFinite(receipt.at) ||
+        receipt.at < Math.max(f.stockAt || 0, f.canAt || 0, f.confAt || 0)) return false;
+    var stock = orderStock(f), keys = Object.keys(stock);
+    return keys.length > 0 && Object.keys(receipt.stock).length === keys.length &&
+      keys.every(function (id) { return stock[id] === receipt.stock[id]; });
+  }
   /* What the band shows besides today's functions: on its order day a reminder to order a function's stock, and the
      day before, a short line for each function tomorrow. Confirmed functions only, by the time food first goes out. */
-  function soon(list, now) {
+  function soon(list, now, receipts) {
     var today = kday(now), tom = addDays(today, 1), out = [];
     list.forEach(function (f) {
       if (f.status !== 'confirmed' || !isYmd(f.date)) return;
-      if (f.od === today && f.date > today) out.push({ f: f, kind: 'order', short: orderDay(f.date) < today });
+      if (f.od === today && f.date > today && !stockConfirmed(f, receipts && receipts['stock_' + f.id + '_' + today])) {
+        out.push({ f: f, kind: 'order', short: orderDay(f.date) < today, checking: receipts === null });
+      }
       if (f.date === tom) out.push({ f: f, kind: 'tomorrow' });
     });
     return out.sort(function (a, b) { return (a.kind === b.kind ? 0 : a.kind === 'order' ? -1 : 1) || (a.f.date < b.f.date ? -1 : a.f.date > b.f.date ? 1 : (a.f.first || 0) - (b.f.first || 0)); });
@@ -315,6 +353,7 @@
   function lineOf(x, kind, fid) {
     if (!x || !fid) return false;
     if (kind === 'p') return x.fn === fid || (Array.isArray(x.fnFor) && x.fnFor.indexOf(fid) >= 0);
+    if (x.fn && x.fn !== fid) return false;
     var key = ('fn-' + fid).slice(0, 120), r = String(x.root || x.id || '');
     return r === key || (r.indexOf(key + '-') === 0 && /^[xr]?\d{8}$/.test(r.slice(key.length + 1)));
   }
@@ -463,6 +502,7 @@
   }
   var M = {
     platterNeeds: platterNeeds, purchaseKey: purchaseKey, purchaseSaved: purchaseSaved, purchaseCoverage: purchaseCoverage,
+    orderStock: orderStock, orderProofLine: orderProofLine, stockConfirmed: stockConfirmed,
     MIN: MIN, HOUR: HOUR, DAY: DAY, MAX_LINES: MAX_LINES, SENT_EARLY: SENT_EARLY, roundSent: roundSent, allSentAt: allSentAt, lineOf: lineOf, lineOff: lineOff, MAX_ROUNDS: MAX_ROUNDS, MAX_QTY: MAX_QTY, MAX_PER: MAX_PER,
     kday: kday, kat: kat, kclock: kclock, dayStart: dayStart, addDays: addDays, isYmd: isYmd, hmMin: hmMin, dayName: dayName, when: when,
     even: even, toU: toU, fromU: fromU, sum: sum, roundTimes: roundTimes, windowOf: windowOf, derive: derive, counts: counts,
@@ -505,7 +545,7 @@
   }
   function watch() {
     var prep = P(); if (!prep || !prep.state) return;
-    if (!prep.privateAccess()) { stop(); sheetClose(false, true); SEEN = { who: '', by: {} }; PK = { who: '', r: {}, note: {} }; F.pend = {}; F.sv++; if (window.LK_PRINT && document.getElementById('fn-print')) window.LK_PRINT.end(); var printed = document.getElementById('fn-print'); if (printed) printed.remove(); F.list = []; F.all = null; F.sent = {}; F.state = 'idle'; F.at = 0; F.offline = false; lsSet('lk.fn', null); changed(); return; }
+    if (!prep.privateAccess()) { stop(); sheetClose(false, true); SEEN = { who: '', by: {} }; PK = { who: '', r: {}, note: {} }; F.pend = {}; F.sv++; if (window.LK_PRINT && document.getElementById('fn-print')) window.LK_PRINT.end(); var printed = document.getElementById('fn-print'); if (printed) printed.remove(); F.list = []; F.all = null; F.sent = {}; F.stock = null; F.state = 'idle'; F.at = 0; F.offline = false; lsSet('lk.fn', null); changed(); return; }
     var st = prep.state;
     if (!/^\d{4,6}$/.test(st.pin || '') || st.configState !== 'ok') return;
     var key = st.pin + '|' + T.day();
@@ -514,6 +554,7 @@
     clearTimeout(retryT); retryT = 0;   // starting now: a try still waiting is not needed (retryLater())
     // a failed read with nothing known goes back to the loading words while it reads again (the consistency sweep,
     // step 2, 20 Nov 2026), so its Try again goes and a second tap finds nothing to start
+    if (key !== F.key) F.stock = null;
     F.key = key; F.wait = key; if (!F.list.length || F.state === 'idle' || F.state === 'error' && !F.at) F.state = 'loading';
     var api = prep.book();
     api.ready().then(function () {
@@ -565,6 +606,9 @@
   // running or starting (a second tap before the answer), so there is never a second listener.
   function retryNow() {
     clearTimeout(retryT); retryT = 0;
+    if (F.unsub && F.sentState === 'error' && !F.unsub2 && P().privateAccess()) {
+      var api = P().book(); watchSent(api, api.fs()); return;
+    }
     if (F.state !== 'error' || F.unsub || F.wait) return;
     watch(); changed();
   }
@@ -574,19 +618,34 @@
      at most this phone's own unsent ticks (LK_PREP.book().listSnap says 'wait'). The rounds already read stay sent, with
      this phone's ticks on top, until the server answers; before, every round showed as not sent and could go out twice.
      includeMetadataChanges: the server's first answer comes in even when nothing changed (not billed). */
-  F.sent = {}; F.sv = 0; F.pend = {};
+  F.sent = {}; F.sv = 0; F.pend = {}; F.stock = null;
   function watchSent(api, fs) {
     if (F.unsub2) F.unsub2();
-    var state = 'loading', last = {}; F.sentState = 'loading';
+    var state = 'loading', last = {}, key = F.key; F.sentState = 'loading';
     F.unsub2 = fs.onSnapshot(fs.query(api.colRef('fnsent'), fs.where('day', '>=', kday(now() - DAY))), { includeMetadataChanges: true }, function (snap) {
-      var k = api.listSnap ? api.listSnap(snap, state, last) : 'new';
-      if (k === 'same') return;
+      if (key !== F.key) return;
+      var k = api.listSnap ? api.listSnap(snap, state, last) : 'new', stockChanged = false;
+      // Keep the last acknowledged state through a local write. Its server acknowledgement may be a metadata-only event.
+      if (!(snap.metadata && snap.metadata.fromCache)) {
+        var stock = {};
+        snap.docs.forEach(function (d) {
+          if (!d.id.startsWith('stock_')) return;
+          var receipt = d.metadata && d.metadata.hasPendingWrites ? F.stock && F.stock[d.id] : d.data();
+          if (receipt) stock[d.id] = receipt;
+        });
+        stockChanged = JSON.stringify(stock) !== JSON.stringify(F.stock);
+        F.stock = stock;
+      }
+      if (k === 'same') { if (stockChanged) changed(); return; }
       // _pending: a tick the server does not hold yet (this phone's own, still sending); it shows, but takes no line off
       var m = k === 'wait' ? Object.assign({}, F.sent) : {};
       snap.docs.forEach(function (d) { m[d.id] = Object.assign(d.data(), d.metadata && d.metadata.hasPendingWrites ? { _pending: true } : {}); }); F.sent = m; F.sv++;
       state = k === 'wait' ? 'offline' : 'ok'; F.sentState = state;
       changed();
-    }, function () { F.unsub2 = null; });
+    }, function (error) {
+      if (key !== F.key) return;
+      F.unsub2 = null; F.sentState = 'error'; F.stock = null; retryLater(error); changed();
+    });
   }
   /* A round is sent when its own Sent record says so (an older phone, or the last trip), or when its trips add up to what
      is booked in it (14 Nov 2026). For a round sent in trips the time and the name are the last trip's. */
@@ -756,13 +815,14 @@
   // the order reminder and tomorrow's functions: one short line each
   function soonRow(x) {
     var f = x.f, tot = totalQty(f), out = '<li class="fn-li"><button type="button" class="fn-row is-soon" data-fn="open" data-id="' + esc(f.id) + '" aria-haspopup="dialog"><span class="fn-r2">';
+    if (x.checking) return out + '<span class="fn-tag fn-t-order">Check order status</span> <b>' + esc(f.name) + '</b>, ' + esc(dayName(f.date)) + '</span></button></li>';
     if (x.kind === 'order') return out + '<span class="fn-tag fn-t-order">Order today</span>' + (x.short ? ' <span class="fn-tag fn-t-off">Short notice</span>' : '') + ' Stock for <b>' + esc(f.name) + '</b>, ' + esc(dayName(f.date)) + ': ' + esc(linesText(f)) + ' (' + tot + '). It is on the order list.</span></button></li>';
     return out + '<span class="fn-tag fn-t-tom">Tomorrow</span> <b>' + esc(f.name) + '</b> · event ' + esc(when(f.start, f.date)) + ' · food ' + esc(when(f.first, f.date)) + ' · ' + esc(linesText(f)) + ' (' + tot + ')</span></button></li>';
   }
   /* The band's own rows: today's functions (two, then "+1 more"), then up to two order reminders and tomorrow's
      functions; all of them once "+N more" is open. The landing card leaves out the functions drawn here (landHTML()). */
   function bandRows(t) {
-    var xs = showing(F.list, t, isSentK, keepK), ys = soon(F.list, t), me = ahWho();
+    var xs = showing(F.list, t, isSentK, keepK), ys = soon(F.list, t, F.stock), me = ahWho();
     // for Functions people, a function with a trip waiting for them comes first, the longest waiting first (14 Nov 2026)
     if (fnPerson(me)) {
       var first = function (x) { var w = x.kind === 'on' ? waitingTrips(x.f.id).filter(function (y) { return y.t.sentBy !== me; }) : []; return w.length ? w[0].t.sentAt : 0; };
@@ -855,7 +915,7 @@
       var sum = xs.concat(ys).map(function (x) {
         var w = x.kind === 'on' ? nowOf(x.f, t) : null;
         return '<span class="fn-sum-i">' + (w ? '<b class="fn-due' + (w.late ? ' is-late' : '') + '">' + esc(w.time) + '</b> ' : x.kind === 'cancelled' ? '<span class="fn-late">Cancelled</span> ' :
-          x.kind === 'moved' ? '<span class="fn-tag fn-t-moved">Rescheduled</span> ' : x.kind === 'order' ? '<span class="fn-tag fn-t-order">Order</span> ' : x.kind === 'tomorrow' ? '<span class="fn-tag fn-t-tom">Tomorrow</span> ' : '') + esc(x.f.name) + '</span>';
+          x.kind === 'moved' ? '<span class="fn-tag fn-t-moved">Rescheduled</span> ' : x.kind === 'order' ? '<span class="fn-tag fn-t-order">' + (x.checking ? 'Check order status' : 'Order') + '</span> ' : x.kind === 'tomorrow' ? '<span class="fn-tag fn-t-tom">Tomorrow</span> ' : '') + esc(x.f.name) + '</span>';
       }).join('');
       return '<div class="fn-band-top is-fold"><h2 class="fn-band-h">Functions</h2><span class="fn-band-sum">' + sum + '</span><span class="fn-tag fn-sum-more" hidden></span>' + btn + '</div>' + (stale ? '<p class="fn-stale" role="status">' + esc(stale) + '</p>' : '');
     }
@@ -919,7 +979,7 @@
   // the line's words: row 1 starts with what it is (never cut), row 2 the name (shortened) and one short part
   var AH_CHEV = '<svg class="fn-ahead-chev" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function ahHTML(t, xs) {
-    var list = ahList(t), ys = soon(F.list, t), today = kday(t), tom = addDays(today, 1), end = addDays(today, AH_DAYS);
+    var list = ahList(t), ys = soon(F.list, t, F.stock), today = kday(t), tom = addDays(today, 1), end = addDays(today, AH_DAYS);
     // what the line says, the most pressing first: a function today waiting for the finger to lift, then the band's own
     // Order and Tomorrow words, then the nearest function (Cancelled before its day, or Next function)
     var f, kind;
@@ -945,8 +1005,9 @@
       s = '<span class="fn-ahead-k is-pending" role="status">' + word + '</span>'; dd = d('updated ' + upd); x = '\u00a0\u00b7 ' + esc(dayName(f.date));
       aria = word + '. Functions last updated ' + upd + '. Next function: ' + f.name + ', ' + dayName(f.date) + '. Open the function';
     } else if (kind === 'order') {
-      s = '<span class="fn-tag fn-t-order">Order today</span>'; dd = d(dayName(f.date)); pre = '<span class="fn-ahead-p">Stock:\u00a0</span>';
-      aria = 'Order today: stock for ' + f.name + ', ' + dayName(f.date) + '. It is on the order list. Open the function';
+      var label = ys[0].checking ? 'Check order status' : 'Order today';
+      s = '<span class="fn-tag fn-t-order">' + label + '</span>'; dd = d(dayName(f.date)); pre = '<span class="fn-ahead-p">Stock:\u00a0</span>';
+      aria = label + ': stock for ' + f.name + ', ' + dayName(f.date) + '. Open the function';
     } else if (kind === 'tomorrow') {
       s = '<span class="fn-tag fn-t-tom">Tomorrow</span>'; dd = d(dayName(f.date)); x = '\u00a0\u00b7 ' + (f.first ? 'food ' + esc(kclock(f.first)) : 'times TBC');
       aria = 'Tomorrow: ' + f.name + ', ' + dayName(f.date) + (f.first ? ', food ' + kclock(f.first) : ', times TBC') + '. Open the function';
@@ -1291,7 +1352,7 @@
       var f = x.f;
       if (x.kind === 'cancelled') words = '<span class="fn-late">Cancelled, do not send</span> · <s>' + esc(f.name) + '</s>';
       else if (x.kind === 'moved') words = '<span class="fn-tag fn-t-moved">Rescheduled</span> ' + esc(f.name) + ' · now ' + esc(dayName(f.date));
-      else if (x.kind === 'order') words = '<span class="fn-tag fn-t-order">Order today</span> ' + esc(f.name);
+      else if (x.kind === 'order') words = '<span class="fn-tag fn-t-order">' + (x.checking ? 'Check order status' : 'Order today') + '</span> ' + esc(f.name);
       else if (x.kind === 'tomorrow') words = '<span class="fn-tag fn-t-tom">Tomorrow</span> ' + esc(f.name) + (f.first ? ' · food ' + esc(when(f.first, f.date)) : '');
       else {
         var w = nowOf(f, t), c = recent(f), me = ahWho();
@@ -2218,8 +2279,8 @@
       out.push({ id: f.id, kind: 'on', name: f.name, sub: (!f.first ? 'Times TBC' : n > 1 ? 'Round ' + (k + 1) + ' of ' + n : 'All') + (what ? ' · ' + what : ''), time: w.time, at: at,
         note: w.late ? 'Not sent yet' : left != null && left <= 60 ? 'In ' + left + ' min' : n > 1 ? 'Round ' + (k + 1) : '', hot: !!w.late || (left != null && left <= 15) });
     });
-    soon(F.list, t).forEach(function (x) {
-      if (x.kind === 'order') out.push({ id: x.f.id, kind: 'order', name: 'Order the stock for ' + x.f.name, sub: dayName(x.f.date) + ' · ' + linesText(x.f), time: '', note: x.short ? 'Short notice' : 'Today', hot: !!x.short, at: 0 });
+    soon(F.list, t, F.stock).forEach(function (x) {
+      if (x.kind === 'order') out.push({ id: x.f.id, kind: 'order', name: (x.checking ? 'Check order status for ' : 'Order the stock for ') + x.f.name, sub: dayName(x.f.date) + ' · ' + linesText(x.f), time: '', note: x.short ? 'Short notice' : 'Today', hot: !!x.short, at: 0 });
     });
     return out;
   }
@@ -2405,7 +2466,7 @@
   }, 20000);
   // back on screen is an open for the Next function line (ahOpen())
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { watch(); ahOpen(); huOpen(); changed(); } });
-  window.addEventListener('online', function () { watch(); changed(); });
+  window.addEventListener('online', function () { if (F.sentState === 'error') retryNow(); watch(); changed(); });
   window.addEventListener('offline', changed);
   window.addEventListener('lk-clock', changed);
   window.addEventListener('lk-cfg', function () { watch(); changed(); });
