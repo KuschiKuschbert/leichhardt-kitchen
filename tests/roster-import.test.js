@@ -12,6 +12,17 @@ const shiftsOf = (r, name) => (r.people.find(p => p.name === name) || { shifts: 
 ok(good.ok, 'reads the synthetic roster (' + (good.why || '') + ')');
 ok(good.ok && good.people.length === 5 && good.people.reduce((a, p) => a + p.shifts.length, 0) === 23, 'five people and 23 shifts');
 ok(good.ok && good.week.from === '2026-11-16' && good.week.to === '2026-11-22' && good.week.days.length === 7 && good.week.days[3] === '2026-11-19', 'the week runs Monday 16 to Sunday 22 November');
+// Humanforce can omit leading zeros in the range while keeping the seven column labels padded.
+for (const [monday, range] of [
+  ['2026-11-30', '30/11/2026 - 6/12/2026'],
+  ['2026-03-02', '2/3/2026 - 8/3/2026'],
+  ['2026-12-28', '28/12/2026 - 3/1/2027']
+]) {
+  const csv = build({ monday });
+  const padded = X.read(csv);
+  const unpadded = X.read(csv.replace(/Dates: [^,]+/g, 'Dates: ' + range));
+  ok(padded.ok && unpadded.ok && JSON.stringify(unpadded) === JSON.stringify(padded), 'the range ' + range + ' gives the same dates and shifts as the padded range');
+}
 ok(good.ok && JSON.stringify(shiftsOf(good, 'Sam Lee')) === JSON.stringify([{ day: '2026-11-16', from: 660, to: 930 }, { day: '2026-11-17', from: 600, to: 1290 }, { day: '2026-11-18', from: 600, to: 1290 }, { day: '2026-11-19', from: 660, to: 1290 }, { day: '2026-11-22', from: 600, to: 1320 }]), 'each shift lands on its day: Monday is the one day whose time comes first in its four cells');
 ok(good.ok && shiftsOf(good, 'Ann Moss')[0].day === '2026-11-16' && shiftsOf(good, 'Ann Moss')[0].from === mins('16:00'), 'a Monday shift reads from the Monday group');
 ok(good.ok && JSON.stringify(good.people.find(p => p.name === 'Mary Jo Kahale')).includes('"given":"Mary"') && good.people.find(p => p.name === 'Mary Jo Kahale').family === 'Kahale', 'the given name is the first word, the family name the last');
@@ -32,6 +43,8 @@ refused('just some words', /not the Weekly Department Roster Report|no people/, 
 refused(build().replace('titleTextBox', 'titleBox'), /changed its layout/, 'a renamed column on line 1');
 refused({ loc: 'Another Venue' }, /not for Leichhardt Hotel/, 'another venue');
 refused({ dep: 'Bar' }, /Food department/, 'another department');
+refused(build().replace(/Dates: [^,]+/g, 'Dates: 31/2/2026 - 8/3/2026'), /week/, 'an impossible date in an unpadded range');
+refused(build().replace(/Dates: [^,]+/g, 'Dates: 2/3/26 - 8/3/26'), /week/, 'a range with two-digit years');
 refused(build().replace(/Dates: 16\/11\/2026 - 22\/11\/2026/g, 'Dates: 17/11/2026 - 23/11/2026'), /Monday to Sunday/, 'a week that does not start on Monday');
 refused({ labels: ['Mon 16/11/2026', 'Tue 17/11/2026', 'Wed 18/11/2026', 'Fri 20/11/2026', 'Thu 19/11/2026', 'Sat 21/11/2026', 'Sun 22/11/2026'] }, /do not line up/, 'day labels out of step with the dates');
 refused({ rename: { '1:2': DAYS[0][0] } }, /out of day order/, 'two shifts in one row under the same day\'s column names');
