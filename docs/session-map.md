@@ -2,7 +2,7 @@
 
 ## Venue settings, 29 November 2026
 
-The existing admin Kitchen room becomes Venue. [Settings ownership and dependencies](venue-settings-dependencies.md).
+The existing admin Kitchen room becomes Venue. [Settings ownership and dependencies](venue-settings-dependencies.md). [Venue restyling council and previews](venue-restyle-options/brief.md).
 
 ## Night close, 29 November 2026
 
@@ -27,6 +27,10 @@ The approved section notebook uses a scheduled shared-station foreground, tempor
 ## Section expiry checks
 
 29 November 2026. The head chef chose compact inline design D for Prep. The chart, live batch store and section controls are in `js/food-expiry.js`, `js/prep-expiry-store.js`, `js/prep-expiry-ui.js` and `css/prep-expiry.css`. The normal Prep and Wastage paths share atomic updates. [Decision, comparisons and release](reminder-options/brief.md).
+
+## Ask Prep, 26 November 2026
+
+[Study and runner](ask-prep-options/brief.md). The council recommends the separate personal trial. The live interface choice and shift results are pending.
 
 ## Section cleaning, 25 and 26 November 2026 (all three steps built)
 
