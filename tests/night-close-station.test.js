@@ -84,7 +84,7 @@ async function switchKitchen(page, enabled) {
     await time.press('Tab');
     await admin.click('[data-p="a-save"]:visible');
     await L.waitFor(admin, (path) => __fake.dump()[path].nightCloseTime === '21:35', key);
-    const toggle = admin.getByRole('switch', { name: 'Night close' });
+    const toggle = admin.getByRole('switch', { name: 'Guided pack down', exact: true });
     await toggle.click();
     assert.equal(await toggle.getAttribute('aria-checked'), 'false');
     assert.equal(await time.isDisabled(), true);

@@ -2,7 +2,7 @@
 
 **Admin → Venue** groups service and closing times, sections and screens, ordering and reminders, and staff visibility. The chef panel keeps its Kitchen room. [Venue settings and dependencies](docs/venue-settings-dependencies.md).
 
-Night close guides a configured shared station through pack down, Cleaning, Wastage, tomorrow’s Prep and order requests. The owner can switch Night close on or off and set the dinner time under Admin → Venue → Overview → End of dinner service. Existing kitchens start in manual mode. [Setup and session behaviour](docs/night-close.md)
+Night close guides a configured shared station through pack down, Cleaning, Wastage, tomorrow’s Prep and order requests. The owner can switch Night close on or off and set the dinner time under Admin → Venue → Overview → Start pack down after dinner. Existing kitchens start in manual mode. [Setup and session behaviour](docs/night-close.md)
 
 **Night close design study.** Try four nightly routines and the combined section notebook. Try the [shared-station pack down, temporary book visits and PIN return](docs/night-close-options/transition.html). [Original clickable previews](docs/night-close-options/index.html) and [council brief](docs/night-close-options/brief.md).
 
@@ -295,7 +295,7 @@ In **Order history**, select a matching date to see its details, copy its text o
 
 **Find an item** in Supplier order and Manage catalogue keeps the caret while results update. Keyboard Clear returns focus to the search. [Supplier search behaviour](docs/supplier-workspace.md#find-an-item-in-supplier-order-and-catalogue)
 
-**File uploads** is in the Kitchen room of the Head chef and Sous chef panels. In Admin, open Venue → Overview. Choose **My sales reminder** for a personal day and time in Queensland. When the expected report is due, the chef Dashboard or Admin Inbox opens the sales task. Find also recognises upload, sales, catalogue and roster for the current role. [File uploads and personal reminders](docs/supplier-sales.md#file-uploads-and-personal-reminders)
+**File uploads** is in the Kitchen room of the Head chef and Sous chef panels. In Admin, open Venue → Overview → Files & roster uploads → File uploads. Choose **My sales reminder** for a personal day and time in Queensland. When the expected report is due, the chef Dashboard or Admin Inbox opens the sales task. Find also recognises upload, sales, catalogue and roster for the current role. [File uploads and personal reminders](docs/supplier-sales.md#file-uploads-and-personal-reminders)
 
 **Sunday sales suggestions** use one reviewed POS export and confirmed product links to show weekly amounts beside **To order**. The chef chooses what to put in the draft and places the order with the supplier. Final checks and live release are pending. [Sales suggestions and the chosen design](docs/supplier-sales.md)
 
