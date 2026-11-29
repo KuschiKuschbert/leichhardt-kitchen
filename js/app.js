@@ -645,7 +645,7 @@
         grid('More', [
           m.panel ? tile('href="#/chef" data-who="go"', ICON.chef, m.head ? 'Head chef panel' : 'Sous chef panel') : '',
           adm, guidesItem(),
-          closeLabel ? tile('data-who="go" data-night-action="start" data-v="night-close"', ICON.doc, closeLabel) : '',
+          closeLabel ? tile('data-night-action="start" data-v="night-close"', ICON.doc, closeLabel) : '',
           // a small line only while minutes wait to be signed (23 Oct 2026)
           m.minutes ? tile('href="#/minutes" data-who="go"', ICON.doc, 'Meeting minutes', m.toSign ? '<small class="wm-due">' + m.toSign + ' to sign</small>' : '') : '',
           fnOnly ? '' : tile('href="#/drinks" data-who="go"', ICON.cup, 'Drinks run'),

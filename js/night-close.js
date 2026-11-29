@@ -167,7 +167,7 @@
     go();
   }
   function menuLabel() {
-    if (!context) return '';
+    if (!context || guide() || trip || pending) return '';
     if (released) return 'View section close';
     return active ? 'Resume pack down' : 'Night close';
   }
@@ -568,6 +568,7 @@
     if (!context) return;
     var a = el.dataset.nightAction;
     if (a === 'start' || a === 'hold') {
+      if (a === 'start' && (guide() || trip || pending)) return;
       if (P.unsent()) {
         P.toast('Waiting for your entry to be sent.');
         return;

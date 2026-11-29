@@ -73,6 +73,12 @@ function pick() {
     await phone.click('.wtop-who');
     await phone.getByRole('button', { name: 'Night close' }).click();
     await L.waitFor(phone, () => !!document.querySelector('#night-guide [data-night-step]'));
+    assert.equal(await phone.locator('.wm-wrap').count(), 0);
+    await phone.click('.wtop-who');
+    assert.equal(await phone.locator('.wm [data-night-action="start"]').count(), 0);
+    await phone.keyboard.press('Escape');
+    await phone.locator('[data-night-action="exit"]').click();
+    await phone.waitForURL(/#\/prep$/);
     console.log('PASS shared close, book routing, private lock, four widths and quiet personal invitation');
   } finally {
     await browser.close();
