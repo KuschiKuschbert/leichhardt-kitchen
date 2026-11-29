@@ -1,5 +1,9 @@
 # Session map: which note to read, and every file
 
+## Done today and Quick add on Prep
+
+29 November 2026. The head chef chose B’s interactions with highlighted Expiry check first, then Quick add and Done today last. An outstanding tick is named in the ordinary Prep signal notice. Draft PR #926 implements the layout. [Chosen screens and checks](prep-handy-options/brief.md#chosen-layout) · [Three council designs](prep-handy-options/index.html).
+
 ## Function stock reminders
 
 29 November 2026. Orders confirms each booking's stock on the shared Functions service feed. Home and the work pages clear that booking's buying prompt. The venue job in `scripts/function-order-receipts.mjs` picks up ticks from older installed copies. [Audit, implementation and tests](fn-order-ingredients-options/brief.md#audit-of-the-order-today-reminder).

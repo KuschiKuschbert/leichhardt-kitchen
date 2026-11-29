@@ -52,11 +52,30 @@ The synthetic service fixture contains 14 unfinished jobs and 12 section batches
 
 ### Desktop Prep sidebar
 
+The following records the original sidebar decision. The [chosen Prep layout](../prep-handy-options/brief.md#chosen-layout) moves the highlighted expiry card to the top.
+
 Verdict: Build. The head chef chose two cards in Handy. From the existing 900 px two-page breakpoint, the Quick add heading stays visible while its suggestions scroll. The next card names the section and shows its expiry count. The previous position of Quick add preserves the Done today jump. A section with stock can show its card even when there are no suggestions. A confirmed empty section gives the space back. Phones, narrower tablets and the wall board keep the inline check.
 
 The Service Council quick check used the existing notebook surfaces, section count and orange **Prep more** action. Keeping ordinary work in the main list fits the Things 3 principle of revealing detail on demand. The cost on desktop is looking across to Handy for the stock count. Expanding the check and choosing a tub still takes two taps. Quick add still takes one.
 
 In the real notebook with synthetic stock, 26 suggestions occupied 1,344 px before the change. On the 1280 × 900 laptop they now scroll within 162 px. Fully visible unfinished jobs increased from eight to nine at 1280 px and from twelve to thirteen at 1920 px. At 390 px the list showed six both ways. Resizing with a tub selected kept the same check, keyboard focus and section subscription. [Desktop screenshot with Quick add and two due tubs](expiry-check-desktop.png)
+
+### Done today and Quick add
+
+These measurements describe the first draft, design A. After the [full council](../prep-handy-options/brief.md), the head chef chose B with highlighted Expiry check first and Done today last.
+
+The head chef asked for less space for completed jobs ahead of the first expiry checks. The Service Council quick check favoured keeping the latest ticks visible. Scroll inside Done today for an earlier job or its Undo. The progress count takes the cook directly to the latest tick. Quick add shows what a tap will write, including the usual amount and destination section. When the desktop card has more than 12 suggestions, its heading includes Find item or section.
+
+In the implemented notebook with 12 finished jobs and 26 suggestions, Done today occupied 322 px from its heading to the start of Quick add at both desktop widths on base `39a4b98d`. The same span now takes 135 px. On the laptop, the section’s entire Expiry check fits inside Handy. If Closing soon also appears, the cook needs a short scroll on the laptop. The section screen fits the check in both cases. Earlier completed jobs take more scrolling inside the shorter list. [Laptop screenshot with a due check](compact-prep-handy.png)
+
+| Screen | Fully visible unfinished jobs, before and after | Taps to add a suggested job, before and after |
+| --- | --- | --- |
+| 390 × 844 phone | 5 | 2, including Add a line |
+| 768 × 1024 tablet | 10 | 2, including Add a line |
+| 1280 × 900 laptop | 8 | 1 |
+| 1920 × 1080 touch section screen | 11 | 1 |
+
+These measurements used the browser test kitchen, a Pans section shift, default text size and a due batch. The short history uses the book’s normal paper and muted ink. The due batch keeps the stronger section cue. Things 3 informed the size of the history, and Todoist informed showing the add defaults before a tap. Browser checks covered scrolling to older ticks during a live update, Undo, returning focus from the progress count, the displayed Quick add destination and the section check. This was a role-based review with synthetic data.
 
 ### Storage and release
 

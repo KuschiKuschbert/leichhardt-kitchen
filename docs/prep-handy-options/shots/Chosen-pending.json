@@ -1,0 +1,47 @@
+{
+  "viewport": [
+    1280,
+    900
+  ],
+  "fixture": "Closing soon, three newer remote completions",
+  "chosen": {
+    "refusal": {
+      "top": 441,
+      "bottom": 457,
+      "visiblePx": 16,
+      "centreHit": true
+    },
+    "retry": {
+      "top": 389,
+      "bottom": 433,
+      "visiblePx": 44,
+      "centreHit": true
+    },
+    "band": {
+      "top": 132,
+      "bottom": 180,
+      "visiblePx": 48,
+      "centreHit": true
+    },
+    "railBottom": 851,
+    "namedPending": {
+      "top": 881,
+      "bottom": 926,
+      "visiblePx": 0,
+      "centreHit": false
+    },
+    "pendingNameInBand": {
+      "top": 147,
+      "bottom": 165,
+      "visiblePx": 18,
+      "centreHit": true
+    },
+    "afterProgress": {
+      "top": 670,
+      "bottom": 715,
+      "visiblePx": 45,
+      "centreHit": true
+    },
+    "afterAck": "14:00\nBlanch broccolini 2 tubs\nAnn\nUndo"
+  }
+}

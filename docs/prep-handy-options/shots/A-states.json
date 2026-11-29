@@ -1,0 +1,34 @@
+[
+  {
+    "width": 390,
+    "historyContrast": {
+      "min": 6.725702813967369,
+      "below": []
+    },
+    "refused": "Blanch broccolini 2 tubs\n. Start here, 3\n \nWaiting longest\nBo 12:40\nNot saved. Tap the box to retry.\nON IT\nURGENT\n⋯",
+    "pendingVisible": "14:00\nBlanch broccolini 2 tubsNot sent\nAnn\nUndo",
+    "acked": "14:00\nBlanch broccolini 2 tubs\nAnn\nUndo",
+    "quickContrast": {
+      "min": 6.725702813967369,
+      "below": []
+    },
+    "largeFits": true,
+    "errors": []
+  },
+  {
+    "width": 1280,
+    "historyContrast": {
+      "min": 6.725702813967369,
+      "below": []
+    },
+    "refused": "Blanch broccolini 2 tubs\n. Start here, 3\n \nWaiting longest\nBo 12:40\nNot saved. Tap the box to retry.\nON IT\nURGENT\n⋯",
+    "pendingVisible": "14:00\nBlanch broccolini 2 tubsNot sent\nAnn\nUndo",
+    "acked": "14:00\nBlanch broccolini 2 tubs\nAnn\nUndo",
+    "quickContrast": {
+      "min": 5.265825534421191,
+      "below": []
+    },
+    "largeFits": true,
+    "errors": []
+  }
+]
