@@ -57,8 +57,8 @@ Implementation verification used the same local Chrome fixture at 390, 768 and 1
 
 ### Finding a setting
 
-On the Venue overview, each group has a shaded heading. Roster shift times and Start pack down after dinner open separate editors. File uploads sits beside Files, guides & minutes, also available through Find. Settings search recognises both the new labels and the previous names.
+On the Venue overview, each group has a shaded heading. Roster shift times and Start pack down after dinner open separate editors. File uploads sits beside Files & roster uploads, also available through Find. Settings search recognises both the new labels and the previous names.
 
-Service Council quick check: clearer headings and labels on the existing page. The trade-off is that uploads now sits farther down the list. In the synthetic 390 × 844 admin fixture, three complete setting rows fit above the bottom navigation, previously two. Opening the dinner-time editor from the overview takes one tap in both versions. The same fixture was checked at 768 and 1280 px. This was a screen and navigation check, without a staff usability trial.
+The owner chose A’s open list and B’s clearer headings after the [full Service Council](https://github.com/KuschiKuschbert/leichhardt-kitchen/pull/933). Work headings use steel and rows use warm paper. The pack-down time field names the action in Queensland time. The trade-off is that uploads now sits farther down the list. In the synthetic 390 × 844 admin fixture, three complete setting rows fit above the bottom navigation, previously two. Opening the dinner-time editor from the overview takes one tap in both versions. The same fixture was checked at 768 and 1280 px. This was a screen and navigation check, without a staff usability trial.
 
-[Phone view](venue-overview/phone.png) · [Desktop view](venue-overview/desktop.png). Both show a synthetic venue.
+[Phone view](venue-overview/phone.png) · [Tablet view](venue-overview/tablet.png) · [Desktop view](venue-overview/desktop.png) · [Pack-down editor](venue-overview/pack-down.png). The previews show a synthetic venue.

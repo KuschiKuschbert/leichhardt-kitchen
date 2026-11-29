@@ -18,7 +18,7 @@ const cfgKey = ['kitchens', L.PIN, 'config', 'main'].join('/');
     ok(await p.evaluate(() => LK_PREP.state.atab) === 'kitchen-home', width + ': the Kitchen room opens on its Overview');
     ok(await p.locator('[data-p="a-group"][data-g="kitchen"]').innerText() === 'Venue', width + ': admin room is named Venue');
     const headings = await p.locator('.k-home h3.a-ch-h').allTextContents();
-    ok(['Service times', 'Sections & screens', 'Ordering & reminders', 'What staff can see'].every(h => headings.includes(h)), width + ': Venue groups settings by task');
+    ok(['Service times', 'Sections & screens', 'Ordering & reminders', 'What staff can see', 'Files & roster uploads'].every(h => headings.includes(h)), width + ': Venue groups settings by task');
     const rows = await p.$$eval('.k-home .st-row', els => els.map(e => e.textContent.replace(/\s+/g, ' ').trim()));
     const has = re => rows.some(r => re.test(r));
     ok(has(/^Supplier order deadlines ?1 supplier/) && has(/^Kitchen sections ?Grill, Larder/) && has(/^Weekly top tickers on the prep book ?Hidden/) && has(/^Backup ?Every night at 03:30/),

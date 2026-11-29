@@ -1,5 +1,7 @@
 # Head chef decisions
 
+- **30 November 2026, Venue overview.** Use A’s open list with B’s plain headings. Keep roster hours and pack down visible and retain the existing Files group position. [Council comparison](https://github.com/KuschiKuschbert/leichhardt-kitchen/pull/933).
+
 - **29 November 2026, Venue settings.** Use the existing admin room for venue-wide setup. Keep searchable Settings destinations, the shared-screen assignment on its device, and each specialist editor’s save behaviour.
 
 - **29 November 2026, night close on shared stations.** Use the guided section close on shared kitchen stations at the admin-set end of dinner. Keep the current PIN lock, resume unfinished work and allow temporary book visits. Personal devices get a quiet invitation. The owner can pause the whole guide and release shared screens from the dinner-time row, with the time and recorded work kept. Keep unfinished pack down pinned across midnight until the 04:00 reset, with temporary book visits. [Night close](night-close.md).

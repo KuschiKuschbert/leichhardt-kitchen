@@ -2193,9 +2193,9 @@
     return (held ? saveBlock : '') +
       group('Service times', edit('shifts', 'Roster shift times', k ? list(k.shifts) : '', function () { return shAdminHTML(d); }) +
         (ownerHere() ? edit('night', 'Start pack down after dinner', k ? k.close : '', function () {
-          return '<button type="button" class="mg-sw" role="switch" aria-labelledby="night-switch-label" aria-checked="' + d.nightCloseEnabled + '" data-p="night-toggle" data-k="night-toggle"' + (S.busy ? ' disabled' : '') + '><span class="mg-sw-t"><b id="night-switch-label">Night close</b><small>' + (d.nightCloseEnabled ? 'On' : 'Off') + '</small></span><span class="mg-sw-k" aria-hidden="true"></span></button>' +
-            '<label>Dinner ends (Queensland time)<input data-a="night-time" type="time" value="' + esc(nightTime(d)) + '"' + (d.nightCloseEnabled ? '' : ' disabled') + '></label><p class="hint">' +
-            (d.nightCloseEnabled ? 'Leave blank for manual start. At this time shared section screens open pack down. Personal devices get one invitation.' : 'While off, the guide stays hidden and shared screens can use the book. Your dinner time and recorded work are kept.') + '</p>';
+          return '<button type="button" class="mg-sw" role="switch" aria-labelledby="night-switch-label" aria-checked="' + d.nightCloseEnabled + '" data-p="night-toggle" data-k="night-toggle"' + (S.busy ? ' disabled' : '') + '><span class="mg-sw-t"><b id="night-switch-label">Guided pack down</b><small>' + (d.nightCloseEnabled ? 'On' : 'Off') + '</small></span><span class="mg-sw-k" aria-hidden="true"></span></button>' +
+            '<label>Start pack down at (Queensland time)<input data-a="night-time" type="time" value="' + esc(nightTime(d)) + '"' + (d.nightCloseEnabled ? '' : ' disabled') + '></label><p class="hint">' +
+            (d.nightCloseEnabled ? 'Leave blank for manual start. At this time shared section screens open pack down. Personal devices get one invitation.' : 'While off, the guide stays hidden and shared screens can use the book. Your pack-down time and recorded work are kept.') + '</p>';
         }) : '')) +
       group('Sections &amp; screens', edit('secs', 'Kitchen sections', k ? list(k.secs) : '', function () { return ksAdminHTML(d); }) +
         (psCanRead() ? row('Prep needed by section', 'Before service', 'prep-standards') : '') +
@@ -2216,7 +2216,7 @@
         }) +
         (mlOwner() ? row('Sous chefs read Kitchen mail', k ? (k.sousMail ? 'On' : 'Off') : '', 'mail', 'Today, Kitchen mail') : '') +
         row('Who books functions', k ? plural(k.fns, 'person', 'people') : '', 'people', 'Team, People')) +
-      group('Files, guides &amp; minutes', row('Meeting minutes', 'Write and publish', 'minutes') + row('Guides', 'How-to guides', 'guides'), true) +
+      group('Files &amp; roster uploads', row('Meeting minutes', 'Write and publish', 'minutes') + row('Guides', 'How-to guides', 'guides'), true) +
       group('Seasonal events', edit('fools', 'April Fools', '24 jokes on 1 April ' + foolsYear(), foolsAdminHTML)) +
       group('Records, backup &amp; PIN', row('Confirmed item links', 'Names linked to recipes and supplier items', 'reference-records') +
         row('Backup', 'Every night at 03:30', 'tools') + row('Kitchen PIN', 'Change the PIN', 'tools'));
