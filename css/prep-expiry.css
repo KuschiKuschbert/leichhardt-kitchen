@@ -65,9 +65,15 @@
    Opening it (or showing a receipt) restores the full list width. */
 @media (min-width: 1280px) {
   .nb-body:has(> .nb-fin-sec) > .px-finished-stock:has(> .px-line > details:not([open]):only-child) {
-    float: right; width: 35%; margin-inline-start: .6rem;
+    float: right; width: min(8.5rem, 32%); margin-inline-start: .5rem;
   }
-  .px-finished-stock > .px-line > details:not([open]) > summary { flex-wrap: wrap; }
+  .px-finished-stock > .px-line > details:not([open]) > summary {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 .25rem; padding-inline: .35rem; font-size: 1rem;
+  }
+  .px-finished-stock > .px-line > details:not([open]) > summary > b { grid-column: 1 / -1; grid-row: 1; }
+  .px-finished-stock > .px-line > details:not([open]) > summary > span {
+    grid-column: 2; margin: 0; text-align: start;
+  }
 }
 @media print {
   .px-line, .px-shift, .px-receipt, .px-sheet, [data-px-add] { display: none !important; }
