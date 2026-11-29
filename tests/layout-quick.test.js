@@ -37,7 +37,7 @@ const onTop = (p, sel) => p.evaluate(s => {
     const groupControl = group => picker ? '[data-k="ai-section"] + .ux-picker-trigger' : '[data-p="a-group"][data-g="' + group + '"]';
     v = await onTop(p, groupControl('kitchen'));
     ok(v === true, w + ' admin: the Kitchen room can be seen and tapped (' + v + ')');
-    for (const [group, label] of [['today', 'Today'], ['reports', 'Reports'], ['team', 'Team'], ['kitchen', 'Kitchen']]) {
+    for (const [group, label] of [['today', 'Today'], ['reports', 'Reports'], ['team', 'Team'], ['kitchen', 'Venue']]) {
       v = await onTop(p, groupControl(group));
       if (picker) ok(await p.locator('[data-k="ai-section"] option[value="' + group + '"]').count() === 1, w + ' admin: the section picker offers ' + label);
       ok(v === true, w + ' admin: the ' + label + ' group can be seen and tapped (' + v + ')');

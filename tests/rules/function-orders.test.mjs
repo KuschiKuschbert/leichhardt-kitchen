@@ -12,10 +12,13 @@ const rules = readFileSync(process.env.RULES || new URL('../../firestore.rules',
   .replaceAll('KITCHEN_PIN', '000000').replaceAll('OWNER_EMAIL', 'headchef@test.local')
   .replaceAll('PLATFORM_EMAIL', 'headchef@test.local').replaceAll('PLATFORM_ID', '');
 // Move kitchen PIN stages a second copy of the destination match. Its source path stays on the old kitchen.
-const match = rules.match(/^    match \/kitchens\/000000\/fnorders\/\{fid\} \{[\s\S]*?^    \}$/m);
-const destination = match ? match[0].replaceAll('kitchens/000000/', 'kitchens/8888/')
-  .replace('documents/kitchens/8888/fnorders/$(fid)', 'documents/kitchens/000000/fnorders/$(fid)') : '';
-const staged = match ? rules.replace(match[0], () => match[0] + '\n' + destination) : rules;
+let staged = rules;
+for (const [name, id] of [['fnorders', 'fid'], ['fnsent', 'sid']]) {
+  const match = staged.match(new RegExp('^    match /kitchens/000000/' + name + '/\\{' + id + '\\} \\{[\\s\\S]*?^    \\}', 'm'))[0];
+  const destination = match.replaceAll('kitchens/000000/', 'kitchens/8888/')
+    .replace('documents/kitchens/8888/' + name + '/$(' + id + ')', 'documents/kitchens/000000/' + name + '/$(' + id + ')');
+  staged = staged.replace(match, () => match + '\n' + destination);
+}
 const env = await initializeTestEnvironment({ projectId: 'demo-function-orders', firestore: { rules: staged } });
 const phone = id => anonContext(env, id).firestore();
 const order = (db, fid) => doc(db, prefix + 'fnorders/' + fid);
@@ -78,30 +81,98 @@ try {
   // The client allows one item to complete up to eight bookings at once. Each last item also ticks its stock line.
   const day = new Date(Date.now() + 10 * 3600000).toISOString().slice(0, 10);
   const eight = Array.from({ length: 8 }, (_, i) => 'group-' + (i + 1));
+  const tomorrow = new Date(Date.now() + 34 * 3600000).toISOString().slice(0, 10);
+  const platters = Array.from({ length: 12 }, (_, i) => ({ rid: 'platter-' + i, qty: i + 1 }));
+  const stock = Object.fromEntries(platters.map(l => [l.rid, l.qty]));
+  const stockBody = fid => ({ text: ('Function stock: 🥳 ' + fid + ' ' + 'platter '.repeat(20)).slice(0, 120),
+    qty: '78 platters', fn: fid, recipes: platters.map(l => l.rid), dupOk: true });
+  const orderedAt = Date.now();
+  const mark = (fid, x = {}) => ({ fid, day, date: tomorrow, line: 'fn-' + fid, at: orderedAt, by: 'sous',
+    stock, ordered: true, ...x });
+  const marker = (db, fid) => doc(db, prefix + 'fnsent/stock_' + fid + '_' + day);
   const refs = eight.map(fid => ({
-    booking: doc(sous, prefix + 'functions/' + fid),
+    fid, booking: doc(sous, prefix + 'functions/' + fid),
     progress: order(sous, fid),
     line: doc(sous, prefix + 'orders/' + day + '/lines/fn-' + fid)
   }));
   await env.withSecurityRulesDisabled(async context => {
     const db = context.firestore(), seed = writeBatch(db);
     for (const fid of eight) {
-      seed.set(doc(db, prefix + 'functions/' + fid), { status: 'confirmed' });
+      seed.set(doc(db, prefix + 'functions/' + fid), { status: 'confirmed', od: day, date: tomorrow, lines: platters,
+        effects: { order: stockBody(fid), restore: { ...stockBody(fid), text: 'Function restored, check the order: ' + fid } } });
       seed.set(doc(db, prefix + 'orders/' + day + '/lines/fn-' + fid), {
-        text: 'Function stock: ' + fid, qty: '2 platters', fn: fid, recipes: ['aussie-platter'], dupOk: true,
-        addedBy: 'Head', addedById: 'head', addedAt: Date.now(), by: 'head', deleted: false
+        ...stockBody(fid),
+        addedBy: 'Head', addedById: 'head', addedAt: orderedAt - 1000, by: 'head', deleted: false
       });
     }
     await seed.commit();
   });
   await assertSucceeds(runTransaction(sous, async tx => {
-    await Promise.all(refs.flatMap(r => [tx.get(r.booking), tx.get(r.progress), tx.get(r.line)]));
+    await Promise.all(refs.flatMap(r => {
+      const stamp = day.replaceAll('-', ''), companions = ['-', '-r', '-x'].map(kind =>
+        doc(sous, prefix + 'orders/' + day + '/lines/fn-' + r.fid + kind + stamp));
+      return [r.booking, r.progress, r.line, ...companions].map(ref => tx.get(ref));
+    }));
     for (const r of refs) {
       tx.set(r.progress, stamp({ by: 'sous' }));
-      tx.update(r.line, { ordered: true, orderedAt: Date.now(), orderedBy: 'Sous', by: 'sous' });
+      tx.set(marker(sous, r.fid), mark(r.fid));
+      tx.update(r.line, { ordered: true, orderedAt, orderedBy: 'Sous', by: 'sous' });
     }
   }));
   assert.equal((await getDoc(refs[7].line)).data().ordered, true);
+
+  const fid = eight[0], coordinator = phone('function'), ref = marker(sous, fid);
+  assert.equal((await assertSucceeds(getDoc(marker(coordinator, fid)))).data().ordered, true);
+  await assertFails(getDoc(doc(coordinator, prefix + 'orders/' + day + '/lines/fn-' + fid)));
+  await assertFails(setDoc(marker(coordinator, fid), mark(fid, { by: 'function' })));
+  await assertFails(setDoc(marker(staff, fid), mark(fid, { by: 'staff' })));
+  await assertFails(setDoc(marker(owner, fid), mark(fid)));
+  for (const fields of [{ at: orderedAt + 1 }, { by: 'head' }, { ordered: false }, { line: 'fn-other' }, { date: day },
+    { stock: { ...stock, 'platter-11': 13 } }, { stock: { other: 2 } }, { extra: true }]) {
+    await assertFails(setDoc(ref, mark(fid, fields)));
+  }
+  const undo = writeBatch(sous);
+  undo.update(refs[0].line, { ordered: false, orderedBy: '', orderedAt: 0, by: 'sous' });
+  undo.set(ref, mark(fid, { ordered: false }));
+  await assertSucceeds(undo.commit());
+  assert.equal((await getDoc(marker(coordinator, fid))).data().ordered, false);
+
+  const suffix = day.replaceAll('-', ''), source = stockBody(fid);
+  for (const [ending, text] of [['-' + suffix, source.text.replace('Function stock:', 'Function stock changed:').slice(0, 120)],
+    ['-r' + suffix, 'Function restored, check the order: ' + fid]]) {
+    const line = 'fn-' + fid + ending, path = 'orders/' + day + '/lines/' + line;
+    const current = { ...source, text, ordered: true, addedAt: orderedAt - 5000, orderedAt };
+    await put(path, current);
+    await assertSucceeds(setDoc(ref, mark(fid, { line })));
+    await put(path, { ...current, text: 'Past stock requirements' });
+    await assertFails(setDoc(ref, mark(fid, { line })));
+    await put(path, { ...current, addedAt: current.orderedAt + 1 });
+    await assertFails(setDoc(ref, mark(fid, { line })));
+    await assertSucceeds(setDoc(ref, mark(fid, { line, ordered: false })));
+  }
+
+  const original = { ...source, ordered: true, orderedAt };
+  delete original.fn;
+  await put('orders/' + day + '/lines/fn-' + fid, original);
+  await assertSucceeds(setDoc(ref, mark(fid)));
+  await put('orders/' + day + '/lines/fn-' + fid, { ...original, orderedAt: 0 });
+  await assertFails(setDoc(ref, mark(fid)));
+  await assertSucceeds(setDoc(ref, mark(fid, { ordered: false })));
+
+  await put('orders/' + day + '/lines/fn-' + fid, { ...original, fn: fid });
+  for (const field of ['confAt', 'canAt', 'stockAt']) {
+    const booking = (await getDoc(refs[0].booking)).data();
+    await put('functions/' + fid, { ...booking, [field]: orderedAt + 1 });
+    await assertFails(setDoc(ref, mark(fid)));
+    await assertSucceeds(setDoc(ref, mark(fid, { ordered: false })));
+    await put('functions/' + fid, booking);
+  }
+
+  const oldMarker = (await getDoc(ref)).data(), copiedMarker = db => doc(db, 'kitchens/8888/fnsent/stock_' + fid + '_' + day);
+  await assertFails(setDoc(copiedMarker(sous), oldMarker));
+  await assertFails(setDoc(copiedMarker(owner), { ...oldMarker, ordered: true }));
+  await assertSucceeds(setDoc(copiedMarker(owner), oldMarker));
+  await assertSucceeds(setDoc(copiedMarker(owner), oldMarker));
 
   // One booking being cancelled before a shared update invalidates the whole operation.
   await put('functions/four', { status: 'cancelled' });

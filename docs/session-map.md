@@ -1,5 +1,21 @@
 # Session map: which note to read, and every file
 
+## Venue settings, 29 November 2026
+
+The existing admin Kitchen room becomes Venue. [Settings ownership and dependencies](venue-settings-dependencies.md).
+
+## Night close, 29 November 2026
+
+The approved section notebook uses a scheduled shared-station foreground, temporary book visits, section reviews and the current PIN lock. [Workflow and access](night-close.md).
+
+## Done today and Quick add on Prep
+
+29 November 2026. The head chef chose B’s interactions with highlighted Expiry check first, then Quick add and Done today last. An outstanding tick is named in the ordinary Prep signal notice. Draft PR #926 implements the layout. [Chosen screens and checks](prep-handy-options/brief.md#chosen-layout) · [Three council designs](prep-handy-options/index.html).
+
+## Function stock reminders
+
+29 November 2026. Orders confirms each booking's stock on the shared Functions service feed. Home and the work pages clear that booking's buying prompt. The venue job in `scripts/function-order-receipts.mjs` picks up ticks from older installed copies. [Audit, implementation and tests](fn-order-ingredients-options/brief.md#audit-of-the-order-today-reminder).
+
 ## Night close design study
 
 29 November 2026. Four routes through Pack down, Cleaning, Wastage, tomorrow’s Prep and Order requests, plus a combined section notebook. The head chef selected the mix for a [timed transition preview](night-close-options/transition.html) with a venue admin setting. Shared stations keep pack down in front, allow a temporary book visit and resume after the normal PIN lock. Production approval is pending. [Original previews](night-close-options/index.html) and [council brief](night-close-options/brief.md).

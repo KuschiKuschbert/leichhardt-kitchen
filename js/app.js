@@ -616,6 +616,7 @@
     var n = window.LK_PREP && window.LK_PREP.whoName ? window.LK_PREP.whoName() : '';
     if (wmenu) return;
     var m = n && window.LK_PREP.chefMenu ? window.LK_PREP.chefMenu() : {}, adm = adminItem(), fnOnly = window.LK_PREP && window.LK_PREP.functionOnly();
+    var closeLabel = window.LK_NIGHT && window.LK_NIGHT.menuLabel();
     var r = btn.getBoundingClientRect(), el = document.createElement('dialog');
     el.className = 'wm-wrap';
     el.setAttribute('aria-label', 'Chef hat menu');
@@ -644,6 +645,7 @@
         grid('More', [
           m.panel ? tile('href="#/chef" data-who="go"', ICON.chef, m.head ? 'Head chef panel' : 'Sous chef panel') : '',
           adm, guidesItem(),
+          closeLabel ? tile('data-night-action="start" data-v="night-close"', ICON.doc, closeLabel) : '',
           // a small line only while minutes wait to be signed (23 Oct 2026)
           m.minutes ? tile('href="#/minutes" data-who="go"', ICON.doc, 'Meeting minutes', m.toSign ? '<small class="wm-due">' + m.toSign + ' to sign</small>' : '') : '',
           fnOnly ? '' : tile('href="#/drinks" data-who="go"', ICON.cup, 'Drinks run'),
@@ -1671,6 +1673,13 @@
   }
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-delivery-retry]')) mountDeliveries(); });
   var cleaningLoad = null;
+  function loadCleaning() {
+    // the schedule and the shared reading of a day (js/cleaning-core.js) first, side by side, then the page, which needs both
+    if (!cleaningLoad) cleaningLoad = Promise.all([window.LK_CLEANING_SCHEDULE ? null : mgScript('js/cleaning-schedule.js?v=1'), window.LK_CLEANING_CORE ? null : mgScript('js/cleaning-core.js?v=1')]).then(function () { return mgScript('js/cleaning.js?v=11'); }).then(function () {
+      if (!window.LK_CLEANING) throw new Error('Cleaning did not load');
+    }).catch(function (e) { cleaningLoad = null; throw e; });
+    return cleaningLoad;
+  }
   function viewCleaning() { return '<div class="page"><main id="main"><div id="cleaning-root"></div></main>' + footer() + '</div>'; }
   function mountCleaning() {
     var root = document.getElementById('cleaning-root'); if (!root) return;
@@ -1687,10 +1696,7 @@
       return;
     }
     root.innerHTML = mgNote('Cleaning', 'Opening Cleaning...', ' ', 'prep');
-    // the schedule and the shared reading of a day (js/cleaning-core.js) first, side by side, then the page, which needs both
-    if (!cleaningLoad) cleaningLoad = Promise.all([window.LK_CLEANING_SCHEDULE ? null : mgScript('js/cleaning-schedule.js?v=1'), window.LK_CLEANING_CORE ? null : mgScript('js/cleaning-core.js?v=1')]).then(function () { return mgScript('js/cleaning.js?v=10'); }).then(function () {
-      if (!window.LK_CLEANING) throw new Error('Cleaning did not load');
-    }).catch(function (e) { cleaningLoad = null; throw e; });
+    loadCleaning();
     cleaningLoad.then(function () { if (parseRoute().name === 'cleaning') mountCleaning(); }, function () {
       if (parseRoute().name === 'cleaning' && root.isConnected) root.innerHTML = mgNote('Could not open Cleaning', 'Check the connection and try again.', '<button type="button" class="btn dark" data-cleaning-retry>Try again</button>');
     });
@@ -1892,16 +1898,20 @@
   /* The kitchen (the verified admin): each kitchen-wide setting with its value, opening the admin page that saves it
      (LK_PREP.adminOpen()). Nothing moved out of the admin panel (head chef, 3 Nov 2026). Sections, pages staff see and
      top tickers open Kitchen's Overview with their row open ('kitchen-home:secs', 5 Nov 2026). */
-  var ST_WHERE = { people: 'Admin, Team, People', 'kitchen-home:secs': 'Admin, Kitchen, Overview', 'kitchen-home:see': 'Admin, Kitchen, Overview', 'kitchen-home:badges': 'Admin, Kitchen, Overview', notes: 'Admin, Kitchen, Shift pings', mail: 'Admin, Today, Kitchen mail', cutoffs: 'Admin, Kitchen, Order cut-offs', tools: 'Admin, Kitchen, Backup and PIN' };
+  var ST_WHERE = { people: 'Admin, Team, People', 'kitchen-home:shifts': 'Admin, Venue, Overview', 'kitchen-home:night': 'Admin, Venue, Overview', 'kitchen-home:secs': 'Admin, Venue, Overview', 'kitchen-home:see': 'Admin, Venue, Overview', 'kitchen-home:badges': 'Admin, Venue, Overview', notes: 'Admin, Venue, Shift pings', mail: 'Admin, Today, Kitchen mail', 'cutoffs:order-days': 'Admin, Venue, Order cut-offs', cutoffs: 'Admin, Venue, Order cut-offs', tools: 'Admin, Venue, Backup and PIN' };
   function stKitchen(k) {
-    var row = function (id, label, value, tab) { return stRow(id, label, value, '', { act: 'stadmin', val: tab, sub: 'Changed in ' + ST_WHERE[tab] }); };
-    return row('k-people', 'People and roles', k ? plural(k.people, 'person', 'people') + ', ' + plural(k.sous, 'sous chef', 'sous chefs') : '', 'people') +
+    var row = function (id, label, value, tab) { return stRow(id, label, value, '', { cls: 'st-venue-result', act: 'stadmin', val: tab, sub: 'Changed in ' + ST_WHERE[tab] }); };
+    return stRow('venue', 'Open venue settings', '', '', { act: 'stadmin', val: 'kitchen-home' }) +
+      row('k-people', 'People and roles', k ? plural(k.people, 'person', 'people') + ', ' + plural(k.sous, 'sous chef', 'sous chefs') : '', 'people') +
+      row('k-shifts', 'Shifts and service times', k ? stList(k.shifts) : '', 'kitchen-home:shifts') +
+      (window.LK_PREP.ownerHere() ? row('k-night', 'Night close time and end of dinner service', k ? k.close : '', 'kitchen-home:night') : '') +
       row('k-secs', 'Kitchen sections', k ? stList(k.secs) : '', 'kitchen-home:secs') +
       row('k-pages', 'Pages staff see', k ? (k.hidden.length ? stList(k.shown) + '. Held back: ' + k.hidden.join(', ') : 'All three') : '', 'kitchen-home:see') +
       row('k-badges', 'Weekly top tickers on the prep book', k ? (k.badges ? 'Shown' : 'Hidden') : '', 'kitchen-home:badges') +
       row('k-sound', 'Ping sound for every phone', k ? stSound(k.sound) : '', 'notes') +
       row('k-mail', 'Sous chefs read Kitchen mail', k ? (k.sousMail ? 'On' : 'Off') : '', 'mail') +
       row('k-fn', 'Who books functions', k ? plural(k.fns, 'person', 'people') : '', 'people') +
+      row('k-days', 'Order days and reminders', k ? k.orderDays : '', 'cutoffs:order-days') +
       row('k-cuts', 'Order cut-offs', k ? plural(k.cuts, 'supplier', 'suppliers') : '', 'cutoffs') +
       row('k-pin', 'Change the kitchen PIN', '', 'tools') +
       row('k-backup', 'Backup', 'Every night at 03:30', 'tools');
@@ -1914,7 +1924,7 @@
     Array.prototype.forEach.call(app.querySelectorAll('.st-grp'), function (g) {
       var any = false, title = (g.querySelector('.st-gh .label') || {}).textContent || '';
       Array.prototype.forEach.call(g.querySelectorAll('.st-row'), function (r) {
-        var hit = !q || (title + ' ' + r.querySelector('.st-btn').textContent).toLowerCase().indexOf(q) >= 0;
+        var hit = !q ? !r.classList.contains('st-venue-result') : (title + ' ' + r.querySelector('.st-btn').textContent).toLowerCase().indexOf(q) >= 0;
         r.hidden = !hit; if (hit) any = true;
       });
       g.hidden = !any; if (any) shown++;
@@ -1985,7 +1995,7 @@
       stGroup('phone', 'This phone', 'Saved on this phone or tablet only.', phone) +
       stGroup('alerts', 'Notifications', 'What this phone does when something needs you.', alerts) +
       stGroup('team', 'Team', 'What a sous chef looks after.', team) +
-      stGroup('kitchen', 'The kitchen', 'Every phone in the kitchen. Only you change these. Each row opens the admin page that saves it.', kitchen) +
+      stGroup('kitchen', 'Venue', 'Settings shared across this kitchen.', kitchen) +
       stGroup('about', 'About and help', 'The book itself.', about) + '</main>' + footer() + '</div>';
   }
 
@@ -2008,6 +2018,7 @@
     }
     if (parts[0] === 'deliveries') return { name: 'deliveries', stack: [] };
     if (parts[0] === 'cooling') return { name: 'prep', stack: [], cooling: true };
+    if (parts[0] === 'night-close') return {name:'night-close', stack:[]};
     if (parts[0] === 'cleaning') return { name: 'cleaning', stack: [] };
     if (parts[0] === 'settings') return { name: 'settings', stack: [] };
     if (parts[0] === 'prep' || parts[0] === 'admin' || parts[0] === 'chef' || parts[0] === 'orders' || parts[0] === 'waste' || parts[0] === 'transfers' || parts[0] === 'minutes' || parts[0] === 'mail' || parts[0] === 'drinks' || parts[0] === 'todo' || parts[0] === 'team') return { name: parts[0], stack: [] };
@@ -2163,14 +2174,20 @@
     a.focus({ preventScroll: true });
     requestAnimationFrame(function () { requestAnimationFrame(function () { app.classList.remove('cv-all'); }); });
   }
+  window.addEventListener('lk-night-render', render);
   window.addEventListener('lk-access', function () { whoMenuClose(false, true); render(); });
   function render() {
     if (navBackTarget && (!history.state || history.state.lkPage !== navBackTarget)) return;
     var returning = navVisit();
     var route = parseRoute();
+    var night = window.LK_NIGHT;
+    if (night && night.guard(route.name)) return;
     if (route.name !== 'landing') homeWelcomeKey = '';
     var changed = location.hash !== lastHash;
-    if (changed) { ui.pick = null; }
+    if (changed) {
+      ui.pick = null;
+      if (location.hash === '#/settings/screen-section') { stFind = ''; stOpen.screensec = true; }
+    }
     var keepHeading = document.activeElement && document.activeElement.id === 'rtitle';
     var keep = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute('data-k');
     var view = settings.view || 'pass';
@@ -2180,6 +2197,7 @@
     restStop();
     homeFew = changed && route.name === 'home' && lastRoute !== 'recipe';
     if (locked) html = viewPrep();
+    else if (route.name === 'night-close') html = '<div class="page"><main id="main"><section id="night-guide"></section></main></div>';
     else if (route.name === 'landing') html = viewLanding();
     else if (route.name === 'settings') html = viewSettings();
     else if (PREP_PAGES[route.name]) html = viewPrep();
@@ -2193,8 +2211,10 @@
     else html = viewTiles(route);
     // Swipeable chip rows keep their place when the page redraws (for example after tapping a chip at the far end).
     var rowsAt = Array.prototype.map.call(app.querySelectorAll('.chips.scroll'), function (el) { return el.scrollLeft; });
-    if (route.name !== 'landing') {
-      html = topBar() + fnBand() + html + tabBar();
+    if (!locked && night && night.restricted()) {
+      html = '<header class="wtop"><div class="wtop-start"><span class="wtop-brand">' + LOGO_MARK + ' Kitchen Book</span></div><button class="btn" data-night-action="lock">' + esc(window.LK_PREP.whoName()) + ' · Change cook</button></header>' + night.tripBar() + html;
+    } else if (route.name !== 'landing') {
+      html = topBar() + (night ? night.tripBar() : '') + fnBand() + html + tabBar();
     }
     homeFew = false;
     pageSwipeReset(false); pageSwipeClearMotion();
@@ -2216,18 +2236,19 @@
     fitPins();
     if (!locked && route.name === 'manage') mountManage(route); else if (window.LK_MG) window.LK_MG.unmount();
     if (!locked && route.name === 'deliveries') mountDeliveries(); else if (window.LK_DELIVERY) window.LK_DELIVERY.unmount();
-    if (!locked && route.name === 'cleaning') mountCleaning(); else if (window.LK_CLEANING) window.LK_CLEANING.unmount();
+    if (!locked && route.name === 'cleaning') mountCleaning(); else if (window.LK_CLEANING && (locked || route.name !== 'night-close')) window.LK_CLEANING.unmount();
     if (!locked && route.name === 'suppliers') mountSuppliers(route); else if (window.LK_SUP) window.LK_SUP.unmount();
     if (!locked && route.name === 'functions') mountFunctions(route); else if (window.LK_FE) window.LK_FE.unmount();
     if ((locked || PREP_PAGES[route.name]) && window.LK_PREP) window.LK_PREP.mount(route.name, document.getElementById('prep-root'), route.gid);
     // On any other page, connect to the prep book in the background so Prep, Orders and Wastage open straight away.
     else if (window.LK_PREP && window.LK_PREP.warm && !warmed) { warmed = true; setTimeout(function () { window.LK_PREP.warm(); }, 900); }
+    if (night) night.mount(route.name, loadCleaning);
     backSync();
     mascotSync();
     foolsSync();
     koSync();   // Keep screen on: holds on a recipe page when chosen, lets go everywhere else and while this device is locked
     var r = route.stack.length ? byId[route.stack[route.stack.length - 1]] : null;
-    document.title = (r ? r.name + ' · ' : (route.name === 'settings' ? 'Settings · ' : route.name === 'prep' ? 'Prep list · ' : route.name === 'orders' ? 'Order list · ' : route.name === 'waste' ? 'Wastage · ' : route.name === 'transfers' ? 'Transfers · ' : route.name === 'minutes' ? 'Meeting minutes · ' : route.name === 'mail' ? 'Kitchen mail · ' : route.name === 'drinks' ? 'Drinks run · ' : route.name === 'todo' ? 'Chef to-do · ' : route.name === 'team' ? 'Today\'s team · ' : route.name === 'suppliers' ? 'Supplier order · ' : route.name === 'manage' ? 'Recipes & drawings · ' : route.name === 'fn' ? 'Functions · ' : route.name === 'functions' ? 'Manage functions · ' : route.name === 'cleaning' ? 'Cleaning · ' : route.name === 'guides' ? 'Guides · ' : route.name === 'landing' ? '' : route.name === 'home' ? 'Recipes · ' : route.name === 'admin' ? 'Admin panel · ' : route.name === 'chef' ? 'Chef panel · ' : '')) + 'Leichhardt Kitchen Book';
+    document.title = (r ? r.name + ' · ' : (route.name === 'night-close' ? 'Night close · ' : route.name === 'settings' ? 'Settings · ' : route.name === 'prep' ? 'Prep list · ' : route.name === 'orders' ? 'Order list · ' : route.name === 'waste' ? 'Wastage · ' : route.name === 'transfers' ? 'Transfers · ' : route.name === 'minutes' ? 'Meeting minutes · ' : route.name === 'mail' ? 'Kitchen mail · ' : route.name === 'drinks' ? 'Drinks run · ' : route.name === 'todo' ? 'Chef to-do · ' : route.name === 'team' ? 'Today\'s team · ' : route.name === 'suppliers' ? 'Supplier order · ' : route.name === 'manage' ? 'Recipes & drawings · ' : route.name === 'fn' ? 'Functions · ' : route.name === 'functions' ? 'Manage functions · ' : route.name === 'cleaning' ? 'Cleaning · ' : route.name === 'guides' ? 'Guides · ' : route.name === 'landing' ? '' : route.name === 'home' ? 'Recipes · ' : route.name === 'admin' ? 'Admin panel · ' : route.name === 'chef' ? 'Chef panel · ' : '')) + 'Leichhardt Kitchen Book';
     var prevRoute = lastRoute; lastRoute = route.name;
     if (changed && route.name === 'recipe') noteView(route.stack[route.stack.length - 1]);
     // opening the recipes checks for the head chef's recipe changes when the last check is 30 minutes old (one read)
@@ -2240,6 +2261,10 @@
       var title = document.getElementById('rtitle'), ae = document.activeElement;
       if (title && route.name !== 'home' && !(ae && ae.classList && ae.classList.contains('pin-auto'))) title.focus({ preventScroll: true });
       if (returning && route.name !== 'home') window.scrollTo(0, returning.y);
+      else if (location.hash === '#/settings/screen-section') {
+        var screenHeading = document.getElementById('st-h-screensec');
+        if (screenHeading) { screenHeading.focus(); screenHeading.scrollIntoView({ block: 'center' }); }
+      }
     } else if (keep) {
       var el = app.querySelector('[data-k="' + keep + '"]');
       if (el) {
@@ -2537,7 +2562,7 @@
       value.setAttribute('aria-live', 'polite');
       value.textContent = ready ? 'Update ready' : state === 'current' ? 'Up to date' : 'Not checked yet';
       if (ready) stSay('');
-      if (stFind && app.querySelector('#st-find')) stFilter();
+      if (app.querySelector('#st-find')) stFilter();
     }
     row.querySelector('.st-vnote').textContent = stVersionNote();
     var button = row.querySelector('[data-act="updcheck"]');

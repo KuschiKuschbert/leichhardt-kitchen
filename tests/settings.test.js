@@ -107,7 +107,7 @@ const versionColours = (p, ready) => p.evaluate(ready => {
   const headCan = await caps(p);
   ok(headCan.indexOf('Admin panel on this device') >= 0 && headCan.indexOf('Manage staff') < 0, 'head chef: Admin panel on this device, no Manage staff (' + headCan + ')');
   ok(/You set what everyone else can do in People/.test(await L.txt(p, '#st-b-can')), 'head chef: says where everyone\'s permissions are set');
-  ok(JSON.stringify(await groups(p)) === JSON.stringify(['You', 'This phone', 'Notifications', 'The kitchen', 'About and help']), 'head chef: The kitchen, no Team (' + (await groups(p)) + ')');
+  ok(JSON.stringify(await groups(p)) === JSON.stringify(['You', 'This phone', 'Notifications', 'Venue', 'About and help']), 'head chef: The kitchen, no Team (' + (await groups(p)) + ')');
   ok(await value(p, 'k-people') === '4 people, 1 sous chef' && await value(p, 'k-sound') === 'Pass bell' && await value(p, 'k-mail') === 'Off', 'head chef: the kitchen rows say what each is set to');
   await p.fill('#st-find', 'sound'); await L.settle(p, 400);
   const found = await p.evaluate(() => [...document.querySelectorAll('.st-row')].filter(r => !r.hidden).map(r => r.getAttribute('data-row')));
@@ -123,6 +123,8 @@ const versionColours = (p, ready) => p.evaluate(ready => {
   await p.fill('#st-find', 'zzzz'); await L.settle(p, 400);
   ok(/No setting matches/.test(await L.txt(p, '.st-none')), 'Find a setting: says when nothing matches');
   await p.fill('#st-find', ''); await p.click('.ux-search-clear').catch(() => {}); await L.settle(p, 400);
+  ok(await p.locator('[data-row="venue"]').isVisible() && await p.locator('[data-row="k-sound"]').isHidden(), 'clearing search restores the single Venue entry');
+  await p.fill('#st-find', 'sound');
   await p.click('[data-row="k-sound"] .st-btn'); await L.settle(p, 800);
   ok(await p.evaluate(() => location.hash) === '#/admin' && await p.evaluate(() => localStorage.getItem('lk.prep.atab')) === 'notes', 'head chef: Ping sound for every phone opens the admin Shift pings page');
   ok(p.errors.length === 0, 'head chef: no page errors ' + p.errors.join(' | '));

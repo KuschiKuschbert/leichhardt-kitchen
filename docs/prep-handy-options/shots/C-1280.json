@@ -1,0 +1,25 @@
+{
+  "jobs": 8,
+  "historyHeight": 91,
+  "expiryTop": 556,
+  "expiryInView": true,
+  "receiptTop": 667,
+  "receiptInView": true,
+  "undoInView": true,
+  "confirmed": 12,
+  "overflow": false,
+  "fonts": true,
+  "historyTaps": 1,
+  "latestUndo": true,
+  "firstSize": {
+    "x": 717.984375,
+    "y": 398.65625,
+    "width": 333.234375,
+    "height": 44.96875
+  },
+  "quickTaps": 1,
+  "nextTaps": 8,
+  "rareAdded": 1,
+  "receiptUndo": true,
+  "errors": []
+}

@@ -29,4 +29,3 @@ function icon(name,size=20) {
 function esc(v) { return String(v ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function storeRead(storage,key,fallback) { try {const value=storage.getItem(key);return value ? JSON.parse(value) : fallback;} catch {return fallback;} }
 function storePut(storage,key,value) { try {storage.setItem(key,JSON.stringify(value));} catch { /* A private window can still run the in-memory study. */ } }
-

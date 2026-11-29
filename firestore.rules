@@ -245,14 +245,21 @@ service cloud.firestore {
         return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['proofWords', 'proofV', 'proofEvent'])
           || proofConfigChange();
       }
+      function nightCloseConfigOk() {
+        let time = request.resource.data.get('nightCloseTime', '');
+        return request.resource.data.get('nightCloseEnabled', true) is bool
+          && time is string && (time == '' || time.matches('([01][0-9]|2[0-3]):[0-5][0-9]'));
+      }
       allow get: if kitchenRead() || (ownerIdentity() && resource.data.get('headId', '') == '');
       allow list: if kitchenRead();
-      allow create: if (isAdmin() || ownerInitialConfig()) && proofState(request.resource.data) && capabilityLists(request.resource.data);
+      allow create: if (isAdmin() || ownerInitialConfig()) && proofState(request.resource.data) && capabilityLists(request.resource.data) && nightCloseConfigOk();
       // A sous chef (own PIN, no Google sign-in) may only change the people list and staffIds (who may set a PIN),
       // and only if listed in sousIds. sousIds and pingIds can only be changed by the head chef: the admin panel
       // shows the head chef any role or Pings tick a sous chef changed in the people list before it takes effect.
       allow update: if (ownerBootstrap() && platformKept()) || ownerHeadRecovery()
-        || (isAdmin() && proofConfigKept() && capabilitiesKept() && platformKept()) || (staff()
+        || (isAdmin() && proofConfigKept() && capabilitiesKept() && platformKept() && nightCloseConfigOk()
+          // An older full settings save must not silently cancel a pause.
+          && (resource.data.get('nightCloseEnabled', true) == true || 'nightCloseEnabled' in request.resource.data)) || (staff()
         && request.resource.data.by in resource.data.get('sousIds', [])
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['people', 'staffIds', 'pinOpen', 'updated', 'updatedBy', 'by'])
         && request.resource.data.people is list && request.resource.data.people.size() <= 80
@@ -842,6 +849,33 @@ service cloud.firestore {
         && request.resource.data.get('change', '') is string && request.resource.data.get('change', '').size() <= 300;
       allow delete: if false;
     }
+    // One station record per dinner. Each book's mark attests only to the fingerprint the cook saw.
+    // A changed source needs another affirmative review. Existing source books own all operational writes.
+    match /kitchens/KITCHEN_PIN/nightClose/{day}/sections/{section} {
+      function openDinner() {
+        let first = cleanDayStart(day) + 14400000;
+        return cleanDay(day) && cleanId(section) && request.time.toMillis() >= first
+          && request.time.toMillis() < first + 86400000 && cfg().get('staffSee', {}).get('cleaning', false) == true
+          && cfg().get('nightCloseEnabled', true) == true;
+      }
+      function namedReview() {
+        let d = request.resource.data;
+        let sections = cfg().get('kitSecs', []);
+        let i = d.sectionIndex;
+        let keys = ['step', 'sectionIndex', 'by', d.step];
+        let mark = d[d.step];
+        return d.step in ['waste', 'prep', 'orders'] && i is int && i >= 0 && i < sections.size()
+          && sections[i].id == section && sections[i].get('off', false) == false
+          && (resource == null ? d.keys().hasOnly(keys) : d.diff(resource.data).affectedKeys().hasOnly(keys))
+          && mark is map && mark.keys().hasOnly(['revision', 'by', 'at'])
+          && mark.revision is string && mark.revision.matches('[0-9a-f]{64}')
+          && mark.by == d.by && mark.at == request.time;
+      }
+      allow get: if kitchenRead() && openDinner();
+      allow create, update: if staff() && (isAdmin() || (capability(request.resource.data.by, 'add') && capability(request.resource.data.by, 'tick')))
+        && openDinner() && namedReview();
+      allow list, delete: if false;
+    }
     // The open index is an exact copy of its dated line in the same atomic write.
     // Staff can query open loans across all dates without reading the private history.
     match /kitchens/KITCHEN_PIN/transferOpen/{key} {
@@ -1418,7 +1452,8 @@ service cloud.firestore {
       function fnCheck(id, d, was) {
         return id.matches('[a-z0-9][a-z0-9-]{0,47}')
           && d.keys().hasOnly(['v', 'status', 'name', 'date', 'start', 'st', 'loc', 'guests', 'gu', 'mode', 'lines', 'rounds', 'notes', 'kc', 'kcBy', 'kcAt', 'od',
-            'first', 'last', 'from', 'until', 'kq', 'was', 'chg', 'cBy', 'cAt', 'confBy', 'confAt', 'canBy', 'canAt', 'by', 'upd', 'removed', 'effects'])
+            'first', 'last', 'from', 'until', 'kq', 'was', 'chg', 'cBy', 'cAt', 'confBy', 'confAt', 'canBy', 'canAt', 'by', 'upd', 'removed', 'effects', 'stockAt'])
+          && (!('stockAt' in d) || d.stockAt is int && d.stockAt >= was.get('stockAt', 0) && d.stockAt <= d.upd)
           && (!('effects' in was) || 'effects' in d)
           && (!('effects' in d) || (d.effects is map && d.effects.keys().hasOnly(['prep', 'order', 'cancel', 'restore'])
             && d.effects.prep is map && d.effects.prep.size() <= 12 && d.effects.order is map && d.effects.cancel is map && d.effects.restore is map))
@@ -1502,6 +1537,55 @@ service cloud.firestore {
           && d.void == true && d.voidAt is int && d.voidBy is string && d.voidBy == d.get('by', '')
           && (lead() || (staff() && was.sentBy == d.by && request.time.toMillis() - was.sentAt < 120000));
       }
+      // The due-day stock reminder shares the functions feed. Only its platter quantities travel here.
+      function stockAmounts(stock, lines) {
+        let first = lines[0];
+        // Check the twelve possible recipe IDs in one comparison. Repeating the first fills unused slots.
+        let pad = [first, first, first, first, first, first, first, first, first, first, first];
+        let l = lines.concat(pad);
+        let keys = [l[0].rid, l[1].rid, l[2].rid, l[3].rid, l[4].rid, l[5].rid,
+          l[6].rid, l[7].rid, l[8].rid, l[9].rid, l[10].rid, l[11].rid];
+        return stock.keys().hasOnly(keys)
+          && [stock[keys[0]], stock[keys[1]], stock[keys[2]], stock[keys[3]], stock[keys[4]], stock[keys[5]],
+            stock[keys[6]], stock[keys[7]], stock[keys[8]], stock[keys[9]], stock[keys[10]], stock[keys[11]]]
+          == [l[0].qty, l[1].qty, l[2].qty, l[3].qty, l[4].qty, l[5].qty,
+            l[6].qty, l[7].qty, l[8].qty, l[9].qty, l[10].qty, l[11].qty];
+      }
+      function stockBody(f, row, root, line, suffix) {
+        let base = f.effects.order;
+        let changed = base.text.replace('^Function stock:', 'Function stock changed:');
+        return row.qty == base.qty && row.recipes == base.recipes && (line == root ? row.text == base.text
+          : line == root + '-' + suffix ? row.text == (changed.size() > 120 ? changed[0:120] : changed)
+          : row.text == f.effects.restore.text);
+      }
+      function stockMarker(sid, d) {
+        let f = getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/functions/$(d.fid)).data;
+        let row = getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/orders/$(d.day)/lines/$(d.line)).data;
+        let root = 'fn-' + d.fid;
+        let suffix = d.day.replace('-', '');
+        return d.keys().hasOnly(['fid', 'day', 'date', 'line', 'ordered', 'stock', 'at', 'by'])
+          && d.fid.matches('[a-z0-9][a-z0-9-]{0,47}') && sid == 'stock_' + d.fid + '_' + d.day
+          && d.ordered is bool && d.at is int && d.at > 0 && d.at <= request.time.toMillis() + 60000
+          && staff() && (chefId(d.by) || isAdmin()) && isToday(d.day)
+          && f.status == 'confirmed' && !f.get('removed', false) && f.od == d.day && f.date == d.date && f.date > d.day
+          && d.line in [root, root + '-' + suffix, root + '-r' + suffix]
+          && (row.get('fn', '') == d.fid || row.get('fn', '') == '' && 'effects' in f) && !row.get('deleted', false)
+          && d.ordered == (row.get('ordered', false) && row.get('orderedAt', 0) > 0 && row.orderedAt >= row.get('addedAt', 0)
+            && row.orderedAt >= f.get('confAt', 0) && row.orderedAt >= f.get('canAt', 0) && row.orderedAt >= f.get('stockAt', 0))
+          && (!d.ordered || d.at == row.orderedAt)
+          && (!('effects' in f) || stockBody(f, row, root, d.line, suffix))
+          && d.stock is map && d.stock.size() > 0 && d.stock.size() <= 12 && d.stock.size() == f.lines.size()
+          && d.stock.keys().hasOnly(row.recipes) && row.recipes.size() == f.lines.size()
+          && stockAmounts(d.stock, f.lines);
+      }
+      function stockCopy(sid, d) {
+        // Keep the original PIN in this path in the temporary destination rules.
+        let src = /databases/$(database)/documents/kitchens/KITCHEN_PIN/fnsent/$(sid);
+        return request.path != src && isAdmin() && (resource == null || resource.data == d)
+          && exists(src) && get(src).data == d;
+      }
+      allow create, update: if 'stock' in request.resource.data
+        && (stockCopy(sid, request.resource.data) || stockMarker(sid, request.resource.data));
       allow read: if functionRead();
       allow create: if ((writer() || fnBy()) && sentOk(sid) && request.resource.data.sent == true && request.resource.data.sentBy == request.resource.data.get('by', ''))
         || (writer() && tripOk(sid));

@@ -45,7 +45,7 @@
 */
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { doc, getDoc, getDocs, getDocFromServer, getDocsFromServer, onSnapshot, collection, query, where, orderBy, limit, documentId, startAfter,
-  setDoc, deleteDoc, writeBatch, runTransaction, increment, serverTimestamp, Timestamp, setLogLevel } from 'firebase/firestore';
+  setDoc, deleteDoc, deleteField, writeBatch, runTransaction, increment, serverTimestamp, Timestamp, setLogLevel } from 'firebase/firestore';
 import { anonContext, dailySession, adminGrant, seedOwnerDevice, nextFour } from './device-auth-fixtures.mjs';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -223,6 +223,56 @@ const ROWS = [];
 const row = (label, o) => ROWS.push(Object.assign({ label }, o));
 const ownId = (role, who) => who || 'owner';   // the owner's own record id, where a page would use one
 
+// Station close uses the authentication day. A shared confirmation never changes the owning books.
+const DINNER = kday(NOW - 4 * 3600000), NIGHT = 'nightClose/' + DINNER + '/sections/larder';
+function stationMark(by, step = 'waste', revision = 'a'.repeat(64)) {
+  return { step, sectionIndex: 0, [step]: { by, revision, at: serverTimestamp() } };
+}
+row('nightReviewLoad(): one named station record for this dinner', { ok: KITCHEN, asks: KITCHEN,
+  run: db => getDocFromServer(D(db, NIGHT)) });
+row('nightReviewMark(): a new source fingerprint acknowledged as the current cook', { ok: ADDS, asks: ADDS,
+  prep: () => put({ [NIGHT]: null }), run: (db, by, role) => W(role, [['set', NIGHT, stationMark(by), true]]) });
+row('nightReviewMark(): another writer can review Prep without losing the Wastage check', { ok: ADDS, asks: ADDS,
+  prep: () => put({ [NIGHT]: { by: 'ann', step: 'waste', sectionIndex: 0, waste: { by: 'ann', revision: 'a'.repeat(64), at: Timestamp.fromMillis(NOW) } } }),
+  run: (db, by, role) => W(role, [['set', NIGHT, stationMark(by, 'prep'), true]]) });
+row('nightReviewMark(): Add-only Ann and Tick-only Lou cannot review the station', {
+  ok: ADDS.filter(role => !['ann', 'lou'].includes(role)), asks: ADDS.filter(role => !['ann', 'lou'].includes(role)),
+  prep: () => cfgMerge({ addIds: CFG.addIds.filter(id => id !== 'lou'), tickIds: CFG.tickIds.filter(id => id !== 'ann') }),
+  run: (db, by, role) => W(role, [['set', NIGHT, stationMark(by, 'orders'), true]]),
+  after: () => cfgMerge({ addIds: CFG.addIds, tickIds: CFG.tickIds }) });
+row('Night close: another cook cannot be named as the reviewer', { ok: [], asks: [],
+  run: (db, by, role) => W(role, [['set', NIGHT, stationMark(by === 'ann' ? 'sam' : 'ann'), true]]) });
+row('Night close: an empty or unknown revision cannot mark Orders reviewed', { ok: [], asks: [],
+  run: (db, by, role) => W(role, [['set', NIGHT, stationMark(by, 'orders', ''), true]]) });
+row('Night close: station collection cannot be listed', { ok: [], asks: [],
+  run: db => getDocs(C(db, 'nightClose/' + DINNER + '/sections')) });
+row('Night close: a station outside the configured section cannot be marked', { ok: [], asks: [],
+  run: (db, by, role) => W(role, [['set', 'nightClose/' + DINNER + '/sections/gone', stationMark(by), true]]) });
+row('Night close: an earlier dinner cannot be reviewed', { ok: [], asks: [],
+  run: (db, by, role) => W(role, [['set', 'nightClose/' + PAST + '/sections/larder', stationMark(by), true]]) });
+row('Night close: release off closes operational station reads, including chef devices', { ok: [], asks: [],
+  prep: () => cfgMerge({ staffSee: { cleaning: false } }), run: db => getDocFromServer(D(db, NIGHT)),
+  after: () => cfgMerge({ staffSee: { cleaning: true } }) });
+row('Night close: release off closes operational review writes', { ok: [], asks: [],
+  prep: () => cfgMerge({ staffSee: { cleaning: false } }), run: (db, by, role) => W(role, [['set', NIGHT, stationMark(by), true]]),
+  after: () => cfgMerge({ staffSee: { cleaning: true } }) });
+row('Night close: the owner can pause the wizard', { ok: GOOGLE, asks: GOOGLE,
+  prep: () => cfgMerge({ nightCloseEnabled: true }), run: (db, by, role) => W(role, [['set', 'config/main', { nightCloseEnabled: false }, true]]),
+  after: () => cfgMerge({ nightCloseEnabled: true }) });
+row('Night close: an older settings save cannot drop a pause', { ok: [], asks: [],
+  prep: () => cfgMerge({ nightCloseEnabled: false }), run: (db, by, role) => W(role, [['set', 'config/main', { nightCloseEnabled: deleteField() }, true]]),
+  after: () => cfgMerge({ nightCloseEnabled: true }) });
+row('Night close: a disabled wizard refuses a station review', { ok: [], asks: [],
+  prep: () => cfgMerge({ nightCloseEnabled: false }), run: (db, by, role) => W(role, [['set', NIGHT, stationMark(by), true]]),
+  after: () => cfgMerge({ nightCloseEnabled: true }) });
+row('Night close: only owner-admin sets the venue close time', { ok: GOOGLE, asks: GOOGLE,
+  prep: () => cfgMerge({ nightCloseTime: '' }), run: (db, by, role) => W(role, [['set', 'config/main', { nightCloseTime: '21:00' }, true]]) });
+row('Night close: invalid times are refused', { ok: [], asks: [],
+  run: (db, by, role) => W(role, [['set', 'config/main', { nightCloseTime: '24:61' }, true]]) });
+row('Night close: the owner can restore manual start', { ok: GOOGLE, asks: GOOGLE,
+  prep: () => cfgMerge({ nightCloseTime: '21:00' }), run: (db, by, role) => W(role, [['set', 'config/main', { nightCloseTime: '' }, true]]),
+  after: () => cfgMerge({ nightCloseTime: '' }) });
+
 // sign-in and settings (js/prep.js)
 row('js/prep.js connect(): login/roster listener (the name picker, and functions only)', { ok: ALL, asks: ALL, run: db => listen(D(db, 'login/roster')) });
 row('js/prep.js connect(): config/main listener (the kitchen settings)', { ok: KITCHEN, asks: KITCHEN, run: db => listen(D(db, 'config/main')) });
@@ -286,6 +336,17 @@ row('Combined function order: a chef saves one booking share in the shared order
     tx.set(ref, { by: w, at: Date.now(), rev: current.exists() ? current.data().rev + 1 : 1,
       coverage: { 'i_party%20pies%7Cpieces': { name: 'Party pies', u: 'pieces', read: true, ranged: false, n: 20, lo: 20, sig: '' } } });
   }) });
+row('Function banner: a chef publishes the verified stock row on the functions feed', { ok: CHEFS, asks: CHEFS,
+  prep: r => {
+    const id = 'reminder-' + r, f = fnRec(id, { date: TMW });
+    return put({ ['functions/' + id]: f, [`orders/${TODAY}/lines/fn-${id}`]: {
+      ...f.effects.order, addedAt: NOW - 100, orderedAt: NOW, ordered: true, by: 'sam' } });
+  },
+  run: (db, w, r) => {
+    const fid = 'reminder-' + r;
+    return W(r, [['set', `fnsent/stock_${fid}_${TODAY}`, { fid, day: TODAY, date: TMW, line: 'fn-' + fid,
+      stock: { pizza: 2 }, ordered: true, at: NOW }]]);
+  } });
 row('js/prep.js loadOrdHist(), ordRoll(), loadOrdStats(): a past day\'s order lines', { ok: KITCHEN, asks: KITCHEN, run: db => getDocs(C(db, `orders/${PAST}/lines`)) });
 row('js/prep.js loadOrdLearned(): summary/ordlearned get', { ok: KITCHEN, asks: KITCHEN, run: db => getDoc(D(db, 'summary/ordlearned')) });
 row('js/prep.js loadOrdLearned(): ordlearned, the 300 most used (summary missing or old)', { ok: KITCHEN, asks: KITCHEN, run: db => getDocs(query(C(db, 'ordlearned'), orderBy('uses', 'desc'), limit(300))) });
@@ -548,6 +609,8 @@ row('js/prep.js dailyFlush(): daily/<day>_<tag> (usage counts)', { ok: KITCHEN, 
   run: (db, w, r) => W(r, [['set', `daily/${YDAY}_${r}`, { day: YDAY, tag: r, sg: {}, pf: {}, at: Date.now() }]]) });
 row('js/prep.js addOrder(): an order line', { ok: ADDS, asks: ADDS,
   run: (db, w, r) => W(r, [['set', `orders/${TODAY}/lines/${MINE(r)}`, { text: 'Lemons', qty: '2 kg', qn: 2, qu: 'kg', recipes: [], addedBy: NAME[r], addedById: w, addedAt: Date.now(), ordered: false, deleted: false }]]) });
+row('js/prep.js addOrder(): a close-origin request carries its station', { ok: ADDS, asks: ADDS,
+  run: (db, w, r) => W(r, [['set', `orders/${TODAY}/lines/station-${r}`, { text: 'Lemons', station: 'Grill', qty: '2 kg', qn: 2, qu: 'kg', recipes: [], addedBy: NAME[r], addedById: w, addedAt: Date.now(), ordered: false, deleted: false }]]) });
 row('js/prep.js addOrder(): an order line marked Out (need, 5 Nov 2026)', { ok: ADDS, asks: ADDS,
   run: (db, w, r) => W(r, [['set', `orders/${TODAY}/lines/n-${r}`, { text: 'Lemons', qty: '2 kg', qn: 2, qu: 'kg', recipes: [], addedBy: NAME[r], addedById: w, addedAt: Date.now(), ordered: false, deleted: false, need: 'out' }]]) });
 row('js/prep.js orderedOp(): tick an order line ordered', { ok: CHEFS, asks: CHEFS,
@@ -962,7 +1025,7 @@ row('js/fnedit.js save(): change a confirmed function (2 platters to 3)', { ok: 
     [`orders/${TODAY}/lines/fn-${id}`]: Object.assign(oline(id), { deleted: false, addedBy: 'Fay', addedById: 'fay', addedAt: NOW - 3 * DAY, by: 'fay' }) }); },
   run: async (db, w, r) => { const id = 'e' + FN(r), before = await serverRec('functions/' + id), t = Date.now(), what = 'Pizza Platter 2 to 3', who = NAME[r] || 'Head chef';
     const f = Object.assign(JSON.parse(JSON.stringify(before)), { v: before.v + 1, upd: t, by: w });
-    f.lines[0].qty = 3; f.lines[0].u = [0, 0, 0]; f.chg = [{ at: t, by: w, what }].concat(before.chg || []).slice(0, 8);
+    f.stockAt = t; f.lines[0].qty = 3; f.lines[0].u = [0, 0, 0]; f.chg = [{ at: t, by: w, what }].concat(before.chg || []).slice(0, 8);
     f.effects = functionModel.effects(f, id);
     return W(r, [['set', 'functions/' + id, f], ['set', `functions/${id}/hist/${before.v}`, { was: before, at: t, what }],
       ['set', `days/${TODAY}/items/fn-${id}-pizza`, Object.assign(functionModel.prepBody(f, f.lines[0], id), { deleted: false, addedBy: who, addedById: w, addedAt: t }), true],
