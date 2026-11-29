@@ -69,6 +69,10 @@ function pick() {
     await phone.locator('[data-night-action="later"]').click();
     assert.equal(await phone.evaluate(() => location.hash), '#/prep');
     assert.equal(await phone.locator('[data-night-action="later"]').count(), 0);
+    assert.equal(await phone.locator('#night-cue').count(), 0);
+    await phone.click('.wtop-who');
+    await phone.getByRole('button', { name: 'Night close' }).click();
+    await L.waitFor(phone, () => !!document.querySelector('#night-guide [data-night-step]'));
     console.log('PASS shared close, book routing, private lock, four widths and quiet personal invitation');
   } finally {
     await browser.close();

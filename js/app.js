@@ -616,6 +616,7 @@
     var n = window.LK_PREP && window.LK_PREP.whoName ? window.LK_PREP.whoName() : '';
     if (wmenu) return;
     var m = n && window.LK_PREP.chefMenu ? window.LK_PREP.chefMenu() : {}, adm = adminItem(), fnOnly = window.LK_PREP && window.LK_PREP.functionOnly();
+    var closeLabel = window.LK_NIGHT && window.LK_NIGHT.menuLabel();
     var r = btn.getBoundingClientRect(), el = document.createElement('dialog');
     el.className = 'wm-wrap';
     el.setAttribute('aria-label', 'Chef hat menu');
@@ -644,6 +645,7 @@
         grid('More', [
           m.panel ? tile('href="#/chef" data-who="go"', ICON.chef, m.head ? 'Head chef panel' : 'Sous chef panel') : '',
           adm, guidesItem(),
+          closeLabel ? tile('data-who="go" data-night-action="start" data-v="night-close"', ICON.doc, closeLabel) : '',
           // a small line only while minutes wait to be signed (23 Oct 2026)
           m.minutes ? tile('href="#/minutes" data-who="go"', ICON.doc, 'Meeting minutes', m.toSign ? '<small class="wm-due">' + m.toSign + ' to sign</small>' : '') : '',
           fnOnly ? '' : tile('href="#/drinks" data-who="go"', ICON.cup, 'Drinks run'),

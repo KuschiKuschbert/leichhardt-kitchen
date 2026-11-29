@@ -31,6 +31,7 @@ function run(taskId, kind, status) {
     const p = await L.open(browser, '#/', { who: 'ann', clock, deviceMode: 'shared',
       profile: { v: 2, mode: 'shared', ownerId: '', sec: 'bench' },
       init: () => { localStorage.setItem('lk.sec.ann', JSON.stringify({ d: '2026-11-30', sec: 'bench', name: 'Renamed bench', self: true, at: Date.now() })); }, extra });
+    await p.click('.wtop-who');
     await p.click('[data-night-action="start"]');
     await p.locator('.cln-row[data-id="pd-grill-01"]').waitFor();
     await p.evaluate(day => { window.closeOptions = { day, sectionId: 'bench' }; }, day);

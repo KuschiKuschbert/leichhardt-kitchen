@@ -67,10 +67,14 @@ async function checkOvernight(browser) {
   }
   assert.equal(await page.evaluate(() => LK_PREP.privateAccess()), true);
   assert.equal(await heading.innerText(), dinner);
+  // A station must lock even when the separate nightly download cannot refresh the shell.
+  await page.evaluate(() => Object.defineProperty(navigator, 'onLine', { configurable: true, value: false }));
   await page.clock.runFor(6200);
   await activity();
-  await L.waitFor(page, () => !LK_PREP.privateAccess() && !document.querySelector('.nc-work'));
-  await L.waitFor(page, () => !!document.querySelector('#pf1,.p-name[data-id="ann"]'));
+  await page.locator('#pf1:visible,.p-name[data-id="ann"]:visible').first().waitFor();
+  assert.equal(await page.locator('.nc-work').count(), 0);
+  assert.equal(await page.evaluate(() => LK_PREP.privateAccess()), false);
+  await page.evaluate(() => { delete navigator.onLine; window.dispatchEvent(new Event('online')); });
   if (!await page.locator('#pf1').isVisible()) await page.locator('.p-name[data-id="ann"]').click();
   await page.locator('#pf1').fill('2222');
   await L.waitFor(page, () => LK_PREP.privateAccess() && LK_PREP.state.who === 'ann' && location.hash === '#/', null, 12000);
@@ -148,6 +152,7 @@ async function run() {
     await page.evaluate(() => { __fake.mode = 'fail'; window.dispatchEvent(new Event('focus')); });
     await L.settle(page, 800);
     assert.equal(await page.evaluate(() => location.hash), '#/');
+    await page.click('.wtop-who');
     assert.match(await action('start').innerText(), /View section close/);
     await action('start').click();
     await page.waitForURL(/#\/night-close$/);

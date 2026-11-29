@@ -166,15 +166,15 @@
     save(scope, 'active');
     go();
   }
+  function menuLabel() {
+    if (!context) return '';
+    if (released) return 'View section close';
+    return active ? 'Resume pack down' : 'Night close';
+  }
   function cue() {
     var el = document.querySelector('#night-cue');
-    if (
-      !context ||
-      guide() ||
-      trip ||
-      (active && context.shared) ||
-      (!context.due && !['', '#/'].includes(location.hash))
-    ) {
+    var invited = context && context.due && !active && !released && !read(scope + '|later');
+    if (!context || guide() || trip || (!pending && !invited)) {
       if (el) el.remove();
       return;
     }
@@ -185,19 +185,9 @@
       var main = document.querySelector('#main') || document.querySelector('#app');
       if (main) main.prepend(el);
     }
-    var invited = context.due && !released && !read(scope + '|later');
     var html = pending
       ? 'Pack down is ready when this entry is finished. ' + button('hold', 'Keep draft and start')
-      : button(
-          'start',
-          active
-            ? 'Resume pack down'
-            : released
-              ? 'View section close'
-              : invited
-                ? 'Start pack down'
-                : 'Night close'
-        ) + (invited && !context.shared ? button('later', 'Still serving') : '');
+      : button('start', 'Start pack down') + (context.shared ? '' : button('later', 'Still serving'));
     if (el.innerHTML !== html) el.innerHTML = html;
   }
   function guard(route) {
@@ -714,5 +704,5 @@
   window.addEventListener('lk-sent', function () {
     if (savedTrip) setTimeout(afterAcceptedSave, 0);
   });
-  window.LK_NIGHT = { guard: guard, restricted: restricted, mount: mount, tripBar: tripBar, changed: changed };
+  window.LK_NIGHT = { guard: guard, menuLabel: menuLabel, restricted: restricted, mount: mount, tripBar: tripBar, changed: changed };
 })();

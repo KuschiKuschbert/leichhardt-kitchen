@@ -1,6 +1,6 @@
 # Night close
 
-The venue owner chooses **Admin → Kitchen → Overview → End of dinner service**. Save a Queensland time, or clear the field for manual start. The schedule is off in existing kitchens. Release Cleaning to the team and assign each shared section screen in Settings. An eligible cook needs a current kitchen PIN with Add and Tick. Front of house, practice mode, read-only accounts and unassigned shared screens keep their ordinary pages.
+The venue owner chooses **Admin → Kitchen → Overview → End of dinner service**. Save a Queensland time, or clear the field for manual start. The schedule is off in existing kitchens. Eligible cooks can start or resume manually from the chef hat under More → Night close. Release Cleaning to the team and assign each shared section screen in Settings. An eligible cook needs a current kitchen PIN with Add and Tick. Front of house, practice mode, read-only accounts and unassigned shared screens keep their ordinary pages.
 
 At the chosen time, a shared section screen opens the five steps. An open entry waits for completion or an explicit decision to keep its draft. Staff can move between steps and take a temporary visit to one book. A confirmed save, Return to pack down or two idle minutes with clean fields ends that visit. Personal devices get an invitation. They can choose Still serving and return later.
 
