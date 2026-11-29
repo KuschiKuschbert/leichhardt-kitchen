@@ -61,20 +61,25 @@
   .px-btn.nb-btn { padding-inline: .35rem; }
   .px-sheet { max-height: 94dvh; margin-block: auto 0; }
 }
-/* The closed check shares the finished section's otherwise unused side space on a wide page.
-   Opening it (or showing a receipt) restores the full list width. */
-@media (min-width: 1280px) {
-  .nb-body:has(> .nb-fin-sec) > .px-finished-stock:has(> .px-line > details:not([open]):only-child) {
-    float: right; width: min(8.5rem, 32%); margin-inline-start: .5rem;
+/* Handy sits beside today's notebook at 900px. Only the suggestions scroll inside their card. */
+@media screen and (min-width: 900px) {
+  .nb-side .nb-quick, .px-side-card {
+    min-width: 0; margin: 0 0 .65rem; border: 1px solid var(--edge);
+    border-radius: var(--r-act); background: var(--surface-paper);
   }
-  .px-finished-stock > .px-line > details:not([open]) > summary {
-    display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 .25rem; padding-inline: .35rem; font-size: 1rem;
+  .nb-side .nb-quick { padding: .6rem .7rem; }
+  .nb-side .nb-quick .nb-sh { margin: 0 0 .25rem; }
+  .nb-side .nb-quick .nb-usual {
+    max-height: clamp(5.5rem, 18vh, 11rem); overflow-y: auto; overscroll-behavior-y: contain;
+    align-content: flex-start; padding: 3px; scrollbar-gutter: stable;
   }
-  .px-finished-stock > .px-line > details:not([open]) > summary > b { grid-column: 1 / -1; grid-row: 1; }
-  .px-finished-stock > .px-line > details:not([open]) > summary > span {
-    grid-column: 2; margin: 0; text-align: start;
-  }
+  .nb-side .nb-quick .chip { min-height: 44px; max-width: 100%; overflow-wrap: anywhere; }
+  .px-side-list { margin: 0; padding: 0; list-style: none; }
+  .px-side-list > .px-line { border-bottom: 0; }
+  .px-side-card .px-shift { margin: 0; border-bottom: 1px solid var(--line); }
+  .px-side-card .px-expiry > summary { padding: .4rem .65rem; }
+  .px-side-card .px-expiry > summary small { display: block; font-size: .82rem; font-weight: 400; color: var(--muted); }
 }
 @media print {
-  .px-line, .px-shift, .px-receipt, .px-sheet, [data-px-add] { display: none !important; }
+  .px-side-card, .px-line, .px-shift, .px-receipt, .px-sheet, [data-px-add] { display: none !important; }
 }

@@ -6348,6 +6348,7 @@
     // lines sit last under their own heading too, but only with a real night list (nightCut()).
     var TONIGHT = '\u0001tonight', FNS = 'Function platters', FNCOL = '\u0002fn', cut = date !== dayNow() ? -1 : !S.tab ? cutFor(date, items) : S.tab !== FN_TAB && !board ? nightCut(date) : -1;
     var monitored = date === dayNow() && pxUI() && pxUI().section();
+    var inlineChecks = board || !prepHandyMedia.matches;
     function secOf(x) { if (board && x.fn) return FNCOL; if (tonightLine(x, date, cut)) return TONIGHT; return S.tab === FN_TAB ? FNS : S.tab || lineSec(x) || (monitored === 'General' ? 'General' : ''); }
     shown.forEach(function (x) { var k = secOf(x); if (!seen[k]) { seen[k] = 1; order.push(k); } });
     if (monitored && !seen[monitored]) { seen[monitored] = 1; order.push(monitored); }
@@ -6379,7 +6380,7 @@
       var live = all.filter(function (x) { return !x.deleted; });
       var rows = all.filter(function (x) { return !(x.done && !x.deleted) || lingers(x); });
       // on the board a section with every line done keeps its column, so the others never slide into its place
-      var expiry = sec === monitored && pxUI() ? pxUI().row(sec) : '';
+      var expiry = inlineChecks && sec === monitored && pxUI() ? pxUI().row(sec) : '';
       // On its own tab a finished section already names itself. Keep the remaining stock check reachable.
       if (expiry && !board && S.tab === sec && live.length && !rows.length)
         return '<ul class="nb-rows px-finished-stock" aria-label="' + esc(sec) + '">' + expiry + '</ul>';
@@ -6458,7 +6459,7 @@
   }
   /* flags: Closing soon and the waste review note, as listHTML() draws them above the lines; Handy draws them again at
      its top for big screens (.nb-rc) */
-  function sideHTML(today, flags) {
+  function sideHTML(today, flags, shiftNudge, desktop) {
     var live = S.items.filter(function (x) { return !x.deleted; });
     // no signal and this day not loaded yet (listSnap): the lines are only the ones this phone wrote since, so what
     // reads the whole list is left out (Pace, Quick add, For the functions) and Done today has the note and no count
@@ -6479,7 +6480,7 @@
     S.quickChips = chips;
     if (chips) sg('quick', 's');
     // on phones and tablets the same chips are in the add box (.nb-qadd), so this copy shows on big screens only (.nb-quick)
-    var quick = chips ? '<div class="nb-quick"><h3 class="nb-sh">Quick add</h3><p class="nb-sd">Due today, usual for a ' + esc(dname) + ' and regulars. Tap to add.</p><div class="nb-usual">' + chips + '</div></div>' : '';
+    var quick = chips ? '<section class="nb-quick" aria-label="Quick add"><h3 class="nb-sh">Quick add</h3><p class="nb-sd">Due today, usual for a ' + esc(dname) + ' and regulars. Tap to add.</p><div class="nb-usual">' + chips + '</div></section>' : '';
     var pc = canBrowse() && S.date === dayNow() && S.past ? pace() : null;
     var paceHTML = pc ? '<div class="nb-pace' + (pc.today + 0.1 < pc.usual ? ' is-behind' : '') + '"><span class="nb-sl">Pace</span><p><strong>' + Math.round(pc.today * 100) + '%</strong> ticked now (' + pc.done + ' of ' + pc.n + '). By ' + clock(now()) + ' it is usually <strong>' + Math.round(pc.usual * 100) + '%</strong>' + (pc.sameDay ? ' on a ' + esc(dname) : '') + '.</p><span class="nb-sw">' + (pc.today + 0.1 < pc.usual ? 'Behind the usual pace. Check who needs a hand.' : 'On pace.') + ' Only the head chef and sous chefs see this.</span></div>' : '';
     var stuck = canBrowse() && S.date === dayNow() ? live.filter(function (x) { return !x.done && rolledN(x) >= 3; }) : [];
@@ -6491,7 +6492,12 @@
       (off ? '<p class="nb-sd" role="status">' + (onToday ? 'No signal. Lines ticked today show when the phone is back online.' : 'No signal. Ticked lines show when the phone is back online.') + '</p>' : '') + (dl.length ? '<ul class="nb-done">' + dl.map(function (x) {
       return '<li data-ln="' + esc(S.date + '/' + x.id) + '"><span class="nb-dt">' + (x.doneAt ? clock(x.doneAt) : '') + '</span><span class="nb-dx">' + esc(x.text) + (x.qty ? ' <em>' + esc(x.qty) + '</em>' : '') + unsentMark(x) + '</span><span class="nb-dw" title="' + esc('Recorded by ' + (x.doneBy || '')) + '">' + esc(preparedWorker(x).name) + '</span>' + (can('tick') && canUntick(x) ? '<button type="button" class="p-x nb-undo" data-p="tick" data-id="' + esc(x.id) + '" data-d="' + esc(S.date) + '" aria-label="' + esc('Undo the tick on ' + x.text) + '">Undo</button>' : '') + '</li>';
     }).join('') + '</ul>' : off ? '' : '<p class="nb-sd">' + (onToday ? 'Nothing ticked yet.' : 'Nothing was ticked.') + '</p>');
-    return (flags ? '<div class="nb-rc">' + flags + '</div>' : '') + paceHTML + stuckHTML + (off ? '' : fnNeedsHTML()) + donebox + quick;
+    var checks = desktop && pxUI() && pxUI().row(pxUI().section(), true);
+    var card = checks ? '<section class="px-side-card" aria-label="Expiry check for ' + esc(pxUI().section()) + '">' +
+      shiftNudge + '<ul class="px-side-list">' + checks + '</ul></section>' : '';
+    var warnings = (flags ? '<div class="nb-rc">' + flags + '</div>' : '');
+    var handy = paceHTML + stuckHTML + (off ? '' : fnNeedsHTML()) + donebox;
+    return (desktop ? '' : shiftNudge) + warnings + handy + quick + card;
   }
   /* For the functions (22 Oct 2026, review F1): what today's and tomorrow's confirmed function platters need, every item
      on the platter cards added up across the platters (5 Aussie platters at 10 party pies each: Party pies 50 pieces).
@@ -6585,6 +6591,10 @@
      like the text size. The existing Prep access gate and each line's permissions still apply. */
   function wallOn() { return S.name === 'prep' && S.date === dayNow() && lsGet('lk.wall') === '1'; }
   // One open stock list at a time, chosen by the section tab, this cook's assignment or the actual Add section.
+  var prepHandyMedia = window.matchMedia('(min-width: 900px)');
+  prepHandyMedia.addEventListener('change', function () {
+    if (location.hash === '#/prep' && !wallOn()) draw();
+  });
   function pxUI() { return window.LK_PREP_EXPIRY_UI; }
   function pxActive() {
     return !!(window.LK_PREP_CHART_ENABLED === true && window.LK_PREP_EXPIRY_IO && window.LK_PREP_EXPIRY_IO.scope() &&
@@ -6714,7 +6724,7 @@
     S.startN = startNums(dayL);
     var shiftNudge = pxUI() ? pxUI().shiftHTML() : '';
     var expiryDrafts = pxUI() ? pxUI().draftHTML() : '';
-    var sideH = shiftNudge + sideHTML(today, flags);
+    var sideH = sideHTML(today, flags, shiftNudge, prepHandyMedia.matches && !wall && S.date === today);
     /* A later day (head chef, 17 Nov 2026: the mix; docs/prep-ahead-options/brief.md): the admin plans lines on it from the
        day after tomorrow up to 4 weeks ahead, with the same add sheet named for the day; everyone else reads them. It is
        one page (no Handy: nothing is ticked before the day), its count says what is planned, in graphite, and a note at
@@ -8760,6 +8770,8 @@
     var bodyEl = S.root.querySelector('.nb-body'), keepScroll = bodyEl ? S.root.querySelectorAll('.nb-body') : null, scrolls = [];
     var previousPerson = S.name === 'admin' && S.root.querySelector('.pp-editor'), previousY = window.scrollY, previousEditorY = previousPerson ? previousPerson.scrollTop : 0;
     if (keepScroll) Array.prototype.forEach.call(keepScroll, function (b) { scrolls.push(b.scrollTop); });
+    var quickList = S.name === 'prep' && S.root.querySelector('.nb-quick .nb-usual');
+    var quickY = quickList && quickList.scrollTop;
     if (key) ae._uxRedrawing = true;
     if (teamHere()) tmKeepView();
     try { S.root.innerHTML = practiceHTML() + quotaHTML() + bodyHTML() + toastHTML(); }
@@ -8775,6 +8787,10 @@
     S.root.classList.toggle('is-book', S.name === 'prep' && !!S.root.querySelector('.nb'));
     document.documentElement.classList.toggle('sheet-open', !!S.root.querySelector('.sheet') || !!ptPop);
     if (scrolls.length) Array.prototype.forEach.call(S.root.querySelectorAll('.nb-body'), function (b, i) { if (scrolls[i] != null) b.scrollTop = scrolls[i]; });
+    if (quickY) {
+      quickList = S.root.querySelector('.nb-quick .nb-usual');
+      if (quickList) quickList.scrollTop = quickY;
+    }
     if (window.LK_UX) window.LK_UX.enhance(S.root);
     if (teamHere()) tmRestoreView();
     if (key) { var el = S.root.querySelector('[data-k="' + key + '"]'); if (el && el._uxTrigger) el = el._uxTrigger; if (el) { if (window.LK_UX && window.LK_UX.restoreFocus) window.LK_UX.restoreFocus(el); else el.focus({ preventScroll: true }); if (start != null && el.setSelectionRange) { try { el.setSelectionRange(start, end); } catch (e) {} } } }
