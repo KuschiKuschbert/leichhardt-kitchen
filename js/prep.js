@@ -1879,8 +1879,10 @@
       shifts: kitShifts().map(function (x) { var b = tmBusy(x.id); return (x.from != null && x.to != null ? x.name + ' ' + tmHHMM(x.from) + ' to ' + tmHHMM(x.to) : x.name) + (b ? ' (busy ' + tmHHMM(b.from) + ' to ' + tmHHMM(b.to) + ', ' + b.n + ' needed)' : ''); }),
       shown: FEATS.filter(function (f) { return see[f[0]]; }).map(function (f) { return f[1]; }),
       hidden: FEATS.filter(function (f) { return !see[f[0]]; }).map(function (f) { return f[1]; }),
+      close: ownerHere() ? (nightCloseOff() ? 'Off' : nightTime(c) || 'Manual start') : '',
       badges: c.showBadges !== false, sound: pingSound(), sousMail: c.sousMail === true,
       fns: ps.filter(function (p) { return (c.fnIds || []).indexOf(p.id) >= 0; }).length,
+      orderDays: odNextWords(odSet() || { days: [] }),
       cuts: cutList().length
     };
   }
@@ -1962,8 +1964,8 @@
     if (sales) add('sales', edit ? 'Weekly sales report' : 'Weekly sales handoff', 'upload import POS CSV XLSX weekly sales report handoff', 'Supplier order');
     if (S.name === 'admin' && teamOK()) add('roster', 'Weekly roster', 'upload import Humanforce CSV team department roster report', 'Today’s team');
     if (edit) add('catalogue', 'Supplier catalogue', 'upload import supplier catalog JSON template sequence', 'Manage catalogue');
-    if (sales && salesReminderState().key) add('reminder', 'My sales reminder', 'upload schedule personal time settings weekly sales reminder', 'Kitchen · File uploads');
-    if (list.length) list.unshift({ k: 'upload', v: 'fold', name: 'File uploads', words: 'file upload uploads import imports', where: S.name === 'admin' ? 'Kitchen · Overview' : 'Kitchen' });
+    if (sales && salesReminderState().key) add('reminder', 'My sales reminder', 'upload schedule personal time settings weekly sales reminder', S.name === 'admin' ? 'Venue · File uploads' : 'Kitchen · File uploads');
+    if (list.length) list.unshift({ k: 'upload', v: 'fold', name: 'File uploads', words: 'file upload uploads import imports', where: S.name === 'admin' ? 'Venue · Overview' : 'Kitchen' });
     return list;
   }
   function uploadRange(s) {
@@ -2037,7 +2039,7 @@
         (x.v === 'sales' && state ? ' <b class="up-state">' + state + '</b>' : '') + '</strong><small>' + esc(descriptions[x.v]) + '</small></span>' + uploadArrow + '</button>';
     }).join('') + (s && s.period === 'unknown' ? '<button type="button" class="p-link" data-p="uploads-check">Check report status again</button>' : '') +
       '<button type="button" class="up-other" data-p="uploads-other" aria-expanded="' + u.other + '" aria-controls="up-help">Other file types ' + uploadArrow + '</button><div class="up-help" id="up-help"' + (u.other ? '' : ' hidden') + '>' +
-      (S.name === 'admin' ? '<p><b>Guide pages</b> · Admin › Kitchen › Guides › Add a guide</p>' : '') +
+      (S.name === 'admin' ? '<p><b>Guide pages</b> · Admin › Venue › Guides › Add a guide</p>' : '') +
       '<p><b>Drawings</b> · Recipes &amp; drawings › Drawing studio › Add food</p></div></section>';
   }
   function uploadCueHTML() {
@@ -2176,8 +2178,8 @@
     var k = kitchenInfo(), plural = function (n, one, many) { return n + ' ' + (n === 1 ? one : many); };
     var list = function (a) { return a.length ? a.join(', ') : 'None'; };
     var sound = function (id) { return id === 'off' ? 'Off' : ((window.LK_CHIME && window.LK_CHIME.list.filter(function (x) { return x.id === id; })[0]) || {}).name || 'Pass bell'; };
-    var row = function (label, value, tab, where) {
-      return '<div class="st-row"><button type="button" class="st-btn st-go" data-p="k-open" data-t="' + tab + '"><span class="st-l">' + esc(label) + '</span><span class="st-v"><span>' + esc(k ? value : '') + '</span></span>' +
+    var row = function (label, value, tab, where, jump) {
+      return '<div class="st-row"><button type="button" class="st-btn st-go" data-p="k-open" data-t="' + tab + '"' + (jump ? ' data-jump="' + jump + '"' : '') + '><span class="st-l">' + esc(label) + '</span><span class="st-v"><span>' + esc(k ? value : '') + '</span></span>' +
         (where ? '<span class="st-sub">' + esc(where) + '</span>' : '') + '</button></div>';
     };
     var edit = function (id, label, value, body) {
@@ -2185,19 +2187,26 @@
       return '<div class="st-row k-row"><button type="button" class="st-btn" id="k-h-' + id + '" data-p="k-row" data-r="' + id + '" data-k="k-row:' + id + '" aria-expanded="' + open + '"' + (open ? ' aria-controls="k-b-' + id + '"' : '') + '><span class="st-l">' + esc(label) + '</span><span class="st-v"><span>' + esc(k ? value : '') + '</span></span></button>' +
         (open ? '<div class="st-body k-body" id="k-b-' + id + '" role="region" aria-label="' + esc(label) + '">' + body() + saveBlock + '</div>' : '') + '</div>';
     };
-    var group = function (title, rows) { return '<section class="set-block k-home">' + (title === 'The kitchen' ? uploadHeadingHTML(title) : '<h3 class="a-ch-h">' + title + '</h3>') + '<div class="st-rows">' + rows + '</div></section>'; };
+    var group = function (title, rows, uploads) { return '<section class="set-block k-home">' + (uploads ? uploadHeadingHTML(title) : '<h3 class="a-ch-h">' + title + '</h3>') + '<div class="st-rows">' + rows + '</div></section>'; };
     // unsaved changes in a row that is closed: its Save bar shows under the first line, so they are not lost from sight
     var held = !S.kOpen && draftPages().some(function (x) { return x !== 'people'; });
     return '<p class="hint k-home-lead">Each row says what it is set to. Tap it to change it.</p>' + (held ? saveBlock : '') +
-      group('The kitchen', row('Order cut-offs', k ? plural(k.cuts, 'supplier', 'suppliers') : '', 'cutoffs') + row('Suppliers & pars', 'Catalogue and pars', 'suppliers') +
-        (ownerHere() ? edit('night', 'End of dinner service', nightCloseOff() ? 'Off' : nightTime(S.config) || 'Manual start', function () {
+      group('Service &amp; closing', edit('shifts', 'Shifts', k ? list(k.shifts) : '', function () { return shAdminHTML(d); }) +
+        (ownerHere() ? edit('night', 'End of dinner service', k ? k.close : '', function () {
           return '<button type="button" class="mg-sw" role="switch" aria-labelledby="night-switch-label" aria-checked="' + d.nightCloseEnabled + '" data-p="night-toggle" data-k="night-toggle"' + (S.busy ? ' disabled' : '') + '><span class="mg-sw-t"><b id="night-switch-label">Night close</b><small>' + (d.nightCloseEnabled ? 'On' : 'Off') + '</small></span><span class="mg-sw-k" aria-hidden="true"></span></button>' +
             '<label>Dinner ends (Queensland time)<input data-a="night-time" type="time" value="' + esc(nightTime(d)) + '"' + (d.nightCloseEnabled ? '' : ' disabled') + '></label><p class="hint">' +
             (d.nightCloseEnabled ? 'Leave blank for manual start. At this time shared section screens open pack down. Personal devices get one invitation.' : 'While off, the guide stays hidden and shared screens can use the book. Your dinner time and recorded work are kept.') + '</p>';
-        }) : '') + edit('secs', 'Kitchen sections', k ? list(k.secs) : '', function () { return ksAdminHTML(d); }) +
-        edit('shifts', 'Shifts', k ? list(k.shifts) : '', function () { return shAdminHTML(d); }) + row('Shift pings', k ? 'Sound: ' + sound(k.sound) : '', 'notes') +
-        row('Meeting minutes', 'Write and publish', 'minutes') + row('Guides', 'How-to guides', 'guides')) +
-      group('The team\'s access', edit('see', 'Pages staff see', k ? (k.hidden.length ? list(k.shown) + '. Held back: ' + k.hidden.join(', ') : 'All pages') : '', function () {
+        }) : ''), true) +
+      group('Sections &amp; screens', edit('secs', 'Kitchen sections', k ? list(k.secs) : '', function () { return ksAdminHTML(d); }) +
+        (psCanRead() ? row('Section standards', 'Prep needed before service', 'prep-standards') : '') +
+        (shared() && whoName() && k && k.secs.length ? '<div class="st-row"><a class="st-btn st-go" href="#/settings/screen-section"><span class="st-l">This screen’s section</span><span class="st-v">' + esc((screenSection() || {}).name || (screenSecId() ? 'Section removed' : 'None')) + '</span></a></div>' :
+          '<p class="hint">Assign a section in Settings on each shared kitchen screen.</p>')) +
+      group('Ordering &amp; reminders', row('Order cut-offs', k ? plural(k.cuts, 'supplier', 'suppliers') : '', 'cutoffs',
+        'Chef alerts stop when the supplier order is confirmed. Each phone chooses its own pushes.') +
+        (CUT_OK ? row('Order days', k ? k.orderDays : '', 'cutoffs', 'Your day shows the chef which suppliers still need an order.', 'venue-order-days') : '') +
+        row('Shift pings', k ? 'Sound: ' + sound(k.sound) : '', 'notes', 'One sound for the kitchen. Off also silences cooling chimes.') +
+        row('Suppliers & pars', 'Catalogue and pars', 'suppliers')) +
+      group('Staff visibility', edit('see', 'Pages staff see', k ? (k.hidden.length ? list(k.shown) + '. Held back: ' + k.hidden.join(', ') : 'All pages') : '', function () {
           return '<p class="hint">You and sous chefs can prepare these pages before the team sees them. Leads always see Guides, Shift pings and Meeting minutes.</p><div class="a-feats">' +
             FEATS.map(function (f) { return '<label class="a-check"><input type="checkbox" data-a="staffsee" data-f="' + f[0] + '"' + (d.staffSee[f[0]] ? ' checked' : '') + '> ' + (f[0] === 'cleaning' ? 'Turn on Cleaning for the team' : 'Staff see ' + f[1]) + '</label>'; }).join('') + '</div>' +
             '<p class="hint">Cleaning starts off. Set up the jobs and repeat days, then turn it on and save when ready. Turning it off keeps the schedule and completed records.</p><p><a class="btn" href="#/cleaning">Set up cleaning</a></p>';
@@ -2207,6 +2216,7 @@
         }) +
         (mlOwner() ? row('Sous chefs read Kitchen mail', k ? (k.sousMail ? 'On' : 'Off') : '', 'mail', 'Today, Kitchen mail') : '') +
         row('Who books functions', k ? plural(k.fns, 'person', 'people') : '', 'people', 'Team, People')) +
+      group('Kitchen resources', row('Meeting minutes', 'Write and publish', 'minutes') + row('Guides', 'How-to guides', 'guides')) +
       group('Once a year', edit('fools', 'April Fools', '24 jokes on 1 April ' + foolsYear(), foolsAdminHTML)) +
       group('Records and safety', row('Confirmed item links', 'Names linked to recipes and supplier items', 'reference-records') +
         row('Backup', 'Every night at 03:30', 'tools') + row('Kitchen PIN', 'Change the PIN', 'tools'));
@@ -2215,8 +2225,9 @@
   // 'kitchen-home:secs' opens Kitchen's Overview with that row open and in view (Settings, 5 Nov 2026)
   function adminOpen(tab) {
     var part = String(tab || '').split(':'), row = part[1] || '';
-    if (!adminTabs() || ADMIN_OPEN.indexOf(part[0]) < 0 || row && (part[0] !== 'kitchen-home' || !K_ROWS[row])) return false;
-    tab = part[0]; S.personId = ''; if (row) { S.kOpen = row; S.kJump = row; }
+    var orderDays = part[0] === 'cutoffs' && row === 'order-days' && CUT_OK;
+    if (!adminTabs() || ADMIN_OPEN.indexOf(part[0]) < 0 || row && !orderDays && (part[0] !== 'kitchen-home' || !K_ROWS[row])) return false;
+    tab = part[0]; S.personId = ''; if (orderDays) S.kJump = row; else if (row) { S.kOpen = row; S.kJump = row; }
     S.atab = tab; lsSet('lk.prep.atab', tab);
     if (location.hash === '#/admin') draw(); else location.hash = '#/admin';
     return true;
@@ -9144,8 +9155,8 @@
     lsSet('lk.prep.atab', 'inbox');   // the page on screen, so a reload by hand stays on it
     return 'inbox';
   }
-  var A_GROUPS = [['today', 'Today', ['inbox', 'dashboard', 'overview', 'references', 'proofreader', 'mail']], ['reports', 'Reports', ['insights', 'records', 'waste', 'transfers', 'team', 'analysis', 'learning']], ['team', 'Team', ['people', 'plan']], ['kitchen', 'Kitchen', ['kitchen-home', 'cutoffs', 'suppliers', 'notes', 'minutes', 'guides', 'reference-records', 'tools']], ['prep', 'Prep', ['prep-standards']]];
-  var A_GROUP_NOTES = { prep: 'The prep each section should have ready before service.', today: 'What needs you, and how the kitchen is going.', reports: 'Read the recorded activity and follow it back to its source.', team: 'Who is in the kitchen and what each person may do.', kitchen: 'How the kitchen is set up, its records, the backup and the PIN.' };
+  var A_GROUPS = [['today', 'Today', ['inbox', 'dashboard', 'overview', 'references', 'proofreader', 'mail']], ['reports', 'Reports', ['insights', 'records', 'waste', 'transfers', 'team', 'analysis', 'learning']], ['team', 'Team', ['people', 'plan']], ['kitchen', 'Venue', ['kitchen-home', 'cutoffs', 'suppliers', 'notes', 'minutes', 'guides', 'reference-records', 'tools']], ['prep', 'Prep', ['prep-standards']]];
+  var A_GROUP_NOTES = { prep: 'The prep each section should have ready before service.', today: 'What needs you, and how the kitchen is going.', reports: 'Read the recorded activity and follow it back to its source.', team: 'Who is in the kitchen and what each person may do.', kitchen: 'Service times, screens, sections, reminders and access for this venue.' };
   function adminGroupOf(t) { return A_GROUPS.filter(function (g) { return g[2].indexOf(t) >= 0; })[0] || A_GROUPS[1]; }
   /* "On this page": one chip per heading of the open page (the numbered Insights sections, otherwise each block's label
      and the chart headings in it), so a long page is one tap from any part. Built from the page after each draw, so a
@@ -9360,6 +9371,12 @@
      top. Only on the Overview, and only once the row is drawn. */
   function kRowInView() {
     var r = S.kJump; if (!r) return;
+    if (r === 'order-days' && S.atab === 'cutoffs') {
+      if (!document.getElementById('venue-order-days')) return;
+      S.kJump = '';
+      setTimeout(function () { if (S.atab === 'cutoffs') adminJumpTo('venue-order-days', true); }, 0);
+      return;
+    }
     if (S.atab !== 'kitchen-home') { S.kJump = ''; return; }
     if (!(S.root && S.root.querySelector('#k-h-' + r))) return;
     S.kJump = '';
@@ -15798,7 +15815,7 @@ if (list.length) sg('oreg', 's');
   function odAdminHTML() {
     if (!S.odDraft || (!odDirty() && S.odBase !== JSON.stringify(odSet()))) odStart();
     var v = S.odDraft, saved = odSet();
-    return '<section class="set-block a-od"><span class="label">Order days</span><span class="hint">The days you do the supplier orders, whatever the cut-offs. From the reminder time, Your day on Home says how many of each supplier\'s next orders are in. You see it while you are on today\'s team. The sous chef on sees it too when you are not on, once your shift has ended, or from ' + hhmm(OD_SECOND) + ' with nothing ticked. No push.</span>' +
+    return '<section class="set-block a-od"><span id="venue-order-days" class="label">Order days</span><span class="hint">The days you do the supplier orders, whatever the cut-offs. From the reminder time, Your day on Home says how many of each supplier\'s next orders are in. You see it while you are on today\'s team. The sous chef on sees it too when you are not on, once your shift has ended, or from ' + hhmm(OD_SECOND) + ' with nothing ticked. No push.</span>' +
       '<fieldset class="cut-dd"><legend class="label">Days</legend><div class="chips">' + CUT_DOW.map(function (w) {
         return '<button type="button" class="chip" data-p="od-day" data-v="' + w[0] + '" aria-pressed="' + (v.days.indexOf(w[0]) >= 0) + '">' + w[1] + '</button>';
       }).join('') + '</div></fieldset>' +
@@ -16611,7 +16628,7 @@ if (list.length) sg('oreg', 's');
       return;
     }
     if (a === 'fools-retry') { foolsAdminErr = false; draw(); return; }
-    if (a === 'k-open') { var kt = el.getAttribute('data-t'); if (intelligenceBusy() || !A_TAB_NAMES[kt] || kt === 'mail' && !mlOwner()) return; S.personId = ''; S.atab = kt; S.agLast = S.agLast || {}; S.agLast[adminGroupOf(kt)[0]] = kt; lsSet('lk.prep.atab', kt); draw(); adminToTop(); return; }
+    if (a === 'k-open') { var kt = el.getAttribute('data-t'); if (intelligenceBusy() || !A_TAB_NAMES[kt] || kt === 'mail' && !mlOwner()) return; S.personId = ''; S.atab = kt; S.agLast = S.agLast || {}; S.agLast[adminGroupOf(kt)[0]] = kt; lsSet('lk.prep.atab', kt); draw(); if (el.dataset.jump) adminJumpTo(el.dataset.jump, true); else adminToTop(); return; }
     // a person's page (admin pages step 5): open it from their row, and back to the list (also the top bar's Back)
     if (a === 'a-person') { S.personId = id; draw(); adminToTop(); return; }
     if (a === 'a-person-back') { S.personId = ''; draw(); adminToTop(); return; }
@@ -18519,7 +18536,7 @@ if (list.length) sg('oreg', 's');
     var lead = '<p class="hint">' + esc(date) + '.' + stampLine + esc(checkedLine) + (pe.st === 'ok' || pe.st === 'err' ? ' <button type="button" class="p-link" data-p="tm-refresh">' + (pe.st === 'err' ? 'Try again' : 'Refresh') + '</button>' : '') + '</p>';
     if (tmNeedPin()) return top + '<p class="hint">Type your PIN again to see today\'s team.</p><div class="btn-row"><button type="button" class="btn dark" data-p="tm-pin">Type my PIN</button></div></section>';
     if (!tmf || pe.st !== 'ok') return top + tmDateHTML() + lead + (pe.st === 'err' ? '<p class="p-err">Could not load the team for ' + esc(date) + '. Check the signal.</p><div class="btn-row"><button type="button" class="btn" data-p="tm-refresh">Try again</button></div>' : '<p class="hint">' + inkLabel('Loading...', 'chef') + '</p>') + '</section>';
-    if (!shs.length) return top + tmDateHTML() + lead + '<p class="hint">No services are set up yet. ' + (adminTabs() ? 'Add them in the admin panel, Kitchen, Shifts: Lunch, Dinner, Smoker or any other.' : 'Ask the head chef to set them up in the admin panel.') + '</p>' +
+    if (!shs.length) return top + tmDateHTML() + lead + '<p class="hint">No services are set up yet. ' + (adminTabs() ? 'Add them in the admin panel, Venue, Shifts: Lunch, Dinner, Smoker or any other.' : 'Ask the head chef to set them up in the admin panel.') + '</p>' +
       (adminTabs() ? '<div class="btn-row"><button type="button" class="btn dark" data-p="tm-setup">Set up the shifts</button></div>' : '') + '</section>';
     if (day < dayNow()) return top + tmDateHTML() + lead + '<p class="hint">Past day, read-only.' + (tmDirty() || tmQuickPending(tmUi) ? ' Unsaved changes are retained on this device. Refresh asks before discarding them.' : '') + '</p>' + (rec ? tmTimelineHTML(rec) || '<p class="hint">The saved plan has nobody assigned.</p>' : '<p class="hint">No team saved for this day.</p>') + '</section>';
     var s = tmShift(tmShNow()), ps = tmPeople(), onL = ps.filter(function (p) { return tmOnShift(p.id, s.id); });
