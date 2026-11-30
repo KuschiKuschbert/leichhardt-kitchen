@@ -2814,7 +2814,7 @@ html.has-upd .dw-studio .dw-stage { top: 0; }
 .cut-band[hidden] { display: none; }
 .cut-top { display: flex; align-items: baseline; justify-content: space-between; gap: 0.6rem; max-width: 1240px; margin: 0 auto; padding: 0.45rem 0.75rem 0; }
 .cut-h { margin: 0; font: 700 0.8125rem var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--small-ink); }
-.cut-go { font-weight: 600; font-size: 0.95rem; }
+.cut-go { font-weight: 600; font-size: 0.95rem; display: inline-block; padding-block: 11px; margin-block: -11px; }   /* a tap 44 px high, the band the same height (step 5, F8) */
 .cut-list { list-style: none; max-width: 1240px; margin: 0 auto; padding: 0.15rem 0.75rem 0.45rem; }
 /* no signal: the ticks from other phones are not in yet (cutState 'offline' in js/prep.js) */
 .cut-note { margin: 0 0 0.4rem; }
@@ -3174,6 +3174,8 @@ html.has-upd .dw-studio .dw-stage { top: 0; }
   #fn-print .fn-paper-foot { display: flex; justify-content: space-between; gap: 4mm; padding-top: 3mm; margin-top: 4mm; border-top: 0.6pt solid #aaa; color: #55585E; font-size: 8.5pt; break-inside: avoid; }
 }
 .fe-gu { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; }
+/* two columns (from 1150 px): TBC beside the start time, not alone on a row of its own (step 5, F5, 30 Nov 2026) */
+@media (min-width: 1150px) { .fe .fe-body .fe-gu { flex-wrap: nowrap; } .fe .fe-body .fe-gu > .fe-tcell { flex: 1 1 auto; min-width: 0; } .fe .fe-body .fe-gu > .a-check { flex: none; } }
 .fn-late { color: var(--bad-ink); font-weight: 700; }
 .fn-sent { white-space: nowrap; }
 .fn-sent-b { min-height: 44px; padding: 0 0.8rem; }
@@ -3474,7 +3476,7 @@ html[data-text="xlarge"] .dk-name { white-space: normal; }
 .su-category:focus { outline: none; }
 .su-category:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .su-jumps { margin: 0.2rem 0 0.6rem; -webkit-mask-image: linear-gradient(to right, #000 86%, transparent); mask-image: linear-gradient(to right, #000 86%, transparent); }
-.su-jumps .chip { min-height: 38px; }
+.su-jumps .chip { min-height: 44px; }
 .su-jumps .su-n { font-weight: 400; opacity: 0.8; }
 .su-order-workspace { gap: 0.6rem; }
 .su-order-heading { display: flex; flex-direction: column; gap: 0.6rem; }
@@ -3522,7 +3524,7 @@ html[data-text="xlarge"] .dk-name { white-space: normal; }
   .su-head h2 { margin: 0; font-size: 1.75rem; }
   .su-head .btn { min-height: 40px; padding: 0 0.8rem; }
   .su-tools { margin-top: 0.5rem; }
-  .su-tools .chip { min-height: 36px; }
+  .su-tools .chip { min-height: 44px; }   /* the kitchen's 44 px, not 36 (step 5, F8, 30 Nov 2026) */
   .su-supplier-title { display: none; }
   .su-toolbar { margin-bottom: 0.5rem; }
   .su-toolbar .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -3538,7 +3540,7 @@ html[data-text="xlarge"] .dk-name { white-space: normal; }
   .su-info.open .su-info-body { display: block; margin-top: 0.5rem; }
   .su-filters { margin-top: 0.5rem; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(to right, #000 86%, transparent); mask-image: linear-gradient(to right, #000 86%, transparent); }
   .su-filters::-webkit-scrollbar { display: none; }
-  .su-filters .chip { flex: 0 0 auto; min-height: 38px; }
+  .su-filters .chip { flex: 0 0 auto; min-height: 44px; }
   .su-filters::after { content: ''; flex: 0 0 1.75rem; }
 }
 /* Narrow rows, the Prep list's rule (adaptive-controls, narrow Prep A): below 360 px, or below 480 px with Extra large
@@ -4471,6 +4473,11 @@ html.tm-open, html.tm-open body { overflow: hidden; }
 .nb-tmday.is-changed { color: var(--accent-ink); }
 .nb-tmday.is-changed::before { content: '\25CF'; margin-right: 0.3em; }
 .nb-tmday:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* a tap 44 px high (step 5, F8, 30 Nov 2026): 4 px above and 23 px below the 17 px line, into the free space under it
+   (56 px or more at every size), with the margins taking it back so nothing on the page moves */
+.nb-tmday, .nb-pw-row .nb-tmday { position: relative; z-index: 1; padding-top: 4px; padding-bottom: 23px; margin-bottom: -23px; }   /* above what follows, so the tap reaches it */
+.nb-tmday { margin-top: calc(0.15rem - 4px); }
+.nb-pw-row .nb-tmday { margin-top: -4px; }
 /* Today finishes today (17 Nov 2026): "· 6 for tomorrow" beside the day line, on its row, so the header keeps its height */
 .nb-pw-row { display: flex; align-items: baseline; justify-content: flex-end; gap: 0.35em; width: 100%; max-width: min(18rem, 60vw); margin: 0.15rem 0 0 auto; }
 .nb-pw-row .nb-tmday { flex: 1 1 0; width: auto; max-width: none; margin: 0; }
