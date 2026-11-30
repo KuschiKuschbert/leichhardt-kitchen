@@ -2,7 +2,7 @@
 
 **Admin → Venue** groups service and closing times, sections and screens, ordering and reminders, and staff visibility. The chef panel keeps its Kitchen room. [Venue settings and dependencies](docs/venue-settings-dependencies.md).
 
-Night close guides a configured shared station through pack down, Cleaning, Wastage, tomorrow’s Prep and order requests. The owner can switch Night close on or off and set the dinner time under Admin → Venue → Overview → Start pack down after dinner. Existing kitchens start in manual mode. [Setup and session behaviour](docs/night-close.md)
+Night close guides a configured shared station through pack down, Cleaning, Wastage, tomorrow’s Prep and order requests. The owner can switch Night close on or off and choose 20:30, 21:00, 21:30 or Manual start under Admin → Venue → Overview → Start pack down after dinner. Existing kitchens start in manual mode. [Setup and session behaviour](docs/night-close.md)
 
 **Night close design study.** Try four nightly routines and the combined section notebook. Try the [shared-station pack down, temporary book visits and PIN return](docs/night-close-options/transition.html). [Original clickable previews](docs/night-close-options/index.html) and [council brief](docs/night-close-options/brief.md).
 

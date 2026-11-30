@@ -79,18 +79,22 @@ async function switchKitchen(page, enabled) {
       extra: { [key]: config }
     });
     await admin.click('[data-p="k-row"][data-r="night"]');
-    const time = admin.locator('[data-a="night-time"]');
-    await time.fill('21:35');
-    await time.press('Tab');
-    await admin.click('[data-p="a-save"]:visible');
-    await L.waitFor(admin, (path) => __fake.dump()[path].nightCloseTime === '21:35', key);
+    const time = value => admin.locator('[data-p="night-time"][data-v="' + value + '"]');
+    assert.equal(await time('13:59').getAttribute('aria-pressed'), 'true');
+    assert.equal(await admin.locator('#k-b-night input[type=time]').count(), 0);
+    for (const value of ['20:30', '', '21:00']) {
+      await time(value).click();
+      assert.equal(await time(value).getAttribute('aria-pressed'), 'true');
+      await admin.click('[data-p="a-save"]:visible');
+      await L.waitFor(admin, ([path, expected]) => (__fake.dump()[path].nightCloseTime || '') === expected, [key, value]);
+    }
     const toggle = admin.getByRole('switch', { name: 'Guided pack down', exact: true });
     await toggle.click();
     assert.equal(await toggle.getAttribute('aria-checked'), 'false');
-    assert.equal(await time.isDisabled(), true);
+    assert.equal(await time('21:00').isDisabled(), true);
     await admin.click('[data-p="a-save"]:visible');
     await L.waitFor(admin, path => __fake.dump()[path].nightCloseEnabled === false, key);
-    assert.equal(await time.inputValue(), '21:35');
+    assert.equal(await time('21:00').getAttribute('aria-pressed'), 'true');
     await toggle.click();
     await admin.click('[data-p="a-save"]:visible');
     await L.waitFor(admin, path => __fake.dump()[path].nightCloseEnabled === true, key);
@@ -100,14 +104,13 @@ async function switchKitchen(page, enabled) {
       assert.equal(await L.overflow(admin), false);
     }
     // A delayed time change cannot undo another owner's pause.
-    await time.fill('21:40');
-    await time.press('Tab');
+    await time('21:30').click();
     await admin.evaluate(() => { __fake.mode = 'hold'; });
     await admin.click('[data-p="a-save"]:visible');
     await L.waitFor(admin, () => LK_PREP.unsent());
     await switchKitchen(admin, false);
     await admin.evaluate(() => { __fake.mode = 'ok'; __fake.release(); });
-    await L.waitFor(admin, path => __fake.dump()[path].nightCloseTime === '21:40', key);
+    await L.waitFor(admin, path => __fake.dump()[path].nightCloseTime === '21:30', key);
     assert.equal(await admin.evaluate(path => __fake.dump()[path].nightCloseEnabled, key), false);
     await admin.context().close();
     const phone = await L.open(browser, '#/prep', {

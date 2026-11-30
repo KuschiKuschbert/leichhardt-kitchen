@@ -2195,8 +2195,8 @@
       group('Service times', edit('shifts', 'Roster shift times', k ? list(k.shifts) : '', function () { return shAdminHTML(d); }) +
         (ownerHere() ? edit('night', 'Start pack down after dinner', k ? k.close : '', function () {
           return '<button type="button" class="mg-sw" role="switch" aria-labelledby="night-switch-label" aria-checked="' + d.nightCloseEnabled + '" data-p="night-toggle" data-k="night-toggle"' + (S.busy ? ' disabled' : '') + '><span class="mg-sw-t"><b id="night-switch-label">Guided pack down</b><small>' + (d.nightCloseEnabled ? 'On' : 'Off') + '</small></span><span class="mg-sw-k" aria-hidden="true"></span></button>' +
-            '<label>Start pack down at (Queensland time)<input data-a="night-time" type="time" value="' + esc(nightTime(d)) + '"' + (d.nightCloseEnabled ? '' : ' disabled') + '></label><p class="hint">' +
-            (d.nightCloseEnabled ? 'Leave blank for manual start. At this time shared section screens open pack down. Personal devices get one invitation.' : 'While off, the guide stays hidden and shared screens can use the book. Your pack-down time and recorded work are kept.') + '</p>';
+            nightTimeChips(d) + '<p class="hint">' +
+            (d.nightCloseEnabled ? 'At the selected time shared section screens open pack down. Personal devices get one invitation.' : 'While off, the guide stays hidden and shared screens can use the book. Your pack-down time and recorded work are kept.') + '</p>';
         }) : '')) +
       group('Sections &amp; screens', edit('secs', 'Kitchen sections', k ? list(k.secs) : '', function () { return ksAdminHTML(d); }) +
         (psCanRead() ? row('Prep needed by section', 'Before service', 'prep-standards') : '') +
@@ -5053,6 +5053,15 @@
      this draft touched are carried onto the list as it is now (mergeDraft), so a copy taken when the page opened never
      wipes what someone else saved in the meantime. */
   function nightTime(c) { return c && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(c.nightCloseTime) ? c.nightCloseTime : ''; }
+  function nightTimeChips(draft) {
+    var choices = ['20:30', '21:00', '21:30'];
+    var saved = nightTime(S.config), selected = nightTime(draft);
+    if (saved && choices.indexOf(saved) < 0) choices.push(saved);
+    choices.push('');
+    return '<span class="label" id="night-time-label">Start pack down at (Queensland time)</span><div class="chiprow" role="group" aria-labelledby="night-time-label">' + choices.map(function (time) {
+      return '<button type="button" class="chip" data-p="night-time" data-k="night-time-' + time + '" data-v="' + time + '" aria-pressed="' + (time === selected) + '"' + (draft.nightCloseEnabled && !S.busy ? '' : ' disabled') + '>' + (time || 'Manual start') + '</button>';
+    }).join('') + '</div>';
+  }
   function nightCloseOff() { return !!(S.configFull && S.configState === 'ok' && S.config && S.config.nightCloseEnabled === false); }
   function nightReviewAllowed() { return can('add') && can('tick'); }
   function nightContext() {
@@ -16658,6 +16667,10 @@ if (list.length) sg('oreg', 's');
     if (a === 'a-reset-pin') { resetPin(id); return; }
     // a Kitchen Overview row opens the page that changes its setting, in whichever room it lives
     if (a === 'night-toggle' && ownerHere() && S.draft && !S.busy) { S.draft.nightCloseEnabled = !S.draft.nightCloseEnabled; draw(); return; }
+    if (a === 'night-time' && ownerHere() && S.draft && S.draft.nightCloseEnabled && !S.busy) {
+      S.draft.nightCloseTime = el.getAttribute('data-v');
+      draw(); return;
+    }
     if (a === 'covers-download') { downloadKitchenSnap(el); return; }
     if (a === 'k-row') { var kr = el.getAttribute('data-r'); if (!K_ROWS[kr]) return; S.kOpen = S.kOpen === kr ? '' : kr; S.kJump = S.kOpen; draw(); return; }
     // April Fools, Preview: Home plays that joke now with that name (docs/april-fools.md). The verified admin only.
@@ -16897,7 +16910,6 @@ if (list.length) sg('oreg', 's');
     if (k === 'af-sec' || k === 'af-who' || k === 'af-dow' || k === 'af-reason' || k === 'af-venue') { AF()[k.slice(3)] = el.value; afSave(); draw(); return; }
     var a = el.getAttribute && el.getAttribute('data-a');
     if (!a || !S.draft) return;
-    if (a === 'night-time' && ownerHere()) { S.draft.nightCloseTime = el.value; saveBarRefresh(); return; }
     if (a === 'badges') { S.draft.showBadges = el.checked; return; }
     if (a === 'staffsee') { S.draft.staffSee[el.getAttribute('data-f')] = el.checked; return; }
     // a shift's name or times, once the box is left or a time picked: drawn again so Save changes follows
