@@ -1,37 +1,7 @@
 {
- "home@1920t": {
-  "hash": "#/",
-  "overflow": false,
-  "errors": 0,
-  "clip": [],
-  "off": [],
-  "small": [],
-  "contrast": [
-   [
-    "span.hm-sl",
-    "3 left",
-    "3.54",
-    "rgb(85, 88, 94)",
-    "on rgb(201,180,143)"
-   ],
-   [
-    "span.hm-sl",
-    "1 left",
-    "3.54",
-    "rgb(85, 88, 94)",
-    "on rgb(201,180,143)"
-   ],
-   [
-    "span.hm-sl",
-    "2 left",
-    "3.54",
-    "rgb(85, 88, 94)",
-    "on rgb(201,180,143)"
-   ]
-  ]
- },
  "home@390": {
   "hash": "#/",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -61,8 +31,9 @@
    ]
   ]
  },
- "home@1920m": {
+ "home@1920t": {
   "hash": "#/",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -94,6 +65,7 @@
  },
  "home@1280": {
   "hash": "#/",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -125,6 +97,7 @@
  },
  "home@768": {
   "hash": "#/",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -160,26 +133,41 @@
    ]
   ]
  },
- "home-shared-nightclose@1920t": {
-  "hash": "#/night-close",
+ "home@1920m": {
+  "hash": "#/",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
   "off": [],
   "small": [],
-  "contrast": []
- },
- "home-shared-nightclose@1920m": {
-  "hash": "#/night-close",
-  "overflow": false,
-  "errors": 0,
-  "clip": [],
-  "off": [],
-  "small": [],
-  "contrast": []
+  "contrast": [
+   [
+    "span.hm-sl",
+    "3 left",
+    "3.54",
+    "rgb(85, 88, 94)",
+    "on rgb(201,180,143)"
+   ],
+   [
+    "span.hm-sl",
+    "1 left",
+    "3.54",
+    "rgb(85, 88, 94)",
+    "on rgb(201,180,143)"
+   ],
+   [
+    "span.hm-sl",
+    "2 left",
+    "3.54",
+    "rgb(85, 88, 94)",
+    "on rgb(201,180,143)"
+   ]
+  ]
  },
  "home-shared-nightclose@390": {
   "hash": "#/night-close",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -187,8 +175,9 @@
   "small": [],
   "contrast": []
  },
- "home-shared-nightclose@768": {
+ "home-shared-nightclose@1920t": {
   "hash": "#/night-close",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -198,6 +187,7 @@
  },
  "home-shared-nightclose@1280": {
   "hash": "#/night-close",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -205,38 +195,9 @@
   "small": [],
   "contrast": []
  },
- "prep@1920t": {
-  "hash": "#/prep",
-  "overflow": false,
-  "errors": 0,
-  "clip": [],
-  "off": [],
-  "small": [
-   [
-    "button.nb-tmday",
-    "Lunch: Pans",
-    "231x17"
-   ]
-  ],
-  "contrast": []
- },
- "prep@768": {
-  "hash": "#/prep",
-  "overflow": false,
-  "errors": 0,
-  "clip": [],
-  "off": [],
-  "small": [
-   [
-    "button.nb-tmday",
-    "Lunch: Pans",
-    "256x17"
-   ]
-  ],
-  "contrast": []
- },
- "prep@1920m": {
-  "hash": "#/prep",
+ "home-shared-nightclose@1920m": {
+  "hash": "#/night-close",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -244,8 +205,9 @@
   "small": [],
   "contrast": []
  },
- "prep@1280": {
-  "hash": "#/prep",
+ "home-shared-nightclose@768": {
+  "hash": "#/night-close",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -255,6 +217,7 @@
  },
  "prep@390": {
   "hash": "#/prep",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -263,61 +226,14 @@
    [
     "button.nb-tmday",
     "Lunch: Pans",
-    "199x17"
+    "203x17"
    ]
   ],
   "contrast": []
  },
- "prep-pans-expiry@1920t": {
+ "prep@1920t": {
   "hash": "#/prep",
-  "overflow": false,
-  "errors": 0,
-  "clip": [],
-  "off": [],
-  "small": [
-   [
-    "button.nb-tmday",
-    "Lunch: Pans",
-    "231x17"
-   ]
-  ],
-  "contrast": []
- },
- "prep-pans-expiry@390": {
-  "hash": "#/prep",
-  "overflow": false,
-  "errors": 0,
-  "clip": [],
-  "off": [],
-  "small": [
-   [
-    "button.nb-tmday",
-    "Lunch: Pans",
-    "199x17"
-   ]
-  ],
-  "contrast": []
- },
- "prep-pans-expiry@1280": {
-  "hash": "#/prep",
-  "overflow": false,
-  "errors": 0,
-  "clip": [],
-  "off": [],
-  "small": [],
-  "contrast": []
- },
- "prep-pans-expiry@1920m": {
-  "hash": "#/prep",
-  "overflow": false,
-  "errors": 0,
-  "clip": [],
-  "off": [],
-  "small": [],
-  "contrast": []
- },
- "prep-pans-expiry@768": {
-  "hash": "#/prep",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -331,8 +247,29 @@
   ],
   "contrast": []
  },
- "prep-expiry-sheet@1920t": {
+ "prep@1280": {
   "hash": "#/prep",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
+  "off": [],
+  "small": [],
+  "contrast": []
+ },
+ "prep@1920m": {
+  "hash": "#/prep",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
+  "off": [],
+  "small": [],
+  "contrast": []
+ },
+ "prep@768": {
+  "hash": "#/prep",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -341,13 +278,82 @@
    [
     "button.nb-tmday",
     "Lunch: Pans",
-    "231x17"
+    "256x17"
+   ]
+  ],
+  "contrast": []
+ },
+ "prep-pans-expiry@390": {
+  "hash": "#/prep",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
+  "off": [],
+  "small": [
+   [
+    "button.nb-tmday",
+    "Lunch: Pans",
+    "203x17"
+   ]
+  ],
+  "contrast": []
+ },
+ "prep-pans-expiry@1920t": {
+  "hash": "#/prep",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
+  "off": [],
+  "small": [
+   [
+    "button.nb-tmday",
+    "Lunch: Pans",
+    "256x17"
+   ]
+  ],
+  "contrast": []
+ },
+ "prep-pans-expiry@1280": {
+  "hash": "#/prep",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
+  "off": [],
+  "small": [],
+  "contrast": []
+ },
+ "prep-pans-expiry@1920m": {
+  "hash": "#/prep",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
+  "off": [],
+  "small": [],
+  "contrast": []
+ },
+ "prep-pans-expiry@768": {
+  "hash": "#/prep",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
+  "off": [],
+  "small": [
+   [
+    "button.nb-tmday",
+    "Lunch: Pans",
+    "256x17"
    ]
   ],
   "contrast": []
  },
  "prep-expiry-sheet@390": {
   "hash": "#/prep",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -356,13 +362,30 @@
    [
     "button.nb-tmday",
     "Lunch: Pans",
-    "199x17"
+    "203x17"
+   ]
+  ],
+  "contrast": []
+ },
+ "prep-expiry-sheet@1920t": {
+  "hash": "#/prep",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
+  "off": [],
+  "small": [
+   [
+    "button.nb-tmday",
+    "Lunch: Pans",
+    "256x17"
    ]
   ],
   "contrast": []
  },
  "prep-expiry-sheet@768": {
   "hash": "#/prep",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -378,6 +401,7 @@
  },
  "prep-expiry-sheet@1280": {
   "hash": "#/prep",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -387,6 +411,7 @@
  },
  "prep-expiry-sheet@1920m": {
   "hash": "#/prep",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -394,8 +419,9 @@
   "small": [],
   "contrast": []
  },
- "prep-add-sheet@1920t": {
+ "prep-add-sheet@390": {
   "hash": "#/prep",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -404,13 +430,14 @@
    [
     "button.nb-tmday",
     "Lunch: Pans",
-    "231x17"
+    "203x17"
    ]
   ],
   "contrast": []
  },
- "prep-add-sheet@390": {
+ "prep-add-sheet@1920t": {
   "hash": "#/prep",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -419,13 +446,14 @@
    [
     "button.nb-tmday",
     "Lunch: Pans",
-    "199x17"
+    "256x17"
    ]
   ],
   "contrast": []
  },
  "prep-add-sheet@768": {
   "hash": "#/prep",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -441,6 +469,7 @@
  },
  "prep-add-sheet@1280": {
   "hash": "#/prep",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -450,15 +479,7 @@
  },
  "prep-add-sheet@1920m": {
   "hash": "#/prep",
-  "overflow": false,
-  "errors": 0,
-  "clip": [],
-  "off": [],
-  "small": [],
-  "contrast": []
- },
- "prep-shared-wall@1920t": {
-  "hash": "#/prep",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -468,6 +489,17 @@
  },
  "prep-shared-wall@390": {
   "hash": "#/prep",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
+  "off": [],
+  "small": [],
+  "contrast": []
+ },
+ "prep-shared-wall@1920t": {
+  "hash": "#/prep",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -477,6 +509,7 @@
  },
  "prep-shared-wall@768": {
   "hash": "#/prep",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -486,6 +519,7 @@
  },
  "prep-shared-wall@1280": {
   "hash": "#/prep",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -495,6 +529,7 @@
  },
  "prep-shared-wall@1920m": {
   "hash": "#/prep",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -504,6 +539,7 @@
  },
  "prep-nightclose@1920t": {
   "hash": "#/night-close",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -513,6 +549,7 @@
  },
  "prep-nightclose@390": {
   "hash": "#/night-close",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -520,8 +557,9 @@
   "small": [],
   "contrast": []
  },
- "prep-nightclose@768": {
+ "prep-nightclose@1280": {
   "hash": "#/night-close",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -531,6 +569,7 @@
  },
  "orders@1920t": {
   "hash": "#/orders",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -539,13 +578,14 @@
    [
     "a",
     "Yorkshire Pudding",
-    "117x16"
+    "105x16"
    ]
   ],
   "contrast": []
  },
- "prep-nightclose@1280": {
+ "prep-nightclose@768": {
   "hash": "#/night-close",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -555,6 +595,7 @@
  },
  "orders@390": {
   "hash": "#/orders",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -563,37 +604,14 @@
    [
     "a",
     "Yorkshire Pudding",
-    "117x16"
+    "105x16"
    ]
   ],
   "contrast": []
  },
  "prep-nightclose@1920m": {
   "hash": "#/night-close",
-  "overflow": false,
-  "errors": 0,
-  "clip": [],
-  "off": [],
-  "small": [],
-  "contrast": []
- },
- "orders@768": {
-  "hash": "#/orders",
-  "overflow": false,
-  "errors": 0,
-  "clip": [],
-  "off": [],
-  "small": [
-   [
-    "a",
-    "Yorkshire Pudding",
-    "117x16"
-   ]
-  ],
-  "contrast": []
- },
- "waste@1920t": {
-  "hash": "#/waste",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -603,6 +621,43 @@
  },
  "orders@1280": {
   "hash": "#/orders",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
+  "off": [],
+  "small": [],
+  "contrast": []
+ },
+ "waste@1920t": {
+  "hash": "#/waste",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
+  "off": [],
+  "small": [],
+  "contrast": []
+ },
+ "orders@768": {
+  "hash": "#/orders",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
+  "off": [],
+  "small": [
+   [
+    "a",
+    "Yorkshire Pudding",
+    "105x16"
+   ]
+  ],
+  "contrast": []
+ },
+ "waste@390": {
+  "hash": "#/waste",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -612,33 +667,7 @@
  },
  "orders@1920m": {
   "hash": "#/orders",
-  "overflow": false,
-  "errors": 0,
-  "clip": [],
-  "off": [],
-  "small": [],
-  "contrast": []
- },
- "waste@390": {
-  "hash": "#/waste",
-  "overflow": false,
-  "errors": 0,
-  "clip": [],
-  "off": [],
-  "small": [],
-  "contrast": []
- },
- "waste@768": {
-  "hash": "#/waste",
-  "overflow": false,
-  "errors": 0,
-  "clip": [],
-  "off": [],
-  "small": [],
-  "contrast": []
- },
- "transfers@1920t": {
-  "hash": "#/transfers",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -648,6 +677,27 @@
  },
  "waste@1280": {
   "hash": "#/waste",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
+  "off": [],
+  "small": [],
+  "contrast": []
+ },
+ "transfers@1920t": {
+  "hash": "#/transfers",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
+  "off": [],
+  "small": [],
+  "contrast": []
+ },
+ "waste@768": {
+  "hash": "#/waste",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -657,6 +707,7 @@
  },
  "transfers@390": {
   "hash": "#/transfers",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -666,24 +717,7 @@
  },
  "waste@1920m": {
   "hash": "#/waste",
-  "overflow": false,
-  "errors": 0,
-  "clip": [],
-  "off": [],
-  "small": [],
-  "contrast": []
- },
- "transfers@768": {
-  "hash": "#/transfers",
-  "overflow": false,
-  "errors": 0,
-  "clip": [],
-  "off": [],
-  "small": [],
-  "contrast": []
- },
- "team@1920t": {
-  "hash": "#/team",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -693,6 +727,7 @@
  },
  "transfers@1280": {
   "hash": "#/transfers",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -700,8 +735,19 @@
   "small": [],
   "contrast": []
  },
- "transfers@1920m": {
+ "transfers@768": {
   "hash": "#/transfers",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
+  "off": [],
+  "small": [],
+  "contrast": []
+ },
+ "team@1920t": {
+  "hash": "#/team",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -711,6 +757,7 @@
  },
  "team@390": {
   "hash": "#/team",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -718,8 +765,9 @@
   "small": [],
   "contrast": []
  },
- "team@768": {
-  "hash": "#/team",
+ "transfers@1920m": {
+  "hash": "#/transfers",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -729,6 +777,17 @@
  },
  "team@1280": {
   "hash": "#/team",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
+  "off": [],
+  "small": [],
+  "contrast": []
+ },
+ "team@768": {
+  "hash": "#/team",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -738,6 +797,7 @@
  },
  "team@1920m": {
   "hash": "#/team",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -747,6 +807,7 @@
  },
  "cleaning@1920t": {
   "hash": "#/cleaning",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -756,15 +817,7 @@
  },
  "cleaning@390": {
   "hash": "#/cleaning",
-  "overflow": false,
-  "errors": 0,
-  "clip": [],
-  "off": [],
-  "small": [],
-  "contrast": []
- },
- "cleaning@768": {
-  "hash": "#/cleaning",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -774,6 +827,17 @@
  },
  "cleaning@1280": {
   "hash": "#/cleaning",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
+  "off": [],
+  "small": [],
+  "contrast": []
+ },
+ "cleaning@768": {
+  "hash": "#/cleaning",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -783,6 +847,7 @@
  },
  "cleaning@1920m": {
   "hash": "#/cleaning",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -792,6 +857,7 @@
  },
  "cleaning-shared@1920t": {
   "hash": "#/cleaning",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -801,15 +867,7 @@
  },
  "cleaning-shared@390": {
   "hash": "#/cleaning",
-  "overflow": false,
-  "errors": 0,
-  "clip": [],
-  "off": [],
-  "small": [],
-  "contrast": []
- },
- "cleaning-shared@768": {
-  "hash": "#/cleaning",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -819,6 +877,7 @@
  },
  "cleaning-shared@1280": {
   "hash": "#/cleaning",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -826,8 +885,9 @@
   "small": [],
   "contrast": []
  },
- "settings@1920t": {
-  "hash": "#/settings",
+ "cleaning-shared@768": {
+  "hash": "#/cleaning",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -837,6 +897,17 @@
  },
  "cleaning-shared@1920m": {
   "hash": "#/cleaning",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
+  "off": [],
+  "small": [],
+  "contrast": []
+ },
+ "settings@1920t": {
+  "hash": "#/settings",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -846,24 +917,7 @@
  },
  "settings@390": {
   "hash": "#/settings",
-  "overflow": false,
-  "errors": 0,
-  "clip": [],
-  "off": [],
-  "small": [],
-  "contrast": []
- },
- "settings@768": {
-  "hash": "#/settings",
-  "overflow": false,
-  "errors": 0,
-  "clip": [],
-  "off": [],
-  "small": [],
-  "contrast": []
- },
- "chef@1920t": {
-  "hash": "#/chef",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -873,6 +927,7 @@
  },
  "settings@1280": {
   "hash": "#/settings",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -880,8 +935,19 @@
   "small": [],
   "contrast": []
  },
- "chef@390": {
+ "chef@1920t": {
   "hash": "#/chef",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
+  "off": [],
+  "small": [],
+  "contrast": []
+ },
+ "settings@768": {
+  "hash": "#/settings",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -891,6 +957,7 @@
  },
  "settings@1920m": {
   "hash": "#/settings",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -898,8 +965,9 @@
   "small": [],
   "contrast": []
  },
- "chef@768": {
+ "chef@390": {
   "hash": "#/chef",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -909,6 +977,17 @@
  },
  "chef@1280": {
   "hash": "#/chef",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
+  "off": [],
+  "small": [],
+  "contrast": []
+ },
+ "chef@768": {
+  "hash": "#/chef",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -918,15 +997,7 @@
  },
  "chef-kitchen@1920t": {
   "hash": "#/chef",
-  "overflow": false,
-  "errors": 0,
-  "clip": [],
-  "off": [],
-  "small": [],
-  "contrast": []
- },
- "chef-kitchen@390": {
-  "hash": "#/chef",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -936,6 +1007,7 @@
  },
  "chef@1920m": {
   "hash": "#/chef",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -943,8 +1015,9 @@
   "small": [],
   "contrast": []
  },
- "chef-kitchen@768": {
+ "chef-kitchen@390": {
   "hash": "#/chef",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -954,6 +1027,27 @@
  },
  "chef-kitchen@1280": {
   "hash": "#/chef",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
+  "off": [],
+  "small": [],
+  "contrast": []
+ },
+ "chef-kitchen@768": {
+  "hash": "#/chef",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
+  "off": [],
+  "small": [],
+  "contrast": []
+ },
+ "chef-kitchen@1920m": {
+  "hash": "#/chef",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -963,6 +1057,7 @@
  },
  "fn@1920t": {
   "hash": "#/fn",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -974,34 +1069,11 @@
     "36x36"
    ]
   ],
-  "contrast": []
- },
- "chef-kitchen@1920m": {
-  "hash": "#/chef",
-  "overflow": false,
-  "errors": 0,
-  "clip": [],
-  "off": [],
-  "small": [],
   "contrast": []
  },
  "fn@390": {
   "hash": "#/fn",
-  "overflow": false,
-  "errors": 0,
-  "clip": [],
-  "off": [],
-  "small": [
-   [
-    "button.fn-fold",
-    "−",
-    "36x36"
-   ]
-  ],
-  "contrast": []
- },
- "fn@768": {
-  "hash": "#/fn",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -1017,6 +1089,7 @@
  },
  "fn@1280": {
   "hash": "#/fn",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -1024,8 +1097,35 @@
   "small": [],
   "contrast": []
  },
+ "fn@1920m": {
+  "hash": "#/fn",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
+  "off": [],
+  "small": [],
+  "contrast": []
+ },
+ "fn@768": {
+  "hash": "#/fn",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
+  "off": [],
+  "small": [
+   [
+    "button.fn-fold",
+    "−",
+    "36x36"
+   ]
+  ],
+  "contrast": []
+ },
  "fn-now@1920t": {
   "hash": "#/fn/now",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -1034,23 +1134,24 @@
    [
     "button.linkish.fn-svc-name",
     "Birthday 60th for Margaret-Anne Fitzgerald-Whitmor",
-    "423x24"
+    "381x24"
    ],
    [
     "button.linkish.fn-svc-name",
     "Club lunch",
-    "84x24"
+    "73x24"
    ],
    [
     "button.linkish.fn-svc-name",
     "Birthday 60th for Margaret-Anne Fitzgerald-Whitmor",
-    "423x24"
+    "381x24"
    ]
   ],
   "contrast": []
  },
- "fn@1920m": {
-  "hash": "#/fn",
+ "fn-now@390": {
+  "hash": "#/fn/now",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -1058,8 +1159,9 @@
   "small": [],
   "contrast": []
  },
- "fn-now@390": {
+ "fn-now@1280": {
   "hash": "#/fn/now",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -1069,6 +1171,7 @@
  },
  "fn-now@768": {
   "hash": "#/fn/now",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -1077,32 +1180,24 @@
    [
     "button.linkish.fn-svc-name",
     "Birthday 60th for Margaret-Anne Fitzgerald-Whitmor",
-    "423x24"
+    "381x24"
    ],
    [
     "button.linkish.fn-svc-name",
     "Club lunch",
-    "84x24"
+    "73x24"
    ],
    [
     "button.linkish.fn-svc-name",
     "Birthday 60th for Margaret-Anne Fitzgerald-Whitmor",
-    "423x24"
+    "381x24"
    ]
   ],
   "contrast": []
  },
- "fn-now@1280": {
-  "hash": "#/fn/now",
-  "overflow": false,
-  "errors": 0,
-  "clip": [],
-  "off": [],
-  "small": [],
-  "contrast": []
- },
  "fn-now@1920m": {
   "hash": "#/fn/now",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -1112,6 +1207,7 @@
  },
  "functions-form@1920t": {
   "hash": "#/functions/b60",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -1125,13 +1221,14 @@
    [
     "a.fn-more.fn-svc",
     "Service view",
-    "130x36"
+    "120x36"
    ]
   ],
   "contrast": []
  },
  "functions-form@390": {
   "hash": "#/functions/b60",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -1145,33 +1242,14 @@
    [
     "a.fn-more.fn-svc",
     "Service view",
-    "130x36"
-   ]
-  ],
-  "contrast": []
- },
- "functions-form@768": {
-  "hash": "#/functions/b60",
-  "overflow": false,
-  "errors": 0,
-  "clip": [],
-  "off": [],
-  "small": [
-   [
-    "button.fn-fold",
-    "−",
-    "36x36"
-   ],
-   [
-    "a.fn-more.fn-svc",
-    "Service view",
-    "130x36"
+    "120x36"
    ]
   ],
   "contrast": []
  },
  "functions-form@1280": {
   "hash": "#/functions/b60",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -1179,8 +1257,30 @@
   "small": [],
   "contrast": []
  },
+ "functions-form@768": {
+  "hash": "#/functions/b60",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
+  "off": [],
+  "small": [
+   [
+    "button.fn-fold",
+    "−",
+    "36x36"
+   ],
+   [
+    "a.fn-more.fn-svc",
+    "Service view",
+    "120x36"
+   ]
+  ],
+  "contrast": []
+ },
  "functions-form@1920m": {
   "hash": "#/functions/b60",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -1190,6 +1290,7 @@
  },
  "suppliers@1920t": {
   "hash": "#/suppliers",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -1198,12 +1299,12 @@
    [
     "a.cut-go",
     "Order list",
-    "67x22"
+    "61x22"
    ],
    [
     "a.cut-n",
     "Northside Test Foods",
-    "182x23"
+    "166x23"
    ],
    [
     "input.visually-hidden",
@@ -1213,17 +1314,17 @@
    [
     "input.search",
     "Stock count: TEST STOCK 1KG BAG",
-    "175x40"
+    "163x40"
    ],
    [
     "input.search",
     "Stock count: TEST ZERO PAR ITEM",
-    "147x40"
+    "141x40"
    ],
    [
     "input.search",
     "Stock count: TEST UNSET PAR ITEM",
-    "147x40"
+    "141x40"
    ],
    [
     "input.visually-hidden",
@@ -1233,8 +1334,19 @@
   ],
   "contrast": []
  },
+ "suppliers@1280": {
+  "hash": "#/suppliers",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
+  "off": [],
+  "small": [],
+  "contrast": []
+ },
  "suppliers@390": {
   "hash": "#/suppliers",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [
@@ -1254,12 +1366,12 @@
    [
     "a.cut-go",
     "Order list",
-    "67x22"
+    "61x22"
    ],
    [
     "a.cut-n",
     "Northside Test Foods",
-    "182x23"
+    "166x23"
    ],
    [
     "input.visually-hidden",
@@ -1269,37 +1381,37 @@
    [
     "button.chip",
     "Supplier order",
-    "125x36"
+    "117x36"
    ],
    [
     "button.chip",
     "Manage catalogue",
-    "154x36"
+    "141x36"
    ],
    [
     "button.chip",
     "All 6",
-    "59x38"
+    "55x38"
    ],
    [
     "button.chip",
     "Below par 0",
-    "109x38"
+    "101x38"
    ],
    [
     "button.chip",
     "In this order 0",
-    "122x38"
+    "114x38"
    ],
    [
     "button.chip",
     "Staff requests",
-    "125x38"
+    "118x38"
    ],
    [
     "input.search",
     "Stock count: TEST STOCK 1KG BAG",
-    "175x40"
+    "163x40"
    ],
    [
     "input.visually-hidden",
@@ -1311,6 +1423,7 @@
  },
  "suppliers@768": {
   "hash": "#/suppliers",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [
@@ -1325,12 +1438,12 @@
    [
     "a.cut-go",
     "Order list",
-    "67x22"
+    "61x22"
    ],
    [
     "a.cut-n",
     "Northside Test Foods",
-    "182x23"
+    "166x23"
    ],
    [
     "input.visually-hidden",
@@ -1340,42 +1453,47 @@
    [
     "button.chip",
     "Supplier order",
-    "125x36"
+    "117x36"
    ],
    [
     "button.chip",
     "Manage catalogue",
-    "154x36"
+    "141x36"
    ],
    [
     "button.chip",
     "All 6",
-    "59x38"
+    "55x38"
    ],
    [
     "button.chip",
     "Below par 0",
-    "109x38"
+    "101x38"
    ],
    [
     "button.chip",
     "In this order 0",
-    "122x38"
+    "114x38"
    ],
    [
     "button.chip",
     "Staff requests",
-    "125x38"
+    "118x38"
    ],
    [
     "input.search",
     "Stock count: TEST STOCK 1KG BAG",
-    "175x40"
+    "163x40"
    ],
    [
     "input.search",
     "Stock count: TEST ZERO PAR ITEM",
-    "147x40"
+    "141x40"
+   ],
+   [
+    "input.search",
+    "Stock count: TEST UNSET PAR ITEM",
+    "141x40"
    ],
    [
     "input.visually-hidden",
@@ -1385,8 +1503,9 @@
   ],
   "contrast": []
  },
- "suppliers@1280": {
+ "suppliers@1920m": {
   "hash": "#/suppliers",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -1396,6 +1515,7 @@
  },
  "admin-inbox@1920t": {
   "hash": "#/admin",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [
@@ -1410,7 +1530,7 @@
    [
     "button.a-tab",
     "Team",
-    "40x44"
+    "36x44"
    ],
    [
     "button.btn",
@@ -1420,17 +1540,31 @@
   ],
   "contrast": []
  },
- "suppliers@1920m": {
-  "hash": "#/suppliers",
+ "admin-inbox@1280": {
+  "hash": "#/admin",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
-  "clip": [],
-  "off": [],
+  "clip": [
+   [
+    "h3.a-title.a-tab-echo",
+    "Insights",
+    "cut"
+   ]
+  ],
+  "off": [
+   [
+    "button.btn",
+    "",
+    1294
+   ]
+  ],
   "small": [],
   "contrast": []
  },
  "admin-inbox@390": {
   "hash": "#/admin",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [
@@ -1451,7 +1585,7 @@
    [
     "button.a-tab",
     "Team",
-    "40x44"
+    "36x44"
    ],
    [
     "button.btn",
@@ -1463,6 +1597,7 @@
  },
  "admin-inbox@768": {
   "hash": "#/admin",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -1477,7 +1612,7 @@
    [
     "button.a-tab",
     "Team",
-    "40x44"
+    "36x44"
    ],
    [
     "button.btn",
@@ -1487,29 +1622,9 @@
   ],
   "contrast": []
  },
- "admin-inbox@1280": {
-  "hash": "#/admin",
-  "overflow": false,
-  "errors": 0,
-  "clip": [
-   [
-    "h3.a-title.a-tab-echo",
-    "Insights",
-    "cut"
-   ]
-  ],
-  "off": [
-   [
-    "button.btn",
-    "",
-    1294
-   ]
-  ],
-  "small": [],
-  "contrast": []
- },
  "admin-inbox@1920m": {
   "hash": "#/admin",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [
@@ -1525,24 +1640,7 @@
  },
  "admin-kitchen-venue@1920t": {
   "hash": "#/admin",
-  "overflow": false,
-  "errors": 0,
-  "clip": [],
-  "off": [],
-  "small": [],
-  "contrast": []
- },
- "admin-kitchen-venue@390": {
-  "hash": "#/admin",
-  "overflow": false,
-  "errors": 0,
-  "clip": [],
-  "off": [],
-  "small": [],
-  "contrast": []
- },
- "admin-kitchen-venue@768": {
-  "hash": "#/admin",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -1552,6 +1650,37 @@
  },
  "admin-kitchen-venue@1280": {
   "hash": "#/admin",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
+  "off": [],
+  "small": [],
+  "contrast": []
+ },
+ "admin-kitchen-venue@390": {
+  "hash": "#/admin",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
+  "off": [],
+  "small": [],
+  "contrast": []
+ },
+ "admin-kitchen-venue@1920m": {
+  "hash": "#/admin",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
+  "off": [],
+  "small": [],
+  "contrast": []
+ },
+ "admin-kitchen-venue@768": {
+  "hash": "#/admin",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -1561,6 +1690,7 @@
  },
  "admin-people@1920t": {
   "hash": "#/admin",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [
@@ -1579,17 +1709,51 @@
   "small": [],
   "contrast": []
  },
- "admin-kitchen-venue@1920m": {
+ "admin-people@1280": {
   "hash": "#/admin",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
-  "clip": [],
+  "clip": [
+   [
+    "span#aj-1.label.a-tab-echo",
+    "People",
+    "cut"
+   ],
+   [
+    "span",
+    "SORT",
+    "cut"
+   ]
+  ],
+  "off": [],
+  "small": [],
+  "contrast": []
+ },
+ "admin-people@1920m": {
+  "hash": "#/admin",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [
+   [
+    "span#aj-1.label.a-tab-echo",
+    "People",
+    "cut"
+   ],
+   [
+    "span",
+    "SORT",
+    "cut"
+   ]
+  ],
   "off": [],
   "small": [],
   "contrast": []
  },
  "admin-people@768": {
   "hash": "#/admin",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [
@@ -1605,35 +1769,17 @@
  },
  "admin-people@390": {
   "hash": "#/admin",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
-  "off": [],
-  "small": [],
-  "contrast": []
- },
- "admin-people@1280": {
-  "hash": "#/admin",
-  "overflow": false,
-  "errors": 0,
-  "clip": [
-   [
-    "span#aj-1.label.a-tab-echo",
-    "People",
-    "cut"
-   ],
-   [
-    "span",
-    "SORT",
-    "cut"
-   ]
-  ],
   "off": [],
   "small": [],
   "contrast": []
  },
  "recipe@1920t": {
   "hash": "#/r/laksa",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -1641,28 +1787,29 @@
   "small": [],
   "contrast": []
  },
- "admin-people@1920m": {
-  "hash": "#/admin",
+ "recipe@1280": {
+  "hash": "#/r/laksa",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
-  "clip": [
-   [
-    "span#aj-1.label.a-tab-echo",
-    "People",
-    "cut"
-   ],
-   [
-    "span",
-    "SORT",
-    "cut"
-   ]
-  ],
+  "clip": [],
+  "off": [],
+  "small": [],
+  "contrast": []
+ },
+ "recipe@1920m": {
+  "hash": "#/r/laksa",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
   "off": [],
   "small": [],
   "contrast": []
  },
  "recipe@768": {
   "hash": "#/r/laksa",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [],
@@ -1672,6 +1819,7 @@
  },
  "recipe@390": {
   "hash": "#/r/laksa",
+  "fonts": 5,
   "overflow": false,
   "errors": 0,
   "clip": [
@@ -1686,24 +1834,6 @@
     "cut"
    ]
   ],
-  "off": [],
-  "small": [],
-  "contrast": []
- },
- "recipe@1280": {
-  "hash": "#/r/laksa",
-  "overflow": false,
-  "errors": 0,
-  "clip": [],
-  "off": [],
-  "small": [],
-  "contrast": []
- },
- "recipe@1920m": {
-  "hash": "#/r/laksa",
-  "overflow": false,
-  "errors": 0,
-  "clip": [],
   "off": [],
   "small": [],
   "contrast": []

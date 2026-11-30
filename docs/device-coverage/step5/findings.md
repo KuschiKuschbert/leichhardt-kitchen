@@ -4,7 +4,7 @@ Head chef, 30 November 2026: "Can we check their look on desktop, tablet and pho
 
 **What was checked.** The 140 pull requests opened and merged from Monday 23 to Sunday 29 November (Queensland time), #793 to #932; about 93 of them changed what the phones load. Later pull requests replace earlier ones, so the pages are checked as they are now, not each old pull request. 25 surfaces, each at the book's five sizes ([device-coverage.md](../device-coverage.md), The screens): a phone (390 x 844, touch), the kitchen tablet (768 x 1024, touch), a laptop (1280 x 900, mouse), a section screen (1920 x 1008, touch) and the head chef's computer (1920 x 1008, mouse). That is 125 views.
 
-**What kind of evidence.** Implemented app on the click-test stand-in, synthetic data and made-up people, at commit `fa94be6` of `main`. Pictures and measurements from [`shots.cjs`](shots.cjs). Nobody has looked at the real screens in the kitchen for this pass. "Reproduced" below means the harness or a probe showed it every time; "Seen" means it showed in a picture.
+**What kind of evidence.** Implemented app on the click-test stand-in, synthetic data and made-up people, at commit `fa94be6` of `main`, drawn in the book's real fonts (Barlow, Barlow Condensed, Caveat) loaded from Google Fonts. The click tests themselves answer Google Fonts with an empty file, so they draw in the wider fallback font; a first pass of this check did the same and reported two text-width faults that only happen in that font (F2 and F10, withdrawn below). Pictures and measurements from [`shots.cjs`](shots.cjs). Nobody has looked at the real screens in the kitchen for this pass. "Reproduced" below means the harness or a probe showed it every time; "Seen" means it showed in a picture.
 
 **The 25 surfaces:** Home (personal, and a shared screen in night close), Prep (all sections, the Pans section with the expiry check open, the expiry Log wastage sheet, the Add sheet, the Wall board on a shared screen, night close), Orders on a shared screen, Wastage, Transfers, Today's team, Cleaning (a chef, and a cook on a shared screen), Settings, the chef panel (Dashboard and Kitchen), Functions (`#/fn`, the service view, a booking's form), Suppliers, Admin (Inbox, Venue, People) and a recipe card.
 
@@ -32,12 +32,7 @@ Checked against each feature's own record before writing these up. Approved choi
 
 **F1. Night close opens with an orange box round its heading.** Reproduced at every size (`home-shared-nightclose-390.png`, `prep-nightclose-768.png`). The guide moves focus to its heading (`h1#rtitle`) as it opens, so a screen reader reads the page's name; that is right and stays. But the heading then shows the book's 3 px orange focus ring, because nothing was tapped before the page opened. That is exactly how a shared screen opens night close by itself after dinner, so the kitchen will see it. Other page titles turn the ring off on their own heading (`.card-head h2:focus`, `.welcome h2:focus`, `.settings h2:focus` in `css/app.css`); night close's has no such rule. Fix: the same one line for its heading. From #929.
 
-**F2. The top bar's tabs break onto two rows on a laptop.** Reproduced, two runs alike (`admin-kitchen-venue-1280.png`, `chef-kitchen-1280.png`). With Cleaning as a sixth tab, the tabs wrap whenever the room left for them is under about 520 px, and "Cleaning" drops under the other five:
-- at 1100 px for everyone;
-- with four round buttons on the right (the cooling clock and Today's team both showing, as for the head chef with Admin) from 1100 to 1280 px, and again at 1440 px, where the Pings and name labels come back from 1400 px;
-- one row at 1366 and 1536 px, and at 1180 to 1280 px with three round buttons.
-
-The rule for 1100 to 1399 px (`css/app.css`, "the three rings fit where three pills did not") was written for five tabs; it was in the book before last week. Fix options: keep the labels off until a wider size, or let the brand drop its eyebrow in that band. It touches every page, so its own pull request.
+**F2. Withdrawn: the top bar's tabs fit on one row in the book's own font.** The first pass saw the six tabs break onto two rows from 1100 to 1440 px. That was the fallback font: with Barlow loaded, they stay on one row at 1100, 1180, 1280, 1366, 1400, 1440 and 1536 px, for a cook and for the head chef with all four round buttons (checked twice). The narrowest is the head chef at 1100 px, with 4 px to spare. In the fallback font the tabs wrap on purpose rather than squeeze the title (`css/cooling.css`, "The existing navigation wrap absorbs a wide fallback font"). Nothing to fix.
 
 **F3. Cleaning on a section screen: "You: Larder" looks like an empty text box.** Seen at 1920 with touch (`cleaning-shared-1920t.png`). When the cook's own section has no pack down, the chosen "You:" band shows only "You: Larder" in a 2 px ink frame, with no count and no button. Fix: no frame when there is nothing in it, or say what the cook's section has instead. From #914 and #915.
 
@@ -46,7 +41,7 @@ The rule for 1100 to 1399 px (`css/app.css`, "the three rings fit where three pi
 **F4. The expiry check's sheets are not the book's sheet.** Reproduced at every size; compare `prep-expiry-sheet-390.png` with Prep's own Add sheet in `prep-add-sheet-390.png`. The Log wastage and Label sheets (#919) are a plain `<dialog>`: on a phone they float with gaps round them instead of sitting on the bottom edge, have no grip and no swipe to close, a darker shade of their own (`rgb(24 20 17 / 55%)`) and no blur behind ([design-patterns.md](../../design-patterns.md), A bottom sheet and A shared modal frame). The feature's [brief](../../reminder-options/brief.md) does not choose a sheet style. Fix: open them in `ModalFrame()`; their fields, buttons and words stay.
 *Untested risk, from reading the code, not reproduced:* they do not take their turn through `sheetBusy()` and `sheetNext()`, so one could open over another sheet.
 
-**F5. The booking form's left column falls out of line at 1920.** Seen with a mouse (`functions-form-1920m.png`). TBC sits alone on its own row with an empty space to its left; the label "Room, area or table (optional)" wraps to two lines, so its box sits lower than Guests beside it; the Room picker under it wraps to two lines and runs under the Save bar. The [brief](../../foh-layout-options/brief.md) chose two columns but says nothing about these fields. Fix: labels that keep one line, TBC beside Event start. From #911.
+**F5. The booking form leaves a gap at TBC, and its Room picker wraps, at 1920.** Seen with a mouse (`functions-form-1920m.png`). TBC sits alone on its own row under Event start, with an empty space to its left; the picker under the Room box reads "Choose Room, area or table (optional) ▾" on two lines. The labels themselves keep one line in Barlow, so Guests and Room line up. The [brief](../../foh-layout-options/brief.md) chose two columns but says nothing about these fields. Fix: TBC beside Event start, and a shorter picker label. From #911.
 
 **F6. Small alignment on Cleaning at 1920.** Seen (`cleaning-shared-1920t.png`): "Go to Pack down" floats in the middle of the Checked and Refresh line, and the right column's rows stop about 70 px short of the header's right edge. Nit.
 
@@ -60,32 +55,29 @@ Dated from the history back to #653 (10 Nov 2026); each was already there.
 
 **F9. Home's "3 left" is hard to read.** The small muted count (`.hm-sl`) on the beige board is 3.54 to 1, under the 4.5 to 1 for small text. Every size.
 
-**F10. "WALL BOARD" breaks onto two lines** in Prep's side tabs at 1280 and 1920 (`prep-pans-expiry-1920t.png`). Nit.
-
-## Measured, not confirmed by eye
-
-- **Admin Inbox on a phone and the tablet:** a Download CSV button (`data-p="csv"`, in a `.btn-row`) measures 18 px past the right edge at 390 and 14 px at 768, squeezed to 34 px with no visible words. The page does not scroll sideways. It may sit in a panel that is not showing; a full-page picture would settle it.
+**F10. Withdrawn:** "WALL BOARD" breaks onto two lines in Prep's side tabs only in the fallback font; in Barlow it keeps one line (`prep-pans-expiry-1920t.png`).
 
 ## Checked and not a fault
 
 - At 1280 the expiry sheet's Log wastage button was ink, not orange: the test's mouse was resting on it, and the main button turns ink on hover by design.
 - Controls under an open sheet or behind the sticky Save bar, and the screen-reader-only labels, showed up in the raw measurements as covered or cut. They are meant to be.
 - The recipe card's Allergen lens picker measured as covered: it is under its own "+" control.
+- The admin Inbox's Download CSV button measured past the right edge at 390, 768 and 1280: it is inside the closed Export menu, so it is not drawn.
 
 ## Chosen
 
-Head chef, 30 November 2026: all four groups below, each on its own branch and pull request. F10 ("WALL BOARD" wrapping) goes with the expiry sheets on Prep.
+Head chef, 30 November 2026: all four groups below, each on its own branch and pull request. F2 and F10 were withdrawn once the real fonts were checked, so the top bar group needs no change.
 
 ## Suggested order, once the head chef chooses
 
 Grouped by page, so the phones update as few times as possible (every merge that changes the book costs a reload on each phone):
 
 1. **Night close and Cleaning:** F1, F3, F6. Fixes, no council.
-2. **The top bar:** F2. A fix, but it touches every page, so its own pull request.
-3. **Prep's expiry sheets:** F4, F7 (shade), F10. Quick check first.
+2. **The top bar:** nothing to do (F2 withdrawn).
+3. **Prep's expiry sheets:** F4, F7 (shade). Quick check first.
 4. **Functions:** F5, F7 (trip edge), F8 (the band's minus and the service view's names).
 5. **Older touch targets and contrast:** F8 (Prep and Suppliers), F9.
 
 ## How it was made
 
-`node docs/device-coverage/step5/shots.cjs` from the repo root, with the click tests' packages installed (`NODE_PATH=tests/node_modules`, and `CHROME=` as for the click tests in a cloud session). It writes 125 pictures and `metrics.json` to `step5/shots/` (kept out of git). The pictures named above are copied into this folder. [`metrics.json`](metrics.json) here is the trimmed result: for each view its address, page errors, sideways scroll, text cut off, parts past the right edge, small touch targets and low contrast. The top bar numbers in F2 came from a separate probe at 1100, 1180, 1280, 1366, 1440 and 1536 px, run twice.
+`node docs/device-coverage/step5/shots.cjs` from the repo root, with the click tests' packages installed (`NODE_PATH=tests/node_modules`, and `CHROME=` as for the click tests in a cloud session). It writes 125 pictures and `metrics.json` to `step5/shots/` (kept out of git). The pictures named above are copied into this folder. [`metrics.json`](metrics.json) here is the trimmed result: for each view its address, page errors, sideways scroll, text cut off, parts past the right edge, small touch targets and low contrast. The top bar numbers in F2 came from a separate probe at 1100 to 1536 px, run twice, in the fallback font and in Barlow. `FONTS=fallback` draws the pictures the way the click tests do.

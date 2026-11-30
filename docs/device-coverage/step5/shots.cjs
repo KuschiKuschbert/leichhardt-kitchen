@@ -78,6 +78,16 @@ function functions() {
 const pickGrill = "localStorage.setItem('lk.sec.ann', JSON.stringify({ d: new Date(Date.now() + 36000000).toISOString().slice(0, 10), sec: 'pans', name: 'Pans', self: true, at: Date.now() }))";
 const wall = "localStorage.setItem('lk.wall', '1')";
 const shared = { deviceMode: 'shared', profile: { v: 2, mode: 'shared', ownerId: '', sec: 'pans' }, init: pickGrill };
+// The click tests answer Google Fonts with an empty file, so a page there draws in the fallback font, which is wider.
+// The pictures need the book's real fonts (Barlow, Caveat): load them from Google Fonts (FONTS=fallback to skip).
+const FONTS = /fonts\.(googleapis|gstatic)\.com/;
+async function realFonts(p) {
+  if (process.env.FONTS === 'fallback') return;
+  await p.context().unroute(FONTS);
+  await p.evaluate(() => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = document.querySelector('link[rel="stylesheet"][href*="fonts.googleapis"]').href; document.head.appendChild(l); return new Promise(r => { l.onload = r; l.onerror = r; }); });
+  await p.evaluate(async () => { await Promise.all(['400 16px Barlow', '600 16px Barlow', '700 16px Barlow', '700 16px "Barlow Condensed"', '700 16px Caveat'].map(f => document.fonts.load(f))); await document.fonts.ready; });
+  await L.settle(p, 500);
+}
 const tapIf = async (p, sel) => { const l = p.locator(sel).first(); if (await l.count() && await l.isVisible()) { await l.click(); await L.settle(p, 500); return true; } return false; };
 const adminTab = t => async p => { await L.adminTab(p, t); await L.settle(p, 500); };
 async function expirySheet(p) {
@@ -172,10 +182,11 @@ function measure(touch) {
       let p;
       try {
         p = await L.open(b, hash, Object.assign({ base, width: w, height: h, touch, wait: 1800 }, o));
+        await realFonts(p);
         if (after) await after(p);
         await L.settle(p, 400);
         const m = await p.evaluate(measure, touch);
-        m.overflow = await L.overflow(p); m.errors = p.errors.slice(); m.hash = await p.evaluate(() => location.hash);
+        m.fonts = await p.evaluate(() => [...document.fonts].filter(f => f.status === 'loaded').length); m.overflow = await L.overflow(p); m.errors = p.errors.slice(); m.hash = await p.evaluate(() => location.hash);
         all[name + '@' + label] = m;
         await p.screenshot({ path: path.join(OUT, name + '-' + label + '.png') });
       } catch (e) { all[name + '@' + label] = { failed: String(e).slice(0, 300) }; }
