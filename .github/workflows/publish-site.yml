@@ -12,7 +12,8 @@
 # own GitHub environment, straight after the Pages publish. Published waits for those too, so no venue's rules are ever
 # published ahead of its code.
 # Publish times (head chef, 24 Nov 2026, docs/loading-wait-options/brief.md): merges land at any time, but the phones get
-# a new version only in the publish windows below (15:05 and 22:35, Queensland time), or at once for a pull request
+# a new version only in the publish windows below (15:05 to 16:30 and 22:35 to 09:45, Queensland time, since 1 Dec
+# 2026), or at once for a pull request
 # labelled urgent. Outside them a change waits (held) and Published does not run, so no rules go out ahead of their code.
 # 16 to 36 versions a day had reloaded the phones coming back to the book (Mon 23 and Tue 24 Nov 2026).
 # The waiting run (24 Nov 2026, as in auto-merge.yml): GitHub ran none of the timed runs below on their first evening
@@ -36,11 +37,13 @@ on:
         type: boolean
         default: false
   schedule:
-    # UTC: 15:05 to 16:25 and 22:35 to 23:55 Queensland time, every 20 minutes
+    # UTC: 15:05 to 16:25 and 22:35 to 09:35 Queensland time, every 20 minutes
     - cron: '5,25,45 5 * * *'
     - cron: '5,25 6 * * *'
     - cron: '35,55 12 * * *'
     - cron: '15,35,55 13 * * *'
+    - cron: '15,35,55 14-22 * * *'
+    - cron: '15,35 23 * * *'
 
 permissions:
   contents: read
@@ -57,7 +60,7 @@ concurrency:
 
 env:
   # HHMM-HHMM, Queensland time, end not included (as RELEASE_WINDOWS in auto-merge.yml). Empty publishes at once.
-  PUBLISH_WINDOWS: '1505-1630 2235-2400'
+  PUBLISH_WINDOWS: '1505-1630 2235-2400 0000-0945'
 
 jobs:
   check:
