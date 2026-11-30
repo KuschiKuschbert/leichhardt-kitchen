@@ -72,6 +72,10 @@ Dated from the history back to #653 (10 Nov 2026); each was already there.
 - Controls under an open sheet or behind the sticky Save bar, and the screen-reader-only labels, showed up in the raw measurements as covered or cut. They are meant to be.
 - The recipe card's Allergen lens picker measured as covered: it is under its own "+" control.
 
+## Chosen
+
+Head chef, 30 November 2026: all four groups below, each on its own branch and pull request. F10 ("WALL BOARD" wrapping) goes with the expiry sheets on Prep.
+
 ## Suggested order, once the head chef chooses
 
 Grouped by page, so the phones update as few times as possible (every merge that changes the book costs a reload on each phone):
