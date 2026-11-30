@@ -2049,6 +2049,7 @@ html.gz-open, html.gz-open body { overflow: hidden; }
 
 /* ---------- kitchen mail (#/mail, the chef mark's menu, the admin Mail tab, the nudge popup) ---------- */
 .wtop-btn.wtop-who { font: inherit; cursor: pointer; background: transparent; }
+.wtop-who[aria-description] > svg { border-radius: 50%; outline: 2px solid var(--done); outline-offset: 2px; }
 .wtop-btn.wtop-who:not(.on) { border-style: dashed; }
 .wtop-btn.wtop-who[aria-current="page"] { background: var(--bar-text); color: var(--bar); }
 .wtop-btn.wtop-who[aria-expanded="true"] { background: var(--accent-ink); border-color: var(--accent-ink); border-style: solid; color: #fff; }

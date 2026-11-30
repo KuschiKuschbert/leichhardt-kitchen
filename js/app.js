@@ -514,6 +514,10 @@
   // redraws it, 10 Nov 2026) carries the flip on from where it was, so it is neither cut nor started again.
   // Date.now(): time passing on this phone only.
   var whoFlipEnd = 0;
+  function updateState() {
+    return window.LK_UPDATE && window.LK_UPDATE.state ? window.LK_UPDATE.state() : '';
+  }
+  var currentVersionDescription = 'This device is up to date.';
   function whoMark(flip) {
     if (flip) whoFlipEnd = Date.now() + 1100;
     var left = whoFlipEnd - Date.now();
@@ -524,7 +528,7 @@
     // who is signed in shows on the hat itself (3 Nov 2026, the Writing as row went): their initial in a small disc, and on
     // a shared screen their display name next to it, with the complete name in the menu and accessible label
     var sh = n && window.LK_DEVICE && window.LK_DEVICE.mode() === 'shared' ? ' is-shared' : '';
-    return '<button type="button" class="wtop-btn wtop-who' + (n ? ' on' : '') + sh + (n && left > 0 ? ' flip' : '') + '"' + (n && left > 0 && left < 1100 ? ' style="animation-delay:-' + (1100 - left) + 'ms"' : '') + ' data-who="menu" aria-haspopup="dialog" aria-expanded="' + !!wmenu + '"' + here + (n ? ' title="Signed in as ' + esc(n) + mt + '" aria-label="Signed in as ' + esc(n) + ', menu and Settings' + mt + '"' : ' title="Menu and Settings' + mt + '" aria-label="Menu and Settings' + mt + '"') + '>' + ICON.chef + (n ? '<span class="wtop-av" aria-hidden="true">' + esc(initial(n)) + '</span>' : '') + '<span class="wtop-lbl wtop-who-n">' + esc(n) + '</span>' + mailBadge(ml) + '</button>';
+    return '<button type="button" class="wtop-btn wtop-who' + (n ? ' on' : '') + sh + (n && left > 0 ? ' flip' : '') + '"' + (n && left > 0 && left < 1100 ? ' style="animation-delay:-' + (1100 - left) + 'ms"' : '') + ' data-who="menu" aria-haspopup="dialog" aria-expanded="' + !!wmenu + '"' + here + (updateState() === 'current' ? ' aria-description="' + currentVersionDescription + '"' : '') + (n ? ' title="Signed in as ' + esc(n) + mt + '" aria-label="Signed in as ' + esc(n) + ', menu and Settings' + mt + '"' : ' title="Menu and Settings' + mt + '" aria-label="Menu and Settings' + mt + '"') + '>' + ICON.chef + (n ? '<span class="wtop-av" aria-hidden="true">' + esc(initial(n)) + '</span>' : '') + '<span class="wtop-lbl wtop-who-n">' + esc(n) + '</span>' + mailBadge(ml) + '</button>';
   }
   // A roster rename patches current identity in place. Keep the open menu, focused control and draft warnings.
   // Reuses the existing config event and held roster: no reads, listeners or separate profile cache.
@@ -2559,9 +2563,13 @@
      it for nothing. Celebrations On or Off shows in its row straight away (js/seasonal/seasonal.js keeps it). */
   function stSay(t) { var m = app.querySelector('.st-umsg'); if (m) m.textContent = t; }
   function stVersionPaint() {
+    var state = updateState(), ready = state === 'ready', hat = app.querySelector('.wtop-who');
+    if (hat) {
+      if (state === 'current') hat.setAttribute('aria-description', currentVersionDescription);
+      else hat.removeAttribute('aria-description');
+    }
     var row = app.querySelector('[data-row="version"]');
     if (!row) return;
-    var U = window.LK_UPDATE, state = U && U.state ? U.state() : '', ready = state === 'ready';
     if (row.dataset.update !== state) {
       row.dataset.update = state;
       var value = row.querySelector('.st-v span');

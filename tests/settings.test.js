@@ -58,6 +58,9 @@ const versionColours = (p, ready) => p.evaluate(ready => {
   p = await L.open(b, '#/settings', { who: 'ann', wait: 1500 });
   await L.waitFor(p, () => document.querySelector('#st-h-version .st-v')?.textContent === 'Up to date');
   ok(await versionColours(p, false), 'the current copy has a green Version value on its normal row');
+  const hat = p.locator('.wtop-who');
+  const ring = () => hat.locator('svg').first().evaluate(svg => getComputedStyle(svg).outlineStyle);
+  ok(await ring() === 'solid' && await hat.getAttribute('aria-description') === 'This device is up to date.', 'the chef hat shows and describes the current version');
   await p.locator('#st-h-text').focus();
   await p.evaluate(() => navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: 'lk-new' })));
   ok(await value(p, 'version') === 'Update ready' && await p.locator('#st-b-version').isHidden() && await versionColours(p, true),
@@ -77,6 +80,7 @@ const versionColours = (p, ready) => p.evaluate(ready => {
   await p.route(u => u.href === L.BASE + 'index.html', r => r.request().method() === 'HEAD' ?
     r.fulfill({ status: 200, headers: { etag: '"next-settings-release"' } }) : r.fallback());
   await p.evaluate(() => LK_UPDATE.check());
+  ok(await ring() === 'none' && !(await hat.getAttribute('aria-description')), 'finding a newer copy clears the hat ring outside Settings');
   ok(!(await p.$('.upd-bar.is-on')), 'finding the next release on another page stays silent');
   await p.evaluate(() => { location.hash = '#/settings'; });
   await p.locator('#st-h-version').waitFor();
