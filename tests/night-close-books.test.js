@@ -97,7 +97,8 @@ async function run() {
     assert.equal(await locked.locator('#w-text').count(), 0);
     assert.ok(await openForm(locked, 'waste'));
     await locked.locator('#pf1').fill('2222');
-    await L.waitFor(locked, () => LK_PREP.privateAccess() && LK_PREP.state.who === 'ann' && !LK_PREP.workLock(), null, 10000);
+    await L.waitFor(locked, () => LK_PREP.kitchenAccess() && LK_PREP.state.who === 'ann' && !LK_PREP.workLock() &&
+      LK_PREP.state.configFull && LK_PREP.state.configState === 'ok' && !LK_PREP.unsent(), null, 10000);
     assert.equal(await openForm(locked, 'waste'), '');
     assert.equal(await locked.locator('#w-text').inputValue(), 'Private wilted greens');
     await locked.context().close();
