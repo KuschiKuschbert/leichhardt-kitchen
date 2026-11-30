@@ -18,6 +18,10 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.firebase.sign_in_provider == 'anonymous';
     }
     function isAdmin() { return deviceAdmin(); }
+    // The venue publisher supplies this Windows file. A download checks the current admin grant.
+    match /adminDownloads/kitchenSnap {
+      allow get: if isAdmin();
+    }
     // The platform owner (19 Nov 2026, docs/venues.md): admin at every venue through his own profile there, PLATFORM_ID,
     // which the venue's admin can neither change, lock out nor reset. Empty at Leichhardt, where he is the owner.
     function platformIdentity() {

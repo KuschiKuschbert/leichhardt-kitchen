@@ -9,7 +9,7 @@ const cfgKey = ['kitchens', L.PIN, 'config', 'main'].join('/');
 (async () => {
   const b = await L.start();
   const seed = L.seed()[cfgKey];
-  const extra = { [cfgKey]: { ...seed, kitSecs: [{ id: 's-grill', name: 'Grill' }, { id: 's-larder', name: 'Larder' }], showBadges: false, cutoffs: [{ id: 'pfd', name: 'PFD', dd: [2, 5], at: 14 * 60, pre: 1 }] } };
+  const extra = { 'adminDownloads/kitchenSnap': { file: Buffer.from('example download').toString('base64') }, [cfgKey]: { ...seed, kitSecs: [{ id: 's-grill', name: 'Grill' }, { id: 's-larder', name: 'Larder' }], showBadges: false, cutoffs: [{ id: 'pfd', name: 'PFD', dd: [2, 5], at: 14 * 60, pre: 1 }] } };
   for (const width of [390, 768, 1280]) {
     const p = await L.open(b, '#/admin', { admin: true, adminPage: '', who: '', width, height: 900, extra, wait: 1600 });
     await L.settle(p, 600);
@@ -25,6 +25,12 @@ const cfgKey = ['kitchens', L.PIN, 'config', 'main'].join('/');
       width + ': each row says what the setting is (' + rows.slice(0, 4).join(' | ') + ')');
     ok(await p.evaluate(() => window.__fake.reads.length) === before, width + ': the Overview reads nothing');
     ok(!await L.overflow(p), width + ': no sideways scroll on the Overview');
+    const downloadEvent = p.waitForEvent('download');
+    await p.click('[data-p="covers-download"]');
+    const download = await downloadEvent;
+    const chunks = [];
+    for await (const chunk of await download.createReadStream()) chunks.push(chunk);
+    ok(download.suggestedFilename() === 'KitchenSnap.exe' && Buffer.concat(chunks).toString() === 'example download', width + ': the admin receives the private Windows file');
     // a row opens the page that changes it, in whichever room that page lives
     await p.click('.k-home [data-p="k-open"][data-t="cutoffs"]:not([data-jump])'); await L.settle(p, 300);
     ok(await p.evaluate(() => LK_PREP.state.atab) === 'cutoffs' && await p.locator('[data-g="kitchen"][aria-current="page"]').count() === 1, width + ': Order cut-offs opens its page in Kitchen');

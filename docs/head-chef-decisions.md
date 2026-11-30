@@ -1,5 +1,8 @@
 # Head chef decisions
 
+30 November 2026. Admins at every venue can download KitchenSnap for Windows from the Venue overview to set up lunch and dinner covers.
+
+
 - **30 November 2026, Venue overview.** Use A’s open list with B’s plain headings. Keep roster hours and pack down visible and retain the existing Files group position. [Council comparison](https://github.com/KuschiKuschbert/leichhardt-kitchen/pull/933).
 
 - **29 November 2026, Venue settings.** Use the existing admin room for venue-wide setup. Keep searchable Settings destinations, the shared-screen assignment on its device, and each specialist editor’s save behaviour.

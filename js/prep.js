@@ -2217,9 +2217,40 @@
         (mlOwner() ? row('Sous chefs read Kitchen mail', k ? (k.sousMail ? 'On' : 'Off') : '', 'mail', 'Today, Kitchen mail') : '') +
         row('Who books functions', k ? plural(k.fns, 'person', 'people') : '', 'people', 'Team, People')) +
       group('Files &amp; roster uploads', row('Meeting minutes', 'Write and publish', 'minutes') + row('Guides', 'How-to guides', 'guides'), true) +
+      (adminTabs() ? group('Lunch and dinner covers', '<div class="st-row"><button class="st-btn" type="button" data-p="covers-download"><span class="st-l">Download for Windows</span><span class="st-v">KitchenSnap.exe</span></button><p class="hint" role="status">Open KitchenSnap.exe on the Windows kitchen screen to set up cover reports.</p></div>') : '') +
       group('Seasonal events', edit('fools', 'April Fools', '24 jokes on 1 April ' + foolsYear(), foolsAdminHTML)) +
       group('Records, backup &amp; PIN', row('Confirmed item links', 'Names linked to recipes and supplier items', 'reference-records') +
         row('Backup', 'Every night at 03:30', 'tools') + row('Kitchen PIN', 'Change the PIN', 'tools'));
+  }
+  // One server read when an admin asks for the file. Opening the overview costs no reads.
+  async function downloadKitchenSnap(button) {
+    if (!adminTabs() || button.disabled) return;
+    var status = button.nextElementSibling;
+    button.disabled = true;
+    status.textContent = 'Preparing KitchenSnap.exe…';
+    try {
+      var ref = fb.fs.doc(fb.db, 'adminDownloads', 'kitchenSnap');
+      var snap = await fb.fs.getDocFromServer(ref);
+      if (!button.isConnected || !adminTabs()) return;
+      if (!snap.exists()) {
+        status.textContent = 'KitchenSnap is not available at this venue yet.';
+        return;
+      }
+      var bytes = Uint8Array.from(atob(snap.data().file), function (ch) { return ch.charCodeAt(0); });
+      var url = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
+      var link = document.createElement('a');
+      link.href = url;
+      link.download = 'KitchenSnap.exe';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+      status.textContent = 'Download requested. Open KitchenSnap.exe on the Windows kitchen screen.';
+    } catch (error) {
+      status.textContent = error.code === 'permission-denied' ? 'Unlock Admin and try the download again.' : 'Could not download KitchenSnap. Check the connection and try again.';
+    } finally {
+      button.disabled = false;
+    }
   }
   var ADMIN_OPEN = ['people', 'kitchen-home', 'notes', 'mail', 'cutoffs', 'tools'];
   // 'kitchen-home:secs' opens Kitchen's Overview with that row open and in view (Settings, 5 Nov 2026)
@@ -16619,6 +16650,7 @@ if (list.length) sg('oreg', 's');
     if (a === 'a-reset-pin') { resetPin(id); return; }
     // a Kitchen Overview row opens the page that changes its setting, in whichever room it lives
     if (a === 'night-toggle' && ownerHere() && S.draft && !S.busy) { S.draft.nightCloseEnabled = !S.draft.nightCloseEnabled; draw(); return; }
+    if (a === 'covers-download') { downloadKitchenSnap(el); return; }
     if (a === 'k-row') { var kr = el.getAttribute('data-r'); if (!K_ROWS[kr]) return; S.kOpen = S.kOpen === kr ? '' : kr; S.kJump = S.kOpen; draw(); return; }
     // April Fools, Preview: Home plays that joke now with that name (docs/april-fools.md). The verified admin only.
     if (a === 'fools-play' || a === 'fools-any') {

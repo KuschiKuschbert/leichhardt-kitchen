@@ -128,3 +128,9 @@ The venue admin cannot reset it. If you forget it: Firebase console, Firestore, 
 - `scripts/venues.cjs`: check, matrix and guard. `scripts/venue-site.cjs`: a venue's copy. `scripts/venue-deploy.sh`: publish it to its project. `scripts/venue-live-check.cjs`: read it back. `scripts/rules-compile-check.mjs`: compile filled-in rules on the emulator.
 - `.github/workflows/venue-setup.yml`: Set up a venue.
 - Tests: `tests/venues.test.js` (Click tests: venue files, guard, workflows, the copy in Chrome at 390, 768 and 1280 px), `tests/rules/venues.test.mjs` (emulator: every role at both venues), `tests/venue-platform-admin.test.js` (the platform owner's Admin and his locked row, 24 Nov 2026), and the venue rows in `scripts/backup-reuse-check.mjs`, `scripts/rules-publisher-check.cjs`, `tests/access-bootstrap.test.js` and `tests/site-publish.test.js`.
+
+### Lunch and dinner covers for Windows
+
+After publishing rules, each venue receives KitchenSnap in its own Firestore project. The publisher reads the gzip-compressed, base64-encoded executable from the encrypted repository secret `KITCHENSNAP_WINDOWS_GZIP`, checks the expected SHA-256 and verifies the private document. New venues receive the same file on their first rules publication. Update the secret and the checksum together when replacing the Windows build.
+
+Admin → Venue → Overview has one download button under Lunch and dinner covers. Opening the page adds no reads. A tap reads one document from the server with the current device grant. Firestore allows the individual read only for that venue's verified admins. Clients cannot list or write downloads.

@@ -259,6 +259,13 @@ jobs:
           node "$GITHUB_WORKSPACE/scripts/publish-rules.cjs"
           rm -f "$RUNNER_TEMP/sa.json" "$RUNNER_TEMP/rules/firestore.rules"
           echo "Published. Changes can take up to a minute to reach the phones."
+      - name: Supply the admin download in this venue
+        if: github.event_name != 'workflow_dispatch' || inputs.mode == 'publish'
+        working-directory: scripts
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          KITCHENSNAP_WINDOWS_GZIP: ${{ secrets.KITCHENSNAP_WINDOWS_GZIP }}
+        run: node publish-kitchensnap.mjs
       - name: Verify canonical access after publication
         if: github.event_name != 'workflow_dispatch' || inputs.mode == 'publish'
         working-directory: scripts
