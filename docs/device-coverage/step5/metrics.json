@@ -55,7 +55,7 @@
   "small": [],
   "contrast": []
  },
- "home-shared-nightclose@768": {
+ "home-shared-nightclose@1920t": {
   "hash": "#/night-close",
   "fonts": 5,
   "overflow": false,
@@ -361,7 +361,7 @@
   "small": [],
   "contrast": []
  },
- "prep-add-sheet@1920t": {
+ "prep-add-sheet@390": {
   "hash": "#/prep",
   "fonts": 5,
   "overflow": false,
@@ -427,7 +427,7 @@
   "small": [],
   "contrast": []
  },
- "prep-nightclose@768": {
+ "prep-nightclose@1280": {
   "hash": "#/night-close",
   "fonts": 5,
   "overflow": false,
@@ -595,7 +595,7 @@
   "small": [],
   "contrast": []
  },
- "transfers@1920m": {
+ "transfers@768": {
   "hash": "#/transfers",
   "fonts": 5,
   "overflow": false,
@@ -825,7 +825,7 @@
   "small": [],
   "contrast": []
  },
- "chef@768": {
+ "chef@390": {
   "hash": "#/chef",
   "fonts": 5,
   "overflow": false,
@@ -885,7 +885,7 @@
   "small": [],
   "contrast": []
  },
- "chef-kitchen@768": {
+ "chef-kitchen@390": {
   "hash": "#/chef",
   "fonts": 5,
   "overflow": false,
@@ -1347,7 +1347,7 @@
   ],
   "contrast": []
  },
- "suppliers@1280": {
+ "suppliers@1920m": {
   "hash": "#/suppliers",
   "fonts": 5,
   "overflow": false,
@@ -1651,18 +1651,17 @@
   "fonts": 5,
   "overflow": false,
   "errors": 0,
-  "clip": [
-   [
-    "span#aj-1.label.a-tab-echo",
-    "People",
-    "cut"
-   ],
-   [
-    "span",
-    "SORT",
-    "cut"
-   ]
-  ],
+  "clip": [],
+  "off": [],
+  "small": [],
+  "contrast": []
+ },
+ "recipe@1920m": {
+  "hash": "#/r/laksa",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
   "off": [],
   "small": [],
   "contrast": []
