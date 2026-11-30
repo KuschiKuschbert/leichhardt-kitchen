@@ -152,14 +152,14 @@ eq([r.status, r.deploy], [0, 'true'], 'a live commit this copy does not know: pu
 
 // 2b. Publish times (head chef, 24 Nov 2026, docs/loading-wait-options/brief.md): outside the windows a change the phones
 // load waits (held) unless its pull request is labelled urgent; a timed run in a window publishes what waited.
-const W = { PUBLISH_WINDOWS: '1505-1630 2235-2400' };
+const W = { PUBLISH_WINDOWS: '1505-1630 2235-2400 0000-0945' };
 const c4 = commit(['js/prep.js'], 'an app change outside the windows');
 const pulls = 'repos/k/book/commits/' + c4 + '/pulls';
 clearAnswers(); deployments([{ sha: c3, state: 'success' }]); answer(pulls, [{ labels: [{ name: 'feature' }] }]);
 r = run(decide, Object.assign({ EVENT: 'push', SHA: c4, NOW_HHMM: '1200' }, W));
 eq([r.status, r.deploy, r.held], [0, 'false', 'true'], 'publish times: at 12:00 a change the phones load is held');
 ok(/held\. The phones get it at the next window/.test(r.log), 'publish times: the log says it waits for the next window');
-for (const [t, want] of [['1504', 'false'], ['1505', 'true'], ['1629', 'true'], ['1630', 'false'], ['2234', 'false'], ['2235', 'true'], ['2359', 'true'], ['0000', 'false'], ['0300', 'false']]) {
+for (const [t, want] of [['1504', 'false'], ['1505', 'true'], ['1629', 'true'], ['1630', 'false'], ['2234', 'false'], ['2235', 'true'], ['2359', 'true'], ['0000', 'true'], ['0300', 'true'], ['0944', 'true'], ['0945', 'false'], ['1200', 'false']]) {
   r = run(decide, Object.assign({ EVENT: 'push', SHA: c4, NOW_HHMM: t }, W));
   eq(r.deploy, want, 'publish times: a merge at ' + t.slice(0, 2) + ':' + t.slice(2) + (want === 'true' ? ' publishes' : ' waits'));
 }
@@ -182,8 +182,8 @@ r = run(decide, Object.assign({ EVENT: 'push', SHA: c4, NOW_HHMM: '1200' }, W));
 eq([r.deploy, r.held], ['false', undefined], 'publish times: nothing the phones load changed: nothing held, so Published runs and rules alone still go out');
 {
   const yml = wf('publish-site.yml');
-  ok(/^\s+PUBLISH_WINDOWS: '1505-1630 2235-2400'$/m.test(yml), 'publish times: the windows are 15:05 to 16:30 and 22:35 to midnight, Queensland time');
-  ok(["'5,25,45 5 * * *'", "'5,25 6 * * *'", "'35,55 12 * * *'", "'15,35,55 13 * * *'"].every(c => yml.includes('cron: ' + c)), 'publish times: timed runs every 20 minutes inside both windows (UTC)');
+  ok(/^\s+PUBLISH_WINDOWS: '1505-1630 2235-2400 0000-0945'$/m.test(yml), 'publish times: the windows are 15:05 to 16:30 and 22:35 to 09:45, Queensland time (head chef, 1 Dec 2026)');
+  ok(["'5,25,45 5 * * *'", "'5,25 6 * * *'", "'35,55 12 * * *'", "'15,35,55 13 * * *'", "'15,35,55 14-22 * * *'", "'15,35 23 * * *'"].every(c => yml.includes('cron: ' + c)), 'publish times: timed runs every 20 minutes inside both windows (UTC)');
   ok(yml.includes("needs.check.outputs.held != 'true'"), 'publish times: Published does not run while a change is held, so no rules go out ahead of their code');
 }
 
@@ -210,7 +210,7 @@ eq([r.deploy, r.held], ['false', undefined], 'publish times: nothing the phones 
   const sleepBin = path.join(tmp, 'sleepbin'), slept = path.join(tmp, 'slept');
   fs.mkdirSync(sleepBin, { recursive: true });
   fs.writeFileSync(path.join(sleepBin, 'sleep'), '#!/usr/bin/env bash\necho "$1" > "' + slept + '"\n'); fs.chmodSync(path.join(sleepBin, 'sleep'), 0o755);
-  for (const [t, secs] of [['1200', 186 * 60], ['1504', 2 * 60], ['1631', 345 * 60], ['2234', 2 * 60], ['0000', 345 * 60], ['2100', 96 * 60]]) {
+  for (const [t, secs] of [['1200', 186 * 60], ['1504', 2 * 60], ['1631', 345 * 60], ['2234', 2 * 60], ['0000', 1 * 60], ['0946', 320 * 60], ['2100', 96 * 60]]) {
     fs.writeFileSync(slept, '');
     r = run(sleepStep, Object.assign({ NOW_HHMM: t, PATH: sleepBin + ':' + bin + ':' + process.env.PATH }, W));
     eq([r.status, fs.readFileSync(slept, 'utf8').trim()], [0, String(secs)], 'waiting run: from ' + t.slice(0, 2) + ':' + t.slice(2) + ' it sleeps ' + secs / 60 + ' minutes');
