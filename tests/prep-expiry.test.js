@@ -873,10 +873,46 @@ async function busyService(browser) {
   }
 }
 
+// Step 5 of the device coverage plan, F4 (30 Nov 2026): Log wastage is the book's shared sheet, not a plain dialog.
+// On a phone it sits on the bottom edge with a grip, from 768 px it is centred, it takes the shared shade, and a swipe
+// down on its grip cancels it through the sheet's own Cancel, so nothing is logged.
+async function sharedSheet(browser) {
+  for (const [width, height, touch] of [[390, 844, true], [1280, 900, false]]) {
+    const p = await openPrep(browser, fixtures(), { width, height, touch });
+    try {
+      await selectSection(p, section);
+      await details(p, a);
+      await p.locator(action('discard')).click();
+      const sheet = p.locator('dialog.px-sheet');
+      await L.waitFor(p, () => !!document.querySelector('dialog.px-sheet.ux-modal'));
+      const box = await sheet.evaluate(d => { const r = d.getBoundingClientRect(), b = getComputedStyle(d, '::backdrop');
+        return { left: Math.round(r.left), right: Math.round(innerWidth - r.right), bottom: Math.round(innerHeight - r.bottom), top: Math.round(r.top),
+          grip: !!d.querySelector(':scope > .ux-modal-grip'), shade: b.backgroundColor, head: !!d.querySelector('.ux-modal-head #px-title') }; });
+      assert.ok(box.head, width + ' px: the shared header holds the title');
+      assert.equal(box.shade, 'rgba(28, 29, 31, 0.533)', width + ' px: the shared shade behind the sheet');
+      if (width < 768) {
+        assert.ok(box.left === 0 && box.right === 0 && box.bottom === 0 && box.grip, 'phone: a bottom sheet edge to edge, with a grip (' + JSON.stringify(box) + ')');
+        const before = records(await dump(p), waste(day(0))).length;
+        await p.locator('[data-px-form="discard"] [name="amount"]').fill('1.5');
+        const grip = await p.locator('dialog.px-sheet > .ux-modal-grip').boundingBox();
+        await p.mouse.move(grip.x + grip.width / 2, grip.y + 8); await p.mouse.down();
+        for (let y = 20; y <= 160; y += 20) await p.mouse.move(grip.x + grip.width / 2, grip.y + 8 + y);
+        await p.mouse.up();
+        await L.waitFor(p, () => !document.querySelector('dialog.px-sheet'));
+        assert.equal(records(await dump(p), waste(day(0))).length, before, 'phone: a swipe down on the grip is Cancel, nothing is logged');
+      } else {
+        assert.ok(Math.abs(box.left - box.right) <= 1 && box.top > 0 && box.bottom > 0, 'laptop: a centred box (' + JSON.stringify(box) + ')');
+      }
+      assert.equal(await L.overflow(p), false);
+      assert.deepEqual(p.errors, []);
+    } finally { await p.context().close(); }
+  }
+}
+
 (async () => {
   const browser = await L.start();
   try {
-    for (const test of [expiryHighlight, partialExpiryHighlight, desktopSidebar, busyService, regularTick, topUp, logDiscard, lastTubFocus, restrictedRoles, sharedTick, physicalQuality, queuedOutcome, repeatPrep, emptySections, midnight, overnightDrafts, rolledLabelDrafts]) {
+    for (const test of [sharedSheet, expiryHighlight, partialExpiryHighlight, desktopSidebar, busyService, regularTick, topUp, logDiscard, lastTubFocus, restrictedRoles, sharedTick, physicalQuality, queuedOutcome, repeatPrep, emptySections, midnight, overnightDrafts, rolledLabelDrafts]) {
       await test(browser);
       console.log('PASS ' + test.name);
     }

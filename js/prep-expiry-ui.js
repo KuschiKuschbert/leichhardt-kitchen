@@ -399,8 +399,9 @@
     if(!current() || panel)return;
     var dialog=document.createElement('dialog'), prior=document.activeElement;
     dialog.className='px-sheet';dialog.setAttribute('aria-labelledby','px-title');
-    dialog.innerHTML='<form data-px-form="'+args.type+'"><header><h2 id="px-title">'+esc(args.title)+'</h2>'+
-      '<button type="button" class="px-close" data-px-close aria-label="Close">×</button></header><p class="px-sub">'+esc(args.description)+'</p>'+
+    // the book's shared sheet (js/controls.js frames dialog.px-sheet): its header and × keep this sheet's own close path
+    dialog.innerHTML='<form data-px-form="'+args.type+'"><header class="ux-modal-head"><h2 id="px-title">'+esc(args.title)+'</h2>'+
+      '<button type="button" class="px-close ux-modal-close" data-px-close aria-label="Close">×</button></header><p class="px-sub">'+esc(args.description)+'</p>'+
       args.html+'<p class="px-feedback" role="status"></p><div class="px-foot"><button type="button" class="nb-btn" data-px-close>Cancel</button>'+
       '<button type="submit" class="nb-addbtn">'+esc(args.submitText)+'</button></div></form>';
     var form=dialog.querySelector('form'), record=args.record;
@@ -423,7 +424,7 @@
       e.preventDefault();if(!current() || panel!==session || session.busy || !form.reportValidity())return;
       var values=Object.fromEntries(new FormData(form)), info=form.querySelector('.px-feedback');
       if(args.validate){var message=args.validate(values);if(message){info.textContent=message;return;}}
-      session.busy=true;record.sending=true;var submit=form.querySelector('[type="submit"]'), restoreAfterSave=false;
+      session.busy=true;record.sending=true;dialog.setAttribute('aria-busy','true');var submit=form.querySelector('[type="submit"]'), restoreAfterSave=false;
       submit.disabled=true;info.textContent='Waiting for confirmation.';
       try{
         var after=await args.save(values);
@@ -441,6 +442,7 @@
       }catch(err){if(panel===session)info.textContent=errorText(err);}
       finally{
         record.sending=false;
+        dialog.removeAttribute('aria-busy');
         if(panel===session){session.busy=false;submit.disabled=false;}
         else {
           redraw();

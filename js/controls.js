@@ -41,7 +41,7 @@
   // Dismiss through Cancel/backdrop so drafts, unread pings, pending saves and overlay history keep their rules.
   var swipePanels = new WeakMap(), swipeDrag = null, swipeClickUntil = 0;
   function SwipeDismiss(panel) {
-    var dialog = panel.matches('dialog.ux-picker, dialog.kb-occasion-panel'), backdrop = panel.previousElementSibling;
+    var dialog = panel.matches('dialog.ux-picker, dialog.kb-occasion-panel, dialog.px-sheet'), backdrop = panel.previousElementSibling;
     var viewer = panel.matches('.gz-wrap');
     if (!dialog && !viewer && (!backdrop || !backdrop.matches('.sheet-bg, .nt-bg, .wm-bg, .fn-pop-bg, .mlp-bg'))) return;
     panel.classList.add('ux-swipe', 'ux-modal');
@@ -680,7 +680,7 @@
   }
 
   function enhance(root) {
-    slice(root.querySelectorAll('.sheet, .nt, .wm, .cooling-menu, .fn-sheet, .mlp, dialog.ux-picker, .gz-wrap, dialog.kb-occasion-panel')).forEach(SwipeDismiss);
+    slice(root.querySelectorAll('.sheet, .nt, .wm, .cooling-menu, .fn-sheet, .mlp, dialog.ux-picker, .gz-wrap, dialog.kb-occasion-panel, dialog.px-sheet')).forEach(SwipeDismiss);
     slice(root.querySelectorAll('.ux-modal-shade')).forEach(function (shade) { if (!shade._uxPanel.isConnected) shade.remove(); });
     slice(root.querySelectorAll('button[data-mg="tag"], button[data-p="mn-attc"]')).forEach(cyclePicker);
     slice(root.querySelectorAll('.p-admin table')).forEach(reportTable);
