@@ -99,6 +99,7 @@ async function unlock(p, pin) {
     await p.locator('[data-p="who-change"]').click();
     await L.waitFor(p, () => !LK_PREP.workLock() && !LK_PREP.state.who, null, 5000);
     await p.locator('.p-name[data-id="bo"]').click(); await unlock(p, '3333');
+    await L.waitFor(p, () => !LK_PREP.unsent(), null, 5000);
     ok(await p.evaluate(() => LK_PREP.state.who === 'bo' && !LK_PREP.unsent() && !LK_PREP.blockedRecorder()), 'the next person signs in without the last person\'s PIN');
     ok(!p.errors.length, 'after-lock save has no browser errors ' + p.errors.join(' | '));
   } catch (error) { ok(false, 'after-lock save: ' + String(error.message || error).split('\n')[0]); }
