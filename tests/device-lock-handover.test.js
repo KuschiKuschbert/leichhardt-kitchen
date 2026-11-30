@@ -81,5 +81,28 @@ async function unlock(p, pin) {
     ok(!p.errors.length, 'sent-while-locked handover has no browser errors ' + p.errors.join(' | '));
   } catch (error) { ok(false, 'sent-while-locked handover: ' + String(error.message || error).split('\n')[0]); }
   if (p) await p.context().close();
+  // 1 Dec 2026: a save that starts after the lock (a late timer, a blur or a page that saves by itself) never reaches the
+  // server, because the lock already ended the session. Before, it waited forever as the last person's unsent work, so
+  // Not me said "Ann's PIN finishes sending it" and nobody else could sign in on that screen.
+  try {
+    p = await L.open(browser, '#/prep', { who: 'ann', deviceMode: 'shared', clock: cutoff - 60000, wait: 1000 });
+    await p.evaluate(() => { window.__ctx = LK_PREP.book().writeContext(); });
+    await p.clock.runFor(90000); await L.settle(p, 250);
+    const late = await p.evaluate(async () => {
+      const book = LK_PREP.book(), fb = await book.ready();
+      return Promise.race([book.W([['set', fb.fs.doc(fb.db, 'kitchens', LK_PREP.state.pin, 'days', LK_TIME.day(), 'items', 'after-lock-example'),
+        { text: 'Started after the lock', qty: '1 tub', station: 'Larder', done: false, deleted: false, addedBy: 'Ann', addedById: 'ann', addedAt: LK_TIME.now() }]], window.__ctx)
+        .then(() => 'saved', e => e && e.code), new Promise(done => setTimeout(() => done('still waiting'), 3000))]);
+    });
+    ok(late === 'cancelled' && await p.evaluate(() => LK_PREP.workLock() && !LK_PREP.unsent()), 'a save started after the lock is refused at once and is not held as unsent work');
+    ok(await p.evaluate(k => !__fake.dump()[k], key('days', day, 'items', 'after-lock-example')), 'nothing started after the lock reaches the server');
+    await p.locator('[data-p="who-change"]').click();
+    await L.waitFor(p, () => !LK_PREP.workLock() && !LK_PREP.state.who, null, 5000);
+    await p.locator('.p-name[data-id="bo"]').click(); await unlock(p, '3333');
+    await L.waitFor(p, () => !LK_PREP.unsent(), null, 5000);
+    ok(await p.evaluate(() => LK_PREP.state.who === 'bo' && !LK_PREP.unsent() && !LK_PREP.blockedRecorder()), 'the next person signs in without the last person\'s PIN');
+    ok(!p.errors.length, 'after-lock save has no browser errors ' + p.errors.join(' | '));
+  } catch (error) { ok(false, 'after-lock save: ' + String(error.message || error).split('\n')[0]); }
+  if (p) await p.context().close();
   await browser.close(); L.report(R);
 })().catch(error => { console.error(error); process.exit(1); });
