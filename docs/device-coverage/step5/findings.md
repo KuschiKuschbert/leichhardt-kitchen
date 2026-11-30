@@ -17,54 +17,71 @@ Head chef, 30 November 2026: "Can we check their look on desktop, tablet and pho
 - **No sideways scroll and no page errors** in any of the 125 views. `tests/pages.test.js` and `tests/pages-wide.test.js` also pass on current `main` (0 failed of 75).
 - **The new files load the right way.** The five new startup files (`food-expiry.js`, `prep-expiry-store.js`, `prep-expiry-ui.js`, `prep-expiry.css`, `night-close.js`) are in `index.html`, `SHELL` in `sw.js` and both `js/upkeep.js` lists. The three new lazy files (`cleaning-plan.js`, `supplier-planning.js`, `sales-recipe-prep.js`) are in none of them.
 - **Colours use the shared tokens.** Every colour token the new styles use is defined. Last week added only four raw colours to the styles (listed under F9).
-- **Text contrast.** One low-contrast line in 125 views, and it is older (F11).
+- **Text contrast.** One low-contrast line in 125 views, and it is older (F9).
+
+## Decisions already made (not findings)
+
+Checked against each feature's own record before writing these up. Approved choices win over the shared patterns (CLAUDE.md).
+
+- **File uploads as a compact control in the Kitchen tools heading** (head chef's choice for a staff trial, [room proposal](../../weekly-sales-reminders-options/room-proposal.md)). It looks different from the "Open ›" rows under it on purpose.
+- **The Expiry check's count pill** ("2 to check · 1 overdue") uses `--tag`, the book's shared attention colour; red stays for a failed read. That matches [colour-coding.md](../../colour-coding.md).
+- **Cleaning's "You: Pans" band** on a shared screen, quiet, with the cook's pack down count and Go to … pack down (design M, [brief](../../cleaning-look-options/brief.md)). F3 is only the case the design did not draw.
+- **Pickers inside the Today's team and Drinks notebooks** have a faint edge, other pickers an ink edge (`css/app.css`, the notebooks).
 
 ## Faults: fix, no council needed
 
-**F1. Night close opens with an orange box around its heading.** Reproduced at every size (`home-shared-nightclose-390.png`, `prep-nightclose-768.png`). The guide moves keyboard focus to its heading (`#rtitle`) as it opens, and the heading shows the 3 px orange focus ring, so it looks like a selected field. Prep and the other pages do not do this. From #929.
+**F1. Night close opens with an orange box round its heading.** Reproduced at every size (`home-shared-nightclose-390.png`, `prep-nightclose-768.png`). The guide moves focus to its heading (`h1#rtitle`) as it opens, so a screen reader reads the page's name; that is right and stays. But the heading then shows the book's 3 px orange focus ring, because nothing was tapped before the page opened. That is exactly how a shared screen opens night close by itself after dinner, so the kitchen will see it. Other page titles turn the ring off on their own heading (`.card-head h2:focus`, `.welcome h2:focus`, `.settings h2:focus` in `css/app.css`); night close's has no such rule. Fix: the same one line for its heading. From #929.
 
-**F2. The top bar's tabs break onto two rows on a laptop.** Reproduced from 1100 to 1399 px whenever four round buttons show on the right (the cooling clock, Today's team, Pings and the chef hat) and Cleaning is a sixth tab: "Cleaning" drops under the other five (`admin-kitchen-venue-1280.png`, `chef-kitchen-1280.png`). The rule for that width band in `css/app.css` was made for five tabs. At 1280 with three round buttons it stays on one row. Older than last week, but it hits the laptop size the plan checks.
+**F2. The top bar's tabs break onto two rows on a laptop.** Reproduced, two runs alike (`admin-kitchen-venue-1280.png`, `chef-kitchen-1280.png`). With Cleaning as a sixth tab, the tabs wrap whenever the room left for them is under about 520 px, and "Cleaning" drops under the other five:
+- at 1100 px for everyone;
+- with four round buttons on the right (the cooling clock and Today's team both showing, as for the head chef with Admin) from 1100 to 1280 px, and again at 1440 px, where the Pings and name labels come back from 1400 px;
+- one row at 1366 and 1536 px, and at 1180 to 1280 px with three round buttons.
 
-**F3. Cleaning on a section screen: "You: Larder" looks like an empty text box.** Seen at 1920 with touch (`cleaning-shared-1920t.png`). When a cook's own section has no pack down, `.cln-you` shows only "You: Larder" in a 2 px ink frame with no count and no button. With a pack down it holds the count and "Go to … pack down", which reads fine. From #914 and #915.
+The rule for 1100 to 1399 px (`css/app.css`, "the three rings fit where three pills did not") was written for five tabs; it was in the book before last week. Fix options: keep the labels off until a wider size, or let the brand drop its eyebrow in that band. It touches every page, so its own pull request.
 
-## Departures from the shared patterns: quick check, then the head chef
+**F3. Cleaning on a section screen: "You: Larder" looks like an empty text box.** Seen at 1920 with touch (`cleaning-shared-1920t.png`). When the cook's own section has no pack down, the chosen "You:" band shows only "You: Larder" in a 2 px ink frame, with no count and no button. Fix: no frame when there is nothing in it, or say what the cook's section has instead. From #914 and #915.
 
-**F4. The expiry check's sheets are not the book's sheet.** Reproduced at every size; compare `prep-expiry-sheet-390.png` with Prep's own Add sheet in `prep-add-sheet-390.png`. The Log wastage and Label sheets (#919) are a plain `<dialog>`: on a phone they float with gaps round them instead of sitting on the bottom edge, have no grip and no swipe to close, a darker shade of their own (`rgb(24 20 17 / 55%)`) and no blur behind. They also do not take their turn through `sheetBusy()` and `sheetNext()`, so they can open over another sheet ([design-patterns.md](../../design-patterns.md), A bottom sheet and A shared modal frame). Fix: open them in `ModalFrame()` like the other sheets. Their fields, buttons and words stay.
+## A departure from the shared patterns: quick check, then the head chef
 
-**F5. File uploads in the chef panel's Kitchen room looks different from every other tool.** Seen at 1280 (`chef-kitchen-1280.png`). It is a steel-filled toggle in the Kitchen tools header (#923). The five tools under it are plain rows with "Open ›", which is the room's chosen pattern (15 Nov 2026). Fix: make File uploads a row like the others.
+**F4. The expiry check's sheets are not the book's sheet.** Reproduced at every size; compare `prep-expiry-sheet-390.png` with Prep's own Add sheet in `prep-add-sheet-390.png`. The Log wastage and Label sheets (#919) are a plain `<dialog>`: on a phone they float with gaps round them instead of sitting on the bottom edge, have no grip and no swipe to close, a darker shade of their own (`rgb(24 20 17 / 55%)`) and no blur behind ([design-patterns.md](../../design-patterns.md), A bottom sheet and A shared modal frame). The feature's [brief](../../reminder-options/brief.md) does not choose a sheet style. Fix: open them in `ModalFrame()`; their fields, buttons and words stay.
+*Untested risk, from reading the code, not reproduced:* they do not take their turn through `sheetBusy()` and `sheetNext()`, so one could open over another sheet.
 
-**F6. One red pill says both "to check" and "overdue".** Seen at every size (`prep-pans-expiry-1920t.png`). The Expiry check fold's badge reads "2 to check · 1 overdue" in red. The colour rules keep red for errors and adverse states and orange for attention ([colour-coding.md](../../colour-coding.md)). Overdue food is adverse; "to check" is attention. Options: red only when something is overdue, or the two counts as two pills.
+**F5. The booking form's left column falls out of line at 1920.** Seen with a mouse (`functions-form-1920m.png`). TBC sits alone on its own row with an empty space to its left; the label "Room, area or table (optional)" wraps to two lines, so its box sits lower than Guests beside it; the Room picker under it wraps to two lines and runs under the Save bar. The [brief](../../foh-layout-options/brief.md) chose two columns but says nothing about these fields. Fix: labels that keep one line, TBC beside Event start. From #911.
 
-**F7. The booking form's left column falls out of line at 1920.** Seen with a mouse (`functions-form-1920m.png`). TBC sits alone on its own row with an empty space to its left; the label "Room, area or table (optional)" wraps to two lines, so its box sits lower than Guests beside it; the Room picker under it wraps to two lines and runs under the Save bar. From #911. Fix: shorter labels or labels that keep one line, TBC beside Event start.
+**F6. Small alignment on Cleaning at 1920.** Seen (`cleaning-shared-1920t.png`): "Go to Pack down" floats in the middle of the Checked and Refresh line, and the right column's rows stop about 70 px short of the header's right edge. Nit.
 
-**F8. Small alignment on Cleaning at 1920.** Seen (`cleaning-shared-1920t.png`): "Go to Pack down" floats in the middle of the Checked and Refresh line, and the right column's rows stop about 70 px short of the header's right edge. Nit.
+**F7. Four raw colours from last week.** `rgba(251, 248, 241, 0.24)` (a trip card's edge on the service board, #910), `#fff` (a chosen cleaning day chip's small words; matches the chosen chip), `rgb(24 20 17 / 55%)` (the expiry sheet's shade, goes with F4) and `#000` in a mask (fine, it is a mask). The first two could use a token. Nit.
 
-**F9. Four raw colours from last week.** `rgba(251, 248, 241, 0.24)` (a trip card's edge on the service board, #910), `#fff` (a chosen cleaning day chip's small words, which matches the chosen chip), `rgb(24 20 17 / 55%)` (the expiry sheet's shade, goes with F4) and `#000` in a mask (fine, it is a mask). The first two could use a token. Nit.
+## Older: in the book before 10 November
 
-## Older, found on the way
+Dated from the history back to #653 (10 Nov 2026); each was already there.
 
-**F10. Touch targets under 44 px** at the touch sizes (390, 768, 1920 touch), from before last week: the "Lunch: Pans" line under Prep's title is a button 17 px tall; the functions band's round minus is 36 px; the function names on the service view are 24 px tall; the Suppliers chips are 36 to 38 px; the cut-off links on Suppliers are 22 px tall. The kitchen's own rule is 44 px ([design-patterns.md](../../design-patterns.md)).
+**F8. Touch targets under 44 px** at the touch sizes (390, 768, 1920 touch): the "Lunch: Pans" line under Prep's title is a button 17 px tall; the functions band's round minus is 36 px; the function names on the service view are 24 px tall; the Suppliers chips are 36 to 38 px; the cut-off links on Suppliers are 22 px tall. The kitchen's own rule is 44 px ([design-patterns.md](../../design-patterns.md)).
 
-**F11. Home's "3 left" is hard to read.** The small muted count (`.hm-sl`) on the beige board is 3.54 to 1, under the 4.5 to 1 for small text. Every size.
+**F9. Home's "3 left" is hard to read.** The small muted count (`.hm-sl`) on the beige board is 3.54 to 1, under the 4.5 to 1 for small text. Every size.
 
-**F12. "WALL BOARD" breaks onto two lines** in Prep's side tabs at 1280 and 1920 (`prep-pans-expiry-1920t.png`). Nit.
+**F10. "WALL BOARD" breaks onto two lines** in Prep's side tabs at 1280 and 1920 (`prep-pans-expiry-1920t.png`). Nit.
+
+## Measured, not confirmed by eye
+
+- **Admin Inbox on a phone and the tablet:** a Download CSV button (`data-p="csv"`, in a `.btn-row`) measures 18 px past the right edge at 390 and 14 px at 768, squeezed to 34 px with no visible words. The page does not scroll sideways. It may sit in a panel that is not showing; a full-page picture would settle it.
 
 ## Checked and not a fault
 
 - At 1280 the expiry sheet's Log wastage button was ink, not orange: the test's mouse was resting on it, and the main button turns ink on hover by design.
 - Controls under an open sheet or behind the sticky Save bar, and the screen-reader-only labels, showed up in the raw measurements as covered or cut. They are meant to be.
-- Pickers inside the Today's team and Drinks notebooks have a faint edge, other pickers an ink edge. That is deliberate (`css/app.css`, the notebooks).
+- The recipe card's Allergen lens picker measured as covered: it is under its own "+" control.
 
 ## Suggested order, once the head chef chooses
 
 Grouped by page, so the phones update as few times as possible (every merge that changes the book costs a reload on each phone):
 
-1. **Night close and Cleaning:** F1, F3, F8.
-2. **Prep's expiry check:** F4, F6, F9 (shade), F12.
-3. **The top bar:** F2 (touches every page; its own pull request).
-4. **Chef panel and Functions:** F5, F7, F9 (trip edge), F10 (functions minus and names).
-5. **Older touch targets and contrast:** F10 (Prep and Suppliers), F11.
+1. **Night close and Cleaning:** F1, F3, F6. Fixes, no council.
+2. **The top bar:** F2. A fix, but it touches every page, so its own pull request.
+3. **Prep's expiry sheets:** F4, F7 (shade), F10. Quick check first.
+4. **Functions:** F5, F7 (trip edge), F8 (the band's minus and the service view's names).
+5. **Older touch targets and contrast:** F8 (Prep and Suppliers), F9.
 
 ## How it was made
 
-`node docs/device-coverage/step5/shots.cjs` from the repo root, with the click tests' packages installed (`NODE_PATH=tests/node_modules`, and `CHROME=` as for the click tests in a cloud session). It writes 125 pictures and `metrics.json` to `step5/shots/` (kept out of git). The pictures named above are copied into this folder. [`metrics.json`](metrics.json) here is the trimmed result: for each view its address, page errors, sideways scroll, text cut off, parts past the right edge, small touch targets and low contrast.
+`node docs/device-coverage/step5/shots.cjs` from the repo root, with the click tests' packages installed (`NODE_PATH=tests/node_modules`, and `CHROME=` as for the click tests in a cloud session). It writes 125 pictures and `metrics.json` to `step5/shots/` (kept out of git). The pictures named above are copied into this folder. [`metrics.json`](metrics.json) here is the trimmed result: for each view its address, page errors, sideways scroll, text cut off, parts past the right edge, small touch targets and low contrast. The top bar numbers in F2 came from a separate probe at 1100, 1180, 1280, 1366, 1440 and 1536 px, run twice.
