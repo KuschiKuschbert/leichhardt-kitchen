@@ -1147,7 +1147,7 @@
      no polling. */
   /* Counts include the recorder and PIN cycle. Privacy locks keep write payloads and callbacks in this tab until
      that same person signs in again. Only an atomic permission refusal permits a retry after the new daily PIN. */
-  var pending = 0, pendFor = {}, pendSince = 0, offline = navigator.onLine === false, lastSync = '', writeTickets = [];
+  var pending = 0, pendFor = {}, pendSince = 0, offline = navigator.onLine === false, lastSync = '', writeTickets = [], lockFollow = 0;
   function writerKey() { return [S.uid || '', S.who || '', millis(S.sessIssuedAt)].join('|'); }
   function stableIdentity() { return [S.pin, S.uid || '', S.who || ''].join('|'); }
   function writeContext() { return { uid: S.uid, person: S.who, pin: S.pin, by: wBy(), admin: ownerHere(), platform: platformMine(), identity: stableIdentity(), exp: S.sessExp || 0, issuedAt: S.sessIssuedAt, canonicalSerial: S.canonicalSerial || 0 }; }
@@ -1181,6 +1181,11 @@
   function recoverCommit(run, context) {
     context = context || writeContext();
     if (!context.uid || !context.pin || !context.by || context.by !== context.person) return Promise.reject({ code: 'permission-denied' });
+    /* A save that starts after the lock (its context taken before it: a late timer, a blur, a retry) cannot reach the
+       server, because the lock ended the session. Held as unsent work it waited for the same person's PIN, so Not me
+       could not hand the screen over (1 Dec 2026). Refuse it now; the form keeps its words as a draft. The next part of
+       a long list, released while still locked (releaseSaved()), is kept as unsent work as before. */
+    if (S.privacyLocked && !S.unlocking && !lockFollow) return Promise.reject({ code: 'cancelled', locked: true });
     var ticket = { uid: context.uid, person: context.person, pin: context.pin, exp: context.exp || 0, issued: millis(context.issuedAt), admin: !!context.admin, platform: context.platform || '', canonicalSerial: context.canonicalSerial || 0, attempted: false, phase: 'waiting', run: run }, resolve, reject;
     var promise = new Promise(function (ok, no) { resolve = ok; reject = no; }); ticket.resolve = resolve; ticket.reject = reject; writeTickets.push(ticket);
     function release() {
@@ -2375,9 +2380,11 @@
   /* A handover lets those saves answer while still locked, as the person who made them. A save that follows on from
      one (the next part of a long list) is then kept behind the lock like any other unsent work. done() runs once
      every answer has run: sendingNow() is true again only if such a follow-on is waiting. */
+  // lockFollow: while those answers run, a follow-on save may still join the queue behind the lock (recoverCommit())
   function releaseSaved(done) {
+    lockFollow++;
     writeTickets.slice().forEach(function (t) { if (t.phase !== 'acked' || t.retired) return; t.retired = true; writeTickets.splice(writeTickets.indexOf(t), 1); t.resolve(); });
-    notifySent(); setTimeout(done, 0);
+    notifySent(); setTimeout(function () { lockFollow--; done(); }, 0);
   }
   // Not sent yet on a lock screen names the one person whose PIN finishes sending it (nobody is signed in to sign out)
   function sendFirstMsg() { var name = workLock() && personName(blockedRecorder()); return name ? 'Not sent yet. ' + name.split(' ')[0] + '\'s PIN finishes sending it. Keep the book open.' : SEND_FIRST; }
