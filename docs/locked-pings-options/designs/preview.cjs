@@ -15,9 +15,24 @@ const fsKey = p => ['kitchens', L.PIN].concat(p).join('/');
 const AT = L.NOW + 65 * MIN;
 const ping = (id, text, x) => ({ [fsKey(['notes', id])]: Object.assign({ text, tag: 'none', start: today, until: today, dows: [], tm: 900, removed: false, at: 1, by: 'sam', author: 'sam' }, x || {}) });
 const SEED = Object.assign({}, ping('n1', 'Gaming room snacks: 2 platters to the gaming room by 15:15', { tm: 900 }));
+// a second ping on at the same time, for the Who are you? shots (two pings at once)
+const SEED2 = Object.assign({}, SEED, ping('n2', 'Walk-in door sticks. Push it shut until the fridge tech comes.', { tag: 'safety', tm: 900 }));
+// the lock screen piece is for shared kitchen screens: the pass tablet and the section screens; a missed ping reaches phones too
+const LOCK_SIZES = [[768, 1024, '768'], [1920, 1080, '1920']];
 const SIZES = [[390, 844, '390'], [768, 1024, '768'], [1920, 1080, '1920']];
+// Preview measurements: where the sign-in card sits, how tall the new piece is, and the prep lines a cook can see
+// (tick boxes wholly above the Add a line dock), so taps and lines can be compared before and after
+const measure = p => p.evaluate(() => {
+  const r = s => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { top: Math.round(b.top), h: Math.round(b.height) }; };
+  const dock = document.querySelector('.nb-addline');
+  const dt = dock ? dock.getBoundingClientRect().top : innerHeight, limit = dt > innerHeight / 2 ? dt : innerHeight;
+  // one per line: the tick box (the words carry the same data-p)
+  const ticks = new Set(Array.from(document.querySelectorAll('button[data-p="tick"].nb-box, [data-p="tick"][data-id]')).filter(b => { const x = b.getBoundingClientRect(); return x.height && x.top >= 0 && x.bottom <= limit; }).map(b => b.getAttribute('data-id'))).size;
+  return { card: r('.p-card'), piece: r('.pv-box'), ticks };
+});
+const METRICS = [];
 
-async function lay(p, d, html, where) {
+async function lay(p, d, html, where, cls) {
   await p.evaluate(a => {
     let st = document.getElementById('pv-style');
     if (!st) { st = document.createElement('style'); st.id = 'pv-style'; document.head.appendChild(st); }
@@ -26,15 +41,17 @@ async function lay(p, d, html, where) {
     if (a.where === 'body') document.body.appendChild(box);
     else if (a.where && a.where.before) { const t = document.querySelector(a.where.before); t.parentNode.insertBefore(box, t); }
     else if (a.where && a.where.inside) document.querySelector(a.where.inside).appendChild(box);
+    else if (a.where && a.where.afterText) { const t = Array.from(document.querySelectorAll('.st-row')).filter(r => (r.querySelector('.st-l') || {}).textContent === a.where.afterText)[0]; t.parentNode.insertBefore(box, t.nextSibling); }
     else { const t = document.querySelector((a.where && a.where.after) || '.p-card'); t.parentNode.insertBefore(box, t.nextSibling); }
     if (a.cls) document.documentElement.classList.add(a.cls);
-  }, { css: d.css, html, where, cls: d.rootClass || '' });
+    if (a.where && a.where.parentCls) box.parentNode.classList.add(a.where.parentCls);
+  }, { css: d.css, html, where, cls: cls || '' });
   await L.settle(p, 200);
 }
 
-async function locked(b, w, h, hash) {
-  // signed in at 14:54, untouched since, so the idle lock came at 15:04
-  const p = await L.open(b, hash, { who: 'sam', touch: true, deviceMode: 'shared', width: w, height: h, clock: AT - 11 * MIN, wait: 1500, extra: SEED });
+async function locked(b, w, h, hash, seed) {
+  // Ann (a cook) signed in at 14:54 and has not touched it since, so the idle lock came at 15:04
+  const p = await L.open(b, hash, { who: 'ann', touch: true, deviceMode: 'shared', width: w, height: h, clock: AT - 11 * MIN, wait: 1500, extra: seed || SEED });
   await p.clock.runFor(11 * MIN); await L.settle(p, 600);
   return p;
 }
@@ -42,28 +59,32 @@ async function locked(b, w, h, hash) {
 async function run(name) {
   const d = require(path.join(__dirname, name + '.cjs'));
   const b = await L.start();
-  for (const [w, h, sz] of SIZES) {
+  for (const [w, h, sz] of LOCK_SIZES) {
     for (const st of ['pin', 'who', 'home', 'quiet', 'fail']) {
       if (!d[st]) continue;
       const hash = st === 'home' ? '#/' : '#/prep';
-      const p = await locked(b, w, h, hash);
+      const p = await locked(b, w, h, hash, st === 'who' ? SEED2 : SEED);
       if (st === 'who') { const nm = await p.$('[data-p="who-change"]'); if (nm) { await nm.click(); await L.settle(p, 400); } }
       const part = d[st](sz);
-      if (part) { await lay(p, d, part.html, part.where); await p.screenshot({ path: path.join(OUT, name + '-' + st + '-' + sz + '.png') }); }
+      const before = await measure(p);
+      if (part) { await lay(p, d, part.html, part.where, part.cls); await p.screenshot({ path: path.join(OUT, name + '-' + st + '-' + sz + '.png') }); METRICS.push({ design: name, state: st, width: sz, before, after: await measure(p) }); }
       await p.context().close();
     }
+  }
+  for (const [w, h, sz] of SIZES) {
     if (d.missed) {
-      // signed in again at 15:40, after the ping's 30 minutes ran out while the screen was locked
-      const p = await L.open(b, '#/prep', { who: 'ann', touch: true, deviceMode: 'shared', width: w, height: h, clock: AT + 35 * MIN, wait: 1500, extra: SEED });
+      // Bo signs in at 15:40, after the ping's 30 minutes ran out while the screen was locked
+      const p = await L.open(b, '#/prep', { who: 'bo', touch: true, deviceMode: 'shared', width: w, height: h, clock: AT + 35 * MIN, wait: 1500, extra: SEED });
       const part = d.missed(sz);
-      if (part) { await lay(p, d, part.html, part.where); await p.screenshot({ path: path.join(OUT, name + '-missed-' + sz + '.png') }); }
+      const before = await measure(p);
+      if (part) { await lay(p, d, part.html, part.where, part.cls); await p.screenshot({ path: path.join(OUT, name + '-missed-' + sz + '.png') }); METRICS.push({ design: name, state: 'missed', width: sz, before, after: await measure(p) }); }
       await p.context().close();
     }
   }
   if (d.setting) {
     const p = await L.open(b, '#/settings', { admin: true, touch: false, deviceMode: 'shared', width: 1280, height: 900, clock: AT, wait: 1500, extra: SEED });
     const part = d.setting('1280');
-    if (part) { await lay(p, d, part.html, part.where); await p.screenshot({ path: path.join(OUT, name + '-setting-1280.png'), fullPage: false }); }
+    if (part) { await lay(p, d, part.html, part.where, part.cls); await p.screenshot({ path: path.join(OUT, name + '-setting-1280.png'), fullPage: false }); }
     await p.context().close();
   }
   await b.close();
@@ -71,6 +92,6 @@ async function run(name) {
 
 const serve = require(path.join(__dirname, '../../../tests/serve'));
 serve.listen(8777, '127.0.0.1', async () => {
-  try { for (const n of (process.argv.slice(2).length ? process.argv.slice(2) : ['a', 'b', 'c'])) await run(n); console.log('ok'); process.exit(0); }
+  try { for (const n of (process.argv.slice(2).length ? process.argv.slice(2) : ['a', 'b', 'c'])) await run(n); require('fs').writeFileSync(path.join(OUT, 'metrics-' + process.argv.slice(2).join('') + '.json'), JSON.stringify(METRICS, null, 1)); console.log('ok'); process.exit(0); }
   catch (e) { console.error(e); process.exit(1); }
 });
