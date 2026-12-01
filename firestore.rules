@@ -251,8 +251,11 @@ service cloud.firestore {
       }
       function nightCloseConfigOk() {
         let time = request.resource.data.get('nightCloseTime', '');
+        let shift = request.resource.data.get('shiftAt', 960);
+        // the shift change for shared screens (1 Dec 2026): 10:00 to 22:00 in half hours, minutes after midnight
         return request.resource.data.get('nightCloseEnabled', true) is bool
-          && time is string && (time == '' || time.matches('([01][0-9]|2[0-3]):[0-5][0-9]'));
+          && time is string && (time == '' || time.matches('([01][0-9]|2[0-3]):[0-5][0-9]'))
+          && shift is int && shift >= 600 && shift <= 1320 && shift % 30 == 0;
       }
       allow get: if kitchenRead() || (ownerIdentity() && resource.data.get('headId', '') == '');
       allow list: if kitchenRead();
@@ -2441,6 +2444,23 @@ service cloud.firestore {
           && request.time < get(triesDoc(d.by)).data.at + duration.value(2, 'm')
           && exists(pinDoc(d.by)) && get(triesDoc(d.by)).data.tok == get(pinDoc(d.by)).data.hash;
       }
+      // A shift pass (head chef, 1 Dec 2026, docs/shift-pin-options/brief.md). On a shared kitchen screen a cook who typed
+      // their PIN this shift taps their name to come back after the idle lock. The pass is written with a fresh PIN on a
+      // shared session, holds no secret, belongs to this device and person, and ends at the shift change: config/main
+      // shiftAt (minutes after midnight, Brisbane, 960 = 16:00 when unset) or 04:00. A session opens from it only before
+      // its end and only when it was written in the current shift, so moving the change earlier ends old passes and moving
+      // it later never brings one back. A PIN reset (pinAt) or removal (onList) ends it too. Chefs (sousIds, which holds
+      // the head chef) and the platform owner always type their PIN.
+      function passDoc(uid, id) { return /databases/$(database)/documents/kitchens/KITCHEN_PIN/sessions/$(uid)/passes/$(id); }
+      function shiftPass(d, uid) {
+        let t = request.time.toMillis();
+        let day = nextFour(t) - 86400000;
+        let mid = day + (cfg().get('shiftAt', 960) - 240) * 60000;
+        return d.mode == 'shared' && !(d.by in cfg().get('sousIds', [])) && d.by != platformPerson()
+          && exists(passDoc(uid, d.by)) && get(passDoc(uid, d.by)).data.pinAt == d.pinAt
+          && get(passDoc(uid, d.by)).data.exp > t
+          && get(passDoc(uid, d.by)).data.at.toMillis() >= (t >= mid ? mid : day);
+      }
       function deviceSessionWrite(uid) {
         let d = request.resource.data;
         return anonymousDevice() && request.auth.uid == uid
@@ -2450,6 +2470,7 @@ service cloud.firestore {
           && d.exp > request.time.toMillis()
           && exists(setDoc(d.by)) && d.pinAt == get(setDoc(d.by)).data.at
           && ((d.issuedAt == request.time && freshDevicePin(d, uid))
+            || (d.issuedAt == request.time && shiftPass(d, uid))
             || (resource != null && dailySession(resource.data) && resource.data.by == d.by
               && resource.data.pinAt == d.pinAt && resource.data.mode == d.mode && resource.data.issuedAt == d.issuedAt
               && resource.data.exp > request.time.toMillis()));
@@ -2458,6 +2479,24 @@ service cloud.firestore {
       allow create, update: if deviceSessionWrite(uid);
       allow delete: if (request.auth != null && request.auth.uid == uid)
         || (isAdmin() && (platformSafe() || resource == null || resource.data.get('by', '') != platformPerson()));
+      // the pass itself: written by this device right after a PIN opened its shared session, for that person only
+      match /passes/{id} {
+        function passWrite() {
+          let d = request.resource.data;
+          let t = request.time.toMillis();
+          let day = nextFour(t) - 86400000;
+          let mid = day + (cfg().get('shiftAt', 960) - 240) * 60000;
+          return anonymousDevice() && request.auth.uid == uid
+            && d.keys().hasOnly(['by', 'pinAt', 'at', 'exp', 'v']) && d.keys().hasAll(['by', 'pinAt', 'at', 'exp', 'v'])
+            && d.v == 1 && d.by == id && onList(id) && !(id in cfg().get('sousIds', [])) && id != platformPerson()
+            && d.at == request.time && d.exp == (t >= mid ? nextFour(t) : mid)
+            && exists(setDoc(id)) && d.pinAt == get(setDoc(id)).data.at
+            && freshDevicePin({ 'by': id }, uid)
+            && exists(sessDoc()) && get(sessDoc()).data.get('mode', '') == 'shared' && get(sessDoc()).data.get('by', '') == id;
+        }
+        allow read, delete: if request.auth != null && request.auth.uid == uid;
+        allow create, update: if passWrite();
+      }
     }
     // The older PIN proof, switched off in phase 2 (22 Oct 2026): nothing writes it any more, and the head chef's Google
     // account may clear the old records.

@@ -150,3 +150,37 @@ Chef: [M-chef-390.png](M-chef-390.png).
 **Recommend the mix: A's card and order + B's "Someone else?" words + C's tile size on wide screens + a "Working as" line after a name tap.** It wins because it keeps today's card (least to relearn and to retest), every cook on the shift gets back in with one tap, and the section screen reads from the bench. Main downside: equal names side by side still allow a wrong-name tap, which the head chef accepted. The working-as line is the guard.
 
 Handoff setting: the admin Venue room, Service and closing, "Shift change" (7 of 7). Sous chefs do not move it.
+
+## Chosen (head chef, 1 December 2026)
+
+The mix as recommended, with the Working as line shown after a name tap and gone at the first touch. The setting goes in the admin Venue room, Service times, "Shift change on shared screens".
+
+### As built
+
+- **Working as:** it is the existing docket slip ("Working as Ann." with Not Ann?), not a band, so it moves no line when it goes. The click test checks that the rows keep their place.
+- **Home:** a lock that lands on Home shows Kitchen sign in, which opens the names. That is one more tap than on a work page.
+- **Lock card:** it replaces the PIN card only on a shared screen, while locked, with at least one name from this shift. Someone else? opens today's Who are you?.
+
+Implemented app measurements (`tests/shift-pass.test.js`, click-test stand-in, 14:00 test clock):
+
+| Width | Name height | Gap |
+| --- | --- | --- |
+| 390 px | 56 px | 16 px |
+| 768 px | 56 px | 16 px |
+| 1920 x 1080 | 88 px | 16 px |
+
+No sideways scroll at any width.
+
+Taps on a work page: the last cook back after a lock goes from 4 to 1. Another cook on this shift goes from 6 to 1. A chef taps 5 (the name, then 4 digits). Taps from a lock on Home: one more for each.
+
+Rules: looser. A session may now also open from a pass, so publish the rules before the client merges, then run the live Lock probe.
+
+Emulator checks: `tests/rules/shift-pass.test.mjs`, 39 checks. They cover:
+- a pass needs a fresh PIN, a shared session and the shift end;
+- no pass for a chef or on a personal device;
+- a session opens from a pass only on the same device, in shared mode;
+- a pass from before this shift, or one that has ended, opens nothing;
+- a PIN reset, or someone taken off the list, ends the pass;
+- the shift change is set by the admin only, 10:00 to 22:00 in half hours.
+
+The new tests failed on the old code first: the rules check at the pass write, the click test at the first pass.

@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Tap your name on a shared screen, 1 December 2026
+
+The head chef asked to stop typing the PIN over and over on the shared screens. The 10-minute lock stays. A cook who typed their PIN on a shared screen this shift (04:00 to 16:00, 16:00 to 04:00; the admin moves 16:00) taps their name on the lock card and is back in. Chefs always type their PIN. Council: round 1 Build smaller 5 of 5 twice, round 2 A first for six of seven, the mix chosen. [The brief](shift-pin-options/brief.md).
+
+Files: `firestore.rules` (`shiftPass()`, `passDoc()` and the `passes` block inside `sessions`; `shiftAt` in `nightCloseConfigOk()`), `js/prep.js` (`shiftAtOf()`, `shiftWin()`, `shiftList()`, `shiftAdd()`, `shiftAfterPin()`, `shiftTap()`, `shiftOpen()`, `shiftCardHTML()`, `shiftNewWords()`, `shiftChips()`; `lk.prep.shift`), `css/app.css` (`.p-shift*`), `tests/fake/firebase-firestore.js` (the pass rules). Tests: `tests/shift-pass.test.js`, `tests/rules/shift-pass.test.mjs`.
+
 ## Pings on a locked kitchen screen, and missed pings, 1 December 2026
 
 The head chef found shift pings for everyone were missed (the gaming room snacks) when nobody was signed in. Service council: round 1 Build 3 of 5, round 2 A 44, B 46, C 24; he chose the mix M. A shared screen he turns on in Settings reads the pings for everyone with its own listener (a new rule for a device with a `pingscreens` record) and shows them beside the sign-in while locked, with the ping sound once; a ping nobody read or put off on a device shows as one line with Got it for the next person in there. [Contract](locked-pings.md), [brief](locked-pings-options/brief.md).
