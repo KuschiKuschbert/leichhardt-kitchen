@@ -5,7 +5,8 @@
   var P = window.LK_PREP,
     T = window.LK_TIME;
   var keys = ['pack', 'clean', 'waste', 'prep', 'orders'];
-  var names = ['Pack down', 'Cleaning', 'Wastage', 'Tomorrow’s prep', 'Order requests'];
+  // one name per step on the tabs, the heading and Next (the council's mix, head chef 1 Dec 2026)
+  var names = ['Pack down', 'Cleaning', 'Wastage', 'Prep', 'Orders'];
   var paths = ['cleaning', 'prep', 'waste', 'orders'];
   var context,
     scope = '',
@@ -33,7 +34,9 @@
     timer,
     tripTimer,
     tripAt = 0,
-    syncTimer;
+    syncTimer,
+    checkedAt = 0,
+    markError = null;
   function esc(x) {
     return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -294,7 +297,7 @@
     return !!(context && context.shared && active);
   }
   function tripBar() {
-    return trip ? '<aside class="nc-return">' + button('return', 'Return to pack down') + '</aside>' : '';
+    return trip ? '<aside class="nc-return">' + button('return', 'Back to Night close') + '</aside>' : '';
   }
   function returnTrip() {
     if (P.unsent()) {
@@ -366,6 +369,7 @@
     ])
       .then(function (results) {
         if (!same(epoch)) return false;
+        checkedAt = T.now();
         reviews = affected ? Object.assign({}, reviews, results[0]) : results[0];
         clean = results[1];
         if (!affected && guide() && !read(scope + '|' + actor + '|step') && !busy()) {
@@ -405,49 +409,73 @@
       return done(i);
     }).length;
   }
+  /* What holds a step, in words short enough for a tab (the council's mix, 1 Dec 2026): a refused save, not sent, unable
+     to complete, a Pass check, the jobs left, or a reason (a missing link, the day ended, a failed read). The full reason
+     shows on the page itself; the tab never carries a long sentence. */
+  function holds(i) {
+    if (i < 2) {
+      var st = clean && clean[keys[i]];
+      if (!st) return reading ? 'Checking' : 'Open';
+      if (st.checked) return st.total ? 'Done' : 'Nothing due';
+      var label = st.label || '', m = /^(\d+) of (\d+) done$/.exec(label);
+      if (m) return Number(m[2]) - Number(m[1]) + ' left';
+      if (label === 'Awaiting Pass check') return 'Pass check due';
+      if (/^(Not sent|Refused, try again|Unable to complete)$/.test(label)) return label;
+      if (/section link/.test(label)) return 'Needs a link';
+      if (/ended|closed/i.test(label)) return 'Day ended';
+      if (/^Checking/.test(label)) return 'Checking';
+      if (/Record each/.test(label)) return 'Record each';
+      if (/schedule/i.test(label)) return 'No schedule';
+      return 'Could not check';
+    }
+    if (done(i)) return 'Done';
+    var book = reviews && reviews[keys[i]];
+    if (!book) return reading ? 'Checking' : problem ? 'Could not check' : 'Open';
+    if (book.error) return 'Could not check';
+    if (!book.revision) return keys[i] === 'prep' ? 'Not started' : 'Open';
+    return book.lines.length ? book.lines.length + ' to check' : 'Not reviewed';
+  }
+  function holdClass(word) {
+    return /^(Refused|Unable|Could not|Day ended)/.test(word) ? 'is-bad' : /^(Not sent|Pass check due|Needs a link)/.test(word) ? 'is-warn' : '';
+  }
+  // a review step: its entries, one mark that says what it means, and the add button that opens this section's book
+  function reviewHTML(k) {
+    var i = keys.indexOf(k), book = reviews && reviews[k];
+    if (!book) return '<p class="hint">' + esc(reading ? 'Checking the books…' : 'Could not check this book. Tap Check again.') + '</p>';
+    var empty = !book.lines.length, html = '<p class="hint">' + esc(book.message || (empty ? 'Nothing logged tonight for this section.' : 'Tonight’s entries for this section')) + '</p>';
+    if (!empty) html += '<ul class="nc-lines">' + book.lines.map(function (x) { return '<li>' + esc(x.text) + (x.qty ? ' · ' + esc(x.qty) : '') + '</li>'; }).join('') + '</ul>';
+    var mark = done(i) ? '<p class="nc-done">Done</p>' : book.canReview && book.revision ? button('review', empty ? 'Checked, nothing to add' : 'Checked these', saving ? 'disabled' : '') : '';
+    var add = book.canAdd ? button('add', ['Log wastage', 'Add tomorrow’s prep', 'Add order request'][i - 2]) : '';
+    return html + (mark || add ? '<div class="nc-actions">' + mark + ' ' + add + '</div>' : '') +
+      (markError && markError.key === k ? '<p class="p-err" role="alert">' + esc(markError.text) + '</p>' : '');
+  }
+  // Changes text in place and a block only when what it says changed, so a button is never rebuilt under a finger.
+  function put(el, html) {
+    if (el && el.__html !== html) { el.innerHTML = html; el.__html = html; }
+  }
   function paintFacts() {
     var box = document.querySelector('#night-guide');
     if (!box || !context) return;
     var n = count(),
       status = box.querySelector('[data-night-status]');
     if (!status) return;
-    status.textContent = problem || (reading ? 'Checking the books…' : n + ' of 5 checked');
+    status.textContent = problem || (reading ? 'Checking the books…' : n + ' of 5 done');
     box.querySelectorAll('[data-night-step]').forEach(function (b, i) {
+      var word = holds(i), small = b.querySelector('small');
       b.setAttribute('aria-current', step === i ? 'step' : 'false');
-      b.querySelector('small').textContent = done(i) ? 'Checked' : 'Open';
-      b.setAttribute('aria-label', names[i] + ', ' + b.querySelector('small').textContent);
+      if (small.textContent !== word) small.textContent = word;
+      small.className = holdClass(word);
+      b.setAttribute('aria-label', names[i] + ', ' + word);
     });
-    var footer = box.querySelector('[data-night-finish]');
-    footer.hidden = n !== 5 || !!reading || saving;
-    var pane = box.querySelector('[data-night-book]');
-    if (!pane || step < 2) return;
-    var book = reviews && reviews[keys[step]];
-    pane.innerHTML =
-      (book
-        ? '<p>' +
-          esc(book.message || (book.lines.length ? 'Entries in this section' : 'No entries for this section')) +
-          '</p><ul>' +
-          book.lines
-            .map(function (x) {
-              return '<li>' + esc(x.text) + (x.qty ? ' · ' + esc(x.qty) : '') + '</li>';
-            })
-            .join('') +
-          '</ul>'
-        : '') +
-      '<div class="nc-actions">' +
-      button(
-        'add',
-        ['Log wastage', 'Add tomorrow’s prep', 'Add order request'][step - 2],
-        !book || !book.canAdd ? 'disabled' : ''
-      ) +
-      ' ' +
-      button(
-        'review',
-        done(step) ? 'Reviewed' : 'Mark reviewed',
-        !book || !book.canReview || !book.revision || done(step) || saving ? 'disabled' : ''
-      ) +
-      '</div>';
+    var when = box.querySelector('[data-night-when]');
+    if (when) when.textContent = reading ? 'Checking the books…' : checkedAt ? 'Checked ' + T.clock(checkedAt) : '';
+    var ready = n === 5 && !reading && !saving;
+    put(box.querySelector('[data-night-finish]'), ready ? button('finish', 'Finish section close') : '<p class="hint">Finish shows when all five steps are done.</p>');
+    if (step >= 2) put(box.querySelector('[data-night-book]'), reviewHTML(keys[step]));
   }
+  /* The council's mix (head chef, 1 Dec 2026, docs/night-close-look-options/brief.md): the five steps with what holds each
+     one, the step's work first, then Next, Finish, when the books were checked and Open a book. Below 1100 px the steps
+     sit on top; from 1100 px (a section screen) they are a column on the right with Finish and the links under them. */
   function repaint() {
     var root = document.getElementById('night-guide');
     if (!root || !context) return;
@@ -481,27 +509,19 @@
       '<nav class="nc-tabs" aria-label="Close steps">' +
       names
         .map(function (name, i) {
-          var compact = ['Pack down', 'Clean', 'Waste', 'Prep', 'Orders'][i];
-          return (
-            '<button data-night-step="' +
-            i +
-            '"><span class="nc-long">' +
-            esc(name) +
-            '</span><span class="nc-short">' +
-            compact +
-            '</span><small></small></button>'
-          );
+          return '<button type="button" data-night-step="' + i + '"><span>' + esc(name) + '</span><small></small></button>';
         })
         .join('') +
       '</nav>' +
-      '<div class="nc-tools">' +
+      '<section class="nc-work" aria-labelledby="nc-step-' + step + '"><h2 class="nc-step" id="nc-step-' + step + '">' + esc(names[step]) + '</h2><div data-night-book></div></section>' +
+      (step < 4 ? '<nav class="nc-tools nc-next" aria-label="Next step">' + button('next', 'Next · ' + names[step + 1]) + '</nav>' : '') +
+      '<div class="nc-finish" data-night-finish></div>' +
+      '<div class="cln-readline nc-read"><span class="hint" data-night-when></span>' + button('refresh', 'Check again') + '</div>' +
+      '<div class="nc-tools nc-more">' +
       button('books', picker ? 'Close books' : 'Open a book') +
-      ' ' +
-      button('refresh', 'Recheck') +
       (context.shared ? '' : ' ' + button('exit', 'Back to service')) +
-      '</div>' +
       (picker
-        ? '<div class="nc-tools">' +
+        ? '<div class="nc-books">' +
           paths
             .map(function (x, i) {
               return button('book', ['Cleaning', 'Prep', 'Wastage', 'Orders'][i], 'data-book="' + x + '"');
@@ -509,18 +529,6 @@
             .join(' ') +
           '</div>'
         : '') +
-      '<section class="nc-work"><small>Step ' +
-      (step + 1) +
-      ' of 5</small><h2>' +
-      names[step] +
-      '</h2><div data-night-book></div></section>' +
-      '<nav class="nc-tools">' +
-      (step ? button('prev', 'Previous') : '') +
-      ' ' +
-      (step < 4 ? button('next', 'Next · ' + names[step + 1]) : '') +
-      '</nav>' +
-      '<div data-night-finish hidden>' +
-      button('finish', 'Finish section close') +
       '</div>';
     paintFacts();
     var inner = root.querySelector('[data-night-book]'),
@@ -534,6 +542,7 @@
               day: context.day,
               sectionId: context.section,
               step: keys[k],
+              compact: true,
               onProgress: function (p) {
                 if (inner.isConnected && same(epoch)) {
                   clean = p;
@@ -543,7 +552,7 @@
             });
         })
         .catch(function () {
-          if (inner.isConnected) inner.textContent = 'Could not open Cleaning. Tap Recheck.';
+          if (inner.isConnected) inner.textContent = 'Could not open Cleaning. Tap Check again.';
         });
   }
   function mount(route, loader) {
@@ -629,16 +638,18 @@
     }
     var epoch = generation;
     if (a === 'review') {
-      if (saving || !reviews || !reviews[keys[step]]) return;
+      var rk = keys[step];
+      if (saving || !reviews || !reviews[rk]) return;
       saving = true;
+      markError = null;
       paintFacts();
       P.nightReviews
-        .mark(context.day, context.section, keys[step], reviews[keys[step]].revision)
+        .mark(context.day, context.section, rk, reviews[rk].revision)
         .then(function () {
           if (same(epoch)) return refresh();
         })
         .catch(function () {
-          if (same(epoch)) problem = 'Review was not saved. Recheck the latest entries and try again.';
+          if (same(epoch)) markError = { key: rk, text: 'Not saved. Tap Check again, look at the entries, then mark it again.' };
         })
         .finally(function () {
           if (same(epoch)) {

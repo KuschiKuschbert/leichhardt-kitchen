@@ -10,7 +10,7 @@
   var AREAS = ['Coldroom', 'Freezer', 'Dry store', 'Oven', 'Fryers', 'Behind equipment', 'Pass', 'Shelves'];
   var closeView = null, rangeRead = null, writeRevision = 0;
   var M = blank(), dayRows = false, generation = 0, recorder = '', context = '', picker = null, popup = null, savedTimer = null, boundaryTimer = null;
-  function blank() { return { root: null, view: 'today', today: T.day(), week: monday(T.day()), selected: T.day(), tasks: [], done: [], state: 'idle', error: '', readAt: 0, readAgain: false, cache: Object.create(null), range: '', pending: Object.create(null), tickErrors: Object.create(null), editor: false, draft: null, original: '', editId: '', saveBusy: false, saveState: '', saveError: '', savedText: '', archiveBusy: '', suspended: false, expanded: Object.create(null), workDrafts: Object.create(null), flowErrors: Object.create(null), flowSaved: Object.create(null), importBusy: false, importError: '', importText: '', temperatureOpen: false, lead: null, leadStale: false, workGroup: '', workPage: 0, workQuery: '', workFilter: 'all', repeatPage: 0, repeatQuery: '', repeatGroup: 'all', plan: { state: 'idle', w: {}, k: {}, d: null, error: '' }, weights: false, wDraft: {}, kDraft: {}, wBusy: false, wError: '', wSaved: 0, wFilter: 'all', daysOpen: false, dDraft: null, dBusy: false, dError: '', dSaved: 0, staff: { state: 'idle' }, sug: null, sugNote: '', newW: 0, newK: '', addLoad: '' }; }
+  function blank() { return { root: null, view: 'today', today: T.day(), week: monday(T.day()), selected: T.day(), tasks: [], done: [], state: 'idle', error: '', readAt: 0, readAgain: false, cache: Object.create(null), range: '', pending: Object.create(null), tickErrors: Object.create(null), editor: false, draft: null, original: '', editId: '', saveBusy: false, saveState: '', saveError: '', savedText: '', archiveBusy: '', suspended: false, expanded: Object.create(null), workDrafts: Object.create(null), flowErrors: Object.create(null), flowSaved: Object.create(null), refusals: Object.create(null), importBusy: false, importError: '', importText: '', temperatureOpen: false, lead: null, leadStale: false, workGroup: '', workPage: 0, workQuery: '', workFilter: 'all', repeatPage: 0, repeatQuery: '', repeatGroup: 'all', plan: { state: 'idle', w: {}, k: {}, d: null, error: '' }, weights: false, wDraft: {}, kDraft: {}, wBusy: false, wError: '', wSaved: 0, wFilter: 'all', daysOpen: false, dDraft: null, dBusy: false, dError: '', dSaved: 0, staff: { state: 'idle' }, sug: null, sugNote: '', newW: 0, newK: '', addLoad: '' }; }
   function shift(day, n) { return T.day(T.at(day) + n * 86400000 + 43200000); }
   function monday(day) { return shift(day, -((T.dow(T.at(day)) + 6) % 7)); }
   function dates() { return DAYS.map(function (_, i) { return shift(M.week, i); }); }
@@ -189,10 +189,10 @@
       }).join('') + '</div>' : '') + '</div>';
   }
   function planRow(task, day, under) {
-    var trim = dayRows && !!under && !C.chef(), key = occurrence(task, day), open = !!M.expanded[key], summary = flowSummary(task, day), completed = summary.done && flowList(task, day)[0].record, stateText = completed ? completionText(completed) : flowState(task, day), how = rhythm(task), at = trim && String(task.area || '').toLowerCase() === String(task.text || '').toLowerCase() ? '' : place(task, under), meta = (how ? how + ' · ' : '') + [at, C.chef() && !task.shared ? owner(task, day) : '', task.plan.responsibility.toLowerCase() === task.area.toLowerCase() || trim && task.plan.responsibility.toLowerCase() === String(under).toLowerCase() ? '' : task.plan.responsibility].filter(Boolean).map(function (part) { return part + ' · '; }).join('') + (trim && stateText === 'To do' ? '' : stateText), quick = !task.plan.checks.length && !task.plan.verification && !summary.events, slot = task.plan.timing === 'close' ? 'close' : 'daily', quickRecord = quick && flowRecord(task, day, slot), quickUndo = quickRecord && quickRecord.done && C.canUndo(quickRecord);
+    var trim = dayRows && !!under && !C.chef(), key = occurrence(task, day), open = !!M.expanded[key], summary = flowSummary(task, day), completed = summary.done && flowList(task, day)[0].record, refusedRow = refusedHere(task, day), stateText = refusedRow ? 'Refused, try again' : completed ? completionText(completed) : flowState(task, day), how = rhythm(task), at = trim && String(task.area || '').toLowerCase() === String(task.text || '').toLowerCase() ? '' : place(task, under), meta = (how ? how + ' · ' : '') + [at, C.chef() && !task.shared ? owner(task, day) : '', task.plan.responsibility.toLowerCase() === task.area.toLowerCase() || trim && task.plan.responsibility.toLowerCase() === String(under).toLowerCase() ? '' : task.plan.responsibility].filter(Boolean).map(function (part) { return part + ' · '; }).join('') + (trim && stateText === 'To do' ? '' : stateText), quick = !task.plan.checks.length && !task.plan.verification && !summary.events, slot = task.plan.timing === 'close' ? 'close' : 'daily', quickRecord = quick && flowRecord(task, day, slot), quickUndo = quickRecord && quickRecord.done && C.canUndo(quickRecord);
     if (trim) meta = meta.replace(/ · $/, '');
     var quickPending = quick && M.pending[key] && M.pending[key].control === 'quick';
-    return '<li class="nb-row cln-row cln-plan-row' + (summary.done ? ' is-done' : '') + (M.pending[key] ? ' is-pending' : '') + '" data-id="' + esc(task.id) + '" data-cln-row="' + esc(key) + '">' +
+    return '<li class="nb-row cln-row cln-plan-row' + (refusedRow ? ' is-refused' : '') + (summary.done ? ' is-done' : '') + (M.pending[key] ? ' is-pending' : '') + '" data-id="' + esc(task.id) + '" data-cln-row="' + esc(key) + '">' +
       '<button type="button" class="nb-box" data-cln="' + (quick ? 'flow-quick' : 'details') + '" data-id="' + esc(task.id) + '" data-day="' + esc(day) + '"' + (quick ? ' data-slot="' + slot + '" data-kind="' + slot + '" aria-pressed="' + summary.done + '"' + (workEnabled(task, day) && (!summary.done || quickUndo) ? '' : ' disabled') : ' aria-expanded="' + open + '" aria-controls="cln-detail-' + esc(key) + '"') + (quickPending ? ' aria-busy="true"' : '') + ' aria-label="' + esc((quick ? summary.done ? quickUndo ? 'Undo: ' : 'Done: ' : 'Mark done: ' : open ? 'Close checks: ' : 'Open checks: ') + task.text + '. ' + flowState(task, day)) + '">' + C.box(summary.done) + '</button>' +
       '<button type="button" class="nb-main cln-task-detail" data-cln="details" data-id="' + esc(task.id) + '" data-day="' + esc(day) + '" aria-expanded="' + open + '" aria-controls="cln-detail-' + esc(key) + '" aria-label="' + esc((open ? 'Close checks and method: ' : 'Open checks and method: ') + task.text) + '"><span class="nb-t">' + esc(task.text) + '</span><span ' + metaAttrs(task) + ' title="' + esc(meta) + '">' + esc(meta) + '</span><span class="cln-detail-cue" aria-hidden="true">' + (open ? '▴' : '▾') + '</span></button>' + (open ? planDetails(task, day) : '') + '</li>';
   }
@@ -306,13 +306,21 @@
       .filter(function (s) { return s.pack.length || s.clean.length; });
   }
   function lineToggle(key) { return [].filter.call(M.root ? M.root.querySelectorAll('[data-cln="line"]') : [], function (b) { return b.getAttribute('data-group') === key; })[0] || null; }
+  /* A save the book turned down for this phone's recorder, while its error still shows (Night close, the council's mix,
+     1 Dec 2026): never a check the phone made itself (Finish every required check, Write why). One rule for the day
+     page's lines, its rows and Night close's steps. */
+  function refusedHere(task, day) {
+    if (recorder !== C.identity()) return false;
+    var key = occurrence(task, day);
+    return !!(M.tickErrors[key] && M.refusals[key]) || Object.keys(M.flowErrors).some(function (id) { return id.indexOf(key + '_') === 0 && M.flowErrors[id] && M.refusals[id]; });
+  }
   // what a closed line must still say in words: this phone's unsent, refused and unsaved work, and the day's held states
   function lineStates(list, day) {
     var unsent = 0, refused = 0, unsaved = 0, c = workTotals(list, day), own = recorder === C.identity();
     list.forEach(function (task) {
       var key = occurrence(task, day);
       if (own && M.pending[key]) unsent++;
-      if (own && (M.tickErrors[key] || Object.keys(M.flowErrors).some(function (id) { return id.indexOf(key + '_') === 0 && M.flowErrors[id]; }))) refused++;
+      if (refusedHere(task, day)) refused++;
       if (own && Object.keys(M.workDrafts).some(function (id) { var d = M.workDrafts[id]; return d.task === task.id && d.day === day && workDirty(d); })) unsaved++;
     });
     return [[unsent, ' not sent', ''], [refused, ' refused, try again', ' is-bad'], [unsaved, ' with unsaved checks', ''], [c.awaiting, ' awaiting Pass check', ''], [c.blocked, ' unable to complete', ' is-bad']]
@@ -1000,11 +1008,12 @@
     return lists;
   }
   function closeStep(tasks, day, records, unavailable) {
-    var result = closeStatus(unavailable), blocked = false, pass = false, event = false, unsent = false;
+    var result = closeStatus(unavailable), blocked = false, pass = false, event = false, unsent = false, refused = false;
     var own = recorder === C.identity(), localDrafts = own ? Object.values(M.workDrafts) : [];
     result.total = tasks.length;
     tasks.forEach(function (task) {
       var key = occurrence(task, day);
+      if (refusedHere(task, day)) { refused = true; return; }
       var draft = localDrafts.some(function (d) { return d.task === task.id && d.day === day && (workDirty(d) || M.flowErrors[flowKey(task, day, d.slot)]); });
       if ((own && (M.pending[key] || M.tickErrors[key])) || draft) { unsent = true; return; }
       if (!hasPlan(task)) {
@@ -1019,7 +1028,7 @@
       event = event || summary.events;
     });
     result.checked = !unavailable && result.done === tasks.length;
-    result.label = unavailable || (unsent ? 'Not sent' : blocked ? 'Unable to complete' : pass ? 'Awaiting Pass check' :
+    result.label = unavailable || (refused ? 'Refused, try again' : unsent ? 'Not sent' : blocked ? 'Unable to complete' : pass ? 'Awaiting Pass check' :
       event ? 'Record each occurrence' : !tasks.length ? 'No jobs due' : result.checked ? 'Done' : result.done + ' of ' + result.total + ' done');
     return result;
   }
@@ -1068,15 +1077,28 @@
     closeView.last = key;
     closeView.onProgress(progress);
   }
+  /* Night close's step (29 Nov 2026). compact (the council's mix, 1 Dec 2026, docs/night-close-look-options/brief.md): the
+     guide names the step and shows its state, so the page holds the station's rows in the day page's words, the floor
+     reminder on Pack down, and a reason in words only when there is one (a link missing, the day ended, a failed read).
+     An older guide asks for no compact view and keeps the count line and Refresh. */
+  var CLOSE_COUNTS = /^(\d+ of \d+ done|Done|No jobs due|Not sent|Refused, try again|Unable to complete|Awaiting Pass check|Record each occurrence)$/;
   function drawClose() {
-    var day = closeView.day, sectionId = closeView.sectionId, step = closeView.step;
+    var day = closeView.day, sectionId = closeView.sectionId, step = closeView.step, compact = !!closeView.compact;
     var reason = closeReadReason(day, sectionId);
     var lists = reason ? null : closeLists(M.tasks, day, sectionId);
     var progress = closeSnapshot(day, sectionId, M.tasks, M.done, reason, lists), state = progress[step];
-    var body = M.state === 'error' && !closeAccess(day, sectionId) ? clnFailLine() :
-      !reason && lists[step].length ? '<ul class="nb-rows">' + lists[step].map(function (task) { return row(task, day); }).join('') + '</ul>' : '';
-    var refresh = !reason ? ' <button type="button" class="p-link" data-cln="refresh">Refresh</button>' : '';
-    M.root.innerHTML = '<section class="cln-page cln-body" aria-label="' + (step === 'pack' ? 'Pack down' : 'Cleaning') + '"><p class="hint" role="status">' + esc(state.label) + refresh + '</p>' + body + '</section>';
+    var sec = compact ? C.sections().filter(function (s) { return s.id === sectionId; })[0] : null, rows = !reason && lists[step].length;
+    var body;
+    if (M.state === 'error' && !closeAccess(day, sectionId)) body = clnFailLine();
+    else if (!rows) body = compact && !reason ? '<p class="hint">Nothing due tonight for this section.</p>' : '';
+    else {
+      dayRows = compact;
+      try { body = (compact && step === 'pack' ? '<p class="hint">Overhead shelves and frames first. Floors are last.</p>' : '') + '<ul class="nb-rows">' + lists[step].map(function (task) { return row(task, day, sec ? sec.name : undefined); }).join('') + '</ul>'; }
+      finally { dayRows = false; }
+    }
+    var quiet = compact && CLOSE_COUNTS.test(state.label);
+    var refresh = !reason && !compact ? ' <button type="button" class="p-link" data-cln="refresh">Refresh</button>' : '';
+    M.root.innerHTML = '<section class="cln-page cln-body' + (compact ? ' cln-close' : '') + '" aria-label="' + (step === 'pack' ? 'Pack down' : 'Cleaning') + '"><p class="hint' + (quiet ? ' visually-hidden' : '') + '" role="status">' + esc(state.label) + refresh + '</p>' + body + '</section>';
     return progress;
   }
   function draw() {
@@ -1146,24 +1168,24 @@
   function flowAction(task, day, slot, kind, action, workerId, control) {
     if (!hasPlan(task) || !workEnabled(task, day)) return;
     var item = flowList(task, day).filter(function (entry) { return entry.slot === slot; })[0] || { slot: slot, kind: kind, record: null }, d = workDraft(task, day, item), key = flowKey(task, day, slot), model = M;
-    if (action === 'perform' && !task.plan.checks.every(function (label) { return d.checked.indexOf(label) >= 0; })) { M.flowErrors[key] = 'Finish every required check before recording this clean.'; draw(); return; }
-    if ((action === 'block' || action === 'reopen') && !d.note.trim()) { M.flowErrors[key] = action === 'block' ? 'Write why this clean cannot be completed.' : 'Write a reason before reopening this clean.'; draw(); return; }
+    if (action === 'perform' && !task.plan.checks.every(function (label) { return d.checked.indexOf(label) >= 0; })) { delete M.refusals[key]; M.flowErrors[key] = 'Finish every required check before recording this clean.'; draw(); return; }
+    if ((action === 'block' || action === 'reopen') && !d.note.trim()) { delete M.refusals[key]; M.flowErrors[key] = action === 'block' ? 'Write why this clean cannot be completed.' : 'Write a reason before reopening this clean.'; draw(); return; }
     if (action === 'perform' && C.shared() && !workerId) { openPicker(task, day, { slot: slot, kind: kind, control: control }); return; }
     var sheet = picker, options = { slot: slot, kind: kind, checked: d.checked.slice(), note: d.note.trim() };
-    M.pending[occurrence(task, day)] = { slot: slot, kind: kind, control: control || action }; delete M.flowErrors[key]; delete M.flowSaved[key];
+    M.pending[occurrence(task, day)] = { slot: slot, kind: kind, control: control || action }; delete M.flowErrors[key]; delete M.flowSaved[key]; delete M.refusals[key];
     if (sheet) { sheet.selected = workerId; sheet.busy = true; sheet.error = ''; drawPicker(); }
     draw();
     C.act(task, day, item.record, action, workerId || B.who(), options).then(function (value) {
       if (M !== model) return; delete M.pending[occurrence(task, day)]; if (M.workDrafts[key]) M.workDrafts[key].newEvent = false; if (!value.recovered || !value.changed) delete M.workDrafts[key]; putDone(value);
       var words = action === 'perform' ? value.flow.status === 'awaiting' ? 'Recorded ' + task.text + '. Awaiting Pass check.' : 'Recorded ' + task.text + ' done.' : action === 'verify' ? 'Pass check saved for ' + task.text + '.' : action === 'block' ? 'Recorded unable to complete: ' + task.text + '.' : action === 'reopen' ? 'Reopened ' + task.text + '.' : 'Saved checks for ' + task.text + '.';
       if (value.recovered && value.changed) words = 'Earlier save confirmed for ' + task.text + '. Your further changes are kept.';
-      if (value.advanced) { words = 'Earlier save confirmed for ' + task.text + '. This clean has changed again.'; M.flowErrors[key] = 'Refresh to check before continuing. Your further changes are kept.'; }
+      if (value.advanced) { words = 'Earlier save confirmed for ' + task.text + '. This clean has changed again.'; delete M.refusals[key]; M.flowErrors[key] = 'Refresh to check before continuing. Your further changes are kept.'; }
       M.flowSaved[key] = words + ' Saved ' + T.clock(T.now()) + '.'; draw();
       if (picker === sheet && sheet) { sheet.busy = false; closePicker(); }
       if (C.allowed()) P.toast(words);
       if (control !== 'add' && !value.advanced && !(value.recovered && value.changed)) jobSaved();
     }, function (error) {
-      if (M !== model) return; delete M.pending[occurrence(task, day)]; M.flowErrors[key] = error && error.code === 'stale' ? 'This clean changed on another screen. Refresh before trying again. Your checks are kept.' : error && error.message || 'Could not save this clean. Your checks are kept. Try again.';
+      if (M !== model) return; delete M.pending[occurrence(task, day)]; M.refusals[key] = true; M.flowErrors[key] = error && error.code === 'stale' ? 'This clean changed on another screen. Refresh before trying again. Your checks are kept.' : error && error.message || 'Could not save this clean. Your checks are kept. Try again.';
       if (picker === sheet && sheet) { sheet.busy = false; sheet.error = M.flowErrors[key]; sheet.failed = true; drawPicker(); }
       draw();
     });
@@ -1215,7 +1237,7 @@
       jobSaved();
     }, function (error) {
       if (M !== model) return; delete M.pending[key]; var message = error && error.message || 'Could not confirm this tick. Refresh to check before trying again.';
-      M.tickErrors[key] = message;
+      M.tickErrors[key] = message; M.refusals[key] = true;
       if (picker === sheet && sheet) { sheet.busy = false; sheet.error = message; sheet.failed = true; drawPicker(); }
       draw();
     });
@@ -1223,7 +1245,7 @@
   function undo(value, text) {
     if (!C.allowed() || !C.canUndo(value)) { P.toast('This tick can no longer be undone. Refresh to check the list.', null, 0, 'bad'); return; }
     var key = value.day + '_' + value.task, model = M; if (M.pending[key]) return; M.pending[key] = { undo: true }; delete M.tickErrors[key]; draw();
-    C.undo(value).then(function (next) { if (M !== model) return; delete M.pending[key]; putDone(next); draw(); if (C.allowed()) P.toast('Undone: ' + text); jobSaved(); }, function (error) { if (M !== model) return; delete M.pending[key]; M.tickErrors[key] = error && error.message || 'Could not undo this tick. Refresh to check the list.'; draw(); });
+    C.undo(value).then(function (next) { if (M !== model) return; delete M.pending[key]; putDone(next); draw(); if (C.allowed()) P.toast('Undone: ' + text); jobSaved(); }, function (error) { if (M !== model) return; delete M.pending[key]; M.tickErrors[key] = error && error.message || 'Could not undo this tick. Refresh to check the list.'; M.refusals[key] = true; draw(); });
   }
   function startEditor(task) {
     if (!C.chef() || M.saveBusy || M.archiveBusy) return;
@@ -1412,7 +1434,7 @@
   function mount(root, close) { closeView = close || null; if (!C.act || !C.importTasks || !C.due || !window.LK_CLEANING_SCHEDULE || !K || K.api !== 1) { root.innerHTML = '<p class="hint" role="status">Reload the book to use the current cleaning schedule.</p><button type="button" class="btn dark" data-act="reload">Reload</button>'; return; } access(); M.root = root; checkDay(); draw(); load(); }
   function mountClose(root, options) {
     if (!options || ['pack', 'clean'].indexOf(options.step) < 0) return;
-    mount(root, { day: options.day, sectionId: options.sectionId, step: options.step, onProgress: options.onProgress });
+    mount(root, { day: options.day, sectionId: options.sectionId, step: options.step, compact: !!options.compact, onProgress: options.onProgress });
   }
   function unmount() { closeView = null; closePicker(true, true); clearTimeout(boundaryTimer); M.root = null; generation++; if (M.state === 'loading') M.state = 'idle'; }
   document.addEventListener('click', click);

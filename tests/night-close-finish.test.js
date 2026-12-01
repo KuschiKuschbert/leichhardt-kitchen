@@ -50,6 +50,11 @@ async function checkOvernight(browser) {
   await page.clock.runFor(31000);
   await L.waitFor(page, () => LK_TIME.day() === '2026-12-01' && !!document.querySelector('.nc-work'));
   assert.equal(await heading.innerText(), dinner);
+  // after midnight the station's cleaning day has ended: the page says why in words and the tab says Day ended (1 Dec 2026)
+  await page.locator('[data-night-step="0"]').click();
+  await L.waitFor(page, () => /This cleaning day has ended/.test(document.querySelector('[data-night-book]')?.innerText || ''));
+  assert.equal(await page.locator('[data-night-book] .cln-close > .hint[role="status"]').evaluate(e => e.classList.contains('visually-hidden')), false, 'the reason is on the page, not hidden');
+  assert.equal(await page.locator('[data-night-step="0"] small').textContent(), 'Day ended');
   await page.evaluate(() => { location.hash = '#/recipes'; });
   await page.waitForURL(/#\/night-close$/);
   await page.locator('[data-night-action="books"]').click();
@@ -96,7 +101,7 @@ async function run() {
     });
     const action = name => page.locator('[data-night-action="' + name + '"]');
     const step = i => page.locator('[data-night-step="' + i + '"]');
-    const checked = i => L.waitFor(page, n => document.querySelector('[data-night-step="' + n + '"] small')?.textContent === 'Checked', i, 9000);
+    const checked = i => L.waitFor(page, n => document.querySelector('[data-night-step="' + n + '"] small')?.textContent === 'Done', i, 9000);
     await page.waitForURL(/#\/night-close$/);
     assert.equal(await action('finish').isVisible(), false);
     for (const [i, job] of [packJob, cleanJob].entries()) {
@@ -127,7 +132,7 @@ async function run() {
     await page.evaluate(([id, line]) => __fake.write(id, line), [key('orders/' + day + '/lines/reopened'), late]);
     await page.waitForURL(/#\/night-close$/, {timeout: 12000});
     await checked(0);
-    await L.waitFor(page, () => document.querySelector('[data-night-status]')?.textContent === '4 of 5 checked');
+    await L.waitFor(page, () => document.querySelector('[data-night-status]')?.textContent === '4 of 5 done');
     assert.equal(await action('finish').isVisible(), false);
     const changedReads = await page.evaluate(i => __fake.bill.slice(i).filter(row => /\/(orders|waste)\/.*\/lines$/.test(row.path)), marker);
     console.log('Late book reads:', JSON.stringify(changedReads.map(row => [row.kind, row.path.split('/')[2], row.n])));
@@ -147,7 +152,7 @@ async function run() {
     assert.equal(await page.evaluate(() => location.hash), '#/');
     await page.evaluate(() => __fake.warm());
     await page.waitForURL(/#\/night-close$/, {timeout: 12000});
-    await L.waitFor(page, () => document.querySelector('[data-night-status]')?.textContent === '4 of 5 checked');
+    await L.waitFor(page, () => document.querySelector('[data-night-status]')?.textContent === '4 of 5 done');
     await step(4).click();
     await action('review').click();
     await checked(4);
@@ -163,9 +168,9 @@ async function run() {
     await page.waitForURL(/#\/night-close$/);
     await L.waitFor(page, () => /Could not confirm/.test(document.querySelector('[data-night-status]')?.textContent));
     assert.equal(await action('finish').isVisible(), false);
-    assert.equal(await page.locator('[data-night-step] small', {hasText: 'Checked'}).count(), 0);
+    assert.equal(await page.locator('[data-night-step] small', {hasText: 'Done'}).count(), 0);
     await page.evaluate(() => { __fake.mode = 'ok'; window.dispatchEvent(new Event('focus')); });
-    await L.waitFor(page, () => document.querySelector('[data-night-status]')?.textContent === '5 of 5 checked', null, 12000);
+    await L.waitFor(page, () => document.querySelector('[data-night-status]')?.textContent === '5 of 5 done', null, 12000);
     assert.deepEqual(page.errors, []);
     await page.context().close();
     await checkOvernight(browser);

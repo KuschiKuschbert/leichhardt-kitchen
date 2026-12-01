@@ -88,7 +88,7 @@ async function step(p, i) {
     const unlinked = { [key('cleaningTasks/pd-hot-01')]: task('pd-hot-01') };
     p = await station(b, 'pass', unlinked);
     pack = await step(p, 0);
-    ok(/section link/.test(pack.label) && pack.state === 'Open', 'link safety: Pass waits on the unlinked Hot larder list instead of finishing (' + pack.label + ')');
+    ok(/section link/.test(pack.label) && pack.state === 'Needs a link', 'link safety: Pass waits on the unlinked Hot larder list instead of finishing, and its tab says so (' + pack.label + ')');
     await p.context().close();
     page = await dayPage(b, 'pass', unlinked);
     ok(page.pack === 'c20,c03' && page.lines === 'Grill|Salads and dessert|Hot larder: pack down', 'link safety by day: the unlinked list is a line of its own under its list name, not in Pass\'s Pack down (' + page.lines + ')');

@@ -6880,7 +6880,10 @@ html:has(.tm-focus-page) {
 }
 .up-jobs :focus-visible, .up-toggle:focus-visible, .up-cue:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
-/* Service close uses the same paper, steel and action ink as the work books. */
+/* Service close uses the same paper, steel and action ink as the work books. The council's mix (head chef, 1 Dec 2026,
+   docs/night-close-look-options/brief.md): two layouts only. Below 1100 px the five steps sit on top, each with what holds
+   it, at one height so the list never jumps when a state changes; from 1100 px (a section screen) the work fills the left
+   and the steps are a column on the right, with Finish, when the books were checked and Open a book under them. */
 #night-guide { max-width: 1000px; margin: 1rem auto; background: var(--surface-paper); border: 1px solid var(--edge); border-radius: var(--radius); overflow: hidden; }
 .nc-head, .nc-tools, .nc-return, .nc-cue { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; padding: .6rem 1rem; }
 .nc-head { justify-content: space-between; background: var(--surface-work); border-bottom: 2px solid var(--surface-work-edge); }
@@ -6888,28 +6891,51 @@ html:has(.tm-focus-page) {
 /* the guide moves focus to its title as it opens, so a screen reader says where it is; no ring on a title nobody tapped (as .card-head h2) */
 .nc-head h1:focus { outline: none; }
 .nc-tabs { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); background: var(--surface-reference); }
-.nc-tabs button { min-height: 54px; color: var(--ink); background: transparent; border: 0; border-bottom: 3px solid transparent; font: 700 1rem/1.15 var(--display); overflow-wrap: anywhere; }
+.nc-tabs button { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: .1rem; min-height: calc(5rem + 3px); padding: .3rem 2px; color: var(--ink); background: transparent; border: 0; border-bottom: 3px solid transparent; font: 700 1rem/1.15 var(--display); text-align: center; cursor: pointer; }
+.nc-tabs button > span { overflow-wrap: normal; word-break: normal; }
 .nc-tabs button[aria-current=step] { border-color: var(--accent); background: var(--surface-paper); }
-.nc-tabs small { display:block; font: 400 .8rem/1.2 var(--body); }
-.nc-work, #night-guide [data-night-finish] { padding: 1rem; }
-.nc-work h2 { font: 700 2.2rem/1.15 Caveat,cursive; margin: .2rem 0 .8rem; }
+.nc-tabs small { display: block; font: 400 .8rem/1.2 var(--body); }
+.nc-tabs small.is-bad { color: var(--bad-ink); font-weight: 700; }
+.nc-tabs small.is-warn { color: var(--small-ink); }
+/* room for the name and two lines of state at any text size (the tab says Pass check due; the row says Awaiting Pass
+   check), so a state change never moves the rows; with Large or
+   Extra large text on a phone the names stay whole in two rows (three, then two) */
+@media (max-width: 599px) { html:is([data-text="large"], [data-text="xlarge"]) .nc-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.nc-work { padding: .4rem 1rem .6rem; }
+.nc-step { margin: .5rem 0 .1rem; font: 700 1.15rem/1.2 var(--display); }
+.nc-work .cln-close > .hint:first-child:not(.visually-hidden) { margin: .2rem 0 .4rem; }
+.nc-finish { padding: .2rem 1rem; }
+.nc-read { padding: 0 1rem; }
+.nc-read [data-night-action=refresh] { min-height: 44px; padding: 0 .2rem; border: 0; background: none; font-size: .875rem; text-decoration: underline; }
+.nc-more { border-top: 1px solid var(--line); }
+.nc-books { display: flex; flex-wrap: wrap; gap: .5rem; width: 100%; }
+.nc-lines { margin: .2rem 0 .6rem; padding-left: 1.2rem; }
+.nc-done { margin: 0; font-weight: 700; }
 .nc-return { position: sticky; top: 0; background: var(--bar); color:var(--bar-text); z-index: 8; }
 /* the button on the charcoal bar keeps its own ink: it took the bar's paper-coloured text on a paper button (1.0:1, 1 Dec 2026) */
 .nc-return .btn { color: var(--ink); }
 .nc-cue { background: var(--surface-reference); border-left: 4px solid var(--accent); }
-@media(min-width:900px){
- #night-guide:has(.nc-head){display:grid;grid-template-columns:minmax(165px,22%) 1fr}
- .nc-head{grid-column:1/-1}
- .nc-tabs{grid-column:1;grid-row:2/span 6;display:flex;flex-direction:column;align-items:stretch;border-right:1px solid var(--edge)}
- .nc-tabs button{text-align:left;padding:.8rem 1rem;border-bottom:1px solid var(--edge);border-left:4px solid transparent}
- .nc-tabs button[aria-current=step]{border-left-color:var(--accent)}
- #night-guide>.nc-tools,#night-guide>.nc-work,#night-guide>[data-night-finish]{grid-column:2}
+/* a row whose save the book turned down says so, in the failure ink (the day page and Night close alike) */
+.cln-row.is-refused .nb-meta { color: var(--bad-ink); font-weight: 700; }
+@media (min-width: 1100px) {
+  .page:has(#night-guide .nc-head) { max-width: 1880px; }
+  #night-guide:has(.nc-head) { max-width: 1840px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 440px); grid-template-rows: auto auto auto auto auto 1fr; align-items: start; }
+  .nc-head { grid-column: 1 / -1; }
+  #night-guide > .nc-work { grid-column: 1; grid-row: 2 / 7; border-right: 1px solid var(--edge); }
+  #night-guide > .nc-next { display: none; }
+  #night-guide > .nc-tabs { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; align-items: stretch; padding: .6rem 1rem 0; background: none; }
+  #night-guide > .nc-tabs button { flex-direction: row; justify-content: space-between; gap: .6rem; min-height: 56px; padding: .3rem .6rem; text-align: left; border-bottom: 1px solid var(--rule); border-left: 4px solid transparent; font-size: 1.25rem; }
+  #night-guide > .nc-tabs small { font-size: 1rem; text-align: right; }
+  #night-guide > .nc-tabs button[aria-current=step] { border-bottom-color: var(--rule); border-left-color: var(--accent); background: var(--surface-reference); }
+  #night-guide > .nc-finish { grid-column: 2; grid-row: 3; padding: .6rem 1.6rem 0; }
+  #night-guide > .nc-read { grid-column: 2; grid-row: 4; padding: .2rem 1.6rem; }
+  #night-guide > .nc-more { grid-column: 2; grid-row: 5; padding: .2rem 1.6rem; border-top: 0; }
 }
 
 .nc-actions {display:flex;flex-wrap:wrap;gap:.5rem}
-.nc-actions [data-night-action=add], [data-night-finish] .btn {background:var(--bar);color:var(--bar-text)}
-.nc-short {display:none}
-@media(max-width:600px){.nc-tabs .nc-long{display:none}.nc-tabs .nc-short{display:block}.nc-tabs button{padding-inline:2px}}
+/* the mark closes the step, so it is the filled one; the add button opens this section's book and stays outlined */
+.nc-actions [data-night-action=review] {background:var(--ink);color:var(--paper)}
+[data-night-finish] .btn {background:var(--bar);color:var(--bar-text)}
 
 
 /* Venue overview: section headers and saved values have distinct visual roles. */
