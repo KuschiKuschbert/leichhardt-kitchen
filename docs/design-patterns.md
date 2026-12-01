@@ -119,7 +119,7 @@ The rules behind them are in `CLAUDE.md` (Service rules, Coding rules, Things th
 
 Head chef, after the flatness audit and the service council ([brief](felt-taps-options/brief.md)). The pages redraw whole, so motion is a one-off class put on just after the change, carried through a redraw by a negative `animation-delay`, never a transition on state. Reduced motion stills each one; the words carry the state.
 
-- **A sheet enters once.** `js/controls.js` keeps each open sheet's name: a copy a page's redraw puts in within 0.3 s carries its entrance on, or keeps still (`.ux-modal-still`) once it has entered. A sheet taken straight off `document.body` was closed, so the next one there always enters.
+- **A sheet enters once.** `js/controls.js` names each sheet by its classes and heading. When one is set up, the last sheet of that name is looked at: if a redraw has just taken it off the page, the new copy carries its entrance on, or keeps still (`.ux-modal-still`) once it has entered. A different popup has its own heading and always enters.
 - **A new line flashes once** (`.nb-row.is-flash`, the jump-to-line `nbflash`, 1.6 s) on Prep, Orders, Wastage or Transfers, and again when its add sheet closes. `rowFlash()` and `flashCls()` in `js/prep.js`. Nothing scrolls. A tick does not flash: the box, the slip and Not sent answer it.
 - **A Cleaning tick the server confirmed** washes its row green once (`.cln-row.is-saved-now`, 1.2 s, `savedCls()` in `js/cleaning.js`); never while Not sent, never for Awaiting Pass check.
 - **A recipe step or ingredient ticked here** draws its tick in (`.step .dot.is-just`, `ink-confirm`); a card opened with ticks shows them still.
