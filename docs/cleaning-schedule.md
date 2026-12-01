@@ -157,7 +157,7 @@ For a cook, the page opens on the section they are on today: its name, then **Se
 - **Whose section.** `mySecNow()` in `js/prep.js`: the person's section today by id, from the Today's team plan or their own pick, as `mySec()` already gives by name. No read. Staff and leads only: a head or sous chef has no section and keeps the grouped chef view, where section jobs stay under General cleaning. To see the cook's page, sign in as a cook with a section.
 - **Worked out when the list is read.** The page fixes the leading section at open, on Refresh and after a reload that follows a save, so a list cannot reorder under a thumb. A cook moved mid-shift sees the new section after Refresh. A new person on a shared screen starts a new read. One exception: when no section was known at the read and one becomes known (the cook answers Your section today, or the Today's team plan arrives), the page takes it once, and not while a tick is sending.
 - **When it applies.** Only when that section has work due that day. A cook with no section, or on a section with no cleaning list, keeps the usual order: section clean groups, Shared kitchen, the Pack down block, floors.
-- **Which Pack down belongs to a section.** Never by name. A Pack down group is tied to the kitchen section a chef chose for that group's section cleaning jobs at Load (`packLinks()` in `js/cleaning.js`: the `sc-hot-`, `sc-grill-` and `sc-pans-` jobs), and only while every one of those jobs in force is saved to the same live section. One job moved to another section, the group left on Shared kitchen, or the section removed: no link, and that Pack down sits with the rest under its own name. A renamed section keeps its link, because the link is its id. Repeat tasks says which section each Pack down opens with, and which is not tied.
+- **Which Pack down belongs to a section.** Never by name. A Pack down group is tied to the kitchen section a chef chose for that group's section cleaning jobs at Load (`packLinks()` in `js/cleaning.js`: the `sc-hot-`, `sc-grill-`, `sc-pans-` and, since 1 December 2026, `sc-fry-` jobs), and only while every one of those jobs in force is saved to the same live section. One job moved to another section, the group left on Shared kitchen, or the section removed: no link, and that Pack down sits with the rest under its own name. A renamed section keeps its link, because the link is its id. Repeat tasks says which section each Pack down opens with, and which is not tied.
 - **One place per job on the staff page.** Where a Pack down group is tied to a section, that section's own nightly jobs follow its numbered steps in both staff layouts, so the kick oven door is wiped after the oven is turned off, and "section clean" holds the jobs that come round. Where none is tied, they stay under the section's own heading.
 - **Go to Pack down** moves to the leading section's Pack down.
 - **Reads.** None added: the link and the section come from what the page and the phone already hold.
@@ -174,6 +174,18 @@ A shared kitchen screen can be given one kitchen section, so the screen at a sta
 - **No cleaning for that section today**, or a section taken off the kitchen's list (before the page opened or while it is open): the cook's own section leads, as on a screen with none set. A renamed section keeps leading under its name now.
 - **Chefs.** A head or sous chef keeps the grouped chef view on any screen.
 - **The screen's rules are unchanged.** It still needs a PIN, locks after 10 idle minutes and at 04:00, and each tick asks who did it.
+
+## Every section packs down (1 December 2026)
+
+Head chef, after the Night close walk-through on the live book ([decision](head-chef-decisions.md)).
+
+- **A fourth numbered list.** Fryers, salads and dessert has its own Pack down: steps whose template starts `pd-fry-` (`packSection()`), tied to the section of its `sc-fry-` jobs like the other three. Repeat tasks names it beside the others only where its steps exist. The built-in lists are unchanged: Leichhardt's steps were written into its book from the head chef's roster.
+- **Nightly is Pack down, coming round is Cleaning.** In Night close a station's Pack down is its numbered steps and every nightly job saved to its section; its Cleaning is the section's weekly and monthly jobs (`closeLists()`, by `rhythm()`). So Pass, Prep and any other section with nightly jobs packs down too. The Cleaning page by day is unchanged.
+- **Floors.** The floor job stays last, after every section's shelving. When a chef gives it a section, that station's Pack down ends with it.
+- **Link safety.** A station with no numbered list of its own still waits on a numbered list with no section link ("Pack down needs a section link"), even when it has nightly jobs: the book cannot tell whose list that is.
+- **Jobs recorded several times a day** (after each service, after prep and service, after use, food covering) are never counted as done, so a section that owns one could never finish its close. Leichhardt made its four once a night at the owning section's pack down instead (option A).
+- **Reads.** No new query or listener. Each new job is one more task document on every Cleaning open; ended revisions are not read (`cleaningLoad()` reads only jobs still in force).
+- `tests/night-close-sections.test.js`.
 
 ## Completion and accountability
 
