@@ -10,7 +10,7 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { R, ok } = L.results();
 const key = p => ['kitchens', L.PIN].concat(p).join('/');
 const at = s => Date.parse(s + '+10:00');
-const XMAS = at('2026-12-25T14:00:00'), NYE = at('2026-12-31T14:00:00'), PLAIN = at('2026-12-28T14:00:00'), BOXING_LATE = at('2026-12-26T23:59:30');
+const XMAS = at('2026-12-25T14:00:00'), NYE = at('2026-12-31T14:00:00'), PLAIN = at('2026-12-28T14:00:00'), BOXING_LATE = at('2026-12-26T23:59:30'), DEC13 = at('2026-12-13T09:00:00'), DEC12 = at('2026-12-12T23:59:00'), DEC23 = at('2026-12-23T23:59:30');
 const realErrors = p => p.errors.filter(e => !/Failed to load resource/.test(e));
 const st = p => p.evaluate(() => window.LK_MASCOT ? window.LK_MASCOT.state() : null);
 const stillSt = p => p.evaluate(() => window.LK_MASCOT && window.LK_MASCOT.stillState ? window.LK_MASCOT.stillState() : null);
@@ -129,6 +129,49 @@ function artCheck() {
     await L.waitFor(p, () => { const s = window.LK_MASCOT && window.LK_MASCOT.stillState && window.LK_MASCOT.stillState(); return !!s && s.rest === 'rest'; }, null, 6000);
     const d = await diff(p, '.mascot-still', 'welcome-still.png');
     ok((await stillSt(p)) && d.n === 0, 'Christmas Day, every line ticked: the plain Welcome pose: ' + JSON.stringify(d));
+  });
+
+  // Santa hats on the KB mark and the chef hat in the top bar (head chef, 1 Dec 2026): the mascot's days and rule.
+  const bar = () => p.evaluate(() => ({ mark: !!document.querySelector('.wtop .rb-mark .kb-santa-mark'), chef: !!document.querySelector('.wtop-who > svg.kb-santa-chef'), who: !!document.querySelector('.wtop-who[data-who="menu"]'), label: (document.querySelector('.wtop-who') || {}).getAttribute ? document.querySelector('.wtop-who').getAttribute('aria-label') : '' }));
+  await step('top bar: Santa hats on the logo and the chef hat, on every page, only on his days', async () => {
+    await open({ clock: XMAS });
+    let t = await bar();
+    ok(t.mark && t.chef && t.who, 'Christmas Day, Home: the KB mark and the chef hat button wear Santa hats: ' + JSON.stringify(t));
+    ok(/Signed in as .*menu and Settings/.test(t.label), 'the button keeps its name: ' + t.label);
+    await p.evaluate(() => { location.hash = '#/prep'; }); await L.settle(p, 500);
+    t = await bar(); ok(t.mark && t.chef, 'Prep keeps them too: ' + JSON.stringify(t));
+    await p.evaluate(() => window.KB_SEASONAL.configure({ selection: 'off' })); await p.clock.runFor(400); await L.settle(p, 300);
+    t = await bar(); ok(!t.mark && !t.chef && t.who, 'celebrations Off takes both off where they are: ' + JSON.stringify(t));
+    await p.evaluate(() => window.KB_SEASONAL.configure({ selection: 'auto' })); await p.clock.runFor(400); await L.settle(p, 300);
+    t = await bar(); ok(t.mark && t.chef, 'and On puts them back: ' + JSON.stringify(t));
+    await p.context().close();
+    await open({ clock: PLAIN }); t = await bar();
+    ok(!t.mark && !t.chef && t.who, '28 December: the plain mark and chef hat: ' + JSON.stringify(t));
+    await p.context().close();
+    await open({ clock: NYE }); t = await bar();
+    ok(!t.mark && !t.chef, 'New Year’s Eve: the party cone is the mascot’s only; the top bar stays plain: ' + JSON.stringify(t));
+    await p.context().close();
+    await open({ clock: BOXING_LATE }); t = await bar();
+    ok(t.mark && t.chef, 'Boxing Day 23:59: still on: ' + JSON.stringify(t));
+    await p.clock.runFor(90000); await L.settle(p, 400); t = await bar();
+    ok(!t.mark && !t.chef, 'after Queensland midnight both are off where they stand: ' + JSON.stringify(t));
+  });
+
+  await step('the Christmas countdown: Santa hats from 13 December, the mascot and the top bar together', async () => {
+    await open({ clock: DEC13 }); await restNow();
+    let s = await st(p), t = await bar();
+    ok(s.hat === 'santa' && t.mark && t.chef, '13 December: the mascot, the mark and the chef hat all wear Santa hats: ' + JSON.stringify([s.hat, t]));
+    const d = await diff(p, '.mascot', 'welcome-still.png');
+    ok(d.n > 150 && d.low < 100, 'his hat is on his head at rest: ' + JSON.stringify(d));
+    await p.evaluate(() => window.KB_SEASONAL.configure({ selection: 'off' })); await p.clock.runFor(400); await L.settle(p, 300);
+    s = await st(p); t = await bar(); ok(s.hat === '' && !t.mark && !t.chef, 'Off takes all three off: ' + JSON.stringify([s.hat, t]));
+    await p.context().close();
+    await open({ clock: DEC12 }); s = await st(p); t = await bar();
+    ok(s.hat === '' && !t.mark && !t.chef, '12 December: none: ' + JSON.stringify([s.hat, t]));
+    await p.context().close();
+    await open({ clock: DEC23 }); s = await st(p); ok(s.hat === 'santa', '23 December 23:59: on: ' + s.hat);
+    await p.clock.runFor(90000); await L.settle(p, 400); s = await st(p); t = await bar();
+    ok(s.hat === 'santa' && t.mark && t.chef, 'after midnight Christmas Eve carries on: ' + JSON.stringify([s.hat, t]));
   });
 
   await b.close();

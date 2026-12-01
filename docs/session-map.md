@@ -8,6 +8,10 @@ The head chef's protein order workbook fills Sales links: Import portion map in 
 
 Files: `js/supplier-portion.js` (new, lazy: the import page, `create()` and `detect()`), `js/supplier-sales-report.js` (`openWorkbook()`, `portionMap()`, `?v=3`), `js/supplier-sales-core.js` (`portionSuggestions()`, `planPortionMap()`, `?v=3`), `js/suppliers.js` (the `portion` task, `openPortion()`, `saveSalesLinks()`, `detectPortion()`, the Sales links button, `?v=38`), `js/app.js` (the `portion` upload route), `css/app.css` (`.su-attn`, `.su-warn`, `.su-portion-*`). Tests: `tests/supplier-portion.test.js` (new, with `tests/xlsx-fixture.js`), `tests/supplier-module-version.test.js`.
 
+## Santa hats on the logo and chef hat, 1 December 2026
+
+From 13 December to Boxing Day (the countdown's last 12 days, then the three days) the mascot wears the Santa hat and the top bar's KB mark wears a Santa hat and the chef hat button is a Santa hat, by the mascot's rule (`mascotHat() === 'santa'` in `js/app.js`). Changed: `js/app.js` (`SANTA_MARK`, `SANTA_CHEF`, `logoMark()`, `chefIcon()`, `santaPaint()` on `kb-seasonal-state`), `css/app.css` (end). Test: `tests/mascot-hats.test.js` (top bar step: Home and Prep, Off and On in place, plain day, New Year's Eve, Boxing Day midnight). Decision: `docs/head-chef-decisions.md`.
+
 ## Pings on a locked kitchen screen, and missed pings, 1 December 2026
 
 The head chef found shift pings for everyone were missed (the gaming room snacks) when nobody was signed in. Service council: round 1 Build 3 of 5, round 2 A 44, B 46, C 24; he chose the mix M. A shared screen he turns on in Settings reads the pings for everyone with its own listener (a new rule for a device with a `pingscreens` record) and shows them beside the sign-in while locked, with the ping sound once; a ping nobody read or put off on a device shows as one line with Got it for the next person in there. [Contract](locked-pings.md), [brief](locked-pings-options/brief.md).
