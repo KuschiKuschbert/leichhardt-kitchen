@@ -13,3 +13,5 @@ While a station screen's close is open it does not lock when left alone (head ch
 The owner’s [Night close switch](night-close-images/admin-switch.png) sits inside the dinner-time row.
 
 Approved from [the interactive council study](https://github.com/KuschiKuschbert/leichhardt-kitchen/pull/928). The station view was checked in Chrome at 390, 768, 1280 and 1920 px. [Phone view](night-close-images/orders-390.png) · [Desktop view](night-close-images/orders-1280.png).
+
+Polish (1 Dec 2026, CSS only, no layout or word changes): `#night-guide` wears the notebook page's frame (work edge, 10 px corners, shadow) and sets `--rule`, which was undefined there, so the job rows and the step column now draw their dividers. Rows are 56 px, Next is full width on a phone, and Finish, Checked and Open a book share one gutter under one rule. From 1100 px the work column's divider runs the full height and the right column lines up under the step names.
