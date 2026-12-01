@@ -423,7 +423,7 @@
       if (st.checked) return st.total ? 'Done' : 'Nothing due';
       var label = st.label || '', m = /^(\d+) of (\d+) done$/.exec(label);
       if (m) return Number(m[2]) - Number(m[1]) + ' left';
-      if (label === 'Awaiting Pass check') return 'Pass check due';
+      if (label === 'Awaiting Pass check') return 'Pass check';
       if (/^(Not sent|Refused, try again|Unable to complete)$/.test(label)) return label;
       if (/section link/.test(label)) return 'Needs a link';
       if (/ended|closed/i.test(label)) return 'Day ended';
@@ -442,7 +442,7 @@
     return book.lines.length ? book.lines.length + ' to check' : 'Not reviewed';
   }
   function holdClass(word) {
-    return /^(Refused|Unable|Could not|Day ended)/.test(word) ? 'is-bad' : /^(Not sent|Pass check due|Needs a link)/.test(word) ? 'is-warn' : '';
+    return /^(Refused|Unable|Could not|Day ended)/.test(word) ? 'is-bad' : /^(Not sent|Pass check|Needs a link)/.test(word) ? 'is-warn' : '';
   }
   // a review step: its entries, one mark that says what it means, and the add button that opens this section's book
   function reviewHTML(k) {

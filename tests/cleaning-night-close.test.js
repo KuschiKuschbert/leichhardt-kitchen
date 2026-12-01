@@ -51,7 +51,7 @@ function run(taskId, kind, status) {
     await p.evaluate(({recordKey, value}) => __fake.write(recordKey, value), { recordKey, value: run('pd-grill-01', 'close', 'awaiting') });
     await p.click('[data-night-action="refresh"]');
     await L.waitFor(p, () => /Awaiting Pass check/.test(document.querySelector('[data-night-book]')?.textContent));
-    ok(await p.locator('[data-night-step="0"] small').textContent() === 'Pass check due', 'Check again updates the mounted job and the step\'s words together when another cook changes its status');
+    ok(await p.locator('[data-night-step="0"] small').textContent() === 'Pass check', 'Check again updates the mounted job and the step\'s words together when another cook changes its status');
     await p.click('[data-night-step="1"]');
     const quick = p.locator('[data-cln="flow-quick"][data-id="sc-grill-01"]');
     await quick.click();
@@ -66,7 +66,7 @@ function run(taskId, kind, status) {
     await L.waitFor(p, () => !LK_PREP.unsent() && !document.querySelector('#cln-worker-sheet') &&
       Object.values(__fake.dump()).some(r => r.task === 'sc-grill-01' && r.done));
     await L.waitFor(p, () => document.querySelector('[data-night-step="1"] small')?.textContent === 'Done');
-    ok(await p.locator('[data-night-step="0"] small').textContent() === 'Pass check due', 'Only the acknowledged Cleaning step advances');
+    ok(await p.locator('[data-night-step="0"] small').textContent() === 'Pass check', 'Only the acknowledged Cleaning step advances');
     await p.click('[data-night-action="books"]');
     await p.click('[data-night-action="book"][data-book="cleaning"]');
     await p.click('[data-cln="tick"][data-id="shared-bench"]');

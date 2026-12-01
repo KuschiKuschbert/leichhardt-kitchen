@@ -6894,13 +6894,13 @@ html:has(.tm-focus-page) {
 .nc-tabs button { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: .1rem; min-height: calc(5rem + 3px); padding: .3rem 2px; color: var(--ink); background: transparent; border: 0; border-bottom: 3px solid transparent; font: 700 1rem/1.15 var(--display); text-align: center; cursor: pointer; }
 .nc-tabs button > span { overflow-wrap: normal; word-break: normal; }
 /* five whole names on the narrowest phones at ordinary text (a 360 px tab is about 64 px; Cleaning needs 68 px at 1rem) */
-@media (max-width: 399px) { .nc-tabs button > span { font-size: .875rem; } }
+@media (max-width: 399px) { .nc-tabs button > span { font-size: .875rem; } .nc-tabs small { font-size: .75rem; } }
 .nc-tabs button[aria-current=step] { border-color: var(--accent); background: var(--surface-paper); }
 .nc-tabs small { display: block; font: 400 .8rem/1.2 var(--body); }
-.nc-tabs small.is-bad { color: var(--bad-ink); font-weight: 700; }
+.nc-tabs small.is-bad { color: var(--bad-ink); }
 .nc-tabs small.is-warn { color: var(--small-ink); }
-/* room for the name and two lines of state at any text size (the tab says Pass check due; the row says Awaiting Pass
-   check), so a state change never moves the rows; with Large or
+/* room for the name and two lines of state at any text size and in a fallback font (the tab says Pass check, the row
+   Awaiting Pass check; plain weight in the phone tabs, colour and words carry the state), so a state change never moves the rows; with Large or
    Extra large text on a phone the names stay whole in two rows (three, then two) */
 @media (max-width: 599px) { html:is([data-text="large"], [data-text="xlarge"]) .nc-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .nc-work { padding: .1rem 1rem .6rem; }
@@ -6928,6 +6928,7 @@ html:has(.tm-focus-page) {
   #night-guide > .nc-tabs { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; align-items: stretch; padding: .6rem 1rem 0; background: none; }
   #night-guide > .nc-tabs button { flex-direction: row; justify-content: space-between; gap: .6rem; min-height: 56px; padding: .3rem .6rem; text-align: left; border-bottom: 1px solid var(--rule); border-left: 4px solid transparent; font-size: 1.25rem; }
   #night-guide > .nc-tabs small { font-size: 1rem; text-align: right; }
+  #night-guide > .nc-tabs small.is-bad { font-weight: 700; }
   #night-guide > .nc-tabs button[aria-current=step] { border-bottom-color: var(--rule); border-left-color: var(--accent); background: var(--surface-reference); }
   #night-guide > .nc-finish { grid-column: 2; grid-row: 3; padding: .6rem 1.6rem 0; }
   #night-guide > .nc-read { grid-column: 2; grid-row: 4; padding: .2rem 1.6rem; }

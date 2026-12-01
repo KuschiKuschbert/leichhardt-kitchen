@@ -63,7 +63,7 @@ async function who(p) {
     const strip = () => p.$eval('.nc-tabs', e => Math.round(e.getBoundingClientRect().height));
     const stripBefore = await strip();
     const words = await p.evaluate(() => { const strip = document.querySelector('.nc-tabs'), smalls = [...strip.querySelectorAll('small')], keep = smalls.map(s => [s.textContent, s.className]), h0 = strip.getBoundingClientRect().height, grew = [];
-      [['Refused, try again', 'is-bad'], ['Unable to complete', 'is-bad'], ['Pass check due', 'is-warn'], ['Could not check', 'is-bad'], ['Needs a link', 'is-warn'], ['Not reviewed', ''], ['Nothing due', ''], ['Not sent', 'is-warn'], ['2 left', ''], ['Done', '']].forEach(([w, c]) => {
+      [['Refused, try again', 'is-bad'], ['Unable to complete', 'is-bad'], ['Pass check', 'is-warn'], ['Could not check', 'is-bad'], ['Needs a link', 'is-warn'], ['Not reviewed', ''], ['Nothing due', ''], ['Not sent', 'is-warn'], ['2 left', ''], ['Done', '']].forEach(([w, c]) => {
         smalls.forEach(s => { s.textContent = w; s.className = c; }); if (Math.abs(strip.getBoundingClientRect().height - h0) > 1) grew.push(w); });
       smalls.forEach((s, i) => { s.textContent = keep[i][0]; s.className = keep[i][1]; }); return grew; });
     ok(!words.length, 'no state word makes the steps taller at ordinary text (' + words.join(', ') + ')');
@@ -115,18 +115,28 @@ async function who(p) {
     ok(!xl.over && !xl.cut.length, 'Extra large text at 390 px: every step name fits its tab, no sideways scroll (' + xl.cut.join(', ') + ')');
     // every state word the steps can show, in its colour: the strip keeps one height at Extra large text too
     const steady = await p.evaluate(() => { const strip = document.querySelector('.nc-tabs'), smalls = [...strip.querySelectorAll('small')], h0 = strip.getBoundingClientRect().height, grew = [];
-      [['Refused, try again', 'is-bad'], ['Unable to complete', 'is-bad'], ['Pass check due', 'is-warn'], ['Not sent', 'is-warn'], ['2 left', ''], ['Done', ''], ['Could not check', 'is-bad'], ['Needs a link', 'is-warn'], ['Not reviewed', ''], ['Nothing due', '']].forEach(([w, c]) => {
+      [['Refused, try again', 'is-bad'], ['Unable to complete', 'is-bad'], ['Pass check', 'is-warn'], ['Not sent', 'is-warn'], ['2 left', ''], ['Done', ''], ['Could not check', 'is-bad'], ['Needs a link', 'is-warn'], ['Not reviewed', ''], ['Nothing due', '']].forEach(([w, c]) => {
         smalls.forEach(s => { s.textContent = w; s.className = c; }); if (Math.abs(strip.getBoundingClientRect().height - h0) > 1) grew.push(w); });
       return grew; });
     ok(!steady.length, 'Extra large text: no state word makes the steps taller (' + steady.join(', ') + ')');
     await p.context().close();
 
     // ---- the narrowest phones at ordinary text: five whole names ----
-    for (const width of [360, 375]) {
+    for (const width of [360, 375, 390]) {
       p = await station(b, width);
       const narrow = await p.evaluate(() => ({ over: document.documentElement.scrollWidth > innerWidth,
         cut: [...document.querySelectorAll('.nc-tabs button')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.firstElementChild.textContent) }));
       ok(!narrow.over && !narrow.cut.length, width + ' px: every step name fits its tab (' + narrow.cut.join(', ') + ')');
+      // a phone that cannot fetch the book's font draws the steps in its own (the click-test machines use DejaVu Sans):
+      // from 375 px every state word still fits two lines, so the strip keeps one height. At 360 px DejaVu Sans wraps the
+      // names themselves ("Pack down"), so a later state can add a line once; the book's fonts fit (docs/night-close.md).
+      const fallback = width < 375 ? [] : await p.evaluate(() => { const st = document.createElement('style'); st.textContent = '.nc-tabs, .nc-tabs * { font-family: "DejaVu Sans", sans-serif !important; }'; document.head.appendChild(st);
+        const strip = document.querySelector('.nc-tabs'), smalls = [...strip.querySelectorAll('small')], grew = [];
+        smalls.forEach(x => { x.textContent = 'Done'; x.className = ''; }); const h0 = strip.getBoundingClientRect().height;
+        [['Refused, try again', 'is-bad'], ['Unable to complete', 'is-bad'], ['Pass check', 'is-warn'], ['Could not check', 'is-bad'], ['Needs a link', 'is-warn'], ['Not reviewed', ''], ['Nothing due', ''], ['Not started', ''], ['2 to check', '']].forEach(([w, c]) => {
+          smalls.forEach(x => { x.textContent = w; x.className = c; }); if (Math.abs(strip.getBoundingClientRect().height - h0) > 1) grew.push(w); });
+        return grew; });
+      if (width >= 375) ok(!fallback.length, width + ' px in a fallback font: no state word makes the steps taller (' + fallback.join(', ') + ')');
       await p.context().close();
     }
 
