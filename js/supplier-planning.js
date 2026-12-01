@@ -59,7 +59,7 @@
       var latest = B.sales(), mismatch = !!currentWeek && !currentMatches;
       var count = weeks.length, dated = weeks.filter(function (w) { return w.days.length; }).length;
       var text = count ? count + ' planning week' + (count === 1 ? '' : 's') + ' · ' + dated + ' with trading dates.' : 'No planning weeks saved yet.';
-      var html = '<p class="hint">' + esc(text) + '</p>';
+      var html = '<p class="hint">' + esc(text) + (!count && !B.edit() ? ' The head chef adds the week in Sales links.' : '') + '</p>';
       if (preview) return html + '<p class="hint">Saving includes this report in the planning history.</p>';
       if (mismatch) html += '<p class="su-error">The current sales report has been corrected. Update its planning week to use suggestions.</p>';
       if (latest && latest.report && (!currentWeek || mismatch) && B.edit()) {
