@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Your season: staff recap design, 1 December 2026
+
+A Spotify Wrapped style thank you for each cook, designed through the service council (round 1 Build smaller; round 2 C 49.5, A 44.5, B 35; a texture round with the still blend). Chosen: a quiet offer on Home opens a full-screen story of seven panels (the kitchen's season, the dish we made most, our biggest night, your dish, new to you, new sections, the head chef's line), saved in the chef hat menu until 7 May. Not built yet.
+
+Files: `docs/staff-recap-options/` (proposal, brief, previews and shots), `docs/head-chef-decisions.md`. Notes and previews only, no tests.
+
 ## Council UI and UX designer, 1 December 2026
 
 The council's UX and interaction designer became a UI and UX designer: flow and a rich, calm, simple look, judged against the design reference apps. Depth is allowed and rare. The screen designer measures contrast with any shadow or gradient in place.
