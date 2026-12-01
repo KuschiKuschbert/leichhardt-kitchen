@@ -42,17 +42,21 @@ const fsKey = p => ['kitchens', L.PIN].concat(p).join('/');
     // ---- a recipe opened from the list fades in; Back stays still ----
     p = await L.open(b, '#/recipes', { width: 390, wait: 1500 });
     await L.waitFor(p, () => !!document.querySelector('a.dish[href^="#/r/"], a.tile[href^="#/r/"]'), null, 6000);
+    const watchFade = () => p.evaluate(() => { window.__faded = false; const t0 = performance.now(), go = () => { if (document.querySelector('#app .lk-fade-in')) __faded = true; if (performance.now() - t0 < 600) requestAnimationFrame(go); }; requestAnimationFrame(go); });
+    const sawFade = async () => { await L.settle(p, 650); return p.evaluate(() => __faded); };
+    await watchFade();
     await p.click('a.dish[href^="#/r/"], a.tile[href^="#/r/"]');
     await L.waitFor(p, () => /^#\/r\//.test(location.hash));
-    const faded = await p.evaluate(() => !!document.querySelector('#app .lk-fade-in'));
-    ok(faded, 'recipe: a recipe opened from the list fades in');
+    ok(await sawFade(), 'recipe: a recipe opened from the list fades in');
     await L.settle(p, 400);
-    await p.goBack(); await L.waitFor(p, () => location.hash === '#/recipes'); await L.settle(p, 50);
-    ok(!(await p.$('#app .lk-fade-in')), 'recipe: Back stays still');
+    await watchFade();
+    await p.goBack(); await L.waitFor(p, () => location.hash === '#/recipes');
+    ok(!(await sawFade()), 'recipe: Back stays still');
     await p.emulateMedia({ reducedMotion: 'reduce' });
+    await watchFade();
     await p.click('a.dish[href^="#/r/"], a.tile[href^="#/r/"]');
     await L.waitFor(p, () => /^#\/r\//.test(location.hash));
-    ok(!(await p.$('#app .lk-fade-in')), 'recipe: with reduced motion it opens still');
+    ok(!(await sawFade()), 'recipe: with reduced motion it opens still');
     ok(p.errors.length === 0, 'recipe: no page errors ' + p.errors.join(' | '));
     await p.context().close();
 
