@@ -6917,7 +6917,7 @@ html:has(.tm-focus-page) {
 /* the button on the charcoal bar keeps its own ink: it took the bar's paper-coloured text on a paper button (1.0:1, 1 Dec 2026) */
 .nc-return .btn { color: var(--ink); }
 .nc-cue { background: var(--surface-reference); border-left: 4px solid var(--accent); }
-/* a row whose save the book turned down says so, in the failure ink (the day page and Night close alike) */
+/* a row whose save did not go through (refused, or no signal) says so, in the failure ink (the day page and Night close alike) */
 .cln-row.is-refused .nb-meta { color: var(--bad-ink); font-weight: 700; }
 @media (min-width: 1100px) {
   .page:has(#night-guide .nc-head) { max-width: 1880px; }

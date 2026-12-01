@@ -130,7 +130,7 @@ async function who(p) {
       await p.context().close();
     }
 
-    // ---- a mark the book turns down says so by its button, and Check again clears it ----
+    // ---- a mark that does not go through says so by its button, and Check again clears it ----
     p = await station(b, 390);
     await p.click('[data-night-step="2"]');
     await L.waitFor(p, () => !!document.querySelector('[data-night-book] [data-night-action="review"]'));

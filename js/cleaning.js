@@ -306,7 +306,8 @@
       .filter(function (s) { return s.pack.length || s.clean.length; });
   }
   function lineToggle(key) { return [].filter.call(M.root ? M.root.querySelectorAll('[data-cln="line"]') : [], function (b) { return b.getAttribute('data-group') === key; })[0] || null; }
-  /* A save the book turned down for this phone's recorder, while its error still shows (Night close, the council's mix,
+  /* A save that did not go through for this phone's recorder (refused, or no signal: cleaning saves are transactions),
+     while its error still shows (Night close, the council's mix,
      1 Dec 2026): never a check the phone made itself (Finish every required check, Write why). One rule for the day
      page's lines, its rows and Night close's steps. */
   function refusedHere(task, day) {
