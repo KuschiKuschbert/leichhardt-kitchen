@@ -78,6 +78,24 @@ Grouped by page, so the phones update as few times as possible (every merge that
 4. **Functions:** F5, F7 (trip edge), F8 (the band's minus and the service view's names).
 5. **Older touch targets:** F8 (Prep and Suppliers). F9 withdrawn.
 
+## Second pass: the pages and sheets the first pass left out (30 Nov 2026)
+
+Head chef, 30 November 2026: yes to a second pass. Nine more surfaces at the same five sizes, 45 views, in the book's real fonts: Print cards, the Transfers log sheet, the Your day sheet, the Pings sheet, Minutes, a lazy page's loading card (Suppliers, its script held back like a slow line), Reports with its Export menu open, Delivery received and the drawing studio. `SET=2 node docs/device-coverage/step5/shots.cjs`; pictures here as `pass2-*.png`, measurements in [`metrics-pass2.json`](metrics-pass2.json).
+
+**Good news:** no sideways scroll, no page errors, nothing past the right edge and no text under WCAG AA in any of the 45 views. The Transfers log sheet, the Your day and Pings sheets, the loading card, Reports, Delivery received and the drawing studio match the shared patterns.
+
+**P1. Print cards and the recipe editor open with an orange box round their title.** Reproduced at 390, 1280 and 1920 (`pass2-print-cards-1280.png`). The same cause as F1: each page moves focus to its title (`#rtitle`) so a screen reader says where it is, and these two titles do not turn the ring off. A check of 26 pages found only these two, and night close (F1, fixed in #941). Fix: one rule, `#rtitle:focus { outline: none; }`, for every page title, so no new page can show it again; it would also cover night close.
+
+**P2. Print cards on a laptop or a section screen: the list and its bar do not line up.** Seen at 1280 and 1920 (`pass2-print-cards-1280.png`). The list is 736 px wide on the left of the page (40 to 776 px at 1280), while the paper sizes and Print button under it are centred on the screen (272 to 1008 px). Fix: the bar's buttons over the list, or the list centred like the bar.
+
+**P3. Close looks different on two sheets of the same kind.** Seen at 390 (`pass2-your-day-sheet-390.png`, `pass2-pings-sheet-390.png`). On the Your day sheet the only button, Close, is the orange main button; on the Pings sheet it is the plain outline. The design patterns make Close the plain outline and keep orange for the main action ([design-patterns.md](../../design-patterns.md), The main button). Quick check: Your day's Close as the outline.
+
+**P4. Small, older:** the drawing studio's Fit button is 46 x 40 px. ("Go to delivery records" measured 20 px tall, but already takes a 44 px tap through an invisible area: not a fault.)
+
+**Chosen and built (head chef, 30 Nov 2026):** all four, in one pull request: one rule for every page title (P1), Print cards' column centred under its bar (P2), Your day's Close as the plain outline (P3), the studio's Fit at 44 px (P4). `tests/step5-pass2.test.js`: 10 of its 15 checks fail on the old code.
+
+**Checked and not a fault:** the drawing studio covers the top bar on purpose (a full-screen studio with its own Close); Reports' Export button is ink while its menu is open, as an open fold is; Reports' "Insights" heading measured as cut is the hidden copy for screen readers.
+
 ## How it was made
 
 `node docs/device-coverage/step5/shots.cjs` from the repo root, with the click tests' packages installed (`NODE_PATH=tests/node_modules`, and `CHROME=` as for the click tests in a cloud session). It writes 125 pictures and `metrics.json` to `step5/shots/` (kept out of git). The pictures named above are copied into this folder. [`metrics.json`](metrics.json) here is the trimmed result: for each view its address, page errors, sideways scroll, text cut off, parts past the right edge, small touch targets and low contrast. The top bar numbers in F2 came from a separate probe at 1100 to 1536 px, run twice, in the fallback font and in Barlow. `FONTS=fallback` draws the pictures the way the click tests do.

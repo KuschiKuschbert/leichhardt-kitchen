@@ -19588,12 +19588,12 @@ if (list.length) sg('oreg', 's');
       '<header class="nt-head"><span class="nt-eb">' + esc(p.name) + '</span><h2 class="nt-h" id="tm-dh">Your day</h2><span class="nt-date">' + esc(parseYmd(dayNow()).toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' })) + '. ' +
       (changed ? '<b class="tm-changed">Changed ' + esc(clock(tm.rec.upd)) + ' by ' + esc(by) + '</b>' : 'Set by ' + esc(by) + ' at ' + esc(clock(tm.rec.upd))) + '</span></header>' +
       '<div class="nt-body"><ul class="tm-dayl">' + rows + '</ul>' + (off.length ? '<p class="tm-off"><b>On break now:</b> ' + esc(off.join('; ')) + '.</p>' : '') + '</div>' +
-      '<footer class="nt-foot"><button type="button" class="nt-got" data-tm="close">Close</button></footer></div></section>';
+      '<footer class="nt-foot"><button type="button" class="nt-later" data-tm="close">Close</button></footer></div></section>';   // Close is the plain outline, as on the Pings sheet (step 5, P3)
     document.body.appendChild(el); tmPop = el;
     ovPush('tmday', function () { tmDayClose(true); });
     document.documentElement.classList.add('tm-open');
     tmSeenSet(p.id); tmPaint();
-    var f = el.querySelector('.nt-got'); if (f) f.focus({ preventScroll: true });
+    var f = el.querySelector('.nt-later'); if (f) f.focus({ preventScroll: true });
   }
   function tmDayClose(noBack) {
     if (!tmPop) return;

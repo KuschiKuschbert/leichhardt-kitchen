@@ -3,7 +3,7 @@
    Safety, To come), so a grey printer loses nothing. */
 
 /* ---------- the page ---------- */
-.rcp-page { padding-bottom: 13rem; }
+.rcp-page { padding-bottom: 13rem; margin-inline: auto; }   /* centred like its bar below, so the list and the Print button line up on a wide screen (step 5, P2) */
 .rcp-ticked { margin: 0.4rem 0 0.6rem; font-weight: 600; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; min-height: 44px; }
 .rcp-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .rcp-row { display: flex; align-items: center; gap: 0.7rem; width: 100%; min-height: 52px; padding: 0.3rem 0.2rem; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }

@@ -128,6 +128,19 @@ const SURFACES = [
   ['admin-people', '#/admin', { admin: true, who: '', extra: kitchen() }, adminTab('people')],
   ['recipe', '#/r/laksa', { who: 'ann' }]
 ];
+// The second pass (head chef, 30 Nov 2026): the pages and sheets the first pass did not picture. SET=2 runs these.
+const SURFACES2 = [
+  ['print-cards', '#/manage/print/burger', { who: 'sam' }],
+  ['transfers-log-sheet', '#/transfers', { who: 'ann' }, async p => { await tapIf(p, '[data-p="tr-log"]'); }],
+  ['your-day-sheet', '#/prep', { who: 'ann', extra: kitchen() }, async p => { await tapIf(p, '[data-tm="day"]'); }],
+  ['pings-sheet', '#/prep', { who: 'ann' }, async p => { await tapIf(p, '[data-note="open"]'); }],
+  ['minutes', '#/minutes', { who: 'ann' }],
+  // a lazy page's loading card: the Suppliers script never answers, like a slow line
+  ['loading-card', '#/suppliers', { who: 'bo', extra: F.fixture(), hold: 'js/suppliers\\.js' }],
+  ['reports-export', '#/admin', { admin: true, who: '', extra: kitchen() }, async p => { await L.adminTab(p, 'insights'); await L.settle(p, 500); await tapIf(p, '.a-export > summary'); }],
+  ['deliveries', '#/deliveries', {}],
+  ['drawing-studio', '#/manage/draw/new/burger/plate', { who: 'ann', extra: kitchen() }]
+];
 const SIZES = [[390, 844, true, '390'], [768, 1024, true, '768'], [1280, 900, false, '1280'], [1920, 1008, true, '1920t'], [1920, 1008, false, '1920m']];
 
 // Runs in the page. Returns the findings for this view.
@@ -179,7 +192,7 @@ function measure(touch) {
   const base = 'http://127.0.0.1:' + port + '/', b = await L.start(), all = {};
   const only = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
   await Promise.all(SIZES.map(async ([w, h, touch, label]) => {
-    for (const [name, hash, o, after] of SURFACES) {
+    for (const [name, hash, o, after] of (process.env.SET === '2' ? SURFACES2 : SURFACES)) {
       if (only && !only.test(name)) continue;
       let p;
       try {

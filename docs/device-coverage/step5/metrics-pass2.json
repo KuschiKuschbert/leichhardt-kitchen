@@ -1,0 +1,102 @@
+{
+ "transfers-log-sheet@1920t": {
+  "hash": "#/transfers",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
+  "off": [],
+  "small": [],
+  "contrast": []
+ },
+ "transfers-log-sheet@1280": {
+  "hash": "#/transfers",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
+  "off": [],
+  "small": [],
+  "contrast": []
+ },
+ "transfers-log-sheet@768": {
+  "hash": "#/transfers",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
+  "off": [],
+  "small": [],
+  "contrast": []
+ },
+ "transfers-log-sheet@390": {
+  "hash": "#/transfers",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
+  "off": [],
+  "small": [],
+  "contrast": []
+ },
+ "transfers-log-sheet@1920m": {
+  "hash": "#/transfers",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
+  "off": [],
+  "small": [],
+  "contrast": []
+ },
+ "minutes@1920t": {
+  "hash": "#/minutes",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
+  "off": [],
+  "small": [],
+  "contrast": []
+ },
+ "minutes@1280": {
+  "hash": "#/minutes",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
+  "off": [],
+  "small": [],
+  "contrast": []
+ },
+ "minutes@768": {
+  "hash": "#/minutes",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
+  "off": [],
+  "small": [],
+  "contrast": []
+ },
+ "minutes@390": {
+  "hash": "#/minutes",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
+  "off": [],
+  "small": [],
+  "contrast": []
+ },
+ "minutes@1920m": {
+  "hash": "#/minutes",
+  "fonts": 5,
+  "overflow": false,
+  "errors": 0,
+  "clip": [],
+  "off": [],
+  "small": [],
+  "contrast": []
+ }
+}
