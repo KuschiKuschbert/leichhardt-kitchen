@@ -123,6 +123,8 @@ jobs:
       - name: Check the rules on the Firestore emulator
         working-directory: tests/rules
         run: npm ci --no-audit --no-fund && npm test
+      - name: Check the rules fit Google's compiled size limit
+        run: node scripts/rules-size.mjs
       - name: Check the nightly learning counts on the emulator
         working-directory: scripts
         run: npm ci --no-audit --no-fund && ../tests/rules/node_modules/.bin/firebase emulators:exec --only firestore --project demo-test "node emulator-check.mjs && node transfer-index-check.mjs && node waste-range-check.mjs && node delivery-backup-check.mjs && node backup-reuse-check.mjs && node analysis-check.mjs && node capabilities-bootstrap-check.mjs && node backup-crypto-check.mjs && node backup-recovery-check.mjs && node fn-sent-tidy-check.mjs && node season-recap-check.mjs && node function-order-receipts-check.mjs && node rules-publisher-check.cjs"

@@ -3,6 +3,12 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## Rules make room, 2 December 2026
+
+Google refuses rules that compile to more than 256,000 bytes; `main` was at about 255,900, so no new rule fitted. `request.resource.data` and `resource.data` are now `nd()` and `od()`, and text, number, time and changed-field checks are said once, outside the function cancellation path (which sits at Firestore's per-request limit and stays spelled out): about 225,700, roughly 30,200 bytes of room. Who may read or write what is unchanged. `scripts/rules-size.mjs` with `scripts/RulesSize.java` measures Google's size locally; Click tests fail from 250,000.
+
+Files: `firestore.rules`, `scripts/rules-size.mjs`, `scripts/RulesSize.java`, `.github/workflows/pr-tests.yml`, `docs/rules-publication.md`. Tests: the whole rules suite on the emulator, unchanged.
+
 ## Felt taps, round 2, 1 December 2026
 
 After the council's round 2 ([brief](felt-taps-options/brief.md)): the functions shelf flashes a newly arrived trip and washes a confirmed one green, a new to-do flashes, a guide's next step rises in, a page opened from a link inside a page fades in, the supplier minus and plus press. Files: `js/functions.js`, `js/prep.js`, `js/app.js`, `css/app.css`. Tests: `tests/felt-taps-2.test.js`, `tests/fn-confirm-hold.test.js`, `tests/design-patterns.test.js`.
@@ -627,6 +633,7 @@ Section prep standards, chosen 8 November 2026: `docs/prep-standards.md` records
 | `firestore.rules` | Rules template (see Never in this repo). A helper one collection uses lives inside its match block (14 Nov 2026). `PLATFORM_EMAIL` and `PLATFORM_ID` (19 Nov 2026): the platform owner at a venue, off at Leichhardt (`docs/venues.md`) |
 | `venues/<id>.json`, `venues/<id>/`, `scripts/venues.cjs`, `scripts/venue-site.cjs`, `scripts/venue-deploy.sh`, `scripts/venue-live-check.cjs`, `scripts/rules-compile-check.mjs`, `.github/workflows/venue-setup.yml` | The venues (19 Nov 2026): each its own project, address, environment and copy of the book; check, matrix and guard; a venue's copy, its publish to its own project and its live check; Set up a venue. Never loaded by the phones. `tests/venues.test.js`, `tests/rules/venues.test.mjs`, `docs/venues.md` |
 | `scripts/rules-weight.cjs`, `tests/rules-weight.test.js` | How heavy the rules are for Google's compile check (14 Nov 2026): fails on a top-level helper only one match block uses, an unused one, more than 110 top-level helpers or 200 KB. Plain node, in the Click tests. `docs/rules-publication.md` |
+| `scripts/rules-size.mjs`, `scripts/RulesSize.java` | Google's compiled size of `firestore.rules`, measured with the compiler inside the Firestore emulator (Click tests fail from 250,000; Google refuses from 256,000). `docs/rules-publication.md` |
 | `manifest.webmanifest`, `sw.js`, `icons/`, `icon.svg` | Installable app: manifest, service worker (saved shell generations), rope KB logo |
 | `qr.svg`, `qr.png`, `qr-sign.pdf` | QR code to open the book, and the A4 sign |
 | `README.md` | What the app does, for people and for the next session: the overview only, with the long parts in `docs/head-chef-decisions.md`, `docs/prep-book.md` and `docs/open-work.md`. Its earlier text, word for word: `docs/readme-history.md`; its Good to know: `docs/good-to-know.md` (1 Dec 2026) |
