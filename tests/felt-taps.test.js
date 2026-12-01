@@ -34,6 +34,7 @@ const programme = {
     await L.pLog(p); await L.settle(p, 100);
     const opened = await p.evaluate(() => __sheets);
     ok(opened.length && !opened[0].still && opened.every(x => !x.still), 'prep sheet: it enters when it opens, and a redraw while it opens carries the entrance on (' + JSON.stringify(opened) + ')');
+    await L.settle(p, 400);   // the entrance is over (0.18 s); an Add after it must not play it again
     await p.fill('#p-section', 'Sauce'); await p.fill('#p-text', 'Slice tomatoes'); await p.press('#p-text', 'Enter'); await L.settle(p, 200);
     ok(!!(await p.$('.p-sheet.ux-modal-still')), 'prep sheet: after an Add the page redrew it, and it keeps still (no second fade from nothing)');
     await L.tap(p, '.p-sheet .sheet-x[data-p="p-log-close"]'); await L.settle(p, 150);
@@ -62,10 +63,10 @@ const programme = {
 
     // ---- Orders: a new line flashes ----
     p = await L.open(b, '#/orders', { wait: 1500 });
-    await L.oLog(p);
+    await L.oLog(p); await L.settle(p, 400);
     await p.fill('#o-text', 'Butter'); await p.press('#o-text', 'Enter'); await L.settle(p, 300);
     const os = await p.evaluate(() => { const s = document.querySelector('.o-sheet'); return s && { still: s.classList.contains('ux-modal-still'), delay: s.style.animationDelay }; });
-    ok(os && (os.still || /^-\d+ms$/.test(os.delay)), 'orders sheet: after an Add it keeps still, or carries on an entrance still under way, never fades in again (' + JSON.stringify(os) + ')');
+    ok(os && os.still, 'orders sheet: after an Add it keeps still, never fades in again (' + JSON.stringify(os) + ')');
     await L.tap(p, '.o-sheet .sheet-x[data-p="o-log-close"]'); await L.settle(p, 300);
     f = await p.evaluate(() => { const r = [...document.querySelectorAll('.nb-row')].find(x => /^Butter/.test((x.querySelector('.nb-t') || {}).textContent || '')); return r && r.classList.contains('is-flash'); });
     ok(f, 'orders: the new line flashes once its sheet closes');
