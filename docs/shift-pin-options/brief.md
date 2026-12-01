@@ -84,6 +84,69 @@ There are no list lines to lose: the lock screen hides the work either way. Navi
 
 There are no new reads: the handoff hour lives in the kitchen config the book already listens to. There is one pass write per first PIN of a window, on ids that repeat, so they never pile up. The rules change is a looser one: publish before the client, then run the live Lock probe. Files: `js/prep.js` (the lock card, unlock, the pass), the admin Venue room, `firestore.rules`, `docs/device-sessions.md`, `docs/private-kitchen-access.md` and tests (25 test files touch the lock). Relearning: A is least, then B, then C.
 
-## Round 2 scoring
+## Round 2 scoring (seven reviewers, 1 Dec 2026, Preview schematics only)
 
-To come.
+| Reviewer | Ranking | Recommends |
+| --- | --- | --- |
+| Cook mid-service | C, A, B | A's logic laid out as C's board on wide screens |
+| Head chef | A, B, C | A, with C's sizing and a quiet new-shift line over today's PIN boxes |
+| Skeptic | A, B, C | A, with a quiet last-here mark and a loud "Working as" after the tap |
+| New starter | A, C, B | A, with "Chef · PIN", B's "Someone else?" words and a loud name after unlocking |
+| Keeper of the book | A, B, C | A: it reuses the lock card, the PIN boxes and Who are you? best |
+| Kitchen screen designer | A, C, B | A, with C's tile size on section screens and 16 px gaps |
+| UX designer | A, C, B | A blend, led by A: C's tile size from 1100 px, a quiet new-shift line, the PIN boxes kept for the last person |
+
+**A first, 6 of 7.** B's orange "Back in as Sam" is rejected by all seven: the loudest target is a guess, and a wet thumb records work under a mate. C's board of everyone is rejected by six: it reads as who is in the kitchen, does not fit a full roster at 390, puts every name on a bench screen, and its "This shift, no PIN" heading holds a chef with a PIN tag. Five called A and B cosmetic variants of one card; the skeptic called only C structural.
+
+**Disagreement:** the cook ranks C first for reading from the bench. Their blend (C's size, A's logic) is the one recommended below.
+
+### Mix of A, B and C
+
+| From | Part | Take or reject | Why | Principle |
+| --- | --- | --- | --- | --- |
+| A | Card, "Tap your name", window subline, equal names in fixed order, PIN boxes on the same card | Take | The least relearning. The hand learns where the name is | Linear, Headspace |
+| A | Loud orange "Pick your name" New shift card | Reject | Missing it costs one PIN, not a mistake. It made the last cook 6 taps | Loud is for a consequence |
+| B | Orange "Back in as Sam" | Reject (7 of 7) | It makes the wrong-name tap the easiest one | Duolingo: truthful taps |
+| B | "Someone else? Pick your name, then your PIN" | Take | Says what happens next in plain words | Headspace |
+| C | Tile size on wide screens | Take | About 286 x 88 px at 1920, readable from the bench | Flighty: now, at a glance |
+| C | Everyone else board, "Who's on?" | Reject (6 of 7) | Presence it cannot know, every name on show, does not fit at 390 | Things 3: tuck the rare case away |
+| New | "Working as Ann" after a name tap | Add | Every reviewer said nothing proves whose name you are under after the tap | Duolingo |
+
+**The mix (`?d=M`):**
+
+| Width | Lock | New shift | After a name tap |
+| --- | --- | --- | --- |
+| 390 | ![](M-lock-390.png) | ![](M-new-390.png) | ![](M-in-390.png) |
+| 768 | ![](M-lock-768.png) | ![](M-new-768.png) | ![](M-in-768.png) |
+| 1920 | ![](M-lock-1920.png) | ![](M-new-1920.png) | ![](M-in-1920.png) |
+
+Chef: [M-chef-390.png](M-chef-390.png).
+
+**Measured in the preview** (Preview, Playwright): name buttons are 152 x 56 px at 390, 123 x 56 at 768 and 286 x 88 at 1920. The gap is 16 px at every width. Nothing scrolls sideways.
+
+**Taps (Preview):** the last cook back after a lock: 4 to 1. Another cook on this shift: 6 to 1. A chef: 5. The last cook at a new shift: 4, as today (PIN boxes ready). Someone new to this screen: 6, as today.
+
+**Review status:** a lead synthesis of the seven reviews. It is not separately re-scored. The one new piece is the "Working as Ann" line: if it stays on screen, it costs Prep about one line at 390 (a band that never clears is a known miss). The proposal is to show it after a name tap and clear it at the first touch of work. That is Not evidenced and is the head chef's call.
+
+### Break-it findings (Risk, Not evidenced; to prove in the build)
+
+| Scenario | Expected | Repair or check |
+| --- | --- | --- |
+| Sam has unsent work offline; Ann taps her name | Sam's work still sends as Sam, and nothing is lost or sent as Ann | A name tap to another person runs the same handover path as Not me. Click test: A's queued write, then B's name tap |
+| Locked at 15:58, name tapped at 16:01; the setting moved mid-window; offline | The server decides from the config. A refused name drops to the PIN boxes with the new-shift words. Offline shows today's no-signal card, never a false "in" | Emulator: a pass ends at the window end, and a later time never revives one |
+| A person's PIN is reset, they are taken off the roster, or a chef role taps a name | Refused by the rules, not only on screen | About 8 emulator checks plus a row in `tests/rules/client-shapes.test.mjs` |
+| A wet thumb taps a mate's name | Possible by the head chef's choice (everyone this window) | The "Working as" line and Not Ann?. Watch it in the first week |
+
+### Contract fit
+
+- The 10-minute and 04:00 locks stay, chefs always type their PIN, and there is no pop-up over a list.
+- Orange stays for actions. Sage people surface for the working-as line. No red.
+- Contrast and focus are Not evidenced until the real app.
+- The rules loosen: publish them before the client, then run the live Lock probe.
+- `docs/device-sessions.md` and `docs/private-kitchen-access.md` change in the same pull request.
+
+### Recommendation
+
+**Recommend the mix: A's card and order + B's "Someone else?" words + C's tile size on wide screens + a "Working as" line after a name tap.** It wins because it keeps today's card (least to relearn and to retest), every cook on the shift gets back in with one tap, and the section screen reads from the bench. Main downside: equal names side by side still allow a wrong-name tap, which the head chef accepted. The working-as line is the guard.
+
+Handoff setting: the admin Venue room, Service and closing, "Shift change" (7 of 7). Sous chefs do not move it.

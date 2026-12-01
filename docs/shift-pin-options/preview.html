@@ -35,6 +35,11 @@ h1 { font-size: 26px; margin: 0 0 6px; } .sub { color: var(--soft); font-size: 1
 @media (min-width: 1500px) { .card:not(.board) { max-width: 560px; } .card:not(.board) .nm { min-height: 68px; font-size: 22px; } }
 .set { max-width: 720px; } .set .line { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid #ddd; padding: 12px 0; }
 .set select { min-height: 44px; font-family: inherit; font-weight: 700; font-size: 16px; padding: 0 10px; }
+.mixn { gap: 16px; margin-bottom: 8px; } .nm .tag { white-space: nowrap; }
+.as { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; background: var(--sage); color: var(--sage-ink); border: 1.5px solid var(--sage-ink); border-radius: 10px; padding: 10px 14px; font-size: 20px; margin-bottom: 14px; max-width: 1240px; }
+.as b { font-size: 26px; } .as .btn { margin-left: auto; }
+.mixlist { max-width: 1240px; } .ln { margin: 0; padding: 12px 0; border-top: 1px solid #ddd; font-size: 18px; }
+@media (min-width: 1100px) { .card.mix { max-width: 1240px; } .card.mix h1 { font-size: 34px; } .card.mix .sub { font-size: 18px; } .mixn { grid-template-columns: repeat(4, 1fr); } .card.mix .nm { min-height: 88px; font-size: 28px; } .card.mix .nm .tag { font-size: 15px; } }
 .crumb { font-size: 13px; color: var(--soft); margin-bottom: 6px; }
 </style>
 </head>
@@ -60,6 +65,15 @@ if (s === 'setting') {
     '<p class="sub">' + (shift.length ? 'Your name opens the book on this screen until 16:00. Chefs type their PIN.' : 'From 16:00 everyone types their PIN once. Then your name is enough until 04:00.') + '</p>' +
     (shift.length ? '<div class="lbl">On this shift</div><div class="names">' + shift.map(function (x) { return nm(x[0], x[1]); }).join('') + '</div>' : '') +
     '<div class="row"><button class="btn' + (shift.length ? '' : ' o') + '">' + (shift.length ? 'Not on the list' : 'Pick your name') + '</button></div></div>';
+} else if (d === 'M') {
+  // The mix: A's card, words and fixed order; chef chips say Chef · PIN; B's "Someone else?" words; C's tile size on wide
+  // screens; a quiet new-shift line over today's PIN boxes for the last person; a loud "Working as" line after a name tap.
+  if (s === 'in') H = '<div class="as">Working as <b>Ann</b><button class="btn">Not Ann?</button></div><div class="card mixlist"><div class="lbl">Prep, Tuesday</div><p class="ln">Laksa paste, 2 kg</p><p class="ln">Pickled onion, 1 tub</p><p class="ln">Brioche buns, 60</p></div>';
+  else if (s === 'chef') H = '<div class="card mix"><h1>Bo, enter your PIN</h1><p class="sub">Chefs type their PIN every time.</p><div class="pin"><i></i><i></i><i></i><i></i></div><div class="row"><button class="btn">Back to names</button></div></div>';
+  else if (s === 'new') H = '<div class="card mix"><h1>Sam, enter your PIN</h1><p class="sub">New shift from 16:00. Type your PIN once, then your name is enough until 04:00.</p><div class="pin"><i></i><i></i><i></i><i></i></div><div class="row"><button class="btn">Not me</button></div></div>';
+  else H = '<div class="card mix"><h1>Tap your name</h1><p class="sub">Your name opens the book on this screen until 16:00.</p>' +
+    '<div class="names mixn">' + shift.map(function (x) { return '<button class="nm">' + x[0] + (x[1] ? '<span class="tag">Chef · PIN</span>' : '') + '</button>'; }).join('') + '</div>' +
+    '<div class="lbl">Someone else?</div><div class="row"><button class="btn">Pick your name, then your PIN</button></div></div>';
 } else if (d === 'B') {
   // B: the last person is one big button, everyone else on the shift under it, chefs in their own group, PIN boxes always below.
   var cooks = shift.filter(function (x) { return !x[1]; }), chefs = shift.filter(function (x) { return x[1]; });
