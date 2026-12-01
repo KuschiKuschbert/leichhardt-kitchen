@@ -32,11 +32,11 @@ service cloud.firestore {
     function platformAdmin() { return platformPerson() != '' && deviceAdmin() && get(sessDoc()).data.by == platformPerson(); }
     // A write that leaves the platform owner's profile as it was, or the platform owner writing himself.
     function platformSafe() { return platformPerson() == '' || platformAdmin(); }
-    // Kitchen data needs a live personal session. Anonymous Firebase auth alone is not a staff login.
     // The data a write would leave (nd) and the data stored now (od). Said once here, because Google limits the
     // compiled size of the rules and each spelled-out request.resource.data costs about 17 bytes of it (2 Dec 2026).
     function nd() { return request.resource.data; }
     function od() { return resource.data; }
+    // Kitchen data needs a live personal session. Anonymous Firebase auth alone is not a staff login.
     function functionOnly(id) { return id in cfg().get('fnOnlyIds', []); }
     function kitchenRead() { return isAdmin() || (sessOk(reader()) && !functionOnly(reader())); }
     function functionRead() { return isAdmin() || sessOk(reader()); }
@@ -343,7 +343,7 @@ service cloud.firestore {
         let s = get(/databases/$(database)/documents/kitchens/KITCHEN_PIN/sessions/$(uid)).data;
         return id != '' && s.by == id && onList(id) && exists(setDoc(id))
           && s.pinAt == get(setDoc(id)).data.at && s.exp > request.time.toMillis()
-          && matchingAdminGrant(nd(), s);
+          && matchingAdminGrant(request.resource.data, s);
       }
       allow get: if ownerIdentity() || platformIdentity() || (request.auth != null && request.auth.uid == uid);
       allow list: if false;
@@ -389,14 +389,14 @@ service cloud.firestore {
     function statusOrderLine(day, key, id, was, next, effects) {
       let suffix = day.split('-')[0] + day.split('-')[1] + day.split('-')[2];
       let cancel = next.status == 'cancelled';
-      let od = cancel ? was.get('od', '') : next.get('od', '');
-      return od != '' && (day == od && key == 'fn-' + id && notPastEffectDay(day)
+      let orderDay = cancel ? was.get('od', '') : next.get('od', '');
+      return orderDay != '' && (day == orderDay && key == 'fn-' + id && notPastEffectDay(day)
           && request.resource.data.deleted == cancel && effectBody(effects.order)
         || was.date >= day && (
           key == 'fn-' + id + '-x' + suffix
-            && (cancel ? od < day && isToday(day) && request.resource.data.deleted == false && effectBody(effects.cancel)
-              : od <= day && !notPastEffectDay(od) && effectDay(day, was.canAt) && request.resource.data.deleted == true && effectBody(effects.restore))
-          || !cancel && od < day && isToday(day) && key == 'fn-' + id + '-r' + suffix
+            && (cancel ? orderDay < day && isToday(day) && request.resource.data.deleted == false && effectBody(effects.cancel)
+              : orderDay <= day && !notPastEffectDay(orderDay) && effectDay(day, was.canAt) && request.resource.data.deleted == true && effectBody(effects.restore))
+          || !cancel && orderDay < day && isToday(day) && key == 'fn-' + id + '-r' + suffix
             && request.resource.data.deleted == false && effectBody(effects.restore)));
     }
     // A date comparison with the same Queensland clock as the client, without a new document read.
@@ -1284,10 +1284,10 @@ service cloud.firestore {
     // version in the same batch, so a save made from an old copy is refused. Recipes are never deleted (removed hides
     // one, off goes back to the js/data.js copy); every earlier version is kept in recipes/<id>/hist/<v>, which nobody can change.
     function headWrite() { return cfg().get('headId', '') != '' && staff() && nd().by == cfg().get('headId', ''); }
-    function recipeWrite() { return staff() && chefId(nd().by); }
-    function bookBy() { return (isAdmin() && nd().get('by', '') in ['', cfg().get('headId', '')]) || recipeWrite(); }
+    function recipeWrite() { return staff() && chefId(request.resource.data.by); }
+    function bookBy() { return (isAdmin() && request.resource.data.get('by', '') in ['', cfg().get('headId', '')]) || recipeWrite(); }
     function bookIndex() { return getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/book/index).data; }
-    function nextVersion() { return nd().v is int && nd().v == (resource == null ? 1 : od().v + 1); }
+    function nextVersion() { return request.resource.data.v is int && request.resource.data.v == (resource == null ? 1 : resource.data.v + 1); }
     match /kitchens/KITCHEN_PIN/book/index {
       allow read: if true;
       allow create, update: if (isAdmin() || recipeWrite())
@@ -1427,7 +1427,7 @@ service cloud.firestore {
     // a cancelled function stays, and every earlier version is kept in functions/<id>/hist/<v>, which nobody can change.
     // A confirmed function must add up: every platter line's rounds sum to its booked number, rounds in time order.
     // Rules cannot loop, so the checks are written out for up to 8 platter lines and 8 rounds.
-    function fnBy() { return isAdmin() || (session() && nd().by in cfg().get('fnIds', [])); }
+    function fnBy() { return isAdmin() || (session() && request.resource.data.by in cfg().get('fnIds', [])); }
     match /kitchens/KITCHEN_PIN/functions/{id} {
       // Chefs can cancel a saved booking without permission to edit its food, time or contact. Undo is their own
       // most recent cancellation, for two minutes, restoring status and ordering from the immutable history.
@@ -1529,11 +1529,11 @@ service cloud.firestore {
     match /kitchens/KITCHEN_PIN/fncontact/{id} {
       allow get: if isAdmin() || (sessOk(reader()) && reader() in cfg().get('fnIds', []));
       allow list: if isAdmin();
-      allow create, update: if fnBy() && nd().keys().hasOnly(['cname', 'phone', 'email', 'by', 'upd'])
-        && nd().get('cname', '') is string && nd().get('cname', '').size() <= 80
-        && nd().get('phone', '') is string && nd().get('phone', '').size() <= 30
-        && nd().get('email', '') is string && nd().get('email', '').size() <= 120
-        && nd().upd is int;
+      allow create, update: if fnBy() && request.resource.data.keys().hasOnly(['cname', 'phone', 'email', 'by', 'upd'])
+        && request.resource.data.get('cname', '') is string && request.resource.data.get('cname', '').size() <= 80
+        && request.resource.data.get('phone', '') is string && request.resource.data.get('phone', '').size() <= 30
+        && request.resource.data.get('email', '') is string && request.resource.data.get('email', '').size() <= 120
+        && request.resource.data.upd is int;
       allow delete: if false;
     }
     match /kitchens/KITCHEN_PIN/fnsent/{sid} {

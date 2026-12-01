@@ -8,10 +8,15 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url)), root = join(here, '..');
 const dir = join(homedir(), '.cache', 'firebase', 'emulators');
-const jar = existsSync(dir) && readdirSync(dir).filter(f => /^cloud-firestore-emulator-.*\.jar$/.test(f)).sort().pop();
+// the newest emulator by version number (v1.19.8 after v1.9.4), the one tests/rules downloads
+const ver = f => (f.match(/v(\d+)\.(\d+)\.(\d+)/) || [0, 0, 0, 0]).slice(1).map(Number);
+const newer = (a, b) => { const x = ver(a), y = ver(b); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; };
+const jar = existsSync(dir) && readdirSync(dir).filter(f => /^cloud-firestore-emulator-.*\.jar$/.test(f)).sort(newer).pop();
 if (!jar) { console.error('No Firestore emulator jar in ' + dir + ': run the rules tests once (cd tests/rules && npm test).'); process.exit(2); }
 const file = process.argv[2] || join(root, 'firestore.rules');
-const out = execFileSync('java', ['-cp', join(dir, jar), join(here, 'RulesSize.java'), file], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+let out = '';
+try { out = execFileSync('java', ['-cp', join(dir, jar), join(here, 'RulesSize.java'), file], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim(); }
+catch (e) { console.error('Could not measure the rules: ' + String(e.stdout || '').trim() + ' ' + String(e.stderr || '').split('\n').filter(l => !/^Picked up/.test(l)).slice(0, 5).join(' ').trim()); process.exit(1); }
 const size = +out.split('\n').pop();
 const LIMIT = 256000, FAIL = 250000, WARN = 240000;
 if (!(size > 0)) { console.error('Could not measure the rules: ' + out); process.exit(1); }
