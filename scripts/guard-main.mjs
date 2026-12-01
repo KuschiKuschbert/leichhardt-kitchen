@@ -3,6 +3,7 @@
 // Runs as a Claude Code PreToolUse hook (see .claude/settings.json). Exit 2 refuses the tool call
 // and the message on stderr is shown to the session.
 import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { dirname } from 'node:path';
 
 let input = '';
@@ -16,8 +17,12 @@ const ti = ev.tool_input || {};
 const cwd = ev.cwd || process.cwd();
 
 function branchOf(dir) {
+  // A Write can make a new folder. Git cannot be asked about a folder that is not there yet, so ask the
+  // nearest one that is: a new folder in a checkout on main is still on main (1 Dec 2026).
+  let at = dir;
+  while (at && !existsSync(at) && dirname(at) !== at) at = dirname(at);
   try {
-    return execFileSync('git', ['-C', dir, 'rev-parse', '--abbrev-ref', 'HEAD'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+    return execFileSync('git', ['-C', at, 'rev-parse', '--abbrev-ref', 'HEAD'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
   } catch { return ''; }
 }
 
@@ -34,7 +39,9 @@ function refuse(why) {
 if (tool === 'Bash') {
   const cmd = String(ti.command || '');
   const touchesHistory = /\bgit\s+(-C\s+\S+\s+)?(commit|merge|rebase|cherry-pick|revert|am)\b/.test(cmd);
-  const pushesMain = /\bgit\s+(-C\s+\S+\s+)?push\b[^|;&]*\b(main|master)\b/.test(cmd);
+  // Only a push whose target is main itself (main, +main, HEAD:main, refs/heads/main). A branch that only
+  // has the word in its name, like fix/main-menu, was refused until 1 Dec 2026.
+  const pushesMain = /\bgit\s+(-C\s+\S+\s+)?push\b[^|;&]*?(?:^|\s)\+?(?:\S*:)?(?:refs\/heads\/)?(main|master)(?=\s|$|["'])/.test(cmd);
   const prMerge = /\bgh\s+pr\s+merge\b/.test(cmd);
   if (pushesMain) refuse('that command pushes to main.');
   if ((touchesHistory || prMerge) && branchOf(cwd) === 'main') refuse('this session is on main.');
