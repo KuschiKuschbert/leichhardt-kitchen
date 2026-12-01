@@ -2,6 +2,10 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Santa hats on the logo and chef hat, 1 December 2026
+
+From 13 December to Boxing Day (the countdown's last 12 days, then the three days) the mascot wears the Santa hat and the top bar's KB mark wears a Santa hat and the chef hat button is a Santa hat, by the mascot's rule (`mascotHat() === 'santa'` in `js/app.js`). Changed: `js/app.js` (`SANTA_MARK`, `SANTA_CHEF`, `logoMark()`, `chefIcon()`, `santaPaint()` on `kb-seasonal-state`), `css/app.css` (end). Test: `tests/mascot-hats.test.js` (top bar step: Home and Prep, Off and On in place, plain day, New Year's Eve, Boxing Day midnight). Decision: `docs/head-chef-decisions.md`.
+
 ## Pings on a locked kitchen screen, and missed pings, 1 December 2026
 
 The head chef found shift pings for everyone were missed (the gaming room snacks) when nobody was signed in. Service council: round 1 Build 3 of 5, round 2 A 44, B 46, C 24; he chose the mix M. A shared screen he turns on in Settings reads the pings for everyone with its own listener (a new rule for a device with a `pingscreens` record) and shows them beside the sign-in while locked, with the ping sound once; a ping nobody read or put off on a device shows as one line with Got it for the next person in there. [Contract](locked-pings.md), [brief](locked-pings-options/brief.md).

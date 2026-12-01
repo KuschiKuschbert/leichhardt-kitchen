@@ -528,7 +528,7 @@
     // who is signed in shows on the hat itself (3 Nov 2026, the Writing as row went): their initial in a small disc, and on
     // a shared screen their display name next to it, with the complete name in the menu and accessible label
     var sh = n && window.LK_DEVICE && window.LK_DEVICE.mode() === 'shared' ? ' is-shared' : '';
-    return '<button type="button" class="wtop-btn wtop-who' + (n ? ' on' : '') + sh + (n && left > 0 ? ' flip' : '') + '"' + (n && left > 0 && left < 1100 ? ' style="animation-delay:-' + (1100 - left) + 'ms"' : '') + ' data-who="menu" aria-haspopup="dialog" aria-expanded="' + !!wmenu + '"' + here + (updateState() === 'current' ? ' aria-description="' + currentVersionDescription + '"' : '') + (n ? ' title="Signed in as ' + esc(n) + mt + '" aria-label="Signed in as ' + esc(n) + ', menu and Settings' + mt + '"' : ' title="Menu and Settings' + mt + '" aria-label="Menu and Settings' + mt + '"') + '>' + ICON.chef + (n ? '<span class="wtop-av" aria-hidden="true">' + esc(initial(n)) + '</span>' : '') + '<span class="wtop-lbl wtop-who-n">' + esc(n) + '</span>' + mailBadge(ml) + '</button>';
+    return '<button type="button" class="wtop-btn wtop-who' + (n ? ' on' : '') + sh + (n && left > 0 ? ' flip' : '') + '"' + (n && left > 0 && left < 1100 ? ' style="animation-delay:-' + (1100 - left) + 'ms"' : '') + ' data-who="menu" aria-haspopup="dialog" aria-expanded="' + !!wmenu + '"' + here + (updateState() === 'current' ? ' aria-description="' + currentVersionDescription + '"' : '') + (n ? ' title="Signed in as ' + esc(n) + mt + '" aria-label="Signed in as ' + esc(n) + ', menu and Settings' + mt + '"' : ' title="Menu and Settings' + mt + '" aria-label="Menu and Settings' + mt + '"') + '>' + chefIcon() + (n ? '<span class="wtop-av" aria-hidden="true">' + esc(initial(n)) + '</span>' : '') + '<span class="wtop-lbl wtop-who-n">' + esc(n) + '</span>' + mailBadge(ml) + '</button>';
   }
   // A roster rename patches current identity in place. Keep the open menu, focused control and draft warnings.
   // Reuses the existing config event and held roster: no reads, listeners or separate profile cache.
@@ -731,7 +731,7 @@
   }
   function topBar() {
     var returning = parseRoute().name !== 'landing';
-    return '<header class="wtop' + (returning ? ' has-back' : '') + '"><div class="wtop-start">' + (returning ? pageBack() : '') + '<a class="wtop-brand" href="#/" aria-label="Kitchen Book, Leichhardt, home">' + LOGO_MARK + '<span class="rb-venue" aria-hidden="true">Leichhardt</span><span class="rb-text"><span class="rb-eb">Leichhardt Hotel Kitchen</span><b>Kitchen Book</b></span></a></div>' + pillNav() + topIcons() + '</header>';
+    return '<header class="wtop' + (returning ? ' has-back' : '') + '"><div class="wtop-start">' + (returning ? pageBack() : '') + '<a class="wtop-brand" href="#/" aria-label="Kitchen Book, Leichhardt, home">' + logoMark() + '<span class="rb-venue" aria-hidden="true">Leichhardt</span><span class="rb-text"><span class="rb-eb">Leichhardt Hotel Kitchen</span><b>Kitchen Book</b></span></a></div>' + pillNav() + topIcons() + '</header>';
   }
   /* Functions (js/functions.js): the band of today's functions right under the top bar, on every page. This is the empty
      slot; js/functions.js fills it and keeps it right as times pass and bookings change, without redrawing the page. */
@@ -1583,12 +1583,36 @@
   var mascotLoad = null;
   /* Festive hats on Home (head chef, 17 Nov 2026; docs/kitchen-mascot.md): the day comes from the welcome's own rule
      (clock ready, celebrations On on this device, today's occasion), so the hat and the wish always agree. A hat for
-     the Christmas days and the New Year days only, for now. Under a finished prep list he keeps his work clothes. */
+     the last 12 days of the Christmas countdown (13 to 23 December), the Christmas days and the New Year days only, for now. Under a finished prep list he keeps his work clothes. */
   var MASCOT_HATS = { 'au-christmas-eve': 'santa', 'au-christmas-day': 'santa', 'au-boxing-day': 'santa', 'au-new-years-eve': 'party', 'au-new-years-day': 'party' };
   function mascotHat() {
     var bridge = window.KB_THEME_BRIDGE && window.KB_THEME_BRIDGE.status();
     var themeId = window.LK_TIME.ready() && bridge && !bridge.gated ? bridge.themeId : '';
-    return MASCOT_HATS[themeId] || '';
+    if (MASCOT_HATS[themeId]) return MASCOT_HATS[themeId];
+    // The last 12 days of the Christmas countdown (owner, 1 Dec 2026): 13 to 23 December, before Christmas Eve takes over. Not on the PIN screens
+    // and not with celebrations Off on this device (the bridge reports a theme only when On, so ask the setting itself).
+    var st = window.KB_SEASONAL && window.KB_SEASONAL.status ? window.KB_SEASONAL.status() : null;
+    var on = !(st && st.preferences && st.preferences.selection === 'off');
+    return on && window.LK_TIME.ready() && bridge && !bridge.gated && /^\d{4}-12-(1[3-9]|2[0-3])$/.test(window.LK_TIME.day()) ? 'santa' : '';
+  }
+  /* Santa hats on the logo and the chef hat (head chef, 1 Dec 2026): on the days the mascot wears his Santa hat, the KB
+     mark in the top bar wears one too and the chef hat button is a Santa hat. The same rule as his (clock ready, celebrations
+     On, Christmas Eve, Day or Boxing Day), so all three always agree. Drawn here: no file, no read, no new button. The
+     button keeps its name, its place and its menu. The PIN, name and device screens keep the plain mark. */
+  var SANTA_MARK = '<g class="kb-santa-mark" transform="translate(185 140) rotate(-14)"><path class="sh" d="M-56-10C-52-62-8-100 52-76C74-66 90-60 96-46C64-50 52-30 58-10Z" fill="#C8372D" stroke-width="7" stroke-linejoin="round"/><circle class="sh" cx="98" cy="-44" r="19" fill="#FBF8F1" stroke-width="7"/><rect class="sh" x="-66" y="-14" width="132" height="32" rx="16" fill="#FBF8F1" stroke-width="7"/></g>';
+  var SANTA_CHEF = '<svg class="kb-santa-chef" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 15.5C5.8 9 9.8 5 15 6C17.6 6.5 19 8.2 19.6 10.4C17.8 10.3 17.6 13 18.5 15.5Z" fill="#C8372D" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><circle cx="20" cy="9.2" r="2.3" fill="#FBF8F1" stroke="currentColor" stroke-width="1.6"/><path d="M4 15.5h16v3.6H4Z" fill="#FBF8F1" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>';
+  function santaOn() { return !!(MASCOT_HATS && SANTA_MARK && SANTA_CHEF && mascotHat() === 'santa'); }
+  function logoMark() { return santaOn() ? LOGO_MARK.replace('</svg>', SANTA_MARK + '</svg>') : LOGO_MARK; }
+  function chefIcon() { return santaOn() ? SANTA_CHEF : ICON.chef; }
+  // Put the hats on or take them off a top bar already drawn (midnight, the On/Off choice, the clock arriving).
+  function santaPaint() {
+    var on = santaOn();
+    Array.prototype.forEach.call(app.querySelectorAll('.wtop .rb-mark'), function (m) {
+      var g = m.querySelector('.kb-santa-mark');
+      if (on && !g) m.insertAdjacentHTML('beforeend', SANTA_MARK); else if (!on && g) g.remove();
+    });
+    var who = app.querySelector('.wtop-who > svg');
+    if (who && on !== who.classList.contains('kb-santa-chef')) who.outerHTML = on ? SANTA_CHEF : ICON.chef;
   }
   function mascotSync() {
     var P = window.LK_PREP, id = P && P.whoId ? P.whoId() : '';
@@ -2677,9 +2701,9 @@
      thread a second when it repainted on each one, 13 ms on main before the varied welcome). */
   var seasonalSeen = '';
   document.addEventListener('kb-seasonal-state', function (e) {
-    var d = e.detail || {}, k = [d.themeId || '', !!d.gated, window.LK_TIME.day(), window.LK_TIME.ready(), location.hash].join('|');
+    var d = e.detail || {}, k = [d.themeId || '', santaOn(), !!d.gated, window.LK_TIME.day(), window.LK_TIME.ready(), location.hash].join('|');
     if (k === seasonalSeen) return;
-    seasonalSeen = k; homeWelcomePaint(); mascotPlace();
+    seasonalSeen = k; homeWelcomePaint(); mascotPlace(); santaPaint();
   });
   // js/prep.js says when the person's shift moment or the hour changes (homePaint(), on its 30 second tick).
   // New words can reach the mascot's corner: let it check its place again (it steps aside when it would touch them).
