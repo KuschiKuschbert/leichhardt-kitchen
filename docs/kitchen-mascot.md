@@ -29,7 +29,7 @@ Built 17 November 2026 (owner: "go with your recommendations, both in one pull r
 - **Not yet.** The witch hat (Halloween), green top hat (St Patrick's Day) and bunny ears (Easter) are drawn in the study and read at 48 x 64 px; they wait for the owner to see the first two in the kitchen. The fascinator (Melbourne Cup) and flower crown (Mother's Day) read as pink smudges at that size and wait for a redraw. No piece for cultural and religious festivals.
 
 
-Since 1 December 2026 the Santa hat also runs through the Christmas countdown, 1 to 23 December (`mascotHat()` in `js/app.js`), and the same days also put a Santa hat on the top bar's KB mark and make the chef hat button a Santa hat (`santaPaint()` in `js/app.js`, the same rule as his hat, so all three agree; `docs/head-chef-decisions.md`).
+Since 1 December 2026 the Santa hat also runs through the last 12 days of the Christmas countdown, 13 to 23 December (`mascotHat()` in `js/app.js`), and the same days also put a Santa hat on the top bar's KB mark and make the chef hat button a Santa hat (`santaPaint()` in `js/app.js`, the same rule as his hat, so all three agree; `docs/head-chef-decisions.md`).
 
 ## Under a finished prep list
 

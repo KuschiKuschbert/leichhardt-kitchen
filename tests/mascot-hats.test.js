@@ -10,7 +10,7 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { R, ok } = L.results();
 const key = p => ['kitchens', L.PIN].concat(p).join('/');
 const at = s => Date.parse(s + '+10:00');
-const XMAS = at('2026-12-25T14:00:00'), NYE = at('2026-12-31T14:00:00'), PLAIN = at('2026-12-28T14:00:00'), BOXING_LATE = at('2026-12-26T23:59:30'), DEC1 = at('2026-12-01T09:00:00'), NOV30 = at('2026-11-30T14:00:00'), DEC23 = at('2026-12-23T23:59:30');
+const XMAS = at('2026-12-25T14:00:00'), NYE = at('2026-12-31T14:00:00'), PLAIN = at('2026-12-28T14:00:00'), BOXING_LATE = at('2026-12-26T23:59:30'), DEC13 = at('2026-12-13T09:00:00'), DEC12 = at('2026-12-12T23:59:00'), DEC23 = at('2026-12-23T23:59:30');
 const realErrors = p => p.errors.filter(e => !/Failed to load resource/.test(e));
 const st = p => p.evaluate(() => window.LK_MASCOT ? window.LK_MASCOT.state() : null);
 const stillSt = p => p.evaluate(() => window.LK_MASCOT && window.LK_MASCOT.stillState ? window.LK_MASCOT.stillState() : null);
@@ -157,17 +157,17 @@ function artCheck() {
     ok(!t.mark && !t.chef, 'after Queensland midnight both are off where they stand: ' + JSON.stringify(t));
   });
 
-  await step('the Christmas countdown: Santa hats from 1 December, the mascot and the top bar together', async () => {
-    await open({ clock: DEC1 }); await restNow();
+  await step('the Christmas countdown: Santa hats from 13 December, the mascot and the top bar together', async () => {
+    await open({ clock: DEC13 }); await restNow();
     let s = await st(p), t = await bar();
-    ok(s.hat === 'santa' && t.mark && t.chef, '1 December: the mascot, the mark and the chef hat all wear Santa hats: ' + JSON.stringify([s.hat, t]));
+    ok(s.hat === 'santa' && t.mark && t.chef, '13 December: the mascot, the mark and the chef hat all wear Santa hats: ' + JSON.stringify([s.hat, t]));
     const d = await diff(p, '.mascot', 'welcome-still.png');
     ok(d.n > 150 && d.low < 100, 'his hat is on his head at rest: ' + JSON.stringify(d));
     await p.evaluate(() => window.KB_SEASONAL.configure({ selection: 'off' })); await p.clock.runFor(400); await L.settle(p, 300);
     s = await st(p); t = await bar(); ok(s.hat === '' && !t.mark && !t.chef, 'Off takes all three off: ' + JSON.stringify([s.hat, t]));
     await p.context().close();
-    await open({ clock: NOV30 }); s = await st(p); t = await bar();
-    ok(s.hat === '' && !t.mark && !t.chef, '30 November: none: ' + JSON.stringify([s.hat, t]));
+    await open({ clock: DEC12 }); s = await st(p); t = await bar();
+    ok(s.hat === '' && !t.mark && !t.chef, '12 December: none: ' + JSON.stringify([s.hat, t]));
     await p.context().close();
     await open({ clock: DEC23 }); s = await st(p); ok(s.hat === 'santa', '23 December 23:59: on: ' + s.hat);
     await p.clock.runFor(90000); await L.settle(p, 400); s = await st(p); t = await bar();
