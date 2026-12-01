@@ -105,7 +105,7 @@ service cloud.firestore {
         && d.get('exp', 0) is number && d.exp == nextFour(d.issuedAt.toMillis());
     }
     function liveDeviceSession(s, id) {
-      return s.v == 2 && s.by == id && s.exp > nowMs()
+      return s.v == 2 && s.by == id && s.exp > request.time.toMillis()
         && s.pinAt == get(setDoc(id)).data.at && onList(id);
     }
     function sessOk(id) {
@@ -123,7 +123,7 @@ service cloud.firestore {
       // Shape and exact 04:00 cap were verified at issuance. Check the mutable authority and session binding here;
       // repeating the entire writer validator in every nested operational rule exceeds the expression budget.
       return s.v == 2 && s.by != '' && (s.by == c.get('headId', '') || s.by == platformPerson())
-        && s.exp > nowMs() && s.by in c.get('staffIds', []) && !(s.by in c.get('fnOnlyIds', []))
+        && s.exp > request.time.toMillis() && s.by in c.get('staffIds', []) && !(s.by in c.get('fnOnlyIds', []))
         && s.pinAt == get(setDoc(s.by)).data.at
         && matchingAdminGrant(get(adminDeviceDoc(request.auth.uid)).data, s);
     }
@@ -1826,7 +1826,7 @@ service cloud.firestore {
     }
     function cleanRead() { return kitchenRead() && cleanEnabled(reader()); }
     function cleanId(id) { return id is string && id.matches('[a-zA-Z0-9_-]{1,80}'); }
-    function cleanStart() { return nowMs() - (nowMs() + 36000000) % 86400000; }
+    function cleanStart() { return request.time.toMillis() - (request.time.toMillis() + 36000000) % 86400000; }
     function cleanRecent(value) { return value is number && value >= nowMs() - 60000 && value <= nowMs() + 60000; }
     function cleanDay(day) { return day is string && day.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}'); }
     function cleanDayStart(day) {
