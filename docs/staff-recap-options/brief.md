@@ -225,8 +225,43 @@ All three sit on one layer under the words and particles, take no tap, and use o
 | Headline number, lowest | 7.37:1 or more off orange; on orange the label sets the low | same | same |
 | Script errors, sideways scroll | none | none | none |
 
-**Contrast, measured** (Playwright Chromium, reduced motion so the layers are at rest, words and particles hidden, the lightest pixel inside each word's box against the cream words, panels 1, 3, 4 and 5 at 390, 768 and 1920): every small word stays at 4.5:1 or more on all three textures. The flat panels measure 4.76 (orange `#C2451A`), 5.27, 7.27 and 13.53. Two faults were found and fixed on the way: the grain blended against an empty layer and painted light specks (worst 2.73:1 on C, 3.61 on B, 3.96 on A); every orange and green layer now only darkens. C's moving fields were measured at rest only; while they drift: Not evidenced.
+**Contrast, measured** (Playwright Chromium, reduced motion so the layers are at rest, words and particles hidden, the lightest pixel inside each word's box against the cream words, panels 1, 3, 4 and 5 at 390, 768 and 1920): every small word stays at 4.5:1 or more on all three textures (**corrected below: this first method missed panels 0 and 7, read the orange labels as cream and skipped "1 of 7"; C fails**). The flat panels measure 4.76 (orange `#C2451A`), 5.27, 7.27 and 13.53. Two faults were found and fixed on the way: the grain blended against an empty layer and painted light specks (worst 2.73:1 on C, 3.61 on B, 3.96 on A); every orange and green layer now only darkens. C's moving fields were measured at rest only; while they drift: Not evidenced.
 
 **Also found and fixed in the mix:** if Next was tapped within 600 ms of opening, Skip stayed greyed out for good (moving panels cancelled its timer). Skip now has its own timer; checked.
 
 Not evidenced: how each looks on a real phone, a section screen at 1.5 m, dark mode, and the cost on a slow phone with the particles.
+
+### Texture scores (seven reviewers, out of 10)
+
+| Reviewer | A Materials | B Light | C Shapes | Recommends |
+| --- | --- | --- | --- | --- |
+| Cook mid-service | 6 | 8 | 4 | B held still, with A's copper on orange |
+| Head chef | 7 | 6 | 5 | A, with B's still key light on charcoal instead of the iron |
+| Skeptic | 5 | 7 | 3 | B's light plus A's copper, held still |
+| New starter | 5 | 8 | 4 | B, with A's copper on orange |
+| Keeper | 8 | 6 | 3 | A's materials plus B's key light, no blur moving, nothing moving |
+| Kitchen screen designer | 7 | 6 | 3 | A plus B, all still: light on charcoal, material on colour, only darkens |
+| UI and UX designer | 6 | 8 | 4 | B with softened dark discs kept clear of the words |
+| **Total** | **44** | **49** | **26** | |
+
+Everyone agreed the three differ structurally and that blending all three loses (three layers on the quietest layer, a second mover, C's failures). Everyone rejected C, A's iron mottle and A's tile grid.
+
+**Corrections and findings from the reviewers**
+- **The first contrast method was wrong** (screen designer). It missed the cover and the head chef's panel, measured the orange labels as cream and skipped "1 of 7". Re-measured with the designer's stricter method (every word's own text boxes, the real foreground colour, all eight panels, Skip, Back and Next outlines, 390, 768 and 1920): **C fails** (orange labels on charcoal 3.04 to 3.29:1, "1 of 7" 4.21 to 4.31; while drifting down to 4.23, skeptic). **B fails** one label at rest (4.08:1 on panel 7 at 390, from the orange bokeh). **A passes** (4.73 or better).
+- **A's iron showed tile seams** (four reviewers): the noise tile lacked `stitchTiles`. Fixed.
+- **Cost** (keeper, 390, processor slowed 4 times, ms of main thread a second over 6 s): flat 184 to 218, A 182 to 206, B 194 to 233, C 724 to 764 without particles. B's moving blur quadruples compositor work; C repaints a full-frame tile every frame. Everything rests by 10 s.
+- **A number could stay at 0** (skeptic): a hidden tab within 300 ms of Next stopped the count-up for good. Fixed: on a hidden tab every number shows its final value. Checked.
+- The greyed Skip in the texture shots was the earlier timer fault, fixed before scoring.
+
+### Recommendation: the still blend (`mix.html?tex=m`)
+
+**Recommend B's light and A's copper, held still: light on charcoal, material on colour, and on colour it only darkens.**
+
+- **Charcoal** (cover, our biggest night, the head chef's note): a warm key light from above, soft out of focus lights kept to the corners, a vignette and fine grain.
+- **Orange** (the kitchen's numbers, your dish, new sections): spun copper rings from the bottom edge, a darker brushed band and a vignette.
+- **Green** (the dish, new to you): soft dark depth at the bottom and corners, blurred, and a vignette. No tile grid.
+- **Nothing in the texture moves.** The particles carry all the motion.
+
+Measured (Preview, the screen designer's method, all eight panels, 390, 768 and 1920, at rest): every small word 4.73:1 or more (flat 4.76); headline numbers far above 3:1; Skip, Back and Next outlines and the focus ring unchanged from the texture checks (5.1:1 and 5.5:1 or more). It is CSS only: no image file, no outside service, the security header unchanged. Cost: the same as A, about flat.
+
+Why it beats the alternatives: it takes B's calm depth (the top score), A's copper (the best orange) and A's stillness (the cheapest and calmest, and the right thing for the head chef's preview of everyone). Review status: every reviewer recommended this blend in words; the combined preview itself was measured, not re-scored. Main downside: still textures are less "fancy" than moving ones; the movement comes from the particles. Not evidenced: a real phone, a section screen at 1.5 m, dark mode.
