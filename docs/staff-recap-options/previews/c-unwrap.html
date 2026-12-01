@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>C: Unwrap on Home</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@700&family=Caveat:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+/* C: a gift at the top of Home, opened in place. No pop-up: Home stays under it and the deck plays inline, one card at a time. */
+.gift { position: relative; border-radius: 14px; background: var(--bar); color: var(--bar-text); overflow: hidden; margin-bottom: 14px; transition: max-height .6s ease, opacity .4s ease, margin .4s; max-height: 900px; }
+.gift.gone { max-height: 0; opacity: 0; margin: 0; }
+.wrap { padding: 18px; display: grid; grid-template-columns: 1fr auto; gap: 10px 14px; align-items: center; position: relative; }
+.wrap::before, .wrap::after { content: ''; position: absolute; background: var(--accent); }
+.wrap::before { left: 0; right: 0; bottom: 0; height: 10px; opacity: .9; }
+.wrap::after { top: 0; bottom: 0; left: 72%; width: 10px; opacity: .9; }
+.wrap > * { position: relative; z-index: 1; }
+.wrap h2 { margin: 0; font-family: var(--display); font-size: 28px; line-height: 1.05; }
+.wrap p { margin: 4px 0 0; color: #E6E1D6; }
+.wrap .acts { grid-column: 1 / -1; display: flex; gap: 10px; }
+.wrap .btn.solid { background: var(--bar-text); color: var(--ink); border-color: var(--bar-text); }
+.bow { font-size: 44px; animation: wob 2.4s ease-in-out infinite; }
+@keyframes wob { 0%, 70%, 100% { transform: rotate(0); } 80% { transform: rotate(-12deg); } 90% { transform: rotate(10deg); } }
+.gift.open .wrap { display: none; }
+.deck { display: none; padding: 14px 14px 16px; }
+.gift.open .deck { display: block; }
+.deck-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+.dots { display: flex; gap: 6px; }
+.dots i { width: 10px; height: 10px; border-radius: 50%; background: rgba(251,248,241,.3); transition: background .3s, transform .3s; }
+.dots i.on { background: var(--bar-accent); transform: scale(1.3); }
+.dots i.seen { background: var(--bar-text); }
+.deck-top .btn { min-height: 44px; color: var(--bar-text); }
+.stage { perspective: 1200px; height: 380px; position: relative; }
+@media (min-width: 900px) { .stage { height: 340px; } }
+.card { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .8s cubic-bezier(.3,1.2,.4,1), opacity .5s; }
+.card .face, .card .backf { position: absolute; inset: 0; border-radius: 14px; backface-visibility: hidden; -webkit-backface-visibility: hidden; padding: 22px; display: flex; flex-direction: column; justify-content: center; }
+.card .backf { background: repeating-linear-gradient(45deg, #3a3833 0 12px, #33312d 12px 24px); display: grid; place-items: center; font-family: var(--display); font-size: 40px; color: var(--bar-accent); }
+.card .face { transform: rotateY(180deg); background: var(--surface-paper); color: var(--ink); }
+.card.flip { transform: rotateY(180deg); }
+.card.out { transform: rotateY(180deg) translateX(-120%) rotate(-8deg); opacity: 0; }
+.card.wait { transform: translateY(14px) scale(.96); }
+.face .k { font-size: 14px; text-transform: uppercase; letter-spacing: 2px; font-weight: 700; color: var(--small-ink); }
+.face .big { font-size: clamp(68px, 18vw, 120px); margin-top: 6px; }
+.face .mid { font-family: var(--display); font-size: clamp(32px, 8vw, 52px); line-height: 1; font-weight: 700; margin-top: 6px; }
+.face p { margin: 10px 0 0; font-size: 19px; color: var(--muted); }
+.face .since { color: var(--faint); margin-top: 10px; }
+.face.orange { background: var(--accent-ink); color: #fff; } .face.orange .k, .face.orange p, .face.orange .since { color: #fff; }
+.face.sage { background: var(--surface-people); } .face.sage .k { color: var(--done-ink); }
+.face .hand { font-size: clamp(26px, 6.5vw, 36px); line-height: 1.15; }
+.deck-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; gap: 10px; }
+.deck-foot .btn { color: var(--bar-text); min-height: 48px; }
+.deck-foot .btn.solid { background: var(--accent-ink); border-color: var(--accent-ink); color: #fff; }
+.deck-foot span { font-size: 14px; color: #E6E1D6; }
+.chiprow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.chiprow span { border: 1.5px solid var(--surface-people-edge); background: var(--paper); border-radius: var(--r-pick); padding: 4px 10px; font-size: 15px; font-weight: 600; }
+.chiprow span { opacity: 0; transform: scale(.6); transition: opacity .3s, transform .4s cubic-bezier(.3,1.8,.5,1); }
+.card.flip .chiprow span { opacity: 1; transform: none; }
+.puff { animation: puff .6s ease forwards; }
+@keyframes puff { to { transform: scale(.9); opacity: 0; } }
+</style>
+</head>
+<body>
+<canvas class="fx" id="fx"></canvas>
+<div id="home"></div>
+<script src="shared.js"></script>
+<script>
+(function () {
+  var R = SEASON;
+  var gift = '<section class="gift" id="gift" aria-label="Your season"><div class="wrap"><div><h2>Your season, ' + R.first + '</h2><p>A thank you from the kitchen. About a minute.</p></div><img class="bow" src="../../../art/mascot/idle-still.png" alt="" width="64" height="64"><div class="acts"><button class="btn solid" id="open">Open it</button><button class="btn" id="skip">Skip</button></div></div>' +
+    '<div class="deck"><div class="deck-top"><div class="dots" id="dots"></div><button class="btn" id="pause">Pause</button></div><div class="stage" id="stage"></div><div class="deck-foot"><span id="cnt"></span><div style="display:flex;gap:8px"><button class="btn" id="close">Close</button><button class="btn solid" id="next">Next card</button></div></div></div></section>';
+  mockHome(document.getElementById('home'), { top: gift, menu: '<button id="again">Your season <span class="new">until 7 May</span></button>' });
+  var K = [
+    { c: '', fx: 'rain', h: '<div class="k">The kitchen, together</div><div class="big" data-n="' + R.kitchen.lines + '">0</div><p>prep lines made from ' + R.kitchen.from + ' to ' + R.to + '. ' + R.kitchen.deliveries + ' deliveries, ' + R.kitchen.functions + ' functions.</p>' },
+    { c: 'orange', fx: 'steam', h: '<div class="k">The dish we made most</div><div class="mid">' + R.dish.name + '</div><div class="big" data-n="' + R.dish.times + '">0</div><p>prep lines, by the whole kitchen.</p>' },
+    { c: '', fx: 'fireworks', h: '<div class="k">Our biggest night</div><div class="mid">' + R.fn.name + '</div><div class="big" data-n="' + R.fn.guests + '">0</div><p>guests on ' + R.fn.when + '.</p>' },
+    { c: 'orange', fx: 'burst', h: '<div class="k">Your dish</div><div class="mid">' + R.mine.item + '</div><div class="big" data-n="' + R.mine.times + '">0</div><p>times you made it.</p><div class="since">Counted since ' + R.mine.since + '</div>' },
+    { c: 'sage', fx: 'rain', h: '<div class="k">New to you</div><div class="big" data-n="' + R.firsts.count + '">0</div><p>recipes made for the first time.</p><div class="chiprow">' + R.firsts.names.slice(0, 6).map(function (n, i) { return '<span style="transition-delay:' + (.8 + i * .12) + 's">' + n + '</span>'; }).join('') + '</div><div class="since">Counted since ' + R.firsts.since + '</div>' },
+    { c: '', fx: 'burst', h: '<div class="k">New sections</div><div class="mid">' + R.sections.names.join(' and ') + '</div><p>on top of ' + R.sections.before + '. Two new stations this season.</p><div class="since">Counted since ' + R.sections.since + '</div>' },
+    { c: '', fx: 'finale', h: '<div class="k">From the head chef</div><div class="hand" style="margin-top:10px">' + R.note + '</div>' }
+  ];
+  var stage = document.getElementById('stage'), dots = document.getElementById('dots'), g = document.getElementById('gift');
+  stage.innerHTML = K.map(function (k, i) { return '<div class="card wait" style="z-index:' + (K.length - i) + '"><div class="backf">KB</div><div class="face ' + k.c + '">' + k.h + '</div></div>'; }).join('');
+  dots.innerHTML = K.map(function () { return '<i></i>'; }).join('');
+  var fx = new Fx(document.getElementById('fx')), at = -1, timer = null, paused = STILL;
+  if (STILL) document.getElementById('pause').style.display = 'none';
+  function show(n) {
+    if (n >= K.length) return;
+    var cs = stage.children; at = n; fx.clear();
+    for (var i = 0; i < cs.length; i++) cs[i].className = 'card ' + (i < n ? 'out' : i === n ? 'flip' : 'wait');
+    for (i = 0; i < dots.children.length; i++) dots.children[i].className = i < n ? 'seen' : i === n ? 'on' : '';
+    document.getElementById('cnt').textContent = 'Card ' + (n + 1) + ' of ' + K.length;
+    document.getElementById('next').textContent = n === K.length - 1 ? 'Done' : 'Next card';
+    cs[n].querySelectorAll('[data-n]').forEach(function (e) { setTimeout(function () { countUp(e, +e.dataset.n, 1400); }, 500); });
+    var r = stage.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, k = K[n].fx;
+    setTimeout(function () {
+      if (k === 'rain') fx.rain(90);
+      if (k === 'steam') fx.steam(18);
+      if (k === 'burst') fx.burst(cx, cy, 90, 'confetti');
+      if (k === 'fireworks') [0, 500, 1000].forEach(function (d, j) { setTimeout(function () { fx.firework(r.left + r.width * (.2 + .3 * j), r.top + 30); }, d); });
+      if (k === 'finale') { fx.rain(140); [0, 500, 1000, 1600].forEach(function (d) { setTimeout(function () { fx.firework(innerWidth * (.15 + .7 * Math.random()), r.top + 20); }, d); }); }
+    }, 450);
+    clearTimeout(timer); if (!paused && n < K.length - 1) timer = setTimeout(function () { show(at + 1); }, 7000);
+  }
+  function end() { clearTimeout(timer); fx.clear(); g.classList.add('gone'); }
+  document.getElementById('open').onclick = function () {
+    var r = g.getBoundingClientRect(); fx.burst(r.left + r.width * .72, r.top + r.height / 2, 120, 'confetti');
+    g.classList.add('open'); setTimeout(function () { show(0); }, STILL ? 0 : 350);
+  };
+  document.getElementById('skip').onclick = end;
+  document.getElementById('close').onclick = end;
+  document.getElementById('next').onclick = function () { if (at === K.length - 1) end(); else show(at + 1); };
+  document.getElementById('pause').onclick = function () { paused = !paused; this.textContent = paused ? 'Play' : 'Pause'; if (paused) clearTimeout(timer); else show(at); };
+  stage.onclick = function () { if (at < K.length - 1) show(at + 1); };
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#again')) { g.classList.remove('gone'); g.classList.add('open'); show(0); scrollTo(0, 0); } });
+  var p = new URLSearchParams(location.search).get('p');
+  if (p != null) { g.classList.add('open'); show(+p); }
+  pvNote('C: unwrap on Home. Open it or Skip; cards turn every 7 s or on a tap. Saved in the chef hat menu.');
+})();
+</script>
+</body>
+</html>

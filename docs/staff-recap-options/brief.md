@@ -62,3 +62,53 @@ This settles the round 1 questions on the swipe-through (the head chef's OK for 
    - The head chef's preview and line: an admin page listing everyone, a field in each People row, or a side preview from 1280 px.
    - New Year show: the recap's particles never run with it. The recap plays first; the show starts when it closes.
 5. **Fiftieth use:** "shown" must be stored with the person, not the device, or it replays on a second screen; on 1 January recap then show then a late Prep; a four-month Home line becomes the band that never clears.
+
+## Round 2: three designs (Preview, synthetic data)
+
+Previews in [previews/](previews/): `a-story.html`, `b-page.html`, `c-unwrap.html`, sharing `shared.js` (synthetic season for "Jordan Lee", mock Home shell, one canvas particle engine in the book's palette) and `shared.css` (tokens copied from `css/app.css`). Add `?still` to any preview for the reduced motion version, `?p=N` to open at panel N. Screenshots in `previews/shots/` at 390 x 844, 768 x 1024 and 1920 x 1080, taken with Playwright Chromium. The mock Home is a shell, not the real page: Implemented app measurements are still to come.
+
+All three show the same seven panels: the kitchen's season, the dish we made most, our biggest night, your dish (counted since), new to you (counted since), new sections (counted since), and the head chef's line. All three keep Skip in words, never auto-start a second time, stop particles on a hidden tab and with reduced motion, and cap particles (160 on a phone, 320 from 600 px).
+
+### A: The story (changes the least of Home, borrows the most from Spotify)
+
+After a PIN that lands on Home, a full-screen story covers it: progress bars at the top, Skip top right, tap the right side for the next panel and the left for back, swipe on a phone, arrow buttons for a mouse. Each panel has its own colour and effect: sparks on the cover, confetti rain for the kitchen's numbers, steam for the dish, fireworks for the biggest night, a confetti burst for your dish, cards sliding in for new recipes, stamps landing for new sections, and a finale of fireworks and confetti on the head chef's note. Numbers count up. On the tablet and section screen it is a phone-shaped frame in the middle with Home dimmed behind. Saved: **Your season, until 7 May** in the chef hat menu.
+
+### B: The page (rethinks the flow: a page, not a pop-up)
+
+After a PIN that lands on Home, the book opens its own page, `#/season`, instead of Home. The top bar and Back stay; a thin progress line fills as you scroll. Each chapter fills the screen and plays as it arrives: words rise, numbers count up, recipe cards flip down, section bars grow, and the head chef's note writes itself letter by letter before the finale. A dock at the bottom keeps **Skip to Home** in reach the whole way. Saved: **Your season** in Settings.
+
+### C: Unwrap on Home (removes the most: no pop-up, no new page)
+
+After a PIN that lands on Home, a dark gift card sits at the top of Home, with the mascot: **Your season, Jordan. A thank you from the kitchen. About a minute.** with **Open it** and **Skip**. Open bursts confetti and turns the gift into a deck in place: one card flips at a time, every 7 seconds or on a tap, with Pause, Close and Next card. Your day and Now and next stay just below. Close or Skip folds it away for good. Saved: **Your season, until 7 May** in the chef hat menu.
+
+### How they differ
+
+| | A: Story | B: Page | C: Unwrap |
+| --- | --- | --- | --- |
+| Placement | Full-screen pop-up over Home | Its own page and route | Inline at the top of Home |
+| Starts | By itself after the PIN | By itself after the PIN | Waits for Open it |
+| Moving on | Tap sides, swipe, arrows | Scroll | Auto every 7 s, tap, Next card |
+| Saved in | Chef hat menu | Settings | Chef hat menu |
+| Home while it plays | Covered | Not shown | Visible below |
+
+### Measured (Preview)
+
+| | A | B | C |
+| --- | --- | --- | --- |
+| Taps to skip | 1 | 1 | 1 |
+| Taps to see all seven panels | 7 | 0 (6 scrolls) | 1 (Open, then auto) or 7 |
+| Taps to open it again later | 2 (hat, row) | 3 (hat, Settings, Open) | 2 (hat, row) |
+| Home lines visible at 390 while it plays | 0 | 0 | Your day header only (deck 530 px); gift unopened: Your day and Now and next |
+| Home lines at 390 after it ends | unchanged | unchanged | unchanged |
+| Main task taps (Prep) | unchanged after Skip (+1 during) | unchanged after Skip (+1 during) | unchanged (Prep tab works with the gift open) |
+| New pop-up | yes (OK given) | no (a page) | no |
+| Sideways scroll 390, 768, 1920 | none | none | none |
+| Script errors | none | none | none |
+
+Contrast (computed from the tokens): white text on the panel colours 5.05 to 14.35 (the brighter `--accent` panel failed at 3.54 and was changed to `--small-ink`); Solid buttons moved to `--accent-ink` (5.05). Rendered contrast with particles over text, dark mode and focus on real devices: Not evidenced.
+
+Not evidenced in any preview: the sign-in path itself (deferral when a sign-in keeps its page), where "shown" is stored, the New Year show hand-off, performance on a slow phone, the admin preview of everyone's recap.
+
+### The head chef's preview and lines (same for all three, not drawn yet)
+
+An admin page, **Seasons**, listing everyone with each person's panels as they will show (thin ones marked Hidden) and a text box for the head chef's line, with a side preview of the story from 1280 px. Lines are saved on the person's `recap/{staffId}` document; staff read only their own.

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>B: The page</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@700&family=Caveat:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+/* B: its own page (#/season). After the PIN the book opens this page instead of Home. The top bar stays; you scroll and each chapter plays as it arrives. */
+body { background: var(--surface-paper); }
+.pg-bar { height: 56px; background: var(--bar); color: var(--bar-text); display: flex; align-items: center; gap: 10px; padding: 0 12px; position: sticky; top: 0; z-index: 20; }
+.pg-bar .back { min-width: 44px; min-height: 44px; border: 0; background: none; color: var(--bar-text); font-size: 26px; }
+.pg-bar .t { font-family: var(--display); font-size: 22px; flex: 1; }
+.pg-bar .mh-hat { width: 40px; height: 40px; }
+.prog { position: sticky; top: 56px; height: 4px; background: var(--line); z-index: 19; }
+.prog b { display: block; height: 100%; width: 0; background: var(--accent); }
+.ch { min-height: 92vh; display: grid; place-items: center; padding: 48px 20px; position: relative; overflow: hidden; }
+.ch-in { max-width: 680px; width: 100%; }
+.ch .k { font-size: 15px; text-transform: uppercase; letter-spacing: 2px; font-weight: 700; color: var(--small-ink); margin-bottom: 10px; }
+.ch .big { font-size: clamp(72px, 20vw, 168px); color: var(--ink); }
+.ch .mid { font-family: var(--display); font-size: clamp(38px, 10vw, 76px); font-weight: 700; line-height: 1; }
+.ch p { font-size: 21px; line-height: 1.4; color: var(--muted); max-width: 32ch; margin: 14px 0 0; }
+.ch .since { color: var(--faint); margin-top: 14px; }
+.ch.dark { background: var(--bar); color: var(--bar-text); }
+.ch.dark .big, .ch.dark .mid { color: var(--bar-text); } .ch.dark p { color: #E6E1D6; } .ch.dark .k { color: var(--bar-accent); } .ch.dark .since { color: #CFC8B9; }
+.ch.sage { background: var(--surface-people); }
+.ch.sage .k { color: var(--done-ink); }
+/* reveal on arrival */
+.rv { opacity: 0; transform: translateY(40px); transition: opacity .8s ease, transform .8s cubic-bezier(.2,.8,.2,1); }
+.in .rv { opacity: 1; transform: none; }
+.in .rv:nth-child(2) { transition-delay: .15s; } .in .rv:nth-child(3) { transition-delay: .3s; } .in .rv:nth-child(4) { transition-delay: .45s; } .in .rv:nth-child(5) { transition-delay: .6s; }
+.cover .big { background: linear-gradient(90deg, var(--accent-ink), var(--accent), var(--accent-ink)); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shine 4s linear infinite; }
+@keyframes shine { to { background-position: -200% 0; } }
+.scrollme { margin-top: 30px; font-weight: 700; color: var(--small-ink); display: flex; align-items: center; gap: 8px; }
+.scrollme i { display: inline-block; animation: bob 1.4s ease-in-out infinite; font-style: normal; font-size: 22px; }
+@keyframes bob { 50% { transform: translateY(6px); } }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 20px; }
+.cards div { background: var(--paper); border: 1px solid var(--surface-people-edge); border-radius: var(--radius); padding: 12px; font-weight: 600; opacity: 0; transform: rotateX(80deg); transform-origin: top; transition: opacity .5s, transform .6s cubic-bezier(.2,1.4,.4,1); }
+.in .cards div { opacity: 1; transform: none; }
+.tracks { margin-top: 18px; display: grid; gap: 10px; }
+.track { display: flex; align-items: center; gap: 12px; font-family: var(--display); font-size: 30px; }
+.track .bar { height: 18px; border-radius: 9px; background: var(--accent); width: 0; transition: width 1.2s cubic-bezier(.2,.8,.2,1); }
+.in .track .bar { width: var(--w); }
+.track.old .bar { background: var(--stone); }
+.note { background: var(--paper); border-radius: 12px; padding: 24px; box-shadow: 0 14px 40px rgba(0,0,0,.25); transform: rotate(-1deg); color: var(--ink); }
+.note .hand { font-size: clamp(28px, 6vw, 40px); line-height: 1.2; }
+.note .hand span { opacity: 0; transition: opacity .05s; }
+.note .hand span.on { opacity: 1; }
+.dock { position: sticky; bottom: 0; z-index: 20; background: rgba(251,248,241,.96); border-top: 1px solid var(--line); padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.dock span { color: var(--muted); font-size: 14px; }
+.dock .btn { color: var(--ink); }
+.fx { z-index: 15; }
+.home { display: none; }
+body.athome .home { display: block; } body.athome .season { display: none; }
+.set { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; margin: 0 16px 12px; max-width: 728px; }
+</style>
+</head>
+<body>
+<canvas class="fx" id="fx"></canvas>
+<div class="season">
+  <header class="pg-bar"><button class="back" id="back" aria-label="Back to Home">‹</button><span class="t">Your season</span><button class="mh-hat" aria-label="Jordan Lee, menu">J</button></header>
+  <div class="prog"><b id="prog"></b></div>
+  <main id="chs"></main>
+  <div class="dock"><span id="dockTxt">Kept for you until 7 May, in Settings</span><button class="btn" id="skip">Skip to Home</button></div>
+</div>
+<div class="home" id="home"></div>
+<script src="shared.js"></script>
+<script>
+(function () {
+  var R = SEASON;
+  var C = [
+    { c: 'cover', fx: 'open', h: '<div class="k rv">Kitchen Book · ' + R.kitchen.from + ' to ' + R.to + '</div><div class="big rv">Your season</div><p class="rv">' + R.first + ', here is what we made together this season. Scroll at your own pace.</p><div class="scrollme rv"><i>↓</i> Scroll</div>' },
+    { c: 'dark', fx: 'rain', h: '<div class="k rv">The kitchen, together</div><div class="big rv" data-n="' + R.kitchen.lines + '">0</div><p class="rv">prep lines made. Our busiest day was ' + R.kitchen.busiest + ' with ' + R.kitchen.busiestLines + '.</p><p class="rv">' + R.kitchen.deliveries + ' deliveries in. ' + R.kitchen.functions + ' functions out.</p>' },
+    { c: '', fx: 'steam', h: '<div class="k rv">The dish we made most</div><div class="mid rv">' + R.dish.name + '</div><div class="big rv" data-n="' + R.dish.times + '">0</div><p class="rv">prep lines, by the whole kitchen.</p>' },
+    { c: 'dark', fx: 'fireworks', h: '<div class="k rv">Our biggest night</div><div class="mid rv">' + R.fn.name + '</div><div class="big rv" data-n="' + R.fn.guests + '">0</div><p class="rv">guests on ' + R.fn.when + '.</p>' },
+    { c: '', fx: 'burst', h: '<div class="k rv">Your dish</div><div class="mid rv">' + R.mine.item + '</div><div class="big rv" data-n="' + R.mine.times + '">0</div><p class="rv">times you made it.</p><div class="since rv">Counted since ' + R.mine.since + '</div>' },
+    { c: 'sage', fx: 'rain', h: '<div class="k rv">New to you</div><div class="big rv" data-n="' + R.firsts.count + '">0</div><p class="rv">recipes you made for the first time.</p><div class="cards">' + R.firsts.names.map(function (n, i) { return '<div style="transition-delay:' + (.4 + i * .12) + 's">' + n + '</div>'; }).join('') + '</div><div class="since rv">Counted since ' + R.firsts.since + '</div>' },
+    { c: '', fx: 'burst', h: '<div class="k rv">Where you cooked</div><div class="tracks"><div class="track old rv">' + R.sections.before + ' <span class="bar" style="--w:30%"></span></div>' + R.sections.names.map(function (n, i) { return '<div class="track rv">' + n + ' <span class="bar" style="--w:' + (55 - i * 15) + '%;transition-delay:' + (.4 + i * .3) + 's"></span> <small style="font-size:16px;color:var(--small-ink)">new</small></div>'; }).join('') + '</div><p class="rv">Two new sections this season.</p><div class="since rv">Counted since ' + R.sections.since + '</div>' },
+    { c: 'dark', fx: 'finale', h: '<div class="k rv">From the head chef</div><div class="note rv"><div class="hand" id="hand"></div></div><p class="rv">See you in the new year.</p><div class="rv" style="margin-top:20px"><button class="btn solid" id="done">Back to Home</button></div>' }
+  ];
+  var main = document.getElementById('chs');
+  main.innerHTML = C.map(function (c, i) { return '<section class="ch ' + c.c + '" data-i="' + i + '"><div class="ch-in">' + c.h + '</div></section>'; }).join('');
+  document.getElementById('hand').innerHTML = R.note.split('').map(function (ch) { return '<span>' + (ch === ' ' ? ' ' : ch) + '</span>'; }).join('');
+  var fx = new Fx(document.getElementById('fx')), seen = {};
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      var s = e.target, i = +s.dataset.i; s.classList.add('in');
+      if (seen[i]) return; seen[i] = 1;
+      s.querySelectorAll('[data-n]').forEach(function (n) { setTimeout(function () { countUp(n, +n.dataset.n, 1600); }, 300); });
+      var w = innerWidth, h = innerHeight, k = C[i].fx;
+      if (k === 'open') fx.burst(w / 2, h * .4, 80, 'confetti');
+      if (k === 'rain') fx.rain(90);
+      if (k === 'steam') fx.steam(20);
+      if (k === 'burst') fx.burst(w / 2, h * .5, 90, 'confetti');
+      if (k === 'fireworks') [0, 600, 1200].forEach(function (d, j) { setTimeout(function () { fx.firework(w * (.25 + .25 * j), h * .25); }, d); });
+      if (k === 'finale') {
+        var sp = document.querySelectorAll('#hand span'), j = 0;
+        if (STILL) sp.forEach(function (x) { x.classList.add('on'); });
+        else (function type() { if (j < sp.length) { sp[j++].classList.add('on'); setTimeout(type, 28); } else { fx.rain(140); [0, 500, 1100].forEach(function (d) { setTimeout(function () { fx.firework(w * (.2 + .6 * Math.random()), h * .2); }, d); }); } })();
+      }
+    });
+  }, { threshold: .45 });
+  main.querySelectorAll('.ch').forEach(function (s) { io.observe(s); });
+  addEventListener('scroll', function () { var m = document.documentElement.scrollHeight - innerHeight; document.getElementById('prog').style.width = (m > 0 ? scrollY / m * 100 : 0) + '%'; }, { passive: true });
+  var home = document.getElementById('home');
+  mockHome(home, {});
+  var main2 = home.querySelector('#home-main');
+  var set = document.createElement('div'); set.className = 'set';
+  set.innerHTML = '<b>Settings · You</b><div class="mh-row" style="margin-top:6px"><span>Your season, kept until 7 May</span><button class="btn" id="again" style="color:var(--ink)">Open</button></div>';
+  home.insertBefore(set, home.querySelector('.mh-pad'));
+  function toHome() { fx.clear(); document.body.classList.add('athome'); scrollTo(0, 0); }
+  document.getElementById('skip').onclick = document.getElementById('back').onclick = toHome;
+  document.addEventListener('click', function (e) { if (e.target.id === 'done') toHome(); if (e.target.id === 'again') { document.body.classList.remove('athome'); seen = {}; scrollTo(0, 0); } });
+  pvNote('B: the page. Scroll; Skip to Home or Back. Saved in Settings (shown under Home here).');
+})();
+</script>
+</body>
+</html>
