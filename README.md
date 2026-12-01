@@ -111,6 +111,8 @@ The [Cleaning page](docs/cleaning-schedule.md) (extended 9 November 2026) keeps 
 
 On the staff Cleaning page, **Go to Pack down** sits beside the latest check time when there is pack-down work due that day.
 
+**Every section packs down (1 December 2026).** Fryers, salads and dessert has its own numbered Pack down. In Night close each station's Pack down is its numbered steps and its section's nightly jobs, ending with the floor job when the section owns it; weekly and monthly jobs are its Cleaning step. [Cleaning](docs/cleaning-schedule.md#every-section-packs-down-1-december-2026).
+
 Each Cleaning procedure action shows its own progress. **Saving checks...** keeps **Record done** visibly separate, and **Saving Pass check...** stays on the verification button until the server answers. [Cleaning action feedback](docs/cleaning-schedule.md#feedback-while-an-action-is-waiting).
 
 On 8 November 2026 the owner chose a dedicated **Head chef / Sous chef panel** like the actual admin account. The chef hat opens `#/chef` with a current personal chef PIN session. It shares the admin panel's rooms, laptop rail, phone tabs, Find and On this page controls. The later prep-standards addition makes Prep the fifth room. Today has a dashboard, Chef to-do, Shift pings and shared Kitchen mail when enabled. Reports reads one selected prep or order day with search. Team has the planner, staff roster and minutes sign-off register. Kitchen is one page of rows that open the existing recipe, supplier, function, delivery and guide tools, each saying what the role can do there (15 November 2026, [brief](docs/chef-kitchen-options/brief.md): before, five tabs that each held one Open button). On a phone the panel says in one line what it is for, worded for the role.
