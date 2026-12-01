@@ -90,7 +90,9 @@ Head chef, 30 November 2026: yes to a second pass. Nine more surfaces at the sam
 
 **P3. Close looks different on two sheets of the same kind.** Seen at 390 (`pass2-your-day-sheet-390.png`, `pass2-pings-sheet-390.png`). On the Your day sheet the only button, Close, is the orange main button; on the Pings sheet it is the plain outline. The design patterns make Close the plain outline and keep orange for the main action ([design-patterns.md](../../design-patterns.md), The main button). Quick check: Your day's Close as the outline.
 
-**P4. Small, older:** "Go to delivery records" on Delivery received is a link 20 px tall on a phone (`pass2-deliveries-390.png`); the drawing studio's Fit button is 46 x 40 px.
+**P4. Small, older:** the drawing studio's Fit button is 46 x 40 px. ("Go to delivery records" measured 20 px tall, but already takes a 44 px tap through an invisible area: not a fault.)
+
+**Chosen and built (head chef, 30 Nov 2026):** all four, in one pull request: one rule for every page title (P1), Print cards' column centred under its bar (P2), Your day's Close as the plain outline (P3), the studio's Fit at 44 px (P4). `tests/step5-pass2.test.js`: 10 of its 15 checks fail on the old code.
 
 **Checked and not a fault:** the drawing studio covers the top bar on purpose (a full-screen studio with its own Close); Reports' Export button is ink while its menu is open, as an open fold is; Reports' "Insights" heading measured as cut is the hidden copy for screen readers.
 

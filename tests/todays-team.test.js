@@ -218,7 +218,7 @@ const withoutViewChoice = async p => {
   const day = await txt(p, '.tm-dw .nt') || '';
   ok(/Your day/.test(day) && /Now\s*Grill\s*Lunch, 10:00 to 15:00/.test(day) && /Break\s*14:30\s*30 minutes/.test(day) && /Later\s*Pans\s*Dinner, 16:00 to 22:00/.test(day), 'Your day: now, her break and later (' + day + ')');
   ok(/On break now: Bo, back 14:30\./.test(day) && /Set by Sam at \d\d:\d\d/.test(day), 'Your day: who is on a break now and when they are back, and who set it');
-  ok(await p.evaluate(() => !!document.activeElement && document.activeElement.classList.contains('nt-got')), 'Your day: the focus starts on Close');
+  ok(await p.evaluate(() => !!document.activeElement && document.activeElement.classList.contains('nt-later')), 'Your day: the focus starts on Close');
   ok(!(await L.overflow(p)), 'Your day: fits the phone');
   await p.keyboard.press('Escape'); await L.settle(p, 400);
   ok(!(await p.$('.tm-dw')) && await p.evaluate(() => !!document.activeElement && !!document.activeElement.closest('.wtop')), 'Your day: Escape closes it, the focus is back in the top bar');
@@ -246,7 +246,7 @@ const withoutViewChoice = async p => {
   ok(await p.evaluate(() => window.__fake.reads.filter(r => /\/team\//.test(r)).length) === 2, 'changed: one more read for the save');
   await p.click('.nb-tmday'); await L.settle(p, 400);
   ok(/Changed \d\d:\d\d by Sam/.test(await txt(p, '.tm-dw .nt-date') || ''), 'changed: Your day says when and who (' + (await txt(p, '.tm-dw .nt-date')) + ')');
-  await p.click('.tm-dw .nt-got'); await L.settle(p, 400);
+  await p.click('.tm-dw .nt-later'); await L.settle(p, 400);
   ok(!(await p.$('.tm-dw')) && !(await p.$('.nb-tmday.is-changed')), 'changed: seen once Your day was opened');
   ok(p.errors.length === 0, 'changed: no page errors ' + p.errors.join(' | '));
   await p.context().close();
