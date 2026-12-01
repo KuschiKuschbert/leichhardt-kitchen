@@ -1,4 +1,5 @@
-/* Optional chef workspace. Inputs and calculated quantities live only in this person's supplier session. */
+/* Sales planning on the supplier sheet (live for every chef since 1 Dec 2026). Inputs and calculated quantities
+   live only in this person's supplier session. */
 (function () {
   'use strict';
 
@@ -14,7 +15,10 @@
       if (recipe) recipe.reset();
       recipe = null; indexedSales = null; indexedWeeks = null; currentWeek = null; linkedItems.clear();
     }
-    // One query for at most eight weeks on opt-in, after a save or on explicit retry. No reads while calculating.
+    // One query for at most eight weeks, only when a chef opens Sales links, an import or Plan order or prep;
+    // again after a save or on explicit retry. No reads while calculating.
+    function need() { if (!weeks && !reading) reload(); }
+    function refresh() { if (weeks || reading || readError) reload(); }
     async function reload() {
       var run = ++sequence;
       weeks = null; prepared = null; reading = true; readError = ''; B.clearSwap();
@@ -55,7 +59,7 @@
       var latest = B.sales(), mismatch = !!currentWeek && !currentMatches;
       var count = weeks.length, dated = weeks.filter(function (w) { return w.days.length; }).length;
       var text = count ? count + ' planning week' + (count === 1 ? '' : 's') + ' · ' + dated + ' with trading dates.' : 'No planning weeks saved yet.';
-      var html = '<p class="hint">' + esc(text) + '</p>';
+      var html = '<p class="hint">' + esc(text) + (!count && !B.edit() ? ' The head chef adds the week in Sales links.' : '') + '</p>';
       if (preview) return html + '<p class="hint">Saving includes this report in the planning history.</p>';
       if (mismatch) html += '<p class="su-error">The current sales report has been corrected. Update its planning week to use suggestions.</p>';
       if (latest && latest.report && (!currentWeek || mismatch) && B.edit()) {
@@ -128,11 +132,14 @@
       return field('sales-plan-' + key, label, form[key], options || { decimal: true, max: 20 });
     }
     function row(item) {
-      if (!historyReady() || !linked(B.sid(), item.id)) return '';
+      if (!B.available() || !linked(B.sid(), item.id)) return '';
       var attrs = ' data-i="' + esc(item.id) + '"', opened = current(item);
       var html = '<div class="su-sales-row">' + button('sales-plan-open', opened ? 'Close item plan' : 'Plan order or prep',
         attrs + ' aria-label="' + esc((opened ? 'Close plan for ' : 'Plan order or prep for ') + item.name) + '" aria-expanded="' + !!opened + '"');
       if (!opened) return html + '</div>';
+      // The weeks are read on the first open: say so, or what is missing, inside the plan.
+      if (!historyReady()) return html + '<section class="su-sales-form su-sales-explain" aria-label="Plan ' + esc(item.name) + '">' +
+        '<h3 tabindex="-1" id="su-plan-title">' + esc(item.name) + '</h3>' + panel(false) + '</section></div>';
       var prep = form.mode === 'prep', f;
       try { f = forecast(item, form, false); }
       catch (e) { f = { unit: '', reason: e.message }; }
@@ -172,7 +179,7 @@
           '</b></p><p class="hint">' + esc(result.reason) + '</p>';
         if (result.amount) html += button(prep ? 'sales-plan-add' : 'sales-plan-use', prep ? 'Review in Prep' : 'Use in draft', attrs);
         var swap = B.swap(), saved = B.draftText(item.id);
-        if (swap && swap.trial && swap.id === core.itemKey(B.sid(), item.id) && swap.saved === saved && swap.qty === result.qty) {
+        if (swap && swap.id === core.itemKey(B.sid(), item.id) && swap.saved === saved && swap.qty === result.qty) {
           html += '<div class="su-confirm su-sales-replace"><p>Replace your existing draft for ' + esc(item.name) + '?</p>' +
             button('sales-plan-keep', 'Keep ' + esc(saved), attrs) + button('sales-plan-replace', 'Replace with ' + esc(result.qty), attrs, true) + '</div>';
         }
@@ -244,11 +251,14 @@
       }
       if (action === 'recipe' && historyReady()) { openRecipe(); return; }
       var item = B.item(id);
-      if (!item || !linked(B.sid(), id) || !historyReady()) return;
+      if (!item || !linked(B.sid(), id)) return;
       if (action === 'open') {
-        form = current(item) ? null : fresh(item, 'order'); B.clearSwap(); redraw();
+        form = current(item) ? null : fresh(item, 'order'); B.clearSwap();
+        if (form) need();
+        redraw();
         if (form) B.focus('#su-plan-title'); return;
       }
+      if (!historyReady()) return;
       if (!current(item)) return;
       if (action === 'order' || action === 'prep') {
         if (form.mode !== action) { form = fresh(item, action); B.clearSwap(); redraw(); }
@@ -278,7 +288,7 @@
         if (result) result.replaceChildren();
       }
     }
-    return { reload: reload, reset: reset, panel: panel, row: row, act: act, change: change,
+    return { reload: reload, need: need, refresh: refresh, reset: reset, panel: panel, row: row, act: act, change: change,
       recipeAction: recipeAction, recipeChange: recipeChange, orderSuggestion: orderSuggestion };
   }
   window.LK_SUP_PLANNING = { create: create };
