@@ -40,6 +40,8 @@ const outAt = (p, id) => p.evaluate(id => { const d = window.__fake.dump ? windo
   for (const [w, h] of [[1920, 1008], [390, 844]]) {
     const p = await open(b, '#/fn/now', w, h);
     await L.waitFor(p, () => document.querySelectorAll('.fn-svc-trip [data-fn="trip-out"]').length === 3, null, 8000).catch(() => {});
+    // round 2 (1 Dec 2026): the trips already there when the screen opens do not flash
+    ok(!(await p.$('.fn-svc-trip.is-flash')), w + ': the trips there at the first answer do not flash');
     const c = await centre(p, '.fn-svc-trip [data-fn="trip-out"]'), second = await p.$$eval('.fn-svc-trip [data-fn="trip-out"]', e => e[1].getAttribute('data-id'));
     await p.mouse.click(c.x, c.y);
     await L.waitFor(p, id => !!document.querySelector('.fn-svc-trip') && ![...document.querySelectorAll('.fn-svc-trip [data-fn="trip-out"]')].some(e => e.getAttribute('data-id') === id) &&
@@ -47,6 +49,7 @@ const outAt = (p, id) => p.evaluate(id => { const d = window.__fake.dump ? windo
     await L.settle(p, 300);
     const held = await p.evaluate(() => { const t = document.querySelector('.fn-svc-trip'); return { n: document.querySelectorAll('.fn-svc-trip').length, out: /out \d\d:\d\d, Fay/.test(t.textContent), btn: !!t.querySelector('[data-fn]') }; });
     const at1 = await under(p, c.x, c.y);
+    ok(await p.evaluate(() => document.querySelector('.fn-svc-trip').classList.contains('is-out-now')), w + ': the trip confirmed out washes green once the server has it');
     ok(held.n === 3 && held.out && !held.btn && !/^(trip-out|open)/.test(at1), w + ': the confirmed trip holds its place, says out with the time and Fay, no button; under the finger: ' + at1 + ' (' + JSON.stringify(held) + ')');
     // a second tap at the same spot, while it holds: nothing else is confirmed
     await p.mouse.click(c.x, c.y); await L.settle(p, 400);
@@ -55,6 +58,13 @@ const outAt = (p, id) => p.evaluate(id => { const d = window.__fake.dump ? windo
     await L.waitFor(p, () => document.querySelectorAll('.fn-svc-trip').length === 2, null, 6000).catch(() => {});
     const after = await p.evaluate(() => ({ n: document.querySelectorAll('.fn-svc-trip').length, outs: document.querySelectorAll('.fn-svc-trip [data-fn="trip-out"]').length, line: /Out today: 1 trip/.test(document.querySelector('.fn-svc-shelf').textContent) }));
     ok(after.n === 2 && after.outs === 2 && after.line, w + ': after a moment it goes, Out today says 1 trip, the other two wait with their buttons (' + JSON.stringify(after) + ')');
+    // a trip the kitchen sends while the screen is open flashes once on the shelf (orange: new, still to go out)
+    const rc = at(today, '14:30'), nid = 'club_' + rc + '_t2';
+    await p.evaluate(([k, v]) => __fake.write(k, v), [K('fnsent', nid), { fid: 'club', at: rc, day: today, k: 2, n: { 'antipasto-platter': 1 }, sentAt: L.NOW, sentBy: 'ann', by: 'ann' }]);
+    await L.waitFor(p, id => !!document.querySelector('.fn-svc-trip.is-flash[data-flash="' + id + '"]'), nid, 5000).catch(() => {});
+    ok(!!(await p.$('.fn-svc-trip.is-flash[data-flash="' + nid + '"]')) && (await p.$$('.fn-svc-trip.is-flash')).length === 1, w + ': a trip sent while the screen is open flashes once, and only that one');
+    await L.settle(p, 1800);
+    ok(!(await p.$('.fn-svc-trip.is-flash')), w + ': the flash has gone after 1.6 s');
     ok(!p.errors.length && !(await L.overflow(p)), w + ': no page errors, no sideways scroll ' + p.errors.join(' | '));
     await p.context().close();
   }

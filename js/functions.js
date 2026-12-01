@@ -622,6 +622,9 @@
   function watchSent(api, fs) {
     if (F.unsub2) F.unsub2();
     var state = 'loading', last = {}, key = F.key; F.sentState = 'loading';
+    // the trips already there at this watch's first answer from the server are not new; one that turns up after it
+    // flashes once on the shelf (a reconnect or a PIN unlock starts a new watch, so the shelf never flashes whole)
+    var seen = null;
     F.unsub2 = fs.onSnapshot(fs.query(api.colRef('fnsent'), fs.where('day', '>=', kday(now() - DAY))), { includeMetadataChanges: true }, function (snap) {
       if (key !== F.key) return;
       var k = api.listSnap ? api.listSnap(snap, state, last) : 'new', stockChanged = false;
@@ -640,6 +643,11 @@
       // _pending: a tick the server does not hold yet (this phone's own, still sending); it shows, but takes no line off
       var m = k === 'wait' ? Object.assign({}, F.sent) : {};
       snap.docs.forEach(function (d) { m[d.id] = Object.assign(d.data(), d.metadata && d.metadata.hasPendingWrites ? { _pending: true } : {}); }); F.sent = m; F.sv++;
+      if (!(snap.metadata && snap.metadata.fromCache)) {
+        var fresh = !seen;
+        seen = seen || {};
+        Object.keys(m).forEach(function (id) { if (!seen[id]) { seen[id] = 1; if (!fresh && P().rowFlash && tripRec(id, m[id])) P().rowFlash(id); } });
+      }
       state = k === 'wait' ? 'offline' : 'ok'; F.sentState = state;
       changed();
     }, function (error) {
@@ -723,7 +731,12 @@
   // docs/foh-layout-options/brief.md, break-it): it says it is out, with no button, so the next trip's Confirm out does
   // not slide under a second tap. Prep's ticked lines linger the same way. In memory only; HELD[id] is true until it goes.
   var HELD = {}, HOLD_MS = 3500;
-  function holdOut(id) { HELD[id] = true; setTimeout(function () { delete HELD[id]; F.sv++; changed(); }, HOLD_MS); }
+  // HELD[id] is when the server confirmed it: the row washes green once in its first 1.2 s (round 2, 1 Dec 2026)
+  function holdOut(id) { HELD[id] = Date.now(); setTimeout(function () { delete HELD[id]; F.sv++; changed(); }, HOLD_MS); }
+  function outWash(id) {
+    var t = HELD[id] ? Date.now() - HELD[id] : 1200;
+    return t < 1200 ? ' is-out-now" style="animation-delay:-' + Math.max(0, Math.round(t)) + 'ms' : '';
+  }
   // the trips held in place (confirmed here, still showing), with the trips still waiting, in the shelf's order
   function heldTrips(fid) {
     var out = [];
@@ -2088,7 +2101,10 @@
       }
       // what went leads, large like the board's rows (head chef, 14 Nov 2026, after trying it); the trip, the function and
       // who sent it are the small lines around it
-      return '<li class="fn-svc-trip"><p class="fn-svc-th"><span class="fn-trip-k">Trip ' + x.k + '</span> · ' + esc(kclock(f.rounds[w.i].at)) + ' <b>' + esc(f.name) + '</b>' + (f.loc ? ' · ' + esc(f.loc) : '') + '</p>' +
+      // a trip that came in after this screen's first answer from the server flashes once (orange: new, still to go out);
+      // one confirmed here washes green once the server has it. Never both on one row.
+      var cue = w.held ? outWash(x.id) : (P().flashCls ? P().flashCls(x.id) : '');
+      return '<li class="fn-svc-trip' + cue + '"><p class="fn-svc-th"><span class="fn-trip-k">Trip ' + x.k + '</span> · ' + esc(kclock(f.rounds[w.i].at)) + ' <b>' + esc(f.name) + '</b>' + (f.loc ? ' · ' + esc(f.loc) : '') + '</p>' +
         '<p class="fn-svc-what fn-svc-tq">' + tripQs(f, x.n) + '</p>' +
         '<p class="fn-svc-tm">' + (pend && !x.outAt ? '' : I_TICK + ' sent ' + esc(kclock(x.sentAt)) + ' ' + esc(nameOf(x.sentBy)) + ' ') + (w.held ? outWords(x) : waitPill(f, x, t)) + '</p>' +
         // the dietaries go with the trip, read before Confirm out (head chef, 26 Nov 2026, step 3): they were only on the

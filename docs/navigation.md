@@ -244,3 +244,7 @@ The Chef's Desk visual follow-up, selected 1 November 2026, moves page choices a
 ## A tab tap settles too, 1 December 2026
 
 Head chef, after the flatness audit and the service council ([brief](felt-taps-options/brief.md): 3 of 5 Your call, 2 Don't build; the head chef chose to ship it). A tap on a main tab in the tab bar or the top pills settles the new page in from the side it comes from, 16 px over 180 ms, with the swipe's own `pageSwipeSettle()`: the tab bar, the top bar and the fixed Add dock stay put, and the page is usable at once. Back and Forward, Home and anything outside the main tabs stay still, as does reduced motion. No tap, line, read or pop-up added. The skeptic's risk, a tap on a line during the 0.18 s, is checked on the section screen after release. `tests/swipe-pages.test.js` checks the side, the bar staying put, Back and reduced motion.
+
+## A page opened from inside a page fades in, 1 December 2026
+
+The head chef's choice after the service council's round 2 ([brief](felt-taps-options/brief.md), 3 of 5 your call, 2 don't build). A tap on a link inside the page (a recipe from the list, a Home docket or board row) fades the new page in from 0.55 to full over 0.18 s (`pageFadePaint()` in `js/app.js`, `.lk-fade-in`). Nothing moves, so the next tap lands where it was aimed; the cook and the skeptic noted the text is dimmed for that moment. Back and Forward, the main tabs (their own settle) and reduced motion stay still. `tests/felt-taps-2.test.js`.
