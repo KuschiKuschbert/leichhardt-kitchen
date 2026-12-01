@@ -160,6 +160,17 @@
       if (c.end && !c.due) nextCheck = Math.min(nextCheck, c.end);
       timer = setTimeout(sync, Math.max(1, nextCheck - T.now() + 10));
     }
+    holdSync();
+  }
+  /* An open close on a station screen holds it: no idle lock until Finish, the close going off or midnight, when the
+     close's day takes no more work (head chef, 1 Dec 2026; the lock side and the 10-minute gap are nightHold() in
+     js/prep.js). Only restricted() holds: the screen shows the guide and its four book visits and nothing else. */
+  function holdSync() {
+    // no context yet (opening, a reload) says nothing: only a known end clears it, and the lock side asks restricted()
+    if (!P.nightHold || (!context && !P.nightCloseOff())) return;
+    var until = restricted() && context ? T.at(context.day, 1440) : 0;
+    if (until && T.now() >= until) until = 0;
+    P.nightHold(until);
   }
   function guide() {
     return location.hash === '#/night-close';
@@ -176,6 +187,7 @@
     released = false;
     pending = false;
     save(scope, 'active');
+    holdSync();
     go();
   }
   function menuLabel() {
@@ -671,6 +683,7 @@
           released = true;
           active = false;
           save(scope, 'finished');
+          holdSync();
           location.hash = '#/';
         }
       });
