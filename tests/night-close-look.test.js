@@ -56,7 +56,7 @@ async function who(p) {
       read: document.querySelector('[data-night-when]').textContent,
       status: document.querySelector('[data-night-status]').textContent
     }));
-    ok(said.tabs === 'Pack down|Cleaning|Wastage|Prep|Orders' && said.heading === 'Pack down' && said.next === 'Next · Cleaning', 'one name per step on the tabs, the heading and Next (' + said.tabs + ')');
+    ok(said.tabs === 'Pack down|Cleaning|Wastage|Orders|Prep' && said.heading === 'Pack down' && said.next === 'Next · Cleaning', 'one name per step on the tabs, the heading and Next (' + said.tabs + ')');
     ok(said.floor && !/Grill|To do/.test(said.meta), 'the day page\'s row words and the floor reminder: no station name, no To do (' + JSON.stringify(said.meta) + ')');
     ok(!said.old && said.status === '0 of 5 done' && said.finish === '1 Finish shows when all five steps are done.' && /^Checked \d\d:\d\d$/.test(said.read), 'no Step 1 of 5, Recheck, Refresh or old words; one Finish line; when the books were checked (' + said.read + ')');
     ok(await tab(p, 0) === '2 left' && await tab(p, 1) === '1 left' && await tab(p, 2) === 'Not reviewed', 'each step says what holds it (' + [await tab(p, 0), await tab(p, 1), await tab(p, 2)].join(', ') + ')');

@@ -291,7 +291,7 @@
   function whoLine() {
     if (!C.shared() || !C.canTick() || M.state !== 'ok') return '';
     var ask = askWho(), me = nameOf(B.who());
-    return '<p class="cln-who">' + (ask ? 'Each tick asks who did it.' : me ? 'Ticks go to <strong>' + esc(me) + '</strong>.' : 'Ticks go to the cook signed in.') +
+    return '<p class="cln-who"><span>' + (ask ? 'Each tick asks who did it.' : me ? 'Ticks go to <strong>' + esc(me) + '</strong>.' : 'Ticks go to the cook signed in.') + '</span>' +
       ' <button type="button" class="p-link" data-cln="who-ask" aria-pressed="' + ask + '">Someone else</button></p>';
   }
   function canAct(task, day) { return day === T.day() && C.canTick() && due(task, day) && M.state === 'ok' && !M.pending[occurrence(task, day)] && !M.tickErrors[occurrence(task, day)]; }

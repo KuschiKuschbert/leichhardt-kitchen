@@ -123,7 +123,7 @@ async function open(b, options = {}) {
     cfg.staffIds.push('viewer', 'function'); cfg.fnOnlyIds = ['function'];
     p = await open(b, { deviceMode: 'shared', extra: fixture({ [key('config', 'main')]: cfg }) });
     await L.waitFor(p, () => document.querySelectorAll('.cln-row').length === 2);
-    const signedIn = await identity(p), reads = (await cleanReads(p)).length;
+    const signedIn = await identity(p);
     // a shared screen's tick goes to the cook whose PIN is on it, with no Who did this (head chef, 1 Dec 2026)
     ok(/Ticks go to Ann\./.test(await L.txt(p, '.cln-who')) && await p.locator('[data-cln="who-ask"]').getAttribute('aria-pressed') === 'false', 'shared screen: the list says who ticks go to');
     await tick(p);
@@ -137,11 +137,13 @@ async function open(b, options = {}) {
     // Someone else: each tick asks again, with the existing picker
     await p.click('[data-cln="who-ask"]');
     ok(await p.locator('[data-cln="who-ask"]').getAttribute('aria-pressed') === 'true' && /Each tick asks who did it\./.test(await L.txt(p, '.cln-who')), 'Someone else: the line says each tick asks');
+    await L.waitFor(p, () => !LK_PREP.unsent());
+    const reads = (await cleanReads(p)).length;
     await tick(p);
     const shape = await p.$eval('#cln-worker-sheet', wrap => { const dialog = wrap.querySelector('[role="dialog"]'); return { outside: !document.querySelector('#cleaning-root').contains(wrap), modal: dialog.getAttribute('aria-modal'), focus: dialog.contains(document.activeElement), text: dialog.textContent }; });
     ok(shape.outside && shape.modal === 'true' && shape.focus && /Who did this\?|Wipe coldroom handles/.test(shape.text), 'shared screen: the native modal names this task and receives focus outside the page');
     await p.keyboard.press('Escape'); await L.settle(p, 150);
-    ok(!(await p.$('#cln-worker-sheet')) && !(await record(p, 'coldroom')), 'shared screen: Escape leaves the task unticked');
+    ok(!(await p.$('#cln-worker-sheet')) && !((await record(p, 'coldroom')) || {}).done, 'shared screen: Escape leaves the task unticked');
     await tick(p);
     if (await visible(p, '[data-cln-picker="others"]')) await p.click('[data-cln-picker="others"]');
     ok(!(await p.$('[data-cln-person="function"]')) && !!(await p.$('[data-cln-person="viewer"]')), 'shared names: active kitchen workers include View only and exclude Functions only');

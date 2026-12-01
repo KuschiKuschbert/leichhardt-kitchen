@@ -47,3 +47,19 @@ Break-it findings:
 4. **Prep last, startable in the close**: "In tonight's close they should be able to start the prep list. Right after they're done with the other tasks in night close."
 
 Not built: the lock screen showing the close (no longer needed while the close holds), a station authority without a PIN, recording on the last check.
+
+## Built (Implemented app, measured)
+
+The same walk on the built branch, the click-test stand-in with the live jobs, one cook (made-up), Tuesday 1 December 2026 at 21:06:
+
+| One cook closes Grill | Before | Built | Built, with the checks trimmed as proposed |
+| --- | --- | --- | --- |
+| Section screen 1920 x 1080 | 55 taps, no Finish (Prep held it) | 45 taps, Finish included | 30 taps, Finish included |
+| Phone 390 px (shared mode) | 55, no Finish | 45, Finish included | 30, Finish included |
+| Salads and dessert, tablet 768 px | | 38, Finish included | |
+| Who did this sheets | 12 | 0 | 0 |
+| PINs during the close | one per 10-minute gap (5 taps each; tonight's bursts came after 14 to 44 minutes) | 0 | 0 |
+
+The Pack down list after the walk: every recorded job folded to one line, all 11 in view at 1920 (it ran off the screen after the second job before). Screenshots and numbers stay out of the repository (made-up people; the walk scripts are in the session's scratchpad).
+
+Checked in the click tests: the hold (40 minutes away, a reload, the close going off after a gap, Change cook, midnight, a second cook after a lock, a personal phone), one-tap ticks and Someone else on the Cleaning page and in the close, a refused and a held tick, the fold, Prep last and startable from the close time (and not before it), step order and add words. Not evidenced: the live section screens (after publishing), Large and Extra large text with the new line, a station left on the close past midnight on a real screen.
