@@ -116,11 +116,18 @@ async function signIn(p, id, pin) {
   ok(p.errors.length === 0, 'sound off: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 
-  // the rules refuse it (turned off from another device, a kitchen PIN move): said in words, never "no pings"
+  // turned off from another device (its record is gone): refused, it reads its own record once, forgets its switch and
+  // shows nothing, so no warning stays on a screen turned off on purpose
   p = await L.open(b, '#/prep', { who: '', touch: true, deviceMode: 'shared', width: 768, height: 1024, clock: L.NOW + 62 * MIN, wait: 1500, init: keepOn('bell'),
     extra: Object.assign(cfg(), ping('n1', SNACKS)) });
   await L.settle(p, 1000);
-  ok(/^This screen cannot check pings\. The head chef can turn Pings when locked on again in Settings\.$/.test((await panel(p) || '').trim()), 'refused from the start: the screen says it cannot check (' + await panel(p) + ')');
+  ok(!((await panel(p)) || '').trim() && !(await p.evaluate(() => localStorage.getItem('lk.pingscreen.v1'))), 'turned off elsewhere: no panel, and the screen forgets its switch (' + await panel(p) + ')');
+  await p.context().close();
+  // refused while its record is still there (the rules not published yet): said in words, never "no pings"
+  p = await L.open(b, '#/prep', { who: '', touch: true, deviceMode: 'shared', width: 768, height: 1024, clock: L.NOW + 62 * MIN, wait: 1500,
+    init: keepOn('bell') + ' window.__fake = { mode: "ok", writes: [], reads: [], denyListen: /\\/notes$/ };', extra: turnedOn(Object.assign(cfg(), ping('n1', SNACKS))) });
+  await L.settle(p, 1000);
+  ok(/^This screen cannot check pings\. The head chef can turn Pings when locked on again in Settings\.$/.test((await panel(p) || '').trim()), 'refused with its record there: the screen says it cannot check (' + await panel(p) + ')');
   await p.context().close();
   p = await L.open(b, '#/prep', { who: '', touch: true, deviceMode: 'shared', width: 768, height: 1024, clock: L.NOW + 62 * MIN, wait: 1500, init: keepOn('bell'), cold: '/notes$',
     extra: turnedOn(Object.assign(cfg(), ping('n1', SNACKS))) });
@@ -173,11 +180,17 @@ async function signIn(p, id, pin) {
   await p.clock.runFor(40 * MIN); await L.settle(p, 600);
   ok(await p.$('.lp-miss') === null, 'read with Got it on this phone: not missed later');
   await p.context().close();
-  p = await L.open(b, '#/', { who: 'bo', touch: true, width: 390, height: 844, clock: L.NOW + 100 * MIN, wait: 2000,
-    extra: Object.assign(cfg(), ping('n1', SNACKS), ping('n2', 'Bo: fryer oil changed', { by: 'bo', author: 'bo', tm: 840 })) });
+  p = await L.open(b, '#/prep', { who: 'bo', touch: true, width: 390, height: 844, clock: L.NOW + 100 * MIN, wait: 2000,
+    extra: Object.assign(cfg(), ping('n1', SNACKS), ping('n3', 'Lunch special: pork belly', { tm: 630 }), ping('n2', 'Bo: fryer oil changed', { by: 'bo', author: 'bo', tm: 840 })) });
   await L.waitFor(p, () => !!document.querySelector('.lp-miss')).catch(() => {});
   const bo = await p.$$eval('.lp-miss', x => x.map(e => e.textContent));
-  ok(bo.length === 1 && bo[0].indexOf(SNACKS) >= 0, 'Bo\'s phone, never signed in at 15:00: one missed line, not his own ping (' + JSON.stringify(bo) + ')');
+  ok(bo.length === 1 && bo[0].indexOf('Missed ping, sent 15:00.') >= 0 && bo[0].indexOf(SNACKS) >= 0 && /1 more missed ping/.test(bo[0]) && /Got it, all 2/.test(bo[0]) && bo[0].indexOf('fryer oil') < 0,
+    'Bo\'s phone, two missed: one line, the newest first, the 10:30 one in a fold, not his own ping (' + JSON.stringify(bo) + ')');
+  const lines = await p.evaluate(() => { const d = document.querySelector('.nb-addline'), lim = d ? d.getBoundingClientRect().top : innerHeight; return new Set(Array.from(document.querySelectorAll('[data-p="tick"][data-id]')).filter(x => { const r = x.getBoundingClientRect(); return r.height && r.top >= 0 && r.bottom <= lim; }).map(x => x.getAttribute('data-id'))).size; });
+  ok(lines >= 3, '390: prep lines still on the opening screen under the missed line (' + lines + ')');
+  await p.click('[data-lp-miss]'); await L.settle(p, 800);
+  const rc = await p.evaluate(a => Object.keys(window.__fake.dump()).filter(k => k.indexOf(a) >= 0).length, '/seen/' + today + '_bo');
+  ok(await p.$('.lp-miss') === null && rc === 2, 'Got it covers both and writes both receipts (' + rc + ')');
   ok(p.errors.length === 0, 'phones: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 

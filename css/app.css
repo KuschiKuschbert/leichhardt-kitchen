@@ -1376,6 +1376,9 @@ html.note-open, html.note-open body { overflow: hidden; }
 .lp-miss-t b { color: var(--accent-ink); }
 .lp-miss-t span { color: var(--muted); }
 .lp-miss .btn { min-height: 44px; }
+.lp-more { margin-top: 4px; }
+.lp-more summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--accent-ink); font-weight: 700; }
+.lp-more ul { margin: 0; padding-left: 1.2rem; }
 .hm-missed:empty { display: none; }
 .hm-missed .lp-miss { margin: 0 0 14px; }
 /* Settings: the screens that have Pings when locked on, each with Turn off */

@@ -193,3 +193,15 @@ The cheaper alternative the head chef, keeper and skeptic preferred is the same 
 ## Chosen
 
 M, 1 December 2026 (`docs/head-chef-decisions.md`). Built as: the rules first (a screen record the head chef writes for this device, and pings for everyone readable by a device that has one), then the client (the Settings switch and the list of screens, the locked panel and its listener, the missed line). The contract is in [docs/locked-pings.md](../locked-pings.md).
+
+### Built, and how it differs from the preview (Implemented app, test stand-in, 1 Dec 2026)
+
+Screenshots in `built/`: `locked-pin-768.png` and `locked-pin-1920.png` (the last person's PIN card with two pings, Safety first), `locked-home-768.png` and `locked-home-1920.png` (the signed-out Home), `missed-390.png`, `missed-768.png` and `missed-1920.png` (a busy day of 20 prep lines, three pings missed by 21:35), `settings-1280.png` (Pings when locked with the list).
+
+- **The sign-in card never moves** (checked at 768: same top with and without a ping, the panel to its right).
+- **Lines lost to the missed line, busy fixture, until Got it:** 390 px 6 to 4, 768 px 11 to 8, 1920 x 1080 12 to 10. The preview's fixture of 6 lines showed no loss at 768 and 1920; the real cost is 2 to 3 lines until one tap.
+- **Several missed pings stay one line** (not in the preview): the newest, with "2 more missed pings" in a fold under it, and **Got it, all 3**, which writes each one's read receipt. Three stacked lines would have pushed the prep list off a phone.
+- **The list of screens is in Settings**, not Admin, People: Pings when locked on the shared screen itself, Kitchen screens with pings under Notifications on the head chef's own phone.
+- **A screen turned off from another device goes quiet:** refused, it reads its own record once and, finding none, forgets its switch and shows nothing. Only a screen whose record is still there (the rules not published yet) says "This screen cannot check pings."
+- **Words:** the missed line says "Nobody read it here", not "Nobody was signed in here" (someone may have been signed in and not tapped Got it). A screen reader hears a ping when the pings on now change, not the Checked minute.
+- **Code review** (medium): five findings fixed before release, three small ones fixed or answered; see the pull request.
