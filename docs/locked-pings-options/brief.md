@@ -116,3 +116,74 @@ Previews are the real book in the click-test stand-in (synthetic data, 15:05 Que
 | Service continuity | Works: PIN first, no move | Works: PIN first, no move | Needs work: the PIN card moves down on every ping |
 
 Departures for the head chef in every design: a ping on a locked screen (23 Oct), a missed ping after its 30 minutes (24 Oct); B and C also the 25 Oct access rule.
+
+### Scores (out of 10, seven fresh reviewers; role-based analysis of Preview stills, nothing exercised)
+
+| Reviewer | A | B | C | First choice |
+| --- | --- | --- | --- | --- |
+| Cook mid-service | 6 | 7 | 3 | B, with a quiet line for nothing on, an outline Got it and "Sent 15:00" |
+| Head chef | 7 | 6 | 3 | A's remembered pings in B's place beside the card, with B's missed line |
+| Skeptic | 6 | 5 | 3 | A's remembered pings with B's missed line and C's hiding when empty, once the tablet is known to stay awake |
+| New starter | 6 | 8 | 4 | B with A's Safety look; "Your own pings show after you sign in." |
+| Keeper of the book | 7 | 6 | 3 | A's remembered pings in B's place with B's missed line, plus a hold on updates while a ping is on |
+| Kitchen screen designer | 6 | 7 | 4 | B with A's Safety row, an outline Got it and the sent time |
+| UX and interaction designer | 6 | 7 | 4 | B with A's one quiet line instead of an empty panel |
+| **Total** | **44** | **46** | **24** | B first for 4 of 7 |
+
+**What all seven agree on.** Reject C's band and I'll do it: the PIN card moves 217 to 534 px under a cook's finger, and at 1920 with two pings Who are you? falls below the installed window; "has it" is known on one screen only. Take B's one-line missed ping, not a sheet (a sheet on Prep is a pop-up that needs the head chef's OK). Keep the PIN card first and still. No boxed panel when nothing is on. Keep the Safety and Allergen look. Say "sent 15:00".
+
+**Where they split: where the pings come from.** Four want B's live read: it sees a ping saved or changed after the lock and survives a reload, and only a live read can honestly say "Checked". Three (the head chef, the keeper, the skeptic) want A's remembered pings: one client pull request, no rules change, no listener. The keeper and the skeptic found two ways the remembered version goes wrong: an update published at 15:05 reloads the locked tablet inside the 15:00 ping's 30 minutes and it forgets the ping, and a ping removed after the lock ("Gaming room closed tonight") still shows, with its sound.
+
+### The mix of all three
+
+| From | Part | Take or reject | Why, and the principle | Cost or conflict |
+| --- | --- | --- | --- | --- |
+| A | Remembered pings | Offered as the cheaper alternative, not in the recommendation | No reads or rules (Flighty: data the screen already has); but stale after an edit and lost at a reload | A hold on updates while a ping is on; the list must outlive Not me |
+| A | The existing ping row, Safety's filled tag and tinted row | Take | One name, one look; the category meaning stays | None |
+| A | One quiet line when nothing is on | Take | An empty board hides (9 Nov); Flighty | None |
+| A | Missed ping in a sheet | Reject | A pop-up on Prep (service rules 2 and 3) | |
+| B | Live read on a screen the head chef turns on | Take | Sees pings saved or changed after the lock; honest "Checked" | The access change: rules, screen records, lock probe, backup and PIN move, 2 to 3 pull requests |
+| B | Panel beside the card from 700 px, large words | Take | PIN first and still; readable at 768 and 1920 | None measured; bench distance Not evidenced |
+| B | One-line missed ping, Got it | Take, as an outline button | Inline is the start; loud only for a consequence | 3 of 6 lines at 390 until Got it |
+| B | Settings switch on the screen, list in Admin, People | Take | The head chef can turn any screen off from elsewhere | One Settings row, one admin fold |
+| C | Band above the card, I'll do it | Reject | Moves a live target; Got it is not "I'm on it" (Duolingo) | |
+| C | Nothing shown when nothing is on | Take, as A's one quiet line | | |
+| C | The sent time with the ping | Take | Airbnb: the time sits with the job | None |
+
+All three together would mean two ways of owning a ping and a band fighting the panel. The recommended mix takes B's flow with small parts of A and C. It is one coherent layout: `designs/m.cjs`, shots `designs/shots/m-*.png`, measurements `designs/shots/metrics-m.json`.
+
+### The combined preview M (Preview, same fixture)
+
+| | Today | M |
+| --- | --- | --- |
+| Taps to see a ping for everyone on now, tablet locked | Sign in, within 30 minutes only | 0 |
+| The sign-in card moves | | 0 px at 768 and 1920 |
+| Panel height at 768 | | 280 px (two pings 456); nothing on: one 44 px line |
+| Prep lines after sign-in with a missed ping, of 6 | 6 | 3 at 390 until Got it; 6 at 768 and 1920 |
+| Extra taps for a missed ping | | 1 (Got it), not blocking |
+
+Review status: a lead synthesis. Every part comes from a reviewed design or a part a scorer named; no new flow was added, so no follow-up review was run. It has not been scored as a whole.
+
+### Recommendation
+
+**Recommend M: B's live panel beside the sign-in card and B's one-line missed ping, with A's ping row and quiet line and C's sent time.** It is the only option that shows a ping saved or changed after the lock and keeps working after the book reloads itself, which is when the reported job was missed: in the afternoon, with nobody signed in. The PIN card never moves. The main downside is cost: an access change (Everyone pings, read by a screen the head chef turns on), its rules checks, and 2 to 3 pull requests before it helps.
+
+The cheaper alternative the head chef, keeper and skeptic preferred is the same look on A's remembered pings: one pull request, no rules change, but blind to a ping saved or changed after the last sign-in on that screen, and it needs a hold on updates while a ping is on.
+
+### Decisions for the head chef
+
+1. M (recommended), or M on remembered pings, or another design.
+2. The departures this needs: a ping on a locked screen (23 Oct), a missed ping after its 30 minutes (24 Oct), and for M the 25 Oct access rule (Everyone pings only, on screens the head chef turns on).
+3. Does a ping shown on a lock screen count as seen? Recommended: no. The first person to sign in on that screen after it ran out gets the one line, once, and their Got it or Close clears it for that screen; a phone gets it once for its owner. The cost: a daily routine ping that runs with nobody signed in gives one line per turned-on screen. The other way (shown counts as seen on that screen) is quieter, but a ping nobody walked past is lost there.
+4. Fact needed: does the pass tablet's screen stay on and plugged in all day? If it sleeps, nothing on the lock screen is seen and no sound plays.
+
+### Break-it findings, round 2
+
+| Scenario | Designs | Evidence | Disposition |
+| --- | --- | --- | --- |
+| An update published at 15:05 reloads the locked tablet inside a ping's 30 minutes | A | Risk, source review (`js/upkeep.js` `lkIdle()`, publish windows) | M's live read recovers after the reload; the remembered alternative needs a hold, with a click test |
+| A ping removed or rewritten after the lock still shows | A | Checked in source (`privacyLock()` stops the config listener) | M's listener hears the change; a click test of an edit after the lock |
+| A refused or cached listener looks like no pings; "Checked" freezes while nothing changes | B, M | Risk / Not evidenced | "Checked" only from a server answer, refreshed while the connection is healthy; "Could not check" in words; rules-emulator rows (no record, another device, staff-written record, missing `removed`, after midnight) and a client test |
+| Not me clears the pings and the sound in memory | A, M | Checked in source (`leave()` clears `S.notes` and `S.config`) | M keeps its own list of Everyone pings, and remembers the sound and the on/off setting in the screen's device record |
+| Two people take the same job on two screens | C | Not evidenced | C rejected |
+| Off and held-back pings after a reload, with no kitchen settings | B, M | Risk, source review (`pingSound()`, `featOn()`) | The screen remembers both in its device record each time someone signs in; a test |
