@@ -166,7 +166,7 @@ Review status: a lead synthesis. Every part comes from a reviewed design or a pa
 
 ### Recommendation
 
-**Recommend M: B's live panel beside the sign-in card and B's one-line missed ping, with A's ping row and quiet line and C's sent time.** It is the only option that shows a ping saved or changed after the lock and keeps working after the book reloads itself, which is when the reported job was missed: in the afternoon, with nobody signed in. The PIN card never moves. The main downside is cost: an access change (Everyone pings, read by a screen the head chef turns on), its rules checks, and 2 to 3 pull requests before it helps.
+**Recommend M: B's live panel beside the sign-in card and B's one-line missed ping, with A's ping row and quiet line and C's sent time.** It covers the cases the remembered version misses: a ping saved or changed after the lock, and the book reloading itself (at 04:00, or an update from 15:05). Whether either caused the snacks miss is not known: if that ping repeats daily and was saved ahead, the remembered version would likely have caught it. The PIN card never moves. After a reload the ping shows again but plays no sound until someone taps the tablet (a browser limit, `docs/ping-sound.md`). The main downside is cost: an access change (Everyone pings, read by a screen the head chef turns on), its rules checks, and 2 to 3 pull requests before it helps.
 
 The cheaper alternative the head chef, keeper and skeptic preferred is the same look on A's remembered pings: one pull request, no rules change, but blind to a ping saved or changed after the last sign-in on that screen, and it needs a hold on updates while a ping is on.
 
