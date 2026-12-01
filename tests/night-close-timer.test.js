@@ -35,10 +35,14 @@ const key = 'kitchens/' + L.PIN + '/config/main';
     await page.clock.fastForward(121000);
     await L.waitFor(page, () => location.hash === '#/night-close');
     assert.equal(await page.evaluate(() => LK_PREP.privateAccess()), true);
+    // an open station close holds the screen (head chef, 1 Dec 2026): ten minutes away no longer locks it
+    // (tests/night-close-hold.test.js: the gap, a reload, midnight and the close going off)
     await page.clock.fastForward(601000);
-    await L.waitFor(page, () => !LK_PREP.privateAccess() && !document.querySelector('#night-guide'));
+    await page.clock.runFor(16000);
+    assert.equal(await page.evaluate(() => LK_PREP.privateAccess() && location.hash), '#/night-close');
+    assert.ok(await page.locator('#night-guide').count());
     assert.deepEqual(page.errors, []);
-    console.log('PASS active entry across dinner, two-minute book return and ten-minute privacy lock');
+    console.log('PASS active entry across dinner, two-minute book return, and no privacy lock while the close is open');
   } finally {
     await browser.close();
   }

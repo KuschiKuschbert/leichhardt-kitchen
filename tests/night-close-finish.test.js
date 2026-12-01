@@ -106,10 +106,7 @@ async function run() {
     assert.equal(await action('finish').isVisible(), false);
     for (const [i, job] of [packJob, cleanJob].entries()) {
       await step(i).click();
-      await page.locator('[data-cln="flow-quick"][data-id="' + job + '"]').click();
-      await L.waitFor(page, () => !!document.querySelector('#cln-worker-sheet [data-cln-person],#cln-worker-sheet [data-cln-picker="others"]'));
-      if (!await page.locator('[data-cln-person="ann"]').isVisible()) await page.locator('[data-cln-picker="others"]').click();
-      await page.locator('[data-cln-person="ann"]').click();
+      await page.locator('[data-cln="flow-quick"][data-id="' + job + '"]').click();   // one tap: the cook signed in
       await checked(i);
     }
     for (const i of [2, 3, 4]) {
@@ -137,10 +134,10 @@ async function run() {
     const changedReads = await page.evaluate(i => __fake.bill.slice(i).filter(row => /\/(orders|waste)\/.*\/lines$/.test(row.path)), marker);
     console.log('Late book reads:', JSON.stringify(changedReads.map(row => [row.kind, row.path.split('/')[2], row.n])));
     assert.ok(changedReads.some(row => row.kind === 'listen+' && row.n === 1));
-    await step(4).click();
+    await step(3).click();   // Orders (Prep is the last step since 1 Dec 2026)
     assert.match(await page.locator('[data-night-book]').innerText(), /Late fennel request/);
     await action('review').click();
-    await checked(4);
+    await checked(3);
     await action('finish').click();
     await page.waitForURL(/#\/$/);
     // The same payload can reach the listener first from cache, then as an authoritative server answer.
@@ -153,9 +150,9 @@ async function run() {
     await page.evaluate(() => __fake.warm());
     await page.waitForURL(/#\/night-close$/, {timeout: 12000});
     await L.waitFor(page, () => document.querySelector('[data-night-status]')?.textContent === '4 of 5 done');
-    await step(4).click();
+    await step(3).click();
     await action('review').click();
-    await checked(4);
+    await checked(3);
     await action('finish').click();
     await page.waitForURL(/#\/$/);
     // A lost signal cannot undo an earned release. Manually reopening the guide still needs live evidence.

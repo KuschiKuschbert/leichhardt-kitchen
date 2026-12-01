@@ -155,6 +155,7 @@ async function save(p) {
   await step('live disable and re-enable', async () => {
     p = await open(b, '#/cleaning', { deviceMode: 'shared', extra: fixture(true) }); await loaded(p);
     const before = await records(p), count = (await reads(p)).length;
+    await p.click('[data-cln="who-ask"]');   // Someone else: Who did this opens, and the switch closes it
     await p.click('[data-cln="tick"][data-id="coldroom"]');
     await L.waitFor(p, () => !!document.querySelector('#cln-worker-sheet'));
     await remoteFlag(p, false);

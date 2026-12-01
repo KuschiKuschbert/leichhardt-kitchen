@@ -4,9 +4,10 @@
   'use strict';
   var P = window.LK_PREP,
     T = window.LK_TIME;
-  var keys = ['pack', 'clean', 'waste', 'prep', 'orders'];
+  // Prep last: the cooks write tomorrow's list once the rest is done (head chef, 1 Dec 2026)
+  var keys = ['pack', 'clean', 'waste', 'orders', 'prep'];
   // one name per step on the tabs, the heading and Next (the council's mix, head chef 1 Dec 2026)
-  var names = ['Pack down', 'Cleaning', 'Wastage', 'Prep', 'Orders'];
+  var names = ['Pack down', 'Cleaning', 'Wastage', 'Orders', 'Prep'];
   var paths = ['cleaning', 'prep', 'waste', 'orders'];
   var context,
     scope = '',
@@ -137,8 +138,8 @@
       savedTrip = null;
       scope = next;
       actor = c ? c.person : '';
-      step = Number(read(scope + '|' + actor + '|step')) || 0;
-      if (step < 0 || step > 4) step = 0;
+      // kept by name, so an update that changes the order (Prep last, 1 Dec 2026) reopens the same step
+      step = Math.max(0, keys.indexOf(read(scope + '|' + actor + '|stepk')));
       active = !!c && read(scope) === 'active';
       released = !!c && read(scope) === 'finished';
       previous = '';
@@ -160,6 +161,17 @@
       if (c.end && !c.due) nextCheck = Math.min(nextCheck, c.end);
       timer = setTimeout(sync, Math.max(1, nextCheck - T.now() + 10));
     }
+    holdSync();
+  }
+  /* An open close on a station screen holds it: no idle lock until Finish, the close going off or midnight, when the
+     close's day takes no more work (head chef, 1 Dec 2026; the lock side and the 10-minute gap are nightHold() in
+     js/prep.js). Only restricted() holds: the screen shows the guide and its four book visits and nothing else. */
+  function holdSync() {
+    // no context yet (opening, a reload) says nothing: only a known end clears it, and the lock side asks restricted()
+    if (!P.nightHold || (!context && !P.nightCloseOff())) return;
+    var until = restricted() && context ? T.at(context.day, 1440) : 0;
+    if (until && T.now() >= until) until = 0;
+    P.nightHold(until);
   }
   function guide() {
     return location.hash === '#/night-close';
@@ -176,6 +188,7 @@
     released = false;
     pending = false;
     save(scope, 'active');
+    holdSync();
     go();
   }
   function menuLabel() {
@@ -186,7 +199,9 @@
   function cue() {
     var el = document.querySelector('#night-cue');
     var invited = context && context.due && !active && !released && !read(scope + '|later');
-    if (!context || guide() || trip || (!pending && !invited)) {
+    // Your section today is a question, not an entry: the close starts once it is answered, with no band behind it
+    // (1 Dec 2026: it said "when this entry is finished" to a cook with no entry)
+    if (!context || guide() || trip || (!pending && !invited) || (pending && P.nightAsking && P.nightAsking())) {
       if (el) el.remove();
       return;
     }
@@ -376,7 +391,7 @@
         if (!affected) { checkedAt = T.now(); markError = null; }
         reviews = affected ? Object.assign({}, reviews, results[0]) : results[0];
         clean = results[1];
-        if (!affected && guide() && !read(scope + '|' + actor + '|step') && !busy()) {
+        if (!affected && guide() && !read(scope + '|' + actor + '|stepk') && !busy()) {
           var first = keys.findIndex(function (_, i) {
             return !done(i);
           });
@@ -384,7 +399,7 @@
             step = first;
             repaint();
           }
-          save(scope + '|' + actor + '|step', String(step));
+          save(scope + '|' + actor + '|stepk', keys[step]);
         }
         return true;
       })
@@ -424,7 +439,7 @@
       var label = st.label || '', m = /^(\d+) of (\d+) done$/.exec(label);
       if (m) return Number(m[2]) - Number(m[1]) + ' left';
       if (label === 'Awaiting Pass check') return 'Pass check';
-      if (/^(Not sent|Refused, try again|Unable to complete)$/.test(label)) return label;
+      if (/^(Not sent|Not recorded|Refused, try again|Unable to complete)$/.test(label)) return label;
       if (/section link/.test(label)) return 'Needs a link';
       if (/ended|closed/i.test(label)) return 'Day ended';
       if (/^Checking/.test(label)) return 'Checking';
@@ -442,16 +457,16 @@
     return book.lines.length ? book.lines.length + ' to check' : 'Not reviewed';
   }
   function holdClass(word) {
-    return /^(Refused|Unable|Could not|Day ended)/.test(word) ? 'is-bad' : /^(Not sent|Pass check|Needs a link)/.test(word) ? 'is-warn' : '';
+    return /^(Refused|Unable|Could not|Day ended)/.test(word) ? 'is-bad' : /^(Not sent|Not recorded|Pass check|Needs a link)/.test(word) ? 'is-warn' : '';
   }
   // a review step: its entries, one mark that says what it means, and the add button that opens this section's book
   function reviewHTML(k) {
     var i = keys.indexOf(k), book = reviews && reviews[k];
     if (!book) return '<p class="hint">' + esc(reading ? 'Checking the books…' : 'Could not check this book. Tap Check again.') + '</p>';
-    var empty = !book.lines.length, html = '<p class="hint">' + esc(book.message || (empty ? 'Nothing logged tonight for this section.' : 'Tonight’s entries for this section')) + '</p>';
+    var empty = !book.lines.length, html = '<p class="hint">' + esc(book.message || (empty ? (k === 'prep' ? 'Nothing on tomorrow’s list for this section yet.' : 'Nothing logged tonight for this section.') : k === 'prep' ? 'Tomorrow’s list for this section' : 'Tonight’s entries for this section')) + '</p>';
     if (!empty) html += '<ul class="nc-lines">' + book.lines.map(function (x) { return '<li>' + esc(x.text) + (x.qty ? ' · ' + esc(x.qty) : '') + '</li>'; }).join('') + '</ul>';
     var mark = done(i) ? '<p class="nc-done">Done</p>' : book.canReview && book.revision ? button('review', empty ? 'Checked, nothing to add' : 'Checked these', saving ? 'disabled' : '') : '';
-    var add = book.canAdd ? button('add', ['Log wastage', 'Add tomorrow’s prep', 'Add order request'][i - 2]) : '';
+    var add = book.canAdd ? button('add', { waste: 'Log wastage', prep: 'Add tomorrow’s prep', orders: 'Add order request' }[k]) : '';
     return html + (mark || add ? '<div class="nc-actions">' + mark + ' ' + add + '</div>' : '') +
       (markError && markError.key === k ? '<p class="p-err" role="alert">' + esc(markError.text) + '</p>' : '');
   }
@@ -671,6 +686,7 @@
           released = true;
           active = false;
           save(scope, 'finished');
+          holdSync();
           location.hash = '#/';
         }
       });
@@ -685,7 +701,7 @@
       var idx = a === 'next' ? step + 1 : a === 'prev' ? step - 1 : Number(el.dataset.nightStep);
       if (!Number.isInteger(idx) || idx < 0 || idx > 4) return;
       step = idx;
-      save(scope + '|' + actor + '|step', String(step));
+      save(scope + '|' + actor + '|stepk', keys[step]);
       picker = false;
     }
     repaint();
