@@ -24,6 +24,14 @@ const action = name => '[data-su="' + name + '"]';
 const field = name => '[data-sf="sales-' + name + '"]';
 const part = name => field(name) + '[data-part="0"]';
 const onItem = name => action('sales-' + name) + '[data-i="' + itemId + '"]';
+const chip = action('filter') + '[data-f="sales"]';
+const chipText = async el => (await el.innerText()).replace(/\s+/g, ' ').trim();
+// Where the suggestion sits against the To order box and On hand (head chef, 1 Dec 2026)
+const placed = p => p.evaluate(id => {
+  const box = s => document.querySelector(s)?.getBoundingClientRect();
+  const q = box('[data-sf="qty"][data-i="' + id + '"]'), u = box('[data-su="sales-use"][data-i="' + id + '"]'), s = box('[data-sf="stock"][data-i="' + id + '"]');
+  return { gapToQty: u.top - q.bottom, belowQty: u.top >= q.bottom, aboveStock: u.bottom <= s.top, sameLineAsStock: Math.abs(u.top - s.top) < 60 };
+}, itemId);
 const state = (p, key) => p.evaluate(k => window.__fake.dump()[k], key);
 const orders = p => p.evaluate(prefix => Object.entries(window.__fake.dump()).filter(([key]) => key.startsWith(prefix)), orderPrefix);
 const salesReads = p => p.evaluate(key => window.__fake.bill.filter(entry => entry.path === key).map(entry => entry.kind), salesDoc);
@@ -72,6 +80,7 @@ async function run(browser) {
   await p.click('.wm a[href="#/suppliers"]');
   await ready(p);
   const before = await layout(p, 'before import');
+  ok(!await p.locator(chip).count(), 'no Sales suggests chip before a report is published');
   await p.setViewportSize({ width: 390, height: 844 });
   await p.click(qty);
   ok(await p.$eval(qty, input => document.activeElement === input), 'head chef can focus To order with one tap in the usual supplier sheet');
@@ -145,6 +154,32 @@ async function run(browser) {
   await p.setViewportSize({ width: 390, height: 844 });
   const weekCaption = p.locator(onItem('calc') + ' .su-sales-week');
   ok(await weekCaption.isVisible() && /^Week to /.test(await weekCaption.innerText()), 'the report week is visible beside the collapsed suggestion');
+
+  // The suggestion sits against To order: under it and above On hand on a phone, beside On hand on a tablet and wider
+  await p.locator(onItem('use')).scrollIntoViewIfNeeded();
+  const phone = await placed(p);
+  ok(phone.belowQty && phone.aboveStock && phone.gapToQty < 70, '390 px: the sales suggestion sits directly under To order, above On hand (' + Math.round(phone.gapToQty) + ' px below the box)');
+  for (const width of [768, 1280]) {
+    await p.setViewportSize({ width, height: width === 768 ? 1024 : 900 });
+    await p.locator(onItem('use')).scrollIntoViewIfNeeded();
+    const wide = await placed(p);
+    // unchanged from before 1 December: on the row's second line, level with On hand (the gap to the box is 35 to 79 px with the unit hint)
+    ok(wide.belowQty && wide.sameLineAsStock, width + ' px: the suggestion stays on the second line under To order, beside On hand');
+  }
+  await p.setViewportSize({ width: 390, height: 844 });
+
+  // Sales suggests chip: one tap lists only the items with a suggestion; nothing is read, saved or filled by it
+  const readsBeforeChip = (await salesReads(p)).length, rowsBeforeChip = await p.locator('.su-row').count();
+  await p.locator(chip).scrollIntoViewIfNeeded();
+  ok(/^Sales suggests 1$/.test(await chipText(p.locator(chip))) && await p.locator(chip).getAttribute('aria-pressed') === 'false', 'a Sales suggests chip counts the items with a suggestion');
+  await p.click(chip);
+  ok(await p.locator(chip).getAttribute('aria-pressed') === 'true' && await p.locator('.su-row').count() === 1 && await p.locator('.su-row[data-item="' + itemId + '"]').count() === 1,
+    'one tap on Sales suggests lists only the suggested item');
+  ok(await p.locator(onItem('use')).isVisible() && await p.inputValue(qty) === '1' && (await salesReads(p)).length === readsBeforeChip && !(await orders(p)).length,
+    'the filtered list keeps Use, the typed draft and reads and saves nothing');
+  await p.locator(action('filter') + '[data-f=""]').scrollIntoViewIfNeeded();
+  await p.click(action('filter') + '[data-f=""]');
+  ok(await p.locator('.su-row').count() === rowsBeforeChip && await p.locator(chip).getAttribute('aria-pressed') === 'false', 'All brings every item back');
   const use = p.locator(onItem('use'));
   await p.locator(qty).focus();
   // Put Use just behind the dock so the browser's normal Tab scrolling has to account for the overlay.
@@ -199,6 +234,7 @@ async function run(browser) {
   await ready(sous);
   await sous.locator(onItem('use')).waitFor({ state: 'visible' });
   ok((await salesReads(sous)).join() === 'lite-get', 'supplier order reads one shared weekly sales document on demand');
+  ok(/^Sales suggests 1$/.test(await chipText(sous.locator(chip))), 'a sous chef gets the Sales suggests chip too');
   ok(!await sous.locator(action('sales-import')).count() && !await sous.locator(action('sales-save-link')).count(), 'sous chef can see suggestions without access to publish reports or save links');
   await sous.click(onItem('use'));
   ok(/^3(?: cases?)?$/.test(await sous.inputValue(qty)) && !(await orders(sous)).length, 'sous chef can use the shared suggestion in their own draft without recording an order');
@@ -210,6 +246,7 @@ async function run(browser) {
     init: () => Object.defineProperty(window, 'LK_SUPPLIER_SALES_ENABLED', { get: () => false, set() {} })
   });
   await ready(otherVenue);
+  ok(!await otherVenue.locator(chip).count(), 'a venue outside the pilot has no Sales suggests chip');
   ok(!await otherVenue.locator(action('sales-import')).count() && !await otherVenue.locator(onItem('use')).count() &&
     !(await salesReads(otherVenue)).length, 'a venue outside the pilot keeps manual supplier ordering and reads no sales data');
   await otherVenue.context().close();

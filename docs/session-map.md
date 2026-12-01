@@ -137,6 +137,10 @@ The existing cut-off and Last order sit in the wide supplier rail, with More on 
 
 Chef-approved opt-in pilot using recent private reports, separate pre-cut item counts, section minimums, and the ordinary supplier draft and Prep Add sheet. [Workflow, read costs and verification](supplier-sales.md#try-sales-planning).
 
+## Sales suggestions beside To order, 1 December 2026 (draft for the head chef)
+
+The suggestion and Use in draft move up against the To order box. A Sales suggests chip lists only the suggested items. Quick check, Build smaller; options A, B and C, with A and B built. [Options, measurements and what was left out](supplier-sales-inline-options/brief.md)
+
 ## Sunday sales suggestions in Supplier order, 22 November 2026 (chosen)
 
 The head chef chose A's inline amount and Use, B's visible current amount in a Keep or Replace step and C's calculation disclosure and focus on the draft field. Round 1 was Build smaller, four of five. All six round 2 reviewers ranked A first. One weekly CSV or XLSX and confirmed links feed the chef's manual draft. A single private weekly snapshot serves authorised chefs. [Design, preview measurements, data contract and pending checks](supplier-sales.md)
