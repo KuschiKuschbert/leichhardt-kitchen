@@ -80,6 +80,24 @@ async function openClose(browser, o) {
     await L.waitFor(page, () => !!LK_PREP.state.privacyLocked, null, 5000);
     await page.context().close();
 
+    // 6. The screen locked before the close time; another cook signs in after it: Your section today is a question, not
+    // an entry, so no "when this entry is finished" band; their section answered, the close opens
+    const day6 = new Date(Date.now() + 36000000).toISOString().slice(0, 10);
+    page = await L.open(browser, '#/prep', { ...station, clock: Date.parse(day6 + 'T13:50:00+10:00'), extra: { [key]: config } });
+    await L.waitFor(page, () => LK_PREP.kitchenAccess() && LK_PREP.state.configFull);
+    await away(page, 11 * 60000);
+    await L.waitFor(page, () => !!LK_PREP.state.privacyLocked);
+    await page.clock.fastForward(10 * 60000);
+    await page.getByRole('button', { name: 'Not me' }).click();
+    await page.locator('button', { hasText: /^Bo$/ }).first().click();
+    await page.locator('#pf1').fill('3333');
+    await L.waitFor(page, () => LK_PREP.kitchenAccess() && LK_PREP.state.who === 'bo' && !!document.querySelector('dialog.ux-section-picker[open]'), null, 10000);
+    await L.settle(page, 500);
+    assert.doesNotMatch(await page.evaluate(() => document.body.innerText), /when this entry is finished/, 'no entry band while Your section today asks');
+    await page.locator('dialog.ux-section-picker button', { hasText: /^\s*grill\s*$/i }).first().click();
+    await L.waitFor(page, () => location.hash === '#/night-close' && !!document.querySelector('#night-guide [data-night-step]'));
+    await page.context().close();
+
     // 5. A personal phone has no idle lock and never holds
     page = await L.open(browser, '#/', { who: 'ann', deviceMode: 'personal', init: pick, extra: { [key]: config } });
     await L.waitFor(page, () => LK_PREP.kitchenAccess() && !!document.querySelector('#night-cue, #night-guide'));

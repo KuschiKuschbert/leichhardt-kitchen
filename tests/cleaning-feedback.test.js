@@ -92,7 +92,9 @@ function pending(state, text) { return state && state.text === text && state.dis
     ok(await panel.locator('h4 span').textContent() === 'Not sent' && (await records(p, 'cleaningActions')).length === 1,
       'a held Record done shows no premature completion');
     await p.evaluate(() => window.__releaseClean(true));
-    await L.waitFor(p, () => document.querySelector('.cln-occurrence .lk-stamp')?.textContent.includes('done.'));
+    // a recorded job folds shut (1 Dec 2026): the toast says what was saved, the row its cook and time
+    await L.waitFor(p, () => /Recorded .* done/.test(document.querySelector('.p-toast')?.textContent || '') && !document.querySelector('.cln-plan-row[data-id="c01"] .cln-occurrence'));
+    ok(/Sam/.test(await p.locator('.cln-plan-row[data-id="c01"]').innerText()), 'a recorded job folds shut and its row names the cook');
     ok((await records(p, 'cleaningDone')).some(value => value.task === 'c01' && value.done) &&
       (await records(p, 'cleaningActions')).length === 2, 'Record done acknowledges exactly one new action');
 

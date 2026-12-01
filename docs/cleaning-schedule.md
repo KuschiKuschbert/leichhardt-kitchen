@@ -207,7 +207,7 @@ Legacy jobs retain their existing one-tap tick and recorder-only two-minute Undo
 - Saving checks does not complete the occurrence. Unsaved checkbox edits remain visibly unsaved and participate in the existing work-recovery guard.
 - Unable-to-complete needs a reason and remains incomplete. Optional Not applicable and additional filters are outside this unit.
 - Food covering and labelling separates performance from Pass verification. Only explicitly configured eligible staff IDs can verify. Role text does not grant that authority; no configuration means verification is unavailable.
-- A personal device records its own cleaner. Shared screens retain the existing worker picker and authenticated recorder.
+- A personal device records its own cleaner. A shared screen records the cook whose PIN is on it as the cleaner, named once above the list ("Ticks go to Ann"), with no Who did this; **Someone else** turns the existing worker picker on for each tick until it is turned off or the sign-in changes (head chef, 1 Dec 2026: tonight's 35 live ticks all named the cook signed in). The authenticated recorder is unchanged.
 - Reopening and correction preserve the immutable action trail. Pending writes and failed saves never appear as confirmed completion.
 - Compare-and-set versions reject stale concurrent actions. Every enhanced state write and its immutable `cleaningActions` snapshot are atomic. The server stamps accepted actions.
 

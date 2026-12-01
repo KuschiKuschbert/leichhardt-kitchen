@@ -367,7 +367,7 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     ok(wide.side && wide.page > 1700 && !(await L.overflow(p)), 'wide: Pack down on the left, the screen\'s section clean at the top of the right column, the rest of the kitchen under it (' + wide.page + ' px)');
     ok(wide.rows === 8 && wide.all === 8 && wide.lines === 3, 'wide: the screen\'s jobs, Shared kitchen and a line for each other section all in view on one 1920 x 1080 screen (' + wide.rows + ' rows, ' + wide.lines + ' lines)');
     ok(await outline(p) === 'This screen: Grill|Pack down|Grill: section clean|Shared kitchen|Rest of the kitchen|Pans|Fryers|Hot Larder', 'wide: the order is the same as on a phone');
-    // the band's link opens the Pans line in the right column and lands on it; a tick there through Who did this moves nothing
+    // the band's link opens the Pans line in the right column and lands on it; a tick there (one tap, the cook signed in) moves nothing
     await p.click('.cln-you [data-cln="pack-down-jump"]');
     ok(await p.evaluate(() => { const e = document.activeElement; return !!e && e.dataset.cln === 'line' && e.dataset.group === 'pans' && e.getAttribute('aria-expanded') === 'true' && !!e.closest('.cln-others'); }) && await rowsIn(p, '[data-cln-line="pans"]') === 'pd-pans-01,sc-pans-01', 'wide: Go to Pans pack down opens Pans in the right column and lands on it');
     const pans = id('sc-pans-01'), y = () => p.evaluate(() => [...document.querySelectorAll('.nb-box')].map(b => Math.round(b.getBoundingClientRect().top + scrollY)).join(','));
@@ -375,12 +375,9 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     await p.evaluate(() => { __fake.mode = 'hold'; });
     const box = '[data-cln="flow-quick"][data-id="' + pans + '"], [data-cln="tick"][data-id="' + pans + '"]';
     await p.click(box);
-    await L.waitFor(p, () => !!document.querySelector('#cln-worker-sheet [data-cln-person], #cln-worker-sheet [data-cln-picker="others"]'));
-    await p.evaluate(sel => document.querySelector(sel).click(), box);   // a second tap while the sheet is open
-    ok(await p.locator('#cln-worker-sheet').count() === 1, 'double tap: one Who did this, not two');
-    if (await p.locator('[data-cln-picker="others"]').count() && await p.locator('[data-cln-picker="others"]').isVisible()) await p.click('[data-cln-picker="others"]');
-    await p.click('[data-cln-person="ann"]');
     await L.waitFor(p, () => !!document.querySelector('.cln-row.is-pending'));   // held: Not sent, not Saved
+    await p.evaluate(sel => document.querySelector(sel).click(), box);   // a second tap while the first is sending
+    ok(!(await p.locator('#cln-worker-sheet').count()), 'double tap: no Who did this on a station tick');
     await p.evaluate(() => { __fake.mode = 'ok'; __fake.release(); });   // the signal comes back, the held tick is sent
     await L.waitFor(p, () => !LK_PREP.unsent());
     const done = Object.values(await p.evaluate(() => __fake.dump())).filter(r => r.task === 'clean-template-sc-pans-01' && r.done);
@@ -412,16 +409,11 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     ok(await p.locator('[data-cln="pack-down-jump"]').count() === 1 && await p.locator('.cln-you [data-cln="pack-down-jump"]').innerText() === 'Go to Pans pack down', 'station: the band\'s one link names the cook\'s own section');
     await p.click('[data-cln="pack-down-jump"]');
     ok(await p.evaluate(() => { const e = document.activeElement; return !!e && e.dataset.group === 'pans' && e.getAttribute('aria-expanded') === 'true'; }) && await rowsIn(p, '[data-cln-line="pans"] [data-cln-packdown-group="Pans"]') === 'pd-pans-01,sc-pans-01', 'station: Go to Pans pack down opens Pans and lands on it');
-    // refused through Who did this, then Cancel: the line, closed, still says so (the council's break-it check, 1 Dec 2026)
+    // refused: the line, closed, still says so (the council's break-it check, 1 Dec 2026)
     await p.evaluate(() => { __fake.mode = 'deny'; });
     await p.click('[data-cln="flow-quick"][data-id="' + id('sc-pans-01') + '"]');
-    await L.waitFor(p, () => !!document.querySelector('#cln-worker-sheet [data-cln-person], #cln-worker-sheet [data-cln-picker="others"]'));
-    if (await p.locator('[data-cln-picker="others"]').count() && await p.locator('[data-cln-picker="others"]').isVisible()) await p.click('[data-cln-picker="others"]');
-    await p.click('[data-cln-person="ann"]');
     await L.waitFor(p, () => /refused/.test((document.querySelector('[data-cln="line"][data-group="pans"]') || {}).innerText || '') && !LK_PREP.unsent());
-    const sheetSays = await p.locator('#cln-worker-sheet').innerText();
-    await p.click('#cln-worker-sheet button[data-cln-picker="cancel"]');
-    await L.waitFor(p, () => !document.getElementById('cln-worker-sheet'));
+    const sheetSays = await p.locator('.cln-row[data-id="' + id('sc-pans-01') + '"]').innerText();
     await toggle(p, 'pans');
     ok(/Could not save|not allowed|refused|Try again/i.test(sheetSays) && (await lines(p)).startsWith('Pans 0 of 2 1 refused, try again|'), 'refused, then Cancel: the closed Pans line says 1 refused, try again (' + (await lines(p)).split('|')[0] + ')');
     await p.evaluate(() => { __fake.mode = 'ok'; });
@@ -429,14 +421,12 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     ok(!(await L.overflow(p)), 'station: no sideways scroll at 390 px');
     ok(await p.evaluate(() => !localStorage.getItem('lk.sec.ann') || JSON.parse(localStorage.getItem('lk.sec.ann')).sec === 'pans') && (await records(p, 'shifts')).length === 0, 'station: the cook\'s own section is untouched and no shift record is written');
 
-    // one tick through Who did this, as on every shared screen
+    // one tick, one tap: it goes to the cook signed in (head chef, 1 Dec 2026)
     const before = await outline(p);
+    ok(/Ticks go to Ann\./.test(await p.locator('.cln-who').innerText()), 'station: the page says who ticks go to');
     await p.click('[data-cln="flow-quick"][data-id="' + id('sc-grill-03') + '"]');
-    await L.waitFor(p, () => !!document.querySelector('#cln-worker-sheet [data-cln-person], #cln-worker-sheet [data-cln-picker="others"]'));
-    if (await p.locator('[data-cln-picker="others"]').count() && await p.locator('[data-cln-picker="others"]').isVisible()) await p.click('[data-cln-picker="others"]');
-    await p.click('[data-cln-person="ann"]');
     await L.waitFor(p, () => Object.values(__fake.dump()).some(r => r.task === 'clean-template-sc-grill-03' && r.done && r.workerId === 'ann') && !LK_PREP.unsent());
-    ok(await outline(p) === before, 'station: a tick asks who did it, records them, and nothing reorders');
+    ok(await outline(p) === before && !(await p.$('#cln-worker-sheet')), 'station: a tick records the cook signed in, with no Who did this, and nothing reorders');
 
     // another person on the screen: the lines Ann opened start closed for Bo (Cleaning by day, 1 Dec 2026)
     await toggle(p, 'fryers');

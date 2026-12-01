@@ -4,9 +4,10 @@
   'use strict';
   var P = window.LK_PREP,
     T = window.LK_TIME;
-  var keys = ['pack', 'clean', 'waste', 'prep', 'orders'];
+  // Prep last: the cooks write tomorrow's list once the rest is done (head chef, 1 Dec 2026)
+  var keys = ['pack', 'clean', 'waste', 'orders', 'prep'];
   // one name per step on the tabs, the heading and Next (the council's mix, head chef 1 Dec 2026)
-  var names = ['Pack down', 'Cleaning', 'Wastage', 'Prep', 'Orders'];
+  var names = ['Pack down', 'Cleaning', 'Wastage', 'Orders', 'Prep'];
   var paths = ['cleaning', 'prep', 'waste', 'orders'];
   var context,
     scope = '',
@@ -198,7 +199,9 @@
   function cue() {
     var el = document.querySelector('#night-cue');
     var invited = context && context.due && !active && !released && !read(scope + '|later');
-    if (!context || guide() || trip || (!pending && !invited)) {
+    // Your section today is a question, not an entry: the close starts once it is answered, with no band behind it
+    // (1 Dec 2026: it said "when this entry is finished" to a cook with no entry)
+    if (!context || guide() || trip || (!pending && !invited) || (pending && P.nightAsking && P.nightAsking())) {
       if (el) el.remove();
       return;
     }
@@ -436,7 +439,7 @@
       var label = st.label || '', m = /^(\d+) of (\d+) done$/.exec(label);
       if (m) return Number(m[2]) - Number(m[1]) + ' left';
       if (label === 'Awaiting Pass check') return 'Pass check';
-      if (/^(Not sent|Refused, try again|Unable to complete)$/.test(label)) return label;
+      if (/^(Not sent|Not recorded|Refused, try again|Unable to complete)$/.test(label)) return label;
       if (/section link/.test(label)) return 'Needs a link';
       if (/ended|closed/i.test(label)) return 'Day ended';
       if (/^Checking/.test(label)) return 'Checking';
@@ -454,16 +457,16 @@
     return book.lines.length ? book.lines.length + ' to check' : 'Not reviewed';
   }
   function holdClass(word) {
-    return /^(Refused|Unable|Could not|Day ended)/.test(word) ? 'is-bad' : /^(Not sent|Pass check|Needs a link)/.test(word) ? 'is-warn' : '';
+    return /^(Refused|Unable|Could not|Day ended)/.test(word) ? 'is-bad' : /^(Not sent|Not recorded|Pass check|Needs a link)/.test(word) ? 'is-warn' : '';
   }
   // a review step: its entries, one mark that says what it means, and the add button that opens this section's book
   function reviewHTML(k) {
     var i = keys.indexOf(k), book = reviews && reviews[k];
     if (!book) return '<p class="hint">' + esc(reading ? 'Checking the books…' : 'Could not check this book. Tap Check again.') + '</p>';
-    var empty = !book.lines.length, html = '<p class="hint">' + esc(book.message || (empty ? 'Nothing logged tonight for this section.' : 'Tonight’s entries for this section')) + '</p>';
+    var empty = !book.lines.length, html = '<p class="hint">' + esc(book.message || (empty ? (k === 'prep' ? 'Nothing on tomorrow’s list for this section yet.' : 'Nothing logged tonight for this section.') : k === 'prep' ? 'Tomorrow’s list for this section' : 'Tonight’s entries for this section')) + '</p>';
     if (!empty) html += '<ul class="nc-lines">' + book.lines.map(function (x) { return '<li>' + esc(x.text) + (x.qty ? ' · ' + esc(x.qty) : '') + '</li>'; }).join('') + '</ul>';
     var mark = done(i) ? '<p class="nc-done">Done</p>' : book.canReview && book.revision ? button('review', empty ? 'Checked, nothing to add' : 'Checked these', saving ? 'disabled' : '') : '';
-    var add = book.canAdd ? button('add', ['Log wastage', 'Add tomorrow’s prep', 'Add order request'][i - 2]) : '';
+    var add = book.canAdd ? button('add', { waste: 'Log wastage', prep: 'Add tomorrow’s prep', orders: 'Add order request' }[k]) : '';
     return html + (mark || add ? '<div class="nc-actions">' + mark + ' ' + add + '</div>' : '') +
       (markError && markError.key === k ? '<p class="p-err" role="alert">' + esc(markError.text) + '</p>' : '');
   }

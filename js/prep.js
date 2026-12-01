@@ -2906,7 +2906,20 @@
     if (book === 'orders') return dayNow();
     var next = shift(day, 1);
     if (next === dayNow() || planOK()) return next;
-    return cut >= 0 && T.mins(now()) >= cut ? day : '';
+    if (cut >= 0 && T.mins(now()) >= cut) return day;
+    return nightPrepFrom(day) >= 0 ? day : '';
+  }
+  /* Night close's Prep step can start tomorrow's list (head chef, 1 Dec 2026: "In tonight's close they should be able to
+     start the prep list. Right after they're done with the other tasks in night close"). From the close time the step
+     writes on today's list, as the night list is written every night. The book knows the night list once 6 lines make a
+     batch (nightCut(), LK_LEARN, unchanged); until then the step counts this section's lines added since the close time,
+     so the first station to write sees its own. The close time's minute, or -1: not today, no close time, a close time
+     before the night list can start (15:00, LK_LEARN.FROM), or not reached yet. Reads nothing. */
+  function nightPrepFrom(day) {
+    if (day !== dayNow() || !S.config || nightCloseOff()) return -1;
+    var t = nightTime(S.config).split(':'), from = +t[0] * 60 + +t[1];
+    if (!t[1] || from < (window.LK_LEARN ? window.LK_LEARN.FROM : 900)) return -1;
+    return T.mins(now()) >= from ? from : -1;
   }
   function nightBookReason(book) {
     return book === 'waste' ? 'This dinner’s Wastage date has ended. Ask the head chef to check the dated log.' :
@@ -2927,7 +2940,8 @@
     if (book === 'prep' && day === today) {
       var source = await Promise.all([nightReadRows(itemsCol(day), day), nightReadRows(fb.fs.query(itemsCol(target), fb.fs.where('plan', '==', target)), target)]);
       cut = nightCut(day, source[0]);
-      rows = source[0].filter(function (x) { return tonightLine(x, day, cut); })
+      var from = cut >= 0 ? cut : nightPrepFrom(day);
+      rows = source[0].filter(function (x) { return tonightLine(x, day, from); })
         .concat(source[1].filter(function (x) { return x.plan === target; }));
     } else if (book === 'prep') rows = await nightReadRows(itemsCol(target), target);
     else if (book === 'orders') rows = await nightReadRows(ordCol(today), today);
@@ -20418,7 +20432,7 @@ if (list.length) sg('oreg', 's');
     identity: stableIdentity,
     dirtyForUpdate: dirtyForUpdate,
     blockedRecorder: blockedRecorder,
-    nightContext: nightContext, nightCloseOff: nightCloseOff, nightHold: nightHold, nightLock: function () { if (shared() && canW()) privacyLock('idle'); }, nightBusy: function () { return unsavedHere() || sendingNow() || sheetOpen() || S.pLog || S.oLog; },
+    nightContext: nightContext, nightCloseOff: nightCloseOff, nightHold: nightHold, nightAsking: function () { return !!ksPop; }, nightLock: function () { if (shared() && canW()) privacyLock('idle'); }, nightBusy: function () { return unsavedHere() || sendingNow() || sheetOpen() || S.pLog || S.oLog; },
     canChangeDevice: canChangeDevice, setScreenSection: setScreenSection, screenSectionId: screenSecId, kitSections: secList,
     changeDevice: changeDevice,
     // the kitchen PIN is on this device (js/app.js: the signed-out Home says a new device enters it first)

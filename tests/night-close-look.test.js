@@ -35,10 +35,10 @@ async function station(b, width, more) {
   return p;
 }
 const tab = (p, i) => p.locator('[data-night-step="' + i + '"] small').textContent();
+// a station tick goes to the cook signed in, with no Who did this (head chef, 1 Dec 2026): nothing opens over the list
 async function who(p) {
-  await L.waitFor(p, () => !!document.querySelector('#cln-worker-sheet [data-cln-person], #cln-worker-sheet [data-cln-picker="others"]'));
-  if (!await p.locator('[data-cln-person="ann"]').isVisible()) await p.click('[data-cln-picker="others"]');
-  await p.click('[data-cln-person="ann"]');
+  await L.settle(p, 150);
+  ok(!(await p.$('#cln-worker-sheet')), 'a station tick opens no Who did this');
 }
 (async () => {
   const b = await L.start();
@@ -68,14 +68,12 @@ async function who(p) {
       smalls.forEach((s, i) => { s.textContent = keep[i][0]; s.className = keep[i][1]; }); return grew; });
     ok(!words.length, 'no state word makes the steps taller at ordinary text (' + words.join(', ') + ')');
 
-    // refused through Who did this, then Cancel: the step and the row say so, in the failure ink; a retry clears it
+    // refused: the step and the row say so, in the failure ink; a retry clears it
     const finishNode = await p.evaluateHandle(() => { const f = document.querySelector('[data-night-finish]'); f.__keep = 1; f.firstElementChild.__keep = 1; return f; });
     await p.evaluate(() => { __fake.mode = 'deny'; });
     await p.click('[data-cln="flow-quick"][data-id="pd-grill-04"]');
     await who(p);
     await L.waitFor(p, () => document.querySelector('[data-night-step="0"] small').textContent === 'Refused, try again' && !LK_PREP.unsent());
-    await p.click('#cln-worker-sheet button[data-cln-picker="cancel"]');
-    await L.waitFor(p, () => !document.getElementById('cln-worker-sheet'));
     const refused = await p.evaluate(() => ({ tab: document.querySelector('[data-night-step="0"] small').className,
       row: document.querySelector('.cln-row[data-id="pd-grill-04"]').className, meta: document.querySelector('.cln-row[data-id="pd-grill-04"] .nb-meta').textContent,
       ink: getComputedStyle(document.querySelector('.cln-row[data-id="pd-grill-04"] .nb-meta')).color }));

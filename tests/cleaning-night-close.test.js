@@ -54,26 +54,29 @@ function run(taskId, kind, status) {
     ok(await p.locator('[data-night-step="0"] small').textContent() === 'Pass check', 'Check again updates the mounted job and the step\'s words together when another cook changes its status');
     await p.click('[data-night-step="1"]');
     const quick = p.locator('[data-cln="flow-quick"][data-id="sc-grill-01"]');
-    await quick.click();
-    await L.waitFor(p, () => document.querySelector('#cln-worker-sheet [data-cln-person], #cln-worker-sheet [data-cln-picker="others"]'));
-    const others = p.locator('#cln-worker-sheet [data-cln-picker="others"]');
-    if (!await p.locator('[data-cln-person="ann"]').isVisible()) await others.click();
+    // a station tick goes to the cook signed in, in one tap (head chef, 1 Dec 2026)
+    ok(/Ticks go to Ann\./.test(await p.locator('[data-night-book] .cln-who').innerText()), 'The close says who ticks go to');
     await p.evaluate(() => { __fake.mode = 'hold'; });
-    await p.click('[data-cln-person="ann"]');
+    await quick.click();
     await L.waitFor(p, () => document.querySelector('.cln-row.is-pending'));
+    ok(!(await p.$('#cln-worker-sheet')), 'A station tick asks no Who did this');
     ok(await p.locator('[data-night-step="1"] small').textContent() === 'Not sent' && /Not sent/.test(await p.locator('[data-night-book]').innerText()), 'An attributed shared tick stays incomplete while sending');
     await p.evaluate(() => { __fake.mode = 'ok'; __fake.release(); });
     await L.waitFor(p, () => !LK_PREP.unsent() && !document.querySelector('#cln-worker-sheet') &&
       Object.values(__fake.dump()).some(r => r.task === 'sc-grill-01' && r.done));
+    ok(Object.values(await p.evaluate(() => __fake.dump())).some(r => r.task === 'sc-grill-01' && r.done && r.workerId === 'ann' && r.by === 'ann'), 'The station tick is saved for Ann, by Ann');
     await L.waitFor(p, () => document.querySelector('[data-night-step="1"] small')?.textContent === 'Done');
     ok(await p.locator('[data-night-step="0"] small').textContent() === 'Pass check', 'Only the acknowledged Cleaning step advances');
     await p.click('[data-night-action="books"]');
     await p.click('[data-night-action="book"][data-book="cleaning"]');
+    // Someone else on the full Cleaning book: the tick asks, and goes to the cook chosen
+    await p.click('[data-cln="who-ask"]');
     await p.click('[data-cln="tick"][data-id="shared-bench"]');
     await L.waitFor(p, () => document.querySelector('#cln-worker-sheet [data-cln-person], #cln-worker-sheet [data-cln-picker="others"]'));
-    if (!await p.locator('[data-cln-person="ann"]').isVisible()) await p.click('[data-cln-picker="others"]');
-    await p.click('[data-cln-person="ann"]');
+    if (!await p.locator('[data-cln-person="bo"]').isVisible()) await p.click('[data-cln-picker="others"]');
+    await p.click('[data-cln-person="bo"]');
     await p.waitForURL(/#\/night-close$/);
+    ok(Object.values(await p.evaluate(() => __fake.dump())).some(r => r.task === 'shared-bench' && r.done && r.workerId === 'bo' && r.by === 'ann'), 'Someone else: saved for Bo, recorded by Ann');
     ok(await p.locator('[data-night-step="1"]').getAttribute('aria-current') === 'step', 'Saving a job in the full Cleaning book returns to the same station step');
     await p.click('[data-night-step="2"]');
 
