@@ -1532,6 +1532,7 @@
     if (hit) { hit.at = pinAt; hit.p = pass; } else l.push({ id: id, at: pinAt, p: pass });
     lsSet('lk.prep.shift', JSON.stringify({ s: w.s, l: l.slice(-16) }));
   }
+  function shiftDrop(id) { var v = shiftGet(); if (v) lsSet('lk.prep.shift', JSON.stringify({ s: v.s, l: v.l.filter(function (x) { return x && x.id !== id; }) })); }
   // a new shift has started since the last PIN here: the PIN screen says why it asks again
   function shiftNewWords() {
     var v = shiftGet(), w = shiftWin(now());
@@ -1608,7 +1609,7 @@
       clearTimeout(slow);
       if (!current() || e && e.code === 'cancelled') { if (S.shiftBusy === id) S.shiftBusy = ''; return; }
       S.shiftBusy = ''; S.shiftPin = id;
-      if (e && e.code === 'permission-denied') { shiftAdd(id, entry.at, false); S.pinStep = 'checking'; pickName(id); S.pinMsg = shiftNewWords() || 'Type your PIN once more this shift.'; draw(); return; }
+      if (e && e.code === 'permission-denied') { shiftDrop(id); S.pinStep = 'checking'; pickName(id); S.pinMsg = shiftNewWords() || 'Type your PIN once more this shift.'; draw(); return; }
       S.pinStep = 'error'; S.pinOff = noSignal(e); draw();
     });
   }
@@ -1928,6 +1929,8 @@
     S.lockHasDraft = !!(workLock() && S.lockHasDraft) || draftsForUpdate(true); S.lockIdentity = stableIdentity();
     if (window.LK_PREP_EXPIRY_UI) window.LK_PREP_EXPIRY_UI.reset({ retainDraft: true, identity: S.lockIdentity });
     if (pt && pt.busy) pt.lockRetained = S.lockIdentity;
+    // only the idle lock keeps this person's name on the shift card: a PIN reset, a removal or a handover drops it
+    if (reason !== 'idle' && S.who) shiftDrop(S.who);
     S.lockRecorder = S.who || ''; S.shiftPin = ''; S.privacyLocked = true; S.lockReason = reason; S.authed = false; S.level = ''; S.grantExp = 0; accessEpoch++; digestMem = null; S.tmrPlan = null;
     prepTickFaults.clear(); stopLive(); clearPrivateCache(); ptClose(true, true); ksClose(); noteClose('shut'); lmClose();
     chefHistoryClear(); fdLast = []; fdClose(true, true); ajClose(true, true);
