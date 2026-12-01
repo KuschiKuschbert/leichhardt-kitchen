@@ -5798,6 +5798,8 @@ html.tm-open, html.tm-open body { overflow: hidden; }
 .cln-readline { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 44px; background: var(--surface-paper); }
 .cln-readline .hint { min-width: 0; margin: 0; }
 .cln-readline .p-link { flex: none; font-size: .8125rem; }
+/* Checked on the left, the links together on the right (Go to Pack down floated in the middle) */
+.cln-readline .hint { flex: 1 1 auto; }
 .cln-body { min-height: 8rem; max-height: none; overflow: visible; padding-bottom: 1rem; }
 .cln-body .nb-hd { gap: .6rem; margin: .3rem 0 0; overflow-wrap: anywhere; }
 .cln-group-count { flex: none; font: 400 .8125rem var(--body); letter-spacing: 0; color: var(--muted); }
@@ -5818,13 +5820,15 @@ html.tm-open, html.tm-open body { overflow: hidden; }
 .cln-you { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem .8rem; margin: .5rem 0 .2rem; padding: .55rem .8rem; border: 2px solid var(--ink); border-radius: 8px; background: var(--paper); }
 .cln-you b { font: 700 1.5rem/1.2 var(--display); overflow-wrap: anywhere; }
 .cln-you .btn { min-height: 44px; margin: 0; }
+/* with no pack down to go to, the band is the words alone: an empty frame read as a text box */
+.cln-you:not(:has(.btn)) { padding-inline: 0; border-color: transparent; background: none; }
 /* Design M step 2: from 1100 px a cook's section and the rest of the kitchen side by side, not sticky, across the screen's
    width (the page is held to 1240 px elsewhere; only a cook's Cleaning page lifts it). */
 @media (min-width: 1100px) {
   .page:has(#cleaning-root .cln-split) { max-width: 1880px; }
   .cln-split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 2.5rem; align-items: start; }
   .cln-split > .cln-mine > .cln-you:first-child, .cln-split > .cln-mine > .cln-mine-title:first-child { margin-top: .4rem; }
-  .cln-split > .cln-others .nb-row { max-width: 60rem; }
+  .cln-split > .cln-others :is(.nb-row, .nb-hd) { max-width: 60rem; }
 }
 .cln-page:not(.cln-chef-page) .cln-group-count { text-transform: none; letter-spacing: 0; }
 .cln-temp-line { margin: .6rem 0 .2rem; padding-top: .5rem; border-top: 1px solid var(--line); font-size: .875rem; color: var(--ink); }
@@ -6840,6 +6844,8 @@ html:has(.tm-focus-page) {
 .nc-head, .nc-tools, .nc-return, .nc-cue { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; padding: .6rem 1rem; }
 .nc-head { justify-content: space-between; background: var(--surface-work); border-bottom: 2px solid var(--surface-work-edge); }
 .nc-head h1 { margin: 0; font: 700 2rem/1.1 var(--display); }
+/* the guide moves focus to its title as it opens, so a screen reader says where it is; no ring on a title nobody tapped (as .card-head h2) */
+.nc-head h1:focus { outline: none; }
 .nc-tabs { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); background: var(--surface-reference); }
 .nc-tabs button { min-height: 54px; color: var(--ink); background: transparent; border: 0; border-bottom: 3px solid transparent; font: 700 1rem/1.15 var(--display); overflow-wrap: anywhere; }
 .nc-tabs button[aria-current=step] { border-color: var(--accent); background: var(--surface-paper); }
