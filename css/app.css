@@ -3620,6 +3620,20 @@ html[data-text="xlarge"] .dk-name { white-space: normal; }
 .su-request { display: inline-block; color: var(--small-ink); font-size: 0.8125rem; margin-top: 0.35rem; }
 .su-order-actions, .su-pager { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem 1rem; margin: 1rem 0; }
 .su-order-actions { position: sticky; bottom: 0; z-index: 6; padding: 0.7rem 0; }   /* the frame: .sv-dock */
+/* Import portion map (head chef, 1 Dec 2026): the attention count, a reason in words, the dishes under an order item */
+.su-attn { display: inline-block; padding: 0.15rem 0.55rem; border-radius: 999px; background: var(--hit); color: var(--small-ink); font-weight: 700; }
+.su-warn { margin: 0.4rem 0 0; color: var(--small-ink); font-weight: 700; overflow-wrap: anywhere; }
+.su-portion h2 { margin-bottom: 0.2rem; }
+.su-portion-item h3 { margin: 0 0 0.2rem; font: 700 1.25rem var(--display); overflow-wrap: anywhere; }
+.su-portion-item h4 { margin: 0.9rem 0 0.2rem; }
+.su-portion select.search { width: 100%; max-width: 100%; min-height: 44px; }
+.su-portion-dishes { margin: 0.3rem 0 0.6rem; padding-left: 1.1rem; overflow-wrap: anywhere; }
+.su-portion-dishes li { margin: 0.3rem 0; }
+.su-portion-other { padding: 0.15rem 0; overflow-wrap: anywhere; }
+.su-portion-fold > summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
+.su-portion-counts { font-weight: 700; overflow-wrap: anywhere; }
+.su-portion-differ .btn-row { flex: 0 0 auto; }
+.su-portion-hint { margin: 0.4rem 0; overflow-wrap: anywhere; }
 .su-history-dates { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .su-history-dates .chip { height: auto; padding: 0.55rem 0.75rem; white-space: normal; text-align: left; }
 .su-disclosure-body h4 { margin: 0.4rem 0 0; font: 700 1.2rem var(--display); }

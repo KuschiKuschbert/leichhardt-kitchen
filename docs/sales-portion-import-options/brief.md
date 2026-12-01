@@ -1,6 +1,6 @@
 # Import the protein order workbook's Portion Map into Sales links
 
-1 December 2026. **The full council has run. It is waiting for the head chef's choice.** Role-based analysis by fresh reviewers given the same evidence packet, not research with staff.
+1 December 2026. **The head chef chose the recommendation (B, opened from Sales links and from the weekly line) and added a first-import setup. Built.** Role-based analysis by fresh reviewers given the same evidence packet, not research with staff.
 
 ## The problem
 
@@ -71,6 +71,18 @@ Previews: [A](previews/A-match-390.png), [B check](previews/B-check-390.png), [C
 **Main downside:** the most new code of the three, and on a re-import the head chef chooses the file a second time unless the weekly line opens it.
 
 **Before it is useful:** set the order and par units on the meat items in Manage catalogue. Until then the import refuses them, as it should. For Wednesday's 13:00 order the workbook's Weekly Order still works.
+
+## Chosen and built
+
+The head chef: "yes", then "when first imported setup a wizard to link items to meals because multiple dishes can have similar items".
+
+**Quick check on the setup** (a refinement inside the chosen page, so the lead's quick check, no new council). **Verdict: Build.** On the first import only, the Match step becomes **Set up**: one order item per screen, its catalogue item (matched by name, never guessed), whether the units agree, every dish in the map that uses it with its amount and last week's sales, and dishes from the week's sales that are not in the map but share a word, offered unticked with an amount to enter. Taps: about one Next per order item (21 for the head chef's workbook) against about 6 for the list, worth it because the first import is when a shared item (one schnitzel for seven dishes) and an each-by-the-case count are set, and a slip there repeats every week. Later imports skip it and open on what needs attention, with **Go through them one by one** to walk it again. Where it goes: inline on the import page, no sheet. Loudest thing: still the one amber attention count. The step name is plain text, not chips (screen designer).
+
+Built as `js/supplier-portion.js` (lazy, loaded when a head chef opens the import), reading with `portionMap()` in `js/supplier-sales-report.js` and planning with `portionSuggestions()` and `planPortionMap()` in `js/supplier-sales-core.js`. The page is a focused task in Supplier order at `#/suppliers/upload/portion`. All six round 2 repairs are in: attention first and the rest folded; changes first with both numbers, Keep by default; Save in the dock with every count, refused while saving; the plan worked out again from the current catalogue and links at Save, a clash refused with the choices kept; nothing stored beyond the links, cleared on a handover; separate Saves for the report and the links.
+
+**Implemented app** (synthetic sheet and workbook, head chef, system fonts): no sideways scroll at 390, 768 and 1280 px; Back and the action in the dock at 390 px; the first import walked 11 order items, asked for pieces per carton, added a dish from the week's sales, and saved 13 links and 5 ignores in one write with 3 left for review. Screens: [choose](previews/built-choose-390.png), [setup](previews/built-setup-390.png), [saved](previews/built-saved-390.png).
+
+Browser checks, `tests/supplier-portion.test.js` (36): matching by name and never guessing; units first; the count per case with the workbook only as a hint; to-confirm items; partial recipes; the dish added during setup; counts, totals and the Save label; one write, no order recorded, the report unchanged; a re-import taking matches and counts from the links, changes first with Keep by default; a second writer refused, then saved after Load the latest; the weekly line after a report save from the same workbook, opening the import with the file; the address; a sous chef sees no import. A formula row after the data is skipped.
 
 ## Break-it findings
 

@@ -18,7 +18,7 @@
       audit: Object.create(null), historyOpen: false, historyReturnY: null, historyId: '', historyQ: '', smart: false, requests: null,
       requestsBusy: false, requestsError: '', requestsDay: '', cutQ: '', ed: null, supplierEd: null, review: null, additional: '',
       archive: '', reuse: '', importing: null, importPlan: null, importReuses: [], importMap: Object.create(null), importQ: '',
-      includeArchived: false, auditOpen: false, armedLeave: '', saving: false, sales: blankSales() };
+      includeArchived: false, auditOpen: false, armedLeave: '', saving: false, sales: blankSales(), portion: null, portionWanted: false };
   }
   function B() { return P.supplier(); }
   function canRead() { try { return !!B().read(); } catch (e) { return false; } }
@@ -58,10 +58,11 @@
     if (!canRead()) return '';
     if (M.mode === 'manage') return canEdit() ? editorHere() ? 'editor' : supplierEditorHere() ? 'supplier' : M.importing ? 'import' : 'catalogue' : '';
     if (M.mode !== 'order' || cutCard()) return '';
+    if (M.portion && M.portion.isOpen()) return 'portion';
     if (M.review && M.review.sid === M.sid) return 'review';
     return M.historyOpen ? M.reuse ? 'reuse' : 'history' : '';
   }
-  function dirty() { return formDirty() || hasDraft() || !!M.importing || !!M.sales.preview || !!M.sales.link || M.saving; }
+  function dirty() { return formDirty() || hasDraft() || !!M.importing || !!M.sales.preview || !!M.sales.link || !!(M.portion && M.portion.dirty()) || M.saving; }
   function items(all) { var s = supplier(); return s ? s.items.filter(function (i) { return all || !i.archived; }) : []; }
   function item(id) { return items(true).filter(function (i) { return i.id === id; })[0] || null; }
   function hist(sid) { sid = sid || M.sid; return M.history[sid] || (M.history[sid] = { rows: null, byItem: Object.create(null), busy: false, err: '', more: false, cursor: null, full: false }); }
@@ -174,7 +175,7 @@
   function againRun(k) {
     var a = readAgain[k], task = activeTask(); againStop(k);
     if (!a || a.g !== generation || !M.root || !document.body.contains(M.root) || M.saving || !canRead()) return;
-    if (task === 'editor' || task === 'supplier' || task === 'import' || task === 'review') return;
+    if (task === 'editor' || task === 'supplier' || task === 'import' || task === 'review' || task === 'portion') return;
     a.fn();
   }
   function fieldUnit(field, i, d) {
@@ -633,12 +634,13 @@
   var salesCoreLoad = null, salesReportLoad = null;
   function blankSales() {
     return { ready: false, reading: false, readingFile: false, data: null, calc: null, problem: '', note: '',
-      planner: null, plannerLoading: false, planProblem: '', preview: null, link: null, opened: false, all: false, q: '', page: 0, replace: null, stale: false };
+      planner: null, plannerLoading: false, planProblem: '', preview: null, link: null, opened: false, all: false, q: '', page: 0, replace: null, stale: false,
+      file: null, portionHint: null };
   }
   function salesEnabled() { return window.LK_SUPPLIER_SALES_ENABLED === true; }
   function salesCore() { return window.LK_SUP_SALES_CORE; }
   function salesWithAssets() {
-    if (!salesCoreLoad) salesCoreLoad = (salesCore() && salesCore().prepareHistory ? Promise.resolve() : A.load('js/supplier-sales-core.js?v=2')).then(function () {
+    if (!salesCoreLoad) salesCoreLoad = (salesCore() && salesCore().prepareHistory && salesCore().planPortionMap ? Promise.resolve() : A.load('js/supplier-sales-core.js?v=3')).then(function () {
       if (!salesCore() || salesCore().API !== 1) throw { code: 'version' };
     }).catch(function (e) { salesCoreLoad = null; throw e; });
     return salesCoreLoad;
@@ -698,8 +700,9 @@
   function showSalesFile(file) {
     if (!file || !salesEnabled() || !canEdit() || !M.sales.ready || M.sales.reading || M.sales.readingFile || M.saving) return;
     var sale = M.sales, g = generation, key = ctx();
-    sale.readingFile = true; sale.problem = ''; sale.note = ''; sale.preview = null; sale.link = null; draw();
-    if (!salesReportLoad) salesReportLoad = (window.LK_SUP_SALES_REPORT && window.LK_SUP_SALES_REPORT.planning === 1 ? Promise.resolve() : A.load('js/supplier-sales-report.js?v=2')).then(function () {
+    sale.readingFile = true; sale.problem = ''; sale.note = ''; sale.preview = null; sale.link = null; sale.portionHint = null;
+    sale.file = /\.xlsx$/i.test(file.name) ? file : null; draw();
+    if (!salesReportLoad) salesReportLoad = (window.LK_SUP_SALES_REPORT && window.LK_SUP_SALES_REPORT.planning === 1 && window.LK_SUP_SALES_REPORT.portion === 1 ? Promise.resolve() : A.load('js/supplier-sales-report.js?v=3')).then(function () {
       if (!window.LK_SUP_SALES_REPORT || window.LK_SUP_SALES_REPORT.api !== 1) throw { code: 'version' };
       return window.LK_SUP_SALES_REPORT;
     }).catch(function (e) { salesReportLoad = null; throw e; });
@@ -811,6 +814,7 @@
     return '<div id="su-sales-links" tabindex="-1" class="su-disclosure-body su-sales-links"><p><b>Sales report</b> · ' + esc(salesPeriod(report)) +
       '</p><p class="hint">' + (canEdit() ? 'Link each sales item to the supplier items and amounts used in one sale. Mark anything outside this order as ignored.' :
         'The head chef manages the sales links. Linked items show Plan order or prep on the order sheet.') + '</p>' +
+      (canEdit() && !sale.preview ? '<div class="btn-row">' + button('portion-open', 'Import portion map') + '</div>' : '') +
       (sale.preview ? '' : planningHTML(false)) + '<div class="chips" aria-label="Sales link status">' + button('sales-needs', 'Needs review', ' aria-pressed="' + !sale.all + '"') +
       button('sales-all', 'All sales items', ' aria-pressed="' + sale.all + '"') + '</div>' +
       field('sales-q', 'Find a sales item', sale.q, { type: 'search', max: 180 }) +
@@ -924,12 +928,106 @@
     var status = sale.problem ? '<p class="su-error" id="su-sales-status" tabindex="-1" role="alert">' + esc(sale.problem) +
       (!sale.ready || sale.stale ? ' ' + smallButton('sales-refresh', 'Try again') : '') + '</p>' :
       sale.note ? '<p class="su-status" id="su-sales-status" tabindex="-1" role="status">' + esc(sale.note) + '</p>' : '';
+    status += portionHintHTML();
     var editor = sale.preview && canEdit() ? salesPreviewHTML(sale.preview) : '';
     var links = sale.opened && summary ? salesLinksHTML(summary) : summary ? '<div id="su-sales-links" hidden></div>' : '';
     return status || editor || sale.opened && summary ? '<section class="su-sales" aria-label="Weekly sales report">' + status + editor + links + '</section>' : links;
   }
   // Plan order or prep sits after On hand on each linked item.
   function salesPlanHTML(i) { return M.sales.planner ? M.sales.planner.row(i) : ''; }
+  /* Import portion map (council B, head chef 1 Dec 2026): its own lazy file, loaded when a head chef opens it, with the
+     sales core and the workbook reader that know the Portion Map. The import lives in memory only; a handover drops it. */
+  var portionLoad = null;
+  function portionAssets() {
+    if (!portionLoad) portionLoad = salesWithAssets().then(function () {
+      return Promise.all([
+        window.LK_SUP_PORTION && window.LK_SUP_PORTION.api === 1 ? null : A.load('js/supplier-portion.js?v=1'),
+        window.LK_SUP_SALES_REPORT && window.LK_SUP_SALES_REPORT.portion === 1 ? null : A.load('js/supplier-sales-report.js?v=3')
+      ]);
+    }).then(function () {
+      if (!window.LK_SUP_PORTION || !window.LK_SUP_SALES_REPORT || window.LK_SUP_SALES_REPORT.portion !== 1 || typeof salesCore().planPortionMap !== 'function') throw { code: 'version' };
+      salesReportLoad = Promise.resolve(window.LK_SUP_SALES_REPORT);
+    }).catch(function (e) { portionLoad = null; throw e; });
+    return portionLoad;
+  }
+  var portionOpening = false;
+  function openPortion(file) {
+    if (!salesEnabled() || !canRead() || M.saving || portionOpening) return;
+    // The sales tools need the supplier catalogue's code first: wait for the catalogue to load, then open
+    if (!store || !M.suppliers) { M.portionWanted = true; return; }
+    var g = generation, key = ctx(); portionOpening = true;
+    portionAssets().then(function () {
+      portionOpening = false;
+      // The sign-in can settle while the files load: an import asked for by its address opens on the next drawing
+      if (g !== generation || key !== ctx() || !M.root) { if (M.route.upload === 'portion' && !file) { M.portionWanted = true; draw(); } return; }
+      M.portionWanted = false;
+      if (!M.portion) M.portion = window.LK_SUP_PORTION.create({
+        esc: esc, button: button, field: field, small: smallButton, loading: function (t) { return loading(t, 'orders'); }, ink: inkLabel,
+        draw: draw, focus: focusBack, edit: canEdit, core: salesCore(), units: C, root: function () { return M.root; },
+        active: function () { return !!M.root && document.body.contains(M.root) && canRead(); },
+        data: function () { return M.sales.data; }, catalogue: function () { return M.suppliers || []; }, item: salesCatalogueItem,
+        ready: function () { return M.sales.ready && !M.sales.reading && !!M.suppliers; },
+        reader: function () { return Promise.resolve(window.LK_SUP_SALES_REPORT); },
+        save: saveSalesLinks, reload: function () { loadSales(true); }, clock: function () { return T.clock(T.now()); }
+      });
+      M.sales.opened = false; M.sales.portionHint = null; M.mode = 'order';
+      M.portion.open(file || null);
+      loadSales(false);
+    }, function () {
+      portionOpening = false; M.portionWanted = false;
+      if (g !== generation || key !== ctx()) return;
+      M.sales.problem = 'The portion map import could not load. Reload the book and try again.'; draw(); focusBack('#su-sales-status');
+    });
+  }
+  function closePortion() {
+    if (M.portion) M.portion.reset();
+    if (M.route.upload === 'portion') { A.returnTo('#/suppliers' + (M.sid ? '/' + encodeURIComponent(M.sid) : '')); return; }
+    M.sales.opened = true; draw(); focusBack('[data-su="portion-open"]');
+  }
+  function portionClick(cmd, el) {
+    if (cmd === 'portion-open') { if (canEdit()) openPortion(null); return; }
+    if (cmd === 'portion-from-report') { var hint = M.sales.portionHint; if (hint && canEdit()) openPortion(hint.file); return; }
+    if (cmd === 'portion-close') { closePortion(); return; }
+    if (M.portion) M.portion.click(cmd, el);
+  }
+  // The links only, in the one sales document: the same revision-checked transaction as one link
+  function saveSalesLinks(baseV, links) {
+    var sale = M.sales, g = generation, key = ctx(), data = sale.data;
+    if (!store || !data || !canEdit()) return Promise.reject({ code: 'invalid', message: 'Load the sales report first, then import the portion map.' });
+    M.saving = true;
+    return store.saveSales(baseV, data.report, links).then(function (saved) {
+      M.saving = false;
+      if (g !== generation || key !== ctx()) throw { code: 'context' };
+      sale.data = saved; sale.calc = null; sale.replace = null; sale.portionHint = null; sale.problem = '';
+      if (sale.planner) sale.planner.refresh(); else ensurePlanner(false);
+      return saved;
+    }, function (e) {
+      M.saving = false;
+      if (e && e.code === 'stale') sale.stale = true;
+      throw e;
+    });
+  }
+  // After the weekly report saves from a workbook: one quiet line when its Portion Map would change the links
+  function detectPortion(file) {
+    var sale = M.sales, g = generation, key = ctx();
+    if (!canEdit() || !salesEnabled()) return;
+    portionAssets().then(function () {
+      return window.LK_SUP_PORTION.detect(window.LK_SUP_SALES_REPORT, salesCore(), file, sale.data, M.suppliers || []);
+    }).then(function (found) {
+      if (g !== generation || key !== ctx() || !found || !(found.link + found.ignore + found.differ)) return;
+      sale.portionHint = { file: file, link: found.link, ignore: found.ignore, differ: found.differ };
+      draw();
+    }, function () {});
+  }
+  function portionHintHTML() {
+    var h = M.sales.portionHint;
+    if (!h || !canEdit() || M.sales.preview) return '';
+    var parts = [];
+    if (h.link) parts.push(h.link + ' new link' + (h.link === 1 ? '' : 's'));
+    if (h.ignore) parts.push(h.ignore + ' to ignore');
+    if (h.differ) parts.push(h.differ + ' different from the book');
+    return '<p class="su-portion-hint">This file also has a portion map: ' + esc(parts.join(', ')) + '. ' + smallButton('portion-from-report', 'Check the portion map') + '</p>';
+  }
   function saveSalesChange(baseV, report, links, note, kind, days) {
     var sale = M.sales, g = generation, key = ctx(), prior = sale.data;
     M.saving = true; sale.problem = ''; sale.note = ''; draw();
@@ -940,6 +1038,7 @@
       if (kind === 'report') {
         sale.preview = null; sale.opened = false; sale.q = ''; sale.page = 0;
         document.dispatchEvent(new CustomEvent('lk-weekly-sales-saved', { detail: { start: saved.report.start, end: saved.report.end } }));
+        if (sale.file) detectPortion(sale.file);
       }
       else if (kind === 'link') sale.link = null;
       if (sale.planner) sale.planner.refresh(); else ensurePlanner(false);
@@ -1144,6 +1243,7 @@
     var task = activeTask();
     // Until a recording is confirmed, another route offers recovery only. Workspace edits must not replace its ID.
     if (M.review && (M.saving || M.review.uncertain) && task !== 'review') return '<section class="su-wrap"><h2 id="rtitle" tabindex="-1">Confirm order recording</h2>' + statusHTML() + '</section>';
+    if (task === 'portion') return '<section class="su-wrap su-portion">' + M.portion.html() + '</section>';
     if (M.suppliers && (task === 'editor' || task === 'supplier' || task === 'import' || task === 'review')) return '<section class="su-wrap">' + (task === 'editor' ? editorHTML() : task === 'supplier' ? supplierEditorHTML() : task === 'import' ? importHTML() : reviewHTML()) + '</section>';
     var order = M.mode === 'order' && M.suppliers && M.suppliers.length && !cutCard();
     var tools = '<div class="su-workspace-tools">' + button('collapse', M.sidebar ? 'Hide suppliers' : 'Show suppliers', ' aria-expanded="' + M.sidebar + '"') + '</div>';
@@ -1209,6 +1309,7 @@
       });
     }
     window.dispatchEvent(new Event('lk-nav'));
+    if (M.portionWanted && canRead() && salesEnabled() && store && M.suppliers && !portionOpening) openPortion(null);
   }
   function leaveForm(key) { if (!formDirty() || M.armedLeave === key) { M.ed = null; M.supplierEd = null; M.armedLeave = ''; return true; } M.armedLeave = key; message('These changes are not saved. Save them, or press Back again to discard them.'); return false; }
   function disarmLeave() {
@@ -1277,6 +1378,7 @@
     var task = activeTask();
     if ((task === 'editor' || task === 'catalogue') && M.archive && item(M.archive)) return 'Back to item details';
     if (task === 'editor' || task === 'supplier' || task === 'import') return 'Back to catalogue';
+    if (task === 'portion') return M.portion.backLabel();
     if (task === 'review' || task === 'history') return 'Back to draft';
     if (task === 'reuse') return 'Back to order history';
     if (task === 'catalogue' && M.auditOpen) return 'Back to catalogue';
@@ -1291,6 +1393,7 @@
     if ((task === 'editor' || task === 'catalogue') && M.archive && item(M.archive)) { M.archive = ''; draw(); return true; }
     if (task === 'editor' || task === 'supplier') { closeEditor(task === 'editor' ? 'editor-close' : 'supplier-close'); return true; }
     if (task === 'import') { closeImport(); return true; }
+    if (task === 'portion') { if (!M.portion.back()) closePortion(); return true; }
     if (task === 'review') { closeReview(); return true; }
     if (task === 'reuse') { M.reuse = ''; draw(); return true; }
     if (task === 'history') { closeHistory(); return true; }
@@ -1567,6 +1670,7 @@
     if (M.sid !== previous) { M.infoOpen = null; resetHistoryView(); }
     // Opening a sales task can follow another person's upload. Check its single report document again on entry.
     if (openUpload && M.route.upload === 'sales' && !M.sales.reading) { M.sales.ready = false; M.sales.problem = ''; }
+    if (openUpload && M.route.upload === 'portion' && !(M.portion && M.portion.isOpen())) M.portionWanted = true;
     draw(); load(false);
     if (M.suppliers && !cutCard()) {
       if (M.sid) loadHistory(false, false);
@@ -1585,6 +1689,7 @@
     if (!canRead()) { reset(); draw(); return; }
     if (cmd === 'recipe-plan-action' && M.sales.planner) { M.sales.planner.recipeAction(el); return; }
     if (cmd.indexOf('sales-') === 0) { salesClick(cmd, el, id); return; }
+    if (cmd.indexOf('portion-') === 0) { portionClick(cmd, el); return; }
     if (cmd === 'retry' || cmd === 'refresh') { load(true); return; }
     if (cmd === 'collapse') { M.sidebar = !M.sidebar; try { localStorage.setItem('lk.sup.sidebar', M.sidebar ? 'show' : 'hide'); } catch (e) {} draw(); var toggle = M.root.querySelector('[data-su="collapse"]'); if (toggle) toggle.focus({ preventScroll: true }); }
     if (cmd === 'pick') pick(el.getAttribute('data-sid'));
@@ -1669,6 +1774,7 @@
     var el = ev.target, f = el.getAttribute('data-sf'), id = el.getAttribute('data-i'); if (el.hasAttribute('data-recipe-field') && M.sales.planner) { M.sales.planner.recipeChange(el, false); return; }
     if (!f) return;
     if (f.indexOf('sales-') === 0) { updateSalesField(el, f, false); return; }
+    if (f.indexOf('portion-') === 0) { if (M.portion) M.portion.change(f, el, false); return; }
     if (f === 'q' || f === 'historyQ') {
       if (f === 'q') { M.q = el.value; M.page = 0; }
       else { if (M.historyQ !== el.value) M.reuse = ''; M.historyQ = el.value; }
@@ -1693,6 +1799,7 @@
     if (el.hasAttribute('data-recipe-field') && M.sales.planner) { M.sales.planner.recipeChange(el, true); return; }
     if (f === 'sales-file') { showSalesFile(el.files && el.files[0]); return; }
     if (f && f.indexOf('sales-') === 0) { updateSalesField(el, f, true); return; }
+    if (f && f.indexOf('portion-') === 0) { if (M.portion) M.portion.change(f, el, true); return; }
     if (f === 'supplier') pick(el.value); if (f === 'includeArchived') { M.includeArchived = el.checked; M.page = 0; draw(); }
     if (f === 'import') importFile(el.files && el.files[0]);
     if (f === 'import-cutoff') { disarmLeave(); M.importMap[el.getAttribute('data-sid')] = el.value; }

@@ -1730,7 +1730,7 @@
       return;
     }
     root.innerHTML = mgNote('Supplier order', 'Opening supplier tools...', ' ', 'orders');
-    if (!supLoad) supLoad = mgScript('js/suppliers.js?v=37').catch(function (e) { supLoad = null; throw e; });
+    if (!supLoad) supLoad = mgScript('js/suppliers.js?v=38').catch(function (e) { supLoad = null; throw e; });
     supLoad.then(function () { if (parseRoute().name === 'suppliers') mountSuppliers(parseRoute()); }, function () {
       if (parseRoute().name === 'suppliers') root.innerHTML = mgNote('Could not open supplier tools', 'Check the connection and try again. The other kitchen pages still work.', '<div class="btn-row"><button type="button" class="btn dark" data-sup-retry>Try again</button><a class="btn" href="#/orders">Order list</a></div>');
     });
@@ -2043,7 +2043,7 @@
     var parts = (hash == null ? location.hash : hash).replace(/^#\/?/, '').split('/').filter(Boolean).map(routePart);
     if (parts[0] === 'suppliers') {
       var valid = function (v) { return /^[a-zA-Z0-9_-]{1,80}$/.test(v || '') ? v : ''; };
-      if (parts[1] === 'upload' && (parts[2] === 'sales' || parts[2] === 'catalogue')) {
+      if (parts[1] === 'upload' && (parts[2] === 'sales' || parts[2] === 'catalogue' || parts[2] === 'portion')) {
         var start = parts[3] || '', end = parts[4] || '', clock = window.LK_TIME;
         var period = /^\d{4}-\d{2}-\d{2}$/.test(start) && /^\d{4}-\d{2}-\d{2}$/.test(end) &&
           clock.day(clock.at(start)) === start && clock.day(clock.at(start) + 6 * 86400000) === end;

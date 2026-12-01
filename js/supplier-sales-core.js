@@ -504,15 +504,20 @@
   function words(text) {
     return C.normaliseName(text).split(/[^a-z0-9]+/).filter(Boolean).map(function (w) { return w.replace(/^(\d+)(?:gm|g|grams?)$/, '$1'); });
   }
-  // Shared words (and a size like 250 inside 250GX4) between the chef's name and a catalogue item; 0 when nothing is shared
+  // Words that say nothing about which item it is
+  var PLAIN_WORDS = ['supplier', 'product', 'confirm', 'item', 'items', 'each', 'pack', 'case', 'carton', 'bag', 'box', 'the', 'and', 'for', 'with'];
+  /* Shared words between the chef's name and a catalogue item, 2 each; a shared size (250 inside 250GX4) adds 1 but never
+     matches on its own. 0 when no word is shared. */
   function nameScore(orderItem, item) {
-    var have = words(item.name + ' ' + (item.aliases || []).join(' ')), score = 0;
+    var have = words(item.name + ' ' + (item.aliases || []).join(' ')), named = 0, sized = 0;
     words(orderItem).forEach(function (w) {
-      if (/^\d+$/.test(w)) { if (have.some(function (h) { return h === w || (h.indexOf(w) === 0 && /^[a-z]/.test(h.slice(w.length))); })) score += 2; }
-      else if (w.length > 2 && have.indexOf(w) >= 0) score += 2;
+      if (/^\d+$/.test(w)) { if (have.some(function (h) { return h === w || (h.indexOf(w) === 0 && /^[a-z]/.test(h.slice(w.length))); })) sized++; }
+      else if (w.length > 2 && PLAIN_WORDS.indexOf(w) < 0 && have.indexOf(w) >= 0) named++;
     });
-    return score;
+    return named ? named * 2 + sized : 0;
   }
+  // The workbook marks an order item it has not settled yet: never matched by name
+  function unsettled(name) { return /\bto confirm\b/i.test(name); }
   function activeItems(catalogue) {
     var list = [];
     (catalogue || []).forEach(function (supplier) {
@@ -530,15 +535,17 @@
       groups.get(k).names.push(row.name);
     });
     groups.forEach(function (group, k) {
-      var used = new Set();
+      var used = new Set(), perOrder = null;
       group.names.forEach(function (name) {
         var link = byName.get(nameKey(name));
-        if (link && link.parts.length === 1) used.add(itemKey(link.parts[0].sid, link.parts[0].iid));
+        if (link && link.parts.length === 1) { used.add(itemKey(link.parts[0].sid, link.parts[0].iid)); perOrder = perOrder || link.parts[0].perOrder; }
       });
+      // the confirmed links also carry the count per order unit the chef gave last time
       if (used.size === 1) {
         var key = used.values().next().value, hit = all.find(function (c) { return itemKey(c.sid, c.item.id) === key; });
-        if (hit) { out.set(k, { sid: hit.sid, iid: hit.item.id, from: 'links' }); return; }
+        if (hit) { out.set(k, { sid: hit.sid, iid: hit.item.id, from: 'links', perOrder: perOrder }); return; }
       }
+      if (unsettled(group.name)) return;
       var scored = all.map(function (c) { return { c: c, score: nameScore(group.name, c.item) }; }).filter(function (x) { return x.score > 0; })
         .sort(function (a, b) { return b.score - a.score; });
       if (scored.length && (scored.length === 1 || scored[0].score > scored[1].score)) out.set(k, { sid: scored[0].c.sid, iid: scored[0].c.item.id, from: 'name' });
@@ -578,7 +585,7 @@
       o.pick = hit ? { sid: hit.sid, iid: hit.item.id, name: hit.item.name, supplier: hit.supplier } : null;
       var unit = C.normaliseUnit(o.unit), orderUnit = hit ? C.normaliseUnit(hit.item.orderUnit) : '';
       o.portionUnit = unit; o.orderUnit = orderUnit; o.perOrder = null; o.problem = '';
-      if (!hit) { o.problem = 'Choose its catalogue item.'; return; }
+      if (!hit) { o.problem = unsettled(o.name) ? 'Your map says this item is still to confirm.' : 'Choose its catalogue item.'; return; }
       if (!unit) { o.problem = 'Order Settings has no unit for ' + o.name + '.'; return; }
       if (o.settings && o.settings.yield !== null && o.settings.yield < 1) { o.problem = 'Order Settings has a yield under 100 %. Enter Qty per sale as bought, then import again.'; return; }
       if (!orderUnit) { o.problem = hit.item.name + ' has no order unit yet. Set it in Manage catalogue first.'; return; }
