@@ -12376,7 +12376,9 @@ if (list.length) sg('oreg', 's');
     out += '</div><footer class="nt-foot">';
     if (pv) out += '<button type="button" class="nt-got" data-note="close">Close preview</button>';
     else if (step === 'pings') out += '<button type="button" class="nt-got" data-note="close">Got it</button><button type="button" class="nt-later" data-note="dismiss">Close</button>';
-    else out += '<button type="button" class="nt-later" data-note="dismiss">Close</button>';
+    // after Got it went on to the minutes, Got it's place stays (an empty slot), so Close never slides under the finger
+    // that just tapped Got it: a quick second tap skipped the minutes unseen (the council, 1 Dec 2026)
+    else out += (el.lkFromPings ? '<span class="nt-got-slot" aria-hidden="true"></span>' : '') + '<button type="button" class="nt-later" data-note="dismiss">Close</button>';
     return out + editor + '</footer>';
   }
   /* draws the sheet again when what it shows changed (a read came in, a ping was read on another tab), keeping the place
@@ -12450,7 +12452,7 @@ if (list.length) sg('oreg', 's');
     var pv = npop.lkPv, why = npop.lkWhy, pings = npop.lkStep === 'pings';
     if (!pv && pings && how === 'got' && why !== 'due' && noteMins().length) {
       noteMarkSeen(); noteWriteSeen(todaysNotes());
-      npop.lkStep = 'rest'; noteDraw(true); liveSay('Pings read. Minutes to sign are below.'); return;
+      npop.lkStep = 'rest'; npop.lkFromPings = true; noteDraw(true); liveSay('Pings read. Minutes to sign are below.'); return;
     }
     npop.lkClosing = true;   // the seen record below can redraw the page, which must not close the sheet a second time
     if (!pv && pings && (how === 'got' || how === 'read')) { noteMarkSeen(); noteWriteSeen(todaysNotes()); }
@@ -13285,7 +13287,9 @@ if (list.length) sg('oreg', 's');
     var ref = fb.fs.doc.apply(null, [fb.db].concat(base(), ['minutes', m.id, 'signs', m.v + '_' + S.who])), data = { v: m.v, st: st, at: now(), name: p.name };
     S.mSigning = k; S.mErr = ''; draw();
     sset(ref, data, false).then(function () {
-      S.mSigning = ''; S.mmine[k] = data; minCard(); toast('Signed. Thank you.'); draw();
+      // the slip names what was signed (action-feedback rule 2): "Signed: Kitchen meeting, Monday 30 November"
+      var md = parseYmd(m.date || dayNow());
+      S.mSigning = ''; S.mmine[k] = data; minCard(); toast('Signed: Kitchen meeting, ' + md.toLocaleDateString('en-AU', { weekday: 'long' }) + ' ' + md.toLocaleDateString('en-AU', { day: 'numeric', month: 'long' }) + '. Thank you.'); draw();
     }, function (e) {
       S.mSigning = ''; delete S.mmine[k];
       if (e && e.code === 'permission-denied') {
