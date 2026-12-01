@@ -81,7 +81,7 @@
       M.cache[key] = data; useData(data); M.tickErrors = Object.create(null); draw();
     }, function (error) {
       if (gen !== generation || !C.allowed() || C.identity() !== who) return;
-      M.state = 'error'; M.error = clnErrWords(error); draw();
+      M.state = 'error'; M.error = clnErrWords(error); M.lineReset = false; draw();
       // a failed read tries once more by itself after 5 minutes or when the signal is back, whichever is first
       // (the consistency sweep, step 2, 20 Nov 2026); a refusal for size waits for a chef instead
       if (!error || error.code !== 'too-many') clnRetryArm(gen);
@@ -303,6 +303,7 @@
     return C.sections().map(function (s) { var lists = closeLists(M.tasks, day, s.id); return { id: s.id, name: s.name, pack: lists.pack, clean: lists.clean }; })
       .filter(function (s) { return s.pack.length || s.clean.length; });
   }
+  function lineToggle(key) { return [].filter.call(M.root ? M.root.querySelectorAll('[data-cln="line"]') : [], function (b) { return b.getAttribute('data-group') === key; })[0] || null; }
   // what a closed line must still say in words: this phone's unsent, refused and unsaved work, and the day's held states
   function lineStates(list, day) {
     var unsent = 0, refused = 0, unsaved = 0, c = workTotals(list, day), own = recorder === C.identity();
@@ -1329,10 +1330,10 @@
     else if (action === 'temperature') { M.temperatureOpen = !M.temperatureOpen; draw(); }
     else if (action === 'pack-down-jump' && button.getAttribute('data-group')) {
       var lineKey = button.getAttribute('data-group'); M.openLines = M.openLines || {}; M.openLines[lineKey] = true; draw();
-      var lineButton = M.root.querySelector('[data-cln="line"][data-group="' + lineKey + '"]');
-      if (lineButton) { lineButton.focus({ preventScroll: true }); lineButton.scrollIntoView({ block: 'start' }); }
+      var lineButton = lineToggle(lineKey); if (lineButton) { lineButton.focus({ preventScroll: true }); lineButton.scrollIntoView({ block: 'start' }); }
     }
-    else if (action === 'line') { var key = button.getAttribute('data-group'); M.openLines = M.openLines || {}; M.openLines[key] = !M.openLines[key]; draw(); }
+    // the redraw replaces the button: focus goes back to it, so a keyboard or switch stays on the line it opened
+    else if (action === 'line') { var key = button.getAttribute('data-group'); M.openLines = M.openLines || {}; M.openLines[key] = !M.openLines[key]; draw(); var again = lineToggle(key); if (again) again.focus({ preventScroll: true }); }
     else if (action === 'pack-down-jump') {
       var packHeading = M.root.querySelector('#cln-packdown-' + T.day()) || M.root.querySelector('.cln-packdown-title');
       if (packHeading) { packHeading.focus({ preventScroll: true }); packHeading.scrollIntoView({ block: 'start' }); }

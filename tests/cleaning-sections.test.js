@@ -38,7 +38,12 @@ const outline = p => p.$$eval('.cln-body .cln-mine-title > span, .cln-body .cln-
 const day = p => L.waitFor(p, () => !!document.querySelector('.cln-station .cln-mine-title') && !/Loading cleaning/.test(document.querySelector('.cln-page').textContent));
 const lines = p => p.$$eval('.cln-line-toggle', es => es.map(e => e.innerText.replace(/[\u25BE\u25B4]/g, '').replace(/\s+/g, ' ').trim()).join('|'));
 const isOpen = (p, k) => p.$eval('[data-cln="line"][data-group="' + k + '"]', e => e.getAttribute('aria-expanded') === 'true');
-async function toggle(p, k) { const was = await isOpen(p, k); await p.click('[data-cln="line"][data-group="' + k + '"]'); await L.waitFor(p, ([k, was]) => { const e = document.querySelector('[data-cln="line"][data-group="' + k + '"]'); return !!e && (e.getAttribute('aria-expanded') === 'true') !== was; }, [k, was]); }
+// a tap on a line flips it, and focus stays on that line's button (the redraw replaces it), so a keyboard is not lost
+async function toggle(p, k) {
+  const was = await isOpen(p, k); await p.click('[data-cln="line"][data-group="' + k + '"]');
+  await L.waitFor(p, ([k, was]) => { const e = document.querySelector('[data-cln="line"][data-group="' + k + '"]'); return !!e && (e.getAttribute('aria-expanded') === 'true') !== was; }, [k, was]);
+  ok(await p.evaluate(k => { const e = document.activeElement; return !!e && e.dataset.cln === 'line' && e.dataset.group === k; }, k), 'line: focus stays on ' + k + ' after it ' + (was ? 'closes' : 'opens'));
+}
 async function openAll(p) { for (const k of await p.$$eval('[data-cln="line"][aria-expanded="false"]', es => es.map(e => e.dataset.group))) await toggle(p, k); }
 async function closeAll(p) { for (const k of await p.$$eval('[data-cln="line"][aria-expanded="true"]', es => es.map(e => e.dataset.group))) await toggle(p, k); }
 const rowsIn = (p, sel) => p.$$eval(sel + ' .cln-row', es => es.map(e => e.getAttribute('data-id').replace('clean-template-', '')).join(','));
@@ -432,6 +437,16 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     await p.click('[data-cln-person="ann"]');
     await L.waitFor(p, () => Object.values(__fake.dump()).some(r => r.task === 'clean-template-sc-grill-03' && r.done && r.workerId === 'ann') && !LK_PREP.unsent());
     ok(await outline(p) === before, 'station: a tick asks who did it, records them, and nothing reorders');
+
+    // another person on the screen: the lines Ann opened start closed for Bo (Cleaning by day, 1 Dec 2026)
+    await toggle(p, 'fryers');
+    await L.notYou(p);
+    await L.waitFor(p, () => !LK_PREP.privateAccess());
+    await p.locator('.p-name[data-id="bo"]').click(); await p.locator('[data-k="pf1"]').fill('3333');
+    await L.waitFor(p, () => LK_PREP.privateAccess() && LK_PREP.state.who === 'bo', null, 8000);
+    await p.evaluate(() => { location.hash = '#/cleaning'; });
+    await listed(p); await day(p);
+    ok(!(await isOpen(p, 'fryers')) && await p.locator('.cln-line .cln-row').count() === 0, 'new person: the lines are closed again for the next person on the screen');
   });
 
   await step('a station screen and the cook\'s own section', async () => {
