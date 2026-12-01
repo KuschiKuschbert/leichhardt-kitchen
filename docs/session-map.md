@@ -65,6 +65,10 @@ Files: `js/cleaning.js` (`dayStations()`, `lineStates()`, the station layout in 
 
 The existing admin Kitchen room becomes Venue. [Settings ownership and dependencies](venue-settings-dependencies.md). [Venue restyling council and previews](venue-restyle-options/brief.md).
 
+## Night close look and motion, 1 December 2026
+
+The station screen wears the notebook frame and its rules (row dividers had no colour there), one footer gutter, a green underline and a tick on each Done step's tab, the tick drawn in when it becomes Done, a step change that lifts the work in, and a named Finish slip. [Note](night-close.md). Files: `css/app.css`, `js/night-close.js`. Tests: `tests/night-close-finish.test.js`, `tests/design-patterns.test.js`.
+
 ## Night close, 29 November 2026
 
 The approved section notebook uses a scheduled shared-station foreground, temporary book visits, section reviews and the current PIN lock. [Workflow and access](night-close.md).
