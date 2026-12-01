@@ -35,3 +35,16 @@ Needs work. Off the service pages, lazy and one read per phone: fits. Not settle
 ## Next
 
 The head chef picks the ideas, then round 2 draws three designs.
+
+## The head chef's pick (1 December 2026)
+
+"I like your recommendations, we want to keep it positive with good numbers and motivations."
+
+- **Panels:** the kitchen's season (16), the dish the kitchen made most (17), the biggest function (18), the head chef's line for each person (19), your most-made prep item (2), recipes you made for the first time (10), new sections you worked (11). Reliable attribution only, "counted since [date]", thin panels hidden.
+- **When:** "some kind of acknowledgement message for everyone once they've signed in between the last week of December and the end of the first week of January". Read as 25 December to 7 January, Queensland time (to confirm). One live showing, with the choice to skip.
+- **Kept:** "for 4 months in their account no matter if shared screen or personal device". Read as to 7 May 2027 (four months after the window closes; to confirm).
+- **Look:** "motions, animations and transitions with particle effect and all that, like Spotify".
+
+This settles the round 1 questions on the swipe-through (the head chef's OK for one live showing after sign-in, skippable) and on shared screens (allowed, behind the person's own PIN).
+
+**Clash to design for:** the New Year show (`docs/seasonal-celebrations.md`) plays at the first Home view on 31 December and 1 January, the same moment as the recap's live showing.
