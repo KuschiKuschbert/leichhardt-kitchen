@@ -10,7 +10,7 @@
 
 - **1 December 2026, publish windows.** The phones get new versions from 22:35 through the night to 09:45, and 15:05 to 16:30 as before. [Site publishing](site-publishing.md).
 
-30 November 2026. Admins at every venue can download KitchenSnap for Windows from the Venue overview to set up lunch and dinner covers.
+- **30 November 2026, KitchenSnap for venue admins.** Admins at every venue can download KitchenSnap for Windows from the Venue overview to set up lunch and dinner covers. [Venues](venues.md)
 
 
 - **30 November 2026, Venue overview.** Use A’s open list with B’s plain headings. Keep roster hours and pack down visible and retain the existing Files group position. [Council comparison](https://github.com/KuschiKuschbert/leichhardt-kitchen/pull/933).
