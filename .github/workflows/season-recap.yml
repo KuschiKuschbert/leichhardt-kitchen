@@ -43,6 +43,11 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: scripts/package-lock.json
+      - name: This venue's own project
+        env:
+          VENUE_PROJECT: ${{ vars.VENUE_PROJECT }}
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+        run: node scripts/venues.cjs guard "$VENUE"
       - name: Install the server dependencies
         working-directory: scripts
         run: npm ci --no-audit --no-fund
