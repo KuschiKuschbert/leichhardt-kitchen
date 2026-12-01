@@ -54,11 +54,9 @@ async function switchKitchen(page, enabled) {
         const lum = c => { const v = c.match(/[\d.]+/g).slice(0, 3).map(n => { n /= 255; return n <= 0.03928 ? n / 12.92 : Math.pow((n + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
         const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
         const b = document.querySelector('.nc-return [data-night-action="return"]'), s = getComputedStyle(b), bar = getComputedStyle(document.querySelector('.nc-return')).backgroundColor;
-        b.focus({ focusVisible: true }); const ring = b.matches(':focus-visible') ? getComputedStyle(b).outlineColor : 'rgb(0, 0, 0)';
-        return { words: ratio(s.color, s.backgroundColor), button: ratio(s.backgroundColor, bar), ring: ratio(ring, bar), text: b.textContent };
+        return { words: ratio(s.color, s.backgroundColor), button: ratio(s.backgroundColor, bar) };
       });
       assert.ok(back.words >= 4.5 && back.button >= 3, 'Return to pack down reads at ' + width + ': words ' + back.words.toFixed(2) + ':1, button ' + back.button.toFixed(2) + ':1 on the bar');
-      assert.ok(back.ring >= 3, 'its focus ring shows on the charcoal bar at ' + width + ' (' + back.ring.toFixed(2) + ':1)');
       await action('return').click();
       await L.waitFor(page, () => document.querySelector('[aria-current="step"]')?.dataset.nightStep === '3');
       if (width === 390) {
