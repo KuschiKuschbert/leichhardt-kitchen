@@ -38,6 +38,12 @@
     syncTimer,
     checkedAt = 0,
     markError = null;
+  /* Motion that says what happened (head chef, 1 Dec 2026, docs/night-close.md): the step last drawn, so only a real
+     step change slides the work in; and each tab's last state per day and section, so only a step that becomes Done
+     draws its tick, never one that was already Done when the page opened. */
+  var drawnStep = -1,
+    seenWords = {},
+    doneAt = {};
   function esc(x) {
     return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -481,11 +487,22 @@
       status = box.querySelector('[data-night-status]');
     if (!status) return;
     status.textContent = problem || (reading ? 'Checking the books…' : n + ' of 5 done');
+    var bar = box.querySelector('[data-night-prog]');
+    if (bar) bar.style.setProperty('--nc-p', String(n / 5));
     box.querySelectorAll('[data-night-step]').forEach(function (b, i) {
-      var word = holds(i), small = b.querySelector('small');
+      var word = holds(i), small = b.querySelector('small'), seen = context.day + '|' + context.section + '|' + i;
       b.setAttribute('aria-current', step === i ? 'step' : 'false');
-      if (small.textContent !== word) small.textContent = word;
-      small.className = holdClass(word);
+      // a tick drawn beside Done, and drawn in only when this step has just become Done here (the words carry the state)
+      // (a redraw within the tick's 0.6 s keeps it drawing: a review draws the page twice as its read lands)
+      if (word === 'Done' && seenWords[seen] !== undefined && seenWords[seen] !== 'Done') doneAt[seen] = performance.now();
+      if (word !== 'Done') delete doneAt[seen];
+      var fresh = doneAt[seen] !== undefined && performance.now() - doneAt[seen] < 600;
+      if (small.__word !== word) {
+        small.innerHTML = word === 'Done' ? '<svg class="nc-tick" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path pathLength="100" d="M3 8.5l3.2 3.1L13 4.6"/></svg>Done' : esc(word);
+        small.__word = word;
+      }
+      seenWords[seen] = word;
+      small.className = holdClass(word) + (fresh ? ' is-new' : '');
       b.setAttribute('aria-label', names[i] + ', ' + word);
     });
     var when = box.querySelector('[data-night-when]');
@@ -526,7 +543,8 @@
       ) +
       ' · ' +
       esc(sec.name) +
-      '</small><h1 id="rtitle" tabindex="-1">Night close</h1></div><span role="status" data-night-status></span></div>' +
+      '</small><h1 id="rtitle" tabindex="-1">Night close</h1></div><span role="status" data-night-status></span>' +
+      '<div class="nc-prog" aria-hidden="true"><span data-night-prog></span></div></div>' +
       '<nav class="nc-tabs" aria-label="Close steps">' +
       names
         .map(function (name, i) {
@@ -552,6 +570,14 @@
         : '') +
       '</div>';
     paintFacts();
+    var work = root.querySelector('.nc-work');
+    if (work && drawnStep !== -1 && drawnStep !== step) {
+      work.classList.add('nc-in');
+      // a step opened from Next, low on a phone: its heading comes up into view, no further
+      var head = work.querySelector('.nc-step');
+      if (head && head.getBoundingClientRect().top < 0) head.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
+    drawnStep = step;
     var inner = root.querySelector('[data-night-book]'),
       epoch = generation,
       k = step;
@@ -687,7 +713,12 @@
           active = false;
           save(scope, 'finished');
           holdSync();
+          var closed = context.sections.find(function (x) {
+            return x.id === context.section;
+          });
           location.hash = '#/';
+          // the finish says what it did, by name, once the books were read again and all five held (docs/action-feedback.md)
+          P.toast((closed ? closed.name + ': night' : 'Night') + ' close finished. All five steps done.');
         }
       });
       return;

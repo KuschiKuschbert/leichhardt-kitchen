@@ -104,19 +104,32 @@ async function run() {
     const checked = i => L.waitFor(page, n => document.querySelector('[data-night-step="' + n + '"] small')?.textContent === 'Done', i, 9000);
     await page.waitForURL(/#\/night-close$/);
     assert.equal(await action('finish').isVisible(), false);
+    // motion that says what happened (1 Dec 2026): the bar holds confirmed steps only, a step that becomes Done draws
+    // its tick once, and only a real step change slides the work in (never a recheck)
+    const bar = () => page.evaluate(() => getComputedStyle(document.querySelector('[data-night-prog]')).getPropertyValue('--nc-p').trim());
+    const fresh = i => page.evaluate(n => { const s = document.querySelector('[data-night-step="' + n + '"] small'); return !!s.querySelector('.nc-tick') && s.classList.contains('is-new'); }, i);
+    assert.equal(await bar(), '0', 'nothing done: the bar is empty');
     for (const [i, job] of [packJob, cleanJob].entries()) {
       await step(i).click();
+      if (i) assert.equal(await page.locator('.nc-work.nc-in').count(), 1, 'a step change slides the work in');
       await page.locator('[data-cln="flow-quick"][data-id="' + job + '"]').click();   // one tap: the cook signed in
       await checked(i);
+      assert.equal(await fresh(i), true, 'a step that became Done here draws its tick');
+      assert.equal(await bar(), String((i + 1) / 5), 'the bar fills with each confirmed step');
     }
+    await action('refresh').click();
+    assert.equal(await page.locator('.nc-work.nc-in').count(), 0, 'Check again draws the same step still');
     for (const i of [2, 3, 4]) {
       await step(i).click();
       await action('review').click();
       await checked(i);
+      assert.equal(await fresh(i), true, 'a checked step draws its tick');
     }
+    assert.equal(await bar(), '1', 'five of five: the bar is full');
     await action('finish').click();
     await page.waitForURL(/#\/$/);
     assert.equal(await page.locator('#night-guide').count(), 0);
+    await L.waitFor(page, () => /night close finished\. All five steps done\./.test(document.body.innerText), null, 4000);
 
     const listeners = await page.evaluate(day => __fake.bill.filter(row => row.kind === 'listen' &&
       (row.path.endsWith('/orders/' + day + '/lines') || row.path.endsWith('/waste/' + day + '/lines'))), day);
