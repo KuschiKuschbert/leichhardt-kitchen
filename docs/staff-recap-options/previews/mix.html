@@ -161,7 +161,7 @@
     if (st.classList.contains('gone')) return;
     if (e.key === 'ArrowRight') go(at + 1); if (e.key === 'ArrowLeft') go(at - 1); if (e.key === 'Escape') close();
   });
-  document.addEventListener('visibilitychange', function () { if (document.hidden) stopAll(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) return; stopAll(); var on = pans.children[at]; if (on) on.querySelectorAll('[data-n]').forEach(function (e) { e.textContent = (+e.dataset.n).toLocaleString('en-AU'); }); }); /* a number never stays at 0 */
   var sx = null; frame.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; }, { passive: true });
   frame.addEventListener('touchend', function (e) { if (sx == null) return; var dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 50) go(at + (dx < 0 ? 1 : -1)); sx = null; });
   document.addEventListener('click', function (e) { if (e.target.closest && (e.target.closest('#again') || e.target.closest('#openOffer'))) { document.getElementById('menu').classList.remove('on'); open(); } });
