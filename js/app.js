@@ -1583,12 +1583,17 @@
   var mascotLoad = null;
   /* Festive hats on Home (head chef, 17 Nov 2026; docs/kitchen-mascot.md): the day comes from the welcome's own rule
      (clock ready, celebrations On on this device, today's occasion), so the hat and the wish always agree. A hat for
-     the Christmas days and the New Year days only, for now. Under a finished prep list he keeps his work clothes. */
+     the Christmas countdown (1 to 23 December), the Christmas days and the New Year days only, for now. Under a finished prep list he keeps his work clothes. */
   var MASCOT_HATS = { 'au-christmas-eve': 'santa', 'au-christmas-day': 'santa', 'au-boxing-day': 'santa', 'au-new-years-eve': 'party', 'au-new-years-day': 'party' };
   function mascotHat() {
     var bridge = window.KB_THEME_BRIDGE && window.KB_THEME_BRIDGE.status();
     var themeId = window.LK_TIME.ready() && bridge && !bridge.gated ? bridge.themeId : '';
-    return MASCOT_HATS[themeId] || '';
+    if (MASCOT_HATS[themeId]) return MASCOT_HATS[themeId];
+    // The Christmas countdown (owner, 1 Dec 2026): 1 to 23 December, before Christmas Eve takes over. Not on the PIN screens
+    // and not with celebrations Off on this device (the bridge reports a theme only when On, so ask the setting itself).
+    var st = window.KB_SEASONAL && window.KB_SEASONAL.status ? window.KB_SEASONAL.status() : null;
+    var on = !(st && st.preferences && st.preferences.selection === 'off');
+    return on && window.LK_TIME.ready() && bridge && !bridge.gated && /^\d{4}-12-(0[1-9]|1\d|2[0-3])$/.test(window.LK_TIME.day()) ? 'santa' : '';
   }
   /* Santa hats on the logo and the chef hat (head chef, 1 Dec 2026): on the days the mascot wears his Santa hat, the KB
      mark in the top bar wears one too and the chef hat button is a Santa hat. The same rule as his (clock ready, celebrations
@@ -2696,7 +2701,7 @@
      thread a second when it repainted on each one, 13 ms on main before the varied welcome). */
   var seasonalSeen = '';
   document.addEventListener('kb-seasonal-state', function (e) {
-    var d = e.detail || {}, k = [d.themeId || '', !!d.gated, window.LK_TIME.day(), window.LK_TIME.ready(), location.hash].join('|');
+    var d = e.detail || {}, k = [d.themeId || '', santaOn(), !!d.gated, window.LK_TIME.day(), window.LK_TIME.ready(), location.hash].join('|');
     if (k === seasonalSeen) return;
     seasonalSeen = k; homeWelcomePaint(); mascotPlace(); santaPaint();
   });

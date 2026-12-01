@@ -4,7 +4,7 @@ Dated entries come first. At the start of a month, move the month before last in
 
 ## Santa hats on the logo and chef hat, 1 December 2026
 
-On Christmas Eve, Day and Boxing Day the top bar's KB mark wears a Santa hat and the chef hat button is a Santa hat, by the mascot's rule (`mascotHat() === 'santa'` in `js/app.js`). Changed: `js/app.js` (`SANTA_MARK`, `SANTA_CHEF`, `logoMark()`, `chefIcon()`, `santaPaint()` on `kb-seasonal-state`), `css/app.css` (end). Test: `tests/mascot-hats.test.js` (top bar step: Home and Prep, Off and On in place, plain day, New Year's Eve, Boxing Day midnight). Decision: `docs/head-chef-decisions.md`.
+From 1 December to Boxing Day (the countdown, then the three days) the mascot wears the Santa hat and the top bar's KB mark wears a Santa hat and the chef hat button is a Santa hat, by the mascot's rule (`mascotHat() === 'santa'` in `js/app.js`). Changed: `js/app.js` (`SANTA_MARK`, `SANTA_CHEF`, `logoMark()`, `chefIcon()`, `santaPaint()` on `kb-seasonal-state`), `css/app.css` (end). Test: `tests/mascot-hats.test.js` (top bar step: Home and Prep, Off and On in place, plain day, New Year's Eve, Boxing Day midnight). Decision: `docs/head-chef-decisions.md`.
 
 ## Pings on a locked kitchen screen, and missed pings, 1 December 2026
 
