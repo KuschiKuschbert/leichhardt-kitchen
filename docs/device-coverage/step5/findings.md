@@ -17,7 +17,7 @@ Head chef, 30 November 2026: "Can we check their look on desktop, tablet and pho
 - **No sideways scroll and no page errors** in any of the 125 views. `tests/pages.test.js` and `tests/pages-wide.test.js` also pass on current `main` (0 failed of 75).
 - **The new files load the right way.** The five new startup files (`food-expiry.js`, `prep-expiry-store.js`, `prep-expiry-ui.js`, `prep-expiry.css`, `night-close.js`) are in `index.html`, `SHELL` in `sw.js` and both `js/upkeep.js` lists. The three new lazy files (`cleaning-plan.js`, `supplier-planning.js`, `sales-recipe-prep.js`) are in none of them.
 - **Colours use the shared tokens.** Every colour token the new styles use is defined. Last week added only four raw colours to the styles (listed under F9).
-- **Text contrast.** One low-contrast line in 125 views, and it is older (F9).
+- **Text contrast.** No text under WCAG AA in any of the 125 views (F9, first reported, was a measuring mistake).
 
 ## Decisions already made (not findings)
 
@@ -39,7 +39,7 @@ Checked against each feature's own record before writing these up. Approved choi
 ## A departure from the shared patterns: quick check, then the head chef
 
 **F4. The expiry check's sheets are not the book's sheet.** Reproduced at every size; compare `prep-expiry-sheet-390.png` with Prep's own Add sheet in `prep-add-sheet-390.png`. The Log wastage and Label sheets (#919) are a plain `<dialog>`: on a phone they float with gaps round them instead of sitting on the bottom edge, have no grip and no swipe to close, a darker shade of their own (`rgb(24 20 17 / 55%)`) and no blur behind ([design-patterns.md](../../design-patterns.md), A bottom sheet and A shared modal frame). The feature's [brief](../../reminder-options/brief.md) does not choose a sheet style. Fix: open them in `ModalFrame()`; their fields, buttons and words stay.
-*Untested risk, from reading the code, not reproduced:* they do not take their turn through `sheetBusy()` and `sheetNext()`, so one could open over another sheet.
+*Checked since:* the first pass listed, as an untested risk, that they do not take their turn through `sheetBusy()` and `sheetNext()`. They do not need to: `sheetOpen()` counts any open `<dialog>`, so the book's other sheets already wait while one is open. Not a fault.
 
 **F5. The booking form leaves a gap at TBC, and its Room picker wraps, at 1920.** Seen with a mouse (`functions-form-1920m.png`). TBC sits alone on its own row under Event start, with an empty space to its left; the picker under the Room box reads "Choose Room, area or table (optional) ▾" on two lines. The labels themselves keep one line in Barlow, so Guests and Room line up. The [brief](../../foh-layout-options/brief.md) chose two columns but says nothing about these fields. Fix: TBC beside Event start, and a shorter picker label. From #911.
 
@@ -51,9 +51,9 @@ Checked against each feature's own record before writing these up. Approved choi
 
 Dated from the history back to #653 (10 Nov 2026); each was already there.
 
-**F8. Touch targets under 44 px** at the touch sizes (390, 768, 1920 touch): the "Lunch: Pans" line under Prep's title is a button 17 px tall; the functions band's round minus is 36 px; the function names on the service view are 24 px tall; the Suppliers chips are 36 to 38 px; the cut-off links on Suppliers are 22 px tall. The kitchen's own rule is 44 px ([design-patterns.md](../../design-patterns.md)).
+**F8. Touch targets under 44 px** at the touch sizes (390, 768, 1920 touch): the "Lunch: Pans" line under Prep's title is a button 17 px tall; the Suppliers tool, filter and jump chips are 36 to 38 px on a phone; Order list on the cut-off band is 22 px tall. The kitchen's own rule is 44 px ([design-patterns.md](../../design-patterns.md)). Checked since: the functions band's round minus, Service view, the service view's function names and the cut-off names are drawn smaller but already take a 44 px tap through an invisible area (consistency sweep, 19 Nov 2026), so they are fine. The recipe link inside an Orders line is a link in a sentence, which may stay small.
 
-**F9. Home's "3 left" is hard to read.** The small muted count (`.hm-sl`) on the beige board is 3.54 to 1, under the 4.5 to 1 for small text. Every size.
+**F9. Withdrawn:** Home's "3 left" passes, at about 5.5 to 1 on its steel card. The first measurement read the tan page behind the card, because the card's colour is a `color-mix()`, which the browser reports as `color(srgb …)` and the harness did not read. The harness reads it now.
 
 **F10. Withdrawn:** "WALL BOARD" breaks onto two lines in Prep's side tabs only in the fallback font; in Barlow it keeps one line (`prep-pans-expiry-1920t.png`).
 
@@ -76,7 +76,7 @@ Grouped by page, so the phones update as few times as possible (every merge that
 2. **The top bar:** nothing to do (F2 withdrawn).
 3. **Prep's expiry sheets:** F4, F7 (shade). Quick check first.
 4. **Functions:** F5, F7 (trip edge), F8 (the band's minus and the service view's names).
-5. **Older touch targets and contrast:** F8 (Prep and Suppliers), F9.
+5. **Older touch targets:** F8 (Prep and Suppliers). F9 withdrawn.
 
 ## How it was made
 

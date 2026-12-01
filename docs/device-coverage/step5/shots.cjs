@@ -137,7 +137,9 @@ function measure(touch) {
   const inView = r => r.bottom > 0 && r.top < vh && r.right > 0 && r.left < vw;
   const nm = e => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).slice(0, 3).join('.') : '');
   const tx = e => ((e.innerText || e.value || e.getAttribute('aria-label') || '') + '').trim().replace(/\s+/g, ' ').slice(0, 50);
-  const rgb = s => { const m = s.match(/rgba?\(([^)]+)\)/); if (!m) return null; const v = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: v[0], g: v[1], b: v[2], a: v.length > 3 ? v[3] : 1 }; };
+  // rgb() and rgba(), and color(srgb r g b / a) with 0 to 1 channels, which is how a color-mix() surface comes back
+  const rgb = s => { let m = s.match(/rgba?\(([^)]+)\)/), k = 1; if (!m) { m = s.match(/color\(srgb ([^)]+)\)/); k = 255; } if (!m) return null;
+    const v = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: v[0] * k, g: v[1] * k, b: v[2] * k, a: v.length > 3 ? v[3] : 1 }; };
   const lum = c => { const f = x => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
   const behind = e => { let a = e, layers = []; while (a) { const cs = getComputedStyle(a); if (cs.backgroundImage !== 'none' && !/gradient/.test(cs.backgroundImage)) return null; const c = rgb(cs.backgroundColor); if (c && c.a > 0) { layers.push(c); if (c.a >= 0.99) break; } a = a.parentElement; }
     let c = { r: 255, g: 255, b: 255 }; for (let i = layers.length - 1; i >= 0; i--) { const l = layers[i]; c = { r: l.r * l.a + c.r * (1 - l.a), g: l.g * l.a + c.g * (1 - l.a), b: l.b * l.a + c.b * (1 - l.a) }; } return c; };
