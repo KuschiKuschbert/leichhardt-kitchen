@@ -104,18 +104,18 @@ async function run() {
     const checked = i => L.waitFor(page, n => document.querySelector('[data-night-step="' + n + '"] small')?.textContent === 'Done', i, 9000);
     await page.waitForURL(/#\/night-close$/);
     assert.equal(await action('finish').isVisible(), false);
-    // motion that says what happened (1 Dec 2026): the bar holds confirmed steps only, a step that becomes Done draws
-    // its tick once, and only a real step change slides the work in (never a recheck)
-    const bar = () => page.evaluate(() => getComputedStyle(document.querySelector('[data-night-prog]')).getPropertyValue('--nc-p').trim());
+    // motion that says what happened (1 Dec 2026, the council): a Done step's own tab wears the green underline, a step
+    // that becomes Done draws its tick once, and only a real step change slides the work in (never a recheck)
+    const underlined = () => page.evaluate(() => [...document.querySelectorAll('[data-night-step]')].map(b => b.classList.contains('is-done') ? 1 : 0).join(''));
     const fresh = i => page.evaluate(n => { const s = document.querySelector('[data-night-step="' + n + '"] small'); return !!s.querySelector('.nc-tick') && s.classList.contains('is-new'); }, i);
-    assert.equal(await bar(), '0', 'nothing done: the bar is empty');
+    assert.equal(await underlined(), '00000', 'nothing done: no tab is underlined');
     for (const [i, job] of [packJob, cleanJob].entries()) {
       await step(i).click();
       if (i) assert.equal(await page.locator('.nc-work.nc-in').count(), 1, 'a step change slides the work in');
       await page.locator('[data-cln="flow-quick"][data-id="' + job + '"]').click();   // one tap: the cook signed in
       await checked(i);
       assert.equal(await fresh(i), true, 'a step that became Done here draws its tick');
-      assert.equal(await bar(), String((i + 1) / 5), 'the bar fills with each confirmed step');
+      assert.equal(await underlined(), i ? '11000' : '10000', 'only the confirmed step\'s own tab is underlined');
     }
     await action('refresh').click();
     assert.equal(await page.locator('.nc-work.nc-in').count(), 0, 'Check again draws the same step still');
@@ -125,7 +125,7 @@ async function run() {
       await checked(i);
       assert.equal(await fresh(i), true, 'a checked step draws its tick');
     }
-    assert.equal(await bar(), '1', 'five of five: the bar is full');
+    assert.equal(await underlined(), '11111', 'five of five: every tab underlined');
     await action('finish').click();
     await page.waitForURL(/#\/$/);
     assert.equal(await page.locator('#night-guide').count(), 0);

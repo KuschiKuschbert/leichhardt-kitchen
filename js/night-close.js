@@ -471,7 +471,7 @@
     if (!book) return '<p class="hint">' + esc(reading ? 'Checking the books…' : 'Could not check this book. Tap Check again.') + '</p>';
     var empty = !book.lines.length, html = '<p class="hint">' + esc(book.message || (empty ? (k === 'prep' ? 'Nothing on tomorrow’s list for this section yet.' : 'Nothing logged tonight for this section.') : k === 'prep' ? 'Tomorrow’s list for this section' : 'Tonight’s entries for this section')) + '</p>';
     if (!empty) html += '<ul class="nc-lines">' + book.lines.map(function (x) { return '<li>' + esc(x.text) + (x.qty ? ' · ' + esc(x.qty) : '') + '</li>'; }).join('') + '</ul>';
-    var mark = done(i) ? '<p class="nc-done">Done</p>' : book.canReview && book.revision ? button('review', empty ? 'Checked, nothing to add' : 'Checked these', saving ? 'disabled' : '') : '';
+    var mark = done(i) ? '<p class="nc-done"><svg class="nc-tick" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path pathLength="100" d="M3 8.5l3.2 3.1L13 4.6"/></svg>Done</p>' : book.canReview && book.revision ? button('review', empty ? 'Checked, nothing to add' : 'Checked these', saving ? 'disabled' : '') : '';
     var add = book.canAdd ? button('add', { waste: 'Log wastage', prep: 'Add tomorrow’s prep', orders: 'Add order request' }[k]) : '';
     return html + (mark || add ? '<div class="nc-actions">' + mark + ' ' + add + '</div>' : '') +
       (markError && markError.key === k ? '<p class="p-err" role="alert">' + esc(markError.text) + '</p>' : '');
@@ -487,18 +487,19 @@
       status = box.querySelector('[data-night-status]');
     if (!status) return;
     status.textContent = problem || (reading ? 'Checking the books…' : n + ' of 5 done');
-    var bar = box.querySelector('[data-night-prog]');
-    if (bar) bar.style.setProperty('--nc-p', String(n / 5));
     box.querySelectorAll('[data-night-step]').forEach(function (b, i) {
       var word = holds(i), small = b.querySelector('small'), seen = context.day + '|' + context.section + '|' + i;
       b.setAttribute('aria-current', step === i ? 'step' : 'false');
+      // a Done step wears a green underline on its own tab, so the green is under the step it means (the council,
+      // 1 Dec 2026: a bar filling from the left sat under Pack down when Orders was the step done)
+      b.classList.toggle('is-done', word === 'Done');
       // a tick drawn beside Done, and drawn in only when this step has just become Done here (the words carry the state)
       // (a redraw within the tick's 0.6 s keeps it drawing: a review draws the page twice as its read lands)
       if (word === 'Done' && seenWords[seen] !== undefined && seenWords[seen] !== 'Done') doneAt[seen] = performance.now();
       if (word !== 'Done') delete doneAt[seen];
       var fresh = doneAt[seen] !== undefined && performance.now() - doneAt[seen] < 600;
       if (small.__word !== word) {
-        small.innerHTML = word === 'Done' ? '<svg class="nc-tick" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path pathLength="100" d="M3 8.5l3.2 3.1L13 4.6"/></svg>Done' : esc(word);
+        small.innerHTML = word === 'Done' ? '<svg class="nc-tick" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path pathLength="100" d="M3 8.5l3.2 3.1L13 4.6"/></svg>Done' : esc(word);
         small.__word = word;
       }
       seenWords[seen] = word;
@@ -543,8 +544,7 @@
       ) +
       ' · ' +
       esc(sec.name) +
-      '</small><h1 id="rtitle" tabindex="-1">Night close</h1></div><span role="status" data-night-status></span>' +
-      '<div class="nc-prog" aria-hidden="true"><span data-night-prog></span></div></div>' +
+      '</small><h1 id="rtitle" tabindex="-1">Night close</h1></div><span role="status" data-night-status></span></div>' +
       '<nav class="nc-tabs" aria-label="Close steps">' +
       names
         .map(function (name, i) {
@@ -605,6 +605,7 @@
   function mount(route, loader) {
     var entering = !mountedGuide && route === 'night-close';
     mountedGuide = route === 'night-close';
+    if (entering) drawnStep = -1;   // the guide opened again: its first step is drawn still, not slid in
     loadCleaning = loader;
     P.nightBooks.watch(!!context && context.shared && (active || released || route === 'night-close'));
     if (route === 'night-close' && context) {
