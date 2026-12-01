@@ -154,6 +154,8 @@ All seven agreed the designs differ structurally, and that blending all three is
 
 **Recommend A's story, opened by itself only at a calm moment, otherwise from C's quiet offer, and saved in the chef hat menu.**
 
+Review status: a lead synthesis of parts the seven reviewers took from A and C. The combined preview was measured but not re-scored by the council.
+
 - **Starts by itself** when the sign-in lands on Home with nothing waiting: the first sign-in of the kitchen day, no unsent work, no list it is returning to, and on 31 December and 1 January after the New Year show has ended.
 - **Otherwise held back:** a paper offer at the top of Home, **Your season is ready. A thank you from the kitchen. About a minute.** with **Open** (`?start=offer`). It is 82 px at 390 (Your day ends at 398 px, 306 px without it). It stays until opened or until that kitchen day ends; then only the chef hat row remains.
 - **Moving on:** Next and Back buttons in words, tap the sides or swipe; no auto turn. "1 of 7" counts the panels after the cover.
