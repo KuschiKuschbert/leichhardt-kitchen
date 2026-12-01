@@ -2,6 +2,10 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## README as an overview again, 1 December 2026
+
+`README.md` went from 178 KB to 25 KB: its original intro, a new What it does list (one line per part of the book, linking its note) and the sections other notes or code comments cite, unchanged. Everything else moved word for word: Good to know to `docs/good-to-know.md`, the rest to `docs/readme-history.md`, with only link paths changed. Checked: all 378 original lines are in the three files, and no link is broken. `CLAUDE.md`, How changes ship step 5: a feature's dated detail goes in its note and its entry here, not at the top of the README.
+
 ## Guidelines checked against the repo, 1 December 2026
 
 `CLAUDE.md` names the files, routes, server jobs and secrets added since 26 November, and one broken reading map row is split in two. `AGENTS.md` lists what Codex and other agents do by hand that Claude Code's hooks and skills do by themselves; Codex may use `codex/` branches. The Cleaning rule moved from the reading map to `docs/easy-to-break.md`. Then `CLAUDE.md` was trimmed in place, from 43.5 KB to 38.7 KB, with every heading and step number kept because notes cite them: history and detail went to the notes that already hold them, decisions came out of the map rows, the rules publish race moved to `docs/rules-publication.md`, and the 17 Dec 2026 mascot reminder moved to `docs/open-work.md`. Notes only. The main-branch guard fix is its own pull request (#948); the two account skills are updated by the head chef in claude.ai.
@@ -552,7 +556,7 @@ Section prep standards, chosen 8 November 2026: `docs/prep-standards.md` records
 | `scripts/rules-weight.cjs`, `tests/rules-weight.test.js` | How heavy the rules are for Google's compile check (14 Nov 2026): fails on a top-level helper only one match block uses, an unused one, more than 110 top-level helpers or 200 KB. Plain node, in the Click tests. `docs/rules-publication.md` |
 | `manifest.webmanifest`, `sw.js`, `icons/`, `icon.svg` | Installable app: manifest, service worker (saved shell generations), rope KB logo |
 | `qr.svg`, `qr.png`, `qr-sign.pdf` | QR code to open the book, and the A4 sign |
-| `README.md` | What the app does, for people and for the next session: the overview, with the long parts in `docs/head-chef-decisions.md`, `docs/prep-book.md` and `docs/open-work.md` |
+| `README.md` | What the app does, for people and for the next session: the overview only, with the long parts in `docs/head-chef-decisions.md`, `docs/prep-book.md` and `docs/open-work.md`. Its earlier text, word for word: `docs/readme-history.md`; its Good to know: `docs/good-to-know.md` (1 Dec 2026) |
 | `tests/` | Click tests (Playwright with a stand-in for Firebase in `tests/fake/`). `tests/rules/`: the rules on the emulator |
 | `.claude/settings.json`, `scripts/guard-main.mjs` | The main-branch guard: a Claude Code hook that refuses edits and commits on `main` |
 | `scripts/sync-on-start.sh` | The session start hook in `.claude/settings.json`: brings the main checkout up to date with GitHub when no tracked file is changed, and only fetches anywhere else. Never merges, never resets. |

@@ -254,7 +254,7 @@ No rules, schema, saved data or reads change. Supplier UI file revision 16 (`js/
 
 ### Today's free reads used up, 5 Nov 2026
 
-On the head chef's laptop the card from the change above said "Could not finish ... (resource-exhausted)": the free plan's 50,000 reads for the day were used up, so every read was refused until midnight in California (18:00 kitchen time). It was not a supplier record after all. `errorText()` now says "The book has used up today's free reads, so supplier orders cannot load. They come back at 18:00. Nothing saved is lost. Until then, place orders the usual way and record them after." The time comes from `LK_TIME.quotaBack()` (`js/boot.js`). The kitchen pages say the same in one line at the top (README, Good to know). Supplier UI file revision 17 (`js/suppliers.js?v=17`); `SUP_API` stays 9. Tests: `tests/quota-used.test.js`.
+On the head chef's laptop the card from the change above said "Could not finish ... (resource-exhausted)": the free plan's 50,000 reads for the day were used up, so every read was refused until midnight in California (18:00 kitchen time). It was not a supplier record after all. `errorText()` now says "The book has used up today's free reads, so supplier orders cannot load. They come back at 18:00. Nothing saved is lost. Until then, place orders the usual way and record them after." The time comes from `LK_TIME.quotaBack()` (`js/boot.js`). The kitchen pages say the same in one line at the top (`docs/good-to-know.md`). Supplier UI file revision 17 (`js/suppliers.js?v=17`); `SUP_API` stays 9. Tests: `tests/quota-used.test.js`.
 
 ### Redesign step 3, 8 Nov 2026
 
