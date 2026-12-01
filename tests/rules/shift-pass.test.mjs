@@ -10,7 +10,7 @@ import { anonContext, nextFour, seedOwnerDevice } from './device-auth-fixtures.m
 const K = 'kitchens/000000/';
 const rules = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8').replaceAll('KITCHEN_PIN', '000000').replaceAll('OWNER_EMAIL', 'owner@test.local').replaceAll('PLATFORM_EMAIL', 'owner@test.local').replaceAll('PLATFORM_ID', '');
 const env = await initializeTestEnvironment({ projectId: 'demo-shift-pass', firestore: { rules } });
-const cfg = { people: [], staffIds: ['head', 'sam', 'ann', 'bo'], sousIds: ['head', 'sam'], headId: 'head' };
+const cfg = { people: [], staffIds: ['head', 'sam', 'ann', 'bo', 'fay'], sousIds: ['head', 'sam'], headId: 'head', fnIds: ['fay'], fnOnlyIds: ['fay'] };
 const hash = id => createHash('sha256').update('lk:' + id + ':1111').digest('hex');
 const off = f => env.withSecurityRulesDisabled(c => f(c.firestore()));
 const put = (path, data) => off(d => setDoc(doc(d, K + path), data));
@@ -47,6 +47,8 @@ try {
   await deny(writePass('screen3', 'sam'), 'a pass for a sous chef');
   await proof('screen4', 'head'); await pass(session('screen4', 'head'), 'the head chef opens a shared session with her PIN');
   await deny(writePass('screen4', 'head'), 'a pass for the head chef');
+  await proof('screen5', 'fay'); await pass(session('screen5', 'fay'), 'a functions-only account opens a shared session with her PIN');
+  await deny(writePass('screen5', 'fay'), 'a pass for a functions-only account');
   await proof('phone', 'bo'); await pass(session('phone', 'bo', 'personal'), 'Bo opens his own phone');
   await deny(writePass('phone', 'bo'), 'a pass on a personal device');
 

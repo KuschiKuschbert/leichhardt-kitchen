@@ -55,8 +55,8 @@ Head chef, 1 December 2026 ([the brief](shift-pin-options/brief.md)). A shift ru
 
 - After a correct PIN on a shared screen, a cook's device writes `sessions/<device>/passes/<person>`: `{by, pinAt, at, exp, v: 1}`, no secret. The rules want the PIN try from the last 2 minutes, a shared session for that person and `exp` at the shift end.
 - The lock card shows **Tap your name** with everyone who typed their PIN on this screen this shift, in that order (`lk.prep.shift`). A tap opens a v2 session from the pass: same shape, one write and its read back. The rules allow it only on that device, in shared mode, before the pass ends, when the pass was written in the current shift, with the same PIN version, for someone still on the list.
-- Head chef, sous chefs (`sousIds`, which holds the head chef) and the platform owner never get a pass. Their name says Chef · PIN and opens the PIN boxes.
-- A tap by another person goes through what Not me checks first: unsent work keeps the screen for its person, and what is typed and not saved asks a second tap and then goes. The Working as slip names the person and goes at the first touch.
+- Head chef, sous chefs (`sousIds`, and `headId`), the platform owner and functions-only accounts never get a pass. Their name says Chef · PIN and opens the PIN boxes.
+- A tap by another person goes through what Not me checks first: unsent work keeps the screen for its person (the card and the slip say that person taps their name to finish it), and what is typed and not saved asks a second tap and then goes, as with Not me. A save the server accepted while locked finishes when that person taps their name. The Working as slip names the person and goes after the first tap has done its work.
 - A refused tap (a PIN reset, the change moved, the pass gone) drops to the PIN boxes. No signal shows the no-signal card. Neither is ever a way in.
 - At the shift change a locked screen redraws, and the PIN boxes say New shift from 16:00.
 

@@ -1543,7 +1543,7 @@
   function shiftAfterPin(id) {
     if (!shared() || !fb || !S.uid || typeof S.sessPinAt !== 'number') return;
     var at = S.sessPinAt, uid = S.uid, f = fb.fs;
-    if (shiftChef(id)) { shiftAdd(id, at, false); return; }
+    if (shiftChef(id) || ((S.config && S.config.fnOnlyIds) || []).indexOf(id) >= 0) { shiftAdd(id, at, false); return; }
     shiftAdd(id, at, false);
     // not tracked as unsent work: a pass that has not reached the server only means the PIN next time, so it never
     // holds Not me, a handover or an update
@@ -1593,14 +1593,17 @@
       // who the book now writes as, said once on the docket slip: it goes at the first touch, and never moves a line
       var first = String(personName(id) || '').split(' ')[0];
       toast('Working as ' + first + '.', { label: 'Not ' + first + '?', fn: function () { whoChange(null); } }, 60000);
-      // on a page the prep root does not draw (Home), the slip is the plain one (plainToast())
+      // on a page the prep root does not draw (Home), the slip is the plain one (plainToast()). It goes after the first
+      // tap has done its own work (a click, then a turn), so the redraw never takes the tapped button from under it
       var away = function (ev) {
-        document.removeEventListener('pointerdown', away, true);
+        document.removeEventListener('click', away, true);
         if (ev.target && ev.target.closest && ev.target.closest('.p-toast')) return;
-        if (/^Working as /.test(S.toast)) { S.toast = ''; S.toastAct = null; draw(); }
-        if (plainEl && /Working as /.test(plainEl.textContent || '')) plainAway();
+        setTimeout(function () {
+          if (/^Working as /.test(S.toast)) { S.toast = ''; S.toastAct = null; draw(); }
+          if (plainEl && /Working as /.test(plainEl.textContent || '')) plainAway();
+        }, 0);
       };
-      setTimeout(function () { document.addEventListener('pointerdown', away, true); }, 0);
+      setTimeout(function () { document.addEventListener('click', away, true); }, 0);
     }, function (e) {
       clearTimeout(slow);
       if (!current() || e && e.code === 'cancelled') { if (S.shiftBusy === id) S.shiftBusy = ''; return; }
@@ -2533,7 +2536,12 @@
     notifySent(); setTimeout(function () { lockFollow--; done(); }, 0);
   }
   // Not sent yet on a lock screen names the one person whose PIN finishes sending it (nobody is signed in to sign out)
-  function sendFirstMsg() { var name = workLock() && personName(blockedRecorder()); return name ? 'Not sent yet. ' + name.split(' ')[0] + '\'s PIN finishes sending it. Keep the book open.' : SEND_FIRST; }
+  function sendFirstMsg() {
+    var id = blockedRecorder(), name = workLock() && personName(id), first = name ? name.split(' ')[0] : '';
+    // on the shift card, a cook with a pass taps their name instead of typing the PIN (1 Dec 2026)
+    if (name && shiftCardOn() && !shiftChef(id) && shiftList().some(function (x) { return x.id === id && x.p; })) return 'Not sent yet. ' + first + ' taps their name to finish sending it. Keep the book open.';
+    return name ? 'Not sent yet. ' + first + '\'s PIN finishes sending it. Keep the book open.' : SEND_FIRST;
+  }
   /* Not me, Not you? and Change person (data-p="who-change"). e is null when it runs again after releaseSaved(). */
   function whoChange(e) {
     // something not saved asks a second tap wherever this hands the device over: a person signed in, or the head

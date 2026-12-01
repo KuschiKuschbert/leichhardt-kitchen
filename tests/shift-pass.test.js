@@ -41,10 +41,32 @@ async function lock(p) {
   await L.waitFor(p, () => LK_PREP.privateAccess(), null, 6000); await L.settle(p, 300);
   ok(await whoNow(p) === 'ann' && !(await p.$('#pf1')), 'tap: Ann is back in with one tap, no PIN');
   ok(/Working as Ann/.test(await p.textContent('.p-toast')), 'tap: the slip says Working as Ann');
+  if (await p.evaluate(() => location.hash) !== '#/prep') { await p.evaluate(() => { location.hash = '#/prep'; }); await L.settle(p, 500); }
   const rows = await p.$$eval('.nb-row', l => l.map(x => Math.round(x.getBoundingClientRect().top)));
-  await p.mouse.click(5, 300); await L.settle(p, 300);
+  // the first touch is real work: a tick on the first line. It works (Who did this? opens), and the slip goes
+  await p.locator('.nb-row .nb-box').first().click(); await L.settle(p, 400);
+  ok(!!(await p.$('#pt-sheet')), 'tap: the first tick after the name tap works (Who did this? opens)');
   ok(!(await p.$('.p-toast')) || !/Working as/.test(await p.textContent('.p-toast')), 'tap: the slip goes at the first touch');
+  await p.keyboard.press('Escape'); await L.settle(p, 300);
   ok(JSON.stringify(rows) === JSON.stringify(await p.$$eval('.nb-row', l => l.map(x => Math.round(x.getBoundingClientRect().top)))), 'tap: no line moved when the slip went');
+  // work Ann has not sent yet keeps the screen for her: Bo's name is refused, Ann's name finishes it under her name
+  await p.evaluate(() => { __fake.mode = 'hold'; });
+  await p.fill('#p-text', 'Laksa paste held'); await p.keyboard.press('Enter'); await L.settle(p, 400);
+  await L.waitFor(p, () => LK_PREP.unsent(), null, 4000);
+  await p.evaluate(() => { localStorage.setItem('lk.prep.shift', JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('lk.prep.shift')), { l: JSON.parse(localStorage.getItem('lk.prep.shift')).l.concat([{ id: 'bo', at: 1, p: true }]) }))); });
+  await lock(p);
+  ok(/Ann's work is kept in this tab\. Ann taps their name to finish it\./.test(await p.textContent('.p-shift')), 'unsent: the card says Ann\'s work waits for her name');
+  await p.click('.p-shift-name[data-id="bo"]'); await L.settle(p, 400);
+  ok(!await privateOn(p) && /Ann taps their name to finish sending it/.test(await p.textContent('.p-toast')), 'unsent: Bo\'s name is refused, and the slip says why');
+  // the signal comes back: the line goes as Ann, never as Bo; then Ann's name takes her back in
+  await p.evaluate(() => { __fake.mode = 'ok'; __fake.release(); });
+  await L.waitFor(p, () => Object.entries(__fake.dump()).some(([k, v]) => /\/items\//.test(k) && v && /laksa paste held/i.test(v.text || '')), null, 6000);
+  ok(await p.evaluate(() => Object.entries(__fake.dump()).some(([k, v]) => /\/items\//.test(k) && v && /laksa paste held/i.test(v.text || '') && v.by === 'ann')), 'unsent: the held line is saved as Ann, not as Bo');
+  if (!(await p.$('.p-shift-name[data-id="ann"]'))) { await p.evaluate(() => { location.hash = '#/prep'; }); await L.settle(p, 500); }
+  await p.click('.p-shift-name[data-id="ann"]');
+  await L.waitFor(p, () => LK_PREP.privateAccess() && LK_PREP.state.who === 'ann', null, 6000);
+  await L.waitFor(p, () => !LK_PREP.unsent(), null, 6000);
+  ok(true, 'unsent: Ann taps her name, and the saved line\'s answer finishes for her (nothing left waiting)');
 
   // Bo signs in with his PIN; after the lock both names show, in the order they typed their PIN
   await pick(p, 'bo', '3333');
@@ -116,6 +138,11 @@ async function lock(p) {
   await admin.click('[data-p="a-save"]:visible');
   await L.waitFor(admin, path => __fake.dump()[path].shiftAt === 990, CFG, 6000);
   ok(true, 'admin: the shift change saves as 16:30');
+  // another save on the same settings keeps it (saveConfig() rebuilds the record)
+  await admin.click('[data-p="k-row"][data-r="night"]'); await admin.click('[data-p="night-time"][data-v="21:00"]');
+  await admin.click('[data-p="a-save"]:visible');
+  await L.waitFor(admin, path => __fake.dump()[path].nightCloseTime === '21:00', CFG, 6000);
+  ok(await admin.evaluate(path => __fake.dump()[path].shiftAt, CFG) === 990, 'admin: a night close save keeps the shift change at 16:30');
   for (const width of [390, 1280]) { await admin.setViewportSize({ width, height: 900 }); await L.settle(admin, 200); ok(!(await L.overflow(admin)), 'admin ' + width + ' px: no sideways scroll'); }
   ok(await admin.evaluate(path => __fake.dump()[path].shiftAt, CFG) === 990, 'admin: the stored shift change is 16:30');
   ok(!admin.errors.length, 'admin: no page errors ' + admin.errors.join(' | '));

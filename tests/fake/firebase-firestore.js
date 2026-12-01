@@ -681,7 +681,7 @@ function commitOps(ops) {
       if (o.kind === 'delete') return false;
       const d = o.data, r = rootOf(o), c = store[r + '/config/main'] || {}, tr = store[r + '/tries/' + pm[2]], pin = store[r + '/staffpins/' + pm[2]], ps = store[r + '/pinset/' + pm[2]], ss = store[r + '/sessions/' + uid], stamp = requestNow();
       const fresh = !!tr && tr.uid === uid && stamp - tr.at >= 0 && stamp - tr.at < 120000 && !!pin && pin.hash === tr.tok;
-      return !exactKeys(d, ['by', 'pinAt', 'at', 'exp', 'v']) || d.v !== 1 || d.by !== pm[2] || chefId(c, d.by) || (Array.isArray(c.staffIds) && !c.staffIds.includes(d.by)) ||
+      return !exactKeys(d, ['by', 'pinAt', 'at', 'exp', 'v']) || d.v !== 1 || d.by !== pm[2] || chefId(c, d.by) || (c.fnOnlyIds || []).includes(d.by) || (Array.isArray(c.staffIds) && !c.staffIds.includes(d.by)) ||
         !ps || ps.at !== d.pinAt || !fresh || !ss || ss.mode !== 'shared' || ss.by !== d.by || d.exp !== shiftStart(stamp, c).e || !(d.at && d.at.__st);
     }
     if (!m) return false;

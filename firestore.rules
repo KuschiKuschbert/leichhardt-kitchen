@@ -2437,12 +2437,12 @@ service cloud.firestore {
       function triesDoc(id) { return /databases/$(database)/documents/kitchens/KITCHEN_PIN/tries/$(id); }
       // A policy-v2 session belongs to one anonymous device and ends at the next Brisbane 04:00. An old proof
       // from before that boundary cannot unlock the next app day. Renewals keep this exact authentication cycle.
-      function freshDevicePin(d, uid) {
-        return exists(triesDoc(d.by)) && get(triesDoc(d.by)).data.uid == uid
-          && get(triesDoc(d.by)).data.at is timestamp
-          && get(triesDoc(d.by)).data.at.toMillis() >= nextFour(request.time.toMillis()) - 86400000
-          && request.time < get(triesDoc(d.by)).data.at + duration.value(2, 'm')
-          && exists(pinDoc(d.by)) && get(triesDoc(d.by)).data.tok == get(pinDoc(d.by)).data.hash;
+      function freshDevicePin(by, uid) {
+        return exists(triesDoc(by)) && get(triesDoc(by)).data.uid == uid
+          && get(triesDoc(by)).data.at is timestamp
+          && get(triesDoc(by)).data.at.toMillis() >= nextFour(request.time.toMillis()) - 86400000
+          && request.time < get(triesDoc(by)).data.at + duration.value(2, 'm')
+          && exists(pinDoc(by)) && get(triesDoc(by)).data.tok == get(pinDoc(by)).data.hash;
       }
       // A shift pass (head chef, 1 Dec 2026, docs/shift-pin-options/brief.md). On a shared kitchen screen a cook who typed
       // their PIN this shift taps their name to come back after the idle lock. The pass is written with a fresh PIN on a
@@ -2469,7 +2469,7 @@ service cloud.firestore {
           && d.by is string && onList(d.by) && d.at == request.time && dailySession(d) && d.issuedAt <= request.time
           && d.exp > request.time.toMillis()
           && exists(setDoc(d.by)) && d.pinAt == get(setDoc(d.by)).data.at
-          && ((d.issuedAt == request.time && freshDevicePin(d, uid))
+          && ((d.issuedAt == request.time && freshDevicePin(d.by, uid))
             || (d.issuedAt == request.time && shiftPass(d, uid))
             || (resource != null && dailySession(resource.data) && resource.data.by == d.by
               && resource.data.pinAt == d.pinAt && resource.data.mode == d.mode && resource.data.issuedAt == d.issuedAt
@@ -2489,9 +2489,10 @@ service cloud.firestore {
           return anonymousDevice() && request.auth.uid == uid
             && d.keys().hasOnly(['by', 'pinAt', 'at', 'exp', 'v']) && d.keys().hasAll(['by', 'pinAt', 'at', 'exp', 'v'])
             && d.v == 1 && d.by == id && onList(id) && !(id in cfg().get('sousIds', [])) && id != cfg().get('headId', '') && id != platformPerson()
+            && !(id in cfg().get('fnOnlyIds', []))
             && d.at == request.time && d.exp == (t >= mid ? nextFour(t) : mid)
             && exists(setDoc(id)) && d.pinAt == get(setDoc(id)).data.at
-            && freshDevicePin({ 'by': id }, uid)
+            && freshDevicePin(id, uid)
             && exists(sessDoc()) && get(sessDoc()).data.get('mode', '') == 'shared' && get(sessDoc()).data.get('by', '') == id;
         }
         allow read, delete: if request.auth != null && request.auth.uid == uid;

@@ -175,9 +175,9 @@ Taps on a work page: the last cook back after a lock goes from 4 to 1. Another c
 
 Rules: looser. A session may now also open from a pass, so publish the rules before the client merges, then run the live Lock probe.
 
-Emulator checks: `tests/rules/shift-pass.test.mjs`, 39 checks. They cover:
+Emulator checks: `tests/rules/shift-pass.test.mjs`, 41 checks. The compile on the emulator: 1.9 to 2.9 s once warm, the same as `main` (2.1 to 2.3 s); Google refuses above about 3 s. They cover:
 - a pass needs a fresh PIN, a shared session and the shift end;
-- no pass for a chef or on a personal device;
+- no pass for a chef, a functions-only account or on a personal device;
 - a session opens from a pass only on the same device, in shared mode;
 - a pass from before this shift, or one that has ended, opens nothing;
 - a PIN reset, or someone taken off the list, ends the pass;
