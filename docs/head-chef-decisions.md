@@ -1,5 +1,7 @@
 # Head chef decisions
 
+- **1 December 2026, import the protein order workbook.** After the full council the head chef chose B: Import portion map on its own page, opened from Sales links and from a quiet line after the weekly report saves from the same workbook. The head chef added a first-import setup that goes one supplier item at a time, with every dish that uses it, because several dishes share an item. Units are set in Manage catalogue first. [Council and design](sales-portion-import-options/brief.md)
+
 Older months: [October 2026](head-chef-decisions-2026-10.md). At the start of a month, move the month before last into its own file like that one, word for word, so this file holds the current and the last month. A decision in an older month still holds unless a later one changes it.
 
 - **1 December 2026, tap your name on a shared screen: PIN once a shift.** The head chef was tired of typing the PIN over and over on the shared screens. The 10-minute lock and 04:00 stay. A cook who typed their PIN on that screen this shift taps their name to come back. Head chef, sous chef and admin always type their PIN. The shift change is 16:00, set by the admin in Venue, Service times (04:00 fixed). Council: round 1 Build smaller 5 of 5 (twice); he overruled "last person only" (4 of 5) and "count first" (3 of 5). Round 2: A first for six of seven; he chose the mix (A's card, B's "Someone else?" words, C's size on section screens, Working as on the slip after a tap, gone at the first touch). [The brief](shift-pin-options/brief.md).

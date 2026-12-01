@@ -3,7 +3,7 @@ const L = require('./lib');
 const F = require('./supplier-fixtures');
 const { R, ok } = L.results();
 const supplierUrls = p => p.urls.filter(url => /\/js\/(suppliers|supplier-core|supplier-store)\.js(?:\?|$)/.test(url));
-const revision = (p, file) => supplierUrls(p).filter(url => new URL(url).pathname.endsWith('/js/' + file)).every(url => new URL(url).searchParams.get('v') === (file === 'suppliers.js' ? '37' : file === 'supplier-core.js' ? '8' : '10'));
+const revision = (p, file) => supplierUrls(p).filter(url => new URL(url).pathname.endsWith('/js/' + file)).every(url => new URL(url).searchParams.get('v') === (file === 'suppliers.js' ? '38' : file === 'supplier-core.js' ? '8' : '10'));
 const staleCore = () => { window.LK_SUP_CORE = { API: 3 }; window.LK_SUP_STORE = { API: 1 }; };
 
 async function openCutoffs(p) {
@@ -39,8 +39,8 @@ async function openCutoffs(p) {
     const url = new URL(value);
     return url.pathname.endsWith('/js/' + file) && url.searchParams.get('v') === version;
   });
-  ok(requested('supplier-store.js', '10') && requested('supplier-sales-core.js', '2') &&
-    requested('supplier-sales-report.js', '2'), 'previous sales-capable modules are refreshed at the revised addresses');
+  ok(requested('supplier-store.js', '10') && requested('supplier-sales-core.js', '3') &&
+    requested('supplier-sales-report.js', '3'), 'previous sales-capable modules are refreshed at the revised addresses');
   ok(await p.evaluate(() => window.LK_SUP_STORE.salesHistory === 1 && typeof window.LK_SUP_SALES_CORE.prepareHistory === 'function' &&
     window.LK_SUP_SALES_REPORT.planning === 1), 'the new capabilities are available after a mixed-version start');
   // Sales planning is live (head chef, 1 Dec 2026): an import opens it at its revised address and keeps the typed order.

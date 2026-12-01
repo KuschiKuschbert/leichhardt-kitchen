@@ -499,7 +499,152 @@
     return roundedTopUp(need / demand.perOrder, demand.orderUnit, reason);
   }
 
-  return { API: 1, nameKey: nameKey, itemKey: itemKey, catalogKey: catalogKey, validateReport: validateReport,
+  /* The protein order workbook's Portion Map (council, 1 Dec 2026). The chef matches each order item to a catalogue item
+     once; a re-import offers the item that confirmed links already use. Nothing is kept beyond the links themselves. */
+  function words(text) {
+    return C.normaliseName(text).split(/[^a-z0-9]+/).filter(Boolean).map(function (w) { return w.replace(/^(\d+)(?:gm|g|grams?)$/, '$1'); });
+  }
+  // Words that say nothing about which item it is
+  var PLAIN_WORDS = ['supplier', 'product', 'confirm', 'item', 'items', 'each', 'pack', 'case', 'carton', 'bag', 'box', 'the', 'and', 'for', 'with'];
+  /* A name match only when every word of the chef's name is in the catalogue item's name (2 points each), and no size
+     disagrees: 500gm Rump never matches a 250 g rump, Lamb Mince never matches a lamb shoulder. A size that agrees adds 1.
+     0 means no suggestion: the chef chooses. */
+  function nameScore(orderItem, item) {
+    var have = words(item.name + ' ' + (item.aliases || []).join(' '));
+    var mine = words(orderItem), named = mine.filter(function (w) { return !/^\d+$/.test(w) && w.length > 2 && PLAIN_WORDS.indexOf(w) < 0; });
+    if (!named.length || named.some(function (w) { return have.indexOf(w) < 0; })) return 0;
+    var sizes = mine.filter(function (w) { return /^\d+$/.test(w); });
+    var theirs = have.map(function (h) { var m = /^(\d+)/.exec(h); return m ? m[1] : null; }).filter(Boolean);
+    var agree = sizes.filter(function (n) { return theirs.indexOf(n) >= 0; }).length;
+    if (sizes.length && theirs.length && !agree) return 0;
+    return named.length * 2 + agree;
+  }
+  // The workbook marks an order item it has not settled yet: never matched by name
+  function unsettled(name) { return /\bto confirm\b/i.test(name); }
+  function activeItems(catalogue) {
+    var list = [];
+    (catalogue || []).forEach(function (supplier) {
+      (supplier.items || []).forEach(function (item) { if (!item.archived) list.push({ sid: supplier.id, supplier: supplier.name, item: item }); });
+    });
+    return list;
+  }
+  // For each order item: the catalogue item confirmed links already use for its products, else one clear name match
+  function portionSuggestions(map, links, catalogue) {
+    var byName = new Map((links || []).map(function (l) { return [nameKey(l.name), l]; })), all = activeItems(catalogue), out = new Map();
+    var groups = new Map();
+    (map.rows || []).forEach(function (row) {
+      var k = nameKey(row.item);
+      if (!groups.has(k)) groups.set(k, { name: row.item, names: [] });
+      groups.get(k).names.push(row.name);
+    });
+    groups.forEach(function (group, k) {
+      var used = new Set(), perOrder = null;
+      group.names.forEach(function (name) {
+        var link = byName.get(nameKey(name));
+        if (link && link.parts.length === 1) { used.add(itemKey(link.parts[0].sid, link.parts[0].iid)); perOrder = perOrder || link.parts[0].perOrder; }
+      });
+      // the confirmed links also carry the count per order unit the chef gave last time
+      if (used.size === 1) {
+        var key = used.values().next().value, hit = all.find(function (c) { return itemKey(c.sid, c.item.id) === key; });
+        if (hit) { out.set(k, { sid: hit.sid, iid: hit.item.id, from: 'links', perOrder: perOrder }); return; }
+      }
+      if (unsettled(group.name)) return;
+      var scored = all.map(function (c) { return { c: c, score: nameScore(group.name, c.item) }; }).filter(function (x) { return x.score > 0; })
+        .sort(function (a, b) { return b.score - a.score; });
+      if (scored.length && (scored.length === 1 || scored[0].score > scored[1].score)) out.set(k, { sid: scored[0].c.sid, iid: scored[0].c.item.id, from: 'name' });
+    });
+    return out;
+  }
+  function samePart(a, b) {
+    return a.sid === b.sid && a.iid === b.iid && sameAmount(a.amount, b.amount) && a.unit === b.unit && sameAmount(a.perOrder, b.perOrder) &&
+      a.orderUnit === b.orderUnit && a.catalogueKey === b.catalogueKey;
+  }
+  function sameLink(a, b) {
+    if (a.parts.length !== b.parts.length) return false;
+    var mine = a.parts.slice().sort(function (x, y) { return itemKey(x.sid, x.iid) < itemKey(y.sid, y.iid) ? -1 : 1; });
+    var theirs = b.parts.slice().sort(function (x, y) { return itemKey(x.sid, x.iid) < itemKey(y.sid, y.iid) ? -1 : 1; });
+    return mine.every(function (p, i) { return samePart(p, theirs[i]); });
+  }
+  /* What an import would do. chosen: Map(order item key -> { sid, iid, perOrder }). replace: Set of product name keys whose
+     current, different link the chef chose to replace; every other current link is kept. Returns the order items with their
+     checks, the products to link, ignore, leave for review, already the same, or different from the book, and the links to save. */
+  function planPortionMap(map, report, links, catalogue, chosen, replace) {
+    var items = new Map(activeItems(catalogue).map(function (c) { return [itemKey(c.sid, c.item.id), c]; }));
+    var units = new Map((map.units || []).map(function (u) { return [nameKey(u.name), u]; }));
+    var sold = new Map(((report && report.rows) || []).map(function (r) { return [nameKey(r.name), r.qty]; }));
+    var current = new Map((links || []).map(function (l) { return [nameKey(l.name), l]; }));
+    replace = replace || new Set(); chosen = chosen || new Map();
+    var orderItems = new Map(), products = new Map();
+    (map.rows || []).forEach(function (row) {
+      var k = nameKey(row.item), n = nameKey(row.name);
+      if (!orderItems.has(k)) orderItems.set(k, { key: k, name: row.item, products: 0, unit: units.has(k) ? units.get(k).unit : '', settings: units.get(k) || null });
+      orderItems.get(k).products++;
+      if (!products.has(n)) products.set(n, { name: row.name, rows: [] });
+      products.get(n).rows.push(row);
+    });
+    // each order item: its catalogue item and whether the units let the book convert the amounts
+    orderItems.forEach(function (o) {
+      var pick = chosen.get(o.key), hit = pick && items.get(itemKey(pick.sid, pick.iid));
+      o.pick = hit ? { sid: hit.sid, iid: hit.item.id, name: hit.item.name, supplier: hit.supplier } : null;
+      var unit = C.normaliseUnit(o.unit), orderUnit = hit ? C.normaliseUnit(hit.item.orderUnit) : '';
+      o.portionUnit = unit; o.orderUnit = orderUnit; o.perOrder = null; o.problem = '';
+      if (!hit) { o.problem = unsettled(o.name) ? 'Your map says this item is still to confirm.' : 'Choose its catalogue item.'; return; }
+      if (!unit) { o.problem = 'Order Settings has no unit for ' + o.name + '.'; return; }
+      if (o.settings && o.settings.yield !== null && o.settings.yield < 1) { o.problem = 'Order Settings has a yield under 100 %. Enter Qty per sale as bought, then import again.'; return; }
+      if (!orderUnit) { o.problem = hit.item.name + ' has no order unit yet. Set it in Manage catalogue first.'; return; }
+      var known = hit.item.factor > 0 ? C.convert(hit.item.factor, hit.item.parUnit, unit) : null;
+      if (known === null) known = C.convert(1, orderUnit, unit);
+      if (known === null && pick.perOrder > 0) known = pick.perOrder;
+      if (known === null) { o.problem = 'Enter how many ' + unit + ' make one order unit (' + orderUnit + ').'; o.needsCount = true; return; }
+      o.perOrder = known;
+    });
+    var plan = { items: Array.from(orderItems.values()), link: [], ignore: [], review: [], same: [], differ: [], notInMap: 0, problems: map.problems || [] };
+    var next = new Map(current);
+    products.forEach(function (p, n) {
+      var reason = '';
+      if (p.rows.some(function (r) { return r.partial; })) reason = 'Your map marks it as a partial recipe.';
+      var parts = [];
+      if (!reason) p.rows.forEach(function (r) {
+        var o = orderItems.get(nameKey(r.item));
+        if (reason) return;
+        if (o.problem) { reason = o.name + ': ' + o.problem; return; }
+        var hit = items.get(itemKey(o.pick.sid, o.pick.iid));
+        parts.push({ sid: o.pick.sid, iid: o.pick.iid, amount: r.qty, unit: o.portionUnit, perOrder: o.perOrder, orderUnit: o.orderUnit, catalogueKey: catalogKey(hit.item) });
+      });
+      var link = null;
+      if (!reason) {
+        try { link = validateLink({ name: p.name, parts: parts }); parts.forEach(function (part) { var why = checkPart(part, items.get(itemKey(part.sid, part.iid)).item); if (why) invalid('link', why); }); }
+        catch (e) { reason = e.message || 'Check this product in Sales links.'; }
+      }
+      if (reason) { plan.review.push({ name: p.name, reason: reason }); return; }
+      var qty = sold.has(n) ? sold.get(n) : null;
+      var line = { name: p.name, sold: qty, parts: link.parts.map(function (part) {
+        var hit = items.get(itemKey(part.sid, part.iid)), total = qty === null ? null : qty * part.amount;
+        return { amount: part.amount, unit: part.unit, item: hit.item.name, total: total, orders: total === null ? null : total / part.perOrder, orderUnit: part.orderUnit };
+      }) };
+      var had = current.get(n);
+      if (!had) { plan.link.push(line); next.set(n, link); return; }
+      if (sameLink(had, link)) { plan.same.push(p.name); return; }
+      plan.differ.push({ name: p.name, line: line, current: had, replace: replace.has(n), catalogueChanged: had.parts.some(function (part) {
+        var c = items.get(itemKey(part.sid, part.iid));
+        return !c || catalogKey(c.item) !== part.catalogueKey;
+      }) });
+      if (replace.has(n)) next.set(n, link);
+    });
+    (map.ignore || []).forEach(function (row) {
+      var n = nameKey(row.name), had = current.get(n), link = { name: cleanName(row.name), parts: [] };
+      if (products.has(n)) return;   // a product with both a portion and Ignore stays with its portion
+      if (!had) { plan.ignore.push(row.name); next.set(n, link); return; }
+      if (!had.parts.length) { plan.same.push(row.name); return; }
+      plan.differ.push({ name: row.name, line: { name: row.name, sold: sold.has(n) ? sold.get(n) : null, parts: [] }, current: had, replace: replace.has(n) });
+      if (replace.has(n)) next.set(n, link);
+    });
+    current.forEach(function (l, n) { if (!products.has(n) && !(map.ignore || []).some(function (r) { return nameKey(r.name) === n; })) plan.notInMap++; });
+    plan.links = Array.from(next.values());
+    return plan;
+  }
+
+  return { API: 1, nameKey: nameKey, itemKey: itemKey, catalogKey: catalogKey, validateReport: validateReport, portionSuggestions: portionSuggestions, planPortionMap: planPortionMap,
     validateLink: validateLink, validateSales: validateSales, suggest: suggest, validateDays: validateDays,
     prepareHistory: prepareHistory, productForecast: productForecast, forecast: forecast, prepTopUp: prepTopUp, orderTopUp: orderTopUp };
 });

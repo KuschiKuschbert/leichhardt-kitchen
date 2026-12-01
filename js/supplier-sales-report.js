@@ -415,7 +415,8 @@
     }
   }
 
-  async function readWorkbook(bytes, planning) {
+  // The workbook's parts that both readers need: its sheets, their links and the shared strings.
+  async function openWorkbook(bytes) {
     const zip = archive(bytes);
     let workbookPath = 'xl/workbook.xml';
     if (zip.has('_rels/.rels')) {
@@ -432,8 +433,6 @@
     const links = relationships(await zip.xml(relsPath(workbookPath)));
     const sheets = children(child(workbook, 'sheets'), 'sheet');
     if (!sheets.length || sheets.length > 40) badWorkbook();
-    const preferred = sheets.filter(sheet => key(sheet.getAttribute('name')) === 'sales import');
-    if (preferred.length > 1) badWorkbook();
     const stringLinks = links.filter(item => relationType(item, 'sharedStrings'));
     if (stringLinks.length > 1) badWorkbook();
     let shared = [];
@@ -441,6 +440,13 @@
       const strings = requireTag(await zip.xml(related(workbookPath, stringLinks[0])), 'sst');
       shared = children(strings, 'si').map(richText);
     }
+    return { zip, workbookPath, excelEpoch, links, sheets, shared };
+  }
+
+  async function readWorkbook(bytes, planning) {
+    const { zip, workbookPath, excelEpoch, links, sheets, shared } = await openWorkbook(bytes);
+    const preferred = sheets.filter(sheet => key(sheet.getAttribute('name')) === 'sales import');
+    if (preferred.length > 1) badWorkbook();
 
     // Sales Import is authoritative when present. Otherwise, require exactly one worksheet with the report headers.
     let result = null;
@@ -466,6 +472,104 @@
     return result;
   }
 
+  // A workbook sheet by its name, or null when the workbook has none.
+  async function sheetNamed(book, name) {
+    const found = book.sheets.filter(sheet => key(sheet.getAttribute('name')) === name);
+    if (!found.length) return null;
+    if (found.length > 1) badWorkbook();
+    const id = Array.from(found[0].attributes).find(attribute => attribute.localName === 'id' &&
+      attribute.namespaceURI && attribute.namespaceURI.endsWith('/relationships'));
+    if (!id) badWorkbook();
+    const matches = book.links.filter(item => item.getAttribute('Id') === id.value);
+    if (matches.length !== 1 || !relationType(matches[0], 'worksheet')) badWorkbook();
+    return book.zip.xml(related(book.workbookPath, matches[0]));
+  }
+  // The column of each wanted heading in a header row, or -1. A heading used twice is refused.
+  function headings(cells, wanted, sheet) {
+    const at = {};
+    for (const field of Object.keys(wanted)) {
+      const found = cells.reduce((list, value, i) => key(value) === wanted[field] ? list.concat(i) : list, []);
+      if (found.length > 1) fail('columns', 'The ' + sheet + ' sheet has two ' + wanted[field] + ' columns. Keep one.');
+      at[field] = found.length ? found[0] : -1;
+    }
+    return at;
+  }
+  const PORTION = { name: 'sales product name', item: 'order item', qty: 'qty per sale', partial: 'partial recipe' };
+  const SETTINGS = { item: 'supplier item', unit: 'unit', pack: 'pack size', yield: 'yield %' };
+
+  /* The head chef's protein order workbook (council, 1 Dec 2026): from the Portion Map, each sales product's order item,
+     quantity per sale in that item's unit and whether it is a partial recipe; from Order Settings, each order item's unit,
+     pack size and yield. Nothing else is read, and nothing is kept. A formula is never guessed: a row whose needed cell is a
+     formula comes back as a problem, and rows past the list that show nothing are skipped. */
+  async function readPortionMap(bytes) {
+    const book = await openWorkbook(bytes);
+    const map = await sheetNamed(book, 'portion map');
+    if (!map) fail('portion', 'This workbook has no Portion Map sheet.');
+    const rows = [], ignore = [], problems = [];
+    let at = null, count = 0;
+    for (const { line, cells } of sheetRows(map, book.shared, false)) {
+      if (!at) {
+        const found = headings(cells, PORTION, 'Portion Map');
+        if (found.name >= 0 && found.item >= 0 && found.qty >= 0) at = found;
+        continue;
+      }
+      const nameCell = cells[at.name], itemCell = cells[at.item], qtyCell = cells[at.qty];
+      if (!hasValue(nameCell) && !hasValue(itemCell)) continue;
+      const name = clean(nameCell), item = clean(itemCell);
+      if (++count > MAX_PRODUCTS) fail('rows', 'The Portion Map has too many rows. Keep it to 1,000 products.');
+      if (nameCell === FORMULA || itemCell === FORMULA) {
+        problems.push({ line, name, item, reason: 'Row ' + line + ' has a formula for the product or order item. Type them in.' });
+        continue;
+      }
+      if (!name || name.length > MAX_NAME || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(name)) {
+        fail('name', 'Check the sales product name on Portion Map row ' + line + '.');
+      }
+      if (key(item) === 'ignore') { ignore.push({ line, name }); continue; }
+      if (!item || item.length > MAX_NAME || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(item)) {
+        problems.push({ line, name, item: '', reason: 'Row ' + line + ' has no order item.' });
+        continue;
+      }
+      const qty = qtyCell === FORMULA ? NaN : quantity(qtyCell);
+      if (!(qty > 0)) {
+        problems.push({ line, name, item, reason: qtyCell === FORMULA ? 'Qty per sale on row ' + line + ' is a formula. Type the number in.' :
+          'Qty per sale on row ' + line + ' must be a number above 0.' });
+        continue;
+      }
+      rows.push({ line, name, item, qty, partial: at.partial >= 0 && key(cells[at.partial]) === 'yes' });
+    }
+    if (!at) fail('columns', 'The Portion Map needs Sales product name, Order item and Qty per sale columns.');
+    const units = [];
+    const settings = await sheetNamed(book, 'order settings');
+    if (settings) {
+      let col = null;
+      for (const { cells } of sheetRows(settings, book.shared, false)) {
+        if (!col) {
+          const found = headings(cells, SETTINGS, 'Order Settings');
+          if (found.item >= 0 && found.unit >= 0) col = found;
+          continue;
+        }
+        const item = cells[col.item], unit = cells[col.unit];
+        if (typeof item !== 'string' || typeof unit !== 'string' || !clean(item) || !clean(unit) || clean(item).length > MAX_NAME) continue;
+        const pack = col.pack >= 0 ? quantity(cells[col.pack]) : NaN, given = col.yield >= 0 ? quantity(cells[col.yield]) : NaN;
+        // A yield is a fraction (0.85) or a percentage (85); anything under 100 % means the amount per sale is not as bought
+        const yieldShare = given > 0 ? (given > 1 ? given / 100 : given) : null;
+        units.push({ name: clean(item), unit: clean(unit).slice(0, 40), pack: pack > 0 ? pack : null, yield: yieldShare });
+      }
+    }
+    return { rows, ignore, problems, units };
+  }
+
+  async function portionMap(file) {
+    if (!file || !/\.xlsx$/i.test(file.name) || typeof file.arrayBuffer !== 'function') fail('file', 'Choose the protein order workbook (.xlsx).');
+    if (file.size === 0) fail('empty', 'The workbook is empty.');
+    if (file.size > MAX_FILE) fail('file', 'The workbook is over 5 MB.');
+    let bytes;
+    try { bytes = new Uint8Array(await file.arrayBuffer()); }
+    catch (_) { fail('file', 'The workbook could not be opened. Choose it again.'); }
+    if (bytes.length > MAX_FILE) fail('file', 'The workbook is over 5 MB.');
+    return readPortionMap(bytes);
+  }
+
   async function parse(file, options) {
     const planning = !!options && options.planning === true;
     const extension = file && /\.(csv|xlsx)$/i.exec(file.name);
@@ -480,7 +584,7 @@
     return readWorkbook(bytes, planning);
   }
 
-  const report = { api: 1, planning: 1, parse };
+  const report = { api: 1, planning: 1, portion: 1, parse, portionMap };
   if (typeof module === 'object' && module.exports) module.exports = report;
   else window.LK_SUP_SALES_REPORT = report;
 })();

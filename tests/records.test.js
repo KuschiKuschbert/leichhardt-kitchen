@@ -5,7 +5,10 @@
 const L = require('./lib');
 const { R, ok } = L.results();
 const fsKey = p => ['kitchens', L.PIN].concat(p).join('/');
-const day = n => L.ymd(new Date(L.NOW - n * 86400000));
+// Records lists one month at a time, so in a month's first days the test's days (up to 5 back) would sit on last
+// month's page: the test's clock moves to the last day of last month until the 9th (failed 2 Dec 2026, PR #965)
+const DOM = +L.ymd(new Date(L.NOW)).slice(8), NOW = DOM <= 8 ? L.NOW - DOM * 86400000 : L.NOW;
+const day = n => L.ymd(new Date(NOW - n * 86400000));
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const short = d => DOW[new Date(d + 'T12:00:00Z').getUTCDay()] + ' ' + (+d.slice(8));
 const at = (d, hm) => Date.parse(d + 'T' + hm + ':00+10:00');
@@ -20,8 +23,8 @@ for (let i = 40; i >= 2; i--) {
       cool: d === target ? { k: 'batch', start: '14:05', by: 'Bo', s2: '16:10', s2by: 'Bo', r1: '16:07', r1by: 'Bo', r2: '', r2by: '' } : i > 20 ? { k: 'before' } : { k: 'none' } } });
 }
 const extra = {
-  [fsKey(['analysis', 'dashboard'])]: { v: 1, generation: 'g1', at: L.NOW - 11 * 3600000, from: day(40), to: day(2), days: rows },
-  [fsKey(['analysis', 'health'])]: { at: L.NOW - 11 * 3600000, status: 'ok' },
+  [fsKey(['analysis', 'dashboard'])]: { v: 1, generation: 'g1', at: NOW - 11 * 3600000, from: day(40), to: day(2), days: rows },
+  [fsKey(['analysis', 'health'])]: { at: NOW - 11 * 3600000, status: 'ok' },
   [fsKey(['analysisDaily', 'g1_' + target])]: { v: 1, day: target, entries: [{ source: 'supplierOrders', text: 'Milk' }, { source: 'supplierOrders', text: 'Cream' }, { source: 'functions', text: 'Smith 60th' }] },
   [fsKey(['waste', target, 'lines', 'r1'])]: { text: 'Chips', amount: 2, unit: 'kg', reason: 'excess', station: 'Fryer', addedBy: 'Bo', addedAt: at(target, '21:30'), deleted: false },
   [fsKey(['transfers', target, 'lines', 't1'])]: { text: 'Lemons', amount: 12, unit: 'pieces', dir: 'out', venue: 'Riviera', addedBy: 'Ann', addedAt: at(target, '11:00'), deleted: false }
@@ -32,7 +35,7 @@ const dayText = p => p.evaluate(() => { const v = document.querySelector('.rec-d
 const reads = p => p.evaluate(() => window.__fake.bill.filter(b => /analysis|waste|transfers|team|analysisDaily/.test(b.path)).map(b => b.path.split('/').slice(2).join('/')));
 (async () => {
   const b = await L.start();
-  let p = await L.open(b, '#/admin', { admin: true, extra, width: 1280, height: 900, wait: 2500 });
+  let p = await L.open(b, '#/admin', { admin: true, clock: NOW, extra, width: 1280, height: 900, wait: 2500 });
   await p.evaluate(() => { window.__fake.bill.length = 0; });
   await go(p);
   const list = await p.evaluate(() => [...document.querySelectorAll('.rec-dayrow')].map(b => [b.getAttribute('data-d'), b.querySelector('.rec-d').textContent, b.querySelector('.rec-t').textContent.replace(/\s+/g, ' ').trim()]));
@@ -84,7 +87,7 @@ const reads = p => p.evaluate(() => window.__fake.bill.filter(b => /analysis|was
 
   // a phone: the list, then the day on its own with Back; no sideways scroll at 390, 768 and 1280
   for (const w of [390, 768, 1280]) {
-    p = await L.open(b, '#/admin', { admin: true, extra, width: w, height: w === 390 ? 844 : 900, wait: 2500 });
+    p = await L.open(b, '#/admin', { admin: true, clock: NOW, extra, width: w, height: w === 390 ? 844 : 900, wait: 2500 });
     await go(p);
     ok(await L.overflow(p) <= 0, w + ' px: the month has no sideways scroll');
     await p.click('.rec-dayrow[data-d="' + target + '"]'); await L.settle(p, 300);
@@ -99,7 +102,7 @@ const reads = p => p.evaluate(() => window.__fake.bill.filter(b => /analysis|was
   }
 
   // staff never see Records (the admin panel is the head chef's)
-  p = await L.open(b, '#/admin', { who: 'ann', extra, width: 390, height: 844, wait: 2000 });
+  p = await L.open(b, '#/admin', { who: 'ann', clock: NOW, extra, width: 390, height: 844, wait: 2000 });
   ok(!(await p.$('.rec-page')), 'staff: no Records page');
   await p.context().close();
   L.report(R); await b.close();
