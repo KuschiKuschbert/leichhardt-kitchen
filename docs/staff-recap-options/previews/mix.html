@@ -94,8 +94,8 @@
 <script>
 (function () {
   var R = SEASON, q = new URLSearchParams(location.search);
-  var held = q.get('start') === 'offer';
-  var TEX = { a: 'texA', b: 'texB', c: 'texC', m: 'texM' }[q.get('tex')] || '';
+  var held = q.get('start') !== 'story';   /* chosen: the offer every time */
+  var TEX = { a: 'texA', b: 'texB', c: 'texC', m: 'texM' }[q.get('tex') || 'm'] || '';   /* chosen: the still blend; ?tex=flat for flat */
   var offer = '<section class="offer" id="offer"><img src="../../../art/mascot/idle-still.png" alt=""><div><b>Your season is ready</b><span>A thank you from the kitchen. About a minute.</span></div><button class="btn" id="openOffer">Open</button></section>';
   mockHome(document.getElementById('home'), { top: held ? offer : '', menu: '<button id="again">Your season <span class="new">until 7 May</span></button>' });
   var P = [
@@ -166,8 +166,8 @@
   frame.addEventListener('touchend', function (e) { if (sx == null) return; var dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 50) go(at + (dx < 0 ? 1 : -1)); sx = null; });
   document.addEventListener('click', function (e) { if (e.target.closest && (e.target.closest('#again') || e.target.closest('#openOffer'))) { document.getElementById('menu').classList.remove('on'); open(); } });
   if (!held) { open(); if (q.get('p')) go(+q.get('p'), true); }
-  var tl = ' · Texture: <a href="?tex=a">A</a> <a href="?tex=b">B</a> <a href="?tex=c">C</a> <a href="?tex=m">Mix</a> <a href="?">flat</a>';
-  pvNote((held ? 'Mix, held back: the offer waits on Home. Open it, or find it in the chef hat menu.' : 'Mix: the story after a sign-in that lands on Home. ' + '<a href="?start=offer">Held back version</a>') + tl);
+  var tl = ' · Texture: <a href="?tex=a">A</a> <a href="?tex=b">B</a> <a href="?tex=c">C</a> <a href="?tex=m">Mix</a> <a href="?tex=flat">flat</a>';
+  pvNote((held ? 'Chosen: the offer waits on Home. Open it, or find it in the chef hat menu. <a href="?start=story">Story at once</a>' : 'Mix: the story after a sign-in that lands on Home. ' + '<a href="?">Offer version</a>') + tl);
 })();
 </script>
 </body>

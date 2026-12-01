@@ -1,5 +1,7 @@
 # Your season in the book: brief
 
+**Chosen, 1 December 2026:** the offer every time (C's quiet paper offer on Home opening A's story, saved in the chef hat menu), the still texture blend (`previews/mix.html?start=offer&tex=m`), and the name **Your season**. Dates to confirm: 25 December to 7 January, kept to 7 May.
+
 Started 1 December 2026, source `3124dca`. The proposal and idea list: [proposal.md](proposal.md). Role-based analysis, not research with staff.
 
 ## Round 1 verdict: Build smaller (4 of 5)
@@ -265,3 +267,15 @@ Everyone agreed the three differ structurally and that blending all three loses 
 Measured (Preview, the screen designer's method, all eight panels, 390, 768 and 1920, at rest): every small word 4.73:1 or more (flat 4.76); headline numbers far above 3:1; Skip, Back and Next outlines and the focus ring unchanged from the texture checks (5.1:1 and 5.5:1 or more). It is CSS only: no image file, no outside service, the security header unchanged. Cost: the same as A, about flat.
 
 Why it beats the alternatives: it takes B's calm depth (the top score), A's copper (the best orange) and A's stillness (the cheapest and calmest, and the right thing for the head chef's preview of everyone). Review status: every reviewer recommended this blend in words; the combined preview itself was measured, not re-scored. Main downside: still textures are less "fancy" than moving ones; the movement comes from the particles. Not evidenced: a real phone, a section screen at 1.5 m, dark mode.
+
+## Chosen (1 December 2026)
+
+"Yeh that's pretty nice. I like that. Offer every time, your season."
+
+- **Start:** the offer every time. It never starts by itself, so the New Year show question falls away: the offer is still and quiet, and the story plays only when a cook taps Open. The offer shows after a sign-in that lands on Home in the window, until the person opens it (Skip counts as seen). Until then it comes back at each sign-in in the window; after the window it is gone, and the chef hat row stays until 7 May.
+- **Look:** the still texture blend (`tex=m`).
+- **Name:** Your season.
+- **Still to confirm:** the window (25 December to 7 January) and the keep date (7 May).
+- **Previews:** `previews/mix.html` now opens on the chosen version (the offer and the blend); `?start=story` plays the story at once, `?tex=a|b|c|flat` shows the other textures.
+
+Build in small steps (the build plan above), each with the remaining checks: per-person "seen" on the emulator, the real overlay through `sheetBusy()`, a real phone and a section screen at 1.5 m, and dark mode.
