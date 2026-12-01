@@ -45,41 +45,41 @@ service cloud.firestore {
         let c = getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/config/main).data;
         return ownerIdentity() && ((!exists(/databases/$(database)/documents/kitchens/KITCHEN_PIN/config/main) && ownerFresh())
             || cfg().get('headId', '') == '' || (resource == null && ownerFresh())) && c.get('headId', '') != ''
-          && nd().keys().hasOnly(['people', 'staffIds', 'sousIds', 'headId', 'fnIds', 'fnOnlyIds', 'by'])
-          && nd().people == c.people && nd().staffIds == c.staffIds
-          && nd().sousIds == c.get('sousIds', []) && nd().headId == c.headId
-          && nd().fnIds == c.get('fnIds', []) && nd().fnOnlyIds == c.get('fnOnlyIds', []);
+          && request.resource.data.keys().hasOnly(['people', 'staffIds', 'sousIds', 'headId', 'fnIds', 'fnOnlyIds', 'by'])
+          && request.resource.data.people == c.people && request.resource.data.staffIds == c.staffIds
+          && request.resource.data.sousIds == c.get('sousIds', []) && request.resource.data.headId == c.headId
+          && request.resource.data.fnIds == c.get('fnIds', []) && request.resource.data.fnOnlyIds == c.get('fnOnlyIds', []);
       }
       // Minimal names and permission ids for the PIN screen, never kitchen settings or operational data.
       allow get: if request.auth != null;
       allow list: if false;
-      allow write: if (isAdmin() && (platformSafe() || (platformPerson() in nd().get('staffIds', []))
+      allow write: if (isAdmin() && (platformSafe() || (platformPerson() in request.resource.data.get('staffIds', []))
           == (platformPerson() in getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/config/main).data.get('staffIds', []))))
         || ownerRosterBootstrap() || (staff() && sousBy()
-        && nd().keys().hasOnly(['people', 'staffIds', 'sousIds', 'headId', 'fnIds', 'fnOnlyIds', 'by'])
-        && nd().people == getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/config/main).data.people
-        && nd().staffIds == getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/config/main).data.staffIds
-        && nd().sousIds == cfg().get('sousIds', []) && nd().headId == cfg().get('headId', '')
-        && nd().fnIds == cfg().get('fnIds', []) && nd().fnOnlyIds == cfg().get('fnOnlyIds', []));
+        && request.resource.data.keys().hasOnly(['people', 'staffIds', 'sousIds', 'headId', 'fnIds', 'fnOnlyIds', 'by'])
+        && request.resource.data.people == getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/config/main).data.people
+        && request.resource.data.staffIds == getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/config/main).data.staffIds
+        && request.resource.data.sousIds == cfg().get('sousIds', []) && request.resource.data.headId == cfg().get('headId', '')
+        && request.resource.data.fnIds == cfg().get('fnIds', []) && request.resource.data.fnOnlyIds == cfg().get('fnOnlyIds', []));
     }
     // Current recipe assets have a fixed public address, so new recipes also work without knowing the kitchen PIN.
     match /publicBook/{id} {
       allow get: if id in ['index', 'matches'];
       allow list: if false;
       allow create, update: if bookBy() && id in ['index', 'matches']
-        && nd() == getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/book/$(id)).data;
+        && request.resource.data == getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/book/$(id)).data;
       allow delete: if false;
     }
     match /publicRecipes/{id} {
       allow read: if true;
       allow create, update: if bookBy()
-        && nd() == getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/recipes/$(id)).data;
+        && request.resource.data == getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/recipes/$(id)).data;
       allow delete: if false;
     }
     match /publicDrawings/{id} {
       allow read: if true;
       allow create, update: if bookBy()
-        && nd() == getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/drawings/$(id)).data;
+        && request.resource.data == getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/drawings/$(id)).data;
       allow delete: if false;
     }
     // Admin history queries existing dated lines by their full document paths. Collection-group queries need a
@@ -139,10 +139,10 @@ service cloud.firestore {
       return getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/config/main).data.get('headId', '');
     }
     // a write: the writer (by) has a session on this phone
-    function session() { return nd().by is string && sessOk(nd().by); }
+    function session() { return request.resource.data.by is string && sessOk(request.resource.data.by); }
     // a read (22 Oct 2026, review S9): who this phone reads as, '' with no session. Use it with sessOk(reader()).
     function reader() { return request.auth != null && exists(sessDoc()) ? get(sessDoc()).data.by : ''; }
-    function staff() { return session() && !functionOnly(nd().by); }
+    function staff() { return session() && !functionOnly(request.resource.data.by); }
     // Someone taken off the list (Stopped working here) cannot write any more, even with their old PIN. staffIds is the
     // people on the list (config/main); a book that never had one keeps working as before.
     function onList(id) { return !('staffIds' in cfg()) || id in cfg().staffIds; }
@@ -153,10 +153,10 @@ service cloud.firestore {
     function lead() { return isAdmin() || (staff() && sousBy()); }
     // The fields a write may set: all of them on a new record, only the changed ones on an old one (so an older
     // record with a field the book no longer writes can still be updated).
-    function onlyKeys(list) { return (resource == null ? nd().keys() : nd().diff(od()).affectedKeys()).hasOnly(list); }
+    function onlyKeys(list) { return (resource == null ? request.resource.data.keys() : request.resource.data.diff(resource.data).affectedKeys()).hasOnly(list); }
     // A ticked prep line stays ticked. Only the head chef, a sous chef, or the person who ticked it
     // (within 2 minutes, for a mis-tap) may undo it. A tick time cannot be re-stamped by anyone else.
-    function sousBy() { return nd().by in cfg().get('sousIds', []); }
+    function sousBy() { return request.resource.data.by in cfg().get('sousIds', []); }
 
     // Shared words travel on the existing config listener. Private spelling history never travels to staff phones.
     // A copied state may be created by admin during a PIN move. Later edits need a fresh matching history event.
@@ -357,12 +357,12 @@ service cloud.firestore {
         && ((ownerIdentity() && grantFor(uid, cfg().get('headId', ''))) || (platformIdentity() && grantFor(uid, platformPerson())));
       // The venue owner cannot take away the platform owner's grant; at Leichhardt they are one person.
       allow delete: if platformIdentity() || (request.auth != null && request.auth.uid == uid)
-        || (ownerIdentity() && (platformPerson() == '' || resource == null || od().get('by', '') != platformPerson()));
+        || (ownerIdentity() && (platformPerson() == '' || resource == null || resource.data.get('by', '') != platformPerson()));
     }
     function lineOk(max) {
-      return nd().text is string && nd().text.size() <= max
-        && nd().get('qty', '') is string && nd().get('qty', '').size() <= 40
-        && nd().get('station', '') is string && nd().get('station', '').size() <= 40;
+      return request.resource.data.text is string && request.resource.data.text.size() <= max
+        && request.resource.data.get('qty', '') is string && request.resource.data.get('qty', '').size() <= 40
+        && request.resource.data.get('station', '') is string && request.resource.data.get('station', '').size() <= 40;
     }
     // Who writes a line, and when (22 Oct 2026). A new line is written as its writer (addedById is the writer, or ''
     // for a rolled copy). A tick is the ticker's own (doneById). Staff write yesterday's, today's and tomorrow's lists;
@@ -374,12 +374,12 @@ service cloud.firestore {
         && request.time < timestamp.date(int(day.split('-')[0]), int(day.split('-')[1]), int(day.split('-')[2])) + duration.value(2295, 'm');
     }
     function lineWho(day, admin) {
-      return admin || ((nearDay(day) || chefId(nd().by) || nd().by in cfg().get('fnIds', [])) && nd().size() <= 60
-        && (resource != null || nd().get('addedById', '') in ['', nd().by])
-        && (nd().get('done', false) != true || od().get('done', false) == true || nd().get('doneById', '') == nd().by));
+      return admin || ((nearDay(day) || chefId(request.resource.data.by) || request.resource.data.by in cfg().get('fnIds', [])) && request.resource.data.size() <= 60
+        && (resource != null || request.resource.data.get('addedById', '') in ['', request.resource.data.by])
+        && (request.resource.data.get('done', false) != true || resource.data.get('done', false) == true || request.resource.data.get('doneById', '') == request.resource.data.by));
     }
     function effectBody(body) {
-      let d = nd();
+      let d = request.resource.data;
       return body is map && d.diff(body).unchangedKeys().hasAll(body.keys());
     }
     function effectDay(day, at) {
@@ -391,13 +391,13 @@ service cloud.firestore {
       let cancel = next.status == 'cancelled';
       let od = cancel ? was.get('od', '') : next.get('od', '');
       return od != '' && (day == od && key == 'fn-' + id && notPastEffectDay(day)
-          && nd().deleted == cancel && effectBody(effects.order)
+          && request.resource.data.deleted == cancel && effectBody(effects.order)
         || was.date >= day && (
           key == 'fn-' + id + '-x' + suffix
-            && (cancel ? od < day && isToday(day) && nd().deleted == false && effectBody(effects.cancel)
-              : od <= day && !notPastEffectDay(od) && effectDay(day, was.canAt) && nd().deleted == true && effectBody(effects.restore))
+            && (cancel ? od < day && isToday(day) && request.resource.data.deleted == false && effectBody(effects.cancel)
+              : od <= day && !notPastEffectDay(od) && effectDay(day, was.canAt) && request.resource.data.deleted == true && effectBody(effects.restore))
           || !cancel && od < day && isToday(day) && key == 'fn-' + id + '-r' + suffix
-            && nd().deleted == false && effectBody(effects.restore)));
+            && request.resource.data.deleted == false && effectBody(effects.restore)));
     }
     // A date comparison with the same Queensland clock as the client, without a new document read.
     function notPastEffectDay(day) {
@@ -405,7 +405,7 @@ service cloud.firestore {
     }
     function statusFunctionLine(day, key, prep, id, was, next) {
       let effects = was.get('effects', {});
-      let d = nd();
+      let d = request.resource.data;
       return was.status != next.status && effects is map
         && (prep ? day == was.date && key in effects.prep && effectBody(effects.prep[key])
             && d.deleted == (next.status == 'cancelled')
@@ -416,14 +416,14 @@ service cloud.firestore {
             && onlyKeys((prep ? ['text', 'qty', 'station', 'recipe', 'fn', 'dupOk'] : ['text', 'qty', 'recipes', 'fn', 'dupOk']).concat(['deleted', 'addedBy', 'addedById', 'addedAt', 'by'])));
     }
     function functionLine(day, key, prep) {
-      let id = nd().get('fn', '');
+      let id = request.resource.data.get('fn', '');
       let next = getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/functions/$(id)).data;
       let old = get(/databases/$(database)/documents/kitchens/KITCHEN_PIN/functions/$(id));
-      let manager = nd().by in cfg().get('fnIds', []);
-      return (manager || chefId(nd().by)) && session()
+      let manager = request.resource.data.by in cfg().get('fnIds', []);
+      return (manager || chefId(request.resource.data.by)) && session()
         && id != '' && key.matches('fn-' + id + '.*')
-        && (resource == null || od().get('fn', '') == id)
-        && next.by == nd().by && next.v == (!exists(/databases/$(database)/documents/kitchens/KITCHEN_PIN/functions/$(id)) ? 1 : old.data.v + 1)
+        && (resource == null || resource.data.get('fn', '') == id)
+        && next.by == request.resource.data.by && next.v == (!exists(/databases/$(database)/documents/kitchens/KITCHEN_PIN/functions/$(id)) ? 1 : old.data.v + 1)
         && (manager ? onlyKeys(['text', 'qty', 'station', 'recipe', 'recipes', 'fn', 'dupOk', 'deleted', 'deletedBy', 'deletedAt', 'addedBy', 'addedById', 'addedAt', 'by'])
           : old != null && statusFunctionLine(day, key, prep, id, old.data, next));
     }
@@ -439,33 +439,33 @@ service cloud.firestore {
     }
     // New ordinary lines cannot impersonate a repair. Admin can copy the complete metadata during a PIN move.
     function proofLineCreate(admin) {
-      return !nd().keys().hasAny(['proofV', 'proofEvent'])
-        || (admin && nd().proofV is int && nd().proofV >= 1
-          && proofId(nd().proofEvent));
+      return !request.resource.data.keys().hasAny(['proofV', 'proofEvent'])
+        || (admin && request.resource.data.proofV is int && request.resource.data.proofV >= 1
+          && proofId(request.resource.data.proofEvent));
     }
     function proofLineRepair(source, day, id, admin) {
-      let d = nd();
+      let d = request.resource.data;
       let eventPath = /databases/$(database)/documents/kitchens/KITCHEN_PIN/proofHistory/$(d.proofEvent);
       let e = getAfter(eventPath).data;
-      return admin && od().get('deleted', false) != true && od().get('fn', '') == ''
-        && d.proofV is int && d.proofV == od().get('proofV', 0) + 1
+      return admin && resource.data.get('deleted', false) != true && resource.data.get('fn', '') == ''
+        && d.proofV is int && d.proofV == resource.data.get('proofV', 0) + 1
         && proofId(d.proofEvent) && !exists(eventPath)
-        && d.diff(od()).affectedKeys().hasOnly(['text', 'recipe', 'recipes', 'proofV', 'proofEvent', 'by'])
+        && d.diff(resource.data).affectedKeys().hasOnly(['text', 'recipe', 'recipes', 'proofV', 'proofEvent', 'by'])
         && proofLineValue(e) && e.source == source && e.day == day && e.recordId == id
-        && e.before == od().text && e.after == d.text && e.original == od().get('orig', '')
+        && e.before == resource.data.text && e.after == d.text && e.original == resource.data.get('orig', '')
         && e.v == d.proofV && e.by == d.by;
     }
     function proofLineKept(source, day, id, admin) {
-      let changed = nd().diff(od()).affectedKeys();
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
       return (!changed.hasAny(['proofV', 'proofEvent'])
-          && (od().get('proofV', 0) == 0 || !changed.hasAny(['text', 'orig'])))
+          && (resource.data.get('proofV', 0) == 0 || !changed.hasAny(['text', 'orig'])))
         || proofLineRepair(source, day, id, admin);
     }
     // Capabilities are owner-approved lists. Editable people rows never grant server authority.
     // Add Undo is limited to the original immutable recorder and two minutes, not a client merge marker.
     function ownAddUndo() {
-      let old = od();
-      let d = nd();
+      let old = resource.data;
+      let d = request.resource.data;
       return capability(d.by, 'add') && old.get('addedById', '') == d.by
         && old.get('addedAt', 0) is number && old.addedAt <= request.time.toMillis()
         && request.time.toMillis() - old.addedAt < 120000
@@ -473,29 +473,29 @@ service cloud.firestore {
         && d.deleted == true && onlyKeys(['deleted', 'deletedBy', 'deletedAt', 'by']);
     }
     function recorderKept() {
-      return !nd().diff(od()).affectedKeys().hasAny(['addedById', 'addedBy', 'addedAt']);
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['addedById', 'addedBy', 'addedAt']);
     }
     function statusEffectFirst(creating) {
-      let d = nd();
+      let d = request.resource.data;
       return d.get('fn', '') != '' && (d.by in cfg().get('fnIds', []) || chefId(d.by))
-        && (creating || d.diff(od()).affectedKeys().hasAny(['addedBy', 'addedById', 'addedAt'])
-          || (!capability(d.by, 'del') && d.diff(od()).affectedKeys().hasAny(['deleted', 'deletedBy', 'deletedAt'])));
+        && (creating || d.diff(resource.data).affectedKeys().hasAny(['addedBy', 'addedById', 'addedAt'])
+          || (!capability(d.by, 'del') && d.diff(resource.data).affectedKeys().hasAny(['deleted', 'deletedBy', 'deletedAt'])));
     }
     match /kitchens/KITCHEN_PIN/proofHistory/{event} {
       allow read: if isAdmin();
       // Valid standalone admin copies keep PIN moves possible, as with the other private histories. Source and
       // dictionary updates still require a fresh matching event in their own atomic batch. History cannot be rewritten.
-      allow create: if isAdmin() && proofId(event) && (proofWordValue(nd()) || proofLineValue(nd()));
-      allow update: if isAdmin() && nd() == od();
+      allow create: if isAdmin() && proofId(event) && (proofWordValue(request.resource.data) || proofLineValue(request.resource.data));
+      allow update: if isAdmin() && request.resource.data == resource.data;
       allow delete: if false;
     }
     match /kitchens/KITCHEN_PIN/days/{day}/items/{item} {
       function tickKept(admin) {
-        return od().get('done', false) != true
-          || (nd().get('done', false) == true && nd().get('doneAt', 0) == od().get('doneAt', 0))
+        return resource.data.get('done', false) != true
+          || (request.resource.data.get('done', false) == true && request.resource.data.get('doneAt', 0) == resource.data.get('doneAt', 0))
           || admin || sousBy()
-          || (nd().get('done', false) != true && od().get('doneById', '') == nd().by
-              && request.time.toMillis() - od().get('doneAt', 0) < 120000);
+          || (request.resource.data.get('done', false) != true && resource.data.get('doneById', '') == request.resource.data.by
+              && request.time.toMillis() - resource.data.get('doneAt', 0) < 120000);
       }
       // Prep only: preparedBy is a reported worker, never a login or permission. The authenticated recorder remains
       // doneById/by. Old clients may omit the pair; a new completion can only name active kitchen staff. The pair
@@ -517,8 +517,8 @@ service cloud.firestore {
           && d.get('onAt', 0) is number && d.onAt > 0 && d.onAt <= request.time.toMillis() + 60000;
       }
       function onStampOk() {
-        let d = nd();
-        return !d.diff(od()).affectedKeys().hasAny(['onBy', 'onById', 'onAt'])
+        let d = request.resource.data;
+        return !d.diff(resource.data).affectedKeys().hasAny(['onBy', 'onById', 'onAt'])
           || onEmpty(d) || (d.get('done', false) != true && onPerson(d));
       }
       function preparedPerson(d) {
@@ -528,8 +528,8 @@ service cloud.firestore {
           && d.get('preparedAt', 0) is number && d.preparedAt > 0 && d.preparedAt == d.get('doneAt', 0);
       }
       function prepAttribution(admin) {
-        let next = nd();
-        let old = resource == null ? {} : od();
+        let next = request.resource.data;
+        let old = resource == null ? {} : resource.data;
         let unchanged = preparedSame(next, old);
         let inert = resource != null && unchanged && next.get('preparedAt', 0) != next.get('doneAt', 0);
         return admin || (next.get('done', false) != true ? preparedEmpty(next) || inert
@@ -539,14 +539,14 @@ service cloud.firestore {
             : preparedEmpty(next) || preparedPerson(next) || inert);
       }
       function expiryPointer(day, item, creating) {
-        let d = nd();
+        let d = request.resource.data;
         let id = d.get('expiryId', '');
-        let old = creating ? '' : od().get('expiryId', '');
+        let old = creating ? '' : resource.data.get('expiryId', '');
         return old == '' && id == '' || (!creating && (id != ''
-          ? (old == '' ? od().get('done', false) == false && d.done == true
+          ? (old == '' ? resource.data.get('done', false) == false && d.done == true
                 && id == day + '~' + item + '~' + string(d.doneAt)
                 && getAfter(expiryPath(id)).data.lastOp == 'tick'
-              : old == id && d.done == true && d.doneAt == od().doneAt)
+              : old == id && d.done == true && d.doneAt == resource.data.doneAt)
           : old != '' && d.done == false && getAfter(expiryPath(old)).data.outcome in ['cancelled','used','discarded']));
       }
       function prepExpiryPlan(day, item, d) {
@@ -566,8 +566,8 @@ service cloud.firestore {
           && d.text == previous.text && d.get('station', '') == previous.get('station', '');
       }
       function prepExpiryMetadata(day, item, creating) {
-        let d = nd();
-        let changed = creating ? d.keys() : d.diff(od()).affectedKeys();
+        let d = request.resource.data;
+        let changed = creating ? d.keys() : d.diff(resource.data).affectedKeys();
         // An ordinary name stamp or edit cannot detach or create a completion. Its one diff also keeps
         // ticking “I'm on it” on a Functions platter inside the existing expression budget.
         return !changed.hasAny(['prepChartHint','expiryId','expiryPrep','expiryPlanUse','expirySectionIndex','done','doneAt','mergedInto'])
@@ -576,8 +576,8 @@ service cloud.firestore {
             && (!changed.hasAny(['mergedInto']) || d.get('expiryPrep', false) != true || d.get('mergedInto', '') == ''));
       }
       function prepCapabilities(creating) {
-        let d = nd();
-        let changed = creating ? d.keys() : d.diff(od()).affectedKeys();
+        let d = request.resource.data;
+        let changed = creating ? d.keys() : d.diff(resource.data).affectedKeys();
         let ticks = ['done', 'doneAt', 'doneBy', 'doneById', 'preparedBy', 'preparedById', 'preparedAt', 'onBy', 'onById', 'onAt', 'expiryId'];
         let removals = ['deleted', 'deletedBy', 'deletedAt', 'mergedInto'];
         return creating ? capability(d.by, 'add') && d.get('done', false) != true && d.get('deleted', false) != true && onEmpty(d)
@@ -597,7 +597,7 @@ service cloud.firestore {
           && request.time < timestamp.date(int(day.split('-')[0]), int(day.split('-')[1]), int(day.split('-')[2])) - duration.value(2055, 'm');
       }
       function planKept(day) {
-        return (nd().get('plan', '') == '' && (resource == null || od().get('plan', '') == '')) || !laterDay(day);
+        return (request.resource.data.get('plan', '') == '' && (resource == null || resource.data.get('plan', '') == '')) || !laterDay(day);
       }
       // Evaluate capability eligibility before the session chain, so a function exception does not spend that chain twice.
       // Function batches retain their own narrow booking revision authority; ordinary permitted lines add no booking lookup.
@@ -609,7 +609,7 @@ service cloud.firestore {
         return ((priority && functionLine(day, id, true))
             || ((admin || (prepCapabilities(creating) && staff() && planKept(day)))
               && prepExpiryMetadata(day, id, creating))
-            || (!priority && nd().get('fn', '') != '' && functionLine(day, id, true)))
+            || (!priority && request.resource.data.get('fn', '') != '' && functionLine(day, id, true)))
           && lineOk(160) && lineWho(day, admin) && prepAttribution(admin)
           && (creating ? proofLineCreate(admin) : tickKept(admin) && proofLineKept('prep', day, id, admin) && onStampOk());
       }
@@ -621,8 +621,8 @@ service cloud.firestore {
     // An order line is ticked as ordered (or not) only by the head chef or a sous chef, as the page shows (22 Oct 2026).
     match /kitchens/KITCHEN_PIN/orders/{day}/lines/{line} {
       function orderCapabilities(creating) {
-        let d = nd();
-        let changed = creating ? d.keys() : d.diff(od()).affectedKeys();
+        let d = request.resource.data;
+        let changed = creating ? d.keys() : d.diff(resource.data).affectedKeys();
         let ticks = ['ordered', 'orderedAt', 'orderedBy'];
         let removals = ['deleted', 'deletedBy', 'deletedAt'];
         return creating ? capability(d.by, 'add') && d.get('ordered', false) != true && d.get('deleted', false) != true
@@ -635,7 +635,7 @@ service cloud.firestore {
       function orderLineWrite(day, id, creating) {
         let admin = isAdmin();
         let priority = statusEffectFirst(creating);
-        return (admin || (priority && functionLine(day, id, false)) || (orderCapabilities(creating) && staff()) || (!priority && nd().get('fn', '') != '' && functionLine(day, id, false))) && lineOk(120) && lineWho(day, admin)
+        return (admin || (priority && functionLine(day, id, false)) || (orderCapabilities(creating) && staff()) || (!priority && request.resource.data.get('fn', '') != '' && functionLine(day, id, false))) && lineOk(120) && lineWho(day, admin)
           && (creating ? proofLineCreate(admin) : proofLineKept('orders', day, id, admin));
       }
       allow read: if kitchenRead();
@@ -647,18 +647,18 @@ service cloud.firestore {
       function progressCopy(d) {
         // Keep the original PIN in this path in the temporary destination rules.
         let src = /databases/$(database)/documents/kitchens/KITCHEN_PIN/fnorders/$(fid);
-        return request.path != src && isAdmin() && (resource == null || od() == d)
+        return request.path != src && isAdmin() && (resource == null || resource.data == d)
           && exists(src) && get(src).data == d;
       }
       function progressWrite() {
-        let d = nd();
+        let d = request.resource.data;
         let f = getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/functions/$(fid)).data;
         return d.keys().hasOnly(['by', 'at', 'coverage', 'rev']) && d.rev is int && d.rev > 0
           && d.by is string && d.by.size() > 0 && d.by.size() <= 160
           && d.at is int && d.at > 0 && d.at <= request.time.toMillis() + 60000
           && d.coverage is map && d.coverage.size() <= 256 && f is map
           && (staff() && (chefId(d.by) || isAdmin()) && f.status == 'confirmed' && f.get('removed', false) == false
-            && d.rev == (resource == null ? 1 : od().rev + 1) || progressCopy(d));
+            && d.rev == (resource == null ? 1 : resource.data.rev + 1) || progressCopy(d));
       }
       allow read: if kitchenRead();
       allow create, update: if progressWrite();
@@ -1431,7 +1431,7 @@ service cloud.firestore {
     match /kitchens/KITCHEN_PIN/functions/{id} {
       // Chefs can cancel a saved booking without permission to edit its food, time or contact. Undo is their own
       // most recent cancellation, for two minutes, restoring status and ordering from the immutable history.
-      function fnStatusBy() { return isAdmin() || (session() && (chefId(nd().by) || nd().by in cfg().get('fnIds', []))); }
+      function fnStatusBy() { return isAdmin() || (session() && (chefId(request.resource.data.by) || request.resource.data.by in cfg().get('fnIds', []))); }
       function fnCancelChange(was, d) {
         return was.status == 'confirmed' && d.status == 'cancelled'
           && d.diff(was).affectedKeys().hasOnly(['status', 'v', 'upd', 'by', 'canBy', 'canAt', 'od', 'chg'])
@@ -1460,7 +1460,7 @@ service cloud.firestore {
         // The next function must pass its own update rule in this same batch. Do not re-run all booking checks here:
         // Firestore caps a save at 1000 expressions, including its history copy.
         return was.v == int(v) && next.v == was.v + 1 && next.status != was.status
-          && nd().was == was && nd().at == next.upd && nd().by == next.by;
+          && request.resource.data.was == was && request.resource.data.at == next.upd && request.resource.data.by == next.by;
       }
       // A platter line: what was booked (qty, whole platters) and which round each platter goes out in (u, one round number
       // per platter, 0 for the first round). So 5 platters over 3 rounds as 2, 2 and 1 is u [0, 0, 1, 1, 2]. A confirmed line
@@ -1483,7 +1483,7 @@ service cloud.firestore {
           && (count < 9 || fnAdd(lines[8])) && (count < 10 || fnAdd(lines[9])) && (count < 11 || fnAdd(lines[10])) && (count < 12 || fnAdd(lines[11]))
           && rounds[0].at is int && d.first == rounds[0].at && d.last == rounds[n - 1].at && d.first <= d.last && d.until > d.last;
       }
-      function fnOk(id) { return fnCheck(id, nd(), resource == null ? {} : od()); }
+      function fnOk(id) { return fnCheck(id, request.resource.data, resource == null ? {} : resource.data); }
       // (the version is checked by nextVersion; a field's size() also refuses a number in place of text)
       function fnCheck(id, d, was) {
         return id.matches('[a-z0-9][a-z0-9-]{0,47}')
@@ -1508,16 +1508,16 @@ service cloud.firestore {
       }
       allow read: if functionRead();
       // the head chef's Google account may also copy one as it is (move to a new kitchen PIN)
-      allow create: if resource == null && (nd().v == 1 || isAdmin())
-        && nd().get('effects', null) is map && fnBy() && fnOk(id);
+      allow create: if resource == null && (request.resource.data.v == 1 || isAdmin())
+        && request.resource.data.get('effects', null) is map && fnBy() && fnOk(id);
       allow update: if resource != null && nextVersion()
-        && ((nd().status != od().status && fnStatusChange(id, od(), nd()) && fnStatusBy() && fnStatusAudit(id, od(), nd()))
+        && ((request.resource.data.status != resource.data.status && fnStatusChange(id, resource.data, request.resource.data) && fnStatusBy() && fnStatusAudit(id, resource.data, request.resource.data))
           || (fnBy() && fnOk(id)));
       allow delete: if false;
       match /hist/{v} {
         allow read: if isAdmin() || (sessOk(reader()) && (chefId(reader()) || reader() in cfg().get('fnIds', [])));
-        allow create: if (fnBy() || (fnStatusBy() && fnStatusHistory(id, v))) && nd().keys().hasOnly(['was', 'at', 'by', 'what']) && nd().was is map && nd().at is int
-          && nd().get('what', '') is string && nd().get('what', '').size() <= 300
+        allow create: if (fnBy() || (fnStatusBy() && fnStatusHistory(id, v))) && request.resource.data.keys().hasOnly(['was', 'at', 'by', 'what']) && request.resource.data.was is map && request.resource.data.at is int
+          && request.resource.data.get('what', '') is string && request.resource.data.get('what', '').size() <= 300
           && (isAdmin() || getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/functions/$(id)).data.v == int(v) + 1);
         allow update, delete: if false;
       }
@@ -1541,7 +1541,7 @@ service cloud.firestore {
       // Anyone signed in with their own PIN ticks a round, as themselves. Taking a tick back (a mis-tap) is for the person who
       // ticked it within 2 minutes, a sous chef or the head chef, like a prep line. A tick is never deleted.
       function sentOk(sid) {
-        let d = nd();
+        let d = request.resource.data;
         return d.keys().hasOnly(['fid', 'at', 'day', 'sent', 'sentAt', 'sentBy', 'by'])
           && d.fid is string && d.fid.size() > 0 && d.fid.size() <= 64 && d.at is int && sid == d.fid + '_' + string(d.at)
           && d.day is string && d.day.size() == 10 && d.sent is bool && d.sentAt is int && d.sentBy is string;
@@ -1555,7 +1555,7 @@ service cloud.firestore {
       // minutes, or a head or sous chef; only before Out). The last trip of a round also ticks the round's own Sent record
       // above, in the same batch, so older phones see the round as sent. Never deleted.
       function tripOk(sid) {
-        let d = nd();
+        let d = request.resource.data;
         return d.keys().hasOnly(['fid', 'at', 'day', 'k', 'n', 'sentAt', 'sentBy', 'by'])
           && d.fid is string && d.fid.size() > 0 && d.fid.size() <= 64 && d.at is int && d.k is int && d.k > 0 && d.k < 100
           && sid == d.fid + '_' + string(d.at) + '_t' + string(d.k)
@@ -1617,22 +1617,22 @@ service cloud.firestore {
       function stockCopy(sid, d) {
         // Keep the original PIN in this path in the temporary destination rules.
         let src = /databases/$(database)/documents/kitchens/KITCHEN_PIN/fnsent/$(sid);
-        return request.path != src && isAdmin() && (resource == null || od() == d)
+        return request.path != src && isAdmin() && (resource == null || resource.data == d)
           && exists(src) && get(src).data == d;
       }
-      allow create, update: if 'stock' in nd()
-        && (stockCopy(sid, nd()) || stockMarker(sid, nd()));
+      allow create, update: if 'stock' in request.resource.data
+        && (stockCopy(sid, request.resource.data) || stockMarker(sid, request.resource.data));
       allow read: if functionRead();
-      allow create: if ((writer() || fnBy()) && sentOk(sid) && nd().sent == true && nd().sentBy == nd().get('by', ''))
+      allow create: if ((writer() || fnBy()) && sentOk(sid) && request.resource.data.sent == true && request.resource.data.sentBy == request.resource.data.get('by', ''))
         || (writer() && tripOk(sid));
       allow update: if ((writer() || fnBy()) && sentOk(sid) && (
-        (nd().sent == true && od().sent == false && nd().sentBy == nd().get('by', ''))
-        || (nd().sent == false && od().sent == true && nd().sentBy == od().sentBy
-          && (lead() || (od().sentBy == nd().get('by', '') && request.time.toMillis() - od().sentAt < 120000)))))
-        || ('k' in od() && (
-          (writer() && nd() == od())
-          || tripOut(od(), nd())
-          || tripVoid(od(), nd())));
+        (request.resource.data.sent == true && resource.data.sent == false && request.resource.data.sentBy == request.resource.data.get('by', ''))
+        || (request.resource.data.sent == false && resource.data.sent == true && request.resource.data.sentBy == resource.data.sentBy
+          && (lead() || (resource.data.sentBy == request.resource.data.get('by', '') && request.time.toMillis() - resource.data.sentAt < 120000)))))
+        || ('k' in resource.data && (
+          (writer() && request.resource.data == resource.data)
+          || tripOut(resource.data, request.resource.data)
+          || tripVoid(resource.data, request.resource.data)));
       allow delete: if false;
     }
     match /kitchens/KITCHEN_PIN/fnseen/{sid} {
