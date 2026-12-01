@@ -57,6 +57,8 @@ const CLASSES = [
   'cln-station', 'cln-station-list', 'cln-station-hd', 'cln-station-rest', 'cln-own-clean', 'cln-line', 'cln-line-toggle', 'cln-line-name', 'cln-line-state', 'cln-line-cue', 'cln-line-body',
   // Night close (1 Dec 2026): the step's name, Finish, when the books were checked, Open a book, a refused row
   'nc-step', 'nc-next', 'nc-finish', 'nc-read', 'nc-more', 'nc-books', 'nc-lines', 'nc-done', 'cln-close', 'is-refused',
+  // Night close friction (1 Dec 2026): on a shared screen, who ticks go to, with Someone else
+  'cln-who',
   'dr-notebook', 'dr-book', 'dr-bookhead', 'dr-usual', 'dr-work', 'dr-spine', 'dr-people',
   'is-leaving', 'nb-offw', 'nb-fnoff', 'fn-next-off', 'nb-forfn', 'nb-tick-status', 'p-toast-chip',
   'fn-ahead', 'fn-ahead-b', 'fn-ahead-l', 'fn-ahead-t', 'fn-ahead-n', 'fn-ahead-p', 'fn-ahead-more', 'fn-ahead-hide', 'is-ahead',
