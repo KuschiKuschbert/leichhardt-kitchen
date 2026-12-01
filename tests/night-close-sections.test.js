@@ -76,6 +76,20 @@ async function step(p, i) {
     pack = await step(p, 0);
     ok(!/section link/.test(pack.label) && pack.rows === 'pd-grill-01', 'link safety: a station with its own numbered list is not held by another list (' + pack.label + ')');
     await p.context().close();
+
+    // the chef's grouped Cleaning view knows the fourth list, and says how often the floor job runs now
+    p = await L.open(b, '#/cleaning', { who: 'sam', clock, extra: programme() });
+    await L.waitFor(p, () => !!document.querySelector('.cln-work-groups [data-cln-group]'));
+    const chef = await p.evaluate(() => ({
+      groups: [...document.querySelectorAll('.cln-work-groups [data-cln-group]')].map(g => g.dataset.clnGroup).join(','),
+      fry: (document.querySelector('[data-cln-group="fry"]') || {}).textContent || '',
+      floor: (document.querySelector('[data-cln-group="floor"]') || {}).textContent || '',
+      hint: [...document.querySelectorAll('#main p.hint')].map(x => x.textContent).find(t => /^Pack down:/.test(t)) || ''
+    }));
+    ok(chef.groups === 'general,grill,fry,floor' && /Fryers, salads and dessert/.test(chef.fry), 'chef view: the fourth list is its own fold, not General cleaning (' + chef.groups + ')');
+    ok(/end of night/.test(chef.floor) && !/each service/.test(chef.floor), 'chef view: a once-a-night floor job does not say each service (' + chef.floor.trim().slice(0, 80) + ')');
+    ok(chef.hint === 'Pack down: Grill, Fryers, salads and dessert. Finish overhead shelves and frames before the final floor clean.', 'chef view: the Pack down line names the lists that are there (' + chef.hint + ')');
+    await p.context().close();
   } finally { await b.close(); }
   L.report(R);
 })().catch(error => { console.error(error); process.exit(1); });
