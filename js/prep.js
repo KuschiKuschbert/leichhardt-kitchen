@@ -1542,7 +1542,7 @@
     S.signFrom = '';
     setTimeout(dailyFlush, 3000);   // yesterday's counts, once someone is signed in (W writes as them)
     S.privacyLocked = false; S.unlocking = false; S.lockHasDraft = false; S.lockIdentity = ''; S.lockRecorder = ''; S.authed = true; S.tok = hash; S.pf1 = S.pf2 = ''; S.pinMsg = ''; S.pinStep = '';
-    lsSet('lk.prep.tok', ''); lsSet('lk.prep.seen', String(Date.now())); lsSet('lk.prep.day', dayNow()); lsSet('lk.prep.nightgap', ''); lastAct = Date.now(); startIdle();
+    lsSet('lk.prep.tok', ''); lsSet('lk.prep.seen', String(Date.now())); lsSet('lk.prep.day', dayNow()); ssSet('lk.prep.nightgap', ''); lastAct = Date.now(); startIdle();
     hereAdd(id);
     var pend = S.pending; S.pending = null; S.picking = false;
     // signed in on a shared device only to tick or add: no start of shift sheet (see noteMaybePop). Sign in from the
@@ -1772,11 +1772,14 @@
      guide and its four book visits only) it does not lock when left alone. The hold ends at Finish, when the close goes
      off, at midnight (the close's day takes no more work) and at 04:00 (dayExpired()). A gap of 10 minutes or more while
      it holds is kept (lk.prep.nightgap): the screen locks as soon as the hold ends, before anything else shows, so the
-     next person never gets the first cook's session on another page. Kept in this browser so a reload keeps it; it is
-     for this person and this device only. The server's session runs to 04:00 as before: nothing on the server changes. */
+     next person never gets the first cook's session on another page. Kept in this tab (sessionStorage), like the close's
+     own open state: a reload keeps it, a closed tab does not, so a tab opened again later locks as usual. It is for this
+     person and this device only. The server's session runs to 04:00 as before: nothing on the server changes. */
+  function ssGet(k) { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function ssSet(k, v) { try { if (v) sessionStorage.setItem(k, v); else sessionStorage.removeItem(k); } catch (e) {} }
   function nightHoldOn() {
     if (!shared() || !S.who) return false;
-    var h; try { h = JSON.parse(lsGet('lk.prep.nighthold') || 'null'); } catch (e) { h = null; }
+    var h; try { h = JSON.parse(ssGet('lk.prep.nighthold') || 'null'); } catch (e) { h = null; }
     if (!h || h.who !== S.who || h.uid !== S.uid || typeof h.until !== 'number' || now() >= h.until) return false;
     // while the book opens (a reload) the kept hold stands; once open, only a station close that is open holds
     if (!S.authed || !S.configFull || S.configState !== 'ok') return true;
@@ -1784,15 +1787,15 @@
   }
   function nightHold(until) {
     if (!shared() || !S.who || !S.authed || S.privacyLocked) until = 0;
-    if (until > now()) { var held = JSON.stringify({ who: S.who, uid: S.uid, until: until }); if (lsGet('lk.prep.nighthold') !== held) lsSet('lk.prep.nighthold', held); return; }
-    var was = !!lsGet('lk.prep.nighthold'); lsSet('lk.prep.nighthold', '');
+    if (until > now()) { var held = JSON.stringify({ who: S.who, uid: S.uid, until: until }); if (ssGet('lk.prep.nighthold') !== held) ssSet('lk.prep.nighthold', held); return; }
+    var was = !!ssGet('lk.prep.nighthold'); ssSet('lk.prep.nighthold', '');
     if (was && S.authed && !S.privacyLocked) checkUnlock();
   }
   function idleExpired() {
     if (!shared()) return false;
     var away = Date.now() - (+lsGet('lk.prep.seen') || lastAct);
-    if (nightHoldOn()) { if (away >= SHARED_MS) lsSet('lk.prep.nightgap', S.who); return false; }
-    return away >= SHARED_MS || !!S.who && lsGet('lk.prep.nightgap') === S.who;
+    if (nightHoldOn()) { if (away >= SHARED_MS) ssSet('lk.prep.nightgap', S.who); return false; }
+    return away >= SHARED_MS || !!S.who && ssGet('lk.prep.nightgap') === S.who;
   }
   /* a new kitchen day on a shared device: the person who signed in yesterday is not the person holding it today */
   function dayExpired() { return !!S.sessExp && S.sessExp <= now(); }
@@ -1800,7 +1803,7 @@
      person never finds it (docs/private-kitchen-access.md). */
   function privacyLock(reason) {
     if (S.privacyLocked || !S.who && !S.user) return;
-    lsSet('lk.prep.nighthold', ''); lsSet('lk.prep.nightgap', '');   // Night close's hold ends with the session (nightHoldOn())
+    ssSet('lk.prep.nighthold', ''); ssSet('lk.prep.nightgap', '');   // Night close's hold ends with the session (nightHoldOn())
     // A new session may resume the same recorder's local words after the preference is read again.
     if (uploadUI && uploadUI.draft) uploadUI.held = uploadDirty() && uploadUI.key === stableIdentity();
     uploadTrail = []; uploadTarget = null;

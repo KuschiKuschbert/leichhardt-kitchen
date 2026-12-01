@@ -30,7 +30,7 @@
       var lock = B.workLock && B.workLock();
       // The sign-in roster arrives before private settings on unlock. Keep the same recorder's draft hidden
       // until those settings can decide access; a confirmed disabled switch still clears a staff view.
-      if (recorder && (lock && lock.identity === recorder || C.identity() === recorder && !C.permissionsReady())) { if (!M.suspended) clearReads(); M.suspended = true; context = ''; closePicker(true, true); }
+      if (recorder && (lock && lock.identity === recorder || C.identity() === recorder && !C.permissionsReady())) { if (!M.suspended) clearReads(); M.suspended = true; M.askWho = ''; context = ''; closePicker(true, true); }
       else reset();
       return false;
     }

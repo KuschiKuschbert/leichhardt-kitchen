@@ -63,3 +63,11 @@ The same walk on the built branch, the click-test stand-in with the live jobs, o
 The Pack down list after the walk: every recorded job folded to one line, all 11 in view at 1920 (it ran off the screen after the second job before). Screenshots and numbers stay out of the repository (made-up people; the walk scripts are in the session's scratchpad).
 
 Checked in the click tests: the hold (40 minutes away, a reload, the close going off after a gap, Change cook, midnight, a second cook after a lock, a personal phone), one-tap ticks and Someone else on the Cleaning page and in the close, a refused and a held tick, the fold, Prep last and startable from the close time (and not before it), step order and add words. Not evidenced: the live section screens (after publishing), Large and Extra large text with the new line, a station left on the close past midnight on a real screen.
+
+## Code review (medium) and what was done
+
+- **A stored hold trusted on a reopened tab** (important): fixed. The hold and its gap now live in the tab (sessionStorage), like the close's own open state: a reload keeps them, a closed tab does not, so a tab opened again after a gap locks as usual (`tests/night-close-hold.test.js`).
+- **Someone else stayed on after a lock and the same cook's PIN**: fixed, it clears when the screen locks.
+- **The step was kept by its number**, so an update with the new order reopened the wrong step: fixed, kept by name.
+- **Lines started in the close before the night list is recognised** (important): left as it is, and said here. The book recognises tomorrow's list once 6 lines are written in one batch (`LK_LEARN`, unchanged). Until then lines written in the close count as today's open lines, and on a night with fewer than 6 lines in all they roll over as carried over, as early night-list lines always have. The live night list ran 10, 17, 13, 10 and 14 lines on the last nights with a list. Writing them as planned for tomorrow would need the admin-only plan-ahead path and its rules.
+- **Any line written after the close time shows on the Prep step** (important): left as it is, and said here. The owner sets the close time as the end of dinner; a dinner line added after it shows on the step for the cook to see before marking it.

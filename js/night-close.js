@@ -138,8 +138,8 @@
       savedTrip = null;
       scope = next;
       actor = c ? c.person : '';
-      step = Number(read(scope + '|' + actor + '|step')) || 0;
-      if (step < 0 || step > 4) step = 0;
+      // kept by name, so an update that changes the order (Prep last, 1 Dec 2026) reopens the same step
+      step = Math.max(0, keys.indexOf(read(scope + '|' + actor + '|stepk')));
       active = !!c && read(scope) === 'active';
       released = !!c && read(scope) === 'finished';
       previous = '';
@@ -391,7 +391,7 @@
         if (!affected) { checkedAt = T.now(); markError = null; }
         reviews = affected ? Object.assign({}, reviews, results[0]) : results[0];
         clean = results[1];
-        if (!affected && guide() && !read(scope + '|' + actor + '|step') && !busy()) {
+        if (!affected && guide() && !read(scope + '|' + actor + '|stepk') && !busy()) {
           var first = keys.findIndex(function (_, i) {
             return !done(i);
           });
@@ -399,7 +399,7 @@
             step = first;
             repaint();
           }
-          save(scope + '|' + actor + '|step', String(step));
+          save(scope + '|' + actor + '|stepk', keys[step]);
         }
         return true;
       })
@@ -701,7 +701,7 @@
       var idx = a === 'next' ? step + 1 : a === 'prev' ? step - 1 : Number(el.dataset.nightStep);
       if (!Number.isInteger(idx) || idx < 0 || idx > 4) return;
       step = idx;
-      save(scope + '|' + actor + '|step', String(step));
+      save(scope + '|' + actor + '|stepk', keys[step]);
       picker = false;
     }
     repaint();

@@ -19,7 +19,7 @@ async function switchKitchen(page, enabled) {
 async function openClose(browser, o) {
   const page = await L.open(browser, '#/', { ...station, ...o, extra: { [key]: (o && o.config) || config } });
   await L.waitFor(page, () => location.hash === '#/night-close' && LK_NIGHT.restricted() && !!document.querySelector('#night-guide [data-night-step]'));
-  await L.waitFor(page, () => !!localStorage.getItem('lk.prep.nighthold'));
+  await L.waitFor(page, () => !!sessionStorage.getItem('lk.prep.nighthold'));
   return page;
 }
 (async () => {
@@ -33,7 +33,7 @@ async function openClose(browser, o) {
     assert.equal(await page.locator('#pf1').count(), 0);
     await page.locator('[data-night-step="1"]').click();
     await L.waitFor(page, () => document.querySelector('[aria-current="step"]')?.dataset.nightStep === '1');
-    assert.equal(await page.evaluate(() => localStorage.getItem('lk.prep.nightgap')), 'ann', 'the gap is kept');
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('lk.prep.nightgap')), 'ann', 'the gap is kept');
     // the screen stays on the close: another page cannot open on Ann's session
     await page.evaluate(() => { location.hash = '#/settings'; });
     await L.waitFor(page, () => location.hash === '#/night-close');
@@ -41,22 +41,30 @@ async function openClose(browser, o) {
     await page.reload();
     await L.waitFor(page, () => location.hash === '#/night-close' && !!document.querySelector('#night-guide [data-night-step]') && LK_PREP.privateAccess());
     assert.equal(await locked(page), false, 'a reload during the close keeps it open');
+    // a closed tab opened again after the gap is a new start: it locks as usual (the hold lives in the tab, like the close)
+    await away(page, 40 * 60000);
+    const again = await page.context().newPage();
+    again.errors = []; again.on('pageerror', e => again.errors.push(String(e)));
+    await again.goto(page.url());
+    await L.waitFor(again, () => !!window.LK_PREP && !!LK_PREP.state.privacyLocked && !!document.querySelector('#pf1'), null, 10000);
+    assert.equal(await again.evaluate(() => LK_PREP.privateAccess()), false, 'a reopened tab after 40 minutes away locks');
+    await again.close();
     // the close goes off after the gap: the screen locks before anything else shows
     await switchKitchen(page, false);
     await L.waitFor(page, () => !!LK_PREP.state.privacyLocked && !!document.querySelector('#pf1'));
     assert.equal(await page.evaluate(() => LK_PREP.privateAccess()), false);
-    assert.equal(await page.evaluate(() => (localStorage.getItem('lk.prep.nighthold') || '') + '|' + (localStorage.getItem('lk.prep.nightgap') || '')), '|');
+    assert.equal(await page.evaluate(() => (sessionStorage.getItem('lk.prep.nighthold') || '') + '|' + (sessionStorage.getItem('lk.prep.nightgap') || '')), '|');
     // Ann's own PIN opens the screen again with no gap left behind
     await page.locator('#pf1').fill('2222');
     await L.waitFor(page, () => LK_PREP.kitchenAccess() && LK_PREP.state.who === 'ann' && !LK_PREP.state.privacyLocked, null, 10000);
-    assert.equal(await page.evaluate(() => localStorage.getItem('lk.prep.nightgap') || ''), '');
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('lk.prep.nightgap') || ''), '');
     await page.context().close();
 
     // 2. No gap: the close ends with someone at the screen, it stays signed in, and the usual 10 minutes apply again
     page = await openClose(browser);
     await away(page, 3 * 60000);
     await switchKitchen(page, false);
-    await L.waitFor(page, () => !localStorage.getItem('lk.prep.nighthold') && !LK_NIGHT.restricted());
+    await L.waitFor(page, () => !sessionStorage.getItem('lk.prep.nighthold') && !LK_NIGHT.restricted());
     assert.equal(await locked(page), false, 'no gap, no lock when the hold ends');
     await away(page, 11 * 60000);
     await L.waitFor(page, () => !!LK_PREP.state.privacyLocked, null, 5000);
@@ -66,7 +74,7 @@ async function openClose(browser, o) {
     page = await openClose(browser);
     await page.locator('[data-night-action="lock"]').first().click();
     await L.waitFor(page, () => !!LK_PREP.state.privacyLocked && !document.querySelector('#night-guide'));
-    assert.equal(await page.evaluate(() => localStorage.getItem('lk.prep.nighthold') || ''), '');
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('lk.prep.nighthold') || ''), '');
     await page.context().close();
 
     // 4. Midnight ends the hold: a screen left alone across it locks; the close's day takes no more work
@@ -101,7 +109,7 @@ async function openClose(browser, o) {
     // 5. A personal phone has no idle lock and never holds
     page = await L.open(browser, '#/', { who: 'ann', deviceMode: 'personal', init: pick, extra: { [key]: config } });
     await L.waitFor(page, () => LK_PREP.kitchenAccess() && !!document.querySelector('#night-cue, #night-guide'));
-    assert.equal(await page.evaluate(() => localStorage.getItem('lk.prep.nighthold') || ''), '');
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('lk.prep.nighthold') || ''), '');
     await page.context().close();
   } finally {
     await browser.close();
