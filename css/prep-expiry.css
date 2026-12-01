@@ -48,7 +48,11 @@
 .px-repeat input { width: 1.15rem; height: 1.15rem; flex: none; }
 .px-sheet { box-sizing: border-box; width: min(34rem,calc(100% - 1rem)); max-height: min(90dvh,46rem); overflow: auto;
   padding: 1rem; margin: auto; border: 1px solid var(--edge); border-radius: var(--r-act); color: var(--ink); background: var(--paper); font-family: inherit; }
-.px-sheet::backdrop { background: rgb(24 20 17 / 55%); }
+/* Opened, it is the book's shared sheet (.ux-modal, js/controls.js): a bottom sheet with a grip on a phone, centred from
+   768 px, the shared shade. These keep its inside in line with the shared header. */
+.ux-modal.px-sheet { padding: 0 18px calc(18px + env(safe-area-inset-bottom, 0px)); }
+.ux-modal.px-sheet .ux-modal-head { margin: 0 -18px 14px; }
+.ux-modal.px-sheet > .ux-modal-grip { margin: 0 -18px; }
 .px-sheet header, .px-foot { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
 .px-sheet h2 { margin: 0; font: 700 1.65rem/1.12 var(--display); }
 .px-close { background: transparent; border: 0; color: var(--ink); min-width: 44px; min-height: 44px; cursor: pointer; font-size: 1.5rem; }
