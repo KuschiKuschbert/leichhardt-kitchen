@@ -148,7 +148,7 @@ All seven agreed the designs differ structurally, and that blending all three is
 | C | 7 s auto turn | Reject | Flighty (no unasked movement) | Too quick from the bench and for second-language readers |
 | C | Chef hat menu row | Take | | 2 taps to open it again |
 | New starter | Head chef's note in plain type, signature in hand script | Take | Headspace | Script is the hardest thing to read |
-| Screen designer | "Counted since" at full opacity, 16 px | Take | | Was 3.5 to 4.1:1 with opacity; now 13.5:1 on charcoal |
+| Screen designer | "Counted since" at full opacity, 16 px | Take | | Was 3.5 to 4.1:1 with opacity; now 4.76:1 on `#C2451A`, 5.27 on `#B83F15`, 7.27 on `#1E5E3D` (computed). The white focus ring in the mix is unmeasured (A's measured 1.43:1) |
 
 ## Recommendation: the mix (`previews/mix.html`)
 
@@ -157,7 +157,7 @@ All seven agreed the designs differ structurally, and that blending all three is
 Review status: a lead synthesis of parts the seven reviewers took from A and C. The combined preview was measured but not re-scored by the council.
 
 - **Starts by itself** when the sign-in lands on Home with nothing waiting: the first sign-in of the kitchen day, no unsent work, no list it is returning to, and on 31 December and 1 January after the New Year show has ended.
-- **Otherwise held back:** a paper offer at the top of Home, **Your season is ready. A thank you from the kitchen. About a minute.** with **Open** (`?start=offer`). It is 82 px at 390 (Your day ends at 398 px, 306 px without it). It stays until opened or until that kitchen day ends; then only the chef hat row remains.
+- **Otherwise held back:** a paper offer at the top of Home, **Your season is ready. A thank you from the kitchen. About a minute.** with **Open** (`?start=offer`). It is 82 px at 390 (Your day ends at 398 px, 306 px without it). It stays until opened or until that kitchen day ends. Holding it back does not count as shown: the next calm sign-in in the window plays the story. "Shown" is written only when the story starts (Skip or Back to the book still counts); the offer appearing does not. Proposed for the head chef: on 31 December and 1 January the offer only, so the story and the New Year show never play back to back.
 - **Moving on:** Next and Back buttons in words, tap the sides or swipe; no auto turn. "1 of 7" counts the panels after the cover.
 - **Skip** in words, waits 600 ms after opening so a PIN tap cannot land on it. Skip counts as the one showing.
 - **Saved:** **Your season, until 7 May** in the chef hat menu, 2 taps, on a shared screen or a personal device.
@@ -180,7 +180,7 @@ Why it beats the alternatives: it keeps the head chef's one live showing and the
 
 1. **Last button unreachable (A).** Reproduced; fixed in the mix and checked.
 2. **Double taps, timers after close, hidden tab.** Reproduced in A and C; fixed in the mix (one timer list, cleared on close and on a hidden tab, 350 ms between moves) and checked except the hidden tab.
-3. **Shared screen at 18:30 on 2 January; "shown" on the wrong device.** Risk, not evidenced. Repair: store "shown" with the person in a create-only `recapSeen/<season>_<staffId>` record, own read only, written when the showing starts (keeper; not on `recap/{staffId}`, which the script rewrites). No answer or a cached answer plays nothing. Hold the story back while a sign-in keeps its page or work is unsent. Emulator and click tests before release.
+3. **Shared screen at 18:30 on 2 January; "shown" on the wrong device.** Risk, not evidenced. Repair: store "shown" with the person in a create-only `recapSeen/<season>_<staffId>` record, own read only, written when the showing starts (keeper; not on `recap/{staffId}`, which the script rewrites). No answer or a cached answer plays nothing. Hold the story back while a sign-in keeps its page or work is unsent; a held-back person is not marked shown and gets the story at the next calm sign-in. Emulator and click tests before release.
 4. **New Year show hand-off.** Risk. The story plays only after the show ends; the show waits for the story's timer list to be empty. A click test on the test clock.
 5. **Layering.** The real overlay goes through `sheetBusy()` and `sheetNext()` and sits below pings and the function pop-up (keeper), never at its own z-index.
 6. **Processor.** A at 390 with the processor slowed 4 times used 386 to 706 ms of main thread a second against the New Year show's 270 to 300 (keeper, headless, overstated). The real build caps particles lower on a phone and measures again.
