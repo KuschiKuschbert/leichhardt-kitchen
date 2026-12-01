@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shift PIN options</title>
+<!-- A preview only, never loaded by the book. ?d=A|B|C&s=lock|chef|new|setting -->
+<style>
+:root { --paper: #faf8f3; --card: #fbf7ee; --ink: #1d1b19; --soft: #55504a; --line: #2b2925; --bar: #2b2925; --brand: #c2410c; --sage: #e7efe6; --sage-ink: #2f4a33; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.4 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+.top { background: var(--bar); color: #fff; height: 64px; display: flex; align-items: center; padding: 0 16px; gap: 14px; border-bottom: 4px solid #d6d2ca; }
+.top b { font-size: 20px; } .top small { color: #f08a4b; font-size: 11px; letter-spacing: .12em; display: block; }
+.wrap { padding: 16px; }
+.card { background: var(--card); border: 1.5px solid var(--line); border-radius: 10px; padding: 18px; max-width: 440px; }
+h1 { font-size: 26px; margin: 0 0 6px; } .sub { color: var(--soft); font-size: 14px; margin: 0 0 16px; }
+.lbl { font-size: 12px; letter-spacing: .1em; font-weight: 700; color: var(--soft); margin: 14px 0 8px; text-transform: uppercase; }
+.names { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+.nm { min-height: 56px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; font-family: inherit; font-weight: 700; font-size: 18px; line-height: 1.2; padding: 8px 12px; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.nm .tag { font-size: 12px; font-weight: 700; border: 1px solid var(--soft); border-radius: 999px; padding: 2px 8px; color: var(--soft); }
+.big { width: 100%; min-height: 72px; font-size: 22px; background: var(--brand); color: #fff; border: 0; border-radius: 12px; font-weight: 700; text-align: left; padding: 0 18px; }
+.big span { display: block; font-size: 13px; font-weight: 500; opacity: .9; }
+.pin { display: flex; gap: 10px; margin: 6px 0 12px; } .pin i { width: 54px; height: 64px; border: 1.5px solid var(--line); border-radius: 8px; background: #fff; display: block; }
+.pin i:first-child { border-color: var(--brand); background: #fff1e8; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.btn { min-height: 48px; border: 1.5px solid var(--line); background: #fff; border-radius: 8px; padding: 0 16px; font-family: inherit; font-weight: 700; font-size: 16px; }
+.btn.o { background: var(--brand); color: #fff; border-color: var(--brand); }
+.quiet { color: var(--soft); font-size: 14px; }
+.who { font-size: 13px; color: var(--soft); margin-top: 14px; border-top: 1px dashed #bbb; padding-top: 10px; }
+/* C: the roster board */
+.board { max-width: none; }
+.cols { display: grid; gap: 18px; }
+.nm.tile { min-height: 84px; font-size: 26px; }
+@media (min-width: 900px) { .cols { grid-template-columns: 2fr 1fr; } .board .names.shift { grid-template-columns: repeat(3, 1fr); } .card { padding: 24px; } }
+@media (min-width: 1500px) { .card:not(.board) { max-width: 560px; } .card:not(.board) .nm { min-height: 68px; font-size: 22px; } }
+.set { max-width: 720px; } .set .line { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid #ddd; padding: 12px 0; }
+.set select { min-height: 44px; font-family: inherit; font-weight: 700; font-size: 16px; padding: 0 10px; }
+.crumb { font-size: 13px; color: var(--soft); margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<div class="top"><span>&#8249;</span><div><small>LEICHHARDT HOTEL KITCHEN</small><b>Kitchen Book</b></div></div>
+<div class="wrap" id="v"></div>
+<script>
+var q = new URLSearchParams(location.search), d = q.get('d') || 'A', s = q.get('s') || 'lock';
+var shift = [['Sam', 0], ['Ann', 0], ['Bo', 1], ['Priya', 0]], rest = ['Jo', 'Kai', 'Lee', 'Mia'];
+if (s === 'new') shift = [];
+function nm(n, chef, cls) { return '<button class="nm ' + (cls || '') + '">' + n + (chef ? '<span class="tag">PIN</span>' : '') + '</button>'; }
+var H = '';
+if (s === 'setting') {
+  H = '<div class="card set"><div class="crumb">Admin &rsaquo; Venue &rsaquo; Service and closing</div><h1>Shift change</h1>' +
+    '<p class="sub">On a shared kitchen screen, a cook types their PIN once a shift. After that they tap their name. Chefs always type their PIN.</p>' +
+    '<div class="line"><span><b>Day shift</b><br><span class="quiet">From 04:00. Fixed: the book\'s new day.</span></span><b>04:00</b></div>' +
+    '<div class="line"><span><b>Night shift</b><br><span class="quiet">From this time everyone types their PIN once more.</span></span><select><option>15:00</option><option>15:30</option><option selected>16:00</option><option>16:30</option><option>17:00</option></select></div>' +
+    '<div class="row"><button class="btn o">Save shift change</button></div></div>';
+} else if (d === 'A') {
+  // A: today's lock card, names first. Inline list, PIN tag on chef chips, the window in the subline.
+  if (s === 'chef') H = '<div class="card"><h1>Bo, enter your PIN</h1><p class="sub">Chefs type their PIN every time.</p><div class="lbl">PIN</div><div class="pin"><i></i><i></i><i></i><i></i></div><div class="row"><button class="btn">Back to names</button></div></div>';
+  else H = '<div class="card"><h1>' + (shift.length ? 'Tap your name' : 'New shift') + '</h1>' +
+    '<p class="sub">' + (shift.length ? 'Your name opens the book on this screen until 16:00. Chefs type their PIN.' : 'From 16:00 everyone types their PIN once. Then your name is enough until 04:00.') + '</p>' +
+    (shift.length ? '<div class="lbl">On this shift</div><div class="names">' + shift.map(function (x) { return nm(x[0], x[1]); }).join('') + '</div>' : '') +
+    '<div class="row"><button class="btn' + (shift.length ? '' : ' o') + '">' + (shift.length ? 'Not on the list' : 'Pick your name') + '</button></div></div>';
+} else if (d === 'B') {
+  // B: the last person is one big button, everyone else on the shift under it, chefs in their own group, PIN boxes always below.
+  var cooks = shift.filter(function (x) { return !x[1]; }), chefs = shift.filter(function (x) { return x[1]; });
+  if (s === 'chef') H = '<div class="card"><h1>Bo, enter your PIN</h1><p class="sub">Chefs type their PIN every time.</p><div class="pin"><i></i><i></i><i></i><i></i></div><div class="row"><button class="btn">Not me</button></div></div>';
+  else H = '<div class="card">' + (cooks.length ? '<button class="big">Back in as ' + cooks[0][0] + '<span>Until 16:00 on this screen. No PIN.</span></button>' +
+    (cooks.length > 1 ? '<div class="lbl">Also on this shift</div><div class="names">' + cooks.slice(1).map(function (x) { return nm(x[0]); }).join('') + '</div>' : '') +
+    (chefs.length ? '<div class="lbl">Chefs type their PIN</div><div class="names">' + chefs.map(function (x) { return nm(x[0]); }).join('') + '</div>' : '')
+    : '<h1>New shift from 16:00</h1><p class="sub">Type your PIN once. Then your name is enough until 04:00.</p>') +
+    '<div class="lbl">Someone else? Pick your name, then your PIN</div><div class="row"><button class="btn">Who are you?</button></div></div>';
+} else {
+  // C: a roster board across the screen. Every name is a big tile; this shift's tiles open at once, the rest ask for a PIN.
+  var tiles = shift.map(function (x) { return nm(x[0], x[1], 'tile'); }).join('');
+  if (s === 'chef') H = '<div class="card board"><h1>Bo, enter your PIN</h1><p class="sub">Chefs type their PIN every time.</p><div class="pin"><i></i><i></i><i></i><i></i></div><div class="row"><button class="btn">Back to the board</button></div></div>';
+  else H = '<div class="card board"><h1>Who\'s on?</h1><p class="sub">' + (shift.length ? 'This shift runs to 16:00. Tap your name.' : 'New shift from 16:00. Tap your name and type your PIN once.') + '</p><div class="cols">' +
+    '<div><div class="lbl">This shift, no PIN</div>' + (shift.length ? '<div class="names shift">' + tiles + '</div>' : '<p class="quiet">Nobody yet this shift.</p>') + '</div>' +
+    '<div><div class="lbl">Everyone else, PIN</div><div class="names">' + rest.map(function (x) { return nm(x); }).join('') + '</div></div></div></div>';
+}
+document.getElementById('v').innerHTML = H;
+</script>
+</body>
+</html>
