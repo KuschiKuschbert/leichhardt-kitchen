@@ -46,12 +46,12 @@ function run(taskId, kind, status) {
       ok(measure.fits && measure.target >= 44, width + 'px: guide and assigned row fit, details target ' + measure.target + 'px, row above fold ' + measure.visible);
     }
     ok(await p.locator('.cln-row[data-id="pd-grill-01"]').count() === 1 && await p.locator('.cln-row').count() === 1, 'Pack down follows the linked section id and excludes shared jobs');
-    ok(await p.locator('[data-night-book]').getByText('Unable to complete', {exact:false}).first().isVisible() && await p.locator('[data-night-step="0"] small').textContent() === 'Open', 'Blocked jobs hold the step open');
+    ok(await p.locator('[data-night-book]').getByText('Unable to complete', {exact:false}).first().isVisible() && await p.locator('[data-night-step="0"] small').textContent() === 'Unable to complete', 'Blocked jobs hold the step open, and its tab says why');
     const recordKey = key('cleaningDone/' + day + '_pd-grill-01__close');
     await p.evaluate(({recordKey, value}) => __fake.write(recordKey, value), { recordKey, value: run('pd-grill-01', 'close', 'awaiting') });
     await p.click('[data-night-action="refresh"]');
     await L.waitFor(p, () => /Awaiting Pass check/.test(document.querySelector('[data-night-book]')?.textContent));
-    ok(await p.locator('[data-night-step="0"] small').textContent() === 'Open', 'Recheck updates the mounted job and step together when another cook changes its status');
+    ok(await p.locator('[data-night-step="0"] small').textContent() === 'Pass check', 'Check again updates the mounted job and the step\'s words together when another cook changes its status');
     await p.click('[data-night-step="1"]');
     const quick = p.locator('[data-cln="flow-quick"][data-id="sc-grill-01"]');
     await quick.click();
@@ -61,12 +61,12 @@ function run(taskId, kind, status) {
     await p.evaluate(() => { __fake.mode = 'hold'; });
     await p.click('[data-cln-person="ann"]');
     await L.waitFor(p, () => document.querySelector('.cln-row.is-pending'));
-    ok(await p.locator('[data-night-step="1"] small').textContent() === 'Open' && /Not sent/.test(await p.locator('[data-night-book]').innerText()), 'An attributed shared tick stays incomplete while sending');
+    ok(await p.locator('[data-night-step="1"] small').textContent() === 'Not sent' && /Not sent/.test(await p.locator('[data-night-book]').innerText()), 'An attributed shared tick stays incomplete while sending');
     await p.evaluate(() => { __fake.mode = 'ok'; __fake.release(); });
     await L.waitFor(p, () => !LK_PREP.unsent() && !document.querySelector('#cln-worker-sheet') &&
       Object.values(__fake.dump()).some(r => r.task === 'sc-grill-01' && r.done));
-    await L.waitFor(p, () => document.querySelector('[data-night-step="1"] small')?.textContent === 'Checked');
-    ok(await p.locator('[data-night-step="0"] small').textContent() === 'Open', 'Only the acknowledged Cleaning step advances');
+    await L.waitFor(p, () => document.querySelector('[data-night-step="1"] small')?.textContent === 'Done');
+    ok(await p.locator('[data-night-step="0"] small').textContent() === 'Pass check', 'Only the acknowledged Cleaning step advances');
     await p.click('[data-night-action="books"]');
     await p.click('[data-night-action="book"][data-book="cleaning"]');
     await p.click('[data-cln="tick"][data-id="shared-bench"]');

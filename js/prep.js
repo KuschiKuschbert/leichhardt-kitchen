@@ -2981,7 +2981,7 @@
     var formDay = book === 'prep' ? S.date : book === 'waste' ? S.wDate : S.ordDate;
     if (nightBookReady(trip) && formDay === trip.date && (section === undefined || secNow(section) === trip.name)) return true;
     toast('This entry belongs to ' + trip.name + ' for ' + dayAbbr(trip.day) + ' dinner. ' +
-      (nightBookTrip === trip ? 'Return to pack down to check its date and section.' : 'Clear the item to start a new entry.'));
+      (nightBookTrip === trip ? 'Go back to Night close to check its date and section.' : 'Clear the item to start a new entry.'));
     return false;
   }
   function nightBookLabel(book) {

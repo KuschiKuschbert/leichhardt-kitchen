@@ -70,7 +70,7 @@ async function reportData(p) {
   // 25 Nov 2026, cleaning (new): a cook opening Cleaning with all three lists loaded measured 81: the 72 task documents,
   // 1 for today's completions and 8 rule lookups. It was 60 with the general list and Pack down alone, so the section
   // jobs add 21 reads per open per device. The budget of 90 leaves room for 9 tasks a chef types in.
-  const BUDGET = { first: 960, firstSum: 580, firstDig: 240, reload: 110, admin: 1300, adminDig: 440, adminSamePage: 60, admin2: 400, proof: 260, fnManage: 140, cleaning: 90 };
+  const BUDGET = { first: 960, firstSum: 580, firstDig: 240, reload: 110, admin: 1300, adminDig: 440, adminSamePage: 60, admin2: 400, proof: 260, fnManage: 140, cleaning: 90, nightCheck: 120 };
   const show = !!process.env.RB_SHOW;
 
   // a staff phone opens the prep list for the first time today, then goes to orders, wastage and transfers
@@ -226,9 +226,30 @@ async function reportData(p) {
   ok(p.errors.length === 0, 'cleaning open: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 
+  // Night close (1 Dec 2026, the council's mix): Check again on a shared Grill screen reads the review marks, tonight's
+  // Wastage, Prep and Orders lists for the section and the day's cleaning range: the guide's old Recheck, unchanged. The
+  // list's own Refresh (the cleaning range only) is gone from the guide. Counted from the guide already open: measured 112
+  // (the 72 task documents, 28 rule lookups, 7 prep, 2 orders, 1 waste, the review marks and the day's records).
+  const cfgKey = fsKey(['config', 'main']), withClose = Object.assign({}, withClean);
+  withClose[cfgKey] = Object.assign({}, (withClean[cfgKey] || L.seed()[cfgKey]), { kitSecs: [{ id: 'grill', name: 'Grill' }], nightCloseTime: '13:30' });
+  p = await measure(b, '#/', { who: 'ann', deviceMode: 'shared', profile: { v: 2, mode: 'shared', ownerId: '', sec: 'grill' }, extra: withClose,
+    init: () => localStorage.setItem('lk.sec.ann', JSON.stringify({ d: new Date(Date.now() + 36000000).toISOString().slice(0, 10), sec: 'grill', name: 'Grill', self: true, at: Date.now() })) }, 2000);
+  await L.waitFor(p, () => location.hash === '#/night-close' && !!document.querySelector('[data-night-action="refresh"]') && !/Checking/.test(document.querySelector('[data-night-status]').textContent));
+  await L.settle(p, 800);
+  await unbill(p);
+  await p.click('[data-night-action="refresh"]');
+  await L.waitFor(p, () => !/Checking/.test(document.querySelector('[data-night-status]').textContent) && !/Checking/.test(document.querySelector('[data-night-when]').textContent));
+  await L.settle(p, 800);
+  bl = await billed(p);
+  const nightCheck = sum(bl);
+  if (show) console.log('night close check again: ' + nightCheck + ' (' + top(bl) + ')');
+  ok(p.errors.length === 0, 'night close check again: no page errors ' + p.errors.join(' | '));
+  await p.context().close();
+
   {
     ok(proof <= BUDGET.proof, 'admin panel opened on the Proofreader with the day digests: ' + proof + ' reads (budget ' + BUDGET.proof + ')');
     ok(fnManage <= BUDGET.fnManage, 'Manage functions with 12 bookings ahead: ' + fnManage + ' reads (budget ' + BUDGET.fnManage + ')');
+    ok(nightCheck <= BUDGET.nightCheck, 'Night close Check again on a Grill screen with 72 tasks loaded: ' + nightCheck + ' reads (budget ' + BUDGET.nightCheck + ')');
     ok(cleaning <= BUDGET.cleaning, 'Cleaning opened by a cook with 72 tasks loaded: ' + cleaning + ' reads (budget ' + BUDGET.cleaning + ')');
     ok(first <= BUDGET.first, 'staff first open today: ' + first + ' reads (budget ' + BUDGET.first + ')');
     ok(firstSum <= BUDGET.firstSum, 'staff first open today with the nightly summaries: ' + firstSum + ' reads (budget ' + BUDGET.firstSum + ')');
