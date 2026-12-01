@@ -451,8 +451,9 @@
       '<p class="hint">Only compatible confirmed units or a verified pack conversion can produce a top-up.</p>' + (match ? '<p class="hint">Matched by the exact item name or an explicit alias. Check the staff order list before deciding the quantity.</p>' : '') + '</div></details>' +
       '<div class="su-par"><span class="su-mobile-label">Par</span><b>' + esc(currentPar(i)) + '</b><small>' + esc(i.parUnit || 'To confirm') + '</small></div>' + lastOrderHTML(found, h) +
       '<label class="su-qty"><span class="su-mobile-label">To order</span>' + stepper(i, d, qtyInput) + '<small class="hint">' + esc(orderUnitHint(i, d)) + '</small>' + entryError('qty', i) + '</label>' +
-      '<div class="su-count"><label class="su-onhand"><span>On hand' + (stockUnit ? ' (' + esc(stockUnit) + ')' : String(d.stock[i.id] || '').trim() ? ' (unit not set)' : '') + '</span><input class="search" data-sf="stock" data-i="' + esc(i.id) + '" aria-label="Stock count: ' + esc(i.name) + '" placeholder="e.g. 4" value="' + esc(d.stock[i.id] || '') + '" maxlength="40"' + validationAttrs('stock', i.id) + '></label>' +
-      (top ? '<button type="button" class="su-use" data-su="apply" data-i="' + esc(i.id) + '" title="' + esc(top.reason) + '" aria-label="Use top-up ' + esc(quantityText(top)) + ' for ' + esc(i.name) + '">Top up ' + esc(quantityText(top)) + ' · Use</button>' : '') + entryError('stock', i) + '</div>' + salesRowHTML(i, d) + '</div>';
+      /* The sales suggestion sits straight under To order, before On hand (head chef, 1 Dec 2026). */
+      salesRowHTML(i, d) + '<div class="su-count"><label class="su-onhand"><span>On hand' + (stockUnit ? ' (' + esc(stockUnit) + ')' : String(d.stock[i.id] || '').trim() ? ' (unit not set)' : '') + '</span><input class="search" data-sf="stock" data-i="' + esc(i.id) + '" aria-label="Stock count: ' + esc(i.name) + '" placeholder="e.g. 4" value="' + esc(d.stock[i.id] || '') + '" maxlength="40"' + validationAttrs('stock', i.id) + '></label>' +
+      (top ? '<button type="button" class="su-use" data-su="apply" data-i="' + esc(i.id) + '" title="' + esc(top.reason) + '" aria-label="Use top-up ' + esc(quantityText(top)) + ' for ' + esc(i.name) + '">Top up ' + esc(quantityText(top)) + ' · Use</button>' : '') + entryError('stock', i) + '</div>' + salesPlanHTML(i) + '</div>';
   }
   function suggestionsHTML() {
     var d = draft(), suggestions = items().map(function (i) { var p = C.suggestQuantity(i, latest(), d.stock[i.id] || '', fieldUnit('stock', i, d)); return p ? { item: i, pick: p } : null; }).filter(function (s) { return s && !d.dismissed[s.item.id] && !String(d.qty[s.item.id] || '').trim(); });
@@ -540,14 +541,21 @@
     if (M.filter === 'low') return low(i, d);
     if (M.filter === 'asked') { var a = askedIds(); return !a || a.indexOf(i.id) >= 0; }
     if (M.filter === 'inorder') return !!String(d.qty[i.id] || '').trim();
+    // no report, or none for this supplier: show everything while the chip below drops the filter
+    if (M.filter === 'sales') { var s = salesIds(); return !s || !s.length || s.indexOf(i.id) >= 0; }
     return true;
   }
   function filterChips(d) {
-    var all = items(), asked = askedIds(), count = function (f) { return all.filter(f).length; };
+    var all = items(), asked = askedIds(), sold = salesIds(), count = function (f) { return all.filter(f).length; };
+    /* With sales (council, A chosen by the head chef 1 Dec 2026): only the items the weekly sales report suggests an
+       amount for. After In this order, so a phone keeps that chip in the first view, and only when it narrows the list. */
+    var sales = !!(sold && sold.length && sold.length < all.length);
     var chips = [['', 'All', all.length], ['low', 'Below par', count(function (i) { return low(i, d); })]]
       .concat(asked ? [['asked', 'Asked for', count(function (i) { return asked.indexOf(i.id) >= 0; })]] : [])
-      .concat([['inorder', 'In this order', count(function (i) { return !!String(d.qty[i.id] || '').trim(); })]]);
+      .concat([['inorder', 'In this order', count(function (i) { return !!String(d.qty[i.id] || '').trim(); })]])
+      .concat(sales ? [['sales', 'With sales', sold.length]] : []);
     if (M.filter === 'asked' && !asked) M.filter = '';
+    if (M.filter === 'sales' && !sales) M.filter = '';
     // Staff requests are one query on a tap (B().requests()): the chip reads them, then becomes Asked for
     var ask = asked ? '' : M.requestsBusy ? '<button type="button" class="chip" disabled aria-busy="true">Reading staff requests...</button>' :
       M.requestsError ? '<button type="button" class="chip" data-su="requests-retry" title="' + esc(M.requestsError) + '">Staff requests: try again</button>' : '<button type="button" class="chip" data-su="requests">Staff requests</button>';
@@ -570,9 +578,21 @@
      open Suggestions panel still draw the whole sheet. */
   function rowEl(id) { return M.root ? Array.prototype.filter.call(M.root.querySelectorAll('.su-row'), function (r) { return r.getAttribute('data-item') === id; })[0] : null; }
   function swap(el, html) { var t = document.createElement('div'); t.innerHTML = html; var n = t.firstElementChild; if (el && n) el.parentNode.replaceChild(n, el); return n; }
+  /* On a phone the filter chips scroll sideways. A pressed chip further along (With sales) is scrolled into view after
+     each redraw, so the list is never filtered without a readable sign. Sideways only: the page does not move. */
+  function keepChipInView() {
+    var row = M.root && M.root.querySelector('.su-filters'), chip = row && row.querySelector('[data-su="filter"][aria-pressed="true"]');
+    if (!chip || row.scrollWidth <= row.clientWidth) return;
+    var r = row.getBoundingClientRect(), c = chip.getBoundingClientRect(), edge = r.left + r.width * 0.86;   // the row fades from 86 %
+    if (c.right > edge) row.scrollLeft += c.right - edge;
+    else if (c.left < r.left) row.scrollLeft -= r.left - c.left;
+  }
   function refreshCounts() {
-    var d = draft(), n = Object.keys(d.qty).filter(function (k) { return String(d.qty[k]).trim(); }).length;
+    var d = draft(), n = Object.keys(d.qty).filter(function (k) { return String(d.qty[k]).trim(); }).length, f = M.filter;
     var chips = M.root.querySelector('.su-filters'); if (chips) swap(chips, filterChips(d));
+    // A chip that dropped its own filter (the sales report reading again, or gone) shows every item again, list included
+    if (M.filter !== f) { draw(); return; }
+    keepChipInView();
     var count = M.root.querySelector('.su-order-actions > .hint'); if (count) count.textContent = itemCount(n) + ' in this supplier draft';
     var rb = M.root.querySelector('[data-su="review"]'); if (rb) rb.disabled = !n;
   }
@@ -676,6 +696,19 @@
   function salesSuggestion(sid, iid) {
     var current = salesResults();
     return current ? current.result.suggestions.get(salesCore().itemKey(sid, iid)) || null : null;
+  }
+  /* The active items of this supplier that have a sales suggestion, or null with no report. Worked out once per result,
+     from the suggestions already calculated: no read, no listener. */
+  function salesIds() {
+    var r = salesResults(); if (!r) return null;
+    r.ids = r.ids || {};
+    if (!r.ids[M.sid]) {
+      var live = {}, prefix = M.sid + ':', ids = [];
+      items().forEach(function (i) { live[i.id] = true; });
+      r.result.suggestions.forEach(function (v, k) { if (k.indexOf(prefix) === 0 && live[k.slice(prefix.length)]) ids.push(k.slice(prefix.length)); });
+      r.ids[M.sid] = ids;
+    }
+    return r.ids[M.sid];
   }
   function salesDate(date) { return window.LK_CUT ? window.LK_CUT.dateText(date) : date; }
   function salesPeriod(report) {
@@ -934,24 +967,26 @@
     var links = sale.opened && summary ? salesLinksHTML(summary) : summary ? '<div id="su-sales-links" hidden></div>' : '';
     return status || editor || sale.opened && summary ? '<section class="su-sales" aria-label="Weekly sales report">' + status + editor + links + '</section>' : links;
   }
+  // The trial's plan row stays after On hand; the suggestion itself is drawn by salesRowHTML, under To order.
+  function salesPlanHTML(i) { return M.sales.planner ? M.sales.planner.row(i) : ''; }
   function salesRowHTML(i, d) {
     var suggestion = salesSuggestion(M.sid, i.id);
-    var planning = M.sales.planner ? M.sales.planner.row(i) : '';
-    if (!suggestion) return planning;
+    if (!suggestion) return '';
     var sale = M.sales, id = salesCore().itemKey(M.sid, i.id), attrs = ' data-i="' + esc(i.id) + '"';
     var open = sale.details === id, saved = String(d.qty[i.id] || '').trim(), swap = sale.replace;
     var confirm = swap && !swap.trial && swap.id === id && swap.saved === saved && swap.qty === suggestion.qty;
     var current = saved && C.parseQuantity(saved, fieldUnit('qty', i, d));
     var currentText = current ? current.amount + (current.unit ? ' ' + current.unit : '') : saved;
-    return '<div class="su-sales-row">' +
+    return '<div class="su-sales-row su-sales-sug">' +
+      // the stock words on the closed line, in ink, not inside the sums: a weekly figure, before what is on hand (council)
       smallButton('sales-calc', 'Sales suggests ' + esc(suggestion.qty) + ' <small class="su-sales-week">Week to ' +
-        esc(salesDate(sale.data.report.end)) + '</small>', attrs + ' aria-expanded="' + open + '"') +
+        esc(salesDate(sale.data.report.end)) + '. On hand not taken off.</small>', attrs + ' aria-expanded="' + open + '"') +
       button('sales-use', 'Use in draft', attrs + ' aria-label="Use in draft for ' + esc(i.name) + '"') +
       (open ? '<p class="hint su-sales-explain">' + esc(suggestion.reason) + ' Sales for ' +
         esc(salesPeriod(sale.data.report)) + '. Check what you have before ordering.</p>' : '') +
       (confirm ? '<div class="su-confirm su-sales-replace"><p>Replace your draft amount for ' + esc(i.name) + '?</p><div class="btn-row">' +
         button('sales-keep', 'Keep ' + esc(currentText), attrs) +
-        button('sales-replace', 'Replace with ' + esc(suggestion.qty), attrs, true) + '</div></div>' : '') + '</div>' + planning;
+        button('sales-replace', 'Replace with ' + esc(suggestion.qty), attrs, true) + '</div></div>' : '') + '</div>';
   }
   function saveSalesChange(baseV, report, links, note, kind, days) {
     var sale = M.sales, g = generation, key = ctx(), prior = sale.data;
@@ -1243,6 +1278,7 @@
       }
     }
     if (historyFocus) { var title = M.root.querySelector('#su-history-title'); if (title) title.focus({ preventScroll: true }); }
+    keepChipInView();
     if (uploadTarget && (M.focusUpload || keepUpload) && M.root.querySelector(uploadTarget)) {
       M.focusUpload = false;
       var root = M.root;
