@@ -51,7 +51,7 @@ Delivery, Supplier, recipe, drawing and function drafts retain only the original
 
 ## Tap your name on a shared screen (1 Dec 2026)
 
-Head chef, 1 December 2026 ([the brief](shift-pin-options/brief.md)). A shift runs from 04:00 to the shift change (`config/main.shiftAt`, minutes after midnight Queensland, 16:00 when unset, 10:00 to 22:00 in half hours, set by the admin in Venue, Service times) and from there to 04:00.
+Head chef, 1 December 2026 ([the brief](shift-pin-options/brief.md)). A shift runs from 04:00 to the shift change (`config/main.shiftAt`, minutes after midnight Queensland, 16:00 when unset, set by the admin in Venue, Service times: the picker offers 14:00 to 17:00 in half hours, the rules accept 10:00 to 22:00) and from there to 04:00.
 
 - After a correct PIN on a shared screen, a cook's device writes `sessions/<device>/passes/<person>`: `{by, pinAt, at, exp, v: 1}`, no secret. The rules want the PIN try from the last 2 minutes, a shared session for that person and `exp` at the shift end.
 - The lock card shows **Tap your name** with everyone who typed their PIN on this screen this shift, in that order (`lk.prep.shift`). A tap opens a v2 session from the pass: same shape, one write and its read back. The rules allow it only on that device, in shared mode, before the pass ends, when the pass was written in the current shift, with the same PIN version, for someone still on the list.

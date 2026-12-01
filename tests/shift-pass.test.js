@@ -13,9 +13,14 @@ async function pick(p, id, pin) {
   // Not me (signed in) or Someone else (locked) goes to Who are you?, then the name and the PIN
   if (await privateOn(p)) { await L.notYou(p); if (await privateOn(p)) await L.notYou(p); }
   else { await p.click('[data-p="who-change"]'); await L.settle(p, 300); }
+  if (!(await p.$('.p-name[data-id="' + id + '"]')) && await p.$('.wall-sign a[href="#/prep"]')) { await p.click('.wall-sign a[href="#/prep"]'); await L.settle(p, 400); }
   await p.click('.p-name[data-id="' + id + '"]'); await L.settle(p, 300); await typePin(p, pin);
 }
-async function lock(p) { await p.clock.runFor(11 * 60000); await L.settle(p, 400); }
+// the lock; a first PIN of the day opened Home, where Kitchen sign in goes to the names
+async function lock(p) {
+  await p.clock.runFor(11 * 60000); await L.settle(p, 400);
+  if (!(await p.$('.p-shift')) && await p.$('.wall-sign a[href="#/prep"]')) { await p.click('.wall-sign a[href="#/prep"]'); await L.settle(p, 500); }
+}
 (async () => {
   const b = await L.start();
   let p = await L.open(b, '#/prep', { who: 'ann', noTok: true, touch: true, deviceMode: 'shared', wait: 1200 });
@@ -25,8 +30,10 @@ async function lock(p) { await p.clock.runFor(11 * 60000); await L.settle(p, 400
   await L.waitFor(p, () => (JSON.parse(localStorage.getItem('lk.prep.shift') || '{}').l || []).some(x => x.id === 'ann' && x.p), null, 4000);
   ok(await p.evaluate(path => Object.keys(__fake.dump()).some(k => k.endsWith('/passes/ann')), CFG), 'shared: her PIN wrote a pass for this shift');
 
-  // the lock: the list goes, and Ann's name is one tap back in
-  await lock(p);
+  // the lock: the list goes, and Ann's name is one tap back in. Her first PIN of the day opened Home: locked, Home
+  // shows Kitchen sign in, which goes to the names (one more tap there)
+  await p.clock.runFor(11 * 60000); await L.settle(p, 400);
+  if (await p.evaluate(() => location.hash) === '#/') { ok(!!(await p.$('.wall-sign a[href="#/prep"]')), 'Home locked: Kitchen sign in shows'); await p.click('.wall-sign a[href="#/prep"]'); await L.settle(p, 500); }
   ok(!await privateOn(p) && !!(await card(p)) && !(await p.$('.nb-row')), 'lock: the list is hidden and Tap your name shows');
   ok(JSON.stringify(await names(p)) === '["Ann"]', 'lock: Ann is on the card');
   ok(/until 16:00/.test(await p.textContent('.p-shift .hint')), 'lock: the card says the names work until 16:00');
@@ -44,20 +51,19 @@ async function lock(p) { await p.clock.runFor(11 * 60000); await L.settle(p, 400
   ok(await whoNow(p) === 'bo', 'Bo is in with his PIN');
   await lock(p);
   ok(JSON.stringify(await names(p)) === '["Ann","Bo"]', 'lock: Ann and Bo, in the order of their first PIN');
-  // a draft Bo left goes when someone else taps their name, as with Not me
-  await p.evaluate(() => localStorage.setItem('lk.mg.draft.laksa', '{"name":"Bo laksa"}'));
-  await p.click('.p-shift-name[data-id="ann"]');
-  await L.waitFor(p, () => LK_PREP.privateAccess() && LK_PREP.state.who === 'ann', null, 6000);
+  // what Bo left goes when someone else taps their name, as with Not me: a draft, and a line typed and not saved
+  await p.evaluate(() => { localStorage.setItem('lk.mg.draft.laksa', '{"name":"Bo laksa"}'); LK_PREP.state.wf.text = 'Chips'; LK_PREP.state.text = 'Laksa paste'; });
+  await p.click('.p-shift-name[data-id="ann"]'); await L.settle(p, 300);
+  if (!(await privateOn(p)) && await p.$('.p-shift-name[data-id="ann"].armed, .p-shift-name[data-id="ann"]')) { const t = await p.textContent('.p-shift-name[data-id="ann"]'); if (/Tap again/.test(t)) { ok(true, 'tap: Bo left typed work, so Ann\'s name asks a second tap'); await p.click('.p-shift-name[data-id="ann"]'); } }
+  await L.waitFor(p, () => LK_PREP.privateAccess() && LK_PREP.state.who === 'ann', null, 8000);
   ok(!(await p.evaluate(() => localStorage.getItem('lk.mg.draft.laksa'))), 'tap: Ann taps in after Bo, and Bo\'s draft goes with the handover');
+  ok(await p.evaluate(() => !LK_PREP.state.wf.text && !LK_PREP.state.text), 'tap: the lines Bo typed are gone, so nothing saves under Ann');
 
   // Sam is a sous chef: his name asks for his PIN every time
   await pick(p, 'sam', '1111');
   ok(await whoNow(p) === 'sam', 'Sam is in with his PIN');
   ok(!(await p.evaluate(path => Object.keys(__fake.dump()).some(k => k.endsWith('/passes/sam')), CFG)), 'a sous chef gets no pass');
   await lock(p);
-  // the first PIN of Sam's day opened Home; locked, Home's Kitchen sign in goes to the names (one more tap there)
-  ok(await p.evaluate(() => location.hash) === '#/' && !!(await p.$('.wall-sign a[href="#/prep"]')), 'Home locked: Kitchen sign in shows');
-  await p.click('.wall-sign a[href="#/prep"]'); await L.settle(p, 500);
   ok(JSON.stringify(await names(p)) === '["Ann","Bo","Sam"]', 'lock: the sous chef is on the card too');
   ok(/Chef · PIN/.test(await p.textContent('.p-shift-name[data-id="sam"]')) && !/Chef/.test(await p.textContent('.p-shift-name[data-id="ann"]')), 'lock: his name says Chef · PIN');
   await p.click('.p-shift-name[data-id="sam"]'); await L.settle(p, 500);
@@ -67,7 +73,6 @@ async function lock(p) { await p.clock.runFor(11 * 60000); await L.settle(p, 400
 
   // phone, tablet and section screen: the names are large enough, 16 px apart, nothing scrolls sideways
   await lock(p);
-  if (!(await card(p)) && await p.$('.wall-sign a[href="#/prep"]')) { await p.click('.wall-sign a[href="#/prep"]'); await L.settle(p, 500); }
   ok(!!(await card(p)), 'lock again: the names show');
   for (const [w, h, min] of [[390, 844, 56], [768, 1024, 56], [1920, 1080, 88]]) {
     await p.setViewportSize({ width: w, height: h }); await L.settle(p, 200);

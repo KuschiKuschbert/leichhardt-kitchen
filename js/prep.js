@@ -421,6 +421,7 @@
           Promise.resolve().then(settleRevokedWrites);
         }
         S.configState = 'ok'; resume();
+        if (S.shiftNext && S.picking) { var sn = S.shiftNext; setTimeout(function () { if (S.shiftNext === sn && S.picking) shiftGo(sn); }, 0); }
         if (full && kitchenAccess()) { pastCheck(); refreshDraft(); watchItems(); loadSections(); loadLearned(); }
         featSync();
         // the first PIN windows, once the settings are in (does nothing once everyone has one)
@@ -1544,7 +1545,9 @@
     var at = S.sessPinAt, uid = S.uid, f = fb.fs;
     if (shiftChef(id)) { shiftAdd(id, at, false); return; }
     shiftAdd(id, at, false);
-    track(f.setDoc(f.doc.apply(null, [fb.db].concat(base(), ['sessions', uid, 'passes', id])), { by: id, pinAt: at, at: f.serverTimestamp(), exp: shiftWin(now()).e, v: 1 }))
+    // not tracked as unsent work: a pass that has not reached the server only means the PIN next time, so it never
+    // holds Not me, a handover or an update
+    f.setDoc(f.doc.apply(null, [fb.db].concat(base(), ['sessions', uid, 'passes', id])), { by: id, pinAt: at, at: f.serverTimestamp(), exp: shiftWin(now()).e, v: 1 })
       .then(function () { if (S.uid === uid) shiftAdd(id, at, true); }, function () {});
   }
   function shiftCardOn() { return shared() && S.privacyLocked && !S.authed && !S.picking && !S.shiftPin && shiftList().length > 0; }
@@ -1554,13 +1557,21 @@
   function shiftTap(id) {
     var entry = shiftList().filter(function (x) { return x.id === id; })[0], prev = S.lockRecorder || S.who;
     if (!entry || S.shiftBusy) return;
+    var next = { id: id, entry: entry, pin: shiftChef(id) || !entry.p };
     if (prev && prev !== id) {
       if (sendFirst()) { if (savedOnly()) { releaseSaved(function () { if (!sendFirst()) shiftTap(id); else { toast(sendFirstMsg()); draw(); } }); return; } toast(sendFirstMsg()); return; }
       if (window.LK_PREP.unsaved() && !arm('shift-name:' + id)) return;
-      forgetMine(prev);
+      // the handover Not me makes on a lock screen (whoChange()): the last person's drafts, typed lines and open
+      // editors go, then this name goes on once the kitchen settings are read again (shiftGo(), from the config listener)
+      forgetMine(prev); S.picking = true; S.pending = null; leave(); S.signFrom = 'start'; S.shiftNext = next;
+      dropGoogle().then(accessChanged).catch(function () {}); draw(); return;
     }
-    if (shiftChef(id) || !entry.p) { S.shiftPin = id; if (S.who !== id) pickName(id); else draw(); return; }
-    shiftOpen(id, entry);
+    shiftGo(next);
+  }
+  function shiftGo(next) {
+    S.shiftNext = null; S.picking = false;
+    if (next.pin) { S.shiftPin = next.id; if (S.who !== next.id) pickName(next.id); else draw(); return; }
+    shiftOpen(next.id, next.entry);
   }
   function shiftOpen(id, entry) {
     if (!S.uid || !deviceReady()) { S.shiftPin = id; pickName(id); return; }
@@ -1568,7 +1579,8 @@
     function current() { return epoch === accessEpoch && uid === S.uid && S.who === id && mode === deviceMode(); }
     clearPrivateCache(); noteClose('shut'); ksClose();
     S.who = id; lsSet('lk.prep.who', id); lsSet('lk.prep.tok', ''); S.authed = false; S.tok = ''; S.pf1 = S.pf2 = ''; S.pinMsg = ''; S.shiftBusy = id; draw(); whoSync();
-    var slow = setTimeout(function () { if (S.shiftBusy === id) { S.shiftBusy = ''; S.shiftPin = id; S.pinStep = 'error'; S.pinOff = true; draw(); } }, 8000);
+    // 8 seconds with no answer: the no-signal card, and a late answer is dropped (accessEpoch), never a way in under it
+    var slow = setTimeout(function () { if (S.shiftBusy === id) { accessEpoch++; S.shiftBusy = ''; S.shiftPin = id; S.pinStep = 'error'; S.pinOff = true; draw(); } }, 8000);
     sessHold(track(f.setDoc(docRef('sessions', uid), { by: id, pinAt: entry.at, exp: exp, at: f.serverTimestamp(), issuedAt: f.serverTimestamp(), mode: mode, v: 2 })).then(function () {
       return f.getDocFromServer(docRef('sessions', uid));
     }).then(function (snap) {
@@ -1581,7 +1593,13 @@
       // who the book now writes as, said once on the docket slip: it goes at the first touch, and never moves a line
       var first = String(personName(id) || '').split(' ')[0];
       toast('Working as ' + first + '.', { label: 'Not ' + first + '?', fn: function () { whoChange(null); } }, 60000);
-      var away = function (ev) { document.removeEventListener('pointerdown', away, true); if (!(ev.target && ev.target.closest && ev.target.closest('.p-toast')) && /^Working as /.test(S.toast)) { S.toast = ''; S.toastAct = null; draw(); } };
+      // on a page the prep root does not draw (Home), the slip is the plain one (plainToast())
+      var away = function (ev) {
+        document.removeEventListener('pointerdown', away, true);
+        if (ev.target && ev.target.closest && ev.target.closest('.p-toast')) return;
+        if (/^Working as /.test(S.toast)) { S.toast = ''; S.toastAct = null; draw(); }
+        if (plainEl && /Working as /.test(plainEl.textContent || '')) plainAway();
+      };
       setTimeout(function () { document.addEventListener('pointerdown', away, true); }, 0);
     }, function (e) {
       clearTimeout(slow);
@@ -1595,7 +1613,7 @@
     var l = shiftList(), w = shiftWin(now()), waiting = blockedRecorder();
     return '<section class="p-card p-shift"><h2 class="p-h" id="rtitle" tabindex="-1">Tap your name</h2>' +
       '<p class="hint">Your name opens the book on this screen until ' + (w.late ? '04:00' : tmHHMM(shiftAtOf(S.config))) + '.</p>' +
-      (waiting ? '<p class="p-err" role="status">' + esc(String(personName(waiting) || '').split(' ')[0]) + '\'s work is kept in this tab. ' + esc(String(personName(waiting) || '').split(' ')[0]) + ' taps their name to finish it.</p>' : '') +
+      (waiting ? '<p class="p-err" role="status">' + esc(String(personName(waiting) || '').split(' ')[0]) + '\'s work is kept in this tab. ' + esc(String(personName(waiting) || '').split(' ')[0]) + (shiftChef(waiting) || !l.some(function (x) { return x.id === waiting && x.p; }) ? ' types their PIN' : ' taps their name') + ' to finish it.</p>' : '') +
       '<div class="p-shift-names">' + l.map(function (x) {
         var chef = shiftChef(x.id), busy = S.shiftBusy === x.id, k = 'shift-name:' + x.id;
         return '<button type="button" class="p-shift-name' + armCls(k) + '" data-p="shift-name" data-id="' + esc(x.id) + '"' + (S.shiftBusy ? ' disabled' : '') + '>' +
@@ -1606,6 +1624,7 @@
   // once a day: a running session moves its end forward (one write, no read); the rules allow it only while it still
   // runs. The end kept in lk.prep.sess is what makes it once a day across reloads.
   function pickName(id) {
+    S.shiftNext = null;   // a name picked by hand wins over a name tap still waiting for the settings
     if (!deviceReady()) { window.LK_DEVICE.request(); return; }
     if (blockedRecorder() && blockedRecorder() !== id) { toast(S.workNotice && !sendingNow() ? 'Your original work is kept. Use Change person to discard it first.' : 'Sign in as the person whose work is waiting first.'); return; }
     if (deviceMode() === 'personal' && deviceOwner() && deviceOwner() !== id) { toast('This personal device belongs to another person. Change or forget it in Settings first.'); return; }
@@ -16847,7 +16866,7 @@ if (list.length) sg('oreg', 's');
     if (a === 'o-done-toggle') { e.preventDefault(); S.oDoneOpen = !S.oDoneOpen; draw(); return; }
     if (a === 'osugg') { var st = (S.osugg || [])[i]; if (st) { sg('otype', 't'); S.otext = st; if (!S.oqty.trim()) S.oqty = (ordQtyList(st)[0] || {}).q || ''; draw(); var oe = S.root.querySelector('[data-k="o-text"]'); if (oe) { oe.focus(); try { oe.setSelectionRange(oe.value.length, oe.value.length); } catch (x) {} } } return; }
     if (a === 'who') { pickName(id); return; }
-    if (a === 'who-change') { S.shiftPin = ''; whoChange(e); return; }
+    if (a === 'who-change') { S.shiftPin = ''; S.shiftNext = null; whoChange(e); return; }
     if (a === 'shift-name') { shiftTap(id); return; }
     if (a === 'guest-who') { guestAsk(null); return; }
     if (a === 'who-back') { S.picking = false; S.pending = null; leave(); return; }
