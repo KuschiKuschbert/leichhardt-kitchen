@@ -131,6 +131,32 @@ function artCheck() {
     ok((await stillSt(p)) && d.n === 0, 'Christmas Day, every line ticked: the plain Welcome pose: ' + JSON.stringify(d));
   });
 
+  // Santa hats on the KB mark and the chef hat in the top bar (head chef, 1 Dec 2026): the mascot's days and rule.
+  const bar = () => p.evaluate(() => ({ mark: !!document.querySelector('.wtop .rb-mark .kb-santa-mark'), chef: !!document.querySelector('.wtop-who > svg.kb-santa-chef'), who: !!document.querySelector('.wtop-who[data-who="menu"]'), label: (document.querySelector('.wtop-who') || {}).getAttribute ? document.querySelector('.wtop-who').getAttribute('aria-label') : '' }));
+  await step('top bar: Santa hats on the logo and the chef hat, on every page, only on his days', async () => {
+    await open({ clock: XMAS });
+    let t = await bar();
+    ok(t.mark && t.chef && t.who, 'Christmas Day, Home: the KB mark and the chef hat button wear Santa hats: ' + JSON.stringify(t));
+    ok(/Signed in as .*menu and Settings/.test(t.label), 'the button keeps its name: ' + t.label);
+    await p.evaluate(() => { location.hash = '#/prep'; }); await L.settle(p, 500);
+    t = await bar(); ok(t.mark && t.chef, 'Prep keeps them too: ' + JSON.stringify(t));
+    await p.evaluate(() => window.KB_SEASONAL.configure({ selection: 'off' })); await p.clock.runFor(400); await L.settle(p, 300);
+    t = await bar(); ok(!t.mark && !t.chef && t.who, 'celebrations Off takes both off where they are: ' + JSON.stringify(t));
+    await p.evaluate(() => window.KB_SEASONAL.configure({ selection: 'auto' })); await p.clock.runFor(400); await L.settle(p, 300);
+    t = await bar(); ok(t.mark && t.chef, 'and On puts them back: ' + JSON.stringify(t));
+    await p.context().close();
+    await open({ clock: PLAIN }); t = await bar();
+    ok(!t.mark && !t.chef && t.who, '28 December: the plain mark and chef hat: ' + JSON.stringify(t));
+    await p.context().close();
+    await open({ clock: NYE }); t = await bar();
+    ok(!t.mark && !t.chef, 'New Year’s Eve: the party cone is the mascot’s only; the top bar stays plain: ' + JSON.stringify(t));
+    await p.context().close();
+    await open({ clock: BOXING_LATE }); t = await bar();
+    ok(t.mark && t.chef, 'Boxing Day 23:59: still on: ' + JSON.stringify(t));
+    await p.clock.runFor(90000); await L.settle(p, 400); t = await bar();
+    ok(!t.mark && !t.chef, 'after Queensland midnight both are off where they stand: ' + JSON.stringify(t));
+  });
+
   await b.close();
   L.report(R);
 })().catch(e => { console.error(e); process.exit(1); });
