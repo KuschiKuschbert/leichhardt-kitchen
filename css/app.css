@@ -7004,3 +7004,8 @@ html:has(.tm-focus-page) {
 .k-home > .st-rows > .hint, .k-home .k-body { padding-inline: .8rem; }
 .k-home .st-sub { color: var(--muted); }
 .k-home .st-btn[aria-expanded="true"] { background: var(--surface-reference); }
+
+/* Santa hats on the KB mark and the chef hat (1 Dec 2026): Christmas Eve, Day and Boxing Day, drawn in js/app.js.
+   The hat edge takes the bar's colour so it cuts out of the letters; it may rise a little above the mark's box. */
+.rb-mark:has(.kb-santa-mark) { overflow: visible; }
+.kb-santa-mark .sh { stroke: var(--bar, #2B2A27); }

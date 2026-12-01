@@ -28,6 +28,9 @@ Built 17 November 2026 (owner: "go with your recommendations, both in one pull r
 - **In the New Year show** (17 Nov 2026, `docs/seasonal-celebrations.md`) he hops in his party cone while Home's cards and icons dance; the hop is added to his own place and cancelled with the show, so his play and rest are as above.
 - **Not yet.** The witch hat (Halloween), green top hat (St Patrick's Day) and bunny ears (Easter) are drawn in the study and read at 48 x 64 px; they wait for the owner to see the first two in the kitchen. The fascinator (Melbourne Cup) and flower crown (Mother's Day) read as pink smudges at that size and wait for a redraw. No piece for cultural and religious festivals.
 
+
+Since 1 December 2026 the Santa hat also runs through the last 12 days of the Christmas countdown, 13 to 23 December (`mascotHat()` in `js/app.js`), and the same days also put a Santa hat on the top bar's KB mark and make the chef hat button a Santa hat (`santaPaint()` in `js/app.js`, the same rule as his hat, so all three agree; `docs/head-chef-decisions.md`).
+
 ## Under a finished prep list
 
 Built 10 November 2026 (owner: "yes i trust your recommendations", after the service council, [the mascot cheer study](mascot-cheer-options/brief.md), first in pull request #670: round 1 Build smaller, 5 of 5; round 2, five of six rank this design first).
