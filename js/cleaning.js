@@ -289,10 +289,10 @@
     if (hasPlan(task)) return planRow(task, day, under);
     var r = record(task, day), key = occurrence(task, day), p = M.pending[key], complete = p ? !p.undo : !!(r && r.done), error = M.tickErrors[key];
     var can = canAct(task, day) && (!r || !r.done || C.canUndo(r)), state = status(task, day), at = place(task, under);
-    var how = rhythm(task), meta = (how ? how + ' · ' : '') + (at ? at + ' · ' : '') + (C.chef() ? owner(task, day) + ' · ' : '') + (p ? 'Not sent' : r && r.done ? completionText(r) : day === T.day() ? (dayRows && under && !C.chef() ? '' : 'To do today') : state);
+    var refusedRow = !p && refusedHere(task, day), how = rhythm(task), meta = (how ? how + ' · ' : '') + (at ? at + ' · ' : '') + (C.chef() ? owner(task, day) + ' · ' : '') + (p ? 'Not sent' : refusedRow ? 'Refused, try again' : r && r.done ? completionText(r) : day === T.day() ? (dayRows && under && !C.chef() ? '' : 'To do today') : state);
     meta = meta.replace(/ · $/, '');
     var label = (r && r.done ? C.canUndo(r) && day === T.day() ? 'Undo: ' : 'Done: ' : 'Mark done: ') + task.text + '. ' + meta;
-    return '<li class="nb-row cln-row' + (complete ? ' is-done' : '') + (p ? ' is-pending' : '') + '" data-id="' + esc(task.id) + '" data-cln-row="' + esc(key) + '">' +
+    return '<li class="nb-row cln-row' + (refusedRow ? ' is-refused' : '') + (complete ? ' is-done' : '') + (p ? ' is-pending' : '') + '" data-id="' + esc(task.id) + '" data-cln-row="' + esc(key) + '">' +
       '<button type="button" class="nb-box" data-cln="tick" data-id="' + esc(task.id) + '" data-day="' + esc(day) + '" aria-pressed="' + complete + '" aria-label="' + esc(label) + '"' + (can ? '' : ' disabled') + (p ? ' aria-busy="true"' : '') + '>' + C.box(complete) + '</button>' +
       '<div class="nb-main"><span class="nb-t">' + esc(task.text) + '</span><span ' + metaAttrs(task) + ' title="' + esc(meta) + '">' + esc(meta) + '</span>' +
       (error ? '<span class="cln-row-error" role="alert">' + esc(error) + ' <button type="button" class="p-link" data-cln="refresh">Refresh</button></span>' : '') + '</div>' +
@@ -312,7 +312,8 @@
   function refusedHere(task, day) {
     if (recorder !== C.identity()) return false;
     var key = occurrence(task, day);
-    return !!(M.tickErrors[key] && M.refusals[key]) || Object.keys(M.flowErrors).some(function (id) { return id.indexOf(key + '_') === 0 && M.flowErrors[id] && M.refusals[id]; });
+    // a flow error belongs to this job through its own draft, never by the start of its key (a job called oven_door)
+    return !!(M.tickErrors[key] && M.refusals[key]) || Object.keys(M.flowErrors).some(function (id) { var d = M.workDrafts[id]; return !!(M.flowErrors[id] && M.refusals[id] && d && d.task === task.id && d.day === day); });
   }
   // what a closed line must still say in words: this phone's unsent, refused and unsaved work, and the day's held states
   function lineStates(list, day) {

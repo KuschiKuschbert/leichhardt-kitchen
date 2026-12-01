@@ -121,6 +121,29 @@ async function who(p) {
     ok(!steady.length, 'Extra large text: no state word makes the steps taller (' + steady.join(', ') + ')');
     await p.context().close();
 
+    // ---- the narrowest phones at ordinary text: five whole names ----
+    for (const width of [360, 375]) {
+      p = await station(b, width);
+      const narrow = await p.evaluate(() => ({ over: document.documentElement.scrollWidth > innerWidth,
+        cut: [...document.querySelectorAll('.nc-tabs button')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.firstElementChild.textContent) }));
+      ok(!narrow.over && !narrow.cut.length, width + ' px: every step name fits its tab (' + narrow.cut.join(', ') + ')');
+      await p.context().close();
+    }
+
+    // ---- a mark the book turns down says so by its button, and Check again clears it ----
+    p = await station(b, 390);
+    await p.click('[data-night-step="2"]');
+    await L.waitFor(p, () => !!document.querySelector('[data-night-book] [data-night-action="review"]'));
+    await p.evaluate(() => { __fake.mode = 'deny'; });
+    await p.click('[data-night-book] [data-night-action="review"]');
+    await L.waitFor(p, () => /Not saved/.test((document.querySelector('[data-night-book] .p-err') || {}).textContent || ''));
+    ok(await tab(p, 2) === 'Not reviewed', 'a refused mark: the words sit beside its button and the step stays Not reviewed');
+    await p.evaluate(() => { __fake.mode = 'ok'; });
+    await p.click('[data-night-action="refresh"]');
+    await L.waitFor(p, () => !/Checking/.test(document.querySelector('[data-night-status]').textContent) && !document.querySelector('[data-night-book] .p-err'));
+    ok(!(await p.locator('[data-night-book] .p-err').count()), 'Check again: the old failure words go');
+    await p.context().close();
+
     // ---- a book that cannot be read says so, and offers no mark ----
     p = await station(b, 390);
     await p.evaluate(() => { __fake.failReads = /\/waste\//; });

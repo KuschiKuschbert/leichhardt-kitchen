@@ -6893,6 +6893,8 @@ html:has(.tm-focus-page) {
 .nc-tabs { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); background: var(--surface-reference); }
 .nc-tabs button { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: .1rem; min-height: calc(5rem + 3px); padding: .3rem 2px; color: var(--ink); background: transparent; border: 0; border-bottom: 3px solid transparent; font: 700 1rem/1.15 var(--display); text-align: center; cursor: pointer; }
 .nc-tabs button > span { overflow-wrap: normal; word-break: normal; }
+/* five whole names on the narrowest phones at ordinary text (a 360 px tab is about 64 px; Cleaning needs 68 px at 1rem) */
+@media (max-width: 399px) { .nc-tabs button > span { font-size: .875rem; } }
 .nc-tabs button[aria-current=step] { border-color: var(--accent); background: var(--surface-paper); }
 .nc-tabs small { display: block; font: 400 .8rem/1.2 var(--body); }
 .nc-tabs small.is-bad { color: var(--bad-ink); font-weight: 700; }

@@ -128,6 +128,8 @@
       reading = null;
       saving = false;
       reviews = clean = null;
+      checkedAt = 0;
+      markError = null;
       problem = '';
       picker = false;
       trip = '';
@@ -147,6 +149,8 @@
       generation++;
       reading = null;
       reviews = clean = null;
+      checkedAt = 0;
+      markError = null;
       saving = false;
     }
     context = c;
@@ -369,7 +373,7 @@
     ])
       .then(function (results) {
         if (!same(epoch)) return false;
-        checkedAt = T.now();
+        if (!affected) { checkedAt = T.now(); markError = null; }
         reviews = affected ? Object.assign({}, reviews, results[0]) : results[0];
         clean = results[1];
         if (!affected && guide() && !read(scope + '|' + actor + '|step') && !busy()) {
@@ -415,7 +419,7 @@
   function holds(i) {
     if (i < 2) {
       var st = clean && clean[keys[i]];
-      if (!st) return reading ? 'Checking' : 'Open';
+      if (!st) return reading ? 'Checking' : problem ? 'Could not check' : 'Open';
       if (st.checked) return st.total ? 'Done' : 'Nothing due';
       var label = st.label || '', m = /^(\d+) of (\d+) done$/.exec(label);
       if (m) return Number(m[2]) - Number(m[1]) + ' left';
@@ -424,6 +428,8 @@
       if (/section link/.test(label)) return 'Needs a link';
       if (/ended|closed/i.test(label)) return 'Day ended';
       if (/^Checking/.test(label)) return 'Checking';
+      if (/^Choose/.test(label)) return 'Choose a section';
+      if (/unavailable/i.test(label)) return 'Unavailable';
       if (/Record each/.test(label)) return 'Record each';
       if (/schedule/i.test(label)) return 'No schedule';
       return 'Could not check';
@@ -469,8 +475,8 @@
     });
     var when = box.querySelector('[data-night-when]');
     if (when) when.textContent = reading ? 'Checking the books…' : checkedAt ? 'Checked ' + T.clock(checkedAt) : '';
-    var ready = n === 5 && !reading && !saving;
-    put(box.querySelector('[data-night-finish]'), ready ? button('finish', 'Finish section close') : '<p class="hint">Finish shows when all five steps are done.</p>');
+    // with all five done, Finish stays put while the books are read again (off until the read lands)
+    put(box.querySelector('[data-night-finish]'), n === 5 ? button('finish', 'Finish section close', reading || saving ? 'disabled' : '') : '<p class="hint">Finish shows when all five steps are done.</p>');
     if (step >= 2) put(box.querySelector('[data-night-book]'), reviewHTML(keys[step]));
   }
   /* The council's mix (head chef, 1 Dec 2026, docs/night-close-look-options/brief.md): the five steps with what holds each
