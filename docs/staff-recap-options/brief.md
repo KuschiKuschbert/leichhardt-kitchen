@@ -1,6 +1,6 @@
 # Your season in the book: brief
 
-**Chosen, 1 December 2026:** the offer every time (C's quiet paper offer on Home opening A's story, saved in the chef hat menu), the still texture blend (`previews/mix.html?start=offer&tex=m`), and the name **Your season**. Dates to confirm: 25 December to 7 January, kept to 7 May.
+**Chosen, 1 December 2026:** the offer every time (C's quiet paper offer on Home opening A's story, saved in the chef hat menu), the still texture blend (`previews/mix.html?start=offer&tex=m`), and the name **Your season**. Dates confirmed: 25 December to 7 January, kept to 7 May 2027.
 
 Started 1 December 2026, source `3124dca`. The proposal and idea list: [proposal.md](proposal.md). Role-based analysis, not research with staff.
 
@@ -275,7 +275,13 @@ Why it beats the alternatives: it takes B's calm depth (the top score), A's copp
 - **Start:** the offer every time. It never starts by itself, so the New Year show question falls away: the offer is still and quiet, and the story plays only when a cook taps Open. The offer shows after a sign-in that lands on Home in the window, until the person opens it (Skip counts as seen). Until then it comes back at each sign-in in the window; after the window it is gone, and the chef hat row stays until 7 May.
 - **Look:** the still texture blend (`tex=m`).
 - **Name:** Your season.
-- **Still to confirm:** the window (25 December to 7 January) and the keep date (7 May).
+- **Dates (confirmed):** the window 25 December to 7 January, kept to 7 May 2027.
 - **Previews:** `previews/mix.html` now opens on the chosen version (the offer and the blend); `?start=story` plays the story at once, `?tex=a|b|c|flat` shows the other textures.
 
 Build in small steps (the build plan above), each with the remaining checks: per-person "seen" on the emulator, the real overlay through `sheetBusy()`, a real phone and a section screen at 1.5 m, and dark mode.
+
+## Build, step 1: rules and the season script (1 December 2026)
+
+- **Rules** (`firestore.rules`): `recap/<season>_<id>` and `recap/<season>_kitchen` (the script writes, no phone; the person, or any kitchen reader for `_kitchen`, and the admin read until `until`; a missing record of your own reads as missing, not refused); `recapNote/<season>_<id>` (the head chef's line: admin writes up to 400 characters, the person reads until `until`); `recapSeen/<season>_<id>` (written once by that person, never changed or deleted). 17 rows in `tests/rules/client-shapes.test.mjs`, three paths in `tests/rules/access.test.mjs`. Looser rules (new collections): publish before the client.
+- **Season script** (`scripts/season-recap.mjs`, the **Season recap** workflow, by hand, preview first): reads every prep line from the book's first day to 24 December once, plus the functions (name, guests, day and status only) and a count of deliveries. Personal panels count only from 5 November, as `preparedById || doneById`: before that a shared screen credited the signed-in person. A dish or section the person was credited with before 5 November is not "new". Thin panels are hidden (your dish under 5, new to you under 3, sections under 10 lines). Writes one record per active cook (not functions only) and one for the kitchen, with `until` the end of 7 May. It never touches `recapNote` or `recapSeen`, and its log prints totals only. `scripts/season-recap-check.mjs` proves it on the emulator (in Click tests); it fails when the cook is credited by `doneById` alone.
+- **Left for later steps:** the Seasons admin page for the head chef's lines (and backing those lines up in the nightly and manual backups and the Move kitchen PIN copy), then the offer, the story and the chef hat row in the book.

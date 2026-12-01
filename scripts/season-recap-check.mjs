@@ -1,0 +1,77 @@
+// Emulator check for scripts/season-recap.mjs (Your season, 1 Dec 2026). Made-up kitchen, made-up cooks and lines.
+// Proves: a tick from before the cook was named on shared screens never counts as theirs (the signed-in chef gets no
+// credit for it); preparedById wins over doneById; a dish known before the counting date is not "new to you"; thin
+// panels are hidden; deleted and open lines and lines after the season do not count; a cancelled or removed function
+// is not the biggest; only a function's name, guests and day are kept; a preview writes nothing; a second run writes
+// the same; the head chef's lines and seen records are never touched; the log names nobody.
+import { initializeApp } from 'firebase-admin/app';
+import { getFirestore, Timestamp } from 'firebase-admin/firestore';
+import assert from 'node:assert/strict';
+import { readSeason, countSeason, writeSeason, summary, SEASON, ATTR_FROM, UNTIL_MS } from './season-recap.mjs';
+if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error('Run on the Firestore emulator only.');
+const app = initializeApp({ projectId: 'demo-test' }, 'season-recap-check');
+const db = getFirestore(app), K = db.collection('kitchens').doc('535353'), put = (p, v) => db.doc(K.path + '/' + p).set(v);
+const line = (id, x) => Object.assign({ text: id, qty: '1', station: 'Larder', done: true, deleted: false, doneAt: 1 }, x);
+let n = 0; const day = (d, items) => Promise.all(items.map(x => put(`days/${d}/items/i${n++}`, x)));
+
+await put('config/main', { people: [{ id: 'chef', name: 'Chef X', active: true }, { id: 'cook', name: 'Cook Y', active: true }, { id: 'newb', name: 'New Z', active: true },
+  { id: 'gone', name: 'Gone', active: false }, { id: 'fnc', name: 'Fn', active: true }], staffIds: ['chef', 'cook', 'newb', 'fnc'], fnOnlyIds: ['fnc'] });
+// October, before the cook was named: a shared screen credited the signed-in chef with the cook's onions
+await day('2026-10-10', Array.from({ length: 8 }, () => line('Pickled onion', { recipe: 'onion', doneById: 'chef' })).concat([line('Brisket rub', { recipe: 'rub', doneById: 'cook', station: 'Grill' })]));
+// November on: the cook is named (preparedById) while the chef is signed in (doneById)
+const nov = [];
+for (let i = 0; i < 6; i++) nov.push(line('Pickled onion', { recipe: 'onion', doneById: 'chef', preparedById: 'cook' }));
+for (const r of ['rub', 'mash', 'slaw', 'jus']) nov.push(line(r, { recipe: r, doneById: 'cook', station: 'Grill' }));
+nov.push(line('Not ticked', { recipe: 'x', done: false, doneById: 'cook' }), line('Deleted', { recipe: 'y', deleted: true, doneById: 'cook' }));
+nov.push(line('Chef dish', { recipe: 'chefdish', doneById: 'chef' }), line('New one', { recipe: 'n1', doneById: 'newb' }));
+await day('2026-11-20', nov);
+await day('2026-12-30', Array.from({ length: 40 }, () => line('After the season', { recipe: 'late', doneById: 'cook' })));
+await put('functions/f1', { name: 'Smith 60th', guests: 60, date: '2026-11-20', status: 'confirmed', contact: { phone: '0400 000 000' }, notes: 'private' });
+await put('functions/f2', { name: 'Cancelled big', guests: 300, date: '2026-11-21', status: 'cancelled' });
+await put('functions/f3', { name: 'Removed big', guests: 200, date: '2026-11-22', status: 'confirmed', removed: true });
+await put('deliveries/d1', { day: '2026-11-20' }); await put('deliveries/d2', { day: '2026-12-30' });
+await put(`recapNote/${SEASON}_cook`, { text: 'Typed by the head chef', until: Timestamp.fromMillis(UNTIL_MS), at: 1, by: 'chef' });
+await put(`recapSeen/${SEASON}_cook`, { season: SEASON, at: 1, by: 'cook' });
+
+const data = await readSeason(K);
+const r = countSeason(data);
+assert.equal(ATTR_FROM, '2026-11-05');
+// kitchen
+assert.equal(r.kitchen.from, '2026-10-10');
+assert.equal(r.kitchen.lines, 9 + 12, 'done, undeleted lines in the season only');
+assert.deepEqual(r.kitchen.busiest, { day: '2026-11-20', lines: 12 });
+assert.deepEqual(r.kitchen.dish, { name: 'Pickled onion', n: 14 });
+assert.deepEqual(r.kitchen.fn, { name: 'Smith 60th', guests: 60, day: '2026-11-20' }, 'cancelled and removed functions are not the biggest; only name, guests, day');
+assert.equal(r.kitchen.functions, 1);
+assert.equal(r.kitchen.deliveries, 1, 'deliveries after the season are not counted');
+// people: active, on the list, not functions only
+assert.deepEqual(Object.keys(r.people).sort(), ['chef', 'cook', 'newb']);
+// the cook gets the onions they made from November (6), never the October ones the chef was credited with
+assert.deepEqual(r.people.cook.mine, { name: 'Pickled onion', n: 6 });
+assert.equal(r.people.chef.mine, null, 'the signed-in chef gets no credit for the cook\'s onions');
+// new to you: rub was known in October, so only mash, slaw, jus and onion count (onion was the chef's in October, not the cook's)
+assert.deepEqual(r.people.cook.firsts, { n: 4, names: ['Pickled onion', 'mash', 'slaw', 'jus'] });
+assert.deepEqual(r.people.cook.sections, { names: ['Larder', 'Grill'], fresh: ['Larder'] }, 'Grill was the cook\'s in October');
+// thin panels are hidden
+assert.equal(r.people.newb.mine, null); assert.equal(r.people.newb.firsts, null); assert.equal(r.people.newb.sections, null);
+assert.equal(r.people.chef.sections, null);
+// the log names nobody
+const log = summary(r, data.reads);
+for (const s of ['Chef X', 'Cook Y', 'New Z', 'chef', 'cook', 'newb', 'Smith', 'onion', 'Pickled']) assert.ok(!log.includes(s), 'the log must not say ' + s);
+assert.ok(/Reads: about \d+/.test(log));
+// a preview writes nothing
+assert.equal((await K.collection('recap').get()).size, 0);
+// writing: one per cook and one for the kitchen; until is the end of 7 May
+assert.equal(await writeSeason(K, r, Timestamp), 4);
+const k = (await K.collection('recap').doc(SEASON + '_kitchen').get()).data();
+assert.equal(k.until.toMillis(), UNTIL_MS); assert.equal(k.fn.name, 'Smith 60th'); assert.equal(k.fn.contact, undefined);
+const cook1 = (await K.collection('recap').doc(SEASON + '_cook').get()).data();
+// a second run writes the same panels
+await writeSeason(K, countSeason(await readSeason(K)), Timestamp);
+const cook2 = (await K.collection('recap').doc(SEASON + '_cook').get()).data();
+assert.deepEqual({ ...cook2, at: 0 }, { ...cook1, at: 0 });
+// the head chef's line and the seen record are untouched
+assert.equal((await K.collection('recapNote').doc(SEASON + '_cook').get()).data().text, 'Typed by the head chef');
+assert.equal((await K.collection('recapSeen').doc(SEASON + '_cook').get()).data().at, 1);
+console.log('Season recap check: passed.');
+process.exit(0);
