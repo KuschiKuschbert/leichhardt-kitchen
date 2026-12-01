@@ -188,11 +188,20 @@
           (canAdd ? '' : ' disabled') + (adding ? flowWaiting('Add ' + kind + ' clean', 'Adding ' + kind + ' clean...') : '>Add ' + kind + ' clean') + '</button>';
       }).join('') + '</div>' : '') + '</div>';
   }
+  /* A tick the server has just confirmed gets a short green wash on its row (1 Dec 2026): the box already shows the tick
+     with Not sent while it waits, so the wash is the moment it became saved. A redraw within the 1.2 s carries on from
+     where it was (a negative delay); reduced motion shows nothing more. Memory only. */
+  var SAVED_LIFE = 1200, savedAt = {};
+  function savedCls(key) {
+    var t = savedAt[key] ? Date.now() - savedAt[key] : SAVED_LIFE;
+    if (t >= SAVED_LIFE) { delete savedAt[key]; return ''; }
+    return ' is-saved-now" style="animation-delay:-' + Math.max(0, Math.round(t)) + 'ms';
+  }
   function planRow(task, day, under) {
     var trim = dayRows && !!under && !C.chef(), key = occurrence(task, day), open = !!M.expanded[key], summary = flowSummary(task, day), completed = summary.done && flowList(task, day)[0].record, refusedRow = refusedHere(task, day), stateText = refusedRow ? 'Refused, try again' : completed ? completionText(completed) : flowState(task, day), how = rhythm(task), at = trim && String(task.area || '').toLowerCase() === String(task.text || '').toLowerCase() ? '' : place(task, under), meta = (how ? how + ' · ' : '') + [at, C.chef() && !task.shared ? owner(task, day) : '', task.plan.responsibility.toLowerCase() === task.area.toLowerCase() || trim && task.plan.responsibility.toLowerCase() === String(under).toLowerCase() ? '' : task.plan.responsibility].filter(Boolean).map(function (part) { return part + ' · '; }).join('') + (trim && stateText === 'To do' ? '' : stateText), quick = !task.plan.checks.length && !task.plan.verification && !summary.events, slot = task.plan.timing === 'close' ? 'close' : 'daily', quickRecord = quick && flowRecord(task, day, slot), quickUndo = quickRecord && quickRecord.done && C.canUndo(quickRecord);
     if (trim) meta = meta.replace(/ · $/, '');
     var quickPending = quick && M.pending[key] && M.pending[key].control === 'quick';
-    return '<li class="nb-row cln-row cln-plan-row' + (refusedRow ? ' is-refused' : '') + (summary.done ? ' is-done' : '') + (M.pending[key] ? ' is-pending' : '') + '" data-id="' + esc(task.id) + '" data-cln-row="' + esc(key) + '">' +
+    return '<li class="nb-row cln-row cln-plan-row' + (refusedRow ? ' is-refused' : '') + (summary.done ? ' is-done' : '') + (M.pending[key] ? ' is-pending' : '') + savedCls(key) + '" data-id="' + esc(task.id) + '" data-cln-row="' + esc(key) + '">' +
       '<button type="button" class="nb-box" data-cln="' + (quick ? 'flow-quick' : 'details') + '" data-id="' + esc(task.id) + '" data-day="' + esc(day) + '"' + (quick ? ' data-slot="' + slot + '" data-kind="' + slot + '" aria-pressed="' + summary.done + '"' + (workEnabled(task, day) && (!summary.done || quickUndo) ? '' : ' disabled') : ' aria-expanded="' + open + '" aria-controls="cln-detail-' + esc(key) + '"') + (quickPending ? ' aria-busy="true"' : '') + ' aria-label="' + esc((quick ? summary.done ? quickUndo ? 'Undo: ' : 'Done: ' : 'Mark done: ' : open ? 'Close checks: ' : 'Open checks: ') + task.text + '. ' + flowState(task, day)) + '">' + C.box(summary.done) + '</button>' +
       '<button type="button" class="nb-main cln-task-detail" data-cln="details" data-id="' + esc(task.id) + '" data-day="' + esc(day) + '" aria-expanded="' + open + '" aria-controls="cln-detail-' + esc(key) + '" aria-label="' + esc((open ? 'Close checks and method: ' : 'Open checks and method: ') + task.text) + '"><span class="nb-t">' + esc(task.text) + '</span><span ' + metaAttrs(task) + ' title="' + esc(meta) + '">' + esc(meta) + '</span><span class="cln-detail-cue" aria-hidden="true">' + (open ? '▴' : '▾') + '</span></button>' + (open ? planDetails(task, day) : '') + '</li>';
   }
@@ -305,7 +314,7 @@
     var refusedRow = !p && refusedHere(task, day), how = rhythm(task), meta = (how ? how + ' · ' : '') + (at ? at + ' · ' : '') + (C.chef() ? owner(task, day) + ' · ' : '') + (p ? 'Not sent' : refusedRow ? 'Refused, try again' : r && r.done ? completionText(r) : day === T.day() ? (dayRows && under && !C.chef() ? '' : 'To do today') : state);
     meta = meta.replace(/ · $/, '');
     var label = (r && r.done ? C.canUndo(r) && day === T.day() ? 'Undo: ' : 'Done: ' : 'Mark done: ') + task.text + '. ' + meta;
-    return '<li class="nb-row cln-row' + (refusedRow ? ' is-refused' : '') + (complete ? ' is-done' : '') + (p ? ' is-pending' : '') + '" data-id="' + esc(task.id) + '" data-cln-row="' + esc(key) + '">' +
+    return '<li class="nb-row cln-row' + (refusedRow ? ' is-refused' : '') + (complete ? ' is-done' : '') + (p ? ' is-pending' : '') + savedCls(key) + '" data-id="' + esc(task.id) + '" data-cln-row="' + esc(key) + '">' +
       '<button type="button" class="nb-box" data-cln="tick" data-id="' + esc(task.id) + '" data-day="' + esc(day) + '" aria-pressed="' + complete + '" aria-label="' + esc(label) + '"' + (can ? '' : ' disabled') + (p ? ' aria-busy="true"' : '') + '>' + C.box(complete) + '</button>' +
       '<div class="nb-main"><span class="nb-t">' + esc(task.text) + '</span><span ' + metaAttrs(task) + ' title="' + esc(meta) + '">' + esc(meta) + '</span>' +
       (error ? '<span class="cln-row-error" role="alert">' + esc(error) + ' <button type="button" class="p-link" data-cln="refresh">Refresh</button></span>' : '') + '</div>' +
@@ -1193,7 +1202,7 @@
     if (sheet) { sheet.selected = workerId; sheet.busy = true; sheet.error = ''; drawPicker(); }
     draw();
     C.act(task, day, item.record, action, workerId || B.who(), options).then(function (value) {
-      if (M !== model) return; delete M.pending[occurrence(task, day)]; if (M.workDrafts[key]) M.workDrafts[key].newEvent = false; if (!value.recovered || !value.changed) delete M.workDrafts[key]; putDone(value);
+      if (M !== model) return; delete M.pending[occurrence(task, day)]; if (action === 'perform' && value.flow && value.flow.status !== 'awaiting') savedAt[occurrence(task, day)] = Date.now(); if (M.workDrafts[key]) M.workDrafts[key].newEvent = false; if (!value.recovered || !value.changed) delete M.workDrafts[key]; putDone(value);
       var by = forWho(workerId || B.who());
       var words = action === 'perform' ? value.flow.status === 'awaiting' ? 'Recorded ' + task.text + by + '. Awaiting Pass check.' : 'Recorded ' + task.text + ' done' + by + '.' : action === 'verify' ? 'Pass check saved for ' + task.text + '.' : action === 'block' ? 'Recorded unable to complete: ' + task.text + '.' : action === 'reopen' ? 'Reopened ' + task.text + '.' : 'Saved checks for ' + task.text + '.';
       if (value.recovered && value.changed) words = 'Earlier save confirmed for ' + task.text + '. Your further changes are kept.';
@@ -1253,7 +1262,7 @@
     if (sheet) { sheet.selected = workerId; sheet.busy = true; sheet.error = ''; drawPicker(); }
     draw();
     C.tick(task, day, before, workerId || B.who()).then(function (value) {
-      if (M !== model) return; delete M.pending[key]; putDone(value);
+      if (M !== model) return; delete M.pending[key]; putDone(value); savedAt[key] = Date.now();
       draw(); if (picker === sheet && sheet) { sheet.busy = false; closePicker(); }
       if (C.allowed()) P.toast('Marked ' + task.text + ' done' + forWho(workerId || B.who()), C.canUndo(value) ? { label: 'Undo', fn: function () { undo(value, task.text); } } : null);
       jobSaved();

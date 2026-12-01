@@ -40,7 +40,25 @@
   // Drag only existing headings and grips. The body keeps native scrolling and fields keep their own gestures.
   // Dismiss through Cancel/backdrop so drafts, unread pings, pending saves and overlay history keep their rules.
   var swipePanels = new WeakMap(), swipeDrag = null, swipeClickUntil = 0;
+  /* A sheet enters once (1 Dec 2026). A page that redraws itself (an Add, a slip's timer) puts a new copy of an open
+     sheet in place of the old one; the copy is the same sheet, so it keeps still instead of fading in from nothing
+     again. Each panel's own classes name it; one taken off the page in the last 300 ms means a redraw, not a new open.
+     Only a page that redraws itself counts: a sheet taken straight off document.body was closed (the pings, mail and
+     cooling sheets live there and are never redrawn), so the next one to open there always enters (the council). */
+  var swipeGone = Object.create(null), swipeIn = Object.create(null);
+  function swipeName(panel) { return panel._uxName || (panel._uxName = slice(panel.classList).filter(function (c) { return !/^ux-|^is-/.test(c); }).sort().join(' ')); }
+  function swipeLeft(n, from) {
+    if (n.nodeType !== 1 || from === document.body || from === document.documentElement) return;
+    (n.matches('.ux-swipe') ? [n] : slice(n.querySelectorAll('.ux-swipe'))).forEach(function (p) { swipeGone[swipeName(p)] = performance.now(); });
+  }
   function SwipeDismiss(panel) {
+    var name = swipeName(panel), t = performance.now();
+    if (swipeGone[name] && t - swipeGone[name] < 300) {
+      // still entering (opening draws twice): carry the entrance on from where it was; entered already: keep still
+      var since = t - (swipeIn[name] || 0);
+      if (since < 180) panel.style.animationDelay = '-' + Math.round(since) + 'ms';
+      else panel.classList.add('ux-modal-still');
+    } else swipeIn[name] = t;
     var dialog = panel.matches('dialog.ux-picker, dialog.kb-occasion-panel, dialog.px-sheet'), backdrop = panel.previousElementSibling;
     var viewer = panel.matches('.gz-wrap');
     if (!dialog && !viewer && (!backdrop || !backdrop.matches('.sheet-bg, .nt-bg, .wm-bg, .fn-pop-bg, .mlp-bg'))) return;
@@ -707,7 +725,7 @@
   new MutationObserver(function (records) {
     var added = false;
     records.forEach(function (r) {
-      if (r.type === 'childList') slice(r.removedNodes).forEach(function (n) { if (n._uxShade) n._uxShade.remove(); });
+      if (r.type === 'childList') slice(r.removedNodes).forEach(function (n) { if (n._uxShade) n._uxShade.remove(); swipeLeft(n, r.target); });
       if (r.type === 'childList' && slice(r.addedNodes).some(function (n) { return n.nodeType === 1 && !n.classList.contains('ux-picker-trigger') && (n.matches('dialog.ux-picker, .ux-picker-head, .ux-picker-head h2, .ux-picker-grip') || !n.closest('.ux-picker, .ux-choice-measure')); })) added = true;
       if (r.type === 'attributes') {
         var source = r.target._uxUpdate ? r.target : r.target.closest('.ux-choice-source'); if (source && source._uxUpdate) source._uxUpdate();

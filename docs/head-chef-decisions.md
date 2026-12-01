@@ -1,5 +1,6 @@
 # Head chef decisions
 
+- **1 December 2026, felt taps, the Night close look and a tab-tap settle.** After the service council: an add sheet enters once, a new line flashes once, a confirmed Cleaning tick washes green, a recipe tick draws in; no flash on a tick, no growing section bar, no press tint on a line's words (it could not be tested on touch). Night close: a Done step's own tab is underlined green, no progress bar, and Next may bring the new step's heading into view on a phone. A main tab tap settles the page in from its side, 16 px. [Council](felt-taps-options/brief.md)
 - **1 December 2026, import the protein order workbook.** After the full council the head chef chose B: Import portion map on its own page, opened from Sales links and from a quiet line after the weekly report saves from the same workbook. The head chef added a first-import setup that goes one supplier item at a time, with every dish that uses it, because several dishes share an item. Units are set in Manage catalogue first. [Council and design](sales-portion-import-options/brief.md)
 
 Older months: [October 2026](head-chef-decisions-2026-10.md). At the start of a month, move the month before last into its own file like that one, word for word, so this file holds the current and the last month. A decision in an older month still holds unless a later one changes it.
