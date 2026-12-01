@@ -1,6 +1,6 @@
 # Head chef decisions
 
-- **1 December 2026, sales suggestions beside To order (draft, waiting for the head chef's OK).** The head chef asked for the sales suggestions to sit in line with the items being ordered, in Supplier order. Built: the suggestion and Use in draft directly under the To order box, and a Sales suggests chip that lists only the suggested items. Not built: a sales check on Review order. [Quick check and measurements](supplier-sales-inline-options/brief.md)
+- **1 December 2026, sales suggestions beside To order.** After the full council, the head chef chose A: the suggestion and Use in draft directly under the To order box, and a **With sales** chip after In this order that lists only the suggested items, with the council's five repairs (hidden when it would list everything, the list redraws when the chip drops, the pressed chip stays in view, and "On hand not taken off" in ink on each suggestion). Not built: a Next line in the dock, a From sales group at the top, a sales check on Review order. [Council and measurements](supplier-sales-inline-options/brief.md)
 
 - **1 December 2026, Codex branches.** Codex may use `codex/` plus a short name for its branches, beside `feat/`, `fix/`, `docs/`, `ci/` and `ux/`. `AGENTS.md` now lists what Codex and other agents do by hand: the start sync, the worktree, the pull request template, and the review Claude Code runs before ready.
 

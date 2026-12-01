@@ -145,9 +145,9 @@ Chef-approved opt-in pilot using recent private reports, separate pre-cut item c
 
 Files (lazy, supplier tools only): `js/supplier-planning.js` (the optional chef workspace; inputs stay in this person's supplier session), `js/sales-recipe-prep.js` (a chef confirms which reported dishes use a prepared item), `js/supplier-sales-core.js` (portion links and suggestions, no reads or writes; also loaded by `js/prep.js`), `js/supplier-sales-report.js` (reads product names and amounts from a sales file in the browser and keeps nothing else). Tests: `tests/supplier-planning.test.js`, `tests/sales-recipe-prep.test.js`, `tests/sales-recipe-handoff.test.js`, `tests/supplier-sales-core.test.js`, `tests/supplier-sales-report.test.js`, `tests/supplier-sales-history.test.js`.
 
-## Sales suggestions beside To order, 1 December 2026 (draft for the head chef)
+## Sales suggestions beside To order, 1 December 2026 (A chosen)
 
-The suggestion and Use in draft move up against the To order box. Full council: round 1 Build smaller, 5 of 5; round 2 ranked the filter chip (A) first with six of seven, over a From sales group (C) and a Next line in the dock (B). Recommended: A with five repairs. Waiting for the head chef. [Council, previews and measurements](supplier-sales-inline-options/brief.md)
+The suggestion and Use in draft move up against the To order box. Full council: round 1 Build smaller, 5 of 5; round 2 ranked the filter chip (A) first with six of seven, over a From sales group (C) and a Next line in the dock (B). The head chef chose A with the five repairs: With sales after In this order, hidden when it lists everything, a redraw when it drops, kept in view, and "On hand not taken off" in ink. [Council, previews and measurements](supplier-sales-inline-options/brief.md)
 
 ## Sunday sales suggestions in Supplier order, 22 November 2026 (chosen)
 

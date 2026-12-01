@@ -1,6 +1,6 @@
 # Sales suggestions beside To order
 
-1 December 2026. **The full council has run. It is waiting for the head chef's choice.** The head chef asked: "for the sales report functionality, with those suggestions, can we have that in line with the to order items somehow? I believe it would improve the workflow by a lot." They confirmed it is Supplier order, and that they do the Sunday order on their phone. After a quick check and a first draft (A and B below, pull request 949), the head chef asked for the full council.
+1 December 2026. **The head chef chose A with the council's five repairs, and it is built.** The head chef asked: "for the sales report functionality, with those suggestions, can we have that in line with the to order items somehow? I believe it would improve the workflow by a lot." They confirmed it is Supplier order, and that they do the Sunday order on their phone. After a quick check and a first draft (A and B below, pull request 949), the head chef asked for the full council.
 
 This is role-based analysis by independent reviewers, not research with staff. Every reviewer was a fresh agent given the same evidence packet: the current contracts, the design references, Try to break it, Where it goes, screenshots and measurements. No reviewer was given the lead's opinion.
 
@@ -84,13 +84,37 @@ Every reviewer rejected blending all three: a chip, a jump and a group are three
 
 **Not evidenced, to check before ready:** the five repairs in the implemented app at 390, 768 and 1920 px and at Extra large text; rendered contrast, dark mode, keyboard focus and reduced motion; a real Sunday order timed against today. A sales report goes stale after a week, and each row still says its week; nothing ages the chip.
 
+## Chosen and built
+
+The head chef: "go with A and the five fixes" (1 December 2026). All five repairs are in pull request 949:
+
+1. The chip reads **With sales** with its count and sits after In this order (`filterChips()`).
+2. It is left out when every item on the sheet has a suggestion.
+3. When it drops its filter, `refreshCounts()` redraws the whole list.
+4. `keepChipInView()` scrolls a pressed filter chip into the unfaded part of the chip row after each redraw, sideways only.
+5. The closed suggestion reads "Week to Mon 30 Nov. On hand not taken off." in ink (`.su-sales-week`). Use in draft stays level with the amount (`.su-sales-sug`).
+
+**Implemented app**, the whole signed-in book, head chef, synthetic data, system fonts:
+
+| Check | Result |
+| --- | --- |
+| Gap from the To order box to Use in draft | 34 px at 390 (was 85 on main), 32 to 35 px from 768 px |
+| Height of a row with a suggestion | 290 → 304 px at 390, 154 → 168 px at 768, 155 → 169 px at 1280 and 1920: the stock words take one more line |
+| Complete rows / To order fields in view, two-suggestion sheet | 390: 2 / 2, 768: 4 / 5, 1920: 5 / 6, unchanged; 1280: 4 / 5 → 4 / 4 |
+| 30-item sheet, With sales pressed | 6 rows listed; the pressed chip in view at 390, 768 and 1920 px and at Extra large text; no sideways scroll |
+| Extra large text at 390 px | Use 43 px under the box, 44 px tall, row 475 px, no sideways scroll |
+
+Browser checks, `tests/supplier-sales.test.js` (60 pass, 17 new in this pull request): the label and its place after In this order, the pressed chip in view after the tap and after a + on a filtered row, the stock words in ink, the chip left out when every item is suggested, and a held sales read: with the chip on, Refresh, then + shows every item under All. That last check holds the sales read and the order history read with the stand-in's `stall` (a history read that lands first redraws the list and hides the fault). It fails on the first build, where the list stayed filtered under All, and passes on the fix.
+
+Still to check on a real Sunday: the time against today, and whether the With sales list is used and All tapped before Review.
+
 ## Break-it findings
 
 | Scenario | Evidence | Disposition |
 | --- | --- | --- |
-| Chip on, a sales refresh, then +, − or On hand: the chip row shows All pressed while the list stays filtered, then the list jumps when the read lands (keeper, skeptic, UX) | Risk, read from the code (`refreshCounts()` swaps only the chips) | Repair 3, with a check that fails first |
-| On a phone a full redraw scrolls the chip row back to its start, so the pressed chip sits past the edge ("Wit...") and a below-par or staff-asked item is hidden without a sign (skeptic, screen designer, cook) | Seen in the A preview at 390 px | Repair 4 |
-| A whole week is ordered on top of stock, or onto one delivery, because Use sits above On hand and the stock words were inside the sums (new starter, skeptic, cook, head chef) | Risk / Not evidenced | Repair 5; check the first real Sunday |
+| Chip on, a sales refresh, then +, − or On hand: the chip row shows All pressed while the list stays filtered, then the list jumps when the read lands (keeper, skeptic, UX) | Risk, read from the code (`refreshCounts()` swaps only the chips) | Repaired (3). Checked in the click-test stand-in with the sales read held |
+| On a phone a full redraw scrolls the chip row back to its start, so the pressed chip sits past the edge ("Wit...") and a below-par or staff-asked item is hidden without a sign (skeptic, screen designer, cook) | Seen in the A preview at 390 px | Repaired (4). Checked at 390, 768 and 1920 px and Extra large text |
+| A whole week is ordered on top of stock, or onto one delivery, because Use sits above On hand and the stock words were inside the sums (new starter, skeptic, cook, head chef) | Risk / Not evidenced | Repair 5 built; check the first real Sunday |
 | B: the dock count goes stale after typing, Next lands behind the taller dock | Risk | Not built |
 | C: six rows jump to the top while typing when the sales read lands | Risk | Not built |
 
@@ -109,10 +133,10 @@ A fits: inline, the existing chip, no new colour, sheet, pop-up or read. Adding 
 | Flighty: no stale status as live | Not evidenced: nothing ages the chip | Needs work: the count stays all week | Not evidenced |
 | Headspace: one name, plain words | Works after the rename and the plain stock words | Works | Needs work: category style means two things |
 
-## What was built so far (pull request 949, draft)
+## The first build (before the council)
 
 - The suggestion row comes before On hand (`salesRowHTML` before `.su-count` in `rowHTML`, `js/suppliers.js`). From 720 px `.su-count { grid-row: 2 }` keeps On hand on the second line, so tablet and wider layouts do not move. The trial's Plan order or prep row stays after On hand (`salesPlanHTML`).
-- `salesIds()` and a **Sales suggests** chip (before the council's repairs). Lazy file `js/suppliers.js?v=36`. No reads, writes, listeners, saved fields or rules.
+- `salesIds()` and a chip first named **Sales suggests**, before the council's repairs. Lazy file `js/suppliers.js?v=36`. No reads, writes, listeners, saved fields or rules.
 - Implemented app, the whole signed-in book, synthetic data: the gap from the box to Use is 34 px on a phone (was 85); row heights and complete rows in view unchanged at 390, 768, 1280 and 1920 px; Extra large text at 390 px fits with no sideways scroll. `tests/supplier-sales.test.js`: 53 checks, 10 new; the 390 px placement check fails on the old code.
 
 ## Rollback

@@ -1,6 +1,7 @@
 // Weekly sales to supplier order, with a synthetic CSV and the Firebase stand-in only.
 const L = require('./lib');
 const F = require('./supplier-fixtures');
+const SalesCore = require('../js/supplier-sales-core.js');
 const { R, ok } = L.results();
 
 const dish = 'TEST DISH, CASE PORTION';
@@ -26,6 +27,13 @@ const part = name => field(name) + '[data-part="0"]';
 const onItem = name => action('sales-' + name) + '[data-i="' + itemId + '"]';
 const chip = action('filter') + '[data-f="sales"]';
 const chipText = async el => (await el.innerText()).replace(/\s+/g, ' ').trim();
+// The pressed chip sits inside the chip row's unfaded part (the row fades from 86 % on a phone)
+const chipInView = p => p.evaluate(sel => {
+  const row = document.querySelector('.su-filters'), chip = document.querySelector(sel);
+  if (!row || !chip) return false;
+  const r = row.getBoundingClientRect(), c = chip.getBoundingClientRect();
+  return c.left >= r.left - 1 && c.right <= r.left + r.width * 0.86 + 1;
+}, chip);
 // Where the suggestion sits against the To order box and On hand (head chef, 1 Dec 2026)
 const placed = p => p.evaluate(id => {
   const box = s => document.querySelector(s)?.getBoundingClientRect();
@@ -80,7 +88,7 @@ async function run(browser) {
   await p.click('.wm a[href="#/suppliers"]');
   await ready(p);
   const before = await layout(p, 'before import');
-  ok(!await p.locator(chip).count(), 'no Sales suggests chip before a report is published');
+  ok(!await p.locator(chip).count(), 'no With sales chip before a report is published');
   await p.setViewportSize({ width: 390, height: 844 });
   await p.click(qty);
   ok(await p.$eval(qty, input => document.activeElement === input), 'head chef can focus To order with one tap in the usual supplier sheet');
@@ -154,6 +162,10 @@ async function run(browser) {
   await p.setViewportSize({ width: 390, height: 844 });
   const weekCaption = p.locator(onItem('calc') + ' .su-sales-week');
   ok(await weekCaption.isVisible() && /^Week to /.test(await weekCaption.innerText()), 'the report week is visible beside the collapsed suggestion');
+  ok(/\. On hand not taken off\.$/.test(await weekCaption.innerText()) && await weekCaption.evaluate(el => {
+    const hint = document.querySelector('.su-row .hint');
+    return !!hint && getComputedStyle(el).color !== getComputedStyle(hint).color;
+  }), 'the closed suggestion says On hand is not taken off, in ink rather than the grey hint colour');
 
   // The suggestion sits against To order: under it and above On hand on a phone, beside On hand on a tablet and wider
   await p.locator(onItem('use')).scrollIntoViewIfNeeded();
@@ -171,10 +183,12 @@ async function run(browser) {
   // Sales suggests chip: one tap lists only the items with a suggestion; nothing is read, saved or filled by it
   const readsBeforeChip = (await salesReads(p)).length, rowsBeforeChip = await p.locator('.su-row').count();
   await p.locator(chip).scrollIntoViewIfNeeded();
-  ok(/^Sales suggests 1$/.test(await chipText(p.locator(chip))) && await p.locator(chip).getAttribute('aria-pressed') === 'false', 'a Sales suggests chip counts the items with a suggestion');
+  ok(/^With sales 1$/.test(await chipText(p.locator(chip))) && await p.locator(chip).getAttribute('aria-pressed') === 'false', 'a With sales chip counts the items with a suggestion');
+  ok(await p.locator(chip).evaluate(el => el.previousElementSibling?.getAttribute('data-f') === 'inorder'), 'With sales sits after In this order, so a phone keeps In this order in the first view');
   await p.click(chip);
+  ok(await chipInView(p), '390 px: the pressed With sales chip is scrolled into view, so the filter always shows');
   ok(await p.locator(chip).getAttribute('aria-pressed') === 'true' && await p.locator('.su-row').count() === 1 && await p.locator('.su-row[data-item="' + itemId + '"]').count() === 1,
-    'one tap on Sales suggests lists only the suggested item');
+    'one tap on With sales lists only the suggested item');
   ok(await p.locator(onItem('use')).isVisible() && await p.inputValue(qty) === '1' && (await salesReads(p)).length === readsBeforeChip && !(await orders(p)).length,
     'the filtered list keeps Use, the typed draft and reads and saves nothing');
   await p.locator(action('filter') + '[data-f=""]').scrollIntoViewIfNeeded();
@@ -234,19 +248,50 @@ async function run(browser) {
   await ready(sous);
   await sous.locator(onItem('use')).waitFor({ state: 'visible' });
   ok((await salesReads(sous)).join() === 'lite-get', 'supplier order reads one shared weekly sales document on demand');
-  ok(/^Sales suggests 1$/.test(await chipText(sous.locator(chip))), 'a sous chef gets the Sales suggests chip too');
+  ok(/^With sales 1$/.test(await chipText(sous.locator(chip))), 'a sous chef gets the With sales chip too');
   ok(!await sous.locator(action('sales-import')).count() && !await sous.locator(action('sales-save-link')).count(), 'sous chef can see suggestions without access to publish reports or save links');
   await sous.click(onItem('use'));
   ok(/^3(?: cases?)?$/.test(await sous.inputValue(qty)) && !(await orders(sous)).length, 'sous chef can use the shared suggestion in their own draft without recording an order');
   ok(sous.errors.length === 0, 'sous chef sales journey has no browser errors ' + sous.errors.join(' | '));
   await sous.context().close();
 
+  // The chip and the list stay in step when the sales report is read again (council Break-it 1, 1 Dec 2026)
+  const held = await L.open(browser, '#/suppliers/northside', { who: 'bo', extra: savedFixture, width: 390, height: 844 });
+  await ready(held);
+  await held.locator(onItem('use')).waitFor({ state: 'visible' });
+  const allRows = await held.locator('.su-row').count();
+  await held.locator(chip).scrollIntoViewIfNeeded();
+  await held.click(chip);
+  await held.click(action('step') + '[data-i="' + itemId + '"][data-d="1"]');
+  ok(await held.locator(chip).getAttribute('aria-pressed') === 'true' && await chipInView(held), 'after a + on a filtered row the pressed chip is still in view');
+  const salesReadsBefore = (await salesReads(held)).length;
+  // Hold the sales read and the order history read, which would otherwise redraw the list when it lands
+  await held.evaluate(() => { window.__fake.stall = /\/suppliersales\/weekly$|\/suppliers\/northside\/orders/; });
+  await held.click(action('refresh'));
+  await L.waitFor(held, ({ key, count }) => window.__fake.reads.filter(k => k === key).length > count, { key: salesDoc, count: salesReadsBefore });
+  await held.locator(action('step') + '[data-i="' + itemId + '"][data-d="1"]').waitFor({ state: 'visible' });
+  await held.click(action('step') + '[data-i="' + itemId + '"][data-d="1"]');
+  ok(await held.locator(action('filter') + '[data-f=""]').getAttribute('aria-pressed') === 'true' && await held.locator('.su-row').count() === allRows,
+    'while the sales report is read again, a tap that drops the With sales filter shows every item, not a filtered list under All');
+  ok(held.errors.length === 0, 'held sales read has no browser errors ' + held.errors.join(' | '));
+  await held.context().close();
+
+  // A chip that would list every item is left out (council round 1)
+  const westItem = 'w-one';
+  const westKey = SalesCore.catalogKey({ orderUnit: '', pack: '1 kg bag', factor: 0, parUnit: '' });   // w-one in tests/supplier-fixtures.js
+  const westLinked = { ...linked, links: [{ name: dish, parts: [{ ...linked.links[0].parts[0], sid: 'west-bay', iid: westItem, orderUnit: 'bags', catalogueKey: westKey }] }] };
+  const west = await L.open(browser, '#/suppliers/west-bay', { who: 'bo', extra: F.fixture({ ...fixture, [salesDoc]: westLinked }), width: 390, height: 844 });
+  await west.locator('input[data-sf="qty"][data-i="' + westItem + '"]').waitFor({ state: 'visible', timeout: 15000 });
+  await L.settle(west, 300);
+  ok(!await west.locator(chip).count(), 'no With sales chip when every item on the sheet has a suggestion (' + await west.locator(action('sales-use')).count() + ' suggested)');
+  await west.context().close();
+
   const otherVenue = await L.open(browser, '#/suppliers/northside', {
     who: 'bo', extra: savedFixture,
     init: () => Object.defineProperty(window, 'LK_SUPPLIER_SALES_ENABLED', { get: () => false, set() {} })
   });
   await ready(otherVenue);
-  ok(!await otherVenue.locator(chip).count(), 'a venue outside the pilot has no Sales suggests chip');
+  ok(!await otherVenue.locator(chip).count(), 'a venue outside the pilot has no With sales chip');
   ok(!await otherVenue.locator(action('sales-import')).count() && !await otherVenue.locator(onItem('use')).count() &&
     !(await salesReads(otherVenue)).length, 'a venue outside the pilot keeps manual supplier ordering and reads no sales data');
   await otherVenue.context().close();

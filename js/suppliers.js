@@ -547,13 +547,15 @@
   }
   function filterChips(d) {
     var all = items(), asked = askedIds(), sold = salesIds(), count = function (f) { return all.filter(f).length; };
-    // Sales suggests (head chef, 1 Dec 2026): only the items the weekly sales report suggests an amount for
+    /* With sales (council, A chosen by the head chef 1 Dec 2026): only the items the weekly sales report suggests an
+       amount for. After In this order, so a phone keeps that chip in the first view, and only when it narrows the list. */
+    var sales = !!(sold && sold.length && sold.length < all.length);
     var chips = [['', 'All', all.length], ['low', 'Below par', count(function (i) { return low(i, d); })]]
       .concat(asked ? [['asked', 'Asked for', count(function (i) { return asked.indexOf(i.id) >= 0; })]] : [])
-      .concat(sold && sold.length ? [['sales', 'Sales suggests', sold.length]] : [])
-      .concat([['inorder', 'In this order', count(function (i) { return !!String(d.qty[i.id] || '').trim(); })]]);
+      .concat([['inorder', 'In this order', count(function (i) { return !!String(d.qty[i.id] || '').trim(); })]])
+      .concat(sales ? [['sales', 'With sales', sold.length]] : []);
     if (M.filter === 'asked' && !asked) M.filter = '';
-    if (M.filter === 'sales' && !(sold && sold.length)) M.filter = '';
+    if (M.filter === 'sales' && !sales) M.filter = '';
     // Staff requests are one query on a tap (B().requests()): the chip reads them, then becomes Asked for
     var ask = asked ? '' : M.requestsBusy ? '<button type="button" class="chip" disabled aria-busy="true">Reading staff requests...</button>' :
       M.requestsError ? '<button type="button" class="chip" data-su="requests-retry" title="' + esc(M.requestsError) + '">Staff requests: try again</button>' : '<button type="button" class="chip" data-su="requests">Staff requests</button>';
@@ -576,9 +578,21 @@
      open Suggestions panel still draw the whole sheet. */
   function rowEl(id) { return M.root ? Array.prototype.filter.call(M.root.querySelectorAll('.su-row'), function (r) { return r.getAttribute('data-item') === id; })[0] : null; }
   function swap(el, html) { var t = document.createElement('div'); t.innerHTML = html; var n = t.firstElementChild; if (el && n) el.parentNode.replaceChild(n, el); return n; }
+  /* On a phone the filter chips scroll sideways. A pressed chip further along (With sales) is scrolled into view after
+     each redraw, so the list is never filtered without a readable sign. Sideways only: the page does not move. */
+  function keepChipInView() {
+    var row = M.root && M.root.querySelector('.su-filters'), chip = row && row.querySelector('[data-su="filter"][aria-pressed="true"]');
+    if (!chip || row.scrollWidth <= row.clientWidth) return;
+    var r = row.getBoundingClientRect(), c = chip.getBoundingClientRect(), edge = r.left + r.width * 0.86;   // the row fades from 86 %
+    if (c.right > edge) row.scrollLeft += c.right - edge;
+    else if (c.left < r.left) row.scrollLeft -= r.left - c.left;
+  }
   function refreshCounts() {
-    var d = draft(), n = Object.keys(d.qty).filter(function (k) { return String(d.qty[k]).trim(); }).length;
+    var d = draft(), n = Object.keys(d.qty).filter(function (k) { return String(d.qty[k]).trim(); }).length, f = M.filter;
     var chips = M.root.querySelector('.su-filters'); if (chips) swap(chips, filterChips(d));
+    // A chip that dropped its own filter (the sales report reading again, or gone) shows every item again, list included
+    if (M.filter !== f) { draw(); return; }
+    keepChipInView();
     var count = M.root.querySelector('.su-order-actions > .hint'); if (count) count.textContent = itemCount(n) + ' in this supplier draft';
     var rb = M.root.querySelector('[data-su="review"]'); if (rb) rb.disabled = !n;
   }
@@ -964,8 +978,9 @@
     var current = saved && C.parseQuantity(saved, fieldUnit('qty', i, d));
     var currentText = current ? current.amount + (current.unit ? ' ' + current.unit : '') : saved;
     return '<div class="su-sales-row su-sales-sug">' +
+      // the stock words on the closed line, in ink, not inside the sums: a weekly figure, before what is on hand (council)
       smallButton('sales-calc', 'Sales suggests ' + esc(suggestion.qty) + ' <small class="su-sales-week">Week to ' +
-        esc(salesDate(sale.data.report.end)) + '</small>', attrs + ' aria-expanded="' + open + '"') +
+        esc(salesDate(sale.data.report.end)) + '. On hand not taken off.</small>', attrs + ' aria-expanded="' + open + '"') +
       button('sales-use', 'Use in draft', attrs + ' aria-label="Use in draft for ' + esc(i.name) + '"') +
       (open ? '<p class="hint su-sales-explain">' + esc(suggestion.reason) + ' Sales for ' +
         esc(salesPeriod(sale.data.report)) + '. Check what you have before ordering.</p>' : '') +
@@ -1263,6 +1278,7 @@
       }
     }
     if (historyFocus) { var title = M.root.querySelector('#su-history-title'); if (title) title.focus({ preventScroll: true }); }
+    keepChipInView();
     if (uploadTarget && (M.focusUpload || keepUpload) && M.root.querySelector(uploadTarget)) {
       M.focusUpload = false;
       var root = M.root;
