@@ -59,7 +59,8 @@ async function locked(b, w, h, hash, seed) {
 async function run(name) {
   const d = require(path.join(__dirname, name + '.cjs'));
   const b = await L.start();
-  for (const [w, h, sz] of LOCK_SIZES) {
+  const only = process.env.ONLY || '';
+  for (const [w, h, sz] of only ? [] : LOCK_SIZES) {
     for (const st of ['pin', 'who', 'home', 'quiet', 'fail']) {
       if (!d[st]) continue;
       const hash = st === 'home' ? '#/' : '#/prep';
@@ -71,7 +72,7 @@ async function run(name) {
       await p.context().close();
     }
   }
-  for (const [w, h, sz] of SIZES) {
+  for (const [w, h, sz] of only ? [] : SIZES) {
     if (d.missed) {
       // Bo signs in at 15:40, after the ping's 30 minutes ran out while the screen was locked
       const p = await L.open(b, '#/prep', { who: 'bo', touch: true, deviceMode: 'shared', width: w, height: h, clock: AT + 35 * MIN, wait: 1500, extra: SEED });
@@ -82,7 +83,8 @@ async function run(name) {
     }
   }
   if (d.setting) {
-    const p = await L.open(b, '#/settings', { admin: true, touch: false, deviceMode: 'shared', width: 1280, height: 900, clock: AT, wait: 1500, extra: SEED });
+    // 14:25, before the ping is on, so the pings sheet does not cover Settings
+    const p = await L.open(b, '#/settings', { admin: true, touch: false, deviceMode: 'shared', width: 1280, height: 1400, clock: AT - 40 * MIN, wait: 1500, extra: SEED });
     const part = d.setting('1280');
     if (part) { await lay(p, d, part.html, part.where, part.cls); await p.screenshot({ path: path.join(OUT, name + '-setting-1280.png'), fullPage: false }); }
     await p.context().close();
