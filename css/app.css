@@ -6894,6 +6894,8 @@ html:has(.tm-focus-page) {
 .nc-work, #night-guide [data-night-finish] { padding: 1rem; }
 .nc-work h2 { font: 700 2.2rem/1.15 Caveat,cursive; margin: .2rem 0 .8rem; }
 .nc-return { position: sticky; top: 0; background: var(--bar); color:var(--bar-text); z-index: 8; }
+/* the button on the charcoal bar keeps its own ink: it took the bar's paper-coloured text on a paper button (1.0:1, 1 Dec 2026) */
+.nc-return .btn { color: var(--ink); }
 .nc-cue { background: var(--surface-reference); border-left: 4px solid var(--accent); }
 @media(min-width:900px){
  #night-guide:has(.nc-head){display:grid;grid-template-columns:minmax(165px,22%) 1fr}
