@@ -2,7 +2,7 @@
 
 ## Guidelines checked against the repo, 1 December 2026
 
-`CLAUDE.md` names the files, routes, server jobs and secrets added since 26 November, and one broken reading map row is split in two. `AGENTS.md` lists what Codex and other agents do by hand that Claude Code's hooks and skills do by themselves; Codex may use `codex/` branches. The Cleaning rule moved from the reading map to `docs/easy-to-break.md`. Notes only. Left for the head chef: trimming `CLAUDE.md` (41.8 KB), the decisions still inside map rows, the two account skills, and two gaps in `scripts/guard-main.mjs`.
+`CLAUDE.md` names the files, routes, server jobs and secrets added since 26 November, and one broken reading map row is split in two. `AGENTS.md` lists what Codex and other agents do by hand that Claude Code's hooks and skills do by themselves; Codex may use `codex/` branches. The Cleaning rule moved from the reading map to `docs/easy-to-break.md`. Then `CLAUDE.md` was trimmed in place, from 43.5 KB to 38.7 KB, with every heading and step number kept because notes cite them: history and detail went to the notes that already hold them, decisions came out of the map rows, the rules publish race moved to `docs/rules-publication.md`, and the 17 Dec 2026 mascot reminder moved to `docs/open-work.md`. Notes only. The main-branch guard fix is its own pull request (#948); the two account skills are updated by the head chef in claude.ai.
 
 ## Venue settings, 29 November 2026
 
