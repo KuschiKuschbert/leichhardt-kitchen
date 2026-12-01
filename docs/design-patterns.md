@@ -123,6 +123,8 @@ Head chef, after the flatness audit and the service council ([brief](felt-taps-o
 - **A new line flashes once** (`.nb-row.is-flash`, the jump-to-line `nbflash`, 1.6 s) on Prep, Orders, Wastage or Transfers, and again when its add sheet closes. `rowFlash()` and `flashCls()` in `js/prep.js`. Nothing scrolls. A tick does not flash: the box, the slip and Not sent answer it.
 - **A Cleaning tick the server confirmed** washes its row green once (`.cln-row.is-saved-now`, 1.2 s, `savedCls()` in `js/cleaning.js`); never while Not sent, never for Awaiting Pass check.
 - **A recipe step or ingredient ticked here** draws its tick in (`.step .dot.is-just`, `ink-confirm`); a card opened with ticks shows them still.
+- **The ping sheet's Got it** (round 2): once it goes on to the minutes, its place stays empty (`.nt-got-slot`), so Close never slides under the finger that just tapped it.
+- **Round 2** (the rest of the book): a new trip on the functions shelf flashes once in orange on the charcoal (`.fn-svc-trip.is-flash`, only trips that arrive after the screen's first answer from the server), a trip confirmed out washes in the dark board's green (`.is-out-now`, `--done-on-dark` at 18 %, cream text 8.6:1), a new to-do flashes once (`.todo-row.is-flash`); `flashCls()` marks every flashing row with `data-flash`, so its timed cleanup finds it on any page. A guide's new step rises in (`.lk-rise`, never its Back and Next or the step bar). A page opened from a link inside a page fades in (`.lk-fade-in`, [navigation](navigation.md)). The supplier minus and plus take the press tint.
 - **Left still on purpose:** a section's bar, a line's words, a ticked line leaving, folds, section switches, search, Save buttons, failures and loading.
 
 ## Inside a list

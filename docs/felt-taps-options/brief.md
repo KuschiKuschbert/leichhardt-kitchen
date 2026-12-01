@@ -34,3 +34,27 @@ Works: words carry every state ("1 of 5 done", "✓ Done", Not sent, the slips),
 ## Chosen (head chef, 1 December 2026)
 
 Apply the council's majority: on Night close, the underline on each Done step's tab instead of the bar, the Done mark, the tick's own size and a still fresh open; in Felt taps, cut the tick flash and the growing bar, and fix popups opening back to back. Ship the tab-tap settle. Allow Next's scroll. Keep the word press only if a test passes: it could not be tested here, so it is cut.
+
+## Round 2: the rest of the book (1 December 2026)
+
+A second read-only audit covered the admin and chef panels, Suppliers, Deliveries, Functions and the front of house screen, Guides, Settings, the to-do, drinks, mail, minutes, the team planner, the recipe manager, the sheets, the PIN and lock screens, and page changes that are not a main tab tap. Five fresh reviewers judged ten proposals; nothing was built first.
+
+| Item | Cook | Head chef | Skeptic | New starter | Keeper | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| Ping sheet: a quick second Got it skipped the minutes | Build smaller | Build | Build smaller | Build | Build | **Fix it, no motion** |
+| Deliveries: "Delivery saved." names nothing | Build smaller | Build smaller | Build smaller | Build | Build | **Name it, no wash** |
+| Minutes: "Signed. Thank you." names nothing | Build smaller | Build smaller | Build smaller | Build | Build | **Name it, no tick, no wash** |
+| Kitchen: a new function trip flashes once | Build | Build | Your call | Build | Build smaller | **Build**, only trips that arrive after the first server answer |
+| To-do: a new row flashes once | Build smaller | Build | Don't build | Build smaller | Build | **Build**, one shared helper with its cleanup |
+| Front of house: a confirmed trip washes green | Build smaller | Build smaller | Don't build | Build | Build smaller | **Build smaller**, after the dark green's contrast is measured |
+| Guide steps rise in | Your call | Build | Don't build | Build | Build | **Build**, never the Next bar |
+| Supplier minus and plus press tint | Build | Build | Your call | Your call | Build | **Build** |
+| Opening a recipe or a Home docket | Don't build | Your call, A | Don't build | Your call, A | Your call, A | **Your call**: the head chef chose the fade (A) |
+| PIN boxes settle | Build | Don't build | Don't build | Build | Don't build | **Don't build** |
+| Admin and chef panel rooms rise in | Don't build | Your call | Don't build | Build smaller | Don't build | **Don't build** |
+| A supplier heading flashes after a jump | Don't build | Don't build | Don't build | Don't build | Don't build | **Don't build** |
+
+Break-it: the double Got it (checked in source by three reviewers, then reproduced in `tests/shift-start.test.js`, which crashes on the old code); a wash tied to a listener's pending snapshot would show green before the server answered (so no wash on Deliveries); opening Kitchen or a reconnect would flash every waiting trip (so only trips first seen after the first server answer); a flash cleaned up only inside `.nb-row` would leave a reduced-motion outline on other lists. Kept still: a wrong PIN or any failure, the guide's step bar, lines leaving a list, filters and folds, Save buttons, Back and Forward, and closing a sheet (its own council if ever).
+
+Chosen (head chef, 1 December 2026): build the three fixes first (pull request A), then the motion that passed and the fade on opening a recipe or a docket (pull request B, one merge).
+

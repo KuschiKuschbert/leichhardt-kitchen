@@ -46,7 +46,7 @@ async function invalid(p, id) {
     await p.click('[data-dl="note"]'); await p.fill('#dl-note', 'Keep these details');
     ok(await p.getAttribute('#dl-frozen', 'aria-invalid') === 'true', width + ': editing an unrelated field does not hide the invalid reading');
     await p.fill('#dl-frozen', '-18.5'); await submit(p);
-    await L.waitFor(p, () => /Delivery saved/.test(document.getElementById('dl-save-note')?.textContent || ''));
+    await L.waitFor(p, () => /^Saved: \S.* delivery, \d\d:\d\d\.$/m.test(document.getElementById('dl-save-note')?.textContent || ''));
     const records = await saved(p);
     ok(records.length === 1 && records[0].chilled === 0 && records[0].frozen === -18.5 && records[0].supplier === 'Sample supplier' && records[0].note === 'Keep these details' && records[0].by === 'ann', width + ': corrected keyboard save records the original receiver and exact entered readings once');
     ok(await p.evaluate(() => document.activeElement.id === 'dl-supplier' && !document.querySelector('[aria-invalid=true]') && document.getElementById('dl-supplier').value === ''), width + ': acknowledged save resets the form and validation state with focus ready for the next delivery');

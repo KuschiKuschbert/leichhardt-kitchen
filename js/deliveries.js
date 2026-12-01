@@ -241,17 +241,19 @@
       else return f.getDocsFromServer(q).then(done, failed);
     }).catch(function (e) { if (g === generation) { M.state = 'error'; M.readWords = readWords(e); againArm(); draw(); } });
   }
+  // the words name what was saved and when it came in (action-feedback rule 2): "Saved: Bidfresh delivery, 14:02"
+  function saidSaved(d) { return 'Saved: ' + (String(d.supplier || '').trim() || 'the') + ' delivery, ' + T.clock(d.receivedAt) + '.'; }
   function confirmed(attempt) {
     if (M.attempt !== attempt || recorder !== identity()) return;
     // A late acknowledgement may arrive during the PIN lock. Remember it without revealing the receipt or
     // announcing success, then finish once this same identity has a valid session again.
     attempt.acknowledged = true;
     if (!allowed()) return;
-    M.attempt = null; M.busy = false; M.form = form(); M.showTime = M.showNote = false; M.error = ''; M.invalid = []; M.message = 'Delivery saved.';
+    M.attempt = null; M.busy = false; M.form = form(); M.showTime = M.showNote = false; M.error = ''; M.invalid = []; M.message = saidSaved(attempt.data);
     Object.keys(M.cache).forEach(function (k) { var p = k.split('|'); if (attempt.data.day >= p[0] && attempt.data.day <= p[1]) delete M.cache[k]; });
     // shown at once in a past view that covers its day; today's live list gets it from the listener
     if (inView(attempt.data.day) && !(single() && M.day === T.day())) { M.rows = [Object.assign({ id: attempt.id, pending: false }, attempt.data)].concat(M.rows.filter(function (r) { return r.id !== attempt.id; })).sort(function (a, b) { return b.receivedAt - a.receivedAt || b.recordedAt - a.recordedAt; }); if (M.to < T.day()) M.cache[M.day + '|' + M.to] = M.rows; M.state = 'ok'; }
-    draw(); B.say('Delivery saved.');
+    draw(); B.say(M.message);
     var first = M.root && M.root.querySelector('#dl-supplier'); if (first) first.focus({ preventScroll: true });
   }
   function save() {
