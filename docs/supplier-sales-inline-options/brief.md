@@ -1,71 +1,119 @@
 # Sales suggestions beside To order
 
-1 December 2026. **Built as a draft for the head chef's OK.** The head chef asked: "for the sales report functionality, with those suggestions, can we have that in line with the to order items somehow? I believe it would improve the workflow by a lot." They confirmed it is Supplier order. They were shown options A, B and C with a recommendation and did not pick one, so the recommended mix (A and B) is built and left as a draft. Nothing here is a head chef decision until they say so.
+1 December 2026. **The full council has run. It is waiting for the head chef's choice.** The head chef asked: "for the sales report functionality, with those suggestions, can we have that in line with the to order items somehow? I believe it would improve the workflow by a lot." They confirmed it is Supplier order, and that they do the Sunday order on their phone. After a quick check and a first draft (A and B below, pull request 949), the head chef asked for the full council.
 
-## Quick check
+This is role-based analysis by independent reviewers, not research with staff. Every reviewer was a fresh agent given the same evidence packet: the current contracts, the design references, Try to break it, Where it goes, screenshots and measurements. No reviewer was given the lead's opinion.
 
-**Verdict: Build smaller.** This is a change on an existing page. It adds no tab, bar button, pop-up or step, so it gets the quick check from the service council skill, not the full council. This is role-based analysis, not research with staff.
+## The problem
 
-**Today (22 November build).** The suggestion ("Sales suggests 20 kg", the week, **Use in draft**) is its own line at the bottom of each row. On a phone On hand sits between it and the To order box, so it is 85 px away from the box it fills. From 720 px it is already under the box, on the row's second line beside On hand. Finding which items have a suggestion means scrolling the whole sheet.
+Each item with a sales suggestion showed "Sales suggests 20 kg", the week and **Use in draft** on its own line at the bottom of the row. On a 390 px phone On hand sat between it and the To order box (85 px apart). Finding the suggested items meant scrolling the whole sheet: on a 30-item synthetic sheet with six suggestions, the six Use buttons spread over 2,391 px on a phone.
 
-## Options
+## Round 1: should we build it?
 
-| | Idea | Taps to use one suggestion | Finding the suggested items | Cost |
-| --- | --- | --- | --- | --- |
-| A, Beside the box | The suggestion and Use sit directly under To order, before On hand | 1, as before | Unchanged: scroll the sheet | A reorder in the row and one CSS rule |
-| B, Sales suggests chip | A chip beside Below par, Asked for and In this order lists only the suggested items | 1, then 1 per item | 1 tap | One chip, no read, no save |
-| C, Check on Review order | Review shows your amount beside the suggestion for each line | 0 extra | Not helped | A new figure on a screen that is deliberately plain |
+**Verdict: Build smaller, 5 of 5.** Keep A (the suggestion directly under To order) and B (a way to reach only the suggested items). Cut C (the sales figure on Review order): four cut it, the new starter wanted a preview first. C's preview was drawn for round 2 ([previews/review-check-390.png](previews/review-check-390.png)) and no round 2 reviewer brought it back.
 
-**Recommendation: A and B.** A is what the 22 November choice said ("amount and action beside To order"), and the built layout had drifted from it on a phone. B is the part that changes the Sunday job: the chef sees only the items the sales report speaks for, and uses each. C only checks a finished draft. It is left out for now and worth asking about again after the first real Sunday.
+| Reviewer | Verdict | Main point |
+| --- | --- | --- |
+| Cook | Build smaller | A is a clear win at no cost; the chip cut In this order to "In..." and "Sales suggests 2" reads like an amount |
+| Head chef | Build smaller | A is cheap but small; B is where time is saved, not yet proven at real scale; ship with other supplier work |
+| Skeptic | Build smaller | A is close to cosmetic; B is the real gain if it narrows the list; Review figures would read as a shortfall |
+| New starter | Build smaller | Use now sits by the box it fills; the "check what you have" words were folded in the sums |
+| Keeper | Build smaller | No reads or rules; the chip row and the list can fall out of step on a refresh |
 
-**Open question for the head chef.** A moves the suggestion only on a phone. From 720 px it was already under the To order box, so a tablet, laptop or section screen sees no change from A, only the chip. If the Sunday order is done on a computer, the next design is a Sales column beside To order, which is what "in line" looks like in a table. It is not built.
+Round 1 repairs carried into round 2: rename the chip (**With sales**), put it after In this order, hide it when it would list the same items as All, redraw the list when the chip drops its filter, and say "before stock" on the closed line.
 
-The 22 November decision dropped a checklist and one action for all, so the draft stays in view. B is a filter on the same sheet with the Review bar and typed amounts still in view, and nothing fills by itself. That decision stands.
+## Design frame
 
-## What was built
+A fresh UX and interaction designer wrote the frame before anything was drawn:
 
-- The suggestion row comes before On hand in the DOM (`salesRowHTML` before `.su-count` in `rowHTML`, `js/suppliers.js`). On a phone both are full width, one under the other. From 720 px `.su-count { grid-row: 2 }` keeps On hand on the second line beside the suggestion, so tablet and wider layouts do not move.
-- The trial's **Plan order or prep** row stays after On hand (`salesPlanHTML`).
-- `salesIds()` lists the active items with a suggestion for this supplier, from the suggestions already calculated. The chip (`data-f="sales"`) shows only when the list is not empty, and the filter drops by itself if the list empties. Choosing another supplier clears the filter as before.
-- Lazy file `js/suppliers.js?v=36`. `css/app.css` is a shell file, so phones are offered an update when this merges. Group it with other supplier or sheet changes if more are coming.
-- No new reads, writes, listeners, saved fields or rules. The chip counts suggestions already in memory.
+- **Must stay visible on the phone:** the supplier, the due cut-off, and for each suggested item its name, To order box, suggestion with Use, week and the stock words. Today none of that fits the opening screen: the top bar, cut-off band and page controls fill it. Slimming those is outside this change.
+- **Loud:** only the due cut-off band. Nothing here earns loud; a missed suggestion costs time, not a mistake. The stock words must not be too quiet either.
+- **Devices:** the phone is where the order is done. Tablet, laptop and section screens show more rows, not a panel of sums.
+- **Placements offered:** a chip after In this order; a dock line that jumps to the next unused suggestion; a "From sales" group at the top. Stock words on each line or once. A sheet or own page would bring back the checklist dropped on 22 November.
+- **Fiftieth use:** a weekly estimate offered to every delivery that week; two Use buttons on one row (par top-up and sales); a filter left on hiding below-par items.
 
-## Measured
+## Round 2: three designs
 
-Implemented app, the complete signed-in book with its header, cut-off card and review dock, head chef role, synthetic Northside data with two suggestions, system fonts as in the click tests, sheet scrolled to its first row. Before is `dfe66e6`.
+All three keep the suggestion under the To order box (implemented), one-tap Use, Keep and Replace, and no new read, write, sheet, pop-up or tab.
 
-| Width | Gap from the To order box to Use in draft | Row height | Complete rows / To order fields in view |
+| | A Filter chip | B Next in the dock | C From sales group |
 | --- | --- | --- | --- |
-| 390 × 844 | 85 → 34 px | 290 → 290 px | 2 / 2 → 2 / 2 |
-| 768 × 1024 | 35 → 35 px (79 → 79 on the wrapped case row) | 154 and 198 → same | 4 / 5 → 4 / 5 |
-| 1280 × 900 | 35 → 35 px | 155 → 155 px | 4 / 5 → 4 / 5 |
-| 1920 × 1080 | 35 → 35 px | 155 → 155 px | 5 / 6 → 5 / 6 |
+| Reaching the suggested items | **With sales 6** chip after In this order: one tap, hides the rest until All | A dock line "From sales: 0 of 6 in draft" and Next, jumping to the next unused one | The six move to a first group, "From sales · week to Mon 30 Nov · before stock" |
+| Stock words | on every suggestion line | once, in the dock | once, in the group heading |
+| Catalogue order | kept | kept | the six move to the top |
+| Taps to use six suggestions | 8 (chip, 6 Use, All) | 12 (Next and Use six times) | 6 |
+| Use buttons / rows in view while working, 390 px | 2 / 2 | 2 / 1 | 2 / 2 |
+| Review dock height | 68 px | 139 px | 68 px |
+| Span of the six Use buttons, 390 / 768 / 1920 px (today 2,391 / 1,567 / 1,375) | 1,451 / 977 / 773 | 2,391 / 1,567 / 1,375 | 1,451 / 977 / 773 |
 
-So the phone gains the closeness and loses no rows. Wider screens are unchanged by A on purpose. The chip adds about 140 px to the filter chips, which already scroll sideways on a 390 px phone, so **In this order** sits one chip further along.
+Preview measurements: DOM edits drawn over the implemented app (branch `claude/jolly-rubin-npclxu`), a 30-item synthetic Northside sheet with six suggestions, head chef role, touch on, system fonts. No sideways scroll and no page errors. Screens: [today](previews/today-390.png), [A](previews/A-390.png), [B](previews/B-390.png), [C](previews/C-390.png).
 
-Tests: `tests/supplier-sales.test.js` (53 checks, 10 new). The new placement and chip checks fail on the old code: the 390 px placement check reads 85 px there. `tests/supplier-module-version.test.js` follows the new revision.
+### Scores
 
-## Where it goes, and how loud
+Seven fresh reviewers: the five from round 1, the kitchen screen designer and a second UX designer (not the one who wrote the frame). All agreed the designs differ structurally: A hides rows, B moves the view, C moves the rows.
 
-- **Placement.** Inline in both cases, and the chip in the filter row it belongs to. Not a fold, sheet or page: each would add a tap to a one-tap job.
-- **Loudness.** Neither piece is loud. The chip is a plain pill like its neighbours. Missing it costs a slower Sunday, not a mistake.
-- **Crowding.** No fact is shown twice. The chip appears only when a report gives this supplier a suggestion.
-- **Devices.** Phone gets the change; tablet, laptop and the 1920 px section screen are unchanged by A and get the chip.
-- **Fiftieth use.** The chip stays quiet and is off by default. If someone leaves it on it clears when they change supplier.
+| Reviewer | Ranking | Recommendation |
+| --- | --- | --- |
+| Cook | A > C > B | A, with the pressed chip kept in view |
+| Head chef | A > C > B | A with round 1's fixes |
+| Skeptic | A > C > B | A, pressed chip in view, redraw proved by a failing test |
+| New starter | C > A > B | C's group with A's words on every line |
+| Keeper | A > C > B | A with round 1's fixes |
+| Screen designer | A > C > B | A, chip in view, stock words beside the amount and not muted |
+| UX designer | A > C > B | A |
+
+With three points for first, two for second and one for third: **A 20, C 15, B 7.** A ranked first with six of seven; B ranked last with all seven.
+
+**Why not B:** the dock grows from 68 to 139 px on every visit and leaves one row in view on the phone; "0 of 6 in draft" reads as a target when the chef splits the week across deliveries (the 13 November update band miss, Duolingo: progress must be real work). **Why not C:** it changes the catalogue order for everyone all week, the MEAT jump counts no longer match the MEAT section, the orange category heading would also mean "from sales", and the sales read lands after the sheet draws, so six rows could jump to the top while someone types (Linear: one consistent frame; nothing shifts a live list).
+
+### Mix
+
+Every reviewer rejected blending all three: a chip, a jump and a group are three routes to the same six rows with three states to keep in step, and B's dock cost stays. The new starter's two-way mix (C's group with A's line words) was rejected by the other six for the reasons against C. Taken from the others into A: the stock words on every line (all), stated plainly (new starter: "before stock" is unclear in a second language; On hand is the field below), and not in muted grey (screen designer: too quiet is a miss).
+
+## Recommendation
+
+**Recommend A, Filter chip, with these repairs:**
+
+1. The chip reads **With sales** with its count, and sits after In this order.
+2. It is hidden when it would list the same items as All.
+3. When the chip drops its filter (a sales refresh, no report), the whole list redraws, with a browser check that fails on the current code first.
+4. The pressed chip is scrolled into view after each redraw, so on a phone the filter is never on without a readable sign.
+5. Each suggestion line says the stock words plainly and not in muted grey, for example "Week to Mon 30 Nov. On hand not taken off."
+
+**Main downside:** a filter you can forget. With With sales on, below-par and staff-asked items stay hidden until All is tapped, and the chef must tap All before Review.
+
+**Not evidenced, to check before ready:** the five repairs in the implemented app at 390, 768 and 1920 px and at Extra large text; rendered contrast, dark mode, keyboard focus and reduced motion; a real Sunday order timed against today. A sales report goes stale after a week, and each row still says its week; nothing ages the chip.
+
+## Break-it findings
+
+| Scenario | Evidence | Disposition |
+| --- | --- | --- |
+| Chip on, a sales refresh, then +, − or On hand: the chip row shows All pressed while the list stays filtered, then the list jumps when the read lands (keeper, skeptic, UX) | Risk, read from the code (`refreshCounts()` swaps only the chips) | Repair 3, with a check that fails first |
+| On a phone a full redraw scrolls the chip row back to its start, so the pressed chip sits past the edge ("Wit...") and a below-par or staff-asked item is hidden without a sign (skeptic, screen designer, cook) | Seen in the A preview at 390 px | Repair 4 |
+| A whole week is ordered on top of stock, or onto one delivery, because Use sits above On hand and the stock words were inside the sums (new starter, skeptic, cook, head chef) | Risk / Not evidenced | Repair 5; check the first real Sunday |
+| B: the dock count goes stale after typing, Next lands behind the taller dock | Risk | Not built |
+| C: six rows jump to the top while typing when the sales read lands | Risk | Not built |
+
+## Contract fit
+
+A fits: inline, the existing chip, no new colour, sheet, pop-up or read. Adding a chip to the approved filter list (`docs/supplier-order.md`) is a proposed change for the head chef's OK, not a violation; it sits in mild tension with the 22 November reason "the draft stays in view". B changes the approved Review dock and would need the head chef's OK. C changes the catalogue order and what a category heading means.
 
 ## Reference fit
 
-Todoist: quick entry where you work, so the suggestion touches the field it fills (Works, measured). Things 3: today's work first, occasional detail tucked away; the sums stay behind a tap (Works). Flighty: what matters now, so the suggested items can be listed on their own (Works, one tap). Linear, Airbnb, Duolingo and Headspace: not relevant beyond the existing words, kept as they were.
+| Principle | A | B | C |
+| --- | --- | --- | --- |
+| Todoist: act where you work | Works: stock words beside each Use | Needs work: words only in the dock | Needs work: words scroll away with the heading |
+| Linear: one pattern, one frame | Works: same chip as Below par | Needs work: a second jump beside the category jumps | Needs work: catalogue order changes |
+| Things 3: today's work in view | Needs work until the pressed chip stays in view | Works: nothing hidden | Works: suggested items first |
+| Duolingo: progress shows real work | Not relevant | Needs work: 0 of 6 reads as a target | Not relevant |
+| Flighty: no stale status as live | Not evidenced: nothing ages the chip | Needs work: the count stays all week | Not evidenced |
+| Headspace: one name, plain words | Works after the rename and the plain stock words | Works | Needs work: category style means two things |
 
-## Try to break it
+## What was built so far (pull request 949, draft)
 
-1. **Only part of the sheet is linked.** Today only confirmed protein links give suggestions. A chef who orders only from the Sales list could forget the vegetables. The chip is named for what it shows, has a count, is off by default and All is one tap. This is the leading risk and is **not evidenced** with real use. Check it on the first real Sunday.
-2. **A filter left on after the report changes.** If the suggestions go, the chip goes and the list returns to All on the next draw. Reasoned from the code, **not tested** in a browser.
-3. **Tab order.** Use now comes before On hand. The existing keyboard test (Use revealed above the review dock) still passes.
-
-## Not evidenced
-
-Real Sunday use, and the 1920 px chip with a long supplier list, were not reviewed beyond the screenshots. Extra large text was checked once at 390 px: Use is 45 px under the box and 44 px high, above On hand, with no sideways scroll, with the chip on and off. Contrast uses the existing chip and button styles and is unchanged.
+- The suggestion row comes before On hand (`salesRowHTML` before `.su-count` in `rowHTML`, `js/suppliers.js`). From 720 px `.su-count { grid-row: 2 }` keeps On hand on the second line, so tablet and wider layouts do not move. The trial's Plan order or prep row stays after On hand (`salesPlanHTML`).
+- `salesIds()` and a **Sales suggests** chip (before the council's repairs). Lazy file `js/suppliers.js?v=36`. No reads, writes, listeners, saved fields or rules.
+- Implemented app, the whole signed-in book, synthetic data: the gap from the box to Use is 34 px on a phone (was 85); row heights and complete rows in view unchanged at 390, 768, 1280 and 1920 px; Extra large text at 390 px fits with no sideways scroll. `tests/supplier-sales.test.js`: 53 checks, 10 new; the 390 px placement check fails on the old code.
 
 ## Rollback
 
