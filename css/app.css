@@ -245,6 +245,9 @@ html .a-table input[type=checkbox], html .a-check input[type=checkbox] { width: 
 .step[aria-pressed="true"] { color: #6B6F75; }
 .step[aria-pressed="true"] .txt { text-decoration: line-through; }
 .step[aria-pressed="true"] .dot { background: #fff; color: var(--ink); }
+/* a step or ingredient ticked here draws its tick in (js/app.js, 1 Dec 2026) */
+.step .dot.is-just path { stroke-dasharray: 100; animation: ink-confirm .26s cubic-bezier(.2, .8, .2, 1) both; }
+@media (prefers-reduced-motion: reduce) { .step .dot.is-just path { animation: none; } }
 .diagram { width: 100%; height: auto; }
 .card-art { width: 100%; max-width: 15rem; height: auto; margin: 0 auto; }
 .side-art { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.4rem 0.5rem 0.2rem; }
@@ -6311,6 +6314,8 @@ dialog.ux-modal::backdrop { background: #1c1d1f88; backdrop-filter: blur(4px); }
 
 .ux-modal.nt.nt-board :is(.nt-eb, .nt-date) { color: var(--muted); }
 @keyframes ux-modal-in { from { opacity: 0; } to { opacity: 1; } }
+/* a redrawn copy of an open sheet keeps still: it entered once already (js/controls.js, swipeGone) */
+.ux-modal.ux-modal-still, .sheet.ux-modal-still { animation: none; }
 
 /* Today's team C, roster and focus (10 Nov 2026). The notebook owns its Save area;
    measured presentation-only heights keep keyboard targets above it and the phone navigation. */
@@ -7006,6 +7011,10 @@ html:has(.tm-focus-page) {
 .nc-cue { background: var(--surface-reference); border-left: 4px solid var(--accent); }
 /* a row whose save did not go through (refused, or no signal) says so, in the failure ink (the day page and Night close alike) */
 .cln-row.is-refused .nb-meta { color: var(--bad-ink); font-weight: 700; }
+/* a tick the server just confirmed: a short green wash on its row (js/cleaning.js savedCls, 1 Dec 2026) */
+@keyframes cln-saved { 0%, 30% { background: var(--done-tint); } 100% { background: transparent; } }
+.cln-row.is-saved-now { animation: cln-saved 1.2s ease-out; }
+@media (prefers-reduced-motion: reduce) { .cln-row.is-saved-now { animation: none; } }
 @media (min-width: 1100px) {
   .page:has(#night-guide .nc-head) { max-width: 1880px; }
   #night-guide:has(.nc-head) { min-height: min(34rem, calc(100vh - 14rem)); max-width: 1840px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 440px); grid-template-rows: auto auto auto auto auto 1fr; align-items: start; }
