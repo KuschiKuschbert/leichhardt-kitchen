@@ -1,4 +1,4 @@
-// Chef opts in through the normal report preview. All supplier IDs, sales and quantities are synthetic.
+// Sales planning is on for every chef (head chef, 1 Dec 2026), with no trial switch. All supplier IDs, sales and quantities are synthetic.
 const L = require('./lib');
 const F = require('./supplier-fixtures');
 const C = require('../js/supplier-sales-core.js');
@@ -33,8 +33,8 @@ async function run(browser) {
   });
   ok(!await p.evaluate(() => window.__fake.bill.some(e => e.path.includes('supplierSalesWeeks'))), 'ordinary supplier work reads zero planning weeks');
   await p.fill(qty, '6');
+  ok(!await p.locator(cmd('sales-trial')).count() && await p.locator(own('open')).isVisible(), 'a linked item shows Plan order or prep with no trial switch');
   await p.click(cmd('sales-links'));
-  await p.click(cmd('sales-trial'));
   await p.click(plan('archive'));
   await L.waitFor(p, path => window.__fake.dump()[path]?.v === 1, week);
   ok(!await p.evaluate(() => window.publishedPeriods.length), 'enrolling an existing week leaves the upload reminder alone');
@@ -71,8 +71,8 @@ async function run(browser) {
   await p.getByRole('heading',{name:'Recipe prep for tomorrow'}).waitFor({state:'visible'});
   ok(await p.locator('[data-recipe-field="product"]').count()===1, 'made components use the recipe planning flow');
   await p.click(plan('recipe'));
-  await p.click(cmd('sales-trial'));
-  ok(!await p.locator(own('open')).count() && /^2(?: cases?)?$/.test(await p.inputValue(qty)), 'stopping the trial closes planning and preserves the supplier draft');
+  await p.click(own('open'));
+  ok(!await p.locator(own('calculate')).count() && /^2(?: cases?)?$/.test(await p.inputValue(qty)), 'closing the item plan keeps the supplier draft');
   await p.evaluate(path => { location.hash = path; }, '#/suppliers/upload/sales/' + start + '/' + end);
   await L.waitFor(p, () => document.querySelector('#su-upload-report')?.textContent.includes('Report received for this week.'));
   ok(/^2(?: cases?)?$/.test(await p.inputValue(qty)), 'opening the weekly upload from a reminder keeps the planned supplier draft');
@@ -82,29 +82,15 @@ async function run(browser) {
   await p.fill('[data-sf="sales-start"]',start);
   await p.fill('[data-sf="sales-end"]',end);
   await p.check('[data-sf="sales-venue"]');
-  await p.click(cmd('sales-trial'));
-  const openDates = async () => {
-    const [chooser] = await Promise.all([p.waitForEvent('filechooser'), p.click(cmd('sales-read-dates'))]);
-    return chooser;
-  };
-  const oldChooser = await openDates();
-  await p.click(cmd('sales-trial'));
-  await p.click(cmd('sales-trial'));
-  await oldChooser.setFiles(dated);
-  ok(!await p.locator(cmd('sales-week-only')).count(), 'returning from an earlier trial’s file picker cannot update this trial');
-  const chooser = await openDates();
-  // Reconnecting redraws the same preview, just as the initial planning read can while the OS picker is open.
-  await p.evaluate(() => window.dispatchEvent(new Event('online')));
-  ok(!await chooser.element().evaluate(input => input.isConnected), 'the native picker’s original input was replaced by the redraw');
-  await chooser.setFiles(dated);
+  ok(!await p.locator(cmd('sales-read-dates')).count(), 'the trading dates are read from the first file pick, with no second pick');
   await p.locator(cmd('sales-week-only')).waitFor();
   await p.locator(cmd('sales-save')+':enabled').waitFor();
   await p.click(cmd('sales-save'));
   await L.waitFor(p, path => window.__fake.dump()[path]?.v === 2,week);
   const stored = await p.evaluate(path => window.__fake.dump()[path],week);
   const periods = await p.evaluate(() => window.publishedPeriods);
-  ok(periods.length === 1 && periods[0].start === start && periods[0].end === end, 'an approved trial report signals its published period once to the personal reminder');
-  ok(stored.days.length===2 && stored.report.rows[0].qty===27, 'opt-in inside the existing import preview retains entered dates and replaces the corrected week with its dated counts');
+  ok(periods.length === 1 && periods[0].start === start && periods[0].end === end, 'an approved report signals its published period once to the personal reminder');
+  ok(stored.days.length===2 && stored.report.rows[0].qty===27, 'the ordinary import preview retains entered dates and replaces the corrected week with its dated counts');
   await p.locator(own('open')).waitFor();
   await p.click(own('open'));
   await p.fill(field('until'),F.today);

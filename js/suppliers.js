@@ -451,8 +451,7 @@
       '<p class="hint">Only compatible confirmed units or a verified pack conversion can produce a top-up.</p>' + (match ? '<p class="hint">Matched by the exact item name or an explicit alias. Check the staff order list before deciding the quantity.</p>' : '') + '</div></details>' +
       '<div class="su-par"><span class="su-mobile-label">Par</span><b>' + esc(currentPar(i)) + '</b><small>' + esc(i.parUnit || 'To confirm') + '</small></div>' + lastOrderHTML(found, h) +
       '<label class="su-qty"><span class="su-mobile-label">To order</span>' + stepper(i, d, qtyInput) + '<small class="hint">' + esc(orderUnitHint(i, d)) + '</small>' + entryError('qty', i) + '</label>' +
-      /* The sales suggestion sits straight under To order, before On hand (head chef, 1 Dec 2026). */
-      salesRowHTML(i, d) + '<div class="su-count"><label class="su-onhand"><span>On hand' + (stockUnit ? ' (' + esc(stockUnit) + ')' : String(d.stock[i.id] || '').trim() ? ' (unit not set)' : '') + '</span><input class="search" data-sf="stock" data-i="' + esc(i.id) + '" aria-label="Stock count: ' + esc(i.name) + '" placeholder="e.g. 4" value="' + esc(d.stock[i.id] || '') + '" maxlength="40"' + validationAttrs('stock', i.id) + '></label>' +
+      '<div class="su-count"><label class="su-onhand"><span>On hand' + (stockUnit ? ' (' + esc(stockUnit) + ')' : String(d.stock[i.id] || '').trim() ? ' (unit not set)' : '') + '</span><input class="search" data-sf="stock" data-i="' + esc(i.id) + '" aria-label="Stock count: ' + esc(i.name) + '" placeholder="e.g. 4" value="' + esc(d.stock[i.id] || '') + '" maxlength="40"' + validationAttrs('stock', i.id) + '></label>' +
       (top ? '<button type="button" class="su-use" data-su="apply" data-i="' + esc(i.id) + '" title="' + esc(top.reason) + '" aria-label="Use top-up ' + esc(quantityText(top)) + ' for ' + esc(i.name) + '">Top up ' + esc(quantityText(top)) + ' · Use</button>' : '') + entryError('stock', i) + '</div>' + salesPlanHTML(i) + '</div>';
   }
   function suggestionsHTML() {
@@ -541,21 +540,15 @@
     if (M.filter === 'low') return low(i, d);
     if (M.filter === 'asked') { var a = askedIds(); return !a || a.indexOf(i.id) >= 0; }
     if (M.filter === 'inorder') return !!String(d.qty[i.id] || '').trim();
-    // no report, or none for this supplier: show everything while the chip below drops the filter
-    if (M.filter === 'sales') { var s = salesIds(); return !s || !s.length || s.indexOf(i.id) >= 0; }
     return true;
   }
   function filterChips(d) {
-    var all = items(), asked = askedIds(), sold = salesIds(), count = function (f) { return all.filter(f).length; };
-    /* With sales (council, A chosen by the head chef 1 Dec 2026): only the items the weekly sales report suggests an
-       amount for. After In this order, so a phone keeps that chip in the first view, and only when it narrows the list. */
-    var sales = !!(sold && sold.length && sold.length < all.length);
+    var all = items(), asked = askedIds(), count = function (f) { return all.filter(f).length; };
+    /* No With sales chip (head chef, 1 Dec 2026: "too loud"). Sales planning sits on the linked rows instead. */
     var chips = [['', 'All', all.length], ['low', 'Below par', count(function (i) { return low(i, d); })]]
       .concat(asked ? [['asked', 'Asked for', count(function (i) { return asked.indexOf(i.id) >= 0; })]] : [])
-      .concat([['inorder', 'In this order', count(function (i) { return !!String(d.qty[i.id] || '').trim(); })]])
-      .concat(sales ? [['sales', 'With sales', sold.length]] : []);
+      .concat([['inorder', 'In this order', count(function (i) { return !!String(d.qty[i.id] || '').trim(); })]]);
     if (M.filter === 'asked' && !asked) M.filter = '';
-    if (M.filter === 'sales' && !sales) M.filter = '';
     // Staff requests are one query on a tap (B().requests()): the chip reads them, then becomes Asked for
     var ask = asked ? '' : M.requestsBusy ? '<button type="button" class="chip" disabled aria-busy="true">Reading staff requests...</button>' :
       M.requestsError ? '<button type="button" class="chip" data-su="requests-retry" title="' + esc(M.requestsError) + '">Staff requests: try again</button>' : '<button type="button" class="chip" data-su="requests">Staff requests</button>';
@@ -640,7 +633,7 @@
   var salesCoreLoad = null, salesReportLoad = null;
   function blankSales() {
     return { ready: false, reading: false, readingFile: false, data: null, calc: null, problem: '', note: '',
-      planning: false, planner: null, trialProblem: '', preview: null, link: null, opened: false, all: false, q: '', page: 0, details: '', replace: null, stale: false };
+      planner: null, plannerLoading: false, planProblem: '', preview: null, link: null, opened: false, all: false, q: '', page: 0, replace: null, stale: false };
   }
   function salesEnabled() { return window.LK_SUPPLIER_SALES_ENABLED === true; }
   function salesCore() { return window.LK_SUP_SALES_CORE; }
@@ -670,7 +663,8 @@
         if (sale.link) sale.link.baseV = saved ? saved.v : 0;
         sale.note = 'Latest sales links loaded. Check your changes, then save again.';
       }
-      if (sale.planner && force) sale.planner.reload();
+      if (sale.planner && force) sale.planner.refresh();
+      ensurePlanner(false);   // loads the planner script once a report is in; no read until a chef asks
       // An empty snapshot only enables the import button. Keep an existing order field or history control in place.
       if (!saved && !prior && !hadProblem && M.route.upload !== 'sales') syncSalesImport();
       else draw();
@@ -693,23 +687,6 @@
     }
     return sale.calc;
   }
-  function salesSuggestion(sid, iid) {
-    var current = salesResults();
-    return current ? current.result.suggestions.get(salesCore().itemKey(sid, iid)) || null : null;
-  }
-  /* The active items of this supplier that have a sales suggestion, or null with no report. Worked out once per result,
-     from the suggestions already calculated: no read, no listener. */
-  function salesIds() {
-    var r = salesResults(); if (!r) return null;
-    r.ids = r.ids || {};
-    if (!r.ids[M.sid]) {
-      var live = {}, prefix = M.sid + ':', ids = [];
-      items().forEach(function (i) { live[i.id] = true; });
-      r.result.suggestions.forEach(function (v, k) { if (k.indexOf(prefix) === 0 && live[k.slice(prefix.length)]) ids.push(k.slice(prefix.length)); });
-      r.ids[M.sid] = ids;
-    }
-    return r.ids[M.sid];
-  }
   function salesDate(date) { return window.LK_CUT ? window.LK_CUT.dateText(date) : date; }
   function salesPeriod(report) {
     return salesDate(report.start) + ' to ' + salesDate(report.end) + ' ' + report.end.slice(0, 4);
@@ -727,19 +704,20 @@
       return window.LK_SUP_SALES_REPORT;
     }).catch(function (e) { salesReportLoad = null; throw e; });
     salesReportLoad.then(function (reader) {
-      if (sale.planning && reader.planning !== 1) throw new Error('Reload the book to read trading dates for the sales planning trial.');
-      return reader.parse(file, sale.planning ? { planning: true } : undefined);
+      // Trading dates are always read, so each published week joins the planning history (head chef, 1 Dec 2026).
+      return reader.parse(file, reader.planning === 1 ? { planning: true } : undefined);
     }).then(function (parsed) {
       if (g !== generation || key !== ctx() || !canEdit()) return;
       sale.readingFile = false;
       if (parsed.venue && salesVenueKey(parsed.venue) !== salesVenueKey(SALES_VENUE)) {
         sale.problem = 'This sales report is for ' + parsed.venue + '. Choose the report for ' + SALES_VENUE + '.';
       } else {
-        sale.preview = { days: parsed.days || [], datesRead: Array.isArray(parsed.days), daysNotice: parsed.daysNotice, name: file.name, rows: parsed.rows, adjustments: parsed.adjustments || [], exclude: false,
+        sale.preview = { days: parsed.days || [], daysNotice: parsed.daysNotice, name: file.name, rows: parsed.rows, adjustments: parsed.adjustments || [], exclude: false,
           venue: parsed.venue, venueOK: !!parsed.venue, start: parsed.start, end: parsed.end,
           startKnown: !!parsed.start, endKnown: !!parsed.end,
           baseV: sale.data ? sale.data.v : 0 };
       }
+      if (sale.preview) needPlanning();
       draw(); focusBack(sale.preview ? '#su-sales-preview' : '#su-sales-status');
     }, function (e) {
       if (g !== generation || key !== ctx()) return;
@@ -748,70 +726,38 @@
       draw(); focusBack('#su-sales-status');
     });
   }
-  // The ordinary preview has already discarded the raw POS file. A fresh choice reads only its dated counts.
-  async function readTrialDates(file) {
-    var sale = M.sales, p = sale.preview, token = sale.trialToken, key = ctx();
-    if (!file || !sale.planning || !p || sale.readingFile || !canEdit()) return;
-    sale.readingFile = true; sale.problem = ''; draw();
-    try {
-      var reader = window.LK_SUP_SALES_REPORT;
-      if (!reader || reader.planning !== 1) throw Error('Reload the book to read trading dates.');
-      var parsed = await reader.parse(file, { planning: true });
-      if (sale !== M.sales || sale.trialToken !== token || p !== sale.preview || key !== ctx() || !canEdit()) return;
-      if (JSON.stringify(parsed.rows) !== JSON.stringify(p.rows) || JSON.stringify(parsed.adjustments || []) !== JSON.stringify(p.adjustments) ||
-          parsed.venue !== p.venue || (parsed.start || '') !== (p.startKnown ? p.start : '') || (parsed.end || '') !== (p.endKnown ? p.end : '')) {
-        throw Error('These totals or report details differ. Choose the original report, or start a new sales import.');
-      }
-      p.days = parsed.days; p.daysNotice = parsed.daysNotice; p.datesRead = true;
-    } catch (e) {
-      if (sale === M.sales && sale.trialToken === token && p === sale.preview && key === ctx()) sale.problem = e.message || 'Could not read trading dates.';
-    } finally {
-      if (sale === M.sales && sale.trialToken === token && key === ctx()) { sale.readingFile = false; draw(); }
-    }
-  }
-  function stopTrial() {
+  /* Sales planning is the book's sales view (head chef, 1 Dec 2026: "Send it live. Everything else is just too loud").
+     The planner opens with the supplier sheet once a report is in. It reads nothing until a chef opens Sales links,
+     an import or Plan order or prep: then one query for up to eight weeks. */
+  function dropPlanner() {
     var sale = M.sales;
-    sale.planning = false; sale.trialProblem = ''; sale.trialToken = null;
+    sale.plannerLoading = false; sale.planProblem = '';
     if (sale.planner) sale.planner.reset();
     sale.planner = null;
-    if (sale.replace && sale.replace.trial) sale.replace = null;
+    if (sale.replace) sale.replace = null;
   }
-  function trialControls(preview) {
+  function needPlanning() {
     var sale = M.sales;
-    if (!salesEnabled() || !canRead()) return '';
-    var control = button('sales-trial', sale.planning ? 'Stop sales planning' : 'Try sales planning',
-      ' aria-pressed="' + sale.planning + '"' + (sale.readingFile ? ' disabled' : ''));
-    if (!sale.planning) return control;
-    var detail = sale.trialProblem ? '<p class="su-error" role="alert">' + esc(sale.trialProblem) + '</p>' :
-      !sale.planner ? loading('Opening sales planning...', 'orders') : sale.planner.panel(preview);
-    if (preview && sale.preview) {
-      var p = sale.preview;
-      detail += '<p class="hint">' + esc(p.daysNotice || (p.days.length ? 'Dated sales will be kept with this week.' :
-        'Weekly totals only. You can allocate demand to services.')) + '</p>';
-      if (!p.datesRead) detail += button('sales-read-dates', 'Choose the same report for trading dates', sale.readingFile ? ' disabled' : '') +
-        '<input class="visually-hidden" type="file" accept=".csv,.xlsx" tabindex="-1" data-sf="sales-dates-file" aria-label="Report for trading dates">';
-      if (p.days.length) detail += smallButton('sales-week-only', 'Use weekly totals only');
-    }
-    return '<div class="su-sales-form">' + control + detail + '</div>';
+    if (sale.planner) sale.planner.need(); else ensurePlanner(true);
   }
-  function toggleTrial() {
+  function ensurePlanner(want) {
     var sale = M.sales;
-    if (!salesEnabled() || !canRead() || !sale.ready || sale.readingFile || M.saving) return;
-    if (sale.planning) { stopTrial(); draw(); return; }
-    var token = {}, g = generation, key = ctx();
-    function active() { return generation === g && key === ctx() && sale.trialToken === token && canRead(); }
-    sale.planning = true; sale.trialToken = token; sale.trialProblem = ''; draw();
+    if (!salesEnabled() || !canRead() || !sale.ready || sale.planner || sale.plannerLoading) return;
+    if (!want && !(sale.data && sale.data.report)) return;
+    var g = generation, key = ctx();
+    function active() { return generation === g && key === ctx() && M.sales === sale && canRead(); }
+    sale.plannerLoading = true; sale.planProblem = '';
     (async function () {
-      if (!window.LK_SUP_PLANNING) await A.load('js/supplier-planning.js?v=1');
+      if (!window.LK_SUP_PLANNING) await A.load('js/supplier-planning.js?v=2');
       if (!active()) return;
-      if (!window.LK_SUP_PLANNING || typeof salesCore().prepareHistory !== 'function' || typeof store.loadSalesWeeks !== 'function') throw Error('Reload the book for the sales planning trial.');
+      if (!window.LK_SUP_PLANNING || typeof salesCore().prepareHistory !== 'function' || typeof store.loadSalesWeeks !== 'function') throw Error('Reload the book for sales planning.');
       sale.planner = window.LK_SUP_PLANNING.create({
         esc: esc, button: button, field: field, active: active, draw: draw, focus: focusBack, edit: canEdit,
         core: salesCore(), units: C, bridge: B, app: A, day: day, date: salesDate,
         available: function () { return sale.ready && !sale.reading && !sale.stale && !M.busy && !M.readFail; },
         sales: function () { return sale.data; }, items: function () { return M.suppliers || []; },
         sid: function () { return M.sid; }, item: item, swap: function () { return sale.replace; },
-        clearSwap: function () { if (sale.replace && sale.replace.trial) sale.replace = null; },
+        clearSwap: function () { if (sale.replace) sale.replace = null; },
         draftText: function (id) { return String(draft().qty[id] || '').trim(); },
         history: function () { return store.loadSalesWeeks(sale.data); },
         archive: function () {
@@ -819,10 +765,25 @@
           if (data && canEdit()) saveSalesChange(data.v, data.report, data.links, 'Week added to sales planning.', 'archive', []);
         }
       });
-      sale.planner.reload();
+      sale.plannerLoading = false;
+      if (want || sale.opened || sale.preview) sale.planner.need();
+      draw();
     })().catch(function (e) {
-      if (active()) { sale.trialProblem = e.message || 'Could not open sales planning. Stop the trial and try again.'; draw(); }
+      if (active()) { sale.plannerLoading = false; sale.planProblem = e.message || 'Could not open sales planning. Refresh and try again.'; draw(); }
     });
+  }
+  function planningHTML(preview) {
+    var sale = M.sales;
+    if (!salesEnabled() || !canRead()) return '';
+    var detail = sale.planProblem ? '<p class="su-error" role="alert">' + esc(sale.planProblem) + '</p>' :
+      !sale.planner ? (sale.plannerLoading ? '<p class="hint" role="status">Opening sales planning...</p>' : '') : sale.planner.panel(preview);
+    if (preview && sale.preview) {
+      var p = sale.preview;
+      detail += '<p class="hint">' + esc(p.daysNotice || (p.days.length ? 'Dated sales will be kept with this week.' :
+        'Weekly totals only. You can allocate demand to services.')) + '</p>';
+      if (p.days.length) detail += smallButton('sales-week-only', 'Use weekly totals only');
+    }
+    return detail ? '<div class="su-sales-form">' + detail + '</div>' : '';
   }
   function salesPreviewHTML(p) {
     var report = M.sales.data && M.sales.data.report;
@@ -836,7 +797,7 @@
         return '<li>' + esc(a.name) + ' · ' + esc(a.qty) + ' (row ' + esc(a.row) + ')</li>';
       }).join('') + '</ul><label class="su-sales-check"><input type="checkbox" data-sf="sales-adjustments"' + (p.exclude ? ' checked' : '') +
       '><span>Exclude these rows. They are adjustments outside this supplier order.</span></label></div>' : '') +
-      trialControls(true) + periodWarning + '<div class="btn-row">' + button('sales-save', M.saving ? inkLabel('Saving...') : 'Save sales report', M.saving || M.sales.readingFile || M.sales.stale || M.sales.planning && (!M.sales.planner || !Array.isArray(p.days)) ? ' disabled' : '', true) +
+      planningHTML(true) + periodWarning + '<div class="btn-row">' + button('sales-save', M.saving ? inkLabel('Saving...') : 'Save sales report', M.saving || M.sales.readingFile || M.sales.stale ? ' disabled' : '', true) +
       button('sales-close-preview', 'Cancel') + '</div></section>';
   }
   function salesLinksHTML(summary) {
@@ -849,8 +810,8 @@
     sale.page = Math.max(0, Math.min(sale.page, Math.ceil(visible.length / SALES_PAGE) - 1));
     return '<div id="su-sales-links" tabindex="-1" class="su-disclosure-body su-sales-links"><p><b>Sales report</b> · ' + esc(salesPeriod(report)) +
       '</p><p class="hint">' + (canEdit() ? 'Link each sales item to the supplier items and amounts used in one sale. Mark anything outside this order as ignored.' :
-        'The head chef manages the sales links. Linked items show sales suggestions beside To order.') + '</p>' +
-      (sale.preview ? '' : trialControls(false)) + '<div class="chips" aria-label="Sales link status">' + button('sales-needs', 'Needs review', ' aria-pressed="' + !sale.all + '"') +
+        'The head chef manages the sales links. Linked items show Plan order or prep on the order sheet.') + '</p>' +
+      (sale.preview ? '' : planningHTML(false)) + '<div class="chips" aria-label="Sales link status">' + button('sales-needs', 'Needs review', ' aria-pressed="' + !sale.all + '"') +
       button('sales-all', 'All sales items', ' aria-pressed="' + sale.all + '"') + '</div>' +
       field('sales-q', 'Find a sales item', sale.q, { type: 'search', max: 180 }) +
       (sale.link ? salesLinkHTML(sale.link) : '') +
@@ -967,27 +928,8 @@
     var links = sale.opened && summary ? salesLinksHTML(summary) : summary ? '<div id="su-sales-links" hidden></div>' : '';
     return status || editor || sale.opened && summary ? '<section class="su-sales" aria-label="Weekly sales report">' + status + editor + links + '</section>' : links;
   }
-  // The trial's plan row stays after On hand; the suggestion itself is drawn by salesRowHTML, under To order.
+  // Plan order or prep sits after On hand on each linked item.
   function salesPlanHTML(i) { return M.sales.planner ? M.sales.planner.row(i) : ''; }
-  function salesRowHTML(i, d) {
-    var suggestion = salesSuggestion(M.sid, i.id);
-    if (!suggestion) return '';
-    var sale = M.sales, id = salesCore().itemKey(M.sid, i.id), attrs = ' data-i="' + esc(i.id) + '"';
-    var open = sale.details === id, saved = String(d.qty[i.id] || '').trim(), swap = sale.replace;
-    var confirm = swap && !swap.trial && swap.id === id && swap.saved === saved && swap.qty === suggestion.qty;
-    var current = saved && C.parseQuantity(saved, fieldUnit('qty', i, d));
-    var currentText = current ? current.amount + (current.unit ? ' ' + current.unit : '') : saved;
-    return '<div class="su-sales-row su-sales-sug">' +
-      // the stock words on the closed line, in ink, not inside the sums: a weekly figure, before what is on hand (council)
-      smallButton('sales-calc', 'Sales suggests ' + esc(suggestion.qty) + ' <small class="su-sales-week">Week to ' +
-        esc(salesDate(sale.data.report.end)) + '. On hand not taken off.</small>', attrs + ' aria-expanded="' + open + '"') +
-      button('sales-use', 'Use in draft', attrs + ' aria-label="Use in draft for ' + esc(i.name) + '"') +
-      (open ? '<p class="hint su-sales-explain">' + esc(suggestion.reason) + ' Sales for ' +
-        esc(salesPeriod(sale.data.report)) + '. Check what you have before ordering.</p>' : '') +
-      (confirm ? '<div class="su-confirm su-sales-replace"><p>Replace your draft amount for ' + esc(i.name) + '?</p><div class="btn-row">' +
-        button('sales-keep', 'Keep ' + esc(currentText), attrs) +
-        button('sales-replace', 'Replace with ' + esc(suggestion.qty), attrs, true) + '</div></div>' : '') + '</div>';
-  }
   function saveSalesChange(baseV, report, links, note, kind, days) {
     var sale = M.sales, g = generation, key = ctx(), prior = sale.data;
     M.saving = true; sale.problem = ''; sale.note = ''; draw();
@@ -1000,7 +942,7 @@
         document.dispatchEvent(new CustomEvent('lk-weekly-sales-saved', { detail: { start: saved.report.start, end: saved.report.end } }));
       }
       else if (kind === 'link') sale.link = null;
-      if (sale.planner) sale.planner.reload();
+      if (sale.planner) sale.planner.refresh(); else ensurePlanner(false);
       draw(); focusBack('#su-sales-status');
     }, function (e) {
       if (g !== generation || key !== ctx()) return;
@@ -1017,13 +959,11 @@
       if (!p.venueOK) throw { code: 'invalid', message: 'Confirm the report is for ' + SALES_VENUE + '.' };
       if (p.adjustments.length && !p.exclude) throw { code: 'invalid', message: 'Check the negative rows and confirm they are outside this order, or choose a corrected sales report.' };
       report = salesCore().validateReport({ start: p.start, end: p.end, rows: p.rows }, day());
-      if (sale.planning) {
-        if (!sale.planner || !Array.isArray(p.days)) throw { code: 'invalid', message: 'Wait for the planning details or turn off the trial to save the ordinary weekly report.' };
-        salesCore().validateDays(report, p.days);
-      }
+      // Every published week joins the planning history, with its trading dates when the export has them.
+      salesCore().validateDays(report, Array.isArray(p.days) ? p.days : []);
       if (data && data.report && report.end < data.report.end) throw { code: 'invalid', message: 'Choose a report for the current or a later trading week.' };
     } catch (e) { sale.problem = salesError(e, 'Check the seven report dates and try again.'); draw(); focusBack('#su-sales-status'); return; }
-    saveSalesChange(p.baseV, report, data ? data.links : [], 'Sales report saved. Review the sales items and use the suggestions you want.', 'report', sale.planning ? p.days : undefined);
+    saveSalesChange(p.baseV, report, data ? data.links : [], 'Sales report saved. Link new sales items, then use Plan order or prep.', 'report', Array.isArray(p.days) ? p.days : []);
   }
   function showSalesLink(name) {
     var sale = M.sales, summary = salesResults();
@@ -1094,17 +1034,17 @@
     var row = rowEl(id), panel = row && row.querySelector('.su-sales-replace');
     if (panel) panel.remove();
   }
-  function useSalesSuggestion(id, confirmed, trial) {
+  function useSalesSuggestion(id, confirmed) {
     var sale = M.sales, i = item(id);
-    var suggestion = i && (trial ? sale.planner && sale.planner.orderSuggestion(i) : salesSuggestion(M.sid, id));
+    var suggestion = i && sale.planner && sale.planner.orderSuggestion(i);
     if (!suggestion || !C.parseQuantity(suggestion.qty, suggestion.unit)) return;
     var key = salesCore().itemKey(M.sid, id), d = draft(), before = String(d.qty[id] || '').trim();
     var current = before && C.parseQuantity(before, fieldUnit('qty', i, d));
     if (confirmed) {
-      if (!sale.replace || !!sale.replace.trial !== !!trial || sale.replace.id !== key || sale.replace.saved !== before || sale.replace.qty !== suggestion.qty) return;
+      if (!sale.replace || sale.replace.id !== key || sale.replace.saved !== before || sale.replace.qty !== suggestion.qty) return;
     } else if (before && !(current && current.amount === suggestion.amount && current.unit === suggestion.unit)) {
-      sale.replace = { id: key, saved: before, qty: suggestion.qty, trial: !!trial }; draw();
-      focusBack('[data-su="' + (trial ? 'sales-plan-keep' : 'sales-keep') + '"][data-i="' + id + '"]'); return;
+      sale.replace = { id: key, saved: before, qty: suggestion.qty }; draw();
+      focusBack('[data-su="sales-plan-keep"][data-i="' + id + '"]'); return;
     }
     sale.replace = null; d.qty[id] = suggestion.qty; d.units.qty[id] = suggestion.unit; delete d.suggestions[id]; M.review = null;
     clearEntryError('qty', id, suggestion.qty); redrawRow(id);
@@ -1114,40 +1054,18 @@
   function salesClick(cmd, el, id) {
     if (!salesEnabled()) return;
     var sale = M.sales;
-    if (cmd === 'sales-read-dates' && sale.planning && canEdit() && sale.preview) {
-      var root = M.root, datesFile = root.querySelector('[data-sf="sales-dates-file"]');
-      if (!datesFile) return;
-      var preview = sale.preview, token = sale.trialToken, context = ctx();
-      // The OS picker can outlive this input's place in the page when a planning read redraws the preview.
-      datesFile.onchange = function (event) {
-        event.stopPropagation();
-        if (M.root !== root || !root.isConnected || M.saving || M.sales !== sale || sale.preview !== preview ||
-            sale.trialToken !== token || ctx() !== context) return;
-        readTrialDates(datesFile.files && datesFile.files[0]);
-      };
-      datesFile.click();
-      return;
+    if (cmd === 'sales-week-only' && canEdit() && sale.preview) {
+      sale.preview.days = []; sale.preview.daysNotice = ''; sale.problem = ''; draw(); return;
     }
-    if (cmd === 'sales-week-only' && sale.planning && canEdit() && sale.preview) {
-      sale.preview.days = []; sale.preview.datesRead = false; sale.preview.daysNotice = ''; sale.problem = ''; draw(); return;
-    }
-    if (cmd === 'sales-trial') { toggleTrial(); return; }
     if (cmd.indexOf('sales-plan-') === 0 && sale.planner) {
       var action = cmd.slice('sales-plan-'.length);
-      if (action === 'use' || action === 'replace') useSalesSuggestion(id, action === 'replace', true);
+      if (action === 'use' || action === 'replace') useSalesSuggestion(id, action === 'replace');
       else if (action === 'keep') { sale.replace = null; draw(); focusBack('[data-su="sales-plan-use"][data-i="' + id + '"]'); }
       else sale.planner.act(action, id, el);
       return;
     }
-    if (cmd === 'sales-use') { useSalesSuggestion(id, false); return; }
-    if (cmd === 'sales-replace') { useSalesSuggestion(id, true); return; }
     if (cmd === 'sales-refresh') { loadSales(true); return; }
-    if (cmd === 'sales-calc') {
-      var key = salesCore().itemKey(M.sid, id);
-      sale.details = sale.details === key ? '' : key; draw(); focusBack('[data-su="sales-calc"][data-i="' + id + '"]'); return;
-    }
-    if (cmd === 'sales-keep') { sale.replace = null; draw(); focusBack('[data-su="sales-use"][data-i="' + id + '"]'); return; }
-    if (cmd === 'sales-links') { sale.opened = !sale.opened; sale.note = ''; draw(); focusBack(sale.opened ? '#su-sales-links' : '[data-su="sales-links"]'); return; }
+    if (cmd === 'sales-links') { sale.opened = !sale.opened; sale.note = ''; if (sale.opened) needPlanning(); draw(); focusBack(sale.opened ? '#su-sales-links' : '[data-su="sales-links"]'); return; }
     if (cmd === 'sales-all' || cmd === 'sales-needs') { sale.all = cmd === 'sales-all'; sale.page = 0; draw(); focusBack('[data-su="' + cmd + '"]'); return; }
     if (cmd === 'sales-prev' || cmd === 'sales-next') { sale.page += cmd === 'sales-prev' ? -1 : 1; draw(); focusBack('[data-sf="sales-q"]'); return; }
     if (!canEdit()) return;
@@ -1601,7 +1519,7 @@
     if (M.saving) M.msg = 'Your supplier draft is kept. Check the latest records, then retry the save. Nothing will retry automatically.';
     M.saving = false; M.err = ''; M.readFail = ''; M.armedLeave = ''; againAll();
     M.sales.ready = false; M.sales.reading = false; M.sales.readingFile = false; M.sales.data = null; M.sales.calc = null;
-    stopTrial();
+    dropPlanner();
     M.sales.replace = null; M.sales.problem = ''; M.sales.note = '';
   }
   function retainLock() {
@@ -1615,7 +1533,7 @@
     // App access checks may run between the daily PIN and its refreshed catalogue permissions. A deliberate
     // handover calls reset(true), so another person never inherits the retained form.
     if (!force && (retainLock() || lockedIdentity && identity() === lockedIdentity)) return;
-    stopTrial();
+    dropPlanner();
     var root = M.root; generation++; againAll(); if (store) store.reset(); store = null; contextKey = ''; identityKey = ''; lockedIdentity = ''; M = blank(); M.root = root;
   }
   function syncContext() {
@@ -1773,7 +1691,6 @@
     if (!M.root || !M.root.contains(ev.target) || !canRead() || M.saving) return;
     var el = ev.target, f = el.getAttribute('data-sf');
     if (el.hasAttribute('data-recipe-field') && M.sales.planner) { M.sales.planner.recipeChange(el, true); return; }
-    if (f === 'sales-dates-file') { readTrialDates(el.files && el.files[0]); return; }
     if (f === 'sales-file') { showSalesFile(el.files && el.files[0]); return; }
     if (f && f.indexOf('sales-') === 0) { updateSalesField(el, f, true); return; }
     if (f === 'supplier') pick(el.value); if (f === 'includeArchived') { M.includeArchived = el.checked; M.page = 0; draw(); }
