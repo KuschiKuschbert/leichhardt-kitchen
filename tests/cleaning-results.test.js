@@ -7,7 +7,10 @@
 const L = require('./lib');
 const { R, ok } = L.results(), { txt } = L;
 const key = (...p) => ['kitchens', L.PIN, ...p].join('/');
-const DAY = 86400000, day = n => L.ymd(new Date(L.NOW - n * DAY));
+// Records lists one month at a time: until the 9th the test's clock is the last day of last month, so its days stay
+// on one page (failed 2 Dec 2026, PR #965)
+const DOM = +L.ymd(new Date(L.NOW)).slice(8), NOW = DOM <= 8 ? L.NOW - DOM * 86400000 : L.NOW;
+const DAY = 86400000, day = n => L.ymd(new Date(NOW - n * DAY));
 // "Wed 18 Nov", worded in the page the way the book words it (the tests run on today's date, and the short name of a
 // month is the browser's: June, July and Sept are not three letters in Australian English)
 const shorts = (p, days) => p.evaluate(ds => { const o = {}, DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']; ds.forEach(d => { const t = new Date(d + 'T12:00:00Z'); o[d] = DOW[t.getUTCDay()] + ' ' + t.getUTCDate() + ' ' + t.toLocaleDateString('en-AU', { month: 'short', timeZone: 'UTC' }); }); return o; }, days);
@@ -29,10 +32,10 @@ const counts = {
 };
 const rows = (over) => { const out = []; for (let i = 30; i >= 1; i--) { const d = day(i), c = over && d in over ? over[d] : d in counts ? counts[d] : whole({});
   out.push({ day: d, p: { n: 20, w: 18, t: 17, r: 2, sec: {}, mins: {}, who: {} }, w: { n: 0, reason: {}, sec: {}, items: [] }, x: { out: 0, in: 0 }, fs: { v: 1, del: [], c, cool: { k: 'none' } } }); } return out; };
-const board = (o) => Object.assign({ v: 1, generation: 'g1', at: L.NOW - 11 * 3600000, from: day(30), to: y, days: rows(), cleanFrom: day(25), needs: { links: 0 } }, o || {});
-const base = b => ({ [key('analysis', 'dashboard')]: b, [key('analysis', 'health')]: { at: L.NOW - 11 * 3600000, status: 'ok' },
+const board = (o) => Object.assign({ v: 1, generation: 'g1', at: NOW - 11 * 3600000, from: day(30), to: y, days: rows(), cleanFrom: day(25), needs: { links: 0 } }, o || {});
+const base = b => ({ [key('analysis', 'dashboard')]: b, [key('analysis', 'health')]: { at: NOW - 11 * 3600000, status: 'ok' },
   [key('config', 'main')]: { ...L.seed()[key('config', 'main')], kitSecs: [{ id: 'hot', name: 'Hot larder', was: ['Hot side'] }, { id: 'grill', name: 'Grill' }], kitShifts: [{ id: 'dinner', name: 'Dinner', from: 960, to: 1320 }] } });
-const inbox = async (b, extra, width) => { const p = await L.open(b, '#/admin', { admin: true, adminPage: '', who: '', width, height: width === 390 ? 844 : 900, extra, wait: 1800 });
+const inbox = async (b, extra, width) => { const p = await L.open(b, '#/admin', { clock: NOW, admin: true, adminPage: '', who: '', width, height: width === 390 ? 844 : 900, extra, wait: 1800 });
   await L.waitFor(p, () => !!document.querySelector('.dsh-needs'), null, 8000).catch(() => {}); await L.settle(p, 300); return p; };
 const needs = p => p.$$eval('.dsh-need', els => els.map(e => e.textContent.replace(/\s+/g, ' ').trim()));
 const clearLine = p => p.evaluate(() => { const e = document.querySelector('.dsh-clear'); return e ? e.textContent.replace(/\s+/g, ' ').trim() : ''; });
@@ -123,7 +126,7 @@ const NAMES = /\b(Lou|Vic|Bo)\b/;
   }
   // Records may hold an older board than the Inbox that offers the night: the button reads the board again
   {
-    const before = base(board({ days: rows({ [y]: null }), at: L.NOW - 30 * 3600000 })), p = await L.open(b, '#/admin', { admin: true, who: '', width: 1280, height: 900, extra: before, wait: 2000 });
+    const before = base(board({ days: rows({ [y]: null }), at: NOW - 30 * 3600000 })), p = await L.open(b, '#/admin', { clock: NOW, admin: true, who: '', width: 1280, height: 900, extra: before, wait: 2000 });
     await L.adminTab(p, 'records'); await L.waitFor(p, () => !!document.querySelector('.rec-days'), null, 8000).catch(() => {});
     ok(/count not ready/i.test(await p.evaluate(dd => (document.querySelector('.rec-dayrow[data-d="' + dd + '"]') || document.body).textContent, y)), 'Records opened before the nightly run holds no count for last night');
     await p.evaluate(a => { window.__fake.write(a[0], a[1]); }, [key('analysis', 'dashboard'), board()]);
@@ -159,7 +162,7 @@ const NAMES = /\b(Lou|Vic|Bo)\b/;
   {
     const noRo = whole({ r: [{ k: 'w3', t: 'Clean the drawers', s: 'grill', sn: 'Grill', st: 'm' }], rN: 1, rn: { due: 1, done: 0, miss: 1, unable: 0, wait: 0 }, missN: 1, miss: ['Clean the drawers'] });
     const partial = whole({ r: [pizza('m'), { k: 'w3', t: 'Clean the drawers', s: 'grill', sn: 'Grill', st: 'd', by: 'Bo', at: '22:05' }], rN: 5, rn: { due: 5, done: 3, miss: 2, unable: 0, wait: 0 }, missN: 2, miss: ['Clean behind the pizza ovens', 'Another'] });
-    const p = await L.open(b, '#/admin', { admin: true, who: '', width: 1280, height: 900, extra: base(board({ days: rows({ [y]: noRo, [day(2)]: partial }) })), wait: 2000 });
+    const p = await L.open(b, '#/admin', { clock: NOW, admin: true, who: '', width: 1280, height: 900, extra: base(board({ days: rows({ [y]: noRo, [day(2)]: partial }) })), wait: 2000 });
     await L.adminTab(p, 'records'); await L.waitFor(p, () => !!document.querySelector('.rec-days'), null, 8000).catch(() => {});
     await p.evaluate(dd => document.querySelector('.rec-dayrow[data-d="' + dd + '"]').click(), y); await L.settle(p, 300);
     await p.evaluate(() => document.querySelector('.rec-who').click()); await L.settle(p, 300);
