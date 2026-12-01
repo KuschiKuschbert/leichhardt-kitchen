@@ -1674,17 +1674,6 @@ service cloud.firestore {
       allow create: if staff() && foolsOk(sid);
       allow update, delete: if false;
     }
-    // Your season (docs/staff-recap-options/brief.md). recap/<season>_<id> or _kitchen: the season script makes it;
-    // its person (_kitchen: any kitchen reader) and the admin read it until until. The admin may change only the head
-    // chef's line (note, noteAt); its person only stamps seenAt, once. A missing record of your own reads as missing.
-    match /kitchens/KITCHEN_PIN/recap/{rid} {
-      allow get: if isAdmin() || (kitchenRead() && (rid.matches('[0-9]{4}_kitchen') || rid == rid.split('_')[0] + '_' + reader())
-        && (resource == null || (resource.data.until is timestamp && request.time < resource.data.until)));
-      allow update: if (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['note', 'noteAt', 'by'])
-          && request.resource.data.get('note', '') is string && request.resource.data.note.size() <= 400)
-        || (staff() && rid == rid.split('_')[0] + '_' + request.resource.data.by && resource.data.get('seenAt', 0) == 0
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seenAt', 'by']) && request.resource.data.seenAt is int);
-    }
     // Who has seen a shift ping: one small record per person, ping and day, written when they tap Got it.
     // The record id is the day, an underscore and the writer's id. Records are never changed or deleted.
     match /kitchens/KITCHEN_PIN/notes/{id}/seen/{sid} {
