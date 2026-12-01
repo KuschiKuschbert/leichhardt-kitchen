@@ -3,7 +3,7 @@
 // credit for it); preparedById wins over doneById; a dish known before the counting date is not "new to you"; thin
 // panels are hidden; deleted and open lines and lines after the season do not count; a cancelled or removed function
 // is not the biggest; only a function's name, guests and day are kept; a preview writes nothing; a second run writes
-// the same; the head chef's lines and seen records are never touched; the log names nobody.
+// the same and keeps the head chef's typed line on the record; seen records are never touched; the log names nobody.
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import assert from 'node:assert/strict';
@@ -30,7 +30,6 @@ await put('functions/f1', { name: 'Smith 60th', guests: 60, date: '2026-11-20', 
 await put('functions/f2', { name: 'Cancelled big', guests: 300, date: '2026-11-21', status: 'cancelled' });
 await put('functions/f3', { name: 'Removed big', guests: 200, date: '2026-11-22', status: 'confirmed', removed: true });
 await put('deliveries/d1', { day: '2026-11-20' }); await put('deliveries/d2', { day: '2026-12-30' });
-await put(`recapNote/${SEASON}_cook`, { text: 'Typed by the head chef', until: Timestamp.fromMillis(UNTIL_MS), at: 1, by: 'chef' });
 await put(`recapSeen/${SEASON}_cook`, { season: SEASON, at: 1, by: 'cook' });
 
 const data = await readSeason(K);
@@ -66,12 +65,14 @@ assert.equal(await writeSeason(K, r, Timestamp), 4);
 const k = (await K.collection('recap').doc(SEASON + '_kitchen').get()).data();
 assert.equal(k.until.toMillis(), UNTIL_MS); assert.equal(k.fn.name, 'Smith 60th'); assert.equal(k.fn.contact, undefined);
 const cook1 = (await K.collection('recap').doc(SEASON + '_cook').get()).data();
+// the head chef types a line on the Seasons page
+await K.collection('recap').doc(SEASON + '_cook').update({ note: 'Typed by the head chef', noteAt: 2 });
 // a second run writes the same panels
 await writeSeason(K, countSeason(await readSeason(K)), Timestamp);
 const cook2 = (await K.collection('recap').doc(SEASON + '_cook').get()).data();
-assert.deepEqual({ ...cook2, at: 0 }, { ...cook1, at: 0 });
-// the head chef's line and the seen record are untouched
-assert.equal((await K.collection('recapNote').doc(SEASON + '_cook').get()).data().text, 'Typed by the head chef');
+assert.deepEqual({ ...cook2, at: 0, note: 0, noteAt: 0 }, { ...cook1, at: 0, note: 0, noteAt: 0 });
+assert.equal(cook2.note, 'Typed by the head chef', 'a re-run keeps the head chef\'s line');
+// the seen record is untouched
 assert.equal((await K.collection('recapSeen').doc(SEASON + '_cook').get()).data().at, 1);
 console.log('Season recap check: passed.');
 process.exit(0);

@@ -999,13 +999,12 @@ row('js/prep.js: an April Fools record in another person\'s name (never sent)', 
 row('js/prep.js: an April Fools record for another day (never sent)', { ok: [], asks: [],
   prep: (r, w) => put({ [`fools/2027-04-02_${w}`]: null }), run: (db, w, r) => W(r, [['set', `fools/2027-04-02_${w}`, { day: '2027-04-02', at: Date.now() }]]) });
 // Your season (1 Dec 2026, docs/staff-recap-options/brief.md): recap/<season>_<me> and _kitchen (the season script
-// writes them), recapNote/<season>_<me> (the head chef's line, admin writes), recapSeen/<season>_<me> (once, by me)
-const RC = w => `recap/2026_${w}`, RN = w => `recapNote/2026_${w}`, RS = w => `recapSeen/2026_${w}`;
+// writes them; the admin writes only the head chef's line on them), recapSeen/<season>_<me> (once, by me)
+const RC = w => `recap/2026_${w}`, RS = w => `recapSeen/2026_${w}`;
 const OTHER = w => w === 'ann' ? 'sam' : 'ann';
 const OPEN = () => Timestamp.fromMillis(NOW + 30 * DAY), SHUT = () => Timestamp.fromMillis(NOW - DAY);
-const recapRec = (w, until) => ({ season: '2026', by: w, until: until || OPEN(), panels: { mine: { item: 'Pickled red onion', n: 41, since: '2026-11-05' } } });
-const noteRec = until => ({ text: 'Thanks for every early start.', until: until || OPEN(), at: Date.now() });
-row('Your season: my own recap (recap/<season>_<me>, from the server)', { ok: KPINS, asks: KPINS,
+const recapRec = (w, until) => ({ season: '2026', by: 'season-script', until: until || OPEN(), mine: { name: 'Pickled red onion', n: 41 }, note: 'Thanks for every early start.', noteAt: NOW });
+row('Your season: my own recap with my head chef\'s line (recap/<season>_<me>, from the server)', { ok: KPINS, asks: KPINS,
   prep: (r, w) => put({ [RC(w)]: recapRec(w) }), run: (db, w) => getDocFromServer(D(db, RC(w))) });
 row('Your season: my own recap when there is none (reads as missing, not refused)', { ok: KPINS, asks: KPINS,
   prep: (r, w) => put({ [RC(w)]: null }), run: (db, w) => getDocFromServer(D(db, RC(w))) });
@@ -1013,22 +1012,20 @@ row('Your season: the kitchen\'s season (recap/<season>_kitchen)', { ok: KPINS, 
   prep: () => put({ [RC('kitchen')]: recapRec('kitchen') }), run: db => getDocFromServer(D(db, RC('kitchen'))) });
 row('Your season: my own recap after 7 May (until has passed; only the admin)', { ok: GOOGLE, asks: [],
   prep: (r, w) => put({ [RC(w)]: recapRec(w, SHUT()) }), run: (db, w) => getDocFromServer(D(db, RC(w))) });
-row('Your season: another person\'s recap (only the admin, for the Seasons page)', { ok: GOOGLE, asks: GOOGLE,
+row('Your season: another person\'s recap and line (only the admin, for the Seasons page)', { ok: GOOGLE, asks: GOOGLE,
   prep: (r, w) => put({ [RC(OTHER(w))]: recapRec(OTHER(w)) }), run: (db, w) => getDocFromServer(D(db, RC(OTHER(w)))) });
-row('Your season: a recap written from a phone (only the season script writes them)', { ok: [], asks: [],
+row('Your season: a recap made from a phone (only the season script makes them)', { ok: [], asks: [],
   prep: (r, w) => put({ [RC(w)]: null }), run: (db, w, r) => W(r, [['set', RC(w), recapRec(w)]]) });
-row('Your season: my head chef\'s line (recapNote/<season>_<me>)', { ok: KPINS, asks: KPINS,
-  prep: (r, w) => put({ [RN(w)]: Object.assign(noteRec(), { by: 'kit' }) }), run: (db, w) => getDocFromServer(D(db, RN(w))) });
-row('Your season: my head chef\'s line after 7 May (only the admin)', { ok: GOOGLE, asks: [],
-  prep: (r, w) => put({ [RN(w)]: Object.assign(noteRec(SHUT()), { by: 'kit' }) }), run: (db, w) => getDocFromServer(D(db, RN(w))) });
-row('Your season: another person\'s line (only the admin)', { ok: GOOGLE, asks: GOOGLE,
-  prep: (r, w) => put({ [RN(OTHER(w))]: Object.assign(noteRec(), { by: 'kit' }) }), run: (db, w) => getDocFromServer(D(db, RN(OTHER(w)))) });
 row('Your season: the head chef writes a line on the Seasons page (admin only, not a chef PIN alone)', { ok: GOOGLE, asks: GOOGLE,
-  prep: () => put({ [RN('bo')]: null }), run: (db, w, r) => W(r, [['set', RN('bo'), noteRec()]]) });
+  prep: () => put({ [RC('bo')]: recapRec('bo') }), run: (db, w, r) => W(r, [['upd', RC('bo'), { note: 'Great season, Bo.', noteAt: Date.now() }]]) });
+row('Your season: the head chef takes a line out (an empty line, admin only)', { ok: GOOGLE, asks: GOOGLE,
+  prep: () => put({ [RC('bo')]: recapRec('bo') }), run: (db, w, r) => W(r, [['upd', RC('bo'), { note: '', noteAt: Date.now() }]]) });
 row('Your season: a line longer than 400 characters (refused)', { ok: [], asks: [],
-  prep: () => put({ [RN('bo')]: null }), run: (db, w, r) => W(r, [['set', RN('bo'), Object.assign(noteRec(), { text: 'x'.repeat(401) })]]) });
-row('Your season: the head chef takes a line out (admin only)', { ok: GOOGLE, asks: GOOGLE,
-  prep: () => put({ [RN('bo')]: Object.assign(noteRec(), { by: 'kit' }) }), run: (db, w, r) => W(r, [['del', RN('bo')]]) });
+  prep: () => put({ [RC('bo')]: recapRec('bo') }), run: (db, w, r) => W(r, [['upd', RC('bo'), { note: 'x'.repeat(401), noteAt: Date.now() }]]) });
+row('Your season: the numbers changed from a phone, even by the admin (refused)', { ok: [], asks: [],
+  prep: () => put({ [RC('bo')]: recapRec('bo') }), run: (db, w, r) => W(r, [['upd', RC('bo'), { mine: { name: 'Pickled red onion', n: 99 } }]]) });
+row('Your season: a cook writes their own line (refused)', { ok: GOOGLE, asks: [],
+  prep: (r, w) => put({ [RC(w)]: recapRec(w) }), run: (db, w, r) => W(r, [['upd', RC(w), { note: 'I am great', noteAt: Date.now() }]]) });
 row('Your season: my story opened (recapSeen/<season>_<me>, once)', { ok: KPINS, asks: KPINS,
   prep: (r, w) => put({ [RS(w)]: null }), run: (db, w, r) => W(r, [['set', RS(w), { season: '2026', at: Date.now() }]]) });
 row('Your season: have I seen it, from another device (my own recapSeen, from the server)', { ok: KPINS, asks: KPINS,
@@ -1038,6 +1035,8 @@ row('Your season: seen written again (never changed)', { ok: [], asks: [],
 row('Your season: seen in another person\'s name (refused)', { ok: [], asks: [],
   prep: (r, w) => put({ [RS(OTHER(w))]: null }),
   run: (db, w, r) => { const o = OTHER(w); return W(r, [['set', RS(o), { season: '2026', at: Date.now(), by: o }]]); } });
+row('Your season: another person\'s seen record (refused)', { ok: [], asks: [],
+  prep: (r, w) => put({ [RS(OTHER(w))]: { season: '2026', at: NOW, by: OTHER(w) } }), run: (db, w) => getDocFromServer(D(db, RS(OTHER(w)))) });
 row('Your season: seen taken back (never deleted)', { ok: [], asks: [],
   prep: (r, w) => put({ [RS(w)]: { season: '2026', at: NOW, by: w } }), run: (db, w, r) => W(r, [['del', RS(w)]]) });
 // Screens the book runs on (added and removed 26 Nov 2026, docs/device-coverage.md): the Screens row is gone, so the

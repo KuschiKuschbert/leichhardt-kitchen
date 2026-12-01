@@ -2,8 +2,8 @@
 // (recap/<season>_<staff id>) and one for the kitchen (recap/<season>_kitchen). Run by hand from the Season recap
 // workflow, overnight: it reads every prep line from the book's first day (about 6,000 to 12,000 reads, once) and
 // shares the kitchen's 50,000 reads a day. Without --write it only counts and prints totals. It prints no names, no
-// staff ids and no booking details: the log of a public repository is public. It never touches recapNote (the head
-// chef's typed lines) or recapSeen.
+// staff ids and no booking details: the log of a public repository is public. It merges, so it never touches the head
+// chef's typed line on a record (note, noteAt), and it never touches recapSeen.
 import { pathToFileURL } from 'node:url';
 
 export const SEASON = '2026';
@@ -97,8 +97,9 @@ export async function readSeason(kitchen) {
 export async function writeSeason(kitchen, result, Timestamp) {
   const until = Timestamp.fromMillis(UNTIL_MS), at = Date.now();
   const batch = kitchen.firestore.batch();
-  batch.set(kitchen.collection('recap').doc(SEASON + '_kitchen'), { ...result.kitchen, until, at });
-  for (const [id, r] of Object.entries(result.people)) batch.set(kitchen.collection('recap').doc(SEASON + '_' + id), { ...r, until, at });
+  // merge: the head chef's line (note, noteAt) on the same record is never touched by a re-run
+  batch.set(kitchen.collection('recap').doc(SEASON + '_kitchen'), { ...result.kitchen, until, at, by: 'season-script' }, { merge: true });
+  for (const [id, r] of Object.entries(result.people)) batch.set(kitchen.collection('recap').doc(SEASON + '_' + id), { ...r, until, at, by: 'season-script' }, { merge: true });
   await batch.commit();
   return 1 + Object.keys(result.people).length;
 }
