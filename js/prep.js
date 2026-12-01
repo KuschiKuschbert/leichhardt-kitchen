@@ -1656,7 +1656,7 @@
     S.signFrom = '';
     setTimeout(dailyFlush, 3000);   // yesterday's counts, once someone is signed in (W writes as them)
     S.privacyLocked = false; S.unlocking = false; S.lockHasDraft = false; S.lockIdentity = ''; S.lockRecorder = ''; S.shiftPin = ''; S.shiftBusy = ''; S.authed = true; S.tok = hash; S.pf1 = S.pf2 = ''; S.pinMsg = ''; S.pinStep = '';
-    lsSet('lk.prep.tok', ''); lsSet('lk.prep.seen', String(Date.now())); lsSet('lk.prep.day', dayNow()); lastAct = Date.now(); startIdle();
+    lsSet('lk.prep.tok', ''); lsSet('lk.prep.seen', String(Date.now())); lsSet('lk.prep.day', dayNow()); ssSet('lk.prep.nightgap', ''); lastAct = Date.now(); startIdle();
     hereAdd(id);
     var pend = S.pending; S.pending = null; S.picking = false;
     // signed in on a shared device only to tick or add: no start of shift sheet (see noteMaybePop). Sign in from the
@@ -1881,9 +1881,35 @@
      at 04:00. These locks hide private content immediately while retaining unsent work for its original recorder. */
   var SHARED_MS = 600000, lastAct = Date.now(), idleOn = false;
   function shared() { return deviceMode() === 'shared'; }
+  /* Night close holds the station (head chef, 1 Dec 2026: "the night close is supposed to be on all the time not logged
+     out when the night pack down is on"). While a station screen's close is open (js/night-close.js, restricted(): the
+     guide and its four book visits only) it does not lock when left alone. The hold ends at Finish, when the close goes
+     off, at midnight (the close's day takes no more work) and at 04:00 (dayExpired()). A gap of 10 minutes or more while
+     it holds is kept (lk.prep.nightgap): the screen locks as soon as the hold ends, before anything else shows, so the
+     next person never gets the first cook's session on another page. Kept in this tab (sessionStorage), like the close's
+     own open state: a reload keeps it, a closed tab does not, so a tab opened again later locks as usual. It is for this
+     person and this device only. The server's session runs to 04:00 as before: nothing on the server changes. */
+  function ssGet(k) { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function ssSet(k, v) { try { if (v) sessionStorage.setItem(k, v); else sessionStorage.removeItem(k); } catch (e) {} }
+  function nightHoldOn() {
+    if (!shared() || !S.who) return false;
+    var h; try { h = JSON.parse(ssGet('lk.prep.nighthold') || 'null'); } catch (e) { h = null; }
+    if (!h || h.who !== S.who || h.uid !== S.uid || typeof h.until !== 'number' || now() >= h.until) return false;
+    // while the book opens (a reload) the kept hold stands; once open, only a station close that is open holds
+    if (!S.authed || !S.configFull || S.configState !== 'ok') return true;
+    return !!(window.LK_NIGHT && window.LK_NIGHT.restricted());
+  }
+  function nightHold(until) {
+    if (!shared() || !S.who || !S.authed || S.privacyLocked) until = 0;
+    if (until > now()) { var held = JSON.stringify({ who: S.who, uid: S.uid, until: until }); if (ssGet('lk.prep.nighthold') !== held) ssSet('lk.prep.nighthold', held); return; }
+    var was = !!ssGet('lk.prep.nighthold'); ssSet('lk.prep.nighthold', '');
+    if (was && S.authed && !S.privacyLocked) checkUnlock();
+  }
   function idleExpired() {
+    if (!shared()) return false;
     var away = Date.now() - (+lsGet('lk.prep.seen') || lastAct);
-    return shared() && away >= SHARED_MS;
+    if (nightHoldOn()) { if (away >= SHARED_MS) ssSet('lk.prep.nightgap', S.who); return false; }
+    return away >= SHARED_MS || !!S.who && ssGet('lk.prep.nightgap') === S.who;
   }
   /* a new kitchen day on a shared device: the person who signed in yesterday is not the person holding it today */
   function dayExpired() { return !!S.sessExp && S.sessExp <= now(); }
@@ -1891,6 +1917,7 @@
      person never finds it (docs/private-kitchen-access.md). */
   function privacyLock(reason) {
     if (S.privacyLocked || !S.who && !S.user) return;
+    ssSet('lk.prep.nighthold', ''); ssSet('lk.prep.nightgap', '');   // Night close's hold ends with the session (nightHoldOn())
     // A new session may resume the same recorder's local words after the preference is read again.
     if (uploadUI && uploadUI.draft) uploadUI.held = uploadDirty() && uploadUI.key === stableIdentity();
     uploadTrail = []; uploadTarget = null;
@@ -3000,7 +3027,20 @@
     if (book === 'orders') return dayNow();
     var next = shift(day, 1);
     if (next === dayNow() || planOK()) return next;
-    return cut >= 0 && T.mins(now()) >= cut ? day : '';
+    if (cut >= 0 && T.mins(now()) >= cut) return day;
+    return nightPrepFrom(day) >= 0 ? day : '';
+  }
+  /* Night close's Prep step can start tomorrow's list (head chef, 1 Dec 2026: "In tonight's close they should be able to
+     start the prep list. Right after they're done with the other tasks in night close"). From the close time the step
+     writes on today's list, as the night list is written every night. The book knows the night list once 6 lines make a
+     batch (nightCut(), LK_LEARN, unchanged); until then the step counts this section's lines added since the close time,
+     so the first station to write sees its own. The close time's minute, or -1: not today, no close time, a close time
+     before the night list can start (15:00, LK_LEARN.FROM), or not reached yet. Reads nothing. */
+  function nightPrepFrom(day) {
+    if (day !== dayNow() || !S.config || nightCloseOff()) return -1;
+    var t = nightTime(S.config).split(':'), from = +t[0] * 60 + +t[1];
+    if (!t[1] || from < (window.LK_LEARN ? window.LK_LEARN.FROM : 900)) return -1;
+    return T.mins(now()) >= from ? from : -1;
   }
   function nightBookReason(book) {
     return book === 'waste' ? 'This dinner’s Wastage date has ended. Ask the head chef to check the dated log.' :
@@ -3021,7 +3061,8 @@
     if (book === 'prep' && day === today) {
       var source = await Promise.all([nightReadRows(itemsCol(day), day), nightReadRows(fb.fs.query(itemsCol(target), fb.fs.where('plan', '==', target)), target)]);
       cut = nightCut(day, source[0]);
-      rows = source[0].filter(function (x) { return tonightLine(x, day, cut); })
+      var from = cut >= 0 ? cut : nightPrepFrom(day);
+      rows = source[0].filter(function (x) { return tonightLine(x, day, from); })
         .concat(source[1].filter(function (x) { return x.plan === target; }));
     } else if (book === 'prep') rows = await nightReadRows(itemsCol(target), target);
     else if (book === 'orders') rows = await nightReadRows(ordCol(today), today);
@@ -20527,7 +20568,7 @@ if (list.length) sg('oreg', 's');
     identity: stableIdentity,
     dirtyForUpdate: dirtyForUpdate,
     blockedRecorder: blockedRecorder,
-    nightContext: nightContext, nightCloseOff: nightCloseOff, nightLock: function () { if (shared() && canW()) privacyLock('idle'); }, nightBusy: function () { return unsavedHere() || sendingNow() || sheetOpen() || S.pLog || S.oLog; },
+    nightContext: nightContext, nightCloseOff: nightCloseOff, nightHold: nightHold, nightAsking: function () { return !!ksPop; }, nightLock: function () { if (shared() && canW()) privacyLock('idle'); }, nightBusy: function () { return unsavedHere() || sendingNow() || sheetOpen() || S.pLog || S.oLog; },
     canChangeDevice: canChangeDevice, setScreenSection: setScreenSection, screenSectionId: screenSecId, kitSections: secList,
     changeDevice: changeDevice,
     // the kitchen PIN is on this device (js/app.js: the signed-out Home says a new device enters it first)

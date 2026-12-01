@@ -35,10 +35,10 @@ async function station(b, width, more) {
   return p;
 }
 const tab = (p, i) => p.locator('[data-night-step="' + i + '"] small').textContent();
+// a station tick goes to the cook signed in, with no Who did this (head chef, 1 Dec 2026): nothing opens over the list
 async function who(p) {
-  await L.waitFor(p, () => !!document.querySelector('#cln-worker-sheet [data-cln-person], #cln-worker-sheet [data-cln-picker="others"]'));
-  if (!await p.locator('[data-cln-person="ann"]').isVisible()) await p.click('[data-cln-picker="others"]');
-  await p.click('[data-cln-person="ann"]');
+  await L.settle(p, 150);
+  ok(!(await p.$('#cln-worker-sheet')), 'a station tick opens no Who did this');
 }
 (async () => {
   const b = await L.start();
@@ -56,7 +56,7 @@ async function who(p) {
       read: document.querySelector('[data-night-when]').textContent,
       status: document.querySelector('[data-night-status]').textContent
     }));
-    ok(said.tabs === 'Pack down|Cleaning|Wastage|Prep|Orders' && said.heading === 'Pack down' && said.next === 'Next · Cleaning', 'one name per step on the tabs, the heading and Next (' + said.tabs + ')');
+    ok(said.tabs === 'Pack down|Cleaning|Wastage|Orders|Prep' && said.heading === 'Pack down' && said.next === 'Next · Cleaning', 'one name per step on the tabs, the heading and Next (' + said.tabs + ')');
     ok(said.floor && !/Grill|To do/.test(said.meta), 'the day page\'s row words and the floor reminder: no station name, no To do (' + JSON.stringify(said.meta) + ')');
     ok(!said.old && said.status === '0 of 5 done' && said.finish === '1 Finish shows when all five steps are done.' && /^Checked \d\d:\d\d$/.test(said.read), 'no Step 1 of 5, Recheck, Refresh or old words; one Finish line; when the books were checked (' + said.read + ')');
     ok(await tab(p, 0) === '2 left' && await tab(p, 1) === '1 left' && await tab(p, 2) === 'Not reviewed', 'each step says what holds it (' + [await tab(p, 0), await tab(p, 1), await tab(p, 2)].join(', ') + ')');
@@ -68,14 +68,12 @@ async function who(p) {
       smalls.forEach((s, i) => { s.textContent = keep[i][0]; s.className = keep[i][1]; }); return grew; });
     ok(!words.length, 'no state word makes the steps taller at ordinary text (' + words.join(', ') + ')');
 
-    // refused through Who did this, then Cancel: the step and the row say so, in the failure ink; a retry clears it
+    // refused: the step and the row say so, in the failure ink; a retry clears it
     const finishNode = await p.evaluateHandle(() => { const f = document.querySelector('[data-night-finish]'); f.__keep = 1; f.firstElementChild.__keep = 1; return f; });
     await p.evaluate(() => { __fake.mode = 'deny'; });
     await p.click('[data-cln="flow-quick"][data-id="pd-grill-04"]');
     await who(p);
     await L.waitFor(p, () => document.querySelector('[data-night-step="0"] small').textContent === 'Refused, try again' && !LK_PREP.unsent());
-    await p.click('#cln-worker-sheet button[data-cln-picker="cancel"]');
-    await L.waitFor(p, () => !document.getElementById('cln-worker-sheet'));
     const refused = await p.evaluate(() => ({ tab: document.querySelector('[data-night-step="0"] small').className,
       row: document.querySelector('.cln-row[data-id="pd-grill-04"]').className, meta: document.querySelector('.cln-row[data-id="pd-grill-04"] .nb-meta').textContent,
       ink: getComputedStyle(document.querySelector('.cln-row[data-id="pd-grill-04"] .nb-meta')).color }));

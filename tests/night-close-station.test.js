@@ -66,7 +66,7 @@ async function switchKitchen(page, enabled) {
         await L.waitFor(page, () => location.hash === '#/' && !LK_NIGHT.menuLabel());
         await switchKitchen(page, true);
         await L.waitFor(page, () => document.querySelector('[aria-current="step"]')?.dataset.nightStep === '3');
-        await page.locator('[data-night-step="4"]').click();
+        await page.locator('[data-night-step="3"]').click();   // Orders (Prep is the last step since 1 Dec 2026)
         await action('add').click();
         await page.locator('#o-text').fill('Extra lemons');
         await switchKitchen(page, false);

@@ -123,12 +123,27 @@ async function open(b, options = {}) {
     cfg.staffIds.push('viewer', 'function'); cfg.fnOnlyIds = ['function'];
     p = await open(b, { deviceMode: 'shared', extra: fixture({ [key('config', 'main')]: cfg }) });
     await L.waitFor(p, () => document.querySelectorAll('.cln-row').length === 2);
-    const signedIn = await identity(p), reads = (await cleanReads(p)).length;
+    const signedIn = await identity(p);
+    // a shared screen's tick goes to the cook whose PIN is on it, with no Who did this (head chef, 1 Dec 2026)
+    ok(/Ticks go to Ann\./.test(await L.txt(p, '.cln-who')) && await p.locator('[data-cln="who-ask"]').getAttribute('aria-pressed') === 'false', 'shared screen: the list says who ticks go to');
+    await tick(p);
+    ok(!(await p.$('#cln-worker-sheet')), 'shared tick: one tap, no Who did this');
+    await done(p);
+    const mine = await record(p, 'coldroom');
+    ok(mine.workerId === 'ann' && mine.worker === 'Ann' && mine.doneById === 'ann' && mine.by === 'ann', 'shared tick: saved for the cook signed in');
+    ok(/Marked Wipe coldroom handles done for Ann/.test(await L.txt(p, '.p-toast')), 'shared tick: the saved words name the cook');
+    await tick(p);
+    await L.waitFor(p, k => __fake.dump()[k] && !__fake.dump()[k].done, key('cleaningDone', today + '_coldroom'));
+    // Someone else: each tick asks again, with the existing picker
+    await p.click('[data-cln="who-ask"]');
+    ok(await p.locator('[data-cln="who-ask"]').getAttribute('aria-pressed') === 'true' && /Each tick asks who did it\./.test(await L.txt(p, '.cln-who')), 'Someone else: the line says each tick asks');
+    await L.waitFor(p, () => !LK_PREP.unsent());
+    const reads = (await cleanReads(p)).length;
     await tick(p);
     const shape = await p.$eval('#cln-worker-sheet', wrap => { const dialog = wrap.querySelector('[role="dialog"]'); return { outside: !document.querySelector('#cleaning-root').contains(wrap), modal: dialog.getAttribute('aria-modal'), focus: dialog.contains(document.activeElement), text: dialog.textContent }; });
     ok(shape.outside && shape.modal === 'true' && shape.focus && /Who did this\?|Wipe coldroom handles/.test(shape.text), 'shared screen: the native modal names this task and receives focus outside the page');
     await p.keyboard.press('Escape'); await L.settle(p, 150);
-    ok(!(await p.$('#cln-worker-sheet')) && !(await record(p, 'coldroom')), 'shared screen: Escape leaves the task unticked');
+    ok(!(await p.$('#cln-worker-sheet')) && !((await record(p, 'coldroom')) || {}).done, 'shared screen: Escape leaves the task unticked');
     await tick(p);
     if (await visible(p, '[data-cln-picker="others"]')) await p.click('[data-cln-picker="others"]');
     ok(!(await p.$('[data-cln-person="function"]')) && !!(await p.$('[data-cln-person="viewer"]')), 'shared names: active kitchen workers include View only and exclude Functions only');
@@ -251,6 +266,7 @@ async function open(b, options = {}) {
   await step('midnight rollover', async () => {
     p = await open(b, { deviceMode: 'shared', clock: at(tomorrow) - 60000 });
     await L.waitFor(p, () => document.querySelectorAll('.cln-row').length === 2);
+    await p.click('[data-cln="who-ask"]');   // Someone else: the tick waits on Who did this across midnight
     await tick(p); await p.clock.runFor(90000); await L.settle(p, 200);
     await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await L.waitFor(p, date => !document.querySelector('#cln-worker-sheet') && [...document.querySelectorAll('.cln-row [data-cln="tick"]')].every(e => e.getAttribute('data-day') === date), tomorrow);
