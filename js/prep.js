@@ -575,13 +575,14 @@
     setTimeout(function () {
       if (flashAt[id] !== at) return;
       delete flashAt[id];
-      if (S.root) Array.prototype.forEach.call(S.root.querySelectorAll('.nb-row.is-flash'), function (r) { if ((r.getAttribute('data-ln') || '').split('/').pop() === id) { r.classList.remove('is-flash'); r.style.removeProperty('animation-delay'); } });
+      // any list that drew it (Prep, Orders, Wastage, Transfers, the to-do, the functions shelf): each row carries its id
+      Array.prototype.forEach.call(document.querySelectorAll('.is-flash[data-flash]'), function (r) { if (r.getAttribute('data-flash') === id) { r.classList.remove('is-flash'); r.style.removeProperty('animation-delay'); } });
     }, FLASH_LIFE + 50);
   }
   function flashCls(id) {
     var t = flashAt[id] ? Date.now() - flashAt[id] : FLASH_LIFE;
     if (t >= FLASH_LIFE) { delete flashAt[id]; return ''; }
-    return ' is-flash" style="animation-delay:-' + Math.max(0, Math.round(t)) + 'ms';
+    return ' is-flash" data-flash="' + esc(id) + '" style="animation-delay:-' + Math.max(0, Math.round(t)) + 'ms';
   }
   function justStamp(id) { var e = justAt[id]; return e && e.until > Date.now() ? ' <span class="lk-stamp is-new">New ' + esc(e.at) + '</span>' : ''; }
   /* Step 2b (5 Nov 2026, the mix the head chef chose): an open add sheet keeps a receipt of what it added, "Added just
@@ -14636,15 +14637,24 @@ if (list.length) sg('oreg', 's');
      (the step's page, or the last one), the steps as a bar, and Back and Next at the thumb. Which step is open is kept in
      memory for this guide only: nothing is saved and nothing is read. */
   var gStep = { id: '', i: -1 };
+  /* A new step's words and page rise in (round 2, 1 Dec 2026): only when the step really changed, carried through a
+     redraw within its 0.18 s (a negative delay); never the step bar or Back and Next, which stay under the thumb. */
+  var gRise = { key: '', at: 0 };
+  function gRiseCls(key) {
+    if (gRise.key && gRise.key !== key) gRise.at = Date.now();
+    gRise.key = key;
+    var t = Date.now() - gRise.at;
+    return gRise.at && t < 180 ? ' lk-rise" style="animation-delay:-' + Math.max(0, Math.round(t)) + 'ms' : '';
+  }
   function gStepsHTML(g, steps, pv, n) {
     var on = gStep.id === g.id && gStep.i >= 0 && steps.length > 1, i = on ? Math.min(gStep.i, steps.length - 1) : 0;
     var sw = steps.length > 1 ? '<div class="g-mode g-noprint" role="group" aria-label="How to show the steps"><button type="button" class="chip" data-p="g-mode" data-v="all" aria-pressed="' + !on + '">All steps</button><button type="button" class="chip" data-p="g-mode" data-v="one" aria-pressed="' + on + '">Step by step</button></div>' : '';
     if (!on) return '<section class="g-steps"><div class="g-sh"><h3 class="g-h3">' + (g.vid ? 'The steps in the video' : 'Steps') + '</h3>' + sw + '</div><ol class="g-ol">' + steps.map(function (t) { return '<li><span class="g-c" aria-hidden="true"></span><span>' + linkNote(t) + '</span></li>'; }).join('') + '</ol></section>';
-    var u = n ? pv.urls[Math.min(i, n - 1)] : '', d = n ? (g.dims || [])[Math.min(i, n - 1)] || { w: 1414, h: 2000 } : null;
+    var u = n ? pv.urls[Math.min(i, n - 1)] : '', d = n ? (g.dims || [])[Math.min(i, n - 1)] || { w: 1414, h: 2000 } : null, rise = gRiseCls(g.id + '|' + i);
     return '<section class="g-steps g-one" aria-live="polite"><div class="g-sh"><h3 class="g-h3">Step ' + (i + 1) + ' of ' + steps.length + '</h3>' + sw + '</div>' +
       '<div class="g-bar" aria-hidden="true">' + steps.map(function (t, k) { return '<i' + (k <= i ? ' class="on"' : '') + '></i>'; }).join('') + '</div>' +
-      (u ? '<figure class="g-onepg"><button type="button" class="g-pgb" data-p="g-zoom" data-i="' + Math.min(i, n - 1) + '" aria-label="' + esc('Open page ' + (Math.min(i, n - 1) + 1) + ' big') + '"><img src="' + esc(u) + '" width="' + (+d.w || 1414) + '" height="' + (+d.h || 2000) + '" alt="' + esc('Page ' + (Math.min(i, n - 1) + 1) + ' of ' + g.title) + '"></button><figcaption>From the guide, page ' + (Math.min(i, n - 1) + 1) + '</figcaption></figure>' : '') +
-      '<p class="g-onetxt">' + linkNote(steps[i]) + '</p>' +
+      (u ? '<figure class="g-onepg' + rise + '"><button type="button" class="g-pgb" data-p="g-zoom" data-i="' + Math.min(i, n - 1) + '" aria-label="' + esc('Open page ' + (Math.min(i, n - 1) + 1) + ' big') + '"><img src="' + esc(u) + '" width="' + (+d.w || 1414) + '" height="' + (+d.h || 2000) + '" alt="' + esc('Page ' + (Math.min(i, n - 1) + 1) + ' of ' + g.title) + '"></button><figcaption>From the guide, page ' + (Math.min(i, n - 1) + 1) + '</figcaption></figure>' : '') +
+      '<p class="g-onetxt' + rise + '">' + linkNote(steps[i]) + '</p>' +
       '<div class="g-nav g-noprint"><button type="button" class="btn" data-p="g-step" data-v="' + (i - 1) + '"' + (i ? '' : ' disabled') + '>Back</button>' +
       (i < steps.length - 1 ? '<button type="button" class="btn dark" data-p="g-step" data-v="' + (i + 1) + '">Next step</button>' : '<button type="button" class="btn dark" data-p="g-mode" data-v="all">All steps</button>') + '</div></section>';
   }
@@ -17846,6 +17856,7 @@ if (list.length) sg('oreg', 's');
     var ref = fb.fs.doc(colRef('todos')), d = { text: t, st: 'open', due: due, for: fr, from: tdMe(), at: at, doneAt: 0, doneBy: '', upd: at };
     var y = Object.assign({ id: ref.id }, d), add = { row: y, state: 'waiting' }, author = stableIdentity();
     tdAdds.set(y.id, add);
+    rowFlash(y.id);   // the new job flashes once where it landed (round 2, 1 Dec 2026)
     tdPlace(y); lvReveal('todo'); tdf = tdBlank(); tdMsg = ''; draw();
     W([['set', ref, d]]).then(function () {
       if (tdAdds.get(y.id) !== add) return;
@@ -17911,7 +17922,7 @@ if (list.length) sg('oreg', 's');
     var dueTag = due && !done ? '<span class="todo-due' + (late ? ' is-late' : today ? ' is-today' : '') + '">' + (late ? 'Was due ' + esc(dayShort(due)) : today ? 'Due today' : 'Due ' + esc(dayShort(due))) + '</span>' : '';
     var byLine = done ? '<span class="todo-by">Done by <b>' + esc(tdName(x.doneBy)) + '</b> ' + esc(mlWhen(tdNum(x.doneAt))) + '</span>'
       : '<span class="todo-by">Added by <b>' + esc(tdName(x.from)) + '</b> ' + esc(ago(tdNum(x.at))) + '</span>';
-    return '<li class="todo-row' + (done ? ' is-done' : '') + (late ? ' is-late' : '') + '">' +
+    return '<li class="todo-row' + (done ? ' is-done' : '') + (late ? ' is-late' : '') + flashCls(x.id) + '">' +
       '<button type="button" class="todo-tick" data-p="todo-tick" data-id="' + id + '" aria-pressed="' + done + '" aria-label="' + esc((done ? 'Untick: ' : 'Tick off: ') + String(x.text || '').slice(0, 40)) + '"' + disabled + '>' + TICK + '</button>' +
       '<div class="todo-body"><div class="todo-top"><p class="todo-text">' + esc(x.text) + '</p></div><div class="todo-meta">' + dueTag + meta.join('') + '</div>' +
       '<div class="todo-foot">' + byLine +
@@ -20669,7 +20680,7 @@ if (list.length) sg('oreg', 's');
     headPin: whoHead,
     bookEdit: bookEdit,
     bookState: bookState,
-    fnOK: fnOK, fnCancelOK: fnCancelOK, toast: toast, btnPatch: btnPatch,
+    fnOK: fnOK, fnCancelOK: fnCancelOK, toast: toast, btnPatch: btnPatch, rowFlash: rowFlash, flashCls: flashCls,
     fnState: fnState,
     // Who has seen a function (10 Nov 2026, js/functions.js seenHTML()): the head chef, the sous chefs and the admin ask;
     // the kitchen people who could have (active, on the staff list, not functions only), by id and name

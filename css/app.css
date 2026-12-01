@@ -1021,9 +1021,15 @@ html .a-table input[type=checkbox], html .a-check input[type=checkbox] { width: 
 .nb-flag p { margin: 2px 0 2px; font-weight: 600; }
 .nb-sl { display: block; font: 700 0.75rem var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent-ink); }
 .nb-sw { font-size: 0.8125rem; color: var(--muted); }
-.nb-row.is-flash { animation: nbflash 1.6s ease-out; }
+.nb-row.is-flash, .todo-row.is-flash { animation: nbflash 1.6s ease-out; }
+/* on the functions board's charcoal: a new trip in the book's orange, a trip confirmed out in the dark board's green
+   (cream text stays 10:1 and 8.6:1; round 2, 1 Dec 2026) */
+@keyframes fn-flash-dark { 0%, 30% { background: color-mix(in srgb, var(--accent) 24%, transparent); } 100% { background: transparent; } }
+@keyframes fn-out-wash { 0%, 30% { background: color-mix(in srgb, var(--done-on-dark) 18%, transparent); } 100% { background: transparent; } }
+.fn-svc-trip.is-flash { animation: fn-flash-dark 1.6s ease-out; }
+.fn-svc-trip.is-out-now { animation: fn-out-wash 1.2s ease-out; }
 @keyframes nbflash { 0%, 30% { background: #FFE2CC; } 100% { background: transparent; } }
-@media (prefers-reduced-motion: reduce) { .nb-row.is-flash { animation: none; outline: 3px solid var(--accent); } }
+@media (prefers-reduced-motion: reduce) { .nb-row.is-flash, .todo-row.is-flash, .fn-svc-trip.is-flash { animation: none; outline: 3px solid var(--accent); } .fn-svc-trip.is-out-now { animation: none; } }
 .nb-qs:empty { display: none; }
 .nb-ql { align-self: center; margin-right: 4px; font: 700 0.75rem var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .nb-uq { font-weight: 400; color: var(--muted); }
@@ -2440,7 +2446,7 @@ html.has-upd .find-bar, html.has-upd .a-nav, html.has-upd .dw-stage { top: calc(
   transition: scale 0.18s ease-out, translate 0.18s ease-out, box-shadow 0.18s ease-out, background-color 0.18s ease-out, border-color 0.18s ease-out;
 }
 /* Menu rows and joined switches stay in place; their tint works over both selected and unselected colours. */
-:where(.wm-a, .a-tab, .seg-b, .vsw button, .p-x, .nb-x, summary):not(:disabled):not([aria-disabled="true"]) {
+:where(.wm-a, .a-tab, .seg-b, .vsw button, .p-x, .nb-x, .su-step-b, summary):not(:disabled):not([aria-disabled="true"]) {
   transition: scale 0.18s ease-out, box-shadow 0.18s ease-out;
 }
 :where(.wtop-btn, .tm-chip, .pnav a, .tabbar a):not(:disabled):not([aria-disabled="true"]) {
@@ -2475,7 +2481,7 @@ html.has-upd .find-bar, html.has-upd .a-nav, html.has-upd .dw-stage { top: calc(
   box-shadow: inset 0 0 0 100vmax rgb(226 96 42 / 0.12);
   transition-duration: 0.07s;
 }
-:where(.wm-a, .a-tab, .seg-b, .vsw button, .p-x, .nb-x, summary):not(:disabled):not([aria-disabled="true"]):active {
+:where(.wm-a, .a-tab, .seg-b, .vsw button, .p-x, .nb-x, .su-step-b, summary):not(:disabled):not([aria-disabled="true"]):active {
   box-shadow: inset 0 0 0 100vmax rgb(226 96 42 / 0.15);
 }
 :where(.wtop-btn, .tm-chip, .pnav a, .tabbar a):not(:disabled):not([aria-disabled="true"]):is(:active, .is-pressed) {
@@ -6972,6 +6978,13 @@ html:has(.tm-focus-page) {
 .nc-tabs small.is-new .nc-tick path { animation: ink-confirm .42s cubic-bezier(.2, .8, .2, 1) both; }
 /* a new step's work rises into place (a real step change only, never a recheck); it is usable at once */
 @keyframes nc-in { from { opacity: .35; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
+/* the same rise for a new guide step's words and page (js/prep.js gRiseCls, round 2, 1 Dec 2026) */
+.lk-rise { animation: nc-in .18s cubic-bezier(.2, .8, .2, 1) both; }
+/* a page opened from a link inside a page fades in, nothing moves (js/app.js pageFadePaint, round 2, 1 Dec 2026) */
+@keyframes lk-fade-in { from { opacity: .55; } to { opacity: 1; } }
+.lk-fade-in { animation: lk-fade-in .18s ease-out; }
+@media (prefers-reduced-motion: reduce) { .lk-fade-in { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .lk-rise { animation: none; } }
 .nc-work.nc-in { animation: nc-in .18s cubic-bezier(.2, .8, .2, 1) both; }
 @media (prefers-reduced-motion: reduce) { .nc-work.nc-in, .nc-tabs small.is-new .nc-tick path { animation: none; } }
 .nc-head h1 { margin: 0; font: 700 2rem/1.1 var(--display); }

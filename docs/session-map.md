@@ -3,6 +3,10 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## Felt taps, round 2, 1 December 2026
+
+After the council's round 2 ([brief](felt-taps-options/brief.md)): the functions shelf flashes a newly arrived trip and washes a confirmed one green, a new to-do flashes, a guide's next step rises in, a page opened from a link inside a page fades in, the supplier minus and plus press. Files: `js/functions.js`, `js/prep.js`, `js/app.js`, `css/app.css`. Tests: `tests/felt-taps-2.test.js`, `tests/fn-confirm-hold.test.js`, `tests/design-patterns.test.js`.
+
 ## Named saves and the ping sheet's Got it, 1 December 2026
 
 After the council's round 2 ([brief](felt-taps-options/brief.md#round-2-the-rest-of-the-book-1-december-2026)): after Got it goes on to the minutes, Got it's place stays empty (`.nt-got-slot`), so Close never slides under the finger; Deliveries says "Saved: Bidfresh delivery, 14:02."; Minutes says "Signed: Kitchen meeting, Monday 30 November. Thank you." Files: `js/prep.js`, `js/deliveries.js`, `css/app.css`. Tests: `tests/shift-start.test.js`, `tests/minutes-sign.test.js`, `tests/deliveries.test.js` and the other delivery tests.

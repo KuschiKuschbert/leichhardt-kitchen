@@ -454,6 +454,26 @@
     if (from < 0 || at < 0 || from === at) return;
     pageSwipeArrival = { hash: to, direction: at > from ? 1 : -1, px: 16 };
   });
+  /* A tap on a link inside the page (a recipe, a Home docket or board row) fades the new page in from 0.55 over
+     0.18 s, with nothing moving (head chef's choice after the council's round 2, 1 Dec 2026, docs/navigation.md).
+     Back and Forward, the main tabs (their own settle) and reduced motion stay still; a second draw of the same page
+     within the 0.18 s carries the fade on (a negative delay) instead of starting it again. */
+  var pageFade = null;
+  document.addEventListener('click', function (e) {
+    var link = !e.defaultPrevented && e.target.closest && e.target.closest('#app a[href^="#/"]');
+    if (!link || e.button || e.metaKey || e.ctrlKey || e.shiftKey || link.closest('.tabbar, .pnav, .wtop')) return;
+    var to = link.getAttribute('href');
+    if (to !== location.hash) pageFade = { hash: to, at: 0 };
+  });
+  function pageFadePaint() {
+    if (!pageFade) return;
+    if (pageFade.hash !== location.hash) { pageFade = null; return; }
+    var t = pageFade.at ? performance.now() - pageFade.at : 0;
+    if (!pageFade.at) pageFade.at = performance.now();
+    var pg = app.querySelector('.page, #main');
+    if (t >= 180 || !pg || pageSwipeQuiet()) { if (t >= 180) pageFade = null; return; }
+    pg.classList.add('lk-fade-in'); pg.style.animationDelay = t ? '-' + Math.round(t) + 'ms' : '';
+  }
   window.addEventListener('blur', function () { pageSwipeReset(false); pageSwipeClearMotion(); pageSwipeArrival = null; });
   window.addEventListener('resize', function () { pageSwipeReset(false); pageSwipeClearMotion(); });
   document.addEventListener('visibilitychange', function () { pageSwipeReset(false); pageSwipeClearMotion(); pageSwipeArrival = null; });
@@ -2295,6 +2315,7 @@
       var arrival = pageSwipeArrival; pageSwipeArrival = null;
       if (arrival.hash === location.hash) pageSwipeSettle(app.querySelector('.page'), arrival.direction * (arrival.px || 36));
     }
+    pageFadePaint();
     paintCooling();
     if (homeRest) restDraw();
     if (route.name === 'landing' && !docketArrived) {
