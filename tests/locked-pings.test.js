@@ -71,7 +71,7 @@ async function signIn(p, id, pin) {
   ok(await p.evaluate(() => location.hash === '#/'), 'Bo\'s first sign-in of the day opens Home');
   await L.waitFor(p, () => !!document.querySelector('.lp-miss')).catch(() => {});
   const ms = await txt(p, '.lp-miss') || '';
-  ok(/Missed ping, sent 15:00\./.test(ms) && ms.indexOf(SNACKS) >= 0 && /For everyone, from Sam\. Nobody was signed in here\. Check it is still needed\./.test(ms), 'the missed line names the ping, when it was sent and what to check (' + ms + ')');
+  ok(/Missed ping, sent 15:00\./.test(ms) && ms.indexOf(SNACKS) >= 0 && /For everyone, from Sam\. Nobody read it here\. Check it is still needed\./.test(ms), 'the missed line names the ping, when it was sent and what to check (' + ms + ')');
   ok(await p.$$eval('.lp-miss', x => x.length) === 1, 'one line, not Sam\'s ping for one person');
   await p.click('[data-lp-miss]'); await L.settle(p, 800);
   ok(await p.$('.lp-miss') === null, 'Got it takes the line away at once');
@@ -89,11 +89,13 @@ async function signIn(p, id, pin) {
   // a ping popped up while Sam was signed in, then the idle lock wiped it with nobody tapping Got it: still missed
   p = await L.open(b, '#/prep', { who: 'sam', touch: true, deviceMode: 'shared', width: 390, height: 844, clock: L.NOW + 52 * MIN, wait: 1500, init: keepOn('bell'),
     extra: turnedOn(Object.assign(cfg(), ping('n1', SNACKS))) });
+  await countPlays(p);
   await p.clock.runFor(9 * MIN); await L.settle(p, 800);
   await L.waitFor(p, () => !!document.querySelector('.nt-wrap')).catch(() => {});
   ok(await p.$('.nt-wrap') !== null, '15:01: the ping popped up for Sam');
   await p.clock.runFor(11 * MIN); await L.settle(p, 800);
   ok(await p.$('.nt-wrap') === null && (await panel(p) || '').indexOf(SNACKS) >= 0, 'the idle lock took the sheet away; the lock screen shows the ping (390: below the card)');
+  ok((await plays(p)).length === 1, 'it rang once when it popped up for Sam, not again at the lock (' + JSON.stringify(await plays(p)) + ')');
   await p.clock.runFor(20 * MIN); await L.settle(p, 500);
   await signIn(p, 'bo', '3333');
   await p.evaluate(() => { location.hash = '#/prep'; }); await L.settle(p, 800);
@@ -122,7 +124,8 @@ async function signIn(p, id, pin) {
   await p.context().close();
   p = await L.open(b, '#/prep', { who: '', touch: true, deviceMode: 'shared', width: 768, height: 1024, clock: L.NOW + 62 * MIN, wait: 1500, init: keepOn('bell'), cold: '/notes$',
     extra: turnedOn(Object.assign(cfg(), ping('n1', SNACKS))) });
-  await L.settle(p, 1000);
+  ok(/^Checking pings for everyone\.\.\.$/.test((await panel(p) || '').trim()), 'no signal: an answer from the copy is not taken as the server\'s, it waits (' + await panel(p) + ')');
+  await p.clock.runFor(11000); await L.settle(p, 500);
   ok(/^Could not check pings\. Sign in to see them\.$/.test((await panel(p) || '').trim()), 'no signal: says it could not check, never "no pings" (' + await panel(p) + ')');
   await p.context().close();
 
@@ -148,6 +151,18 @@ async function signIn(p, id, pin) {
   ok(!(await p.evaluate(k => window.__fake.dump()[k], K(['pingscreens', 'pass-tablet']))), 'Turn off removes that screen\'s record');
   ok(/Turned off\./.test(await txt(p, '#st-b-lockpings') || '') && /No screen has it on yet\./.test(await txt(p, '#st-b-lockpings') || ''), 'it says so, and the list is empty');
   ok(p.errors.length === 0, 'turn off: no page errors ' + p.errors.join(' | '));
+  await p.context().close();
+
+  // read before this feature reached the phone (only the person's own Got it mark): not missed
+  p = await L.open(b, '#/prep', { who: 'ann', touch: true, width: 390, height: 844, clock: L.NOW + 100 * MIN, wait: 2000, extra: Object.assign(cfg(), ping('n1', SNACKS)),
+    init: 'localStorage.setItem("lk.note.seen.ann", ' + JSON.stringify(JSON.stringify({ d: today, sig: 'n1:1' })) + ');' });
+  ok(await p.$('.lp-miss') === null, 'a ping read with Got it before the update is not missed');
+  await p.context().close();
+  // turned off from another device: Settings on that screen says Off once it reads the list
+  p = await L.open(b, '#/settings', { who: 'sam', touch: true, deviceMode: 'shared', width: 768, height: 1024, clock: L.NOW + 40 * MIN, wait: 1500, init: keepOn('bell'), extra: cfg() });
+  await p.click('#st-h-lockpings'); await L.settle(p, 1500);
+  ok(/Off/.test(await txt(p, '#st-h-lockpings') || '') && /No screen has it on yet\./.test(await txt(p, '#st-b-lockpings') || ''), 'turned off elsewhere: this screen says Off (' + await txt(p, '#st-h-lockpings') + ')');
+  ok(!(await p.evaluate(() => localStorage.getItem('lk.pingscreen.v1'))), 'and forgets its switch');
   await p.context().close();
 
   // a personal phone: Ann read it at 15:00, so nothing is missed; Bo never signed in, so it is, once; a ping Bo wrote is not

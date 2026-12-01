@@ -12338,12 +12338,13 @@ if (list.length) sg('oreg', 's');
     if (T.mins() >= NOTE_MIN) n1030 = dayNow();
     nTick = setInterval(function () {
       var t = dayNow();
+      lpTick();   // the locked screen's panel and sound first: the 10:30 and new-day reads below return early
       if (S.guidesFor && S.guidesFor !== t) loadGuides();
       // a new day: today's pings, unless the last read failed (no signal), which tries again after its 5 minutes or when
       // the signal is back; meanwhile the minute's own checks below still run
       if (S.notesFor && S.notesFor !== t) { if (!waiting('notes')) { loadNotes(true); return; } }
       else if (n1030 !== t && T.mins() >= NOTE_MIN) { n1030 = t; loadNotes(true); return; }
-      lpTick(); noteBell(); noteRefresh(); tmTick(); sheetNext();
+      noteBell(); noteRefresh(); tmTick(); sheetNext();
     }, 60000);
   }
   // back on the screen: a sheet whose pings ran out while the screen was off goes before anyone sees it
@@ -12409,7 +12410,7 @@ if (list.length) sg('oreg', 's');
      shared screen, the owner on a phone. Not a ping the person signed in wrote. lk.note.had: what Got it or Close read
      or put off here; lk.note.miss: what the missed line's Got it cleared here. Both are out of date the next day. */
   var LP_KEY = 'lk.pingscreen.v1';
-  var lp = { stop: null, day: '', list: null, state: '', at: 0, retry: null, rang: '', busy: false, msg: '', all: null, allState: '' };
+  var lp = { stop: null, day: '', list: null, state: '', at: 0, retry: null, waitT: null, busy: false, msg: '', all: null, allState: '' };
   function lpKept() { try { var k = JSON.parse(lsGet(LP_KEY) || 'null'); return k && k.on === true && k.uid === S.uid && k.pin === S.pin ? k : null; } catch (e) { return null; } }
   function lpKeep(k) { lsSet(LP_KEY, k ? JSON.stringify(k) : ''); }
   // this shared screen is turned on here (the rules decide whether it may read)
@@ -12418,7 +12419,7 @@ if (list.length) sg('oreg', 's');
   function lpLocked() { return lpScreen() && !privateAccess(); }
   // the head chef on this device (their own PIN session) or the verified admin: the only ones who turn screens on or off
   function lpHead() { var p = me(); return !!(S.config && ((p && p.id === S.config.headId && canW()) || (S.level === 'owner' && ownerHere()))); }
-  function lpStop() { if (lp.stop) { try { lp.stop(); } catch (e) {} } lp.stop = null; if (lp.retry) { clearTimeout(lp.retry); lp.retry = null; } }
+  function lpStop() { if (lp.stop) { try { lp.stop(); } catch (e) {} } lp.stop = null; if (lp.retry) { clearTimeout(lp.retry); lp.retry = null; } if (lp.waitT) { clearTimeout(lp.waitT); lp.waitT = null; } }
   /* Reads: the pings for everyone not ended yet (until >= today), once when this screen starts listening (a new kitchen
      day, a reload, or 5 minutes after a refused or failed answer), then 1 per change. One listener per turned-on screen. */
   function lpWatch() {
@@ -12427,10 +12428,13 @@ if (list.length) sg('oreg', 's');
     if ((lp.stop || lp.retry) && lp.day === t) return;
     lpStop(); lp.day = t; if (!lp.list) lp.state = 'wait';
     var day = t;
+    // a first answer from the copy in memory (filled by loadNotes() while someone was signed in) is not the server's:
+    // wait for the server up to 10 seconds before saying it could not check (no signal at all)
+    lp.waitT = setTimeout(function () { lp.waitT = null; if (lp.day === day && lp.state === 'wait') { lp.state = 'stale'; lpPaint(); } }, 10000);
     lp.stop = fb.fs.onSnapshot(fb.fs.query(colRef('notes'), fb.fs.where('until', '>=', t)), { includeMetadataChanges: true }, function (snap) {
       if (lp.day !== day) return;
       // an answer from the copy in memory is not "no pings": keep what the server said last, and say it could not check
-      if (snap.metadata.fromCache) { lp.state = 'stale'; lpPaint(); return; }
+      if (snap.metadata.fromCache) { if (lp.state !== 'wait') { lp.state = 'stale'; lpPaint(); } return; }
       lp.list = noteRows(snap, false); lp.state = 'ok'; lp.at = now(); lpPaint();
     }, function (e) {
       lp.stop = null; lp.state = e && e.code === 'permission-denied' ? 'off' : 'fail';
@@ -12450,6 +12454,8 @@ if (list.length) sg('oreg', 's');
     return '<li class="nt-i lp-i t-' + esc(n.tag || 'none') + '"><div class="nt-w"><p>' + esc(n.text) + '</p><span class="nt-meta">' + tag +
       esc('For everyone · sent ' + tmText(noteFrom(n, dayNow())) + (by ? ' · from ' + by : '')) + '</span></div></li>';
   }
+  // "Checked" says the time now while the listener is live (state 'ok'): Firestore answers again, from the copy, as soon
+  // as it loses the server, which makes it 'stale' and the words "Could not check pings since" the last server answer
   function lpInner() {
     if (!lpLocked()) return '';
     var k = lpKept(), list = lpOnNow(), at = lp.at ? clock(lp.at) : '';
@@ -12477,13 +12483,15 @@ if (list.length) sg('oreg', 's');
   // the kitchen's ping sound, once for each ping as it comes on, while nobody is signed in here (the sound this screen
   // last saw; Off stays off). Rung marks are kept for the day so a reload does not ring the same ping again.
   function lpRing() {
-    if (!lpLocked() || lp.state !== 'ok') return;
+    if (!lpScreen() || lp.state !== 'ok') return;
     var k = lpKept(), t = dayNow(), was = {};
     try { was = JSON.parse(lsGet('lk.pingscreen.rang') || '{}') || {}; } catch (e) {}
-    var rang = was.d === t && Array.isArray(was.v) ? was.v : [], fresh = lpOnNow().filter(function (n) { return rang.indexOf(n.id + ':' + (n.upd || n.at || 0)) < 0; });
+    var rang = was.d === t && Array.isArray(was.v) ? was.v : [], fresh = lpOnNow().filter(function (n) { return rang.indexOf(noteKey(n)) < 0; });
     if (!fresh.length) return;
-    fresh.forEach(function (n) { rang.push(n.id + ':' + (n.upd || n.at || 0)); });
+    fresh.forEach(function (n) { rang.push(noteKey(n)); });
     lsSet('lk.pingscreen.rang', JSON.stringify({ d: t, v: rang.slice(-60) }));
+    // someone is signed in: the pings sheet rings for them, so these count as rung here and do not ring again at the lock
+    if (!lpLocked()) return;
     var v = k && typeof k.sound === 'string' ? k.sound : pingSound();
     if (v !== 'off' && window.LK_CHIME) window.LK_CHIME.play(window.LK_CHIME.has(v) ? v : window.LK_CHIME.first);
   }
@@ -12508,7 +12516,10 @@ if (list.length) sg('oreg', 's');
     lp.allState = 'loading'; lpSettingsDraw();
     fb.fs.getDocsFromServer(colRef('pingscreens')).then(function (snap) {
       lp.all = snap.docs.map(function (d) { var x = d.data() || {}; return { id: d.id, name: typeof x.name === 'string' ? x.name : '', at: typeof x.at === 'number' ? x.at : 0 }; });
-      lp.allState = 'ok'; lpSettingsDraw();
+      lp.allState = 'ok';
+      // turned off from another device: this screen forgets its switch, so Settings and the lock screen agree
+      if (lpKept() && !lp.all.some(function (x) { return x.id === S.uid; })) { lpKeep(null); lpStop(); lp.list = null; lp.state = ''; }
+      lpSettingsDraw();
     }, function () { lp.allState = 'error'; lpSettingsDraw(); });
   }
   function lpSetOn(on) {
@@ -12517,7 +12528,7 @@ if (list.length) sg('oreg', 's');
     var ref = docRef('pingscreens', S.uid), uid = S.uid, pin = S.pin, name = lpName();
     W(on ? [['set', ref, { at: now(), name: name, v: 1 }]] : [['del', ref]]).then(function () {
       lp.busy = false;
-      if (on) { lpKeep({ uid: uid, pin: pin, on: true, sound: pingSound(), feat: featOn('pings') }); lp.msg = 'On. While this screen is locked, pings for everyone show beside the sign-in.'; }
+      if (on) { lpStop(); lp.state = ''; lpKeep({ uid: uid, pin: pin, on: true, sound: pingSound(), feat: featOn('pings') }); lp.msg = 'On. While this screen is locked, pings for everyone show beside the sign-in.'; }
       else { lpKeep(null); lpStop(); lp.list = null; lp.state = ''; lp.msg = 'Off. This screen shows no pings while it is locked.'; }
       lp.all = null; lpTick(); lpLoadAll();
     }, function (e) {
@@ -12555,13 +12566,22 @@ if (list.length) sg('oreg', 's');
     if (add.length) lsSet(key, JSON.stringify({ d: dayNow(), v: v.concat(add).slice(-200) }));
   }
   function noteKey(n) { return n.id + ':' + (n.upd || n.at || 0); }
+  // what anyone read (Got it) or put off (Close) on this device today, from each person's own marks (noteSeen(), noteOff())
+  function readHere() {
+    var t = dayNow(), out = lpMarks('lk.note.had').concat(lpMarks('lk.note.miss'));
+    [''].concat(people().map(function (p) { return '.' + p.id; })).forEach(function (sfx) {
+      try { var sn = JSON.parse(lsGet('lk.note.seen' + sfx) || '{}') || {}; if (sn.d === t && sn.sig) out = out.concat(String(sn.sig).split('|')); } catch (e) {}
+      try { var of = JSON.parse(lsGet('lk.note.off' + sfx) || '{}') || {}; if (of.d === t && Array.isArray(of.v)) out = out.concat(of.v); } catch (e) {}
+    });
+    return out;
+  }
   function missedNotes() {
     if (!kitchenAccess() || !featOn('pings') || S.notesFor !== dayNow()) return [];
-    var t = dayNow(), mins = T.mins(), had = lpMarks('lk.note.had'), done = lpMarks('lk.note.miss');
+    var t = dayNow(), mins = T.mins(), had = readHere();
     return (S.notes || []).filter(function (n) {
       if (!noteOn(n, t) || (directNote(n.id) && n.to !== S.who) || (n.author || n.by) === S.who) return false;
       var f = noteFrom(n, t), k = noteKey(n);
-      return mins >= f + NOTE_LIFE && had.indexOf(k) < 0 && done.indexOf(k) < 0;
+      return mins >= f + NOTE_LIFE && had.indexOf(k) < 0;
     }).sort(function (a, b) { return noteFrom(a, t) - noteFrom(b, t); });
   }
   // one line each at the top of the page the person lands on; Got it (outline: loud only for a consequence) clears it here
@@ -12569,7 +12589,7 @@ if (list.length) sg('oreg', 's');
     return missedNotes().map(function (n) {
       var by = personName(n.author || n.by), who = directNote(n.id) ? 'For you' : 'For everyone';
       return '<div class="lp-miss" role="status"><span class="lp-miss-t"><b>' + esc('Missed ping, sent ' + tmText(noteFrom(n, dayNow())) + '.') + '</b> ' + esc(n.text) +
-        ' <span>' + esc(who + (by ? ', from ' + by : '') + '. Nobody was signed in here. Check it is still needed.') + '</span></span>' +
+        ' <span>' + esc(who + (by ? ', from ' + by : '') + '. Nobody read it here. Check it is still needed.') + '</span></span>' +
         '<button type="button" class="btn" data-lp-miss="' + esc(n.id) + '" aria-label="' + esc('Got it: ' + n.text) + '">Got it</button></div>';
     }).join('');
   }
