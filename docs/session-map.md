@@ -6,6 +6,12 @@ Dated entries come first. At the start of a month, move the month before last in
 
 After the flatness audit and the council: an add sheet enters once, a new line flashes once, a confirmed Cleaning tick washes green, a recipe tick draws in. [Patterns](design-patterns.md#felt-taps-1-december-2026), [note](action-feedback.md#felt-taps-1-december-2026). Files: `js/controls.js`, `js/prep.js`, `js/cleaning.js`, `js/app.js`, `css/app.css`. Tests: `tests/felt-taps.test.js`, `tests/design-patterns.test.js`.
 
+## Your season: staff recap design, 1 December 2026
+
+A Spotify Wrapped style thank you for each cook, designed through the service council (round 1 Build smaller; round 2 C 49.5, A 44.5, B 35; a texture round with the still blend). Chosen: a quiet offer on Home opens a full-screen story of seven panels (the kitchen's season, the dish we made most, our biggest night, your dish, new to you, new sections, the head chef's line), saved in the chef hat menu until 7 May. Not built yet.
+
+Files: `docs/staff-recap-options/` (proposal, brief, previews and shots), `docs/head-chef-decisions.md`. Notes and previews only, no tests.
+
 ## Council UI and UX designer, 1 December 2026
 
 The council's UX and interaction designer became a UI and UX designer: flow and a rich, calm, simple look, judged against the design reference apps. Depth is allowed and rare. The screen designer measures contrast with any shadow or gradient in place.

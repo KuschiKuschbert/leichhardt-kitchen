@@ -1,0 +1,114 @@
+/* Background textures for the story panels. ?tex=a (kitchen materials), ?tex=b (light and depth), ?tex=c (moving shapes).
+   The layer sits under the words and particles (z-index 1) and never takes a tap. Preview only. */
+.tex { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; transition: opacity .6s ease; background-color: inherit; } /* the grain blends against the panel colour, not an empty layer */
+.tex > i { position: absolute; inset: 0; display: block; transition: opacity .6s ease; opacity: 0; }
+.st-frame[data-mat="char"] .tex > .char, .st-frame[data-mat="orange"] .tex > .orange, .st-frame[data-mat="green"] .tex > .green { opacity: 1; }
+.tex .grain { opacity: 1; }
+/* Shared fine grain: SVG fractal noise, white and black specks at low strength. */
+.tex .grain { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 -.2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); mix-blend-mode: overlay; }
+
+/* ---------- A: kitchen materials. Cast iron, spun copper, green enamel tiles. Still, no movement. ---------- */
+.texA .grain { opacity: .55; }
+/* On orange the grain only darkens: the small words sit at 4.76:1 there. */
+.st-frame[data-mat="orange"] .tex .grain { mix-blend-mode: multiply; opacity: .35; }
+.texA .char { background:
+  radial-gradient(ellipse 120% 60% at 50% 0%, rgba(255,255,255,.10), transparent 60%),
+  url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='s'><feTurbulence type='turbulence' baseFrequency='.035' numOctaves='4' seed='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.4 1.05'/></filter><rect width='100%' height='100%' filter='url(%23s)'/></svg>"),
+  radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0,0,0,.45) 100%); }
+.texA .orange { background:
+  repeating-radial-gradient(circle at 50% 115%, rgba(60,15,0,.10) 0 2px, transparent 2px 4px, rgba(60,15,0,.05) 4px 6px, transparent 6px 9px),
+  linear-gradient(115deg, transparent 30%, rgba(60,15,0,.16) 45%, transparent 58%),
+  radial-gradient(ellipse at 50% 50%, transparent 50%, rgba(60,15,0,.45) 100%); }
+.texA .green { background:
+  linear-gradient(rgba(0,0,0,.22) 2px, transparent 2px) 0 0 / 72px 72px,
+  linear-gradient(90deg, rgba(0,0,0,.22) 2px, transparent 2px) 0 0 / 72px 72px,
+  linear-gradient(160deg, rgba(255,255,255,.12) 0 20%, transparent 40%),
+  radial-gradient(ellipse at 50% 50%, transparent 50%, rgba(0,25,10,.45) 100%); }
+
+/* ---------- B: light and depth. A soft key light from above, a vignette, out of focus lights. Breathes slowly. ---------- */
+.texB .grain { opacity: .3; }
+.texB i.char, .texB i.orange, .texB i.green { background:
+  radial-gradient(ellipse 90% 55% at 50% -8%, rgba(255,240,220,.28), transparent 62%),
+  radial-gradient(circle at 12% 78%, rgba(255,220,180,.16) 0 34px, transparent 36px),
+  radial-gradient(circle at 86% 64%, rgba(255,220,180,.12) 0 52px, transparent 54px),
+  radial-gradient(circle at 74% 88%, rgba(255,255,255,.10) 0 22px, transparent 24px),
+  radial-gradient(circle at 24% 30%, rgba(255,255,255,.08) 0 18px, transparent 20px),
+  radial-gradient(ellipse at 50% 45%, transparent 45%, rgba(0,0,0,.55) 100%); }
+.texB .bokeh { opacity: 1; filter: blur(18px); background:
+  radial-gradient(circle at 18% 22%, rgba(240,138,75,.35) 0 40px, transparent 60px),
+  radial-gradient(circle at 82% 30%, rgba(255,255,255,.18) 0 30px, transparent 50px),
+  radial-gradient(circle at 70% 82%, rgba(240,138,75,.25) 0 50px, transparent 80px);
+  }
+.texB.run .bokeh { animation: breathe 9s ease-in-out both; }
+@keyframes breathe { from { transform: scale(1) translateY(0); opacity: .7; } to { transform: scale(1.12) translateY(-12px); opacity: 1; } }
+
+/* ---------- C: moving shapes. Big soft colour fields drift behind a faint pattern of kitchen tools. ---------- */
+.texC .grain { opacity: .35; }
+.texC .blob { opacity: 1; inset: -20%; filter: blur(50px); }
+.texC .blob.b1 { background: radial-gradient(circle at 30% 30%, var(--b1, rgba(240,138,75,.55)), transparent 45%);  }
+.texC .blob.b2 { background: radial-gradient(circle at 70% 70%, var(--b2, rgba(255,255,255,.18)), transparent 45%);  }
+.texC .blob.b3 { background: radial-gradient(circle at 60% 20%, var(--b3, rgba(0,0,0,.35)), transparent 50%);  }
+.st-frame[data-mat="char"] { --b1: rgba(226,96,42,.45); --b2: rgba(46,139,87,.30); --b3: rgba(0,0,0,.40); }
+.st-frame[data-mat="orange"] { --b1: rgba(255,196,140,.40); --b2: rgba(120,25,0,.45); --b3: rgba(255,255,255,.10); }
+.st-frame[data-mat="green"] { --b1: rgba(159,224,183,.35); --b2: rgba(0,40,20,.45); --b3: rgba(240,138,75,.25); }
+/* The drift plays once per panel (9 s) and rests: one thing moves at a time. */
+.texC.run .blob.b1 { animation: drift1 9s ease-in-out both; }
+.texC.run .blob.b2 { animation: drift2 9s ease-in-out both; }
+.texC.run .blob.b3 { animation: drift1 9s ease-in-out reverse both; }
+@keyframes drift1 { from { transform: translate(-6%, -4%) rotate(0); } to { transform: translate(8%, 6%) rotate(20deg); } }
+@keyframes drift2 { from { transform: translate(6%, 4%) scale(1); } to { transform: translate(-8%, -6%) scale(1.15); } }
+.texC .tools { opacity: .09; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160' fill='none' stroke='white' stroke-width='3' stroke-linecap='round'><circle cx='40' cy='40' r='22'/><circle cx='40' cy='40' r='12'/><path d='M110 18 v44 M104 18 v14 M116 18 v14 M104 32 h12'/><path d='M30 104 l46 46 M30 104 c10 -2 18 4 20 12'/><path d='M118 96 c-10 10 -10 30 0 40 c10 -10 10 -30 0 -40 z M118 136 v18'/></svg>"); background-size: 160px 160px;  }
+.texC.run .tools { animation: tools 9s ease-out both; }
+@keyframes tools { from { background-position: 0 0; } to { background-position: 40px 40px; } }
+
+/* Reduced motion and Still: every layer stays where it is. */
+@media (prefers-reduced-motion: reduce) { .tex * { animation: none !important; } }
+html.still .tex * { animation: none !important; }
+
+/* Contrast repair, measured 1 Dec 2026: on orange and green every texture layer only darkens.
+   The lightest pixel under the small words must stay at 4.5:1 or more against the cream words. */
+.st-frame[data-mat="orange"] .tex .grain, .st-frame[data-mat="green"] .tex .grain { mix-blend-mode: multiply; opacity: .35; }
+.texA .green { background:
+  linear-gradient(rgba(0,0,0,.22) 2px, transparent 2px) 0 0 / 72px 72px,
+  linear-gradient(90deg, rgba(0,0,0,.22) 2px, transparent 2px) 0 0 / 72px 72px,
+  linear-gradient(160deg, rgba(0,0,0,.0) 0 20%, rgba(0,25,10,.18) 60%),
+  radial-gradient(ellipse at 50% 50%, transparent 50%, rgba(0,25,10,.45) 100%); }
+.st-frame[data-mat="orange"] .texB i.orange, .st-frame[data-mat="green"] .texB i.green { background:
+  radial-gradient(circle at 12% 78%, rgba(0,0,0,.16) 0 34px, transparent 36px),
+  radial-gradient(circle at 86% 64%, rgba(0,0,0,.12) 0 52px, transparent 54px),
+  radial-gradient(circle at 74% 88%, rgba(0,0,0,.10) 0 22px, transparent 24px),
+  radial-gradient(circle at 24% 30%, rgba(0,0,0,.08) 0 18px, transparent 20px),
+  radial-gradient(ellipse at 50% 45%, transparent 40%, rgba(0,0,0,.5) 100%); }
+.st-frame[data-mat="orange"] .texB .bokeh, .st-frame[data-mat="green"] .texB .bokeh { background:
+  radial-gradient(circle at 18% 22%, rgba(0,0,0,.22) 0 40px, transparent 60px),
+  radial-gradient(circle at 82% 30%, rgba(0,0,0,.14) 0 30px, transparent 50px),
+  radial-gradient(circle at 70% 82%, rgba(0,0,0,.2) 0 50px, transparent 80px); }
+.st-frame[data-mat="orange"] { --b1: rgba(110,20,0,.45); --b2: rgba(60,10,0,.40); --b3: rgba(0,0,0,.20); }
+.st-frame[data-mat="green"] { --b1: rgba(0,50,25,.50); --b2: rgba(0,30,15,.45); --b3: rgba(0,0,0,.20); }
+
+/* ---------- Mix (texture round): B's light and depth, A's copper on orange, nothing moves. ?tex=m ----------
+   Charcoal: warm key light from above, soft out of focus lights kept to the edges, vignette.
+   Orange: spun copper rings and a darker brushed band (darken only).
+   Green: soft dark depth, blurred, kept to the edges (no tile grid). */
+.texM .grain { opacity: .3; }
+.texM i.char { background:
+  radial-gradient(ellipse 90% 45% at 50% -8%, rgba(255,240,220,.24), transparent 62%),
+  radial-gradient(ellipse at 50% 45%, transparent 45%, rgba(0,0,0,.55) 100%); }
+.texM i.orange { background:
+  repeating-radial-gradient(circle at 50% 115%, rgba(60,15,0,.10) 0 2px, transparent 2px 4px, rgba(60,15,0,.05) 4px 6px, transparent 6px 9px),
+  linear-gradient(115deg, transparent 30%, rgba(60,15,0,.16) 45%, transparent 58%),
+  radial-gradient(ellipse at 50% 50%, transparent 50%, rgba(60,15,0,.45) 100%); }
+.texM i.green { background:
+  radial-gradient(ellipse 120% 70% at 50% 110%, rgba(0,25,10,.35), transparent 60%),
+  radial-gradient(ellipse at 50% 45%, transparent 45%, rgba(0,25,10,.5) 100%); }
+.texM .bokeh { opacity: 1; filter: blur(16px); }
+.st-frame[data-mat="char"] .texM .bokeh, .texM.char-on .bokeh { background:
+  radial-gradient(circle at 10% 18%, rgba(240,138,75,.30) 0 36px, transparent 58px),
+  radial-gradient(circle at 92% 26%, rgba(255,255,255,.14) 0 28px, transparent 46px),
+  radial-gradient(circle at 88% 90%, rgba(240,138,75,.22) 0 44px, transparent 70px),
+  radial-gradient(circle at 8% 92%, rgba(255,255,255,.10) 0 24px, transparent 40px); }
+.st-frame[data-mat="green"] .texM .bokeh { background:
+  radial-gradient(circle at 10% 18%, rgba(0,0,0,.22) 0 36px, transparent 58px),
+  radial-gradient(circle at 92% 30%, rgba(0,0,0,.16) 0 30px, transparent 50px),
+  radial-gradient(circle at 90% 88%, rgba(0,0,0,.20) 0 44px, transparent 70px); }
+.st-frame[data-mat="orange"] .texM .bokeh { background: none; }
