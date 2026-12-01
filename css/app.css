@@ -5869,6 +5869,8 @@ html.tm-open, html.tm-open body { overflow: hidden; }
   .cln-station > .cln-others { grid-area: others; }
   .cln-station > .cln-own-clean .cln-station-hd { margin-top: .4rem; }
   .cln-station > .cln-others > .cln-station-rest:first-child { margin-top: .4rem; }
+  /* the whole right column keeps one edge, the rows' 60rem, so a line's arrow sits under the section clean's */
+  .cln-station > :is(.cln-own-clean, .cln-others) { max-width: 60rem; }
 }
 .cln-temp-line { margin: .6rem 0 .2rem; padding-top: .5rem; border-top: 1px solid var(--line); font-size: .875rem; color: var(--ink); }
 .cln-row { flex-wrap: nowrap; }

@@ -111,6 +111,8 @@ The [Cleaning page](docs/cleaning-schedule.md) (extended 9 November 2026) keeps 
 
 On the staff Cleaning page, **Go to Pack down** sits beside the latest check time when there is pack-down work due that day.
 
+**Cleaning by day (1 December 2026).** The head chef found the page too loud on the section screens. Now a cook's station shows its own Pack down first, then its section clean (at the top of the right column on a section screen), and each other section is one line with its count and anything not sent, refused, awaiting a Pass check or unable to complete, in words; a tap opens it. The lists are Night close's. On a Grill phone the page drops from 5060 to 1758 px; the Pass screen fits on one 1920 x 1080 screen. Covering a mate's section takes one more tap. The chef view is unchanged. [Cleaning](docs/cleaning-schedule.md#cleaning-by-day-1-december-2026), [brief](docs/cleaning-day-view-options/brief.md).
+
 **Every section packs down (1 December 2026).** Fryers, salads and dessert has its own numbered Pack down. In Night close each station's Pack down is its numbered steps and its section's nightly jobs, ending with the floor job when the section owns it; weekly and monthly jobs are its Cleaning step. [Cleaning](docs/cleaning-schedule.md#every-section-packs-down-1-december-2026).
 
 Each Cleaning procedure action shows its own progress. **Saving checks...** keeps **Record done** visibly separate, and **Saving Pass check...** stays on the verification button until the server answers. [Cleaning action feedback](docs/cleaning-schedule.md#feedback-while-an-action-is-waiting).
