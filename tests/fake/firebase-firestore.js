@@ -284,6 +284,12 @@ function colRefused(ref, list) {
     const today = new Date(requestNow() + 36000000).toISOString().slice(0, 10);
     return list ? !asks(ref, 'day', '==', today) : store[k] !== undefined && store[k].day !== today;
   }
+  // pings on a locked kitchen screen (1 Dec 2026, docs/locked-pings.md): like the rules, pingscreens/<uid> is read by that
+  // device itself or the head chef (their own session) and the admin, listed only by those two; a device with a record
+  // reads the pings for everyone (notes itself, not who has seen them) with nobody signed in
+  const headReader = () => isAdmin(ref) || (!!kitchenReader(ref) && kitchenReader(ref) === cfgOf(ref).headId);
+  if (c === 'pingscreens') return list ? !headReader() : !((authUid(ref) && rel[1] === authUid(ref)) || headReader());
+  if (c === 'notes' && rel.length <= 2 && !kitchenReader(ref) && authUid(ref) && store[rootOfRef(ref) + '/pingscreens/' + authUid(ref)]) return false;
   if (KITCHEN_COLS.indexOf(c) < 0 || (c === 'config' && rel[1] !== 'main')) return false;
   if (!kitchenReader(ref)) return true;
   // past wastage and transfer lines are for the head chef's Google account (admin Reports): the kitchen reads today's

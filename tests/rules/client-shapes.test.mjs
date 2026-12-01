@@ -380,6 +380,14 @@ row('js/prep.js loadNotes(): Everyone pings (notes, until >= today)', { ok: KITC
 row('js/prep.js loadNotes(): my own personal pings (directnotes, until >= today, to == me)', { ok: KITCHEN, asks: CREW,
   run: (db, w) => getDocsFromServer(query(C(db, 'directnotes'), where('until', '>=', TODAY), where('to', '==', w))) });
 row('js/prep.js loadNotes(): every personal ping, for those who manage pings', { ok: CHEFS, asks: CHEFS, run: db => getDocsFromServer(query(C(db, 'directnotes'), where('until', '>=', TODAY))) });
+// a kitchen screen the head chef turns on (locked-screen pings, head chef 1 Dec 2026, docs/locked-pings.md): this device's
+// own record, which lets it read pings for everyone while nobody is signed in on it; the list and Turn off in Settings.
+// Not screens/: the removed Screens row's old records live there (below), and the rules still refuse that name to all
+row('js/prep.js screenSet(): the head chef turns this screen on (pingscreens/<this device>)', { ok: HEAD_CHEFS, asks: HEAD_CHEFS,
+  prep: role => put({ ['pingscreens/' + UID[role]]: null }), run: (db, w, r) => W(r, [['set', 'pingscreens/' + UID[r], { at: Date.now(), name: 'Pass tablet', v: 1 }]]) });
+row('js/prep.js screensLoad(): the head chef lists the kitchen screens', { ok: HEAD_CHEFS, asks: HEAD_CHEFS, run: db => getDocs(C(db, 'pingscreens')) });
+row('js/prep.js screenOff(): the head chef turns a kitchen screen off', { ok: HEAD_CHEFS, asks: HEAD_CHEFS,
+  prep: () => put({ 'pingscreens/u-pass': { by: 'kit', at: 1, name: 'Pass tablet', v: 1 } }), run: (db, w, r) => W(r, [['del', 'pingscreens/u-pass']]) });
 row('js/prep.js loadSeen(): who tapped Got it on an Everyone ping (notes/<id>/seen)', { ok: KITCHEN, asks: CHEFS, run: db => getDocs(query(C(db, 'notes/n1/seen'), where('day', '==', TODAY))) });
 row('js/prep.js loadSeen(): who tapped Got it on a personal ping (directnotes/<id>/seen)', { ok: CHEFS, asks: CHEFS, run: db => getDocs(query(C(db, 'directnotes/d1/seen'), where('day', '==', TODAY))) });
 row('js/functions.js seenLoad(): who said Got it to a function, on its page (fnseen, fid == id)', { ok: CHEFS, asks: CHEFS, run: db => getDocs(query(C(db, 'fnseen'), where('fid', '==', 'f1'))) });

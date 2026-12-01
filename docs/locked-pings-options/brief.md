@@ -1,5 +1,7 @@
 # Pings for everyone on a locked kitchen screen, and missed pings
 
+**Chosen, 1 December 2026: M.** The head chef chose the recommended mix: B's live panel beside the sign-in card on a screen he turns on, and B's one-line missed ping, with A's ping row and quiet line and C's sent time. His answers: the pass tablet stays on and plugged in; the gaming snacks ping repeats and was saved ahead; a ping shown on the lock screen still counts as missed for the first person in on that screen. See [Chosen](#chosen) at the end.
+
 Service council brief, started 1 December 2026. The head chef chose the direction (A and B, the shared tablet at the pass) after seeing three options in chat. The proposal is [proposal.md](proposal.md); every reviewer got [evidence.md](evidence.md) and today's screenshots in `shots/`. This is role-based analysis, not research with staff.
 
 ## Round 1: should we build it?
@@ -187,3 +189,7 @@ The cheaper alternative the head chef, keeper and skeptic preferred is the same 
 | Not me clears the pings and the sound in memory | A, M | Checked in source (`leave()` clears `S.notes` and `S.config`) | M keeps its own list of Everyone pings, and remembers the sound and the on/off setting in the screen's device record |
 | Two people take the same job on two screens | C | Not evidenced | C rejected |
 | Off and held-back pings after a reload, with no kitchen settings | B, M | Risk, source review (`pingSound()`, `featOn()`) | The screen remembers both in its device record each time someone signs in; a test |
+
+## Chosen
+
+M, 1 December 2026 (`docs/head-chef-decisions.md`). Built as: the rules first (a screen record the head chef writes for this device, and pings for everyone readable by a device that has one), then the client (the Settings switch and the list of screens, the locked panel and its listener, the missed line). The contract is in [docs/locked-pings.md](../locked-pings.md).
