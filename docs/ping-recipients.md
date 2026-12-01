@@ -2,7 +2,7 @@
 
 The existing Write a ping form has a Send to dropdown. Everyone is the default. Other options are active kitchen people who can see Shift pings; functions-only accounts and stopped staff are excluded. No staff names are stored in public assets. The recipient is fixed after saving. Edit changes the message and schedule; Use again copies them into a new draft with an editable recipient. A copied recipient who has become unavailable must be changed explicitly before saving, never silently replaced with Everyone.
 
-Individual pings use the existing date, weekday, optional time, 30-minute lifetime, bell and Got it behaviour. A person's bell shows Everyone plus their own individual pings. Chefs manage all pings and see recipient labels and their read receipts, but their bells do not announce pings intended for someone else. Head chef and sous chefs may write and manage individual pings; historical pingIds permissions on other roles do not grant access.
+Individual pings use the existing date, weekday, optional time, 30-minute lifetime, bell and Got it behaviour. They never show on a locked kitchen screen, and the rules never let one read them ([locked pings](locked-pings.md), 1 Dec 2026); a missed one shows as a line for its recipient only. A person's bell shows Everyone plus their own individual pings. Chefs manage all pings and see recipient labels and their read receipts, but their bells do not announce pings intended for someone else. Head chef and sous chefs may write and manage individual pings; historical pingIds permissions on other roles do not grant access.
 
 ## Compact composer (22 November 2026)
 

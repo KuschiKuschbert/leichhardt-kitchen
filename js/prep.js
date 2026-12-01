@@ -428,6 +428,7 @@
         if (full && kitchenAccess()) { loadNotes(); loadMinutes(); loadGuides(); dkCheck(); loadMail(); if (S.name === 'orders') watchOrders(); if (S.name === 'waste') watchWaste(); if (S.name === 'transfers') watchXfer(); } if (S.authed) ksCheck(); loadAdmins(); loadNotes(); loadMinutes(); draw();
         if (whoHead() !== headSeen) whoSync();   // the Head chef role was given or taken while this person is signed in
         cutWatch();   // the shared supplier order ticks (chefs only, while cut-offs are set)
+        lpTick();   // a locked kitchen screen turned on starts its pings listener, also with nobody signed in since it loaded
         try { window.dispatchEvent(new Event('lk-cfg')); } catch (e) {}   // js/app.js: who may manage the recipes (bookEdit)
         if (wasOff) offSay();
       }, function (err) {
@@ -9508,7 +9509,7 @@
     if (S.pin && !T.ready()) return loadingHTML();
     if (!S.pin) { sdkEarly(); return gateHTML(); }
     if (S.configState === 'offline') return offlineHTML();
-    if (S.configState === 'ok' && !privateAccess() && S.name !== 'admin') return ownerWait() ? offlineHTML() : who() ? ownPinHTML() : whoHTML();
+    if (S.configState === 'ok' && !privateAccess() && S.name !== 'admin') return ownerWait() ? offlineHTML() : lpWrap(who() ? ownPinHTML() : whoHTML());
     if (privateAccess() && !routeAccess(S.name)) return '<section class="p-card"><h2>Functions account</h2><p>This account can access functions and delivery records.</p><a class="btn" href="#/functions">Open functions</a></section>';
     // a page held back from staff: say so once it is known who is on this phone (or this phone already knows)
     var fk = S.name === 'guides' || S.name === 'minutes' ? S.name : '';
@@ -9529,15 +9530,16 @@
     // Today's team (7 Nov 2026): a chef with their PIN, or the head chef's Google device with nobody signed in
     if (teamHere() && teamOK()) return teamPageHTML();
     if (guest()) return '<div class="is-guest">' + guestBarHTML() + (S.name === 'orders' ? ordersHTML() : S.name === 'waste' ? wasteHTML() : S.name === 'transfers' ? xferHTML() : listHTML()) + '</div>';
-    if (!who() && !(S.user && S.level === 'owner')) return whoHTML();
+    if (!who() && !(S.user && S.level === 'owner')) return lpWrap(whoHTML());
     if (!S.authed && !S.user && !resumed) return loadingHTML();   // still finding out whether this phone is signed in (resume)
-    if (!S.authed && !(S.user && S.level === 'owner')) return ownPinHTML();
+    if (!S.authed && !(S.user && S.level === 'owner')) return lpWrap(ownPinHTML());
     flushMisses(); flushViews();
     if (todoHere()) return todoNoHTML();
     if (teamHere()) return teamNoHTML();
-    if (S.name === 'orders') return drinkNudgeHTML() + ordersHTML();
-    if (S.name === 'waste') return drinkNudgeHTML() + wasteHTML();
-    if (S.name === 'transfers') return drinkNudgeHTML() + xferHTML();
+    // a ping missed while nobody was signed in here (missedHTML()): one line at the top of the work page they land on
+    if (S.name === 'orders') return missedHTML() + drinkNudgeHTML() + ordersHTML();
+    if (S.name === 'waste') return missedHTML() + drinkNudgeHTML() + wasteHTML();
+    if (S.name === 'transfers') return missedHTML() + drinkNudgeHTML() + xferHTML();
     if (S.name === 'minutes') return minutesPageHTML();
     if (S.name === 'mail') return mailPageHTML();
     if (S.name === 'drinks') return drinksPageHTML();
@@ -9545,7 +9547,7 @@
     if (S.minOpen && isSous()) return minSousPageHTML();
     if (S.notesOpen && canPing()) return notesPageHTML();
     if (S.staffOpen && isSous()) return staffHTML();
-    return drinkNudgeHTML() + listHTML();
+    return missedHTML() + drinkNudgeHTML() + listHTML();
   }
   /* The PIN screens open the keyboard by themselves: the first PIN box still short of 4 digits takes focus, and inputmode
      brings up the number pad on a phone, a tablet or a Windows touch screen (virtualKeyboard asks for it where the browser
@@ -11988,6 +11990,7 @@ if (list.length) sg('oreg', 's');
     var v = noteOff();
     list.forEach(function (n) { var k = n.id + ':' + (n.upd || n.at || 0); if (v.indexOf(k) < 0) v.push(k); });
     lsSet(noteOffKey(), JSON.stringify({ d: dayNow(), v: v }));
+    lpMark('lk.note.had', list.map(noteKey));   // put off here by a person: not a missed ping on this device
   }
   // unread pings that may still pop up by themselves (not put off with Close)
   function notePopNew() { var off = noteOff(); return noteNew().filter(function (n) { return off.indexOf(n.id + ':' + (n.upd || n.at || 0)) < 0; }); }
@@ -12021,7 +12024,7 @@ if (list.length) sg('oreg', 's');
   }
   function notesInit() {
     if (!/^\d{4,6}$/.test(S.pin)) return;
-    sdk().then(function () { loadNotes(); loadMinutes(); loadGuides(); rxSync(); startNoteTick(); }, function () {});
+    sdk().then(function () { loadNotes(); loadMinutes(); loadGuides(); rxSync(); startNoteTick(); lpTick(); }, function () {});
   }
   function noteQuery(ref) {
     var timer;
@@ -12255,7 +12258,8 @@ if (list.length) sg('oreg', 's');
     // closed by a link or by Back: hand on once the page has changed (the mail nudge never lands on a recipe it led to)
     if (noBack) setTimeout(sheetNext, 0); else sheetNext();
   }
-  function noteMarkSeen() { lsSet(noteSeenKey(), JSON.stringify({ d: dayNow(), sig: noteSig(todaysNotes()) })); noteBell(); }
+  // read here: also not a missed ping on this device any more (lk.note.had, missedNotes())
+  function noteMarkSeen() { lsSet(noteSeenKey(), JSON.stringify({ d: dayNow(), sig: noteSig(todaysNotes()) })); lpMark('lk.note.had', todaysNotes().map(noteKey)); noteBell(); }
   /* Ping sound (3 Nov 2026, head chef): so nobody misses a ping, the phone plays a sound when the pings sheet pops up by
      itself with a new ping (noteOpen 'start' or 'due', so once for each ping that pops up, never from the bell), and with
      Preview. The head chef picks one of five sounds, or Off, in the admin panel's Shift pings tab (pingSoundHTML()).
@@ -12334,6 +12338,7 @@ if (list.length) sg('oreg', 's');
     if (T.mins() >= NOTE_MIN) n1030 = dayNow();
     nTick = setInterval(function () {
       var t = dayNow();
+      lpTick();   // the locked screen's panel and sound first: the 10:30 and new-day reads below return early
       if (S.guidesFor && S.guidesFor !== t) loadGuides();
       // a new day: today's pings, unless the last read failed (no signal), which tries again after its 5 minutes or when
       // the signal is back; meanwhile the minute's own checks below still run
@@ -12343,7 +12348,7 @@ if (list.length) sg('oreg', 's');
     }, 60000);
   }
   // back on the screen: a sheet whose pings ran out while the screen was off goes before anyone sees it
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && /^\d{4,6}$/.test(S.pin) && fb) { noteRefresh(); noteBell(); loadNotes(); noteMaybePop(); rxSync(); } });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && /^\d{4,6}$/.test(S.pin) && fb) { noteRefresh(); noteBell(); loadNotes(); noteMaybePop(); rxSync(); lpTick(); } });
   window.addEventListener('lk-clock', function () {
     if (teamHere() && tm.day === dayNow() && (!tmPlan.day || tmPlan.epoch === accessEpoch)) { tmAwayPaint(); return; }
     draw();
@@ -12388,6 +12393,231 @@ if (list.length) sg('oreg', 's');
     coolingTick();
     noteMaybePop();
     mlMaybePop();
+  }
+
+  /* ---------- Pings on a locked kitchen screen, and missed pings (head chef, 1 Dec 2026, docs/locked-pings.md) ----------
+     A shared screen the head chef turns on (Settings, Pings when locked) keeps one listener on today's pings for everyone,
+     for the kitchen day, whoever is signed in or not: a lock does not restart it (it is outside stopLive() and the access
+     epoch). While nobody is signed in on it, a panel beside the sign-in card (and under Kitchen sign in on Home) shows the
+     pings for everyone that are on now, with the kitchen's ping sound once, and says when it last checked or that it could
+     not. Pings for one person never show there. The server record is pingscreens/<this device>; the rules let a device
+     with one read pings for everyone and nothing else. This device keeps lk.pingscreen.v1 { uid, pin, on, sound, feat }:
+     the switch, and the sound and the pings on/off setting it last saw while someone was signed in (a locked screen cannot
+     read the kitchen settings). Out of date with another device identity or kitchen PIN.
+     A missed ping: a ping for everyone (or for the person signed in) whose 30 minutes ran out today and that nobody read
+     or put off on this device (Got it or Close: a ping wiped by the idle lock, or shown only on the lock screen, still
+     counts as missed) shows as one line at the top of the page, with Got it, once per device: the first person in on a
+     shared screen, the owner on a phone. Not a ping the person signed in wrote. lk.note.had: what Got it or Close read
+     or put off here; lk.note.miss: what the missed line's Got it cleared here. Both are out of date the next day. */
+  var LP_KEY = 'lk.pingscreen.v1';
+  var lp = { stop: null, day: '', list: null, state: '', at: 0, retry: null, waitT: null, said: '', busy: false, msg: '', all: null, allState: '' };
+  function lpKept() { try { var k = JSON.parse(lsGet(LP_KEY) || 'null'); return k && k.on === true && k.uid === S.uid && k.pin === S.pin ? k : null; } catch (e) { return null; } }
+  function lpKeep(k) { lsSet(LP_KEY, k ? JSON.stringify(k) : ''); }
+  // this shared screen is turned on here (the rules decide whether it may read)
+  function lpScreen() { return !!(S.uid && S.pin && shared() && lpKept()); }
+  // nobody signed in on this screen: the lock, Who are you?, the signed-out Home
+  function lpLocked() { return lpScreen() && !privateAccess(); }
+  // the head chef on this device (their own PIN session) or the verified admin: the only ones who turn screens on or off
+  function lpHead() { var p = me(); return !!(S.config && ((p && p.id === S.config.headId && canW()) || (S.level === 'owner' && ownerHere()))); }
+  function lpStop() { if (lp.stop) { try { lp.stop(); } catch (e) {} } lp.stop = null; if (lp.retry) { clearTimeout(lp.retry); lp.retry = null; } if (lp.waitT) { clearTimeout(lp.waitT); lp.waitT = null; } }
+  /* Reads: the pings for everyone not ended yet (until >= today), once when this screen starts listening (a new kitchen
+     day, a reload, or 5 minutes after a refused or failed answer), then 1 per change. One listener per turned-on screen. */
+  function lpWatch() {
+    if (!fb || !lpScreen()) { if (lp.stop) lpStop(); return; }
+    var t = dayNow();
+    if ((lp.stop || lp.retry) && lp.day === t) return;
+    lpStop(); lp.day = t; if (!lp.list) lp.state = 'wait';
+    var day = t;
+    // a first answer from the copy in memory (filled by loadNotes() while someone was signed in) is not the server's:
+    // wait for the server up to 10 seconds before saying it could not check (no signal at all)
+    lp.waitT = setTimeout(function () { lp.waitT = null; if (lp.day === day && lp.state === 'wait') { lp.state = 'stale'; lpPaint(); } }, 10000);
+    lp.stop = fb.fs.onSnapshot(fb.fs.query(colRef('notes'), fb.fs.where('until', '>=', t)), { includeMetadataChanges: true }, function (snap) {
+      if (lp.day !== day) return;
+      // an answer from the copy in memory is not "no pings": keep what the server said last, and say it could not check
+      if (snap.metadata.fromCache) { if (lp.state !== 'wait') { lp.state = 'stale'; lpPaint(); } return; }
+      lp.list = noteRows(snap, false); lp.state = 'ok'; lp.at = now(); lpPaint();
+    }, function (e) {
+      lp.stop = null;
+      if (lp.day !== day) return;
+      if (!(e && e.code === 'permission-denied')) { lp.state = 'fail'; lp.retry = setTimeout(function () { lp.retry = null; lpWatch(); }, 5 * 60000); lpPaint(); return; }
+      // refused: turned off from another device, or a kitchen PIN move? One read of its own record (the rules allow it)
+      // says. Gone: this screen forgets its switch and shows nothing. Still there (the rules not published yet), or no
+      // answer: it says it cannot check and asks again in 30 minutes.
+      var uid = S.uid, pin = S.pin;
+      function refused() { lp.state = 'off'; lp.retry = setTimeout(function () { lp.retry = null; lpWatch(); }, 30 * 60000); lpPaint(); }
+      fb.fs.getDocFromServer(docRef('pingscreens', uid)).then(function (d) {
+        if (S.uid !== uid || S.pin !== pin || lp.day !== day) return;
+        if (d.exists()) { refused(); return; }
+        lpKeep(null); lpStop(); lp.list = null; lp.state = ''; lpPaint();
+      }, refused);
+    });
+  }
+  // the pings for everyone on now (their 30 minutes), from this screen's own list
+  function lpOnNow() {
+    var t = dayNow(), mins = T.mins(), k = lpKept();
+    if (!lp.list || !k || k.feat === false) return [];
+    return lp.list.filter(function (n) { if (!noteOn(n, t)) return false; var f = noteFrom(n, t); return mins >= f && mins < f + NOTE_LIFE; })
+      .sort(function (a, b) { return noteRank(a) - noteRank(b) || (a.at || 0) - (b.at || 0); });
+  }
+  function lpRowHTML(n) {
+    var by = personName(n.author || n.by), tag = n.tag && n.tag !== 'none' ? '<span class="nt-tag">' + esc(noteTagName(n.tag)) + '</span> ' : '';
+    return '<li class="nt-i lp-i t-' + esc(n.tag || 'none') + '"><div class="nt-w"><p>' + esc(n.text) + '</p><span class="nt-meta">' + tag +
+      esc('For everyone · sent ' + tmText(noteFrom(n, dayNow())) + (by ? ' · from ' + by : '')) + '</span></div></li>';
+  }
+  // "Checked" says the time now while the listener is live (state 'ok'): Firestore answers again, from the copy, as soon
+  // as it loses the server, which makes it 'stale' and the words "Could not check pings since" the last server answer
+  function lpInner() {
+    if (!lpLocked()) return '';
+    var k = lpKept(), list = lpOnNow(), at = lp.at ? clock(lp.at) : '';
+    if (k && k.feat === false) return '';
+    if (lp.state === 'off') return '<p class="lp-bad" role="status">This screen cannot check pings. The head chef can turn Pings when locked on again in Settings.</p>';
+    if (lp.state === 'fail' || lp.state === 'stale') {
+      var bad = '<p class="lp-bad" role="status">' + (at ? 'Could not check pings since ' + esc(at) + '.' : 'Could not check pings.') + ' Sign in to see them.</p>';
+      return list.length ? '<section class="lp" aria-labelledby="lp-h"><h3 class="lp-h" id="lp-h">Shift pings for everyone</h3><ul class="nt-list lp-list">' + list.map(lpRowHTML).join('') + '</ul></section>' + bad : bad;
+    }
+    if (lp.state !== 'ok') return '<p class="lp-line" role="status">Checking pings for everyone...</p>';
+    if (!list.length) return '<p class="lp-line">No pings for everyone on now. Checked ' + esc(clock(now())) + '.</p>';
+    return '<section class="lp" aria-labelledby="lp-h"><h3 class="lp-h" id="lp-h">Shift pings for everyone</h3><ul class="nt-list lp-list">' + list.map(lpRowHTML).join('') +
+      '</ul><p class="lp-chk">Checked ' + esc(clock(now())) + '. Your own pings show after you sign in.</p></section>';
+  }
+  // the sign-in card with the panel beside it (below it on a narrow screen), on a turned-on screen with nobody signed in
+  function lpWrap(card) { return lpLocked() ? '<div class="lp-wrap">' + card + '<div class="lp-slot">' + lpInner() + '</div></div>' : card; }
+  // Home, signed out: the panel under Kitchen sign in (js/app.js signInBlock())
+  function lpHomeHTML() { return lpLocked() ? '<div class="lp-slot lp-home">' + lpInner() + '</div>' : ''; }
+  // the panel's words change in place (a ping comes on or goes, an answer comes in): the sign-in card is never drawn again
+  // a screen reader hears a ping when the pings on now change (lp.said), not the Checked minute every minute
+  function lpPaint() {
+    var h = lpInner(), on = lpLocked() && lp.state === 'ok' ? lpOnNow() : [], said = on.map(noteKey).join('|');
+    Array.prototype.forEach.call(document.querySelectorAll('.lp-slot'), function (el) { if (el.lkH !== h) { el.innerHTML = h; el.lkH = h; } });
+    if (said !== lp.said) { lp.said = said; if (on.length && document.querySelector('.lp-slot')) liveSay('Shift ping for everyone: ' + on.map(function (n) { return n.text; }).join('. ')); }
+    lpRing();
+  }
+  // the kitchen's ping sound, once for each ping as it comes on, while nobody is signed in here (the sound this screen
+  // last saw; Off stays off). Rung marks are kept for the day so a reload does not ring the same ping again.
+  function lpRing() {
+    if (!lpScreen() || lp.state !== 'ok') return;
+    var k = lpKept(), t = dayNow(), was = {};
+    try { was = JSON.parse(lsGet('lk.pingscreen.rang') || '{}') || {}; } catch (e) {}
+    var rang = was.d === t && Array.isArray(was.v) ? was.v : [], fresh = lpOnNow().filter(function (n) { return rang.indexOf(noteKey(n)) < 0; });
+    if (!fresh.length) return;
+    fresh.forEach(function (n) { rang.push(noteKey(n)); });
+    lsSet('lk.pingscreen.rang', JSON.stringify({ d: t, v: rang.slice(-60) }));
+    // someone is signed in: the pings sheet rings for them, so these count as rung here and do not ring again at the lock
+    if (!lpLocked()) return;
+    var v = k && typeof k.sound === 'string' ? k.sound : pingSound();
+    if (v !== 'off' && window.LK_CHIME) window.LK_CHIME.play(window.LK_CHIME.has(v) ? v : window.LK_CHIME.first);
+  }
+  // once a minute (startNoteTick()), and after a sign-in or a lock: keep the listener, the remembered sound and on/off,
+  // and the panel up to date. No reads of its own.
+  function lpTick() {
+    var k = lpKept();
+    if (k && kitchenAccess() && S.configFull && (k.sound !== pingSound() || k.feat !== featOn('pings'))) { k.sound = pingSound(); k.feat = featOn('pings'); lpKeep(k); }
+    if (lpScreen()) { lpWatch(); startNoteTick(); } else if (lp.stop || lp.retry) lpStop();
+    lpPaint();
+  }
+  /* Settings, Pings when locked: the head chef turns this shared screen on or off, and sees every screen that has it
+     with Turn off. Writes: one set or delete of pingscreens/<id> through W(). Reads: the list, once when the row opens
+     (one read per turned-on screen, at least one), and again after Turn off. */
+  function lpName() {
+    var sec = shared() && typeof screenSection === 'function' ? screenSection() : null, ua = navigator.userAgent || '';
+    return sec && sec.name ? String(sec.name).slice(0, 50) + ' screen' : /iPad|Android|Tablet/.test(ua) ? 'Kitchen tablet' : 'Kitchen screen';
+  }
+  function lpSettingsDraw() { draw(); meChanged(); }
+  function lpLoadAll() {
+    if (!fb || !lpHead() || lp.allState === 'loading') return;
+    lp.allState = 'loading'; lpSettingsDraw();
+    fb.fs.getDocsFromServer(colRef('pingscreens')).then(function (snap) {
+      lp.all = snap.docs.map(function (d) { var x = d.data() || {}; return { id: d.id, name: typeof x.name === 'string' ? x.name : '', at: typeof x.at === 'number' ? x.at : 0 }; });
+      lp.allState = 'ok';
+      // turned off from another device: this screen forgets its switch, so Settings and the lock screen agree
+      if (lpKept() && !lp.all.some(function (x) { return x.id === S.uid; })) { lpKeep(null); lpStop(); lp.list = null; lp.state = ''; }
+      lpSettingsDraw();
+    }, function () { lp.allState = 'error'; lpSettingsDraw(); });
+  }
+  function lpSetOn(on) {
+    if (!fb || !lpHead() || !shared() || lp.busy) return;
+    lp.busy = true; lp.msg = on ? 'Turning on...' : 'Turning off...'; lpSettingsDraw();
+    var ref = docRef('pingscreens', S.uid), uid = S.uid, pin = S.pin, name = lpName();
+    W(on ? [['set', ref, { at: now(), name: name, v: 1 }]] : [['del', ref]]).then(function () {
+      lp.busy = false;
+      if (on) { lpStop(); lp.state = ''; lpKeep({ uid: uid, pin: pin, on: true, sound: pingSound(), feat: featOn('pings') }); lp.msg = 'On. While this screen is locked, pings for everyone show beside the sign-in.'; }
+      else { lpKeep(null); lpStop(); lp.list = null; lp.state = ''; lp.msg = 'Off. This screen shows no pings while it is locked.'; }
+      lp.all = null; lpTick(); lpLoadAll();
+    }, function (e) {
+      lp.busy = false; lp.msg = errMsg(e && e.code === 'permission-denied' ? 'Not saved. Only the head chef, signed in on this screen, can change this.' : 'Could not save. Check the connection and try again.'); lpSettingsDraw();
+    });
+  }
+  function lpOff(id) {
+    if (!fb || !lpHead() || lp.busy || typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(id)) return;
+    lp.busy = true; lp.msg = 'Turning off...'; lpSettingsDraw();
+    W([['del', docRef('pingscreens', id)]]).then(function () {
+      lp.busy = false; lp.msg = 'Turned off. That screen shows no pings while it is locked.';
+      if (id === S.uid) { lpKeep(null); lpStop(); lp.list = null; lp.state = ''; }
+      lpLoadAll();
+    }, function (e) {
+      lp.busy = false; lp.msg = errMsg(e && e.code === 'permission-denied' ? 'Not turned off. Only the head chef can do this.' : 'Could not turn it off. Check the connection and try again.'); lpSettingsDraw();
+    });
+  }
+  // what Settings shows (js/app.js lockPingsRow()): { show, shared, on, busy, msg, list, listState }
+  function lpInfo() {
+    if (!lpHead()) return { show: false };
+    return { show: true, shared: shared(), on: lpScreen(), busy: lp.busy, msg: lp.msg, here: S.uid,
+      list: lp.all ? lp.all.map(function (x) { return { id: x.id, name: x.name || 'Kitchen screen', since: x.at ? dayShort(T.day(x.at)) : '' }; }) : null, listState: lp.allState };
+  }
+  window.addEventListener('hashchange', function () { lp.msg = ''; });
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest && e.target.closest('[data-lp-miss]');
+    // the line goes at once, wherever it was (Home is drawn by js/app.js), and the screen reader hears what was read
+    if (el) { e.preventDefault(); var line = el.closest('.lp-miss'); missedGot(); if (line && line.parentNode) line.parentNode.removeChild(line); }
+  });
+
+  /* missed pings: what Got it or Close read or put off here (lk.note.had), and what the missed line cleared here */
+  function lpMarks(key) { try { var o = JSON.parse(lsGet(key) || '{}') || {}; return o.d === dayNow() && Array.isArray(o.v) ? o.v : []; } catch (e) { return []; } }
+  function lpMark(key, list) {
+    var v = lpMarks(key), add = list.filter(function (k) { return v.indexOf(k) < 0; });
+    if (add.length) lsSet(key, JSON.stringify({ d: dayNow(), v: v.concat(add).slice(-200) }));
+  }
+  function noteKey(n) { return n.id + ':' + (n.upd || n.at || 0); }
+  // what anyone read (Got it) or put off (Close) on this device today, from each person's own marks (noteSeen(), noteOff())
+  function readHere() {
+    var t = dayNow(), out = lpMarks('lk.note.had').concat(lpMarks('lk.note.miss'));
+    [''].concat(people().map(function (p) { return '.' + p.id; })).forEach(function (sfx) {
+      try { var sn = JSON.parse(lsGet('lk.note.seen' + sfx) || '{}') || {}; if (sn.d === t && sn.sig) out = out.concat(String(sn.sig).split('|')); } catch (e) {}
+      try { var of = JSON.parse(lsGet('lk.note.off' + sfx) || '{}') || {}; if (of.d === t && Array.isArray(of.v)) out = out.concat(of.v); } catch (e) {}
+    });
+    return out;
+  }
+  function missedNotes() {
+    if (!kitchenAccess() || !featOn('pings') || S.notesFor !== dayNow()) return [];
+    var t = dayNow(), mins = T.mins(), had = readHere();
+    return (S.notes || []).filter(function (n) {
+      if (!noteOn(n, t) || (directNote(n.id) && n.to !== S.who) || (n.author || n.by) === S.who) return false;
+      var f = noteFrom(n, t), k = noteKey(n);
+      return mins >= f + NOTE_LIFE && had.indexOf(k) < 0;
+    }).sort(function (a, b) { return noteFrom(a, t) - noteFrom(b, t); });
+  }
+  /* One line at the top of the page the person lands on, however many were missed (the 10:30, 15:00 and 21:00 pings on a
+     phone opened at 21:35): the newest, and the earlier ones in a fold under it. Got it (outline: loud only for a
+     consequence) covers every one the line names, and writes each one's read receipt. */
+  function missedHTML() {
+    var list = missedNotes(), t = dayNow();
+    if (!list.length) return '';
+    var n = list[list.length - 1], more = list.slice(0, -1), by = personName(n.author || n.by), who = directNote(n.id) ? 'For you' : 'For everyone';
+    var fold = more.length ? '<details class="lp-more"><summary>' + esc(more.length + ' more missed ping' + (more.length === 1 ? '' : 's')) + '</summary><ul>' +
+      more.map(function (m) { return '<li><b>' + esc('Sent ' + tmText(noteFrom(m, t)) + '.') + '</b> ' + esc(m.text) + '</li>'; }).join('') + '</ul></details>' : '';
+    // the words, then one row: the fold (when there are more) on the left and Got it on the right, so the line stays
+    // short on a phone and the prep list keeps its opening screen
+    return '<div class="lp-miss" role="status"><p class="lp-miss-t"><b>' + esc('Missed ping, sent ' + tmText(noteFrom(n, t)) + '.') + '</b> ' + esc(n.text) +
+      ' <span>' + esc(who + (by ? ', from ' + by : '') + '. Nobody read it here. Check it is still needed.') + '</span></p><div class="lp-miss-row">' + fold +
+      '<button type="button" class="btn" data-lp-miss="all" aria-label="' + esc(list.length === 1 ? 'Got it: ' + n.text : 'Got it: all ' + list.length + ' missed pings') + '">' + (list.length === 1 ? 'Got it' : 'Got it, all ' + list.length) + '</button></div></div>';
+  }
+  function missedGot() {
+    var list = missedNotes();
+    if (!list.length) return;
+    lpMark('lk.note.miss', list.map(noteKey));
+    noteWriteSeen(list);
+    liveSay(list.length === 1 ? 'Got it: ' + list[0].text : 'Got it: ' + list.length + ' missed pings');
+    draw();
   }
 
   /* writing shift pings: the Shift pings tab of the admin panel (head chef) and Shift pings in the prep book (sous chefs, from the chef mark menu).
@@ -15511,6 +15741,8 @@ if (list.length) sg('oreg', 's');
     var pp = document.getElementById('hm-prep'); if (pp) { var ph = homePrepHTML(); if (homeBoxH(pp) !== ph) { pp.innerHTML = ph; pp.lkH = ph; } pp.hidden = !ph; }
     var te = document.getElementById('hm-team'); if (te) { var th = homeTeamHTML(); if (homeBoxH(te) !== th) { te.innerHTML = th; te.lkH = th; } te.hidden = !th; }
     var cu = document.getElementById('hm-cuts'); if (cu) { var ch = homeCutsHTML(); if (homeBoxH(cu) !== ch) { cu.innerHTML = ch; cu.lkH = ch; } cu.hidden = !ch; }
+    // a ping missed here (missedNotes()): the pings come in after Home is drawn, and Got it takes the line away
+    var mi = document.getElementById('hm-missed'); if (mi) { var mh = missedHTML(); if (mi.lkH !== mh) { mi.innerHTML = mh; mi.lkH = mh; } }
   }
   // a section on the board opens the prep list on that section's tab
   document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('[data-hm-sec]'); if (a) { S.tab = a.getAttribute('data-hm-sec') || ''; } }, true);
@@ -20253,6 +20485,9 @@ if (list.length) sg('oreg', 's');
     minNudge: minNudgeHTML,
     // Home's now and next board (redesign step 2, 8 Nov 2026): js/app.js draws the slot, js/functions.js repaints it
     homeOn: homeOn, homeSlot: homeSlot, homePaint: homePaint, homeCutSlot: homeCutSlot,
+    // pings on a locked kitchen screen and missed pings (1 Dec 2026, docs/locked-pings.md): the panel on the signed-out
+    // Home, the missed line on Home, and Settings' Pings when locked (js/app.js)
+    lockPingsHTML: lpHomeHTML, missedHTML: missedHTML, lockPings: { info: lpInfo, set: lpSetOn, off: lpOff, load: lpLoadAll },
     cutSlot: cutSlot, cutHat: cutHat,
     mailInfo: mlInfo,
     mailTab: mailTab,

@@ -13,6 +13,8 @@ Nothing plays when the sheet is opened from the bell, when it only shows minutes
 
 **Preview the popup** in the ping editor plays the sound too, so the head chef and sous chefs hear what staff hear.
 
+A locked kitchen screen the head chef turned on plays it once as each ping for everyone comes on its lock screen, with the sound (or Off) it last saw while someone was signed in (1 Dec 2026, [locked pings](locked-pings.md)).
+
 ## The five sounds
 
 All short, in the bright 800 to 1500 Hz range that cuts through extraction fans, and soft at the edges so none of them clicks.

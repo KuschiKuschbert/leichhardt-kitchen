@@ -845,7 +845,7 @@
   function homeBoard(dt) {
     var P = window.LK_PREP;
     return '<div class="wall is-home">' + topBar() +
-      '<main id="main" class="wall-main">' + homeHeading(dt, true) +
+      '<main id="main" class="wall-main">' + homeHeading(dt, true) + (P.missedHTML ? '<div class="hm-missed" id="hm-missed">' + P.missedHTML() + '</div>' : '') +
       minCard() + (window.LK_FN && window.LK_FN.checkSlot ? window.LK_FN.checkSlot() : '') +
       // kb-home: where the celebrations hang their note (before it) and their Coming up line (in its slot)
       '<div class="hm kb-home">' + P.homeSlot() + '<section class="hm-paper hm-up" aria-labelledby="hm-up-h"><div class="hm-ph"><h3 class="hm-pt" id="hm-up-h">Coming up</h3></div><div class="hm-kb" data-kb-coming-slot></div>' + (P.homeCutSlot ? P.homeCutSlot() : '') + (window.LK_FN ? window.LK_FN.landSlot(true) : '') + '</section></div>' +
@@ -857,7 +857,8 @@
   function signInBlock() {
     var P = window.LK_PREP, fresh = P && P.kitchenPin && !P.kitchenPin();
     return '<div class="wall-sign"><a class="btn dark" href="#/prep">Kitchen sign in</a><p class="hint wall-hint">' +
-      (fresh ? 'New device? The kitchen PIN comes first, then your name and PIN.' : 'Your name and PIN open the kitchen pages.') + ' Recipes need no sign in.</p></div>';
+      (fresh ? 'New device? The kitchen PIN comes first, then your name and PIN.' : 'Your name and PIN open the kitchen pages.') + ' Recipes need no sign in.</p></div>' +
+      (P && P.lockPingsHTML ? P.lockPingsHTML() : '');
   }
   function viewLanding() {
     var d = window.LK_TIME.day().split('-'), dt = new Date(+d[0], d[1] - 1, +d[2], 12);
@@ -1866,6 +1867,32 @@
         (screenSecFail ? '<p class="p-err" role="alert">' + esc(SCREEN_SEC_SAY[screenSecFail] || SCREEN_SEC_SAY.storage) + '</p>' : '')
         : '<p class="hint">The head chef can change this after signing in.</p>'), { aria: 'This screen\'s section' });
   }
+  /* Pings when locked (head chef, 1 Dec 2026, docs/locked-pings.md): the head chef turns this shared screen on, so it
+     shows pings for everyone beside the sign-in while nobody is signed in, and sees every screen that has it, with Turn
+     off. On a shared screen it is a row under This phone; on the head chef's own device the list is under Notifications.
+     The list is read when the row opens (LK_PREP.lockPings.load()). */
+  function lockPingsList(i) {
+    var rows = i.list ? i.list.map(function (x) {
+      return '<div class="lp-scr"><span class="lp-scr-n"><b>' + esc(x.name) + '</b>' + (x.id === i.here ? ' (this screen)' : '') + (x.since ? '<small>On since ' + esc(x.since) + '</small>' : '') + '</span>' +
+        '<button type="button" class="btn" data-act="lockpingsoff" data-val="' + esc(x.id) + '"' + (i.busy ? ' disabled' : '') + ' aria-label="' + esc('Turn off ' + x.name) + '">Turn off</button></div>';
+    }).join('') : '';
+    var state = i.listState === 'loading' ? '<p class="hint" role="status">Loading the screens...</p>' :
+      i.listState === 'error' ? '<p class="p-err" role="alert">Could not load the screens. Check the connection.</p><div class="btn-row"><button type="button" class="btn" data-act="lockpingsload">Try again</button></div>' :
+      i.list && !i.list.length ? '<p class="hint">No screen has it on yet.</p>' : '';
+    return '<span class="label lp-scr-h">Screens with it on</span>' + (rows ? '<div class="lp-scrs">' + rows + '</div>' : '') + state;
+  }
+  function lockPingsRow(where) {
+    var P = window.LK_PREP, i = P && P.lockPings ? P.lockPings.info() : { show: false };
+    if (!i.show || (where === 'phone') !== !!i.shared) return '';
+    if (stOpen.lockpings && !i.list && !i.listState) setTimeout(function () { P.lockPings.load(); }, 0);
+    var msg = i.msg ? '<p class="hint" role="status">' + esc(i.msg) + '</p>' : '';
+    if (where === 'phone') return stRow('lockpings', 'Pings when locked', i.on ? 'On' : 'Off',
+      '<p class="hint">While this screen is locked, pings for everyone show beside the sign-in, with the kitchen\'s ping sound. Pings for one person never show. Only the head chef changes this.</p>' +
+      '<div class="chips" role="group" aria-label="Pings when locked"><button type="button" class="chip" data-act="lockpings" data-val="0" data-k="lockpings:0" aria-pressed="' + !i.on + '"' + (i.busy ? ' disabled' : '') + '>Off</button>' +
+      '<button type="button" class="chip" data-act="lockpings" data-val="1" data-k="lockpings:1" aria-pressed="' + !!i.on + '"' + (i.busy ? ' disabled' : '') + '>On</button></div>' + msg + lockPingsList(i), { aria: 'Pings when locked' });
+    return stRow('lockpings', 'Kitchen screens with pings', i.list ? (i.list.length ? i.list.length + ' on' : 'None') : '',
+      '<p class="hint">Shared screens that show pings for everyone while they are locked. Turn one on in Settings on that screen, signed in as head chef.</p>' + msg + lockPingsList(i), { aria: 'Kitchen screens with pings' });
+  }
   var DEVICE_SAY = {
     personal: ['My own device', 'No idle lock. Unlock with your PIN after 04:00 each day. Your Google sign-in stays remembered.'],
     shared: ['Shared kitchen screen', 'Locks after 10 minutes. Google and PIN sign out at 04:00 on this device.']
@@ -1890,7 +1917,7 @@
     var P = window.LK_PREP;
     if (!P || !P.whoName) return '';
     var m = P.chefMenu ? P.chefMenu() : {}, pu = P.push ? P.push() : {};
-    return JSON.stringify([P.whoName(), P.whoRole && P.whoRole(), P.myCan && P.myCan(), m.sec, m.chef, m.tab, pu.show, pu.on, pu.busy, pu.msg, P.offline && P.offline(), isAdminDevice(), P.kitchenInfo && P.kitchenInfo()]);
+    return JSON.stringify([P.whoName(), P.whoRole && P.whoRole(), P.myCan && P.myCan(), m.sec, m.chef, m.tab, pu.show, pu.on, pu.busy, pu.msg, P.offline && P.offline(), isAdminDevice(), P.kitchenInfo && P.kitchenInfo(), P.lockPings && P.lockPings.info()]);
   }
   // Nobody picks a celebration (head chef, 4 Nov 2026): the row says On or Off, as js/seasonal/seasonal.js reads it.
   function stSeason() {
@@ -1970,7 +1997,7 @@
         '<div class="chips" role="group" aria-label="Keep the screen on with a recipe open"><button type="button" class="chip" data-act="setkeepon" data-val="0" data-k="setkeepon:0" aria-pressed="' + !settings.keepOn + '">Off</button><button type="button" class="chip" data-act="setkeepon" data-val="1" data-k="setkeepon:1" aria-pressed="' + !!settings.keepOn + '">On</button></div>', { aria: 'Keep the screen on' }) : '') +
       stRow('season', 'Seasonal celebrations', stSeason(), '<div id="kb-seasonal-settings"></div>') +
       stRow('device', 'How this device is used', DEVICE_SAY[mode] ? DEVICE_SAY[mode][0] : 'Not chosen yet', deviceBody, { aria: 'This device' }) +
-      screenSecRow(mode, who, changeDevice) +
+      screenSecRow(mode, who, changeDevice) + lockPingsRow('phone') +
       stRow('install', 'Install the app', isStandalone() || installedNow ? 'Installed' : 'Not installed', installHTML(), { aria: 'Install the app' }) +
       (adm ? stRow('practice', 'Practice mode', settings.practice ? 'On' : 'Off', '<p class="hint">For trying the book out or showing someone how it works. Lines written here while it is on are marked as practice: the book does not learn from them and the wastage summary leaves them out. A strip on the prep pages says it is on.</p>' +
         '<div class="chips" role="group" aria-label="Practice on this device"><button type="button" class="chip" data-act="setpractice" data-val="0" data-k="setpractice:0" aria-pressed="' + !settings.practice + '">Off</button><button type="button" class="chip" data-act="setpractice" data-val="1" data-k="setpractice:1" aria-pressed="' + !!settings.practice + '">On</button></div>', { aria: 'Practice on this device' }) +
@@ -1982,7 +2009,7 @@
     /* Notifications: for chefs, the cut-off pushes on this phone. No ping sound here: one sound for the whole kitchen,
        set only by the head chef in the admin panel, and no sound in Settings (head chef, 3 Nov 2026, docs/ping-sound.md). */
     var pu = who && P.push ? P.push() : {};
-    var alerts = (pu.show ? stRow('push', 'Cut-off pushes on this phone', pu.on ? 'On' : 'Off', '<p class="hint">A push on this phone when a supplier\'s reminder starts and an hour before its cut-off, even with the book closed. Only for suppliers nobody has ticked off yet. Also on the order list.</p>' +
+    var alerts = lockPingsRow('alerts') + (pu.show ? stRow('push', 'Cut-off pushes on this phone', pu.on ? 'On' : 'Off', '<p class="hint">A push on this phone when a supplier\'s reminder starts and an hour before its cut-off, even with the book closed. Only for suppliers nobody has ticked off yet. Also on the order list.</p>' +
         '<div class="btn-row"><button type="button" class="btn' + (pu.on ? '' : ' dark') + '" data-act="stpush" data-val="' + (pu.on ? '0' : '1') + '"' + (pu.busy ? ' disabled' : '') + '>' + (pu.on ? 'Turn pushes off' : 'Turn pushes on') + '</button></div>' +
         (pu.msg ? '<p class="hint" role="status">' + esc(pu.msg) + '</p>' : '')) : '');
     // Team (sous chefs, not on the head chef's own device): Manage staff, and what the head chef set, read only
@@ -2499,9 +2526,13 @@
     if (act === 'strow') {
       var stb = document.getElementById('st-b-' + val); if (!stb) return;
       stOpen[val] = stb.hidden; stb.hidden = !stOpen[val]; el.setAttribute('aria-expanded', String(stOpen[val]));
+      if (val === 'lockpings' && stOpen[val] && window.LK_PREP && window.LK_PREP.lockPings) window.LK_PREP.lockPings.load();
       return;
     }
     if (act === 'stsec') { if (window.LK_PREP && window.LK_PREP.secOpen) window.LK_PREP.secOpen(); return; }
+    if (act === 'lockpings') { if (window.LK_PREP && window.LK_PREP.lockPings) window.LK_PREP.lockPings.set(val === '1'); return; }
+    if (act === 'lockpingsoff') { if (window.LK_PREP && window.LK_PREP.lockPings) window.LK_PREP.lockPings.off(val || ''); return; }
+    if (act === 'lockpingsload') { if (window.LK_PREP && window.LK_PREP.lockPings) window.LK_PREP.lockPings.load(); return; }
     if (act === 'ststaff') { if (window.LK_PREP && window.LK_PREP.chefOpen) window.LK_PREP.chefOpen('staff'); return; }
     if (act === 'stadmin') { if (window.LK_PREP && window.LK_PREP.adminOpen) window.LK_PREP.adminOpen(val); return; }
     // the kitchen PIN on this device: a second tap within 4 seconds, like the admin Tools button it replaces

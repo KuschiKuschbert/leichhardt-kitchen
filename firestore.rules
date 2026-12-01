@@ -1100,10 +1100,35 @@ service cloud.firestore {
     match /kitchens/KITCHEN_PIN/notes/{id} {
       // People the head chef ticked for Pings (and every sous chef) may write shift pings. The head chef keeps pingIds in step.
       function pingBy() { return request.resource.data.by in cfg().get('pingIds', []); }
-      allow read: if kitchenRead();
+      // A kitchen screen the head chef turned on (pingscreens/<its device id>, below) reads pings for everyone while nobody is
+      // signed in on it (head chef, 1 Dec 2026, docs/locked-pings.md). Pings for one person (directnotes), the read
+      // receipts and everything else still need a personal session.
+      function pingScreen() {
+        return anonymousDevice() && exists(/databases/$(database)/documents/kitchens/KITCHEN_PIN/pingscreens/$(request.auth.uid));
+      }
+      allow read: if kitchenRead() || pingScreen();
       allow create: if (isAdmin() || (staff() && (sousBy() || pingBy()))) && noteOk();
       allow update: if (lead() || (staff() && pingBy() && resource.data.get('author', resource.data.get('by', '')) == request.resource.data.by)) && noteOk();
       allow delete: if false;
+    }
+    // Kitchen screens that show pings for everyone while locked (head chef, 1 Dec 2026, docs/locked-pings.md): one record
+    // per shared screen, under that screen's own anonymous device id: pingscreens/<uid> { by, at, name, v }. Not screens/:
+    // that name held the removed Screens row's records (26 Nov 2026), which every device that signed in then saved. Only the head chef
+    // turns one on, signed in on that screen (their own PIN session there, or the admin). The head chef or the admin lists
+    // them and turns any off from another device. A screen reads its own record. A record grants nothing but the read of
+    // pings for everyone above; a kitchen PIN move or a cleared screen starts with none.
+    match /kitchens/KITCHEN_PIN/pingscreens/{uid} {
+      function screenHead() { return isAdmin() || (sessOk(reader()) && reader() == cfg().get('headId', '')); }
+      function screenOk() {
+        return request.resource.data.keys().hasOnly(['by', 'at', 'name', 'v']) && request.resource.data.v == 1
+          && request.resource.data.by is string && request.resource.data.at is number && request.resource.data.get('name', '') is string
+          && request.resource.data.get('name', '').size() <= 60;
+      }
+      allow get: if (anonymousDevice() && request.auth.uid == uid) || screenHead();
+      allow list: if screenHead();
+      allow create, update: if anonymousDevice() && request.auth.uid == uid && screenOk()
+        && (isAdmin() || (staff() && request.resource.data.by == cfg().get('headId', '')));
+      allow delete: if screenHead();
     }
     // Personal pings stay out of legacy Everyone queries.
     function pingManager() {

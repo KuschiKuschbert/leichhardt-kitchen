@@ -61,6 +61,11 @@ async function check(b, hash, o, name, see, then) {
   const b = await L.start();
   await check(b, '#/prep', { who: 'ann' }, 'prep list', 'Line');
   await check(b, '#/orders', { who: 'ann' }, 'order list', 'Order');
+  // pings on a locked kitchen screen and a missed ping (1 Dec 2026, docs/locked-pings.md): the ping's words as typed
+  const screenKey = 'localStorage.setItem("lk.pingscreen.v1", ' + JSON.stringify(JSON.stringify({ uid: 'anon-test', pin: L.PIN, on: true, sound: 'off', feat: true })) + ');';
+  await check(b, '#/prep', { who: '', deviceMode: 'shared', width: 768, height: 1024, init: screenKey,
+    extra: Object.assign({}, extra, { [fsKey(['pingscreens', 'anon-test'])]: { by: 'sam', at: 1, name: 'Kitchen tablet', v: 1 } }) }, 'locked screen pings', 'Ping');
+  await check(b, '#/prep', { who: 'ann', clock: L.NOW + 60 * 60000 }, 'missed ping line', 'Ping');
   await check(b, '#/waste', { who: 'sam' }, 'wastage', 'Waste', async p => { await L.wLog(p); await p.fill('#w-text', 'Of'); await L.settle(p, 300); });
   await check(b, '#/transfers', { who: 'sam' }, 'transfers', 'Transfer', async p => {
     // the venue chip (from the line and the summary), then who came for it and what they often take, then a suggestion while typing
