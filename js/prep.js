@@ -12605,9 +12605,11 @@ if (list.length) sg('oreg', 's');
     var n = list[list.length - 1], more = list.slice(0, -1), by = personName(n.author || n.by), who = directNote(n.id) ? 'For you' : 'For everyone';
     var fold = more.length ? '<details class="lp-more"><summary>' + esc(more.length + ' more missed ping' + (more.length === 1 ? '' : 's')) + '</summary><ul>' +
       more.map(function (m) { return '<li><b>' + esc('Sent ' + tmText(noteFrom(m, t)) + '.') + '</b> ' + esc(m.text) + '</li>'; }).join('') + '</ul></details>' : '';
-    return '<div class="lp-miss" role="status"><span class="lp-miss-t"><b>' + esc('Missed ping, sent ' + tmText(noteFrom(n, t)) + '.') + '</b> ' + esc(n.text) +
-      ' <span>' + esc(who + (by ? ', from ' + by : '') + '. Nobody read it here. Check it is still needed.') + '</span>' + fold + '</span>' +
-      '<button type="button" class="btn" data-lp-miss="all" aria-label="' + esc(list.length === 1 ? 'Got it: ' + n.text : 'Got it: all ' + list.length + ' missed pings') + '">' + (list.length === 1 ? 'Got it' : 'Got it, all ' + list.length) + '</button></div>';
+    // the words, then one row: the fold (when there are more) on the left and Got it on the right, so the line stays
+    // short on a phone and the prep list keeps its opening screen
+    return '<div class="lp-miss" role="status"><p class="lp-miss-t"><b>' + esc('Missed ping, sent ' + tmText(noteFrom(n, t)) + '.') + '</b> ' + esc(n.text) +
+      ' <span>' + esc(who + (by ? ', from ' + by : '') + '. Nobody read it here. Check it is still needed.') + '</span></p><div class="lp-miss-row">' + fold +
+      '<button type="button" class="btn" data-lp-miss="all" aria-label="' + esc(list.length === 1 ? 'Got it: ' + n.text : 'Got it: all ' + list.length + ' missed pings') + '">' + (list.length === 1 ? 'Got it' : 'Got it, all ' + list.length) + '</button></div></div>';
   }
   function missedGot() {
     var list = missedNotes();

@@ -1371,12 +1371,14 @@ html.note-open, html.note-open body { overflow: hidden; }
 .lp + .lp-bad { margin-top: 10px; }
 @media (min-width: 1400px) { .lp .lp-i p { font-size: 2rem; } .lp .lp-i .nt-meta, .lp-line, .lp-bad { font-size: 1.125rem; } .lp-h, .lp-chk { font-size: 1rem; } }
 /* a ping missed while nobody was signed in here: one line at the top of the page, Got it as an outline button */
-.lp-miss { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 10px; padding: 10px 12px 10px 14px; border: 1.5px solid var(--line); border-left: 5px solid var(--accent-ink); border-radius: var(--radius); background: var(--paper); }
-.lp-miss-t { flex: 1 1 16rem; min-width: 0; font-size: 1rem; line-height: 1.35; overflow-wrap: anywhere; }
+.lp-miss { margin: 0 0 10px; padding: 8px 12px 8px 14px; border: 1.5px solid var(--line); border-left: 5px solid var(--accent-ink); border-radius: var(--radius); background: var(--paper); }
+.lp-miss-t { margin: 0; min-width: 0; font-size: 0.9375rem; line-height: 1.35; overflow-wrap: anywhere; }
+.lp-miss-row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 4px 12px; margin-top: 4px; }
+.lp-miss-row > .btn { margin-left: auto; }
 .lp-miss-t b { color: var(--accent-ink); }
 .lp-miss-t span { color: var(--muted); }
 .lp-miss .btn { min-height: 44px; }
-.lp-more { margin-top: 4px; }
+.lp-more { flex: 1 1 10rem; min-width: 0; }
 .lp-more summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--accent-ink); font-weight: 700; }
 .lp-more ul { margin: 0; padding-left: 1.2rem; }
 .hm-missed:empty { display: none; }
