@@ -195,3 +195,38 @@ Needs work before release: rendered contrast with particles over text and in dar
 2. Script `scripts/season-recap.mjs`, run by hand, dry run first: reads the season once (about 6,000 to 12,000 reads), writes one document per person and one for the kitchen; thin panels marked hidden.
 3. Admin: Seasons page to read everyone's panels and type each line.
 4. Client: one lazy script and css, the calm-moment rule, the offer, the chef hat row, tests. Ship by mid December.
+
+## Texture round (1 December 2026)
+
+The head chef: "Can we run that council again and make the background graphics look not so flat? Give it some sort of fancy texture or something!"
+
+### Frame (UI and UX designer)
+
+- **Must stay readable:** the headline number from the bench (3:1), the small label and "Counted since" (4.5:1), and Skip, Back and Next. The head chef's note card stays plain paper.
+- **Loudness budget:** the number is the loud thing. The texture is on screen the whole time, so it is the quietest layer. `#C2451A` sets the limit at 4.76:1 plain: on orange, the texture may only darken. Measure the lightest rendered pixel under each word, not the token.
+- **Devices:** grain reads on a phone and disappears from the bench; on the 1920 section screen only large shapes of light and dark read. Scale to the frame, not the screen.
+- **Directions:** a kitchen material on each panel (no steel, which means work; no sage, which means people); light and depth (the cheapest; a glow that lights the middle fails on orange); a moving layer (competes with the particles, so only one thing moves at a time, transform and opacity only, it stops on a hidden tab and once the panel settles). With reduced motion there are no particles, so each must still look rich when nothing moves. A `data:` tile needs no change to the security header.
+- **Fiftieth use:** a cook sees it one to three times; the fiftieth view is the head chef's preview of everyone (keep it still there) and cooks watching a section screen.
+
+### Three textures (Preview, `previews/mix.html?tex=a|b|c`, `textures.css`)
+
+All three sit on one layer under the words and particles, take no tap, and use only CSS gradients and two small SVG tiles inside the stylesheet (no image files, no new outside service). With reduced motion nothing in them moves.
+
+- **A, kitchen materials (still).** Charcoal panels are cast iron: a soft light from above, a mottled iron pattern and a dark vignette. Orange panels are spun copper: fine rings from the bottom edge and a darker brushed band. Green panels are enamel tiles: a 72 px tile grid with dark grout and a vignette. Fine grain over all.
+- **B, light and depth (breathes once).** A warm key light from above and out of focus lights (bokeh) on charcoal; on orange and green the lights are dark circles and a deep vignette, so nothing lightens the words. The bokeh swells once over 9 s per panel, then rests.
+- **C, moving shapes (drifts once).** Three large soft colour fields drift and turn over 9 s per panel, then rest, behind a faint repeat of kitchen tools (plate, whisk, knife, a leaf). On orange and green the fields are darker shades of the panel.
+
+| | A Materials | B Light | C Shapes |
+| --- | --- | --- | --- |
+| Moves | No | Once, 9 s, swell | Once, 9 s, drift plus pattern slide |
+| Different per panel colour | Yes (iron, copper, tile) | Light on charcoal, dark on colour | Colour fields per panel |
+| Reads from the bench at 1920 | vignette and tile grid | key light, bokeh | colour fields, tool pattern |
+| Lowest contrast under small words (390, 768, 1920) | 4.73:1 | 4.76:1 | 4.64:1 |
+| Headline number, lowest | 7.37:1 or more off orange; on orange the label sets the low | same | same |
+| Script errors, sideways scroll | none | none | none |
+
+**Contrast, measured** (Playwright Chromium, reduced motion so the layers are at rest, words and particles hidden, the lightest pixel inside each word's box against the cream words, panels 1, 3, 4 and 5 at 390, 768 and 1920): every small word stays at 4.5:1 or more on all three textures. The flat panels measure 4.76 (orange `#C2451A`), 5.27, 7.27 and 13.53. Two faults were found and fixed on the way: the grain blended against an empty layer and painted light specks (worst 2.73:1 on C, 3.61 on B, 3.96 on A); every orange and green layer now only darkens. C's moving fields were measured at rest only; while they drift: Not evidenced.
+
+**Also found and fixed in the mix:** if Next was tapped within 600 ms of opening, Skip stayed greyed out for good (moving panels cancelled its timer). Skip now has its own timer; checked.
+
+Not evidenced: how each looks on a real phone, a section screen at 1.5 m, dark mode, and the cost on a slow phone with the particles.

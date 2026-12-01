@@ -149,7 +149,7 @@
     var o = document.getElementById('offer'); if (o) o.classList.add('gone');
     st.classList.remove('gone'); fx.size(); at = -1; go(0, true);
     /* Skip waits 600 ms so the PIN tap cannot land on it; Next has the focus. */
-    skip.setAttribute('aria-disabled', 'true'); later(function () { skip.removeAttribute('aria-disabled'); }, 600);
+    skip.setAttribute('aria-disabled', 'true'); clearTimeout(open.arm); open.arm = setTimeout(function () { skip.removeAttribute('aria-disabled'); }, 600); /* its own timer: moving panels must not cancel it */
     next.focus();
   }
   function close() { if (skip.getAttribute('aria-disabled') === 'true' && !close.force) return; stopAll(); st.classList.add('gone'); var h = document.getElementById('hat'); h && h.focus(); }
@@ -166,7 +166,8 @@
   frame.addEventListener('touchend', function (e) { if (sx == null) return; var dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 50) go(at + (dx < 0 ? 1 : -1)); sx = null; });
   document.addEventListener('click', function (e) { if (e.target.closest && (e.target.closest('#again') || e.target.closest('#openOffer'))) { document.getElementById('menu').classList.remove('on'); open(); } });
   if (!held) { open(); if (q.get('p')) go(+q.get('p'), true); }
-  pvNote(held ? 'Mix, held back: the offer waits on Home. Open it, or find it in the chef hat menu.' : 'Mix: the story after a sign-in that lands on Home. ' + '<a href="?start=offer">Held back version</a>');
+  var tl = ' · Texture: <a href="?tex=a">A</a> <a href="?tex=b">B</a> <a href="?tex=c">C</a> <a href="?">flat</a>';
+  pvNote((held ? 'Mix, held back: the offer waits on Home. Open it, or find it in the chef hat menu.' : 'Mix: the story after a sign-in that lands on Home. ' + '<a href="?start=offer">Held back version</a>') + tl);
 })();
 </script>
 </body>

@@ -1,6 +1,6 @@
 /* Background textures for the story panels. ?tex=a (kitchen materials), ?tex=b (light and depth), ?tex=c (moving shapes).
    The layer sits under the words and particles (z-index 1) and never takes a tap. Preview only. */
-.tex { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; transition: opacity .6s ease; }
+.tex { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; transition: opacity .6s ease; background-color: inherit; } /* the grain blends against the panel colour, not an empty layer */
 .tex > i { position: absolute; inset: 0; display: block; transition: opacity .6s ease; opacity: 0; }
 .st-frame[data-mat="char"] .tex > .char, .st-frame[data-mat="orange"] .tex > .orange, .st-frame[data-mat="green"] .tex > .green { opacity: 1; }
 .tex .grain { opacity: 1; }
@@ -64,3 +64,24 @@
 /* Reduced motion and Still: every layer stays where it is. */
 @media (prefers-reduced-motion: reduce) { .tex * { animation: none !important; } }
 html.still .tex * { animation: none !important; }
+
+/* Contrast repair, measured 1 Dec 2026: on orange and green every texture layer only darkens.
+   The lightest pixel under the small words must stay at 4.5:1 or more against the cream words. */
+.st-frame[data-mat="orange"] .tex .grain, .st-frame[data-mat="green"] .tex .grain { mix-blend-mode: multiply; opacity: .35; }
+.texA .green { background:
+  linear-gradient(rgba(0,0,0,.22) 2px, transparent 2px) 0 0 / 72px 72px,
+  linear-gradient(90deg, rgba(0,0,0,.22) 2px, transparent 2px) 0 0 / 72px 72px,
+  linear-gradient(160deg, rgba(0,0,0,.0) 0 20%, rgba(0,25,10,.18) 60%),
+  radial-gradient(ellipse at 50% 50%, transparent 50%, rgba(0,25,10,.45) 100%); }
+.st-frame[data-mat="orange"] .texB i.orange, .st-frame[data-mat="green"] .texB i.green { background:
+  radial-gradient(circle at 12% 78%, rgba(0,0,0,.16) 0 34px, transparent 36px),
+  radial-gradient(circle at 86% 64%, rgba(0,0,0,.12) 0 52px, transparent 54px),
+  radial-gradient(circle at 74% 88%, rgba(0,0,0,.10) 0 22px, transparent 24px),
+  radial-gradient(circle at 24% 30%, rgba(0,0,0,.08) 0 18px, transparent 20px),
+  radial-gradient(ellipse at 50% 45%, transparent 40%, rgba(0,0,0,.5) 100%); }
+.st-frame[data-mat="orange"] .texB .bokeh, .st-frame[data-mat="green"] .texB .bokeh { background:
+  radial-gradient(circle at 18% 22%, rgba(0,0,0,.22) 0 40px, transparent 60px),
+  radial-gradient(circle at 82% 30%, rgba(0,0,0,.14) 0 30px, transparent 50px),
+  radial-gradient(circle at 70% 82%, rgba(0,0,0,.2) 0 50px, transparent 80px); }
+.st-frame[data-mat="orange"] { --b1: rgba(110,20,0,.45); --b2: rgba(60,10,0,.40); --b3: rgba(0,0,0,.20); }
+.st-frame[data-mat="green"] { --b1: rgba(0,50,25,.50); --b2: rgba(0,30,15,.45); --b3: rgba(0,0,0,.20); }
