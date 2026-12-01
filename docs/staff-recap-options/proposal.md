@@ -87,7 +87,7 @@ Each idea names its source. Struck ideas break a rule above.
 ## The change (for round 1 to judge)
 
 A once-a-year "Your season" recap per staff member:
-- **Build:** a one-off server script (run by hand in December, like the `scripts/*-index.mjs` jobs) reads the season once from the nightly backup file or Firestore and writes one `recap/{staffId}` document plus one `recap/kitchen` document. No phone-side scanning.
+- **Build:** a one-off server script (run by hand in December, like the `scripts/*-index.mjs` jobs) reads the season once from Firestore and writes one `recap/{staffId}` document plus one `recap/kitchen` document. No phone-side scanning.
 - **Show:** a card on Home (off the service pages) during December and January that opens the recap: about six short panels in the notebook style (cream paper, handwritten line words, the mascot), swipe or tap through. The head chef can preview everyone's from the admin panel and add one line per person.
 - **Share:** off by default; a later head chef decision.
 
@@ -95,7 +95,7 @@ A once-a-year "Your season" recap per staff member:
 
 ## Cost
 
-- Reads: one script run reads the season from last night's encrypted backup file (no extra Firestore reads) or about 6,000 to 12,000 reads once from Firestore. Each phone: 1 read when opened, `dayCache()` kept.
+- Reads: about 6,000 to 12,000 Firestore reads once, by the script. The nightly backup file holds only 45 days, so it cannot supply October to December (corrected after round 1, keeper). Each phone: 1 read when opened, `dayCache()` kept.
 - Writes: one doc per staff member (about 25) plus one, once.
 - Rules: a new `recap/{id}` match (own doc, head chef all), emulator checks, published before the client.
 - Files: one lazy page script and css (not in the saved shell), the script, tests for roles and the read budget.
