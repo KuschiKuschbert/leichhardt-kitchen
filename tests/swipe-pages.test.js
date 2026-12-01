@@ -213,5 +213,30 @@ async function gestureState(p) {
   await cards.locator('.tile').first().tap(); await L.settle(cards, 350);
   ok(await hash(cards) === cardHash, 'an ordinary tap still opens the recipe card');
   await cards.context().close();
+
+  // A tap on a main tab settles the page in from the side it comes from, 16 px (head chef, 1 Dec 2026, the flatness
+  // audit): the tab bar stays put; Back, and reduced motion, stay still
+  const tap = await L.open(b, '#/prep', { width: 390, touch: true, wait: 1400 });
+  // every frame for 400 ms: the page's left offset while it settles (the page element is replaced as it draws)
+  const settleOf = async (p, href) => {
+    await p.evaluate(() => { window.__lefts = []; const t0 = performance.now(), go = () => { const pg = document.querySelector('.page'); if (pg && pg.classList.contains('page-swipe-surface')) __lefts.push(parseFloat(getComputedStyle(pg).left) || 0); if (performance.now() - t0 < 400) requestAnimationFrame(go); }; requestAnimationFrame(go); });
+    await p.click('.tabbar a[href="' + href + '"]');
+    await L.waitFor(p, h => location.hash === h, href); await L.settle(p, 450);
+    return p.evaluate(() => { const pg = document.querySelector('.page'); const l = __lefts; return { moved: l.length, max: Math.max(0, ...l), min: Math.min(0, ...l), still: !pg.classList.contains('page-swipe-surface') && (parseFloat(getComputedStyle(pg).left) || 0) === 0 }; });
+  };
+  const bar = await tap.evaluate(() => JSON.stringify(document.querySelector('.tabbar').getBoundingClientRect()));
+  let sf = await settleOf(tap, '#/orders');
+  ok(sf.moved && sf.max > 0 && sf.max <= 16 && sf.min === 0 && sf.still, 'a tab tap to the right settles the page in from the right, 16 px at most, then rests (' + JSON.stringify(sf) + ')');
+  ok(await tap.evaluate(() => JSON.stringify(document.querySelector('.tabbar').getBoundingClientRect())) === bar, 'the tab bar stays put');
+  sf = await settleOf(tap, '#/prep');
+  ok(sf.moved && sf.min < 0 && sf.min >= -16 && sf.max === 0 && sf.still, 'a tap to the left comes from the left (' + JSON.stringify(sf) + ')');
+  await tap.evaluate(() => { window.__lefts = []; });
+  await tap.goBack(); await L.waitFor(tap, () => location.hash === '#/orders'); await L.settle(tap, 100);
+  ok(!(await tap.evaluate(() => document.querySelector('.page').classList.contains('page-swipe-surface'))), 'Back stays still');
+  await tap.emulateMedia({ reducedMotion: 'reduce' });
+  sf = await settleOf(tap, '#/waste');
+  ok(!sf.moved && sf.still, 'reduced motion stays still (' + JSON.stringify(sf) + ')');
+  ok(!tap.errors.length, 'tab taps: no browser errors ' + tap.errors.join('|'));
+  await tap.context().close();
   await b.close(); L.report(R);
 })().catch(e => { console.error(e); process.exit(1); });
