@@ -1674,6 +1674,42 @@ service cloud.firestore {
       allow create: if staff() && foolsOk(sid);
       allow update, delete: if false;
     }
+    // Your season (docs/staff-recap-options/brief.md). recap/<season>_<id> or _kitchen: the season script writes it
+    // (no phone); its person (_kitchen: any kitchen reader) and the admin read it until until. Missing reads as missing.
+    match /kitchens/KITCHEN_PIN/recap/{rid} {
+      function recapOpen() { return resource == null || (resource.data.until is timestamp && request.time < resource.data.until); }
+      function recapMine() { return rid.matches('[0-9]{4}_kitchen') || rid == rid.split('_')[0] + '_' + reader(); }
+      allow get: if isAdmin() || (kitchenRead() && rid.matches('[0-9]{4}_.+') && recapMine() && recapOpen());
+      allow list: if isAdmin();
+      allow write: if false;
+    }
+    // The head chef's line: recapNote/<season>_<id>, admin writes, its person reads until until. Apart from recap so a
+    // re-run of the script never touches it.
+    match /kitchens/KITCHEN_PIN/recapNote/{rid} {
+      function recapNoteOk() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['text', 'until', 'at', 'by']) && d.text is string && d.text.size() > 0 && d.text.size() <= 400
+          && d.until is timestamp && d.at is int && d.at > 0 && d.at <= request.time.toMillis() + 300000
+          && rid.matches('[0-9]{4}_[a-zA-Z0-9_-]{1,80}');
+      }
+      allow get: if isAdmin() || (kitchenRead() && rid == rid.split('_')[0] + '_' + reader()
+        && (resource == null || (resource.data.until is timestamp && request.time < resource.data.until)));
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && recapNoteOk();
+      allow delete: if isAdmin();
+    }
+    // Seen: recapSeen/<season>_<id>, written once by that person when their story opens (Skip counts). Own read, admin.
+    match /kitchens/KITCHEN_PIN/recapSeen/{sid} {
+      function recapSeenOk() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['season', 'at', 'by']) && d.season is string && d.season.matches('[0-9]{4}')
+          && d.at is int && d.at > 0 && d.at <= request.time.toMillis() + 300000 && sid == d.season + '_' + d.by;
+      }
+      allow get: if isAdmin() || (kitchenRead() && sid == sid.split('_')[0] + '_' + reader());
+      allow list: if isAdmin();
+      allow create: if staff() && recapSeenOk();
+      allow update, delete: if false;
+    }
     // Who has seen a shift ping: one small record per person, ping and day, written when they tap Got it.
     // The record id is the day, an underscore and the writer's id. Records are never changed or deleted.
     match /kitchens/KITCHEN_PIN/notes/{id}/seen/{sid} {
