@@ -5,7 +5,7 @@ Dated entries come first. At the start of a month, move the month before last in
 
 ## Rules make room, 2 December 2026
 
-Google refuses rules that compile to more than 256,000 bytes; `main` was at about 255,900, so no new rule fitted. `request.resource.data` and `resource.data` are now `nd()` and `od()` outside the function cancellation path (which sits at Firestore's per-request limit and stays spelled out): about 234,600, roughly 21,300 bytes of room. Who may read or write what is unchanged. `scripts/rules-size.mjs` with `scripts/RulesSize.java` measures Google's size locally; Click tests fail from 250,000.
+Google refuses rules that compile to more than 256,000 bytes; `main` was at about 255,900, so no new rule fitted. `request.resource.data` and `resource.data` are now `nd()` and `od()`, and text, number, time and changed-field checks are said once, outside the function cancellation path (which sits at Firestore's per-request limit and stays spelled out): about 225,700, roughly 30,200 bytes of room. Who may read or write what is unchanged. `scripts/rules-size.mjs` with `scripts/RulesSize.java` measures Google's size locally; Click tests fail from 250,000.
 
 Files: `firestore.rules`, `scripts/rules-size.mjs`, `scripts/RulesSize.java`, `.github/workflows/pr-tests.yml`, `docs/rules-publication.md`. Tests: the whole rules suite on the emulator, unchanged.
 
