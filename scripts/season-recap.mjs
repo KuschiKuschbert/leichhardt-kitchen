@@ -3,7 +3,7 @@
 // workflow, overnight: it reads every prep line from the book's first day (about 6,000 to 12,000 reads, once) and
 // shares the kitchen's 50,000 reads a day. Without --write it only counts and prints totals. It prints no names, no
 // staff ids and no booking details: the log of a public repository is public. It merges, so it never touches the head
-// chef's typed line on a record (note, noteAt), and it never touches recapSeen.
+// chef's typed line (note, noteAt) or the cook's seen stamp (seenAt) on a record.
 import { pathToFileURL } from 'node:url';
 
 export const SEASON = '2026';

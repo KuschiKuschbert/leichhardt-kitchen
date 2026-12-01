@@ -999,8 +999,8 @@ row('js/prep.js: an April Fools record in another person\'s name (never sent)', 
 row('js/prep.js: an April Fools record for another day (never sent)', { ok: [], asks: [],
   prep: (r, w) => put({ [`fools/2027-04-02_${w}`]: null }), run: (db, w, r) => W(r, [['set', `fools/2027-04-02_${w}`, { day: '2027-04-02', at: Date.now() }]]) });
 // Your season (1 Dec 2026, docs/staff-recap-options/brief.md): recap/<season>_<me> and _kitchen (the season script
-// writes them; the admin writes only the head chef's line on them), recapSeen/<season>_<me> (once, by me)
-const RC = w => `recap/2026_${w}`, RS = w => `recapSeen/2026_${w}`;
+// writes them; the admin writes only the head chef's line on them; I stamp seenAt on mine, once)
+const RC = w => `recap/2026_${w}`;
 const OTHER = w => w === 'ann' ? 'sam' : 'ann';
 const OPEN = () => Timestamp.fromMillis(NOW + 30 * DAY), SHUT = () => Timestamp.fromMillis(NOW - DAY);
 const recapRec = (w, until) => ({ season: '2026', by: 'season-script', until: until || OPEN(), mine: { name: 'Pickled red onion', n: 41 }, note: 'Thanks for every early start.', noteAt: NOW });
@@ -1026,19 +1026,16 @@ row('Your season: the numbers changed from a phone, even by the admin (refused)'
   prep: () => put({ [RC('bo')]: recapRec('bo') }), run: (db, w, r) => W(r, [['upd', RC('bo'), { mine: { name: 'Pickled red onion', n: 99 } }]]) });
 row('Your season: a cook writes their own line (refused)', { ok: GOOGLE, asks: [],
   prep: (r, w) => put({ [RC(w)]: recapRec(w) }), run: (db, w, r) => W(r, [['upd', RC(w), { note: 'I am great', noteAt: Date.now() }]]) });
-row('Your season: my story opened (recapSeen/<season>_<me>, once)', { ok: KPINS, asks: KPINS,
-  prep: (r, w) => put({ [RS(w)]: null }), run: (db, w, r) => W(r, [['set', RS(w), { season: '2026', at: Date.now() }]]) });
-row('Your season: have I seen it, from another device (my own recapSeen, from the server)', { ok: KPINS, asks: KPINS,
-  prep: (r, w) => put({ [RS(w)]: { season: '2026', at: NOW, by: w } }), run: (db, w) => getDocFromServer(D(db, RS(w))) });
-row('Your season: seen written again (never changed)', { ok: [], asks: [],
-  prep: (r, w) => put({ [RS(w)]: { season: '2026', at: NOW, by: w } }), run: (db, w, r) => W(r, [['set', RS(w), { season: '2026', at: Date.now() }]]) });
-row('Your season: seen in another person\'s name (refused)', { ok: [], asks: [],
-  prep: (r, w) => put({ [RS(OTHER(w))]: null }),
-  run: (db, w, r) => { const o = OTHER(w); return W(r, [['set', RS(o), { season: '2026', at: Date.now(), by: o }]]); } });
-row('Your season: another person\'s seen record (refused)', { ok: [], asks: [],
-  prep: (r, w) => put({ [RS(OTHER(w))]: { season: '2026', at: NOW, by: OTHER(w) } }), run: (db, w) => getDocFromServer(D(db, RS(OTHER(w)))) });
-row('Your season: seen taken back (never deleted)', { ok: [], asks: [],
-  prep: (r, w) => put({ [RS(w)]: { season: '2026', at: NOW, by: w } }), run: (db, w, r) => W(r, [['del', RS(w)]]) });
+row('Your season: my story opened (seenAt on my own recap, once)', { ok: KPINS, asks: KPINS,
+  prep: (r, w) => put({ [RC(w)]: recapRec(w) }), run: (db, w, r) => W(r, [['upd', RC(w), { seenAt: Date.now() }]]) });
+row('Your season: seen stamped again (never changed)', { ok: [], asks: [],
+  prep: (r, w) => put({ [RC(w)]: Object.assign(recapRec(w), { seenAt: NOW }) }), run: (db, w, r) => W(r, [['upd', RC(w), { seenAt: Date.now() }]]) });
+row('Your season: seen stamped on another person\'s recap (refused)', { ok: [], asks: [],
+  prep: (r, w) => put({ [RC(OTHER(w))]: recapRec(OTHER(w)) }), run: (db, w, r) => W(r, [['upd', RC(OTHER(w)), { seenAt: Date.now() }]]) });
+row('Your season: seen stamped with my numbers changed (refused)', { ok: [], asks: [],
+  prep: (r, w) => put({ [RC(w)]: recapRec(w) }), run: (db, w, r) => W(r, [['upd', RC(w), { seenAt: Date.now(), mine: { name: 'Pickled red onion', n: 99 } }]]) });
+row('Your season: seen stamped with my own line (refused)', { ok: [], asks: [],
+  prep: (r, w) => put({ [RC(w)]: recapRec(w) }), run: (db, w, r) => W(r, [['upd', RC(w), { seenAt: Date.now(), note: 'I am great' }]]) });
 // Screens the book runs on (added and removed 26 Nov 2026, docs/device-coverage.md): the Screens row is gone, so the
 // rules refuse screens/<device uid> to everyone, writes and the admin's list alike (stricter, published after the code)
 const SCR = r => `screens/${UID[r]}`;
