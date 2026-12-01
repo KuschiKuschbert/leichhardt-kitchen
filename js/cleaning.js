@@ -213,8 +213,9 @@
   /* The small line's class. A line that says how often may wrap, so its state is never cut off. The style repeats
      .cln-often from css/app.css on purpose: this page is lazy and can be newer than the saved stylesheet on a phone. */
   function metaAttrs(task) { return rhythm(task) ? 'class="nb-meta cln-often" style="white-space:normal;overflow:visible;text-overflow:clip"' : 'class="nb-meta"'; }
-  function packSection(task) { var id = task.plan && task.plan.template || ''; return id.indexOf('pd-hot-') === 0 ? 'Hot larder' : id.indexOf('pd-grill-') === 0 ? 'Grill' : id.indexOf('pd-pans-') === 0 ? 'Pans' : ''; }
-  var PACK_GROUPS = [['hot', 'Hot larder'], ['grill', 'Grill'], ['pans', 'Pans']];
+  function packSection(task) { var id = task.plan && task.plan.template || ''; return id.indexOf('pd-hot-') === 0 ? 'Hot larder' : id.indexOf('pd-grill-') === 0 ? 'Grill' : id.indexOf('pd-pans-') === 0 ? 'Pans' : id.indexOf('pd-fry-') === 0 ? 'Fryers, salads and dessert' : ''; }
+  // Fryers, salads and dessert has its own numbered Pack down since 1 Dec 2026 (head chef), tied by its sc-fry- jobs
+  var PACK_GROUPS = [['hot', 'Hot larder'], ['grill', 'Grill'], ['pans', 'Pans'], ['fry', 'Fryers, salads and dessert']];
   /* Which section the page opens on: the one this shared kitchen screen is set to (step 3, 26 Nov 2026), else the one this
      person is on today. own keeps the person's own section beside a screen's, for the words and the Pack down link. */
   function leadNow() {
@@ -266,7 +267,8 @@
       if (own) { list = list.concat(own.tasks.filter(function (task) { return !rhythm(task); })); own.tasks = own.tasks.filter(function (task) { return !!rhythm(task); }); if (!own.tasks.length) out.splice(out.indexOf(own), 1); }
       out.push({ name: name, pack: true, sec: sec, tasks: list });
     });
-    if (floors.length) out.push({ name: 'Floors after shelving', floors: true, tasks: floors });
+    // the floor job stays last; when a chef gives it a section, that station's Night close ends with it (1 Dec 2026)
+    if (floors.length) out.push({ name: 'Floors after shelving', floors: true, sec: floors[0].shared ? '' : floors[0].section || '', tasks: floors });
     return out;
   }
   function status(task, day) {
@@ -428,9 +430,11 @@
   }
   // Setup says which section each Pack down opens with for a cook on that section, and when one is not tied (packLinks())
   function packLinkLine() {
-    if (!M.tasks.some(function (task) { return task.until === OPEN && task.plan && /^sc-(hot|grill|pans)-/.test(task.plan.template || ''); })) return '';
+    if (!M.tasks.some(function (task) { return task.until === OPEN && task.plan && /^sc-(hot|grill|pans|fry)-/.test(task.plan.template || ''); })) return '';
     var links = packLinks(T.day()), sections = C.sections();
-    return '<p class="hint cln-pack-links">' + PACK_GROUPS.map(function (group) {
+    // the fourth list (1 Dec 2026) is named only where a chef has added its steps; the first three always are, as before
+    var named = PACK_GROUPS.filter(function (group) { return group[0] !== 'fry' || M.tasks.some(function (task) { return task.until === OPEN && packSection(task) === group[1]; }); });
+    return '<p class="hint cln-pack-links">' + named.map(function (group) {
       var section = sections.filter(function (item) { return item.id === links[group[1]]; })[0];
       return esc(group[1]) + ' pack down ' + (section ? 'opens with ' + esc(section.name) : 'is not tied to a section');
     }).join('. ') + '. A Pack down is tied to a section only while all of that group\'s loaded jobs are in that one section.</p>';
@@ -948,13 +952,15 @@
   function closeStatus(label) { return { checked: false, total: 0, done: 0, label: label }; }
   function closeLists(tasks, day, sectionId) {
     var dueGroups = groups(tasks.filter(function (task) { return due(task, day); }), day, tasks);
-    var lists = { pack: [], clean: [], unlinked: false };
+    var lists = { pack: [], clean: [], unlinked: false, numbered: false };
+    /* Every section packs down (head chef, 1 Dec 2026): its numbered steps and its own nightly jobs are Pack down, the
+       jobs that come round (weekly, monthly) are Cleaning. A station with no numbered list of its own still waits on an
+       unlinked one, as before: the book cannot tell whose list that is. */
     dueGroups.forEach(function (group) {
       if (group.pack && !group.sec) lists.unlinked = true;
-      if (group.sec === sectionId) {
-        var step = group.pack ? 'pack' : 'clean';
-        lists[step] = lists[step].concat(group.tasks);
-      }
+      if (group.sec !== sectionId) return;
+      if (group.pack) lists.numbered = true;
+      group.tasks.forEach(function (task) { lists[group.pack || !rhythm(task) ? 'pack' : 'clean'].push(task); });
     });
     return lists;
   }
@@ -988,7 +994,7 @@
     lists = lists || closeLists(tasks, day, sectionId);
     var at = T.at(day);
     var unset = tasks.some(function (task) { return task.from <= at && task.until > at; }) ? '' : 'No cleaning schedule set';
-    progress.pack = closeStep(lists.pack, day, records, unset || (!lists.pack.length && lists.unlinked ? 'Pack down needs a section link' : ''));
+    progress.pack = closeStep(lists.pack, day, records, unset || (!lists.numbered && lists.unlinked ? 'Pack down needs a section link' : ''));
     progress.clean = closeStep(lists.clean, day, records, unset);
     return progress;
   }
