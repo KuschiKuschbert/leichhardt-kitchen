@@ -8,6 +8,12 @@ The head chef found shift pings for everyone were missed (the gaming room snacks
 
 Files: `firestore.rules` (`pingScreen()` on `notes`, the `pingscreens` block), `js/prep.js` (the locked pings section: `lpWatch()`, `lpInner()`, `lpPaint()`, `lpRing()`, `lpTick()`, `lpSetOn()`, `lpOff()`, `lpLoadAll()`, `missedNotes()`, `missedHTML()`; `noteMarkSeen()` and `noteOffSet()` mark what was read here), `js/app.js` (`lockPingsRow()`, the panel under Kitchen sign in, `#hm-missed` on Home), `css/app.css` (`.lp-*`, `.hm-missed`), `tests/fake/firebase-firestore.js` (the new rule). Tests: `tests/locked-pings.test.js`, `tests/rules/locked-pings.test.mjs`, rows in `tests/rules/client-shapes.test.mjs`, three checks in `tests/rules/probe-checks.mjs`, names in `tests/design-patterns.test.js`.
 
+## Sales planning live, weekly sales line gone, 1 December 2026
+
+The head chef chose sales planning over the weekly suggestion: "Don't try it. Send it live. Everything else is just too loud." Planning loads with a report and reads its weeks only when a chef opens Sales links, an import or Plan order or prep. Every published week joins the history with its trading dates, read from the first file pick. The weekly line beside To order, the With sales chip and the Try sales planning switch are removed. [Sales planning](supplier-sales.md#sales-planning)
+
+Files: `js/suppliers.js` (`ensurePlanner()`, `needPlanning()`, `planningHTML()`, the save always sends the days; `salesRowHTML()`, `salesIds()` and the `sales` filter removed; `?v=37` in `js/app.js`), `js/supplier-planning.js` (`need()`, `refresh()`, the row shows for a linked item before the weeks are read; `?v=2`), `css/app.css` (the weekly line's rules removed). Tests: `tests/supplier-sales.test.js`, `tests/supplier-planning.test.js`, `tests/sales-recipe-handoff.test.js`, `tests/supplier-module-version.test.js`.
+
 ## README as an overview again, 1 December 2026
 
 `README.md` went from 178 KB to 25 KB: its original intro, a new What it does list (one line per part of the book, linking its note) and the sections other notes or code comments cite, unchanged. Everything else moved word for word: Good to know to `docs/good-to-know.md`, the rest to `docs/readme-history.md`, with only link paths changed. Checked: all 378 original lines are in the three files, and no link is broken. `CLAUDE.md`, How changes ship step 5: a feature's dated detail goes in its note and its entry here, not at the top of the README.
@@ -159,7 +165,7 @@ The existing cut-off and Last order sit in the wide supplier rail, with More on 
 
 ## Sales planning trial, 29 November 2026
 
-Chef-approved opt-in pilot using recent private reports, separate pre-cut item counts, section minimums, and the ordinary supplier draft and Prep Add sheet. [Workflow, read costs and verification](supplier-sales.md#try-sales-planning).
+Chef-approved opt-in pilot using recent private reports, separate pre-cut item counts, section minimums, and the ordinary supplier draft and Prep Add sheet. [Workflow, read costs and verification](supplier-sales.md#sales-planning).
 
 Files (lazy, supplier tools only): `js/supplier-planning.js` (the optional chef workspace; inputs stay in this person's supplier session), `js/sales-recipe-prep.js` (a chef confirms which reported dishes use a prepared item), `js/supplier-sales-core.js` (portion links and suggestions, no reads or writes; also loaded by `js/prep.js`), `js/supplier-sales-report.js` (reads product names and amounts from a sales file in the browser and keeps nothing else). Tests: `tests/supplier-planning.test.js`, `tests/sales-recipe-prep.test.js`, `tests/sales-recipe-handoff.test.js`, `tests/supplier-sales-core.test.js`, `tests/supplier-sales-report.test.js`, `tests/supplier-sales-history.test.js`.
 

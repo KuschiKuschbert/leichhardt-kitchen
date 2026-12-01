@@ -3,7 +3,7 @@ const L = require('./lib');
 const F = require('./supplier-fixtures');
 const { R, ok } = L.results();
 const supplierUrls = p => p.urls.filter(url => /\/js\/(suppliers|supplier-core|supplier-store)\.js(?:\?|$)/.test(url));
-const revision = (p, file) => supplierUrls(p).filter(url => new URL(url).pathname.endsWith('/js/' + file)).every(url => new URL(url).searchParams.get('v') === (file === 'suppliers.js' ? '36' : file === 'supplier-core.js' ? '8' : '10'));
+const revision = (p, file) => supplierUrls(p).filter(url => new URL(url).pathname.endsWith('/js/' + file)).every(url => new URL(url).searchParams.get('v') === (file === 'suppliers.js' ? '37' : file === 'supplier-core.js' ? '8' : '10'));
 const staleCore = () => { window.LK_SUP_CORE = { API: 3 }; window.LK_SUP_STORE = { API: 1 }; };
 
 async function openCutoffs(p) {
@@ -43,9 +43,10 @@ async function openCutoffs(p) {
     requested('supplier-sales-report.js', '2'), 'previous sales-capable modules are refreshed at the revised addresses');
   ok(await p.evaluate(() => window.LK_SUP_STORE.salesHistory === 1 && typeof window.LK_SUP_SALES_CORE.prepareHistory === 'function' &&
     window.LK_SUP_SALES_REPORT.planning === 1), 'the new capabilities are available after a mixed-version start');
-  ok(await draft.inputValue() === '4' && !p.urls.some(value => /\/js\/supplier-planning\.js/.test(value)) &&
-    !await p.evaluate(() => window.__fake.bill.some(read => read.path.includes('supplierSalesWeeks'))),
-    'opening an ordinary sales preview keeps a typed order and loads no trial module or history');
+  // Sales planning is live (head chef, 1 Dec 2026): an import opens it at its revised address and keeps the typed order.
+  await L.waitFor(p, () => window.LK_SUP_PLANNING && typeof window.LK_SUP_PLANNING.create === 'function');
+  ok(await draft.inputValue() === '4' && requested('supplier-planning.js', '2'),
+    'opening a sales preview keeps a typed order and loads sales planning at its revised address');
   ok(p.errors.length === 0, 'previous sales modules upgrade without page errors ' + p.errors.join(' | '));
   await p.context().close();
 

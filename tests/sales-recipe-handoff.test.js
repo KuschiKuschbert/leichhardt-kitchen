@@ -14,7 +14,6 @@ async function run(browser) {
   fixture[F.key(['config','main'])].kitSecs = [{id:'grill',name:'Grill',off:false}];
   const p = await L.open(browser,'#/suppliers/northside',{who:'bo',admin:true,extra:fixture});
   await p.click('[data-su="sales-links"]');
-  await p.click('[data-su="sales-trial"]');
   await p.click('[data-su="sales-plan-recipe"]');
   const field = name => '[data-recipe-field="' + name + '"]';
   const action = name => '[data-recipe-action="' + name + '"]';
@@ -38,7 +37,7 @@ async function run(browser) {
   assert.equal(await p.evaluate(() => window.__fake.writes.some(batch=>batch.some(w=>w.path.includes('/items/')))),false);
   assert.deepEqual(p.errors,[]);
   await p.context().close();
-  console.log('PASS sales trial: 12 flank steaks, 160 g ready, editable 800 g Cowboy Butter task for tomorrow; no automatic prep write');
+  console.log('PASS sales planning: 12 flank steaks, 160 g ready, editable 800 g Cowboy Butter task for tomorrow; no automatic prep write');
 }
 (async () => {
   const browser = await L.start();

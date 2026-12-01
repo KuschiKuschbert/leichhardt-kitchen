@@ -1,5 +1,7 @@
 # Sales suggestions beside To order
 
+**Replaced the same day.** On 1 December 2026 the head chef removed the weekly line and the With sales chip and made sales planning the book's sales view: "Don't try it. Send it live. Everything else is just too loud." [Sales planning](../supplier-sales.md#sales-planning). This brief is kept as history.
+
 1 December 2026. **The head chef chose A with the council's five repairs, and it is built.** The head chef asked: "for the sales report functionality, with those suggestions, can we have that in line with the to order items somehow? I believe it would improve the workflow by a lot." They confirmed it is Supplier order, and that they do the Sunday order on their phone. After a quick check and a first draft (A and B below, pull request 949), the head chef asked for the full council.
 
 This is role-based analysis by independent reviewers, not research with staff. Every reviewer was a fresh agent given the same evidence packet: the current contracts, the design references, Try to break it, Where it goes, screenshots and measurements. No reviewer was given the lead's opinion.

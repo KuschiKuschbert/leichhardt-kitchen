@@ -1,5 +1,7 @@
 # Sales suggestions in Supplier order
 
+**Since 1 December 2026 the order sheet shows sales planning only** (head chef: "Don't try it. Send it live. Everything else is just too loud."). The weekly line beside To order and the With sales chip described in the history below are removed. [Sales planning](#sales-planning)
+
 Chosen 22 November 2026 and built. Checked with made-up data. Leichhardt's rules were published first and passed the live Lock probe before the book changed.
 
 ## File uploads and personal reminders
@@ -23,7 +25,7 @@ Repeated product rows are added together. A negative row is shown for review: co
 
 ### Sales links
 
-The trial is on in the Leichhardt book, for confirmed protein links. Other venues use their own settings.
+Sales is on in the Leichhardt book. Other venues use their own settings.
 
 Open **Sales links** in the workspace. Link a report product to one or more active catalogue items (by their supplier and item IDs, which do not change). For each link, confirm:
 
@@ -34,21 +36,15 @@ Open **Sales links** in the workspace. Link a report product to one or more acti
 
 ### On the order sheet
 
-Each matched amount says it is a sales suggestion and which week it covers. Open it to see the sales, portions and conversions behind it.
+A linked item shows **Plan order or prep** after **On hand**. Nothing else on the sheet changes: no weekly line under **To order** and no **With sales** chip (both removed 1 December 2026). [Sales planning](#sales-planning) says how a plan works.
 
-- **Beside To order** (head chef, 1 December 2026, after the full council). The suggestion and **Use in draft** sit directly under the To order box, before **On hand**. On a phone they touch the box (34 px below it, was 85 px with On hand between). From 720 px they stay on the row's second line beside On hand. The closed line says the week and, in ink, "On hand not taken off." [Council, options and measurements](supplier-sales-inline-options/brief.md)
-- **With sales chip.** It sits after In this order, with the number of items. One tap lists only the items with a suggestion, so the chef walks down them and uses each one; All brings every item back. It shows only when it narrows the list: when the report gives this supplier some suggestions but not every item. While it is pressed it is scrolled into view on a phone. If it drops its filter (the report is read again, or gone), the whole list comes back. It reads, saves and fills nothing, and the Review bar and typed amounts stay in view. Tap All before Review: while it is on, below-par and staff-asked items are hidden.
-
-- The book adds up every confirmed part for an item, then rounds up once.
-- Countable units round to a whole unit. Metric amounts round to 0.001 of their order unit.
-- It is a weekly estimate. The chef decides how to split it across deliveries, and allows for stock, demand and functions.
-- **On hand** and the par suggestions keep their own controls.
-
-Publishing a report changes no **To order** field.
-
-- **Use in draft** puts one suggestion into an empty field and puts the cursor there.
-- When the field already has an amount, **Keep** and **Replace** show both amounts with their unit. The chef must choose.
+- The book adds up every confirmed part for an item, then rounds up once to the supplier's order unit, after taking off usable and incoming stock.
+- Publishing a report changes no **To order** field. **Use in draft** puts a planned amount into an empty field; with an amount already there, **Keep** and **Replace** show both and the chef chooses.
 - **Review order** and **Record order placed** work as before. The chef still places the order the supplier's usual way. Only Record order placed writes the history. [Supplier workspace](supplier-workspace.md#behaviour)
+
+### Before 1 December 2026
+
+The weekly suggestion sat beside **To order** with **Use in draft**, and a **With sales** chip listed only the suggested items. It was a whole week's sales with On hand not taken off. The council's study and measurements are kept below and in [the inline options brief](supplier-sales-inline-options/brief.md).
 
 ## Council and choice
 
@@ -105,9 +101,11 @@ Supplier order reads this document when requested. The private panel also checks
 
 Rollback: revert the client change to take the sales controls off. Keep the snapshot private, and keep the supplier catalogue, drafts and recorded orders working.
 
-## Try sales planning
+## Sales planning
 
-The head chef approved a trial on 29 November 2026. In **Chef hat → Supplier order**, open **Sales links** or the weekly import review and choose **Try sales planning**. Turn it on for each session in which a new week should join the planning history. A chef can include the existing approved weekly totals. Import the original dated export in the trial to add trading dates for that week.
+The head chef approved a trial on 29 November 2026 and made it the book's sales view on 1 December 2026, with no Try switch. Every published report joins the planning history. The import reads the trading dates from the first file pick when the export has them; otherwise the week is saved as weekly totals. **Include current weekly totals** in Sales links adds a report published before then. To add trading dates to such a week, import the same dated export again: it replaces that week's figures.
+
+**When it reads.** Opening Supplier order reads the one weekly document, as before, and loads the planner once a report is in. The planning weeks (one query, up to eight) are read only when a chef opens **Sales links**, an import or **Plan order or prep**, and again after a save or Refresh once they have been read.
 
 **Set up pre-cut items.** In Sales links, choose the purchased cut and size by its supplier catalogue item. For a dish using one pre-cut steak, confirm one piece per sale and the number of pieces in its order unit. Separate purchased sizes need distinct catalogue items. Multiple dishes can use the same purchased item. Confirm each link against the dish and current supplier pack. An existing weight-based link continues to mean weight until a chef changes it.
 
@@ -117,7 +115,7 @@ The head chef approved a trial on 29 November 2026. In **Chef hat → Supplier o
 
 **Make a recipe component.** In Sales links choose **Plan recipe prep**. Select each POS product, the actual dish and its fixed linked ingredient, then choose **Include dish**. The same prepared component can serve several dishes. The calculation uses their combined demand, the chosen section minimum and the amount still usable. It shows the recipe yield for reference. Dish selections in this form last for the current planner session. Check them again when the kitchen changes a recipe. Costing choices, alternatives and unclear portions require chef review.
 
-**How the estimate works.** The trial reads up to eight recent approved planning weeks. Dated rows must reconcile to the weekly report. A weekday estimate uses matching recorded trading days. If a necessary day has no evidence, enter expected demand for that service or period. A weekly total alone cannot establish tomorrow’s sales. Missing items across an entire week provide no observation. Figures describe sales while the product was available; a sell-out or function may warrant a chef adjustment. Wastage remains available through the existing log.
+**How the estimate works.** Planning reads up to eight recent approved planning weeks. Dated rows must reconcile to the weekly report. A weekday estimate uses matching recorded trading days. If a necessary day has no evidence, enter expected demand for that service or period. A weekly total alone cannot establish tomorrow’s sales. Missing items across an entire week provide no observation. Figures describe sales while the product was available; a sell-out or function may warrant a chef adjustment. Wastage remains available through the existing log.
 
 **Storage and recovery.** The ordinary weekly report and links keep their original format and access roles. Each enrolled week has a separate private document in `supplierSalesWeeks` keyed by starting date. Re-importing the same week replaces its figures. Changing totals without supplying a day breakdown clears its prior day figures. Old apps can continue publishing the original weekly document. A current app reconciles an observed older-client correction with the archive. If an old app corrects and then replaces a week again before any current app observes it, the archive retains its last verified copy.
 

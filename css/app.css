@@ -3722,18 +3722,10 @@ html[data-text="xlarge"] .dk-name { white-space: normal; }
 .su-sales-link-row > div { min-width: 0; flex: 1 1 12rem; }
 .su-sales-link-row p { margin: 0.2rem 0 0; }
 .su-sales-row { grid-column: 2 / -1; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 0.65rem; min-width: 0; }
-.su-sales-row [data-su="sales-calc"] { min-height: 44px; font-weight: 700; text-align: left; overflow-wrap: anywhere; }
-/* The suggestion's own line: Use stays level with the amount, right under To order, when the stock words wrap (1 Dec 2026) */
-.su-sales-sug { align-items: flex-start; flex-wrap: nowrap; }
-.su-sales-sug > [data-su="sales-calc"] { flex: 1 1 0; min-width: 0; }
-.su-sales-sug > [data-su="sales-use"] { flex: 0 0 auto; }
-.su-sales-sug:has(> .su-sales-explain, > .su-sales-replace) { flex-wrap: wrap; }
-.su-sales-week { display: block; font-size: 0.8125rem; font-weight: 400; color: var(--ink); }
 .su-sales-explain, .su-sales-replace { flex: 1 0 100%; min-width: 0; overflow-wrap: anywhere; margin: 0.2rem 0 0; }
 .su-sales-compact { display: none; }
 
-/* The sales suggestion comes before On hand in the row (1 Dec 2026): on a phone both are full width, one under the other, so the
-   suggestion touches To order. From 720 px On hand keeps the second line beside it, as before. */
+/* From 720 px On hand keeps the row's second line. The weekly sales line that sat above it went on 1 Dec 2026. */
 @media (min-width: 720px) { .su-row > .su-count { grid-row: 2; } }
 .su-sales-replace .btn { height: auto; white-space: normal; text-align: left; }
 @media (max-width: 719px) {

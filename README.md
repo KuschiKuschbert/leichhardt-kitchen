@@ -87,9 +87,7 @@ In **Order history**, select a matching date to see its details, copy its text o
 
 **File uploads** is in the Kitchen room of the Head chef and Sous chef panels. In Admin, open Venue → Overview → Files & roster uploads → File uploads. Choose **My sales reminder** for a personal day and time in Queensland. When the expected report is due, the chef Dashboard or Admin Inbox opens the sales task. Find also recognises upload, sales, catalogue and roster for the current role. [File uploads and personal reminders](docs/supplier-sales.md#file-uploads-and-personal-reminders)
 
-**Sunday sales suggestions** use one reviewed POS export and confirmed product links to show weekly amounts beside **To order**. The chef chooses what to put in the draft and places the order with the supplier. The suggestion sits directly under **To order** and says On hand is not taken off, and a **With sales** chip after In this order lists only the suggested items (1 December 2026, chosen after the full council). Final checks and live release are pending. [Sales suggestions and the chosen design](docs/supplier-sales.md)
-
-**Try sales planning** in Sales links or the import review to keep a private weekly sales history. Plan each pre-cut size in its own supplier row and review the suggested top-up for tomorrow in the usual Prep form. [Trial workflow and calculations](docs/supplier-sales.md#try-sales-planning)
+**Sales planning** (live for every chef since 1 December 2026) uses one reviewed POS export and confirmed product links. Each published week, with its trading dates, joins a private sales history. A linked item shows **Plan order or prep** after On hand: it takes off usable and incoming stock for the days you cover and puts the amount in your draft, or the shortfall for tomorrow into the usual Prep form. Plan each pre-cut size as its own supplier item. The weekly line beside **To order**, the **With sales** chip and the **Try sales planning** switch are gone. [Sales planning](docs/supplier-sales.md#sales-planning)
 
 ## The first screen on a phone (20 Oct 2026)
 
