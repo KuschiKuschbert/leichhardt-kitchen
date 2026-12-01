@@ -33,6 +33,10 @@ service cloud.firestore {
     // A write that leaves the platform owner's profile as it was, or the platform owner writing himself.
     function platformSafe() { return platformPerson() == '' || platformAdmin(); }
     // Kitchen data needs a live personal session. Anonymous Firebase auth alone is not a staff login.
+    // The data a write would leave (nd) and the data stored now (od). Said once here, because Google limits the
+    // compiled size of the rules and each spelled-out request.resource.data costs about 17 bytes of it (2 Dec 2026).
+    function nd() { return request.resource.data; }
+    function od() { return resource.data; }
     function functionOnly(id) { return id in cfg().get('fnOnlyIds', []); }
     function kitchenRead() { return isAdmin() || (sessOk(reader()) && !functionOnly(reader())); }
     function functionRead() { return isAdmin() || sessOk(reader()); }
@@ -41,41 +45,41 @@ service cloud.firestore {
         let c = getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/config/main).data;
         return ownerIdentity() && ((!exists(/databases/$(database)/documents/kitchens/KITCHEN_PIN/config/main) && ownerFresh())
             || cfg().get('headId', '') == '' || (resource == null && ownerFresh())) && c.get('headId', '') != ''
-          && request.resource.data.keys().hasOnly(['people', 'staffIds', 'sousIds', 'headId', 'fnIds', 'fnOnlyIds', 'by'])
-          && request.resource.data.people == c.people && request.resource.data.staffIds == c.staffIds
-          && request.resource.data.sousIds == c.get('sousIds', []) && request.resource.data.headId == c.headId
-          && request.resource.data.fnIds == c.get('fnIds', []) && request.resource.data.fnOnlyIds == c.get('fnOnlyIds', []);
+          && nd().keys().hasOnly(['people', 'staffIds', 'sousIds', 'headId', 'fnIds', 'fnOnlyIds', 'by'])
+          && nd().people == c.people && nd().staffIds == c.staffIds
+          && nd().sousIds == c.get('sousIds', []) && nd().headId == c.headId
+          && nd().fnIds == c.get('fnIds', []) && nd().fnOnlyIds == c.get('fnOnlyIds', []);
       }
       // Minimal names and permission ids for the PIN screen, never kitchen settings or operational data.
       allow get: if request.auth != null;
       allow list: if false;
-      allow write: if (isAdmin() && (platformSafe() || (platformPerson() in request.resource.data.get('staffIds', []))
+      allow write: if (isAdmin() && (platformSafe() || (platformPerson() in nd().get('staffIds', []))
           == (platformPerson() in getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/config/main).data.get('staffIds', []))))
         || ownerRosterBootstrap() || (staff() && sousBy()
-        && request.resource.data.keys().hasOnly(['people', 'staffIds', 'sousIds', 'headId', 'fnIds', 'fnOnlyIds', 'by'])
-        && request.resource.data.people == getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/config/main).data.people
-        && request.resource.data.staffIds == getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/config/main).data.staffIds
-        && request.resource.data.sousIds == cfg().get('sousIds', []) && request.resource.data.headId == cfg().get('headId', '')
-        && request.resource.data.fnIds == cfg().get('fnIds', []) && request.resource.data.fnOnlyIds == cfg().get('fnOnlyIds', []));
+        && nd().keys().hasOnly(['people', 'staffIds', 'sousIds', 'headId', 'fnIds', 'fnOnlyIds', 'by'])
+        && nd().people == getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/config/main).data.people
+        && nd().staffIds == getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/config/main).data.staffIds
+        && nd().sousIds == cfg().get('sousIds', []) && nd().headId == cfg().get('headId', '')
+        && nd().fnIds == cfg().get('fnIds', []) && nd().fnOnlyIds == cfg().get('fnOnlyIds', []));
     }
     // Current recipe assets have a fixed public address, so new recipes also work without knowing the kitchen PIN.
     match /publicBook/{id} {
       allow get: if id in ['index', 'matches'];
       allow list: if false;
       allow create, update: if bookBy() && id in ['index', 'matches']
-        && request.resource.data == getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/book/$(id)).data;
+        && nd() == getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/book/$(id)).data;
       allow delete: if false;
     }
     match /publicRecipes/{id} {
       allow read: if true;
       allow create, update: if bookBy()
-        && request.resource.data == getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/recipes/$(id)).data;
+        && nd() == getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/recipes/$(id)).data;
       allow delete: if false;
     }
     match /publicDrawings/{id} {
       allow read: if true;
       allow create, update: if bookBy()
-        && request.resource.data == getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/drawings/$(id)).data;
+        && nd() == getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/drawings/$(id)).data;
       allow delete: if false;
     }
     // Admin history queries existing dated lines by their full document paths. Collection-group queries need a
@@ -135,10 +139,10 @@ service cloud.firestore {
       return getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/config/main).data.get('headId', '');
     }
     // a write: the writer (by) has a session on this phone
-    function session() { return request.resource.data.by is string && sessOk(request.resource.data.by); }
+    function session() { return nd().by is string && sessOk(nd().by); }
     // a read (22 Oct 2026, review S9): who this phone reads as, '' with no session. Use it with sessOk(reader()).
     function reader() { return request.auth != null && exists(sessDoc()) ? get(sessDoc()).data.by : ''; }
-    function staff() { return session() && !functionOnly(request.resource.data.by); }
+    function staff() { return session() && !functionOnly(nd().by); }
     // Someone taken off the list (Stopped working here) cannot write any more, even with their old PIN. staffIds is the
     // people on the list (config/main); a book that never had one keeps working as before.
     function onList(id) { return !('staffIds' in cfg()) || id in cfg().staffIds; }
@@ -149,10 +153,10 @@ service cloud.firestore {
     function lead() { return isAdmin() || (staff() && sousBy()); }
     // The fields a write may set: all of them on a new record, only the changed ones on an old one (so an older
     // record with a field the book no longer writes can still be updated).
-    function onlyKeys(list) { return (resource == null ? request.resource.data.keys() : request.resource.data.diff(resource.data).affectedKeys()).hasOnly(list); }
+    function onlyKeys(list) { return (resource == null ? nd().keys() : nd().diff(od()).affectedKeys()).hasOnly(list); }
     // A ticked prep line stays ticked. Only the head chef, a sous chef, or the person who ticked it
     // (within 2 minutes, for a mis-tap) may undo it. A tick time cannot be re-stamped by anyone else.
-    function sousBy() { return request.resource.data.by in cfg().get('sousIds', []); }
+    function sousBy() { return nd().by in cfg().get('sousIds', []); }
 
     // Shared words travel on the existing config listener. Private spelling history never travels to staff phones.
     // A copied state may be created by admin during a PIN move. Later edits need a fresh matching history event.
@@ -172,8 +176,8 @@ service cloud.firestore {
       // of those fields passes at once, so a long admin write stays inside the rules' expression budget.
       function platformKept() {
         let p = platformPerson();
-        let d = request.resource.data;
-        let o = resource.data;
+        let d = nd();
+        let o = od();
         return p == '' || !d.diff(o).affectedKeys().hasAny(['staffIds', 'sousIds', 'pingIds', 'fnIds', 'fnOnlyIds', 'addIds', 'tickIds', 'delIds', 'headId', 'pinOpen'])
           || platformAdmin() || ((p in d.get('staffIds', [])) == (p in o.get('staffIds', []))
           && (p in d.get('sousIds', [])) == (p in o.get('sousIds', [])) && (p in d.get('pingIds', [])) == (p in o.get('pingIds', []))
@@ -183,9 +187,9 @@ service cloud.firestore {
           && d.get('pinOpen', {}).get(p, 0) == o.get('pinOpen', {}).get(p, 0));
       }
       function ownerBootstrap() {
-        let d = request.resource.data;
-        return ownerIdentity() && resource.data.get('headId', '') == ''
-          && d.diff(resource.data).affectedKeys().hasOnly(['people', 'headId', 'staffIds', 'sousIds', 'pingIds', 'fnIds', 'fnOnlyIds', 'addIds', 'tickIds', 'delIds', 'pinOpen', 'updated', 'updatedBy', 'by'])
+        let d = nd();
+        return ownerIdentity() && od().get('headId', '') == ''
+          && d.diff(od()).affectedKeys().hasOnly(['people', 'headId', 'staffIds', 'sousIds', 'pingIds', 'fnIds', 'fnOnlyIds', 'addIds', 'tickIds', 'delIds', 'pinOpen', 'updated', 'updatedBy', 'by'])
           && d.people is list && d.people.size() <= 80
           && d.staffIds is list && d.staffIds.size() <= 80 && d.sousIds is list && d.sousIds.size() <= 80
           && d.get('headId', '') is string && d.headId.size() > 0 && d.headId.size() <= 80
@@ -198,12 +202,12 @@ service cloud.firestore {
           && d.get('delIds', []) is list && d.get('delIds', []).size() <= 80;
       }
       function capabilitiesKept() {
-        return capabilityLists(request.resource.data)
-          && (!resource.data.keys().hasAny(['addIds', 'tickIds', 'delIds'])
-            || request.resource.data.keys().hasAll(['addIds', 'tickIds', 'delIds']));
+        return capabilityLists(nd())
+          && (!od().keys().hasAny(['addIds', 'tickIds', 'delIds'])
+            || nd().keys().hasAll(['addIds', 'tickIds', 'delIds']));
       }
       function ownerInitialConfig() {
-        let d = request.resource.data;
+        let d = nd();
         return ownerFresh() && resource == null
           && d.get('people', []) is list && d.get('people', []).size() <= 80
           && d.get('staffIds', []) is list && d.get('staffIds', []).size() <= 80
@@ -212,21 +216,21 @@ service cloud.firestore {
           && d.headId in d.staffIds && d.headId in d.sousIds && !(d.headId in d.get('fnOnlyIds', []));
       }
       function ownerHeadRecovery() {
-        let head = resource.data.get('headId', '');
-        let d = request.resource.data;
+        let head = od().get('headId', '');
+        let d = nd();
         return ownerFresh() && head != '' && head != platformPerson()
-          && d.diff(resource.data).affectedKeys().hasOnly(['pinOpen', 'updated', 'updatedBy', 'by'])
+          && d.diff(od()).affectedKeys().hasOnly(['pinOpen', 'updated', 'updatedBy', 'by'])
           && d.get('pinOpen', {}) is map && d.pinOpen.size() <= 80
-          && d.pinOpen.diff(resource.data.get('pinOpen', {})).affectedKeys().hasOnly([head])
+          && d.pinOpen.diff(od().get('pinOpen', {})).affectedKeys().hasOnly([head])
           && d.pinOpen.get(head, 0) is number && d.pinOpen.get(head, 0) > request.time.toMillis()
           && d.pinOpen.get(head, 0) <= request.time.toMillis() + 1800000;
       }
       // A sous chef's save keeps the head chef, every sous chef and every function manager on staffIds, so nobody can
       // stop the other chefs' PINs from working (22 Oct 2026). Only the head chef's Google account takes a chef off.
       function keepsChefs() {
-        return request.resource.data.get('staffIds', []).hasAll(resource.data.get('sousIds', []))
-          && request.resource.data.get('staffIds', []).hasAll(resource.data.get('fnIds', []))
-          && (resource.data.get('headId', '') == '' || resource.data.get('headId', '') in request.resource.data.get('staffIds', []));
+        return nd().get('staffIds', []).hasAll(od().get('sousIds', []))
+          && nd().get('staffIds', []).hasAll(od().get('fnIds', []))
+          && (od().get('headId', '') == '' || od().get('headId', '') in nd().get('staffIds', []));
       }
       function proofState(d) {
         return d.get('proofWords', []) is list && d.get('proofWords', []).size() <= 200
@@ -234,45 +238,45 @@ service cloud.firestore {
           && (d.get('proofEvent', '') == '' || proofId(d.proofEvent));
       }
       function proofConfigChange() {
-        let d = request.resource.data;
-        let old = resource.data.get('proofWords', []);
+        let d = nd();
+        let old = od().get('proofWords', []);
         let eventPath = /databases/$(database)/documents/kitchens/KITCHEN_PIN/proofHistory/$(d.proofEvent);
         let e = getAfter(eventPath).data;
         return proofState(d) && proofId(d.proofEvent) && !exists(eventPath)
-          && d.proofV == resource.data.get('proofV', 0) + 1
-          && d.diff(resource.data).affectedKeys().hasOnly(['proofWords', 'proofV', 'proofEvent', 'by'])
+          && d.proofV == od().get('proofV', 0) + 1
+          && d.diff(od()).affectedKeys().hasOnly(['proofWords', 'proofV', 'proofEvent', 'by'])
           && proofWordValue(e) && e.v == d.proofV && e.by == d.by
           && ((e.action == 'keep' && !(e.word in old) && d.proofWords == old.concat([e.word]))
             || (e.action == 'release' && e.word in old && d.proofWords == old.removeAll([e.word])));
       }
       function proofConfigKept() {
-        return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['proofWords', 'proofV', 'proofEvent'])
+        return !nd().diff(od()).affectedKeys().hasAny(['proofWords', 'proofV', 'proofEvent'])
           || proofConfigChange();
       }
       function nightCloseConfigOk() {
-        let time = request.resource.data.get('nightCloseTime', '');
-        let shift = request.resource.data.get('shiftAt', 960);
+        let time = nd().get('nightCloseTime', '');
+        let shift = nd().get('shiftAt', 960);
         // the shift change for shared screens (1 Dec 2026): 10:00 to 22:00 in half hours, minutes after midnight
-        return request.resource.data.get('nightCloseEnabled', true) is bool
+        return nd().get('nightCloseEnabled', true) is bool
           && time is string && (time == '' || time.matches('([01][0-9]|2[0-3]):[0-5][0-9]'))
           && shift is int && shift >= 600 && shift <= 1320 && shift % 30 == 0;
       }
-      allow get: if kitchenRead() || (ownerIdentity() && resource.data.get('headId', '') == '');
+      allow get: if kitchenRead() || (ownerIdentity() && od().get('headId', '') == '');
       allow list: if kitchenRead();
-      allow create: if (isAdmin() || ownerInitialConfig()) && proofState(request.resource.data) && capabilityLists(request.resource.data) && nightCloseConfigOk();
+      allow create: if (isAdmin() || ownerInitialConfig()) && proofState(nd()) && capabilityLists(nd()) && nightCloseConfigOk();
       // A sous chef (own PIN, no Google sign-in) may only change the people list and staffIds (who may set a PIN),
       // and only if listed in sousIds. sousIds and pingIds can only be changed by the head chef: the admin panel
       // shows the head chef any role or Pings tick a sous chef changed in the people list before it takes effect.
       allow update: if (ownerBootstrap() && platformKept()) || ownerHeadRecovery()
         || (isAdmin() && proofConfigKept() && capabilitiesKept() && platformKept() && nightCloseConfigOk()
           // An older full settings save must not silently cancel a pause.
-          && (resource.data.get('nightCloseEnabled', true) == true || 'nightCloseEnabled' in request.resource.data)) || (staff()
-        && request.resource.data.by in resource.data.get('sousIds', [])
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['people', 'staffIds', 'pinOpen', 'updated', 'updatedBy', 'by'])
-        && request.resource.data.people is list && request.resource.data.people.size() <= 80
-        && request.resource.data.get('staffIds', []) is list && request.resource.data.get('staffIds', []).size() <= 80
+          && (od().get('nightCloseEnabled', true) == true || 'nightCloseEnabled' in nd())) || (staff()
+        && nd().by in od().get('sousIds', [])
+        && nd().diff(od()).affectedKeys().hasOnly(['people', 'staffIds', 'pinOpen', 'updated', 'updatedBy', 'by'])
+        && nd().people is list && nd().people.size() <= 80
+        && nd().get('staffIds', []) is list && nd().get('staffIds', []).size() <= 80
         && keepsChefs()
-        && request.resource.data.get('pinOpen', {}) is map && request.resource.data.get('pinOpen', {}).size() <= 80
+        && nd().get('pinOpen', {}) is map && nd().get('pinOpen', {}).size() <= 80
         && platformKept())
         // the head chef or a sous chef changed a line on a past day: they stamp pastEdit (p prep, o orders) with the time,
         // so the other phones read their saved past days again (22 Oct 2026). Or they saved a shift ping for today (n), so
@@ -286,27 +290,27 @@ service cloud.firestore {
         // 2026 (wDays, wPrev, wFor), so the nightly analysis and backup read just those days again.
         // t (7 Nov 2026): today's team was saved, so the other phones read
         // team/<day> again (docs/todays-team-options/brief.md).
-        || (staff() && request.resource.data.by in resource.data.get('sousIds', [])
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pastEdit', 'by'])
-          && request.resource.data.pastEdit is map
-          && request.resource.data.pastEdit.keys().hasOnly(['p', 'o', 'n', 'x', 'w', 't', 'pDays', 'pPrev', 'pFor', 'oDays', 'oPrev', 'oFor', 'wDays', 'wPrev', 'wFor'])
-          && request.resource.data.pastEdit.get('t', 0) is number
-          && request.resource.data.pastEdit.get('p', 0) is number && request.resource.data.pastEdit.get('o', 0) is number
-          && request.resource.data.pastEdit.get('n', 0) is number && request.resource.data.pastEdit.get('x', 0) is number
-          && request.resource.data.pastEdit.get('w', 0) is number
-          && request.resource.data.pastEdit.get('pPrev', 0) is number && request.resource.data.pastEdit.get('pFor', 0) is number
-          && request.resource.data.pastEdit.get('oPrev', 0) is number && request.resource.data.pastEdit.get('oFor', 0) is number
-          && request.resource.data.pastEdit.get('wPrev', 0) is number && request.resource.data.pastEdit.get('wFor', 0) is number
-          && request.resource.data.pastEdit.get('pDays', []) is list && request.resource.data.pastEdit.get('pDays', []).size() <= 10
-          && request.resource.data.pastEdit.get('oDays', []) is list && request.resource.data.pastEdit.get('oDays', []).size() <= 10
-          && request.resource.data.pastEdit.get('wDays', []) is list && request.resource.data.pastEdit.get('wDays', []).size() <= 10)
+        || (staff() && nd().by in od().get('sousIds', [])
+          && nd().diff(od()).affectedKeys().hasOnly(['pastEdit', 'by'])
+          && nd().pastEdit is map
+          && nd().pastEdit.keys().hasOnly(['p', 'o', 'n', 'x', 'w', 't', 'pDays', 'pPrev', 'pFor', 'oDays', 'oPrev', 'oFor', 'wDays', 'wPrev', 'wFor'])
+          && nd().pastEdit.get('t', 0) is number
+          && nd().pastEdit.get('p', 0) is number && nd().pastEdit.get('o', 0) is number
+          && nd().pastEdit.get('n', 0) is number && nd().pastEdit.get('x', 0) is number
+          && nd().pastEdit.get('w', 0) is number
+          && nd().pastEdit.get('pPrev', 0) is number && nd().pastEdit.get('pFor', 0) is number
+          && nd().pastEdit.get('oPrev', 0) is number && nd().pastEdit.get('oFor', 0) is number
+          && nd().pastEdit.get('wPrev', 0) is number && nd().pastEdit.get('wFor', 0) is number
+          && nd().pastEdit.get('pDays', []) is list && nd().pastEdit.get('pDays', []).size() <= 10
+          && nd().pastEdit.get('oDays', []) is list && nd().pastEdit.get('oDays', []).size() <= 10
+          && nd().pastEdit.get('wDays', []) is list && nd().pastEdit.get('wDays', []).size() <= 10)
         // A returned past loan invalidates the head chef's saved transfer history.
         || (staff() && onlyKeys(['pastEdit', 'by'])
-          && request.resource.data.pastEdit is map
-          && request.resource.data.pastEdit.diff(resource.data.get('pastEdit', {})).affectedKeys().hasOnly(['x'])
-          && request.resource.data.pastEdit.x is number
-          && request.resource.data.pastEdit.x >= request.time.toMillis() - 300000
-          && request.resource.data.pastEdit.x <= request.time.toMillis() + 60000);
+          && nd().pastEdit is map
+          && nd().pastEdit.diff(od().get('pastEdit', {})).affectedKeys().hasOnly(['x'])
+          && nd().pastEdit.x is number
+          && nd().pastEdit.x >= request.time.toMillis() - 300000
+          && nd().pastEdit.x <= request.time.toMillis() + 60000);
       allow delete: if isAdmin() && platformSafe();
     }
     match /kitchens/KITCHEN_PIN/config/admins {
@@ -326,9 +330,9 @@ service cloud.firestore {
     match /kitchens/KITCHEN_PIN/config/rosterLinks {
       allow get, delete: if isAdmin();
       allow list: if false;
-      allow create, update: if isAdmin() && request.resource.data.keys().hasOnly(['links', 'upd', 'by'])
-        && request.resource.data.links is list && request.resource.data.links.size() <= 80
-        && request.resource.data.upd is number && request.resource.data.by is string && request.resource.data.by.size() <= 80;
+      allow create, update: if isAdmin() && nd().keys().hasOnly(['links', 'upd', 'by'])
+        && nd().links is list && nd().links.size() <= 80
+        && nd().upd is number && nd().by is string && nd().by.size() <= 80;
     }
     match /kitchens/KITCHEN_PIN/adminDevices/{uid} {
       // The primary device can inspect or discard only its own grant. A remembered Google identity may issue a
@@ -339,26 +343,26 @@ service cloud.firestore {
         let s = get(/databases/$(database)/documents/kitchens/KITCHEN_PIN/sessions/$(uid)).data;
         return id != '' && s.by == id && onList(id) && exists(setDoc(id))
           && s.pinAt == get(setDoc(id)).data.at && s.exp > request.time.toMillis()
-          && matchingAdminGrant(request.resource.data, s);
+          && matchingAdminGrant(nd(), s);
       }
       allow get: if ownerIdentity() || platformIdentity() || (request.auth != null && request.auth.uid == uid);
       allow list: if false;
       allow create, update: if (ownerIdentity() || platformIdentity())
-        && request.resource.data.keys().hasOnly(['by', 'pinAt', 'issuedAt', 'exp', 'googleUid', 'at', 'v'])
-        && request.resource.data.keys().hasAll(['by', 'pinAt', 'issuedAt', 'exp', 'googleUid', 'at', 'v'])
-        && request.resource.data.googleUid == request.auth.uid && request.resource.data.at == request.time
-        && request.resource.data.issuedAt <= request.time
+        && nd().keys().hasOnly(['by', 'pinAt', 'issuedAt', 'exp', 'googleUid', 'at', 'v'])
+        && nd().keys().hasAll(['by', 'pinAt', 'issuedAt', 'exp', 'googleUid', 'at', 'v'])
+        && nd().googleUid == request.auth.uid && nd().at == request.time
+        && nd().issuedAt <= request.time
         && exists(/databases/$(database)/documents/kitchens/KITCHEN_PIN/sessions/$(uid))
         && dailySession(get(/databases/$(database)/documents/kitchens/KITCHEN_PIN/sessions/$(uid)).data)
         && ((ownerIdentity() && grantFor(uid, cfg().get('headId', ''))) || (platformIdentity() && grantFor(uid, platformPerson())));
       // The venue owner cannot take away the platform owner's grant; at Leichhardt they are one person.
       allow delete: if platformIdentity() || (request.auth != null && request.auth.uid == uid)
-        || (ownerIdentity() && (platformPerson() == '' || resource == null || resource.data.get('by', '') != platformPerson()));
+        || (ownerIdentity() && (platformPerson() == '' || resource == null || od().get('by', '') != platformPerson()));
     }
     function lineOk(max) {
-      return request.resource.data.text is string && request.resource.data.text.size() <= max
-        && request.resource.data.get('qty', '') is string && request.resource.data.get('qty', '').size() <= 40
-        && request.resource.data.get('station', '') is string && request.resource.data.get('station', '').size() <= 40;
+      return nd().text is string && nd().text.size() <= max
+        && nd().get('qty', '') is string && nd().get('qty', '').size() <= 40
+        && nd().get('station', '') is string && nd().get('station', '').size() <= 40;
     }
     // Who writes a line, and when (22 Oct 2026). A new line is written as its writer (addedById is the writer, or ''
     // for a rolled copy). A tick is the ticker's own (doneById). Staff write yesterday's, today's and tomorrow's lists;
@@ -370,12 +374,12 @@ service cloud.firestore {
         && request.time < timestamp.date(int(day.split('-')[0]), int(day.split('-')[1]), int(day.split('-')[2])) + duration.value(2295, 'm');
     }
     function lineWho(day, admin) {
-      return admin || ((nearDay(day) || chefId(request.resource.data.by) || request.resource.data.by in cfg().get('fnIds', [])) && request.resource.data.size() <= 60
-        && (resource != null || request.resource.data.get('addedById', '') in ['', request.resource.data.by])
-        && (request.resource.data.get('done', false) != true || resource.data.get('done', false) == true || request.resource.data.get('doneById', '') == request.resource.data.by));
+      return admin || ((nearDay(day) || chefId(nd().by) || nd().by in cfg().get('fnIds', [])) && nd().size() <= 60
+        && (resource != null || nd().get('addedById', '') in ['', nd().by])
+        && (nd().get('done', false) != true || od().get('done', false) == true || nd().get('doneById', '') == nd().by));
     }
     function effectBody(body) {
-      let d = request.resource.data;
+      let d = nd();
       return body is map && d.diff(body).unchangedKeys().hasAll(body.keys());
     }
     function effectDay(day, at) {
@@ -387,13 +391,13 @@ service cloud.firestore {
       let cancel = next.status == 'cancelled';
       let od = cancel ? was.get('od', '') : next.get('od', '');
       return od != '' && (day == od && key == 'fn-' + id && notPastEffectDay(day)
-          && request.resource.data.deleted == cancel && effectBody(effects.order)
+          && nd().deleted == cancel && effectBody(effects.order)
         || was.date >= day && (
           key == 'fn-' + id + '-x' + suffix
-            && (cancel ? od < day && isToday(day) && request.resource.data.deleted == false && effectBody(effects.cancel)
-              : od <= day && !notPastEffectDay(od) && effectDay(day, was.canAt) && request.resource.data.deleted == true && effectBody(effects.restore))
+            && (cancel ? od < day && isToday(day) && nd().deleted == false && effectBody(effects.cancel)
+              : od <= day && !notPastEffectDay(od) && effectDay(day, was.canAt) && nd().deleted == true && effectBody(effects.restore))
           || !cancel && od < day && isToday(day) && key == 'fn-' + id + '-r' + suffix
-            && request.resource.data.deleted == false && effectBody(effects.restore)));
+            && nd().deleted == false && effectBody(effects.restore)));
     }
     // A date comparison with the same Queensland clock as the client, without a new document read.
     function notPastEffectDay(day) {
@@ -401,7 +405,7 @@ service cloud.firestore {
     }
     function statusFunctionLine(day, key, prep, id, was, next) {
       let effects = was.get('effects', {});
-      let d = request.resource.data;
+      let d = nd();
       return was.status != next.status && effects is map
         && (prep ? day == was.date && key in effects.prep && effectBody(effects.prep[key])
             && d.deleted == (next.status == 'cancelled')
@@ -412,14 +416,14 @@ service cloud.firestore {
             && onlyKeys((prep ? ['text', 'qty', 'station', 'recipe', 'fn', 'dupOk'] : ['text', 'qty', 'recipes', 'fn', 'dupOk']).concat(['deleted', 'addedBy', 'addedById', 'addedAt', 'by'])));
     }
     function functionLine(day, key, prep) {
-      let id = request.resource.data.get('fn', '');
+      let id = nd().get('fn', '');
       let next = getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/functions/$(id)).data;
       let old = get(/databases/$(database)/documents/kitchens/KITCHEN_PIN/functions/$(id));
-      let manager = request.resource.data.by in cfg().get('fnIds', []);
-      return (manager || chefId(request.resource.data.by)) && session()
+      let manager = nd().by in cfg().get('fnIds', []);
+      return (manager || chefId(nd().by)) && session()
         && id != '' && key.matches('fn-' + id + '.*')
-        && (resource == null || resource.data.get('fn', '') == id)
-        && next.by == request.resource.data.by && next.v == (!exists(/databases/$(database)/documents/kitchens/KITCHEN_PIN/functions/$(id)) ? 1 : old.data.v + 1)
+        && (resource == null || od().get('fn', '') == id)
+        && next.by == nd().by && next.v == (!exists(/databases/$(database)/documents/kitchens/KITCHEN_PIN/functions/$(id)) ? 1 : old.data.v + 1)
         && (manager ? onlyKeys(['text', 'qty', 'station', 'recipe', 'recipes', 'fn', 'dupOk', 'deleted', 'deletedBy', 'deletedAt', 'addedBy', 'addedById', 'addedAt', 'by'])
           : old != null && statusFunctionLine(day, key, prep, id, old.data, next));
     }
@@ -435,33 +439,33 @@ service cloud.firestore {
     }
     // New ordinary lines cannot impersonate a repair. Admin can copy the complete metadata during a PIN move.
     function proofLineCreate(admin) {
-      return !request.resource.data.keys().hasAny(['proofV', 'proofEvent'])
-        || (admin && request.resource.data.proofV is int && request.resource.data.proofV >= 1
-          && proofId(request.resource.data.proofEvent));
+      return !nd().keys().hasAny(['proofV', 'proofEvent'])
+        || (admin && nd().proofV is int && nd().proofV >= 1
+          && proofId(nd().proofEvent));
     }
     function proofLineRepair(source, day, id, admin) {
-      let d = request.resource.data;
+      let d = nd();
       let eventPath = /databases/$(database)/documents/kitchens/KITCHEN_PIN/proofHistory/$(d.proofEvent);
       let e = getAfter(eventPath).data;
-      return admin && resource.data.get('deleted', false) != true && resource.data.get('fn', '') == ''
-        && d.proofV is int && d.proofV == resource.data.get('proofV', 0) + 1
+      return admin && od().get('deleted', false) != true && od().get('fn', '') == ''
+        && d.proofV is int && d.proofV == od().get('proofV', 0) + 1
         && proofId(d.proofEvent) && !exists(eventPath)
-        && d.diff(resource.data).affectedKeys().hasOnly(['text', 'recipe', 'recipes', 'proofV', 'proofEvent', 'by'])
+        && d.diff(od()).affectedKeys().hasOnly(['text', 'recipe', 'recipes', 'proofV', 'proofEvent', 'by'])
         && proofLineValue(e) && e.source == source && e.day == day && e.recordId == id
-        && e.before == resource.data.text && e.after == d.text && e.original == resource.data.get('orig', '')
+        && e.before == od().text && e.after == d.text && e.original == od().get('orig', '')
         && e.v == d.proofV && e.by == d.by;
     }
     function proofLineKept(source, day, id, admin) {
-      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let changed = nd().diff(od()).affectedKeys();
       return (!changed.hasAny(['proofV', 'proofEvent'])
-          && (resource.data.get('proofV', 0) == 0 || !changed.hasAny(['text', 'orig'])))
+          && (od().get('proofV', 0) == 0 || !changed.hasAny(['text', 'orig'])))
         || proofLineRepair(source, day, id, admin);
     }
     // Capabilities are owner-approved lists. Editable people rows never grant server authority.
     // Add Undo is limited to the original immutable recorder and two minutes, not a client merge marker.
     function ownAddUndo() {
-      let old = resource.data;
-      let d = request.resource.data;
+      let old = od();
+      let d = nd();
       return capability(d.by, 'add') && old.get('addedById', '') == d.by
         && old.get('addedAt', 0) is number && old.addedAt <= request.time.toMillis()
         && request.time.toMillis() - old.addedAt < 120000
@@ -469,29 +473,29 @@ service cloud.firestore {
         && d.deleted == true && onlyKeys(['deleted', 'deletedBy', 'deletedAt', 'by']);
     }
     function recorderKept() {
-      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['addedById', 'addedBy', 'addedAt']);
+      return !nd().diff(od()).affectedKeys().hasAny(['addedById', 'addedBy', 'addedAt']);
     }
     function statusEffectFirst(creating) {
-      let d = request.resource.data;
+      let d = nd();
       return d.get('fn', '') != '' && (d.by in cfg().get('fnIds', []) || chefId(d.by))
-        && (creating || d.diff(resource.data).affectedKeys().hasAny(['addedBy', 'addedById', 'addedAt'])
-          || (!capability(d.by, 'del') && d.diff(resource.data).affectedKeys().hasAny(['deleted', 'deletedBy', 'deletedAt'])));
+        && (creating || d.diff(od()).affectedKeys().hasAny(['addedBy', 'addedById', 'addedAt'])
+          || (!capability(d.by, 'del') && d.diff(od()).affectedKeys().hasAny(['deleted', 'deletedBy', 'deletedAt'])));
     }
     match /kitchens/KITCHEN_PIN/proofHistory/{event} {
       allow read: if isAdmin();
       // Valid standalone admin copies keep PIN moves possible, as with the other private histories. Source and
       // dictionary updates still require a fresh matching event in their own atomic batch. History cannot be rewritten.
-      allow create: if isAdmin() && proofId(event) && (proofWordValue(request.resource.data) || proofLineValue(request.resource.data));
-      allow update: if isAdmin() && request.resource.data == resource.data;
+      allow create: if isAdmin() && proofId(event) && (proofWordValue(nd()) || proofLineValue(nd()));
+      allow update: if isAdmin() && nd() == od();
       allow delete: if false;
     }
     match /kitchens/KITCHEN_PIN/days/{day}/items/{item} {
       function tickKept(admin) {
-        return resource.data.get('done', false) != true
-          || (request.resource.data.get('done', false) == true && request.resource.data.get('doneAt', 0) == resource.data.get('doneAt', 0))
+        return od().get('done', false) != true
+          || (nd().get('done', false) == true && nd().get('doneAt', 0) == od().get('doneAt', 0))
           || admin || sousBy()
-          || (request.resource.data.get('done', false) != true && resource.data.get('doneById', '') == request.resource.data.by
-              && request.time.toMillis() - resource.data.get('doneAt', 0) < 120000);
+          || (nd().get('done', false) != true && od().get('doneById', '') == nd().by
+              && request.time.toMillis() - od().get('doneAt', 0) < 120000);
       }
       // Prep only: preparedBy is a reported worker, never a login or permission. The authenticated recorder remains
       // doneById/by. Old clients may omit the pair; a new completion can only name active kitchen staff. The pair
@@ -513,8 +517,8 @@ service cloud.firestore {
           && d.get('onAt', 0) is number && d.onAt > 0 && d.onAt <= request.time.toMillis() + 60000;
       }
       function onStampOk() {
-        let d = request.resource.data;
-        return !d.diff(resource.data).affectedKeys().hasAny(['onBy', 'onById', 'onAt'])
+        let d = nd();
+        return !d.diff(od()).affectedKeys().hasAny(['onBy', 'onById', 'onAt'])
           || onEmpty(d) || (d.get('done', false) != true && onPerson(d));
       }
       function preparedPerson(d) {
@@ -524,8 +528,8 @@ service cloud.firestore {
           && d.get('preparedAt', 0) is number && d.preparedAt > 0 && d.preparedAt == d.get('doneAt', 0);
       }
       function prepAttribution(admin) {
-        let next = request.resource.data;
-        let old = resource == null ? {} : resource.data;
+        let next = nd();
+        let old = resource == null ? {} : od();
         let unchanged = preparedSame(next, old);
         let inert = resource != null && unchanged && next.get('preparedAt', 0) != next.get('doneAt', 0);
         return admin || (next.get('done', false) != true ? preparedEmpty(next) || inert
@@ -535,14 +539,14 @@ service cloud.firestore {
             : preparedEmpty(next) || preparedPerson(next) || inert);
       }
       function expiryPointer(day, item, creating) {
-        let d = request.resource.data;
+        let d = nd();
         let id = d.get('expiryId', '');
-        let old = creating ? '' : resource.data.get('expiryId', '');
+        let old = creating ? '' : od().get('expiryId', '');
         return old == '' && id == '' || (!creating && (id != ''
-          ? (old == '' ? resource.data.get('done', false) == false && d.done == true
+          ? (old == '' ? od().get('done', false) == false && d.done == true
                 && id == day + '~' + item + '~' + string(d.doneAt)
                 && getAfter(expiryPath(id)).data.lastOp == 'tick'
-              : old == id && d.done == true && d.doneAt == resource.data.doneAt)
+              : old == id && d.done == true && d.doneAt == od().doneAt)
           : old != '' && d.done == false && getAfter(expiryPath(old)).data.outcome in ['cancelled','used','discarded']));
       }
       function prepExpiryPlan(day, item, d) {
@@ -562,8 +566,8 @@ service cloud.firestore {
           && d.text == previous.text && d.get('station', '') == previous.get('station', '');
       }
       function prepExpiryMetadata(day, item, creating) {
-        let d = request.resource.data;
-        let changed = creating ? d.keys() : d.diff(resource.data).affectedKeys();
+        let d = nd();
+        let changed = creating ? d.keys() : d.diff(od()).affectedKeys();
         // An ordinary name stamp or edit cannot detach or create a completion. Its one diff also keeps
         // ticking “I'm on it” on a Functions platter inside the existing expression budget.
         return !changed.hasAny(['prepChartHint','expiryId','expiryPrep','expiryPlanUse','expirySectionIndex','done','doneAt','mergedInto'])
@@ -572,8 +576,8 @@ service cloud.firestore {
             && (!changed.hasAny(['mergedInto']) || d.get('expiryPrep', false) != true || d.get('mergedInto', '') == ''));
       }
       function prepCapabilities(creating) {
-        let d = request.resource.data;
-        let changed = creating ? d.keys() : d.diff(resource.data).affectedKeys();
+        let d = nd();
+        let changed = creating ? d.keys() : d.diff(od()).affectedKeys();
         let ticks = ['done', 'doneAt', 'doneBy', 'doneById', 'preparedBy', 'preparedById', 'preparedAt', 'onBy', 'onById', 'onAt', 'expiryId'];
         let removals = ['deleted', 'deletedBy', 'deletedAt', 'mergedInto'];
         return creating ? capability(d.by, 'add') && d.get('done', false) != true && d.get('deleted', false) != true && onEmpty(d)
@@ -593,7 +597,7 @@ service cloud.firestore {
           && request.time < timestamp.date(int(day.split('-')[0]), int(day.split('-')[1]), int(day.split('-')[2])) - duration.value(2055, 'm');
       }
       function planKept(day) {
-        return (request.resource.data.get('plan', '') == '' && (resource == null || resource.data.get('plan', '') == '')) || !laterDay(day);
+        return (nd().get('plan', '') == '' && (resource == null || od().get('plan', '') == '')) || !laterDay(day);
       }
       // Evaluate capability eligibility before the session chain, so a function exception does not spend that chain twice.
       // Function batches retain their own narrow booking revision authority; ordinary permitted lines add no booking lookup.
@@ -605,7 +609,7 @@ service cloud.firestore {
         return ((priority && functionLine(day, id, true))
             || ((admin || (prepCapabilities(creating) && staff() && planKept(day)))
               && prepExpiryMetadata(day, id, creating))
-            || (!priority && request.resource.data.get('fn', '') != '' && functionLine(day, id, true)))
+            || (!priority && nd().get('fn', '') != '' && functionLine(day, id, true)))
           && lineOk(160) && lineWho(day, admin) && prepAttribution(admin)
           && (creating ? proofLineCreate(admin) : tickKept(admin) && proofLineKept('prep', day, id, admin) && onStampOk());
       }
@@ -617,8 +621,8 @@ service cloud.firestore {
     // An order line is ticked as ordered (or not) only by the head chef or a sous chef, as the page shows (22 Oct 2026).
     match /kitchens/KITCHEN_PIN/orders/{day}/lines/{line} {
       function orderCapabilities(creating) {
-        let d = request.resource.data;
-        let changed = creating ? d.keys() : d.diff(resource.data).affectedKeys();
+        let d = nd();
+        let changed = creating ? d.keys() : d.diff(od()).affectedKeys();
         let ticks = ['ordered', 'orderedAt', 'orderedBy'];
         let removals = ['deleted', 'deletedBy', 'deletedAt'];
         return creating ? capability(d.by, 'add') && d.get('ordered', false) != true && d.get('deleted', false) != true
@@ -631,7 +635,7 @@ service cloud.firestore {
       function orderLineWrite(day, id, creating) {
         let admin = isAdmin();
         let priority = statusEffectFirst(creating);
-        return (admin || (priority && functionLine(day, id, false)) || (orderCapabilities(creating) && staff()) || (!priority && request.resource.data.get('fn', '') != '' && functionLine(day, id, false))) && lineOk(120) && lineWho(day, admin)
+        return (admin || (priority && functionLine(day, id, false)) || (orderCapabilities(creating) && staff()) || (!priority && nd().get('fn', '') != '' && functionLine(day, id, false))) && lineOk(120) && lineWho(day, admin)
           && (creating ? proofLineCreate(admin) : proofLineKept('orders', day, id, admin));
       }
       allow read: if kitchenRead();
@@ -643,18 +647,18 @@ service cloud.firestore {
       function progressCopy(d) {
         // Keep the original PIN in this path in the temporary destination rules.
         let src = /databases/$(database)/documents/kitchens/KITCHEN_PIN/fnorders/$(fid);
-        return request.path != src && isAdmin() && (resource == null || resource.data == d)
+        return request.path != src && isAdmin() && (resource == null || od() == d)
           && exists(src) && get(src).data == d;
       }
       function progressWrite() {
-        let d = request.resource.data;
+        let d = nd();
         let f = getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/functions/$(fid)).data;
         return d.keys().hasOnly(['by', 'at', 'coverage', 'rev']) && d.rev is int && d.rev > 0
           && d.by is string && d.by.size() > 0 && d.by.size() <= 160
           && d.at is int && d.at > 0 && d.at <= request.time.toMillis() + 60000
           && d.coverage is map && d.coverage.size() <= 256 && f is map
           && (staff() && (chefId(d.by) || isAdmin()) && f.status == 'confirmed' && f.get('removed', false) == false
-            && d.rev == (resource == null ? 1 : resource.data.rev + 1) || progressCopy(d));
+            && d.rev == (resource == null ? 1 : od().rev + 1) || progressCopy(d));
       }
       allow read: if kitchenRead();
       allow create, update: if progressWrite();
@@ -672,7 +676,7 @@ service cloud.firestore {
       // today's receipts. The verified admin reads history and copies receipts during a PIN move. No other access changes.
       function deliveryTemp(t) { return t == null || (t is number && t >= -100 && t <= 100); }
       function deliveryOk() {
-        let d = request.resource.data;
+        let d = nd();
         let start = timestamp.date(int(d.day.split('-')[0]), int(d.day.split('-')[1]), int(d.day.split('-')[2])).toMillis() - 36000000;
         return d.keys().hasOnly(['day', 'receivedAt', 'recordedAt', 'supplier', 'chilled', 'frozen', 'note', 'receivedBy', 'receivedById', 'by'])
           && d.keys().hasAll(['day', 'receivedAt', 'recordedAt', 'supplier', 'chilled', 'frozen', 'note', 'receivedBy', 'receivedById', 'by'])
@@ -688,11 +692,11 @@ service cloud.firestore {
             && d.recordedAt <= request.time.toMillis() + 60000 && d.recordedAt >= request.time.toMillis() - 86400000));
       }
       // The initial id check may read an absent document. Existing records still require today's date for staff.
-      allow get: if isAdmin() || (functionRead() && (resource == null || isToday(resource.data.day)));
-      allow list: if isAdmin() || (functionRead() && isToday(resource.data.day));
+      allow get: if isAdmin() || (functionRead() && (resource == null || isToday(od().day)));
+      allow list: if isAdmin() || (functionRead() && isToday(od().day));
       allow create: if (isAdmin() || session()) && deliveryOk();
       // Exact retries are idempotent. A saved reading cannot be overwritten or deleted, including by admin.
-      allow update: if (isAdmin() || session()) && request.resource.data == resource.data;
+      allow update: if (isAdmin() || session()) && nd() == od();
       allow delete: if false;
     }
     // The source line, batch and measured Wastage entry share an immutable physical batch id.
@@ -713,7 +717,7 @@ service cloud.firestore {
     }
     match /kitchens/KITCHEN_PIN/expiryBatches/{id} {
       function expiryCan(kind) {
-        let by = request.resource.data.by;
+        let by = nd().by;
         return by == reader() && (isAdmin() || (staff() && capability(by, kind)));
       }
       // A locked or offline phone retains its original recorder and event date. The current session must
@@ -795,11 +799,11 @@ service cloud.firestore {
               : cleanDayStart(d.recheckOn) == cleanStart() + 86400000 && d.recheckNext == '');
       }
       allow get: if kitchenRead();
-      allow list: if isAdmin() || (kitchenRead() && resource.data.open == true && request.query.limit <= 101);
-      allow create: if nextVersion() && retainedEvent(request.resource.data.at) && expiryCan('tick') && newExpiry(request.resource.data);
-      allow update: if resource.data.open == true && nextVersion() && request.resource.data.at >= resource.data.at
-        && (request.resource.data.lastOp in ['more','undoMore'] ? cleanRecent(request.resource.data.at) : retainedEvent(request.resource.data.at))
-        && expiryChange(request.resource.data, resource.data);
+      allow list: if isAdmin() || (kitchenRead() && od().open == true && request.query.limit <= 101);
+      allow create: if nextVersion() && retainedEvent(nd().at) && expiryCan('tick') && newExpiry(nd());
+      allow update: if od().open == true && nextVersion() && nd().at >= od().at
+        && (nd().lastOp in ['more','undoMore'] ? cleanRecent(nd().at) : retainedEvent(nd().at))
+        && expiryChange(nd(), od());
       allow delete: if false;
     }
     // Wastage log: anyone signed in adds a line; only the head chef's Google account removes or puts one back.
@@ -813,22 +817,22 @@ service cloud.firestore {
           && get(expiryPath(line)).data.open == true;
       }
       allow read: if isAdmin() || (kitchenRead() && isToday(day));
-      allow create: if (isAdmin() || (staff() && capability(request.resource.data.by, 'add')))
-        && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 80
-        && request.resource.data.amount is number && request.resource.data.amount > 0 && request.resource.data.amount < 100000
-        && request.resource.data.unit in ['g', 'kg', 'L', 'portions', 'pieces']
-        && request.resource.data.reason in ['prep', 'expired', 'fault', 'returned', 'excess']
-        && (!request.resource.data.keys().hasAny(['expiryBatch','expiryVersion']) || linkedExpiry(request.resource.data))
-        && request.resource.data.get('action', '') is string && request.resource.data.get('action', '').size() <= 120
-        && request.resource.data.get('station', '') is string && request.resource.data.get('station', '').size() <= 40;
+      allow create: if (isAdmin() || (staff() && capability(nd().by, 'add')))
+        && nd().text is string && nd().text.size() > 0 && nd().text.size() <= 80
+        && nd().amount is number && nd().amount > 0 && nd().amount < 100000
+        && nd().unit in ['g', 'kg', 'L', 'portions', 'pieces']
+        && nd().reason in ['prep', 'expired', 'fault', 'returned', 'excess']
+        && (!nd().keys().hasAny(['expiryBatch','expiryVersion']) || linkedExpiry(nd()))
+        && nd().get('action', '') is string && nd().get('action', '').size() <= 120
+        && nd().get('station', '') is string && nd().get('station', '').size() <= 40;
       // Head chef decision (22 Oct 2026): only the head chef's Google account removes or puts back an entry. A sous chef
       // may Undo their own entry straight after logging it (2 minutes on the server's time), and only the removed fields.
-      allow update: if (isAdmin() && request.resource.data.text is string && request.resource.data.text.size() <= 80
-          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['expiryBatch','expiryVersion']))
-        || (staff() && sousBy() && resource.data.get('addedById', '') == request.resource.data.by
-          && request.time.toMillis() - resource.data.get('addedAt', 0) < 120000
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleted', 'deletedBy', 'deletedAt', 'by']))
-        || (staff() && isToday(day) && request.resource.data.unit in ['g', 'kg', 'L', 'portions', 'pieces'] && amountChange());
+      allow update: if (isAdmin() && nd().text is string && nd().text.size() <= 80
+          && !nd().diff(od()).affectedKeys().hasAny(['expiryBatch','expiryVersion']))
+        || (staff() && sousBy() && od().get('addedById', '') == nd().by
+          && request.time.toMillis() - od().get('addedAt', 0) < 120000
+          && nd().diff(od()).affectedKeys().hasOnly(['deleted', 'deletedBy', 'deletedAt', 'by']))
+        || (staff() && isToday(day) && nd().unit in ['g', 'kg', 'L', 'portions', 'pieces'] && amountChange());
       allow delete: if false;
     }
     // Change amount (4 Nov 2026, head chef decision, the line's More menu on Wastage and Transfers): the person who logged the
@@ -836,14 +840,14 @@ service cloud.firestore {
     // unit and the record of the change; was is the amount before, so the history keeps every amount the line had.
     // The unit list is checked where it is called: the published compiler answered 503 to a list passed in (4 Nov 2026).
     function amountChange() {
-      let d = request.resource.data;
-      return resource.data.get('deleted', false) == false
-        && capability(d.by, 'add') && (sousBy() || resource.data.get('addedById', '') == d.by)
-        && d.diff(resource.data).affectedKeys().hasOnly(['amount', 'unit', 'was', 'chgBy', 'chgAt', 'by'])
+      let d = nd();
+      return od().get('deleted', false) == false
+        && capability(d.by, 'add') && (sousBy() || od().get('addedById', '') == d.by)
+        && d.diff(od()).affectedKeys().hasOnly(['amount', 'unit', 'was', 'chgBy', 'chgAt', 'by'])
         && d.amount is number && d.amount > 0 && d.amount < 100000
-        && (d.amount != resource.data.amount || d.unit != resource.data.unit)
+        && (d.amount != od().amount || d.unit != od().unit)
         && d.was is map && d.was.keys().hasOnly(['amount', 'unit'])
-        && d.was.amount == resource.data.amount && d.was.unit == resource.data.unit
+        && d.was.amount == od().amount && d.was.unit == od().unit
         && d.chgBy is string && d.chgBy.size() <= 80
         && d.chgAt is number && d.chgAt <= request.time.toMillis() + 60000 && d.chgAt >= request.time.toMillis() - 300000;
     }
@@ -852,8 +856,8 @@ service cloud.firestore {
     match /kitchens/KITCHEN_PIN/waste/{day} {
       allow read: if kitchenRead();
       allow create, update: if writer() && lead()
-        && request.resource.data.get('avoidable', '') is string && request.resource.data.get('avoidable', '').size() <= 300
-        && request.resource.data.get('change', '') is string && request.resource.data.get('change', '').size() <= 300;
+        && nd().get('avoidable', '') is string && nd().get('avoidable', '').size() <= 300
+        && nd().get('change', '') is string && nd().get('change', '').size() <= 300;
       allow delete: if false;
     }
     // One station record per dinner. Each book's mark attests only to the fingerprint the cook saw.
@@ -866,35 +870,35 @@ service cloud.firestore {
           && cfg().get('nightCloseEnabled', true) == true;
       }
       function namedReview() {
-        let d = request.resource.data;
+        let d = nd();
         let sections = cfg().get('kitSecs', []);
         let i = d.sectionIndex;
         let keys = ['step', 'sectionIndex', 'by', d.step];
         let mark = d[d.step];
         return d.step in ['waste', 'prep', 'orders'] && i is int && i >= 0 && i < sections.size()
           && sections[i].id == section && sections[i].get('off', false) == false
-          && (resource == null ? d.keys().hasOnly(keys) : d.diff(resource.data).affectedKeys().hasOnly(keys))
+          && (resource == null ? d.keys().hasOnly(keys) : d.diff(od()).affectedKeys().hasOnly(keys))
           && mark is map && mark.keys().hasOnly(['revision', 'by', 'at'])
           && mark.revision is string && mark.revision.matches('[0-9a-f]{64}')
           && mark.by == d.by && mark.at == request.time;
       }
       allow get: if kitchenRead() && openDinner();
-      allow create, update: if staff() && (isAdmin() || (capability(request.resource.data.by, 'add') && capability(request.resource.data.by, 'tick')))
+      allow create, update: if staff() && (isAdmin() || (capability(nd().by, 'add') && capability(nd().by, 'tick')))
         && openDinner() && namedReview();
       allow list, delete: if false;
     }
     // The open index is an exact copy of its dated line in the same atomic write.
     // Staff can query open loans across all dates without reading the private history.
     match /kitchens/KITCHEN_PIN/transferOpen/{key} {
-      allow read: if isAdmin() || (kitchenRead() && resource.data.open == true);
+      allow read: if isAdmin() || (kitchenRead() && od().open == true);
       allow create, update: if writer()
-        && request.resource.data.keys().hasOnly(['date', 'lineId', 'record', 'open', 'by'])
-        && request.resource.data.date is string
-        && request.resource.data.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
-        && request.resource.data.lineId is string
-        && key == request.resource.data.date + '_' + request.resource.data.lineId
-        && request.resource.data.record == getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/transfers/$(request.resource.data.date)/lines/$(request.resource.data.lineId)).data
-        && request.resource.data.open == (request.resource.data.record.get('deleted', false) == false && request.resource.data.record.get('returned', false) == false);
+        && nd().keys().hasOnly(['date', 'lineId', 'record', 'open', 'by'])
+        && nd().date is string
+        && nd().date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && nd().lineId is string
+        && key == nd().date + '_' + nd().lineId
+        && nd().record == getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/transfers/$(nd().date)/lines/$(nd().lineId)).data
+        && nd().open == (nd().record.get('deleted', false) == false && nd().record.get('returned', false) == false);
       allow delete: if false;
     }
     match /kitchens/KITCHEN_PIN/transfers/{day}/lines/{line} {
@@ -910,7 +914,7 @@ service cloud.firestore {
       // (2 minutes on the server's time). Either way only the removed fields change. Never deleted.
       // The head chef may also create one when moving everything to a new kitchen PIN (an exact copy of the old record).
       function xferOk() {
-        let d = request.resource.data;
+        let d = nd();
         return d.keys().hasOnly(['dir', 'venue', 'person', 'text', 'amount', 'unit', 'note', 'addedBy', 'addedById', 'addedAt', 'deleted', 'tst', 'by'])
           && d.dir in ['out', 'in']
           && d.venue is string && d.venue.size() > 0 && d.venue.size() <= 40
@@ -927,9 +931,9 @@ service cloud.firestore {
       }
       // Remove, Put back and Undo: only the removed fields (and the writer), each of the right type.
       // a transfer line update that changes the amount, its unit or the record of a change (Change amount, 4 Nov 2026)
-      function xferAmt() { return request.resource.data.diff(resource.data).affectedKeys().hasAny(['amount', 'unit', 'was']); }
+      function xferAmt() { return nd().diff(od()).affectedKeys().hasAny(['amount', 'unit', 'was']); }
       function xferDel() {
-        let d = request.resource.data;
+        let d = nd();
         return onlyKeys(['deleted', 'deletedBy', 'deletedAt', 'by'])
           && d.deleted is bool
           && d.get('deletedBy', '') is string && d.get('deletedBy', '').size() <= 80
@@ -938,35 +942,35 @@ service cloud.firestore {
       // A return closes a loan in full. Only return fields change, never its amount or venue.
       // The writer may undo a mis-tap for two minutes; a chef may reopen it later.
       function xferReturn(day, line) {
-        let d = request.resource.data;
+        let d = nd();
         return getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/transferOpen/$(day + '_' + line)).data.record == d
           && onlyKeys(['returned', 'returnedBy', 'returnedById', 'returnedAt', 'by'])
-          && resource.data.get('deleted', false) == false
+          && od().get('deleted', false) == false
           && d.returned is bool
           && d.returnedBy is string && d.returnedBy.size() <= 80
           && d.returnedById is string
           && d.returnedAt is number
           && (d.returned == true
-            ? resource.data.get('returned', false) == false
+            ? od().get('returned', false) == false
               && (isAdmin() || d.returnedById == d.get('by', ''))
               && d.returnedAt <= request.time.toMillis() + 60000
               && d.returnedAt >= request.time.toMillis() - 300000
-            : resource.data.get('returned', false) == true
+            : od().get('returned', false) == true
               && d.returnedBy == '' && d.returnedById == '' && d.returnedAt == 0
-              && (isAdmin() || sousBy() || (resource.data.get('returnedById', '') == d.by
-                && request.time.toMillis() - resource.data.get('returnedAt', 0) < 120000)));
+              && (isAdmin() || sousBy() || (od().get('returnedById', '') == d.by
+                && request.time.toMillis() - od().get('returnedAt', 0) < 120000)));
       }
       allow read: if isAdmin() || (kitchenRead() && isToday(day));
-      allow create: if isAdmin() || (staff() && capability(request.resource.data.by, 'add') && nearDay(day) && xferOk());
+      allow create: if isAdmin() || (staff() && capability(nd().by, 'add') && nearDay(day) && xferOk());
       // Change amount (4 Nov 2026): an open loan, today's line, as the person on this phone's PIN (the head chef's
       // Google device too), with its open copy in the same write. Asked first: Return and Remove never change the amount,
       // and running their checks before this one takes the rules past their 1000 step limit.
-      allow update: if (xferAmt() && staff() && isToday(day) && resource.data.get('returned', false) == false
-          && request.resource.data.unit in ['g', 'kg', 'L', 'pieces', 'packs', 'boxes'] && amountChange()
-          && getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/transferOpen/$(day + '_' + line)).data.record == request.resource.data)
-        || (!xferAmt() && ((writer() && (isAdmin() || capability(request.resource.data.by, 'tick')) && xferReturn(day, line)) || (isAdmin() && xferDel())
-          || (staff() && sousBy() && resource.data.get('addedById', '') == request.resource.data.by
-            && request.time.toMillis() - resource.data.get('addedAt', 0) < 120000 && xferDel())));
+      allow update: if (xferAmt() && staff() && isToday(day) && od().get('returned', false) == false
+          && nd().unit in ['g', 'kg', 'L', 'pieces', 'packs', 'boxes'] && amountChange()
+          && getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/transferOpen/$(day + '_' + line)).data.record == nd())
+        || (!xferAmt() && ((writer() && (isAdmin() || capability(nd().by, 'tick')) && xferReturn(day, line)) || (isAdmin() && xferDel())
+          || (staff() && sousBy() && od().get('addedById', '') == nd().by
+            && request.time.toMillis() - od().get('addedAt', 0) < 120000 && xferDel())));
       allow delete: if false;
     }
     // What was wasted in the last 14 days, written each night by the server (scripts/nightly-learn.mjs, service account).
@@ -976,13 +980,13 @@ service cloud.firestore {
     match /kitchens/KITCHEN_PIN/daily/{id} {
       allow read, delete: if isAdmin();
       allow create, update: if writer()
-        && id == request.resource.data.day + '_' + request.resource.data.tag
-        && request.resource.data.day is string && request.resource.data.day.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
-        && request.resource.data.tag is string && request.resource.data.tag.matches('[a-z0-9]{1,12}')
-        && request.resource.data.sg is map && request.resource.data.sg.size() <= 12
-        && request.resource.data.pf is map && request.resource.data.pf.size() <= 4
-        && request.resource.data.at is number
-        && request.resource.data.keys().hasOnly(['day', 'tag', 'sg', 'pf', 'at', 'by']);
+        && id == nd().day + '_' + nd().tag
+        && nd().day is string && nd().day.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && nd().tag is string && nd().tag.matches('[a-z0-9]{1,12}')
+        && nd().sg is map && nd().sg.size() <= 12
+        && nd().pf is map && nd().pf.size() <= 4
+        && nd().at is number
+        && nd().keys().hasOnly(['day', 'tag', 'sg', 'pf', 'at', 'by']);
     }
     match /kitchens/KITCHEN_PIN/summary/{id} {
       allow read: if kitchenRead();
@@ -999,13 +1003,13 @@ service cloud.firestore {
     match /kitchens/KITCHEN_PIN/analysis/{id} {
       allow read: if isAdmin();
       allow create: if isAdmin(); // Kitchen PIN migration only; the server publishes updates.
-      allow update: if isAdmin() && request.resource.data == resource.data;
+      allow update: if isAdmin() && nd() == od();
       allow delete: if false;
     }
     match /kitchens/KITCHEN_PIN/analysisDaily/{id} {
       allow read: if isAdmin();
       allow create: if isAdmin();
-      allow update: if isAdmin() && request.resource.data == resource.data;
+      allow update: if isAdmin() && nd() == od();
       allow delete: if false;
     }
     match /kitchens/KITCHEN_PIN/dashwatch/{id} {
@@ -1017,7 +1021,7 @@ service cloud.firestore {
           && d.v is int && d.v >= 1 && d.at is number && d.by is string;
       }
       allow read: if isAdmin();
-      allow create, update: if isAdmin() && id == 'main' && watchValue(request.resource.data);
+      allow create, update: if isAdmin() && id == 'main' && watchValue(nd());
       allow delete: if false;
     }
     match /kitchens/KITCHEN_PIN/references/{id} {
@@ -1033,15 +1037,15 @@ service cloud.firestore {
           && d.v is int && d.v >= 1 && d.at is number && d.by is string;
       }
       allow read: if isAdmin();
-      allow create: if isAdmin() && referenceValue(request.resource.data);
-      allow update: if isAdmin() && referenceValue(request.resource.data)
-        && request.resource.data.v == resource.data.v + 1
-        && getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/references/$(id)/hist/$(string(resource.data.v))).data == resource.data;
+      allow create: if isAdmin() && referenceValue(nd());
+      allow update: if isAdmin() && referenceValue(nd())
+        && nd().v == od().v + 1
+        && getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/references/$(id)/hist/$(string(od().v))).data == od();
       allow delete: if false;
       match /hist/{version} {
         allow read: if isAdmin();
-        allow create: if isAdmin() && referenceValue(request.resource.data) && version == string(request.resource.data.v);
-        allow update: if isAdmin() && request.resource.data == resource.data;
+        allow create: if isAdmin() && referenceValue(nd()) && version == string(nd().v);
+        allow update: if isAdmin() && nd() == od();
         allow delete: if false;
       }
     }
@@ -1057,29 +1061,29 @@ service cloud.firestore {
           && d.v is int && d.v >= 1 && d.at is number && d.by is string;
       }
       allow read: if isAdmin();
-      allow create: if isAdmin() && trainingValue(request.resource.data);
-      allow update: if isAdmin() && trainingValue(request.resource.data)
-        && request.resource.data.v == resource.data.v + 1
-        && getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/training/$(id)/hist/$(string(resource.data.v))).data == resource.data;
+      allow create: if isAdmin() && trainingValue(nd());
+      allow update: if isAdmin() && trainingValue(nd())
+        && nd().v == od().v + 1
+        && getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/training/$(id)/hist/$(string(od().v))).data == od();
       allow delete: if false;
       match /hist/{version} {
         allow read: if isAdmin();
-        allow create: if isAdmin() && trainingValue(request.resource.data) && version == string(request.resource.data.v);
-        allow update: if isAdmin() && request.resource.data == resource.data;
+        allow create: if isAdmin() && trainingValue(nd()) && version == string(nd().v);
+        allow update: if isAdmin() && nd() == od();
         allow delete: if false;
       }
     }
     // Recipe book searches that found nothing.
     match /kitchens/KITCHEN_PIN/misses/{id} {
       allow read: if kitchenRead();
-      allow create, update: if isAdmin() || (staff() && request.resource.data.q is string && request.resource.data.q.size() <= 60
+      allow create, update: if isAdmin() || (staff() && nd().q is string && nd().q.size() <= 60
         && onlyKeys(['q', 'n', 'last', 'lastBy', 'hidden', 'by']));
       allow delete: if isAdmin();
     }
     // Recipe cards opened (counts only).
     match /kitchens/KITCHEN_PIN/views/{id} {
       allow read: if kitchenRead();
-      allow create, update: if isAdmin() || (staff() && request.resource.data.name is string && request.resource.data.name.size() <= 80 && request.resource.data.n is int
+      allow create, update: if isAdmin() || (staff() && nd().name is string && nd().name.size() <= 80 && nd().n is int
         && onlyKeys(['name', 'n', 'last', 'by']));
       allow delete: if isAdmin();
     }
@@ -1088,21 +1092,21 @@ service cloud.firestore {
     // A note shows from "start" to "until" (YYYY-MM-DD). "dows" (0 to 6, Sunday is 0) limits it to those weekdays.
     // Notes are never deleted, only flagged as removed.
     function noteOk() {
-      return request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 400
-        && request.resource.data.tag in ['none', 'off', 'special', 'function', 'delivery', 'safety', 'allergen']
-        && request.resource.data.start is string && request.resource.data.start.size() == 10
-        && request.resource.data.until is string && request.resource.data.until.size() == 10
-        && request.resource.data.until >= request.resource.data.start
-        && request.resource.data.get('dows', []) is list && request.resource.data.get('dows', []).size() <= 7
+      return nd().text is string && nd().text.size() > 0 && nd().text.size() <= 400
+        && nd().tag in ['none', 'off', 'special', 'function', 'delivery', 'safety', 'allergen']
+        && nd().start is string && nd().start.size() == 10
+        && nd().until is string && nd().until.size() == 10
+        && nd().until >= nd().start
+        && nd().get('dows', []) is list && nd().get('dows', []).size() <= 7
         // its own time of day (22 Oct 2026): minutes after midnight, or null for the usual 10:30 popup
-        && (request.resource.data.get('tm', null) == null || (request.resource.data.tm is int && request.resource.data.tm >= 0 && request.resource.data.tm <= 1439))
-        && request.resource.data.get('removed', false) is bool;
+        && (nd().get('tm', null) == null || (nd().tm is int && nd().tm >= 0 && nd().tm <= 1439))
+        && nd().get('removed', false) is bool;
     }
     // A ping is changed or removed by the person who wrote it (author, kept from the first save; older pings have only by),
     // the head chef, or a sous chef. A sous chef's edit does not take the ping over: the writer can still change it.
     match /kitchens/KITCHEN_PIN/notes/{id} {
       // People the head chef ticked for Pings (and every sous chef) may write shift pings. The head chef keeps pingIds in step.
-      function pingBy() { return request.resource.data.by in cfg().get('pingIds', []); }
+      function pingBy() { return nd().by in cfg().get('pingIds', []); }
       // A kitchen screen the head chef turned on (pingscreens/<its device id>, below) reads pings for everyone while nobody is
       // signed in on it (head chef, 1 Dec 2026, docs/locked-pings.md). Pings for one person (directnotes), the read
       // receipts and everything else still need a personal session.
@@ -1111,7 +1115,7 @@ service cloud.firestore {
       }
       allow read: if kitchenRead() || pingScreen();
       allow create: if (isAdmin() || (staff() && (sousBy() || pingBy()))) && noteOk();
-      allow update: if (lead() || (staff() && pingBy() && resource.data.get('author', resource.data.get('by', '')) == request.resource.data.by)) && noteOk();
+      allow update: if (lead() || (staff() && pingBy() && od().get('author', od().get('by', '')) == nd().by)) && noteOk();
       allow delete: if false;
     }
     // Kitchen screens that show pings for everyone while locked (head chef, 1 Dec 2026, docs/locked-pings.md): one record
@@ -1123,14 +1127,14 @@ service cloud.firestore {
     match /kitchens/KITCHEN_PIN/pingscreens/{uid} {
       function screenHead() { return isAdmin() || (sessOk(reader()) && reader() == cfg().get('headId', '')); }
       function screenOk() {
-        return request.resource.data.keys().hasOnly(['by', 'at', 'name', 'v']) && request.resource.data.v == 1
-          && request.resource.data.by is string && request.resource.data.at is number && request.resource.data.get('name', '') is string
-          && request.resource.data.get('name', '').size() <= 60;
+        return nd().keys().hasOnly(['by', 'at', 'name', 'v']) && nd().v == 1
+          && nd().by is string && nd().at is number && nd().get('name', '') is string
+          && nd().get('name', '').size() <= 60;
       }
       allow get: if (anonymousDevice() && request.auth.uid == uid) || screenHead();
       allow list: if screenHead();
       allow create, update: if anonymousDevice() && request.auth.uid == uid && screenOk()
-        && (isAdmin() || (staff() && request.resource.data.by == cfg().get('headId', '')));
+        && (isAdmin() || (staff() && nd().by == cfg().get('headId', '')));
       allow delete: if screenHead();
     }
     // Personal pings stay out of legacy Everyone queries.
@@ -1139,32 +1143,32 @@ service cloud.firestore {
         || reader() == cfg().get('headId', '')));
     }
     match /kitchens/KITCHEN_PIN/directnotes/{id} {
-      function directWriter() { return isAdmin() || (staff() && (sousBy() || request.resource.data.by == cfg().get('headId', ''))); }
+      function directWriter() { return isAdmin() || (staff() && (sousBy() || nd().by == cfg().get('headId', ''))); }
       function directRead(d) { return pingManager() || (kitchenRead() && d.to == reader()); }
       function directOk() {
-        return noteOk() && request.resource.data.keys().hasOnly(['text', 'tag', 'start', 'until', 'dows', 'tm', 'removed', 'upd', 'at', 'author', 'by', 'to'])
-          && request.resource.data.to is string && request.resource.data.to.size() > 0 && request.resource.data.to.size() <= 80
-          && request.resource.data.at is number && request.resource.data.upd is number
-          && request.resource.data.author is string && request.resource.data.author.size() <= 80
-          && request.resource.data.by is string && request.resource.data.by.size() <= 80;
+        return noteOk() && nd().keys().hasOnly(['text', 'tag', 'start', 'until', 'dows', 'tm', 'removed', 'upd', 'at', 'author', 'by', 'to'])
+          && nd().to is string && nd().to.size() > 0 && nd().to.size() <= 80
+          && nd().at is number && nd().upd is number
+          && nd().author is string && nd().author.size() <= 80
+          && nd().by is string && nd().by.size() <= 80;
       }
-      allow read: if directRead(resource.data);
+      allow read: if directRead(od());
       allow create: if directWriter() && directOk()
         // The verified owner can preserve historical recipients/authors during a kitchen-PIN move.
-        && (isAdmin() || (request.resource.data.to in cfg().get('staffIds', []) && !functionOnly(request.resource.data.to)
-          && request.resource.data.author == request.resource.data.get('by', '')));
+        && (isAdmin() || (nd().to in cfg().get('staffIds', []) && !functionOnly(nd().to)
+          && nd().author == nd().get('by', '')));
       allow update: if directWriter() && directOk()
-        && request.resource.data.to == resource.data.to && request.resource.data.author == resource.data.author
-        && request.resource.data.at == resource.data.at;
+        && nd().to == od().to && nd().author == od().author
+        && nd().at == od().at;
       allow delete: if false;
     }
     match /kitchens/KITCHEN_PIN/directnotes/{id}/seen/{sid} {
       function parent() { return get(/databases/$(database)/documents/kitchens/KITCHEN_PIN/directnotes/$(id)).data; }
-      allow read: if pingManager() || (kitchenRead() && parent().to == reader() && resource.data.by == reader());
-      allow create: if (isAdmin() || staff()) && parent().to == request.resource.data.by
-        && request.resource.data.keys().hasOnly(['day', 'at', 'by'])
-        && request.resource.data.day is string && request.resource.data.day.size() == 10
-        && request.resource.data.at is number && sid == request.resource.data.day + '_' + request.resource.data.by;
+      allow read: if pingManager() || (kitchenRead() && parent().to == reader() && od().by == reader());
+      allow create: if (isAdmin() || staff()) && parent().to == nd().by
+        && nd().keys().hasOnly(['day', 'at', 'by'])
+        && nd().day is string && nd().day.size() == 10
+        && nd().at is number && sid == nd().day + '_' + nd().by;
       allow update, delete: if false;
     }
     match /kitchens/KITCHEN_PIN/minutes/{id} {
@@ -1177,28 +1181,28 @@ service cloud.firestore {
       // was published), so the kitchen's list of minutes asks for pubAt from a date on, which the rules can check; reading
       // one record needs it published.
       function minutesOk() {
-        return request.resource.data.status in ['draft', 'published']
-          && (request.resource.data.status == 'published' || !('pubAt' in request.resource.data))
-          && request.resource.data.v is int && request.resource.data.v >= 1 && request.resource.data.v <= 50
-          && request.resource.data.no is int && request.resource.data.no >= 1
-          && request.resource.data.date is string && request.resource.data.date.size() == 10
-          && request.resource.data.get('start', '') is string && request.resource.data.get('start', '').size() <= 5
-          && request.resource.data.get('loc', '') is string && request.resource.data.get('loc', '').size() <= 60
-          && request.resource.data.get('guests', '') is string && request.resource.data.get('guests', '').size() <= 120
-          && request.resource.data.get('chair', '') is string && request.resource.data.get('chair', '').size() <= 80
-          && request.resource.data.get('taker', '') is string && request.resource.data.get('taker', '').size() <= 80
-          && request.resource.data.get('next', '') is string && request.resource.data.get('next', '').size() <= 10
-          && request.resource.data.get('decisions', '') is string && request.resource.data.get('decisions', '').size() <= 1200
-          && request.resource.data.get('menu', '') is string && request.resource.data.get('menu', '').size() <= 1200
-          && request.resource.data.get('safety', '') is string && request.resource.data.get('safety', '').size() <= 1200
-          && request.resource.data.get('dates', '') is string && request.resource.data.get('dates', '').size() <= 1200
-          && request.resource.data.get('other', '') is string && request.resource.data.get('other', '').size() <= 1200
-          && request.resource.data.get('att', []) is list && request.resource.data.get('att', []).size() <= 80
-          && request.resource.data.get('acts', []) is list && request.resource.data.get('acts', []).size() <= 40
-          && request.resource.data.get('removed', false) is bool;
+        return nd().status in ['draft', 'published']
+          && (nd().status == 'published' || !('pubAt' in nd()))
+          && nd().v is int && nd().v >= 1 && nd().v <= 50
+          && nd().no is int && nd().no >= 1
+          && nd().date is string && nd().date.size() == 10
+          && nd().get('start', '') is string && nd().get('start', '').size() <= 5
+          && nd().get('loc', '') is string && nd().get('loc', '').size() <= 60
+          && nd().get('guests', '') is string && nd().get('guests', '').size() <= 120
+          && nd().get('chair', '') is string && nd().get('chair', '').size() <= 80
+          && nd().get('taker', '') is string && nd().get('taker', '').size() <= 80
+          && nd().get('next', '') is string && nd().get('next', '').size() <= 10
+          && nd().get('decisions', '') is string && nd().get('decisions', '').size() <= 1200
+          && nd().get('menu', '') is string && nd().get('menu', '').size() <= 1200
+          && nd().get('safety', '') is string && nd().get('safety', '').size() <= 1200
+          && nd().get('dates', '') is string && nd().get('dates', '').size() <= 1200
+          && nd().get('other', '') is string && nd().get('other', '').size() <= 1200
+          && nd().get('att', []) is list && nd().get('att', []).size() <= 80
+          && nd().get('acts', []) is list && nd().get('acts', []).size() <= 40
+          && nd().get('removed', false) is bool;
       }
-      allow get: if isAdmin() || (kitchenRead() && resource.data.status == 'published');
-      allow list: if isAdmin() || (kitchenRead() && resource.data.pubAt >= 1);
+      allow get: if isAdmin() || (kitchenRead() && od().status == 'published');
+      allow list: if isAdmin() || (kitchenRead() && od().pubAt >= 1);
       allow create, update: if isAdmin() && minutesOk();
       allow delete: if false;
       match /hist/{v} {
@@ -1216,13 +1220,13 @@ service cloud.firestore {
         function ownSign() { let v = sid.split('_')[0]; return v.matches('[0-9]+') && sid == v + '_' + reader(); }
         allow get: if signRegister() || (kitchenRead() && ownSign());
         allow list: if signRegister();
-        allow create: if (isAdmin() && request.resource.data.v is int && request.resource.data.st in ['present', 'apology', 'absent']) || (staff()
-          && request.resource.data.v is int
-          && request.resource.data.st in ['present', 'apology', 'absent']
-          && request.resource.data.at is number
-          && sid == string(request.resource.data.v) + '_' + request.resource.data.by
+        allow create: if (isAdmin() && nd().v is int && nd().st in ['present', 'apology', 'absent']) || (staff()
+          && nd().v is int
+          && nd().st in ['present', 'apology', 'absent']
+          && nd().at is number
+          && sid == string(nd().v) + '_' + nd().by
           && get(/databases/$(database)/documents/kitchens/KITCHEN_PIN/minutes/$(id)).data.status == 'published'
-          && get(/databases/$(database)/documents/kitchens/KITCHEN_PIN/minutes/$(id)).data.v == request.resource.data.v);
+          && get(/databases/$(database)/documents/kitchens/KITCHEN_PIN/minutes/$(id)).data.v == nd().v);
         allow update, delete: if false;
       }
     }
@@ -1234,26 +1238,26 @@ service cloud.firestore {
       // "v" goes up when the file is replaced. Guides are never deleted, only flagged as removed. Page pictures may be
       // replaced or deleted by the head chef (a new file with fewer pages deletes the pages it no longer needs).
       function guideOk() {
-        return request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 80
-          && request.resource.data.cat in ['equipment', 'cleaning', 'safety', 'prep', 'stock', 'shift', 'other']
-          && request.resource.data.get('sum', '') is string && request.resource.data.get('sum', '').size() <= 200
-          && request.resource.data.get('steps', '') is string && request.resource.data.get('steps', '').size() <= 3000
-          && request.resource.data.get('kw', '') is string && request.resource.data.get('kw', '').size() <= 200
-          && request.resource.data.get('text', '') is string && request.resource.data.get('text', '').size() <= 8000
-          && picture(request.resource.data.get('thumb', '')) && request.resource.data.get('thumb', '').size() <= 60000
-          && request.resource.data.get('file', '') is string && request.resource.data.get('file', '').size() <= 120
-          && request.resource.data.pages is int && request.resource.data.pages >= 0 && request.resource.data.pages <= 20
-          && request.resource.data.get('dims', []) is list && request.resource.data.get('dims', []).size() <= 20
-          && request.resource.data.v is int && request.resource.data.v >= 1
-          && request.resource.data.get('removed', false) is bool;
+        return nd().title is string && nd().title.size() > 0 && nd().title.size() <= 80
+          && nd().cat in ['equipment', 'cleaning', 'safety', 'prep', 'stock', 'shift', 'other']
+          && nd().get('sum', '') is string && nd().get('sum', '').size() <= 200
+          && nd().get('steps', '') is string && nd().get('steps', '').size() <= 3000
+          && nd().get('kw', '') is string && nd().get('kw', '').size() <= 200
+          && nd().get('text', '') is string && nd().get('text', '').size() <= 8000
+          && picture(nd().get('thumb', '')) && nd().get('thumb', '').size() <= 60000
+          && nd().get('file', '') is string && nd().get('file', '').size() <= 120
+          && nd().pages is int && nd().pages >= 0 && nd().pages <= 20
+          && nd().get('dims', []) is list && nd().get('dims', []).size() <= 20
+          && nd().v is int && nd().v >= 1
+          && nd().get('removed', false) is bool;
       }
       allow read: if kitchenRead();
       allow create, update: if isAdmin() && guideOk();
       allow delete: if false;
       match /pages/{n} {
         allow read: if kitchenRead();
-        allow create, update: if isAdmin() && picture(request.resource.data.img) && request.resource.data.img.size() > 0 && request.resource.data.img.size() <= 1000000
-          && request.resource.data.v is int && request.resource.data.n is int;
+        allow create, update: if isAdmin() && picture(nd().img) && nd().img.size() > 0 && nd().img.size() <= 1000000
+          && nd().v is int && nd().n is int;
         allow delete: if isAdmin();
       }
     }
@@ -1263,9 +1267,9 @@ service cloud.firestore {
     // whose PIN session is a chef's. Only the head chef's Google account writes them, as links: { <video>: { w, t } }.
     match /kitchens/KITCHEN_PIN/tutorials/{doc} {
       function tutOk() {
-        return request.resource.data.keys().hasOnly(['links', 'at', 'by'])
-          && request.resource.data.links is map && request.resource.data.links.size() <= 30
-          && request.resource.data.get('at', 0) is int;
+        return nd().keys().hasOnly(['links', 'at', 'by'])
+          && nd().links is map && nd().links.size() <= 30
+          && nd().get('at', 0) is int;
       }
       allow read: if (doc == 'staff' && kitchenRead()) || (doc == 'chefs' && (isAdmin() || (kitchenRead() && chefId(reader()))));
       allow create, update: if doc in ['staff', 'chefs'] && isAdmin() && tutOk();
@@ -1279,18 +1283,18 @@ service cloud.firestore {
     // record to know what is new. A recipe's version goes up by one with every save and the index must say the same
     // version in the same batch, so a save made from an old copy is refused. Recipes are never deleted (removed hides
     // one, off goes back to the js/data.js copy); every earlier version is kept in recipes/<id>/hist/<v>, which nobody can change.
-    function headWrite() { return cfg().get('headId', '') != '' && staff() && request.resource.data.by == cfg().get('headId', ''); }
-    function recipeWrite() { return staff() && chefId(request.resource.data.by); }
-    function bookBy() { return (isAdmin() && request.resource.data.get('by', '') in ['', cfg().get('headId', '')]) || recipeWrite(); }
+    function headWrite() { return cfg().get('headId', '') != '' && staff() && nd().by == cfg().get('headId', ''); }
+    function recipeWrite() { return staff() && chefId(nd().by); }
+    function bookBy() { return (isAdmin() && nd().get('by', '') in ['', cfg().get('headId', '')]) || recipeWrite(); }
     function bookIndex() { return getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/book/index).data; }
-    function nextVersion() { return request.resource.data.v is int && request.resource.data.v == (resource == null ? 1 : resource.data.v + 1); }
+    function nextVersion() { return nd().v is int && nd().v == (resource == null ? 1 : od().v + 1); }
     match /kitchens/KITCHEN_PIN/book/index {
       allow read: if true;
       allow create, update: if (isAdmin() || recipeWrite())
-        && request.resource.data.keys().hasOnly(['r', 'd', 'menu', 'by', 'upd'])
-        && request.resource.data.get('r', {}) is map && request.resource.data.get('r', {}).size() <= 1000
-        && request.resource.data.get('d', {}) is map && request.resource.data.get('d', {}).size() <= 3000
-        && request.resource.data.get('menu', []) is list && request.resource.data.get('menu', []).size() <= 40;
+        && nd().keys().hasOnly(['r', 'd', 'menu', 'by', 'upd'])
+        && nd().get('r', {}) is map && nd().get('r', {}).size() <= 1000
+        && nd().get('d', {}) is map && nd().get('d', {}).size() <= 3000
+        && nd().get('menu', []) is list && nd().get('menu', []).size() <= 40;
       allow delete: if false;
     }
     // Draw it for me (21 Oct 2026): the library drawing the head chef picked for an ingredient name (m, name to drawing id),
@@ -1298,14 +1302,14 @@ service cloud.firestore {
     match /kitchens/KITCHEN_PIN/book/matches {
       allow read: if true;
       allow create, update: if bookBy()
-        && request.resource.data.keys().hasOnly(['m', 'upd', 'by'])
-        && request.resource.data.m is map && request.resource.data.m.size() <= 3000
-        && request.resource.data.get('upd', 0) is int;
+        && nd().keys().hasOnly(['m', 'upd', 'by'])
+        && nd().m is map && nd().m.size() <= 3000
+        && nd().get('upd', 0) is int;
       allow delete: if false;
     }
     match /kitchens/KITCHEN_PIN/recipes/{id} {
       function recipeOk(id) {
-        let d = request.resource.data;
+        let d = nd();
         let r = d.r;
         return id.matches('[a-z0-9][a-z0-9-]{0,47}')
           && d.keys().hasOnly(['r', 'v', 'upd', 'by', 'src', 'base', 'removed', 'off'])
@@ -1325,12 +1329,12 @@ service cloud.firestore {
       }
       allow read: if true;
       // the head chef's Google account may also copy a recipe as it is (move to a new kitchen PIN)
-      allow create: if recipeOk(id) && bookBy() && (isAdmin() || (nextVersion() && bookIndex().get('r', {}).get(id, 0) == request.resource.data.v));
-      allow update: if recipeOk(id) && bookBy() && nextVersion() && bookIndex().get('r', {}).get(id, 0) == request.resource.data.v;
+      allow create: if recipeOk(id) && bookBy() && (isAdmin() || (nextVersion() && bookIndex().get('r', {}).get(id, 0) == nd().v));
+      allow update: if recipeOk(id) && bookBy() && nextVersion() && bookIndex().get('r', {}).get(id, 0) == nd().v;
       allow delete: if false;
       match /hist/{v} {
         allow read: if kitchenRead();
-        allow create: if bookBy() && request.resource.data.keys().hasOnly(['was', 'at', 'by']) && request.resource.data.was is map && request.resource.data.at is int
+        allow create: if bookBy() && nd().keys().hasOnly(['was', 'at', 'by']) && nd().was is map && nd().at is int
           && (isAdmin() || getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/recipes/$(id)).data.v == int(v) + 1);
         allow update, delete: if false;
       }
@@ -1340,7 +1344,7 @@ service cloud.firestore {
       // (servingware, elements, a copy of each library piece used) and the flat SVG the book shows. Same lock and versions
       // as the recipes: book/index d says each drawing's version in the same batch. Never deleted; earlier versions kept.
       function drawingOk(id) {
-        let d = request.resource.data;
+        let d = nd();
         return id.matches('[a-z0-9][a-z0-9-]{0,63}')
           && d.keys().hasOnly(['rid', 'slot', 'name', 'vb', 'k', 'surf', 'els', 'layout', 'defs', 'svgS', 'svgF', 'alt', 'title', 'from', 'v', 'upd', 'by', 'removed'])
           && d.v is int && d.v >= 1 && d.upd is int
@@ -1362,12 +1366,12 @@ service cloud.firestore {
       }
       allow read: if true;
       // the head chef's Google account may also copy a drawing as it is (move to a new kitchen PIN)
-      allow create: if drawingOk(id) && bookBy() && (isAdmin() || (nextVersion() && bookIndex().get('d', {}).get(id, 0) == request.resource.data.v));
-      allow update: if drawingOk(id) && bookBy() && nextVersion() && bookIndex().get('d', {}).get(id, 0) == request.resource.data.v;
+      allow create: if drawingOk(id) && bookBy() && (isAdmin() || (nextVersion() && bookIndex().get('d', {}).get(id, 0) == nd().v));
+      allow update: if drawingOk(id) && bookBy() && nextVersion() && bookIndex().get('d', {}).get(id, 0) == nd().v;
       allow delete: if false;
       match /hist/{v} {
         allow read: if kitchenRead();
-        allow create: if bookBy() && request.resource.data.keys().hasOnly(['was', 'at', 'by']) && request.resource.data.was is map && request.resource.data.at is int
+        allow create: if bookBy() && nd().keys().hasOnly(['was', 'at', 'by']) && nd().was is map && nd().at is int
           && (isAdmin() || getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/drawings/$(id)).data.v == int(v) + 1);
         allow update, delete: if false;
       }
@@ -1377,7 +1381,7 @@ service cloud.firestore {
       // Read by the drawing editor only. Only the head chef writes them; each change is the next version; never deleted
       // (removed hides one). The head chef's Google account may also copy one as it is (move to a new kitchen PIN).
       function tplOk(id) {
-        let d = request.resource.data;
+        let d = nd();
         return id.matches('[a-z0-9][a-z0-9-]{0,63}')
           && d.keys().hasOnly(['name', 'slot', 'surf', 'els', 'defs', 'vb', 'svgS', 'svgF', 'v', 'upd', 'by', 'removed'])
           && d.v is int && d.v >= 1 && d.upd is int
@@ -1398,7 +1402,7 @@ service cloud.firestore {
     }
     match /kitchens/KITCHEN_PIN/drawlib/{id} {
       function libOk(id) {
-        let d = request.resource.data;
+        let d = nd();
         return id.matches('[a-z0-9][a-z0-9-]{0,63}')
           && d.keys().hasOnly(['type', 'name', 'cat', 'kw', 'role', 'form', 'g', 'n', 'w', 'h', 'body', 'side', 'p', 'v', 'upd', 'by', 'removed'])
           && d.v is int && d.v >= 1 && d.upd is int
@@ -1423,11 +1427,11 @@ service cloud.firestore {
     // a cancelled function stays, and every earlier version is kept in functions/<id>/hist/<v>, which nobody can change.
     // A confirmed function must add up: every platter line's rounds sum to its booked number, rounds in time order.
     // Rules cannot loop, so the checks are written out for up to 8 platter lines and 8 rounds.
-    function fnBy() { return isAdmin() || (session() && request.resource.data.by in cfg().get('fnIds', [])); }
+    function fnBy() { return isAdmin() || (session() && nd().by in cfg().get('fnIds', [])); }
     match /kitchens/KITCHEN_PIN/functions/{id} {
       // Chefs can cancel a saved booking without permission to edit its food, time or contact. Undo is their own
       // most recent cancellation, for two minutes, restoring status and ordering from the immutable history.
-      function fnStatusBy() { return isAdmin() || (session() && (chefId(request.resource.data.by) || request.resource.data.by in cfg().get('fnIds', []))); }
+      function fnStatusBy() { return isAdmin() || (session() && (chefId(nd().by) || nd().by in cfg().get('fnIds', []))); }
       function fnCancelChange(was, d) {
         return was.status == 'confirmed' && d.status == 'cancelled'
           && d.diff(was).affectedKeys().hasOnly(['status', 'v', 'upd', 'by', 'canBy', 'canAt', 'od', 'chg'])
@@ -1456,7 +1460,7 @@ service cloud.firestore {
         // The next function must pass its own update rule in this same batch. Do not re-run all booking checks here:
         // Firestore caps a save at 1000 expressions, including its history copy.
         return was.v == int(v) && next.v == was.v + 1 && next.status != was.status
-          && request.resource.data.was == was && request.resource.data.at == next.upd && request.resource.data.by == next.by;
+          && nd().was == was && nd().at == next.upd && nd().by == next.by;
       }
       // A platter line: what was booked (qty, whole platters) and which round each platter goes out in (u, one round number
       // per platter, 0 for the first round). So 5 platters over 3 rounds as 2, 2 and 1 is u [0, 0, 1, 1, 2]. A confirmed line
@@ -1479,7 +1483,7 @@ service cloud.firestore {
           && (count < 9 || fnAdd(lines[8])) && (count < 10 || fnAdd(lines[9])) && (count < 11 || fnAdd(lines[10])) && (count < 12 || fnAdd(lines[11]))
           && rounds[0].at is int && d.first == rounds[0].at && d.last == rounds[n - 1].at && d.first <= d.last && d.until > d.last;
       }
-      function fnOk(id) { return fnCheck(id, request.resource.data, resource == null ? {} : resource.data); }
+      function fnOk(id) { return fnCheck(id, nd(), resource == null ? {} : od()); }
       // (the version is checked by nextVersion; a field's size() also refuses a number in place of text)
       function fnCheck(id, d, was) {
         return id.matches('[a-z0-9][a-z0-9-]{0,47}')
@@ -1504,16 +1508,16 @@ service cloud.firestore {
       }
       allow read: if functionRead();
       // the head chef's Google account may also copy one as it is (move to a new kitchen PIN)
-      allow create: if resource == null && (request.resource.data.v == 1 || isAdmin())
-        && request.resource.data.get('effects', null) is map && fnBy() && fnOk(id);
+      allow create: if resource == null && (nd().v == 1 || isAdmin())
+        && nd().get('effects', null) is map && fnBy() && fnOk(id);
       allow update: if resource != null && nextVersion()
-        && ((request.resource.data.status != resource.data.status && fnStatusChange(id, resource.data, request.resource.data) && fnStatusBy() && fnStatusAudit(id, resource.data, request.resource.data))
+        && ((nd().status != od().status && fnStatusChange(id, od(), nd()) && fnStatusBy() && fnStatusAudit(id, od(), nd()))
           || (fnBy() && fnOk(id)));
       allow delete: if false;
       match /hist/{v} {
         allow read: if isAdmin() || (sessOk(reader()) && (chefId(reader()) || reader() in cfg().get('fnIds', [])));
-        allow create: if (fnBy() || (fnStatusBy() && fnStatusHistory(id, v))) && request.resource.data.keys().hasOnly(['was', 'at', 'by', 'what']) && request.resource.data.was is map && request.resource.data.at is int
-          && request.resource.data.get('what', '') is string && request.resource.data.get('what', '').size() <= 300
+        allow create: if (fnBy() || (fnStatusBy() && fnStatusHistory(id, v))) && nd().keys().hasOnly(['was', 'at', 'by', 'what']) && nd().was is map && nd().at is int
+          && nd().get('what', '') is string && nd().get('what', '').size() <= 300
           && (isAdmin() || getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/functions/$(id)).data.v == int(v) + 1);
         allow update, delete: if false;
       }
@@ -1525,11 +1529,11 @@ service cloud.firestore {
     match /kitchens/KITCHEN_PIN/fncontact/{id} {
       allow get: if isAdmin() || (sessOk(reader()) && reader() in cfg().get('fnIds', []));
       allow list: if isAdmin();
-      allow create, update: if fnBy() && request.resource.data.keys().hasOnly(['cname', 'phone', 'email', 'by', 'upd'])
-        && request.resource.data.get('cname', '') is string && request.resource.data.get('cname', '').size() <= 80
-        && request.resource.data.get('phone', '') is string && request.resource.data.get('phone', '').size() <= 30
-        && request.resource.data.get('email', '') is string && request.resource.data.get('email', '').size() <= 120
-        && request.resource.data.upd is int;
+      allow create, update: if fnBy() && nd().keys().hasOnly(['cname', 'phone', 'email', 'by', 'upd'])
+        && nd().get('cname', '') is string && nd().get('cname', '').size() <= 80
+        && nd().get('phone', '') is string && nd().get('phone', '').size() <= 30
+        && nd().get('email', '') is string && nd().get('email', '').size() <= 120
+        && nd().upd is int;
       allow delete: if false;
     }
     match /kitchens/KITCHEN_PIN/fnsent/{sid} {
@@ -1537,7 +1541,7 @@ service cloud.firestore {
       // Anyone signed in with their own PIN ticks a round, as themselves. Taking a tick back (a mis-tap) is for the person who
       // ticked it within 2 minutes, a sous chef or the head chef, like a prep line. A tick is never deleted.
       function sentOk(sid) {
-        let d = request.resource.data;
+        let d = nd();
         return d.keys().hasOnly(['fid', 'at', 'day', 'sent', 'sentAt', 'sentBy', 'by'])
           && d.fid is string && d.fid.size() > 0 && d.fid.size() <= 64 && d.at is int && sid == d.fid + '_' + string(d.at)
           && d.day is string && d.day.size() == 10 && d.sent is bool && d.sentAt is int && d.sentBy is string;
@@ -1551,7 +1555,7 @@ service cloud.firestore {
       // minutes, or a head or sous chef; only before Out). The last trip of a round also ticks the round's own Sent record
       // above, in the same batch, so older phones see the round as sent. Never deleted.
       function tripOk(sid) {
-        let d = request.resource.data;
+        let d = nd();
         return d.keys().hasOnly(['fid', 'at', 'day', 'k', 'n', 'sentAt', 'sentBy', 'by'])
           && d.fid is string && d.fid.size() > 0 && d.fid.size() <= 64 && d.at is int && d.k is int && d.k > 0 && d.k < 100
           && sid == d.fid + '_' + string(d.at) + '_t' + string(d.k)
@@ -1613,22 +1617,22 @@ service cloud.firestore {
       function stockCopy(sid, d) {
         // Keep the original PIN in this path in the temporary destination rules.
         let src = /databases/$(database)/documents/kitchens/KITCHEN_PIN/fnsent/$(sid);
-        return request.path != src && isAdmin() && (resource == null || resource.data == d)
+        return request.path != src && isAdmin() && (resource == null || od() == d)
           && exists(src) && get(src).data == d;
       }
-      allow create, update: if 'stock' in request.resource.data
-        && (stockCopy(sid, request.resource.data) || stockMarker(sid, request.resource.data));
+      allow create, update: if 'stock' in nd()
+        && (stockCopy(sid, nd()) || stockMarker(sid, nd()));
       allow read: if functionRead();
-      allow create: if ((writer() || fnBy()) && sentOk(sid) && request.resource.data.sent == true && request.resource.data.sentBy == request.resource.data.get('by', ''))
+      allow create: if ((writer() || fnBy()) && sentOk(sid) && nd().sent == true && nd().sentBy == nd().get('by', ''))
         || (writer() && tripOk(sid));
       allow update: if ((writer() || fnBy()) && sentOk(sid) && (
-        (request.resource.data.sent == true && resource.data.sent == false && request.resource.data.sentBy == request.resource.data.get('by', ''))
-        || (request.resource.data.sent == false && resource.data.sent == true && request.resource.data.sentBy == resource.data.sentBy
-          && (lead() || (resource.data.sentBy == request.resource.data.get('by', '') && request.time.toMillis() - resource.data.sentAt < 120000)))))
-        || ('k' in resource.data && (
-          (writer() && request.resource.data == resource.data)
-          || tripOut(resource.data, request.resource.data)
-          || tripVoid(resource.data, request.resource.data)));
+        (nd().sent == true && od().sent == false && nd().sentBy == nd().get('by', ''))
+        || (nd().sent == false && od().sent == true && nd().sentBy == od().sentBy
+          && (lead() || (od().sentBy == nd().get('by', '') && request.time.toMillis() - od().sentAt < 120000)))))
+        || ('k' in od() && (
+          (writer() && nd() == od())
+          || tripOut(od(), nd())
+          || tripVoid(od(), nd())));
       allow delete: if false;
     }
     match /kitchens/KITCHEN_PIN/fnseen/{sid} {
@@ -1639,7 +1643,7 @@ service cloud.firestore {
       // Never deleted. The verified admin may copy one as it is (a kitchen PIN move); an exact retry changes nothing.
       // Read by the head chef, the sous chefs (own PIN) and the verified admin: one query by fid, when a chef asks.
       function fnSeenOk(sid) {
-        let d = request.resource.data;
+        let d = nd();
         return d.keys().hasOnly(['fid', 'g', 's', 'day', 'at', 'by'])
           && d.fid is string && d.fid.matches('[a-z0-9][a-z0-9-]{0,63}')
           && d.g is string && d.g.matches('[0-9a-z]{1,24}')
@@ -1651,9 +1655,9 @@ service cloud.firestore {
       }
       allow read: if isAdmin() || (kitchenRead() && chefId(reader()));
       allow create: if (isAdmin() || staff()) && fnSeenOk(sid);
-      allow update: if ((isAdmin() || staff()) && request.resource.data == resource.data)
-        || (staff() && fnSeenOk(sid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['at', 'day'])
-          && request.resource.data.at > resource.data.at);
+      allow update: if ((isAdmin() || staff()) && nd() == od())
+        || (staff() && fnSeenOk(sid) && nd().diff(od()).affectedKeys().hasOnly(['at', 'day'])
+          && nd().at > od().at);
       allow delete: if false;
     }
     match /kitchens/KITCHEN_PIN/fools/{sid} {
@@ -1663,7 +1667,7 @@ service cloud.firestore {
       // Written by that person on their own PIN session when their joke starts; never changed or deleted. Read by that
       // person only (one read, their first Home view of 1 April on a device) and the verified admin.
       function foolsOk(sid) {
-        let d = request.resource.data;
+        let d = nd();
         return d.keys().hasOnly(['day', 'at', 'by', 'joke'])
           && (!('joke' in d) || (d.joke is string && d.joke.matches('[A-L][12]')))
           && d.day is string && d.day.matches('[0-9]{4}-04-01')
@@ -1678,9 +1682,9 @@ service cloud.firestore {
     // The record id is the day, an underscore and the writer's id. Records are never changed or deleted.
     match /kitchens/KITCHEN_PIN/notes/{id}/seen/{sid} {
       allow read: if kitchenRead();
-      allow create: if (isAdmin() || staff()) && request.resource.data.day is string && request.resource.data.day.size() == 10
-        && request.resource.data.at is number
-        && sid == request.resource.data.day + '_' + request.resource.data.by;
+      allow create: if (isAdmin() || staff()) && nd().day is string && nd().day.size() == 10
+        && nd().at is number
+        && sid == nd().day + '_' + nd().by;
       allow update, delete: if false;
     }
     // Sous chefs may read and tick off kitchen mail while the head chef has it switched on (config/main sousMail, off
@@ -1694,24 +1698,24 @@ service cloud.firestore {
       // "from" is the sender, kept from the first save ("by" changes when the head chef ticks one on a phone where a person
       // is signed in). The head chef ticks it done, marks it seen and may change how soon it matters. Never deleted.
       function mailOk() {
-        return request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 600
-          && request.resource.data.cat in ['equipment', 'stock', 'safety', 'recipe', 'roster', 'idea', 'other']
-          && request.resource.data.pri in ['today', 'week', 'any']
-          && request.resource.data.seen is bool && request.resource.data.done is bool;
+        return nd().text is string && nd().text.size() > 0 && nd().text.size() <= 600
+          && nd().cat in ['equipment', 'stock', 'safety', 'recipe', 'roster', 'idea', 'other']
+          && nd().pri in ['today', 'week', 'any']
+          && nd().seen is bool && nd().done is bool;
       }
       function sousMailRead() { return sousMail() && sessOk(reader()) && reader() in cfg().get('sousIds', []); }
       allow read: if isAdmin() || sousMailRead();
       // The head chef may also create one when moving everything to a new kitchen PIN (an exact copy of the old record).
       allow create: if isAdmin() || (staff() && mailOk()
-        && request.resource.data.from == request.resource.data.by
-        && request.resource.data.at is number
-        && request.resource.data.done == false && request.resource.data.seen == false
-        && request.resource.data.keys().hasOnly(['from', 'by', 'cat', 'pri', 'text', 'at', 'done', 'seen']));
+        && nd().from == nd().by
+        && nd().at is number
+        && nd().done == false && nd().seen == false
+        && nd().keys().hasOnly(['from', 'by', 'cat', 'pri', 'text', 'at', 'done', 'seen']));
       allow update: if isAdmin() && mailOk()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pri', 'seen', 'seenAt', 'done', 'doneAt', 'by'])
+        && nd().diff(od()).affectedKeys().hasOnly(['pri', 'seen', 'seenAt', 'done', 'doneAt', 'by'])
         // a sous chef ticks it done or changes how soon it matters; seen stays for the head chef
         || sousMailBy() && mailOk()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pri', 'done', 'doneAt', 'by']);
+        && nd().diff(od()).affectedKeys().hasOnly(['pri', 'done', 'doneAt', 'by']);
       allow delete: if false;
     }
     // What happened to a mail (seen, done), under the same id, so the sender's phone can show it without reading the
@@ -1720,13 +1724,13 @@ service cloud.firestore {
       allow get: if kitchenRead();
       allow list: if isAdmin();
       allow create: if isAdmin() || (staff()
-        && request.resource.data.seen == false && request.resource.data.done == false
-        && request.resource.data.keys().hasOnly(['by', 'seen', 'done'])
-        && getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/mail/$(id)).data.from == request.resource.data.by);
-      allow update: if isAdmin() && request.resource.data.seen is bool && request.resource.data.done is bool
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seen', 'done', 'by'])
-        || sousMailBy() && request.resource.data.done is bool
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done', 'by']);
+        && nd().seen == false && nd().done == false
+        && nd().keys().hasOnly(['by', 'seen', 'done'])
+        && getAfter(/databases/$(database)/documents/kitchens/KITCHEN_PIN/mail/$(id)).data.from == nd().by);
+      allow update: if isAdmin() && nd().seen is bool && nd().done is bool
+        && nd().diff(od()).affectedKeys().hasOnly(['seen', 'done', 'by'])
+        || sousMailBy() && nd().done is bool
+        && nd().diff(od()).affectedKeys().hasOnly(['done', 'by']);
       allow delete: if false;
     }
     // The chef to-do list (#/todo, 23 Oct 2026): shared by the head chef and the sous chefs, never read by staff. Read by
@@ -1736,33 +1740,33 @@ service cloud.firestore {
     // Nothing is deleted. The head chef's Google account may also copy one as it is (the move to a new kitchen PIN).
     function chefId(id) { return id is string && id != '' && (id in cfg().get('sousIds', []) || id == cfg().get('headId', '')); }
     match /kitchens/KITCHEN_PIN/todos/{id} {
-      function todoBy() { return isAdmin() || (staff() && chefId(request.resource.data.by)); }
-      function todoStr(k, n) { return request.resource.data.get(k, '') is string && request.resource.data.get(k, '').size() <= n; }
+      function todoBy() { return isAdmin() || (staff() && chefId(nd().by)); }
+      function todoStr(k, n) { return nd().get(k, '') is string && nd().get(k, '').size() <= n; }
       function todoOk() {
-        return request.resource.data.keys().hasOnly(['text', 'st', 'due', 'for', 'from', 'at', 'doneAt', 'doneBy', 'upd', 'by'])
-          && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 300
-          && request.resource.data.st in ['open', 'done', 'gone']
-          && todoStr('due', 10) && (request.resource.data.get('due', '') == '' || request.resource.data.get('due', '').matches('[0-9]{4}-[0-9]{2}-[0-9]{2}'))
+        return nd().keys().hasOnly(['text', 'st', 'due', 'for', 'from', 'at', 'doneAt', 'doneBy', 'upd', 'by'])
+          && nd().text is string && nd().text.size() > 0 && nd().text.size() <= 300
+          && nd().st in ['open', 'done', 'gone']
+          && todoStr('due', 10) && (nd().get('due', '') == '' || nd().get('due', '').matches('[0-9]{4}-[0-9]{2}-[0-9]{2}'))
           && todoStr('for', 80) && todoStr('from', 80) && todoStr('doneBy', 80)
-          && request.resource.data.get('at', 0) is number && request.resource.data.get('doneAt', 0) is number && request.resource.data.get('upd', 0) is number;
+          && nd().get('at', 0) is number && nd().get('doneAt', 0) is number && nd().get('upd', 0) is number;
       }
       // Who ticked a job is only ever the writer, or left as it was (review, 23 Oct 2026). A tick names the writer. An open
       // job names no one (an untick clears it). Removed, or done and changed, a job keeps who ticked it and when, so Undo
       // puts it back exactly as it was. The head chef's Google account (no PIN session) may name the head chef.
       function todoTickOk() {
-        let st = request.resource.data.st;
-        let nb = request.resource.data.get('doneBy', '');
-        let ob = resource == null ? '' : resource.data.get('doneBy', '');
+        let st = nd().st;
+        let nb = nd().get('doneBy', '');
+        let ob = resource == null ? '' : od().get('doneBy', '');
         return isAdmin()
-          || (st == 'done' && nb == request.resource.data.by)
+          || (st == 'done' && nb == nd().by)
           || (st != 'done' && nb == '')
           || (st != 'open' && resource != null && nb != '' && nb == ob
-            && request.resource.data.get('doneAt', 0) == resource.data.get('doneAt', 0));
+            && nd().get('doneAt', 0) == od().get('doneAt', 0));
       }
       allow read: if isAdmin() || (sessOk(reader()) && !functionOnly(reader()) && chefId(reader()));
-      allow create: if todoBy() && todoOk() && todoTickOk() && (isAdmin() || request.resource.data.get('from', '') == request.resource.data.by);
+      allow create: if todoBy() && todoOk() && todoTickOk() && (isAdmin() || nd().get('from', '') == nd().by);
       allow update: if todoBy() && todoOk() && todoTickOk()
-        && request.resource.data.get('from', '') == resource.data.get('from', '') && request.resource.data.get('at', 0) == resource.data.get('at', 0);
+        && nd().get('from', '') == od().get('from', '') && nd().get('at', 0) == od().get('at', 0);
       allow delete: if false;
     }
     match /kitchens/KITCHEN_PIN/cooling/{id} {
@@ -1774,7 +1778,7 @@ service cloud.firestore {
       function coolingOpen() { return request.time >= coolingOpens() && request.time < coolingOpens() + duration.value(11, 'h'); }
       function coolingToday(at) { return at is timestamp && at >= coolingOpens() && at < coolingOpens() + duration.value(11, 'h'); }
       function coolingOk() {
-        let d = request.resource.data;
+        let d = nd();
         return d.keys().hasAll(['v', 'run', 'rev', 'firstAt', 'firstBy', 'secondAt', 'secondBy', 'by'])
           && d.keys().hasOnly(['v', 'run', 'rev', 'firstAt', 'firstBy', 'secondAt', 'secondBy', 'by', 'windowAt'])
           && (!d.keys().hasAny(['windowAt']) || (d.windowAt is int && d.windowAt >= 0 && d.windowAt % 86400000 == 0))
@@ -1784,13 +1788,13 @@ service cloud.firestore {
           && (d.secondAt == 0 || d.secondAt is timestamp) && d.secondBy is string && d.secondBy.size() <= 80;
       }
       function coolingFirst() {
-        let d = request.resource.data;
+        let d = nd();
         return d.windowAt == coolingOpens().toMillis()
           && d.firstAt == request.time && d.firstBy == d.by && d.secondAt == 0 && d.secondBy == '';
       }
       function coolingNext() {
-        let d = request.resource.data;
-        let old = resource.data;
+        let d = nd();
+        let old = od();
         return d.rev == old.rev + 1 && (
           (d.run == old.run && d.firstAt == old.firstAt && d.firstBy == old.firstBy
             && d.keys().hasAny(['windowAt']) == old.keys().hasAny(['windowAt']) && d.get('windowAt', 0) == old.get('windowAt', 0)
@@ -1804,7 +1808,7 @@ service cloud.firestore {
       // Legacy records without windowAt may finish today's stages; declarations keep the same v1 contract.
       // One canonical timer lookup per confirmation proves the exact run and elapsed stage.
       function coolingRecordedOk() {
-        let d = request.resource.data;
+        let d = nd();
         return d.keys().hasAll(['v', 'run', 'firstAt', 'firstBy', 'secondAt', 'secondBy', 'by'])
           && d.keys().hasOnly(['v', 'run', 'firstAt', 'firstBy', 'secondAt', 'secondBy', 'by'])
           && d.v == 1 && d.run is string && d.run.matches('[a-zA-Z0-9_-]{16,80}')
@@ -1812,7 +1816,7 @@ service cloud.firestore {
           && ((d.secondAt == 0 && d.secondBy == '') || (d.secondAt is timestamp && d.secondBy is string && d.secondBy.size() > 0 && d.secondBy.size() <= 80));
       }
       function coolingRecordedStep(old, timer) {
-        let d = request.resource.data;
+        let d = nd();
         return (old.firstAt == 0 && old.firstBy == '' && d.firstAt == request.time && d.firstBy == d.by
             && d.secondAt == old.secondAt && d.secondBy == old.secondBy
             && timer.firstAt is timestamp && request.time >= timer.firstAt + duration.value(2, 'h'))
@@ -1821,19 +1825,19 @@ service cloud.firestore {
             && timer.secondAt is timestamp && request.time >= timer.secondAt + duration.value(4, 'h'));
       }
       function coolingRecordedNext() {
-        let d = request.resource.data;
+        let d = nd();
         let timer = get(/databases/$(database)/documents/kitchens/KITCHEN_PIN/cooling/current).data;
-        let prior = resource == null || resource.data.run != d.run
-          ? {'firstAt': 0, 'firstBy': '', 'secondAt': 0, 'secondBy': ''} : resource.data;
+        let prior = resource == null || od().run != d.run
+          ? {'firstAt': 0, 'firstBy': '', 'secondAt': 0, 'secondBy': ''} : od();
         return coolingToday(timer.firstAt) && d.run == timer.run && coolingRecordedStep(prior, timer);
       }
       allow get: if id in ['current', 'recorded'] && kitchenRead();
       allow list, delete: if false;
-      allow create: if id == 'current' && staff() && request.resource.data.by in cfg().get('staffIds', [])
-        && coolingOpen() && coolingOk() && request.resource.data.rev == 1 && coolingFirst();
-      allow update: if id == 'current' && staff() && request.resource.data.by in cfg().get('staffIds', [])
+      allow create: if id == 'current' && staff() && nd().by in cfg().get('staffIds', [])
+        && coolingOpen() && coolingOk() && nd().rev == 1 && coolingFirst();
+      allow update: if id == 'current' && staff() && nd().by in cfg().get('staffIds', [])
         && coolingOpen() && coolingOk() && coolingNext();
-      allow create, update: if id == 'recorded' && staff() && request.resource.data.by in cfg().get('staffIds', [])
+      allow create, update: if id == 'recorded' && staff() && nd().by in cfg().get('staffIds', [])
         && coolingOpen() && coolingRecordedOk() && coolingRecordedNext();
     }
 
@@ -1857,7 +1861,7 @@ service cloud.firestore {
     match /kitchens/KITCHEN_PIN/cleaningTasks/{id} {
       function cleanChefWriter() {
         let c = cfg();
-        let id = request.resource.data.by;
+        let id = nd().by;
         return session() && !(id in c.get('fnOnlyIds', []))
           && (id == c.get('headId', '') || id in c.get('sousIds', []));
       }
@@ -1899,28 +1903,28 @@ service cloud.firestore {
           && d.from == cleanStart() + 86400000 && closed.until == d.from && closed.next == id;
       }
       function cleanClose(id, d) {
-        return resource.data.until == 253402178400000 && d.until == cleanStart() + 86400000 && d.until >= d.from
-          && d.diff(resource.data).affectedKeys().hasOnly(['until', 'by', 'next'])
+        return od().until == 253402178400000 && d.until == cleanStart() + 86400000 && d.until >= d.from
+          && d.diff(od()).affectedKeys().hasOnly(['until', 'by', 'next'])
           && (d.next == '' || (d.next != id && !exists(cleanTaskPath(d.next))
             && getAfter(cleanTaskPath(d.next)).data.prev == id && getAfter(cleanTaskPath(d.next)).data.root == d.root
             && getAfter(cleanTaskPath(d.next)).data.from == d.until));
       }
       allow read: if cleanRead();
-      allow create: if cleanChefWriter() && cleanId(id) && cleanTaskShape(request.resource.data)
-        && request.resource.data.next == '' && request.resource.data.until == 253402178400000 && cleanRecent(request.resource.data.at)
-        && (!('plan' in request.resource.data) || request.resource.data.plan.verifiers.size() == 0 || request.resource.data.plan.verifiers.toSet().hasOnly(cfg().get('staffIds', []))
-          && !request.resource.data.plan.verifiers.toSet().hasAny(cfg().get('fnOnlyIds', [])))
-        && (request.resource.data.prev == '' ? request.resource.data.root == id && request.resource.data.from == cleanStart()
-          : cleanReplacement(id, request.resource.data));
+      allow create: if cleanChefWriter() && cleanId(id) && cleanTaskShape(nd())
+        && nd().next == '' && nd().until == 253402178400000 && cleanRecent(nd().at)
+        && (!('plan' in nd()) || nd().plan.verifiers.size() == 0 || nd().plan.verifiers.toSet().hasOnly(cfg().get('staffIds', []))
+          && !nd().plan.verifiers.toSet().hasAny(cfg().get('fnOnlyIds', [])))
+        && (nd().prev == '' ? nd().root == id && nd().from == cleanStart()
+          : cleanReplacement(id, nd()));
       // The body was validated at creation and is immutable. Closing validates only its permitted changes.
-      allow update: if cleanChefWriter() && cleanClose(id, request.resource.data)
-        && (request.resource.data.next == '' || cleanId(request.resource.data.next));
+      allow update: if cleanChefWriter() && cleanClose(id, nd())
+        && (nd().next == '' || cleanId(nd().next));
       allow delete: if false;
     }
     match /kitchens/KITCHEN_PIN/cleaningDone/{id} {
       function cleanWriter() {
         let c = cfg();
-        let id = request.resource.data.by;
+        let id = nd().by;
         return session() && !(id in c.get('fnOnlyIds', []))
           && (id == c.get('headId', '') || id in c.get('sousIds', []) || c.get('staffSee', {}).get('cleaning', false) == true)
           && (id == c.get('headId', '') || id in c.get('tickIds', []));
@@ -1991,7 +1995,7 @@ service cloud.firestore {
       function cleanFlowWrite(id, d, initial) {
         let p = get(cleanTaskPath(d.task)).data.plan;
         let event = getAfter(cleanActionPath(id, d.version)).data;
-        let old = initial ? {} : resource.data;
+        let old = initial ? {} : od();
         return cleanFlowShape(id, d, p) && (initial ? d.version == 1 : d.task == old.task && d.day == old.day
             && d.flow.slot == old.flow.slot && d.flow.kind == old.flow.kind && d.version == old.version + 1)
           && event.snapshot == d && event.occurrence == id && event.at == request.time && event.by == d.by
@@ -2002,42 +2006,42 @@ service cloud.firestore {
           && !functionOnly(d.workerId) && (get(sessDoc()).data.mode == 'shared' || d.workerId == d.by);
       }
       function cleanUndo(d) {
-        return !d.done && resource.data.doneById == d.by && request.time.toMillis() - resource.data.doneAt < 120000
-          && d.diff(resource.data).affectedKeys().hasOnly(['done', 'version', 'by']);
+        return !d.done && od().doneById == d.by && request.time.toMillis() - od().doneAt < 120000
+          && d.diff(od()).affectedKeys().hasOnly(['done', 'version', 'by']);
       }
-      allow get: if cleanRead() && (chefId(reader()) || resource == null || cleanToday(resource.data.day));
-      allow list: if cleanRead() && (chefId(reader()) || cleanToday(resource.data.day));
+      allow get: if cleanRead() && (chefId(reader()) || resource == null || cleanToday(od().day));
+      allow list: if cleanRead() && (chefId(reader()) || cleanToday(od().day));
       allow create: if cleanWriter()
-        && cleanToday(request.resource.data.day) && cleanDue(request.resource.data)
-        && ('flow' in request.resource.data ? cleanFlowWrite(id, request.resource.data, true)
-          : cleanLegacy(request.resource.data) && cleanDoneShape(id, request.resource.data) && request.resource.data.version == 1 && cleanTick(request.resource.data));
+        && cleanToday(nd().day) && cleanDue(nd())
+        && ('flow' in nd() ? cleanFlowWrite(id, nd(), true)
+          : cleanLegacy(nd()) && cleanDoneShape(id, nd()) && nd().version == 1 && cleanTick(nd()));
       allow update: if cleanWriter()
-        && cleanToday(request.resource.data.day) && cleanDue(request.resource.data)
-        && ('flow' in request.resource.data ? cleanFlowWrite(id, request.resource.data, false)
-          : cleanLegacy(request.resource.data) && cleanDoneShape(id, request.resource.data)
-          && request.resource.data.task == resource.data.task && request.resource.data.day == resource.data.day
-          && (request.resource.data == resource.data || (request.resource.data.version == resource.data.version + 1
-            && request.resource.data.done != resource.data.done && (request.resource.data.done ? cleanTick(request.resource.data) : cleanUndo(request.resource.data)))));
+        && cleanToday(nd().day) && cleanDue(nd())
+        && ('flow' in nd() ? cleanFlowWrite(id, nd(), false)
+          : cleanLegacy(nd()) && cleanDoneShape(id, nd())
+          && nd().task == od().task && nd().day == od().day
+          && (nd() == od() || (nd().version == od().version + 1
+            && nd().done != od().done && (nd().done ? cleanTick(nd()) : cleanUndo(nd())))));
       allow delete: if false;
     }
     // Every enhanced transition has an immutable, server-stamped snapshot in the same batch.
     match /kitchens/KITCHEN_PIN/cleaningActions/{id} {
       function cleanDonePath(id) { return /databases/$(database)/documents/kitchens/KITCHEN_PIN/cleaningDone/$(id); }
-      allow read: if cleanRead() && (chefId(reader()) || cleanToday(resource.data.day));
+      allow read: if cleanRead() && (chefId(reader()) || cleanToday(od().day));
       // The exact before/after version below requires an accompanying state write. Its rule checks this
       // session, capability and release gate once; repeating them here exceeds the atomic request budget.
       allow create: if request.auth != null
-        && request.resource.data.keys().hasAll(['day', 'task', 'occurrence', 'version', 'action', 'at', 'by', 'snapshot'])
-        && request.resource.data.keys().hasOnly(['day', 'task', 'occurrence', 'version', 'action', 'at', 'by', 'snapshot'])
-        && cleanToday(request.resource.data.day) && request.resource.data.at == request.time
-        && request.resource.data.version is int && request.resource.data.version > 0
-        && id == request.resource.data.occurrence + '_v' + string(request.resource.data.version)
-        && request.resource.data.snapshot == getAfter(cleanDonePath(request.resource.data.occurrence)).data
-        && request.resource.data.snapshot.keys().hasAny(['flow'])
-        && request.resource.data.snapshot.day == request.resource.data.day && request.resource.data.snapshot.task == request.resource.data.task
-        && request.resource.data.snapshot.by == request.resource.data.by && request.resource.data.snapshot.version == request.resource.data.version
-        && (!exists(cleanDonePath(request.resource.data.occurrence)) ? request.resource.data.version == 1
-          : get(cleanDonePath(request.resource.data.occurrence)).data.version == request.resource.data.version - 1);
+        && nd().keys().hasAll(['day', 'task', 'occurrence', 'version', 'action', 'at', 'by', 'snapshot'])
+        && nd().keys().hasOnly(['day', 'task', 'occurrence', 'version', 'action', 'at', 'by', 'snapshot'])
+        && cleanToday(nd().day) && nd().at == request.time
+        && nd().version is int && nd().version > 0
+        && id == nd().occurrence + '_v' + string(nd().version)
+        && nd().snapshot == getAfter(cleanDonePath(nd().occurrence)).data
+        && nd().snapshot.keys().hasAny(['flow'])
+        && nd().snapshot.day == nd().day && nd().snapshot.task == nd().task
+        && nd().snapshot.by == nd().by && nd().snapshot.version == nd().version
+        && (!exists(cleanDonePath(nd().occurrence)) ? nd().version == 1
+          : get(cleanDonePath(nd().occurrence)).data.version == nd().version - 1);
       allow update, delete: if false;
     }
     // Cleaning weights (head chef, 26 Nov 2026, results by section, step 3; docs/cleaning-schedule.md, Weights and days).
@@ -2049,7 +2053,7 @@ service cloud.firestore {
     match /kitchens/KITCHEN_PIN/cleaningPlan/{id} {
       function cleanPlanWriter() {
         let c = cfg();
-        let by = request.resource.data.by;
+        let by = nd().by;
         return session() && by == reader() && !(by in c.get('fnOnlyIds', [])) && (by == c.get('headId', '') || by in c.get('sousIds', []));
       }
       function cleanPlanLevel(v) { return v is int && v >= 1 && v <= 3; }
@@ -2063,7 +2067,7 @@ service cloud.firestore {
       }
       allow get: if id == 'main' && (isAdmin() || kitchenRead() && chefId(reader()));
       allow list: if isAdmin();
-      allow create, update: if id == 'main' && cleanPlanWriter() && cleanPlanShape(request.resource.data);
+      allow create, update: if id == 'main' && cleanPlanWriter() && cleanPlanShape(nd());
       allow delete: if false;
     }
     match /kitchens/KITCHEN_PIN/push/{id} {
@@ -2073,13 +2077,13 @@ service cloud.firestore {
       // of their own (or one already gone: the server removes an address Firebase says is dead, and Turn pushes off still
       // has to work); the head chef's Google account writes as 'owner' and removes any.
       function pushOk() {
-        return request.resource.data.keys().hasOnly(['tok', 'at', 'ua', 'by'])
-          && request.resource.data.tok is string && request.resource.data.tok.size() > 0 && request.resource.data.tok.size() <= 500
-          && request.resource.data.at is number && request.resource.data.get('ua', '') is string && request.resource.data.get('ua', '').size() <= 20;
+        return nd().keys().hasOnly(['tok', 'at', 'ua', 'by'])
+          && nd().tok is string && nd().tok.size() > 0 && nd().tok.size() <= 500
+          && nd().at is number && nd().get('ua', '') is string && nd().get('ua', '').size() <= 20;
       }
       allow read: if false;
-      allow create, update: if pushOk() && ((isAdmin() && request.resource.data.by == 'owner') || (staff() && chefId(request.resource.data.by)));
-      allow delete: if isAdmin() || (sessOk(reader()) && !functionOnly(reader()) && chefId(reader()) && (resource == null || resource.data.by == reader()));
+      allow create, update: if pushOk() && ((isAdmin() && nd().by == 'owner') || (staff() && chefId(nd().by)));
+      allow delete: if isAdmin() || (sessOk(reader()) && !functionOnly(reader()) && chefId(reader()) && (resource == null || od().by == reader()));
     }
     match /kitchens/KITCHEN_PIN/cutdone/{id} {
       // Supplier orders (24 Oct 2026): the chefs' shared tick list of supplier orders placed, one record per supplier and
@@ -2087,14 +2091,14 @@ service cloud.firestore {
       // Read by a chef (own PIN session) or the Google account; staff never see it. A chef's tick names that chef (their
       // PIN session); the Google account writes as 'owner', or copies ticks as they are (the move to a new kitchen PIN).
       function cutDoneOk(id) {
-        return request.resource.data.keys().hasOnly(['day', 'sid', 'on', 'at', 'by'])
-          && request.resource.data.day is string && request.resource.data.day.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
-          && request.resource.data.sid is string && request.resource.data.sid.matches('[a-z0-9-]{1,40}')
-          && id == request.resource.data.day + '_' + request.resource.data.sid
-          && request.resource.data.on is bool && request.resource.data.at is number;
+        return nd().keys().hasOnly(['day', 'sid', 'on', 'at', 'by'])
+          && nd().day is string && nd().day.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+          && nd().sid is string && nd().sid.matches('[a-z0-9-]{1,40}')
+          && id == nd().day + '_' + nd().sid
+          && nd().on is bool && nd().at is number;
       }
       allow read: if isAdmin() || (sessOk(reader()) && !functionOnly(reader()) && chefId(reader()));
-      allow create, update: if cutDoneOk(id) && (isAdmin() || (staff() && chefId(request.resource.data.by)));
+      allow create, update: if cutDoneOk(id) && (isAdmin() || (staff() && chefId(nd().by)));
       allow delete: if false;
     }
     match /kitchens/KITCHEN_PIN/prepStandards/{id} {
@@ -2105,7 +2109,7 @@ service cloud.firestore {
       function prepStandardText(value, size) { return value is string && value.size() > 0 && value.size() <= size && value.matches('.*\\S.*'); }
       function prepStandardAlias(aliases, index) { return aliases.size() <= index || prepStandardText(aliases[index], 160); }
       function prepStandardOk(id) {
-        let d = request.resource.data;
+        let d = nd();
         return prepStandardId(id)
           && d.keys().hasOnly(['sectionId', 'name', 'aliases', 'minimum', 'unit', 'instruction', 'recipe', 'archived', 'v', 'at', 'by'])
           && d.keys().hasAll(['sectionId', 'name', 'aliases', 'minimum', 'unit', 'instruction', 'recipe', 'archived', 'v', 'at', 'by'])
@@ -2124,7 +2128,7 @@ service cloud.firestore {
       }
       allow read: if kitchenRead();
       allow create, update: if (isAdmin() || headWrite()) && prepStandardOk(id) && nextVersion()
-        && (resource == null || request.resource.data.sectionId == resource.data.sectionId);
+        && (resource == null || nd().sectionId == od().sectionId);
       allow delete: if false;
     }
     // Supplier catalogue and order history (24 Oct 2026). Goods and pars never live in the public shell or config/main.
@@ -2132,7 +2136,7 @@ service cloud.firestore {
     // validates each item and snapshot line, while these rules bound the arrays and enforce roles, revisions and the
     // writes that must be together. The owner may copy valid records unchanged when moving the kitchen PIN.
     function supRead() { return isAdmin() || (sessOk(reader()) && !functionOnly(reader()) && chefId(reader())); }
-    function supChef() { return isAdmin() || (staff() && chefId(request.resource.data.by)); }
+    function supChef() { return isAdmin() || (staff() && chefId(nd().by)); }
     function supId(id) { return id is string && id.matches('[a-zA-Z0-9_-]{1,80}'); }
     function supDay(day) { return day is string && day.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}'); }
     function supCutDoc(day, cid) { return /databases/$(database)/documents/kitchens/KITCHEN_PIN/cutdone/$(day + '_' + cid); }
@@ -2151,7 +2155,7 @@ service cloud.firestore {
       }
       // A first split has one immutable parent, cutoff and optional item map. Both revisions and audits commit together.
       function supSplitPair() {
-        let d = request.resource.data;
+        let d = nd();
         let p = supDoc(d.historyFrom);
         let old = get(p).data;
         let next = getAfter(p).data;
@@ -2160,17 +2164,17 @@ service cloud.firestore {
           && next.at == d.at && next.by == d.by && d.historyBefore == d.at;
       }
       function supHistoryUnchanged() {
-        let d = request.resource.data;
-        return d.get('historyFrom', '') == resource.data.get('historyFrom', '')
-          && d.get('historyBefore', 0) == resource.data.get('historyBefore', 0)
-          && d.get('historyItems', {}) == resource.data.get('historyItems', {});
+        let d = nd();
+        return d.get('historyFrom', '') == od().get('historyFrom', '')
+          && d.get('historyBefore', 0) == od().get('historyBefore', 0)
+          && d.get('historyItems', {}) == od().get('historyItems', {});
       }
       function supHistoryAttach() {
-        return !resource.data.keys().hasAny(['historyFrom', 'historyBefore', 'historyItems'])
-          && request.resource.data.keys().hasAll(['historyFrom', 'historyBefore']) && supSplitPair();
+        return !od().keys().hasAny(['historyFrom', 'historyBefore', 'historyItems'])
+          && nd().keys().hasAll(['historyFrom', 'historyBefore']) && supSplitPair();
       }
       function supCatalogueOk(sid) {
-        let d = request.resource.data;
+        let d = nd();
         return supId(sid) && d.keys().hasOnly(['name', 'cutoffId', 'v', 'items', 'at', 'by', 'historyFrom', 'historyBefore', 'historyItems'])
           && d.name is string && d.name.size() > 0 && d.name.size() <= 80
           && supString(d, 'cutoffId', 40) && (d.cutoffId == '' || d.cutoffId.matches('[a-z0-9-]{1,40}'))
@@ -2179,12 +2183,12 @@ service cloud.firestore {
           && supHistoryOk(sid, d);
       }
       function supCatalogueAudit(sid) {
-        let d = request.resource.data;
+        let d = nd();
         let a = getAfter(supAuditDoc(sid, d.v)).data;
         return !exists(supAuditDoc(sid, d.v)) && a.v == d.v && a.by == d.by && a.at == d.at;
       }
       function supAuditOk(revision) {
-        let d = request.resource.data;
+        let d = nd();
         return d.keys().hasOnly(['v', 'itemId', 'action', 'before', 'after', 'at', 'by'])
           && d.v is int && d.v > 0 && revision == string(d.v)
           && supString(d, 'itemId', 80) && d.action is string && d.action.size() > 0 && d.action.size() <= 80
@@ -2192,13 +2196,13 @@ service cloud.firestore {
           && d.at is number && d.at >= 0 && d.by is string && d.by.size() > 0 && d.by.size() <= 80;
       }
       function supAuditPair(sid) {
-        let d = request.resource.data;
+        let d = nd();
         let c = getAfter(supDoc(sid)).data;
         return (!exists(supDoc(sid)) || get(supDoc(sid)).data.v < d.v)
           && c.v == d.v && c.by == d.by && c.at == d.at;
       }
       function supOrderOk(sid, id) {
-        let d = request.resource.data;
+        let d = nd();
         return supId(sid) && id is string && id.matches('[a-zA-Z0-9_-]{1,100}')
           && d.keys().hasOnly(['sid', 'supplierName', 'v', 'at', 'day', 'deliveryDay', 'cutoffDay', 'cutoffId', 'by', 'lines'])
           && d.sid == sid && d.supplierName is string && d.supplierName.size() > 0 && d.supplierName.size() <= 80
@@ -2211,12 +2215,12 @@ service cloud.firestore {
           && d.lines is list && d.lines.size() > 0 && d.lines.size() <= 300;
       }
       function supOrderCurrent(sid) {
-        let d = request.resource.data;
+        let d = nd();
         let c = getAfter(supDoc(sid)).data;
         return d.v == c.v && d.at > c.at && d.supplierName == c.name && (d.cutoffId == '' || d.cutoffId == c.cutoffId);
       }
       function supOrderPair(sid, id) {
-        let d = request.resource.data;
+        let d = nd();
         let l = getAfter(supLinkDoc(d.cutoffDay, d.cutoffId)).data;
         let c = getAfter(supCutDoc(d.cutoffDay, d.cutoffId)).data;
         return d.cutoffId == '' || (l.sid == sid && l.orderId == id && l.cutoffId == d.cutoffId
@@ -2225,29 +2229,29 @@ service cloud.firestore {
       }
       allow read: if supRead();
       allow create: if supEdit() && supCatalogueOk(sid)
-        && (isAdmin() || (request.resource.data.v == 1 && supCatalogueAudit(sid)
-          && (!request.resource.data.keys().hasAny(['historyFrom', 'historyBefore']) || supSplitPair())));
-      allow update: if supEdit() && supCatalogueOk(sid) && ((isAdmin() && request.resource.data == resource.data)
-        || (request.resource.data.v == resource.data.v + 1 && request.resource.data.at > resource.data.at && supCatalogueAudit(sid)
+        && (isAdmin() || (nd().v == 1 && supCatalogueAudit(sid)
+          && (!nd().keys().hasAny(['historyFrom', 'historyBefore']) || supSplitPair())));
+      allow update: if supEdit() && supCatalogueOk(sid) && ((isAdmin() && nd() == od())
+        || (nd().v == od().v + 1 && nd().at > od().at && supCatalogueAudit(sid)
           && (supHistoryUnchanged() || supHistoryAttach())));
       allow delete: if false;
       match /audit/{revision} {
         allow read: if supRead();
         allow create: if supEdit() && supAuditOk(revision) && (isAdmin() || supAuditPair(sid));
-        allow update: if isAdmin() && request.resource.data == resource.data;
+        allow update: if isAdmin() && nd() == od();
         allow delete: if false;
       }
       match /orders/{orderId} {
         allow read: if supRead();
         allow create: if supChef() && supOrderOk(sid, orderId) && (isAdmin() || (supOrderCurrent(sid) && supOrderPair(sid, orderId)));
-        allow update: if isAdmin() && request.resource.data == resource.data;
+        allow update: if isAdmin() && nd() == od();
         allow delete: if false;
       }
     }
     match /kitchens/KITCHEN_PIN/supplierlinks/{id} {
       function supOrderDoc(sid, id) { return /databases/$(database)/documents/kitchens/KITCHEN_PIN/suppliers/$(sid)/orders/$(id); }
       function supLinkOk(id) {
-        let d = request.resource.data;
+        let d = nd();
         return d.keys().hasOnly(['sid', 'cutoffId', 'day', 'v', 'orderId', 'at', 'by'])
           && supId(d.sid) && d.cutoffId is string && d.cutoffId.matches('[a-z0-9-]{1,40}')
           && supDay(d.day) && id == d.day + '_' + d.cutoffId
@@ -2255,7 +2259,7 @@ service cloud.firestore {
           && d.at is number && d.at >= 0 && d.by is string && d.by.size() > 0 && d.by.size() <= 80;
       }
       function supLinkPair() {
-        let d = request.resource.data;
+        let d = nd();
         let p = supOrderDoc(d.sid, d.orderId);
         let o = getAfter(p).data;
         let c = getAfter(supCutDoc(d.day, d.cutoffId)).data;
@@ -2264,10 +2268,10 @@ service cloud.firestore {
           && c.sid == d.cutoffId && c.day == d.day && c.on == true && c.by == d.by && c.at == d.at;
       }
       allow read: if supRead();
-      allow create: if supChef() && supLinkOk(id) && (isAdmin() || (request.resource.data.v == 1 && supLinkPair()));
-      allow update: if supChef() && supLinkOk(id) && ((isAdmin() && request.resource.data == resource.data)
-        || (request.resource.data.v == resource.data.v + 1 && request.resource.data.sid == resource.data.sid
-          && request.resource.data.day == resource.data.day && request.resource.data.cutoffId == resource.data.cutoffId && supLinkPair()));
+      allow create: if supChef() && supLinkOk(id) && (isAdmin() || (nd().v == 1 && supLinkPair()));
+      allow update: if supChef() && supLinkOk(id) && ((isAdmin() && nd() == od())
+        || (nd().v == od().v + 1 && nd().sid == od().sid
+          && nd().day == od().day && nd().cutoffId == od().cutoffId && supLinkPair()));
       allow delete: if false;
     }
     // Client validation also checks the individual rows and totals. Both sales records share this bounded envelope.
@@ -2282,25 +2286,25 @@ service cloud.firestore {
     }
     match /kitchens/KITCHEN_PIN/suppliersales/{id} {
       function salesShape() {
-        let d = request.resource.data;
+        let d = nd();
         return d.keys().hasOnly(['v', 'report', 'links', 'at', 'by']) && salesReportShape(d)
           && d.links is list && d.links.size() <= 1000;
       }
       allow get: if id == 'weekly' && supRead();
       // The admin may also restore the exact saved revision and original writer to a new PIN.
-      allow create: if id == 'weekly' && (isAdmin() || (headWrite() && request.resource.data.v == 1)) && salesShape();
+      allow create: if id == 'weekly' && (isAdmin() || (headWrite() && nd().v == 1)) && salesShape();
       allow update: if id == 'weekly' && (isAdmin() || headWrite()) && salesShape()
-        && ((isAdmin() && request.resource.data == resource.data)
-          || (nextVersion() && request.resource.data.at > resource.data.at));
+        && ((isAdmin() && nd() == od())
+          || (nextVersion() && nd().at > od().at));
     }
     match /kitchens/KITCHEN_PIN/supplierSalesWeeks/{start} {
       function weekShape() {
-        let d = request.resource.data;
+        let d = nd();
         return d.keys().hasOnly(['v', 'at', 'by', 'report', 'days']) && salesReportShape(d)
           && start == d.report.start && d.days is list && d.days.size() <= 7000;
       }
       function weekPublished() {
-        let d = request.resource.data;
+        let d = nd();
         let path = /databases/$(database)/documents/kitchens/KITCHEN_PIN/suppliersales/weekly;
         let current = getAfter(path).data;
         return current.v == (exists(path) ? get(path).data.v + 1 : 1)
@@ -2309,9 +2313,9 @@ service cloud.firestore {
       }
       allow get: if supRead();
       allow list: if isAdmin() || (request.query.limit <= 8 && supRead());
-      allow create: if weekShape() && (isAdmin() || (headWrite() && request.resource.data.v == 1 && weekPublished()));
-      allow update: if weekShape() && ((isAdmin() && request.resource.data == resource.data)
-        || ((isAdmin() || headWrite()) && nextVersion() && request.resource.data.at > resource.data.at && weekPublished()));
+      allow create: if weekShape() && (isAdmin() || (headWrite() && nd().v == 1 && weekPublished()));
+      allow update: if weekShape() && ((isAdmin() && nd() == od())
+        || ((isAdmin() || headWrite()) && nextVersion() && nd().at > od().at && weekPublished()));
     }
     // Personal sales reminders follow the signed-in person across devices in this kitchen.
     match /kitchens/KITCHEN_PIN/salesreminders/{id} {
@@ -2322,19 +2326,19 @@ service cloud.firestore {
           && d.minute is int && d.minute >= 0 && d.minute < 1440 && nextVersion();
       }
       allow get: if ownReminder();
-      allow create, update: if ownReminder() && validReminder(request.resource.data);
+      allow create, update: if ownReminder() && validReminder(nd());
     }
     match /kitchens/KITCHEN_PIN/drinks/{id} {
       // pushsent (what the server has sent) has no rule: only the server reads and writes it.
       // The drinks run: each person's usual coffee or drink, one record per person (the record id is their id).
       // Everyone with the kitchen PIN reads them; only that person writes their own (own PIN session).
       // The head chef may also create one when moving everything to a new kitchen PIN (an exact copy of the old record).
-      function dkStr(k, n) { return request.resource.data.get(k, '') is string && request.resource.data.get(k, '').size() <= n; }
+      function dkStr(k, n) { return nd().get(k, '') is string && nd().get(k, '').size() <= n; }
       allow read: if kitchenRead();
-      allow create, update: if isAdmin() || (staff() && id == request.resource.data.by
-        && request.resource.data.keys().hasOnly(['by', 'kind', 'size', 'milk', 'shot', 'sugar', 'note', 'cold', 'other', 'at'])
+      allow create, update: if isAdmin() || (staff() && id == nd().by
+        && nd().keys().hasOnly(['by', 'kind', 'size', 'milk', 'shot', 'sugar', 'note', 'cold', 'other', 'at'])
         && dkStr('kind', 12) && dkStr('cold', 12) && dkStr('size', 12) && dkStr('milk', 12) && dkStr('shot', 12) && dkStr('sugar', 12)
-        && dkStr('note', 40) && dkStr('other', 60) && request.resource.data.at is number);
+        && dkStr('note', 40) && dkStr('other', 60) && nd().at is number);
       allow delete: if isAdmin();
     }
     // Kitchen sections: the section a person works on for the day (picked after their PIN; the head chef and sous chefs
@@ -2345,15 +2349,15 @@ service cloud.firestore {
     match /kitchens/KITCHEN_PIN/shifts/{sid} {
       allow read: if kitchenRead();
       allow create, update: if isAdmin() || (staff()
-        && sid == request.resource.data.day + '_' + request.resource.data.by
-        && request.resource.data.keys().hasOnly(['by', 'day', 'sec', 'name', 'auto', 'at', 'sh', 'log'])
-        && request.resource.data.get('sh', '') is string && request.resource.data.get('sh', '').size() <= 40
-        && request.resource.data.get('log', []) is list && request.resource.data.get('log', []).size() <= 30
-        && request.resource.data.day is string && request.resource.data.day.size() == 10
-        && request.resource.data.sec is string && request.resource.data.sec.size() <= 40
-        && request.resource.data.name is string && request.resource.data.name.size() <= 40
-        && request.resource.data.get('auto', false) is bool
-        && request.resource.data.at is number);
+        && sid == nd().day + '_' + nd().by
+        && nd().keys().hasOnly(['by', 'day', 'sec', 'name', 'auto', 'at', 'sh', 'log'])
+        && nd().get('sh', '') is string && nd().get('sh', '').size() <= 40
+        && nd().get('log', []) is list && nd().get('log', []).size() <= 30
+        && nd().day is string && nd().day.size() == 10
+        && nd().sec is string && nd().sec.size() <= 40
+        && nd().name is string && nd().name.size() <= 40
+        && nd().get('auto', false) is bool
+        && nd().at is number);
       allow delete: if isAdmin();
     }
     match /kitchens/KITCHEN_PIN/team/{day} {
@@ -2365,16 +2369,16 @@ service cloud.firestore {
       // The lists are checked for size here and entry by entry on every phone that reads them (teamClean in js/prep.js).
       // ok (16 Nov 2026, docs/team-short-ok-options/brief.md): optional, the short busy times a chef accepted for the
       // day, [{ sh, from, to, n, low, by, at }]; sent only when not empty, with the same versioned save.
-      function teamBy() { return isAdmin() || (staff() && chefId(request.resource.data.by)); }
+      function teamBy() { return isAdmin() || (staff() && chefId(nd().by)); }
       function teamOk(day) {
-        let d = request.resource.data;
+        let d = nd();
         return d.keys().hasOnly(['day', 'on', 'br', 'ok', 'v', 'at', 'upd', 'by'])
           && d.day == day && day.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
           && d.on is list && d.on.size() <= 120 && d.br is list && d.br.size() <= 120
           && (!('ok' in d) || (d.ok is list && d.ok.size() <= 24))
-          && d.v is int && d.v == (resource == null ? 1 : resource.data.v + 1)
+          && d.v is int && d.v == (resource == null ? 1 : od().v + 1)
           && d.at is number && d.upd is number
-          && (resource == null || d.at == resource.data.at);
+          && (resource == null || d.at == od().at);
       }
       allow read: if kitchenRead();
       allow create, update: if teamBy() && teamOk(day);
@@ -2395,12 +2399,12 @@ service cloud.firestore {
       // a first PIN only while that person's set-up window is open (config/main pinOpen, 22 Oct 2026): opened when they
       // are added (7 days) or by Reset PIN (30 minutes), so nobody holding the kitchen PIN can take a name by setting it first
       allow create: if (isAdmin() && (platformSafe() || id != platformPerson())) || (ownerFresh() && id == setupHead() && id != platformPerson()
-        && request.resource.data.keys().hasOnly(['hash', 'setAt', 'name'])
-        && request.resource.data.hash is string && request.resource.data.hash.size() == 64
-        && request.resource.data.get('name', '') is string && request.resource.data.get('name', '').size() <= 40
-        && request.resource.data.get('setAt', 0) is number && getAfter(setDoc(id)).data.at is number)
-        || (request.auth != null && request.resource.data.keys().hasOnly(['hash', 'setAt', 'name'])
-        && request.resource.data.get('name', '') is string && request.resource.data.get('name', '').size() <= 40 && request.resource.data.get('setAt', 0) is number && request.resource.data.hash is string && request.resource.data.hash.size() == 64
+        && nd().keys().hasOnly(['hash', 'setAt', 'name'])
+        && nd().hash is string && nd().hash.size() == 64
+        && nd().get('name', '') is string && nd().get('name', '').size() <= 40
+        && nd().get('setAt', 0) is number && getAfter(setDoc(id)).data.at is number)
+        || (request.auth != null && nd().keys().hasOnly(['hash', 'setAt', 'name'])
+        && nd().get('name', '') is string && nd().get('name', '').size() <= 40 && nd().get('setAt', 0) is number && nd().hash is string && nd().hash.size() == 64
         && id in cfg().get('staffIds', [])
         && request.time.toMillis() < cfg().get('pinOpen', {}).get(id, 0)
         && getAfter(setDoc(id)).data.at is number);
@@ -2411,13 +2415,13 @@ service cloud.firestore {
       allow get: if isAdmin() || (request.auth != null && onList(id));
       allow list: if isAdmin();
       allow create: if (isAdmin() && (platformSafe() || id != platformPerson())) || (ownerFresh() && id == setupHead() && id != platformPerson()
-        && request.resource.data.keys().hasOnly(['at', 'name']) && request.resource.data.at is number
-        && request.resource.data.get('name', '') is string && request.resource.data.get('name', '').size() <= 40
+        && nd().keys().hasOnly(['at', 'name']) && nd().at is number
+        && nd().get('name', '') is string && nd().get('name', '').size() <= 40
         && !exists(pinDoc(id)) && getAfter(pinDoc(id)).data.hash is string)
         || (request.auth != null && onList(id)
         && request.time.toMillis() < cfg().get('pinOpen', {}).get(id, 0)
-        && request.resource.data.keys().hasOnly(['at', 'name']) && request.resource.data.at is number
-        && request.resource.data.get('name', '') is string && request.resource.data.get('name', '').size() <= 40
+        && nd().keys().hasOnly(['at', 'name']) && nd().at is number
+        && nd().get('name', '') is string && nd().get('name', '').size() <= 40
         && !exists(pinDoc(id)) && getAfter(pinDoc(id)).data.hash is string);
       allow update: if isAdmin() && (platformSafe() || id != platformPerson());
       allow delete: if (isAdmin() && (platformSafe() || id != platformPerson())) || (ownerFresh() && id == cfg().get('headId', '') && id != platformPerson());
@@ -2427,10 +2431,10 @@ service cloud.firestore {
     match /kitchens/KITCHEN_PIN/tries/{id} {
       allow read: if false;
       allow create, update: if request.auth != null
-        && request.resource.data.keys().hasOnly(['tok', 'at', 'uid'])
-        && request.resource.data.tok is string && request.resource.data.tok.size() == 64
-        && request.resource.data.at == request.time && request.resource.data.uid == request.auth.uid
-        && (resource == null || request.time > resource.data.at + duration.value(20, 's'));
+        && nd().keys().hasOnly(['tok', 'at', 'uid'])
+        && nd().tok is string && nd().tok.size() == 64
+        && nd().at == request.time && nd().uid == request.auth.uid
+        && (resource == null || request.time > od().at + duration.value(20, 's'));
       allow delete: if isAdmin();
     }
     match /kitchens/KITCHEN_PIN/sessions/{uid} {
@@ -2462,7 +2466,7 @@ service cloud.firestore {
           && get(passDoc(uid, d.by)).data.at.toMillis() >= (t >= mid ? mid : day);
       }
       function deviceSessionWrite(uid) {
-        let d = request.resource.data;
+        let d = nd();
         return anonymousDevice() && request.auth.uid == uid
           && d.keys().hasOnly(['by', 'pinAt', 'exp', 'at', 'issuedAt', 'mode', 'v'])
           && d.keys().hasAll(['by', 'pinAt', 'exp', 'at', 'issuedAt', 'mode', 'v'])
@@ -2471,18 +2475,18 @@ service cloud.firestore {
           && exists(setDoc(d.by)) && d.pinAt == get(setDoc(d.by)).data.at
           && ((d.issuedAt == request.time && freshDevicePin(d.by, uid))
             || (d.issuedAt == request.time && shiftPass(d, uid))
-            || (resource != null && dailySession(resource.data) && resource.data.by == d.by
-              && resource.data.pinAt == d.pinAt && resource.data.mode == d.mode && resource.data.issuedAt == d.issuedAt
-              && resource.data.exp > request.time.toMillis()));
+            || (resource != null && dailySession(od()) && od().by == d.by
+              && od().pinAt == d.pinAt && od().mode == d.mode && od().issuedAt == d.issuedAt
+              && od().exp > request.time.toMillis()));
       }
       allow read: if request.auth != null && request.auth.uid == uid;
       allow create, update: if deviceSessionWrite(uid);
       allow delete: if (request.auth != null && request.auth.uid == uid)
-        || (isAdmin() && (platformSafe() || resource == null || resource.data.get('by', '') != platformPerson()));
+        || (isAdmin() && (platformSafe() || resource == null || od().get('by', '') != platformPerson()));
       // the pass itself: written by this device right after a PIN opened its shared session, for that person only
       match /passes/{id} {
         function passWrite() {
-          let d = request.resource.data;
+          let d = nd();
           let t = request.time.toMillis();
           let day = nextFour(t) - 86400000;
           let mid = day + (cfg().get('shiftAt', 960) - 240) * 60000;
@@ -2508,18 +2512,18 @@ service cloud.firestore {
     // A person's tally (visits, lines added, ticks): their own, or anyone's for the head chef and sous chefs (an untick).
     match /kitchens/KITCHEN_PIN/activity/{id} {
       allow read: if kitchenRead();
-      allow create, update: if isAdmin() || (staff() && (sousBy() || id == request.resource.data.by)
-        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+      allow create, update: if isAdmin() || (staff() && (sousBy() || id == nd().by)
+        && nd().name is string && nd().name.size() <= 40
         && onlyKeys(['name', 'visits', 'lastSeen', 'added', 'lastAdded', 'ticked', 'by']));
       allow delete: if isAdmin();
     }
     match /kitchens/KITCHEN_PIN/sections/{id} {
       // Sections and what the prep list learned: anyone with a PIN counts a use; hiding one is for the head chef or a sous chef.
-      function hideOk() { return sousBy() || request.resource.data.get('hidden', false) == resource.data.get('hidden', false); }
+      function hideOk() { return sousBy() || nd().get('hidden', false) == od().get('hidden', false); }
       allow read: if kitchenRead();
-      allow create: if isAdmin() || (staff() && request.resource.data.name is string && request.resource.data.name.size() <= 40
-        && onlyKeys(['name', 'uses', 'lastUsed', 'lastBy', 'hidden', 'by']) && (sousBy() || request.resource.data.get('hidden', false) == false));
-      allow update: if isAdmin() || (staff() && request.resource.data.name is string && request.resource.data.name.size() <= 40
+      allow create: if isAdmin() || (staff() && nd().name is string && nd().name.size() <= 40
+        && onlyKeys(['name', 'uses', 'lastUsed', 'lastBy', 'hidden', 'by']) && (sousBy() || nd().get('hidden', false) == false));
+      allow update: if isAdmin() || (staff() && nd().name is string && nd().name.size() <= 40
         && onlyKeys(['name', 'uses', 'lastUsed', 'lastBy', 'hidden', 'by']) && hideOk());
       allow delete: if isAdmin();
     }
@@ -2527,7 +2531,7 @@ service cloud.firestore {
       allow read: if kitchenRead();
       // the counts come only from the nightly job (service account); a sous chef hides or shows an item (22 Oct 2026)
       allow create: if isAdmin();
-      allow update: if isAdmin() || (staff() && sousBy() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hidden', 'by']) && request.resource.data.get('hidden', false) is bool);
+      allow update: if isAdmin() || (staff() && sousBy() && nd().diff(od()).affectedKeys().hasOnly(['hidden', 'by']) && nd().get('hidden', false) is bool);
       allow delete: if isAdmin();
     }
     // What the order list has learned: one record per item ordered (text, uses, weekdays, usual amounts). Written by the
@@ -2535,7 +2539,7 @@ service cloud.firestore {
     match /kitchens/KITCHEN_PIN/ordlearned/{id} {
       allow read: if kitchenRead();
       allow create: if isAdmin();
-      allow update: if isAdmin() || (staff() && sousBy() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hidden', 'by']) && request.resource.data.get('hidden', false) is bool);
+      allow update: if isAdmin() || (staff() && sousBy() && nd().diff(od()).affectedKeys().hasOnly(['hidden', 'by']) && nd().get('hidden', false) is bool);
       allow delete: if isAdmin();
     }
     match /kitchens/KITCHEN_PIN/learnlog/{id} {
