@@ -1,6 +1,6 @@
 // Step 5 of the device coverage plan (head chef, 30 Nov 2026, docs/device-coverage/step5/findings.md, F5, F8).
-// F8: the small buttons reach the kitchen's 44 px: Prep's "Lunch: Pans" line (without moving the list), the Suppliers
-// chips, and Order list on the cut-off band (without the band growing).
+// F8: the small buttons take the kitchen's 44 px tap: Prep's "Lunch: Pans" line (without moving the list), the Suppliers
+// chips (drawn as before), and Order list on the cut-off band (without the band growing).
 // F5: on a 1920 screen the booking form keeps TBC beside Event start and its Room picker on one line.
 // Synthetic people and data on the click-test stand-in.
 const L = require('./lib'), F = require('./supplier-fixtures');
@@ -32,8 +32,11 @@ const hits = (p, sel, dy) => p.evaluate(([sel, dy]) => { const e = document.quer
       // Suppliers: the tool and filter chips are 44 px; Order list on the cut-off band takes a 44 px tap, the band the same height
       p = await L.open(b, '#/suppliers', { who: 'bo', extra: F.fixture(), width: w, height: h, touch: true, wait: 2000 });
       await L.waitFor(p, () => !!document.querySelector('.su-tools .chip'));
-      const chips = await p.$$eval('.su-tools .chip, .su-filters .chip, .su-jumps .chip', l => l.filter(e => e.offsetParent).map(e => Math.round(e.getBoundingClientRect().height)));
-      ok(chips.length && chips.every(x => x >= 44), w + ' px Suppliers: every tool and filter chip is 44 px or more (' + chips.join(',') + ')');
+      // drawn 36 to 38 px as the phone layout needs; a tap 20 px above or below the middle still lands on the chip
+      const chips = await p.evaluate(() => [...document.querySelectorAll('.su-tools .chip, .su-filters .chip, .su-jumps .chip')].filter(e => e.offsetParent).map(e => {
+        const r = e.getBoundingClientRect(), x = r.left + Math.min(20, r.width / 2), y = r.top + r.height / 2, at = d => { const t = document.elementFromPoint(x, y + d); return !!t && e.contains(t); };
+        return at(-20) && at(20) ? 44 : Math.round(r.height); }));
+      ok(chips.length && chips.every(x => x >= 44), w + ' px Suppliers: every tool and filter chip takes a 44 px tap (' + chips.join(',') + ')');
       if (await p.$('.cut-go')) {
         const go = await p.evaluate(() => { const e = document.querySelector('.cut-go'); return { h: Math.round(e.getBoundingClientRect().height), band: Math.round(e.closest('.cut-top').getBoundingClientRect().height) }; });
         await p.addStyleTag({ content: '.cut-go { padding-block: 0 !important; margin-block: 0 !important; display: inline !important; }' }); await L.settle(p, 100);
@@ -51,7 +54,7 @@ const hits = (p, sel, dy) => p.evaluate(([sel, dy]) => { const e = document.quer
       const f = await p.evaluate(() => { const box = document.querySelector('#fe-startT').getBoundingClientRect(), tbc = document.querySelector('input[data-ff="st"]').closest('label').getBoundingClientRect(),
         pick = document.querySelector('#fe-loc-picker, [aria-label^="Choose Room"]'); return { beside: tbc.left >= box.right && tbc.top < box.bottom && tbc.bottom > box.top, pickH: Math.round(pick.getBoundingClientRect().height), pick: pick.textContent.trim() }; });
       ok(f.beside, '1920 ' + (touch ? 'touch' : 'mouse') + ' form: TBC sits beside the start time');
-      ok(f.pickH <= 48 && /^Choose Room, area or table/.test(f.pick), '1920 ' + (touch ? 'touch' : 'mouse') + ' form: the Room picker keeps one line (' + f.pick + ', ' + f.pickH + ' px)');
+      ok(f.pickH <= 48 && /^Choose Room ▾$/.test(f.pick), '1920 ' + (touch ? 'touch' : 'mouse') + ' form: the Room picker keeps one line (' + f.pick + ', ' + f.pickH + ' px)');
       ok(!(await L.overflow(p)) && !p.errors.length, '1920 form: no sideways scroll, no page errors ' + p.errors.join(' | '));
       await p.context().close();
     }

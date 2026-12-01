@@ -3476,7 +3476,13 @@ html[data-text="xlarge"] .dk-name { white-space: normal; }
 .su-category:focus { outline: none; }
 .su-category:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .su-jumps { margin: 0.2rem 0 0.6rem; -webkit-mask-image: linear-gradient(to right, #000 86%, transparent); mask-image: linear-gradient(to right, #000 86%, transparent); }
-.su-jumps .chip { min-height: 44px; }
+.su-jumps .chip { min-height: 38px; }
+/* Suppliers chips: drawn 36 to 38 px, as the page's phone layout needs, but a tap 44 px high, reaching into the gap round
+   them as the functions band's buttons do (step 5, F8, 30 Nov 2026). The two scrolling rows get 4 px inside above and
+   below for it, taken back by their margins, so nothing on the page moves. */
+.su-tools .chip, .su-filters .chip, .su-jumps .chip { position: relative; }
+.su-tools .chip::after, .su-filters .chip::after, .su-jumps .chip::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
+.su-jumps { padding-block: 4px; margin-top: calc(0.2rem - 4px); margin-bottom: calc(0.6rem - 4px); }
 .su-jumps .su-n { font-weight: 400; opacity: 0.8; }
 .su-order-workspace { gap: 0.6rem; }
 .su-order-heading { display: flex; flex-direction: column; gap: 0.6rem; }
@@ -3524,7 +3530,7 @@ html[data-text="xlarge"] .dk-name { white-space: normal; }
   .su-head h2 { margin: 0; font-size: 1.75rem; }
   .su-head .btn { min-height: 40px; padding: 0 0.8rem; }
   .su-tools { margin-top: 0.5rem; }
-  .su-tools .chip { min-height: 44px; }   /* the kitchen's 44 px, not 36 (step 5, F8, 30 Nov 2026) */
+  .su-tools .chip { min-height: 36px; }
   .su-supplier-title { display: none; }
   .su-toolbar { margin-bottom: 0.5rem; }
   .su-toolbar .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -3540,7 +3546,8 @@ html[data-text="xlarge"] .dk-name { white-space: normal; }
   .su-info.open .su-info-body { display: block; margin-top: 0.5rem; }
   .su-filters { margin-top: 0.5rem; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(to right, #000 86%, transparent); mask-image: linear-gradient(to right, #000 86%, transparent); }
   .su-filters::-webkit-scrollbar { display: none; }
-  .su-filters .chip { flex: 0 0 auto; min-height: 44px; }
+  .su-filters .chip { flex: 0 0 auto; min-height: 38px; }
+  .su-filters { padding-block: 4px; margin-top: calc(0.5rem - 4px); margin-bottom: -4px; }
   .su-filters::after { content: ''; flex: 0 0 1.75rem; }
 }
 /* Narrow rows, the Prep list's rule (adaptive-controls, narrow Prep A): below 360 px, or below 480 px with Extra large
@@ -4477,10 +4484,10 @@ html.tm-open, html.tm-open body { overflow: hidden; }
    (56 px or more at every size), with the margins taking it back so nothing on the page moves */
 .nb-tmday, .nb-pw-row .nb-tmday { position: relative; z-index: 1; padding-top: 4px; padding-bottom: 23px; margin-bottom: -23px; }   /* above what follows, so the tap reaches it */
 .nb-tmday { margin-top: calc(0.15rem - 4px); }
-.nb-pw-row .nb-tmday { margin-top: -4px; }
 /* Today finishes today (17 Nov 2026): "· 6 for tomorrow" beside the day line, on its row, so the header keeps its height */
 .nb-pw-row { display: flex; align-items: baseline; justify-content: flex-end; gap: 0.35em; width: 100%; max-width: min(18rem, 60vw); margin: 0.15rem 0 0 auto; }
 .nb-pw-row .nb-tmday { flex: 1 1 0; width: auto; max-width: none; margin: 0; }
+.nb-pw-row .nb-tmday { margin-top: -4px; margin-bottom: -23px; }   /* after the line above: its margin: 0 would undo the tap area's offset (step 5, F8) */
 .nb-tmr-n { flex: 0 0 auto; font: 400 0.8125rem/1.3 var(--body); color: var(--ink); white-space: nowrap; }
 .wm-me-n small.wm-day { color: var(--ink); font-weight: 600; }
 /* small phones: the round buttons closer, and below 375 px the title a little smaller, only while the chip shows
