@@ -239,6 +239,21 @@ async function reportData(p) {
     ok(adminDig <= BUDGET.adminDig, 'admin panel open with the day digests: ' + adminDig + ' reads (budget ' + BUDGET.adminDig + ')');
     ok(admin2 <= BUDGET.admin2, 'admin panel reloaded the same day with a fresh memory cache: ' + admin2 + ' reads (budget ' + BUDGET.admin2 + ')');
   }
+  // a locked kitchen screen the head chef turned on (1 Dec 2026, docs/locked-pings.md): its pings listener reads the pings
+  // for everyone not ended yet once (3 here), then nothing while nothing changes: an hour of minute ticks, a sign-in and
+  // the idle lock after it do not start it again (it is kept for the kitchen day, outside stopLive())
+  {
+    const lpx = Object.assign({}, extra, { [fsKey(['pingscreens', 'anon-test'])]: { by: 'sam', at: 1, name: 'Kitchen tablet', v: 1 } });
+    for (let i = 0; i < 3; i++) lpx[fsKey(['notes', 'lp' + i])] = { text: 'Ping ' + i, tag: 'none', start: day(0), until: day(0), dows: [], tm: 900 + i * 60, removed: false, at: 1, by: 'sam', author: 'sam' };
+    const key = 'localStorage.setItem("lk.pingscreen.v1", ' + JSON.stringify(JSON.stringify({ uid: 'anon-test', pin: L.PIN, on: true, sound: 'off', feat: true })) + ');';
+    const p = await measure(b, '#/prep', { who: '', deviceMode: 'shared', width: 768, height: 1024, init: key, extra: lpx });
+    const first = (await billed(p)).filter(x => /\/notes$/.test(x.path));
+    ok(sum(first) === 3, 'locked screen: the pings listener first reads the 3 pings for everyone (' + sum(first) + ')');
+    await unbill(p);
+    await p.clock.runFor(60 * 60000); await L.settle(p, 800);
+    ok(sum((await billed(p)).filter(x => /\/notes$/.test(x.path))) === 0, 'locked screen: an hour later, no more ping reads');
+    await p.context().close();
+  }
   await b.close();
   L.report(R);
 })();

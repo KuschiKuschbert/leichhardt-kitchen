@@ -114,6 +114,7 @@ The server jobs use about 6,000 a day now and will use 11,000 to 12,000 once the
 | The admin panel on Dashboard or Today | about 140 | |
 | Supplier order | about 100 | |
 | Functions lists | about 20 | Every reload, unlock and sign-in on every device. |
+| Pings on a locked kitchen screen (1 Dec 2026) | the pings for everyone not ended yet, then 1 per change | Only on a screen the head chef turned on: once a kitchen day, after a reload, or 5 minutes after a refused answer; a lock does not restart it ([locked pings](locked-pings.md)). |
 
 What multiplied it on 4 and 5 November: 48 new versions in a day. A screen left open reloaded for each one, up to every 10 minutes (once an hour since this audit), and every phone picked up reopened reloads too. A laptop left on a report page pays 2,000 or more each time.
 

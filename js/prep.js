@@ -428,6 +428,7 @@
         if (full && kitchenAccess()) { loadNotes(); loadMinutes(); loadGuides(); dkCheck(); loadMail(); if (S.name === 'orders') watchOrders(); if (S.name === 'waste') watchWaste(); if (S.name === 'transfers') watchXfer(); } if (S.authed) ksCheck(); loadAdmins(); loadNotes(); loadMinutes(); draw();
         if (whoHead() !== headSeen) whoSync();   // the Head chef role was given or taken while this person is signed in
         cutWatch();   // the shared supplier order ticks (chefs only, while cut-offs are set)
+        lpTick();   // a locked kitchen screen turned on starts its pings listener, also with nobody signed in since it loaded
         try { window.dispatchEvent(new Event('lk-cfg')); } catch (e) {}   // js/app.js: who may manage the recipes (bookEdit)
         if (wasOff) offSay();
       }, function (err) {
@@ -12429,7 +12430,7 @@ if (list.length) sg('oreg', 's');
     lp.stop = fb.fs.onSnapshot(fb.fs.query(colRef('notes'), fb.fs.where('until', '>=', t)), { includeMetadataChanges: true }, function (snap) {
       if (lp.day !== day) return;
       // an answer from the copy in memory is not "no pings": keep what the server said last, and say it could not check
-      if (snap.metadata.fromCache) { if (lp.state === 'ok') lp.state = 'stale'; lpPaint(); return; }
+      if (snap.metadata.fromCache) { lp.state = 'stale'; lpPaint(); return; }
       lp.list = noteRows(snap, false); lp.state = 'ok'; lp.at = now(); lpPaint();
     }, function (e) {
       lp.stop = null; lp.state = e && e.code === 'permission-denied' ? 'off' : 'fail';
@@ -12491,7 +12492,7 @@ if (list.length) sg('oreg', 's');
   function lpTick() {
     var k = lpKept();
     if (k && kitchenAccess() && S.configFull && (k.sound !== pingSound() || k.feat !== featOn('pings'))) { k.sound = pingSound(); k.feat = featOn('pings'); lpKeep(k); }
-    if (lpScreen()) lpWatch(); else if (lp.stop || lp.retry) lpStop();
+    if (lpScreen()) { lpWatch(); startNoteTick(); } else if (lp.stop || lp.retry) lpStop();
     lpPaint();
   }
   /* Settings, Pings when locked: the head chef turns this shared screen on or off, and sees every screen that has it

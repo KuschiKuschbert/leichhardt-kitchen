@@ -24,6 +24,8 @@ Done on 22 Oct 2026 by the head chef: the Browser key works only from `kuschikus
 
 8. **Ask again about the mascot on Orders and Functions** (17 Dec 2026, [brief](mascot-voice-options/brief.md)). The owner held it on 17 Nov 2026: "remind me again in a month." Nothing is built. (Moved from the reading map in `CLAUDE.md` on 1 Dec 2026.)
 
+9. **The Operandio cooling reminder on a locked screen** (1 Dec 2026, [locked pings](locked-pings.md)). Pings for everyone now show on a locked kitchen screen the head chef turns on, but the cooling two-hour and four-hour reminders still show only on a device where someone is signed in. Ask the head chef whether they should show on the locked screen too; it would need its own read for a turned-on screen.
+
 Remove each item here once it is done.
 
 ### Bringing the code in line (22 Oct 2026)
