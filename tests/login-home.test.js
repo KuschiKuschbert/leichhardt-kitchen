@@ -9,6 +9,9 @@ const people = L.seed()[key('config', 'main')].people;
 const hash = p => p.evaluate(() => location.hash);
 const button = p => txt(p, '.p-card button[type="submit"]');
 async function pin(p, id, value) {
+  // a shared screen where this person typed their PIN this shift: their name is one tap back in (1 Dec 2026)
+  const tap = p.locator('.p-shift-name[data-id="' + id + '"]');
+  if (await tap.count() && await tap.isVisible()) { await tap.click(); await L.waitFor(p, () => LK_PREP.privateAccess()); await L.settle(p, 500); return; }
   const name = p.locator('.p-name[data-id="' + id + '"]');
   if (await name.isVisible()) await name.click();
   await p.locator('#pf1').fill(value);
@@ -52,7 +55,8 @@ async function signOutTo(p, route) {
   await pin(p, 'ann', '2222');
   await p.evaluate(() => { location.hash = '#/orders'; }); await L.settle(p, 300);
   await p.clock.runFor(11 * 60000); await L.waitFor(p, () => !LK_PREP.privateAccess());
-  ok(await button(p) === 'Open the order list', 'a later unlock names the page it keeps (' + await button(p) + ')');
+  // since 1 Dec 2026 Ann typed her PIN on this shared screen this shift, so the lock shows her name, not the PIN boxes
+  ok(!!(await p.$('.p-shift-name[data-id="ann"]')) && !(await p.$('#pf1')), 'a later lock on a shared screen shows Ann\'s name to tap');
   await pin(p, 'ann', '2222');
   ok(await hash(p) === '#/orders', 'an idle unlock later that day keeps Orders open');
   await signOutTo(p, '#/waste'); await p.reload({ waitUntil: 'load' }); await L.settle(p, 700);

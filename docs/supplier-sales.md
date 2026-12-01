@@ -46,6 +46,22 @@ A linked item shows **Plan order or prep** after **On hand**. Nothing else on th
 
 The weekly suggestion sat beside **To order** with **Use in draft**, and a **With sales** chip listed only the suggested items. It was a whole week's sales with On hand not taken off. The council's study and measurements are kept below and in [the inline options brief](supplier-sales-inline-options/brief.md).
 
+## Import portion map
+
+Chosen by the head chef on 1 December 2026 after the full council. [Council, designs and measurements](sales-portion-import-options/brief.md)
+
+The head chef keeps every portion in the protein order workbook. Its **Portion Map** gives each sales product its order item and quantity per sale, in that item's unit, or Ignore. **Order Settings** gives each order item's unit (kg or each), pack size and yield. The import reads only those two sheets, in the browser, and keeps nothing else from the file.
+
+**Before the first import**, set the order unit and par unit of each supplier item in Manage catalogue. The import refuses an item with no order unit, because setting it later would pause every link to it.
+
+1. In Sales links choose **Import portion map** (head chef or verified admin), or open `#/suppliers/upload/portion`. Choose the workbook.
+2. **The first import** goes one order item at a time. Each step shows the catalogue item matched by name (never guessed: no clear match, or an item the map marks "to confirm", stays empty), whether the units agree, and every dish that uses the item with its amount and last week's sales. An each item bought by the case asks how many pieces are in one case, with the workbook's pack size only as a hint. Dishes from the week's sales that are not in the map but share a word are offered, unticked, with an amount to enter.
+3. **A later import** takes each order item's catalogue item and count from the links already saved, and opens on what needs attention; the rest is folded.
+4. **Check** counts what will be linked, ignored and left for review, then shows: products whose link differs from the book, with both amounts (**Keep the book** is chosen until the chef taps **Use the map**); the products left for review with the reason (partial recipes, items still to confirm, items without an order unit); a total for each supplier item with its dishes; the Ignores. Links not in the map stay as they are.
+5. **Save** carries the counts and writes the links in one revision-checked save, the same as saving one link. "Saved 21:52. 12 linked, 5 ignored, 3 left in Needs review." The order draft and the report are not changed. If another device saved first, the import says so, keeps the choices, and saves after Load the latest.
+
+After a weekly report is saved from a workbook that also has a Portion Map, one quiet line counts what the map would change and opens the import with the same file. It saves nothing itself. The import lives only in this person's supplier session: a reload or a handover clears it.
+
 ## Council and choice
 
 **Verdict: Build smaller.** Four of five reviewers said Build smaller, one said Build. The trial tests one thing: do one export and reusable links save Sunday ordering time against the workbook? All six reviewers ranked A first in round 2. The reviews used made-up evidence. Time with the kitchen team is still to be measured.
