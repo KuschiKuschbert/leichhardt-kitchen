@@ -33,7 +33,7 @@ const hits = (p, sel, dy) => p.evaluate(([sel, dy]) => { const e = document.quer
       p = await L.open(b, '#/suppliers', { who: 'bo', extra: F.fixture(), width: w, height: h, touch: true, wait: 2000 });
       await L.waitFor(p, () => !!document.querySelector('.su-tools .chip'));
       // drawn 36 to 38 px as the phone layout needs; a tap 20 px above or below the middle still lands on the chip
-      const chips = await p.evaluate(() => [...document.querySelectorAll('.su-tools .chip, .su-filters .chip, .su-jumps .chip')].filter(e => e.offsetParent).map(e => {
+      const chips = await p.evaluate(() => [...document.querySelectorAll('.su-tools .chip, .su-filters .chip, .su-jumps .chip')].filter(e => { const r = e.getBoundingClientRect(); return e.offsetParent && r.left >= 0 && r.right <= innerWidth; }).map(e => {   // the chips on screen; a scrolling row's last one may sit past the edge
         const r = e.getBoundingClientRect(), x = r.left + Math.min(20, r.width / 2), y = r.top + r.height / 2, at = d => { const t = document.elementFromPoint(x, y + d); return !!t && e.contains(t); };
         return at(-20) && at(20) ? 44 : Math.round(r.height); }));
       ok(chips.length && chips.every(x => x >= 44), w + ' px Suppliers: every tool and filter chip takes a 44 px tap (' + chips.join(',') + ')');
