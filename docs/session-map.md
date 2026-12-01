@@ -1,4 +1,4 @@
-# Session map: which note to read, and every file
+# Session map: which note to read for each feature, with its files and tests
 
 ## Guidelines checked against the repo, 1 December 2026
 
