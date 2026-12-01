@@ -24,6 +24,8 @@
       B.focus('#rtitle');
     }
     function key(name) { return core.nameKey(name); }
+    // a name in an attribute selector, so a quote or backslash in a dish name cannot break focusing
+    function sel(v) { v = String(v); return window.CSS && CSS.escape ? CSS.escape(v) : v.replace(/["\\]/g, '\\$&'); }
     function data() { return B.data() || { links: [], report: null, v: 0 }; }
     function words(text) { return core.nameKey(text).split(/[^a-z0-9]+/).filter(function (w) { return w.length > 3 && COMMON.indexOf(w) < 0; }); }
 
@@ -132,7 +134,7 @@
 
     function chooseHTML() {
       return head('Choose') + '<p>Choose your protein order workbook. The book reads only its Portion Map and Order Settings, in this browser, and keeps nothing else from the file.</p>' +
-        '<p class="hint">Nothing is saved until you tap Save. Your order draft is not changed. Set each supplier item’s order unit in Manage catalogue first.</p>' +
+        '<p class="hint">Nothing is saved until you tap Save. Your order draft is not changed. Set each supplier item’s order unit and par unit in Manage catalogue first.</p>' +
         (S.reading ? B.loading('Reading the workbook...') : '<div class="btn-row">' + button('portion-choose', 'Choose the workbook', B.edit() ? '' : ' disabled', true) + '</div>') +
         '<input class="visually-hidden" type="file" tabindex="-1" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-sf="portion-file" aria-label="Protein order workbook">';
     }
@@ -205,7 +207,8 @@
       if (p.differ.length) html += '<h3>Different from the book (' + p.differ.length + ')</h3>' + p.differ.map(function (d) {
         var next = d.line.parts.length ? d.line.parts.map(function (x) { return unitWords(x.amount, x.unit) + ' of ' + x.item; }).join(' + ') : 'Ignore';
         var k = key(d.name);
-        return '<div class="su-sales-link-row su-portion-differ"><div><b>' + esc(d.name) + '</b><p>The book has ' + esc(bookText(d.current)) + '. Your map has ' + esc(next) + '.</p></div><div class="btn-row">' +
+        return '<div class="su-sales-link-row su-portion-differ"><div><b>' + esc(d.name) + '</b><p>The book has ' + esc(bookText(d.current)) + '. Your map has ' + esc(next) + '.</p>' +
+          (d.catalogueChanged ? '<p class="su-warn">The supplier item’s units or pack changed since this was linked. Check the amount, then use the map.</p>' : '') + '</div><div class="btn-row">' +
           button('portion-keep', 'Keep the book', ' data-n="' + esc(k) + '" aria-pressed="' + !d.replace + '"') + button('portion-use', 'Use the map', ' data-n="' + esc(k) + '" aria-pressed="' + d.replace + '"') + '</div></div>';
       }).join('');
       if (p.review.length) html += '<h3>Left for review (' + p.review.length + ')</h3><p class="hint">These stay in Needs review in Sales links.</p>' + p.review.map(function (r) {
@@ -280,7 +283,7 @@
       if (cmd === 'portion-back') { back(); return true; }
       if (cmd === 'portion-keep' || cmd === 'portion-use') {
         if (cmd === 'portion-use') S.replace.add(n); else S.replace.delete(n);
-        B.draw(); B.focus('[data-su="' + cmd + '"][data-n="' + n + '"]'); return true;
+        B.draw(); B.focus('[data-su="' + cmd + '"][data-n="' + sel(n) + '"]'); return true;
       }
       if (cmd === 'portion-save') { save(); return true; }
       if (cmd === 'portion-reload') { S.problem = ''; S.stale = false; B.reload(); return true; }
@@ -293,16 +296,16 @@
       if (name === 'portion-item') {
         var v = el.value.split(':');
         if (el.value && v.length === 2) S.chosen.set(k, { sid: v[0], iid: v[1], from: 'chef', confirmed: true }); else S.chosen.delete(k);
-        S.counts.delete(k); B.draw(); B.focus('[data-sf="portion-item"][data-k="' + k + '"]'); return true;
+        S.counts.delete(k); B.draw(); B.focus('[data-sf="portion-item"][data-k="' + sel(k) + '"]'); return true;
       }
-      if (name === 'portion-count') { S.counts.set(k, el.value); if (committed) { B.draw(); B.focus('[data-sf="portion-count"][data-k="' + k + '"]'); } return true; }
+      if (name === 'portion-count') { S.counts.set(k, el.value); if (committed) { B.draw(); B.focus('[data-sf="portion-count"][data-k="' + sel(k) + '"]'); } return true; }
       if (name === 'portion-extra' || name === 'portion-extra-qty') {
         var dish = el.getAttribute('data-n') || '', list = (S.extra.get(k) || []).filter(function (d) { return key(d.name) !== key(dish); });
         var had = (S.extra.get(k) || []).find(function (d) { return key(d.name) === key(dish); });
         if (name === 'portion-extra' && el.checked) list.push({ name: dish, qty: had ? had.qty : '' });
         if (name === 'portion-extra-qty') list.push({ name: dish, qty: el.value });
         S.extra.set(k, list);
-        if (name === 'portion-extra' || committed) { B.draw(); B.focus('[data-sf="' + (name === 'portion-extra' && el.checked ? 'portion-extra-qty' : name) + '"][data-n="' + dish.replace(/"/g, '\\"') + '"]'); }
+        if (name === 'portion-extra' || committed) { B.draw(); B.focus('[data-sf="' + (name === 'portion-extra' && el.checked ? 'portion-extra-qty' : name) + '"][data-n="' + sel(dish) + '"]'); }
         return true;
       }
       return false;

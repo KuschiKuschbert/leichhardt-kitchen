@@ -233,3 +233,44 @@ test('preparing once freezes the observed weeks while a new read uses its correc
   assert.equal(S.productForecast(snapshot, 'Small plate', '2024-03-18', '2024-03-18').amount, 5);
   assert.equal(S.productForecast(S.prepareHistory(weeks), 'Small plate', '2024-03-18', '2024-03-18').amount, 8);
 });
+
+// Import portion map (1 Dec 2026): name matches never guess, units first, changes are kept unless chosen
+test('portion map name matches need every word and an agreeing size', () => {
+  const kg = (id, name) => ({ id, name, pack: 'KG', orderUnit: 'kg', parUnit: 'kg', factor: 1, archived: false, aliases: [] });
+  const shop = [{ id: 'meat', name: 'Sample Meats', items: [kg('rump250', 'SAMPLE RUMP G/FED 250GX4 R/W'), kg('shoulder', 'SAMPLE LAMB SHOULDER UN-NETTED'),
+    kg('flank', 'SAMPLE FLANK STEAK'), kg('other', 'SAMPLE OTHER SUPPLIER PRODUCT')] }];
+  const map = { rows: [['Steak', '250gm Rump'], ['Big steak', '500gm Rump'], ['Rissoles', 'Lamb Mince'], ['Flank', '350gm Flank'], ['Fish', 'Fish (supplier product to confirm)']]
+    .map(([name, item]) => ({ name, item, qty: 1 })), ignore: [], units: [] };
+  const picks = S.portionSuggestions(map, [], shop);
+  assert.equal(picks.get('250gm rump').iid, 'rump250');
+  assert.equal(picks.get('350gm flank').iid, 'flank');
+  assert.equal(picks.has('500gm rump'), false, 'a 500 g rump is never matched to the 250 g rump');
+  assert.equal(picks.has('lamb mince'), false, 'lamb mince is never matched to a lamb shoulder');
+  assert.equal(picks.has('fish (supplier product to confirm)'), false, 'an item the map marks to confirm is never matched');
+});
+
+test('portion map plan: units first, counts per order unit, partial recipes, and changes kept by default', () => {
+  const items = [schnitzel, rump, mince].map(i => ({ ...i, name: 'SAMPLE ' + i.id, archived: false, aliases: [] }));
+  const shop = [{ id: supplierId, name: 'Sample', items }];
+  const map = { rows: [{ name: 'Parma', item: 'Schnitzel', qty: 1 }, { name: 'Seniors parma', item: 'Schnitzel', qty: 0.5 },
+    { name: 'Steak', item: 'Rump', qty: 0.25 }, { name: 'Burger', item: 'Mince', qty: 0.16 }, { name: 'Board', item: 'Rump', qty: 0.25, partial: true }],
+    ignore: [{ name: 'Gravy' }], problems: [], units: [{ name: 'Schnitzel', unit: 'each', pack: 30, yield: 1 }, { name: 'Rump', unit: 'kg', pack: null, yield: 1 }, { name: 'Mince', unit: 'kg', pack: null, yield: 1 }] };
+  const chosen = new Map([['schnitzel', { sid: supplierId, iid: schnitzel.id }], ['rump', { sid: supplierId, iid: rump.id }], ['mince', { sid: supplierId, iid: mince.id }]]);
+  const plan = S.planPortionMap(map, report([row('Parma', 120), row('Steak', 80)]), [], shop, chosen, new Set());
+  assert.deepEqual(plan.link.map(l => l.name).sort(), ['Parma', 'Seniors parma', 'Steak']);
+  assert.equal(plan.link.find(l => l.name === 'Parma').parts[0].orders, 4, '120 parmas at one piece, 30 pieces a pack, is 4 packs');
+  assert.deepEqual(plan.review.map(r => r.name).sort(), ['Board', 'Burger']);
+  assert.match(plan.review.find(r => r.name === 'Burger').reason, /no order unit yet/);
+  assert.deepEqual(plan.ignore, ['Gravy']);
+  // A re-import with a changed portion keeps the book unless the chef chooses the map
+  const changed = { ...map, rows: map.rows.map(r => r.name === 'Steak' ? { ...r, qty: 0.3 } : r) };
+  const kept = S.planPortionMap(changed, null, plan.links, shop, chosen, new Set());
+  assert.equal(kept.differ.length, 1);
+  assert.equal(kept.links.find(l => l.name === 'Steak').parts[0].amount, 0.25);
+  const used = S.planPortionMap(changed, null, plan.links, shop, chosen, new Set(['steak']));
+  assert.equal(used.links.find(l => l.name === 'Steak').parts[0].amount, 0.3);
+  // A supplier item's units changed since linking: the same amount is still shown as different, with the reason
+  const moved = shop.map(s => ({ ...s, items: s.items.map(i => i.id === rump.id ? { ...i, pack: '5 kg' } : i) }));
+  const paused = S.planPortionMap(map, null, plan.links, moved, chosen, new Set());
+  assert.equal(paused.differ.find(d => d.name === 'Steak').catalogueChanged, true);
+});

@@ -506,15 +506,18 @@
   }
   // Words that say nothing about which item it is
   var PLAIN_WORDS = ['supplier', 'product', 'confirm', 'item', 'items', 'each', 'pack', 'case', 'carton', 'bag', 'box', 'the', 'and', 'for', 'with'];
-  /* Shared words between the chef's name and a catalogue item, 2 each; a shared size (250 inside 250GX4) adds 1 but never
-     matches on its own. 0 when no word is shared. */
+  /* A name match only when every word of the chef's name is in the catalogue item's name (2 points each), and no size
+     disagrees: 500gm Rump never matches a 250 g rump, Lamb Mince never matches a lamb shoulder. A size that agrees adds 1.
+     0 means no suggestion: the chef chooses. */
   function nameScore(orderItem, item) {
-    var have = words(item.name + ' ' + (item.aliases || []).join(' ')), named = 0, sized = 0;
-    words(orderItem).forEach(function (w) {
-      if (/^\d+$/.test(w)) { if (have.some(function (h) { return h === w || (h.indexOf(w) === 0 && /^[a-z]/.test(h.slice(w.length))); })) sized++; }
-      else if (w.length > 2 && PLAIN_WORDS.indexOf(w) < 0 && have.indexOf(w) >= 0) named++;
-    });
-    return named ? named * 2 + sized : 0;
+    var have = words(item.name + ' ' + (item.aliases || []).join(' '));
+    var mine = words(orderItem), named = mine.filter(function (w) { return !/^\d+$/.test(w) && w.length > 2 && PLAIN_WORDS.indexOf(w) < 0; });
+    if (!named.length || named.some(function (w) { return have.indexOf(w) < 0; })) return 0;
+    var sizes = mine.filter(function (w) { return /^\d+$/.test(w); });
+    var theirs = have.map(function (h) { var m = /^(\d+)/.exec(h); return m ? m[1] : null; }).filter(Boolean);
+    var agree = sizes.filter(function (n) { return theirs.indexOf(n) >= 0; }).length;
+    if (sizes.length && theirs.length && !agree) return 0;
+    return named.length * 2 + agree;
   }
   // The workbook marks an order item it has not settled yet: never matched by name
   function unsettled(name) { return /\bto confirm\b/i.test(name); }
@@ -622,7 +625,10 @@
       var had = current.get(n);
       if (!had) { plan.link.push(line); next.set(n, link); return; }
       if (sameLink(had, link)) { plan.same.push(p.name); return; }
-      plan.differ.push({ name: p.name, line: line, current: had, replace: replace.has(n) });
+      plan.differ.push({ name: p.name, line: line, current: had, replace: replace.has(n), catalogueChanged: had.parts.some(function (part) {
+        var c = items.get(itemKey(part.sid, part.iid));
+        return !c || catalogKey(c.item) !== part.catalogueKey;
+      }) });
       if (replace.has(n)) next.set(n, link);
     });
     (map.ignore || []).forEach(function (row) {
