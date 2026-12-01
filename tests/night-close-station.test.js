@@ -35,6 +35,11 @@ async function switchKitchen(page, enabled) {
       const action = (k) => page.locator('[data-night-action="' + k + '"]').first();
       await L.waitFor(page, () => !!document.querySelector('#night-guide [data-night-step]'));
       assert.equal(await page.locator('[data-night-step]').count(), 5);
+      // step 5 of the device coverage plan, F1 (30 Nov 2026): the title takes focus so a screen reader says where it is,
+      // but shows no orange ring, since nobody tapped it (a shared screen opens night close by itself)
+      const title = await page.evaluate(() => { const h = document.querySelector('#night-guide h1'); return { focused: document.activeElement === h, ring: getComputedStyle(h).outlineStyle }; });
+      assert.equal(title.focused, true, 'night close moves focus to its title at ' + width);
+      assert.equal(title.ring, 'none', 'no focus ring on the night close title at ' + width);
       assert.equal(await L.overflow(page), false);
       await page.locator('[data-night-step="3"]').click();
       await page.evaluate(() => {
