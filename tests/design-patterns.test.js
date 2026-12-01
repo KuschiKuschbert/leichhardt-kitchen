@@ -52,6 +52,8 @@ const CLASSES = [
   // design M (26 Nov 2026): a cook's count in plain ink, a station screen's band, the temperature line after the cook's jobs
   'cln-count', 'cln-you', 'cln-temp-line', 'cln-split', 'cln-others',
   // Cleaning by day (1 Dec 2026): the station layout, its own section clean and one line per other section
+  // Night close (1 Dec 2026): the step's name, Finish, when the books were checked, Open a book, a refused row
+  'nc-step', 'nc-next', 'nc-finish', 'nc-read', 'nc-more', 'nc-books', 'nc-lines', 'nc-done', 'cln-close', 'is-refused',
   'cln-station', 'cln-station-list', 'cln-station-hd', 'cln-station-rest', 'cln-own-clean', 'cln-line', 'cln-line-toggle', 'cln-line-name', 'cln-line-state', 'cln-line-cue', 'cln-line-body',
   'dr-notebook', 'dr-book', 'dr-bookhead', 'dr-usual', 'dr-work', 'dr-spine', 'dr-people',
   'is-leaving', 'nb-offw', 'nb-fnoff', 'fn-next-off', 'nb-forfn', 'nb-tick-status', 'p-toast-chip',

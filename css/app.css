@@ -6901,8 +6901,8 @@ html:has(.tm-focus-page) {
    check), so a state change never moves the rows; with Large or
    Extra large text on a phone the names stay whole in two rows (three, then two) */
 @media (max-width: 599px) { html:is([data-text="large"], [data-text="xlarge"]) .nc-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.nc-work { padding: .4rem 1rem .6rem; }
-.nc-step { margin: .5rem 0 .1rem; font: 700 1.15rem/1.2 var(--display); }
+.nc-work { padding: .1rem 1rem .6rem; }
+.nc-step { margin: .4rem 0 0; font: 700 1.15rem/1.2 var(--display); }
 .nc-work .cln-close > .hint:first-child:not(.visually-hidden) { margin: .2rem 0 .4rem; }
 .nc-finish { padding: .2rem 1rem; }
 .nc-read { padding: 0 1rem; }

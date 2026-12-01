@@ -196,7 +196,7 @@ Head chef, after the service council ([brief](cleaning-day-view-options/brief.md
 - **Opening a line.** A tap opens it in place, with its Pack down and its section clean; the same tap closes it. Lines stay as they are through a tick and the read after a save, and close on Refresh once the read lands and for the next person (a new sign-in starts a new page).
 - **The count and the links.** The header counts the station alone ("Pass: 0 of 7"). The read line has no Go to Pack down while a section leads. On a station screen a cook from another section keeps the band, "You: Pans, pack down 0 of 2", and Go to Pans pack down opens the Pans line and lands on it (the section's name now, the same as its line).
 - **Section screens.** From 1100 px the station's Pack down is on the left; its section clean is at the top of the right column with the rest of the kitchen under it.
-- **Rows.** In this layout a row's small line leaves out To do, an owner that is its own section, and a place that repeats the job name. A cook with no section, the chef view and Night close's rows keep their words.
+- **Rows.** In this layout a row's small line leaves out To do, an owner that is its own section, and a place that repeats the job name. A cook with no section and the chef view keep their words; Night close's rows use these words since 1 December 2026 ([Night close](night-close.md)). A save the book turned down says "Refused, try again" on its row and its line (`refusedHere()`), never a check the phone made itself.
 - **Reads.** None added. `tests/cleaning-sections.test.js`, `tests/night-close-sections.test.js` (the same lists as Night close).
 
 ## Completion and accountability
