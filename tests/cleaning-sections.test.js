@@ -285,6 +285,18 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     ok(!(await L.overflow(p)) && old.h >= 44 && /^You: Pans/.test(old.band) && old.temp, 'old stylesheet: the band, its 44 px link and the temperature words still show, with no sideways scroll (' + Math.round(old.h) + ' px)');
   });
 
+  await step('a cook whose section has no pack down: the band is words, not an empty box', async () => {
+    // step 5 of the device coverage plan, F3 and F6 (30 Nov 2026): "You: Larder" alone in a 2 px ink frame read as a text
+    // box, and Go to Pack down sat in the middle of the read line. Ann on Salads and dessert at the Grill screen.
+    p = await L.open(b, '#/cleaning', { who: 'ann', width: 1920, height: 1080, touch: true, wait: 1000, clock: MON, deviceMode: 'shared', profile: screen('grill'), init: pickedSalads, extra: loaded(whole) });
+    await listed(p); await L.waitFor(p, () => !!document.querySelector('.cln-you'));
+    const band = await p.evaluate(() => { const y = document.querySelector('.cln-you'), cs = getComputedStyle(y), line = document.querySelector('.cln-readline'), go = line.querySelector('[data-cln="pack-down-jump"]'), r = line.getBoundingClientRect();
+      return { words: y.textContent, btn: !!y.querySelector('.btn'), edge: cs.borderTopColor, fill: cs.backgroundColor, go: go ? Math.round(go.getBoundingClientRect().left - r.left) : -1, half: Math.round(r.width / 2) }; });
+    ok(/^You: Salads and dessert$/.test(band.words) && !band.btn, 'no pack down: the band says only whose section it is (' + band.words + ')');
+    ok(band.edge === 'rgba(0, 0, 0, 0)' && band.fill === 'rgba(0, 0, 0, 0)', 'no pack down: no frame round the words, so it does not look like a text box (' + band.edge + ', ' + band.fill + ')');
+    ok(band.go > band.half, 'read line: Go to Pack down sits with Refresh on the right, not in the middle (' + band.go + ' px of ' + band.half * 2 + ')');
+  });
+
   await step('design M step 2: two columns on a section screen', async () => {
     // a 1920 x 1080 touch station screen set to Grill, Ann on Pans: the screen's section left, the rest of the kitchen right
     p = await L.open(b, '#/cleaning', { who: 'ann', width: 1920, height: 1080, touch: true, wait: 1000, clock: MON, deviceMode: 'shared', profile: screen('grill'), init: pickedPans, extra: loaded(whole) });
