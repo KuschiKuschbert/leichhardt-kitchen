@@ -26,7 +26,7 @@ Admin means the owner's verified Google identity plus this device's live head-ch
 | Staff Add/Tick/Delete and capability lists | `docs/staff-capabilities.md` |
 | Publishing the rules; the saved shell, updates and rollback | `docs/rules-publication.md`; `docs/saved-shell-generations.md` |
 | Venues: `venues/<id>.json`, each venue's environment, jobs and copy of the book, two admins in the rules, a new venue or head chef | `docs/venues.md` (read before touching a workflow, the rules' admin lines or `js/firebase-config.js`); the plan: `docs/second-venue-options/brief.md`, `docs/venues-room-options/brief.md` |
-| Head chef decisions; open items and older code to bring in line; how each prep and admin part works | `docs/head-chef-decisions.md`, `docs/open-work.md`, `docs/prep-book.md` (search, then read the part) |
+| Head chef decisions; open items and older code to bring in line; how each prep and admin part works | `docs/head-chef-decisions.md` (older months in `docs/head-chef-decisions-<yyyy-mm>.md`), `docs/open-work.md`, `docs/prep-book.md` (search, then read the part) |
 | Code contracts: pings, minutes, mail, to-do, drinks, sections, guides, recipes and drawings, functions, wastage, transfers, cut-offs, the clock | `docs/code-contracts.md` |
 | Firestore reads and writes, what each page costs | `docs/firestore-usage.md` |
 | Home: staff-first, signed out, later sign-ins that day; the named welcome | `docs/home-staff-first.md`, `docs/signed-out-home-options/brief.md`; `docs/staff-personalisation-options/brief.md` |
@@ -72,7 +72,7 @@ Read `docs/whole-app-audit.md` for the audit, the independent council, the featu
 - Times in messages to the head chef are Queensland time (Rockhampton, UTC+10, no daylight saving), 24-hour: "21:52", not "11:52 UTC". GitHub, workflow runs and tools report UTC, so add 10 hours before saying a time.
 
 ## Files
-**Shell** below means: loaded by `index.html`, listed in `SHELL` in `sw.js` and in both lists in `js/upkeep.js` (a startup file missing from one of the three breaks the saved copy; `tests/seasonal-shell.test.js` checks all three). **Lazy** means loaded by the page that needs it and in none of them. Each feature's entry, with its files, notes and tests: `docs/session-map.md`.
+**Shell** below means: loaded by `index.html`, listed in `SHELL` in `sw.js` and in both lists in `js/upkeep.js` (a startup file missing from one of the three breaks the saved copy; `tests/seasonal-shell.test.js` checks all three). **Lazy** means loaded by the page that needs it and in none of them. Every file's row, and each feature's entry with its notes and tests: `docs/session-map.md`.
 
 - **Start:** `index.html` (the page and its security header), `js/boot.js` (first in `<head>`: the install offer, text size, the clock `LK_TIME`), `js/device.js` (device choice), `js/upkeep.js` (end of `<body>`: the 04:00 refresh, updates, the service worker), `sw.js` and `manifest.webmanifest` (the installable app and saved shell), `js/firebase-config.js`, `css/app.css`.
 - **Recipes:** `js/data.js` (every recipe, the only file staff edit, field guide at the top), `js/overlay.js` (the head chef's changes laid over it), `js/art.js` (plates, pans and diagrams).
@@ -111,7 +111,7 @@ These hold for every session, every message and every change, however small. A h
 
 ## Keeping usage down (3 Nov 2026)
 Most of the cost is repeated test runs and reading big files, not the work. The numbers and the reason for each rule: `docs/keeping-usage-down.md`.
-- **Read big files in parts.** `docs/prep-book.md` (about 330 KB), `docs/head-chef-decisions.md` (about 200 KB), `README.md` (about 175 KB), `docs/session-map.md` (about 130 KB), `docs/design-patterns.md` (about 95 KB), `docs/code-contracts.md` (about 75 KB) and the audit notes: search (Grep), then read that part only. Never read one whole.
+- **Read big files in parts.** `docs/prep-book.md` (about 330 KB), `docs/head-chef-decisions.md` (about 175 KB), `README.md` (about 175 KB), `docs/session-map.md` (about 130 KB), `docs/design-patterns.md` (about 95 KB), `docs/code-contracts.md` (about 75 KB) and the audit notes: search (Grep), then read that part only. Never read one whole.
 - **Keep this file short** (8 Nov 2026). It loads in every session and every agent. A new note or file joins the reading map's row for its area; the detail goes in `docs/session-map.md` or its own note.
 - **Push when the work is finished.** Each push cancels the running Click tests and starts again. Let the queue bring `main` in; merge it yourself only to fix a conflict, once.
 - **Every merge that changes the book costs the kitchen's reads:** each phone offers an update and reloads. Group small changes to one page in one pull request.
