@@ -48,3 +48,17 @@ The head chef picks the ideas, then round 2 draws three designs.
 This settles the round 1 questions on the swipe-through (the head chef's OK for one live showing after sign-in, skippable) and on shared screens (allowed, behind the person's own PIN).
 
 **Clash to design for:** the New Year show (`docs/seasonal-celebrations.md`) plays at the first Home view on 31 December and 1 January, the same moment as the recap's live showing.
+
+## Round 2 design frame (UX and interaction designer, 1 December 2026)
+
+1. **Must stay visible:** after the showing ends or is skipped, the cook lands where the sign-in rules already send them (Home with Your day and Now and next, or their own page). No band or card stays on the 390 px opening screen afterwards.
+2. **Loudness budget:** only the one live showing is loud. Missing it costs the kitchen nothing, so it plays only when nothing is waiting. The saved entry and the admin preview stay quiet paper.
+3. **Devices:** phone is the design width, panels fill the screen; tablet the same flow in a centred frame; section screen: the headline number reads from the bench, Skip in words and reachable, privacy from passers-by Not evidenced; laptop (1280, 1920): the admin preview and the head chef's lines.
+4. **Placements:**
+   - Live showing: full-screen after a PIN that lands on Home (a pop-up, OK given by the head chef); a quiet offer on Home the person taps; or deferred on a shared screen while a sign-in keeps its page (unsent work, a waiting tap). A cook signing in at 18:30 on 2 January to tick a line keeps the list (service rule 3).
+   - Skip: top corner in words, 44 px, first focus (risk: the PIN tap lands on it) or a bottom dock (risk: a thumb hits it). Skip counts as the one showing.
+   - Moving between panels: tap halves and swipe with progress segments (buttons for a mouse); auto-advance (too quick from the bench, stops with reduced motion); or a scroll page (less like Spotify).
+   - The saved recap until May: a chef hat menu row, its own route behind the PIN, or a quiet Home line (risk: four months on Home).
+   - The head chef's preview and line: an admin page listing everyone, a field in each People row, or a side preview from 1280 px.
+   - New Year show: the recap's particles never run with it. The recap plays first; the show starts when it closes.
+5. **Fiftieth use:** "shown" must be stored with the person, not the device, or it replays on a second screen; on 1 January recap then show then a late Prep; a four-month Home line becomes the band that never clears.
