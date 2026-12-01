@@ -112,3 +112,84 @@ Not evidenced in any preview: the sign-in path itself (deferral when a sign-in k
 ### The head chef's preview and lines (same for all three, not drawn yet)
 
 An admin page, **Seasons**, listing everyone with each person's panels as they will show (thin ones marked Hidden) and a text box for the head chef's line, with a side preview of the story from 1280 px. Lines are saved on the person's `recap/{staffId}` document; staff read only their own.
+
+## Round 2 scores (seven reviewers, out of 10)
+
+The reviewers were briefed before `main` renamed the council's UX designer to a UI and UX designer; the UX scorer used the earlier brief.
+
+| Reviewer | A Story | B Page | C Unwrap | Recommends |
+| --- | --- | --- | --- | --- |
+| Head chef | 8 | 5 | 7 | A, with C's offer when the sign-in keeps its page or work is waiting; Skip armed after a short delay |
+| Cook mid-service | 6 | 5 | 7 | C's offer opening A's story |
+| New starter | 6 | 7 | 8 | C, no auto turn, B's "Kept until 7 May", A's Next wording |
+| Skeptic | 5 | 4 | 7 | C's offer opening A's story, saved in the chef hat |
+| Keeper | 6 | 4 | 7 | C with A's tap-through |
+| Kitchen screen designer | 6 | 5 | 7 | C's placement with A's Back and Next, no auto-advance |
+| UX and interaction designer | 7.5 | 5 | 6.5 | A, with B's saved route and C's cover line |
+| **Total** | **44.5** | **35** | **49.5** | |
+
+All seven agreed the designs differ structurally, and that blending all three is worse than a two-way mix: "starts by itself" and "waits for Open" cannot both hold, and tap, scroll and auto-advance are three ways to move. Everyone rejected B's route takeover and Settings as the saved place, and C's 7-second auto turn.
+
+**Disagreement:** five want the story to wait for the cook's tap every time. The head chef reviewer and the UX designer want it to start by itself, as the head chef asked, with the offer only when the moment is wrong.
+
+## Mix considered
+
+| From | Part | Take or reject | Principle | Why |
+| --- | --- | --- | --- | --- |
+| A | Story player, progress bars, panel effects, finale | Take | Duolingo (real work, clear progress) | The Spotify feel the head chef asked for |
+| A | Tap halves of the screen | Take on panels, off on the last panel and under buttons | Linear (one way to move) | Reproduced: the tap zones covered Back to the book |
+| A | Skip first focus at once | Reject | Headspace | A PIN tap could land on it: Skip now waits 600 ms, Next has focus |
+| A | Invented lines ("never ran out", "Every plate went out") | Reject | Only confirmed facts | The data does not hold them |
+| B | Scroll page and `#/season` route | Reject | Linear (no second navigation) | Breaks the first sign-in contract; `lastKeep()` would save it |
+| B | "Kept for you until 7 May" always visible | Take | Headspace | Skip no longer feels final |
+| B | Saved in Settings | Reject | | 3 taps; Settings is for setup |
+| C | Quiet offer on Home, Open | Take, only when the story is held back | Things 3 (today's work stays visible) | An 18:30 sign-in keeps its list |
+| C | Charcoal gift card | Reject | Surface colours | Charcoal means a live board; the offer is paper |
+| C | 7 s auto turn | Reject | Flighty (no unasked movement) | Too quick from the bench and for second-language readers |
+| C | Chef hat menu row | Take | | 2 taps to open it again |
+| New starter | Head chef's note in plain type, signature in hand script | Take | Headspace | Script is the hardest thing to read |
+| Screen designer | "Counted since" at full opacity, 16 px | Take | | Was 3.5 to 4.1:1 with opacity; now 13.5:1 on charcoal |
+
+## Recommendation: the mix (`previews/mix.html`)
+
+**Recommend A's story, opened by itself only at a calm moment, otherwise from C's quiet offer, and saved in the chef hat menu.**
+
+- **Starts by itself** when the sign-in lands on Home with nothing waiting: the first sign-in of the kitchen day, no unsent work, no list it is returning to, and on 31 December and 1 January after the New Year show has ended.
+- **Otherwise held back:** a paper offer at the top of Home, **Your season is ready. A thank you from the kitchen. About a minute.** with **Open** (`?start=offer`). It is 82 px at 390 (Your day ends at 398 px, 306 px without it). It stays until opened or until that kitchen day ends; then only the chef hat row remains.
+- **Moving on:** Next and Back buttons in words, tap the sides or swipe; no auto turn. "1 of 7" counts the panels after the cover.
+- **Skip** in words, waits 600 ms after opening so a PIN tap cannot land on it. Skip counts as the one showing.
+- **Saved:** **Your season, until 7 May** in the chef hat menu, 2 taps, on a shared screen or a personal device.
+
+Why it beats the alternatives: it keeps the head chef's one live showing and the Spotify feel (A's strongest point), and answers the five reviewers' main fear, a cook signing in mid-service to tick a line, with C's offer. B adds nothing the mix lacks. Main downside: the "calm moment" rule is the one part nobody has seen work in the real app; it needs emulator and click tests before release. If the head chef prefers, the same preview with `?start=offer` is the five reviewers' version: the offer every time.
+
+### Measured (Preview, `mix.html`, Playwright Chromium, 390, 768, 1920)
+
+| Check | Result |
+| --- | --- |
+| Double tap on Next | moves one panel (was two in A and C): Checked |
+| Back to the book on the last panel | closes at every width (A: unreachable, Reproduced by the skeptic): Checked |
+| Skip tapped at once after opening | ignored; after 600 ms it closes: Checked |
+| Particles 1.5 s after close | 0 painted pixels (A, B and C kept painting, Reproduced by the keeper): Checked |
+| Hidden tab | timers and particles stop: in code, not measured |
+| Sideways scroll, script errors | none |
+| Taps: skip 1, see all 7 (story starts itself) 7, (held back) 8, open again 2 | |
+
+### Break-it findings and their disposition
+
+1. **Last button unreachable (A).** Reproduced; fixed in the mix and checked.
+2. **Double taps, timers after close, hidden tab.** Reproduced in A and C; fixed in the mix (one timer list, cleared on close and on a hidden tab, 350 ms between moves) and checked except the hidden tab.
+3. **Shared screen at 18:30 on 2 January; "shown" on the wrong device.** Risk, not evidenced. Repair: store "shown" with the person in a create-only `recapSeen/<season>_<staffId>` record, own read only, written when the showing starts (keeper; not on `recap/{staffId}`, which the script rewrites). No answer or a cached answer plays nothing. Hold the story back while a sign-in keeps its page or work is unsent. Emulator and click tests before release.
+4. **New Year show hand-off.** Risk. The story plays only after the show ends; the show waits for the story's timer list to be empty. A click test on the test clock.
+5. **Layering.** The real overlay goes through `sheetBusy()` and `sheetNext()` and sits below pings and the function pop-up (keeper), never at its own z-index.
+6. **Processor.** A at 390 with the processor slowed 4 times used 386 to 706 ms of main thread a second against the New Year show's 270 to 300 (keeper, headless, overstated). The real build caps particles lower on a phone and measures again.
+
+### Contract fit
+
+Needs work before release: rendered contrast with particles over text and in dark mode, the 1920 section screen read from the bench, the calm-moment rule, per-person "shown", the 7 May cut-off in the rules (`until` on the record, end of 7 May Queensland is 14:00 UTC), and the admin page for the head chef's lines. Fits: no new tab or bar button, one pop-up with the head chef's OK, the offer in paper not charcoal, words on every control, reduced motion plays no particles or auto movement.
+
+### Build plan (after the head chef chooses)
+
+1. Rules: `recap/{staffId}` (own read, head chef all, read refused after `until`) and `recapSeen` (create-only, own), with emulator rows; publish before the client.
+2. Script `scripts/season-recap.mjs`, run by hand, dry run first: reads the season once (about 6,000 to 12,000 reads), writes one document per person and one for the kitchen; thin panels marked hidden.
+3. Admin: Seasons page to read everyone's panels and type each line.
+4. Client: one lazy script and css, the calm-moment rule, the offer, the chef hat row, tests. Ship by mid December.

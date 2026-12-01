@@ -54,7 +54,7 @@
     this.c = canvas; this.x = canvas.getContext('2d'); this.p = []; this.on = false; this.dpr = Math.min(2, window.devicePixelRatio || 1);
     var self = this;
     function size() { self.w = canvas.clientWidth; self.h = canvas.clientHeight; canvas.width = self.w * self.dpr; canvas.height = self.h * self.dpr; self.x.setTransform(self.dpr, 0, 0, self.dpr, 0, 0); }
-    size(); addEventListener('resize', size);
+    size(); this.size = size; addEventListener('resize', size);
     document.addEventListener('visibilitychange', function () { if (document.hidden) self.clear(); });
   }
   Fx.prototype.cap = function () { return this.w < 600 ? 160 : 320; };
