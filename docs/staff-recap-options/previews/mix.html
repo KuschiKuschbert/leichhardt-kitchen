@@ -5,6 +5,7 @@
 <title>Mix: Story, held back by an offer</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@700&family=Caveat:wght@700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="shared.css">
+<link rel="stylesheet" href="textures.css">
 <style>
 /* Mix: A's story player. It starts by itself only when a sign-in lands on Home with nothing waiting; otherwise C's offer waits on Home. Saved in the chef hat menu. */
 .st { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; background: rgba(28,29,31,.6); }
@@ -77,6 +78,7 @@
 <div id="home"></div>
 <div class="st gone" id="st" role="dialog" aria-modal="true" aria-label="Your season in the book">
   <div class="st-frame" id="frame">
+    <div class="tex" id="tex"><i class="char"></i><i class="orange"></i><i class="green"></i><i class="bokeh"></i><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i><i class="tools"></i><i class="grain"></i></div>
     <canvas class="fx" id="fx"></canvas>
     <div class="st-top">
       <div class="st-bars" id="bars"></div>
@@ -93,6 +95,7 @@
 (function () {
   var R = SEASON, q = new URLSearchParams(location.search);
   var held = q.get('start') === 'offer';
+  var TEX = { a: 'texA', b: 'texB', c: 'texC' }[q.get('tex')] || '';
   var offer = '<section class="offer" id="offer"><img src="../../../art/mascot/idle-still.png" alt=""><div><b>Your season is ready</b><span>A thank you from the kitchen. About a minute.</span></div><button class="btn" id="openOffer">Open</button></section>';
   mockHome(document.getElementById('home'), { top: held ? offer : '', menu: '<button id="again">Your season <span class="new">until 7 May</span></button>' });
   var P = [
@@ -105,6 +108,7 @@
     { bg: '#C2451A', fx: 'stamps', h: '<div class="k">New sections for you</div><div class="stamps">' + R.sections.names.map(function (n) { return '<span class="stamp">' + n + '</span>'; }).join('') + '</div><p>You also worked ' + R.sections.before + '.</p><div class="since">Counted since ' + R.sections.since + '</div>' },
     { bg: '#2B2A27', fx: 'finale', h: '<div class="k" style="color:var(--bar-accent)">From the head chef</div><div class="paper"><div class="msg">' + R.note.replace(/ Chef$/, '') + '</div><div class="sig">Chef</div></div><div class="end"><button class="btn" id="done">Back to the book</button></div>' }
   ];
+  var texEl = document.getElementById('tex'); if (TEX) texEl.classList.add(TEX); else texEl.style.display = 'none';
   var pans = document.getElementById('pans'), bars = document.getElementById('bars'), frame = document.getElementById('frame'), st = document.getElementById('st');
   var skip = document.getElementById('skip'), next = document.getElementById('next'), prev = document.getElementById('prev');
   pans.innerHTML = P.map(function (p, i) { return '<section class="pan" aria-hidden="true">' + p.h + '</section>'; }).join('');
@@ -121,6 +125,8 @@
     for (var i = 0; i < els.length; i++) { els[i].classList.toggle('on', i === n); els[i].setAttribute('aria-hidden', i === n ? 'false' : 'true'); }
     for (i = 0; i < bars.children.length; i++) bars.children[i].className = i < n ? 'done' : i === n ? 'now' : '';
     frame.style.backgroundColor = P[n].bg;
+    frame.dataset.mat = { '#2B2A27': 'char', '#C2451A': 'orange', '#B83F15': 'orange', '#1E5E3D': 'green' }[P[n].bg];
+    texEl.classList.remove('run'); void texEl.offsetWidth; texEl.classList.add('run');
     frame.classList.toggle('last', n === P.length - 1);
     document.getElementById('count').textContent = n === 0 ? '' : n + ' of ' + (P.length - 1);
     prev.hidden = n === 0; next.hidden = n === P.length - 1;
