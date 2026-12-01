@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Council UI and UX designer, 1 December 2026
+
+The council's UX and interaction designer became a UI and UX designer: flow and a rich, calm, simple look, judged against the design reference apps. Depth is allowed and rare. The screen designer measures contrast with any shadow or gradient in place.
+
+Files: `.claude/skills/service-council/reviewers.md`, `.claude/skills/service-council/SKILL.md`, `docs/design-patterns.md` (The look), `docs/keeping-usage-down.md`, `docs/head-chef-decisions.md`. Notes only, no tests.
+
 ## Tap your name on a shared screen, 1 December 2026
 
 The head chef asked to stop typing the PIN over and over on the shared screens. The 10-minute lock stays. A cook who typed their PIN on a shared screen this shift (04:00 to 16:00, 16:00 to 04:00; the admin moves 16:00) taps their name on the lock card and is back in. Chefs always type their PIN. Council: round 1 Build smaller 5 of 5 twice, round 2 A first for six of seven, the mix chosen. [The brief](shift-pin-options/brief.md).
