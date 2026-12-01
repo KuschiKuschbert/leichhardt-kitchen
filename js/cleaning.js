@@ -66,7 +66,7 @@
     rangeRead = next;
     return next.promise;
   }
-  function load(force) {
+  function load(force, closeLines) {
     if (!shown() || !C.allowed() || !C.permissionsReady() || (closeView && closeAccess(closeView.day, closeView.sectionId))) return;
     // A requested refresh/unlock waits for this device's writes, so an older response cannot hide a new acknowledgement.
     if (busy()) { M.readAgain = true; return; }
@@ -74,6 +74,8 @@
     if (!force && M.range === key && (M.state === 'loading' || M.state === 'ok')) return;
     M.range = key;
     if (!force && M.cache[key]) { useData(M.cache[key]); draw(); return; }
+    // a Refresh closes the opened lines once its read lands (Cleaning by day); a read that never starts closes nothing
+    if (closeLines) M.lineReset = true;
     var gen = ++generation, who = C.identity(); M.state = 'loading'; M.error = ''; draw();
     // One explicit server range read on opening/selection/Refresh. The bridge enforces the role and document limits.
     readRange(r[0], r[1]).then(function (data) {
@@ -360,7 +362,7 @@
       left.filter(function (group) { return !group.own && !group.pack && !group.floors; }).forEach(function (group) { html += groupHTML(group, at(group), '', '', plan.repeats ? REPEATS : undefined); });
       // the rest: each other station in kitchen order, then a list no live station holds (no section link, a removed section)
       var total = workTotals(tasksOn(day), day), lines = stations.filter(function (s) { return s !== me; }).map(function (s) { return line(s.id, s.name, s.pack, s.clean, s.name); }).join('') +
-        left.filter(function (group) { return group.own || group.pack; }).map(function (group) { return line('x' + at(group), group.name + (group.pack ? ': pack down' : ''), group.pack ? group.tasks : [], group.pack ? [] : group.tasks, group.name); }).join('');
+        left.filter(function (group) { return group.own || group.pack; }).map(function (group) { return line('x-' + (group.pack ? 'pack-' : 'own-') + (group.sec || group.name), group.name + (group.pack ? ': pack down' : ''), group.pack ? group.tasks : [], group.pack ? [] : group.tasks, group.name); }).join('');
       if (lines) html += '<h3 class="cln-rest-title cln-station-rest"><span>Rest of the kitchen</span><small>' + total.complete + ' of ' + total.total + ' in the kitchen</small></h3>' + lines;
       html += left.filter(function (group) { return group.floors; }).map(function (group) { return groupHTML(group, at(group)); }).join('');
       return '<div class="cln-split cln-station">' + html + '</div></div>';
@@ -1347,7 +1349,7 @@
     else if (action === 'flow-discard' && hasPlan(task)) { var discardKey = flowKey(task, button.getAttribute('data-day'), button.getAttribute('data-slot')); delete M.workDrafts[discardKey]; delete M.flowErrors[discardKey]; draw(); }
     else if (action === 'flow-quick' && hasPlan(task)) { var quickDay = button.getAttribute('data-day'), quickSlot = button.getAttribute('data-slot'), quickKind = button.getAttribute('data-kind'), quickCurrent = flowRecord(task, quickDay, quickSlot); if (quickCurrent && quickCurrent.done) { if (!C.canUndo(quickCurrent)) return; workDraft(task, quickDay, { slot: quickSlot, kind: quickKind, record: quickCurrent }).note = 'Undo by recorder'; flowAction(task, quickDay, quickSlot, quickKind, 'reopen', null, 'quick'); } else flowAction(task, quickDay, quickSlot, quickKind, 'perform', null, 'quick'); }
     else if (hasPlan(task) && ['flow-save', 'flow-block', 'flow-perform', 'flow-verify', 'flow-reopen'].indexOf(action) >= 0) flowAction(task, button.getAttribute('data-day'), button.getAttribute('data-slot'), button.getAttribute('data-kind'), action.slice(5));
-    else if (action === 'refresh') { M.lineReset = true; if (M.sug && !M.sug.saving) sugDrop('Refreshed: the jobs were read again, so press Suggest the days again.'); load(true); if (M.view === 'setup' && C.chef() && !M.wBusy) loadPlan(true); }
+    else if (action === 'refresh') { if (M.sug && !M.sug.saving) sugDrop('Refreshed: the jobs were read again, so press Suggest the days again.'); load(true, true); if (M.view === 'setup' && C.chef() && !M.wBusy) loadPlan(true); }
     else if (action === 'weights' && C.chef()) { M.weights = true; M.wError = ''; draw(); loadPlan(); var wh = M.root.querySelector('#cln-plan-title'); if (wh) wh.focus(); }
     else if (action === 'weights-back' && C.chef()) { M.weights = false; draw(); var wb = M.root.querySelector('[data-cln="weights"]'); if (wb) wb.focus(); else { var rh = M.root.querySelector('#cln-plan-title'); if (rh) rh.focus(); } }
     else if (action === 'weights-retry' && C.chef()) { M.plan.state = 'idle'; loadPlan(); draw(); }
