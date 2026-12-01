@@ -1411,6 +1411,8 @@ html.note-open, html.note-open body { overflow: hidden; }
 .nt-got { flex: 2 1 9rem; min-height: 52px; border: 2px solid var(--accent-ink); border-radius: var(--r-act); background: var(--accent-ink); color: #fff; font-weight: 700; font-size: 1.125rem; cursor: pointer; }   /* the main button, orange with 8 px corners, in sheets too (the consistency sweep, step 3, 20 Nov 2026) */
 .nt-later { flex: 1 1 6rem; min-height: 52px; padding: 0 18px; border: 2px solid var(--ink); border-radius: var(--r-act); background: transparent; color: var(--ink); font-weight: 700; font-size: 1.0625rem; cursor: pointer; }
 .nt-edit { font-weight: 600; display: inline-flex; align-items: center; min-height: 44px; }
+/* Got it's place after it went on to the minutes: Close stays where it was (js/prep.js noteInHTML, 1 Dec 2026) */
+.nt-got-slot { flex: 2 1 9rem; min-height: 52px; }
 .mn-tbl tr.is-mine td { font-weight: 700; background: var(--hit); }
 .mn-yours { background: var(--accent); color: var(--ink); border-color: var(--accent); }
 .mn-tosign b { color: var(--accent-ink); }

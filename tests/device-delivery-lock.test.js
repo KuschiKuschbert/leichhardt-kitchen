@@ -58,7 +58,7 @@ async function dailyLock(p) {
     ok(JSON.stringify(await values(p)) === JSON.stringify(before), mode + ': the original PIN restores every receiving field, including zero and a negative decimal');
     ok(!(await receiptList(p)).length, mode + ': unlocking the draft does not record a delivery');
     await p.click('#dl-form button[type="submit"]');
-    await L.waitFor(p, () => /Delivery saved/.test((document.querySelector('#dl-save-note') || {}).textContent || ''));
+    await L.waitFor(p, () => /^Saved: \S.* delivery, \d\d:\d\d\.$/m.test((document.querySelector('#dl-save-note') || {}).textContent || ''));
     const entries = await receiptList(p), record = entries[0] && entries[0][1];
     ok(entries.length === 1 && record.by === 'ann' && record.receivedById === 'ann' && record.receivedBy === 'Ann' && record.supplier === before.supplier && record.receivedAt === Date.parse(day + 'T03:45:00+10:00') && record.chilled === 0 && record.frozen === -18.5 && record.note === before.note, mode + ': explicit Save records the restored delivery once with its actual receiver');
     ok(!p.errors.length, mode + ': draft restoration has no browser errors ' + p.errors.join(' | '));
@@ -102,7 +102,7 @@ async function dailyLock(p) {
     ok(await p.evaluate(() => !LK_PREP.privateAccess() && LK_PREP.unsent() && LK_PREP.blockedRecorder() === 'ann' && LK_DELIVERY.dirty()), label + ': a late server result does not unlock the form or release its original recorder');
     ok(await p.evaluate(() => !LK_PREP.signOut(true)) && !await p.$('#dl-form'), label + ': pending work cannot be handed to another person');
     await unlock(p, 'ann', '2222');
-    await L.waitFor(p, () => !LK_PREP.unsent() && /Delivery saved/.test((document.querySelector('#dl-save-note') || {}).textContent || ''), null, 10000);
+    await L.waitFor(p, () => !LK_PREP.unsent() && /^Saved: \S.* delivery, \d\d:\d\d\.$/m.test((document.querySelector('#dl-save-note') || {}).textContent || ''), null, 10000);
     const entries = await receiptList(p), saved = entries.find(([path]) => path === original.path);
     ok(entries.length === 1 && saved && Object.keys(original.data).every(k => saved[1][k] === original.data[k]) && saved[1].by === 'ann' && saved[1].receivedById === 'ann' && saved[1].receivedBy === 'Ann', label + ': fresh same-person PIN finishes exactly the original id, payload and receiver once');
     ok(await p.inputValue('#dl-supplier') === '' && !await p.evaluate(() => LK_DELIVERY.dirty()), label + ': confirmed recovery clears the form only after the valid unlock');

@@ -63,7 +63,7 @@ const recipe = async b => {
   await p.click('[data-dl="save"]');
   await L.waitFor(p, () => !!window.releaseDeliveryAck);
   ok(!!await p.$('[data-dl="save"][aria-busy="true"] .ink-icon[data-state="busy"]') && await p.inputValue('#dl-supplier') === 'Test delivery acknowledgement', 'delivery retains entered details and pending feedback while acknowledgement is held');
-  ok(!await p.$('#dl-save-note .ink-icon[data-state="done"]') && !/Delivery saved/.test(await L.txt(p, '#dl-save-note')), 'a receipt visible in the listener does not confirm its held save');
+  ok(!await p.$('#dl-save-note .ink-icon[data-state="done"]') && !/^Saved: \S.* delivery, \d\d:\d\d\.$/m.test(await L.txt(p, '#dl-save-note')), 'a receipt visible in the listener does not confirm its held save');
   await p.evaluate(() => window.releaseDeliveryAck());
   await p.waitForSelector('#dl-save-note .ink-icon[data-state="done"]');
   const records = await p.evaluate(prefix => Object.entries(window.__fake.dump()).filter(([k]) => k.startsWith(prefix)), key('deliveries') + '/');
