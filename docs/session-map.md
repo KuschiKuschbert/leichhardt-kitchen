@@ -12,6 +12,12 @@ Files: `js/suppliers.js` (`ensurePlanner()`, `needPlanning()`, `planningHTML()`,
 
 `README.md` went from 178 KB to 25 KB: its original intro, a new What it does list (one line per part of the book, linking its note) and the sections other notes or code comments cite, unchanged. Everything else moved word for word: Good to know to `docs/good-to-know.md`, the rest to `docs/readme-history.md`, with only link paths changed. Checked: all 378 original lines are in the three files, and no link is broken. `CLAUDE.md`, How changes ship step 5: a feature's dated detail goes in its note and its entry here, not at the top of the README.
 
+## Night close look, 1 December 2026
+
+After Cleaning by day the head chef asked what Night close would look like. Service council: round 1 Build smaller 5 of 5; round 2 a frame, three designs (A the guide tidied, B two parts, C what's left tonight), seven scorers (A first for five), a combined preview reviewed again; the head chef chose the mix, without the rest of the kitchen's counts. [Brief](night-close-look-options/brief.md), [Night close](night-close.md).
+
+Files: `js/night-close.js` (`holds()`, `holdClass()`, `reviewHTML()`, `put()`, the layout in `repaint()`), `js/cleaning.js` (`refusedHere()` and `M.refusals`, the compact `drawClose()` behind `mountClose(..., { compact: true })`), `css/app.css` (the guide's two layouts, `.cln-row.is-refused`), `js/app.js` (`cleaning.js?v=12`), `js/prep.js` (the book visit's words). Tests: `tests/night-close-look.test.js` (new), `tests/cleaning-night-close.test.js`, `tests/night-close-finish.test.js` (after midnight), `tests/night-close-sections.test.js`, `tests/read-budget.test.js` (Check again: 112 reads, budget 120), `tests/design-patterns.test.js`.
+
 ## Cleaning by day, 1 December 2026
 
 The head chef found the Cleaning page too loud and unstructured on the section screens and ran the service council: round 1 Build smaller 5 of 5, round 2 B first with all seven scorers, then the blend he chose (B's own station first with one line per other section, A's name Section clean, C's own section clean at the top of the right column). [Brief](cleaning-day-view-options/brief.md), [Cleaning](cleaning-schedule.md#cleaning-by-day-1-december-2026).

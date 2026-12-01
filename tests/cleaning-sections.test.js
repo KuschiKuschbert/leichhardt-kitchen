@@ -246,14 +246,14 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     await toggle(p, 'pans');
     await p.evaluate(() => { __fake.mode = 'ok'; __fake.release(); });
     await L.waitFor(p, () => !LK_PREP.unsent() && !document.querySelector('.cln-row.is-pending'));
-    await L.waitFor(p, () => /^Pans 1 of 2\b/.test(document.querySelector('[data-cln="line"][data-group="pans"]').innerText.replace(/\s+/g, ' ')));
+    await L.waitFor(p, () => /^Pans 1 of 2\b/.test((document.querySelector('[data-cln="line"][data-group="pans"]') || {innerText: ''}).innerText.replace(/\s+/g, ' ')));
     ok(await isOpen(p, 'pans') && await rowsIn(p, '[data-cln-line="pans"]') === 'pd-pans-01,sc-pans-01', 'sent: the read after the save keeps the line open, its rows in place');
 
     // refused: the row says so, and so does the line once closed, in the red ink the book keeps for a failure
     await toggle(p, 'hl');
     await p.evaluate(() => { __fake.mode = 'deny'; });
     await p.click('[data-cln="flow-quick"][data-id="' + id('sc-hot-01') + '"]');
-    await L.waitFor(p, () => /refused/.test(document.querySelector('[data-cln="line"][data-group="hl"]').innerText) && !LK_PREP.unsent());
+    await L.waitFor(p, () => /refused/.test((document.querySelector('[data-cln="line"][data-group="hl"]') || {}).innerText || '') && !LK_PREP.unsent());
     await toggle(p, 'hl');
     const refused = await p.$eval('[data-cln="line"][data-group="hl"]', e => ({ text: e.innerText.replace(/[\u25BE\u25B4]/g, '').replace(/\s+/g, ' ').trim(), bad: [...e.querySelectorAll('.cln-line-state.is-bad')].map(x => x.textContent).join() }));
     ok(refused.text === 'Hot Larder 0 of 2 1 refused, try again' && refused.bad === '1 refused, try again', 'refused: the closed line says 1 refused, try again, in red ink (' + refused.text + ')');
@@ -418,7 +418,7 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     await L.waitFor(p, () => !!document.querySelector('#cln-worker-sheet [data-cln-person], #cln-worker-sheet [data-cln-picker="others"]'));
     if (await p.locator('[data-cln-picker="others"]').count() && await p.locator('[data-cln-picker="others"]').isVisible()) await p.click('[data-cln-picker="others"]');
     await p.click('[data-cln-person="ann"]');
-    await L.waitFor(p, () => /refused/.test(document.querySelector('[data-cln="line"][data-group="pans"]').innerText) && !LK_PREP.unsent());
+    await L.waitFor(p, () => /refused/.test((document.querySelector('[data-cln="line"][data-group="pans"]') || {}).innerText || '') && !LK_PREP.unsent());
     const sheetSays = await p.locator('#cln-worker-sheet').innerText();
     await p.click('#cln-worker-sheet button[data-cln-picker="cancel"]');
     await L.waitFor(p, () => !document.getElementById('cln-worker-sheet'));
