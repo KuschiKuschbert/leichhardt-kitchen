@@ -6,6 +6,12 @@ Dated entries come first. At the start of a month, move the month before last in
 
 `README.md` went from 178 KB to 25 KB: its original intro, a new What it does list (one line per part of the book, linking its note) and the sections other notes or code comments cite, unchanged. Everything else moved word for word: Good to know to `docs/good-to-know.md`, the rest to `docs/readme-history.md`, with only link paths changed. Checked: all 378 original lines are in the three files, and no link is broken. `CLAUDE.md`, How changes ship step 5: a feature's dated detail goes in its note and its entry here, not at the top of the README.
 
+## Cleaning by day, 1 December 2026
+
+The head chef found the Cleaning page too loud and unstructured on the section screens and ran the service council: round 1 Build smaller 5 of 5, round 2 B first with all seven scorers, then the blend he chose (B's own station first with one line per other section, A's name Section clean, C's own section clean at the top of the right column). [Brief](cleaning-day-view-options/brief.md), [Cleaning](cleaning-schedule.md#cleaning-by-day-1-december-2026).
+
+Files: `js/cleaning.js` (`dayStations()`, `lineStates()`, the station layout in `daily()`, the `line` action, Refresh closing lines), `css/app.css` (`.cln-station`, `.cln-line`). Tests: `tests/cleaning-sections.test.js`, `tests/night-close-sections.test.js` (the same lists as Night close), `tests/design-patterns.test.js` (the new names).
+
 ## Guidelines checked against the repo, 1 December 2026
 
 `CLAUDE.md` names the files, routes, server jobs and secrets added since 26 November, and one broken reading map row is split in two. `AGENTS.md` lists what Codex and other agents do by hand that Claude Code's hooks and skills do by themselves; Codex may use `codex/` branches. The Cleaning rule moved from the reading map to `docs/easy-to-break.md`. Then `CLAUDE.md` was trimmed in place, from 43.5 KB to 38.7 KB, with every heading and step number kept because notes cite them: history and detail went to the notes that already hold them, decisions came out of the map rows, the rules publish race moved to `docs/rules-publication.md`, and the 17 Dec 2026 mascot reminder moved to `docs/open-work.md`. Notes only. The main-branch guard fix is its own pull request (#948); the two account skills are updated by the head chef in claude.ai.

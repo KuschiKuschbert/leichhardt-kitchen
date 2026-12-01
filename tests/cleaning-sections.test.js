@@ -33,7 +33,19 @@ const pickedPans = () => { const d = new Date(Date.now() + 36e5 * 10).toISOStrin
 // a shared kitchen screen's own record, set to a section (js/device.js)
 const screen = sec => ({ v: 2, mode: 'shared', ownerId: '', ...(sec ? { sec } : {}) });
 // the page's titles and headings, top to bottom
-const outline = p => p.$$eval('.cln-body .cln-mine-title > span, .cln-body .cln-mine-title > small, .cln-body .cln-rest-title, .cln-body .cln-packdown-title, .cln-body .nb-hd > span:first-child', es => es.map(e => e.textContent.trim()).join('|'));
+const outline = p => p.$$eval('.cln-body .cln-mine-title > span, .cln-body .cln-mine-title > small, .cln-body .cln-rest-title:not(.cln-station-rest), .cln-body .cln-station-rest > span, .cln-body .cln-packdown-title, .cln-body .nb-hd > span:first-child, .cln-body .cln-line-name', es => es.map(e => e.textContent.trim()).join('|'));
+// Cleaning by day (head chef, 1 Dec 2026): a cook's page once a section leads, each other section one line that opens
+const day = p => L.waitFor(p, () => !!document.querySelector('.cln-station .cln-mine-title') && !/Loading cleaning/.test(document.querySelector('.cln-page').textContent));
+const lines = p => p.$$eval('.cln-line-toggle', es => es.map(e => e.innerText.replace(/[\u25BE\u25B4]/g, '').replace(/\s+/g, ' ').trim()).join('|'));
+const isOpen = (p, k) => p.$eval('[data-cln="line"][data-group="' + k + '"]', e => e.getAttribute('aria-expanded') === 'true');
+// a tap on a line flips it, and focus stays on that line's button (the redraw replaces it), so a keyboard is not lost
+async function toggle(p, k) {
+  const was = await isOpen(p, k); await p.click('[data-cln="line"][data-group="' + k + '"]');
+  await L.waitFor(p, ([k, was]) => { const e = document.querySelector('[data-cln="line"][data-group="' + k + '"]'); return !!e && (e.getAttribute('aria-expanded') === 'true') !== was; }, [k, was]);
+  ok(await p.evaluate(k => { const e = document.activeElement; return !!e && e.dataset.cln === 'line' && e.dataset.group === k; }, k), 'line: focus stays on ' + k + ' after it ' + (was ? 'closes' : 'opens'));
+}
+async function openAll(p) { for (const k of await p.$$eval('[data-cln="line"][aria-expanded="false"]', es => es.map(e => e.dataset.group))) await toggle(p, k); }
+async function closeAll(p) { for (const k of await p.$$eval('[data-cln="line"][aria-expanded="true"]', es => es.map(e => e.dataset.group))) await toggle(p, k); }
 const rowsIn = (p, sel) => p.$$eval(sel + ' .cln-row', es => es.map(e => e.getAttribute('data-id').replace('clean-template-', '')).join(','));
 const row = code => '.cln-row[data-id="' + id(code) + '"]';
 const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
@@ -160,34 +172,42 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     ['sc-pans-01', 'pans'], ['sc-pans-02', 'pans'], ['sc-hot-01', 'hl'], ['sc-fry-02', 'fryers'], ['sc-gen-03']];
   for (const width of [390, 768, 1280]) await step('your section first at ' + width, async () => {
     p = await L.open(b, '#/cleaning', { who: 'ann', width, wait: 1000, clock: MON, init: pickedGrill, extra: loaded(whole) });
-    await listed(p); await L.waitFor(p, () => document.querySelectorAll('.cln-row').length === 13);
+    await listed(p); await day(p);
     const said = await outline(p);
-    ok(said === 'Grill|Your section today|Section clean|Pack down|Shared kitchen|Rest of the kitchen|Hot Larder: section clean|Hot larder: pack down|Pans: pack down|Fryers: section clean', width + ': the cook\'s section leads, Shared kitchen follows, then the rest, nothing folded (' + said + ')');
-    ok(await rowsIn(p, '.cln-mine section:not([data-cln-packdown-group])') === 'sc-grill-01,sc-grill-02', width + ': Section clean holds the jobs that come round');
-    ok(await rowsIn(p, '.cln-mine [data-cln-packdown-group="Grill"]') === 'pd-grill-01,pd-grill-04,sc-grill-03', width + ': the section\'s nightly job follows its numbered Pack down steps');
-    ok(await rowsIn(p, '.cln-others > [data-cln-packdown-group="Pans"]') === 'pd-pans-01,sc-pans-01', width + ': the same rule for another section: the kick oven door after the Pans steps');
+    ok(said === 'Grill|Your section today|Pack down|Grill: section clean|Shared kitchen|Rest of the kitchen|Pans|Fryers|Hot Larder', width + ': the cook\'s Pack down leads, then its section clean, Shared kitchen, then one line for each other section in kitchen order (' + said + ')');
+    ok(await rowsIn(p, '.cln-mine [data-cln-packdown-group="Grill"]') === 'pd-grill-01,pd-grill-04,sc-grill-03', width + ': Pack down holds the numbered steps, then the section\'s nightly job, as Night close does');
+    ok(await rowsIn(p, '.cln-own-clean') === 'sc-grill-01,sc-grill-02', width + ': Grill: section clean holds the jobs that come round');
     ok(/Overhead shelves and frames first\. Floors are last\./.test(await p.locator('.cln-mine [data-cln-packdown-group="Grill"] .hint').innerText()), width + ': the floor reminder stays with the leading Pack down');
-    ok(await p.locator('.cln-body [hidden], .cln-body details').count() === 0 && await p.locator('.cln-row').count() === 13, width + ': all 13 jobs are on the page, none behind a tap');
+    const closed = await lines(p);
+    ok(closed === 'Pans 0 of 2|Fryers 0 of 1|Hot Larder 0 of 2' && await p.locator('.cln-line .cln-row').count() === 0 && await p.locator('.cln-row').count() === 8, width + ': every other section is one closed line with its count in words, its rows not drawn (' + closed + ')');
+    await openAll(p);
+    const ids = await p.$$eval('.cln-row', es => es.map(e => e.dataset.id));
+    ok(ids.length === 13 && new Set(ids).size === 13, width + ': opened, the lines hold the other jobs, and each of the 13 is on the page once (' + ids.length + ')');
+    ok(await rowsIn(p, '[data-cln-line="pans"] [data-cln-packdown-group="Pans"]') === 'pd-pans-01,sc-pans-01', width + ': the same rule inside another section\'s line: the kick oven door after the Pans steps');
     ok(!(await L.overflow(p)) && await p.$$eval('.cln-row .nb-meta.cln-often', es => es.filter(e => e.scrollWidth > e.clientWidth + 1).length) === 0, width + ': no sideways scroll and no line that says how often cut off');
-    const targets = await p.$$eval('.cln-row button', es => es.filter(e => e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(); return { w: r.width, h: r.height }; }));
-    ok(targets.every(r => r.w >= 44 && r.h >= 44), width + ': every row control is at least 44 px');
+    const targets = await p.$$eval('.cln-row button, .cln-line-toggle', es => es.filter(e => e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(); return { w: r.width, h: r.height }; }));
+    ok(targets.every(r => r.w >= 44 && r.h >= 44), width + ': every row control and every section line is at least 44 px');
+    await closeAll(p);
+    ok(await outline(p) === said && await p.locator('.cln-row').count() === 8, width + ': a second tap closes each line again');
     // design M (head chef, 26 Nov 2026, docs/cleaning-look-options/brief.md): the frame above the jobs is cut
     const frame = await p.evaluate(() => {
       const count = document.querySelector('.cln-progress'), mine = document.querySelector('.cln-mine'), temp = document.querySelector('.cln-mine .cln-temp-line');
       const shared = [...document.querySelectorAll('.cln-others > section')].find(s => /^Shared kitchen/.test(s.querySelector('.nb-hd').textContent));
       return { count: count.innerText.replace(/\s+/g, ' ').trim(), handwritten: count.classList.contains('nb-prog'), toggle: !!document.querySelector('[data-cln="temperature"]'),
         temp: temp ? temp.textContent : '', tempLast: !!temp && mine.lastElementChild === temp, topHint: /Record every/.test((document.querySelector('.cln-coverage') || {}).textContent || ''),
-        sharedHint: shared ? [...shared.querySelectorAll(':scope > .hint')].map(h => h.textContent).join('') : '', groupCount: (document.querySelector('.cln-mine .cln-group-count') || {}).textContent || '' };
+        sharedHint: shared ? [...shared.querySelectorAll(':scope > .hint')].map(h => h.textContent).join('') : '', groupCount: (document.querySelector('.cln-mine .cln-group-count') || {}).textContent || '',
+        rest: document.querySelector('.cln-station-rest').innerText.replace(/\s+/g, ' ').trim(), orange: [...document.querySelectorAll('.cln-station .nb-hd')].filter(h => h.getClientRects().length && getComputedStyle(h).textTransform === 'uppercase').length };
     });
-    ok(/^Grill: 0 of \d+ 0 of \d+ in the kitchen$/.test(frame.count) && !frame.handwritten, width + ': the count is the cook\'s section first, in plain ink, the kitchen\'s under it (' + frame.count + ')');
-    ok(!frame.toggle && frame.temp === 'Temperature logs must be completed first thing in the morning and before dinner service. Record them in the venue\'s temperature log.' && frame.tempLast, width + ': the temperature reminder is in full after the cook\'s own jobs, not a link above them');
+    ok(frame.count === 'Grill: 0 of 5' && !frame.handwritten, width + ': the count is the cook\'s section alone, in plain ink (' + frame.count + ')');
+    ok(frame.rest === 'Rest of the kitchen 0 of 13 in the kitchen', width + ': the kitchen\'s count sits with Rest of the kitchen (' + frame.rest + ')');
+    ok(frame.orange === 0, width + ': no heading in orange capitals on a cook\'s page (' + frame.orange + ')');
+    ok(!frame.toggle && frame.temp === 'Temperature logs must be completed first thing in the morning and before dinner service. Record them in the venue\'s temperature log.' && frame.tempLast, width + ': the temperature reminder is in full after the cook\'s own Pack down, not a link above it');
     ok(!frame.topHint && (!frame.sharedHint || /^Jobs after each service, prep or use: record each one\./.test(frame.sharedHint)), width + ': no repeats hint above the jobs; where there is one, it sits under Shared kitchen in plain words (' + frame.sharedHint + ')');
     ok(/^\d+ of \d+$/.test(frame.groupCount), width + ': a group\'s count is in words (' + frame.groupCount + ')');
     if (width !== 390) return;
 
-    // Go to Pack down lands on the leading section's Pack down
-    await p.click('[data-cln="pack-down-jump"]');
-    ok(await p.evaluate(() => { const e = document.activeElement; return !!e && e.id === 'cln-packdown-2026-11-30' && !!e.closest('.cln-mine') && /Pack down/.test(e.textContent); }), 'jump: Go to Pack down moves to the leading section\'s Pack down heading');
+    // the cook's own Pack down is first, so the read line has no Go to Pack down
+    ok(await p.locator('[data-cln="pack-down-jump"]').count() === 0, 'read line: no Go to Pack down when the section\'s own Pack down leads the page');
 
     // a tick inside the leading section: one tap, and nothing on the page moves
     // where a row sits on the page itself, so a scroll does not count as a move
@@ -203,10 +223,42 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     await p.evaluate(() => { const v = JSON.parse(localStorage.getItem('lk.sec.ann')); localStorage.setItem('lk.sec.ann', JSON.stringify({ ...v, sec: 'pans', name: 'Pans', at: Date.now() })); });
     await p.click('[data-cln="details"][data-id="' + id('c01') + '"].cln-task-detail');
     ok(await outline(p) === said, 'moved: a redraw does not reorder the page under the cook');
+    await toggle(p, 'fryers');
     await p.click('[data-cln="refresh"]');
     await L.waitFor(p, () => { const t = document.querySelector('.cln-mine-title > span'); return !!t && t.textContent === 'Pans' && !/Loading cleaning/.test(document.querySelector('.cln-page').textContent); });
     const moved = await outline(p);
-    ok(moved === 'Pans|Your section today|Pack down|Shared kitchen|Rest of the kitchen|Hot Larder: section clean|Hot larder: pack down|Grill: section clean|Grill: pack down|Fryers: section clean', 'moved: Refresh opens the page on the new section (' + moved + ')');
+    ok(moved === 'Pans|Your section today|Pack down|Shared kitchen|Rest of the kitchen|Grill|Fryers|Hot Larder', 'moved: Refresh opens the page on the new section (' + moved + ')');
+    ok(!(await isOpen(p, 'fryers')) && await p.locator('.cln-line .cln-row').count() === 0, 'Refresh: the lines opened before it are closed once the list is read again');
+  });
+
+  await step('Cleaning by day: a closed line says what still needs doing', async () => {
+    // the council's break-it checks (1 Dec 2026): a tick held or refused inside a line, the line then closed, the read after a save
+    p = await L.open(b, '#/cleaning', { who: 'ann', width: 390, wait: 1000, clock: MON, init: pickedGrill, extra: loaded(whole) });
+    await listed(p); await day(p);
+    await toggle(p, 'pans');
+    const pans = '[data-cln="flow-quick"][data-id="' + id('sc-pans-01') + '"]';
+    await p.evaluate(() => { __fake.mode = 'hold'; });
+    await p.click(pans);
+    await L.waitFor(p, sel => !!document.querySelector(sel).closest('.cln-row.is-pending'), pans);
+    await toggle(p, 'pans');
+    const held = await lines(p);
+    ok(/^Pans 0 of 2 1 not sent\|/.test(held), 'held: the closed line says 1 not sent, in words (' + held + ')');
+    await toggle(p, 'pans');
+    await p.evaluate(() => { __fake.mode = 'ok'; __fake.release(); });
+    await L.waitFor(p, () => !LK_PREP.unsent() && !document.querySelector('.cln-row.is-pending'));
+    await L.waitFor(p, () => /^Pans 1 of 2\b/.test(document.querySelector('[data-cln="line"][data-group="pans"]').innerText.replace(/\s+/g, ' ')));
+    ok(await isOpen(p, 'pans') && await rowsIn(p, '[data-cln-line="pans"]') === 'pd-pans-01,sc-pans-01', 'sent: the read after the save keeps the line open, its rows in place');
+
+    // refused: the row says so, and so does the line once closed, in the red ink the book keeps for a failure
+    await toggle(p, 'hl');
+    await p.evaluate(() => { __fake.mode = 'deny'; });
+    await p.click('[data-cln="flow-quick"][data-id="' + id('sc-hot-01') + '"]');
+    await L.waitFor(p, () => /refused/.test(document.querySelector('[data-cln="line"][data-group="hl"]').innerText) && !LK_PREP.unsent());
+    await toggle(p, 'hl');
+    const refused = await p.$eval('[data-cln="line"][data-group="hl"]', e => ({ text: e.innerText.replace(/[\u25BE\u25B4]/g, '').replace(/\s+/g, ' ').trim(), bad: [...e.querySelectorAll('.cln-line-state.is-bad')].map(x => x.textContent).join() }));
+    ok(refused.text === 'Hot Larder 0 of 2 1 refused, try again' && refused.bad === '1 refused, try again', 'refused: the closed line says 1 refused, try again, in red ink (' + refused.text + ')');
+    await p.evaluate(() => { __fake.mode = 'ok'; });
+    ok(!(await L.overflow(p)), 'states: a line with its words still fits a 390 px phone');
   });
 
   await step('the section arrives after the list is read', async () => {
@@ -219,7 +271,7 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     await p.locator('.ks-wrap [data-ks="grill"], .ux-section-picker [data-ks="grill"], .ux-picker-option:has-text("Grill")').first().click();
     await L.waitFor(p, () => { const t = document.querySelector('.cln-mine-title > span'); return !!t && t.textContent === 'Grill'; });
     said = await outline(p);
-    ok(/^Grill\|Your section today\|Section clean\|Pack down\|Shared kitchen/.test(said), 'answered: the page opens on the chosen section without Refresh (' + said + ')');
+    ok(/^Grill\|Your section today\|Pack down\|Grill: section clean\|Shared kitchen/.test(said), 'answered: the page opens on the chosen section without Refresh (' + said + ')');
     await p.context().close();
 
     // rostered: Today's team has the cook on Grill for lunch, so nobody is asked and Grill leads
@@ -230,16 +282,17 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     await listed(p);
     await L.waitFor(p, () => { const t = document.querySelector('.cln-mine-title > span'); return !!t && t.textContent === 'Grill'; });
     said = await outline(p);
-    ok(/^Grill\|Your section today\|Section clean\|Pack down\|Shared kitchen/.test(said) && !(await p.locator('.ks-wrap').count()), 'rostered: the section from Today\'s team leads, and the cook is not asked (' + said + ')');
+    ok(/^Grill\|Your section today\|Pack down\|Grill: section clean\|Shared kitchen/.test(said) && !(await p.locator('.ks-wrap').count()), 'rostered: the section from Today\'s team leads, and the cook is not asked (' + said + ')');
   });
 
   await step('a Pack down is tied only by the section a chef chose', async () => {
     // one Grill job moved to another section: Grill's Pack down is tied to no section and stays with the rest
     p = await L.open(b, '#/cleaning', { who: 'ann', wait: 1000, clock: MON, init: pickedGrill, extra: loaded([['c01'], ['pd-grill-01'], ['sc-grill-01', 'grill'], ['sc-grill-03', 'pans']]) });
-    await listed(p); await L.waitFor(p, () => document.querySelectorAll('.cln-row').length === 4);
+    await listed(p); await day(p);
     let said = await outline(p);
-    ok(said === 'Grill|Your section today|Section clean|Shared kitchen|Rest of the kitchen|Grill: pack down|Pans: section clean', 'one job moved: the section still leads with its own jobs, and its Pack down is not claimed (' + said + ')');
-    ok(await rowsIn(p, '[data-cln-packdown-group="Grill"]') === 'pd-grill-01' && await rowsIn(p, '.cln-others > section:last-child') === 'sc-grill-03', 'one job moved: a nightly job stays under its own section when no Pack down is tied to it');
+    ok(said === 'Grill|Your section today|Grill: section clean|Shared kitchen|Rest of the kitchen|Pans|Grill: pack down', 'one job moved: the section still leads with its own jobs, and its Pack down is not claimed: it is a line of its own (' + said + ')');
+    await openAll(p);
+    ok(await rowsIn(p, '[data-cln-packdown-group="Grill"]') === 'pd-grill-01' && await rowsIn(p, '[data-cln-line="pans"]') === 'sc-grill-03', 'one job moved: a nightly job stays under its own section when no Pack down is tied to it');
     await p.context().close();
 
     // the group left on Shared kitchen: nothing is tied, so the page keeps its usual order for a Grill cook too
@@ -252,9 +305,9 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     // a renamed section: the link is the section's id, so the new name leads with its Pack down
     const renamed = SECS.map(([sec, name]) => [sec, sec === 'grill' ? 'Char grill' : name]);
     p = await L.open(b, '#/cleaning', { who: 'ann', wait: 1000, clock: MON, init: pickedGrill, extra: { ...loaded([['c01'], ['pd-grill-01'], ['sc-grill-01', 'grill'], ['sc-grill-03', 'grill']]), ...sections(renamed) } });
-    await listed(p); await L.waitFor(p, () => document.querySelectorAll('.cln-row').length === 4);
+    await listed(p); await day(p);
     said = await outline(p);
-    ok(said === 'Char grill|Your section today|Section clean|Pack down|Shared kitchen', 'renamed: the section leads under its name now, with its Pack down (' + said + ')');
+    ok(said === 'Char grill|Your section today|Pack down|Char grill: section clean|Shared kitchen', 'renamed: the section leads under its name now, with its Pack down (' + said + ')');
     await p.context().close();
 
     // a section taken off the kitchen's list: its jobs tie nothing
@@ -269,7 +322,7 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
   await step('design M: the repeats hint sits under Shared kitchen', async () => {
     // a job recorded after each use (c16) is on the day: the plain hint goes with Shared kitchen, not above the jobs
     p = await L.open(b, '#/cleaning', { who: 'ann', width: 390, wait: 1000, clock: MON, init: pickedGrill, extra: loaded(whole.concat([['c16']])) });
-    await listed(p); await L.waitFor(p, () => document.querySelectorAll('.cln-row').length === 14);
+    await listed(p); await day(p);
     const at = await p.evaluate(() => { const shared = [...document.querySelectorAll('.cln-others > section')].find(s => /^Shared kitchen/.test(s.querySelector('.nb-hd').textContent)); const hint = shared && shared.querySelector(':scope > .hint'); return { hint: hint ? hint.textContent : '', top: /Record every/.test((document.querySelector('.cln-coverage') || {}).textContent || ''), count: (shared.querySelector('.cln-group-count') || {}).textContent }; });
     ok(at.hint === 'Jobs after each service, prep or use: record each one. The count only knows the ones recorded.' && !at.top, 'repeats: the hint is one plain line under Shared kitchen, none above the jobs');
     ok(/^\d+ of \d+$/.test(at.count), 'repeats: Shared kitchen counts in words, without "+ repeats" beside the hint (' + at.count + ')');
@@ -279,10 +332,14 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     // the page is lazy and can be newer than the saved css/app.css (sw.js): without the new rules it must still read and fit
     p = await L.open(b, '#/cleaning', { who: 'ann', width: 390, wait: 1000, clock: MON, deviceMode: 'shared', profile: screen('grill'), init: pickedPans, extra: loaded(whole) });
     await listed(p); await L.waitFor(p, () => !!document.querySelector('.cln-you'));
-    await p.evaluate(() => { for (const sheet of document.styleSheets) { let rules; try { rules = sheet.cssRules; } catch (e) { continue; } for (let i = rules.length - 1; i >= 0; i--) if (/\.cln-(count|you|temp-line)|is-screen/.test(rules[i].cssText)) sheet.deleteRule(i); } });
+    await p.evaluate(() => { for (const sheet of document.styleSheets) { let rules; try { rules = sheet.cssRules; } catch (e) { continue; } for (let i = rules.length - 1; i >= 0; i--) if (/\.cln-(count|you|temp-line|station|line|own-clean)|is-screen/.test(rules[i].cssText)) sheet.deleteRule(i); } });
     await L.settle(p, 200);
     const old = await p.evaluate(() => { const b = document.querySelector('.cln-you .btn').getBoundingClientRect(); return { h: b.height, band: document.querySelector('.cln-you b').textContent, temp: !!document.querySelector('.cln-temp-line').textContent }; });
     ok(!(await L.overflow(p)) && old.h >= 44 && /^You: Pans/.test(old.band) && old.temp, 'old stylesheet: the band, its 44 px link and the temperature words still show, with no sideways scroll (' + Math.round(old.h) + ' px)');
+    // Cleaning by day (1 Dec 2026): the station layout drawn on the same old sheet, its lines opened by the band and by hand
+    await p.click('.cln-you [data-cln="pack-down-jump"]'); await openAll(p);
+    const once = await p.evaluate(() => { const ids = [...document.querySelectorAll('.cln-row')].map(r => r.dataset.id), t = [...document.querySelectorAll('.cln-line-toggle')].map(e => e.getBoundingClientRect().height); return { n: ids.length, unique: new Set(ids).size, low: t.filter(h => h < 44).length }; });
+    ok(once.n === 13 && once.unique === 13 && once.low === 0 && !(await L.overflow(p)), 'old stylesheet: each of the 13 jobs is drawn once, every section line is 44 px or more, nothing runs off (' + once.n + ')');
   });
 
   await step('a cook whose section has no pack down: the band is words, not an empty box', async () => {
@@ -294,21 +351,25 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
       return { words: y.textContent, btn: !!y.querySelector('.btn'), edge: cs.borderTopColor, fill: cs.backgroundColor, go: go ? Math.round(go.getBoundingClientRect().left - r.left) : -1, half: Math.round(r.width / 2) }; });
     ok(/^You: Salads and dessert$/.test(band.words) && !band.btn, 'no pack down: the band says only whose section it is (' + band.words + ')');
     ok(band.edge === 'rgba(0, 0, 0, 0)' && band.fill === 'rgba(0, 0, 0, 0)', 'no pack down: no frame round the words, so it does not look like a text box (' + band.edge + ', ' + band.fill + ')');
-    ok(band.go > band.half, 'read line: Go to Pack down sits with Refresh on the right, not in the middle (' + band.go + ' px of ' + band.half * 2 + ')');
+    ok(band.go === -1, 'read line: no Go to Pack down, the screen\'s own Pack down leads the page');
   });
 
   await step('design M step 2: two columns on a section screen', async () => {
     // a 1920 x 1080 touch station screen set to Grill, Ann on Pans: the screen's section left, the rest of the kitchen right
     p = await L.open(b, '#/cleaning', { who: 'ann', width: 1920, height: 1080, touch: true, wait: 1000, clock: MON, deviceMode: 'shared', profile: screen('grill'), init: pickedPans, extra: loaded(whole) });
     await listed(p); await L.waitFor(p, () => !!document.querySelector('.cln-split .cln-you'));
-    const wide = await p.evaluate(() => { const m = document.querySelector('.cln-split > .cln-mine').getBoundingClientRect(), o = document.querySelector('.cln-split > .cln-others').getBoundingClientRect(), page = document.querySelector('.page').getBoundingClientRect();
-      return { side: o.left > m.right && Math.abs(o.top - m.top) < 40, page: Math.round(page.width), rows: [...document.querySelectorAll('.cln-row')].filter(r => { const b = r.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; }).length }; });
-    ok(wide.side && wide.page > 1700 && !(await L.overflow(p)), 'wide: the screen\'s section and the rest sit side by side across the screen (' + wide.page + ' px)');
-    ok(wide.rows === 13, 'wide: every job of the day is in view on one 1920 x 1080 screen (' + wide.rows + ' of 13)');
-    ok(await outline(p) === 'This screen: Grill|Section clean|Pack down|Shared kitchen|Rest of the kitchen|Hot Larder: section clean|Hot larder: pack down|Pans: pack down|Fryers: section clean', 'wide: the order is the same as on a phone');
-    // the band's link lands on Pans pack down in the right column; a tick there through Who did this moves nothing
+    const wide = await p.evaluate(() => {
+      const box = sel => document.querySelector(sel).getBoundingClientRect(), m = box('.cln-split > .cln-mine'), c = box('.cln-split > .cln-own-clean'), o = box('.cln-split > .cln-others'), page = box('.page');
+      const seen = e => { const b = e.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; };
+      return { side: c.left > m.right && Math.abs(c.top - m.top) < 40 && Math.abs(o.left - c.left) < 2 && o.top >= c.bottom - 1, page: Math.round(page.width),
+        rows: [...document.querySelectorAll('.cln-row')].filter(seen).length, all: document.querySelectorAll('.cln-row').length, lines: [...document.querySelectorAll('.cln-line')].filter(seen).length };
+    });
+    ok(wide.side && wide.page > 1700 && !(await L.overflow(p)), 'wide: Pack down on the left, the screen\'s section clean at the top of the right column, the rest of the kitchen under it (' + wide.page + ' px)');
+    ok(wide.rows === 8 && wide.all === 8 && wide.lines === 3, 'wide: the screen\'s jobs, Shared kitchen and a line for each other section all in view on one 1920 x 1080 screen (' + wide.rows + ' rows, ' + wide.lines + ' lines)');
+    ok(await outline(p) === 'This screen: Grill|Pack down|Grill: section clean|Shared kitchen|Rest of the kitchen|Pans|Fryers|Hot Larder', 'wide: the order is the same as on a phone');
+    // the band's link opens the Pans line in the right column and lands on it; a tick there through Who did this moves nothing
     await p.click('.cln-you [data-cln="pack-down-jump"]');
-    ok(await p.evaluate(() => /Pans: pack down/.test(document.activeElement.textContent) && !!document.activeElement.closest('.cln-others')), 'wide: Go to Pans pack down lands on Pans pack down in the right column');
+    ok(await p.evaluate(() => { const e = document.activeElement; return !!e && e.dataset.cln === 'line' && e.dataset.group === 'pans' && e.getAttribute('aria-expanded') === 'true' && !!e.closest('.cln-others'); }) && await rowsIn(p, '[data-cln-line="pans"]') === 'pd-pans-01,sc-pans-01', 'wide: Go to Pans pack down opens Pans in the right column and lands on it');
     const pans = id('sc-pans-01'), y = () => p.evaluate(() => [...document.querySelectorAll('.nb-box')].map(b => Math.round(b.getBoundingClientRect().top + scrollY)).join(','));
     const before = await y();
     await p.evaluate(() => { __fake.mode = 'hold'; });
@@ -324,8 +385,9 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     await L.waitFor(p, () => !LK_PREP.unsent());
     const done = Object.values(await p.evaluate(() => __fake.dump())).filter(r => r.task === 'clean-template-sc-pans-01' && r.done);
     // a held write, once sent, makes the page read the day again: wait for the list to be back
-    await L.waitFor(p, () => document.querySelectorAll('.cln-row').length === 13 && !!document.querySelector('.cln-you') && !document.querySelector('.cln-row.is-pending'));
+    await L.waitFor(p, () => document.querySelectorAll('.cln-row').length === 10 && !!document.querySelector('.cln-you') && !document.querySelector('.cln-row.is-pending'));
     ok(done.length === 1 && await y() === before, 'double tap: one record, and no box moved on the page (' + done.length + ')');
+    ok(await isOpen(p, 'pans'), 'sent: the read after the held tick keeps the Pans line open');
     const counts = await p.evaluate(() => ({ band: document.querySelector('.cln-you b').textContent, heading: document.querySelector('[data-cln-packdown-group="Pans"] .cln-group-count').textContent }));
     ok(counts.band.endsWith(counts.heading) && /1 of/.test(counts.heading), 'wide: the band and the Pans heading show the same count (' + counts.band + ' / ' + counts.heading + ')');
     await p.context().close();
@@ -337,19 +399,33 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     // a phone keeps one column: the cook's section above the rest
     p = await L.open(b, '#/cleaning', { who: 'ann', width: 390, wait: 1000, clock: MON, init: pickedGrill, extra: loaded(whole) });
     await listed(p); await L.waitFor(p, () => !!document.querySelector('.cln-split'));
-    ok(await p.evaluate(() => document.querySelector('.cln-others').getBoundingClientRect().top > document.querySelector('.cln-mine').getBoundingClientRect().bottom - 1), 'phone: one column, the cook\'s section first');
+    ok(await p.evaluate(() => { const y = sel => document.querySelector(sel).getBoundingClientRect(); return y('.cln-own-clean').top > y('.cln-mine').bottom - 1 && y('.cln-others').top > y('.cln-own-clean').bottom - 1; }), 'phone: one column, the cook\'s Pack down, then its section clean, then the rest');
   });
 
   // ---- step 3: a shared kitchen screen set to a section ----
   await step('a station screen opens on its own section', async () => {
     p = await L.open(b, '#/cleaning', { who: 'ann', wait: 1000, clock: MON, deviceMode: 'shared', profile: screen('grill'), init: pickedPans, extra: loaded(whole) });
-    await listed(p); await L.waitFor(p, () => document.querySelectorAll('.cln-row').length === 13);
-    const said = await outline(p);
-    ok(said === 'This screen: Grill|Section clean|Pack down|Shared kitchen|Rest of the kitchen|Hot Larder: section clean|Hot larder: pack down|Pans: pack down|Fryers: section clean', 'station: the screen\'s section leads whoever signs in, and says so (' + said + ')');
-    ok(await p.locator('.cln-row').count() === 13 && await p.locator('.cln-body [hidden], .cln-body details').count() === 0, 'station: the rest of the kitchen is open below, nothing behind a tap');
-    ok(await p.locator('[data-cln="pack-down-jump"]').innerText() === 'Go to Pans pack down', 'station: the link names the cook\'s own Pack down');
+    await listed(p); await day(p);
+    let said = await outline(p);
+    ok(said === 'This screen: Grill|Pack down|Grill: section clean|Shared kitchen|Rest of the kitchen|Pans|Fryers|Hot Larder', 'station: the screen\'s section leads whoever signs in, and says so (' + said + ')');
+    ok(await lines(p) === 'Pans 0 of 2|Fryers 0 of 1|Hot Larder 0 of 2', 'station: each other section is one line with its count');
+    ok(await p.locator('[data-cln="pack-down-jump"]').count() === 1 && await p.locator('.cln-you [data-cln="pack-down-jump"]').innerText() === 'Go to Pans pack down', 'station: the band\'s one link names the cook\'s own section');
     await p.click('[data-cln="pack-down-jump"]');
-    ok(await p.evaluate(() => { const e = document.activeElement; return !!e && e.id === 'cln-packdown-2026-11-30' && /Pans: pack down/.test(e.textContent); }), 'station: Go to Pans pack down moves to the cook\'s own Pack down');
+    ok(await p.evaluate(() => { const e = document.activeElement; return !!e && e.dataset.group === 'pans' && e.getAttribute('aria-expanded') === 'true'; }) && await rowsIn(p, '[data-cln-line="pans"] [data-cln-packdown-group="Pans"]') === 'pd-pans-01,sc-pans-01', 'station: Go to Pans pack down opens Pans and lands on it');
+    // refused through Who did this, then Cancel: the line, closed, still says so (the council's break-it check, 1 Dec 2026)
+    await p.evaluate(() => { __fake.mode = 'deny'; });
+    await p.click('[data-cln="flow-quick"][data-id="' + id('sc-pans-01') + '"]');
+    await L.waitFor(p, () => !!document.querySelector('#cln-worker-sheet [data-cln-person], #cln-worker-sheet [data-cln-picker="others"]'));
+    if (await p.locator('[data-cln-picker="others"]').count() && await p.locator('[data-cln-picker="others"]').isVisible()) await p.click('[data-cln-picker="others"]');
+    await p.click('[data-cln-person="ann"]');
+    await L.waitFor(p, () => /refused/.test(document.querySelector('[data-cln="line"][data-group="pans"]').innerText) && !LK_PREP.unsent());
+    const sheetSays = await p.locator('#cln-worker-sheet').innerText();
+    await p.click('#cln-worker-sheet button[data-cln-picker="cancel"]');
+    await L.waitFor(p, () => !document.getElementById('cln-worker-sheet'));
+    await toggle(p, 'pans');
+    ok(/Could not save|not allowed|refused|Try again/i.test(sheetSays) && (await lines(p)).startsWith('Pans 0 of 2 1 refused, try again|'), 'refused, then Cancel: the closed Pans line says 1 refused, try again (' + (await lines(p)).split('|')[0] + ')');
+    await p.evaluate(() => { __fake.mode = 'ok'; });
+    said = await outline(p);
     ok(!(await L.overflow(p)), 'station: no sideways scroll at 390 px');
     ok(await p.evaluate(() => !localStorage.getItem('lk.sec.ann') || JSON.parse(localStorage.getItem('lk.sec.ann')).sec === 'pans') && (await records(p, 'shifts')).length === 0, 'station: the cook\'s own section is untouched and no shift record is written');
 
@@ -361,24 +437,34 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     await p.click('[data-cln-person="ann"]');
     await L.waitFor(p, () => Object.values(__fake.dump()).some(r => r.task === 'clean-template-sc-grill-03' && r.done && r.workerId === 'ann') && !LK_PREP.unsent());
     ok(await outline(p) === before, 'station: a tick asks who did it, records them, and nothing reorders');
+
+    // another person on the screen: the lines Ann opened start closed for Bo (Cleaning by day, 1 Dec 2026)
+    await toggle(p, 'fryers');
+    await L.notYou(p);
+    await L.waitFor(p, () => !LK_PREP.privateAccess());
+    await p.locator('.p-name[data-id="bo"]').click(); await p.locator('[data-k="pf1"]').fill('3333');
+    await L.waitFor(p, () => LK_PREP.privateAccess() && LK_PREP.state.who === 'bo', null, 8000);
+    await p.evaluate(() => { location.hash = '#/cleaning'; });
+    await listed(p); await day(p);
+    ok(!(await isOpen(p, 'fryers')) && await p.locator('.cln-line .cln-row').count() === 0, 'new person: the lines are closed again for the next person on the screen');
   });
 
   await step('a station screen and the cook\'s own section', async () => {
     // nobody picked yet: the screen leads; the answer changes the words and the link, never the order
     p = await L.open(b, '#/cleaning', { who: 'ann', wait: 1000, clock: MON, deviceMode: 'shared', profile: screen('grill'), extra: loaded(whole) });
-    await listed(p); await L.waitFor(p, () => document.querySelectorAll('.cln-row').length === 13);
+    await listed(p); await day(p);
     await L.waitFor(p, () => !!document.querySelector('.ks-wrap, .ux-section-picker'));
     let said = await outline(p);
-    ok(/^This screen: Grill\|Section clean\|Pack down\|Shared kitchen/.test(said) && !(await p.locator('.cln-you').count()) && await p.locator('[data-cln="pack-down-jump"]').innerText() === 'Go to Pack down', 'no pick yet: the screen\'s section leads and the link is the plain one (' + said + ')');
+    ok(/^This screen: Grill\|Pack down\|Grill: section clean\|Shared kitchen/.test(said) && !(await p.locator('.cln-you').count()) && await p.locator('[data-cln="pack-down-jump"]').count() === 0, 'no pick yet: the screen\'s section leads with its own Pack down, so no link (' + said + ')');
     await p.locator('.ks-wrap [data-ks="pans"], .ux-section-picker [data-ks="pans"], .ux-picker-option:has-text("Pans")').first().click();
     await L.waitFor(p, () => /^You: Pans/.test((document.querySelector('.cln-you b') || {}).textContent || ''));
     const answered = await outline(p), band = await p.locator('.cln-you b').innerText();
-    ok(answered === said && /^You: Pans, pack down 0 of \d+$/.test(band) && await p.locator('[data-cln="pack-down-jump"]').count() === 1 && await p.locator('.cln-you [data-cln="pack-down-jump"]').innerText() === 'Go to Pans pack down', 'answered: a band names the cook\'s section, its count and the one link; the order does not change (' + band + ')');
+    ok(answered === said && /^You: Pans, pack down 0 of 2$/.test(band) && await p.locator('[data-cln="pack-down-jump"]').count() === 1 && await p.locator('.cln-you [data-cln="pack-down-jump"]').innerText() === 'Go to Pans pack down', 'answered: a band names the cook\'s section, its count and the one link; the order does not change (' + band + ')');
     // the cook moves to another section later: the words and the link follow, and still nothing reorders
     await p.evaluate(() => { const v = JSON.parse(localStorage.getItem('lk.sec.ann')); localStorage.setItem('lk.sec.ann', JSON.stringify({ ...v, sec: 'hl', name: 'Hot Larder', at: Date.now() })); });
     await p.click('[data-cln="details"][data-id="' + id('c01') + '"].cln-task-detail');
     const later = await outline(p);
-    ok(later === said && /^You: Hot Larder/.test(await p.locator('.cln-you b').innerText()) && await p.locator('[data-cln="pack-down-jump"]').innerText() === 'Go to Hot larder pack down', 'moved later: the words and the link name the section now, the order holds (' + later + ')');
+    ok(later === said && /^You: Hot Larder/.test(await p.locator('.cln-you b').innerText()) && await p.locator('[data-cln="pack-down-jump"]').innerText() === 'Go to Hot Larder pack down', 'moved later: the words and the link name the section now, the order holds (' + later + ')');
     // the screen's section is taken off the kitchen's list while the page is open: the cook's own section leads
     const cfgKey = key('config', 'main');
     await p.evaluate(k => { const c = __fake.dump()[k]; __fake.write(k, { ...c, kitSecs: c.kitSecs.filter(x => x.id !== 'grill') }); }, cfgKey);
@@ -390,14 +476,15 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     // the link names the Pack down group it goes to, whatever the section is called now
     const saute = SECS.map(([sec, name]) => [sec, sec === 'pans' ? 'A much longer name for the saute and stove section' : name]);
     p = await L.open(b, '#/cleaning', { who: 'ann', width: 360, wait: 1000, clock: MON, deviceMode: 'shared', profile: screen('grill'), init: pickedPans, extra: { ...loaded(whole), ...sections(saute) } });
-    await listed(p); await L.waitFor(p, () => document.querySelectorAll('.cln-row').length === 13);
-    ok(await p.locator('[data-cln="pack-down-jump"]').innerText() === 'Go to Pans pack down' && /Pans: pack down/.test(await outline(p)) && !(await L.overflow(p)), 'renamed long: the link is the Pack down group\'s own short name, matches its heading, and fits a 360 px phone');
+    await listed(p); await day(p);
+    const longName = 'A much longer name for the saute and stove section', band360 = await p.$eval('.cln-you', e => ({ cut: e.scrollWidth > e.clientWidth + 1, btn: e.querySelector('.btn').scrollWidth > e.querySelector('.btn').clientWidth + 1 }));
+    ok(await p.locator('[data-cln="pack-down-jump"]').innerText() === 'Go to ' + longName + ' pack down' && (await outline(p)).endsWith('|' + longName + '|Fryers|Hot Larder') && !band360.cut && !band360.btn && !(await L.overflow(p)), 'renamed long: the link names the section as its line does, wraps, and fits a 360 px phone');
     ok(await p.$eval('.cln-readline', e => e.scrollWidth <= e.clientWidth + 1), 'renamed long: the line with the check time and the links does not run over');
     await p.context().close();
 
     // the screen is set to a section with no cleaning today: the cook's own section leads, as on a screen with none set
     p = await L.open(b, '#/cleaning', { who: 'ann', wait: 1000, clock: MON, deviceMode: 'shared', profile: screen('salads'), init: pickedPans, extra: loaded(whole) });
-    await listed(p); await L.waitFor(p, () => document.querySelectorAll('.cln-row').length === 13);
+    await listed(p); await day(p);
     said = await outline(p);
     ok(/^Pans\|Your section today\|Pack down\|Shared kitchen/.test(said), 'no cleaning for the screen\'s section: the cook\'s own section leads (' + said + ')');
     await p.context().close();
@@ -405,22 +492,22 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     // renamed: the screen keeps its section by id and shows the name now
     const renamed = SECS.map(([sec, name]) => [sec, sec === 'grill' ? 'Char grill' : name]);
     p = await L.open(b, '#/cleaning', { who: 'ann', wait: 1000, clock: MON, deviceMode: 'shared', profile: screen('grill'), init: pickedPans, extra: { ...loaded(whole), ...sections(renamed) } });
-    await listed(p); await L.waitFor(p, () => document.querySelectorAll('.cln-row').length === 13);
+    await listed(p); await day(p);
     said = await outline(p);
-    ok(/^This screen: Char grill\|Section clean\|Pack down/.test(said) && /^You: Pans/.test(await p.locator('.cln-you b').innerText()), 'renamed: the screen\'s section leads under its name now (' + said + ')');
+    ok(/^This screen: Char grill\|Pack down\|Char grill: section clean/.test(said) && /^You: Pans/.test(await p.locator('.cln-you b').innerText()), 'renamed: the screen\'s section leads under its name now (' + said + ')');
     await p.context().close();
 
     // taken off the kitchen's list: the screen has no section, so the cook's own leads
     const removed = SECS.filter(([sec]) => sec !== 'grill');
     p = await L.open(b, '#/cleaning', { who: 'ann', wait: 1000, clock: MON, deviceMode: 'shared', profile: screen('grill'), init: pickedPans, extra: { ...loaded(whole), ...sections(removed) } });
-    await listed(p); await L.waitFor(p, () => document.querySelectorAll('.cln-row').length === 13);
+    await listed(p); await day(p);
     said = await outline(p);
     ok(/^Pans\|Your section today\|/.test(said), 'removed: a section no longer on the list leads nothing (' + said + ')');
     await p.context().close();
 
     // a personal device never follows a screen's section, even with one in its record
     p = await L.open(b, '#/cleaning', { who: 'ann', wait: 1000, clock: MON, profile: { v: 2, mode: 'personal', ownerId: 'ann', sec: 'grill' }, init: pickedPans, extra: loaded(whole) });
-    await listed(p); await L.waitFor(p, () => document.querySelectorAll('.cln-row').length === 13);
+    await listed(p); await day(p);
     said = await outline(p);
     ok(/^Pans\|Your section today\|/.test(said) && await p.evaluate(() => LK_DEVICE.section() === '' && LK_DEVICE.setSection('grill') === false), 'personal device: the person\'s own section leads, and a screen\'s section cannot be set (' + said + ')');
     await p.context().close();
@@ -428,7 +515,7 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     // the longest names on the title line of a phone
     const long = SECS.map(([sec, name]) => [sec, sec === 'fryers' ? 'Fryers, salads and dessert' : name]);
     p = await L.open(b, '#/cleaning', { who: 'ann', width: 390, wait: 1000, clock: MON, deviceMode: 'shared', profile: screen('fryers'), init: pickedSalads, extra: { ...loaded(whole), ...sections(long) } });
-    await listed(p); await L.waitFor(p, () => document.querySelectorAll('.cln-row').length === 13);
+    await listed(p); await day(p);
     const title = await p.$eval('.cln-mine-title', e => ({ text: e.textContent, cut: e.scrollWidth > e.clientWidth + 1, wide: e.getBoundingClientRect().right > innerWidth }));
     const you = await p.$eval('.cln-you', e => ({ text: e.textContent, cut: e.scrollWidth > e.clientWidth + 1, wide: e.getBoundingClientRect().right > innerWidth }));
     ok(/This screen: Fryers, salads and dessert/.test(title.text) && /^You: Salads and dessert/.test(you.text) && !title.cut && !title.wide && !you.cut && !you.wide && !(await L.overflow(p)), 'long names: the title and the band wrap and nothing runs off a 390 px phone (' + you.text + ')');

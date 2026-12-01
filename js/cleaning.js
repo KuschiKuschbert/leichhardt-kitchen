@@ -9,7 +9,7 @@
   var OPEN = 253402178400000, DAYS = [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri'], [6, 'Sat'], [0, 'Sun']];
   var AREAS = ['Coldroom', 'Freezer', 'Dry store', 'Oven', 'Fryers', 'Behind equipment', 'Pass', 'Shelves'];
   var closeView = null, rangeRead = null, writeRevision = 0;
-  var M = blank(), generation = 0, recorder = '', context = '', picker = null, popup = null, savedTimer = null, boundaryTimer = null;
+  var M = blank(), dayRows = false, generation = 0, recorder = '', context = '', picker = null, popup = null, savedTimer = null, boundaryTimer = null;
   function blank() { return { root: null, view: 'today', today: T.day(), week: monday(T.day()), selected: T.day(), tasks: [], done: [], state: 'idle', error: '', readAt: 0, readAgain: false, cache: Object.create(null), range: '', pending: Object.create(null), tickErrors: Object.create(null), editor: false, draft: null, original: '', editId: '', saveBusy: false, saveState: '', saveError: '', savedText: '', archiveBusy: '', suspended: false, expanded: Object.create(null), workDrafts: Object.create(null), flowErrors: Object.create(null), flowSaved: Object.create(null), importBusy: false, importError: '', importText: '', temperatureOpen: false, lead: null, leadStale: false, workGroup: '', workPage: 0, workQuery: '', workFilter: 'all', repeatPage: 0, repeatQuery: '', repeatGroup: 'all', plan: { state: 'idle', w: {}, k: {}, d: null, error: '' }, weights: false, wDraft: {}, kDraft: {}, wBusy: false, wError: '', wSaved: 0, wFilter: 'all', daysOpen: false, dDraft: null, dBusy: false, dError: '', dSaved: 0, staff: { state: 'idle' }, sug: null, sugNote: '', newW: 0, newK: '', addLoad: '' }; }
   function shift(day, n) { return T.day(T.at(day) + n * 86400000 + 43200000); }
   function monday(day) { return shift(day, -((T.dow(T.at(day)) + 6) % 7)); }
@@ -49,6 +49,7 @@
   }
   function useData(data) {
     M.tasks = data.tasks; M.done = data.done; M.readAt = data.readAt; M.state = 'ok'; M.error = '';
+    if (M.lineReset) { M.openLines = {}; M.lineReset = false; }
     // The section the page opens on (25 Nov 2026): worked out when the list is read (open, Refresh, a save's reload), never
     // on a redraw, so the list cannot reorder under a thumb. An older book without the bridge gives none.
     M.lead = leadNow();
@@ -65,7 +66,7 @@
     rangeRead = next;
     return next.promise;
   }
-  function load(force) {
+  function load(force, closeLines) {
     if (!shown() || !C.allowed() || !C.permissionsReady() || (closeView && closeAccess(closeView.day, closeView.sectionId))) return;
     // A requested refresh/unlock waits for this device's writes, so an older response cannot hide a new acknowledgement.
     if (busy()) { M.readAgain = true; return; }
@@ -73,6 +74,8 @@
     if (!force && M.range === key && (M.state === 'loading' || M.state === 'ok')) return;
     M.range = key;
     if (!force && M.cache[key]) { useData(M.cache[key]); draw(); return; }
+    // a Refresh closes the opened lines once its read lands (Cleaning by day); a read that never starts closes nothing
+    if (closeLines) M.lineReset = true;
     var gen = ++generation, who = C.identity(); M.state = 'loading'; M.error = ''; draw();
     // One explicit server range read on opening/selection/Refresh. The bridge enforces the role and document limits.
     readRange(r[0], r[1]).then(function (data) {
@@ -80,7 +83,7 @@
       M.cache[key] = data; useData(data); M.tickErrors = Object.create(null); draw();
     }, function (error) {
       if (gen !== generation || !C.allowed() || C.identity() !== who) return;
-      M.state = 'error'; M.error = clnErrWords(error); draw();
+      M.state = 'error'; M.error = clnErrWords(error); M.lineReset = false; draw();
       // a failed read tries once more by itself after 5 minutes or when the signal is back, whichever is first
       // (the consistency sweep, step 2, 20 Nov 2026); a refusal for size waits for a chef instead
       if (!error || error.code !== 'too-many') clnRetryArm(gen);
@@ -186,7 +189,8 @@
       }).join('') + '</div>' : '') + '</div>';
   }
   function planRow(task, day, under) {
-    var key = occurrence(task, day), open = !!M.expanded[key], summary = flowSummary(task, day), completed = summary.done && flowList(task, day)[0].record, stateText = completed ? completionText(completed) : flowState(task, day), how = rhythm(task), at = place(task, under), meta = (how ? how + ' · ' : '') + [at, C.chef() && !task.shared ? owner(task, day) : '', task.plan.responsibility.toLowerCase() === task.area.toLowerCase() ? '' : task.plan.responsibility].filter(Boolean).map(function (part) { return part + ' · '; }).join('') + stateText, quick = !task.plan.checks.length && !task.plan.verification && !summary.events, slot = task.plan.timing === 'close' ? 'close' : 'daily', quickRecord = quick && flowRecord(task, day, slot), quickUndo = quickRecord && quickRecord.done && C.canUndo(quickRecord);
+    var trim = dayRows && !!under && !C.chef(), key = occurrence(task, day), open = !!M.expanded[key], summary = flowSummary(task, day), completed = summary.done && flowList(task, day)[0].record, stateText = completed ? completionText(completed) : flowState(task, day), how = rhythm(task), at = trim && String(task.area || '').toLowerCase() === String(task.text || '').toLowerCase() ? '' : place(task, under), meta = (how ? how + ' · ' : '') + [at, C.chef() && !task.shared ? owner(task, day) : '', task.plan.responsibility.toLowerCase() === task.area.toLowerCase() || trim && task.plan.responsibility.toLowerCase() === String(under).toLowerCase() ? '' : task.plan.responsibility].filter(Boolean).map(function (part) { return part + ' · '; }).join('') + (trim && stateText === 'To do' ? '' : stateText), quick = !task.plan.checks.length && !task.plan.verification && !summary.events, slot = task.plan.timing === 'close' ? 'close' : 'daily', quickRecord = quick && flowRecord(task, day, slot), quickUndo = quickRecord && quickRecord.done && C.canUndo(quickRecord);
+    if (trim) meta = meta.replace(/ · $/, '');
     var quickPending = quick && M.pending[key] && M.pending[key].control === 'quick';
     return '<li class="nb-row cln-row cln-plan-row' + (summary.done ? ' is-done' : '') + (M.pending[key] ? ' is-pending' : '') + '" data-id="' + esc(task.id) + '" data-cln-row="' + esc(key) + '">' +
       '<button type="button" class="nb-box" data-cln="' + (quick ? 'flow-quick' : 'details') + '" data-id="' + esc(task.id) + '" data-day="' + esc(day) + '"' + (quick ? ' data-slot="' + slot + '" data-kind="' + slot + '" aria-pressed="' + summary.done + '"' + (workEnabled(task, day) && (!summary.done || quickUndo) ? '' : ' disabled') : ' aria-expanded="' + open + '" aria-controls="cln-detail-' + esc(key) + '"') + (quickPending ? ' aria-busy="true"' : '') + ' aria-label="' + esc((quick ? summary.done ? quickUndo ? 'Undo: ' : 'Done: ' : 'Mark done: ' : open ? 'Close checks: ' : 'Open checks: ') + task.text + '. ' + flowState(task, day)) + '">' + C.box(summary.done) + '</button>' +
@@ -285,7 +289,8 @@
     if (hasPlan(task)) return planRow(task, day, under);
     var r = record(task, day), key = occurrence(task, day), p = M.pending[key], complete = p ? !p.undo : !!(r && r.done), error = M.tickErrors[key];
     var can = canAct(task, day) && (!r || !r.done || C.canUndo(r)), state = status(task, day), at = place(task, under);
-    var how = rhythm(task), meta = (how ? how + ' · ' : '') + (at ? at + ' · ' : '') + (C.chef() ? owner(task, day) + ' · ' : '') + (p ? 'Not sent' : r && r.done ? completionText(r) : day === T.day() ? 'To do today' : state);
+    var how = rhythm(task), meta = (how ? how + ' · ' : '') + (at ? at + ' · ' : '') + (C.chef() ? owner(task, day) + ' · ' : '') + (p ? 'Not sent' : r && r.done ? completionText(r) : day === T.day() ? (dayRows && under && !C.chef() ? '' : 'To do today') : state);
+    meta = meta.replace(/ · $/, '');
     var label = (r && r.done ? C.canUndo(r) && day === T.day() ? 'Undo: ' : 'Done: ' : 'Mark done: ') + task.text + '. ' + meta;
     return '<li class="nb-row cln-row' + (complete ? ' is-done' : '') + (p ? ' is-pending' : '') + '" data-id="' + esc(task.id) + '" data-cln-row="' + esc(key) + '">' +
       '<button type="button" class="nb-box" data-cln="tick" data-id="' + esc(task.id) + '" data-day="' + esc(day) + '" aria-pressed="' + complete + '" aria-label="' + esc(label) + '"' + (can ? '' : ' disabled') + (p ? ' aria-busy="true"' : '') + '>' + C.box(complete) + '</button>' +
@@ -293,6 +298,28 @@
       (error ? '<span class="cln-row-error" role="alert">' + esc(error) + ' <button type="button" class="p-link" data-cln="refresh">Refresh</button></span>' : '') + '</div>' +
       (task.guide && P.featOn('guides') ? '<a class="nb-go cln-how" href="#/guides/' + encodeURIComponent(task.guide) + '" aria-label="How to: ' + esc(task.text) + '">How to</a>' : '') + '</li>';
   }
+  /* Cleaning by day (head chef, 1 Dec 2026, docs/cleaning-day-view-options/brief.md, the council's blend). Each station's
+     lists are Night close's own (closeLists()): its numbered steps and nightly jobs are Pack down, the jobs that come
+     round are its section clean. No read: the loaded tasks. Kitchen order, sections with work today only. */
+  function dayStations(day) {
+    return C.sections().map(function (s) { var lists = closeLists(M.tasks, day, s.id); return { id: s.id, name: s.name, pack: lists.pack, clean: lists.clean }; })
+      .filter(function (s) { return s.pack.length || s.clean.length; });
+  }
+  function lineToggle(key) { return [].filter.call(M.root ? M.root.querySelectorAll('[data-cln="line"]') : [], function (b) { return b.getAttribute('data-group') === key; })[0] || null; }
+  // what a closed line must still say in words: this phone's unsent, refused and unsaved work, and the day's held states
+  function lineStates(list, day) {
+    var unsent = 0, refused = 0, unsaved = 0, c = workTotals(list, day), own = recorder === C.identity();
+    list.forEach(function (task) {
+      var key = occurrence(task, day);
+      if (own && M.pending[key]) unsent++;
+      if (own && (M.tickErrors[key] || Object.keys(M.flowErrors).some(function (id) { return id.indexOf(key + '_') === 0 && M.flowErrors[id]; }))) refused++;
+      if (own && Object.keys(M.workDrafts).some(function (id) { var d = M.workDrafts[id]; return d.task === task.id && d.day === day && workDirty(d); })) unsaved++;
+    });
+    return [[unsent, ' not sent', ''], [refused, ' refused, try again', ' is-bad'], [unsaved, ' with unsaved checks', ''], [c.awaiting, ' awaiting Pass check', ''], [c.blocked, ' unable to complete', ' is-bad']]
+      .filter(function (x) { return x[0]; }).map(function (x) { return '<span class="cln-line-state' + x[2] + '">' + x[0] + esc(x[1]) + '</span>'; }).join('');
+  }
+  // the button keeps its shape with an older saved stylesheet (css/app.css is in the saved shell, this page is lazy)
+  var LINE_STYLE = 'display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .6rem;width:100%;min-height:52px;padding:.3rem 0;border:0;background:none;text-align:left;font:inherit;color:inherit;cursor:pointer';
   // grouped and plan: the day's groups and what leads, when draw() has already worked them out for the read line
   function daily(day, grouped, plan) {
     var tasks = tasksOn(day);
@@ -306,32 +333,39 @@
       if (note !== undefined && group.pack && !jumped && (!plan.mate || group === plan.mate)) { jumped = true; id = jump; }
       return '<section' + (group.pack ? ' class="cln-packdown-group" data-cln-packdown-group="' + esc(group.name) + '"' : '') + ' aria-labelledby="' + id + '"><' + heading + ' class="nb-hd" id="' + id + '"' + (id === jump ? ' tabindex="-1"' : '') + '><span>' + esc(title || group.name + (group.own ? ': section clean' : '')) + '</span><span class="cln-group-count">' + (C.chef() ? count.complete + '/' + count.total + (count.events ? ' + repeats' : '') : count.complete + ' of ' + count.total) + '</span></' + heading + '>' + (note ? '<p class="hint">' + esc(note) + '</p>' : '') + '<ul class="nb-rows">' + group.tasks.map(function (task) { return row(task, day, C.chef() || group.floors ? '' : group.name); }).join('') + '</ul></section>';
     }
-    /* Your section first (head chef, 25 Nov 2026, design D): the page opens on the section this person is on today, with
-       its section clean and then its Pack down. Shared kitchen follows, then the rest of the kitchen, all open; floors stay
-       last. For a cook only, and only when that section has work today: a chef, a cook with no section and a section with
-       no cleaning list keep the page's usual order below. */
-    var lead = plan.first, mine = plan.mine;
-    if (lead) {
-      /* Design M (head chef, 26 Nov 2026): on a station screen the heading says whose list it is ("This screen: Grill"), and
-         a cook from another section gets one quiet band with their own Pack down count and the one link to it, so the
-         read line does not repeat it. The words and the count follow the cook as they are now; nothing moves. */
-      var at = function (group) { return grouped.indexOf(group); }, mateCount = plan.mate ? workTotals(plan.mate.tasks, day) : null;
-      var html = '<section class="cln-mine" aria-labelledby="cln-mine-' + day + '">' + (plan.you ? '<div class="cln-you"><b>You: ' + esc(plan.you) + (mateCount ? ', pack down ' + mateCount.complete + ' of ' + mateCount.total : '') + '</b>' + (plan.mate ? '<button type="button" class="btn" data-cln="pack-down-jump" aria-controls="cln-packdown-' + day + '">Go to ' + esc(plan.mate.name) + ' pack down</button>' : '') + '</div>' : '') +
-        '<h3 class="cln-mine-title' + (lead.screen ? ' is-screen' : '') + '" id="cln-mine-' + day + '"><span>' + esc(lead.screen ? 'This screen: ' + lead.name : lead.name) + '</span>' + (lead.screen ? '' : '<small>' + esc(plan.why) + '</small>') + '</h3>';
-      mine.filter(function (group) { return group.own; }).forEach(function (group) { html += groupHTML(group, at(group), 'Section clean', 'h4', ''); });
-      mine.filter(function (group) { return group.pack; }).forEach(function (group) { html += groupHTML(group, at(group), 'Pack down', 'h4', 'Overhead shelves and frames first. Floors are last.'); });
-      // the temperature reminder in full, after the cook's own jobs, not ahead of them (design M)
-      html += '<p class="hint cln-temp-line">' + esc(TEMPERATURE) + '</p></section><div class="cln-others">';
-      grouped.filter(function (group) { return !group.own && !group.pack && !group.floors; }).forEach(function (group) { html += groupHTML(group, at(group), '', '', !group.own && plan.repeats ? REPEATS : undefined); });
-      // the rest: each Pack down group in its usual order with its own section's clean above it, then any other section
-      var rest = [], others = grouped.filter(function (group) { return mine.indexOf(group) < 0 && (group.own || group.pack); });
-      others.filter(function (group) { return group.pack; }).forEach(function (group) { var own = group.sec && others.filter(function (other) { return other.own && other.sec === group.sec; })[0]; if (own) rest.push(own); rest.push(group); });
-      others.forEach(function (group) { if (rest.indexOf(group) < 0) rest.push(group); });
-      if (rest.length) html += '<h3 class="cln-rest-title">Rest of the kitchen</h3>' + rest.map(function (group) { return groupHTML(group, at(group), group.name + (group.pack ? ': pack down' : ': section clean'), 'h4', ''); }).join('');
-      /* Design M step 2 (head chef, 26 Nov 2026): the cook's section and the rest of the kitchen as two blocks, side by side
-         from 1100 px (css/app.css .cln-split), so a section screen shows the whole width. The order is the same; only the
-         layout changes, and without the new rules (an older saved stylesheet) it is the one column it was. */
-      return '<div class="cln-split">' + html + grouped.filter(function (group) { return group.floors; }).map(function (group) { return groupHTML(group, at(group)); }).join('') + '</div></div>';
+    /* Your section first (25 Nov 2026), Cleaning by day (head chef, 1 Dec 2026, the council's blend): the station leads with
+       its Pack down, then its section clean (beside it, at the top of the right column, from 1100 px). Every other station
+       is one line with its count and, in words, anything not sent, refused, unsaved, awaiting a Pass check or unable to
+       complete; a tap opens it in place until Refresh or another person. Shared kitchen stays open; floors with no section
+       stay last. A chef, a cook with no section and a section with no cleaning keep the page's usual order below. */
+    var lead = plan.first, stations = lead ? dayStations(day) : [], me = lead && stations.filter(function (s) { return s.id === lead.id; })[0];
+    // dayRows: the rows of this layout leave out To do, the station a heading already names, a place that repeats the job
+    if (me) try { dayRows = true; return stationDay(); } finally { dayRows = false; }
+    function stationDay() {
+      var at = function (group) { return grouped.indexOf(group); }, open = M.openLines || {}, live = C.sections().map(function (s) { return s.id; });
+      var count = function (list) { var c = workTotals(list, day); return c.complete + ' of ' + c.total; };
+      var rows = function (list, under) { return '<ul class="nb-rows">' + list.map(function (task) { return row(task, day, under); }).join('') + '</ul>'; };
+      var sub = function (title, list, under, pack, id, note) { return '<section class="cln-station-list"' + (pack ? ' data-cln-packdown-group="' + esc(under) + '"' : '') + (id ? ' aria-labelledby="' + id + '"' : '') + '><h4 class="nb-hd cln-station-hd"' + (id ? ' id="' + id + '" tabindex="-1"' : '') + '><span>' + esc(title) + '</span><span class="cln-group-count">' + count(list) + '</span></h4>' + (note ? '<p class="hint">' + esc(note) + '</p>' : '') + rows(list, under) + '</section>'; };
+      var line = function (key, name, pack, clean, under) {
+        var list = pack.concat(clean), isOpen = !!open[key], body = 'cln-line-' + key;
+        return '<section class="cln-line" data-cln-line="' + esc(key) + '"><h4 class="nb-hd cln-line-hd"><button type="button" class="cln-line-toggle" data-cln="line" data-group="' + esc(key) + '" aria-expanded="' + isOpen + '" aria-controls="' + esc(body) + '" style="' + LINE_STYLE + '"><span class="cln-line-name">' + esc(name) + '</span><span class="cln-group-count">' + count(list) + '</span>' + lineStates(list, day) + '<span class="cln-line-cue" aria-hidden="true">' + (isOpen ? '▴' : '▾') + '</span></button></h4>' +
+          '<div class="cln-line-body" id="' + esc(body) + '"' + (isOpen ? '>' + (pack.length ? sub('Pack down', pack, under, true) : '') + (clean.length ? sub('Section clean', clean, under) : '') : ' hidden>') + '</div></section>';
+      };
+      var you = plan.you && C.section ? C.section() : null, mate = you && stations.filter(function (s) { return s.id === you.id && s !== me; })[0];
+      var html = '<section class="cln-mine" aria-labelledby="cln-mine-' + day + '">' + (plan.you ? '<div class="cln-you"><b>You: ' + esc(plan.you) + (mate && mate.pack.length ? ', pack down ' + count(mate.pack) : '') + '</b>' + (mate ? '<button type="button" class="btn" data-cln="pack-down-jump" data-group="' + esc(mate.id) + '" aria-controls="cln-line-' + esc(mate.id) + '">Go to ' + esc(mate.name) + (mate.pack.length ? ' pack down' : '') + '</button>' : '') + '</div>' : '') +
+        '<h3 class="cln-mine-title' + (lead.screen ? ' is-screen' : '') + '" id="cln-mine-' + day + '"><span>' + esc(lead.screen ? 'This screen: ' + me.name : me.name) + '</span>' + (lead.screen ? '' : '<small>' + esc(plan.why) + '</small>') + '</h3>' +
+        (me.pack.length ? sub('Pack down', me.pack, me.name, true, 'cln-packdown-' + day, 'Overhead shelves and frames first. Floors are last.') : '') +
+        '<p class="hint cln-temp-line">' + esc(TEMPERATURE) + '</p></section>' +
+        (me.clean.length ? '<div class="cln-own-clean">' + sub(me.name + ': section clean', me.clean, me.name, false, 'cln-own-clean-' + day) + '</div>' : '') + '<div class="cln-others">';
+      // groups no live station holds: Shared kitchen stays open, a list with no section link or a removed section is a line
+      var left = grouped.filter(function (group) { return !(group.sec && live.indexOf(group.sec) >= 0); });
+      left.filter(function (group) { return !group.own && !group.pack && !group.floors; }).forEach(function (group) { html += groupHTML(group, at(group), '', '', plan.repeats ? REPEATS : undefined); });
+      // the rest: each other station in kitchen order, then a list no live station holds (no section link, a removed section)
+      var total = workTotals(tasksOn(day), day), lines = stations.filter(function (s) { return s !== me; }).map(function (s) { return line(s.id, s.name, s.pack, s.clean, s.name); }).join('') +
+        left.filter(function (group) { return group.own || group.pack; }).map(function (group) { return line('x-' + (group.pack ? 'pack-' : 'own-') + (group.sec || group.name), group.name + (group.pack ? ': pack down' : ''), group.pack ? group.tasks : [], group.pack ? [] : group.tasks, group.name); }).join('');
+      if (lines) html += '<h3 class="cln-rest-title cln-station-rest"><span>Rest of the kitchen</span><small>' + total.complete + ' of ' + total.total + ' in the kitchen</small></h3>' + lines;
+      html += left.filter(function (group) { return group.floors; }).map(function (group) { return groupHTML(group, at(group)); }).join('');
+      return '<div class="cln-split cln-station">' + html + '</div></div>';
     }
     var regular = '', pack = '', floors = '';
     grouped.forEach(function (group, i) { var html = groupHTML(group, i); if (group.pack) pack += html; else if (group.floors) floors += html; else regular += html; });
@@ -933,12 +967,13 @@
       (packDown ? '<button type="button" class="p-link" data-cln="pack-down-jump" aria-controls="cln-packdown-' + T.day() + '">Go to ' + (own ? esc(own) + ' pack down' : 'Pack down') + '</button>' : '') +
       '<button type="button" class="p-link" data-cln="refresh"' + (M.state === 'loading' || busy() ? ' disabled' : '') + '>Refresh</button></div>';
   }
-  /* A cook's count, in plain ink (head chef, 26 Nov 2026, design M): their own section first on their own phone ("Grill: 0
-     of 9", the kitchen's under it); on a station screen only the kitchen's, since the heading and the band carry the
-     sections'; with no section, the day's. Not the handwritten done count: that stays the chefs'. */
+  /* A cook's count, in plain ink (design M, 26 Nov 2026; Cleaning by day, 1 Dec 2026): the leading station's own, on a
+     phone and a station screen alike ("Pass: 0 of 7"); the kitchen's moves to the Rest of the kitchen heading. With no
+     section, the day's. Not the handwritten done count: that stays the chefs'. */
   function staffCount(totals, plan) {
     var lead = plan && plan.first, kitchen = totals.complete + ' of ' + totals.total;
-    if (lead && !lead.screen) { var own = workTotals(plan.mine.reduce(function (all, group) { return all.concat(group.tasks); }, []), T.day()); return '<div class="cln-progress cln-count"><b>' + esc(lead.name) + ': ' + own.complete + ' of ' + own.total + '</b><small>' + kitchen + ' in the kitchen</small></div>'; }
+    var st = lead && dayStations(T.day()).filter(function (s) { return s.id === lead.id; })[0];
+    if (st) { var own = workTotals(st.pack.concat(st.clean), T.day()); return '<div class="cln-progress cln-count"><b>' + esc(st.name) + ': ' + own.complete + ' of ' + own.total + '</b></div>'; }
     return '<div class="cln-progress cln-count"><b>' + kitchen + '</b><small>' + (lead ? 'in the kitchen' : 'done today') + '</small></div>';
   }
   // The station uses the same ordered groups, task rows, slots and worker picker as Cleaning.
@@ -1070,7 +1105,7 @@
     var staffGroups = !chef && M.state === 'ok' && today.length ? groups(today, T.day()) : null, staffPlan = staffGroups ? leadPlan(staffGroups) : null, staffLead = !!(staffPlan && staffPlan.first), staffHint = staffLead && staffGroups.some(function (group) { return !group.own && !group.pack && !group.floors; });
     var toolbar = chef ? '<div class="cln-toolbar"><div class="chips" role="group" aria-label="Cleaning view"><button type="button" class="chip" data-cln="today" aria-pressed="' + (!week && !setup) + '">Today</button><button type="button" class="chip" data-cln="week" aria-pressed="' + week + '">Week</button><button type="button" class="chip" data-cln="setup" aria-pressed="' + setup + '" aria-expanded="' + setup + '" aria-controls="cln-plan-title">Repeat tasks</button></div>' + (!setup && M.draft ? '<button type="button" class="p-link cln-draft-return" data-cln="setup">' + (dirtyDraft() ? 'Unsaved repeat task' : 'Return to repeat task') + '</button>' : '') + '</div>' : '';
     M.root.innerHTML = '<div class="nb-wrap cln-page' + (chef ? ' cln-chef-page' : '') + '" data-cln-view="' + (setup ? 'setup' : week ? 'week' : 'today') + '">' + toolbar + (setup ? editor() :
-      '<section class="nb-page cln-book" aria-labelledby="rtitle"><header class="nb-ph"><div><h2 class="nb-title" id="rtitle" tabindex="-1">Cleaning</h2><span class="nb-date">' + esc(week ? 'Week commencing ' + longDay(M.week) : longDay(T.day())) + '</span></div>' + (!week && M.state === 'ok' && today.length ? (chef ? '<div class="nb-prog cln-progress">' + totals.complete + '/' + totals.total + '<small>' + (totals.events ? 'recorded; repeats apply' : 'done today') + '</small></div>' : staffCount(totals, staffPlan)) : '') + '</header>' + readLine(!chef && M.state === 'ok' && today.some(packSection) && !(staffLead && staffPlan.you && staffPlan.mate), staffPlan && staffPlan.mate && staffPlan.mate.name) +
+      '<section class="nb-page cln-book" aria-labelledby="rtitle"><header class="nb-ph"><div><h2 class="nb-title" id="rtitle" tabindex="-1">Cleaning</h2><span class="nb-date">' + esc(week ? 'Week commencing ' + longDay(M.week) : longDay(T.day())) + '</span></div>' + (!week && M.state === 'ok' && today.length ? (chef ? '<div class="nb-prog cln-progress">' + totals.complete + '/' + totals.total + '<small>' + (totals.events ? 'recorded; repeats apply' : 'done today') + '</small></div>' : staffCount(totals, staffPlan)) : '') + '</header>' + readLine(!chef && M.state === 'ok' && today.some(packSection) && !staffLead, staffPlan && staffPlan.mate && staffPlan.mate.name) +
       (staffLead ? '' : '<div class="cln-temperature"><button type="button" class="p-link" data-cln="temperature" aria-expanded="' + M.temperatureOpen + '">Temperature logs: morning and before dinner service</button>' + (M.temperatureOpen ? '<p class="hint">Temperature logs must be completed first thing in the morning and before dinner service. The temperature log is not connected here. Record readings in the venue\'s temperature log. Cleaning checks do not record or validate temperatures.</p>' : '') + '</div>') + earlierNotice() +
       (!week && M.state === 'ok' && (totals.events && !staffHint || totals.awaiting || totals.blocked) ? '<p class="hint cln-coverage">' + (totals.events && !staffHint ? 'Record every required service, prep or use. The count covers known occurrences; repeat coverage is not configured. ' : '') + (totals.awaiting ? totals.awaiting + ' awaiting Pass check. ' : '') + (totals.blocked ? totals.blocked + ' unable to complete.' : '') + '</p>' : '') +
       '<div class="nb-body cln-body">' + (M.state === 'error' ? clnFailLine() : M.state !== 'ok' ? loading() : week ? weekly() : chef ? chefDaily(T.day()) : daily(T.day(), staffGroups, staffPlan)) + '</div></section>') + '</div>';
@@ -1295,6 +1330,12 @@
     else if (action === 'clear-work' && C.chef()) { M.workQuery = ''; M.workFilter = 'all'; M.workPage = 0; draw(); }
     else if (action === 'exception' && C.chef() && task) { var exceptionDay = button.getAttribute('data-day'); if (M.view === 'setup') { M.view = exceptionDay === T.day() ? 'today' : 'week'; M.selected = exceptionDay; M.week = monday(exceptionDay); } M.workQuery = ''; M.workFilter = 'all'; M.workGroup = chefGroupId(task); var exceptionGroup = chefGroups(tasksOn(exceptionDay)).filter(function (group) { return group.id === M.workGroup; })[0]; M.workPage = exceptionGroup ? Math.max(0, Math.floor(exceptionGroup.tasks.map(function (item) { return item.id; }).indexOf(task.id) / 6)) : 0; M.expanded[occurrence(task, exceptionDay)] = true; if (M.range !== range().join('|') || M.state === 'idle' || M.state === 'error') load(); draw(); var target = M.root.querySelector('#cln-detail-' + occurrence(task, exceptionDay)) || Array.prototype.filter.call(M.root.querySelectorAll('[data-cln-row]'), function (element) { return element.getAttribute('data-cln-row') === occurrence(task, exceptionDay); })[0]; if (target) { target.setAttribute('tabindex', '-1'); target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'nearest' }); } }
     else if (action === 'temperature') { M.temperatureOpen = !M.temperatureOpen; draw(); }
+    else if (action === 'pack-down-jump' && button.getAttribute('data-group')) {
+      var lineKey = button.getAttribute('data-group'); M.openLines = M.openLines || {}; M.openLines[lineKey] = true; draw();
+      var lineButton = lineToggle(lineKey); if (lineButton) { lineButton.focus({ preventScroll: true }); lineButton.scrollIntoView({ block: 'start' }); }
+    }
+    // the redraw replaces the button: focus goes back to it, so a keyboard or switch stays on the line it opened
+    else if (action === 'line') { var key = button.getAttribute('data-group'); M.openLines = M.openLines || {}; M.openLines[key] = !M.openLines[key]; draw(); var again = lineToggle(key); if (again) again.focus({ preventScroll: true }); }
     else if (action === 'pack-down-jump') {
       var packHeading = M.root.querySelector('#cln-packdown-' + T.day()) || M.root.querySelector('.cln-packdown-title');
       if (packHeading) { packHeading.focus({ preventScroll: true }); packHeading.scrollIntoView({ block: 'start' }); }
@@ -1308,7 +1349,7 @@
     else if (action === 'flow-discard' && hasPlan(task)) { var discardKey = flowKey(task, button.getAttribute('data-day'), button.getAttribute('data-slot')); delete M.workDrafts[discardKey]; delete M.flowErrors[discardKey]; draw(); }
     else if (action === 'flow-quick' && hasPlan(task)) { var quickDay = button.getAttribute('data-day'), quickSlot = button.getAttribute('data-slot'), quickKind = button.getAttribute('data-kind'), quickCurrent = flowRecord(task, quickDay, quickSlot); if (quickCurrent && quickCurrent.done) { if (!C.canUndo(quickCurrent)) return; workDraft(task, quickDay, { slot: quickSlot, kind: quickKind, record: quickCurrent }).note = 'Undo by recorder'; flowAction(task, quickDay, quickSlot, quickKind, 'reopen', null, 'quick'); } else flowAction(task, quickDay, quickSlot, quickKind, 'perform', null, 'quick'); }
     else if (hasPlan(task) && ['flow-save', 'flow-block', 'flow-perform', 'flow-verify', 'flow-reopen'].indexOf(action) >= 0) flowAction(task, button.getAttribute('data-day'), button.getAttribute('data-slot'), button.getAttribute('data-kind'), action.slice(5));
-    else if (action === 'refresh') { if (M.sug && !M.sug.saving) sugDrop('Refreshed: the jobs were read again, so press Suggest the days again.'); load(true); if (M.view === 'setup' && C.chef() && !M.wBusy) loadPlan(true); }
+    else if (action === 'refresh') { if (M.sug && !M.sug.saving) sugDrop('Refreshed: the jobs were read again, so press Suggest the days again.'); load(true, true); if (M.view === 'setup' && C.chef() && !M.wBusy) loadPlan(true); }
     else if (action === 'weights' && C.chef()) { M.weights = true; M.wError = ''; draw(); loadPlan(); var wh = M.root.querySelector('#cln-plan-title'); if (wh) wh.focus(); }
     else if (action === 'weights-back' && C.chef()) { M.weights = false; draw(); var wb = M.root.querySelector('[data-cln="weights"]'); if (wb) wb.focus(); else { var rh = M.root.querySelector('#cln-plan-title'); if (rh) rh.focus(); } }
     else if (action === 'weights-retry' && C.chef()) { M.plan.state = 'idle'; loadPlan(); draw(); }

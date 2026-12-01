@@ -14,7 +14,7 @@ Each line names a part of the book and the note that holds its detail. The text 
 - **Orders** (`#/orders`): a shared request list with Low and Out, the supplier cut-offs and Delivery received. [The order list](docs/order-list-options/brief.md), [Delivery received](docs/delivery-received.md).
 - **Wastage** (`#/waste`): log waste, its history and the CSV export. [Wastage history](docs/wastage-history.md), [exports](docs/report-exports.md).
 - **Transfers** (`#/transfers`): stock shared with the other venues, and loans returned in full. [Transfers](docs/transfer-returns.md).
-- **Cleaning** (`#/cleaning`): pack down, section jobs and the repeat schedule. [Cleaning](docs/cleaning-schedule.md).
+- **Cleaning** (`#/cleaning`): pack down, section jobs and the repeat schedule. A cook's station sees its own Pack down first and each other section as one line it can open. [Cleaning](docs/cleaning-schedule.md), [by day](docs/cleaning-schedule.md#cleaning-by-day-1-december-2026).
 - **Night close** (`#/night-close`): the station close guide on a shared screen after dinner. [Night close](docs/night-close.md).
 - **Today's team** (`#/team`): shifts, sections and breaks, filled from the roster file. [Today's team](docs/todays-team-options/brief.md), [the roster file](docs/roster-import-options/brief.md).
 - **Functions** (`#/fn`, `#/functions`): bookings, the service view, the front of house screen, platters on Orders and printing. [Cancelling](docs/function-cancellation.md), [printing](docs/function-printing.md), [the front of house screen](docs/foh-layout-options/brief.md).

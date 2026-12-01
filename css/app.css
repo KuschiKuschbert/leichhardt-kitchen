@@ -5843,6 +5843,35 @@ html.tm-open, html.tm-open body { overflow: hidden; }
   .cln-split > .cln-others :is(.nb-row, .nb-hd) { max-width: 60rem; }
 }
 .cln-page:not(.cln-chef-page) .cln-group-count { text-transform: none; letter-spacing: 0; }
+/* Cleaning by day (head chef, 1 Dec 2026, docs/cleaning-day-view-options/brief.md, the council's blend): headings in plain
+   ink, not orange capitals; each other station one line with its count and its states in words (refused and unable in
+   --bad-ink); from 1100 px the station's own section clean at the top of the right column. New classes only: with an older
+   saved stylesheet the page is one column and every list is drawn once (the line's button carries its own shape). */
+.cln-station .nb-hd { min-height: 0; margin: .9rem 0 .1rem; font: 700 1.15rem/1.2 var(--display); letter-spacing: 0; text-transform: none; color: var(--ink); }
+.cln-station .nb-hd .cln-group-count { font: 400 .875rem var(--body); }
+.cln-station .cln-station-list > .hint { margin: .2rem 0 .65rem; line-height: 1.4; }
+.cln-station .cln-station-rest { display: flex; justify-content: space-between; align-items: baseline; gap: .6rem; font-size: 1.6rem; }
+.cln-station-rest small { font: 400 .875rem var(--body); color: var(--muted); white-space: nowrap; }
+.cln-line { border-top: 1px solid var(--line); }
+.cln-station .cln-line-hd { display: block; margin: 0; }
+.cln-line-toggle:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.cln-line-name { font: 700 1.25rem/1.2 var(--display); overflow-wrap: anywhere; }
+.cln-line .cln-line-hd .cln-group-count { font: 400 .9375rem var(--body); }
+.cln-line-state { font: 700 .9375rem/1.3 var(--body); color: var(--small-ink); }
+.cln-line-state.is-bad { color: var(--bad-ink); }
+.cln-line-cue { margin-left: auto; font-size: 1rem; color: var(--muted); }
+.cln-line-body { padding-bottom: .6rem; }
+.cln-line-body .cln-station-hd { margin-top: .4rem; font-size: 1rem; }
+@media (min-width: 1100px) {
+  .cln-station.cln-split { grid-template-areas: "mine clean" "mine others"; grid-template-rows: auto 1fr; }
+  .cln-station > .cln-mine { grid-area: mine; }
+  .cln-station > .cln-own-clean { grid-area: clean; }
+  .cln-station > .cln-others { grid-area: others; }
+  .cln-station > .cln-own-clean .cln-station-hd { margin-top: .4rem; }
+  .cln-station > .cln-others > .cln-station-rest:first-child { margin-top: .4rem; }
+  /* the whole right column keeps one edge, the rows' 60rem, so a line's arrow sits under the section clean's */
+  .cln-station > :is(.cln-own-clean, .cln-others) { max-width: 60rem; }
+}
 .cln-temp-line { margin: .6rem 0 .2rem; padding-top: .5rem; border-top: 1px solid var(--line); font-size: .875rem; color: var(--ink); }
 .cln-row { flex-wrap: nowrap; }
 .cln-row .nb-box { align-self: center; margin-top: 0; }
