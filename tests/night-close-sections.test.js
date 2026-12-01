@@ -41,6 +41,18 @@ async function station(b, sec, extra) {
   await L.waitFor(p, () => !/Checking/.test(document.querySelector('[data-night-status]').textContent));
   return p;
 }
+// Cleaning by day (head chef, 1 Dec 2026): the station's Cleaning page by day, from the same lists as Night close.
+async function dayPage(b, sec, extra) {
+  const name = sections.find(s => s.id === sec).name;
+  // 14:00 the same Monday: after the close time the book opens the station on Night close itself
+  const p = await L.open(b, '#/cleaning', { who: 'ann', clock: Date.parse(day + 'T14:00:00+10:00'), deviceMode: 'shared', profile: { v: 2, mode: 'shared', ownerId: '', sec },
+    init: `localStorage.setItem('lk.sec.ann', ${JSON.stringify(JSON.stringify({ d: day, sec, name, self: true, at: clock }))});`, extra: programme(extra) });
+  await L.waitFor(p, () => !!document.querySelector('.cln-station .cln-mine-title') && !/Loading cleaning/.test(document.querySelector('.cln-page').textContent));
+  const said = await p.evaluate(() => ({ pack: [...document.querySelectorAll('.cln-mine .cln-row')].map(r => r.dataset.id).join(','),
+    clean: [...document.querySelectorAll('.cln-own-clean .cln-row')].map(r => r.dataset.id).join(','), lines: [...document.querySelectorAll('.cln-line-name')].map(e => e.textContent).join('|') }));
+  await p.context().close();
+  return said;
+}
 async function step(p, i) {
   await p.click('[data-night-step="' + i + '"]');
   const label = i ? 'Cleaning' : 'Pack down';
@@ -55,16 +67,22 @@ async function step(p, i) {
     let pack = await step(p, 0), clean = await step(p, 1);
     ok(pack.rows === 'pd-fry-01' && clean.rows === 'sc-fry-02', 'fourth list: Fryers, salads and dessert packs down its own numbered steps; its Monday job is Cleaning (' + pack.rows + ' | ' + clean.rows + ')');
     await p.context().close();
+    let page = await dayPage(b, 'sd');
+    ok(page.pack === pack.rows && page.clean === clean.rows, 'same lists: the Salads and dessert screen by day shows Night close\'s Pack down and its section clean (' + page.pack + ' | ' + page.clean + ')');
 
     p = await station(b, 'pass');
     pack = await step(p, 0); clean = await step(p, 1);
     ok(pack.rows === 'c20,c03' && clean.rows === 'c15', 'every section: Pass packs down its nightly jobs with the floor job last, and its Mon, Wed, Fri job is Cleaning (' + pack.rows + ' | ' + clean.rows + ')');
     await p.context().close();
+    page = await dayPage(b, 'pass');
+    ok(page.pack === pack.rows && page.clean === clean.rows, 'same lists: the Pass screen by day shows Night close\'s Pack down, floor job last, and its section clean (' + page.pack + ' | ' + page.clean + ')');
 
     p = await station(b, 'grill');
     pack = await step(p, 0); clean = await step(p, 1);
     ok(pack.rows === 'pd-grill-01' && clean.rows === 'sc-grill-01', 'linked list unchanged: Grill keeps its numbered steps and its Monday job (' + pack.rows + ' | ' + clean.rows + ')');
     await p.context().close();
+    page = await dayPage(b, 'grill');
+    ok(page.pack === pack.rows && page.clean === clean.rows && page.lines === 'Salads and dessert|Pass', 'same lists: the Grill screen by day matches Night close, and each other section is one line (' + page.lines + ')');
 
     // a numbered list with no section link: a station with no numbered list of its own still waits, even with nightly jobs
     const unlinked = { [key('cleaningTasks/pd-hot-01')]: task('pd-hot-01') };
@@ -72,6 +90,8 @@ async function step(p, i) {
     pack = await step(p, 0);
     ok(/section link/.test(pack.label) && pack.state === 'Open', 'link safety: Pass waits on the unlinked Hot larder list instead of finishing (' + pack.label + ')');
     await p.context().close();
+    page = await dayPage(b, 'pass', unlinked);
+    ok(page.pack === 'c20,c03' && page.lines === 'Grill|Salads and dessert|Hot larder: pack down', 'link safety by day: the unlinked list is a line of its own under its list name, not in Pass\'s Pack down (' + page.lines + ')');
     p = await station(b, 'grill', unlinked);
     pack = await step(p, 0);
     ok(!/section link/.test(pack.label) && pack.rows === 'pd-grill-01', 'link safety: a station with its own numbered list is not held by another list (' + pack.label + ')');
