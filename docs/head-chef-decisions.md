@@ -1,6 +1,9 @@
 # Head chef decisions
 
 - **1 December 2026, sales suggestions beside To order (draft, waiting for the head chef's OK).** The head chef asked for the sales suggestions to sit in line with the items being ordered, in Supplier order. Built: the suggestion and Use in draft directly under the To order box, and a Sales suggests chip that lists only the suggested items. Not built: a sales check on Review order. [Quick check and measurements](supplier-sales-inline-options/brief.md)
+
+- **1 December 2026, Codex branches.** Codex may use `codex/` plus a short name for its branches, beside `feat/`, `fix/`, `docs/`, `ci/` and `ux/`. `AGENTS.md` now lists what Codex and other agents do by hand: the start sync, the worktree, the pull request template, and the review Claude Code runs before ready.
+
 - **1 December 2026, publish windows.** The phones get new versions from 22:35 through the night to 09:45, and 15:05 to 16:30 as before. [Site publishing](site-publishing.md).
 
 30 November 2026. Admins at every venue can download KitchenSnap for Windows from the Venue overview to set up lunch and dinner covers.

@@ -1,5 +1,9 @@
 # Session map: which note to read, and every file
 
+## Guidelines checked against the repo, 1 December 2026
+
+`CLAUDE.md` names the files, routes, server jobs and secrets added since 26 November, and one broken reading map row is split in two. `AGENTS.md` lists what Codex and other agents do by hand that Claude Code's hooks and skills do by themselves; Codex may use `codex/` branches. The Cleaning rule moved from the reading map to `docs/easy-to-break.md`. Then `CLAUDE.md` was trimmed in place, from 43.5 KB to 38.7 KB, with every heading and step number kept because notes cite them: history and detail went to the notes that already hold them, decisions came out of the map rows, the rules publish race moved to `docs/rules-publication.md`, and the 17 Dec 2026 mascot reminder moved to `docs/open-work.md`. Notes only. The main-branch guard fix is its own pull request (#948); the two account skills are updated by the head chef in claude.ai.
+
 ## Venue settings, 29 November 2026
 
 The existing admin Kitchen room becomes Venue. [Settings ownership and dependencies](venue-settings-dependencies.md). [Venue restyling council and previews](venue-restyle-options/brief.md).
@@ -7,6 +11,8 @@ The existing admin Kitchen room becomes Venue. [Settings ownership and dependenc
 ## Night close, 29 November 2026
 
 The approved section notebook uses a scheduled shared-station foreground, temporary book visits, section reviews and the current PIN lock. [Workflow and access](night-close.md).
+
+Files: `js/night-close.js` (shell: the station close guide holds navigation only; jobs, entries and saves stay in their own books; the service day ends at the 04:00 PIN boundary). Tests: `tests/night-close-books.test.js`, `tests/night-close-finish.test.js`, `tests/night-close-station.test.js`, `tests/night-close-timer.test.js`, `tests/cleaning-night-close.test.js`.
 
 ## Done today and Quick add on Prep
 
@@ -136,6 +142,8 @@ The existing cut-off and Last order sit in the wide supplier rail, with More on 
 ## Sales planning trial, 29 November 2026
 
 Chef-approved opt-in pilot using recent private reports, separate pre-cut item counts, section minimums, and the ordinary supplier draft and Prep Add sheet. [Workflow, read costs and verification](supplier-sales.md#try-sales-planning).
+
+Files (lazy, supplier tools only): `js/supplier-planning.js` (the optional chef workspace; inputs stay in this person's supplier session), `js/sales-recipe-prep.js` (a chef confirms which reported dishes use a prepared item), `js/supplier-sales-core.js` (portion links and suggestions, no reads or writes; also loaded by `js/prep.js`), `js/supplier-sales-report.js` (reads product names and amounts from a sales file in the browser and keeps nothing else). Tests: `tests/supplier-planning.test.js`, `tests/sales-recipe-prep.test.js`, `tests/sales-recipe-handoff.test.js`, `tests/supplier-sales-core.test.js`, `tests/supplier-sales-report.test.js`, `tests/supplier-sales-history.test.js`.
 
 ## Sales suggestions beside To order, 1 December 2026 (draft for the head chef)
 

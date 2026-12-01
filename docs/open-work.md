@@ -22,6 +22,8 @@ Done on 22 Oct 2026 by the head chef: the Browser key works only from `kuschikus
 
 6. **Cleaning results by section: what is left** (26 Nov 2026, [brief](cleaning-tracking-options/brief.md)). Built: the nightly count (step 1), the Inbox row with that night in Records (step 2) and the Weights and days list (step 3). What each day takes (step 4a) is built; its starting days are Leichhardt's, so the Strand head chef confirms them, Friday and Saturday light included, before the Strand's Cleaning goes on. Suggested days while Cleaning is off (step 4b) is built; its departures from the council's pictures are listed in the brief for him. To build: a suggested day in the Add form after switch-on (step 4c). With the head chef: Records draws its own "Missed:" line in failure red while the new block below it draws a missed section as attention, so one night has both; the designs called a miss attention, and which the old line should be is his call. The Sunday grill and OZ tank deep clean is saved as a shared job, so it shows under Shared kitchen, not Grill. The other questions are listed in the brief.
 
+7. **Ask again about the mascot on Orders and Functions** (17 Dec 2026, [brief](mascot-voice-options/brief.md)). The owner held it on 17 Nov 2026: "remind me again in a month." Nothing is built. (Moved from the reading map in `CLAUDE.md` on 1 Dec 2026.)
+
 Remove each item here once it is done.
 
 ### Bringing the code in line (22 Oct 2026)
