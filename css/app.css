@@ -3547,7 +3547,8 @@ html[data-text="xlarge"] .dk-name { white-space: normal; }
   .su-filters { margin-top: 0.5rem; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(to right, #000 86%, transparent); mask-image: linear-gradient(to right, #000 86%, transparent); }
   .su-filters::-webkit-scrollbar { display: none; }
   .su-filters .chip { flex: 0 0 auto; min-height: 38px; }
-  .su-filters { padding-block: 4px; margin-top: calc(0.5rem - 4px); margin-bottom: -4px; }
+  .su-filters { padding-block: 4px; margin-top: calc(0.5rem - 4px); margin-bottom: calc(0.4rem - 4px); }
+  .su-order-workspace .su-filters { margin-block: calc(0.5rem - 4px); }   /* each place keeps its own margins, less the 4 px */
   .su-filters::after { content: ''; flex: 0 0 1.75rem; }
 }
 /* Narrow rows, the Prep list's rule (adaptive-controls, narrow Prep A): below 360 px, or below 480 px with Extra large
