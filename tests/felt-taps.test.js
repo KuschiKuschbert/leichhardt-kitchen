@@ -1,5 +1,5 @@
 // Felt taps (head chef, 1 Dec 2026, the flatness audit, then the service council): an open add sheet enters once and
-// keeps still through the page redrawing it, while a popup closed off the page and another opened there always enters;
+// keeps still through the page redrawing it, while a different popup opened as one closes always enters;
 // a new line flashes once (carried through a redraw, gone after 1.6 s, never scrolled to), a tick does not; a Cleaning tick the server confirmed washes its row green once, never
 // while Not sent; a recipe step ticked here draws its tick in. Classes and words, not timing (docs/action-feedback.md,
 // Tests). Synthetic data.
@@ -49,15 +49,15 @@ const programme = {
     await L.settle(p, 1800);
     f = await flashOf(p, '#' + added);
     ok(f && !f.flash && !f.delay, 'prep: after 1.6 s the new line\'s flash has gone, with no redraw needed (' + JSON.stringify(f) + ')');
-    // a popup closed straight off the page and another opened there enters; a page's redraw is what keeps still
+    // a different popup (its own heading) opened as one closes enters; a redraw of the same sheet is what keeps still
     const popped = await p.evaluate(async () => {
-      const make = () => { const w = document.createElement('div'); w.innerHTML = '<div class="sheet-bg"></div><div class="sheet probe-sheet"><h3>Probe</h3></div>'; document.body.appendChild(w); return w; };
-      const one = make(); await new Promise(r => setTimeout(r, 60));
-      one.remove(); const two = make(); await new Promise(r => setTimeout(r, 60));
+      const make = h => { const w = document.createElement('div'); w.innerHTML = '<div class="sheet-bg"></div><div class="sheet probe-sheet"><h3>' + h + '</h3></div>'; document.body.appendChild(w); return w; };
+      const one = make('Ping from Ann'); await new Promise(r => setTimeout(r, 300));
+      one.remove(); const two = make('New mail'); await new Promise(r => setTimeout(r, 60));
       const s = two.querySelector('.probe-sheet'), out = { swipe: s.classList.contains('ux-swipe'), still: s.classList.contains('ux-modal-still'), delay: s.style.animationDelay };
       two.remove(); return out;
     });
-    ok(popped.swipe && !popped.still && !popped.delay, 'a popup closed off document.body and the next opened there enters afresh (' + JSON.stringify(popped) + ')');
+    ok(popped.swipe && !popped.still && !popped.delay, 'a different popup opened as one closes enters afresh (' + JSON.stringify(popped) + ')');
     ok(p.errors.length === 0, 'prep: no page errors ' + p.errors.join(' | '));
     await p.context().close();
 
