@@ -29,7 +29,7 @@ const save = async p => { await p.click('#dl-form button[type="submit"]'); await
     await fill(p, '0', '-18.5'); await save(p);
     const d = (await records(p)).find(x => x.supplier === 'Test supplier');
     ok(!!d && d.day === today && d.chilled === 0 && d.frozen === -18.5 && d.by === person.id && d.receivedById === person.id && d.receivedBy === person.name, person.role + ': zero, negative decimal, date, time and receiver survive saving');
-    ok(/Delivery saved/.test(await p.locator('#dl-save-note').innerText()) && await p.inputValue('#dl-supplier') === '', person.role + ': confirmed save clears form and appears in today\'s list');
+    ok(/Saved: Test supplier delivery, 14:00\./.test(await p.locator('#dl-save-note').innerText()) && await p.inputValue('#dl-supplier') === '', person.role + ': confirmed save clears form and appears in today\'s list');
     ok((await p.locator('.dl-receipt').innerText()).includes(person.name) && !(await p.$('#dl-view-day')), person.role + ': today only, with receiving name');
     ok(!p.errors.length, person.role + ': no page errors ' + p.errors.join(' | ')); await p.context().close();
   }
@@ -66,7 +66,7 @@ const save = async p => { await p.click('#dl-form button[type="submit"]'); await
   await save(p);
   const count = (await records(p)).length;
   await save(p);
-  ok((await records(p)).length === count && /Delivery saved/.test(await p.locator('#dl-save-note').innerText()), 'lost acknowledgement is confirmed by the same id without a duplicate');
+  ok((await records(p)).length === count && /^Saved: \S.* delivery, \d\d:\d\d\.$/m.test(await p.locator('#dl-save-note').innerText()), 'lost acknowledgement is confirmed by the same id without a duplicate');
   await p.context().close();
   // Draft survives ordinary navigation, but sign-out drops the draft and loaded private records.
   p = await open(b, { who: 'ann' }); await fill(p); await p.goto(L.BASE + '#/recipes'); await L.settle(p, 300); await p.goto(L.BASE + '#/deliveries'); await p.waitForSelector('#dl-supplier');
@@ -82,7 +82,7 @@ const save = async p => { await p.click('#dl-form button[type="submit"]'); await
   p = await open(b, { who: 'ann' });
   await p.fill('#dl-supplier', 'Next minute supplier'); await p.fill('#dl-chilled', '3'); await openTime(p); await p.fill('#dl-time', '14:01'); await save(p);
   const nextMin = (await records(p)).find(x => x.supplier === 'Next minute supplier');
-  ok(!!nextMin && nextMin.receivedAt === L.NOW + 60000 && nextMin.recordedAt >= nextMin.receivedAt && /Delivery saved/.test(await p.locator('#dl-save-note').innerText()),
+  ok(!!nextMin && nextMin.receivedAt === L.NOW + 60000 && nextMin.recordedAt >= nextMin.receivedAt && /^Saved: \S.* delivery, \d\d:\d\d\.$/m.test(await p.locator('#dl-save-note').innerText()),
     'a delivery time in the next minute saves with the record time not before it (' + JSON.stringify(nextMin && [nextMin.receivedAt - L.NOW, nextMin.recordedAt - L.NOW]) + ')');
   await p.context().close();
   // Admin selects history with one query. Ordinary roles never query past days.

@@ -49,8 +49,13 @@ async function pin(p, name, digits) {
   await p.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished)));   // the sheet slides up first
   const bot = await p.$eval('.nt', e => [e.getBoundingClientRect().bottom, window.innerHeight, getComputedStyle(e).transform].join(' '));
   ok(Math.abs(+bot.split(' ')[0] - +bot.split(' ')[1]) < 2, 'start: a sheet at the bottom of a phone (' + bot + ')');
-  await p.click('.nt-got'); await L.settle(p, 400);
-  ok(await txt(p, '#nt-h') === 'Minutes to sign' && /Kitchen meeting/.test(await txt(p, '.nt .nt-a') || ''), 'Got it: the sheet goes on to the minutes to sign');
+  // a quick second tap where Got it was must not close the sheet before the minutes are seen (the council, 1 Dec 2026):
+  // Close keeps its own place, and Got it's place stays empty
+  const gotAt = await p.$eval('.nt-got', e => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  const closeX = await p.$eval('.nt-later', e => Math.round(e.getBoundingClientRect().left));
+  await p.mouse.click(gotAt.x, gotAt.y); await L.settle(p, 120); await p.mouse.click(gotAt.x, gotAt.y); await L.settle(p, 400);
+  ok(!!(await p.$('.nt-wrap')) && await txt(p, '#nt-h') === 'Minutes to sign' && /Kitchen meeting/.test(await txt(p, '.nt .nt-a') || ''), 'Got it: the sheet goes on to the minutes to sign, and a quick second tap there does not close it');
+  ok(await p.$eval('.nt-later', e => Math.round(e.getBoundingClientRect().left)) === closeX && !!(await p.$('.nt-got-slot')), 'Got it: Close stays in its own place (' + closeX + ' px)');
   ok(await p.evaluate(() => { const v = JSON.parse(localStorage.getItem('lk.note.seen.ann') || '{}'); return v.sig === 'n1:1'; }), 'Got it: read for Ann (lk.note.seen.ann)');
   s = await store(p);
   ok(!!s[fsKey(['notes', 'n1', 'seen', today + '_ann'])], 'Got it: Ann\'s seen record is written');

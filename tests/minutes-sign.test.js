@@ -67,6 +67,10 @@ const mins = (no, date, decisions, x) => Object.assign({ no, v: 1, status: 'publ
   await p.click('.wall-mn .mn-nudge-btn'); await L.settle(p, 900);
   ok(/Allergen folder moved/.test(await txt(p, '.mn') || ''), 'late: Read and sign opens those minutes');
   await p.click('.mn-signbtn'); await L.settle(p, 800);
+  // the slip names what was signed, with the meeting's own day (action-feedback rule 2; the council, 1 Dec 2026)
+  const signed = await p.evaluate(() => (document.getElementById('lk-live') || {}).textContent || '');
+  const meetDay = await p.evaluate(d => { const x = new Date(d + 'T12:00:00'); return x.toLocaleDateString('en-AU', { weekday: 'long' }) + ' ' + x.toLocaleDateString('en-AU', { day: 'numeric', month: 'long' }); }, ago(4));
+  ok(signed.indexOf('Signed: Kitchen meeting, ' + meetDay + '. Thank you.') >= 0, 'late: the slip names the meeting it signed (' + signed + ')');
   await p.evaluate(() => { location.hash = '#/'; }); await L.settle(p, 600);
   ok(await txt(p, '.wall-mn') === '', 'late: the row goes once signed');
   ok(p.errors.length === 0, 'late: no page errors ' + p.errors.join(' | '));

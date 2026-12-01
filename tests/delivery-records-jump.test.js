@@ -56,7 +56,7 @@ async function open(b, options) {
       await L.waitFor(p, () => /New milk/.test(document.querySelector('.dl-receipts')?.textContent));
       ok(await recordsVisible(p), 'a receipt arriving while reading keeps focus on the heading');
       await p.click('[data-dl="save"]');
-      await L.waitFor(p, () => /Delivery saved/.test(document.querySelector('#dl-save-note')?.textContent));
+      await L.waitFor(p, () => /^Saved: \S.* delivery, \d\d:\d\d\.$/m.test(document.querySelector('#dl-save-note')?.textContent));
       ok(await p.evaluate(() => {
         const rows = Object.values(__fake.dump()).filter(row => row?.supplier === 'Mixed fixture');
         return rows.length === 1 && rows[0].chilled === 0 && rows[0].frozen === -18.5 && rows[0].receivedById === 'ann';
