@@ -2,6 +2,11 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Tap your name on a shared screen, 1 December 2026
+
+The head chef asked to stop typing the PIN over and over on the shared screens. The 10-minute lock stays. A cook who typed their PIN on a shared screen this shift (04:00 to 16:00, 16:00 to 04:00; the admin moves 16:00) taps their name on the lock card and is back in. Chefs always type their PIN. Council: round 1 Build smaller 5 of 5 twice, round 2 A first for six of seven, the mix chosen. [The brief](shift-pin-options/brief.md).
+
+Files: `firestore.rules` (`shiftPass()`, `passDoc()` and the `passes` block inside `sessions`; `shiftAt` in `nightCloseConfigOk()`), `js/prep.js` (`shiftAtOf()`, `shiftWin()`, `shiftList()`, `shiftAdd()`, `shiftAfterPin()`, `shiftTap()`, `shiftOpen()`, `shiftCardHTML()`, `shiftNewWords()`, `shiftChips()`; `lk.prep.shift`), `css/app.css` (`.p-shift*`), `tests/fake/firebase-firestore.js` (the pass rules). Tests: `tests/shift-pass.test.js`, `tests/rules/shift-pass.test.mjs`.
 ## Import portion map, 1 December 2026 (B chosen, built)
 
 The head chef's protein order workbook fills Sales links: Import portion map in Sales links, or `#/suppliers/upload/portion`. The first import goes one order item at a time with every dish that uses it, and offers related dishes from the week's sales; later imports open on what needs attention and show changes with both numbers. Units first: an item with no order unit is refused; an each item bought by the case asks for the count. One revision-checked save of `suppliersales/weekly`, nothing else stored. After a weekly report saves from the same workbook, one quiet line offers its portion map. Council: round 1 Build smaller 4 of 5; round 2 B first with six of seven. [Brief](sales-portion-import-options/brief.md)

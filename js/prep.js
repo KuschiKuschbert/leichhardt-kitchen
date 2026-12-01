@@ -421,6 +421,7 @@
           Promise.resolve().then(settleRevokedWrites);
         }
         S.configState = 'ok'; resume();
+        if (S.shiftNext && S.picking) { var sn = S.shiftNext; setTimeout(function () { if (S.shiftNext === sn && S.picking) shiftGo(sn); }, 0); }
         if (full && kitchenAccess()) { pastCheck(); refreshDraft(); watchItems(); loadSections(); loadLearned(); }
         featSync();
         // the first PIN windows, once the settings are in (does nothing once everyone has one)
@@ -1508,9 +1509,126 @@
       return new Promise(function (ok) { setTimeout(ok, TRY_MS + 1000); }).then(function () { return sessTry(id, h, pinAt); });
     }));
   }
+  /* Tap your name on a shared screen (head chef, 1 Dec 2026, docs/shift-pin-options/brief.md). A shift runs from 04:00
+     to the shift change (config shiftAt, minutes after midnight Queensland, 16:00 when unset) and from there to 04:00.
+     A cook who typed their PIN on this screen in the shift gets a pass (sessions/<device>/passes/<person>, no secret)
+     and comes back after the idle lock by tapping their name. Chefs always type their PIN. lk.prep.shift keeps who typed
+     their PIN here this shift, in the order they did, for the lock screen; it goes out of date at the next shift. */
+  function shiftAtOf(c) { var m = c && c.shiftAt; return typeof m === 'number' && m >= 600 && m <= 1320 && m % 30 === 0 ? m : 960; }
+  function shiftWin(t) {
+    var day = nextUnlock(t) - 86400000, mid = day + (shiftAtOf(S.config) - 240) * 60000;
+    return t >= mid ? { s: mid, e: nextUnlock(t), late: true } : { s: day, e: mid, late: false };
+  }
+  function shiftGet() { try { var v = JSON.parse(lsGet('lk.prep.shift') || 'null'); return v && typeof v.s === 'number' && Array.isArray(v.l) ? v : null; } catch (e) { return null; } }
+  function shiftChef(id) { return !!(S.config && ((S.config.sousIds || []).indexOf(id) >= 0 || S.config.headId === id)); }
+  // the people who typed their PIN here this shift and are still on the list, first PIN first
+  function shiftList() {
+    var v = shiftGet(), w = shiftWin(now()), ids = (S.config && S.config.staffIds) || null;
+    if (!shared() || !v || v.s !== w.s) return [];
+    return v.l.filter(function (x) { return x && typeof x.id === 'string' && (!ids || ids.indexOf(x.id) >= 0) && personName(x.id); });
+  }
+  function shiftAdd(id, pinAt, pass) {
+    var w = shiftWin(now()), v = shiftGet(), l = v && v.s === w.s ? v.l : [], hit = l.filter(function (x) { return x.id === id; })[0];
+    if (hit) { hit.at = pinAt; hit.p = pass; } else l.push({ id: id, at: pinAt, p: pass });
+    lsSet('lk.prep.shift', JSON.stringify({ s: w.s, l: l.slice(-16) }));
+  }
+  function shiftDrop(id) { var v = shiftGet(); if (v) lsSet('lk.prep.shift', JSON.stringify({ s: v.s, l: v.l.filter(function (x) { return x && x.id !== id; }) })); }
+  // a new shift has started since the last PIN here: the PIN screen says why it asks again
+  function shiftNewWords() {
+    var v = shiftGet(), w = shiftWin(now());
+    if (!shared() || !S.privacyLocked || !v || v.s >= w.s) return '';
+    return 'New shift from ' + (w.late ? tmHHMM(shiftAtOf(S.config)) : '04:00') + '. Type your PIN once, then your name is enough until ' + (w.late ? '04:00' : tmHHMM(shiftAtOf(S.config))) + '.';
+  }
+  // after a PIN on a shared screen: remember the name, and for a cook write the pass (the rules want the PIN try from
+  // the last 2 minutes). A pass that could not be written leaves the name on the list; tapping it asks for the PIN.
+  function shiftAfterPin(id) {
+    if (!shared() || !fb || !S.uid || typeof S.sessPinAt !== 'number') return;
+    var at = S.sessPinAt, uid = S.uid, f = fb.fs;
+    if (shiftChef(id) || ((S.config && S.config.fnOnlyIds) || []).indexOf(id) >= 0) { shiftAdd(id, at, false); return; }
+    shiftAdd(id, at, false);
+    // not tracked as unsent work: a pass that has not reached the server only means the PIN next time, so it never
+    // holds Not me, a handover or an update
+    f.setDoc(f.doc.apply(null, [fb.db].concat(base(), ['sessions', uid, 'passes', id])), { by: id, pinAt: at, at: f.serverTimestamp(), exp: shiftWin(now()).e, v: 1 })
+      .then(function () { if (S.uid === uid) shiftAdd(id, at, true); }, function () {});
+  }
+  function shiftCardOn() { return shared() && S.privacyLocked && !S.authed && !S.picking && !S.shiftPin && shiftList().length > 0; }
+  /* A name tap. A chef, or a name with no pass, gets the PIN boxes. Another person first goes through what Not me
+     checks: work waiting to send keeps the screen for its person, and what is typed and not saved asks a second tap
+     and then goes, like a handover. Then the session opens from the pass: one write and its read back, no PIN. */
+  function shiftTap(id) {
+    var entry = shiftList().filter(function (x) { return x.id === id; })[0], prev = S.lockRecorder || S.who;
+    if (!entry || S.shiftBusy) return;
+    var next = { id: id, entry: entry, pin: shiftChef(id) || !entry.p };
+    if (prev && prev !== id) {
+      if (sendFirst()) { if (savedOnly()) { releaseSaved(function () { if (!sendFirst()) shiftTap(id); else { toast(sendFirstMsg()); draw(); } }); return; } toast(sendFirstMsg()); return; }
+      if (window.LK_PREP.unsaved() && !arm('shift-name:' + id)) return;
+      // the handover Not me makes on a lock screen (whoChange()): the last person's drafts, typed lines and open
+      // editors go, then this name goes on once the kitchen settings are read again (shiftGo(), from the config listener)
+      forgetMine(prev); S.picking = true; S.pending = null; leave(); S.signFrom = 'start'; S.shiftNext = next;
+      dropGoogle().then(accessChanged).catch(function () {}); draw(); return;
+    }
+    shiftGo(next);
+  }
+  function shiftGo(next) {
+    S.shiftNext = null; S.picking = false;
+    if (next.pin) { S.shiftPin = next.id; if (S.who !== next.id) pickName(next.id); else draw(); return; }
+    shiftOpen(next.id, next.entry);
+  }
+  function shiftOpen(id, entry) {
+    if (!S.uid || !deviceReady()) { S.shiftPin = id; pickName(id); return; }
+    var f = fb.fs, uid = S.uid, exp = nextUnlock(now()), mode = deviceMode(), epoch = accessEpoch;
+    function current() { return epoch === accessEpoch && uid === S.uid && S.who === id && mode === deviceMode(); }
+    clearPrivateCache(); noteClose('shut'); ksClose();
+    S.who = id; lsSet('lk.prep.who', id); lsSet('lk.prep.tok', ''); S.authed = false; S.tok = ''; S.pf1 = S.pf2 = ''; S.pinMsg = ''; S.shiftBusy = id; draw(); whoSync();
+    // 8 seconds with no answer: the no-signal card, and a late answer is dropped (accessEpoch), never a way in under it
+    var slow = setTimeout(function () { if (S.shiftBusy === id) { accessEpoch++; S.shiftBusy = ''; S.shiftPin = id; S.pinStep = 'error'; S.pinOff = true; draw(); } }, 8000);
+    sessHold(track(f.setDoc(docRef('sessions', uid), { by: id, pinAt: entry.at, exp: exp, at: f.serverTimestamp(), issuedAt: f.serverTimestamp(), mode: mode, v: 2 })).then(function () {
+      return f.getDocFromServer(docRef('sessions', uid));
+    }).then(function (snap) {
+      if (!current()) throw { code: 'cancelled' };
+      var data = snap.exists() && snap.data(); if (!data || data.v !== 2 || !millis(data.issuedAt)) throw { code: 'no-session' };
+      sessKeep(id, exp, entry.at, data.issuedAt, mode);
+    })).then(function () {
+      clearTimeout(slow); if (!current()) return;
+      S.shiftBusy = ''; signedIn(id, ''); bump({ visits: 1, lastSeen: now() });
+      // who the book now writes as, said once on the docket slip: it goes at the first touch, and never moves a line
+      var first = String(personName(id) || '').split(' ')[0];
+      toast('Working as ' + first + '.', { label: 'Not ' + first + '?', fn: function () { whoChange(null); } }, 60000);
+      // on a page the prep root does not draw (Home), the slip is the plain one (plainToast()). It goes after the first
+      // tap has done its own work (a click, then a turn), so the redraw never takes the tapped button from under it
+      var away = function (ev) {
+        document.removeEventListener('click', away, true);
+        if (ev.target && ev.target.closest && ev.target.closest('.p-toast')) return;
+        setTimeout(function () {
+          if (/^Working as /.test(S.toast)) { S.toast = ''; S.toastAct = null; draw(); }
+          if (plainEl && /Working as /.test(plainEl.textContent || '')) plainAway();
+        }, 0);
+      };
+      setTimeout(function () { document.addEventListener('click', away, true); }, 0);
+    }, function (e) {
+      clearTimeout(slow);
+      if (!current() || e && e.code === 'cancelled') { if (S.shiftBusy === id) S.shiftBusy = ''; return; }
+      S.shiftBusy = ''; S.shiftPin = id;
+      if (e && e.code === 'permission-denied') { shiftDrop(id); S.pinStep = 'checking'; pickName(id); S.pinMsg = shiftNewWords() || 'Type your PIN once more this shift.'; draw(); return; }
+      S.pinStep = 'error'; S.pinOff = noSignal(e); draw();
+    });
+  }
+  function shiftCardHTML() {
+    var l = shiftList(), w = shiftWin(now()), waiting = blockedRecorder();
+    return '<section class="p-card p-shift"><h2 class="p-h" id="rtitle" tabindex="-1">Tap your name</h2>' +
+      '<p class="hint">Your name opens the book on this screen until ' + (w.late ? '04:00' : tmHHMM(shiftAtOf(S.config))) + '.</p>' +
+      (waiting ? '<p class="p-err" role="status">' + esc(String(personName(waiting) || '').split(' ')[0]) + '\'s work is kept in this tab. ' + esc(String(personName(waiting) || '').split(' ')[0]) + (shiftChef(waiting) || !l.some(function (x) { return x.id === waiting && x.p; }) ? ' types their PIN' : ' taps their name') + ' to finish it.</p>' : '') +
+      '<div class="p-shift-names">' + l.map(function (x) {
+        var chef = shiftChef(x.id), busy = S.shiftBusy === x.id, k = 'shift-name:' + x.id;
+        return '<button type="button" class="p-shift-name' + armCls(k) + '" data-p="shift-name" data-id="' + esc(x.id) + '"' + (S.shiftBusy ? ' disabled' : '') + '>' +
+          '<span class="p-shift-who">' + esc(personName(x.id)) + '</span>' + (armed(k) ? '<span class="p-shift-tag">' + notSaved() + '. Tap again</span>' : busy ? '<span class="p-shift-tag">' + inkLabel('Opening...', 'chef') + '</span>' : chef ? '<span class="p-shift-tag">Chef · PIN</span>' : '') + '</button>';
+      }).join('') + '</div>' +
+      '<p class="nb-ql p-here">Someone else?</p><div class="btn-row"><button type="button" class="btn" data-p="who-change">Pick your name, then your PIN</button></div></section>';
+  }
   // once a day: a running session moves its end forward (one write, no read); the rules allow it only while it still
   // runs. The end kept in lk.prep.sess is what makes it once a day across reloads.
   function pickName(id) {
+    S.shiftNext = null;   // a name picked by hand wins over a name tap still waiting for the settings
     if (!deviceReady()) { window.LK_DEVICE.request(); return; }
     if (blockedRecorder() && blockedRecorder() !== id) { toast(S.workNotice && !sendingNow() ? 'Your original work is kept. Use Change person to discard it first.' : 'Sign in as the person whose work is waiting first.'); return; }
     if (deviceMode() === 'personal' && deviceOwner() && deviceOwner() !== id) { toast('This personal device belongs to another person. Change or forget it in Settings first.'); return; }
@@ -1541,7 +1659,7 @@
     var backTo = !toHome && S.drinkAsk !== 'first' ? lastNext(id) : '';   // later today: the person's own page (lastNext)
     S.signFrom = '';
     setTimeout(dailyFlush, 3000);   // yesterday's counts, once someone is signed in (W writes as them)
-    S.privacyLocked = false; S.unlocking = false; S.lockHasDraft = false; S.lockIdentity = ''; S.lockRecorder = ''; S.authed = true; S.tok = hash; S.pf1 = S.pf2 = ''; S.pinMsg = ''; S.pinStep = '';
+    S.privacyLocked = false; S.unlocking = false; S.lockHasDraft = false; S.lockIdentity = ''; S.lockRecorder = ''; S.shiftPin = ''; S.shiftBusy = ''; S.authed = true; S.tok = hash; S.pf1 = S.pf2 = ''; S.pinMsg = ''; S.pinStep = '';
     lsSet('lk.prep.tok', ''); lsSet('lk.prep.seen', String(Date.now())); lsSet('lk.prep.day', dayNow()); ssSet('lk.prep.nightgap', ''); lastAct = Date.now(); startIdle();
     hereAdd(id);
     var pend = S.pending; S.pending = null; S.picking = false;
@@ -1676,7 +1794,7 @@
             // device (S.pending, which signedIn() replays), the drinks run card asks instead and the page stays put.
             var ask = S.name === 'prep' && !S.pending;
             S.drinkAsk = ask ? 'first' : 'again'; if (ask) dkEdit();
-            signedIn(id, h); S.tok = h; bump({ visits: 1, lastSeen: now() });
+            shiftAfterPin(id); signedIn(id, h); S.tok = h; bump({ visits: 1, lastSeen: now() });
           }, function (e) {
             if (!current() || e && e.code === 'cancelled') return;
             // the PIN is saved, but this phone could not sign in yet (no Firebase sign-in, or no signal): type it again
@@ -1710,7 +1828,7 @@
         S.who = id; S.tok = h;
         // the try and the session: the rules compare the try with the stored PIN
         var check = sessOpen(id, h, S.pinAt && S.pinAt.id === id ? S.pinAt.at : null);
-        return check.then(function () { clearTimeout(slow); if (!current()) return; lsSet(lockKey(), ''); signedIn(id, h); bump({ visits: 1, lastSeen: now() }); },
+        return check.then(function () { clearTimeout(slow); if (!current()) return; lsSet(lockKey(), ''); shiftAfterPin(id); signedIn(id, h); bump({ visits: 1, lastSeen: now() }); },
           function (e) {
             clearTimeout(slow);
             if (!current() || e && e.code === 'cancelled') return;
@@ -1811,7 +1929,9 @@
     S.lockHasDraft = !!(workLock() && S.lockHasDraft) || draftsForUpdate(true); S.lockIdentity = stableIdentity();
     if (window.LK_PREP_EXPIRY_UI) window.LK_PREP_EXPIRY_UI.reset({ retainDraft: true, identity: S.lockIdentity });
     if (pt && pt.busy) pt.lockRetained = S.lockIdentity;
-    S.lockRecorder = S.who || ''; S.privacyLocked = true; S.lockReason = reason; S.authed = false; S.level = ''; S.grantExp = 0; accessEpoch++; digestMem = null; S.tmrPlan = null;
+    // only the idle lock keeps this person's name on the shift card: a PIN reset, a removal or a handover drops it
+    if (reason !== 'idle' && S.who) shiftDrop(S.who);
+    S.lockRecorder = S.who || ''; S.shiftPin = ''; S.privacyLocked = true; S.lockReason = reason; S.authed = false; S.level = ''; S.grantExp = 0; accessEpoch++; digestMem = null; S.tmrPlan = null;
     prepTickFaults.clear(); stopLive(); clearPrivateCache(); ptClose(true, true); ksClose(); noteClose('shut'); lmClose();
     chefHistoryClear(); fdLast = []; fdClose(true, true); ajClose(true, true);
     if (window.LK_UX) window.LK_UX.close();
@@ -1832,7 +1952,9 @@
       var n = Date.now(); lastAct = n; if (n - last > 5000) { last = n; lsSet('lk.prep.seen', String(n)); }
     }
     ['pointerdown', 'keydown', 'mousemove', 'wheel', 'touchstart'].forEach(function (ev) { document.addEventListener(ev, act, { passive: false, capture: true }); });
-    setInterval(checkUnlock, 15000);
+    // a locked shared screen redraws at the shift change, so the names go and the PIN boxes say why
+    var shiftSeen = 0;
+    setInterval(function () { checkUnlock(); if (S.privacyLocked && shared()) { var w = shiftWin(now()).s; if (shiftSeen && w !== shiftSeen) draw(); shiftSeen = w; } }, 15000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) checkUnlock(); });
     window.addEventListener('lk-clock', checkUnlock);
     lsSet('lk.prep.seen', String(Date.now()));
@@ -1913,6 +2035,7 @@
       shown: FEATS.filter(function (f) { return see[f[0]]; }).map(function (f) { return f[1]; }),
       hidden: FEATS.filter(function (f) { return !see[f[0]]; }).map(function (f) { return f[1]; }),
       close: ownerHere() ? (nightCloseOff() ? 'Off' : nightTime(c) || 'Manual start') : '',
+      shift: ownerHere() ? tmHHMM(shiftAtOf(c)) : '',
       badges: c.showBadges !== false, sound: pingSound(), sousMail: c.sousMail === true,
       fns: ps.filter(function (p) { return (c.fnIds || []).indexOf(p.id) >= 0; }).length,
       orderDays: odNextWords(odSet() || { days: [] }),
@@ -1930,7 +2053,7 @@
      with its one Save (draftOf(), adminSave()), so the canonical capability lists keep their one save path
      (docs/staff-capabilities.md). A closed row draws nothing behind it: the sections' who is on today reads (loadShifts)
      only once that row is open. */
-  var K_ROWS = { night: 'End of dinner service', secs: 'Kitchen sections', shifts: 'Shifts', see: 'Pages staff see', badges: 'Weekly top tickers', fools: 'April Fools' };
+  var K_ROWS = { shift: 'Shift change', night: 'End of dinner service', secs: 'Kitchen sections', shifts: 'Shifts', see: 'Pages staff see', badges: 'Weekly top tickers', fools: 'April Fools' };
   /* April Fools (head chef, 17 Nov 2026; docs/april-fools.md): who gets which joke on the next 1 April, from the same deal
      the phones make (js/fools.js deal(), from the staff list: no reads), and Preview, which opens Home and plays it now
      with that name (js/app.js LK_APP.fools; nothing is kept). js/fools.js loads when this row opens. */
@@ -2226,6 +2349,7 @@
     var held = !S.kOpen && draftPages().some(function (x) { return x !== 'people'; });
     return (held ? saveBlock : '') +
       group('Service times', edit('shifts', 'Roster shift times', k ? list(k.shifts) : '', function () { return shAdminHTML(d); }) +
+        (ownerHere() ? edit('shift', 'Shift change on shared screens', k ? k.shift : '', function () { return shiftChips(d); }) : '') +
         (ownerHere() ? edit('night', 'Start pack down after dinner', k ? k.close : '', function () {
           return '<button type="button" class="mg-sw" role="switch" aria-labelledby="night-switch-label" aria-checked="' + d.nightCloseEnabled + '" data-p="night-toggle" data-k="night-toggle"' + (S.busy ? ' disabled' : '') + '><span class="mg-sw-t"><b id="night-switch-label">Guided pack down</b><small>' + (d.nightCloseEnabled ? 'On' : 'Off') + '</small></span><span class="mg-sw-k" aria-hidden="true"></span></button>' +
             nightTimeChips(d) + '<p class="hint">' +
@@ -2415,7 +2539,12 @@
     notifySent(); setTimeout(function () { lockFollow--; done(); }, 0);
   }
   // Not sent yet on a lock screen names the one person whose PIN finishes sending it (nobody is signed in to sign out)
-  function sendFirstMsg() { var name = workLock() && personName(blockedRecorder()); return name ? 'Not sent yet. ' + name.split(' ')[0] + '\'s PIN finishes sending it. Keep the book open.' : SEND_FIRST; }
+  function sendFirstMsg() {
+    var id = blockedRecorder(), name = workLock() && personName(id), first = name ? name.split(' ')[0] : '';
+    // on the shift card, a cook with a pass taps their name instead of typing the PIN (1 Dec 2026)
+    if (name && shiftCardOn() && !shiftChef(id) && shiftList().some(function (x) { return x.id === id && x.p; })) return 'Not sent yet. ' + first + ' taps their name to finish sending it. Keep the book open.';
+    return name ? 'Not sent yet. ' + first + '\'s PIN finishes sending it. Keep the book open.' : SEND_FIRST;
+  }
   /* Not me, Not you? and Change person (data-p="who-change"). e is null when it runs again after releaseSaved(). */
   function whoChange(e) {
     // something not saved asks a second tap wherever this hands the device over: a person signed in, or the head
@@ -5111,6 +5240,16 @@
       return '<button type="button" class="chip" data-p="night-time" data-k="night-time-' + time + '" data-v="' + time + '" aria-pressed="' + (time === selected) + '"' + (draft.nightCloseEnabled && !S.busy ? '' : ' disabled') + '>' + (time || 'Manual start') + '</button>';
     }).join('') + '</div>';
   }
+  /* The shift change (head chef, 1 Dec 2026, docs/shift-pin-options/brief.md): 04:00 is fixed, this one is chosen. On a
+     shared screen a cook types their PIN once a shift and then taps their name; from this time everyone types it again. */
+  function shiftChips(draft) {
+    var choices = [840, 900, 930, 960, 990, 1020], saved = shiftAtOf(S.config), sel = shiftAtOf(draft);
+    if (choices.indexOf(saved) < 0) choices.push(saved);
+    choices.sort(function (a, b) { return a - b; });
+    return '<span class="label" id="shift-at-label">Night shift starts at (Queensland time)</span><div class="chiprow" role="group" aria-labelledby="shift-at-label">' + choices.map(function (m) {
+      return '<button type="button" class="chip" data-p="shift-at" data-k="shift-at-' + m + '" data-v="' + m + '" aria-pressed="' + (m === sel) + '"' + (S.busy ? ' disabled' : '') + '>' + tmHHMM(m) + '</button>';
+    }).join('') + '</div><p class="hint">On a shared kitchen screen a cook types their PIN once a shift, then taps their name after the 10-minute lock. The day shift starts at 04:00. From this time everyone types their PIN once more. Chefs always type their PIN.</p>';
+  }
   function nightCloseOff() { return !!(S.configFull && S.configState === 'ok' && S.config && S.config.nightCloseEnabled === false); }
   function nightReviewAllowed() { return can('add') && can('tick'); }
   function nightContext() {
@@ -5122,7 +5261,7 @@
     return {section:id || '', sections:sections.map(function (x) { return {id:x.id,name:x.name}; }), shared:station,
       venue:FB.projectId, person:S.who, time:nightTime(S.config)};
   }
-  function draftOf(c) { return { nightCloseEnabled:c.nightCloseEnabled !== false, nightCloseTime:nightTime(c), people: c.people || [], showBadges: c.showBadges !== false, staffSee: staffSee(c), kitSecs: c.kitSecs || [], kitShifts: c.kitShifts || [] }; }
+  function draftOf(c) { return { shiftAt: shiftAtOf(c), nightCloseEnabled:c.nightCloseEnabled !== false, nightCloseTime:nightTime(c), people: c.people || [], showBadges: c.showBadges !== false, staffSee: staffSee(c), kitSecs: c.kitSecs || [], kitShifts: c.kitShifts || [] }; }
   function draftBase() { try { return JSON.parse(S.draftSnap || 'null'); } catch (e) { return null; } }
   function refreshDraft() { if (S.draft && !draftDirty()) { var msg = S.saveMsg; startDraft(); S.saveMsg = msg; } }
   function draftStale() {
@@ -5144,7 +5283,7 @@
       if (!now_) return;
       Object.keys(p).forEach(function (k) { if (JSON.stringify(p[k]) !== JSON.stringify(w[k])) now_[k] = p[k]; });
     });
-    var m = { nightCloseEnabled:d.nightCloseEnabled !== was.nightCloseEnabled ? d.nightCloseEnabled : c.nightCloseEnabled !== false, nightCloseTime:d.nightCloseTime !== was.nightCloseTime ? nightTime(d) : nightTime(c), people: out, showBadges: d.showBadges !== was.showBadges ? d.showBadges : c.showBadges !== false, staffSee: {}, kitSecs: JSON.stringify(d.kitSecs) !== JSON.stringify(was.kitSecs) ? d.kitSecs : (c.kitSecs || []), kitShifts: JSON.stringify(d.kitShifts) !== JSON.stringify(was.kitShifts) ? d.kitShifts : (c.kitShifts || []) }, see = staffSee(c);
+    var m = { shiftAt: d.shiftAt !== was.shiftAt ? shiftAtOf(d) : shiftAtOf(c), nightCloseEnabled:d.nightCloseEnabled !== was.nightCloseEnabled ? d.nightCloseEnabled : c.nightCloseEnabled !== false, nightCloseTime:d.nightCloseTime !== was.nightCloseTime ? nightTime(d) : nightTime(c), people: out, showBadges: d.showBadges !== was.showBadges ? d.showBadges : c.showBadges !== false, staffSee: {}, kitSecs: JSON.stringify(d.kitSecs) !== JSON.stringify(was.kitSecs) ? d.kitSecs : (c.kitSecs || []), kitShifts: JSON.stringify(d.kitShifts) !== JSON.stringify(was.kitShifts) ? d.kitShifts : (c.kitShifts || []) }, see = staffSee(c);
     FEATS.forEach(function (f) { var k = f[0]; m.staffSee[k] = (d.staffSee || {})[k] !== (was.staffSee || {})[k] ? d.staffSee[k] : see[k]; });
     return m;
   }
@@ -5246,6 +5385,8 @@
       clean.nightCloseTime = cfg.nightCloseTime !== undefined ? nightTime(cfg) : nightTime(S.config);
     }
     if (S.config && S.config.orderDay !== undefined) clean.orderDay = S.config.orderDay;
+    // the shift change for shared screens (1 Dec 2026): kept as stored on every other save, so a People save never drops it
+    if (cfg.shiftAt !== undefined || (S.config && S.config.shiftAt !== undefined)) clean.shiftAt = shiftAtOf(cfg.shiftAt !== undefined ? cfg : S.config);
     /* a sous chef may only change the people list and who may set a PIN, so only those are sent (merged): the rules refuse any other field */
     return sdk().then(function () { if (S.user && S.level === 'owner') {
       platformKeep(clean);
@@ -6617,13 +6758,14 @@
   }
   function ownPinHTML() {
     var p = who(), step = S.pinStep;
+    if (shiftCardOn()) return shiftCardHTML();
     if (!p) return whoHTML();
     if (step === 'error') return '<section class="p-card"><h2 class="p-h" id="rtitle" tabindex="-1">' + esc(p.name) + '</h2>' + (S.pinOff ? '<p class="p-err" role="status">No signal. You can sign in once the phone is back online.</p>' : '<p class="p-err" role="status">Could not check your PIN.</p>') + '<div class="btn-row"><button type="button" class="btn dark" data-p="who" data-id="' + esc(p.id) + '">Try again</button><button type="button" class="btn' + armCls('who-change') + '" data-p="who-change">' + (armed('who-change') ? 'Discard work and change person' : 'Not me') + '</button></div></section>';
     var setting = step === 'set', checking = step !== 'set' && step !== 'enter';
     // while the book checks whether this person has a PIN yet, the box is already there: it takes the keyboard inside
     // the tap on the name (an iPhone opens the keyboard only inside a tap), and a PIN typed early is sent once it knows
     return '<form class="p-card" data-p-form="pin"><h2 class="p-h" id="rtitle" tabindex="-1">' + (setting ? 'Hi ' + esc(p.name) + ', choose your PIN' : esc(p.name) + ', enter your PIN') + '</h2>' + workNoticeHTML(false) +
-      '<p class="hint"' + (checking ? ' role="status"' : '') + '>' + (setting ? 'Pick 4 digits you will remember. ' + (shared() ? 'This device locks after 10 minutes away and at 04:00.' : 'Enter it again after 04:00 each day.') : checking ? inkLabel('One moment...', 'chef') : 'Your own 4-digit PIN. It unlocks this device until 04:00.') + '</p>' +
+      '<p class="hint"' + (checking ? ' role="status"' : '') + '>' + (setting ? 'Pick 4 digits you will remember. ' + (shared() ? 'This device locks after 10 minutes away and at 04:00.' : 'Enter it again after 04:00 each day.') : checking ? inkLabel('One moment...', 'chef') : shiftNewWords() || (shared() && shiftChef(p.id) && S.privacyLocked ? 'Chefs type their PIN every time.' : 'Your own 4-digit PIN. It unlocks this device until 04:00.')) + '</p>' +
       (S.privacyLocked && blockedRecorder() ? '<p class="p-err" role="status">Your work is kept in this tab. Enter the same person\'s PIN to finish. Keep the book open.</p>' : '') +
       '<div class="field"><label class="label" for="pf1">' + (setting ? 'New PIN' : 'PIN') + '</label>' + pinField('pf1', 'pf1', S.pf1, true) + '</div>' +
       (setting ? '<div class="field"><label class="label" for="pf2">Type it again</label>' + pinField('pf2', 'pf2', S.pf2, true) + '</div>' : '') +
@@ -8856,7 +8998,7 @@
   ['change', 'input'].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.target && e.target.getAttribute && e.target.getAttribute('data-a')) setTimeout(saveBarRefresh, 0); }, true); });
   /* The team list (Team, People) and Kitchen's sections, pages staff see and top tickers rows share one draft and one Save
      (5 Nov 2026, admin pages step 6), so the Save bar names where the unsaved changes are when one is not what is open. */
-  var DRAFT_PARTS = [['night','nightCloseTime','End of dinner service','nightCloseEnabled'], ['people', 'people', 'People'], ['secs', 'kitSecs', 'Kitchen sections'], ['shifts', 'kitShifts', 'Shifts'], ['see', 'staffSee', 'Pages staff see'], ['badges', 'showBadges', 'Weekly top tickers']];
+  var DRAFT_PARTS = [['shift', 'shiftAt', 'Shift change'], ['night','nightCloseTime','End of dinner service','nightCloseEnabled'], ['people', 'people', 'People'], ['secs', 'kitSecs', 'Kitchen sections'], ['shifts', 'kitShifts', 'Shifts'], ['see', 'staffSee', 'Pages staff see'], ['badges', 'showBadges', 'Weekly top tickers']];
   function draftPages() {
     var old = draftBase(); if (!S.draft || !old) return [];
     return DRAFT_PARTS.filter(function (g) { return JSON.stringify(S.draft[g[1]]) !== JSON.stringify(old[g[1]]) || (g[3] && S.draft[g[3]] !== old[g[3]]); }).map(function (g) { return g[0]; });
@@ -16776,7 +16918,8 @@ if (list.length) sg('oreg', 's');
     if (a === 'o-done-toggle') { e.preventDefault(); S.oDoneOpen = !S.oDoneOpen; draw(); return; }
     if (a === 'osugg') { var st = (S.osugg || [])[i]; if (st) { sg('otype', 't'); S.otext = st; if (!S.oqty.trim()) S.oqty = (ordQtyList(st)[0] || {}).q || ''; draw(); var oe = S.root.querySelector('[data-k="o-text"]'); if (oe) { oe.focus(); try { oe.setSelectionRange(oe.value.length, oe.value.length); } catch (x) {} } } return; }
     if (a === 'who') { pickName(id); return; }
-    if (a === 'who-change') { whoChange(e); return; }
+    if (a === 'who-change') { S.shiftPin = ''; S.shiftNext = null; whoChange(e); return; }
+    if (a === 'shift-name') { shiftTap(id); return; }
     if (a === 'guest-who') { guestAsk(null); return; }
     if (a === 'who-back') { S.picking = false; S.pending = null; leave(); return; }
     if (a === 'day') { S.date = shift(S.date, +el.getAttribute('data-d')); S.tab = ''; watchItems(); draw(); return; }
@@ -16947,6 +17090,7 @@ if (list.length) sg('oreg', 's');
     if (a === 'a-reset-pin') { resetPin(id); return; }
     // a Kitchen Overview row opens the page that changes its setting, in whichever room it lives
     if (a === 'night-toggle' && ownerHere() && S.draft && !S.busy) { S.draft.nightCloseEnabled = !S.draft.nightCloseEnabled; draw(); return; }
+    if (a === 'shift-at' && ownerHere() && S.draft && !S.busy) { S.draft.shiftAt = shiftAtOf({ shiftAt: +el.getAttribute('data-v') }); draw(); return; }
     if (a === 'night-time' && ownerHere() && S.draft && S.draft.nightCloseEnabled && !S.busy) {
       S.draft.nightCloseTime = el.getAttribute('data-v');
       draw(); return;
