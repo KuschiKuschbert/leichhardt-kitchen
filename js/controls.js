@@ -40,7 +40,35 @@
   // Drag only existing headings and grips. The body keeps native scrolling and fields keep their own gestures.
   // Dismiss through Cancel/backdrop so drafts, unread pings, pending saves and overlay history keep their rules.
   var swipePanels = new WeakMap(), swipeDrag = null, swipeClickUntil = 0;
+  /* A sheet enters once (1 Dec 2026). A page that redraws itself (an Add, a slip's timer) puts a new copy of an open
+     sheet in place of the old one; the copy is the same sheet, so it keeps still instead of fading in from nothing
+     again. A panel's own classes and its heading name it. When a new one is set up, the last panel of that name is
+     looked at: off the page just now (in this redraw, before the removal is even reported, or under 300 ms ago) means a
+     redraw, not a new open. A different popup opened as one closes has its own heading, so it always enters (the
+     council: two popups back to back must each be seen to arrive). */
+  var swipeLive = Object.create(null), swipeIn = Object.create(null);
+  function swipeName(panel) {
+    if (panel._uxName) return panel._uxName;
+    var head = panel.querySelector('h1, h2, h3, .ux-modal-title, .ux-picker-head, .nt-head');
+    return (panel._uxName = slice(panel.classList).filter(function (c) { return !/^ux-|^is-/.test(c); }).sort().join(' ') + '|' + (head ? head.textContent.replace(/\s+/g, ' ').trim().slice(0, 80) : ''));
+  }
+  function swipeLeft(n) {
+    if (n.nodeType !== 1) return;
+    (n.matches('.ux-swipe') ? [n] : slice(n.querySelectorAll('.ux-swipe'))).forEach(function (p) { if (!p._uxOut) p._uxOut = performance.now(); });
+  }
   function SwipeDismiss(panel) {
+    // once per panel: every pass over the page calls this again for sheets already on it
+    if (!panel._uxIn) {
+      panel._uxIn = true;
+      var name = swipeName(panel), t = performance.now(), last = swipeLive[name];
+      swipeLive[name] = panel;
+      if (last && last !== panel && !last.isConnected && (!last._uxOut || t - last._uxOut < 300)) {
+        // still entering (opening draws twice): carry the entrance on from where it was; entered already: keep still
+        var since = t - (swipeIn[name] || 0);
+        if (since < 180) panel.style.animationDelay = '-' + Math.round(since) + 'ms';
+        else panel.classList.add('ux-modal-still');
+      } else swipeIn[name] = t;
+    }
     var dialog = panel.matches('dialog.ux-picker, dialog.kb-occasion-panel, dialog.px-sheet'), backdrop = panel.previousElementSibling;
     var viewer = panel.matches('.gz-wrap');
     if (!dialog && !viewer && (!backdrop || !backdrop.matches('.sheet-bg, .nt-bg, .wm-bg, .fn-pop-bg, .mlp-bg'))) return;
@@ -707,7 +735,7 @@
   new MutationObserver(function (records) {
     var added = false;
     records.forEach(function (r) {
-      if (r.type === 'childList') slice(r.removedNodes).forEach(function (n) { if (n._uxShade) n._uxShade.remove(); });
+      if (r.type === 'childList') slice(r.removedNodes).forEach(function (n) { if (n._uxShade) n._uxShade.remove(); swipeLeft(n); });
       if (r.type === 'childList' && slice(r.addedNodes).some(function (n) { return n.nodeType === 1 && !n.classList.contains('ux-picker-trigger') && (n.matches('dialog.ux-picker, .ux-picker-head, .ux-picker-head h2, .ux-picker-grip') || !n.closest('.ux-picker, .ux-choice-measure')); })) added = true;
       if (r.type === 'attributes') {
         var source = r.target._uxUpdate ? r.target : r.target.closest('.ux-choice-source'); if (source && source._uxUpdate) source._uxUpdate();

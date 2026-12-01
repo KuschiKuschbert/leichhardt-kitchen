@@ -559,7 +559,29 @@
   function justMark(id) {
     if (!id) return;
     var e = justAt[id] = { at: clock(now()), until: Date.now() + JUST_LIFE };
+    rowFlash(id);
     setTimeout(function () { if (justAt[id] === e) { delete justAt[id]; draw(); } }, JUST_LIFE + 50);
+  }
+  /* A new line flashes once (1 Dec 2026): on Prep, Orders, Wastage or Transfers, with the jump-to-line flash (nbflash).
+     Not a tick: that showed before the server answered, in orange on a done line (the council cut it). The page redraws
+     whole, so a row drawn again within the 1.6 s carries on from where it was (a negative delay) instead of starting
+     over; nothing scrolls. A line added while its sheet is open flashes again when the sheet closes, where the cook can
+     see it. Memory only. */
+  var FLASH_LIFE = 1600, flashAt = {};
+  function rowFlash(id) {
+    if (!id) return;
+    var at = flashAt[id] = Date.now();
+    // its time is up: the row loses the flash without a redraw (reduced motion shows it as an outline, which would stay)
+    setTimeout(function () {
+      if (flashAt[id] !== at) return;
+      delete flashAt[id];
+      if (S.root) Array.prototype.forEach.call(S.root.querySelectorAll('.nb-row.is-flash'), function (r) { if ((r.getAttribute('data-ln') || '').split('/').pop() === id) { r.classList.remove('is-flash'); r.style.removeProperty('animation-delay'); } });
+    }, FLASH_LIFE + 50);
+  }
+  function flashCls(id) {
+    var t = flashAt[id] ? Date.now() - flashAt[id] : FLASH_LIFE;
+    if (t >= FLASH_LIFE) { delete flashAt[id]; return ''; }
+    return ' is-flash" style="animation-delay:-' + Math.max(0, Math.round(t)) + 'ms';
   }
   function justStamp(id) { var e = justAt[id]; return e && e.until > Date.now() ? ' <span class="lk-stamp is-new">New ' + esc(e.at) + '</span>' : ''; }
   /* Step 2b (5 Nov 2026, the mix the head chef chose): an open add sheet keeps a receipt of what it added, "Added just
@@ -604,6 +626,7 @@
   }
   // the sheet closed: its last add goes on the slip, with Undo while it may still be taken back
   function justClosed(pg) {
+    justList.forEach(function (x) { if (x.pg === pg && x.t >= justOpenAt && !x.undone) rowFlash(x.id); });
     var e = justList.filter(function (x) { return x.pg === pg && x.t >= justOpenAt && !x.undone; }).pop();
     if (!e) return;
     if (justUndoOk(e)) toast(e.msg, justAct(e), Math.min(9000, JUST_UNDO - (Date.now() - e.t)));
@@ -6823,7 +6846,7 @@
     // a ticked line of today keeps On it's room as an empty slot, so on a phone, where the buttons sit beside the words
     // (redesign step 1, 8 Nov 2026), a tick does not widen the words and change the row's height under the finger
     if (!onBtn && tickOk && !readonly && x.done && date === dayNow()) onBtn = '<span class="nb-onslot" aria-hidden="true"></span>';
-    return '<li id="nbr-' + esc(x.id) + '" class="nb-row' + (on ? (onOther ? ' is-on-other' : ' is-on') : '') + (x.done ? ' is-done' : '') + (rolledN(x) && !x.done ? ' is-rolled' : '') + (x.urgent && !x.done ? ' is-urgent' : '') + (x.deleted ? ' is-removed' : '') + (planned(x) ? ' pa-row' : '') + '" data-ln="' + esc(date + '/' + x.id) + '">' +
+    return '<li id="nbr-' + esc(x.id) + '" class="nb-row' + (on ? (onOther ? ' is-on-other' : ' is-on') : '') + (x.done ? ' is-done' : '') + (rolledN(x) && !x.done ? ' is-rolled' : '') + (x.urgent && !x.done ? ' is-urgent' : '') + (x.deleted ? ' is-removed' : '') + (planned(x) ? ' pa-row' : '') + flashCls(x.id) + '" data-ln="' + esc(date + '/' + x.id) + '">' +
       (planRow ? '<span class="nb-box pa-cal" aria-hidden="true">' + AI_CAL + '</span>' :
       '<button type="button" class="nb-box" data-p="tick" data-id="' + esc(x.id) + '" data-d="' + esc(date) + '" aria-pressed="' + !!x.done + '" aria-label="' + esc(boxSay) + '"' + (tickStatusId ? ' aria-describedby="' + tickStatusId + '"' : '') +
       (tickFault === 'retrying' ? ' aria-busy="true" aria-disabled="true"' : '') + (tickOk ? '' : ' disabled') + '>' + (x.done ? TICK : on ? '<span class="nb-on-i" aria-hidden="true">' + esc(on.name.trim().charAt(0).toUpperCase()) + '</span>' : BOX) + '</button>') +
@@ -10857,7 +10880,7 @@
     // an ordered line keeps the ⋯'s room with nothing in it, so ticking Ordered moves no row
     var held = '<span class="nb-more nb-more-held' + (keep ? ' nb-more-fix' : '') + '" aria-hidden="true"></span>';
     var by = x._fnOff ? '<b class="nb-offw">' + esc('Not needed: ' + x._fnOff.name + ' all sent ' + clock(x._fnOff.at)) + '</b>' : x.ordered && x.orderedBy ? 'Ordered by ' + esc(x.orderedBy) + (x.orderedAt ? ' ' + clock(x.orderedAt) : '') : (x.rolled ? (x.origBy ? 'from ' + esc(x.origBy) : '') : x.addedBy ? esc(x.addedBy) + (canBrowse() && x.addedAt ? ' ' + clock(x.addedAt) : '') : '');
-    return '<li class="nb-row' + (x.ordered ? ' is-done' : '') + (x.deleted ? ' is-removed' : '') + '" data-ln="' + esc(x.date + '/' + x.id) + '">' +
+    return '<li class="nb-row' + (x.ordered ? ' is-done' : '') + (x.deleted ? ' is-removed' : '') + flashCls(x.id) + '" data-ln="' + esc(x.date + '/' + x.id) + '">' +
       '<button type="button" class="nb-box" data-p="otick" data-id="' + esc(x.id) + '" data-d="' + esc(x.date) + '" aria-pressed="' + !!x.ordered + '" aria-label="' + esc('Ordered: ' + x.text) + '"' + (canTick ? '' : ' disabled') + '>' + (x.ordered ? TICK : BOX) + '</button>' +
       // a tap on the words ticks too, as on Prep since 5 Nov 2026 (head chef, 20 Nov 2026, the consistency sweep, step 3):
       // the same rights as the box (canTick), and onClick() leaves the Used in links and What it needs to their own taps
@@ -11427,7 +11450,7 @@ if (list.length) sg('oreg', 's');
        the right. The reason key is one of the five before it names a class; anything else gets no colour. */
     var rk = REASONS.some(function (r) { return r[0] === x.reason; }) ? x.reason : '';
     var rs = '<span class="w-rs' + (rk ? ' w-' + rk : '') + '">' + (rk ? '<span class="w-dot w-c-' + rk + '" aria-hidden="true"></span>' : '') + esc(reasonName(x.reason)) + '</span>';
-    return '<li class="nb-row w-row' + (x.deleted ? ' is-removed' : '') + '" data-ln="' + esc(x.date + '/' + x.id) + '"><span class="w-time">' + (x.addedAt ? clock(x.addedAt) : '') + '</span>' +
+    return '<li class="nb-row w-row' + (x.deleted ? ' is-removed' : '') + flashCls(x.id) + '" data-ln="' + esc(x.date + '/' + x.id) + '"><span class="w-time">' + (x.addedAt ? clock(x.addedAt) : '') + '</span>' +
       '<span class="nb-main"><span class="nb-t"><strong>' + esc(x.text) + '</strong> <span class="w-amt">' + esc(num(+x.amount || 0) + ' ' + x.unit) + '</span>' + unsentMark(x) + justStamp(x.id) +
       (x.action ? '<span class="w-act">' + esc(x.action) + '</span>' : '') + '</span>' + metaHTML([lineSec(x) ? esc(lineSec(x)) : ''], esc(x.addedBy || '')).replace('<span class="nb-meta">', '<span class="nb-meta">' + rs + ' ') + '</span>' + wAgainHTML(x) +
       (del ? '<button type="button" class="p-x lk-del" data-p="wdel" data-id="' + esc(x.id) + '" data-d="' + esc(x.date) + '" aria-label="' + esc('Remove ' + x.text) + '">Remove</button>' : '') +
@@ -11936,7 +11959,7 @@ if (list.length) sg('oreg', 's');
     var ret = x.returned ? '<span class="w-act">Returned ' + esc(x.returnedBy || '') + (x.returnedAt ? ' · ' + esc(longDate(T.day(x.returnedAt))) + ' ' + clock(x.returnedAt) : '') + '</span>' : '';
     var tick = xReturnBtn(x);
     // the return tick on the left, where every other list ticks (3 Nov 2026); Not returned stays on the right
-    return '<li class="nb-row tr-row' + (x.deleted ? ' is-removed' : '') + '" data-ln="' + esc(x.date + '/' + x.id) + '">' + (open ? tick : '') + '<span class="w-time">' + (x.addedAt ? clock(x.addedAt) : '') + '</span>' +
+    return '<li class="nb-row tr-row' + (x.deleted ? ' is-removed' : '') + flashCls(x.id) + '" data-ln="' + esc(x.date + '/' + x.id) + '">' + (open ? tick : '') + '<span class="w-time">' + (x.addedAt ? clock(x.addedAt) : '') + '</span>' +
       '<span class="nb-main"><span class="nb-t"><span class="tr-way tr-way-' + (out ? 'out' : 'in') + '">' + (out ? 'Out' : 'In') + '</span> <strong>' + esc(x.text) + '</strong> <span class="w-amt">' + esc(num(+x.amount || 0) + ' ' + x.unit) + '</span>' + (open ? xAge(x) : '') + unsentMark(x) + justStamp(x.id) +
       (x.note ? '<span class="w-act">' + esc(x.note) + '</span>' : '') + ret + '</span>' + metaHTML([esc(xWho(x))], esc(x.addedBy || ''), '', 'logged by ') + '</span>' + (open ? '' : tick) + xBtn(x) +
       (wxFixOk('x', x) || wAll() && x.id ? moreBtn(x, wxFixOk('x', x)) : '') + '</li>';
@@ -11974,7 +11997,7 @@ if (list.length) sg('oreg', 's');
     var words = returning && returning.undo ? 'Undo pending' : 'Return pending';
     var label = returning ? words + ' for ' + x.text : 'Mark ' + x.text + ' returned, all of it';
     var ret = !x.deleted && !x.returned && (can('tick') || wAll()) ? '<button type="button" class="btn tr-ret" data-p="tr-return" data-id="' + esc(x.id) + '" data-d="' + esc(x.date) + '" aria-label="' + esc(label) + '"' + (returning ? ' disabled aria-busy="true"' : '') + '>' + (returning ? words : TR_TICK + 'Mark returned') + '</button>' : '';
-    return '<li class="nb-row tr-row tr-item' + (x.deleted ? ' is-removed' : '') + '" data-ln="' + esc(x.date + '/' + x.id) + '"><span class="nb-main"><span class="nb-t"><strong>' + esc(x.text) + '</strong> <span class="w-amt">' + esc(num(+x.amount || 0) + ' ' + x.unit) + '</span>' + (returning ? '' : unsentMark(x)) + justStamp(x.id) +
+    return '<li class="nb-row tr-row tr-item' + (x.deleted ? ' is-removed' : '') + flashCls(x.id) + '" data-ln="' + esc(x.date + '/' + x.id) + '"><span class="nb-main"><span class="nb-t"><strong>' + esc(x.text) + '</strong> <span class="w-amt">' + esc(num(+x.amount || 0) + ' ' + x.unit) + '</span>' + (returning ? '' : unsentMark(x)) + justStamp(x.id) +
       (x.note ? '<span class="w-act">' + esc(x.note) + '</span>' : '') + '</span></span>' + ret + xBtn(x) +
       (wxFixOk('x', x) || wAll() && x.id ? moreBtn(x, wxFixOk('x', x), !!returning) : '') + '</li>';
   }

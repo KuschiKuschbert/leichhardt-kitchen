@@ -59,8 +59,10 @@ const CLASSES = [
   'nc-step', 'nc-next', 'nc-finish', 'nc-read', 'nc-more', 'nc-books', 'nc-lines', 'nc-done', 'cln-close', 'is-refused',
   // Night close friction (1 Dec 2026): on a shared screen, who ticks go to, with Someone else
   'cln-who',
-  // Night close motion (1 Dec 2026): the five steps as a bar, a Done step's tick, a new step's work rising in
+  // Night close motion (1 Dec 2026): a Done step's tick and underline, a new step's work rising in
   'nc-tick', 'nc-in',
+  // Felt taps (1 Dec 2026): a sheet's redrawn copy keeps still, a Cleaning tick confirmed, a recipe tick drawn
+  'ux-modal-still', 'is-saved-now', 'is-just',
   'dr-notebook', 'dr-book', 'dr-bookhead', 'dr-usual', 'dr-work', 'dr-spine', 'dr-people',
   'is-leaving', 'nb-offw', 'nb-fnoff', 'fn-next-off', 'nb-forfn', 'nb-tick-status', 'p-toast-chip',
   'fn-ahead', 'fn-ahead-b', 'fn-ahead-l', 'fn-ahead-t', 'fn-ahead-n', 'fn-ahead-p', 'fn-ahead-more', 'fn-ahead-hide', 'is-ahead',
