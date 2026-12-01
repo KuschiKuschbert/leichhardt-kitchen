@@ -240,3 +240,7 @@ fit on the first screen while the existing order cut-off reminder remains visibl
 | ![Supplier review before the compact return](images/back-before-phone.png) | ![Supplier review with the compact header arrow](images/back-after-phone.png) |
 
 The Chef's Desk visual follow-up, selected 1 November 2026, moves page choices and heading jumps beside the current chapter instead of nesting them inside the chapter rail. Long reports retain the On this page controls and close-first phone sheet. Jumps account for the phone section picker and update strip; the desktop rail stays beside the page. A chapter change starts at its title. Focused tasks hide the phone chapter picker and page choices, while contextual task Back still restores its queue position.
+
+## A tab tap settles too, 1 December 2026
+
+Head chef, after the flatness audit (`docs/action-feedback.md`, Felt taps). A tap on a main tab in the tab bar or the top pills settles the new page in from the side it comes from, 16 px over 180 ms, with the swipe's own `pageSwipeSettle()`: the tab bar, the top bar and the fixed Add dock stay put, and the page is usable at once. Back and Forward, Home and anything outside the main tabs stay still, as does reduced motion. The quick check: no tap, line, read or pop-up added; nothing moves under a finger, since the finger is on the tab bar. `tests/swipe-pages.test.js` checks the side, the bar staying put, Back and reduced motion.

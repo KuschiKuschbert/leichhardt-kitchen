@@ -443,6 +443,17 @@
     }
   }, true);
   window.addEventListener('hashchange', function () { pageSwipeReset(false); pageSwipeClearMotion(); });
+  /* A tap on a main tab settles the page in from the side it comes from, as a swipe does, but shorter (16 px, 180 ms;
+     head chef, 1 Dec 2026, the flatness audit). The tab bar stays put; reduced motion and Back or Forward stay still,
+     since only a tab tap sets the arrival. Nothing waits for it: the page is usable at once. */
+  document.addEventListener('click', function (e) {
+    var link = !e.defaultPrevented && e.target.closest && e.target.closest('.tabbar a[href], .pnav a[href]');
+    if (!link || e.button || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    var to = link.getAttribute('href'), tabs = navList();
+    var from = tabs.findIndex(function (t) { return t[2] === location.hash; }), at = tabs.findIndex(function (t) { return t[2] === to; });
+    if (from < 0 || at < 0 || from === at) return;
+    pageSwipeArrival = { hash: to, direction: at > from ? 1 : -1, px: 16 };
+  });
   window.addEventListener('blur', function () { pageSwipeReset(false); pageSwipeClearMotion(); pageSwipeArrival = null; });
   window.addEventListener('resize', function () { pageSwipeReset(false); pageSwipeClearMotion(); });
   document.addEventListener('visibilitychange', function () { pageSwipeReset(false); pageSwipeClearMotion(); pageSwipeArrival = null; });
@@ -2282,7 +2293,7 @@
     app.innerHTML = html;
     if (pageSwipeArrival) {
       var arrival = pageSwipeArrival; pageSwipeArrival = null;
-      if (arrival.hash === location.hash) pageSwipeSettle(app.querySelector('.page'), arrival.direction * 36);
+      if (arrival.hash === location.hash) pageSwipeSettle(app.querySelector('.page'), arrival.direction * (arrival.px || 36));
     }
     paintCooling();
     if (homeRest) restDraw();
