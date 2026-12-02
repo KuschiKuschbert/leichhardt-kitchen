@@ -8,7 +8,13 @@ Dated entries come first. At the start of a month, move the month before last in
 
 A recipe folded into `js/data.js` was still marked Book file changed on the recipe list, so the head chef had to tap Go back to the book file's copy on each one. Now the list marks a recipe only when the head chef's copy still differs from the newer file (`LK_RX.sameAsFile()` in `js/overlay.js`, the fold's own rule for book drawings).
 
-Files: `js/overlay.js`, `js/manage.js`, `docs/prep-book.md`, `docs/session-map.md`. Tests: `tests/fold-flag.test.js` (new, 12 checks, a real fold included), `tests/manage.test.js` (Needs a look counts only the recipe that differs).
+Files: `js/overlay.js`, `js/manage.js`, `docs/prep-book.md`, `docs/recipe-fold.md`, `scripts/recipe-fold-pr.sh` (the fold's pull request text), `docs/session-map.md`. Tests: `tests/fold-flag.test.js` (new, 12 checks, a real fold included), `tests/manage.test.js` (Needs a look counts only the recipe that differs).
+
+## Fold recipes each night, 3 December 2026
+
+Folding the head chef's recipe changes back into `js/data.js` was done by hand and last done on 29 Oct 2026. The Fold recipes workflow now does it at 04:40 from last night's backup (no reads) and keeps one draft pull request up to date for the owner to check ([note](recipe-fold.md)).
+
+Files: `.github/workflows/recipe-fold.yml` (new), `scripts/recipe-fold-pr.sh` (new), `docs/recipe-fold.md` (new), `CLAUDE.md`, `README.md`, `docs/open-work.md`, `docs/prep-book.md`, `docs/session-map.md`. Tests: `tests/recipe-fold-pr.test.js` (new, 20 checks), `tests/venues.test.js` (covers the new job).
 
 ## Admin charts and rooms study, 3 December 2026
 
@@ -776,4 +782,5 @@ Section prep standards, chosen 8 November 2026: `docs/prep-standards.md` records
 | `js/tutorials.js`, `scripts/tutorials/catalogue.mjs`, `scripts/tutorials/order.mjs` | The tutorial videos as guides for Guides: made by `catalogue.mjs` from the storyboards (never by hand), loaded only when Guides opens; `order.mjs` holds the viewing order and the chefs-only list. Tests: `tests/guide-videos.test.js`. `docs/tutorial-videos.md` (In the book) |
 | `guides/videos/`, `scripts/tutorials/previews.mjs` | The moving previews of the tutorial videos (a card loop and a page loop, each with a still), made from the filmed app recordings; played only under a mouse (touch screens keep the stills), with `?v=` so the saved copy never keeps them. Tests: `tests/guide-videos.test.js`. `docs/tutorial-videos.md` (In the book) |
 | `scripts/fold-recipes.mjs` | Folds the head chef's recipe changes from a Backup file into `js/data.js`: run it without `--write` first. Never commit the Backup file. `tests/fold-recipes.test.js` |
+| `.github/workflows/recipe-fold.yml`, `scripts/recipe-fold-pr.sh` | Fold recipes: each night at 04:40 the fold runs on last night's backup and one draft pull request (`feat/recipe-fold`) is opened or refreshed. `docs/recipe-fold.md`, `tests/recipe-fold-pr.test.js` |
 
