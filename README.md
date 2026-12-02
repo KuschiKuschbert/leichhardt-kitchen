@@ -26,7 +26,7 @@ Each line names a part of the book and the note that holds its detail. The text 
 - **Admin and chef panels** (`#/admin`, `#/chef`): Venue, Kitchen, People, Reports, Records and the Inbox. [Venue settings](docs/venue-settings-dependencies.md), [analysis and Records](docs/admin-intelligence.md), [the chef panel](docs/chef-panel-options/brief.md).
 - **Sign-in, Settings and updates**: device choice, the daily PIN unlock, tap your name on a shared screen (PIN once a shift, chefs always), the installed app and when new versions reach the phones. [Device sessions](docs/device-sessions.md), [who can read or write what](docs/private-kitchen-access.md), [site publishing](docs/site-publishing.md).
 - **More than one venue**: each kitchen its own project, address and book. [Venues](docs/venues.md).
-- **Celebrations**: seasonal looks and April Fools. [Seasonal celebrations](docs/seasonal-celebrations.md), [April Fools](docs/april-fools.md).
+- **Celebrations**: seasonal looks, April Fools and Your season (each cook's year in the kitchen, 25 December to 7 January). [Seasonal celebrations](docs/seasonal-celebrations.md), [April Fools](docs/april-fools.md), [Your season](docs/staff-recap-options/brief.md).
 
 ## Adding or changing a recipe
 

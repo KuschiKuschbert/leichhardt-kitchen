@@ -262,6 +262,15 @@ function colRefused(ref, list) {
   if (c === 'screens') return true;
   if (rawOwner(ref) && !list && c === 'config' && ['main', 'admins'].includes(rel[1])) return false;
   if (isAdmin(ref)) return false;
+  // Your season (2 Dec 2026, docs/staff-recap-options/brief.md), like the rules: recap/<season>_<me> by its person and
+  // recap/<season>_kitchen by any kitchen reader, until its until; never listed. A missing record of your own reads as missing.
+  if (c === 'recap') {
+    const me = kitchenReader(ref), id = rel[1] || '';
+    if (list || rel.length !== 2 || !me) return true;
+    if (!(/^[0-9]{4}_kitchen$/.test(id) || id === id.split('_')[0] + '_' + me)) return true;
+    const d = store[k];
+    return d !== undefined && !(stampMillis(d.until) > requestNow());
+  }
   // only the head chef's Google account: PIN fingerprints, the usage counts, the minutes' earlier versions, and the
   // lists of who has a PIN and of every mail's status (one record by id is for the kitchen)
   if (c === 'staffpins' || c === 'daily' || c === 'proofHistory' || c === 'dashwatch' || (c === 'minutes' && rel[2] === 'hist')) return true;

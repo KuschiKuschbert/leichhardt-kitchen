@@ -3,6 +3,12 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## Your season on the phones, 2 December 2026
+
+From 25 December to 7 January a quiet paper offer at the top of Home, Your season is ready, opens a full-screen story of the person's own recap and the kitchen's, in the chosen still textures, with particles that respect reduced motion and Still and wait for the New Year show. Skip counts as seen (seenAt on their private record): the offer goes on that device at once and on their other devices from the next kitchen day. The chef hat menu keeps Your season until 7 May. One read of the person's own record per device per kitchen day from 25 December to 7 May, one of the kitchen's when the story opens. The device keeps only whether a record exists and whether it was seen, never the numbers.
+
+Files: `js/prep.js` (`SEASON`, `seasonRead()`, `seasonKitchen()`, `seasonSeen()`), `js/app.js` (`seasonSync()`, `seasonOpen()`, the `#hm-season` slot, the chef hat row), `js/season.js`, `css/season.css`, `css/app.css` (`.ys-offer`), `tests/fake/firebase-firestore.js` (the recap read rule), `tests/lib.js` (`o.season`, `lk.season.off`), `docs/design-patterns.md`. Tests: `tests/season.test.js`.
+
 ## Chef looked: last night's close, by section, 2 December 2026
 
 The head chef asked to track who ticks what and when, with a look for the admin and head chef ([brief](close-look-options/brief.md)). Step 1: the 03:00 run keeps, for the night it has just finished, each Pack down station's facts from the action log on that day's Records row (`fs.pk`): done, not done, who and the first to last tick, Someone else, undone and done again. Step 2 (the look, the Records block, the Inbox line and To fix) follows.
@@ -16,6 +22,7 @@ A head chef or sous chef changes a cleaning job from its details on Today: the e
 ## Chef first, 2 December 2026
 
 The rule that head chefs fix things where they see them, in plain words, and the list of places still to bring in line. [Note](chef-first.md). Files: `CLAUDE.md`, `.claude/skills/service-council/SKILL.md`, `.claude/skills/service-council/reviewers.md`, `docs/head-chef-decisions.md`. Tests: none (docs and council process).
+
 
 ## Pack down in one tap, 2 December 2026
 
@@ -647,6 +654,7 @@ Section prep standards, chosen 8 November 2026: `docs/prep-standards.md` records
 | `js/roster-import.js` | Lazy, on Choose roster file in Today's team. Reads the Humanforce weekly roster CSV into who works which day and when. `docs/roster-import-options/brief.md`. `tests/roster-import*.test.js` |
 | `js/mascot.js` | Lazy, from `js/app.js` when a named person opens Home. The kitchen mascot; never in the saved shell. `docs/kitchen-mascot.md`. `tests/mascot*.test.js` |
 | `js/fools.js`, `css/fools.css` | Lazy, from `js/app.js` (`foolsSync()`) on 1 April or for the admin panel's preview. April Fools on Home. `docs/april-fools.md`. `tests/april-fools.test.js` |
+| `js/season.js`, `css/season.css` | Lazy, from `js/app.js` (`seasonOpen()`) when a person opens Your season (Home's offer, 25 December to 7 January, or the chef hat menu until 7 May). The story. `docs/staff-recap-options/brief.md`. `tests/season.test.js` |
 | `firestore.rules` | Rules template (see Never in this repo). A helper one collection uses lives inside its match block (14 Nov 2026). `PLATFORM_EMAIL` and `PLATFORM_ID` (19 Nov 2026): the platform owner at a venue, off at Leichhardt (`docs/venues.md`) |
 | `venues/<id>.json`, `venues/<id>/`, `scripts/venues.cjs`, `scripts/venue-site.cjs`, `scripts/venue-deploy.sh`, `scripts/venue-live-check.cjs`, `scripts/rules-compile-check.mjs`, `.github/workflows/venue-setup.yml` | The venues (19 Nov 2026): each its own project, address, environment and copy of the book; check, matrix and guard; a venue's copy, its publish to its own project and its live check; Set up a venue. Never loaded by the phones. `tests/venues.test.js`, `tests/rules/venues.test.mjs`, `docs/venues.md` |
 | `scripts/rules-weight.cjs`, `tests/rules-weight.test.js` | How heavy the rules are for Google's compile check (14 Nov 2026): fails on a top-level helper only one match block uses, an unused one, more than 110 top-level helpers or 200 KB. Plain node, in the Click tests. `docs/rules-publication.md` |
