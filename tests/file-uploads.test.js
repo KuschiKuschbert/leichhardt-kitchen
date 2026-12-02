@@ -132,7 +132,8 @@ async function admin(browser) {
   try {
     await p.locator(cue).waitFor();
     ok(await p.evaluate(() => LK_PREP.state.atab === 'inbox'), 'admin sees the due cue in Inbox on first entry');
-    await L.adminTab(p, 'suppliers');
+    // a Venue tab other than Overview (Suppliers & pars until 2 Dec 2026, when it began to open the catalogue itself)
+    await L.adminTab(p, 'cutoffs');
     const results = await find(p, 'upload');
     ok(/File uploads/.test(await results.innerText()) && /Weekly roster/.test(await results.innerText()),
       'Admin Find includes the directory and the Humanforce file job');
@@ -142,7 +143,7 @@ async function admin(browser) {
       await p.locator(toggle).getAttribute('aria-expanded') === 'true', 'Find reopens Kitchen Overview even after a different Kitchen tab');
     await p.goBack();
     await restoredFind(p, 'upload', 'File uploads');
-    ok(await p.evaluate(() => LK_PREP.state.atab === 'suppliers'), 'Back from the local File uploads directory restores Find on its original Admin page');
+    ok(await p.evaluate(() => LK_PREP.state.atab === 'cutoffs'), 'Back from the local File uploads directory restores Find on its original Admin page');
     await p.keyboard.press('Enter');
     await p.click('[data-p="uploads-other"]');
     const help = await p.locator('#up-help').innerText();

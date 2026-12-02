@@ -6828,6 +6828,8 @@ html:has(.tm-focus-page) {
   .rec-wrap.has-day .rec-month { display: block; }
   .rec-wrap .rec-dayv { border-left: 1px solid var(--line); padding-left: 1rem; }
   .rec-pick { display: block; }
+  /* the note about a day sits in the pane beside the nights, so the list starts higher (head chef, 2 Dec 2026) */
+  .rec-month .rec-about { display: none; }
   .rec-back { display: none; }
 }
 #rec-print { display: none; }
