@@ -35,7 +35,7 @@
 | **Narrow columns wrap the words.** A Wall board column is about 366 px; tick, On it and Urgent take about 170 px, so "Marinate chicken thighs 5 kg" wraps, worse at Extra large. | Risk: worked out from the CSS | Wall board at 1920 touch, busy fixture, default and Extra large, counting complete lines. |
 | **The finished section's words go missing.** "Larder is done." checks that its words fit (`finFit`); a new notebook shape can drop them. | Risk | `tests/mascot-wide-finish.test.js` passes unchanged. |
 | **A list moving under a wet thumb.** If Prep runs across the spread, one tick (yours or another cook's) moves a line between pages, or splits a section's numbered Urgents. | Risk / Not evidenced | Same check as the column jump. |
-| **The answer lands far from the hand.** From 720 px the slip sits bottom middle, so a tick at a column's edge is answered elsewhere; a failed tick on a shared screen is untested. | Risk / Not evidenced | A failed tick on a shared screen at 1920. |
+| **The answer lands far from the hand.** From 720 px the slip sits bottom middle, so a tick at a column's edge is answered elsewhere; a failed tick on a shared screen is untested. **Checked 2 Dec 2026** (`tests/shared-tick-fail.test.js`): on a shared screen the tick opens Who did this?, and a refused or unanswered save keeps the row open and says so in that sheet, naming the line, about 200 px from the row on the list at 1920 and beside it on the Wall board, until the cook closes it; Try again saves it. | Checked, no fault | A failed tick on a shared screen at 1920. |
 
 ### Found on today's `main`, not caused by this change
 
