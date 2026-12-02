@@ -2,7 +2,7 @@
 .cooling-chip[hidden] { display: none; }
 .cooling-chip[aria-expanded="true"] { background: var(--accent-ink); border-color: var(--accent-ink); color: var(--bar-text); }
 html.cooling-open, html.cooling-open body { overflow: hidden; }
-.cooling-menu { position: absolute; width: min(248px,calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow-y: auto; padding: 0 6px 4px; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: var(--r-act); box-shadow: 0 10px 30px color-mix(in srgb,var(--ink) 25%,transparent); font-family: var(--body); }
+.cooling-menu { position: absolute; width: min(248px,calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow-y: auto; padding: 0 6px 4px; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: var(--r-act); box-shadow: var(--lift-float); font-family: var(--body); }
 .cooling-head { display: flex; align-items: center; justify-content: space-between; min-height: 46px; padding: 0 2px; border-bottom: 1px solid var(--line); }
 .cooling-head h2 { margin: 0; font: 700 1.1rem/1.1 var(--display); }
 .cooling-close.btn { width: 44px; min-height: 44px; padding: 0; margin-right: -2px; font-size: 24px; border-color: var(--faint); }
