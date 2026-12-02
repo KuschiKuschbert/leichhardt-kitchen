@@ -295,7 +295,7 @@ window.LK_TUTORIALS = {
     "Reports: Reports keeps the prep and order records. Prep history shows a day's prep list, and what was ticked. Pick another day here. Order history works the same way.",
     "Team: Team is for the people. Today's team sets who is on, their section and their break. Manage staff adds or removes a person. Meeting minutes shows who has signed the latest minutes.",
     "Kitchen: Kitchen is one page of rows. Recipes and drawings, Supplier order, Functions, Delivery received and Guides. Tap a row to open that tool.",
-    "Section standards: Prep holds the section standards. Pick a section to see what it should have ready before service. Only the head chef changes them."
+    "Prep minimums: Prep holds the section standards. Pick a section to see what it should have ready before service. Only the head chef changes them."
    ],
    "pv": 1
   },
@@ -346,7 +346,7 @@ window.LK_TUTORIALS = {
     "The Inbox: The Inbox lists what needs you today. Open kitchen mail comes first, the most urgent at the top. Then minutes still to sign, item links to check and transfers not back. Each line has a button that opens its page.",
     "Today's numbers: Under it are today's numbers, from the nightly run. Prep ticked yesterday, waste in the last seven days and functions today. Tap a number to open its report. Waste opens Wastage, in Reports. Tap Today to come back.",
     "Dashboard: The Dashboard shows how the kitchen is going. Pick 7, 30 or 90 days. What changed says it in plain words, with a link to the report. The week ahead lists functions and order cut-offs.",
-    "Item links: Item links is a review desk for the names the team writes. Tap a name to check its recipe or supplier item. This one already has its recipe. Tap Save and return to confirm the link.",
+    "Name links: Name links is a review desk for the names the team writes. Tap a name to check its recipe or supplier item. This one already has its recipe. Tap Save and return to confirm the link.",
     "Proofreader: The Proofreader shows lines where autocorrect saved other words. Here, brie became brine. Tap Restore original to put back what was typed. Or tap Edit wording.",
     "Kitchen mail: Kitchen mail is what the team wrote to you, the most urgent first. Change how soon it matters with this chip. When it's dealt with, tick it off.",
     "Find: To jump to any page, tap Find. On a keyboard, press the slash key. Type a few letters of a page or a name. Tap it, and the page opens."
@@ -366,7 +366,7 @@ window.LK_TUTORIALS = {
     "Wastage: Wastage shows what was thrown out, and why. Pick the period, and the tiles add it up. History lists every entry. Summary adds it up by day and by reason. Export CSV saves it for a spreadsheet.",
     "Transfers: Transfers shows what other venues took from us, and what we took from them. Each venue has its own totals. Every transfer is listed below it, with the day and who wrote it.",
     "Team: Team starts with At a glance: what stands out about who worked where. Here, only Bo worked Sauce in the last 30 days. Tap See the table for who has worked where. Each number is the shifts worked in that section.",
-    "Item evidence: Item evidence lists every recorded item, and where it came from. Tap one to read its evidence: how often it was written, on which days, and its recipe. The back arrow takes you to the list.",
+    "Where items came from: Where items came from lists every recorded item, and where it came from. Tap one to read its evidence: how often it was written, on which days, and its recipe. The back arrow takes you to the list.",
     "Learning: Learning shows what the prep list has learned from the team. Every line written is counted. An item becomes a regular after four uses. The most written items come first."
    ],
    "pv": 1
@@ -384,8 +384,8 @@ window.LK_TUTORIALS = {
     "Venue overview: The Venue room opens on Overview. Each row says what it is set to. Tap it to change it. Kitchen sections opens in place. Roster shift times sets the hours for each shift. Start pack down after dinner sets when the shared screens open pack down. File uploads is under Files & roster uploads.",
     "Cut-offs and suppliers: Order cut-offs: tick the days each supplier delivers, and the time the order has to be in. The book reminds the team before each cut-off. Suppliers and pars opens the catalogue and the supplier order.",
     "Pings and minutes: Shift pings pop up on every phone at the time you set. Tap Write a ping to add one. Today's pings are listed under it. Minutes: write them after the meeting. The team reads them and signs with their own PIN. The register shows who has signed.",
-    "Guides and links: Guides are the team's how-to sheets. Tap Add a guide to add one. Confirmed links lists every name linked to a recipe or a supplier item.",
-    "Section standards: The Prep room holds Section standards: what each section should have ready before service. Pick a section, and set each item's minimum. Smart prep par levels turns it on for the whole team."
+    "Guides and links: Guides are the team's how-to sheets. Tap Add a guide to add one. Saved name links lists every name linked to a recipe or a supplier item.",
+    "Prep minimums: The Prep room holds Prep minimums: what each section should have ready before service. Pick a section, and set each item's minimum. Smart prep par levels turns it on for the whole team."
    ],
    "pv": 1
   }

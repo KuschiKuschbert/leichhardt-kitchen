@@ -58,6 +58,23 @@ const atab = p => p.evaluate(() => localStorage.getItem('lk.prep.atab'));
     ok(!(await p.$('[data-p="o-cut-change"]')), 'a sous chef sees the cut-offs but no Change cut-offs');
   });
 
+  await step('head chef on Prep', async () => {
+    p = await L.open(b, '#/prep', { admin: true, extra: { [CFG]: { ...L.seed()[CFG], kitSecs: sections } }, wait: 1500, width: 390, height: 844 });
+    await L.pLog(p);
+    await L.waitFor(p, () => !!document.querySelector('.sec-chips'), null, 9000);
+    ok(await p.locator('.sec-chips .sec-change').count() === 1, 'Prep: Change sections after the section chips, for the head chef');
+    await p.click('.sec-chips .sec-change');
+    await L.waitFor(p, () => location.hash === '#/admin');
+    ok(await atab(p) === 'kitchen-home', 'Change sections opens the admin Overview');
+  });
+
+  await step('a cook on Prep', async () => {
+    p = await L.open(b, '#/prep', { extra: { [CFG]: { ...L.seed()[CFG], kitSecs: sections } }, wait: 1500 });
+    await L.pLog(p);
+    await L.waitFor(p, () => !!document.querySelector('.sec-chips'), null, 9000);
+    ok(!(await p.$('.sec-change')), 'a cook sees the section chips with no Change sections');
+  });
+
   await step('recipe card for a cook', async () => {
     p = await L.open(b, '#/recipes', { who: 'ann', extra: fixture(), wait: 1500 });
     const id = await p.evaluate(() => { const r = (window.LK_DATA || window.D || {}).recipes || []; const x = r.find(q => !q.sections || !q.sections.length); return x ? x.id : ''; });

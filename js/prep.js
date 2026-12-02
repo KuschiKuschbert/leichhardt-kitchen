@@ -3589,7 +3589,9 @@
     return '<div class="nb-sugg sec-chips" role="group" aria-label="Section"><span class="nb-ql" aria-hidden="true">Section</span>' + names.map(function (n) {
       var on = n.toLowerCase() === cur;
       return '<button type="button" class="chip" data-p="sec-pick" data-sk="' + key + '" data-v="' + esc(n) + '" aria-pressed="' + on + '">' + esc(n) + '</button>';
-    }).join('') + '</div>';
+    }).join('') +
+      // Chef first (owner, 2 Dec 2026): the head chef changes the kitchen's sections from Prep's own chips (admin only)
+      (key === 'p-section' && adminTabs() ? '<button type="button" class="p-link sec-change" data-p="tm-setup" data-v="secs">Change sections</button>' : '') + '</div>';
   }
   function suggestions() {
     var seen = {}, out = [];
@@ -6233,7 +6235,7 @@
   }
   function fixesHTML(agg) {
     if (!agg.fixes.length) return '<h3 class="a-ch-h">Proofreader</h3><p class="hint">No lines needed correcting in this time.</p>';
-    return '<h3 class="a-ch-h">Proofreader</h3><div class="btn-row"><button type="button" class="btn" data-p="a-tab" data-t="proofreader">Review corrections</button></div><span class="hint">Anyone can tap Undo straight after a correction. In Review desk, open Proofreader to repair saved wording or protect a word across staff devices.</span>' + lvHTML({
+    return '<h3 class="a-ch-h">Proofreader</h3><div class="btn-row"><button type="button" class="btn" data-p="a-tab" data-t="proofreader">Review corrections</button></div><span class="hint">Anyone can tap Undo straight after a correction. In Things to check, open Proofreader to repair saved wording or protect a word across staff devices.</span>' + lvHTML({
       key: 'ins-fixes', items: agg.fixes.slice().reverse(), step: 10, tools: 10, noun: ['correction', 'corrections'], ph: 'Search typed or saved words',
       find: function (f) { return f.from + ' ' + f.to + ' ' + f.by; },
       sorts: [['new', 'Newest first', function () { return 0; }], ['az', 'Typed A to Z', function (a, b) { return String(a.from).toLowerCase().localeCompare(String(b.from).toLowerCase()); }]],
@@ -8859,7 +8861,7 @@
   var C_NAMES = { dashboard: 'Dashboard', todo: 'Chef to-do', notes: 'Shift pings', mail: 'Kitchen mail',
     'prep-history': 'Prep history', 'order-history': 'Order history', plan: "Today's team", people: 'Manage staff',
     minutes: 'Meeting minutes', 'kitchen-home': 'Overview',
-    'prep-standards': 'Section standards' };
+    'prep-standards': 'Prep minimums' };
   /* The Kitchen room's tools are rows that open the tool's own page (the mix chosen 15 Nov 2026,
      docs/chef-kitchen-options/brief.md): no tab that holds one Open button. Guides keeps its held-back switch here. */
   var C_TOOLS = ['recipes', 'suppliers', 'functions', 'deliveries', 'guides'];
@@ -9547,7 +9549,7 @@
     if (kind === 'month') { var m = REC.month || y.slice(0, 7); recDays(m).slice().reverse().forEach(function (d) { day(d, false); }); downloadCSV('records-' + m + '.csv', out); }
     else if (REC.day) { day(REC.day, REC.all); downloadCSV('records-' + REC.day + '.csv', out); }
   }
-  var A_TAB_NAMES = { records: 'Records', 'prep-standards': 'Section standards', 'kitchen-home': 'Overview', inbox: 'Inbox', dashboard: 'Dashboard', overview: 'Review desk', analysis: 'Item evidence', references: 'Item links', training: 'Training', proofreader: 'Proofreader', 'reference-records': 'Confirmed links', 'training-records': 'Assessments', mail: 'Kitchen mail', notes: 'Shift pings', insights: 'Insights', team: 'Team', waste: 'Wastage', transfers: 'Transfers', learning: 'Learning', plan: 'Today\'s team', people: 'People', minutes: 'Minutes', guides: 'Guides', tools: 'Backup and PIN', cutoffs: 'Order cut-offs', suppliers: 'Suppliers & pars' };
+  var A_TAB_NAMES = { records: 'Records', 'prep-standards': 'Prep minimums', 'kitchen-home': 'Overview', inbox: 'Inbox', dashboard: 'Dashboard', overview: 'Things to check', analysis: 'Where items came from', references: 'Name links', training: 'Training', proofreader: 'Proofreader', 'reference-records': 'Saved name links', 'training-records': 'Training checks', mail: 'Kitchen mail', notes: 'Shift pings', insights: 'Insights', team: 'Team', waste: 'Wastage', transfers: 'Transfers', learning: 'Learning', plan: 'Today\'s team', people: 'People', minutes: 'Minutes', guides: 'Guides', tools: 'Backup and PIN', cutoffs: 'Order cut-offs', suppliers: 'Suppliers & pars' };
   /* The admin heading: the room, or on the Inbox and the Dashboard the page's own name under Today (head chef,
      10 Nov 2026, docs/admin-dashboard-restyle-options/brief.md), so one place has one name. */
   function adminHeadingHTML(ag, at) {
