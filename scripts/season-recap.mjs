@@ -1,11 +1,10 @@
-// Your season (1 Dec 2026, docs/staff-recap-options/brief.md): counts the season once and writes the kitchen's record,
-// digest/season-<season> (the server writes digests, every kitchen reader reads them: no new rule). This year it is
-// the kitchen's season only (head chef, 1 Dec 2026): the personal panels are counted for the totals and the check,
-// never saved, until the rules have room for a private record (docs/rules-publication.md). Run by hand from the Season recap
-// workflow, overnight: it reads every prep line from the book's first day (about 6,000 to 12,000 reads, once) and
-// shares the kitchen's 50,000 reads a day. Without --write it only counts and prints totals. It prints no names, no
-// staff ids and no booking details: the log of a public repository is public. The record has no day field, so the
-// phones' day digest reads and the nightly analysis (which tidies only date ids) never pick it up.
+// Your season (1 Dec 2026, docs/staff-recap-options/brief.md): counts the season once and saves one private record per
+// cook (recap/<season>_<staff id>, only that cook and the admin may read it) and one for the kitchen
+// (recap/<season>_kitchen, every kitchen reader). Run by hand from the Season recap workflow, overnight: it reads every
+// prep line from the book's first day (about 6,000 to 12,000 reads, once) and shares the kitchen's 50,000 reads a day.
+// Without --write it only counts and prints totals. It prints no names, no staff ids and no booking details: the log
+// of a public repository is public. It merges, so a re-run never touches the head chef's line (note, noteAt) or the
+// cook's seen stamp (seenAt).
 import { pathToFileURL } from 'node:url';
 
 export const SEASON = '2026';
@@ -97,8 +96,11 @@ export async function readSeason(kitchen) {
 }
 
 export async function writeSeason(kitchen, result, Timestamp) {
-  await kitchen.collection('digest').doc('season-' + SEASON).set({ ...result.kitchen, until: Timestamp.fromMillis(UNTIL_MS), at: Date.now() });
-  return 1;
+  const until = Timestamp.fromMillis(UNTIL_MS), at = Date.now(), batch = kitchen.firestore.batch();
+  batch.set(kitchen.collection('recap').doc(SEASON + '_kitchen'), { ...result.kitchen, until, at, by: 'season-script' }, { merge: true });
+  for (const [id, r] of Object.entries(result.people)) batch.set(kitchen.collection('recap').doc(SEASON + '_' + id), { ...r, until, at, by: 'season-script' }, { merge: true });
+  await batch.commit();
+  return 1 + Object.keys(result.people).length;
 }
 
 // Totals only: no names, ids, dishes or bookings in the log.
@@ -107,7 +109,7 @@ export function summary(result, reads) {
   const c = k => p.filter(x => x[k]).length;
   return [
     'Season ' + SEASON + ': ' + (result.kitchen.from || 'no days') + ' to ' + SEASON_TO + ', ' + result.kitchen.lines + ' prep lines, ' + result.kitchen.functions + ' functions, ' + result.kitchen.deliveries + ' deliveries.',
-    'Cooks counted (not saved this year): ' + p.length + '. With your dish: ' + c('mine') + '. With new to you: ' + c('firsts') + '. With sections: ' + c('sections') + '. With no personal panel: ' + p.filter(x => !x.mine && !x.firsts && !x.sections).length + '.',
+    'Cooks: ' + p.length + '. With your dish: ' + c('mine') + '. With new to you: ' + c('firsts') + '. With sections: ' + c('sections') + '. With no personal panel: ' + p.filter(x => !x.mine && !x.firsts && !x.sections).length + '.',
     'Reads: about ' + reads + '.'
   ].join('\n');
 }

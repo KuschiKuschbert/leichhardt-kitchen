@@ -2,9 +2,9 @@
 // Proves: a tick from before the cook was named on shared screens never counts as theirs (the signed-in chef gets no
 // credit for it); preparedById wins over doneById; a dish known before the counting date is not "new to you"; thin
 // panels are hidden; deleted and open lines and lines after the season do not count; a cancelled or removed function
-// is not the biggest; only a function's name, guests and day are kept; a preview writes nothing; saving writes only
-// the kitchen's record (digest/season-<season>, no day field, no personal panels); a second run writes the same; the
-// log names nobody.
+// is not the biggest; only a function's name, guests and day are kept; a preview writes nothing; saving writes one
+// private record per cook and one for the kitchen; a second run writes the same and keeps the head chef's line and
+// the cook's seen stamp; the log names nobody.
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import assert from 'node:assert/strict';
@@ -59,16 +59,20 @@ const log = summary(r, data.reads);
 for (const s of ['Chef X', 'Cook Y', 'New Z', 'chef', 'cook', 'newb', 'Smith', 'onion', 'Pickled']) assert.ok(!log.includes(s), 'the log must not say ' + s);
 assert.ok(/Reads: about \d+/.test(log));
 // a preview writes nothing
-assert.equal((await K.collection('digest').get()).size, 0);
-// saving: the kitchen's record only, with until the end of 7 May and no day field (the day digests never list it)
-assert.equal(await writeSeason(K, r, Timestamp), 1);
-const ref = K.collection('digest').doc('season-' + SEASON), k = (await ref.get()).data();
+assert.equal((await K.collection('recap').get()).size, 0);
+// saving: one record per cook and one for the kitchen; until is the end of 7 May
+assert.equal(await writeSeason(K, r, Timestamp), 4);
+const k = (await K.collection('recap').doc(SEASON + '_kitchen').get()).data();
 assert.equal(k.until.toMillis(), UNTIL_MS); assert.equal(k.fn.name, 'Smith 60th'); assert.equal(k.fn.contact, undefined);
-assert.equal(k.day, undefined); assert.equal(k.people, undefined);
-assert.equal((await K.collection('digest').where('day', '>=', '2000-01-01').get()).size, 0);
-assert.equal((await K.collection('recap').get()).size, 0, 'no personal record is saved this year');
-// a second run writes the same
+const cook1 = (await K.collection('recap').doc(SEASON + '_cook').get()).data();
+assert.deepEqual(cook1.mine, { name: 'Pickled onion', n: 6 });
+// the head chef types a line on the Seasons page; the cook opens their story
+await K.collection('recap').doc(SEASON + '_cook').update({ note: 'Typed by the head chef', noteAt: 2, seenAt: 3 });
+// a second run writes the same panels and keeps the line and the seen stamp
 await writeSeason(K, countSeason(await readSeason(K)), Timestamp);
-assert.deepEqual({ ...(await ref.get()).data(), at: 0 }, { ...k, at: 0 });
+const cook2 = (await K.collection('recap').doc(SEASON + '_cook').get()).data();
+assert.deepEqual({ ...cook2, at: 0, note: 0, noteAt: 0, seenAt: 0 }, { ...cook1, at: 0, note: 0, noteAt: 0, seenAt: 0 });
+assert.equal(cook2.note, 'Typed by the head chef', 'a re-run keeps the head chef\'s line');
+assert.equal(cook2.seenAt, 3, 'a re-run keeps the cook\'s seen stamp');
 console.log('Season recap check: passed.');
 process.exit(0);

@@ -1,6 +1,6 @@
 # Your season in the book: brief
 
-**This year (2 December 2026): the kitchen's season only.** Google refused the private records as too big for the rules, so this Christmas everyone gets the kitchen's panels only; personal panels and the head chef's lines wait for a rules restructure (see the end of this brief).
+**2 December 2026: the full Wrapped.** The rules were restructured to make room (#974, #975), so Your season is back to the design: private personal panels, the head chef's lines and the kitchen's panels (see the end of this brief).
 
 **Chosen, 1 December 2026:** the offer every time (C's quiet paper offer on Home opening A's story, saved in the chef hat menu), the still texture blend (`previews/mix.html?start=offer&tex=m`), and the name **Your season**. Dates confirmed: 25 December to 7 January, kept to 7 May 2027.
 
@@ -289,3 +289,7 @@ Build in small steps (the build plan above), each with the remaining checks: per
 - **Personal panels are still counted, never saved**: from 5 November as `preparedById || doneById` (before then a shared screen credited the signed-in person), thin ones hidden. The emulator check (`scripts/season-recap-check.mjs`, in Click tests) still proves the counting and fails when the cook is credited by `doneById` alone, ready for next year.
 - **Seen:** with no private record, the offer remembers on each device that this person opened it (kept in the device's storage, per person). A cook who opens it on their phone may see the offer once more on a shared screen.
 - **Left for later steps:** the offer, the story and the chef hat row in the book (kitchen panels only). Next year: restructure the rules, then the private personal panels, the head chef's lines and the Seasons admin page.
+
+## Build, step 1 again: the full Wrapped (2 December 2026)
+
+After #974 and #975 made about 30,000 bytes of room in the rules, the head chef asked for the original design. `firestore.rules`: `recap/<season>_<id>` (the person and the admin read it until `until`; the admin may change only `note`, `noteAt` and `by`; the person may stamp only `seenAt`, once) and `recap/<season>_kitchen` (any kitchen reader), written with the short helpers (about 1,000 bytes; Google's measure about 226,800 of 256,000). 16 rows in `tests/rules/client-shapes.test.mjs`. The season script saves one private record per cook and one for the kitchen, with merge, so a re-run keeps the head chef's line and the cook's seen stamp; `scripts/season-recap-check.mjs` proves both. The kitchen-only `digest/season-2026` record is no longer written. Next: the Seasons admin page for the lines, then the offer, the story and the chef hat row.

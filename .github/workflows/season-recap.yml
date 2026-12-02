@@ -1,7 +1,7 @@
-# Your season (1 Dec 2026, docs/staff-recap-options/brief.md): count the season once and save the kitchen's season.
+# Your season (1 Dec 2026, docs/staff-recap-options/brief.md): count the season once and save each cook's private recap and the kitchen's.
 # Run by hand, overnight (it reads every prep line once, about 6,000 to 12,000 reads, from the kitchen's 50,000 a day).
-# Preview first: it prints totals only (no names, ids or bookings, this log is public). Save writes one record,
-# digest/season-<season>, which the existing rules already let every kitchen reader read. No rules to publish.
+# Preview first: it prints totals only (no names, ids or bookings, this log is public). Save writes recap/<season>_*
+# with merge, so the head chef's lines and the cooks' seen stamps stay. Publish the rules first.
 name: Season recap
 
 on:
@@ -14,7 +14,7 @@ on:
         default: leichhardt
         options: [leichhardt, strand]
       mode:
-        description: Preview the totals, or save the kitchen's season
+        description: Preview the totals, or save the recaps
         type: choice
         required: true
         default: preview
