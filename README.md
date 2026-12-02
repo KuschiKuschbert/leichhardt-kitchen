@@ -84,7 +84,7 @@ In **Order history**, select a matching date to see its details, copy its text o
 
 **Find an item** in Supplier order and Manage catalogue keeps the caret while results update. Keyboard Clear returns focus to the search. [Supplier search behaviour](docs/supplier-workspace.md#find-an-item-in-supplier-order-and-catalogue)
 
-**Lunch and dinner covers** is in Admin → Venue → Overview at every venue ([KitchenSnap](docs/kitchensnap.md)). Choose **Download for Windows**, save KitchenSnap.exe on the kitchen screen and open it to set the recipient and capture times. Only a verified venue admin can download the file.
+**Lunch and dinner covers** is in Admin → Venue → Overview at every venue ([KBSnap](docs/kbsnap.md)). Choose **Download for Windows**, save KBSnap.exe on the kitchen screen and open it to set the recipient and capture times. Only a verified venue admin can download the file.
 
 **File uploads** is in the Kitchen room of the Head chef and Sous chef panels. In Admin, open Venue → Overview → Files & roster uploads → File uploads. Choose **My sales reminder** for a personal day and time in Queensland. When the expected report is due, the chef Dashboard or Admin Inbox opens the sales task. Find also recognises upload, sales, catalogue and roster for the current role. [File uploads and personal reminders](docs/supplier-sales.md#file-uploads-and-personal-reminders)
 

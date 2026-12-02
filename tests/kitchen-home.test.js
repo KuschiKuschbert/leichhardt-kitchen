@@ -30,7 +30,7 @@ const cfgKey = ['kitchens', L.PIN, 'config', 'main'].join('/');
     const download = await downloadEvent;
     const chunks = [];
     for await (const chunk of await download.createReadStream()) chunks.push(chunk);
-    ok(download.suggestedFilename() === 'KitchenSnap.exe' && Buffer.concat(chunks).toString() === 'example download', width + ': the admin receives the private Windows file');
+    ok(download.suggestedFilename() === 'KBSnap.exe' && Buffer.concat(chunks).toString() === 'example download', width + ': the admin receives the private Windows file');
     // a row opens the page that changes it, in whichever room that page lives
     await p.click('.k-home [data-p="k-open"][data-t="cutoffs"]:not([data-jump])'); await L.settle(p, 300);
     ok(await p.evaluate(() => LK_PREP.state.atab) === 'cutoffs' && await p.locator('[data-g="kitchen"][aria-current="page"]').count() === 1, width + ': Order cut-offs opens its page in Kitchen');

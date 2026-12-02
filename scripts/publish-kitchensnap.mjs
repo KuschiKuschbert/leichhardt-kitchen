@@ -15,7 +15,7 @@ try {
     await ref.set({ file: encoded });
     if (!matches(await ref.get())) throw new Error('KitchenSnap verification failed.');
   }
-  console.log('Verified the Windows download (KitchenSnap ' + version + ') for ' + venue.name + '.');
+  console.log('Verified the Windows download (' + version + ') for ' + venue.name + '.');
 } finally {
   await deleteApp(app);
 }

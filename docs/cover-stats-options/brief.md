@@ -27,6 +27,6 @@ This is role-based analysis from a written proposal, an evidence packet of the c
 
 ## Recommendation and what was chosen
 
-Stage 1 (chosen by the owner, 2 December 2026, and built in KitchenSnap 1.2, [note](../kitchensnap.md)): the numbers go into the email as words beside the picture, with a data line a program can read later. Nothing changes in the book.
+Stage 1 (chosen by the owner, 2 December 2026, and built in KBSnap 1.2 (then called KitchenSnap), [note](../kbsnap.md)): the numbers go into the email as words beside the picture, with a data line a program can read later. Nothing changes in the book.
 
 Stage 2 (not built, needs the owner's OK after the numbers have matched the pictures for a few weeks): the nightly job reads the report email and keeps the kitchen numbers in the nightly record, an Inbox line and a Dashboard trend, with a Change to fix a misread; front of house stays in the email; nothing on service pages. Round 2 (three designs) runs then.

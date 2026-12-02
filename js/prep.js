@@ -2421,7 +2421,7 @@
         (mlOwner() ? row('Sous chefs read Kitchen mail', k ? (k.sousMail ? 'On' : 'Off') : '', 'mail', 'Today, Kitchen mail') : '') +
         row('Who books functions', k ? plural(k.fns, 'person', 'people') : '', 'people', 'Team, People')) +
       group('Files &amp; roster uploads', row('Meeting minutes', 'Write and publish', 'minutes') + row('Guides', 'How-to guides', 'guides'), true) +
-      (adminTabs() ? group('Lunch and dinner covers', '<div class="st-row"><button class="st-btn" type="button" data-p="covers-download"' + (coversPendingEpoch === accessEpoch ? ' disabled' : '') + '><span class="st-l">Download for Windows</span><span class="st-v">KitchenSnap.exe</span></button><p class="hint" role="status">' + (coversPendingEpoch === accessEpoch ? 'Preparing KitchenSnap.exe…' : 'Open KitchenSnap.exe on the Windows kitchen screen to set up cover reports.') + '</p></div>') : '') +
+      (adminTabs() ? group('Lunch and dinner covers', '<div class="st-row"><button class="st-btn" type="button" data-p="covers-download"' + (coversPendingEpoch === accessEpoch ? ' disabled' : '') + '><span class="st-l">Download for Windows</span><span class="st-v">KBSnap.exe</span></button><p class="hint" role="status">' + (coversPendingEpoch === accessEpoch ? 'Preparing KBSnap.exe…' : 'Open KBSnap.exe on the Windows kitchen screen to set up cover reports.') + '</p></div>') : '') +
       group('Seasonal events', edit('fools', 'April Fools', '24 jokes on 1 April ' + foolsYear(), foolsAdminHTML)) +
       group('Records, backup &amp; PIN', row('Confirmed item links', 'Names linked to recipes and supplier items', 'reference-records') +
         row('Backup', 'Every night at 03:30', 'tools') + row('Kitchen PIN', 'Change the PIN', 'tools'));
@@ -2433,27 +2433,27 @@
     coversPendingEpoch = epoch;
     var message;
     button.disabled = true;
-    button.nextElementSibling.textContent = 'Preparing KitchenSnap.exe…';
+    button.nextElementSibling.textContent = 'Preparing KBSnap.exe…';
     try {
       var ref = fb.fs.doc(fb.db, 'adminDownloads', 'kitchenSnap');
       var snap = await fb.fs.getDocFromServer(ref);
       if (epoch !== accessEpoch || !adminTabs() || !S.root.querySelector('[data-p="covers-download"]')) return;
       if (!snap.exists()) {
-        message = 'KitchenSnap is not available at this venue yet.';
+        message = 'KBSnap is not available at this venue yet.';
         return;
       }
       var bytes = Uint8Array.from(atob(snap.data().file), function (ch) { return ch.charCodeAt(0); });
       var url = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
       var link = document.createElement('a');
       link.href = url;
-      link.download = 'KitchenSnap.exe';
+      link.download = 'KBSnap.exe';
       document.body.appendChild(link);
       link.click();
       link.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
-      message = 'Download requested. Open KitchenSnap.exe on the Windows kitchen screen.';
+      message = 'Download requested. Open KBSnap.exe on the Windows kitchen screen.';
     } catch (error) {
-      message = error.code === 'permission-denied' ? 'Unlock Admin and try the download again.' : 'Could not download KitchenSnap. Check the connection and try again.';
+      message = error.code === 'permission-denied' ? 'Unlock Admin and try the download again.' : 'Could not download KBSnap. Check the connection and try again.';
     } finally {
       if (coversPendingEpoch === epoch) coversPendingEpoch = null;
       var current = S.root && S.root.querySelector('[data-p="covers-download"]');
