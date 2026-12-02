@@ -58,3 +58,20 @@ Break-it: the double Got it (checked in source by three reviewers, then reproduc
 
 Chosen (head chef, 1 December 2026): build the three fixes first (pull request A), then the motion that passed and the fade on opening a recipe or a docket (pull request B, one merge).
 
+## Pack down in one tap (2 December 2026)
+
+The head chef: "a lot of pack down tasks are collapsable and have to be ticked separately before the main task can be considered done. Can we have the instructions in line with the pack down task and avoid the extra taps?" 20 of the 25 Pack down jobs carry 1 to 4 checks (about 52); each took open, a tick per check and Record done (a 4-check job 6 taps), and an open job filled most of a phone. Round 1, five fresh reviewers, nothing built first.
+
+| Reviewer | Verdict | Direction |
+| --- | --- | --- |
+| Cook mid-service | Build | A: the checks as one line, not stacked; keep Undo |
+| Head chef | Build | A, small: one line joined with a dot; B buries the standards |
+| Skeptic | Build smaller | A narrowed: one tap only from a job not started; ticking four boxes at close is already a rubber stamp |
+| New starter | Build smaller | A, with the safety checks kept as ticks (C) |
+| Keeper | Build smaller | A through the existing one-tap path; no rules change; guard drafts and saved checks |
+
+Directions: A one tap with the checks as a line under the name; B the checks turned into method text (rejected by all: the per-check record and the standards on screen go); C the checks inline but still ticked one by one (N + 1 taps, the list about three times longer); D no change.
+
+Break-it: one tap from a job marked Unable to complete would turn it done and bury the reason (rules allow a perform from blocked), so only a job not started takes it; a check ticked here or saved (this screen or another) would be run over, so those open the details; Undo then a fresh tap must send every check again (checked); a mis-tap on a shared screen is undone by the box within two minutes and the slip names the job and the cook. Not evidenced: wet-finger taps on the 1920 section screens and the full list length on a phone.
+
+Chosen (head chef, 2 December 2026): A, with every check in the one line (the safety words included), built first and shown in a preview with the draft pull request. `tests/packdown-one-tap.test.js`.

@@ -13,6 +13,13 @@ Step 2: the look (`closeLooks`, admin only), **The night's close, by section** i
 
 Files: `firestore.rules`, `js/prep.js` (`recCloseHTML()`, `clkSave()`), `js/admin-dashboard.js` (`closeNeed()`, v=9), `css/app.css`, `docs/design-patterns.md`. Tests: `tests/chef-looked.test.js`, `tests/safe-text.test.js`, `tests/design-patterns.test.js`, `tests/rules/client-shapes.test.mjs`.
 
+## Chef first, 2 December 2026
+
+The rule that head chefs fix things where they see them, in plain words, and the list of places still to bring in line. [Note](chef-first.md). Files: `CLAUDE.md`, `.claude/skills/service-council/SKILL.md`, `.claude/skills/service-council/reviewers.md`, `docs/head-chef-decisions.md`. Tests: none (docs and council process).
+
+## Pack down in one tap, 2 December 2026
+
+A Pack down job with checks shows them as one line under its name (`.cln-checks-line`) and records in one tap with every check (`packTap()` in `js/cleaning.js`, through the existing `flow-quick` path); a job not started only. [Rule](cleaning-schedule.md), [council](felt-taps-options/brief.md#pack-down-in-one-tap-2-december-2026). Files: `js/cleaning.js`, `css/app.css`. Tests: `tests/packdown-one-tap.test.js`, `tests/design-patterns.test.js`.
 ## Rules make room, 2 December 2026
 
 Google refuses rules that compile to more than 256,000 bytes; `main` was at about 255,900, so no new rule fitted. `request.resource.data` and `resource.data` are now `nd()` and `od()`, and text, number, time and changed-field checks are said once, outside the function cancellation path (which sits at Firestore's per-request limit and stays spelled out): about 225,700, roughly 30,200 bytes of room. Who may read or write what is unchanged. `scripts/rules-size.mjs` with `scripts/RulesSize.java` measures Google's size locally; Click tests fail from 250,000.
