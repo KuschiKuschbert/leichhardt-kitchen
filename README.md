@@ -168,7 +168,7 @@ The detail is in [docs/prep-book.md](docs/prep-book.md) (moved 3 Nov 2026). Sear
 - Number-only supplier quantities, 25 October 2026
 - Date and time pickers (26 Oct 2026)
 - Admin analysis, references and training
-- Review desk, training and item links
+- Things to check (once the Review desk), training and name links
 
 ### Open items
 

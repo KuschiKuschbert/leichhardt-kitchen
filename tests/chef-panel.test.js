@@ -129,7 +129,7 @@ async function visit(b, label, options, fn) {
     ok(await p.evaluate(d => (__fake.reads || []).filter(k => k.includes('/' + d[0] + '/')).length === d[1], [prior, readCount]), 'reopening the same day reuses its already-read histories');
     await p.locator('.a-find:visible').first().click(); await L.waitFor(p, () => !!document.querySelector('#fd-sheet'));
     const findText = await L.txt(p, '#fd-list');
-    ok(/Chef to-do|Shift pings/.test(findText) && !/Backup and PIN|Assessments|Confirmed links|Proofreader|Item evidence|Insights|Wastage|Transfers/.test(findText), 'Find offers chef pages without owner workspaces');
+    ok(/Chef to-do|Shift pings/.test(findText) && !/Backup and PIN|Training checks|Saved name links|Proofreader|Where items came from|Insights|Wastage|Transfers/.test(findText), 'Find offers chef pages without owner workspaces');
     await p.fill('#fd-q', 'Synthetic Bo Example'); await L.settle(p, 150);
     ok(!(await p.$('#fd-sheet [data-fd="go"]')), 'Find does not offer people assessment destinations');
     await p.keyboard.press('Escape'); await L.settle(p, 100);

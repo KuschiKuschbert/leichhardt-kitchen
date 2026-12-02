@@ -28,8 +28,8 @@ From the whole-book audit, 2 December 2026: three read-only passes over the code
 
 | What the chef sees | Where they see it | Where they change it today | Notes |
 | --- | --- | --- | --- |
-| Kitchen sections | Prep, Home | Admin, Overview, Kitchen sections (`ksAdminHTML()`) | Today's team has Change sections (2 Dec 2026); Prep and Home do not |
-| A guide step | The guide (`#/guides/<id>`) | Change this guide under the title | Only on the head chef's Google device (`admDev()`); a sous chef or a PIN-only head chef has no way |
+| Kitchen sections | Home | Admin, Overview, Kitchen sections (`ksAdminHTML()`) | Today's team and Prep have Change sections (2 Dec 2026) |
+| A guide step | The guide (`#/guides/<id>`) | Change this guide under the title, head chef's Google device | Everyone else gets "Something wrong here? Tell Chef", which opens Kitchen mail with the guide named (owner's choice, 2 Dec 2026) |
 | Past days of Wastage and Transfers | Those pages | Admin, Reports | Fine (looking back belongs in admin); a sous chef sees no link |
 
 Already done this way: the recipe card (**Change this recipe**), cleaning jobs on Cleaning Today, Week and Night close (**Change this job**, a trip to Cleaning from Night close; **Choose the checker** where a Pass checker is not set), the shifts and sections on Today's team (**Change shifts**, **Change sections**), cut-offs on Orders (**Change cut-offs**), minimums on Before service (**Change minimums**), a card's allergens and method for a chef who may change recipes (**Check allergens**, **Write the method**), function bookings (`#/fn/<id>` links to `#/functions/<id>`), pings (**Write or edit pings**), mail, the chef to-do, drinks and Today's team's day.
@@ -38,12 +38,11 @@ Already done this way: the recipe card (**Change this recipe**), cleaning jobs o
 
 Done 2 December 2026: Cleaning (one word, job; no "coverage", "occurrences" or "repeats apply"), Before service ("minimums" and "other names"), pings, minutes, the expiry check and a past day on Today's team.
 
-Done 2 December 2026 (admin): supplier errors say what to do and label any code "for the owner"; a new recipe's "Short id" is its Link name, filled in from its name; the kitchen PIN change and the backup no longer talk about "rules"; Reports prints what was left out in words.
+Done 2 December 2026 (admin): supplier errors say what to do and label any code "for the owner"; a new recipe's "Short id" is its Link name, filled in from its name; the kitchen PIN change and the backup no longer talk about "rules"; Reports prints what was left out in words; the admin rooms are Things to check, Where items came from, Name links, Saved name links, Training checks and Prep minimums (owner's choice).
 
 | On screen | Where | Plainer |
 | --- | --- | --- |
 | "groups" and "sections" for the same thing | Cleaning | One word |
-| "Item evidence", "Item links", "alias", "reference", "Assessments" | Admin, Reports (`js/admin-intelligence.js`) | Kitchen words (the printed counts are words since 2 Dec 2026) |
 
 ### Upload, do not type
 
