@@ -4,7 +4,7 @@ import { randomBytes, createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { dashDay } from './dashboard.mjs';
-import { CLEAN_V, cleanDay, notCounted, fitClean, dayDeliveries, coolDay, at as qldAt } from './records-core.mjs';
+import { CLEAN_V, CLOSE_V, cleanDay, closeDay, notCounted, fitClean, dayDeliveries, coolDay, at as qldAt } from './records-core.mjs';
 const core = createRequire(import.meta.url)('../js/analysis-core.js');
 const shift = (day, n) => new Date(Date.parse(day + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10);
 const bytes = x => Buffer.byteLength(JSON.stringify(x));
@@ -171,6 +171,23 @@ export async function analyse(K, options = {}) {
     // Cooling (14 Nov 2026): the current batch and its confirmations, 2 reads; a day already decided is carried
     const kept = day => { const f = prevRows[day] && prevRows[day].fs; return f && f.cool && f.cool.k ? f.cool : null; };
     const firstRun = !Object.keys(prevRows).some(d => kept(d)), yday = shift(today, -1), names = {};
+    /* Last night's close, by station (2 Dec 2026, docs/close-look-options/brief.md): worked out once, for the night
+       this run has just finished, from that night's action log; carried as it is for the 14 nights after, then
+       dropped (the admin page says "not kept" for an older night, never "nothing unusual"). Cost: one read per action
+       that night (about 60 to 150), plus that day's completions and the open jobs when the count above did not read
+       them. A failure leaves the night without it and never stops the rest. */
+    const pkKeep = shift(today, -14), pkKept = day => { const f = prevRows[day] && prevRows[day].fs; return day >= pkKeep && f && f.pk && f.pk.v === CLOSE_V ? f.pk : null; };
+    let pkNew = null;
+    if (cleanFrom && yday >= cleanFrom && !pkKept(yday) && dash.some(r => r && r.day === yday)) {
+      try {
+        const r0 = reads;
+        const pkTasks = need.length ? tasks : await read(K.collection('cleaningTasks').where('until', '>', qldAt(yday)));
+        const pkDone = need.indexOf(yday) >= 0 ? done : await read(K.collection('cleaningDone').where('day', '==', yday));
+        const acts = await read(K.collection('cleaningActions').where('day', '==', yday));
+        pkNew = closeDay(pkTasks, pkDone, acts, yday);
+        recReads += reads - r0;
+      } catch (e) { console.log('Records: last night\'s close was left out tonight'); }
+    }
     (Array.isArray(cfg.people) ? cfg.people : []).forEach(p => { if (p && typeof p.id === 'string') names[p.id] = String(p.name || '').slice(0, 60); });
     const team = { plans, picks, names, from: { plans: teamFrom, picks: shiftFrom } };
     let cur = null, rec = null;
@@ -178,7 +195,7 @@ export async function analyse(K, options = {}) {
       const [a, b] = await Promise.all([K.collection('cooling').doc('current').get(), K.collection('cooling').doc('recorded').get()]); reads += 2; recReads += 2;
       cur = a.exists ? a.data() : null; rec = b.exists ? b.data() : null;
     }
-    dash.forEach(row => { if (row && isDay(row.day)) row.fs = { v: 1, del: dayDeliveries(deliveries, row.day), c: counted(row.day) || (need.indexOf(row.day) >= 0 ? cleanDay(tasks, done, row.day, team) : notCounted()), cool: kept(row.day) || coolDay(cur, rec, row.day, names, firstRun, yday) }; });
+    dash.forEach(row => { if (row && isDay(row.day)) row.fs = { v: 1, del: dayDeliveries(deliveries, row.day), c: counted(row.day) || (need.indexOf(row.day) >= 0 ? cleanDay(tasks, done, row.day, team) : notCounted()), cool: kept(row.day) || coolDay(cur, rec, row.day, names, firstRun, yday) }; const pk = row && row.day === yday && pkNew || row && isDay(row.day) && pkKept(row.day); if (pk) row.fs.pk = pk; });
     // the board has one size limit for everything on it: if the one-by-one cleaning detail would push it near, the
     // detail goes (oldest days first) and the whole counts stay, so the rest still publishes
     const cut = fitClean(dash, 600000, bytes);
