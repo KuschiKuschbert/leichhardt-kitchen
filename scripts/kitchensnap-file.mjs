@@ -9,7 +9,7 @@ import { brotliDecompressSync, gunzipSync } from 'node:zlib';
 
 export const KNOWN_BUILDS = {
   '6dd11f01b69eb46929a23343bf381d33e1cc04b5452fe01cf214e3da81f34369': 'KitchenSnap 1.0',
-  '3ebd533647fe25f41a3780d18eea3e8f039e1aa81bec8dc6bc2b3381b163cb3b': 'KBSnap 1.2'
+  'e6404f985ff4b300001c05ab906606aae488c2eb10550931b7245c8049a5515a': 'KBSnap 1.2'
 };
 
 const LIMIT = { maxOutputLength: 1024 * 1024 };

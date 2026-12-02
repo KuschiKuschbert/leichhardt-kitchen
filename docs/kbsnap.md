@@ -20,7 +20,7 @@ Version 1.0 fired only at the exact minute, tried once and showed a failure only
 
 ## Where it lives
 
-- On the kitchen PC, `%LOCALAPPDATA%\KitchenSnap` (the old name stays for the folder, so settings carry over): `KBSnap.exe`, `config.ini` (settings, same as 1.0), `state.ini` (what was sent), `pending\` (pictures waiting for the email), `log.txt`.
+- On the kitchen PC, `%LOCALAPPDATA%\KitchenSnap` (the old name stays for the folder, so settings carry over): `covers.csv` (the numbers, one row per day, opened from the tray's **Open numbers (covers.csv)**; written as each picture is kept, so the numbers are there even on a day the email fails; a row waits when Excel has the file open), `KBSnap.exe`, `config.ini` (settings, same as 1.0), `state.ini` (what was sent), `pending\` (pictures waiting for the email), `log.txt`.
 - The build is in the repository secret `KITCHENSNAP_WINDOWS_GZIP`: base64 of gzip (1.0) or Brotli (1.2 and later, so the build fits GitHub's 48 KB limit for a secret). The source is kept outside this public repository by the owner, because the build carries the sending account's details. Never commit the build, its source with those details, or the secret's value.
 
 ## Replacing the build
