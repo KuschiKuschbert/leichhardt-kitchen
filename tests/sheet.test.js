@@ -87,6 +87,22 @@ ok(r.bad.map(b => b.why).join('|') === 'the same item as row 3|"lots" is not a n
 r = S.minimumsRead(csv([md[0], ['New one', '1', 'tub', '', '', ''], ['New two', '1', 'tub', '', '', '']]), items, 1);
 ok(r.rows.length === 1 && /1,000 items/.test(r.bad[0].why), 'a full section takes no more than it has room for');
 
+// supplier pars: named columns only, never a price or a code; name, pack and order unit stay as they are
+const sitems = [{ id: 'i1', name: 'Chicken thigh', pack: '5kg', par: '2', parUnit: 'kg', orderUnit: 'ctn', aliases: [], archived: false, manual: false },
+  { id: 'i2', name: 'Butter', pack: '500g', par: '', parUnit: '', orderUnit: 'each', aliases: ['unsalted'], archived: false, manual: true }];
+const sd = S.parsRows(sitems);
+ok(sd[0].join() === 'Item,Pack,Par,Par unit,Order unit,Other names,Book ref (leave as it is)' && sd[1].join('|') === 'Chicken thigh|5kg|2|kg|ctn||i1', 'the supplier download: items, packs, pars and units, nothing else');
+const priced = [['Code', 'Item', 'Pack', 'Price', 'Par', 'Par unit', 'Order unit', 'GP'], ['AVC123', 'Chicken thigh', '5kg', '$42.50', '4', 'kg', 'ctn', '68%'], ['AVC999', 'Brioche buns', '12', '$9.90', '3', 'packs', 'pack', '70%'], ['X1', 'Butter', '500g', '$5', 'two', '', '', '']];
+r = S.parsRead(csv(priced), sitems);
+ok(r.ok && r.dropped.join() === 'Code,Price,GP', 'price, code and GP columns are left out by name, and said (' + r.dropped.join() + ')');
+ok(JSON.stringify(r.rows).indexOf('42.50') < 0 && JSON.stringify(r.rows).indexOf('AVC') < 0 && JSON.stringify(r.rows).indexOf('68%') < 0, 'no price, code or GP reaches anything the book would save');
+const sc = r.rows.filter(x => x.kind === 'changed');
+ok(sc.length === 1 && sc[0].old.id === 'i1' && sc[0].diffs.map(d => d.what + ':' + d.was + '>' + d.now).join() === 'Par:2>4' && sc[0].item.name === 'Chicken thigh' && !('price' in sc[0].item), 'a par change reads "was 2, now 4" on the item with the same name and pack');
+ok(r.rows.some(x => x.kind === 'new' && x.item.name === 'Brioche buns' && x.item.par === '3' && Object.keys(x.item).sort().join() === 'aliases,name,orderUnit,pack,par,parUnit'), 'a new item carries only its name, pack, par, units and other names');
+ok(r.bad.some(b => /"two" is not a number/.test(b.why)), 'a word for a par is not read');
+r = S.parsRead(csv([sd[0], ['Chicken thighs', '5kg', '2', 'kg', 'ctn', '', 'i1']]), sitems);
+ok(r.bad.length === 1 && /name, pack and order unit stay as they are/.test(r.bad[0].why), 'renaming an item from the sheet is not read: change it in the book');
+
 R.forEach(x => console.log(x));
 const bad = R.filter(x => x.startsWith('FAIL')).length;
 console.log(bad + ' failed of ' + R.length);

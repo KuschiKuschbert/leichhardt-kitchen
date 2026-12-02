@@ -3,6 +3,10 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## Use a spreadsheet: supplier items and pars, 2 December 2026
+
+Suppliers, Manage: Download a supplier's items, change pars or add items, Bring it back. Named columns only (Item, Pack, Par, Par unit, Order unit, Other names, Book ref); price, code, GP and any other column are left out by name and said. Par, par unit and other names change ("was, now"); name, pack and order unit stay; new items are manual; one `store.saveCatalogue()` with the version and audit action `sheet`. [Brief](chef-uploads-options/brief.md). Files: `js/sheet.js` (`parsRows()`, `parsRead()`), `js/suppliers.js` (`sheetHTML()`, `sheetFile()`, `sheetSave()`), `css/app.css`, `docs/design-patterns.md`, `docs/supplier-workspace.md`. Tests: `tests/sheet.test.js`, `tests/supplier-sheet.test.js` (a priced file: nothing stored), `tests/design-patterns.test.js`.
+
 ## Use a spreadsheet: prep minimums, 2 December 2026
 
 Section standards: Download a section's minimums, change numbers or add items, Bring it back; "was, now" for a change, a close name unticked, the ticked rows saved one at a time through `api.save()` with each item's version. Only a fully loaded section. [Brief](chef-uploads-options/brief.md). Files: `js/sheet.js` (`minimumsRows()`, `minimumsRead()`), `js/prep-standards.js` (`sheetHTML()`, `sheetFile()`, `sheetSave()`), `js/prep.js` (the adapter's `csv`), `css/app.css`, `docs/design-patterns.md`. Tests: `tests/sheet.test.js`, `tests/prep-standards-sheet.test.js`, `tests/design-patterns.test.js`.

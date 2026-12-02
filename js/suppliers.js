@@ -62,7 +62,7 @@
     if (M.review && M.review.sid === M.sid) return 'review';
     return M.historyOpen ? M.reuse ? 'reuse' : 'history' : '';
   }
-  function dirty() { return formDirty() || hasDraft() || !!M.importing || !!M.sales.preview || !!M.sales.link || !!(M.portion && M.portion.dirty()) || M.saving; }
+  function dirty() { return sheetDirty() || formDirty() || hasDraft() || !!M.importing || !!M.sales.preview || !!M.sales.link || !!(M.portion && M.portion.dirty()) || M.saving; }
   function items(all) { var s = supplier(); return s ? s.items.filter(function (i) { return all || !i.archived; }) : []; }
   function item(id) { return items(true).filter(function (i) { return i.id === id; })[0] || null; }
   function hist(sid) { sid = sid || M.sid; return M.history[sid] || (M.history[sid] = { rows: null, byItem: Object.create(null), busy: false, err: '', more: false, cursor: null, full: false }); }
@@ -1198,14 +1198,93 @@
     var a = M.audit[M.sid] || {}, body = a.busy ? loading('Reading changes...', 'orders', 2) : a.err ? readLine(a.err, 'data-su="audit-retry"') : (a.rows || []).length ? a.rows.map(function (r) { return '<article class="su-audit-row"><b>' + esc(r.action) + '</b><span class="hint">' + esc(dateText(r.at)) + ' · ' + esc(B().name(r.by) || 'Chef') + '</span><p class="hint">Before: ' + esc(JSON.stringify(r.before)) + '</p><p class="hint">After: ' + esc(JSON.stringify(r.after)) + '</p></article>'; }).join('') : '<p class="hint">No changes recorded yet.</p>';
     return '<section class="su-disclosure"><button type="button" class="su-disclosure-button" data-su="audit" aria-expanded="' + M.auditOpen + '">Changes <span class="hint">' + (M.auditOpen ? 'Hide' : 'Show') + '</span></button>' + (M.auditOpen ? '<div class="su-disclosure-body">' + body + '</div>' : '') + '</section>';
   }
+  /* Use a spreadsheet (owner, 2 Dec 2026, docs/chef-uploads-options/brief.md): one supplier's items and pars go out and
+     come back. Only named columns are read (Item, Pack, Par, Par unit, Order unit, Other names, Book ref); price, code
+     and every other column are left out by name, and the check says so (no prices or supplier codes in the book). Pars,
+     par units and other names change ("was, now"); new items are added as manual items; nothing is archived. One save:
+     the whole catalogue through store.saveCatalogue() with its version, as an item edit does. js/sheet.js is lazy. */
+  function sheetReview() { return !!(M.sheet && M.sheet.result && M.sheet.sid === M.sid); }
+  function sheetDirty() { return !!(M.sheet && M.sheet.result && M.sheet.result.rows.some(function (r) { return r.on; })); }
+  function sheetHTML() {
+    var sh = M.sheet, s = supplier(); if (!s) return '';
+    var head = '<div class="su-sheet">' + button('sheet', 'Use a spreadsheet', ' aria-expanded="' + !!(sh && sh.open && sh.sid === s.id) + '"' + (M.saving ? ' disabled' : ''));
+    if (!sh || !sh.open || sh.sid !== s.id) return head + '</div>';
+    if (!(window.LK_SHEET && window.LK_SHEET.api === 1)) return head + '<p class="hint" role="status">' + esc(sh.loadError || 'Getting the spreadsheet ready...') + '</p></div>';
+    if (!sh.result) return head + '<p class="hint">1. Download ' + esc(s.name) + '’s items. 2. Change pars or add items in any spreadsheet app. 3. Bring it back. Prices and supplier codes are never kept.</p>' +
+      '<div class="btn-row">' + button('sheet-down', 'Download ' + esc(s.name) + '’s items') + '<label class="btn dark su-sheet-file"><input type="file" class="visually-hidden" accept=".csv,text/csv" data-sf="sheet-file">Bring it back</label></div>' +
+      (sh.error ? '<p class="su-error" role="alert">' + esc(sh.error) + '</p>' : '') + (sh.done ? '<p class="su-status" role="status">' + esc(sh.done) + '</p>' : '') + '</div>';
+    var res = sh.result, rows = res.rows, ticked = rows.filter(function (r) { return r.on; }).length;
+    var nChg = rows.filter(function (r) { return r.kind === 'changed'; }).length, nNew = rows.length - nChg;
+    var count = [nChg ? nChg + ' changed' : '', nNew ? nNew + ' new' : '', res.same ? res.same + ' the same' : '', res.bad.length ? res.bad.length + ' not read' : ''].filter(Boolean).join(' · ') || 'Nothing to change';
+    return head + '<section class="su-sheet-review" aria-labelledby="su-sheet-h"><h3 id="su-sheet-h" class="h3" tabindex="-1">' + esc(s.name) + ': check what the book read</h3><p class="su-sheet-count" role="status">' + esc(count) + '</p>' +
+      '<div class="btn-row">' + button('sheet-save', M.saving ? 'Saving...' : ticked ? 'Save ' + ticked + (ticked === 1 ? ' change' : ' changes') : 'Nothing to save', (!ticked || M.saving ? ' disabled' : ''), true) + button('sheet-cancel', 'Cancel', M.saving ? ' disabled' : '') + '</div>' +
+      (res.dropped.length ? '<p class="hint su-sheet-dropped">Left out, never kept: ' + esc(res.dropped.join(', ')) + '. Prices and supplier codes stay out of the book.</p>' : '<p class="hint">Changes and new items only; nothing is archived.</p>') +
+      (sh.error ? '<p class="su-error" role="alert">' + esc(sh.error) + '</p>' : '') +
+      (res.bad.length ? '<div class="cln-attention" role="note"><b>' + res.bad.length + (res.bad.length === 1 ? ' row not read:' : ' rows not read:') + '</b><ul>' + res.bad.map(function (b) { return '<li>Row ' + b.row + (b.text ? ' (' + esc(b.text) + ')' : '') + ': ' + esc(b.why) + '.</li>'; }).join('') + '</ul></div>' : '') +
+      '<ul class="su-sheet-list">' + rows.map(function (r, i) {
+        var it = r.item, line = r.kind === 'changed' ? r.diffs.map(function (d) { return d.what + ': was ' + (d.was || 'empty') + ', now ' + (d.now || 'empty'); }).join(' · ') : [it.pack, it.par ? 'Par ' + it.par + (it.parUnit ? ' ' + it.parUnit : '') : 'No par', it.orderUnit ? 'ordered by ' + it.orderUnit : ''].filter(Boolean).join(' · ') + (r.kind === 'check' ? '. Close to ' + r.near + ', already here. Tick only if this is another item.' : '');
+        return '<li><label><input type="checkbox" data-sf="sheet-tick" data-i="' + i + '"' + (r.on ? ' checked' : '') + (M.saving ? ' disabled' : '') + '><span><b>' + esc(it.name) + '</b><small>' + esc(line) + '</small>' + (r.failed ? '<small class="su-error">' + esc(r.failed) + '</small>' : '') + '</span></label><span class="cln-sheet-tag">' + (r.failed ? 'Not saved' : r.kind === 'changed' ? 'Changed' : r.kind === 'new' ? 'New' : 'Check') + '</span></li>';
+      }).join('') + '</ul></section></div>';
+  }
+  function sheetOpen() {
+    var s = supplier(); if (!s || !canEdit()) return;
+    if (M.sheet && M.sheet.open && M.sheet.sid === s.id && !M.sheet.result) { M.sheet = null; draw(); return; }
+    M.sheet = { open: true, sid: s.id }; draw();
+    if (window.LK_SHEET && window.LK_SHEET.api === 1) return;
+    var mine = M.sheet;
+    window.LK_APP.load('js/sheet.js?v=1').then(function () { if (M.sheet !== mine) return; if (!(window.LK_SHEET && window.LK_SHEET.api === 1)) mine.loadError = 'Reload the book to use a spreadsheet.'; draw(); },
+      function () { if (M.sheet !== mine) return; mine.loadError = 'Could not get the spreadsheet ready. Check the signal.'; draw(); });
+  }
+  function sheetFile(input) {
+    var file = input.files && input.files[0], mine = M.sheet, s = supplier(); input.value = '';
+    if (!file || !mine || !s || mine.sid !== s.id || !window.LK_SHEET) return;
+    if (file.size > 1024 * 1024) { mine.error = 'This file is too big for a supplier list. Nothing was read.'; draw(); return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+      if (M.sheet !== mine || !supplier() || supplier().id !== mine.sid) return;
+      var res = window.LK_SHEET.parsRead(String(reader.result || ''), supplier().items);
+      mine.done = ''; if (!res.ok) { mine.error = res.why + ' Nothing was saved.'; mine.result = null; } else { mine.error = ''; mine.result = res; mine.baseV = supplier().v; }
+      draw(); var h = M.root && M.root.querySelector('#su-sheet-h'); if (h) h.focus();
+    };
+    reader.onerror = function () { if (M.sheet !== mine) return; mine.error = 'Could not open this file. Nothing was read.'; draw(); };
+    reader.readAsText(file);
+  }
+  function sheetSave() {
+    var mine = M.sheet, s = supplier(); if (!mine || !mine.result || !s || mine.sid !== s.id || M.saving || !canEdit()) return;
+    var list = s.items.slice(), ok = [];
+    mine.result.rows.forEach(function (r) {
+      if (!r.on) return; r.failed = '';
+      try {
+        if (r.old) {
+          var cur = list.filter(function (x) { return x.id === r.old.id; })[0]; if (!cur) throw { message: 'This item is no longer on the list. Download again.' };
+          var changed = C.cleanItem(Object.assign({}, cur, { par: r.item.par, parUnit: r.item.parUnit, aliases: r.item.aliases }), cur);
+          list = list.map(function (x) { return x.id === changed.id ? changed : x; });
+        } else {
+          var added = C.cleanItem({ id: uuid('i'), name: r.item.name, pack: r.item.pack, group: 'Manual items', category: 'Manual items', par: r.item.par, parUnit: r.item.parUnit, orderUnit: r.item.orderUnit, factor: 0, aliases: r.item.aliases, archived: false, manual: true, source: { file: '', page: 0, row: 0, name: '', par: '' } });
+          if (C.duplicateItems(list, added).some(function (x) { return C.normaliseName(x.pack) === C.normaliseName(added.pack); })) throw { message: 'This item and pack are already on the list.' };
+          list.push(added);
+        }
+        ok.push(r);
+      } catch (e) { r.failed = e && e.message || 'Check this row.'; }
+    });
+    if (!ok.length) { draw(); return; }
+    if (mine.result.rows.some(function (r) { return r.on && r.failed; })) { mine.error = 'Untick or fix the rows marked Not saved, then save again. Nothing was saved yet.'; draw(); return; }
+    M.saving = true; mine.error = ''; draw(); var g = generation, changed = ok.filter(function (r) { return r.old; }).length, added = ok.length - changed;
+    store.saveCatalogue(s.id, mine.baseV, { items: list }, { itemId: '', action: 'sheet' }).then(function (saved) {
+      if (g !== generation) return; rememberSupplier(saved); M.saving = false;
+      var words = [changed ? changed + (changed === 1 ? ' change' : ' changes') : '', added ? added + (added === 1 ? ' new item' : ' new items') : ''].filter(Boolean).join(' and ');
+      M.sheet = { open: true, sid: s.id, done: 'Saved ' + words + ' from the spreadsheet. Current pars are updated; past order sheets are unchanged.' }; draw();
+    }, function (e) { if (g !== generation) return; M.saving = false; mine.error = e && e.code === 'stale' ? 'Someone changed this supplier while you checked. Download the items again. Nothing was saved.' : errorText(e); draw(); });
+  }
   function manageHTML() {
     if (!canEdit()) return '<p class="empty">Only the head chef or verified owner manages the supplier catalogue. You can use Supplier order and history.</p>';
     var task = activeTask();
     if (task === 'editor') return editorHTML();
     if (task === 'supplier') return supplierEditorHTML();
     if (task === 'import') return importHTML();
+    if (sheetReview()) return '<p class="hint su-breadcrumb">Content / Suppliers &amp; pars</p>' + sheetHTML();
     var list = filterItems(true); M.page = Math.max(0, Math.min(M.page, Math.ceil(list.length / 20) - 1));
-    return '<p class="hint su-breadcrumb">Content / Suppliers &amp; pars</p><div class="su-manage-links"><div class="btn-row">' + button('import', 'Import catalogue') + smallButton('supplier-settings', 'Supplier settings') + '</div><button type="button" class="p-x" data-su="cutoff-settings">Order cut-offs in Admin settings</button></div>' + (M.msg && M.msgAt === 'import' ? '<p id="su-import-status" class="su-status" role="status">' + esc(M.msg) + '</p>' : '') + toolbarHTML() + '<div class="su-catalogue-options"><span class="hint">' + esc(supplier().name) + ' · revision ' + supplier().v + '</span><label><input type="checkbox" data-sf="includeArchived"' + (M.includeArchived ? ' checked' : '') + '> Include archived</label></div>' + (M.archive ? archiveHTML() : '') + '<div class="su-catalogue-head">' + catalogueHeading('name', 'Item / source') + catalogueHeading('par', 'Current par') + catalogueHeading('source', 'PDF par') + '<span></span></div>' + list.slice(M.page * 20, M.page * 20 + 20).map(function (i) { return '<div class="su-catalogue-row' + (i.archived ? ' is-archived' : '') + '"><div><b>' + esc(i.name) + '</b>' + (M.stamp && M.stamp.id === i.id ? '<span class="lk-stamp">' + esc(M.stamp.word) + ' ' + esc(M.stamp.at) + '</span>' : '') + '<span class="hint">Pack: ' + esc(i.pack || 'Not set') + ' · ' + (i.manual ? 'Manual item' : esc(i.source.file) + ' · page ' + esc(i.source.page)) + (i.archived ? ' · Archived' : '') + '</span></div><div><span class="su-mobile-label">Current par</span><b>' + esc(currentPar(i)) + '</b></div><div><span class="su-mobile-label">PDF par</span>' + esc(i.manual ? 'Manual' : i.source.par === '' ? 'Not set' : i.source.par) + '</div><div class="btn-row">' + button('edit', i.manual ? 'Edit item' : 'Edit par', ' data-i="' + esc(i.id) + '"') + (i.archived ? smallButton('restore', 'Restore', ' data-i="' + esc(i.id) + '"') : '') + '</div></div>'; }).join('') + (!list.length ? '<p class="empty">No items match.</p>' : '') + pager(list) + auditHTML();
+    return '<p class="hint su-breadcrumb">Content / Suppliers &amp; pars</p><div class="su-manage-links"><div class="btn-row">' + button('import', 'Import catalogue') + smallButton('supplier-settings', 'Supplier settings') + '</div><button type="button" class="p-x" data-su="cutoff-settings">Order cut-offs in Admin settings</button></div>' + sheetHTML() + (M.msg && M.msgAt === 'import' ? '<p id="su-import-status" class="su-status" role="status">' + esc(M.msg) + '</p>' : '') + toolbarHTML() + '<div class="su-catalogue-options"><span class="hint">' + esc(supplier().name) + ' · revision ' + supplier().v + '</span><label><input type="checkbox" data-sf="includeArchived"' + (M.includeArchived ? ' checked' : '') + '> Include archived</label></div>' + (M.archive ? archiveHTML() : '') + '<div class="su-catalogue-head">' + catalogueHeading('name', 'Item / source') + catalogueHeading('par', 'Current par') + catalogueHeading('source', 'PDF par') + '<span></span></div>' + list.slice(M.page * 20, M.page * 20 + 20).map(function (i) { return '<div class="su-catalogue-row' + (i.archived ? ' is-archived' : '') + '"><div><b>' + esc(i.name) + '</b>' + (M.stamp && M.stamp.id === i.id ? '<span class="lk-stamp">' + esc(M.stamp.word) + ' ' + esc(M.stamp.at) + '</span>' : '') + '<span class="hint">Pack: ' + esc(i.pack || 'Not set') + ' · ' + (i.manual ? 'Manual item' : esc(i.source.file) + ' · page ' + esc(i.source.page)) + (i.archived ? ' · Archived' : '') + '</span></div><div><span class="su-mobile-label">Current par</span><b>' + esc(currentPar(i)) + '</b></div><div><span class="su-mobile-label">PDF par</span>' + esc(i.manual ? 'Manual' : i.source.par === '' ? 'Not set' : i.source.par) + '</div><div class="btn-row">' + button('edit', i.manual ? 'Edit item' : 'Edit par', ' data-i="' + esc(i.id) + '"') + (i.archived ? smallButton('restore', 'Restore', ' data-i="' + esc(i.id) + '"') : '') + '</div></div>'; }).join('') + (!list.length ? '<p class="empty">No items match.</p>' : '') + pager(list) + auditHTML();
   }
   function supplierEditorHTML() {
     var e = M.supplierEd, cuts = B().cuts();
@@ -1756,6 +1835,10 @@
     if (cmd === 'supplier-settings') openSupplierEditor(true); if (cmd === 'add-supplier') openSupplierEditor(false); if (cmd === 'save-supplier') saveSupplier(); if (cmd === 'supplier-close') closeEditor('supplier-close');
     if (cmd === 'import' && canEdit() && leaveForm('import')) { var file = M.root.querySelector('[data-sf="import"]'); if (file) file.click(); }
     if (cmd === 'import-cancel') closeImport(); if (cmd === 'import-apply') applyImport();
+    if (cmd === 'sheet') sheetOpen();
+    if (cmd === 'sheet-down') { var ds = supplier(); var bk = P.book && P.book(); if (ds && window.LK_SHEET && bk && bk.csv) bk.csv(ds.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-items.csv', window.LK_SHEET.parsRows(ds.items)); }
+    if (cmd === 'sheet-save') sheetSave();
+    if (cmd === 'sheet-cancel' && M.sheet && !M.saving) { M.sheet.result = null; M.sheet.error = ''; draw(); }
   });
   // Tab can focus an order field that is still in the viewport but covered by the sticky Review bar.
   document.addEventListener('focusin', function (ev) {
@@ -1802,6 +1885,8 @@
     if (f && f.indexOf('portion-') === 0) { if (M.portion) M.portion.change(f, el, true); return; }
     if (f === 'supplier') pick(el.value); if (f === 'includeArchived') { M.includeArchived = el.checked; M.page = 0; draw(); }
     if (f === 'import') importFile(el.files && el.files[0]);
+    if (f === 'sheet-file') sheetFile(el);
+    if (f === 'sheet-tick' && sheetReview()) { var tr = M.sheet.result.rows[+el.getAttribute('data-i')]; if (tr) { tr.on = el.checked; tr.failed = ''; draw(); } }
     if (f === 'import-cutoff') { disarmLeave(); M.importMap[el.getAttribute('data-sid')] = el.value; }
     if (f === 'supplierCutoff' && M.supplierEd) { disarmLeave(); M.supplierEd.value.cutoffId = el.value; saveSync(); }
   });
