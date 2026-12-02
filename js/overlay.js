@@ -48,6 +48,30 @@
     return ('0000000' + h.toString(16)).slice(-8);
   }
 
+  // The head chef's copy of a recipe already says what js/data.js says (3 Dec 2026, docs/recipe-fold.md): true once the
+  // nightly fold has put it into the file, so the manage page stops marking it Book file changed. Compared as the book
+  // draws it (tidy, then the file's checks carried), and a drawing made in the book counts as the file's own, as the
+  // fold keeps the file's drawing and Pass labels for it. A hidden, sent back or broken copy is never the same.
+  function sameAsFile(id) {
+    var o = cache.recipes[id], b = baseData().byId[id];
+    if (!o || !b || o.removed || o.off) return false;
+    var mine = tidy(clone(o.r), id), file = tidy(clone(b), id);
+    if (!mine || !file) return false;
+    carry(mine, b);
+    ['art', 'side', 'diagram'].forEach(function (k) {
+      if (typeof mine[k] !== 'string' || mine[k].charAt(0) !== '@') return;
+      if (file[k] !== undefined) mine[k] = file[k]; else delete mine[k];
+      if (k === 'art') mine.pins = clone(file.pins || []);
+    });
+    return canon(mine) === canon(file);
+  }
+  // the same JSON whatever order the keys were saved in
+  function canon(v) {
+    return JSON.stringify(v, function (k, x) {
+      return x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce(function (o, n) { o[n] = x[n]; return o; }, {}) : x;
+    });
+  }
+
   /* ---------- the shape of a recipe (the field guide at the top of js/data.js) ---------- */
   var KINDS = ['main', 'snack', 'side', 'dessert', 'batch', 'component'];
   var TEXT = { no: 8, forLine: 80, name: 80, short: 40, avc: 120, menu: 400, yield: 300, art: 60, side: 60, diagram: 60, labelNote: 300, aka: 200 };
@@ -363,6 +387,8 @@
     changes: function () { return clone(cache.recipes); },
     menu: function () { return cache.idx.menu ? clone(cache.idx.menu) : null; },
     fingerprint: function (id) { var r = baseData().byId[id]; return r ? fingerprint(r) : ''; },
+    // the head chef's copy already says what js/data.js says (folded into the file)
+    sameAsFile: sameAsFile,
     tidy: tidy,
     skipped: function () { return skipped; },
     // drawings: the versions on this phone (once they are read from IndexedDB), and the hand-overs from js/prep.js

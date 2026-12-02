@@ -10,6 +10,12 @@ The head chef chose the council's mix: five rooms, Home (Inbox, How we're going,
 
 Files: `js/prep.js` (`A_GROUPS`, `A_TAB_NAMES`, `A_TAB_NOTES`, `A_TAB_WAS`, `adminWhere()`, the rail, Kitchen settings rows, `C_GROUPS`), `js/app.js` (`stWhere()`), `js/admin-intelligence.js`, `js/admin-dashboard.js`, `js/prep-standards.js` (`pageNote`), `css/app.css`. Tests: `admin-nav` (rooms, cheap first pages, one room per page), and the admin, chef panel, Settings and Kitchen settings tests renamed.
 
+## Book file changed clears itself after a fold, 3 December 2026
+
+A recipe folded into `js/data.js` was still marked Book file changed on the recipe list, so the head chef had to tap Go back to the book file's copy on each one. Now the list marks a recipe only when the head chef's copy still differs from the newer file (`LK_RX.sameAsFile()` in `js/overlay.js`, the fold's own rule for book drawings).
+
+Files: `js/overlay.js`, `js/manage.js`, `docs/prep-book.md`, `docs/recipe-fold.md`, `scripts/recipe-fold-pr.sh` (the fold's pull request text), `docs/session-map.md`. Tests: `tests/fold-flag.test.js` (new, 12 checks, a real fold included), `tests/manage.test.js` (Needs a look counts only the recipe that differs).
+
 ## Fold recipes each night, 3 December 2026
 
 Folding the head chef's recipe changes back into `js/data.js` was done by hand and last done on 29 Oct 2026. The Fold recipes workflow now does it at 04:40 from last night's backup (no reads) and keeps one draft pull request up to date for the owner to check ([note](recipe-fold.md)).
