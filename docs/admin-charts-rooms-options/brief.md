@@ -49,3 +49,45 @@ Disagreement: the head chef reviewer finds Settings' single "Open venue settings
 Break-it (Risk, not reproduced): a hard-coded "Changed in Admin, Venue, Overview" pointing at a room that moved; a page left out of every room lights Reports (`adminGroupOf` fallback); tutorial videos describing old places.
 
 **Next:** round 2 (three drawn designs and seven scorers) only if the head chef wants more than the list above. The list uses the existing rooms, tabs and rows, so it can go as a quick check.
+
+## 3. The head chef's answer to round 1 (3 Dec 2026)
+
+"We can reorganise the whole admin panel, I just need it more organised. We can take things out, move into other rooms, rename it. It has to make sense but not too technical. Ideally with a brief explanation." So round 2 runs on a full reorganisation. Every page: [inventory.md](inventory.md).
+
+## 4. Design frame (UI and UX designer, before drawing)
+
+- **Must stay visible:** what needs him now (the Inbox with counts), the room list with one plain line each, Find.
+- **Loud:** only the Inbox's top item when it has a consequence (team not set, cut-off due, a request waiting). Everything else quiet paper.
+- **Devices:** 1920: the extra room (about 1,000 px unused today) can hold room tiles or two columns. 1280: rail plus one column, tabs never wrap. 390: rooms, then pages; Inbox first; no third level.
+- **Structures:** by how often (daily, weekly, setup), by subject (people, prep, stock, safety), or a front page of tiles.
+- **Explanations:** one quiet line under each room name and each page title; tooltips fail on touch.
+- **Names that trip a new head chef:** Team twice; Name links, Saved name links, Confirmed item links; Things to check; Proofreader; Learning; Where items came from; Overview; three PINs. Test: someone new can say what is behind a name before opening it.
+- **Fiftieth use:** hunting for a page that moved (and tutorial videos 19 to 21); explanation lines nobody reads any more; a front page that is one more click before daily work.
+
+## 5. Three designs
+
+Preview: [rooms.html](rooms.html) (switch A, B, C; schematic, made-up data, no app shell). Screenshots `previews/rooms-*-1920.png`, `-1280.png`, `-390.png`, the page map `previews/rooms-map.png`. Every design uses the same new page names and one-line explanations (the map in rooms.html); they differ in rooms, order, home and what folds.
+
+| | A. Four tidy rooms | B. By subject | C. By how often |
+| --- | --- | --- | --- |
+| Central idea | Today's shape, tidied. Inbox and Kitchen numbers pinned only; Messages, Reports, Team, Kitchen setup | Rooms by what they are about: Home, People, Prep and recipes, Stock and suppliers, Setup and safety. A report sits beside its settings | Rooms by how often: Every day, Every week, Set up, Now and then, behind a front page of tiles with the Inbox |
+| Home on opening | Inbox | Home room, Inbox tab | Front page: Inbox plus a tile per room |
+| Rail items | 6 (now 7) | 5 | 5 |
+| Rare pages | Fold "More" under Reports | Fold under Prep and Stock | Their own room, Now and then |
+| Prep minimums room | Kitchen setup (Prep room goes) | Prep and recipes | Set up |
+| Shift pings | Messages (as Timed reminders) | People | Set up |
+
+Clicks from opening the admin panel (Preview, counted in rooms.html; the real pages may add a click):
+
+| Task | Now | A | B | C |
+| --- | --- | --- | --- | --- |
+| Read Kitchen mail | 2 | 1 | 1 | 2 |
+| Change roster shift times | 2 | 2 | 2 | 2 |
+| Open food safety records | 2 | 2 | 2 | 2 |
+| Reset a PIN | 3 | 3 | 3 | 4 |
+| Open prep minimums | 1 | 2 | 2 | 2 |
+| Open the Wastage report | 2 | 2 | 2 | 2 |
+
+Every design: no new reads (no room opens on a 60-day report: rooms open on Inbox, Kitchen mail, Staff, Prep minimums, Suppliers, Kitchen settings, Spelling fixes or Kitchen numbers); page ids kept; Find and Settings take room names from one list; the 7 repeat rows on Kitchen settings go; Name links and Saved name links become one page (Match item names). Build: one pull request for rooms and names, one for the explanation lines, tutorial videos 19 to 21 re-recorded after. Risk: relearning, about 34 test files touch rooms.
+
+What could be taken out (head chef's OK needed, not in any design yet): What the book learned (no evidence it is used); Follow an item (rarely).

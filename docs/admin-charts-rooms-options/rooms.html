@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin panel: three ways to organise it</title>
+<style>
+  :root { --paper: #FAF7F0; --card: #FFFDF8; --ink: #1E1C19; --muted: #5F5A52; --rule: #E4DED2; --rail: #2B2925; --rail-ink: #F4EFE6; --orange: #EB6834; --orange-ink: #9A3E12; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 14px 20px; background: #1E1C19; color: #fff; }
+  .top h1 { font-size: 1.15rem; margin: 0 16px 0 0; }
+  .top button { font: inherit; font-size: .92rem; border: 1px solid #fff6; background: transparent; color: #fff; border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+  .top button[aria-pressed="true"] { background: var(--orange); border-color: var(--orange); }
+  .idea { padding: 14px 20px 0; max-width: 1240px; }
+  .idea h2 { margin: 0 0 4px; font-size: 1.3rem; }
+  .idea p { margin: 0; color: var(--muted); max-width: 90ch; }
+  .shell { display: grid; grid-template-columns: 220px 1fr; gap: 24px; padding: 18px 20px 40px; max-width: 1400px; }
+  nav.rail { background: var(--rail); color: var(--rail-ink); border-radius: 14px; padding: 14px 10px; align-self: start; }
+  .find { display: block; width: 100%; border: 1px solid #fff4; border-radius: 10px; padding: 8px 10px; color: #fffc; font-size: .9rem; margin-bottom: 10px; }
+  .rail button { display: block; width: 100%; text-align: left; font: inherit; color: inherit; background: transparent; border: 0; border-radius: 8px; padding: 8px 10px; cursor: pointer; }
+  .rail button b { display: block; font-size: 1.02rem; }
+  .rail button small { display: block; font-size: .78rem; color: #F4EFE6B0; line-height: 1.3; margin-top: 1px; }
+  .rail button[aria-current="true"] { background: #FFFFFF1F; box-shadow: inset 3px 0 0 var(--orange); }
+  .rail .lab { font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; color: #F4EFE690; margin: 12px 10px 4px; }
+  .count { float: right; background: var(--orange); color: #fff; border-radius: 999px; font-size: .75rem; padding: 0 7px; font-weight: 700; }
+  main { min-width: 0; }
+  .eyebrow { font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--orange-ink); }
+  .room-h { font-size: 2.1rem; margin: 2px 0 2px; }
+  .room-note { color: var(--muted); margin: 0 0 14px; }
+  .tabs { display: flex; gap: 6px 22px; flex-wrap: wrap; border-bottom: 1px solid var(--rule); margin-bottom: 16px; }
+  .tabs button { font: inherit; background: none; border: 0; padding: 8px 0; color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent; }
+  .tabs button[aria-pressed="true"] { color: var(--ink); font-weight: 700; border-color: var(--orange); }
+  .page-h { font-size: 1.35rem; margin: 0; }
+  .page-note { color: var(--muted); margin: 2px 0 14px; }
+  .was { font-size: .8rem; color: var(--muted); background: #EFE9DD; border-radius: 6px; padding: 2px 8px; display: inline-block; margin-bottom: 12px; }
+  .rows { background: var(--card); border: 1px solid var(--rule); border-radius: 12px; max-width: 780px; overflow: hidden; }
+  .rows h3 { margin: 0; padding: 10px 14px; background: #ECE7DE; font-size: 1rem; }
+  .row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--rule); }
+  .row span:last-child { color: var(--muted); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+  .tile { background: var(--card); border: 1px solid var(--rule); border-radius: 12px; padding: 14px; cursor: pointer; text-align: left; font: inherit; color: inherit; box-shadow: 0 1px 2px #1E1C1910; }
+  .tile b { display: block; font-size: 1.05rem; }
+  .tile span { color: var(--muted); font-size: .9rem; }
+  .tile ul { margin: 6px 0 0; padding-left: 1.1rem; font-size: .88rem; }
+  .inbox { background: var(--card); border: 1px solid var(--rule); border-radius: 12px; max-width: 780px; }
+  .inbox .it { padding: 12px 14px; border-top: 1px solid var(--rule); }
+  .inbox .it:first-child { border-top: 0; }
+  .inbox .loud { border-left: 4px solid var(--orange); }
+  details.more { margin-top: 18px; max-width: 780px; }
+  details.more summary { cursor: pointer; color: var(--muted); }
+  .map { padding: 0 20px 60px; max-width: 1400px; }
+  .map table { border-collapse: collapse; width: 100%; font-size: .9rem; background: var(--card); }
+  .map th, .map td { border: 1px solid var(--rule); padding: 6px 8px; text-align: left; vertical-align: top; }
+  .map th { background: #ECE7DE; }
+  @media (max-width: 700px) {
+    .shell { grid-template-columns: 1fr; }
+    .rail button small { display: none; }
+    nav.rail { display: flex; flex-wrap: wrap; gap: 4px; }
+    nav.rail .find, nav.rail .lab { display: none; }
+    .rail button { width: auto; }
+    .room-h { font-size: 1.6rem; }
+  }
+</style>
+</head>
+<body>
+<div class="top"><h1>Admin panel: three ways to organise it</h1>
+  <button type="button" data-d="A" aria-pressed="true">A. Four tidy rooms</button>
+  <button type="button" data-d="B" aria-pressed="false">B. By subject</button>
+  <button type="button" data-d="C" aria-pressed="false">C. By how often</button>
+</div>
+<div class="idea"><h2 id="d-title"></h2><p id="d-idea"></p></div>
+<div class="shell"><nav class="rail" aria-label="Admin rooms"></nav><main></main></div>
+<div class="map"><h2>Where every page goes</h2><p style="color:var(--muted)">Made-up example data. Every page keeps what it does today; only its room and name change. Nothing is taken out without the head chef's OK.</p><div id="map"></div></div>
+<script>
+(function () {
+  // Every page, with today's name and id, a plain name and a one-line explanation (shared by all designs).
+  var P = {
+    inbox: ['Inbox', 'Inbox', 'What needs you now. The top item is the one that costs the most if missed.'],
+    dashboard: ['Dashboard', 'Kitchen numbers', 'How the kitchen is going over 7, 30 or 90 days, and the week ahead.'],
+    mail: ['Kitchen mail', 'Kitchen mail', 'Messages to you from the team, including fixes to guides.'],
+    notes: ['Shift pings', 'Timed reminders', 'Reminders that pop up on the kitchen screens at set times, and their sound.'],
+    references: ['Name links (+ Saved name links)', 'Match item names', 'Tell the book which recipe or supplier item a typed name means. Saved matches are in the same list.'],
+    proofreader: ['Proofreader', 'Spelling fixes', 'Words the book corrected as staff typed. Undo one or keep a word as it is.'],
+    insights: ['Insights', 'Prep report', 'How the prep list went: busy days, busy hours, sections, people, lines that keep rolling.'],
+    records: ['Records', 'Food safety records', 'The nightly food safety count, cleaning and the night close, by month. Show these to an inspector.'],
+    waste: ['Wastage', 'Wastage report', 'What was thrown out and why, and the end of day review.'],
+    transfers: ['Transfers', 'Stock lent and borrowed', 'Stock lent to or borrowed from the other venues, and what is still out.'],
+    team: ['Team (report)', 'Who does what', 'Who writes and ticks prep, in which section, and who has worked where.'],
+    analysis: ['Where items came from', 'Follow an item', 'One item followed through prep, orders, wastage and transfers.'],
+    learning: ['Learning', 'What the book learned', 'The usual prep lines the book suggests, and when tomorrow\'s list gets written.'],
+    people: ['People', 'Staff and roles', 'Everyone in the kitchen, their role and what they may do. Reset a PIN. Add names from a spreadsheet.'],
+    plan: ['Today\'s team', 'Today\'s team', 'Who is on, their section and their breaks, for any day.'],
+    minutes: ['Minutes', 'Meeting minutes', 'Notes from kitchen meetings.'],
+    'kitchen-home': ['Overview', 'Kitchen settings', 'Service times, sections, kitchen screens, what staff can see, covers download, April Fools.'],
+    cutoffs: ['Order cut-offs', 'Order deadlines', 'When each supplier\'s order must be in, and the days orders are placed.'],
+    suppliers: ['Suppliers & pars', 'Suppliers and pars', 'Supplier items and how much to keep on hand. Add from a spreadsheet.'],
+    guides: ['Guides', 'Guides', 'How-to guides for the team, and whether staff can see them.'],
+    'prep-standards': ['Prep minimums', 'Prep minimums', 'What each section should have ready before service. Add from a spreadsheet.'],
+    tools: ['Backup and PIN', 'Kitchen PIN and backup', 'Change the kitchen PIN. The book is backed up every night at 03:30.']
+  };
+  var D = {
+    A: { title: 'A. Four tidy rooms', idea: 'Changes the least. Inbox and Kitchen numbers stay pinned at the top and leave Today. Four rooms, each with one line saying what is in it. Every page gets a plain name and a one-line explanation. The rare reports fold under "More reports". Kitchen settings stops repeating its own tabs.',
+      pins: ['inbox', 'dashboard'],
+      rooms: [
+        ['Messages', 'Mail, reminders and the book\'s questions for you.', ['mail', 'notes', 'references', 'proofreader']],
+        ['Reports', 'What happened in the kitchen, read back.', ['insights', 'records', 'waste', 'transfers', 'team'], ['analysis', 'learning']],
+        ['Team', 'Who works here, who is on and what they may do.', ['people', 'plan', 'minutes']],
+        ['Kitchen setup', 'How this kitchen is set up. Change it once, it holds.', ['kitchen-home', 'cutoffs', 'suppliers', 'prep-standards', 'guides', 'tools']]
+      ] },
+    B: { title: 'B. By subject', idea: 'Rooms by what they are about, the way a kitchen thinks: people, prep, stock, safety. Each room holds its report and its settings together, so "Wastage" and "Suppliers" sit side by side. Home is the Inbox with Kitchen numbers beside it. Kitchen settings keeps only what fits nowhere else.',
+      pins: [],
+      rooms: [
+        ['Home', 'What needs you now, and how the kitchen is going.', ['inbox', 'dashboard', 'mail']],
+        ['People', 'Staff, shifts, meetings and reminders.', ['people', 'plan', 'team', 'minutes', 'notes']],
+        ['Prep and recipes', 'The prep list, what each section needs, guides and item names.', ['prep-standards', 'insights', 'guides', 'references', 'proofreader'], ['learning']],
+        ['Stock and suppliers', 'Ordering, waste and what moves between venues.', ['suppliers', 'cutoffs', 'waste', 'transfers'], ['analysis']],
+        ['Setup and safety', 'Kitchen settings, food safety records, the PIN and backup.', ['kitchen-home', 'records', 'tools']]
+      ] },
+    C: { title: 'C. By how often', idea: 'Rooms by how often you need them. The first screen is a front page: the Inbox on the left, and on a wide screen a tile for each room with its line and what is inside. Daily work is one click; set-up pages sit together; rarely used pages are in one room of their own.',
+      pins: [], front: true,
+      rooms: [
+        ['Every day', 'Open this most days.', ['inbox', 'mail', 'plan', 'waste']],
+        ['Every week', 'Reports and lists you check once or twice a week.', ['dashboard', 'insights', 'records', 'transfers', 'people', 'suppliers', 'minutes', 'references']],
+        ['Set up', 'Change it once, it holds.', ['kitchen-home', 'cutoffs', 'prep-standards', 'notes', 'guides', 'tools']],
+        ['Now and then', 'Deeper reports and the book\'s own workings.', ['proofreader', 'team', 'analysis', 'learning']]
+      ] }
+  };
+  var cur = 'A', room = 0, page = null;
+  var rail = document.querySelector('.rail'), main = document.querySelector('main');
+  function pageHTML(id) {
+    var p = P[id], body;
+    if (id === 'inbox') body = '<div class="inbox"><div class="it loud"><b>Today\'s team is not set</b><br><span style="color:var(--muted)">Lunch starts at 11:00. Set it in Today\'s team.</span></div><div class="it">2 kitchen mail messages</div><div class="it">3 item names to match</div><div class="it">1 transfer still out from Rockhampton</div></div>';
+    else if (id === 'kitchen-home') body = '<div class="rows"><h3>Service times</h3><div class="row"><span>Roster shift times</span><span>Lunch 10:00, Dinner 16:00</span></div><div class="row"><span>Start pack down after dinner</span><span>20:30</span></div><h3>Sections and screens</h3><div class="row"><span>Kitchen sections</span><span>Grill, Fryer, Larder, Pass, Smoker</span></div><h3>What staff can see</h3><div class="row"><span>Pages staff see</span><span>All three</span></div><div class="row"><span>Who books functions</span><span>2 people</span></div><h3>Downloads</h3><div class="row"><span>Lunch and dinner covers</span><span>Download</span></div></div>';
+    else body = '<div class="rows"><div class="row"><span>[The ' + p[1].toLowerCase() + ' page, as it is today]</span><span></span></div></div>';
+    return '<h2 class="page-h">' + p[1] + '</h2><p class="page-note">' + p[2] + '</p>' + (p[0] !== p[1] ? '<span class="was">Was: ' + p[0] + '</span>' : '') + body;
+  }
+  function draw() {
+    var d = D[cur];
+    document.getElementById('d-title').textContent = d.title; document.getElementById('d-idea').textContent = d.idea;
+    var r = '<span class="find">Find a page or setting  /</span>';
+    d.pins.forEach(function (id) { r += '<button type="button" data-pin="' + id + '" aria-current="' + (page === id && room < 0) + '"><b>' + P[id][1] + (id === 'inbox' ? ' <span class="count">4</span>' : '') + '</b></button>'; });
+    if (d.front) r += '<button type="button" data-front="1" aria-current="' + (room === -2) + '"><b>Front page</b><small>The Inbox and every room at a glance.</small></button>';
+    r += '<p class="lab">Rooms</p>';
+    d.rooms.forEach(function (g, i) { r += '<button type="button" data-room="' + i + '" aria-current="' + (room === i) + '"><b>' + g[0] + (g[2].indexOf('inbox') >= 0 ? ' <span class="count">4</span>' : '') + '</b><small>' + g[1] + '</small></button>'; });
+    rail.innerHTML = r;
+    var m;
+    if (room === -2) {
+      m = '<span class="eyebrow">Admin</span><h1 class="room-h">Front page</h1><p class="room-note">What needs you, then every room with what is inside.</p><div style="display:grid;grid-template-columns:minmax(300px,1fr) 2fr;gap:20px">' + '<div>' + pageHTML('inbox') + '</div><div class="tiles">' +
+        d.rooms.map(function (g, i) { return '<button type="button" class="tile" data-room="' + i + '"><b>' + g[0] + '</b><span>' + g[1] + '</span><ul>' + g[2].concat(g[3] || []).map(function (id) { return '<li>' + P[id][1] + '</li>'; }).join('') + '</ul></button>'; }).join('') + '</div></div>';
+    } else if (room < 0) {
+      m = '<span class="eyebrow">Admin</span>' + pageHTML(page);
+    } else {
+      var g = d.rooms[room]; if (!page || (g[2].indexOf(page) < 0 && (g[3] || []).indexOf(page) < 0)) page = g[2][0];
+      m = '<span class="eyebrow">Admin</span><h1 class="room-h">' + g[0] + '</h1><p class="room-note">' + g[1] + '</p><div class="tabs">' + g[2].map(function (id) { return '<button type="button" data-page="' + id + '" aria-pressed="' + (page === id) + '">' + P[id][1] + '</button>'; }).join('') + '</div>' + pageHTML(page) +
+        (g[3] ? '<details class="more"' + (g[3].indexOf(page) >= 0 ? ' open' : '') + '><summary>More: ' + g[3].map(function (id) { return P[id][1]; }).join(', ') + '</summary><p>' + g[3].map(function (id) { return '<button type="button" class="tile" style="margin:6px 6px 0 0" data-page="' + id + '"><b>' + P[id][1] + '</b><span>' + P[id][2] + '</span></button>'; }).join('') + '</p></details>' : '');
+    }
+    main.innerHTML = m;
+    document.querySelectorAll('.top button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.d === cur); });
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.d) { cur = b.dataset.d; room = D[cur].front ? -2 : D[cur].pins.length ? -1 : 0; page = D[cur].pins[0] || null; draw(); }
+    else if (b.dataset.pin) { room = -1; page = b.dataset.pin; draw(); }
+    else if (b.dataset.front) { room = -2; draw(); }
+    else if (b.dataset.room) { room = +b.dataset.room; page = null; draw(); }
+    else if (b.dataset.page) { page = b.dataset.page; draw(); }
+  });
+  // the map: every page, today's place and name, and its room in each design
+  var OLD = { inbox: 'Pinned and Today', dashboard: 'Pinned and Today', references: 'Today (+ Venue)', proofreader: 'Today', mail: 'Today', insights: 'Reports', records: 'Reports', waste: 'Reports', transfers: 'Reports', team: 'Reports', analysis: 'Reports', learning: 'Reports', people: 'Team', plan: 'Team', 'kitchen-home': 'Venue', cutoffs: 'Venue', suppliers: 'Venue', notes: 'Venue', minutes: 'Venue', guides: 'Venue', tools: 'Venue', 'prep-standards': 'Prep' };
+  function where(d, id) { var x = D[d]; if (x.pins.indexOf(id) >= 0) return 'Pinned'; var g = x.rooms.filter(function (g) { return g[2].indexOf(id) >= 0 || (g[3] || []).indexOf(id) >= 0; })[0]; return g ? g[0] + ((g[3] || []).indexOf(id) >= 0 ? ' (More)' : '') : '?'; }
+  document.getElementById('map').innerHTML = '<table><thead><tr><th>Today</th><th>Room today</th><th>New name</th><th>One-line explanation</th><th>A</th><th>B</th><th>C</th></tr></thead><tbody>' +
+    Object.keys(P).map(function (id) { return '<tr><td>' + P[id][0] + '</td><td>' + OLD[id] + '</td><td><b>' + P[id][1] + '</b></td><td>' + P[id][2] + '</td><td>' + where('A', id) + '</td><td>' + where('B', id) + '</td><td>' + where('C', id) + '</td></tr>'; }).join('') + '</tbody></table>';
+  room = -1; page = 'inbox'; draw();
+})();
+</script>
+</body>
+</html>
