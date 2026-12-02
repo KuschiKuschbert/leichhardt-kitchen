@@ -7091,7 +7091,7 @@ html:has(.tm-focus-page) {
    own styles are lazy (css/season.css). */
 .ys-offer { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 14px; padding: 10px 12px; background: var(--surface-paper); border: 1px solid var(--edge); border-left: 6px solid var(--accent-ink); border-radius: var(--radius); }
 .ys-offer img { width: 48px; height: 48px; flex: none; }
-.ys-offer-t { flex: 1 1 160px; min-width: 0; }
+.ys-offer-t { flex: 1 1 0; min-width: 0; }   /* the words wrap; Open stays beside them, whatever the font width */
 .ys-offer-t b { display: block; font-size: 17px; }
 .ys-offer-t span { color: var(--muted); font-size: 15px; }
 .ys-offer-b { flex: none; min-height: 44px; }

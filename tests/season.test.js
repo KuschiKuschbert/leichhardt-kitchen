@@ -176,8 +176,11 @@ async function menuItems(p) {
       await open({ width: w, height: h });
       await offered();
       ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, w + ' px: no sideways scroll with the offer');
-      const yd = await p.evaluate(() => { const o = document.querySelector('#hm-season'); return Math.round(o.getBoundingClientRect().height); });
-      ok(yd > 0 && yd < 140, w + ' px: the offer is one short card (' + yd + ' px)');
+      // one card with Open beside its words (the words wrap; the button never drops to a line of its own, whatever the
+      // font width: text widths differ between machines, docs/easy-to-break.md)
+      const lay = await p.evaluate(() => { const t = document.querySelector('.ys-offer-t').getBoundingClientRect(), b = document.querySelector('.ys-offer-b').getBoundingClientRect(), o = document.querySelector('#hm-season').getBoundingClientRect();
+        return { h: Math.round(o.height), beside: b.left >= t.right - 1 && b.top < t.bottom && b.bottom > t.top }; });
+      ok(lay.h > 0 && lay.beside, w + ' px: the offer is one card, Open beside its words (' + lay.h + ' px)');
       await p.click('[data-ys="open"]'); await opened();
       ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, w + ' px: no sideways scroll with the story');
       const t = await p.evaluate(() => [...document.querySelectorAll('.ys-skip, .ys-next')].map(b => Math.round(b.getBoundingClientRect().height)));
