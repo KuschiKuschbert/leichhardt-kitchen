@@ -14,7 +14,7 @@ Each line names a part of the book and the note that holds its detail. The text 
 - **Orders** (`#/orders`): a shared request list with Low and Out, the supplier cut-offs and Delivery received. [The order list](docs/order-list-options/brief.md), [Delivery received](docs/delivery-received.md).
 - **Wastage** (`#/waste`): log waste, its history and the CSV export. [Wastage history](docs/wastage-history.md), [exports](docs/report-exports.md).
 - **Transfers** (`#/transfers`): stock shared with the other venues, and loans returned in full. [Transfers](docs/transfer-returns.md).
-- **Cleaning** (`#/cleaning`): pack down, section jobs and the repeat schedule. A cook's station sees its own Pack down first and each other section as one line it can open. [Cleaning](docs/cleaning-schedule.md), [by day](docs/cleaning-schedule.md#cleaning-by-day-1-december-2026).
+- **Cleaning** (`#/cleaning`): pack down, section jobs and the repeat schedule. A cook's station sees its own Pack down first and each other section as one line it can open. A chef changes a job from its details (Change this job, from tomorrow). [Cleaning](docs/cleaning-schedule.md), [by day](docs/cleaning-schedule.md#cleaning-by-day-1-december-2026).
 - **Night close** (`#/night-close`): the station close guide on a shared screen after dinner: five steps that each say what holds them, with the station's rows as by day, Prep last so the cooks can start tomorrow's list there. The screen stays open while the close is open, and a tick goes to the cook signed in. [Night close](docs/night-close.md).
 - **Today's team** (`#/team`): shifts, sections and breaks, filled from the roster file. [Today's team](docs/todays-team-options/brief.md), [the roster file](docs/roster-import-options/brief.md).
 - **Functions** (`#/fn`, `#/functions`): bookings, the service view, the front of house screen, platters on Orders and printing. [Cancelling](docs/function-cancellation.md), [printing](docs/function-printing.md), [the front of house screen](docs/foh-layout-options/brief.md).
@@ -26,7 +26,7 @@ Each line names a part of the book and the note that holds its detail. The text 
 - **Admin and chef panels** (`#/admin`, `#/chef`): Venue, Kitchen, People, Reports, Records and the Inbox. [Venue settings](docs/venue-settings-dependencies.md), [analysis and Records](docs/admin-intelligence.md), [Chef looked, the night's close by section](docs/close-look-options/brief.md), [the chef panel](docs/chef-panel-options/brief.md).
 - **Sign-in, Settings and updates**: device choice, the daily PIN unlock, tap your name on a shared screen (PIN once a shift, chefs always), the installed app and when new versions reach the phones. [Device sessions](docs/device-sessions.md), [who can read or write what](docs/private-kitchen-access.md), [site publishing](docs/site-publishing.md).
 - **More than one venue**: each kitchen its own project, address and book. [Venues](docs/venues.md).
-- **Celebrations**: seasonal looks and April Fools. [Seasonal celebrations](docs/seasonal-celebrations.md), [April Fools](docs/april-fools.md).
+- **Celebrations**: seasonal looks, April Fools and Your season (each cook's year in the kitchen, 25 December to 7 January). [Seasonal celebrations](docs/seasonal-celebrations.md), [April Fools](docs/april-fools.md), [Your season](docs/staff-recap-options/brief.md).
 
 ## Adding or changing a recipe
 

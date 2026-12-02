@@ -38,6 +38,7 @@ const CLASSES = [
   'tm-weeknav', 'tm-daypick',
   'nb-later', 'pa-cal', 'pa-for', 'pa-n', 'pa-row',
   'rcp-row', 'rcp-papers', 'rcp-paper', 'rcp-bar', 'rcp-go',
+  'ys-offer', 'ys-offer-t', 'ys-offer-b', 'ys-offer-err', 'ys-st', 'ys-frame', 'ys-tex', 'ys-bars', 'ys-skip', 'ys-pan', 'ys-tap', 'ys-nav', 'ys-paper', 'ys-still',
   'mg-ing-field', 'mg-with-ing-panel', 'mg-ing-panel', 'mg-ing-panel-head',
   'pp-workspace', 'pp-head', 'pp-row', 'pp-main', 'pp-name-toggle', 'pp-can', 'pp-st', 'pp-editor', 'pp-acts', 'pp-ed', 'pp-ticks', 'pp-leave', 'a-gone', 'lv-tool', 'is-lock',
   'tm-focus-page', 'tm-date-controls', 'tm-week-reveal', 'tm-row-fields', 'tm-row-summary', 'tm-detail-workbench', 'tm-focus-grid', 'tm-focus-save', 'tm-live-strip', 'tm-focus-panel', 'tm-admin-plan',
@@ -67,6 +68,8 @@ const CLASSES = [
   'is-out-now', 'lk-rise', 'lk-fade-in',
   // Pack down in one tap (2 Dec 2026): a job's checks as one line under its name
   'cln-checks-line',
+  // Change this job (2 Dec 2026): a chef's quiet link in a job's details to the editor in Repeat tasks
+  'cln-change',
   'dr-notebook', 'dr-book', 'dr-bookhead', 'dr-usual', 'dr-work', 'dr-spine', 'dr-people',
   'is-leaving', 'nb-offw', 'nb-fnoff', 'fn-next-off', 'nb-forfn', 'nb-tick-status', 'p-toast-chip',
   'fn-ahead', 'fn-ahead-b', 'fn-ahead-l', 'fn-ahead-t', 'fn-ahead-n', 'fn-ahead-p', 'fn-ahead-more', 'fn-ahead-hide', 'is-ahead',

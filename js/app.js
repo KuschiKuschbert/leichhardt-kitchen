@@ -678,6 +678,7 @@
           m.chef ? tile('data-who="open" data-v="pings"', ICON.bell, 'Shift pings') : ''
         ]) +
         grid('More', [
+          seasonHas() ? tile('data-who="season" data-v="season"', ICON.doc, 'Your season', seasonKeepWords() ? '<small>until ' + esc(seasonKeepWords()) + '</small>' : '') : '',
           m.panel ? tile('href="#/chef" data-who="go"', ICON.chef, m.head ? 'Head chef panel' : 'Sous chef panel') : '',
           adm, guidesItem(),
           closeLabel ? tile('data-night-action="start" data-v="night-close"', ICON.doc, closeLabel) : '',
@@ -716,6 +717,7 @@
     if (a === 'signin') { e.preventDefault(); whoMenuClose(false, true); if (window.LK_PREP && window.LK_PREP.signIn) window.LK_PREP.signIn(location.hash || '#/'); else location.hash = '#/prep'; return; }
     if (a === 'open') { whoMenuClose(false, true); window.LK_PREP.chefOpen(el.getAttribute('data-v')); return; }
     if (a === 'sec') { whoMenuClose(false, true); window.LK_PREP.secOpen(); return; }
+    if (a === 'season') { whoMenuClose(false, true); seasonOpen(); return; }
     if (a === 'out') {
       // something not saved yet: the first tap says so, the second signs out anyway. "Not sent yet." when the only thing
       // waiting is a change on its way to the server (28 Oct 2026: it said Not saved yet for that too). On the head chef's
@@ -876,7 +878,7 @@
   function homeBoard(dt) {
     var P = window.LK_PREP;
     return '<div class="wall is-home">' + topBar() +
-      '<main id="main" class="wall-main">' + homeHeading(dt, true) + (P.missedHTML ? '<div class="hm-missed" id="hm-missed">' + P.missedHTML() + '</div>' : '') +
+      '<main id="main" class="wall-main">' + homeHeading(dt, true) + '<div id="hm-season"></div>' + (P.missedHTML ? '<div class="hm-missed" id="hm-missed">' + P.missedHTML() + '</div>' : '') +
       minCard() + (window.LK_FN && window.LK_FN.checkSlot ? window.LK_FN.checkSlot() : '') +
       // kb-home: where the celebrations hang their note (before it) and their Coming up line (in its slot)
       '<div class="hm kb-home">' + P.homeSlot() + '<section class="hm-paper hm-up" aria-labelledby="hm-up-h"><div class="hm-ph"><h3 class="hm-pt" id="hm-up-h">Coming up</h3></div><div class="hm-kb" data-kb-coming-slot></div>' + (P.homeCutSlot ? P.homeCutSlot() : '') + (window.LK_FN ? window.LK_FN.landSlot(true) : '') + '</section></div>' +
@@ -1714,6 +1716,89 @@
       if (here && !F.busy() && !foolsRec(id)) go();
     });
   }
+  /* Your season (head chef, 1 and 2 Dec 2026; docs/staff-recap-options/brief.md). From 25 December to 7 January a quiet
+     paper offer at the top of Home, Your season is ready, opens the story (js/season.js and css/season.css, lazy: about
+     the size of the April Fools page, loaded only when it opens). It never starts by itself. From 25 December to 7 May
+     the chef hat menu has Your season, until 7 May. One read of the person's own record on their first Home view of the
+     kitchen day on this device (LK_PREP.seasonRead()); one more of the kitchen's when the story opens.
+     lk.season.<staff id> keeps { d: the kitchen day, has: a record exists, seen: the story was opened } and nothing
+     else: the numbers and the head chef's line are never kept on the device (a shared screen). Out of date on the next
+     kitchen day. An answer that could not tell (no signal, refused) keeps nothing and shows nothing. lk.season.off = '1'
+     turns it off on one device; no screen sets it: the click tests do, so a run in the season is not changed by it. */
+  // seasonTried: a read that could not tell is not asked again on this page load (a refused venue reads nothing more);
+  // seasonRoute: the page the story was opened on, so it closes when the person leaves that page, not on other pages
+  var seasonAsking = '', seasonLoad = null, seasonMem = {}, seasonTried = {}, seasonRoute = '';
+  function seasonOff() { try { return localStorage.getItem('lk.season.off') === '1'; } catch (e) { return false; } }
+  function seasonDays() {
+    var P = window.LK_PREP, T = window.LK_TIME, S = P && P.season;
+    if (!S || !T || !T.ready()) return { offer: false, keep: false };
+    var d = T.day();
+    return { offer: d >= S.from && d <= S.to, keep: d >= S.from && d <= S.keep };
+  }
+  function seasonRec(id) { try { var r = JSON.parse(localStorage.getItem('lk.season.' + id) || 'null'); return r && r.d === window.LK_TIME.day() ? r : null; } catch (e) { return null; } }
+  function seasonKeep(id, has, seen) { try { localStorage.setItem('lk.season.' + id, JSON.stringify({ d: window.LK_TIME.day(), has: !!has, seen: !!seen })); } catch (e) { /* not kept: read again next view */ } }
+  // '2027-05-07' as '7 May', from the one place the dates live (LK_PREP.season)
+  function seasonKeepWords() { var k = ((window.LK_PREP || {}).season || {}).keep || '', m = /^\d{4}-(\d{2})-(\d{2})$/.exec(k); return m ? +m[2] + ' ' + MONTHS[+m[1] - 1] : ''; }
+  function seasonId() { var P = window.LK_PREP; return P && P.whoId && P.whoName && P.whoName() ? P.whoId() : ''; }
+  // the person has a recap this season, known today on this device (the chef hat row, no read)
+  function seasonHas() { var id = seasonId(), r = id && !seasonOff() && seasonDays().keep ? seasonRec(id) : null; return !!(r && r.has); }
+  function seasonOfferHTML() {
+    return '<section class="ys-offer" aria-labelledby="ys-offer-h"><img src="art/mascot/idle-still.png" alt="" width="48" height="48">' +
+      '<div class="ys-offer-t"><b id="ys-offer-h">Your season is ready</b><span>A thank you from the kitchen. About a minute.</span></div>' +
+      '<button type="button" class="btn ys-offer-b" data-ys="open">Open</button></section>';
+  }
+  function seasonSync() {
+    var slot = document.getElementById('hm-season'), id = seasonId(), days = seasonDays();
+    if (window.LK_SEASON && window.LK_SEASON.api === 1 && window.LK_SEASON.busy() && (!id || window.LK_SEASON.who() !== id || parseRoute().name !== seasonRoute)) window.LK_SEASON.end(true);
+    if (!id || seasonOff() || !days.keep) { if (slot) slot.innerHTML = ''; return; }
+    var r = seasonRec(id);
+    if (!r) {
+      if (slot) slot.innerHTML = '';
+      if (seasonAsking === id || seasonTried[id] === window.LK_TIME.day() || parseRoute().name !== 'landing') return;
+      seasonAsking = id;
+      window.LK_PREP.seasonRead(id).then(function (rec) {
+        seasonAsking = '';
+        if (rec === null) { seasonTried[id] = window.LK_TIME.day(); return; }   // could not tell: nothing kept, nothing shown, not asked again on this page load
+        if (seasonId() !== id) return;
+        seasonMem = {}; if (rec) seasonMem[id] = rec;
+        seasonKeep(id, !!rec, !!(rec && rec.seenAt));
+        seasonSync();
+      });
+      return;
+    }
+    if (slot) slot.innerHTML = days.offer && r.has && !r.seen ? seasonOfferHTML() : '';
+  }
+  // Open the story (the offer's Open, or the chef hat row): the person's record from this page's memory or one read,
+  // the kitchen's (one read), then js/season.js. Seen is stamped when the story starts (Skip counts).
+  function seasonOpen() {
+    var P = window.LK_PREP, id = seasonId(), name = P && P.whoName ? P.whoName() : '';
+    if (!id || (window.LK_SEASON && window.LK_SEASON.busy && window.LK_SEASON.busy())) return;
+    var from = parseRoute().name;
+    var b = document.querySelector('[data-ys="open"]'); if (b) { b.disabled = true; b.textContent = 'Opening...'; }
+    // a failed open says so where the person is looking: under the offer's Open, or in its place on Home
+    var fail = function () {
+      var x = document.querySelector('[data-ys="open"]'), box = x && x.closest('.ys-offer'), slot = document.getElementById('hm-season');
+      var msg = '<p class="ys-offer-err" role="alert">Your season did not open. Check the signal and try again.</p>';
+      if (x) { x.disabled = false; x.textContent = 'Open'; var old = box.querySelector('.ys-offer-err'); if (old) old.remove(); box.insertAdjacentHTML('beforeend', msg); }
+      else if (slot) slot.innerHTML = msg;
+      else if (P && P.toast) P.toast('Your season did not open. Check the signal and try again.', null, 0, 'bad');
+    };
+    if (!seasonLoad) seasonLoad = mgScript('js/season.js?v=1').catch(function (e) { seasonLoad = null; throw e; });
+    var mine = seasonMem[id] ? Promise.resolve(seasonMem[id]) : P.seasonRead(id);
+    Promise.all([seasonLoad, mine, P.seasonKitchen()]).then(function (got) {
+      var rec = got[1], kit = got[2];
+      if (!rec || seasonId() !== id || !window.LK_SEASON || window.LK_SEASON.api !== 1) { fail(); return; }
+      if (parseRoute().name !== from) return;   // they moved on while it loaded: do not open it over another page
+      seasonRoute = from;
+      seasonMem[id] = rec;
+      return window.LK_SEASON.open({ who: id, name: name, mine: rec, kitchen: kit || null, keep: seasonKeepWords(),
+        started: function () { var was = seasonRec(id); if (!(was && was.seen)) P.seasonSeen(id); seasonKeep(id, true, true); var sl = document.getElementById('hm-season'); if (sl) sl.innerHTML = ''; },
+        closed: function () { var h = document.getElementById('rtitle'); if (h) h.focus({ preventScroll: true }); } }).then(function (shown) { if (!shown) fail(); });
+    }).catch(fail);
+  }
+  document.addEventListener('click', function (e) { var el = e.target.closest && e.target.closest('[data-ys="open"]'); if (el) { e.preventDefault(); seasonOpen(); } });
+  // the kitchen's day is known once the clock check answers: a Home drawn before it gets the offer then
+  window.addEventListener('lk-clock', function () { seasonSync(); });
   /* Private tools load only on their page. A failed download leaves a Retry action.
      Protected data is fetched only after the current sign-in has been checked. */
   var deliveryLoad = null;
@@ -2338,7 +2423,7 @@
     if (night) night.mount(route.name, loadCleaning);
     backSync();
     mascotSync();
-    foolsSync();
+    foolsSync(); seasonSync();
     koSync();   // Keep screen on: holds on a recipe page when chosen, lets go everywhere else and while this device is locked
     var r = route.stack.length ? byId[route.stack[route.stack.length - 1]] : null;
     document.title = (r ? r.name + ' · ' : (route.name === 'night-close' ? 'Night close · ' : route.name === 'settings' ? 'Settings · ' : route.name === 'prep' ? 'Prep list · ' : route.name === 'orders' ? 'Order list · ' : route.name === 'waste' ? 'Wastage · ' : route.name === 'transfers' ? 'Transfers · ' : route.name === 'minutes' ? 'Meeting minutes · ' : route.name === 'mail' ? 'Kitchen mail · ' : route.name === 'drinks' ? 'Drinks run · ' : route.name === 'todo' ? 'Chef to-do · ' : route.name === 'team' ? 'Today\'s team · ' : route.name === 'suppliers' ? 'Supplier order · ' : route.name === 'manage' ? 'Recipes & drawings · ' : route.name === 'fn' ? 'Functions · ' : route.name === 'functions' ? 'Manage functions · ' : route.name === 'cleaning' ? 'Cleaning · ' : route.name === 'guides' ? 'Guides · ' : route.name === 'landing' ? '' : route.name === 'home' ? 'Recipes · ' : route.name === 'admin' ? 'Admin panel · ' : route.name === 'chef' ? 'Chef panel · ' : '')) + 'Leichhardt Kitchen Book';
@@ -2728,7 +2813,7 @@
     whoMenuClose(false, true); editSlotRedraw(); redrawManage();
     var ic = app.querySelector('.wtop-icons'); if (ic) { ic.outerHTML = topIcons(); paintCooling(); }
     var el = app.querySelector('.wtop-who'); if (el) el.outerHTML = whoMark(!!(e.detail && e.detail.signedIn));
-    homeWelcomePaint(); mascotSync(); foolsSync();
+    homeWelcomePaint(); mascotSync(); foolsSync(); seasonSync();
   });
   // Reuse the calendar's settled state for clock corrections, midnight and the device's On/Off choice.
   /* The seasonal bridge publishes on every page change, many a second while snow falls. Only a new occasion, its
@@ -2753,7 +2838,7 @@
   });
   // the kitchen settings were read (who is Head chef): the head chef's link on a card and the manage page follow
   window.addEventListener('lk-cfg', function () {
-    whoNamePaint(); homeWelcomePaint(); mascotSync(); foolsSync();
+    whoNamePaint(); homeWelcomePaint(); mascotSync(); foolsSync(); seasonSync();
     editSlotRedraw(); if (parseRoute().name === 'manage' && !(window.LK_MG && window.LK_MG.open())) redrawManage(); feRedraw();
     // Private settings can arrive after the sign-in roster without changing lk.feat's remembered values.
     // Recheck Cleaning then as well; a missing setting never publishes it from the saved flag.
