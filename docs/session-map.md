@@ -3,6 +3,10 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## Tell Chef from a guide, 2 December 2026
+
+The owner's choice for guide fixes: under a guide's title, anyone signed in who cannot change it gets "Something wrong here? Tell Chef" (`g-suggest`), which opens Kitchen mail with "Guide \"<title>\": " written in, Other and This week picked (both can be changed). An ordinary mail: no new record, no rules change. [Chef first](chef-first.md). Files: `js/prep.js`. Tests: `tests/chef-first-links.test.js`.
+
 ## Use a spreadsheet: supplier items and pars, 2 December 2026
 
 Suppliers, Manage: Download a supplier's items, change pars or add items, Bring it back. Named columns only (Item, Pack, Par, Par unit, Order unit, Other names, Book ref); price, code, GP and any other column are left out by name and said. Par, par unit and other names change ("was, now"); name, pack and order unit stay; new items are manual; one `store.saveCatalogue()` with the version and audit action `sheet`. [Brief](chef-uploads-options/brief.md). Files: `js/sheet.js` (`parsRows()`, `parsRead()`), `js/suppliers.js` (`sheetHTML()`, `sheetFile()`, `sheetSave()`), `css/app.css`, `docs/design-patterns.md`, `docs/supplier-workspace.md`. Tests: `tests/sheet.test.js`, `tests/supplier-sheet.test.js` (a priced file: nothing stored), `tests/design-patterns.test.js`.
