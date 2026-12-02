@@ -10,7 +10,7 @@
   var AREAS = ['Coldroom', 'Freezer', 'Dry store', 'Oven', 'Fryers', 'Behind equipment', 'Pass', 'Shelves'];
   var closeView = null, rangeRead = null, writeRevision = 0, changeAsked = '';
   var M = blank(), dayRows = false, generation = 0, recorder = '', context = '', picker = null, popup = null, savedTimer = null, boundaryTimer = null;
-  function blank() { return { root: null, view: 'today', today: T.day(), week: monday(T.day()), selected: T.day(), tasks: [], done: [], state: 'idle', error: '', readAt: 0, readAgain: false, cache: Object.create(null), range: '', pending: Object.create(null), tickErrors: Object.create(null), editor: false, draft: null, original: '', editId: '', saveBusy: false, saveState: '', saveError: '', savedText: '', archiveBusy: '', suspended: false, expanded: Object.create(null), workDrafts: Object.create(null), flowErrors: Object.create(null), flowSaved: Object.create(null), refusals: Object.create(null), importBusy: false, importError: '', importText: '', temperatureOpen: false, lead: null, leadStale: false, workGroup: '', workPage: 0, workQuery: '', workFilter: 'all', repeatPage: 0, repeatQuery: '', repeatGroup: 'all', plan: { state: 'idle', w: {}, k: {}, d: null, error: '' }, weights: false, wDraft: {}, kDraft: {}, wBusy: false, wError: '', wSaved: 0, wFilter: 'all', daysOpen: false, dDraft: null, dBusy: false, dError: '', dSaved: 0, staff: { state: 'idle' }, sug: null, sugNote: '', newW: 0, newK: '', addLoad: '', back: null }; }
+  function blank() { return { root: null, view: 'today', today: T.day(), week: monday(T.day()), selected: T.day(), tasks: [], done: [], state: 'idle', error: '', readAt: 0, readAgain: false, cache: Object.create(null), range: '', pending: Object.create(null), tickErrors: Object.create(null), editor: false, draft: null, original: '', editId: '', saveBusy: false, saveState: '', saveError: '', savedText: '', archiveBusy: '', suspended: false, expanded: Object.create(null), workDrafts: Object.create(null), flowErrors: Object.create(null), flowSaved: Object.create(null), refusals: Object.create(null), importBusy: false, importError: '', importText: '', temperatureOpen: false, lead: null, leadStale: false, workGroup: '', workPage: 0, workQuery: '', workFilter: 'all', repeatPage: 0, repeatQuery: '', repeatGroup: 'all', plan: { state: 'idle', w: {}, k: {}, d: null, error: '' }, weights: false, wDraft: {}, kDraft: {}, wBusy: false, wError: '', wSaved: 0, wFilter: 'all', daysOpen: false, dDraft: null, dBusy: false, dError: '', dSaved: 0, staff: { state: 'idle' }, sug: null, sugNote: '', newW: 0, newK: '', addLoad: '', back: null, sheet: null }; }
   function shift(day, n) { return T.day(T.at(day) + n * 86400000 + 43200000); }
   function monday(day) { return shift(day, -((T.dow(T.at(day)) + 6) % 7)); }
   function dates() { return DAYS.map(function (_, i) { return shift(M.week, i); }); }
@@ -21,7 +21,7 @@
   function shown() { return !!(M.root && document.body.contains(M.root)); }
   function dirtyDraft() { return !!(M.draft && JSON.stringify(M.draft) !== M.original); }
   function workDirty(draft) { return !!(draft && (draft.newEvent || JSON.stringify([draft.checked, draft.note]) !== draft.original)); }
-  function dirty() { return dirtyDraft() || weighDirty() || daysDirty() || sugDirty() || !!(M.sug && M.sug.saving) || M.wBusy || M.dBusy || M.saveBusy || M.importBusy || !!M.archiveBusy || Object.keys(M.pending).length > 0 || Object.keys(M.workDrafts).some(function (key) { return workDirty(M.workDrafts[key]); }) || !!(picker && (picker.busy || picker.selected)); }
+  function dirty() { return sheetDirty() || dirtyDraft() || weighDirty() || daysDirty() || sugDirty() || !!(M.sug && M.sug.saving) || M.wBusy || M.dBusy || M.saveBusy || M.importBusy || !!M.archiveBusy || Object.keys(M.pending).length > 0 || Object.keys(M.workDrafts).some(function (key) { return workDirty(M.workDrafts[key]); }) || !!(picker && (picker.busy || picker.selected)); }
   function busy() { return M.wBusy || M.dBusy || !!(M.sug && M.sug.saving) || M.saveBusy || M.importBusy || !!M.archiveBusy || Object.keys(M.pending).length > 0; }
   function clearReads() { generation++; M.tasks = []; M.done = []; M.cache = Object.create(null); M.state = 'idle'; M.range = ''; M.error = ''; M.readAt = 0; }
   function reset() { var root = M.root; closePicker(true, true); clearTimeout(savedTimer); clearTimeout(boundaryTimer); if (C.discardAttempt) C.discardAttempt(); generation++; recorder = context = ''; M = blank(); M.root = root; }
@@ -1003,6 +1003,100 @@
     Promise.resolve(step(0)).then(function () { if (M !== model || !M.sug) return; s.saving = false; draw(); var st = M.root.querySelector('.cln-sug-dock [role="status"]'); if (st) { st.setAttribute('tabindex', '-1'); st.focus({ preventScroll: true }); } },
       function () { if (M !== model || !M.sug) return; s.saving = false; draw(); });
   }
+  /* Use a spreadsheet (owner, 2 Dec 2026, docs/chef-uploads-options/brief.md, the council's mix). Download your list (a
+     CSV every spreadsheet app opens), change or add rows, Bring it back: the book shows what it read in the list's
+     place (new, changed "was, now", the same as a count, rows not read with the reason) and saves only the ticked rows,
+     one job at a time through the editor's own save (C.saveTask): a new job starts today, a change tomorrow. Reads:
+     none (the loaded jobs). js/sheet.js is lazy, loaded on the first press. */
+  function sheetReview() { return !!(M.sheet && M.sheet.result && M.sheet.result.ok); }
+  function sheetDirty() { return !!(M.sheet && (M.sheet.saving || sheetReview() && M.sheet.result.rows.some(function (r) { return r.on && !r.saved; }))); }
+  function sheetBarHTML(count) {
+    var sh = M.sheet, open = !!(sh && sh.open), busy = M.state !== 'ok' || M.saveBusy || !!M.archiveBusy;
+    var body = !open ? '' : !(window.LK_SHEET && window.LK_SHEET.api === 1) ? '<p class="hint" role="status">' + (sh.loadError ? esc(sh.loadError) + ' <button type="button" class="p-link" data-cln="sheet">Try again</button>' : ink('Getting the spreadsheet ready...')) + '</p>' :
+      '<p class="hint">1. Download your list. 2. Change or add rows in any spreadsheet app, and keep the headings. 3. Bring it back. The book shows what it read before anything is saved.</p>' +
+      '<div class="btn-row"><button type="button" class="btn" data-cln="sheet-down"' + (busy ? ' disabled' : '') + '>Download your ' + count + (count === 1 ? ' job' : ' jobs') + '</button>' +
+      '<label class="btn dark cln-sheet-file"><input type="file" class="visually-hidden" accept=".csv,text/csv" data-cln-sheet="file"' + (busy ? ' disabled' : '') + '>Bring it back</label></div>' +
+      (sh.error ? '<p class="p-err" role="alert">' + esc(sh.error) + '</p>' : '') + (sh.doneText ? '<p class="cln-sheet-done" role="status"><span class="lk-stamp">Saved</span> ' + esc(sh.doneText) + '</p>' : '');
+    return '<div class="cln-sheet"><button type="button" class="btn" data-cln="sheet" aria-expanded="' + open + '">Use a spreadsheet</button>' + body + '</div>';
+  }
+  function sheetRowHTML(r, i) {
+    var d = r.draft, sec = d.shared ? 'Shared' : (C.sections().filter(function (s) { return s.id === d.section; })[0] || {}).name || '';
+    var line = r.kind === 'changed' ? r.diffs.map(function (x) { return x.what + ': was ' + (x.was || 'empty') + ', now ' + (x.now || 'empty'); }).join(' · ') :
+      (sec + ' · ' + window.LK_SHEET.daysText(d.dows)) + (r.kind === 'check' ? '. Close to "' + r.near + '", already on your list. Tick to add it anyway.' : '');
+    var tag = r.saved ? 'Saved' : r.failed ? 'Not saved' : r.kind === 'new' ? 'New' : r.kind === 'changed' ? 'Changed' : 'Check';
+    return '<li class="cln-sheet-row' + (r.failed ? ' is-refused' : '') + '"><label><input type="checkbox" data-cln-sheet="tick" data-i="' + i + '"' + (r.on ? ' checked' : '') + (r.saved || M.sheet.saving ? ' disabled' : '') + '><span><b>' + esc(d.text) + '</b><small>' + esc(line) + '</small>' +
+      (r.failed ? '<small class="p-err">' + esc(r.failed) + '</small>' : '') + '</span></label><span class="cln-sheet-tag">' + tag + '</span></li>';
+  }
+  function sheetReviewHTML() {
+    var sh = M.sheet, res = sh.result, rows = res.rows, ticked = rows.filter(function (r) { return r.on && !r.saved; });
+    var nNew = rows.filter(function (r) { return r.kind !== 'changed'; }).length, nChg = rows.length - nNew;
+    var parts = [nNew ? nNew + ' new' : '', nChg ? nChg + ' changed' : '', res.same ? res.same + ' the same' : '', res.bad.length ? res.bad.length + ' not read' : ''].filter(Boolean);
+    var tNew = ticked.filter(function (r) { return r.kind !== 'changed'; }).length, tChg = ticked.length - tNew;
+    var label = sh.saving ? ink('Saving ' + sh.saving + ' of ' + sh.total + '...') : !ticked.length ? 'Nothing to save' : !tChg ? 'Add ' + tNew + (tNew === 1 ? ' job' : ' jobs') : 'Save ' + ticked.length + (ticked.length === 1 ? ' change' : ' changes');
+    return '<section class="cln-sheet-review" aria-labelledby="cln-sheet-h"><h3 class="h3" id="cln-sheet-h" tabindex="-1">Check what the book read</h3>' +
+      '<p class="cln-sheet-count" role="status">' + esc(parts.join(' · ') || 'Nothing in this file') + '</p>' +
+      '<div class="btn-row"><button type="button" class="btn dark" data-cln="sheet-save"' + (!ticked.length || sh.saving ? ' disabled' : '') + '>' + label + '</button><button type="button" class="btn" data-cln="sheet-cancel"' + (sh.saving ? ' disabled' : '') + '>' + (rows.some(function (r) { return r.saved; }) ? 'Done' : 'Cancel') + '</button></div>' +
+      '<p class="hint">Adds to your list and changes the ticked jobs, never removes one. New jobs start today; changes start tomorrow.' + (sh.saving ? ' Not saved yet.' : '') + '</p>' +
+      (res.bad.length ? '<div class="cln-attention cln-sheet-bad" role="note"><b>' + res.bad.length + (res.bad.length === 1 ? ' row not read, left out:' : ' rows not read, left out:') + '</b><ul>' + res.bad.map(function (b) { return '<li>Row ' + b.row + (b.text ? ' (' + esc(b.text) + ')' : '') + ': ' + esc(b.why) + '.</li>'; }).join('') + '</ul><span class="hint">Fix them in the sheet and bring it back again.</span></div>' : '') +
+      (res.same ? '<p class="hint">' + res.same + (res.same === 1 ? ' job is the same as your list: nothing to do.' : ' jobs are the same as your list: nothing to do.') + '</p>' : '') +
+      (rows.length ? '<ul class="cln-sheet-list">' + rows.map(sheetRowHTML).join('') + '</ul>' : '') + '</section>';
+  }
+  function sheetOpen() {
+    if (!C.chef()) return;
+    if (M.sheet && M.sheet.open && !sheetReview()) { M.sheet.open = false; draw(); return; }
+    M.sheet = M.sheet || {}; M.sheet.open = true; M.sheet.error = ''; M.sheet.loadError = ''; draw();
+    if (window.LK_SHEET && window.LK_SHEET.api === 1) return;
+    var model = M;
+    window.LK_APP.load('js/sheet.js?v=1').then(function () { if (M !== model || !M.sheet) return; if (!(window.LK_SHEET && window.LK_SHEET.api === 1)) M.sheet.loadError = 'Reload the book to use a spreadsheet.'; draw(); },
+      function () { if (M !== model || !M.sheet) return; M.sheet.loadError = 'Could not get the spreadsheet ready. Check the signal.'; draw(); });
+  }
+  function sheetDown() {
+    if (!window.LK_SHEET || M.state !== 'ok' || !B.csv) return;
+    B.csv('cleaning-jobs-' + T.day() + '.csv', window.LK_SHEET.cleaningRows(repeatTasks(), C.sections()));
+  }
+  function sheetFile(input) {
+    var file = input.files && input.files[0], model = M; input.value = '';
+    if (!file || !M.sheet || !window.LK_SHEET) return;
+    if (M.state !== 'ok') { M.sheet.error = 'Refresh cleaning first. Nothing was read.'; draw(); return; }
+    if (file.size > 1024 * 1024) { M.sheet.error = 'This file is too big for a cleaning list (over 1 MB). Nothing was read.'; draw(); return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+      if (M !== model || !M.sheet) return;
+      var res = window.LK_SHEET.cleaningRead(String(reader.result || ''), repeatTasks(), C.sections());
+      M.sheet.doneText = '';
+      if (!res.ok) { M.sheet.error = res.why + ' Nothing was saved.'; M.sheet.result = null; draw(); return; }
+      M.sheet.error = ''; M.sheet.result = res; draw();
+      var h = M.root && M.root.querySelector('#cln-sheet-h'); if (h) h.focus();
+    };
+    reader.onerror = function () { if (M !== model || !M.sheet) return; M.sheet.error = 'Could not open this file. Nothing was read.'; draw(); };
+    reader.readAsText(file);
+  }
+  function sheetSave() {
+    var sh = M.sheet; if (!C.chef() || !sheetReview() || sh.saving) return;
+    var todo = sh.result.rows.filter(function (r) { return r.on && !r.saved; }), model = M, i = 0, added = 0, changed = 0;
+    if (!todo.length) return;
+    sh.total = todo.length;
+    function next() {
+      if (M !== model) return;
+      if (i >= todo.length) {
+        sh.saving = 0; var failed = todo.filter(function (r) { return r.failed; }).length;
+        var words = [added ? added + (added === 1 ? ' new job' : ' new jobs') : '', changed ? changed + (changed === 1 ? ' change' : ' changes') : ''].filter(Boolean).join(' and ');
+        if (!failed) { sh.doneText = (words ? words + ' saved from the spreadsheet.' : '') + (changed ? ' Changes start tomorrow.' : ''); sh.result = null; sh.open = true; P.toast('Saved ' + words + '.'); }
+        draw(); return;
+      }
+      var r = todo[i++]; sh.saving = i; r.failed = ''; draw();
+      var old = r.old ? currentOf(r.old) : null;
+      if (r.old && !old) { r.failed = 'This job is no longer on your list. Download your list again.'; next(); return; }
+      C.saveTask(r.draft, old, null).then(function (result) {
+        if (M !== model) return; if (result.closed) putTask(result.closed); putTask(result.task); r.saved = true; if (old) changed++; else added++; next();
+      }, function (error) {
+        if (M !== model) return;
+        r.failed = error && error.code === 'stale' ? 'Someone else changed this job. Download your list again.' : error && error.code === 'invalid-argument' ? 'The book could not save this row as it is. Check its words and days.' : 'Not saved. Check the signal and save again.';
+        next();
+      });
+    }
+    next();
+  }
   function editor() {
     if (!C.chef() || !M.editor) return '';
     if (M.weights) return weightsPage();
@@ -1011,11 +1105,12 @@
     var items = shownTasks.map(function (task, i) { return '<li class="cln-template-item" role="listitem" data-template="' + esc(task.id) + '"><div class="cln-template-summary" style="--cln-row:' + (i + 1) + '"><div><b>' + esc(task.text) + '</b><small>' + esc(task.area + ' · ' + owner(task, T.day())) + '</small><small>' + esc(templateLabel(task)) + (task.from > T.at(T.day()) ? ' · Starts ' + esc(shortDay(T.day(task.from))) : '') + '</small></div><div class="cln-template-actions"><button type="button" class="p-link" data-cln="edit" data-id="' + esc(task.id) + '"' + (M.saveBusy || M.archiveBusy ? ' disabled' : '') + '>Edit</button><button type="button" class="p-link" data-cln="archive" data-id="' + esc(task.id) + '"' + (M.saveBusy || M.archiveBusy ? ' disabled' : '') + '>' + (M.archiveBusy === task.id ? ink('Archiving...') : B.armed && B.armed('cln-archive-' + task.id) ? 'Tap again to archive' : 'Archive') + '</button></div></div>' + (d && M.editId === task.id ? editorBlock(false) : '') + '</li>'; }).join('');
     if (d && !inline) items = '<li class="cln-template-item cln-new-editor" role="listitem">' + editorBlock(!!M.editId) + '</li>' + items;
     if (!d) items += '<li class="cln-template-item cln-new-editor" role="listitem"><div class="cln-editor"><p class="hint">Choose Edit beside a job, or Add cleaning job. One editor opens here.</p></div></li>';
+    if (sheetReview()) return '<section class="nb-page cln-plan" aria-labelledby="rtitle"><header class="nb-ph"><div><h2 class="nb-title" id="rtitle" tabindex="-1">Cleaning</h2><p class="nb-date" id="cln-plan-title" tabindex="-1">Repeat jobs · from a spreadsheet</p></div></header><div class="cln-plan-body">' + sheetReviewHTML() + '</div></section>';
     return '<section class="nb-page cln-plan" aria-labelledby="rtitle"><header class="nb-ph"><div><h2 class="nb-title" id="rtitle" tabindex="-1">Cleaning</h2><p class="nb-date" id="cln-plan-title" tabindex="-1">Repeat jobs' + (M.state === 'ok' ? ' · ' + current.length + ' current jobs' : '') + '</p></div><button type="button" class="p-link" data-cln="hide-setup">Back to Today</button></header><div class="cln-plan-body">' + readLine() + earlierNotice() +
       '<p class="hint">New jobs start today. Changes and archiving start tomorrow. Anything already ticked stays as it is.</p>' + firstDateNotice() + weightsNotice() + workNotices(tasksOn(T.day()), T.day()) +
       (M.state === 'error' ? clnFailLine() : M.state !== 'ok' ? loading() : '') +
       (M.saveError && !d ? '<p class="p-err" role="alert">' + esc(M.saveError) + '</p>' : '') +
-      '<div class="cln-repeat-browser"><div class="cln-searchbar"><label class="visually-hidden" for="cln-repeat-search">Find a repeat job in all groups</label><input type="search" class="search" id="cln-repeat-search" data-cln-control="repeat-query" placeholder="Find a repeat job or area" value="' + esc(M.repeatQuery) + '"><button type="button" class="btn dark" data-cln="add"' + (M.state !== 'ok' || M.saveBusy || M.archiveBusy ? ' disabled' : '') + '>Add cleaning job</button></div><label class="field" for="cln-repeat-group"><span class="label">Work group</span><select id="cln-repeat-group" data-cln-control="repeat-group"><option value="all">All groups</option>' + CHEF_GROUPS.map(function (group) { return '<option value="' + group[0] + '"' + (M.repeatGroup === group[0] ? ' selected' : '') + '>' + esc(group[1]) + '</option>'; }).join('') + '</select></label>' + (M.repeatQuery.trim() ? '<p class="hint cln-repeat-scope" role="status">Searching all groups. Clear search to use the selected work group.</p>' : '') + pager(matching.length, M.repeatPage, 'repeat-page', M.repeatGroup) +
+      '<div class="cln-repeat-browser"><div class="cln-searchbar"><label class="visually-hidden" for="cln-repeat-search">Find a repeat job in all groups</label><input type="search" class="search" id="cln-repeat-search" data-cln-control="repeat-query" placeholder="Find a repeat job or area" value="' + esc(M.repeatQuery) + '"><button type="button" class="btn dark" data-cln="add"' + (M.state !== 'ok' || M.saveBusy || M.archiveBusy ? ' disabled' : '') + '>Add cleaning job</button></div>' + sheetBarHTML(current.length) + '<label class="field" for="cln-repeat-group"><span class="label">Work group</span><select id="cln-repeat-group" data-cln-control="repeat-group"><option value="all">All groups</option>' + CHEF_GROUPS.map(function (group) { return '<option value="' + group[0] + '"' + (M.repeatGroup === group[0] ? ' selected' : '') + '>' + esc(group[1]) + '</option>'; }).join('') + '</select></label>' + (M.repeatQuery.trim() ? '<p class="hint cln-repeat-scope" role="status">Searching all groups. Clear search to use the selected work group.</p>' : '') + pager(matching.length, M.repeatPage, 'repeat-page', M.repeatGroup) +
       (!matching.length ? '<p class="hint" role="status">' + (current.length ? 'No jobs match this search or group.' : M.state === 'ok' ? 'No repeat jobs set yet. Add a job or load a schedule below.' : 'The job list is not ready yet. Your draft is kept.') + '</p>' : '') + '<ul class="cln-templates cln-repeat-layout" role="list">' + items + '</ul></div><div class="cln-setup-imports">' + importPanel() + '</div></div></section>';
   }
   function readLine(packDown, own) {
@@ -1414,6 +1509,10 @@
       if (window.LK_NIGHT && window.LK_NIGHT.openBook) window.LK_NIGHT.openBook('cleaning'); else location.hash = '#/cleaning';
     }
     else if (action === 'change-job' && C.chef() && task) { var changeTo = currentOf(task); if (!changeTo || dirtyDraft() || M.saveBusy || M.archiveBusy) { if (dirtyDraft()) { M.view = 'setup'; M.editor = true; M.saveError = 'Save or undo your unsaved changes first.'; draw(); } return; } M.back = { view: M.view, day: button.getAttribute('data-day'), key: occurrence(task, button.getAttribute('data-day')), group: M.workGroup, page: M.workPage, query: M.workQuery, filter: M.workFilter, selected: M.selected, week: M.week }; M.repeatQuery = ''; M.repeatGroup = 'all'; startEditor(changeTo); }
+    else if (action === 'sheet') sheetOpen();
+    else if (action === 'sheet-down') sheetDown();
+    else if (action === 'sheet-save') sheetSave();
+    else if (action === 'sheet-cancel' && M.sheet && !M.sheet.saving) { M.sheet.result = null; draw(); }
     else if (action === 'details' && hasPlan(task)) { var detailDay = button.getAttribute('data-day'), detailKey = occurrence(task, detailDay); M.expanded[detailKey] = !M.expanded[detailKey]; draw(); }
     else if (action === 'week-details' && hasPlan(task) && C.chef()) { M.selected = button.getAttribute('data-day'); M.expanded[occurrence(task, M.selected)] = true; draw(); var detail = M.root.querySelector('#cln-detail-' + occurrence(task, M.selected)); if (detail) { detail.setAttribute('tabindex', '-1'); detail.focus({ preventScroll: true }); } }
     else if (action === 'group' && C.chef()) { var group = button.getAttribute('data-group'); M.workGroup = M.workGroup === group ? '' : group; M.workPage = 0; draw(); }
@@ -1510,6 +1609,11 @@
   document.addEventListener('click', click);
   document.addEventListener('input', function (event) { if (M.root && M.root.contains(event.target) && event.target.hasAttribute('data-cln-field')) changeField(event.target); });
   document.addEventListener('change', function (event) { if (M.root && M.root.contains(event.target) && event.target.hasAttribute('data-cln-field')) changeField(event.target); });
+  document.addEventListener('change', function (event) {
+    var el = event.target; if (!M.root || !M.root.contains(el) || !el.hasAttribute('data-cln-sheet')) return;
+    if (el.getAttribute('data-cln-sheet') === 'file') sheetFile(el);
+    else if (el.getAttribute('data-cln-sheet') === 'tick' && sheetReview() && !M.sheet.saving) { var r = M.sheet.result.rows[+el.getAttribute('data-i')]; if (r && !r.saved) { r.on = el.checked; draw(); } }
+  });
   document.addEventListener('input', function (event) { if (!M.root || !M.root.contains(event.target)) return; if (event.target.hasAttribute('data-cln-note') || event.target.hasAttribute('data-cln-check')) changeWork(event.target); else if (event.target.hasAttribute('data-cln-plan') || event.target.hasAttribute('data-cln-repeat')) changePlan(event.target); });
   document.addEventListener('change', function (event) {
     if (!M.root || !M.root.contains(event.target)) return;
