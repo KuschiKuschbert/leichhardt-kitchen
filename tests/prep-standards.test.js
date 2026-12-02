@@ -140,7 +140,7 @@ async function visit(browser, label, options, fn) {
 
   await visit(browser, 'unavailable standards', { failReads: '/prepStandards$' }, async p => {
     await openAdd(p, 'onions');
-    await L.waitFor(p, () => /unavailable|Could not|could not|failed/i.test((document.querySelector('#ps-hint') || {}).textContent || ''));
+    await L.waitFor(p, () => /not showing|Could not|could not|failed/i.test((document.querySelector('#ps-hint') || {}).textContent || ''));
     ok(!/4 tubs|No standards|No items|Nothing here/.test(await hint(p)), 'failed first read is not an empty catalogue or a guessed minimum');
     await p.fill('#p-qty', '2 tubs');
     ok(await p.inputValue('#p-text') === 'onions' && await p.inputValue('#p-qty') === '2 tubs', 'ordinary prep entry remains usable when standards cannot load');
@@ -152,7 +152,7 @@ async function visit(browser, label, options, fn) {
     await p.locator('.ps-reference ' + action('refresh')).click();
     await L.waitFor(p, () => /last complete copy/i.test((document.querySelector('.ps-reference') || {}).textContent || ''));
     const content = await p.locator('.ps-reference').textContent();
-    ok(/Slice onions/.test(content) && /unavailable/i.test(content) && /out of date/i.test(content), 'a refresh failure retains the last complete list with an explicit stale warning');
+    ok(/Slice onions/.test(content) && /not showing|could not be read/i.test(content) && /out of date/i.test(content), 'a refresh failure retains the last complete list with an explicit stale warning');
     ok(await p.locator(action('add', 'onions')).isDisabled(), 'a failed refresh cannot pass stale guidance into a new request');
   });
 
@@ -171,10 +171,10 @@ async function visit(browser, label, options, fn) {
   await visit(browser, 'later active page unavailable', { extra: paged }, async p => {
     await p.evaluate(() => { __fake.failReads = { test: path => /\/prepStandards$/.test(path) && __fake.reads.filter(x => /\/prepStandards$/.test(x)).length > 1 }; });
     await openAdd(p, 'Synthetic extra 0');
-    await L.waitFor(p, () => /unavailable/i.test((document.querySelector('#ps-hint') || {}).textContent || ''), null, 8000);
+    await L.waitFor(p, () => /not showing|could not be read/i.test((document.querySelector('#ps-hint') || {}).textContent || ''), null, 8000);
     ok(!await p.locator('#ps-hint [data-ps-match]').count(), 'failure on a later page cannot turn a first-page item into authoritative guidance');
     await p.keyboard.press('Escape'); await reference(p);
-    ok(!await p.locator(action('add')).count() && !/No active standards/.test(await p.locator('.ps-reference').textContent()), 'a partial first load is neither a complete reference nor an empty section');
+    ok(!await p.locator(action('add')).count() && !/No minimums set/.test(await p.locator('.ps-reference').textContent()), 'a partial first load is neither a complete reference nor an empty section');
   });
 
   await visit(browser, 'management loads additional pages', { hash: '#/chef', who: 'ann', extra: paged }, async p => {

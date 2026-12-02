@@ -32,8 +32,8 @@ From the whole-book audit, 2 December 2026: three read-only passes over the code
 | Order cut-offs and the cut-off bar | Orders, Home | Admin, Venue, Order cut-offs (`cutAdminHTML()` in `js/prep.js`) | Head chef's Google device only; sous chefs see the bar and cannot change it |
 | Kitchen sections | Prep, Today's team, Home | Admin, Overview, Kitchen sections (`ksAdminHTML()`) | No link from Prep or Team |
 | Shift names and times | Today's team | Admin, Overview, Roster shift times | A link shows only while there are no shifts |
-| The same cleaning jobs | Night close | Cleaning, Repeat tasks | Cleaning Today has Change this job (2 Dec 2026); Night close has none yet |
-| "Pass checker not set. A chef can choose the checker in Repeat tasks." | Cleaning, a job's row (`js/cleaning.js`) | Repeat tasks | Words, no link |
+| The same cleaning jobs | Night close | Cleaning, Repeat jobs | Cleaning Today has Change this job (2 Dec 2026); Night close has none yet |
+| "Pass checker not set. A chef can choose the checker in Repeat jobs." | Cleaning, a job's row (`js/cleaning.js`) | Repeat jobs | Words, no link |
 | A guide step | The guide (`#/guides/<id>`) | Change this guide under the title | Only on the head chef's Google device (`admDev()`); a sous chef or a PIN-only head chef has no way |
 | "Allergens not checked yet", "Not written up yet" | Recipe card | Change this recipe on the same card | The warning tells a chef who can fix it to "ask the head chef or sous chef" |
 | "No names are set up yet. The head chef adds them in the admin panel." | The PIN screen | Admin, People | No link for the head chef |
@@ -43,18 +43,14 @@ Already done this way: the recipe card (**Change this recipe**), cleaning jobs o
 
 ### Plain words
 
+Done 2 December 2026: Cleaning (one word, job; no "coverage", "occurrences" or "repeats apply"), Before service ("minimums" and "other names"), pings, minutes, the expiry check and a past day on Today's team.
+
 Done 2 December 2026 (admin): supplier errors say what to do and label any code "for the owner"; a new recipe's "Short id" is its Link name, filled in from its name; the kitchen PIN change and the backup no longer talk about "rules"; Reports prints what was left out in words.
 
 | On screen | Where | Plainer |
 | --- | --- | --- |
-| "repeats apply", "Repeated service, prep and use coverage is not configured.", "The count covers known occurrences", "All states" | Cleaning (`js/cleaning.js`) | Drop, or "Repeat jobs are not set up for this day", "All" |
-| "task" and "job" for the same thing; "groups" and "sections" | Cleaning | One word each |
-| "This repeat task changed. Refresh and choose its current version." | Cleaning save | "Someone else changed this job. Reload, then try again" |
-| "active standards", "reference", "Minimum matching is paused", "Approved matching names" | Prep, Before service (`js/prep-standards.js`), seen by staff | Before service words: "minimums", "other names for this item" |
-| "Ask the head chef to finish publishing the ping index." | Pings, all staff | "Personal pings are not working yet. Tell the head chef." |
-| "Unlock Prep with the required permission", "saved copy" | The prep expiry check (`js/prep-expiry-ui.js`) | "Unlock with your PIN first" |
+| "groups" and "sections" for the same thing | Cleaning | One word |
 | "Item evidence", "Item links", "alias", "reference", "Assessments" | Admin, Reports (`js/admin-intelligence.js`) | Kitchen words (the printed counts are words since 2 Dec 2026) |
-| "Past day, read-only. Unsaved changes are retained on this device." | Today's team | "This day is over. Your changes are kept on this phone." |
 
 ### Upload, do not type
 

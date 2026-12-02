@@ -32,7 +32,7 @@ async function waitText(p, words) {
   await p.evaluate(key => { __fake.failReads = new RegExp(key + '$'); }, path);
   await refresh.click(); await waitText(p, 'Could not read');
   await p.evaluate(key => { __fake.failReads = null; __fake.server = { [key]: null }; }, path);
-  await refresh.click(); await waitText(p, 'first matching report');
+  await refresh.click(); await waitText(p, 'first report');
   await p.evaluate(key => { __fake.server[key] = { v: 1, day: LK_TIME.day(), at: LK_TIME.now() - 3 * 3600000, rows: [] }; }, path);
   await refresh.click(); await waitText(p, 'No prep lines');
   ok((await p.locator(region).innerText()).includes('Recent prep changes may be missing') && await reads(p) === 4, 'refresh distinguishes a failed read, missing publication, and a stale empty run');
