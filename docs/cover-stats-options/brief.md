@@ -29,4 +29,14 @@ This is role-based analysis from a written proposal, an evidence packet of the c
 
 Stage 1 (chosen by the owner, 2 December 2026, and built in KBSnap 1.2 (then called KitchenSnap), [note](../kbsnap.md)): the numbers go into the email as words beside the picture, with a data line a program can read later. Nothing changes in the book.
 
+## The owner's direction for stage 2 (2 December 2026)
+
+Asked who should see the numbers, the owner chose B: everyone, as a motivator, with the mascot cheering, and in Your season. Not per chef: the numbers are the whole kitchen's, so no name sits next to them. Round 2 draws three designs from this:
+
+- **Home, the next morning, for the whole team:** one line, team words only, for example "Yesterday the kitchen sent out 312 meals. Busiest Tuesday yet." Volume and records are celebrated. A slow night is never shown to the team and nothing is ranked; kitchen time stays with the head chef (the cook's warning in round 1: a live time on the pass becomes a pressure stick).
+- **The mascot cheers on a record:** the busiest day so far, the best for that weekday, a milestone (for example the 10,000th meal of the season), with his existing plays (`docs/kitchen-mascot.md`). Once a kitchen day, never during service, never over a list.
+- **Your season:** the meals go into the kitchen's season panel and "our biggest night" ([Your season](../staff-recap-options/brief.md)). A personal "meals sent out on your shifts" panel would put the kitchen's number next to one person, so round 2 asks the council and the owner before it is drawn.
+- **The head chef keeps the detail:** the Inbox line with kitchen and front of house times, the weekday trend and prep hints (option A), as before.
+- **Before any of it:** 14 days in a row where KBSnap's numbers match the pictures (the nightly check in [Kitchen covers log](../kbsnap.md) says when), and a way for the numbers to reach the book without the kitchen PC writing to it (App Check), which round 2's keeper settles.
+
 Stage 2 (not built, needs the owner's OK after the numbers have matched the pictures for a few weeks): the nightly job reads the report email and keeps the kitchen numbers in the nightly record, an Inbox line and a Dashboard trend, with a Change to fix a misread; front of house stays in the email; nothing on service pages. Round 2 (three designs) runs then.
