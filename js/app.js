@@ -995,8 +995,10 @@
         '<span class="chips">' + miss.map(function (m) { return '<span class="tag">' + esc(m) + '</span>'; }).join('') + '</span></div>';
     }
     if (unk.length) {
-      h += '<div class="warn" role="note"><span class="label">Allergens not checked yet</span><span>Nobody has checked these parts for allergens yet. Do not tell a guest the dish is free from anything. Ask the head chef or sous chef.</span>' +
-        '<span class="chips">' + unk.map(function (m) { return '<span class="tag">' + esc(m) + '</span>'; }).join('') + '</span></div>';
+      h += '<div class="warn" role="note"><span class="label">Allergens not checked yet</span><span>Nobody has checked these parts for allergens yet. Do not tell a guest the dish is free from anything. ' + (bookEdit() ? '' : 'Ask the head chef or sous chef.') + '</span>' +
+        '<span class="chips">' + unk.map(function (m) { return '<span class="tag">' + esc(m) + '</span>'; }).join('') + '</span>' +
+        // Chef first (2 Dec 2026): a chef who can change recipes checks them from here, not "ask the head chef"
+        (bookEdit() ? '<a class="p-link al-change" href="#/manage/r/' + encodeURIComponent(r.id) + '">Check allergens</a>' : '') + '</div>';
     }
     if (r.labelNote) h += '<div style="font-size: 0.875rem">' + esc(r.labelNote) + '</div>';
     if (list.length > r.contains.length + r.check.length) h += '<div class="hint">Includes allergens from the recipes it uses.</div>';
@@ -1049,7 +1051,7 @@
     return '<div class="sec" id="r-side"><h3 class="h3">From the side</h3><div class="side-art"><svg viewBox="' + esc(v.viewBox) + '" role="img" aria-label="' + esc(v.label || 'Side view of ' + r.name + ' with each part labelled') + '">' + v.body + '</svg></div></div>';
   }
   function steps(r) {
-    if (!r.sections.length) return '<div class="box beige"><span class="label">Method</span><div>Not written up yet. Ask the head chef or sous chef.</div></div>';
+    if (!r.sections.length) return '<div class="box beige"><span class="label">Method</span><div>Not written up yet. ' + (bookEdit() ? '<a class="p-link" href="#/manage/r/' + encodeURIComponent(r.id) + '">Write the method</a>' : 'Ask the head chef or sous chef.') + '</div></div>';
     return '<div class="hint">Tap a step to tick it off.</div><div class="sections">' + r.sections.map(function (sec, si) {
       return '<div class="sec"><h3 class="h3">' + esc(sec.title) + '</h3><ol class="steps">' + sec.steps.map(function (t, n) {
         var key = r.id + ':' + si + ':' + n, done = !!ticks[key];

@@ -28,18 +28,14 @@ From the whole-book audit, 2 December 2026: three read-only passes over the code
 
 | What the chef sees | Where they see it | Where they change it today | Notes |
 | --- | --- | --- | --- |
-| Prep minimums, Before service | Prep | Admin, Prep, Section standards (`js/prep-standards.js`) | No link from Prep |
-| Order cut-offs and the cut-off bar | Orders, Home | Admin, Venue, Order cut-offs (`cutAdminHTML()` in `js/prep.js`) | Head chef's Google device only; sous chefs see the bar and cannot change it |
-| Kitchen sections | Prep, Today's team, Home | Admin, Overview, Kitchen sections (`ksAdminHTML()`) | No link from Prep or Team |
-| Shift names and times | Today's team | Admin, Overview, Roster shift times | A link shows only while there are no shifts |
+| Kitchen sections | Prep, Home | Admin, Overview, Kitchen sections (`ksAdminHTML()`) | Today's team has Change sections (2 Dec 2026); Prep and Home do not |
 | The same cleaning jobs | Night close | Cleaning, Repeat tasks | Cleaning Today has Change this job (2 Dec 2026); Night close has none yet |
 | "Pass checker not set. A chef can choose the checker in Repeat tasks." | Cleaning, a job's row (`js/cleaning.js`) | Repeat tasks | Words, no link |
 | A guide step | The guide (`#/guides/<id>`) | Change this guide under the title | Only on the head chef's Google device (`admDev()`); a sous chef or a PIN-only head chef has no way |
-| "Allergens not checked yet", "Not written up yet" | Recipe card | Change this recipe on the same card | The warning tells a chef who can fix it to "ask the head chef or sous chef" |
 | "No names are set up yet. The head chef adds them in the admin panel." | The PIN screen | Admin, People | No link for the head chef |
 | Past days of Wastage and Transfers | Those pages | Admin, Reports | Fine (looking back belongs in admin); a sous chef sees no link |
 
-Already done this way: the recipe card (**Change this recipe**), cleaning jobs on Cleaning Today and Week (**Change this job**), function bookings (`#/fn/<id>` links to `#/functions/<id>`), pings (**Write or edit pings**), mail, the chef to-do, drinks and Today's team's day.
+Already done this way: the recipe card (**Change this recipe**), cleaning jobs on Cleaning Today and Week (**Change this job**), the shifts and sections on Today's team (**Change shifts**, **Change sections**), cut-offs on Orders (**Change cut-offs**), minimums on Before service (**Change minimums**), a card's allergens and method for a chef who may change recipes (**Check allergens**, **Write the method**), function bookings (`#/fn/<id>` links to `#/functions/<id>`), pings (**Write or edit pings**), mail, the chef to-do, drinks and Today's team's day.
 
 ### Plain words
 
@@ -71,4 +67,4 @@ Already done this way: the recipe card (**Change this recipe**), cleaning jobs o
 | What a new head chef sets first | Today |
 | --- | --- |
 | Shifts | Empty; a one-tap "Add Lunch and Dinner" with blank times shows only on the empty list |
-| Kitchen sections | Empty; a one-tap list of this kitchen's own names, which may not suit another venue |
+| Kitchen sections | Prep, Home | Admin, Overview, Kitchen sections (`ksAdminHTML()`) | Today's team has Change sections (2 Dec 2026); Prep and Home do not |
