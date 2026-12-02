@@ -9,6 +9,17 @@ From 25 December to 7 January a quiet paper offer at the top of Home, Your seaso
 
 Files: `js/prep.js` (`SEASON`, `seasonRead()`, `seasonKitchen()`, `seasonSeen()`), `js/app.js` (`seasonSync()`, `seasonOpen()`, the `#hm-season` slot, the chef hat row), `js/season.js`, `css/season.css`, `css/app.css` (`.ys-offer`), `tests/fake/firebase-firestore.js` (the recap read rule), `tests/lib.js` (`o.season`, `lk.season.off`), `docs/design-patterns.md`. Tests: `tests/season.test.js`.
 
+## Chef looked: last night's close, by section, 2 December 2026
+
+The head chef asked to track who ticks what and when, with a look for the admin and head chef ([brief](close-look-options/brief.md)). Step 1: the 03:00 run keeps, for the night it has just finished, each Pack down station's facts from the action log on that day's Records row (`fs.pk`): done, not done, who and the first to last tick, Someone else, undone and done again. Step 2 (the look, the Records block, the Inbox line and To fix) follows.
+
+Files: `scripts/records-core.mjs`, `scripts/analysis.mjs`, `docs/close-look-options/brief.md`. Tests: `scripts/analysis-check.mjs` (emulator), `tests/records-core.test.js`.
+
+## Chef first, 2 December 2026
+
+The rule that head chefs fix things where they see them, in plain words, and the list of places still to bring in line. [Note](chef-first.md). Files: `CLAUDE.md`, `.claude/skills/service-council/SKILL.md`, `.claude/skills/service-council/reviewers.md`, `docs/head-chef-decisions.md`. Tests: none (docs and council process).
+
+
 ## Pack down in one tap, 2 December 2026
 
 A Pack down job with checks shows them as one line under its name (`.cln-checks-line`) and records in one tap with every check (`packTap()` in `js/cleaning.js`, through the existing `flow-quick` path); a job not started only. [Rule](cleaning-schedule.md), [council](felt-taps-options/brief.md#pack-down-in-one-tap-2-december-2026). Files: `js/cleaning.js`, `css/app.css`. Tests: `tests/packdown-one-tap.test.js`, `tests/design-patterns.test.js`.

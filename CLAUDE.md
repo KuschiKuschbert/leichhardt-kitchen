@@ -17,6 +17,7 @@ Admin means the owner's verified Google identity plus this device's live head-ch
 | Changing | Read |
 | --- | --- |
 | A new page, tab, button, setting, sheet or workflow; how a service task is done; removing a feature; any design choice | `.claude/skills/service-council/SKILL.md`: run the service council first; `docs/design-misses.md` (changes reworked after use) |
+| Chef first: fix it where you see it, plain words, uploads, defaults; places still to bring in line | `docs/chef-first.md` |
 | Any screen piece: a page card, chips and pickers, Save, a sheet, a top bar chip, a list header line, a fold, an admin block, a chef hat tile; where a piece goes (inline, fold, sheet, page) and how loud it is; which screen sizes each page is checked at | `docs/design-patterns.md`: use one, or add the new one there and its names to `tests/design-patterns.test.js`; `docs/device-coverage.md`, the section screens at 1920: `docs/screen-1920-options/brief.md` |
 | The whole-book look (Home, list rows, the chef hat, the function page, the admin panel); the consistency sweep; surface and operational colours | `docs/whole-app-redesign-options/brief.md` and its `every-page.html`; `docs/consistency-sweep-options/brief.md` and its `findings.md`; `docs/surface-colours.md`, `docs/colour-coding.md` |
 | What a tap shows after it; loading, saving and motion; long amounts and phone overflow; shared controls, search and tables; a whole-app audit | `docs/action-feedback.md`, `docs/action-feedback-options/brief.md`, `docs/felt-taps-options/brief.md`; `docs/loading-motion.md`, `docs/loading-feedback-options/brief.md`, `docs/loading-wait-options/brief.md`; `docs/responsive-overflow.md`; `docs/adaptive-controls.md`, `docs/ux-council-audit.md`; `docs/whole-app-audit.md`, `docs/whole-app-inventory.md` |
@@ -35,7 +36,7 @@ Admin means the owner's verified Google identity plus this device's live head-ch
 | Your season: the staff recap (the offer on Home, the story, the head chef's lines) | `docs/staff-recap-options/brief.md` |
 | The admin Venue room | `docs/venue-settings-dependencies.md`, `docs/venue-restyle-options/brief.md` |
 | The admin panel: analysis, proofreader, Dashboard and Inbox, pages, look; cross-training; Reports, Team; People | `docs/admin-intelligence.md`, `docs/proofreader-admin.md`, `docs/admin-dashboard-options/brief.md`, `docs/admin-dashboard-restyle-options/brief.md`, `docs/admin-pages-options/brief.md`, `docs/admin-design-options/brief.md`, `docs/admin-flow-spec.md`; `docs/cross-training-options/brief.md`; `docs/team-glance-options/brief.md`; `docs/people-room-options/brief.md` |
-| Filled for you; Records and the nightly food safety count | `docs/smart-book-options/brief.md`, its `audit.md`, `scripts/records-core.mjs` |
+| Filled for you; Records and the nightly food safety count; Chef looked (the night's close by section, the look, To fix) | `docs/smart-book-options/brief.md`, its `audit.md`, `scripts/records-core.mjs`; `docs/close-look-options/brief.md` |
 | The head chef / sous chef panel and its Kitchen room; file uploads and personal sales reminders | `docs/chef-panel-options/brief.md`, `docs/chef-kitchen-options/brief.md`; `docs/weekly-sales-reminders-options/room-proposal.md` |
 | Prep, Orders, Wastage, Transfers and the chef hat; who did a Prep line on a shared screen; the functions strip | `docs/work-pages-design-options/brief.md`, `docs/shared-prep-attribution.md`; `docs/band-options/brief.md` |
 | Voice Prep study | `docs/ask-prep-options/brief.md` |
@@ -62,6 +63,8 @@ Before building anything major (a new page, tab, button, setting, sheet or workf
 - No new tab, top bar or tab bar button, or pop-up on a service page without the head chef's OK.
 - Nothing appears over a list during service unless it stops a mistake.
 - A change that adds taps or takes away visible lines says why it is worth it: count the taps for the main task and the lines on a 390 px phone, before and after.
+
+**Chef first** (owner, 2 Dec 2026). The head chefs using the book are not technical. Build for them from the start, without being asked: a chef who sees something out of date on a service page fixes it there, in their role, not in the admin panel; plain kitchen words, nothing technical on screen; upload what they already have instead of typing it; sensible defaults; every quick change named, attributed and undoable. The council asks it every time. The rule and the list of places still to bring in line: `docs/chef-first.md`.
 
 ## Whole-app audits
 
