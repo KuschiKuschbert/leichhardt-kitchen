@@ -8649,20 +8649,25 @@
       /* Results by section, step 2 (26 Nov 2026): the Inbox's Missed row opens that night in Records, at its weekly
          and monthly jobs. Its own method, so a dashboard file newer than this shell finds no method and draws no
          button, instead of a button that does nothing. Records reads the board itself when it opens (1 read). */
-      openRecords: function (day, boardAt) {
+      openRecords: function (day, boardAt, where) {
         if (!/^\d{4}-\d\d-\d\d$/.test(day)) return;
         recCheck();   // a first visit starts Records' memory afresh: do that before choosing the day
         // Records may hold an older copy of the board than the Inbox that offered this night (opened before the 03:00
         // run, say): then it reads the board again, so the two pages never disagree about one night. 1 read.
         var held = REC.board && recRows()[day], heldCount = held && held.fs && held.fs.c;
         if (REC.board && REC.state !== 'loading' && (!heldCount || (typeof boardAt === 'number' && boardAt > (+REC.board.at || 0)))) { REC.board = null; REC.state = ''; REC.days = {}; }
-        REC.day = day; REC.month = day.slice(0, 7); REC.all = false; REC.jump = true;
+        REC.day = day; REC.month = day.slice(0, 7); REC.all = false; REC.jump = where === 'close' ? 'close' : true;
         S.atab = 'records'; S.agLast = S.agLast || {}; S.agLast[adminGroupOf('records')[0]] = 'records'; lsSet('lk.prep.atab', 'records'); draw(); adminToTop(); recJump();
       },
+      /* Chef looked (2 Dec 2026): last night's stations with something unusual that have no look yet. The Inbox asks
+         only when the board it holds kept that night with something unusual; cost: the looks for that night (1 read
+         per station looked at, at least 1), shared with Records. Its own method, so an older dashboard file draws nothing. */
+      closeLooks: function (day, fresh) { if (!/^\d{4}-\d\d-\d\d$/.test(day) || !intelligenceAllowed()) return Promise.reject({ code: 'permission' }); recCheck(); var cl = REC.looks && REC.looks[day]; return clkLoad(day, fresh || !!(cl && cl.s === 'error')); },
+      closeName: function (g) { return CLK_NAME[g] || ''; },
       // a section's name now, by its id; else the name its job was saved with; never the raw id
       secName: function (id, saved) { return recSecName(id, saved); }
     });
-    if (!dashLoading && !dashError) dashLoading = window.LK_APP.load('js/admin-dashboard.js?v=8').then(function () { if (!dashModule()) throw { code: 'workspace-version' }; dashLoading = null; if (intelligenceAllowed()) draw(); }).catch(function () { dashLoading = null; dashError = true; if (intelligenceAllowed()) draw(); });
+    if (!dashLoading && !dashError) dashLoading = window.LK_APP.load('js/admin-dashboard.js?v=9').then(function () { if (!dashModule()) throw { code: 'workspace-version' }; dashLoading = null; if (intelligenceAllowed()) draw(); }).catch(function () { dashLoading = null; dashError = true; if (intelligenceAllowed()) draw(); });
     return '<section class="set-block"><h3 class="label">Dashboard</h3><p class="hint" role="status">' + (dashError ? 'Could not load the dashboard. Check the connection and reload this page.' : inkLabel('Loading...', 'chef')) + '</p></section>';
   }
   function dashWeek() {
@@ -9082,9 +9087,9 @@
      plan and the nightly day record (supplier orders, functions), read when asked: about 10 to 30 reads, kept in memory.
      A part that could not load says so and is never "nothing that day". Cooling is recorded in Operandio; the book keeps
      only today's batch. Print and Export CSV use only what is on the page (Print this month: no reads). Admin only. */
-  var REC = { ctx: '', board: null, state: '', err: '', month: '', day: '', all: false, days: {}, at: 0, who: {}, jump: false };
+  var REC = { ctx: '', board: null, state: '', err: '', month: '', day: '', all: false, days: {}, at: 0, who: {}, jump: false, looks: {} };
   var REC_DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  function recCheck() { if (REC.ctx !== intelligenceContext()) REC = { ctx: intelligenceContext(), board: null, state: '', err: '', month: '', day: '', all: false, days: {}, at: 0, who: {}, jump: false }; }
+  function recCheck() { if (REC.ctx !== intelligenceContext()) REC = { ctx: intelligenceContext(), board: null, state: '', err: '', month: '', day: '', all: false, days: {}, at: 0, who: {}, jump: false, looks: {} }; }
   function recLoad(force) {
     recCheck();
     if (!intelligenceAllowed() || REC.state === 'loading' || (REC.board && !force)) return;
@@ -9207,10 +9212,134 @@
     }).join('');
     return head + '<p class="rec-line">' + esc(whole) + (part ? ' ' + (c.rN - list.length) + ' more jobs are counted but not listed, so each section below shows only the jobs listed.' : '') + '</p>' + out;
   }
+  /* Chef looked (head chef, 2 Dec 2026, docs/close-look-options/brief.md). The nightly run keeps each Pack down
+     station's facts for the night it finished (fs.pk, from the action log). Records shows them for that night: a
+     station with something unusual first, with All good or To fix; the quiet stations together, under one All good.
+     To fix saves the look, a kitchen mail (Safety, Today) and a chef to-do line in one write. The face of the page
+     names no person: who the ticks went to sits behind the fold, and nothing here goes to print or CSV. Admin only. */
+  var CLK_NAME = { hot: 'Hot larder', grill: 'Grill', pans: 'Pans', fry: 'Fryers, salads and dessert' };
+  var CLK = { open: '', job: '', note: '', busy: '' };
+  function clkList(v, n) { return Array.isArray(v) ? v.filter(function (x) { return typeof x === 'string' && x; }).slice(0, n || 30) : []; }
+  // the stations kept for a night, checked by type, or null when the night was not kept
+  function clkStations(row) {
+    var pk = row && row.fs && row.fs.pk;
+    if (!pk || pk.v !== 1 || !Array.isArray(pk.s)) return null;
+    var n = function (v) { return typeof v === 'number' && v >= 0 ? Math.floor(v) : 0; }, t = function (v) { return typeof v === 'string' ? v.slice(0, 5) : ''; };
+    return pk.s.filter(function (x) { return x && CLK_NAME[x.g]; }).map(function (x) {
+      return { g: x.g, name: CLK_NAME[x.g], due: n(x.due), done: n(x.done), miss: clkList(x.miss, 8), wait: clkList(x.wait, 8), w: clkList(x.w, 8), sew: clkList(x.sew, 8), se: n(x.se), from: t(x.from), to: t(x.to), q: x.q === 1, j: clkList(x.j, 30),
+        unable: (Array.isArray(x.unable) ? x.unable : []).filter(function (u) { return u && typeof u.t === 'string'; }).slice(0, 8).map(function (u) { return u.t + (typeof u.n === 'string' && u.n ? ' (' + u.n + ')' : ''); }),
+        re: (Array.isArray(x.re) ? x.re : []).filter(function (r) { return r && typeof r.t === 'string'; }).slice(0, 8).map(function (r) { return (r.d === 1 ? 'Undone and done again: ' : 'Undone: ') + r.t + (clkList(r.at, 6).length ? ' (' + clkList(r.at, 6).join(', ') + ')' : '') + '.'; }) };
+    });
+  }
+  // when: Records opens a night the run kept (or the Inbox asks for last night); cost: 1 read per station looked at,
+  // at least 1; kept in memory with Records' other parts, read again on Refresh (Records' or the Inbox's) and Try again
+  function clkLoad(day, fresh) {
+    REC.looks = REC.looks || {};
+    var dd = REC.looks[day], ctx = REC.ctx;
+    if (dd && !(fresh && dd.s !== 'loading')) return dd.p;
+    dd = REC.looks[day] = { s: 'loading' };
+    dd.p = fb.fs.getDocsFromServer(fb.fs.query(colRef('closeLooks'), fb.fs.where('day', '==', day))).then(function (sn) {
+      var v = {};
+      sn.docs.forEach(function (d) { var x = d.data(); if (x && CLK_NAME[x.g] && (x.st === 'good' || x.st === 'fix')) v[x.g] = { st: x.st, job: String(x.job || '').slice(0, 120), note: String(x.note || '').slice(0, 300), who: String(x.who || '').slice(0, 60), at: typeof x.at === 'number' ? x.at : 0 }; });
+      if (REC.ctx === ctx) { dd.s = 'ok'; dd.v = v; }
+      return v;
+    }, function (e) { if (REC.ctx === ctx) dd.s = 'error'; throw e; });
+    dd.p.then(function () { if (REC.ctx === ctx) draw(); }, function () { if (REC.ctx === ctx) draw(); });
+    return dd.p;
+  }
+  function clkDayWords(day) { return recShort(day) + ' ' + parseYmd(day).toLocaleDateString('en-AU', { month: 'short' }); }
+  function clkLookHTML(l) {
+    var fix = l.st === 'fix', meta = [l.who, l.at ? clock(l.at) : ''].filter(Boolean).join(', ') + (fix && l.note ? ' · ' + l.note : '') + (fix ? ' · Kitchen mail sent · On the chef to-do' : '');
+    return '<p class="clk-look' + (fix ? ' is-fix' : '') + '"><span aria-hidden="true">' + (fix ? '✕ ' : '✓ ') + '</span>' + esc(fix ? 'To fix: ' + l.job : 'Chef looked: all good') + (meta ? '<small>' + esc(meta) + '</small>' : '') + '</p>';
+  }
+  function clkFacts(x) {
+    var out = [];
+    if (x.miss.length) out.push(['adv', 'Not done: ' + x.miss.join(', ') + '.']);
+    if (x.unable.length) out.push(['', 'Not possible: ' + x.unable.join(', ') + '.']);
+    if (x.wait.length) out.push(['', 'Awaiting Pass check: ' + x.wait.join(', ') + '.']);
+    if (x.from) out.push(['', 'Ticked ' + (x.from === x.to ? 'at ' + x.from : x.from + ' to ' + x.to) + '.']);
+    if (x.se) out.push(['', 'Someone else: ' + x.se + (x.se === 1 ? ' job' : ' jobs') + ' went to another cook.']);
+    x.re.forEach(function (r) { out.push(['', r]); });
+    return out;
+  }
+  function clkWho(day, key, label, lines) {
+    if (!lines.length) return '';
+    var open = !!REC.who[day + '|' + key];
+    return '<button type="button" class="tm-fold rec-who" data-p="rec-who" data-s="' + esc(key) + '" aria-expanded="' + open + '">' + esc(open ? 'Hide who' : label) + '</button>' +
+      (open ? '<div class="rec-who-list">' + lines.map(function (l) { return '<p class="rec-line">' + esc(l) + '</p>'; }).join('') + '</div>' : '');
+  }
+  function clkWhoLines(x) { return (x.w.length ? ['Ticks went to: ' + x.w.join(', ') + '.'] : []).concat(x.sew.length ? ['Someone else: ' + x.sew.join(', ') + '.'] : []); }
+  function clkActs(day, gs, label) {
+    var key = day + '|' + gs.join(','), busy = CLK.busy === key;
+    return '<div class="clk-acts"><button type="button" class="btn dark" data-p="clk-good" data-d="' + day + '" data-g="' + esc(gs.join(',')) + '"' + (CLK.busy ? ' disabled' : '') + '>' + esc(busy ? 'Saving...' : label) + '</button>' +
+      (gs.length === 1 ? '<button type="button" class="btn" data-p="clk-fix" data-d="' + day + '" data-g="' + esc(gs[0]) + '"' + (CLK.busy ? ' disabled' : '') + '>To fix…</button>' : '') + '</div>';
+  }
+  function clkForm(day, x) {
+    var jobs = x.j.length ? x.j : ['Something on ' + x.name], busy = CLK.busy === day + '|' + x.g + '|fix';
+    if (jobs.indexOf(CLK.job) < 0) CLK.job = x.miss[0] && jobs.indexOf(x.miss[0]) >= 0 ? x.miss[0] : jobs[0];
+    return '<div class="clk-form"><div class="field"><label class="label" for="clk-job">Which job</label><select id="clk-job" data-k="clk-job">' + jobs.map(function (j) { return '<option' + (j === CLK.job ? ' selected' : '') + '>' + esc(j) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><label class="label" for="clk-note">What to fix (optional)</label><textarea id="clk-note" data-k="clk-note" rows="2" maxlength="200" placeholder="For example: sides still greasy">' + esc(CLK.note) + '</textarea></div>' +
+      '<p class="hint">Saves the look, sends a kitchen mail to the head chef, sous chefs and admin, and adds a line to the chef to-do.</p>' +
+      '<div class="clk-acts"><button type="button" class="btn dark" data-p="clk-send" data-d="' + day + '" data-g="' + esc(x.g) + '"' + (CLK.busy ? ' disabled' : '') + '>' + (busy ? 'Saving...' : 'Save, mail and add to to-do') + '</button><button type="button" class="btn" data-p="clk-cancel"' + (CLK.busy ? ' disabled' : '') + '>Cancel</button></div></div>';
+  }
+  function recCloseHTML(day) {
+    var row = recRows()[day], list = clkStations(row), head = '<h5 class="a-ch-h rec-sec-h" id="rec-close-sec" tabindex="-1">The night\'s close, by section</h5>';
+    if (!list) return day >= shift(dayNow(), -14) && row && row.fs ? '<section class="clk">' + head + '<p class="rec-line">Not kept for this night. The nightly run did not keep this night\'s Pack down.</p></section>' : '';
+    if (!list.length) return '<section class="clk">' + head + '<p class="rec-line">No Pack down jobs were due this night.</p></section>';
+    clkLoad(day);
+    var ld = REC.looks[day], looks = ld && ld.s === 'ok' ? ld.v : null, odd = list.filter(function (x) { return !x.q; }), quiet = list.filter(function (x) { return x.q; });
+    var state = ld && ld.s === 'error' ? '<div class="rec-bad" role="alert"><span>The looks could not load.</span><button type="button" class="chip" data-p="clk-retry" data-d="' + day + '">Try again</button></div>' : !looks ? '<p class="rec-line hint" role="status">Reading the looks...</p>' : '';
+    var tail = function (gs, label) {
+      if (!looks) return '';
+      var done = gs.filter(function (g) { return looks[g]; });
+      if (done.length === gs.length) return clkLookHTML(looks[gs[0]]);
+      var x = gs.length === 1 && list.filter(function (s) { return s.g === gs[0]; })[0];
+      if (x && CLK.open === day + '|' + x.g) return clkForm(day, x);
+      var left = gs.filter(function (g) { return !looks[g]; });
+      return clkActs(day, left, left.length > 1 ? 'All good for these ' + left.length : label);
+    };
+    var html = odd.map(function (x) {
+      return '<div class="clk-sec"><h6>' + esc(x.name + ' · Pack down ' + x.done + ' of ' + x.due + ' done') + '</h6>' + clkFacts(x).map(function (f) { return '<p class="rec-line' + (f[0] ? ' rec-adv' : '') + '">' + esc(f[1]) + '</p>'; }).join('') +
+        clkWho(day, 'pk-' + x.g, 'Who did ' + x.name + '\'s close', clkWhoLines(x)) + tail([x.g], 'All good') + '</div>';
+    }).join('');
+    if (quiet.length) {
+      var gs = quiet.map(function (x) { return x.g; });
+      html += '<div class="clk-sec clk-quiet"><h6>' + esc('Nothing unusual · ' + quiet.map(function (x) { return x.name; }).join(', ')) + '</h6>' +
+        quiet.map(function (x) { return '<p class="rec-line">' + esc(x.name + ': Pack down ' + x.done + ' of ' + x.due + ' done' + (x.from ? ', ticked ' + (x.from === x.to ? 'at ' + x.from : x.from + ' to ' + x.to) : '') + '.') + '</p>'; }).join('') +
+        clkWho(day, 'pk-quiet', 'Who did these closes', [].concat.apply([], quiet.map(function (x) { return clkWhoLines(x).map(function (l) { return x.name + '. ' + l; }); }))) +
+        tail(gs, 'All good') + '</div>';
+    }
+    return '<section class="clk">' + head + state + html + '</section>';
+  }
+  function clkSave(day, gs, fix) {
+    var list = clkStations(recRows()[day]) || [], ld = REC.looks && REC.looks[day], ctx = REC.ctx, p = me();
+    if (!p || !ld || ld.s !== 'ok' || CLK.busy || !gs.length || gs.some(function (g) { return !list.some(function (x) { return x.g === g; }); })) return;
+    var at = now(), who = String(p.name || '').slice(0, 60), ops = [], looks = {};
+    gs.forEach(function (g) {
+      var l = { day: day, g: g, st: fix ? 'fix' : 'good', job: fix ? String(CLK.job || '').slice(0, 120) : '', note: fix ? CLK.note.replace(/^\s+|\s+$/g, '').slice(0, 300) : '', who: who, at: at };
+      looks[g] = l; ops.push(['set', docRef('closeLooks', day + '_' + g), l]);
+    });
+    var x = fix && list.filter(function (s) { return s.g === gs[0]; })[0], l0 = looks[gs[0]];
+    if (fix) {
+      if (!l0.job) return;
+      var dw = clkDayWords(day), mref = fb.fs.doc(colRef('mail')), tref = fb.fs.doc(colRef('todos'));
+      ops.push(['set', mref, { from: S.who, cat: 'safety', pri: 'today', text: ('To fix, ' + x.name + ' close, ' + dw + ': ' + l0.job + (l0.note ? '. ' + l0.note : '') + '.').slice(0, ML_MAX), at: at, done: false, seen: false }],
+        ['set', mlStatRef(mref.id), { seen: false, done: false }],
+        ['set', tref, { text: ('Fix: ' + l0.job + ' (' + x.name + ', ' + dw + ' close)' + (l0.note ? '. ' + l0.note : '')).slice(0, TD_MAX), st: 'open', due: '', for: '', from: tdMe(), at: at, doneAt: 0, doneBy: '', upd: at }]);
+    }
+    CLK.busy = day + '|' + gs.join(',') + (fix ? '|fix' : ''); draw();
+    W(ops).then(function () {
+      CLK.busy = '';
+      if (fix) { CLK.open = ''; CLK.job = ''; CLK.note = ''; mlAt = 0; tdAt = 0; }
+      if (REC.ctx === ctx) gs.forEach(function (g) { ld.v[g] = looks[g]; });
+      draw();
+      toast(fix ? 'Saved: To fix, ' + slipName(l0.job) + '. Mail sent, and it is on the chef to-do.' : 'Saved: Chef looked at ' + gs.map(function (g) { return CLK_NAME[g]; }).join(', ') + ', all good.');
+    }, function (e) { CLK.busy = ''; failed(e); draw(); });
+  }
   // after the Inbox opened this night: land on the block, once the day is drawn (the board may still be loading)
   function recJump() {
     if (!REC.jump || !S.root) return;
-    var h = S.root.querySelector('#rec-clean-sec');
+    var h = S.root.querySelector(REC.jump === 'close' ? '#rec-close-sec' : '#rec-clean-sec');
     if (!h) { if (REC.state === 'ok' || REC.state === 'error') REC.jump = false; return; }
     REC.jump = false; h.scrollIntoView({ block: 'start' }); h.focus({ preventScroll: true });
   }
@@ -9347,7 +9476,7 @@
       '<div class="chiprow" role="group" aria-label="Show"><button type="button" class="chip" data-p="rec-show" data-v="fs" aria-pressed="' + !all + '">Food safety</button><button type="button" class="chip" data-p="rec-show" data-v="all" aria-pressed="' + all + '">Everything</button></div>' +
       status + fails + outputStatus + extra +
       (ev.length ? '<ol class="rec-tl">' + ev.map(function (e) { return '<li><time>' + esc(e[0]) + '</time><span class="rec-k">' + esc(e[1]) + '</span><span>' + esc(e[2]) + '</span></li>'; }).join('') + '</ol>' : empty ? '<p class="rec-line">' + esc(empty) + '</p>' : '') +
-      (counted ? '<div class="rec-clean"><p class="rec-line"><b>' + esc(cl[0]) + '</b></p>' + cl.slice(1).map(function (l) { return '<p class="rec-line' + (/^Missed/.test(l) ? ' rec-adv' : '') + '">' + esc(l) + '</p>'; }).join('') + recCleanSecs(day, c) + '</div>' : '') +
+      (counted ? '<div class="rec-clean"><p class="rec-line"><b>' + esc(cl[0]) + '</b></p>' + cl.slice(1).map(function (l) { return '<p class="rec-line' + (/^Missed/.test(l) ? ' rec-adv' : '') + '">' + esc(l) + '</p>'; }).join('') + recCloseHTML(day) + recCleanSecs(day, c) + '</div>' : '') +
       '<p class="hint">' + esc(REC_COOL) + ' Temperatures as recorded: the book sets no limits until the head chef confirms them.</p></div>';
   }
   function recordsHTML() {
@@ -17122,7 +17251,11 @@ if (list.length) sg('oreg', 's');
     if (a === 'rec-back') { var rbk = REC.day; REC.day = ''; draw(); var rbr = S.root.querySelector('.rec-dayrow[data-d="' + rbk + '"]'); if (rbr) rbr.focus(); return; }
     if (a === 'rec-show') { REC.all = el.getAttribute('data-v') === 'all'; draw(); return; }
     if (a === 'rec-month') { var rmv = el.getAttribute('data-v') || ''; if (/^\d{4}-\d\d$/.test(rmv)) { REC.month = rmv; REC.day = ''; draw(); } return; }
-    if (a === 'rec-refresh') { recLoad(true); draw(); return; }
+    if (a === 'rec-refresh') { REC.looks = {}; recLoad(true); draw(); return; }
+    if (a === 'clk-good' || a === 'clk-send') { clkSave(el.getAttribute('data-d') || '', (el.getAttribute('data-g') || '').split(',').filter(Boolean), a === 'clk-send'); return; }
+    if (a === 'clk-fix') { CLK.open = (el.getAttribute('data-d') || '') + '|' + (el.getAttribute('data-g') || ''); CLK.job = ''; CLK.note = ''; draw(); requestAnimationFrame(function () { var ckj = S.root && (S.root.querySelector('#clk-job-picker') || S.root.querySelector('#clk-job')); if (ckj) ckj.focus(); }); return; }
+    if (a === 'clk-cancel') { var cko = CLK.open.split('|')[1]; CLK.open = ''; draw(); var ckb = S.root.querySelector('[data-p="clk-fix"][data-g="' + cko + '"]'); if (ckb) ckb.focus(); return; }
+    if (a === 'clk-retry') { if (REC.looks) delete REC.looks[el.getAttribute('data-d') || '']; draw(); return; }
     if (a === 'rec-retry') { var rdd = REC.days[REC.day]; if (rdd) Object.keys(rdd).forEach(function (k) { if (rdd[k] && rdd[k].s === 'error') delete rdd[k]; }); draw(); return; }
     if (a === 'rec-print') { recPrint(el.getAttribute('data-v')); return; }
     if (a === 'rec-csv') { recCSV(el.getAttribute('data-v')); return; }
@@ -17298,6 +17431,8 @@ if (list.length) sg('oreg', 's');
     if (k && /^cut-([ntpr]\d|[oa]\d+-\d$)/.test(k)) { cutField(k, el); return; }
     if (k === 'od-from') { odField(el); return; }
     if (k === 'dk-note' || k === 'dk-other') { if (dkf) dkf[k.slice(3)] = el.value.slice(0, k === 'dk-note' ? DK_NOTE : DK_OTHER); saveSync(); return; }
+    if (k === 'clk-job') { CLK.job = el.value.slice(0, 120); return; }
+    if (k === 'clk-note') { CLK.note = el.value.slice(0, 200); return; }
     if (k === 'todo-text') { tdf.text = el.value.slice(0, TD_MAX); tdMsg = ''; saveSync(); return; }
     if (k === 'ml-text') { mlf.text = el.value.slice(0, ML_MAX); mlMsg = ''; var mll = S.root.querySelector('#ml-left'), mln = ML_MAX - mlf.text.length; if (mll) mll.textContent = mln < 100 ? mln + ' characters left' : ''; return; }
     if (k === 'a-newpin') { S.newPin = el.value.replace(/\D/g, '').slice(0, 4); el.value = S.newPin; return; }
