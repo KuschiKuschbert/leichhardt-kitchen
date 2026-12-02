@@ -15289,7 +15289,7 @@ if (list.length) sg('oreg', 's');
      before this see a small card on the prep list, orders and wastage once, until they set it or tap Not now
      (lk.drink.<id> on the phone, so the check is at most one small read per person per phone).
      Each person picks a coffee or hot drink, a soft drink or water, or both, and can add a few words.
-     #/drinks (the chef mark menu) is for looking at, nothing is sent: everyone in the book
+     #/drinks (the chef mark menu) is for looking at, nothing is sent: everyone in the book (and, since 3 Dec 2026, anyone on the plan now: dkPlanned())
      today is in by themselves, the rest wait behind a note, and the order counts the same drinks together. The team's
      drinks and when each person last opened the book are read once when the page opens, again only after 30 minutes,
      and kept on the phone (lk.drinks). Nobody ticks anyone: the page only shows. */
@@ -15378,6 +15378,28 @@ if (list.length) sg('oreg', 's');
   }
   /* in the book today: opened it with their PIN today, or the person on this phone */
   function dkToday(id) { return id === S.who || (!!dkSeen[id] && T.day(dkSeen[id]) === dayNow()); }
+  /* On the run from the plan (3 Dec 2026, the smart book audit's S20): also anyone on today's saved plan for a shift that
+     is on now, starts within the hour, or has no hours, so a cook who has not opened the book yet still gets a drink and
+     the dinner crew stays off a morning run. It only adds people: a plan that is unset, loading, out of date, failed or not
+     readable here leaves the page as it was (who opened the book). From the plan Home already holds (teamLoad(): one
+     read of today's team a day, shared with Home and Today's team; none here once Home has it). */
+  var DK_EARLY = 60;
+  function dkPlanned() {
+    var out = Object.create(null);
+    if (!tmCanRead()) return out;
+    teamLoad();
+    var d = tmAwayData();
+    if (d.state !== 'ready') return out;
+    var m = T.mins(), byShift = Object.create(null);
+    kitShifts().forEach(function (x) { byShift[x.id] = x; });
+    d.rec.on.forEach(function (o) {
+      var x = o && byShift[o.sh];
+      if (!x) return;
+      if (!(x.from != null && x.to != null && x.from < x.to) || x.from - DK_EARLY <= m && m < x.to) out[o.id] = 1;
+    });
+    return out;
+  }
+  function dkOn(id, plan) { return dkToday(id) || !!plan[id]; }
   function dkSave() {
     var p = who(), f = dkf;
     if (dkBusy || !fb || !p || !f) return;
@@ -15465,23 +15487,25 @@ if (list.length) sg('oreg', 's');
   /* a list to read, nobody is ticked by hand: a tick means the person opened the book with their PIN today */
   function dkListHTML(l, ticked) {
     var none = [], rows = l.map(function (p) {
+      // on the run from the plan but not in the book today: on the list, without a tick
+      var tick = ticked && dkToday(p.id);
       var line = dkLine(dkList ? dkList[p.id] : null), nm = esc(p.name) + (p.id === S.who ? ' (you)' : '');
       if (!line) { none.push(nm); return ''; }
-      return '<li class="dr-row"><span class="dr-tick" aria-hidden="true">' + (ticked ? '✓' : '') + '</span><span class="dr-who">' + nm + '</span><span class="dr-what">' + esc(line) + '</span></li>';
+      return '<li class="dr-row"><span class="dr-tick" aria-hidden="true">' + (tick ? '✓' : '') + '</span><span class="dr-who">' + nm + '</span><span class="dr-what">' + esc(line) + '</span></li>';
     }).join('');
     return '<ul class="dr-team">' + rows + '</ul>' + (none.length ? '<p class="hint dr-none"><b>No usual yet:</b> ' + none.join(', ') + '. Ask them.</p>' : '');
   }
   function dkCount(h, n) { return '<h3 class="ml-h3 dr-h">' + h + '<span class="dr-n">' + n + '</span></h3>'; }
   /* People on today, then everyone else behind the same Show them fold. */
   function dkTeamHTML() {
-    var all = dkTeam(), on = all.filter(function (p) { return dkToday(p.id); }), off = all.filter(function (p) { return !dkToday(p.id); });
+    var plan = dkPlanned(), all = dkTeam(), on = all.filter(function (p) { return dkOn(p.id, plan); }), off = all.filter(function (p) { return !dkOn(p.id, plan); });
     // The grouped order has its own notebook page; these are the same people and the existing off-today fold.
     return dkCount('On today', on.length) + dkListHTML(on, true) +
       (!off.length ? '' : dkAll ? dkCount('Not signed in today', off.length) + dkListHTML(off, false) + '<button type="button" class="dr-more" data-p="dk-all" aria-expanded="true">Hide them</button>'
         : '<button type="button" class="dr-more" data-p="dk-all" aria-expanded="false">Not signed in today: ' + off.length + ' more. Show them</button>');
   }
   /* the order: everyone on today with a usual, one drink each (dkPick()), the same drinks counted together */
-  function dkRunList() { return dkTeam().filter(function (p) { return dkToday(p.id) && dkSum(dkList ? dkList[p.id] : null); }); }
+  function dkRunList() { var plan = dkPlanned(); return dkTeam().filter(function (p) { return dkOn(p.id, plan) && dkSum(dkList ? dkList[p.id] : null); }); }
   function dkGroups(l) {
     var g = {}, order = [];
     l.forEach(function (p) {

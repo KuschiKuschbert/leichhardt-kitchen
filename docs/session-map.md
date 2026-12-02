@@ -4,6 +4,12 @@ Dated entries come first. At the start of a month, move the month before last in
 
 
 
+## Drinks run takes the plan too, 3 December 2026
+
+The drinks run counted only the people who had opened the book today. Now it also has anyone on today's saved plan for a shift that is on now, starts within the hour or has no hours, without a tick (the smart book audit's S20). It only adds people ([note](drinks-notebook.md#on-the-run-from-the-plan-3-december-2026)).
+
+Files: `js/prep.js` (`dkPlanned()`, `dkOn()`), `docs/drinks-notebook.md`, `docs/prep-book.md`, `docs/session-map.md`. Tests: `tests/drinks-plan.test.js` (new, 14 checks; 6 fail on the old code).
+
 ## Fold recipes each night, 3 December 2026
 
 Folding the head chef's recipe changes back into `js/data.js` was done by hand and last done on 29 Oct 2026. The Fold recipes workflow now does it at 04:40 from last night's backup (no reads) and keeps one draft pull request up to date for the owner to check ([note](recipe-fold.md)).
