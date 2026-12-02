@@ -6781,6 +6781,7 @@ html:has(.tm-focus-page) {
 /* Chef looked (2 Dec 2026, docs/close-look-options/brief.md): the night's close by section in Records' day view */
 .clk-sec { padding: .5rem 0 .65rem; border-bottom: 1px solid var(--line); }
 .clk-sec h6 { margin: 0 0 .15rem; font: 700 1.05rem/1.25 var(--display); }
+.clk-quiet { border-bottom: 0; }
 .clk-acts { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
 .clk-acts .btn { min-height: 44px; }
 .clk-look { margin: .45rem 0 0; font-weight: 700; color: var(--done-ink); }
