@@ -2463,7 +2463,7 @@
       }
     }
   }
-  var ADMIN_OPEN = ['people', 'kitchen-home', 'notes', 'mail', 'cutoffs', 'tools'];
+  var ADMIN_OPEN = ['people', 'kitchen-home', 'notes', 'mail', 'cutoffs', 'tools', 'prep-standards'];
   // 'kitchen-home:secs' opens Kitchen's Overview with that row open and in view (Settings, 5 Nov 2026)
   function adminOpen(tab) {
     var part = String(tab || '').split(':'), row = part[1] || '';
@@ -6798,7 +6798,8 @@
     list.forEach(function (p) { if (first.indexOf(p) < 0) rest.push(p); });
     function names(l) { return '<div class="p-names">' + l.map(function (p) { return '<button type="button" class="chip p-name" data-p="who" data-id="' + esc(p.id) + '">' + esc(p.name) + '</button>'; }).join('') + '</div>'; }
     return '<section class="p-card"><h2 class="p-h" id="rtitle" tabindex="-1">Who are you?</h2>' + workNoticeHTML(true) + '<p class="hint">' + (S.pending && S.pending.back ? 'Pick your name and type your PIN. Your first sign-in of the day opens Home. After that, the book goes back to where you were.' : S.pending ? 'Pick your name and type your PIN. Then it is done for you.' : 'Pick your name. The first time, you choose your own 4-digit PIN to go with it.') + '</p>' +
-      (!list.length ? '<p class="p-err">No names are set up yet. The head chef adds them in the admin panel.</p>' :
+      // Chef first (2 Dec 2026): a new kitchen with no names is not a failure, and the head chef needs the way in, not a dead end
+      (!list.length ? '<p class="hint p-none">No names yet. Head chef: open the admin panel and sign in with Google to set up the kitchen and its people.</p><div class="btn-row"><a class="btn dark" href="#/admin">Open the admin panel</a></div>' :
         first.length ? '<p class="nb-ql p-here">Here today</p>' + names(first) + (rest.length ? '<p class="nb-ql p-here">Everyone</p>' + names(rest) : '') : names(list)) +
       (S.picking && shared() ? '<div class="btn-row"><button type="button" class="btn" data-p="who-back">Back to the list</button></div>' : '') + '</section>';
   }
@@ -8460,7 +8461,9 @@
   function psHintPaint() { var box = document.getElementById('ps-hint'); if (box) box.innerHTML = psHintHTML(); }
   function psReferenceHTML() {
     var p = psModule();
-    return '<section class="nb-page nb-left ps-reference-page"><header class="nb-ph"><div><h2 class="nb-title" id="rtitle" tabindex="-1">Before service</h2></div></header><div class="nb-body">' + (p ? p.reference(psAdapter(), psDefaultSection()) : psWaitHTML()) + '</div></section>';
+    return '<section class="nb-page nb-left ps-reference-page"><header class="nb-ph"><div><h2 class="nb-title" id="rtitle" tabindex="-1">Before service</h2></div></header><div class="nb-body">' + (p ? p.reference(psAdapter(), psDefaultSection()) : psWaitHTML()) +
+      // Chef first (2 Dec 2026): the head chef changes the minimums from the page that shows them (admin only, as the room)
+      (adminTabs() ? '<p class="hint ps-change"><button type="button" class="p-link" data-p="ps-change">Change minimums</button></p>' : '') + '</div></section>';
   }
   function psViewHTML() {
     return '<div class="chips ps-viewbar" role="group" aria-label="Prep view"><button type="button" class="chip" data-p="ps-view" data-v="work" aria-pressed="' + (psView === 'work') + '">Work</button><button type="button" class="chip" data-p="ps-view" data-v="reference" aria-pressed="' + (psView === 'reference') + '">Before service</button></div>';
@@ -16254,10 +16257,12 @@ if (list.length) sg('oreg', 's');
     var leadAhead = ahead.indexOf(lead) >= 0;
     return warning + how + (leadAhead ? '<h4 class="cut-ah">Tomorrow, heads-up</h4>' : '') + offline + list([lead], leadAhead) + more;
   }
+  // Chef first (2 Dec 2026): the head chef changes the cut-offs from Orders, where they show. Admin only, as in Order cut-offs.
+  function cutChangeHTML() { return adminTabs() ? '<p class="hint o-cut-change"><button type="button" class="p-link" data-p="o-cut-change">Change cut-offs</button></p>' : ''; }
   function cutOrdHTML() {
     if (!cutHas()) return '';
     cutWatch(); pushKeep();
-    return '<details class="cut-today o-cut-fold" aria-label="Supplier cut-offs"' + (S.oCutOpen ? ' open' : '') + '><summary data-p="o-cut-toggle">' + cutOrdSummaryHTML() + '</summary><div class="o-cut-body">' + cutOrdBodyHTML() + '</div></details>';
+    return '<details class="cut-today o-cut-fold" aria-label="Supplier cut-offs"' + (S.oCutOpen ? ' open' : '') + '><summary data-p="o-cut-toggle">' + cutOrdSummaryHTML() + '</summary><div class="o-cut-body">' + cutOrdBodyHTML() + '</div>' + cutChangeHTML() + '</details>';
   }
   // Clock/status paints only replace changed deadline content, preserving the disclosure and request rows.
   function cutOrdPaint() {
@@ -16864,7 +16869,7 @@ if (list.length) sg('oreg', 's');
     var out = '<section class="set-block a-ks"><span class="hint">Staff and leads pick one of these straight after their PIN, once a day. Their prep lines and wastage go under it unless they write another section. You and the sous chefs are not asked: your section is your role. To rename a section, change its name in its box: its old lines and counts then go under the new name. Save changes at the bottom to put them live.</span>' +
       (rows ? '<ul class="a-ks-list">' + rows + '</ul>' : '<p class="hint">No sections yet, so nobody is asked.</p>') +
       ksWasHTML(list) +
-      '<div class="btn-row"><button type="button" class="btn" data-p="ks-add">Add a section</button>' + (list.length ? '' : '<button type="button" class="btn" data-p="ks-usual">Add ' + esc(KS_USUAL.join(', ')) + '</button>') + '</div>';
+      '<div class="btn-row"><button type="button" class="btn" data-p="ks-add">Add a section</button>' + (list.length ? '' : '<button type="button" class="btn" data-p="ks-usual">Add ' + esc(KS_USUAL.join(', ')) + '</button>') + '</div>' + (list.length ? '' : '<p class="hint">A usual kitchen\'s sections. Change or remove any of them before you save.</p>');
     if (!kitSecs().length && !(S.shifts || []).length) return out + '</section>';
     loadShifts();
     if (!S.shifts) return out + (S.shiftsErr ? '<p class="hint" role="status">Could not load who is on today. Check the signal. The book tries again by itself in a few minutes.</p>' : '<p class="hint">Reading who is on today...</p>') + '</section>';
@@ -16910,6 +16915,7 @@ if (list.length) sg('oreg', 's');
     if (a === 'read-retry') { readRetry(el.getAttribute('data-r')); draw(); return; }
     if (a === 'mail-retry') { loadMail(true); return; }
     if (a === 'ps-rollout-retry') { psRolloutSet(psRolloutTarget); return; }
+    if (a === 'ps-change') { adminOpen('prep-standards'); return; }
     if (a === 'ps-view' && S.name === 'prep' && psEnabled() && psCanRead() && S.date === dayNow()) { psView = el.getAttribute('data-v') === 'reference' ? 'reference' : 'work'; draw(); focusSel('#rtitle'); return; }
     if (a === 'device-request') { window.LK_DEVICE.request(); return; }
     if (a === 'owner-head') { bootstrapHead(id); return; }
@@ -16929,6 +16935,7 @@ if (list.length) sg('oreg', 's');
       cutOrdPaint();
       return;
     }
+    if (a === 'o-cut-change') { adminOpen('cutoffs'); return; }
     if (a === 'o-cut-more') {
       S.oCutMore = !S.oCutMore;
       el.setAttribute('aria-expanded', String(S.oCutMore));
@@ -19196,6 +19203,15 @@ if (list.length) sg('oreg', 's');
     tmDayPeople().forEach(function (p) { var warning = tmOverlapHTML(p.id); if (warning) out.push(warning); });
     return out.length ? '<div class="tm-overlap-review">' + out.join('') + '</div>' : '';
   }
+  /* Chef first (2 Dec 2026, docs/chef-first.md): the head chef changes shift names and times, or the kitchen's sections,
+     from the page that shows them. Quiet links to the admin rows that hold them; admin only (only the head chef's Google
+     device may change them). While the day's plan has unsaved changes the links stay in place, turned off, so the page
+     never changes height under a chef's thumb. */
+  function tmChangeHTML(dirty) {
+    if (!adminTabs()) return '';
+    var off = dirty ? ' disabled title="Save the team first"' : '';
+    return '<p class="hint tm-change">Out of date? <button type="button" class="p-link" data-p="tm-setup" data-v="shifts"' + off + '>Change shifts</button> · <button type="button" class="p-link" data-p="tm-setup" data-v="secs"' + off + '>Change sections</button></p>';
+  }
   function teamPageHTML() {
     teamLoad(); tmPlanLoad(); tsLoad();
     var day = tmPlanDay(), pe = tmPlanEntry(day), rec = pe.rec, shs = kitShifts(), date = tmPlanDate(day), isToday = day === dayNow();
@@ -19234,7 +19250,7 @@ if (list.length) sg('oreg', 's');
     return '<section class="tm-page tm-notebook tm-focus-page' + (isToday ? '' : ' tm-planning') + '" data-day="' + esc(day) + '" aria-labelledby="rtitle">' +
       '<div class="tm-nbook"><div class="tm-nleft"><header class="tm-nhead"><div>' + heading + '</div><div class="tm-planstate"><p class="tm-draftstate' + (dirty ? ' is-dirty' : '') + '" role="status">' + esc(status) + '</p><button type="button" class="p-link' + armCls('tm-refresh') + '" data-p="tm-refresh"' + (busy || tmLastBusy ? ' disabled' : '') + ' title="' + esc(pe.checkedAt ? 'Last checked ' + clock(now() - Math.max(0, Date.now() - pe.checkedAt)) : 'Check the saved plan') + '">' + (armed('tm-refresh') ? 'Tap again to refresh' : 'Refresh') + '</button></div></header>' +
       tmDateHTML() + '<div class="tm-work">' + (!isToday ? '<p class="tm-future-note hint">Planning ' + esc(date) + '. The live board still shows today\'s saved breaks.</p>' : '') + tmFocusToolbarHTML() +
-      '<div class="tm-editor">' + editor + '</div>' + save + tools + tmRsHTML() + '</div></div><div class="tm-nspine" aria-hidden="true"></div><div class="tm-nright">' +
+      '<div class="tm-editor">' + editor + '</div>' + save + tools + tmRsHTML() + tmChangeHTML(dirty) + '</div></div><div class="tm-nspine" aria-hidden="true"></div><div class="tm-nright">' +
       summary + '</div></div></section>';
   }
   /* Today at a glance (8 Nov 2026, redesign step 7, Flighty's timeline): the saved plan grouped by section, each row with
@@ -19280,7 +19296,7 @@ if (list.length) sg('oreg', 's');
   function teamClick(a, el) {
     var id = el.getAttribute('data-id') || '', v = el.getAttribute('data-v') || '';
     if (a === 'tm-pin') { if (S.who) pickName(S.who); return; }
-    if (a === 'tm-setup') { adminOpen('kitchen-home:shifts'); return; }
+    if (a === 'tm-setup') { adminOpen(v === 'secs' ? 'kitchen-home:secs' : 'kitchen-home:shifts'); return; }
     if (!teamOK() || svOf('t') === 'busy' || tmLastBusy) return;
     if (a === 'tm-date-toggle') { tmUi.datesOpen = !tmUi.datesOpen; draw(); return; }
     if (a === 'tm-day') { var pickDay = el.getAttribute('data-day') || ''; if (/^\d{4}-\d{2}-\d{2}$/.test(pickDay)) tmDatesOpen(pickDay, false); tmPlanSelect(pickDay); tmDateFocus(); return; }   // a pick closes the list
