@@ -6783,6 +6783,17 @@ html:has(.tm-focus-page) {
 .rec-miss-h { margin: 0 0 .2rem; font: 700 1.1rem/1.2 var(--display); }
 .rec-who { margin-top: .3rem; }
 .rec-who-list { padding-bottom: .2rem; }
+/* Chef looked (2 Dec 2026, docs/close-look-options/brief.md): the night's close by section in Records' day view */
+.clk-sec { padding: .5rem 0 .65rem; border-bottom: 1px solid var(--line); }
+.clk-sec h6 { margin: 0 0 .15rem; font: 700 1.05rem/1.25 var(--display); }
+.clk-quiet { border-bottom: 0; }
+.clk-acts { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
+.clk-acts .btn { min-height: 44px; }
+.clk-look { margin: .45rem 0 0; font-weight: 700; color: var(--done-ink); }
+.clk-look.is-fix { color: var(--bad-ink); }
+.clk-look small { display: block; font-weight: 400; color: var(--muted); overflow-wrap: anywhere; }
+.clk-form { margin-top: .5rem; display: grid; gap: .5rem; max-width: 34rem; }
+.clk-form select, .clk-form textarea { width: 100%; font: inherit; font-size: 1rem; min-height: 44px; }
 .rec-dt { margin: 0; font: 700 1.35rem var(--display); }
 .rec-line { margin: .25rem 0; font-size: .9375rem; }
 .rec-bad { margin: .3rem 0; padding: .5rem .7rem; border-left: 3px solid var(--bad-ink); background: var(--bad-tint); color: var(--bad-ink); font-weight: 700; font-size: .875rem; display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
