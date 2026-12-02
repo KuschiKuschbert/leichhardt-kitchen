@@ -426,7 +426,22 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     ok(/Ticks go to Ann\./.test(await p.locator('.cln-who').innerText()), 'station: the page says who ticks go to');
     await p.click('[data-cln="flow-quick"][data-id="' + id('sc-grill-03') + '"]');
     await L.waitFor(p, () => Object.values(__fake.dump()).some(r => r.task === 'clean-template-sc-grill-03' && r.done && r.workerId === 'ann') && !LK_PREP.unsent());
-    ok(await outline(p) === before && !(await p.$('#cln-worker-sheet')), 'station: a tick records the cook signed in, with no Who did this, and nothing reorders');
+    const after = await outline(p);
+    ok(after === before && !(await p.$('#cln-worker-sheet')), 'station: a tick records the cook signed in, with no Who did this, and nothing reorders' + (after === before ? '' : ' (' + before + ' // ' + after + ')'));
+
+    // the kitchen settings arrive while a tick is still sending (2 Dec 2026, docs/flaky-tests.md): the page was asked to
+    // load again, booked a full read for after the save, and the whole list became "Loading cleaning..." under the
+    // cook's thumb for a moment, though nothing had changed. The list stays, and nothing is read again.
+    const reads0 = await p.evaluate(() => window.__fake.bill.filter(x => /cleaning(Tasks|Done)/.test(x.path)).length);
+    await p.evaluate(() => { window.__fake.mode = 'hold'; window.__blank = 0; const sel = '.cln-body .cln-line-name'; new MutationObserver(() => { if (!document.querySelector(sel)) window.__blank++; }).observe(document.body, { childList: true, subtree: true }); });
+    await p.click('[data-cln="flow-quick"][data-id="' + id('sc-grill-01') + '"]');
+    await L.waitFor(p, () => LK_PREP.unsent());
+    await p.evaluate(() => window.dispatchEvent(new Event('lk-cfg')));
+    await p.evaluate(() => { window.__fake.mode = 'ok'; window.__fake.release(); });
+    await L.waitFor(p, () => !LK_PREP.unsent() && Object.values(__fake.dump()).some(r => r.task === 'clean-template-sc-grill-01' && r.done));
+    await L.settle(p, 400);
+    const held = await p.evaluate(r0 => ({ blank: window.__blank, loading: !!document.querySelector('.cln-body') && /Loading cleaning/.test(document.querySelector('.cln-page').innerText), reads: window.__fake.bill.filter(x => /cleaning(Tasks|Done)/.test(x.path)).length - r0 }), reads0);
+    ok(held.blank === 0 && !held.loading && held.reads === 0 && await outline(p) === before, 'station: the kitchen settings arriving while a tick sends leave the list on screen and read nothing again (' + JSON.stringify(held) + ')');
 
     // another person on the screen: the lines Ann opened start closed for Bo (Cleaning by day, 1 Dec 2026)
     await toggle(p, 'fryers');

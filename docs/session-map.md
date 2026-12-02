@@ -7,6 +7,12 @@ Dated entries come first. At the start of a month, move the month before last in
 
 The owner chose plain names for the admin rooms (Review desk is Things to check, Item evidence is Where items came from, Item links is Name links, Confirmed links is Saved name links, Assessments is Training checks, Section standards is Prep minimums; page ids unchanged) and a head-chef-only Change sections after Prep's section chips (`.sec-change`). [Chef first](chef-first.md). Files: `js/prep.js`, `js/admin-intelligence.js`, `js/proofreader-admin.js`, `js/admin-dashboard.js`, `js/prep-standards.js`, `js/tutorials.js`, `css/app.css`, `docs/design-patterns.md`. Tests: `tests/chef-first-links.test.js`, `tests/admin-dashboard.test.js`, `tests/chef-panel.test.js`, `tests/design-patterns.test.js`.
 
+## Cleaning keeps its list when the settings arrive during a tick, 2 December 2026
+
+The kitchen settings arriving while a tick was sending made Cleaning book a full read for after the save, and the list flashed "Loading cleaning..." and was read again. `load()` now returns before that when nothing needs reading ([flaky tests](flaky-tests.md#a-flaky-test-that-was-a-real-flash-2-dec-2026)).
+
+Files: `js/cleaning.js`, `docs/flaky-tests.md`. Tests: `tests/cleaning-sections.test.js` (a new check, and the station tick's failure now says what it saw).
+
 ## Use a spreadsheet: supplier items and pars, 2 December 2026
 
 Suppliers, Manage: Download a supplier's items, change pars or add items, Bring it back. Named columns only (Item, Pack, Par, Par unit, Order unit, Other names, Book ref); price, code, GP and any other column are left out by name and said. Par, par unit and other names change ("was, now"); name, pack and order unit stay; new items are manual; one `store.saveCatalogue()` with the version and audit action `sheet`. [Brief](chef-uploads-options/brief.md). Files: `js/sheet.js` (`parsRows()`, `parsRead()`), `js/suppliers.js` (`sheetHTML()`, `sheetFile()`, `sheetSave()`), `css/app.css`, `docs/design-patterns.md`, `docs/supplier-workspace.md`. Tests: `tests/sheet.test.js`, `tests/supplier-sheet.test.js` (a priced file: nothing stored), `tests/design-patterns.test.js`.
