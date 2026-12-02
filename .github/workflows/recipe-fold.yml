@@ -56,6 +56,8 @@ jobs:
       changed: ${{ steps.fold.outputs.changed }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main   # a run started from another branch still folds into main's js/data.js
       - uses: actions/setup-node@v4
         with:
           node-version: 22
