@@ -75,6 +75,17 @@ const atab = p => p.evaluate(() => localStorage.getItem('lk.prep.atab'));
     ok(!(await p.$('.sec-change')), 'a cook sees the section chips with no Change sections');
   });
 
+  await step('a cook on a guide', async () => {
+    p = await L.open(b, '#/guides/fryer', { who: 'ann', extra: L.guides(), wait: 1500, width: 390, height: 844 });
+    await L.waitFor(p, () => !!document.querySelector('[data-p="g-suggest"]'), null, 9000);
+    ok(/Something wrong here\? Tell Chef/.test(await L.txt(p, '[data-p="g-suggest"]')), 'a guide offers Tell Chef to someone who cannot change it');
+    await p.click('[data-p="g-suggest"]');
+    await L.waitFor(p, () => location.hash === '#/mail' && !!document.querySelector('#ml-text'), null, 8000);
+    ok(/^Guide "Fryer oil change": $/.test(await p.inputValue('#ml-text')), 'Kitchen mail opens with the guide named, ready to type');
+    ok(await p.getAttribute('[data-p="ml-cat"][data-v="other"]', 'aria-pressed') === 'true' && await p.getAttribute('[data-p="ml-pri"][data-v="week"]', 'aria-pressed') === 'true', 'what it is about and how soon are picked, and can be changed');
+    ok(!(await p.$('[data-p="g-change"]')), 'no Change this guide for a cook');
+  });
+
   await step('recipe card for a cook', async () => {
     p = await L.open(b, '#/recipes', { who: 'ann', extra: fixture(), wait: 1500 });
     const id = await p.evaluate(() => { const r = (window.LK_DATA || window.D || {}).recipes || []; const x = r.find(q => !q.sections || !q.sections.length); return x ? x.id : ''; });
