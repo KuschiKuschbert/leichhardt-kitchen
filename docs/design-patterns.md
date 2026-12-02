@@ -223,6 +223,8 @@ Staff names use the same steps under Add several names on People and Manage staf
 
 Prep minimums use them in Section standards, one section at a time and only when the whole section is loaded (`.ps-sheet`, `.ps-sheet-file`, `.ps-sheet-review`, `.ps-sheet-count`, `.ps-sheet-list`): "Download Larder's minimums", a changed number "Minimum: was 4, now 6", a blank minimum To come, and Save names the count.
 
+Supplier items and pars use them in Suppliers, Manage, one supplier at a time (`.su-sheet`, `.su-sheet-file`, `.su-sheet-review`, `.su-sheet-count`, `.su-sheet-dropped`, `.su-sheet-list`): only named columns are read, and `.su-sheet-dropped` names every other column left out ("Left out, never kept: Code, Price, GP"). A par change reads "Par: was 2, now 4"; new items are manual items; one Save writes the catalogue with its version.
+
 ## Cleaning notebook (8 November 2026)
 
 The staff daily list uses `.cln-page`, `.cln-book` and `.cln-row` inside the existing `.nb-wrap` notebook. Keep the common `.nb-title`, `.nb-t`, `.nb-meta`, tick SVGs and warm-paper colour tokens. Staff section headings identify responsibility; area and confirmed worker/time share the existing metadata line, so a tick does not change row height. `.cln-form` uses normal fields, shared picker enhancement and Save / Saved / Try again states. The shared-device worker picker reuses `.sheet.pt-sheet`. The whole page is lazy and contributes no startup reads. The original `.cln-matrix` styles remain compatible with older saved copies; the chosen chef layout below replaces that matrix.

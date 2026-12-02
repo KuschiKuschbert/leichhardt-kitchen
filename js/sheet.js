@@ -251,6 +251,67 @@
     return { ok: true, rows: rows, bad: bad, same: same };
   }
 
-  var api = { api: 1, minimumsRows: minimumsRows, minimumsRead: minimumsRead, peopleRows: peopleRows, peopleRead: peopleRead, nearName: nearName, cells: cells, near: near, cleaningRows: cleaningRows, cleaningRead: cleaningRead, daysText: daysText, HEAD: HEAD, MAX_SAVE: MAX_SAVE };
+  /* Supplier items and pars for one supplier (owner, 2 Dec 2026: pars may change, shown "was, now"). The public-repo
+     rule holds here: no prices or supplier codes are ever kept. Only the named columns below are read; every other
+     column (price, code, GP...) is left out by name, and the check says so. parsRows(items) and parsRead(text, items):
+     { ok, why } or { ok: true, rows: [{ kind: 'new' | 'changed' | 'check', on, row, item, old, diffs, near }], bad,
+     same, dropped (the headings left out) }. A row with a ref, or the same name and pack as an item, is that item; its
+     name, pack and order unit stay as they are (change those in the book), only the par, par unit and other names
+     change. A close name is 'check', unticked. */
+  var PAR_HEAD = ['Item', 'Pack', 'Par', 'Par unit', 'Order unit', 'Other names', 'Book ref (leave as it is)'];
+  function parsRows(items) {
+    return [PAR_HEAD].concat((items || []).filter(function (x) { return x && !x.archived; }).map(function (x) {
+      return [x.name, x.pack || '', x.par == null ? '' : String(x.par), x.parUnit || '', x.orderUnit || '', (x.aliases || []).join('; '), x.id];
+    }));
+  }
+  function parsRead(text, items) {
+    var grid = cells(text);
+    if (!grid) return { ok: false, why: 'This file could not be read. Save it from your spreadsheet as CSV and bring it back.' };
+    while (grid.length && grid[grid.length - 1].every(function (c) { return !clean(c); })) grid.pop();
+    if (!grid.length) return { ok: false, why: 'This file is empty.' };
+    var head = grid[0].map(function (h) { return key(h); }), col = {}, used = {};
+    PAR_HEAD.forEach(function (h, i) { var at = head.indexOf(key(h)); if (at < 0 && i === 6) at = head.indexOf('book ref'); col[i] = at; if (at >= 0) used[at] = true; });
+    if (col[0] < 0 || col[2] < 0) return { ok: false, why: 'The first row needs the headings Item and Par. Download the supplier\'s items to get the right headings.' };
+    var dropped = grid[0].map(function (h, i) { return used[i] || !clean(h) ? '' : clean(h); }).filter(Boolean);
+    var list = (items || []).filter(function (x) { return x && !x.archived; }), byId = {};
+    list.forEach(function (x) { byId[x.id] = x; });
+    var rows = [], bad = [], seen = {}, refs = {}, same = 0;
+    grid.slice(1).forEach(function (r, i) {
+      var n = i + 2, get = function (k) { return col[k] >= 0 ? clean(r[col[k]]) : ''; };
+      if (r.every(function (c) { return !clean(c); })) return;
+      var name = get(0), pack = get(1), par = get(2), parUnit = get(3), orderUnit = get(4), ref = get(6);
+      var aliases = get(5) ? get(5).split(';').map(function (x) { return x.trim(); }).filter(Boolean) : [];
+      function no(why) { bad.push({ row: n, text: name, why: why }); }
+      if (!name) return no('no item name');
+      if (name.length > 180) return no('the item name is longer than 180 letters');
+      var k = key(name) + '|' + key(pack);
+      if (seen[k]) return no('the same item as row ' + seen[k]);
+      seen[k] = n;
+      if (par && !/^\d+(?:[.,]\d+)?$/.test(par)) return no('"' + par + '" is not a number. Write a par, or leave it blank');
+      if (aliases.length > 12) return no('more than 12 other names');
+      var old = ref ? byId[ref] : list.filter(function (x) { return key(x.name) === key(name) && key(x.pack) === key(pack); })[0];
+      if (ref && !old) return no('its Book ref is not on this supplier\'s list any more. Clear the ref to add it as a new item');
+      if (old) {
+        if (refs[old.id]) return no('the same item as row ' + refs[old.id]);
+        refs[old.id] = n;
+        if (key(old.name) !== key(name) || key(old.pack) !== key(pack) || orderUnit && key(old.orderUnit) !== key(orderUnit)) return no('the item name, pack and order unit stay as they are. Change those in the book');
+        var item = Object.assign({}, old, { par: par.replace(',', '.'), parUnit: parUnit || (par ? old.parUnit : old.parUnit), aliases: aliases });
+        var was = { par: String(old.par == null ? '' : old.par), parUnit: old.parUnit || '', aliases: (old.aliases || []).join('; ') };
+        var now = { par: item.par, parUnit: item.parUnit || '', aliases: aliases.join('; ') };
+        var names = { par: 'Par', parUnit: 'Par unit', aliases: 'Other names' };
+        var diffs = Object.keys(names).filter(function (f) { return was[f] !== now[f]; }).map(function (f) { return { what: names[f], was: was[f], now: now[f] }; });
+        if (!diffs.length) { same++; return; }
+        rows.push({ kind: 'changed', on: true, row: n, item: item, old: old, diffs: diffs, near: '' });
+        return;
+      }
+      var close = list.filter(function (x) { return near(x.name, name); })[0];
+      rows.push({ kind: close ? 'check' : 'new', on: !close, row: n, item: { name: name, pack: pack, par: par.replace(',', '.'), parUnit: parUnit, orderUnit: orderUnit, aliases: aliases }, old: null, diffs: [], near: close ? close.name : '' });
+    });
+    var over = rows.length > MAX_SAVE ? rows.splice(MAX_SAVE) : [];
+    over.forEach(function (x) { bad.push({ row: x.row, text: x.item.name, why: 'only ' + MAX_SAVE + ' items can come in at once. Bring the rest in next' }); });
+    return { ok: true, rows: rows, bad: bad, same: same, dropped: dropped };
+  }
+
+  var api = { api: 1, parsRows: parsRows, parsRead: parsRead, minimumsRows: minimumsRows, minimumsRead: minimumsRead, peopleRows: peopleRows, peopleRead: peopleRead, nearName: nearName, cells: cells, near: near, cleaningRows: cleaningRows, cleaningRead: cleaningRead, daysText: daysText, HEAD: HEAD, MAX_SAVE: MAX_SAVE };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.LK_SHEET = api;
 })(typeof window === 'undefined' ? this : window);
