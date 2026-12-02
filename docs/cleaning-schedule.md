@@ -18,6 +18,7 @@ The schedule is unbranded. Do not add another venue's name, company branding, so
 - Import is an explicit chef action. Deterministic root IDs and a bounded all-revision check avoid duplicates, including after retry, concurrent import or archival. No fuzzy title matching and no automatic production seeding.
 - Immutable revisions preserve wording, methods, required checks, responsibility, timing and verification policy for earlier dates. Existing jobs and saved completions remain readable.
 - Edits and archives retain the existing tomorrow-effective boundary. New jobs start today. The 04:00 authentication boundary does not change the midnight cleaning calendar.
+- **Change this job** (owner, 2 December 2026, [brief](cleaning-change-options/brief.md)): a chef opens the editor on a job's current version from its details on Today or Week, and Back to Today returns to that job. A job changed today says "Changed from tomorrow" to chefs.
 
 The optional `plan` on an enhanced task contains `template`, `method`, `responsibility`, `checks`, `timing`, `verification`, `verifiers` and `review`. Optional `repeat` is `{days, anchor}`, with an interval from 2 to 30 days and a kitchen-calendar anchor date. A check's exact label is its saved identifier. Keep labels unique and bounded. Editing a required label or recurrence creates a new task revision.
 

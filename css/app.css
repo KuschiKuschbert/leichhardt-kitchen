@@ -6038,6 +6038,9 @@ button[data-cln-ready-label] > span { position: absolute; inset: 0; display: gri
 .cln-section-import .cln-fields { margin: .5rem 0; }
 .cln-chef-page .cln-first-date .hint { margin: 0; font-size: .875rem; }
 .cln-guide-link { display: inline-flex; align-items: center; }
+/* Change this job (2 Dec 2026): a chef's quiet link at the end of a job's details, never on a cook's page */
+.cln-change { margin: .5rem 0 0; }
+.cln-change .hint { display: block; }
 @media (min-width: 720px) { .cln-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 1000px) {
   .cln-matrix, .cln-wide-empty { display: block; }

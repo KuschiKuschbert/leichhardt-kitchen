@@ -68,6 +68,8 @@ const CLASSES = [
   'is-out-now', 'lk-rise', 'lk-fade-in',
   // Pack down in one tap (2 Dec 2026): a job's checks as one line under its name
   'cln-checks-line',
+  // Change this job (2 Dec 2026): a chef's quiet link in a job's details to the editor in Repeat tasks
+  'cln-change',
   'dr-notebook', 'dr-book', 'dr-bookhead', 'dr-usual', 'dr-work', 'dr-spine', 'dr-people',
   'is-leaving', 'nb-offw', 'nb-fnoff', 'fn-next-off', 'nb-forfn', 'nb-tick-status', 'p-toast-chip',
   'fn-ahead', 'fn-ahead-b', 'fn-ahead-l', 'fn-ahead-t', 'fn-ahead-n', 'fn-ahead-p', 'fn-ahead-more', 'fn-ahead-hide', 'is-ahead',

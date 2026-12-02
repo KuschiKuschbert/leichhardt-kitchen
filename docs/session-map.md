@@ -15,6 +15,10 @@ The head chef asked to track who ticks what and when, with a look for the admin 
 
 Files: `scripts/records-core.mjs`, `scripts/analysis.mjs`, `docs/close-look-options/brief.md`. Tests: `scripts/analysis-check.mjs` (emulator), `tests/records-core.test.js`.
 
+## Change this job, 2 December 2026
+
+A head chef or sous chef changes a cleaning job from its details on Today: the existing editor on the job's current version, then back to the same job. [Brief](cleaning-change-options/brief.md). Files: `js/cleaning.js` (`changeLink()`, `currentOf()`, `backToJob()`), `css/app.css`, `docs/chef-first.md` (the whole-book audit). Tests: `tests/cleaning-change-job.test.js`, `tests/design-patterns.test.js`.
+
 ## Chef first, 2 December 2026
 
 The rule that head chefs fix things where they see them, in plain words, and the list of places still to bring in line. [Note](chef-first.md). Files: `CLAUDE.md`, `.claude/skills/service-council/SKILL.md`, `.claude/skills/service-council/reviewers.md`, `docs/head-chef-decisions.md`. Tests: none (docs and council process).
