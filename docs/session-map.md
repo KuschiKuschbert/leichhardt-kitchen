@@ -25,6 +25,9 @@ Step 2: the look (`closeLooks`, admin only), **The night's close, by section** i
 
 Files: `firestore.rules`, `js/prep.js` (`recCloseHTML()`, `clkSave()`), `js/admin-dashboard.js` (`closeNeed()`, v=9), `css/app.css`, `docs/design-patterns.md`. Tests: `tests/chef-looked.test.js`, `tests/safe-text.test.js`, `tests/design-patterns.test.js`, `tests/rules/client-shapes.test.mjs`.
 
+## Change where you see it, 2 December 2026
+
+Chef first: quiet links from the page to the editor that holds what it shows, for the roles that may change it. Today's team (`tmChangeHTML()`), Orders' cut-off fold (`cutChangeHTML()`), Before service (`.ps-change`, `prep-standards` joins `ADMIN_OPEN`), the recipe card (Check allergens, Write the method). [Pattern](design-patterns.md#change-where-you-see-it-2-december-2026). Files: `js/prep.js`, `js/app.js`, `css/app.css`. Tests: `tests/chef-first-links.test.js`, `tests/design-patterns.test.js`.
 ## A new kitchen's first setup, 2 December 2026
 
 Chef first: the PIN screen with no names is a quiet line with Open the admin panel, and the usual sections offer says to change them before saving. The council's round 1 on uploads, defaults and guide changes: [brief](chef-first-uploads-options/brief.md). Files: `js/prep.js`. Tests: `tests/first-setup.test.js`, `tests/offline-open.test.js`.

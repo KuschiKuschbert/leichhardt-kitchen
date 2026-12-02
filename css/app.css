@@ -7111,3 +7111,7 @@ html:has(.tm-focus-page) {
 .ys-offer-b { flex: none; min-height: 44px; }
 .ys-offer-err { flex-basis: 100%; margin: 0; color: var(--bad-ink); font-size: 15px; }
 #hm-season > .ys-offer-err { margin: 0 0 14px; }
+/* Change where you see it (Chef first, 2 Dec 2026, docs/design-patterns.md): a quiet link at the end of what it changes */
+.tm-change, .o-cut-change, .ps-change { margin: .5rem 0 0; }
+.o-cut-change { padding: 0 .75rem .5rem; }
+.al-change { display: inline-block; margin-top: .4rem; }
