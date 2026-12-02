@@ -1,0 +1,140 @@
+# Fold recipes (3 Dec 2026, docs/recipe-fold.md): every night at 04:40 kitchen time (18:40 UTC), after Nightly backup,
+# the head chef's recipe changes in the book are folded into js/data.js and offered as a draft pull request. Until now
+# this was done by hand with scripts/fold-recipes.mjs and a decrypted backup, and the file fell weeks behind.
+#
+# No Firestore reads: it decrypts last night's backup file of the venue this repository's js/data.js belongs to (the one
+# on GitHub Pages with the full book, venues/*.json), in the runner's temporary folder only, and removes it after.
+# The pull request job never sees the backup: it gets only the folded js/data.js and the report (recipe ids and
+# counts). It acts with AUTOMERGE_TOKEN so Click tests and the Council check run on the pull request; without the
+# secret it only says so. The pull request is always a draft: the owner checks the report and marks it ready.
+# Run it by hand from the Actions tab with "Run workflow".
+name: Fold recipes
+
+on:
+  schedule:
+    - cron: '40 18 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read   # last night's backup file
+
+concurrency:
+  group: recipe-fold
+  cancel-in-progress: false
+
+jobs:
+  venue:
+    name: Venue
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      id: ${{ steps.v.outputs.id }}
+      env: ${{ steps.v.outputs.env }}
+      project: ${{ steps.v.outputs.project }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          node -e '
+            const V = require("./scripts/venues.cjs"), m = V.matrix(V.loadVenues());
+            const own = V.loadVenues().filter(v => v.host === "pages" && v.book === "full");
+            if (own.length !== 1) { console.error("Expected one venue on GitHub Pages with the full book, found " + own.length + ". Nothing folded."); process.exit(1); }
+            const v = m.find(x => x.id === own[0].id);
+            console.log("id=" + v.id + "\nenv=" + v.env + "\nproject=" + v.project);
+          ' >> "$GITHUB_OUTPUT"
+
+  fold:
+    needs: venue
+    name: Fold (${{ needs.venue.outputs.id }})
+    environment:
+      name: ${{ needs.venue.outputs.env }}
+      deployment: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      changed: ${{ steps.fold.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Only this venue's own artifact, made in the last 36 hours, and only if it names this venue's project.
+      - name: Last night's backup
+        id: prev
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
+          VENUE: ${{ needs.venue.outputs.id }}
+          PROJECT: ${{ needs.venue.outputs.project }}
+        run: |
+          set -euo pipefail
+          found=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" --jq "[.artifacts[] | select(.expired | not) | select(.name | test(\"^kitchen-book-$VENUE-backup-[0-9]+\$\"))] | sort_by(.created_at) | last | if . then \"\(.workflow_run.id) \(.name) \(.created_at)\" else empty end")
+          [ -n "$found" ] || { echo "::warning::No backup of $VENUE yet. Nothing folded."; exit 0; }
+          read -r run name created <<< "$found"
+          if [ $(( $(date -u +%s) - $(date -u -d "$created" +%s) )) -gt 129600 ]; then
+            echo "::warning::The newest backup of $VENUE is from $created, more than 36 hours ago. Nothing folded: check Nightly backup."; exit 0
+          fi
+          gh run download "$run" -R "$GITHUB_REPOSITORY" -n "$name" -D "$RUNNER_TEMP/enc"
+          file=$(find "$RUNNER_TEMP/enc" -name '*.json.enc' | head -1)
+          [ -n "$file" ] || { echo "::warning::The backup has no file. Nothing folded."; exit 0; }
+          node scripts/backup-crypto.mjs decrypt "$file" "$RUNNER_TEMP/backup.json"
+          node -e 'const b = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); if (b.project !== process.argv[2]) { console.error("The backup is of another project. Nothing folded."); process.exit(1); }' "$RUNNER_TEMP/backup.json" "$PROJECT"
+          echo "file=$RUNNER_TEMP/backup.json" >> "$GITHUB_OUTPUT"
+      - name: Fold
+        id: fold
+        env:
+          BACKUP: ${{ steps.prev.outputs.file }}
+        run: |
+          set -euo pipefail
+          if [ -z "$BACKUP" ]; then echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          node scripts/fold-recipes.mjs "$BACKUP" --write > "$RUNNER_TEMP/report.txt"
+          cat "$RUNNER_TEMP/report.txt"
+          if git diff --quiet -- js/data.js; then echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          node --check js/data.js
+          mkdir -p "$RUNNER_TEMP/fold"
+          cp js/data.js "$RUNNER_TEMP/report.txt" "$RUNNER_TEMP/fold/"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: Remove plaintext
+        if: always()
+        run: rm -rf -- "$RUNNER_TEMP/backup.json" "$RUNNER_TEMP/enc"
+      - name: Hand the folded file on
+        if: steps.fold.outputs.changed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: recipe-fold-${{ github.run_id }}
+          path: ${{ runner.temp }}/fold/
+          retention-days: 1
+          if-no-files-found: error
+
+  pull-request:
+    needs: fold
+    if: needs.fold.outputs.changed == 'true'
+    name: Draft pull request
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the token
+        id: tok
+        env:
+          T: ${{ secrets.AUTOMERGE_TOKEN }}
+        run: |
+          if [ -z "$T" ]; then echo "::notice::AUTOMERGE_TOKEN is not set, so no pull request is opened (docs/recipe-fold.md)."; echo "ok=false" >> "$GITHUB_OUTPUT"; else echo "ok=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.tok.outputs.ok == 'true'
+        with:
+          ref: main
+          token: ${{ secrets.AUTOMERGE_TOKEN }}
+      - uses: actions/download-artifact@v4
+        if: steps.tok.outputs.ok == 'true'
+        with:
+          name: recipe-fold-${{ github.run_id }}
+          path: ${{ runner.temp }}/fold
+      - name: Open or refresh the draft
+        if: steps.tok.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.AUTOMERGE_TOKEN }}
+          FOLD_DIR: ${{ runner.temp }}/fold
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: bash scripts/recipe-fold-pr.sh

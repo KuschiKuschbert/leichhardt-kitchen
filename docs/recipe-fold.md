@@ -1,0 +1,30 @@
+# Fold recipes: the book's recipe changes come back to the file by themselves
+
+3 December 2026. The head chef changes and adds recipes in the book. They are kept in Firestore and laid over `js/data.js`, so the book is right at once, but the file falls behind. Folding them back was done by hand: get a Backup file, run `scripts/fold-recipes.mjs`, open a pull request. It was last done on 29 Oct 2026. Now a nightly job does it and leaves a draft pull request for the owner to check.
+
+## What it does
+
+`.github/workflows/recipe-fold.yml` runs at 04:40 kitchen time (18:40 UTC), an hour after Nightly backup.
+
+1. **Venue.** Only the venue this repository's `js/data.js` belongs to: the one on GitHub Pages with the full book in `venues/*.json` (Leichhardt). A venue with its own copy of the book (`docs/venues.md`) is never folded into this file. If there is not exactly one, it stops.
+2. **Fold**, in that venue's GitHub environment. It downloads that venue's newest backup artifact (`kitchen-book-<venue>-backup-<run>`), only if it was made in the last 36 hours, and decrypts it with `BACKUP_KEY` into the runner's temporary folder. It checks the file names the venue's own project, runs `scripts/fold-recipes.mjs --write`, checks `js/data.js` parses, and removes the decrypted file whatever happens. **No Firestore reads**: the backup already holds `book` and `recipes`. The report (recipe ids and counts) is in the run's log.
+3. **Draft pull request**, in a job with no venue secret. It gets only the folded `js/data.js` and the report (a one-day artifact) and runs `scripts/recipe-fold-pr.sh` with `AUTOMERGE_TOKEN`, so Click tests and the Council check run on it. It uses one branch, `feat/recipe-fold`, with one commit that changes `js/data.js` only, and one draft pull request. The body holds the fold report and `Verdict: Not needed`.
+
+## When it pushes, and when it leaves the branch alone
+
+- `main` already has every change: nothing.
+- An open fold pull request already has the same recipes (only the `updated` date differs): nothing pushed, so Click tests do not run again.
+- New recipe changes: the branch is rebuilt from `main` and the open pull request's title and report are updated.
+- Someone else committed to the branch (or the queue brought `main` in after it was marked ready): left as it is.
+- The last fold pull request was closed without merging: no fold until the branch `feat/recipe-fold` is deleted. Closing it is how the owner says "not now".
+- After a merge, GitHub deletes the branch and the next change opens a new pull request.
+
+## What the owner does
+
+Read the report in the draft. Check any recipe it lists as hidden in the book, or changed in the file after the head chef's copy. Then mark it ready: the queue merges it and every phone updates once. After the merge the recipe list marks each folded recipe Book file changed; Go back to the book file's copy clears it with no change on screen (`docs/prep-book.md`, Folding back into `js/data.js`).
+
+Without `AUTOMERGE_TOKEN` the job says so and opens nothing. A missing or stale backup gives a warning and folds nothing: check Nightly backup. A fold that does not read back the same fails the run and writes nothing.
+
+## Files and tests
+
+`.github/workflows/recipe-fold.yml`, `scripts/recipe-fold-pr.sh`; the fold itself is `scripts/fold-recipes.mjs`. `tests/recipe-fold-pr.test.js` runs the script against a local origin with a stand-in `gh`, one night after another: nothing to fold, a first fold, the same fold again, a new fold, someone else's commit, closed without merging, after a merge. It also checks the workflow keeps the backup key and the token in separate jobs and removes the plaintext. `tests/venues.test.js` checks the fold job runs in its venue's environment. Not run on GitHub before merging: the first nightly run is the live check.
