@@ -47,13 +47,12 @@ Done 2 December 2026 (admin): supplier errors say what to do and label any code 
 
 ### Upload, do not type
 
-Done 2 December 2026: the cleaning list (Repeat jobs, Use a spreadsheet). Next: staff names, prep minimums, supplier pars, the same way.
+Done 2 December 2026: the cleaning list (Repeat jobs, Use a spreadsheet) and staff names (People and Manage staff, Use a spreadsheet; added only). Next: prep minimums, supplier pars, the same way.
 
 The council's verdicts on these, on default times and on guide changes for sous chefs: [round 1](chef-first-uploads-options/brief.md).
 
 | What is typed | Where | Today |
 | --- | --- | --- |
-| Staff names | Admin, People ("Add several names") | No upload. The roster file has the names but never adds people, so names must be typed before a roster matches |
 | Supplier catalogue and pars | Suppliers, Manage | A checked JSON file only; a spreadsheet cannot be used (sales and the portion workbook already take xlsx or csv) |
 | Prep minimums | Admin, Section standards | One at a time, no import |
 

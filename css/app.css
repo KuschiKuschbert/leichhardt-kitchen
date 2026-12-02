@@ -7132,3 +7132,16 @@ html:has(.tm-focus-page) {
 .cln-sheet-row b { display: block; overflow-wrap: anywhere; }
 .cln-sheet-row small { display: block; color: var(--muted, #55585E); overflow-wrap: anywhere; }
 .cln-sheet-tag { flex: none; font-size: .8rem; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--beige, #F2EFE8); }
+/* Staff names from a spreadsheet (2 Dec 2026): the same three steps as Cleaning's Use a spreadsheet, under Add several names */
+.pp-sheet { margin: .75rem 0 0; }
+.pp-sheet > .hint { margin: .5rem 0 0; }
+.pp-sheet-file { position: relative; cursor: pointer; }
+.pp-sheet-file:focus-within { outline: 2px solid var(--accent-ink, #C2451A); outline-offset: 2px; }
+.pp-sheet-review h4 { margin: .75rem 0 .25rem; }
+.pp-sheet-count { font-weight: 600; margin: .25rem 0 .5rem; }
+.pp-sheet-list { list-style: none; margin: .5rem 0 0; padding: 0; }
+.pp-sheet-list li { border-top: 1px solid var(--line, #E0DBCF); padding: .5rem 0; }
+.pp-sheet-list label { display: flex; gap: .6rem; align-items: flex-start; min-height: 44px; cursor: pointer; }
+.pp-sheet-list input { width: 22px; height: 22px; margin-top: 2px; flex: none; }
+.pp-sheet-list b, .pp-sheet-list small { display: block; overflow-wrap: anywhere; }
+.pp-sheet-list small { color: var(--muted, #55585E); }

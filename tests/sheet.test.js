@@ -57,6 +57,18 @@ r = S.cleaningRead(csv(many), tasks, sections);
 ok(r.rows.length === 100 && r.bad.length === 5 && /only 100 jobs/.test(r.bad[0].why), 'more than 100 jobs: the first 100, the rest not read with the reason');
 ok(S.near('Degrease canopy filter', 'Degrease canopy filters') && !S.near('Mop', 'Mob') && !S.near('Clean fridge seals', 'Clean the walk-in shelves'), 'close names: a plural or a typo, not short or different names');
 
+// staff names: added only, a close name is never a second person by mistake
+const people = [{ id: 'k', name: 'Kuschi', role: 'head', active: true }, { id: 'd', name: 'Dan K', role: 'staff', active: true }, { id: 'j', name: 'John Smith', role: 'sous', active: true }, { id: 'o', name: 'Old Cook', role: 'staff', active: false }];
+const pd = S.peopleRows(people);
+ok(pd.length === 4 && pd[0].join() === 'Name,Role' && pd[1].join() === 'Kuschi,Head chef' && pd[3].join() === 'John Smith,Sous chef', 'the staff download: Name and Role, active people only');
+r = S.peopleRead(csv([['Name', 'Role'], ['Kuschi', 'Head chef'], ['kuschi ', ''], ['Mia Tran', 'Cook'], ['Dan', 'Cook'], ['Jon Smith', ''], ['', 'Cook'], ['Mia Tran', '']]), people);
+ok(r.ok && r.same === 1, 'a name already on the list is that person (case and spaces aside)');
+ok(r.rows.length === 3 && r.rows[0].kind === 'new' && r.rows[0].name === 'Mia Tran' && r.rows[0].on, 'a new name, ticked');
+ok(r.rows[1].kind === 'check' && !r.rows[1].on && r.rows[1].near === 'Dan K', '"Dan" next to "Dan K": Check, unticked');
+ok(r.rows[2].kind === 'check' && r.rows[2].near === 'John Smith', '"Jon Smith" next to "John Smith": Check');
+ok(r.bad.map(b => b.why).join('|') === 'the same name as row 2|no name|the same name as row 4', 'a repeated name and a blank name are not read, with the reason (' + r.bad.map(b => b.why).join('|') + ')');
+ok(!S.peopleRead('Who\nx', people).ok, 'without the Name heading: says to download the list');
+
 R.forEach(x => console.log(x));
 const bad = R.filter(x => x.startsWith('FAIL')).length;
 console.log(bad + ' failed of ' + R.length);

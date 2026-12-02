@@ -142,6 +142,52 @@
     return { ok: true, rows: rows, bad: bad, same: sameCount };
   }
 
-  var api = { api: 1, cells: cells, near: near, cleaningRows: cleaningRows, cleaningRead: cleaningRead, daysText: daysText, HEAD: HEAD, MAX_SAVE: MAX_SAVE };
+  /* Staff names (owner, 2 Dec 2026: names are added only). peopleRows(people): Name and Role, one row a person.
+     peopleRead(text, people): { ok, why } or { ok: true, rows: [{ kind: 'new' | 'check', on, row, name, near }],
+     bad, same }. A name already on the list (case and spaces aside) is that person; a close name is 'check', unticked,
+     so "Dan" next to "Dan K" or "Jon" next to "John" is never a second person by mistake. Roles and PINs stay with the
+     head chef: everyone added starts as a cook, as Add several names does. */
+  var ROLE = { head: 'Head chef', sous: 'Sous chef', fnc: 'Functions', staff: 'Cook' };
+  function peopleRows(people) {
+    return [['Name', 'Role']].concat((people || []).filter(function (p) { return p && p.active !== false && p.name; }).map(function (p) { return [p.name, ROLE[p.role] || 'Cook']; }));
+  }
+  function nearName(a, b) {
+    a = key(a); b = key(b);
+    if (!a || !b) return false;
+    if (a === b) return true;
+    var fa = a.split(' ')[0], fb = b.split(' ')[0];
+    if (fa === fb && (a.indexOf(' ') < 0 || b.indexOf(' ') < 0)) return true;      // "Dan" and "Dan K"
+    if (fa.length >= 3 && fb.length >= 3 && Math.abs(fa.length - fb.length) <= 1 && fa[0] === fb[0]) {
+      var p = [], i, j; for (j = 0; j <= fb.length; j++) p[j] = j;
+      for (i = 1; i <= fa.length; i++) { var prev = p[0], cur; p[0] = i; for (j = 1; j <= fb.length; j++) { cur = p[j]; p[j] = Math.min(p[j] + 1, p[j - 1] + 1, prev + (fa[i - 1] === fb[j - 1] ? 0 : 1)); prev = cur; } }
+      if (p[fb.length] <= 1 && a.split(' ').slice(1).join(' ') === b.split(' ').slice(1).join(' ')) return true;   // "Jon" and "John"
+    }
+    return false;
+  }
+  function peopleRead(text, people) {
+    var grid = cells(text);
+    if (!grid) return { ok: false, why: 'This file could not be read. Save it from your spreadsheet as CSV and bring it back.' };
+    while (grid.length && grid[grid.length - 1].every(function (c) { return !clean(c); })) grid.pop();
+    if (!grid.length) return { ok: false, why: 'This file is empty.' };
+    var at = grid[0].map(function (h) { return key(h); }).indexOf('name');
+    if (at < 0) return { ok: false, why: 'The first row needs the heading Name. Download your list to get it.' };
+    var list = (people || []).filter(function (p) { return p && p.name; }), rows = [], bad = [], seen = {}, same = 0;
+    grid.slice(1).forEach(function (r, i) {
+      var n = i + 2, name = clean(r[at]);
+      if (r.every(function (c) { return !clean(c); })) return;
+      if (!name) { bad.push({ row: n, text: '', why: 'no name' }); return; }
+      if (name.length > 80) { bad.push({ row: n, text: name, why: 'the name is longer than 80 letters' }); return; }
+      if (seen[key(name)]) { bad.push({ row: n, text: name, why: 'the same name as row ' + seen[key(name)] }); return; }
+      seen[key(name)] = n;
+      if (list.some(function (p) { return key(p.name) === key(name); })) { same++; return; }
+      var close = list.filter(function (p) { return nearName(p.name, name); })[0];
+      rows.push({ kind: close ? 'check' : 'new', on: !close, row: n, name: name, near: close ? close.name : '' });
+    });
+    var over = rows.length > MAX_SAVE ? rows.splice(MAX_SAVE) : [];
+    over.forEach(function (x) { bad.push({ row: x.row, text: x.name, why: 'only ' + MAX_SAVE + ' names can come in at once. Bring the rest in next' }); });
+    return { ok: true, rows: rows, bad: bad, same: same };
+  }
+
+  var api = { api: 1, peopleRows: peopleRows, peopleRead: peopleRead, nearName: nearName, cells: cells, near: near, cleaningRows: cleaningRows, cleaningRead: cleaningRead, daysText: daysText, HEAD: HEAD, MAX_SAVE: MAX_SAVE };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.LK_SHEET = api;
 })(typeof window === 'undefined' ? this : window);

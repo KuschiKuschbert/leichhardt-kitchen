@@ -8819,7 +8819,7 @@
       '<section class="set-block pp-room"><span class="label">People</span>' +
       (S.level === 'owner' && S.platformSt === 'err' ? '<p class="p-err a-plat-err" role="status">Could not check which profile is the owner\'s own. A change to it may not save. The book tries again by itself.</p>' : '') +
       (headIdOf(d.people) ? '' : '<p class="hint a-nohead" role="note">No one is marked Head chef yet. Set your own name to Head chef and save, so your PIN has full rights on the kitchen devices.</p>') +
-      peopleListHTML(d) + '<div class="pp-folds"><div class="pp-bulk">' + bulk + '</div><details class="a-how"><summary>How roles and ticks work</summary><p class="hint">Pick a role to set the usual permissions (Sous chef can also add and remove people from the prep book itself), then tap their name and adjust their ticks if you need to: Add writes lines, Tick ticks them off, Remove takes lines off, Functions enters and changes function bookings. Shift pings are written by you and the sous chefs. Functions coordinator ticks Functions for you; only your save here gives it or takes it away, and nothing else comes with it. Reset PIN lets that person choose a new one: do it with them there, as whoever signs in with that name next sets the PIN. Stopped working here keeps their name on old lines, and their PIN stops working for anything. Delete for good takes them off the list and wipes their PIN when you save. Head chef is for your own name: it gets the kitchen and sous chef pages, and a sous chef cannot change or remove it.</p></details></div></section>' + saveBlock
+      peopleListHTML(d) + '<div class="pp-folds"><div class="pp-bulk">' + bulk + stSheetHTML() + '</div><details class="a-how"><summary>How roles and ticks work</summary><p class="hint">Pick a role to set the usual permissions (Sous chef can also add and remove people from the prep book itself), then tap their name and adjust their ticks if you need to: Add writes lines, Tick ticks them off, Remove takes lines off, Functions enters and changes function bookings. Shift pings are written by you and the sous chefs. Functions coordinator ticks Functions for you; only your save here gives it or takes it away, and nothing else comes with it. Reset PIN lets that person choose a new one: do it with them there, as whoever signs in with that name next sets the PIN. Stopped working here keeps their name on old lines, and their PIN stops working for anything. Delete for good takes them off the list and wipes their PIN when you save. Head chef is for your own name: it gets the kitchen and sous chef pages, and a sous chef cannot change or remove it.</p></details></div></section>' + saveBlock
     ) : (
       '<section class="set-block"><span class="label">Backup</span><span class="hint">Saves everything the prep book holds as one file on this device. The server also backs the book up every night at 03:30.</span><div class="btn-row"><button type="button" class="btn" data-p="export"' + (S.exporting ? ' disabled' : '') + '>' + (S.exporting ? esc(S.exporting) : 'Download a backup') + '</button></div>' +
         '<details class="a-how"><summary>What a backup holds</summary><p class="hint">People, prep lines, orders, wastage, delivery temperatures and transfers between venues from the last 400 days, shift pings and who has seen them, meeting minutes with earlier versions and sign-offs, function bookings with their contacts and earlier versions, the chef to-do list, what the prep and order lists have learned, tallies and the guides\' words. The current Operandio timer and its start times are included. Expiry batches include their labels, stock checks and links to Prep and Wastage. People\'s PIN fingerprints and the guides\' page pictures are left out (keep the original files).</p></details></section>' +
@@ -9816,10 +9816,45 @@
   function staffHTML() {
     return '<div class="p-admin p-staff-page"><h2 class="p-h" id="rtitle" tabindex="-1">Manage staff</h2>' + prepLeaveHTML('staff-close') + staffContentHTML() + '</div>';
   }
+  /* Staff names from a spreadsheet (owner, 2 Dec 2026, docs/chef-uploads-options/brief.md: names are added only). Download
+     the list (Name, Role), add names in any spreadsheet app, Bring it back: the book shows the new names (ticked), names
+     close to someone already here (Check, unticked) and rows it could not read, and Add puts the ticked names on the
+     draft list as cooks, like Add several names; the list's own Save keeps them. No read: the list already open.
+     js/sheet.js is lazy, loaded on the first press. */
+  function stSheetHTML() {
+    var sh = S.stSheet;
+    var head = '<div class="pp-sheet"><button type="button" class="btn" data-p="st-sheet" aria-expanded="' + !!(sh && sh.open) + '">Use a spreadsheet</button>';
+    if (!sh || !sh.open) return head + '</div>';
+    if (!(window.LK_SHEET && window.LK_SHEET.api === 1)) return head + '<p class="hint" role="status">' + (sh.loadError ? esc(sh.loadError) + ' <button type="button" class="p-link" data-p="st-sheet">Try again</button>' : inkLabel('Getting the spreadsheet ready...', 'chef')) + '</p></div>';
+    var res = sh.result;
+    if (!res) return head + '<p class="hint">1. Download your list. 2. Add names in any spreadsheet app, one a row under Name. 3. Bring it back. New people start as cooks; nobody is removed.</p>' +
+      '<div class="btn-row"><button type="button" class="btn" data-p="st-sheet-down">Download your list</button><label class="btn dark pp-sheet-file"><input type="file" class="visually-hidden" accept=".csv,text/csv" data-k="st-sheet-file">Bring it back</label></div>' +
+      (sh.error ? '<p class="p-err" role="alert">' + esc(sh.error) + '</p>' : '') + (sh.done ? '<p class="hint" role="status">' + esc(sh.done) + '</p>' : '') + '</div>';
+    var ticked = res.rows.filter(function (r) { return r.on; }).length, nNew = res.rows.filter(function (r) { return r.kind === 'new'; }).length, nChk = res.rows.length - nNew;
+    var count = [nNew ? nNew + ' new' : '', nChk ? nChk + ' to check' : '', res.same ? res.same + ' already here' : '', res.bad.length ? res.bad.length + ' not read' : ''].filter(Boolean).join(' · ') || 'Nothing new in this file';
+    return head + '<section class="pp-sheet-review" aria-labelledby="pp-sheet-h"><h4 id="pp-sheet-h" tabindex="-1">Check the names</h4><p class="pp-sheet-count" role="status">' + esc(count) + '</p>' +
+      '<div class="btn-row"><button type="button" class="btn dark" data-p="st-sheet-add"' + (ticked ? '' : ' disabled') + '>' + (ticked ? 'Add ' + ticked + (ticked === 1 ? ' name' : ' names') : 'Nothing to add') + '</button><button type="button" class="btn" data-p="st-sheet-cancel">Cancel</button></div>' +
+      (res.bad.length ? '<div class="cln-attention" role="note"><b>' + res.bad.length + (res.bad.length === 1 ? ' row not read:' : ' rows not read:') + '</b><ul>' + res.bad.map(function (b) { return '<li>Row ' + b.row + (b.text ? ' (' + esc(b.text) + ')' : '') + ': ' + esc(b.why) + '.</li>'; }).join('') + '</ul></div>' : '') +
+      '<ul class="pp-sheet-list">' + res.rows.map(function (r, i) { return '<li><label><input type="checkbox" data-k="st-sheet-tick:' + i + '"' + (r.on ? ' checked' : '') + '><span><b>' + esc(r.name) + '</b><small>' + (r.kind === 'check' ? 'Close to ' + esc(r.near) + ', already here. Tick only if this is someone else.' : 'New, starts as a cook') + '</small></span></label></li>'; }).join('') + '</ul></section></div>';
+  }
+  function stSheetFile(input) {
+    var file = input.files && input.files[0], sh = S.stSheet; input.value = '';
+    if (!file || !sh || !window.LK_SHEET) return;
+    if (file.size > 512 * 1024) { sh.error = 'This file is too big for a staff list. Nothing was read.'; draw(); return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+      if (S.stSheet !== sh) return;
+      var d = S.draft || (startDraft(), S.draft), res = window.LK_SHEET.peopleRead(String(reader.result || ''), d.people || []);
+      sh.done = ''; if (!res.ok) { sh.error = res.why + ' Nothing was added.'; sh.result = null; } else { sh.error = ''; sh.result = res; }
+      draw(); var h = S.root && S.root.querySelector('#pp-sheet-h'); if (h) h.focus();
+    };
+    reader.onerror = function () { if (S.stSheet !== sh) return; sh.error = 'Could not open this file. Nothing was read.'; draw(); };
+    reader.readAsText(file);
+  }
   function staffContentHTML(heading) {
     var d = S.draft || (startDraft(), S.draft);
     var bulk = '<div class="field"><label class="label" for="a-bulk">Add several names</label><textarea id="a-bulk" class="p-bulk" data-k="a-bulk" rows="3" placeholder="One name per line">' + esc(S.bulk || '') + '</textarea></div><div class="btn-row"><button type="button" class="btn" data-p="a-bulk-add">Add these names as Staff</button></div>';
-    return '<section class="set-block">' + (heading ? '<h3 class="a-ch-h">Manage staff</h3>' : '') + '<span class="hint">Add a person or remove one, then save. New people start as Staff. Removing someone keeps their name on old lines. Roles and PINs are looked after by the head chef.</span>' + staffListHTML(d) + '<div class="btn-row"><button type="button" class="btn" data-p="a-add-person">Add a person</button></div>' + bulk + '</section>' + saveBarHTML(!!heading);
+    return '<section class="set-block">' + (heading ? '<h3 class="a-ch-h">Manage staff</h3>' : '') + '<span class="hint">Add a person or remove one, then save. New people start as Staff. Removing someone keeps their name on old lines. Roles and PINs are looked after by the head chef.</span>' + staffListHTML(d) + '<div class="btn-row"><button type="button" class="btn" data-p="a-add-person">Add a person</button></div>' + bulk + stSheetHTML() + '</section>' + saveBarHTML(!!heading);
   }
   /* While connecting, show the page that is opening (not a generic prep book card), so nothing flashes. */
   // the pages other scripts draw are named too: before the kitchen's settings are in, they show this card (27 Oct 2026)
@@ -17319,6 +17354,22 @@ if (list.length) sg('oreg', 's');
     if (a === 'ks-usual') { d.kitSecs = KS_USUAL.map(function (n) { return { id: slug(n), name: n, off: false }; }); draw(); return; }
     // a new section with its name typed asks a second tap, like a new person; a blank one goes in one (29 Oct 2026)
     if (a === 'ks-rm') { var ks = (d.kitSecs || [])[i]; if (!ks) return; if (ks.isNew && String(ks.name || '').trim() && !arm('ks-rm:' + ks.id)) return; if (ks.isNew) d.kitSecs.splice(i, 1); else ks.off = !ks.off; draw(); return; }
+    if (a === 'st-sheet') {
+      if (S.stSheet && S.stSheet.open && !S.stSheet.result) { S.stSheet.open = false; draw(); return; }
+      S.stSheet = S.stSheet || {}; S.stSheet.open = true; S.stSheet.loadError = ''; draw();
+      if (!(window.LK_SHEET && window.LK_SHEET.api === 1)) { var stS = S.stSheet; window.LK_APP.load('js/sheet.js?v=1').then(function () { if (S.stSheet !== stS) return; if (!(window.LK_SHEET && window.LK_SHEET.api === 1)) stS.loadError = 'Reload the book to use a spreadsheet.'; draw(); }, function () { if (S.stSheet !== stS) return; stS.loadError = 'Could not get the spreadsheet ready. Check the signal.'; draw(); }); }
+      return;
+    }
+    if (a === 'st-sheet-down') { if (window.LK_SHEET) downloadCSV('staff-names.csv', window.LK_SHEET.peopleRows(d.people || [])); return; }
+    if (a === 'st-sheet-cancel') { if (S.stSheet) { S.stSheet.result = null; S.stSheet.error = ''; } draw(); return; }
+    if (a === 'st-sheet-add') {
+      var stR = S.stSheet && S.stSheet.result; if (!stR) return;
+      var stAdd = stR.rows.filter(function (r) { return r.on; }); if (!stAdd.length) return;
+      lvReveal('people'); lvReveal('staff');
+      stAdd.forEach(function (r, k) { d.people.push({ id: slug(r.name) + '-' + Date.now().toString(36) + 's' + k, name: r.name, role: 'staff', add: true, tick: true, del: false, active: true }); });
+      S.stSheet.result = null; S.stSheet.done = 'Added ' + stAdd.length + (stAdd.length === 1 ? ' name' : ' names') + ' to the list. Save to keep them.';
+      draw(); return;
+    }
     if (a === 'a-bulk-add') {
       lvReveal('people'); lvReveal('staff');
       var lines = String(S.bulk || '').split(/\n/).map(function (s) { return s.trim(); }).filter(Boolean);
@@ -17513,6 +17564,8 @@ if (list.length) sg('oreg', 's');
     if (k && k.indexOf('ml-pri:') === 0) { mlSetPri(k.slice(7), el.value); return; }
     if (k === 'ml-sous') { mlSousSet(el.checked); return; }
     if (k === 'tm-roster-file') { tmRsFile(el); return; }
+    if (k === 'st-sheet-file') { stSheetFile(el); return; }
+    if (k && k.indexOf('st-sheet-tick:') === 0) { var stT = S.stSheet && S.stSheet.result && S.stSheet.result.rows[+k.slice(14)]; if (stT) { stT.on = el.checked; draw(); } return; }
     if (k && k.indexOf('tm-roster-pick:') === 0) { if (tmRs) { tmRs.pick = tmRs.pick || {}; tmRs.pick[k.slice(15)] = el.value; } return; }
     if (k === 'ps-rollout') { psRolloutSet(el.checked); return; }
     if (k && /^cut-([tpr]\d|[oa]\d+-\d$)/.test(k)) { cutField(k, el, true); return; }
