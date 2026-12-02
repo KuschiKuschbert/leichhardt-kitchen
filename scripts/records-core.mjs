@@ -126,3 +126,52 @@ export function coolDay(current, recorded, day, names, firstRun, yesterday) {
   return { k: 'batch', start: at(current.firstAt), by: who(current.firstBy), s2: at(current.secondAt), s2by: current.secondAt ? who(current.secondBy) : '',
     r1: at(rec.firstAt), r1by: rec.firstAt ? who(rec.firstBy) : '', r2: at(rec.secondAt), r2by: rec.secondAt ? who(rec.secondBy) : '' };
 }
+
+/* Last night's close, by station (head chef, 2 Dec 2026, docs/close-look-options/brief.md: "track who ticks what when,
+   and a double check label for the admin and head chef"). The nightly job keeps, for the night it has just finished,
+   each Pack down station's facts from that night's immutable action log (cleaningActions): how many jobs were done,
+   which were not done, not possible or awaiting Pass check, who was credited and from when to when (the server's
+   own time of each tick), how many jobs were credited to someone other than the person signed in (Someone else),
+   and which jobs were undone and done again. Facts only: no speed, no shift times, no judgement. q marks a quiet
+   station (every job done, no Someone else, nothing undone), which the admin page groups under one All good.
+   A station is found by its job's template (pd-hot-, pd-grill-, pd-pans-, pd-fry-), never by a name that can change.
+   j: the station's job names, for the head chef's To fix picker. Names are on screen only, never in print or CSV. */
+export const CLOSE_V = 1;
+const STATIONS = [['hot', 'pd-hot-'], ['grill', 'pd-grill-'], ['pans', 'pd-pans-'], ['fry', 'pd-fry-']];
+export const station = task => { const t = task && task.plan && typeof task.plan.template === 'string' ? task.plan.template : ''; const s = STATIONS.filter(x => t.indexOf(x[1]) === 0)[0]; return s ? s[0] : ''; };
+export function closeDay(tasks, done, actions, day) {
+  const mine = (done || []).filter(r => r && r.day === day);
+  const acts = (actions || []).filter(a => a && a.day === day && typeof a.task === 'string' && typeof a.action === 'string');
+  const s = [];
+  STATIONS.forEach(([g]) => {
+    const jobs = (tasks || []).filter(t => t && station(t) === g && due(t, day)).sort((a, b) => String(a.plan.template).localeCompare(String(b.plan.template)));
+    if (!jobs.length) return;
+    const row = { g, due: jobs.length, done: 0, miss: [], unable: [], wait: [], w: [], from: '', to: '', se: 0, sew: [], re: [], j: [] };
+    let lo = 0, hi = 0;
+    jobs.forEach(task => {
+      const name = text(task.text, 80) || 'A cleaning task', p = core.past(task, day, mine);
+      if (row.j.length < 30) row.j.push(name);
+      if (p.state === 'done') row.done++;
+      else if (p.state === 'blocked') row.unable.push({ t: name, n: text(p.note, 120) });
+      else if (p.state === 'awaiting') row.wait.push(name);
+      else if (p.state === 'event') row.due--;   // an each-use job is never missed, so it is not counted as due
+      else row.miss.push(name);
+      const mineActs = acts.filter(a => a.task === task.id).sort((a, b) => (+a.version || 0) - (+b.version || 0));
+      const perf = mineActs.filter(a => a.action === 'perform');
+      perf.forEach(a => { const t = ms(a.at); if (t) { if (!lo || t < lo) lo = t; if (t > hi) hi = t; } });
+      const last = perf[perf.length - 1], snap = last && last.snapshot || {};
+      if (last && p.state !== 'missed') {
+        const who = text(snap.worker, 60) || text(snap.doneBy, 60);
+        if (who && row.w.indexOf(who) < 0 && row.w.length < LIST) row.w.push(who);
+        if (typeof snap.workerId === 'string' && typeof snap.doneById === 'string' && snap.workerId && snap.doneById && snap.workerId !== snap.doneById) { row.se++; if (who && row.sew.indexOf(who) < 0 && row.sew.length < LIST) row.sew.push(who); }
+      }
+      if (mineActs.some(a => a.action === 'reopen') && row.re.length < LIST)
+        row.re.push({ t: name, d: p.state === 'done' ? 1 : 0, at: mineActs.filter(a => a.action === 'reopen' || a.action === 'perform').map(a => ms(a.at)).filter(Boolean).slice(0, 6).map(clock) });
+    });
+    row.miss = row.miss.slice(0, LIST); row.unable = row.unable.slice(0, LIST); row.wait = row.wait.slice(0, LIST);
+    if (lo) { row.from = clock(lo); row.to = clock(hi); }
+    row.q = row.done === row.due && !row.se && !row.re.length ? 1 : 0;
+    s.push(row);
+  });
+  return { v: CLOSE_V, s };
+}
