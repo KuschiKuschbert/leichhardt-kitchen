@@ -6,6 +6,9 @@ Dated entries come first. At the start of a month, move the month before last in
 ## Tell Chef from a guide, 2 December 2026
 
 The owner's choice for guide fixes: under a guide's title, anyone signed in who cannot change it gets "Something wrong here? Tell Chef" (`g-suggest`), which opens Kitchen mail with "Guide \"<title>\": " written in, Other and This week picked (both can be changed). An ordinary mail: no new record, no rules change. [Chef first](chef-first.md). Files: `js/prep.js`. Tests: `tests/chef-first-links.test.js`.
+## Plain room names and Change sections on Prep, 2 December 2026
+
+The owner chose plain names for the admin rooms (Review desk is Things to check, Item evidence is Where items came from, Item links is Name links, Confirmed links is Saved name links, Assessments is Training checks, Section standards is Prep minimums; page ids unchanged) and a head-chef-only Change sections after Prep's section chips (`.sec-change`). [Chef first](chef-first.md). Files: `js/prep.js`, `js/admin-intelligence.js`, `js/proofreader-admin.js`, `js/admin-dashboard.js`, `js/prep-standards.js`, `js/tutorials.js`, `css/app.css`, `docs/design-patterns.md`. Tests: `tests/chef-first-links.test.js`, `tests/admin-dashboard.test.js`, `tests/chef-panel.test.js`, `tests/design-patterns.test.js`.
 
 ## Cleaning keeps its list when the settings arrive during a tick, 2 December 2026
 

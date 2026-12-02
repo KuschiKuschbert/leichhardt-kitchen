@@ -103,7 +103,7 @@
   }
   function correctionsHTML() {
     var data = rowsData(), rows = eligible(data.rows);
-    var queue = '<header class="ai-queue-head"><div><p class="eyebrow ai-queue-kicker">Review desk</p><h3 class="ai-queue-title">Changed wording</h3></div><div class="pr-queue-meta"><span class="ai-queue-count">' + rows.length + '</span>' + button('refresh', 'Refresh', null, state.busy) + '</div></header>' +
+    var queue = '<header class="ai-queue-head"><div><p class="eyebrow ai-queue-kicker">Things to check</p><h3 class="ai-queue-title">Changed wording</h3></div><div class="pr-queue-meta"><span class="ai-queue-count">' + rows.length + '</span>' + button('refresh', 'Refresh', null, state.busy) + '</div></header>' +
       '<p class="hint ai-queue-intro">Prep from the last 60 days and staff orders from the last 30 days. Review lines where autocorrect saved different wording.</p>';
     if (data.loading) queue += '<p class="hint" role="status">Loading saved corrections...</p>';
     if (data.miss && data.miss.length) queue += '<p class="p-err" role="status">Some days could not load. This list may be incomplete. Refresh when the connection returns.</p>';
