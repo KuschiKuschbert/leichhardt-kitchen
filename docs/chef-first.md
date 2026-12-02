@@ -36,7 +36,6 @@ From the whole-book audit, 2 December 2026: three read-only passes over the code
 | "Pass checker not set. A chef can choose the checker in Repeat jobs." | Cleaning, a job's row (`js/cleaning.js`) | Repeat jobs | Words, no link |
 | A guide step | The guide (`#/guides/<id>`) | Change this guide under the title | Only on the head chef's Google device (`admDev()`); a sous chef or a PIN-only head chef has no way |
 | "Allergens not checked yet", "Not written up yet" | Recipe card | Change this recipe on the same card | The warning tells a chef who can fix it to "ask the head chef or sous chef" |
-| "No names are set up yet. The head chef adds them in the admin panel." | The PIN screen | Admin, People | No link for the head chef |
 | Past days of Wastage and Transfers | Those pages | Admin, Reports | Fine (looking back belongs in admin); a sous chef sees no link |
 
 Already done this way: the recipe card (**Change this recipe**), cleaning jobs on Cleaning Today and Week (**Change this job**), function bookings (`#/fn/<id>` links to `#/functions/<id>`), pings (**Write or edit pings**), mail, the chef to-do, drinks and Today's team's day.
@@ -54,6 +53,8 @@ Done 2 December 2026 (admin): supplier errors say what to do and label any code 
 
 ### Upload, do not type
 
+The council's verdicts on these, on default times and on guide changes for sous chefs: [round 1](chef-first-uploads-options/brief.md).
+
 | What is typed | Where | Today |
 | --- | --- | --- |
 | Staff names | Admin, People ("Add several names") | No upload. The roster file has the names but never adds people, so names must be typed before a roster matches |
@@ -65,5 +66,5 @@ Done 2 December 2026 (admin): supplier errors say what to do and label any code 
 
 | What a new head chef sets first | Today |
 | --- | --- |
-| Shifts | Empty; a one-tap "Add Lunch and Dinner" with blank times shows only on the empty list |
-| Kitchen sections | Empty; a one-tap list of this kitchen's own names, which may not suit another venue |
+| Shifts | Empty; "Add Lunch and Dinner" with blank times. Times stay blank: only times the head chef confirms are saved |
+| Kitchen sections | Empty; a one-tap list of a usual kitchen's names, labelled to change before saving (2 Dec 2026) |

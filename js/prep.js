@@ -6798,7 +6798,8 @@
     list.forEach(function (p) { if (first.indexOf(p) < 0) rest.push(p); });
     function names(l) { return '<div class="p-names">' + l.map(function (p) { return '<button type="button" class="chip p-name" data-p="who" data-id="' + esc(p.id) + '">' + esc(p.name) + '</button>'; }).join('') + '</div>'; }
     return '<section class="p-card"><h2 class="p-h" id="rtitle" tabindex="-1">Who are you?</h2>' + workNoticeHTML(true) + '<p class="hint">' + (S.pending && S.pending.back ? 'Pick your name and type your PIN. Your first sign-in of the day opens Home. After that, the book goes back to where you were.' : S.pending ? 'Pick your name and type your PIN. Then it is done for you.' : 'Pick your name. The first time, you choose your own 4-digit PIN to go with it.') + '</p>' +
-      (!list.length ? '<p class="p-err">No names are set up yet. The head chef adds them in the admin panel.</p>' :
+      // Chef first (2 Dec 2026): a new kitchen with no names is not a failure, and the head chef needs the way in, not a dead end
+      (!list.length ? '<p class="hint p-none">No names yet. Head chef: open the admin panel and sign in with Google to set up the kitchen and its people.</p><div class="btn-row"><a class="btn dark" href="#/admin">Open the admin panel</a></div>' :
         first.length ? '<p class="nb-ql p-here">Here today</p>' + names(first) + (rest.length ? '<p class="nb-ql p-here">Everyone</p>' + names(rest) : '') : names(list)) +
       (S.picking && shared() ? '<div class="btn-row"><button type="button" class="btn" data-p="who-back">Back to the list</button></div>' : '') + '</section>';
   }
@@ -16864,7 +16865,7 @@ if (list.length) sg('oreg', 's');
     var out = '<section class="set-block a-ks"><span class="hint">Staff and leads pick one of these straight after their PIN, once a day. Their prep lines and wastage go under it unless they write another section. You and the sous chefs are not asked: your section is your role. To rename a section, change its name in its box: its old lines and counts then go under the new name. Save changes at the bottom to put them live.</span>' +
       (rows ? '<ul class="a-ks-list">' + rows + '</ul>' : '<p class="hint">No sections yet, so nobody is asked.</p>') +
       ksWasHTML(list) +
-      '<div class="btn-row"><button type="button" class="btn" data-p="ks-add">Add a section</button>' + (list.length ? '' : '<button type="button" class="btn" data-p="ks-usual">Add ' + esc(KS_USUAL.join(', ')) + '</button>') + '</div>';
+      '<div class="btn-row"><button type="button" class="btn" data-p="ks-add">Add a section</button>' + (list.length ? '' : '<button type="button" class="btn" data-p="ks-usual">Add ' + esc(KS_USUAL.join(', ')) + '</button>') + '</div>' + (list.length ? '' : '<p class="hint">A usual kitchen\'s sections. Change or remove any of them before you save.</p>');
     if (!kitSecs().length && !(S.shifts || []).length) return out + '</section>';
     loadShifts();
     if (!S.shifts) return out + (S.shiftsErr ? '<p class="hint" role="status">Could not load who is on today. Check the signal. The book tries again by itself in a few minutes.</p>' : '<p class="hint">Reading who is on today...</p>') + '</section>';

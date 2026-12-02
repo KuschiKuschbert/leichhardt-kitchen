@@ -32,7 +32,7 @@ const fnDoc = (name, date) => M.derive({ v: 1, status: 'confirmed', name, date, 
   // 1. Opened with no signal at all (the 04:00 refresh in a dead spot): no false "No names", and the list once it is back
   p = await L.open(b, '#/prep', { who: 'ann', cold: '.', fakeMode: 'hold', wait: 1500 });
   let t = await page(p);
-  ok(t.indexOf(NO_KITCHEN) >= 0 && !/No names are set up yet/.test(t), 'cold open: says there is no signal, not that no names are set up (' + t.slice(0, 120) + ')');
+  ok(t.indexOf(NO_KITCHEN) >= 0 && !/No names yet/.test(t), 'cold open: says there is no signal, not that no names are set up (' + t.slice(0, 120) + ')');
   ok(await p.evaluate(() => window.LK_PREP.state.configState) === 'offline', 'cold open: the settings are not loaded yet (offline), not empty');
   await warm(p);
   ok(await until(p, () => !!document.getElementById('nbr-i1')), 'cold open: signal back, Ann\'s prep list opens by itself with its lines');
@@ -78,7 +78,7 @@ const fnDoc = (name, date) => M.derive({ v: 1, status: 'confirmed', name, date, 
   await p.click('.wtop-who'); await L.settle(p, 150);
   await p.click('.wm [data-who="out"]'); await L.settle(p, 800);
   t = await page(p);
-  ok(t.indexOf(NO_KITCHEN) >= 0 && !/No names are set up yet/.test(t), 'sign out offline: says there is no signal, not that no names are set up (' + t.slice(0, 120) + ')');
+  ok(t.indexOf(NO_KITCHEN) >= 0 && !/No names yet/.test(t), 'sign out offline: says there is no signal, not that no names are set up (' + t.slice(0, 120) + ')');
   await warm(p);
   ok(await until(p, () => document.querySelectorAll('.p-name').length === 3), 'sign out offline: signal back, Who are you? lists the three names');
   ok(p.errors.length === 0, 'sign out offline: no page errors ' + p.errors.join(' | '));

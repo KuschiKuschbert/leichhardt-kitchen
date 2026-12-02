@@ -25,6 +25,10 @@ Step 2: the look (`closeLooks`, admin only), **The night's close, by section** i
 
 Files: `firestore.rules`, `js/prep.js` (`recCloseHTML()`, `clkSave()`), `js/admin-dashboard.js` (`closeNeed()`, v=9), `css/app.css`, `docs/design-patterns.md`. Tests: `tests/chef-looked.test.js`, `tests/safe-text.test.js`, `tests/design-patterns.test.js`, `tests/rules/client-shapes.test.mjs`.
 
+## A new kitchen's first setup, 2 December 2026
+
+Chef first: the PIN screen with no names is a quiet line with Open the admin panel, and the usual sections offer says to change them before saving. The council's round 1 on uploads, defaults and guide changes: [brief](chef-first-uploads-options/brief.md). Files: `js/prep.js`. Tests: `tests/first-setup.test.js`, `tests/offline-open.test.js`.
+
 ## Change this job, 2 December 2026
 
 A head chef or sous chef changes a cleaning job from its details on Today: the existing editor on the job's current version, then back to the same job. [Brief](cleaning-change-options/brief.md). Files: `js/cleaning.js` (`changeLink()`, `currentOf()`, `backToJob()`), `css/app.css`, `docs/chef-first.md` (the whole-book audit). Tests: `tests/cleaning-change-job.test.js`, `tests/design-patterns.test.js`.
