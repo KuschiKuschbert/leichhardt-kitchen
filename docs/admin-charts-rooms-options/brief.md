@@ -91,3 +91,61 @@ Clicks from opening the admin panel (Preview, counted in rooms.html; the real pa
 Every design: no new reads (no room opens on a 60-day report: rooms open on Inbox, Kitchen mail, Staff, Prep minimums, Suppliers, Kitchen settings, Spelling fixes or Kitchen numbers); page ids kept; Find and Settings take room names from one list; the 7 repeat rows on Kitchen settings go; Name links and Saved name links become one page (Match item names). Build: one pull request for rooms and names, one for the explanation lines, tutorial videos 19 to 21 re-recorded after. Risk: relearning, about 34 test files touch rooms.
 
 What could be taken out (head chef's OK needed, not in any design yet): What the book learned (no evidence it is used); Follow an item (rarely).
+
+## 6. Scores (out of 10, seven reviewers, Preview only)
+
+| Reviewer | A | B | C | Picks |
+| --- | --- | --- | --- | --- |
+| Head chef | 8 | 6 | 5 | A, Shift pings into setup |
+| Cook mid-service | 8 | 6 | 4 | A with B's Home tabs |
+| Skeptic | 6 | 5.5 | 3.5 | A with B's two moves (minutes and reminders beside people) |
+| New starter | 7 | 8 | 5 | B, "Prep and recipes" renamed |
+| Keeper | 8 | 6 | 4 | A, Prep minimums handled in both panels at once |
+| Kitchen screen designer | 7 | 6 | 4 | A, Prep minimums beside Prep report |
+| UI and UX designer | 7 | 8 | 5 | B, Shift pings in Home, Was chips |
+| **Total** | **51** | **45.5** | **31** | A first for 5 of 7 |
+
+All seven: the designs differ structurally; C's front page goes (one more click, repeats the rail, the panel reopens on the last page anyway, "Every week" and "Now and then" do not say what is inside); a blend of all three loses (sorting by subject and by how often in one panel gives two rules). Every reviewer flagged "Messages" as a wrong name (Match item names and Spelling fixes are not messages).
+
+Names the reviewers changed: Kitchen numbers (could be phone numbers), Who does what (sounds like roles), What the book learned (vague), Timed reminders (staff say Shift pings), idioms a second-language reader trips on ("Change it once, it holds", "read back", "lines that keep rolling"). Kept as good: Food safety records with "Show these to an inspector", Order deadlines, Spelling fixes, Match item names.
+
+## 7. Mix considered
+
+| From | Part | Take or reject | Why |
+| --- | --- | --- | --- |
+| A | Rooms by kind of page (Reports, Team, Kitchen setup), More fold for rare reports | Take | Least relearning, closest to the chef panel (Linear: one frame) |
+| A | Messages room, pinned Inbox and Kitchen numbers | Reject | Wrong name; a pinned page in no room lights Reports (`adminGroupOf` fallback) and loses the mail count |
+| A | "Was:" chip under a renamed page | Take, for a few weeks | Helps the fiftieth use while people relearn |
+| B | Home room (Inbox, numbers, mail) | Take, with Shift pings | Matches the chef panel's Today; fixes the fallback |
+| B | Prep minimums beside prep things | Take, as the Prep room kept | Keeps the 8 Nov Prep room and the chef panel's Prep |
+| B | Reports beside their settings (Stock and suppliers) | Reject | Mixes daily reports with one-off setup (Things 3); a daily room opening on a 2,400 read report |
+| C | Front page of tiles; rooms by how often | Reject | One more click; how often is a guess |
+| C | Two columns at 1920 | Later | Inbox and How we're going side by side on Home at 1920; not drawn |
+
+## 8. Recommendation
+
+**Recommend the mix: A's rooms, B's Home, the Prep room kept and grown** ([rooms.html](rooms.html), "Recommended mix"; `previews/rooms-M-*.png`). Lead synthesis of reviewed parts, not re-scored.
+
+| Room (explanation line) | Pages |
+| --- | --- |
+| Home (What needs you now, and how the kitchen is going.) | Inbox, How we're going (was Dashboard), Kitchen mail, Shift pings |
+| Reports (What happened in the kitchen, by day and week.) | Prep report (was Insights), Food safety records (was Records), Wastage report, Transfers, Prep by person (was Team); More: Follow an item (was Where items came from), Prep list suggestions (was Learning) |
+| Team (Who works here, who is on, and team meetings.) | Staff and roles (was People), Today's team, Meeting minutes |
+| Prep (What each section prepares, the guides, and the words staff type.) | Prep minimums, Guides, Match item names (was Name links and Saved name links), Spelling fixes (was Proofreader) |
+| Kitchen setup (Set once, stays set: times, sections, suppliers, the PIN.) | Kitchen settings (was Overview, without the 7 repeat rows), Order deadlines (was Order cut-offs), Suppliers and pars, Kitchen PIN and backup |
+
+Every page also gets one line under its title (the map in rooms.html). Nothing is taken out; Follow an item and Prep list suggestions fold under More and could go later with the head chef's OK.
+
+Clicks from opening (Preview): Kitchen mail 1 (now 2), shift times 2 (2), food safety records 2 (2), reset a PIN 3 (3), prep minimums 1 (1), Wastage report 2 (2). No task gets worse. Rail: 5 rooms (now 2 pins and 5 rooms). Reads: rooms open on Inbox, Prep report (as today), Staff and roles, Prep minimums and Kitchen settings, so no new cost.
+
+Why it beats A: no wrong "Messages" room, no pinned pages outside a room, Prep minimums stays one click. Why it beats B: reports stay apart from setup and it stays close to the chef panel. Main downside: every page has a new place or name, so the head chef relearns for a week or two, and tutorial videos 19 to 21 need re-recording.
+
+**Break-it, to check before release** (Risk, not reproduced):
+1. Remembered pages: a saved `lk.prep.atab` of `reference-records` must open Match item names in Prep, not fall back to Reports. Repair: map old ids; test every page id sits in exactly one room.
+2. Labels drifting: Settings' "Changed in Admin, ..." (`ST_WHERE`) and Find's upload rows are typed by hand. Repair: build them from `A_GROUPS`.
+3. The chef panel: rename Manage staff, Order history names and its Prep room the same way in `C_NAMES` in the same pull request, so one name means one page.
+4. Phone: room tabs wrap at 390 in the Preview; the app scrolls tabs in one row, check in the Implemented app. The count badge moves to a darker orange (#B5401A) for AA contrast.
+
+Contract fit: Works for no new reads, ids kept, one name per thing, loud only for the Inbox's top item. Not evidenced: the Implemented app at 1280, 1920 and 390, rail line contrast in the real font, the 44 px tab height.
+
+Build, after the head chef's OK: one pull request for rooms, names and lines in both panels and Settings (about 42 test files, `/code-review medium` first), then the chart choice in its own pull request.
