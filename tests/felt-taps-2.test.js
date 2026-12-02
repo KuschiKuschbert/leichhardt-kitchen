@@ -49,6 +49,8 @@ const fsKey = p => ['kitchens', L.PIN].concat(p).join('/');
     await L.waitFor(p, () => /^#\/r\//.test(location.hash));
     ok(await sawFade(), 'recipe: a recipe opened from the list fades in');
     await L.settle(p, 400);
+    // the fade's class goes once it has played, so the page Back leaves cannot still carry it (2 Dec 2026)
+    ok(!(await p.$('#app .lk-fade-in')), 'recipe: the fade is gone once it has played');
     await watchFade();
     await p.goBack(); await L.waitFor(p, () => location.hash === '#/recipes');
     ok(!(await sawFade()), 'recipe: Back stays still');

@@ -17,6 +17,10 @@ The owner's choice for guide fixes: under a guide's title, anyone signed in who 
 
 The owner chose plain names for the admin rooms (Review desk is Things to check, Item evidence is Where items came from, Item links is Name links, Confirmed links is Saved name links, Assessments is Training checks, Section standards is Prep minimums; page ids unchanged) and a head-chef-only Change sections after Prep's section chips (`.sec-change`). [Chef first](chef-first.md). Files: `js/prep.js`, `js/admin-intelligence.js`, `js/proofreader-admin.js`, `js/admin-dashboard.js`, `js/prep-standards.js`, `js/tutorials.js`, `css/app.css`, `docs/design-patterns.md`. Tests: `tests/chef-first-links.test.js`, `tests/admin-dashboard.test.js`, `tests/chef-panel.test.js`, `tests/design-patterns.test.js`.
 
+## Recipe fade class taken off after it plays, 2 December 2026
+
+A recipe opened from a list kept `.lk-fade-in` after its fade, so Back could briefly show it on the page being left (a flaky "Back stays still"). `pageFadePaint()` removes it on `animationend`. [Flaky tests](flaky-tests.md#a-class-left-after-its-animation). Files: `js/app.js`. Tests: `tests/felt-taps-2.test.js`.
+
 ## Cleaning keeps its list when the settings arrive during a tick, 2 December 2026
 
 The kitchen settings arriving while a tick was sending made Cleaning book a full read for after the save, and the list flashed "Loading cleaning..." and was read again. `load()` now returns before that when nothing needs reading ([flaky tests](flaky-tests.md#a-flaky-test-that-was-a-real-flash-2-dec-2026)).
