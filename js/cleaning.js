@@ -8,7 +8,7 @@
   var K = window.LK_CLEANING_CORE;
   var OPEN = 253402178400000, DAYS = [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri'], [6, 'Sat'], [0, 'Sun']];
   var AREAS = ['Coldroom', 'Freezer', 'Dry store', 'Oven', 'Fryers', 'Behind equipment', 'Pass', 'Shelves'];
-  var closeView = null, rangeRead = null, writeRevision = 0;
+  var closeView = null, rangeRead = null, writeRevision = 0, changeAsked = '';
   var M = blank(), dayRows = false, generation = 0, recorder = '', context = '', picker = null, popup = null, savedTimer = null, boundaryTimer = null;
   function blank() { return { root: null, view: 'today', today: T.day(), week: monday(T.day()), selected: T.day(), tasks: [], done: [], state: 'idle', error: '', readAt: 0, readAgain: false, cache: Object.create(null), range: '', pending: Object.create(null), tickErrors: Object.create(null), editor: false, draft: null, original: '', editId: '', saveBusy: false, saveState: '', saveError: '', savedText: '', archiveBusy: '', suspended: false, expanded: Object.create(null), workDrafts: Object.create(null), flowErrors: Object.create(null), flowSaved: Object.create(null), refusals: Object.create(null), importBusy: false, importError: '', importText: '', temperatureOpen: false, lead: null, leadStale: false, workGroup: '', workPage: 0, workQuery: '', workFilter: 'all', repeatPage: 0, repeatQuery: '', repeatGroup: 'all', plan: { state: 'idle', w: {}, k: {}, d: null, error: '' }, weights: false, wDraft: {}, kDraft: {}, wBusy: false, wError: '', wSaved: 0, wFilter: 'all', daysOpen: false, dDraft: null, dBusy: false, dError: '', dSaved: 0, staff: { state: 'idle' }, sug: null, sugNote: '', newW: 0, newK: '', addLoad: '', back: null }; }
   function shift(day, n) { return T.day(T.at(day) + n * 86400000 + 43200000); }
@@ -166,7 +166,7 @@
       '<div class="cln-checks">' + task.plan.checks.map(function (label, n) { return '<label><input type="checkbox" data-cln-check="' + n + '"' + attrs + (checked.indexOf(label) >= 0 ? ' checked' : '') + (editable ? '' : ' disabled') + '><span>' + esc(label) + '</span></label>'; }).join('') + '</div>' +
       '<label class="field cln-work-note"><span class="label">' + (state === 'complete' || state === 'awaiting' ? 'Reason to reopen' : 'Note or reason unable to complete') + '</span><textarea data-cln-note' + attrs + ' maxlength="500" rows="2"' + (enabled ? '' : ' disabled') + '>' + esc(d.note) + '</textarea></label>' +
       (r && r.doneAt ? '<p class="hint cln-performer">Recorded by ' + esc(completionText(r)) + (r.flow.verifiedBy ? '. Pass check: ' + esc(checker ? checker.name : 'Recorded checker') + ' at ' + esc(T.clock(r.flow.verifiedAt)) : '') + '</p>' : '') +
-      (task.plan.verification && !task.plan.verifiers.length ? '<p class="hint">Pass checker not set. A chef can choose the checker in Repeat jobs.</p>' : '') +
+      (task.plan.verification && !task.plan.verifiers.length ? '<p class="hint">Pass checker not set. ' + (C.chef() && currentOf(task) ? '<button type="button" class="p-link" data-cln="change-job" data-id="' + esc(task.id) + '" data-day="' + esc(day) + '">Choose the checker</button>' : 'A chef can choose the checker in Repeat jobs.') + '</p>' : '') +
       (day === T.day() ? '<div class="btn-row cln-work-actions">' + (state === 'complete' || state === 'awaiting' ?
         (verify ? flowButton('verify', attrs, enabled, waiting) : '') + flowButton('reopen', attrs, reopen, waiting) :
         flowButton('perform', attrs, editable && all, waiting) + flowButton('save', attrs, editable && workDirty(d), waiting) + flowButton('block', attrs, editable, waiting)) +
@@ -1155,6 +1155,8 @@
     if (!shown()) return;
     if (!C.allowed()) { M.root.innerHTML = ''; if (closeView) reportClose(closeProgress(closeView.day, closeView.sectionId)); return; }
     if (M.readAgain && !busy()) { M.readAgain = false; load(true); return; }
+    // Change this job asked from Night close: the trip to Cleaning opens the editor on that job once the jobs are read
+    if (changeAsked && !closeView && M.state === 'ok' && C.chef()) { var asked = M.tasks.filter(function (t) { return t.id === changeAsked; })[0]; changeAsked = ''; if (asked && !dirtyDraft()) { M.back = null; M.repeatQuery = ''; M.repeatGroup = 'all'; startEditor(asked); return; } }
     /* A section that becomes known after the list was read is taken once: the cook answers Your section today, or the
        Today's team plan arrives. It never replaces a section already leading, and never while a tick is sending, so the
        list cannot reorder under a thumb (docs/cleaning-schedule.md, Your section first). */
@@ -1406,6 +1408,11 @@
     else if (M.weights && daysDirty() && ['weights-back', 'today', 'week', 'setup', 'hide-setup'].indexOf(action) >= 0) { M.dError = 'Save the days, or Undo, before leaving.'; patchDays(); var sd = M.root.querySelector('[data-cln="days-save"]'); if (sd) sd.focus(); }
     else if (action === 'tick' && task) tick(task, button.getAttribute('data-day'));
     else if (action === 'who-ask' && C.shared()) { M.askWho = askWho() ? '' : C.identity(); draw(); var whoButton = M.root.querySelector('[data-cln="who-ask"]'); if (whoButton) whoButton.focus({ preventScroll: true }); }
+    else if (action === 'change-job' && C.chef() && task && closeView) {
+      /* In Night close the job is changed on a trip to Cleaning (Back to Night close returns), never inside the guide. */
+      var closeTo = currentOf(task); if (!closeTo) return; changeAsked = closeTo.id;
+      if (window.LK_NIGHT && window.LK_NIGHT.openBook) window.LK_NIGHT.openBook('cleaning'); else location.hash = '#/cleaning';
+    }
     else if (action === 'change-job' && C.chef() && task) { var changeTo = currentOf(task); if (!changeTo || dirtyDraft() || M.saveBusy || M.archiveBusy) { if (dirtyDraft()) { M.view = 'setup'; M.editor = true; M.saveError = 'Save or undo your unsaved changes first.'; draw(); } return; } M.back = { view: M.view, day: button.getAttribute('data-day'), key: occurrence(task, button.getAttribute('data-day')), group: M.workGroup, page: M.workPage, query: M.workQuery, filter: M.workFilter, selected: M.selected, week: M.week }; M.repeatQuery = ''; M.repeatGroup = 'all'; startEditor(changeTo); }
     else if (action === 'details' && hasPlan(task)) { var detailDay = button.getAttribute('data-day'), detailKey = occurrence(task, detailDay); M.expanded[detailKey] = !M.expanded[detailKey]; draw(); }
     else if (action === 'week-details' && hasPlan(task) && C.chef()) { M.selected = button.getAttribute('data-day'); M.expanded[occurrence(task, M.selected)] = true; draw(); var detail = M.root.querySelector('#cln-detail-' + occurrence(task, M.selected)); if (detail) { detail.setAttribute('tabindex', '-1'); detail.focus({ preventScroll: true }); } }
