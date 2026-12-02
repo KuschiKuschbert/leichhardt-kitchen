@@ -3,6 +3,13 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+
+## Depth levels across the book, 2 December 2026
+
+A static depth audit of every page and three levels for the whole book: Flat, Raised paper (`--lift-raised`) and Floating (`--lift-float`, `--lift-float-up`), folded into each rule ([brief](depth-options/brief.md)). Orders, Wastage, Transfers and Minutes keep their notebook paper on a laptop; guides lose the box in a box on a phone; tiles share one recipe; every pop-up casts its shadow the right way.
+
+Files: `css/app.css`, `css/cooling.css`, `docs/design-patterns.md`, `docs/depth-options/brief.md`. Tests: `tests/depth-levels.test.js` (new), `tests/design-patterns.test.js` (the tokens).
+
 ## Tell Chef from a guide, 2 December 2026
 
 The owner's choice for guide fixes: under a guide's title, anyone signed in who cannot change it gets "Something wrong here? Tell Chef" (`g-suggest`), which opens Kitchen mail with "Guide \"<title>\": " written in, Other and This week picked (both can be changed). An ordinary mail: no new record, no rules change. [Chef first](chef-first.md). Files: `js/prep.js`. Tests: `tests/chef-first-links.test.js`.

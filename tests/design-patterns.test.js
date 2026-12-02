@@ -91,7 +91,7 @@ const CLASSES = [
   // the day control and its step chips, the supplier mark (the consistency sweep, step 3, 20 Nov 2026)
   'find-wrap', 'sv-dock', 'a-savebar', 'mg-bar', 'fe-bar', 'fe-live', 'fe-btns', 'fe-body', 'fe-out', 'fe-side', 'a-tab-echo', 'dsh-head-echo', 'a-g-n', 'fn-out-slot', 'su-order-actions', 'empty', 'ux-table-empty', 'lv-none', 'nt-none', 'nb-empty', 'fn-strip-l', 'fn-strip-stale', 'fn-strip-in', 'is-strip', 'p-readerr', 'nb-nav', 'nav-step', 'o-dayctl', 'cut-mark'
 ];
-const TOKENS = ['--ink', '--wall-ink', '--paper', '--bg', '--muted', '--faint', '--line', '--accent', '--accent-ink', '--tag', '--done', '--done-ink',
+const TOKENS = ['--lift-raised', '--lift-float', '--lift-float-up', '--lift-dock', '--ink', '--wall-ink', '--paper', '--bg', '--muted', '--faint', '--line', '--accent', '--accent-ink', '--tag', '--done', '--done-ink',
   '--bar', '--bar-text', '--display', '--body', '--r-act', '--r-pick', '--small-ink', '--hit',
   '--bad-ink', '--bad-tint', '--bad-on-dark', '--done-on-dark',
   '--surface-work', '--surface-work-edge', '--surface-people', '--surface-people-edge', '--surface-paper', '--surface-reference', '--del-ink'];
