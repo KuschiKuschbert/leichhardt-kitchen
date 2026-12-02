@@ -1,0 +1,59 @@
+# Your season (1 Dec 2026, docs/staff-recap-options/brief.md): count the season once and save each cook's private recap and the kitchen's.
+# Run by hand, overnight (it reads every prep line once, about 6,000 to 12,000 reads, from the kitchen's 50,000 a day).
+# Preview first: it prints totals only (no names, ids or bookings, this log is public). Save writes recap/<season>_*
+# with merge, so the head chef's lines and the cooks' seen stamps stay. Publish the rules first.
+name: Season recap
+
+on:
+  workflow_dispatch:
+    inputs:
+      venue:
+        description: The venue to count
+        type: choice
+        required: true
+        default: leichhardt
+        options: [leichhardt, strand]
+      mode:
+        description: Preview the totals, or save the recaps
+        type: choice
+        required: true
+        default: preview
+        options: [preview, save]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: season-recap-${{ inputs.venue }}
+  cancel-in-progress: false
+
+jobs:
+  recap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: ${{ inputs.venue }}
+      deployment: false
+    env:
+      VENUE: ${{ inputs.venue }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: scripts/package-lock.json
+      - name: This venue's own project
+        env:
+          VENUE_PROJECT: ${{ vars.VENUE_PROJECT }}
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+        run: node scripts/venues.cjs guard "$VENUE"
+      - name: Install the server dependencies
+        working-directory: scripts
+        run: npm ci --no-audit --no-fund
+      - name: Count the season
+        working-directory: scripts
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          KITCHEN_PIN: ${{ secrets.KITCHEN_PIN }}
+        run: node season-recap.mjs ${{ inputs.mode == 'save' && '--write' || '' }}
