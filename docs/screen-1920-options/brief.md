@@ -39,7 +39,7 @@
 
 ### Found on today's `main`, not caused by this change
 
-- **The phone's row is not the section screen's row (Measured).** At 390 a Prep row reads tick, words, Urgent, On it, ⋯; at 768 and 1920 it reads tick, words, On it, Urgent, ⋯ ([taps.json](taps.json)). A cook who learns Urgent's place on their phone may press On it at the bench. The new starter: a wide layout must not add a third arrangement.
+- **The phone's row is not the section screen's row (Measured).** At 390 a Prep row reads tick, words, Urgent, On it, ⋯; at 768 and 1920 it reads tick, words, On it, Urgent, ⋯ ([taps.json](taps.json)). A cook who learns Urgent's place on their phone may press On it at the bench. The new starter: a wide layout must not add a third arrangement. **Decided 2 Dec 2026:** the head chef chose the phone's order everywhere, Urgent then On it ([decisions](../head-chef-decisions.md)).
 - **Prep keeps your place by the window's scroll.** From 900 px the list scrolls inside `.nb-body`, so it may not keep it (keeper; Risk / Not evidenced).
 
 ## The fold, measured after it was built (26 Nov 2026)
