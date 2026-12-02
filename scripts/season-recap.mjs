@@ -3,8 +3,8 @@
 // (recap/<season>_kitchen, every kitchen reader). Run by hand from the Season recap workflow, overnight: it reads every
 // prep line from the book's first day (about 6,000 to 12,000 reads, once) and shares the kitchen's 50,000 reads a day.
 // Without --write it only counts and prints totals. It prints no names, no staff ids and no booking details: the log
-// of a public repository is public. It merges, so a re-run never touches the head chef's line (note, noteAt) or the
-// cook's seen stamp (seenAt).
+// of a public repository is public. It writes each cook's line (note) from their own panels, and merges, so a re-run
+// never touches the cook's seen stamp (seenAt).
 import { pathToFileURL } from 'node:url';
 
 export const SEASON = '2026';
@@ -21,6 +21,20 @@ const label = x => String(x.text || x.recipe || '').trim().slice(0, 80);
 function top(map) { let best = null; for (const [k, v] of map) if (!best || v.n > best.n || (v.n === best.n && k < best.k)) best = { k, ...v }; return best; }
 function bump(map, k, name) { const v = map.get(k) || { n: 0, names: new Map() }; v.n++; v.names.set(name, (v.names.get(name) || 0) + 1); map.set(k, v); }
 const nameOf = v => top(new Map([...v.names].map(([n, c]) => [n, { n: c }]))).k;
+
+// The line signed "Chef" on each cook's last panel (head chef, 2 Dec 2026: fully automatic, no Seasons page). Built
+// only from that cook's own panels, in fixed wording, so nothing is invented: up to two facts, then a thank you.
+const lower = t => /^[A-Z][a-z]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t;
+const and = list => list.length < 2 ? (list[0] || '') : list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1];
+export function seasonLine(name, r) {
+  const facts = [];
+  if (r.mine) facts.push('you made the ' + lower(r.mine.name) + ' ' + r.mine.n + ' times');
+  if (r.firsts) facts.push((facts.length ? '' : 'you ') + 'learnt ' + r.firsts.n + ' new recipes');
+  if (facts.length < 2 && r.sections && r.sections.fresh.length) facts.push((facts.length ? '' : 'you ') + 'worked ' + and(r.sections.fresh) + ' for the first time');
+  const who = name ? name + ', ' : '';
+  if (!facts.length) return (who ? who + 'thanks' : 'Thanks') + ' for everything you put into this season.';
+  return who + facts.join(' and ') + ' this season. Thanks for all your work.';
+}
 
 // days: [{ day, items: [line, ...] }] in date order; people: [{ id }]; fns: [{ name, guests, date, status, removed }]
 export function countSeason({ days, people, fns, deliveries }) {
@@ -67,6 +81,7 @@ export function countSeason({ days, people, fns, deliveries }) {
       firsts: firsts.length >= MIN.firsts ? { n: firsts.length, names: firsts.slice(0, 9) } : null,
       sections: total >= MIN.sectionLines && names.length ? { names: names.slice(0, 4), fresh: names.filter(n => !old.has(n)).slice(0, 4) } : null
     };
+    out[p.id].note = seasonLine(p.name, out[p.id]);
   }
   return { kitchen, people: out };
 }
@@ -84,7 +99,7 @@ export async function readSeason(kitchen) {
   const cfgSnap = await kitchen.collection('config').doc('main').get(); reads++;
   const cfg = cfgSnap.exists ? cfgSnap.data() : {};
   const fnOnly = new Set(cfg.fnOnlyIds || []), onList = cfg.staffIds ? new Set(cfg.staffIds) : null;
-  const people = (cfg.people || []).filter(p => p && p.id && p.active !== false && !fnOnly.has(p.id) && (!onList || onList.has(p.id))).map(p => ({ id: p.id }));
+  const people = (cfg.people || []).filter(p => p && p.id && p.active !== false && !fnOnly.has(p.id) && (!onList || onList.has(p.id))).map(p => ({ id: p.id, name: String(p.name || '').trim() }));
   // functions: only the four fields counted; contact and notes are never read into the record
   const fsnap = await kitchen.collection('functions').where('date', '<=', SEASON_TO).select('name', 'guests', 'date', 'status', 'removed').get();
   reads += Math.max(1, fsnap.size);
