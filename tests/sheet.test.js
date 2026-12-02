@@ -69,6 +69,24 @@ ok(r.rows[2].kind === 'check' && r.rows[2].near === 'John Smith', '"Jon Smith" n
 ok(r.bad.map(b => b.why).join('|') === 'the same name as row 2|no name|the same name as row 4', 'a repeated name and a blank name are not read, with the reason (' + r.bad.map(b => b.why).join('|') + ')');
 ok(!S.peopleRead('Who\nx', people).ok, 'without the Name heading: says to download the list');
 
+// prep minimums: numbers change "was, now"; the same name is the item; a blank minimum is To come
+const items = [{ id: 's1', sectionId: 'grill', name: 'Slice onions', minimum: 2, unit: 'tubs', aliases: ['onions'], instruction: '', recipe: '', archived: false, v: 3 },
+  { id: 's2', sectionId: 'grill', name: 'Pickled cabbage', minimum: null, unit: 'tubs', aliases: [], instruction: 'Check the date', recipe: 'slaw', archived: false, v: 1 },
+  { id: 's3', sectionId: 'grill', name: 'Old sauce', minimum: 1, unit: 'jar', aliases: [], instruction: '', recipe: '', archived: true, v: 2 }];
+const md = S.minimumsRows(items);
+ok(md.length === 3 && md[1].join('|') === 'Slice onions|2|tubs|onions||s1' && md[2][1] === '', 'the minimums download: active items, a To come minimum blank');
+const mu = md.map(x => x.slice()); mu[1][1] = '3'; mu[2][1] = '4';
+mu.push(['Chimichurri', '1', 'tub', '', '', ''], ['Slice onion', '2', 'tubs', '', '', ''], ['pickled CABBAGE', '6', 'tubs', '', '', ''], ['Salsa', 'lots', 'tub', '', '', ''], ['Herbs', '2', '', '', '', '']);
+r = S.minimumsRead(csv(mu), items, 1000);
+const chg = r.rows.filter(x => x.kind === 'changed');
+ok(chg.length === 2 && chg[0].diffs.map(d => d.what + ':' + d.was + '>' + d.now).join() === 'Minimum:2>3' && chg[0].record.v === 3 && chg[0].record.id === 's1', 'a minimum change reads "was 2, now 3", keeping the item and its version');
+ok(chg[1].diffs[0].was === 'To come' && chg[1].diffs[0].now === '4' && chg[1].record.recipe === 'slaw', 'To come to 4, keeping the linked recipe');
+ok(r.rows.some(x => x.kind === 'new' && x.record.name === 'Chimichurri' && x.on && x.record.v === 0), 'a new item, ticked');
+ok(r.rows.some(x => x.kind === 'check' && !x.on && x.near === 'Slice onions'), 'a close name is Check, unticked');
+ok(r.bad.map(b => b.why).join('|') === 'the same item as row 3|"lots" is not a number. Write a number, or leave it blank for To come|no unit (tubs, kg, trays...)', 'the same item twice, a word for a minimum and no unit are not read (' + r.bad.map(b => b.why).join('|') + ')');
+r = S.minimumsRead(csv([md[0], ['New one', '1', 'tub', '', '', ''], ['New two', '1', 'tub', '', '', '']]), items, 1);
+ok(r.rows.length === 1 && /1,000 items/.test(r.bad[0].why), 'a full section takes no more than it has room for');
+
 R.forEach(x => console.log(x));
 const bad = R.filter(x => x.startsWith('FAIL')).length;
 console.log(bad + ' failed of ' + R.length);

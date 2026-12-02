@@ -188,6 +188,69 @@
     return { ok: true, rows: rows, bad: bad, same: same };
   }
 
-  var api = { api: 1, peopleRows: peopleRows, peopleRead: peopleRead, nearName: nearName, cells: cells, near: near, cleaningRows: cleaningRows, cleaningRead: cleaningRead, daysText: daysText, HEAD: HEAD, MAX_SAVE: MAX_SAVE };
+  /* Prep minimums for one section (owner, 2 Dec 2026: numbers may change, shown "was, now"). minimumsRows(items):
+     Item, Minimum, Unit, Other names, What to check, Book ref. minimumsRead(text, items, room): { ok, why } or
+     { ok: true, rows: [{ kind: 'new' | 'changed' | 'check', on, row, record, old, diffs, near }], bad, same }.
+     A row with a ref, or with the same name as an item (case and spaces aside), is that item; a close name is
+     'check', unticked. A blank minimum is To come. room: how many more items the section may hold (1,000 a section). */
+  var MIN_HEAD = ['Item', 'Minimum', 'Unit', 'Other names', 'What to check', 'Book ref (leave as it is)'];
+  function minText(v) { return v === null || v === undefined ? '' : String(v); }
+  function minimumsRows(items) {
+    return [MIN_HEAD].concat((items || []).filter(function (x) { return x && !x.archived; }).map(function (x) {
+      return [x.name, minText(x.minimum), x.unit, (x.aliases || []).join('; '), x.instruction || '', x.id];
+    }));
+  }
+  function minimumsRead(text, items, room) {
+    var grid = cells(text);
+    if (!grid) return { ok: false, why: 'This file could not be read. Save it from your spreadsheet as CSV and bring it back.' };
+    while (grid.length && grid[grid.length - 1].every(function (c) { return !clean(c); })) grid.pop();
+    if (!grid.length) return { ok: false, why: 'This file is empty.' };
+    var head = grid[0].map(function (h) { return key(h); }), col = {};
+    MIN_HEAD.forEach(function (h, i) { var at = head.indexOf(key(h)); if (at < 0 && i === 5) at = head.indexOf('book ref'); col[i] = at; });
+    if (col[0] < 0 || col[1] < 0) return { ok: false, why: 'The first row needs the headings Item and Minimum. Download the section\'s minimums to get the right headings.' };
+    var list = (items || []).filter(function (x) { return x && !x.archived; }), byId = {}, byName = {};
+    list.forEach(function (x) { byId[x.id] = x; byName[key(x.name)] = x; });
+    var rows = [], bad = [], seen = {}, refs = {}, same = 0, added = 0;
+    grid.slice(1).forEach(function (r, i) {
+      var n = i + 2, get = function (k) { return col[k] >= 0 ? clean(r[col[k]]) : ''; };
+      if (r.every(function (c) { return !clean(c); })) return;
+      var name = get(0), minS = get(1), unit = get(2), ref = get(5), instruction = get(4);
+      var aliases = get(3) ? get(3).split(';').map(function (x) { return x.trim(); }).filter(Boolean) : [];
+      function no(why) { bad.push({ row: n, text: name, why: why }); }
+      if (!name) return no('no item name');
+      if (name.length > 160) return no('the item name is longer than 160 letters');
+      if (seen[key(name)]) return no('the same item as row ' + seen[key(name)]);
+      seen[key(name)] = n;
+      var old = ref ? byId[ref] : byName[key(name)];
+      if (ref && !old) return no('its Book ref is not in this section any more. Clear the ref to add it as a new item');
+      if (old) { if (refs[old.id]) return no('the same item as row ' + refs[old.id]); refs[old.id] = n; }
+      var minimum = null;
+      if (minS) { var num = Number(minS.replace(',', '.')); if (!/^\d+(?:[.,]\d+)?$/.test(minS) || !Number.isFinite(num) || num > 1000000) return no('"' + minS + '" is not a number. Write a number, or leave it blank for To come'); minimum = num; }
+      if (!unit && old) unit = old.unit;
+      if (!unit) return no('no unit (tubs, kg, trays...)');
+      if (unit.length > 40) return no('the unit is longer than 40 letters');
+      if (aliases.length > 12) return no('more than 12 other names');
+      if (aliases.some(function (a) { return a.length > 160; })) return no('another name is longer than 160 letters');
+      if (instruction.length > 500) return no('What to check is longer than 500 letters');
+      var record = { id: old ? old.id : '', name: name, minimum: minimum, unit: unit, aliases: aliases, instruction: instruction, recipe: old ? old.recipe || '' : '', archived: false, v: old ? old.v : 0 };
+      if (!old) {
+        if (added >= room) return no('the section already holds 1,000 items. Archive old ones first');
+        var close = list.filter(function (x) { return near(x.name, name); })[0];
+        rows.push({ kind: close ? 'check' : 'new', on: !close, row: n, record: record, old: null, diffs: [], near: close ? close.name : '' });
+        added++; return;
+      }
+      var was = { name: old.name, minimum: minText(old.minimum), unit: old.unit, aliases: (old.aliases || []).join('; '), instruction: old.instruction || '' };
+      var now = { name: name, minimum: minText(minimum), unit: unit, aliases: aliases.join('; '), instruction: instruction };
+      var names = { name: 'Item', minimum: 'Minimum', unit: 'Unit', aliases: 'Other names', instruction: 'What to check' };
+      var diffs = Object.keys(names).filter(function (k) { return was[k] !== now[k]; }).map(function (k) { return { what: names[k], was: k === 'minimum' && !was[k] ? 'To come' : was[k], now: k === 'minimum' && !now[k] ? 'To come' : now[k] }; });
+      if (!diffs.length) { same++; return; }
+      rows.push({ kind: 'changed', on: true, row: n, record: record, old: old, diffs: diffs, near: '' });
+    });
+    var over = rows.length > MAX_SAVE ? rows.splice(MAX_SAVE) : [];
+    over.forEach(function (x) { bad.push({ row: x.row, text: x.record.name, why: 'only ' + MAX_SAVE + ' items can come in at once. Bring the rest in next' }); });
+    return { ok: true, rows: rows, bad: bad, same: same };
+  }
+
+  var api = { api: 1, minimumsRows: minimumsRows, minimumsRead: minimumsRead, peopleRows: peopleRows, peopleRead: peopleRead, nearName: nearName, cells: cells, near: near, cleaningRows: cleaningRows, cleaningRead: cleaningRead, daysText: daysText, HEAD: HEAD, MAX_SAVE: MAX_SAVE };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.LK_SHEET = api;
 })(typeof window === 'undefined' ? this : window);
