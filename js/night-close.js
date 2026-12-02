@@ -783,5 +783,6 @@
   window.addEventListener('lk-sent', function () {
     if (savedTrip) setTimeout(afterAcceptedSave, 0);
   });
-  window.LK_NIGHT = { guard: guard, menuLabel: menuLabel, restricted: restricted, mount: mount, tripBar: tripBar, changed: changed };
+  // openBook: a trip to another book from inside a step (Change this job, 2 Dec 2026), with Back to Night close
+  window.LK_NIGHT = { guard: guard, menuLabel: menuLabel, restricted: restricted, mount: mount, tripBar: tripBar, changed: changed, openBook: function (book) { openBook(book, false); } };
 })();

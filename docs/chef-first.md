@@ -32,14 +32,12 @@ From the whole-book audit, 2 December 2026: three read-only passes over the code
 | Order cut-offs and the cut-off bar | Orders, Home | Admin, Venue, Order cut-offs (`cutAdminHTML()` in `js/prep.js`) | Head chef's Google device only; sous chefs see the bar and cannot change it |
 | Kitchen sections | Prep, Today's team, Home | Admin, Overview, Kitchen sections (`ksAdminHTML()`) | No link from Prep or Team |
 | Shift names and times | Today's team | Admin, Overview, Roster shift times | A link shows only while there are no shifts |
-| The same cleaning jobs | Night close | Cleaning, Repeat jobs | Cleaning Today has Change this job (2 Dec 2026); Night close has none yet |
-| "Pass checker not set. A chef can choose the checker in Repeat jobs." | Cleaning, a job's row (`js/cleaning.js`) | Repeat jobs | Words, no link |
 | A guide step | The guide (`#/guides/<id>`) | Change this guide under the title | Only on the head chef's Google device (`admDev()`); a sous chef or a PIN-only head chef has no way |
 | "Allergens not checked yet", "Not written up yet" | Recipe card | Change this recipe on the same card | The warning tells a chef who can fix it to "ask the head chef or sous chef" |
 | "No names are set up yet. The head chef adds them in the admin panel." | The PIN screen | Admin, People | No link for the head chef |
 | Past days of Wastage and Transfers | Those pages | Admin, Reports | Fine (looking back belongs in admin); a sous chef sees no link |
 
-Already done this way: the recipe card (**Change this recipe**), cleaning jobs on Cleaning Today and Week (**Change this job**), function bookings (`#/fn/<id>` links to `#/functions/<id>`), pings (**Write or edit pings**), mail, the chef to-do, drinks and Today's team's day.
+Already done this way: the recipe card (**Change this recipe**), cleaning jobs on Cleaning Today, Week and Night close (**Change this job**, a trip to Cleaning from Night close; **Choose the checker** where a Pass checker is not set), function bookings (`#/fn/<id>` links to `#/functions/<id>`), pings (**Write or edit pings**), mail, the chef to-do, drinks and Today's team's day.
 
 ### Plain words
 

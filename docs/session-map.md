@@ -15,6 +15,10 @@ The head chef asked to track who ticks what and when, with a look for the admin 
 
 Files: `scripts/records-core.mjs`, `scripts/analysis.mjs`, `docs/close-look-options/brief.md`. Tests: `scripts/analysis-check.mjs` (emulator), `tests/records-core.test.js`.
 
+## Change this job from Night close, 2 December 2026
+
+Chef first: a chef's Change this job in Night close takes the existing trip to Cleaning (`LK_NIGHT.openBook()`, Back to Night close) and opens the editor on that job; "Pass checker not set" offers Choose the checker. Files: `js/cleaning.js` (`changeAsked`), `js/night-close.js`. Tests: `tests/night-close-change-job.test.js`.
+
 ## Plain words on the service pages, 2 December 2026
 
 Chef first: Cleaning says job everywhere (the tab is Repeat jobs) and drops "coverage", "occurrences" and "repeats apply"; Before service says minimums and other names; pings, minutes, the expiry check and a past day on Today's team say what to do in kitchen words. [Note](chef-first.md). Files: `js/cleaning.js`, `js/prep-standards.js`, `js/prep.js`, `js/prep-expiry-ui.js`. Tests changed to the new words: `tests/cleaning-sections.test.js`, `tests/cleaning-suggest.test.js`, `tests/pages-wide.test.js`, `tests/prep-standards.test.js`, `tests/prep-chart-report.test.js`, `tests/prep-expiry.test.js`.
