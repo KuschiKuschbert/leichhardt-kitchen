@@ -116,14 +116,15 @@
   function who() { return S ? S.who : ''; }
   function stopAll() { if (!S) return; S.timers.forEach(clearTimeout); S.timers = []; S.fx.clear(); }
   function later(f, ms) { if (S) S.timers.push(setTimeout(f, ms)); }
-  function end() {
+  // viaHistory: phone Back or leaving the page (the history step is already gone); a close from inside takes its step back
+  function end(viaHistory) {
     if (!S) return;
     var s = S; stopAll(); clearTimeout(s.arm);
     D.removeEventListener('keydown', s.key); D.removeEventListener('visibilitychange', s.vis); W.removeEventListener('resize', s.fx.size);
     if (s.root.parentNode) s.root.parentNode.removeChild(s.root);
     D.documentElement.classList.remove('ys-on');
     S = null;
-    if (s.back) s.back(true);
+    if (s.back) s.back(!!viaHistory);
     if (s.closed) s.closed();
   }
   function go(n, force) {
@@ -149,7 +150,7 @@
     var t0 = 0, ms = 1500;
     later(function () {
       (function step(t) {
-        if (!S || !el.isConnected) return;
+        if (!S || !el.closest('.ys-pan.on')) return;   // its panel left the screen: this count stops (coming back starts a fresh one)
         if (!t0) t0 = t;
         var k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3);
         el.textContent = Math.round(to * e).toLocaleString('en-AU');
@@ -172,7 +173,8 @@
     if (k === 'finale') { fx.rain(100); [0, 400, 900, 1400].forEach(function (d) { later(function () { fx.firework(w * (0.15 + 0.7 * Math.random()), h * (0.1 + 0.1 * Math.random())); }, d); }); }
   }
 
-  /* o: { who, name, mine (the person's recap), kitchen (the kitchen's, or null), started(), closed() } */
+  /* o: { who, name, mine (the person's recap), kitchen (the kitchen's, or null), keep ('7 May'), started(), closed() }.
+     It opens only from a tap on Home's offer or the chef hat row, so no sheet is up then (the chef hat menu closes first). */
   function open(o) {
     if (S || !o || !o.mine) return Promise.resolve(false);
     return css().then(function () {
@@ -183,7 +185,7 @@
       root.innerHTML = '<div class="ys-frame" data-mat="char"><div class="ys-tex" aria-hidden="true"><i class="ys-t-char"></i><i class="ys-t-orange"></i><i class="ys-t-green"></i><i class="ys-bokeh"></i><i class="ys-grain"></i></div>' +
         '<canvas class="ys-fx" aria-hidden="true"></canvas>' +
         '<div class="ys-top"><div class="ys-bars">' + P.map(function () { return '<i><b></b></i>'; }).join('') + '</div>' +
-        '<div class="ys-head"><div class="ys-who"><b>Your season</b>Kept for you until 7 May</div><button type="button" class="ys-skip" aria-disabled="true">Skip</button></div></div>' +
+        '<div class="ys-head"><div class="ys-who"><b>Your season</b>' + (o.keep ? 'Kept for you until ' + esc(o.keep) : '') + '</div><button type="button" class="ys-skip" aria-disabled="true">Skip</button></div></div>' +
         '<button type="button" class="ys-tap ys-tap-l" tabindex="-1" aria-label="Back"></button><button type="button" class="ys-tap ys-tap-r" tabindex="-1" aria-label="Next"></button>' +
         '<div class="ys-pans">' + P.map(function (p) { return '<section class="ys-pan" aria-hidden="true">' + p.h + '</section>'; }).join('') + '</div>' +
         '<div class="ys-foot"><span class="ys-count" aria-live="polite"></span><div class="ys-nav"><button type="button" class="ys-prev">‹ Back</button><button type="button" class="ys-next">Next ›</button></div></div></div>';
@@ -199,7 +201,7 @@
       S.vis = function () { if (D.hidden && S) { stopAll(); var on = S.pans.children[S.at]; if (on) on.querySelectorAll('[data-n]').forEach(function (e) { e.textContent = (+e.getAttribute('data-n')).toLocaleString('en-AU'); }); } };
       D.addEventListener('keydown', S.key); D.addEventListener('visibilitychange', S.vis);
       // phone Back closes it, like every sheet (LK_PREP.pickerOverlay())
-      if (W.LK_PREP && W.LK_PREP.pickerOverlay) S.back = W.LK_PREP.pickerOverlay(function () { if (S) { S.back = null; end(); } });
+      if (W.LK_PREP && W.LK_PREP.pickerOverlay) S.back = W.LK_PREP.pickerOverlay(function () { if (S) { S.back = null; end(true); } });
       root.addEventListener('click', function (e) {
         var t = e.target;
         if (t.closest('.ys-done')) { end(); return; }

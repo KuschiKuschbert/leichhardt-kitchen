@@ -2107,7 +2107,7 @@
      25 December to 7 May (js/app.js seasonSync()). The record, false when there is none, null when it could not tell (no
      signal, refused, rules not published at this venue): a cached answer is never taken for "none". seasonKitchen(): one
      read when the story opens. seasonSeen(): stamps seenAt once when the story opens (Skip counts), so the offer leaves
-     Home on every device; the rules refuse a second stamp, so a refusal needs nothing shown. */
+     Home on this device at once and on the person's other devices from their next read (the next kitchen day); the rules refuse a second stamp, so a refusal needs nothing shown. */
   var SEASON = { id: '2026', from: '2026-12-25', to: '2027-01-07', keep: '2027-05-07' };
   function seasonGet(rid) {
     return sdk().then(function () { return fb.fs.getDocFromServer(docRef('recap', rid)); })

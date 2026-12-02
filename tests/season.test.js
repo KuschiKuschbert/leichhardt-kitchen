@@ -107,7 +107,10 @@ async function menuItems(p) {
     await open({ denyReads: '/recap/' });
     await L.settle(p, 2500);
     ok(!(await offerUp(p)), 'refused: no offer');
-    ok(await kept(p) === null, 'refused: nothing kept, so the next Home view asks again');
+    ok(await kept(p) === null, 'refused: nothing kept, so the next page load asks again');
+    const before = await reads(p, /recap\/2026_ann$/);
+    await p.evaluate(() => { window.dispatchEvent(new Event('lk-cfg')); window.dispatchEvent(new Event('lk-cfg')); }); await L.settle(p, 800);
+    ok(before <= 1 && await reads(p, /recap\/2026_ann$/) === before, 'refused: a settings update does not ask again on this page load (' + before + ')');
   });
 
   await step('8 January: no offer, the row stays', async () => {
@@ -121,6 +124,21 @@ async function menuItems(p) {
     await p.keyboard.press('Escape'); await L.settle(p, 100);
     await p.clock.runFor(800); await p.keyboard.press('Escape'); await L.settle(p, 200);
     ok(!(await storyUp(p)), 'Escape closes it once Skip is ready');
+  });
+
+  await step('Opened from the chef hat on Prep', async () => {
+    await open({ clock: JAN8, hash: '#/prep' });
+    await L.waitFor(p, () => !!localStorage.getItem('lk.season.ann') || true, null, 1000);
+    await p.evaluate(() => { location.hash = '#/'; }); await L.waitFor(p, () => !!localStorage.getItem('lk.season.ann'), null, 8000);
+    await p.evaluate(() => { location.hash = '#/prep'; }); await L.settle(p, 600);
+    await p.click('.wtop-who'); await L.settle(p, 200); await p.click('.wm [data-v="season"]');
+    await opened();
+    await p.evaluate(() => { window.dispatchEvent(new Event('lk-cfg')); window.dispatchEvent(new Event('lk-who')); }); await L.settle(p, 500);
+    ok(await storyUp(p), 'on Prep: a settings update does not close the story');
+    const depth = await p.evaluate(() => history.length);
+    await p.clock.runFor(800); await p.click('.ys-skip'); await L.settle(p, 400);
+    ok(!(await storyUp(p)), 'on Prep: Skip closes it');
+    ok(await p.evaluate(() => parseInt(location.hash === '#/prep' ? 1 : 0)) === 1, 'on Prep: still on Prep after it closes (' + depth + ')');
   });
 
   await step('8 May: nothing', async () => {

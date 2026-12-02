@@ -678,7 +678,7 @@
           m.chef ? tile('data-who="open" data-v="pings"', ICON.bell, 'Shift pings') : ''
         ]) +
         grid('More', [
-          seasonHas() ? tile('data-who="season" data-v="season"', ICON.doc, 'Your season', '<small>until 7 May</small>') : '',
+          seasonHas() ? tile('data-who="season" data-v="season"', ICON.doc, 'Your season', seasonKeepWords() ? '<small>until ' + esc(seasonKeepWords()) + '</small>' : '') : '',
           m.panel ? tile('href="#/chef" data-who="go"', ICON.chef, m.head ? 'Head chef panel' : 'Sous chef panel') : '',
           adm, guidesItem(),
           closeLabel ? tile('data-night-action="start" data-v="night-close"', ICON.doc, closeLabel) : '',
@@ -1725,7 +1725,9 @@
      else: the numbers and the head chef's line are never kept on the device (a shared screen). Out of date on the next
      kitchen day. An answer that could not tell (no signal, refused) keeps nothing and shows nothing. lk.season.off = '1'
      turns it off on one device; no screen sets it: the click tests do, so a run in the season is not changed by it. */
-  var seasonAsking = '', seasonLoad = null, seasonMem = {};
+  // seasonTried: a read that could not tell is not asked again on this page load (a refused venue reads nothing more);
+  // seasonRoute: the page the story was opened on, so it closes when the person leaves that page, not on other pages
+  var seasonAsking = '', seasonLoad = null, seasonMem = {}, seasonTried = {}, seasonRoute = '';
   function seasonOff() { try { return localStorage.getItem('lk.season.off') === '1'; } catch (e) { return false; } }
   function seasonDays() {
     var P = window.LK_PREP, T = window.LK_TIME, S = P && P.season;
@@ -1735,6 +1737,8 @@
   }
   function seasonRec(id) { try { var r = JSON.parse(localStorage.getItem('lk.season.' + id) || 'null'); return r && r.d === window.LK_TIME.day() ? r : null; } catch (e) { return null; } }
   function seasonKeep(id, has, seen) { try { localStorage.setItem('lk.season.' + id, JSON.stringify({ d: window.LK_TIME.day(), has: !!has, seen: !!seen })); } catch (e) { /* not kept: read again next view */ } }
+  // '2027-05-07' as '7 May', from the one place the dates live (LK_PREP.season)
+  function seasonKeepWords() { var k = ((window.LK_PREP || {}).season || {}).keep || '', m = /^\d{4}-(\d{2})-(\d{2})$/.exec(k); return m ? +m[2] + ' ' + MONTHS[+m[1] - 1] : ''; }
   function seasonId() { var P = window.LK_PREP; return P && P.whoId && P.whoName && P.whoName() ? P.whoId() : ''; }
   // the person has a recap this season, known today on this device (the chef hat row, no read)
   function seasonHas() { var id = seasonId(), r = id && !seasonOff() && seasonDays().keep ? seasonRec(id) : null; return !!(r && r.has); }
@@ -1745,16 +1749,17 @@
   }
   function seasonSync() {
     var slot = document.getElementById('hm-season'), id = seasonId(), days = seasonDays();
-    if (window.LK_SEASON && window.LK_SEASON.api === 1 && window.LK_SEASON.busy() && (!id || window.LK_SEASON.who() !== id || parseRoute().name !== 'landing')) window.LK_SEASON.end();
+    if (window.LK_SEASON && window.LK_SEASON.api === 1 && window.LK_SEASON.busy() && (!id || window.LK_SEASON.who() !== id || parseRoute().name !== seasonRoute)) window.LK_SEASON.end(true);
     if (!id || seasonOff() || !days.keep) { if (slot) slot.innerHTML = ''; return; }
     var r = seasonRec(id);
     if (!r) {
       if (slot) slot.innerHTML = '';
-      if (seasonAsking === id || parseRoute().name !== 'landing') return;
+      if (seasonAsking === id || seasonTried[id] === window.LK_TIME.day() || parseRoute().name !== 'landing') return;
       seasonAsking = id;
       window.LK_PREP.seasonRead(id).then(function (rec) {
         seasonAsking = '';
-        if (rec === null || seasonId() !== id) return;   // could not tell: nothing kept, nothing shown
+        if (rec === null) { seasonTried[id] = window.LK_TIME.day(); return; }   // could not tell: nothing kept, nothing shown, not asked again on this page load
+        if (seasonId() !== id) return;
         seasonMem = {}; if (rec) seasonMem[id] = rec;
         seasonKeep(id, !!rec, !!(rec && rec.seenAt));
         seasonSync();
@@ -1768,6 +1773,7 @@
   function seasonOpen() {
     var P = window.LK_PREP, id = seasonId(), name = P && P.whoName ? P.whoName() : '';
     if (!id || (window.LK_SEASON && window.LK_SEASON.busy && window.LK_SEASON.busy())) return;
+    var from = parseRoute().name;
     var b = document.querySelector('[data-ys="open"]'); if (b) { b.disabled = true; b.textContent = 'Opening...'; }
     // a failed open says so where the person is looking: under the offer's Open, or in its place on Home
     var fail = function () {
@@ -1775,19 +1781,24 @@
       var msg = '<p class="ys-offer-err" role="alert">Your season did not open. Check the signal and try again.</p>';
       if (x) { x.disabled = false; x.textContent = 'Open'; var old = box.querySelector('.ys-offer-err'); if (old) old.remove(); box.insertAdjacentHTML('beforeend', msg); }
       else if (slot) slot.innerHTML = msg;
+      else if (P && P.toast) P.toast('Your season did not open. Check the signal and try again.', null, 0, 'bad');
     };
     if (!seasonLoad) seasonLoad = mgScript('js/season.js?v=1').catch(function (e) { seasonLoad = null; throw e; });
     var mine = seasonMem[id] ? Promise.resolve(seasonMem[id]) : P.seasonRead(id);
     Promise.all([seasonLoad, mine, P.seasonKitchen()]).then(function (got) {
       var rec = got[1], kit = got[2];
       if (!rec || seasonId() !== id || !window.LK_SEASON || window.LK_SEASON.api !== 1) { fail(); return; }
+      if (parseRoute().name !== from) return;   // they moved on while it loaded: do not open it over another page
+      seasonRoute = from;
       seasonMem[id] = rec;
-      return window.LK_SEASON.open({ who: id, name: name, mine: rec, kitchen: kit || null,
+      return window.LK_SEASON.open({ who: id, name: name, mine: rec, kitchen: kit || null, keep: seasonKeepWords(),
         started: function () { var was = seasonRec(id); if (!(was && was.seen)) P.seasonSeen(id); seasonKeep(id, true, true); var sl = document.getElementById('hm-season'); if (sl) sl.innerHTML = ''; },
         closed: function () { var h = document.getElementById('rtitle'); if (h) h.focus({ preventScroll: true }); } }).then(function (shown) { if (!shown) fail(); });
     }).catch(fail);
   }
   document.addEventListener('click', function (e) { var el = e.target.closest && e.target.closest('[data-ys="open"]'); if (el) { e.preventDefault(); seasonOpen(); } });
+  // the kitchen's day is known once the clock check answers: a Home drawn before it gets the offer then
+  window.addEventListener('lk-clock', function () { seasonSync(); });
   /* Private tools load only on their page. A failed download leaves a Retry action.
      Protected data is fetched only after the current sign-in has been checked. */
   var deliveryLoad = null;
