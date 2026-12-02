@@ -154,7 +154,7 @@ assert.deepEqual(pk, { v: 1, s: [
   { g: 'hot', due: 2, done: 1, miss: ['Wipe hot larder wall'], unable: [], wait: [], w: ['Ann'], from: '21:20', to: '21:20', se: 0, sew: [], re: [], j: ['Turn off fryers', 'Wipe hot larder wall'], q: 0 },
   { g: 'grill', due: 2, done: 2, miss: [], unable: [], wait: [], w: ['Ann', 'Ben'], from: '21:12', to: '21:41', se: 1, sew: ['Ben'], re: [{ t: 'Scrub grill', d: 1, at: ['21:12', '21:30', '21:32'] }], j: ['Scrub grill', 'Wipe under grill'], q: 0 }
 ] }, 'last night\'s close: each station\'s facts from the action log, in Queensland time: ' + JSON.stringify(pk));
-assert.equal(bp.days.filter(x => x.fs.pk).length, 1, 'only the night just finished is worked out; older nights say nothing');
+assert.deepEqual(bp.days.filter(x => x.fs.pk).map(x => x.day), ['2026-10-28', '2026-10-29', yesterday], 'the last 3 nights with none yet are worked out (a night a failed run left out is tried again)');
 assert.ok(pkRun.records.reads >= 5, 'the night read its jobs, completions and actions: ' + pkRun.records.reads);
 await KP.collection('cleaningActions').doc('late_v1').set({ day: yesterday, task: 'h2', version: 1, action: 'perform', at: tsY('23:00'), by: 'ann', snapshot: flowDone('h2', 'Ann', 'ann') });
 await analyse(KP, { days: 3, at: at + 1000 });

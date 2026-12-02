@@ -154,7 +154,8 @@ export function closeDay(tasks, done, actions, day) {
       if (p.state === 'done') row.done++;
       else if (p.state === 'blocked') row.unable.push({ t: name, n: text(p.note, 120) });
       else if (p.state === 'awaiting') row.wait.push(name);
-      else if (p.state !== 'event') row.miss.push(name);
+      else if (p.state === 'event') row.due--;   // an each-use job is never missed, so it is not counted as due
+      else row.miss.push(name);
       const mineActs = acts.filter(a => a.task === task.id).sort((a, b) => (+a.version || 0) - (+b.version || 0));
       const perf = mineActs.filter(a => a.action === 'perform');
       perf.forEach(a => { const t = ms(a.at); if (t) { if (!lo || t < lo) lo = t; if (t > hi) hi = t; } });

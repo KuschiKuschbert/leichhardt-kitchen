@@ -122,12 +122,12 @@ const assert = require('node:assert/strict');
   const pdT = (id, tpl, o) => task(id, 'Job ' + id, Object.assign({ plan: { template: tpl, timing: 'close', checks: [] } }, o || {}));
   const pdOk = t => ({ day, task: t, done: true, doneAt: 1, flow: { slot: 'close', status: 'complete' } });
   const at21 = m => ({ toMillis: () => R.at(day, 21 * 60 + m) });
-  const cd = R.closeDay([pdT('p1', 'pd-pans-01'), pdT('p2', 'pd-pans-02'), pdT('f1', 'pd-fry-01'), pdT('f2', 'pd-fry-02')],
+  const cd = R.closeDay([pdT('p1', 'pd-pans-01'), pdT('p2', 'pd-pans-02'), pdT('p3', 'pd-pans-03', { plan: { template: 'pd-pans-03', timing: 'use', checks: [] } }), pdT('f1', 'pd-fry-01'), pdT('f2', 'pd-fry-02')],
     [pdOk('p1'), pdOk('p2'), pdOk('f1'), { day, task: 'f2', flow: { slot: 'close', status: 'blocked', note: 'No gas' } }],
     [{ day, task: 'p1', version: 1, action: 'perform', at: at21(5), snapshot: { worker: 'Cy', workerId: 'cy', doneById: 'cy' } },
       { day, task: 'p2', version: 1, action: 'perform', at: at21(9), snapshot: { worker: 'Cy', workerId: 'cy', doneById: 'cy' } },
       { day: '2026-11-06', task: 'p1', version: 1, action: 'reopen', at: at21(1) }], day);
   assert.deepEqual(cd.s.map(x => [x.g, x.q, x.done, x.due, x.from, x.to, x.w, x.unable]), [['pans', 1, 2, 2, '21:05', '21:09', ['Cy'], []], ['fry', 0, 1, 2, '', '', [], [{ t: 'Job f2', n: 'No gas' }]]],
-    'a quiet station is marked q; another night\'s action does not count; a job not possible is kept with its note: ' + JSON.stringify(cd));
+    'a quiet station is marked q (an each-use job is not counted as due); another night\'s action does not count; a job not possible is kept with its note: ' + JSON.stringify(cd));
   console.log('PASS records: cleaning due, done, missed, unable, awaiting Pass check and events read like the Cleaning page; weekly and monthly jobs one by one under their root id with who did it and who was on; deliveries in time order, temperatures as recorded');
 })().catch(e => { console.error(e); process.exit(1); });
