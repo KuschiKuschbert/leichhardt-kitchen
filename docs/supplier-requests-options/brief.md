@@ -71,4 +71,58 @@ Why, in their words:
 | Stale list after Record | Another chef ticks on Orders while the supplier page is open | The supplier page never overwrites their tick | The list is not read again after Record (seen at 1280 px) | Overwritten `orderedBy`, or a wrong "still open" count | Checked in the stand-in: the strip still lists all five after Record | No write from this page; any "still open" count says when it was read, or reads once after Record | Carried to round 2 |
 | Failed read looks like none | No signal in the cool room when the page reads on open | "Could not read staff requests", Try again | Hypothesis: an empty answer reads as "No staff requests" | Chef orders without them | Risk / Not evidenced | A failed or cached read is never "none"; a click test with the read failed | Carried to round 2 |
 
-<!-- ROUND 2 -->
+## Round 2: the design frame
+
+Written by a fresh UI and UX designer before anything was drawn (as given, lightly shortened to its points):
+
+1. **Must stay visible (390 px, busiest day):** the due cut-off band; the supplier and the search; at least one complete item row above the Review bar (today none: the first row starts at 522 px, and at 888 px after the strip); on each matched row, the asked amount in plain words, inside the row where it can be; a failed or offline read says so and never shows as "no requests".
+2. **Loudness budget:** nothing in this feature earns loud. A missed asked amount costs a short order, but the request rolls over, so nothing is lost for good. The cut-off band stays the loudest thing. The asked line is quiet ink, orange only on Use. The read-failed state is the one piece that must never be too quiet.
+3. **Devices:** phone, the row line only, never a strip above the rows; tablet, the same, the room shows more rows; section screen, not evidenced as a place chefs order (if used, the amount and Use read as row text); laptop, who and when beside the amount, nothing new opens.
+4. **Placements:** the asked amount and Use: inline on the row (said once, adds height) or in the row's Details (no height, a tap, hides the main fact). The strip: unmatched only inline; a fold with a count ("3 not linked · Show"; slimmest, Eggs easy to miss); or removed (cleanest, nothing says Eggs exists). After Record: nothing; one line "5 staff requests still open · Orders" (must say when it was read); or a sheet listing each request (a new pop-up, needs the head chef's OK, not recommended). Unit difference: words only, no Use; or a converting Use ("6 L → 3 bottles?"), not evidenced as safe.
+5. **Fiftieth use:** the same Milk request seen on every open until someone ticks it on Orders; two Milk lines giving two amounts on one row; a "still open" line that never reaches 0 because ticking lives elsewhere.
+
+Not evidenced: row heights after the change (now measured below), real fonts, contrast, real match rates, and whether the supplier page is a service page for rule 2 (the frame treated it as one).
+
+## Round 2: three designs
+
+All three keep round 1's cut: no bulk tick. All three put the asked amount on the matched row, in the spot the existing "Top up 7 kg · Use" chip uses (`.su-count`), and take away the small orange "Staff asked for this" so the fact is said once. **Use** is offered only for one request whose amount is in the item's order unit (the skeptic's unit rule); two requests or another unit show words only ("Asked 6 L twice · Ann 10:40 and 13:00 · bought by the bottle"). Use fills the box; nothing fills by itself.
+
+They differ in when the requests are read, where the requests that match nothing go, and what happens after Record.
+
+| | A: Words on the row | B: Read on open, said once | C: Check them at Review |
+| --- | --- | --- | --- |
+| Central idea | Today's flow, with the strip replaced by the row line | Nothing to tap to see requests; nothing above the rows | Compare asked and ordered side by side before Record, and tick only what is covered |
+| When requests are read | On the Staff requests chip (as today) | When the supplier opens, plus once after Record | When the supplier opens |
+| Asked for filter | Switches on after the chip (as today) | Offered with its count, not pressed | Offered with its count, not pressed |
+| Requests that match nothing | One line above the rows: "Not on this list: Cream 2 L, Gloves L 1 box, Eggs 2 trays, Cling wrap. They stay on the Order list." | A fold below the list: "4 staff requests are not on this list · Show" | Named at Review: "Not on this list, still on the Order list: ..." |
+| After Record | Nothing new ("Order recorded for Fri 4 Dec. Nothing was sent to the supplier.") | One quiet line in that message: "5 staff requests for these items are still open (read 14:02). Check the amounts and tick them on the Order list." | Review lists each matched request with a tick box: covered ones can be ticked; a part order, two requests or another unit cannot ("Ordering 1 pack, less than asked. Stays open on the Order list."). Record ticks only what was ticked, with Undo |
+| Writes to Orders lines | None | None | Yes, the chosen ones, through `W()` (a departure from choice C: the head chef's call) |
+
+Previews: drawn on the real Supplier order page in the stand-in (the page as it is today, changed in the browser by [preview/designs.cjs](preview/designs.cjs)), so the shell, rows and fonts are the app's. **Preview**, not Implemented app. Same fixture as round 1, Bo (head chef).
+
+| Design | 390 px list | 390 px rows | 768 px | 1280 px | 1920 x 1080 | Review / after Record |
+| --- | --- | --- | --- | --- | --- | --- |
+| A | [A-390-list](preview/A-390-list.png) | [A-390-rows](preview/A-390-rows.png) | [A-768-list](preview/A-768-list.png) | [A-1280-list](preview/A-1280-list.png) | [A-1920-list](preview/A-1920-list.png) | [A-1280-recorded](preview/A-1280-recorded.png), [A-390-recorded](preview/A-390-recorded.png) |
+| B | [B-390-list](preview/B-390-list.png) | [B-390-rows](preview/B-390-rows.png) | [B-768-list](preview/B-768-list.png) | [B-1280-list](preview/B-1280-list.png) | [B-1920-list](preview/B-1920-list.png) | [B-1280-recorded](preview/B-1280-recorded.png), [B-390-recorded](preview/B-390-recorded.png) |
+| C | [C-390-list](preview/C-390-list.png) | [C-390-rows](preview/C-390-rows.png) | [C-768-list](preview/C-768-list.png) | [C-1280-list](preview/C-1280-list.png) | [C-1920-list](preview/C-1920-list.png) | [C-390-review](preview/C-390-review.png), [C-1280-review](preview/C-1280-review.png), [C-1280-recorded](preview/C-1280-recorded.png) |
+
+### Measured (Preview) and counted
+
+Taps for the fixture's job: see what staff asked for, fill the four matched items, record, then close the five requests. Counted by walking the previews; C's ticks at Review and the "still open" line are drawn, not working code.
+
+| | Today | A | B | C |
+| --- | --- | --- | --- | --- |
+| Taps to see what staff asked for | 1 (chip) | 1 (chip) | 0 | 0 |
+| Fill the four amounts | type 4 boxes | 3 Use + type Milk | 3 Use + type Milk | 3 Use + type Milk |
+| Close the five requests after Record | 1 (Orders) + 5 ticks = 6 | 6 | 6 (the line links to Orders) | 2 ticks at Review, then 1 + 3 on Orders = 6 |
+| First item row at 390 px (opening screen) | 522 px on open; 888 px after the chip | 576 px after the chip | 522 px | 522 px |
+| Complete item rows above the Review bar | 390: 0; 768: 2; 1280: 1; 1920: 3 (0, 0, 0, 1 after the chip) | 390: 0; 768: 1; 1280: 1; 1920: 2 (Asked for on) | 390: 0; 768: 1; 1280: 1; 1920: 2 | as B |
+| A matched row's height | 390: 260 px; 768: 150; 1280/1920: 151 | 390: 277; 768: 211 to 214; 1280/1920: 193 | as A | as A |
+| Reads | 1 query on the chip | as today | 1 query per supplier open + 1 after Record | 1 query per supplier open |
+| Writes to Orders | 0 | 0 | 0 | 1 per chosen request |
+| No sideways scroll at 390, 768, 1280, 1920 | yes | yes | yes | yes |
+| Orders at 390 px: complete request lines | 5 | 5 (Orders unchanged) | 5 | 5 |
+
+A query costs about one read per open staff request (minimum 1). In this fixture C saves no taps: only two of five requests are fully covered, so the Orders trip is still needed.
+
+<!-- SCORES -->

@@ -1,0 +1,208 @@
+{
+  "A-390-list": {
+    "all": 4,
+    "complete": 0,
+    "firstTop": 576,
+    "limit": 708,
+    "heights": {
+      "t-stock": 277,
+      "t-milk": 283,
+      "t-bun": 277,
+      "t-lemon": 277
+    }
+  },
+  "A-390-overflow-ok": true,
+  "A-768-list": {
+    "all": 4,
+    "complete": 1,
+    "firstTop": 688,
+    "limit": 956,
+    "heights": {
+      "t-stock": 211,
+      "t-milk": 199,
+      "t-bun": 214,
+      "t-lemon": 214
+    }
+  },
+  "A-768-overflow-ok": true,
+  "A-1280-list": {
+    "all": 4,
+    "complete": 1,
+    "firstTop": 573,
+    "limit": 832,
+    "heights": {
+      "t-stock": 193,
+      "t-milk": 178,
+      "t-bun": 193,
+      "t-lemon": 193
+    }
+  },
+  "A-1280-overflow-ok": true,
+  "A-1920-list": {
+    "all": 4,
+    "complete": 2,
+    "firstTop": 573,
+    "limit": 1012,
+    "heights": {
+      "t-stock": 193,
+      "t-milk": 178,
+      "t-bun": 193,
+      "t-lemon": 193
+    }
+  },
+  "A-1920-overflow-ok": true,
+  "B-390-list": {
+    "all": 10,
+    "complete": 0,
+    "firstTop": 522,
+    "limit": 708,
+    "heights": {
+      "t-stock": 277,
+      "t-zero": 235,
+      "t-unset": 249,
+      "t-case": 235,
+      "t-milk": 283,
+      "t-bun": 277,
+      "t-lemon": 277,
+      "t-egg": 235,
+      "t-flour": 235,
+      "t-oil": 183
+    }
+  },
+  "B-390-overflow-ok": true,
+  "B-768-list": {
+    "all": 10,
+    "complete": 1,
+    "firstTop": 634,
+    "limit": 956,
+    "heights": {
+      "t-stock": 211,
+      "t-zero": 150,
+      "t-unset": 150,
+      "t-case": 150,
+      "t-milk": 199,
+      "t-bun": 214,
+      "t-lemon": 214,
+      "t-egg": 150,
+      "t-flour": 150,
+      "t-oil": 150
+    }
+  },
+  "B-768-overflow-ok": true,
+  "B-1280-list": {
+    "all": 10,
+    "complete": 1,
+    "firstTop": 543,
+    "limit": 832,
+    "heights": {
+      "t-stock": 193,
+      "t-zero": 151,
+      "t-unset": 151,
+      "t-case": 151,
+      "t-milk": 178,
+      "t-bun": 193,
+      "t-lemon": 193,
+      "t-egg": 151,
+      "t-flour": 151,
+      "t-oil": 151
+    }
+  },
+  "B-1280-overflow-ok": true,
+  "B-1920-list": {
+    "all": 10,
+    "complete": 2,
+    "firstTop": 543,
+    "limit": 1012,
+    "heights": {
+      "t-stock": 193,
+      "t-zero": 151,
+      "t-unset": 151,
+      "t-case": 151,
+      "t-milk": 178,
+      "t-bun": 193,
+      "t-lemon": 193,
+      "t-egg": 151,
+      "t-flour": 151,
+      "t-oil": 151
+    }
+  },
+  "B-1920-overflow-ok": true,
+  "C-390-list": {
+    "all": 10,
+    "complete": 0,
+    "firstTop": 522,
+    "limit": 708,
+    "heights": {
+      "t-stock": 277,
+      "t-zero": 235,
+      "t-unset": 249,
+      "t-case": 235,
+      "t-milk": 283,
+      "t-bun": 277,
+      "t-lemon": 277,
+      "t-egg": 235,
+      "t-flour": 235,
+      "t-oil": 183
+    }
+  },
+  "C-390-overflow-ok": true,
+  "C-390-review-record-top": 1280,
+  "C-768-list": {
+    "all": 10,
+    "complete": 1,
+    "firstTop": 634,
+    "limit": 956,
+    "heights": {
+      "t-stock": 211,
+      "t-zero": 150,
+      "t-unset": 150,
+      "t-case": 150,
+      "t-milk": 199,
+      "t-bun": 214,
+      "t-lemon": 214,
+      "t-egg": 150,
+      "t-flour": 150,
+      "t-oil": 150
+    }
+  },
+  "C-768-overflow-ok": true,
+  "C-1280-list": {
+    "all": 10,
+    "complete": 1,
+    "firstTop": 543,
+    "limit": 832,
+    "heights": {
+      "t-stock": 193,
+      "t-zero": 151,
+      "t-unset": 151,
+      "t-case": 151,
+      "t-milk": 178,
+      "t-bun": 193,
+      "t-lemon": 193,
+      "t-egg": 151,
+      "t-flour": 151,
+      "t-oil": 151
+    }
+  },
+  "C-1280-overflow-ok": true,
+  "C-1280-review-record-top": 1188,
+  "C-1920-list": {
+    "all": 10,
+    "complete": 2,
+    "firstTop": 543,
+    "limit": 1012,
+    "heights": {
+      "t-stock": 193,
+      "t-zero": 151,
+      "t-unset": 151,
+      "t-case": 151,
+      "t-milk": 178,
+      "t-bun": 193,
+      "t-lemon": 193,
+      "t-egg": 151,
+      "t-flour": 151,
+      "t-oil": 151
+    }
+  },
+  "C-1920-overflow-ok": true
+}
