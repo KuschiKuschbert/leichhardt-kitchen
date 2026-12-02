@@ -10,7 +10,7 @@
   var AREAS = ['Coldroom', 'Freezer', 'Dry store', 'Oven', 'Fryers', 'Behind equipment', 'Pass', 'Shelves'];
   var closeView = null, rangeRead = null, writeRevision = 0;
   var M = blank(), dayRows = false, generation = 0, recorder = '', context = '', picker = null, popup = null, savedTimer = null, boundaryTimer = null;
-  function blank() { return { root: null, view: 'today', today: T.day(), week: monday(T.day()), selected: T.day(), tasks: [], done: [], state: 'idle', error: '', readAt: 0, readAgain: false, cache: Object.create(null), range: '', pending: Object.create(null), tickErrors: Object.create(null), editor: false, draft: null, original: '', editId: '', saveBusy: false, saveState: '', saveError: '', savedText: '', archiveBusy: '', suspended: false, expanded: Object.create(null), workDrafts: Object.create(null), flowErrors: Object.create(null), flowSaved: Object.create(null), refusals: Object.create(null), importBusy: false, importError: '', importText: '', temperatureOpen: false, lead: null, leadStale: false, workGroup: '', workPage: 0, workQuery: '', workFilter: 'all', repeatPage: 0, repeatQuery: '', repeatGroup: 'all', plan: { state: 'idle', w: {}, k: {}, d: null, error: '' }, weights: false, wDraft: {}, kDraft: {}, wBusy: false, wError: '', wSaved: 0, wFilter: 'all', daysOpen: false, dDraft: null, dBusy: false, dError: '', dSaved: 0, staff: { state: 'idle' }, sug: null, sugNote: '', newW: 0, newK: '', addLoad: '' }; }
+  function blank() { return { root: null, view: 'today', today: T.day(), week: monday(T.day()), selected: T.day(), tasks: [], done: [], state: 'idle', error: '', readAt: 0, readAgain: false, cache: Object.create(null), range: '', pending: Object.create(null), tickErrors: Object.create(null), editor: false, draft: null, original: '', editId: '', saveBusy: false, saveState: '', saveError: '', savedText: '', archiveBusy: '', suspended: false, expanded: Object.create(null), workDrafts: Object.create(null), flowErrors: Object.create(null), flowSaved: Object.create(null), refusals: Object.create(null), importBusy: false, importError: '', importText: '', temperatureOpen: false, lead: null, leadStale: false, workGroup: '', workPage: 0, workQuery: '', workFilter: 'all', repeatPage: 0, repeatQuery: '', repeatGroup: 'all', plan: { state: 'idle', w: {}, k: {}, d: null, error: '' }, weights: false, wDraft: {}, kDraft: {}, wBusy: false, wError: '', wSaved: 0, wFilter: 'all', daysOpen: false, dDraft: null, dBusy: false, dError: '', dSaved: 0, staff: { state: 'idle' }, sug: null, sugNote: '', newW: 0, newK: '', addLoad: '', back: null }; }
   function shift(day, n) { return T.day(T.at(day) + n * 86400000 + 43200000); }
   function monday(day) { return shift(day, -((T.dow(T.at(day)) + 6) % 7)); }
   function dates() { return DAYS.map(function (_, i) { return shift(M.week, i); }); }
@@ -186,7 +186,17 @@
         var adding = waiting && waiting.control === 'add' && waiting.kind === kind;
         return '<button type="button" class="btn" data-cln="flow-add" data-id="' + esc(task.id) + '" data-day="' + esc(day) + '" data-kind="' + kind + '"' +
           (canAdd ? '' : ' disabled') + (adding ? flowWaiting('Add ' + kind + ' clean', 'Adding ' + kind + ' clean...') : '>Add ' + kind + ' clean') + '</button>';
-      }).join('') + '</div>' : '') + '</div>';
+      }).join('') + '</div>' : '') + changeLink(task, day) + '</div>';
+  }
+  /* Change this job (head chef, 2 Dec 2026, Chef first: docs/cleaning-change-options/brief.md). A head chef or sous chef
+     changes a job from the page where they see it: the link opens the existing editor in Repeat tasks on the job's
+     current version, and Back to Today brings them back to this job. No read: the loaded tasks. Changes start tomorrow,
+     as every cleaning edit does, so a job already changed today says so and opens the version that starts tomorrow. */
+  function currentOf(task) { return M.tasks.filter(function (t) { return t.root === task.root && t.until === OPEN; })[0] || null; }
+  function changedFromTomorrow(task) { var cur = currentOf(task); return !!(cur && cur.id !== task.id && cur.from > T.at(T.day())); }
+  function changeLink(task, day) {
+    if (!C.chef() || M.view === 'setup' || !currentOf(task)) return '';
+    return '<p class="cln-change">' + (changedFromTomorrow(task) ? '<span class="hint">Already changed. The new version starts tomorrow.</span> ' : '') + '<button type="button" class="p-link" data-cln="change-job" data-id="' + esc(task.id) + '" data-day="' + esc(day) + '">Change this job</button></p>';
   }
   /* A tick the server has just confirmed gets a short green wash on its row (1 Dec 2026): the box already shows the tick
      with Not sent while it waits, so the wash is the moment it became saved. A redraw within the 1.2 s carries on from
@@ -212,7 +222,7 @@
   }
   function packChecks(task) { return '<span class="cln-checks-line">' + esc(task.plan.checks.join(' · ')) + '</span>'; }
   function planRow(task, day, under) {
-    var trim = dayRows && !!under && !C.chef(), key = occurrence(task, day), open = !!M.expanded[key], summary = flowSummary(task, day), completed = summary.done && flowList(task, day)[0].record, refusedRow = refusedHere(task, day), stateText = refusedRow ? 'Refused, try again' : completed ? completionText(completed) : flowState(task, day), how = rhythm(task), at = trim && String(task.area || '').toLowerCase() === String(task.text || '').toLowerCase() ? '' : place(task, under), meta = (how ? how + ' · ' : '') + [at, C.chef() && !task.shared ? owner(task, day) : '', task.plan.responsibility.toLowerCase() === task.area.toLowerCase() || trim && task.plan.responsibility.toLowerCase() === String(under).toLowerCase() ? '' : task.plan.responsibility].filter(Boolean).map(function (part) { return part + ' · '; }).join('') + (trim && stateText === 'To do' ? '' : stateText), slot = task.plan.timing === 'close' ? 'close' : 'daily', pack = packTap(task, day, slot), quick = (!task.plan.checks.length || pack) && !task.plan.verification && !summary.events, quickRecord = quick && flowRecord(task, day, slot), quickUndo = quickRecord && quickRecord.done && C.canUndo(quickRecord);
+    var trim = dayRows && !!under && !C.chef(), key = occurrence(task, day), open = !!M.expanded[key], summary = flowSummary(task, day), completed = summary.done && flowList(task, day)[0].record, refusedRow = refusedHere(task, day), stateText = refusedRow ? 'Refused, try again' : completed ? completionText(completed) : flowState(task, day), how = rhythm(task), at = trim && String(task.area || '').toLowerCase() === String(task.text || '').toLowerCase() ? '' : place(task, under), meta = (how ? how + ' · ' : '') + [at, C.chef() && !task.shared ? owner(task, day) : '', task.plan.responsibility.toLowerCase() === task.area.toLowerCase() || trim && task.plan.responsibility.toLowerCase() === String(under).toLowerCase() ? '' : task.plan.responsibility].filter(Boolean).map(function (part) { return part + ' · '; }).join('') + (trim && stateText === 'To do' ? '' : stateText) + (C.chef() && changedFromTomorrow(task) ? ' · Changed from tomorrow' : ''), slot = task.plan.timing === 'close' ? 'close' : 'daily', pack = packTap(task, day, slot), quick = (!task.plan.checks.length || pack) && !task.plan.verification && !summary.events, quickRecord = quick && flowRecord(task, day, slot), quickUndo = quickRecord && quickRecord.done && C.canUndo(quickRecord);
     if (trim) meta = meta.replace(/ · $/, '');
     var quickPending = quick && M.pending[key] && M.pending[key].control === 'quick';
     return '<li class="nb-row cln-row cln-plan-row' + (refusedRow ? ' is-refused' : '') + (summary.done ? ' is-done' : '') + (M.pending[key] ? ' is-pending' : '') + savedCls(key) + '" data-id="' + esc(task.id) + '" data-cln-row="' + esc(key) + '">' +
@@ -1292,6 +1302,12 @@
     var key = value.day + '_' + value.task, model = M; if (M.pending[key]) return; M.pending[key] = { undo: true }; delete M.tickErrors[key]; draw();
     C.undo(value).then(function (next) { if (M !== model) return; delete M.pending[key]; putDone(next); draw(); if (C.allowed()) P.toast('Undone: ' + text); jobSaved(); }, function (error) { if (M !== model) return; delete M.pending[key]; M.tickErrors[key] = error && error.message || 'Could not undo this tick. Refresh to check the list.'; M.refusals[key] = true; draw(); });
   }
+  /* Back to Today after Change this job: the same group and page, the job's details open, and the job in view. The row
+     may now be the version that starts tomorrow only from tomorrow, so it is found by its date and root, not its id. */
+  function backToJob(back) {
+    var target = M.root && (M.root.querySelector('#cln-detail-' + back.key) || Array.prototype.filter.call(M.root.querySelectorAll('[data-cln-row]'), function (el) { return el.getAttribute('data-cln-row') === back.key; })[0]);
+    if (target) { target.setAttribute('tabindex', '-1'); target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'nearest' }); }
+  }
   function startEditor(task) {
     if (!C.chef() || M.saveBusy || M.archiveBusy) return;
     if (dirtyDraft()) { M.saveError = 'Save or undo your unsaved changes before choosing another task.'; draw(); return; }
@@ -1390,6 +1406,7 @@
     else if (M.weights && daysDirty() && ['weights-back', 'today', 'week', 'setup', 'hide-setup'].indexOf(action) >= 0) { M.dError = 'Save the days, or Undo, before leaving.'; patchDays(); var sd = M.root.querySelector('[data-cln="days-save"]'); if (sd) sd.focus(); }
     else if (action === 'tick' && task) tick(task, button.getAttribute('data-day'));
     else if (action === 'who-ask' && C.shared()) { M.askWho = askWho() ? '' : C.identity(); draw(); var whoButton = M.root.querySelector('[data-cln="who-ask"]'); if (whoButton) whoButton.focus({ preventScroll: true }); }
+    else if (action === 'change-job' && C.chef() && task) { var changeTo = currentOf(task); if (!changeTo || dirtyDraft() || M.saveBusy || M.archiveBusy) { if (dirtyDraft()) { M.view = 'setup'; M.editor = true; M.saveError = 'Save or undo your unsaved changes first.'; draw(); } return; } M.back = { view: M.view, day: button.getAttribute('data-day'), key: occurrence(task, button.getAttribute('data-day')), group: M.workGroup, page: M.workPage, query: M.workQuery, filter: M.workFilter, selected: M.selected, week: M.week }; M.repeatQuery = ''; M.repeatGroup = 'all'; startEditor(changeTo); }
     else if (action === 'details' && hasPlan(task)) { var detailDay = button.getAttribute('data-day'), detailKey = occurrence(task, detailDay); M.expanded[detailKey] = !M.expanded[detailKey]; draw(); }
     else if (action === 'week-details' && hasPlan(task) && C.chef()) { M.selected = button.getAttribute('data-day'); M.expanded[occurrence(task, M.selected)] = true; draw(); var detail = M.root.querySelector('#cln-detail-' + occurrence(task, M.selected)); if (detail) { detail.setAttribute('tabindex', '-1'); detail.focus({ preventScroll: true }); } }
     else if (action === 'group' && C.chef()) { var group = button.getAttribute('data-group'); M.workGroup = M.workGroup === group ? '' : group; M.workPage = 0; draw(); }
@@ -1450,11 +1467,11 @@
       var meta = button.closest('.cln-weigh-row').querySelector('.cln-weigh-meta'); if (meta) meta.textContent = rhythm(task);
       patchWeigh();
     }
-    else if (action === 'today' || action === 'week') { M.view = action === 'week' && C.chef() ? 'week' : 'today'; draw(); load(); }
+    else if (action === 'today' || action === 'week') { M.back = null; M.view = action === 'week' && C.chef() ? 'week' : 'today'; draw(); load(); }
     else if (C.chef() && (action === 'previous' || action === 'next' || action === 'this-week')) { M.week = action === 'this-week' ? monday(T.day()) : shift(M.week, action === 'previous' ? -7 : 7); M.selected = M.week <= T.day() && T.day() <= shift(M.week, 6) ? T.day() : M.week; draw(); load(); }
     else if (action === 'day' && C.chef()) { M.selected = button.getAttribute('data-day'); M.workPage = 0; draw(); }
-    else if (action === 'setup' && C.chef()) { M.editor = true; M.view = 'setup'; M.weights = false; draw(); if (M.state === 'idle') load(); else loadPlan(); var heading = M.root.querySelector('#cln-plan-title'); if (heading) heading.focus(); }
-    else if (action === 'hide-setup' && C.chef()) { if (dirtyDraft() || M.saveBusy) { M.saveError = 'Save or undo your unsaved changes before closing.'; draw(); } else { M.editor = false; M.view = 'today'; draw(); load(); } }
+    else if (action === 'setup' && C.chef()) { M.back = null; M.editor = true; M.view = 'setup'; M.weights = false; draw(); if (M.state === 'idle') load(); else loadPlan(); var heading = M.root.querySelector('#cln-plan-title'); if (heading) heading.focus(); }
+    else if (action === 'hide-setup' && C.chef()) { if (dirtyDraft() || M.saveBusy) { M.saveError = 'Save or undo your unsaved changes before closing.'; draw(); } else { var back = M.back; M.back = null; M.editor = false; M.view = back && back.view === 'week' ? 'week' : 'today'; if (back) { M.workGroup = back.group; M.workPage = back.page; M.workQuery = back.query; M.workFilter = back.filter; M.selected = back.selected; M.week = back.week; M.expanded[back.key] = true; } draw(); load(); if (back) backToJob(back); } }
     else if (action === 'add') startEditor(null);
     else if (action === 'edit' && task) startEditor(task);
     else if (action === 'archive' && task) archive(task);
