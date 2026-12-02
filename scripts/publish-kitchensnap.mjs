@@ -5,7 +5,7 @@ import venues from './venues.cjs';
 
 const venue = venues.venueById(process.env.VENUE);
 venues.guard(venue, process.env.FIREBASE_SA, process.env.VENUE_PROJECT);
-const { file, version } = unpackKitchenSnap(process.env.KITCHENSNAP_WINDOWS_GZIP);
+const { file, version } = unpackKitchenSnap(process.env.KITCHENSNAP_WINDOWS_GZIP, process.env.KITCHENSNAP_WINDOWS_GZIP_2);
 const app = initializeApp({ credential: cert(JSON.parse(process.env.FIREBASE_SA)), projectId: venue.firebase.projectId });
 try {
   const ref = getFirestore(app).doc('adminDownloads/kitchenSnap');
