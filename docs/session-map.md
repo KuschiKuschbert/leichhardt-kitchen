@@ -4,6 +4,12 @@ Dated entries come first. At the start of a month, move the month before last in
 
 
 
+## Book file changed clears itself after a fold, 3 December 2026
+
+A recipe folded into `js/data.js` was still marked Book file changed on the recipe list, so the head chef had to tap Go back to the book file's copy on each one. Now the list marks a recipe only when the head chef's copy still differs from the newer file (`LK_RX.sameAsFile()` in `js/overlay.js`, the fold's own rule for book drawings).
+
+Files: `js/overlay.js`, `js/manage.js`, `docs/prep-book.md`, `docs/session-map.md`. Tests: `tests/fold-flag.test.js` (new, 12 checks, a real fold included), `tests/manage.test.js` (Needs a look counts only the recipe that differs).
+
 ## Admin charts and rooms study, 3 December 2026
 
 The head chef found Insights' "Lines each day" bar graph unclear and asked for a regroup of the admin rooms and Settings. Chart options A, B and C (B, take it away, recommended) and round 1 of the service council on the rooms (Build smaller, 5 of 5): [brief](admin-charts-rooms-options/brief.md). Nothing in the app changed.
