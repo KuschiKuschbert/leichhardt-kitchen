@@ -1019,6 +1019,15 @@ service cloud.firestore {
       allow read: if isAdmin();
       allow create, update: if isAdmin() && id == 'main' && watchValue(nd());
     }
+    match /kitchens/KITCHEN_PIN/closeLooks/{id} {
+      // Chef looked (2 Dec 2026, docs/close-look-options/brief.md): the admin's look at one Pack down station's close,
+      // one record per night and station (<day>_<station>): All good, or To fix with the job and a note. Admin only.
+      allow read: if isAdmin();
+      allow create, update: if isAdmin() && ndk().hasOnly(['day', 'g', 'st', 'job', 'note', 'who', 'at', 'by'])
+        && txt(nd().day, 10) && nd().day.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') && id == nd().day + '_' + nd().g
+        && nd().g in ['hot', 'grill', 'pans', 'fry'] && nd().st in ['good', 'fix']
+        && txt(nd().job, 120) && txt(nd().note, 300) && txt(nd().who, 60) && nd().at is number;
+    }
     match /kitchens/KITCHEN_PIN/references/{id} {
       function referenceValue(d) {
         return d.keys().hasOnly(['alias', 'label', 'recipeId', 'supplierId', 'itemId', 'guideId', 'v', 'at', 'by'])

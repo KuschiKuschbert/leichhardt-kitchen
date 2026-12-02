@@ -143,6 +143,19 @@ async function check(b, hash, o, name, see, then) {
     ok(await p.evaluate(() => !!document.querySelector('.rec-who-list') && /On Zz/.test(document.querySelector('.rec-who-list').textContent) && /Doer Zz/.test(document.querySelector('.rec-clean').textContent)), 'admin records, cleaning by section: who was on and who did the job are on the page as typed');
   });
   await check(b, '#/admin', { admin: true, adminPage: '', who: '', extra: cr }, 'admin inbox, missed cleaning', 'Job', async p => { await L.waitFor(p, () => !!document.querySelector('.dsh-need-miss'), null, 8000).catch(() => {}); });
+  // Chef looked (2 Dec 2026): last night's close by station from the nightly run (job names, who), and a saved look
+  // (its job, note and who) on the Records night, with the fold and the To fix picker open
+  const pkS = (g, q) => ({ g, due: 2, done: 1, miss: ['Miss ' + P], unable: [{ t: 'Unable ' + P, n: 'Why ' + P }], wait: ['Wait ' + P], w: ['Ticker ' + P], from: '21:00' + P, to: '21:30', se: 1, sew: ['Else ' + P], re: [{ t: 'Redo ' + P, d: 1, at: ['21:10' + P] }], j: ['Job ' + P, 'Other ' + P], q });
+  const ck = Object.assign({}, cr, { [fsKey(['analysis', 'dashboard'])]: { v: 1, generation: 'g1', at: L.NOW - 3600000, from: y1, to: y1, cleanFrom: y1, needs: { links: 0 },
+    days: [{ day: y1, p: { n: 1, w: 1, t: 1, r: 0 }, w: {}, x: {}, fs: { v: 1, del: [], c: cc, cool: { k: 'none' }, pk: { v: 1, s: [pkS('hot', 0), pkS('grill', 0), pkS('pans" data-pwn="1', 1)] } } }] },
+    [fsKey(['closeLooks', y1 + '_hot'])]: { day: y1, g: 'hot', st: 'fix', job: 'Fixjob ' + P, note: 'Note ' + P, who: 'Looker ' + P, at: L.NOW - 600000, by: 'kit' } });
+  await check(b, '#/admin', { admin: true, who: '', extra: ck }, 'admin records, Chef looked', 'Job', async p => {
+    await L.adminTab(p, 'records'); await L.waitFor(p, () => !!document.querySelector('.rec-dayrow'), null, 5000).catch(() => {});
+    await p.evaluate(d => document.querySelector('.rec-dayrow[data-d="' + d + '"]').click(), y1); await L.waitFor(p, () => !!document.querySelector('[data-p="clk-fix"]'), null, 5000).catch(() => {});
+    await p.evaluate(() => { const f = document.querySelector('.clk .rec-who'); if (f) f.click(); }); await L.settle(p, 300);
+    await p.evaluate(() => { const f = document.querySelector('[data-p="clk-fix"]'); if (f) f.click(); }); await L.settle(p, 300);
+    ok(await p.evaluate(() => { const t = document.querySelector('.clk').textContent; return /Fixjob Zz/.test(t) && /Note Zz/.test(t) && /Looker Zz/.test(t) && /Ticker Zz/.test(t) && /Redo Zz/.test(t) && !!document.querySelector('#clk-job'); }), 'admin records, Chef looked: the look and the night\'s facts are on the page as typed');
+  });
   // Filled for you (13 Nov 2026): the line under the boxes names the section from the nightly summary
   await check(b, '#/waste', { who: 'bo', touch: true }, 'wastage filled line', null, async p => {
     await L.wLog(p); await p.fill('#w-text', 'Often ' + P); await p.evaluate(() => { const el = document.querySelector('#w-text'); el.dispatchEvent(new Event('change', { bubbles: true })); el.blur(); });
