@@ -8,7 +8,7 @@
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import assert from 'node:assert/strict';
-import { readSeason, countSeason, writeSeason, summary, SEASON, ATTR_FROM, UNTIL_MS } from './season-recap.mjs';
+import { readSeason, countSeason, writeSeason, summary, seasonLine, SEASON, ATTR_FROM, UNTIL_MS } from './season-recap.mjs';
 if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error('Run on the Firestore emulator only.');
 const app = initializeApp({ projectId: 'demo-test' }, 'season-recap-check');
 const db = getFirestore(app), K = db.collection('kitchens').doc('535353'), put = (p, v) => db.doc(K.path + '/' + p).set(v);
@@ -51,6 +51,12 @@ assert.equal(r.people.chef.mine, null, 'the signed-in chef gets no credit for th
 // new to you: rub was known in October, so only mash, slaw, jus and onion count (onion was the chef's in October, not the cook's)
 assert.deepEqual(r.people.cook.firsts, { n: 4, names: ['Pickled onion', 'mash', 'slaw', 'jus'] });
 assert.deepEqual(r.people.cook.sections, { names: ['Larder', 'Grill'], fresh: ['Larder'] }, 'Grill was the cook\'s in October');
+// the line signed Chef, from the cook's own panels only (two facts at most), and a plain thank you when every panel is thin
+assert.equal(r.people.cook.note, 'Cook Y, you made the pickled onion 6 times and learnt 4 new recipes this season. Thanks for all your work.');
+assert.equal(r.people.newb.note, 'New Z, thanks for everything you put into this season.');
+assert.equal(seasonLine('Sam', { mine: null, firsts: null, sections: { names: ['Grill', 'Larder'], fresh: ['Grill', 'Larder'] } }), 'Sam, you worked Grill and Larder for the first time this season. Thanks for all your work.');
+assert.equal(seasonLine('', { mine: null, firsts: null, sections: null }), 'Thanks for everything you put into this season.');
+for (const x of Object.values(r.people)) assert.ok(!/\u2014/.test(x.note), 'no em dash');
 // thin panels are hidden
 assert.equal(r.people.newb.mine, null); assert.equal(r.people.newb.firsts, null); assert.equal(r.people.newb.sections, null);
 assert.equal(r.people.chef.sections, null);
@@ -66,13 +72,13 @@ const k = (await K.collection('recap').doc(SEASON + '_kitchen').get()).data();
 assert.equal(k.until.toMillis(), UNTIL_MS); assert.equal(k.fn.name, 'Smith 60th'); assert.equal(k.fn.contact, undefined);
 const cook1 = (await K.collection('recap').doc(SEASON + '_cook').get()).data();
 assert.deepEqual(cook1.mine, { name: 'Pickled onion', n: 6 });
-// the head chef types a line on the Seasons page; the cook opens their story
-await K.collection('recap').doc(SEASON + '_cook').update({ note: 'Typed by the head chef', noteAt: 2, seenAt: 3 });
-// a second run writes the same panels and keeps the line and the seen stamp
+// the cook opens their story
+await K.collection('recap').doc(SEASON + '_cook').update({ seenAt: 3 });
+// a second run writes the same panels and line, and keeps the seen stamp
 await writeSeason(K, countSeason(await readSeason(K)), Timestamp);
 const cook2 = (await K.collection('recap').doc(SEASON + '_cook').get()).data();
-assert.deepEqual({ ...cook2, at: 0, note: 0, noteAt: 0, seenAt: 0 }, { ...cook1, at: 0, note: 0, noteAt: 0, seenAt: 0 });
-assert.equal(cook2.note, 'Typed by the head chef', 'a re-run keeps the head chef\'s line');
+assert.deepEqual({ ...cook2, at: 0, seenAt: 0 }, { ...cook1, at: 0, seenAt: 0 });
+assert.equal(cook2.note, cook1.note);
 assert.equal(cook2.seenAt, 3, 'a re-run keeps the cook\'s seen stamp');
 console.log('Season recap check: passed.');
 process.exit(0);
