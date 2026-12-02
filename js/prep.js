@@ -4965,7 +4965,7 @@
         document.body.appendChild(a); a.click(); document.body.removeChild(a);
         setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
         var nn = out.notes.length + (out.directnotes || []).length, mn = out.minutes.length, dn = Object.keys(out.days).length;
-        S.exporting = ''; toast('Backup saved: ' + n + (n === 1 ? ' line' : ' lines') + ' from ' + dn + (dn === 1 ? ' day, ' : ' days, ') + nn + (nn === 1 ? ' shift ping' : ' shift pings') + ' and minutes from ' + mn + (mn === 1 ? ' meeting.' : ' meetings.') + (left.length ? ' Left out, the rules do not allow it yet: ' + left.join(', ') + '.' : ''), null, left.length ? 10000 : undefined);
+        S.exporting = ''; toast('Backup saved: ' + n + (n === 1 ? ' line' : ' lines') + ' from ' + dn + (dn === 1 ? ' day, ' : ' days, ') + nn + (nn === 1 ? ' shift ping' : ' shift pings') + ' and minutes from ' + mn + (mn === 1 ? ' meeting.' : ' meetings.') + (left.length ? ' Left out, not open to this sign-in yet: ' + left.join(', ') + '.' : ''), null, left.length ? 10000 : undefined);
       }).catch(function () { S.exporting = ''; toast('Could not read everything' + (part ? ' (stopped at ' + part + ')' : '') + '. Check the connection and try again.', { label: 'OK', fn: function () {} }, 0, 'bad'); });
   }
   /* Owner only: copy everything under the current kitchen PIN to a new one, then switch this device over.
@@ -5169,7 +5169,7 @@
         if (e && e.code === 'expiry-copy') { S.moveMsg = errMsg('Not moved. Expiry batches need a reviewed recovery with their Prep and Wastage records. Keep using the current PIN.'); draw(); return; }
         if (e && e.code === 'cleaning-copy') { S.moveMsg = errMsg('Not moved. Cleaning history needs a reviewed copy procedure before changing the kitchen PIN. Nothing was written and the current PIN keeps working.'); draw(); return; }
         if (e && e.code === 'too-big') { var c = { at: now(), n: n, reads: reads, why: e.why }; lsSet('lk.move.big', JSON.stringify(c)); S.moveMsg = errMsg(moveBigText(c)); draw(); return; }
-        S.moveMsg = errMsg(e && e.code === 'permission-denied' ? 'The rules do not allow the new PIN yet. Nothing was changed on the old PIN.' : 'Stopped part way. Nothing was changed on the old PIN, so it is safe to try again.'); draw();
+        S.moveMsg = errMsg(e && e.code === 'permission-denied' ? 'The new PIN is not set up yet. Ask the owner. Nothing was changed on the old PIN.' : 'Stopped part way. Nothing was changed on the old PIN, so it is safe to try again.'); draw();
       });
   }
   function hideLearned(id, hidden) {
@@ -5456,7 +5456,7 @@
     var gone = S.draft.people.filter(function (p) { return p.gone && p.id && was[p.id]; });
     var goneMsg = gone.length ? 'Deleted: ' + gone.map(function (p) { return p.name || 'no name'; }).join(', ') + '. ' : '';
     saveConfig(mergeDraft(), null, gone.map(function (p) { return p.id; })).then(function () { S.busy = false; S.pOpen = ''; startDraft(); svDone('a', !!S.draft, function () { S.saveMsg = 'Saved. ' + goneMsg + 'Everyone sees the changes now.'; }); draw(); },
-      function (e) { S.busy = false; S.saveMsg = errMsg(e && e.code === 'permission-denied' ? 'Not allowed to change these settings.' : 'Could not save. Check the connection.'); svFail('a', !!S.draft, function () { S.saveMsg = ''; }); draw(); });
+      function (e) { S.busy = false; S.saveMsg = errMsg(e && e.code === 'permission-denied' ? 'Not saved. Only the head chef can change these settings.' : 'Could not save. Check the connection.'); svFail('a', !!S.draft, function () { S.saveMsg = ''; }); draw(); });
   }
   function resetPin(id) {
     if (!id || id === platformLocked() || !arm('pin:' + id)) return;
@@ -8821,7 +8821,7 @@
       '<section class="set-block"><span class="label">Backup</span><span class="hint">Saves everything the prep book holds as one file on this device. The server also backs the book up every night at 03:30.</span><div class="btn-row"><button type="button" class="btn" data-p="export"' + (S.exporting ? ' disabled' : '') + '>' + (S.exporting ? esc(S.exporting) : 'Download a backup') + '</button></div>' +
         '<details class="a-how"><summary>What a backup holds</summary><p class="hint">People, prep lines, orders, wastage, delivery temperatures and transfers between venues from the last 400 days, shift pings and who has seen them, meeting minutes with earlier versions and sign-offs, function bookings with their contacts and earlier versions, the chef to-do list, what the prep and order lists have learned, tallies and the guides\' words. The current Operandio timer and its start times are included. Expiry batches include their labels, stock checks and links to Prep and Wastage. People\'s PIN fingerprints and the guides\' page pictures are left out (keep the original files).</p></details></section>' +
       '<section class="set-block"><span class="label">Kitchen PIN</span><span class="hint">The kitchen PIN is the lock on the whole book, so keep it to staff only. Writing needs a person\'s own PIN as well.</span>' +
-      '<p class="hint a-step"><strong>Step 1.</strong> Ask for the new PIN to be added to the security rules. <strong>Step 2.</strong> Type it twice below and copy everything to it. The old PIN keeps working until its rules are removed.</p>' +
+      '<p class="hint a-step"><strong>Step 1.</strong> Ask the owner to set up the new PIN. <strong>Step 2.</strong> Type it twice below and copy everything to it. The old PIN keeps working until the owner switches it off.</p>' +
       '<div class="field"><label class="label" for="a-newpin">New 4 digit kitchen PIN</label><input id="a-newpin" class="search" inputmode="numeric" maxlength="4" autocomplete="off" data-k="a-newpin" placeholder="4 digits" value="' + esc(S.newPin) + '"></div>' +
       '<div class="field"><label class="label" for="a-newpin2">Type it again</label><input id="a-newpin2" class="search" inputmode="numeric" maxlength="4" autocomplete="off" data-k="a-newpin2" placeholder="4 digits" value="' + esc(S.newPin2 || '') + '"></div>' +
       '<div class="btn-row"><button type="button" class="btn' + armCls('move-pin') + '" data-p="move-pin"' + (S.moving ? ' disabled' : '') + '>' + (armed('move-pin') ? 'Tap again to copy everything' : 'Copy everything to the new PIN') + '</button></div>' + msgHTML(S.moveMsg) +

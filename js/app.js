@@ -2144,7 +2144,7 @@
         stRow('ticks', 'Ticked recipe steps', nTicks ? plural(nTicks, 'step', 'steps') + ' ticked' : 'None ticked', '<p class="hint">' + esc(plural(nTicks, 'step is', 'steps are')) + ' ticked. Ticks clear when you close the page.</p>' +
         '<div class="btn-row"><button type="button" class="btn" data-act="clearticks" data-k="clearticks">Clear all ticks</button></div>', { aria: 'Ticked steps' }) : '') +
       // moved from the admin Tools tab (3 Nov 2026): the verified admin only, with the same second tap
-      (m.tab ? stRow('kpin', 'Kitchen PIN on this device', 'Saved', '<p class="hint">Forgets the kitchen PIN on this device only and asks for one again. Staff phones pick up a new PIN by themselves once the old rules are removed.</p>' +
+      (m.tab ? stRow('kpin', 'Kitchen PIN on this device', 'Saved', '<p class="hint">Forgets the kitchen PIN on this device only and asks for one again. Staff phones pick up a new PIN by themselves once the owner switches the old one off.</p>' +
         '<div class="btn-row"><button type="button" class="btn" data-act="stkpin">Use a different kitchen PIN on this device</button></div>') : '');
     /* Notifications: for chefs, the cut-off pushes on this phone. No ping sound here: one sound for the whole kitchen,
        set only by the head chef in the admin panel, and no sound in Settings (head chef, 3 Nov 2026, docs/ping-sound.md). */

@@ -43,6 +43,8 @@ Already done this way: the recipe card (**Change this recipe**), cleaning jobs o
 
 ### Plain words
 
+Done 2 December 2026 (admin): supplier errors say what to do and label any code "for the owner"; a new recipe's "Short id" is its Link name, filled in from its name; the kitchen PIN change and the backup no longer talk about "rules"; Reports prints what was left out in words.
+
 | On screen | Where | Plainer |
 | --- | --- | --- |
 | "repeats apply", "Repeated service, prep and use coverage is not configured.", "The count covers known occurrences", "All states" | Cleaning (`js/cleaning.js`) | Drop, or "Repeat jobs are not set up for this day", "All" |
@@ -50,11 +52,8 @@ Already done this way: the recipe card (**Change this recipe**), cleaning jobs o
 | "This repeat task changed. Refresh and choose its current version." | Cleaning save | "Someone else changed this job. Reload, then try again" |
 | "active standards", "reference", "Minimum matching is paused", "Approved matching names" | Prep, Before service (`js/prep-standards.js`), seen by staff | Before service words: "minimums", "other names for this item" |
 | "Ask the head chef to finish publishing the ping index." | Pings, all staff | "Personal pings are not working yet. Tell the head chef." |
-| "the minutes rules must be published", "check that the supplier rules have been published", "The rules do not allow the new PIN yet", "Ask for the new PIN to be added to the security rules" | Minutes, Suppliers, admin PIN change | Say what the chef can do, never "rules" |
-| "(permission-denied)" and other error codes after a message; "JSON"; "The read was refused." | Suppliers (`js/suppliers.js`) | Keep the code in the console or a details fold, not the sentence |
-| "Short id" and "The short id is needed: lower case letters, numbers and -" | New recipe (`js/manage.js`) | Make it from the recipe's name |
 | "Unlock Prep with the required permission", "saved copy" | The prep expiry check (`js/prep-expiry-ui.js`) | "Unlock with your PIN first" |
-| "Item evidence", "Item links", "alias", "reference", "Assessments", a printed `{"prep":3}` | Admin, Reports (`js/admin-intelligence.js`) | Kitchen words; never print raw data |
+| "Item evidence", "Item links", "alias", "reference", "Assessments" | Admin, Reports (`js/admin-intelligence.js`) | Kitchen words (the printed counts are words since 2 Dec 2026) |
 | "Past day, read-only. Unsaved changes are retained on this device." | Today's team | "This day is over. Your changes are kept on this phone." |
 
 ### Upload, do not type

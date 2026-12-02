@@ -54,7 +54,7 @@ const facts = value => { const { v, by, at, ...data } = value; return data; };
     await p.click('[data-p="move-pin"]');
     ok(Object.keys(under(await dump(p), key(NEW) + '/')).length === 0, 'the first PIN-copy tap makes no destination writes');
     await p.click('[data-p="move-pin"]');
-    await L.waitFor(p, () => !LK_PREP.state.moving && /Copied|Stopped|rules do not allow/.test(LK_PREP.state.moveMsg || ''), null, 15000);
+    await L.waitFor(p, () => !LK_PREP.state.moving && /Copied|Stopped|not set up yet/.test(LK_PREP.state.moveMsg || ''), null, 15000);
     const finished = await p.evaluate(() => LK_TIME.now()), copied = await dump(p);
     const message = await p.evaluate(() => LK_PREP.state.moveMsg || '');
     const destination = under(copied, key(NEW, 'prepStandards') + '/');
