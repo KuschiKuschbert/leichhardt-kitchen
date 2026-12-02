@@ -283,4 +283,4 @@ jobs:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
           KITCHENSNAP_WINDOWS_GZIP: ${{ secrets.KITCHENSNAP_WINDOWS_GZIP }}
           KITCHENSNAP_WINDOWS_GZIP_2: ${{ secrets.KITCHENSNAP_WINDOWS_GZIP_2 }}
-        run: node publish-kitchensnap.mjs
+        run: node publish-kbsnap.mjs

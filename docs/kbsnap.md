@@ -25,12 +25,12 @@ Version 1.0 fired only at the exact minute, tried once and showed a failure only
 
 ## Replacing the build
 
-1. Add the new build's SHA-256 to `KNOWN_BUILDS` in `scripts/kitchensnap-file.mjs`, in its own pull request, and merge it first. Keep the previous build listed until every venue has the new one, so a Publish rules run before the secrets change still delivers a known build.
+1. Add the new build's SHA-256 to `KNOWN_BUILDS` in `scripts/kbsnap-file.mjs`, in its own pull request, and merge it first. Keep the previous build listed until every venue has the new one, so a Publish rules run before the secrets change still delivers a known build.
 2. Then replace the secret with base64 of the Brotli-compressed build (quality 11). One secret holds at most 49,152 characters; a longer value is split in two halves, the second in the repository secret `KITCHENSNAP_WINDOWS_GZIP_2` (leave it unset otherwise). Change both at once: one half alone fails the KBSnap step of a Publish rules run. Never set a Brotli secret before the publisher that reads Brotli is on `main`.
 3. After both, run **Publish rules** in publish mode for all venues. Its log names the version it delivered to each venue.
 4. Install on each kitchen PC by downloading from Admin → Venue → Overview and opening the file once.
 
-`scripts/kitchensnap-file.mjs` refuses an empty secret, one that is neither gzip nor Brotli, and any build it does not list.
+`scripts/kbsnap-file.mjs` refuses an empty secret, one that is neither gzip nor Brotli, and any build it does not list.
 
 ## Numbers in the book (not built)
 
