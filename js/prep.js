@@ -19204,10 +19204,12 @@ if (list.length) sg('oreg', 's');
   }
   /* Chef first (2 Dec 2026, docs/chef-first.md): the head chef changes shift names and times, or the kitchen's sections,
      from the page that shows them. Quiet links to the admin rows that hold them; admin only (only the head chef's Google
-     device may change them), and not while the day's plan has unsaved changes. */
+     device may change them). While the day's plan has unsaved changes the links stay in place, turned off, so the page
+     never changes height under a chef's thumb. */
   function tmChangeHTML(dirty) {
-    if (!adminTabs() || dirty) return '';
-    return '<p class="hint tm-change">Out of date? <button type="button" class="p-link" data-p="tm-setup" data-v="shifts">Change shifts</button> · <button type="button" class="p-link" data-p="tm-setup" data-v="secs">Change sections</button></p>';
+    if (!adminTabs()) return '';
+    var off = dirty ? ' disabled title="Save the team first"' : '';
+    return '<p class="hint tm-change">Out of date? <button type="button" class="p-link" data-p="tm-setup" data-v="shifts"' + off + '>Change shifts</button> · <button type="button" class="p-link" data-p="tm-setup" data-v="secs"' + off + '>Change sections</button></p>';
   }
   function teamPageHTML() {
     teamLoad(); tmPlanLoad(); tsLoad();
