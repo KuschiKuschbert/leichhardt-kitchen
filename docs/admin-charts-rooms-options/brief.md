@@ -4,7 +4,7 @@ Requested 3 December 2026 by the owner and head chef: "I want to optimise the ch
 
 Files here: [proposal.md](proposal.md), [packet.md](packet.md) (the evidence packet every reviewer read), [charts.html](charts.html) (chart options, made-up numbers), `previews/` (screenshots of today's admin panel and Settings in the click-test stand-in, and `charts-1280.png`, `charts-390.png`). Source commit 024d0dd4. Role-based analysis, not research with staff.
 
-**Status: waiting for the head chef's choice. Nothing in the app has changed.**
+**Chosen 3 December 2026: "I go with your recommendations".** Rooms: the recommended mix (section 8). Chart: B, take the bar graph away. Each is built in its own pull request.
 
 ## 1. The chart (quick check by the lead)
 
