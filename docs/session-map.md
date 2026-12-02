@@ -3,6 +3,14 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## Use a spreadsheet: staff names, 2 December 2026
+
+People and Manage staff: Download your list (Name, Role), add names, Bring it back; new names ticked, a close name unticked (Check), Add puts them on the draft list as cooks and the list's Save keeps them. Names are added only. [Brief](chef-uploads-options/brief.md). Files: `js/sheet.js` (`peopleRows()`, `peopleRead()`, `nearName()`), `js/prep.js` (`stSheetHTML()`, `stSheetFile()`, the st-sheet actions), `css/app.css`, `docs/design-patterns.md`. Tests: `tests/sheet.test.js`, `tests/staff-sheet.test.js`, `tests/design-patterns.test.js`.
+
+## Use a spreadsheet: the cleaning list, 2 December 2026
+
+The owner's choice after the council ([brief](chef-uploads-options/brief.md)): Download your jobs, change or add rows, Bring it back, check what the book read, save the ticked rows. Files: `js/sheet.js` (new, lazy, pure: `cells()`, `cleaningRows()`, `cleaningRead()`), `js/cleaning.js` (`sheetBarHTML()`, `sheetReviewHTML()`, `sheetFile()`, `sheetSave()`), `css/app.css`, `CLAUDE.md` (the lazy list). Tests: `tests/sheet.test.js`, `tests/cleaning-sheet.test.js`, `tests/design-patterns.test.js`.
+
 ## Your season on the phones, 2 December 2026
 
 From 25 December to 7 January a quiet paper offer at the top of Home, Your season is ready, opens a full-screen story of the person's own recap and the kitchen's, in the chosen still textures, with particles that respect reduced motion and Still and wait for the New Year show. Skip counts as seen (seenAt on their private record): the offer goes on that device at once and on their other devices from the next kitchen day. The chef hat menu keeps Your season until 7 May. One read of the person's own record per device per kitchen day from 25 December to 7 May, one of the kitchen's when the story opens. The device keeps only whether a record exists and whether it was seen, never the numbers.

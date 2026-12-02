@@ -7115,3 +7115,33 @@ html:has(.tm-focus-page) {
 .tm-change, .o-cut-change, .ps-change { margin: .5rem 0 0; }
 .o-cut-change { padding: 0 .75rem .5rem; }
 .al-change { display: inline-block; margin-top: .4rem; }
+/* Use a spreadsheet (owner, 2 Dec 2026, docs/chef-uploads-options/brief.md): the bar under Add in Repeat jobs, and the
+   check of what the book read in the list's place. Quiet paper; amber words only for rows not read. */
+.cln-sheet { margin: .5rem 0 .75rem; }
+.cln-sheet > .hint { margin: .5rem 0 0; }
+.cln-sheet-file { position: relative; cursor: pointer; }
+.cln-sheet-file:focus-within { outline: 2px solid var(--accent-ink, #C2451A); outline-offset: 2px; }
+.cln-sheet-done { margin: .5rem 0 0; }
+.cln-sheet-review .h3 { margin: 0 0 .25rem; }
+.cln-sheet-count { font-weight: 600; margin: .25rem 0 .5rem; }
+.cln-sheet-bad ul { margin: .25rem 0; padding-left: 1.1rem; }
+.cln-sheet-list { list-style: none; margin: .5rem 0 0; padding: 0; }
+.cln-sheet-row { display: flex; gap: .5rem; align-items: flex-start; padding: .55rem 0; border-top: 1px solid var(--line, #E0DBCF); }
+.cln-sheet-row label { display: flex; gap: .6rem; align-items: flex-start; flex: 1; min-width: 0; min-height: 44px; cursor: pointer; }
+.cln-sheet-row input[type="checkbox"] { width: 22px; height: 22px; margin-top: 2px; flex: none; }
+.cln-sheet-row b { display: block; overflow-wrap: anywhere; }
+.cln-sheet-row small { display: block; color: var(--muted, #55585E); overflow-wrap: anywhere; }
+.cln-sheet-tag { flex: none; font-size: .8rem; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--beige, #F2EFE8); }
+/* Staff names from a spreadsheet (2 Dec 2026): the same three steps as Cleaning's Use a spreadsheet, under Add several names */
+.pp-sheet { margin: .75rem 0 0; }
+.pp-sheet > .hint { margin: .5rem 0 0; }
+.pp-sheet-file { position: relative; cursor: pointer; }
+.pp-sheet-file:focus-within { outline: 2px solid var(--accent-ink, #C2451A); outline-offset: 2px; }
+.pp-sheet-review h4 { margin: .75rem 0 .25rem; }
+.pp-sheet-count { font-weight: 600; margin: .25rem 0 .5rem; }
+.pp-sheet-list { list-style: none; margin: .5rem 0 0; padding: 0; }
+.pp-sheet-list li { border-top: 1px solid var(--line, #E0DBCF); padding: .5rem 0; }
+.pp-sheet-list label { display: flex; gap: .6rem; align-items: flex-start; min-height: 44px; cursor: pointer; }
+.pp-sheet-list input { width: 22px; height: 22px; margin-top: 2px; flex: none; }
+.pp-sheet-list b, .pp-sheet-list small { display: block; overflow-wrap: anywhere; }
+.pp-sheet-list small { color: var(--muted, #55585E); }
