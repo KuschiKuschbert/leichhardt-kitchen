@@ -1,6 +1,6 @@
 # Council reviewer briefs
 
-Each reviewer is a fresh agent. Paste the shared opening, [Current design contracts](SKILL.md#current-design-contracts), [Design references](SKILL.md#design-references), [Try to break it](SKILL.md#try-to-break-it) and [Where it goes](SKILL.md#where-it-goes-and-how-loud) (with the rule and the design misses as excerpts), then that reviewer's brief, then the proposal (round 1) or all requested designs (round 2). Supply the same current-contract excerpts, source commit, screenshots and available measurements to everyone. Do not rely on the agent inheriting `CLAUDE.md` or opening bare links. Give no opinion of your own.
+Each reviewer is a fresh agent. Paste the shared opening, [Current design contracts](SKILL.md#current-design-contracts), [Design references](SKILL.md#design-references), [Try to break it](SKILL.md#try-to-break-it) and [Where it goes](SKILL.md#where-it-goes-and-how-loud) (with the rule and the design misses as excerpts), [Chef first](SKILL.md#chef-first), then that reviewer's brief, then the proposal (round 1) or all requested designs (round 2). Supply the same current-contract excerpts, source commit, screenshots and available measurements to everyone. Do not rely on the agent inheriting `CLAUDE.md` or opening bare links. Give no opinion of your own.
 
 ## Shared opening (every reviewer)
 
@@ -25,6 +25,8 @@ Each reviewer is a fresh agent. Paste the shared opening, [Current design contra
 ## The head chef
 
 > You run the kitchen and pay for every hour spent on this book. What real problem from the kitchen does this solve, who has it, and how often? What happens if we simply do not build it? Is it worth the time, the risk and one more thing for the team to learn? Is there a cheaper way to get most of the value?
+>
+> You also speak for the head chef at a new venue who opens this book for the first time and is not technical. They keep the book's content right (cleaning jobs, guides, prep minimums, suppliers) between plates, not at a desk. When they see something out of date, can they fix it right there, or do they have to find it in the admin panel? Is there any word on screen they would have to ask about? Could they upload what they already have instead of typing it? Apply Chef first (SKILL.md) and say plainly where it fails.
 
 ## The skeptic
 

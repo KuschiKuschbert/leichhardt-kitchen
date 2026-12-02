@@ -125,6 +125,7 @@ Head chef, after the flatness audit and the service council ([brief](felt-taps-o
 - **A recipe step or ingredient ticked here** draws its tick in (`.step .dot.is-just`, `ink-confirm`); a card opened with ticks shows them still.
 - **The ping sheet's Got it** (round 2): once it goes on to the minutes, its place stays empty (`.nt-got-slot`), so Close never slides under the finger that just tapped it.
 - **Round 2** (the rest of the book): a new trip on the functions shelf flashes once in orange on the charcoal (`.fn-svc-trip.is-flash`, only trips that arrive after the screen's first answer from the server), a trip confirmed out washes in the dark board's green (`.is-out-now`, `--done-on-dark` at 18 %, cream text 8.6:1), a new to-do flashes once (`.todo-row.is-flash`); `flashCls()` marks every flashing row with `data-flash`, so its timed cleanup finds it on any page. A guide's new step rises in (`.lk-rise`, never its Back and Next or the step bar). A page opened from a link inside a page fades in (`.lk-fade-in`, [navigation](navigation.md)). The supplier minus and plus take the press tint.
+- **Pack down in one tap** (2 December 2026): a Pack down job with checks shows them as one quiet line under its name (`.cln-checks-line`, 13 px ink, wraps), and its box records the job with every check; details stay on the name.
 - **Left still on purpose:** a section's bar, a line's words, a ticked line leaving, folds, section switches, search, Save buttons, failures and loading.
 
 ## Inside a list
