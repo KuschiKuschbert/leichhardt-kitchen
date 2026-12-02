@@ -4,6 +4,10 @@ Dated entries come first. At the start of a month, move the month before last in
 
 
 
+## Chef first, 2 December 2026
+
+The rule that head chefs fix things where they see them, in plain words, and the list of places still to bring in line. [Note](chef-first.md). Files: `CLAUDE.md`, `.claude/skills/service-council/SKILL.md`, `.claude/skills/service-council/reviewers.md`, `docs/head-chef-decisions.md`. Tests: none (docs and council process).
+
 ## Pack down in one tap, 2 December 2026
 
 A Pack down job with checks shows them as one line under its name (`.cln-checks-line`) and records in one tap with every check (`packTap()` in `js/cleaning.js`, through the existing `flow-quick` path); a job not started only. [Rule](cleaning-schedule.md), [council](felt-taps-options/brief.md#pack-down-in-one-tap-2-december-2026). Files: `js/cleaning.js`, `css/app.css`. Tests: `tests/packdown-one-tap.test.js`, `tests/design-patterns.test.js`.
