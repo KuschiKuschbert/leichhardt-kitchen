@@ -707,7 +707,7 @@ async function partialExpiryHighlight(browser) {
     const summary = fold(p).locator(':scope > summary');
     await summary.getByText('Partial list', { exact: true }).waitFor();
     await p.evaluate(() => { __fake.cold = /\/expiryBatches$/; __fake.ack(); });
-    await summary.getByText('Partial list · saved copy', { exact: true }).waitFor();
+    await summary.getByText('Partial list · from earlier', { exact: true }).waitFor();
     assert.equal(await fold(p).evaluate(el => el.classList.contains('px-attention')), true);
     await p.evaluate(() => __fake.warm());
     await summary.getByText('Partial list', { exact: true }).waitFor();

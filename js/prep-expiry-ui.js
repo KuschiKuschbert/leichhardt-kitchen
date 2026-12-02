@@ -202,7 +202,7 @@
     } else if (read === 'loading') {
       count = 'Loading';
     } else if (truncated) {
-      count = 'Partial list' + (pending ? ' · awaiting save' : read === 'cached' ? ' · saved copy' : '');
+      count = 'Partial list' + (pending ? ' · awaiting save' : read === 'cached' ? ' · from earlier' : '');
       tone = ' px-attention';
     } else if (pending) {
       count = read === 'ok' && due.length ? due.length+' to check · awaiting save' : 'Awaiting save';
@@ -214,7 +214,7 @@
     }
     var contents = (read==='error'?'<p class="px-note">Could not load section checks. '+btn('retry','Try again')+'</p>':'')+
       (read==='denied'?'<p class="px-note">This sign-in cannot read section checks. '+btn('retry','Try again')+'</p>':'')+
-      (read==='cached'?'<p class="px-note">Showing this device’s saved checks. Reconnect to confirm the section list.</p>':'')+
+      (read==='cached'?'<p class="px-note">Showing the checks saved on this phone. Get signal back to check the list.</p>':'')+
       (truncated?'<p class="px-note">This is a partial list. More tubs may be due. '+(loadMore?btn('load',loadingMore?'Loading batches…':'Load more batches'):'')+'</p>':'')+
       (due.length?batches(due.slice(0,3)):read==='ok'&&!truncated?'<p class="px-note">No checks due today.</p>':'')+
       (due.length>3?group('more','Show remaining '+(due.length-3)+(due.slice(3).some(function(r){return r.status.state==='overdue';})?' · includes overdue':''),batches(due.slice(3))):'')+
@@ -270,7 +270,7 @@
   document.addEventListener('focusin',function(e){if(e.target.closest('[data-p="px-undo"]'))clearTimeout(receiptTimer);});
   document.addEventListener('focusout',function(e){if(e.target.closest('[data-p="px-undo"]'))armNotice();});
   function errorText(error) {
-    if(error && ['permission-denied','unauthenticated'].includes(error.code))return 'Not saved. Unlock Prep with the required permission.';
+    if(error && ['permission-denied','unauthenticated'].includes(error.code))return 'Not saved. Unlock with your PIN first.';
     if(error && ['unavailable','deadline-exceeded'].includes(error.code))return 'Connection unavailable. Check the entry again when online.';
     return error && error.message || 'Could not save this check. Open the section and try again.';
   }
@@ -329,7 +329,7 @@
     if (!d || d.identity!==scope || d.sending || panel || !current()) return;
     function here(){return current() && serial===generation && drafts.get(key)===d && !panel;}
     try {
-      if(!api.permissions().tick || d.type==='discard' && !api.permissions().add) throw new Error('Unlock with permission to finish this draft.');
+      if(!api.permissions().tick || d.type==='discard' && !api.permissions().add) throw new Error('Unlock with your PIN to finish this.');
       if (!d.batch) {
         if (!api.resumeLabel(d)) throw new Error('The original unfinished prep job or its roll into today is unavailable. The label details are kept here.');
         return;
@@ -375,7 +375,7 @@
     if(!b || b._expiryPending || busy.has(b.id))return;
     var p=api.permissions();
     var action=a==='prep-more'||a==='replacement'?'more':a;
-    if((action==='more'?!p.add:!p.tick) || action==='discard'&&!p.add){say('Unlock Prep with the required permission.');return;}
+    if((action==='more'?!p.add:!p.tick) || action==='discard'&&!p.add){say('Unlock with your PIN first.');return;}
     if(action==='discard'){discard(b);return;}
     if(action==='label'){batchLabel(b);return;}
     if(['more','still','used','quality'].includes(action)){

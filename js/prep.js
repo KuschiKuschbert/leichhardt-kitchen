@@ -12278,7 +12278,7 @@ if (list.length) sg('oreg', 's');
     // the pings are read again in 5 minutes or once the phone is back online, not after 30.
     var personalFailed = false;
     var personal = noteQuery(fb.fs.query.apply(null, [colRef('directnotes')].concat(filters))).then(function (snap) { return noteRows(snap, true); }, function (e) {
-      if (epoch === accessEpoch) S.nPrivateError = e && e.code === 'failed-precondition' ? 'Individual pings are not ready yet. Ask the head chef to finish publishing the ping index.' : 'Could not check individual pings. Check the connection and refresh.';
+      if (epoch === accessEpoch) S.nPrivateError = e && e.code === 'failed-precondition' ? 'Personal pings are not working yet. Tell the head chef.' : 'Could not check individual pings. Check the connection and refresh.';
       personalFailed = true;
       return (S.notes || []).filter(function (n) { return directNote(n.id); });
     });
@@ -13521,7 +13521,7 @@ if (list.length) sg('oreg', 's');
       draw();
     }, function (e) {
       S.mSaving = false; svFail('m', S.mf === f, function () { S.mMsg = ''; });
-      mnSay(errMsg('Not ' + (publish ? 'published' : 'saved') + '. ' + (e && e.code === 'permission-denied' ? 'Only the head chef can write minutes, and the minutes rules must be published.' : 'Check the connection and try again.')));
+      mnSay(errMsg('Not ' + (publish ? 'published' : 'saved') + '. ' + (e && e.code === 'permission-denied' ? 'Only the head chef can write minutes. If you are the head chef, tell the owner this did not save.' : 'Check the connection and try again.')));
     });
   }
   function mnRef(id) { return docRef('minutes', id); }
@@ -19074,7 +19074,7 @@ if (list.length) sg('oreg', 's');
     if (!tmf || pe.st !== 'ok') return top + tmDateHTML() + lead + (pe.st === 'err' ? '<p class="p-err">Could not load the team for ' + esc(date) + '. Check the signal.</p><div class="btn-row"><button type="button" class="btn" data-p="tm-refresh">Try again</button></div>' : '<p class="hint">' + inkLabel('Loading...', 'chef') + '</p>') + '</section>';
     if (!shs.length) return top + tmDateHTML() + lead + '<p class="hint">No services are set up yet. ' + (adminTabs() ? 'Add them in the admin panel, Venue, Shifts: Lunch, Dinner, Smoker or any other.' : 'Ask the head chef to set them up in the admin panel.') + '</p>' +
       (adminTabs() ? '<div class="btn-row"><button type="button" class="btn dark" data-p="tm-setup">Set up the shifts</button></div>' : '') + '</section>';
-    if (day < dayNow()) return top + tmDateHTML() + lead + '<p class="hint">Past day, read-only.' + (tmDirty() || tmQuickPending(tmUi) ? ' Unsaved changes are retained on this device. Refresh asks before discarding them.' : '') + '</p>' + (rec ? tmTimelineHTML(rec) || '<p class="hint">The saved plan has nobody assigned.</p>' : '<p class="hint">No team saved for this day.</p>') + '</section>';
+    if (day < dayNow()) return top + tmDateHTML() + lead + '<p class="hint">This day is over. You can look, not change it.' + (tmDirty() || tmQuickPending(tmUi) ? ' Your changes are kept on this phone. Refresh asks before throwing them away.' : '') + '</p>' + (rec ? tmTimelineHTML(rec) || '<p class="hint">The saved plan has nobody assigned.</p>' : '<p class="hint">No team saved for this day.</p>') + '</section>';
     var s = tmShift(tmShNow()), ps = tmPeople(), onL = ps.filter(function (p) { return tmOnShift(p.id, s.id); });
     var nobody = !Object.keys(tmf.on).length;
     var use = '<div class="tm-same"><span><b>Copy last ' + esc(tmWeekday(day)) + '</b><small>' + (nobody ? 'Fills this empty day with last week\'s shifts, sections and breaks. Check, then Save.' : 'Available when nobody is on this day\'s draft.') + '</small></span><button type="button" class="btn" data-p="tm-use"' + (tmLastBusy ? ' disabled aria-busy="true">Reading...' : (!nobody || svOf('t') === 'busy' ? ' disabled' : '') + '>Use last ' + esc(tmWeekday(day))) + '</button></div>';

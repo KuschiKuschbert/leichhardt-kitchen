@@ -90,7 +90,7 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     await L.waitFor(p, () => Object.keys(__fake.dump()).filter(k => k.includes('/cleaningTasks/')).length === 21 && !LK_PREP.unsent());
     await L.waitFor(p, () => /Loaded section cleaning: 21 added, 0 already present/.test((document.querySelector('.cln-section-import') || {}).textContent || ''));
     const said = await p.locator('.cln-section-import .lk-stamp').innerText();
-    ok(/3 repeat jobs need a first date in Repeat tasks/i.test(said), 'load: the panel says what it added and that three jobs wait for a first date');
+    ok(/3 repeat jobs need a first date in Repeat jobs/i.test(said), 'load: the panel says what it added and that three jobs wait for a first date');
     const saved = await records(p, 'cleaningTasks'), find = code => saved.find(t => t.plan.template === code);
     ok(find('sc-grill-01').section === 'grill' && find('sc-grill-01').sectionName === 'Grill' && find('sc-grill-01').shared === false, 'load: a Grill job is saved to the Grill section by its id');
     ok(find('sc-fry-03').section === 'fryers' && find('sc-hot-05').section === 'hl' && find('sc-hot-05').sectionName === 'Hot Larder', 'load: the chosen section is saved for Fryers and Hot larder');
