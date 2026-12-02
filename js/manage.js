@@ -430,7 +430,7 @@
     var d = e.d;
     return '<section class="set-block mg-sec" aria-labelledby="mg-h-basics"><h3 class="h3" id="mg-h-basics">The card</h3>' +
       field('mg-name', 'Name staff see', 'name', d.name, { max: 80, ph: 'For example: Beer Batter' }) +
-      (e.isNew ? field('mg-id', 'Short id (used in links)', 'id', e.id, { max: 48, ph: 'beer-batter', hint: 'Lower case words joined by -. It cannot change once the recipe is saved.' }) : '<p class="hint">Id: <b>' + esc(e.id) + '</b> (links to this card use it)</p>') +
+      (e.isNew ? field('mg-id', 'Link name', 'id', e.id, { max: 48, ph: 'beer-batter', hint: 'Filled in from the recipe name. It cannot change once the recipe is saved.' }) : '<p class="hint">Link name: <b>' + esc(e.id) + '</b> (links to this card use it)</p>') +
       '<div class="mg-two">' + field('mg-no', 'Card number', 'no', d.no || '', { max: 8, mode: 'numeric' }) +
       '<div class="field"><label class="label" for="mg-kind">Kind</label><select id="mg-kind" class="search" data-f="kind">' + Object.keys(KIND).map(function (k) { return '<option value="' + k + '"' + (d.kind === k ? ' selected' : '') + '>' + esc(KIND[k]) + '</option>'; }).join('') + '</select></div></div>' +
       field('mg-for', 'Where it belongs', 'forLine', d.forLine || '', { max: 80, ph: 'Plate, or For the barramundi' }) +
@@ -785,8 +785,8 @@
     var d = e.d, errs = [], warns = [], ids = allIds();
     if (!trimStr(d.name)) errs.push({ at: 'mg-name', msg: 'Give the recipe a name.' });
     if (e.isNew) {
-      if (!idOk(e.id)) errs.push({ at: 'mg-id', msg: 'The short id is needed: lower case letters, numbers and -, for example beer-batter.' });
-      else if (ids[e.id] || X.pristine(e.id)) errs.push({ at: 'mg-id', msg: 'The id ' + e.id + ' is already used by ' + nameOf(e.id) + '. Pick another.' });
+      if (!idOk(e.id)) errs.push({ at: 'mg-id', msg: 'Give the recipe a name first. The link name is made from it, for example beer-batter.' });
+      else if (ids[e.id] || X.pristine(e.id)) errs.push({ at: 'mg-id', msg: 'The link name ' + e.id + ' is already used by ' + nameOf(e.id) + '. Add a word to it, for example ' + e.id + '-2.' });
     }
     (d.ingredients || []).forEach(function (i, k) { if (trimStr(i.q) && !trimStr(i.name)) errs.push({ at: 'mg-h-ing', msg: 'Ingredient ' + (k + 1) + ' has an amount but no name.' }); });
     if ((d.ingredients || []).length > 100) errs.push({ at: 'mg-h-ing', msg: 'At most 100 ingredients.' });

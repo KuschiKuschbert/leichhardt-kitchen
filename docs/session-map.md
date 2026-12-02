@@ -15,6 +15,10 @@ The head chef asked to track who ticks what and when, with a look for the admin 
 
 Files: `scripts/records-core.mjs`, `scripts/analysis.mjs`, `docs/close-look-options/brief.md`. Tests: `scripts/analysis-check.mjs` (emulator), `tests/records-core.test.js`.
 
+## Plain words in admin, Suppliers and the recipe editor, 2 December 2026
+
+Chef first: supplier errors say what to do and label any code "for the owner"; a new recipe's Short id is its Link name, filled in from its name; the kitchen PIN change and the backup say "the owner", not "rules"; Reports names what was left out instead of printing raw counts. [Note](chef-first.md). Files: `js/suppliers.js`, `js/manage.js`, `js/prep.js`, `js/app.js`, `js/admin-intelligence.js`. Tests changed to the new words: `tests/admin-tools.test.js`, `tests/prep-standards-recovery.test.js`.
+
 ## Change this job, 2 December 2026
 
 A head chef or sous chef changes a cleaning job from its details on Today: the existing editor on the job's current version, then back to the same job. [Brief](cleaning-change-options/brief.md). Files: `js/cleaning.js` (`changeLink()`, `currentOf()`, `backToJob()`), `css/app.css`, `docs/chef-first.md` (the whole-book audit). Tests: `tests/cleaning-change-job.test.js`, `tests/design-patterns.test.js`.
