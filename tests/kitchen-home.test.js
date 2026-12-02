@@ -15,14 +15,16 @@ const cfgKey = ['kitchens', L.PIN, 'config', 'main'].join('/');
     await L.settle(p, 600);
     const before = await p.evaluate(() => window.__fake.reads.length);
     await p.click('[data-p="a-group"][data-g="kitchen"]'); await L.settle(p, 400);
-    ok(await p.evaluate(() => LK_PREP.state.atab) === 'kitchen-home', width + ': the Kitchen room opens on its Overview');
-    ok(await p.locator('[data-p="a-group"][data-g="kitchen"]').innerText() === 'Venue', width + ': admin room is named Venue');
+    ok(await p.evaluate(() => LK_PREP.state.atab) === 'kitchen-home', width + ': the Kitchen setup room opens on Kitchen settings');
+    ok(await p.getByRole('button', { name: 'Kitchen setup', exact: true }).count() === 1 && await p.locator('[data-g="kitchen"] .a-g-short').isVisible() === (width < 1000) && await p.evaluate(() => document.querySelector('.ad-intro').textContent) === 'Service times, sections, screens, what staff see, the covers download.', width + ': admin room is named Kitchen setup, with a line saying what the page is for');
     const headings = await p.locator('.k-home h3.a-ch-h').allTextContents();
-    ok(['Service times', 'Sections & screens', 'Ordering & reminders', 'What staff can see', 'Files & roster uploads'].every(h => headings.includes(h)), width + ': Venue groups settings by task');
+    ok(['Service times', 'Sections & screens', 'Reminders', 'What staff can see', 'Files & roster uploads'].every(h => headings.includes(h)) && !headings.some(h => /Records|backup|PIN/.test(h)), width + ': Kitchen settings groups settings by task (' + headings.join(' | ') + ')');
     const rows = await p.$$eval('.k-home .st-row', els => els.map(e => e.textContent.replace(/\s+/g, ' ').trim()));
     const has = re => rows.some(r => re.test(r));
-    ok(has(/^Supplier order deadlines ?1 supplier/) && has(/^Kitchen sections ?Grill, Larder/) && has(/^Weekly top tickers on the prep book ?Hidden/) && has(/^Backup ?Every night at 03:30/),
+    ok(has(/^Kitchen sections ?Grill, Larder/) && has(/^Weekly top tickers on the prep book ?Hidden/) && has(/^Shift pings ?Sound: /),
       width + ': each row says what the setting is (' + rows.slice(0, 4).join(' | ') + ')');
+    // no row repeats a tab beside it in Kitchen setup (3 Dec 2026)
+    ok(await p.locator('.k-home [data-p="k-open"][data-t="cutoffs"], .k-home [data-p="k-open"][data-t="suppliers"], .k-home [data-p="k-open"][data-t="tools"], .k-home [data-p="k-open"][data-t="reference-records"]').count() === 0, width + ': no Kitchen settings row repeats Order deadlines, Suppliers and pars or Kitchen PIN and backup');
     ok(await p.evaluate(() => window.__fake.reads.length) === before, width + ': the Overview reads nothing');
     ok(!await L.overflow(p), width + ': no sideways scroll on the Overview');
     const downloadEvent = p.waitForEvent('download');
@@ -32,15 +34,15 @@ const cfgKey = ['kitchens', L.PIN, 'config', 'main'].join('/');
     for await (const chunk of await download.createReadStream()) chunks.push(chunk);
     ok(download.suggestedFilename() === 'KBSnap.exe' && Buffer.concat(chunks).toString() === 'example download', width + ': the admin receives the private Windows file');
     // a row opens the page that changes it, in whichever room that page lives
-    await p.click('.k-home [data-p="k-open"][data-t="cutoffs"]:not([data-jump])'); await L.settle(p, 300);
-    ok(await p.evaluate(() => LK_PREP.state.atab) === 'cutoffs' && await p.locator('[data-g="kitchen"][aria-current="page"]').count() === 1, width + ': Order cut-offs opens its page in Kitchen');
+    await p.click('.k-home [data-p="k-open"][data-t="notes"]'); await L.settle(p, 300);
+    ok(await p.evaluate(() => LK_PREP.state.atab) === 'notes' && await p.locator('[data-g="today"][aria-current="page"]').count() === 1, width + ': Shift pings opens its page in Home');
     // part 2: sections, pages staff see and the top tickers open in place, one at a time; who books functions stays with
     // the people, in Team
     await L.adminTab(p, 'kitchen-home'); await L.settle(p, 300);
     const rowsOf = () => p.$$eval('.k-home .st-btn', els => els.map(e => (e.getAttribute('data-r') || e.getAttribute('data-t')) + ':' + e.querySelector('.st-l').textContent + ':' + (e.getAttribute('aria-expanded') || '') + ':' + ((e.querySelector('.st-sub') || {}).textContent || '')));
     const shut = await rowsOf();
-    ok(['secs:Kitchen sections:false:', 'see:Pages staff see:false:', 'badges:Weekly top tickers on the prep book:false:', 'people:Who books functions::Team, People'].every(x => shut.includes(x)),
-      width + ': sections, pages staff see and top tickers are rows that open in place; who books functions says Team, People (' + shut.join(' | ') + ')');
+    ok(['secs:Kitchen sections:false:', 'see:Pages staff see:false:', 'badges:Weekly top tickers on the prep book:false:', 'people:Who books functions::Team, Staff and roles'].every(x => shut.includes(x)),
+      width + ': sections, pages staff see and top tickers are rows that open in place; who books functions says Team, Staff and roles (' + shut.join(' | ') + ')');
     ok(await p.locator('.k-home .k-body, .k-home .a-savebar').count() === 0, width + ': every row starts closed, with no Save bar');
     await p.click('[data-p="k-row"][data-r="secs"]'); await L.settle(p, 400);
     ok(await p.evaluate(() => LK_PREP.state.atab) === 'kitchen-home' && await p.locator('#k-b-secs .a-ks [data-p="ks-add"]').count() === 1 && await p.locator('#k-b-secs .a-savebar [data-p="a-save"][disabled]').count() === 1,
@@ -56,7 +58,7 @@ const cfgKey = ['kitchens', L.PIN, 'config', 'main'].join('/');
     await p.click('[data-p="k-row"][data-r="badges"]'); await L.settle(p, 300);
     ok(await p.locator('.k-home .k-body').count() === 0, width + ': a second tap closes the row');
     await p.click('.k-home [data-p="k-open"][data-t="people"] >> nth=0'); await L.settle(p, 300);
-    ok(await p.evaluate(() => LK_PREP.state.atab) === 'people' && await p.locator('[data-g="team"][aria-current="page"]').count() === 1, width + ': Who books functions opens Team, People, where the ticks are changed');
+    ok(await p.evaluate(() => LK_PREP.state.atab) === 'people' && await p.locator('[data-g="team"][aria-current="page"]').count() === 1, width + ': Who books functions opens Team, Staff and roles, where the ticks are changed');
     ok(await p.locator('.a-pane .a-ks, .a-pane .a-feats, .a-pane [data-a="badges"]').count() === 0, width + ': Team, People no longer has the sections, pages or top tickers');
     ok(p.errors.length === 0, width + ': no page errors ' + p.errors.join(' | '));
     await p.context().close();
@@ -107,17 +109,17 @@ const cfgKey = ['kitchens', L.PIN, 'config', 'main'].join('/');
   await station.goBack();
   await station.locator('#k-b-badges [data-p="a-save"]:enabled').waitFor();
   ok(await station.locator('#k-b-badges [data-a="badges"]').isChecked(), 'Back restores the venue draft after a local device edit');
-  await station.locator('[data-jump="venue-order-days"]').click();
-  ok(await station.locator('#venue-order-days').evaluate(e => e === document.activeElement), 'Order days opens its own editor on the supplier settings page');
+  await station.locator('[data-p="a-tab"][data-t="cutoffs"]').click();
+  ok(await station.locator('#venue-order-days').count() === 1, 'Order days is on the Order deadlines tab, beside Kitchen settings');
   await station.context().close();
 
   // the Settings page's kitchen rows say where each setting is changed, by room
   const s = await L.open(b, '#/settings', { admin: true, width: 1280, height: 900, extra, wait: 1600 });
   await L.settle(s, 600);
   const subs = await s.$$eval('.st-sub', els => els.map(e => e.textContent.trim()).filter(t => /^Changed in Admin/.test(t)));
-  ok(subs.length > 0 && subs.every(t => /^Changed in Admin, (Today|Reports|Team|Venue), /.test(t)), 'Settings names the admin rooms where each kitchen setting is changed (' + subs.join(' | ') + ')');
+  ok(subs.length > 0 && subs.every(t => /^Changed in Admin, (Home|Reports|Team|Prep|Kitchen setup), /.test(t)), 'Settings names the admin rooms where each kitchen setting is changed (' + subs.join(' | ') + ')');
   const kRows = await s.$$eval('[data-act="stadmin"]', els => els.map(e => e.getAttribute('data-val') + ':' + (e.querySelector('.st-sub') || {}).textContent));
-  ok(['kitchen-home:secs', 'kitchen-home:see', 'kitchen-home:badges'].every(v => kRows.includes(v + ':Changed in Admin, Venue, Overview')), 'Settings sends sections, pages staff see and top tickers to Kitchen, Overview (' + kRows.join(' | ') + ')');
+  ok(['kitchen-home:secs', 'kitchen-home:see', 'kitchen-home:badges'].every(v => kRows.includes(v + ':Changed in Admin, Kitchen setup, Kitchen settings')), 'Settings sends sections, pages staff see and top tickers to Kitchen setup, Kitchen settings (' + kRows.join(' | ') + ')');
   await L.waitFor(s, () => document.querySelector('[data-row="k-secs"] .st-v')?.textContent.includes('Larder'));
   for (const query of ['pack down', 'night close']) {
     await s.fill('#st-find', query);

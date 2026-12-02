@@ -345,7 +345,7 @@
     // The Review desk queues, counted by the nightly run with the Review desk's own code (counts only).
     var q = state.data && state.data.needs;
     if (q) {
-      if (q.links) rows.push(needRow('wait', 'To review', q.links + ' name link' + (q.links === 1 ? '' : 's') + ' to check', 'Recorded names with no confirmed recipe or supplier link. Counted at ' + api.clock(state.data.at) + '.', 'references', 'Name links'));
+      if (q.links) rows.push(needRow('wait', 'To review', q.links + ' name link' + (q.links === 1 ? '' : 's') + ' to check', 'Recorded names with no confirmed recipe or supplier link. Counted at ' + api.clock(state.data.at) + '.', 'references', 'Match item names'));
       else clear.push('item links');
       // training reviews: retired with the written assessments on 10 Nov 2026 (needs.training is no longer published since 13 Nov 2026)
     }

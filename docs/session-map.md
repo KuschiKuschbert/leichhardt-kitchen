@@ -4,6 +4,12 @@ Dated entries come first. At the start of a month, move the month before last in
 
 
 
+## Admin rooms rebuilt, 3 December 2026
+
+The head chef chose the council's mix: five rooms, Home (Inbox, How we're going, Kitchen mail, Shift pings), Reports, Team (Staff and roles, Today's team, Meeting minutes), Prep (Prep minimums, Guides, Match item names with Saved matches, Spelling fixes) and Kitchen setup (Kitchen settings, Order deadlines, Suppliers and pars, Kitchen PIN and backup). Every page has a kitchen name and one line under the room's name saying what it is for. Nothing is pinned above the rooms. Kitchen settings no longer repeats its own tabs. Settings and Find take room names from the panel's list, and Find still knows the old names. Page ids are unchanged. [Brief](admin-charts-rooms-options/brief.md).
+
+Files: `js/prep.js` (`A_GROUPS`, `A_TAB_NAMES`, `A_TAB_NOTES`, `A_TAB_WAS`, `adminWhere()`, the rail, Kitchen settings rows, `C_GROUPS`), `js/app.js` (`stWhere()`), `js/admin-intelligence.js`, `js/admin-dashboard.js`, `js/prep-standards.js` (`pageNote`), `css/app.css`. Tests: `admin-nav` (rooms, cheap first pages, one room per page), and the admin, chef panel, Settings and Kitchen settings tests renamed.
+
 ## Admin charts and rooms study, 3 December 2026
 
 The head chef found Insights' "Lines each day" bar graph unclear and asked for a regroup of the admin rooms and Settings. Chart options A, B and C (B, take it away, recommended) and round 1 of the service council on the rooms (Build smaller, 5 of 5): [brief](admin-charts-rooms-options/brief.md). Nothing in the app changed.

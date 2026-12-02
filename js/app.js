@@ -2074,10 +2074,11 @@
   /* The kitchen (the verified admin): each kitchen-wide setting with its value, opening the admin page that saves it
      (LK_PREP.adminOpen()). Nothing moved out of the admin panel (head chef, 3 Nov 2026). Sections, pages staff see and
      top tickers open Kitchen's Overview with their row open ('kitchen-home:secs', 5 Nov 2026). */
-  var ST_WHERE = { people: 'Admin, Team, People', 'kitchen-home:shifts': 'Admin, Venue, Overview', 'kitchen-home:night': 'Admin, Venue, Overview', 'kitchen-home:secs': 'Admin, Venue, Overview', 'kitchen-home:see': 'Admin, Venue, Overview', 'kitchen-home:badges': 'Admin, Venue, Overview', notes: 'Admin, Venue, Shift pings', mail: 'Admin, Today, Kitchen mail', 'cutoffs:order-days': 'Admin, Venue, Order cut-offs', cutoffs: 'Admin, Venue, Order cut-offs', tools: 'Admin, Venue, Backup and PIN' };
+  // the room and page names come from the admin panel's own list (LK_PREP.adminWhere), so a moved page is named where it is
+  function stWhere(tab) { return window.LK_PREP.adminWhere(String(tab).split(':')[0]); }
   function stKitchen(k) {
-    var row = function (id, label, value, tab) { return stRow(id, label, value, '', { cls: 'st-venue-result', act: 'stadmin', val: tab, sub: 'Changed in ' + ST_WHERE[tab] }); };
-    return stRow('venue', 'Open venue settings', '', '', { act: 'stadmin', val: 'kitchen-home' }) +
+    var row = function (id, label, value, tab) { return stRow(id, label, value, '', { cls: 'st-venue-result', act: 'stadmin', val: tab, sub: 'Changed in ' + stWhere(tab) }); };
+    return stRow('venue', 'Open kitchen settings', '', '', { act: 'stadmin', val: 'kitchen-home' }) +
       row('k-people', 'People and roles', k ? plural(k.people, 'person', 'people') + ', ' + plural(k.sous, 'sous chef', 'sous chefs') : '', 'people') +
       row('k-shifts', 'Roster shift times', k ? stList(k.shifts) : '', 'kitchen-home:shifts') +
       (window.LK_PREP.ownerHere() ? row('k-night', 'Start pack down after dinner', k ? k.close : '', 'kitchen-home:night') : '') +
@@ -2177,7 +2178,7 @@
       stGroup('phone', 'This phone', 'Saved on this phone or tablet only.', phone) +
       stGroup('alerts', 'Notifications', 'What this phone does when something needs you.', alerts) +
       stGroup('team', 'Team', 'What a sous chef looks after.', team) +
-      stGroup('kitchen', 'Venue', 'Settings shared across this kitchen.', kitchen) +
+      stGroup('kitchen', 'Kitchen setup', 'Settings shared across this kitchen.', kitchen) +
       stGroup('about', 'About and help', 'The book itself.', about) + '</main>' + footer() + '</div>';
   }
 
