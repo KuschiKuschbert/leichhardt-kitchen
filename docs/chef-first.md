@@ -45,13 +45,12 @@ Already done this way: the recipe card (**Change this recipe**), cleaning jobs o
 
 Done 2 December 2026: Cleaning (one word, job; no "coverage", "occurrences" or "repeats apply"), Before service ("minimums" and "other names"), pings, minutes, the expiry check and a past day on Today's team.
 
+Done 2 December 2026 (admin): supplier errors say what to do and label any code "for the owner"; a new recipe's "Short id" is its Link name, filled in from its name; the kitchen PIN change and the backup no longer talk about "rules"; Reports prints what was left out in words.
+
 | On screen | Where | Plainer |
 | --- | --- | --- |
 | "groups" and "sections" for the same thing | Cleaning | One word |
-| "check that the supplier rules have been published", "The rules do not allow the new PIN yet", "Ask for the new PIN to be added to the security rules" | Suppliers, admin PIN change | Say what the chef can do, never "rules" |
-| "(permission-denied)" and other error codes after a message; "JSON"; "The read was refused." | Suppliers (`js/suppliers.js`) | Keep the code in the console or a details fold, not the sentence |
-| "Short id" and "The short id is needed: lower case letters, numbers and -" | New recipe (`js/manage.js`) | Make it from the recipe's name |
-| "Item evidence", "Item links", "alias", "reference", "Assessments", a printed `{"prep":3}` | Admin, Reports (`js/admin-intelligence.js`) | Kitchen words; never print raw data |
+| "Item evidence", "Item links", "alias", "reference", "Assessments" | Admin, Reports (`js/admin-intelligence.js`) | Kitchen words (the printed counts are words since 2 Dec 2026) |
 
 ### Upload, do not type
 

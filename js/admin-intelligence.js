@@ -137,7 +137,12 @@
     var selected = s.items.filter(function (x) { return x.id === state.item; })[0];
     var entries = d.entries.filter(function (e) { return !selected || (selected.ref ? e.ref === selected.ref : e.source + ':' + window.LK_ANALYSIS.key(e.text) === selected.id); });
     var limit = state.evidenceLimit || 40;
-    return block('Source evidence: ' + d.day, '<p class="hint">' + entries.length + ' eligible records. ' + esc(JSON.stringify(d.excluded)) + ' excluded by source.</p><ul class="ai-list">' + entries.slice(0, limit).map(function (e) { return '<li><strong>' + esc(labels[e.source]) + '</strong>: ' + esc(e.text) + ' ' + esc(e.qty || (e.amount == null ? '' : e.amount + ' ' + (e.unit || '(unit not set)'))) + '<br><small>' + esc(e.section) + ' ' + esc(e.reason) + ' Record: ' + esc(e.id) + (e.fn ? '. Function demand' : '') + '</small>' + (e.text && !e.ref ? button('map', 'Review reference', JSON.stringify({ text: e.text, ref: e.ref || '' })) : '') + '</li>'; }).join('') + '</ul>' + (entries.length > limit ? button('more-evidence', 'Show more records') : ''));
+    return block('Source evidence: ' + d.day, '<p class="hint">' + entries.length + ' records counted.' + excludedText(d.excluded) + '</p><ul class="ai-list">' + entries.slice(0, limit).map(function (e) { return '<li><strong>' + esc(labels[e.source]) + '</strong>: ' + esc(e.text) + ' ' + esc(e.qty || (e.amount == null ? '' : e.amount + ' ' + (e.unit || '(unit not set)'))) + '<br><small>' + esc(e.section) + ' ' + esc(e.reason) + ' Record: ' + esc(e.id) + (e.fn ? '. Function demand' : '') + '</small>' + (e.text && !e.ref ? button('map', 'Review reference', JSON.stringify({ text: e.text, ref: e.ref || '' })) : '') + '</li>'; }).join('') + '</ul>' + (entries.length > limit ? button('more-evidence', 'Show more records') : ''));
+  }
+  // What was left out, in words (Chef first, 2 Dec 2026): never the raw counts object on screen
+  function excludedText(x) {
+    var parts = x && typeof x === 'object' ? Object.keys(x).filter(function (k) { return typeof x[k] === 'number' && x[k] > 0; }).map(function (k) { return (labels[k] || k) + ' ' + x[k]; }) : [];
+    return parts.length ? ' Left out: ' + esc(parts.join(', ')) + '.' : '';
   }
   function analysis() {
     var s = summary(), current = data('analysis/current'), health = data('analysis/health');
