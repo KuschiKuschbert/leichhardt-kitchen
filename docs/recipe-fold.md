@@ -21,7 +21,7 @@
 
 ## What the owner does
 
-Read the report in the draft. Check any recipe it lists as hidden in the book, or changed in the file after the head chef's copy. Then mark it ready: the queue merges it and every phone updates once. After the merge the recipe list marks each folded recipe Book file changed; Go back to the book file's copy clears it with no change on screen (`docs/prep-book.md`, Folding back into `js/data.js`).
+Read the report in the draft. Check any recipe it lists as hidden in the book, or changed in the file after the head chef's copy. Then mark it ready: the queue merges it and every phone updates once. After the merge the folded recipes need nothing more: the recipe list marks a recipe Book file changed only while the head chef's copy still differs from the file (`LK_RX.sameAsFile()`, since 3 Dec 2026; `docs/prep-book.md`, Folding back into `js/data.js`).
 
 Without `AUTOMERGE_TOKEN` the job says so and opens nothing. A missing or stale backup gives a warning and folds nothing: check Nightly backup. A fold that does not read back the same fails the run and writes nothing.
 

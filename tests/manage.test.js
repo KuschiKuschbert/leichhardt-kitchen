@@ -301,6 +301,27 @@ async function go(p, hash) { await p.evaluate(h => { location.hash = h; }, hash)
   ok(p.errors.length === 0, 'after a sous chef: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 
+  // Book file changed (3 Dec 2026, docs/recipe-fold.md): both copies were made from an older js/data.js, but the burger's
+  // was folded into the file since, so only the aioli, which still differs, is marked
+  {
+    global.window = {}; require('../js/data.js');
+    const file = id => JSON.parse(JSON.stringify(global.window.LK_DATA.recipes.find(r => r.id === id)));
+    const aioli = Object.assign(file('aioli'), { yield: '[Changed in the book]' });
+    const doc = r => ({ r, v: 2, upd: 1, by: 'ann', src: 'book', base: 'abcd1234', removed: false, off: false });
+    const extra = Object.assign(cfg(), { [fsKey(['book', 'index'])]: { r: { burger: 2, aioli: 2 } }, [fsKey(['recipes', 'burger'])]: doc(file('burger')), [fsKey(['recipes', 'aioli'])]: doc(aioli) });
+    p = await L.open(b, '#/manage', { who: 'ann', extra, wait: 1400 });
+    await wait(p, () => !!(window.LK_RX && window.LK_RX.change('aioli')) && !!document.querySelector('.mg-row a[href="#/manage/r/aioli"]'));
+    await go(p, '#/manage');
+    const chip = () => p.evaluate(() => { const c = document.querySelector('.mg-need [data-v="filechanged"]'); return c ? c.textContent : ''; });
+    const before = await chip();
+    if (before) { await p.evaluate(() => document.querySelector('.mg-need [data-v="filechanged"]').click()); await L.settle(p, 300); }
+    const rows = await p.evaluate(() => [...document.querySelectorAll('.mg-row a')].map(a => a.getAttribute('href').split('/').pop() + ':' + a.textContent));
+    ok(/Book file changed · 1$/.test(before), 'Book file changed: Needs a look counts one recipe, not the folded one (' + before + ')');
+    ok(rows.length === 1 && /^aioli:.*Book file changed/.test(rows[0]), 'Book file changed: the filter lists the aioli, which still differs from the newer file (' + rows.join(' | ').slice(0, 120) + ')');
+    ok(p.errors.length === 0, 'Book file changed: no page errors ' + p.errors.join(' | '));
+    await p.context().close();
+  }
+
   await b.close();
   L.report(R);
 })().catch(e => { console.log(R.join("\n")); console.error(e); process.exit(1); });
