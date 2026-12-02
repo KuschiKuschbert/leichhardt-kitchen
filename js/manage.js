@@ -95,7 +95,7 @@
     var c = X.change(id), base = X.pristine(id);
     return {
       changed: !!(c && base && !c.off), isNew: !!(c && !base), hidden: !!(c && c.removed), off: !!(c && c.off),
-      fileChanged: !!(c && base && !c.off && c.base && c.base !== X.fingerprint(id)), draft: hasDraft(id), v: c ? c.v : 0
+      fileChanged: !!(c && base && !c.off && c.base && c.base !== X.fingerprint(id) && !X.sameAsFile(id)), draft: hasDraft(id), v: c ? c.v : 0
     };
   }
   function listRows() {

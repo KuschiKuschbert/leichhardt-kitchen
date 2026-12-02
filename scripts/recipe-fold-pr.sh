@@ -64,7 +64,7 @@ body="$RUNNER_TEMP/fold-body.md"
   echo "Verdict: Not needed (the head chef's recipe changes, already in the book; no code changes)"
   echo
   echo "## What changes for the team"
-  echo "Nothing new on screen for staff: the book already shows these recipes. Merging asks every phone to update once. Afterwards the recipe list marks each folded recipe Book file changed; Go back to the book file's copy clears it with no change on screen."
+  echo "Nothing new on screen for staff: the book already shows these recipes. Merging asks every phone to update once. Afterwards the folded recipes need nothing more on the recipe list."
   echo
   echo "## Files"
   echo "- \`js/data.js\`: the fold report:"
