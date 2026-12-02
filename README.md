@@ -33,7 +33,7 @@ Each line names a part of the book and the note that holds its detail. The text 
 
 The ingredient arrow keeps the related details beside the list on a wide screen and under the row on a smaller one. Amount and ingredient stay in the row. Closing the details keeps the draft for the recipe’s existing Save action. [Recipe editor](docs/recipe-editor-options/brief.md#ingredient-details-beside-the-list-22-november-2026)
 
-All recipes are in **`js/data.js`**. The top of that file explains every field. Recipes the head chef changes or adds in the book itself are kept in Firestore and laid over this file, and the book's copy wins (see Recipes changed in the book below). To add one here:
+All recipes are in **`js/data.js`**. The top of that file explains every field. Recipes the head chef changes or adds in the book itself are kept in Firestore and laid over this file, and the book's copy wins (see Recipes changed in the book below). Each night the Fold recipes workflow brings them back into this file as a draft pull request for the owner to check ([recipe fold](docs/recipe-fold.md)). To add one here:
 
 1. Copy an existing recipe block, from `{` to `},`.
 2. Give it a new `id` (short, no spaces, for example `gravy`) and the next card number.
