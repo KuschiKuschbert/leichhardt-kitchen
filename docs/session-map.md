@@ -3,6 +3,11 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## Chef looked: last night's close, by section, 2 December 2026
+
+The head chef asked to track who ticks what and when, with a look for the admin and head chef ([brief](close-look-options/brief.md)). Step 1: the 03:00 run keeps, for the night it has just finished, each Pack down station's facts from the action log on that day's Records row (`fs.pk`): done, not done, who and the first to last tick, Someone else, undone and done again. Step 2 (the look, the Records block, the Inbox line and To fix) follows.
+
+Files: `scripts/records-core.mjs`, `scripts/analysis.mjs`, `docs/close-look-options/brief.md`. Tests: `scripts/analysis-check.mjs` (emulator), `tests/records-core.test.js`.
 
 ## Chef first, 2 December 2026
 

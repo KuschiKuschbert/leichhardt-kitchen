@@ -133,6 +133,33 @@ await KC.collection('config').doc('main').set({ staffSee: { cleaning: false } },
 await analyse(KC, { days: 3, at: at + 2 * 86400000 });
 bc = await dashC();
 assert.deepEqual([bc.cleanFrom, bc.days.map(x => x.day + ':' + (x.fs.c.nc ? 'not counted' : 'counted'))], ['', ['2026-10-30:not counted', '2026-10-31:counted', '2026-11-01:not counted']], 'switched off: no new day is counted, and a counted day stays counted');
+// Last night's close, by station (2 Dec 2026, docs/close-look-options/brief.md): worked out for the night just finished,
+// from its action log (server times), then carried as it is; an older night has none
+const KP = db.collection('kitchens').doc('000011'), dashP = async () => (await KP.collection('analysis').doc('dashboard').get()).data();
+await db.recursiveDelete(KP);
+await KP.collection('config').doc('main').set({ people: [{ id: 'ann', name: 'Ann' }, { id: 'ben', name: 'Ben' }], staffSee: { cleaning: true } });
+await KP.collection('analysis').doc('current').set({ cleanFrom: '2026-10-01' });
+await KP.collection('days').doc(yesterday).collection('items').doc('p').set({ text: 'Milk' });
+const pd = (id, text, tpl) => KP.collection('cleaningTasks').doc(id).set({ text, from: cfrom, until: copen, dows: cdows, shared: false, section: 'grill', sectionName: 'Grill', plan: { template: tpl, timing: 'close', checks: [] } });
+await pd('g1', 'Scrub grill', 'pd-grill-01'); await pd('g2', 'Wipe under grill', 'pd-grill-02'); await pd('h1', 'Turn off fryers', 'pd-hot-01'); await pd('h2', 'Wipe hot larder wall', 'pd-hot-02');
+const tsY = hm => { const t = Date.parse(yesterday + 'T' + hm + ':00+10:00'); return new Timestamp(Math.floor(t / 1000), 0); };
+const flowDone = (task, worker, workerId) => ({ day: yesterday, task, version: 1, done: true, doneAt: 1, doneById: 'ann', doneBy: 'Ann', workerId, worker, flow: { slot: 'close', kind: 'close', status: 'complete', checked: [], note: '', verifiedBy: '', verifiedAt: 0 } });
+const act = (task, v, action, hm, snap) => KP.collection('cleaningActions').doc(yesterday + '_' + task + '__close_v' + v).set({ day: yesterday, task, occurrence: yesterday + '_' + task + '__close', version: v, action, at: tsY(hm), by: 'ann', snapshot: snap });
+for (const [t, w, wid] of [['g1', 'Ann', 'ann'], ['g2', 'Ben', 'ben'], ['h1', 'Ann', 'ann']]) await KP.collection('cleaningDone').doc(yesterday + '_' + t + '__close').set(flowDone(t, w, wid));
+await act('g1', 1, 'perform', '21:12', flowDone('g1', 'Ann', 'ann')); await act('g1', 2, 'reopen', '21:30', {}); await act('g1', 3, 'perform', '21:32', flowDone('g1', 'Ann', 'ann'));
+await act('g2', 1, 'perform', '21:41', flowDone('g2', 'Ben', 'ben')); await act('h1', 1, 'perform', '21:20', flowDone('h1', 'Ann', 'ann'));
+const pkRun = await analyse(KP, { days: 3, at });
+let bp = await dashP(), pk = bp.days.find(x => x.day === yesterday).fs.pk;
+assert.deepEqual(pk, { v: 1, s: [
+  { g: 'hot', due: 2, done: 1, miss: ['Wipe hot larder wall'], unable: [], wait: [], w: ['Ann'], from: '21:20', to: '21:20', se: 0, sew: [], re: [], j: ['Turn off fryers', 'Wipe hot larder wall'], q: 0 },
+  { g: 'grill', due: 2, done: 2, miss: [], unable: [], wait: [], w: ['Ann', 'Ben'], from: '21:12', to: '21:41', se: 1, sew: ['Ben'], re: [{ t: 'Scrub grill', d: 1, at: ['21:12', '21:30', '21:32'] }], j: ['Scrub grill', 'Wipe under grill'], q: 0 }
+] }, 'last night\'s close: each station\'s facts from the action log, in Queensland time: ' + JSON.stringify(pk));
+assert.deepEqual(bp.days.filter(x => x.fs.pk).map(x => x.day), ['2026-10-28', '2026-10-29', yesterday], 'the last 3 nights with none yet are worked out (a night a failed run left out is tried again)');
+assert.ok(pkRun.records.reads >= 5, 'the night read its jobs, completions and actions: ' + pkRun.records.reads);
+await KP.collection('cleaningActions').doc('late_v1').set({ day: yesterday, task: 'h2', version: 1, action: 'perform', at: tsY('23:00'), by: 'ann', snapshot: flowDone('h2', 'Ann', 'ann') });
+await analyse(KP, { days: 3, at: at + 1000 });
+bp = await dashP();
+assert.deepEqual(bp.days.find(x => x.day === yesterday).fs.pk, pk, 'a night worked out is carried as it is, with no new read');
 assert.equal(JSON.stringify(board).includes('price'), false);
 // Needs you: Slaw is linked, so 6 of 7 recorded names wait; Cy (recipe only) and Dee (in training) need a Larder review.
 assert.deepEqual(board.needs, { links: 6 }, 'Needs you counts the item links to review (the training counts went with the assessments): ' + JSON.stringify(board.needs));
