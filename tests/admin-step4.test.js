@@ -53,7 +53,7 @@ const store = p => p.evaluate(() => window.__fake.dump());
     let p = await L.open(b, '#/chef', { who: 'sam', width: 1280, height: 800, touch: false, wait: 1800 });
     await L.waitFor(p, () => !!document.querySelector('.c-tiles'), null, 8000).catch(() => {});
     const h = await p.evaluate(() => ({ title: document.querySelector('#rtitle').textContent, date: (document.querySelector('.c-tiles') || {}).previousElementSibling.textContent }));
-    ok(h.title === 'How we\'re going' && /^[A-Z][a-z]{2}, \d{1,2} [A-Z][a-z]{2}\. From today/.test(h.date), 'chef Dashboard: named How we\'re going, the day as "Fri, 27 Nov" (' + JSON.stringify(h) + ')');
+    ok(h.title === 'Today at a glance' && /^[A-Z][a-z]{2}, \d{1,2} [A-Z][a-z]{2}\. From today/.test(h.date), 'chef Dashboard: named Today at a glance, the day as "Fri, 27 Nov" (' + JSON.stringify(h) + ')');
     await p.context().close();
     const secs = { [K('config', 'main')]: Object.assign({}, L.seed()[K('config', 'main')], { kitSecs: [{ id: 'larder', name: 'Larder' }, { id: 'grill', name: 'Grill' }] }) };
     p = await L.open(b, '#/admin', { admin: true, adminPage: 'prep-standards', who: '', width: 1280, height: 800, touch: false, extra: secs, wait: 1800 });

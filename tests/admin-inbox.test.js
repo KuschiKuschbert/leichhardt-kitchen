@@ -83,20 +83,24 @@ const findList = p => p.$$eval('#fd-list .sheet-o', els => els.map(e => e.queryS
     await findOpen(p, width >= 1000 ? 'key' : 'tap');
     ok(!!(await p.$('#fd-sheet .sheet-bg')) && await p.evaluate(() => document.activeElement && document.activeElement.id) === 'fd-q', width + ': Find opens as a sheet over the page with the cursor in its box' + (width >= 1000 ? ', from the / key' : ''));
     const all = await findList(p);
-    ok(all.length >= 20 && all.indexOf('Order deadlines|Kitchen setup') >= 0 && !all.some(x => /\|People$/.test(x)), width + ': before typing it lists every page with its room, and no people yet (' + all.length + ')');
+    ok(all.length >= 20 && all.indexOf('Order deadlines|Kitchen setup') >= 0 && !all.some(x => /\|Team, Staff and roles$/.test(x)), width + ': before typing it lists every page with its room, and no people yet (' + all.length + ')');
     await p.keyboard.type('deadl', { delay: 20 }); await L.settle(p, 150);
     ok((await findList(p))[0] === 'Order deadlines|Kitchen setup', width + ': typing narrows it (' + (await findList(p)).join(', ') + ')');
     await p.keyboard.press('Enter'); await L.settle(p, 300);
     ok(!(await p.$('#fd-sheet')) && await atab(p) === 'cutoffs' && await p.evaluate(() => document.activeElement && document.activeElement.id) === 'rtitle', width + ': Enter opens Order deadlines, on its heading');
     ok(await bill(p) === before, width + ': Find reads nothing');
+    // Saved matches has no tab, but Find knows it by its name and its old one (3 Dec 2026)
+    await findOpen(p, 'tap'); await p.keyboard.type('confirmed item links', { delay: 10 }); await L.settle(p, 150);
+    ok((await findList(p))[0] === 'Saved matches|Prep, Match item names', width + ': Find finds Saved matches by its old name (' + (await findList(p)).join(', ') + ')');
+    await p.keyboard.press('Escape'); await L.settle(p, 200);
 
     // a person, by a word of their name
     await closeMail(p);
     await findOpen(p, 'tap');
     await p.keyboard.type('ann', { delay: 20 }); await L.settle(p, 150);
-    const people = (await findList(p)).filter(x => /\|People$/.test(x));
+    const people = (await findList(p)).filter(x => /\|Team, Staff and roles$/.test(x));
     ok(people.length === 1 && /^Ann/.test(people[0]), width + ': a word finds the person (' + people.join(', ') + ')');
-    await p.click('#fd-list .sheet-o:has(span:text-is("People"))'); await L.settle(p, 400);
+    await p.click('#fd-list .sheet-o:has(span:text-is("Team, Staff and roles"))'); await L.settle(p, 400);
     ok(await atab(p) === 'people' && await p.evaluate(() => LK_PREP.state.personId) === 'ann', width + ': picking them opens their page');
 
     // a part of the open page: Backup and PIN has two blocks, Find scrolls to the one picked

@@ -2166,8 +2166,8 @@
     if (sales) add('sales', edit ? 'Weekly sales report' : 'Weekly sales handoff', 'upload import POS CSV XLSX weekly sales report handoff', 'Supplier order');
     if (S.name === 'admin' && teamOK()) add('roster', 'Weekly roster', 'upload import Humanforce CSV team department roster report', 'Today’s team');
     if (edit) add('catalogue', 'Supplier catalogue', 'upload import supplier catalog JSON template sequence', 'Manage catalogue');
-    if (sales && salesReminderState().key) add('reminder', 'My sales reminder', 'upload schedule personal time settings weekly sales reminder', S.name === 'admin' ? adminWhere('kitchen-home') + ', File uploads' : 'Kitchen, File uploads');
-    if (list.length) list.unshift({ k: 'upload', v: 'fold', name: 'File uploads', words: 'file upload uploads import imports', where: S.name === 'admin' ? adminWhere('kitchen-home') : 'Kitchen' });
+    if (sales && salesReminderState().key) add('reminder', 'My sales reminder', 'upload schedule personal time settings weekly sales reminder', S.name === 'admin' ? adminWhere('kitchen-home').replace('Admin, ', '') + ', File uploads' : 'Kitchen, File uploads');
+    if (list.length) list.unshift({ k: 'upload', v: 'fold', name: 'File uploads', words: 'file upload uploads import imports', where: S.name === 'admin' ? adminWhere('kitchen-home').replace('Admin, ', '') : 'Kitchen' });
     return list;
   }
   function uploadRange(s) {
@@ -8803,7 +8803,7 @@
       // Home carries the Inbox's count, or the mail count where the Inbox has none to give.
       var m = dashModule(), n = intelligenceAllowed() && m && m.count ? m.count() : null;
       return '<aside class="a-nav">' + findBtn('a-find-rail') + '<p class="ad-nav-label">Admin panel</p><nav class="a-groups" aria-label="Admin rooms">' + A_GROUPS.map(function (g) {
-        var c = g[0] !== 'today' ? '' : n ? '<em class="a-g-c">' + n + '</em>' : mlN ? '<em class="a-g-c">' + mlN + '</em>' : '';
+        var c = g[0] !== 'today' ? '' : n ? '<em class="a-g-c">' + n + '</em>' : n === null && mlN ? '<em class="a-g-c">' + mlN + '</em>' : '';
         return '<button type="button" class="a-group" data-p="a-group" data-g="' + g[0] + '" title="' + esc(A_GROUP_NOTES[g[0]]) + '"' + (navBusy ? ' disabled' : '') + ' aria-current="' + (ag[0] === g[0] ? 'page' : 'false') + '"><span>' + (A_GROUP_SHORT[g[0]] ? '<span class="a-g-full">' + g[1] + '</span><span class="a-g-short" aria-hidden="true">' + A_GROUP_SHORT[g[0]] + '</span>' : g[1]) + c + '</span></button>';
       }).join('') + '</nav></aside>';
     }
@@ -8855,7 +8855,7 @@
     ['kitchen', 'Kitchen', ['kitchen-home']],
     ['prep', 'Prep', ['prep-standards']]
   ];
-  var C_NAMES = { dashboard: 'How we\'re going', todo: 'Chef to-do', notes: 'Shift pings', mail: 'Kitchen mail',
+  var C_NAMES = { dashboard: 'Today at a glance', todo: 'Chef to-do', notes: 'Shift pings', mail: 'Kitchen mail',
     'prep-history': 'Prep history', 'order-history': 'Order history', plan: "Today's team", people: 'Staff and roles',
     minutes: 'Meeting minutes', 'kitchen-home': 'Overview',
     'prep-standards': 'Prep minimums' };
@@ -8985,7 +8985,7 @@
     else pane = chefKitchenHTML();
     pane = pane.replace(/ id="rtitle"/g, '');
     var bar = '<div class="p-bar"><span><strong>' + title + '</strong> · ' + esc(whoName()) + '</span><span class="p-links">' + (adminTabs() ? '<a class="p-link" href="#/admin">Admin panel</a>' : '') + '</span></div>';
-    // the Dashboard is called Dashboard, as the admin panel's is (head chef, 27 Nov 2026, step 4: one place, one name)
+    // the chef's first page shows today, so it is Today at a glance (3 Dec 2026); the admin panel's trend page is How we're going
     var heading = find('a-find-head') + '<p class="ad-eyebrow">' + title + '</p><h2 class="ad-title p-h" id="rtitle" tabindex="-1">' + (at === 'dashboard' ? C_NAMES.dashboard : group[1]) + '</h2><p class="ad-intro">' + ({today:'Run the shift with the team. ' + (adminTabs() ? 'Owner reports, permissions and settings are in the Admin panel.' : whoHead() ? 'Owner reports, permissions and settings need the Admin panel’s Google sign-in.' : 'Owner reports, permissions and settings are the head chef’s.'),reports:'Read the prep and order records for a day.',team:'Plan the team and look after the people.',kitchen:'The recipe book and the kitchen tools.',prep:'The prep each section should have ready before service.'})[group[0]] + '</p>';
     if (at === 'plan') {
       bar = '';
@@ -9087,7 +9087,7 @@
     return true;
   }
   function supplierAdminHTML() {
-    return '<section class="set-block"><h2 class="p-h">Suppliers &amp; pars</h2><p>Current pars, manual items and the original supplier records are kept in the catalogue.</p>' +
+    return '<section class="set-block"><h2 class="p-h">Suppliers and pars</h2><p>Current pars, manual items and the original supplier records are kept in the catalogue.</p>' +
       (supplierEdit() ? '<div class="btn-row"><a class="btn dark" href="#/suppliers/manage">Manage catalogue</a><a class="btn" href="#/suppliers">Supplier order</a></div>' : '<p class="hint">Only the head chef changes suppliers and pars. Sous chefs can use <a href="#/suppliers">Supplier order</a>.</p>') + '</section>';
   }
   /* Records (head chef, 13 Nov 2026, docs/smart-book-options/brief.md, the council's mix): one Reports page for a
@@ -9595,8 +9595,8 @@
   // the names pages had before 3 Dec 2026, so Find still finds a page by the name a chef learned
   var A_TAB_WAS = { records: 'Records', 'kitchen-home': 'Overview Venue', dashboard: 'Dashboard', analysis: 'Where items came from', references: 'Name links', proofreader: 'Proofreader', 'reference-records': 'Saved name links Confirmed item links', insights: 'Insights', team: 'Team', waste: 'Wastage', learning: 'Learning', people: 'People Manage staff', minutes: 'Minutes', tools: 'Backup and PIN', cutoffs: 'Order cut-offs', suppliers: 'Suppliers & pars' };
   var A_GROUPS = [['today', 'Home', ['inbox', 'dashboard', 'mail', 'notes']], ['reports', 'Reports', ['insights', 'records', 'waste', 'transfers', 'team', 'analysis', 'learning']], ['team', 'Team', ['people', 'plan', 'minutes']], ['prep', 'Prep', ['prep-standards', 'guides', 'references', 'overview', 'reference-records', 'proofreader']], ['kitchen', 'Kitchen setup', ['kitchen-home', 'cutoffs', 'suppliers', 'tools']]];
-  var A_HIDDEN_TABS = ['overview', 'reference-records'];
-  var A_GROUP_SHORT = { kitchen: 'Setup' };   // the phone's one row of five has room for one short word each   // reached from Match item names, its tab stays lit
+  var A_HIDDEN_TABS = ['overview', 'reference-records'];   // reached from Match item names, its tab stays lit
+  var A_GROUP_SHORT = { kitchen: 'Setup' };   // the phone's one row of five has room for one short word each
   var A_GROUP_NOTES = { today: 'What needs you now, and how the kitchen is going.', reports: 'What happened in the kitchen, by day and week.', team: 'Who works here, who is on, and team meetings.', prep: 'What each section prepares, the guides, and the words staff type.', kitchen: 'Set once, stays set: times, sections, suppliers and the PIN.' };
   /* 'Admin, <room>, <page>' for a page id, so Settings and Find never name a room that moved */
   function adminWhere(t) { var g = A_GROUPS.filter(function (x) { return x[2].indexOf(t) >= 0; })[0]; return g ? 'Admin, ' + g[1] + ', ' + A_TAB_NAMES[t] : 'Admin'; }
@@ -9735,9 +9735,9 @@
       return out;
     }
     A_GROUPS.forEach(function (g) {
-      g[2].filter(function (t) { return A_HIDDEN_TABS.indexOf(t) < 0 && (t !== 'mail' || mlOwner()); }).forEach(function (t) { out.push({ k: 'page', v: t, name: A_TAB_NAMES[t], where: g[1], words: (A_TAB_NOTES[t] || '') + ' ' + (A_TAB_WAS[t] || '') }); });
+      g[2].filter(function (t) { return t !== 'mail' || mlOwner(); }).forEach(function (t) { out.push({ k: 'page', v: t, name: A_TAB_NAMES[t], where: g[1] + (A_HIDDEN_TABS.indexOf(t) >= 0 ? ', ' + A_TAB_NAMES.references : ''), words: (A_TAB_NOTES[t] || '') + ' ' + (A_TAB_WAS[t] || '') }); });
     });
-    ((S.draft && S.draft.people) || []).filter(function (p) { return p && p.id && p.name && p.active !== false && !p.isNew; }).forEach(function (p) { out.push({ k: 'person', v: String(p.id), name: String(p.name), where: 'People' }); });
+    ((S.draft && S.draft.people) || []).filter(function (p) { return p && p.id && p.name && p.active !== false && !p.isNew; }).forEach(function (p) { out.push({ k: 'person', v: String(p.id), name: String(p.name), where: 'Team, ' + A_TAB_NAMES.people }); });
     return out;
   }
   // the parts of the open page first, then every page; a person once a word is typed. The box is type="text": the shared
