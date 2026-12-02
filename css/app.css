@@ -7145,3 +7145,16 @@ html:has(.tm-focus-page) {
 .pp-sheet-list input { width: 22px; height: 22px; margin-top: 2px; flex: none; }
 .pp-sheet-list b, .pp-sheet-list small { display: block; overflow-wrap: anywhere; }
 .pp-sheet-list small { color: var(--muted, #55585E); }
+/* Prep minimums from a spreadsheet (2 Dec 2026): the same three steps in Section standards */
+.ps-sheet { margin: .5rem 0 .75rem; }
+.ps-sheet > .hint { margin: .5rem 0 0; }
+.ps-sheet-file { position: relative; cursor: pointer; }
+.ps-sheet-file:focus-within { outline: 2px solid var(--accent-ink, #C2451A); outline-offset: 2px; }
+.ps-sheet-review h4 { margin: .75rem 0 .25rem; }
+.ps-sheet-count { font-weight: 600; margin: .25rem 0 .5rem; }
+.ps-sheet-list { list-style: none; margin: .5rem 0 0; padding: 0; }
+.ps-sheet-list li { display: flex; gap: .5rem; align-items: flex-start; border-top: 1px solid var(--line, #E0DBCF); padding: .5rem 0; }
+.ps-sheet-list label { display: flex; gap: .6rem; align-items: flex-start; flex: 1; min-width: 0; min-height: 44px; cursor: pointer; }
+.ps-sheet-list input { width: 22px; height: 22px; margin-top: 2px; flex: none; }
+.ps-sheet-list b, .ps-sheet-list small { display: block; overflow-wrap: anywhere; }
+.ps-sheet-list small { color: var(--muted, #55585E); }

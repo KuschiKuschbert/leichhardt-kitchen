@@ -71,6 +71,7 @@ const CLASSES = [
   // Use a spreadsheet (2 Dec 2026): the bar in Repeat jobs and the check of what the book read
   'cln-sheet', 'cln-sheet-file', 'cln-sheet-done', 'cln-sheet-review', 'cln-sheet-count', 'cln-sheet-bad', 'cln-sheet-list', 'cln-sheet-row', 'cln-sheet-tag',
   'pp-sheet', 'pp-sheet-file', 'pp-sheet-review', 'pp-sheet-count', 'pp-sheet-list',
+  'ps-sheet', 'ps-sheet-file', 'ps-sheet-review', 'ps-sheet-count', 'ps-sheet-list',
   // Chef first change links (2 Dec 2026): quiet p-links to the editor that holds what the page shows
   'tm-change', 'o-cut-change', 'ps-change', 'al-change',
   // Change this job (2 Dec 2026): a chef's quiet link in a job's details to the editor in Repeat tasks

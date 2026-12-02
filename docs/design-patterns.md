@@ -221,6 +221,8 @@ The owner's choice after the service council ([brief](chef-uploads-options/brief
 
 Staff names use the same steps under Add several names on People and Manage staff (`.pp-sheet`, `.pp-sheet-file`, `.pp-sheet-review` with `.pp-sheet-count` and `.pp-sheet-list`): new names ticked, a name close to someone already here unticked with "Close to Dan K, already here. Tick only if this is someone else.", and Add puts the ticked names on the draft list as cooks; the list's own Save keeps them.
 
+Prep minimums use them in Section standards, one section at a time and only when the whole section is loaded (`.ps-sheet`, `.ps-sheet-file`, `.ps-sheet-review`, `.ps-sheet-count`, `.ps-sheet-list`): "Download Larder's minimums", a changed number "Minimum: was 4, now 6", a blank minimum To come, and Save names the count.
+
 ## Cleaning notebook (8 November 2026)
 
 The staff daily list uses `.cln-page`, `.cln-book` and `.cln-row` inside the existing `.nb-wrap` notebook. Keep the common `.nb-title`, `.nb-t`, `.nb-meta`, tick SVGs and warm-paper colour tokens. Staff section headings identify responsibility; area and confirmed worker/time share the existing metadata line, so a tick does not change row height. `.cln-form` uses normal fields, shared picker enhancement and Save / Saved / Try again states. The shared-device worker picker reuses `.sheet.pt-sheet`. The whole page is lazy and contributes no startup reads. The original `.cln-matrix` styles remain compatible with older saved copies; the chosen chef layout below replaces that matrix.

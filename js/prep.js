@@ -8439,7 +8439,7 @@
   function psAdapter() {
     return { canRead: psCanRead, canEdit: psCanEdit, canAdd: psCanAdd, identity: stableIdentity, workLock: workLock,
       sections: kitSecs, defaultSection: psDefaultSection, recipes: function () { return D.recipes.filter(function (r) { return r.id && r.name; }); },
-      read: psRead, save: psSave, chartContext: psChartContext, readChart: psReadChart, clearChart: psClearChart, longDate: longDate, draw: draw, refreshHint: psHintPaint, listHTML: lvHTML,
+      read: psRead, save: psSave, csv: downloadCSV, chartContext: psChartContext, readChart: psReadChart, clearChart: psClearChart, longDate: longDate, draw: draw, refreshHint: psHintPaint, listHTML: lvHTML,
       // one date style across both panels (head chef, 27 Nov 2026, step 4): "Read 14:00" today, "Thu, 26 Nov, 14:00" before,
       // as Kitchen mail and Records say it (it was 2026-11-27 14:00)
       now: now, day: dayNow, clock: function (ms) { return T.day(ms) === dayNow() ? T.clock(ms) : mlWhen(ms); }, esc: esc, inkWait: inkWait,

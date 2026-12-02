@@ -173,7 +173,7 @@
   }
   function dirty() { return !!(state.draft && JSON.stringify(state.draft) !== JSON.stringify(state.base)); }
   function draft() { return state.draft; }
-  function unsaved() { return state.busy || dirty(); }
+  function unsaved() { return state.busy || dirty() || sheetDirty(); }
   function busy() { return state.busy; }
   function cancelKey() { return 'ps-cancel-' + generation + '-' + state.editToken; }
   function archiveKey() { var d = state.draft; return 'ps-archive-' + generation + '-' + state.editToken + '-' + (d ? d.id + '-' + d.v : ''); }
@@ -235,7 +235,7 @@
     if (api.canEdit() && state.draft && (dirty() || state.busy)) { state.section = state.draft.sectionId; state.selected = state.draft.id; }
     if (!sectionById(state.section) && !dirty()) { state.section = initialSection(); state.selected = ''; state.draft = null; state.base = null; }
     var c = ensure(state.section), items = c && c.items || [];
-    return '<section class="set-block ps-manager"><h3 class="a-ch-h">Section prep standards</h3><p class="hint">' + (api.canEdit() ? 'Set each item’s minimum and what the section must check before service.' : 'Read the head chef’s minimums for each section.') + '</p>' + (!api.canEdit() && dirty() ? '<p class="hint" role="status">Your unfinished head-chef draft is kept for you. You can read the saved standards here.</p>' : '') + '<div class="ps-bar">' + sectionPicker(state.section, 'section', state.busy || api.canEdit() && dirty()) + readStatus(state.section, c) + (api.canEdit() ? '<div class="btn-row ps-bar-add">' + button('new', 'Add standard', '', state.busy || !c || c.status !== 'ok') + '</div>' : '') + '</div>' + '<div class="ps-grid"><section class="ps-catalogue" aria-label="Section standards">' + (c && c.items ? api.listHTML({ key: 'ps-manage-' + state.section, items: items, step: 12, tools: 0, noun: ['standard', 'standards'], ph: 'Find a loaded prep item', empty: 'No standards in this loaded page.', find: function (r) { return r.name + ' ' + r.aliases.join(' '); }, filters: [['active', 'Active', function (r) { return !r.archived; }], ['archived', 'Archived', function (r) { return r.archived; }], ['all', 'All']], sorts: [['az', 'A to Z', function (a, b) { return a.name.localeCompare(b.name); }]], card: function (r) { return '<li class="ps-catalogue-row"><div><strong>' + esc(r.name) + '</strong><p class="hint">Minimum ready: ' + esc(minimum(r)) + (r.archived ? ' · Archived' : '') + '</p></div>' + button('edit', api.canEdit() ? 'Edit' : 'View', r.id, state.busy, 'btn', ' aria-pressed="' + (state.selected === r.id) + '"') + '</li>'; } }) : '') + (c && c.next ? '<div class="btn-row">' + button('more', 'Load next 100 standards', '', c.status === 'loading' || state.busy, 'btn', ' data-section="' + esc(state.section) + '"') + '</div>' : '') + '</section>' + editorHTML() + '</div></section>';
+    return '<section class="set-block ps-manager"><h3 class="a-ch-h">Section prep standards</h3><p class="hint">' + (api.canEdit() ? 'Set each item’s minimum and what the section must check before service.' : 'Read the head chef’s minimums for each section.') + '</p>' + (!api.canEdit() && dirty() ? '<p class="hint" role="status">Your unfinished head-chef draft is kept for you. You can read the saved standards here.</p>' : '') + '<div class="ps-bar">' + sectionPicker(state.section, 'section', state.busy || api.canEdit() && dirty()) + readStatus(state.section, c) + (api.canEdit() ? '<div class="btn-row ps-bar-add">' + button('new', 'Add standard', '', state.busy || !c || c.status !== 'ok') + '</div>' : '') + '</div>' + sheetHTML(c) + (sheetReview() ? '' : '<div class="ps-grid"><section class="ps-catalogue" aria-label="Section standards">' + (c && c.items ? api.listHTML({ key: 'ps-manage-' + state.section, items: items, step: 12, tools: 0, noun: ['standard', 'standards'], ph: 'Find a loaded prep item', empty: 'No standards in this loaded page.', find: function (r) { return r.name + ' ' + r.aliases.join(' '); }, filters: [['active', 'Active', function (r) { return !r.archived; }], ['archived', 'Archived', function (r) { return r.archived; }], ['all', 'All']], sorts: [['az', 'A to Z', function (a, b) { return a.name.localeCompare(b.name); }]], card: function (r) { return '<li class="ps-catalogue-row"><div><strong>' + esc(r.name) + '</strong><p class="hint">Minimum ready: ' + esc(minimum(r)) + (r.archived ? ' · Archived' : '') + '</p></div>' + button('edit', api.canEdit() ? 'Edit' : 'View', r.id, state.busy, 'btn', ' aria-pressed="' + (state.selected === r.id) + '"') + '</li>'; } }) : '') + (c && c.next ? '<div class="btn-row">' + button('more', 'Load next 100 standards', '', c.status === 'loading' || state.busy, 'btn', ' data-section="' + esc(state.section) + '"') + '</div>' : '') + '</section>' + editorHTML() + '</div>') + '</section>';
   }
   function recipeLink(x) { return x.recipe ? '<a class="p-link ps-recipe" href="#/r/' + encodeURIComponent(x.recipe) + '">Recipe<span class="visually-hidden"> for ' + esc(x.name) + '</span></a>' : ''; }
   function referenceRow(x, readable) {
@@ -347,9 +347,102 @@
       api.saveFail(SAVE, true, function () { state.message = ''; state.bad = false; }); redraw();
     });
   }
+  /* Use a spreadsheet (owner, 2 Dec 2026, docs/chef-uploads-options/brief.md): one section's minimums go out as a
+     spreadsheet and come back; changes show "was, now"; the ticked rows save one at a time through api.save() with the
+     item's version (a competing save is refused, never overwritten). Only a section whose whole list is loaded (no
+     Load next page waiting), so "the same" and "new" are never guessed from part of a list. js/sheet.js is lazy. */
+  var sheet = null;
+  function sheetReview() { return !!(sheet && sheet.result && sheet.section === state.section); }
+  function sheetDirty() { return !!(sheet && (sheet.saving || sheet.result && sheet.result.rows.some(function (r) { return r.on && !r.saved; }))); }
+  function sheetHTML(c) {
+    if (!api.canEdit()) return '';
+    var sec = sectionById(state.section), whole = !!(c && c.status === 'ok' && !c.next), name = sec ? sec.name : 'this section';
+    var head = '<div class="ps-sheet">' + button('sheet', 'Use a spreadsheet', '', state.busy || !whole || dirty(), 'btn', ' aria-expanded="' + !!(sheet && sheet.open) + '"');
+    if (c && c.status === 'ok' && c.next) return head + '<p class="hint">Load every page of this section first, then use a spreadsheet.</p></div>';
+    if (!sheet || !sheet.open || sheet.section !== state.section) return head + '</div>';
+    if (!(window.LK_SHEET && window.LK_SHEET.api === 1)) return head + '<p class="hint" role="status">' + esc(sheet.loadError || 'Getting the spreadsheet ready...') + '</p></div>';
+    if (!sheet.result) return head + '<p class="hint">1. Download ' + esc(name) + '’s minimums. 2. Change numbers or add items in any spreadsheet app. 3. Bring it back. The book shows what it read before anything is saved.</p>' +
+      '<div class="btn-row">' + button('sheet-down', 'Download ' + name + '’s minimums', '', false) + '<label class="btn dark ps-sheet-file"><input type="file" class="visually-hidden" accept=".csv,text/csv" data-ps-sheet="file">Bring it back</label></div>' +
+      (sheet.error ? '<p class="p-err" role="alert">' + esc(sheet.error) + '</p>' : '') + (sheet.done ? '<p class="hint" role="status">' + esc(sheet.done) + '</p>' : '') + '</div>';
+    var res = sheet.result, rows = res.rows, ticked = rows.filter(function (r) { return r.on && !r.saved; });
+    var nChg = rows.filter(function (r) { return r.kind === 'changed'; }).length, nNew = rows.length - nChg;
+    var count = [nChg ? nChg + ' changed' : '', nNew ? nNew + ' new' : '', res.same ? res.same + ' the same' : '', res.bad.length ? res.bad.length + ' not read' : ''].filter(Boolean).join(' · ') || 'Nothing to change';
+    var label = sheet.saving ? 'Saving ' + sheet.saving + ' of ' + sheet.total + '...' : !ticked.length ? 'Nothing to save' : 'Save ' + ticked.length + (ticked.length === 1 ? ' change' : ' changes');
+    return head + '<section class="ps-sheet-review" aria-labelledby="ps-sheet-h"><h4 id="ps-sheet-h" tabindex="-1">' + esc(name) + ': check what the book read</h4><p class="ps-sheet-count" role="status">' + esc(count) + '</p>' +
+      '<div class="btn-row">' + button('sheet-save', label, '', !ticked.length || !!sheet.saving, 'btn dark') + button('sheet-cancel', rows.some(function (r) { return r.saved; }) ? 'Done' : 'Cancel', '', !!sheet.saving) + '</div>' +
+      '<p class="hint">Changes and new items only; nothing is removed.' + (sheet.saving ? ' Not saved yet.' : '') + '</p>' +
+      (res.bad.length ? '<div class="cln-attention" role="note"><b>' + res.bad.length + (res.bad.length === 1 ? ' row not read:' : ' rows not read:') + '</b><ul>' + res.bad.map(function (b) { return '<li>Row ' + b.row + (b.text ? ' (' + esc(b.text) + ')' : '') + ': ' + esc(b.why) + '.</li>'; }).join('') + '</ul></div>' : '') +
+      '<ul class="ps-sheet-list">' + rows.map(function (r, i) {
+        var x = r.record, line = r.kind === 'changed' ? r.diffs.map(function (d) { return d.what + ': was ' + (d.was || 'empty') + ', now ' + (d.now || 'empty'); }).join(' · ') : (x.minimum === null ? 'To come' : x.minimum + ' ' + x.unit) + (r.kind === 'check' ? '. Close to ' + r.near + ', already here. Tick only if this is another item.' : '');
+        return '<li><label><input type="checkbox" data-ps-sheet="tick" data-i="' + i + '"' + (r.on ? ' checked' : '') + (r.saved || sheet.saving ? ' disabled' : '') + '><span><b>' + esc(x.name) + '</b><small>' + esc(line) + '</small>' + (r.failed ? '<small class="p-err">' + esc(r.failed) + '</small>' : '') + '</span></label><span class="cln-sheet-tag">' + (r.saved ? 'Saved' : r.failed ? 'Not saved' : r.kind === 'changed' ? 'Changed' : r.kind === 'new' ? 'New' : 'Check') + '</span></li>';
+      }).join('') + '</ul></section></div>';
+  }
+  function sheetOpen() {
+    if (sheet && sheet.open && sheet.section === state.section && !sheet.result) { sheet.open = false; redraw(); return; }
+    sheet = { open: true, section: state.section }; redraw();
+    if (window.LK_SHEET && window.LK_SHEET.api === 1) return;
+    var mine = sheet;
+    window.LK_APP.load('js/sheet.js?v=1').then(function () { if (sheet !== mine) return; if (!(window.LK_SHEET && window.LK_SHEET.api === 1)) mine.loadError = 'Reload the book to use a spreadsheet.'; redraw(); },
+      function () { if (sheet !== mine) return; mine.loadError = 'Could not get the spreadsheet ready. Check the signal.'; redraw(); });
+  }
+  function sheetFile(input) {
+    var file = input.files && input.files[0], mine = sheet; input.value = '';
+    var c = state.cache[state.section];
+    if (!file || !mine || !window.LK_SHEET || !c || c.status !== 'ok' || c.next) return;
+    if (file.size > 1024 * 1024) { mine.error = 'This file is too big for a minimums list. Nothing was read.'; redraw(); return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+      if (sheet !== mine || mine.section !== state.section) return;
+      var active = c.items.filter(function (x) { return !x.archived; }).length;
+      var res = window.LK_SHEET.minimumsRead(String(reader.result || ''), c.items, Math.max(0, STAFF_LIMIT - active));
+      mine.done = ''; if (!res.ok) { mine.error = res.why + ' Nothing was saved.'; mine.result = null; } else { mine.error = ''; mine.result = res; }
+      redraw();
+    };
+    reader.onerror = function () { if (sheet !== mine) return; mine.error = 'Could not open this file. Nothing was read.'; redraw(); };
+    reader.readAsText(file);
+  }
+  function sheetSave() {
+    var mine = sheet; if (!mine || !mine.result || mine.saving || !api.canEdit()) return;
+    var c = state.cache[mine.section], todo = mine.result.rows.filter(function (r) { return r.on && !r.saved; }), i = 0, key = identity, gen = generation, changed = 0, added = 0;
+    if (!c || !todo.length) return;
+    mine.total = todo.length;
+    var staffCopy = state.staff[mine.section]; if (staffCopy) { staffCopy.request += 1; staffCopy.status = 'idle'; }
+    function next() {
+      if (!samePerson(key, gen) || sheet !== mine) return;
+      if (i >= todo.length) {
+        mine.saving = 0; c.request += 1;
+        var words = [changed ? changed + (changed === 1 ? ' change' : ' changes') : '', added ? added + (added === 1 ? ' new item' : ' new items') : ''].filter(Boolean).join(' and ');
+        if (!todo.some(function (r) { return r.failed; })) { mine.result = null; mine.done = 'Saved ' + words + ' from the spreadsheet at ' + api.clock(api.now()) + '.'; }
+        redraw(); return;
+      }
+      var r = todo[i++]; mine.saving = i; r.failed = ''; redraw();
+      var data = Object.assign({}, r.record, { sectionId: mine.section, v: r.record.v + 1, at: api.now() });
+      Promise.resolve().then(function () { return api.save(data); }).then(function (saved) {
+        if (!samePerson(key, gen) || sheet !== mine) return;
+        if (!saved || !recordValid(saved, mine.section)) throw { code: 'standards-save' };
+        var result = cleanRecord(saved), index = c.items.findIndex(function (x) { return x.id === result.id; });
+        if (index >= 0) c.items[index] = result; else c.items.push(result);
+        r.saved = true; if (r.old) changed++; else added++; next();
+      }).catch(function (error) {
+        if (!samePerson(key, gen) || sheet !== mine) return;
+        r.failed = error && (error.code === 'permission-denied' || error.code === 'conflict' || error.code === 'failed-precondition') ? 'Someone else changed this item, or your access changed. Download again.' : 'Not saved. Check the signal and save again.';
+        next();
+      });
+    }
+    next();
+  }
+  document.addEventListener('change', function (e) {
+    var el = e.target; if (!el || !el.hasAttribute || !el.hasAttribute('data-ps-sheet') || !el.closest('.ps-manager') || !valid()) return;
+    if (el.getAttribute('data-ps-sheet') === 'file') sheetFile(el);
+    else if (sheetReview() && !sheet.saving) { var r = sheet.result.rows[+el.getAttribute('data-i')]; if (r && !r.saved) { r.on = el.checked; redraw(); } }
+  });
   function click(el) {
     if (!valid()) return;
     var action = el.getAttribute('data-ps'), id = el.getAttribute('data-id') || '', sec = el.getAttribute('data-section') || state.section, item;
+    if (action === 'sheet') { if (api.canEdit() && !state.busy && !dirty()) sheetOpen(); return; }
+    if (action === 'sheet-down') { var dc = state.cache[state.section], ds = sectionById(state.section); if (window.LK_SHEET && api.csv && dc && dc.status === 'ok' && !dc.next) api.csv((ds ? ds.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') : 'section') + '-minimums.csv', window.LK_SHEET.minimumsRows(dc.items)); return; }
+    if (action === 'sheet-save') { sheetSave(); return; }
+    if (action === 'sheet-cancel') { if (sheet && !sheet.saving) { sheet.result = null; redraw(); } return; }
     if (action === 'chart-toggle' || action === 'chart-refresh') {
       if (!api.chartContext || !api.chartContext()) return;
       if (action === 'chart-toggle' && chart) { api.clearChart(); redraw(); }

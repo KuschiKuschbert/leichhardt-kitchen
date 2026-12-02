@@ -116,3 +116,7 @@ These use synthetic records in the real application, with the actual Barlow/Cave
 | Add guidance | [390 px](prep-par-options/implemented-add-390.png) | [768 px](prep-par-options/implemented-add-768.png) | [1280 px](prep-par-options/implemented-add-1280.png) |
 | Before service | [390 px](prep-par-options/implemented-reference-390.png) | [768 px](prep-par-options/implemented-reference-768.png) | [1280 px](prep-par-options/implemented-reference-1280.png) |
 | Management editor | [390 px](prep-par-options/implemented-management-390.png) | [768 px](prep-par-options/implemented-management-768.png) | [1280 px](prep-par-options/implemented-management-1280.png) |
+
+## Use a spreadsheet (2 December 2026)
+
+The head chef can download one section's minimums (Item, Minimum, Unit, Other names, What to check, Book ref), change numbers or add items in any spreadsheet app and bring the file back. The book shows what it read: changes as "was, now", new items, the same as a count, rows not read with the reason; only ticked rows are saved, one at a time with each item's version, so a competing save is refused, never overwritten. A blank minimum is To come. Nothing is archived from a spreadsheet. Offered only when the whole section is loaded. [Brief](chef-uploads-options/brief.md).

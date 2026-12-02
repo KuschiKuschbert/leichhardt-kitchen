@@ -3,6 +3,10 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## Use a spreadsheet: prep minimums, 2 December 2026
+
+Section standards: Download a section's minimums, change numbers or add items, Bring it back; "was, now" for a change, a close name unticked, the ticked rows saved one at a time through `api.save()` with each item's version. Only a fully loaded section. [Brief](chef-uploads-options/brief.md). Files: `js/sheet.js` (`minimumsRows()`, `minimumsRead()`), `js/prep-standards.js` (`sheetHTML()`, `sheetFile()`, `sheetSave()`), `js/prep.js` (the adapter's `csv`), `css/app.css`, `docs/design-patterns.md`. Tests: `tests/sheet.test.js`, `tests/prep-standards-sheet.test.js`, `tests/design-patterns.test.js`.
+
 ## Use a spreadsheet: staff names, 2 December 2026
 
 People and Manage staff: Download your list (Name, Role), add names, Bring it back; new names ticked, a close name unticked (Check), Add puts them on the draft list as cooks and the list's Save keeps them. Names are added only. [Brief](chef-uploads-options/brief.md). Files: `js/sheet.js` (`peopleRows()`, `peopleRead()`, `nearName()`), `js/prep.js` (`stSheetHTML()`, `stSheetFile()`, the st-sheet actions), `css/app.css`, `docs/design-patterns.md`. Tests: `tests/sheet.test.js`, `tests/staff-sheet.test.js`, `tests/design-patterns.test.js`.
