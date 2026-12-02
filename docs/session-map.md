@@ -4,6 +4,12 @@ Dated entries come first. At the start of a month, move the month before last in
 
 
 
+## Fold recipes each night, 3 December 2026
+
+Folding the head chef's recipe changes back into `js/data.js` was done by hand and last done on 29 Oct 2026. The Fold recipes workflow now does it at 04:40 from last night's backup (no reads) and keeps one draft pull request up to date for the owner to check ([note](recipe-fold.md)).
+
+Files: `.github/workflows/recipe-fold.yml` (new), `scripts/recipe-fold-pr.sh` (new), `docs/recipe-fold.md` (new), `CLAUDE.md`, `README.md`, `docs/open-work.md`, `docs/prep-book.md`, `docs/session-map.md`. Tests: `tests/recipe-fold-pr.test.js` (new, 20 checks), `tests/venues.test.js` (covers the new job).
+
 ## Admin charts and rooms study, 3 December 2026
 
 The head chef found Insights' "Lines each day" bar graph unclear and asked for a regroup of the admin rooms and Settings. Chart options A, B and C (B, take it away, recommended) and round 1 of the service council on the rooms (Build smaller, 5 of 5): [brief](admin-charts-rooms-options/brief.md). Nothing in the app changed.
@@ -770,4 +776,5 @@ Section prep standards, chosen 8 November 2026: `docs/prep-standards.md` records
 | `js/tutorials.js`, `scripts/tutorials/catalogue.mjs`, `scripts/tutorials/order.mjs` | The tutorial videos as guides for Guides: made by `catalogue.mjs` from the storyboards (never by hand), loaded only when Guides opens; `order.mjs` holds the viewing order and the chefs-only list. Tests: `tests/guide-videos.test.js`. `docs/tutorial-videos.md` (In the book) |
 | `guides/videos/`, `scripts/tutorials/previews.mjs` | The moving previews of the tutorial videos (a card loop and a page loop, each with a still), made from the filmed app recordings; played only under a mouse (touch screens keep the stills), with `?v=` so the saved copy never keeps them. Tests: `tests/guide-videos.test.js`. `docs/tutorial-videos.md` (In the book) |
 | `scripts/fold-recipes.mjs` | Folds the head chef's recipe changes from a Backup file into `js/data.js`: run it without `--write` first. Never commit the Backup file. `tests/fold-recipes.test.js` |
+| `.github/workflows/recipe-fold.yml`, `scripts/recipe-fold-pr.sh` | Fold recipes: each night at 04:40 the fold runs on last night's backup and one draft pull request (`feat/recipe-fold`) is opened or refreshed. `docs/recipe-fold.md`, `tests/recipe-fold-pr.test.js` |
 
