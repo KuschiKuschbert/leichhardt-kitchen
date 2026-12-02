@@ -1,5 +1,9 @@
 # Bring in a spreadsheet (round 2)
 
+## Chosen (owner, 2 December 2026)
+
+"Okay go with the recommendation, spreadsheet can change cleaning lists too." The recommended mix, with one change: a spreadsheet may also change existing cleaning jobs (shown "was, now"; a change starts tomorrow, as every cleaning edit does). New jobs start today, as Add cleaning job does (the rules only allow a new job from today). Staff names are added only. Build order: cleaning list, staff names, prep minimums, supplier pars. Guide changes: sous chefs suggest a change and the head chef taps OK (option c), its own council quick check later.
+
 Owner, 2 December 2026: "Design first. Prep minimums can be entered manually, but I think we could make a template they'd download and then re-upload to get the data right where it needs to be." One shared flow for four lists: staff names, the kitchen's own cleaning list, supplier items and pars, prep minimums. Round 1: [chef first uploads](../chef-first-uploads-options/brief.md). Preview: [designs.html](designs.html) (synthetic data, no app shell; screenshots `designs-390.png`, `designs-1280.png`, `mix-1280.png`). Role-based analysis, Preview only, not research with staff.
 
 ## Frame (UI and UX designer)
@@ -62,7 +66,3 @@ Build order (skeptic and keeper): cleaning list, then staff names, then prep min
 
 Not evidenced in any design: no signal, a refused save, double Save, 768 and 1920 widths, contrast as rendered, dark mode, focus. Each needs its check in the build.
 
-## For the head chef
-
-1. The mix as recommended, or one of A, B or C as drawn?
-2. Should a spreadsheet change existing lines? Recommended: only numbers (prep minimums, pars) as "was, now"; cleaning jobs and names are added only.
