@@ -1,0 +1,85 @@
+/* Your season: the story (docs/staff-recap-options/brief.md, the chosen mix and the still texture blend). Lazy: loaded by
+   js/season.js when the story opens. Panel colours: charcoal for the cover, our biggest night and the head chef's line;
+   orange for the kitchen's numbers and sections; deeper orange for your dish; green for the dish and new to you. Every
+   small word measured at 4.5:1 or more over its texture, 2 Dec 2026 (scripts in the brief). */
+html.ys-on { overflow: hidden; }
+.ys-st { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: rgba(28, 29, 31, .6); }
+.ys-frame { position: relative; width: 100%; height: 100%; overflow: hidden; color: var(--bar-text); background: var(--bar); transition: background-color .6s ease; touch-action: pan-y; }
+.ys-frame[data-mat="orange"] { background-color: #C2451A; }
+.ys-frame[data-mat="orange2"] { background-color: #B83F15; }
+.ys-frame[data-mat="green"] { background-color: #1E5E3D; }
+.ys-frame :focus-visible { outline: 3px solid #FFFFFF; outline-offset: 2px; }
+@media (min-width: 700px) { .ys-frame { width: min(560px, 92vw); height: min(940px, 94vh); border-radius: 18px; box-shadow: 0 30px 80px rgba(0, 0, 0, .45); } }
+@media (min-width: 1500px) { .ys-frame { width: 640px; height: 96vh; } }
+
+/* the texture: still, under the words and particles, darken only on colour */
+.ys-tex { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; background-color: inherit; }
+.ys-tex > i { position: absolute; inset: 0; display: block; opacity: 0; transition: opacity .6s ease; }
+.ys-frame[data-mat="char"] .ys-t-char, .ys-frame[data-mat="orange"] .ys-t-orange, .ys-frame[data-mat="orange2"] .ys-t-orange, .ys-frame[data-mat="green"] .ys-t-green { opacity: 1; }
+.ys-t-char { background: radial-gradient(ellipse 90% 45% at 50% -8%, rgba(255, 240, 220, .24), transparent 62%), radial-gradient(ellipse at 50% 45%, transparent 45%, rgba(0, 0, 0, .55) 100%); }
+.ys-t-orange { background: repeating-radial-gradient(circle at 50% 115%, rgba(60, 15, 0, .10) 0 2px, transparent 2px 4px, rgba(60, 15, 0, .05) 4px 6px, transparent 6px 9px), linear-gradient(115deg, transparent 30%, rgba(60, 15, 0, .16) 45%, transparent 58%), radial-gradient(ellipse at 50% 50%, transparent 50%, rgba(60, 15, 0, .45) 100%); }
+.ys-t-green { background: radial-gradient(ellipse 120% 70% at 50% 110%, rgba(0, 25, 10, .35), transparent 60%), radial-gradient(ellipse at 50% 45%, transparent 45%, rgba(0, 25, 10, .5) 100%); }
+.ys-bokeh { opacity: 1 !important; filter: blur(16px); }
+.ys-frame[data-mat="char"] .ys-bokeh { background: radial-gradient(circle at 10% 18%, rgba(240, 138, 75, .30) 0 36px, transparent 58px), radial-gradient(circle at 92% 26%, rgba(255, 255, 255, .14) 0 28px, transparent 46px), radial-gradient(circle at 88% 90%, rgba(240, 138, 75, .22) 0 44px, transparent 70px), radial-gradient(circle at 8% 92%, rgba(255, 255, 255, .10) 0 24px, transparent 40px); }
+.ys-frame[data-mat="green"] .ys-bokeh { background: radial-gradient(circle at 10% 18%, rgba(0, 0, 0, .22) 0 36px, transparent 58px), radial-gradient(circle at 92% 30%, rgba(0, 0, 0, .16) 0 30px, transparent 50px), radial-gradient(circle at 90% 88%, rgba(0, 0, 0, .20) 0 44px, transparent 70px); }
+.ys-grain { opacity: .3 !important; mix-blend-mode: overlay; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 -.2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+.ys-frame:not([data-mat="char"]) .ys-grain { mix-blend-mode: multiply; opacity: .35 !important; }
+
+.ys-fx { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; }
+.ys-top { position: absolute; top: 0; left: 0; right: 0; padding: 12px 14px 0; z-index: 6; }
+.ys-bars { display: flex; gap: 5px; }
+.ys-bars i { flex: 1; height: 4px; border-radius: 2px; background: rgba(251, 248, 241, .3); overflow: hidden; }
+.ys-bars i b { display: block; height: 100%; width: 0; background: var(--bar-text); transition: width .4s ease; }
+.ys-bars i.done b, .ys-bars i.now b { width: 100%; }
+.ys-head { display: flex; justify-content: space-between; align-items: flex-start; margin-top: 10px; gap: 10px; }
+.ys-who { font-weight: 600; font-size: 15px; line-height: 1.3; }
+.ys-who b { display: block; font-size: 17px; }
+.ys-skip { min-height: 44px; min-width: 64px; padding: 0 14px; border-radius: var(--r-act); border: 2px solid var(--bar-text); background: rgba(0, 0, 0, .2); color: var(--bar-text); font: inherit; font-weight: 700; transition: opacity .2s; }
+.ys-skip[aria-disabled="true"] { opacity: .55; }
+.ys-tap { position: absolute; top: 96px; bottom: 96px; width: 35%; z-index: 3; background: none; border: 0; padding: 0; }
+.ys-tap-l { left: 0; } .ys-tap-r { right: 0; width: 65%; }
+.ys-last .ys-tap { display: none; }
+.ys-foot { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 14px 20px; display: flex; justify-content: space-between; align-items: center; gap: 10px; z-index: 6; }
+.ys-count { font-size: 16px; font-weight: 600; }
+.ys-nav { display: flex; gap: 10px; }
+.ys-nav button { min-height: 48px; padding: 0 16px; border-radius: var(--r-act); border: 2px solid var(--bar-text); background: transparent; color: var(--bar-text); font: inherit; font-weight: 700; font-size: 17px; }
+.ys-nav .ys-next { background: var(--bar-text); color: var(--ink); }
+.ys-nav button[hidden] { display: none; }
+
+.ys-pan { position: absolute; inset: 0; padding: 120px 28px 100px; display: flex; flex-direction: column; justify-content: center; opacity: 0; z-index: 4; pointer-events: none; }
+.ys-pan.on { opacity: 1; }
+.ys-pan.on button { pointer-events: auto; }
+.ys-k { font-size: 15px; text-transform: uppercase; letter-spacing: 2px; font-weight: 700; margin-bottom: 14px; }
+.ys-k-a { color: var(--bar-accent); }
+.ys-big { font-family: var(--display); font-weight: 700; line-height: .95; font-size: clamp(64px, 19vw, 132px); overflow-wrap: anywhere; }
+.ys-mid { font-family: var(--display); font-size: clamp(34px, 9vw, 58px); line-height: 1; font-weight: 700; overflow-wrap: anywhere; }
+.ys-pan p { font-size: 20px; line-height: 1.35; margin: 14px 0 0; max-width: 30ch; }
+.ys-since { margin-top: 18px; font-size: 16px; font-weight: 600; }
+.ys-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.ys-chips span { border: 2px solid currentColor; border-radius: var(--r-pick); padding: 6px 14px; font-weight: 700; }
+.ys-list { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 8px; }
+.ys-list li { background: rgba(255, 255, 255, .14); border-radius: var(--r-act); padding: 10px 14px; font-weight: 600; font-size: 19px; overflow-wrap: anywhere; }
+.ys-stamps { display: flex; gap: 14px; margin-top: 18px; flex-wrap: wrap; }
+.ys-stamp { font-family: var(--display); font-size: 40px; padding: 8px 18px; border: 4px solid currentColor; border-radius: 10px; transform: rotate(-6deg); overflow-wrap: anywhere; }
+.ys-stamp:nth-child(2) { transform: rotate(5deg); }
+.ys-plate { width: 120px; height: 120px; border-radius: 50%; background: radial-gradient(circle at 50% 50%, #F7C8A8 0 34%, #fff 35% 62%, #E0DBCF 63% 66%, #fff 67%); box-shadow: 0 10px 30px rgba(0, 0, 0, .3); margin-bottom: 18px; }
+.ys-paper { background: var(--surface-paper); color: var(--ink); border-radius: 12px; padding: 22px; box-shadow: 0 12px 30px rgba(0, 0, 0, .3); }
+.ys-msg { font-size: clamp(21px, 5.4vw, 26px); line-height: 1.4; font-weight: 600; overflow-wrap: anywhere; }
+.ys-sig { font-family: 'Caveat', cursive; font-weight: 700; font-size: 34px; margin-top: 8px; color: var(--small-ink); }
+.ys-end { display: flex; flex-direction: column; gap: 10px; margin-top: 22px; }
+.ys-end .btn { min-height: 52px; font-size: 18px; background: var(--bar-text); color: var(--ink); border-color: var(--bar-text); position: relative; z-index: 5; }
+
+/* entrances, once per panel */
+.ys-pan.on > * { animation: ys-rise .7s cubic-bezier(.2, .8, .2, 1) both; }
+.ys-pan.on > *:nth-child(2) { animation-delay: .15s; } .ys-pan.on > *:nth-child(3) { animation-delay: .35s; } .ys-pan.on > *:nth-child(4) { animation-delay: .55s; } .ys-pan.on > *:nth-child(5) { animation-delay: .75s; }
+@keyframes ys-rise { from { opacity: 0; transform: translateY(26px) scale(.98); } to { opacity: 1; transform: none; } }
+.ys-pan.on .ys-pop { animation: ys-pop .9s cubic-bezier(.2, 1.6, .4, 1) .2s both; }
+@keyframes ys-pop { from { opacity: 0; transform: scale(.4) rotate(-8deg); } to { opacity: 1; transform: none; } }
+.ys-pan.on .ys-list li { animation: ys-slide .5s ease both; }
+@keyframes ys-slide { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: none; } }
+.ys-pan.on .ys-stamp { animation: ys-stamp .5s cubic-bezier(.3, 1.8, .5, 1) both; }
+.ys-pan.on .ys-stamp:nth-child(2) { animation-delay: .5s; }
+@keyframes ys-stamp { from { opacity: 0; transform: scale(2.4) rotate(-20deg); } }
+/* reduced motion or celebrations Still: nothing moves, the words are all there */
+.ys-still *, .ys-still *::before, .ys-still *::after { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { .ys-st *, .ys-st *::before, .ys-st *::after { animation: none !important; transition: none !important; } }

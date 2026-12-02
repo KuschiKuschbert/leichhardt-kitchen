@@ -1,5 +1,9 @@
 # Firestore reads and writes: audit, 5 November 2026
 
+## Your season, 2 December 2026
+
+From 25 December to 7 May, a signed-in person's first Home view of the kitchen day on a device reads their own `recap/2026_<id>` once from the server (about 25 cooks on one to three devices: up to about 75 reads a day, nothing on other days; a person with no record reads one missing record). Opening the story reads `recap/2026_kitchen` once. Opening it stamps `seenAt` once (one write per person). No listener, no query, nothing kept on the device but whether a record exists and was seen today. The season script's one run reads about 6,000 to 12,000 (scripts/season-recap.mjs). The click tests turn it off (`lk.season.off`), so `tests/read-budget.test.js` is unchanged.
+
 ## Screens the book runs on, 26 November 2026 (removed the same day)
 
 Removed once it had read the screens: the book no longer writes or reads `screens/`. A phone still on the old copy may try its one write after a PIN until it takes the update; the rules refuse it, quietly and harmlessly. What it cost while it was live:

@@ -38,6 +38,7 @@ const CLASSES = [
   'tm-weeknav', 'tm-daypick',
   'nb-later', 'pa-cal', 'pa-for', 'pa-n', 'pa-row',
   'rcp-row', 'rcp-papers', 'rcp-paper', 'rcp-bar', 'rcp-go',
+  'ys-offer', 'ys-offer-t', 'ys-offer-b', 'ys-offer-err', 'ys-st', 'ys-frame', 'ys-tex', 'ys-bars', 'ys-skip', 'ys-pan', 'ys-tap', 'ys-nav', 'ys-paper', 'ys-still',
   'mg-ing-field', 'mg-with-ing-panel', 'mg-ing-panel', 'mg-ing-panel-head',
   'pp-workspace', 'pp-head', 'pp-row', 'pp-main', 'pp-name-toggle', 'pp-can', 'pp-st', 'pp-editor', 'pp-acts', 'pp-ed', 'pp-ticks', 'pp-leave', 'a-gone', 'lv-tool', 'is-lock',
   'tm-focus-page', 'tm-date-controls', 'tm-week-reveal', 'tm-row-fields', 'tm-row-summary', 'tm-detail-workbench', 'tm-focus-grid', 'tm-focus-save', 'tm-live-strip', 'tm-focus-panel', 'tm-admin-plan',

@@ -7083,3 +7083,15 @@ html:has(.tm-focus-page) {
    The hat edge takes the bar's colour so it cuts out of the letters; it may rise a little above the mark's box. */
 .rb-mark:has(.kb-santa-mark) { overflow: visible; }
 .kb-santa-mark .sh { stroke: var(--bar, #2B2A27); }
+
+/* Your season (head chef, 1 and 2 Dec 2026; docs/staff-recap-options/brief.md): the quiet offer at the top of Home,
+   25 December to 7 January, until the person opens it. Paper, not charcoal (charcoal means a live board); the story's
+   own styles are lazy (css/season.css). */
+.ys-offer { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 14px; padding: 10px 12px; background: var(--surface-paper); border: 1px solid var(--edge); border-left: 6px solid var(--accent-ink); border-radius: var(--radius); }
+.ys-offer img { width: 48px; height: 48px; flex: none; }
+.ys-offer-t { flex: 1 1 160px; min-width: 0; }
+.ys-offer-t b { display: block; font-size: 17px; }
+.ys-offer-t span { color: var(--muted); font-size: 15px; }
+.ys-offer-b { flex: none; min-height: 44px; }
+.ys-offer-err { flex-basis: 100%; margin: 0; color: var(--bad-ink); font-size: 15px; }
+#hm-season > .ys-offer-err { margin: 0 0 14px; }

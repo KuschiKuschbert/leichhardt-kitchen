@@ -2100,6 +2100,28 @@
     // a second device after the first is refused by the rules (never changed): the joke is already kept, so nothing to show
     W([['set', docRef('fools', day + '_' + id), rec]]).catch(function () {});
   }
+  /* Your season (head chef, 1 and 2 Dec 2026; docs/staff-recap-options/brief.md). recap/<season>_<me> is the person's
+     own private record (the season script writes it; only they and the admin read it, until 7 May) and recap/<season>_kitchen
+     the kitchen's. The dates live here only; scripts/season-recap.mjs has the same season, and tests/season.test.js checks
+     they agree. seasonRead(): one read from the server, on the person's first Home view of the kitchen day on a device,
+     25 December to 7 May (js/app.js seasonSync()). The record, false when there is none, null when it could not tell (no
+     signal, refused, rules not published at this venue): a cached answer is never taken for "none". seasonKitchen(): one
+     read when the story opens. seasonSeen(): stamps seenAt once when the story opens (Skip counts), so the offer leaves
+     Home on every device; the rules refuse a second stamp, so a refusal needs nothing shown. */
+  var SEASON = { id: '2026', from: '2026-12-25', to: '2027-01-07', keep: '2027-05-07' };
+  function seasonGet(rid) {
+    return sdk().then(function () { return fb.fs.getDocFromServer(docRef('recap', rid)); })
+      .then(function (sn) { return sn.exists() ? sn.data() : false; }, function () { return null; });
+  }
+  function seasonRead(id) {
+    if (!id || id !== S.who || !whoName() || !canW()) return Promise.resolve(null);
+    return seasonGet(SEASON.id + '_' + id);
+  }
+  function seasonKitchen() { return canW() ? seasonGet(SEASON.id + '_kitchen') : Promise.resolve(null); }
+  function seasonSeen(id) {
+    if (!id || id !== S.who || !canW()) return;
+    W([['upd', docRef('recap', SEASON.id + '_' + id), { seenAt: now() }]]).catch(function () {});
+  }
   function foolsYear() { var d = dayNow(); return +d.slice(0, 4) + (d.slice(5) > '04-01' ? 1 : 0); }
   function foolsAdminHTML() {
     var F = window.LK_FOOLS, year = foolsYear();
@@ -20666,6 +20688,8 @@ if (list.length) sg('oreg', 's');
     // April Fools (docs/april-fools.md): the staff ids the joke deal is made from, the same on every phone (no read)
     foolsIds: function () { return ptPeople().map(function (p) { return p.id; }); },
     foolsSeen: foolsSeen, foolsMark: foolsMark,
+    // Your season (docs/staff-recap-options/brief.md): the dates, and the person's own recap and the kitchen's (one read each)
+    season: SEASON, seasonRead: seasonRead, seasonKitchen: seasonKitchen, seasonSeen: seasonSeen,
     // the no-signal sentence while the kitchen's settings are not loaded and there is no signal, otherwise '' (js/app.js)
     offline: function () { return offWait() ? OFF_KITCHEN : ''; },
     // Sign in from the chef hat with nobody signed in: "Who are you?" on the prep list, then back to the page it came from.
