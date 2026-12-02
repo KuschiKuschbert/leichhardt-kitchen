@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bring in a spreadsheet</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=Libre+Baskerville:wght@700&display=swap">
+<style>
+/* Bring in a spreadsheet (2 Dec 2026): a preview only, never loaded by the book. Three designs for one template flow
+   shared by four lists (staff names, the kitchen's own cleaning list, supplier items and pars, prep minimums). Every
+   name, job and number is made up. */
+:root {
+  --bg: #FBFAF7; --paper: #FFFFFF; --ink: #1C1D1F; --muted: #55585E; --faint: #6B7077;
+  --accent: #E2602A; --accent-ink: #C2451A; --beige: #F2EFE8; --line: #E0DBCF; --edge: #D9D4C8;
+  --bar: #2B2A27; --bar-text: #FBF8F1; --done-ink: #237347; --done-tint: #EAF5EE;
+  --warn-ink: #8A5A00; --warn-tint: #FFF3D6; --warn-edge: #E8C46A;
+  --display: 'Barlow Condensed', 'Arial Narrow', sans-serif; --body: 'Barlow', system-ui, sans-serif; --serif: 'Libre Baskerville', Georgia, serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.45 var(--body); }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 16px; }
+h1 { font: 700 1.6rem var(--serif); margin: 8px 0 4px; }
+.lead { color: var(--muted); max-width: 70ch; }
+.designs { display: grid; gap: 24px; grid-template-columns: 1fr; margin-top: 20px; }
+@media (min-width: 1100px) { .designs { grid-template-columns: repeat(3, 1fr); } }
+.design { min-width: 0; }
+.design > h2 { font: 700 1.5rem var(--display); margin: 0; letter-spacing: .01em; }
+.design > .idea { color: var(--muted); margin: 2px 0 12px; }
+.phone { background: var(--paper); border: 1px solid var(--edge); border-radius: 18px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.06); margin-bottom: 16px; max-width: 390px; }
+.top { background: var(--bar); color: var(--bar-text); font: 600 .95rem var(--display); padding: 10px 14px; letter-spacing: .03em; }
+.screen { padding: 14px; }
+.step { font: 600 .75rem var(--body); text-transform: uppercase; letter-spacing: .08em; color: var(--faint); margin: 0 0 6px; }
+.ph { font: 700 1.25rem var(--serif); margin: 0 0 8px; }
+.hint { color: var(--muted); font-size: .9rem; margin: 6px 0; }
+.row { display: flex; align-items: flex-start; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
+.row:first-of-type { border-top: 0; }
+.row .t { flex: 1; }
+.row small { display: block; color: var(--muted); font-size: .85rem; }
+.box { width: 22px; height: 22px; border: 2px solid var(--ink); border-radius: 5px; flex: none; margin-top: 2px; }
+.box.on { background: var(--ink); box-shadow: inset 0 0 0 3px var(--paper); }
+.btn { display: inline-block; font: 600 1rem var(--body); padding: 10px 16px; border-radius: 8px; border: 1.5px solid var(--ink); background: var(--paper); color: var(--ink); min-height: 44px; }
+.btn.dark { background: var(--ink); color: var(--paper); }
+.link { color: var(--accent-ink); text-decoration: underline; font-weight: 600; }
+.btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.count { font: 600 1rem var(--body); margin: 4px 0 8px; }
+.warn { background: var(--warn-tint); border: 1px solid var(--warn-edge); border-radius: 8px; padding: 8px 10px; color: var(--warn-ink); font-size: .9rem; margin: 6px 0; }
+.tag { display: inline-block; font: 600 .75rem var(--body); padding: 1px 7px; border-radius: 999px; background: var(--beige); color: var(--muted); }
+.tag.new { background: var(--done-tint); color: var(--done-ink); }
+.tag.chg { background: var(--beige); color: var(--ink); }
+.fold { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 8px 0; color: var(--muted); font-size: .9rem; }
+.dock { position: relative; background: var(--paper); border-top: 1px solid var(--edge); padding: 10px 14px; display: flex; gap: 8px; align-items: center; }
+.slip { background: var(--done-tint); color: var(--done-ink); border-radius: 8px; padding: 8px 10px; font-weight: 600; margin: 8px 0; }
+.paste { border: 1.5px dashed var(--edge); border-radius: 8px; padding: 10px; min-height: 84px; color: var(--faint); font: 400 .9rem ui-monospace, monospace; white-space: pre; overflow-x: auto; }
+.cmp { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: .92rem; }
+.cmp th, .cmp td { border-top: 1px solid var(--line); padding: 8px; text-align: left; vertical-align: top; }
+.cmp th { font: 600 .8rem var(--body); text-transform: uppercase; letter-spacing: .06em; color: var(--faint); }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Bring in a spreadsheet</h1>
+<p class="lead">One way to fill four lists: staff names, the kitchen's own cleaning list, supplier items and pars, and prep minimums. Download the template, fill it in, bring it back, check what the book read, then save. Shown with the cleaning list; the other three work the same. Made-up data, a preview only.</p>
+
+<div class="designs">
+
+<section class="design" id="a">
+<h2>A. On each list</h2>
+<p class="idea">Changes the least. A quiet link beside each list's own Add. The review takes the list's place until Save or Cancel.</p>
+<div class="phone"><div class="top">Cleaning · Repeat jobs</div><div class="screen">
+<p class="step">1. Where it starts</p>
+<div class="btn-row" style="margin-top:0"><span class="btn">Add cleaning job</span></div>
+<p class="hint"><a class="link">Bring in a spreadsheet</a> · <a class="link">Download the template</a></p>
+<p class="hint">The template has the headings and one example job.</p>
+</div></div>
+<div class="phone"><div class="top">Cleaning · Repeat jobs</div><div class="screen">
+<p class="step">2. Check what the book read</p>
+<p class="ph">kitchen-jobs.xlsx</p>
+<p class="count">6 new · 12 already there · 2 not read</p>
+<p class="hint">Adds to your list, never replaces it.</p>
+<div class="warn">Row 9: no job name. Row 14: "Fridays" is not a day the book knows. Fix them in the sheet and bring it in again, or leave them out.</div>
+<div class="row"><span class="box on"></span><div class="t">Degrease canopy filters<small>Hot larder · Sundays</small></div><span class="tag new">New</span></div>
+<div class="row"><span class="box on"></span><div class="t">Descale dishwasher<small>Pans · Wednesdays</small></div><span class="tag new">New</span></div>
+<div class="row"><span class="box on"></span><div class="t">Clean ice machine<small>Bar side · Every 4 weeks</small></div><span class="tag new">New</span></div>
+<p class="hint">12 already on your list: left as they are.</p>
+</div><div class="dock"><span class="btn dark">Add 6 jobs</span><span class="btn">Cancel</span></div></div>
+<div class="phone"><div class="top">Cleaning · Repeat jobs</div><div class="screen">
+<p class="step">3. After Save</p>
+<div class="slip">Added 6 jobs. They start today.</div>
+<div class="row"><span class="box"></span><div class="t">Degrease canopy filters <span class="tag new">New</span><small>Hot larder · Sundays</small></div></div>
+<div class="row"><span class="box"></span><div class="t">Descale dishwasher <span class="tag new">New</span><small>Pans · Wednesdays</small></div></div>
+</div></div>
+</section>
+
+<section class="design" id="b">
+<h2>B. One spreadsheet page</h2>
+<p class="idea">Rethinks the flow. Each list has one quiet link to its own page with three numbered steps. The download is a copy of the list as it is now, so a chef changes it in place.</p>
+<div class="phone"><div class="top">Chef panel · Kitchen</div><div class="screen">
+<p class="step">1. Where it starts</p>
+<p class="ph">Spreadsheets</p>
+<div class="row"><div class="t">Cleaning jobs<small>51 jobs · last brought in 2 Dec</small></div><a class="link">Open</a></div>
+<div class="row"><div class="t">Supplier items and pars<small>3 suppliers, 140 items</small></div><a class="link">Open</a></div>
+<div class="row"><div class="t">Prep minimums<small>4 sections</small></div><a class="link">Open</a></div>
+<div class="row"><div class="t">Staff names<small>18 people</small></div><a class="link">Open</a></div>
+<p class="hint">Each list also has "Use a spreadsheet" beside its Add.</p>
+</div></div>
+<div class="phone"><div class="top">‹ Cleaning jobs from a spreadsheet</div><div class="screen">
+<p class="step">2. Three steps on one page</p>
+<p><b>1.</b> <a class="link">Download your 51 jobs</a><br><small class="hint">Change, add or delete rows. Leave the headings as they are.</small></p>
+<p><b>2.</b> <span class="btn">Choose the filled sheet</span></p>
+<p><b>3.</b> Check, then save.</p>
+<p class="count">6 new · 3 changed · 42 the same · 2 not read</p>
+<div class="fold">▸ 42 the same (nothing to do)</div>
+<div class="row"><span class="box on"></span><div class="t">Wipe fridge seals<small>was Mondays, now Mondays and Thursdays</small></div><span class="tag chg">Changed</span></div>
+<div class="row"><span class="box on"></span><div class="t">Degrease canopy filters<small>Hot larder · Sundays</small></div><span class="tag new">New</span></div>
+<div class="warn">2 rows not read: row 9 has no job name; row 14 "Fridays" is not a day.</div>
+<p class="hint">Rows you deleted in the sheet stay in the book. Archive them in Repeat jobs.</p>
+</div><div class="dock"><span class="btn dark">Save 9 changes</span><span class="btn">Cancel</span></div></div>
+<div class="phone"><div class="top">‹ Cleaning jobs from a spreadsheet</div><div class="screen">
+<p class="step">3. After Save</p>
+<div class="slip">Saved 6 new jobs and 3 changes. Changes start tomorrow.</div>
+<p class="hint">2 rows were left out. <a class="link">Show them</a></p>
+<div class="btn-row"><span class="btn">Back to Repeat jobs</span></div>
+</div></div>
+</section>
+
+<section class="design" id="c">
+<h2>C. Paste and check</h2>
+<p class="idea">Removes the most friction. No file at all: copy the template's headings, fill them in any spreadsheet, select the rows and paste. The book checks each row as you paste.</p>
+<div class="phone"><div class="top">Cleaning · Repeat jobs</div><div class="screen">
+<p class="step">1. Where it starts</p>
+<div class="btn-row" style="margin-top:0"><span class="btn">Add cleaning job</span></div>
+<div class="fold">▸ Add many at once (paste from a spreadsheet)</div>
+<p class="hint">Open until the list has jobs; folded after.</p>
+</div></div>
+<div class="phone"><div class="top">Cleaning · Repeat jobs</div><div class="screen">
+<p class="step">2. Paste, see each row checked</p>
+<p class="hint">1. <a class="link">Copy the headings</a>: Job · Area · Section · Days · How · Who<br>2. Fill rows in your spreadsheet, select them, copy.<br>3. Paste here.</p>
+<div class="paste">Degrease canopy filters	Canopy	Hot larder	Sun
+Descale dishwasher	Dishwasher	Pans	Wed
+	Walk-in	Larder	Mon
+Clean ice machine	Ice machine	Bar side	Fridays</div>
+<div class="row"><span class="box on"></span><div class="t">Degrease canopy filters<small>Hot larder · Sundays</small></div><span class="tag new">New</span></div>
+<div class="row"><span class="box on"></span><div class="t">Descale dishwasher<small>Pans · Wednesdays</small></div><span class="tag new">New</span></div>
+<div class="warn">Row 3: no job name. Row 4: "Fridays" is not a day. Fix them in the box or leave them out.</div>
+</div><div class="dock"><span class="btn dark">Add 2 jobs</span><span class="btn">Clear</span></div></div>
+<div class="phone"><div class="top">Cleaning · Repeat jobs</div><div class="screen">
+<p class="step">3. After Save</p>
+<div class="slip">Added 2 jobs. They start today.</div>
+<p class="hint">The 2 rows that were not read stay in the box to fix.</p>
+</div></div>
+</section>
+</div>
+
+<h2 style="font:700 1.4rem var(--display);margin-top:28px">How they differ</h2>
+<div style="overflow-x:auto"><table class="cmp">
+<tr><th></th><th>A. On each list</th><th>B. One spreadsheet page</th><th>C. Paste and check</th></tr>
+<tr><td>Way in</td><td>Two links under each list's Add</td><td>One link per list, plus a Spreadsheets list in the chef panel</td><td>A fold under Add, open only while the list is empty</td></tr>
+<tr><td>Template</td><td>Blank with one example row</td><td>A copy of the list as it is now</td><td>No file: copy the headings</td></tr>
+<tr><td>Bring it back</td><td>Choose file</td><td>Choose file</td><td>Paste rows</td></tr>
+<tr><td>Review</td><td>Takes the list's place</td><td>Its own page, the same rows folded to a count</td><td>Under the paste box, as you paste</td></tr>
+<tr><td>Changes to existing lines</td><td>No (adds only)</td><td>Yes, "was, now", from tomorrow for cleaning</td><td>No (adds only)</td></tr>
+<tr><td>Phone</td><td>File picker (email attachments hidden)</td><td>File picker</td><td>Works on any phone with a spreadsheet app</td></tr>
+<tr><td>New route</td><td>None</td><td>One per list (#/chef/sheet/&lt;list&gt;)</td><td>None</td></tr>
+</table></div>
+</div>
+</body>
+</html>
