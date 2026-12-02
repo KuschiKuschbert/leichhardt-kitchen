@@ -22,8 +22,7 @@ const ALLOWED = {
   '0 2px 8px rgba(0, 0, 0, 0.12)': 'the drawing studio drawer\'s close button',
   '0 -6px 16px rgba(28, 29, 31, 0.14)': 'a slip that stacks above another',
   '5px 0 9px color-mix(in srgb, var(--ink) 8%, transparent)': 'the to-do and drinks notebook spine, right side',
-  '-5px 0 9px color-mix(in srgb, var(--ink) 8%, transparent)': 'the to-do and drinks notebook spine, left side',
-  'drop-shadow(0 4px 0 rgb(28 29 31 / .12))': 'Prep\'s two-page spread: --lift-raised as a filter, so the spine lifts with the pages'
+  '-5px 0 9px color-mix(in srgb, var(--ink) 8%, transparent)': 'the to-do and drinks notebook spine, left side'
 };
 // the parts of a box-shadow list split at top-level commas
 function parts(v) { const out = []; let depth = 0, cur = ''; for (const ch of v) { if (ch === '(') depth++; if (ch === ')') depth--; if (ch === ',' && !depth) { out.push(cur.trim()); cur = ''; } else cur += ch; } out.push(cur.trim()); return out; }
@@ -32,7 +31,7 @@ const found = {};
 for (const f of files) {
   const css = fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   for (const m of css.matchAll(/box-shadow:\s*([^;}]+)/g)) parts(m[1].trim()).filter(outer).forEach(p => { (found[p] = found[p] || []).push(f); });
-  for (const m of css.matchAll(/drop-shadow\(((?:[^()]|\([^()]*\))*)\)/g)) { const p = 'drop-shadow(' + m[1] + ')'; (found[p] = found[p] || []).push(f); }
+  for (const m of css.matchAll(/drop-shadow\(((?:[^()]|\([^()]*\))*)\)/g)) { if (/^var\(--lift-/.test(m[1].trim())) continue; const p = 'drop-shadow(' + m[1] + ')'; (found[p] = found[p] || []).push(f); }
 }
 const stray = Object.keys(found).filter(k => !ALLOWED[k]);
 assert.deepStrictEqual(stray, [], 'a shadow that is not one of the depth levels (use var(--lift-raised), var(--lift-float) or var(--lift-float-up), or add it here with its reason): ' + stray.join(' | '));

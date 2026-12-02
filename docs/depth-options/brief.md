@@ -71,9 +71,20 @@ Repairs:
 - fails on any new literal outer shadow in the book's stylesheets (16 small named exceptions: pins, spines, a knob, the hover lift, the docket);
 - checks in a browser that the Orders page is raised paper at 390 and 1280, and that the chef hat menu casts its shadow up on a phone and down on a laptop. That check fails on the old code.
 
+## Code review (2 December 2026)
+
+`/code-review medium` found:
+- **Two cards out of step with their neighbours.** A function handover on Home sat flat beside raised cards, and an overdue transfer card dropped flat. Both now keep their attention edge and the paper lift.
+- **The pinned functions strip** had been given the loud floating shadow. It stays flat: bars are flat.
+- **Prep's spread** used the token's value instead of the token, so it would have printed with a shadow. It now uses the token.
+- **The admin Inbox rows** keep their work-colour stripe.
+- **The recipe title** keeps its paper background (out of scope here).
+- **A guide's steps** get a 2 px rule above them, so they stand apart from the page pictures.
+- **The baseline tag** is not on GitHub: see Baseline and rollback.
+
 ## Not changed
 
-Motion and taps (earlier rounds), colours, the notebook style, the admin panel's unboxed blocks, plain cards (`.p-card`), recipe cards, the Pass, Settings rows, and the seasonal, April Fools and Your season looks (each its own occasion).
+Motion and taps (earlier rounds), colours, the recipe title's paper, the pinned functions strip (flat), the notebook style, the admin panel's unboxed blocks, plain cards (`.p-card`), recipe cards, the Pass, Settings rows, and the seasonal, April Fools and Your season looks (each its own occasion).
 
 ## Baseline and rollback
 
