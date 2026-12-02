@@ -8,7 +8,7 @@ import { brotliDecompressSync, gunzipSync } from 'node:zlib';
 
 export const KNOWN_BUILDS = {
   '6dd11f01b69eb46929a23343bf381d33e1cc04b5452fe01cf214e3da81f34369': '1.0',
-  '58fa82d6cc4da9393df0e2d27ae90e4435df8bad51d777c8b3ebeb77e40d5743': '1.2'
+  '3ae85a376e86de3fd6decc22cf3909e495db97a0eb458a34b465200e1bd2a6e4': '1.2'
 };
 
 const LIMIT = { maxOutputLength: 1024 * 1024 };
