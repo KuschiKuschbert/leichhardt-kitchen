@@ -15,6 +15,12 @@ The head chef asked to track who ticks what and when, with a look for the admin 
 
 Files: `scripts/records-core.mjs`, `scripts/analysis.mjs`, `docs/close-look-options/brief.md`. Tests: `scripts/analysis-check.mjs` (emulator), `tests/records-core.test.js`.
 
+## Plain words on the service pages, 2 December 2026
+
+Chef first: Cleaning says job everywhere (the tab is Repeat jobs) and drops "coverage", "occurrences" and "repeats apply"; Before service says minimums and other names; pings, minutes, the expiry check and a past day on Today's team say what to do in kitchen words. [Note](chef-first.md). Files: `js/cleaning.js`, `js/prep-standards.js`, `js/prep.js`, `js/prep-expiry-ui.js`. Tests changed to the new words: `tests/cleaning-sections.test.js`, `tests/cleaning-suggest.test.js`, `tests/pages-wide.test.js`, `tests/prep-standards.test.js`, `tests/prep-chart-report.test.js`, `tests/prep-expiry.test.js`.
+## Plain words in admin, Suppliers and the recipe editor, 2 December 2026
+
+Chef first: supplier errors say what to do and label any code "for the owner"; a new recipe's Short id is its Link name, filled in from its name; the kitchen PIN change and the backup say "the owner", not "rules"; Reports names what was left out instead of printing raw counts. [Note](chef-first.md). Files: `js/suppliers.js`, `js/manage.js`, `js/prep.js`, `js/app.js`, `js/admin-intelligence.js`. Tests changed to the new words: `tests/admin-tools.test.js`, `tests/prep-standards-recovery.test.js`.
 Step 2: the look (`closeLooks`, admin only), **The night's close, by section** in Records' day view with All good and To fix (one write: the look, a kitchen mail and a chef to-do line), and an Inbox row while last night has a station with something unusual and no look.
 
 Files: `firestore.rules`, `js/prep.js` (`recCloseHTML()`, `clkSave()`), `js/admin-dashboard.js` (`closeNeed()`, v=9), `css/app.css`, `docs/design-patterns.md`. Tests: `tests/chef-looked.test.js`, `tests/safe-text.test.js`, `tests/design-patterns.test.js`, `tests/rules/client-shapes.test.mjs`.

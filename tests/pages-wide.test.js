@@ -22,7 +22,7 @@ const drew = (p, hash, words) => p.evaluate(([h, src]) => location.hash === h &&
   const pages = ['#/', '#/recipes', '#/r/barra', '#/r/laksa', '#/r/rice', '#/settings', '#/prep', '#/orders', '#/waste', '#/transfers', '#/minutes', '#/mail', '#/drinks', '#/todo', '#/guides', '#/guides/combi', '#/guides/fryer'];
   // the pages tests/pages.test.js leaves out, each opened as someone who may use it
   const more = [
-    ['#/team', {}, /Today's team/], ['#/chef', {}, /Sous chef panel/], ['#/cleaning', {}, /Repeat tasks/], ['#/fn', {}, /Confirmed functions/],
+    ['#/team', {}, /Today's team/], ['#/chef', {}, /Sous chef panel/], ['#/cleaning', {}, /Repeat jobs/], ['#/fn', {}, /Confirmed functions/],
     ['#/fn/now', {}, /Every round still to go out/], ['#/functions', { admin: true }, /New function/], ['#/deliveries', {}, /Delivery received/],
     ['#/suppliers', { who: 'bo', extra: F.fixture() }, /Order list/]
   ];

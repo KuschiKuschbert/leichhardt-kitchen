@@ -140,7 +140,7 @@ const store = page => page.evaluate(() => window.__fake.dump());
   ok(!!file2, 'backup with a refused part: the file still downloads');
   await L.waitFor(p, () => /Backup saved/.test(window.LK_PREP.state.toast || ''), null, 5000).catch(() => {});
   const msg2 = await p.evaluate(() => window.LK_PREP.state.toast || '');
-  ok(/Left out, the rules do not allow it yet: cooling recorded, summary, function order progress\./.test(msg2), 'backup with refused parts: the message names each omitted section (' + msg2.slice(-100) + ')');
+  ok(/Left out, not open to this sign-in yet: cooling recorded, summary, function order progress\./.test(msg2), 'backup with refused parts: the message names each omitted section (' + msg2.slice(-100) + ')');
   const missingChunks = []; for await (const c of await file2.createReadStream()) missingChunks.push(c);
   const missingBackup = JSON.parse(Buffer.concat(missingChunks).toString('utf8'));
   ok(!Object.hasOwn(missingBackup, 'fnorders'), 'backup: refused function order progress is omitted from the file');
@@ -161,7 +161,7 @@ const store = page => page.evaluate(() => window.__fake.dump());
   ok(emptyCooling.supplierSales === null, 'backup: an absent weekly report is an explicit null');
   await L.waitFor(p, () => /Backup saved/.test(window.LK_PREP.state.toast || ''), null, 5000).catch(() => {});
   const msg3 = await p.evaluate(() => window.LK_PREP.state.toast || '');
-  ok(!!file3 && /Left out, the rules do not allow it yet: transfers\./.test(msg3), 'backup with transfers refused: the file downloads and the message names them (' + msg3.slice(-60) + ')');
+  ok(!!file3 && /Left out, not open to this sign-in yet: transfers\./.test(msg3), 'backup with transfers refused: the file downloads and the message names them (' + msg3.slice(-60) + ')');
   ok(p.errors.length === 0, 'backup with transfers refused: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 
