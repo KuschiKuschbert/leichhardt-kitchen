@@ -4,6 +4,12 @@ Dated entries come first. At the start of a month, move the month before last in
 
 
 
+## Admin charts and rooms study, 3 December 2026
+
+The head chef found Insights' "Lines each day" bar graph unclear and asked for a regroup of the admin rooms and Settings. Chart options A, B and C (B, take it away, recommended) and round 1 of the service council on the rooms (Build smaller, 5 of 5): [brief](admin-charts-rooms-options/brief.md). Nothing in the app changed.
+
+Files: `docs/admin-charts-rooms-options/` (brief, proposal, packet, charts.html, previews).
+
 ## KitchenSnap dropped, 3 December 2026
 
 KBSnap 1.2 is live at Leichhardt (Publish rules, 3 Dec 2026, 01:15), so the publisher no longer accepts the KitchenSnap 1.0 build, and its scripts take the new name ([note](kbsnap.md)).

@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Insights: Lines each day, three options</title>
+<style>
+  :root { --paper: #FAF7F0; --ink: #1E1C19; --muted: #5F5A52; --rule: #E4DED2; --blue: #2A78D6; --orange: #EB6834; --left: #B9B2A6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 64px; }
+  h1 { font-size: 1.7rem; margin: 0 0 .3rem; }
+  .lede { color: var(--muted); max-width: 70ch; margin: 0 0 1.4rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); gap: 18px; }
+  .card { background: #FFFDF8; border: 1px solid var(--rule); border-radius: 12px; padding: 16px 18px 14px; box-shadow: 0 1px 2px rgba(30, 28, 25, .06); }
+  .tag { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #9A3E12; margin-bottom: .2rem; }
+  h2 { font-size: 1.15rem; margin: 0 0 .25rem; }
+  h3 { font-size: 1rem; margin: .8rem 0 .2rem; }
+  .hint { color: var(--muted); font-size: .9rem; margin: 0 0 .5rem; }
+  .legend { display: flex; gap: 14px; font-size: .85rem; color: var(--muted); margin: .2rem 0 .3rem; }
+  .legend i { display: inline-block; width: 12px; height: 4px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+  svg { width: 100%; height: auto; display: block; }
+  .ax { font-size: 11px; fill: var(--muted); }
+  .grd { stroke: var(--rule); }
+  .why { font-size: .88rem; margin: .5rem 0 0; padding-left: 1.1rem; }
+  .why li { margin: .15rem 0; }
+  .cal { border-collapse: separate; border-spacing: 3px; width: 100%; table-layout: fixed; font-size: .8rem; }
+  .cal th { font-weight: 600; color: var(--muted); }
+  .cal td { height: 34px; border-radius: 6px; text-align: right; vertical-align: top; padding: 2px 5px; color: var(--ink); }
+  .cal td.off { background: transparent; }
+  .cal td b { display: block; text-align: center; font-size: .78rem; font-weight: 600; }
+  .read { font-size: .9rem; margin: .4rem 0 0; min-height: 1.3em; }
+  table.inv { border-collapse: collapse; width: 100%; font-size: .9rem; }
+  table.inv th, table.inv td { border-bottom: 1px solid var(--rule); padding: 6px 8px; text-align: left; vertical-align: top; }
+  .note { font-size: .85rem; color: var(--muted); margin-top: 1.5rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Insights, "Lines each day": what it shows now, and three options</h1>
+  <p class="lede">Preview with made-up numbers for 30 days (no real kitchen data). Busy Friday and Saturday, quiet Monday, some lines left over and rolled to the next day. The heatmap "Every day at a glance" stays in every option.</p>
+
+  <div class="grid">
+    <section class="card" id="now">
+      <span class="tag">Now</span>
+      <h2>Lines each day</h2>
+      <div class="legend"><span><i style="background:var(--blue)"></i>Written</span><span><i style="background:var(--orange)"></i>Ticked off</span></div>
+      <div class="plot"></div>
+      <ul class="why">
+        <li>Two thin bars a day, 60 bars in all: hard to read at a glance. The scale reads 13, 25, 38 (quarters of 50), as it does in the book.</li>
+        <li>They count different things. Written is new lines on that day's list. Ticked is every line ticked on that day's list, including lines rolled in from earlier days. So Ticked can be higher than Written, and the gap does not mean anything.</li>
+        <li>"Every day at a glance" just above already shows each day's done, written and rolled as a heatmap.</li>
+      </ul>
+    </section>
+
+    <section class="card" id="a">
+      <span class="tag">Option A, one bar a day</span>
+      <h2>Did we get through the list?</h2>
+      <p class="hint">One bar a day: the lines on that day's list. The dark part was ticked off, the light part was left and rolled to the next day.</p>
+      <div class="legend"><span><i style="background:var(--orange)"></i>Ticked off</span><span><i style="background:var(--left)"></i>Left over</span></div>
+      <div class="plot"></div>
+      <p class="read" role="status"></p>
+      <ul class="why"><li>Answers one question with one number a day. Both parts count the same lines.</li><li>Weekday letters under each bar, so busy Fridays show as a pattern.</li></ul>
+    </section>
+
+    <section class="card" id="b">
+      <span class="tag">Option B, take it away</span>
+      <h2>Every day at a glance</h2>
+      <p class="hint">The heatmap is the day chart. The bar graph goes; "Show the daily numbers as a table" moves under the heatmap. Chips: Done, Written, Rolled over (as now).</p>
+      <div class="cal-wrap"></div>
+      <p class="read">Busiest day: <b class="busiest"></b>. Quietest: <b class="quietest"></b>.</p>
+      <ul class="why"><li>One fewer chart on a long page, nothing lost: the heatmap already has every day and its numbers.</li><li>The busiest and quietest day are said in words, under the heatmap.</li></ul>
+    </section>
+
+    <section class="card" id="c">
+      <span class="tag">Option C, one line over time</span>
+      <h2>How much of the list gets done</h2>
+      <p class="hint">Share of each day's list ticked off. The dots are each day, the line is the week's average. Above the dashed line (90%) is a good day.</p>
+      <div class="plot"></div>
+      <p class="read" role="status"></p>
+      <ul class="why"><li>Shows the trend: is the kitchen getting through more of its list than last month?</li><li>Hides how big the list was; the heatmap above shows that.</li></ul>
+    </section>
+  </div>
+
+  <h2 style="margin-top:2rem">Every chart in the admin panel</h2>
+  <p class="hint">Where a heatmap already says the same thing, the other chart is a candidate to go. Nothing changes until the head chef chooses.</p>
+  <table class="inv">
+    <thead><tr><th>Page</th><th>Chart</th><th>Kind</th><th>Lead's note</th></tr></thead>
+    <tbody>
+      <tr><td>Dashboard</td><td>Today's numbers, the week ahead, watch list</td><td>Tiles and small trend lines</td><td>Keep.</td></tr>
+      <tr><td>Dashboard (Charts button)</td><td>Load by weekday</td><td>Heatmap</td><td>Keep. Uses its own five orange steps, darker than the Insights ones.</td></tr>
+      <tr><td>Dashboard (Charts button)</td><td>Wastage by reason, Most wasted</td><td>Bars with last period's mark, a table</td><td>Keep. Reads clearly: one bar per reason.</td></tr>
+      <tr><td>Insights 02 Days</td><td>Every day at a glance</td><td>Calendar heatmap</td><td>Keep.</td></tr>
+      <tr><td>Insights 02 Days</td><td><b>Lines each day</b></td><td>Paired bars</td><td>The one that does not make sense: options A, B, C above.</td></tr>
+      <tr><td>Insights 03 Timing</td><td>When the work happens</td><td>Weekday by hour heatmap</td><td>Keep.</td></tr>
+      <tr><td>Insights 03 Timing</td><td>Time of day</td><td>Two lines, written and ticked by hour</td><td>Says the same as "When the work happens" with less detail. Candidate to go.</td></tr>
+      <tr><td>Insights 03 Timing</td><td>Time to tick by section, Time on it</td><td>Bars</td><td>Keep.</td></tr>
+      <tr><td>Insights 04 Sections</td><td>Load by weekday and section</td><td>Heatmap</td><td>Keep.</td></tr>
+      <tr><td>Insights 04 Sections</td><td>Sections</td><td>One bar per section</td><td>Keep. The heatmap's row totals say most of it.</td></tr>
+      <tr><td>Insights 04 Sections</td><td>By person</td><td>Paired bars, written and ticked</td><td>Clear per person (written by them, ticked by them). Keep.</td></tr>
+      <tr><td>Insights 05 Problem lines</td><td>Rolled over most often</td><td>One bar per line</td><td>Keep.</td></tr>
+      <tr><td>Learning</td><td>Most written items; Which days each item is written</td><td>Bars; heatmap table</td><td>Keep. The heatmap uses a third orange scale (see below).</td></tr>
+      <tr><td>Wastage, Transfers, Team report, Order history</td><td>Each day, By reason, By person, By venue, Reasons by weekday</td><td>Bars, calendar heatmap, tables</td><td>Not raised. Check with the same eye once the Insights choice is made.</td></tr>
+    </tbody>
+  </table>
+  <p class="note">Three heat scales today: Insights (white to #EB6834 in five steps), the Dashboard (#FCEBDF to #8E3613), Learning (orange with see-through steps). One shared scale would make "darker is busier" mean the same everywhere. That is a small separate choice.</p>
+</main>
+<script>
+(function () {
+  // 30 made-up days ending on Thursday 3 Dec 2026. Weekday load: Mon quiet, Fri and Sat busy.
+  var LOAD = { 1: 22, 2: 26, 3: 28, 4: 31, 5: 40, 6: 44, 0: 30 }, days = [], seed = 7;
+  function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
+  var end = new Date(2026, 11, 3);
+  for (var i = 29; i >= 0; i--) {
+    var d = new Date(end); d.setDate(end.getDate() - i);
+    var base = LOAD[d.getDay()], list = Math.round(base * (0.85 + rnd() * 0.3));
+    var rolledIn = i === 29 ? 2 : days[days.length - 1].left;
+    var written = list - rolledIn, doneShare = 0.74 + rnd() * 0.24, ticked = Math.round(list * doneShare), left = list - ticked;
+    days.push({ d: d, list: list, written: written, ticked: ticked, left: left });
+  }
+  var WD = ['S', 'M', 'T', 'W', 'T', 'F', 'S'], WDN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  function lab(x) { return WDN[x.d.getDay()] + ' ' + x.d.getDate() + ' ' + x.d.toLocaleDateString('en-AU', { month: 'short' }); }
+  function nice(v) { var p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; }
+  function grid(W, l, r, t, ph, max, fmt) {
+    var o = ''; for (var g = 0; g <= 4; g++) { var y = t + ph - ph * g / 4; o += '<line class="grd" x1="' + l + '" x2="' + (W - r) + '" y1="' + y + '" y2="' + y + '"/><text class="ax" x="' + (l - 6) + '" y="' + (y + 4) + '" text-anchor="end">' + fmt(max * g / 4) + '</text>'; } return o;
+  }
+  var W = 720, H = 250, l = 36, r = 8, t = 12, b = 34, ph = H - t - b, pw = W - l - r, n = days.length, band = pw / n;
+
+  // Now: paired thin bars, as js/prep.js dailyChart
+  (function () {
+    var max = nice(Math.max.apply(null, days.map(function (x) { return Math.max(x.written, x.ticked); }))), bw = Math.min(12, band * 0.34);
+    var o = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Now: lines written and ticked each day">' + grid(W, l, r, t, ph, max, Math.round);
+    days.forEach(function (x, i) {
+      var cx = l + band * i + band / 2, hw = x.written / max * ph, ht = x.ticked / max * ph;
+      o += '<rect x="' + (cx - bw - 1) + '" y="' + (t + ph - hw) + '" width="' + bw + '" height="' + hw + '" rx="3" fill="#2A78D6"/><rect x="' + (cx + 1) + '" y="' + (t + ph - ht) + '" width="' + bw + '" height="' + ht + '" rx="3" fill="#EB6834"/>';
+      if (i % 3 === 0 || i === n - 1) o += '<text class="ax" x="' + cx + '" y="' + (H - 12) + '" text-anchor="middle">' + x.d.getDate() + '</text>';
+    });
+    document.querySelector('#now .plot').innerHTML = o + '</svg>';
+  })();
+
+  // A: one stacked bar a day
+  (function () {
+    var max = nice(Math.max.apply(null, days.map(function (x) { return x.list; }))), bw = Math.min(16, band * 0.62);
+    var o = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Lines on each day\'s list, ticked off and left over">' + grid(W, l, r, t, ph, max, Math.round);
+    days.forEach(function (x, i) {
+      var cx = l + band * i + band / 2, ht = x.ticked / max * ph, hl = x.left / max * ph, y0 = t + ph;
+      var tip = lab(x) + ': ' + x.list + ' lines on the list, ' + x.ticked + ' ticked off, ' + x.left + ' left over';
+      o += '<g tabindex="0" data-tip="' + tip + '"><title>' + tip + '</title><rect x="' + (cx - band / 2) + '" y="' + t + '" width="' + band + '" height="' + ph + '" fill="transparent"/>' +
+        '<rect x="' + (cx - bw / 2) + '" y="' + (y0 - ht) + '" width="' + bw + '" height="' + ht + '" fill="#EB6834"/>' +
+        '<rect x="' + (cx - bw / 2) + '" y="' + (y0 - ht - hl) + '" width="' + bw + '" height="' + hl + '" rx="3" fill="#B9B2A6"/></g>';
+      var we = x.d.getDay() === 1;
+      o += '<text class="ax" x="' + cx + '" y="' + (H - 20) + '" text-anchor="middle"' + (x.d.getDay() >= 5 || x.d.getDay() === 0 ? ' style="font-weight:700"' : '') + '>' + WD[x.d.getDay()] + '</text>';
+      if (we || i === 0) o += '<text class="ax" x="' + cx + '" y="' + (H - 6) + '" text-anchor="middle">' + x.d.getDate() + '</text>';
+    });
+    var box = document.querySelector('#a .plot'); box.innerHTML = o + '</svg>';
+    box.addEventListener('click', function (e) { var g = e.target.closest('g[data-tip]'); if (g) document.querySelector('#a .read').textContent = g.getAttribute('data-tip'); });
+    box.addEventListener('mouseover', function (e) { var g = e.target.closest('g[data-tip]'); if (g) document.querySelector('#a .read').textContent = g.getAttribute('data-tip'); });
+  })();
+
+  // B: the calendar heatmap only (done share, the Insights orange steps)
+  (function () {
+    var SK = ['#FFFFFF', '#FCE3D5', '#F8C3A4', '#F29A6A', '#EB6834'];
+    function lv(v) { return v >= 0.9 ? 4 : v >= 0.8 ? 3 : v >= 0.7 ? 2 : 1; }
+    var first = days[0].d, start = new Date(first); while (start.getDay() !== 1) start.setDate(start.getDate() - 1);
+    var map = {}; days.forEach(function (x) { map[x.d.toDateString()] = x; });
+    var o = '<table class="cal"><thead><tr>' + ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr></thead><tbody>', d = new Date(start);
+    while (d <= days[n - 1].d) {
+      o += '<tr>';
+      for (var k = 0; k < 7; k++) {
+        var x = map[d.toDateString()];
+        o += x ? '<td style="background:' + SK[lv(x.ticked / x.list)] + '" title="' + lab(x) + ': ' + Math.round(x.ticked / x.list * 100) + '% done, ' + x.written + ' written, ' + x.left + ' rolled over">' + d.getDate() + '<b>' + Math.round(x.ticked / x.list * 100) + '%</b></td>' : '<td class="off"></td>';
+        d.setDate(d.getDate() + 1);
+      }
+      o += '</tr>';
+    }
+    document.querySelector('#b .cal-wrap').innerHTML = o + '</tbody></table>';
+    var s = days.slice().sort(function (p, q) { return q.list - p.list; });
+    document.querySelector('#b .busiest').textContent = lab(s[0]) + ', ' + s[0].list + ' lines';
+    document.querySelector('#b .quietest').textContent = lab(s[n - 1]) + ', ' + s[n - 1].list + ' lines';
+  })();
+
+  // C: share done per day, dots, and the 7-day average line
+  (function () {
+    var lo = 0.5, x = function (i) { return l + pw * i / (n - 1); }, y = function (v) { return t + ph - (v - lo) / (1 - lo) * ph; };
+    var o = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Share of each day\'s list ticked off, with the week\'s average">';
+    for (var g = 0; g <= 5; g++) { var v = lo + (1 - lo) * g / 5; o += '<line class="grd" x1="' + l + '" x2="' + (W - r) + '" y1="' + y(v) + '" y2="' + y(v) + '"/><text class="ax" x="' + (l - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + Math.round(v * 100) + '%</text>'; }
+    o += '<line x1="' + l + '" x2="' + (W - r) + '" y1="' + y(0.9) + '" y2="' + y(0.9) + '" stroke="#5F5A52" stroke-dasharray="5 4"/>';
+    var avg = days.map(function (_, i) { var s = days.slice(Math.max(0, i - 6), i + 1); return s.reduce(function (a, q) { return a + q.ticked; }, 0) / s.reduce(function (a, q) { return a + q.list; }, 0); });
+    o += '<polyline fill="none" stroke="#EB6834" stroke-width="3" stroke-linejoin="round" points="' + avg.map(function (v, i) { return x(i).toFixed(1) + ',' + y(v).toFixed(1); }).join(' ') + '"/>';
+    days.forEach(function (q, i) {
+      var v = q.ticked / q.list, tip = lab(q) + ': ' + Math.round(v * 100) + '% of ' + q.list + ' lines ticked off. Week average ' + Math.round(avg[i] * 100) + '%';
+      o += '<g tabindex="0" data-tip="' + tip + '"><title>' + tip + '</title><rect x="' + (x(i) - band / 2) + '" y="' + t + '" width="' + band + '" height="' + ph + '" fill="transparent"/><circle cx="' + x(i).toFixed(1) + '" cy="' + y(v).toFixed(1) + '" r="3.5" fill="#B9B2A6"/></g>';
+      if (q.d.getDay() === 1 || i === n - 1) o += '<text class="ax" x="' + x(i) + '" y="' + (H - 12) + '" text-anchor="middle">' + WDN[q.d.getDay()] + ' ' + q.d.getDate() + '</text>';
+    });
+    var box = document.querySelector('#c .plot'); box.innerHTML = o + '</svg>';
+    box.addEventListener('mouseover', function (e) { var g2 = e.target.closest('g[data-tip]'); if (g2) document.querySelector('#c .read').textContent = g2.getAttribute('data-tip'); });
+    box.addEventListener('click', function (e) { var g2 = e.target.closest('g[data-tip]'); if (g2) document.querySelector('#c .read').textContent = g2.getAttribute('data-tip'); });
+  })();
+})();
+</script>
+</body>
+</html>
