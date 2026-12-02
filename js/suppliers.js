@@ -121,11 +121,11 @@
   var LINKED_ERR = 'Another order is recorded for this cut-off. Check history and choose Additional order if needed.';
   function errorText(e) {
     var code = e && e.code || '';
-    if (code === 'recorded') return 'This draft ID already has a recorded order. Its saved quantities are unchanged. Your current quantities are kept. Check history, or start a new draft for an additional order.';
+    if (code === 'recorded') return 'This order is already recorded. Its saved quantities are unchanged. Your current quantities are kept. Check history, or start a new draft for an additional order.';
     if (code === 'uncertain') return e.message || 'The save could not be confirmed. Keep this draft and retry the same recording to check it safely.';
     if (code === 'stale') return 'The catalogue changed on another device. Refresh it, check your changes and try again. Your draft is kept.';
     if (code === 'concurrent') return 'Another chef recorded an order for this cut-off. Refresh, check its history, then choose Additional order if one is still needed.';
-    if (code === 'permission' || code === 'permission-denied' || code === 'context') return 'This save was refused. Sign in as an authorised chef and check that the supplier rules have been published. Your draft is kept.';
+    if (code === 'permission' || code === 'permission-denied' || code === 'context') return 'Not saved: this sign-in cannot change supplier orders. Unlock with a head chef or sous chef PIN. If that does not help, tell the owner. Your draft is kept.';
     // today's free reads used up (5 Nov 2026): no connection fixes it, so say what does, and when (LK_TIME.quotaBack())
     if (code === 'resource-exhausted') { var back = T.quotaBack ? T.quotaBack() : 0; return 'The book has used up today\'s free reads, so supplier orders cannot load. They come back ' + (back ? 'at ' + T.clock(back) : 'later today') + '. Nothing saved is lost. Until then, place orders the usual way and record them after.'; }
     if (code === 'unavailable' || code === 'offline' || navigator.onLine === false) return 'No signal. Supplier data needs a connection. Your current draft is kept while this page stays open.';
@@ -133,10 +133,10 @@
     if (code === 'invalid') return e.message || 'Check the item names, quantities and units before saving.';
     if (/^template/.test(code)) return e.message || 'Check the template matches before changing the item order.';
     // the catalogue check (js/supplier-core.js) refused a saved record: a connection is not the problem, so say what is
-    if (e && typeof e.field === 'string') return 'A saved supplier record has a value the book cannot read (' + (e.field || code) + '). Nothing was changed.';
+    if (e && typeof e.field === 'string') return 'A saved supplier item has something the book cannot read. Nothing was changed. Tell the owner (code: ' + (e.field || code) + ').';
     // anything else: the reason it gave, so a screenshot says what went wrong (5 Nov 2026)
     var why = code ? String(code) : e && (e.name || e.message) ? String((e.name || 'Error') + (e.message ? ': ' + e.message : '')) : '';
-    return 'Could not finish. Check the connection and try again. Your draft is kept.' + (why ? ' (' + why.slice(0, 120) + ')' : '');
+    return 'Could not finish. Check the signal and try again. Your draft is kept.' + (why ? ' (Code for the owner: ' + why.slice(0, 120) + ')' : '');
   }
   /* A failed read, one look on every page (the consistency sweep, step 2, 20 Nov 2026, docs/design-patterns.md, A
      page): one red line with role status that says what could not load, never "nothing", and Try again as a link in
@@ -154,7 +154,7 @@
   function readText(e, what) {
     var code = e && e.code || '';
     if (code === 'resource-exhausted' || code === 'version' || code === 'invalid' || e && typeof e.field === 'string') return errorText(e);
-    return (noSignal(e) ? 'No signal. ' : '') + 'Could not load ' + what + '.' + (code === 'permission' || code === 'permission-denied' ? ' The read was refused.' : '');
+    return (noSignal(e) ? 'No signal. ' : '') + 'Could not load ' + what + '.' + (code === 'permission' || code === 'permission-denied' ? ' This sign-in cannot see it.' : '');
   }
   /* A failed read also tries once more by itself (the consistency sweep, step 2, 20 Nov 2026): after 5 minutes or a
      moment after the phone is back online, whichever comes first, like retrySoon() in js/prep.js. One timer per read
@@ -1508,7 +1508,7 @@
   }
   function importFile(file) {
     if (!canEdit() || !file) return;
-    if (file.size > 3000000) { M.err = 'This catalogue file is too large. Use a JSON catalogue under 3 MB.'; M.msg = ''; draw(); focusBack('#su-order-error'); return; }
+    if (file.size > 3000000) { M.err = 'This catalogue file is too large. Use the catalogue file made for the book, under 3 MB.'; M.msg = ''; draw(); focusBack('#su-order-error'); return; }
     var g = generation;
     file.text().then(function (text) {
       if (g !== generation || !canEdit()) return;
@@ -1530,7 +1530,7 @@
         M.importMap[s.id] = cuts.some(function (c) { return c.id === cut; }) ? cut : '';
       });
       M.mode = 'manage'; M.err = ''; M.msg = ''; M.ed = null; draw(); focusTask();
-    }).catch(function (e) { if (g === generation) { M.err = e.message || 'Could not read this catalogue. Use the checked JSON import file.'; draw(); focusBack('#su-order-error'); } });
+    }).catch(function (e) { if (g === generation) { M.err = e.message || 'Could not read this catalogue. Use the catalogue file made for the book.'; draw(); focusBack('#su-order-error'); } });
   }
   function applyTemplateImport() {
     var plan = M.importPlan;

@@ -4965,7 +4965,7 @@
         document.body.appendChild(a); a.click(); document.body.removeChild(a);
         setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
         var nn = out.notes.length + (out.directnotes || []).length, mn = out.minutes.length, dn = Object.keys(out.days).length;
-        S.exporting = ''; toast('Backup saved: ' + n + (n === 1 ? ' line' : ' lines') + ' from ' + dn + (dn === 1 ? ' day, ' : ' days, ') + nn + (nn === 1 ? ' shift ping' : ' shift pings') + ' and minutes from ' + mn + (mn === 1 ? ' meeting.' : ' meetings.') + (left.length ? ' Left out, the rules do not allow it yet: ' + left.join(', ') + '.' : ''), null, left.length ? 10000 : undefined);
+        S.exporting = ''; toast('Backup saved: ' + n + (n === 1 ? ' line' : ' lines') + ' from ' + dn + (dn === 1 ? ' day, ' : ' days, ') + nn + (nn === 1 ? ' shift ping' : ' shift pings') + ' and minutes from ' + mn + (mn === 1 ? ' meeting.' : ' meetings.') + (left.length ? ' Left out, not open to this sign-in yet: ' + left.join(', ') + '.' : ''), null, left.length ? 10000 : undefined);
       }).catch(function () { S.exporting = ''; toast('Could not read everything' + (part ? ' (stopped at ' + part + ')' : '') + '. Check the connection and try again.', { label: 'OK', fn: function () {} }, 0, 'bad'); });
   }
   /* Owner only: copy everything under the current kitchen PIN to a new one, then switch this device over.
@@ -5169,7 +5169,7 @@
         if (e && e.code === 'expiry-copy') { S.moveMsg = errMsg('Not moved. Expiry batches need a reviewed recovery with their Prep and Wastage records. Keep using the current PIN.'); draw(); return; }
         if (e && e.code === 'cleaning-copy') { S.moveMsg = errMsg('Not moved. Cleaning history needs a reviewed copy procedure before changing the kitchen PIN. Nothing was written and the current PIN keeps working.'); draw(); return; }
         if (e && e.code === 'too-big') { var c = { at: now(), n: n, reads: reads, why: e.why }; lsSet('lk.move.big', JSON.stringify(c)); S.moveMsg = errMsg(moveBigText(c)); draw(); return; }
-        S.moveMsg = errMsg(e && e.code === 'permission-denied' ? 'The rules do not allow the new PIN yet. Nothing was changed on the old PIN.' : 'Stopped part way. Nothing was changed on the old PIN, so it is safe to try again.'); draw();
+        S.moveMsg = errMsg(e && e.code === 'permission-denied' ? 'The new PIN is not set up yet. Ask the owner. Nothing was changed on the old PIN.' : 'Stopped part way. Nothing was changed on the old PIN, so it is safe to try again.'); draw();
       });
   }
   function hideLearned(id, hidden) {
@@ -5456,7 +5456,7 @@
     var gone = S.draft.people.filter(function (p) { return p.gone && p.id && was[p.id]; });
     var goneMsg = gone.length ? 'Deleted: ' + gone.map(function (p) { return p.name || 'no name'; }).join(', ') + '. ' : '';
     saveConfig(mergeDraft(), null, gone.map(function (p) { return p.id; })).then(function () { S.busy = false; S.pOpen = ''; startDraft(); svDone('a', !!S.draft, function () { S.saveMsg = 'Saved. ' + goneMsg + 'Everyone sees the changes now.'; }); draw(); },
-      function (e) { S.busy = false; S.saveMsg = errMsg(e && e.code === 'permission-denied' ? 'Not allowed to change these settings.' : 'Could not save. Check the connection.'); svFail('a', !!S.draft, function () { S.saveMsg = ''; }); draw(); });
+      function (e) { S.busy = false; S.saveMsg = errMsg(e && e.code === 'permission-denied' ? 'Not saved. Only the head chef can change these settings.' : 'Could not save. Check the connection.'); svFail('a', !!S.draft, function () { S.saveMsg = ''; }); draw(); });
   }
   function resetPin(id) {
     if (!id || id === platformLocked() || !arm('pin:' + id)) return;
@@ -8822,7 +8822,7 @@
       '<section class="set-block"><span class="label">Backup</span><span class="hint">Saves everything the prep book holds as one file on this device. The server also backs the book up every night at 03:30.</span><div class="btn-row"><button type="button" class="btn" data-p="export"' + (S.exporting ? ' disabled' : '') + '>' + (S.exporting ? esc(S.exporting) : 'Download a backup') + '</button></div>' +
         '<details class="a-how"><summary>What a backup holds</summary><p class="hint">People, prep lines, orders, wastage, delivery temperatures and transfers between venues from the last 400 days, shift pings and who has seen them, meeting minutes with earlier versions and sign-offs, function bookings with their contacts and earlier versions, the chef to-do list, what the prep and order lists have learned, tallies and the guides\' words. The current Operandio timer and its start times are included. Expiry batches include their labels, stock checks and links to Prep and Wastage. People\'s PIN fingerprints and the guides\' page pictures are left out (keep the original files).</p></details></section>' +
       '<section class="set-block"><span class="label">Kitchen PIN</span><span class="hint">The kitchen PIN is the lock on the whole book, so keep it to staff only. Writing needs a person\'s own PIN as well.</span>' +
-      '<p class="hint a-step"><strong>Step 1.</strong> Ask for the new PIN to be added to the security rules. <strong>Step 2.</strong> Type it twice below and copy everything to it. The old PIN keeps working until its rules are removed.</p>' +
+      '<p class="hint a-step"><strong>Step 1.</strong> Ask the owner to set up the new PIN. <strong>Step 2.</strong> Type it twice below and copy everything to it. The old PIN keeps working until the owner switches it off.</p>' +
       '<div class="field"><label class="label" for="a-newpin">New 4 digit kitchen PIN</label><input id="a-newpin" class="search" inputmode="numeric" maxlength="4" autocomplete="off" data-k="a-newpin" placeholder="4 digits" value="' + esc(S.newPin) + '"></div>' +
       '<div class="field"><label class="label" for="a-newpin2">Type it again</label><input id="a-newpin2" class="search" inputmode="numeric" maxlength="4" autocomplete="off" data-k="a-newpin2" placeholder="4 digits" value="' + esc(S.newPin2 || '') + '"></div>' +
       '<div class="btn-row"><button type="button" class="btn' + armCls('move-pin') + '" data-p="move-pin"' + (S.moving ? ' disabled' : '') + '>' + (armed('move-pin') ? 'Tap again to copy everything' : 'Copy everything to the new PIN') + '</button></div>' + msgHTML(S.moveMsg) +
@@ -12408,7 +12408,7 @@ if (list.length) sg('oreg', 's');
     // the pings are read again in 5 minutes or once the phone is back online, not after 30.
     var personalFailed = false;
     var personal = noteQuery(fb.fs.query.apply(null, [colRef('directnotes')].concat(filters))).then(function (snap) { return noteRows(snap, true); }, function (e) {
-      if (epoch === accessEpoch) S.nPrivateError = e && e.code === 'failed-precondition' ? 'Individual pings are not ready yet. Ask the head chef to finish publishing the ping index.' : 'Could not check individual pings. Check the connection and refresh.';
+      if (epoch === accessEpoch) S.nPrivateError = e && e.code === 'failed-precondition' ? 'Personal pings are not working yet. Tell the head chef.' : 'Could not check individual pings. Check the connection and refresh.';
       personalFailed = true;
       return (S.notes || []).filter(function (n) { return directNote(n.id); });
     });
@@ -13651,7 +13651,7 @@ if (list.length) sg('oreg', 's');
       draw();
     }, function (e) {
       S.mSaving = false; svFail('m', S.mf === f, function () { S.mMsg = ''; });
-      mnSay(errMsg('Not ' + (publish ? 'published' : 'saved') + '. ' + (e && e.code === 'permission-denied' ? 'Only the head chef can write minutes, and the minutes rules must be published.' : 'Check the connection and try again.')));
+      mnSay(errMsg('Not ' + (publish ? 'published' : 'saved') + '. ' + (e && e.code === 'permission-denied' ? 'Only the head chef can write minutes. If you are the head chef, tell the owner this did not save.' : 'Check the connection and try again.')));
     });
   }
   function mnRef(id) { return docRef('minutes', id); }
@@ -19210,7 +19210,7 @@ if (list.length) sg('oreg', 's');
     if (!tmf || pe.st !== 'ok') return top + tmDateHTML() + lead + (pe.st === 'err' ? '<p class="p-err">Could not load the team for ' + esc(date) + '. Check the signal.</p><div class="btn-row"><button type="button" class="btn" data-p="tm-refresh">Try again</button></div>' : '<p class="hint">' + inkLabel('Loading...', 'chef') + '</p>') + '</section>';
     if (!shs.length) return top + tmDateHTML() + lead + '<p class="hint">No services are set up yet. ' + (adminTabs() ? 'Add them in the admin panel, Venue, Shifts: Lunch, Dinner, Smoker or any other.' : 'Ask the head chef to set them up in the admin panel.') + '</p>' +
       (adminTabs() ? '<div class="btn-row"><button type="button" class="btn dark" data-p="tm-setup">Set up the shifts</button></div>' : '') + '</section>';
-    if (day < dayNow()) return top + tmDateHTML() + lead + '<p class="hint">Past day, read-only.' + (tmDirty() || tmQuickPending(tmUi) ? ' Unsaved changes are retained on this device. Refresh asks before discarding them.' : '') + '</p>' + (rec ? tmTimelineHTML(rec) || '<p class="hint">The saved plan has nobody assigned.</p>' : '<p class="hint">No team saved for this day.</p>') + '</section>';
+    if (day < dayNow()) return top + tmDateHTML() + lead + '<p class="hint">This day is over. You can look, not change it.' + (tmDirty() || tmQuickPending(tmUi) ? ' Your changes are kept on this phone. Refresh asks before throwing them away.' : '') + '</p>' + (rec ? tmTimelineHTML(rec) || '<p class="hint">The saved plan has nobody assigned.</p>' : '<p class="hint">No team saved for this day.</p>') + '</section>';
     var s = tmShift(tmShNow()), ps = tmPeople(), onL = ps.filter(function (p) { return tmOnShift(p.id, s.id); });
     var nobody = !Object.keys(tmf.on).length;
     var use = '<div class="tm-same"><span><b>Copy last ' + esc(tmWeekday(day)) + '</b><small>' + (nobody ? 'Fills this empty day with last week\'s shifts, sections and breaks. Check, then Save.' : 'Available when nobody is on this day\'s draft.') + '</small></span><button type="button" class="btn" data-p="tm-use"' + (tmLastBusy ? ' disabled aria-busy="true">Reading...' : (!nobody || svOf('t') === 'busy' ? ' disabled' : '') + '>Use last ' + esc(tmWeekday(day))) + '</button></div>';
