@@ -293,3 +293,10 @@ Build in small steps (the build plan above), each with the remaining checks: per
 ## Build, step 1 again: the full Wrapped (2 December 2026)
 
 After #974 and #975 made about 30,000 bytes of room in the rules, the head chef asked for the original design. `firestore.rules`: `recap/<season>_<id>` (the person and the admin read it until `until`; the admin may change only `note`, `noteAt` and `by`; the person may stamp only `seenAt`, once) and `recap/<season>_kitchen` (any kitchen reader), written with the short helpers (about 1,000 bytes; Google's measure about 226,800 of 256,000). 16 rows in `tests/rules/client-shapes.test.mjs`. The season script saves one private record per cook and one for the kitchen, with merge, so a re-run keeps the head chef's line and the cook's seen stamp; `scripts/season-recap-check.mjs` proves both. The kitchen-only `digest/season-2026` record is no longer written. Next: the Seasons admin page for the lines, then the offer, the story and the chef hat row.
+
+## The line signed Chef, written by the script (2 December 2026)
+
+The head chef chose fully automatic lines and no Seasons page. `seasonLine()` in `scripts/season-recap.mjs` writes `note` on each cook's record from that cook's own panels, in fixed wording:
+- With panels, up to two facts: "Jordan Lee, you made the pickled red onion 41 times and learnt 9 new recipes this season. Thanks for all your work." Or "Sam, you worked Grill and Larder for the first time this season. Thanks for all your work."
+- With every panel thin: "Ann, thanks for everything you put into this season."
+The story shows it on the last panel, signed "Chef". The full stored display name is used, never a guessed first name. A re-run writes the same line and keeps the cook's seen stamp. The admin-only `note` rule stays, unused, for a typed line later. Next: the offer on Home, the story and the chef hat row.
