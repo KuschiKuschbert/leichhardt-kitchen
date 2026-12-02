@@ -7174,3 +7174,47 @@ html:has(.tm-focus-page) {
 .su-sheet-list small { color: var(--muted, #55585E); }
 /* Change sections after Prep's section chips (Chef first, 2 Dec 2026): a quiet word link, head chef only */
 .sec-chips .sec-change { margin-left: .25rem; align-self: center; }
+
+/* Depth levels (2 Dec 2026, docs/depth-options/brief.md). Three levels for the whole book, so the same kind of thing
+   lifts the same way on every page: Flat (rows, inputs, tabs, bars, docks: rules and space only), Raised paper (a
+   notebook or a card that is the work: one hard printed shadow) and Floating (sheets, pop-ups, menus: one soft
+   shadow, cast upward by a sheet from the bottom). Attention stays the inset 4 px edge, never a lift. */
+:root {
+  --lift-raised: 0 4px 0 rgb(28 29 31 / .12);
+  --lift-float: 0 12px 32px rgb(28 29 31 / .22);
+  --lift-float-up: 0 -8px 24px rgb(28 29 31 / .2);
+  --lift-dock: 0 -6px 12px -6px rgb(28 29 31 / .18);
+}
+/* Raised paper: one value for every notebook and every card that is the work */
+.nb-page, .todo-book, .dr-notebook .dr-book, .tm-notebook .tm-nbook, .cln-book, .g-card, .g-doc, .hm-paper, .hm-board,
+.fn-cardbox, .fn-next, .fn-svc-board, .tr-card, .p-card, .dr-page .dr-run { box-shadow: var(--lift-raised); }
+.tr-card.is-old { box-shadow: inset 4px 0 0 var(--tag), var(--lift-raised); }
+.fn-hu { box-shadow: inset 4px 0 0 var(--surface-work-edge); }
+.is-home #hm-with { box-shadow: inset 4px 0 0 var(--surface-people-edge), var(--lift-raised); }
+/* the notebook keeps its paper on a laptop: only Prep's two-page spread joins its pages square, and the spread lifts
+   as one sheet with the same printed shadow instead of a soft blur (Orders, Wastage, Transfers and Minutes went flat) */
+@media (min-width: 900px) {
+  .nb { filter: none; }
+  .nb-page:not(.nb .nb-page) { border-radius: 10px; box-shadow: var(--lift-raised); }
+  .nb .nb-page { box-shadow: var(--lift-raised); }
+  .nb-tab { box-shadow: none; }
+}
+/* Flat: a guide's steps are not a box inside the guide; on a phone the guide is the page, not a card on it */
+.g-steps { border: 0; padding: 0; background: none; }
+@media (max-width: 719px) { .g-doc { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; } }
+.card-head { background: none; }
+.p-admin.ad-admin .ai-task-actions { box-shadow: none; }
+/* the top bar keeps its ledge, quieter than the work under it */
+.wtop { box-shadow: 0 3px 0 rgb(0 0 0 / .16); }
+/* the Add bar on a phone sits over the list it adds to */
+@media (max-width: 719px) { .wk-dock { box-shadow: var(--lift-dock); } }
+/* admin: the work surface has an edge, and every stat tile is one recipe (steel lip, raised paper) */
+.p-admin.ad-admin .a-pane { border: 1px solid var(--line); border-radius: var(--radius); }
+.dsh-dtile, .dsh-tile, .p-admin.ad-admin .a-pane .a-tile { border: 1.5px solid var(--surface-work-edge); box-shadow: inset 0 4px 0 var(--surface-work), var(--lift-raised); }
+.ml-row.is-hot { border-left: 0; padding-left: 14px; box-shadow: inset 4px 0 0 var(--accent-ink); }
+/* Floating: one soft shadow for everything over the page */
+.wm, .mlp, .ux-picker, .ux-modal.ux-swipe, .dw-ctx, .dw-note, .dw-fit, .dw-shut, .p-toast { box-shadow: var(--lift-float); }
+.sheet, .nt, .fn-sheet { box-shadow: var(--lift-float-up); }
+@media (max-width: 719px) { .ux-picker, .ux-modal.ux-swipe { box-shadow: var(--lift-float-up); } }
+@media (min-width: 720px) { .sheet { box-shadow: var(--lift-float); } }
+.fn-strip { box-shadow: inset 0 -3px 0 var(--accent-ink), var(--lift-float); }
