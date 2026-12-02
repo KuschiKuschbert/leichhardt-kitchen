@@ -14813,7 +14813,7 @@ if (list.length) sg('oreg', 's');
       (g.sum ? '<p class="g-lead">' + esc(g.sum) + '</p>' : '') + '<p class="g-meta">' + esc(gMeta(g)) + '</p>' +
       // the head chef's Change this guide sits under the title, like Change this recipe on a card (not after every page)
       (admin && g.vid ? '<p class="g-chg g-noprint"><button type="button" class="p-x g-chg-a" data-p="g-vlinks">' + pen + '<span>Change the video links</span></button></p>' :
-        admin ? '<p class="g-chg g-noprint"><button type="button" class="p-x g-chg-a' + armCls('g-change:' + g.id) + '" data-p="g-change" data-id="' + esc(g.id) + '">' + pen + '<span>' + (armed('g-change:' + g.id) ? 'Not saved. Tap again' : 'Change this guide') + '</span></button></p>' : '') + '</header>' +
+        admin ? '<p class="g-chg g-noprint"><button type="button" class="p-x g-chg-a' + armCls('g-change:' + g.id) + '" data-p="g-change" data-id="' + esc(g.id) + '">' + pen + '<span>' + (armed('g-change:' + g.id) ? 'Not saved. Tap again' : 'Change this guide') + '</span></button></p>' : S.who && !gBundled(g) ? '<p class="g-chg g-noprint"><button type="button" class="p-link g-suggest" data-p="g-suggest" data-id="' + esc(g.id) + '">Something wrong here? Tell Chef</button></p>' : '') + '</header>' +
       (g.vid ? gvBlockHTML(g) : '') + (g.id === G_FOOD.id ? foodRuleHTML() : '') + (g.id === G_VEG.id ? steamVegHTML() : '') +
       (g.id === G_SMOKE.id ? '<p class="g-noprint"><a class="btn" href="guides/smoke-prep-and-setup.pdf" download>Download printable sheets (PDF)</a></p>' : '') +
       (steps.length ? gStepsHTML(g, steps, pv, n) : '') +
@@ -17111,6 +17111,14 @@ if (list.length) sg('oreg', 's');
       S.gVideoJump = 'tv-video-' + vidGuide.vid;
       lsSet('lk.prep.atab', 'guides');
       location.hash = '#/admin'; return;
+    }
+    /* Chef first (owner, 2 Dec 2026): a cook or sous chef who sees a wrong step tells the head chef through Kitchen mail,
+       with the guide named; the head chef fixes it with Change this guide. No new record or rule: an ordinary mail. */
+    if (a === 'g-suggest') {
+      var gsg = gById(id); if (!gsg) return;
+      if (!mlf.text.trim()) mlf = { cat: 'other', pri: 'week', text: 'Guide "' + gsg.title + '": ' };
+      location.hash = '#/mail'; setTimeout(function () { focusK('ml-text'); var ta = S.root && S.root.querySelector('#ml-text'); if (ta) { var n = ta.value.length; ta.setSelectionRange(n, n); } }, 0);
+      return;
     }
     if (a === 'g-change') {
       var gcg = gById(id); if (!gcg || gcg.vid) return;
