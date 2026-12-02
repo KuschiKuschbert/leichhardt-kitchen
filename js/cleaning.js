@@ -68,10 +68,12 @@
   }
   function load(force, closeLines) {
     if (!shown() || !C.allowed() || !C.permissionsReady() || (closeView && closeAccess(closeView.day, closeView.sectionId))) return;
+    var r = range(), key = r.join('|');
+    // A load that would read nothing returns first (2 Dec 2026): the kitchen settings arriving while a tick sends
+    // remount the page, and booking a read for after the save blanked the whole list to "Loading cleaning..." for nothing.
+    if (!force && M.range === key && (M.state === 'loading' || M.state === 'ok')) return;
     // A requested refresh/unlock waits for this device's writes, so an older response cannot hide a new acknowledgement.
     if (busy()) { M.readAgain = true; return; }
-    var r = range(), key = r.join('|');
-    if (!force && M.range === key && (M.state === 'loading' || M.state === 'ok')) return;
     M.range = key;
     if (!force && M.cache[key]) { useData(M.cache[key]); draw(); return; }
     // a Refresh closes the opened lines once its read lands (Cleaning by day); a read that never starts closes nothing
