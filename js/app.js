@@ -473,6 +473,9 @@
     var pg = app.querySelector('.page, #main');
     if (t >= 180 || !pg || pageSwipeQuiet()) { if (t >= 180) pageFade = null; return; }
     pg.classList.add('lk-fade-in'); pg.style.animationDelay = t ? '-' + Math.round(t) + 'ms' : '';
+    // the fade is over once it has played: take its class off, so the page Back leaves never still carries it
+    // (a recipe left by Back kept .lk-fade-in until the list was drawn: felt-taps-2 "Back stays still", 2 Dec 2026)
+    if (!pg.lkFadeEnd) { pg.lkFadeEnd = true; pg.addEventListener('animationend', function end(ev) { if (ev.target !== pg) return; pg.removeEventListener('animationend', end); pg.lkFadeEnd = false; pg.classList.remove('lk-fade-in'); pg.style.animationDelay = ''; }); }
   }
   window.addEventListener('blur', function () { pageSwipeReset(false); pageSwipeClearMotion(); pageSwipeArrival = null; });
   window.addEventListener('resize', function () { pageSwipeReset(false); pageSwipeClearMotion(); });
