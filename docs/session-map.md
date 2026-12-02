@@ -15,6 +15,10 @@ The head chef asked to track who ticks what and when, with a look for the admin 
 
 Files: `scripts/records-core.mjs`, `scripts/analysis.mjs`, `docs/close-look-options/brief.md`. Tests: `scripts/analysis-check.mjs` (emulator), `tests/records-core.test.js`.
 
+Step 2: the look (`closeLooks`, admin only), **The night's close, by section** in Records' day view with All good and To fix (one write: the look, a kitchen mail and a chef to-do line), and an Inbox row while last night has a station with something unusual and no look.
+
+Files: `firestore.rules`, `js/prep.js` (`recCloseHTML()`, `clkSave()`), `js/admin-dashboard.js` (`closeNeed()`, v=9), `css/app.css`, `docs/design-patterns.md`. Tests: `tests/chef-looked.test.js`, `tests/safe-text.test.js`, `tests/design-patterns.test.js`, `tests/rules/client-shapes.test.mjs`.
+
 ## Change this job, 2 December 2026
 
 A head chef or sous chef changes a cleaning job from its details on Today: the existing editor on the job's current version, then back to the same job. [Brief](cleaning-change-options/brief.md). Files: `js/cleaning.js` (`changeLink()`, `currentOf()`, `backToJob()`), `css/app.css`, `docs/chef-first.md` (the whole-book audit). Tests: `tests/cleaning-change-job.test.js`, `tests/design-patterns.test.js`.

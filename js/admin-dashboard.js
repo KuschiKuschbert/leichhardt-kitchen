@@ -46,13 +46,15 @@
     var r = !c.cut && Array.isArray(c.r) ? c.r.slice(0, 40).filter(function (x) { return x && str(x.k, 120) && str(x.t); }).map(function (x) { return { k: str(x.k, 120), t: str(x.t), s: str(x.s, 40), sn: str(x.sn, 40), st: str(x.st, 1) }; }) : null;
     return { miss: n(c.rn.miss), rN: n(c.rN), r: r };
   }
+  // Chef looked (2 Dec 2026): the Pack down stations a night kept with something unusual, by id; null when not kept
+  function closeOdd(pk) { return pk && pk.v === 1 && Array.isArray(pk.s) ? pk.s.filter(function (x) { return x && /^(hot|grill|pans|fry)$/.test(x.g) && x.q !== 1; }).map(function (x) { return x.g; }) : null; }
   function clean(d) {
     if (!d || !Array.isArray(d.days)) return null;
     var days = d.days.filter(function (r) { return r && /^\d{4}-\d{2}-\d{2}$/.test(r.day); }).map(function (r) {
       var p = r.p || {}, w = r.w || {}, x = r.x || {};
       return { day: r.day, p: { n: n(p.n), w: n(p.w), t: n(p.t), r: n(p.r), sec: secCounts(p.sec), mins: secMins(p.mins), who: counts(p.who) },
         w: { n: n(w.n), reason: counts(w.reason), sec: secCounts(w.sec), items: (Array.isArray(w.items) ? w.items : []).slice(0, 400).filter(function (i) { return i && str(i.t); }).map(function (i) { return { t: str(i.t), u: str(i.u, 40), a: n(i.a), n: n(i.n) }; }) },
-        x: { out: n(x.out), in: n(x.in) }, c: cleanCount(r.fs && r.fs.c) };
+        x: { out: n(x.out), in: n(x.in) }, c: cleanCount(r.fs && r.fs.c), pk: closeOdd(r.fs && r.fs.pk) };
     }).sort(function (a, b) { return a.day < b.day ? -1 : a.day > b.day ? 1 : 0; });
     var nd = d.needs && typeof d.needs === 'object' ? { links: n(d.needs.links) } : null;
     return { at: n(d.at), from: str(d.from, 10), to: str(d.to, 10), days: days, needs: nd, cleanFrom: /^\d{4}-\d{2}-\d{2}$/.test(d.cleanFrom) ? d.cleanFrom : '' };
@@ -69,7 +71,10 @@
     // On open, then only on Refresh: one read of each record, never a timer.
     Promise.all([api.get('analysis/dashboard'), api.get('analysis/health').catch(function () { return null; })]).then(function (res) {
       if (!valid() || req !== state.req) return;
-      state.loading = false; state.data = clean(res[0]); state.health = res[1] && typeof res[1] === 'object' ? res[1] : null;
+      state.loading = false; state.data = clean(res[0]); state.health = res[1] && typeof res[1] === 'object' ? res[1] : null; state.looks = undefined;
+      // Chef looked (2 Dec 2026): only when last night was kept with something unusual, its looks (shared with Records)
+      var ly = state.data && dayBefore(api.today()), lr = ly && state.data.days.filter(function (x) { return x.day === ly; })[0];
+      if (api.closeLooks && lr && lr.pk && lr.pk.length) api.closeLooks(ly, !!force).then(function (v) { if (valid() && req === state.req) { state.looks = v && typeof v === 'object' ? v : 'error'; redraw(); } }, function () { if (valid() && req === state.req) { state.looks = 'error'; redraw(); } });
       redraw();
     }, function () {
       if (!valid() || req !== state.req) return;
@@ -289,6 +294,21 @@
     return { html: '<li class="dsh-need dsh-need-miss"><span class="dsh-need-mark" aria-hidden="true"></span><div><p class="dsh-tag dsh-tag-att">Missed</p><p class="dsh-need-title">' + esc(title) + '</p><p class="dsh-need-detail">' + esc(detail) + '</p></div>' +
       (api.openRecords ? '<button type="button" class="btn" data-dsh="records" data-day="' + y + '" data-at="' + n(dd.at) + '">Open that night</button>' : '') + '</li>' };
   }
+  /* Chef looked (head chef, 2 Dec 2026, docs/close-look-options/brief.md): last night's Pack down stations with something
+     unusual and no look yet, as one row that opens the night in Records at its close. A quiet night, a night not kept, or
+     a night with every look saved puts nothing here. Names no person. */
+  function closeNeed(dd, today) {
+    if (!dd || !api.closeLooks || !api.openRecords) return '';
+    var y = dayBefore(today), row = dd.days.filter(function (r) { return r.day === y; })[0];
+    if (!row || !row.pk || !row.pk.length) return '';
+    if (state.looks === undefined) return '';
+    var name = function (g) { return (api.closeName && api.closeName(g)) || g; };
+    var left = state.looks === 'error' ? row.pk : row.pk.filter(function (g) { return !state.looks[g]; });
+    if (!left.length) return '';
+    var title = state.looks === 'error' ? 'Last night\'s close: could not check the looks' : 'Last night\'s close: ' + left.length + (left.length === 1 ? ' section' : ' sections') + ' to look at';
+    return '<li class="dsh-need dsh-need-att"><span class="dsh-need-mark" aria-hidden="true"></span><div><p class="dsh-tag dsh-tag-att">To look at</p><p class="dsh-need-title">' + esc(title) + '</p><p class="dsh-need-detail">' + esc(left.map(name).join(', ') + '. Something unusual in the Pack down.') + '</p></div>' +
+      '<button type="button" class="btn dark" data-dsh="records" data-w="close" data-day="' + y + '" data-at="' + n(dd.at) + '">Look at last night</button></li>';
+  }
   function needsHTML(inbox) {
     var nd = api.needs ? api.needs() : {}, rows = [], mailDetails = '', clear = [], today = api.today();
     // Today's team (7 Nov 2026): not set yet for today, from what js/prep.js already read (no read of its own); an older
@@ -332,6 +352,8 @@
     // Cleaning: last night's weekly and monthly jobs, from the board (26 Nov 2026)
     var cn = cleanNeed(state.data, today);
     if (cn && cn.html) rows.push(cn.html); else if (cn && cn.clear) clear.push('last night\'s weekly and monthly cleaning');
+    var lk = closeNeed(state.data, today);
+    if (lk) rows.push(lk);
     // Transfers not returned: lent or borrowed before today and still open.
     if (state.loans === undefined) rows.push(needRow('wait', 'Checking', 'Transfers', 'Still loading.', '', ''));
     else if (state.loans === 'error') rows.push(needRow('wait', 'Not checked', 'Transfers', 'Could not load the open transfers.', 'transfers', 'Open Transfers'));
@@ -615,7 +637,7 @@
       watchSet(w2.list.filter(function (x, j) { return j !== i; }), 'Stopped watching ' + gone + '.'); return;
     }
     // a tile of today's numbers on the Inbox says its own period (data-days="7"), the Dashboard's follow the period chips
-    if (a === 'records') { if (api.openRecords) api.openRecords(el.getAttribute('data-day') || '', +el.getAttribute('data-at') || 0); return; }
+    if (a === 'records') { if (api.openRecords) api.openRecords(el.getAttribute('data-day') || '', +el.getAttribute('data-at') || 0, el.getAttribute('data-w') || ''); return; }
     if (a === 'open') { var t = el.getAttribute('data-t'); if (['insights', 'waste', 'transfers', 'mail', 'minutes', 'cutoffs', 'references', 'team'].indexOf(t) >= 0) api.open(t, el.getAttribute('data-days') === '7' ? 7 : state.period); }
   }
   // Typing in the watch list's Find box narrows the choices (the admin panel keeps focus and cursor through redraws).
