@@ -26,7 +26,7 @@ Asked for the least setup trouble, the recommendation and the head chef's choice
 - **Exception first:** a quiet section (every job done, no Someone else, nothing undone) sits in one group with one All good for them all; a section with something unusual comes first, with its own All good or To fix.
 - **To fix does both at once:** one save writes the look, sends the kitchen mail (Safety, Today) and adds the to-do line, for example "Fix: Turn off and clean fryers (Hot larder, Fri 27 Nov close)". No second button in the mail.
 - **Nothing to set up:** recipients are the roles the book already has.
-- **The Inbox** shows only while a section with something unusual has no look, and opens the night in Records. A quiet night puts nothing there.
+- **The Inbox** shows only while last night has a section with something unusual and no look, and opens the night in Records at its close. A quiet night puts nothing there, and the row is gone the next morning (an older night waits in Records).
 
 Dropped from the first mock-up: "Changed since Chef looked". A night cannot change after it ends (a completion is written only on its own day), so the look never goes stale.
 
@@ -43,4 +43,7 @@ Preview: the private artifact "Chef looked" (version 2), on the real Records pag
    - **q:** a quiet station.
 
    A station is found by the job's template (`pd-hot-`, `pd-grill-`, `pd-pans-`, `pd-fry-`), never by name. A night is worked out once and carried for 14 nights. An older night says "not kept", never "nothing unusual". The cost is one read per action that night, read on the server.
-2. **The look** (one record per station per night, admin only, rules first), the Records block, the Inbox line and To fix.
+2. **The look** (`closeLooks/<day>_<station>`: day, station, good or fix, job, note, who, when; admin only, published before the code). Records reads a night's looks once when the night opens (one read per station looked at, at least 1) and the Inbox shares that read for last night.
+   - **Records' day view** (`recCloseHTML()` in `js/prep.js`): **The night's close, by section** above the weekly and monthly jobs. Each station with something unusual comes first with its facts, who behind a fold, then All good or To fix. The quiet ones share one block and one All good. A saved look shows who and when. A night the run did not keep says "Not kept", never "Nothing unusual".
+   - **To fix** (`clkSave()`): pick the job (the job not done is chosen first), add an optional note, Save. One write saves the look, a kitchen mail (Safety, Today, from the head chef: "To fix, Hot larder close, Fri 27 Nov: <job>. <note>.") with its status record, and a chef to-do line ("Fix: <job> (Hot larder, Fri 27 Nov close). <note>").
+   - **The Inbox** (`closeNeed()` in `js/admin-dashboard.js`): one attention row, "Last night's close: 2 sections to look at", naming the stations and no person, with **Look at last night**, which opens Records at the close.
