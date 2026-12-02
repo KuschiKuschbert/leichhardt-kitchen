@@ -131,6 +131,6 @@ The venue admin cannot reset it. If you forget it: Firebase console, Firestore, 
 
 ### Lunch and dinner covers for Windows
 
-After publishing rules, each venue receives KitchenSnap in its own Firestore project. The publisher reads the gzip-compressed, base64-encoded executable from the encrypted repository secret `KITCHENSNAP_WINDOWS_GZIP`, checks the expected SHA-256 and verifies the private document. New venues receive the same file on their first rules publication. Update the secret and the checksum together when replacing the Windows build. After merging a replacement, run Publish rules in publish mode for all venues to deliver and verify the new file.
+After publishing rules, each venue receives KitchenSnap in its own Firestore project. The publisher reads the base64-encoded executable (gzip for 1.0, Brotli from 1.2) from the encrypted repository secret `KITCHENSNAP_WINDOWS_GZIP`, delivers it only if its SHA-256 is listed in `scripts/kitchensnap-file.mjs`, and verifies the private document; its log names the version. New venues receive the same file on their first rules publication. Replacing the build: [KitchenSnap](kitchensnap.md).
 
 Admin → Venue → Overview has one download button under Lunch and dinner covers. Opening the page adds no reads. A tap reads one document from the server with the current device grant. Firestore allows the individual read only for that venue's verified admins. Clients cannot list or write downloads.
