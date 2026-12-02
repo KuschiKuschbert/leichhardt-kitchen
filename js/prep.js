@@ -9082,6 +9082,15 @@
     var gone = ((S.draft && S.draft.people) || []).filter(function (p) { return p.gone; }).map(function (p) { return String(p.name || '').trim() || 'no name'; });
     return gone.length ? '<span class="a-gone">Deleted when you save: ' + esc(gone.join(', ')) + '</span>' : '';
   }
+  /* Suppliers & pars opens the catalogue itself (head chef, 2 Dec 2026, step 4 of the device coverage plan; the chef
+     panel's Kitchen room tools did the same on 15 Nov): its tab was one sentence and two buttons, the catalogue three
+     clicks away. The admin tab stays where it was, so Back from the catalogue returns to the page the chef came from.
+     The doorway below is kept for a tab saved before this, and for anyone who cannot read the catalogue. */
+  function adminSupTab(t) {
+    if (t !== 'suppliers' || !supplierRead()) return false;
+    location.hash = supplierEdit() ? '#/suppliers/manage' : '#/suppliers';
+    return true;
+  }
   function supplierAdminHTML() {
     return '<section class="set-block"><h2 class="p-h">Suppliers &amp; pars</h2><p>Current pars, manual items and the original supplier records are kept in the catalogue.</p>' +
       (supplierEdit() ? '<div class="btn-row"><a class="btn dark" href="#/suppliers/manage">Manage catalogue</a><a class="btn" href="#/suppliers">Supplier order</a></div>' : '<p class="hint">Only the head chef changes suppliers and pars. Sous chefs can use <a href="#/suppliers">Supplier order</a>.</p>') + '</section>';
@@ -9493,16 +9502,19 @@
     if (!REC.board) return '<section class="set-block rec-page"><h3 class="a-title">Records</h3>' + inkWait('Reading the records...', 'chef') + '</section>';
     var y = shift(dayNow(), -1), month = REC.month || y.slice(0, 7), days = recDays(month), firstM = ((REC.board.from) || y).slice(0, 7);
     var pm = shift(month + '-01', -1).slice(0, 7), nm = shift(month + '-28', 7).slice(0, 7);
+    // what a finished day holds: above the nights on a phone and a tablet; from 1100 px, where the list has a pane beside
+    // it, in that pane until a day is picked, so the nights start higher (head chef, 2 Dec 2026, step 4)
+    var recAbout = '<p class="hint rec-about">Each finished day: deliveries recorded, and cleaning missed, not possible or awaiting Pass check. ' + esc(REC_COOL) + ' Equipment temperature logs are not in the book.</p>';
     var list = '<div class="rec-month"><div class="rec-head"><div class="rec-month-nav"><h4 class="a-ch-h">' + esc(recMonthName(month)) + '</h4>' +
       '<button type="button" class="chip" data-p="rec-month" data-v="' + pm + '"' + (pm < firstM ? ' disabled' : '') + '>‹ ' + esc(recMonthName(pm).split(' ')[0]) + '</button>' +
       '<button type="button" class="chip" data-p="rec-month" data-v="' + nm + '"' + (nm > y.slice(0, 7) ? ' disabled' : '') + '>' + esc(recMonthName(nm).split(' ')[0]) + ' ›</button>' +
       '</div><div class="rec-acts"><button type="button" class="chip" data-p="rec-print" data-v="month"' + (days.length ? '' : ' disabled') + '>Print this month</button><button type="button" class="chip" data-p="rec-csv" data-v="month"' + (days.length ? '' : ' disabled') + '>Export CSV</button><button type="button" class="chip" data-p="rec-refresh">Refresh</button></div></div>' +
-      '<p class="hint">Each finished day: deliveries recorded, and cleaning missed, not possible or awaiting Pass check. Counted by the nightly run' + (REC.board.to ? ' to ' + esc(recShort(REC.board.to)) + ' ' + esc(recMonthName(REC.board.to.slice(0, 7)).split(' ')[0]) : '') + '. Read ' + esc(clock(REC.at)) + '. ' + esc(REC_COOL) + ' Equipment temperature logs are not in the book.</p>' +
+      '<p class="hint rec-count">Counted by the nightly run' + (REC.board.to ? ' to ' + esc(recShort(REC.board.to)) + ' ' + esc(recMonthName(REC.board.to.slice(0, 7)).split(' ')[0]) : '') + '. Read ' + esc(clock(REC.at)) + '.</p>' + recAbout +
       (days.length ? '<ul class="rec-days">' + days.map(function (d) { return '<li><button type="button" class="rec-dayrow' + (d === REC.day ? ' is-on' : '') + '" data-p="rec-day" data-d="' + d + '"' + (d === REC.day ? ' aria-current="true"' : '') + '><span class="rec-d"><b>' + esc(recShort(d)) + '</b></span><span class="rec-t">' + recWords(d) + '</span><span class="rec-go" aria-hidden="true">›</span></button></li>'; }).join('') + '</ul>'
         : '<p class="rec-line">No finished days counted in ' + esc(recMonthName(month)) + '.</p>') + '</div>';
     var day = REC.day && REC.day <= y ? REC.day : '';
     return '<section class="set-block rec-page"><h3 class="a-title">Records</h3><div class="rec-wrap' + (day ? ' has-day' : '') + '">' + list +
-      (day ? recDayHTML(day) : '<div class="rec-dayv rec-pick"><p>Pick a day to read its records.</p></div>') + '</div></section>';
+      (day ? recDayHTML(day) : '<div class="rec-dayv rec-pick"><p>Pick a day to read its records.</p>' + recAbout + '</div>') + '</div></section>';
   }
   // Print this month (no reads) or this day: a plain copy of what the page holds, printed on its own
   function recPrintText(kind) {
@@ -9695,7 +9707,7 @@
   var fdLast = [];
   function fdPage(t) {
     if (S.name === 'chef') { chefSelect(t); return; }
-    if (intelligenceBusy() || !A_TAB_NAMES[t] || !S.root) return;
+    if (intelligenceBusy() || !A_TAB_NAMES[t] || !S.root || adminSupTab(t)) return;
     S.personId = ''; S.atab = t; S.agLast = S.agLast || {}; S.agLast[adminGroupOf(t)[0]] = t; lsSet('lk.prep.atab', t); draw(); adminToTop();
   }
   function fdItems() {
@@ -17313,7 +17325,7 @@ if (list.length) sg('oreg', 's');
     if (a === 'rec-retry') { var rdd = REC.days[REC.day]; if (rdd) Object.keys(rdd).forEach(function (k) { if (rdd[k] && rdd[k].s === 'error') delete rdd[k]; }); draw(); return; }
     if (a === 'rec-print') { recPrint(el.getAttribute('data-v')); return; }
     if (a === 'rec-csv') { recCSV(el.getAttribute('data-v')); return; }
-    if (a === 'a-tab') { if (intelligenceBusy()) return; S.personId = ''; S.atab = el.getAttribute('data-t'); S.agLast = S.agLast || {}; S.agLast[adminGroupOf(S.atab)[0]] = S.atab; lsSet('lk.prep.atab', S.atab); draw(); adminToTop(); return; }
+    if (a === 'a-tab') { if (intelligenceBusy() || adminSupTab(el.getAttribute('data-t'))) return; S.personId = ''; S.atab = el.getAttribute('data-t'); S.agLast = S.agLast || {}; S.agLast[adminGroupOf(S.atab)[0]] = S.atab; lsSet('lk.prep.atab', S.atab); draw(); adminToTop(); return; }
     // the laptop rail's Inbox and Dashboard (redesign step 8): the same as their tabs in Today
     if (a === 'a-view') { fdPage(el.getAttribute('data-v')); return; }
     if (a === 'a-find') { fdOpen(el); return; }
@@ -17351,7 +17363,7 @@ if (list.length) sg('oreg', 's');
       return;
     }
     if (a === 'fools-retry') { foolsAdminErr = false; draw(); return; }
-    if (a === 'k-open') { var kt = el.getAttribute('data-t'); if (intelligenceBusy() || !A_TAB_NAMES[kt] || kt === 'mail' && !mlOwner()) return; S.personId = ''; S.atab = kt; S.agLast = S.agLast || {}; S.agLast[adminGroupOf(kt)[0]] = kt; lsSet('lk.prep.atab', kt); draw(); if (el.dataset.jump) adminJumpTo(el.dataset.jump, true); else adminToTop(); return; }
+    if (a === 'k-open') { var kt = el.getAttribute('data-t'); if (intelligenceBusy() || !A_TAB_NAMES[kt] || kt === 'mail' && !mlOwner() || adminSupTab(kt)) return; S.personId = ''; S.atab = kt; S.agLast = S.agLast || {}; S.agLast[adminGroupOf(kt)[0]] = kt; lsSet('lk.prep.atab', kt); draw(); if (el.dataset.jump) adminJumpTo(el.dataset.jump, true); else adminToTop(); return; }
     // a person's page (admin pages step 5): open it from their row, and back to the list (also the top bar's Back)
     if (a === 'a-person') { S.personId = id; draw(); adminToTop(); return; }
     if (a === 'a-person-back') { S.personId = ''; draw(); adminToTop(); return; }
