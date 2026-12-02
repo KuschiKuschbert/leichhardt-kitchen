@@ -8640,7 +8640,7 @@
       /* Chef looked (2 Dec 2026): last night's stations with something unusual that have no look yet. The Inbox asks
          only when the board it holds kept that night with something unusual; cost: the looks for that night (1 read
          per station looked at, at least 1), shared with Records. Its own method, so an older dashboard file draws nothing. */
-      closeLooks: function (day) { if (!/^\d{4}-\d\d-\d\d$/.test(day) || !intelligenceAllowed()) return Promise.reject({ code: 'permission' }); recCheck(); return clkLoad(day); },
+      closeLooks: function (day, fresh) { if (!/^\d{4}-\d\d-\d\d$/.test(day) || !intelligenceAllowed()) return Promise.reject({ code: 'permission' }); recCheck(); var cl = REC.looks && REC.looks[day]; return clkLoad(day, fresh || !!(cl && cl.s === 'error')); },
       closeName: function (g) { return CLK_NAME[g] || ''; },
       // a section's name now, by its id; else the name its job was saved with; never the raw id
       secName: function (id, saved) { return recSecName(id, saved); }
@@ -9210,11 +9210,11 @@
     });
   }
   // when: Records opens a night the run kept (or the Inbox asks for last night); cost: 1 read per station looked at,
-  // at least 1; kept in memory with Records' other parts, read again on Refresh
-  function clkLoad(day) {
+  // at least 1; kept in memory with Records' other parts, read again on Refresh (Records' or the Inbox's) and Try again
+  function clkLoad(day, fresh) {
     REC.looks = REC.looks || {};
     var dd = REC.looks[day], ctx = REC.ctx;
-    if (dd) return dd.p;
+    if (dd && !(fresh && dd.s !== 'loading')) return dd.p;
     dd = REC.looks[day] = { s: 'loading' };
     dd.p = fb.fs.getDocsFromServer(fb.fs.query(colRef('closeLooks'), fb.fs.where('day', '==', day))).then(function (sn) {
       var v = {};
@@ -9262,7 +9262,7 @@
   }
   function recCloseHTML(day) {
     var row = recRows()[day], list = clkStations(row), head = '<h5 class="a-ch-h rec-sec-h" id="rec-close-sec" tabindex="-1">The night\'s close, by section</h5>';
-    if (!list) return day >= shift(dayNow(), -14) && row && row.fs ? '<section class="clk">' + head + '<p class="rec-line">Not kept for this night. The nightly run keeps each night\'s Pack down from 2 December 2026, for 14 nights.</p></section>' : '';
+    if (!list) return day >= shift(dayNow(), -14) && row && row.fs ? '<section class="clk">' + head + '<p class="rec-line">Not kept for this night. The nightly run did not keep this night\'s Pack down.</p></section>' : '';
     if (!list.length) return '<section class="clk">' + head + '<p class="rec-line">No Pack down jobs were due this night.</p></section>';
     clkLoad(day);
     var ld = REC.looks[day], looks = ld && ld.s === 'ok' ? ld.v : null, odd = list.filter(function (x) { return !x.q; }), quiet = list.filter(function (x) { return x.q; });
@@ -9273,7 +9273,8 @@
       if (done.length === gs.length) return clkLookHTML(looks[gs[0]]);
       var x = gs.length === 1 && list.filter(function (s) { return s.g === gs[0]; })[0];
       if (x && CLK.open === day + '|' + x.g) return clkForm(day, x);
-      return clkActs(day, gs.filter(function (g) { return !looks[g]; }), label);
+      var left = gs.filter(function (g) { return !looks[g]; });
+      return clkActs(day, left, left.length > 1 ? 'All good for these ' + left.length : label);
     };
     var html = odd.map(function (x) {
       return '<div class="clk-sec"><h6>' + esc(x.name + ' · Pack down ' + x.done + ' of ' + x.due + ' done') + '</h6>' + clkFacts(x).map(function (f) { return '<p class="rec-line' + (f[0] ? ' rec-adv' : '') + '">' + esc(f[1]) + '</p>'; }).join('') +
@@ -9284,7 +9285,7 @@
       html += '<div class="clk-sec clk-quiet"><h6>' + esc('Nothing unusual · ' + quiet.map(function (x) { return x.name; }).join(', ')) + '</h6>' +
         quiet.map(function (x) { return '<p class="rec-line">' + esc(x.name + ': Pack down ' + x.done + ' of ' + x.due + ' done' + (x.from ? ', ticked ' + (x.from === x.to ? 'at ' + x.from : x.from + ' to ' + x.to) : '') + '.') + '</p>'; }).join('') +
         clkWho(day, 'pk-quiet', 'Who did these closes', [].concat.apply([], quiet.map(function (x) { return clkWhoLines(x).map(function (l) { return x.name + '. ' + l; }); }))) +
-        tail(gs, quiet.length === 1 ? 'All good' : 'All good for these ' + quiet.length) + '</div>';
+        tail(gs, 'All good') + '</div>';
     }
     return '<section class="clk">' + head + state + html + '</section>';
   }
@@ -9307,9 +9308,8 @@
     CLK.busy = day + '|' + gs.join(',') + (fix ? '|fix' : ''); draw();
     W(ops).then(function () {
       CLK.busy = '';
-      if (REC.ctx !== ctx) return;
-      gs.forEach(function (g) { ld.v[g] = looks[g]; });
       if (fix) { CLK.open = ''; CLK.job = ''; CLK.note = ''; mlAt = 0; tdAt = 0; }
+      if (REC.ctx === ctx) gs.forEach(function (g) { ld.v[g] = looks[g]; });
       draw();
       toast(fix ? 'Saved: To fix, ' + slipName(l0.job) + '. Mail sent, and it is on the chef to-do.' : 'Saved: Chef looked at ' + gs.map(function (g) { return CLK_NAME[g]; }).join(', ') + ', all good.');
     }, function (e) { CLK.busy = ''; failed(e); draw(); });
@@ -17229,7 +17229,7 @@ if (list.length) sg('oreg', 's');
     if (a === 'rec-back') { var rbk = REC.day; REC.day = ''; draw(); var rbr = S.root.querySelector('.rec-dayrow[data-d="' + rbk + '"]'); if (rbr) rbr.focus(); return; }
     if (a === 'rec-show') { REC.all = el.getAttribute('data-v') === 'all'; draw(); return; }
     if (a === 'rec-month') { var rmv = el.getAttribute('data-v') || ''; if (/^\d{4}-\d\d$/.test(rmv)) { REC.month = rmv; REC.day = ''; draw(); } return; }
-    if (a === 'rec-refresh') { recLoad(true); draw(); return; }
+    if (a === 'rec-refresh') { REC.looks = {}; recLoad(true); draw(); return; }
     if (a === 'clk-good' || a === 'clk-send') { clkSave(el.getAttribute('data-d') || '', (el.getAttribute('data-g') || '').split(',').filter(Boolean), a === 'clk-send'); return; }
     if (a === 'clk-fix') { CLK.open = (el.getAttribute('data-d') || '') + '|' + (el.getAttribute('data-g') || ''); CLK.job = ''; CLK.note = ''; draw(); requestAnimationFrame(function () { var ckj = S.root && (S.root.querySelector('#clk-job-picker') || S.root.querySelector('#clk-job')); if (ckj) ckj.focus(); }); return; }
     if (a === 'clk-cancel') { var cko = CLK.open.split('|')[1]; CLK.open = ''; draw(); var ckb = S.root.querySelector('[data-p="clk-fix"][data-g="' + cko + '"]'); if (ckb) ckb.focus(); return; }

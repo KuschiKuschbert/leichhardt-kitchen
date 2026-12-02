@@ -74,7 +74,7 @@
       state.loading = false; state.data = clean(res[0]); state.health = res[1] && typeof res[1] === 'object' ? res[1] : null; state.looks = undefined;
       // Chef looked (2 Dec 2026): only when last night was kept with something unusual, its looks (shared with Records)
       var ly = state.data && dayBefore(api.today()), lr = ly && state.data.days.filter(function (x) { return x.day === ly; })[0];
-      if (api.closeLooks && lr && lr.pk && lr.pk.length) api.closeLooks(ly).then(function (v) { if (valid() && req === state.req) { state.looks = v && typeof v === 'object' ? v : 'error'; redraw(); } }, function () { if (valid() && req === state.req) { state.looks = 'error'; redraw(); } });
+      if (api.closeLooks && lr && lr.pk && lr.pk.length) api.closeLooks(ly, !!force).then(function (v) { if (valid() && req === state.req) { state.looks = v && typeof v === 'object' ? v : 'error'; redraw(); } }, function () { if (valid() && req === state.req) { state.looks = 'error'; redraw(); } });
       redraw();
     }, function () {
       if (!valid() || req !== state.req) return;
