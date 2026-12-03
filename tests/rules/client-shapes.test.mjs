@@ -769,6 +769,13 @@ row('js/prep.js cutSave(), mlSousSet(), seedPinOpen(): admin settings merged int
 // Holiday orders (3 Dec 2026, docs/holiday-orders-options/brief.md): holSave() merges cutHols only, the same as Save cut-offs
 row('js/prep.js holSave(): holiday orders merged into config/main (setDoc, cutHols only)', { ok: GOOGLE, asks: GOOGLE,
   run: (db, w, r) => setDoc(D(db, 'config/main'), { cutHols: { northside: { orders: [{ cut: '2026-12-21', at: 840 + ALL.indexOf(r), del: '2026-12-22' }], off: ['2026-12-27'], on: [] }, gone: { orders: [], off: [], on: [] } } }, { merge: true }) });
+// the rules guard (head chef, 3 Dec 2026): an older copy's full settings save, or a delete, cannot drop the holiday orders
+row('rule: once stored, the holiday orders cannot be dropped from config/main (an older full save or a delete)', { ok: [], asks: [],
+  prep: () => cfgMerge({ cutHols: { northside: { orders: [{ cut: '2026-12-21', at: 840, del: '2026-12-22' }], off: [], on: [] } } }),
+  run: (db, w, r) => setDoc(D(db, 'config/main'), { cutHols: deleteField() }, { merge: true }) });
+row('rule: an older copy\'s full settings save without the stored holiday orders is refused (batch, no by)', { ok: [], asks: [],
+  prep: () => cfgMerge({ cutHols: { northside: { orders: [{ cut: '2026-12-21', at: 840, del: '2026-12-22' }], off: [], on: [] } } }),
+  run: db => { const b = writeBatch(db); b.set(D(db, 'config/main'), Object.assign({}, CFG, { updated: Date.now(), updatedBy: 'Head chef' })); b.set(D(db, 'login/roster'), ROSTER); return b.commit(); } });
 // the ping sound every phone plays (Shift pings tab, 3 Nov 2026): only the head chef's Google device with their PIN
 row('js/prep.js psRolloutSet() (admin): smart prep availability merged into config/main through W()', { ok: GOOGLE, asks: GOOGLE,
   prep: () => cfgMerge({ prepStandardsEnabled: false }),
@@ -831,12 +838,14 @@ row('js/prep.js saveConfig(), a sous chef: people and staffIds merged into confi
     const pinOpen = Object.fromEntries(IDS.map(id => [id, NOW + 7 * DAY]));
     return W(r, [['set', 'config/main', { people, staffIds: IDS, pinOpen, updated: Date.now(), updatedBy: NAME[r] }, true],
       ['set', 'login/roster', { people, staffIds: IDS, sousIds: CFG.sousIds, headId: 'kit', fnIds: CFG.fnIds, fnOnlyIds: CFG.fnOnlyIds }]]); } });
+// saveConfig() carries the stored holiday orders (3 Dec 2026), which the rules now require once stored
+const HOL_KEPT = { northside: { orders: [{ cut: '2026-12-21', at: 840, del: '2026-12-22' }], off: [], on: [] } };
 row('js/prep.js saveConfig(), the Google device: config/main and login/roster (batch, no by)', { ok: GOOGLE, asks: GOOGLE,
-  run: db => { const b = writeBatch(db); b.set(D(db, 'config/main'), Object.assign({}, CFG, { updated: Date.now(), updatedBy: 'Head chef' })); b.set(D(db, 'login/roster'), ROSTER); return b.commit(); } });
+  run: db => { const b = writeBatch(db); b.set(D(db, 'config/main'), Object.assign({}, CFG, { cutHols: HOL_KEPT, updated: Date.now(), updatedBy: 'Head chef' })); b.set(D(db, 'login/roster'), ROSTER); return b.commit(); } });
 // Delete for good (19 Nov 2026): the person leaves the list and their PIN goes in the same batch; only the Google device
 row('js/prep.js saveConfig(cfg, null, gone), the Google device: Delete for good (config/main, login/roster, staffpins and pinset deleted; batch, no by)', { ok: GOOGLE, asks: GOOGLE,
   prep: () => put({ 'staffpins/finn': { hash: 'f'.repeat(64) }, 'pinset/finn': { at: 1 } }),
-  run: db => { const b = writeBatch(db); b.set(D(db, 'config/main'), Object.assign({}, CFG, { updated: Date.now(), updatedBy: 'Head chef' })); b.set(D(db, 'login/roster'), ROSTER); b.delete(D(db, 'staffpins/finn')); b.delete(D(db, 'pinset/finn')); return b.commit(); } });
+  run: db => { const b = writeBatch(db); b.set(D(db, 'config/main'), Object.assign({}, CFG, { cutHols: HOL_KEPT, updated: Date.now(), updatedBy: 'Head chef' })); b.set(D(db, 'login/roster'), ROSTER); b.delete(D(db, 'staffpins/finn')); b.delete(D(db, 'pinset/finn')); return b.commit(); } });
 row('js/prep.js resetPin(): Reset PIN (staffpins and pinset deleted, pinOpen merged; batch, no by)', { ok: GOOGLE, asks: GOOGLE,
   prep: () => put({ 'staffpins/finn': { hash: 'f'.repeat(64) }, 'pinset/finn': { at: 1 } }),
   run: db => { const b = writeBatch(db); b.delete(D(db, 'staffpins/finn')); b.delete(D(db, 'pinset/finn')); b.set(D(db, 'config/main'), { pinOpen: { finn: Date.now() + 30 * MIN } }, { merge: true }); return b.commit(); } });

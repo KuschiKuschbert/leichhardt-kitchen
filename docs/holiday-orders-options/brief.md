@@ -233,5 +233,5 @@ The owner: "Yeah let's go with the recommendations." So the mix, in two steps.
 - The Orders line is a quiet line, not a fold inside the cut-off fold.
 - Waiting for a notice, Same as usual and Changed move to step 2 with the question: they belong to a holiday period, which comes from the Queensland list. In step 1 a supplier with holiday lines has changed, one without keeps its usual orders.
 
-**Step 2, to come:** the calendar fill, the Home question with the lazy Queensland holiday list, and the three statuses. Still the head chef's call: the hours the question may open, and whether to add the stricter rules guard against an older copy wiping the holiday orders (until then an older copy's People save can drop `cutHols` until its 04:00 update).
+**Step 2, to come:** the calendar fill, the Home question with the lazy Queensland holiday list, and the three statuses. Decided 3 Dec 2026: the question opens only between 14:00 and 16:00, and the rules guard is in: once `cutHols` is stored, no `config/main` write may drop it, so an older copy's full settings save is refused until it updates (stricter, published after the code that keeps it).
 
