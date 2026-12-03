@@ -46,5 +46,50 @@ const csvLine = r => r.map(c => /[",\r\n]/.test(c) ? '"' + c.replace(/"/g, '""')
     ok(!p.errors.length, 'no page errors ' + p.errors.join(' | '));
   } catch (e) { ok(false, String(e.stack || e).split('\n').slice(0, 3).join(' ')); }
   if (p) await p.context().close();
+  // Every supplier in one file (owner, 3 Dec 2026): a Supplier column first; each part is checked against its own
+  // supplier, the file's row numbers stay, prices are left out, and each supplier saves with its own version.
+  try {
+    p = await L.open(b, '#/suppliers/northside', { who: 'bo', width: 390, extra: F.fixture(), wait: 1400 });
+    await L.waitFor(p, () => !!document.querySelector('input[data-sf="qty"]'), null, 15000);
+    await L.choose(p, '[data-su="manage"]');
+    await L.waitFor(p, () => !!document.querySelector('[data-su="sheet"]'), null, 8000);
+    await p.click('[data-su="sheet"]');
+    await L.waitFor(p, () => !!document.querySelector('[data-su="sheet-down-all"]'), null, 8000);
+    const pending = p.waitForEvent('download'); await p.click('[data-su="sheet-down-all"]');
+    const dl = await pending, chunks = []; for await (const c of await dl.createReadStream()) chunks.push(c);
+    const lines = Buffer.concat(chunks).toString('utf8').replace(/^﻿/, '').split(/\r\n/).filter(Boolean);
+    ok(/^Supplier,Item,Pack,Par,Par unit,Order unit,Other names,Book ref/.test(lines[0]) && lines.some(l => /^Northside Test Foods,/.test(l)) && lines.some(l => /^West Bay Test Supply,TEST OTHER SUPPLIER PRODUCT/.test(l)), 'the download: every supplier\'s items, each row with its supplier (' + lines.length + ' lines)');
+    const nKey = F.key(['suppliers', 'northside']), wKey = F.key(['suppliers', 'west-bay']);
+    const before = await p.evaluate(k => JSON.parse(JSON.stringify(__fake.dump())), null);
+    const first = before[nKey].items.filter(i => !i.archived)[0], other = before[wKey].items[0];
+    const head = ['Supplier', 'Item', 'Pack', 'Par', 'Par unit', 'Order unit', 'Other names', 'Price', 'Book ref (leave as it is)'];
+    const out = [head,
+      ['Northside Test Foods', first.name, first.pack, '9', first.parUnit, first.orderUnit, (first.aliases || []).join('; '), '$42.50', first.id],
+      ['west bay test supply', other.name, other.pack, '4', 'each', other.orderUnit, '', '$3.10', other.id],
+      ['Nowhere Foods', 'TEST LOST ROW', '', '1', '', '', '', '$1.00', ''],
+      ['', 'TEST NO SUPPLIER ROW', '', '1', '', '', '', '', ''],
+      ['West Bay Test Supply', 'TEST WEST NEW PRODUCT', '2 x 5 L', '2', '', 'ctn', '', '$19.95', '']];
+    await p.setInputFiles('input[data-sf="sheet-file-all"]', { name: 'every-supplier-items.csv', mimeType: 'text/csv', buffer: Buffer.from(out.map(csvLine).join('\r\n')) });
+    await L.waitFor(p, () => !!document.querySelector('.su-sheet-review'), null, 8000);
+    ok(/^Every supplier: check what the book read$/.test(await L.txt(p, '#su-sheet-h')), 'the check is for every supplier');
+    const count = await L.txt(p, '.su-sheet-count');
+    ok(/2 changed/.test(count) && /1 new/.test(count) && /2 not read/.test(count), 'the check counts every part: ' + count);
+    const subs = await p.$$eval('.su-sheet-sup', els => els.map(e => e.textContent));
+    ok(subs.join('|') === 'Northside Test Foods|West Bay Test Supply', 'one heading a supplier, in the book\'s order (' + subs.join('|') + ')');
+    const notRead = await L.txt(p, '.cln-attention');
+    ok(/Row 4 \(TEST LOST ROW\): "Nowhere Foods" is not a supplier in the book/.test(notRead) && /Row 5 \(TEST NO SUPPLIER ROW\): no supplier/.test(notRead), 'rows not read name the file\'s own row numbers (' + notRead + ')');
+    ok(/Left out, never kept: Price/.test(await L.txt(p, '.su-sheet-dropped')), 'Price is left out, by name');
+    ok(!(await L.overflow(p)), 'every supplier: no sideways scroll at 390 px');
+    await p.click('[data-su="sheet-save"]');
+    await L.waitFor(p, () => /Saved from the spreadsheet/.test(document.body.textContent), null, 10000);
+    const after = await p.evaluate(() => JSON.parse(JSON.stringify(__fake.dump())));
+    ok(after[nKey].items.find(i => i.id === first.id).par === '9' && after[nKey].v === before[nKey].v + 1, 'Northside: the par is 9, one new version');
+    ok(after[wKey].items.find(i => i.id === other.id).par === '4' && after[wKey].items.some(i => i.name === 'TEST WEST NEW PRODUCT' && i.manual) && after[wKey].v === before[wKey].v + 1, 'West Bay: its par and new item, one new version');
+    ok(/Northside Test Foods, 1 change; West Bay Test Supply, 1 change and 1 new item/.test(await p.evaluate(() => document.body.textContent)), 'it says what was saved for each supplier, by name');
+    const all = JSON.stringify(after);
+    ok(all.indexOf('42.50') < 0 && all.indexOf('19.95') < 0 && all.indexOf('3.10') < 0 && !/TEST LOST ROW|TEST NO SUPPLIER ROW/.test(all), 'no price is stored, and the rows not read are not saved');
+    ok(!p.errors.length, 'every supplier: no page errors ' + p.errors.join(' | '));
+  } catch (e) { ok(false, String(e.stack || e).split('\n').slice(0, 3).join(' ')); }
+  if (p) await p.context().close();
   await b.close(); L.report(R);
 })().catch(e => { console.error(e.stack || e); process.exit(1); });

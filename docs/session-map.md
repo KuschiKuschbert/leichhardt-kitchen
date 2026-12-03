@@ -4,6 +4,12 @@ Dated entries come first. At the start of a month, move the month before last in
 
 
 
+## Every section and every supplier in one spreadsheet, 3 December 2026
+
+Use a spreadsheet takes one file for every section's prep minimums, and one for every supplier's items and pars, with a Section or Supplier column first. Each part goes through the same reader and rules as one section's or one supplier's file. Quick check in the pull request; owner's go-ahead 3 Dec 2026.
+
+Files: `js/sheet.js` (`split()`, `remap()`, `csvText()`; `cells()` takes a row limit), `js/prep-standards.js` (`loadAll()`, `sheetDownAll()`, `sheetFileAll()`, `sheetRowHTML()`; a saved row goes to its own section), `js/suppliers.js` (`sheetFileAll()`, `sheetSaveAll()`, `sheetApply()` split out of `sheetSave()`, `sheetRowHTML()`, `sheet-down-all`), `docs/prep-standards.md`, `docs/supplier-workspace.md`, `docs/chef-first.md`, `docs/firestore-usage.md`. Tests: `tests/sheet.test.js` (split), `tests/prep-standards-sheet.test.js` and `tests/supplier-sheet.test.js` (every section, every supplier).
+
 ## Holiday orders, step 2a: the question on Home and the supplier states, 3 December 2026
 
 The question on Home (head chef only, own device, Home only, 14:00 to 16:00, once a day, from 21 days before a Queensland holiday period, while any supplier is Waiting for a notice) and Waiting for a notice, Same as usual and Changed per supplier in the Holiday box, kept as `config/main.cutHols._ask`. A delivery on a public holiday is marked, never refused. The Queensland list is worked out by rule in a new lazy file, pinned to the government's 2026 to 2028 dates. The calendar fill is step 2b.

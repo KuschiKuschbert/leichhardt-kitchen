@@ -1250,19 +1250,23 @@
     if (!(window.LK_SHEET && window.LK_SHEET.api === 1)) return head + '<p class="hint" role="status">' + esc(sh.loadError || 'Getting the spreadsheet ready...') + '</p></div>';
     if (!sh.result) return head + '<p class="hint">1. Download ' + esc(s.name) + '’s items. 2. Change pars or add items in any spreadsheet app. 3. Bring it back. Prices and supplier codes are never kept.</p>' +
       '<div class="btn-row">' + button('sheet-down', 'Download ' + esc(s.name) + '’s items') + '<label class="btn dark su-sheet-file"><input type="file" class="visually-hidden" accept=".csv,text/csv" data-sf="sheet-file">Bring it back</label></div>' +
+      // every supplier in one file (owner, 3 Dec 2026): the same columns with Supplier first, each part read as above
+      ((M.suppliers || []).length > 1 && window.LK_SHEET.split ? '<p class="hint su-sheet-all">Or every supplier in one file, with a Supplier column.</p><div class="btn-row">' + button('sheet-down-all', 'Download every supplier') + '<label class="btn su-sheet-file"><input type="file" class="visually-hidden" accept=".csv,text/csv" data-sf="sheet-file-all">Bring back every supplier</label></div>' : '') +
       (sh.error ? '<p class="su-error" role="alert">' + esc(sh.error) + '</p>' : '') + (sh.done ? '<p class="su-status" role="status">' + esc(sh.done) + '</p>' : '') + '</div>';
     var res = sh.result, rows = res.rows, ticked = rows.filter(function (r) { return r.on; }).length;
     var nChg = rows.filter(function (r) { return r.kind === 'changed'; }).length, nNew = rows.length - nChg;
     var count = [nChg ? nChg + ' changed' : '', nNew ? nNew + ' new' : '', res.same ? res.same + ' the same' : '', res.bad.length ? res.bad.length + ' not read' : ''].filter(Boolean).join(' · ') || 'Nothing to change';
-    return head + '<section class="su-sheet-review" aria-labelledby="su-sheet-h"><h3 id="su-sheet-h" class="h3" tabindex="-1">' + esc(s.name) + ': check what the book read</h3><p class="su-sheet-count" role="status">' + esc(count) + '</p>' +
+    return head + '<section class="su-sheet-review" aria-labelledby="su-sheet-h"><h3 id="su-sheet-h" class="h3" tabindex="-1">' + (res.all ? 'Every supplier' : esc(s.name)) + ': check what the book read</h3><p class="su-sheet-count" role="status">' + esc(count) + '</p>' +
       '<div class="btn-row">' + button('sheet-save', M.saving ? 'Saving...' : ticked ? 'Save ' + ticked + (ticked === 1 ? ' change' : ' changes') : 'Nothing to save', (!ticked || M.saving ? ' disabled' : ''), true) + button('sheet-cancel', 'Cancel', M.saving ? ' disabled' : '') + '</div>' +
       (res.dropped.length ? '<p class="hint su-sheet-dropped">Left out, never kept: ' + esc(res.dropped.join(', ')) + '. Prices and supplier codes stay out of the book.</p>' : '<p class="hint">Changes and new items only; nothing is archived.</p>') +
       (sh.error ? '<p class="su-error" role="alert">' + esc(sh.error) + '</p>' : '') +
       (res.bad.length ? '<div class="cln-attention" role="note"><b>' + res.bad.length + (res.bad.length === 1 ? ' row not read:' : ' rows not read:') + '</b><ul>' + res.bad.map(function (b) { return '<li>Row ' + b.row + (b.text ? ' (' + esc(b.text) + ')' : '') + ': ' + esc(b.why) + '.</li>'; }).join('') + '</ul></div>' : '') +
-      '<ul class="su-sheet-list">' + rows.map(function (r, i) {
+      (res.all ? res.parts.map(function (pt) { return pt.rows.length ? '<h4 class="h4 su-sheet-sup">' + esc(pt.name) + '</h4><ul class="su-sheet-list">' + pt.rows.map(function (r) { return sheetRowHTML(r, rows.indexOf(r)); }).join('') + '</ul>' : ''; }).join('') + '</section></div>' :
+      '<ul class="su-sheet-list">' + rows.map(sheetRowHTML).join('') + '</ul></section></div>');
+  }
+  function sheetRowHTML(r, i) {
         var it = r.item, line = r.kind === 'changed' ? r.diffs.map(function (d) { return d.what + ': was ' + (d.was || 'empty') + ', now ' + (d.now || 'empty'); }).join(' · ') : [it.pack, it.par ? 'Par ' + it.par + (it.parUnit ? ' ' + it.parUnit : '') : 'No par', it.orderUnit ? 'ordered by ' + it.orderUnit : ''].filter(Boolean).join(' · ') + (r.kind === 'check' ? '. Close to ' + r.near + ', already here. Tick only if this is another item.' : '');
         return '<li><label><input type="checkbox" data-sf="sheet-tick" data-i="' + i + '"' + (r.on ? ' checked' : '') + (M.saving ? ' disabled' : '') + '><span><b>' + esc(it.name) + '</b><small>' + esc(line) + '</small>' + (r.failed ? '<small class="su-error">' + esc(r.failed) + '</small>' : '') + '</span></label><span class="cln-sheet-tag">' + (r.failed ? 'Not saved' : r.kind === 'changed' ? 'Changed' : r.kind === 'new' ? 'New' : 'Check') + '</span></li>';
-      }).join('') + '</ul></section></div>';
   }
   function sheetOpen() {
     var s = supplier(); if (!s || !canEdit()) return;
@@ -1287,10 +1291,10 @@
     reader.onerror = function () { if (M.sheet !== mine) return; mine.error = 'Could not open this file. Nothing was read.'; draw(); };
     reader.readAsText(file);
   }
-  function sheetSave() {
-    var mine = M.sheet, s = supplier(); if (!mine || !mine.result || !s || mine.sid !== s.id || M.saving || !canEdit()) return;
+  // the supplier's whole list with the ticked rows of one part applied; a row that cannot go in is marked failed
+  function sheetApply(s, rows) {
     var list = s.items.slice(), ok = [];
-    mine.result.rows.forEach(function (r) {
+    rows.forEach(function (r) {
       if (!r.on) return; r.failed = '';
       try {
         if (r.old) {
@@ -1305,6 +1309,74 @@
         ok.push(r);
       } catch (e) { r.failed = e && e.message || 'Check this row.'; }
     });
+    return { list: list, ok: ok };
+  }
+  /* Every supplier in one file (owner, 3 Dec 2026). The Supplier column splits it (LK_SHEET.split()); each part is read
+     by parsRead() against that supplier's own items, as one supplier's file is, and its row numbers are the file's.
+     No read: the catalogues are already on the page. Save: one catalogue write per supplier, each with its own version,
+     one after another; a supplier changed meanwhile is not saved and says so, the others are. */
+  function sheetFileAll(input) {
+    var file = input.files && input.files[0], mine = M.sheet; input.value = '';
+    if (!file || !mine || !window.LK_SHEET || !window.LK_SHEET.split) return;
+    if (file.size > 4 * 1024 * 1024) { mine.error = 'This file is too big for the supplier lists. Nothing was read.'; draw(); return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+      if (M.sheet !== mine) return;
+      var L = window.LK_SHEET, sups = M.suppliers || [], sp = L.split(String(reader.result || ''), 'Supplier', sups.map(function (x) { return x.name; }));
+      mine.done = '';
+      if (!sp.ok) { mine.error = sp.why + ' Nothing was saved.'; mine.result = null; draw(); return; }
+      var parts = [], rows = [], bad = sp.bad.slice(), same = 0, dropped = [], why = '';
+      sp.parts.forEach(function (pt) {
+        var sup = sups.filter(function (x) { return x.name === pt.name; })[0]; if (!sup) return;
+        var res = L.remap(L.parsRead(pt.text, sup.items), pt);
+        if (!res.ok) { why = why || pt.name + ': ' + res.why; return; }
+        res.rows.forEach(function (r) { rows.push(r); });
+        bad = bad.concat(res.bad.map(function (b) { return Object.assign({}, b, { text: b.text ? pt.name + ', ' + b.text : pt.name }); }));
+        same += res.same; res.dropped.forEach(function (d) { if (dropped.indexOf(d) < 0) dropped.push(d); });
+        parts.push({ sid: sup.id, name: sup.name, baseV: sup.v, rows: res.rows });
+      });
+      if (why) { mine.error = why + ' Nothing was saved.'; mine.result = null; draw(); return; }
+      bad.sort(function (a, b) { return a.row - b.row; });
+      mine.error = ''; mine.result = { all: true, rows: rows, parts: parts, bad: bad, same: same, dropped: dropped };
+      draw(); var h = M.root && M.root.querySelector('#su-sheet-h'); if (h) h.focus();
+    };
+    reader.onerror = function () { if (M.sheet !== mine) return; mine.error = 'Could not open this file. Nothing was read.'; draw(); };
+    reader.readAsText(file);
+  }
+  function sheetSaveAll() {
+    var mine = M.sheet, res = mine && mine.result; if (!res || !res.all || M.saving || !canEdit()) return;
+    var plans = [];
+    res.parts.forEach(function (pt) {
+      var sup = (M.suppliers || []).filter(function (x) { return x.id === pt.sid; })[0], on = pt.rows.filter(function (r) { return r.on; });
+      on.forEach(function (r) { r.failed = ''; });
+      if (!on.length) return;
+      if (!sup) { on.forEach(function (r) { r.failed = 'This supplier is no longer in the book.'; }); return; }
+      var applied = sheetApply(sup, on); plans.push({ pt: pt, sup: sup, list: applied.list, ok: applied.ok });
+    });
+    if (res.rows.some(function (r) { return r.on && r.failed; })) { mine.error = 'Untick or fix the rows marked Not saved, then save again. Nothing was saved yet.'; draw(); return; }
+    if (!plans.length) { draw(); return; }
+    M.saving = true; mine.error = ''; draw(); var g = generation, saved = [], missed = [];
+    function words(ok) { var c = ok.filter(function (r) { return r.old; }).length, a = ok.length - c; return [c ? c + (c === 1 ? ' change' : ' changes') : '', a ? a + (a === 1 ? ' new item' : ' new items') : ''].filter(Boolean).join(' and '); }
+    function next(i) {
+      if (g !== generation) return;
+      if (i >= plans.length) {
+        M.saving = false;
+        var done = (saved.length ? 'Saved from the spreadsheet: ' + saved.join('; ') + '. Current pars are updated; past order sheets are unchanged.' : 'Nothing was saved.');
+        M.sheet = { open: true, sid: mine.sid, done: done, error: missed.length ? 'Not saved: ' + missed.join('; ') + '.' : '' }; draw(); return;
+      }
+      var pl = plans[i];
+      store.saveCatalogue(pl.sup.id, pl.pt.baseV, { items: pl.list }, { itemId: '', action: 'sheet' }).then(function (sv) {
+        if (g !== generation) return; rememberSupplier(sv); saved.push(pl.sup.name + ', ' + words(pl.ok)); next(i + 1);
+      }, function (e) {
+        if (g !== generation) return; missed.push(pl.sup.name + (e && e.code === 'stale' ? ': someone changed it while you checked. Download it again' : ': ' + errorText(e))); next(i + 1);
+      });
+    }
+    next(0);
+  }
+  function sheetSave() {
+    var mine = M.sheet, s = supplier(); if (!mine || !mine.result || !s || mine.sid !== s.id || M.saving || !canEdit()) return;
+    if (mine.result.all) { sheetSaveAll(); return; }
+    var applied = sheetApply(s, mine.result.rows), list = applied.list, ok = applied.ok;
     if (!ok.length) { draw(); return; }
     if (mine.result.rows.some(function (r) { return r.on && r.failed; })) { mine.error = 'Untick or fix the rows marked Not saved, then save again. Nothing was saved yet.'; draw(); return; }
     M.saving = true; mine.error = ''; draw(); var g = generation, changed = ok.filter(function (r) { return r.old; }).length, added = ok.length - changed;
@@ -1875,6 +1947,7 @@
     if (cmd === 'import-cancel') closeImport(); if (cmd === 'import-apply') applyImport();
     if (cmd === 'sheet') sheetOpen();
     if (cmd === 'sheet-down') { var ds = supplier(); var bk = P.book && P.book(); if (ds && window.LK_SHEET && bk && bk.csv) bk.csv(ds.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-items.csv', window.LK_SHEET.parsRows(ds.items)); }
+    if (cmd === 'sheet-down-all') { var bka = P.book && P.book(), LS = window.LK_SHEET; if (LS && bka && bka.csv) { var allRows = [['Supplier'].concat(LS.parsRows([])[0])]; (M.suppliers || []).forEach(function (x) { LS.parsRows(x.items).slice(1).forEach(function (r) { allRows.push([x.name].concat(r)); }); }); bka.csv('every-supplier-items.csv', allRows); } }
     if (cmd === 'sheet-save') sheetSave();
     if (cmd === 'sheet-cancel' && M.sheet && !M.saving) { M.sheet.result = null; M.sheet.error = ''; draw(); }
   });
@@ -1925,6 +1998,7 @@
     if (f === 'supplier') pick(el.value); if (f === 'includeArchived') { M.includeArchived = el.checked; M.page = 0; draw(); }
     if (f === 'import') importFile(el.files && el.files[0]);
     if (f === 'sheet-file') sheetFile(el);
+    if (f === 'sheet-file-all') sheetFileAll(el);
     if (f === 'sheet-tick' && sheetReview()) { var tr = M.sheet.result.rows[+el.getAttribute('data-i')]; if (tr) { tr.on = el.checked; tr.failed = ''; draw(); } }
     if (f === 'import-cutoff') { disarmLeave(); M.importMap[el.getAttribute('data-sid')] = el.value; }
     if (f === 'supplierCutoff' && M.supplierEd) { disarmLeave(); M.supplierEd.value.cutoffId = el.value; saveSync(); }
