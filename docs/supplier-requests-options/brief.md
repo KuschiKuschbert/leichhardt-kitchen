@@ -189,15 +189,15 @@ A mix of B with A's sentence and C's words beats each design alone (cook, head c
 
 ### Lead synthesis: R, drawn after scoring
 
-The mix above was drawn as one preview, R, so the head chef can see it. **The council scored A, B and C, not R.** R is the lead's synthesis of what the scorers asked for. Where they split, R follows the majority and the reason is given.
+The mix above was drawn as one preview, R, so the head chef can see it. **The council scored A, B and C, not R.** R is the lead's synthesis of what the scorers asked for. Where they split, the bullet says which side R takes and why.
 
-- **The rows.** Read on open, the same row line and Use as A, B and C. Use is hidden when the item's last order is newer than the request (the skeptic's roll-over repair; the last order is already on the row, so this needs no read).
+- **The rows.** Read on open, the same row line and Use as A, B and C. Use is hidden when the item's last order is newer than the request (the skeptic's roll-over repair; the last order is already on the row, so this needs no read). The fixture has no row where this rule applies: every matched item's last order (1 December or none) is older than its request, so the previews show Use on all three.
 - **Requests that match nothing.** A's sentence, named in full, placed below the list where B's fold was, so the first row stays at 522 px: "Staff requests not on this list: Cream 2 L, Gloves L 1 box, Eggs 2 trays, Cling wrap. They stay on the Order list." The UI and UX designer's other place, at Review, is a choice for the head chef (the question below).
-- **After Record.** No second read and no count that can go stale (head chef, keeper, the skeptic's break-it 3). One line from the list already held, with C's part-order words: "Staff asked for 4 of these items. Tick them on the Order list once they are ordered. Milk bun: 1 pack ordered, 2 asked."
+- **After Record.** The scorers split here. The new starter, screen designer and UI and UX designer kept B's dated "still open" line. The head chef and keeper dropped its second read, and the skeptic showed its count can go stale. R sides with the head chef and keeper: no second read and no count. The line says what was ordered against what was asked, which cannot go stale, and leaves the open count to Orders. One line from the list already held, with C's part-order words: "Staff asked for 4 of these items. Tick them on the Order list once they are ordered. Milk bun: 1 pack ordered, 2 asked."
 - **A failed read** shows one plain line where the strip was, "Could not check staff requests. No signal. Try again", and no row lines. It never shows as "no requests".
 - **No writes to Orders.** Choice C stands.
 
-Previews (same stand-in and fixture; R's failed state is drawn with Asked for pressed, a side effect of how the preview opened it):
+Previews (same stand-in and fixture). The failed-read shot shows only the line's words and place. It was drawn over a page whose read had worked, so the Asked for 4 chip beside it is wrong: with a failed read there is no count to show.
 
 | 390 px list | 390 px rows | 768 px | 1280 px | 1920 x 1080 | After Record | Read failed |
 | --- | --- | --- | --- | --- | --- | --- |
