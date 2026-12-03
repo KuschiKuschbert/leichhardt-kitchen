@@ -766,6 +766,9 @@ row('js/prep.js pushSave(): this phone\'s push address (push/<hash>; the Google 
     return GOOGLE.includes(r) ? setDoc(D(db, p), Object.assign({ by: 'owner' }, data)) : W(r, [['set', p, data]]); } });
 row('js/prep.js cutSave(), mlSousSet(), seedPinOpen(): admin settings merged into config/main (setDoc, no by)', { ok: GOOGLE, asks: GOOGLE,
   run: (db, w, r) => setDoc(D(db, 'config/main'), { cutoffs: [Object.assign({}, CFG.cutoffs[0], { at: 900 + ALL.indexOf(r) })], sousMail: false, pinOpen: { finn: NOW + DAY + ALL.indexOf(r) } }, { merge: true }) });
+// Holiday orders (3 Dec 2026, docs/holiday-orders-options/brief.md): holSave() merges cutHols only, the same as Save cut-offs
+row('js/prep.js holSave(): holiday orders merged into config/main (setDoc, cutHols only)', { ok: GOOGLE, asks: GOOGLE,
+  run: (db, w, r) => setDoc(D(db, 'config/main'), { cutHols: { northside: { orders: [{ cut: '2026-12-21', at: 840 + ALL.indexOf(r), del: '2026-12-22' }], off: ['2026-12-27'], on: [] }, gone: { orders: [], off: [], on: [] } } }, { merge: true }) });
 // the ping sound every phone plays (Shift pings tab, 3 Nov 2026): only the head chef's Google device with their PIN
 row('js/prep.js psRolloutSet() (admin): smart prep availability merged into config/main through W()', { ok: GOOGLE, asks: GOOGLE,
   prep: () => cfgMerge({ prepStandardsEnabled: false }),

@@ -2979,6 +2979,25 @@ html.has-upd .dw-studio .dw-stage { top: 0; }
 .cut-clash { margin: 0.2rem 0 0.4rem; }
 .cut-clash[hidden] { display: none; }
 .cut-push { margin-top: 0.6rem; }
+/* Holiday orders (3 Dec 2026, docs/holiday-orders-options/brief.md): per supplier, one boxed line per holiday order day
+   (order by, time, the delivery it is for), the usual orders around it with Keep it or Switch off, and the sentence */
+.hol-ss { list-style: none; margin: 0.5rem 0; padding: 0; }
+.hol-s { padding: 0.75rem 0; border-top: 1px solid var(--line); }
+.hol-ls, .hol-us { list-style: none; margin: 0.4rem 0 0.6rem; padding: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
+.hol-l { display: grid; grid-template-columns: minmax(0, 1fr) 6.5rem minmax(0, 1fr) auto; gap: 0 0.75rem; align-items: end; padding: 0.45rem 0.75rem; }
+.hol-l .field { min-width: 0; }
+.hol-l .p-x { min-height: 44px; margin-bottom: 0.4rem; }
+.hol-l + .hol-l, .hol-u + .hol-u { border-top: 1px solid var(--line); }
+.hol-u { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0.25rem 0.75rem; align-items: center; padding: 0.35rem 0.75rem; }
+.hol-u .btn { min-height: 44px; }
+.hol-say { margin: 0.2rem 0 0.4rem; }
+.cut-hol .hint { margin: 0.2rem 0 0.4rem; }
+@media (max-width: 600px) {
+  .hol-l { grid-template-columns: minmax(0, 1fr) 6.5rem; }
+  .hol-u { grid-template-columns: minmax(0, 1fr) auto; }
+  .hol-u .cut-st { grid-column: 2; grid-row: 1; }
+  .hol-u .btn { grid-column: 1 / -1; justify-self: start; }
+}
 .cut-push-l { margin: 0 0 0.4rem; }
 .cut-push-msg { margin: 0.4rem 0 0; }
 .fn-list { list-style: none; margin: 0 auto; padding: 0.35rem 0.75rem; max-width: 1240px; display: flex; flex-direction: column; gap: 0.3rem; }
