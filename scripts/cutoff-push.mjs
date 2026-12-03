@@ -51,13 +51,15 @@ function shift(day, n) { const [y, m, d] = day.split('-').map(Number); const t =
 const left = m => m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '');
 
 const nowMs = +process.env.PUSH_NOW || Date.now(), k = new Date(nowMs + ZONE);
-const today = k.getUTCFullYear() + '-' + pad(k.getUTCMonth() + 1) + '-' + pad(k.getUTCDate()), m = k.getUTCHours() * 60 + k.getUTCMinutes(), dow = k.getUTCDay();
+const today = k.getUTCFullYear() + '-' + pad(k.getUTCMonth() + 1) + '-' + pad(k.getUTCDate()), m = k.getUTCHours() * 60 + k.getUTCMinutes();
 
 const cfg = (await K.collection('config').doc('main').get()).data() || {};
 const list = CUT.clean(cfg.cutoffs);
+// holiday orders (3 Dec 2026, docs/holiday-orders-options/brief.md): the dated orders that stand in for the usual ones
+const hols = CUT.cleanHols(cfg.cutHols);
 // today's and tomorrow's cut-offs, at in minutes from today's midnight
 const occ = [];
-[0, 1].forEach(plus => CUT.on(list, (dow + plus) % 7).forEach(c => { c.off = plus * 1440; c.at += c.off; c.day = shift(today, plus); c.key = c.s.id + '|' + c.day; occ.push(c); }));
+[0, 1].forEach(plus => CUT.onDay(list, shift(today, plus), hols).forEach(c => { c.off = plus * 1440; c.at += c.off; c.day = shift(today, plus); c.key = c.s.id + '|' + c.day; occ.push(c); }));
 // c.t is the cut-off's own time of day (a line's, 5 Nov 2026); c.at is from today's midnight
 const RANK = { heads: 1, start: 2, now: 3 };
 const due = occ.map(c => {
@@ -89,10 +91,10 @@ const pushes = go.map(({ c, stage }) => {
   return {
     c,
     data: stage === 'now'
-      ? { title: 'Order now: ' + c.s.name, body: 'Closes at ' + when + ' ' + what + '. ' + to + ' to go.', tag: 'cut-' + c.s.id, sid: c.s.id, day: c.day }
+      ? { title: 'Order now: ' + c.s.name + (c.hol ? ', holiday order' : ''), body: 'Closes at ' + when + ' ' + what + '. ' + to + ' to go.', tag: 'cut-' + c.s.id, sid: c.s.id, day: c.day }
       : stage === 'heads'
-      ? { title: c.s.name + ': order by ' + CUT.dateText(c.day).slice(0, 3) + ' ' + hhmm(c.t), body: what.replace(/^f/, 'F') + '. Heads-up: it closes tomorrow.', tag: 'cut-' + c.s.id, sid: c.s.id, day: c.day }
-      : { title: c.s.name + ': order by ' + when, body: what.replace(/^f/, 'F') + '. ' + to + ' to go.', tag: 'cut-' + c.s.id, sid: c.s.id, day: c.day },
+      ? { title: c.s.name + (c.hol ? ': holiday order by ' : ': order by ') + CUT.dateText(c.day).slice(0, 3) + ' ' + hhmm(c.t), body: what.replace(/^f/, 'F') + '. Heads-up: it closes tomorrow.', tag: 'cut-' + c.s.id, sid: c.s.id, day: c.day }
+      : { title: c.s.name + (c.hol ? ': holiday order by ' : ': order by ') + when, body: what.replace(/^f/, 'F') + '. ' + to + ' to go.', tag: 'cut-' + c.s.id, sid: c.s.id, day: c.day },
     ttl: Math.max(60, (c.at - m) * 60)
   };
 });

@@ -2,7 +2,7 @@
 
 Requested 3 December 2026 by the owner, after Simon George's Christmas and New Year email: "wouldn't it be nice to have a holiday delivery schedule and order cut-offs for the holiday seasons that comes up shortly before public holidays and asks the user of the app for those? So the supplier order reminders will be updated for short period of time!"
 
-**Status: round 2 done, 3 December 2026. Recommendation below; waiting for the head chef's choice. Nothing in the app has changed.** [Proposal](proposal.md), [evidence packet](evidence-packet.md). Source commit `400899c`. Role-based analysis, not research with staff. Nothing in the app has changed.
+**Status: chosen 3 December 2026 (the recommended mix, below). Step 1 built; step 2 to come.** [Proposal](proposal.md), [evidence packet](evidence-packet.md). Source commit `400899c`. Role-based analysis, not research with staff. Nothing in the app has changed.
 
 ## Round 1: should we build it?
 
@@ -217,3 +217,21 @@ Main downside: a new calendar control to build and test, and Simon George's box 
 **Build in two steps** (keeper, skeptic, head chef reviewer): step 1 by about 10 Dec, so every phone has it before the first holiday order on Mon 21 Dec: the stored holiday changes, the date-aware maths in `js/cutoffs.js` for all six callers and the push job, what everyone sees, and the Holiday box with its lines, statuses and sentence (no calendar yet). Step 2: the calendar fill and the Home question with the lazy Queensland list. This Christmas's Simon George notice is already here, so step 1 covers it, at about 15 taps. The question itself comes in step 2, so it will probably not appear before this Christmas: its 2 to 3 week window opens about now. It is ready for Australia Day and Easter. If step 1 is not live by 10 Dec, use the stopgap above.
 
 Still to settle before building: the hours the question may open ([to come]); whether the head chef wants a rule guard so an older copy cannot wipe the holiday changes (stricter rules, published after the code). Not evidenced and to check in the app: 768 px, keyboard focus, Saving, Not sent and a failed Save, and that the question never opens on a shared screen.
+
+## Chosen (3 December 2026)
+
+The owner: "Yeah let's go with the recommendations." So the mix, in two steps.
+
+**Step 1, built (this pull request):**
+- Stored: `config/main.cutHols`, apart from `cutoffs`, so an older copy's Save cut-offs never drops it. Per supplier: `orders` (order by date, time, delivery date), `off` and `on` (usual orders switched off or kept, by order-by date). A People save keeps it (`saveConfig`).
+- The maths: `js/cutoffs.js` `cleanHols`, `onDay` and `offDay`. While a supplier has holiday orders, its usual orders that deliver between the first and last holiday delivery are off; after the last one the usual days come back by themselves. Every caller (the bar, Orders, Chef to-do, Home, the Dashboard week, supplier occurrences) and the push job use the same dated maths.
+- What everyone sees: "Order cut-off · Holiday" on the bar; "Holiday order by 14:00 for Tue 22 Dec" on the tick rows; "Simon George holiday order closes" on Home; "holiday order by" in the pushes; on Orders and Chef to-do, "Simon George: no order today (holiday). Next: ..." on a switched-off day and, from 21 days before, "Holiday orders, Simon George: Mon 21, Wed 23, Mon 28 and Wed 30 Dec. Back to normal from Sun 3 Jan."
+- The Holiday box on Order cut-offs: per supplier, Add a holiday order day (today or the day after the last line, the usual time, the usual days later, all editable), the usual orders around the holiday with Keep it or Switch off, and the sentence. Save refuses a half filled line, a passed delivery and two orders for one delivery, and says which.
+
+**Changed from the preview while building:**
+- The Holiday box has its own Save holiday orders button (one merged write of `cutHols`), like Order days, instead of sharing Save cut-offs: saving one never sends or drops the other's unsaved changes.
+- The Orders line is a quiet line, not a fold inside the cut-off fold.
+- Waiting for a notice, Same as usual and Changed move to step 2 with the question: they belong to a holiday period, which comes from the Queensland list. In step 1 a supplier with holiday lines has changed, one without keeps its usual orders.
+
+**Step 2, to come:** the calendar fill, the Home question with the lazy Queensland holiday list, and the three statuses. Still the head chef's call: the hours the question may open, and whether to add the stricter rules guard against an older copy wiping the holiday orders (until then an older copy's People save can drop `cutHols` until its 04:00 update).
+

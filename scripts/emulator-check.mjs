@@ -202,4 +202,15 @@ wd = would(push(at(12, 4)));
 ok(wd.filter(x => x.data.sid === 'coast-test' && x.data.title === 'Coast Test: order by 16:00' && x.data.body === 'For Wed 28 Oct. 3 h 56 min to go.').length === 2 && !wd.some(x => x.data.sid === 'early-test'), 'heads-up: Friday 12:04, the reminder on the day still goes, and still none for the early order');
 const hs = ((await K.collection('pushsent').doc('2026-10-23').get()).data() || {}).sent || {};
 ok(hs['coast-test|2026-10-23'] === 'start' && hs['pair-test|2026-10-23'] === 'start' && !hs['early-test|2026-10-23'], 'heads-up: kept against the cut-off day, then moved on to the reminder');
+// Holiday orders (3 Dec 2026, docs/holiday-orders-options/brief.md): Hol Test's notice says order Friday 10:00 for
+// Saturday (its usual is 14:00); Off Test has holiday orders on Wed 21 and Sun 25 Oct, so its usual Friday order for
+// Saturday falls inside the holiday and is off. The job reads the same js/cutoffs.js as the phones.
+await K.collection('config').doc('main').set({ cutoffs: [
+  { id: 'hol-test', name: 'Hol Test', dd: [6], at: 840, pre: 1, lead: 240 },
+  { id: 'off-test', name: 'Off Test', dd: [6], at: 840, pre: 1, lead: 240 }
+], cutHols: { 'hol-test': { orders: [{ cut: '2026-10-23', at: 600, del: '2026-10-24' }], off: [], on: [] },
+  'off-test': { orders: [{ cut: '2026-10-21', at: 840, del: '2026-10-22' }, { cut: '2026-10-25', at: 840, del: '2026-10-26' }], off: [], on: [] } } }, { merge: true });
+wd = would(push(at(6, 5)));
+ok(wd.length === 2 && wd.every(x => x.data.sid === 'hol-test' && x.data.title === 'Hol Test: holiday order by 10:00' && x.data.body === 'For Sat 24 Oct. 3 h 55 min to go.'), 'holiday orders: 06:05, the holiday order at 10:00 is pushed, not the usual 14:00 (' + JSON.stringify(wd.map(x => x.data)) + ')');
+ok(/Nothing due/.test(push(at(10, 5))), 'holiday orders: 10:05, the holiday order has closed and the usual order, off for the holiday, sends nothing');
 process.exit(fails ? 1 : 0);

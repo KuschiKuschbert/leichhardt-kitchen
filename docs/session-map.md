@@ -4,6 +4,12 @@ Dated entries come first. At the start of a month, move the month before last in
 
 
 
+## Holiday orders, step 1, 3 December 2026
+
+After round 2 the owner chose the recommended mix (`docs/holiday-orders-options/brief.md`). A Holiday box on Order cut-offs keeps each supplier's holiday order days (order by, time, delivery) in `config/main.cutHols`, with its own Save; every reminder, list, Home row, Dashboard week and push follows the dated orders, the usual orders between go off, and the usual days come back after the last holiday delivery. Step 2 (the calendar, the Home question, the statuses) is to come.
+
+Files: `js/cutoffs.js` (`cleanHols()`, `holSpan()`, `holOff()`, `onDay()`, `offDay()`), `js/prep.js` (`cutHols()`, `cutAtDay()`, `cutHolW()`, `cutHolHTML()`, `hol*` for the Holiday box, `saveConfig()` keeps `cutHols`), `css/app.css` (`.hol-*`, `.cut-hol`), `scripts/cutoff-push.mjs`, `README.md`, `CLAUDE.md`, `docs/code-contracts.md`, `docs/head-chef-decisions.md`, `docs/holiday-orders-options/`. Tests: `tests/holiday-orders.test.js` (new, 31 checks), `scripts/emulator-check.mjs` (the push job), `tests/rules/client-shapes.test.mjs` (the admin write).
+
 ## Staff requests on the supplier rows, 3 December 2026
 
 After the service council the owner agreed to every recommendation (R, `docs/supplier-requests-options/brief.md`). Opening a supplier reads today's staff requests once; a matched row says what was asked, who and when, with a 44 px Use for one request in the order unit (hidden once the item has a newer order); requests that match nothing are named below the list; a failed read is one line with Try again; after Record one line says what was ordered against what was asked. The Staff requests chip and strip go. Nothing ticks Orders.
