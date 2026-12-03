@@ -81,6 +81,16 @@ const open = (b, hash, o) => L.open(b, hash, Object.assign({ admin: true, who: '
   ok(await pop(p) === 0 && await p.evaluate(() => { const r = document.getElementById('venue-holiday-orders').getBoundingClientRect(); return r.top >= -2 && r.top < innerHeight; }), 'Add supplier changes opens Holiday orders on Order cut-offs');
   await p.context().close();
 
+  // Changed while an earlier holiday's lines are still kept: the new line is for the coming holiday, not after the old ones
+  p = await open(b, '#/admin', { holq: false, extra: cfg({ sg: { orders: [{ cut: '2027-01-04', at: 840, del: '2027-01-05' }], off: [], on: [] } }), clock: at('2027-01-03T10:00:00') });
+  await L.adminTab(p, 'cutoffs');
+  await L.waitFor(p, () => !!document.querySelector('[data-hs="sg"] .hol-st'), null, 12000);
+  ok(/^Australia Day: public holiday Tue 26 Jan\./.test(await txt(p, '.hol-per')) && await p.$eval('[data-hs="sg"] [data-p="hol-st"][aria-pressed="true"]', e => e.dataset.v) === 'wait', 'Sun 3 Jan: the coming holiday is Australia Day; Simon George\'s Christmas line does not count for it');
+  await p.click('[data-hs="sg"] [data-p="hol-st"][data-v="chg"]'); await L.settle(p, 250);
+  ok(await p.$eval('[data-k="hol-c"][data-s="sg"][data-n="1"]', e => e.value) === '2027-01-19' && await p.$eval('[data-hs="sg"] [data-p="hol-st"][aria-pressed="true"]', e => e.dataset.v) === 'chg',
+    'Changed: the first Australia Day line is a week before it, and the supplier shows Changed');
+  await p.context().close();
+
   // ---------- when it never opens, and nothing is loaded ----------
   const never = async (hash, o, why) => {
     const q = await open(b, hash, Object.assign({ extra: cfg() }, o)); await L.settle(q, 1800);
@@ -137,13 +147,21 @@ const open = (b, hash, o) => L.open(b, hash, Object.assign({ admin: true, who: '
     'Save holiday orders: the states and the new holiday order together; Simon George as it was');
   await L.waitFor(p, () => /Saved/.test(document.querySelector('.hol-msg')?.textContent || ''), null, 10000);
   ok(Object.values(await bad(p)).every(v => !v), 'a supplier name with markup stays text in the Holiday box');
+  // an answer given on Home (another device) while this box has unsaved changes: Save keeps it, with this box's change
+  await p.click('[data-hs="xs"] [data-p="hol-st"][data-v="wait"]'); await L.settle(p, 250);
+  await p.evaluate(k => { const c = JSON.parse(JSON.stringify(window.__fake.dump()[k])); c.cutHols._ask = { p: '2026-12-25', same: ['sg', 'xs'], again: '2026-12-12' }; window.__fake.write(k, c); }, CFG);
+  await L.settle(p, 500);
+  await p.click('[data-p="hol-save"]');
+  await L.waitFor(p, k => window.__fake.dump()[k]?.cutHols?._ask?.same?.length !== 2, CFG, 10000);
+  ok(clean((await dump(p))[CFG].cutHols._ask) === clean({ p: '2026-12-25', same: ['sg'], again: '2026-12-12' }),
+    'an answer from Home while the box had unsaved changes is kept: only this box\'s change (Fish back to Waiting) goes over it');
   // the People tab's full save keeps the states
   await L.adminTab(p, 'people');
   await L.openPerson(p, 1);
   await p.fill('[data-a="name"][data-i="1"]', 'Ann P'); await p.keyboard.press('Tab');
   await p.click('[data-p="a-save"]');
   await L.waitFor(p, k => window.__fake.dump()[k]?.people?.[1]?.name === 'Ann P', CFG, 10000);
-  ok(clean((await dump(p))[CFG].cutHols._ask) === clean({ p: '2026-12-25', same: ['xs'], again: '' }), 'a People save keeps the states');
+  ok(clean((await dump(p))[CFG].cutHols._ask) === clean({ p: '2026-12-25', same: ['sg'], again: '2026-12-12' }), 'a People save keeps the states');
   ok(!p.errors.length, 'admin: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 

@@ -16661,7 +16661,7 @@ if (list.length) sg('oreg', 's');
     Object.keys(v).forEach(function (k) {
       d[k] = { orders: v[k].orders.map(function (o) { return { cut: o.cut, at: hhmm(o.at), del: o.del }; }), off: v[k].off.slice(), on: v[k].on.slice() };
     });
-    S.holDraft = d; S.holAsk = holAskSaved(); S.holSnap = holSig(); S.holBase = JSON.stringify([v, S.holAsk]);
+    S.holDraft = d; S.holAsk = holAskSaved(); S.holAskWas = holAskOf(S.holAsk); S.holSnap = holSig(); S.holBase = JSON.stringify([v, S.holAsk]);
   }
   function holSig() { return JSON.stringify([S.holDraft, S.holAsk]); }
   function holDirty() { return !!S.holDraft && holSig() !== S.holSnap; }
@@ -16677,6 +16677,19 @@ if (list.length) sg('oreg', 's');
     return { p: p, same: p && Array.isArray(x.same) ? x.same.filter(function (k, i, a) { return typeof k === 'string' && HOL_ID.test(k) && a.indexOf(k) === i; }).slice(0, CUT.MAX).sort() : [], again: p && CUT.isDay(x.again) ? x.again : '' };
   }
   function holAskSaved() { return holAskOf(S.config && S.config.cutHols && S.config.cutHols._ask); }
+  /* What Save holiday orders sends: the states saved now, with only what this box changed laid over them, so an answer
+     given on Home while the box had unsaved changes is kept (the box's copy was taken when it opened, S.holAskWas). */
+  function holAskMerge() {
+    var mine = holAskOf(S.holAsk), was = holAskOf(S.holAskWas), now = holAskSaved();
+    if (JSON.stringify(now) === JSON.stringify(was) || mine.p !== now.p) return mine;
+    var same = now.same.slice();
+    Object.keys([].concat(mine.same, was.same).reduce(function (a, k) { a[k] = 1; return a; }, {})).forEach(function (k) {
+      var on = mine.same.indexOf(k) >= 0;
+      if (on === (was.p === mine.p && was.same.indexOf(k) >= 0)) return;
+      var i = same.indexOf(k); if (on && i < 0) same.push(k); if (!on && i >= 0) same.splice(i, 1);
+    });
+    return { p: now.p, same: same.sort(), again: mine.again !== was.again ? mine.again : now.again };
+  }
   /* The Queensland holiday list (js/qld-holidays.js): lazy, loaded only for the head chef's Holiday orders box and the
      question on Home. A small file, no reads. A failed load tries again after 5 minutes. */
   var qldLoad = null, qldFail = 0;
@@ -16835,7 +16848,7 @@ if (list.length) sg('oreg', 's');
   }
   // the holiday list came in: this box only, in place, so the page keeps its place and the focus (a redraw would not)
   function holRepaint() {
-    var a = holHere() && S.root && S.root.querySelector('.a-hol'); if (!a || a.contains(document.activeElement)) { if (a) draw(); return; }
+    var a = holHere() && S.root && S.root.querySelector('.a-hol'); if (!a || a.contains(document.activeElement)) return;
     var t = document.createElement('div'); t.innerHTML = holAdminHTML();
     if (t.firstElementChild) a.replaceWith(t.firstElementChild);
   }
@@ -16911,10 +16924,15 @@ if (list.length) sg('oreg', 's');
   /* A new holiday order line: the day after the last line, or for the coming holiday a week before its first day (not
      before today); at the usual time, for the usual days later. Sensible, and always changed in place. */
   function holAdd(s, h, p) {
-    var u = cutUsual(s) || { pre: 1, at: 840 }, last = h.orders[h.orders.length - 1], t = dayNow(), wk = p ? shift(p.first, -7) : t;
+    var u = cutUsual(s) || { pre: 1, at: 840 }, t = dayNow(), wk = p ? shift(p.first, -7) : t, w = p && holWin(p);
+    // with a holiday coming, only its own lines count: an earlier holiday's lines kept until their last delivery do not
+    var mine = h.orders.filter(function (o) { return CUT.isDay(o.cut) && (!w || CUT.isDay(o.del) && o.del >= w[0] && o.del <= w[1]); }), last = mine[mine.length - 1];
     var pre = Math.min.apply(null, CUT.lines(s).filter(function (l) { return l.at >= 0; }).map(function (l) { return l.pre; }).concat([u.pre]));
-    var cut = last && CUT.isDay(last.cut) ? shift(last.cut, 1) : wk > t ? wk : t;
+    var cut = last ? shift(last.cut, 1) : wk > t ? wk : t;
     h.orders.push({ cut: cut, at: hhmm(u.at >= 0 ? u.at : 840), del: shift(cut, pre) });
+    // holiday order days for the coming holiday: no longer Same as usual
+    var i = p && S.holAsk && S.holAsk.p === p.id ? S.holAsk.same.indexOf(s.id) : -1;
+    if (i >= 0) S.holAsk.same.splice(i, 1);
   }
   function holSave() {
     if (!CUT_HOL || S.level !== 'owner' || !holDirty() || S.holBusy || svHeld('hol')) return;
@@ -16925,12 +16943,12 @@ if (list.length) sg('oreg', 's');
     if (was && typeof was === 'object' && !Array.isArray(was)) Object.keys(was).forEach(function (k) { if (/^[a-z0-9-]{1,40}$/.test(k)) send[k] = HOL_EMPTY; });
     Object.keys(v).forEach(function (k) { send[k] = v[k]; });
     // the states, whole (a merge replaces a list): only once there is something to keep
-    var ask = holAskOf(S.holAsk);
+    var ask = holAskMerge();
     if (ask.p || holAskSaved().p) send._ask = ask;
     S.holBusy = true; S.holMsg = ''; svStart('hol', '', holLive); draw();
     track(fb.fs.setDoc(cfgDoc(), { cutHols: send }, { merge: true })).then(function () {
       // what was sent is now the saved state; the listener brings config/main back with it (holAdminHTML() takes it then)
-      S.holBusy = false; S.holSnap = holSig(); S.holBase = JSON.stringify([v, ask]); S.holStamp = clock(now());
+      S.holBusy = false; S.holAsk = holAskOf(ask); S.holAskWas = holAskOf(ask); S.holSnap = holSig(); S.holBase = JSON.stringify([v, ask]); S.holStamp = clock(now());
       liveSay('Saved. The sous chefs see the holiday orders now.');
       svDone('hol', holHere(), function () {}); draw(); cutPaint();
     }, function (e) {
@@ -16998,6 +17016,7 @@ if (list.length) sg('oreg', 's');
     if (a === 'later') { hqClose(); return; }
     if (a === 'go') {
       // Order cut-offs on the admin panel, at the Holiday orders box (the page closes the question as it opens)
+      if (!adminTabs()) { hqClose(); toast('The admin panel is not open on this phone yet. Open Order cut-offs from the chef hat in a minute.'); return; }
       hqClose(true); adminOpen('cutoffs:holiday-orders');
       return;
     }
@@ -17007,6 +17026,8 @@ if (list.length) sg('oreg', 's');
     if (a === 'wait') ask.again = el.getAttribute('data-v') || p.first;
     else { st.wait.forEach(function (s) { if (ask.same.indexOf(s.id) < 0) ask.same.push(s.id); }); ask.same.sort(); }
     hqClose();
+    // admin settings are merged straight into config/main with no by, as Save holiday orders and Save cut-offs (the
+    // rules' admin path; tests/rules/client-shapes.test.mjs), not through W()
     track(fb.fs.setDoc(cfgDoc(), { cutHols: { _ask: ask } }, { merge: true })).then(function () {
       toast(a === 'same' ? 'Saved. Same as usual: ' + names + '.' : ask.again < p.first ? 'Saved. Asking again ' + CUT.dateText(ask.again) + '.' : 'Saved. Not asking again for ' + p.name + '.');
     }, function (e) {
