@@ -4,6 +4,12 @@ Dated entries come first. At the start of a month, move the month before last in
 
 
 
+## Staff requests on the supplier order, council study, 3 December 2026
+
+The owner asked to automate hand work; the smart book audit's C7 (Record never ticks matched staff requests) and C8 (the asked amount is never on the row) went to a full service council. Round 1: Build smaller, 5 of 5 (the amount on the row with Use; no bulk tick). Round 2: a frame, designs A, B and C as previews and seven scorers: B first for 6 of 7, C's ticks rejected by all. The lead's synthesis R (read on open, unmatched named, no count after Record, no ticks) is drawn for the head chef, who decides ([brief](supplier-requests-options/brief.md)). Nothing in the app changed.
+
+Files: `docs/supplier-requests-options/` (brief, round 1 packet and reviews, round 2 reviews, shots, previews and `preview/designs.cjs`), `docs/chef-first.md` (one row), `CLAUDE.md` (Suppliers row), `docs/session-map.md`.
+
 ## Fold recipes each night, 3 December 2026
 
 Folding the head chef's recipe changes back into `js/data.js` was done by hand and last done on 29 Oct 2026. The Fold recipes workflow now does it at 04:40 from last night's backup (no reads) and keeps one draft pull request up to date for the owner to check ([note](recipe-fold.md)).

@@ -204,5 +204,93 @@
       "t-oil": 151
     }
   },
-  "C-1920-overflow-ok": true
+  "C-1920-overflow-ok": true,
+  "R-390-list": {
+    "all": 10,
+    "complete": 0,
+    "firstTop": 522,
+    "limit": 708,
+    "heights": {
+      "t-stock": 277,
+      "t-zero": 235,
+      "t-unset": 249,
+      "t-case": 235,
+      "t-milk": 283,
+      "t-bun": 277,
+      "t-lemon": 277,
+      "t-egg": 235,
+      "t-flour": 235,
+      "t-oil": 183
+    }
+  },
+  "R-390-overflow-ok": true,
+  "R-390-failed": {
+    "all": 4,
+    "complete": 1,
+    "firstTop": 355,
+    "limit": 708,
+    "heights": {
+      "t-stock": 235,
+      "t-milk": 235,
+      "t-bun": 235,
+      "t-lemon": 235
+    }
+  },
+  "R-768-list": {
+    "all": 10,
+    "complete": 1,
+    "firstTop": 634,
+    "limit": 956,
+    "heights": {
+      "t-stock": 211,
+      "t-zero": 150,
+      "t-unset": 150,
+      "t-case": 150,
+      "t-milk": 199,
+      "t-bun": 214,
+      "t-lemon": 214,
+      "t-egg": 150,
+      "t-flour": 150,
+      "t-oil": 150
+    }
+  },
+  "R-768-overflow-ok": true,
+  "R-1280-list": {
+    "all": 10,
+    "complete": 1,
+    "firstTop": 543,
+    "limit": 832,
+    "heights": {
+      "t-stock": 193,
+      "t-zero": 151,
+      "t-unset": 151,
+      "t-case": 151,
+      "t-milk": 178,
+      "t-bun": 193,
+      "t-lemon": 193,
+      "t-egg": 151,
+      "t-flour": 151,
+      "t-oil": 151
+    }
+  },
+  "R-1280-overflow-ok": true,
+  "R-1920-list": {
+    "all": 10,
+    "complete": 2,
+    "firstTop": 543,
+    "limit": 1012,
+    "heights": {
+      "t-stock": 193,
+      "t-zero": 151,
+      "t-unset": 151,
+      "t-case": 151,
+      "t-milk": 178,
+      "t-bun": 193,
+      "t-lemon": 193,
+      "t-egg": 151,
+      "t-flour": 151,
+      "t-oil": 151
+    }
+  },
+  "R-1920-overflow-ok": true
 }

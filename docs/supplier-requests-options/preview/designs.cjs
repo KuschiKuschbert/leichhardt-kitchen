@@ -13,7 +13,9 @@ const ROWS = {
 };
 const UNMATCHED = ['Cream 2 L', 'Gloves L 1 box', 'Eggs 2 trays', 'Cling wrap'];
 
-// Runs in the page. design: 'A' | 'B' | 'C'; stage: 'list' | 'review' | 'recorded'.
+// Runs in the page. design: 'A' | 'B' | 'C' | 'R'; stage: 'list' | 'failed' | 'review' | 'recorded'.
+// R is the lead synthesis drawn after scoring: B's read on open, A's named line moved below the list, no read after
+// Record, no count, no ticks. 'failed' draws R when the read on open did not come back.
 function patch(design, stage, rows, unmatched) {
   const css = document.createElement('style');
   css.textContent = [
@@ -34,6 +36,15 @@ function patch(design, stage, rows, unmatched) {
   ].join('\n');
   document.head.appendChild(css);
   const strip = document.querySelector('.su-asked');
+  if (stage === 'failed') {
+    // R with no answer from the read: no row lines, one plain line where the strip was, never "no requests"
+    if (strip) strip.remove();
+    document.querySelectorAll('.su-request').forEach(e => e.remove());
+    const p = document.createElement('p'); p.className = 'pv-un';
+    p.innerHTML = '<b>Could not check staff requests.</b> No signal. <button type="button" class="p-x">Try again</button>';
+    const head = document.querySelector('.su-table-head'); head.parentNode.insertBefore(p, head);
+    return;
+  }
   if (stage === 'list') {
     // the row line, in the Top up · Use spot (.su-count), and the old small "Staff asked for this" goes: said once
     Object.keys(rows).forEach(id => {
@@ -55,6 +66,12 @@ function patch(design, stage, rows, unmatched) {
       // B and C: read on open, so there is no Staff requests chip; Asked for is offered but not pressed (the test taps
       // All before this runs), so the list is not filtered
     }
+    if (design === 'R') {
+      // R: A's plain sentence, but below the list where B's fold was, so the first row does not move
+      const p = document.createElement('p'); p.className = 'pv-un';
+      p.innerHTML = '<b>Staff requests not on this list:</b> ' + unmatched.join(', ') + '. They stay on the <a href="#/orders">Order list</a>.';
+      const sugg = document.querySelector('.su-disclosure'); sugg.parentNode.insertBefore(p, sugg);
+    }
     if (design === 'B') {
       const sec = document.createElement('section'); sec.className = 'su-disclosure';
       sec.innerHTML = '<button type="button" class="su-disclosure-button" aria-expanded="false">' + unmatched.length + ' staff requests are not on this list <span class="hint">Show</span></button>';
@@ -75,6 +92,7 @@ function patch(design, stage, rows, unmatched) {
   if (stage === 'recorded') {
     const st = document.querySelector('.su-status');
     if (design === 'B' && st) st.insertAdjacentHTML('beforeend', '<p class="pv-line">5 staff requests for these items are still open (read 14:02). Check the amounts and tick them on the <a href="#/orders">Order list</a>.</p>');
+    if (design === 'R' && st) st.insertAdjacentHTML('beforeend', '<p class="pv-line">Staff asked for 4 of these items. Tick them on the <a href="#/orders">Order list</a> once they are ordered. Milk bun: 1 pack ordered, 2 asked.</p>');
     if (design === 'C' && st) st.insertAdjacentHTML('beforeend', '<p class="pv-line">Ticked on the Order list: Test stock request, Lemons. <button type="button" class="p-x">Undo</button><br>Still open there: Milk bun (1 of 2 packs), Milk (6 L twice).</p>');
     if (strip) strip.remove();
     Object.keys(rows).forEach(id => { const row = document.querySelector('.su-row[data-item="' + id + '"] .su-request'); if (row) row.remove(); });
