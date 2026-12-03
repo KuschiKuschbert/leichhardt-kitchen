@@ -10,6 +10,10 @@ The question on Home (head chef only, own device, Home only, 14:00 to 16:00, onc
 
 Files: `js/qld-holidays.js` (new, lazy: `LK_QLD.year()`, `on()`, `periods()`, `daysText()`), `js/prep.js` (`holAskOf()`, `holAskSaved()`, `qldNeed()`, `holPeriod()`, `holStatus()`, `holStHTML()`, `holPhText()`, `holAdd()`, `holDrop()`, `holRepaint()`, `hq*` for the question; `adminOpen('cutoffs:holiday-orders')`), `css/app.css` (`.hol-per`, `.hol-st`, `.hol-ph`, `.hqp-*`), `tests/lib.js` (`lk.holq.off` on every test phone, `o.holq`), `README.md`, `CLAUDE.md`, `docs/code-contracts.md`, `docs/open-work.md`, `docs/holiday-orders-options/brief.md`. Tests: `tests/qld-holidays.test.js` (new, 18 checks), `tests/holiday-question.test.js` (new, 40 checks; the Changed line and the answer kept over a box save fail on the first version), `tests/holiday-orders.test.js` (Add starts a week before the holiday), `tests/rules/client-shapes.test.mjs` (the answer's write), `tests/rules/owner-saves.test.mjs` (an older copy's merge keeps the states, on real Firestore).
 
+## Night close Wastage after a failed read, 3 December 2026
+
+A cook could not reach Wastage during the night close. On a station screen the tab bar is off while the close is open, so the Wastage step's Log wastage is the way in, and it went whenever the book's read failed (weak Wi-Fi, or the close's own record not read). The step now keeps its add button when the read fails: `nightBookCanAdd()` in `js/prep.js` makes the same checks as opening the form, none of them the read. Only the mark still waits. Files: `js/prep.js`, `js/night-close.js`, `docs/night-close.md`. Tests: `tests/night-close-look.test.js` (both failures; fails on the old code).
+
 ## Holiday orders rules guard, 3 December 2026
 
 The head chef said yes to the guard: once `config/main.cutHols` is stored, the admin update rule refuses a write without it (beside the night close pause guard), so an older copy's full settings save cannot wipe the holiday orders. Stricter: published after the code that keeps it (#1013, live).

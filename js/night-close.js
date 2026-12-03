@@ -466,13 +466,19 @@
     return /^(Refused|Unable|Could not|Day ended)/.test(word) ? 'is-bad' : /^(Not sent|Not recorded|Pass check|Needs a link)/.test(word) ? 'is-warn' : '';
   }
   // a review step: its entries, one mark that says what it means, and the add button that opens this section's book
+  var addWords = { waste: 'Log wastage', prep: 'Add tomorrow’s prep', orders: 'Add order request' };
   function reviewHTML(k) {
     var i = keys.indexOf(k), book = reviews && reviews[k];
-    if (!book) return '<p class="hint">' + esc(reading ? 'Checking the books…' : 'Could not check this book. Tap Check again.') + '</p>';
+    if (!book) {
+      // the books not read yet, or the read failed: the form still opens, so its button stays (3 Dec 2026)
+      var open = P.nightBooks.canAdd && P.nightBooks.canAdd(k, context.day, context.section);
+      return '<p class="hint">' + esc(reading ? 'Checking the books…' : 'Could not check this book. Tap Check again.') + '</p>' +
+        (open ? '<div class="nc-actions">' + button('add', addWords[k]) + '</div>' : '');
+    }
     var empty = !book.lines.length, html = '<p class="hint">' + esc(book.message || (empty ? (k === 'prep' ? 'Nothing on tomorrow’s list for this section yet.' : 'Nothing logged tonight for this section.') : k === 'prep' ? 'Tomorrow’s list for this section' : 'Tonight’s entries for this section')) + '</p>';
     if (!empty) html += '<ul class="nc-lines">' + book.lines.map(function (x) { return '<li>' + esc(x.text) + (x.qty ? ' · ' + esc(x.qty) : '') + '</li>'; }).join('') + '</ul>';
     var mark = done(i) ? '<p class="nc-done"><svg class="nc-tick" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path pathLength="100" d="M3 8.5l3.2 3.1L13 4.6"/></svg>Done</p>' : book.canReview && book.revision ? button('review', empty ? 'Checked, nothing to add' : 'Checked these', saving ? 'disabled' : '') : '';
-    var add = book.canAdd ? button('add', { waste: 'Log wastage', prep: 'Add tomorrow’s prep', orders: 'Add order request' }[k]) : '';
+    var add = book.canAdd ? button('add', addWords[k]) : '';
     return html + (mark || add ? '<div class="nc-actions">' + mark + ' ' + add + '</div>' : '') +
       (markError && markError.key === k ? '<p class="p-err" role="alert">' + esc(markError.text) + '</p>' : '');
   }

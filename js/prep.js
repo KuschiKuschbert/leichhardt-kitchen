@@ -3184,6 +3184,12 @@
     else location.hash = '#/' + book;
     return '';
   }
+  /* Whether this section's form for tonight can open: the same checks nightBookOpen() makes, none of them the book's
+     read. A Wastage, Prep or Orders read that failed on weak Wi-Fi hid the step's add button, and with the tab bar off
+     on a station screen the cook could not find Wastage (3 Dec 2026). Reads nothing. */
+  function nightBookCanAdd(book, day, sectionId) {
+    return !!nightBookScope(book, day, sectionId) && can('add') && !!nightFormDate(book, day);
+  }
   function nightFormBinding(book) {
     return nightBookTrip && nightBookTrip.book === book ? nightBookTrip : nightHeld[book];
   }
@@ -21274,7 +21280,8 @@ if (list.length) sg('oreg', 's');
       var books = window.LK_PREP.nightBooks;
       var sources = steps.map(function (step) {
         return books.snapshot(step, day, section).catch(function (error) {
-          return { lines: [], revision: '', canAdd: false, message: 'Could not check this book.', error: error.code || 'unavailable' };
+          // the form opens without the read: the cook can still add, only the mark waits for a read
+          return { lines: [], revision: '', canAdd: books.canAdd(step, day, section), message: 'Could not check this book. Tap Check again.', error: error.code || 'unavailable' };
         });
       });
       return Promise.all([fb.fs.getDocFromServer(nightReviewRef(day, section)), Promise.all(sources)]);
@@ -21413,7 +21420,7 @@ if (list.length) sg('oreg', 's');
     todoOK: todoOK, cleaningOK: cleaningOK, cleaning: cleaningApi,
     // Today's team (7 Nov 2026): the chef chip in the top bar and its icon for the chef hat tile (js/app.js)
     teamOK: teamOK, teamChip: teamChipHTML, teamIcon: tmIcon,
-    nightBooks: { snapshot: nightBookSnapshot, open: nightBookOpen, leave: nightBookLeave, watch: nightBookWatch, returnReady: nightBookReturnReady },
+    nightBooks: { snapshot: nightBookSnapshot, canAdd: nightBookCanAdd, open: nightBookOpen, leave: nightBookLeave, watch: nightBookWatch, returnReady: nightBookReturnReady },
     book: bookApi,
     supplier: supplierApi,
     chefMenu: chefMenu,
