@@ -18,23 +18,24 @@ async function open(b, width) {
   // On hand is on the row, outside Details, and no Use chip shows before a count.
   ok(await p.isVisible(stock('t-stock')) && await p.$eval(stock('t-stock'), el => !el.closest('details')), 'On hand sits on the row, visible without opening Details');
   ok(/On hand \(kg\)/.test(await txt(p, '[data-item="t-stock"] .su-onhand')), 'On hand names the par unit when it is confirmed');
-  ok(!(await p.$('.su-use')), 'no Use chip before anything is counted');
-  ok(await orderReads(p) === 0, 'opening a supplier reads no staff order lines');
+  ok(!(await p.$('[data-su="apply"]')), 'no top-up Use chip before anything is counted');
+  await L.waitFor(p, () => !!document.querySelector('.su-asked-line'), null, 6000);
+  ok(await orderReads(p) === 1, 'opening a supplier reads today\'s staff order lines once (3 Dec 2026)');
 
   // A count below par offers the top-up; Use fills only that row, and the chip steps aside.
   await p.fill(stock('t-stock'), '3'); await L.settle(p, 150);
-  ok(/Top up 7 kg · Use/.test(await txt(p, '[data-item="t-stock"] .su-use')), 'a count of 3 against a par of 10 kg offers a 7 kg top-up');
+  ok(/Top up 7 kg · Use/.test(await txt(p, '[data-item="t-stock"] [data-su="apply"]')), 'a count of 3 against a par of 10 kg offers a 7 kg top-up');
   ok(await p.inputValue(qty('t-stock')) === '', 'the top-up is not filled in by itself');
-  await p.click('[data-item="t-stock"] .su-use'); await L.settle(p, 150);
-  ok(await p.inputValue(qty('t-stock')) === '7 kg' && !(await p.$('[data-item="t-stock"] .su-use:not([hidden])')), 'Use fills 7 kg and the chip goes');
+  await p.click('[data-item="t-stock"] [data-su="apply"]'); await L.settle(p, 150);
+  ok(await p.inputValue(qty('t-stock')) === '7 kg' && !(await p.$('[data-item="t-stock"] [data-su="apply"]:not([hidden])')), 'Use fills 7 kg and the chip goes');
   ok(/1 item in this supplier draft/.test(await txt(p, '.su-order-actions')) && /In this order\s*1/.test(await txt(p, '[data-su="filter"][data-f="inorder"]')), 'the bar and In this order count the item');
   ok((await p.$$eval('input[data-sf="qty"]', els => els.filter(e => e.value).length)) === 1, 'no other row was filled');
 
   // Typing a quantity hides the chip without a redraw (the caret stays in the box).
   await p.fill(qty('t-stock'), ''); await p.fill(stock('t-stock'), '4'); await L.settle(p, 150);
-  ok(/Top up 6 kg/.test(await txt(p, '[data-item="t-stock"] .su-use')), 'a new count gives a new top-up');
+  ok(/Top up 6 kg/.test(await txt(p, '[data-item="t-stock"] [data-su="apply"]')), 'a new count gives a new top-up');
   await p.focus(qty('t-stock')); await p.keyboard.type('5');
-  ok(await p.$eval('[data-item="t-stock"] .su-use', el => el.hidden) && await p.evaluate(() => document.activeElement.getAttribute('data-i') === 't-stock' && document.activeElement.value === '5'), 'typing a quantity hides the chip and keeps the focus');
+  ok(await p.$eval('[data-item="t-stock"] [data-su="apply"]', el => el.hidden) && await p.evaluate(() => document.activeElement.getAttribute('data-i') === 't-stock' && document.activeElement.value === '5'), 'typing a quantity hides the chip and keeps the focus');
 
   // Filters: Below par, In this order, All.
   await p.click('[data-su="filter"][data-f="low"]'); await L.settle(p, 150);
@@ -53,16 +54,11 @@ async function open(b, width) {
   await p.fill(qty('t-stock'), '1.5 kg'); await p.click('[data-su="step"][data-i="t-stock"][data-d="1"]'); await L.settle(p, 150);
   ok(await p.inputValue(qty('t-stock')) === '2.5 kg', '+ keeps the typed unit');
 
-  // What staff asked for: a Staff requests chip in the filter row reads them once, then shows Asked for.
-  ok(!(await p.$('[data-su="filter"][data-f="asked"]')) && !!(await p.$('.su-filters [data-su="requests"]')), 'Staff requests sits in the filter row; Asked for is not offered before the requests are read');
-  const before = await orderReads(p);
-  await p.click('[data-su="requests"]');
-  await L.waitFor(p, () => !!document.querySelector('.su-asked'), null, 5000);
-  ok(await orderReads(p) - before === 1, 'the Staff requests chip costs one query');
-  const asked = await txt(p, '.su-asked');
-  ok(/Test stock request/.test(asked) && /2 kg/.test(asked) && /Ann at 13:00/.test(asked) && /TEST STOCK 1KG BAG/.test(asked), 'the strip names the request, its amount, who asked, when, and the matched item');
-  ok(await p.getAttribute('[data-su="filter"][data-f="asked"]', 'aria-pressed') === 'true' && (await p.$$eval('.su-row', els => els.map(e => e.getAttribute('data-item')))).join() === 't-stock', 'the chip opens Asked for with the matched item only');
-  ok(await p.evaluate(() => document.querySelector('.su-asked').getBoundingClientRect().top < document.querySelector('.su-row').getBoundingClientRect().top), 'the strip sits above the matched rows while Asked for is on');
+  // What staff asked for: read on opening (no chip); Asked for shows the matched item only. The row line, Use and the
+  // rest: tests/supplier-request-rows.test.js.
+  ok(!(await p.$('[data-su="requests"]')) && /Asked 2 kg · Ann 13:00/.test(await txt(p, '[data-item="t-stock"] .su-asked-line')), 'no Staff requests chip; the matched row says what was asked, who and when');
+  await p.click('[data-su="filter"][data-f="asked"]'); await L.settle(p, 150);
+  ok((await p.$$eval('.su-row', els => els.map(e => e.getAttribute('data-item')))).join() === 't-stock', 'Asked for shows the matched item only');
   await p.click('[data-su="filter"][data-f=""]');
 
   // Review still records exactly what was typed.
