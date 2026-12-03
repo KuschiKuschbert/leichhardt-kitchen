@@ -3543,6 +3543,7 @@ html[data-text="xlarge"] .dk-name { white-space: normal; }
 .su-entry-error { display: block; margin-top: 0.25rem; color: var(--bad-ink); font-size: 0.875rem; overflow-wrap: anywhere; }
 .su-wrap input[aria-invalid="true"] { border-color: var(--bad-ink); box-shadow: 0 0 0 1px var(--bad-ink); }
 .su-qty .search { width: 100%; min-height: 44px; height: auto; padding: 0.65rem 0.55rem; font-size: 1rem; }
+.su-qty .search:not(:placeholder-shown):not([aria-invalid="true"]) { font-weight: 700; border-color: var(--ink); }   /* a value, never the hint (3 Dec 2026) */
 .su-mobile-label { display: none; }
 /* Design A, step 2 (3 Nov 2026): On hand on the row, the top-up Use chip, − and +, filters, staff requests, Review bar */
 .su-count { grid-column: 1 / 2; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; min-width: 0; }
@@ -3647,11 +3648,14 @@ html[data-text="xlarge"] .dk-name { white-space: normal; }
   .su-toolbar > .btn, .su-toolbar > .su-groups { grid-column: 1 / -1; }
 }
 .su-filters .su-n { font-weight: 400; opacity: 0.8; }
-.su-asked { margin: 0.8rem 0; padding: 0.7rem 0.9rem; border-left: 3px solid var(--accent); background: var(--hit); }
-.su-asked h4 { margin: 0 0 0.3rem; font: 700 1.1rem var(--display); }
-.su-asked ul { margin: 0 0 0.3rem; padding-left: 1.1rem; }
-.su-asked li { overflow-wrap: anywhere; }
-.su-asked-ask { margin: 0.4rem 0; }
+/* What staff asked for, on the item's own row (staff requests council, R, 3 Dec 2026): the words in ink, Use at 44 px */
+.su-asked-line { flex-basis: 100%; font-size: 0.875rem; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; }
+.su-asked-line b { font-weight: 700; }
+.su-asked-line .su-ask-use { margin-left: 0.5rem; vertical-align: middle; }
+.su-ask-use { min-height: 44px; }
+.su-unmatched { margin: 0.5rem 0 0.6rem; font-size: 0.875rem; color: var(--muted); overflow-wrap: anywhere; }
+.su-unmatched b, .su-unmatched a, .su-asked-after a { color: var(--ink); font-weight: 700; }
+.su-asked-after { margin: 0.5rem 0 0; font-size: 0.9375rem; overflow-wrap: anywhere; }
 .su-pick-cut { display: block; font-style: normal; font-size: 0.75rem; font-weight: 600; color: var(--small-ink); }
 .su-pick[aria-pressed="true"] .su-pick-cut { color: inherit; opacity: 0.85; }
 .su-pick-cut.done { color: var(--done-ink); }
@@ -3660,8 +3664,6 @@ html[data-text="xlarge"] .dk-name { white-space: normal; }
 .su-send { display: grid; gap: 0.5rem; margin: 1rem 0; padding: 0.8rem 0.9rem; border-radius: var(--r-act); background: var(--beige); }
 .su-send .hint { margin: 0; }
 .su-then { display: block; margin: 0.4rem 0 0.5rem; }
-.su-asked-ask .p-x { padding-left: 0; }
-.su-request { display: inline-block; color: var(--small-ink); font-size: 0.8125rem; margin-top: 0.35rem; }
 .su-order-actions, .su-pager { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem 1rem; margin: 1rem 0; }
 .su-order-actions { position: sticky; bottom: 0; z-index: 6; padding: 0.7rem 0; }   /* the frame: .sv-dock */
 /* Import portion map (head chef, 1 Dec 2026): the attention count, a reason in words, the dishes under an order item */

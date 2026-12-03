@@ -128,7 +128,7 @@ async function clearForm(p, par) { await p.fill('[data-sf="par"]', par); await a
   await p.click('[data-item="t-stock"] .su-item > summary');
   await p.fill('input[data-sf="stock"][data-i="t-stock"]', '3 kg');
   await action(p, 'smart');
-  await L.waitFor(p, () => !!document.querySelector('[data-su="apply"][data-i="t-stock"]') && !!document.querySelector('[data-item="t-stock"] .su-request'), null, 6000);
+  await L.waitFor(p, () => !!document.querySelector('[data-su="apply"][data-i="t-stock"]') && !!document.querySelector('[data-item="t-stock"] .su-asked-line'), null, 6000);
   ok(await p.$eval(qtySel('t-stock'), e => e.value) === '', 'current stock and a request never automatically fill an order quantity');
   ok(/10 kg.*3 kg.*7 kg/.test(await p.evaluate(() => document.body.textContent)), 'stock suggestion explains the current par and counted quantity');
   await action(p, 'apply', '[data-i="t-stock"]');

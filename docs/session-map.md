@@ -4,6 +4,12 @@ Dated entries come first. At the start of a month, move the month before last in
 
 
 
+## Staff requests on the supplier rows, 3 December 2026
+
+After the service council the owner agreed to every recommendation (R, `docs/supplier-requests-options/brief.md`). Opening a supplier reads today's staff requests once; a matched row says what was asked, who and when, with a 44 px Use for one request in the order unit (hidden once the item has a newer order); requests that match nothing are named below the list; a failed read is one line with Try again; after Record one line says what was ordered against what was asked. The Staff requests chip and strip go. Nothing ticks Orders.
+
+Files: `js/suppliers.js` (`requestsFailHTML()`, `unmatchedHTML()`, `askedHTML()`, `askedUse()`, `askUse()`, `recordedAskedHTML()`, read on open), `css/app.css` (`.su-asked-line`, `.su-ask-use`, `.su-unmatched`, `.su-asked-after`, a filled To order box), `scripts/tutorials/storyboards/supplier-order.mjs`, `README.md`, `docs/supplier-workspace.md`, `docs/firestore-usage.md`, `docs/session-map.md`. Tests: `tests/supplier-request-rows.test.js` (new, 29 checks; fails on the old code), `tests/supplier-rows.test.js`, `tests/supplier-workspace.test.js`.
+
 ## Admin rooms rebuilt, 3 December 2026
 
 The head chef chose the council's mix: five rooms, Home (Inbox, How we're going, Kitchen mail, Shift pings), Reports, Team (Staff and roles, Today's team, Meeting minutes), Prep (Prep minimums, Guides, Match item names with Saved matches, Spelling fixes) and Kitchen setup (Kitchen settings, Order deadlines, Suppliers and pars, Kitchen PIN and backup). Every page has a kitchen name and one line under the room's name saying what it is for. Nothing is pinned above the rooms. Kitchen settings no longer repeats its own tabs. Settings and Find take room names from the panel's list, and Find still knows the old names. Page ids are unchanged. [Brief](admin-charts-rooms-options/brief.md).
