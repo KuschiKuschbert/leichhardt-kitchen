@@ -105,6 +105,48 @@ const settled = p => L.waitFor(p, () => !!document.querySelector('.su-asked-line
   ok(!(await L.overflow(p)) && await p.$eval(use('t-stock'), e => e.getBoundingClientRect().height) >= 44, '390 px: no sideways scroll and Use stays 44 px');
   await p.context().close();
 
+  // Same as... (chef first, 3 Dec 2026): the head chef links Eggs to an item where they see it, and can undo it.
+  const sup = () => p.evaluate(k => window.__fake.dump()[k], F.key(['suppliers', 'northside']));
+  const sameBtn = t => '[data-su="same-as"][data-t="' + t + '"]';
+  p = await open(b, extra);
+  await L.waitFor(p, () => !!document.querySelector('.su-unmatched'), null, 6000);
+  ok(await txt(p, sameBtn('Eggs')) === 'Eggs is on this list as...' && !!(await p.$(sameBtn('Cream'))), 'each unmatched name has its own Same as... for the head chef');
+  ok(!(await p.$('.su-same-pick')), 'the picker is closed until a name is tapped');
+  await p.click(sameBtn('Eggs')); await L.settle(p, 150);
+  ok(await p.evaluate(() => document.activeElement && document.activeElement.id === 'su-same-q') && await p.$eval(sameBtn('Eggs'), e => e.getAttribute('aria-expanded')) === 'true', 'tapping Eggs opens the picker in place, with the search ready');
+  ok((await p.$$('[data-su="same-pick"]')).length === 6, 'with nothing typed it lists this supplier\'s items');
+  await p.type('#su-same-q', '250'); await L.settle(p, 150);
+  const picks = await p.$$eval('[data-su="same-pick"]', els => els.map(e => e.getAttribute('data-i')));
+  ok(picks.length === 1 && picks[0] === 't-case' && await p.evaluate(() => document.activeElement && document.activeElement.id === 'su-same-q'), 'typing narrows the list and keeps the caret (' + picks.join(',') + ')');
+  const v0 = (await sup()).v;
+  await p.click('[data-su="same-pick"][data-i="t-case"]');
+  await L.waitFor(p, () => !!document.querySelector('.su-same-done'), null, 6000);
+  ok(/^Eggs now matches TEST CASE PRODUCT 12 X 250G\. Its request shows on that row\. Undo$/.test(await txt(p, '.su-same-done')), 'it says what it did, by name (' + await txt(p, '.su-same-done') + ')');
+  let saved = await sup();
+  ok(saved.items.find(i => i.id === 't-case').aliases.includes('Eggs') && saved.v === v0 + 1, 'Eggs is saved as another name on that item, as one new catalogue version');
+  ok(/^Asked 2 trays · Sam 11:30/.test(await txt(p, line('t-case'))), 'the request now shows on that row (' + await txt(p, line('t-case')) + ')');
+  ok(!/Eggs/.test(await txt(p, '.su-unmatched')) && /Cream/.test(await txt(p, '.su-unmatched')) && !(await p.$(sameBtn('Eggs'))), 'Eggs leaves the unmatched line; Cream stays');
+  ok((await p.evaluate(() => window.__fake.dump()))[requestKey('eggs')].ordered === false, 'linking ticks nothing on the Order list');
+  await p.click('[data-su="same-undo"]');
+  await L.waitFor(p, () => /no longer linked/.test((document.querySelector('.su-same-done') || {}).textContent || ''), null, 6000);
+  saved = await sup();
+  ok(!saved.items.find(i => i.id === 't-case').aliases.includes('Eggs') && /Eggs 2 trays/.test(await txt(p, '.su-unmatched')) && !(await p.$(line('t-case'))), 'Undo takes the name off again and Eggs is back below the list');
+  ok(!p.errors.length, 'same as: no page errors ' + p.errors.join(' | '));
+  await p.context().close();
+  // A sous chef orders but does not change the catalogue: the line stays words only.
+  p = await open(b, extra, { who: 'sam' });
+  await L.waitFor(p, () => !!document.querySelector('.su-unmatched'), null, 6000);
+  ok(!(await p.$('[data-su="same-as"]')), 'a sous chef sees no Same as...');
+  await p.context().close();
+  // A phone: the picker fits.
+  p = await open(b, extra, { width: 390, height: 844 });
+  await L.waitFor(p, () => !!document.querySelector('.su-unmatched'), null, 6000);
+  await p.click(sameBtn('Eggs')); await L.settle(p, 150);
+  ok(!(await L.overflow(p)) && (await p.$$eval('[data-su="same-pick"], [data-su="same-as"], [data-su="same-cancel"]', els => els.every(e => e.getBoundingClientRect().height >= 44))), '390 px: the picker has no sideways scroll and every button is 44 px tall');
+  await p.click('[data-su="same-cancel"]'); await L.settle(p, 100);
+  ok(!(await p.$('.su-same-pick')) && await p.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-t') === 'Eggs'), 'Not on this list closes it and hands focus back');
+  await p.context().close();
+
   await b.close();
   L.report(R);
 })().catch(e => { console.log(R.join('\n')); console.error(e); process.exit(1); });

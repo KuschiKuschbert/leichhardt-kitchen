@@ -15,7 +15,7 @@
     // readFail: what a failed catalogue read says (readText()); err stays for saves and checks
     return { root: null, route: {}, routeKey: '', focusUpload: false, openItems: Object.create(null), suppliers: null, unread: [], sid: '', mode: 'order', busy: false, readFail: '', err: '', msg: '', validation: null,
       sidebar: !collapsed, q: '', group: '', filter: '', infoOpen: null, page: 0, drafts: Object.create(null), history: Object.create(null),
-      audit: Object.create(null), historyOpen: false, historyReturnY: null, historyId: '', historyQ: '', smart: false, requests: null, askedAfter: null,
+      audit: Object.create(null), historyOpen: false, historyReturnY: null, historyId: '', historyQ: '', smart: false, requests: null, askedAfter: null, sameAs: null, sameDone: null,
       requestsBusy: false, requestsError: '', requestsDay: '', cutQ: '', ed: null, supplierEd: null, review: null, additional: '',
       archive: '', reuse: '', importing: null, importPlan: null, importReuses: [], importMap: Object.create(null), importQ: '',
       includeArchived: false, auditOpen: false, armedLeave: '', saving: false, sales: blankSales(), portion: null, portionWanted: false };
@@ -554,10 +554,57 @@
      list. Nothing on this page ticks a request: that stays on the Order list (9 Nov 2026). */
   function requestsFailHTML() { return M.requestsError && !M.requestsBusy ? readLine(M.requestsError, 'data-su="requests-retry"') : ''; }
   function unmatchedHTML() {
-    if (!M.requests || M.requestsBusy) return '';
+    if (!M.requests || M.requestsBusy) return sameDoneHTML();
     var un = matchInfo().unmatched.filter(function (r) { return String(r.text || '').trim(); });
-    if (!un.length) return '';
-    return '<p class="su-unmatched"><b>Staff requests not on this list:</b> ' + un.map(function (r) { return esc(String(r.text).trim() + (r.qty ? ' ' + String(r.qty).trim() : '')); }).join(', ') + '. They stay on the <a href="#/orders">Order list</a>.</p>';
+    if (!un.length) return sameDoneHTML();
+    // Same as... (chef first, 3 Dec 2026, docs/chef-first.md): a chef who may change the catalogue links a request's
+    // name to an item here, instead of Manage catalogue, the item, More item details. Offered only for a name no item
+    // of this supplier has yet; one button per name, however many people asked for it.
+    var offer = [];
+    un.forEach(function (r) { var t = String(r.text).trim(); if (sameAsOffered(t) && offer.indexOf(t) < 0) offer.push(t); });
+    return '<div class="su-unmatched-box"><p class="su-unmatched"><b>Staff requests not on this list:</b> ' + un.map(function (r) { return esc(String(r.text).trim() + (r.qty ? ' ' + String(r.qty).trim() : '')); }).join(', ') + '. They stay on the <a href="#/orders">Order list</a>.</p>' +
+      (offer.length ? '<div class="su-same-row">' + offer.map(function (t) { return '<button type="button" class="p-x su-same" data-su="same-as" data-t="' + esc(t) + '"' + (M.saving ? ' disabled' : '') + ' aria-expanded="' + (M.sameAs && M.sameAs.text === t ? 'true' : 'false') + '">' + esc(t) + ' is on this list as...</button>'; }).join('') + '</div>' : '') +
+      samePickHTML() + sameDoneHTML() + '</div>';
+  }
+  function sameKey(t) { try { return C.normaliseName(String(t || '')); } catch (e) { return ''; } }
+  function sameAsOffered(t) {
+    var key = sameKey(t);
+    return !!key && canEdit() && !items().some(function (i) { return [i.name].concat(i.aliases || []).some(function (n) { return sameKey(n) === key; }); });
+  }
+  function samePickHTML() {
+    var a = M.sameAs; if (!a || !sameAsOffered(a.text)) return '';
+    var words = String(a.q || '').toLowerCase().trim().split(/\s+/).filter(Boolean);
+    var list = items().filter(function (i) { var hay = (i.name + ' ' + i.pack + ' ' + (i.aliases || []).join(' ')).toLowerCase(); return words.every(function (w) { return hay.indexOf(w) >= 0; }); });
+    var shown = list.slice(0, 8);
+    return '<div class="su-same-pick" role="group" aria-labelledby="su-same-label"><label id="su-same-label" for="su-same-q">' + esc(a.text) + ' is the same as</label>' +
+      '<input id="su-same-q" class="nb-in" type="search" data-sf="sameQ" autocomplete="off" maxlength="80" placeholder="Type part of the item name" value="' + esc(a.q || '') + '">' +
+      '<div class="su-same-list">' + (shown.length ? shown.map(function (i) { return '<button type="button" class="p-x su-same-item" data-su="same-pick" data-i="' + esc(i.id) + '"' + (M.saving ? ' disabled' : '') + '>' + esc(i.name) + (i.pack ? ' <span class="hint">' + esc(i.pack) + '</span>' : '') + '</button>'; }).join('') : '<p class="hint">No item on this list matches. Try fewer letters.</p>') +
+      (list.length > shown.length ? '<p class="hint">' + (list.length - shown.length) + ' more. Type more of the name.</p>' : '') + '</div>' +
+      '<button type="button" class="p-x" data-su="same-cancel">Not on this list</button></div>';
+  }
+  function sameDoneHTML() {
+    var d = M.sameDone; if (!d || d.sid !== M.sid) return '';
+    return '<p class="su-same-done" role="status" tabindex="-1">' + (d.undone ? esc(d.text) + ' is no longer linked to ' + esc(d.name) + '.' : esc(d.text) + ' now matches ' + esc(d.name) + '. Its request shows on that row.' + (canEdit() ? ' <button type="button" class="p-x" data-su="same-undo"' + (M.saving ? ' disabled' : '') + '>Undo</button>' : '')) + '</p>';
+  }
+  // Adds or takes back one other name on one item, through the same versioned catalogue save as an item edit (one
+  // transaction; its audit keeps who and when). No read before it: the catalogue in hand carries its version.
+  function sameLink(id, text, undo) {
+    if (!canEdit() || M.saving) return;
+    var s = supplier(), i = item(id); if (!s || !i) return;
+    var key = sameKey(text), al = (i.aliases || []).slice();
+    if (undo) al = al.filter(function (n) { return sameKey(n) !== key; });
+    else {
+      if (!sameAsOffered(text)) { M.sameAs = null; draw(); return; }
+      if (al.length >= 12) { M.err = i.name + ' already has 12 other names. Take one off in Manage catalogue first.'; draw(); return; }
+      al.push(String(text).trim());
+    }
+    var next = s.items.map(function (x) { return x.id === id ? Object.assign({}, x, { aliases: al }) : x; });
+    M.saving = true; M.err = ''; M.msg = ''; draw(); var g = generation, sid = s.id;
+    store.saveCatalogue(s.id, s.v, { items: next }, { itemId: id, action: undo ? 'alias-undo' : 'alias' }).then(function (saved) {
+      if (g !== generation) return; rememberSupplier(saved); M.saving = false; M.sameAs = null;
+      M.sameDone = { sid: sid, id: id, text: String(text).trim(), name: i.name, undone: !!undo };
+      draw(); var done = M.root && M.root.querySelector('.su-same-done'); if (done) done.focus({ preventScroll: false });
+    }, function (e) { if (g === generation) { M.saving = false; M.err = errorText(e); draw(); } });
   }
   function askedQty(r, i) { var q = null; try { q = r.qty ? C.parseQuantity(String(r.qty), '') : null; } catch (e) { q = null; } return q && q.unit && i.orderUnit && C.normaliseUnit(q.unit) === C.normaliseUnit(i.orderUnit) ? q : null; }
   // Use is offered for one request in the item's order unit, with nothing typed yet, and only while the item has no
@@ -1399,7 +1446,7 @@
     var active = document.activeElement, keep = active && M.root.contains(active) ? { field: active.getAttribute('data-sf'), id: active.getAttribute('data-i'), part: active.getAttribute('data-part'), start: active.selectionStart, end: active.selectionEnd } : null;
     var historyFocus = active && active.id === 'su-history-title';
     var uploadTarget = uploadFocusTarget(), keepUpload = uploadTarget && active && M.root.contains(active) && active.matches(uploadTarget);
-    var ux = window.LK_UX, keepSearch = keep && (keep.field === 'q' || keep.field === 'historyQ') && ux && ux.restoreFocus;
+    var ux = window.LK_UX, keepSearch = keep && (keep.field === 'q' || keep.field === 'historyQ' || keep.field === 'sameQ') && ux && ux.restoreFocus;
     var y = window.scrollY;
     if (keepSearch) active._uxRedrawing = true;
     try { M.root.innerHTML = mainHTML(); } finally { if (keepSearch) delete active._uxRedrawing; }
@@ -1525,7 +1572,7 @@
   }
   function pick(sid) {
     if (!leaveForm('pick:' + sid)) return;
-    M.sid = sid; M.route.cutoffId = ''; M.route.cutoffDay = ''; M.q = ''; M.group = ''; M.filter = ''; M.infoOpen = null; M.page = 0; M.review = null; M.additional = ''; M.auditOpen = false; M.err = ''; M.msg = ''; M.validation = null; M.archive = ''; resetHistoryView(); draw(); loadHistory(false, false); loadRequests();
+    M.sid = sid; M.sameAs = null; M.route.cutoffId = ''; M.route.cutoffDay = ''; M.q = ''; M.group = ''; M.filter = ''; M.infoOpen = null; M.page = 0; M.review = null; M.additional = ''; M.auditOpen = false; M.err = ''; M.msg = ''; M.validation = null; M.archive = ''; resetHistoryView(); draw(); loadHistory(false, false); loadRequests();
   }
   function beginReview() {
     if (!canRead() || M.saving) return;
@@ -1826,6 +1873,10 @@
     if (cmd === 'smart') { M.smart = !M.smart; draw(); if (M.smart) loadRequests(); }
     if (cmd === 'requests-retry') { M.requests = null; loadRequests(); }
     if (cmd === 'ask-use') askUse(id);
+    if (cmd === 'same-as') { var st = el.getAttribute('data-t') || ''; M.sameAs = M.sameAs && M.sameAs.text === st ? null : { text: st, q: '' }; M.sameDone = null; draw(); var ux2 = window.LK_UX; if (ux2 && ux2.enhance) ux2.enhance(M.root); var sq = M.root.querySelector('#su-same-q'); if (sq) { if (ux2 && ux2.restoreFocus) ux2.restoreFocus(sq); else sq.focus({ preventScroll: true }); } }
+    if (cmd === 'same-cancel') { var back = M.sameAs && M.sameAs.text; M.sameAs = null; draw(); var sb = back && Array.prototype.filter.call(M.root.querySelectorAll('[data-su="same-as"]'), function (b) { return b.getAttribute('data-t') === back; })[0]; if (sb) sb.focus({ preventScroll: true }); }
+    if (cmd === 'same-pick' && M.sameAs) sameLink(id, M.sameAs.text, false);
+    if (cmd === 'same-undo' && M.sameDone && !M.sameDone.undone) sameLink(M.sameDone.id, M.sameDone.text, true);
     if (cmd === 'info') { var box = el.closest('.su-info'); M.infoOpen = !(box && box.classList.contains('open')); draw(); M.root.querySelector('[data-su="info"]').focus({ preventScroll: true }); }
     if (cmd === 'jump') {
       var cat = el.getAttribute('data-cat'), head = Array.prototype.filter.call(M.root.querySelectorAll('.su-category'), function (h) { return h.getAttribute('data-cat') === cat; })[0];
@@ -1905,6 +1956,7 @@
       draw(); return;
     }
     if (f === 'cutQ') { M.cutQ = el.value; draw(); return; }
+    if (f === 'sameQ') { if (M.sameAs) M.sameAs.q = el.value; draw(); return; }
     if (f === 'importQ') { M.importQ = el.value; draw(); return; }
     if (f === 'qty' || f === 'stock') { draft()[f][id] = el.value; var enteredItem = item(id); if (String(el.value).trim() && enteredItem) draft().units[f][id] = f === 'qty' ? enteredItem.orderUnit : enteredItem.parUnit; else delete draft().units[f][id]; if (f === 'qty') { delete draft().suggestions[id]; salesCancelReplacement(id); } M.review = null; clearEntryError(f, id, el.value); if (M.smart) draw(); else if (f === 'stock') redrawRow(id); else { var hint = el.closest('.su-qty').querySelector('.hint'); if (hint) hint.textContent = orderUnitHint(item(id), draft()); var count = M.root.querySelector('.su-order-actions > .hint'); if (count) count.textContent = itemCount(Object.keys(draft().qty).filter(function (k) { return String(draft().qty[k]).trim(); }).length) + ' in this supplier draft'; var reviewButton = M.root.querySelector('[data-su="review"]'); if (reviewButton) reviewButton.disabled = !Object.keys(draft().qty).some(function (k) { return String(draft().qty[k]).trim(); });
       // the row's Use chips (the top-up and what staff asked for) step aside once a quantity is typed; In this order
