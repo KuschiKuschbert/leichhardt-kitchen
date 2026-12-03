@@ -4896,6 +4896,9 @@ html.tm-open, html.tm-open body { overflow: hidden; }
 .tr-card .w-amt { white-space: normal; }
 .tr-ret { flex: 0 0 auto; min-height: 44px; padding: 0 12px; gap: 6px; font: 700 0.875rem/1 var(--body); white-space: nowrap; }
 .tr-ret[disabled] { opacity: 0.7; cursor: default; }
+/* Mark all returned (3 Dec 2026): one button under a card with two or more items out, the same outline as Mark returned */
+.tr-all { display: flex; justify-content: flex-end; padding: 0.4rem 0 0.1rem; }
+.tr-ret-all { white-space: normal; text-align: center; }
 .tr-tick { flex: 0 0 auto; }
 /* On a phone the handwritten words need the room: Make it again goes under the line's second line, still in its row,
    and the words, the reason, the section and who keep the full width (measured at 390 px, 8 Nov 2026) */
