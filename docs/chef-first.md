@@ -31,9 +31,8 @@ From the whole-book audit, 2 December 2026: three read-only passes over the code
 | Kitchen sections | Home | Admin, Overview, Kitchen sections (`ksAdminHTML()`) | Today's team and Prep have Change sections (2 Dec 2026) |
 | A guide step | The guide (`#/guides/<id>`) | Change this guide under the title, head chef's Google device | Everyone else gets "Something wrong here? Tell Chef", which opens Kitchen mail with the guide named (owner's choice, 2 Dec 2026) |
 | Past days of Wastage and Transfers | Those pages | Admin, Reports | Fine (looking back belongs in admin); a sous chef sees no link |
-| A staff request that matches no supplier item (Eggs, with no other name) | Supplier order, after Staff requests | Manage catalogue, the item, More item details, Other names used on staff requests | Found by the [supplier requests council](supplier-requests-options/brief.md), 3 Dec 2026; "Same as..." on the line was suggested |
 
-Already done this way: the recipe card (**Change this recipe**), cleaning jobs on Cleaning Today, Week and Night close (**Change this job**, a trip to Cleaning from Night close; **Choose the checker** where a Pass checker is not set), the shifts and sections on Today's team (**Change shifts**, **Change sections**), cut-offs on Orders (**Change cut-offs**), minimums on Before service (**Change minimums**), a card's allergens and method for a chef who may change recipes (**Check allergens**, **Write the method**), function bookings (`#/fn/<id>` links to `#/functions/<id>`), pings (**Write or edit pings**), mail, the chef to-do, drinks and Today's team's day.
+Already done this way: a staff request that matches no supplier item (**...is on this list as...** under the unmatched line on Supplier order, 3 Dec 2026), the recipe card (**Change this recipe**), cleaning jobs on Cleaning Today, Week and Night close (**Change this job**, a trip to Cleaning from Night close; **Choose the checker** where a Pass checker is not set), the shifts and sections on Today's team (**Change shifts**, **Change sections**), cut-offs on Orders (**Change cut-offs**), minimums on Before service (**Change minimums**), a card's allergens and method for a chef who may change recipes (**Check allergens**, **Write the method**), function bookings (`#/fn/<id>` links to `#/functions/<id>`), pings (**Write or edit pings**), mail, the chef to-do, drinks and Today's team's day.
 
 ### Plain words
 
@@ -47,7 +46,7 @@ Done 2 December 2026 (admin): supplier errors say what to do and label any code 
 
 ### Upload, do not type
 
-Done 2 December 2026: the cleaning list (Repeat jobs, Use a spreadsheet) staff names (People and Manage staff, Use a spreadsheet; added only) prep minimums (Section standards, one section at a time) and supplier items and pars (Suppliers, Manage, one supplier at a time; price and code columns left out by name).
+Done 2 December 2026: the cleaning list (Repeat jobs, Use a spreadsheet) staff names (People and Manage staff, Use a spreadsheet; added only) prep minimums (Section standards, one section or every section in one file, 3 Dec 2026) and supplier items and pars (Suppliers, Manage, one supplier or every supplier in one file, 3 Dec 2026; price and code columns left out by name).
 
 The council's verdicts on these, on default times and on guide changes for sous chefs: [round 1](chef-first-uploads-options/brief.md).
 

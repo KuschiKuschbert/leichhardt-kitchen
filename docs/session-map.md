@@ -10,6 +10,24 @@ Five videos and their written guides said old names after the admin rooms were r
 
 Files: `scripts/tutorials/storyboards/admin-today.mjs`, `admin-reports.mjs`, `admin-kitchen.mjs`, `chef-panel.mjs`; `scripts/tutorials/catalogue.mjs` (`build()` and `current()` for the test, the write only when run); `js/tutorials.js` (made); `guides/videos/` (the five videos' previews); `js/prep.js` (`GV_PV` 2); `docs/tutorial-videos.md`. Tests: `tests/tutorial-catalogue.test.js` (new, no browser: 6 failed of 128 on `main`, 0 now), `tests/guide-videos.test.js` (`?v=2`).
 
+## Every section and every supplier in one spreadsheet, 3 December 2026
+
+Use a spreadsheet takes one file for every section's prep minimums, and one for every supplier's items and pars, with a Section or Supplier column first. Each part goes through the same reader and rules as one section's or one supplier's file. Quick check in the pull request; owner's go-ahead 3 Dec 2026.
+
+Files: `js/sheet.js` (`split()`, `remap()`, `csvText()`; `cells()` takes a row limit), `js/prep-standards.js` (`loadAll()`, `sheetDownAll()`, `sheetFileAll()`, `sheetRowHTML()`; a saved row goes to its own section), `js/suppliers.js` (`sheetFileAll()`, `sheetSaveAll()`, `sheetApply()` split out of `sheetSave()`, `sheetRowHTML()`, `sheet-down-all`), `docs/prep-standards.md`, `docs/supplier-workspace.md`, `docs/chef-first.md`, `docs/firestore-usage.md`. Tests: `tests/sheet.test.js` (split), `tests/prep-standards-sheet.test.js` and `tests/supplier-sheet.test.js` (every section, every supplier).
+
+## Transfers: Mark all returned, 3 December 2026
+
+A loan card with two or more items out has Mark all 2 returned: one tap, one write, each item with who and when, and one Undo for all. Quick check in the pull request; owner's go-ahead 3 Dec 2026. [Transfers](transfer-returns.md#mark-all-returned-3-december-2026).
+
+Files: `js/prep.js` (`xOps()` split out of `xWrite()`, `returnXferAll()`, `xAllHTML()`, `tr-return-all` in `GUEST_WRITES` and `trClick()`), `css/app.css` (`.tr-all`, `.tr-ret-all`), `docs/transfer-returns.md`. Tests: `tests/transfer-return-all.test.js` (new), `tests/rules/client-shapes.test.mjs` (one row).
+
+## Same as... for a staff request no item matches, 3 December 2026
+
+Supplier order: under "Staff requests not on this list", the head chef taps "Eggs is on this list as...", picks the item in place, and Eggs is saved as one of that item's other names. The request moves onto that row, with Undo. Before, the only way was Manage catalogue, the item, More item details. Quick check in the pull request; owner's go-ahead 3 Dec 2026.
+
+Files: `js/suppliers.js` (`sameAsOffered()`, `samePickHTML()`, `sameDoneHTML()`, `sameLink()`, `same-as`, `same-pick`, `same-cancel`, `same-undo`, the `sameQ` search), `css/app.css` (`.su-same-*`), `docs/supplier-workspace.md`, `docs/chef-first.md`. Tests: `tests/supplier-request-rows.test.js` (Same as..., sous chef, 390 px).
+
 ## Holiday orders, step 2a: the question on Home and the supplier states, 3 December 2026
 
 The question on Home (head chef only, own device, Home only, 14:00 to 16:00, once a day, from 21 days before a Queensland holiday period, while any supplier is Waiting for a notice) and Waiting for a notice, Same as usual and Changed per supplier in the Holiday box, kept as `config/main.cutHols._ask`. A delivery on a public holiday is marked, never refused. The Queensland list is worked out by rule in a new lazy file, pinned to the government's 2026 to 2028 dates. The calendar fill is step 2b.

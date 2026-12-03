@@ -1754,7 +1754,7 @@
      After the 10 minute lock, the prep list, orders and wastage still show. A tap that writes (tick, add, urgent, order,
      log waste) asks "Who are you?" first, then does that same thing once the PIN is right, so nobody taps twice. What was
      typed in the add boxes stays. Reading needs only the kitchen PIN, as before; every write still needs a person's PIN. */
-  var GUEST_WRITES = { oreg: 1, tick: 1, urgent: 1, del: 1, restore: 1, 'add-recipe': 1, quick: 1, fnneed: 1, 'toast-act': 1, ogroup: 1, otick: 1, odel: 1, orestore: 1, wdel: 1, wrestore: 1, wreview: 1, 'tr-del': 1, 'tr-restore': 1, 'tr-return': 1, 'tr-unreturn': 1 };
+  var GUEST_WRITES = { oreg: 1, tick: 1, urgent: 1, del: 1, restore: 1, 'add-recipe': 1, quick: 1, fnneed: 1, 'toast-act': 1, ogroup: 1, otick: 1, odel: 1, orestore: 1, wdel: 1, wrestore: 1, wreview: 1, 'tr-del': 1, 'tr-restore': 1, 'tr-return': 1, 'tr-return-all': 1, 'tr-unreturn': 1 };
   function guest() { return false; }
   function guestAsk(pend) { S.pending = pend; S.picking = true; S.who = ''; draw(); window.scrollTo(0, 0); }
   function guestSel(el) {
@@ -11884,16 +11884,56 @@ if (list.length) sg('oreg', 's');
   }
   function xWrite(date, id, data, original) {
     if (sessP) return sessP.then(function () { return xWrite(date, id, data, original); }, function () { return xWrite(date, id, data, original); });
-    var record = Object.assign({}, original || {}, data);
-    delete record.id; delete record.date; delete record._unsent;   // _unsent: this phone's Not sent mark, never saved
-    // the open copy must match the line as W() writes it, by included
-    record.by = wBy();
-    var change = Object.assign({}, data);
-    var ops = [[original ? 'upd' : 'set', xRef(date, id), change], ['set', xOpenRef(date, id), {
-      date: date, lineId: id, record: record, open: !record.deleted && !record.returned
-    }]];
+    // _unsent (this phone's Not sent mark) is never saved; the open copy matches the line as W() writes it (xOps)
+    var ops = xOps(date, id, data, original);
     if (date < dayNow() && Object.prototype.hasOwnProperty.call(data, 'returned')) ops.push(['set', cfgDoc(), { pastEdit: { x: now() } }, true]);
     return W(ops);
+  }
+  // the two records one transfer change writes: the dated line and its open copy, which must match it (by included)
+  function xOps(date, id, data, original) {
+    var record = Object.assign({}, original || {}, data);
+    delete record.id; delete record.date; delete record._unsent;
+    record.by = wBy();
+    return [[original ? 'upd' : 'set', xRef(date, id), Object.assign({}, data)], ['set', xOpenRef(date, id), {
+      date: date, lineId: id, record: record, open: !record.deleted && !record.returned
+    }]];
+  }
+  /* Mark all returned (3 Dec 2026, owner): every open item of one loan card back in one write. Each item keeps its own
+     line, who and when, as a single return does; one batch through W(), so all of them or none. One Undo puts every
+     one back. A part return is still the item's own Mark returned. */
+  function returnXferAll(rows, undo) {
+    if ((!can('tick') && !wAll()) || !fb) return;
+    var list = (rows || []).filter(function (x) { return x && !x.deleted && !!x.returned === !!undo && !xReturnPending(x.date, x.id); });
+    if (list.length < 2 && !undo) return;
+    if (!list.length) return;
+    var identity = stableIdentity(), attempts = {};
+    S.xReturning = S.xReturning || {};
+    list.forEach(function (x) { var k = x.date + '_' + x.id; attempts[k] = { row: Object.assign({}, x), undo: !!undo, identity: identity }; S.xReturning[k] = attempts[k]; });
+    draw();
+    var p = me(), data = { returned: !undo, returnedBy: undo ? '' : (p ? p.name : 'Head chef'),
+      returnedById: undo ? '' : (p ? p.id : ''), returnedAt: undo ? 0 : now() };
+    // as xWrite(): built once the session is in, so the open copy carries the right by
+    function go() {
+      var ops = [];
+      list.forEach(function (x) { ops = ops.concat(xOps(x.date, x.id, data, x)); });
+      if (list.some(function (x) { return x.date < dayNow(); })) ops.push(['set', cfgDoc(), { pastEdit: { x: now() } }, true]);
+      return W(ops);
+    }
+    function stillHere() {
+      Object.keys(attempts).forEach(function (k) { if (S.xReturning[k] === attempts[k]) delete S.xReturning[k]; });
+      if (identity === stableIdentity() && !workLock()) return true;
+      draw();
+      return false;
+    }
+    (sessP ? sessP.then(go, go) : go()).then(function () {
+      if (!stillHere()) return;
+      var updated = list.map(function (x) { return Object.assign({}, x, data); });
+      if (S.xStats) { S.xStats.lines.forEach(function (x) { if (list.some(function (y) { return y.id === x.id && y.date === x.date; })) Object.assign(x, data); }); }
+      var names = list.map(function (x) { return x.text; }).join(', ');
+      toast(undo ? 'Returns undone. ' + list.length + ' items still outstanding.' : 'Returned all ' + list.length + ': ' + names, undo ? null : {
+        label: 'Undo', fn: function () { if (identity === stableIdentity()) returnXferAll(updated, true); }
+      });
+    }, function (e) { if (stillHere()) { failed(e); draw(); } });
   }
   function watchXOpen() {
     if (!listsMay()) return;   // also from its list's watcher, which may run before the settings are in (24 Nov 2026)
@@ -12208,8 +12248,16 @@ if (list.length) sg('oreg', 's');
       return '<article class="tr-card' + (old ? ' is-old' : '') + '" aria-label="' + esc(head + ', ' + (d >= 1 ? age + ' out' : 'today')) + '"><div class="tr-ch"><h4 class="tr-cv"><span class="tr-way tr-way-' + (out ? 'out' : 'in') + '" aria-hidden="true">' + (out ? 'Out' : 'In') + '</span> ' + esc(head) + '</h4>' +
         '<span class="tr-age' + (old ? ' is-old' : '') + (d >= 1 ? '' : ' is-today') + '" title="' + esc('Since ' + longDate(x.date)) + '">' + age + '</span></div>' +
         metaHTML([esc(since), esc(who)], esc(x.addedBy || ''), '', 'logged by ').replace('class="nb-meta"', 'class="nb-meta tr-cs"') +
-        '<ul class="nb-rows">' + c.rows.map(xLoanRow).join('') + '</ul></article>';
+        '<ul class="nb-rows">' + c.rows.map(xLoanRow).join('') + '</ul>' + xAllHTML(c.rows) + '</article>';
     }).join('');
+  }
+  // Mark all returned: under a card with two or more items still out that this person may return, none waiting
+  function xAllHTML(rows) {
+    if (!can('tick') && !wAll()) return '';
+    var open = rows.filter(function (x) { return !x.deleted && !x.returned; });
+    if (open.length < 2) return '';
+    var busy = open.some(function (x) { return xReturnPending(x.date, x.id); });
+    return '<div class="tr-all"><button type="button" class="btn tr-ret tr-ret-all" data-p="tr-return-all" data-ids="' + esc(open.map(function (x) { return x.date + '/' + x.id; }).join(' ')) + '" aria-label="' + esc('Mark all ' + open.length + ' returned: ' + open.map(function (x) { return x.text; }).join(', ')) + '"' + (busy ? ' disabled aria-busy="true"' : '') + '>' + (busy ? 'Return pending' : TR_TICK + 'Mark all ' + open.length + ' returned') + '</button></div>';
   }
   // one item of a loan card: the words and amount, its note, and Mark returned (an outline button with its word)
   function xLoanRow(x) {
@@ -12338,6 +12386,7 @@ if (list.length) sg('oreg', 's');
     if (a === 'tr-note-open') { f.noteOpen = true; draw(); focusSel('#tr-note'); return; }
     if (a === 'tr-unreturn') { returnXfer(dt, id, true); return; }
     if (a === 'tr-return') { returnXfer(dt, id); return; }
+    if (a === 'tr-return-all') { returnXferAll(String(el.getAttribute('data-ids') || '').split(' ').map(function (k) { var q = k.split('/'); return q.length === 2 ? xFind(q[0], q[1]) : null; })); return; }
     if (a === 'tr-del') { removeXfer(dt, id); return; }
     if (a === 'tr-restore') { removeXfer(dt, id, true); return; }
     if (a === 'tr-go-admin') { S.atab = 'transfers'; lsSet('lk.prep.atab', 'transfers'); return; }

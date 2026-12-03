@@ -103,6 +103,22 @@ ok(r.bad.some(b => /"two" is not a number/.test(b.why)), 'a word for a par is no
 r = S.parsRead(csv([sd[0], ['Chicken thighs', '5kg', '2', 'kg', 'ctn', '', 'i1']]), sitems);
 ok(r.bad.length === 1 && /name, pack and order unit stay as they are/.test(r.bad[0].why), 'renaming an item from the sheet is not read: change it in the book');
 
+// One file for every supplier or section (3 Dec 2026): split() by a named column, remap() back to the file's rows.
+{
+  const t = csv([['Section', 'Item', 'Minimum', 'Unit'], ['Grill', 'Steak, rump', '4', 'kg'], ['pans', 'Rice', '2', 'tubs'], ['', 'Loose', '1', 'kg'], ['Bar', 'Lime', '3', 'each'], ['Grill', 'Steak, rump', '5', 'kg'], ['', '', '', '']]);
+  const sp = S.split(t, 'Section', ['Grill', 'Pans']);
+  ok(sp.ok && sp.parts.map(p => p.name).join('|') === 'Grill|Pans', 'split: one part per known name, in file order, case aside');
+  ok(sp.parts[0].map.join(',') === '2,6' && sp.parts[1].map.join(',') === '3', 'split: each part keeps the file\'s row numbers');
+  ok(sp.bad.length === 2 && sp.bad[0].row === 4 && sp.bad[0].why === 'no section' && sp.bad[0].text === 'Loose' && /"Bar" is not a section in the book/.test(sp.bad[1].why), 'split: no name, or a name the book does not have, is not read, by row and item');
+  ok(/^Item,Minimum,Unit\n"Steak, rump",4,kg\n"Steak, rump",5,kg$/.test(sp.parts[0].text), 'split: the part keeps the other columns, quoted where needed (' + JSON.stringify(sp.parts[0].text) + ')');
+  const res = S.remap(S.minimumsRead(sp.parts[0].text, [], 100), sp.parts[0]);
+  ok(res.rows[0].row === 2 && res.bad[0].row === 6 && /same item as row 2/.test(res.bad[0].why), 'remap: rows and the rows named in a reason are the file\'s (' + JSON.stringify(res.bad) + ')');
+  ok(!S.split(csv([['Item', 'Minimum'], ['Rice', '2']]), 'Section', ['Grill']).ok, 'split: a file with no Section column is refused, nothing read');
+  const big = [['Supplier', 'Item', 'Par']]; for (let i = 0; i < 1200; i++) big.push(['North', 'Item ' + i, '1']);
+  const bs = S.split(csv(big), 'Supplier', ['North']);
+  ok(bs.ok && bs.parts[0].map.length === 1200, 'split: a file for every supplier may hold more than 500 rows (1,200)');
+}
+
 R.forEach(x => console.log(x));
 const bad = R.filter(x => x.startsWith('FAIL')).length;
 console.log(bad + ' failed of ' + R.length);
