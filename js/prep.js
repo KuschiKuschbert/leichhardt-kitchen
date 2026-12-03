@@ -83,7 +83,7 @@
   function svForm(k) {
     if (k === 'uploads') return JSON.stringify(uploadUI && uploadUI.draft);
     if (k.startsWith('rvPage:') || k === 'rvAdmin') { var r = svObj(k); return r ? JSON.stringify([r.avoidable, r.change]) : ''; }
-    return k === 'ps' ? JSON.stringify(psModule() && psModule().draft() || null) : k === 't' ? tmSig(tmf) : k === 'n' ? JSON.stringify(S.nf || null) : k === 'm' ? mfSnap(S.mf) : k === 'g' ? gfSnap(S.gf) : k === 'c' ? JSON.stringify(S.cutDraft || null) : k === 'od' ? JSON.stringify(S.odDraft || null) : k === 'hol' ? JSON.stringify([S.holDraft || null, S.holAsk || null]) : k === 'v' ? JSON.stringify(S.vf && S.vf.raw || null) : JSON.stringify(S.draft || null);
+    return k === 'ps' ? JSON.stringify(psModule() && psModule().draft() || null) : k === 't' ? tmSig(tmf) : k === 'n' ? JSON.stringify(S.nf || null) : k === 'm' ? mfSnap(S.mf) : k === 'g' ? gfSnap(S.gf) : k === 'c' ? JSON.stringify(S.cutDraft || null) : k === 'od' ? JSON.stringify(S.odDraft || null) : k === 'hol' ? (S.holDraft ? holSig() : 'null') : k === 'v' ? JSON.stringify(S.vf && S.vf.raw || null) : JSON.stringify(S.draft || null);
   }
   // the form open now (the Save bar has one form, whose draft is taken again after each save; c: the order cut-offs)
   function svObj(k) {
@@ -16716,9 +16716,13 @@ if (list.length) sg('oreg', 's');
     Object.keys(v).forEach(function (k) {
       d[k] = { orders: v[k].orders.map(function (o) { return { cut: o.cut, at: hhmm(o.at), del: o.del }; }), off: v[k].off.slice(), on: v[k].on.slice() };
     });
-    S.holDraft = d; S.holAsk = holAskSaved(); S.holAskWas = holAskOf(S.holAsk); S.holSnap = holSig(); S.holBase = JSON.stringify([v, S.holAsk]);
+    S.holDraft = d; S.holAsk = holAskSaved(); S.holAskWas = holAskOf(S.holAsk); S.holChg = {}; S.holSnap = holSig(); S.holBase = JSON.stringify([v, S.holAsk]);
   }
-  function holSig() { return JSON.stringify([S.holDraft, S.holAsk]); }
+  // the Changed choice counts only where it shows: a supplier tapped Changed with no holiday order day in the period yet
+  function holSig() {
+    var p = holPeriod(), f = Object.keys(S.holChg || {}).filter(function (k) { return p && S.holDraft && !holIn(S.holDraft[k] || HOL_EMPTY, p); }).sort();
+    return JSON.stringify([S.holDraft, S.holAsk, f]);
+  }
   function holDirty() { return !!S.holDraft && holSig() !== S.holSnap; }
   /* Step 2 (3 Dec 2026): each supplier's state for the coming holiday period, kept with the holiday orders as
      cutHols._ask { p: the period's first day, same: the suppliers marked Same as usual, again: the day the question on
@@ -16776,13 +16780,46 @@ if (list.length) sg('oreg', 's');
     h.off = h.off.filter(function (d) { return !(d >= a && d <= w[1]); });
     h.on = h.on.filter(function (d) { return !(d >= a && d <= w[1]); });
   }
+  // the state in the box: a supplier tapped Changed is Changed before its first holiday order day is tapped in
+  function holStD(id, h, p) { var st = holStatus(id, h, p, S.holAsk); return st !== 'chg' && S.holChg && S.holChg[id] ? 'chg' : st; }
   function holStHTML(s, h, p) {
     if (!p) return '';
-    var st = holStatus(s.id, h, p, S.holAsk);
+    var st = holStD(s.id, h, p);
     return '<div class="chips hol-st" role="group" aria-label="' + esc(s.name + ', ' + p.name) + '">' + [['wait', 'Waiting for a notice'], ['same', 'Same as usual'], ['chg', 'Changed']].map(function (c) {
       var k = 'hol-st-' + s.id + '-' + c[0];
       return '<button type="button" class="chip' + armCls(k) + '" data-p="hol-st" data-s="' + esc(s.id) + '" data-v="' + c[0] + '" aria-pressed="' + (st === c[0]) + '">' + (armed(k) ? 'Tap again: remove its holiday orders' : c[1]) + '</button>';
     }).join('') + '</div>';
+  }
+  /* The calendar (step 2b, 3 Dec 2026): a quick fill that draws from the lines and holds nothing of its own. From the
+     Monday a week before the holiday's first day to the Sunday after its last, each day: a holiday order, a usual order
+     that stays, one that is off, a public holiday or an ordinary day. A tap makes an ordinary day a holiday order (that
+     weekday's usual time and days later, else the supplier's usual ones) and back; a usual day goes to a holiday order,
+     then off, then usual again. Days gone by stay as they are. The lines below are what is saved: a time or a For date the notice gives is changed there. */
+  function holCalDays(p) {
+    var a = shift(p.first, -7), b = p.last;
+    a = shift(a, -((CUT.dowOf(a) + 6) % 7)); b = shift(b, (7 - CUT.dowOf(b)) % 7);
+    var out = []; for (var d = a, k = 0; d <= b && k < 42; d = shift(d, 1), k++) out.push(d);
+    return out;
+  }
+  // a usual order closes that day: 'on', 'off' (the holiday switched it off) or ''
+  function holCalUsual(s, c, day) {
+    var dow = CUT.dowOf(day), ls = CUT.lines(s).filter(function (l) { return l.at >= 0 && CUT.cutDow(l) === dow; });
+    return !ls.length ? '' : holUsualOn(s, c, day) ? 'on' : 'off';
+  }
+  function holCalHTML(s, h, c, p) {
+    if (!p || holStD(s.id, h, p) !== 'chg') return '';
+    var q = qld(), t = dayNow(), days = holCalDays(p), ms = [];
+    days.forEach(function (d) { var m = parseYmd(d).toLocaleDateString('en-AU', { month: 'long', year: 'numeric' }); if (ms.indexOf(m) < 0) ms.push(m); });
+    return '<div class="hol-cal" role="group" aria-label="' + esc(s.name + ': order days around ' + p.name) + '"><p class="hint">Tap each day the notice says to order. Tap a usual day twice to switch it off.</p>' +
+      '<p class="hol-cal-m">' + esc(ms.join(' and ')) + '</p><div class="hol-cal-g">' + ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(function (w) { return '<span class="hol-cal-w" aria-hidden="true">' + w + '</span>'; }).join('') +
+      days.map(function (d) {
+        var ord = h.orders.some(function (o) { return o.cut === d; }), us = ord ? '' : holCalUsual(s, c, d), ph = q && q.on(d), full = ph && !ph.part;
+        var st = ord ? 'order' : us === 'on' ? 'usual' : us === 'off' ? 'off' : full ? 'holiday' : '';
+        var n = +d.slice(8), label = n === 1 ? CUT.dateText(d).replace(/^\w+ /, '') : String(n);
+        var say = CUT.dateText(d) + (full ? ', public holiday' : '') + (ord ? ': holiday order.' : us === 'on' ? ': usual order.' : us === 'off' ? ': usual order off.' : ': no order.');
+        return '<button type="button" class="hol-cal-d' + (st ? ' is-' + st : '') + '" data-p="hol-day" data-s="' + esc(s.id) + '" data-v="' + d + '"' + (d < t ? ' disabled' : '') +
+          ' aria-pressed="' + ord + '" aria-label="' + esc(say) + '"><span class="hol-cal-n">' + esc(label) + '</span>' + (st ? '<span class="hol-cal-s">' + (st === 'order' ? 'order' : st === 'usual' ? 'usual' : st === 'off' ? 'off' : 'holiday') + '</span>' : '') + '</button>';
+      }).join('') + '</div></div>';
   }
   // a delivery on a public holiday is marked, never refused (some suppliers deliver on one)
   function holPhText(o) {
@@ -16802,7 +16839,13 @@ if (list.length) sg('oreg', 's');
   }
   // what stops a save, in words, or ''. Never guess: a half filled line or two orders for one delivery is refused, not dropped
   function holBad() {
-    var list = cutList(), bad = '', kept = {}, sv = holSaved(), cand = holCand();
+    var list = cutList(), bad = '', kept = {}, sv = holSaved(), cand = holCand(), pp = holPeriod();
+    Object.keys(S.holChg || {}).some(function (k) {
+      var x = list.find(function (y) { return y.id === k; });
+      if (pp && x && !holIn(S.holDraft[k] || HOL_EMPTY, pp)) bad = x.name + ': Changed, but no holiday order day yet. Tap the days its notice gives, or pick Waiting for a notice.';
+      return !!bad;
+    });
+    if (bad) return bad;
     // a saved line of a holiday still running stays, delivered or not; only a new line may not be for a day gone by
     Object.keys(sv).forEach(function (k) { sv[k].orders.forEach(function (o) { kept[k + '|' + o.cut + '|' + o.del] = 1; }); });
     Object.keys(S.holDraft || {}).some(function (k) {
@@ -16872,8 +16915,9 @@ if (list.length) sg('oreg', 's');
   function holSupHTML(s, h, c, p) {
     return '<li class="hol-s" data-hs="' + esc(s.id) + '"><span class="label">' + esc(s.name) + '</span>' +
       '<div class="hol-stw">' + holStHTML(s, h, p) + '</div>' +
+      '<div class="hol-calw">' + holCalHTML(s, h, c, p) + '</div>' +
       (h.orders.length ? '<ul class="hol-ls">' + h.orders.map(function (o, n) { return holLineHTML(s, o, n); }).join('') + '</ul>' : '') +
-      '<div class="hol-live">' + holLiveHTML(s, c, p ? holStatus(s.id, h, p, S.holAsk) : '', p) + '</div>' +
+      '<div class="hol-live">' + holLiveHTML(s, c, p ? holStD(s.id, h, p) : '', p) + '</div>' +
       '<div class="btn-row"><button type="button" class="btn" data-p="hol-add" data-s="' + esc(s.id) + '">Add a holiday order day</button></div></li>';
   }
   // the usual orders around the holiday and the sentence: redrawn in place as the lines are typed (holLive())
@@ -16883,7 +16927,7 @@ if (list.length) sg('oreg', 's');
         return '<li class="hol-u"><span>' + esc('Usual order ' + CUT.dateText(u.day) + ', for ' + CUT.dateText(u.del)) + '</span><span class="cut-st">' + (u.off ? 'Off' : 'Stays') + '</span>' +
           '<button type="button" class="btn" data-p="' + (u.off ? 'hol-keep' : 'hol-off') + '" data-s="' + esc(s.id) + '" data-v="' + esc(u.day) + '">' + (u.off ? 'Keep it' : 'Switch off') + '</button></li>';
       }).join('') + '</ul>' : '') +
-      '<p class="hint hol-say">' + esc(st === 'same' ? 'Same as usual for ' + p.name + ': the usual orders stay.' : st === 'wait' && !(c && c.orders.length) ? 'Waiting for a notice for ' + p.name + '. The usual orders stay until you add the days it gives.' : holSay(s, c)) + '</p>';
+      '<p class="hint hol-say">' + esc(st === 'same' ? 'Same as usual for ' + p.name + ': the usual orders stay.' : st === 'wait' && !(c && c.orders.length) ? 'Waiting for a notice for ' + p.name + '. The usual orders stay until you add the days it gives.' : st === 'chg' && !(c && c.orders.length) ? 'Changed: tap the days the notice gives.' : holSay(s, c)) + '</p>';
   }
   function holSaveBtn() { return svButton({ k: 'hol', p: 'hol-save', idle: 'Save holiday orders', busy: S.holBusy, off: !(S.level === 'owner' && holDirty()) }); }
   function holMsgHTML() {
@@ -16939,11 +16983,13 @@ if (list.length) sg('oreg', 's');
     if (un) un.disabled = !holDirty();
     if (ln) ln.innerHTML = holMsgHTML();
     cutList().forEach(function (s) {
-      var d = S.holDraft[s.id] || HOL_EMPTY, st = p ? holStatus(s.id, d, p, S.holAsk) : '';
+      var d = S.holDraft[s.id] || HOL_EMPTY, st = p ? holStD(s.id, d, p) : '';
       var li = a.querySelector('[data-hs="' + s.id + '"] .hol-live'), h = li && holLiveHTML(s, c[s.id], st, p);
       if (li && li.innerHTML !== h) li.innerHTML = h;
       var sw = a.querySelector('[data-hs="' + s.id + '"] .hol-stw'), sh = sw && holStHTML(s, d, p);
       if (sw && sw.innerHTML !== sh) sw.innerHTML = sh;
+      var cw = a.querySelector('[data-hs="' + s.id + '"] .hol-calw'), ch = cw && holCalHTML(s, d, c[s.id], p);
+      if (cw && cw.innerHTML !== ch) cw.innerHTML = ch;
     });
   }
   function holClick(a, el) {
@@ -16954,15 +17000,30 @@ if (list.length) sg('oreg', 's');
     if (!s) return;
     var h = holOf(id);
     if (a === 'hol-st') {
-      var p = holPeriod(), v = el.getAttribute('data-v'), was = p && holStatus(id, h, p, S.holAsk);
+      var p = holPeriod(), v = el.getAttribute('data-v'), was = p && holStD(id, h, p);
       if (!p || v === was || ['wait', 'same', 'chg'].indexOf(v) < 0) return;
       // a supplier with holiday orders for this period: the second tap takes them off (Undo unsaved changes brings them back)
-      if (was === 'chg') { if (!arm('hol-st-' + id + '-' + v)) return; holDrop(h, p); }
+      if (was === 'chg' && holIn(h, p)) { if (!arm('hol-st-' + id + '-' + v)) return; holDrop(h, p); }
+      if (v === 'chg') S.holChg[id] = 1; else delete S.holChg[id];
       if (S.holAsk.p !== p.id) S.holAsk = { p: p.id, same: [], again: '' };
       var i = S.holAsk.same.indexOf(id);
       if (v === 'same' && i < 0) { S.holAsk.same.push(id); S.holAsk.same.sort(); }
       if (v !== 'same' && i >= 0) S.holAsk.same.splice(i, 1);
-      if (v === 'chg') holAdd(s, h, p);
+    } else if (a === 'hol-day') {
+      var pd = holPeriod(), day = el.getAttribute('data-v') || '';
+      if (!pd || !CUT.isDay(day) || day < dayNow()) return;
+      // each tap moves the day on: an ordinary day or a public holiday to a holiday order and back; a usual day to a
+      // holiday order, then off, then usual again (Keep it and Switch off below do the same to the lists)
+      var us = holCalUsual(s, holCand()[id], day);
+      if (h.orders.some(function (o) { return o.cut === day; })) {
+        h.orders = h.orders.filter(function (o) { return o.cut !== day; });
+        if (h.on.indexOf(day) >= 0) h.on.splice(h.on.indexOf(day), 1);
+        if (holUsualOn(s, holCand()[id], day) && h.off.indexOf(day) < 0) { h.off.push(day); h.off.sort(); }
+      } else if (us === 'off') {
+        if (h.off.indexOf(day) >= 0) h.off.splice(h.off.indexOf(day), 1);
+        if (!holUsualOn(s, holCand()[id], day) && h.on.indexOf(day) < 0) { h.on.push(day); h.on.sort(); }
+      } else holAdd(s, h, pd, day);
+      S.holChg[id] = 1;
     } else if (a === 'hol-add') holAdd(s, h, holPeriod());
     else if (a === 'hol-rm') h.orders.splice(+el.getAttribute('data-n'), 1);
     else if (a === 'hol-keep' || a === 'hol-off') {
@@ -16978,13 +17039,16 @@ if (list.length) sg('oreg', 's');
   }
   /* A new holiday order line: the day after the last line, or for the coming holiday a week before its first day (not
      before today); at the usual time, for the usual days later. Sensible, and always changed in place. */
-  function holAdd(s, h, p) {
+  function holAdd(s, h, p, day) {
     var u = cutUsual(s) || { pre: 1, at: 840 }, t = dayNow(), wk = p ? shift(p.first, -7) : t, w = p && holWin(p);
     // with a holiday coming, only its own lines count: an earlier holiday's lines kept until their last delivery do not
     var mine = h.orders.filter(function (o) { return CUT.isDay(o.cut) && (!w || CUT.isDay(o.del) && o.del >= w[0] && o.del <= w[1]); }), last = mine[mine.length - 1];
     var pre = Math.min.apply(null, CUT.lines(s).filter(function (l) { return l.at >= 0; }).map(function (l) { return l.pre; }).concat([u.pre]));
-    var cut = last ? shift(last.cut, 1) : wk > t ? wk : t;
-    h.orders.push({ cut: cut, at: hhmm(u.at >= 0 ? u.at : 840), del: shift(cut, pre) });
+    var cut = day || (last ? shift(last.cut, 1) : wk > t ? wk : t);
+    // a day the supplier usually closes on keeps that day's time; otherwise the usual time (check it with the supplier)
+    var mt = CUT.lines(s).filter(function (l) { return l.at >= 0 && CUT.cutDow(l) === CUT.dowOf(cut); })[0], at = mt ? mt.at : u.at >= 0 ? u.at : 840;
+    h.orders.push({ cut: cut, at: hhmm(at), del: shift(cut, day && mt ? mt.pre : pre) });
+    h.orders.sort(function (x, y) { return x.cut < y.cut ? -1 : x.cut > y.cut ? 1 : 0; });
     // holiday order days for the coming holiday: no longer Same as usual
     var i = p && S.holAsk && S.holAsk.p === p.id ? S.holAsk.same.indexOf(s.id) : -1;
     if (i >= 0) S.holAsk.same.splice(i, 1);
@@ -17003,7 +17067,7 @@ if (list.length) sg('oreg', 's');
     S.holBusy = true; S.holMsg = ''; svStart('hol', '', holLive); draw();
     track(fb.fs.setDoc(cfgDoc(), { cutHols: send }, { merge: true })).then(function () {
       // what was sent is now the saved state; the listener brings config/main back with it (holAdminHTML() takes it then)
-      S.holBusy = false; S.holAsk = holAskOf(ask); S.holAskWas = holAskOf(ask); S.holSnap = holSig(); S.holBase = JSON.stringify([v, ask]); S.holStamp = clock(now());
+      S.holBusy = false; S.holAsk = holAskOf(ask); S.holAskWas = holAskOf(ask); S.holChg = {}; S.holSnap = holSig(); S.holBase = JSON.stringify([v, ask]); S.holStamp = clock(now());
       liveSay('Saved. The sous chefs see the holiday orders now.');
       svDone('hol', holHere(), function () {}); draw(); cutPaint();
     }, function (e) {

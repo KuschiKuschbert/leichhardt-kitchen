@@ -26,7 +26,7 @@ Done on 22 Oct 2026 by the head chef: the Browser key works only from `kuschikus
 
 9. **The Operandio cooling reminder on a locked screen** (1 Dec 2026, [locked pings](locked-pings.md)). Pings for everyone now show on a locked kitchen screen the head chef turns on, but the cooling two-hour and four-hour reminders still show only on a device where someone is signed in. Ask the head chef whether they should show on the locked screen too; it would need its own read for a turned-on screen.
 
-10. **Holiday orders: what is left** (3 Dec 2026, [brief](holiday-orders-options/brief.md)). Built: step 1 and step 2a (the question on Home, the three states, the public holiday mark). To build: step 2b, the calendar fill in the Holiday box. With the head chef: the Rockhampton show holiday is not in the Queensland list (show holidays are local; the date is [to come]).
+10. **Holiday orders: what is left** (3 Dec 2026, [brief](holiday-orders-options/brief.md)). Built: step 1, step 2a (the question on Home, the three states, the public holiday mark) and step 2b (the calendar fill). With the head chef: the Rockhampton show holiday is not in the Queensland list (show holidays are local; the date is [to come]).
 
 Remove each item here once it is done.
 

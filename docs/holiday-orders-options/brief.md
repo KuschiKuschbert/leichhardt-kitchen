@@ -2,7 +2,7 @@
 
 Requested 3 December 2026 by the owner, after Simon George's Christmas and New Year email: "wouldn't it be nice to have a holiday delivery schedule and order cut-offs for the holiday seasons that comes up shortly before public holidays and asks the user of the app for those? So the supplier order reminders will be updated for short period of time!"
 
-**Status: chosen 3 December 2026 (the recommended mix, below). Step 1 and step 2a built; step 2b (the calendar) to come.** [Proposal](proposal.md), [evidence packet](evidence-packet.md). Source commit `400899c`. Role-based analysis, not research with staff. Nothing in the app has changed.
+**Status: chosen 3 December 2026 (the recommended mix, below). Steps 1, 2a and 2b built.** [Proposal](proposal.md), [evidence packet](evidence-packet.md). Source commit `400899c`. Role-based analysis, not research with staff. Nothing in the app has changed.
 
 ## Round 1: should we build it?
 
@@ -239,5 +239,7 @@ The owner: "Yeah let's go with the recommendations." So the mix, in two steps.
 - The states in the Holiday box: Waiting for a notice, Same as usual and Changed per supplier, under the period's name and days. Changed is worked out: a supplier with holiday orders for the period. Tapping Changed adds a first line a week before the first holiday; Same as usual or Waiting on a changed supplier asks once, then takes its holiday orders for the period off (Undo unsaved changes brings them back). Saved with Save holiday orders as `cutHols._ask`.
 - A delivery on a public holiday is marked "Public holiday (Christmas Day): check this date.", and Christmas Eve "from 18:00", never refused.
 
-**Step 2b, to come:** the calendar fill. Decided 3 Dec 2026: the question opens only between 14:00 and 16:00, and the rules guard is in: once `cutHols` is stored, no `config/main` write may drop it, so an older copy's full settings save is refused until it updates (stricter, published after the code that keeps it).
+**Step 2b, built (3 Dec 2026):** the calendar fill, as in the preview (`previews/m-entry-390.png`). Changed opens a month of days to tap from the Monday a week before the holiday to the Sunday after it; Changed no longer guesses a first line. Marks: holiday order (charcoal), usual (dashed), off (dashed and struck), public holiday (grey). One change from the preview: a tap on a usual day makes it a holiday order first, then off, then usual again, so tapping each day a notice lists is always right, whatever the order (the preview switched it off at once, which turned Wed 23 off in Simon George's notice). The hint says "Tap a usual day twice to switch it off." The head chef sent it live to try it on the phone (3 Dec 2026); the tap order is to be confirmed after use. A tapped day takes that weekday's usual time and days later, else the supplier's usual ones; the lines below stay the place to change a time or a For date. Save refuses Changed with no day yet. Simon George's notice: four taps, and Sun 27 is off by itself.
+
+Decided 3 Dec 2026: the question opens only between 14:00 and 16:00, and the rules guard is in: once `cutHols` is stored, no `config/main` write may drop it, so an older copy's full settings save is refused until it updates (stricter, published after the code that keeps it).
 
