@@ -470,6 +470,13 @@ async function adminTab(page, t) {
     }
   }, t);
   await settle(page, 250);
+  // Saved matches (reference-records) has no tab of its own since 3 Dec 2026: Match item names opens it, as a chef would
+  if (t === 'reference-records' && await page.evaluate(() => (window.LK_PREP.state || {}).atab) !== t) {
+    await adminTab(page, 'references');
+    await waitFor(page, () => !!document.querySelector('[data-ai="page"][data-value="reference-records"]'), null, 8000).catch(() => {});
+    await page.evaluate(() => { const s = document.querySelector('[data-ai="page"][data-value="reference-records"]'); if (s) s.click(); });
+    await settle(page, 250);
+  }
 }
 /* Opens a row of the admin Kitchen Overview in place: secs (Kitchen sections), see (Pages staff see) or badges (Weekly
    top tickers), on Team, People until 5 Nov 2026. A row already open stays open. */

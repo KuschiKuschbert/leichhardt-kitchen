@@ -53,7 +53,7 @@ const store = p => p.evaluate(() => window.__fake.dump());
     let p = await L.open(b, '#/chef', { who: 'sam', width: 1280, height: 800, touch: false, wait: 1800 });
     await L.waitFor(p, () => !!document.querySelector('.c-tiles'), null, 8000).catch(() => {});
     const h = await p.evaluate(() => ({ title: document.querySelector('#rtitle').textContent, date: (document.querySelector('.c-tiles') || {}).previousElementSibling.textContent }));
-    ok(h.title === 'Dashboard' && /^[A-Z][a-z]{2}, \d{1,2} [A-Z][a-z]{2}\. From today/.test(h.date), 'chef Dashboard: named Dashboard, the day as "Fri, 27 Nov" (' + JSON.stringify(h) + ')');
+    ok(h.title === 'Today at a glance' && /^[A-Z][a-z]{2}, \d{1,2} [A-Z][a-z]{2}\. From today/.test(h.date), 'chef Dashboard: named Today at a glance, the day as "Fri, 27 Nov" (' + JSON.stringify(h) + ')');
     await p.context().close();
     const secs = { [K('config', 'main')]: Object.assign({}, L.seed()[K('config', 'main')], { kitSecs: [{ id: 'larder', name: 'Larder' }, { id: 'grill', name: 'Grill' }] }) };
     p = await L.open(b, '#/admin', { admin: true, adminPage: 'prep-standards', who: '', width: 1280, height: 800, touch: false, extra: secs, wait: 1800 });
@@ -82,12 +82,12 @@ const store = p => p.evaluate(() => window.__fake.dump());
     await p.context().close();
   }
 
-  // one Inbox count: on a laptop the rail's Inbox shows its count and Today none; a phone keeps Today (3)
+  // one Inbox count, on Home's room button (3 Dec 2026: no Inbox pinned above the rooms), at every width
   for (const [w, h, touch] of [[1280, 800, false], [390, 844, true]]) {
     const p = await L.open(b, '#/admin', { admin: true, adminPage: '', who: '', width: w, height: h, touch, wait: 1800, extra: Object.assign({ [K('config', 'admins')]: { x: 1, mailOpened: L.NOW } }, L.mail()) });
     await L.waitFor(p, () => /kitchen mails? open/.test(document.body.textContent), null, 8000).catch(() => {}); await L.settle(p, 400);
-    const c = await p.evaluate(() => ({ today: (document.querySelector('[data-p="a-group"][data-g="today"]') || {}).innerText || '', inbox: ((document.querySelector('.a-quick[data-v="inbox"] em') || {}).innerText || '') }));
-    ok(w === 1280 ? c.today.trim() === 'Today' && /^\d+$/.test(c.inbox) : /^Today \(3\)$/.test(c.today.trim()), w + ': one count for the Inbox (' + JSON.stringify(c) + ')');
+    const c = await p.evaluate(() => ({ today: (document.querySelector('[data-p="a-group"][data-g="today"]') || {}).innerText || '', inbox: ((document.querySelector('[data-g="today"] .a-g-c') || {}).innerText || ''), more: document.querySelectorAll('.a-groups em, .a-g-n').length }));
+    ok(/^\d+$/.test(c.inbox) && c.more === 1 && c.today.replace(/\s+/g, '') === 'Home' + c.inbox, w + ': one count for the Inbox, on Home (' + JSON.stringify(c) + ')');
     await p.context().close();
   }
 
@@ -187,7 +187,7 @@ const store = p => p.evaluate(() => window.__fake.dump());
       await L.waitFor(p, () => !!document.querySelector('.pp-room'), null, 8000).catch(() => {}); await L.settle(p, 300);
       const pp = await p.evaluate(() => { const echo = document.querySelector('.pp-room .a-tab-echo'), first = [...document.querySelectorAll('.pp-room tr, .pp-room li, .pp-room [data-p="pp-open"], .pp-room .pp-row')].find(e => e.getClientRects().length && /Sam/.test(e.textContent));
         return { echo: echo ? echo.textContent : '', echoDrawn: !!echo && echo.getBoundingClientRect().height > 2, first: first ? Math.round(first.getBoundingClientRect().top) : null }; });
-      ok(pp.echo === 'People' && !pp.echoDrawn && pp.first !== null && pp.first < (w === 1920 ? 560 : 520), w + ': People: the repeated People heading not drawn, the first person higher (' + JSON.stringify(pp) + ')');
+      ok(pp.echo === 'Staff and roles' && !pp.echoDrawn && pp.first !== null && pp.first < (w === 1920 ? 560 : 520), w + ': Staff and roles: the repeated heading not drawn, the first person higher (' + JSON.stringify(pp) + ')');
       await p.context().close();
     }
   }
@@ -198,7 +198,7 @@ const store = p => p.evaluate(() => window.__fake.dump());
       [K('mailstat', 'm3')]: { seen: true, done: false, by: 'sam' } };
     const p = await L.open(b, '#/admin', { admin: true, adminPage: '', who: '', width: 1280, height: 800, touch: false, wait: 1800, extra: one });
     await L.waitFor(p, () => !!document.querySelector('.dsh-needs .ml-row [data-p="ml-tick"]'), null, 8000).catch(() => {}); await L.settle(p, 300);
-    const state = () => p.evaluate(() => ({ intro: (document.querySelector('.ad-intro') || {}).textContent || '', rows: document.querySelectorAll('.dsh-need').length, badge: (document.querySelector('.a-quick[data-v="inbox"] em') || {}).textContent || '' }));
+    const state = () => p.evaluate(() => ({ intro: (document.querySelector('.ad-intro') || {}).textContent || '', rows: document.querySelectorAll('.dsh-need').length, badge: (document.querySelector('[data-g="today"] .a-g-c') || {}).textContent || '' }));
     const before = await state();
     await p.click('.dsh-needs .ml-row [data-p="ml-tick"]');
     await L.waitFor(p, () => (window.__fake.dump()['kitchens/000000/mail/m3'] || {}).done === true, null, 8000).catch(() => {}); await L.settle(p, 800);
