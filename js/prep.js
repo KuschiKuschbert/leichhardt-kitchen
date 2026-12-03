@@ -16274,9 +16274,10 @@ if (list.length) sg('oreg', 's');
   /* Holiday orders in words (3 Dec 2026, docs/holiday-orders-options/brief.md): a supplier whose usual order today is off
      for a holiday says so, with its next order; from 21 days before a supplier's holiday orders, one line names them and
      the day its usual orders come back. From config/main and js/cutoffs.js, worked out on this phone: no reads. */
-  function cutNextOf(s, from, usual) {
+  // a supplier's next order after a date (usual: a usual one only), from the list and holidays cleaned once by the caller
+  function cutNextOf(s, from, usual, list, hols) {
     for (var k = 1; k <= 40; k++) {
-      var d = shift(from, k), c = cutAtDay(d).find(function (x) { return x.s.id === s.id && (!usual || !x.hol); });
+      var d = shift(from, k), c = CUT.onDay(list, d, hols).find(function (x) { return x.s.id === s.id && (!usual || !x.hol); });
       if (c) return { day: d, c: c };
     }
     return null;
@@ -16285,15 +16286,15 @@ if (list.length) sg('oreg', 's');
     if (!CUT_HOL) return '';
     var hols = cutHols(), list = cutList(), today = dayNow(), out = [];
     CUT.offDay(list, today, hols).forEach(function (s) {
-      var n = cutNextOf(s, today);
+      var n = cutNextOf(s, today, false, list, hols);
       out.push(esc(s.name) + ': no order today (holiday).' + (n ? ' Next: ' + (n.c.hol ? 'holiday order ' : '') + esc(CUT.dateText(n.day)) + ' by ' + hhmm(n.c.at) + ' ' + esc(CUT.forText(n.c, n.day)) + '.' : ''));
     });
+    // the supplier's next holiday that is not over, from 21 days before its next holiday order
     list.forEach(function (s) {
-      var h = hols[s.id];
-      if (!h || !h.orders.length) return;
-      var cuts = h.orders.map(function (o) { return o.cut; }).filter(function (d, i, a) { return d >= today && a.indexOf(d) === i; });
+      var g = CUT.holGroups(hols[s.id]).filter(function (x) { return x.span[1] >= today; })[0];
+      var cuts = g ? g.orders.map(function (o) { return o.cut; }).filter(function (d, i, a) { return d >= today && a.indexOf(d) === i; }).sort() : [];
       if (!cuts.length || CUT.daysTo(today, cuts[0]) > 21) return;
-      var back = cutNextOf(s, cuts[cuts.length - 1], true);
+      var back = cutNextOf(s, cuts[cuts.length - 1], true, list, hols);
       out.push('Holiday orders, ' + esc(s.name) + ': ' + esc(CUT.datesText(cuts)) + '.' + (back ? ' Back to normal from ' + esc(CUT.dateText(back.day)) + '.' : ''));
     });
     return out.length ? '<div class="cut-hol">' + out.map(function (x) { return '<p class="hint">' + x + '</p>'; }).join('') + '</div>' : '';
@@ -16675,12 +16676,14 @@ if (list.length) sg('oreg', 's');
   }
   // what stops a save, in words, or ''. Never guess: a half filled line or two orders for one delivery is refused, not dropped
   function holBad() {
-    var list = cutList(), bad = '', kept = {}, sv = holSaved();
+    var list = cutList(), bad = '', kept = {}, sv = holSaved(), cand = holCand();
     // a saved line of a holiday still running stays, delivered or not; only a new line may not be for a day gone by
     Object.keys(sv).forEach(function (k) { sv[k].orders.forEach(function (o) { kept[k + '|' + o.cut + '|' + o.del] = 1; }); });
     Object.keys(S.holDraft || {}).some(function (k) {
       var s = list.find(function (x) { return x.id === k; }), name = s ? s.name : 'A supplier', seen = {};
-      return S.holDraft[k].orders.some(function (o) {
+      var times = {}, ords = S.holDraft[k].orders, ul;
+      if (ords.length > CUT.HOL_MAX) { bad = name + ': at most ' + CUT.HOL_MAX + ' holiday order days. Remove a finished one.'; return true; }
+      return ords.some(function (o) {
         var t = cutTime(o.at);
         if (!CUT.isDay(o.cut) || !CUT.isDay(o.del)) bad = name + ': pick the order day and the delivery day on each line.';
         else if (t === null || t < 0) bad = name + ': type the time, like 14:00.';
@@ -16688,7 +16691,10 @@ if (list.length) sg('oreg', 's');
         else if (CUT.daysTo(o.cut, o.del) > CUT.MAX_PRE) bad = name + ': the delivery is more than ' + CUT.MAX_PRE + ' days after ' + CUT.dateText(o.cut) + '.';
         else if (o.del < dayNow() && !kept[k + '|' + o.cut + '|' + o.del]) bad = name + ': the delivery on ' + CUT.dateText(o.del) + ' has passed. Remove that line.';
         else if (seen[o.del]) bad = name + ': two orders for ' + CUT.dateText(o.del) + '. Keep one.';
-        seen[o.del] = 1;
+        // one supplier closes once a day (cutSave() refuses two times the same way): one order and one tick
+        else if (times[o.cut] !== undefined && times[o.cut] !== t) bad = name + ': two times on ' + CUT.dateText(o.cut) + ', ' + hhmm(times[o.cut]) + ' and ' + hhmm(t) + '. One order a day: use one time.';
+        else if (s && (ul = holUsualAt(s, cand[k], o.cut, t))) bad = name + ': ' + CUT.dateText(o.cut) + ' already has its usual order by ' + hhmm(ul.at) + '. Use the same time, or switch the usual order off.';
+        seen[o.del] = 1; if (times[o.cut] === undefined) times[o.cut] = t;
         return !!bad;
       });
     });
@@ -16696,29 +16702,38 @@ if (list.length) sg('oreg', 's');
   }
   // a supplier's usual line closes on a day (YYYY-MM-DD) and is not off for the holiday
   function holUsualOn(s, h, day) { var dow = CUT.dowOf(day); return CUT.lines(s).some(function (l) { return l.at >= 0 && CUT.cutDow(l) === dow && !CUT.holOff(h, day, l); }); }
-  /* The usual orders around a supplier's holiday orders, from 3 days before the first to 3 days after the last delivery:
+  // a usual line that stays on a day and closes at another time than t, or null
+  function holUsualAt(s, h, day, t) {
+    var dow = CUT.dowOf(day);
+    return CUT.lines(s).filter(function (x) { return x.at >= 0 && x.at !== t && CUT.cutDow(x) === dow && !CUT.holOff(h, day, x); })[0] || null;
+  }
+  /* The usual orders around each of a supplier's holidays: every usual delivery from 3 days before its first holiday
+     delivery to 3 days after its last, by the day its order closes, however long before (a weekly line too):
      [{ day, del, off }]. One whose delivery a holiday order stands in for is left out (the holiday line replaces it). */
   function holNear(s, h) {
-    var sp = CUT.holSpan(h), out = [];
-    if (!sp) return out;
-    for (var d = shift(h.orders[0].cut, -3), k = 0; d <= shift(sp[1], 3) && k < 40; d = shift(d, 1), k++) {
-      var dow = CUT.dowOf(d);
-      CUT.lines(s).forEach(function (l) {
-        if (l.at < 0 || CUT.cutDow(l) !== dow) return;
-        var del = shift(d, l.pre);
-        if (h.orders.some(function (o) { return o.del === del; }) || out.some(function (u) { return u.day === d; })) return;
-        out.push({ day: d, del: del, off: CUT.holOff(h, d, l) });
-      });
-    }
-    return out;
+    var out = [];
+    CUT.holGroups(h).forEach(function (g) {
+      for (var del = shift(g.span[0], -3), k = 0; del <= shift(g.span[1], 3) && k < 60; del = shift(del, 1), k++) {
+        var dow = CUT.dowOf(del), dl = del;
+        CUT.lines(s).forEach(function (l) {
+          if (l.at < 0 || l.d !== dow) return;
+          var day = shift(dl, -l.pre);
+          if (h.orders.some(function (o) { return o.del === dl; }) || out.some(function (u) { return u.day === day; })) return;
+          out.push({ day: day, del: dl, off: CUT.holOff(h, day, l) });
+        });
+      }
+    });
+    return out.sort(function (a, b) { return a.day < b.day ? -1 : a.day > b.day ? 1 : 0; });
   }
-  // "Holiday orders Mon 21, Wed 23 and Mon 28 Dec. Usual order off: Sun 27 Dec. Back to normal from Sun 3 Jan."
+  // "Holiday orders Mon 21, Wed 23, Mon 28 and Wed 30 Dec, back to normal from Sun 3 Jan. Usual order off: Sun 27 Dec."
   function holSay(s, h) {
     if (!h || !h.orders.length) return 'Usual orders. Add the days the supplier\'s notice gives, if it changes them.';
-    var cuts = h.orders.map(function (o) { return o.cut; }).filter(function (d, i, a) { return a.indexOf(d) === i; });
-    var off = holNear(s, h).filter(function (u) { return u.off; }).map(function (u) { return u.day; }), back = '';
-    for (var k = 1, last = cuts[cuts.length - 1]; k <= 40 && !back; k++) if (holUsualOn(s, h, shift(last, k))) back = shift(last, k);
-    return 'Holiday order' + (cuts.length > 1 ? 's ' : ' ') + CUT.datesText(cuts) + '.' + (off.length ? ' Usual order' + (off.length > 1 ? 's' : '') + ' off: ' + CUT.datesText(off) + '.' : '') + (back ? ' Back to normal from ' + CUT.dateText(back) + '.' : '');
+    var off = holNear(s, h).filter(function (u) { return u.off; }).map(function (u) { return u.day; });
+    return CUT.holGroups(h).map(function (g) {
+      var cuts = g.orders.map(function (o) { return o.cut; }).filter(function (d, i, a) { return a.indexOf(d) === i; }).sort(), back = '';
+      for (var k = 1, last = cuts[cuts.length - 1]; k <= 40 && !back; k++) if (holUsualOn(s, h, shift(last, k))) back = shift(last, k);
+      return 'Holiday order' + (cuts.length > 1 ? 's ' : ' ') + CUT.datesText(cuts) + (back ? ', back to normal from ' + CUT.dateText(back) : '') + '.';
+    }).join(' ') + (off.length ? ' Usual order' + (off.length > 1 ? 's' : '') + ' off: ' + CUT.datesText(off) + '.' : '');
   }
   function holLineHTML(s, o, n) {
     var id = 'hol-' + esc(s.id) + '-' + n, at = ' data-s="' + esc(s.id) + '" data-n="' + n + '"';
@@ -16805,10 +16820,12 @@ if (list.length) sg('oreg', 's');
       h.orders.push({ cut: cut, at: hhmm(u.at >= 0 ? u.at : 840), del: shift(cut, pre) });
     } else if (a === 'hol-rm') h.orders.splice(+el.getAttribute('data-n'), 1);
     else if (a === 'hol-keep' || a === 'hol-off') {
+      // one tap always does what it says: take the day off the other list, then add it here if the holiday still decides
+      // otherwise (a day switched off by hand that a new holiday line now covers)
       var d = el.getAttribute('data-v') || '', on = a === 'hol-keep', mine = on ? h.off : h.on, other = on ? h.on : h.off;
       if (!CUT.isDay(d)) return;
-      if (mine.indexOf(d) >= 0) mine.splice(mine.indexOf(d), 1); else if (other.indexOf(d) < 0) other.push(d);
-      other.sort();
+      if (mine.indexOf(d) >= 0) mine.splice(mine.indexOf(d), 1);
+      if (holUsualOn(s, holCand()[id], d) !== on && other.indexOf(d) < 0) { other.push(d); other.sort(); }
     } else return;
     if (!h.orders.length && !h.off.length && !h.on.length) delete S.holDraft[id];
     S.holMsg = ''; draw();

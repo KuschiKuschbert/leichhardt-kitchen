@@ -51,6 +51,15 @@ const clean = x => JSON.stringify(x);
   ok(cs('2026-12-18') === 'for Wed 23 Dec' && cs('2026-12-20') === 'for Mon 21 Dec' && cs('2026-12-22') === 'hol for Thu 24 Dec' && cs('2026-12-25') === '' && cs('2026-12-27') === '' &&
     cs('2027-01-01') === '' && cs('2027-01-03') === '' && cs('2026-12-31') === 'hol for Wed 6 Jan' && cs('2027-01-08') === 'for Wed 13 Jan',
     'a long lead: the usual orders delivering inside the holiday go off, the ones before and after stay');
+  // two holidays for one supplier (Christmas and Australia Day): the weeks between stay usual
+  const two = CUT.cleanHols({ sg: { orders: ORD.concat([{ cut: '2027-01-25', at: 840, del: '2027-01-26' }]) } });
+  ok(clean(CUT.holSpans(two.sg)) === '[["2026-12-22","2026-12-31"],["2027-01-26","2027-01-26"]]' && CUT.onDay(list, '2027-01-03', two).length === 1 && CUT.onDay(list, '2027-01-13', two).length === 1 && !CUT.onDay(list, '2026-12-27', two).length,
+    'two holidays more than ' + CUT.HOL_GAP + ' days apart are two: Sun 3 and Wed 13 Jan stay usual, Sun 27 Dec is still off');
+  ok(CUT.cleanHols({ sg: { orders: ORD.concat([{ cut: '2027-01-25', at: 840, del: '2027-01-26' }]) } }, '2027-01-02').sg.orders.length === 1, 'from a date: the finished Christmas holiday goes, Australia Day stays');
+  // more than 20 lines: the earliest 20 by date are kept, never the last typed
+  const many = []; for (let i = 0; i < 22; i++) many.push({ cut: CUT.shift('2026-12-01', 21 - i), at: 840, del: CUT.shift('2026-12-02', 21 - i) });
+  const kept20 = CUT.cleanHols({ sg: { orders: many } }).sg.orders;
+  ok(kept20.length === 20 && kept20[0].cut === '2026-12-01' && kept20[19].cut === '2026-12-20', 'more than 20 lines: the 20 earliest by date are kept');
   // damaged or odd records never reach the screen or a push
   ok(clean(CUT.cleanHols(null)) === '{}' && clean(CUT.cleanHols([1])) === '{}' && clean(CUT.cleanHols('x')) === '{}', 'no holiday orders when the record is not a map');
   const dmg = CUT.cleanHols({ 'Bad Key': { orders: ORD }, sg: { orders: [
@@ -80,13 +89,21 @@ const clean = x => JSON.stringify(x);
     await p.click('[data-p="hol-add"][data-s="sg"]'); await L.settle(p, 250);
     await p.fill('[data-k="hol-c"][data-s="sg"][data-n="' + n + '"]', c); await L.settle(p, 200);
   }
-  ok(await txt(p, '[data-hs="sg"] .hol-say') === 'Holiday orders Mon 21, Wed 23, Mon 28 and Wed 30 Dec. Usual order off: Sun 27 Dec. Back to normal from Sun 3 Jan.', 'the sentence names the holiday orders, the usual one off and when it is back to normal (' + await txt(p, '[data-hs="sg"] .hol-say') + ')');
+  ok(await txt(p, '[data-hs="sg"] .hol-say') === 'Holiday orders Mon 21, Wed 23, Mon 28 and Wed 30 Dec, back to normal from Sun 3 Jan. Usual order off: Sun 27 Dec.', 'the sentence names the holiday orders, the usual one off and when it is back to normal (' + await txt(p, '[data-hs="sg"] .hol-say') + ')');
   ok(/Usual order Sun 20 Dec, for Mon 21 Dec\s*Stays/.test(await txt(p, '[data-hs="sg"] .hol-us')) && /Usual order Sun 27 Dec, for Mon 28 Dec\s*Off/.test(await txt(p, '[data-hs="sg"] .hol-us')), 'the usual orders around the holiday: Sun 20 stays, Sun 27 is off');
   // two orders for one delivery: refused, nothing written
   await p.click('[data-p="hol-add"][data-s="sg"]'); await L.settle(p, 250);
   await p.fill('[data-k="hol-c"][data-s="sg"][data-n="4"]', '2026-12-21'); await L.settle(p, 200);
   await p.click('[data-p="hol-save"]'); await L.settle(p, 300);
   ok(/Not saved\. Simon George: two orders for Tue 22 Dec\. Keep one\./.test(await txt(p, '.hol-msg')) && !(await dump(p))[CFG].cutHols, 'two orders for one delivery: Save refuses, says which, writes nothing');
+  await p.click('[data-p="hol-rm"][data-s="sg"][data-n="4"]'); await L.settle(p, 250);
+  // two times on one order day: one order and one tick a day, so Save refuses it
+  await p.click('[data-p="hol-add"][data-s="sg"]'); await L.settle(p, 250);
+  await p.fill('[data-k="hol-c"][data-s="sg"][data-n="4"]', '2026-12-21'); await L.settle(p, 200);
+  await p.fill('[data-k="hol-d"][data-s="sg"][data-n="4"]', '2026-12-26'); await L.settle(p, 200);
+  await p.fill('[data-k="hol-a"][data-s="sg"][data-n="4"]', '10:00'); await L.settle(p, 200);
+  await p.click('[data-p="hol-save"]'); await L.settle(p, 300);
+  ok(/Not saved\. Simon George: two times on Mon 21 Dec, 14:00 and 10:00\. One order a day: use one time\./.test(await txt(p, '.hol-msg')) && !(await dump(p))[CFG].cutHols, 'two times on one order day: Save refuses and says which');
   await p.click('[data-p="hol-rm"][data-s="sg"][data-n="4"]'); await L.settle(p, 250);
   await p.click('[data-p="hol-keep"][data-s="sg"][data-v="2026-12-27"]'); await L.settle(p, 250);
   ok(!/Usual order off/.test(await txt(p, '[data-hs="sg"] .hol-say')), 'Keep it: Sun 27 Dec stays');
@@ -168,6 +185,16 @@ const clean = x => JSON.stringify(x);
   await p.click('[data-p="hol-save"]'); await L.settle(p, 300);
   ok(/Not saved\. PFD: the delivery on Mon 21 Dec has passed\. Remove that line\./.test(await txt(p, '.hol-msg')), 'a new line for a day gone by: Save refuses and says which');
   ok(!p.errors.length, 'admin 26 Dec: no page errors ' + p.errors.join(' | '));
+  await p.context().close();
+
+  // ---------- a weekly line (order by Tue for the next Tue) inside the holiday is listed, so it can be kept ----------
+  const WK = { id: 'wk', name: 'Weekly Co', days: [{ d: 2, pre: 7, at: 600 }], dd: [2], at: 600, pre: 7, lead: 240 };
+  p = await L.open(b, '#/admin', { admin: true, who: '', extra: cfg([WK], { wk: { orders: [{ cut: '2026-12-21', at: 600, del: '2026-12-21' }, { cut: '2026-12-28', at: 600, del: '2026-12-29' }], off: [], on: [] } }), clock: at('2026-12-03T12:30:00'), wait: 2000 });
+  await L.adminTab(p, 'cutoffs');
+  await L.waitFor(p, () => !!document.querySelector('[data-hs="wk"] .hol-say'), null, 10000);
+  ok(/Usual order Tue 15 Dec, for Tue 22 Dec\s*Off/.test(await txt(p, '[data-hs="wk"] .hol-us')) && /Usual order off: Tue 15 Dec/.test(await txt(p, '[data-hs="wk"] .hol-say')), 'a weekly line closing a week before its delivery: off inside the holiday, and listed so it can be kept');
+  await p.click('[data-p="hol-keep"][data-s="wk"][data-v="2026-12-15"]'); await L.settle(p, 250);
+  ok(/Usual order Tue 15 Dec, for Tue 22 Dec\s*Stays/.test(await txt(p, '[data-hs="wk"] .hol-us')), 'Keep it: one tap and it stays');
   await p.context().close();
 
   // ---------- Sun 3 Jan: back to normal by itself ----------

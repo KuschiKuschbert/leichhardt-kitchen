@@ -118,17 +118,18 @@
   /* Holiday orders (3 Dec 2026, docs/holiday-orders-options/brief.md). config/main cutHols, kept apart from cutoffs so an
      older copy's cut-off save never drops it: { <supplier id>: { orders: [{ cut, at, del }], off: [day], on: [day] } }.
      orders: an order by a date (cut, YYYY-MM-DD) and time (at, minutes) for a delivery date (del), the same day up to 14
-     days after. While a supplier has holiday orders, its usual orders whose delivery falls between the first and last
-     holiday delivery are off. off and on name a usual order by its order-by date: off switches one outside that span off,
-     on keeps one inside it. After the last holiday delivery the usual orders come back by themselves. */
-  var HOL_MAX = 20, HOL_DAYS = 40, YMD = /^\d{4}-\d{2}-\d{2}$/;
+     days after. A supplier's holiday orders make one holiday while their deliveries are at most HOL_GAP days apart
+     (Christmas and Australia Day are two). Inside a holiday, from its first to its last delivery, the usual orders are
+     off. off and on name a usual order by its order-by date: off switches one outside a holiday off, on keeps one inside
+     it. After a holiday's last delivery the usual orders come back by themselves. */
+  var HOL_MAX = 20, HOL_DAYS = 40, HOL_GAP = 14, YMD = /^\d{4}-\d{2}-\d{2}$/;
   function dowOf(day) { var p = String(day).split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay(); }
   function daysTo(a, b) { var x = String(a).split('-'), y = String(b).split('-'); return Math.round((Date.UTC(+y[0], +y[1] - 1, +y[2]) - Date.UTC(+x[0], +x[1] - 1, +x[2])) / 86400000); }
   function isDay(d) { return typeof d === 'string' && YMD.test(d) && shift(d, 0) === d; }
-  // checked by type before use, like clean(). from (YYYY-MM-DD, optional): a supplier whose last holiday delivery is
-  // before it drops its orders, and off and on before it go, so a save tidies a finished holiday away. A holiday still
-  // running keeps all its orders: its first delivery is where the usual orders start to be off (holSpan()), so dropping
-  // the ones already delivered would switch a closed day back on. Orders are sorted by date, one per delivery.
+  // checked by type before use, like clean(). from (YYYY-MM-DD, optional): a holiday whose last delivery is before it
+  // drops its orders, and off and on before it go, so a save tidies a finished holiday away. A holiday still running
+  // keeps all its orders: its first delivery is where the usual orders start to be off (holSpans()), so dropping the
+  // ones already delivered would switch a closed day back on. Orders are sorted by date, one per delivery, at most 20.
   function cleanHols(x, from) {
     var out = {};
     if (!x || typeof x !== 'object' || Array.isArray(x)) return out;
@@ -139,23 +140,35 @@
         var n = daysTo(o.cut, o.del);
         if (n < 0 || n > MAX_PRE || seen[o.del]) return false;
         seen[o.del] = 1; return true;
-      }).slice(0, HOL_MAX).map(function (o) { return { cut: o.cut, at: o.at, del: o.del }; }).sort(function (a, b) { return a.cut < b.cut ? -1 : a.cut > b.cut ? 1 : a.del < b.del ? -1 : 1; });
-      if (from && !orders.some(function (o) { return o.del >= from; })) orders = [];
+      }).map(function (o) { return { cut: o.cut, at: o.at, del: o.del }; }).sort(function (a, b) { return a.cut < b.cut ? -1 : a.cut > b.cut ? 1 : a.del < b.del ? -1 : 1; }).slice(0, HOL_MAX);
+      if (from) orders = groups(orders).filter(function (g) { return g.span[1] >= from; }).reduce(function (a, g) { return a.concat(g.orders); }, []).sort(function (a, b) { return a.cut < b.cut ? -1 : a.cut > b.cut ? 1 : a.del < b.del ? -1 : 1; });
       function days(a) { return (Array.isArray(a) ? a : []).filter(function (d, i, all) { return isDay(d) && all.indexOf(d) === i && !(from && d < from); }).slice(0, HOL_DAYS).sort(); }
       var off = days(h.off), on = days(h.on);
       if (orders.length || off.length) out[k] = { orders: orders, off: off, on: on };
     });
     return out;
   }
-  // the first and last holiday delivery of a supplier's holiday orders, or null
-  function holSpan(h) { if (!h || !h.orders || !h.orders.length) return null; var ds = h.orders.map(function (o) { return o.del; }).sort(); return [ds[0], ds[ds.length - 1]]; }
+  // a supplier's holiday orders as holidays: [{ orders, span: [first delivery, last delivery] }], by date. A gap of more
+  // than HOL_GAP days between two deliveries starts a new holiday, so the weeks between two holidays stay usual.
+  function groups(orders) {
+    var out = [];
+    orders.slice().sort(function (a, b) { return a.del < b.del ? -1 : a.del > b.del ? 1 : 0; }).forEach(function (o) {
+      var g = out[out.length - 1];
+      if (g && daysTo(g.span[1], o.del) <= HOL_GAP) { g.orders.push(o); g.span[1] = o.del; } else out.push({ orders: [o], span: [o.del, o.del] });
+    });
+    return out;
+  }
+  function holGroups(h) { return h && h.orders ? groups(h.orders) : []; }
+  function holSpans(h) { return holGroups(h).map(function (g) { return g.span; }); }
+  // the first and last holiday delivery of all a supplier's holiday orders, or null
+  function holSpan(h) { var sp = holSpans(h); return sp.length ? [sp[0][0], sp[sp.length - 1][1]] : null; }
   // is a usual line of a supplier off on its order-by date (day), for a holiday?
   function holOff(h, day, l) {
     if (!h) return false;
     if (h.on.indexOf(day) >= 0) return false;
     if (h.off.indexOf(day) >= 0) return true;
-    var sp = holSpan(h), del = shift(day, l.pre);
-    return !!sp && del >= sp[0] && del <= sp[1];
+    var del = shift(day, l.pre);
+    return holSpans(h).some(function (sp) { return del >= sp[0] && del <= sp[1]; });
   }
   /* The cut-offs on a date (YYYY-MM-DD), with holiday orders: the same shape as on(), plus hol (true when a holiday order
      closes then). Without holiday orders it is on() for that weekday. */
@@ -191,7 +204,7 @@
   var C = { v: V, clean: clean, lines: lines, cutDow: cutDow, cutDays: cutDays, on: on, forText: forText, pushAt: pushAt, startAt: startAt, headsAt: headsAt,
     next: next, clash: clash, shift: shift, dateText: dateText, datesText: datesText, LEADS: LEADS, DAY: DAY, DY: DY, MAX: MAX, MAX_PRE: MAX_PRE, NOW: NOW,
     HEADS: HEADS, HEADS_FOR: HEADS_FOR, HEADS_PRE: HEADS_PRE,
-    hol: 1, cleanHols: cleanHols, holSpan: holSpan, holOff: holOff, onDay: onDay, offDay: offDay, dowOf: dowOf, daysTo: daysTo, isDay: isDay };
+    hol: 1, HOL_MAX: HOL_MAX, HOL_GAP: HOL_GAP, cleanHols: cleanHols, holGroups: holGroups, holSpans: holSpans, holSpan: holSpan, holOff: holOff, onDay: onDay, offDay: offDay, dowOf: dowOf, daysTo: daysTo, isDay: isDay };
   if (typeof module === 'object' && module.exports) { module.exports = C; return; }
   window.LK_CUT = C;
 })();
