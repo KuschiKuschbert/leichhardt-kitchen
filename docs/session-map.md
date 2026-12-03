@@ -9,6 +9,11 @@ Dated entries come first. At the start of a month, move the month before last in
 After the service council the owner agreed to every recommendation (R, `docs/supplier-requests-options/brief.md`). Opening a supplier reads today's staff requests once; a matched row says what was asked, who and when, with a 44 px Use for one request in the order unit (hidden once the item has a newer order); requests that match nothing are named below the list; a failed read is one line with Try again; after Record one line says what was ordered against what was asked. The Staff requests chip and strip go. Nothing ticks Orders.
 
 Files: `js/suppliers.js` (`requestsFailHTML()`, `unmatchedHTML()`, `askedHTML()`, `askedUse()`, `askUse()`, `recordedAskedHTML()`, read on open), `css/app.css` (`.su-asked-line`, `.su-ask-use`, `.su-unmatched`, `.su-asked-after`, a filled To order box), `scripts/tutorials/storyboards/supplier-order.mjs`, `README.md`, `docs/supplier-workspace.md`, `docs/firestore-usage.md`, `docs/session-map.md`. Tests: `tests/supplier-request-rows.test.js` (new, 29 checks; fails on the old code), `tests/supplier-rows.test.js`, `tests/supplier-workspace.test.js`.
+## Staff requests on the supplier order, council study, 3 December 2026
+
+The owner asked to automate hand work; the smart book audit's C7 (Record never ticks matched staff requests) and C8 (the asked amount is never on the row) went to a full service council. Round 1: Build smaller, 5 of 5 (the amount on the row with Use; no bulk tick). Round 2: a frame, designs A, B and C as previews and seven scorers: B first for 6 of 7, C's ticks rejected by all. The lead's synthesis R (read on open, unmatched named, no count after Record, no ticks) is drawn for the head chef, who decides ([brief](supplier-requests-options/brief.md)). Nothing in the app changed.
+
+Files: `docs/supplier-requests-options/` (brief, round 1 packet and reviews, round 2 reviews, shots, previews and `preview/designs.cjs`), `docs/chef-first.md` (one row), `CLAUDE.md` (Suppliers row), `docs/session-map.md`.
 
 ## Admin rooms rebuilt, 3 December 2026
 
