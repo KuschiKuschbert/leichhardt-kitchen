@@ -51,7 +51,7 @@ export default {
   steps: [
     {
       title: 'Open the panel',
-      say: ['Head chefs and sous chefs have their own panel.', 'Tap the chef hat, then Sous chef panel.', 'It has five rooms: Today, Reports, Team, Kitchen and Prep.'],
+      say: ['Head chefs and sous chefs have their own panel.', 'Tap the chef hat, then Sous chef panel.', 'It has five rooms: Home, Reports, Team, Kitchen and Prep.'],
       do: [
         { s: 1, d: 0.2, tap: '.wtop-who', run: settled },
         { s: 1, d: 1.9, tap: '.wm a[href="#/chef"]', run: settled },
@@ -59,8 +59,8 @@ export default {
       ]
     },
     {
-      title: 'Dashboard',
-      say: ['Today opens on the Dashboard.', "At a glance: the prep done, the orders, and today's team. Tap one to open it.", 'Chef to-do and Shift pings sit next to it.'],
+      title: 'Today at a glance',
+      say: ['Home opens on Today at a glance.', "At a glance: the prep done, the orders, and today's team. Tap one to open it.", 'Chef to-do and Shift pings sit next to it.'],
       do: [
         { s: 0, d: 0.3, underline: '#rtitle' },
         { s: 1, d: 0.3, circle: '.c-tiles', opts: { pad: 6 } },
@@ -103,7 +103,7 @@ export default {
     },
     {
       title: 'Team',
-      say: ['Team is for the people.', "Today's team sets who is on, their section and their break.", 'Manage staff adds or removes a person.', 'Meeting minutes shows who has signed the latest minutes.'],
+      say: ['Team is for the people.', "Today's team sets who is on, their section and their break.", 'Staff and roles adds or removes a person.', 'Meeting minutes shows who has signed the latest minutes.'],
       do: [
         { s: 0, d: 0.3, tap: '[data-p="c-group"][data-g="team"]', run: settled },
         { s: 1, d: 0.3, circle: '.tm-tlrow[data-id="ann"]' },
@@ -126,8 +126,8 @@ export default {
       ]
     },
     {
-      title: 'Section standards',
-      say: ['Prep holds the section standards.', 'Pick a section to see what it should have ready before service.', 'Only the head chef changes them.'],
+      title: 'Prep minimums',
+      say: ['Prep holds the prep minimums.', 'Pick a section to see what it should have ready before service.', 'Only the head chef changes them.'],
       do: [
         { s: 0, d: 0.3, tap: '[data-p="c-group"][data-g="prep"]', run: settled },
         { s: 1, d: 0.3, tap: '#ps-section-picker', run: settled },
