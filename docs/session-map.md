@@ -4,6 +4,12 @@ Dated entries come first. At the start of a month, move the month before last in
 
 
 
+## Staff requests on the supplier rows, 3 December 2026
+
+After the service council the owner agreed to every recommendation (R, `docs/supplier-requests-options/brief.md`). Opening a supplier reads today's staff requests once; a matched row says what was asked, who and when, with a 44 px Use for one request in the order unit (hidden once the item has a newer order); requests that match nothing are named below the list; a failed read is one line with Try again; after Record one line says what was ordered against what was asked. The Staff requests chip and strip go. Nothing ticks Orders.
+
+Files: `js/suppliers.js` (`requestsFailHTML()`, `unmatchedHTML()`, `askedHTML()`, `askedUse()`, `askUse()`, `recordedAskedHTML()`, read on open), `css/app.css` (`.su-asked-line`, `.su-ask-use`, `.su-unmatched`, `.su-asked-after`, a filled To order box), `scripts/tutorials/storyboards/supplier-order.mjs`, `README.md`, `docs/supplier-workspace.md`, `docs/firestore-usage.md`, `docs/session-map.md`. Tests: `tests/supplier-request-rows.test.js` (new, 29 checks; fails on the old code), `tests/supplier-rows.test.js`, `tests/supplier-workspace.test.js`.
+
 ## Drinks run takes the plan too, 3 December 2026
 
 The drinks run counted only the people who had opened the book today. Now it also has anyone on today's saved plan for a shift that is on now, starts within the hour or has no hours, without a tick (the smart book audit's S20). It only adds people ([note](drinks-notebook.md#on-the-run-from-the-plan-3-december-2026)).

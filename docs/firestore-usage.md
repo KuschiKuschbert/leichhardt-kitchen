@@ -20,6 +20,10 @@ An enabled reminder checks `suppliersales/weekly` once when its chosen Queenslan
 
 No new read. The import uses the sales document and catalogue Supplier order already read, reads the chosen workbook in the browser, and saves the links in one write of `suppliersales/weekly` (the same transaction as saving one link: one get, one set). A clash with another writer is refused and asks for a reload. Nothing is kept on the phone. [Import portion map](supplier-sales.md#import-portion-map)
 
+## Staff requests on the supplier rows, 3 December 2026
+
+Opening Supplier order reads today's unfilled staff order lines once: one query, about one read per open request (minimum 1). Before it ran only on the Staff requests chip. The answer is kept for the day in the page and shared by every supplier, so switching suppliers, Use and Record read nothing more. Refresh reads it again with the catalogue. A cache-only answer is a failed read, never an empty list. No writes. [Brief](supplier-requests-options/brief.md).
+
 ## Supplier sales suggestions, 22 November 2026
 
 [Sales suggestions](supplier-sales.md#private-data-and-read-budget) use one direct server read of `suppliersales/weekly` when requested in the authorised Supplier order workspace. The same document holds the latest normalised report and its links. Publishing or editing reads the current revision in a transaction and writes one document when the content changed. An identical retry writes nothing. Review and calculations reuse memory, with zero startup reads, listeners, polling or per-item queries. The existing private backup and PIN copy include the one record. These are expected source costs. Confirm them in the final read-budget check before release.

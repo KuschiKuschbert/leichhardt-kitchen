@@ -14,8 +14,8 @@
     var collapsed = false; try { collapsed = localStorage.getItem('lk.sup.sidebar') === 'hide'; } catch (e) {}
     // readFail: what a failed catalogue read says (readText()); err stays for saves and checks
     return { root: null, route: {}, routeKey: '', focusUpload: false, openItems: Object.create(null), suppliers: null, unread: [], sid: '', mode: 'order', busy: false, readFail: '', err: '', msg: '', validation: null,
-      sidebar: !collapsed, q: '', group: '', filter: '', infoOpen: null, requestsWant: false, page: 0, drafts: Object.create(null), history: Object.create(null),
-      audit: Object.create(null), historyOpen: false, historyReturnY: null, historyId: '', historyQ: '', smart: false, requests: null,
+      sidebar: !collapsed, q: '', group: '', filter: '', infoOpen: null, page: 0, drafts: Object.create(null), history: Object.create(null),
+      audit: Object.create(null), historyOpen: false, historyReturnY: null, historyId: '', historyQ: '', smart: false, requests: null, askedAfter: null,
       requestsBusy: false, requestsError: '', requestsDay: '', cutQ: '', ed: null, supplierEd: null, review: null, additional: '',
       archive: '', reuse: '', importing: null, importPlan: null, importReuses: [], importMap: Object.create(null), importQ: '',
       includeArchived: false, auditOpen: false, armedLeave: '', saving: false, sales: blankSales(), portion: null, portionWanted: false };
@@ -279,7 +279,7 @@
       if (M.route.cutoffId) { var linked = list.filter(function (s) { return s.cutoffId === M.route.cutoffId; }); if (linked.length === 1) M.sid = linked[0].id; }
       if (!supplier()) M.sid = M.suppliers.length ? M.suppliers[0].id : '';
       // the card reads no supplier's history: none of them is this cut-off's
-      draw(); if (M.sid && !cutCard()) loadHistory(M.historyOpen, false); if (M.smart) loadRequests(); loadSales(force && !auto);
+      draw(); if (M.sid && !cutCard()) { loadHistory(M.historyOpen, false); loadRequests(); } else if (M.smart) loadRequests(); loadSales(force && !auto);
     }, function (e) {
       // a failed read (20 Nov 2026): its own line with Try again, never the save box, and one try by itself later
       if (g === generation && key === ctx()) { M.busy = false; M.readFail = readText(e, 'the supplier catalogue'); againArm('cat', function () { if (M.readFail) load(true, true); }, e); draw(); }
@@ -313,10 +313,8 @@
     var g = generation; M.requestsBusy = true; M.requestsError = ''; draw();
     Promise.resolve().then(function () { return B().requests(); }).then(function (r) {
       if (g !== generation) return; M.requests = Array.isArray(r) ? r : r && r.lines || []; M.requestsDay = day(); M.requestsBusy = false;
-      // asked for from the chip: show what staff asked for at once, or say there is nothing for this supplier
-      if (M.requestsWant) { M.requestsWant = false; if (matchInfo().matches.length) { M.filter = 'asked'; M.page = 0; } else M.msg = 'No staff requests on today\'s Order list match this supplier\'s items. Others stay on the Order list.'; }
       draw();
-    }, function (e) { if (g === generation) { M.requestsBusy = false; M.requestsWant = false; M.requestsError = readText(e, 'today\'s staff requests'); draw(); } });
+    }, function (e) { if (g === generation) { M.requestsBusy = false; M.requestsError = readText(e, 'today\'s staff requests'); draw(); } });
   }
   function loadAudit() {
     var sid = M.sid, a = M.audit[sid]; if (a && (a.busy || a.rows)) return;
@@ -355,7 +353,7 @@
     // neutral): a neutral note that says what still works. A failed catalogue read is its own line with Try again;
     // the red box below is for a save or a check that failed.
     var off = navigator.onLine === false ? '<p class="su-offline" role="status">No signal. Reading and saving supplier orders wait for the connection. Drafts on this page are kept while it stays open.</p>' : '';
-    return off + (M.readFail ? readLine(M.readFail, 'data-su="retry"') : '') + (M.err ? '<div id="su-order-error" class="su-error" role="alert" tabindex="-1">' + esc(M.err) + (M.validation || pending ? '' : '<div class="btn-row">' + (M.err === LINKED_ERR ? button('additional', 'Additional order') : button('retry', 'Try again')) + '</div>') + '</div>' : '') + pending + (msg ? '<p class="su-status' + (note ? ' su-leave-note' : '') + '"' + (note ? ' id="su-leave-note"' : '') + ' role="status">' + esc(msg) + '</p>' : '');
+    return off + (M.readFail ? readLine(M.readFail, 'data-su="retry"') : '') + (M.err ? '<div id="su-order-error" class="su-error" role="alert" tabindex="-1">' + esc(M.err) + (M.validation || pending ? '' : '<div class="btn-row">' + (M.err === LINKED_ERR ? button('additional', 'Additional order') : button('retry', 'Try again')) + '</div>') + '</div>' : '') + pending + (msg ? '<p class="su-status' + (note ? ' su-leave-note' : '') + '"' + (note ? ' id="su-leave-note"' : '') + ' role="status">' + esc(msg) + '</p>' + (M.askedAfter && M.askedAfter.msg === msg && M.askedAfter.sid === M.sid ? M.askedAfter.html : '') : '');
   }
   function headerHTML() {
     return '<div class="su-head"><div><span class="eyebrow">Chef tools</span><h2 id="rtitle" tabindex="-1">' + (M.mode === 'manage' ? 'Suppliers &amp; pars' : 'Supplier order') + '</h2><p class="hint">' + (M.mode === 'manage' ? 'Current pars and manual items. Original PDF records and past orders stay unchanged.' : 'Choose a supplier, check its last order and build the next one.') + '</p></div><div class="btn-row">' + button('refresh', M.busy ? inkLabel('Refreshing...', 'orders') : 'Refresh', M.busy ? ' disabled' : '') + salesImportHTML() + '</div></div>' +
@@ -448,22 +446,18 @@
   function rowHTML(i) {
     var d = draft(), h = hist(), found = h.rows && h.byItem[i.id], l = found && found.line, source = i.source || {}, match = matchInfo().matches.filter(function (m) { return m.itemId === i.id; })[0], top = topUp(i, d);
     var stockUnit = entryUnit('stock', i, d), qtyInput = '<input class="search" data-sf="qty" data-i="' + esc(i.id) + '" aria-label="To order: ' + esc(i.name) + '" placeholder="' + esc(l ? quantityText(l) : 'e.g. 2') + '" value="' + esc(d.qty[i.id] || '') + '" maxlength="40"' + validationAttrs('qty', i.id) + '>';
-    return '<div class="su-row" data-item="' + esc(i.id) + '"><details class="su-item"' + (M.openItems[i.id] ? ' open' : '') + '><summary><b>' + esc(i.name) + '</b><span class="hint">Pack: ' + esc(i.pack || 'Not set') + ' · Details</span>' + (match ? '<span class="su-request">Staff asked for this</span>' : '') + '</summary><div class="su-item-more"><dl><dt>Source</dt><dd>' + (i.manual ? 'Added manually' : esc(source.file) + ' · page ' + esc(source.page)) + '</dd><dt>Original PDF par</dt><dd>' + esc(i.manual ? 'Not applicable' : source.par === '' ? 'Not set' : source.par) + '</dd><dt>Par unit</dt><dd>' + esc(i.parUnit || 'Unconfirmed') + '</dd><dt>Order unit</dt><dd>' + esc(i.orderUnit || 'Unconfirmed') + '</dd></dl>' +
+    return '<div class="su-row" data-item="' + esc(i.id) + '"><details class="su-item"' + (M.openItems[i.id] ? ' open' : '') + '><summary><b>' + esc(i.name) + '</b><span class="hint">Pack: ' + esc(i.pack || 'Not set') + ' · Details</span></summary><div class="su-item-more"><dl><dt>Source</dt><dd>' + (i.manual ? 'Added manually' : esc(source.file) + ' · page ' + esc(source.page)) + '</dd><dt>Original PDF par</dt><dd>' + esc(i.manual ? 'Not applicable' : source.par === '' ? 'Not set' : source.par) + '</dd><dt>Par unit</dt><dd>' + esc(i.parUnit || 'Unconfirmed') + '</dd><dt>Order unit</dt><dd>' + esc(i.orderUnit || 'Unconfirmed') + '</dd></dl>' +
       '<p class="hint">Only compatible confirmed units or a verified pack conversion can produce a top-up.</p>' + (match ? '<p class="hint">Matched by the exact item name or an explicit alias. Check the staff order list before deciding the quantity.</p>' : '') + '</div></details>' +
       '<div class="su-par"><span class="su-mobile-label">Par</span><b>' + esc(currentPar(i)) + '</b><small>' + esc(i.parUnit || 'To confirm') + '</small></div>' + lastOrderHTML(found, h) +
       '<label class="su-qty"><span class="su-mobile-label">To order</span>' + stepper(i, d, qtyInput) + '<small class="hint">' + esc(orderUnitHint(i, d)) + '</small>' + entryError('qty', i) + '</label>' +
-      '<div class="su-count"><label class="su-onhand"><span>On hand' + (stockUnit ? ' (' + esc(stockUnit) + ')' : String(d.stock[i.id] || '').trim() ? ' (unit not set)' : '') + '</span><input class="search" data-sf="stock" data-i="' + esc(i.id) + '" aria-label="Stock count: ' + esc(i.name) + '" placeholder="e.g. 4" value="' + esc(d.stock[i.id] || '') + '" maxlength="40"' + validationAttrs('stock', i.id) + '></label>' +
+      '<div class="su-count">' + askedHTML(i, match, d, found) + '<label class="su-onhand"><span>On hand' + (stockUnit ? ' (' + esc(stockUnit) + ')' : String(d.stock[i.id] || '').trim() ? ' (unit not set)' : '') + '</span><input class="search" data-sf="stock" data-i="' + esc(i.id) + '" aria-label="Stock count: ' + esc(i.name) + '" placeholder="e.g. 4" value="' + esc(d.stock[i.id] || '') + '" maxlength="40"' + validationAttrs('stock', i.id) + '></label>' +
       (top ? '<button type="button" class="su-use" data-su="apply" data-i="' + esc(i.id) + '" title="' + esc(top.reason) + '" aria-label="Use top-up ' + esc(quantityText(top)) + ' for ' + esc(i.name) + '">Top up ' + esc(quantityText(top)) + ' · Use</button>' : '') + entryError('stock', i) + '</div>' + salesPlanHTML(i) + '</div>';
   }
   function suggestionsHTML() {
     var d = draft(), suggestions = items().map(function (i) { var p = C.suggestQuantity(i, latest(), d.stock[i.id] || '', fieldUnit('stock', i, d)); return p ? { item: i, pick: p } : null; }).filter(function (s) { return s && !d.dismissed[s.item.id] && !String(d.qty[s.item.id] || '').trim(); });
     var body = '<p class="hint">Suggestions need Apply. Previous quantities are a reference, not a demand forecast.</p>';
-    if (M.requestsBusy) body += loading('Reading staff requests...', 'orders');
-    if (M.requestsError) body += readLine(M.requestsError, 'data-su="requests-retry"');
     if (!suggestions.length) body += '<p class="hint">' + (latest() ? 'No further suggestions. Review the quantities you need.' : 'Learning, no recommendation yet. Record an order or enter a stock count with compatible confirmed units.') + '</p>';
     body += suggestions.slice(0, 12).map(function (s) { return '<div class="su-suggestion"><div><b>' + esc(quantityText(s.pick)) + ' · ' + esc(s.item.name) + '</b><p class="hint">' + esc(s.pick.reason) + '</p></div><div class="btn-row">' + button('apply', 'Apply', ' data-i="' + esc(s.item.id) + '"') + smallButton('dismiss', 'Dismiss', ' data-i="' + esc(s.item.id) + '"') + '</div></div>'; }).join('');
-    var matched = matchInfo();
-    if (M.requests) body += '<p class="hint">' + matched.matches.length + ' catalogue items matched to outstanding staff requests. Unmatched requests stay on the staff order list. Nothing is ticked off here.</p>';
     if (hist().full) { var same = (hist().rows || []).filter(function (o) { return T.dow(o.at) === T.dow(epoch()); }); body += '<p class="hint">Loaded history includes ' + same.length + ' previous orders on this weekday. Open their dated sheets to compare quantities.</p>'; }
     return '<section class="su-disclosure"><button type="button" class="su-disclosure-button" data-su="smart" aria-expanded="' + M.smart + '">Suggestions <span class="hint">' + (M.smart ? 'Hide' : 'Show') + '</span></button>' + (M.smart ? '<div class="su-disclosure-body">' + body + '</div>' : '') + '</section>';
   }
@@ -550,20 +544,64 @@
       .concat(asked ? [['asked', 'Asked for', count(function (i) { return asked.indexOf(i.id) >= 0; })]] : [])
       .concat([['inorder', 'In this order', count(function (i) { return !!String(d.qty[i.id] || '').trim(); })]]);
     if (M.filter === 'asked' && !asked) M.filter = '';
-    // Staff requests are one query on a tap (B().requests()): the chip reads them, then becomes Asked for
-    var ask = asked ? '' : M.requestsBusy ? '<button type="button" class="chip" disabled aria-busy="true">Reading staff requests...</button>' :
-      M.requestsError ? '<button type="button" class="chip" data-su="requests-retry" title="' + esc(M.requestsError) + '">Staff requests: try again</button>' : '<button type="button" class="chip" data-su="requests">Staff requests</button>';
-    return '<div class="chips su-filters" role="group" aria-label="Show items">' + chips.map(function (c) { return '<button type="button" class="chip" data-su="filter" data-f="' + c[0] + '" aria-pressed="' + (M.filter === c[0]) + '">' + c[1] + ' <span class="su-n">' + c[2] + '</span></button>'; }).join('') + ask + '</div>';
+    // Asked for once today's staff requests are read (on opening a supplier, 3 Dec 2026); no Staff requests chip
+    return '<div class="chips su-filters" role="group" aria-label="Show items">' + chips.map(function (c) { return '<button type="button" class="chip" data-su="filter" data-f="' + c[0] + '" aria-pressed="' + (M.filter === c[0]) + '">' + c[1] + ' <span class="su-n">' + c[2] + '</span></button>'; }).join('') + '</div>';
   }
-  /* What staff asked for, in full: today's unfilled staff order lines that match this supplier's items exactly (name or
-     confirmed alias). Read on a tap only: one query (the same B().requests() the Suggestions panel uses). */
-  function requestsHTML() {
+  /* What staff asked for (staff requests council, R, owner 3 Dec 2026, docs/supplier-requests-options/brief.md): today's
+     unfilled staff order lines are read once when a supplier opens (B().requests(), one query, kept for the day in
+     M.requests and shared by every supplier) and shown on each matched item's own row (askedHTML()). A failed read is
+     one line above the rows and never looks like no requests. Requests that match nothing here are named below the
+     list. Nothing on this page ticks a request: that stays on the Order list (9 Nov 2026). */
+  function requestsFailHTML() { return M.requestsError && !M.requestsBusy ? readLine(M.requestsError, 'data-su="requests-retry"') : ''; }
+  function unmatchedHTML() {
     if (!M.requests || M.requestsBusy) return '';
-    var m = matchInfo().matches;
-    if (!m.length) return '<p class="hint su-asked-none">No staff requests on today\'s Order list match this supplier\'s items. Others stay on the <a href="#/orders">Order list</a>.</p>';
-    return '<section class="su-asked" aria-labelledby="su-asked-h"><h4 id="su-asked-h">Staff asked for</h4><ul>' + m.map(function (x) { var it = item(x.itemId); return x.requests.map(function (r) {
-      return '<li><b>' + esc(r.text || '') + '</b>' + (r.qty ? ', ' + esc(r.qty) : '') + '<span class="hint"> · ' + esc(r.addedBy || 'Staff') + (typeof r.addedAt === 'number' ? ' at ' + esc(T.clock(r.addedAt)) : '') + (it ? ' · matches ' + esc(it.name) : '') + '</span></li>';
-    }).join(''); }).join('') + '</ul><p class="hint">Nothing is ticked off here. Others stay on the <a href="#/orders">Order list</a>.</p></section>';
+    var un = matchInfo().unmatched.filter(function (r) { return String(r.text || '').trim(); });
+    if (!un.length) return '';
+    return '<p class="su-unmatched"><b>Staff requests not on this list:</b> ' + un.map(function (r) { return esc(String(r.text).trim() + (r.qty ? ' ' + String(r.qty).trim() : '')); }).join(', ') + '. They stay on the <a href="#/orders">Order list</a>.</p>';
+  }
+  function askedQty(r, i) { var q = null; try { q = r.qty ? C.parseQuantity(String(r.qty), '') : null; } catch (e) { q = null; } return q && q.unit && i.orderUnit && C.normaliseUnit(q.unit) === C.normaliseUnit(i.orderUnit) ? q : null; }
+  // Use is offered for one request in the item's order unit, with nothing typed yet, and only while the item has no
+  // order newer than the request (so a request that rolled over is not ordered twice). Two requests, another unit or
+  // no amount show the words only.
+  function askedUse(i, match, d, found) {
+    if (!match || match.requests.length !== 1 || String(d.qty[i.id] || '').trim()) return null;
+    var r = match.requests[0];
+    if (found && found.order && (typeof r.addedAt !== 'number' || found.order.at > r.addedAt)) return null;
+    return askedQty(r, i);
+  }
+  function askedHTML(i, match, d, found) {
+    if (!match) return '';
+    var rs = match.requests.slice().sort(function (x, y) { return (x.addedAt || 0) - (y.addedAt || 0); }), qs = rs.map(function (r) { return String(r.qty || '').trim(); }), given = qs.filter(Boolean);
+    var same = given.length === rs.length && given.every(function (q) { return q === given[0]; });
+    var what = !given.length ? ', no amount given' : same && rs.length > 1 ? ' <b>' + esc(given[0]) + '</b> ' + (rs.length === 2 ? 'twice' : rs.length + ' times') : ' ' + given.map(function (q) { return '<b>' + esc(q) + '</b>'; }).join(' and ');
+    var names = rs.map(function (r) { return String(r.addedBy || 'Staff'); }), one = names.every(function (n) { return n === names[0]; });
+    var at = function (r) { return typeof r.addedAt === 'number' ? T.clock(r.addedAt) : ''; };
+    var who = one ? esc(names[0]) + ' ' + rs.map(at).filter(Boolean).map(esc).join(' and ') : rs.map(function (r, k) { return esc(names[k]) + (at(r) ? ' ' + esc(at(r)) : ''); }).join(' and ');
+    var other = i.orderUnit && given.length && rs.some(function (r) { return r.qty && !askedQty(r, i); }) ? ' · ordered by the ' + esc(i.orderUnit) : '';
+    var use = askedUse(i, match, d, found);
+    return '<span class="su-asked-line">Asked' + what + ' · ' + who.trim() + other + (use ? '<button type="button" class="su-use su-ask-use" data-su="ask-use" data-i="' + esc(i.id) + '" aria-label="Use ' + esc(use.qty) + ' for ' + esc(i.name) + ', as staff asked">Use ' + esc(use.qty) + '</button>' : '') + '</span>';
+  }
+  function askUse(id) {
+    var d = draft(), i = item(id), h = hist(), found = h.rows && h.byItem[id], match = i && matchInfo().matches.filter(function (m) { return m.itemId === id; })[0], q = i && askedUse(i, match, d, found);
+    if (!q) { redrawRow(id); return; }
+    d.qty[id] = q.qty; d.units.qty[id] = q.unit; delete d.suggestions[id]; salesCancelReplacement(id); M.review = null; clearEntryError('qty', id, q.qty); M.msg = ''; redrawRow(id);
+    try { P.book().say(i.name + ': ' + q.qty + ' added, as staff asked. Tick the request on the Order list once it is ordered.'); } catch (e) {}
+  }
+  /* After Record: one line from the requests already held, with no second read and no open count (that stays on the
+     Order list): how many recorded items staff asked for, and any ordered for less than asked in the same unit. */
+  function recordedAskedHTML(s, lines) {
+    if (!M.requests || !s) return '';
+    var m; try { m = C.matchRequests(s.items, M.requests).matches; } catch (e) { return ''; }
+    var by = Object.create(null); m.forEach(function (x) { by[x.itemId] = x; });
+    var hit = (lines || []).filter(function (l) { return by[l.itemId]; });
+    if (!hit.length) return '';
+    var less = hit.map(function (l) {
+      var it = (s.items || []).filter(function (x) { return x.id === l.itemId; })[0] || { name: l.name || '' }, sum = 0, ok = l.unit && by[l.itemId].requests.every(function (r) { var q = null; try { q = r.qty ? C.parseQuantity(String(r.qty), '') : null; } catch (e) { q = null; } if (!q || !q.unit || C.normaliseUnit(q.unit) !== C.normaliseUnit(l.unit)) return false; sum += q.amount; return true; });
+      if (!ok || !(l.amount < sum)) return '';
+      var asked = by[l.itemId].requests.length === 1 ? String(by[l.itemId].requests[0].qty).trim() : String(Math.round(sum * 1000) / 1000) + ' ' + l.unit;
+      return ' ' + esc(it.name) + ': ' + esc(l.qty || l.amount + ' ' + l.unit) + ' ordered, ' + esc(asked) + ' asked.';
+    }).join('');
+    return '<p class="su-asked-after">' + (hit.length === 1 ? 'Staff asked for one of these items' : 'Staff asked for ' + hit.length + ' of these items') + '. Tick ' + (hit.length === 1 ? 'it' : 'them') + ' on the <a href="#/orders">Order list</a> once ' + (hit.length === 1 ? 'it is' : 'they are') + ' ordered.' + less + '</p>';
   }
   /* One list (design A, 4 Nov 2026), measured with 300 example items on a phone-speed CPU (Chrome at 4x slower):
      redrawing the whole sheet for a keystroke in On hand took about 700 ms; changing only that row takes about 45 ms,
@@ -1185,7 +1223,7 @@
     if (activeTask() === 'review') return reviewHTML();
     var table = list.map(function (i) { var title = i.category !== last ? '<div class="su-category" data-cat="' + esc(i.category || 'Other items') + '" tabindex="-1">' + esc(i.category || 'Other items') + '</div>' : ''; last = i.category; return title + rowHTML(i); }).join('');
     var context = '<div class="su-order-context">' + infoHTML() + button('history', 'Order history', ' aria-controls="su-order-history" aria-expanded="' + M.historyOpen + '"') + '</div>';
-    return toolbarHTML() + '<div class="su-supplier-title"><h3 class="h3">' + esc(s.name) + '</h3>' + '<span class="hint">' + items().length + ' items</span></div>' + salesPanelHTML() + context + filterChips(d) + jumpsHTML(list) + (M.filter === 'asked' ? requestsHTML() : '') + '<div class="su-table-head"><span>Item / pack</span><span>Par</span><span>Last bought</span><span>To order</span></div>' + (table || '<p class="empty">' + (M.filter ? 'No items match this filter.' : 'No items match.') + '</p>') + '<div class="su-order-actions sv-dock"><span class="hint">' + itemCount(Object.keys(d.qty).filter(function (k) { return String(d.qty[k]).trim(); }).length) + ' in this supplier draft</span>' + button('review', 'Review order', Object.keys(d.qty).some(function (k) { return String(d.qty[k]).trim(); }) ? '' : ' disabled', true) + '</div>' + (M.filter === 'asked' ? '' : requestsHTML()) + suggestionsHTML() + '<p class="hint su-help">A number uses the order unit shown; type a unit for another, e.g. 2 kg. Par blank is Not set; 0 stays 0.</p>' + historyHTML();
+    return toolbarHTML() + '<div class="su-supplier-title"><h3 class="h3">' + esc(s.name) + '</h3>' + '<span class="hint">' + items().length + ' items</span></div>' + salesPanelHTML() + context + filterChips(d) + jumpsHTML(list) + requestsFailHTML() + '<div class="su-table-head"><span>Item / pack</span><span>Par</span><span>Last bought</span><span>To order</span></div>' + (table || '<p class="empty">' + (M.filter ? 'No items match this filter.' : 'No items match.') + '</p>') + '<div class="su-order-actions sv-dock"><span class="hint">' + itemCount(Object.keys(d.qty).filter(function (k) { return String(d.qty[k]).trim(); }).length) + ' in this supplier draft</span>' + button('review', 'Review order', Object.keys(d.qty).some(function (k) { return String(d.qty[k]).trim(); }) ? '' : ' disabled', true) + '</div>' + unmatchedHTML() + suggestionsHTML() + '<p class="hint su-help">A number uses the order unit shown; type a unit for another, e.g. 2 kg. Par blank is Not set; 0 stays 0.</p>' + historyHTML();
   }
   function sourceHTML(i) { return '<details class="su-source"><summary>Original record</summary><dl><dt>Item name</dt><dd>' + esc(i.manual ? 'Added manually' : i.source.name) + '</dd><dt>PDF par</dt><dd>' + esc(i.manual ? 'Not applicable' : i.source.par === '' ? 'Not set' : i.source.par) + '</dd><dt>Source</dt><dd>' + esc(i.manual ? 'Manual item' : i.source.file + ', page ' + i.source.page) + '</dd></dl></details>'; }
   function unitField(k, label, value) { return '<label class="field"><span class="label">' + label + '</span><input class="search" data-sf="' + k + '" value="' + esc(value || '') + '" list="su-unit-list" maxlength="40" placeholder="Unconfirmed"></label>'; }
@@ -1487,7 +1525,7 @@
   }
   function pick(sid) {
     if (!leaveForm('pick:' + sid)) return;
-    M.sid = sid; M.route.cutoffId = ''; M.route.cutoffDay = ''; M.q = ''; M.group = ''; M.filter = ''; M.infoOpen = null; M.page = 0; M.review = null; M.additional = ''; M.auditOpen = false; M.err = ''; M.msg = ''; M.validation = null; M.archive = ''; resetHistoryView(); draw(); loadHistory(false, false);
+    M.sid = sid; M.route.cutoffId = ''; M.route.cutoffDay = ''; M.q = ''; M.group = ''; M.filter = ''; M.infoOpen = null; M.page = 0; M.review = null; M.additional = ''; M.auditOpen = false; M.err = ''; M.msg = ''; M.validation = null; M.archive = ''; resetHistoryView(); draw(); loadHistory(false, false); loadRequests();
   }
   function beginReview() {
     if (!canRead() || M.saving) return;
@@ -1512,7 +1550,7 @@
     store.record(r.sid, r.catalogueV, r.id, r.lines, r.occurrence ? { day: r.occurrence.day, cutoffId: r.occurrence.cutoffId } : null, r.linkV, r.additional, r.occurrence && r.occurrence.deliveryDay || '').then(function (result) {
       if (g !== generation) return;
       var h = hist(r.sid); h.rows = [result.order].concat((h.rows || []).filter(function (o) { return o.id !== result.order.id; })); indexHistory(h);
-      delete M.drafts[r.sid]; M.review = null; M.saving = false; M.additional = ''; M.reuse = ''; M.historyId = result.order.id; M.msg = result.replayed ? 'This order was already recorded. No duplicate was made.' : 'Order recorded' + (forWords(r.occurrence) ? ' ' + forWords(r.occurrence) : '') + '. Nothing was sent to the supplier.'; draw();
+      delete M.drafts[r.sid]; M.review = null; M.saving = false; M.additional = ''; M.reuse = ''; M.historyId = result.order.id; var askedAfter = result.replayed ? '' : recordedAskedHTML((M.suppliers || []).filter(function (x) { return x.id === r.sid; })[0], r.lines); M.msg = result.replayed ? 'This order was already recorded. No duplicate was made.' : 'Order recorded' + (forWords(r.occurrence) ? ' ' + forWords(r.occurrence) : '') + '. Nothing was sent to the supplier.'; M.askedAfter = askedAfter ? { msg: M.msg, sid: r.sid, html: askedAfter } : null; draw();
       // a new view: start at its top, where the message says it was recorded (5 Nov 2026, docs/action-feedback.md)
       focusTask();
     }, function (e) { if (g === generation) { M.saving = false; if (e.code === 'uncertain') r.uncertain = true; if (e.code === 'stale' || e.code === 'concurrent') r.uncertain = false; if (e.code === 'recorded') { r.recorded = true; r.uncertain = false; if (e.prior) { var h = hist(r.sid); h.rows = [e.prior].concat((h.rows || []).filter(function (o) { return o.id !== e.prior.id; })); indexHistory(h); } } M.err = errorText(e); draw(); } });
@@ -1752,7 +1790,7 @@
     if (openUpload && M.route.upload === 'portion' && !(M.portion && M.portion.isOpen())) M.portionWanted = true;
     draw(); load(false);
     if (M.suppliers && !cutCard()) {
-      if (M.sid) loadHistory(false, false);
+      if (M.sid) { loadHistory(false, false); loadRequests(); }
       loadSales(openUpload && M.route.upload === 'sales');
     }
   }
@@ -1786,8 +1824,8 @@
     if (cmd === 'manage' && canEdit() && leaveForm('manage')) { M.mode = 'manage'; M.review = null; M.q = ''; M.group = ''; M.page = 0; draw(); }
     if (cmd === 'order-mode' && leaveForm('order-mode')) orderMode();
     if (cmd === 'smart') { M.smart = !M.smart; draw(); if (M.smart) loadRequests(); }
-    if (cmd === 'requests-retry') { M.requests = null; M.requestsWant = true; loadRequests(); }
-    if (cmd === 'requests') { M.requestsWant = true; loadRequests(); }
+    if (cmd === 'requests-retry') { M.requests = null; loadRequests(); }
+    if (cmd === 'ask-use') askUse(id);
     if (cmd === 'info') { var box = el.closest('.su-info'); M.infoOpen = !(box && box.classList.contains('open')); draw(); M.root.querySelector('[data-su="info"]').focus({ preventScroll: true }); }
     if (cmd === 'jump') {
       var cat = el.getAttribute('data-cat'), head = Array.prototype.filter.call(M.root.querySelectorAll('.su-category'), function (h) { return h.getAttribute('data-cat') === cat; })[0];
@@ -1869,8 +1907,9 @@
     if (f === 'cutQ') { M.cutQ = el.value; draw(); return; }
     if (f === 'importQ') { M.importQ = el.value; draw(); return; }
     if (f === 'qty' || f === 'stock') { draft()[f][id] = el.value; var enteredItem = item(id); if (String(el.value).trim() && enteredItem) draft().units[f][id] = f === 'qty' ? enteredItem.orderUnit : enteredItem.parUnit; else delete draft().units[f][id]; if (f === 'qty') { delete draft().suggestions[id]; salesCancelReplacement(id); } M.review = null; clearEntryError(f, id, el.value); if (M.smart) draw(); else if (f === 'stock') redrawRow(id); else { var hint = el.closest('.su-qty').querySelector('.hint'); if (hint) hint.textContent = orderUnitHint(item(id), draft()); var count = M.root.querySelector('.su-order-actions > .hint'); if (count) count.textContent = itemCount(Object.keys(draft().qty).filter(function (k) { return String(draft().qty[k]).trim(); }).length) + ' in this supplier draft'; var reviewButton = M.root.querySelector('[data-su="review"]'); if (reviewButton) reviewButton.disabled = !Object.keys(draft().qty).some(function (k) { return String(draft().qty[k]).trim(); });
-      // the row's Use chip steps aside once a quantity is typed; In this order keeps its count (no redraw, the caret stays)
-      var use = Array.prototype.filter.call(M.root.querySelectorAll('.su-use'), function (b) { return b.getAttribute('data-i') === id; })[0]; if (use) use.hidden = !!String(el.value).trim();
+      // the row's Use chips (the top-up and what staff asked for) step aside once a quantity is typed; In this order
+      // keeps its count (no redraw, the caret stays)
+      Array.prototype.forEach.call(M.root.querySelectorAll('.su-use'), function (b) { if (b.getAttribute('data-i') === id) b.hidden = !!String(el.value).trim(); });
       var inOrder = M.root.querySelector('[data-su="filter"][data-f="inorder"] .su-n'); if (inOrder) inOrder.textContent = Object.keys(draft().qty).filter(function (k) { return String(draft().qty[k]).trim(); }).length; } return; }
     if (M.ed && canEdit() && Object.prototype.hasOwnProperty.call(M.ed.value, f)) { disarmLeave(); M.ed.value[f] = f === 'aliases' ? el.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean) : f === 'factor' ? (el.value.trim() === '' ? 0 : Number(el.value)) : el.value; M.ed.more = !!(M.root.querySelector('.su-more') && M.root.querySelector('.su-more').open); saveSync(); }
     if (M.supplierEd && canEdit() && f === 'supplierName') { disarmLeave(); M.supplierEd.value.name = el.value; saveSync(); }

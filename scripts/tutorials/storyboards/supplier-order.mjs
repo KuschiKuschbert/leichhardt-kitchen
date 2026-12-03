@@ -82,12 +82,11 @@ export default {
     },
     {
       title: 'Staff requests',
-      say: ['Staff requests shows what the team asked for on the order list.', 'Ann asked for panko, so write it in.', 'Nothing is ticked off here. The request stays on the order list.'],
+      say: ['What the team asked for on the order list shows on the item\'s own row.', 'Ann asked for 2 kilos of panko. Tap Use to write it in.', 'Nothing is ticked off here. The request stays on the order list.'],
       do: [
-        { s: 0, d: 0.6, tap: '[data-su="requests"]', run: settled },
-        { s: 0, d: 2.2, circle: '.su-asked', opts: { pad: 6 } },
-        { s: 1, d: 0.6, type: ['input[data-sf="qty"][data-i="panko"]', '5'] },
-        { s: 2, d: 0.4, underline: '.su-asked .hint' }
+        { s: 0, d: 2.2, circle: '.su-row[data-item="panko"] .su-asked-line', opts: { pad: 6 } },
+        { s: 1, d: 0.6, tap: '[data-su="ask-use"][data-i="panko"]', run: settled },
+        { s: 2, d: 1.6, circle: '.su-row[data-item="panko"] .su-qty', opts: { pad: 6 } }
       ]
     },
     {
