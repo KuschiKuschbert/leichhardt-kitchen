@@ -18,10 +18,18 @@ The owner said the order showed all possible drinks for the people on shift. A u
 
 Tests: `tests/drinks.test.js` and `tests/drinks-notebook.test.js` count one drink each and check a person with only a soft drink still gets it (7 failed on the old code, 0 with the change).
 
+## On the run from the plan (3 December 2026)
+
+The order counted only the people who had opened the book today, so a cook on shift who had not signed in yet got no drink, and the runner had to ask around (the smart book audit's S20). Now On today also has anyone on today's saved plan for a shift that is on now, starts within the hour, or has no hours set (`dkPlanned()`, `DK_EARLY` 60 minutes). The dinner crew stays off a morning run. Those from the plan show without a tick. The rule only adds people: with no plan, or a plan that is loading, out of date, failed or not readable for this person, the page is exactly as before. Someone rostered but off sick still shows; the runner skips them.
+
+**Quick check.** Verdict: Build. Round 1: a real gap on every run, and the plan is already on the phone. Chef first: a chef who sees a wrong name fixes Today's team, which is where the plan is set; plain words unchanged (the fold still says "Not signed in today", which stays true: everyone who opened the book is on). Where it goes: the existing list, no new control, no tick for plan rows. Taps 0, lines: one row per extra person on the plan, which is the point. Reads: today's team through `teamLoad()`, one read a day shared with Home and Today's team, so none once Home has it and 1 on a first open of the run. Fiftieth use: the list follows the plan through the day as shifts start. Not evidenced: real use on a run.
+
+Tests: `tests/drinks-plan.test.js` (14 checks; 6 fail on the old code), with `tests/drinks.test.js` and `tests/drinks-notebook.test.js` unchanged and passing.
+
 ## Preserved behaviour
 
 - Change is one tap; Save my usual is one tap after choosing or typing. Existing folds and Show them each take one opening tap. No new tap is added.
-- The order counts one drink for each person who opened the book today (10 Nov 2026: the coffee, or the soft drink when there is no coffee), the same drinks together. It is rendered once. A tick still means the person opened the book with their PIN, not that a runner has collected their drink.
+- The order counts one drink for each person on today (10 Nov 2026: the coffee, or the soft drink when there is no coffee), the same drinks together. It is rendered once. On today is everyone who opened the book today, plus (3 Dec 2026) anyone on today's saved plan for a shift that is on now, starts within the hour or has no hours. A tick still means the person opened the book with their PIN, not that a runner has collected their drink: someone from the plan shows without one.
 - A checked empty order says Nothing on the order yet. Loading and failed reads stay distinct and retain Try again.
 - One form writes only the signed-in person's existing drinks record. No new listener, read, storage, role, schema or rule is introduced.
 - Text still goes through the existing escaping helpers. The notebook uses existing colour and font tokens.
