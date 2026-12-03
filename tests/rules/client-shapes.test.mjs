@@ -773,6 +773,9 @@ row('js/prep.js holSave(): holiday orders merged into config/main (setDoc, cutHo
 row('rule: once stored, the holiday orders cannot be dropped from config/main (an older full save or a delete)', { ok: [], asks: [],
   prep: () => cfgMerge({ cutHols: { northside: { orders: [{ cut: '2026-12-21', at: 840, del: '2026-12-22' }], off: [], on: [] } } }),
   run: (db, w, r) => setDoc(D(db, 'config/main'), { cutHols: deleteField() }, { merge: true }) });
+row('rule: an older copy\'s full settings save without the stored holiday orders is refused (batch, no by)', { ok: [], asks: [],
+  prep: () => cfgMerge({ cutHols: { northside: { orders: [{ cut: '2026-12-21', at: 840, del: '2026-12-22' }], off: [], on: [] } } }),
+  run: db => { const b = writeBatch(db); b.set(D(db, 'config/main'), Object.assign({}, CFG, { updated: Date.now(), updatedBy: 'Head chef' })); b.set(D(db, 'login/roster'), ROSTER); return b.commit(); } });
 // the ping sound every phone plays (Shift pings tab, 3 Nov 2026): only the head chef's Google device with their PIN
 row('js/prep.js psRolloutSet() (admin): smart prep availability merged into config/main through W()', { ok: GOOGLE, asks: GOOGLE,
   prep: () => cfgMerge({ prepStandardsEnabled: false }),
