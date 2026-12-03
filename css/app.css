@@ -2991,6 +2991,13 @@ html.has-upd .dw-studio .dw-stage { top: 0; }
 .hol-u { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0.25rem 0.75rem; align-items: center; padding: 0.35rem 0.75rem; }
 .hol-u .btn { min-height: 44px; }
 .hol-say { margin: 0.2rem 0 0.4rem; }
+.hol-per { margin: 0.5rem 0; }
+.hol-st { margin: 0.4rem 0; }
+.hol-ph { grid-column: 1 / -1; margin: 0.2rem 0 0; color: var(--accent-ink); }
+.hol-ph:empty { display: none; }
+.hqp-st { line-height: 1.5; }
+.hqp-foot { flex-direction: column; }
+.hqp-foot > button { flex: 0 0 auto; width: 100%; }
 .cut-hol .hint { margin: 0.2rem 0 0.4rem; }
 @media (max-width: 600px) {
   .hol-l { grid-template-columns: minmax(0, 1fr) 6.5rem; }

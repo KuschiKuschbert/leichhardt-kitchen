@@ -313,7 +313,10 @@ async function open(browser, hash, o) {
     'lk.fools.off': o.fools ? '' : '1',
     // Your season (docs/staff-recap-options/brief.md): off on every test phone, so a run from 25 December to 7 May reads
     // nothing more; tests/season.test.js turns it on with o.season
-    'lk.season.off': o.season ? '' : '1'
+    'lk.season.off': o.season ? '' : '1',
+    // the holiday question on Home (docs/holiday-orders-options/brief.md): off on every test phone, so a run at 14:00 in
+    // the 21 days before a holiday is not covered by it; tests/holiday-question.test.js turns it on with o.holq
+    'lk.holq.off': o.holq ? '' : '1'
   };
   if (!(o.deviceUnclassified || o.deviceMode === 'unclassified' || o.profile === null)) ls['lk.device.v2'] = JSON.stringify(o.profile || { v: 2, mode, ownerId: mode === 'personal' ? who || '' : '' });
   if (!o.board) ['sam', 'ann', 'bo', 'fay', 'finn'].concat((config.people || []).map(p => p.id), who ? [who] : []).forEach(id => { ls['lk.board.' + id] = ymd(new Date(serverClock)); });

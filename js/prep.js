@@ -83,7 +83,7 @@
   function svForm(k) {
     if (k === 'uploads') return JSON.stringify(uploadUI && uploadUI.draft);
     if (k.startsWith('rvPage:') || k === 'rvAdmin') { var r = svObj(k); return r ? JSON.stringify([r.avoidable, r.change]) : ''; }
-    return k === 'ps' ? JSON.stringify(psModule() && psModule().draft() || null) : k === 't' ? tmSig(tmf) : k === 'n' ? JSON.stringify(S.nf || null) : k === 'm' ? mfSnap(S.mf) : k === 'g' ? gfSnap(S.gf) : k === 'c' ? JSON.stringify(S.cutDraft || null) : k === 'od' ? JSON.stringify(S.odDraft || null) : k === 'hol' ? JSON.stringify(S.holDraft || null) : k === 'v' ? JSON.stringify(S.vf && S.vf.raw || null) : JSON.stringify(S.draft || null);
+    return k === 'ps' ? JSON.stringify(psModule() && psModule().draft() || null) : k === 't' ? tmSig(tmf) : k === 'n' ? JSON.stringify(S.nf || null) : k === 'm' ? mfSnap(S.mf) : k === 'g' ? gfSnap(S.gf) : k === 'c' ? JSON.stringify(S.cutDraft || null) : k === 'od' ? JSON.stringify(S.odDraft || null) : k === 'hol' ? JSON.stringify([S.holDraft || null, S.holAsk || null]) : k === 'v' ? JSON.stringify(S.vf && S.vf.raw || null) : JSON.stringify(S.draft || null);
   }
   // the form open now (the Save bar has one form, whose draft is taken again after each save; c: the order cut-offs)
   function svObj(k) {
@@ -2463,7 +2463,7 @@
   // 'kitchen-home:secs' opens Kitchen's Overview with that row open and in view (Settings, 5 Nov 2026)
   function adminOpen(tab) {
     var part = String(tab || '').split(':'), row = part[1] || '';
-    var orderDays = part[0] === 'cutoffs' && row === 'order-days' && CUT_OK;
+    var orderDays = part[0] === 'cutoffs' && (row === 'order-days' || row === 'holiday-orders') && CUT_OK;
     if (!adminTabs() || ADMIN_OPEN.indexOf(part[0]) < 0 || row && !orderDays && (part[0] !== 'kitchen-home' || !K_ROWS[row])) return false;
     tab = part[0]; S.personId = ''; if (orderDays) S.kJump = row; else if (row) { S.kOpen = row; S.kJump = row; }
     S.atab = tab; lsSet('lk.prep.atab', tab);
@@ -9812,10 +9812,10 @@
      top. Only on the Overview, and only once the row is drawn. */
   function kRowInView() {
     var r = S.kJump; if (!r) return;
-    if (r === 'order-days' && S.atab === 'cutoffs') {
-      if (!document.getElementById('venue-order-days')) return;
+    if ((r === 'order-days' || r === 'holiday-orders') && S.atab === 'cutoffs') {
+      if (!document.getElementById('venue-' + r)) return;
       S.kJump = '';
-      setTimeout(function () { if (S.atab === 'cutoffs') adminJumpTo('venue-order-days', true); }, 0);
+      setTimeout(function () { if (S.atab === 'cutoffs') adminJumpTo('venue-' + r, true); }, 0);
       return;
     }
     if (S.atab !== 'kitchen-home') { S.kJump = ''; return; }
@@ -12800,7 +12800,7 @@ if (list.length) sg('oreg', 's');
      closing sheet takes its history entry off with Back (ovDone), so the next one waits for that Back to land first. */
   var ksWant = false, ksWait = false, nextWait = false;
   // every sheet or popup over the page: these, the function sheet, the wastage reason sheet and the other bottom sheets
-  function sheetOpen() { return !!(ksPop || npop || mlPop || gz || gv || tmPop || S.sheet || document.querySelector('.wm-wrap, .cooling-wrap, .fn-pop, .sheet-bg, dialog[open]')); }
+  function sheetOpen() { return !!(ksPop || npop || mlPop || hqPop || gz || gv || tmPop || S.sheet || document.querySelector('.wm-wrap, .cooling-wrap, .fn-pop, .sheet-bg, dialog[open]')); }
   function typing() { var ae = document.activeElement; return !!(ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && ae.type !== 'button'); }
   // a first PIN's One more thing, while it is on the screen (it shows only on the prep list)
   function dkFirstUp() { return S.drinkAsk === 'first' && S.name === 'prep' && !!(S.root && document.body.contains(S.root) && S.root.querySelector('.dr-first')); }
@@ -12815,6 +12815,7 @@ if (list.length) sg('oreg', 's');
     coolingTick();
     noteMaybePop();
     mlMaybePop();
+    hqMaybePop();
   }
 
   /* ---------- Pings on a locked kitchen screen, and missed pings (head chef, 1 Dec 2026, docs/locked-pings.md) ----------
@@ -15747,7 +15748,7 @@ if (list.length) sg('oreg', 's');
   }
   // js/app.js draws the empty slot under the top bar (and the Functions band); this fills it and keeps it right as time passes
   function cutPaint() {
-    cutWatch(); pushKeep(); homePaint(); cutOrdPaint();
+    cutWatch(); pushKeep(); homePaint(); cutOrdPaint(); hqMaybePop();
     var el = document.getElementById('cut-band');
     if (!el) return;
     var h = cutBandHTML();
@@ -16660,9 +16661,66 @@ if (list.length) sg('oreg', 's');
     Object.keys(v).forEach(function (k) {
       d[k] = { orders: v[k].orders.map(function (o) { return { cut: o.cut, at: hhmm(o.at), del: o.del }; }), off: v[k].off.slice(), on: v[k].on.slice() };
     });
-    S.holDraft = d; S.holSnap = JSON.stringify(d); S.holBase = JSON.stringify(v);
+    S.holDraft = d; S.holAsk = holAskSaved(); S.holSnap = holSig(); S.holBase = JSON.stringify([v, S.holAsk]);
   }
-  function holDirty() { return !!S.holDraft && JSON.stringify(S.holDraft) !== S.holSnap; }
+  function holSig() { return JSON.stringify([S.holDraft, S.holAsk]); }
+  function holDirty() { return !!S.holDraft && holSig() !== S.holSnap; }
+  /* Step 2 (3 Dec 2026): each supplier's state for the coming holiday period, kept with the holiday orders as
+     cutHols._ask { p: the period's first day, same: the suppliers marked Same as usual, again: the day the question on
+     Home may ask again }. The key is not a supplier id, so js/cutoffs.js, the push job and an older copy's Save holiday
+     orders (a merge of supplier keys only) leave it alone, and the rules keep cutHols once stored. Changed is not saved:
+     a supplier with holiday orders for the period has changed. Waiting for a notice is everyone else. */
+  var HOL_ID = /^[a-z0-9-]{1,40}$/;
+  function holAskOf(x) {
+    x = x && typeof x === 'object' && !Array.isArray(x) ? x : {};
+    var p = CUT.isDay(x.p) ? x.p : '';
+    return { p: p, same: p && Array.isArray(x.same) ? x.same.filter(function (k, i, a) { return typeof k === 'string' && HOL_ID.test(k) && a.indexOf(k) === i; }).slice(0, CUT.MAX).sort() : [], again: p && CUT.isDay(x.again) ? x.again : '' };
+  }
+  function holAskSaved() { return holAskOf(S.config && S.config.cutHols && S.config.cutHols._ask); }
+  /* The Queensland holiday list (js/qld-holidays.js): lazy, loaded only for the head chef's Holiday orders box and the
+     question on Home. A small file, no reads. A failed load tries again after 5 minutes. */
+  var qldLoad = null, qldFail = 0;
+  function qld() { return window.LK_QLD && window.LK_QLD.v === 1 ? window.LK_QLD : null; }
+  function qldNeed(then) {
+    if (qld()) return true;
+    if (qldLoad || now() - qldFail < 300000 || !window.LK_APP || !window.LK_APP.load) return false;
+    qldLoad = window.LK_APP.load('js/qld-holidays.js?v=1').then(function () { qldLoad = null; if (qld() && then) then(); }, function () { qldLoad = null; qldFail = now(); });
+    return false;
+  }
+  // the holiday period the box and the question are about: not over yet and starting within 6 weeks, or null
+  function holPeriod() {
+    var q = qld(), t = dayNow(); if (!q) return null;
+    return q.periods(shift(t, -14), 56).filter(function (x) { return x.last >= t; })[0] || null;
+  }
+  // a supplier's holiday orders for a period: a delivery from 2 weeks before its first day to a week after its last
+  function holWin(p) { return [shift(p.first, -14), shift(p.last, 7)]; }
+  function holIn(h, p) {
+    var w = holWin(p);
+    return !!h && (h.orders.some(function (o) { return CUT.isDay(o.del) && o.del >= w[0] && o.del <= w[1]; }) || h.off.some(function (d) { return d >= shift(w[0], -14) && d <= w[1]; }));
+  }
+  // 'chg' Changed, 'same' Same as usual or 'wait' Waiting for a notice
+  function holStatus(id, h, p, ask) { return holIn(h, p) ? 'chg' : ask && ask.p === p.id && ask.same.indexOf(id) >= 0 ? 'same' : 'wait'; }
+  function holSups() { return cutList().filter(function (s) { return CUT.lines(s).some(function (l) { return l.at >= 0; }); }); }
+  // Same as usual or Waiting on a supplier that has changed: its holiday orders for this period go (on the second tap)
+  function holDrop(h, p) {
+    var w = holWin(p), a = shift(w[0], -14);
+    h.orders = h.orders.filter(function (o) { return !(CUT.isDay(o.del) && o.del >= w[0] && o.del <= w[1]); });
+    h.off = h.off.filter(function (d) { return !(d >= a && d <= w[1]); });
+    h.on = h.on.filter(function (d) { return !(d >= a && d <= w[1]); });
+  }
+  function holStHTML(s, h, p) {
+    if (!p) return '';
+    var st = holStatus(s.id, h, p, S.holAsk);
+    return '<div class="chips hol-st" role="group" aria-label="' + esc(s.name + ', ' + p.name) + '">' + [['wait', 'Waiting for a notice'], ['same', 'Same as usual'], ['chg', 'Changed']].map(function (c) {
+      var k = 'hol-st-' + s.id + '-' + c[0];
+      return '<button type="button" class="chip' + armCls(k) + '" data-p="hol-st" data-s="' + esc(s.id) + '" data-v="' + c[0] + '" aria-pressed="' + (st === c[0]) + '">' + (armed(k) ? 'Tap again: remove its holiday orders' : c[1]) + '</button>';
+    }).join('') + '</div>';
+  }
+  // a delivery on a public holiday is marked, never refused (some suppliers deliver on one)
+  function holPhText(o) {
+    var q = qld(), x = q && CUT.isDay(o.del) ? q.on(o.del) : null;
+    return !x ? '' : x.part ? x.name.split(',')[0] + ' is a public holiday from 18:00: check this delivery.' : 'Public holiday (' + x.name + '): check this date.';
+  }
   function holHere() { return S.name === 'admin' && S.atab === 'cutoffs'; }
   function holOf(id) { return S.holDraft[id] || (S.holDraft[id] = { orders: [], off: [], on: [] }); }
   // the draft as it would be saved (typed times read, anything not whole left out, as js/cutoffs.js reads it)
@@ -16740,22 +16798,24 @@ if (list.length) sg('oreg', 's');
     return '<li class="hol-l"><div class="field"><label class="label" for="' + id + 'c">Order by</label><input id="' + id + 'c" class="search" type="date" data-k="hol-c"' + at + ' value="' + esc(o.cut) + '"></div>' +
       '<div class="field"><label class="label" for="' + id + 'a">Time</label><input id="' + id + 'a" class="search" type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="14:00" data-k="hol-a"' + at + ' value="' + esc(o.at) + '"></div>' +
       '<div class="field"><label class="label" for="' + id + 'd">For</label><input id="' + id + 'd" class="search" type="date" data-k="hol-d"' + at + ' value="' + esc(o.del) + '"></div>' +
-      '<button type="button" class="p-x lk-del" data-p="hol-rm"' + at + ' aria-label="' + esc('Remove ' + s.name + '\'s order by ' + (CUT.isDay(o.cut) ? CUT.dateText(o.cut) : 'this day')) + '">Remove</button></li>';
+      '<button type="button" class="p-x lk-del" data-p="hol-rm"' + at + ' aria-label="' + esc('Remove ' + s.name + '\'s order by ' + (CUT.isDay(o.cut) ? CUT.dateText(o.cut) : 'this day')) + '">Remove</button>' +
+      '<p class="hint hol-ph">' + esc(holPhText(o)) + '</p></li>';
   }
-  function holSupHTML(s, h, c) {
+  function holSupHTML(s, h, c, p) {
     return '<li class="hol-s" data-hs="' + esc(s.id) + '"><span class="label">' + esc(s.name) + '</span>' +
+      '<div class="hol-stw">' + holStHTML(s, h, p) + '</div>' +
       (h.orders.length ? '<ul class="hol-ls">' + h.orders.map(function (o, n) { return holLineHTML(s, o, n); }).join('') + '</ul>' : '') +
-      '<div class="hol-live">' + holLiveHTML(s, c) + '</div>' +
+      '<div class="hol-live">' + holLiveHTML(s, c, p ? holStatus(s.id, h, p, S.holAsk) : '', p) + '</div>' +
       '<div class="btn-row"><button type="button" class="btn" data-p="hol-add" data-s="' + esc(s.id) + '">Add a holiday order day</button></div></li>';
   }
   // the usual orders around the holiday and the sentence: redrawn in place as the lines are typed (holLive())
-  function holLiveHTML(s, c) {
+  function holLiveHTML(s, c, st, p) {
     var near = holNear(s, c);
     return (near.length ? '<ul class="hol-us">' + near.map(function (u) {
         return '<li class="hol-u"><span>' + esc('Usual order ' + CUT.dateText(u.day) + ', for ' + CUT.dateText(u.del)) + '</span><span class="cut-st">' + (u.off ? 'Off' : 'Stays') + '</span>' +
           '<button type="button" class="btn" data-p="' + (u.off ? 'hol-keep' : 'hol-off') + '" data-s="' + esc(s.id) + '" data-v="' + esc(u.day) + '">' + (u.off ? 'Keep it' : 'Switch off') + '</button></li>';
       }).join('') + '</ul>' : '') +
-      '<p class="hint hol-say">' + esc(holSay(s, c)) + '</p>';
+      '<p class="hint hol-say">' + esc(st === 'same' ? 'Same as usual for ' + p.name + ': the usual orders stay.' : st === 'wait' && !(c && c.orders.length) ? 'Waiting for a notice for ' + p.name + '. The usual orders stay until you add the days it gives.' : holSay(s, c)) + '</p>';
   }
   function holSaveBtn() { return svButton({ k: 'hol', p: 'hol-save', idle: 'Save holiday orders', busy: S.holBusy, off: !(S.level === 'owner' && holDirty()) }); }
   function holMsgHTML() {
@@ -16764,12 +16824,20 @@ if (list.length) sg('oreg', 's');
   }
   function holAdminHTML() {
     if (!CUT_HOL) return '';
-    if (!S.holDraft || (!holDirty() && S.holBase !== JSON.stringify(holSaved()))) holStart();
-    var c = holCand(), sups = cutList().filter(function (s) { return CUT.lines(s).some(function (l) { return l.at >= 0; }); });
+    if (!S.holDraft || (!holDirty() && S.holBase !== JSON.stringify([holSaved(), holAskSaved()]))) holStart();
+    qldNeed(holRepaint);
+    var c = holCand(), sups = holSups(), p = holPeriod();
     return '<section class="set-block a-hol"><span id="venue-holiday-orders" class="label">Holiday orders</span><span class="hint">When a supplier sends different order days for a holiday, add each day its notice gives: the order day, the time and the delivery it is for. The usual orders in between go off by themselves, and the usual days come back after the last holiday delivery. No time in the notice: the usual time is filled in, check it with the supplier.</span>' +
-      (sups.length ? '<ul class="hol-ss">' + sups.map(function (s) { return holSupHTML(s, S.holDraft[s.id] || HOL_EMPTY, c[s.id]); }).join('') + '</ul>' : '<p class="hint">Add a supplier with its cut-offs first.</p>') +
+      (p ? '<p class="hol-per"><b>' + esc(p.name) + '</b>: public holiday' + (p.days.length > 1 ? 's ' : ' ') + esc(qld().daysText(p.days)) + '. For each supplier: waiting for its notice, the same as usual, or changed.</p>' : '') +
+      (sups.length ? '<ul class="hol-ss">' + sups.map(function (s) { return holSupHTML(s, S.holDraft[s.id] || HOL_EMPTY, c[s.id], p); }).join('') + '</ul>' : '<p class="hint">Add a supplier with its cut-offs first.</p>') +
       '<div class="btn-row">' + holSaveBtn() + '<button type="button" class="btn' + armCls('hol-undo') + '" data-p="hol-undo"' + (holDirty() ? '' : ' disabled') + '>' + (armed('hol-undo') ? 'Tap again to undo' : 'Undo unsaved changes') + '</button></div>' +
       '<div class="hol-msg">' + holMsgHTML() + '</div></section>';
+  }
+  // the holiday list came in: this box only, in place, so the page keeps its place and the focus (a redraw would not)
+  function holRepaint() {
+    var a = holHere() && S.root && S.root.querySelector('.a-hol'); if (!a || a.contains(document.activeElement)) { if (a) draw(); return; }
+    var t = document.createElement('div'); t.innerHTML = holAdminHTML();
+    if (t.firstElementChild) a.replaceWith(t.firstElementChild);
   }
   /* Typing changes the words and the buttons in place, never a redraw: the cursor stays, and a box left by tapping Save
      keeps the tap (btnPatch()). A new order day moves its delivery with it, the same days later; done: the box was left */
@@ -16790,19 +16858,24 @@ if (list.length) sg('oreg', 's');
         if (dl) dl.value = o.del;
       }
     } else o.del = el.value;
+    var ph = el.closest('.hol-l') && el.closest('.hol-l').querySelector('.hol-ph');
+    if (ph && ph.textContent !== holPhText(o)) ph.textContent = holPhText(o);
     S.holMsg = '';
     holLive();
   }
   function holLive() {
     var a = S.root && S.root.querySelector('.a-hol'); if (!a) return;
     var r = svRec.hol; if (r && r.st !== 'busy' && r.form !== svForm('hol')) { svStop('hol'); if (r.st === 'fail') S.holMsg = ''; }
-    var sv = a.querySelector('[data-p="hol-save"]'), un = a.querySelector('[data-p="hol-undo"]'), ln = a.querySelector('.hol-msg'), c = holCand();
+    var sv = a.querySelector('[data-p="hol-save"]'), un = a.querySelector('[data-p="hol-undo"]'), ln = a.querySelector('.hol-msg'), c = holCand(), p = holPeriod();
     if (sv) btnPatch(sv, holSaveBtn());
     if (un) un.disabled = !holDirty();
     if (ln) ln.innerHTML = holMsgHTML();
     cutList().forEach(function (s) {
-      var li = a.querySelector('[data-hs="' + s.id + '"] .hol-live'), h = li && holLiveHTML(s, c[s.id]);
+      var d = S.holDraft[s.id] || HOL_EMPTY, st = p ? holStatus(s.id, d, p, S.holAsk) : '';
+      var li = a.querySelector('[data-hs="' + s.id + '"] .hol-live'), h = li && holLiveHTML(s, c[s.id], st, p);
       if (li && li.innerHTML !== h) li.innerHTML = h;
+      var sw = a.querySelector('[data-hs="' + s.id + '"] .hol-stw'), sh = sw && holStHTML(s, d, p);
+      if (sw && sw.innerHTML !== sh) sw.innerHTML = sh;
     });
   }
   function holClick(a, el) {
@@ -16812,13 +16885,18 @@ if (list.length) sg('oreg', 's');
     if (a === 'hol-undo') { if (holDirty() && !arm('hol-undo')) return; holStart(); S.holMsg = ''; draw(); return; }
     if (!s) return;
     var h = holOf(id);
-    if (a === 'hol-add') {
-      // the next day after the last line, at the usual time, for the usual days later: sensible, and always changed in place
-      var u = cutUsual(s) || { pre: 1, at: 840 }, last = h.orders[h.orders.length - 1];
-      var pre = Math.min.apply(null, CUT.lines(s).filter(function (l) { return l.at >= 0; }).map(function (l) { return l.pre; }).concat([u.pre]));
-      var cut = last && CUT.isDay(last.cut) ? shift(last.cut, 1) : dayNow();
-      h.orders.push({ cut: cut, at: hhmm(u.at >= 0 ? u.at : 840), del: shift(cut, pre) });
-    } else if (a === 'hol-rm') h.orders.splice(+el.getAttribute('data-n'), 1);
+    if (a === 'hol-st') {
+      var p = holPeriod(), v = el.getAttribute('data-v'), was = p && holStatus(id, h, p, S.holAsk);
+      if (!p || v === was || ['wait', 'same', 'chg'].indexOf(v) < 0) return;
+      // a supplier with holiday orders for this period: the second tap takes them off (Undo unsaved changes brings them back)
+      if (was === 'chg') { if (!arm('hol-st-' + id + '-' + v)) return; holDrop(h, p); }
+      if (S.holAsk.p !== p.id) S.holAsk = { p: p.id, same: [], again: '' };
+      var i = S.holAsk.same.indexOf(id);
+      if (v === 'same' && i < 0) { S.holAsk.same.push(id); S.holAsk.same.sort(); }
+      if (v !== 'same' && i >= 0) S.holAsk.same.splice(i, 1);
+      if (v === 'chg') holAdd(s, h, p);
+    } else if (a === 'hol-add') holAdd(s, h, holPeriod());
+    else if (a === 'hol-rm') h.orders.splice(+el.getAttribute('data-n'), 1);
     else if (a === 'hol-keep' || a === 'hol-off') {
       // one tap always does what it says: take the day off the other list, then add it here if the holiday still decides
       // otherwise (a day switched off by hand that a new holiday line now covers)
@@ -16830,6 +16908,14 @@ if (list.length) sg('oreg', 's');
     if (!h.orders.length && !h.off.length && !h.on.length) delete S.holDraft[id];
     S.holMsg = ''; draw();
   }
+  /* A new holiday order line: the day after the last line, or for the coming holiday a week before its first day (not
+     before today); at the usual time, for the usual days later. Sensible, and always changed in place. */
+  function holAdd(s, h, p) {
+    var u = cutUsual(s) || { pre: 1, at: 840 }, last = h.orders[h.orders.length - 1], t = dayNow(), wk = p ? shift(p.first, -7) : t;
+    var pre = Math.min.apply(null, CUT.lines(s).filter(function (l) { return l.at >= 0; }).map(function (l) { return l.pre; }).concat([u.pre]));
+    var cut = last && CUT.isDay(last.cut) ? shift(last.cut, 1) : wk > t ? wk : t;
+    h.orders.push({ cut: cut, at: hhmm(u.at >= 0 ? u.at : 840), del: shift(cut, pre) });
+  }
   function holSave() {
     if (!CUT_HOL || S.level !== 'owner' || !holDirty() || S.holBusy || svHeld('hol')) return;
     var bad = holBad();
@@ -16838,10 +16924,13 @@ if (list.length) sg('oreg', 's');
     // a merge keeps the map's other keys, so a supplier whose holiday orders all went is sent empty (read as none)
     if (was && typeof was === 'object' && !Array.isArray(was)) Object.keys(was).forEach(function (k) { if (/^[a-z0-9-]{1,40}$/.test(k)) send[k] = HOL_EMPTY; });
     Object.keys(v).forEach(function (k) { send[k] = v[k]; });
+    // the states, whole (a merge replaces a list): only once there is something to keep
+    var ask = holAskOf(S.holAsk);
+    if (ask.p || holAskSaved().p) send._ask = ask;
     S.holBusy = true; S.holMsg = ''; svStart('hol', '', holLive); draw();
     track(fb.fs.setDoc(cfgDoc(), { cutHols: send }, { merge: true })).then(function () {
       // what was sent is now the saved state; the listener brings config/main back with it (holAdminHTML() takes it then)
-      S.holBusy = false; S.holSnap = JSON.stringify(S.holDraft); S.holBase = JSON.stringify(v); S.holStamp = clock(now());
+      S.holBusy = false; S.holSnap = holSig(); S.holBase = JSON.stringify([v, ask]); S.holStamp = clock(now());
       liveSay('Saved. The sous chefs see the holiday orders now.');
       svDone('hol', holHere(), function () {}); draw(); cutPaint();
     }, function (e) {
@@ -16849,6 +16938,92 @@ if (list.length) sg('oreg', 's');
       svFail('hol', holHere(), function () { S.holMsg = ''; }); draw();
     });
   }
+  /* The holiday question on Home (step 2, 3 Dec 2026, docs/holiday-orders-options/brief.md; the head chef: only between
+     14:00 and 16:00). From 21 days before a Queensland holiday period, once a day, for the head chef on their own
+     (personal) device with the verified Google admin session, on Home only, never over a sheet or while typing. It asks
+     while any supplier with cut-offs is Waiting for a notice, and names each supplier's state. The cheap checks come
+     first: js/qld-holidays.js loads only once they pass. No reads. No notice yet asks again in a week, and a last time
+     7 days before the first holiday; No changes marks the waiting suppliers Same as usual. Either is one merged write of
+     cutHols._ask, by the head chef's Google account, as Save holiday orders. lk.holq.day: the day it last opened here.
+     lk.holq.off: the test phones set it (tests/lib.js), as lk.fools.off, so a run at 14:00 near a holiday is not covered. */
+  var hqPop = null, hqPrev = null, HQ_KEY = 'lk.holq.day';
+  function hqHome() { var h = location.hash || ''; return h === '' || h === '#' || h === '#/'; }
+  function hqMay() {
+    var h = T.hour();
+    return CUT_HOL && !hqPop && !!fb && !!S.config && S.level === 'owner' && ownerHere() && deviceMode() === 'personal' && hqHome() && h >= 14 && h < 16 && lsGet(HQ_KEY) !== dayNow() && lsGet('lk.holq.off') !== '1' && !sheetBusy();
+  }
+  function hqState() {
+    var p = holPeriod(), t = dayNow(); if (!p) return null;
+    var n = CUT.daysTo(t, p.first), ask = holAskSaved(), hols = holSaved(), out = { p: p, wait: [], same: [], chg: [] };
+    if (n < 1 || n > 21 || ask.p === p.id && ask.again > t) return null;
+    holSups().forEach(function (s) { out[holStatus(s.id, hols[s.id], p, ask)].push(s); });
+    return out.wait.length ? out : null;
+  }
+  // in a week, and a last time 7 days before the first holiday; '' when that has come
+  function hqAgain(p) { var t = dayNow(), a = shift(t, 7), last = shift(p.first, -7); if (a > last) a = last; return a > t ? a : ''; }
+  function hqNames(l) { var n = l.map(function (s) { return s.name; }); return n.length < 2 ? n.join('') : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1]; }
+  function hqMaybePop() {
+    if (!hqMay()) return;
+    if (!qld()) { qldNeed(hqMaybePop); return; }
+    var st = hqState(); if (!st) return;
+    lsSet(HQ_KEY, dayNow());
+    var p = st.p, ag = hqAgain(p), w = st.wait.length;
+    hqPrev = document.activeElement;
+    var el = document.createElement('div');
+    el.className = 'mlp-wrap hqp-wrap';
+    el.innerHTML = '<div class="mlp-bg" data-hq="later"></div><section class="mlp hqp" role="dialog" aria-modal="true" aria-labelledby="hqp-h" tabindex="-1">' +
+      '<span class="mlp-eb">Holiday orders</span><h2 class="mlp-h" id="hqp-h">' + esc(p.name + (p.many ? ' are coming' : ' is coming')) + '</h2>' +
+      '<p class="mlp-p hqp-p">Public holiday' + (p.days.length > 1 ? 's' : '') + ': ' + esc(qld().daysText(p.days)) + '.</p>' +
+      '<p class="mlp-p hqp-p">Suppliers often change their order days. Has a supplier sent you a notice?</p>' +
+      '<p class="mlp-p hqp-st">' + (st.chg.length ? '<b>Changed:</b> ' + esc(hqNames(st.chg)) + '.<br>' : '') + (st.same.length ? '<b>Same as usual:</b> ' + esc(hqNames(st.same)) + '.<br>' : '') +
+        '<b>Waiting for a notice:</b> ' + esc(hqNames(st.wait)) + '.</p>' +
+      '<footer class="mlp-foot hqp-foot"><button type="button" class="mlp-go" data-hq="go">Add supplier changes</button>' +
+      '<button type="button" class="mlp-later" data-hq="wait" data-v="' + esc(ag) + '">' + esc(ag ? 'No notice yet. Ask me again ' + CUT.dateText(ag) : 'No notice yet') + '</button>' +
+      '<button type="button" class="mlp-later" data-hq="same">' + esc(w === 1 ? 'No changes for ' + st.wait[0].name : 'No changes for the ' + w + ' waiting suppliers') + '</button></footer></section>';
+    document.body.appendChild(el); hqPop = el; hqPop._st = st;
+    ovPush('holq', function () { hqClose(true); });
+    var go = el.querySelector('.mlp-go'); if (go) go.focus({ preventScroll: true });
+  }
+  function hqClose(noBack) {
+    if (!hqPop) return;
+    ovDone('holq', noBack);
+    hqPop.parentNode.removeChild(hqPop); hqPop = null;
+    if (hqPrev && hqPrev.focus && document.body.contains(hqPrev)) { try { hqPrev.focus({ preventScroll: true }); } catch (e) {} }
+    hqPrev = null;
+    sheetNext();
+  }
+  function hqAnswer(a, el) {
+    var st = hqPop && hqPop._st;
+    if (!st) return;
+    if (a === 'later') { hqClose(); return; }
+    if (a === 'go') {
+      // Order cut-offs on the admin panel, at the Holiday orders box (the page closes the question as it opens)
+      hqClose(true); adminOpen('cutoffs:holiday-orders');
+      return;
+    }
+    if (a !== 'wait' && a !== 'same') return;
+    var p = st.p, ask = holAskSaved(), names = hqNames(st.wait);
+    if (ask.p !== p.id) ask = { p: p.id, same: [], again: '' };
+    if (a === 'wait') ask.again = el.getAttribute('data-v') || p.first;
+    else { st.wait.forEach(function (s) { if (ask.same.indexOf(s.id) < 0) ask.same.push(s.id); }); ask.same.sort(); }
+    hqClose();
+    track(fb.fs.setDoc(cfgDoc(), { cutHols: { _ask: ask } }, { merge: true })).then(function () {
+      toast(a === 'same' ? 'Saved. Same as usual: ' + names + '.' : ask.again < p.first ? 'Saved. Asking again ' + CUT.dateText(ask.again) + '.' : 'Saved. Not asking again for ' + p.name + '.');
+    }, function (e) {
+      toast(e && e.code === 'permission-denied' ? 'Not saved. Only the head chef\'s Google account can answer this.' : 'Not saved. Check the connection. It asks again tomorrow.');
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest && e.target.closest('[data-hq]');
+    if (el && hqPop && hqPop.contains(el)) hqAnswer(el.getAttribute('data-hq'), el);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (!hqPop) return;
+    if (e.key === 'Escape') { e.preventDefault(); hqClose(); return; }
+    if (e.key === 'Tab') trapTab(e, hqPop, 'button');
+  });
+  window.addEventListener('hashchange', function () { if (hqPop && !hqHome()) hqClose(true); setTimeout(hqMaybePop, 400); });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') hqMaybePop(); });
   function cutSave() {
     if (!CUT_OK || S.level !== 'owner' || !cutDirty() || S.cutBusy) return;
     // one supplier closes once a day: two times on one day would share one tick, so Save refuses and says which
