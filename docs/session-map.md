@@ -4,6 +4,12 @@ Dated entries come first. At the start of a month, move the month before last in
 
 
 
+## Admin More and old names, 3 December 2026
+
+The rest of the council's mix: Reports keeps One item and Suggestions behind More (`A_MORE_TABS`; More opens them until another room opens, with no Less in its place so a double tap cannot close them), and a renamed page says its old name after its line until the end of 2026 (`A_TAB_WAS_SHOW`, "Was Insights."). No new reads.
+
+Files: `js/prep.js`, `css/app.css` (`.ad-was`, `.a-more`), `tests/lib.js` (`adminTab()` opens More), `tests/admin-nav.test.js`, `tests/kitchen-home.test.js`, `docs/admin-intelligence.md`, `docs/admin-charts-rooms-options/brief.md`.
+
 ## Admin rooms rebuilt, 3 December 2026
 
 The head chef chose the council's mix: five rooms, Home (Inbox, How we're going, Kitchen mail, Shift pings), Reports, Team (Staff and roles, Today's team, Meeting minutes), Prep (Prep minimums, Guides, Match item names with Saved matches, Spelling fixes) and Kitchen setup (Kitchen settings, Order deadlines, Suppliers and pars, Kitchen PIN and backup). Every page has a kitchen name and one line under the room's name saying what it is for. Nothing is pinned above the rooms. Kitchen settings no longer repeats its own tabs. Settings and Find take room names from the panel's list, and Find still knows the old names. Page ids are unchanged. [Brief](admin-charts-rooms-options/brief.md).

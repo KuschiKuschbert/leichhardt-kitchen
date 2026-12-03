@@ -16,7 +16,7 @@ const cfgKey = ['kitchens', L.PIN, 'config', 'main'].join('/');
     const before = await p.evaluate(() => window.__fake.reads.length);
     await p.click('[data-p="a-group"][data-g="kitchen"]'); await L.settle(p, 400);
     ok(await p.evaluate(() => LK_PREP.state.atab) === 'kitchen-home', width + ': the Kitchen setup room opens on Kitchen settings');
-    ok(await p.getByRole('button', { name: 'Kitchen setup', exact: true }).count() === 1 && await p.locator('[data-g="kitchen"] .a-g-short').isVisible() === (width < 1000) && await p.evaluate(() => document.querySelector('.ad-intro').textContent) === 'Service times, sections, screens, what staff see, the covers download.', width + ': admin room is named Kitchen setup, with a line saying what the page is for');
+    ok(await p.getByRole('button', { name: 'Kitchen setup', exact: true }).count() === 1 && await p.locator('[data-g="kitchen"] .a-g-short').isVisible() === (width < 1000) && (await p.evaluate(() => document.querySelector('.ad-intro').textContent)).startsWith('Service times, sections, screens, what staff see, the covers download.'), width + ': admin room is named Kitchen setup, with a line saying what the page is for');
     const headings = await p.locator('.k-home h3.a-ch-h').allTextContents();
     ok(['Service times', 'Sections & screens', 'Reminders', 'What staff can see', 'Files & roster uploads'].every(h => headings.includes(h)) && !headings.some(h => /Records|backup|PIN/.test(h)), width + ': Kitchen settings groups settings by task (' + headings.join(' | ') + ')');
     const rows = await p.$$eval('.k-home .st-row', els => els.map(e => e.textContent.replace(/\s+/g, ' ').trim()));

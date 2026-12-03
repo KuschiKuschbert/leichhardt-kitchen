@@ -467,6 +467,9 @@ async function adminTab(page, t) {
       document.querySelector('[data-p="a-group"][data-g="' + g + '"]').click();
       if (st().atab === t) return;
       if (leaf()) { leaf().click(); return; }
+      // Reports keeps One item and Suggestions behind More (3 Dec 2026)
+      const more = document.querySelector('[data-p="a-more"][aria-expanded="false"]');
+      if (more) { more.click(); if (leaf()) { leaf().click(); return; } }
     }
   }, t);
   await settle(page, 250);

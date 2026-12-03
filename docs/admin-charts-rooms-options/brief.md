@@ -149,3 +149,7 @@ Why it beats A: no wrong "Messages" room, no pinned pages outside a room, Prep m
 Contract fit: Works for no new reads, ids kept, one name per thing, loud only for the Inbox's top item. Not evidenced: the Implemented app at 1280, 1920 and 390, rail line contrast in the real font, the 44 px tab height.
 
 Build, after the head chef's OK: one pull request for rooms, names and lines in both panels and Settings (about 42 test files, `/code-review medium` first), then the chart choice in its own pull request.
+
+## 9. Built
+
+Rooms and names: pull request 1005. The chart: 1004. More in Reports and the "Was" line until the end of 2026: the next pull request (head chef, 3 Dec 2026: "I agree to all recommendations"). Still later: two columns at 1920; taking out One item or Suggestions needs the head chef's OK; tutorial videos 19 to 21 wait (head chef: not yet).

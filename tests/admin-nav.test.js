@@ -25,6 +25,15 @@ const L = require('./lib'); const { R, ok } = L.results();
     ok(await p.evaluate(() => LK_PREP.state.atab) === 'reference-records' && await p.locator('[data-g="prep"][aria-current="page"]').count() === 1 && await p.locator('[data-t="references"][aria-pressed="true"]').count() === 1 && await p.locator('[data-t="reference-records"]').count() === 0, width + ': Saved matches opens from Match item names, in Prep, with no tab of its own');
     await p.click('[data-g="team"]'); await L.settle(p, 200);
     ok(await p.locator('[data-g="team"][aria-current="page"]').count() === 1 && await p.evaluate(() => LK_PREP.state.atab) === 'people' && await p.locator('[data-t="training-records"]').count() === 0, width + ': Team opens People, with no Assessments page');
+    // Reports keeps its two rare pages behind More; open one and it stays shown (3 Dec 2026)
+    await p.click('[data-g="reports"]'); await L.settle(p, 200);
+    ok(await p.locator('[data-t="analysis"]').count() === 0 && await p.locator('[data-t="learning"]').count() === 0 && await p.locator('[data-p="a-more"][aria-expanded="false"]').count() === 1, width + ': Reports shows More in place of One item and Suggestions');
+    await L.settle(p, 600); await p.evaluate(() => document.querySelector('[data-p="a-more"]').scrollIntoView({ block: 'nearest', inline: 'nearest' })); await L.settle(p, 200); await p.click('[data-p="a-more"]');
+    await L.waitFor(p, () => !!document.querySelector('[data-t="learning"]'), null, 5000).catch(() => {});
+    ok(await p.locator('[data-t="analysis"]').count() === 1 && await p.locator('[data-t="learning"]').count() === 1, width + ': More shows One item and Suggestions');
+    await p.click('[data-t="learning"]'); await L.settle(p, 300);
+    ok(await p.locator('[data-t="learning"][aria-pressed="true"]').count() === 1 && await p.locator('[data-p="a-more"]').count() === 0, width + ': an open rare page keeps its tab shown');
+    ok(/Was Learning\./.test(await p.locator('.ad-intro').innerText()) === (await p.evaluate(() => LK_TIME.day ? LK_TIME.day() : '') < '2027-01-01'), width + ': a renamed page says its old name until the end of 2026');
     for (const tab of ['references', 'reference-records', 'analysis', 'insights', 'team', 'waste', 'transfers', 'learning', 'people', 'tools', 'cutoffs', 'minutes', 'guides']) {
       await L.adminTab(p, tab);
       ok(await p.evaluate(t => LK_PREP.state.atab === t, tab), width + ': retained page id ' + tab);

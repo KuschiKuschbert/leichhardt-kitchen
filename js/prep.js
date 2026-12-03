@@ -8804,7 +8804,12 @@
       }).join('') + '</nav></aside>';
     }
     function findBtn(cls) { return '<button type="button" class="a-find ' + cls + '" data-p="a-find"' + (navBusy ? ' disabled' : '') + ' aria-haspopup="dialog" aria-keyshortcuts="/"><span>Find</span><kbd aria-hidden="true">/</kbd></button>'; }
+    // Reports keeps its two rare pages behind More (3 Dec 2026, the council's mix): More opens them until another room
+    // opens; no Less in its place, so a double tap cannot close what the first tap opened
+    var moreOpen = S.aMore || A_MORE_TABS.indexOf(at) >= 0, moreAt = agTabs.filter(function (t) { return A_MORE_TABS.indexOf(t) >= 0; });
     var tabsBar = (agTabs.length > 1 ? '<nav class="a-tabs" aria-label="' + esc(ag[1]) + ' pages">' + agTabs.map(function (t) {
+      var more = A_MORE_TABS.indexOf(t) >= 0;
+      if (more && !moreOpen) return t === moreAt[0] ? '<button type="button" class="a-tab a-more" data-p="a-more"' + (navBusy ? ' disabled' : '') + ' aria-expanded="false">More</button>' : '';
       return '<button type="button" class="a-tab" data-p="a-tab" data-t="' + t + '"' + (navBusy ? ' disabled' : '') + ' aria-pressed="' + (at === t || A_HIDDEN_TABS.indexOf(at) >= 0 && t === 'references') + '">' + A_TAB_NAMES[t] + (t === 'mail' && mlN ? ' (' + mlN + ')' : '') + '</button>';
     }).join('') + '</nav>' : '') + '<nav class="a-onpage" aria-label="On this page" hidden></nav>';
     if (at === 'notes') loadNotes();
@@ -9566,7 +9571,7 @@
     // the Inbox's count sits on its intro line (head chef, 27 Nov 2026, step 4: the row that said it is not drawn)
     var m = at === 'inbox' && intelligenceAllowed() ? dashModule() : null, n = m && m.count ? m.count() : null;
     var page = at === 'inbox' ? ['Inbox', 'What needs you today.' + (n ? ' ' + n + ' to look at.' : n === 0 ? ' All clear.' : '')] : at === 'dashboard' ? [A_TAB_NAMES.dashboard, 'How the kitchen is going over 7, 30 or 90 days, and the week ahead.'] : null;
-    return '<p class="ad-eyebrow">' + (page ? ag[1] : 'Kitchen administration') + '</p><h2 class="ad-title p-h" id="rtitle" tabindex="-1">' + (page ? page[0] : ag[1]) + '</h2><p class="ad-intro">' + (page ? page[1] : esc(A_TAB_NOTES[at] || A_GROUP_NOTES[ag[0]])) + '</p>';
+    return '<p class="ad-eyebrow">' + (page ? ag[1] : 'Kitchen administration') + '</p><h2 class="ad-title p-h" id="rtitle" tabindex="-1">' + (page ? page[0] : ag[1]) + '</h2><p class="ad-intro">' + (page ? page[1] : esc(A_TAB_NOTES[at] || A_GROUP_NOTES[ag[0]])) + (A_TAB_WAS_SHOW[at] && dayNow() < '2027-01-01' ? ' <span class="ad-was">Was ' + A_TAB_WAS_SHOW[at] + '.</span>' : '') + '</p>';
   }
   /* The admin page the panel opens on: the Inbox on a first visit (redesign step 8, 8 Nov 2026; until then the
      Dashboard: both read the same nightly record), then the last one used. After an update nobody asked
@@ -9591,6 +9596,9 @@
   // the names pages had before 3 Dec 2026, so Find still finds a page by the name a chef learned
   var A_TAB_WAS = { records: 'Records food safety records', 'kitchen-home': 'Overview Venue', dashboard: 'Dashboard', analysis: 'Where items came from follow an item', references: 'Name links', proofreader: 'Proofreader', 'reference-records': 'Saved name links Confirmed item links', insights: 'Insights prep report', team: 'Team', waste: 'Wastage', learning: 'Learning prep list suggestions', people: 'People Manage staff', minutes: 'Minutes', tools: 'Backup and PIN', cutoffs: 'Order cut-offs', suppliers: 'Suppliers & pars' };
   var A_GROUPS = [['today', 'Home', ['inbox', 'dashboard', 'mail', 'notes']], ['reports', 'Reports', ['insights', 'records', 'waste', 'transfers', 'team', 'analysis', 'learning']], ['team', 'Team', ['people', 'plan', 'minutes']], ['prep', 'Prep', ['prep-standards', 'guides', 'references', 'overview', 'reference-records', 'proofreader']], ['kitchen', 'Kitchen setup', ['kitchen-home', 'cutoffs', 'suppliers', 'tools']]];
+  var A_MORE_TABS = ['analysis', 'learning'];   // Reports' rare pages, behind More
+  // the old name under a renamed page's title until the end of 2026, while the team relearns (the council's mix, 3 Dec 2026)
+  var A_TAB_WAS_SHOW = { dashboard: 'Dashboard', insights: 'Insights', records: 'Records', 'kitchen-home': 'Overview', analysis: 'Where items came from', references: 'Name links', 'reference-records': 'Saved name links', proofreader: 'Proofreader', team: 'Team', learning: 'Learning', people: 'People', minutes: 'Minutes', tools: 'Backup and PIN', cutoffs: 'Order cut-offs' };
   var A_HIDDEN_TABS = ['overview', 'reference-records'];   // reached from Match item names, its tab stays lit
   var A_GROUP_SHORT = { kitchen: 'Setup' };   // the phone's one row of five has room for one short word each
   var A_GROUP_NOTES = { today: 'What needs you now, and how the kitchen is going.', reports: 'What happened in the kitchen, by day and week.', team: 'Who works here, who is on, and team meetings.', prep: 'What each section prepares, the guides, and the words staff type.', kitchen: 'Set once, stays set: times, sections, suppliers and the PIN.' };
@@ -17316,7 +17324,7 @@ if (list.length) sg('oreg', 's');
       return;
     }
     if (a === 'c-refresh') { if (S.name === 'chef' && chefAllowed()) { chefHistoryLoad(true); draw(); } return; }
-    if (a === 'a-group') { if (intelligenceBusy()) return; S.personId = ''; var gg = A_GROUPS.filter(function (g) { return g[0] === el.getAttribute('data-g'); })[0]; if (gg) { S.atab = (S.agLast || {})[gg[0]] || gg[2].filter(function (t) { return t !== 'mail' || mlOwner(); })[0]; lsSet('lk.prep.atab', S.atab); draw(); adminToTop(); } return; }
+    if (a === 'a-group') { if (intelligenceBusy()) return; S.personId = ''; S.aMore = false; var gg = A_GROUPS.filter(function (g) { return g[0] === el.getAttribute('data-g'); })[0]; if (gg) { S.atab = (S.agLast || {})[gg[0]] || gg[2].filter(function (t) { return t !== 'mail' || mlOwner(); })[0]; lsSet('lk.prep.atab', S.atab); draw(); adminToTop(); } return; }
     // Records (13 Nov 2026): a day, back, Food safety or Everything, another month, Refresh, Try again, print, CSV
     if (a === 'rec-day') { var rdy = el.getAttribute('data-d') || ''; if (/^\d{4}-\d\d-\d\d$/.test(rdy)) { REC.day = rdy; REC.month = rdy.slice(0, 7); draw(); var rdh = S.root.querySelector('.rec-dt'); if (rdh) rdh.focus(); } return; }
     if (a === 'rec-who') { var rws = REC.day + '|' + (el.getAttribute('data-s') || ''); REC.who[rws] = !REC.who[rws]; draw(); var rwb = [].filter.call(S.root.querySelectorAll('.rec-who'), function (b) { return b.getAttribute('data-s') === el.getAttribute('data-s'); })[0]; if (rwb) rwb.focus(); return; }
@@ -17331,6 +17339,7 @@ if (list.length) sg('oreg', 's');
     if (a === 'rec-retry') { var rdd = REC.days[REC.day]; if (rdd) Object.keys(rdd).forEach(function (k) { if (rdd[k] && rdd[k].s === 'error') delete rdd[k]; }); draw(); return; }
     if (a === 'rec-print') { recPrint(el.getAttribute('data-v')); return; }
     if (a === 'rec-csv') { recCSV(el.getAttribute('data-v')); return; }
+    if (a === 'a-more') { if (intelligenceBusy()) return; S.aMore = true; draw(); return; }   // a set, not a toggle: a double tap stays open
     if (a === 'a-tab') { if (intelligenceBusy() || adminSupTab(el.getAttribute('data-t'))) return; S.personId = ''; S.atab = el.getAttribute('data-t'); S.agLast = S.agLast || {}; S.agLast[adminGroupOf(S.atab)[0]] = S.atab; lsSet('lk.prep.atab', S.atab); draw(); adminToTop(); return; }
     // the laptop rail's Inbox and Dashboard (redesign step 8): the same as their tabs in Today
     if (a === 'a-find') { fdOpen(el); return; }
