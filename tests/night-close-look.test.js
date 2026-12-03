@@ -160,6 +160,26 @@ async function who(p) {
     await p.click('[data-night-step="2"]');
     await L.waitFor(p, () => !!document.querySelector('[data-night-book] .hint'));
     ok(await tab(p, 2) === 'Could not check' && !(await p.locator('[data-night-book] [data-night-action="review"]').count()), 'a failed Wastage read: Could not check, and no mark to tap (' + await tab(p, 2) + ')');
+    // the form does not need the read: Log wastage stays and opens it (3 Dec 2026: a cook could not reach Wastage,
+    // the tab bar is off on a station screen and the button went with the read)
+    await p.click('[data-night-book] [data-night-action="add"]');
+    await L.waitFor(p, () => location.hash === '#/waste' && !!document.querySelector('#w-text') && !!document.querySelector('.nc-return'));
+    ok(true, 'a failed Wastage read: Log wastage still opens the Wastage form, with the way back');
+    await p.evaluate(() => { __fake.failReads = null; });
+    await p.context().close();
+
+    // ---- the close's own record cannot be read: every review step still offers its add button ----
+    p = await station(b, 390);
+    await p.evaluate(() => { __fake.failReads = /nightClose/; });
+    await p.click('[data-night-action="refresh"]');
+    await L.waitFor(p, () => !/Checking/.test(document.querySelector('[data-night-status]').textContent));
+    await p.click('[data-night-step="2"]');
+    await L.waitFor(p, () => /Could not check/.test((document.querySelector('[data-night-book] .hint') || {}).textContent || ''));
+    ok(await p.locator('[data-night-book] [data-night-action="add"]').textContent() === 'Log wastage' &&
+      !(await p.locator('[data-night-book] [data-night-action="review"]').count()), 'the whole read failed: Log wastage stays, no mark');
+    await p.click('[data-night-book] [data-night-action="add"]');
+    await L.waitFor(p, () => location.hash === '#/waste' && !!document.querySelector('#w-text'));
+    ok(true, 'the whole read failed: Log wastage opens the Wastage form');
     await p.evaluate(() => { __fake.failReads = null; });
     await p.context().close();
 

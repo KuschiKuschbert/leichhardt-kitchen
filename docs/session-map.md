@@ -4,6 +4,10 @@ Dated entries come first. At the start of a month, move the month before last in
 
 
 
+## Night close Wastage after a failed read, 3 December 2026
+
+A cook could not reach Wastage during the night close. On a station screen the tab bar is off while the close is open, so the Wastage step's Log wastage is the way in, and it went whenever the book's read failed (weak Wi-Fi, or the close's own record not read). The step now keeps its add button when the read fails: `nightBookCanAdd()` in `js/prep.js` makes the same checks as opening the form, none of them the read. Only the mark still waits. Files: `js/prep.js`, `js/night-close.js`, `docs/night-close.md`. Tests: `tests/night-close-look.test.js` (both failures; fails on the old code).
+
 ## Holiday orders, step 1, 3 December 2026
 
 After round 2 the owner chose the recommended mix (`docs/holiday-orders-options/brief.md`). A Holiday box on Order cut-offs keeps each supplier's holiday order days (order by, time, delivery) in `config/main.cutHols`, with its own Save; every reminder, list, Home row, Dashboard week and push follows the dated orders, the usual orders between go off, and the usual days come back after the last holiday delivery. Step 2 (the calendar, the Home question, the statuses) is to come.
