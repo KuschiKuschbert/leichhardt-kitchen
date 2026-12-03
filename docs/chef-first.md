@@ -46,7 +46,7 @@ Done 2 December 2026 (admin): supplier errors say what to do and label any code 
 
 ### Upload, do not type
 
-Done 2 December 2026: the cleaning list (Repeat jobs, Use a spreadsheet) staff names (People and Manage staff, Use a spreadsheet; added only) prep minimums (Section standards, one section at a time) and supplier items and pars (Suppliers, Manage, one supplier at a time; price and code columns left out by name).
+Done 2 December 2026: the cleaning list (Repeat jobs, Use a spreadsheet) staff names (People and Manage staff, Use a spreadsheet; added only) prep minimums (Section standards, one section or every section in one file, 3 Dec 2026) and supplier items and pars (Suppliers, Manage, one supplier or every supplier in one file, 3 Dec 2026; price and code columns left out by name).
 
 The council's verdicts on these, on default times and on guide changes for sous chefs: [round 1](chef-first-uploads-options/brief.md).
 
