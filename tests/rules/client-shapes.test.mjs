@@ -671,6 +671,13 @@ row('js/prep.js returnXfer() through xWrite(): an old loan marked returned', { o
   run: (db, w, r) => { const ch = { returned: true, returnedBy: NAME[r] || 'Head chef', returnedById: w, returnedAt: Date.now() };
     return W(r, [['upd', `transfers/${PAST}/lines/${MINE(r)}`, ch], ['set', `transferOpen/${PAST}_${MINE(r)}`, { date: PAST, lineId: MINE(r), record: Object.assign(xrec({ addedAt: NOW - 5 * DAY }), ch, { by: BY[r] }), open: false }],
       ['set', 'config/main', { pastEdit: { x: Date.now() } }, true]]); } });
+row('js/prep.js returnXferAll(): Mark all returned, two items of one old loan card in one write', { ok: TICKS, asks: TICKS,
+  prep: r => put({ [`transfers/${PAST}/lines/${MINE(r)}`]: xrec({ addedAt: NOW - 5 * DAY }), [`transferOpen/${PAST}_${MINE(r)}`]: { date: PAST, lineId: MINE(r), record: xrec({ addedAt: NOW - 5 * DAY }), open: true, by: 'ann' },
+    [`transfers/${PAST}/lines/${MINE(r)}b`]: xrec({ text: 'Butter', addedAt: NOW - 5 * DAY + 20000 }), [`transferOpen/${PAST}_${MINE(r)}b`]: { date: PAST, lineId: MINE(r) + 'b', record: xrec({ text: 'Butter', addedAt: NOW - 5 * DAY + 20000 }), open: true, by: 'ann' } }),
+  run: (db, w, r) => { const ch = { returned: true, returnedBy: NAME[r] || 'Head chef', returnedById: w, returnedAt: Date.now() };
+    return W(r, [['upd', `transfers/${PAST}/lines/${MINE(r)}`, ch], ['set', `transferOpen/${PAST}_${MINE(r)}`, { date: PAST, lineId: MINE(r), record: Object.assign(xrec({ addedAt: NOW - 5 * DAY }), ch, { by: BY[r] }), open: false }],
+      ['upd', `transfers/${PAST}/lines/${MINE(r)}b`, ch], ['set', `transferOpen/${PAST}_${MINE(r)}b`, { date: PAST, lineId: MINE(r) + 'b', record: Object.assign(xrec({ text: 'Butter', addedAt: NOW - 5 * DAY + 20000 }), ch, { by: BY[r] }), open: false }],
+      ['set', 'config/main', { pastEdit: { x: Date.now() } }, true]]); } });
 row('js/prep.js removeXfer() through xWrite(): remove someone\'s transfer (the Google device)', { ok: GOOGLE, asks: GOOGLE,
   prep: r => put({ [`transfers/${TODAY}/lines/${MINE(r)}`]: xrec(), [`transferOpen/${TODAY}_${MINE(r)}`]: { date: TODAY, lineId: MINE(r), record: xrec(), open: true, by: 'ann' } }),
   run: (db, w, r) => { const ch = { deleted: true, deletedBy: NAME[r] || 'Head chef', deletedAt: Date.now() };

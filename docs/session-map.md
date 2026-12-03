@@ -4,6 +4,12 @@ Dated entries come first. At the start of a month, move the month before last in
 
 
 
+## Transfers: Mark all returned, 3 December 2026
+
+A loan card with two or more items out has Mark all 2 returned: one tap, one write, each item with who and when, and one Undo for all. Quick check in the pull request; owner's go-ahead 3 Dec 2026. [Transfers](transfer-returns.md#mark-all-returned-3-december-2026).
+
+Files: `js/prep.js` (`xOps()` split out of `xWrite()`, `returnXferAll()`, `xAllHTML()`, `tr-return-all` in `GUEST_WRITES` and `trClick()`), `css/app.css` (`.tr-all`, `.tr-ret-all`), `docs/transfer-returns.md`. Tests: `tests/transfer-return-all.test.js` (new), `tests/rules/client-shapes.test.mjs` (one row).
+
 ## Holiday orders, step 2a: the question on Home and the supplier states, 3 December 2026
 
 The question on Home (head chef only, own device, Home only, 14:00 to 16:00, once a day, from 21 days before a Queensland holiday period, while any supplier is Waiting for a notice) and Waiting for a notice, Same as usual and Changed per supplier in the Holiday box, kept as `config/main.cutHols._ask`. A delivery on a public holiday is marked, never refused. The Queensland list is worked out by rule in a new lazy file, pinned to the government's 2026 to 2028 dates. The calendar fill is step 2b.

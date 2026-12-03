@@ -6,6 +6,10 @@ Returned confirms the whole original quantity came back. It records the confirmi
 
 Since the redesign's step 4 (8 Nov 2026) the open loans show as cards, one a pick-up: the lines one person logged together for one venue (`xCardsHTML()` in `js/prep.js`, worked out on the phone from the lines already read, no new field). Each card says Lent to or Borrowed from, how long (red from 7 days), when, who came or gave it and who logged it, then each item with its own **Mark returned** button (`data-p="tr-return"`, the same `returnXfer()`). A return is still one item, all of it.
 
+## Mark all returned (3 December 2026)
+
+A card with two or more items still out has one more button under its items: **Mark all 2 returned** (`data-p="tr-return-all"`, `returnXferAll()`, the owner's go-ahead on 3 Dec 2026). It returns every open item of that pick-up in one write through `W()`: each dated line gets its own who and when, each open copy closes, and an older loan stamps the history once. All of them or none: a refused write returns nothing and the button comes back. The slip names them ("Returned all 2: Butter, Cream") and one **Undo** puts every one back. Each item keeps its own **Mark returned** for a part of the pick-up; a part of an item is still outside this. The same people as a single return (tick, or the Google device); on a shared tablet the usual PIN first. A card with one item has no extra button. Taps: one for the whole pick-up, before one per item. `tests/transfer-return-all.test.js`; the rules row in `tests/rules/client-shapes.test.mjs`.
+
 ## While a return is waiting
 
 Tap **Mark returned** once for the full item. The same card shows **Return pending** and still counts the item in **Still out**. Until the write is acknowledged, an earlier loan stays on its card and a loan logged today stays out of **Done today**. A refused write leaves the loan available to retry and shows the usual failure message. An accepted return removes it from Still out and names the item on the slip with **Undo**.
