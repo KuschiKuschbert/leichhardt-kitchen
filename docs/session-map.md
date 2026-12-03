@@ -4,6 +4,12 @@ Dated entries come first. At the start of a month, move the month before last in
 
 
 
+## Holiday orders rules guard, 3 December 2026
+
+The head chef said yes to the guard: once `config/main.cutHols` is stored, the admin update rule refuses a write without it (beside the night close pause guard), so an older copy's full settings save cannot wipe the holiday orders. Stricter: published after the code that keeps it (#1013, live).
+
+Files: `firestore.rules`, `tests/rules/client-shapes.test.mjs` (a delete of cutHols is refused for everyone; the full saveConfig() rows carry it), `docs/code-contracts.md`, `docs/head-chef-decisions.md`, `docs/holiday-orders-options/brief.md`.
+
 ## Holiday orders, step 1, 3 December 2026
 
 After round 2 the owner chose the recommended mix (`docs/holiday-orders-options/brief.md`). A Holiday box on Order cut-offs keeps each supplier's holiday order days (order by, time, delivery) in `config/main.cutHols`, with its own Save; every reminder, list, Home row, Dashboard week and push follows the dated orders, the usual orders between go off, and the usual days come back after the last holiday delivery. Step 2 (the calendar, the Home question, the statuses) is to come.

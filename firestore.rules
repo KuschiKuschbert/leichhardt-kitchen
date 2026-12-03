@@ -274,7 +274,9 @@ service cloud.firestore {
       allow update: if (ownerBootstrap() && platformKept()) || ownerHeadRecovery()
         || (isAdmin() && proofConfigKept() && capabilitiesKept() && platformKept() && nightCloseConfigOk()
           // An older full settings save must not silently cancel a pause.
-          && (od().get('nightCloseEnabled', true) == true || 'nightCloseEnabled' in nd())) || (staff()
+          && (od().get('nightCloseEnabled', true) == true || 'nightCloseEnabled' in nd())
+          // nor the holiday orders (3 Dec 2026)
+          && (!('cutHols' in od()) || 'cutHols' in nd())) || (staff()
         && nd().by in od().get('sousIds', [])
         && chg().hasOnly(['people', 'staffIds', 'pinOpen', 'updated', 'updatedBy', 'by'])
         && nd().people is list && nd().people.size() <= 80
