@@ -361,6 +361,120 @@ label.f { display: block; font: 700 .8rem var(--body); letter-spacing: .08em; te
 </div>
 </div>
 </div>
+<!-- ================= MIX ================= -->
+<style>
+.cal2 { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 6px; }
+.cal2 .h { text-align: center; font: 700 .8rem var(--body); color: var(--muted); }
+.cal2 .m { grid-column: 1 / -1; font: 700 .85rem var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--ink); margin-top: 4px; }
+.cal2 .c { min-height: 52px; border: 1.5px solid var(--muted); border-radius: 8px; text-align: center; padding: 4px 2px; font-weight: 700; background: #fff; font-size: 1.05rem; }
+.cal2 .c small { display: block; font: 600 .75rem/1.15 var(--body); color: var(--muted); }
+.cal2 .c.on { border: 2px solid var(--ink); background: var(--ink); color: #fff; } .cal2 .c.on small { color: #fff; }
+.cal2 .c.us { border: 2px dashed var(--ink); }
+.cal2 .c.off { border: 2px dashed var(--ink); text-decoration: line-through; } .cal2 .c.off small { text-decoration: none; }
+.cal2 .c.cl { background: var(--beige); color: var(--muted); border-color: var(--muted); }
+.tm { font-size: .75rem; color: var(--muted); display: block; line-height: 1.1; }
+.ol2 { display: grid; grid-template-columns: 1.1fr .8fr 1.1fr; gap: 6px 8px; align-items: center; margin-top: 8px; }
+.ol2 .in { justify-content: center; flex-direction: column; }
+</style>
+<h2 class="t">The recommended mix: C's calendar and sentence, in A's place, with A's lines and B's words</h2>
+<p>The question opens once a day on the head chef's Home, on their own device only, outside service, naming each supplier's state in words (B). Add supplier changes opens Order cut-offs (A's place, which Change cut-offs on Orders already reaches: no new sheet over Orders). Each supplier has Waiting for a notice, Same as usual or Changed (B). Changed shows the calendar as a quick fill (C): tap a day to add a holiday order, tap a usual day to switch it off. Each tap makes an order line you can change (A): Order by, Time, For. One sentence names every holiday order, every usual order switched off or kept, and when it is back to normal, before Save (C).</p>
+<div class="row">
+<div>
+<p class="cap">Mix: the question on Home, Fri 4 Dec 15:00, head chef's phone, 390</p>
+<div class="ph" data-shot="m-pop" data-w="390" style="height:844px">
+  <div class="top"><b>Kitchen Book</b><span class="chip-r"></span></div>
+  <div class="home"><p class="bd">Good afternoon</p><div class="card">Now and next</div><div class="card">Coming up</div></div>
+  <div class="dim"></div>
+  <div class="sheet"><div class="grip"><i></i></div>
+    <h4>Christmas and New Year are coming</h4>
+    <p style="color:var(--muted)">Public holidays: Fri 25, Sat 26 and Mon 28 Dec, Fri 1 Jan.</p>
+    <p>Suppliers often change their order days. Has a supplier sent you a notice?</p>
+    <p style="font-size:.95rem"><b>Changed:</b> Simon George.<br><b>Waiting for a notice:</b> PFD, Coast Seafood, Dry Goods Co.</p>
+    <span class="btn pri blk">Add supplier changes</span>
+    <span class="btn blk">No notice yet. Ask me again Mon 7 Dec</span>
+    <span class="btn blk">Nothing changes for the others</span>
+  </div>
+</div>
+</div>
+<div>
+<p class="cap">Mix: Order cut-offs, Simon George, 390</p>
+<div class="ph" data-shot="m-entry" data-w="390">
+  <div class="adm"><div class="tabsr"><span>Today</span><span>Reports</span><span>Team</span><span class="on">Kitchen</span></div>
+  <div class="sup"><div class="nm">Simon George</div><div class="nx">Usual: delivers Mon and Thu, order the day before by 14:00.</div>
+    <div class="hb"><div class="hh">Christmas and New Year</div>
+      <div class="seg"><span>Waiting for a notice</span><span>Same as usual</span><span class="on">Changed</span></div>
+      <p class="hint" style="margin:10px 0 0">Tap each day the supplier says to order. Tap a usual day to switch it off.</p>
+      <div class="cal2">
+        <span class="h">Mon</span><span class="h">Tue</span><span class="h">Wed</span><span class="h">Thu</span><span class="h">Fri</span><span class="h">Sat</span><span class="h">Sun</span>
+        <span class="m">December</span>
+        <span class="c">14</span><span class="c">15</span><span class="c">16</span><span class="c">17</span><span class="c">18</span><span class="c">19</span><span class="c us">20<small>usual</small></span>
+        <span class="c on">21<small>order</small></span><span class="c">22</span><span class="c on">23<small>order</small></span><span class="c">24</span><span class="c cl">25<small>holiday</small></span><span class="c cl">26<small>holiday</small></span><span class="c off">27<small>off</small></span>
+        <span class="c on">28<small>order</small></span><span class="c">29</span><span class="c on">30<small>order</small></span><span class="c">31</span><span class="m" style="display:none"></span><span class="c cl">1 Jan<small>holiday</small></span><span class="c">2</span><span class="c us">3<small>usual</small></span>
+      </div>
+      <div class="ol2"><span class="s">Order by</span><span class="s">Time</span><span class="s">For</span>
+        <span class="in">Mon 21 Dec</span><span class="in">14:00<span class="tm">usual, check</span></span><span class="in">Tue 22 Dec</span>
+        <span class="in">Wed 23 Dec</span><span class="in">14:00<span class="tm">usual, check</span></span><span class="in">Thu 24 Dec</span>
+        <span class="in">Mon 28 Dec</span><span class="in">14:00<span class="tm">usual, check</span></span><span class="in">Tue 29 Dec</span>
+        <span class="in">Wed 30 Dec</span><span class="in">14:00<span class="tm">usual, check</span></span><span class="in">Thu 31 Dec</span></div>
+      <div class="sum"><b>Simon George:</b> holiday orders Mon 21, Wed 23, Mon 28 and Wed 30 Dec. Usual order Sun 27 Dec (for Mon 28) off. Sun 20 Dec for Mon 21 stays. Back to normal: Sun 3 Jan for Mon 4 Jan.</div>
+    </div></div>
+  <div class="sup"><div class="nm">PFD</div><div class="seg"><span class="on">Waiting for a notice</span><span>Same as usual</span><span>Changed</span></div></div>
+  </div>
+  <div class="sv"><span class="btn pri">Save cut-offs</span><span class="btn">Undo unsaved changes</span></div>
+</div>
+</div>
+<div>
+<p class="cap">Mix: Order list, Mon 21 Dec 10:00, sous chef, 390</p>
+<div class="ph" data-shot="m-orders" data-w="390">
+  <div class="top"><span>&lsaquo;</span><b>Kitchen Book</b><span class="chip-r"></span><span class="chip-r"></span></div>
+  <div class="band"><div class="k"><span>Order cut-off &middot; Holiday</span><u>Order list</u></div>
+    <p><u><b>Simon George</b></u> by 14:00 <b>in 4 h</b> for Tue 22 Dec</p></div>
+  <div class="nb">
+    <h3>Order list</h3><div class="date">21 December 2026</div>
+    <div class="cnt">0 of 2 ordered</div>
+    <div class="sh">Supplier orders today</div>
+    <p class="hint">Tick each supplier once the order is in. Every chef sees it, and its reminder and pushes stop.</p>
+    <div class="tr"><span class="box"></span><div class="w"><a href="#">PFD</a><div>by 14:00 for Tue 22 Dec</div></div><span class="l">in 4 h</span></div>
+    <div class="tr"><span class="box"></span><div class="w"><a href="#">Simon George</a><div>Holiday order by 14:00 for Tue 22 Dec</div></div><span class="l">in 4 h</span></div>
+    <details class="fold"><summary>Holiday orders. Back to normal Mon 4 Jan</summary></details>
+  </div>
+  <div class="add">+ Add to the order</div>
+  <div class="tabs"><span>RECIPES</span><span>PREP</span><span class="on">ORDERS</span><span>WASTAGE</span><span>TRANSFERS</span><span>GUIDES</span></div>
+</div>
+</div>
+</div>
+<div>
+<p class="cap">Mix: Order cut-offs, 1280 (the head chef's computer)</p>
+<div class="lap" data-shot="m-entry" data-w="1280" style="height:780px">
+  <div class="top"><b>Kitchen Book &middot; Admin</b></div>
+  <div class="adm" style="display:grid;grid-template-columns:1fr 1.25fr;gap:28px">
+    <div><div class="tabsr"><span>Today</span><span>Reports</span><span>Team</span><span class="on">Kitchen</span></div>
+      <div class="sup"><div class="nm">Simon George</div><div class="nx">Changed: 4 holiday orders. Back to normal Sun 3 Jan for Mon 4 Jan.</div></div>
+      <div class="sup"><div class="nm">PFD</div><div class="nx">Waiting for a notice</div></div>
+      <div class="sup"><div class="nm">Coast Seafood</div><div class="nx">Waiting for a notice</div></div>
+      <div class="sup"><div class="nm">Dry Goods Co</div><div class="nx">Same as usual</div></div></div>
+    <div><div class="hb"><div class="hh">Simon George: Christmas and New Year</div>
+      <div class="seg"><span>Waiting for a notice</span><span>Same as usual</span><span class="on">Changed</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px">
+      <div class="cal2">
+        <span class="h">Mon</span><span class="h">Tue</span><span class="h">Wed</span><span class="h">Thu</span><span class="h">Fri</span><span class="h">Sat</span><span class="h">Sun</span>
+        <span class="m">December</span>
+        <span class="c">14</span><span class="c">15</span><span class="c">16</span><span class="c">17</span><span class="c">18</span><span class="c">19</span><span class="c us">20<small>usual</small></span>
+        <span class="c on">21<small>order</small></span><span class="c">22</span><span class="c on">23<small>order</small></span><span class="c">24</span><span class="c cl">25<small>holiday</small></span><span class="c cl">26<small>holiday</small></span><span class="c off">27<small>off</small></span>
+        <span class="c on">28<small>order</small></span><span class="c">29</span><span class="c on">30<small>order</small></span><span class="c">31</span><span class="c cl">1 Jan<small>holiday</small></span><span class="c">2</span><span class="c us">3<small>usual</small></span>
+      </div>
+      <div><div class="ol2"><span class="s">Order by</span><span class="s">Time</span><span class="s">For</span>
+        <span class="in">Mon 21 Dec</span><span class="in">14:00<span class="tm">usual, check</span></span><span class="in">Tue 22 Dec</span>
+        <span class="in">Wed 23 Dec</span><span class="in">14:00<span class="tm">usual, check</span></span><span class="in">Thu 24 Dec</span>
+        <span class="in">Mon 28 Dec</span><span class="in">14:00<span class="tm">usual, check</span></span><span class="in">Tue 29 Dec</span>
+        <span class="in">Wed 30 Dec</span><span class="in">14:00<span class="tm">usual, check</span></span><span class="in">Thu 31 Dec</span></div></div>
+      </div>
+      <div class="sum"><b>Simon George:</b> holiday orders Mon 21, Wed 23, Mon 28 and Wed 30 Dec. Usual order Sun 27 Dec (for Mon 28) off. Sun 20 Dec for Mon 21 stays. Back to normal: Sun 3 Jan for Mon 4 Jan.</div>
+    </div></div>
+  </div>
+  <div class="sv" style="position:absolute;left:0;right:0;bottom:0"><span class="btn pri">Save cut-offs</span><span class="btn">Undo unsaved changes</span></div>
+</div>
+</div>
 </div>
 </body>
 </html>

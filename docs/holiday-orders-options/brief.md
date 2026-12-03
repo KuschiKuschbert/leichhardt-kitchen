@@ -129,3 +129,43 @@ Measured on the previews (Preview, not the implemented app; a date field counts 
 | Risk | | Lowest | Highest (new page and grid) | Low (new calendar control) |
 
 Not evidenced in any design: 768 px, real contrast, keyboard focus, Not sent and failed Save states, the service-hours window. The section screen bar is drawn once, for the core.
+
+## Round 2: scores
+
+Seven fresh reviewers, 3 December 2026, each shown all three designs, the frame, the core and the measurements. Role-based analysis, not research with staff. All measurements are Preview. **C ranked first by 4 of 7** (head chef, new starter, kitchen screen designer, UI and UX designer); A first for the keeper and the skeptic; B first for the cook. Points (3 for first, 1 for third): **C 17, A 15, B 10.**
+
+| Reviewer | Ranking | What they would take into the best one |
+| --- | --- | --- |
+| Cook mid-service | B, A, C | B's place for the question (away from any screen a cook uses), A's inline entry, C's sentence; reject C's sheet on Orders (it greys the list on a section screen at 19:30) |
+| Head chef | C, A, B | C's calendar (taps match the email), B's status word per supplier, A's "change one day" for a time or a 2-day delivery; reject B's page and grid |
+| Skeptic | A, C, B | A's data and editable For date, C's calendar only as a fill, B's Waiting per supplier; reject the typed From and To and B's page |
+| New starter | C, B, A | C with B's words ("Later, it stays on Chef to-do", "Waiting for a notice"), A's single-order edit; month names on the calendar; one meaning for dashed |
+| Keeper of the book | A, C, B | A's inline box and native date fields, C's sentence; defer B's tracking; reject B's route and C's worked-out span |
+| Kitchen screen designer | C, A, B | C's calendar and sentence, placed inline on Order cut-offs, A's rows for single changes; fix C's cells (borders 3:1, labels 12 px, 44 px time); reject B's green grid |
+| UI and UX designer | C, A, B | C with A's order lines as a fold, the question on Home on personal devices only; reject B's grid colours and the tappable-looking date chips |
+
+Blending all three as drawn was rejected by six of seven (three entry paths, two levels, B's page doubles the build). Every reviewer proposed the same kind of mix: **C's calendar and sentence, A's editable lines in A's place, B's status words.**
+
+## Break-it findings (round 2)
+
+| Scenario | Expected | Observed or hypothesis | Impact | Evidence | Repair in the mix |
+| --- | --- | --- | --- | --- | --- |
+| C, a long-lead supplier (Coast Seafood, Wed delivery ordered Fri 16:00): the head chef taps Thu 24 meaning "for Wed 30" | For Wed 30 | "For Fri 25 Dec" under C's next-day rule; the worked-out span also switches off the usual Fri 25 order for Wed 30, so Wed 30 has no order | A missed order | Checked in a node model of the preview's rule (skeptic, scratchpad), not the app | For defaults to the supplier's next usual delivery weekday and is always editable on its own line; node test |
+| "No notice yet", then the head chef forgets | Asked again before the first changed order day | Asked "until answered" with no end; one answer could close the question for every supplier | A missed order before a closed weekend | Risk / Not evidenced | Status per supplier; the re-ask names its date; a last ask before the first public holiday's week while any supplier is Waiting |
+| Edges: Sun 20 for Mon 21, Sun 27 for Mon 28, Sun 3 for Mon 4 | Each usual order is on or off on purpose | A typed span or a derived span silently turns one on or off | A wrong reminder at the edge | Risk / Not evidenced | The sentence names every usual order switched off or kept; a usual day can be tapped off; node test of every reminder 19 Dec to 5 Jan, sums by date |
+| An older copy's People save | Holiday changes stay | `saveConfig` writes `set` unless `nightCloseEnabled` is stored, wiping a top-level field | Holiday reminders vanish silently | Source review (keeper); live path Not evidenced | Emulator rows for both paths; a rule guard like the night close pause is an option (stricter: publish after the code) |
+| The question on a shared or locked screen | Only the head chef's own device | A Home modal could open on a shared screen if the session check fails | A pop-up over service | Risk / Not evidenced | A roles test that it never opens for a cook, a sous chef, a shared screen or over the PIN screen |
+| B's grid colours | Usual orders not shown as done | Green (`--done-ink`) used for "a usual order that stays", even for a supplier still Waiting | Reads as confirmed | Seen in `b-page-1280.png` | B's grid rejected |
+
+## Contract fit and references
+
+| Check | A | B | C | Mix |
+| --- | --- | --- | --- | --- |
+| Surface and state colours | Works | Needs work (green for usual, colour-only legend) | Needs work (cell borders 1.38:1, closed-day numbers 4.34:1) | Borders and labels fixed in the preview (to confirm) |
+| Words without colour | Works | Needs work ("hol") | Works | Works |
+| Where it goes | Works (admin page) | Needs work (new route, two levels) | Needs work (a sheet over Orders) | Works (admin page, reached from Orders) |
+| Chef first, fix where you see it | Partly (admin room, reached from Orders) | Fails (one more place) | Works | Works through Change cut-offs on Orders |
+| States (Saving, Not sent, failed Save) | Not evidenced | Not evidenced | Not evidenced | Not evidenced: reuse `cutSave`'s save feedback |
+| 768 px, keyboard focus, real contrast | Not evidenced | Not evidenced | Not evidenced | Not evidenced |
+
+References: Todoist (visible, editable defaults: A's lines, the usual time marked "check"), Flighty and Headspace (real dates in plain words: C's sentence), Duolingo (a true answer before Save), Things 3 (occasional detail tucked away: the question on Home only, the fold on Orders). Rejected: Linear's warning against a second navigation system (B's route).
