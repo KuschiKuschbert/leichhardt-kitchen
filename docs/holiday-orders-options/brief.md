@@ -125,7 +125,7 @@ Measured on the previews (Preview, not the implemented app; a date field counts 
 | Build size | | 2 pull requests | 3 | 2 |
 | Relearning | | Least | Most | Some |
 | New reads, rules | | None; no rules change (to confirm) | the same | the same |
-| Needs the head chef's OK | Pop-up (given) | Pop-up (given) | Pop-up (given) and a sheet on Orders | 
+| Needs the head chef's OK | | Pop-up (given) | Pop-up (given) | Pop-up (given) and a sheet on Orders |
 | Risk | | Lowest | Highest (new page and grid) | Low (new calendar control) |
 
 Not evidenced in any design: 768 px, real contrast, keyboard focus, Not sent and failed Save states, the service-hours window. The section screen bar is drawn once, for the core.
