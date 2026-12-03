@@ -1,0 +1,95 @@
+{
+  "supplier-390-open": {
+    "all": 10,
+    "complete": 0,
+    "firstTop": 522,
+    "limit": 708
+  },
+  "supplier-390-asked": {
+    "all": 4,
+    "complete": 0,
+    "firstTop": 888,
+    "limit": 708
+  },
+  "supplier-390-asked-strip": {
+    "top": 500,
+    "height": 344,
+    "items": 5,
+    "text": "Staff asked for\nMilk, 6 L · Ann at 13:00 · matches TEST FULL CREAM MILK 2L\nMilk, 6 L · Ann at 10:40 · matches TEST FULL CREAM MILK 2L\nTest stock request, 2 kg · Ann at 13:00 · matches TEST STOCK 1KG BAG\nMilk bun, 2 packs · Ann at 10:50 · matches TEST MILK BUN 6 PACK\nLemons, 1 box · Sam at 11:30 · matches TEST LEMONS BOX\n\nNothing is ticked off here. Others stay on the Order list."
+  },
+  "supplier-768-open": {
+    "all": 10,
+    "complete": 2,
+    "firstTop": 634,
+    "limit": 956
+  },
+  "supplier-768-asked": {
+    "all": 4,
+    "complete": 0,
+    "firstTop": 864,
+    "limit": 956
+  },
+  "supplier-768-asked-strip": {
+    "top": 560,
+    "height": 209,
+    "items": 5,
+    "text": "Staff asked for\nMilk, 6 L · Ann at 13:00 · matches TEST FULL CREAM MILK 2L\nMilk, 6 L · Ann at 10:40 · matches TEST FULL CREAM MILK 2L\nTest stock request, 2 kg · Ann at 13:00 · matches TEST STOCK 1KG BAG\nMilk bun, 2 packs · Ann at 10:50 · matches TEST MILK BUN 6 PACK\nLemons, 1 box · Sam at 11:30 · matches TEST LEMONS BOX\n\nNothing is ticked off here. Others stay on the Order list."
+  },
+  "supplier-1280-open": {
+    "all": 10,
+    "complete": 1,
+    "firstTop": 543,
+    "limit": 832
+  },
+  "supplier-1280-asked": {
+    "all": 4,
+    "complete": 0,
+    "firstTop": 769,
+    "limit": 832
+  },
+  "supplier-1280-asked-strip": {
+    "top": 472,
+    "height": 209,
+    "items": 5,
+    "text": "Staff asked for\nMilk, 6 L · Ann at 13:00 · matches TEST FULL CREAM MILK 2L\nMilk, 6 L · Ann at 10:40 · matches TEST FULL CREAM MILK 2L\nTest stock request, 2 kg · Ann at 13:00 · matches TEST STOCK 1KG BAG\nMilk bun, 2 packs · Ann at 10:50 · matches TEST MILK BUN 6 PACK\nLemons, 1 box · Sam at 11:30 · matches TEST LEMONS BOX\n\nNothing is ticked off here. Others stay on the Order list."
+  },
+  "supplier-1280-recorded-msg": "Order recorded for Fri 4 Dec. Nothing was sent to the supplier.",
+  "supplier-1920-open": {
+    "all": 10,
+    "complete": 3,
+    "firstTop": 543,
+    "limit": 1012
+  },
+  "supplier-1920-asked": {
+    "all": 4,
+    "complete": 1,
+    "firstTop": 769,
+    "limit": 1012
+  },
+  "supplier-1920-asked-strip": {
+    "top": 472,
+    "height": 209,
+    "items": 5,
+    "text": "Staff asked for\nMilk, 6 L · Ann at 13:00 · matches TEST FULL CREAM MILK 2L\nMilk, 6 L · Ann at 10:40 · matches TEST FULL CREAM MILK 2L\nTest stock request, 2 kg · Ann at 13:00 · matches TEST STOCK 1KG BAG\nMilk bun, 2 packs · Ann at 10:50 · matches TEST MILK BUN 6 PACK\nLemons, 1 box · Sam at 11:30 · matches TEST LEMONS BOX\n\nNothing is ticked off here. Others stay on the Order list."
+  },
+  "supplier-1920-recorded-msg": "Order recorded for Fri 4 Dec. Nothing was sent to the supplier.",
+  "orders-390": {
+    "all": 10,
+    "complete": 5,
+    "firstTop": 408,
+    "limit": 776
+  },
+  "orders-390-ticks": 4,
+  "orders-768": {
+    "all": 10,
+    "complete": 10,
+    "firstTop": 393,
+    "limit": 1024
+  },
+  "orders-1920": {
+    "all": 10,
+    "complete": 10,
+    "firstTop": 316,
+    "limit": 1080
+  }
+}
