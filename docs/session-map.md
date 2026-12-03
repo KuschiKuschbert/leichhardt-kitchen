@@ -10,6 +10,12 @@ The drinks run counted only the people who had opened the book today. Now it als
 
 Files: `js/prep.js` (`dkPlanned()`, `dkOn()`), `docs/drinks-notebook.md`, `docs/prep-book.md`, `docs/session-map.md`. Tests: `tests/drinks-plan.test.js` (new, 14 checks; 6 fail on the old code).
 
+## Admin rooms rebuilt, 3 December 2026
+
+The head chef chose the council's mix: five rooms, Home (Inbox, How we're going, Kitchen mail, Shift pings), Reports, Team (Staff and roles, Today's team, Meeting minutes), Prep (Prep minimums, Guides, Match item names with Saved matches, Spelling fixes) and Kitchen setup (Kitchen settings, Order deadlines, Suppliers and pars, Kitchen PIN and backup). Every page has a kitchen name and one line under the room's name saying what it is for. Nothing is pinned above the rooms. Kitchen settings no longer repeats its own tabs. Settings and Find take room names from the panel's list, and Find still knows the old names. Page ids are unchanged. [Brief](admin-charts-rooms-options/brief.md).
+
+Files: `js/prep.js` (`A_GROUPS`, `A_TAB_NAMES`, `A_TAB_NOTES`, `A_TAB_WAS`, `adminWhere()`, the rail, Kitchen settings rows, `C_GROUPS`), `js/app.js` (`stWhere()`), `js/admin-intelligence.js`, `js/admin-dashboard.js`, `js/prep-standards.js` (`pageNote`), `css/app.css`. Tests: `admin-nav` (rooms, cheap first pages, one room per page), and the admin, chef panel, Settings and Kitchen settings tests renamed.
+
 ## Book file changed clears itself after a fold, 3 December 2026
 
 A recipe folded into `js/data.js` was still marked Book file changed on the recipe list, so the head chef had to tap Go back to the book file's copy on each one. Now the list marks a recipe only when the head chef's copy still differs from the newer file (`LK_RX.sameAsFile()` in `js/overlay.js`, the fold's own rule for book drawings).
