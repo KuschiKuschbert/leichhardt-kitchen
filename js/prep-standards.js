@@ -249,13 +249,18 @@
     var sec = sectionById(state.reference);
     if (!sec) return '<p class="hint">No configured sections yet. Ask the head chef to set them up.</p>';
     var c = ensure(sec.id, false, 'staff'), items = active(c), ready = c && c.status === 'ok';
+    // Not on today's prep first (3 Dec 2026, the smart book audit's C3): items with no open line come first, then the
+    // ones already open (their row says so), each part A to Z, so a cook adds what is missing from the top of the list.
+    // The same test as the row's "Already on today's prep"; no new control, no read. Worked out once per draw.
+    var open = {};
+    items.forEach(function (x) { open[x.id] = (api.openWork(x) || []).length ? 1 : 0; });
     var section = sectionPicker(sec.id, 'reference-section', false), status = readStatus(sec.id, c, 'staff');
     var list = c && c.items ? api.listHTML({
       key: 'ps-reference-' + sec.id, items: items, step: 100, tools: 12, noun: ['item to check', 'items to check'],
       leadingTool: ready ? section : '', tool: ready ? status : '',
       ph: 'Find prep', empty: 'No minimums set for this section yet.',
       find: function (r) { return r.name + ' ' + r.aliases.join(' ') + ' ' + r.instruction; },
-      sorts: [['az', 'A to Z', function (a, b) { return a.name.localeCompare(b.name); }]],
+      sorts: [['missing', 'Not on today\u2019s prep first', function (a, b) { return open[a.id] - open[b.id] || a.name.localeCompare(b.name); }]],
       card: function (x) { return referenceRow(x, ready); }
     }) : '';
     return '<section class="ps-reference" aria-labelledby="rtitle"><p class="nb-sd">Check the head chef’s minimums, including items already ticked or absent from today’s list.</p>' +

@@ -16,6 +16,12 @@ In the existing Add sheet, typing an exact canonical name or a unique head-appro
 
 The existing combined free-text **Amount to make** field and unit chips remain. A match or section change never fills or changes that amount. Add from the reference starts with a blank amount. If another line is already being written, its draft is retained and opened first instead of being replaced.
 
+## Not on today's prep first (3 December 2026)
+
+Before service lists the section's minimums with no open line today first, then the ones already open (each says "Already on today's prep"), each part A to Z. A cook adding what is missing works from the top of the list instead of reading every row. The test is the row's own (`openWork`: an open, unticked line of that name or another name in that section), so an item ticked today counts as not on today's prep. Worked out once per draw, no read. Search keeps the order. With nothing open, the list is A to Z as before.
+
+**Quick check** (the smart book audit's C3, `docs/smart-book-options/audit.md`). Verdict: Build smaller. Round 1: the job is real (every minimum has its own Add, and the only way to find the missing ones was to read each row for the note), and it adds value without a new control. Chef first: nothing to fix in place (Change minimums is unchanged); every word on screen is the row's existing words. Where it goes: inline, in the list's own order, not a filter. A filter chip was built first and measured: the book's shared controls turn it into an "All 3" picker on its own row, which moved the first item from y418 to y476 on a 390 px phone (y470 with the filter beside search) and took two taps to use. The order costs 0 taps and 0 lines (first item still at y418). Loudest thing: unchanged (Add to prep). Fiftieth use: an item moves to the bottom once a line for it is added; that happens after the Add sheet closes, never under a finger, and reads as done. Reference fit: Things keeps what still needs doing at the top. Not evidenced: real use on the line. Implemented app (stand-in) at 390, 768, 1280 and 1920 px, no sideways scroll. `tests/prep-before-service-missing.test.js`.
+
 ## Food acceptance chart matching
 
 The Leichhardt timer checks today's saved Prep list against the 49 product rows in Food Acceptance Chart v2.0, issued 6 May 2024. Both open and ticked rows appear. The same line keeps its ID through edits or Undo. Two lines with the same name appear separately. Removed, practice and no-longer-needed function lines are excluded.

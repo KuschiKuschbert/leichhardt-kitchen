@@ -40,6 +40,12 @@ Folding the head chef's recipe changes back into `js/data.js` was done by hand a
 
 Files: `.github/workflows/recipe-fold.yml` (new), `scripts/recipe-fold-pr.sh` (new), `docs/recipe-fold.md` (new), `CLAUDE.md`, `README.md`, `docs/open-work.md`, `docs/prep-book.md`, `docs/session-map.md`. Tests: `tests/recipe-fold-pr.test.js` (new, 20 checks), `tests/venues.test.js` (covers the new job).
 
+## Before service: not on today's prep first, 3 December 2026
+
+Before service lists the minimums with no open line today first, then the ones already open, each part A to Z, so a cook adds what is missing from the top (the smart book audit's C3). Quick check in [the note](prep-standards.md#not-on-todays-prep-first-3-december-2026): a filter was measured and dropped for costing a row on a phone.
+
+Files: `js/prep-standards.js`, `docs/prep-standards.md`, `docs/session-map.md`. Tests: `tests/prep-before-service-missing.test.js` (new, 25 checks; 8 fail on the old code).
+
 ## Admin charts and rooms study, 3 December 2026
 
 The head chef found Insights' "Lines each day" bar graph unclear and asked for a regroup of the admin rooms and Settings. Chart options A, B and C (B, take it away, recommended) and round 1 of the service council on the rooms (Build smaller, 5 of 5): [brief](admin-charts-rooms-options/brief.md). Nothing in the app changed.
