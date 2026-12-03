@@ -4,6 +4,12 @@ Dated entries come first. At the start of a month, move the month before last in
 
 
 
+## Tutorial videos in step with the renamed admin, 3 December 2026
+
+Five videos and their written guides said old names after the admin rooms were rebuilt and staff requests moved onto the supplier rows. The storyboards now say what is on screen (Admin: Home; Admin: Reports with its new tab names; Admin: Team, Prep and Kitchen setup; the chef panel; Supplier order), all five were filmed again in both cuts (version 1.1) with new moving previews, and the guides were made again from the storyboards. A new test stops the guides drifting from the storyboards again.
+
+Files: `scripts/tutorials/storyboards/admin-today.mjs`, `admin-reports.mjs`, `admin-kitchen.mjs`, `chef-panel.mjs`; `scripts/tutorials/catalogue.mjs` (`build()` and `current()` for the test, the write only when run); `js/tutorials.js` (made); `guides/videos/` (the five videos' previews); `js/prep.js` (`GV_PV` 2); `docs/tutorial-videos.md`. Tests: `tests/tutorial-catalogue.test.js` (new, no browser: 6 failed of 128 on `main`, 0 now), `tests/guide-videos.test.js` (`?v=2`).
+
 ## Holiday orders, step 2a: the question on Home and the supplier states, 3 December 2026
 
 The question on Home (head chef only, own device, Home only, 14:00 to 16:00, once a day, from 21 days before a Queensland holiday period, while any supplier is Waiting for a notice) and Waiting for a notice, Same as usual and Changed per supplier in the Holiday box, kept as `config/main.cutHols._ask`. A delivery on a public holiday is marked, never refused. The Queensland list is worked out by rule in a new lazy file, pinned to the government's 2026 to 2028 dates. The calendar fill is step 2b.

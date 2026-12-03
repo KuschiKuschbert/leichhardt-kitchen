@@ -1,5 +1,5 @@
-// The admin Reports room (docs/tutorial-videos.md): Insights, Records, Wastage, Transfers, Team, Item evidence and
-// Learning, read in the admin demo kitchen (admin-today.mjs, adminDemo) as the synthetic Head chef.
+// The admin Reports room (docs/tutorial-videos.md): Prep list, Food safety, Wastage, Transfers, By person, One item and
+// Suggestions, read in the admin demo kitchen (admin-today.mjs, adminDemo) as the synthetic Head chef.
 import { adminDemo, hide, showTab } from './admin-today.mjs';
 import { L } from '../kit.mjs';
 
@@ -11,18 +11,18 @@ export default {
   id: 'admin-reports',
   title: 'Admin: Reports',
   sub: 'Read what the kitchen recorded',
-  next: 'Admin: Team and Kitchen',
+  next: 'Admin: Team, Prep and Kitchen setup',
   done: "That's the admin Reports room",
   hash: '#/admin',
   open: { admin: true, adminPage: 'insights', wait: 2600 },
   extra: adminDemo(),
   setup: async page => { await hide(page); await L.waitFor(page, () => !!document.querySelector('.a-pane .a-tiles'), null, 10000); },
   intro: ['The admin panel, Reports.', "Here's how to read what the kitchen recorded, and follow it back to its source."],
-  outro: ["That's the admin Reports room. Next up, Admin: Team and Kitchen."],
+  outro: ["That's the admin Reports room. Next up, Admin: Team, Prep and Kitchen setup."],
   steps: [
     {
-      title: 'Insights',
-      say: ['Insights reads the prep list over the last 30 days.', 'Narrow it down by the days, a section, a person or a weekday.', 'What stands out says what changed, in plain words.', 'The tiles add it up, against the 30 days before.'],
+      title: 'Prep list',
+      say: ['Prep list reads the prep list over the last 30 days.', 'Narrow it down by the days, a section, a person or a weekday.', 'What stands out says what changed, in plain words.', 'The tiles add it up, against the 30 days before.'],
       do: [
         { s: 0, d: 0.5, circle: '.a-tab[data-t="insights"]', opts: { pad: 6 } },
         { s: 1, d: 0.3, circle: '.a-pane .ux-picker-trigger >> nth=0', opts: { pad: 4 } },
@@ -35,8 +35,8 @@ export default {
       ]
     },
     {
-      title: 'Records',
-      say: ['Records keeps the nightly food safety count for every finished day.', 'Each day says its deliveries, its cleaning and its cooling.', 'Tap a day to read it: every delivery and cooling stage, with the time and who.', 'Print it, or export it as a CSV file.'],
+      title: 'Food safety',
+      say: ['Food safety keeps the nightly food safety count for every finished day.', 'Each day says its deliveries, its cleaning and its cooling.', 'Tap a day to read it: every delivery and cooling stage, with the time and who.', 'Print it, or export it as a CSV file.'],
       do: [
         ...tab('records'),
         { s: 1, d: 0.3, circle: '.rec-dayrow[data-d="' + sunday + '"]' },
@@ -73,8 +73,8 @@ export default {
       ]
     },
     {
-      title: 'Team',
-      say: ['Team starts with At a glance: what stands out about who worked where.', 'Here, only Bo worked Sauce in the last 30 days.', 'Tap See the table for who has worked where.', 'Each number is the shifts worked in that section.'],
+      title: 'By person',
+      say: ['By person starts with At a glance: what stands out about who worked where.', 'Here, only Bo worked Sauce in the last 30 days.', 'Tap See the table for who has worked where.', 'Each number is the shifts worked in that section.'],
       do: [
         ...tab('team'),
         { s: 0, d: 2.6, underline: '.tm-glance-h' },
@@ -85,8 +85,8 @@ export default {
       ]
     },
     {
-      title: 'Item evidence',
-      say: ['Item evidence lists every recorded item, and where it came from.', 'Tap one to read its evidence: how often it was written, on which days, and its recipe.', 'The back arrow takes you to the list.'],
+      title: 'One item',
+      say: ['One item follows a recorded item through prep, orders, wastage and transfers.', 'Tap one to read its evidence: how often it was written, on which days, and its recipe.', 'The back arrow takes you to the list.'],
       do: [
         ...tab('analysis'),
         { s: 0, d: 2.6, circle: '[data-ai="item"] >> nth=0' },
@@ -98,8 +98,8 @@ export default {
       ]
     },
     {
-      title: 'Learning',
-      say: ['Learning shows what the prep list has learned from the team.', 'Every line written is counted. An item becomes a regular after four uses.', 'The most written items come first.'],
+      title: 'Suggestions',
+      say: ['Suggestions shows what the prep list has learned from the team.', 'Every line written is counted. An item becomes a regular after four uses.', 'The most written items come first.'],
       do: [
         ...tab('learning'),
         { s: 1, d: 0.3, circle: '.a-pane .a-tiles' },

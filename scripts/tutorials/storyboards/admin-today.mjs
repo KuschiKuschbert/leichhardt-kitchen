@@ -1,4 +1,4 @@
-// The admin Today room (docs/tutorial-videos.md): the head chef's admin panel on the demo kitchen's Tuesday, signed in
+// The admin Home room (docs/tutorial-videos.md): the head chef's admin panel on the demo kitchen's Tuesday, signed in
 // as the synthetic Head chef (open: { admin: true }). This file also holds the admin demo kitchen (adminDemo) that the
 // other two admin videos (admin-reports, admin-kitchen) film in: made-up people (Sam, Ann, Bo, Fay and the Head chef),
 // made-up suppliers and venues, no prices and no PINs.
@@ -63,7 +63,7 @@ function nightly() {
   return days;
 }
 
-// Item links and Item evidence: seven days of recorded names, two already linked (Laksa paste and Crumb calamari).
+// Match item names and One item: seven days of recorded names, two already linked (Laksa paste and Crumb calamari).
 function analysis(x) {
   const ref = { alias: 'Laksa paste', label: 'Laksa paste', recipeId: 'laksa', supplierId: '', itemId: '', guideId: '', v: 1, at: L.NOW - 5 * DAY, by: 'owner' };
   const ref2 = { alias: 'Crumb calamari', label: 'Crumb calamari', recipeId: 'calamari', supplierId: '', itemId: '', guideId: '', v: 1, at: L.NOW - 4 * DAY, by: 'owner' };
@@ -84,7 +84,7 @@ function analysis(x) {
   for (const n of [7, 30, 90]) x[key('analysis', 'range-' + n)] = { ...agg, generation: 'g1', at: L.NOW - 11 * 3600000, from: dayN(7), to: dayN(1), days: 7, dates: dailies.map(d => ({ day: d.day, counts: d.counts })), totalItems: agg.items.length };
 }
 
-// Every past day's lines, so Insights, Wastage, Transfers, Team and the Proofreader have something real to read.
+// Every past day's lines, so Prep list, Wastage, Transfers, By person and Spelling fixes have something real to read.
 function pastLines(x) {
   for (let i = 1; i <= 60; i++) {
     const d = dayN(i);
@@ -101,7 +101,7 @@ function pastLines(x) {
     if (i % 5 === 0) x[key('transfers', d, 'lines', 't2')] = { text: 'Brioche buns', amount: 2, unit: 'packs', dir: 'in', venue: 'Venue C', person: 'Lee', note: '', addedBy: 'Sam', addedById: 'sam', addedAt: at(d, '16:20'), deleted: false };
     if (i % 2 === 0) x[key('orders', d, 'lines', 'o1')] = { text: 'Milk', qty: '6 L', recipes: [], addedBy: 'Ann', addedById: 'ann', addedAt: at(d, '13:00'), ordered: true, orderedBy: 'Sam', orderedById: 'sam', orderedAt: at(d, '14:00'), deleted: false };
   }
-  // the Proofreader: yesterday's lines where autocorrect saved other words than were typed
+  // Spelling fixes: yesterday's lines where autocorrect saved other words than were typed
   const y = dayN(1);
   x[key('days', y, 'items', 'pr1')] = { text: 'Cut brine', orig: 'Cut brie', qty: '2 blocks', station: 'Larder', recipe: '', addedBy: 'Ann', addedById: 'ann', addedAt: at(y, '09:12'), done: true, doneBy: 'Ann', doneById: 'ann', doneAt: at(y, '11:30'), deleted: false, by: 'ann' };
   x[key('days', y, 'items', 'pr2')] = { text: 'Whip cream cheese', orig: 'Whip cream chese', qty: '1 tub', station: 'Larder', recipe: '', addedBy: 'Bo', addedById: 'bo', addedAt: at(y, '09:40'), done: true, doneBy: 'Bo', doneById: 'bo', doneAt: at(y, '12:10'), deleted: false, by: 'bo' };
@@ -111,7 +111,7 @@ function pastLines(x) {
   x[key('transferOpen', lent + '_l1')] = { date: lent, lineId: 'l1', record: loan, open: true };
 }
 
-// Today's team, the nightly team count (Reports, Team) and the kitchen's set-up (Kitchen room).
+// Today's team, the nightly team count (Reports, By person) and the kitchen's set-up (Kitchen setup).
 function team(x) {
   x[key('team', today)] = { day: today, on: [{ id: 'sam', sh: 'lunch', sec: 'grill' }, { id: 'ann', sh: 'lunch', sec: 'larder' }, { id: 'bo', sh: 'lunch', sec: 'sauce' },
     { id: 'sam', sh: 'dinner', sec: 'grill' }, { id: 'ann', sh: 'dinner', sec: 'larder' }, { id: 'bo', sh: 'dinner', sec: 'fryer' }],
@@ -176,32 +176,32 @@ const toast = '.p-toast:not(.p-toast-old)';
 
 export default {
   id: 'admin-today',
-  title: 'Admin: Today',
+  title: 'Admin: Home',
   sub: 'What needs you, and how the kitchen is going',
   next: 'Admin: Reports',
-  done: "That's the admin Today room",
+  done: "That's the admin Home room",
   hash: '#/admin',
   open: { admin: true, adminPage: 'inbox', wait: 2200 },
   extra: adminDemo(),
   setup: hide,
-  intro: ['The admin panel, Today.', "Here's what needs you today, and how to find any page fast."],
-  outro: ["That's the admin Today room. Next up, Admin: Reports."],
+  intro: ['The admin panel, Home.', "Here's what needs you today, and how to find any page fast."],
+  outro: ["That's the admin Home room. Next up, Admin: Reports."],
   steps: [
     {
       title: 'Five rooms',
-      say: ['The admin panel has five rooms: Today, Reports, Team, Kitchen and Prep.', 'Each room keeps its pages as tabs, under its name.', 'Today opens on the Inbox.'],
+      say: ['The admin panel has five rooms: Home, Reports, Team, Prep and Kitchen setup.', 'Each room keeps its pages as tabs, under its name.', 'Home opens on the Inbox.'],
       do: [
         { s: 0, d: 0.6, circle: '.a-groups', opts: { pad: 6 } },
         { s: 1, d: 0.4, underline: '.a-tabs' },
-        { s: 2, d: 0.3, circle: { phone: '.a-tab[data-t="inbox"]', desktop: '.a-quick[data-v="inbox"]' }, opts: { pad: 6 } }
+        { s: 2, d: 0.3, circle: '.a-tab[data-t="inbox"]', opts: { pad: 6 } }
       ]
     },
     {
       title: 'The Inbox',
-      say: ['The Inbox lists what needs you today.', 'Open kitchen mail comes first, the most urgent at the top.', 'Then minutes still to sign, item links to check and transfers not back.', 'Each line has a button that opens its page.'],
+      say: ['The Inbox lists what needs you today.', 'Open kitchen mail comes first.', 'Then minutes still to sign, names to match and transfers not back.', 'Each line has a button that opens its page.'],
       do: [
         { s: 0, d: 0.3, underline: '.dsh-needs .dsh-panel-head' },
-        { s: 1, d: 0.5, circle: '.dsh-ml .ml-row >> nth=0' },
+        { s: 1, d: 0.5, circle: '.dsh-need >> nth=0' },
         { s: 2, d: 0.2, circle: '.dsh-need >> nth=1' },
         { s: 2, d: 2.0, circle: '.dsh-need >> nth=3' },
         { s: 2, d: 3.4, circle: '.dsh-need >> nth=4' },
@@ -210,7 +210,7 @@ export default {
     },
     {
       title: "Today's numbers",
-      say: ["Under it are today's numbers, from the nightly run.", 'Prep ticked yesterday, waste in the last seven days and functions today.', 'Tap a number to open its report. Waste opens Wastage, in Reports.', 'Tap Today to come back.'],
+      say: ["Under it are today's numbers, from the nightly run.", 'Prep ticked yesterday, waste in the last seven days and functions today.', 'Tap a number to open its report. Waste opens Wastage, in Reports.', 'Tap Home to come back.'],
       do: [
         { s: 0, d: 0.3, underline: '.dsh-day .dsh-panel-head' },
         { s: 1, d: 0.2, circle: '.dsh-dtile >> nth=0' },
@@ -224,44 +224,16 @@ export default {
       ]
     },
     {
-      title: 'Dashboard',
-      say: ['The Dashboard shows how the kitchen is going.', 'Pick 7, 30 or 90 days.', 'What changed says it in plain words, with a link to the report.', 'The week ahead lists functions and order cut-offs.'],
+      title: "How we're going",
+      say: ["How we're going shows how the kitchen is going.", 'Pick 7, 30 or 90 days.', 'What changed says it in plain words, with a link to the report.', 'The week ahead lists functions and order cut-offs.'],
       do: [
-        { s: 0, d: 0.4, tap: { phone: '.a-tab[data-t="dashboard"]', desktop: '.a-quick[data-v="dashboard"]' } },
+        { s: 0, d: 0.1, run: showTab('dashboard') },
+        { s: 0, d: 0.4, tap: '.a-tab[data-t="dashboard"]' },
         { s: 1, d: 0.2, circle: '.dsh-tools', opts: { pad: 6 } },
         { s: 1, d: 1.2, tap: '[data-dsh="period"][data-v="7"]' },
         { s: 2, d: 0.3, circle: '.dsh-head >> nth=1' },
         { s: 3, d: 0.3, underline: '.dsh-week .dsh-panel-head' },
         { s: 3, d: 1.4, circle: '.dsh-wk-day >> nth=0' }
-      ]
-    },
-    {
-      title: 'Item links',
-      say: ['Item links is a review desk for the names the team writes.', 'Tap a name to check its recipe or supplier item.', 'This one already has its recipe. Tap Save and return to confirm the link.'],
-      do: [
-        { s: 0, d: 0.1, run: showTab('references') },
-        { s: 0, d: 0.4, tap: '.a-tab[data-t="references"]' },
-        { s: 0, d: 2.2, circle: '[data-ai="review-reference"] >> nth=0' },
-        { s: 1, d: 0.4, clear: true },
-        { s: 1, d: 0.6, tap: '[data-ai="review-reference"][data-value="ref:recipe:burger"]' },
-        { s: 1, d: 2.2, circle: '#ai-recipeId-picker', opts: { pad: 6 } },
-        { s: 2, d: 2.4, tap: '[data-ai="save"]' },
-        { s: 2, d: 3.6, circle: toast }
-      ]
-    },
-    {
-      title: 'Proofreader',
-      say: ['The Proofreader shows lines where autocorrect saved other words.', 'Here, brie became brine.', 'Tap Restore original to put back what was typed. Or tap Edit wording.'],
-      do: [
-        { s: 0, d: 0.1, run: showTab('proofreader') },
-        { s: 0, d: 0.4, tap: '.a-tab[data-t="proofreader"]' },
-        { s: 0, d: 2.4, tap: '[data-pr="review"] >> nth=0' },
-        { s: 1, d: 0.2, circle: '.pr-comparison', opts: { pad: 6 } },
-        { s: 2, d: 0.3, circle: '[data-pr="restore"]', opts: { pad: 6 } },
-        { s: 2, d: 2.6, circle: '[data-pr="edit"]', opts: { pad: 6 } },
-        { s: 2, d: 3.6, clear: true },
-        { s: 2, d: 3.8, tap: '[data-pr="restore"]' },
-        { s: 2, d: 4.8, circle: toast }
       ]
     },
     {
@@ -277,11 +249,21 @@ export default {
       ]
     },
     {
+      title: 'Shift pings',
+      say: ['Shift pings pop up on every phone at the time you set.', "Tap Write a ping to add one. Today's pings are listed under it."],
+      do: [
+        { s: 0, d: 0.1, clear: true, run: showTab('notes') },
+        { s: 0, d: 0.4, tap: '.a-tab[data-t="notes"]' },
+        { s: 1, d: 0.2, circle: '[data-p="n-new"]', opts: { pad: 6 } },
+        { s: 1, d: 2.2, circle: '.nt-row >> nth=0' }
+      ]
+    },
+    {
       title: 'Find',
       say: ['To jump to any page, tap Find. On a keyboard, press the slash key.', 'Type a few letters of a page or a name.', 'Tap it, and the page opens.'],
       do: [
         { s: 0, d: 0.5, tap: '[data-p="a-find"]' },
-        { s: 1, d: 0.3, type: ['#fd-q', 'rec'] },
+        { s: 1, d: 0.3, type: ['#fd-q', 'food'] },
         { s: 1, d: 1.6, circle: '#fd-list .sheet-o >> nth=0' },
         { s: 2, d: 0.1, clear: true },
         { s: 2, d: 0.3, tap: '#fd-list .sheet-o >> nth=0' },

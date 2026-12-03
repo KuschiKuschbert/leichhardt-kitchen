@@ -112,7 +112,7 @@ export default {
       say: ['Order history shows each order, and who recorded it.', 'Choose a date to see that order.'],
       do: [
         { s: 0, d: 0.5, tap: '[data-su="history"]', run: settled },
-        { s: 0, d: 2.0, circle: '.su-disclosure:has([data-su="history"]) .su-lines', opts: { pad: 6 } },
+        { s: 0, d: 2.0, circle: '#su-order-history .su-lines', opts: { pad: 6 } },
         { s: 1, d: 0.3, tap: '.su-history-dates .ux-picker-trigger', run: settled },
         { s: 1, d: 1.4, tap: '.ux-picker [data-index="1"]', run: settled }
       ]
