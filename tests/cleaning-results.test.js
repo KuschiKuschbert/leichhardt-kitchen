@@ -130,7 +130,7 @@ const NAMES = /\b(Lou|Vic|Bo)\b/;
     await L.adminTab(p, 'records'); await L.waitFor(p, () => !!document.querySelector('.rec-days'), null, 8000).catch(() => {});
     ok(/count not ready/i.test(await p.evaluate(dd => (document.querySelector('.rec-dayrow[data-d="' + dd + '"]') || document.body).textContent, y)), 'Records opened before the nightly run holds no count for last night');
     await p.evaluate(a => { window.__fake.write(a[0], a[1]); }, [key('analysis', 'dashboard'), board()]);
-    await p.evaluate(() => document.querySelector('.a-quick[data-v="inbox"]').click()); await L.settle(p, 600);
+    await L.adminTab(p, 'inbox'); await L.settle(p, 600);
     await p.evaluate(() => { const r = document.querySelector('[data-dsh="refresh"]'); if (r) r.click(); });
     await L.waitFor(p, () => !!document.querySelector('.dsh-need-miss button'), null, 8000).catch(() => {});
     ok(!!(await p.$('.dsh-need-miss button')), 'the Inbox, read after the run, offers last night');

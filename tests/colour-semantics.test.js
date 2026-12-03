@@ -85,10 +85,10 @@ const readable = (pair, label) => ok(pair.ratio >= 4.5, label + ' text passes 4.
     await p.context().close();
 
     p = await L.open(browser, '#/admin', { admin: true, adminPage: '', who: '', width, extra: L.mail(), wait: 1600 });
-    await L.waitFor(p, () => !!document.querySelector('.a-quick[data-v="inbox"] em'));
+    await L.waitFor(p, () => !!document.querySelector('[data-g="today"] .a-g-c'));
     if (width >= 1100) {
-      const badge = await paint(p, '.a-quick[data-v="inbox"] em'); readable(badge, width + ': actual Inbox rail count');
-      ok(await p.locator('.a-quick[data-v="inbox"]').isVisible() && /Inbox/.test(await p.locator('.a-quick[data-v="inbox"]').textContent()) && /^\d+$/.test(badge.text), width + ': visible rail badge keeps its Inbox label and count');
+      const badge = await paint(p, '[data-g="today"] .a-g-c'); readable(badge, width + ': actual Inbox rail count');
+      ok(await p.locator('[data-g="today"]').isVisible() && /Home/.test(await p.locator('[data-g="today"]').textContent()) && /^\d+$/.test(badge.text), width + ': visible rail badge keeps Home\'s label and the Inbox count');
     }
     ok(!p.errors.length && !await L.overflow(p), width + ': admin count retains a fitting page without errors');
     await p.context().close();
