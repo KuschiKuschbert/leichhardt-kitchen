@@ -4,6 +4,12 @@ Dated entries come first. At the start of a month, move the month before last in
 
 
 
+## Holiday orders, step 2a: the question on Home and the supplier states, 3 December 2026
+
+The question on Home (head chef only, own device, Home only, 14:00 to 16:00, once a day, from 21 days before a Queensland holiday period, while any supplier is Waiting for a notice) and Waiting for a notice, Same as usual and Changed per supplier in the Holiday box, kept as `config/main.cutHols._ask`. A delivery on a public holiday is marked, never refused. The Queensland list is worked out by rule in a new lazy file, pinned to the government's 2026 to 2028 dates. The calendar fill is step 2b.
+
+Files: `js/qld-holidays.js` (new, lazy: `LK_QLD.year()`, `on()`, `periods()`, `daysText()`), `js/prep.js` (`holAskOf()`, `holAskSaved()`, `qldNeed()`, `holPeriod()`, `holStatus()`, `holStHTML()`, `holPhText()`, `holAdd()`, `holDrop()`, `holRepaint()`, `hq*` for the question; `adminOpen('cutoffs:holiday-orders')`), `css/app.css` (`.hol-per`, `.hol-st`, `.hol-ph`, `.hqp-*`), `tests/lib.js` (`lk.holq.off` on every test phone, `o.holq`), `README.md`, `CLAUDE.md`, `docs/code-contracts.md`, `docs/open-work.md`, `docs/holiday-orders-options/brief.md`. Tests: `tests/qld-holidays.test.js` (new, 18 checks), `tests/holiday-question.test.js` (new, 40 checks; the Changed line and the answer kept over a box save fail on the first version), `tests/holiday-orders.test.js` (Add starts a week before the holiday), `tests/rules/client-shapes.test.mjs` (the answer's write), `tests/rules/owner-saves.test.mjs` (an older copy's merge keeps the states, on real Firestore).
+
 ## Night close Wastage after a failed read, 3 December 2026
 
 A cook could not reach Wastage during the night close. On a station screen the tab bar is off while the close is open, so the Wastage step's Log wastage is the way in, and it went whenever the book's read failed (weak Wi-Fi, or the close's own record not read). The step now keeps its add button when the read fails: `nightBookCanAdd()` in `js/prep.js` makes the same checks as opening the form, none of them the read. Only the mark still waits. Files: `js/prep.js`, `js/night-close.js`, `docs/night-close.md`. Tests: `tests/night-close-look.test.js` (both failures; fails on the old code).
@@ -788,6 +794,7 @@ Section prep standards, chosen 8 November 2026: `docs/prep-standards.md` records
 | `js/admin-dashboard.js` | The admin Dashboard (`LK_DASH`): headlines, tiles and charts from the nightly `analysis/dashboard` record. Inbox priority rows precede the detailed kitchen mail. Lazy, from `js/prep.js` when the page opens. `docs/admin-dashboard-restyle-options/brief.md` |
 | `js/analysis-core.js`, `js/admin-intelligence.js`, `js/proofreader-admin.js` | Admin Review desk: analysis maths (shared with node), the analysis workspace, the proofreader. Lazy, from `js/prep.js`, admin only. `docs/admin-intelligence.md`, `docs/proofreader-admin.md` |
 | `js/prep-standards.js` | Lazy, from `js/prep.js`. Section prep standards: minimums and Before service; private records and drafts stay in this person's tab. `docs/prep-standards.md`. `tests/prep-standards*.test.js` |
+| `js/qld-holidays.js` | Lazy, for the head chef only: the holiday question on Home and the Holiday orders box. Queensland public holidays by rule (`LK_QLD`), also run by node. `docs/holiday-orders-options/brief.md`. `tests/qld-holidays.test.js` |
 | `js/roster-import.js` | Lazy, on Choose roster file in Today's team. Reads the Humanforce weekly roster CSV into who works which day and when. `docs/roster-import-options/brief.md`. `tests/roster-import*.test.js` |
 | `js/mascot.js` | Lazy, from `js/app.js` when a named person opens Home. The kitchen mascot; never in the saved shell. `docs/kitchen-mascot.md`. `tests/mascot*.test.js` |
 | `js/fools.js`, `css/fools.css` | Lazy, from `js/app.js` (`foolsSync()`) on 1 April or for the admin panel's preview. April Fools on Home. `docs/april-fools.md`. `tests/april-fools.test.js` |

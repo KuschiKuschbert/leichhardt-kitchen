@@ -79,10 +79,14 @@ const clean = x => JSON.stringify(x);
   p = await L.open(b, '#/admin', { admin: true, who: '', extra: cfg([SG, XS]), clock: at('2026-12-03T12:30:00'), wait: 2000 });
   await L.adminTab(p, 'cutoffs');
   await L.waitFor(p, () => !!document.querySelector('.a-hol [data-p="hol-add"][data-s="sg"]'), null, 10000);
-  ok(await p.$eval('.a-hol [data-p="hol-save"]', e => e.disabled) && /Usual orders/.test(await txt(p, '[data-hs="sg"] .hol-say')), 'nothing to save yet; each supplier says it has its usual orders');
+  await L.waitFor(p, () => !!document.querySelector('.a-hol .hol-st'), null, 10000);
+  ok(await p.$eval('.a-hol [data-p="hol-save"]', e => e.disabled) && /^Waiting for a notice for Christmas and New Year\. The usual orders stay/.test(await txt(p, '[data-hs="sg"] .hol-say')) &&
+    await p.$eval('[data-hs="sg"] [data-p="hol-st"][data-v="wait"]', e => e.getAttribute('aria-pressed')) === 'true' && /Christmas and New Year: public holidays Fri 25, Sat 26 and Mon 28 Dec, Fri 1 Jan\./.test(await txt(p, '.hol-per')),
+    'nothing to save yet; the coming holiday is named, and each supplier is Waiting for a notice with its usual orders');
   await p.click('[data-p="hol-add"][data-s="sg"]'); await L.settle(p, 250);
-  ok(await p.$eval('[data-k="hol-c"][data-s="sg"][data-n="0"]', e => e.value) === '2026-12-03' && await p.$eval('[data-k="hol-a"][data-s="sg"][data-n="0"]', e => e.value) === '14:00' &&
-    await p.$eval('[data-k="hol-d"][data-s="sg"][data-n="0"]', e => e.value) === '2026-12-04', 'a new line: today, the usual 14:00, for the next day');
+  ok(await p.$eval('[data-k="hol-c"][data-s="sg"][data-n="0"]', e => e.value) === '2026-12-18' && await p.$eval('[data-k="hol-a"][data-s="sg"][data-n="0"]', e => e.value) === '14:00' &&
+    await p.$eval('[data-k="hol-d"][data-s="sg"][data-n="0"]', e => e.value) === '2026-12-19' && await p.$eval('[data-hs="sg"] [data-p="hol-st"][data-v="chg"]', e => e.getAttribute('aria-pressed')) === 'true',
+    'a new line: a week before Christmas, the usual 14:00, for the next day; the supplier shows Changed');
   await p.fill('[data-k="hol-c"][data-s="sg"][data-n="0"]', '2026-12-21'); await L.settle(p, 200);
   ok(await p.$eval('[data-k="hol-d"][data-s="sg"][data-n="0"]', e => e.value) === '2026-12-22', 'a new order day moves its delivery with it (Mon 21 for Tue 22)');
   for (const [n, c] of [[1, '2026-12-23'], [2, '2026-12-28'], [3, '2026-12-30']]) {

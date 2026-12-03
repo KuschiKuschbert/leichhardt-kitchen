@@ -769,6 +769,10 @@ row('js/prep.js cutSave(), mlSousSet(), seedPinOpen(): admin settings merged int
 // Holiday orders (3 Dec 2026, docs/holiday-orders-options/brief.md): holSave() merges cutHols only, the same as Save cut-offs
 row('js/prep.js holSave(): holiday orders merged into config/main (setDoc, cutHols only)', { ok: GOOGLE, asks: GOOGLE,
   run: (db, w, r) => setDoc(D(db, 'config/main'), { cutHols: { northside: { orders: [{ cut: '2026-12-21', at: 840 + ALL.indexOf(r), del: '2026-12-22' }], off: ['2026-12-27'], on: [] }, gone: { orders: [], off: [], on: [] } } }, { merge: true }) });
+// the holiday question on Home (step 2, 3 Dec 2026): No notice yet and No changes merge cutHols._ask only (the states)
+row('js/prep.js hqAnswer(): the holiday question\'s answer merged into config/main (setDoc, cutHols._ask only)', { ok: GOOGLE, asks: GOOGLE,
+  prep: () => cfgMerge({ cutHols: { northside: { orders: [{ cut: '2026-12-21', at: 840, del: '2026-12-22' }], off: [], on: [] } } }),
+  run: (db, w, r) => setDoc(D(db, 'config/main'), { cutHols: { _ask: { p: '2026-12-25', same: ['northside'], again: '2026-12-1' + ALL.indexOf(r) } } }, { merge: true }) });
 // the rules guard (head chef, 3 Dec 2026): an older copy's full settings save, or a delete, cannot drop the holiday orders
 row('rule: once stored, the holiday orders cannot be dropped from config/main (an older full save or a delete)', { ok: [], asks: [],
   prep: () => cfgMerge({ cutHols: { northside: { orders: [{ cut: '2026-12-21', at: 840, del: '2026-12-22' }], off: [], on: [] } } }),

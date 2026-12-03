@@ -156,6 +156,12 @@ async function setStatus(who, undo) {
 await ok(setStatus('owner', false), true, 'functions: the head chef\'s Google device cancels Fay\'s function (batch of 4)');
 await ok(setStatus('owner', true), true, 'functions: and undoes it within 2 minutes');
 
+// holiday orders (3 Dec 2026): the states live in cutHols._ask. An older copy's Save holiday orders merges supplier keys
+// only, and a merge keeps the map's other keys, so the states stay (real Firestore merge, not the click tests' stand-in)
+await rulesOff(db => setDoc(doc(db, K + 'config/main'), { cutHols: { sg: { orders: [{ cut: '2026-12-21', at: 840, del: '2026-12-22' }], off: [], on: [] }, _ask: { p: '2026-12-25', same: ['xs'], again: '2026-12-11' } } }, { merge: true }));
+await ok(setDoc(doc(DB.owner, K + 'config/main'), { cutHols: { sg: { orders: [], off: [], on: [] } } }, { merge: true }), true, 'holiday orders: a step 1 copy\'s Save holiday orders (supplier keys only)');
+{ const c = await server(K + 'config/main'); n++; if (!(c.cutHols && c.cutHols._ask && c.cutHols._ask.again === '2026-12-11' && c.cutHols._ask.same[0] === 'xs' && c.cutHols.sg.orders.length === 0)) { fails++; console.log('FAIL holiday orders: the states stay after a supplier-keys merge'); } else console.log('PASS holiday orders: the states stay after a supplier-keys merge'); }
+
 await env.cleanup();
 console.log(fails ? fails + ' of ' + n + ' owner save checks FAILED' : n + ' owner save checks passed.');
 if (fails) process.exit(1);

@@ -2,7 +2,7 @@
 
 Requested 3 December 2026 by the owner, after Simon George's Christmas and New Year email: "wouldn't it be nice to have a holiday delivery schedule and order cut-offs for the holiday seasons that comes up shortly before public holidays and asks the user of the app for those? So the supplier order reminders will be updated for short period of time!"
 
-**Status: chosen 3 December 2026 (the recommended mix, below). Step 1 built; step 2 to come.** [Proposal](proposal.md), [evidence packet](evidence-packet.md). Source commit `400899c`. Role-based analysis, not research with staff. Nothing in the app has changed.
+**Status: chosen 3 December 2026 (the recommended mix, below). Step 1 and step 2a built; step 2b (the calendar) to come.** [Proposal](proposal.md), [evidence packet](evidence-packet.md). Source commit `400899c`. Role-based analysis, not research with staff. Nothing in the app has changed.
 
 ## Round 1: should we build it?
 
@@ -233,5 +233,11 @@ The owner: "Yeah let's go with the recommendations." So the mix, in two steps.
 - The Orders line is a quiet line, not a fold inside the cut-off fold.
 - Waiting for a notice, Same as usual and Changed move to step 2 with the question: they belong to a holiday period, which comes from the Queensland list. In step 1 a supplier with holiday lines has changed, one without keeps its usual orders.
 
-**Step 2, to come:** the calendar fill, the Home question with the lazy Queensland holiday list, and the three statuses. Decided 3 Dec 2026: the question opens only between 14:00 and 16:00, and the rules guard is in: once `cutHols` is stored, no `config/main` write may drop it, so an older copy's full settings save is refused until it updates (stricter, published after the code that keeps it).
+**Step 2a, built (3 Dec 2026):** the question on Home and the three states, before the calendar, so the question reaches the head chef inside this Christmas's window.
+- The Queensland list: `js/qld-holidays.js`, lazy, worked out by rule and pinned to the government's list for 2026 to 2028 (qld.gov.au, read 3 Dec 2026). Holidays within 6 days of each other are one period ("Christmas and New Year", "Easter"). Christmas Eve is a part day: it marks a delivery, never starts or names a period. Show holidays are left out ([the Rockhampton show holiday: to come]).
+- The question: as recommended, on the head chef's own device, Home only, 14:00 to 16:00, once a day, 1 to 21 days before the period while any supplier is Waiting. Answers: Add supplier changes (Order cut-offs at the Holiday orders box), No notice yet (asks again in 7 days, a last time 7 days before the first holiday), No changes for the waiting suppliers (Same as usual). The preview's words, with the state lines.
+- The states in the Holiday box: Waiting for a notice, Same as usual and Changed per supplier, under the period's name and days. Changed is worked out: a supplier with holiday orders for the period. Tapping Changed adds a first line a week before the first holiday; Same as usual or Waiting on a changed supplier asks once, then takes its holiday orders for the period off (Undo unsaved changes brings them back). Saved with Save holiday orders as `cutHols._ask`.
+- A delivery on a public holiday is marked "Public holiday (Christmas Day): check this date.", and Christmas Eve "from 18:00", never refused.
+
+**Step 2b, to come:** the calendar fill. Decided 3 Dec 2026: the question opens only between 14:00 and 16:00, and the rules guard is in: once `cutHols` is stored, no `config/main` write may drop it, so an older copy's full settings save is refused until it updates (stricter, published after the code that keeps it).
 
