@@ -3681,6 +3681,16 @@ html[data-text="xlarge"] .dk-name { white-space: normal; }
 .su-ask-use { min-height: 44px; }
 .su-unmatched { margin: 0.5rem 0 0.6rem; font-size: 0.875rem; color: var(--muted); overflow-wrap: anywhere; }
 .su-unmatched b, .su-unmatched a, .su-asked-after a { color: var(--ink); font-weight: 700; }
+.su-unmatched-box .su-unmatched { margin-bottom: 0.2rem; }
+/* Same as... (chef first, 3 Dec 2026): quiet links under the line, the picker opens in place, no pop-up */
+.su-same-row { display: flex; flex-wrap: wrap; gap: 0 0.25rem; margin: 0 0 0.4rem -0.5rem; }
+.su-same-pick { display: grid; gap: 0.4rem; margin: 0.2rem 0 0.6rem; padding: 0.6rem 0.75rem; border: 1px solid var(--edge); border-radius: var(--r-act); background: var(--beige); }
+.su-same-pick label { font-weight: 700; font-size: 0.875rem; }
+.su-same-pick .nb-in { max-width: 28rem; }
+.su-same-list { display: grid; gap: 0; }
+.su-same-item { text-align: left; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+.su-same-item .hint { font-weight: 400; }
+.su-same-done { margin: 0.2rem 0 0.6rem; font-size: 0.875rem; overflow-wrap: anywhere; }
 .su-asked-after { margin: 0.5rem 0 0; font-size: 0.9375rem; overflow-wrap: anywhere; }
 .su-pick-cut { display: block; font-style: normal; font-size: 0.75rem; font-weight: 600; color: var(--small-ink); }
 .su-pick[aria-pressed="true"] .su-pick-cut { color: inherit; opacity: 0.85; }
