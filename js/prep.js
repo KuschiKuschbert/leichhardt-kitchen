@@ -16652,7 +16652,7 @@ if (list.length) sg('oreg', 's');
      unsaved changes. One merged write of cutHols only, by the head chef's Google account. js/cutoffs.js works out the
      reminders from it, on the phones and in the push job; after the last holiday delivery the usual orders come back. */
   var HOL_EMPTY = { orders: [], off: [], on: [] };
-  // what is saved, from today on: a finished holiday drops out of the page and the next save
+  // what is saved: a supplier's holiday drops out of the page and the next save once its last delivery has passed
   function holSaved() { return CUT_HOL ? CUT.cleanHols(S.config && S.config.cutHols, dayNow()) : {}; }
   function holStart() {
     var v = holSaved(), d = {};
@@ -16675,7 +16675,9 @@ if (list.length) sg('oreg', 's');
   }
   // what stops a save, in words, or ''. Never guess: a half filled line or two orders for one delivery is refused, not dropped
   function holBad() {
-    var list = cutList(), bad = '';
+    var list = cutList(), bad = '', kept = {}, sv = holSaved();
+    // a saved line of a holiday still running stays, delivered or not; only a new line may not be for a day gone by
+    Object.keys(sv).forEach(function (k) { sv[k].orders.forEach(function (o) { kept[k + '|' + o.cut + '|' + o.del] = 1; }); });
     Object.keys(S.holDraft || {}).some(function (k) {
       var s = list.find(function (x) { return x.id === k; }), name = s ? s.name : 'A supplier', seen = {};
       return S.holDraft[k].orders.some(function (o) {
@@ -16684,7 +16686,7 @@ if (list.length) sg('oreg', 's');
         else if (t === null || t < 0) bad = name + ': type the time, like 14:00.';
         else if (o.del < o.cut) bad = name + ': the order by ' + CUT.dateText(o.cut) + ' is for a delivery before it.';
         else if (CUT.daysTo(o.cut, o.del) > CUT.MAX_PRE) bad = name + ': the delivery is more than ' + CUT.MAX_PRE + ' days after ' + CUT.dateText(o.cut) + '.';
-        else if (o.del < dayNow()) bad = name + ': the delivery on ' + CUT.dateText(o.del) + ' has passed. Remove that line.';
+        else if (o.del < dayNow() && !kept[k + '|' + o.cut + '|' + o.del]) bad = name + ': the delivery on ' + CUT.dateText(o.del) + ' has passed. Remove that line.';
         else if (seen[o.del]) bad = name + ': two orders for ' + CUT.dateText(o.del) + '. Keep one.';
         seen[o.del] = 1;
         return !!bad;

@@ -59,8 +59,9 @@ const clean = x => JSON.stringify(x);
     { cut: '2026-12-21', at: 840, del: '2026-12-22' }, { cut: '2026-12-20', at: 600, del: '2026-12-22' }, { cut: '2026-12-23', at: 840, del: '2026-12-24', x: '<b>' }] } });
   ok(clean(Object.keys(dmg)) === '["sg"]' && clean(dmg.sg.orders) === '[{"cut":"2026-12-21","at":840,"del":"2026-12-22"},{"cut":"2026-12-23","at":840,"del":"2026-12-24"}]',
     'damaged lines drop out: delivery before the order, more than 14 days, no such date, odd times; two for one delivery keep the first (' + clean(dmg) + ')');
-  ok(clean(CUT.cleanHols({ sg: { orders: ORD, off: ['2026-12-27'] } }, '2026-12-29').sg.orders.map(o => o.del)) === '["2026-12-29","2026-12-31"]' &&
-    clean(CUT.cleanHols({ sg: { orders: ORD, off: ['2026-12-27'] } }, '2026-12-29').sg.off) === '[]' && clean(CUT.cleanHols({ sg: { orders: ORD } }, '2027-01-02')) === '{}', 'from a date: a finished holiday tidies itself away');
+  const mid = CUT.cleanHols({ sg: { orders: ORD, off: ['2026-12-20'] } }, '2026-12-26');
+  ok(mid.sg.orders.length === 4 && clean(mid.sg.off) === '[]' && !CUT.onDay(list, '2026-12-27', mid).length, 'from a date inside the holiday: every order stays, so Sun 27 Dec stays off (only an old off or on goes)');
+  ok(CUT.cleanHols({ sg: { orders: ORD } }, '2026-12-31').sg.orders.length === 4 && clean(CUT.cleanHols({ sg: { orders: ORD } }, '2027-01-01')) === '{}', 'from a date after the last holiday delivery: the holiday tidies itself away');
 
   const b = await L.start();
   let p, d;
@@ -126,6 +127,47 @@ const clean = x => JSON.stringify(x);
   if (!(await p.$eval('.o-cut-fold', e => e.open))) await p.click('.o-cut-fold > summary');
   ok(/Simon George: no order today \(holiday\)\. Next: holiday order Mon 28 Dec by 14:00 for Tue 29 Dec\./.test(await txt(p, '.o-cut-fold')), 'Sun 27 Dec: no order today (holiday), and the next one');
   ok(!(await p.$('#cut-band:not([hidden])')), 'Sun 27 Dec: no cut-off bar');
+  await p.context().close();
+
+  // ---------- Wed 23 Dec 15:00: the holiday order closed; ticked now, it counts for the next order, Mon 28 (Sun 27 is off) ----------
+  p = await L.open(b, '#/orders', { who: 'sam', extra: cfg([SG], HOLS), clock: at('2026-12-23T15:00:00'), wait: 1500 });
+  await L.waitFor(p, () => !!document.querySelector('.o-cut-fold > summary'), null, 10000);
+  if (!(await p.$eval('.o-cut-fold', e => e.open))) await p.click('.o-cut-fold > summary');
+  await L.waitFor(p, () => !!document.querySelector('.o-cut-fold [data-p="cut-tick"][data-id^="sg|"]'), null, 10000);
+  ok(await p.$eval('.o-cut-fold [data-p="cut-tick"][data-id^="sg|"]', e => e.getAttribute('data-id')) === 'sg|2026-12-28', 'a closed holiday order stands for the next one, Mon 28 Dec, not the usual Sun 27 that is off');
+  await p.click('.o-cut-fold [data-p="cut-tick"][data-id^="sg|"]');
+  await L.waitFor(p, k => window.__fake.dump()[k]?.on === true, fsKey(['cutdone', '2026-12-28_sg']), 10000);
+  ok(!(await dump(p))[fsKey(['cutdone', '2026-12-27_sg'])], 'the tick is saved for Mon 28 Dec (cutdone 2026-12-28_sg), nothing for Sun 27');
+  ok(!p.errors.length, 'Wed 23: no page errors ' + p.errors.join(' | '));
+  await p.context().close();
+
+  // ---------- a supplier name with markup in the holiday lines others see ----------
+  const XH = { xs: { orders: [{ cut: '2026-12-22', at: 600, del: '2026-12-23' }, { cut: '2026-12-29', at: 600, del: '2026-12-30' }], off: [], on: [] } };
+  p = await L.open(b, '#/orders', { who: 'sam', extra: cfg([XS], XH), clock: at('2026-12-28T09:00:00'), wait: 1500 });
+  await L.waitFor(p, () => !!document.querySelector('.o-cut-fold > summary'), null, 10000);
+  if (!(await p.$eval('.o-cut-fold', e => e.open))) await p.click('.o-cut-fold > summary');
+  await L.settle(p, 300);
+  ok(/no order today \(holiday\)/.test(await txt(p, '.o-cut-fold')) && /Holiday orders, Fish Zz/.test(await txt(p, '.o-cut-fold')) && Object.values(await bad(p)).every(v => !v), 'Orders: the holiday lines keep a supplier name with markup as text');
+  await p.context().close();
+
+  // ---------- Sat 26 Dec: the head chef adds PFD's notice while Simon George's holiday is running ----------
+  const PFD = { id: 'pfd', name: 'PFD', dd: [1, 2, 3, 4, 5, 6], at: 840, pre: 1, lead: 240 };
+  p = await L.open(b, '#/admin', { admin: true, who: '', extra: cfg([SG, PFD], HOLS), clock: at('2026-12-26T09:00:00'), wait: 2000 });
+  await L.adminTab(p, 'cutoffs');
+  await L.waitFor(p, () => !!document.querySelector('.a-hol [data-p="hol-add"][data-s="pfd"]'), null, 10000);
+  ok((await p.$$('[data-hs="sg"] .hol-l')).length === 4 && /Usual order Sun 27 Dec, for Mon 28 Dec\s*Off/.test(await txt(p, '[data-hs="sg"] .hol-us')), 'mid-holiday: Simon George keeps all four lines, and Sun 27 Dec stays off');
+  await p.click('[data-p="hol-add"][data-s="pfd"]'); await L.settle(p, 250);
+  await p.fill('[data-k="hol-c"][data-s="pfd"][data-n="0"]', '2026-12-30'); await L.settle(p, 200);
+  await p.click('[data-p="hol-save"]');
+  await L.waitFor(p, k => !!window.__fake.dump()[k]?.cutHols?.pfd, CFG, 10000);
+  d = (await dump(p))[CFG];
+  ok(d.cutHols.sg.orders.length === 4 && !CUT.onDay(CUT.clean([SG]), '2026-12-27', CUT.cleanHols(d.cutHols)).length && d.cutHols.pfd.orders[0].del === '2026-12-31', 'a save on 26 Dec keeps Simon George\'s delivered lines, so Sun 27 stays off; PFD is added');
+  // a new line for a day gone by is refused
+  await p.click('[data-p="hol-add"][data-s="pfd"]'); await L.settle(p, 250);
+  await p.fill('[data-k="hol-c"][data-s="pfd"][data-n="1"]', '2026-12-20'); await L.settle(p, 200);
+  await p.click('[data-p="hol-save"]'); await L.settle(p, 300);
+  ok(/Not saved\. PFD: the delivery on Mon 21 Dec has passed\. Remove that line\./.test(await txt(p, '.hol-msg')), 'a new line for a day gone by: Save refuses and says which');
+  ok(!p.errors.length, 'admin 26 Dec: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 
   // ---------- Sun 3 Jan: back to normal by itself ----------

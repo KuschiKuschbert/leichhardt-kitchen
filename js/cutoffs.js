@@ -125,8 +125,10 @@
   function dowOf(day) { var p = String(day).split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay(); }
   function daysTo(a, b) { var x = String(a).split('-'), y = String(b).split('-'); return Math.round((Date.UTC(+y[0], +y[1] - 1, +y[2]) - Date.UTC(+x[0], +x[1] - 1, +x[2])) / 86400000); }
   function isDay(d) { return typeof d === 'string' && YMD.test(d) && shift(d, 0) === d; }
-  // checked by type before use, like clean(). from (YYYY-MM-DD, optional): orders delivered before it, and off and on
-  // before it, are dropped, so a save tidies a finished holiday away. Orders are sorted by date, one per delivery.
+  // checked by type before use, like clean(). from (YYYY-MM-DD, optional): a supplier whose last holiday delivery is
+  // before it drops its orders, and off and on before it go, so a save tidies a finished holiday away. A holiday still
+  // running keeps all its orders: its first delivery is where the usual orders start to be off (holSpan()), so dropping
+  // the ones already delivered would switch a closed day back on. Orders are sorted by date, one per delivery.
   function cleanHols(x, from) {
     var out = {};
     if (!x || typeof x !== 'object' || Array.isArray(x)) return out;
@@ -135,9 +137,10 @@
       var orders = (Array.isArray(h.orders) ? h.orders : []).filter(function (o) {
         if (!o || !isDay(o.cut) || !isDay(o.del) || !int(o.at, 0, 1439)) return false;
         var n = daysTo(o.cut, o.del);
-        if (n < 0 || n > MAX_PRE || (from && o.del < from) || seen[o.del]) return false;
+        if (n < 0 || n > MAX_PRE || seen[o.del]) return false;
         seen[o.del] = 1; return true;
       }).slice(0, HOL_MAX).map(function (o) { return { cut: o.cut, at: o.at, del: o.del }; }).sort(function (a, b) { return a.cut < b.cut ? -1 : a.cut > b.cut ? 1 : a.del < b.del ? -1 : 1; });
+      if (from && !orders.some(function (o) { return o.del >= from; })) orders = [];
       function days(a) { return (Array.isArray(a) ? a : []).filter(function (d, i, all) { return isDay(d) && all.indexOf(d) === i && !(from && d < from); }).slice(0, HOL_DAYS).sort(); }
       var off = days(h.off), on = days(h.on);
       if (orders.length || off.length) out[k] = { orders: orders, off: off, on: on };
