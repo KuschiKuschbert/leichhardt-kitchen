@@ -9,6 +9,7 @@ Dated entries come first. At the start of a month, move the month before last in
 The drinks run counted only the people who had opened the book today. Now it also has anyone on today's saved plan for a shift that is on now, starts within the hour or has no hours, without a tick (the smart book audit's S20). It only adds people ([note](drinks-notebook.md#on-the-run-from-the-plan-3-december-2026)).
 
 Files: `js/prep.js` (`dkPlanned()`, `dkOn()`), `docs/drinks-notebook.md`, `docs/prep-book.md`, `docs/session-map.md`. Tests: `tests/drinks-plan.test.js` (new, 14 checks; 6 fail on the old code).
+
 ## Staff requests on the supplier order, council study, 3 December 2026
 
 The owner asked to automate hand work; the smart book audit's C7 (Record never ticks matched staff requests) and C8 (the asked amount is never on the row) went to a full service council. Round 1: Build smaller, 5 of 5 (the amount on the row with Use; no bulk tick). Round 2: a frame, designs A, B and C as previews and seven scorers: B first for 6 of 7, C's ticks rejected by all. The lead's synthesis R (read on open, unmatched named, no count after Record, no ticks) is drawn for the head chef, who decides ([brief](supplier-requests-options/brief.md)). Nothing in the app changed.
@@ -60,6 +61,7 @@ Files: `css/app.css`, `css/cooling.css`, `docs/design-patterns.md`, `docs/depth-
 ## Tell Chef from a guide, 2 December 2026
 
 The owner's choice for guide fixes: under a guide's title, anyone signed in who cannot change it gets "Something wrong here? Tell Chef" (`g-suggest`), which opens Kitchen mail with "Guide \"<title>\": " written in, Other and This week picked (both can be changed). An ordinary mail: no new record, no rules change. [Chef first](chef-first.md). Files: `js/prep.js`. Tests: `tests/chef-first-links.test.js`.
+
 ## Plain room names and Change sections on Prep, 2 December 2026
 
 The owner chose plain names for the admin rooms (Review desk is Things to check, Item evidence is Where items came from, Item links is Name links, Confirmed links is Saved name links, Assessments is Training checks, Section standards is Prep minimums; page ids unchanged) and a head-chef-only Change sections after Prep's section chips (`.sec-change`). [Chef first](chef-first.md). Files: `js/prep.js`, `js/admin-intelligence.js`, `js/proofreader-admin.js`, `js/admin-dashboard.js`, `js/prep-standards.js`, `js/tutorials.js`, `css/app.css`, `docs/design-patterns.md`. Tests: `tests/chef-first-links.test.js`, `tests/admin-dashboard.test.js`, `tests/chef-panel.test.js`, `tests/design-patterns.test.js`.
@@ -109,6 +111,7 @@ Chef first: a chef's Change this job in Night close takes the existing trip to C
 ## Plain words on the service pages, 2 December 2026
 
 Chef first: Cleaning says job everywhere (the tab is Repeat jobs) and drops "coverage", "occurrences" and "repeats apply"; Before service says minimums and other names; pings, minutes, the expiry check and a past day on Today's team say what to do in kitchen words. [Note](chef-first.md). Files: `js/cleaning.js`, `js/prep-standards.js`, `js/prep.js`, `js/prep-expiry-ui.js`. Tests changed to the new words: `tests/cleaning-sections.test.js`, `tests/cleaning-suggest.test.js`, `tests/pages-wide.test.js`, `tests/prep-standards.test.js`, `tests/prep-chart-report.test.js`, `tests/prep-expiry.test.js`.
+
 ## Plain words in admin, Suppliers and the recipe editor, 2 December 2026
 
 Chef first: supplier errors say what to do and label any code "for the owner"; a new recipe's Short id is its Link name, filled in from its name; the kitchen PIN change and the backup say "the owner", not "rules"; Reports names what was left out instead of printing raw counts. [Note](chef-first.md). Files: `js/suppliers.js`, `js/manage.js`, `js/prep.js`, `js/app.js`, `js/admin-intelligence.js`. Tests changed to the new words: `tests/admin-tools.test.js`, `tests/prep-standards-recovery.test.js`.
@@ -119,6 +122,7 @@ Files: `firestore.rules`, `js/prep.js` (`recCloseHTML()`, `clkSave()`), `js/admi
 ## Change where you see it, 2 December 2026
 
 Chef first: quiet links from the page to the editor that holds what it shows, for the roles that may change it. Today's team (`tmChangeHTML()`), Orders' cut-off fold (`cutChangeHTML()`), Before service (`.ps-change`, `prep-standards` joins `ADMIN_OPEN`), the recipe card (Check allergens, Write the method). [Pattern](design-patterns.md#change-where-you-see-it-2-december-2026). Files: `js/prep.js`, `js/app.js`, `css/app.css`. Tests: `tests/chef-first-links.test.js`, `tests/design-patterns.test.js`.
+
 ## A new kitchen's first setup, 2 December 2026
 
 Chef first: the PIN screen with no names is a quiet line with Open the admin panel, and the usual sections offer says to change them before saving. The council's round 1 on uploads, defaults and guide changes: [brief](chef-first-uploads-options/brief.md). Files: `js/prep.js`. Tests: `tests/first-setup.test.js`, `tests/offline-open.test.js`.
@@ -135,6 +139,7 @@ The rule that head chefs fix things where they see them, in plain words, and the
 ## Pack down in one tap, 2 December 2026
 
 A Pack down job with checks shows them as one line under its name (`.cln-checks-line`) and records in one tap with every check (`packTap()` in `js/cleaning.js`, through the existing `flow-quick` path); a job not started only. [Rule](cleaning-schedule.md), [council](felt-taps-options/brief.md#pack-down-in-one-tap-2-december-2026). Files: `js/cleaning.js`, `css/app.css`. Tests: `tests/packdown-one-tap.test.js`, `tests/design-patterns.test.js`.
+
 ## Rules make room, 2 December 2026
 
 Google refuses rules that compile to more than 256,000 bytes; `main` was at about 255,900, so no new rule fitted. `request.resource.data` and `resource.data` are now `nd()` and `od()`, and text, number, time and changed-field checks are said once, outside the function cancellation path (which sits at Firestore's per-request limit and stays spelled out): about 225,700, roughly 30,200 bytes of room. Who may read or write what is unchanged. `scripts/rules-size.mjs` with `scripts/RulesSize.java` measures Google's size locally; Click tests fail from 250,000.
@@ -148,6 +153,7 @@ After the council's round 2 ([brief](felt-taps-options/brief.md)): the functions
 ## Named saves and the ping sheet's Got it, 1 December 2026
 
 After the council's round 2 ([brief](felt-taps-options/brief.md#round-2-the-rest-of-the-book-1-december-2026)): after Got it goes on to the minutes, Got it's place stays empty (`.nt-got-slot`), so Close never slides under the finger; Deliveries says "Saved: Bidfresh delivery, 14:02."; Minutes says "Signed: Kitchen meeting, Monday 30 November. Thank you." Files: `js/prep.js`, `js/deliveries.js`, `css/app.css`. Tests: `tests/shift-start.test.js`, `tests/minutes-sign.test.js`, `tests/deliveries.test.js` and the other delivery tests.
+
 ## Felt taps, 1 December 2026
 
 After the flatness audit and the council: an add sheet enters once, a new line flashes once, a confirmed Cleaning tick washes green, a recipe tick draws in. [Patterns](design-patterns.md#felt-taps-1-december-2026), [note](action-feedback.md#felt-taps-1-december-2026). Files: `js/controls.js`, `js/prep.js`, `js/cleaning.js`, `js/app.js`, `css/app.css`. Tests: `tests/felt-taps.test.js`, `tests/design-patterns.test.js`.
@@ -169,6 +175,7 @@ Files: `.claude/skills/service-council/reviewers.md`, `.claude/skills/service-co
 The head chef asked to stop typing the PIN over and over on the shared screens. The 10-minute lock stays. A cook who typed their PIN on a shared screen this shift (04:00 to 16:00, 16:00 to 04:00; the admin moves 16:00) taps their name on the lock card and is back in. Chefs always type their PIN. Council: round 1 Build smaller 5 of 5 twice, round 2 A first for six of seven, the mix chosen. [The brief](shift-pin-options/brief.md).
 
 Files: `firestore.rules` (`shiftPass()`, `passDoc()` and the `passes` block inside `sessions`; `shiftAt` in `nightCloseConfigOk()`), `js/prep.js` (`shiftAtOf()`, `shiftWin()`, `shiftList()`, `shiftAdd()`, `shiftAfterPin()`, `shiftTap()`, `shiftOpen()`, `shiftCardHTML()`, `shiftNewWords()`, `shiftChips()`; `lk.prep.shift`), `css/app.css` (`.p-shift*`), `tests/fake/firebase-firestore.js` (the pass rules). Tests: `tests/shift-pass.test.js`, `tests/rules/shift-pass.test.mjs`.
+
 ## Import portion map, 1 December 2026 (B chosen, built)
 
 The head chef's protein order workbook fills Sales links: Import portion map in Sales links, or `#/suppliers/upload/portion`. The first import goes one order item at a time with every dish that uses it, and offers related dishes from the week's sales; later imports open on what needs attention and show changes with both numbers. Units first: an item with no order unit is refused; an each item bought by the case asks for the count. One revision-checked save of `suppliersales/weekly`, nothing else stored. After a weekly report saves from the same workbook, one quiet line offers its portion map. Council: round 1 Build smaller 4 of 5; round 2 B first with six of seven. [Brief](sales-portion-import-options/brief.md)
