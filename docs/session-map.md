@@ -4,6 +4,10 @@ Dated entries come first. At the start of a month, move the month before last in
 
 
 
+## Night close Wastage after a failed read, 3 December 2026
+
+A cook could not reach Wastage during the night close. On a station screen the tab bar is off while the close is open, so the Wastage step's Log wastage is the way in, and it went whenever the book's read failed (weak Wi-Fi, or the close's own record not read). The step now keeps its add button when the read fails: `nightBookCanAdd()` in `js/prep.js` makes the same checks as opening the form, none of them the read. Only the mark still waits. Files: `js/prep.js`, `js/night-close.js`, `docs/night-close.md`. Tests: `tests/night-close-look.test.js` (both failures; fails on the old code).
+
 ## Holiday orders rules guard, 3 December 2026
 
 The head chef said yes to the guard: once `config/main.cutHols` is stored, the admin update rule refuses a write without it (beside the night close pause guard), so an older copy's full settings save cannot wipe the holiday orders. Stricter: published after the code that keeps it (#1013, live).
