@@ -155,6 +155,9 @@ const open = (b, hash, o) => L.open(b, hash, Object.assign({ admin: true, who: '
     'Save holiday orders: the states and the new holiday order together; Simon George as it was');
   await L.waitFor(p, () => /Saved/.test(document.querySelector('.hol-msg')?.textContent || ''), null, 10000);
   ok(Object.values(await bad(p)).every(v => !v), 'a supplier name with markup stays text in the Holiday box');
+  await p.click('[data-hs="xs"] [data-p="hol-st"][data-v="chg"]'); await L.settle(p, 250);
+  ok(await p.locator('[data-hs="xs"] .hol-cal').count() === 1 && Object.values(await bad(p)).every(v => !v) && /^Fish Zz<i id="pwn">/.test(await p.$eval('[data-hs="xs"] .hol-cal', e => e.getAttribute('aria-label'))),
+    'the calendar keeps a supplier name with markup as text in its labels');
   // an answer given on Home (another device) while this box has unsaved changes: Save keeps it, with this box's change
   await p.click('[data-hs="xs"] [data-p="hol-st"][data-v="wait"]'); await L.settle(p, 250);
   await p.evaluate(k => { const c = JSON.parse(JSON.stringify(window.__fake.dump()[k])); c.cutHols._ask = { p: '2026-12-25', same: ['sg', 'xs'], again: '2026-12-12' }; window.__fake.write(k, c); }, CFG);

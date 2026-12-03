@@ -8,7 +8,7 @@ Dated entries come first. At the start of a month, move the month before last in
 
 Changed in the Holiday box opens a calendar from the Monday a week before the holiday to the Sunday after it, instead of guessing a first line. Each tap moves a day on: an ordinary day or a public holiday to a holiday order and back; a usual order day to a holiday order, then off, then usual again. Simon George's Christmas notice is four taps. The calendar draws from the lines below it; Save refuses Changed with no day yet.
 
-Files: `js/prep.js` (`holCalDays()`, `holCalUsual()`, `holCalHTML()`, `holStD()`, `S.holChg`, the `hol-day` tap, `holAdd()` takes a day and that weekday's usual time), `css/app.css` (`.hol-cal*`), `docs/design-patterns.md` (A month of days to tap), `docs/code-contracts.md`, `docs/open-work.md`, `docs/holiday-orders-options/brief.md`. Tests: `tests/holiday-question.test.js` (the calendar, 57 checks), `tests/design-patterns.test.js` (the new classes).
+Files: `js/prep.js` (`holCalDays()`, `holCalUsual()`, `holCalHTML()`, `holStD()`, `S.holChg`, the `hol-day` tap, `holAdd()` takes a day and that weekday's usual time), `css/app.css` (`.hol-cal*`), `docs/design-patterns.md` (A month of days to tap), `docs/code-contracts.md`, `docs/open-work.md`, `docs/holiday-orders-options/brief.md`. Tests: `tests/holiday-question.test.js` (the calendar, 58 checks), `tests/design-patterns.test.js` (the new classes).
 
 ## Holiday orders, step 2a: the question on Home and the supplier states, 3 December 2026
 
