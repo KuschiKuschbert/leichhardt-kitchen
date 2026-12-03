@@ -2,7 +2,7 @@
 
 Requested 3 December 2026 by the owner, after Simon George's Christmas and New Year email: "wouldn't it be nice to have a holiday delivery schedule and order cut-offs for the holiday seasons that comes up shortly before public holidays and asks the user of the app for those? So the supplier order reminders will be updated for short period of time!"
 
-**Status: round 1 done, 3 December 2026. Waiting for the owner on one question before round 2 (see Question for the owner).** [Proposal](proposal.md), [evidence packet](evidence-packet.md). Source commit `400899c`. Role-based analysis, not research with staff. Nothing in the app has changed.
+**Status: round 1 done, 3 December 2026; the owner kept the question (see The owner's answer); round 2 in progress.** [Proposal](proposal.md), [evidence packet](evidence-packet.md). Source commit `400899c`. Role-based analysis, not research with staff. Nothing in the app has changed.
 
 ## Round 1: should we build it?
 
@@ -58,3 +58,14 @@ If the new feature is not live by about 10 Dec: on Order cut-offs, set Simon Geo
 ## Question for the owner
 
 You asked for the book to ask about holidays shortly before public holidays. Four of five reviewers would cut that question and keep only the dated orders, entered when a supplier's email arrives. Keep the question (only on Chef to-do for the head chef, about 2 weeks before Christmas and Easter at least), or cut it? Round 2 draws three designs either way.
+
+## The owner's answer (3 December 2026)
+
+"Hm I reckon 2-3 weeks before a public holiday or holidays in general we should have a pop up coming for headchef to remind them there's might be changes coming. And then give him to opportunity put in different order days for those and when the holiday is done back to normal. He can also say no notices from supplier yet, or something."
+
+So round 2 keeps:
+
+- **A pop-up for the head chef**, 2 to 3 weeks before a public holiday or a holiday period. This is the owner's OK for one pop-up (service rule 2), for the head chef only. Where and when it may open (not over a list during service, not on a section screen at 19:30, per the cook) is for the designs.
+- **From it, different order days per supplier**, and back to normal by themselves when the holiday is done.
+- **A "No notice from suppliers yet" answer**, which asks again later, beside Add changes and Nothing changes.
+- Everything round 1 added (Holiday in words, one word for the delivery, the time unconfirmed until saved, a top-level field, ship by about 10 Dec, the period's edges in words).
