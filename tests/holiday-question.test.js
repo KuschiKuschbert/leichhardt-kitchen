@@ -87,8 +87,11 @@ const open = (b, hash, o) => L.open(b, hash, Object.assign({ admin: true, who: '
   await L.waitFor(p, () => !!document.querySelector('[data-hs="sg"] .hol-st'), null, 12000);
   ok(/^Australia Day: public holiday Tue 26 Jan\./.test(await txt(p, '.hol-per')) && await p.$eval('[data-hs="sg"] [data-p="hol-st"][aria-pressed="true"]', e => e.dataset.v) === 'wait', 'Sun 3 Jan: the coming holiday is Australia Day; Simon George\'s Christmas line does not count for it');
   await p.click('[data-hs="sg"] [data-p="hol-st"][data-v="chg"]'); await L.settle(p, 250);
+  ok(await p.$$eval('[data-hs="sg"] .hol-cal-d', es => es[0].dataset.v + ' ' + es[es.length - 1].dataset.v) === '2027-01-18 2027-01-31' && await p.locator('[data-hs="sg"] .hol-l').count() === 1,
+    'Changed: the calendar runs from the Monday a week before Australia Day to the Sunday after; no line is guessed');
+  await p.click('[data-hs="sg"] [data-p="hol-day"][data-v="2027-01-19"]'); await L.settle(p, 250);
   ok(await p.$eval('[data-k="hol-c"][data-s="sg"][data-n="1"]', e => e.value) === '2027-01-19' && await p.$eval('[data-hs="sg"] [data-p="hol-st"][aria-pressed="true"]', e => e.dataset.v) === 'chg',
-    'Changed: the first Australia Day line is a week before it, and the supplier shows Changed');
+    'a tapped day is an Australia Day line, after the Christmas one, and the supplier shows Changed');
   await p.context().close();
 
   // ---------- when it never opens, and nothing is loaded ----------
@@ -127,10 +130,15 @@ const open = (b, hash, o) => L.open(b, hash, Object.assign({ admin: true, who: '
   ok(await st('sg') === 'same' && await p.locator('[data-hs="sg"] .hol-l').count() === 0, 'the second tap: its holiday orders are off, Same as usual');
   await p.click('[data-p="hol-undo"]'); await L.settle(p, 200); await p.click('[data-p="hol-undo"]'); await L.settle(p, 300);
   ok(await st('sg') === 'chg' && await st('xs') === 'wait' && await p.locator('[data-hs="sg"] .hol-l').count() === 4, 'Undo unsaved changes brings both back');
-  // Changed on a waiting supplier: a first line, a week before Christmas
+  // Changed on a waiting supplier: the calendar, nothing guessed; Save refuses Changed with no day, then a day is tapped
   await p.click('[data-hs="dg"] [data-p="hol-st"][data-v="chg"]'); await L.settle(p, 250);
+  ok(await st('dg') === 'chg' && await p.locator('[data-hs="dg"] .hol-cal').count() === 1 && await p.locator('[data-hs="dg"] .hol-l').count() === 0 &&
+    await txt(p, '[data-hs="dg"] .hol-say') === 'Changed: tap the days the notice gives.', 'Changed: the calendar opens and no line is guessed');
+  await p.click('[data-p="hol-save"]'); await L.settle(p, 300);
+  ok(/Not saved\. Dry Goods Co: Changed, but no holiday order day yet\./.test(await txt(p, '.hol-msg')) && !(await dump(p))[CFG].cutHols._ask, 'Save with Changed and no day: refused, says which, writes nothing');
+  await p.click('[data-hs="dg"] [data-p="hol-day"][data-v="2026-12-18"]'); await L.settle(p, 250);
   ok(await st('dg') === 'chg' && await p.$eval('[data-k="hol-c"][data-s="dg"][data-n="0"]', e => e.value) === '2026-12-18' && await p.$eval('[data-k="hol-d"][data-s="dg"][data-n="0"]', e => e.value) === '2026-12-20',
-    'Changed: a first holiday order day, a week before Christmas, for its usual days later');
+    'Fri 18 Dec tapped: a holiday order at the usual time, for its usual days later');
   // a delivery on a public holiday is marked as it is typed, never refused
   await p.fill('[data-k="hol-d"][data-s="dg"][data-n="0"]', '2026-12-25'); await L.settle(p, 200);
   ok(await txt(p, '[data-hs="dg"] .hol-l .hol-ph') === 'Public holiday (Christmas Day): check this date.', 'a delivery on Christmas Day is marked');
@@ -163,6 +171,45 @@ const open = (b, hash, o) => L.open(b, hash, Object.assign({ admin: true, who: '
   await L.waitFor(p, k => window.__fake.dump()[k]?.people?.[1]?.name === 'Ann P', CFG, 10000);
   ok(clean((await dump(p))[CFG].cutHols._ask) === clean({ p: '2026-12-25', same: ['sg'], again: '2026-12-12' }), 'a People save keeps the states');
   ok(!p.errors.length, 'admin: no page errors ' + p.errors.join(' | '));
+  await p.context().close();
+
+  // ---------- the calendar, from Simon George's Christmas notice (3 Dec 2026): order Mon 21, Wed 23, Mon 28, Wed 30 ----------
+  p = await open(b, '#/admin', { holq: false, extra: cfg({}), clock: at('2026-12-04T10:00:00') });
+  await L.adminTab(p, 'cutoffs');
+  await L.waitFor(p, () => !!document.querySelector('[data-hs="sg"] .hol-st'), null, 12000);
+  await p.click('[data-hs="sg"] [data-p="hol-st"][data-v="chg"]'); await L.settle(p, 250);
+  const cal = () => p.$$eval('[data-hs="sg"] .hol-cal-d', es => Object.fromEntries(es.map(e => [e.dataset.v, (e.className.match(/is-(\w+)/) || [, ''])[1]])));
+  let c = await cal();
+  ok(Object.keys(c).length === 21 && Object.keys(c)[0] === '2026-12-14' && Object.keys(c)[20] === '2027-01-03', 'three weeks, Mon 14 Dec to Sun 3 Jan');
+  ok(c['2026-12-16'] === 'usual' && c['2026-12-20'] === 'usual' && c['2026-12-23'] === 'usual' && c['2026-12-25'] === 'holiday' && c['2026-12-28'] === 'holiday' && c['2027-01-01'] === 'holiday' && c['2026-12-24'] === '' && c['2026-12-21'] === '',
+    'usual order days (Wed, Sun) and the public holidays are marked; Christmas Eve is not a full holiday');
+  ok(await txt(p, '[data-hs="sg"] .hol-cal-m') === 'December 2026 and January 2027' && await txt(p, '[data-hs="sg"] [data-v="2027-01-01"] .hol-cal-n') === '1 Jan', 'the months are named, and 1 Jan says its month');
+  ok(await p.$$eval('[data-hs="sg"] .hol-cal-d', es => es.every(e => e.getBoundingClientRect().height >= 44 && e.getBoundingClientRect().width >= 40)) &&
+    await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'at 390: every day at least 44 px high, no sideways scroll');
+  ok(await p.$eval('[data-hs="sg"] [data-v="2026-12-14"]', e => e.disabled === false) && /Mon 14 Dec: no order\./.test(await p.$eval('[data-hs="sg"] [data-v="2026-12-14"]', e => e.getAttribute('aria-label'))) &&
+    await p.$eval('[data-hs="sg"] [data-v="2026-12-25"]', e => e.getAttribute('aria-label')) === 'Fri 25 Dec, public holiday: no order.', 'each day reads out its state');
+  for (const d of ['2026-12-21', '2026-12-23', '2026-12-28', '2026-12-30']) { await p.click('[data-hs="sg"] [data-p="hol-day"][data-v="' + d + '"]'); await L.settle(p, 150); }
+  c = await cal();
+  ok(['2026-12-21', '2026-12-23', '2026-12-28', '2026-12-30'].every(d => c[d] === 'order') && c['2026-12-27'] === 'off' && c['2026-12-20'] === 'usual' && c['2027-01-03'] === 'usual',
+    'four taps: four holiday orders; Sun 27 is off by itself, Sun 20 and Sun 3 Jan stay usual');
+  ok(await p.locator('[data-hs="sg"] .hol-l').count() === 4 && await p.$eval('[data-k="hol-d"][data-s="sg"][data-n="1"]', e => e.value) === '2026-12-24', 'the lines below: four, Wed 23 for Thu 24');
+  await p.click('[data-p="hol-save"]');
+  await L.waitFor(p, k => window.__fake.dump()[k]?.cutHols?.sg?.orders?.length === 4, CFG, 10000);
+  ok(clean((await dump(p))[CFG].cutHols.sg) === clean(HOLS.sg), 'Save: exactly the notice, as step 1 would have it typed');
+  // a usual day: holiday order, then off, then usual again; an ordinary day: order and back
+  await L.waitFor(p, () => /Saved/.test(document.querySelector('.hol-msg')?.textContent || ''), null, 10000);
+  const tap = async d => { await p.click('[data-hs="sg"] [data-p="hol-day"][data-v="' + d + '"]'); await L.settle(p, 150); return (await cal())[d]; };
+  ok(await tap('2027-01-03') === 'order' && await tap('2027-01-03') === 'off' && await tap('2027-01-03') === 'usual', 'Sun 3 Jan: order, off, usual');
+  ok(await tap('2026-12-27') === 'usual' && await tap('2026-12-27') === 'order' && await tap('2026-12-27') === 'off', 'Sun 27, off inside the holiday: usual (kept), order, off');
+  ok(await tap('2026-12-24') === 'order' && await tap('2026-12-24') === '', 'Thu 24: order and back');
+  ok(await p.$eval('[data-p="hol-save"]', e => e.disabled), 'back where it was: nothing to save');
+  ok(!p.errors.length, 'calendar: no page errors ' + p.errors.join(' | '));
+  await p.context().close();
+  // a day gone by cannot be tapped
+  p = await open(b, '#/admin', { holq: false, extra: cfg(), clock: at('2026-12-22T10:00:00') });
+  await L.adminTab(p, 'cutoffs');
+  await L.waitFor(p, () => !!document.querySelector('[data-hs="sg"] .hol-cal'), null, 12000);
+  ok(await p.$eval('[data-hs="sg"] [data-v="2026-12-21"]', e => e.disabled) && !(await p.$eval('[data-hs="sg"] [data-v="2026-12-22"]', e => e.disabled)), 'Tue 22 Dec: Mon 21 is gone by and cannot be tapped; today can');
   await p.context().close();
 
   await b.close();

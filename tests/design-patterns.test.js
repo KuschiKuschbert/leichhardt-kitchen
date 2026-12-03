@@ -75,6 +75,8 @@ const CLASSES = [
   'su-sheet', 'su-sheet-file', 'su-sheet-review', 'su-sheet-count', 'su-sheet-dropped', 'su-sheet-list',
   // Chef first change links (2 Dec 2026): quiet p-links to the editor that holds what the page shows
   'tm-change', 'o-cut-change', 'ps-change', 'al-change', 'sec-change',
+  // Holiday orders, step 2b (3 Dec 2026): the month of days to tap
+  'hol-cal', 'hol-cal-m', 'hol-cal-g', 'hol-cal-w', 'hol-cal-d', 'hol-cal-n', 'hol-cal-s',
   // Change this job (2 Dec 2026): a chef's quiet link in a job's details to the editor in Repeat tasks
   'cln-change',
   'dr-notebook', 'dr-book', 'dr-bookhead', 'dr-usual', 'dr-work', 'dr-spine', 'dr-people',

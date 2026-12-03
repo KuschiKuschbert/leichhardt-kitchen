@@ -2995,6 +2995,18 @@ html.has-upd .dw-studio .dw-stage { top: 0; }
 .hol-st { margin: 0.4rem 0; }
 .hol-ph { grid-column: 1 / -1; margin: 0.2rem 0 0; color: var(--accent-ink); }
 .hol-ph:empty { display: none; }
+.hol-cal { margin: 0.4rem 0 0.6rem; }
+.hol-cal-m { margin: 0.3rem 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.hol-cal-g { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; max-width: 30rem; }
+.hol-cal-w { text-align: center; font-size: 0.75rem; font-weight: 700; padding-bottom: 2px; }
+.hol-cal-d { min-height: 48px; min-width: 0; padding: 2px; border: 1px solid var(--ink); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; }
+.hol-cal-d:disabled { cursor: default; opacity: 0.55; }
+.hol-cal-n { font-weight: 700; font-size: 1rem; line-height: 1.1; white-space: nowrap; }
+.hol-cal-s { font-size: 0.6875rem; line-height: 1.1; }
+.hol-cal-d.is-order { background: var(--ink); color: var(--bg); }
+.hol-cal-d.is-usual, .hol-cal-d.is-off { border: 2px dashed var(--ink); }
+.hol-cal-d.is-off .hol-cal-s { text-decoration: line-through; }
+.hol-cal-d.is-holiday { background: var(--line); }
 .hqp-st { line-height: 1.5; }
 .hqp-foot { flex-direction: column; }
 .hqp-foot > button { flex: 0 0 auto; width: 100%; }
