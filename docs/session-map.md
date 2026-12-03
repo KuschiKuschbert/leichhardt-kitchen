@@ -9,6 +9,11 @@ Dated entries come first. At the start of a month, move the month before last in
 The drinks run counted only the people who had opened the book today. Now it also has anyone on today's saved plan for a shift that is on now, starts within the hour or has no hours, without a tick (the smart book audit's S20). It only adds people ([note](drinks-notebook.md#on-the-run-from-the-plan-3-december-2026)).
 
 Files: `js/prep.js` (`dkPlanned()`, `dkOn()`), `docs/drinks-notebook.md`, `docs/prep-book.md`, `docs/session-map.md`. Tests: `tests/drinks-plan.test.js` (new, 14 checks; 6 fail on the old code).
+## Staff requests on the supplier order, council study, 3 December 2026
+
+The owner asked to automate hand work; the smart book audit's C7 (Record never ticks matched staff requests) and C8 (the asked amount is never on the row) went to a full service council. Round 1: Build smaller, 5 of 5 (the amount on the row with Use; no bulk tick). Round 2: a frame, designs A, B and C as previews and seven scorers: B first for 6 of 7, C's ticks rejected by all. The lead's synthesis R (read on open, unmatched named, no count after Record, no ticks) is drawn for the head chef, who decides ([brief](supplier-requests-options/brief.md)). Nothing in the app changed.
+
+Files: `docs/supplier-requests-options/` (brief, round 1 packet and reviews, round 2 reviews, shots, previews and `preview/designs.cjs`), `docs/chef-first.md` (one row), `CLAUDE.md` (Suppliers row), `docs/session-map.md`.
 
 ## Admin rooms rebuilt, 3 December 2026
 
