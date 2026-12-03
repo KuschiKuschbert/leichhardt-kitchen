@@ -37,7 +37,7 @@ const onTop = (p, sel) => p.evaluate(s => {
     const groupControl = group => picker ? '[data-k="ai-section"] + .ux-picker-trigger' : '[data-p="a-group"][data-g="' + group + '"]';
     v = await onTop(p, groupControl('kitchen'));
     ok(v === true, w + ' admin: the Kitchen room can be seen and tapped (' + v + ')');
-    for (const [group, label] of [['today', 'Today'], ['reports', 'Reports'], ['team', 'Team'], ['kitchen', 'Venue']]) {
+    for (const [group, label] of [['today', 'Home'], ['reports', 'Reports'], ['team', 'Team'], ['prep', 'Prep'], ['kitchen', 'Kitchen setup']]) {
       v = await onTop(p, groupControl(group));
       if (picker) ok(await p.locator('[data-k="ai-section"] option[value="' + group + '"]').count() === 1, w + ' admin: the section picker offers ' + label);
       ok(v === true, w + ' admin: the ' + label + ' group can be seen and tapped (' + v + ')');
@@ -50,8 +50,7 @@ const onTop = (p, sel) => p.evaluate(s => {
       const single = !pages.length && group === 'team' && await p.evaluate(() => LK_PREP.state.atab === 'people' && !!document.querySelector('.a-pane'));
       ok(pages.length > 0 || single, w + ' admin: ' + label + ' exposes its destinations');
       for (const page of pages) {
-        // on a laptop Inbox and Dashboard show once, in the rail (gap fix, 8 Nov 2026): there they must be seen and tapped
-        v = await onTop(p, page.hidden ? '.a-quick[data-v="' + page.id + '"]' : '[data-p="a-tab"][data-t="' + page.id + '"]');
+        v = await onTop(p, '[data-p="a-tab"][data-t="' + page.id + '"]');
         ok(v === true, w + ' admin: ' + label + ' / ' + page.label + ' can be seen and tapped (' + v + ')');
       }
     }

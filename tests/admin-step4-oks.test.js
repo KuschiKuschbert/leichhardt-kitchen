@@ -2,7 +2,7 @@
 // - Records: from 1100 px the note about what a finished day holds sits in the empty pane beside the nights, so the
 //   nights start higher; the count line ("Counted by the nightly run to ... Read 14:00.") stays above them. On a phone
 //   and a tablet, with no pane beside the list, the note stays above the nights as before.
-// - Suppliers & pars opens the catalogue itself, from the rail, from Overview's row and from Find; the admin tab stays
+// - Suppliers and pars opens the catalogue itself, from its tab and from Find; the admin tab stays
 //   where it was, so Back returns to the page the head chef came from.
 // The third, Overview with only its own rows, was not built: the head chef kept the 30 Nov open list.
 const L = require('./lib');
@@ -57,28 +57,23 @@ const look = p => p.evaluate(() => {
     await p.context().close();
   }
 
-  // Suppliers & pars opens the catalogue: from the rail, from Overview's row and from Find; Back returns to where it was
+  // Suppliers and pars opens the catalogue: from its tab and from Find; Back returns to where it was
   {
     const p = await L.open(b, '#/admin', { admin: true, width: 1280, height: 800, touch: false, wait: 2000 });
     await L.adminTab(p, 'kitchen-home');
     const hash = () => p.evaluate(() => location.hash);
     const tab = () => p.evaluate(() => ((window.LK_PREP && window.LK_PREP.state) || {}).atab);
     await L.adminTab(p, 'suppliers'); await L.settle(p, 400);
-    ok(await hash() === '#/suppliers/manage', 'the rail: Suppliers & pars opens the catalogue (' + await hash() + ')');
+    ok(await hash() === '#/suppliers/manage', 'the tab: Suppliers and pars opens the catalogue (' + await hash() + ')');
     const back = async () => { if (await hash() !== '#/admin') { await p.goBack(); await L.settle(p, 600); } };
     await back();
-    ok(await hash() === '#/admin' && await tab() === 'kitchen-home', 'Back returns to Overview, where the head chef was (' + await hash() + ', ' + await tab() + ')');
-    if (await tab() !== 'kitchen-home') await L.adminTab(p, 'kitchen-home');
-    await L.waitFor(p, () => !!document.querySelector('[data-p="k-open"][data-t="suppliers"]'), null, 4000).catch(() => {});
-    await p.click('[data-p="k-open"][data-t="suppliers"]'); await L.settle(p, 400);
-    ok(await hash() === '#/suppliers/manage', 'Overview\'s Suppliers & pars row opens the catalogue (' + await hash() + ')');
-    await back();
+    ok(await hash() === '#/admin' && await tab() === 'kitchen-home', 'Back returns to Kitchen settings, where the head chef was (' + await hash() + ', ' + await tab() + ')');
     await p.click('[data-p="a-find"]'); await L.settle(p, 300);
     await p.keyboard.type('Suppliers'); await L.settle(p, 300);
-    const hit = await p.evaluate(() => { const b = [...document.querySelectorAll('[role="dialog"] button, [role="dialog"] [role="option"]')].find(e => /Suppliers & pars/.test(e.textContent)); if (b) b.click(); return !!b; });
+    const hit = await p.evaluate(() => { const b = [...document.querySelectorAll('[role="dialog"] button, [role="dialog"] [role="option"]')].find(e => /Suppliers and pars/.test(e.textContent)); if (b) b.click(); return !!b; });
     await L.settle(p, 500);
-    ok(hit && await hash() === '#/suppliers/manage', 'Find: Suppliers & pars opens the catalogue (' + hit + ', ' + await hash() + ')');
-    ok(!p.errors.length, 'Suppliers & pars: no page errors ' + p.errors.join(' | '));
+    ok(hit && await hash() === '#/suppliers/manage', 'Find: Suppliers and pars opens the catalogue (' + hit + ', ' + await hash() + ')');
+    ok(!p.errors.length, 'Suppliers and pars: no page errors ' + p.errors.join(' | '));
     await p.context().close();
   }
 
