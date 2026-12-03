@@ -2,7 +2,7 @@
 
 Requested 3 December 2026 by the owner, after Simon George's Christmas and New Year email: "wouldn't it be nice to have a holiday delivery schedule and order cut-offs for the holiday seasons that comes up shortly before public holidays and asks the user of the app for those? So the supplier order reminders will be updated for short period of time!"
 
-**Status: round 1 done, 3 December 2026; the owner kept the question (see The owner's answer); round 2 in progress.** [Proposal](proposal.md), [evidence packet](evidence-packet.md). Source commit `400899c`. Role-based analysis, not research with staff. Nothing in the app has changed.
+**Status: round 2 done, 3 December 2026. Recommendation below; waiting for the head chef's choice. Nothing in the app has changed.** [Proposal](proposal.md), [evidence packet](evidence-packet.md). Source commit `400899c`. Role-based analysis, not research with staff. Nothing in the app has changed.
 
 ## Round 1: should we build it?
 
@@ -169,3 +169,50 @@ Blending all three as drawn was rejected by six of seven (three entry paths, two
 | 768 px, keyboard focus, real contrast | Not evidenced | Not evidenced | Not evidenced | Not evidenced |
 
 References: Todoist (visible, editable defaults: A's lines, the usual time marked "check"), Flighty and Headspace (real dates in plain words: C's sentence), Duolingo (a true answer before Save), Things 3 (occasional detail tucked away: the question on Home only, the fold on Orders). Rejected: Linear's warning against a second navigation system (B's route).
+
+## Compare a mix
+
+| From | Part | Take or reject | Why | Principle |
+| --- | --- | --- | --- | --- |
+| A | The place: inline on Order cut-offs, reached from Change cut-offs on Orders | Take | No new route or sheet over Orders; the page the head chef knows | Linear (one place) |
+| A | Editable order lines: Order by, Time, For, native date fields | Take | Nothing guessed; a For date or a time the supplier gave can be changed | Todoist |
+| A | Typed From and To | Reject | The easiest place to type the wrong kind of date; the sentence says the edges instead | |
+| B | Waiting for a notice, Same as usual, Changed per supplier | Take, as words saved with the holiday | Answers "no notice yet" per supplier, so one supplier's notice does not close the question for the rest | Things 3, Headspace |
+| B | Its own page, the Chef to-do line and the 3-week grid | Reject | A second editor and route, two levels, green for usual orders; 3 pull requests | |
+| C | The calendar | Take as a quick fill only (the lines are what is saved) | The email's ticks map onto taps | Todoist |
+| C | The sentence before Save | Take | Names every holiday order, every usual order off or kept, and when it is back to normal | Flighty, Duolingo |
+| C | The sheet on Orders, and the worked-out "next day" rule | Reject | A sheet over the list on a section screen; the rule was wrong for a long-lead supplier | |
+
+All three as drawn were rejected (three entry paths, two levels). The mix uses one place, one editor and one sentence.
+
+## The combined preview and its follow-up
+
+[Question on Home](previews/m-pop-390.png), [entry at 390](previews/m-entry-390.png), [entry at 1280](previews/m-entry-1280.png), [Order list during the holiday](previews/m-orders-390.png). Preview, not the app.
+
+Measured (Preview): the head chef enters Simon George's holiday from the question to Save in **8 taps** (Add supplier changes 1, Changed 1, four days 4, Save 1, with the For dates right by default and nothing typed; 1 more to pick the supplier if it is not the first waiting one), against A's 15 and C's 7. Marking another supplier Same as usual: 1 tap. The cook's tick: 1 tap, unchanged. The 390 Order list: the bar stays one line ("Holiday" moves into its label row); one line more, the fold, during the holiday only. Simon George's block at 390: about 1,100 px with the calendar open (the screen designer); other suppliers stay one line each.
+
+Focused follow-up by the reviewers who raised the risks (skeptic, keeper, kitchen screen designer), 3 December 2026. **All three endorse the mix, on these conditions, now part of the recommendation:**
+
+- **The For date default** (keeper and skeptic, checked in a node model): "the next usual delivery weekday" was wrong for the email (Mon 21 gave Thu 24, not Tue 22). The default is the order day plus the supplier's shortest usual lead (the next day for Simon George), always shown on its own line and editable. A default that lands on a public holiday, or on a delivery another holiday order already has, is marked and Save refuses it until changed.
+- **One order per delivery:** Save refuses two holiday orders for the same delivery, as `clash()` already refuses two times on one day.
+- **A last ask** (skeptic): while any supplier is Waiting, the question asks again on the date it names, and a last time 7 days before the first public holiday. "Nothing changes this holiday" shows only while no supplier is Changed; after that each supplier is set on its own.
+- **One wording for the end:** "Back to normal from Sun 3 Jan" (the order day) everywhere.
+- **The calendar draws from the lines** and holds no state of its own; its taps, the 1 Jan row and 44 px cells at 390 get their own tests (keeper). Cells measured about 43 to 44 px wide at 390 in the preview: to measure in the app.
+- **One Save** writes the cut-offs and the holiday changes in one merge write; the old-copy write path gets emulator rows for both paths (keeper).
+- Contrast after the fixes, from the hex values (screen designer): cell borders 7.13:1 (was 1.38:1), holiday cell text 6.21:1 (was 4.34:1), dashed ink borders and white on ink 16.87:1, the bar's Holiday label 5.05:1. No green in the mix. Dashed now means only "usual".
+
+## Recommendation
+
+**Recommend the mix: C's calendar and sentence, in A's place with A's editable lines, and B's words per supplier**, with the question as a pop-up on the head chef's Home.
+
+1. **The question** opens once a day on the head chef's Home, on their own device only (never a shared screen, the kitchen tablet, Orders or the PIN screen), outside service ([hours to come]), from 21 days before the first public holiday of a period. It names each supplier's state ("Changed: Simon George. Waiting for a notice: PFD, Coast Seafood, Dry Goods Co"). Answers: Add supplier changes; No notice yet, ask me again [date]; Nothing changes this holiday.
+2. **Entry** is a Holiday box under each supplier on Order cut-offs, reached from the question and from Change cut-offs on Orders. Waiting for a notice, Same as usual or Changed. Changed shows the calendar (tap a day to order on it, tap a usual day to switch it off), the order lines (Order by, Time, For, each editable) and one sentence that names everything before Save.
+3. **What everyone sees:** the bar's label reads "Order cut-off · Holiday" and its line keeps its usual words; the tick row says "Holiday order by 14:00 for Tue 22 Dec"; a fold "Holiday orders. Back to normal from Sun 3 Jan"; a usual day that is off is one quiet line, "Simon George: no order today (holiday). Next: Mon 28 Dec by 14:00 for Tue 29 Dec". Pushes, the 15:00 heads-up, Home's Coming up and the Dashboard use the same dated orders. Then the usual days come back by themselves.
+
+Why it beats A, B and C alone: it keeps A's safety (nothing guessed, the page the head chef knows, no sheet over service), C's speed (8 taps against A's 15) and C's plain sentence, and answers "no notice yet" per supplier without B's extra page. It needs no new read and no rules change (to confirm on the emulator).
+
+Main downside: a new calendar control to build and test, and Simon George's box is long on a phone. Also, a time the email does not give is still the head chef's to check.
+
+**Build in two steps** (keeper, skeptic, head chef reviewer): step 1 by about 10 Dec, so every phone has it before the first holiday order on Mon 21 Dec: the stored holiday changes, the date-aware maths in `js/cutoffs.js` for all six callers and the push job, what everyone sees, and the Holiday box with its lines, statuses and sentence (no calendar yet). Step 2: the calendar fill and the Home question with the lazy Queensland list. This Christmas's Simon George notice is already here, so step 1 covers it. If step 1 is not live by 10 Dec, use the stopgap above.
+
+Still to settle before building: the hours the question may open ([to come]); whether the head chef wants a rule guard so an older copy cannot wipe the holiday changes (stricter rules, published after the code). Not evidenced and to check in the app: 768 px, keyboard focus, Saving, Not sent and a failed Save, and that the question never opens on a shared screen.
