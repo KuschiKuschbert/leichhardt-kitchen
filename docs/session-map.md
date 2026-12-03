@@ -4,11 +4,11 @@ Dated entries come first. At the start of a month, move the month before last in
 
 
 
-## Admin More and old names, 3 December 2026
+## One item off Reports, and old names, 3 December 2026
 
-The rest of the council's mix: Reports keeps One item and Suggestions behind More (`A_MORE_TABS`; More opens them until another room opens, with no Less in its place so a double tap cannot close them), and a renamed page says its old name after its line until the end of 2026 (`A_TAB_WAS_SHOW`, "Was Insights."). No new reads.
+The head chef took One item off Reports. It stays as Item evidence, the Explore evidence step of Match item names in Prep (`A_HIDDEN_TABS`), so Reports has six tabs and needs no More. A renamed page says its old name after its line until the end of 2026 (`A_TAB_WAS_SHOW`, "Was Insights."). No new reads.
 
-Files: `js/prep.js`, `css/app.css` (`.ad-was`, `.a-more`), `tests/lib.js` (`adminTab()` opens More), `tests/admin-nav.test.js`, `tests/kitchen-home.test.js`, `docs/admin-intelligence.md`, `docs/admin-charts-rooms-options/brief.md`.
+Files: `js/prep.js`, `css/app.css` (`.ad-was`), `tests/lib.js` (`adminTab()` opens Item evidence from Match item names), `tests/admin-nav.test.js`, `tests/admin-chefs-desk.test.js`, `tests/kitchen-home.test.js`, `docs/admin-intelligence.md`, `docs/admin-charts-rooms-options/brief.md`.
 
 ## Admin rooms rebuilt, 3 December 2026
 

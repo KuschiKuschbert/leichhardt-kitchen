@@ -152,4 +152,4 @@ Build, after the head chef's OK: one pull request for rooms, names and lines in 
 
 ## 9. Built
 
-Rooms and names: pull request 1005. The chart: 1004. More in Reports and the "Was" line until the end of 2026: the next pull request (head chef, 3 Dec 2026: "I agree to all recommendations"). Still later: two columns at 1920; taking out One item or Suggestions needs the head chef's OK; tutorial videos 19 to 21 wait (head chef: not yet).
+Rooms and names: pull request 1005. The chart: 1004. Then pull request 1011: the head chef agreed to all recommendations and took One item off Reports ("take one out has my permission", 3 Dec 2026, One item chosen over Suggestions). It stays as Item evidence inside Match item names, so Reports has six tabs and the More fold was not needed. A renamed page says its old name until the end of 2026. Still later: two columns at 1920; tutorial videos 19 to 21 wait (head chef: not yet).
