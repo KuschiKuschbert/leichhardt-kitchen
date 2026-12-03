@@ -263,5 +263,11 @@ Before release, in the built app: the failed-read click test, a 44 px Use, contr
 
 ## Chosen
 
-To come: the head chef's answer to the three questions above.
+3 December 2026: the owner agreed to every recommendation.
+
+1. **Read on open:** yes. The asked amount and Use show on each item's row as soon as a supplier opens. The Staff requests chip goes.
+2. **Ticks stay on Orders:** yes. The 9 November rule stands. Nothing on the supplier page ticks a request.
+3. **Requests that are not on this supplier:** named below the list, as in R.
+
+Built as R in its own pull request, with the failed-read click test, a 44 px Use, a filled box that looks different from a hint, Use hidden once the item has a newer order, and the read budget raised with the reason.
 
