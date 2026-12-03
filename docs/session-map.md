@@ -4,6 +4,12 @@ Dated entries come first. At the start of a month, move the month before last in
 
 
 
+## Staff requests on the supplier order, council study, 3 December 2026
+
+The owner asked to automate hand work; the smart book audit's C7 (Record never ticks matched staff requests) and C8 (the asked amount is never on the row) went to a full service council. Round 1: Build smaller, 5 of 5 (the amount on the row with Use; no bulk tick). Round 2: a frame, designs A, B and C as previews and seven scorers: B first for 6 of 7, C's ticks rejected by all. The lead's synthesis R (read on open, unmatched named, no count after Record, no ticks) is drawn for the head chef, who decides ([brief](supplier-requests-options/brief.md)). Nothing in the app changed.
+
+Files: `docs/supplier-requests-options/` (brief, round 1 packet and reviews, round 2 reviews, shots, previews and `preview/designs.cjs`), `docs/chef-first.md` (one row), `CLAUDE.md` (Suppliers row), `docs/session-map.md`.
+
 ## Admin rooms rebuilt, 3 December 2026
 
 The head chef chose the council's mix: five rooms, Home (Inbox, How we're going, Kitchen mail, Shift pings), Reports, Team (Staff and roles, Today's team, Meeting minutes), Prep (Prep minimums, Guides, Match item names with Saved matches, Spelling fixes) and Kitchen setup (Kitchen settings, Order deadlines, Suppliers and pars, Kitchen PIN and backup). Every page has a kitchen name and one line under the room's name saying what it is for. Nothing is pinned above the rooms. Kitchen settings no longer repeats its own tabs. Settings and Find take room names from the panel's list, and Find still knows the old names. Page ids are unchanged. [Brief](admin-charts-rooms-options/brief.md).
