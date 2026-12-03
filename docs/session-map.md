@@ -104,6 +104,12 @@ The head chef found Insights' "Lines each day" bar graph unclear and asked for a
 
 Files: `docs/admin-charts-rooms-options/` (brief, proposal, packet, charts.html, previews).
 
+## KBSnap 1.3 reads the numbers from memory, 3 December 2026
+
+On its first day (3 Dec 2026) KBSnap 1.2 sent the pictures and the email but could not read the numbers ("Windows could not open the screenshot to read it"); the nightly check read them from the pictures. 1.3 reads from memory, falls back to a long-path file in its own folder, and puts Windows' own reason in the email ([note](kbsnap.md)). The publisher lists 1.3 beside 1.2 until the secrets hold 1.3.
+
+Files: `scripts/kbsnap-file.mjs`, `docs/kbsnap.md`, `docs/session-map.md`. Tests: the 1.3 secret value unpacks by hand; KBSnap's own 102 checks pass.
+
 ## KitchenSnap dropped, 3 December 2026
 
 KBSnap 1.2 is live at Leichhardt (Publish rules, 3 Dec 2026, 01:15), so the publisher no longer accepts the KitchenSnap 1.0 build, and its scripts take the new name ([note](kbsnap.md)).

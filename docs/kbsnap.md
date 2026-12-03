@@ -2,6 +2,10 @@
 
 KBSnap (called KBSnap until 2 December 2026) runs in the system tray of the Windows kitchen screen. In the lunch window (default 15:55 to 16:00, when the ODM changes to the dinner shift) and at dinner (default 21:15) it takes a picture of the ODM's **Current Shift Stats** box and sends one email a day with both pictures. Admins download it from Admin → Venue → Overview, **Download for Windows** (head chef decision, 30 Nov 2026). It is not part of the book: it never reads or writes the book, and the book only hands out the file.
 
+## Version 1.3 (3 December 2026)
+
+On the kitchen PC, 1.2 took the pictures and sent the email but could not read the numbers: "Windows could not open the screenshot to read it" (3 Dec 2026). 1.3 hands the picture to Windows' text recognition from memory, with no file; where that is not possible it uses a file in its own folder under its full long path. When Windows still refuses, the email gives Windows' own reason. Everything else is as in 1.2.
+
 ## What version 1.2 does (2 December 2026)
 
 Opening it on a PC with KitchenSnap 1.0 closes 1.0, takes over its settings, and removes the old start-up entry, watchdog task and program copy. The old downloaded file can be deleted by hand.
