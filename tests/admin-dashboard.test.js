@@ -35,10 +35,10 @@ const toDash = async p => { await L.adminTab(p, 'dashboard'); await ready(p); };
   for (const width of [390, 768, 1280]) {
     const p = await L.open(b, '#/admin', { admin: true, adminPage: '', who: '', width, height: 900, extra, wait: 1600 });
     await inboxNums(p);
-    ok(await L.txt(p, '.ad-title') === 'Inbox' && await L.txt(p, '.ad-eyebrow') === 'Today' && await p.evaluate(() => LK_PREP.state.atab) === 'inbox', width + ': a first visit opens the Inbox, named Inbox under Today');
+    ok(await L.txt(p, '.ad-title') === 'Inbox' && await L.txt(p, '.ad-eyebrow') === 'Home' && await p.evaluate(() => LK_PREP.state.atab) === 'inbox', width + ': a first visit opens the Inbox, named Inbox under Today');
     await toDash(p);
     ok(await p.locator('.dsh-needs').count() === 0 && await p.locator('.dsh-dtile').count() === 0, width + ': the Dashboard leaves today\'s numbers and the Inbox to the Inbox');
-    ok(await p.locator('.dsh-head').count() === 3 && await L.txt(p, '.ad-title') === 'Dashboard', width + ': the Dashboard is named Dashboard, with three written headlines');
+    ok(await p.locator('.dsh-head').count() === 3 && await L.txt(p, '.ad-title') === 'How we\'re going', width + ': the Dashboard is named How we\'re going, with three written headlines');
     ok(/Worse, last 7 days/.test(await L.txt(p, '.dsh-heads')) && await p.locator('.dsh-head .dsh-more').evaluateAll(b => b.every(x => /^Open (Insights|Wastage)$/.test(x.textContent))), width + ': each headline names its period and the report it opens');
     const heads = await L.txt(p, '.dsh-heads');
     ok(/Waste is up: \d+ lines in the last 7 days, 7 the 7 before\./.test(heads) && /Garnish was the slowest section to tick/.test(heads), width + ': headlines say what changed in plain words (' + heads.slice(0, 160) + ')');

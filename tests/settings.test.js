@@ -111,7 +111,7 @@ const versionColours = (p, ready) => p.evaluate(ready => {
   const headCan = await caps(p);
   ok(headCan.indexOf('Admin panel on this device') >= 0 && headCan.indexOf('Manage staff') < 0, 'head chef: Admin panel on this device, no Manage staff (' + headCan + ')');
   ok(/You set what everyone else can do in People/.test(await L.txt(p, '#st-b-can')), 'head chef: says where everyone\'s permissions are set');
-  ok(JSON.stringify(await groups(p)) === JSON.stringify(['You', 'This phone', 'Notifications', 'Venue', 'About and help']), 'head chef: The kitchen, no Team (' + (await groups(p)) + ')');
+  ok(JSON.stringify(await groups(p)) === JSON.stringify(['You', 'This phone', 'Notifications', 'Kitchen setup', 'About and help']), 'head chef: The kitchen, no Team (' + (await groups(p)) + ')');
   ok(await value(p, 'k-people') === '4 people, 1 sous chef' && await value(p, 'k-sound') === 'Pass bell' && await value(p, 'k-mail') === 'Off', 'head chef: the kitchen rows say what each is set to');
   await p.fill('#st-find', 'sound'); await L.settle(p, 400);
   const found = await p.evaluate(() => [...document.querySelectorAll('.st-row')].filter(r => !r.hidden).map(r => r.getAttribute('data-row')));

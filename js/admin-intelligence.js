@@ -281,28 +281,28 @@
     var query = window.LK_ANALYSIS.key(state.referenceQuery), candidates = refs && s ? referenceItems(s, refs) : [];
     var available = candidates.filter(function (item) { return window.LK_ANALYSIS.key(item.text).indexOf(query) >= 0; });
     var view = recordView('reference-queue', available, [['name', 'Name', function (r) { return r.text; }], ['days', 'Days', function (r) { return r.sample; }]], [['source', 'Source', function (r) { return r.ref ? r.ref.split(':')[0] : 'Recorded name'; }]]); available = view.rows;
-    var queue = queueHeading('Ready for a closer look', refs && s ? candidates.length + ' to review' : '', 'Name links') + intro + view.tools + '<div class="btn-row">' + button('new-reference', 'Add a link') + button('refresh', 'Refresh') + '</div>';
+    var queue = queueHeading('Ready for a closer look', refs && s ? candidates.length + ' to review' : '', 'Match item names') + intro + view.tools + '<div class="btn-row">' + button('new-reference', 'Add a link') + button('refresh', 'Refresh') + '</div>';
     if (refs === undefined) queue += waiting('references');
     else if (s === undefined) queue += waiting('analysis/range-90');
-    else if (!s) queue += '<p class="hint">No item summary is available yet. Saved name links are under Kitchen.</p>';
+    else if (!s) queue += '<p class="hint">No item summary is available yet. Saved matches are one tap away, below.</p>';
     else queue += '<p class="hint" role="status">' + candidates.length + ' item groups to review. ' + esc(s.from) + ' to ' + esc(s.to) + '.</p><ul class="ai-list">' + available.slice(0, state.referenceLimit).map(function (item) {
       return '<li><button type="button" class="ai-review-row" data-ai="review-reference" data-value="' + esc(item.id) + '"' + (state.selectedRef === item.id ? ' aria-current="true"' : '') + '><span class="eyebrow ai-row-kind">' + (item.ref && item.ref.indexOf('supplier:') === 0 ? 'Supplier item' : item.ref ? 'Source reference' : 'Recorded name') + '</span><strong class="ai-row-title">' + esc(item.text) + '</strong><span class="hint ai-row-meta">' + (item.ref ? 'Check the recorded link' : 'Choose a recipe or supplier item') + '. ' + item.sample + (item.sample === 1 ? ' day.' : ' days.') + '</span></button></li>';
     }).join('') + '</ul>' + (!available.length ? '<p class="hint">' + (query ? 'No items match. Clear search to see the review list.' : 'No further item groups need a link in this summary.') + '</p>' : '<p class="hint">Showing ' + Math.min(available.length, state.referenceLimit) + ' of ' + available.length + ' matches.</p>') +
       (available.length > state.referenceLimit ? button('more-references', 'Show more items') : '');
-    queue += '<div class="btn-row">' + button('page', 'Saved name links' + (refs ? ' (' + refs.length + ')' : ''), 'reference-records') + button('page', 'Explore evidence', 'analysis') + '</div>' +
+    queue += '<div class="btn-row">' + button('page', 'Saved matches' + (refs ? ' (' + refs.length + ')' : ''), 'reference-records') + button('page', 'Explore evidence', 'analysis') + '</div>' +
       help('About this review list', '<p class="hint">This queue always uses the published 90-day summary, regardless of dates in Reports or Training. Related names may be grouped. The summary includes up to 200 active groups; original daily records stay in Reports. Confirming one link leaves other items available.</p>');
-    var detail = editor('references') || idleContext('A clear starting point.', 'Select an item to review its recipe or supplier link.', '<p class="hint">Saved name links have their own Saved records page. A link keeps the original source entry intact.</p>');
+    var detail = editor('references') || idleContext('A clear starting point.', 'Select an item to review its recipe or supplier link.', '<p class="hint">Saved matches have their own page. A link keeps the original source entry intact.</p>');
     return healthNotice + desk('<div class="ai-reference-queue ai-reference-candidates">' + queue + '</div>', detail, draftVisible() && state.draft.kind === 'references');
   }
   function referenceRecords() {
     var refs = data('references', true); data('suppliers', true);
-    var body = queueHeading('Saved name links', refs ? refs.length + ' saved' : '', 'Saved records') + button('new-reference', 'Add a link') + button('refresh', 'Refresh');
-    if (refs === undefined) return block('Saved name links', body + waiting('references'), 'ai-saved-library ai-reference-confirmed');
+    var body = queueHeading('Saved matches', refs ? refs.length + ' saved' : '', 'Prep') + button('new-reference', 'Add a link') + button('refresh', 'Refresh');
+    if (refs === undefined) return block('Saved matches', body + waiting('references'), 'ai-saved-library ai-reference-confirmed');
     var query = window.LK_ANALYSIS.key(state.referenceQuery), saved = refs.filter(function (r) { return window.LK_ANALYSIS.key(r.alias + ' ' + r.label).indexOf(query) >= 0; });
     var view = recordView('reference-records', saved, [['alias', 'Recorded name', function (r) { return r.alias; }], ['label', 'Linked name', function (r) { return r.label; }]], [['source', 'Source', function (r) { return r.recipeId ? 'Recipe' : r.supplierId ? 'Supplier' : 'Guide'; }]]); saved = view.rows;
     body += view.tools + '<p class="hint">' + refs.length + ' saved links. These remain available regardless of activity dates. Changes enter the next nightly analysis.</p><ul class="ai-list">' + saved.slice(0, state.confirmedLimit).map(function (r) { return '<li><strong>' + esc(r.alias) + '</strong> → ' + esc(r.label) + referenceTarget(r) + linked(r) + button('edit-reference', 'Change reference', r.id) + button('history', 'Revision history', 'references/' + r.id + '/hist') + '</li>'; }).join('') + '</ul>' +
       (!saved.length ? '<p class="hint">No saved links match this view.</p>' : '') + (saved.length > state.confirmedLimit ? button('more-confirmed', 'Show more confirmed links') : '') + button('page', 'Review item links', 'references');
-    return desk('<div class="ai-saved-library ai-reference-confirmed">' + body + '</div>', editor('references') || idleContext('Decisions kept clear.', 'Choose a saved link to edit it.', '<p class="hint">Saved name links stay available independently of report dates. Earlier revisions remain in the history.</p>'), draftVisible() && state.draft.kind === 'references');
+    return desk('<div class="ai-saved-library ai-reference-confirmed">' + body + '</div>', editor('references') || idleContext('Decisions kept clear.', 'Choose a saved link to edit it.', '<p class="hint">Saved matches stay available independently of report dates. Earlier revisions remain in the history.</p>'), draftVisible() && state.draft.kind === 'references');
   }
   function reviewReference(id, from) {
     if (state.draft) { state.message = 'Resume or cancel your unfinished review first.'; redraw(); return; }

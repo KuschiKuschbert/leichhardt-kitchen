@@ -2166,8 +2166,8 @@
     if (sales) add('sales', edit ? 'Weekly sales report' : 'Weekly sales handoff', 'upload import POS CSV XLSX weekly sales report handoff', 'Supplier order');
     if (S.name === 'admin' && teamOK()) add('roster', 'Weekly roster', 'upload import Humanforce CSV team department roster report', 'Today’s team');
     if (edit) add('catalogue', 'Supplier catalogue', 'upload import supplier catalog JSON template sequence', 'Manage catalogue');
-    if (sales && salesReminderState().key) add('reminder', 'My sales reminder', 'upload schedule personal time settings weekly sales reminder', S.name === 'admin' ? 'Venue · File uploads' : 'Kitchen · File uploads');
-    if (list.length) list.unshift({ k: 'upload', v: 'fold', name: 'File uploads', words: 'file upload uploads import imports', where: S.name === 'admin' ? 'Venue · Overview' : 'Kitchen' });
+    if (sales && salesReminderState().key) add('reminder', 'My sales reminder', 'upload schedule personal time settings weekly sales reminder', S.name === 'admin' ? adminWhere('kitchen-home').replace('Admin, ', '') + ', File uploads' : 'Kitchen, File uploads');
+    if (list.length) list.unshift({ k: 'upload', v: 'fold', name: 'File uploads', words: 'file upload uploads import imports', where: S.name === 'admin' ? adminWhere('kitchen-home').replace('Admin, ', '') : 'Kitchen' });
     return list;
   }
   function uploadRange(s) {
@@ -2402,14 +2402,12 @@
             (d.nightCloseEnabled ? 'At the selected time shared section screens open pack down. Personal devices get one invitation.' : 'While off, the guide stays hidden and shared screens can use the book. Your pack-down time and recorded work are kept.') + '</p>';
         }) : '')) +
       group('Sections &amp; screens', edit('secs', 'Kitchen sections', k ? list(k.secs) : '', function () { return ksAdminHTML(d); }) +
-        (psCanRead() ? row('Prep needed by section', 'Before service', 'prep-standards') : '') +
+        (psCanRead() ? row('Prep needed by section', 'Before service', 'prep-standards', adminWhere('prep-standards').replace('Admin, ', '')) : '') +
         (shared() && whoName() && k && k.secs.length ? '<div class="st-row"><a class="st-btn st-go" href="#/settings/screen-section"><span class="st-l">This screen’s section</span><span class="st-v">' + esc((screenSection() || {}).name || (screenSecId() ? 'Section removed' : 'None')) + '</span></a></div>' :
           '<p class="hint">On the kitchen tablet, open Settings → This screen’s section.</p>')) +
-      group('Ordering &amp; reminders', row('Supplier order deadlines', k ? plural(k.cuts, 'supplier', 'suppliers') : '', 'cutoffs',
-        'Chef alerts stop when the supplier order is confirmed. Each phone chooses its own pushes.') +
-        (CUT_OK ? row('Days to place orders', k ? k.orderDays : '', 'cutoffs', 'Your day shows the chef which suppliers still need an order.', 'venue-order-days') : '') +
-        row('Shift pings', k ? 'Sound: ' + sound(k.sound) : '', 'notes', 'One sound for the kitchen. Off also silences cooling chimes.') +
-        row('Suppliers & pars', 'Catalogue and pars', 'suppliers')) +
+      /* Order deadlines, Suppliers and pars, and Kitchen PIN and backup are tabs beside this page (3 Dec 2026): no row
+         here repeats them. Each row below opens a page in another room and says which. */
+      group('Reminders', row('Shift pings', k ? 'Sound: ' + sound(k.sound) : '', 'notes', adminWhere('notes').replace('Admin, ', '') + '. One sound for the kitchen. Off also silences cooling chimes.')) +
       group('What staff can see', edit('see', 'Pages staff see', k ? (k.hidden.length ? list(k.shown) + '. Held back: ' + k.hidden.join(', ') : 'All pages') : '', function () {
           return '<p class="hint">You and sous chefs can prepare these pages before the team sees them. Leads always see Guides, Shift pings and Meeting minutes.</p><div class="a-feats">' +
             FEATS.map(function (f) { return '<label class="a-check"><input type="checkbox" data-a="staffsee" data-f="' + f[0] + '"' + (d.staffSee[f[0]] ? ' checked' : '') + '> ' + (f[0] === 'cleaning' ? 'Turn on Cleaning for the team' : 'Staff see ' + f[1]) + '</label>'; }).join('') + '</div>' +
@@ -2418,13 +2416,11 @@
         edit('badges', 'Weekly top tickers on the prep book', k ? (k.badges ? 'Shown' : 'Hidden') : '', function () {
           return '<label class="a-check"><input type="checkbox" data-a="badges"' + (d.showBadges !== false ? ' checked' : '') + '> Show the weekly top tickers to everyone on the prep book</label>';
         }) +
-        (mlOwner() ? row('Sous chefs read Kitchen mail', k ? (k.sousMail ? 'On' : 'Off') : '', 'mail', 'Today, Kitchen mail') : '') +
-        row('Who books functions', k ? plural(k.fns, 'person', 'people') : '', 'people', 'Team, People')) +
-      group('Files &amp; roster uploads', row('Meeting minutes', 'Write and publish', 'minutes') + row('Guides', 'How-to guides', 'guides'), true) +
+        (mlOwner() ? row('Sous chefs read Kitchen mail', k ? (k.sousMail ? 'On' : 'Off') : '', 'mail', adminWhere('mail').replace('Admin, ', '')) : '') +
+        row('Who books functions', k ? plural(k.fns, 'person', 'people') : '', 'people', adminWhere('people').replace('Admin, ', ''))) +
+      group('Files &amp; roster uploads', row('Meeting minutes', 'Write and publish', 'minutes', adminWhere('minutes').replace('Admin, ', '')) + row('Guides', 'How-to guides', 'guides', adminWhere('guides').replace('Admin, ', '')), true) +
       (adminTabs() ? group('Lunch and dinner covers', '<div class="st-row"><button class="st-btn" type="button" data-p="covers-download"' + (coversPendingEpoch === accessEpoch ? ' disabled' : '') + '><span class="st-l">Download for Windows</span><span class="st-v">KBSnap.exe</span></button><p class="hint" role="status">' + (coversPendingEpoch === accessEpoch ? 'Preparing KBSnap.exe…' : 'Open KBSnap.exe on the Windows kitchen screen to set up cover reports.') + '</p></div>') : '') +
-      group('Seasonal events', edit('fools', 'April Fools', '24 jokes on 1 April ' + foolsYear(), foolsAdminHTML)) +
-      group('Records, backup &amp; PIN', row('Confirmed item links', 'Names linked to recipes and supplier items', 'reference-records') +
-        row('Backup', 'Every night at 03:30', 'tools') + row('Kitchen PIN', 'Change the PIN', 'tools'));
+      group('Seasonal events', edit('fools', 'April Fools', '24 jokes on 1 April ' + foolsYear(), foolsAdminHTML));
   }
   // One server read when an admin asks for the file. Opening the overview costs no reads.
   async function downloadKitchenSnap(button) {
@@ -8437,7 +8433,8 @@
       (lineSec(x) === sec.name || alsoNow(x).indexOf(sec.name) >= 0) && names.indexOf(key(x.text)) >= 0; });
   }
   function psAdapter() {
-    return { canRead: psCanRead, canEdit: psCanEdit, canAdd: psCanAdd, identity: stableIdentity, workLock: workLock,
+    // pageNote: the admin heading already says what the page is for (3 Dec 2026), so the module leaves its own line out
+    return { pageNote: S.name === 'admin', canRead: psCanRead, canEdit: psCanEdit, canAdd: psCanAdd, identity: stableIdentity, workLock: workLock,
       sections: kitSecs, defaultSection: psDefaultSection, recipes: function () { return D.recipes.filter(function (r) { return r.id && r.name; }); },
       read: psRead, save: psSave, csv: downloadCSV, chartContext: psChartContext, readChart: psReadChart, clearChart: psClearChart, longDate: longDate, draw: draw, refreshHint: psHintPaint, listHTML: lvHTML,
       // one date style across both panels (head chef, 27 Nov 2026, step 4): "Read 14:00" today, "Thu, 26 Nov, 14:00" before,
@@ -8791,32 +8788,30 @@
     // a sous chef on the head chef's device has no Kitchen mail page until the head chef switches it on (23 Oct 2026)
     if (at === 'mail' && !mlOwner()) at = S.atab = 'notes';
     // Review desk groups the two queues; saved records and reports remain separate. Existing page ids still work.
-    var navBusy = intelligenceBusy(), mlN = mlInfo().n, ag = adminGroupOf(at), agTabs = ag[2].filter(function (t) { return t !== 'overview' && (t !== 'mail' || mlOwner()); });
+    var navBusy = intelligenceBusy(), mlN = mlInfo().n, ag = adminGroupOf(at), agTabs = ag[2].filter(function (t) { return A_HIDDEN_TABS.indexOf(t) < 0 && (t !== 'mail' || mlOwner()); });
     // The shared rooms (4 Nov 2026 design B, plus Prep on 8 Nov): a rail on a laptop and one row on
     // a phone, with the room's pages as tabs beside its title. Page ids are the same as before the rooms.
-    // Today's mail count (.a-g-n) hides where the Inbox shows its own count beside it: one count for one queue (head chef,
-    // 27 Nov 2026, step 4); a phone, with no Inbox badge, keeps it
-    // Redesign step 8 (8 Nov 2026, admin B): on a laptop the rail is dark and starts with Find (/), then the Inbox with its
-    // count and the Dashboard, one tap from any room; the rooms follow. On a phone Find sits in the page heading and the
-    // rooms stay one row. Drawn after the page, so the Inbox count is the one the page just drew (no read of its own).
+    // On a laptop the rail is dark and starts with Find (/), then the rooms (8 Nov 2026, admin B; nothing pinned above
+    // them since 3 Dec 2026). On a phone Find sits in the page heading and the rooms stay one row. Drawn after the page,
+    // so the Inbox count is the one the page just drew (no read of its own).
     function railHTML() {
+      // Home holds the Inbox and How we're going (3 Dec 2026): no pinned pages above the rooms, so each page shows once.
+      // Home carries the Inbox's count, or the mail count where the Inbox has none to give.
       var m = dashModule(), n = intelligenceAllowed() && m && m.count ? m.count() : null;
-      var quick = intelligenceAllowed() ? '<div class="a-quick-list">' + [['inbox', 'Inbox'], ['dashboard', 'Dashboard']].map(function (q) {
-        return '<button type="button" class="a-quick" data-p="a-view" data-v="' + q[0] + '"' + (navBusy ? ' disabled' : '') + ' aria-current="' + (at === q[0]) + '"><span>' + q[1] + '</span>' + (q[0] === 'inbox' && n ? '<em>' + n + '</em>' : '') + '</button>';
-      }).join('') + '</div>' : '';
-      return '<aside class="a-nav">' + findBtn('a-find-rail') + quick + '<p class="ad-nav-label">Admin panel</p><nav class="a-groups" aria-label="Admin rooms">' + A_GROUPS.map(function (g) {
-        return '<button type="button" class="a-group" data-p="a-group" data-g="' + g[0] + '"' + (navBusy ? ' disabled' : '') + ' aria-current="' + (ag[0] === g[0] ? 'page' : 'false') + '"><span>' + g[1] + (g[0] === 'today' && mlN ? '<span class="a-g-n"> (' + mlN + ')</span>' : '') + '</span></button>';
+      return '<aside class="a-nav">' + findBtn('a-find-rail') + '<p class="ad-nav-label">Admin panel</p><nav class="a-groups" aria-label="Admin rooms">' + A_GROUPS.map(function (g) {
+        var c = g[0] !== 'today' ? '' : n ? '<em class="a-g-c">' + n + '</em>' : n === null && mlN ? '<em class="a-g-c">' + mlN + '</em>' : '';
+        return '<button type="button" class="a-group" data-p="a-group" data-g="' + g[0] + '" title="' + esc(A_GROUP_NOTES[g[0]]) + '"' + (navBusy ? ' disabled' : '') + ' aria-current="' + (ag[0] === g[0] ? 'page' : 'false') + '"><span>' + (A_GROUP_SHORT[g[0]] ? '<span class="a-g-full">' + g[1] + '</span><span class="a-g-short" aria-hidden="true">' + A_GROUP_SHORT[g[0]] + '</span>' : g[1]) + c + '</span></button>';
       }).join('') + '</nav></aside>';
     }
     function findBtn(cls) { return '<button type="button" class="a-find ' + cls + '" data-p="a-find"' + (navBusy ? ' disabled' : '') + ' aria-haspopup="dialog" aria-keyshortcuts="/"><span>Find</span><kbd aria-hidden="true">/</kbd></button>'; }
     var tabsBar = (agTabs.length > 1 ? '<nav class="a-tabs" aria-label="' + esc(ag[1]) + ' pages">' + agTabs.map(function (t) {
-      return '<button type="button" class="a-tab" data-p="a-tab" data-t="' + t + '"' + (navBusy ? ' disabled' : '') + ' aria-pressed="' + (at === t || at === 'overview' && t === 'references') + '">' + A_TAB_NAMES[t] + (t === 'mail' && mlN ? ' (' + mlN + ')' : '') + '</button>';
+      return '<button type="button" class="a-tab" data-p="a-tab" data-t="' + t + '"' + (navBusy ? ' disabled' : '') + ' aria-pressed="' + (at === t || A_HIDDEN_TABS.indexOf(at) >= 0 && t === 'references') + '">' + A_TAB_NAMES[t] + (t === 'mail' && mlN ? ' (' + mlN + ')' : '') + '</button>';
     }).join('') + '</nav>' : '') + '<nav class="a-onpage" aria-label="On this page" hidden></nav>';
     if (at === 'notes') loadNotes();
     if (at === 'minutes') loadMinutes();
     if (at === 'guides') loadGuides();
     var pane = at === 'prep-standards' ? psPanelHTML() : at === 'plan' ? (teamOK() ? teamPageHTML() : teamNoHTML()) : at === 'dashboard' || at === 'inbox' ? dashHTML(at) : INTELLIGENCE_PAGES.indexOf(at) >= 0 ? intelligenceHTML(at) : at === 'proofreader' ? proofHTML() : at === 'suppliers' ? supplierAdminHTML() : at === 'cutoffs' ? cutAdminHTML() + (CUT_OK ? odAdminHTML() : '') : at === 'kitchen-home' ? kitchenHomeHTML(d, saveBlock) : at === 'mail' ? mailAdminHTML() : at === 'guides' ? guidesAdminHTML() : at === 'minutes' ? minAdminHTML() : at === 'insights' ? insightsHTML() : at === 'records' ? recordsHTML() : at === 'team' ? (teamHTML() + statsHTML('people')) : at === 'waste' ? wasteStatsHTML() : at === 'transfers' ? xferStatsHTML() : at === 'learning' ? (listTimesHTML() + learnedHTML() + statsHTML('sections')) : at === 'notes' ? notesEditorHTML() + pingSoundHTML() : at === 'people' && owner && S.personId ? personPageHTML(d, S.personId, saveBlock) : at === 'people' ? (
-      '<section class="set-block pp-room"><span class="label">People</span>' +
+      '<section class="set-block pp-room"><span class="label">Staff and roles</span>' +
       (S.level === 'owner' && S.platformSt === 'err' ? '<p class="p-err a-plat-err" role="status">Could not check which profile is the owner\'s own. A change to it may not save. The book tries again by itself.</p>' : '') +
       (headIdOf(d.people) ? '' : '<p class="hint a-nohead" role="note">No one is marked Head chef yet. Set your own name to Head chef and save, so your PIN has full rights on the kitchen devices.</p>') +
       peopleListHTML(d) + '<div class="pp-folds"><div class="pp-bulk">' + bulk + stSheetHTML() + '</div><details class="a-how"><summary>How roles and ticks work</summary><p class="hint">Pick a role to set the usual permissions (Sous chef can also add and remove people from the prep book itself), then tap their name and adjust their ticks if you need to: Add writes lines, Tick ticks them off, Remove takes lines off, Functions enters and changes function bookings. Shift pings are written by you and the sous chefs. Functions coordinator ticks Functions for you; only your save here gives it or takes it away, and nothing else comes with it. Reset PIN lets that person choose a new one: do it with them there, as whoever signs in with that name next sets the PIN. Stopped working here keeps their name on old lines, and their PIN stops working for anything. Delete for good takes them off the list and wipes their PIN when you save. Head chef is for your own name: it gets the kitchen and sous chef pages, and a sous chef cannot change or remove it.</p></details></div></section>' + saveBlock
@@ -8850,14 +8845,14 @@
     return '<div class="p-admin ad-admin' + (extra ? ' ' + extra : '') + '">' + bar + '<div class="ad-layout">' + rail + '<div class="ad-main"><header class="ad-heading">' + heading + '</header>' + tabs + '<div class="a-pane">' + pane + '</div></div></div></div>';
   }
   var C_GROUPS = [
-    ['today', 'Today', ['dashboard', 'todo', 'notes', 'mail']],
+    ['today', 'Home', ['dashboard', 'todo', 'notes', 'mail']],
     ['reports', 'Reports', ['prep-history', 'order-history']],
     ['team', 'Team', ['plan', 'people', 'minutes']],
     ['kitchen', 'Kitchen', ['kitchen-home']],
     ['prep', 'Prep', ['prep-standards']]
   ];
-  var C_NAMES = { dashboard: 'Dashboard', todo: 'Chef to-do', notes: 'Shift pings', mail: 'Kitchen mail',
-    'prep-history': 'Prep history', 'order-history': 'Order history', plan: "Today's team", people: 'Manage staff',
+  var C_NAMES = { dashboard: 'Today at a glance', todo: 'Chef to-do', notes: 'Shift pings', mail: 'Kitchen mail',
+    'prep-history': 'Prep history', 'order-history': 'Order history', plan: "Today's team", people: 'Staff and roles',
     minutes: 'Meeting minutes', 'kitchen-home': 'Overview',
     'prep-standards': 'Prep minimums' };
   /* The Kitchen room's tools are rows that open the tool's own page (the mix chosen 15 Nov 2026,
@@ -8969,7 +8964,7 @@
     if (!chefTabAllowed(S.ctab)) S.ctab = C_TOOLS.indexOf(S.ctab) >= 0 ? 'kitchen-home' : 'dashboard';   // a tool's old tab lands on Kitchen
     var at = S.ctab, group = chefGroupOf(at), tabs = group[2].filter(chefTabAllowed), title = whoHead() ? 'Head chef panel' : 'Sous chef panel';
     var find = function (cls) { return '<button type="button" class="a-find ' + cls + '" data-p="a-find" aria-haspopup="dialog" aria-keyshortcuts="/"><span>Find</span><kbd aria-hidden="true">/</kbd></button>'; };
-    var rail = '<aside class="a-nav">' + find('a-find-rail') + '<div class="a-quick-list"><button type="button" class="a-quick" data-p="c-tab" data-t="dashboard" aria-current="' + (at === 'dashboard') + '">Dashboard</button></div><p class="ad-nav-label">' + title + '</p><nav class="a-groups" aria-label="Chef rooms">' +
+    var rail = '<aside class="a-nav">' + find('a-find-rail') + '<p class="ad-nav-label">' + title + '</p><nav class="a-groups" aria-label="Chef rooms">' +
       C_GROUPS.map(function (g) { return '<button type="button" class="a-group" data-p="c-group" data-g="' + g[0] + '" aria-current="' + (group[0] === g[0] ? 'page' : 'false') + '"><span>' + g[1] + '</span></button>'; }).join('') + '</nav></aside>';
     // Kitchen is one page: its tab row is not shown
     var nav = '<nav class="a-tabs" aria-label="' + group[1] + ' pages"' + (group[0] === 'kitchen' ? ' hidden' : '') + '>' + tabs.map(function (t) { return '<button type="button" class="a-tab" data-p="c-tab" data-t="' + t + '" aria-pressed="' + (at === t) + '">' + C_NAMES[t] + '</button>'; }).join('') + '</nav><nav class="a-onpage" aria-label="On this page" hidden></nav>';
@@ -8986,7 +8981,7 @@
     else pane = chefKitchenHTML();
     pane = pane.replace(/ id="rtitle"/g, '');
     var bar = '<div class="p-bar"><span><strong>' + title + '</strong> · ' + esc(whoName()) + '</span><span class="p-links">' + (adminTabs() ? '<a class="p-link" href="#/admin">Admin panel</a>' : '') + '</span></div>';
-    // the Dashboard is called Dashboard, as the admin panel's is (head chef, 27 Nov 2026, step 4: one place, one name)
+    // the chef's first page shows today, so it is Today at a glance (3 Dec 2026); the admin panel's trend page is How we're going
     var heading = find('a-find-head') + '<p class="ad-eyebrow">' + title + '</p><h2 class="ad-title p-h" id="rtitle" tabindex="-1">' + (at === 'dashboard' ? C_NAMES.dashboard : group[1]) + '</h2><p class="ad-intro">' + ({today:'Run the shift with the team. ' + (adminTabs() ? 'Owner reports, permissions and settings are in the Admin panel.' : whoHead() ? 'Owner reports, permissions and settings need the Admin panel’s Google sign-in.' : 'Owner reports, permissions and settings are the head chef’s.'),reports:'Read the prep and order records for a day.',team:'Plan the team and look after the people.',kitchen:'The recipe book and the kitchen tools.',prep:'The prep each section should have ready before service.'})[group[0]] + '</p>';
     if (at === 'plan') {
       bar = '';
@@ -9088,7 +9083,7 @@
     return true;
   }
   function supplierAdminHTML() {
-    return '<section class="set-block"><h2 class="p-h">Suppliers &amp; pars</h2><p>Current pars, manual items and the original supplier records are kept in the catalogue.</p>' +
+    return '<section class="set-block"><h2 class="p-h">Suppliers and pars</h2><p>Current pars, manual items and the original supplier records are kept in the catalogue.</p>' +
       (supplierEdit() ? '<div class="btn-row"><a class="btn dark" href="#/suppliers/manage">Manage catalogue</a><a class="btn" href="#/suppliers">Supplier order</a></div>' : '<p class="hint">Only the head chef changes suppliers and pars. Sous chefs can use <a href="#/suppliers">Supplier order</a>.</p>') + '</section>';
   }
   /* Records (head chef, 13 Nov 2026, docs/smart-book-options/brief.md, the council's mix): one Reports page for a
@@ -9559,14 +9554,19 @@
     if (kind === 'month') { var m = REC.month || y.slice(0, 7); recDays(m).slice().reverse().forEach(function (d) { day(d, false); }); downloadCSV('records-' + m + '.csv', out); }
     else if (REC.day) { day(REC.day, REC.all); downloadCSV('records-' + REC.day + '.csv', out); }
   }
-  var A_TAB_NAMES = { records: 'Records', 'prep-standards': 'Prep minimums', 'kitchen-home': 'Overview', inbox: 'Inbox', dashboard: 'Dashboard', overview: 'Things to check', analysis: 'Where items came from', references: 'Name links', training: 'Training', proofreader: 'Proofreader', 'reference-records': 'Saved name links', 'training-records': 'Training checks', mail: 'Kitchen mail', notes: 'Shift pings', insights: 'Insights', team: 'Team', waste: 'Wastage', transfers: 'Transfers', learning: 'Learning', plan: 'Today\'s team', people: 'People', minutes: 'Minutes', guides: 'Guides', tools: 'Backup and PIN', cutoffs: 'Order cut-offs', suppliers: 'Suppliers & pars' };
+  /* Page names in kitchen words, and one line under each page's title saying what it is for (head chef, 3 Dec 2026,
+     docs/admin-charts-rooms-options/brief.md). Ids are unchanged, so saved pages and links keep working. */
+  var A_TAB_NAMES = { records: 'Food safety', 'prep-standards': 'Prep minimums', 'kitchen-home': 'Kitchen settings', inbox: 'Inbox', dashboard: 'How we\'re going', overview: 'Things to check', analysis: 'One item', references: 'Match item names', training: 'Training', proofreader: 'Spelling fixes', 'reference-records': 'Saved matches', 'training-records': 'Training checks', mail: 'Kitchen mail', notes: 'Shift pings', insights: 'Prep list', team: 'By person', waste: 'Wastage', transfers: 'Transfers', learning: 'Suggestions', plan: 'Today\'s team', people: 'Staff and roles', minutes: 'Meeting minutes', guides: 'Guides', tools: 'Kitchen PIN and backup', cutoffs: 'Order deadlines', suppliers: 'Suppliers and pars' };
+  var A_TAB_NOTES = { records: 'Food safety count, cleaning and night close, by month, for an inspector.', 'prep-standards': 'Set each item\'s minimum and what each section must check before service.', 'kitchen-home': 'Service times, sections, screens, what staff see, the covers download.', mail: 'Messages to you from the team, including fixes to guides.', notes: 'Reminders that pop up on the kitchen screens at set times.', references: 'Tell the book which recipe or supplier item a typed name means.', overview: 'Names to check, one at a time.', 'reference-records': 'Names already matched to a recipe or supplier item.', proofreader: 'Words the book corrected as staff typed. Undo one, or keep a word.', insights: 'How the prep list went: busy days and hours, sections, and who did what.', waste: 'What was thrown out and why, and the end of day review.', transfers: 'Stock lent to or borrowed from the other venues, and what is still out.', team: 'Who writes and ticks prep, in which section.', analysis: 'One item followed through prep, orders, wastage and transfers.', learning: 'The usual lines the book suggests, and when tomorrow\'s list is written.', people: 'Everyone in the kitchen, their role and what they may do.', plan: 'Who is on, their section and their breaks, for any day.', minutes: 'Notes from kitchen meetings.', guides: 'How-to guides for the team, and whether staff can see them.', tools: 'The one PIN for the whole kitchen, and the nightly backup at 03:30.', cutoffs: 'When each supplier\'s order must be in, and the days orders are placed.', suppliers: 'Supplier items and how much to keep on hand.' };
   /* The admin heading: the room, or on the Inbox and the Dashboard the page's own name under Today (head chef,
      10 Nov 2026, docs/admin-dashboard-restyle-options/brief.md), so one place has one name. */
   function adminHeadingHTML(ag, at) {
+    // under the room's name, one line saying what the open page is for (3 Dec 2026), in the line the room's note used,
+    // so no page starts lower; the room's own note is on its rail button and in Find
     // the Inbox's count sits on its intro line (head chef, 27 Nov 2026, step 4: the row that said it is not drawn)
     var m = at === 'inbox' && intelligenceAllowed() ? dashModule() : null, n = m && m.count ? m.count() : null;
-    var page = at === 'inbox' ? ['Inbox', 'What needs you today.' + (n ? ' ' + n + ' to look at.' : n === 0 ? ' All clear.' : '')] : at === 'dashboard' ? ['Dashboard', 'How the kitchen is going, and where to look next.'] : null;
-    return '<p class="ad-eyebrow">' + (page ? 'Today' : 'Kitchen administration') + '</p><h2 class="ad-title p-h" id="rtitle" tabindex="-1">' + (page ? page[0] : ag[1]) + '</h2><p class="ad-intro">' + (page ? page[1] : A_GROUP_NOTES[ag[0]]) + '</p>';
+    var page = at === 'inbox' ? ['Inbox', 'What needs you today.' + (n ? ' ' + n + ' to look at.' : n === 0 ? ' All clear.' : '')] : at === 'dashboard' ? [A_TAB_NAMES.dashboard, 'How the kitchen is going over 7, 30 or 90 days, and the week ahead.'] : null;
+    return '<p class="ad-eyebrow">' + (page ? ag[1] : 'Kitchen administration') + '</p><h2 class="ad-title p-h" id="rtitle" tabindex="-1">' + (page ? page[0] : ag[1]) + '</h2><p class="ad-intro">' + (page ? page[1] : esc(A_TAB_NOTES[at] || A_GROUP_NOTES[ag[0]])) + '</p>';
   }
   /* The admin page the panel opens on: the Inbox on a first visit (redesign step 8, 8 Nov 2026; until then the
      Dashboard: both read the same nightly record), then the last one used. After an update nobody asked
@@ -9584,8 +9584,18 @@
     lsSet('lk.prep.atab', 'inbox');   // the page on screen, so a reload by hand stays on it
     return 'inbox';
   }
-  var A_GROUPS = [['today', 'Today', ['inbox', 'dashboard', 'overview', 'references', 'proofreader', 'mail']], ['reports', 'Reports', ['insights', 'records', 'waste', 'transfers', 'team', 'analysis', 'learning']], ['team', 'Team', ['people', 'plan']], ['kitchen', 'Venue', ['kitchen-home', 'cutoffs', 'suppliers', 'notes', 'minutes', 'guides', 'reference-records', 'tools']], ['prep', 'Prep', ['prep-standards']]];
-  var A_GROUP_NOTES = { prep: 'The prep each section should have ready before service.', today: 'What needs you, and how the kitchen is going.', reports: 'Read the recorded activity and follow it back to its source.', team: 'Who is in the kitchen and what each person may do.', kitchen: 'Service times, screens, sections, reminders and access for this venue.' };
+  /* Five rooms (head chef, 3 Dec 2026, the council's mix in docs/admin-charts-rooms-options/brief.md): Home (what needs
+     you now, as the chef panel's Today), Reports, Team, Prep and Kitchen setup. Room ids are unchanged. A room's first
+     page is never a report that reads 60 days, except Reports itself (as before). 'overview' and 'reference-records' sit
+     in Prep behind Match item names: one tab, not three. Settings (js/app.js) and Find take room names from here. */
+  // the names pages had before 3 Dec 2026, so Find still finds a page by the name a chef learned
+  var A_TAB_WAS = { records: 'Records food safety records', 'kitchen-home': 'Overview Venue', dashboard: 'Dashboard', analysis: 'Where items came from follow an item', references: 'Name links', proofreader: 'Proofreader', 'reference-records': 'Saved name links Confirmed item links', insights: 'Insights prep report', team: 'Team', waste: 'Wastage', learning: 'Learning prep list suggestions', people: 'People Manage staff', minutes: 'Minutes', tools: 'Backup and PIN', cutoffs: 'Order cut-offs', suppliers: 'Suppliers & pars' };
+  var A_GROUPS = [['today', 'Home', ['inbox', 'dashboard', 'mail', 'notes']], ['reports', 'Reports', ['insights', 'records', 'waste', 'transfers', 'team', 'analysis', 'learning']], ['team', 'Team', ['people', 'plan', 'minutes']], ['prep', 'Prep', ['prep-standards', 'guides', 'references', 'overview', 'reference-records', 'proofreader']], ['kitchen', 'Kitchen setup', ['kitchen-home', 'cutoffs', 'suppliers', 'tools']]];
+  var A_HIDDEN_TABS = ['overview', 'reference-records'];   // reached from Match item names, its tab stays lit
+  var A_GROUP_SHORT = { kitchen: 'Setup' };   // the phone's one row of five has room for one short word each
+  var A_GROUP_NOTES = { today: 'What needs you now, and how the kitchen is going.', reports: 'What happened in the kitchen, by day and week.', team: 'Who works here, who is on, and team meetings.', prep: 'What each section prepares, the guides, and the words staff type.', kitchen: 'Set once, stays set: times, sections, suppliers and the PIN.' };
+  /* 'Admin, <room>, <page>' for a page id, so Settings and Find never name a room that moved */
+  function adminWhere(t) { var g = A_GROUPS.filter(function (x) { return x[2].indexOf(t) >= 0; })[0]; return g ? 'Admin, ' + g[1] + ', ' + A_TAB_NAMES[t] : 'Admin'; }
   function adminGroupOf(t) { return A_GROUPS.filter(function (g) { return g[2].indexOf(t) >= 0; })[0] || A_GROUPS[1]; }
   /* "On this page": one chip per heading of the open page (the numbered Insights sections, otherwise each block's label
      and the chart headings in it), so a long page is one tap from any part. Built from the page after each draw, so a
@@ -9721,9 +9731,9 @@
       return out;
     }
     A_GROUPS.forEach(function (g) {
-      g[2].filter(function (t) { return t !== 'overview' && (t !== 'mail' || mlOwner()); }).forEach(function (t) { out.push({ k: 'page', v: t, name: A_TAB_NAMES[t], where: g[1] }); });
+      g[2].filter(function (t) { return t !== 'mail' || mlOwner(); }).forEach(function (t) { out.push({ k: 'page', v: t, name: A_TAB_NAMES[t], where: g[1] + (A_HIDDEN_TABS.indexOf(t) >= 0 ? ', ' + A_TAB_NAMES.references : ''), words: (A_TAB_NOTES[t] || '') + ' ' + (A_TAB_WAS[t] || '') }); });
     });
-    ((S.draft && S.draft.people) || []).filter(function (p) { return p && p.id && p.name && p.active !== false && !p.isNew; }).forEach(function (p) { out.push({ k: 'person', v: String(p.id), name: String(p.name), where: 'People' }); });
+    ((S.draft && S.draft.people) || []).filter(function (p) { return p && p.id && p.name && p.active !== false && !p.isNew; }).forEach(function (p) { out.push({ k: 'person', v: String(p.id), name: String(p.name), where: 'Team, ' + A_TAB_NAMES.people }); });
     return out;
   }
   // the parts of the open page first, then every page; a person once a word is typed. The box is type="text": the shared
@@ -17323,7 +17333,6 @@ if (list.length) sg('oreg', 's');
     if (a === 'rec-csv') { recCSV(el.getAttribute('data-v')); return; }
     if (a === 'a-tab') { if (intelligenceBusy() || adminSupTab(el.getAttribute('data-t'))) return; S.personId = ''; S.atab = el.getAttribute('data-t'); S.agLast = S.agLast || {}; S.agLast[adminGroupOf(S.atab)[0]] = S.atab; lsSet('lk.prep.atab', S.atab); draw(); adminToTop(); return; }
     // the laptop rail's Inbox and Dashboard (redesign step 8): the same as their tabs in Today
-    if (a === 'a-view') { fdPage(el.getAttribute('data-v')); return; }
     if (a === 'a-find') { fdOpen(el); return; }
     if (a === 'staff-open') { if (isSous()) { startDraft(); S.staffOpen = true; draw(); seedPinOpen(); } return; }
     if (a === 'add-recipe') { addRecipe(id); return; }
@@ -20847,6 +20856,7 @@ if (list.length) sg('oreg', 's');
     });
   }
   window.LK_PREP = {
+    adminWhere: adminWhere,
     nightReviews: { load: nightReviewLoad, mark: nightReviewMark },
     afterOverlay: ovAfterBack,
     // a function that went out (js/functions.js offSlip() and its All sent box): what came off the lists, by name

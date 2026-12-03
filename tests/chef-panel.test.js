@@ -20,7 +20,7 @@ const rooms = {
   today: ['dashboard', 'todo', 'notes'], reports: ['prep-history', 'order-history'],
   team: ['plan', 'people', 'minutes'], kitchen: ['kitchen-home'], prep: ['prep-standards']
 };
-const roomNames = { today: 'Today', reports: 'Reports', team: 'Team', kitchen: 'Kitchen', prep: 'Prep' };
+const roomNames = { today: 'Home', reports: 'Reports', team: 'Team', kitchen: 'Kitchen', prep: 'Prep' };
 const ownerReads = p => p.evaluate(() => (__fake.reads || []).filter(k => /\/(daily|proofHistory|dashwatch|minuteshist|analysis|analysisDaily|references|training)(\/|$)|\/summary\/usage$/.test(k)));
 const refused = p => p.evaluate(() => (__fake.refused || []).map(x => x.kind + ' ' + x.path));
 const store = p => p.evaluate(() => __fake.dump());
@@ -64,8 +64,8 @@ async function visit(b, label, options, fn) {
       ok(!(await p.$('[data-p="a-tab"], [data-p="a-group"], [data-p="move-pin"], [data-p="export"]')), label + ': no owner controls in chef workspace');
       for (const [g, tabs] of Object.entries(rooms)) {
         await p.click('[data-p="c-group"][data-g="' + g + '"]'); await L.settle(p, 200);
-        // Today opens on its Dashboard, named Dashboard as the admin panel's is (head chef, 27 Nov 2026, step 4)
-        ok(await L.txt(p, '#rtitle') === (g === 'today' ? 'Dashboard' : roomNames[g]) && await p.locator('[data-p="c-group"][data-g="' + g + '"][aria-current="page"]').count() === 1, label + ': ' + roomNames[g] + ' heading and active room');
+        // Home opens on Today at a glance (3 Dec 2026)
+        ok(await L.txt(p, '#rtitle') === (g === 'today' ? 'Today at a glance' : roomNames[g]) && await p.locator('[data-p="c-group"][data-g="' + g + '"][aria-current="page"]').count() === 1, label + ': ' + roomNames[g] + ' heading and active room');
         ok((await p.locator('.a-tabs [data-p="c-tab"]').evaluateAll(es => es.map(e => e.dataset.t))).join() === tabs.join(), label + ': ' + roomNames[g] + ' has only its chef pages');
       }
       await tab(p, 'dashboard');
@@ -129,7 +129,7 @@ async function visit(b, label, options, fn) {
     ok(await p.evaluate(d => (__fake.reads || []).filter(k => k.includes('/' + d[0] + '/')).length === d[1], [prior, readCount]), 'reopening the same day reuses its already-read histories');
     await p.locator('.a-find:visible').first().click(); await L.waitFor(p, () => !!document.querySelector('#fd-sheet'));
     const findText = await L.txt(p, '#fd-list');
-    ok(/Chef to-do|Shift pings/.test(findText) && !/Backup and PIN|Training checks|Saved name links|Proofreader|Where items came from|Insights|Wastage|Transfers/.test(findText), 'Find offers chef pages without owner workspaces');
+    ok(/Chef to-do|Shift pings/.test(findText) && !/Kitchen PIN and backup|Training checks|Saved matches|Spelling fixes|Follow an item|Prep report|Wastage|Transfers/.test(findText), 'Find offers chef pages without owner workspaces');
     await p.fill('#fd-q', 'Synthetic Bo Example'); await L.settle(p, 150);
     ok(!(await p.$('#fd-sheet [data-fd="go"]')), 'Find does not offer people assessment destinations');
     await p.keyboard.press('Escape'); await L.settle(p, 100);

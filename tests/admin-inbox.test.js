@@ -51,24 +51,24 @@ const findList = p => p.$$eval('#fd-list .sheet-o', els => els.map(e => e.queryS
     const lay = await p.evaluate(() => {
       const vis = e => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
       const rail = document.querySelector('.a-nav');
-      return { railFind: vis(document.querySelector('.a-find-rail')), headFind: vis(document.querySelector('.a-find-head')), quick: vis(document.querySelector('.a-quick-list')),
-        dark: getComputedStyle(rail).backgroundColor, count: (document.querySelector('.a-quick[data-v="inbox"] em') || {}).textContent || '', rows: (document.querySelector('.dsh-needs .dsh-panel-head .hint') || {}).textContent || '',
+      return { railFind: vis(document.querySelector('.a-find-rail')), headFind: vis(document.querySelector('.a-find-head')), quick: !document.querySelector('.a-quick-list'),
+        dark: getComputedStyle(rail).backgroundColor, count: (document.querySelector('[data-g="today"] .a-g-c') || {}).textContent || '', rows: (document.querySelector('.dsh-needs .dsh-panel-head .hint') || {}).textContent || '',
         find44: [...document.querySelectorAll('.a-find')].filter(vis).every(e => e.getBoundingClientRect().height >= 44 - .1) };
     });
     if (width >= 1000) {
-      ok(lay.railFind && !lay.headFind && lay.quick && lay.dark === 'rgb(43, 42, 39)', width + ': the laptop rail is dark, with Find, the Inbox and the Dashboard (' + JSON.stringify(lay) + ')');
-      ok(lay.count && new RegExp('^' + lay.count + ' to look at').test(lay.rows), width + ': the rail counts the Inbox rows (' + lay.count + ', ' + lay.rows + ')');
-    } else ok(!lay.railFind && lay.headFind && !lay.quick, width + ': Find sits in the heading and the rooms stay one row (' + JSON.stringify(lay) + ')');
+      ok(lay.railFind && !lay.headFind && lay.quick && lay.dark === 'rgb(43, 42, 39)', width + ': the laptop rail is dark, with Find and the rooms, nothing pinned above them (' + JSON.stringify(lay) + ')');
+      ok(lay.count && new RegExp('^' + lay.count + ' to look at').test(lay.rows), width + ': Home on the rail counts the Inbox rows (' + lay.count + ', ' + lay.rows + ')');
+    } else ok(!lay.railFind && lay.headFind && lay.quick, width + ': Find sits in the heading and the rooms stay one row (' + JSON.stringify(lay) + ')');
     ok(lay.find44, width + ': Find is at least 44 px');
     // restyle (head chef, 10 Nov 2026): what needs you comes first, today's numbers follow, and no picked-row pane repeats a
-    // row; Inbox and Dashboard still show once on a laptop (in the rail) and as tabs on a phone
+    // row; Inbox and How we're going are Home's first two tabs at every width (3 Dec 2026)
     const inboxOrder = await p.evaluate(() => {
       const vis = e => !!e && e.getClientRects().length > 0, needs = document.querySelector('.dsh-inbox .dsh-needs'), day = document.querySelector('.dsh-inbox .dsh-day');
       return { first: !!needs && !!day && needs.getBoundingClientRect().top < day.getBoundingClientRect().top, pane: document.querySelectorAll('.dsh-pick, .dsh-need-pick').length,
         title: (document.querySelector('.ad-title') || {}).textContent, tabs: ['inbox', 'dashboard'].filter(t => vis(document.querySelector('.a-tab[data-t="' + t + '"]'))).length };
     });
     ok(inboxOrder.first && inboxOrder.pane === 0 && inboxOrder.title === 'Inbox', width + ': the Inbox is called Inbox, puts what needs you before the numbers and has no side pane (' + JSON.stringify(inboxOrder) + ')');
-    ok(inboxOrder.tabs === (width >= 1000 ? 0 : 2), width + ': Inbox and Dashboard show once on a laptop, as tabs on a phone');
+    ok(inboxOrder.tabs === 2, width + ': Inbox and How we\'re going are Home\'s tabs, once');
     ok(!(await L.overflow(p)) && p.errors.length === 0, width + ': no sideways scroll, no page errors ' + p.errors.join(' | '));
 
     // a number opens its report for the last 7 days
@@ -83,20 +83,24 @@ const findList = p => p.$$eval('#fd-list .sheet-o', els => els.map(e => e.queryS
     await findOpen(p, width >= 1000 ? 'key' : 'tap');
     ok(!!(await p.$('#fd-sheet .sheet-bg')) && await p.evaluate(() => document.activeElement && document.activeElement.id) === 'fd-q', width + ': Find opens as a sheet over the page with the cursor in its box' + (width >= 1000 ? ', from the / key' : ''));
     const all = await findList(p);
-    ok(all.length >= 20 && all.indexOf('Order cut-offs|Venue') >= 0 && !all.some(x => /\|People$/.test(x)), width + ': before typing it lists every page with its room, and no people yet (' + all.length + ')');
-    await p.keyboard.type('cut', { delay: 20 }); await L.settle(p, 150);
-    ok((await findList(p))[0] === 'Order cut-offs|Venue', width + ': typing narrows it (' + (await findList(p)).join(', ') + ')');
+    ok(all.length >= 20 && all.indexOf('Order deadlines|Kitchen setup') >= 0 && !all.some(x => /\|Team, Staff and roles$/.test(x)), width + ': before typing it lists every page with its room, and no people yet (' + all.length + ')');
+    await p.keyboard.type('deadl', { delay: 20 }); await L.settle(p, 150);
+    ok((await findList(p))[0] === 'Order deadlines|Kitchen setup', width + ': typing narrows it (' + (await findList(p)).join(', ') + ')');
     await p.keyboard.press('Enter'); await L.settle(p, 300);
-    ok(!(await p.$('#fd-sheet')) && await atab(p) === 'cutoffs' && await p.evaluate(() => document.activeElement && document.activeElement.id) === 'rtitle', width + ': Enter opens Order cut-offs, on its heading');
+    ok(!(await p.$('#fd-sheet')) && await atab(p) === 'cutoffs' && await p.evaluate(() => document.activeElement && document.activeElement.id) === 'rtitle', width + ': Enter opens Order deadlines, on its heading');
     ok(await bill(p) === before, width + ': Find reads nothing');
+    // Saved matches has no tab, but Find knows it by its name and its old one (3 Dec 2026)
+    await findOpen(p, 'tap'); await p.keyboard.type('confirmed item links', { delay: 10 }); await L.settle(p, 150);
+    ok((await findList(p))[0] === 'Saved matches|Prep, Match item names', width + ': Find finds Saved matches by its old name (' + (await findList(p)).join(', ') + ')');
+    await p.keyboard.press('Escape'); await L.settle(p, 200);
 
     // a person, by a word of their name
     await closeMail(p);
     await findOpen(p, 'tap');
     await p.keyboard.type('ann', { delay: 20 }); await L.settle(p, 150);
-    const people = (await findList(p)).filter(x => /\|People$/.test(x));
+    const people = (await findList(p)).filter(x => /\|Team, Staff and roles$/.test(x));
     ok(people.length === 1 && /^Ann/.test(people[0]), width + ': a word finds the person (' + people.join(', ') + ')');
-    await p.click('#fd-list .sheet-o:has(span:text-is("People"))'); await L.settle(p, 400);
+    await p.click('#fd-list .sheet-o:has(span:text-is("Team, Staff and roles"))'); await L.settle(p, 400);
     ok(await atab(p) === 'people' && await p.evaluate(() => LK_PREP.state.personId) === 'ann', width + ': picking them opens their page');
 
     // a part of the open page: Backup and PIN has two blocks, Find scrolls to the one picked
@@ -122,10 +126,11 @@ const findList = p => p.$$eval('#fd-list .sheet-o', els => els.map(e => e.queryS
     ok(!(await p.$('#fd-sheet')), width + ': a tap on the dimmed page closes it');
     ok(p.errors.length === 0, width + ': no page errors after Find ' + p.errors.join(' | '));
 
-    // the laptop rail's Dashboard is one tap from any room
+    // How we're going is Home's second tab (3 Dec 2026: nothing pinned above the rooms)
     if (width >= 1000) {
-      await p.click('.a-quick[data-v="dashboard"]'); await L.settle(p, 400);
-      ok(await atab(p) === 'dashboard' && await p.evaluate(() => document.querySelector('.a-quick[data-v="dashboard"]').getAttribute('aria-current')) === 'true' && await txt(p, '.ad-title') === 'Dashboard' && await txt(p, '.ad-eyebrow') === 'Today', width + ': the rail\'s Dashboard opens the Dashboard, named under Today');
+      await p.click('[data-p="a-group"][data-g="today"]'); await L.settle(p, 300);
+      await p.click('[data-p="a-tab"][data-t="dashboard"]'); await L.settle(p, 400);
+      ok(await atab(p) === 'dashboard' && await txt(p, '.ad-title') === 'How we\'re going' && await txt(p, '.ad-eyebrow') === 'Home', width + ': Home\'s How we\'re going opens the Dashboard, named under Home');
     }
     await p.context().close();
   }

@@ -5,13 +5,24 @@ const L = require('./lib'); const { R, ok } = L.results();
   for (const width of [390, 768, 1280]) {
     const p = await L.open(b, '#/admin', { admin: true, width, height: 900, wait: 1800 });
     const groups = await p.locator('.a-group').evaluateAll(nodes => nodes.map(el => el.getAttribute('data-g')));
-    ok(JSON.stringify(groups) === JSON.stringify(['today', 'reports', 'team', 'kitchen', 'prep']), width + ': five rooms: Today, Reports, Team, Kitchen and Prep (' + groups.join(', ') + ')');
+    ok(JSON.stringify(groups) === JSON.stringify(['today', 'reports', 'team', 'prep', 'kitchen']), width + ': five rooms: Home, Reports, Team, Prep and Kitchen setup (' + groups.join(', ') + ')');
     ok(await p.locator('.a-groups').isVisible() && await p.locator('[data-k="ai-section"]').count() === 0, width + ': the rooms are buttons at every width, with no section picker');
     if (width >= 1000) ok(await p.evaluate(() => getComputedStyle(document.querySelector('.a-groups')).boxShadow) === 'none', width + ': the laptop rail has no outline box (the phone row draws one)');
     await p.click('[data-g="today"]'); await L.settle(p, 200);
-    ok(await p.locator('[data-t="dashboard"]').count() === 1 && await p.locator('[data-t="references"]').count() === 1 && await p.locator('[data-t="training"]').count() === 0, width + ': Today offers the Dashboard and item links, and no Training page (retired 10 Nov 2026)');
+    ok(await p.locator('[data-t="inbox"]').count() === 1 && await p.locator('[data-t="dashboard"]').count() === 1 && await p.locator('[data-t="references"]').count() === 0 && await p.locator('[data-t="training"]').count() === 0, width + ': Home offers the Inbox and How we\'re going, and no Training page (retired 10 Nov 2026)');
+    ok(await p.locator('.a-quick, .a-quick-list').count() === 0, width + ': no page pinned above the rooms: each page shows once');
+    // each room opens on a page that costs little: never a report that reads 60 days, except Reports itself (3 Dec 2026)
+    for (const g of ['today', 'team', 'prep', 'kitchen']) {
+      await p.click('[data-g="' + g + '"]'); await L.settle(p, 200);
+      const first = await p.evaluate(() => LK_PREP.state.atab);
+      ok(['insights', 'team', 'waste', 'transfers', 'learning', 'proofreader', 'analysis', 'records'].indexOf(first) < 0, width + ': ' + g + ' opens on ' + first + ', not a 60 day report');
+    }
+    // every page has one room, and Settings and Find name it from the same list
+    const where = await p.evaluate(() => ['inbox', 'dashboard', 'mail', 'notes', 'insights', 'records', 'waste', 'transfers', 'team', 'analysis', 'learning', 'people', 'plan', 'minutes', 'prep-standards', 'guides', 'references', 'proofreader', 'kitchen-home', 'cutoffs', 'suppliers', 'tools'].map(t => LK_PREP.adminWhere(t)));
+    ok(where.every(w => /^Admin, (Home|Reports|Team|Prep|Kitchen setup), \S/.test(w)) && new Set(where).size === where.length, width + ': every page has one room and its own name (' + where.join(' | ') + ')');
+    await p.click('[data-g="today"]'); await L.settle(p, 200);
     await L.adminTab(p, 'reference-records');
-    ok(await p.locator('[data-g="kitchen"][aria-current="page"]').count() === 1 && await p.locator('[data-t="tools"]').count() === 1, width + ': confirmed links sit in Kitchen with Backup and PIN');
+    ok(await p.evaluate(() => LK_PREP.state.atab) === 'reference-records' && await p.locator('[data-g="prep"][aria-current="page"]').count() === 1 && await p.locator('[data-t="references"][aria-pressed="true"]').count() === 1 && await p.locator('[data-t="reference-records"]').count() === 0, width + ': Saved matches opens from Match item names, in Prep, with no tab of its own');
     await p.click('[data-g="team"]'); await L.settle(p, 200);
     ok(await p.locator('[data-g="team"][aria-current="page"]').count() === 1 && await p.evaluate(() => LK_PREP.state.atab) === 'people' && await p.locator('[data-t="training-records"]').count() === 0, width + ': Team opens People, with no Assessments page');
     for (const tab of ['references', 'reference-records', 'analysis', 'insights', 'team', 'waste', 'transfers', 'learning', 'people', 'tools', 'cutoffs', 'minutes', 'guides']) {
@@ -28,9 +39,9 @@ const L = require('./lib'); const { R, ok } = L.results();
     ok(!(await L.overflow(p)), width + ': no sideways scroll');
     ok(p.errors.length === 0, width + ': no page errors ' + p.errors.join(' | '));
     await p.context().close();
-    // a phone that last had the Review desk's old landing page ('overview') opens Today on the item links
+    // a phone that last had the Review desk's old landing page ('overview') opens Prep on Match item names
     const q = await L.open(b, '#/admin', { admin: true, adminPage: 'overview', width, height: 900, wait: 1800 });
-    ok(await q.evaluate(() => LK_PREP.state.atab) === 'overview' && await q.locator('[data-g="today"][aria-current="page"]').count() === 1 && await q.locator('[data-t="references"][aria-pressed="true"]').count() === 1, width + ': the retained page id overview opens Today on Item links');
+    ok(await q.evaluate(() => LK_PREP.state.atab) === 'overview' && await q.locator('[data-g="prep"][aria-current="page"]').count() === 1 && await q.locator('[data-t="references"][aria-pressed="true"]').count() === 1, width + ': the retained page id overview opens Prep on Match item names');
     await q.context().close();
     // a device whose last page was Training or Assessments (retired 10 Nov 2026) opens the Inbox, not a blank pane
     for (const old of ['training', 'training-records']) {
