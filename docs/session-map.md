@@ -10,6 +10,12 @@ Use a spreadsheet takes one file for every section's prep minimums, and one for 
 
 Files: `js/sheet.js` (`split()`, `remap()`, `csvText()`; `cells()` takes a row limit), `js/prep-standards.js` (`loadAll()`, `sheetDownAll()`, `sheetFileAll()`, `sheetRowHTML()`; a saved row goes to its own section), `js/suppliers.js` (`sheetFileAll()`, `sheetSaveAll()`, `sheetApply()` split out of `sheetSave()`, `sheetRowHTML()`, `sheet-down-all`), `docs/prep-standards.md`, `docs/supplier-workspace.md`, `docs/chef-first.md`, `docs/firestore-usage.md`. Tests: `tests/sheet.test.js` (split), `tests/prep-standards-sheet.test.js` and `tests/supplier-sheet.test.js` (every section, every supplier).
 
+## Same as... for a staff request no item matches, 3 December 2026
+
+Supplier order: under "Staff requests not on this list", the head chef taps "Eggs is on this list as...", picks the item in place, and Eggs is saved as one of that item's other names. The request moves onto that row, with Undo. Before, the only way was Manage catalogue, the item, More item details. Quick check in the pull request; owner's go-ahead 3 Dec 2026.
+
+Files: `js/suppliers.js` (`sameAsOffered()`, `samePickHTML()`, `sameDoneHTML()`, `sameLink()`, `same-as`, `same-pick`, `same-cancel`, `same-undo`, the `sameQ` search), `css/app.css` (`.su-same-*`), `docs/supplier-workspace.md`, `docs/chef-first.md`. Tests: `tests/supplier-request-rows.test.js` (Same as..., sous chef, 390 px).
+
 ## Holiday orders, step 2a: the question on Home and the supplier states, 3 December 2026
 
 The question on Home (head chef only, own device, Home only, 14:00 to 16:00, once a day, from 21 days before a Queensland holiday period, while any supplier is Waiting for a notice) and Waiting for a notice, Same as usual and Changed per supplier in the Holiday box, kept as `config/main.cutHols._ask`. A delivery on a public holiday is marked, never refused. The Queensland list is worked out by rule in a new lazy file, pinned to the government's 2026 to 2028 dates. The calendar fill is step 2b.
