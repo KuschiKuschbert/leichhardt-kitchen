@@ -6171,21 +6171,6 @@
     if (!rd) { rd = document.createElement('p'); rd.className = 'ch-read'; rd.setAttribute('role', 'status'); svg.parentNode.insertBefore(rd, svg.nextSibling); }
     rd.textContent = t.textContent;
   });
-  function dailyChart(agg) {
-    var W = chW(), H = 250, l = 34, r = 8, t = 12, b = 30, ph = H - t - b, pw = W - l - r, n = agg.dates.length, band = pw / n, bw = Math.min(12, band * 0.34), max = 0;
-    agg.dates.forEach(function (d) { max = Math.max(max, agg.perDay[d].w, agg.perDay[d].t); });
-    max = niceMax(max);
-    var out = '<svg class="ch" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Lines written and ticked each day">' + yGrid(W, l, r, t, ph, max, function (v) { return Math.round(v); });
-    agg.dates.forEach(function (d, i) {
-      var pd = agg.perDay[d], cx = l + band * i + band / 2, hw = pd.w / max * ph, ht = pd.t / max * ph;
-      var dn = parseYmd(d).toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
-      out += '<g><title>' + esc(dn + ': ' + pd.w + ' written, ' + pd.t + ' ticked') + '</title><rect x="' + (cx - band / 2) + '" y="' + t + '" width="' + band + '" height="' + ph + '" fill="transparent"/>' +
-        (pd.w ? '<path d="' + barPath(cx - bw - 1, t + ph - hw, bw, hw, 4) + '" fill="' + CW + '"/>' : '') +
-        (pd.t ? '<path d="' + barPath(cx + 1, t + ph - ht, bw, ht, 4) + '" fill="' + CT + '"/>' : '') + '</g>';
-      if (n <= (W < 600 ? 7 : 14) || i % 3 === 0 || i === n - 1) out += '<text class="ch-ax" x="' + cx + '" y="' + (H - 10) + '" text-anchor="middle">' + parseYmd(d).getDate() + '</text>';
-    });
-    return out + '</svg>';
-  }
   function peopleChart(agg) {
     var rows = Object.keys(agg.people).map(function (n) { return { n: n, w: agg.people[n].w, t: agg.people[n].t }; }).filter(function (x) { return x.w || x.t; })
       .sort(function (a, b) { return (b.t - a.t) || (b.w - a.w); }).slice(0, 12);
@@ -6519,6 +6504,17 @@
     s.q = ''; s.facets = {}; if (c && c.filters && c.filters.length) s.f = c.filters[0][0]; s.shown = LV_BIG;
   }
   /* Every day at a glance: a calendar, darker means more. Tap a day to open it in the prep book. */
+  /* Busiest and quietest day in words, under Every day at a glance (head chef, 3 Dec 2026: the Lines each day bar graph
+     went, its two bars counted different things). Lines on the day's list, or the person's own written lines when a
+     person is picked. From the numbers already read: no read of its own. */
+  function dayEndsHTML(agg) {
+    var who = AF().who, ds = agg.dates.map(function (d) { var pd = agg.perDay[d]; return { d: d, v: who ? pd.w : pd.n }; }).filter(function (x) { return x.v > 0; });
+    if (ds.length < 2) return '';
+    ds.sort(function (x, y) { return y.v - x.v || (x.d < y.d ? 1 : -1); });
+    var hi = ds[0], lo = ds[ds.length - 1];
+    function say(x) { return '<b>' + esc(dayShort(x.d)) + '</b>, ' + x.v + (x.v === 1 ? ' line' : ' lines'); }
+    return '<p class="hint a-dayends">Busiest day: ' + say(hi) + '. Quietest: ' + say(lo) + '.</p>';
+  }
   function calHTML(n) {
     var a = AF(), m = S.calM || 'done', today = dayNow(), agg = aggregate(n, 0), first = shift(today, -(n - 1)), start = first, i;
     while (parseYmd(start).getDay() !== 1) start = shift(start, -1);
@@ -6715,7 +6711,7 @@
       agg.dates.slice().reverse().map(function (d) { return '<tr><th scope="row" data-sort-value="' + esc(d) + '">' + esc(dayShort(d)) + '</th><td>' + agg.perDay[d].w + '</td><td>' + agg.perDay[d].t + '</td><td>' + agg.perDay[d].r + '</td></tr>'; }).join('') + '</tbody></table></div></details>';
     return head +
       '<section class="a-sec">' + secHead(0) + '<div class="a-grid">' + smartHTML(agg, prev, n) + '</div><div class="a-tiles">' + tiles.filter(tileKeep).map(tileHTML).join('') + '</div></section>' +
-      '<section class="a-sec">' + secHead(1) + '<div class="a-grid">' + card(calHTML(n), 'full') + card('<h3 class="a-ch-h">Lines each day</h3>' + legend([['Written', CW], ['Ticked off', CT]]) + dailyChart(agg) + tbl, 'full') + '</div></section>' +
+      '<section class="a-sec">' + secHead(1) + '<div class="a-grid">' + card(calHTML(n) + dayEndsHTML(agg) + tbl, 'full') + '</div></section>' +
       '<section class="a-sec">' + secHead(2) + '<div class="a-grid">' + card(hourHTML(n), 'full') + card(tickBySectionHTML(n)) + card(onItHTML(n)) + card('<h3 class="a-ch-h">Time of day</h3>' + legend([['Written', CW], ['Ticked off', CT]]) + hoursChart(agg)) + '</div></section>' +
       '<section class="a-sec">' + secHead(3) + '<div class="a-grid">' + card('<h3 class="a-ch-h">Load by weekday and section</h3><span class="hint">Which sections are busy on which days. Useful for the roster.</span>' + heatHTML(n), 'full') +
         card('<h3 class="a-ch-h">Sections</h3>' + sectionsChart(agg)) + card('<h3 class="a-ch-h">By person</h3>' + legend([['Written', CW], ['Ticked off', CT]]) + peopleChart(agg) + '<p class="hint">More on people in the Team tab.</p>') + '</div></section>' +
