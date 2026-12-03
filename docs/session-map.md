@@ -10,6 +10,18 @@ Changed in the Holiday box opens a calendar from the Monday a week before the ho
 
 Files: `js/prep.js` (`holCalDays()`, `holCalUsual()`, `holCalHTML()`, `holStD()`, `S.holChg`, the `hol-day` tap, `holAdd()` takes a day and that weekday's usual time), `css/app.css` (`.hol-cal*`), `docs/design-patterns.md` (A month of days to tap), `docs/code-contracts.md`, `docs/open-work.md`, `docs/holiday-orders-options/brief.md`. Tests: `tests/holiday-question.test.js` (the calendar, 58 checks), `tests/design-patterns.test.js` (the new classes).
 
+## Tutorial videos in step with the renamed admin, 3 December 2026
+
+Five videos and their written guides said old names after the admin rooms were rebuilt and staff requests moved onto the supplier rows. The storyboards now say what is on screen (Admin: Home; Admin: Reports with its new tab names; Admin: Team, Prep and Kitchen setup; the chef panel; Supplier order), all five were filmed again in both cuts (version 1.1) with new moving previews, and the guides were made again from the storyboards. A new test stops the guides drifting from the storyboards again.
+
+Files: `scripts/tutorials/storyboards/admin-today.mjs`, `admin-reports.mjs`, `admin-kitchen.mjs`, `chef-panel.mjs`; `scripts/tutorials/catalogue.mjs` (`build()` and `current()` for the test, the write only when run); `js/tutorials.js` (made); `guides/videos/` (the five videos' previews); `js/prep.js` (`GV_PV` 2); `docs/tutorial-videos.md`. Tests: `tests/tutorial-catalogue.test.js` (new, no browser: 6 failed of 128 on `main`, 0 now), `tests/guide-videos.test.js` (`?v=2`).
+
+## Every section and every supplier in one spreadsheet, 3 December 2026
+
+Use a spreadsheet takes one file for every section's prep minimums, and one for every supplier's items and pars, with a Section or Supplier column first. Each part goes through the same reader and rules as one section's or one supplier's file. Quick check in the pull request; owner's go-ahead 3 Dec 2026.
+
+Files: `js/sheet.js` (`split()`, `remap()`, `csvText()`; `cells()` takes a row limit), `js/prep-standards.js` (`loadAll()`, `sheetDownAll()`, `sheetFileAll()`, `sheetRowHTML()`; a saved row goes to its own section), `js/suppliers.js` (`sheetFileAll()`, `sheetSaveAll()`, `sheetApply()` split out of `sheetSave()`, `sheetRowHTML()`, `sheet-down-all`), `docs/prep-standards.md`, `docs/supplier-workspace.md`, `docs/chef-first.md`, `docs/firestore-usage.md`. Tests: `tests/sheet.test.js` (split), `tests/prep-standards-sheet.test.js` and `tests/supplier-sheet.test.js` (every section, every supplier).
+
 ## Transfers: Mark all returned, 3 December 2026
 
 A loan card with two or more items out has Mark all 2 returned: one tap, one write, each item with who and when, and one Undo for all. Quick check in the pull request; owner's go-ahead 3 Dec 2026. [Transfers](transfer-returns.md#mark-all-returned-3-december-2026).

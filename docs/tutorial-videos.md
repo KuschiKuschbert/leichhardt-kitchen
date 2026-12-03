@@ -171,7 +171,7 @@ The head chef asked for the videos in Guides: the ones staff use for everyone, c
 
 **Adding the links (the head chef)**
 1. Upload each MP4 to YouTube as **Unlisted** (not Private: a private video does not play for the team). Unlisted videos do not show in YouTube search; anyone with the link can watch.
-2. Admin, Kitchen, Guides, **Video tutorial links** jumps straight to the editor. **Change the video links** on a video guide focuses that video's row after the saved links load. If the read fails, it focuses the editor's heading with the existing retry underneath. Each video has one row with Computer (wide) and Phone (tall). Paste the link from YouTube's Share button. youtu.be, watch, shorts and embed links all work.
+2. Admin, Prep, Guides, **Video tutorial links** jumps straight to the editor. **Change the video links** on a video guide focuses that video's row after the saved links load. If the read fails, it focuses the editor's heading with the existing retry underneath. Each video has one row with Computer (wide) and Phone (tall). Paste the link from YouTube's Share button. youtu.be, watch, shorts and embed links all work.
 3. **Go to Save video links** jumps to the end of the form. A box that is not a YouTube link is marked, and Save names it.
 
 **Quick check, 22 November 2026.** Build smaller. From Manage Guides, one tap reaches the editor, and one tap from its heading reaches Save. The shortcuts use the usual admin scroll position and move keyboard focus to the destination. All 42 fields stay in the same form, and saved links still use the staff and chefs records.
@@ -194,9 +194,21 @@ The head chef asked for the videos in Guides: the ones staff use for everyone, c
 - The addresses carry `?v=` so the saved copy (`sw.js`) passes them straight to the site and never keeps a video: an iPhone plays a video only when it can fetch it in parts.
 - The files are public on the site, like `js/tutorials.js`. They show only the stand-in's made-up kitchen.
 
-**After a storyboard changes**: run `node scripts/tutorials/catalogue.mjs --out <make.mjs output>` and commit `js/tutorials.js`. A new video in `ORDER` gets a guide and a row in the admin box by itself. If its `?v=` must change for phones to see it, bump it in `gVids()` in `js/prep.js`.
+**After a storyboard changes**: run `node scripts/tutorials/catalogue.mjs --out <make.mjs output>` and commit `js/tutorials.js`. `tests/tutorial-catalogue.test.js` builds the guides again from the storyboards and fails when `js/tutorials.js` says something else (3 Dec 2026), so a hand edit or a forgotten run shows red. A new video in `ORDER` gets a guide and a row in the admin box by itself. If its `?v=` must change for phones to see it, bump it in `gVids()` in `js/prep.js`.
 
 **Checks**: `tests/guide-videos.test.js` (who sees which, the moving previews (every file there, still until a mouse is over it, playing under the mouse and still again after, stopped under the player, never loaded on a touch screen or with reduce motion, shown before a link), Play on a phone and a computer, the player fits, Video to come, a bad saved link never played, the admin box and its save, no Save without the server); the `tutorials` rows in `tests/rules/rules.test.mjs`, `client-shapes.test.mjs` and `access.test.mjs`.
+
+## The admin and chef videos filmed again, 3 December 2026
+
+The admin rooms were rebuilt and renamed on 3 December 2026, so five videos said old names. The guides had drifted both ways: the Supplier order storyboard changed without `js/tutorials.js`, and the admin names in `js/tutorials.js` were changed by hand without their storyboards.
+
+- **Admin: Home** (`admin-today`, was Admin: Today): Five rooms, The Inbox, Today's numbers, How we're going, Kitchen mail, Shift pings, Find. Match item names and Spelling fixes moved to the last video.
+- **Admin: Reports** (`admin-reports`): the tabs by their names now: Prep list, Food safety, Wastage, Transfers, By person, One item, Suggestions.
+- **Admin: Team, Prep and Kitchen setup** (`admin-kitchen`, was Admin: Team and Kitchen): Staff and roles (a name opens its editor), Today's team, Meeting minutes, Prep minimums, Guides, Match item names, Spelling fixes, Kitchen settings, then Order deadlines and Suppliers and pars last (it opens its own page).
+- **The chef panel** (`chef-panel`): Home and Today at a glance, Staff and roles, Prep minimums.
+- **Supplier order** (`supplier-order`): staff requests on the item's own row, with Use.
+
+All five were filmed again in both cuts, version 1.1, with new moving previews (`GV_PV` 2). The video ids are unchanged, so saved YouTube links still point at the old upload until the head chef replaces them. `tests/tutorial-catalogue.test.js` (new) failed 6 of 128 checks on `main` before this, 0 after.
 
 ## The series, 18 and 19 November 2026
 

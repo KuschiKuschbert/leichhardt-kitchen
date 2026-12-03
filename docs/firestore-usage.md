@@ -1,5 +1,9 @@
 # Firestore reads and writes: audit, 5 November 2026
 
+## Every section in one file, 3 December 2026
+
+Prep minimums, Use a spreadsheet: **Download every section** and **Bring back every section** each read every section's whole minimums list once, page by page (one read per minimum, at most 101 a page): the same as opening each section and loading every page in turn. Only on those two taps by the head chef, never at the start or on a timer; nothing is kept after the sheet closes. Every supplier in one file reads nothing: the catalogues are already on the page.
+
 ## Your season, 2 December 2026
 
 From 25 December to 7 May, a signed-in person's first Home view of the kitchen day on a device reads their own `recap/2026_<id>` once from the server (about 25 cooks on one to three devices: up to about 75 reads a day, nothing on other days; a person with no record reads one missing record). Opening the story reads `recap/2026_kitchen` once. Opening it stamps `seenAt` once (one write per person). No listener, no query, nothing kept on the device but whether a record exists and was seen today. The season script's one run reads about 6,000 to 12,000 (scripts/season-recap.mjs). The click tests turn it off (`lk.season.off`), so `tests/read-budget.test.js` is unchanged.

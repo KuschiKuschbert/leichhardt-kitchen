@@ -14510,7 +14510,7 @@ if (list.length) sg('oreg', 's');
      still picture and never loads a loop. The card's loop is about 40 kB, the page's about 120 kB. No reads, no writes. */
   // ?v: the saved copy (sw.js) passes an address with a version straight to the site, so a phone never plays a video
   // from the saved copy (an iPhone wants it in parts) and a remade preview arrives at once: raise it with previews.mjs
-  var GV_PV = 1;
+  var GV_PV = 2;
   function gvSrc(g, kind, ext) { return g.pv && /^[a-z0-9-]+$/.test(g.vid || '') ? 'guides/videos/' + g.vid + '-' + kind + '.' + ext + '?v=' + GV_PV : ''; }
   function gvLoopHTML(g, kind) {
     var still = gvSrc(g, kind, 'jpg');

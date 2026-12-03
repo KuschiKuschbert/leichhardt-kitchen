@@ -15,8 +15,8 @@
   var HEAD = ['Job', 'Area', 'Section', 'Days', 'How to do it', 'Who', 'Checks', 'Book ref (leave as it is)'];
   var DAYS = [[1, 'Mon', 'monday'], [2, 'Tue', 'tuesday'], [3, 'Wed', 'wednesday'], [4, 'Thu', 'thursday'], [5, 'Fri', 'friday'], [6, 'Sat', 'saturday'], [0, 'Sun', 'sunday']];
 
-  function cells(text) {
-    text = String(text == null ? '' : text);
+  function cells(text, max) {
+    text = String(text == null ? '' : text); max = max || MAX_ROWS;
     var rows = [], row = [], cell = '', q = false, i = 0, n = text.length, c;
     function end() { row.push(cell); cell = ''; }
     if (text.charCodeAt(0) === 0xFEFF) i = 1;
@@ -30,7 +30,7 @@
       else if (c === '\r' || c === '\n') {
         if (c === '\r' && text[i + 1] === '\n') i++;
         end(); rows.push(row); row = [];
-        if (rows.length > MAX_ROWS + 1) return null;
+        if (rows.length > max + 1) return null;
       } else cell += c;
     }
     if (q) return null;
@@ -312,6 +312,40 @@
     return { ok: true, rows: rows, bad: bad, same: same, dropped: dropped };
   }
 
-  var api = { api: 1, parsRows: parsRows, parsRead: parsRead, minimumsRows: minimumsRows, minimumsRead: minimumsRead, peopleRows: peopleRows, peopleRead: peopleRead, nearName: nearName, cells: cells, near: near, cleaningRows: cleaningRows, cleaningRead: cleaningRead, daysText: daysText, HEAD: HEAD, MAX_SAVE: MAX_SAVE };
+  /* One file for every supplier or every section (owner, 3 Dec 2026, docs/chef-first.md): split(text, heading, names)
+     reads the column called heading (Supplier, Section) and gives one CSV text per name the book has, with the other
+     columns as they were, so each part is read by that list's own reader (parsRead, minimumsRead) with its own rules.
+     A row with no name there, or a name the book does not have, is not read. Up to 5,000 rows. remap(res, part) puts
+     the file's own row numbers back on what the reader found. */
+  var SPLIT_ROWS = 5000;
+  function csvText(rows) { return rows.map(function (r) { return r.map(function (c) { c = String(c == null ? '' : c); return /[",\r\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(','); }).join('\n'); }
+  function split(text, heading, names) {
+    var grid = cells(text, SPLIT_ROWS);
+    if (!grid) return { ok: false, why: 'This file could not be read, or it has more than ' + SPLIT_ROWS.toLocaleString('en-AU') + ' rows. Save it from your spreadsheet as CSV and bring it back.' };
+    while (grid.length && grid[grid.length - 1].every(function (c) { return !clean(c); })) grid.pop();
+    if (!grid.length) return { ok: false, why: 'This file is empty.' };
+    var heads = grid[0].map(function (h) { return key(h); }), at = heads.indexOf(key(heading)), itemAt = heads.indexOf('item');
+    if (at < 0) return { ok: false, why: 'The first row needs the heading ' + heading + '. Download the file for every ' + heading.toLowerCase() + ' to get the right headings.' };
+    var byKey = {}; (names || []).forEach(function (n) { if (n && !byKey[key(n)]) byKey[key(n)] = n; });
+    var head = grid[0].filter(function (c, i) { return i !== at; }), parts = {}, order = [], bad = [];
+    grid.slice(1).forEach(function (r, i) {
+      if (r.every(function (c) { return !clean(c); })) return;
+      var n = i + 2, v = clean(r[at]), name = byKey[key(v)], text = itemAt >= 0 ? clean(r[itemAt]) : '';
+      if (!v) return bad.push({ row: n, text: text, why: 'no ' + heading.toLowerCase() });
+      if (!name) return bad.push({ row: n, text: text, why: '"' + v + '" is not a ' + heading.toLowerCase() + ' in the book' });
+      if (!parts[name]) { parts[name] = { name: name, rows: [head], map: [] }; order.push(name); }
+      parts[name].rows.push(r.filter(function (c, k) { return k !== at; })); parts[name].map.push(n);
+    });
+    return { ok: true, parts: order.map(function (nm) { return { name: nm, text: csvText(parts[nm].rows), map: parts[nm].map }; }), bad: bad };
+  }
+  function remap(res, part) {
+    function f(n) { return part.map[n - 2] || n; }
+    function why(t) { return String(t || '').replace(/\brow (\d+)/g, function (m, d) { return 'row ' + f(+d); }); }
+    (res.rows || []).forEach(function (r) { r.row = f(r.row); });
+    (res.bad || []).forEach(function (b) { b.row = f(b.row); b.why = why(b.why); });
+    return res;
+  }
+
+  var api = { api: 1, split: split, remap: remap, csvText: csvText, parsRows: parsRows, parsRead: parsRead, minimumsRows: minimumsRows, minimumsRead: minimumsRead, peopleRows: peopleRows, peopleRead: peopleRead, nearName: nearName, cells: cells, near: near, cleaningRows: cleaningRows, cleaningRead: cleaningRead, daysText: daysText, HEAD: HEAD, MAX_SAVE: MAX_SAVE };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.LK_SHEET = api;
 })(typeof window === 'undefined' ? this : window);

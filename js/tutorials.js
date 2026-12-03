@@ -286,16 +286,16 @@ window.LK_TUTORIALS = {
    "title": "The chef panel",
    "who": "chefs",
    "sum": "Here's how the head chef and the sous chefs run the shift from one place.",
-   "len": 127,
+   "len": 124,
    "steps": [
-    "Open the panel: Head chefs and sous chefs have their own panel. Tap the chef hat, then Sous chef panel. It has five rooms: Today, Reports, Team, Kitchen and Prep.",
-    "Dashboard: Today opens on the Dashboard. At a glance: the prep done, the orders, and today's team. Tap one to open it. Chef to-do and Shift pings sit next to it.",
+    "Open the panel: Head chefs and sous chefs have their own panel. Tap the chef hat, then Sous chef panel. It has five rooms: Home, Reports, Team, Kitchen and Prep.",
+    "Today at a glance: Home opens on Today at a glance. At a glance: the prep done, the orders, and today's team. Tap one to open it. Chef to-do and Shift pings sit next to it.",
     "Add a job: Tap Chef to-do. This list is only for the chefs. Write the job. Add the day it's due, and who it's for, if you like. Then tap Add to the list.",
     "Tick it off: When a job's done, tap its box. The slip names it. Tap Undo if it was the wrong one. Chef to-do is in the chef hat too.",
     "Reports: Reports keeps the prep and order records. Prep history shows a day's prep list, and what was ticked. Pick another day here. Order history works the same way.",
-    "Team: Team is for the people. Today's team sets who is on, their section and their break. Manage staff adds or removes a person. Meeting minutes shows who has signed the latest minutes.",
+    "Team: Team is for the people. Today's team sets who is on, their section and their break. Staff and roles adds or removes a person. Meeting minutes shows who has signed the latest minutes.",
     "Kitchen: Kitchen is one page of rows. Recipes and drawings, Supplier order, Functions, Delivery received and Guides. Tap a row to open that tool.",
-    "Prep minimums: Prep holds the section standards. Pick a section to see what it should have ready before service. Only the head chef changes them."
+    "Prep minimums: Prep holds the prep minimums. Pick a section to see what it should have ready before service. Only the head chef changes them."
    ],
    "pv": 1
   },
@@ -305,11 +305,11 @@ window.LK_TUTORIALS = {
    "title": "Supplier order",
    "who": "chefs",
    "sum": "Here's how the chefs write each supplier's order, check it and record it.",
-   "len": 107,
+   "len": 108,
    "steps": [
     "Cut-offs first: The cut-offs sit at the top. Northside Foods closes at 15:00. Pick a supplier here, or tap its name up top.",
     "Write the order: Each item shows its par, and what you ordered last time. Type how many in the To order box. Plus and minus change it by one.",
-    "Staff requests: Staff requests shows what the team asked for on the order list. Ann asked for panko, so write it in. Nothing is ticked off here. The request stays on the order list.",
+    "Staff requests: What the team asked for on the order list shows on the item's own row. Ann asked for 2 kilos of panko. Tap Use to write it in. Nothing is ticked off here. The request stays on the order list.",
     "Review: When it's all in, tap Review order. Check every line. Send it the usual way. Copy order text helps. The book sends nothing itself.",
     "Record it: Once the order is placed, tap Record order placed. Northside Foods now shows as ordered, and leaves the cut-offs.",
     "Order history: Order history shows each order, and who recorded it. Choose a date to see that order.",
@@ -337,18 +337,17 @@ window.LK_TUTORIALS = {
   {
    "id": "admin-today",
    "n": 19,
-   "title": "Admin: Today",
+   "title": "Admin: Home",
    "who": "chefs",
    "sum": "Here's what needs you today, and how to find any page fast.",
-   "len": 126,
+   "len": 107,
    "steps": [
-    "Five rooms: The admin panel has five rooms: Today, Reports, Team, Venue and Prep. Each room keeps its pages as tabs, under its name. Today opens on the Inbox.",
-    "The Inbox: The Inbox lists what needs you today. Open kitchen mail comes first, the most urgent at the top. Then minutes still to sign, item links to check and transfers not back. Each line has a button that opens its page.",
-    "Today's numbers: Under it are today's numbers, from the nightly run. Prep ticked yesterday, waste in the last seven days and functions today. Tap a number to open its report. Waste opens Wastage, in Reports. Tap Today to come back.",
-    "Dashboard: The Dashboard shows how the kitchen is going. Pick 7, 30 or 90 days. What changed says it in plain words, with a link to the report. The week ahead lists functions and order cut-offs.",
-    "Name links: Name links is a review desk for the names the team writes. Tap a name to check its recipe or supplier item. This one already has its recipe. Tap Save and return to confirm the link.",
-    "Proofreader: The Proofreader shows lines where autocorrect saved other words. Here, brie became brine. Tap Restore original to put back what was typed. Or tap Edit wording.",
+    "Five rooms: The admin panel has five rooms: Home, Reports, Team, Prep and Kitchen setup. Each room keeps its pages as tabs, under its name. Home opens on the Inbox.",
+    "The Inbox: The Inbox lists what needs you today. Open kitchen mail comes first. Then minutes still to sign, names to match and transfers not back. Each line has a button that opens its page.",
+    "Today's numbers: Under it are today's numbers, from the nightly run. Prep ticked yesterday, waste in the last seven days and functions today. Tap a number to open its report. Waste opens Wastage, in Reports. Tap Home to come back.",
+    "How we're going: How we're going shows how the kitchen is going. Pick 7, 30 or 90 days. What changed says it in plain words, with a link to the report. The week ahead lists functions and order cut-offs.",
     "Kitchen mail: Kitchen mail is what the team wrote to you, the most urgent first. Change how soon it matters with this chip. When it's dealt with, tick it off.",
+    "Shift pings: Shift pings pop up on every phone at the time you set. Tap Write a ping to add one. Today's pings are listed under it.",
     "Find: To jump to any page, tap Find. On a keyboard, press the slash key. Type a few letters of a page or a name. Tap it, and the page opens."
    ],
    "pv": 1
@@ -359,33 +358,35 @@ window.LK_TUTORIALS = {
    "title": "Admin: Reports",
    "who": "chefs",
    "sum": "Here's how to read what the kitchen recorded, and follow it back to its source.",
-   "len": 125,
+   "len": 129,
    "steps": [
-    "Insights: Insights reads the prep list over the last 30 days. Narrow it down by the days, a section, a person or a weekday. What stands out says what changed, in plain words. The tiles add it up, against the 30 days before.",
-    "Records: Records keeps the nightly food safety count for every finished day. Each day says its deliveries, its cleaning and its cooling. Tap a day to read it: every delivery and cooling stage, with the time and who. Print it, or export it as a CSV file.",
+    "Prep list: Prep list reads the prep list over the last 30 days. Narrow it down by the days, a section, a person or a weekday. What stands out says what changed, in plain words. The tiles add it up, against the 30 days before.",
+    "Food safety: Food safety keeps the nightly food safety count for every finished day. Each day says its deliveries, its cleaning and its cooling. Tap a day to read it: every delivery and cooling stage, with the time and who. Print it, or export it as a CSV file.",
     "Wastage: Wastage shows what was thrown out, and why. Pick the period, and the tiles add it up. History lists every entry. Summary adds it up by day and by reason. Export CSV saves it for a spreadsheet.",
     "Transfers: Transfers shows what other venues took from us, and what we took from them. Each venue has its own totals. Every transfer is listed below it, with the day and who wrote it.",
-    "Team: Team starts with At a glance: what stands out about who worked where. Here, only Bo worked Sauce in the last 30 days. Tap See the table for who has worked where. Each number is the shifts worked in that section.",
-    "Where items came from: Where items came from lists every recorded item, and where it came from. Tap one to read its evidence: how often it was written, on which days, and its recipe. The back arrow takes you to the list.",
-    "Learning: Learning shows what the prep list has learned from the team. Every line written is counted. An item becomes a regular after four uses. The most written items come first."
+    "By person: By person starts with At a glance: what stands out about who worked where. Here, only Bo worked Sauce in the last 30 days. Tap See the table for who has worked where. Each number is the shifts worked in that section.",
+    "One item: One item follows a recorded item through prep, orders, wastage and transfers. Tap one to read its evidence: how often it was written, on which days, and its recipe. The back arrow takes you to the list.",
+    "Suggestions: Suggestions shows what the prep list has learned from the team. Every line written is counted. An item becomes a regular after four uses. The most written items come first."
    ],
    "pv": 1
   },
   {
    "id": "admin-kitchen",
    "n": 21,
-   "title": "Admin: Team and Venue",
+   "title": "Admin: Team, Prep and Kitchen setup",
    "who": "chefs",
-   "sum": "Here's how to set up the people, the day's team and the kitchen.",
-   "len": 128,
+   "sum": "Here's how to set up the people, the prep and the kitchen.",
+   "len": 146,
    "steps": [
-    "People: Team opens on People: everyone in the book. Pick a role for each person. Then tick what they can do: write, tick and remove lines. Create or edit functions sets who books functions. Fay has it. Reset PIN lets a person choose a new PIN. Do it with them there.",
+    "Staff and roles: Team opens on Staff and roles: everyone in the book. Tap a name to open it. Pick a role, then tick what they may do: add, tick and remove lines. The functions box sets who may create and edit functions. Reset PIN lets a person choose a new PIN. Do it with them there.",
     "Today's team: Today's team sets who is on each shift, their section and their break. Each row is one person, with their hours, sections and break. Choose roster file fills next week from the Humanforce roster. The days come in as drafts. Check each one, then save it.",
-    "Venue overview: The Venue room opens on Overview. Each row says what it is set to. Tap it to change it. Kitchen sections opens in place. Roster shift times sets the hours for each shift. Start pack down after dinner sets when the shared screens open pack down. File uploads is under Files & roster uploads.",
-    "Cut-offs and suppliers: Order cut-offs: tick the days each supplier delivers, and the time the order has to be in. The book reminds the team before each cut-off. Suppliers and pars opens the catalogue and the supplier order.",
-    "Pings and minutes: Shift pings pop up on every phone at the time you set. Tap Write a ping to add one. Today's pings are listed under it. Minutes: write them after the meeting. The team reads them and signs with their own PIN. The register shows who has signed.",
-    "Guides and links: Guides are the team's how-to sheets. Tap Add a guide to add one. Saved name links lists every name linked to a recipe or a supplier item.",
-    "Prep minimums: The Prep room holds Prep minimums: what each section should have ready before service. Pick a section, and set each item's minimum. Smart prep par levels turns it on for the whole team."
+    "Meeting minutes: Meeting minutes: write them after the meeting. The team reads them and signs with their own PIN. The register shows who has signed.",
+    "Prep minimums: The Prep room opens on Prep minimums: what each section should have ready before service. Pick a section, and set each item's minimum. Smart prep par levels turns it on for the whole team.",
+    "Guides: Guides are the team's how-to sheets. Tap Add a guide to add one.",
+    "Match item names: Match item names is a review desk for the names the team writes. Tap a name to check its recipe or supplier item. This one already has its recipe. Tap Save and return to confirm the match.",
+    "Spelling fixes: Spelling fixes shows lines where autocorrect saved other words. Here, brie became brine. Tap Restore original to put back what was typed. Or tap Edit wording.",
+    "Kitchen settings: Kitchen setup opens on Kitchen settings. Each row says what it is set to. Tap it to change it. Kitchen sections opens in place. Roster shift times sets the hours for each shift. Pages staff see and the weekly top tickers are here too.",
+    "Deadlines and suppliers: Order deadlines: pick the days each supplier delivers, and when the order closes. Remind us sets how long before, and the book reminds the team. Suppliers and pars opens the catalogue and the supplier order."
    ],
    "pv": 1
   }

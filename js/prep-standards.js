@@ -368,19 +368,23 @@
     if (!(window.LK_SHEET && window.LK_SHEET.api === 1)) return head + '<p class="hint" role="status">' + esc(sheet.loadError || 'Getting the spreadsheet ready...') + '</p></div>';
     if (!sheet.result) return head + '<p class="hint">1. Download ' + esc(name) + '’s minimums. 2. Change numbers or add items in any spreadsheet app. 3. Bring it back. The book shows what it read before anything is saved.</p>' +
       '<div class="btn-row">' + button('sheet-down', 'Download ' + name + '’s minimums', '', false) + '<label class="btn dark ps-sheet-file"><input type="file" class="visually-hidden" accept=".csv,text/csv" data-ps-sheet="file">Bring it back</label></div>' +
+      // every section in one file (owner, 3 Dec 2026): the same columns with Section first
+      ((api.sections() || []).length > 1 && window.LK_SHEET.split ? '<p class="hint ps-sheet-all">Or every section in one file, with a Section column.</p><div class="btn-row">' + button('sheet-down-all', sheet.allBusy ? 'Reading every section...' : 'Download every section', '', !!sheet.allBusy) + '<label class="btn ps-sheet-file"><input type="file" class="visually-hidden" accept=".csv,text/csv" data-ps-sheet="file-all"' + (sheet.allBusy ? ' disabled' : '') + '>Bring back every section</label></div>' : '') +
       (sheet.error ? '<p class="p-err" role="alert">' + esc(sheet.error) + '</p>' : '') + (sheet.done ? '<p class="hint" role="status">' + esc(sheet.done) + '</p>' : '') + '</div>';
     var res = sheet.result, rows = res.rows, ticked = rows.filter(function (r) { return r.on && !r.saved; });
     var nChg = rows.filter(function (r) { return r.kind === 'changed'; }).length, nNew = rows.length - nChg;
     var count = [nChg ? nChg + ' changed' : '', nNew ? nNew + ' new' : '', res.same ? res.same + ' the same' : '', res.bad.length ? res.bad.length + ' not read' : ''].filter(Boolean).join(' · ') || 'Nothing to change';
     var label = sheet.saving ? 'Saving ' + sheet.saving + ' of ' + sheet.total + '...' : !ticked.length ? 'Nothing to save' : 'Save ' + ticked.length + (ticked.length === 1 ? ' change' : ' changes');
-    return head + '<section class="ps-sheet-review" aria-labelledby="ps-sheet-h"><h4 id="ps-sheet-h" tabindex="-1">' + esc(name) + ': check what the book read</h4><p class="ps-sheet-count" role="status">' + esc(count) + '</p>' +
+    return head + '<section class="ps-sheet-review" aria-labelledby="ps-sheet-h"><h4 id="ps-sheet-h" tabindex="-1">' + (res.all ? 'Every section' : esc(name)) + ': check what the book read</h4><p class="ps-sheet-count" role="status">' + esc(count) + '</p>' +
       '<div class="btn-row">' + button('sheet-save', label, '', !ticked.length || !!sheet.saving, 'btn dark') + button('sheet-cancel', rows.some(function (r) { return r.saved; }) ? 'Done' : 'Cancel', '', !!sheet.saving) + '</div>' +
       '<p class="hint">Changes and new items only; nothing is removed.' + (sheet.saving ? ' Not saved yet.' : '') + '</p>' +
       (res.bad.length ? '<div class="cln-attention" role="note"><b>' + res.bad.length + (res.bad.length === 1 ? ' row not read:' : ' rows not read:') + '</b><ul>' + res.bad.map(function (b) { return '<li>Row ' + b.row + (b.text ? ' (' + esc(b.text) + ')' : '') + ': ' + esc(b.why) + '.</li>'; }).join('') + '</ul></div>' : '') +
-      '<ul class="ps-sheet-list">' + rows.map(function (r, i) {
+      (res.all ? res.parts.map(function (pt) { return pt.rows.length ? '<h5 class="ps-sheet-sec">' + esc(pt.name) + '</h5><ul class="ps-sheet-list">' + pt.rows.map(function (r) { return sheetRowHTML(r, rows.indexOf(r)); }).join('') + '</ul>' : ''; }).join('') + '</section></div>' :
+      '<ul class="ps-sheet-list">' + rows.map(sheetRowHTML).join('') + '</ul></section></div>');
+  }
+  function sheetRowHTML(r, i) {
         var x = r.record, line = r.kind === 'changed' ? r.diffs.map(function (d) { return d.what + ': was ' + (d.was || 'empty') + ', now ' + (d.now || 'empty'); }).join(' · ') : (x.minimum === null ? 'To come' : x.minimum + ' ' + x.unit) + (r.kind === 'check' ? '. Close to ' + r.near + ', already here. Tick only if this is another item.' : '');
         return '<li><label><input type="checkbox" data-ps-sheet="tick" data-i="' + i + '"' + (r.on ? ' checked' : '') + (r.saved || sheet.saving ? ' disabled' : '') + '><span><b>' + esc(x.name) + '</b><small>' + esc(line) + '</small>' + (r.failed ? '<small class="p-err">' + esc(r.failed) + '</small>' : '') + '</span></label><span class="cln-sheet-tag">' + (r.saved ? 'Saved' : r.failed ? 'Not saved' : r.kind === 'changed' ? 'Changed' : r.kind === 'new' ? 'New' : 'Check') + '</span></li>';
-      }).join('') + '</ul></section></div>';
   }
   function sheetOpen() {
     if (sheet && sheet.open && sheet.section === state.section && !sheet.result) { sheet.open = false; redraw(); return; }
@@ -406,27 +410,89 @@
     reader.onerror = function () { if (sheet !== mine) return; mine.error = 'Could not open this file. Nothing was read.'; redraw(); };
     reader.readAsText(file);
   }
+  /* Every section in one file (owner, 3 Dec 2026, docs/chef-first.md). Reads: every section's whole manage list, page
+     by page (one read per minimum, 101 at most a page, the same as opening each section and Load next page in turn),
+     only on Download every section and again on Bring back every section, so a row is never checked against a list
+     from before the chef's edit. Nothing is kept after the sheet closes. A failed read says so; nothing is read from it. */
+  function loadAll() {
+    var key = identity, gen = generation, secs = (api.sections() || []).slice(), out = {};
+    function pages(id, cursor, loaded) {
+      return api.read(id, { audience: 'manage', after: cursor }).then(function (result) {
+        if (!samePerson(key, gen)) throw { code: 'cancelled' };
+        if (!result || !Array.isArray(result.items) || result.items.length > PAGE || typeof result.next !== 'string' || result.next && result.next <= cursor) throw { code: 'standards-data' };
+        result.items.forEach(function (r) { if (!recordValid(r, id)) throw { code: 'standards-data' }; loaded.push(cleanRecord(r)); });
+        return result.next ? pages(id, result.next, loaded) : loaded;
+      });
+    }
+    return secs.reduce(function (p, sc) { return p.then(function () { return pages(sc.id, '', []).then(function (items) { out[sc.id] = items; }); }); }, Promise.resolve()).then(function () { return out; });
+  }
+  function allFailed(mine, what) { return function (e) { if (sheet !== mine) return; mine.allBusy = false; if (!e || e.code !== 'cancelled') mine.error = 'Could not read every section. Check the signal and try again. ' + what; redraw(); }; }
+  function sheetDownAll() {
+    var mine = sheet, L = window.LK_SHEET; if (!mine || mine.allBusy || !L || !api.csv || !api.canEdit()) return;
+    mine.allBusy = true; mine.error = ''; mine.done = ''; redraw();
+    loadAll().then(function (all) {
+      if (sheet !== mine) return; mine.allBusy = false;
+      var rows = [['Section'].concat(L.minimumsRows([])[0])];
+      (api.sections() || []).forEach(function (sc) { L.minimumsRows(all[sc.id] || []).slice(1).forEach(function (r) { rows.push([sc.name].concat(r)); }); });
+      api.csv('every-section-minimums.csv', rows); redraw();
+    }, allFailed(mine, 'Nothing was downloaded.'));
+  }
+  function sheetFileAll(input) {
+    var file = input.files && input.files[0], mine = sheet; input.value = '';
+    if (!file || !mine || mine.allBusy || !window.LK_SHEET || !window.LK_SHEET.split) return;
+    if (file.size > 4 * 1024 * 1024) { mine.error = 'This file is too big for the minimums lists. Nothing was read.'; redraw(); return; }
+    var reader = new FileReader();
+    reader.onerror = function () { if (sheet !== mine) return; mine.error = 'Could not open this file. Nothing was read.'; redraw(); };
+    reader.onload = function () {
+      if (sheet !== mine) return;
+      var L = window.LK_SHEET, secs = api.sections() || [], sp = L.split(String(reader.result || ''), 'Section', secs.map(function (x) { return x.name; }));
+      mine.done = '';
+      if (!sp.ok) { mine.error = sp.why + ' Nothing was saved.'; mine.result = null; redraw(); return; }
+      mine.allBusy = true; mine.error = ''; redraw();
+      loadAll().then(function (all) {
+        if (sheet !== mine) return; mine.allBusy = false;
+        var parts = [], rows = [], bad = sp.bad.slice(), same = 0;
+        sp.parts.forEach(function (pt) {
+          var sc = secs.filter(function (x) { return x.name === pt.name; })[0]; if (!sc) return;
+          var items = all[sc.id] || [], active = items.filter(function (x) { return !x.archived; }).length;
+          var res = L.remap(L.minimumsRead(pt.text, items, Math.max(0, STAFF_LIMIT - active)), pt);
+          if (!res.ok) { bad.push({ row: pt.map[0] || 0, text: sc.name, why: res.why }); return; }
+          res.rows.forEach(function (r) { r.section = sc.id; rows.push(r); });
+          bad = bad.concat(res.bad.map(function (b) { return Object.assign({}, b, { text: b.text ? sc.name + ', ' + b.text : sc.name }); }));
+          same += res.same; parts.push({ id: sc.id, name: sc.name, rows: res.rows });
+        });
+        bad.sort(function (a, b) { return a.row - b.row; });
+        mine.result = { all: true, rows: rows, parts: parts, bad: bad, same: same }; redraw();
+        var h = document.getElementById('ps-sheet-h'); if (h) h.focus();
+      }, allFailed(mine, 'Nothing was read.'));
+    };
+    reader.readAsText(file);
+  }
   function sheetSave() {
     var mine = sheet; if (!mine || !mine.result || mine.saving || !api.canEdit()) return;
     var c = state.cache[mine.section], todo = mine.result.rows.filter(function (r) { return r.on && !r.saved; }), i = 0, key = identity, gen = generation, changed = 0, added = 0;
-    if (!c || !todo.length) return;
+    if (!c && !mine.result.all || !todo.length) return;
     mine.total = todo.length;
-    var staffCopy = state.staff[mine.section]; if (staffCopy) { staffCopy.request += 1; staffCopy.status = 'idle'; }
+    // every section in one file: each row carries its section (r.section); the one-section file uses this section
+    var touched = [];
+    todo.forEach(function (r) { var sec = r.section || mine.section; if (touched.indexOf(sec) < 0) touched.push(sec); });
+    touched.forEach(function (sec) { var staffCopy = state.staff[sec]; if (staffCopy) { staffCopy.request += 1; staffCopy.status = 'idle'; } });
     function next() {
       if (!samePerson(key, gen) || sheet !== mine) return;
       if (i >= todo.length) {
-        mine.saving = 0; c.request += 1;
+        mine.saving = 0; touched.forEach(function (sec) { var cc = state.cache[sec]; if (cc) cc.request += 1; });
         var words = [changed ? changed + (changed === 1 ? ' change' : ' changes') : '', added ? added + (added === 1 ? ' new item' : ' new items') : ''].filter(Boolean).join(' and ');
         if (!todo.some(function (r) { return r.failed; })) { mine.result = null; mine.done = 'Saved ' + words + ' from the spreadsheet at ' + api.clock(api.now()) + '.'; }
         redraw(); return;
       }
       var r = todo[i++]; mine.saving = i; r.failed = ''; redraw();
-      var data = Object.assign({}, r.record, { sectionId: mine.section, v: r.record.v + 1, at: api.now() });
+      var sec = r.section || mine.section, cc = state.cache[sec];
+      var data = Object.assign({}, r.record, { sectionId: sec, v: r.record.v + 1, at: api.now() });
       Promise.resolve().then(function () { return api.save(data); }).then(function (saved) {
         if (!samePerson(key, gen) || sheet !== mine) return;
-        if (!saved || !recordValid(saved, mine.section)) throw { code: 'standards-save' };
-        var result = cleanRecord(saved), index = c.items.findIndex(function (x) { return x.id === result.id; });
-        if (index >= 0) c.items[index] = result; else c.items.push(result);
+        if (!saved || !recordValid(saved, sec)) throw { code: 'standards-save' };
+        var result = cleanRecord(saved);
+        if (cc && cc.items) { var index = cc.items.findIndex(function (x) { return x.id === result.id; }); if (index >= 0) cc.items[index] = result; else cc.items.push(result); }
         r.saved = true; if (r.old) changed++; else added++; next();
       }).catch(function (error) {
         if (!samePerson(key, gen) || sheet !== mine) return;
@@ -439,6 +505,7 @@
   document.addEventListener('change', function (e) {
     var el = e.target; if (!el || !el.hasAttribute || !el.hasAttribute('data-ps-sheet') || !el.closest('.ps-manager') || !valid()) return;
     if (el.getAttribute('data-ps-sheet') === 'file') sheetFile(el);
+    else if (el.getAttribute('data-ps-sheet') === 'file-all') sheetFileAll(el);
     else if (sheetReview() && !sheet.saving) { var r = sheet.result.rows[+el.getAttribute('data-i')]; if (r && !r.saved) { r.on = el.checked; redraw(); } }
   });
   function click(el) {
@@ -446,6 +513,7 @@
     var action = el.getAttribute('data-ps'), id = el.getAttribute('data-id') || '', sec = el.getAttribute('data-section') || state.section, item;
     if (action === 'sheet') { if (api.canEdit() && !state.busy && !dirty()) sheetOpen(); return; }
     if (action === 'sheet-down') { var dc = state.cache[state.section], ds = sectionById(state.section); if (window.LK_SHEET && api.csv && dc && dc.status === 'ok' && !dc.next) api.csv((ds ? ds.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') : 'section') + '-minimums.csv', window.LK_SHEET.minimumsRows(dc.items)); return; }
+    if (action === 'sheet-down-all') { sheetDownAll(); return; }
     if (action === 'sheet-save') { sheetSave(); return; }
     if (action === 'sheet-cancel') { if (sheet && !sheet.saving) { sheet.result = null; redraw(); } return; }
     if (action === 'chart-toggle' || action === 'chart-refresh') {
