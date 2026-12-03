@@ -69,3 +69,63 @@ So round 2 keeps:
 - **From it, different order days per supplier**, and back to normal by themselves when the holiday is done.
 - **A "No notice from suppliers yet" answer**, which asks again later, beside Add changes and Nothing changes.
 - Everything round 1 added (Holiday in words, one word for the delivery, the time unconfirmed until saved, a top-level field, ship by about 10 Dec, the period's edges in words).
+
+## Round 2: the design frame
+
+One fresh UI and UX designer, 3 December 2026, before anything was drawn. Role-based analysis.
+
+- **Must stay visible:** the existing cut-off bar and the work list under it. In a holiday the bar keeps its one line and only its words change ("Simon George by 14:00 for Tue 22 Dec · Holiday"). A usual day that is off is not on the bar; the tick list has one quiet line ("Simon George: no order today (holiday). Next: Mon 28 Dec"). No new band, no pop-up and no "back to normal" text on a cook's opening screen.
+- **Loudness budget:** only the existing due cut-off, now able to carry a holiday date. "Holiday" is a word, not a new colour. Upcoming holiday information stays neutral, not amber. The pop-up is never loud in service because it never opens there.
+- **Devices:** phone, the design width (the pop-up is a bottom sheet); kitchen tablet, shared, so no pop-up; section screen, the bar reads from the bench (supplier, Holiday, time, date) and can show the next holiday order beside today's, no pop-up; laptop, Order cut-offs can show usual lines and holiday dates side by side, the pop-up may open.
+- **Pop-up placements:** (i) a modal on the head chef's Home, first open of the day, on a personal device with a live head-chef session, outside service hours ([hours to come]): seen, but it interrupts; (ii) a Chef to-do line that opens the same sheet when tapped: calm but missable; (iii) a modal on Order cut-offs only. Never over the Order list, a section screen or the front of house screen.
+- **Entry placements:** (i) inline "Holiday changes" under each supplier on Order cut-offs: one page, long on a phone; (ii) its own page for one holiday, all suppliers: come back as each email arrives, one more place; (iii) a sheet from Change cut-offs on Orders: quick, but a sheet on a service page needs the head chef's OK.
+- **Shows:** bar, words only; tick list, today inline plus a fold "Holiday orders until Mon 4 Jan"; Home's Coming up, one line for the next holiday order. **Back to normal:** words on the last holiday line, or one Chef to-do line that day, no pop-up.
+- **Fiftieth use:** "No notice yet" asking every day; "Holiday" repeated on every tick line for three weeks; the pop-up before Anzac or Labour Day, where the answer is nearly always Nothing changes.
+- Not evidenced: service hours for the pop-up window, 768 and 1920 baselines, whether one answer clears the question on every device.
+
+## The shared core (every design)
+
+1. **A holiday change per supplier**, a new top-level field in `config/main` (written by the head chef's Google account, as cut-offs are): the usual orders whose **delivery** falls in a span are off, and dated orders `{ order-by date, time, for date }` take their place. After the span the usual lines come back by themselves. Every screen says the edges in words: "Usual orders Sun 20 and Sun 27 Dec off. Back to normal: Sun 3 Jan for Mon 4 Jan."
+2. **The time** starts as the supplier's usual time and shows dashed, "the usual time: check", until the head chef saves it (the email gives none).
+3. **What everyone sees** ([Order list](previews/core-orders-390.png), [a usual day off](previews/core-off-390.png), [section screen bar](previews/core-screen-1920.png)): the bar's one line ends "· Holiday"; the tick row says "Holiday order: by 14:00 for Tue 22 Dec"; a fold "Holiday orders until Mon 4 Jan" lists what is left; a usual day that is off is one quiet line. The 15:00 heads-up, pushes, Home's Coming up and the Dashboard's week use the same dated orders. The tick stays 1 tap; the shared ticks are already by date.
+4. **The question** opens from 21 days before the first public holiday of a period (Queensland list, a lazy file loaded only for the head chef, checked each year) until answered. Three answers: add changes; "No notice yet. Ask me again in 3 days"; "Nothing changes this time". The answer is saved in `config/main`, so one answer clears it on every device. Never on a shared screen, the Order list or during service.
+5. No new reads or listeners; no rules change (to confirm on the emulator). Older copies: ship by about 10 Dec.
+
+## The three designs
+
+Preview: `index.html` in this folder, drawn with the book's colours and fonts, not the app. Simon George's dates are from its email; everything else is made up.
+
+| | A. The usual page, a holiday box | B. One holiday checklist | C. Tap the email's dates |
+| --- | --- | --- | --- |
+| Idea | Changes the least. Pop-up on the head chef's Home. Add changes opens Order cut-offs; each supplier gets a Holiday changes box under its usual lines: "Usual deliveries off" From and To, then a line per order (Order by, Time, For). | Rethinks the flow. The question is a pinned Chef to-do line, opening as a pop-up once on the first visit to Chef to-do. A page for the holiday lists every supplier: Waiting for a notice, Same as usual, Changed (its order lines in place). "2 of 4 suppliers checked". On a computer, a 3-week grid. | Removes the most. Pop-up on Home as A. Add changes opens one sheet: pick the supplier, tap the order days on a 3-week calendar (usual days dashed, holidays shaded). Each tapped day orders for the next delivery at the usual time; the span is worked out. One sentence says the result before Save. Change cut-offs on Orders opens the same sheet. |
+| Good | Least to learn: the page the head chef already uses; every value visible and editable; works for any pattern | Tracks each supplier until its notice comes, so none is forgotten; the grid shows the whole holiday at a glance; asks again only while a supplier waits | Fewest taps: the email's ticks map straight onto taps; nothing typed; the sentence catches a wrong day before Save |
+| Not so good | Most taps and typing; a long page on a phone; From and To are one more idea to get right | A new route and the most to build; two levels; a supplier left "Waiting" keeps a to-do line open for weeks | A sheet on Orders needs the head chef's OK; "the next delivery" is a rule the chef must trust (a delivery 2 days later needs a change on the day); new calendar control |
+| Screenshots | [pop-up 390](previews/a-pop-390.png), [entry 390](previews/a-entry-390.png), [entry 1280](previews/a-entry-1280.png) | [pop-up 390](previews/b-pop-390.png), [page 390](previews/b-page-390.png), [grid 1280](previews/b-page-1280.png) | [sheet 390](previews/c-sheet-390.png), [modal 1280](previews/c-sheet-1280.png) |
+
+How they differ structurally:
+
+| | A | B | C |
+| --- | --- | --- | --- |
+| Where the question opens | Home, modal | Chef to-do, once, then a line | Home, modal |
+| Where entry happens | Inline on Order cut-offs (admin page) | Its own page per holiday | A sheet (also from Orders) |
+| How a date is entered | Date fields | Date fields, per supplier status | Tap days on a calendar |
+| The span | Typed From and To | Worked out, said in words | Worked out, said in words |
+| Tracks each supplier's notice | No | Yes | No |
+
+Measured on the previews (Preview, not the implemented app; a date field counts 2 taps, typing is not counted). Main task: the head chef enters Simon George's four holiday orders from the pop-up up to and including Save.
+
+| | Today | A | B | C |
+| --- | --- | --- | --- | --- |
+| Enter Simon George's holiday | Change the weekly lines, then change them back (about 8 taps each way, nothing reminds) | 15 | 15, plus 1 per other supplier marked | 7 |
+| Answer "no notice yet" | | 1 | 1 | 1 |
+| Tick a supplier's order (cook) | 1 | 1 | 1 | 1 |
+| Lines on the 390 Order list during a holiday | | +1 (the fold) | +1 | +1 |
+| Entry height at 390 | | 931 px (one supplier open) | 828 px (four suppliers) | 930 px (sheet) |
+| Navigation levels | | 1 | 2 | 1 (sheet) |
+| Build size | | 2 pull requests | 3 | 2 |
+| Relearning | | Least | Most | Some |
+| New reads, rules | | None; no rules change (to confirm) | the same | the same |
+| Needs the head chef's OK | Pop-up (given) | Pop-up (given) | Pop-up (given) and a sheet on Orders | 
+| Risk | | Lowest | Highest (new page and grid) | Low (new calendar control) |
+
+Not evidenced in any design: 768 px, real contrast, keyboard focus, Not sent and failed Save states, the service-hours window. The section screen bar is drawn once, for the core.

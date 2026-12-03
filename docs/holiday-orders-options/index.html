@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Holiday Orders Designs</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+/* Holiday orders (3 Dec 2026): a preview only, never loaded by the book. Three designs and the shared core, drawn with
+   the book's colours and fonts. Simon George's dates are from its 3 Dec 2026 email; every time, every other supplier
+   and every other date is made up. Nothing here saves. */
+:root {
+  --bg: #FBFAF7; --paper: #FFFFFF; --ink: #1C1D1F; --muted: #55585E; --faint: #6B7077;
+  --accent: #E2602A; --accent-ink: #C2451A; --tag: #B83F15; --beige: #F2EFE8; --line: #E0DBCF; --edge: #D9D4C8; --hit: #FFF1E6;
+  --bar: #2B2A27; --bar-text: #FBF8F1; --bar-accent: #F08A4B; --done-ink: #237347; --done-tint: #EAF5EE;
+  --steel: #CFD3D8; --steel-dark: #A9AFB6; --surface-work: color-mix(in srgb, var(--steel) 65%, #fff); --surface-paper: #FBF8F1;
+  --lift-raised: 0 4px 0 rgb(28 29 31 / .12); --lift-float: 0 12px 32px rgb(28 29 31 / .22); --lift-float-up: 0 -8px 24px rgb(28 29 31 / .2);
+  --display: 'Barlow Condensed', 'Arial Narrow', sans-serif; --body: 'Barlow', system-ui, sans-serif;
+  --radius: 10px; --r-act: 8px; --r-pick: 999px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #E9E6DF; color: var(--ink); font: 400 16px/1.45 var(--body); }
+.page { padding: 24px; display: flex; flex-direction: column; gap: 28px; }
+h1.t { font: 700 2.6rem/1 var(--display); margin: 0; }
+h2.t { font: 700 1.9rem/1 var(--display); margin: 8px 0 0; }
+.cap { font: 700 .8rem var(--display); letter-spacing: .12em; text-transform: uppercase; color: var(--tag); margin: 0 0 6px; }
+.row { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+/* frames */
+.ph { width: 390px; background: var(--bg); position: relative; overflow: hidden; border: 1px solid #c9c4b8; }
+.lap { width: 1280px; background: var(--bg); position: relative; overflow: hidden; border: 1px solid #c9c4b8; }
+.wide { width: 1920px; background: var(--bg); position: relative; overflow: hidden; border: 1px solid #c9c4b8; }
+.top { background: var(--bar); color: var(--bar-text); display: flex; align-items: center; gap: 12px; padding: 10px 16px; height: 60px; }
+.top b { font: 700 1.6rem var(--display); flex: 1; }
+.chip-r { width: 40px; height: 40px; border: 2px solid var(--bar-text); border-radius: 50%; }
+.tabs { background: var(--bar); color: #d8d2c4; display: flex; justify-content: space-around; padding: 12px 0 14px; font: 700 .75rem var(--body); border-top: 3px solid var(--accent); }
+.tabs .on { color: var(--bar-accent); }
+.band { background: var(--hit); padding: 8px 16px; border-bottom: 1px solid var(--edge); }
+.band .k { font: 700 .8rem var(--body); letter-spacing: .12em; color: var(--tag); text-transform: uppercase; display: flex; justify-content: space-between; }
+.band .k u { color: var(--ink); letter-spacing: 0; text-transform: none; font-size: .95rem; }
+.band p { margin: 2px 0 0; font-size: 1.02rem; }
+.hol { font-weight: 700; }
+.nb { margin: 14px 16px; background: var(--surface-paper); border: 1px solid var(--ink); border-radius: 12px; padding: 16px 18px; box-shadow: var(--lift-raised); }
+.nb h3 { font: 700 2.5rem/1 Georgia, serif; margin: 0; }
+.date { color: var(--muted); font-size: .9rem; margin: 4px 0 8px; }
+.cnt { text-align: right; color: var(--accent-ink); font: 700 1.7rem Georgia, serif; border-bottom: 2px solid var(--ink); padding-bottom: 6px; }
+.sh { font: 700 .95rem var(--body); letter-spacing: .1em; color: var(--tag); text-transform: uppercase; margin: 14px 0 4px; }
+.hint { color: var(--muted); font-size: .9rem; margin: 0 0 8px; }
+.tr { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.box { width: 44px; height: 44px; border: 2px solid var(--ink); border-radius: 8px; flex: none; }
+.tr .w { flex: 1; } .tr .w a { font-weight: 700; color: var(--ink); }
+.tr .w div { color: var(--muted); }
+.tr .l { font-weight: 700; white-space: nowrap; }
+.quiet { color: var(--muted); font-size: .95rem; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.fold { border-top: 1px solid var(--line); padding: 10px 0 2px; }
+.fold summary { font-weight: 600; list-style: none; } .fold summary::before { content: '\25B8  '; }
+.fold[open] summary::before { content: '\25BE  '; }
+.fold ul { margin: 6px 0 0; padding-left: 18px; color: var(--muted); font-size: .95rem; }
+.add { margin: 12px 16px 16px; background: var(--accent-ink); color: #fff; text-align: center; padding: 14px; border-radius: var(--r-act); font-weight: 700; font-size: 1.15rem; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 14px; border: 2px solid var(--ink); border-radius: var(--r-act); background: #fff; font-weight: 700; font-size: 1rem; }
+.btn.pri { background: var(--accent-ink); border-color: var(--accent-ink); color: #fff; }
+.btn.blk { display: flex; width: 100%; margin-top: 10px; }
+.lnk { text-decoration: underline; font-weight: 600; }
+/* sheet and modal */
+.dim { position: absolute; inset: 0; background: rgb(28 29 31 / .45); }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--paper); border-radius: 16px 16px 0 0; box-shadow: var(--lift-float-up); padding: 10px 18px 22px; }
+.grip { width: 100%; height: 22px; display: flex; justify-content: center; } .grip i { width: 44px; height: 5px; background: #c8c2b6; border-radius: 3px; margin-top: 6px; }
+.modal { position: absolute; left: 50%; top: 90px; transform: translateX(-50%); width: 560px; background: var(--paper); border-radius: 14px; box-shadow: var(--lift-float); padding: 22px 26px; }
+.sheet h4, .modal h4 { font: 700 1.9rem/1.05 var(--display); margin: 2px 0 6px; }
+.sheet p, .modal p { margin: 0 0 8px; }
+.hd { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 10px; }
+.pill { border: 1px solid var(--edge); border-radius: var(--r-pick); padding: 3px 10px; font-size: .9rem; background: var(--beige); }
+/* forms */
+label.f { display: block; font: 700 .8rem var(--body); letter-spacing: .08em; text-transform: uppercase; margin: 10px 0 4px; }
+.in { border: 1.5px solid var(--ink); border-radius: var(--r-act); padding: 9px 10px; min-height: 44px; background: #fff; display: inline-flex; align-items: center; }
+.in.tbc { border-style: dashed; color: var(--muted); }
+.adm { background: var(--bg); padding: 16px; }
+.adm .tabsr { display: flex; border: 2px solid var(--ink); border-radius: 8px; overflow: hidden; margin-bottom: 14px; }
+.adm .tabsr span { flex: 1; text-align: center; padding: 8px; font-weight: 600; border-right: 1px solid var(--ink); } .adm .tabsr .on { background: var(--ink); color: #fff; }
+.sup { border-top: 1px solid var(--line); padding: 14px 0; }
+.sup .nm { font-weight: 700; font-size: 1.1rem; }
+.hb { margin-top: 10px; border: 1.5px solid var(--ink); border-radius: 10px; background: var(--surface-paper); padding: 10px 12px; }
+.hb .hh { font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+.ol { display: grid; grid-template-columns: auto auto auto; gap: 6px 8px; align-items: center; margin-top: 8px; }
+.ol span.s { color: var(--muted); font-size: .9rem; }
+.nx { color: var(--muted); font-size: .92rem; margin-top: 8px; }
+.sv { position: sticky; bottom: 0; background: var(--surface-paper); border-top: 1px solid var(--edge); padding: 12px 16px; display: flex; gap: 10px; align-items: center; }
+/* B checklist */
+.ck { border-bottom: 1px solid var(--line); padding: 12px 0; }
+.ck .top2 { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.st { font-weight: 700; font-size: .95rem; }
+.st.wait { color: var(--muted); } .st.chg { color: var(--ink); } .st.same { color: var(--done-ink); }
+.seg { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.seg span { border: 1.5px solid var(--ink); border-radius: var(--r-pick); padding: 8px 12px; min-height: 44px; display: inline-flex; align-items: center; font-weight: 600; font-size: .95rem; }
+.seg span.on { background: var(--ink); color: #fff; }
+.prog { font: 700 1.5rem Georgia, serif; color: var(--accent-ink); }
+.wk { display: grid; grid-template-columns: 170px repeat(21, 1fr); border: 1px solid var(--line); font-size: .8rem; background: #fff; }
+.wk div { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 4px 3px; min-height: 30px; text-align: center; }
+.wk .n { text-align: left; font-weight: 700; padding-left: 8px; }
+.wk .hd2 { font-weight: 700; background: var(--beige); }
+.wk .ph2 { background: #F4EEE2; }
+.wk .o { background: var(--hit); font-weight: 700; color: var(--tag); }
+.wk .d { color: var(--done-ink); font-weight: 700; }
+/* C calendar strip */
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 6px; }
+.cal .h { text-align: center; font: 700 .75rem var(--body); color: var(--muted); }
+.cal .c { min-height: 48px; border: 1.5px solid var(--line); border-radius: 8px; text-align: center; padding: 4px 2px; font-weight: 700; background: #fff; position: relative; font-size: 1rem; }
+.cal .c small { display: block; font: 500 .66rem/1.1 var(--body); color: var(--muted); }
+.cal .c.on { border: 2px solid var(--ink); background: var(--ink); color: #fff; } .cal .c.on small { color: #e9e4d8; }
+.cal .c.us { border-style: dashed; color: var(--muted); }
+.cal .c.cl { background: var(--beige); color: var(--faint); }
+.cal .c.past { opacity: .45; }
+.sup-ch { display: flex; gap: 6px; flex-wrap: wrap; }
+.sup-ch span { border: 1.5px solid var(--ink); border-radius: var(--r-pick); padding: 8px 12px; min-height: 44px; display: inline-flex; align-items: center; font-weight: 600; }
+.sup-ch span.on { background: var(--ink); color: #fff; }
+.sum { background: var(--surface-paper); border: 1px solid var(--edge); border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-size: .95rem; }
+.todo { background: var(--surface-paper); border: 1px solid var(--ink); border-radius: 12px; margin: 14px 16px; padding: 14px 16px; }
+.tl { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); align-items: center; }
+.tl .tb { width: 28px; height: 28px; border: 2px solid var(--ink); border-radius: 6px; flex: none; }
+.home { padding: 14px 16px; }
+.home .bd { font: 700 1.6rem var(--display); margin: 0 0 8px; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; }
+.big .band p { font-size: 1.9rem; } .big .band .k { font-size: 1.15rem; }
+</style>
+</head>
+<body>
+<div class="page">
+<h1 class="t">Holiday orders: designs</h1>
+<p>Preview only. Simon George's order days are from its 3 Dec 2026 email (Leichhardt: order by Mon 21, Wed 23, Mon 28 and Wed 30 Dec, delivered the next day). Every time and every other supplier is made up. Times marked with a dashed box are the supplier's usual time, not yet confirmed.</p>
+
+<!-- ================= CORE ================= -->
+<h2 class="t">The shared core: what everyone sees during the holiday</h2>
+<div class="row">
+<div>
+<p class="cap">Core: Order list, Mon 21 Dec 10:00, sous chef, 390</p>
+<div class="ph" data-shot="core-orders" data-w="390">
+  <div class="top"><span>&lsaquo;</span><b>Kitchen Book</b><span class="chip-r"></span><span class="chip-r"></span></div>
+  <div class="band"><div class="k"><span>Order cut-off</span><u>Order list</u></div>
+    <p><u><b>Simon George</b></u> by 14:00 <b>in 4 h</b> for Tue 22 Dec <span class="hol">· Holiday</span></p></div>
+  <div class="nb">
+    <h3>Order list</h3><div class="date">21 December 2026</div>
+    <div class="cnt">0 of 2 ordered</div>
+    <div class="sh">Supplier orders today</div>
+    <p class="hint">Tick each supplier once the order is in. Every chef sees it, and its reminder and pushes stop.</p>
+    <div class="tr"><span class="box"></span><div class="w"><a href="#">PFD</a><div>by 14:00 for Tue 22 Dec</div></div><span class="l">in 4 h</span></div>
+    <div class="tr"><span class="box"></span><div class="w"><a href="#">Simon George</a><div><b>Holiday order:</b> by 14:00 for Tue 22 Dec</div></div><span class="l">in 4 h</span></div>
+    <details class="fold"><summary>Holiday orders until Mon 4 Jan</summary>
+      <ul><li>Simon George: Wed 23, Mon 28, Wed 30 Dec. Back to normal from Sun 3 Jan.</li></ul></details>
+  </div>
+  <div class="add">+ Add to the order</div>
+  <div class="tabs"><span>RECIPES</span><span>PREP</span><span class="on">ORDERS</span><span>WASTAGE</span><span>TRANSFERS</span><span>GUIDES</span></div>
+</div>
+</div>
+<div>
+<p class="cap">Core: a usual day that is off, Sun 27 Dec 10:00, 390</p>
+<div class="ph" data-shot="core-off" data-w="390">
+  <div class="top"><span>&lsaquo;</span><b>Kitchen Book</b><span class="chip-r"></span><span class="chip-r"></span></div>
+  <div class="nb">
+    <h3>Order list</h3><div class="date">27 December 2026</div>
+    <div class="cnt">0 of 1 ordered</div>
+    <div class="sh">Supplier orders today</div>
+    <div class="tr"><span class="box"></span><div class="w"><a href="#">PFD</a><div>by 14:00 for Tue 29 Dec</div></div><span class="l">in 4 h</span></div>
+    <div class="quiet">Simon George: no order today (holiday). Next: Mon 28 Dec by 14:00.</div>
+    <details class="fold"><summary>Holiday orders until Mon 4 Jan</summary></details>
+  </div>
+  <div class="tabs"><span>RECIPES</span><span>PREP</span><span class="on">ORDERS</span><span>WASTAGE</span><span>TRANSFERS</span><span>GUIDES</span></div>
+</div>
+</div>
+</div>
+<div>
+<p class="cap">Core: the bar on a section screen, 1920 x 1080 (top only)</p>
+<div class="wide big" data-shot="core-screen" data-w="1920">
+  <div class="top"><span>&lsaquo;</span><b>Kitchen Book</b><span class="chip-r"></span><span class="chip-r"></span></div>
+  <div class="band"><div class="k"><span>Order cut-off</span><u>Order list</u></div>
+    <p><u><b>Simon George</b></u> by 14:00 <b>in 4 h</b> for Tue 22 Dec <span class="hol">· Holiday</span> &nbsp;&nbsp;<span style="color:var(--muted);font-size:1.3rem">Next holiday order: Wed 23 Dec by 14:00</span></p></div>
+  <div style="height:120px"></div>
+</div>
+</div>
+
+<!-- ================= A ================= -->
+<h2 class="t">A. The usual page, a holiday box (changes the least)</h2>
+<p>The pop-up opens on the head chef's Home on their own phone or computer, first open of the day, outside service. Add changes opens Order cut-offs; each supplier gets a Holiday changes box under its usual lines: From and To (delivery dates, filled from the holiday), then one line per order. Change cut-offs on Orders goes to the same page.</p>
+<div class="row">
+<div>
+<p class="cap">A: pop-up on Home, Fri 4 Dec 15:00, head chef, 390</p>
+<div class="ph" data-shot="a-pop" data-w="390" style="height:844px">
+  <div class="top"><b>Kitchen Book</b><span class="chip-r"></span></div>
+  <div class="home"><p class="bd">Good afternoon</p><div class="card">Now and next</div><div class="card">Coming up</div></div>
+  <div class="dim"></div>
+  <div class="sheet"><div class="grip"><i></i></div>
+    <h4>Christmas and New Year are coming</h4>
+    <div class="hd"><span class="pill">Fri 25 Dec</span><span class="pill">Sat 26 Dec</span><span class="pill">Mon 28 Dec</span><span class="pill">Fri 1 Jan</span></div>
+    <p>Suppliers often change their order days around public holidays. Has a supplier sent you a notice?</p>
+    <span class="btn pri blk">Add supplier changes</span>
+    <span class="btn blk">No notice yet. Ask me again in 3 days</span>
+    <span class="btn blk">Nothing changes this time</span>
+  </div>
+</div>
+</div>
+<div>
+<p class="cap">A: Order cut-offs, Simon George, 390</p>
+<div class="ph" data-shot="a-entry" data-w="390">
+  <div class="adm"><div class="tabsr"><span>Today</span><span>Reports</span><span>Team</span><span class="on">Kitchen</span></div>
+  <div class="sup"><div class="nm">Simon George</div><div class="nx">Usual: delivers Mon and Thu, order the day before by 14:00.</div>
+    <div class="hb"><div class="hh">Holiday changes <span class="lnk">Remove</span></div>
+      <label class="f">Usual deliveries off</label>
+      <span class="in">Mon 21 Dec</span> to <span class="in">Sun 3 Jan</span>
+      <label class="f">Holiday orders</label>
+      <div class="ol"><span class="s">Order by</span><span class="s">Time</span><span class="s">For</span>
+        <span class="in">Mon 21 Dec</span><span class="in tbc">14:00</span><span class="in">Tue 22 Dec</span>
+        <span class="in">Wed 23 Dec</span><span class="in tbc">14:00</span><span class="in">Thu 24 Dec</span>
+        <span class="in">Mon 28 Dec</span><span class="in tbc">14:00</span><span class="in">Tue 29 Dec</span>
+        <span class="in">Wed 30 Dec</span><span class="in tbc">14:00</span><span class="in">Thu 31 Dec</span></div>
+      <span class="btn" style="margin-top:8px">Add an order</span>
+      <div class="nx">Usual orders off: Sun 20, Wed 23 (kept as a holiday order), Sun 27, Wed 30 Dec. Back to normal: Sun 3 Jan by 14:00 for Mon 4 Jan. Dashed times are the usual time: check with the supplier.</div>
+    </div></div>
+  <div class="sup"><div class="nm">PFD</div><div class="nx">Usual: Mon to Sat, the day before by 14:00.</div><span class="btn" style="margin-top:8px">Add holiday changes</span></div>
+  </div>
+  <div class="sv"><span class="btn pri">Save cut-offs</span><span class="btn">Undo unsaved changes</span></div>
+</div>
+</div>
+<div>
+<p class="cap">A: Order cut-offs, 1280 (head chef's computer)</p>
+<div class="lap" data-shot="a-entry" data-w="1280" style="height:760px">
+  <div class="top"><b>Kitchen Book &middot; Admin</b></div>
+  <div class="adm" style="display:grid;grid-template-columns:1fr 1fr;gap:28px">
+    <div><div class="tabsr"><span>Today</span><span>Reports</span><span>Team</span><span class="on">Kitchen</span></div>
+      <div class="sup"><div class="nm">Simon George</div><div class="nx">Usual: delivers Mon and Thu, order the day before by 14:00. Next usual: Sun 3 Jan for Mon 4 Jan.</div></div>
+      <div class="sup"><div class="nm">PFD</div><div class="nx">Usual: Mon to Sat, the day before by 14:00.</div><span class="btn" style="margin-top:8px">Add holiday changes</span></div>
+      <div class="sup"><div class="nm">Coast Seafood</div><div class="nx">Usual: Mon, Wed.</div><span class="btn" style="margin-top:8px">Add holiday changes</span></div></div>
+    <div><div class="hb"><div class="hh">Simon George: holiday changes <span class="lnk">Remove</span></div>
+      <label class="f">Usual deliveries off</label><span class="in">Mon 21 Dec</span> to <span class="in">Sun 3 Jan</span>
+      <label class="f">Holiday orders</label>
+      <div class="ol"><span class="s">Order by</span><span class="s">Time</span><span class="s">For</span>
+        <span class="in">Mon 21 Dec</span><span class="in tbc">14:00</span><span class="in">Tue 22 Dec</span>
+        <span class="in">Wed 23 Dec</span><span class="in tbc">14:00</span><span class="in">Thu 24 Dec</span>
+        <span class="in">Mon 28 Dec</span><span class="in tbc">14:00</span><span class="in">Tue 29 Dec</span>
+        <span class="in">Wed 30 Dec</span><span class="in tbc">14:00</span><span class="in">Thu 31 Dec</span></div>
+      <span class="btn" style="margin-top:8px">Add an order</span>
+      <div class="nx">Back to normal: Sun 3 Jan by 14:00 for Mon 4 Jan.</div></div></div>
+  </div>
+  <div class="sv" style="position:absolute;left:0;right:0;bottom:0"><span class="btn pri">Save cut-offs</span><span class="btn">Undo unsaved changes</span></div>
+</div>
+</div>
+</div>
+
+<!-- ================= B ================= -->
+<h2 class="t">B. One holiday checklist (rethinks the flow)</h2>
+<p>The question is a pinned line on Chef to-do; it opens as a pop-up once, on the head chef's first visit to Chef to-do in the window. Add changes opens a page for the holiday: every supplier is a row with Waiting for a notice, Same as usual, or Changed. Changed opens the order lines in place. The book asks again only while a supplier is Waiting, and only on Chef to-do. On a computer a 3-week grid shows every supplier's orders.</p>
+<div class="row">
+<div>
+<p class="cap">B: Chef to-do, the pop-up once, Fri 4 Dec 15:00, 390</p>
+<div class="ph" data-shot="b-pop" data-w="390" style="height:844px">
+  <div class="top"><span>&lsaquo;</span><b>Chef to-do</b></div>
+  <div class="todo"><div class="tl"><span class="tb"></span>Christmas and New Year: supplier changes? 0 of 4 suppliers checked</div><div class="tl"><span class="tb"></span>Call the plumber</div></div>
+  <div class="dim"></div>
+  <div class="sheet"><div class="grip"><i></i></div>
+    <h4>Christmas and New Year are coming</h4>
+    <div class="hd"><span class="pill">Fri 25 Dec</span><span class="pill">Sat 26 Dec</span><span class="pill">Mon 28 Dec</span><span class="pill">Fri 1 Jan</span></div>
+    <p>Suppliers often change their order days. Check each supplier once its notice comes. This stays on Chef to-do until every supplier is checked.</p>
+    <span class="btn pri blk">Check suppliers</span>
+    <span class="btn blk">Later (it stays on Chef to-do)</span>
+    <span class="btn blk">Nothing changes for any supplier</span>
+  </div>
+</div>
+</div>
+<div>
+<p class="cap">B: the holiday page, 390</p>
+<div class="ph" data-shot="b-page" data-w="390">
+  <div class="top"><span>&lsaquo;</span><b>Holiday orders</b></div>
+  <div class="adm">
+    <h3 style="font:700 1.9rem/1 var(--display);margin:0">Christmas and New Year</h3>
+    <div class="nx" style="margin:4px 0 6px">Public holidays Fri 25, Sat 26, Mon 28 Dec, Fri 1 Jan</div>
+    <div class="prog">2 of 4 suppliers checked</div>
+    <div class="ck"><div class="top2"><b>Simon George</b><span class="st chg">Changed: 4 orders</span></div>
+      <div class="seg"><span>Waiting</span><span>Same as usual</span><span class="on">Changed</span></div>
+      <div class="ol"><span class="s">Order by</span><span class="s">Time</span><span class="s">For</span>
+        <span class="in">Mon 21 Dec</span><span class="in tbc">14:00</span><span class="in">Tue 22 Dec</span>
+        <span class="in">Wed 23 Dec</span><span class="in tbc">14:00</span><span class="in">Thu 24 Dec</span>
+        <span class="in">Mon 28 Dec</span><span class="in tbc">14:00</span><span class="in">Tue 29 Dec</span>
+        <span class="in">Wed 30 Dec</span><span class="in tbc">14:00</span><span class="in">Thu 31 Dec</span></div>
+      <div class="nx">Usual orders off from Sun 20 Dec. Back to normal: Sun 3 Jan for Mon 4 Jan.</div></div>
+    <div class="ck"><div class="top2"><b>PFD</b><span class="st same">Same as usual</span></div></div>
+    <div class="ck"><div class="top2"><b>Coast Seafood</b><span class="st wait">Waiting for a notice</span></div>
+      <div class="seg"><span class="on">Waiting</span><span>Same as usual</span><span>Changed</span></div></div>
+    <div class="ck"><div class="top2"><b>Dry Goods Co</b><span class="st wait">Waiting for a notice</span></div></div>
+  </div>
+  <div class="sv"><span class="btn pri">Save</span><span class="btn">Undo</span></div>
+</div>
+</div>
+</div>
+<div>
+<p class="cap">B: the holiday page, 1280: the list and the 3-week grid</p>
+<div class="lap" data-shot="b-page" data-w="1280" style="height:640px">
+  <div class="top"><span>&lsaquo;</span><b>Holiday orders: Christmas and New Year</b></div>
+  <div class="adm">
+    <div class="prog" style="margin-bottom:10px">2 of 4 suppliers checked</div>
+    <div class="wk">
+      <div class="n hd2">Order days</div>
+      <div class="hd2">Sun 20</div><div class="hd2">Mon 21</div><div class="hd2">Tue 22</div><div class="hd2">Wed 23</div><div class="hd2">Thu 24</div><div class="hd2 ph2">Fri 25</div><div class="hd2 ph2">Sat 26</div>
+      <div class="hd2">Sun 27</div><div class="hd2 ph2">Mon 28</div><div class="hd2">Tue 29</div><div class="hd2">Wed 30</div><div class="hd2">Thu 31</div><div class="hd2 ph2">Fri 1</div><div class="hd2">Sat 2</div>
+      <div class="hd2">Sun 3</div><div class="hd2">Mon 4</div><div class="hd2">Tue 5</div><div class="hd2">Wed 6</div><div class="hd2">Thu 7</div><div class="hd2">Fri 8</div><div class="hd2">Sat 9</div>
+      <div class="n">Simon George<br><small>Changed</small></div>
+      <div></div><div class="o">14:00 hol</div><div></div><div class="o">14:00 hol</div><div></div><div class="ph2"></div><div class="ph2"></div>
+      <div></div><div class="o ph2">14:00 hol</div><div></div><div class="o">14:00 hol</div><div></div><div class="ph2"></div><div></div>
+      <div class="d">14:00</div><div></div><div></div><div class="d">14:00</div><div></div><div></div><div></div>
+      <div class="n">PFD<br><small>Same as usual</small></div>
+      <div></div><div class="d">14:00</div><div class="d">14:00</div><div class="d">14:00</div><div class="d">14:00</div><div class="ph2 d">14:00</div><div class="ph2"></div>
+      <div></div><div class="d ph2">14:00</div><div class="d">14:00</div><div class="d">14:00</div><div class="d">14:00</div><div class="ph2 d">14:00</div><div></div>
+      <div></div><div class="d">14:00</div><div class="d">14:00</div><div class="d">14:00</div><div class="d">14:00</div><div class="d">14:00</div><div></div>
+      <div class="n">Coast Seafood<br><small>Waiting</small></div>
+      <div class="d">14:00</div><div></div><div></div><div class="d">16:00</div><div></div><div class="ph2"></div><div class="ph2"></div>
+      <div class="d">14:00</div><div class="ph2"></div><div></div><div class="d">16:00</div><div></div><div class="ph2"></div><div></div>
+      <div class="d">14:00</div><div></div><div></div><div class="d">16:00</div><div></div><div></div><div></div>
+    </div>
+    <p class="nx">Orange: a holiday order. Green: a usual order that stays. Shaded: a public holiday. Tap a supplier to change it.</p>
+  </div>
+</div>
+</div>
+
+<!-- ================= C ================= -->
+<h2 class="t">C. Tap the email's dates (removes the most)</h2>
+<p>The pop-up opens on the head chef's Home, first open of the day on their own device, outside service, as in A. Add changes opens one sheet: pick the supplier, then tap the days you must order on a 3-week calendar. Each tapped day orders for the next delivery after it at the usual time; the usual order days in the span go off. The sheet says the result in one sentence before Save. Change cut-offs on Orders opens the same sheet. No From and To to fill in.</p>
+<div class="row">
+<div>
+<p class="cap">C: the sheet, Simon George, 390</p>
+<div class="ph" data-shot="c-sheet" data-w="390" style="height:930px">
+  <div class="top"><b>Kitchen Book</b></div>
+  <div class="dim"></div>
+  <div class="sheet"><div class="grip"><i></i></div>
+    <h4>Holiday orders</h4>
+    <div class="sup-ch"><span class="on">Simon George</span><span>PFD</span><span>Coast Seafood</span><span>Dry Goods Co</span></div>
+    <p class="hint" style="margin-top:8px">Tap each day the supplier says to order. Dashed: a usual order day.</p>
+    <div class="cal">
+      <span class="h">Mon</span><span class="h">Tue</span><span class="h">Wed</span><span class="h">Thu</span><span class="h">Fri</span><span class="h">Sat</span><span class="h">Sun</span>
+      <span class="c">14</span><span class="c">15</span><span class="c">16</span><span class="c">17</span><span class="c">18</span><span class="c">19</span><span class="c us">20<small>usual</small></span>
+      <span class="c on">21<small>for Tue</small></span><span class="c">22</span><span class="c on">23<small>for Thu</small></span><span class="c">24</span><span class="c cl">25<small>holiday</small></span><span class="c cl">26<small>holiday</small></span><span class="c us">27<small>usual</small></span>
+      <span class="c on">28<small>for Tue</small></span><span class="c">29</span><span class="c on">30<small>for Thu</small></span><span class="c">31</span><span class="c cl">1<small>holiday</small></span><span class="c">2</span><span class="c us">3<small>usual</small></span>
+    </div>
+    <div class="sum"><b>Simon George:</b> order Mon 21, Wed 23, Mon 28 and Wed 30 Dec, each for the next day, by <span class="in tbc" style="min-height:30px;padding:2px 6px">14:00</span> (the usual time: check). Usual orders Sun 20 and Sun 27 Dec off. Back to normal: Sun 3 Jan for Mon 4 Jan.</div>
+    <span class="btn pri blk">Save Simon George's holiday orders</span>
+  </div>
+</div>
+</div>
+<div>
+<p class="cap">C: the same sheet as a centred modal, 1280</p>
+<div class="lap" data-shot="c-sheet" data-w="1280" style="height:800px">
+  <div class="top"><b>Kitchen Book</b></div>
+  <div class="dim"></div>
+  <div class="modal" style="width:620px;top:40px">
+    <h4>Holiday orders</h4>
+    <div class="sup-ch"><span class="on">Simon George</span><span>PFD</span><span>Coast Seafood</span><span>Dry Goods Co</span></div>
+    <div class="cal">
+      <span class="h">Mon</span><span class="h">Tue</span><span class="h">Wed</span><span class="h">Thu</span><span class="h">Fri</span><span class="h">Sat</span><span class="h">Sun</span>
+      <span class="c">14</span><span class="c">15</span><span class="c">16</span><span class="c">17</span><span class="c">18</span><span class="c">19</span><span class="c us">20<small>usual</small></span>
+      <span class="c on">21<small>for Tue</small></span><span class="c">22</span><span class="c on">23<small>for Thu</small></span><span class="c">24</span><span class="c cl">25<small>holiday</small></span><span class="c cl">26<small>holiday</small></span><span class="c us">27<small>usual</small></span>
+      <span class="c on">28<small>for Tue</small></span><span class="c">29</span><span class="c on">30<small>for Thu</small></span><span class="c">31</span><span class="c cl">1<small>holiday</small></span><span class="c">2</span><span class="c us">3<small>usual</small></span>
+    </div>
+    <div class="sum"><b>Simon George:</b> order Mon 21, Wed 23, Mon 28 and Wed 30 Dec, each for the next day, by <span class="in tbc" style="min-height:30px;padding:2px 6px">14:00</span> (the usual time: check). Usual orders Sun 20 and Sun 27 Dec off. Back to normal: Sun 3 Jan for Mon 4 Jan.</div>
+    <span class="btn pri blk">Save Simon George's holiday orders</span>
+  </div>
+</div>
+</div>
+</div>
+</div>
+</body>
+</html>
