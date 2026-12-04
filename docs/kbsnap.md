@@ -2,6 +2,17 @@
 
 KBSnap (called KBSnap until 2 December 2026) runs in the system tray of the Windows kitchen screen. In the lunch window (default 15:55 to 16:00, when the ODM changes to the dinner shift) and at dinner (default 21:15) it takes a picture of the ODM's **Current Shift Stats** box and sends one email a day with both pictures. Admins download it from Admin → Venue → Overview, **Download for Windows** (head chef decision, 30 Nov 2026). It is not part of the book: it never reads or writes the book, and the book only hands out the file.
 
+## Version 1.6 (4 December 2026)
+
+1.4 and 1.5 still waited on Windows' text recognition by looking it up while running, and were never tried on a Windows machine before they went out. The kitchen PC's 4 Dec report (still 1.3) read nothing. 1.6 joins 1.5 (the fold tap and everything before it) with a reading that was tested on Windows:
+
+- **Built against Windows' own description of its text recognition** (the Windows SDK contracts, .NET Framework 4.6.1, part of Windows 10 and 11). No look-up while running, so no "Windows answered in an unknown way".
+- **Each number in its own column.** The E and D letters, or a line where both numbers were read, say where each column sits. A lone number goes to the column it sits in. A lone time with no column known is left out, never guessed (1.3's parser would have read the 1 Dec dinner as kitchen 23 min).
+- **Several reads, then a vote.** The whole window, then the box close up at three sizes. Each number is the one most reads agree on.
+- **A number still missing is read on its own.** Its line and column are cut out, made large on white and read again at several sizes, then in plain black and white. Windows skipped "14" on 1 Dec and "405" on 3 Dec in every full read; read on their own, both came back.
+
+Tested on a Windows machine in GitHub Actions (`windows-latest`, English text recognition) on six pictures from the daily emails, 1, 3 and 4 Dec lunch and dinner, the folded lunch included: all six right. The check ran from a temporary workflow that was removed before merging.
+
 ## Version 1.5 (4 December 2026)
 
 At lunch on 4 Dec 2026 the stats on the ODM were folded away by an accidental tap on its white "<" button under ONLINE, so the pictures had no numbers. 1.5 opens them again by itself, carefully:
