@@ -2,6 +2,15 @@
 
 KBSnap (called KBSnap until 2 December 2026) runs in the system tray of the Windows kitchen screen. In the lunch window (default 15:55 to 16:00, when the ODM changes to the dinner shift) and at dinner (default 21:15) it takes a picture of the ODM's **Current Shift Stats** box and sends one email a day with both pictures. Admins download it from Admin → Venue → Overview, **Download for Windows** (head chef decision, 30 Nov 2026). It is not part of the book: it never reads or writes the book, and the book only hands out the file.
 
+## Version 1.7 (5 December 2026)
+
+1.6 was the first build to read text on the kitchen PC (no more "Windows answered in an unknown way"), but its Check everything at 09:24 on 5 Dec read no numbers and its picture cut off the D column. Two faults, both seen only with every number at 0 before service:
+
+- **The picture stopped at the E column.** The box grows from its words to its edges, and stopped at the first column with any text. With no number read, the words ended at the labels, so the growth stopped at the yellow E. A column now counts as inside the box while it is at least half light (the screen outside is dark), and the box may grow as wide as the words or twice their height.
+- **Windows reads the ODM's 0 as the letter O.** Right of the Items and Average Time labels only numbers sit, so a lone O there is 0. Anywhere else an O stays a letter.
+
+Tested on the Windows machine in GitHub Actions on seven pictures: the six from 1.6 and the 1 Dec lunch box with every number replaced by the ODM's own 0 (taken from its No. of Covers line). All seven right, and the zeros picture is cropped to the whole box.
+
 ## Version 1.6 (4 December 2026)
 
 1.4 and 1.5 still waited on Windows' text recognition by looking it up while running, and were never tried on a Windows machine before they went out. The kitchen PC's 4 Dec report (still 1.3) read nothing. 1.6 joins 1.5 (the fold tap and everything before it) with a reading that was tested on Windows:

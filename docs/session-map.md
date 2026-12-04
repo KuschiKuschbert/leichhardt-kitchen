@@ -4,6 +4,12 @@ Dated entries come first. At the start of a month, move the month before last in
 
 
 
+## KBSnap 1.7 reads a box of zeros, 5 December 2026
+
+The 1.6 check on the kitchen PC read text for the first time but no numbers: before service they are all 0, Windows reads 0 as O, and the saved picture stopped at the E column. 1.7 reads a lone O right of the labels as 0 and grows the box past the number columns ([note](kbsnap.md)). Checked on a Windows machine on seven pictures, all right.
+
+Files: `scripts/kbsnap-file.mjs` (lists 1.7), `docs/kbsnap.md`, `docs/session-map.md`. Tests: the secret halves unpacked by hand; the app's own checks (66 schedule, 52 reading, 12 fold) run outside the repo with its source.
+
 ## Night close, step by step, 4 December 2026
 
 Changed in a fifth guide that comes with the book, Night close, step by step (Opening and closing): seven steps from the close opening to Finish section close, each with a picture of the section screen on a phone. The pictures are the book's own screens with made-up data (the real Grill pack down jobs, a made-up cook), taken by `docs/guide-sheets/night-close-shots.cjs`; run it again when the close's screens change. No reads, on no recipe card, nothing new on the close itself.
