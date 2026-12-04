@@ -2,6 +2,19 @@
 
 KBSnap (called KBSnap until 2 December 2026) runs in the system tray of the Windows kitchen screen. In the lunch window (default 15:55 to 16:00, when the ODM changes to the dinner shift) and at dinner (default 21:15) it takes a picture of the ODM's **Current Shift Stats** box and sends one email a day with both pictures. Admins download it from Admin → Venue → Overview, **Download for Windows** (head chef decision, 30 Nov 2026). It is not part of the book: it never reads or writes the book, and the book only hands out the file.
 
+## Version 1.5 (4 December 2026)
+
+At lunch on 4 Dec 2026 the stats on the ODM were folded away by an accidental tap on its white "<" button under ONLINE, so the pictures had no numbers. 1.5 opens them again by itself, carefully:
+
+- **Only when they are missing.** A picture with the ODM's ONLINE word but no Current Shift Stats heading. Never on OFFLINE, another page or a pop-up.
+- **Only the one button.** It looks in the picture just under ONLINE for exactly one small white button with the arrow on it. When the stats are open a big white box sits right under that same button (and tapping it would fold them), so a big white box there means no tap. No button, or more than one: no tap.
+- **One tap, then look again.** It brings the ODM forward, checks nothing covers that spot, clicks once, puts the pointer and the window in front back, waits 1.5 seconds and takes the picture again. The second picture is the one kept, with its own time.
+- **Never twice blindly.** At most one tap every 10 minutes, none in the last 45 seconds before lunch ends, and none for the rest of the day after a tap that did not bring the stats back. Then the email says to tap "<" by hand.
+- **Check everything taps too**, so it tests this step.
+- **Turn it off** with the line `OpenFoldedStats=false` in KBSnap's settings file. There is no tick box for it.
+
+The button search is tested on the kitchen PC's screenshot of the folded stats and on the lunch and dinner pictures with the stats open (no tap). The tap itself only runs on Windows.
+
 ## Version 1.4 (4 December 2026)
 
 1.3 still read no numbers on the kitchen PC: "Windows answered in an unknown way", from memory and from a file (check email, 4 Dec 2026, 11:43). The real fault was the same in 1.2 and 1.3: KBSnap waits for each Windows step by asking it for its status, and looked that status up on the answer's own type. On Windows the answer is a plain COM object with nothing on its own type, so every reading stopped at the first wait. 1.3's change to memory and long paths did not touch it. 1.4 reads the status and the result from the Windows interfaces the answer implements, and if that fails, waits with Microsoft's own AsTask helper. If both fail, the email names what each found. This part only runs on Windows, so the build machine cannot test it: the kitchen PC's **Check everything** is the test.
