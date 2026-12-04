@@ -104,6 +104,12 @@ The head chef found Insights' "Lines each day" bar graph unclear and asked for a
 
 Files: `docs/admin-charts-rooms-options/` (brief, proposal, packet, charts.html, previews).
 
+## KBSnap 1.5 opens folded stats, 4 December 2026
+
+At lunch on 4 Dec 2026 the ODM's stats were folded away by accident, so no numbers. 1.5 finds the ODM's white "<" under ONLINE in its picture and taps it once when the stats are missing, never when they are open, then reads a fresh picture; one tap every 10 minutes at most, none for the day after one that did not work ([note](kbsnap.md)). It also carries 1.4's reading fix. The publisher lists 1.5 beside 1.4 and drops 1.3.
+
+Files: `scripts/kbsnap-file.mjs`, `docs/kbsnap.md`, `docs/session-map.md`. Tests: KBSnap's own checks pass (66 schedule, 36 parser, 12 new button checks on the real folded and open pictures); the tap can only be tested by Check everything on the kitchen PC.
+
 ## KBSnap 1.4 reads the numbers on Windows, 4 December 2026
 
 KBSnap 1.3 still read no numbers on the kitchen PC ("Windows answered in an unknown way", 4 Dec 2026). The cause in 1.2 and 1.3 was the wait for each Windows step: it looked for the step's status on the answer's own type, where Windows shows nothing. 1.4 reads it from the Windows interfaces, falls back to Microsoft's AsTask helper, and names what each found if both fail ([note](kbsnap.md)). The publisher lists 1.4 beside 1.3 and drops 1.2, which no secret holds.
