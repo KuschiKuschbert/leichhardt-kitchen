@@ -44,6 +44,12 @@ namespace KitchenSnapApp
         [DllImport("user32.dll")] static extern bool BringWindowToTop(IntPtr h);
         [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
         [DllImport("kernel32.dll")] static extern uint SetThreadExecutionState(uint flags);
+        struct POINT { public int X, Y; }
+        [DllImport("user32.dll")] static extern bool GetCursorPos(out POINT p);
+        [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+        [DllImport("user32.dll")] static extern void mouse_event(uint flags, int dx, int dy, uint data, UIntPtr extra);
+        [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(POINT p);
+        [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint flags);
 
         static float GetWindowDpiScale(IntPtr hwnd)
         {
@@ -166,6 +172,7 @@ namespace KitchenSnapApp
 
             ShiftStats best = Merge(reads);
             if (best.HeadingFound) ReadMissing(bmp, best);
+            if (best.OnlineWord == null && whole != null) best.OnlineWord = whole.OnlineWord;
             if (whole != null && whole.Offline) best.Offline = true; // the close-up crop leaves out the ODM's top bar
             StatsParser.Describe(best);
             return best;
@@ -342,6 +349,139 @@ namespace KitchenSnapApp
             return IntPtr.Zero;
         }
 
+        // The picture of the window: asked to draw itself first, then the sure way (brought to the front for a
+        // moment and copied from the screen). False when it stays blank.
+        static bool Grab(IntPtr hwnd, Bitmap bmp, ref RECT r)
+        {
+            foreach (uint flags in new uint[] { 2u, 0u })
+            {
+                bool ok;
+                using (Graphics g = Graphics.FromImage(bmp))
+                {
+                    g.Clear(Color.Black);
+                    IntPtr hdc = g.GetHdc();
+                    ok = PrintWindow(hwnd, hdc, flags);
+                    g.ReleaseHdc(hdc);
+                }
+                if (ok && !LooksBlank(bmp)) return true;
+            }
+            return CopyFromFront(hwnd, bmp, ref r);
+        }
+
+        static DateTime _lastTap = DateTime.MinValue;
+        static string _noTapDay = ""; // a tap that did not bring the stats back stops taps for the rest of the day
+
+        // The stats were not on the picture but the ODM was: someone may have folded them away with its "<".
+        // Taps that "<" once, takes the picture again and reads it. At most one tap every 10 minutes, and
+        // none for the rest of the day after a tap that did not bring the stats back. Never throws.
+        static ShiftStats OpenFolded(IntPtr hwnd, Bitmap bmp, ref RECT r, float scale, ShiftStats stats, ref Rectangle box, DateTime? mustTakeBefore, ref DateTime grabbed)
+        {
+            try
+            {
+                if (stats.Offline || stats.OnlineWord == null) return stats; // another page, a pop-up or offline: leave it
+                string why;
+                FoldButton.Spot spot;
+                using (var fast = new LockedPixels(bmp))
+                    spot = FoldButton.Find(bmp.Width, bmp.Height, fast.Rgb, stats.OnlineWord, scale, out why);
+                if (spot == null)
+                {
+                    Log.Write("The stats were not on the ODM and KBSnap tapped nothing: " + why + ".");
+                    return stats;
+                }
+                string today = Store.Day(DateTime.Now);
+                bool late = mustTakeBefore != null && (mustTakeBefore.Value - DateTime.Now).TotalSeconds < 45; // no second picture after the shift changes
+                if (late || _noTapDay == today || (DateTime.Now - _lastTap).TotalMinutes < 10)
+                {
+                    stats.Problem = Join(stats.Problem, "The stats look folded away on the ODM: tap \"<\" under ONLINE to open them");
+                    return stats;
+                }
+                _lastTap = DateTime.Now;
+                string tapped = Tap(hwnd, r, spot);
+                if (tapped.Length > 0)
+                {
+                    Log.Write("KBSnap did not tap the ODM: " + tapped + ".");
+                    stats.Problem = Join(stats.Problem, "The stats look folded away on the ODM: tap \"<\" under ONLINE to open them");
+                    return stats;
+                }
+                Thread.Sleep(1500); // let the stats slide open
+                RECT again = r;
+                if (!Grab(hwnd, bmp, ref again)) { _noTapDay = today; Log.Write("After the tap the ODM picture came out blank."); return stats; }
+                r = again;
+                grabbed = DateTime.Now; // the second picture is the one kept
+                Rectangle box2;
+                ShiftStats after = ReadStats(bmp, scale, out box2);
+                if (after.HeadingFound)
+                {
+                    Log.Write("The stats were folded away on the ODM. KBSnap tapped \"<\" and they opened.");
+                    box = box2;
+                    return after;
+                }
+                _noTapDay = today;
+                Log.Write("KBSnap tapped \"<\" on the ODM but the stats did not open. No more taps today.");
+                after.Problem = Join(after.Problem, "The stats were folded away on the ODM. KBSnap tapped \"<\" once but they did not open: tap it by hand");
+                box = box2;
+                return after;
+            }
+            catch (Exception ex)
+            {
+                Log.Write("Opening the folded stats failed: " + ex.Message);
+                return stats;
+            }
+        }
+
+        static string Join(string a, string b) { return (a ?? "").Length == 0 ? b + "." : a.TrimEnd('.') + ". " + b + "."; }
+
+        // One left click in the middle of the "<", with the ODM in front. Puts back the pointer and whatever
+        // was in front. Returns why it did not tap, or "" once it tapped.
+        static string Tap(IntPtr hwnd, RECT r, FoldButton.Spot spot)
+        {
+            IntPtr before = GetForegroundWindow();
+            POINT was;
+            bool hadCursor = GetCursorPos(out was);
+            try
+            {
+                keybd_event(0x12, 0, 0, UIntPtr.Zero); // a tap of Alt lets a background program bring a window forward
+                keybd_event(0x12, 0, 2, UIntPtr.Zero);
+                BringWindowToTop(hwnd);
+                SetForegroundWindow(hwnd);
+                Thread.Sleep(700);
+                RECT now;
+                if (!GetWindowRect(hwnd, out now) || now.Left != r.Left || now.Top != r.Top || now.Right != r.Right || now.Bottom != r.Bottom)
+                    return "the ODM window moved";
+                var at = new POINT { X = r.Left + spot.CenterX, Y = r.Top + spot.CenterY };
+                IntPtr under = WindowFromPoint(at);
+                if (under == IntPtr.Zero || GetAncestor(under, 2) != hwnd) return "another window covers the ODM there"; // GA_ROOT
+                SetCursorPos(at.X, at.Y);
+                Thread.Sleep(60);
+                mouse_event(0x0002, 0, 0, 0, UIntPtr.Zero); // left down
+                Thread.Sleep(60);
+                mouse_event(0x0004, 0, 0, 0, UIntPtr.Zero); // left up
+                Thread.Sleep(120);
+                return "";
+            }
+            finally
+            {
+                if (hadCursor) { try { SetCursorPos(was.X, was.Y); } catch { } }
+                if (before != IntPtr.Zero && before != hwnd) { try { SetForegroundWindow(before); } catch { } }
+            }
+        }
+
+        // Fast pixel reads for the button search (GetPixel is too slow for thousands of pixels).
+        sealed class LockedPixels : IDisposable
+        {
+            readonly Bitmap _bmp; readonly BitmapData _data; readonly int[] _px; readonly int _w;
+            public LockedPixels(Bitmap bmp)
+            {
+                _bmp = bmp; _w = bmp.Width;
+                _data = bmp.LockBits(new Rectangle(0, 0, bmp.Width, bmp.Height), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+                _px = new int[_data.Stride / 4 * bmp.Height];
+                Marshal.Copy(_data.Scan0, _px, 0, _px.Length);
+                _w = _data.Stride / 4;
+            }
+            public int Rgb(int x, int y) { return _px[y * _w + x] & 0xFFFFFF; }
+            public void Dispose() { _bmp.UnlockBits(_data); }
+        }
+
         // Brings the window to the front, copies it from the screen, then puts back whatever was in front.
         static bool CopyFromFront(IntPtr hwnd, Bitmap bmp, ref RECT r)
         {
@@ -374,23 +514,6 @@ namespace KitchenSnapApp
             {
                 if (before != IntPtr.Zero && before != hwnd) { try { SetForegroundWindow(before); } catch { } }
             }
-        }
-
-        // For the --probe test mode: what KBSnap reads from a saved picture, the same way as from the screen.
-        public static string Probe(string pngPath)
-        {
-            try
-            {
-                using (var bmp = new Bitmap(pngPath))
-                {
-                    Rectangle box;
-                    ShiftStats s = ReadStats(bmp, 1f, out box);
-                    return "meals=" + s.MealsKitchen + "/" + s.MealsFoh + " kitchen=" + s.KitchenMin + " foh=" + s.FohMin
-                        + " heading=" + s.HeadingFound + " good=" + s.Good + " box=" + box.X + "," + box.Y + "," + box.Width + "x" + box.Height
-                        + (s.Problem.Length > 0 ? " problem=" + s.Problem : "");
-                }
-            }
-            catch (Exception ex) { return "error=" + ex.Message; }
         }
 
         // A picture that is one flat colour means the screen was locked, off or not drawn yet.
@@ -494,26 +617,13 @@ namespace KitchenSnapApp
 
                 using (var bmp = new Bitmap(w, h))
                 {
-                    bool good = false;
-                    foreach (uint flags in new uint[] { 2u, 0u })
-                    {
-                        bool ok;
-                        using (Graphics g = Graphics.FromImage(bmp))
-                        {
-                            g.Clear(Color.Black);
-                            IntPtr hdc = g.GetHdc();
-                            ok = PrintWindow(hwnd, hdc, flags);
-                            g.ReleaseHdc(hdc);
-                        }
-                        if (ok && !LooksBlank(bmp)) { good = true; break; }
-                    }
-                    // Then the sure way: bring the ODM to the front for a moment and copy it from the screen.
-                    if (!good) good = CopyFromFront(hwnd, bmp, ref r);
+                    bool good = Grab(hwnd, bmp, ref r);
                     if (!good) throw new CaptureException("The screenshot of '" + title + "' came out blank, also with the ODM brought to the front. The screen may be locked, off or still loading.");
                     grabbed = DateTime.Now; // the moment the picture was taken, before reading it
 
                     Rectangle box;
                     stats = ReadStats(bmp, scale, out box);
+                    if (!stats.HeadingFound && cfg.OpenFoldedStats) stats = OpenFolded(hwnd, bmp, ref r, scale, stats, ref box, mustTakeBefore, ref grabbed);
                     if (cfg.CropStatsBox)
                         using (Bitmap crop = bmp.Clone(box, bmp.PixelFormat))
                             crop.Save(targetFilePath, ImageFormat.Png);

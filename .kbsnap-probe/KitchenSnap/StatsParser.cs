@@ -24,6 +24,7 @@ namespace KitchenSnapApp
         public bool Offline;                    // the ODM said OFFLINE: its numbers may be old
         public double Left, Top, Right, Bottom; // the box, when the heading was found
         public string Problem = "";
+        public OcrWordBox OnlineWord;           // where the ODM's ONLINE word sits: the "<" that opens folded stats is under it
         public bool ItemsFound, TimeFound;
         // Where things sit, for a close-up of one number: the right edge of the E and D columns
         // and the middle and height of the two lines. NaN when not known.
@@ -149,6 +150,9 @@ namespace KitchenSnapApp
 
             foreach (var w in words)
                 if (w != null && string.Equals((w.Text ?? "").Trim(' ', '.', ':', '!'), "OFFLINE", StringComparison.OrdinalIgnoreCase)) { s.Offline = true; break; }
+
+            foreach (var w in words)
+                if (w != null && string.Equals((w.Text ?? "").Trim(' ', '.', ':', '!', '\u2022', '\u25CF'), "ONLINE", StringComparison.OrdinalIgnoreCase)) { s.OnlineWord = w; break; }
 
             var itemNums = items != null ? NumbersAfter(items, LabelRight(items, @"items")) : null;
             var timeNums = time != null ? NumbersAfter(time, LabelRight(time, @"time|mins|min\W*\)|\)")) : null;

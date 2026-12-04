@@ -15,6 +15,7 @@ namespace KitchenSnapApp
         public string LunchEnd = "16:00";   // the ODM changes from the lunch to the dinner shift
         public bool AutoStart = true;
         public bool CropStatsBox = true;
+        public bool OpenFoldedStats = true; // tap the ODM's "<" once when the stats are folded away (OpenFoldedStats=false in the settings file turns it off)
         public string OpenIfClosed = ""; // optional: the ODM web address or program, opened when its window is not there
 
         public bool IsConfigured()
@@ -64,6 +65,7 @@ namespace KitchenSnapApp
                     else if (k == "LunchEnd" && v.Length > 0) c.LunchEnd = v;
                     else if (k == "AutoStart") c.AutoStart = string.Equals(v, "true", StringComparison.OrdinalIgnoreCase);
                     else if (k == "OpenIfClosed") c.OpenIfClosed = v;
+                    else if (k == "OpenFoldedStats") c.OpenFoldedStats = !string.Equals(v, "false", StringComparison.OrdinalIgnoreCase);
                     else if (k == "CropStatsBox") c.CropStatsBox = string.Equals(v, "true", StringComparison.OrdinalIgnoreCase);
                 }
             }
@@ -89,6 +91,7 @@ namespace KitchenSnapApp
             lines.Add("LunchEnd=" + LunchEnd);
             lines.Add("AutoStart=" + (AutoStart ? "true" : "false"));
             lines.Add("CropStatsBox=" + (CropStatsBox ? "true" : "false"));
+            lines.Add("OpenFoldedStats=" + (OpenFoldedStats ? "true" : "false"));
             lines.Add("OpenIfClosed=" + Store.OneLine(OpenIfClosed));
             File.WriteAllLines(GetConfigPath(), lines.ToArray(), Encoding.UTF8);
             if (applyStartUp) Installer.ApplyAutoStart(AutoStart);
