@@ -4,6 +4,12 @@ Dated entries come first. At the start of a month, move the month before last in
 
 
 
+## Heat up mashed potatoes on the iCombi, 4 December 2026
+
+Changed in a fourth guide that comes with the book, Heat up mashed potatoes on the iCombi (Equipment): steam bake, 160 °C, 70% steam, 6 min, in a flat 1/1 gastro bain. It links to the Potato Mash card. The Potato Mash method and the Lamb Rissoles line now say the same setting instead of steam off for 20 min.
+
+Files: `js/prep.js` (`G_MASH`, `heatMashHTML()`), `js/data.js` (`mash`, `lamb-rissoles`), `tests/heat-mash-guide.test.js` (new), `tests/guides.test.js` and `tests/admin-bundled-guides.test.js` (one more bundled guide), `docs/prep-book.md` (Guides).
+
 ## Holiday orders, step 2b: the calendar fill, 3 December 2026
 
 Changed in the Holiday box opens a calendar from the Monday a week before the holiday to the Sunday after it, instead of guessing a first line. Each tap moves a day on: an ordinary day or a public holiday to a holiday order and back; a usual order day to a holiday order, then off, then usual again. Simon George's Christmas notice is four taps. The calendar draws from the lines below it; Save refuses Changed with no day yet.

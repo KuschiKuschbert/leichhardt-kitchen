@@ -14456,7 +14456,14 @@ if (list.length) sg('oreg', 's');
     sum: 'The steamed veg programme on the iCombi (the Rational): steam, 100 °C. Carrots, cauliflower and broccoli go in together and come out at their own beep, straight into ice water.',
     kw: 'steamed veg, veg programme, combi oven, cauliflower, broccoli, ice bath', pages: 0,
     steps: 'Fill one sink with ice water before you start, with plenty of ice.\nPrep the veg as on the Seasonal Vegetables card. Each vegetable goes in its own steam tray.\nStart the steamed veg programme: steam, 100 °C. The oven heats up and beeps once when it is ready.\nReady beep: put all three trays in together. Carrots, cauliflower and broccoli. Close the door.\nBeep at 2 min: broccoli out, straight into the ice water.\nBeep at 4 min: cauliflower out, straight into the ice water.\nLast beep, 6 min: carrots out, straight into the ice water. The ice water stops the cooking.\nLeave all the veg in the ice water until it is cold.\nDrain the water. Put the veg in a big white tub with a lid.' };
-  var G_BUNDLED = [G_FOOD, G_SMOKE, G_VEG];
+  // The head chef's way to heat up the Potato Mash on the iCombi (4 Dec 2026): one flat 1/1 gastro bain, one setting. Bundled like
+  // the three above: no reads, no writes. Its words name the Potato Mash card, which is how it reaches that card (gLinkIds). The
+  // search words stay off "steam bake" and a bare "mash" so it does not land on every card that mentions them.
+  var G_MASH = { id: 'lk-heat-mash', title: 'Heat up mashed potatoes on the iCombi', cat: 'equipment', who: 'all',
+    sum: 'How to heat up the Potato Mash on the iCombi (the Rational): steam bake, 160 °C, 70% steam, 6 min, in a flat 1/1 gastro bain.',
+    kw: 'mashed potato, mashed potatoes, heat up mash', pages: 0,
+    steps: 'Put the Potato Mash in a flat 1/1 gastro bain.\nSet the iCombi to steam bake: 160 °C, 70% steam, 6 min.\nPut the bain in the oven and start it.\nWhen the 6 min is up, take the bain out.' };
+  var G_BUNDLED = [G_FOOD, G_SMOKE, G_VEG, G_MASH];
   /* Video tutorials (head chef, 19 Nov 2026; docs/tutorial-videos.md, In the book): one guide per page of the book, made
      from the tutorial storyboards into js/tutorials.js (scripts/tutorials/catalogue.mjs) and loaded only when Guides opens.
      The written steps travel with the book. The videos are unlisted on YouTube and play from youtube-nocookie.com, the one
@@ -14872,6 +14879,10 @@ if (list.length) sg('oreg', 's');
       '<p><b>Cook times:</b> broccoli 2&nbsp;min, cauliflower 4&nbsp;min, carrots 6&nbsp;min.</p><p><b>Once it is all cold:</b> drain the water and put the veg in a big white tub with a lid.</p>' +
       '<p class="g-noprint"><a class="btn" href="guides/steamed-veg.pdf" download>Download printable sheet (PDF)</a></p></section>';
   }
+  // The heat up setting at a glance, readable from the oven. Fixed words, nothing typed or read.
+  function heatMashHTML() {
+    return '<section class="g-veg" aria-label="The iCombi setting"><p class="g-food-band"><b>Steam bake, 160&nbsp;°C, 70% steam, 6&nbsp;min.</b> In a flat 1/1 gastro bain.</p></section>';
+  }
   function guideDocHTML() {
     var vidSel = /^v-/.test(S.gSel || '');
     if (vidSel) gVids();
@@ -14892,7 +14903,7 @@ if (list.length) sg('oreg', 's');
       // the head chef's Change this guide sits under the title, like Change this recipe on a card (not after every page)
       (admin && g.vid ? '<p class="g-chg g-noprint"><button type="button" class="p-x g-chg-a" data-p="g-vlinks">' + pen + '<span>Change the video links</span></button></p>' :
         admin ? '<p class="g-chg g-noprint"><button type="button" class="p-x g-chg-a' + armCls('g-change:' + g.id) + '" data-p="g-change" data-id="' + esc(g.id) + '">' + pen + '<span>' + (armed('g-change:' + g.id) ? 'Not saved. Tap again' : 'Change this guide') + '</span></button></p>' : S.who && !gBundled(g) ? '<p class="g-chg g-noprint"><button type="button" class="p-link g-suggest" data-p="g-suggest" data-id="' + esc(g.id) + '">Something wrong here? Tell Chef</button></p>' : '') + '</header>' +
-      (g.vid ? gvBlockHTML(g) : '') + (g.id === G_FOOD.id ? foodRuleHTML() : '') + (g.id === G_VEG.id ? steamVegHTML() : '') +
+      (g.vid ? gvBlockHTML(g) : '') + (g.id === G_FOOD.id ? foodRuleHTML() : '') + (g.id === G_VEG.id ? steamVegHTML() : '') + (g.id === G_MASH.id ? heatMashHTML() : '') +
       (g.id === G_SMOKE.id ? '<p class="g-noprint"><a class="btn" href="guides/smoke-prep-and-setup.pdf" download>Download printable sheets (PDF)</a></p>' : '') +
       (steps.length ? gStepsHTML(g, steps, pv, n) : '') +
       (n ? '<section class="g-pages' + (n === 2 ? ' g-pages-pair' : '') + '" aria-label="Pages"><p class="hint g-noprint">' + (n > 1 ? n + ' pages. ' : '') + 'Tap a page to open it big.</p>' +
