@@ -14448,7 +14448,7 @@ if (list.length) sg('oreg', 's');
   var G_SMOKE = { id: 'lk-smoke-service', title: 'Smoke menu prep and setup', cat: 'prep', who: 'all',
     sum: 'Prep and station setup for the Butchers Board and The Beast Board. Two illustrated sheets and a printable PDF.',
     kw: 'smoke menu, butchers board, beast board, maple butter, California gold',
-    thumb: 'guides/smoke-prep.png', pages: 2, dims: [{ w: 1191, h: 1683 }, { w: 1191, h: 1683 }],
+    thumb: 'guides/smoke-prep.png', pages: 2, dims: [{ w: 1191, h: 1683 }, { w: 1191, h: 1683 }], urls: ['guides/smoke-prep.png', 'guides/smoke-setup.png'],
     steps: 'Brisket: vac down with BBQ sauce. Keep in the blanching pot. [Reheat method to confirm]\nPulled lamb and pulled pork: reheat to 75°C. Record the core temperatures, then keep in the hot box.\nService fridge: wings, sausages, cornbread, sauces and sliders. Keep slaw refrigerated until plating. [Heating methods to confirm]\nBring a service batch of maple butter to room temperature. Manage its time out of refrigeration.\nOn the bench: green board and brown board. Set out Alabama white, California gold and house smoked BBQ sauce, pickles in a 1/6 bain, and a separate bain of maple butter.\nUnder the oven, in covered bains: pulled pork, pulled lamb, sauced brisket slices, sausages, wings and cornbread. Use this space only with verified hot holding at 60°C or above. Keep fridge stock at 5°C or below.\nButchers Board: pork, lamb, brisket, sausage, slaw, cornbread and pickles. The Beast Board adds wings and sliders. [Portions and service quantities to confirm]' };
   // The head chef's steamed veg run on the iCombi (17 Nov 2026): one programme, all three in at the ready beep, each out at its
   // own beep. The cook times match the Seasonal Vegetables card (68). Bundled like the two above: no reads, no writes.
@@ -14463,7 +14463,23 @@ if (list.length) sg('oreg', 's');
     sum: 'How to heat up the Potato Mash on the iCombi (the Rational): steam bake, 160 °C, 70% steam, 6 min, in a flat 1/1 gastro bain.',
     kw: 'mashed potato, mashed potatoes, heat up mash', pages: 0,
     steps: 'Put the Potato Mash in a flat 1/1 gastro bain.\nSet the iCombi to steam bake: 160 °C, 70% steam, 6 min.\nPut the bain in the oven and start it.\nWhen the 6 min is up, take the bain out.' };
-  var G_BUNDLED = [G_FOOD, G_SMOKE, G_VEG, G_MASH];
+  // The night close on a section screen, step by step (4 Dec 2026): one picture of the screen per step, taken from the book's
+  // own screens with made-up data by docs/guide-sheets/night-close-shots.cjs (run it again when the close's screens change).
+  // Bundled like the four above: no reads, no writes. Its words stay on the close so it lands on no recipe card.
+  var NC_DIM = { w: 780, h: 1688 };
+  var G_CLOSE = { id: 'lk-night-close', title: 'Night close, step by step', cat: 'shift', who: 'all',
+    sum: 'How to close your section on the section screen: Pack down, Cleaning, Wastage, Orders and Prep, then Finish.',
+    kw: 'night close, pack down, close down, closing, end of night, section close', pages: 6,
+    thumb: 'guides/night-close-1.png', dims: [NC_DIM, NC_DIM, NC_DIM, NC_DIM, NC_DIM, NC_DIM],
+    urls: ['guides/night-close-1.png', 'guides/night-close-2.png', 'guides/night-close-3.png', 'guides/night-close-4.png', 'guides/night-close-5.png', 'guides/night-close-6.png'],
+    steps: 'At the close time the section screen opens Night close by itself. Your name is at the top: your ticks go to you. A helper ticking? Tap Someone else.\n' +
+      'Pack down: tap a job to open it. Do the jobs in order. Overhead shelves and frames first, floors last. Tick each check, then tap Record done. Cannot do a job? Tap Unable to complete and write why.\n' +
+      'Cleaning: the section\'s weekly and monthly jobs due tonight. Tick them the same way, then tap Next.\n' +
+      'Wastage: tap Log wastage for anything binned tonight. Nothing binned? Tap Checked, nothing to add.\n' +
+      'Orders: tap Add order request for what the section needs. It goes on the order list. Nothing needed? Tap Checked, nothing to add.\n' +
+      'Prep: write tomorrow\'s list last. Tap Add tomorrow\'s prep, or Checked, nothing to add.\n' +
+      'All five steps done: tap Finish section close. Home opens and says the section is finished.' };
+  var G_BUNDLED = [G_FOOD, G_SMOKE, G_VEG, G_MASH, G_CLOSE];
   /* Video tutorials (head chef, 19 Nov 2026; docs/tutorial-videos.md, In the book): one guide per page of the book, made
      from the tutorial storyboards into js/tutorials.js (scripts/tutorials/catalogue.mjs) and loaded only when Guides opens.
      The written steps travel with the book. The videos are unlisted on YouTube and play from youtube-nocookie.com, the one
@@ -14785,7 +14801,8 @@ if (list.length) sg('oreg', 's');
     } catch (e) { return u; }
   }
   function gPagesFor(g) {
-    if (g.id === G_SMOKE.id) return gPg[g.id + ':' + (g.v || 1)] = { state: 'ok', urls: ['guides/smoke-prep.png', 'guides/smoke-setup.png'] };
+    // a bundled guide's pages travel with the book (G_SMOKE, G_CLOSE): never read, never from an uploaded guide's fields
+    if (gBundled(g) && g.urls) return gPg[g.id + ':' + (g.v || 1)] = { state: 'ok', urls: g.urls };
     var v = g.v || 1, k = g.id + ':' + v, e = gPg[k];
     if (e && (e.state !== 'error' || Date.now() < e.retry)) return e;
     e = gPg[k] = { state: 'loading', urls: [] };
