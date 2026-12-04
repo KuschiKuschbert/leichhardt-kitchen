@@ -42,6 +42,10 @@ const { R, ok } = L.results();
     await L.settle(p, 600);
     const rissole = await p.locator('main').innerText();
     ok(/as on the Potato Mash card/.test(rissole) && !/20 min/.test(rissole), 'heat mash: the Lamb Rissoles card points to the Potato Mash card, not 20 min at ' + width);
+    await p.goto(L.BASE + '#/r/vegan-rissoles');
+    await L.settle(p, 600);
+    const vegan = await p.locator('main').innerText();
+    ok(/dairy free mash the same way as the Potato Mash card/.test(vegan) && /steam bake, 160\s°C, 70% steam, 6 min/.test(vegan) && !/20 min/.test(vegan), 'heat mash: the Vegan Rissoles card heats the dairy free mash the same way, not 20 min at ' + width);
     ok(p.errors.length === 0, 'heat mash: no browser errors at ' + width);
     await p.context().close();
   }
