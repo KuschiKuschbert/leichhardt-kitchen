@@ -236,8 +236,12 @@ namespace KitchenSnapApp
             int y1 = (int)Math.Min(bmp.Height, cy + h * 0.8);
             if (x1 - x0 < 3 || y1 - y0 < 3) return null;
             var cell = new Rectangle(x0, y0, x1 - x0, y1 - y0);
-            foreach (int f in new[] { 6, 4, 8 })
+            // Sizes, then the same sizes in plain black and white (the ODM's grey text on white).
+            int[] sizes = { 6, 4, 8, 5, 3 };
+            for (int i = 0; i < sizes.Length * 2; i++)
             {
+                int f = sizes[i % sizes.Length];
+                bool mono = i >= sizes.Length;
                 try
                 {
                     int pad = 30;
@@ -250,10 +254,11 @@ namespace KitchenSnapApp
                             g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
                             g.DrawImage(bmp, new Rectangle(pad, pad, cell.Width * f, cell.Height * f), cell, GraphicsUnit.Pixel);
                         }
+                        if (mono) Mono(big);
                         using (var ms = new MemoryStream()) { big.Save(ms, ImageFormat.Png); png = ms.ToArray(); }
                     }
                     List<OcrWordBox> words = StatsOcrHelper.ReadWords(png);
-                    if (ProbeDump != null) { ProbeDump.Append("  cell x" + f + " " + cell + ":"); foreach (var w in words) ProbeDump.Append(" [" + w.Text + "]"); ProbeDump.AppendLine(); }
+                    if (ProbeDump != null) { ProbeDump.Append("  cell x" + f + (mono ? " mono" : "") + " " + cell + ":"); foreach (var w in words) ProbeDump.Append(" [" + w.Text + "]"); ProbeDump.AppendLine(); }
                     int? n = null; int found = 0;
                     foreach (var w in words) { int? v = StatsParser.NumberOf(w.Text); if (v != null) { n = v; found++; } }
                     if (found == 1) return n;
@@ -261,6 +266,17 @@ namespace KitchenSnapApp
                 catch (Exception ex) { Log.Write("Reading one number failed: " + ex.Message); return null; }
             }
             return null;
+        }
+
+        // Dark pixels black, the rest white. Small pictures only (one number), so pixel by pixel is quick.
+        static void Mono(Bitmap b)
+        {
+            for (int y = 0; y < b.Height; y++)
+                for (int x = 0; x < b.Width; x++)
+                {
+                    Color c = b.GetPixel(x, y);
+                    b.SetPixel(x, y, (c.R + c.G + c.B) / 3 < 170 ? Color.Black : Color.White);
+                }
         }
 
         // Probe mode only: every word read, to see what Windows saw.
