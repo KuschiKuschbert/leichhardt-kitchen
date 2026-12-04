@@ -4,6 +4,12 @@ Dated entries come first. At the start of a month, move the month before last in
 
 
 
+## KBSnap 1.6 reads the numbers, tested on Windows, 4 December 2026
+
+KBSnap 1.6 joins 1.5 with a reading built against Windows' own text recognition, numbers placed by column, several reads with a vote and a single-number close-up for anything missed ([note](kbsnap.md)). Checked on a Windows machine in GitHub Actions on six pictures from the 1, 3 and 4 Dec emails: all right (1.3's way missed two).
+
+Files: `scripts/kbsnap-file.mjs` (lists 1.6 beside 1.4 and 1.5), `docs/kbsnap.md`, `docs/session-map.md`. Tests: the new secret halves unpacked by hand against the new list; the app's own checks (66 schedule, 45 reading, 12 fold) run outside the repo with its source.
+
 ## Heat up mashed potatoes on the iCombi, 4 December 2026
 
 Changed in a fourth guide that comes with the book, Heat up mashed potatoes on the iCombi (Equipment): steam bake, 160 °C, 70% steam, 6 min, in a flat 1/1 gastro bain. It links to the Potato Mash card. The Potato Mash method and the Lamb Rissoles line now say the same setting instead of steam off for 20 min.
