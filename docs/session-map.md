@@ -12,9 +12,9 @@ Files: `scripts/kbsnap-file.mjs` (lists 1.6 beside 1.4 and 1.5), `docs/kbsnap.md
 
 ## Heat up mashed potatoes on the iCombi, 4 December 2026
 
-Changed in a fourth guide that comes with the book, Heat up mashed potatoes on the iCombi (Equipment): steam bake, 160 °C, 70% steam, 6 min, in a flat 1/1 gastro bain. It links to the Potato Mash card. The Potato Mash method and the Lamb Rissoles line now say the same setting instead of steam off for 20 min.
+Changed in a fourth guide that comes with the book, Heat up mashed potatoes on the iCombi (Equipment): steam bake, 160 °C, 70% steam, 6 min, in a flat 1/1 gastro bain. It links to the Potato Mash card. The Potato Mash method and the Lamb Rissoles and Vegan Rissoles lines now say the same setting instead of steam off for 20 min.
 
-Files: `js/prep.js` (`G_MASH`, `heatMashHTML()`), `js/data.js` (`mash`, `lamb-rissoles`), `tests/heat-mash-guide.test.js` (new), `tests/guides.test.js` and `tests/admin-bundled-guides.test.js` (one more bundled guide), `docs/prep-book.md` (Guides).
+Files: `js/prep.js` (`G_MASH`, `heatMashHTML()`), `js/data.js` (`mash`, `lamb-rissoles`, `vegan-rissoles`), `tests/heat-mash-guide.test.js` (new), `tests/guides.test.js` and `tests/admin-bundled-guides.test.js` (one more bundled guide), `docs/prep-book.md` (Guides).
 
 ## Holiday orders, step 2b: the calendar fill, 3 December 2026
 
