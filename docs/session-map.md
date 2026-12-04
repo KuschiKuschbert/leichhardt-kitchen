@@ -104,6 +104,12 @@ The head chef found Insights' "Lines each day" bar graph unclear and asked for a
 
 Files: `docs/admin-charts-rooms-options/` (brief, proposal, packet, charts.html, previews).
 
+## KBSnap 1.4 reads the numbers on Windows, 4 December 2026
+
+KBSnap 1.3 still read no numbers on the kitchen PC ("Windows answered in an unknown way", 4 Dec 2026). The cause in 1.2 and 1.3 was the wait for each Windows step: it looked for the step's status on the answer's own type, where Windows shows nothing. 1.4 reads it from the Windows interfaces, falls back to Microsoft's AsTask helper, and names what each found if both fail ([note](kbsnap.md)). The publisher lists 1.4 beside 1.3 and drops 1.2, which no secret holds.
+
+Files: `scripts/kbsnap-file.mjs`, `docs/kbsnap.md`, `docs/session-map.md`. Tests: KBSnap's own 102 checks pass; the Windows reading can only be tested by Check everything on the kitchen PC.
+
 ## KBSnap 1.3 reads the numbers from memory, 3 December 2026
 
 On its first day (3 Dec 2026) KBSnap 1.2 sent the pictures and the email but could not read the numbers ("Windows could not open the screenshot to read it"); the nightly check read them from the pictures. 1.3 reads from memory, falls back to a long-path file in its own folder, and puts Windows' own reason in the email ([note](kbsnap.md)). The publisher lists 1.3 beside 1.2 until the secrets hold 1.3.

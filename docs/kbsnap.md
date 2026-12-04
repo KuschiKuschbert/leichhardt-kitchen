@@ -2,6 +2,10 @@
 
 KBSnap (called KBSnap until 2 December 2026) runs in the system tray of the Windows kitchen screen. In the lunch window (default 15:55 to 16:00, when the ODM changes to the dinner shift) and at dinner (default 21:15) it takes a picture of the ODM's **Current Shift Stats** box and sends one email a day with both pictures. Admins download it from Admin → Venue → Overview, **Download for Windows** (head chef decision, 30 Nov 2026). It is not part of the book: it never reads or writes the book, and the book only hands out the file.
 
+## Version 1.4 (4 December 2026)
+
+1.3 still read no numbers on the kitchen PC: "Windows answered in an unknown way", from memory and from a file (check email, 4 Dec 2026, 11:43). The real fault was the same in 1.2 and 1.3: KBSnap waits for each Windows step by asking it for its status, and looked that status up on the answer's own type. On Windows the answer is a plain COM object with nothing on its own type, so every reading stopped at the first wait. 1.3's change to memory and long paths did not touch it. 1.4 reads the status and the result from the Windows interfaces the answer implements, and if that fails, waits with Microsoft's own AsTask helper. If both fail, the email names what each found. This part only runs on Windows, so the build machine cannot test it: the kitchen PC's **Check everything** is the test.
+
 ## Version 1.3 (3 December 2026)
 
 On the kitchen PC, 1.2 took the pictures and sent the email but could not read the numbers: "Windows could not open the screenshot to read it" (3 Dec 2026). 1.3 hands the picture to Windows' text recognition from memory, with no file; where that is not possible it uses a file in its own folder under its full long path. When Windows still refuses, the email gives Windows' own reason. Everything else is as in 1.2.
