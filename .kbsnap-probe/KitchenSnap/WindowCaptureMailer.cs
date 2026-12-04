@@ -516,6 +516,22 @@ namespace KitchenSnapApp
             }
         }
 
+        public static string Probe(string pngPath)
+        {
+            try
+            {
+                using (var bmp = new Bitmap(pngPath))
+                {
+                    Rectangle box;
+                    ShiftStats s = ReadStats(bmp, 1f, out box);
+                    return "meals=" + s.MealsKitchen + "/" + s.MealsFoh + " kitchen=" + s.KitchenMin + " foh=" + s.FohMin
+                        + " heading=" + s.HeadingFound + " good=" + s.Good + " box=" + box.X + "," + box.Y + "," + box.Width + "x" + box.Height
+                        + (s.Problem.Length > 0 ? " problem=" + s.Problem : "");
+                }
+            }
+            catch (Exception ex) { return "error=" + ex.Message; }
+        }
+
         // A picture that is one flat colour means the screen was locked, off or not drawn yet.
         static bool LooksBlank(Bitmap bmp)
         {
