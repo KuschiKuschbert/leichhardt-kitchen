@@ -7,7 +7,7 @@ namespace KitchenSnapApp
     internal static class Program
     {
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetProcessDPIAware();
-        public const string VersionText = "1.6";
+        public const string VersionText = "1.7";
         public const string ShowSettingsEvent = "Local\\KitchenSnapShowSettings";
         const string MutexName = "Local\\KitchenSnapTrayAppMutex"; // same name as 1.0
 

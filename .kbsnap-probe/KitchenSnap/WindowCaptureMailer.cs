@@ -267,7 +267,7 @@ namespace KitchenSnapApp
                     List<OcrWordBox> words = StatsOcrHelper.ReadWords(png);
                     if (ProbeDump != null) { ProbeDump.Append("  cell x" + f + (mono ? " mono" : "") + " " + cell + ":"); foreach (var w in words) ProbeDump.Append(" [" + w.Text + "]"); ProbeDump.AppendLine(); }
                     int? n = null; int found = 0;
-                    foreach (var w in words) { int? v = StatsParser.NumberOf(w.Text); if (v != null) { n = v; found++; } }
+                    foreach (var w in words) { int? v = StatsParser.NumberOf(w.Text); if (v == null && System.Text.RegularExpressions.Regex.IsMatch((w.Text ?? "").Trim(), "^[Oo]$")) v = 0; if (v != null) { n = v; found++; } }
                     if (found == 1) return n;
                 }
                 catch (Exception ex) { Log.Write("Reading one number failed: " + ex.Message); return null; }

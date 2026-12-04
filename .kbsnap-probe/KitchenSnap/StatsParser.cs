@@ -108,6 +108,9 @@ namespace KitchenSnapApp
             {
                 if (w.X < labelRight - 1) continue;
                 int? n = Number(w.Text);
+                // Right of the label only numbers sit, and Windows reads the ODM's 0 as the letter O
+                // (all zeros before service, 5 Dec 2026), so a lone O there is 0.
+                if (n == null && Regex.IsMatch((w.Text ?? "").Trim().TrimEnd(':', '.', ','), "^[Oo]$")) n = 0;
                 if (n != null) list.Add(new KeyValuePair<int, double>(n.Value, w.Right));
             }
             return list;
