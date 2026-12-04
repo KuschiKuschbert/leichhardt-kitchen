@@ -4,6 +4,12 @@ Dated entries come first. At the start of a month, move the month before last in
 
 
 
+## KBSnap 1.7 reads a box of zeros, 5 December 2026
+
+The 1.6 check on the kitchen PC read text for the first time but no numbers: before service they are all 0, Windows reads 0 as O, and the saved picture stopped at the E column. 1.7 reads a lone O right of the labels as 0 and grows the box past the number columns ([note](kbsnap.md)). Checked on a Windows machine on seven pictures, all right.
+
+Files: `scripts/kbsnap-file.mjs` (lists 1.7), `docs/kbsnap.md`, `docs/session-map.md`. Tests: the secret halves unpacked by hand; the app's own checks (66 schedule, 52 reading, 12 fold) run outside the repo with its source.
+
 ## KBSnap 1.6 reads the numbers, tested on Windows, 4 December 2026
 
 KBSnap 1.6 joins 1.5 with a reading built against Windows' own text recognition, numbers placed by column, several reads with a vote and a single-number close-up for anything missed ([note](kbsnap.md)). Checked on a Windows machine in GitHub Actions on six pictures from the 1, 3 and 4 Dec emails: all right (1.3's way missed two).
