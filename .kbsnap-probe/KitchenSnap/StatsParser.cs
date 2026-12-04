@@ -24,6 +24,11 @@ namespace KitchenSnapApp
         public bool Offline;                    // the ODM said OFFLINE: its numbers may be old
         public double Left, Top, Right, Bottom; // the box, when the heading was found
         public string Problem = "";
+        public bool ItemsFound, TimeFound;
+        // Where things sit, for a close-up of one number: the right edge of the E and D columns
+        // and the middle and height of the two lines. NaN when not known.
+        public double ColE = double.NaN, ColD = double.NaN;
+        public double ItemsCy = double.NaN, ItemsH = double.NaN, TimeCy = double.NaN, TimeH = double.NaN;
 
         // Good enough to stop trying: the box was found, the meals were read and the ODM was online.
         public bool Good { get { return HeadingFound && MealsKitchen != null && !Offline; } }
@@ -73,6 +78,8 @@ namespace KitchenSnapApp
         }
 
         // A number word, allowing the usual misreads of 0 and 1. Anything else is not a number.
+        public static int? NumberOf(string token) { return Number(token); }
+
         static int? Number(string token)
         {
             string t = token.Trim().TrimEnd(':', '.', ',', ';').TrimStart('(').TrimEnd(')');
@@ -91,16 +98,16 @@ namespace KitchenSnapApp
         }
 
         // The numbers to the right of a label, left to right.
-        static List<int> NumbersAfter(Row row, double labelRight)
+        static List<KeyValuePair<int, double>> NumbersAfter(Row row, double labelRight)
         {
-            var list = new List<int>();
+            var list = new List<KeyValuePair<int, double>>();
             var ws = new List<OcrWordBox>(row.Words);
             ws.Sort((a, b) => a.X.CompareTo(b.X));
             foreach (var w in ws)
             {
                 if (w.X < labelRight - 1) continue;
                 int? n = Number(w.Text);
-                if (n != null) list.Add(n.Value);
+                if (n != null) list.Add(new KeyValuePair<int, double>(n.Value, w.Right));
             }
             return list;
         }
@@ -140,34 +147,43 @@ namespace KitchenSnapApp
                 else if (covers == null && CoversLabel.IsMatch(t)) covers = r;
             }
 
-            var problems = new List<string>();
             foreach (var w in words)
                 if (w != null && string.Equals((w.Text ?? "").Trim(' ', '.', ':', '!'), "OFFLINE", StringComparison.OrdinalIgnoreCase)) { s.Offline = true; break; }
-            if (s.Offline) problems.Add("the ODM showed OFFLINE, so these numbers may be old");
-            if (items != null)
-            {
-                List<int> n = NumbersAfter(items, LabelRight(items, @"items"));
-                if (n.Count >= 2)
-                {
-                    if (n[0] <= MaxMeals) s.MealsKitchen = n[0];
-                    if (n[1] <= MaxMeals) s.MealsFoh = n[1];
-                    // Front of house can be behind the kitchen when the picture is taken, so keep the
-                    // kitchen count and say so; a misread shows up here too.
-                    if (n[0] != n[1]) problems.Add("the kitchen and front of house meal counts differ (" + n[0] + " and " + n[1] + ")");
-                }
-                else if (n.Count == 1 && n[0] <= MaxMeals) { s.MealsKitchen = n[0]; problems.Add("only one meal count was read"); }
-                else problems.Add("the meal counts were not read");
-            }
-            else problems.Add("the No. of Items line was not found");
 
-            if (time != null)
+            var itemNums = items != null ? NumbersAfter(items, LabelRight(items, @"items")) : null;
+            var timeNums = time != null ? NumbersAfter(time, LabelRight(time, @"time|mins|min\W*\)|\)")) : null;
+            if (items != null) { s.ItemsFound = true; s.ItemsCy = items.Cy; s.ItemsH = items.H; }
+            if (time != null) { s.TimeFound = true; s.TimeCy = time.Cy; s.TimeH = time.H; }
+
+            // The columns: the E and D heading letters, else a line where both numbers were read.
+            foreach (var r in rows)
             {
-                List<int> n = NumbersAfter(time, LabelRight(time, @"time|mins|min\W*\)|\)"));
-                if (n.Count >= 1 && n[0] <= MaxMinutes) s.KitchenMin = n[0];
-                if (n.Count >= 2 && n[1] <= MaxMinutes) s.FohMin = n[1];
-                if (n.Count < 2) problems.Add("the average times were not all read");
+                if (!inBox(r) || (items != null && r.Cy >= items.Cy)) continue;
+                foreach (var w in r.Words)
+                {
+                    string t = (w.Text ?? "").Trim();
+                    if (t == "E") s.ColE = w.Right;
+                    else if (t == "D") s.ColD = w.Right;
+                }
             }
-            else problems.Add("the Average Time line was not found");
+            if (double.IsNaN(s.ColE) || double.IsNaN(s.ColD) || s.ColD <= s.ColE)
+            {
+                s.ColE = double.NaN; s.ColD = double.NaN;
+                foreach (var n in new[] { itemNums, timeNums })
+                    if (n != null && n.Count == 2) { s.ColE = n[0].Value; s.ColD = n[1].Value; break; }
+            }
+
+            int? ne, nd;
+            if (Split(itemNums, s, true, out ne, out nd))
+            {
+                if (ne != null && ne.Value <= MaxMeals) s.MealsKitchen = ne;
+                if (nd != null && nd.Value <= MaxMeals) s.MealsFoh = nd;
+            }
+            if (Split(timeNums, s, false, out ne, out nd))
+            {
+                if (ne != null && ne.Value <= MaxMinutes) s.KitchenMin = ne;
+                if (nd != null && nd.Value <= MaxMinutes) s.FohMin = nd;
+            }
 
             if (head != null)
             {
@@ -184,8 +200,45 @@ namespace KitchenSnapApp
                 }
                 s.Left = l; s.Top = t; s.Right = r; s.Bottom = b;
             }
-            if (problems.Count > 0) s.Problem = Capital(string.Join("; ", problems.ToArray())) + ".";
+            Describe(s);
             return s;
+        }
+
+        // The two numbers of a line, E then D. Two or more read: the first two. One read: its column
+        // by where it sits; with no columns known, a lone meal count counts as the kitchen's (the two
+        // are nearly always the same) and a lone time is left out rather than guessed.
+        static bool Split(List<KeyValuePair<int, double>> n, ShiftStats s, bool meals, out int? e, out int? d)
+        {
+            e = null; d = null;
+            if (n == null || n.Count == 0) return false;
+            if (n.Count >= 2) { e = n[0].Key; d = n[1].Key; return true; }
+            double right = n[0].Value;
+            if (!double.IsNaN(s.ColE) && !double.IsNaN(s.ColD))
+            {
+                if (Math.Abs(right - s.ColE) <= Math.Abs(right - s.ColD)) e = n[0].Key; else d = n[0].Key;
+                return true;
+            }
+            if (meals) { e = n[0].Key; return true; }
+            return false;
+        }
+
+        // The problem line, from what was read. Run again after reads are put together.
+        public static void Describe(ShiftStats s)
+        {
+            var problems = new List<string>();
+            if (s.Offline) problems.Add("the ODM showed OFFLINE, so these numbers may be old");
+            if (!s.ItemsFound) problems.Add("the No. of Items line was not found");
+            else if (s.MealsKitchen != null && s.MealsFoh != null)
+            {
+                // Front of house can be behind the kitchen when the picture is taken, so keep the
+                // kitchen count and say so; a misread shows up here too.
+                if (s.MealsKitchen != s.MealsFoh) problems.Add("the kitchen and front of house meal counts differ (" + s.MealsKitchen + " and " + s.MealsFoh + ")");
+            }
+            else if (s.MealsKitchen != null || s.MealsFoh != null) problems.Add("only one meal count was read");
+            else problems.Add("the meal counts were not read");
+            if (!s.TimeFound) problems.Add("the Average Time line was not found");
+            else if (s.KitchenMin == null || s.FohMin == null) problems.Add("the average times were not all read");
+            s.Problem = problems.Count > 0 ? Capital(string.Join("; ", problems.ToArray())) + "." : "";
         }
 
         static string Capital(string x) { return x.Length == 0 ? x : char.ToUpperInvariant(x[0]) + x.Substring(1); }

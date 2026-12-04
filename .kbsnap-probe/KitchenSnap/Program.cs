@@ -26,8 +26,16 @@ namespace KitchenSnapApp
             if (args != null && args.Length >= 3 && args[0] == "--probe")
             {
                 var lines = new System.Collections.Generic.List<string>();
-                for (int i = 2; i < args.Length; i++) lines.Add(System.IO.Path.GetFileName(args[i]) + ": " + WindowCaptureMailer.Probe(args[i]));
+                var dump = new System.Text.StringBuilder();
+                for (int i = 2; i < args.Length; i++)
+                {
+                    WindowCaptureMailer.ProbeDump = new System.Text.StringBuilder();
+                    lines.Add(System.IO.Path.GetFileName(args[i]) + ": " + WindowCaptureMailer.Probe(args[i]));
+                    dump.AppendLine(System.IO.Path.GetFileName(args[i])).Append(WindowCaptureMailer.ProbeDump);
+                }
+                WindowCaptureMailer.ProbeDump = null;
                 System.IO.File.WriteAllLines(args[1], lines.ToArray());
+                System.IO.File.WriteAllText(args[1] + ".words.txt", dump.ToString());
                 return;
             }
             bool tray = false;

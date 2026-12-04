@@ -34,6 +34,7 @@ jobs:
           $argList = @('--probe', "$PWD\results.txt") + $pics
           Start-Process -FilePath "$PWD\clean\KBSnap.exe" -ArgumentList $argList -Wait -NoNewWindow
           Get-Content results.txt
+          Write-Host '--- words ---'; Get-Content results.txt.words.txt
           $log = Join-Path $env:LOCALAPPDATA 'KitchenSnap\log.txt'
           if (Test-Path $log) { Write-Host '--- log ---'; Get-Content $log }
       - name: Check the numbers

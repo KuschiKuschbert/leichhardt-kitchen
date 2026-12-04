@@ -112,6 +112,12 @@ namespace KitchenSnapApp
                     w.X = area.X + w.X / factor; w.Y = area.Y + w.Y / factor;
                     w.W /= factor; w.H /= factor;
                 }
+                if (ProbeDump != null)
+                {
+                    ProbeDump.Append("  read x" + factor + " " + area + ":");
+                    foreach (OcrWordBox w in words) ProbeDump.Append(" [" + w.Text + " " + (int)w.X + "," + (int)w.Y + "]");
+                    ProbeDump.AppendLine();
+                }
                 return StatsParser.Parse(words);
             }
         }
@@ -130,36 +136,135 @@ namespace KitchenSnapApp
         // Finds the Current Shift Stats box by its words, wherever it is on the screen and whatever the
         // screen's size or orientation, then reads it again close up if a number was missed. Falls back
         // to the 1.0 white-box search when the heading is not found. Never throws: a problem is kept as words.
+        // Several reads of the same picture: the whole window, then close-ups of the box at three sizes.
+        // Each number is the one most reads agree on. A number still missing is read on its own, cut out
+        // of the picture by where its line and column sit. Windows can miss a short number in one read
+        // and see it in another (1.4 on the 1 and 3 December dinner pictures).
         static ShiftStats ReadStats(Bitmap bmp, float scale, out Rectangle box)
         {
             box = FindStatsCropRegion(bmp, scale);
-            ShiftStats best = null;
             string failed = "";
             ShiftStats whole = null;
             try { whole = ReadArea(bmp, new Rectangle(0, 0, bmp.Width, bmp.Height), 3); }
             catch (Exception ex) { failed = ex.Message; Log.Write("Reading the whole window failed: " + ex.Message); }
-            best = whole;
             Rectangle near = whole != null && whole.HeadingFound ? Padded(whole, bmp, scale) : box;
             if (whole != null && whole.HeadingFound) box = near;
-            if (whole == null || !whole.AllRead)
+
+            var reads = new List<ShiftStats>(); // in order of trust when reads disagree evenly
+            foreach (int f in new[] { 4, 6, 3 })
             {
-                // Close up: the box found by its words, or the 1.0 white-box area.
                 try
                 {
-                    ShiftStats close = ReadArea(bmp, near, 4);
-                    if (best == null || close.Count > best.Count || (!best.HeadingFound && close.HeadingFound)) best = close;
-                    if ((whole == null || !whole.HeadingFound) && close.HeadingFound) box = Padded(close, bmp, scale);
+                    ShiftStats close = ReadArea(bmp, near, f);
+                    reads.Add(close);
+                    if ((whole == null || !whole.HeadingFound) && close.HeadingFound) { box = Padded(close, bmp, scale); near = box; }
                 }
-                catch (Exception ex) { if (failed.Length == 0) failed = ex.Message; Log.Write("Reading the stats box failed: " + ex.Message); }
+                catch (Exception ex) { if (failed.Length == 0) failed = ex.Message; Log.Write("Reading the stats box failed: " + ex.Message); break; }
             }
-            if (best == null) best = new ShiftStats { Problem = "The numbers were not read: " + failed };
-            if (whole != null && whole.Offline && !best.Offline)
+            if (whole != null) reads.Add(whole);
+            if (reads.Count == 0) return new ShiftStats { Problem = "The numbers were not read: " + failed };
+
+            ShiftStats best = Merge(reads);
+            if (best.HeadingFound) ReadMissing(bmp, best);
+            if (whole != null && whole.Offline) best.Offline = true; // the close-up crop leaves out the ODM's top bar
+            StatsParser.Describe(best);
+            return best;
+        }
+
+        // One answer from several reads: the box from the first read that found it, each number by vote.
+        static ShiftStats Merge(List<ShiftStats> reads)
+        {
+            var m = new ShiftStats();
+            foreach (var r in reads)
             {
-                best.Offline = true; // the close-up crop leaves out the ODM's top bar
-                best.Problem = (best.Problem.Length > 0 ? best.Problem.TrimEnd('.') + "; t" : "T") + "he ODM showed OFFLINE, so these numbers may be old.";
+                m.Offline |= r.Offline; m.ItemsFound |= r.ItemsFound; m.TimeFound |= r.TimeFound;
+                if (!m.HeadingFound && r.HeadingFound) { m.HeadingFound = true; m.Left = r.Left; m.Top = r.Top; m.Right = r.Right; m.Bottom = r.Bottom; }
+                if (double.IsNaN(m.ColE) && !double.IsNaN(r.ColE)) { m.ColE = r.ColE; m.ColD = r.ColD; }
+                if (double.IsNaN(m.ItemsCy) && !double.IsNaN(r.ItemsCy)) { m.ItemsCy = r.ItemsCy; m.ItemsH = r.ItemsH; }
+                if (double.IsNaN(m.TimeCy) && !double.IsNaN(r.TimeCy)) { m.TimeCy = r.TimeCy; m.TimeH = r.TimeH; }
+            }
+            m.MealsKitchen = Vote(reads, r => r.MealsKitchen);
+            m.MealsFoh = Vote(reads, r => r.MealsFoh);
+            m.KitchenMin = Vote(reads, r => r.KitchenMin);
+            m.FohMin = Vote(reads, r => r.FohMin);
+            return m;
+        }
+
+        static int? Vote(List<ShiftStats> reads, Func<ShiftStats, int?> field)
+        {
+            var counts = new Dictionary<int, int>();
+            int? best = null; int bestCount = 0;
+            foreach (var r in reads)
+            {
+                int? v = field(r);
+                if (v == null) continue;
+                int c; counts.TryGetValue(v.Value, out c); counts[v.Value] = ++c;
+            }
+            foreach (var r in reads) // the earlier read wins a tie
+            {
+                int? v = field(r);
+                if (v != null && counts[v.Value] > bestCount) { best = v; bestCount = counts[v.Value]; }
             }
             return best;
         }
+
+        // A number still missing, read on its own: its line and column cut out, made large on white.
+        static void ReadMissing(Bitmap bmp, ShiftStats s)
+        {
+            if (double.IsNaN(s.ColE) || double.IsNaN(s.ColD)) return;
+            if (s.ItemsFound && !double.IsNaN(s.ItemsCy))
+            {
+                if (s.MealsKitchen == null) s.MealsKitchen = Limit(ReadCell(bmp, s.ColE, s.ColE - (s.ColD - s.ColE), s.ItemsCy, s.ItemsH), StatsParser.MaxMeals);
+                if (s.MealsFoh == null) s.MealsFoh = Limit(ReadCell(bmp, s.ColD, s.ColE, s.ItemsCy, s.ItemsH), StatsParser.MaxMeals);
+            }
+            if (s.TimeFound && !double.IsNaN(s.TimeCy))
+            {
+                if (s.KitchenMin == null) s.KitchenMin = Limit(ReadCell(bmp, s.ColE, s.ColE - (s.ColD - s.ColE), s.TimeCy, s.TimeH), StatsParser.MaxMinutes);
+                if (s.FohMin == null) s.FohMin = Limit(ReadCell(bmp, s.ColD, s.ColE, s.TimeCy, s.TimeH), StatsParser.MaxMinutes);
+            }
+        }
+
+        static int? Limit(int? v, int max) { return v != null && v.Value <= max ? v : null; }
+
+        // The cell from just right of the column before (leftEdge) to just past this column's right edge.
+        static int? ReadCell(Bitmap bmp, double colRight, double leftEdge, double cy, double h)
+        {
+            if (h <= 0) return null;
+            int x0 = (int)Math.Max(0, Math.Max(leftEdge + 2, colRight - h * 3.2));
+            int x1 = (int)Math.Min(bmp.Width, colRight + h * 0.6);
+            int y0 = (int)Math.Max(0, cy - h * 0.8);
+            int y1 = (int)Math.Min(bmp.Height, cy + h * 0.8);
+            if (x1 - x0 < 3 || y1 - y0 < 3) return null;
+            var cell = new Rectangle(x0, y0, x1 - x0, y1 - y0);
+            foreach (int f in new[] { 6, 4, 8 })
+            {
+                try
+                {
+                    int pad = 30;
+                    byte[] png;
+                    using (var big = new Bitmap(cell.Width * f + pad * 2, cell.Height * f + pad * 2))
+                    {
+                        using (Graphics g = Graphics.FromImage(big))
+                        {
+                            g.Clear(Color.White);
+                            g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                            g.DrawImage(bmp, new Rectangle(pad, pad, cell.Width * f, cell.Height * f), cell, GraphicsUnit.Pixel);
+                        }
+                        using (var ms = new MemoryStream()) { big.Save(ms, ImageFormat.Png); png = ms.ToArray(); }
+                    }
+                    List<OcrWordBox> words = StatsOcrHelper.ReadWords(png);
+                    if (ProbeDump != null) { ProbeDump.Append("  cell x" + f + " " + cell + ":"); foreach (var w in words) ProbeDump.Append(" [" + w.Text + "]"); ProbeDump.AppendLine(); }
+                    int? n = null; int found = 0;
+                    foreach (var w in words) { int? v = StatsParser.NumberOf(w.Text); if (v != null) { n = v; found++; } }
+                    if (found == 1) return n;
+                }
+                catch (Exception ex) { Log.Write("Reading one number failed: " + ex.Message); return null; }
+            }
+            return null;
+        }
+
+        // Probe mode only: every word read, to see what Windows saw.
+        public static System.Text.StringBuilder ProbeDump;
 
         // A silent look at the meal count for the reset watch: never opens, restores or brings the ODM forward.
         public static int? QuietMeals(AppConfig cfg)
