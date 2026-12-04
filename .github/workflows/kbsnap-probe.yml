@@ -1,0 +1,56 @@
+# Temporary (removed after the check): does KBSnap read the numbers on a real Windows machine?
+# Builds KBSnap from source (no Gmail details) and runs its --probe mode on ODM pictures from the daily emails.
+name: KBSnap reading check
+on:
+  push:
+    branches: [ccr-deb0b83f-fnjg6h]
+    paths: ['.kbsnap-probe/**', '.github/workflows/kbsnap-probe.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Text recognition languages on this machine
+        shell: pwsh
+        run: |
+          $caps = Get-WindowsCapability -Online | Where-Object Name -like 'Language.OCR*'
+          $caps | Format-Table Name, State
+          if (-not ($caps | Where-Object { $_.Name -like '*en-US*' -and $_.State -eq 'Installed' })) {
+            Write-Host 'Adding English text recognition'
+            Add-WindowsCapability -Online -Name 'Language.OCR~~~en-US~0.0.1.0' | Format-List
+          }
+        continue-on-error: true
+      - name: Build KBSnap
+        run: dotnet build .kbsnap-probe/KitchenSnap/KitchenSnap.csproj -c Release -o probe-out -nologo
+      - name: Read the pictures with KBSnap.exe on its own
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory clean | Out-Null
+          Copy-Item probe-out/KBSnap.exe clean/
+          $pics = Get-ChildItem .kbsnap-probe/fixtures/*.png | ForEach-Object FullName
+          $argList = @('--probe', "$PWD\results.txt") + $pics
+          Start-Process -FilePath "$PWD\clean\KBSnap.exe" -ArgumentList $argList -Wait -NoNewWindow
+          Get-Content results.txt
+          $log = Join-Path $env:LOCALAPPDATA 'KitchenSnap\log.txt'
+          if (Test-Path $log) { Write-Host '--- log ---'; Get-Content $log }
+      - name: Check the numbers
+        shell: pwsh
+        run: |
+          $want = [ordered]@{
+            'd01-lunch.png'        = 'meals=86/86 kitchen=20 foh=32'
+            'd01-dinner.png'       = 'meals=226/226 kitchen=14 foh=23'
+            'd03-lunch.png'        = 'meals=127/127 kitchen=13 foh=17'
+            'd03-dinner.png'       = 'meals=405/405 kitchen=26 foh=34'
+            'd04-dinner.png'       = 'meals=479/481 kitchen=21 foh=31'
+            'd04-lunch-folded.png' = 'heading=False'
+          }
+          $lines = Get-Content results.txt
+          $bad = 0
+          foreach ($k in $want.Keys) {
+            $line = $lines | Where-Object { $_ -like "$k*" }
+            if ($line -like "*$($want[$k])*") { Write-Host "OK   $k" } else { Write-Host "FAIL $k -> $line"; $bad = 1 }
+          }
+          exit $bad
