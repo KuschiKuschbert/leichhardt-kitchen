@@ -145,7 +145,8 @@ const withoutViewChoice = async p => {
   await p.context().close();
 
   // Use it: last week's team filled in to check, people no longer on the list and shifts taken off left out
-  const lw = { day: lastWeek, on: [{ id: 'bo', sh: 'dinner', sec: 'pans' }, { id: 'ann', sh: 'lunch', sec: 'grill' }, { id: 'gone', sh: 'lunch', sec: 'grill' }, { id: 'ann', sh: 'brunch', sec: 'grill' }], br: [{ id: 'bo', sh: 'dinner', at: 1140, len: 60 }], v: 3, at: 1, upd: 1, by: 'sam' };
+  const lw = { day: lastWeek, on: [{ id: 'bo', sh: 'dinner', sec: 'pans' }, { id: 'ann', sh: 'lunch', sec: 'grill' }, { id: 'gone', sh: 'lunch', sec: 'grill' }, { id: 'ann', sh: 'brunch', sec: 'grill' }], br: [{ id: 'bo', sh: 'dinner', at: 1140, len: 60 }], v: 3, at: 1, upd: 1, by: 'sam',
+    dishy: [{ sh: 'dinner', sec: 'pans' }, { sh: 'lunch', sec: 'larder' }] };
   p = await L.open(b, '#/team', { who: 'sam', extra: Object.assign(cfg(), { [fsKey(['team', lastWeek])]: lw }), wait: 1800 });
   await tools(p); await tap(p, '[data-p="tm-use"]'); await L.settle(p, 900);
   ok(/Filled in from last \w+day: 2 people/.test(await txt(p, '.tm-save') || ''), 'use it: last week\'s team filled in for 2 people (' + (await txt(p, '.tm-save')) + ')');
@@ -154,6 +155,7 @@ const withoutViewChoice = async p => {
   await L.waitFor(p, k => !!window.__fake.dump()[k], TEAM, 8000);
   s = (await store(p))[TEAM];
   ok(JSON.stringify(s.on) === JSON.stringify([{ id: 'ann', sh: 'lunch', sec: 'grill' }, { id: 'bo', sh: 'dinner', sec: 'pans' }]) && JSON.stringify(s.br) === JSON.stringify([{ id: 'bo', sh: 'dinner', at: 1140, len: 60 }]), 'use it: saved as checked (' + JSON.stringify(s.on) + ')');
+  ok(JSON.stringify(s.dishy) === JSON.stringify([{ sh: 'dinner', sec: 'pans' }]), 'use it: Dishy copied where its section is on again, Lunch\'s Larder left out (nobody on it) (' + JSON.stringify(s.dishy) + ')');
   ok(p.errors.length === 0, 'use it: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 
@@ -172,6 +174,35 @@ const withoutViewChoice = async p => {
   await L.settle(p, 600);
   ok((await p.$eval('[data-p="tm-save"]', e => e.disabled)) === true, 'dishy: after the Save nothing reads as changed');
   ok(p.errors.length === 0, 'dishy: no page errors ' + p.errors.join(' | '));
+  await p.context().close();
+
+  // Dishy step 2 (5 Dec 2026, the mix M): one plain line above the services line, a picker per service offering the
+  // sections someone is on for it; set, saved, said when its section empties; the cook's Home says it under Your section
+  const dy2 = { day: today, on: [{ id: 'ann', sh: 'lunch', sec: 'grill' }, { id: 'bo', sh: 'lunch', sec: 'larder' }, { id: 'ann', sh: 'dinner', sec: 'grill' }, { id: 'sam', sh: 'lunch', sec: '' }], br: [], v: 1, at: 1, upd: 1, by: 'sam' };
+  p = await L.open(b, '#/team', { who: 'sam', extra: Object.assign(cfg(), { [TEAM]: dy2 }), wait: 1800 });
+  const line = await p.evaluate(() => { const l = document.querySelector('.tm-plan > .tm-dishy'), h = document.querySelector('.tm-planhead');
+    const o = k => [...document.querySelectorAll('select[data-k="' + k + '"] option')].map(x => x.value + '=' + x.textContent);
+    return { at: !!l && !!h && !!(l.compareDocumentPosition(h) & Node.DOCUMENT_POSITION_FOLLOWING), hidden: l ? l.closest('[aria-hidden="true"]') !== null : true, inHead: !!document.querySelector('.tm-planhead .tm-dishy'), lunch: o('tm-dishy:lunch'), dinner: o('tm-dishy:dinner') }; });
+  ok(line.at && !line.hidden && !line.inHead, 'dishy line: above the services line, outside the sticky head, read by screen readers (' + JSON.stringify(line) + ')');
+  ok(JSON.stringify(line.lunch) === '["=Not set","grill=Grill","larder=Larder","-=No Dishy"]' && JSON.stringify(line.dinner) === '["=Not set","grill=Grill","-=No Dishy"]', 'dishy line: each service offers only the sections someone is on, never a chef role (' + JSON.stringify(line) + ')');
+  await pick(p, 'tm-dishy:lunch', 'larder'); await L.settle(p, 150);
+  ok(/Dishy at Lunch: Larder\. Not saved yet\./.test(await saveWords(p)) && (await p.$eval('[data-p="tm-save"]', e => e.disabled)) === false, 'dishy line: a pick says what it did and turns Save on (' + await saveWords(p) + ')');
+  await pick(p, 'tm-dishy:dinner', '-'); await L.settle(p, 150);
+  await tap(p, '[data-p="tm-save"]');
+  await L.waitFor(p, k => (window.__fake.dump()[k] || {}).v === 2, TEAM, 8000);
+  s = (await store(p))[TEAM];
+  ok(JSON.stringify(s.dishy) === JSON.stringify([{ sh: 'dinner', sec: '' }, { sh: 'lunch', sec: 'larder' }]), 'dishy line: saved with the day, No Dishy kept apart from Not set (' + JSON.stringify(s.dishy) + ')');
+  await L.settle(p, 600);
+  await takeOff(p, 'bo', 'lunch');
+  ok(/Nobody on Larder at Lunch\. Pick another section or Not set\./.test(await txt(p, '.tm-dishy-warn') || ''), 'dishy line: says so in words when nobody is on its section (' + (await txt(p, '.tm-dishy-warn')) + ')');
+  ok(/Not saved yet\. Nobody is on Larder at Lunch now, and it has Dishy\./.test(await saveWords(p)), 'dishy: the Take off words say its section has nobody on it now (' + await saveWords(p) + ')');
+  ok(p.errors.length === 0, 'dishy line: no page errors ' + p.errors.join(' | '));
+  await p.context().close();
+  p = await L.open(b, '#/', { who: 'ann', extra: Object.assign(cfg(), { [TEAM]: Object.assign({}, dy2, { dishy: [{ sh: 'dinner', sec: 'grill' }, { sh: 'lunch', sec: 'larder' }] }) }), wait: 1800 });
+  ok((await txt(p, '#hm-day .hm-dishy') || '') === 'and Dishy at Dinner', 'dishy home: Ann on Grill both services, Dishy at Dinner, reads it under Your section (' + (await txt(p, '#hm-day .hm-dishy')) + ')');
+  await p.context().close();
+  p = await L.open(b, '#/', { who: 'bo', extra: Object.assign(cfg(), { [TEAM]: Object.assign({}, dy2, { dishy: [{ sh: 'dinner', sec: 'grill' }, { sh: 'lunch', sec: 'larder' }] }) }), wait: 1800 });
+  ok((await txt(p, '#hm-day .hm-dishy') || '') === 'and Dishy', 'dishy home: Bo on Larder at Lunch only, with Dishy, reads "and Dishy" (' + (await txt(p, '#hm-day .hm-dishy')) + ')');
   await p.context().close();
 
   // no signal: the record cannot be read, so the page and the chip never say "not set yet"

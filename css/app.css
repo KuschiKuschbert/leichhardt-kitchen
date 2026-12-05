@@ -6904,6 +6904,15 @@ html:has(.tm-focus-page) {
 .tm-focus-page .tm-people.tm-plan { margin: 0; padding: 0; list-style: none; min-width: 0; }
 .tm-focus-page .tm-plan > .tm-grid-head { position: sticky; top: var(--tm-grid-top, 0px); z-index: 4; padding: .45rem 0 .35rem; background: var(--surface-paper); border-bottom: 2px solid var(--ink); }
 .tm-plan-svcs { display: flex; flex-wrap: wrap; gap: .15rem 1rem; min-width: 0; font-size: .875rem; color: var(--muted); }
+/* Dishy (head chef, 5 Dec 2026, docs/dishy-options/brief.md): one plain line above the services line, not sticky, a
+   picker per service; the words say when its section has nobody, never colour alone */
+.tm-focus-page .tm-plan > .tm-dishy { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; padding: .3rem 0; border-top: 1px solid var(--line); }
+.tm-dishy-k { font: 700 1rem/1.2 var(--display); }
+.tm-dishy-svc { display: inline-flex; align-items: center; gap: .3rem; min-width: 0; font-weight: 600; font-size: .9375rem; }
+.tm-dishy .tm-pick { display: inline-flex; flex: none; width: auto; max-width: 100%; margin: 0; }
+.tm-dishy .ux-picker-trigger { padding-inline: .6rem; }
+.tm-dishy-warn { flex-basis: 100%; margin: 0; font-size: .875rem; font-weight: 700; }
+.hm-day-row .hm-dishy { display: block; font-weight: 700; color: inherit; }
 .tm-planhead .tm-grid-sh b { display: inline; font: 700 1rem/1.2 var(--display); color: var(--ink); }
 .tm-planhead .tm-grid-sh small { display: inline; font-size: .875rem; }
 .tm-planhead .tm-grid-count b { display: inline; font: inherit; font-weight: 700; }

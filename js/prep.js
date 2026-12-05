@@ -15958,6 +15958,15 @@ if (list.length) sg('oreg', 's');
     var part = n.from != null ? homePersonDay(rec, id).filter(function (h) { return h[0] <= n.from && n.to <= h[1]; })[0] : null;
     return part ? tmPartsWords([part]) : n.from != null ? tmHHMM(n.from) + ' to ' + tmHHMM(n.to) : homeShiftHours(n.s);
   }
+  /* Dishy on Home (5 Dec 2026, docs/dishy-options/brief.md): "and Dishy" when every service I am on with a section has
+     my section on Dishy, else "and Dishy at Dinner", from today's saved plan only. No read: the plan is already here. */
+  function homeDishyWords(rec, id) {
+    var dl = rec && rec.dishy || [], mine = (rec ? rec.on : []).filter(function (o) { return o.id === id && o.sec && tmShift(o.sh); });
+    var hits = mine.filter(function (o) { return dl.some(function (x) { return x.sh === o.sh && x.sec === o.sec; }); });
+    if (!hits.length) return '';
+    if (hits.length === mine.length) return 'and Dishy';
+    return 'and Dishy at ' + tmNames(hits.map(function (o) { return tmShift(o.sh).name; }));
+  }
   function homeDayHTML() {
     var d = homePlanData(); if (!d) return '';
     var p = me(), ready = d.state === 'ready', m = T.mins(), mine = ready ? tmMy(p.id) : [], n = tmNow(mine, m);
@@ -15973,8 +15982,10 @@ if (list.length) sg('oreg', 's');
     // theirs before the screen locks (head chef, 26 Nov 2026, step 2 findings, D); a personal phone keeps "Your day"
     var changed = ready && tmChanged(p.id), head = '<div class="hm-bh"><h3 class="hm-bt" id="hm-day-h">' + (shared() && p.name ? esc(p.name) + '\'s day' : 'Your day') +
       (changed ? ' <span class="hm-day-changed">Changed</span>' : '') + '</h3><b class="hm-clock">' + esc(T.clock(now())) + '</b></div>';
+    var dishy = ready ? homeDishyWords(d.rec, p.id) : '';
     var section = '<li data-hm-priority="section"><a class="hm-a hm-day-row" href="#/prep"' + (sec ? ' data-hm-sec="' + esc(sec) + '"' : '') + '>' +
-      '<span class="hm-i" aria-hidden="true">' + homeIcon('todo') + '</span><span class="hm-w"><b class="hm-t">' + title + '</b><small class="hm-s">' + esc(sub) + '</small></span><b class="hm-day-value">' + esc(value) + '</b></a></li>';
+      '<span class="hm-i" aria-hidden="true">' + homeIcon('todo') + '</span><span class="hm-w"><b class="hm-t">' + title + '</b><small class="hm-s">' + esc(sub) + '</small>' +
+      (dishy ? '<small class="hm-s hm-dishy">' + esc(dishy) + '</small>' : '') + '</span><b class="hm-day-value">' + esc(value) + '</b></a></li>';
     var all = ready ? tmMyBreaks(p.id).filter(function (x) { return mine.some(function (y) { return y.s.id === x.sh; }); }) : [];
     var b = ready && n ? tmNextBreak(p.id, m) : null, row;
     if (b && all.indexOf(b) < 0) b = all.filter(function (x) { return x.at + x.len > m; })[0] || null;
@@ -19347,7 +19358,7 @@ if (list.length) sg('oreg', 's');
   function tmSel(k, label, opts, cur, quiet, off) {
     var visible = k.indexOf('tm-sec:') === 0 ? 'Section' : k.indexOf('tm-row-sh:') === 0 ? 'Service to edit' : k.indexOf('tm-blen:') === 0 ? 'Length' : label.split(' for ')[0];
     var chosen = opts.filter(function (o) { return String(o[0]) === String(cur); })[0], rowField = k.indexOf('tm-sec:') === 0 || k.indexOf('tm-row-sh:') === 0;
-    var parts = k.split(':'), id = parts[1], contextual = rowField || k.indexOf('tm-bat:') === 0 || k.indexOf('tm-blen:') === 0 || k.indexOf('tm-addsvc:') === 0;
+    var parts = k.split(':'), id = parts[1], contextual = rowField || k.indexOf('tm-bat:') === 0 || k.indexOf('tm-blen:') === 0 || k.indexOf('tm-addsvc:') === 0 || k.indexOf('tm-dishy:') === 0;
     // A grid cell's key names its own service (tm-sec:<id>:<sh>); other contextual fields follow the details service.
     var ctxSh = parts[0] === 'tm-sec' && parts[2] ? parts[2] : '';
     // The shared picker can rebind after a redraw. Its identity must include the captured date/service,
@@ -19675,6 +19686,29 @@ if (list.length) sg('oreg', 's');
     if (!rs.length) return '';
     return '<span class="tm-rostered"><span class="tm-rostered-k">Rostered hours<span class="visually-hidden">: </span></span>' + rs.map(function (o, i) { return '<b class="tm-hrs">' + (i ? '<span class="visually-hidden"> and </span>' : '') + tmHHMM(o[0]) + ' to ' + tmHHMM(o[1]) + '</b>'; }).join('') + '</span>';
   }
+  /* Dishy (head chef, 5 Dec 2026, docs/dishy-options/brief.md, the mix M): one plain line above the services line, never
+     inside the sticky head, with one picker for each service worked that day: Not set, the sections someone is on for
+     that service, No Dishy. A Dishy section nobody is on any more is kept and said in words, so every screen agrees.
+     Part of the dated draft and the one Save. Said once: no mark on the rows. Older days read it without pickers. */
+  function tmDishyNow(sh) { return tmf && tmf.dishy && Object.prototype.hasOwnProperty.call(tmf.dishy, sh) ? tmf.dishy[sh] : null; }
+  function tmDishyHTML() {
+    var shs = tmGridShifts(); if (!shs.length || !tmf) return '';
+    var edit = tmPlanEditable(), ps = tmDayPeople(), warn = [];
+    var parts = shs.map(function (s) {
+      var on = {}, cur = tmDishyNow(s.id), known = cur ? kitSecs().some(function (x) { return x.id === cur; }) : false;
+      ps.forEach(function (p) { if (tmOnShift(p.id, s.id) && tmf.on[p.id][s.id]) on[tmf.on[p.id][s.id]] = 1; });
+      if (cur && !known) warn.push('Dishy at ' + s.name + ': that section was taken off');
+      else if (cur && !on[cur]) warn.push('Nobody on ' + tmSecName(cur) + ' at ' + s.name);
+      var words = cur === null ? 'Not set' : cur === '' ? 'No Dishy' : known ? tmSecName(cur) : 'Section taken off';
+      if (!edit) return '<span class="tm-dishy-svc">' + esc(s.name) + ' <b>' + esc(words) + '</b></span>';
+      var opts = [['', 'Not set']].concat(kitSecs().filter(function (x) { return on[x.id] || x.id === cur; }).map(function (x) { return [x.id, x.name]; }));
+      if (cur && !known) opts.push([cur, 'Section taken off']);
+      opts.push(['-', 'No Dishy']);
+      return '<span class="tm-dishy-svc">' + esc(s.name) + ' ' + tmSel('tm-dishy:' + s.id, 'Dishy at ' + s.name, opts, cur === null ? '' : cur === '' ? '-' : cur, true) + '</span>';
+    });
+    return '<li class="tm-dishy" role="group" aria-label="Dishy"><span class="tm-dishy-k">Dishy</span>' + parts.join('') +
+      (warn.length ? '<p class="tm-dishy-warn" role="status">! ' + esc(warn.join('. ')) + '. Pick another section or Not set.</p>' : '') + '</li>';
+  }
   // the sticky head: each service worked, in time order, with its hours and who has no section yet; then the hour marks
   function tmPlanHeadHTML(r) {
     var ps = tmDayPeople();
@@ -19883,7 +19917,7 @@ if (list.length) sg('oreg', 's');
     // someone just taken off their last service keeps a line where their row was, with Undo
     var gone = u && u.day === tmPlanDay() && !tmf.on[u.id] ? u.id : '';
     if (gone) { var keep = {}; list.forEach(function (p) { keep[p.id] = 1; }); list = tmPeople().filter(function (p) { return p.id === gone || keep[p.id]; }); }
-    return tmPlanHeadHTML(r) + (list.length ? list.map(function (p) { return p.id === gone ? '<li class="tm-person-row tm-tlgone" data-id="' + esc(p.id) + '">' + tmUndoHTML(p.id) + '</li>' : tmPlanRowHTML(p, r, learn, sv); }).join('') : '<li class="hint">No people match. Change the search.</li>');
+    return tmDishyHTML() + tmPlanHeadHTML(r) + (list.length ? list.map(function (p) { return p.id === gone ? '<li class="tm-person-row tm-tlgone" data-id="' + esc(p.id) + '">' + tmUndoHTML(p.id) + '</li>' : tmPlanRowHTML(p, r, learn, sv); }).join('') : '<li class="hint">No people match. Change the search.</li>');
   }
   function tmAssignHTML(s) {
     var undo = tmUi.offUndo && tmUi.offUndo.day === tmPlanDay();
@@ -20096,7 +20130,8 @@ if (list.length) sg('oreg', 's');
       var offGo = offBrs.filter(function (b) { return !tmBrSh(id, b.at, b.len, sh); }), offStay = offBrs.filter(function (b) { return offGo.indexOf(b) < 0; });
       tmUi.offUndo = { id: id, sh: sh, name: s.name, day: tmPlanDay(), sec: tmf.on[id][sh], hrs: offHrs ? offHrs.slice() : null, brs: offGo.map(function (b) { return { id: b.id, sh: b.sh, at: b.at, len: b.len }; }) };
       tmRemoveShift(id, sh); tmClearMsg();
-      tmAssignMsg = tmOffWords(id, s.name, tmUi.offUndo.brs) + (offStay.length ? ' Their ' + tmNames(offStay.map(function (b) { return (tmIsSplit(b.len) ? 'split ' : 'break ') + tmHHMM(b.at); })) + ' stays.' : '') + ' Not saved yet.' + (tmf.on[id] ? '' : ' ' + mnName(id) + ' is not on this day now: Undo, or Add staff, puts them back.');
+      var offDishy = tmDishyNow(sh) && tmDishyNow(sh) === tmUi.offUndo.sec && !tmDayPeople().some(function (p) { return tmOnShift(p.id, sh) && tmf.on[p.id][sh] === tmUi.offUndo.sec; });
+      tmAssignMsg = tmOffWords(id, s.name, tmUi.offUndo.brs) + (offStay.length ? ' Their ' + tmNames(offStay.map(function (b) { return (tmIsSplit(b.len) ? 'split ' : 'break ') + tmHHMM(b.at); })) + ' stays.' : '') + ' Not saved yet.' + (offDishy ? ' Nobody is on ' + tmSecName(tmUi.offUndo.sec) + ' at ' + s.name + ' now, and it has Dishy.' : '') + (tmf.on[id] ? '' : ' ' + mnName(id) + ' is not on this day now: Undo, or Add staff, puts them back.');
       draw();
       requestAnimationFrame(function () { var b = S.root && S.root.querySelector('[data-p="tm-off-undo"]'); if (b) { b.focus({ preventScroll: true }); tmFocusEnsureVisible(b); } });
       return;
@@ -20155,6 +20190,17 @@ if (list.length) sg('oreg', 's');
     if (p[0] === 'tm-splen') { tmSp.len = TM_LENS.indexOf(+v) >= 0 ? +v : null; if (tmSp.mode == null) draw(); return; }
     if (p[0] === 'tm-spmode') { tmSp.mode = ['0', '1', '2'].indexOf(v) >= 0 ? v : null; draw(); return; }
     if (p[0] === 'tm-spgap') { tmSp.gap = v !== '' && (+v === 15 || TM_LENS.indexOf(+v) >= 0) ? +v : null; return; }
+    // Dishy (5 Dec 2026): tm-dishy:<shift>, '' Not set, '-' No Dishy, else a section someone is on for that service
+    if (p[0] === 'tm-dishy') {
+      var ds = tmShift(id), dwas = tmDishyNow(id);
+      if (!ds || !tmGridShifts().some(function (x) { return x.id === id; })) return;
+      if (v !== '' && v !== '-' && v !== dwas && !tmDayPeople().some(function (x) { return tmOnShift(x.id, id) && tmf.on[x.id][id] === v; })) return;
+      if (!tmf.dishy) tmf.dishy = Object.create(null);
+      if (v === '') delete tmf.dishy[id]; else tmf.dishy[id] = v === '-' ? '' : v;
+      tmClearMsg();
+      tmAssignMsg = 'Dishy at ' + ds.name + ': ' + (v === '' ? 'not set' : v === '-' ? 'No Dishy' : tmSecName(v) || 'that section') + '. Not saved yet.';
+      draw(); return;
+    }
     if (p[0] === 'tm-sec') {
       // tm-sec:<id>:<sh> only: a key without its service (the old row picker) is refused, as is one whose captured
       // service no longer matches, so a held picker can never write to another service after a redraw
@@ -20245,6 +20291,12 @@ if (list.length) sg('oreg', 's');
       destination.on = {}; on.forEach(function (o) { (destination.on[o.id] = destination.on[o.id] || {})[o.sh] = kitSecs().some(function (x) { return x.id === o.sec; }) ? o.sec : ''; });
       destination.br = rec.br.filter(function (b) { return destination.on[b.id] && destination.on[b.id][b.sh] !== undefined; }).map(function (b) { return { id: b.id, sh: b.sh, at: b.at, len: b.len }; });
       destination.hrs = {};   // last week's roster hours are not this week's: never copied
+      // Dishy (5 Dec 2026): copied for a service whose section someone is on again, or No Dishy; nothing else guessed
+      destination.dishy = Object.create(null);
+      (rec.dishy || []).forEach(function (o) {
+        if (!shs[o.sh]) return;
+        if (o.sec === '' || Object.keys(destination.on).some(function (id) { return destination.on[id][o.sh] === o.sec; })) destination.dishy[o.sh] = o.sec;
+      });
       var n = Object.keys(destination.on).length;
       tmLastJob = null;
       tmMsg = 'Filled in from last ' + wd + ': ' + n + (n === 1 ? ' person' : ' people') + '. Check each shift, then Save ' + tmPlanDate(destination.day) + '.'; draw();
