@@ -201,6 +201,10 @@ Head chef, after the service council ([brief](cleaning-day-view-options/brief.md
 - **Rows.** In this layout a row's small line leaves out To do, an owner that is its own section, and a place that repeats the job name. A cook with no section and the chef view keep their words; Night close's rows use these words since 1 December 2026 ([Night close](night-close.md)). A save that did not go through (refused, or no signal: cleaning saves are transactions) says "Refused, try again" on its row and its line (`refusedHere()`), never a check the phone made itself.
 - **Reads.** None added. `tests/cleaning-sections.test.js`, `tests/night-close-sections.test.js` (the same lists as Night close).
 
+## Dishy (5 December 2026)
+
+The head chef's choice ([brief](dishy-options/brief.md#build), step 3): on today's page, every shared job whose responsibility says Night KP goes to the section on Dishy for the day's last service, from today's saved team (`C.dishy()`, no read). The Dishy cook whose section leads has **Dishy at Dinner** after their section clean; others see **Dishy: Grill** before Shared kitchen. Fixed when the list is read. Only the page's grouping changes: the jobs stay shared in their records, the nightly count, Records and Night close. Nothing set for the last service: they stay in Shared kitchen.
+
 ## Completion and accountability
 
 Legacy jobs retain their existing one-tap tick and recorder-only two-minute Undo. Enhanced jobs use inline details for instructions and saved checks. Their states are pending, blocked, awaiting Pass verification and complete.
