@@ -10,6 +10,12 @@ The 1.6 check on the kitchen PC read text for the first time but no numbers: bef
 
 Files: `scripts/kbsnap-file.mjs` (lists 1.7), `docs/kbsnap.md`, `docs/session-map.md`. Tests: the secret halves unpacked by hand; the app's own checks (66 schedule, 52 reading, 12 fold) run outside the repo with its source.
 
+## Night close, step by step, 4 December 2026
+
+Changed in a fifth guide that comes with the book, Night close, step by step (Opening and closing): seven steps from the close opening to Finish section close, each with a picture of the section screen on a phone. The pictures are the book's own screens with made-up data (the real Grill pack down jobs, a made-up cook), taken by `docs/guide-sheets/night-close-shots.cjs`; run it again when the close's screens change. No reads, on no recipe card, nothing new on the close itself.
+
+Files: `js/prep.js` (`G_CLOSE`, `NC_DIM`; `gPagesFor()` serves a bundled guide's `urls`, so the smoke sheets use the same path), `guides/night-close-1.png` to `-6.png` (new, 780 x 1688, about 100 kB each, loaded only when the guide opens, not in the saved shell), `docs/guide-sheets/night-close-shots.cjs` (new), `docs/prep-book.md` (Guides), `docs/night-close.md`, `README.md`. Tests: `tests/night-close-guide.test.js` (new), `tests/guides.test.js` and `tests/admin-bundled-guides.test.js` (one more bundled guide).
+
 ## KBSnap 1.6 reads the numbers, tested on Windows, 4 December 2026
 
 KBSnap 1.6 joins 1.5 with a reading built against Windows' own text recognition, numbers placed by column, several reads with a vote and a single-number close-up for anything missed ([note](kbsnap.md)). Checked on a Windows machine in GitHub Actions on six pictures from the 1, 3 and 4 Dec emails: all right (1.3's way missed two).

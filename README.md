@@ -19,7 +19,7 @@ Each line names a part of the book and the note that holds its detail. The text 
 - **Today's team** (`#/team`): shifts, sections and breaks, filled from the roster file. [Today's team](docs/todays-team-options/brief.md), [the roster file](docs/roster-import-options/brief.md).
 - **Functions** (`#/fn`, `#/functions`): bookings, the service view, the front of house screen, platters on Orders and printing. [Cancelling](docs/function-cancellation.md), [printing](docs/function-printing.md), [the front of house screen](docs/foh-layout-options/brief.md).
 - **Supplier order** (`#/suppliers`, chefs only): the supplier draft, what staff asked for on each item's row, cut-offs, order history and sales suggestions. [Supplier workspace](docs/supplier-workspace.md), [sales](docs/supplier-sales.md).
-- **Guides** (`#/guides`): the team's how-to guides and tutorial videos. [Tutorial videos](docs/tutorial-videos.md).
+- **Guides** (`#/guides`): the team's how-to guides and tutorial videos, with Night close, step by step under Opening and closing. [Tutorial videos](docs/tutorial-videos.md).
 - **Cooling** (`#/cooling`): the Operandio cooling clock and its pings. [Cooling](docs/operandio-cooling.md), [pings](docs/ping-recipients.md).
 - **Pings on a locked screen** (1 Dec 2026): a shared screen the head chef turns on in Settings shows the pings for everyone beside the sign-in while nobody is signed in, and a ping nobody read shows as one line for the next person in. [Locked pings](docs/locked-pings.md).
 - **Minutes, mail, the drinks run and the chef to-do** (`#/minutes`, `#/mail`, `#/drinks`, `#/todo`). [Drinks run](docs/drinks-notebook.md), [chef to-do](docs/chef-todo-options/brief.md), [code contracts](docs/code-contracts.md).

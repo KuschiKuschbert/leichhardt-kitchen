@@ -11,13 +11,13 @@ const { R, ok } = L.results();
       const label = (who ? 'head chef and Google' : 'Google admin') + ' at ' + width;
       const p = await L.open(b, '#/admin', { admin: true, who, width, extra: { [cfgKey]: cfg }, wait: 1000 });
       await L.adminTab(p, 'guides');
-      ok(await p.locator('.g-row').count() === 4, label + ': all four bundled guides appear with no uploads');
+      ok(await p.locator('.g-row').count() === 5, label + ': all five bundled guides appear with no uploads');
       ok(await p.locator('.g-row [data-p="g-edit"], .g-row [data-p="g-del"]').count() === 0, label + ': no broken editing or removal controls');
-      ok(await p.locator('.g-row').filter({ hasText: 'Included with the book' }).count() === 4, label + ': included guides are explained');
-      for (const id of ['lk-2-hour-4-hour', 'lk-smoke-service', 'lk-steamed-veg', 'lk-heat-mash']) {
+      ok(await p.locator('.g-row').filter({ hasText: 'Included with the book' }).count() === 5, label + ': included guides are explained');
+      for (const id of ['lk-2-hour-4-hour', 'lk-smoke-service', 'lk-steamed-veg', 'lk-heat-mash', 'lk-night-close']) {
         await p.click('.g-open[href="#/guides/' + id + '"]');
         await L.waitFor(p, () => !!document.querySelector('.g-doc'));
-        ok(await p.locator('.g-doc a[download]').count() === (id === 'lk-heat-mash' ? 0 : 1), label + ': ' + id + (id === 'lk-heat-mash' ? ' opens with no PDF (the page is the sheet)' : ' opens with its PDF'));
+        ok(await p.locator('.g-doc a[download]').count() === (/heat-mash|night-close/.test(id) ? 0 : 1), label + ': ' + id + (/heat-mash|night-close/.test(id) ? ' opens with no PDF (the page is the sheet)' : ' opens with its PDF'));
         ok(await p.locator('[data-p="g-change"]').count() === 0, label + ': ' + id + ' stays read only');
         await p.goto(L.BASE + '#/admin'); await L.adminTab(p, 'guides');
       }
