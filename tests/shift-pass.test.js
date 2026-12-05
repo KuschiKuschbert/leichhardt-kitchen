@@ -93,6 +93,21 @@ async function lock(p) {
   await typePin(p, '1111');
   ok(await whoNow(p) === 'sam', 'chef: Sam is in with his PIN');
 
+  // a sous chef's line waits to send and his name is not on the card (5 Dec 2026, seen on a kitchen screen).
+  // The card refused every name and hid his PIN boxes, so nobody could get in. Now his own PIN card shows
+  if (await p.evaluate(() => location.hash) !== '#/prep') { await p.evaluate(() => { location.hash = '#/prep'; }); await L.settle(p, 500); }
+  await p.evaluate(() => { __fake.mode = 'hold'; });
+  await p.fill('#p-text', 'Satay held'); await p.keyboard.press('Enter'); await L.settle(p, 400);
+  await L.waitFor(p, () => LK_PREP.unsent(), null, 4000);
+  await p.evaluate(() => { const v = JSON.parse(localStorage.getItem('lk.prep.shift')); v.l = v.l.filter(x => x.id !== 'sam'); localStorage.setItem('lk.prep.shift', JSON.stringify(v)); });
+  await lock(p);
+  ok(!await privateOn(p) && !(await card(p)) && /Sam/.test(await p.textContent('.p-card h2')), 'unsent, name off the card: Sam\'s own PIN card shows, not names that all refuse');
+  await p.evaluate(() => { __fake.mode = 'ok'; __fake.release(); }); await L.settle(p, 400);
+  if (!(await p.$('#pf1')) && await p.$('[data-p="who"][data-id="sam"]')) { await p.click('[data-p="who"][data-id="sam"]'); await L.settle(p, 400); }
+  await typePin(p, '1111');
+  await L.waitFor(p, () => !LK_PREP.unsent(), null, 6000);
+  ok(await whoNow(p) === 'sam' && await p.evaluate(() => Object.entries(__fake.dump()).some(([k, v]) => /\/items\//.test(k) && v && /satay held/i.test(v.text || '') && v.by === 'sam')), 'unsent, name off the card: Sam types his PIN, and the line is saved as Sam');
+
   // phone, tablet and section screen: the names are large enough, 16 px apart, nothing scrolls sideways
   await lock(p);
   ok(!!(await card(p)), 'lock again: the names show');
