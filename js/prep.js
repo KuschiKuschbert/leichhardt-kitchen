@@ -15973,12 +15973,13 @@ if (list.length) sg('oreg', 's');
   }
   /* Dishy on Home (5 Dec 2026, docs/dishy-options/brief.md): "and Dishy" when every service I am on with a section has
      my section on Dishy, else "and Dishy at Dinner", from today's saved plan only. No read: the plan is already here. */
-  function homeDishyWords(rec, id) {
+  /* Dishy on Home (head chef, 5 Dec 2026): in line with the section when the shift the card shows has it ("Grill + Dishy",
+     now), else the small line names the services that have it ("Dishy at Dinner"; "Dishy at Dinner too" beside a now). */
+  function homeDishyWords(rec, id, sh) {
     var dl = rec && rec.dishy || [], mine = (rec ? rec.on : []).filter(function (o) { return o.id === id && o.sec && tmShift(o.sh); });
     var hits = mine.filter(function (o) { return dl.some(function (x) { return x.sh === o.sh && x.sec === o.sec; }); });
-    if (!hits.length) return '';
-    if (hits.length === mine.length) return 'and Dishy';
-    return 'and Dishy at ' + tmNames(hits.map(function (o) { return tmShift(o.sh).name; }));
+    var now = hits.some(function (o) { return o.sh === sh; }), rest = hits.filter(function (o) { return o.sh !== sh; });
+    return { now: now, line: rest.length ? 'Dishy at ' + tmNames(rest.map(function (o) { return tmShift(o.sh).name; })) + (now ? ' too' : '') : '' };
   }
   function homeDayHTML() {
     var d = homePlanData(); if (!d) return '';
@@ -15995,10 +15996,10 @@ if (list.length) sg('oreg', 's');
     // theirs before the screen locks (head chef, 26 Nov 2026, step 2 findings, D); a personal phone keeps "Your day"
     var changed = ready && tmChanged(p.id), head = '<div class="hm-bh"><h3 class="hm-bt" id="hm-day-h">' + (shared() && p.name ? esc(p.name) + '\'s day' : 'Your day') +
       (changed ? ' <span class="hm-day-changed">Changed</span>' : '') + '</h3><b class="hm-clock">' + esc(T.clock(now())) + '</b></div>';
-    var dishy = ready ? homeDishyWords(d.rec, p.id) : '';
+    var dishy = ready ? homeDishyWords(d.rec, p.id, n && sec ? n.s.id : '') : { now: false, line: '' };
     var section = '<li data-hm-priority="section"><a class="hm-a hm-day-row" href="#/prep"' + (sec ? ' data-hm-sec="' + esc(sec) + '"' : '') + '>' +
       '<span class="hm-i" aria-hidden="true">' + homeIcon('todo') + '</span><span class="hm-w"><b class="hm-t">' + title + '</b><small class="hm-s">' + esc(sub) + '</small>' +
-      (dishy ? '<small class="hm-s hm-dishy">' + esc(dishy) + '</small>' : '') + '</span><b class="hm-day-value">' + esc(value) + '</b></a></li>';
+      (dishy.line ? '<small class="hm-s hm-dishy">' + esc(dishy.line) + '</small>' : '') + '</span><b class="hm-day-value">' + esc(value) + (dishy.now ? ' <span class="hm-day-dishy">+ Dishy</span>' : '') + '</b></a></li>';
     var all = ready ? tmMyBreaks(p.id).filter(function (x) { return mine.some(function (y) { return y.s.id === x.sh; }); }) : [];
     var b = ready && n ? tmNextBreak(p.id, m) : null, row;
     if (b && all.indexOf(b) < 0) b = all.filter(function (x) { return x.at + x.len > m; })[0] || null;
