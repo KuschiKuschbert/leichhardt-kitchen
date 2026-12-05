@@ -1,5 +1,9 @@
 # Dishy on Today's team: council brief
 
+## Chosen, 5 December 2026
+
+The head chef chose **M, the mix**: Dishy pickers per service on one plain line above the services line (not sticky, said once, no row tags), A's bold Home sub-line "and Dishy at Dinner", Same as last <weekday> copying Dishy. Released in two steps (recommended): step 1, every save carries Dishy and the rule allows it; step 2, a day or more later, after the 04:00 refreshes, the picker and the Home line. No rules guard against an old save dropping it.
+
 5 December 2026. Source commit `453261e` (round 1), `3cc31aa` (round 2). The head chef asked for a second job beside the normal section: one section per service (Lunch, Dinner) also does the dishes, and Today's team and the cook's own Home say so. Proposal and evidence packet: [proposal.md](proposal.md). Nothing is built. This is role-based analysis, not research with staff.
 
 ## The head chef's answers (5 Dec 2026)
@@ -132,3 +136,17 @@ Review status: **lead synthesis of the narrow mix all seven reviewers proposed**
 ### Chef first
 
 Fix where you see it: yes, the same page and role as sections. Plain words: "Dishy" is the kitchen's word (head chef); "Nobody on Fryer at Dinner" written in full; no "+" on a mark. Nothing to upload; the roster import must keep Dishy.
+
+## Build
+
+### Step 1, 5 December 2026: every save keeps Dishy (nothing on screen yet)
+
+- `team/<day>` may carry `dishy: [{ sh, sec }]`, one entry per service, sorted by service id; `sec` is a section id or '' for No Dishy; a service with no entry is not set. Sent only when not empty, as `ok`.
+- `js/prep.js`: `tmDishyClean()` checks it entry by entry (a second entry for a service, a bad id or more than 12 are left out; a section id is kept even when nobody is on it now). `teamClean()` keeps it, `tmFrom()` puts it in the draft (`f.dishy[shift] = section`), `tmOut()` sends it sorted, so `tmSig()` reads a saved day as unchanged. `teamSave()` and the roster's Save the filled days send it. Clearing the day clears it.
+- `firestore.rules`: `teamOk()` allows `dishy`, a list of at most 12. Looser: publish the rules before step 2's picker can send it. Step 1 itself never sends it (nobody can set it yet), so its merge and the rules can go in either order.
+- Tests: `tests/todays-team.test.js` (a day saved with Dishy, stored out of order with a duplicate and a broken entry, opens with Save off; a Save of sections keeps it clean and in order; Save is off after; this check fails on the code before step 1, Dishy undefined), `tests/rules/rules.test.mjs` (set, next version, a save without it, staff refused, 13 refused, a map refused), `tests/rules/client-shapes.test.mjs` (the save shape for every role).
+
+### Step 2, to come (at least a day after step 1 is live)
+
+The Dishy line above the services line, the "Nobody on ..." words in the line and the Save sentence, the Home sub-line, Same as last <weekday> copying it, the README and `docs/prep-book.md`.
+

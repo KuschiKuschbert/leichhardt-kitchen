@@ -348,6 +348,14 @@ await ok(W([['team/2026-11-10', team({ day: '2026-11-10', v: 3, upd: 3 })]], { i
 await ok(W([['team/2026-11-11', team({ day: '2026-11-11', ok: okd(1) })]], { id: 'ann' }), false, 'team: staff cannot accept a short time');
 await ok(W([['team/2026-11-11', team({ day: '2026-11-11', ok: okd(25) })]], { id: 'sam' }), false, 'team: at most 24 acceptances');
 await ok(W([['team/2026-11-11', team({ day: '2026-11-11', ok: 'all' })]], { id: 'sam' }), false, 'team: acceptances are a list');
+// Dishy (5 Dec 2026, docs/dishy-options/brief.md): an optional list, the section per service that also does the dishes
+const dsh = (n) => Array.from({ length: n }, (_, i) => ({ sh: 'sh' + i, sec: 'grill' }));
+await ok(W([['team/2026-11-12', team({ day: '2026-11-12', dishy: [{ sh: 'dinner', sec: 'grill' }, { sh: 'lunch', sec: '' }] })]], { id: 'sam' }), true, 'team: a sous chef saves the plan with Dishy');
+await ok(W([['team/2026-11-12', team({ day: '2026-11-12', v: 2, upd: 2, dishy: dsh(12) })]], { id: 'hd' }), true, 'team: the head chef saves the next version with Dishy on 12 services');
+await ok(W([['team/2026-11-12', team({ day: '2026-11-12', v: 3, upd: 3 })]], { id: 'sam' }), true, 'team: a save without Dishy still passes (an older copy, or none set)');
+await ok(W([['team/2026-11-13', team({ day: '2026-11-13', dishy: [{ sh: 'dinner', sec: 'grill' }] })]], { id: 'ann' }), false, 'team: staff cannot set Dishy');
+await ok(W([['team/2026-11-13', team({ day: '2026-11-13', dishy: dsh(13) })]], { id: 'sam' }), false, 'team: at most 12 Dishy entries');
+await ok(W([['team/2026-11-13', team({ day: '2026-11-13', dishy: { dinner: 'grill' } })]], { id: 'sam' }), false, 'team: Dishy is a list');
 await ok(getDoc(doc(anon, K + 'team/2026-11-07')), false, 'team: a PIN holder cannot read it while signed out');
 await ok(deleteDoc(doc(anon, K + 'team/2026-11-07')), false, 'team: staff cannot delete one');
 await ok(setDoc(doc(owner, K + 'team/2026-11-09'), team({ day: '2026-11-09', by: '' })), true, 'team: the head chef\'s Google device sets one');

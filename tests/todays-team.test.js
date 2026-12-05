@@ -157,6 +157,23 @@ const withoutViewChoice = async p => {
   ok(p.errors.length === 0, 'use it: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 
+  // Dishy (5 Dec 2026, docs/dishy-options/brief.md): a day saved with Dishy keeps it through a Save of sections. Stored
+  // out of order, with a second Lunch entry and a broken one: the page opens unchanged (Save off), and the Save sends
+  // the clean list in service order. Before step 1 of Dishy, this Save dropped it.
+  const dy = { day: today, on: [{ id: 'ann', sh: 'lunch', sec: 'grill' }, { id: 'bo', sh: 'lunch', sec: 'larder' }], br: [], v: 2, at: 1, upd: 1, by: 'sam',
+    dishy: [{ sh: 'lunch', sec: 'larder' }, { sh: 'dinner', sec: 'grill' }, { sh: 'lunch', sec: 'pans' }, { sh: 5, sec: 'x' }] };
+  p = await L.open(b, '#/team', { who: 'sam', extra: Object.assign(cfg(), { [TEAM]: dy }), wait: 1800 });
+  ok((await p.$eval('[data-p="tm-save"]', e => e.disabled)) === true, 'dishy: a saved day with Dishy opens unchanged, Save off');
+  await pick(p, 'tm-sec:bo:lunch', 'pans'); await L.settle(p, 150);
+  await tap(p, '[data-p="tm-save"]');
+  await L.waitFor(p, k => (window.__fake.dump()[k] || {}).v === 3, TEAM, 8000);
+  s = (await store(p))[TEAM];
+  ok(JSON.stringify(s.dishy) === JSON.stringify([{ sh: 'dinner', sec: 'grill' }, { sh: 'lunch', sec: 'larder' }]) && s.on.some(o => o.id === 'bo' && o.sec === 'pans'), 'dishy: a Save of sections keeps the day\'s Dishy, clean and in order (' + JSON.stringify(s.dishy) + ')');
+  await L.settle(p, 600);
+  ok((await p.$eval('[data-p="tm-save"]', e => e.disabled)) === true, 'dishy: after the Save nothing reads as changed');
+  ok(p.errors.length === 0, 'dishy: no page errors ' + p.errors.join(' | '));
+  await p.context().close();
+
   // no signal: the record cannot be read, so the page and the chip never say "not set yet"
   p = await L.open(b, '#/team', { who: 'sam', extra: cfg(), failReads: '/team(?:/|$)', wait: 1800 });
   ok((await txt(p, '.tm-page') || '').includes('Could not load the team for ' + dayTitle) && !/Not set yet/.test(await txt(p, '.tm-page') || ''), 'no signal: the page says which date could not load, not "not set yet"');

@@ -18971,7 +18971,21 @@ if (list.length) sg('oreg', 's');
       .map(function (b) { return { id: b.id, sh: b.sh, at: tmMin(b.at), len: b.len }; });
     // the short busy times a chef accepted for the day (16 Nov 2026), checked entry by entry; anything else is left out
     var ok = (Array.isArray(x.ok) ? x.ok : []).map(tmOkClean).filter(function (o) { return o && o.at; }).slice(0, TM_OK_MAX);
-    return { day: day, on: on, br: br, ok: ok, uncheckedBr: uncheckedBr, v: typeof x.v === 'number' && x.v >= 1 ? Math.floor(x.v) : 1, at: typeof x.at === 'number' ? x.at : 0, upd: typeof x.upd === 'number' ? x.upd : 0, by: tmStr(x.by, 80) || '' };
+    var dishy = tmDishyClean(x.dishy);
+    return { day: day, on: on, br: br, ok: ok, dishy: dishy, uncheckedBr: uncheckedBr, v: typeof x.v === 'number' && x.v >= 1 ? Math.floor(x.v) : 1, at: typeof x.at === 'number' ? x.at : 0, upd: typeof x.upd === 'number' ? x.upd : 0, by: tmStr(x.by, 80) || '' };
+  }
+  /* Dishy (head chef, 5 Dec 2026, docs/dishy-options/brief.md): the section on each service that also does the dishes,
+     [{ sh, sec }], one per service, sorted by service id so the same plan always reads the same. sec is a section id, or
+     '' for No Dishy chosen; a service with no entry is not set. The section id is kept even when nobody is on it now, so
+     every screen agrees and can say so. Anything else is left out. */
+  var TM_DISHY_MAX = 12;
+  function tmDishyClean(list) {
+    var seen = {};
+    return (Array.isArray(list) ? list : []).filter(function (o) {
+      if (!o || !tmStr(o.sh, 40) || tmStr(o.sec == null ? '' : o.sec, 40) === null || seen[o.sh]) return false;
+      seen[o.sh] = 1; return true;
+    }).map(function (o) { return { sh: o.sh, sec: o.sec || '' }; })
+      .sort(function (a, b) { return a.sh < b.sh ? -1 : a.sh > b.sh ? 1 : 0; }).slice(0, TM_DISHY_MAX);
   }
   /* who sets it: a chef signed in with their own PIN (sousIds or headId), or the head chef's Google device with nobody
      signed in, as for Chef to-do (the rules check the same lists) */
@@ -19036,7 +19050,9 @@ if (list.length) sg('oreg', 's');
     // each break has one picker (tm-bat:<id>:<at>:<n>); the snapshot is made the same way, so it reads as unchanged
     (rec ? rec.br : []).forEach(function (b) { if (!br.some(function (x) { return x.id === b.id && x.at === b.at && x.len === b.len; })) br.push({ id: b.id, sh: b.sh, at: b.at, len: b.len }); });
     var ok = (rec && rec.ok ? rec.ok : []).map(function (o) { return { sh: o.sh, from: o.from, to: o.to, n: o.n, low: o.low, by: o.by, at: o.at }; });
-    return { day: day, base: rec ? rec.v : 0, at: rec ? rec.at : 0, on: on, br: br, hrs: hrs, ok: ok };
+    var dishy = {};   // Dishy per service (5 Dec 2026): dishy[shift] = section id, '' for No Dishy
+    (rec && rec.dishy ? rec.dishy : []).forEach(function (o) { dishy[o.sh] = o.sec; });
+    return { day: day, base: rec ? rec.v : 0, at: rec ? rec.at : 0, on: on, br: br, hrs: hrs, ok: ok, dishy: dishy };
   }
   // the plan as saved: sorted, so the same plan always reads the same; a break of someone not on that shift goes
   function tmOut(f) {
@@ -19054,7 +19070,8 @@ if (list.length) sg('oreg', 's');
       .sort(function (a, b) { return a.at - b.at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0); });
     var ok = (f.ok || []).map(function (o) { return { sh: o.sh, from: o.from, to: o.to, n: o.n, low: o.low, by: o.by, at: o.at || 0 }; })
       .sort(function (a, b) { return (a.sh < b.sh ? -1 : a.sh > b.sh ? 1 : 0) || a.from - b.from || a.to - b.to; });
-    return { on: on, br: br, ok: ok };
+    var dishy = tmDishyClean(Object.keys(f.dishy || {}).map(function (sh) { return { sh: sh, sec: f.dishy[sh] }; }));
+    return { on: on, br: br, ok: ok, dishy: dishy };
   }
   // the acceptances as a Save sends them: one not shared yet takes the time of this Save
   function tmOkStamp(list, t) { return (list || []).map(function (o) { return o.at ? o : Object.assign({}, o, { at: t }); }); }
@@ -20098,6 +20115,7 @@ if (list.length) sg('oreg', 's');
       // through tmRemoveShift(), so roster hours and breaks go with each service
       Object.keys(tmf.on).forEach(function (pid) { Object.keys(tmf.on[pid] || {}).forEach(function (x) { tmRemoveShift(pid, x); }); });
       tmf.ok = [];   // nobody on, nothing short: the day's acceptances go too
+      tmf.dishy = {};   // and nobody to do the dishes
       tmUi.occShow = null; tmUi.offUndo = null; tmClearMsg();
       tmAssignMsg = 'Everyone taken off ' + tmPlanDate(cday) + ': ' + gone + (gone === 1 ? ' person' : ' people') + '. Not saved yet. Refresh brings the saved plan back.'; draw(); return;
     }
@@ -20420,6 +20438,7 @@ if (list.length) sg('oreg', 's');
       var f = tmPlanEntry(d).f; f.ok = tmOkKeep(f);
       var out = tmOut(f), okOut = tmOkStamp(out.ok, t), rd = { day: d, on: out.on, br: out.br, v: f.base + 1, at: f.base ? f.at : t, upd: t };
       if (okOut.length) rd.ok = okOut;   // sent only when not empty, as teamSave()
+      if (out.dishy.length) rd.dishy = out.dishy;   // Dishy kept, as teamSave()
       ops.push(['set', docRef('team', d), rd]);
     });
     var current = list.indexOf(today) >= 0;
@@ -20513,6 +20532,8 @@ if (list.length) sg('oreg', 's');
     var d = { day: keep.day, on: out.on, br: out.br, v: v, at: keep.base ? keep.at : t, upd: t };
     var okOut = tmOkStamp(out.ok, t), okWas = (entry.rec && entry.rec.ok) || [], okKey = function (o) { return o.sh + '|' + o.from + '|' + o.to + '|' + o.low; };
     if (okOut.length) d.ok = okOut;   // the accepted short times, only when there are some (16 Nov 2026)
+    // Dishy (5 Dec 2026), only when set: every save keeps it, so a Save of sections never drops the day's Dishy
+    if (out.dishy.length) d.dishy = out.dishy;
     var okNew = okOut.filter(function (o) { return o.at === t; }), okGone = okWas.filter(function (o) { return !okOut.some(function (x) { return okKey(x) === okKey(o); }); });
     // gone because the plan has enough there now (or the time is over), not because a chef tapped Undo
     var okFixed = okGone.filter(function (o) { return okBefore.some(function (x) { return okKey(x) === okKey(o); }); });
