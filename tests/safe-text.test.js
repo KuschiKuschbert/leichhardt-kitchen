@@ -179,6 +179,15 @@ async function check(b, hash, o, name, see, then) {
     await p.click('.wtop-who'); await L.settle(p, 300);
   });
   await check(b, '#/team', { who: 'sam', extra: tx }, 'chef\'s Today\'s team', 'Shift');
+  // Dishy (5 Dec 2026): the chef's Dishy line and the cook's "and Dishy at <shift>" on Home, with a shift named with markup
+  const tx3 = Object.assign({}, tx, { [fsKey(['team', today])]: Object.assign({}, tx[fsKey(['team', today])], { dishy: [{ sh: 'dinner', sec: 'grill' }] }) });
+  await check(b, '#/team', { who: 'sam', extra: tx3 }, 'chef\'s Dishy line', 'Late', async p => {
+    await L.settle(p, 600);
+    ok(/Late Zz<i id="pwn">/.test(await p.textContent('.tm-dishy') || ''), 'Dishy line: the shift name shows as typed');
+  });
+  await check(b, '#/', { who: 'ann', extra: tx3 }, 'Home Dishy words', 'Dishy at Late', async p => {
+    await L.waitFor(p, () => !!document.querySelector('#hm-day .hm-dishy'), null, 8000).catch(() => {});
+  });
   // Accept for today (16 Nov 2026): the accepting chef's name in the band's quiet line ("By Ann ... at 13:00"), at 12:30
   // while Lunch's busy time is short and accepted (2 on, 3 needed; 1 with Bo's break)
   const okCfg = tx[fsKey(['config', 'main'])], okTeam = tx[fsKey(['team', today])];
