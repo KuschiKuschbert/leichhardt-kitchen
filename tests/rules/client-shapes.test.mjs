@@ -760,6 +760,10 @@ row('js/prep.js teamSave(): a day with roster hours on each entry (from, to in m
 row('js/prep.js teamSave(): a day with an accepted short busy time (ok)', { ok: CHEFS, asks: CHEFS,
   run: (db, w, r) => { const day = '2027-04-' + String(10 + ALL.indexOf(r));   // a fresh day per role: version 1
     return W(r, [['set', 'team/' + day, { day, on: [{ id: 'ann', sh: 'dinner', sec: 'grill' }], br: [{ id: 'ann', sh: 'dinner', at: 1110, len: 30 }], ok: [{ sh: 'dinner', from: 1110, to: 1140, n: 6, low: 1, by: w || 'owner', at: NOW }], v: 1, at: NOW, upd: NOW }]]); } });
+// Dishy (5 Dec 2026): the section per service that also does the dishes rides on the same versioned save
+row('js/prep.js teamSave() and tmRsSaveAll(): a day with Dishy set', { ok: CHEFS, asks: CHEFS,
+  run: (db, w, r) => { const day = '2027-05-' + String(10 + ALL.indexOf(r));   // a fresh day per role: version 1
+    return W(r, [['set', 'team/' + day, { day, on: [{ id: 'ann', sh: 'dinner', sec: 'grill' }], br: [], dishy: [{ sh: 'dinner', sec: 'grill' }, { sh: 'lunch', sec: '' }], v: 1, at: NOW, upd: NOW }]]); } });
 row('js/prep.js teamSave(): change it (the next version) and stamp pastEdit.t in one batch', { ok: CHEFS, asks: CHEFS,
   prep: r => put({ ['team/2027-02-' + String(10 + ALL.indexOf(r))]: { day: '2027-02-' + String(10 + ALL.indexOf(r)), on: [], br: [], v: 1, at: NOW, upd: NOW, by: 'sam' } }),
   run: (db, w, r) => { const day = '2027-02-' + String(10 + ALL.indexOf(r));

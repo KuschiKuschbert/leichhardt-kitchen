@@ -4,6 +4,12 @@ Dated entries come first. At the start of a month, move the month before last in
 
 
 
+## Dishy on Today's team: the council's designs, 5 December 2026
+
+The head chef asked for one section per service to also do the dishes ("Dishy"), shown on Today's team and the cook's Home. Round 1: Build smaller (5 of 5), Cleaning and the Dashboard left for later. Round 2: three designs drawn into the real page and scored by seven reviewers (B first for all seven); recommended mix M, B's pickers on a plain line above the services head plus A's Home sub-line. The head chef chose M. Step 1: every save keeps a day's Dishy and the rule allows it; nothing on screen yet ([brief](dishy-options/brief.md#build)).
+
+Files: `docs/dishy-options/proposal.md`, `brief.md`, `designs.md`, `preview.js` (draws the designs in the click-test stand-in), `js/prep.js` (`tmDishyClean()`, `teamClean()`, `tmFrom()`, `tmOut()`, `teamSave()`, `tmRsSaveAll()`, clear the day), `firestore.rules` (team), `docs/head-chef-decisions.md`, `docs/session-map.md`, `CLAUDE.md` (reading map). Tests: `tests/todays-team.test.js`, `tests/rules/rules.test.mjs`, `tests/rules/client-shapes.test.mjs`.
+
 ## KBSnap 1.7 reads a box of zeros, 5 December 2026
 
 The 1.6 check on the kitchen PC read text for the first time but no numbers: before service they are all 0, Windows reads 0 as O, and the saved picture stopped at the E column. 1.7 reads a lone O right of the labels as 0 and grows the box past the number columns ([note](kbsnap.md)). Checked on a Windows machine on seven pictures, all right.
