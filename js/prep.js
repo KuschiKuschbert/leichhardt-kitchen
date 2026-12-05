@@ -18980,7 +18980,7 @@ if (list.length) sg('oreg', 's');
      every screen agrees and can say so. Anything else is left out. */
   var TM_DISHY_MAX = 12;
   function tmDishyClean(list) {
-    var seen = {};
+    var seen = Object.create(null);   // a service id like "constructor" is still a service
     return (Array.isArray(list) ? list : []).filter(function (o) {
       if (!o || !tmStr(o.sh, 40) || tmStr(o.sec == null ? '' : o.sec, 40) === null || seen[o.sh]) return false;
       seen[o.sh] = 1; return true;
@@ -19050,7 +19050,7 @@ if (list.length) sg('oreg', 's');
     // each break has one picker (tm-bat:<id>:<at>:<n>); the snapshot is made the same way, so it reads as unchanged
     (rec ? rec.br : []).forEach(function (b) { if (!br.some(function (x) { return x.id === b.id && x.at === b.at && x.len === b.len; })) br.push({ id: b.id, sh: b.sh, at: b.at, len: b.len }); });
     var ok = (rec && rec.ok ? rec.ok : []).map(function (o) { return { sh: o.sh, from: o.from, to: o.to, n: o.n, low: o.low, by: o.by, at: o.at }; });
-    var dishy = {};   // Dishy per service (5 Dec 2026): dishy[shift] = section id, '' for No Dishy
+    var dishy = Object.create(null);   // Dishy per service (5 Dec 2026): dishy[shift] = section id, '' for No Dishy
     (rec && rec.dishy ? rec.dishy : []).forEach(function (o) { dishy[o.sh] = o.sec; });
     return { day: day, base: rec ? rec.v : 0, at: rec ? rec.at : 0, on: on, br: br, hrs: hrs, ok: ok, dishy: dishy };
   }
@@ -19070,7 +19070,11 @@ if (list.length) sg('oreg', 's');
       .sort(function (a, b) { return a.at - b.at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0); });
     var ok = (f.ok || []).map(function (o) { return { sh: o.sh, from: o.from, to: o.to, n: o.n, low: o.low, by: o.by, at: o.at || 0 }; })
       .sort(function (a, b) { return (a.sh < b.sh ? -1 : a.sh > b.sh ? 1 : 0) || a.from - b.from || a.to - b.to; });
-    var dishy = tmDishyClean(Object.keys(f.dishy || {}).map(function (sh) { return { sh: sh, sec: f.dishy[sh] }; }));
+    // Dishy for a service the head chef has since taken off or removed goes with the next Save (with no shifts read,
+    // all are kept); sorted, so the same plan always reads the same
+    var known = Object.create(null); kitShifts().forEach(function (x) { known[x.id] = 1; });
+    var anyKnown = Object.keys(known).length > 0;
+    var dishy = tmDishyClean(Object.keys(f.dishy || {}).filter(function (sh) { return !anyKnown || known[sh]; }).map(function (sh) { return { sh: sh, sec: f.dishy[sh] }; }));
     return { on: on, br: br, ok: ok, dishy: dishy };
   }
   // the acceptances as a Save sends them: one not shared yet takes the time of this Save
@@ -20115,7 +20119,7 @@ if (list.length) sg('oreg', 's');
       // through tmRemoveShift(), so roster hours and breaks go with each service
       Object.keys(tmf.on).forEach(function (pid) { Object.keys(tmf.on[pid] || {}).forEach(function (x) { tmRemoveShift(pid, x); }); });
       tmf.ok = [];   // nobody on, nothing short: the day's acceptances go too
-      tmf.dishy = {};   // and nobody to do the dishes
+      tmf.dishy = Object.create(null);   // and nobody to do the dishes
       tmUi.occShow = null; tmUi.offUndo = null; tmClearMsg();
       tmAssignMsg = 'Everyone taken off ' + tmPlanDate(cday) + ': ' + gone + (gone === 1 ? ' person' : ' people') + '. Not saved yet. Refresh brings the saved plan back.'; draw(); return;
     }
