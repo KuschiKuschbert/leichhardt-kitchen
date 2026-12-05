@@ -4,6 +4,8 @@ KBSnap (called KBSnap until 2 December 2026) runs in the system tray of the Wind
 
 ## Version 1.7 (5 December 2026)
 
+Live at Leichhardt from 5 Dec 2026 (Publish rules run 47454841864, the kitchen PC on 1.7). The same day 1.4, 1.5 and 1.6 came off `KNOWN_BUILDS`, so the publisher now hands out only 1.7.
+
 1.6 was the first build to read text on the kitchen PC (no more "Windows answered in an unknown way"), but its Check everything at 09:24 on 5 Dec read no numbers and its picture cut off the D column. Two faults, both seen only with every number at 0 before service:
 
 - **The picture stopped at the E column.** The box grows from its words to its edges, and stopped at the first column with any text. With no number read, the words ended at the labels, so the growth stopped at the yellow E. A column now counts as inside the box while it is at least half light (the screen outside is dark), and the box may grow as wide as the words or twice their height.

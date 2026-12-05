@@ -4,6 +4,12 @@ Dated entries come first. At the start of a month, move the month before last in
 
 
 
+## KBSnap: only 1.7 can be handed out, 5 December 2026
+
+1.7 is live at Leichhardt (Publish rules run 47454841864, the kitchen PC on 1.7). 1.4, 1.5 and 1.6 came off the publisher's list, so a Publish rules run with an older build in the secret now fails instead of handing it out.
+
+Files: `scripts/kbsnap-file.mjs` (`KNOWN_BUILDS`: 1.7 only), `docs/kbsnap.md`, `docs/session-map.md`.
+
 ## Tap your name: a chef's kept work opens their PIN, 5 December 2026
 
 A shared screen showed Tap your name with one chef on it, and said a sous chef's work was kept and they type their PIN. The sous chef was not on the card, every name refused while the work waited, and Someone else? refused too, so nobody could get in. Now, when work waits for a chef or for someone not on the card with a pass, the lock shows that person's own PIN card instead of the names. Files: `js/prep.js` (`shiftCardOn()`, `shiftCardHTML()`), `tests/shift-pass.test.js` (a sous chef's line held, his name off the card: his PIN card shows and the line saves as him; fails on the old code), `docs/device-sessions.md`.
