@@ -38,4 +38,97 @@ Design references named: Linear (reuse the section picker, one control), Airbnb 
 
 ## Round 2: designs
 
-To come.
+Three designs and their measurements: [designs.md](designs.md), drawn into the real page by [preview.js](preview.js) (Preview, mocked browser). A: two cards on top (the head chef's idea). B: in the services line. C: a fold with one-tap chips and last week's answer.
+
+### The design frame (UI and UX designer, before drawing)
+
+**1. Must stay visible (390 px, busiest day, no tap)**
+Cook: Your day gives section and service, "Grill · Dishy at Dinner", so a Lunch cook sees tonight's. Chef: each service's Dishy, or "Not set", above the rows, with Sam's whole row still on the opening screen.
+
+**2. Loudness**
+Nothing earns loud. Missing it costs stacked dishes, not a safety mistake or deadline. Amber stays with Too few. Only "Nobody on Larder at Dinner" earns attention words (line and Save sentence). Too quiet is a miss: on Home, Dishy carries the section's weight, not a grey footnote.
+
+**3. Devices**
+Phone: services line wraps to two lines at most.
+Tablet 768: same flow; a picker is a centred modal.
+Section screen: page stops at 1240 px; the room puts both services and Dishy on one line, "Dishy: Grill" at section-name size for the bench. What it shows a cook: Not evidenced.
+Laptop 1280: same flow.
+
+**4. Placements**
+Setter: (a) inline in the services line, "Dinner · All have one · Dishy Grill ▾": no added height, small, may wrap. (b) two-card bar on top: easiest to find, pushes rows 70 to 90 px (Preview estimate). (c) fold "Dishy: Lunch Grill, Dinner not set": quietest, one extra tap. All reuse the section picker; if it opens a sheet, ask the head chef. Timing: "after Save" adds a second Save, against one draft, one Save. Or from the start, off with "Put someone on Dinner first" until the draft has someone.
+Row mark: (a) words beside the section picker, repeated per cook; (b) header only, said once, missed reading a row.
+Home: (a) sub-line under Your section, no new line; (b) own Your day row, louder, pushes On with you down; (c) On with you header, risks saying it twice.
+Week strip: (a) nothing; (b) "No Dishy" on the day, crowding Draft, Saved, Not set.
+Nobody on it: keep and say so, or clear to Not set with Undo. No pop-ups.
+
+**5. Fiftieth use**
+Four taps daily for the usual section, and "Not set" atop the chef's morning screen. On Home, the same cook's nightly Dishy becomes wallpaper.
+
+### Scores (seven fresh reviewers, out of 10)
+
+| Reviewer | A | B | C | Recommends |
+| --- | --- | --- | --- | --- |
+| Cook mid-service | 6 | 7 | 4 | B |
+| Head chef | 6 | 7 | 4 | B's setter + A's Home line |
+| Skeptic | 5 | 7 | 4 | B's setter + A's Home line |
+| New starter | 6 | 7 | 4 | B's setter + A's Home line |
+| Keeper of the book | 5 | 7 | 4 | B's setter + A's Home line, Use it copies Dishy |
+| Kitchen screen designer | 6 | 7 | 4 | B repaired + A's Home line |
+| UI and UX designer | 5 | 7 | 4 | B's setter + A's Home line |
+
+All seven: the designs differ structurally (placement, disclosure, control; A and C share the row tag). B first for all seven; C last for all seven.
+
+What they found:
+- **B's line is the sticky list head and `aria-hidden`** (`tmPlanHeadHTML()` in `js/prep.js`, `.tm-plan > .tm-grid-head` in `css/app.css`), found by six of seven from source. Pickers there would ride over the rows on every scroll and be hidden from screen readers (WCAG 4.1.2). Repair: a plain line just above the head.
+- **The "+ Dishy" row tag** (A, C) reads as a button: every "+" on this page adds something (+ Break, + 2nd break). Rejected by all who named it.
+- **B's own Home row** pushes On with you down about 80 px; "with Grill" reads like a person. Rejected by five. A's bold sub-line "and Dishy at Dinner" adds no row and names the service (Flighty, Airbnb): taken by six.
+- **C's fold opening by itself** moves the rows 346 px and can move a target under a finger; "not set" beside a pressed "No Dishy" gives one state two looks. Its "Last Saturday... Use them" needs last week's record, so a read or a copy of Same as last <weekday>: have Use it carry Dishy instead (keeper, head chef, UX designer, screen designer). The new starter would have kept it.
+- **A's cards** show "Not set" at the top every morning (the Smoker miss), stretch to 840 px at 1920, and add 100 to 146 px. Easiest to find (head chef, screen designer).
+
+### The mix of all three
+
+| From | Part | Take or reject | Why | Principle |
+| --- | --- | --- | --- | --- |
+| A | Two cards on top | Reject | +100 px, Not set every morning, two cards to say one word | Say it once |
+| A | Home sub-line "and Dishy at Dinner" | Take | No new row, names the service | Flighty (now and next), Airbnb |
+| A, C | "+ Dishy" row tag | Reject | Looks like an add button; says it twice | Headspace, Linear (one meaning) |
+| B | Picker per service beside its name | Take, moved out of the sticky head | Said once, the existing picker | Linear |
+| B | Its own Your day row | Reject | +80 px on Home, louder than stacked dishes earn | Where it goes: loud is for a consequence |
+| C | One-tap chips | Reject | A second control for the same choice | Linear |
+| C | Opening by itself | Reject | Moves the rows under a finger | Stable targets |
+| C | Last week's answer | Take as Same as last <weekday> carrying Dishy | No new read, no second fill button | Todoist (known default) |
+
+All three blended (cards, line and fold) says Dishy three or four times with two kinds of control: worse than B alone (all seven). The two-way mix below beats B alone because it removes B's two faults.
+
+### Combined preview (M)
+
+B's two pickers on one plain line just above the services head (not sticky, not hidden from screen readers): "Dishy  Lunch [Larder ▾]  Dinner [Grill ▾]". When a section has nobody: "! Nobody on Fryer at Dinner. Pick another section or Not set." No row tags. Home: "and Dishy at Dinner" in bold under Your section. Same as last <weekday> copies Dishy. Words: "Not set" until a chef chooses; the list offers the rostered sections and "No Dishy", which is saved as its own answer and shows quietly.
+
+| | Today | A | B | C | M |
+| --- | --- | --- | --- | --- | --- |
+| First person row, 390 px, ordinary | 354 | 454 | 402 | 411 | 410 (+56) |
+| Same, attention | 354 | 500 | 423 | 700 | 455 (+101) |
+| 768 / 1920 | | 506 / 452 | 454 / 400 | 462 / 408 | 462 / 407 |
+| Stays pinned while scrolling | | no | yes (+48 to 69 px) | no | no |
+| Taps to set both, plus the one Save | | 4 | 4 | 2 to 3 | 4 (2 with Same as last <weekday> on an empty day) |
+| Home | | sub-line | own row | sub-line + tag | sub-line |
+
+Review status: **lead synthesis of the narrow mix all seven reviewers proposed**, drawn and measured as one preview. It adds no flow the reviews did not cover, so it was not re-scored. Measured contrast, keyboard focus, the picker sheet, a busy day with a third shift, and the section screens as a cook sees them are Not evidenced and are checks before release.
+
+### Recommendation
+
+**Recommend M: B's Dishy pickers on their own line above the services head, plus A's Home sub-line, with Same as last <weekday> carrying Dishy.** It says Dishy once on the chef's page, never pins over the rows, uses the book's existing picker, and tells the cook on Home with the service named, all with no new read. Main downside: it is not the head chef's two cards; it is quieter, and a chef reading one person's row will not see Dishy there (the new starter's point). The head chef chooses.
+
+### Break-it findings (round 2), carried into the build
+
+| Scenario | Status | Repair or check |
+| --- | --- | --- |
+| Save stays on after a save: the stored map's key order differs from the draft's | Risk / Not evidenced | Send a sorted list or sorted keys; click test: save, Refresh, Save is off |
+| An old phone, the roster import or its Clear saves the day and drops Dishy | Risk / Not evidenced | Carry it through every writer; release the carrying code a day before the picker; rules guard is the head chef's trade-off (it would refuse the old phone's Save, and the refusal words blame another chef) |
+| Not set, No Dishy and a section are three states | Checked in the C preview (one look for two states) | Save No Dishy as its own value; only Not set or nobody-on-it earn words |
+| A section with Dishy loses its only person, is renamed or removed | Risk / Not evidenced | Keep the section id, follow renames with `secNow()`, say "Nobody on ..." in the line and the Save sentence; tests for take off, rename, remove |
+| A hidden shift (Smoker) | Risk / Not evidenced | No Dishy picker until someone is on it |
+
+### Chef first
+
+Fix where you see it: yes, the same page and role as sections. Plain words: "Dishy" is the kitchen's word (head chef); "Nobody on Fryer at Dinner" written in full; no "+" on a mark. Nothing to upload; the roster import must keep Dishy.

@@ -42,6 +42,11 @@ const CSS = `
 .dy-svc > b { display: block; font: 700 1rem var(--display); margin-bottom: .3rem; }
 .dy-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
 .dy-sug { font-size: .875rem; color: var(--muted); margin: .35rem 0 0; }
+.dy-line { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; padding: .3rem 0; border-top: 1px solid var(--line); }
+.dy-line > .dy-k { font: 700 1rem var(--display); }
+.dy-line .dy-one { display: inline-flex; align-items: center; gap: .25rem; font-weight: 600; font-size: .9375rem; }
+.dy-line .ux-picker-trigger { min-height: 44px; padding: 0 .6rem; font-size: .9375rem; }
+.dy-line .dy-warn { flex-basis: 100%; margin: 0; }
 .dy-hm { display: block; font-size: .875rem; font-weight: 700; margin-top: .15rem; }
 `;
 
@@ -75,6 +80,13 @@ async function design(p, d, st) {
         el.insertAdjacentHTML('beforeend', '<small class="dy-in">Dishy <button type="button" class="ux-picker-trigger">' + (v || 'Not set') + ' ▾</button></small>' + (gone ? '<small class="dy-warn">Nobody on ' + v + '</small>' : ''));
       });
     }
+    if (d === 'M') {
+      // the mix: B's pickers on a plain line just above the sticky services head (not inside it), said once, no row tags
+      const head = document.querySelector('.tm-planhead');
+      const one = sh => '<span class="dy-one">' + names[sh] + ' <button type="button" class="ux-picker-trigger">' + (s[sh] || 'Not set') + ' ▾</button></span>';
+      const warn = s.gone ? '<span class="dy-warn">Nobody on ' + s[s.gone] + ' at ' + names[s.gone] + '. Pick another section or Not set.</span>' : '';
+      head.insertAdjacentHTML('beforebegin', '<li class="dy-li"><div class="dy-line" role="group" aria-label="Dishy"><span class="dy-k">Dishy</span>' + one('lunch') + one('dinner') + warn + '</div></li>');
+    }
     if (d === 'C') {
       const head = document.querySelector('.tm-planhead');
       const sum = st => ['lunch', 'dinner'].map(sh => names[sh] + ' <b>' + (s[sh] || 'not set') + '</b>' + (s.gone === sh ? ' (nobody on it)' : '')).join(' · ');
@@ -94,7 +106,7 @@ async function home(p, d) {
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     const row = document.querySelector('#hm-day li[data-hm-priority="section"]');
     if (!row) return;
-    if (d === 'A') row.querySelector('.hm-w').insertAdjacentHTML('beforeend', '<span class="dy-hm">and Dishy at Dinner</span>');
+    if (d === 'A' || d === 'M') row.querySelector('.hm-w').insertAdjacentHTML('beforeend', '<span class="dy-hm">and Dishy at Dinner</span>');
     if (d === 'B') {
       const li = row.cloneNode(true);
       li.setAttribute('data-hm-priority', 'dishy');
@@ -116,7 +128,7 @@ async function home(p, d) {
   const srv = await new Promise(res => { const s = require('../../tests/serve'); s.listen(8777, '127.0.0.1', () => res(s)); });
   const b = await L.start();
   const shot = async (p, name, full) => p.screenshot({ path: OUT + name + '.png', fullPage: !!full });
-  for (const d of ['A', 'B', 'C']) {
+  for (const d of (process.argv[3] || 'A,B,C,M').split(',')) {
     for (const [w, h] of [[390, 844], [768, 1024], [1920, 1080]]) {
       for (const st of (w === 390 ? ['set', 'odd'] : ['set'])) {
         const p = await L.open(b, '#/team', { who: 'sam', extra: cfg, wait: 2000, width: w, height: h, touch: true });
