@@ -315,6 +315,7 @@
     // book sends nothing here and the row stays away
     if (nd.team === 'unset') rows.push(needRow('att', 'Not set', 'Today\'s team', 'Who is on which shift, their sections and breaks.', 'team', 'Set today\'s team'));
     else if (nd.team === 'error') rows.push(needRow('wait', 'Not checked', 'Today\'s team', 'Could not load today\'s team. The book tries again by itself.', 'team', 'Open Today\'s team'));
+    else if (nd.team === 'set' && nd.dishy && nd.dishy.length) rows.push(needRow('flat', 'Not set', 'Dishy for ' + nd.dishy.join(' and '), 'Which section does the dishes. Set it on Today\'s team.', 'team', 'Set Dishy'));
     else if (nd.team === 'set') clear.push('today\'s team');
     // Kitchen mail: the open messages the panel already read when the book opened.
     if (nd.mail === undefined) {} else if (nd.mail === 'error') rows.push(needRow('wait', 'Not checked', 'Kitchen mail', 'Could not load the mail. The book tries again by itself.', 'mail', 'Open mail'));

@@ -285,6 +285,31 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     ok(/^Grill\|Your section today\|Pack down\|Grill: section clean\|Shared kitchen/.test(said) && !(await p.locator('.ks-wrap').count()), 'rostered: the section from Today\'s team leads, and the cook is not asked (' + said + ')');
   });
 
+  // Dishy (head chef, 5 Dec 2026): the Night KP jobs go to the section on Dishy for the day's last service, on today's
+  // page only; each job stays shared in its record. Not set for the last service: they stay in Shared kitchen.
+  await step('Dishy takes the Night KP jobs', async () => {
+    const cfgKey = key('config', 'main'), kp = whole.concat([['c12'], ['c13'], ['c25']]);
+    const dishyDay = dishy => { const x = loaded(kp); x[cfgKey] = { ...x[cfgKey], kitShifts: [{ id: 'lunch', name: 'Lunch', from: 600, to: 900, off: false }, { id: 'dinner', name: 'Dinner', from: 960, to: 1320, off: false }] };
+      x[key('team', '2026-11-30')] = { day: '2026-11-30', on: [{ id: 'ann', sh: 'lunch', sec: 'grill' }, { id: 'ann', sh: 'dinner', sec: 'grill' }, { id: 'bo', sh: 'dinner', sec: 'pans' }], br: [], v: 1, at: MON - 3600000, upd: MON - 3600000, by: 'sam', ...(dishy ? { dishy } : {}) };
+      return x; };
+    p = await L.open(b, '#/cleaning', { who: 'ann', wait: 1500, clock: MON, extra: dishyDay([{ sh: 'dinner', sec: 'grill' }, { sh: 'lunch', sec: 'pans' }]) });
+    await listed(p); await L.waitFor(p, () => !!document.querySelector('.cln-dishy'));
+    said = await outline(p);
+    ok(/^Grill\|Your section today\|Pack down\|Grill: section clean\|Dishy at Dinner\|Shared kitchen/.test(said), 'Dishy: the cook on the Dishy section at Dinner, the last service, has the dish jobs after their own (' + said + ')');
+    ok(await rowsIn(p, '.cln-dishy') === 'c12,c13,c25' && !(await p.locator('.cln-others ' + row('c25')).count()), 'Dishy: every Night KP job is there, and not again in Shared kitchen (' + await rowsIn(p, '.cln-dishy') + ')');
+    ok(Object.values(await p.evaluate(() => __fake.dump())).filter(x => x && x.plan && x.plan.template === 'c25').every(x => x.shared === true), 'Dishy: the job stays shared in its record');
+    await p.context().close();
+    p = await L.open(b, '#/cleaning', { who: 'bo', wait: 1500, clock: MON, init: pickedPans, extra: dishyDay([{ sh: 'dinner', sec: 'grill' }]) });
+    await listed(p); await L.waitFor(p, () => /Dishy: Grill/.test(document.querySelector('.cln-page').textContent));
+    said = await outline(p);
+    ok(/Dishy: Grill\|Shared kitchen/.test(said) && await rowsIn(p, '.cln-others') !== '' && !(await p.locator('.cln-dishy').count()), 'Dishy: another cook sees the dish jobs as Dishy: Grill, before Shared kitchen (' + said + ')');
+    await p.context().close();
+    p = await L.open(b, '#/cleaning', { who: 'ann', wait: 1500, clock: MON, extra: dishyDay([{ sh: 'lunch', sec: 'grill' }]) });
+    await listed(p); await L.waitFor(p, () => { const t = document.querySelector('.cln-mine-title > span'); return !!t && t.textContent === 'Grill'; });
+    said = await outline(p);
+    ok(!/Dishy/.test(said) && !!(await p.locator('.cln-others ' + row('c25')).count()), 'Dishy: not set for the last service, the jobs stay in Shared kitchen (' + said + ')');
+  });
+
   await step('a Pack down is tied only by the section a chef chose', async () => {
     // one Grill job moved to another section: Grill's Pack down is tied to no section and stays with the rest
     p = await L.open(b, '#/cleaning', { who: 'ann', wait: 1000, clock: MON, init: pickedGrill, extra: loaded([['c01'], ['pd-grill-01'], ['sc-grill-01', 'grill'], ['sc-grill-03', 'pans']]) });

@@ -242,6 +242,20 @@ const toDash = async p => { await L.adminTab(p, 'dashboard'); await ready(p); };
   await L.settle(p, 400);
   ok(await p.locator('.dsh').count() === 0 && await dashReads(p) === 0, 'a sous chef without the head chef Google account gets no Dashboard and no reads of it');
   await p.context().close();
+  // Dishy (head chef, 5 Dec 2026): today's team is saved but a service with people on it has no Dishy: one quiet Inbox
+  // row; No Dishy counts as chosen, and the row goes away
+  {
+    const td = L.ymd(new Date(L.NOW)), cfg = { ...L.seed()[path('config', 'main')], ...(extra[path('config', 'main')] || {}), kitShifts: [{ id: 'lunch', name: 'Lunch', from: 600, to: 900, off: false }] }, team = dishy => ({ ...extra, [path('config', 'main')]: cfg, [path('team', td)]: { day: td, on: [{ id: 'ann', sh: 'lunch', sec: '' }], br: [], v: 1, at: L.NOW - 3600000, upd: L.NOW - 3600000, by: 'sam', ...(dishy ? { dishy } : {}) } });
+    let q = await L.open(b, '#/admin', { admin: true, adminPage: '', who: '', width: 390, height: 844, extra: team(), wait: 1600 });
+    await L.waitFor(q, () => /Dishy for/.test((document.querySelector('.dsh-needs') || {}).textContent || ''), null, 10000).catch(() => {});
+    const row = await q.evaluate(() => { const r = [...document.querySelectorAll('.dsh-need')].find(e => /Dishy for/.test(e.textContent)); return r ? { text: r.innerText.replace(/\s+/g, ' '), quiet: r.classList.contains('dsh-need-flat'), open: (r.querySelector('[data-t]') || {}).dataset } : null; });
+    ok(!!row && /Not set Dishy for Lunch Which section does the dishes\. Set it on Today's team\. Set Dishy/i.test(row.text) && row.quiet && row.open && row.open.t === 'team', 'Dishy: a saved team with no Dishy for Lunch gets one quiet Inbox row that opens Today\'s team (' + JSON.stringify(row) + ')');
+    await q.context().close();
+    q = await L.open(b, '#/admin', { admin: true, adminPage: '', who: '', width: 390, height: 844, extra: team([{ sh: 'lunch', sec: '' }]), wait: 1600 });
+    await L.waitFor(q, () => !!document.querySelector('.dsh-needs'), null, 10000).catch(() => {}); await L.settle(q, 600);
+    ok(!/Dishy for/.test(await L.txt(q, '.dsh-needs') || '') && !q.errors.length, 'Dishy: No Dishy counts as chosen, and the row stays away');
+    await q.context().close();
+  }
   await b.close();
   L.report(R);
 })().catch(e => { console.error(e); process.exit(1); });

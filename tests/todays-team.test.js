@@ -199,10 +199,10 @@ const withoutViewChoice = async p => {
   ok(p.errors.length === 0, 'dishy line: no page errors ' + p.errors.join(' | '));
   await p.context().close();
   p = await L.open(b, '#/', { who: 'ann', extra: Object.assign(cfg(), { [TEAM]: Object.assign({}, dy2, { dishy: [{ sh: 'dinner', sec: 'grill' }, { sh: 'lunch', sec: 'larder' }] }) }), wait: 1800 });
-  ok((await txt(p, '#hm-day .hm-dishy') || '') === 'and Dishy at Dinner', 'dishy home: Ann on Grill both services, Dishy at Dinner, reads it under Your section (' + (await txt(p, '#hm-day .hm-dishy')) + ')');
+  ok((await txt(p, '#hm-day .hm-dishy') || '') === 'Dishy at Dinner' && !(await p.locator('#hm-day .hm-day-dishy').count()), 'dishy home: Ann on Grill both services, Dishy at Dinner, reads it under Your section while Lunch shows (' + (await txt(p, '#hm-day .hm-dishy')) + ')');
   await p.context().close();
   p = await L.open(b, '#/', { who: 'bo', extra: Object.assign(cfg(), { [TEAM]: Object.assign({}, dy2, { dishy: [{ sh: 'dinner', sec: 'grill' }, { sh: 'lunch', sec: 'larder' }] }) }), wait: 1800 });
-  ok((await txt(p, '#hm-day .hm-dishy') || '') === 'and Dishy', 'dishy home: Bo on Larder at Lunch only, with Dishy, reads "and Dishy" (' + (await txt(p, '#hm-day .hm-dishy')) + ')');
+  ok((await txt(p, '#hm-day .hm-day-value') || '').replace(/\s+/g, ' ').trim() === 'Larder + Dishy' && !(await p.locator('#hm-day .hm-dishy').count()), 'dishy home: Bo on Larder at Lunch, with Dishy now, reads "Larder + Dishy" in line with the section (' + (await txt(p, '#hm-day .hm-day-value')) + ')');
   await p.context().close();
 
   // no signal: the record cannot be read, so the page and the chip never say "not set yet"

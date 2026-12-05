@@ -6913,6 +6913,7 @@ html:has(.tm-focus-page) {
 .tm-dishy .ux-picker-trigger { padding-inline: .6rem; }
 .tm-dishy-warn { flex-basis: 100%; margin: 0; font-size: .875rem; font-weight: 700; }
 .hm-day-row .hm-dishy { display: block; font-weight: 700; color: inherit; }
+.hm-day-dishy { color: var(--bar-accent); white-space: nowrap; }
 .tm-planhead .tm-grid-sh b { display: inline; font: 700 1rem/1.2 var(--display); color: var(--ink); }
 .tm-planhead .tm-grid-sh small { display: inline; font-size: .875rem; }
 .tm-planhead .tm-grid-count b { display: inline; font: inherit; font-weight: 700; }

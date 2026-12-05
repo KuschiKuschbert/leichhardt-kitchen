@@ -4,15 +4,21 @@ Dated entries come first. At the start of a month, move the month before last in
 
 
 
+## KBSnap: only 1.7 can be handed out, 5 December 2026
+
+1.7 is live at Leichhardt (Publish rules run 47454841864, the kitchen PC on 1.7). 1.4, 1.5 and 1.6 came off the publisher's list, so a Publish rules run with an older build in the secret now fails instead of handing it out.
+
+Files: `scripts/kbsnap-file.mjs` (`KNOWN_BUILDS`: 1.7 only), `docs/kbsnap.md`, `docs/session-map.md`.
+
 ## Tap your name: a chef's kept work opens their PIN, 5 December 2026
 
 A shared screen showed Tap your name with one chef on it, and said a sous chef's work was kept and they type their PIN. The sous chef was not on the card, every name refused while the work waited, and Someone else? refused too, so nobody could get in. Now, when work waits for a chef or for someone not on the card with a pass, the lock shows that person's own PIN card instead of the names. Files: `js/prep.js` (`shiftCardOn()`, `shiftCardHTML()`), `tests/shift-pass.test.js` (a sous chef's line held, his name off the card: his PIN card shows and the line saves as him; fails on the old code), `docs/device-sessions.md`.
 
 ## Dishy on Today's team: the council's designs, 5 December 2026
 
-The head chef asked for one section per service to also do the dishes ("Dishy"), shown on Today's team and the cook's Home. Round 1: Build smaller (5 of 5), Cleaning and the Dashboard left for later. Round 2: three designs drawn into the real page and scored by seven reviewers (B first for all seven); recommended mix M, B's pickers on a plain line above the services head plus A's Home sub-line. The head chef chose M. Step 1: every save keeps a day's Dishy and the rule allows it; nothing on screen yet. Step 2: the Dishy line above the services line, its warning words, Same as last <weekday>, and "and Dishy at Dinner" on the cook's Home ([brief](dishy-options/brief.md#build)).
+The head chef asked for one section per service to also do the dishes ("Dishy"), shown on Today's team and the cook's Home. Round 1: Build smaller (5 of 5), Cleaning and the Dashboard left for later. Round 2: three designs drawn into the real page and scored by seven reviewers (B first for all seven); recommended mix M, B's pickers on a plain line above the services head plus A's Home sub-line. The head chef chose M. Step 1: every save keeps a day's Dishy and the rule allows it; nothing on screen yet. Step 2: the Dishy line above the services line, its warning words, Same as last <weekday>, and "and Dishy at Dinner" on the cook's Home. Step 3: Cleaning gives today's Night KP jobs to the last service's Dishy section, and the Dashboard's Inbox says when Dishy is not set ([brief](dishy-options/brief.md#build)).
 
-Files: `docs/dishy-options/proposal.md`, `brief.md`, `designs.md`, `preview.js` (draws the designs in the click-test stand-in), `js/prep.js` (`tmDishyClean()`, `teamClean()`, `tmFrom()`, `tmOut()`, `teamSave()`, `tmRsSaveAll()`, clear the day; step 2: `tmDishyHTML()`, `teamField` tm-dishy, Take off, `tmUseLast`, `homeDishyWords()`), `css/app.css`, `docs/design-patterns.md`, `firestore.rules` (team), `docs/head-chef-decisions.md`, `docs/session-map.md`, `CLAUDE.md` (reading map). Tests: `tests/todays-team.test.js`, `tests/design-patterns.test.js`, `tests/safe-text.test.js`, `tests/rules/rules.test.mjs`, `tests/rules/client-shapes.test.mjs`.
+Files: `docs/dishy-options/proposal.md`, `brief.md`, `designs.md`, `preview.js` (draws the designs in the click-test stand-in), `js/prep.js` (`tmDishyClean()`, `teamClean()`, `tmFrom()`, `tmOut()`, `teamSave()`, `tmRsSaveAll()`, clear the day; step 2: `tmDishyHTML()`, `teamField` tm-dishy, Take off, `tmUseLast`, `homeDishyWords()`; step 3: `cleaningDishy()`, `dishyNeed()`), `js/cleaning.js` (`dishyNow()`, `dishyJob()`, `dishyGroups()`), `js/admin-dashboard.js` (the Inbox row), `docs/cleaning-schedule.md`, `css/app.css`, `docs/design-patterns.md`, `firestore.rules` (team), `docs/head-chef-decisions.md`, `docs/session-map.md`, `CLAUDE.md` (reading map). Tests: `tests/todays-team.test.js`, `tests/design-patterns.test.js`, `tests/safe-text.test.js`, `tests/cleaning-sections.test.js`, `tests/admin-dashboard.test.js`, `tests/rules/rules.test.mjs`, `tests/rules/client-shapes.test.mjs`.
 
 ## KBSnap 1.7 reads a box of zeros, 5 December 2026
 
