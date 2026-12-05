@@ -52,7 +52,7 @@
     if (M.lineReset) { M.openLines = {}; M.lineReset = false; }
     // The section the page opens on (25 Nov 2026): worked out when the list is read (open, Refresh, a save's reload), never
     // on a redraw, so the list cannot reorder under a thumb. An older book without the bridge gives none.
-    M.lead = leadNow();
+    M.lead = leadNow(); M.dishy = dishyNow();
     if (!closeView && M.view === 'setup' && C.chef()) loadPlan();
     Object.keys(M.workDrafts).forEach(function (key) { var d = M.workDrafts[key], r = M.done.filter(function (value) { return value.task === d.task && value.day === d.day && value.flow && value.flow.slot === d.slot; })[0]; if (r && JSON.stringify([d.checked.slice().sort(), d.note.trim()]) === JSON.stringify([r.flow.checked.slice().sort(), r.flow.note])) { if (M.flowErrors[key]) { var task = M.tasks.filter(function (value) { return value.id === d.task; })[0]; M.flowSaved[key] = 'Earlier save confirmed for ' + (task ? task.text : 'this clean') + '. Checked ' + T.clock(data.readAt) + '.'; } delete M.workDrafts[key]; delete M.flowErrors[key]; } });
   }
@@ -252,6 +252,22 @@
   /* The small line's class. A line that says how often may wrap, so its state is never cut off. The style repeats
      .cln-often from css/app.css on purpose: this page is lazy and can be newer than the saved stylesheet on a phone. */
   function metaAttrs(task) { return rhythm(task) ? 'class="nb-meta cln-often" style="white-space:normal;overflow:visible;text-overflow:clip"' : 'class="nb-meta"'; }
+  /* Dishy (head chef, 5 Dec 2026): today's Night KP jobs go to the section on Dishy for the day's last service. Only on
+     today's page, only how the page groups them: each job stays shared in its record, in the nightly count and in Night
+     close. Fixed when the list is read, as the leading section is, so nothing moves under a thumb; none set (no saved
+     team, Not set, No Dishy, a section taken off), the jobs stay in Shared kitchen. No read: the bridge's saved team. */
+  function dishyNow() { var d = C.dishy ? C.dishy() : null; return d && d.id ? { id: d.id, name: d.name, service: d.service } : null; }
+  function dishyJob(task) { return !!task.shared && /night kp/i.test(task.plan && task.plan.responsibility || ''); }
+  function dishyGroups(grouped, day) {
+    var d = M.dishy, shared = grouped.filter(function (group) { return !group.own && !group.pack && !group.floors && !group.dishy && group.name === 'Shared kitchen'; })[0];
+    if (day !== T.day() || !d || !shared || !C.sections().some(function (x) { return x.id === d.id; })) return grouped;
+    var jobs = shared.tasks.filter(dishyJob); if (!jobs.length) return grouped;
+    var out = grouped.slice(), group = { name: 'Dishy: ' + d.name, dishy: d, sec: '', tasks: jobs }, mine = !C.chef() && M.lead && M.lead.id === d.id;
+    shared.tasks = shared.tasks.filter(function (task) { return !dishyJob(task); });
+    if (!shared.tasks.length) out.splice(out.indexOf(shared), 1);
+    if (mine) out.unshift(group); else out.splice(shared.tasks.length ? out.indexOf(shared) : out.length, 0, group);
+    return out;
+  }
   function packSection(task) { var id = task.plan && task.plan.template || ''; return id.indexOf('pd-hot-') === 0 ? 'Hot larder' : id.indexOf('pd-grill-') === 0 ? 'Grill' : id.indexOf('pd-pans-') === 0 ? 'Pans' : id.indexOf('pd-fry-') === 0 ? 'Fryers, salads and dessert' : ''; }
   // Fryers, salads and dessert has its own numbered Pack down since 1 Dec 2026 (head chef), tied by its sc-fry- jobs
   var PACK_GROUPS = [['hot', 'Hot larder'], ['grill', 'Grill'], ['pans', 'Pans'], ['fry', 'Fryers, salads and dessert']];
@@ -383,7 +399,7 @@
     var tasks = tasksOn(day);
     if (!tasks.length) return '<div class="cln-empty"><p class="nb-empty">' + (M.tasks.length ? 'No cleaning jobs due on this day.' : 'No cleaning jobs set yet.') + '</p><p class="hint">' + (C.chef() ? 'Set the jobs, sections and repeat days in Repeat jobs.' : 'Your chef can set the jobs and repeat days.') + '</p>' + (C.chef() ? '<button type="button" class="btn" data-cln="setup">Set repeat jobs</button>' : '') + '</div>';
     var jump = 'cln-packdown-' + day, jumped = false;
-    grouped = grouped || groups(tasks, day); plan = plan || leadPlan(grouped);
+    grouped = grouped || dishyGroups(groups(tasks, day), day); plan = plan || leadPlan(grouped);
     // one group: its heading, its count and its rows. title is the heading's words; the first Pack down heading takes the
     // id that Go to Pack down moves to when there is no one Pack down block (the leading section's layout)
     function groupHTML(group, i, title, tag, note) {
@@ -409,14 +425,17 @@
         return '<section class="cln-line" data-cln-line="' + esc(key) + '"><h4 class="nb-hd cln-line-hd"><button type="button" class="cln-line-toggle" data-cln="line" data-group="' + esc(key) + '" aria-expanded="' + isOpen + '" aria-controls="' + esc(body) + '" style="' + LINE_STYLE + '"><span class="cln-line-name">' + esc(name) + '</span><span class="cln-group-count">' + count(list) + '</span>' + lineStates(list, day) + '<span class="cln-line-cue" aria-hidden="true">' + (isOpen ? '▴' : '▾') + '</span></button></h4>' +
           '<div class="cln-line-body" id="' + esc(body) + '"' + (isOpen ? '>' + (pack.length ? sub('Pack down', pack, under, true) : '') + (clean.length ? sub('Section clean', clean, under) : '') : ' hidden>') + '</div></section>';
       };
+      // Dishy (5 Dec 2026): the leading section's Dishy jobs follow its own lists; anyone else sees them as their own group
+      var dishy = grouped.filter(function (group) { return group.dishy && group.dishy.id === me.id; })[0] || null;
       var you = plan.you && C.section ? C.section() : null, mate = you && stations.filter(function (s) { return s.id === you.id && s !== me; })[0];
       var html = '<section class="cln-mine" aria-labelledby="cln-mine-' + day + '">' + (plan.you ? '<div class="cln-you"><b>You: ' + esc(plan.you) + (mate && mate.pack.length ? ', pack down ' + count(mate.pack) : '') + '</b>' + (mate ? '<button type="button" class="btn" data-cln="pack-down-jump" data-group="' + esc(mate.id) + '" aria-controls="cln-line-' + esc(mate.id) + '">Go to ' + esc(mate.name) + (mate.pack.length ? ' pack down' : '') + '</button>' : '') + '</div>' : '') +
         '<h3 class="cln-mine-title' + (lead.screen ? ' is-screen' : '') + '" id="cln-mine-' + day + '"><span>' + esc(lead.screen ? 'This screen: ' + me.name : me.name) + '</span>' + (lead.screen ? '' : '<small>' + esc(plan.why) + '</small>') + '</h3>' +
         (me.pack.length ? sub('Pack down', me.pack, me.name, true, 'cln-packdown-' + day, 'Overhead shelves and frames first. Floors are last.') : '') +
         '<p class="hint cln-temp-line">' + esc(TEMPERATURE) + '</p></section>' +
-        (me.clean.length ? '<div class="cln-own-clean">' + sub(me.name + ': section clean', me.clean, me.name, false, 'cln-own-clean-' + day) + '</div>' : '') + '<div class="cln-others">';
+        (me.clean.length ? '<div class="cln-own-clean">' + sub(me.name + ': section clean', me.clean, me.name, false, 'cln-own-clean-' + day) + '</div>' : '') +
+        (dishy ? '<div class="cln-own-clean cln-dishy">' + sub('Dishy at ' + dishy.dishy.service, dishy.tasks, 'Dishy', false, 'cln-dishy-' + day) + '</div>' : '') + '<div class="cln-others">';
       // groups no live station holds: Shared kitchen stays open, a list with no section link or a removed section is a line
-      var left = grouped.filter(function (group) { return !(group.sec && live.indexOf(group.sec) >= 0); });
+      var left = grouped.filter(function (group) { return group !== dishy && !(group.sec && live.indexOf(group.sec) >= 0); });
       left.filter(function (group) { return !group.own && !group.pack && !group.floors; }).forEach(function (group) { html += groupHTML(group, at(group), '', '', plan.repeats ? REPEATS : undefined); });
       // the rest: each other station in kitchen order, then a list no live station holds (no section link, a removed section)
       var total = workTotals(tasksOn(day), day), lines = stations.filter(function (s) { return s !== me; }).map(function (s) { return line(s.id, s.name, s.pack, s.clean, s.name); }).join('') +
@@ -1257,7 +1276,7 @@
     /* A section that becomes known after the list was read is taken once: the cook answers Your section today, or the
        Today's team plan arrives. It never replaces a section already leading, and never while a tick is sending, so the
        list cannot reorder under a thumb (docs/cleaning-schedule.md, Your section first). */
-    if (M.state === 'ok' && !busy()) { if (M.leadStale || !M.lead) M.lead = leadNow(); else if (M.lead.screen && !M.lead.own && C.section) M.lead.own = C.section(); M.leadStale = false; }
+    if (M.state === 'ok' && !busy()) { if (!M.dishy) M.dishy = dishyNow(); if (M.leadStale || !M.lead) M.lead = leadNow(); else if (M.lead.screen && !M.lead.own && C.section) M.lead.own = C.section(); M.leadStale = false; }
     var active = document.activeElement, focusAttribute = active && ['data-cln-field', 'data-cln-plan', 'data-cln-repeat', 'data-cln-control'].filter(function (attribute) { return active.hasAttribute(attribute); })[0], field = focusAttribute && active.getAttribute(focusAttribute), action = active && M.root.contains(active) && active.getAttribute('data-cln');
     var focusAttrs = {}; if (action) ['data-id', 'data-day', 'data-dow', 'data-group', 'data-page', 'data-cln-direction'].forEach(function (attribute) { if (active.hasAttribute(attribute)) focusAttrs[attribute] = active.getAttribute(attribute); }); if (action === 'group-page' || action === 'repeat-page') delete focusAttrs['data-page'];
     var pos = focusAttribute && typeof active.selectionStart === 'number' ? [active.selectionStart, active.selectionEnd] : null;
@@ -1273,7 +1292,7 @@
   function drawBook() {
     var today = tasksOn(T.day()), totals = workTotals(today, T.day()), chef = C.chef(), week = chef && M.view === 'week', setup = chef && M.view === 'setup';
     // a cook's day: its groups and what leads, worked out once for the read line and the list
-    var staffGroups = !chef && M.state === 'ok' && today.length ? groups(today, T.day()) : null, staffPlan = staffGroups ? leadPlan(staffGroups) : null, staffLead = !!(staffPlan && staffPlan.first), staffHint = staffLead && staffGroups.some(function (group) { return !group.own && !group.pack && !group.floors; });
+    var staffGroups = !chef && M.state === 'ok' && today.length ? dishyGroups(groups(today, T.day()), T.day()) : null, staffPlan = staffGroups ? leadPlan(staffGroups) : null, staffLead = !!(staffPlan && staffPlan.first), staffHint = staffLead && staffGroups.some(function (group) { return !group.own && !group.pack && !group.floors; });
     var toolbar = chef ? '<div class="cln-toolbar"><div class="chips" role="group" aria-label="Cleaning view"><button type="button" class="chip" data-cln="today" aria-pressed="' + (!week && !setup) + '">Today</button><button type="button" class="chip" data-cln="week" aria-pressed="' + week + '">Week</button><button type="button" class="chip" data-cln="setup" aria-pressed="' + setup + '" aria-expanded="' + setup + '" aria-controls="cln-plan-title">Repeat jobs</button></div>' + (!setup && M.draft ? '<button type="button" class="p-link cln-draft-return" data-cln="setup">' + (dirtyDraft() ? 'Unsaved repeat job' : 'Return to repeat job') + '</button>' : '') + '</div>' : '';
     M.root.innerHTML = '<div class="nb-wrap cln-page' + (chef ? ' cln-chef-page' : '') + '" data-cln-view="' + (setup ? 'setup' : week ? 'week' : 'today') + '">' + toolbar + (setup ? editor() :
       '<section class="nb-page cln-book" aria-labelledby="rtitle"><header class="nb-ph"><div><h2 class="nb-title" id="rtitle" tabindex="-1">Cleaning</h2><span class="nb-date">' + esc(week ? 'Week commencing ' + longDay(M.week) : longDay(T.day())) + '</span></div>' + (!week && M.state === 'ok' && today.length ? (chef ? '<div class="nb-prog cln-progress">' + totals.complete + '/' + totals.total + '<small>' + (totals.events ? 'done so far' : 'done today') + '</small></div>' : staffCount(totals, staffPlan)) : '') + '</header>' + readLine(!chef && M.state === 'ok' && today.some(packSection) && !staffLead, staffPlan && staffPlan.mate && staffPlan.mate.name) + (week || setup ? '' : whoLine()) +

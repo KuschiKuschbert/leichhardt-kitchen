@@ -2983,11 +2983,23 @@
     var context = writeContext(), data = { done: false, version: record.version + 1 };
     return W([['upd', docRef('cleaningDone', record.id), data]], context).then(function () { return Object.assign({}, record, data, { by: context.by }); });
   }
+  /* Dishy on Cleaning (head chef, 5 Dec 2026): the section on Dishy for today's last service (the one that ends latest
+     with someone on it), from today's saved team the top bar's chip already reads once a day (teamLoad(): no read of its own). Not set, No
+     Dishy, a section taken off the kitchen's list or no saved team: none, and the Night KP jobs stay in Shared kitchen. */
+  function cleaningDishy() {
+    if (!me() || !tmCanRead()) return null;
+    teamLoad();
+    var d = tmAwayData(); if (d.state !== 'ready') return null;
+    var last = null; d.rec.on.forEach(function (o) { var s = tmShift(o.sh); if (s && s.to != null && (!last || s.to > last.to)) last = s; });
+    var pick = last && (d.rec.dishy || []).filter(function (x) { return x.sh === last.id; })[0];
+    var sec = pick && pick.sec && kitSecs().filter(function (x) { return x.id === pick.sec; })[0];
+    return sec ? { id: sec.id, name: sec.name, service: last.name } : null;
+  }
   function cleaningApi() {
     return { allowed: cleaningOK, chef: cleaningChef, permissionsReady: cleaningPermissionsReady, canTick: cleaningTickOK, identity: stableIdentity, context: cleaningContext,
       shared: shared, workers: function () { return ptPeople().map(function (p) { return { id: p.id, name: p.name }; }); }, recent: hereGet,
       checkers: function () { return ptPeople().filter(function (p) { return cleaningCanCheck(p.id); }).map(function (p) { return { id: p.id, name: p.name }; }); }, canCheck: cleaningCanCheck,
-      sections: secList, section: mySecNow, screenSection: screenSection,
+      sections: secList, section: mySecNow, screenSection: screenSection, dishy: cleaningDishy,
       guides: function () { return featOn('guides') ? gLive().map(function (g) { return { id: g.id, title: g.title }; }) : []; }, loadGuides: loadGuides,
       box: function (done) { return done ? TICK : BOX; }, sheetBusy: function () { return sheetOpen() || ksWait || ovBack || dkFirstUp(); }, sheetNext: sheetNext,
       discardAttempt: function () { cleaningAttempt = null; cleaningActionAttempts = Object.create(null); cleaningMoveAttempts = Object.create(null); },
@@ -8612,6 +8624,7 @@
       needs: function () {
         var out = {};
         out.team = teamNeed();
+        out.dishy = dishyNeed();
         if (mlOwner()) out.mail = mlErr ? 'error' : !mlOpen ? 'loading' : mlInfo();
         var m = featOn('minutes') ? mnOpenList()[0] : null;
         if (minsFailed()) out.minutes = 'error';
@@ -15969,12 +15982,13 @@ if (list.length) sg('oreg', 's');
   }
   /* Dishy on Home (5 Dec 2026, docs/dishy-options/brief.md): "and Dishy" when every service I am on with a section has
      my section on Dishy, else "and Dishy at Dinner", from today's saved plan only. No read: the plan is already here. */
-  function homeDishyWords(rec, id) {
+  /* Dishy on Home (head chef, 5 Dec 2026): in line with the section when the shift the card shows has it ("Grill + Dishy",
+     now), else the small line names the services that have it ("Dishy at Dinner"; "Dishy at Dinner too" beside a now). */
+  function homeDishyWords(rec, id, sh) {
     var dl = rec && rec.dishy || [], mine = (rec ? rec.on : []).filter(function (o) { return o.id === id && o.sec && tmShift(o.sh); });
     var hits = mine.filter(function (o) { return dl.some(function (x) { return x.sh === o.sh && x.sec === o.sec; }); });
-    if (!hits.length) return '';
-    if (hits.length === mine.length) return 'and Dishy';
-    return 'and Dishy at ' + tmNames(hits.map(function (o) { return tmShift(o.sh).name; }));
+    var now = hits.some(function (o) { return o.sh === sh; }), rest = hits.filter(function (o) { return o.sh !== sh; });
+    return { now: now, line: rest.length ? 'Dishy at ' + tmNames(rest.map(function (o) { return tmShift(o.sh).name; })) + (now ? ' too' : '') : '' };
   }
   function homeDayHTML() {
     var d = homePlanData(); if (!d) return '';
@@ -15991,10 +16005,10 @@ if (list.length) sg('oreg', 's');
     // theirs before the screen locks (head chef, 26 Nov 2026, step 2 findings, D); a personal phone keeps "Your day"
     var changed = ready && tmChanged(p.id), head = '<div class="hm-bh"><h3 class="hm-bt" id="hm-day-h">' + (shared() && p.name ? esc(p.name) + '\'s day' : 'Your day') +
       (changed ? ' <span class="hm-day-changed">Changed</span>' : '') + '</h3><b class="hm-clock">' + esc(T.clock(now())) + '</b></div>';
-    var dishy = ready ? homeDishyWords(d.rec, p.id) : '';
+    var dishy = ready ? homeDishyWords(d.rec, p.id, n && sec ? n.s.id : '') : { now: false, line: '' };
     var section = '<li data-hm-priority="section"><a class="hm-a hm-day-row" href="#/prep"' + (sec ? ' data-hm-sec="' + esc(sec) + '"' : '') + '>' +
       '<span class="hm-i" aria-hidden="true">' + homeIcon('todo') + '</span><span class="hm-w"><b class="hm-t">' + title + '</b><small class="hm-s">' + esc(sub) + '</small>' +
-      (dishy ? '<small class="hm-s hm-dishy">' + esc(dishy) + '</small>' : '') + '</span><b class="hm-day-value">' + esc(value) + '</b></a></li>';
+      (dishy.line ? '<small class="hm-s hm-dishy">' + esc(dishy.line) + '</small>' : '') + '</span><b class="hm-day-value">' + esc(value) + (dishy.now ? ' <span class="hm-day-dishy">+ Dishy</span>' : '') + '</b></a></li>';
     var all = ready ? tmMyBreaks(p.id).filter(function (x) { return mine.some(function (y) { return y.s.id === x.sh; }); }) : [];
     var b = ready && n ? tmNextBreak(p.id, m) : null, row;
     if (b && all.indexOf(b) < 0) b = all.filter(function (x) { return x.at + x.len > m; })[0] || null;
@@ -20707,6 +20721,13 @@ if (list.length) sg('oreg', 's');
     return h ? '<div class="nb-pw' + (/nb-tmday/.test(h) ? ' is-day' : '') + '">' + prog + h + '</div>' : prog;
   }
   // the admin's To do (js/admin-dashboard.js): from what is already read, no read of its own
+  // Dishy (head chef, 5 Dec 2026): the services on today's saved team with someone on them and no Dishy chosen (No Dishy
+  // counts as chosen), for the Dashboard's Inbox; from the same record as teamNeed(), no read. None when not set yet.
+  function dishyNeed() {
+    if (teamNeed() !== 'set' || tm.day !== dayNow()) return [];
+    var on = {}, dl = tm.rec.dishy || []; tm.rec.on.forEach(function (o) { on[o.sh] = 1; });
+    return kitShifts().filter(function (s) { return on[s.id] && !dl.some(function (x) { return x.sh === s.id; }); }).map(function (s) { return s.name; });
+  }
   function teamNeed() { if (!teamOK()) return undefined; teamLoad(); return tm.st === 'ok' ? (tmSet(tm.rec) ? 'set' : 'unset') : tm.st === 'err' ? 'error' : 'loading'; }
   function shAdminHTML(d) {
     var list = d.kitShifts || [];
