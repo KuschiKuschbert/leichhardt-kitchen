@@ -2975,7 +2975,7 @@
     return W([['upd', docRef('cleaningDone', record.id), data]], context).then(function () { return Object.assign({}, record, data, { by: context.by }); });
   }
   /* Dishy on Cleaning (head chef, 5 Dec 2026): the section on Dishy for today's last service (the one that ends latest
-     with someone on it), from today's saved team that Home already reads (teamLoad(): no read of its own). Not set, No
+     with someone on it), from today's saved team the top bar's chip already reads once a day (teamLoad(): no read of its own). Not set, No
      Dishy, a section taken off the kitchen's list or no saved team: none, and the Night KP jobs stay in Shared kitchen. */
   function cleaningDishy() {
     if (!me() || !tmCanRead()) return null;
