@@ -4,6 +4,10 @@ Dated entries come first. At the start of a month, move the month before last in
 
 
 
+## Tap your name: a chef's kept work opens their PIN, 5 December 2026
+
+A shared screen showed Tap your name with one chef on it, and said a sous chef's work was kept and they type their PIN. The sous chef was not on the card, every name refused while the work waited, and Someone else? refused too, so nobody could get in. Now, when work waits for a chef or for someone not on the card with a pass, the lock shows that person's own PIN card instead of the names. Files: `js/prep.js` (`shiftCardOn()`, `shiftCardHTML()`), `tests/shift-pass.test.js` (a sous chef's line held, his name off the card: his PIN card shows and the line saves as him; fails on the old code), `docs/device-sessions.md`.
+
 ## Dishy on Today's team: the council's designs, 5 December 2026
 
 The head chef asked for one section per service to also do the dishes ("Dishy"), shown on Today's team and the cook's Home. Round 1: Build smaller (5 of 5), Cleaning and the Dashboard left for later. Round 2: three designs drawn into the real page and scored by seven reviewers (B first for all seven); recommended mix M, B's pickers on a plain line above the services head plus A's Home sub-line. The head chef chose M. Step 1: every save keeps a day's Dishy and the rule allows it; nothing on screen yet. Step 2: the Dishy line above the services line, its warning words, Same as last <weekday>, and "and Dishy at Dinner" on the cook's Home. Step 3: Cleaning gives today's Night KP jobs to the last service's Dishy section, and the Dashboard's Inbox says when Dishy is not set ([brief](dishy-options/brief.md#build)).

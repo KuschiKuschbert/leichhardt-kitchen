@@ -1575,7 +1575,15 @@
     f.setDoc(f.doc.apply(null, [fb.db].concat(base(), ['sessions', uid, 'passes', id])), { by: id, pinAt: at, at: f.serverTimestamp(), exp: shiftWin(now()).e, v: 1 })
       .then(function () { if (S.uid === uid) shiftAdd(id, at, true); }, function () {});
   }
-  function shiftCardOn() { return shared() && S.privacyLocked && !S.authed && !S.picking && !S.shiftPin && shiftList().length > 0; }
+  /* Work waiting for a chef, or for someone not on the card with a pass (any lock but the idle one drops the name),
+     needs that person's PIN: the PIN boxes, not the card. The card refused every name and hid the boxes, so nobody
+     could get in (5 Dec 2026). */
+  function shiftCardOn() {
+    if (!shared() || !S.privacyLocked || S.authed || S.picking || S.shiftPin) return false;
+    var l = shiftList(), rec = blockedRecorder();
+    if (rec && (shiftChef(rec) || !l.some(function (x) { return x.id === rec && x.p; }))) return false;
+    return l.length > 0;
+  }
   /* A name tap. A chef, or a name with no pass, gets the PIN boxes. Another person first goes through what Not me
      checks: work waiting to send keeps the screen for its person, and what is typed and not saved asks a second tap
      and then goes, like a handover. Then the session opens from the pass: one write and its read back, no PIN. */
@@ -1641,7 +1649,8 @@
     var l = shiftList(), w = shiftWin(now()), waiting = blockedRecorder();
     return '<section class="p-card p-shift"><h2 class="p-h" id="rtitle" tabindex="-1">Tap your name</h2>' +
       '<p class="hint">Your name opens the book on this screen until ' + (w.late ? '04:00' : tmHHMM(shiftAtOf(S.config))) + '.</p>' +
-      (waiting ? '<p class="p-err" role="status">' + esc(String(personName(waiting) || '').split(' ')[0]) + '\'s work is kept in this tab. ' + esc(String(personName(waiting) || '').split(' ')[0]) + (shiftChef(waiting) || !l.some(function (x) { return x.id === waiting && x.p; }) ? ' types their PIN' : ' taps their name') + ' to finish it.</p>' : '') +
+      // the card shows with work waiting only when its person taps their name (shiftCardOn())
+      (waiting ? '<p class="p-err" role="status">' + esc(String(personName(waiting) || '').split(' ')[0]) + '\'s work is kept in this tab. ' + esc(String(personName(waiting) || '').split(' ')[0]) + ' taps their name to finish it.</p>' : '') +
       '<div class="p-shift-names">' + l.map(function (x) {
         var chef = shiftChef(x.id), busy = S.shiftBusy === x.id, k = 'shift-name:' + x.id;
         return '<button type="button" class="p-shift-name' + armCls(k) + '" data-p="shift-name" data-id="' + esc(x.id) + '"' + (S.shiftBusy ? ' disabled' : '') + '>' +
