@@ -48,6 +48,8 @@ Each rule here is a bug the book shipped and then fixed. Check your change again
 
 **Test a gesture where the hand goes (swipe to close, 9 to 15 Nov 2026).** Swipe to close shipped with 36 passing checks and still did not work on phones: every test started its drag in the middle of the title, never on the grip bar or the top edge where a thumb lands, and the test clock froze the flick's speed, so the flick was never tested. A gesture test starts where people start it, on every kind of sheet, and checks speed on a real clock. A handle smaller than 44 px is not a handle. [The fault](adaptive-controls.md#fault-on-phones-found-and-fixed-15-november-2026).
 
+**A lock screen always leaves its person a way in (#1033, 5 Dec 2026).** The shared screen said a sous chef's work was kept and they type their PIN, but showed only another chef's name: every name refused while the work waited, and nowhere took the sous chef's PIN, so nobody could get in. A screen that holds work for a person, or tells someone what to do, shows the button or box that does it. Test it with that person missing from any list the screen draws from.
+
 **Prove the fix fails first.** A fix to a bug adds the check that fails on the old code, and the pull request says so ("4 failed of 67 on the old file, 0 of 67 with the fix"). A test written only after the fix proves nothing.
 
 **Say which way rules change.** A pull request that touches `firestore.rules` says in its first lines whether the rules get looser (publish before the client) or stricter (publish after), which role each check covers, and that the Lock probe passes after publishing. If the change needs an index or a migration script, the Publish rules workflow runs it before the client merges.
