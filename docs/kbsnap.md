@@ -6,6 +6,8 @@ KBSnap (called KBSnap until 2 December 2026) runs in the system tray of the Wind
 
 Google needs a public home page and privacy policy before it will publish an app that sends Gmail; unpublished, the sign-in expires every 7 days. They are `kbsnap/index.html` and `kbsnap/privacy.html` on the book's site, named on the KBSnap project's Branding page in Google Cloud. Styled like the book by `kbsnap/kbsnap.css`; they load only the book's fonts and icon and are not in the saved shell. Change the privacy page when KBSnap starts using an account for anything new.
 
+The install guide (6 December 2026) is a public page in the `KuschiKuschbert/kbsnap-updates` repository, served from its `gh-pages` branch at kuschikuschbert.github.io/kbsnap-updates. It downloads the latest signed release and shows each step with pictures: keeping the download in Edge or Chrome, More info and Run anyway in Windows, signing in, Check everything. The pictures come from the test recording with a made-up address. The Kitchen Book's KBSnap download and the KBSnap home page link to it.
+
 ## Version 1.8 (6 December 2026)
 
 The 5 Dec dinner picture (21:05) showed two dockets still open on the ODM, E 417 against D 415, and 1.7 cropped it far too wide: its "at least half light" rule grew into the light docket cards. 1.8 is 1.7 with three changes:
