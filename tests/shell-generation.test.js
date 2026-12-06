@@ -132,6 +132,12 @@ async function loaded(p, base) {
     await loaded(p, base);
     await L.waitFor(p, () => !!navigator.serviceWorker.controller, null, 10000);
     ok((await loaded(p, base)).join('/') === '1/1', 'initial install opens one complete shell');
+    // Other pages on the site open as themselves, not as the saved book (KBSnap's privacy page showed the book).
+    await p.goto(base + 'kbsnap/privacy.html', { waitUntil: 'load' });
+    await p.evaluate(() => { const img = document.querySelector('header img'); return img.complete || new Promise(r => { img.onload = img.onerror = r; }); });
+    const other = await p.evaluate(() => [!!navigator.serviceWorker.controller, document.title, document.querySelector('header img').naturalWidth > 0]);
+    ok(other[0] && other[1] === 'KBSnap privacy policy' && other[2], 'a controlled browser opens the KBSnap privacy page as itself, picture included (' + other.join(', ') + ')');
+    await loaded(p, base);
     // Finish the navigation's background refresh before requesting a controlled fault.
     await message(p, { lk: 'fresh' });
     revision(2); await message(p, { audit: 'fail' });
