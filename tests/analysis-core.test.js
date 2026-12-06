@@ -68,4 +68,14 @@ assert.deepEqual(JSON.parse(JSON.stringify(C.teamUsual(team, '2026-11-14', 2))),
 const queue = C.trainingQueue(null, [{ personId: 'ann', section: 'Pans', status: 'in-training', day: '2026-11-01' }], [{ id: 'ann', name: 'Ann' }], ['Grill', 'Pans', 'Larder'], counts);
 assert.deepEqual(queue.map(o => [o.section, o.shifts]), [['Pans', 1], ['Grill', 2], ['Larder', 1]], 'Training rows carry the shifts worked, in training first.');
 assert.deepEqual(JSON.parse(JSON.stringify(C.teamLearning([{ personId: 'ann', section: 'Pans', status: 'in-training', day: '2026-11-01' }, { personId: 'ann', section: 'Grill', status: 'confirmed', day: '2026-11-01' }], [{ id: 'ann' }, { id: 'bo' }], ['Grill', 'Pans']))), { ann: ['Pans'] }, 'In training: the latest whole-section assessment only.');
+// Dishy picked fairly (6 Dec 2026): everyone on a service's Dishy section did the dishes, once per service; No Dishy,
+// a section nobody was on, a second entry for a service and days outside the window count for nobody
+const dishyPlans = [
+  { day: '2026-11-28', on: [{ id: 'ann', sh: 'lunch', sec: 'larder' }, { id: 'ben', sh: 'lunch', sec: 'larder' }, { id: 'sam', sh: 'lunch', sec: 'grill' }], dishy: [{ sh: 'lunch', sec: 'larder' }, { sh: 'lunch', sec: 'grill' }] },
+  { day: '2026-12-01', on: [{ id: 'ann', sh: 'lunch', sec: 'larder' }, { id: 'ann', sh: 'dinner', sec: 'grill' }, { id: 'sam', sh: 'dinner', sec: 'pans' }], dishy: [{ sh: 'dinner', sec: 'grill' }, { sh: 'lunch', sec: 'larder' }] },
+  { day: '2026-12-02', on: [{ id: 'sam', sh: 'dinner', sec: 'pans' }], dishy: [{ sh: 'dinner', sec: '' }, { sh: 'lunch', sec: 'fryer' }] },
+  { day: '2026-10-01', on: [{ id: 'cy', sh: 'lunch', sec: 'grill' }], dishy: [{ sh: 'lunch', sec: 'grill' }] },
+  { day: '2026-12-03', on: [{ id: 'cy', sh: 'lunch', sec: 'grill' }] }];
+assert.deepEqual(JSON.parse(JSON.stringify(C.teamDishy(dishyPlans, '2026-10-10', '2026-12-05'))), { ann: ['2026-12-01', 3], ben: ['2026-11-28', 1] },
+  'Dishy: both on the section count, Lunch and Dinner count apart, the second Lunch entry, No Dishy, an empty section and an old day do not.');
 console.log('PASS analysis exclusions, confirmed aliases, ambiguous joins, units, stamped worker attribution, legacy fallback and corrections, team stints, usual sections and In training');

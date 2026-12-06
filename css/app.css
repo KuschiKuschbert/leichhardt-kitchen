@@ -6941,6 +6941,7 @@ html:has(.tm-focus-page) {
 .tm-dishy-svc { display: inline-flex; align-items: center; gap: .3rem; min-width: 0; font-weight: 600; font-size: .9375rem; }
 .tm-dishy .tm-pick { display: inline-flex; flex: none; width: auto; max-width: 100%; margin: 0; }
 .tm-dishy .ux-picker-trigger { padding-inline: .6rem; }
+.tm-dishy-fair { margin-inline-start: auto; }
 .tm-dishy-warn { flex-basis: 100%; margin: 0; font-size: .875rem; font-weight: 700; }
 .hm-day-row .hm-dishy { display: block; font-weight: 700; color: inherit; }
 .hm-day-dishy { color: var(--bar-accent); white-space: nowrap; }
