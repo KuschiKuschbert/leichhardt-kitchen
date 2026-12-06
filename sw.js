@@ -348,6 +348,10 @@ self.addEventListener('fetch', function (e) {
   var nav = r.mode === 'navigate', asked = r.headers.get('X-LK-Fresh') === '1';
   var shell = shellFiles.some(function (file) { return new URL(file, self.registration.scope).pathname === u.pathname; });
   if (nav) {
+    // Only the book's own address opens the saved book. Other pages on the site (KBSnap's home and privacy pages,
+    // the printable PDFs) load from the network as themselves, or they would show the book instead.
+    var home = new URL('./', self.registration.scope).pathname;
+    if (u.pathname !== home && u.pathname !== home + 'index.html') return;
     e.respondWith(shellNavigation(e)); e.waitUntil(freshen().then(shellCleanup)); return;
   }
   if (shell && !u.search && !asked) {
