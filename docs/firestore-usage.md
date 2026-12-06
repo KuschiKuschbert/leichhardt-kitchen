@@ -54,7 +54,7 @@ Rules publication and the existing ten-minute job reconcile older clients. A run
 
 ## Fill from roster file, 14 November 2026
 
-[Dishy picked fairly](dishy-fair-options/brief.md) (6 Dec 2026, a chef's Save of a day with a service left Not set, and Save the filled days): `teamsum/main` as already read once a kitchen day, plus one bounded query for the saved `team/<day>` records after its last day up to the day before the one saved: usually 0 to 7 reads, at most 56. Nothing when every service is set.
+[Dishy picked fairly](dishy-fair-options/brief.md) (6 Dec 2026, a chef's Save of a day with a service left Not set, and Save the filled days): `teamsum/main` as already read once a kitchen day, plus one bounded query for the saved `team/<day>` records after its last day up to the day before the one saved: usually 0 to 7 reads, at most 63 (8 weeks plus a roster week, one record a day). Nothing when every service is set.
 
 [Fill from roster file](roster-import-options/brief.md) (admin panel, Today's team, head chef's admin session only): reading the CSV costs nothing (the device reads the file). Choosing a file also reads the head chef's name links once (`config/rosterLinks`, 1 read; Link and Unlink write that one record). It reads that roster week's saved plans once from the server: the planner's existing bounded week query (`tmPlanLoad(true)`), up to 7 reads, 1 for an empty week. Each day is then saved with the existing dated Save (one write each, as by hand), or all at once with Save the filled days: one batch of one `team/<day>` write per filled day (up to 7), plus today's team stamp when today is one of them. No listener, no poll, no saved copy; the file is never sent or kept.
 
