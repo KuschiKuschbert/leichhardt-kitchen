@@ -21582,6 +21582,8 @@ if (list.length) sg('oreg', 's');
     afterOverlay: ovAfterBack,
     // a function that went out (js/functions.js offSlip() and its All sent box): what came off the lists, by name
     fnOffNames: fnOffNames,
+    // the one name key for an item (Orders' What it needs uses it): the Functions page's day ingredients add up the same way
+    dupKey: dupKey,
     // today's free reads used up (5 Nov 2026): js/functions.js leaves "check the signal" out while it is
     quota: quotaOn,
     pickerOverlay: function (close) {

@@ -1,0 +1,20 @@
+/* Design A: an edge around every day, the box opens */
+.fn-list-page .dpa-card { border: 1px solid var(--line); border-radius: 14px; background: var(--surface-paper); padding: 0.3rem 0.75rem 0.75rem; margin: 0.6rem 0 0.9rem; box-shadow: var(--lift-raised); }
+.fn-list-page .dpa-card .fn-sec-h { border-bottom: 0; }
+.fn-list-page .dpa-card .fn-day-h { margin-top: 0.35rem; }
+.fn-list-page .dpa-card .fn-cards { margin-left: 0; margin-right: 0; }
+.dpa-box { padding: 0; }
+.dpa-tog { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; width: 100%; min-height: 44px; padding: 0.55rem 0.75rem 0.35rem; border: 0; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.dpa-tog .label { margin: 0; }
+.dpa-sum { font: 600 0.875rem var(--body); color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.dpa-chev { margin-left: auto; font-size: 1rem; color: var(--ink); }
+.dpa-box > ul:not(.dpa-ings) { padding: 0 0.75rem 0.4rem 2rem; margin: 0; }
+.dpa-miss { margin: 0.2rem 0.75rem 0.4rem; font: 600 0.875rem/1.35 var(--body); color: var(--bad-ink); }
+.dpa-ings { list-style: none; margin: 0; padding: 0.3rem 0.75rem 0.6rem; border-top: 1px solid var(--line); }
+.dpa-ings li { display: grid; grid-template-columns: 6.5rem 1fr; gap: 0.6rem; padding: 0.4rem 0; border-bottom: 1px dotted var(--line); font-size: 0.95rem; overflow-wrap: anywhere; }
+.dpa-ings li:last-child { border-bottom: 0; }
+.dpa-ings b { font-variant-numeric: tabular-nums; }
+.dpa-ings b.dpa-tc { font-weight: 600; color: var(--muted); font-style: italic; }
+.dpa-ings small { color: var(--muted); }
+.dpa-ings a { color: var(--ink); text-underline-offset: 3px; }
+@media (min-width: 900px) { .dpa-ings { columns: 2; column-gap: 2rem; } .dpa-ings li { break-inside: avoid; } }

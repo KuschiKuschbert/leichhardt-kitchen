@@ -1,0 +1,409 @@
+{
+ "design": "a",
+ "today": "2026-12-06",
+ "cases": {
+  "ann-390": {
+   "errors": 0,
+   "pageScreens": 3.86,
+   "sideways": false,
+   "dayBlocks": [
+    {
+     "name": "Today Sun 6 DecUp to date, 14:00. Changes show here by themselves.",
+     "h": 990,
+     "head": 49
+    },
+    {
+     "name": "Upcoming functions the next 7 days",
+     "h": 1485,
+     "head": 30
+    },
+    {
+     "name": "Mon 7 Dec",
+     "h": 669,
+     "head": 48
+    },
+    {
+     "name": "Tue 8 Dec",
+     "h": 320,
+     "head": 48
+    },
+    {
+     "name": "Wed 9 Dec",
+     "h": 320,
+     "head": 48
+    }
+   ],
+   "cardsInView": 0,
+   "cards": 8,
+   "buttons": [
+    {
+     "t": "Service view",
+     "w": 131,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    }
+   ],
+   "firstCardTop": 663,
+   "open": {
+    "taps": 1,
+    "open": true
+   },
+   "openGrowth": 869,
+   "openSideways": false
+  },
+  "ann-768": {
+   "errors": 0,
+   "pageScreens": 2.9,
+   "sideways": false,
+   "dayBlocks": [
+    {
+     "name": "Today Sun 6 DecUp to date, 14:00. Changes show here by themselves.",
+     "h": 816,
+     "head": 29
+    },
+    {
+     "name": "Upcoming functions the next 7 days",
+     "h": 1415,
+     "head": 30
+    },
+    {
+     "name": "Mon 7 Dec",
+     "h": 633,
+     "head": 48
+    },
+    {
+     "name": "Tue 8 Dec",
+     "h": 303,
+     "head": 48
+    },
+    {
+     "name": "Wed 9 Dec",
+     "h": 303,
+     "head": 48
+    }
+   ],
+   "cardsInView": 2,
+   "cards": 8,
+   "buttons": [
+    {
+     "t": "Service view",
+     "w": 131,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    }
+   ],
+   "firstCardTop": 692,
+   "open": {
+    "taps": 1,
+    "open": true
+   },
+   "openGrowth": 802,
+   "openSideways": false
+  },
+  "ann-1920": {
+   "errors": 0,
+   "pageScreens": 2.56,
+   "sideways": false,
+   "dayBlocks": [
+    {
+     "name": "Today Sun 6 DecUp to date, 14:00. Changes show here by themselves.",
+     "h": 742,
+     "head": 29
+    },
+    {
+     "name": "Upcoming functions the next 7 days",
+     "h": 1287,
+     "head": 30
+    },
+    {
+     "name": "Mon 7 Dec",
+     "h": 505,
+     "head": 48
+    },
+    {
+     "name": "Tue 8 Dec",
+     "h": 303,
+     "head": 48
+    },
+    {
+     "name": "Wed 9 Dec",
+     "h": 303,
+     "head": 48
+    }
+   ],
+   "cardsInView": 2,
+   "cards": 8,
+   "buttons": [
+    {
+     "t": "Service view",
+     "w": 131,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    }
+   ],
+   "firstCardTop": 692,
+   "open": {
+    "taps": 1,
+    "open": true
+   },
+   "openGrowth": 409,
+   "openSideways": false
+  },
+  "fay-1920": {
+   "errors": 0,
+   "pageScreens": 2.95,
+   "sideways": false,
+   "dayBlocks": [
+    {
+     "name": "Today Sun 6 DecUp to date, 14:00. Changes show here by themselves.",
+     "h": 864,
+     "head": 29
+    },
+    {
+     "name": "Upcoming functions the next 7 days",
+     "h": 1531,
+     "head": 30
+    },
+    {
+     "name": "Mon 7 Dec",
+     "h": 627,
+     "head": 48
+    },
+    {
+     "name": "Tue 8 Dec",
+     "h": 364,
+     "head": 48
+    },
+    {
+     "name": "Wed 9 Dec",
+     "h": 364,
+     "head": 48
+    }
+   ],
+   "cardsInView": 2,
+   "cards": 8,
+   "buttons": [
+    {
+     "t": "Service view",
+     "w": 131,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    }
+   ],
+   "firstCardTop": 692,
+   "open": {
+    "taps": 1,
+    "open": true
+   },
+   "openGrowth": 410,
+   "openSideways": false
+  },
+  "ann-1280": {
+   "errors": 0,
+   "pageScreens": 3.41,
+   "sideways": false,
+   "dayBlocks": [
+    {
+     "name": "Today Sun 6 DecUp to date, 14:00. Changes show here by themselves.",
+     "h": 742,
+     "head": 29
+    },
+    {
+     "name": "Upcoming functions the next 7 days",
+     "h": 1287,
+     "head": 30
+    },
+    {
+     "name": "Mon 7 Dec",
+     "h": 505,
+     "head": 48
+    },
+    {
+     "name": "Tue 8 Dec",
+     "h": 303,
+     "head": 48
+    },
+    {
+     "name": "Wed 9 Dec",
+     "h": 303,
+     "head": 48
+    }
+   ],
+   "cardsInView": 1,
+   "cards": 8,
+   "buttons": [
+    {
+     "t": "Service view",
+     "w": 131,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    }
+   ],
+   "firstCardTop": 656,
+   "open": {
+    "taps": 1,
+    "open": true
+   },
+   "openGrowth": 409,
+   "openSideways": false
+  },
+  "ann-390-14": {
+   "errors": 0,
+   "pageScreens": 3.86,
+   "sideways": false,
+   "dayBlocks": [
+    {
+     "name": "Today Sun 6 DecUp to date, 14:00. Changes show here by themselves.",
+     "h": 990,
+     "head": 49
+    },
+    {
+     "name": "Upcoming functions the next 14 days",
+     "h": 1485,
+     "head": 30
+    },
+    {
+     "name": "Mon 7 Dec",
+     "h": 669,
+     "head": 48
+    },
+    {
+     "name": "Tue 8 Dec",
+     "h": 320,
+     "head": 48
+    },
+    {
+     "name": "Wed 9 Dec",
+     "h": 320,
+     "head": 48
+    }
+   ],
+   "cardsInView": 2,
+   "cards": 8,
+   "buttons": [
+    {
+     "t": "Service view",
+     "w": 131,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    }
+   ],
+   "firstCardTop": -1434
+  }
+ },
+ "checks": {}
+}
