@@ -18938,8 +18938,10 @@ if (list.length) sg('oreg', 's');
   });
   // Planner records and drafts stay in memory, separate from today's live tm record. A handover clears them.
   var tmPlan = { day: '', owner: '', epoch: -1, days: {}, weeks: {} };
+  var TM_LATE_END = 1440 + 360;   // a roster time may finish up to 06:00 the next morning (js/roster-import.js)
   function tmMin(v) { return typeof v === 'number' && isFinite(v) && v >= 0 && v < 1440 ? Math.round(v) : null; }
-  function tmHHMM(m) { return pad(Math.floor(m / 60)) + ':' + pad(m % 60); }
+  // a time past midnight (a late close's finish, 1470) reads as the next morning's clock, 00:30 (6 Dec 2026)
+  function tmHHMM(m) { return pad(Math.floor(m / 60) % 24) + ':' + pad(m % 60); }
   function tmStr(v, n) { return typeof v === 'string' && v.length <= n ? v : null; }
   function tmWeekday(day) { return parseYmd(day).toLocaleDateString('en-AU', { weekday: 'long' }); }
   /* the Team and clock icon (head chef, 7 Nov 2026): two people and a clock. Each copy has its own mask id. */
@@ -18984,13 +18986,14 @@ if (list.length) sg('oreg', 's');
     if (!x || x.day !== day) return null;
     var on = (Array.isArray(x.on) ? x.on : []).filter(function (o) { return o && tmStr(o.id, 80) && tmStr(o.sh, 40) && tmStr(o.sec == null ? '' : o.sec, 40) !== null; })
       .map(function (o) {
-        // roster hours (15 Nov 2026): the person's own start and finish for this shift, checked minutes, from before to
+        // roster hours (15 Nov 2026): the person's own start and finish for this shift, checked minutes, from before to;
+        // the whole roster time may finish after midnight, by 06:00 (a late close, 6 Dec 2026: 00:30 is 1470)
         var r = { id: o.id, sh: o.sh, sec: o.sec || '' }, f = tmMin(o.from), t = tmMin(o.to);
         if (f !== null && t !== null && f < t && f === o.from && t === o.to) {
           r.from = f; r.to = t;
           if (Array.isArray(o.roster) && o.roster.length === 2) {
             var a = o.roster[0], b = o.roster[1];
-            if (Number.isInteger(a) && Number.isInteger(b) && a >= 0 && a <= f && b >= t && b < 1440) r.roster = [a, b];
+            if (Number.isInteger(a) && Number.isInteger(b) && a >= 0 && a <= f && b >= t && b <= TM_LATE_END) r.roster = [a, b];
           }
         }
         return r;
@@ -20374,7 +20377,7 @@ if (list.length) sg('oreg', 's');
     draw();
     if (file.size > 1000000) { refuse('The file is too big for one week of roster.'); return; }
     // the reader loads on this tap only (fetched fresh like the other lazy files, never in the saved shell)
-    window.LK_APP.load('js/roster-import.js?v=4').then(function () {
+    window.LK_APP.load('js/roster-import.js?v=5').then(function () {
       // api 2 knows name links; an older copy left on the device must never import without them
       if (!window.LK_ROSTER || window.LK_ROSTER.api !== 2) throw { code: 'missing' };
       return file.text();
