@@ -1,0 +1,429 @@
+{
+ "design": "today",
+ "today": "2026-12-06",
+ "cases": {
+  "ann-390": {
+   "errors": 0,
+   "pageScreens": 3.48,
+   "sideways": false,
+   "dayBlocks": [
+    {
+     "name": "Today Sun 6 DecUp to date, 14:00. Changes show here by themselves.",
+     "h": 878,
+     "head": 50
+    },
+    {
+     "name": "Upcoming functions the next 7 days",
+     "h": 1296,
+     "head": 30
+    },
+    {
+     "name": "Mon 7 Dec",
+     "h": 573,
+     "head": 48
+    },
+    {
+     "name": "Tue 8 Dec",
+     "h": 272,
+     "head": 48
+    },
+    {
+     "name": "Wed 9 Dec",
+     "h": 272,
+     "head": 48
+    }
+   ],
+   "cardsInView": 0,
+   "cards": 8,
+   "buttons": [
+    {
+     "t": "Service view",
+     "w": 131,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    }
+   ],
+   "firstCardTop": 655
+  },
+  "ann-768": {
+   "errors": 0,
+   "pageScreens": 2.71,
+   "sideways": false,
+   "dayBlocks": [
+    {
+     "name": "Today Sun 6 DecUp to date, 14:00. Changes show here by themselves.",
+     "h": 763,
+     "head": 30
+    },
+    {
+     "name": "Upcoming functions the next 7 days",
+     "h": 1296,
+     "head": 30
+    },
+    {
+     "name": "Mon 7 Dec",
+     "h": 573,
+     "head": 48
+    },
+    {
+     "name": "Tue 8 Dec",
+     "h": 272,
+     "head": 48
+    },
+    {
+     "name": "Wed 9 Dec",
+     "h": 272,
+     "head": 48
+    }
+   ],
+   "cardsInView": 2,
+   "cards": 8,
+   "buttons": [
+    {
+     "t": "Service view",
+     "w": 131,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    }
+   ],
+   "firstCardTop": 684
+  },
+  "ann-1920": {
+   "errors": 0,
+   "pageScreens": 2.37,
+   "sideways": false,
+   "dayBlocks": [
+    {
+     "name": "Today Sun 6 DecUp to date, 14:00. Changes show here by themselves.",
+     "h": 669,
+     "head": 30
+    },
+    {
+     "name": "Upcoming functions the next 7 days",
+     "h": 1169,
+     "head": 30
+    },
+    {
+     "name": "Mon 7 Dec",
+     "h": 445,
+     "head": 48
+    },
+    {
+     "name": "Tue 8 Dec",
+     "h": 272,
+     "head": 48
+    },
+    {
+     "name": "Wed 9 Dec",
+     "h": 272,
+     "head": 48
+    }
+   ],
+   "cardsInView": 3,
+   "cards": 8,
+   "buttons": [
+    {
+     "t": "Service view",
+     "w": 131,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    }
+   ],
+   "firstCardTop": 684
+  },
+  "fay-1920": {
+   "errors": 0,
+   "pageScreens": 2.76,
+   "sideways": false,
+   "dayBlocks": [
+    {
+     "name": "Today Sun 6 DecUp to date, 14:00. Changes show here by themselves.",
+     "h": 790,
+     "head": 30
+    },
+    {
+     "name": "Upcoming functions the next 7 days",
+     "h": 1413,
+     "head": 30
+    },
+    {
+     "name": "Mon 7 Dec",
+     "h": 567,
+     "head": 48
+    },
+    {
+     "name": "Tue 8 Dec",
+     "h": 332,
+     "head": 48
+    },
+    {
+     "name": "Wed 9 Dec",
+     "h": 332,
+     "head": 48
+    }
+   ],
+   "cardsInView": 2,
+   "cards": 8,
+   "buttons": [
+    {
+     "t": "Service view",
+     "w": 131,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    }
+   ],
+   "firstCardTop": 684
+  },
+  "ann-1280": {
+   "errors": 0,
+   "pageScreens": 3.15,
+   "sideways": false,
+   "dayBlocks": [
+    {
+     "name": "Today Sun 6 DecUp to date, 14:00. Changes show here by themselves.",
+     "h": 669,
+     "head": 30
+    },
+    {
+     "name": "Upcoming functions the next 7 days",
+     "h": 1169,
+     "head": 30
+    },
+    {
+     "name": "Mon 7 Dec",
+     "h": 445,
+     "head": 48
+    },
+    {
+     "name": "Tue 8 Dec",
+     "h": 272,
+     "head": 48
+    },
+    {
+     "name": "Wed 9 Dec",
+     "h": 272,
+     "head": 48
+    }
+   ],
+   "cardsInView": 1,
+   "cards": 8,
+   "buttons": [
+    {
+     "t": "Service view",
+     "w": 131,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    }
+   ],
+   "firstCardTop": 648
+  },
+  "ann-390-14": {
+   "errors": 0,
+   "pageScreens": 3.48,
+   "sideways": false,
+   "dayBlocks": [
+    {
+     "name": "Today Sun 6 DecUp to date, 14:00. Changes show here by themselves.",
+     "h": 878,
+     "head": 50
+    },
+    {
+     "name": "Upcoming functions the next 14 days",
+     "h": 1296,
+     "head": 30
+    },
+    {
+     "name": "Mon 7 Dec",
+     "h": 573,
+     "head": 48
+    },
+    {
+     "name": "Tue 8 Dec",
+     "h": 272,
+     "head": 48
+    },
+    {
+     "name": "Wed 9 Dec",
+     "h": 272,
+     "head": 48
+    }
+   ],
+   "cardsInView": 2,
+   "cards": 8,
+   "buttons": [
+    {
+     "t": "Service view",
+     "w": 131,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    },
+    {
+     "t": "Print prep sheet",
+     "w": 154,
+     "h": 48
+    }
+   ],
+   "firstCardTop": -1442
+  }
+ },
+ "checks": {
+  "agree": {
+   "2026-12-06": {
+    "totalsLine": [
+     "13 × Antipasto Platter",
+     "2 × Aussie Platter",
+     "5 × Pizza Platter",
+     "4 × Seafood Platter",
+     "2 × Vege Platter"
+    ],
+    "printSheet": [
+     "Pizza Platter5 to prep",
+     "Aussie Platter2 to prep",
+     "Vege Platter2 to prep",
+     "Yumcha Platter0 to prep",
+     "Antipasto Platter13 to prep",
+     "Seafood Platter4 to prep"
+    ]
+   },
+   "2026-12-07": {
+    "totalsLine": [
+     "3 × Antipasto Platter",
+     "2 × Aussie Platter",
+     "7 × Pizza Platter",
+     "2 × Seafood Platter"
+    ],
+    "printSheet": [
+     "Pizza Platter5 to prep",
+     "Aussie Platter1 to prep",
+     "Vege Platter0 to prep",
+     "Yumcha Platter0 to prep",
+     "Antipasto Platter3 to prep",
+     "Seafood Platter2 to prep"
+    ]
+   },
+   "2026-12-08": {
+    "totalsLine": [
+     "2 × Antipasto Platter",
+     "2 × Vege Platter"
+    ],
+    "printSheet": [
+     "Pizza Platter2 to prep",
+     "Aussie Platter1 to prep",
+     "Vege Platter2 to prep",
+     "Yumcha Platter0 to prep",
+     "Antipasto Platter2 to prep",
+     "Seafood Platter0 to prep"
+    ]
+   }
+  }
+ }
+}
