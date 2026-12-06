@@ -4,6 +4,12 @@ Dated entries come first. At the start of a month, move the month before last in
 
 
 
+## Functions: the day's ingredients print, 6 December 2026
+
+The owner asked that the day's ingredients print as neatly as the run sheets, and that the rule be written down. Quick check (Build): page 2 of the day's Print prep sheet, no new button. Same `dayNeeds(day)` as the screen. Three tiles flow down three columns so a long To order list stays on one page. To come for an unclear amount, a warning for a platter with no card. The rule for any later print: [printing](function-printing.md#anything-a-chef-prints-6-dec-2026), `docs/design-patterns.md` (A printed sheet), the council skill.
+
+Files: `js/functions.js` (`printDayNeeds()`, the prep sheet footer before it), `css/app.css` (`.fn-prep-day`, `.fn-prep-needs`, `.fn-prep-need`, `.fn-prep-tbc`), `docs/function-printing.md`, `docs/design-patterns.md`, `docs/code-contracts.md`, `docs/head-chef-decisions.md`, `docs/fn-day-summary-options/brief.md`, `.claude/skills/service-council/SKILL.md`. Tests: `tests/function-prep-print.test.js`, `tests/design-patterns.test.js`.
+
 ## Functions: each day a card, and the day's ingredients, 6 December 2026
 
 The owner asked for a button beside each day on Functions with the whole day's prep, and a card around each day's functions. Service council round 1: Build smaller (5 of 5): no new button, the day's To make for the day box opens instead, and the overnight count fixed first (#1038, booking day everywhere). Round 2: A first for all seven; the owner chose the recommended mix ([brief](fn-day-summary-options/brief.md)). Each day on `#/fn` is a card (a 2 px edge on a phone, a light edge from 768 px), Today too. Its box links each platter to its card, says a platter with no card in words, and opens to the day's ingredients added up by `M.platterNeeds()`, grouped as Orders groups them, amount first, "Amount to come" where the card does not say.

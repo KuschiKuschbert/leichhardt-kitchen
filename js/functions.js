@@ -1894,7 +1894,28 @@
           return '<tr><td>' + esc(ing.name) + '</td><td>' + esc(ing.q || 'To come') + '</td></tr>';
         }).join('') + '</tbody></table>' : '<p>Recipe missing from the book. Check before prep.</p>') + '</section>';
     }).join('');
-    return out + '</div><footer>' + esc(printDate(opts.day)) + '</footer></article>';
+    return out + '</div><footer>' + esc(printDate(opts.day)) + '</footer>' + printDayNeeds(opts.day) + '</article>';
+  }
+  /* The day's ingredients on paper (owner, 6 Dec 2026): the same sum as the To make for the day box on #/fn
+     (dayNeeds()), so the sheet and the screen never differ. Its own page after the platter tiles, three tiles in the
+     tile look: Made in the kitchen, Check you have, To order. An amount the card does not give for sure prints To come,
+     never a guess; a platter with no recipe card says so above the tiles. Built from the data, not the screen, so a
+     closed fold still prints. No reads. */
+  function printDayNeeds(day) {
+    if (!window.LK_AMT || !isYmd(day)) return '';
+    var n = dayNeeds(day);
+    if (!n.items.length && !n.missing.length) return '';
+    var out = '<section class="fn-prep-day"><h2>The day’s ingredients<span>' + esc(printDate(day)) + '</span></h2>';
+    if (n.missing.length) out += '<p class="fn-prep-warning">No recipe card for ' + esc(n.missing.join(', ')) + '. Its ingredients are not in this list. Check before prep.</p>';
+    out += '<div class="fn-prep-needs">' + DP_KINDS.map(function (k) {
+      var xs = n.items.filter(function (e) { return e.kind === k[0]; });
+      return xs.length ? '<section class="fn-prep-need"><h3>' + k[1] + '</h3><table><thead><tr><th scope="col">Ingredient</th><th scope="col">For</th><th scope="col">Amount</th></tr></thead><tbody>' +
+        xs.map(function (e) {
+          var a = dayAmt(e);
+          return '<tr><td>' + esc(e.name) + '</td><td>' + (+e.plat || 0) + ' platter' + (+e.plat === 1 ? '' : 's') + '</td><td' + (a ? '' : ' class="fn-prep-tbc"') + '>' + esc(a || 'To come') + '</td></tr>';
+        }).join('') + '</tbody></table></section>' : '';
+    }).join('') + '</div></section>';
+    return out;
   }
   function printSheet(f, opts, printed) {
     var R = f.rounds || [], L = f.lines || [], draft = f.status !== 'confirmed' || opts.unsaved;

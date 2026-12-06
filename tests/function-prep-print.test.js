@@ -22,13 +22,24 @@ async function pdf(p, filename) {
   fs.writeFileSync(path.join(__dirname, 'shots', filename), bytes);
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
   const doc = await pdfjs.getDocument({ data: new Uint8Array(bytes), useSystemFonts: true }).promise;
-  let text = '';
+  let text = ''; const each = [];
   for (let i = 1; i <= doc.numPages; i++) {
     const page = await doc.getPage(i);
     ok(Math.abs(page.view[2] - 841.89) < 1 && Math.abs(page.view[3] - 595.28) < 1, filename + ': A4 landscape page ' + i);
-    text += (await page.getTextContent()).items.map(i => i.str).join(' ');
+    each.push((await page.getTextContent()).items.map(i => i.str).join(' ')); text += each[each.length - 1];
   }
-  return { pages: doc.numPages, text };
+  return { pages: doc.numPages, text, each };
+}
+// the day's ingredients as rows [name, platters, amount]: on paper, and in the day's open box on #/fn (6 Dec 2026)
+const paperNeeds = p => p.$$eval('#fn-print .fn-prep-need tbody tr', trs => trs.map(tr => [...tr.cells].map(c => c.textContent.trim())));
+async function screenNeeds(p, day) {
+  const tog = '[data-fn="day-prep"][data-id="' + day + '"]';
+  if ((await p.$eval(tog, b => b.getAttribute('aria-expanded'))) !== 'true') { await p.click(tog); await L.waitFor(p, t => document.querySelector(t).getAttribute('aria-expanded') === 'true', tog); }
+  return p.$$eval(tog, ([b]) => [...b.closest('.fn-dp').querySelectorAll('.fn-dp-list li')].map(li => {
+    const small = li.querySelector('small'), name = li.querySelector('span').textContent.replace(small.textContent, '').trim();
+    const amt = li.querySelector('b').textContent.trim();
+    return [name, small.textContent.replace(/^for /, ''), amt === 'Amount to come' ? 'To come' : amt];
+  }));
 }
 (async () => {
   const browser = await L.start(); let p;
@@ -46,8 +57,14 @@ async function pdf(p, filename) {
     p = await L.open(browser, '#/fn', { who: 'ann', width: 390, extra: { [key('early')]: early, [key('later')]: later, [key('future')]: future, [key('cancelled')]: cancelled, [key('draft')]: draft, [key('overnight')]: overnight, [key('late')]: late } });
     await L.waitFor(p, () => !!document.querySelector('[data-fn="print-prep"]:not(:disabled)'));
     await p.evaluate(() => { window.print = () => { window.__printed = true; }; });
+    const screenToday = await screenNeeds(p, today);
     const before = await p.evaluate(() => [window.__fake.bill.length, window.__fake.writes.length, JSON.stringify(window.__fake.dump())]);
     await print(p, today);
+    const paperToday = await paperNeeds(p);
+    ok(paperToday.length > 5 && JSON.stringify(paperToday) === JSON.stringify(screenToday), 'the day\'s ingredients print line for line as the day\'s box on Functions shows them (' + paperToday.length + ' lines)');
+    const heads = await p.$$eval('.fn-prep-need h3', hs => hs.map(h => h.textContent)), kinds = ['Made in the kitchen', 'Check you have', 'To order'];
+    ok(heads.length > 0 && JSON.stringify(heads) === JSON.stringify(kinds.filter(k => heads.includes(k))), 'the ingredients are grouped in the screen\'s order (' + heads.join(', ') + ')');
+    ok(/The day’s ingredients/.test(await p.$eval('.fn-prep-day h2', h => h.textContent)) && !(await p.$('.fn-prep-day .fn-prep-warning')), 'the ingredients page has its heading and no missing-card warning when every platter has a card');
     let content = await p.$eval('#fn-print', el => el.textContent);
     ok(!(await p.$('.fn-prep-paper header, .fn-prep-paper h1')) && (await p.$eval('.fn-prep-paper footer', e => e.textContent)).length > 0, 'no title or introductory header; the selected prep date stays in the footer');
     ok(!(await p.$('.fn-prep-overview')) && !/Overnight function|Lunch function|Evening function|Tomorrow function|Cancelled function|Draft function/.test(content), 'only platter tiles print, with no function overview or booking descriptions');
@@ -56,7 +73,9 @@ async function pdf(p, filename) {
     ok((await p.$$('.fn-prep-card')).length === 6 && (await p.$$('.fn-prep-art svg path')).length > 6, 'all six platter references and real book drawings print once each');
     ok(/1\/2 slab|Margherita pizza/.test(content) && /10ea/.test(content) && /Per platter/.test(content), 'recipe quantities remain per platter');
     const standard = await pdf(p, 'function-prep-sheet.pdf');
-    ok(standard.pages === 1 && /Pizza Platter/i.test(standard.text) && /Seafood Platter/i.test(standard.text), 'all six platter tiles with drawings and ingredient tables fit one A4 cheat sheet');
+    ok(standard.pages === 2 && /Pizza Platter/i.test(standard.each[0]) && /Seafood Platter/i.test(standard.each[0]) && !/The day’s ingredients/.test(standard.each[0]), 'all six platter tiles with drawings and ingredient tables still fit the first A4 page, on their own');
+    const second = (standard.each[1] || '').replace(/\s+/g, '');   // the PDF text can come apart letter by letter
+    ok(/Theday’singredients/.test(second) && /madeinthekitchen/i.test(second) && /platters/.test(second), 'the day\'s added-up ingredients print on the second page (' + standard.pages + ' pages)');
     const after = await p.evaluate(() => [window.__fake.bill.length, window.__fake.writes.length, JSON.stringify(window.__fake.dump())]);
     ok(JSON.stringify(before) === JSON.stringify(after), 'prep printing adds no reads, writes or saved data');
     ok(!(await p.$('#fn-print a, #fn-print button, #fn-print input')) && !(await p.evaluate(() => window.__fake.readLog.some(k => /\/fncontact\//.test(k)))), 'no booking contacts, app controls or editor are loaded');
@@ -67,6 +86,10 @@ async function pdf(p, filename) {
     ok((await p.$eval('.fn-prep-card h2 span', el => el.textContent)) === '6 to prep', 'upcoming day button prints that day alone, with every platter of a function booked that day, its after-midnight round too');
     const line = await p.$eval('[data-fn="print-prep"][data-day="' + tomorrow + '"]', b => b.closest('.fn-day').querySelector('.fn-dtot').textContent.replace(/\s+/g, ' '));
     ok(/6 \u00d7 pizza Platter/i.test(line), 'the day\'s To make for the day line and its prep sheet give the same count (' + line.trim() + ')');
+    const paperTomorrow = await paperNeeds(p);
+    ok(paperTomorrow.length > 0 && paperTomorrow.every(r => r[1] === '6 platters'), 'the overnight function\'s after-midnight platters are in its booking day\'s ingredients (' + JSON.stringify(paperTomorrow.slice(0, 2)) + ')');
+    await close(p);
+    ok(JSON.stringify(await screenNeeds(p, tomorrow)) === JSON.stringify(paperTomorrow), 'the upcoming day\'s printed ingredients match its box on the screen');
     ok(!(await p.$('[data-fn="print-prep"][data-day="' + M.addDays(tomorrow, 1) + '"]:not(:disabled)')), 'the day after has no prep sheet of its own for the after-midnight round');
     await close(p);
     await p.goto(L.BASE + '#/fn/now');
@@ -88,6 +111,9 @@ async function pdf(p, filename) {
     content = await p.$eval('#fn-print', el => el.textContent);
     ok(/Updated recipe/.test(content) && /\[Amount to confirm\]/.test(content) && /Recipe missing from the book/.test(content), 'current recipe edits and missing booked recipes appear without made-up replacements');
     ok(!(await p.$('#fn-print img, #fn-print script, #fn-print [onmouseover]')), 'typed text is escaped and SVG is sanitised at print time');
+    const tweaked = await paperNeeds(p);
+    ok(tweaked.some(r => /<img src=x/.test(r[0]) && r[2] === 'To come'), 'an amount the card does not give for sure prints To come, and a typed name prints as text');
+    ok(/No recipe card for aussie Platter/i.test(await p.$eval('.fn-prep-day', el => el.textContent)), 'a platter with no recipe card says so on the ingredients page');
     ok(!/EXPLANATION HIDDEN|Check bought-in labels|Current recipe amounts|G. Banga/.test(content), 'tiles show only the platter, ingredient names and amounts, without explanations');
     const long = await pdf(p, 'function-prep-sheet-long.pdf');
     ok(/END OF INGREDIENTS/.test(long.text), 'long ingredient lists continue rather than being clipped or dropped');
