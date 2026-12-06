@@ -2,9 +2,19 @@
 
 KBSnap (called KBSnap until 2 December 2026) runs in the system tray of the Windows kitchen screen. In the lunch window (default 15:55 to 16:00, when the ODM changes to the dinner shift) and at dinner (default 21:15) it takes a picture of the ODM's **Current Shift Stats** box and sends one email a day with both pictures. Admins download it from Admin → Venue → Overview, **Download for Windows** (head chef decision, 30 Nov 2026). It is not part of the book: it never reads or writes the book, and the book only hands out the file.
 
+## Version 1.8 (6 December 2026)
+
+The 5 Dec dinner picture (21:05) showed two dockets still open on the ODM, E 417 against D 415, and 1.7 cropped it far too wide: its "at least half light" rule grew into the light docket cards. 1.8 is 1.7 with three changes:
+
+- **Dinner waits for an empty pass.** The first look is at 21:10. With no docket showing, that picture is kept. With dockets showing, it looks again every 2 minutes. At the last call, 21:30, it sends the latest picture with a line such as "2 dockets still open at 21:30". Both times are settings (Dinner Cover from, and the new `DinnerLastCall` in `config.ini`). Head chef, 5 Dec 2026: no orders after 21:00, dockets cleared by about 21:30.
+- **The crop stops at the box.** Dockets beside the box no longer widen it. Lunch gets this too, but does not wait: with all-day dining there can be dockets at 16:00.
+- **A screen message** from 21:10, "Please leave this screen on", then "All done. You can turn off the screen." `ScreenMessage=false` in `config.ini` turns it off.
+
+Upgrading from 1.7 keeps sending as before (the same built-in sending account). The PC keeps its saved dinner time, so set **Dinner Cover from** to 21:10 in Settings (the Leichhardt PC fired at 21:05 on 5 Dec). Tested on the Windows machine in GitHub Actions on the 5 Dec pictures: lunch 214 and 214, 20 and 29 min; dinner 417 and 415, 14 and 18 min, cropped to the box, 2 dockets counted. The source is in the owner's private `kbsnap` repository (pull request 2).
+
 ## Version 1.7 (5 December 2026)
 
-Live at Leichhardt from 5 Dec 2026 (Publish rules run 47454841864, the kitchen PC on 1.7). The same day 1.4, 1.5 and 1.6 came off `KNOWN_BUILDS`, so the publisher now hands out only 1.7.
+Live at Leichhardt from 5 Dec 2026 (Publish rules run 47454841864, the kitchen PC on 1.7). The same day 1.4, 1.5 and 1.6 came off `KNOWN_BUILDS`.
 
 1.6 was the first build to read text on the kitchen PC (no more "Windows answered in an unknown way"), but its Check everything at 09:24 on 5 Dec read no numbers and its picture cut off the D column. Two faults, both seen only with every number at 0 before service:
 
