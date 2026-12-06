@@ -4,6 +4,12 @@ Dated entries come first. At the start of a month, move the month before last in
 
 
 
+## KBSnap 1.8 can be handed out: dinner waits for an empty pass, 6 December 2026
+
+1.8 waits for the dockets to clear before the dinner picture (21:10, every 2 minutes, last call 21:30), crops to the box even with dockets beside it, and asks for the screen to be left on during the wait ([note](kbsnap.md)). 1.7 stays listed until the kitchen PC has 1.8.
+
+Files: `scripts/kbsnap-file.mjs` (lists 1.8 beside 1.7), `docs/kbsnap.md`, `docs/session-map.md`. Tests: on the Windows machine in the private `kbsnap` repository, on the 5 Dec pictures.
+
 ## Roster file: a late close past midnight reads, 6 December 2026
 
 The head chef's roster for the week of 7 December was refused whole because two people close at 00:30. A finish before the start, by 06:00, is now the next morning: the shift stays on its own day, each service's part stops at that service's end, and the whole roster time keeps its real finish (00:30 as 1470). Today's team shows it as "10:00 to 00:30". Anything else that ends before it starts is still refused. No rules change. [Brief](roster-import-options/brief.md#fix-a-late-close-past-midnight-6-dec-2026).
