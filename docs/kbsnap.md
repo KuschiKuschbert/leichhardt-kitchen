@@ -2,6 +2,10 @@
 
 KBSnap (called KBSnap until 2 December 2026) runs in the system tray of the Windows kitchen screen. In the lunch window (default 15:55 to 16:00, when the ODM changes to the dinner shift) and at dinner (default 21:15) it takes a picture of the ODM's **Current Shift Stats** box and sends one email a day with both pictures. Admins download it from Admin → Venue → Overview, **Download for Windows** (head chef decision, 30 Nov 2026). It is not part of the book: it never reads or writes the book, and the book only hands out the file.
 
+## Home page and privacy policy (6 December 2026)
+
+Google needs a public home page and privacy policy before it will publish an app that sends Gmail; unpublished, the sign-in expires every 7 days. They are `kbsnap/index.html` and `kbsnap/privacy.html` on the book's site, named on the KBSnap project's Branding page in Google Cloud. They load nothing and are not in the saved shell. Change the privacy page when KBSnap starts using an account for anything new.
+
 ## Version 1.8 (6 December 2026)
 
 The 5 Dec dinner picture (21:05) showed two dockets still open on the ODM, E 417 against D 415, and 1.7 cropped it far too wide: its "at least half light" rule grew into the light docket cards. 1.8 is 1.7 with three changes:

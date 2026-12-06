@@ -4,6 +4,12 @@ Dated entries come first. At the start of a month, move the month before last in
 
 
 
+## KBSnap home page and privacy policy, 6 December 2026
+
+KBSnap 1.9 signs in with Google to send its report from the venue's own Gmail. Google publishes an app that asks to send email only with a public home page and privacy policy, or every sign-in expires after 7 days. The owner chose two plain pages on the book's site: `kbsnap/index.html` and `kbsnap/privacy.html`. They load nothing, are not in the saved shell, and the book never links to them ([note](kbsnap.md)).
+
+Files: `kbsnap/index.html`, `kbsnap/privacy.html`, `docs/kbsnap.md`, `docs/session-map.md`, `CLAUDE.md` (the KBSnap row). Tests: none, two static pages with no script.
+
 ## KBSnap 1.8 can be handed out: dinner waits for an empty pass, 6 December 2026
 
 1.8 waits for the dockets to clear before the dinner picture (21:10, every 2 minutes, last call 21:30), crops to the box even with dockets beside it, and asks for the screen to be left on during the wait ([note](kbsnap.md)). 1.7 stays listed until the kitchen PC has 1.8.
