@@ -1,0 +1,20 @@
+/* Design C: the day's card, its prep in the head */
+.fn-list-page .dpc-card { border: 1px solid var(--line); border-radius: 14px; background: var(--surface-paper); margin: 0.6rem 0 0.9rem; overflow: hidden; box-shadow: var(--lift-raised); }
+.fn-list-page .dpc-card > .fn-day-h, .fn-list-page .dpc-card > .fn-sec-h, .fn-list-page .dpc-card > .fn-sec-acts, .dpc-prep { padding-left: 0.8rem; padding-right: 0.8rem; }
+.fn-list-page .dpc-card > .fn-day-h, .fn-list-page .dpc-card > .fn-sec-h { margin: 0; padding-top: 0.55rem; background: var(--beige); border-bottom: 0; }
+.fn-list-page .dpc-card > .fn-sec-acts { margin: 0; padding-top: 0.4rem; padding-bottom: 0.2rem; background: var(--beige); }
+.dpc-prep { background: var(--beige); padding-bottom: 0.2rem; border-bottom: 1px solid var(--line); }
+.dpc-count { margin: 0.1rem 0 0.15rem; font: 600 0.8125rem var(--body); color: var(--muted); }
+.dpc-plats { margin: 0 0 0.1rem; font-size: 1rem; line-height: 1.6; }
+.dpc-plats a { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.dpc-plats b { font-variant-numeric: tabular-nums; }
+.dpc-tog { margin-top: 0.2rem; font-size: 0.9rem; }
+.dpc-warn { font-weight: 600; text-decoration: none; color: var(--muted); }
+.dpc-miss { color: var(--bad-ink); }
+.dpc-ings { list-style: none; margin: 0 0 0.6rem; padding: 0; }
+.dpc-ings li { padding: 0.32rem 0; border-top: 1px dotted var(--line); font-size: 0.95rem; overflow-wrap: anywhere; }
+.dpc-ings b { display: inline-block; min-width: 5.5rem; font-variant-numeric: tabular-nums; }
+.dpc-ings b.dpc-tc { font-weight: 600; font-style: italic; color: var(--muted); }
+.dpc-ings a { color: var(--ink); }
+@media (min-width: 900px) { .dpc-ings { columns: 2; column-gap: 2rem; } .dpc-ings li { break-inside: avoid; } }
+.fn-list-page .dpc-card > .fn-cards { padding: 0.6rem 0.8rem 0.8rem; margin: 0; }

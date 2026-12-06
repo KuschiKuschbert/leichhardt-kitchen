@@ -1,0 +1,21 @@
+/* Design B: a rule on the phone, an edge from 768 px; the box beside the cards from 1100 px */
+.fn-list-page .dpb-card { border-left: 3px solid var(--ink); padding-left: 0.7rem; margin: 0.6rem 0 1.1rem; }
+.fn-list-page .dpb-card .fn-sec-h { border-bottom: 0; }
+@media (min-width: 768px) {
+  .fn-list-page .dpb-card { border: 1px solid var(--line); border-radius: 14px; padding: 0.3rem 0.9rem 0.8rem; background: var(--surface-paper); box-shadow: var(--lift-raised); }
+}
+@media (min-width: 1100px) {
+  .dpb-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 0.42fr); gap: 0.9rem; align-items: start; }
+  .dpb-row .fn-cards { grid-template-columns: 1fr !important; }
+  .dpb-row .dpb-box { margin-top: 0; }
+}
+.dpb-box .dpb-tog { margin-top: 0.3rem; font-size: 0.9rem; }
+.dpb-note { font-weight: 600; text-decoration: none; color: var(--muted); }
+.dpb-miss { color: var(--bad-ink); }
+.dpb-misst { margin: 0.5rem 0 0.2rem; font: 600 0.875rem/1.35 var(--body); color: var(--bad-ink); }
+.dpb-k { margin: 0.7rem 0 0.15rem; font: 700 0.72rem var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.dpb-ings { list-style: none; margin: 0; padding: 0; }
+.dpb-ings li { display: flex; justify-content: space-between; gap: 0.8rem; padding: 0.35rem 0; border-bottom: 1px dotted var(--line); font-size: 0.95rem; overflow-wrap: anywhere; }
+.dpb-ings b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dpb-ings b.dpb-tc { font-weight: 600; font-style: italic; color: var(--muted); }
+.dpb-ings a { color: var(--ink); text-underline-offset: 3px; }

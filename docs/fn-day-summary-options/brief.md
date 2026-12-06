@@ -43,3 +43,38 @@ One sum (`M.platterNeeds`): passes. No reads, writes or rules: passes. One day r
 ## Round 2
 
 Design frame, then designs A, B and C on this scope.
+
+### The design frame (UI and UX designer, 6 December 2026)
+
+- **Must stay visible at 390 px:** today's date, Service view and the first card's Next out line. Today the band already pushes every card below the first screen (0 of 8). The day card may add no more than about 8 px above the first card; the ingredient list starts closed.
+- **Loudness:** Service view keeps the orange. Nothing new earns loud colour. The closed line must say a platter with no recipe card in words (it is left out of the sum, so it gets made short), in the existing dark red text at most, never a fill. "2 amounts to come" sits on the same line, quiet.
+- **Devices:** phone and tablet, one column, amount first. Section screen (1920, page stops at 1240): the open list can run in two columns or beside the cards; date, counts and amounts readable from the bench, 44 px targets. Front of house: Fay reads and prints; the day card mainly shows where a day ends.
+- **Placements:** the card (a full light edge; a left rule; an edge from 768 px and a rule on a phone). The list (a fold inside To make for the day; the box opens sorted into make, check and order; a sheet needs the head chef's OK). The toggle (the box heading; a quiet line at its foot). Today's buttons (inside the card, or above it). Recipe links (each made ingredient; only the platter name; none).
+- **Fiftieth use:** Mon to Wed each with a print button and a fold reads as the same thing again and again; a fold left open pushes Upcoming down every visit; Today's open list repeats Prep's.
+- Not evidenced: how long a busy day's list is; whether cooks prep from Functions or from Prep; whether the front of house screen is used by touch.
+
+### Designs A, B and C (previews over the app: `DESIGN=a node docs/fn-day-summary-options/study.cjs`)
+
+Previews only, laid over the real page on the click-test stand-in ([`designs/`](designs/), pictures in [`previews/a`](previews/a/), [`b`](previews/b/), [`c`](previews/c/), `*-open.png` with Monday open). Same busy week as the packet, plus one bracketed amount on Antipasto and the Aussie Platter's card taken away, so every design shows "To come" and a missing card. The sum is `M.platterNeeds()` over the functions booked that day (booking day, #1038). No reads, writes or rules in any design. The open state would be kept in the module by date in a build (the page redraws whole); the previews do not exercise a redraw (Not evidenced).
+
+**A, "The box opens" (changes the least).** A full light edge around every day, Today included with its buttons inside. The To make for the day box keeps its place at the foot of the day; its heading is the toggle and says what is inside: "22 ingredients · 2 amounts to come", and the platter with no card in dark red words under the counts. Open: one ingredient a row, amount first, "for N platters", house-made ones linked to their recipe; two columns from 900 px.
+
+**B, "Prep beside the cards" (rethinks the layout).** A left rule on a phone, the edge from 768 px. The box keeps its platter counts and ends with a quiet line, "Show the day's ingredients (22) · 1 platter has no card · 2 to come". Open, the list is sorted the way a cook works it: **Make** (house recipes, linked), **Check you have it** (kept in stock), **Order**, amounts on the right. From 1100 px the box sits in its own column beside the day's cards (the cards go to one column), so opening it never moves the cards.
+
+**C, "The day's prep comes first" (removes the most reading).** Each day is a card whose tinted head holds the date, "3 functions · 25 platters", then the day's platters on one line ("13 Antipasto · 5 Pizza · ..."), each linked to its recipe card, then the toggle "Ingredients for the day (22) · No card: Aussie · 2 amounts to come". Open: amount first, one a row, two columns from 900 px. The box at the foot goes (say it once). The prep for the day reads before the functions.
+
+**How they differ:** where the summary sits (foot of the day in A and B, head in C); the toggle (box heading in A, a foot line in B, a line under the platter counts in C); the list (flat in A and C, grouped by make, check and order in B); wide screens (below the cards in A and C, beside them in B); the card on a phone (full edge in A and C, a rule in B); what links to a recipe (made ingredients in A and B, platters and made ingredients in C).
+
+| Measured (preview, Ann, `study.json`) | Today | A | B | C |
+| --- | --- | --- | --- | --- |
+| Taps to see a day's ingredients from Functions | none (not on screen) | 1 | 1 | 1 |
+| Page height, 390 px, all closed (screens) | 3.48 | 3.86 | 3.80 | 3.54 |
+| First function card top, 390 px (px) | 655 | 663 | 657 | 783 |
+| Cards wholly in view, 390 / 768 / 1920 | 0 / 2 / 3 | 0 / 2 / 2 | 0 / 2 / 2 | 0 / 1 / 2 |
+| Monday open adds, 390 / 1920 (px) | | 869 / 409 | 886 / 707 | 741 / 375 |
+| Page height, 1920, closed (screens) | 2.37 | 2.56 | 2.27 | 2.37 |
+| Sideways scroll, closed or open, any width | none | none | none | none |
+| New reads, rules, saved data | | none | none | none |
+| Build size | | 1 PR | 1 PR | 1 PR, removes the foot box |
+
+The Today card at 390 px: A 990 px (was 878), B 958, C 873. Monday's card: A 669 (was 573), B 632, C 563.
