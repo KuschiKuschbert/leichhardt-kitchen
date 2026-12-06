@@ -1,6 +1,6 @@
 # KBSnap, the Windows covers app
 
-KBSnap (called KBSnap until 2 December 2026) runs in the system tray of the Windows kitchen screen. In the lunch window (default 15:55 to 16:00, when the ODM changes to the dinner shift) and at dinner (default 21:15) it takes a picture of the ODM's **Current Shift Stats** box and sends one email a day with both pictures. Admins download it from Admin → Venue → Overview, **Download for Windows** (head chef decision, 30 Nov 2026). It is not part of the book: it never reads or writes the book, and the book only hands out the file.
+KBSnap (called KBSnap until 2 December 2026) runs in the system tray of the Windows kitchen screen. In the lunch window (default 15:55 to 16:00, when the ODM changes to the dinner shift) and at dinner (default 21:15) it takes a picture of the ODM's **Current Shift Stats** box and sends one email a day with both pictures. Admins download it from Admin → Venue → Overview, **Download for Windows** (head chef decision, 30 Nov 2026). Since 6 Dec 2026 that button opens the newest public KBSnap.exe on kbsnap-updates, the same file as the install guide, so every new install gets the updater. The book's own copy (the `adminDownloads/kitchenSnap` document, filled by Publish rules) gave 1.8, which never updates; it is no longer read. It is not part of the book: it never reads or writes the book, and the book only hands out the file.
 
 ## Home page and privacy policy (6 December 2026)
 

@@ -2385,7 +2385,6 @@
     }
     draw();
   }
-  var coversPendingEpoch = null;
   function kitchenHomeHTML(d, saveBlock) {
     var k = kitchenInfo(), plural = function (n, one, many) { return n + ' ' + (n === 1 ? one : many); };
     var list = function (a) { return a.length ? a.join(', ') : 'None'; };
@@ -2428,45 +2427,8 @@
         (mlOwner() ? row('Sous chefs read Kitchen mail', k ? (k.sousMail ? 'On' : 'Off') : '', 'mail', adminWhere('mail').replace('Admin, ', '')) : '') +
         row('Who books functions', k ? plural(k.fns, 'person', 'people') : '', 'people', adminWhere('people').replace('Admin, ', ''))) +
       group('Files &amp; roster uploads', row('Meeting minutes', 'Write and publish', 'minutes', adminWhere('minutes').replace('Admin, ', '')) + row('Guides', 'How-to guides', 'guides', adminWhere('guides').replace('Admin, ', '')), true) +
-      (adminTabs() ? group('Lunch and dinner covers', '<div class="st-row"><button class="st-btn" type="button" data-p="covers-download"' + (coversPendingEpoch === accessEpoch ? ' disabled' : '') + '><span class="st-l">Download for Windows</span><span class="st-v">KBSnap.exe</span></button><p class="hint" role="status">' + (coversPendingEpoch === accessEpoch ? 'Preparing KBSnap.exe…' : 'Open KBSnap.exe on the Windows kitchen screen to set up cover reports.') + '</p><p class="hint"><a href="https://kuschikuschbert.github.io/kbsnap-updates/" target="_blank" rel="noopener" data-p="covers-guide">How to install it, step by step</a></p></div>') : '') +
+      (adminTabs() ? group('Lunch and dinner covers', '<div class="st-row"><a class="st-btn" href="https://github.com/KuschiKuschbert/kbsnap-updates/raw/main/KBSnap.exe" data-p="covers-download"><span class="st-l">Download for Windows</span><span class="st-v">KBSnap.exe</span></a><p class="hint">Always the newest KBSnap. Open KBSnap.exe on the Windows kitchen screen to set up cover reports. It keeps itself up to date.</p><p class="hint"><a href="https://kuschikuschbert.github.io/kbsnap-updates/" target="_blank" rel="noopener" data-p="covers-guide">How to install it, step by step</a></p></div>') : '') +
       group('Seasonal events', edit('fools', 'April Fools', '24 jokes on 1 April ' + foolsYear(), foolsAdminHTML));
-  }
-  // One server read when an admin asks for the file. Opening the overview costs no reads.
-  async function downloadKitchenSnap(button) {
-    if (!adminTabs() || coversPendingEpoch === accessEpoch) return;
-    var epoch = accessEpoch;
-    coversPendingEpoch = epoch;
-    var message;
-    button.disabled = true;
-    button.nextElementSibling.textContent = 'Preparing KBSnap.exe…';
-    try {
-      var ref = fb.fs.doc(fb.db, 'adminDownloads', 'kitchenSnap');
-      var snap = await fb.fs.getDocFromServer(ref);
-      if (epoch !== accessEpoch || !adminTabs() || !S.root.querySelector('[data-p="covers-download"]')) return;
-      if (!snap.exists()) {
-        message = 'KBSnap is not available at this venue yet.';
-        return;
-      }
-      var bytes = Uint8Array.from(atob(snap.data().file), function (ch) { return ch.charCodeAt(0); });
-      var url = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
-      var link = document.createElement('a');
-      link.href = url;
-      link.download = 'KBSnap.exe';
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
-      message = 'Download requested. Open KBSnap.exe on the Windows kitchen screen.';
-    } catch (error) {
-      message = error.code === 'permission-denied' ? 'Unlock Admin and try the download again.' : 'Could not download KBSnap. Check the connection and try again.';
-    } finally {
-      if (coversPendingEpoch === epoch) coversPendingEpoch = null;
-      var current = S.root && S.root.querySelector('[data-p="covers-download"]');
-      if (current && epoch === accessEpoch) {
-        current.disabled = false;
-        if (message) current.nextElementSibling.textContent = message;
-      }
-    }
   }
   var ADMIN_OPEN = ['people', 'kitchen-home', 'notes', 'mail', 'cutoffs', 'tools', 'prep-standards'];
   // 'kitchen-home:secs' opens Kitchen's Overview with that row open and in view (Settings, 5 Nov 2026)
@@ -18003,7 +17965,6 @@ if (list.length) sg('oreg', 's');
       S.draft.nightCloseTime = el.getAttribute('data-v');
       draw(); return;
     }
-    if (a === 'covers-download') { downloadKitchenSnap(el); return; }
     if (a === 'k-row') { var kr = el.getAttribute('data-r'); if (!K_ROWS[kr]) return; S.kOpen = S.kOpen === kr ? '' : kr; S.kJump = S.kOpen; draw(); return; }
     // April Fools, Preview: Home plays that joke now with that name (docs/april-fools.md). The verified admin only.
     if (a === 'fools-play' || a === 'fools-any') {
