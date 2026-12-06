@@ -1869,7 +1869,42 @@
   function prepButton(day, t) {
     return '<button type="button" class="btn" data-fn="print-prep" data-day="' + esc(day) + '"' + (!known() || !prepDayList(day).length ? ' disabled' : '') + '>Print prep sheet</button>';
   }
-  function printPrepSheet(list, opts) {
+  /* The day's prep sheet (owner, 6 Dec 2026): first an A4 portrait page in the run sheet look (the day, how many
+     functions, guests and platters; each function as a tile with its first food time, area, guests and platters; then
+     the platters to make, added up), then the platter tiles of 31 Oct on landscape pages. The same functions as the
+     prep list and To make for the day (prepDayList(), booking day). No reads. */
+  function printPrepSheet(list, opts, printed) {
+    var day = opts.day, plat = {}, order = [], guests = 0, unknown = false;
+    list.forEach(function (f) {
+      if (f.gu || typeof f.guests !== 'number') unknown = true; else guests += f.guests;
+      (f.lines || []).forEach(function (l) {
+        var q = +l.qty || 0;
+        if (!q) return;
+        if (!plat[l.rid]) { plat[l.rid] = { name: l.name, q: 0 }; order.push(l.rid); }
+        plat[l.rid].q += q;
+      });
+    });
+    var total = sum(order.map(function (r) { return plat[r].q; }));
+    var out = '<article class="fn-paper fn-paper-prep"><header class="fn-paper-head"><p class="fn-paper-brand">Leichhardt Hotel</p><h1>' + esc(printDate(day)) + '</h1>' +
+      '<div class="fn-paper-sub"><span>Functions prep sheet</span><strong>' + list.length + (list.length === 1 ? ' function' : ' functions') + '</strong></div>' +
+      '<dl class="fn-paper-meta">' + printField('Functions', String(list.length)) + printField('Guests', unknown ? (guests ? guests + ' + not known yet' : 'Not known yet') : String(guests)) +
+      printField('Platters to make', String(total)) + '</dl></header>';
+    if (opts.source) out += '<p class="fn-paper-warning">' + esc(opts.source) + '</p>';
+    out += '<section><h2>The functions</h2><ul class="fn-paper-fns">' + list.map(function (f) {
+      var bits = [f.loc || 'Area not set', f.gu || typeof f.guests !== 'number' ? 'guests not known yet' : f.guests + ' guests'];
+      return '<li class="fn-paper-fn"><div class="fn-paper-fn-h"><b>' + esc(f.first ? kclock(f.first) : 'TBC') + '</b><div><h3>' + esc(f.name || 'New function') + '</h3>' +
+        '<p class="fn-paper-by">' + esc(bits.join(' / ')) + (f.first && kday(f.first) !== f.date ? ' / ' + esc(when(f.first, f.date)) : '') + '</p></div><span>' + printQty(totalQty(f)) + ' platters</span></div>' +
+        '<ul class="fn-paper-lines">' + (f.lines || []).map(function (l) { return +l.qty > 0 ? '<li><b>' + esc(printQty(+l.qty)) + '</b><span>' + esc(l.name) + '</span></li>' : ''; }).join('') + '</ul></li>';
+    }).join('') + '</ul></section>';
+    out += '<section class="fn-paper-totals"><h2>To make / ' + total + ' platters</h2><ul class="fn-paper-lines">' + order.map(function (r) {
+      return '<li><b>' + plat[r].q + '</b><span>' + esc(plat[r].name) + '</span></li>';
+    }).join('') + '</ul></section>';
+    out += '<footer class="fn-paper-foot"><span>Functions prep sheet / ' + esc(printDate(day)) + '</span><span>Printed ' + esc(printStamp(printed)) + '</span></footer></article>';
+    return out + printPrepTiles(list, opts);
+  }
+  /* The platter tiles (31 Oct 2026): A4 landscape, each platter with its drawing, ingredients per platter and how many
+     to prep that day. Since 6 Dec 2026 they follow the run sheet style day page in the same print. */
+  function printPrepTiles(list, opts) {
     var cards = catalogue(), totals = {};
     list.forEach(function (f) {
       (f.lines || []).forEach(function (l) {
@@ -1878,7 +1913,6 @@
       });
     });
     var out = '<article class="fn-prep-paper">';
-    if (opts.source) out += '<p class="fn-prep-warning">' + esc(opts.source) + '</p>';
     out += '<div class="fn-prep-cards">';
     out += cards.map(function (c) {
       var r = recipeOf(c.rid), art = window.LK_ART, hasArt = r && art && r.art && (art.plates[r.art] || art.pans[r.art]);
@@ -1894,28 +1928,7 @@
           return '<tr><td>' + esc(ing.name) + '</td><td>' + esc(ing.q || 'To come') + '</td></tr>';
         }).join('') + '</tbody></table>' : '<p>Recipe missing from the book. Check before prep.</p>') + '</section>';
     }).join('');
-    return out + '</div><footer>' + esc(printDate(opts.day)) + '</footer>' + printDayNeeds(opts.day) + '</article>';
-  }
-  /* The day's ingredients on paper (owner, 6 Dec 2026): the same sum as the To make for the day box on #/fn
-     (dayNeeds()), so the sheet and the screen never differ. Its own page after the platter tiles, three tiles in the
-     tile look: Made in the kitchen, Check you have, To order. An amount the card does not give for sure prints To come,
-     never a guess; a platter with no recipe card says so above the tiles. Built from the data, not the screen, so a
-     closed fold still prints. No reads. */
-  function printDayNeeds(day) {
-    if (!window.LK_AMT || !isYmd(day)) return '';
-    var n = dayNeeds(day);
-    if (!n.items.length && !n.missing.length) return '';
-    var out = '<section class="fn-prep-day"><h2>The day’s ingredients<span>' + esc(printDate(day)) + '</span></h2>';
-    if (n.missing.length) out += '<p class="fn-prep-warning">No recipe card for ' + esc(n.missing.join(', ')) + '. Its ingredients are not in this list. Check before prep.</p>';
-    out += '<div class="fn-prep-needs">' + DP_KINDS.map(function (k) {
-      var xs = n.items.filter(function (e) { return e.kind === k[0]; });
-      return xs.length ? '<section class="fn-prep-need"><h3>' + k[1] + '</h3><table><thead><tr><th scope="col">Ingredient</th><th scope="col">For</th><th scope="col">Amount</th></tr></thead><tbody>' +
-        xs.map(function (e) {
-          var a = dayAmt(e);
-          return '<tr><td>' + esc(e.name) + '</td><td>' + (+e.plat || 0) + ' platter' + (+e.plat === 1 ? '' : 's') + '</td><td' + (a ? '' : ' class="fn-prep-tbc"') + '>' + esc(a || 'To come') + '</td></tr>';
-        }).join('') + '</tbody></table></section>' : '';
-    }).join('') + '</div></section>';
-    return out;
+    return out + '</div><footer>' + esc(printDate(opts.day)) + '</footer></article>';
   }
   function printSheet(f, opts, printed) {
     var R = f.rounds || [], L = f.lines || [], draft = f.status !== 'confirmed' || opts.unsaved;
@@ -1969,8 +1982,7 @@
     opts = opts || {};
     var root = document.createElement('div'), printed = now(); root.id = 'fn-print'; root.setAttribute('aria-hidden', 'true');
     if (!opts.fromForm && (F.cached || F.offline || F.state !== 'ok')) opts.source = 'Saved copy / last read ' + printStamp(F.at) + '. Check the latest changes before service.';
-    if (opts.prep) root.className = 'fn-prep-print';
-    root.innerHTML = opts.prep ? printPrepSheet(list, opts) : (opts.day ? '<header class="fn-paper-day"><h1>Service run sheet / ' + esc(printDate(opts.day)) + '</h1><p>All rounds for today\'s functions, including rounds already sent. One function per sheet.</p></header>' : '') +
+    root.innerHTML = opts.prep ? printPrepSheet(list, opts, printed) : (opts.day ? '<header class="fn-paper-day"><h1>Service run sheet / ' + esc(printDate(opts.day)) + '</h1><p>All rounds for today\'s functions, including rounds already sent. One function per sheet.</p></header>' : '') +
       list.map(function (f) { return printSheet(f, opts, printed); }).join('');
     // Native print keeps the current page and the unsaved form in place. The print-only copy is a snapshot, so service
     // updates cannot change it while the dialog is open.

@@ -81,7 +81,7 @@ const CLASSES = [
   'cln-change',
   'dr-notebook', 'dr-book', 'dr-bookhead', 'dr-usual', 'dr-work', 'dr-spine', 'dr-people',
   'is-leaving', 'nb-offw', 'nb-fnoff', 'fn-next-off', 'nb-forfn', 'nb-tick-status', 'p-toast-chip',
-  'fn-daycard', 'fn-dp-tog', 'fn-dp-miss', 'fn-dp-g', 'fn-prep-day', 'fn-prep-needs', 'fn-prep-need', 'fn-prep-tbc',
+  'fn-daycard', 'fn-dp-tog', 'fn-dp-miss', 'fn-dp-g', 'fn-paper-prep', 'fn-paper-fns', 'fn-paper-fn',
   'fn-ahead', 'fn-ahead-b', 'fn-ahead-l', 'fn-ahead-t', 'fn-ahead-n', 'fn-ahead-p', 'fn-ahead-more', 'fn-ahead-hide', 'is-ahead',
   'fn-hm', 'fn-hm-line', 'fn-hu', 'fn-hu-got', 'fn-hu-undo', 'fn-ahead-ack', 'fn-wk', 'fn-seen', 'fn-seen-l', 'fn-seen-r', 'fn-seen-t',
   'o-fn-tag', 'o-fn-when', 'o-fn-for', 'o-fn-held', 'fno-order', 'fno-tick', 'fno-allocations', 'fno-roster', 'fno-feedback',

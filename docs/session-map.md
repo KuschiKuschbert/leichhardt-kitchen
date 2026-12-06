@@ -4,11 +4,11 @@ Dated entries come first. At the start of a month, move the month before last in
 
 
 
-## Functions: the day's ingredients print, 6 December 2026
+## Functions: Print prep sheet opens with a day page, 6 December 2026
 
-The owner asked that the day's ingredients print as neatly as the run sheets, and that the rule be written down. Quick check (Build): page 2 of the day's Print prep sheet, no new button. Same `dayNeeds(day)` as the screen. Three tiles flow down three columns so a long To order list stays on one page. To come for an unclear amount, a warning for a platter with no card. The rule for any later print: [printing](function-printing.md#anything-a-chef-prints-6-dec-2026), `docs/design-patterns.md` (A printed sheet), the council skill.
+The owner asked that the prep sheet print as neatly as the run sheets, keep the platter tiles, and that the rule be written down. Quick check (Build), no new button. Print prep sheet prints a portrait day page in the run sheet look (each function a tile, then the platters to make added up), then the landscape platter tiles as before. The day's ingredients on paper were tried and left off. The rule for any later print: [printing](function-printing.md#anything-a-chef-prints-6-dec-2026), `docs/design-patterns.md` (A printed sheet), the council skill.
 
-Files: `js/functions.js` (`printDayNeeds()`, the prep sheet footer before it), `css/app.css` (`.fn-prep-day`, `.fn-prep-needs`, `.fn-prep-need`, `.fn-prep-tbc`), `docs/function-printing.md`, `docs/design-patterns.md`, `docs/code-contracts.md`, `docs/head-chef-decisions.md`, `docs/fn-day-summary-options/brief.md`, `.claude/skills/service-council/SKILL.md`. Tests: `tests/function-prep-print.test.js`, `tests/design-patterns.test.js`.
+Files: `js/functions.js` (`printPrepSheet()` the day page, `printPrepTiles()` the tiles), `css/app.css` (`.fn-paper-prep`, `.fn-paper-fns`, `.fn-paper-fn`; the tiles' landscape page set on `.fn-prep-paper`), `docs/function-printing.md`, `docs/design-patterns.md`, `docs/code-contracts.md`, `docs/head-chef-decisions.md`, `docs/fn-day-summary-options/brief.md`, `.claude/skills/service-council/SKILL.md`, `README.md`. Tests: `tests/function-prep-print.test.js`, `tests/design-patterns.test.js`.
 
 ## Functions: each day a card, and the day's ingredients, 6 December 2026
 
