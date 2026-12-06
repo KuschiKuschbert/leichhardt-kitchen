@@ -4,7 +4,7 @@ KBSnap (called KBSnap until 2 December 2026) runs in the system tray of the Wind
 
 ## Home page and privacy policy (6 December 2026)
 
-Google needs a public home page and privacy policy before it will publish an app that sends Gmail; unpublished, the sign-in expires every 7 days. They are `kbsnap/index.html` and `kbsnap/privacy.html` on the book's site, named on the KBSnap project's Branding page in Google Cloud. They load nothing and are not in the saved shell. Change the privacy page when KBSnap starts using an account for anything new.
+Google needs a public home page and privacy policy before it will publish an app that sends Gmail; unpublished, the sign-in expires every 7 days. They are `kbsnap/index.html` and `kbsnap/privacy.html` on the book's site, named on the KBSnap project's Branding page in Google Cloud. Styled like the book by `kbsnap/kbsnap.css`; they load only the book's fonts and icon and are not in the saved shell. Change the privacy page when KBSnap starts using an account for anything new.
 
 ## Version 1.8 (6 December 2026)
 

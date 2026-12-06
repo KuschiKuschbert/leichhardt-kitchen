@@ -3,18 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; base-uri 'none'; form-action 'none'">
 <title>KBSnap</title>
-<style>
-  body { font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; color: #1d1d1f; }
-  h1 { font-size: 1.6rem; }
-</style>
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&amp;family=Barlow+Condensed:wght@700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kbsnap.css">
 </head>
 <body>
+<header class="top"><img src="../icons/icon-192.png" alt=""><p class="eyebrow">Kitchen Book · KBSnap</p></header>
+<main>
 <h1>KBSnap</h1>
+<p class="lead">The covers report for the kitchen screen.</p>
+<section class="card">
 <p>KBSnap is a small Windows app for restaurant kitchens. It sits in the system tray of the kitchen screen. At the end of lunch and dinner it takes a picture of the cover numbers and emails one report a day to the people the venue chooses.</p>
-<p>To send the report, the venue signs in once with its own Google or Microsoft email account. KBSnap only sends the report. It never reads your email.</p>
+</section>
+<section class="card">
+<h2>Sending the report</h2>
+<p>The venue signs in once with its own Google or Microsoft email account. KBSnap only sends the report. It never reads your email.</p>
+</section>
+<section class="card note">
 <p>The venue's head chef hands KBSnap out from the Kitchen Book.</p>
-<p><a href="privacy.html">Privacy policy</a></p>
+</section>
+<p><a class="btn" href="privacy.html">Privacy policy</a></p>
+</main>
+<footer>KBSnap is part of the Leichhardt Kitchen Book.</footer>
 </body>
 </html>
