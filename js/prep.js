@@ -19735,6 +19735,85 @@ if (list.length) sg('oreg', 's');
     return '<li class="tm-dishy" role="group" aria-label="Dishy"><span class="tm-dishy-k">Dishy</span>' + parts.join('') +
       (warn.length ? '<p class="tm-dishy-warn" role="status">! ' + esc(warn.join('. ')) + '. Pick another section or Not set.</p>' : '') + '</li>';
   }
+  /* Dishy picked fairly (head chef, 6 Dec 2026, docs/dishy-fair-options/brief.md: "automate it day by day"). No button:
+     when a chef saves a day, each service left Not set that has someone on a section gets Dishy in that same Save (and
+     the roster file's Save the filled days does each day in date order). The chef changes it with the picker; No Dishy
+     stays a choice. Who did the dishes: the nightly count (teamsum/main, already read once a kitchen day by tsLoad(): 8
+     weeks of saved plans) plus the saved days after it up to the day before, read at the Save (one bounded query, usually
+     0 to 7 reads, at most 56). Drafts and later days never count. Everyone on a Dishy section did them. Each section is
+     rated by the person on it who has waited longest (never first), then by its most recent person, then a random order
+     seeded by the day, service and section, so every phone gives the same answer. A service's pick counts as done for
+     the next service and the next day. A failed read saves the team without it, and says so. */
+  var TM_DISHY_FROM = '2026-12-05';   // Dishy began 5 Dec 2026: no saved day before it has one
+  function tmDishySecs(f, sh) {
+    var secs = Object.create(null);
+    tmPeople().forEach(function (p) { var sec = f.on[p.id] && f.on[p.id][sh]; if (sec && tmSecName(sec)) (secs[sec] = secs[sec] || []).push(p.id); });
+    return secs;
+  }
+  function tmDishyOpen(f) { return f ? tmServiceChoices().filter(function (s) { return !(f.dishy && Object.prototype.hasOwnProperty.call(f.dishy, s.id)) && Object.keys(tmDishySecs(f, s.id)).length; }) : []; }
+  function tmSeed(t) { var h = 2166136261; for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
+  // who did dishes before 'day': the nightly count, then the saved days and earlier picks (h.ev) before it
+  function tmDishyAt(h, day) {
+    var out = Object.create(null);
+    Object.keys(h.base).forEach(function (id) { if (h.base[id].last < day) out[id] = { last: h.base[id].last, n: h.base[id].n }; });
+    h.ev.forEach(function (e) { if (e.day >= day) return; var v = out[e.id] = out[e.id] || { last: '', n: 0 }; if (e.day > v.last) v.last = e.day; v.n++; });
+    return out;
+  }
+  // one read at most: the nightly count (already in memory) and the saved days after it, up to the day before 'upto'
+  function tmDishyLoad(first, upto) {
+    var f = fb.fs;
+    return Promise.resolve(tsLoad()).then(function () {
+      if (tsum.st !== 'ok') throw { code: 'unavailable' };
+      var r = tsum.rec, kept = r && r.dishy && r.to ? r : null, oldest = shift(first, -56);
+      // since: the first day the counts can know, said in the words while Dishy is younger than 8 weeks
+      var from = kept ? shift(kept.to, 1) : TM_DISHY_FROM, to = shift(upto, -1), h = { base: Object.create(null), ev: [], since: TM_DISHY_FROM > oldest ? TM_DISHY_FROM : '' };
+      if (from < oldest) from = oldest;
+      if (kept) Object.keys(kept.dishy).forEach(function (id) { if (kept.dishy[id].last >= oldest) h.base[id] = kept.dishy[id]; });
+      if (from > to) return h;
+      // one record a day, at most 63 days (8 weeks before the first day saved, plus a roster week): limit 64
+      return f.getDocsFromServer(f.query(colRef('team'), f.where('day', '>=', from), f.where('day', '<=', to), f.limit(64))).then(function (sn) {
+        if (cacheOnly(sn)) throw { code: 'unavailable' };
+        sn.docs.forEach(function (doc) {
+          var rec = teamClean(doc.data(), doc.id); if (!rec) return;   // a broken day is left out, as the nightly count does
+          (rec.dishy || []).forEach(function (d) {
+            if (!d.sec) return;
+            var met = {};
+            rec.on.forEach(function (o) { if (o.sh === d.sh && o.sec === d.sec && !met[o.id]) { met[o.id] = 1; h.ev.push({ day: rec.day, id: o.id }); } });
+          });
+        });
+        return h;
+      });
+    });
+  }
+  // fills each open service of draft f (Lunch, then Dinner), adds the picks to h for later days, and says who and why
+  function tmDishyFill(f, h) {
+    var hist = tmDishyAt(h, f.day), said = [], picked = [], small = function (d) { return parseYmd(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }); };
+    var none = h.since ? 'not since ' + small(h.since) : 'not in 8 weeks', any = Object.keys(hist).length, choice = false, here = {};
+    // a service of this day already set (by a chef, or an earlier Save) counts as done today for the ones filled now
+    tmServiceChoices().forEach(function (s) {
+      var sec = f.dishy && Object.prototype.hasOwnProperty.call(f.dishy, s.id) ? f.dishy[s.id] : '';
+      if (sec) (tmDishySecs(f, s.id)[sec] || []).forEach(function (id) { var v = hist[id] = hist[id] || { last: '', n: 0 }; if (v.last !== f.day) { v.last = f.day; v.n++; } here[id] = here[id] || s.name; });
+    });
+    tmDishyOpen(f).forEach(function (s) {
+      var secs = tmDishySecs(f, s.id), rate = Object.keys(secs).map(function (sec) {
+        var lasts = secs[sec].map(function (id) { return hist[id] ? hist[id].last : ''; }).sort();
+        return { sec: sec, old: lasts[0], last: lasts[lasts.length - 1], tie: tmSeed(f.day + '|' + s.id + '|' + sec) };
+      }).sort(function (a, b) { return a.old < b.old ? -1 : a.old > b.old ? 1 : a.last < b.last ? -1 : a.last > b.last ? 1 : a.tie - b.tie; });
+      var won = rate[0].sec;
+      if (rate.length > 1) choice = true;
+      if (!f.dishy) f.dishy = Object.create(null);
+      f.dishy[s.id] = won; picked.push(s.id);
+      said.push(s.name + ' ' + tmSecName(won) + ' (' + secs[won].map(function (id) {
+        var o = hist[id];
+        return (personName(id) || 'someone') + ': ' + (here[id] ? 'Dishy at ' + here[id] + ' too' : o && o.last ? 'last did dishes ' + small(o.last) + ', ' + o.n + (o.n === 1 ? ' time' : ' times') : none);
+      }).join('; ') + ')');
+      secs[won].forEach(function (id) { var v = hist[id] = hist[id] || { last: '', n: 0 }; v.last = f.day; v.n++; here[id] = here[id] || s.name; h.ev.push({ day: f.day, id: id }); });
+    });
+    return { picked: picked, said: said.length ? ' Dishy picked fairly: ' + said.join(', ') + '.' + (any || !choice ? '' : ' Nobody has done dishes in the book yet, so it was picked at random.') : '' };
+  }
+  // a Save that did not go through takes its own picks back out of the draft, so the next Save picks again
+  function tmDishyUndo(f, picked) { (picked || []).forEach(function (sh) { if (f.dishy) delete f.dishy[sh]; }); }
+  var TM_DISHY_FAIL = ' Dishy not set: could not read who did dishes. Set it on the Dishy line.';
   // the sticky head: each service worked, in time order, with its hours and who has no section yet; then the hour marks
   function tmPlanHeadHTML(r) {
     var ps = tmDayPeople();
@@ -20317,12 +20396,8 @@ if (list.length) sg('oreg', 's');
       destination.on = {}; on.forEach(function (o) { (destination.on[o.id] = destination.on[o.id] || {})[o.sh] = kitSecs().some(function (x) { return x.id === o.sec; }) ? o.sec : ''; });
       destination.br = rec.br.filter(function (b) { return destination.on[b.id] && destination.on[b.id][b.sh] !== undefined; }).map(function (b) { return { id: b.id, sh: b.sh, at: b.at, len: b.len }; });
       destination.hrs = {};   // last week's roster hours are not this week's: never copied
-      // Dishy (5 Dec 2026): copied for a service whose section someone is on again, or No Dishy; nothing else guessed
+      // Dishy is never copied (head chef, 6 Dec 2026): last week's would undo the turns; the Save picks it fairly
       destination.dishy = Object.create(null);
-      (rec.dishy || []).forEach(function (o) {
-        if (!shs[o.sh]) return;
-        if (o.sec === '' || Object.keys(destination.on).some(function (id) { return destination.on[id][o.sh] === o.sec; })) destination.dishy[o.sh] = o.sec;
-      });
       var n = Object.keys(destination.on).length;
       tmLastJob = null;
       tmMsg = 'Filled in from last ' + wd + ': ' + n + (n === 1 ? ' person' : ' people') + '. Check each shift, then Save ' + tmPlanDate(destination.day) + '.'; draw();
@@ -20516,8 +20591,22 @@ if (list.length) sg('oreg', 's');
     tmPlanKeep();
     var job = tmRs, mine = tmPlan, identity = stableIdentity(), t = now(), today = dayNow(), list = tmRsDrafts(), ops = [];
     if (!list.length) return;
+    // Dishy picked fairly (6 Dec 2026), day by day in date order, each counting the days before it; read first
+    list = list.slice().sort();
+    if (list.some(function (d) { return tmDishyOpen(tmPlanEntry(d).f).length; }) && !job.dishyRead) {
+      var epoch = accessEpoch;
+      job.dishyRead = 1; svStart('rs'); job.saveMsg = ''; draw();
+      tmDishyLoad(list[0], list[list.length - 1]).then(function (h) { return h; }, function () { return null; }).then(function (h) {
+        svStop('rs'); job.dishyRead = 0;
+        if (tmRs !== job || tmPlan !== mine || identity !== stableIdentity() || accessEpoch !== epoch) { draw(); return; }
+        job.dishyRead = 1; job.dishyH = h || false; tmRsSaveAll(); job.dishyRead = 0;
+      });
+      return;
+    }
+    var dishyH = job.dishyH, dishyN = 0, undo = []; job.dishyH = undefined;
     list.forEach(function (d) {
       var f = tmPlanEntry(d).f; f.ok = tmOkKeep(f);
+      if (dishyH && tmDishyOpen(f).length) { var got = tmDishyFill(f, dishyH); if (got.picked.length) { dishyN++; undo.push([f, got.picked]); } }
       var out = tmOut(f), okOut = tmOkStamp(out.ok, t), rd = { day: d, on: out.on, br: out.br, v: f.base + 1, at: f.base ? f.at : t, upd: t };
       if (okOut.length) rd.ok = okOut;   // sent only when not empty, as teamSave()
       if (out.dishy.length) rd.dishy = out.dishy;   // Dishy kept, as teamSave()
@@ -20536,7 +20625,7 @@ if (list.length) sg('oreg', 's');
         if (tmf === e.f) tmSnap = e.snap;
         if (d === today) tm = { day: d, rec: clean, st: 'ok', at: Date.now(), retry: 0, epoch: accessEpoch, stamp: t };
       });
-      job.saveMsg = 'Saved ' + list.length + (list.length === 1 ? ' day' : ' days') + ' at ' + clock(t) + ': ' + named + '. The sous chefs see them in Today\'s team and set the breaks.';
+      job.saveMsg = 'Saved ' + list.length + (list.length === 1 ? ' day' : ' days') + ' at ' + clock(t) + ': ' + named + '. The sous chefs see them in Today\'s team and set the breaks.' + (dishyN ? ' Dishy picked fairly on ' + dishyN + (dishyN === 1 ? ' day' : ' days') + '.' : dishyH === false ? TM_DISHY_FAIL : '');
       // acknowledged after midnight for the day that is now today: one stamp so staff phones read it (as teamSave())
       if (!current && list.indexOf(dayNow()) >= 0) {
         var later = now(); tmOwn = later;
@@ -20546,6 +20635,7 @@ if (list.length) sg('oreg', 's');
     }, function (e) {
       if (tmPlan !== mine || identity !== stableIdentity()) return;
       svFail('rs', true);
+      undo.forEach(function (u) { tmDishyUndo(u[0], u[1]); });
       var refused = e && e.code === 'permission-denied';
       job.saveMsg = errMsg('Not saved: none of the days were saved, and the drafts are kept. ' + (refused ? 'Another chef may have saved one of them since. Refresh that day in the week list, then try again.' : 'Check the signal, then try again.'));
       if (!refused) failed(e);
@@ -20610,6 +20700,21 @@ if (list.length) sg('oreg', 's');
     var okBefore = (tmf.ok || []).slice();
     tmf.ok = tmOkKeep(tmf);   // an accepted time that is over, or fixed, goes with this Save
     if (!tmDirty()) { draw(); return; }
+    if (!tmDishyOpen(tmf).length) { teamSaveNow(okBefore, { said: '', picked: [] }); return; }
+    // Dishy picked fairly (6 Dec 2026): who did dishes is read first; a failed read saves the team without it
+    var f = tmf, mine = tmPlan, identity = stableIdentity(), epoch = accessEpoch;
+    svStart('t'); tmMsg = ''; tmAssignMsg = ''; draw();
+    tmDishyLoad(f.day, f.day).then(function (h) { return h; }, function () { return null; }).then(function (h) {
+      if (tmPlan !== mine || identity !== stableIdentity() || accessEpoch !== epoch || tmf !== f || !tmPlanEditable()) {
+        svStop('t');
+        if (tmPlan === mine && identity === stableIdentity()) { tmPlanEntry(f.day).msg = errMsg('Team for ' + tmPlanDate(f.day) + ' not saved. Open it and tap Save again.'); if (tmf === f) tmMsg = tmPlanEntry(f.day).msg; }
+        draw(); return;
+      }
+      teamSaveNow(okBefore, h ? tmDishyFill(f, h) : { said: TM_DISHY_FAIL, picked: [] });
+    });
+  }
+  function teamSaveNow(okBefore, dishy) {
+    var dishySaid = dishy.said;
     var keep = tmf, mine = tmPlan, entry = tmPlanEntry(keep.day), identity = stableIdentity(), out = tmOut(keep), t = now(), v = keep.base + 1;
     var d = { day: keep.day, on: out.on, br: out.br, v: v, at: keep.base ? keep.at : t, upd: t };
     var okOut = tmOkStamp(out.ok, t), okWas = (entry.rec && entry.rec.ok) || [], okKey = function (o) { return o.sh + '|' + o.from + '|' + o.to + '|' + o.low; };
@@ -20644,7 +20749,7 @@ if (list.length) sg('oreg', 's');
         entry.msg = 'Team for ' + tmPlanDate(d.day) + ' saved at ' + clock(t) + ': ' + (n ? n + (n === 1 ? ' person' : ' people') + ' on.' : 'nobody on, so the day reads as Not set.') + (unset.length ? ' Still no section: ' + unset.slice(0, 6).join(', ') + (unset.length > 6 ? ' and ' + (unset.length - 6) + ' more' : '') + '.' : '') + (offRoster.length ? ' Not on the roster: ' + offRoster.slice(0, 6).join(', ') + (offRoster.length > 6 ? ' and ' + (offRoster.length - 6) + ' more' : '') + '.' : '') +
           (okNew.length ? ' Accepted for the chefs: ' + okNew.map(function (o) { return o.low + ' on, ' + o.n + ' needed, ' + tmHHMM(o.from) + ' to ' + tmHHMM(o.to); }).join('; ') + '.' : '') +
           (okGone.length ? ' Acceptance undone: ' + okGone.map(function (o) { return tmHHMM(o.from) + ' to ' + tmHHMM(o.to); }).join(', ') + '.' : '') +
-          (okFixed.length ? ' No longer too few at ' + okFixed.map(function (o) { return tmHHMM(o.from) + ' to ' + tmHHMM(o.to); }).join(', ') + ', so its acceptance is cleared.' : '') + (noticeFailed ? ' Other screens may need to reopen the book to see it.' : '') + tmRsLeft();
+          (okFixed.length ? ' No longer too few at ' + okFixed.map(function (o) { return tmHHMM(o.from) + ' to ' + tmHHMM(o.to); }).join(', ') + ', so its acceptance is cleared.' : '') + dishySaid + (noticeFailed ? ' Other screens may need to reopen the book to see it.' : '') + tmRsLeft();
         if (tmf === keep) { tmMsg = entry.msg; tmUi.offUndo = null; }
         svDone('t', tmf === keep, function () {}); draw(); tmPaint();
       };
@@ -20662,6 +20767,7 @@ if (list.length) sg('oreg', 's');
       finish(false);
     }, function (e) {
       if (tmPlan !== mine || identity !== stableIdentity()) return;
+      tmDishyUndo(keep, dishy.picked);
       svFail('t', tmf === keep, true);
       if (e && e.code === 'permission-denied' && tmCanRead()) {
         // One named read only after a refused save distinguishes a newer version from a lost session.
@@ -21111,7 +21217,10 @@ if (list.length) sg('oreg', 's');
     // x.learn (who is In training, from assessments) is no longer shown since 10 Nov 2026 and is left unread
     // to: the last day counted (yesterday when the run was on time); an older record says so on the Team report
     var to = /^\d{4}-\d{2}-\d{2}$/.test(x.to) ? x.to : '';
-    return { day: str(x.day, 10), to: to, days: days, usual: usual };
+    // Dishy picked fairly (6 Dec 2026): { person: [last day, times] } over 8 weeks; null in a record made before it
+    var dishy = null, dx = x.dishy && typeof x.dishy === 'object' && !Array.isArray(x.dishy) ? x.dishy : null;
+    if (dx) { dishy = mapOf(); Object.keys(dx).forEach(function (id) { var v = dx[id]; if (str(id, 80) && Array.isArray(v) && /^\d{4}-\d{2}-\d{2}$/.test(v[0]) && typeof v[1] === 'number' && v[1] >= 1) dishy[id] = { last: v[0], n: Math.floor(v[1]) }; }); }
+    return { day: str(x.day, 10), to: to, days: days, usual: usual, dishy: dishy, from: /^\d{4}-\d{2}-\d{2}$/.test(x.from) ? x.from : '' };
   }
   // a cook's usual section on today's weekday and this shift, while that section is still on the list
   function tmUsual(id, sh) {

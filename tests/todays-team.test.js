@@ -155,7 +155,7 @@ const withoutViewChoice = async p => {
   await L.waitFor(p, k => !!window.__fake.dump()[k], TEAM, 8000);
   s = (await store(p))[TEAM];
   ok(JSON.stringify(s.on) === JSON.stringify([{ id: 'ann', sh: 'lunch', sec: 'grill' }, { id: 'bo', sh: 'dinner', sec: 'pans' }]) && JSON.stringify(s.br) === JSON.stringify([{ id: 'bo', sh: 'dinner', at: 1140, len: 60 }]), 'use it: saved as checked (' + JSON.stringify(s.on) + ')');
-  ok(JSON.stringify(s.dishy) === JSON.stringify([{ sh: 'dinner', sec: 'pans' }]), 'use it: Dishy copied where its section is on again, Lunch\'s Larder left out (nobody on it) (' + JSON.stringify(s.dishy) + ')');
+  ok(JSON.stringify(s.dishy) === JSON.stringify([{ sh: 'dinner', sec: 'pans' }, { sh: 'lunch', sec: 'grill' }]), 'use it: Dishy is not copied from last week (its Lunch Larder), the Save picks it fairly (head chef, 6 Dec 2026) (' + JSON.stringify(s.dishy) + ')');
   ok(p.errors.length === 0, 'use it: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 
@@ -198,6 +198,67 @@ const withoutViewChoice = async p => {
   ok(/Not saved yet\. Nobody is on Larder at Lunch now, and it has Dishy\./.test(await saveWords(p)), 'dishy: the Take off words say its section has nobody on it now (' + await saveWords(p) + ')');
   ok(p.errors.length === 0, 'dishy line: no page errors ' + p.errors.join(' | '));
   await p.context().close();
+  // Dishy picked fairly (head chef, 6 Dec 2026, docs/dishy-fair-options/brief.md): no button, the Save fills each service
+  // left Not set. Sam did dishes 3 days ago (the nightly count), Ann yesterday (a saved day after the count, read at the
+  // Save), Bo never. Lunch: Larder (Ann and Bo) against Grill (Sam): Larder, because Bo has waited longest (rating a
+  // section by its most recent person would give Grill). Dinner: Ann (Grill, done today at Lunch) against Sam (Pans):
+  // Pans. Tomorrow's saved Dishy (Sam) never counts.
+  const dayAgo = n => L.ymd(new Date(L.NOW - n * 86400000)), tomorrow = L.ymd(new Date(L.NOW + 86400000));
+  const fair = { day: today, on: [{ id: 'ann', sh: 'lunch', sec: 'larder' }, { id: 'bo', sh: 'lunch', sec: 'larder' }, { id: 'sam', sh: 'lunch', sec: 'grill' }, { id: 'ann', sh: 'dinner', sec: 'grill' }], br: [], v: 1, at: 1, upd: 1, by: 'sam' };
+  const fairExtra = () => Object.assign(cfg(), { [TEAM]: fair,
+    [fsKey(['teamsum', 'main'])]: { v: 1, day: today, from: dayAgo(30), to: dayAgo(2), days: [], usual: {}, learn: {}, dishy: { sam: [dayAgo(3), 2] } },
+    [fsKey(['team', dayAgo(1)])]: { day: dayAgo(1), on: [{ id: 'ann', sh: 'lunch', sec: 'grill' }], br: [], v: 1, at: 1, upd: 1, by: 'sam', dishy: [{ sh: 'lunch', sec: 'grill' }] },
+    [fsKey(['team', tomorrow])]: { day: tomorrow, on: [{ id: 'sam', sh: 'lunch', sec: 'pans' }], br: [], v: 1, at: 1, upd: 1, by: 'sam', dishy: [{ sh: 'lunch', sec: 'pans' }] } });
+  p = await L.open(b, '#/team', { who: 'sam', extra: fairExtra(), wait: 1800 });
+  ok(!(await p.locator('[data-p="tm-dishy-fair"]').count()), 'dishy fair: no button, the Save picks it');
+  ok(await onShift(p, 'sam', 'dinner'), 'dishy fair: Sam added to Dinner');
+  await pick(p, 'tm-sec:sam:dinner', 'pans'); await L.settle(p, 150);
+  await tap(p, '[data-p="tm-save"]');
+  await L.waitFor(p, k => (window.__fake.dump()[k] || {}).v === 2, TEAM, 8000); await L.settle(p, 400);
+  const fairSaid = await saveWords(p);
+  ok(JSON.stringify((await store(p))[TEAM].dishy) === JSON.stringify([{ sh: 'dinner', sec: 'pans' }, { sh: 'lunch', sec: 'larder' }]), 'dishy fair: the Save sets Larder at Lunch (Bo has waited longest) and Pans at Dinner (Ann did Lunch), tomorrow not counted (' + JSON.stringify((await store(p))[TEAM].dishy) + ')');
+  ok(/Dishy picked fairly: Lunch Larder \(Ann: last did dishes \d+ \w+, 1 time; Bo: not since 5 Dec\), Dinner Pans \(Sam: last did dishes \d+ \w+, 2 times\)\./.test(fairSaid), 'dishy fair: the Save words say who and why (' + fairSaid + ')');
+  ok((await p.$eval('select[data-k="tm-dishy:lunch"]', e => e.value)) === 'larder' && (await p.$eval('[data-p="tm-save"]', e => e.disabled)) === true, 'dishy fair: the picker shows it, nothing left to save');
+  ok(p.errors.length === 0, 'dishy fair: no page errors ' + p.errors.join(' | '));
+  await p.context().close();
+  // a chef's own choice is kept: with Lunch set by hand, the Save fills only Dinner. A failed read saves the team
+  // without Dishy and says so.
+  p = await L.open(b, '#/team', { who: 'sam', extra: fairExtra(), wait: 1800 });
+  await pick(p, 'tm-dishy:lunch', 'grill'); await L.settle(p, 150);
+  await p.evaluate(() => { window.__fake.failReads = /\/team$/; });
+  await tap(p, '[data-p="tm-save"]');
+  await L.waitFor(p, k => (window.__fake.dump()[k] || {}).v === 2, TEAM, 8000); await L.settle(p, 400);
+  ok(JSON.stringify((await store(p))[TEAM].dishy) === JSON.stringify([{ sh: 'lunch', sec: 'grill' }]) && /Dishy not set: could not read who did dishes\./.test(await saveWords(p)), 'dishy fair: a failed read still saves the team, keeps the chef\'s Lunch, leaves Dinner Not set and says so (' + await saveWords(p) + ')');
+  await p.evaluate(() => { window.__fake.failReads = null; });
+  await pick(p, 'tm-sec:ann:dinner', 'pans'); await L.settle(p, 150);
+  await tap(p, '[data-p="tm-save"]');
+  await L.waitFor(p, k => (window.__fake.dump()[k] || {}).v === 3, TEAM, 8000); await L.settle(p, 400);
+  ok(JSON.stringify((await store(p))[TEAM].dishy) === JSON.stringify([{ sh: 'dinner', sec: 'pans' }, { sh: 'lunch', sec: 'grill' }]), 'dishy fair: the next Save fills only Dinner, the chef\'s Lunch kept (' + JSON.stringify((await store(p))[TEAM].dishy) + ')');
+  ok(p.errors.length === 0, 'dishy fair (kept, failed): no page errors ' + p.errors.join(' | '));
+  await p.context().close();
+
+  // Lunch's Dishy saved earlier counts for Dinner the same day; a refused Save takes its own pick back out of the draft.
+  // Lunch Larder (Ann and Bo) is saved; Dinner: Grill (Ann, then Bo added) against Pans (Sam, 3 days ago). Ann's last
+  // turn before today is 10 days ago and Bo has none, so without today's Lunch Grill would win; with it, Pans.
+  const same = { day: today, on: [{ id: 'ann', sh: 'lunch', sec: 'larder' }, { id: 'bo', sh: 'lunch', sec: 'larder' }, { id: 'ann', sh: 'dinner', sec: 'grill' }, { id: 'sam', sh: 'dinner', sec: 'pans' }], br: [], v: 1, at: 1, upd: 1, by: 'sam', dishy: [{ sh: 'lunch', sec: 'larder' }] };
+  p = await L.open(b, '#/team', { who: 'sam', extra: Object.assign(cfg(), { [TEAM]: same, [fsKey(['teamsum', 'main'])]: { v: 1, day: today, from: dayAgo(30), to: dayAgo(1), days: [], usual: {}, learn: {}, dishy: { sam: [dayAgo(3), 2], ann: [dayAgo(10), 1] } } }), wait: 1800 });
+  ok(await onShift(p, 'bo', 'dinner'), 'dishy same day: Bo added to Dinner');
+  await pick(p, 'tm-sec:bo:dinner', 'grill'); await L.settle(p, 150);
+  await tap(p, '[data-p="tm-save"]');
+  await L.waitFor(p, k => (window.__fake.dump()[k] || {}).v === 2, TEAM, 8000); await L.settle(p, 400);
+  ok(JSON.stringify((await store(p))[TEAM].dishy) === JSON.stringify([{ sh: 'dinner', sec: 'pans' }, { sh: 'lunch', sec: 'larder' }]) && /Dinner Pans \(Sam: last did dishes/.test(await saveWords(p)), 'dishy same day: Lunch\'s saved Larder counts, so Dinner goes to Pans, not Ann and Bo again (' + JSON.stringify((await store(p))[TEAM].dishy) + ' ' + await saveWords(p) + ')');
+  ok(p.errors.length === 0, 'dishy same day: no page errors ' + p.errors.join(' | '));
+  await p.context().close();
+  // a Save another chef got in before is refused: its own Dinner pick comes back out of the draft, so the next Save picks again
+  p = await L.open(b, '#/team', { who: 'sam', extra: Object.assign(cfg(), { [TEAM]: same }), wait: 1800 });
+  await pick(p, 'tm-sec:sam:dinner', 'grill'); await L.settle(p, 150);
+  await p.evaluate(([k, d]) => window.__fake.write(k, d), [TEAM, Object.assign({}, same, { v: 2, upd: 2 })]);
+  await tap(p, '[data-p="tm-save"]');
+  await L.waitFor(p, () => /Not saved/.test((document.querySelector('.tm-save') || {}).textContent || ''), null, 8000); await L.settle(p, 300);
+  ok((await p.$eval('select[data-k="tm-dishy:dinner"]', e => e.value)) === '' && !(await store(p))[TEAM].dishy.some(o => o.sh === 'dinner'), 'dishy: a refused Save leaves Dinner Not set in the draft, so the next Save picks again (' + await saveWords(p) + ')');
+  ok(p.errors.length === 0, 'dishy refused: no page errors ' + p.errors.join(' | '));
+  await p.context().close();
+
   p = await L.open(b, '#/', { who: 'ann', extra: Object.assign(cfg(), { [TEAM]: Object.assign({}, dy2, { dishy: [{ sh: 'dinner', sec: 'grill' }, { sh: 'lunch', sec: 'larder' }] }) }), wait: 1800 });
   ok((await txt(p, '#hm-day .hm-dishy') || '') === 'Dishy at Dinner' && !(await p.locator('#hm-day .hm-day-dishy').count()), 'dishy home: Ann on Grill both services, Dishy at Dinner, reads it under Your section while Lunch shows (' + (await txt(p, '#hm-day .hm-dishy')) + ')');
   await p.context().close();

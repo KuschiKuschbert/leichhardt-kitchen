@@ -54,6 +54,8 @@ Rules publication and the existing ten-minute job reconcile older clients. A run
 
 ## Fill from roster file, 14 November 2026
 
+[Dishy picked fairly](dishy-fair-options/brief.md) (6 Dec 2026, a chef's Save of a day with a service left Not set, and Save the filled days): `teamsum/main` as already read once a kitchen day, plus one bounded query for the saved `team/<day>` records after its last day up to the day before the one saved: usually 0 to 7 reads, at most 63 (8 weeks plus a roster week, one record a day). Nothing when every service is set.
+
 [Fill from roster file](roster-import-options/brief.md) (admin panel, Today's team, head chef's admin session only): reading the CSV costs nothing (the device reads the file). Choosing a file also reads the head chef's name links once (`config/rosterLinks`, 1 read; Link and Unlink write that one record). It reads that roster week's saved plans once from the server: the planner's existing bounded week query (`tmPlanLoad(true)`), up to 7 reads, 1 for an empty week. Each day is then saved with the existing dated Save (one write each, as by hand), or all at once with Save the filled days: one batch of one `team/<day>` write per filled day (up to 7), plus today's team stamp when today is one of them. No listener, no poll, no saved copy; the file is never sent or kept.
 
 ## Records and Filled for you, 13 November 2026
@@ -112,7 +114,7 @@ Supplier last-order references (9 November 2026): selecting or refreshing an ord
 | --- | --- | --- |
 | Phones, tablets and laptops | about 44,000 by 13:00 on 5 Nov | See the next table. |
 | Nightly backup | about 2,500 to 2,800 | Reads 45 days of everything. About 4,000 once 45 days of data exist. |
-| Nightly analysis | about 1,770, plus about 400 for Today's team | Reads 90 days, about 280 of them empty days before the book started. Since 7 Nov 2026 also 8 weeks of `team/<day>` plans (up to 56) and 30 days of section picks (`shifts`, about 12 a day) for `teamsum/main`. |
+| Nightly analysis | about 1,770, plus about 400 for Today's team (the Dishy count for `teamsum/main` comes from the same plans, 6 Dec 2026) | Reads 90 days, about 280 of them empty days before the book started. Since 7 Nov 2026 also 8 weeks of `team/<day>` plans (up to 56) and 30 days of section picks (`shifts`, about 12 a day) for `teamsum/main`. |
 | Nightly learning and summaries | about 800 | Reads every learning claim ever, growing each night. |
 | Publish rules | 0 to 200, 850 on 4 Nov | Only when the rules change; 6 runs by hand on 4 Nov. |
 | Cut-off pushes | 5 to 15 | GitHub runs the 10-minute schedule only 3 to 7 times a day (a reliability problem, not a cost one). |

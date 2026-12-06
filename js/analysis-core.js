@@ -175,6 +175,29 @@
     });
     return out;
   }
+  /* Dishy picked fairly (head chef, 6 Dec 2026, docs/dishy-fair-options/brief.md): who did the dishes, from the chefs'
+     saved plans (team/<day>) from 'from' to 'to'. Everyone on a service's Dishy section did them (both count when two are
+     on it), once per service. { person: [last day, times] }. No Dishy ('') and a section nobody was on count for nobody. */
+  function teamDishy(team, from, to) {
+    var out = map();
+    (team || []).forEach(function (t) {
+      if (!t || typeof t.day !== 'string' || t.day < from || t.day > to || !Array.isArray(t.on) || !Array.isArray(t.dishy)) return;
+      var done = map();
+      t.dishy.forEach(function (d) {
+        if (!d || !teamId(d.sh) || !teamId(d.sec) || done[d.sh]) return;
+        done[d.sh] = 1;
+        var met = map();
+        t.on.forEach(function (o) {
+          if (!o || !teamId(o.id) || o.sh !== d.sh || o.sec !== d.sec || met[o.id]) return;
+          met[o.id] = 1;
+          var v = out[o.id] = out[o.id] || ['', 0];
+          if (t.day > v[0]) v[0] = t.day;
+          v[1]++;
+        });
+      });
+    });
+    return out;
+  }
   // who is In training on a whole section (their latest section assessment): { person: [section names] }
   function teamLearning(records, people, sections) {
     var out = map();
@@ -186,7 +209,7 @@
   }
   var api = { key: key, daily: daily, aggregate: aggregate, resolve: resolve, identity: identity, sources: sources,
     prepPerson: prepPerson, linkQueue: linkQueue, trainingRecent: trainingRecent, trainingSections: trainingSections, sectionAssessment: sectionAssessment, trainingTicks: trainingTicks, trainingQueue: trainingQueue,
-    teamStints: teamStints, teamShiftCounts: teamShiftCounts, teamShiftsOn: teamShiftsOn, teamUsual: teamUsual, teamLearning: teamLearning };
+    teamStints: teamStints, teamShiftCounts: teamShiftCounts, teamShiftsOn: teamShiftsOn, teamUsual: teamUsual, teamLearning: teamLearning, teamDishy: teamDishy };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.LK_ANALYSIS = api;
 })();

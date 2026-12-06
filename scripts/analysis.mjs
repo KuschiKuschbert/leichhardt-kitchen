@@ -229,7 +229,9 @@ export async function analyse(K, options = {}) {
   // plain objects for Firestore (the shared code builds them without a prototype)
   const teamsum = JSON.parse(JSON.stringify({ v: 1, at, day: today, from: shiftFrom, to,
     days: core.teamStints(plans, picks, Array.isArray(cfg.kitSecs) ? cfg.kitSecs : [], shiftFrom, to),
-    usual: core.teamUsual(plans, today, TEAM_WEEKS), learn: core.teamLearning(training, people, secs) }));
+    usual: core.teamUsual(plans, today, TEAM_WEEKS), learn: core.teamLearning(training, people, secs),
+    // Dishy picked fairly (6 Dec 2026): { person: [last day, times] } over the same 8 weeks of plans, no new read
+    dishy: core.teamDishy(plans, teamFrom, to) }));
   if (bytes(teamsum) > 700000) throw new Error('analysis-teamsum-too-large');
   for (let i = 0; i < days.length; i += 8) {
     const batch = K.firestore.batch();
