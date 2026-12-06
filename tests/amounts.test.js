@@ -12,6 +12,10 @@ ok(A.key('2 L') === A.key('2l') && A.key('2l') === A.key('2 litres'), 'key: 2 L,
 ok(A.key('2 L') !== A.key('20 L'), 'key: 2 L is not 20 L');
 ok(A.key('Half a TUB') === 'half a tub', 'key: an amount it cannot read keys as typed, lower case');
 ok(A.say(1500, 'g') === '1.5 kg' && A.say(50, 'pieces') === '50 pieces' && A.say(2500, 'ml') === '2.5 L' && A.say(3, '') === '3', 'say: 1.5 kg, 50 pieces, 2.5 L, 3');
+// one of a counted unit is said in the singular (owner, 6 Dec 2026: the day's ingredients said "1 packs")
+ok(A.say(1, 'packs') === '1 pack' && A.say(1, 'pieces') === '1 piece' && A.say(1, 'loaves') === '1 loaf' && A.say(1, 'boxes') === '1 box', 'say: 1 pack, 1 piece, 1 loaf, 1 box');
+ok(A.say(0.5, 'packs') === '0.5 packs' && A.say(2, 'packs') === '2 packs' && A.say(1, 'kg') === '1 kg' && A.say(1, 'whole') === '1 whole' && A.say(1, 'dozen') === '1 dozen' && A.say(1000, 'g') === '1 kg', 'say: other amounts and units are as before');
+ok(A.key('1 pack') === A.key('1 packs') && A.parse(A.say(1, 'packs')).u === 'packs', 'say: the singular reads back as the same amount, so saved lines and groups do not change');
 // Recipe multiplication uses exact fractions before rounding and keeps the chef's unit spelling.
 for (const [text, factor, expected] of [
   ['100 g', 2, '200 g'], ['1.25 L', 0.5, '0.625 L'], ['1,5kg', 2, '3kg'], ['1/2', 3, '1.5'],
