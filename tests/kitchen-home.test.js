@@ -9,7 +9,7 @@ const cfgKey = ['kitchens', L.PIN, 'config', 'main'].join('/');
 (async () => {
   const b = await L.start();
   const seed = L.seed()[cfgKey];
-  const extra = { 'adminDownloads/kitchenSnap': { file: Buffer.from('example download').toString('base64') }, [cfgKey]: { ...seed, kitSecs: [{ id: 's-grill', name: 'Grill' }, { id: 's-larder', name: 'Larder' }], showBadges: false, cutoffs: [{ id: 'pfd', name: 'PFD', dd: [2, 5], at: 14 * 60, pre: 1 }] } };
+  const extra = { [cfgKey]: { ...seed, kitSecs: [{ id: 's-grill', name: 'Grill' }, { id: 's-larder', name: 'Larder' }], showBadges: false, cutoffs: [{ id: 'pfd', name: 'PFD', dd: [2, 5], at: 14 * 60, pre: 1 }] } };
   for (const width of [390, 768, 1280]) {
     const p = await L.open(b, '#/admin', { admin: true, adminPage: '', who: '', width, height: 900, extra, wait: 1600 });
     await L.settle(p, 600);
@@ -27,12 +27,15 @@ const cfgKey = ['kitchens', L.PIN, 'config', 'main'].join('/');
     ok(await p.locator('.k-home [data-p="k-open"][data-t="cutoffs"], .k-home [data-p="k-open"][data-t="suppliers"], .k-home [data-p="k-open"][data-t="tools"], .k-home [data-p="k-open"][data-t="reference-records"]').count() === 0, width + ': no Kitchen settings row repeats Order deadlines, Suppliers and pars or Kitchen PIN and backup');
     ok(await p.evaluate(() => window.__fake.reads.length) === before, width + ': the Overview reads nothing');
     ok(!await L.overflow(p), width + ': no sideways scroll on the Overview');
-    const downloadEvent = p.waitForEvent('download');
-    await p.click('[data-p="covers-download"]');
-    const download = await downloadEvent;
-    const chunks = [];
-    for await (const chunk of await download.createReadStream()) chunks.push(chunk);
-    ok(download.suggestedFilename() === 'KBSnap.exe' && Buffer.concat(chunks).toString() === 'example download', width + ': the admin receives the private Windows file');
+    const dl = await p.evaluate(() => {
+      const a = document.querySelector('[data-p="covers-download"]');
+      let blocked = null;
+      const seen = e => { blocked = e.defaultPrevented; e.preventDefault(); };
+      window.addEventListener('click', seen, { once: true });
+      a.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      return { tag: a.tagName, href: a.getAttribute('href'), blocked };
+    });
+    ok(dl.tag === 'A' && dl.href === 'https://github.com/KuschiKuschbert/kbsnap-updates/raw/main/KBSnap.exe' && dl.blocked === false, width + ': Download for Windows goes straight to the newest public KBSnap.exe (' + JSON.stringify(dl) + ')');
     ok(await p.getAttribute('[data-p="covers-guide"]', 'href') === 'https://kuschikuschbert.github.io/kbsnap-updates/' && await p.locator('[data-p="covers-guide"]').isVisible(), width + ': the download has a step by step install guide beside it');
     // a row opens the page that changes it, in whichever room that page lives
     await p.click('.k-home [data-p="k-open"][data-t="notes"]'); await L.settle(p, 300);
