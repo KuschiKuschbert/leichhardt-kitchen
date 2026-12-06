@@ -25,8 +25,9 @@ const fixture = () => ({
   [CFG]: { people, headId: 'gus', sousIds: ['sam'], staffIds: ['gus', 'sam', 'ann', 'bo', 'mj', 'fn'], fnOnlyIds: ['fn'], kitShifts: services, kitSecs: sections },
   [key('team', days[2])]: wed
 });
+// Bo's Monday is a late close (6 Dec 2026): 09:30 to 00:30, both ends outside the kitchen's services
 const roster = PEOPLE.map(person => person[0] === 'Bo Tran'
-  ? [person[0], person[1], { ...person[2], 0: '09:30-22:30' }] : person);
+  ? [person[0], person[1], { ...person[2], 0: '09:30-00:30' }] : person);
 const csv = o => ({ name: 'WeeklyDepartmentRosterReport.csv', mimeType: 'text/csv', buffer: Buffer.from(build(Object.assign({ monday, people: roster }, o || {}))) });
 const dump = (p, k) => p.evaluate(x => __fake.dump()[x], k);
 const reads = p => p.evaluate(() => __fake.reads.filter(k => /\/team(\/|$)/.test(k)).length);
@@ -64,7 +65,7 @@ async function choose(p, file, done) {
   ok(chips.length === 6 && chips.every(c => / · Draft$/.test(c)) && !chips.some(c => c.startsWith(days[2] + '|')), 'one chip for each filled day, each saying Draft in the week list\'s word: ' + chips.join(', '));
   ok(JSON.stringify(await dump(p, key('team', days[2]))) === JSON.stringify(wed) && !await dump(p, key('team', days[0])), 'nothing is saved by the import: Wednesday as it was, Monday still unsaved');
   await p.locator('.tm-roster-days [data-day="' + days[0] + '"]').click(); await planner(p); await L.settle(p, 200);
-  ok(await text(p, '.tm-person-row[data-id="bo"] .tm-rostered') === 'Rostered hours: 09:30 to 22:30', 'the draft green label shows both CSV endpoints outside the kitchen services');
+  ok(await text(p, '.tm-person-row[data-id="bo"] .tm-rostered') === 'Rostered hours: 09:30 to 00:30', 'the draft green label shows both CSV endpoints outside the kitchen services, a late close as 00:30 (' + await text(p, '.tm-person-row[data-id="bo"] .tm-rostered') + ')');
   // a chip opens that day: the same selection as the week list
   await p.locator('.tm-roster-days [data-day="' + days[3] + '"]').click(); await planner(p); await L.settle(p, 200);
   ok(await p.locator('.tm-notebook').getAttribute('data-day') === days[3], 'a day chip selects that date in the planner');
@@ -122,6 +123,7 @@ async function choose(p, file, done) {
   ok(JSON.stringify(saved[2]) === JSON.stringify(wed), 'Wednesday, already saved, stays as it was');
   ok([0, 1, 3, 4, 5, 6].every(i => saved[i].on.every(o => Number.isInteger(o.from) && Number.isInteger(o.to) && o.from < o.to)), 'one tap saves every filled day with each person\'s roster hours');
   ok(JSON.stringify(saved[0].on.map(o => o.id + ':' + o.sh)) === JSON.stringify(['ann:adl', 'ann:dinner', 'bo:adl', 'bo:dinner', 'bo:lunch']), 'Monday holds every service each roster shift touches (' + saved[0].on.map(o => o.id + ':' + o.sh).join(' ') + ')');
+  ok(saved[0].on.filter(o => o.id === 'bo').every(o => JSON.stringify(o.roster) === '[570,1470]' && o.to <= 1320), 'a late close is saved with its real finish, 00:30 as 1470, and each service part stops at its service\'s end');
   const said = await text(p, '.tm-roster');
   ok(/All 6 filled days are saved\./.test(said) && /Saved 6 days at \d\d:\d\d/.test(said) && /sous chefs see them in Today's team and set the breaks/.test(said) && !await p.locator('[data-p="tm-roster-saveall"]:not([disabled])').count(), 'the block says what was saved and the button is off: ' + said.slice(said.indexOf('Saved 6'), said.indexOf('Saved 6') + 90));
   ok((await p.$$eval('.tm-roster-days .chip', l => l.map(e => e.textContent))).every(c => / · Saved$/.test(c)), 'every filled day\'s chip now says Saved');
@@ -140,8 +142,8 @@ async function choose(p, file, done) {
   const seen = await p.$$eval('.tm-tlrow', l => l.map(e => e.getAttribute('data-id')));
   ok(seen.includes('ann') && seen.includes('bo') && !await p.locator('.tm-roster').count(), 'the sous chef sees Monday\'s imported team (' + seen.join(', ') + '), without the roster tool');
   const boParts = saved[0].on.filter(o => o.id === 'bo');
-  ok(boParts.every(o => part(o, 570, 1350)), 'the service entries still keep their own parts of the roster');
-  ok(await text(p, '.tm-person-row[data-id="bo"] .tm-rostered') === 'Rostered hours: 09:30 to 22:30', 'the sous chef sees the original CSV times on another phone after Save');
+  ok(boParts.every(o => part(o, 570, 1470)), 'the service entries still keep their own parts of the roster');
+  ok(await text(p, '.tm-person-row[data-id="bo"] .tm-rostered') === 'Rostered hours: 09:30 to 00:30', 'the sous chef sees the original CSV times on another phone after Save, the late close as 00:30 (' + await text(p, '.tm-person-row[data-id="bo"] .tm-rostered') + ')');
   if (!await p.locator('[data-p="tm-spread"]').isVisible()) { await p.locator('[data-p="tm-batch-toggle"]').click(); await L.settle(p, 150); }
   await L.pick(p, 'select[data-k="tm-tool-sh"]', 'dinner'); await L.settle(p, 150);
   await p.locator('[data-p="tm-spread"]').click(); await L.settle(p, 200);

@@ -56,7 +56,9 @@ refused({ extraNames: ['textBox45', 'textBox46', 'textBox47', 'textBox44'] }, /L
 refused(build().split('\r\n').map((l, i) => i === 1 ? l.split(',').slice(0, -4).join(',') : l).join('\r\n'), /Line \d|Line 1/, 'a row missing its last shift, so the days slip');
 refused({ edit: (r, n) => n === 1 ? r.concat(['', '', '']) : r }, /Line 3 is not laid out/, 'a row with a broken shift group');
 refused({ people: [['Jo Pike', 'Demi Chef L5', { 2: '10:00-15:00' }]], edit: r => { r[r.length - 4] = '17:00-22:00'; return r; } }, /more than one time/, 'two times on one day (a split shift laid out differently)');
-refused({ people: [['Jo Pike', 'Demi Chef L5', { 2: '17:00-01:00' }]] }, /after midnight/, 'a shift past midnight');
+refused({ people: [['Jo Pike', 'Demi Chef L5', { 2: '21:00-10:00' }]] }, /ends before it starts/, 'a finish before the start that is not the next morning (a typo)');
+refused({ people: [['Jo Pike', 'Demi Chef L5', { 2: '17:00-06:15' }]] }, /ends before it starts/, 'a late close past 06:00 the next morning');
+refused({ people: [['Jo Pike', 'Demi Chef L5', { 2: '10:00-10:00' }]] }, /ends before it starts/, 'a shift that ends when it starts');
 refused({ people: [['Jo Pike', 'Demi Chef L5', { 2: '10:00 to 15:00' }]], totals: Array(7).fill('0.00') }, /without a start and finish/, 'a time written another way');
 refused({ people: [['Jo Pike', 'Demi Chef L5', { 2: '25:00-26:00' }]], totals: Array(7).fill('0.00') }, /without a start and finish/, 'an hour that does not exist');
 refused({ people: [['Jo Pike', 'Demi Chef L5', { 1: '10:00-15:00' }], ['jo  pike', 'Demi Chef L5', { 2: '10:00-15:00' }]] }, /repeats a person/, 'the same person twice');
@@ -123,6 +125,20 @@ const linked = X.plan(good, BOOK.concat([{ id: 'mj', name: 'MJ' }]), KIT, [{ nam
 ok(linked.unmatched.map(u => u.name).join(',') === 'Sam Lee' && linked.days['2026-11-19'].some(x => x.id === 'mj' && x.sh === 'lunch'), 'plan: a linked nickname (Mary Jo Kahale as MJ) is filled on her days');
 const early = X.plan(X.read(build({ people: [['Ann Moss', 'Demi Chef L5', { 1: '06:00-09:00' }]] })), BOOK, KIT);
 ok(early.idle.length === 1 && early.days['2026-11-17'].length === 0, 'plan: a shift outside every service is kept aside in idle, not put on a service');
+
+// ---- a late close: a shift that finishes after midnight (6 Dec 2026, a real roster had 10:00-00:30) ----
+const LATE = [['Ann Moss', 'Chef de Partie L6', { 0: '16:00-21:30', 4: '10:00-00:30', 5: '11:00-00:30' }], ['Bo Tran', 'Demi Chef L5', { 4: '10:30-22:15', 6: '22:00-06:00' }]];
+const late = X.read(build({ people: LATE }));
+ok(late.ok, 'a late close reads (' + (late.why || '') + ')');
+ok(late.ok && JSON.stringify(shiftsOf(late, 'Ann Moss')) === JSON.stringify([{ day: '2026-11-16', from: 960, to: 1290 }, { day: '2026-11-20', from: 600, to: 1470 }, { day: '2026-11-21', from: 660, to: 1470 }]), 'late close: 10:00 to 00:30 stays on Friday, its finish 1470 minutes after Friday\'s midnight');
+ok(late.ok && JSON.stringify(shiftsOf(late, 'Bo Tran')[1]) === JSON.stringify({ day: '2026-11-22', from: 1320, to: 1800 }), 'late close: a finish at 06:00 the next morning still reads');
+ok(X.read(build({ people: LATE, totals: ['5.50', '0.00', '0.00', '0.00', '26.25', '0.00', '0.00'] })).ok, 'late close: the day totals count the half hour after midnight (Friday 14.5 + 11.75 hours, no breaks, reads)');
+refused({ people: LATE, totals: ['5.50', '0.00', '0.00', '0.00', '26.50', '0.00', '0.00'] }, /Fri do not add up/, 'late close: a Friday total above its shifts is still caught');
+ok(X.services({ from: 600, to: 1470 }, KIT).join(' ') === 'lunch adl dinner', 'services: 10:00 to 00:30 is Lunch, All day dining and Dinner');
+ok(X.services({ from: 1320, to: 1800 }, KIT).length === 0, 'services: 22:00 to 06:00 touches no service, so it is listed as idle');
+const lp = late.ok ? X.plan(late, BOOK, KIT) : { days: { '2026-11-20': [], '2026-11-21': [] } }, fri = lp.days['2026-11-20'].filter(x => x.id === 'ann');
+ok(fri.length === 3 && fri.map(x => x.sh + ':' + x.from + '-' + x.to).join(' ') === 'lunch:600-900 adl:900-1020 dinner:1020-1320' && fri.every(x => x.day[0] === 600 && x.day[1] === 1470), 'plan: the late close is cut to each service, Dinner stops at its own end, and day keeps 10:00 to 00:30');
+ok(!lp.days['2026-11-21'].some(x => x.id === 'ann' && x.day[0] !== 660) && !Object.values(lp.days).some(l => l.some(x => x.to > 1320)), 'plan: no service part runs past its service, and nothing lands on the day after');
 
 R.forEach(r => console.log(r));
 const bad = R.filter(r => r.startsWith('FAIL')).length;
