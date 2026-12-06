@@ -122,7 +122,10 @@ async function choose(p, file, done) {
   ok(JSON.stringify(saved[2]) === JSON.stringify(wed), 'Wednesday, already saved, stays as it was');
   ok([0, 1, 3, 4, 5, 6].every(i => saved[i].on.every(o => Number.isInteger(o.from) && Number.isInteger(o.to) && o.from < o.to)), 'one tap saves every filled day with each person\'s roster hours');
   ok(JSON.stringify(saved[0].on.map(o => o.id + ':' + o.sh)) === JSON.stringify(['ann:adl', 'ann:dinner', 'bo:adl', 'bo:dinner', 'bo:lunch']), 'Monday holds every service each roster shift touches (' + saved[0].on.map(o => o.id + ':' + o.sh).join(' ') + ')');
+  // Dishy picked fairly (6 Dec 2026): a day with nobody on a section yet gets no Dishy, and the words claim none
+  ok([0, 1, 3, 4, 5, 6].every(i => saved[i].on.some(o => o.sec) || !saved[i].dishy), 'a filled day with no sections yet is saved without Dishy');
   const said = await text(p, '.tm-roster');
+  ok(!/Dishy picked fairly|Dishy not set/.test(said) || [0, 1, 3, 4, 5, 6].some(i => saved[i].dishy), 'the roster words mention Dishy only when a day got one');
   ok(/All 6 filled days are saved\./.test(said) && /Saved 6 days at \d\d:\d\d/.test(said) && /sous chefs see them in Today's team and set the breaks/.test(said) && !await p.locator('[data-p="tm-roster-saveall"]:not([disabled])').count(), 'the block says what was saved and the button is off: ' + said.slice(said.indexOf('Saved 6'), said.indexOf('Saved 6') + 90));
   ok((await p.$$eval('.tm-roster-days .chip', l => l.map(e => e.textContent))).every(c => / · Saved$/.test(c)), 'every filled day\'s chip now says Saved');
   ok(!p.errors.length, 'save the filled days: no browser errors ' + p.errors.join(' | '));

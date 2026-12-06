@@ -62,7 +62,8 @@ const dump = p => p.evaluate(k => __fake.dump()[k], TEAM);
   await p.locator('[data-p="tm-save"]').click();
   await L.waitFor(p, k => (__fake.dump()[k] || {}).v === 2 && /saved at/.test(document.querySelector('.tm-save').textContent), TEAM, 7000);
   const said = (await p.locator('.tm-save').innerText()).replace(/\s+/g, ' ');
-  ok(!/Ari/.test(said.split('Still no section')[1] || '') && /Still no section: Bea Dinner, Cal Lunch, Cal Dinner, Dev Lunch, Dev Dinner, Eli Lunch and 4 more\./.test(said) && !/Sam/.test(said.split('Still no section')[1] || ''), 'Save words: the services still without a section are named, six then a count, chefs left out (' + said + ')');
+  // the Still no section list ends where the Dishy words start (Dishy picked fairly, 6 Dec 2026, names Ari after it)
+  ok(!/Ari/.test((said.split('Still no section')[1] || '').split(' Dishy picked')[0]) && /Still no section: Bea Dinner, Cal Lunch, Cal Dinner, Dev Lunch, Dev Dinner, Eli Lunch and 4 more\./.test(said) && !/Sam/.test((said.split('Still no section')[1] || '').split(' Dishy picked')[0]), 'Save words: the services still without a section are named, six then a count, chefs left out (' + said + ')');
   for (const w of [390, 768, 1280]) { await p.setViewportSize({ width: w, height: 844 }); await L.settle(p, 200); ok(!(await L.overflow(p)), 'two services ' + w + ' px: no sideways scroll'); }
   const wide = await heads(p);
   ok(wide[0] === 'Lunch 10:00 to 15:00 4 no section' && wide[1] === 'Dinner 15:00 to 21:00 6 no section', 'heads at 1280 px: each service with its hours and its count (' + wide.join(' | ') + ')');

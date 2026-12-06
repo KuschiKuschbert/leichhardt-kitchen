@@ -155,7 +155,7 @@ const withoutViewChoice = async p => {
   await L.waitFor(p, k => !!window.__fake.dump()[k], TEAM, 8000);
   s = (await store(p))[TEAM];
   ok(JSON.stringify(s.on) === JSON.stringify([{ id: 'ann', sh: 'lunch', sec: 'grill' }, { id: 'bo', sh: 'dinner', sec: 'pans' }]) && JSON.stringify(s.br) === JSON.stringify([{ id: 'bo', sh: 'dinner', at: 1140, len: 60 }]), 'use it: saved as checked (' + JSON.stringify(s.on) + ')');
-  ok(s.dishy === undefined, 'use it: Dishy is never copied from last week (head chef, 6 Dec 2026), Pick fairly fills it (' + JSON.stringify(s.dishy) + ')');
+  ok(JSON.stringify(s.dishy) === JSON.stringify([{ sh: 'dinner', sec: 'pans' }, { sh: 'lunch', sec: 'grill' }]), 'use it: Dishy is not copied from last week (its Lunch Larder), the Save picks it fairly (head chef, 6 Dec 2026) (' + JSON.stringify(s.dishy) + ')');
   ok(p.errors.length === 0, 'use it: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 
@@ -198,41 +198,42 @@ const withoutViewChoice = async p => {
   ok(/Not saved yet\. Nobody is on Larder at Lunch now, and it has Dishy\./.test(await saveWords(p)), 'dishy: the Take off words say its section has nobody on it now (' + await saveWords(p) + ')');
   ok(p.errors.length === 0, 'dishy line: no page errors ' + p.errors.join(' | '));
   await p.context().close();
-  // Dishy picked fairly (head chef, 6 Dec 2026, docs/dishy-fair-options/brief.md). Sam did dishes 3 days ago (the nightly
-  // count), Ann yesterday (a saved day after the count, read on the tap), Bo never. Lunch: Larder (Ann and Bo) against
-  // Grill (Sam): Larder, because Bo has waited longest (rating a section by its most recent person would give Grill).
-  // Dinner: Ann (Grill, now done today) against Sam (Pans): Pans. Tomorrow's saved Dishy (Sam) never counts.
+  // Dishy picked fairly (head chef, 6 Dec 2026, docs/dishy-fair-options/brief.md): no button, the Save fills each service
+  // left Not set. Sam did dishes 3 days ago (the nightly count), Ann yesterday (a saved day after the count, read at the
+  // Save), Bo never. Lunch: Larder (Ann and Bo) against Grill (Sam): Larder, because Bo has waited longest (rating a
+  // section by its most recent person would give Grill). Dinner: Ann (Grill, done today at Lunch) against Sam (Pans):
+  // Pans. Tomorrow's saved Dishy (Sam) never counts.
   const dayAgo = n => L.ymd(new Date(L.NOW - n * 86400000)), tomorrow = L.ymd(new Date(L.NOW + 86400000));
-  const fair = { day: today, on: [{ id: 'ann', sh: 'lunch', sec: 'larder' }, { id: 'bo', sh: 'lunch', sec: 'larder' }, { id: 'sam', sh: 'lunch', sec: 'grill' }, { id: 'ann', sh: 'dinner', sec: 'grill' }, { id: 'sam', sh: 'dinner', sec: 'pans' }], br: [], v: 1, at: 1, upd: 1, by: 'sam' };
+  const fair = { day: today, on: [{ id: 'ann', sh: 'lunch', sec: 'larder' }, { id: 'bo', sh: 'lunch', sec: 'larder' }, { id: 'sam', sh: 'lunch', sec: 'grill' }, { id: 'ann', sh: 'dinner', sec: 'grill' }], br: [], v: 1, at: 1, upd: 1, by: 'sam' };
   const fairExtra = () => Object.assign(cfg(), { [TEAM]: fair,
     [fsKey(['teamsum', 'main'])]: { v: 1, day: today, from: dayAgo(30), to: dayAgo(2), days: [], usual: {}, learn: {}, dishy: { sam: [dayAgo(3), 2] } },
     [fsKey(['team', dayAgo(1)])]: { day: dayAgo(1), on: [{ id: 'ann', sh: 'lunch', sec: 'grill' }], br: [], v: 1, at: 1, upd: 1, by: 'sam', dishy: [{ sh: 'lunch', sec: 'grill' }] },
     [fsKey(['team', tomorrow])]: { day: tomorrow, on: [{ id: 'sam', sh: 'lunch', sec: 'pans' }], br: [], v: 1, at: 1, upd: 1, by: 'sam', dishy: [{ sh: 'lunch', sec: 'pans' }] } });
   p = await L.open(b, '#/team', { who: 'sam', extra: fairExtra(), wait: 1800 });
-  ok(await p.locator('.tm-dishy [data-p="tm-dishy-fair"]').count() === 1 && (await txt(p, '[data-p="tm-dishy-fair"]')) === 'Pick fairly', 'dishy fair: Pick fairly sits on the Dishy line while a service is Not set');
-  await tap(p, '[data-p="tm-dishy-fair"]');
-  await L.waitFor(p, () => /Picked fairly|Could not/.test((document.querySelector('.tm-save') || {}).textContent || ''), null, 6000);
-  const fairSaid = await saveWords(p);
-  ok(/Picked fairly: Lunch Larder \(Ann: last did dishes \d+ \w+, 1 time; Bo: not in 8 weeks\), Dinner Pans \(Sam: last did dishes \d+ \w+, 2 times\)\. Not saved yet\./.test(fairSaid), 'dishy fair: Larder at Lunch (Bo has waited longest), Pans at Dinner (Ann did Lunch), tomorrow not counted, and it says who and why (' + fairSaid + ')');
-  ok((await p.$eval('select[data-k="tm-dishy:lunch"]', e => e.value)) === 'larder' && (await p.$eval('select[data-k="tm-dishy:dinner"]', e => e.value)) === 'pans' && !(await p.locator('[data-p="tm-dishy-fair"]').count()), 'dishy fair: the pickers show the picks, and the chip goes once both are set');
-  ok(!(await store(p))[TEAM].dishy && (await p.$eval('[data-p="tm-save"]', e => e.disabled)) === false, 'dishy fair: nothing saved until Save');
+  ok(!(await p.locator('[data-p="tm-dishy-fair"]').count()), 'dishy fair: no button, the Save picks it');
+  ok(await onShift(p, 'sam', 'dinner'), 'dishy fair: Sam added to Dinner');
+  await pick(p, 'tm-sec:sam:dinner', 'pans'); await L.settle(p, 150);
   await tap(p, '[data-p="tm-save"]');
-  await L.waitFor(p, k => (window.__fake.dump()[k] || {}).v === 2, TEAM, 8000);
-  ok(JSON.stringify((await store(p))[TEAM].dishy) === JSON.stringify([{ sh: 'dinner', sec: 'pans' }, { sh: 'lunch', sec: 'larder' }]), 'dishy fair: saved with the one Save (' + JSON.stringify((await store(p))[TEAM].dishy) + ')');
+  await L.waitFor(p, k => (window.__fake.dump()[k] || {}).v === 2, TEAM, 8000); await L.settle(p, 400);
+  const fairSaid = await saveWords(p);
+  ok(JSON.stringify((await store(p))[TEAM].dishy) === JSON.stringify([{ sh: 'dinner', sec: 'pans' }, { sh: 'lunch', sec: 'larder' }]), 'dishy fair: the Save sets Larder at Lunch (Bo has waited longest) and Pans at Dinner (Ann did Lunch), tomorrow not counted (' + JSON.stringify((await store(p))[TEAM].dishy) + ')');
+  ok(/Dishy picked fairly: Lunch Larder \(Ann: last did dishes \d+ \w+, 1 time; Bo: not in 8 weeks\), Dinner Pans \(Sam: last did dishes \d+ \w+, 2 times\)\./.test(fairSaid), 'dishy fair: the Save words say who and why (' + fairSaid + ')');
+  ok((await p.$eval('select[data-k="tm-dishy:lunch"]', e => e.value)) === 'larder' && (await p.$eval('[data-p="tm-save"]', e => e.disabled)) === true, 'dishy fair: the picker shows it, nothing left to save');
   ok(p.errors.length === 0, 'dishy fair: no page errors ' + p.errors.join(' | '));
   await p.context().close();
-  // a chef's own choice is kept: with Lunch set by hand, Pick fairly fills only Dinner; the same draft picks the same
-  // again on another phone. A failed read fills nothing and says so.
+  // a chef's own choice is kept: with Lunch set by hand, the Save fills only Dinner. A failed read saves the team
+  // without Dishy and says so.
   p = await L.open(b, '#/team', { who: 'sam', extra: fairExtra(), wait: 1800 });
   await pick(p, 'tm-dishy:lunch', 'grill'); await L.settle(p, 150);
   await p.evaluate(() => { window.__fake.failReads = /\/team$/; });
-  await tap(p, '[data-p="tm-dishy-fair"]');
-  await L.waitFor(p, () => /Picked fairly|Could not/.test((document.querySelector('.tm-save') || {}).textContent || ''), null, 6000);
-  ok(/Could not read who did dishes\./.test(await saveWords(p)) && (await p.$eval('select[data-k="tm-dishy:dinner"]', e => e.value)) === '', 'dishy fair: a failed read fills nothing and says so (' + await saveWords(p) + ')');
+  await tap(p, '[data-p="tm-save"]');
+  await L.waitFor(p, k => (window.__fake.dump()[k] || {}).v === 2, TEAM, 8000); await L.settle(p, 400);
+  ok(JSON.stringify((await store(p))[TEAM].dishy) === JSON.stringify([{ sh: 'lunch', sec: 'grill' }]) && /Dishy not set: could not read who did dishes\./.test(await saveWords(p)), 'dishy fair: a failed read still saves the team, keeps the chef\'s Lunch, leaves Dinner Not set and says so (' + await saveWords(p) + ')');
   await p.evaluate(() => { window.__fake.failReads = null; });
-  await tap(p, '[data-p="tm-dishy-fair"]');
-  await L.waitFor(p, () => /Picked fairly/.test((document.querySelector('.tm-save') || {}).textContent || ''), null, 6000);
-  ok(/Picked fairly: Dinner Pans \(Sam/.test(await saveWords(p)) && (await p.$eval('select[data-k="tm-dishy:lunch"]', e => e.value)) === 'grill', 'dishy fair: the chef\'s Lunch pick is kept, only Dinner filled (' + await saveWords(p) + ')');
+  await pick(p, 'tm-sec:ann:dinner', 'pans'); await L.settle(p, 150);
+  await tap(p, '[data-p="tm-save"]');
+  await L.waitFor(p, k => (window.__fake.dump()[k] || {}).v === 3, TEAM, 8000); await L.settle(p, 400);
+  ok(JSON.stringify((await store(p))[TEAM].dishy) === JSON.stringify([{ sh: 'dinner', sec: 'pans' }, { sh: 'lunch', sec: 'grill' }]), 'dishy fair: the next Save fills only Dinner, the chef\'s Lunch kept (' + JSON.stringify((await store(p))[TEAM].dishy) + ')');
   ok(p.errors.length === 0, 'dishy fair (kept, failed): no page errors ' + p.errors.join(' | '));
   await p.context().close();
 

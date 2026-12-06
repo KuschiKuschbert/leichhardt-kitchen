@@ -1,4 +1,20 @@
-# Dishy by turn: council brief
+# Dishy picked fairly: council brief
+
+## Chosen, 6 December 2026
+
+**Set with the team, no button** (head chef: "we probably won't need a pick fairly button, we can just automate it day by day automatically since we will already know who will be on"). When a chef saves a day, each service left Not set that has someone on a section gets Dishy in that same Save, by the rule below. The roster file's Save the filled days does the same, day by day in date order, each day counting the days before it. The chef changes it with the picker or chooses No Dishy; a chosen Dishy is never replaced. No design round: the head chef chose the shape after round 1. Rejected: a Pick fairly chip (first chosen, then dropped as a tap nobody needs); a server job setting it each morning (a second writer to `team/<day>`, so a chef mid-edit could be told someone else saved).
+
+## Build, 6 December 2026
+
+- **Who did the dishes.** `teamDishy()` in `js/analysis-core.js` (node test in `tests/analysis-core.test.js`): from the 8 weeks of saved plans the nightly job already reads, everyone on a service's Dishy section did them, once per service; `scripts/analysis.mjs` puts it in `teamsum/main` as `dishy: { person: [last day, times] }` (about 1 KB, no new read). `tsClean()` in `js/prep.js` keeps it.
+- **At the Save** (`teamSave()`, `tmRsSaveAll()`), only when a service is open: `tmDishyLoad()` takes the nightly count (already in memory, `tsLoad()`, however old) and reads the saved days after it up to the day before the planned day (one bounded query, usually 0 to 7 reads; with no count yet, from 5 Dec 2026, when Dishy began, at most 56 days back). Drafts and later days never count. `tmDishyFill()` rates each section by the person on it who has waited longest, then by its most recent person, then a random order seeded by the day, service and section (`tmSeed()`), so every phone gives the same answer. Lunch's pick counts as done for Dinner and for the next day.
+- **Words.** The Save sentence ends "Dishy picked fairly: Lunch Larder (Ann: last did dishes 5 Dec, 1 time; Bo: not in 8 weeks), Dinner Pans (Sam: last did dishes 3 Dec, 2 times)." With no saved Dishy yet and a real choice: "Nobody has done dishes in the book yet, so it was picked at random." A person given both: "Dishy at Lunch too". A failed read saves the team without Dishy: "Dishy not set: could not read who did dishes. Set it on the Dishy line." (the Dashboard's Not set row then shows too).
+- **Same as last <weekday>** (`tmUseLast()`) no longer copies Dishy.
+- **Rules:** no change (the same `team/<day>` shape; `teamsum/main` is written by the server job).
+- **Tests:** `tests/todays-team.test.js` (the Save sets Larder and Pans for the shared-section case, which fails with a section rated by its most recent person; tomorrow's saved Dishy not counted; the words; a chef's Lunch kept; a failed read saves the team and says so; Same as last no longer copies), `tests/team-grid.test.js` (Still no section words end where the Dishy words start), `tests/roster-import-ui.test.js` (a day with no sections gets no Dishy), `tests/analysis-core.test.js`.
+- **Before release:** the first night after merging fills `dishy` in `teamsum/main`; until then each Save reads the saved days since 5 Dec 2026 (a few reads). Measurements: no change to the page's layout (no chip), so the Dishy line keeps its implemented-app heights from the 5 Dec brief.
+
+## Round 1 record
 
 6 December 2026. Source commit `cda6f4d`. The head chef asked for Dishy to be picked at random and fairly among the sections rostered for Lunch and Dinner, "not the same person again before everyone else has done dishes". Proposal, evidence packet and the head chef's four answers: [proposal.md](proposal.md). Nothing is built. Role-based analysis, not research with staff; every height in this brief is a Preview estimate, none measured in the app.
 
@@ -33,7 +49,7 @@ Survives (skeptic, from source): two phones picking for the same draft get the s
 
 Design references: Todoist (a known default, editable), Duolingo and Flighty (truthful words on real dates; never stale data presented as fair), Headspace (plain words on the action), Linear (the existing pickers stay the one control).
 
-## The design after round 1 (for the head chef)
+## The design after round 1 (superseded by Chosen above)
 
 - **The chip** on the Dishy line, after the pickers: "Pick fairly" (or "Pick by turn"). Shows only when the day can be edited and a service with people on it is Not set.
 - **The rule.** Per service in time order. Candidates: the sections someone is on for that service. Each person's last Dishy day comes from the nightly history (8 weeks) plus saved days read on the tap, only days before the planned day. A section is rated by the person on it who has waited longest (never in 8 weeks first); ties by the section's most recent person, then a random order seeded by the day and the service. Lunch's people count as done for Dinner that day.
