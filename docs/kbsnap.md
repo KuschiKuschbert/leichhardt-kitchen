@@ -6,6 +6,8 @@ KBSnap (called KBSnap until 2 December 2026) runs in the system tray of the Wind
 
 Google needs a public home page and privacy policy before it will publish an app that sends Gmail; unpublished, the sign-in expires every 7 days. They are `kbsnap/index.html` and `kbsnap/privacy.html` on the book's site, named on the KBSnap project's Branding page in Google Cloud. Styled like the book by `kbsnap/kbsnap.css`; they load only the book's fonts and icon and are not in the saved shell. Change the privacy page when KBSnap starts using an account for anything new.
 
+The privacy page also says, since 6 December 2026, what a problem report or idea sends to the KBSnap maker (version, computer name, sending address, the problem and the last 200 log lines; never pictures, covers, passwords or sign-ins; off in Settings) and that signed updates come from the public `KuschiKuschbert/kbsnap-updates` repository.
+
 ## Version 1.8 (6 December 2026)
 
 The 5 Dec dinner picture (21:05) showed two dockets still open on the ODM, E 417 against D 415, and 1.7 cropped it far too wide: its "at least half light" rule grew into the light docket cards. 1.8 is 1.7 with three changes:
