@@ -34,6 +34,8 @@ Before either round, read the current `CLAUDE.md` reading map and the affected f
 
 Every visual proposal includes the relevant parts of [shared surface colours](../../../docs/surface-colours.md#selected-design), [operational colour meanings](../../../docs/colour-coding.md#shared-meanings) and [design patterns](../../../docs/design-patterns.md). Include the affected category exceptions, plus [action feedback](../../../docs/action-feedback.md#the-rule) and [loading and motion](../../../docs/loading-motion.md#behaviour) when states or interactions are involved. These documents own the tokens and detailed rules; do not create another palette in a feature brief.
 
+**Print.** Anything a chef may want on paper prints through `LK_PRINT` in the run sheet or prep tile look, on a named A4 page, with the screen's own numbers, never the screen printed. Ask in round 1 whether the new list needs paper; prefer a page on a print the book has over a new button ([function printing](../../../docs/function-printing.md#anything-a-chef-prints-6-dec-2026), owner 6 Dec 2026).
+
 ### Colour and state checks
 
 | Check | Evidence the council needs |

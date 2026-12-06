@@ -37,7 +37,7 @@ Revert the feature pull request on a fresh branch and redeploy Pages. No saved d
 
 The print tiles follow the page design: Barlow and Barlow Condensed type, orange quantity accents, rounded white cards, warm neutral borders and a pale drawing panel. Ingredient quantities are bold and aligned for quick scanning.
 
-The A4 landscape copy shows the book's platter references as tiles in three columns. Each tile contains only the platter name, drawing, ingredients, quantities per platter and total platters to prep for the selected day. All Functions platters stay visible, including zero-booked references, plus any booked recipe no longer in the catalogue. There is no page title, introduction, function overview, ingredient explanation or recipe description. The selected date is in a small footer. The normal six-platter menu fits one page with readable ingredient text. Long ingredient lists continue without clipping.
+The A4 landscape copy shows the book's platter references as tiles in three columns. Each tile contains only the platter name, drawing, ingredients, quantities per platter and total platters to prep for the selected day. All Functions platters stay visible, including zero-booked references, plus any booked recipe no longer in the catalogue. There is no page title, introduction, function overview, ingredient explanation or recipe description. The selected date is in a small footer. The normal six-platter menu fits one landscape page with readable ingredient text. Long ingredient lists continue without clipping.
 
 Totals include every confirmed function booked on the selected day, including completed functions and already-sent rounds. A function counts on its booking date with all its platters, its after-midnight round too, the same as the prep list and the To make for the day line (head chef, 6 Dec 2026; before, an overnight round counted on the next day and the two numbers differed). Drafts and cancellations are excluded. Ingredients use current recipe quantities without multiplying or guessing amounts. Square-bracket amounts stay unconfirmed. Missing recipes or drawings say so. Existing portrait run sheets remain available for function names, round times and service and dietary notes.
 
@@ -46,6 +46,22 @@ The tiles share the native print lifecycle, offline/source warning, retry and ac
 Example with synthetic bookings:
 
 ![Daily platter prep tiles](images/function-prep-sheet.png)
+
+## The day page first (6 Dec 2026)
+
+The owner asked that Print prep sheet open with a page like the run sheets, and keep the platter tiles. It now prints, in one job, an A4 portrait day page (`.fn-paper-prep`, page `fn-run-sheet`) and then the tiles above on their own A4 landscape pages (`.fn-prep-paper`, page `fn-prep-sheet`). No new button.
+
+- The day page heads like a run sheet: Leichhardt Hotel, the day, Functions prep sheet, how many functions. Under it: Functions, Guests (added up; "not known yet" where a booking has none) and Platters to make.
+- **The functions**: each function booked that day is a tile (`.fn-paper-fn`, two across), in time order: first food time, name, area and guests, how many platters, and its platters.
+- **To make / N platters**: the platters added up across the day, the same numbers as the tiles' "to prep".
+- No ingredient list on paper: the owner tried the day's ingredients there and chose functions and platters only. The ingredients stay on the screen, behind the day's fold.
+- The same functions as the prep list and To make for the day (`prepDayList()`, booking day). An old copy's warning is on the day page. No reads or writes.
+
+`tests/function-prep-print.test.js` checks the portrait day page then landscape tile pages, the heading, the function tiles in order without drafts, cancellations or another day, the time, area, guests and platters, the added-up platters and guests, no ingredient list, and the overnight function on its booking day.
+
+## Anything a chef prints (6 Dec 2026)
+
+A list a chef may want on paper gets a print layout in this family: the shared `LK_PRINT` job, `#fn-print`, a named A4 page, the book's type, and the run sheet or prep tile look. Never rely on the browser printing the screen: the top bar, folds and buttons come out and the layout breaks. Prefer a page on a print the book already has over a new button. The printed numbers come from the same function as the screen's. A print may mix portrait and landscape pages: set the named page on each article, not on `#fn-print`.
 
 ## Working rules (moved from CLAUDE.md, 3 Nov 2026)
 

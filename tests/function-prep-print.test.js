@@ -1,4 +1,5 @@
-// Daily platter tiles: real A4 PDFs, counts by kitchen day, current recipes and no database work.
+// The day's prep sheet: a portrait day page in the run sheet look (6 Dec 2026), then the platter tiles on landscape
+// pages. Real A4 PDFs, counts by booking day, current recipes and no database work.
 const fs = require('fs'), path = require('path');
 const L = require('./lib'), M = require('../js/functions.js');
 const { R, ok } = L.results();
@@ -22,13 +23,14 @@ async function pdf(p, filename) {
   fs.writeFileSync(path.join(__dirname, 'shots', filename), bytes);
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
   const doc = await pdfjs.getDocument({ data: new Uint8Array(bytes), useSystemFonts: true }).promise;
-  let text = '';
+  let text = ''; const each = [];
   for (let i = 1; i <= doc.numPages; i++) {
-    const page = await doc.getPage(i);
-    ok(Math.abs(page.view[2] - 841.89) < 1 && Math.abs(page.view[3] - 595.28) < 1, filename + ': A4 landscape page ' + i);
-    text += (await page.getTextContent()).items.map(i => i.str).join(' ');
+    const page = await doc.getPage(i), w = page.view[2], h = page.view[3];
+    if (i === 1) ok(Math.abs(w - 595.28) < 1 && Math.abs(h - 841.89) < 1, filename + ': the day page is A4 portrait');
+    else ok(Math.abs(w - 841.89) < 1 && Math.abs(h - 595.28) < 1, filename + ': A4 landscape tile page ' + i);
+    each.push((await page.getTextContent()).items.map(i => i.str).join(' ')); text += each[each.length - 1];
   }
-  return { pages: doc.numPages, text };
+  return { pages: doc.numPages, text, each };
 }
 (async () => {
   const browser = await L.start(); let p;
@@ -48,7 +50,16 @@ async function pdf(p, filename) {
     await p.evaluate(() => { window.print = () => { window.__printed = true; }; });
     const before = await p.evaluate(() => [window.__fake.bill.length, window.__fake.writes.length, JSON.stringify(window.__fake.dump())]);
     await print(p, today);
-    let content = await p.$eval('#fn-print', el => el.textContent);
+    const dayPage = await p.$eval('#fn-print .fn-paper-prep', el => el.textContent.replace(/\s+/g, ' '));
+    ok((await p.$eval('#fn-print .fn-paper-prep .fn-paper-brand', e => e.textContent)) === 'Leichhardt Hotel' && /Functions prep sheet/.test(dayPage) && (await p.$eval('#fn-print .fn-paper-prep h1', e => e.textContent)) === M.dayName(today) + ' ' + today.slice(0, 4), 'the day page heads like a run sheet: Leichhardt Hotel, the day, Functions prep sheet');
+    const fns = await p.$$eval('#fn-print .fn-paper-fn h3', hs => hs.map(h => h.textContent));
+    ok(JSON.stringify(fns) === JSON.stringify(['Lunch function', 'Evening function']), 'each function booked today is a tile, in time order, without drafts, cancellations, tomorrow or yesterday\'s after-midnight round (' + fns.join(', ') + ')');
+    ok(/12:30/.test(dayPage) && /18:30/.test(dayPage) && /Function room \/ 40 guests/.test(dayPage) && /8 platters/.test(dayPage) && /9 platters/.test(dayPage), 'each function tile shows its first food time, area, guests and platters');
+    const make = await p.$$eval('#fn-print .fn-paper-totals li', lis => lis.map(li => li.textContent));
+    ok(/To make \/ 17 platters/.test(dayPage) && JSON.stringify(make) === JSON.stringify(['3pizza Platter', '3aussie Platter', '3vege Platter', '3yumcha Platter', '2antipasto Platter', '3seafood Platter']), 'the summary adds up the platters to make (' + make.join(', ') + ')');
+    ok(/80/.test(await p.$eval('#fn-print .fn-paper-prep .fn-paper-meta', e => e.textContent)), 'the guests are added up in the heading');
+    ok(!/Made in the kitchen|Check you have|To order/.test(dayPage), 'the day page lists functions and platters only, no ingredient list (owner, 6 Dec 2026)');
+    let content = await p.$eval('#fn-print .fn-prep-paper', el => el.textContent);
     ok(!(await p.$('.fn-prep-paper header, .fn-prep-paper h1')) && (await p.$eval('.fn-prep-paper footer', e => e.textContent)).length > 0, 'no title or introductory header; the selected prep date stays in the footer');
     ok(!(await p.$('.fn-prep-overview')) && !/Overnight function|Lunch function|Evening function|Tomorrow function|Cancelled function|Draft function/.test(content), 'only platter tiles print, with no function overview or booking descriptions');
     const totals = await p.$$eval('.fn-prep-card h2 span', els => els.map(el => el.textContent));
@@ -56,14 +67,15 @@ async function pdf(p, filename) {
     ok((await p.$$('.fn-prep-card')).length === 6 && (await p.$$('.fn-prep-art svg path')).length > 6, 'all six platter references and real book drawings print once each');
     ok(/1\/2 slab|Margherita pizza/.test(content) && /10ea/.test(content) && /Per platter/.test(content), 'recipe quantities remain per platter');
     const standard = await pdf(p, 'function-prep-sheet.pdf');
-    ok(standard.pages === 1 && /Pizza Platter/i.test(standard.text) && /Seafood Platter/i.test(standard.text), 'all six platter tiles with drawings and ingredient tables fit one A4 cheat sheet');
+    ok(standard.pages === 2 && /Functionsprepsheet/i.test(standard.each[0].replace(/\s+/g, '')) && /Pizza Platter/i.test(standard.each[1]) && /Seafood Platter/i.test(standard.each[1]), 'the day page, then all six platter tiles with drawings and ingredient tables on one A4 landscape page (' + standard.pages + ' pages)');
     const after = await p.evaluate(() => [window.__fake.bill.length, window.__fake.writes.length, JSON.stringify(window.__fake.dump())]);
     ok(JSON.stringify(before) === JSON.stringify(after), 'prep printing adds no reads, writes or saved data');
     ok(!(await p.$('#fn-print a, #fn-print button, #fn-print input')) && !(await p.evaluate(() => window.__fake.readLog.some(k => /\/fncontact\//.test(k)))), 'no booking contacts, app controls or editor are loaded');
     await close(p);
     for (const width of [390, 768, 1280]) { await p.setViewportSize({ width, height: 900 }); await L.settle(p, 100); ok(!(await L.overflow(p)), 'prep controls fit at ' + width + ' px'); }
     await print(p, tomorrow);
-    content = await p.$eval('#fn-print', el => el.textContent);
+    content = await p.$eval('#fn-print .fn-prep-paper', el => el.textContent);
+    ok(/To make \/ 6 platters/.test(await p.$eval('#fn-print .fn-paper-totals', el => el.textContent)) && /Late function/.test(await p.$eval('#fn-print .fn-paper-fns', el => el.textContent)), 'the upcoming day page counts the overnight function in full on its booking day');
     ok((await p.$eval('.fn-prep-card h2 span', el => el.textContent)) === '6 to prep', 'upcoming day button prints that day alone, with every platter of a function booked that day, its after-midnight round too');
     const line = await p.$eval('[data-fn="print-prep"][data-day="' + tomorrow + '"]', b => b.closest('.fn-day').querySelector('.fn-dtot').textContent.replace(/\s+/g, ' '));
     ok(/6 \u00d7 pizza Platter/i.test(line), 'the day\'s To make for the day line and its prep sheet give the same count (' + line.trim() + ')');
@@ -85,7 +97,7 @@ async function pdf(p, filename) {
       window.LK_DATA.recipes = window.LK_DATA.recipes.filter(r => r.id !== 'aussie-platter');
     });
     await print(p, today);
-    content = await p.$eval('#fn-print', el => el.textContent);
+    content = await p.$eval('#fn-print .fn-prep-paper', el => el.textContent);
     ok(/Updated recipe/.test(content) && /\[Amount to confirm\]/.test(content) && /Recipe missing from the book/.test(content), 'current recipe edits and missing booked recipes appear without made-up replacements');
     ok(!(await p.$('#fn-print img, #fn-print script, #fn-print [onmouseover]')), 'typed text is escaped and SVG is sanitised at print time');
     ok(!/EXPLANATION HIDDEN|Check bought-in labels|Current recipe amounts|G. Banga/.test(content), 'tiles show only the platter, ingredient names and amounts, without explanations');

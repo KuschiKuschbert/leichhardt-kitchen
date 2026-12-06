@@ -3296,6 +3296,16 @@ html.has-upd .dw-studio .dw-stage { top: 0; }
   #fn-print .fn-paper-by { margin-top: 2mm; font-size: 9pt; color: #55585E; }
   #fn-print .fn-paper-warning { margin-bottom: 5mm; padding: 3mm; border: 1.2pt solid #1C1D1F; font-weight: 600; }
   #fn-print .fn-paper-warning ul { list-style: disc; padding-left: 5mm; }
+  /* the day's prep sheet (6 Dec 2026): the run sheet look, each function a tile, then the platters to make */
+  #fn-print .fn-paper-prep { page: fn-run-sheet; }
+  #fn-print .fn-paper-fns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3mm; margin-bottom: 4mm; }
+  #fn-print .fn-paper-fn { break-inside: avoid; min-width: 0; padding: 2.5mm 3mm 3mm; border: 0.8pt solid #1C1D1F; border-radius: 2.5mm; }
+  #fn-print .fn-paper-fn-h { display: flex; align-items: flex-start; gap: 3mm; padding-bottom: 2mm; border-bottom: 0.6pt solid #aaa; }
+  #fn-print .fn-paper-fn-h > b { font: 700 20pt/1 var(--display); white-space: nowrap; }
+  #fn-print .fn-paper-fn-h > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  #fn-print .fn-paper-fn-h > span { font-size: 9pt; white-space: nowrap; }
+  #fn-print .fn-paper-fn .fn-paper-by { margin: 0.5mm 0 0; }
+  #fn-print .fn-paper-fn .fn-paper-lines { grid-template-columns: minmax(0, 1fr); }
   #fn-print .fn-paper-foot { display: flex; justify-content: space-between; gap: 4mm; padding-top: 3mm; margin-top: 4mm; border-top: 0.6pt solid #aaa; color: #55585E; font-size: 8.5pt; break-inside: avoid; }
 }
 .fe-gu { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; }
@@ -3861,7 +3871,8 @@ input:is([type="date"], [type="time"]):disabled, input:is([type="date"], [type="
 /* Daily platter prep tiles: drawings, ingredient amounts and booked totals. */
 @page fn-prep-sheet { size: A4 landscape; margin: 8mm; }
 @media print {
-  body.fn-printing #fn-print.fn-prep-print { page: fn-prep-sheet; padding: 0; font: 9.5pt/1.15 var(--body); }
+  /* since 6 Dec 2026 the tiles follow the portrait day page in the same print, on their own landscape pages */
+  #fn-print .fn-prep-paper { page: fn-prep-sheet; break-before: page; font: 9.5pt/1.15 var(--body); }
   #fn-print .fn-prep-paper { overflow-wrap: anywhere; }
   #fn-print .fn-prep-paper table { width: 100%; border-collapse: collapse; font-size: inherit; }
   #fn-print .fn-prep-paper th, #fn-print .fn-prep-paper td { padding: 0.4mm 0.8mm; border-bottom: 0.4pt solid var(--line); text-align: left; vertical-align: top; }

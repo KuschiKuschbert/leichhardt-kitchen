@@ -4,6 +4,12 @@ Dated entries come first. At the start of a month, move the month before last in
 
 
 
+## Functions: Print prep sheet opens with a day page, 6 December 2026
+
+The owner asked that the prep sheet print as neatly as the run sheets, keep the platter tiles, and that the rule be written down. Quick check (Build), no new button. Print prep sheet prints a portrait day page in the run sheet look (each function a tile, then the platters to make added up), then the landscape platter tiles as before. The day's ingredients on paper were tried and left off. The rule for any later print: [printing](function-printing.md#anything-a-chef-prints-6-dec-2026), `docs/design-patterns.md` (A printed sheet), the council skill.
+
+Files: `js/functions.js` (`printPrepSheet()` the day page, `printPrepTiles()` the tiles), `css/app.css` (`.fn-paper-prep`, `.fn-paper-fns`, `.fn-paper-fn`; the tiles' landscape page set on `.fn-prep-paper`), `docs/function-printing.md`, `docs/design-patterns.md`, `docs/code-contracts.md`, `docs/head-chef-decisions.md`, `docs/fn-day-summary-options/brief.md`, `.claude/skills/service-council/SKILL.md`, `README.md`. Tests: `tests/function-prep-print.test.js`, `tests/design-patterns.test.js`.
+
 ## Functions: each day a card, and the day's ingredients, 6 December 2026
 
 The owner asked for a button beside each day on Functions with the whole day's prep, and a card around each day's functions. Service council round 1: Build smaller (5 of 5): no new button, the day's To make for the day box opens instead, and the overnight count fixed first (#1038, booking day everywhere). Round 2: A first for all seven; the owner chose the recommended mix ([brief](fn-day-summary-options/brief.md)). Each day on `#/fn` is a card (a 2 px edge on a phone, a light edge from 768 px), Today too. Its box links each platter to its card, says a platter with no card in words, and opens to the day's ingredients added up by `M.platterNeeds()`, grouped as Orders groups them, amount first, "Amount to come" where the card does not say.
