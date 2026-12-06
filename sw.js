@@ -392,11 +392,13 @@ self.addEventListener('notificationclick', function (e) {
   e.notification.close();
   var data = supplierPushData(e.notification.data), path = data.sid ? './#/suppliers/cutoff/' + encodeURIComponent(data.sid) + '/' + data.day : './#/orders';
   var url = new URL(path, self.registration.scope).href;
-  // a window of the book this worker runs (other pages share the origin on GitHub Pages, and only such a window can be
+  // a window of the book this worker runs, at its own address (other pages share the origin and the scope on GitHub Pages,
+  // KBSnap's pages included, and only a book window can be
   // moved): brought forward, then moved to the order list (Chrome lets navigate run after focus; Firefox may never answer a
   // move within the page, so it is not waited on past 3 seconds). No such window: a new one opens on the order list.
   e.waitUntil(self.clients.matchAll({ type: 'window' }).then(function (cs) {
-    var c = cs.filter(function (x) { return x.url.indexOf(self.registration.scope) === 0; })[0];
+    var home = new URL('./', self.registration.scope).href;
+    var c = cs.filter(function (x) { var at = x.url.split('#')[0].split('?')[0]; return at === home || at === home + 'index.html'; })[0];
     if (!c) return self.clients.openWindow(url);
     return c.focus().then(function (w) {
       return Promise.race([(w || c).navigate(url), new Promise(function (r) { setTimeout(r, 3000); })]);

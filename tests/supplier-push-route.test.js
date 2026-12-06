@@ -55,6 +55,12 @@ async function openCutoffs(p) {
     await event('notificationclick', { notification: { close() {}, data } });
     ok(opened.pop() === scope + '#/orders', 'old or invalid push opens only the fixed Order list');
   }
+  // A KBSnap page shares the scope; a ping tap moves the book's own window, never that page (6 Dec 2026).
+  const moved = [], win = u => ({ url: u, focus: async function () { return this; }, navigate: async t => { moved.push(u + ' > ' + t); } });
+  self.clients.matchAll = async () => [win(scope + 'kbsnap/privacy.html'), win(scope + '#/recipes')];
+  await event('notificationclick', { notification: { close() {}, data: {} } });
+  ok(moved.length === 1 && moved[0] === scope + '#/recipes > ' + scope + '#/orders' && !opened.length, 'a ping tap moves the book window, not an open KBSnap page (' + moved.join('; ') + ')');
+  self.clients.matchAll = async () => [];
 
   const b = await L.start();
   let p, text;
