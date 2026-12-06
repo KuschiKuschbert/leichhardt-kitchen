@@ -33,6 +33,7 @@ const cfgKey = ['kitchens', L.PIN, 'config', 'main'].join('/');
     const chunks = [];
     for await (const chunk of await download.createReadStream()) chunks.push(chunk);
     ok(download.suggestedFilename() === 'KBSnap.exe' && Buffer.concat(chunks).toString() === 'example download', width + ': the admin receives the private Windows file');
+    ok(await p.getAttribute('[data-p="covers-guide"]', 'href') === 'https://kuschikuschbert.github.io/kbsnap-updates/' && await p.locator('[data-p="covers-guide"]').isVisible(), width + ': the download has a step by step install guide beside it');
     // a row opens the page that changes it, in whichever room that page lives
     await p.click('.k-home [data-p="k-open"][data-t="notes"]'); await L.settle(p, 300);
     ok(await p.evaluate(() => LK_PREP.state.atab) === 'notes' && await p.locator('[data-g="today"][aria-current="page"]').count() === 1, width + ': Shift pings opens its page in Home');

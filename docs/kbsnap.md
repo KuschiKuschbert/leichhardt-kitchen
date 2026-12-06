@@ -8,6 +8,8 @@ Google needs a public home page and privacy policy before it will publish an app
 
 The privacy page also says, since 6 December 2026, what a problem report or idea sends to the KBSnap maker (version, computer name, sending address, the problem and the last 200 log lines; never pictures, covers, passwords or sign-ins; off in Settings) and that signed updates come from the public `KuschiKuschbert/kbsnap-updates` repository.
 
+The install guide (6 December 2026) is a public page in the `KuschiKuschbert/kbsnap-updates` repository, served from its `gh-pages` branch at kuschikuschbert.github.io/kbsnap-updates. Its button downloads `KBSnap.exe` from the top of that repository's `main` (put there by Publish update) and the page shows each step with pictures: Keep and Keep anyway in Edge (real screenshots from a Windows test PC), the Chrome and Windows warnings, signing in, Check everything. The sign-in pictures come from the test recording with a made-up address. The Kitchen Book's KBSnap download and the KBSnap home page link to it.
+
 ## Version 1.8 (6 December 2026)
 
 The 5 Dec dinner picture (21:05) showed two dockets still open on the ODM, E 417 against D 415, and 1.7 cropped it far too wide: its "at least half light" rule grew into the light docket cards. 1.8 is 1.7 with three changes:
