@@ -59,11 +59,19 @@
     if (a) return a.n + (a.u ? ' ' + a.u : '');
     return String(text == null ? '' : text).trim().toLowerCase().replace(/\s+/g, ' ');
   }
-  /* An amount to show: grams over a kilo as kg, millilitres over a litre as L, no trailing zeros ("1.5 kg", "50 pieces"). */
+  /* An amount to show: grams over a kilo as kg, millilitres over a litre as L, no trailing zeros ("1.5 kg", "50 pieces"),
+     and exactly one of a counted unit in the singular ("1 pack", not "1 packs", owner 6 Dec 2026). Only the words on
+     screen and on paper change: key() and parse() still give "packs", so saved lines and groups are as before. */
+  var ONE = {
+    pieces: 'piece', portions: 'portion', tubs: 'tub', trays: 'tray', batches: 'batch', bunches: 'bunch', packs: 'pack',
+    boxes: 'box', bags: 'bag', bottles: 'bottle', tins: 'tin', jars: 'jar', buckets: 'bucket', platters: 'platter',
+    pans: 'pan', containers: 'container', slabs: 'slab', cobs: 'cob', cases: 'case', cartons: 'carton', loaves: 'loaf'
+  };
   function say(n, u) {
     if (u === 'g' && n >= 1000) { n = n / 1000; u = 'kg'; }
     if (u === 'ml' && n >= 1000) { n = n / 1000; u = 'L'; }
     var v = String(Math.round(n * 100) / 100);
+    if (v === '1' && ONE[u]) u = ONE[u];
     return u ? v + ' ' + u : v;
   }
   /* Recipe amounts: keep the unit as written and multiply only a clear amount or range. Reuse num() so fractions

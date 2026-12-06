@@ -4,6 +4,12 @@ Dated entries come first. At the start of a month, move the month before last in
 
 
 
+## Amounts: one of a counted unit in the singular, 6 December 2026
+
+The owner saw "1 packs" in the day's ingredients on Functions. `LK_AMT.say()` in `js/amounts.js` now says exactly one of a counted unit in the singular ("1 pack", "1 piece", "1 loaf"). Only the words shown change: `key()` and `parse()` still give the plural unit, so saved lines, hidden Orders suggestions and groups are as before. Shown wherever the book adds amounts up: the day's ingredients, Orders' function needs, the recipe multiplier. Not the supplier order quantities, which build their own words (`js/supplier-sales-core.js`).
+
+Files: `js/amounts.js`. Tests: `tests/amounts.test.js` (the new check fails on the old helper).
+
 ## Functions: Print prep sheet opens with a day page, 6 December 2026
 
 The owner asked that the prep sheet print as neatly as the run sheets, keep the platter tiles, and that the rule be written down. Quick check (Build), no new button. Print prep sheet prints a portrait day page in the run sheet look (each function a tile, then the platters to make added up), then the landscape platter tiles as before. The day's ingredients on paper were tried and left off. The rule for any later print: [printing](function-printing.md#anything-a-chef-prints-6-dec-2026), `docs/design-patterns.md` (A printed sheet), the council skill.
