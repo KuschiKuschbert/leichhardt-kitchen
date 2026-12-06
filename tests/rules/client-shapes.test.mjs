@@ -283,7 +283,8 @@ row('js/prep.js loadAdmins(): config/admins get (the owner check)', { ok: GOOGLE
 // (platformAsk()) is a Google sign-in, which tests/rules/venues.test.mjs checks at both venues.
 row('js/prep.js platformLockLoad(): config/platform get from the server (the admin)', { ok: GOOGLE, asks: GOOGLE, run: db => getDocFromServer(D(db, 'config/platform')) });
 
-row('KitchenSnap: download the Windows file', { ok: GOOGLE, asks: GOOGLE, run: db => getDocFromServer(doc(db, 'adminDownloads/kitchenSnap')) });
+// The old stored KBSnap copy is gone (6 Dec 2026): the book links to the newest public file. Nobody reads or writes it.
+row('KitchenSnap: the old stored download is closed to everyone', { ok: [], asks: [], run: db => getDocFromServer(doc(db, 'adminDownloads/kitchenSnap')) });
 row('KitchenSnap: clients cannot replace the file', { ok: [], asks: [], run: db => setDoc(doc(db, 'adminDownloads/kitchenSnap'), { file: 'example' }) });
 row('KitchenSnap: clients cannot list downloads', { ok: [], asks: [], run: db => getDocs(collection(db, 'adminDownloads')) });
 
