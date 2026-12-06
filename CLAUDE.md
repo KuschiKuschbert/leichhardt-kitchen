@@ -27,7 +27,7 @@ Admin means the owner's verified Google identity plus this device's live head-ch
 | Staff Add/Tick/Delete and capability lists | `docs/staff-capabilities.md` |
 | Publishing the rules; the saved shell, updates and rollback | `docs/rules-publication.md`; `docs/saved-shell-generations.md` |
 | Venues: `venues/<id>.json`, each venue's environment, jobs and copy of the book, two admins in the rules, a new venue or head chef | `docs/venues.md` (read before touching a workflow, the rules' admin lines or `js/firebase-config.js`); the plan: `docs/second-venue-options/brief.md`, `docs/venues-room-options/brief.md` |
-| KBSnap (once KitchenSnap), the Windows covers app on the kitchen screen: what it does, its email, replacing the build; cover numbers in the book | `docs/kbsnap.md`; `docs/cover-stats-options/brief.md` |
+| KBSnap (once KitchenSnap), the Windows covers app on the kitchen screen: what it does, its email, replacing the build, its home and privacy pages (`kbsnap/`); cover numbers in the book | `docs/kbsnap.md`; `docs/cover-stats-options/brief.md` |
 | Head chef decisions; open items and older code to bring in line; how each prep and admin part works | `docs/head-chef-decisions.md` (older months in `docs/head-chef-decisions-<yyyy-mm>.md`), `docs/open-work.md`, `docs/prep-book.md` (search, then read the part) |
 | Code contracts: pings, minutes, mail, to-do, drinks, sections, guides, recipes and drawings, functions, wastage, transfers, cut-offs, the clock | `docs/code-contracts.md` |
 | Firestore reads and writes, what each page costs | `docs/firestore-usage.md` |

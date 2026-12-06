@@ -1,0 +1,25 @@
+/* KBSnap's home and privacy pages in the Kitchen Book look: the same paper, ink, orange and Barlow type as css/app.css. */
+:root {
+  --bg: #FBFAF7; --paper: #FFFFFF; --ink: #1C1D1F; --muted: #55585E;
+  --accent: #E2602A; --accent-ink: #C2451A; --beige: #F2EFE8; --line: #E0DBCF;
+  --display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --body: 'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 1.0625rem; line-height: 1.5; }
+.top { display: flex; align-items: center; gap: .75rem; max-width: 44rem; margin: 0 auto; padding: 1.25rem 1rem .5rem; }
+.top img { width: 44px; height: 44px; border-radius: 10px; }
+.eyebrow { margin: 0; font-family: var(--display); font-weight: 700; font-size: .8125rem; letter-spacing: .18em; text-transform: uppercase; color: var(--accent-ink); }
+main { max-width: 44rem; margin: 0 auto; padding: 0 1rem 3rem; }
+h1 { margin: .25rem 0 .5rem; font: 700 2.6rem/1 var(--display); }
+h2 { margin: 0 0 .4rem; font: 700 1.5rem/1.1 var(--display); }
+.lead { margin: 0 0 1.25rem; color: var(--muted); }
+.card { margin: 0 0 .9rem; padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); }
+.card p { margin: .4rem 0; }
+.card ul { margin: .4rem 0; padding-left: 1.2rem; }
+.card li { margin: .25rem 0; }
+.note { background: var(--beige); border-color: var(--beige); }
+code { font-size: .95em; }
+a { color: var(--accent-ink); font-weight: 600; }
+.btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.1rem; border-radius: 8px; background: var(--ink); color: #fff; text-decoration: none; font-weight: 700; }
+footer { max-width: 44rem; margin: 0 auto; padding: 0 1rem 2rem; color: var(--muted); font-size: .9rem; }
