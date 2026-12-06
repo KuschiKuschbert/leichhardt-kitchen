@@ -40,7 +40,10 @@ async function pdf(p, filename) {
     const draft = Object.assign({}, later, { name: 'Draft function', status: 'draft' });
     const overnight = booking('Overnight function', yesterday, '23:30', [3]);
     overnight.mode = 'stag'; overnight.rounds.push({ at: M.kat(today, 30), note: 'After midnight' }); overnight.lines[0].u = [0, 0, 1]; M.derive(overnight);
-    p = await L.open(browser, '#/fn', { who: 'ann', width: 390, extra: { [key('early')]: early, [key('later')]: later, [key('future')]: future, [key('cancelled')]: cancelled, [key('draft')]: draft, [key('overnight')]: overnight } });
+    // booked tomorrow, 2 Pizza at 22:30 and 1 after midnight: all 3 are made on tomorrow's shift (head chef, 6 Dec 2026)
+    const late = booking('Late function', tomorrow, '22:30', [3]);
+    late.mode = 'stag'; late.rounds.push({ at: M.kat(M.addDays(tomorrow, 1), 30), note: 'After midnight' }); late.lines[0].u = [0, 0, 1]; M.derive(late);
+    p = await L.open(browser, '#/fn', { who: 'ann', width: 390, extra: { [key('early')]: early, [key('later')]: later, [key('future')]: future, [key('cancelled')]: cancelled, [key('draft')]: draft, [key('overnight')]: overnight, [key('late')]: late } });
     await L.waitFor(p, () => !!document.querySelector('[data-fn="print-prep"]:not(:disabled)'));
     await p.evaluate(() => { window.print = () => { window.__printed = true; }; });
     const before = await p.evaluate(() => [window.__fake.bill.length, window.__fake.writes.length, JSON.stringify(window.__fake.dump())]);
@@ -49,7 +52,7 @@ async function pdf(p, filename) {
     ok(!(await p.$('.fn-prep-paper header, .fn-prep-paper h1')) && (await p.$eval('.fn-prep-paper footer', e => e.textContent)).length > 0, 'no title or introductory header; the selected prep date stays in the footer');
     ok(!(await p.$('.fn-prep-overview')) && !/Overnight function|Lunch function|Evening function|Tomorrow function|Cancelled function|Draft function/.test(content), 'only platter tiles print, with no function overview or booking descriptions');
     const totals = await p.$$eval('.fn-prep-card h2 span', els => els.map(el => el.textContent));
-    ok(JSON.stringify(totals) === JSON.stringify(['4 to prep', '3 to prep', '3 to prep', '3 to prep', '2 to prep', '3 to prep']), 'daily totals include both functions and only the one after-midnight platter, excluding drafts, cancellations and tomorrow');
+    ok(JSON.stringify(totals) === JSON.stringify(['3 to prep', '3 to prep', '3 to prep', '3 to prep', '2 to prep', '3 to prep']), 'daily totals count the functions booked today, not yesterday\'s after-midnight platter, excluding drafts, cancellations and tomorrow');
     ok((await p.$$('.fn-prep-card')).length === 6 && (await p.$$('.fn-prep-art svg path')).length > 6, 'all six platter references and real book drawings print once each');
     ok(/1\/2 slab|Margherita pizza/.test(content) && /10ea/.test(content) && /Per platter/.test(content), 'recipe quantities remain per platter');
     const standard = await pdf(p, 'function-prep-sheet.pdf');
@@ -61,13 +64,16 @@ async function pdf(p, filename) {
     for (const width of [390, 768, 1280]) { await p.setViewportSize({ width, height: 900 }); await L.settle(p, 100); ok(!(await L.overflow(p)), 'prep controls fit at ' + width + ' px'); }
     await print(p, tomorrow);
     content = await p.$eval('#fn-print', el => el.textContent);
-    ok((await p.$eval('.fn-prep-card h2 span', el => el.textContent)) === '3 to prep', 'upcoming day button prints that day alone');
+    ok((await p.$eval('.fn-prep-card h2 span', el => el.textContent)) === '6 to prep', 'upcoming day button prints that day alone, with every platter of a function booked that day, its after-midnight round too');
+    const line = await p.$eval('[data-fn="print-prep"][data-day="' + tomorrow + '"]', b => b.closest('.fn-day').querySelector('.fn-dtot').textContent.replace(/\s+/g, ' '));
+    ok(/6 \u00d7 pizza Platter/i.test(line), 'the day\'s To make for the day line and its prep sheet give the same count (' + line.trim() + ')');
+    ok(!(await p.$('[data-fn="print-prep"][data-day="' + M.addDays(tomorrow, 1) + '"]:not(:disabled)')), 'the day after has no prep sheet of its own for the after-midnight round');
     await close(p);
     await p.goto(L.BASE + '#/fn/now');
     await L.waitFor(p, () => !!document.querySelector('[data-fn="print-prep"]:not(:disabled)'));
     await p.evaluate(() => { window.print = () => { window.__printed = true; }; });
     await print(p, today);
-    ok((await p.$eval('.fn-prep-card h2 span', el => el.textContent)) === '4 to prep', 'Service View offers the same full-day platter totals');
+    ok((await p.$eval('.fn-prep-card h2 span', el => el.textContent)) === '3 to prep', 'Service View offers the same full-day platter totals');
     await close(p);
     await p.evaluate(() => {
       const r = window.LK_DATA.recipes.find(r => r.id === 'pizza-platter');
