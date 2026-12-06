@@ -33,6 +33,13 @@ Five fresh reviewers (Opus), each given the proposal and the packet. Role-based 
 
 One sum (`M.platterNeeds`): passes. No reads, writes or rules: passes. One day rule: **fails today**, before anything is built. Where it goes: fits as a fold; a sheet would need the head chef's OK (service rule 2). Say it once: at risk for Today.
 
+## The owner's answers after round 1 (6 December 2026)
+
+- **Scope: the smaller version.** No new Day prep button. The day's To make for the day box opens to the added-up ingredients. A light card around each day.
+- **The number fix first, in its own pull request** (#1038).
+- **The day rule: booking day, everywhere.** A function's platters, its after-midnight round too, count on the day it is booked, as the prep list does. The Print prep sheet changed to match (#1038), so the To make for the day line, the print sheet and the new list share one number. Break-it finding 1 is repaired there; finding 2 falls away (Prep and Orders already count by booking day).
+- **Today too.** Every day's box opens the same way, Today included (the cook and the skeptic had said Today repeats Prep).
+
 ## Round 2
 
-Not started. Waiting for the owner on the smaller scope (see the pull request).
+Design frame, then designs A, B and C on this scope.
