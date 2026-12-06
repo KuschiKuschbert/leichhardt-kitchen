@@ -6,7 +6,9 @@ KBSnap (called KBSnap until 2 December 2026) runs in the system tray of the Wind
 
 Google needs a public home page and privacy policy before it will publish an app that sends Gmail; unpublished, the sign-in expires every 7 days. They are `kbsnap/index.html` and `kbsnap/privacy.html` on the book's site, named on the KBSnap project's Branding page in Google Cloud. Styled like the book by `kbsnap/kbsnap.css`; they load only the book's fonts and icon and are not in the saved shell. Change the privacy page when KBSnap starts using an account for anything new.
 
-The install guide (6 December 2026) is a public page in the `KuschiKuschbert/kbsnap-updates` repository, served from its `gh-pages` branch at kuschikuschbert.github.io/kbsnap-updates. It downloads the latest signed release and shows each step with pictures: keeping the download in Edge or Chrome, More info and Run anyway in Windows, signing in, Check everything. The pictures come from the test recording with a made-up address. The Kitchen Book's KBSnap download and the KBSnap home page link to it.
+The privacy page also says, since 6 December 2026, what a problem report or idea sends to the KBSnap maker (version, computer name, sending address, the problem and the last 200 log lines; never pictures, covers, passwords or sign-ins; off in Settings) and that signed updates come from the public `KuschiKuschbert/kbsnap-updates` repository.
+
+The install guide (6 December 2026) is a public page in the `KuschiKuschbert/kbsnap-updates` repository, served from its `gh-pages` branch at kuschikuschbert.github.io/kbsnap-updates. Its button downloads `KBSnap.exe` from the top of that repository's `main` (put there by Publish update) and the page shows each step with pictures: Keep and Keep anyway in Edge (real screenshots from a Windows test PC), the Chrome and Windows warnings, signing in, Check everything. The sign-in pictures come from the test recording with a made-up address. The Kitchen Book's KBSnap download and the KBSnap home page link to it.
 
 ## Version 1.8 (6 December 2026)
 
