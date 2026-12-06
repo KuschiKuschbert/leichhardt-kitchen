@@ -78,3 +78,50 @@ Previews only, laid over the real page on the click-test stand-in ([`designs/`](
 | Build size | | 1 PR | 1 PR | 1 PR, removes the foot box |
 
 The Today card at 390 px: A 990 px (was 878), B 958, C 873. Monday's card: A 669 (was 573), B 632, C 563.
+
+### Round 2 scores (seven fresh reviewers, Opus, 6 December 2026)
+
+Role-based review of the previews; nobody watched a cook. Every reviewer ranked **A first**.
+
+| Reviewer | Ranking | Take from the others |
+| --- | --- | --- |
+| Cook mid-service | A, B, C | B's Make, Check, Order groups |
+| Head chef | A, C, B | C's platter links to their recipe card; reject the groups (Prep already sorts) |
+| Skeptic | A, B, C | B's rule on a phone; drop the ingredient count; groups only if the head chef confirms them |
+| New starter | A, B, C | B's verb toggle "Show / Hide the day's ingredients"; "Amount to come" in full; keep "for N platters"; reject the groups for now |
+| Keeper of the book | A, B, C | `.tm-fold` for the toggle; B's groups with Orders' own headings; C's missing card on the closed line |
+| Kitchen screen designer | A, B, C | B's groups; reject the 3 px ink phone rule (it is the urgent edge); links under 44 px fail |
+| UI and UX designer | A, B, C | B's groups, C's closed-line wording, a rule on a phone |
+
+**Why C lost:** it moves Today's first card 128 px down at 390 px, so Next out leaves the first screen (the 19 Nov opening-screen miss), and cards in view at 768 px fall from 2 to 1. **Why B's column lost:** at 1920 it squeezes the cards into one column and leaves a 700 px gap when open.
+
+**Disagreement:** the make, check and order groups (five take them, the head chef and the new starter would leave them out: Prep already sorts that way, and "To order" under To make for the day may muddle who orders). A full edge or a rule on a phone (the screen designer warned the 3 px ink rule reads as urgent).
+
+### Break-it findings, round 2
+
+| Scenario | Evidence | Repair or check in the build |
+| --- | --- | --- |
+| A server answer redraws `#/fn` while a day is open: the fold shuts mid-read | Risk (the previews never redraw) | Open days kept in the module by date; the toggle carries `data-fn` so focus comes back; a test that fires an answer with Monday open |
+| Midnight with Monday open: Monday becomes Today, open, and pushes the service cards down | Risk | Drop open dates before today at each draw; the 04:00 refresh clears the rest; a clock test |
+| An offline or old copy shown as the day's prep | Risk | The list only when `known()`; an old copy carries the same words as the print sheet |
+| A link to a platter with no card (C linked Aussie to a page that does not exist) | Checked in code (`c.js`) | Link only when the card exists (the mix does) |
+| A recipe changed while the list is open | Risk | `lk-rx` does not redraw `#/fn`; the next answer does. Say so in the note, or redraw on `lk-rx` |
+| Ingredient links about 22 px tall | Checked in the previews | Whole row is the target, 44 px (the mix's rows are 44 px; the platter links in the counts are still inline text) |
+| The stag night: closed line, print sheet and list agree; the cancelled Hens do stays out | Checked in the previews (booking day, #1038) | A click test with the stag night |
+
+### The recommended mix (lead synthesis, previews in [`previews/mix`](previews/mix/))
+
+**Recommend A's box, opened in place, with B's groups and the others' words.** Taken: A's place (the box at the foot of each day, Today too) and its plain missing-card sentence; the toggle is the book's fold (`.tm-fold`) with B's verbs, "Show the day's ingredients" then "Hide the day's ingredients", plus "2 amounts to come", and no ingredient count; B's groups with Orders' own headings, **Made in the kitchen**, **Check you have**, **To order**, amount first and "for N platters"; C's platter links, only where a card exists; the missing card said once, in dark red words outside the fold ("No recipe card for Aussie. Its ingredients are not in the list below. Check before prep."); on a phone a quiet 2 px edge, from 768 px the full light edge. Rejected: C's summary at the head and B's column beside the cards (both cost the opening screen or leave a gap); the 3 px ink rule.
+
+| Measured (preview, Ann) | Today | A | Mix |
+| --- | --- | --- | --- |
+| Taps to a day's ingredients | not on screen | 1 | 1 |
+| Page height 390 px, closed (screens) | 3.48 | 3.86 | 3.88 |
+| First card top, 390 px | 655 | 663 | 657 |
+| Cards in view 390 / 768 / 1920 | 0 / 2 / 3 | 0 / 2 / 2 | 0 / 2 / 2 |
+| Monday open adds, 390 / 1920 | | 869 / 409 | 1051 / 767 |
+| Sideways scroll | none | none | none |
+
+**Main downside:** the page is about 0.4 of a screen longer at 390 px with everything closed (each day's box gains the fold line, and a missing card adds its sentence), and an open day runs about a screen on a phone. Service view and the first card stay where they are, which the service rules ask for. At 1920 the day card costs one whole function card on the first screen (3 to 2). Service rule 4 reason: the added lines are the day's prep, which is nowhere on the page today, and the fold keeps them away until asked.
+
+**Review status:** a lead synthesis from the seven reviews. It adds no flow the reviewers did not see (the toggle, groups, words and edge are each from a reviewed design), so no follow-up round was run. Not evidenced until the build: the fold surviving a redraw and midnight, the offline state, Fay, 44 px on the platter links, reading from the bench.

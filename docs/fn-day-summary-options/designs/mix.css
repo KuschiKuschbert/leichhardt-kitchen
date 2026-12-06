@@ -1,0 +1,19 @@
+/* The mix: a quiet 2 px edge on a phone (not the 3 px ink rule, which is the urgent cue), an edge from 768 px; the box opens in place */
+.fn-list-page .dpm-card { border-left: 2px solid var(--edge); padding-left: 0.7rem; margin: 0.6rem 0 1.1rem; }
+.fn-list-page .dpm-card .fn-sec-h { border-bottom: 0; }
+@media (min-width: 768px) {
+  .fn-list-page .dpm-card { border: 1px solid var(--line); border-radius: 14px; padding: 0.3rem 0.9rem 0.8rem; background: var(--surface-paper); box-shadow: var(--lift-raised); }
+}
+.dpm-box a { color: var(--ink); text-underline-offset: 3px; }
+.dpm-nc { color: var(--muted); font-size: 0.875rem; }
+.dpm-miss { margin: 0.4rem 0 0; font: 700 0.9rem/1.35 var(--body); color: var(--bad-ink); }
+.dpm-tog { margin-top: 0.3rem; }
+.dpm-tc-n { display: inline-block; font-weight: 600; text-decoration: none; color: var(--muted); }
+.dpm-groups { margin-top: 0.2rem; }
+.dpm-g h5 { margin: 0.7rem 0 0.15rem; font: 700 0.72rem var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.dpm-g ul { list-style: none; margin: 0; padding: 0; }
+.dpm-g li { min-height: 44px; align-items: center; display: grid; grid-template-columns: minmax(6.5rem, max-content) 1fr; gap: 0.7rem; padding: 0.38rem 0; border-bottom: 1px dotted var(--line); font-size: 0.95rem; overflow-wrap: anywhere; }
+.dpm-g b { font-variant-numeric: tabular-nums; }
+.dpm-g b.dpm-tc { font-weight: 600; font-style: italic; color: var(--muted); }
+.dpm-g small { color: var(--muted); }
+@media (min-width: 900px) { .dpm-groups { columns: 2; column-gap: 2rem; } .dpm-g { break-inside: avoid; } }
