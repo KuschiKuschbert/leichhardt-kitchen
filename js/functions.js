@@ -1859,24 +1859,21 @@
       return f.status === 'confirmed' && (f.date === d || (f.rounds || []).some(function (r) { return r.at && kday(r.at) === d; }));
     }).sort(function (a, b) { return (a.first || 9e15) - (b.first || 9e15) || String(a.name).localeCompare(String(b.name)); });
   }
-  // One daily overview. Count only the rounds on this kitchen day, including rounds already sent.
-  function prepCounts(f, day) {
-    var counts = (f.lines || []).map(function () { return 0; });
-    (f.rounds || []).forEach(function (r, i) {
-      if (r.at ? kday(r.at) !== day : f.date !== day) return;
-      roundCounts(f, i).forEach(function (q, j) { counts[j] += q; });
-    });
-    return counts;
+  /* The prep sheet's day: the confirmed functions booked on it, each with all its platters, the way the prep list, the
+     day's To make for the day line and Orders count them (head chef, 6 Dec 2026). A round after midnight is made on the
+     booking day's shift, so it counts there, never on the next day's sheet. Sent rounds still count. */
+  function prepDayList(day) {
+    return F.list.filter(function (f) { return f.status === 'confirmed' && f.date === day; })
+      .sort(function (a, b) { return (a.first || 9e15) - (b.first || 9e15) || String(a.name).localeCompare(String(b.name)); });
   }
   function prepButton(day, t) {
-    return '<button type="button" class="btn" data-fn="print-prep" data-day="' + esc(day) + '"' + (!known() || !printDayList(t, day).length ? ' disabled' : '') + '>Print prep sheet</button>';
+    return '<button type="button" class="btn" data-fn="print-prep" data-day="' + esc(day) + '"' + (!known() || !prepDayList(day).length ? ' disabled' : '') + '>Print prep sheet</button>';
   }
   function printPrepSheet(list, opts) {
     var cards = catalogue(), totals = {};
     list.forEach(function (f) {
-      var a = prepCounts(f, opts.day);
-      (f.lines || []).forEach(function (l, i) {
-        totals[l.rid] = (totals[l.rid] || 0) + a[i];
+      (f.lines || []).forEach(function (l) {
+        totals[l.rid] = (totals[l.rid] || 0) + (+l.qty || 0);
         if (!cards.some(function (c) { return c.rid === l.rid; })) cards.push({ rid: l.rid, name: l.name });
       });
     });
@@ -2427,7 +2424,7 @@
     var a = el.getAttribute('data-fn');
     if (a === 'status') { var target = byId(el.getAttribute('data-id')); if (target) setStatus(target, el.getAttribute('data-v') === 'undo'); return; }
     if (a === 'print') { var f = byId(el.getAttribute('data-id')); if (f) printFunctions([f], {}, el); return; }
-    if (a === 'print-prep') { var day = el.getAttribute('data-day'); if (isYmd(day)) printFunctions(printDayList(now(), day), { day: day, prep: true }, el); return; }
+    if (a === 'print-prep') { var day = el.getAttribute('data-day'); if (isYmd(day)) printFunctions(prepDayList(day), { day: day, prep: true }, el); return; }
     if (a === 'print-day') { printFunctions(printDayList(now()), { day: kday(now()) }, el); return; }
     if (a === 'open') { sheetOpen(el.getAttribute('data-id'), el); return; }
     if (a === 'close') { sheetClose(true); return; }
