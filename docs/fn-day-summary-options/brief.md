@@ -125,3 +125,19 @@ Role-based review of the previews; nobody watched a cook. Every reviewer ranked 
 **Main downside:** the page is about 0.4 of a screen longer at 390 px with everything closed (each day's box gains the fold line, and a missing card adds its sentence), and an open day runs about a screen on a phone. Service view and the first card stay where they are, which the service rules ask for. At 1920 the day card costs one whole function card on the first screen (3 to 2). Service rule 4 reason: the added lines are the day's prep, which is nowhere on the page today, and the fold keeps them away until asked.
 
 **Review status:** a lead synthesis from the seven reviews. It adds no flow the reviewers did not see (the toggle, groups, words and edge are each from a reviewed design), so no follow-up round was run. Not evidenced until the build: the fold surviving a redraw and midnight, the offline state, Fay, 44 px on the platter links, reading from the bench.
+
+## Chosen (6 December 2026) and built
+
+The owner chose **the recommended mix** (and marked the overnight count fix, #1038, ready). Built in `js/functions.js` (`dayBoxHTML()`, `dayNeeds()`, `dayAmt()`, open days in `DAYP` by date, the `day-prep` tap), `css/app.css` (`.fn-daycard`, `.fn-dp-*`) and `js/prep.js` (`LK_PREP.dupKey`, so the day's ingredients key the way Orders does). The decision is at the top of [head-chef-decisions.md](../head-chef-decisions.md).
+
+**Implemented app on the click-test stand-in** (`OUTDIR=built node docs/fn-day-summary-options/study.cjs`, pictures in [`built/`](built/)), the same week and tweak as the previews, Ann, source this branch:
+
+| | Today's page | Preview (mix) | Built |
+| --- | --- | --- | --- |
+| Page height 390 px, closed (screens) | 3.48 | 3.88 | 3.88 |
+| First card top, 390 px | 655 | 657 | 657 |
+| Cards in view 390 / 768 / 1920 | 0 / 2 / 3 | 0 / 2 / 2 | 0 / 2 / 2 |
+| Monday open adds, 390 / 1920 (px) | | 1051 / 767 | 1051 / 764 |
+| Sideways scroll | none | none | none |
+
+The build matches the chosen preview. **Checked in `tests/function-day-prep.test.js`** (the stand-in, 20 checks): every day is a card, Today too; the stag night counts in full on Monday and the cancelled hens do is left out; platter links only where a card exists; the missing card in words while shut; the fold is 58 px tall; the groups in Orders' order; Amount to come; every row "for N platters"; an ingredient name with markup shows as text; Hide keeps the focus; a server change redraws the page and the open day stays open with the focus on its button; no sideways scroll open at 390, 768, 1280 and 1920; each day opens on its own; no reads or writes from opening; Fay (Functions only) opens it too. **Source review only:** an open day before today is dropped at the next draw after midnight; an old copy adds "From the copy of ... Check the latest changes before prep." inside the open list; a recipe changed while the list is open shows at the next functions answer (`lk-rx` does not redraw `#/fn`). Not yet checked live: reading from the bench on a section screen.

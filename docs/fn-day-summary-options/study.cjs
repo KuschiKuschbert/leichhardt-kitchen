@@ -12,8 +12,10 @@ const CSS = DESIGN ? fs.readFileSync(path.join(DIR, 'designs', DESIGN + '.css'),
 const JSF = DESIGN && fs.existsSync(path.join(DIR, 'designs', DESIGN + '.js')) ? fs.readFileSync(path.join(DIR, 'designs', 'common.js'), 'utf8') + '\n' + fs.readFileSync(path.join(DIR, 'designs', DESIGN + '.js'), 'utf8') : '';
 // a design run also has one amount still to confirm (Antipasto's first ingredient) and one platter with no card (Aussie),
 // so every design shows "To come" and the missing words
+// OUTDIR=built measures the book as built (#/fn's own day box and fold), with the same tweak, against the previews
+const BUILT = process.env.OUTDIR === 'built';
 const TWEAK = () => { const R = window.LK_DATA.recipes, a = R.find(r => r.id === 'antipasto-platter'); if (a && a.ingredients[0]) a.ingredients[0].q = '[Amount to confirm]';
-  window.LK_DATA.recipes = R.filter(r => r.id !== 'aussie-platter'); };
+  window.LK_DATA.recipes = R.filter(r => r.id !== 'aussie-platter'); window.dispatchEvent(new Event('lk-fn')); };
 const L = require(path.join(ROOT, 'tests/lib')), server = require(path.join(ROOT, 'tests/serve')), M = require(path.join(ROOT, 'js/functions.js'));
 const K = (...p) => ['kitchens', L.PIN, ...p].join('/'), today = L.ymd(new Date(L.NOW)), at = (d, hm) => M.kat(d, M.hmMin(hm)), day = n => M.addDays(today, n);
 const P = (id, name, role) => ({ id, name, role, add: true, tick: true, del: role !== 'staff', active: true });
@@ -88,6 +90,7 @@ if (require.main === module) (async () => {
     if (days) { await p.click('[data-fn="days"][data-v="14"]'); await L.settle(p, 300); }
     if (CSS) await p.addStyleTag({ content: CSS });
     if (JSF) { await p.evaluate(TWEAK); await p.evaluate(JSF); }
+    if (BUILT) { await p.evaluate(TWEAK); await p.evaluate(() => { window.__dpOpen = d => { const b = document.querySelector('[data-fn="day-prep"][data-id="' + d + '"]'); if (!b) return false; b.click(); return { taps: 1 }; }; }); }
     await L.settle(p, 700); return p;
   };
   for (const [name, size, role, days] of CASES) {
@@ -95,14 +98,14 @@ if (require.main === module) (async () => {
     out.cases[name] = Object.assign({ errors: p.errors.length }, await measure(p));
     await p.screenshot({ path: path.join(OUT, name + '.png') });
     if (!days) await p.screenshot({ path: path.join(OUT, name + '-whole.png'), fullPage: true });
-    if (name === 'ann-1280' && !DESIGN) out.checks.agree = await agree(p);
-    if (DESIGN && !days && await p.evaluate(() => !!window.__dpOpen)) {
+    if (name === 'ann-1280' && !DESIGN && !BUILT) out.checks.agree = await agree(p);
+    if ((DESIGN || BUILT) && !days && await p.evaluate(() => !!window.__dpOpen)) {
       const mon = M.addDays(today, 1), t0 = await p.evaluate(() => document.documentElement.scrollHeight);
       out.cases[name].open = await p.evaluate(d => window.__dpOpen(d), mon);
       await L.settle(p, 400);
       out.cases[name].openGrowth = (await p.evaluate(() => document.documentElement.scrollHeight)) - t0;
       out.cases[name].openSideways = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
-      await p.evaluate(d => { const el = document.querySelector('[data-dp-day="' + d + '"]'); if (el) el.scrollIntoView({ block: 'start' }); window.scrollBy(0, -70); }, mon);
+      await p.evaluate(d => { const b = document.querySelector('[data-fn="day-prep"][data-id="' + d + '"]'), el = document.querySelector('[data-dp-day="' + d + '"]') || (b && b.closest('.fn-daycard')); if (el) el.scrollIntoView({ block: 'start' }); window.scrollBy(0, -70); }, mon);
       await L.settle(p, 200);
       await p.screenshot({ path: path.join(OUT, name + '-open.png') });
       if (size === 390 || size === 1920) await p.screenshot({ path: path.join(OUT, name + '-open-whole.png'), fullPage: true });

@@ -4,6 +4,12 @@ Dated entries come first. At the start of a month, move the month before last in
 
 
 
+## Functions: each day a card, and the day's ingredients, 6 December 2026
+
+The owner asked for a button beside each day on Functions with the whole day's prep, and a card around each day's functions. Service council round 1: Build smaller (5 of 5): no new button, the day's To make for the day box opens instead, and the overnight count fixed first (#1038, booking day everywhere). Round 2: A first for all seven; the owner chose the recommended mix ([brief](fn-day-summary-options/brief.md)). Each day on `#/fn` is a card (a 2 px edge on a phone, a light edge from 768 px), Today too. Its box links each platter to its card, says a platter with no card in words, and opens to the day's ingredients added up by `M.platterNeeds()`, grouped as Orders groups them, amount first, "Amount to come" where the card does not say.
+
+Files: `js/functions.js` (`dayBoxHTML()`, `dayNeeds()`, `dayAmt()`, `DAYP`, the `day-prep` tap), `js/prep.js` (`LK_PREP.dupKey`), `css/app.css` (`.fn-daycard`, `.fn-dp-*`), `docs/fn-day-summary-options/` (proposal, packet, brief, designs, previews, `study.cjs`), `docs/head-chef-decisions.md`, `docs/prep-book.md`, `docs/code-contracts.md`, `README.md`, `CLAUDE.md`. Tests: `tests/function-day-prep.test.js` (new), `tests/design-patterns.test.js`.
+
 ## KBSnap: only 1.7 can be handed out, 5 December 2026
 
 1.7 is live at Leichhardt (Publish rules run 47454841864, the kitchen PC on 1.7). 1.4, 1.5 and 1.6 came off the publisher's list, so a Publish rules run with an older build in the secret now fails instead of handing it out.

@@ -2032,9 +2032,52 @@
       (f.notes ? '<span class="fn-cnote"><span class="fn-cnote-l">Notes</span> ' + esc(f.notes) + '</span>' : '') + '</a>' +
       (statusHTML(f) ? '<div class="fn-card-actions">' + statusHTML(f) + '</div>' : '') + '</li>';
   }
-  function totalsHTML(rows) {
+  /* A day's box on #/fn (head chef, 6 Dec 2026, docs/fn-day-summary-options/brief.md): To make for the day, each platter
+     linked to its card, then the day's ingredients behind one fold, added up by M.platterNeeds() (the sum Prep and Orders
+     use) over the confirmed functions booked that day, every platter of each (booking day, as the prep list and the
+     print sheet). A platter with no card is said in words outside the fold: it is left out of the sum, so it would be
+     made short. An amount the card does not give for sure is "Amount to come", never a guess. No reads: the list the
+     page has and the recipes in the book. Open days live in DAYP by date, so a redraw keeps them open; days before
+     today are dropped at each draw (midnight), and the 04:00 reload clears the rest. */
+  var DAYP = {};
+  var DP_KINDS = [['made', 'Made in the kitchen'], ['check', 'Check you have'], ['order', 'To order']];
+  function dayNeeds(day) {
+    var ents = [], p = P(), key = p && p.dupKey ? p.dupKey : function (n) { return String(n || '').toLowerCase().trim(); };
+    F.list.forEach(function (f) {
+      if (f.status !== 'confirmed' || f.date !== day) return;
+      (f.lines || []).forEach(function (l) { ents.push({ fid: f.id, name: f.name, rid: l.rid, n: +l.qty || 0, pname: l.name }); });
+    });
+    var r = platterNeeds(ents, recipeOf, window.LK_AMT, function (name, a, g) { return key(name) + '|' + (a ? a.u : g ? g.u : '?'); },
+      ((window.LK_DATA || {}).fnStock || []).map(function (n) { return String(n).toLowerCase(); }));
+    r.items.sort(function (a, b) { return String(a.name).toLowerCase() < String(b.name).toLowerCase() ? -1 : 1; });
+    return r;
+  }
+  function dayAmt(e) {
+    var A = window.LK_AMT;
+    if (e.read) return A.say(e.n, e.u);
+    if (e.ranged) return e.lo > 0 ? A.say(e.lo, '') + ' to ' + A.say(e.n, e.u) : 'up to ' + A.say(e.n, e.u);
+    return '';
+  }
+  function dayBoxHTML(day, rows) {
     if (!rows || !rows.length) return '';
-    return '<div class="fn-dtot"><span class="label">To make for the day</span><ul>' + rows.map(function (r) { return '<li><b>' + r.qty + '</b> \u00d7 ' + esc(r.name) + '</li>'; }).join('') + '</ul></div>';
+    var counts = '<ul>' + rows.map(function (r) {
+      return '<li><b>' + r.qty + '</b> × ' + (recipeOf(r.rid) ? '<a href="#/r/' + encodeURIComponent(r.rid) + '">' + esc(r.name) + '</a>' : esc(r.name)) + '</li>';
+    }).join('') + '</ul>';
+    if (!window.LK_AMT || !known()) return '<div class="fn-dtot"><span class="label">To make for the day</span>' + counts + '</div>';
+    var n = dayNeeds(day), open = !!DAYP[day], tc = n.items.filter(function (e) { return !e.read && !e.ranged; }).length, out = '';
+    if (n.missing.length) out += '<p class="fn-dp-miss">No recipe card for ' + esc(n.missing.join(', ')) + '. Its ingredients are not in the list below. Check before prep.</p>';
+    if (n.items.length) {
+      out += '<button type="button" class="tm-fold fn-dp-tog" data-fn="day-prep" data-id="' + esc(day) + '" aria-expanded="' + open + '">' + (open ? 'Hide' : 'Show') + ' the day’s ingredients' +
+        (tc ? '<span class="fn-dp-tc"> · ' + tc + (tc === 1 ? ' amount' : ' amounts') + ' to come</span>' : '') + '</button>';
+      if (open) out += '<div class="fn-dp-list">' + DP_KINDS.map(function (k) {
+        var xs = n.items.filter(function (e) { return e.kind === k[0]; });
+        return xs.length ? '<section class="fn-dp-g"><h5>' + k[1] + '</h5><ul>' + xs.map(function (e) {
+          var a = dayAmt(e), nm = e.link && recipeOf(e.link) ? '<a href="#/r/' + encodeURIComponent(e.link) + '">' + esc(e.name) + '</a>' : esc(e.name);
+          return '<li><b' + (a ? '' : ' class="fn-dp-tbc"') + '>' + esc(a || 'Amount to come') + '</b><span>' + nm + ' <small>for ' + e.plat + ' platter' + (e.plat === 1 ? '' : 's') + '</small></span></li>';
+        }).join('') + '</ul></section>' : '';
+      }).join('') + (F.state !== 'ok' || F.offline ? '<p class="hint">From the copy of ' + esc(dayName(kday(F.at)) + ' ' + kclock(F.at)) + '. Check the latest changes before prep.</p>' : '') + '</div>';
+    }
+    return '<div class="fn-dtot fn-dp"><span class="label">To make for the day</span>' + counts + out + '</div>';
   }
   /* The freshness line, in one place on every functions page: right under the page heading (the consistency sweep,
      step 2, 20 Nov 2026, FUNC-4), so a cook on the service board sees an old copy at once. A failed read with nothing
@@ -2247,6 +2290,7 @@
        extra tap. Upcoming shows only the days with a function, each with its Print prep sheet; the days with nothing
        booked fold into one quiet line (they had a heading, a grey Print prep sheet and "None." each). */
     var on = showing(F.list, t, isSentK), totals = dayTotals(F.list), days = [], i;
+    Object.keys(DAYP).forEach(function (k) { if (k < today) delete DAYP[k]; });   // after midnight yesterday's open day is gone
     // "Up to date" sits on the Today heading line here (head chef, 26 Nov 2026, step 3: about 50 px back above today's
     // cards); a failed read, an old copy or no signal stay right under the page heading, as on every functions page
     var note = stateNote(), fresh = known() && /fn-fresh/.test(note);
@@ -2254,15 +2298,15 @@
     var body = '';
     if (!known()) body = waitHTML();
     else {
-      body += '<div class="fn-sec"><h3 class="fn-h fn-sec-h">Today <span class="fn-sec-d">' + esc(dayName(today)) + '</span>' + (fresh ? '<span class="fn-fresh fn-sec-fresh">' + esc(freshWords()) + '</span>' : '') + '</h3><div class="btn-row fn-sec-acts">' + (on.length ? '<a class="btn dark" href="#/fn/now">Service view</a>' : '') + prepButton(today, t) + '</div>' +
-        (on.length ? '<ul class="fn-cards">' + on.map(function (x) { return cardHTML(x.f, x); }).join('') + '</ul>' + totalsHTML(totals[today]) : '<p class="hint">No functions on now.</p>') + '</div>';
+      body += '<div class="fn-sec fn-daycard"><h3 class="fn-h fn-sec-h">Today <span class="fn-sec-d">' + esc(dayName(today)) + '</span>' + (fresh ? '<span class="fn-fresh fn-sec-fresh">' + esc(freshWords()) + '</span>' : '') + '</h3><div class="btn-row fn-sec-acts">' + (on.length ? '<a class="btn dark" href="#/fn/now">Service view</a>' : '') + prepButton(today, t) + '</div>' +
+        (on.length ? '<ul class="fn-cards">' + on.map(function (x) { return cardHTML(x.f, x); }).join('') + '</ul>' + dayBoxHTML(today, totals[today]) : '<p class="hint">No functions on now.</p>') + '</div>';
       var empty = [], booked = 0;
       body += '<div class="fn-sec"><h3 class="fn-h fn-sec-h">Upcoming functions <span class="fn-sec-d">the next ' + pageDays + ' days</span></h3>';
       days.forEach(function (d) {
         var fs = F.list.filter(function (f) { return f.date === d && (f.status === 'confirmed' || f.status === 'cancelled'); }).sort(function (a, b) { return a.first - b.first; });
         if (!fs.length) { empty.push(d); return; }
         booked++;
-        body += '<div class="fn-day"><div class="fn-day-h"><h4>' + esc(dayName(d)) + '</h4>' + prepButton(d, t) + '</div><ul class="fn-cards">' + fs.map(function (f) { return cardHTML(f); }).join('') + '</ul>' + totalsHTML(totals[d]) + '</div>';
+        body += '<div class="fn-day fn-daycard"><div class="fn-day-h"><h4>' + esc(dayName(d)) + '</h4>' + prepButton(d, t) + '</div><ul class="fn-cards">' + fs.map(function (f) { return cardHTML(f); }).join('') + '</ul>' + dayBoxHTML(d, totals[d]) + '</div>';
       });
       if (empty.length) body += '<p class="fn-quiet">' + (!booked ? 'Nothing booked in the next ' + pageDays + ' days.' : empty.length > 3 ? 'Nothing booked on the other ' + empty.length + ' days.' :
         'Nothing booked on ' + esc(empty.map(dayName).join(', ').replace(/, ([^,]*)$/, ' or $1')) + '.') + '</p>';
@@ -2442,6 +2486,8 @@
       return;
     }
     if (a === 'more') { F.more = !F.more; lastBand = null; paint(true); var mb = document.querySelector('#fn-band [data-fn="more"]'); if (mb) mb.focus({ preventScroll: true }); return; }
+    // a day's ingredients on #/fn: open or shut in place; the redraw keeps the focus on this button (data-fn, data-id)
+    if (a === 'day-prep') { var dk = el.getAttribute('data-id'); if (isYmd(dk)) { if (DAYP[dk]) delete DAYP[dk]; else DAYP[dk] = 1; try { window.dispatchEvent(new Event('lk-fn')); } catch (x) {} } return; }
     if (a === 'days') { pageDays = +el.getAttribute('data-v') || 7; try { window.dispatchEvent(new Event('lk-fn')); } catch (x) {} }
     // Try again on a failed read (20 Nov 2026, the consistency sweep, step 2): the page is drawn again at once with the
     // loading words, so the focus goes to the page heading rather than nowhere
