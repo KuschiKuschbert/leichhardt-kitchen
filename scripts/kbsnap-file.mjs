@@ -8,7 +8,8 @@ import { createHash } from 'node:crypto';
 import { brotliDecompressSync, gunzipSync } from 'node:zlib';
 
 export const KNOWN_BUILDS = {
-  '9337635423d5a4cce32bfa3accaf6b5187db034bb36b8f58d71e058c22aa17d3': 'KBSnap 1.7'
+  '9337635423d5a4cce32bfa3accaf6b5187db034bb36b8f58d71e058c22aa17d3': 'KBSnap 1.7',
+  '0d899a07163e8be77410e26968d101aeb761471b4292a0e60e37ef8d05736f71': 'KBSnap 1.8'
 };
 
 const LIMIT = { maxOutputLength: 1024 * 1024 };
