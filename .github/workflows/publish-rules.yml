@@ -276,11 +276,3 @@ jobs:
           KITCHEN_PIN: ${{ secrets.KITCHEN_PIN }}
           APPCHECK_DEBUG_TOKEN: ${{ secrets.APPCHECK_DEBUG_TOKEN }}
         run: sleep 20 && node probe.mjs
-      - name: Supply the admin download in this venue
-        if: github.event_name != 'workflow_dispatch' || inputs.mode == 'publish'
-        working-directory: scripts
-        env:
-          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
-          KITCHENSNAP_WINDOWS_GZIP: ${{ secrets.KITCHENSNAP_WINDOWS_GZIP }}
-          KITCHENSNAP_WINDOWS_GZIP_2: ${{ secrets.KITCHENSNAP_WINDOWS_GZIP_2 }}
-        run: node publish-kbsnap.mjs

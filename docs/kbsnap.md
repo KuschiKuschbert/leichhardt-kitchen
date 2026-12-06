@@ -84,16 +84,11 @@ Version 1.0 fired only at the exact minute, tried once and showed a failure only
 ## Where it lives
 
 - On the kitchen PC, `%LOCALAPPDATA%\KitchenSnap` (the old name stays for the folder, so settings carry over): `covers.csv` (the numbers, one row per day, opened from the tray's **Open numbers (covers.csv)**; written as each picture is kept, so the numbers are there even on a day the email fails; a row waits when Excel has the file open), `KBSnap.exe`, `config.ini` (settings, same as 1.0), `state.ini` (what was sent), `pending\` (pictures waiting for the email), `log.txt`.
-- The build is in the repository secret `KITCHENSNAP_WINDOWS_GZIP`: base64 of gzip (1.0) or Brotli (1.2 and later, so the build fits GitHub's 48 KB limit for a secret). The source is kept outside this public repository by the owner, because the build carries the sending account's details. Never commit the build, its source with those details, or the secret's value.
+- The build is published by the KBSnap session's **Publish update** to the public `KuschiKuschbert/kbsnap-updates` repository: `KBSnap.exe` at the top of `main` is always the newest, with `versions/<version>/KBSnap.exe`, `latest.json` and its signature. The source is private.
 
 ## Replacing the build
 
-1. Add the new build's SHA-256 to `KNOWN_BUILDS` in `scripts/kbsnap-file.mjs`, in its own pull request, and merge it first. Keep the previous build listed until every venue has the new one, so a Publish rules run before the secrets change still delivers a known build.
-2. Then replace the secret with base64 of the Brotli-compressed build (quality 11). GitHub refused a 49,152-character secret ("Value is too large", 4 Dec 2026), so a value over about 45,000 characters is split in two equal halves, the second in the repository secret `KITCHENSNAP_WINDOWS_GZIP_2` (leave it unset otherwise). Change both at once: one half alone fails the KBSnap step of a Publish rules run. Never set a Brotli secret before the publisher that reads Brotli is on `main`.
-3. After both, run **Publish rules** in publish mode for all venues. Its log names the version it delivered to each venue.
-4. Install on each kitchen PC by downloading from Admin → Venue → Overview and opening the file once.
-
-`scripts/kbsnap-file.mjs` refuses an empty secret, one that is neither gzip nor Brotli, and any build it does not list.
+Nothing to do in the book. The KBSnap session runs Publish update; the book's Download for Windows and the install guide both give `KBSnap.exe` from `kbsnap-updates` `main`, and installed copies update themselves. Until 6 Dec 2026 the book kept its own copy in a repository secret, delivered by Publish rules to `adminDownloads/kitchenSnap`; that copy, its scripts, its secrets and its rule are removed.
 
 ## Numbers in the book (not built)
 
