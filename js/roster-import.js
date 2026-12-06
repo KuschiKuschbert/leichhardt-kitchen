@@ -15,6 +15,10 @@
   hours away), so a shift that slipped to another day is usually caught. The day totals are read for that check only and
   never kept or returned. A message names the line, never a cell from it.
 
+  Late closes (6 Dec 2026): a shift that finishes after midnight, by 06:00, keeps its real finish as minutes past the
+  shift day's midnight (10:00-00:30 is from 600 to 1470) and stays on the day it starts. Each service's part stops at
+  that service's own end; only the whole time (day) runs past 1440.
+
   Names (head chef, 14 Nov 2026): a person is looked for in the book by their given name, the first word of the name in
   the file. Two people in the file with the same given name are looked for with the first letter of the family name as
   well ("Sam K"). Exactly one person in the book must fit, and no two people in the file may land on the same person in
@@ -48,6 +52,7 @@
   var HOURS = /^\d{1,4}(\.\d{1,2})?$/;
   var TIME = /^([01]\d|2[0-3]):([0-5]\d)-([01]\d|2[0-3]):([0-5]\d)$/;
   var MONEY = /^\s*\(?-?\s*\$/;
+  var NEXT_MORNING = 360;   // a late close may finish up to 06:00 the next morning (minutes after midnight)
 
   function no(why) { return { ok: false, why: why }; }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
@@ -139,7 +144,10 @@
         if (!t) return no(line + ' has a shift without a start and finish time.');
         for (var y = 0; y < 4; y++) if (y !== DAYS[di].time && TIME.test(four[y])) return no(line + ' has more than one time on a day.');
         var a = +t[1] * 60 + +t[2], b = +t[3] * 60 + +t[4];
-        if (b <= a) return no(line + ' has a shift that ends after midnight or before it starts.');
+        // A late close (6 Dec 2026: a real roster had 10:00-00:30): a finish before the start, by 06:00, is the next
+        // morning, so 00:30 is 1470 minutes after the shift day's midnight. Anything later is refused, as a typo.
+        if (b < a && b <= NEXT_MORNING) b += 1440;
+        if (b <= a) return no(line + ' has a shift that ends before it starts.');
         shifts.push({ day: days[di], from: a, to: b });
       }
       var parts = name.split(' ');
@@ -212,7 +220,8 @@
   }
 
   // api: 2 since name links (14 Nov 2026); the admin panel refuses any other copy. Each service's own part of a roster
-  // time (16 Nov 2026) keeps the same shape, with day added, so the api stays 2 (the file is loaded as ?v=3).
+  // time (16 Nov 2026) keeps the same shape, with day added, and a late close (6 Dec 2026) only lets a whole time run
+  // past midnight, so the api stays 2 (the file is loaded as ?v=5).
   var R = { api: 2, read: read, services: services, match: match, plan: plan, cells: cells, key: key };
   if (typeof module === 'object' && module.exports) { module.exports = R; return; }
   window.LK_ROSTER = R;

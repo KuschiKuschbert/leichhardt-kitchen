@@ -4,6 +4,12 @@ Dated entries come first. At the start of a month, move the month before last in
 
 
 
+## Roster file: a late close past midnight reads, 6 December 2026
+
+The head chef's roster for the week of 7 December was refused whole because two people close at 00:30. A finish before the start, by 06:00, is now the next morning: the shift stays on its own day, each service's part stops at that service's end, and the whole roster time keeps its real finish (00:30 as 1470). Today's team shows it as "10:00 to 00:30". Anything else that ends before it starts is still refused. No rules change. [Brief](roster-import-options/brief.md#fix-a-late-close-past-midnight-6-dec-2026).
+
+Files: `js/roster-import.js` (the reader), `js/prep.js` (`tmHHMM()` reads past midnight as the next morning, `teamClean()` keeps a late finish, the reader loads as `?v=5`), `docs/roster-import-options/brief.md`. Tests: `tests/roster-import.test.js`, `tests/roster-import-ui.test.js`, `tests/roster-fixture.js`.
+
 ## Amounts: one of a counted unit in the singular, 6 December 2026
 
 The owner saw "1 packs" in the day's ingredients on Functions. `LK_AMT.say()` in `js/amounts.js` now says exactly one of a counted unit in the singular ("1 pack", "1 piece", "1 loaf"). Only the words shown change: `key()` and `parse()` still give the plural unit, so saved lines, hidden Orders suggestions and groups are as before. Shown wherever the book adds amounts up: the day's ingredients, Orders' function needs, the recipe multiplier. Not the supplier order quantities, which build their own words (`js/supplier-sales-core.js`).

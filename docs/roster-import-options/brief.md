@@ -223,7 +223,7 @@ The head chef chose **the combined design** (the recommendation) and **the reade
 `js/roster-import.js`, shared by the phone (`window.LK_ROSTER`) and node, loaded by nothing in the book yet (not in `SHELL`, no route). It:
 
 - splits the CSV into cells and **blanks every money cell as each cell is finished**, before anything else reads it; returns only names, dates and times, never a cost, award role or hours;
-- **fails closed**: the 37 fixed column names, the title, a Monday to Sunday week whose seven day labels line up, the location and department (Leichhardt Hotel, Food), every row's report cells the same, each shift group under one of the seven known day names in day order, exactly one time in the right cell, no shift past midnight, no person twice, and line 1's names used up exactly; a refusal names the line, never a cell;
+- **fails closed**: the 37 fixed column names, the title, a Monday to Sunday week whose seven day labels line up, the location and department (Leichhardt Hotel, Food), every row's report cells the same, each shift group under one of the seven known day names in day order, exactly one time in the right cell, no shift that ends before it starts (since 6 Dec 2026 a finish by 06:00 is the next morning, a late close: see below), no person twice, and line 1's names used up exactly; a refusal names the line, never a cell;
 - **checks each day's total hours**: the shifts on a day must add up to at least the report's total for that day (breaks only take hours away). This catches a shift that slipped to another valid day (council's leading finding); the totals are used for the check only;
 - puts each shift on **every kitchen shift it touches** (`services()`), and matches names to the book (`match()`): the given name, the family initial when two in the file share a given name, exactly one book person, never two file people on one book person; `plan()` lists each day's people and services, the unmatched people with the name looked for and their shifts, and shifts outside every service.
 
@@ -366,3 +366,14 @@ The head chef: "in our today's team, when I assign the sections for the day I'd 
 ### Full roster times in the planner (22 Nov 2026)
 
 The green Rostered hours label shows the original CSV start and finish across Today's team, in imported drafts and saved plans. Each imported assignment keeps the original pair in its optional `roster` field and the part inside its service in `from` and `to`. Existing plans display the roster hours they already saved. Minutes previously trimmed from those plans cannot be recovered from the saved entries alone.
+
+## Fix: a late close past midnight (6 Dec 2026)
+
+The head chef's roster for the week of 7 December was refused whole: "Line 4 has a shift that ends after midnight or before it starts." Two people close at 00:30 (10:00-00:30, 11:00-00:30). The reader refused any finish before the start, so a real late close stopped the import. A fix, so no council.
+
+- **The reader** (`js/roster-import.js`): a finish before the start, by 06:00, is the next morning. The shift stays on the day it starts, with its finish as minutes past that day's midnight (10:00-00:30 is 600 to 1470). The day totals count the hours after midnight. Anything else that ends before it starts, or a shift that ends when it starts, is still refused: "has a shift that ends before it starts".
+- **Each service's part** still stops at that service's own end, so the saved `from` and `to` stay inside the day. Only the whole roster time (`roster` on an entry, `day` in the plan) can run past 1440.
+- **Saved plans** (`teamClean()` in `js/prep.js`) keep a whole roster time that finishes by 06:00 the next morning (`TM_LATE_END`). No rules change: the rules check the list's size only. An older phone drops the late finish and shows the person's service hours instead, so a rollback is safe.
+- **On screen:** a time past midnight reads as the next morning's clock (`tmHHMM()`): "Rostered hours 10:00 to 00:30", never "24:30". Home builds a person's day from the service parts, so it shows the end of their last service, as it already did for any finish after the last service.
+- **Evidence:** `tests/roster-import.test.js` (a late close reads, its totals count, Dinner stops at its own end; typos still refused; fails on the old reader), `tests/roster-import-ui.test.js` (the draft, Save the filled days and another phone all show 00:30 and keep 1470; 4 checks fail on the old team code).
+

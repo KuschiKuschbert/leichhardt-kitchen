@@ -16,9 +16,11 @@ const PEOPLE = [
   ['Bo Tran', 'Demi Chef L5', { 0: '10:30-22:00', 1: '10:30-22:00', 2: '10:30-22:00', 3: '17:00-22:00' }],
   ['Mary Jo Kahale', 'Chef de Partie L6', { 2: '10:00-21:00', 3: '10:00-15:00', 4: '10:00-22:15', 5: '10:00-21:45', 6: '10:00-21:00' }]
 ];
-// each day's total hours, as the report prints them: the shifts' hours less an hour of break each
-const dayTotals = people => [0, 1, 2, 3, 4, 5, 6].map(d => (people.reduce((a, [, , sh]) => a + (sh[d] ? Math.max(0, (mins(sh[d].slice(6)) - mins(sh[d])) / 60 - 1) : 0), 0)).toFixed(2));
+// each day's total hours, as the report prints them: the shifts' hours less an hour of break each (a late close that
+// finishes after midnight, 10:00-00:30, counts to its real finish, 14.5 hours)
+const dayTotals = people => [0, 1, 2, 3, 4, 5, 6].map(d => (people.reduce((a, [, , sh]) => a + (sh[d] ? Math.max(0, len(sh[d]) / 60 - 1) : 0), 0)).toFixed(2));
 const mins = t => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+const len = t => { const m = mins(t.slice(6)) - mins(t); return m < 0 ? m + 1440 : m; };
 const q = v => /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
 function build(o) {
   o = o || {};
