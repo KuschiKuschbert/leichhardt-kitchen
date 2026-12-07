@@ -1,6 +1,6 @@
 # KBSnap, the Windows covers app
 
-KBSnap (called KBSnap until 2 December 2026) runs in the system tray of the Windows kitchen screen. In the lunch window (default 15:55 to 16:00, when the ODM changes to the dinner shift) and at dinner (default 21:15) it takes a picture of the ODM's **Current Shift Stats** box and sends one email a day with both pictures. Admins download it from Admin → Venue → Overview, **Download for Windows** (head chef decision, 30 Nov 2026). Since 6 Dec 2026 that button opens the newest public KBSnap.exe on kbsnap-updates, the same file as the install guide, so every new install gets the updater. The book's own copy (the `adminDownloads/kitchenSnap` document, filled by Publish rules) gave 1.8, which never updates; it is no longer read. It is not part of the book: it never reads or writes the book, and the book only hands out the file.
+KBSnap (called KitchenSnap until 2 December 2026) runs in the system tray of the Windows kitchen screen. In the lunch window (default 15:45 to 16:00, when the ODM changes to the dinner shift) and at dinner (from 21:10, waiting for an empty pass until the last call at 21:30) it takes a picture of the ODM's **Current Shift Stats** box and sends one email a day with both pictures and the numbers read from them. Admins download it from Admin → Venue → Overview, **Download for Windows** (head chef decision, 30 Nov 2026). Since 6 Dec 2026 that button opens the newest public KBSnap.exe on kbsnap-updates, the same file as the install guide, so every new install gets the updater. The book's own copy (the `adminDownloads/kitchenSnap` document, filled by Publish rules) gave 1.8, which never updates; it is no longer read. It is not part of the book: it never reads or writes the book, and the book only hands out the file.
 
 ## Home page and privacy policy (6 December 2026)
 
@@ -11,6 +11,22 @@ The privacy page also says, since 6 December 2026, what a problem report or idea
 The install guide (6 December 2026) is a public page in the `KuschiKuschbert/kbsnap-updates` repository, served from its `gh-pages` branch at kuschikuschbert.github.io/kbsnap-updates. Its button downloads `KBSnap.exe` from the top of that repository's `main` (put there by Publish update) and the page shows each step with pictures: Keep and Keep anyway in Edge (real screenshots from a Windows test PC), the Chrome and Windows warnings, signing in, Check everything. The sign-in pictures come from the test recording with a made-up address. The Kitchen Book's KBSnap download and the KBSnap home page link to it.
 
 The guide's KBSnap pictures were retaken on 1.9.3 on a Windows test PC (an Azure virtual machine). The all-green Check everything ran against a stand-in "Kitchen ODM" page in Edge: a dark screen with a Current Shift Stats box (112 items, 16 and 22 minutes), copied from the ODM pictures in KBSnap's tests. Real addresses and the Windows user name are painted over with kitchen@example.com and kitchen. Retake the pictures when the KBSnap session says Settings, More settings, the tray menu or Check everything changed.
+
+## Now: version 2.2 (7 December 2026)
+
+KBSnap's own changelog has every version in the kitchen's words: `CHANGELOG.md` in the public `KuschiKuschbert/kbsnap-updates` repository, also opened from **More**, **What's new** in KBSnap's menu by the clock. Versions are named after events in Norse mythology (2.x is Ragnarök); the name is in the changelog and the log, not on the chef's screen. What matters for the book and the head chef:
+
+- **Updates itself.** Every copy from 1.9 on looks for a signed new version every 6 hours and installs it in a quiet time, away from lunch and dinner. A version that keeps crashing puts the one before back by itself.
+- **Signs in with the venue's own email** (Google, Microsoft or another email with an app password) and sends from it. It never sees the password.
+- **Step-by-step setup (2.1).** A new computer opens a short setup instead of Settings: sign in, who gets the reports, which window is the ODM (a list of open windows with a picture of the chosen one and the numbers read from it), how to open the ODM if it is closed (with Try it), when lunch and dinner finish (turned into the four picture times), and closed days. A setup stopped half way opens at the same step next time. **More**, **Set up KBSnap step by step** runs it again.
+- **Closed days each week (2.1).** On a usual closed day there are no pictures, just a short email at dinner time. KBSnap still looks at the ODM once then, and sends the real numbers if it shows items (a function on a closed day). **Closed today** and **Open again today** in the menu by the clock still work for one day.
+- **The email (2.2)** says **items**, the ODM's own word ("No. of Items"; its "No. of Covers" stays at 0 and is not used). Dates read "Sat 5 Dec 2026". The heading compares with the same day last week ("631 items today (lunch 214, dinner 417). Up 48 on last Saturday (583)."). Monday's email starts with last week, compared with the week before. Each picture keeps its three boxes: items, kitchen time, front of house time. The data line for a later reader is still in the email, but hidden in the page source.
+- **The kitchen screen (2.2).** Messages start with WAITING (orange), DONE (green) or PROBLEM (red). While dinner waits, a slim strip along the bottom keeps the dockets readable. A sign-in problem shows on the screen only before 11:00 or in the hour after lunch, never in service. The KB icon by the clock has a tick when all is good and ! when something needs a look.
+- **Learns the kitchen.** Where the covers box and the "<" sit on this screen, the ODM's real shift change (Lunch shift ends moves earlier by itself only after the same early reset on two days), when the computer is usually turned off (a hint only), and a second look when a number is far from the usual.
+- **Tells the KBSnap maker.** Problem reports, ideas from the menu, and from 2.2 a weekly "still running" note, all from the venue's own account. Off with problem reports in More settings.
+- **The menu by the clock (2.2):** Open Settings, See the last 7 days, Closed today, and under **More** the rest (take the lunch picture now, send today's email now, set up again, the numbers list, KBSnap's notes, check for updates, what's new, send an idea). Sending now and Exit ask first.
+
+Older versions below are kept as history; their defaults and words (meals, a visible data line) are out of date.
 
 ## Version 1.8 (6 December 2026)
 
@@ -83,7 +99,7 @@ Version 1.0 fired only at the exact minute, tried once and showed a failure only
 
 ## Where it lives
 
-- On the kitchen PC, `%LOCALAPPDATA%\KitchenSnap` (the old name stays for the folder, so settings carry over): `covers.csv` (the numbers, one row per day, opened from the tray's **Open numbers (covers.csv)**; written as each picture is kept, so the numbers are there even on a day the email fails; a row waits when Excel has the file open), `KBSnap.exe`, `config.ini` (settings, same as 1.0), `state.ini` (what was sent), `pending\` (pictures waiting for the email), `log.txt`.
+- On the kitchen PC, `%LOCALAPPDATA%\KitchenSnap` (the old name stays for the folder, so settings carry over): `covers.csv` (the numbers, one row per day, opened from the tray's **More**, **Numbers list (covers.csv)**; its column names still say meals; written as each picture is kept, so the numbers are there even on a day the email fails; a row waits when Excel has the file open), `KBSnap.exe`, `config.ini` (settings, same as 1.0), `state.ini` (what was sent), `pending\` (pictures waiting for the email), `log.txt`.
 - The build is published by the KBSnap session's **Publish update** to the public `KuschiKuschbert/kbsnap-updates` repository: `KBSnap.exe` at the top of `main` is always the newest, with `versions/<version>/KBSnap.exe`, `latest.json` and its signature. The source is private.
 
 ## Replacing the build
