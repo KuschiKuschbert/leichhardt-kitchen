@@ -1,0 +1,21 @@
+M 390 opening: first row top px: 531
+M 390 list open: date control moved px: 0
+M 390 Mo off all day (button): {"taps":2,"dock":"Not saved yet. Too few 18:00 to 20:00: 4 on, 6 needed Only 5 on Dinner. Go to Eli’s break Accept 4 on Save Tuesday 8 December Mo is off today. Not saved yet. Nobody on Larder at Lunch, All day and Dinner now."}
+M 390 then Save: {"taps":3,"moOn":0,"off":["mo by sam 3 services"]}
+M 390 sideways scroll, errors: {"over":false,"errors":[]}
+M 768 opening: first row top px: 484
+M 768 list open: date control moved px: 0
+M 768 Mo off all day (button): {"taps":2,"dock":"Not saved yet. Too few 18:00 to 20:00: 4 on, 6 needed Only 5 on Dinner. Go to Eli’s break Accept 4 on Save Tuesday 8 December Mo is off today. Not saved yet. Nobody on Larder at Lunch, All day and Dinner now."}
+M 768 then Save: {"taps":3,"moOn":0,"off":["mo by sam 3 services"]}
+M 768 sideways scroll, errors: {"over":false,"errors":[]}
+M 1920 opening: first row top px: 407
+M 1920 list open: date control moved px: 0
+M 1920 Mo off all day (button): {"taps":2,"dock":"Not saved yet. Too few 18:00 to 20:00: 4 on, 6 needed Only 5 on Dinner. Go to Eli’s break Accept 4 on Save Tuesday 8 December Mo is off today. Not saved yet. Nobody on Larder at Lunch, All day and Dinner now."}
+M 1920 then Save: {"taps":3,"moOn":0,"off":["mo by sam 3 services"]}
+M 1920 sideways scroll, errors: {"over":false,"errors":[]}
+M 390 the Take off answer: "Bea taken off Lunch. Not saved yet. Undo · Sick or off: off all day"
+M 390 Bea off all day from the link: {"taps":3,"line":"Off today Bea Sam, not saved yet Put back"}
+M 390 reopened at 16:00: "Off today Mo Sam, 14:00 Put back"
+M 390 Put back at 16:00: {"taps":1,"dock":"Not saved yet. Too few 19:30 to 20:00: 5 on, 6 needed Go to Eli’s break Accept 5 on Save Tuesday 8 December Put back: Mo is on All day and Dinner again, with their sections, hours and breaks. Lunch is over, so not put back. Not saved yet.","moServices":["allday","dinner"]}
+M 390 Add staff puts Mo on: off line left: "gone"
+M Home full team mentions Mo: ["Off today: Mo"]

@@ -92,4 +92,72 @@ All three share one core, built in the preview (`preview-prep.patch`, `preview-c
 
 ## Round 2: scores
 
-To come.
+Seven reviewers read the designs, the screenshots and `measured-preview.txt`. All seven found them structurally different (the way in, where the off state sits, what staff see); the data core is the same in all three.
+
+| Reviewer | 1st | 2nd | 3rd | Takes | Rejects | Recommends |
+| --- | --- | --- | --- | --- | --- | --- |
+| Cook mid-service | B | A | C | B's top line, B's staff line, A's link as a second way in | C's fold | B on one toolbar line at 390, plus A's link |
+| Kitchen screen designer | A | B | C | A's way in, B's one off line | B's button and picker, C's placeholder and fold | A's way in plus B's line |
+| UI and UX designer | A | B | C | A's way in, B's top line (shown only while someone is off), C's "a search finds an off person", B's staff line if the head chef wants it | B's button, C's fold and placeholder | A + B's line + C's search |
+| New starter | B | A | C | B's top line, A's link as a second door | C's placeholder as the way in | B plus A's link, the 1920 shift fixed |
+| Head chef | B | A | C | B's top line and staff line, A's link | C's fold | B on one line at 390, date fixed at 1920 |
+| Keeper of the book | B | A | C | B's way in and line, A's "no arm, Put back undoes" | C's fold, a second way in | B on the shared core |
+| Skeptic | A | B | C | A's row in place, B's words "Sick or off" | B's button, C's fold, a staff line | A |
+
+**Tally:** B first for four (cook, new starter, head chef, keeper), A first for three (screen designer, UX, skeptic), C last for all seven. Every reviewer keeps an off line that is seen on opening; six of seven put it at the top (B's line). Five take A's "off all day" link. Nobody keeps C's fold.
+
+**Where they disagree:** whether a button that sits idle most days earns its 50 px at 390 (the Smoker miss). The cook, the new starter and the head chef say a chef looking for "sick" must find it without starting a Take off. The screen designer, UX and the skeptic say the everyday screen should not pay for it. Nobody could get all three toolbar controls on one line at 390 in the preview.
+
+### All three blended
+
+| | Verdict |
+| --- | --- |
+| A + B + C as drawn | Worse than one design (all seven): three ways in and two places for one fact break Say it once |
+| B's button + B's line + A's link | Better than B alone (cook, new starter, head chef; UX if the button goes) |
+| A's link + B's line, no button | Better than A alone (screen designer, UX, skeptic) |
+| C's search finding an off person | Only UX takes it; small, it can come later |
+
+### Break-it findings (round 2)
+
+| Risk | Where | Repair and the check that fails first |
+| --- | --- | --- |
+| Off and on at once: Add staff, Copy last, or the roster fill puts Mo back on while his off mark stays (keeper, skeptic) | Source, all designs | Add staff, Copy last and the roster fill clear the off mark; `teamClean` and `tmOut` let `on` win. Check: mark Mo off, add him to Dinner, Save, no off mark. **Repaired in the mix preview for Add staff**; Copy last and the roster fill are for the build |
+| The roster's Save all drops `off` (keeper) | Source | One shared builder for the day record. Check: a roster import test that marks someone off, saves all and finds the mark kept |
+| `teamClean` lets too much through (keeper) | Source | Caps on `off`, `was` and `br`, ids checked and de-duplicated. Check: an emulator row (`off` allowed, at most 40, oversize refused) and a shape test |
+| An older phone's Save drops `off` (skeptic, round 1) | Source | The two-step release: carry `off` through first, then the screen. Check: a test that fails on today's `teamClean` |
+| Put back brings back a service already over (skeptic) | Measured | Put back skips a service whose end has passed and says so. **Repaired and measured in the mix preview at 16:00** |
+| Opening the list at 1920 drops the date into an empty column (cook, screen designer, UX, new starter, head chef) | Measured, `B-pick-1920.png` | The list is the first line of the list, under the date. **Repaired in the mix preview: the date moves 0 px at 390, 768 and 1920** |
+| The dock says "Not saved yet" twice and names the empty section in the dock and the Dishy line (screen designer, UX) | Measured | Build: one "Not saved yet" in the dock |
+| Not evidenced | | Contrast in dark mode, keyboard focus, a failed Save with an off mark, Extra large text, the staff line on a section screen at 1920, the Records day view |
+
+### The mix, previewed (M: B's button and line, A's link, the staff line; `mix-run.cjs`, `measured-mix.txt`)
+
+| | Measured |
+| --- | --- |
+| Mark Mo off all day, then Save | 3 taps (Off today, Mo, Save) at 390, 768 and 1920 |
+| From a Take off's answer ("Sick or off: off all day") | 3 taps to off (Take off, Tap again, off all day), then Save |
+| First row's top on opening | 531 px at 390 (+50), 484 at 768, 407 at 1920 (no change) |
+| Opening the name list moves the date | 0 px at every width |
+| The dock after marking | "Mo is off today. Not saved yet. Nobody on Larder at Lunch, All day and Dinner now." |
+| After Save and a reload, at 16:00 | "Off today  Mo  Sam, 14:00  Put back" under the services line |
+| Put back at 16:00 | 1 tap; Mo is on All day and Dinner again with sections, hours and breaks; "Lunch is over, so not put back." |
+| Add staff puts Mo on | the off mark goes |
+| Staff, View today's full team | "Off today: Mo" |
+| Sideways scroll, page errors | none at 390, 768, 1920 |
+
+Screens: `M-open-390.png`, `M-pick-390.png`, `M-pick-1920.png`, `M-off-390.png`, `M-off-768.png`, `M-off-1920.png`, `M-link-390.png`.
+
+## Recommendation
+
+**Build the mix: B's Off today button and its one off line, with A's "Sick or off: off all day" in a Take off's answer, on the shared core.** A chef who looks for it finds it in the toolbar (3 taps, against 7 today); a chef who starts the old way is offered it at the first Take off. After Save the 16:00 sous chef sees who is off, who marked it and when, near the top, with Put back one tap away. Put back skips services already over, and Add staff clears the mark, so nobody is off and on at once.
+
+**Main downside:** the Off today button sits idle most days and pushes the first row 50 px down on a 390 phone (481 to 531 px). Wider screens do not change.
+
+**The head chef's choices:**
+1. **The button.** Keep it (findable, +50 px at 390 every day), or A's link alone (no change to the everyday screen, found only by starting a Take off, 4 taps).
+2. **No red Tap again on the off action.** Put back undoes it in one tap. Take off keeps its arm.
+3. **The staff line** "Off today: Mo" in View today's full team. Keep it (answers "where's Mo?"), or leave staff seeing only who is on.
+
+**Build steps, each its own pull request:**
+1. Carry `off` through: the rules allow the field (emulator check and a client shapes row, published before the code), `teamClean` keeps and caps it with `on` winning, Save, the roster's Save all, Copy last, Clear this day and the Records day view handle it, `backup-recovery-check` knows it. No screen change. Old phones on this code keep a mark they cannot show.
+2. The screen: the chosen way in, the off line, Put back, the staff line if chosen, tests in `todays-team`, `roles` and `roster-import`.
