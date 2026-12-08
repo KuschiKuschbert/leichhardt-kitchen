@@ -60,7 +60,7 @@ const openForm = (page, book) => page.evaluate(([b, d]) => LK_PREP.nightBooks.op
     assert.equal(await page.locator('[data-night-book] [data-night-action="review"]').innerText(), 'Checked, nothing to add');
     assert.match(await page.locator('[data-night-book]').innerText(), /Nothing on tomorrow’s list for this section yet\./);
     assert.equal(await page.locator('[data-night-step="4"] small').textContent(), 'Not reviewed');
-    // 4. Any section, line after line (head chef, 8 Dec 2026): Grill's close writes for Pans and Grill in one visit,
+    // 4. Any section, line after line (owner, 8 Dec 2026): Grill's close writes for Pans and Grill in one visit,
     // the sheet stays open after each line, and Close comes back to the close
     const writes = () => page.evaluate(() => Object.values(__fake.dump()).filter(x => x.addedById === 'ann' && /^(Pans crumb|Grill garnish)$/.test(x.text)).map(x => x.text + '|' + x.station).sort());
     await page.locator('[data-night-book] [data-night-action="add"]').click();

@@ -3180,7 +3180,7 @@
     var trip = nightFormBinding(book);
     if (!trip) return true;
     var formDay = book === 'prep' ? S.date : book === 'waste' ? S.wDate : S.ordDate;
-    // Prep takes any section (head chef, 8 Dec 2026): a cook closing Grill can write tomorrow's line for Pans too. An
+    // Prep takes any section (owner, 8 Dec 2026): a cook closing Grill can write tomorrow's line for Pans too. An
     // empty section is never guessed in the close: the cook picks one. Wastage stays with the station's section.
     if (book === 'prep' && nightBookReady(trip) && formDay === trip.date) {
       if (section === undefined || String(section).trim()) return true;
@@ -3197,7 +3197,7 @@
     if (!trip) return '';
     var date = book === 'prep' ? shift(trip.day, 1) : trip.date;
     // Prep names no section here: the section box says where each line goes (8 Dec 2026)
-    if (book === 'prep') return '<p class="pa-for">Night close · tomorrow, ' + esc(dayFull(date)) + ' · any section</p>';
+    if (book === 'prep') return '<p class="pa-for">Night close · for ' + esc(dayAbbr(date)) + ' · any section</p>';
     return '<p class="pa-for">Night close · ' + esc(trip.name) + ' · ' + esc(dayFull(date)) + '</p>';
   }
   function nightBookReturnReady(book) {

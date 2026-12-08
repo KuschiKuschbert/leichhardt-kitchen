@@ -32,9 +32,9 @@ async function run() {
     assert.equal(await openForm(page, 'prep'), '');
     const prepWrites = () => page.evaluate(() => __fake.writes.flat().filter(op => op.path.includes('/items/')).length);
     const beforeRecipe = await prepWrites();
-    // Prep takes any section (head chef, 8 Dec 2026): the Grill close can write tomorrow's line for Pans
+    // Prep takes any section (owner, 8 Dec 2026): the Grill close can write tomorrow's line for Pans
     const grillBefore = (await snapshot(page, 'prep')).revision;
-    assert.match(await page.locator('.p-sheet').innerText(), /Night close · tomorrow, .* · any section/);
+    assert.match(await page.locator('.p-sheet').innerText(), /Night close · for \w{3} \d+ \w{3} · any section/);
     await page.locator('#p-section').fill('Pans');
     await page.locator('[data-p="recipe-toggle"]').click();
     await page.locator('.ux-picker[open] [role="option"]').first().click();

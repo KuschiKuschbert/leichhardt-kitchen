@@ -772,7 +772,7 @@
   });
   function afterAcceptedSave() {
     if (!savedTrip || !same(savedTrip.epoch) || P.unsent()) return;
-    // Prep stays open for the next line, any section (head chef, 8 Dec 2026): Close, or two idle minutes, comes back
+    // Prep stays open for the next line, any section (owner, 8 Dec 2026): Close, or two idle minutes, comes back
     if (savedTrip.book === 'prep' && trip === 'prep') {
       savedTrip = null;
       armTrip();
