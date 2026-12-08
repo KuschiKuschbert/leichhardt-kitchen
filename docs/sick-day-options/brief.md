@@ -163,3 +163,17 @@ Screens: `M-open-390.png`, `M-pick-390.png`, `M-pick-1920.png`, `M-off-390.png`,
 **Build steps, each its own pull request:**
 1. Carry `off` through: the rules allow the field (emulator check and a client shapes row, published before the code), `teamClean` keeps and caps it with `on` winning, Save, the roster's Save all, Copy last, Clear this day and the Records day view handle it, `backup-recovery-check` knows it. No screen change. Old phones on this code keep a mark they cannot show.
 2. The screen: the chosen way in, the off line, Put back, the staff line if chosen, tests in `todays-team`, `roles` and `roster-import`.
+
+## The head chef's choice (8 December 2026)
+
+The owner chose every recommendation: the Off today button and its name list, plus "Sick or off: off all day" after a Take off; no Tap again on the off action; the staff line in View today's full team. Built in the two steps above.
+
+## Build
+
+### Step 1, 8 December 2026: every save keeps who is off (nothing on screen yet)
+
+- `team/<day>` may carry `off: [{ id, by, at, was: [{ sh, sec, from?, to?, roster? }], br: [{ sh, at, len }] }]`, sorted by person, sent only when not empty. `at` is 0 in the draft until a Save shares it, then the Save's time.
+- `js/prep.js`: `tmOffClean()` checks it entry by entry (one entry per person, at most 40, 12 services, 2 breaks, roster hours checked as for `on` by the shared `tmHrsClean()`; someone on a service that day is left out, so nobody is on and off at once). `teamClean()` keeps it, `tmFrom()` puts it in the draft (`f.off[person]`), `tmOut()` sends it sorted, leaving out anyone on a service, so `tmSig()` reads a saved day as unchanged. `tmRecord()` is now the one builder of the day record for `teamSaveNow()` and the roster file's `tmRsSaveAll()` (ok, Dishy and off, each only when not empty); `tmOffStamped()` stamps the draft after the write. `tmAddShift()` clears a person's mark; `tmUseLast()` and `tmRsAdd()` leave out anyone marked off that day; Clear this day clears every mark.
+- `firestore.rules`: `teamOk()` allows `off`, a list of at most 40. Looser: publish before step 2 can send it. Step 1 never sends it (nobody can set it yet), so its merge and the rules can go in either order.
+- Not changed: the Records day view lists who was on from the raw record and ignores `off` (step 2 may add it); the backup copies `team` whole, so `off` is backed up and restored with it; the nightly counts read `on` only.
+- Tests: `tests/todays-team.test.js` (a day saved with someone off, stored with a repeat, a broken entry, a person both on and off, a roster time that does not hold and a third break, opens with Save off; a Save of sections keeps the clean list; Save is off after; Same as last on a day where Bo is off fills in Ann only and keeps Bo off). All three checks fail on the code before step 1. `tests/rules/rules.test.mjs` (set, next version with 40, a save without it, staff refused, 41 refused, a map refused), `tests/rules/client-shapes.test.mjs` (the save shape for every role).

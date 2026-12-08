@@ -18946,19 +18946,7 @@ if (list.length) sg('oreg', 's');
   function teamClean(x, day) {
     if (!x || x.day !== day) return null;
     var on = (Array.isArray(x.on) ? x.on : []).filter(function (o) { return o && tmStr(o.id, 80) && tmStr(o.sh, 40) && tmStr(o.sec == null ? '' : o.sec, 40) !== null; })
-      .map(function (o) {
-        // roster hours (15 Nov 2026): the person's own start and finish for this shift, checked minutes, from before to;
-        // the whole roster time may finish after midnight, by 06:00 (a late close, 6 Dec 2026: 00:30 is 1470)
-        var r = { id: o.id, sh: o.sh, sec: o.sec || '' }, f = tmMin(o.from), t = tmMin(o.to);
-        if (f !== null && t !== null && f < t && f === o.from && t === o.to) {
-          r.from = f; r.to = t;
-          if (Array.isArray(o.roster) && o.roster.length === 2) {
-            var a = o.roster[0], b = o.roster[1];
-            if (Number.isInteger(a) && Number.isInteger(b) && a >= 0 && a <= f && b >= t && b <= TM_LATE_END) r.roster = [a, b];
-          }
-        }
-        return r;
-      });
+      .map(function (o) { return tmHrsClean({ id: o.id, sh: o.sh, sec: o.sec || '' }, o); });
     // Keep only an in-memory warning for dropped or normalised times. The saved-status panel must not call them zero.
     var uncheckedBr = [];
     var br = (Array.isArray(x.br) ? x.br : []).filter(function (b) {
@@ -18970,7 +18958,44 @@ if (list.length) sg('oreg', 's');
     // the short busy times a chef accepted for the day (16 Nov 2026), checked entry by entry; anything else is left out
     var ok = (Array.isArray(x.ok) ? x.ok : []).map(tmOkClean).filter(function (o) { return o && o.at; }).slice(0, TM_OK_MAX);
     var dishy = tmDishyClean(x.dishy);
-    return { day: day, on: on, br: br, ok: ok, dishy: dishy, uncheckedBr: uncheckedBr, v: typeof x.v === 'number' && x.v >= 1 ? Math.floor(x.v) : 1, at: typeof x.at === 'number' ? x.at : 0, upd: typeof x.upd === 'number' ? x.upd : 0, by: tmStr(x.by, 80) || '' };
+    var off = tmOffClean(x.off, on);
+    return { day: day, on: on, br: br, ok: ok, dishy: dishy, off: off, uncheckedBr: uncheckedBr, v: typeof x.v === 'number' && x.v >= 1 ? Math.floor(x.v) : 1, at: typeof x.at === 'number' ? x.at : 0, upd: typeof x.upd === 'number' ? x.upd : 0, by: tmStr(x.by, 80) || '' };
+  }
+  // roster hours (15 Nov 2026): the person's own start and finish for this shift, checked minutes, from before to; the
+  // whole roster time may finish after midnight, by 06:00 (a late close, 6 Dec 2026: 00:30 is 1470). Set on r when good.
+  function tmHrsClean(r, o) {
+    var f = tmMin(o.from), t = tmMin(o.to);
+    if (f !== null && t !== null && f < t && f === o.from && t === o.to) {
+      r.from = f; r.to = t;
+      if (Array.isArray(o.roster) && o.roster.length === 2) {
+        var a = o.roster[0], b = o.roster[1];
+        if (Number.isInteger(a) && Number.isInteger(b) && a >= 0 && a <= f && b >= t && b <= TM_LATE_END) r.roster = [a, b];
+      }
+    }
+    return r;
+  }
+  /* Off today (head chef, 8 Dec 2026, docs/sick-day-options/brief.md): a person off for the whole day, sick or otherwise
+     (the word is always Off, never why). [{ id, by, at, was, br }]: who marked it and when (at 0 until a Save shares it),
+     and what was taken, so Put back can return it: was [{ sh, sec, from?, to?, roster? }] the services with their section
+     and roster hours, br [{ sh, at, len }] their breaks. Someone on a service that day is not off (on wins); one entry
+     per person, at most 40; anything else is left out. */
+  var TM_OFF_MAX = 40;
+  function tmOffClean(list, on) {
+    var seen = Object.create(null);   // an id like "constructor" is still a person
+    (on || []).forEach(function (o) { seen[o.id] = 1; });
+    return (Array.isArray(list) ? list : []).filter(function (o) {
+      if (!o || !tmStr(o.id, 80) || seen[o.id]) return false;
+      seen[o.id] = 1; return true;
+    }).slice(0, TM_OFF_MAX).map(function (o) {
+      var shs = Object.create(null);
+      var was = (Array.isArray(o.was) ? o.was : []).filter(function (w) {
+        if (!w || !tmStr(w.sh, 40) || tmStr(w.sec == null ? '' : w.sec, 40) === null || shs[w.sh]) return false;
+        shs[w.sh] = 1; return true;
+      }).slice(0, TM_DISHY_MAX).map(function (w) { return tmHrsClean({ sh: w.sh, sec: w.sec || '' }, w); });
+      var br = (Array.isArray(o.br) ? o.br : []).filter(function (b) { return b && tmStr(b.sh, 40) && tmMin(b.at) === b.at && TM_LENS.indexOf(b.len) >= 0; })
+        .slice(0, TM_MAXBR).map(function (b) { return { sh: b.sh, at: b.at, len: b.len }; });
+      return { id: o.id, by: tmStr(o.by, 80) || '', at: typeof o.at === 'number' && o.at > 0 ? o.at : 0, was: was, br: br };
+    });
   }
   /* Dishy (head chef, 5 Dec 2026, docs/dishy-options/brief.md): the section on each service that also does the dishes,
      [{ sh, sec }], one per service, sorted by service id so the same plan always reads the same. sec is a section id, or
@@ -19050,7 +19075,9 @@ if (list.length) sg('oreg', 's');
     var ok = (rec && rec.ok ? rec.ok : []).map(function (o) { return { sh: o.sh, from: o.from, to: o.to, n: o.n, low: o.low, by: o.by, at: o.at }; });
     var dishy = Object.create(null);   // Dishy per service (5 Dec 2026): dishy[shift] = section id, '' for No Dishy
     (rec && rec.dishy ? rec.dishy : []).forEach(function (o) { dishy[o.sh] = o.sec; });
-    return { day: day, base: rec ? rec.v : 0, at: rec ? rec.at : 0, on: on, br: br, hrs: hrs, ok: ok, dishy: dishy };
+    var off = Object.create(null);   // Off today (8 Dec 2026): off[person] = { by, at, was, br }, as saved
+    (rec && rec.off ? rec.off : []).forEach(function (o) { off[o.id] = tmOffCopy(o); });
+    return { day: day, base: rec ? rec.v : 0, at: rec ? rec.at : 0, on: on, br: br, hrs: hrs, ok: ok, dishy: dishy, off: off };
   }
   // the plan as saved: sorted, so the same plan always reads the same; a break of someone not on that shift goes
   function tmOut(f) {
@@ -19073,8 +19100,29 @@ if (list.length) sg('oreg', 's');
     var known = Object.create(null); kitShifts().forEach(function (x) { known[x.id] = 1; });
     var anyKnown = Object.keys(known).length > 0;
     var dishy = tmDishyClean(Object.keys(f.dishy || {}).filter(function (sh) { return !anyKnown || known[sh]; }).map(function (sh) { return { sh: sh, sec: f.dishy[sh] }; }));
-    return { on: on, br: br, ok: ok, dishy: dishy };
+    // Off today, sorted by person; someone put back on a service is not off (on wins: Add staff, Same as last, the roster)
+    var off = Object.keys(f.off || {}).sort().filter(function (id) { return !(f.on[id] && Object.keys(f.on[id]).length); })
+      .map(function (id) { return Object.assign({ id: id }, tmOffCopy(f.off[id])); }).slice(0, TM_OFF_MAX);
+    return { on: on, br: br, ok: ok, dishy: dishy, off: off };
   }
+  // one Off today entry, copied field by field, so a draft never shares a list with the saved record
+  function tmOffCopy(o) {
+    return { by: o.by || '', at: o.at || 0, was: (o.was || []).map(function (w) { var r = { sh: w.sh, sec: w.sec || '' }; if (w.from != null) { r.from = w.from; r.to = w.to; if (w.roster) r.roster = w.roster.slice(); } return r; }),
+      br: (o.br || []).map(function (b) { return { sh: b.sh, at: b.at, len: b.len }; }) };
+  }
+  /* the day record a Save sends (8 Dec 2026): one builder for Save and the roster file's Save the filled days, so neither
+     drops what the other keeps. ok, dishy and off only when not empty; an accepted time or an off mark not shared yet
+     takes the time of this Save. */
+  function tmRecord(f, day, t) {
+    var out = tmOut(f), d = { day: day, on: out.on, br: out.br, v: f.base + 1, at: f.base ? f.at : t, upd: t };
+    var ok = tmOkStamp(out.ok, t), off = tmOkStamp(out.off, t);
+    if (ok.length) d.ok = ok;
+    if (out.dishy.length) d.dishy = out.dishy;
+    if (off.length) d.off = off;
+    return d;
+  }
+  // after a Save: the draft's off marks take the Save's time, as the record did; one for someone on a service went
+  function tmOffStamped(f, t) { Object.keys(f.off || {}).forEach(function (id) { if (f.on[id] && Object.keys(f.on[id]).length) delete f.off[id]; else if (!f.off[id].at) f.off[id].at = t; }); }
   // the acceptances as a Save sends them: one not shared yet takes the time of this Save
   function tmOkStamp(list, t) { return (list || []).map(function (o) { return o.at ? o : Object.assign({}, o, { at: t }); }); }
   function tmSig(f) { return f ? JSON.stringify(tmOut(f)) : ''; }
@@ -19302,6 +19350,7 @@ if (list.length) sg('oreg', 's');
   }
   function tmAddShift(id, sh) {
     if (tmOnShift(id, sh)) return;
+    if (tmf.off && tmf.off[id]) delete tmf.off[id];   // on a service again: no longer off (8 Dec 2026)
     // back on the service a Take off took: its Undo line goes, so it never offers to put back what is already there
     if (tmUi.offUndo && tmUi.offUndo.id === id && tmUi.offUndo.sh === sh) tmUi.offUndo = null;
     var o = tmf.on[id], was = o ? o[Object.keys(o)[0]] : '', usual = tmUsual(id, sh);
@@ -20221,6 +20270,7 @@ if (list.length) sg('oreg', 's');
       Object.keys(tmf.on).forEach(function (pid) { Object.keys(tmf.on[pid] || {}).forEach(function (x) { tmRemoveShift(pid, x); }); });
       tmf.ok = [];   // nobody on, nothing short: the day's acceptances go too
       tmf.dishy = Object.create(null);   // and nobody to do the dishes
+      tmf.off = Object.create(null);   // and nobody marked off: a cleared day starts again from nothing
       tmUi.occShow = null; tmUi.offUndo = null; tmClearMsg();
       tmAssignMsg = 'Everyone taken off ' + tmPlanDate(cday) + ': ' + gone + (gone === 1 ? ' person' : ' people') + '. Not saved yet. Refresh brings the saved plan back.'; draw(); return;
     }
@@ -20352,7 +20402,8 @@ if (list.length) sg('oreg', 's');
       var rec = sn.exists() ? teamClean(sn.data(), day) : null, ids = {}, shs = {};
       if (sn.exists() && !rec) throw { code: 'data-loss' };
       tmPeople().forEach(function (p) { ids[p.id] = 1; }); kitShifts().forEach(function (x) { shs[x.id] = 1; });
-      var on = rec ? rec.on.filter(function (o) { return ids[o.id] && shs[o.sh]; }) : [];
+      // someone marked off on this day stays off (8 Dec 2026): last week's shifts never put them back on
+      var on = rec ? rec.on.filter(function (o) { return ids[o.id] && shs[o.sh] && !(destination.off && destination.off[o.id]); }) : [];
       if (!on.length) { tmLastJob = null; tmMsg = 'No team was saved last ' + wd + '.'; draw(); return; }
       destination.on = {}; on.forEach(function (o) { (destination.on[o.id] = destination.on[o.id] || {})[o.sh] = kitSecs().some(function (x) { return x.id === o.sec; }) ? o.sec : ''; });
       destination.br = rec.br.filter(function (b) { return destination.on[b.id] && destination.on[b.id][b.sh] !== undefined; }).map(function (b) { return { id: b.id, sh: b.sh, at: b.at, len: b.len }; });
@@ -20477,6 +20528,7 @@ if (list.length) sg('oreg', 's');
     var e = tmPlanEntry(d), times = job.times[d] = job.times[d] || {};
     tmPlan.day = d; tmf = e.f;
     list.forEach(function (x) {
+      if (e.f.off && e.f.off[x.id]) return;   // marked off this day (8 Dec 2026): the roster never puts them back on
       tmAddShift(x.id, x.sh); var whole = x.day || [x.from, x.to]; times[x.id] = tmHHMM(whole[0]) + ' to ' + tmHHMM(whole[1]);
       // kept with the plan, so every phone on the day sees who comes in when (15 Nov 2026)
       if (tmMin(x.from) !== null && tmMin(x.to) !== null && x.from < x.to) { var h = tmf.hrs = tmf.hrs || {}; (h[x.id] = h[x.id] || {})[x.sh] = [x.from, x.to, whole]; }
@@ -20568,10 +20620,7 @@ if (list.length) sg('oreg', 's');
     list.forEach(function (d) {
       var f = tmPlanEntry(d).f; f.ok = tmOkKeep(f);
       if (dishyH && tmDishyOpen(f).length) { var got = tmDishyFill(f, dishyH); if (got.picked.length) { dishyN++; undo.push([f, got.picked]); } }
-      var out = tmOut(f), okOut = tmOkStamp(out.ok, t), rd = { day: d, on: out.on, br: out.br, v: f.base + 1, at: f.base ? f.at : t, upd: t };
-      if (okOut.length) rd.ok = okOut;   // sent only when not empty, as teamSave()
-      if (out.dishy.length) rd.dishy = out.dishy;   // Dishy kept, as teamSave()
-      ops.push(['set', docRef('team', d), rd]);
+      ops.push(['set', docRef('team', d), tmRecord(f, d, t)]);   // the same record as teamSave(): ok, Dishy and Off kept
     });
     var current = list.indexOf(today) >= 0;
     if (current) { ops.push(['set', cfgDoc(), { pastEdit: { t: t } }, true]); tmOwn = t; }
@@ -20581,7 +20630,7 @@ if (list.length) sg('oreg', 's');
       if (tmPlan !== mine || identity !== stableIdentity()) return;
       list.forEach(function (d, i) {
         var e = tmPlanEntry(d), data = ops[i][2], clean = teamClean(Object.assign({ by: tmMe() }, data), d);
-        e.f.ok = tmOkStamp(e.f.ok, t);
+        e.f.ok = tmOkStamp(e.f.ok, t); tmOffStamped(e.f, t);
         e.rec = clean; e.st = 'ok'; e.checkedAt = Date.now(); e.f.base = data.v; e.f.at = data.at; e.snap = tmSig(e.f);
         if (tmf === e.f) tmSnap = e.snap;
         if (d === today) tm = { day: d, rec: clean, st: 'ok', at: Date.now(), retry: 0, epoch: accessEpoch, stamp: t };
@@ -20676,19 +20725,18 @@ if (list.length) sg('oreg', 's');
   }
   function teamSaveNow(okBefore, dishy) {
     var dishySaid = dishy.said;
-    var keep = tmf, mine = tmPlan, entry = tmPlanEntry(keep.day), identity = stableIdentity(), out = tmOut(keep), t = now(), v = keep.base + 1;
-    var d = { day: keep.day, on: out.on, br: out.br, v: v, at: keep.base ? keep.at : t, upd: t };
-    var okOut = tmOkStamp(out.ok, t), okWas = (entry.rec && entry.rec.ok) || [], okKey = function (o) { return o.sh + '|' + o.from + '|' + o.to + '|' + o.low; };
-    if (okOut.length) d.ok = okOut;   // the accepted short times, only when there are some (16 Nov 2026)
-    // Dishy (5 Dec 2026), only when set: every save keeps it, so a Save of sections never drops the day's Dishy
-    if (out.dishy.length) d.dishy = out.dishy;
+    var keep = tmf, mine = tmPlan, entry = tmPlanEntry(keep.day), identity = stableIdentity(), t = now(), v = keep.base + 1;
+    // the accepted short times (16 Nov 2026), Dishy (5 Dec 2026) and Off today (8 Dec 2026), each only when there are
+    // some: every save keeps them, so a Save of sections never drops the day's Dishy or who is off
+    var d = tmRecord(keep, keep.day, t);
+    var okOut = d.ok || [], okWas = (entry.rec && entry.rec.ok) || [], okKey = function (o) { return o.sh + '|' + o.from + '|' + o.to + '|' + o.low; };
     var okNew = okOut.filter(function (o) { return o.at === t; }), okGone = okWas.filter(function (o) { return !okOut.some(function (x) { return okKey(x) === okKey(o); }); });
     // gone because the plan has enough there now (or the time is over), not because a chef tapped Undo
     var okFixed = okGone.filter(function (o) { return okBefore.some(function (x) { return okKey(x) === okKey(o); }); });
     okGone = okGone.filter(function (o) { return okFixed.indexOf(o) < 0; });
     var people_ = {}, current = d.day === dayNow(), ops = [['set', docRef('team', d.day), d]], unset = [];
     var offRoster = tmPeople().filter(function (pp) { return keep.on[pp.id]; }).map(function (pp) { var o = tmRosterOff(pp.id); return o.length ? pp.name + ' (' + o.map(function (x) { return x.name; }).join(', ') + ')' : ''; }).filter(Boolean);
-    out.on.forEach(function (o) { people_[o.id] = 1; });
+    d.on.forEach(function (o) { people_[o.id] = 1; });
     // who still has no section, in the grid's order (person, then Lunch, Dinner, ...); a chef's role is not missing
     tmPeople().forEach(function (pp) { if (chefP(pp) || !keep.on[pp.id]) return; tmServiceChoices().forEach(function (ss) { if (keep.on[pp.id][ss.id] === '') unset.push(pp.name + ' ' + ss.name); }); });
     // Only a save for today invalidates today's live record on staff phones. Future planning adds no staff reads.
@@ -20698,7 +20746,7 @@ if (list.length) sg('oreg', 's');
       if (tmPlan !== mine || identity !== stableIdentity()) return;
       var clean = teamClean(Object.assign({ by: tmMe() }, d), d.day);
       entry.rec = clean; entry.st = 'ok'; entry.checkedAt = Date.now();
-      keep.ok = tmOkStamp(keep.ok, t);
+      keep.ok = tmOkStamp(keep.ok, t); tmOffStamped(keep, t);
       keep.base = v; keep.at = d.at; entry.snap = tmSig(keep);
       if (tmf === keep) tmSnap = entry.snap;
       if (d.day === dayNow()) {
