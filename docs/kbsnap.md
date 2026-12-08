@@ -6,6 +6,8 @@ The service council on the dinner picture window and a council review of the who
 
 Settings and More settings by finger on the touch kitchen screens (8 Dec 2026, for 2.5): [brief](kbsnap-touch-settings-options/brief.md). The owner chose the mix, to be built as 2.5.
 
+The tray icon and the Today card by finger (8 Dec 2026, for 2.5): [brief](kbsnap-tray-touch-options/brief.md). Advice only, waiting for the owner's choice.
+
 ## Home page and privacy policy (6 December 2026)
 
 Google needs a public home page and privacy policy before it will publish an app that sends Gmail; unpublished, the sign-in expires every 7 days. They are `kbsnap/index.html` and `kbsnap/privacy.html` on the book's site, named on the KBSnap project's Branding page in Google Cloud. Styled like the book by `kbsnap/kbsnap.css`; they load only the book's fonts and icon and are not in the saved shell. Change the privacy page when KBSnap starts using an account for anything new.
