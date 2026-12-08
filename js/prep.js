@@ -3180,9 +3180,9 @@
     var trip = nightFormBinding(book);
     if (!trip) return true;
     var formDay = book === 'prep' ? S.date : book === 'waste' ? S.wDate : S.ordDate;
-    // Prep takes any section (owner, 8 Dec 2026): a cook closing Grill can write tomorrow's line for Pans too. An
-    // empty section is never guessed in the close: the cook picks one. Wastage stays with the station's section.
-    if (book === 'prep' && nightBookReady(trip) && formDay === trip.date) {
+    // Prep and Wastage take any section (owner, 8 Dec 2026): a cook closing Grill can write tomorrow's line or tonight's
+    // waste for Pans too. An empty section is never guessed in the close: the cook picks one. Orders has no section.
+    if ((book === 'prep' || book === 'waste') && nightBookReady(trip) && formDay === trip.date) {
       if (section === undefined || String(section).trim()) return true;
       toast('Pick the section this line is for.');
       return false;
@@ -3196,8 +3196,9 @@
     var trip = nightFormBinding(book);
     if (!trip) return '';
     var date = book === 'prep' ? shift(trip.day, 1) : trip.date;
-    // Prep names no section here: the section box says where each line goes (8 Dec 2026)
+    // Prep and Wastage name no section here: the section box says where each line goes (8 Dec 2026)
     if (book === 'prep') return '<p class="pa-for">Night close · for ' + esc(dayAbbr(date)) + ' · any section</p>';
+    if (book === 'waste') return '<p class="pa-for">Night close · ' + esc(dayAbbr(date)) + ' dinner · any section</p>';
     return '<p class="pa-for">Night close · ' + esc(trip.name) + ' · ' + esc(dayFull(date)) + '</p>';
   }
   function nightBookReturnReady(book) {
@@ -11429,7 +11430,8 @@ if (list.length) sg('oreg', 's');
   function fillAfterTap(fn) { if (fillPtr) fillLater = fn; else fn(); }
   function addWaste() {
     var f = S.wf, p = me();
-    if (!can('add') || !nightBookCanSave('waste', f.sec)) return;
+    // the section the box shows (an empty box shows the cook's own section, and that is the one saved)
+    if (!can('add') || !nightBookCanSave('waste', f.sec || mySec())) return;
     var wpr = proofread(f.text.trim()), t = (wpr.text || '').slice(0, 80), amt = parseFloat(String(f.amt).replace(',', '.'));
     if (!t) { toast('Write what was wasted.'); focusK('w-text'); return; }
     if (!(amt > 0) || amt >= 100000) { toast('Write the amount as a number.'); focusK('w-amt'); return; }
@@ -11713,12 +11715,13 @@ if (list.length) sg('oreg', 's');
     ovPush('wsheet', function () { wSheetDone(true); });
     draw(); focusK(which === 'log' ? 'w-text' : which === 'rv' ? 'w-ra' : which === 'plog' ? 'p-text' : which === 'olog' ? 'o-text' : S.xf.venue ? 'tr-text' : 'tr-venue');
   }
-  /* The cook closed a sheet (Close, Escape, the phone's back). In the close's Prep visit the sheet stays open line after
-     line (8 Dec 2026), so closing it with nothing typed and nothing waiting is the way back to Night close. */
+  /* The cook closed a sheet (Close, Escape, the phone's back). In the close's Prep and Wastage visits the sheet stays open
+     line after line (8 Dec 2026), so closing it with nothing typed and nothing waiting is the way back to Night close. */
   function wSheetDone(noBack) {
-    var closing = S.pLog && S.name === 'prep' && nightBookTrip && nightBookTrip.book === 'prep' && !nightBookDirty('prep') && !sendingNow();
+    var book = S.pLog && S.name === 'prep' ? 'prep' : S.wLog && S.name === 'waste' ? 'waste' : '';
+    var closing = book && nightBookTrip && nightBookTrip.book === book && !nightBookDirty(book) && !sendingNow();
     wSheetClose(noBack);
-    if (closing) window.dispatchEvent(new CustomEvent('lk:night-book-done', { detail: { book: 'prep' } }));
+    if (closing) window.dispatchEvent(new CustomEvent('lk:night-book-done', { detail: { book: book } }));
   }
   function wSheetClose(noBack) {
     if (!S.wLog && !S.wRv && !S.xLog && !S.pLog && !S.oLog) return;
@@ -14478,7 +14481,7 @@ if (list.length) sg('oreg', 's');
     steps: 'At the close time the section screen opens Night close by itself. Your name is at the top: your ticks go to you. A helper ticking? Tap Someone else.\n' +
       'Pack down: tap a job to open it. Do the jobs in order. Overhead shelves and frames first, floors last. Tick each check, then tap Record done. Cannot do a job? Tap Unable to complete and write why.\n' +
       'Cleaning: the section\'s weekly and monthly jobs due tonight. Tick them the same way, then tap Next.\n' +
-      'Wastage: tap Log wastage for anything binned tonight. Nothing binned? Tap Checked, nothing to add.\n' +
+      'Wastage: tap Log wastage for anything binned tonight. Pick the section for each line, yours or any other, and log the next. Tap Close when you are done. Nothing binned? Tap Checked, nothing to add.\n' +
       'Orders: tap Add order request for what the section needs. It goes on the order list. Nothing needed? Tap Checked, nothing to add.\n' +
       'Prep: write tomorrow\'s list last. Tap Add tomorrow\'s prep. Pick the section for each line, yours or any other, and add the next. Tap Close when you are done. Nothing to add? Tap Checked, nothing to add.\n' +
       'All five steps done: tap Finish section close. Home opens and says the section is finished.' };

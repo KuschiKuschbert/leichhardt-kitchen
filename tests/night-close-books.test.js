@@ -76,6 +76,19 @@ async function run() {
     await page.locator('[data-p-form="wadd"]').evaluate(form => form.requestSubmit());
     await L.waitFor(page, () => bookReceipts.some(x => x.book === 'waste' && x.sectionId === 'grill'));
     assert.ok((await snapshot(page, 'waste')).lines.some(x => x.text === 'Odd tomatoes' && x.qty === '1 kg'));
+    // Wastage takes any section too (owner, 8 Dec 2026): the Grill close logs Pans's waste under Pans
+    assert.match(await page.locator('.w-sheet').innerText(), /Night close · \w{3} \d+ \w{3} dinner · any section/);
+    const grillWaste = (await snapshot(page, 'waste')).revision, wasteSaves = await page.evaluate(() => bookReceipts.filter(x => x.book === 'waste').length);
+    await page.locator('#w-sec').fill('Pans');
+    await page.locator('#w-text').fill('Burnt crumb');
+    await page.locator('#w-amt').fill('2');
+    await page.locator('[data-p="wreason"][data-v="excess"]').first().click();
+    await page.locator('[data-p-form="wadd"]').evaluate(form => form.requestSubmit());
+    await L.waitFor(page, n => bookReceipts.filter(x => x.book === 'waste').length > n, wasteSaves);
+    assert.ok(Object.values(await page.evaluate(() => __fake.dump())).some(x => x.text === 'Burnt crumb' && x.station === 'Pans'), 'the waste is Pans\'s');
+    assert.ok((await snapshot(page, 'waste', 'pans')).lines.some(x => x.text === 'Burnt crumb'), 'Pans sees it');
+    assert.equal((await snapshot(page, 'waste')).revision, grillWaste, 'Grill\'s Wastage step is unchanged');
+    assert.equal(await page.locator('.w-sheet #w-text').count(), 1, 'the sheet stays open for the next line');
     await page.evaluate(() => { LK_PREP.nightBooks.leave(); __fake.failReads = /\/waste\/.*\/lines$/; });
     await assert.rejects(snapshot(page, 'waste'));
     await page.evaluate(() => { __fake.failReads = null; });

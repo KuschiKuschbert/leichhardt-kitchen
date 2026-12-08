@@ -3,11 +3,11 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
-## Night close: Prep for any section, line after line, 8 December 2026
+## Night close: Prep and Wastage for any section, line after line, 8 December 2026
 
-The owner: staff could not enter prep for other sections in the close before their pack down was done. The close's Prep visit refused any section but the station's, and each saved line returned to the guide. Now the Prep visit takes any section (an empty box is never guessed), stays open after each line, and Close with nothing typed returns; two idle minutes still return. Wastage unchanged. No rules change. [Night close](night-close.md).
+The owner: staff could not enter prep for other sections in the close before their pack down was done. The close's Prep visit refused any section but the station's, and each saved line returned to the guide. Now the Prep and Wastage visits take any section (an empty box is never guessed), stay open after each line, and Close with nothing typed returns; two idle minutes still return. Wastage was added at the owner's ask the same day. Orders unchanged. No rules change. [Night close](night-close.md).
 
-Files: `js/prep.js` (`nightBookCanSave()` prep, `nightBookLabel()`, `wSheetDone()`, `G_CLOSE` words), `js/night-close.js` (`afterAcceptedSave()`, `armTrip()`, `lk:night-book-done`), `docs/night-close.md`, `docs/head-chef-decisions.md`, `README.md`. Tests: `tests/night-close-books.test.js`, `tests/night-close-prep-start.test.js`.
+Files: `js/prep.js` (`nightBookCanSave()` prep and waste, `nightBookLabel()`, `wSheetDone()`, `addWaste()`, `G_CLOSE` words), `js/night-close.js` (`afterAcceptedSave()`, `armTrip()`, `lk:night-book-done`), `docs/night-close.md`, `docs/head-chef-decisions.md`, `README.md`. Tests: `tests/night-close-books.test.js`, `tests/night-close-prep-start.test.js`.
 
 ## Off today on Today's team, 8 December 2026
 
