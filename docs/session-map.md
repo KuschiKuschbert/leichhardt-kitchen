@@ -9,6 +9,12 @@ The owner asked the service council about taking dinner pictures until Send by a
 
 Files: `docs/kbsnap-council-options/brief.md` and `previews/` (new), `docs/kbsnap.md`, `CLAUDE.md`, `docs/session-map.md`. Tests: none (notes only).
 
+## Night close guide pictures: any section, 8 December 2026
+
+The owner asked for the guide's pictures to match. `docs/guide-sheets/night-close-shots.cjs` now takes Wastage (picture 4) and Prep (picture 6) with the open form, Pass picked, "any section" in its heading, and a seventh picture, the Prep step, for the Finish step (each step shows the picture with its number, the last one after that). Pictures 1, 2, 3 and 5 came out unchanged.
+
+Files: `docs/guide-sheets/night-close-shots.cjs`, `guides/night-close-4.png`, `-6.png`, `-7.png` (new), `js/prep.js` (`G_CLOSE`: 7 pages), `docs/night-close.md`. Tests: `tests/night-close-guide.test.js` (seven pictures).
+
 ## Night close: Prep and Wastage for any section, line after line, 8 December 2026
 
 The owner: staff could not enter prep for other sections in the close before their pack down was done. The close's Prep visit refused any section but the station's, and each saved line returned to the guide. Now the Prep and Wastage visits take any section (an empty box is never guessed), stay open after each line, and Close with nothing typed returns; two idle minutes still return. Wastage was added at the owner's ask the same day. Orders unchanged. No rules change. [Night close](night-close.md).

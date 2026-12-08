@@ -40,7 +40,28 @@ extra[key('cleaningTasks/sc-grill-01')] = task('sc-grill-01', 'grill');
   await p.locator('[data-night-book] .cln-row').first().click(); await L.settle(p, 500);
   await p.evaluate(() => { const r = document.querySelector('[data-night-book] .cln-row'); scrollTo(0, r.getBoundingClientRect().top + scrollY - 140); });
   await shot(2);
-  for (let i = 1; i < 5; i++) { await p.evaluate(() => scrollTo(0, 0)); await p.click('[data-night-step="' + i + '"]'); await shot(i + 2); }
+  // Wastage and Prep show their open form with another section picked (owner, 8 Dec 2026: any section, line after line);
+  // Cleaning and Orders show the step; the last picture is the Prep step, for Finish
+  const form = async (i, sheet, text, fill) => {
+    await p.evaluate(() => scrollTo(0, 0)); await p.click('[data-night-step="' + i + '"]');
+    await L.waitFor(p, () => !!document.querySelector('[data-night-book] [data-night-action="add"]'));
+    await p.click('[data-night-book] [data-night-action="add"]');
+    await L.waitFor(p, s => !!document.querySelector(s + ' .sec-chips'), sheet);
+    await p.click(sheet + ' .sec-chips [data-v="Pass"]');
+    await p.fill(sheet + ' [data-k="' + (sheet === '.w-sheet' ? 'w-text' : 'p-text') + '"]', text);
+    if (fill) await fill();
+    await p.evaluate(() => document.activeElement && document.activeElement.blur());
+    await shot(i + 2);
+    // a line typed and not added: Close keeps it, so back to the close by the visit's own Back to Night close
+    await p.click(sheet + ' .sheet-x');
+    await p.click('[data-night-action="return"]');
+    await L.waitFor(p, () => location.hash === '#/night-close' && !!document.querySelector('#night-guide [data-night-step]'));
+  };
+  await p.evaluate(() => scrollTo(0, 0)); await p.click('[data-night-step="1"]'); await shot(3);
+  await form(2, '.w-sheet', 'Lemon wedges', async () => { await p.fill('#w-amt', '0.5'); await p.locator('.w-sheet [data-p="wreason"][data-v="excess"]').first().click(); });
+  await p.evaluate(() => scrollTo(0, 0)); await p.click('[data-night-step="3"]'); await shot(5);
+  await form(4, '.p-sheet', 'Slice lemons');
+  await p.evaluate(() => scrollTo(0, 0)); await p.click('[data-night-step="4"]'); await shot(7);
   await b.close(); if (server) server.close();
-  console.log('Saved guides/night-close-1.png to -6.png');
+  console.log('Saved guides/night-close-1.png to -7.png');
 })().catch(e => { console.error(e); process.exit(1); });
