@@ -7,9 +7,10 @@
 const L = require('./lib');
 const { R, ok } = L.results(), { txt } = L;
 const key = (...p) => ['kitchens', L.PIN, ...p].join('/');
-// Records lists one month at a time: until the 9th the test's clock is the last day of last month, so its days stay
-// on one page (failed 2 Dec 2026, PR #965)
-const DOM = +L.ymd(new Date(L.NOW)).slice(8), NOW = DOM <= 8 ? L.NOW - DOM * 86400000 : L.NOW;
+// Records lists one month at a time: until the 23rd the test's clock is the last day of last month, so every day it
+// opens (back to day(22), the trimmed day) stays on one page (failed 2 Dec 2026, PR #965; again 9 Dec 2026, when the
+// trimmed day 22 days back fell in last month)
+const DOM = +L.ymd(new Date(L.NOW)).slice(8), NOW = DOM <= 22 ? L.NOW - DOM * 86400000 : L.NOW;
 const DAY = 86400000, day = n => L.ymd(new Date(NOW - n * DAY));
 // "Wed 18 Nov", worded in the page the way the book words it (the tests run on today's date, and the short name of a
 // month is the browser's: June, July and Sept are not three letters in Australian English)
