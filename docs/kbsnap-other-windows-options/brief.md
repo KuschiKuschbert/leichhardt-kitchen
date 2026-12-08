@@ -154,7 +154,7 @@ If the owner prefers the six of seven, it is a named exception for these two box
 
 ## Built (Implemented app, 8 Dec 2026)
 
-KBSnap 2.5, kbsnap pull request #21 (a draft). Measured on the Windows build's demo pictures at 100 %; 150 % is an estimate (inside × 1.5 plus the title bar, against 1920 x 1008).
+KBSnap 2.5, kbsnap pull request #21, merged 9 Dec 2026 and published (it goes live after the 2-hour hold, about 03:27 Queensland time, with 2.4 inside it). Measured on the Windows build's demo pictures at 100 %; 150 % is an estimate (inside × 1.5 plus the title bar, against 1920 x 1008).
 
 | Window | Preview | Implemented app |
 | --- | --- | --- |

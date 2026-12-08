@@ -180,7 +180,7 @@ Left out:
 
 ## Built (Implemented app, 8 Dec 2026)
 
-KBSnap 2.5, kbsnap pull request #21 (a draft). Measured on the Windows build's demo pictures at 100 %, with the demo data. The 150 % figures are estimates: the size inside × 1.5, plus the title bar, against a 1920 x 1008 working area. Windows' real scaling is not run on the build machine.
+KBSnap 2.5, kbsnap pull request #21, merged 9 Dec 2026 and published (it goes live after the 2-hour hold, about 03:27 Queensland time, with 2.4 inside it). Measured on the Windows build's demo pictures at 100 %, with the demo data. The 150 % figures are estimates: the size inside × 1.5, plus the title bar, against a 1920 x 1008 working area. Windows' real scaling is not run on the build machine.
 
 | State | Preview | Implemented app |
 | --- | --- | --- |

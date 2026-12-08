@@ -8,7 +8,7 @@ Settings and More settings by finger on the touch kitchen screens (8 Dec 2026, f
 
 The tray icon and the Today card by finger (8 Dec 2026, for 2.5): [brief](kbsnap-tray-touch-options/brief.md). The owner chose the mix.
 
-The other windows by finger, The last 7 days first (8 Dec 2026, for 2.5): [brief](kbsnap-other-windows-options/brief.md). The owner chose the mix and the recommendations. All three are built as KBSnap 2.5 in kbsnap pull request #21, a draft; the measured sizes are in each brief.
+The other windows by finger, The last 7 days first (8 Dec 2026, for 2.5): [brief](kbsnap-other-windows-options/brief.md). The owner chose the mix and the recommendations. All three are built as KBSnap 2.5 (kbsnap pull request #21), merged and published on 9 Dec 2026 with 2.4 inside it; the measured sizes are in each brief.
 
 ## Home page and privacy policy (6 December 2026)
 
