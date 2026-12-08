@@ -154,7 +154,7 @@ Works: nothing new on the kitchen screen; red only for numbers that could be sav
 
 ## Built (2.6, kbsnap pull request 23, merged 9 Dec 2026)
 
-Built as the mix and merged on the owner's yes; not published to the kitchen PCs yet (Publish update needs its own yes).
+Built as the mix and merged on the owner's yes. Published on the owner's yes after 2.5: published at 05:39 on 9 Dec 2026 (kitchen PCs take it in their next quiet time). Publish update now goes live straight away unless a hold is typed (kbsnap pull request 24, owner 9 Dec 2026).
 
 - Holidays: `Holidays.cs` with the 2026 to 2028 dates pinned as tests; the fold in setup step 7 and More settings; Christmas Eve evening only as its own input (schedule, kitchen-screen note, Today's card, email); Open again today reopens a holiday; "Coming up" two days before.
 - A holiday left Open with no ODM or program window seen all day: a quiet email. Only when setup saved the program; an older setup keeps LUNCH LOST.
