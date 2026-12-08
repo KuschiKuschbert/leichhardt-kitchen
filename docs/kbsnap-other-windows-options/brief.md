@@ -151,3 +151,19 @@ If the owner prefers the six of seven, it is a named exception for these two box
 - The last 7 days: the mix, with tap a picture to see it big, opening at the bottom right by the card.
 - The two risky question boxes: the safe choice stays left and plain with Enter and Esc on it; the orange button names its cost.
 - The small fixes as listed.
+
+## Built (Implemented app, 8 Dec 2026)
+
+KBSnap 2.5, kbsnap pull request #21 (a draft). Measured on the Windows build's demo pictures at 100 %; 150 % is an estimate (inside × 1.5 plus the title bar, against 1920 x 1008).
+
+| Window | Preview | Implemented app |
+| --- | --- | --- |
+| The last 7 days | 1040 x 630 with the title bar | 1044 x 639 (1028 x 600 inside); fits at 150 % |
+| Check everything with its picture | about 1254 x 1088 at 150 % | 900 x 630 inside; 1004 at 150 %, fits |
+| Setup, every step | 640 x 600 | 656 x 665 (640 x 626 inside); 998 at 150 %, fits |
+| Today's card | not measured | 380 x 412 to 464 |
+
+Differences:
+- The pictures in The last 7 days are 500 px, as the mix said, not the Keeper's 540.
+- The rows of the setup's plan are 40 px targets with a Change button, not 44: that page has no more room without dropping the day line.
+- The Windows build now writes each window's size and its 150 % estimate (`screen-settings-size.txt`) and fails on a fault while drawing them.

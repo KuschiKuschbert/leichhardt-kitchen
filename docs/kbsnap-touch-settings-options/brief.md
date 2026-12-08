@@ -177,3 +177,23 @@ Left out:
 - Close and Save in a bar;
 - Sign out in More settings, asking first;
 - Settings closing itself after 10 untouched minutes when nothing is unsaved.
+
+## Built (Implemented app, 8 Dec 2026)
+
+KBSnap 2.5, kbsnap pull request #21 (a draft). Measured on the Windows build's demo pictures at 100 %, with the demo data. The 150 % figures are estimates: the size inside × 1.5, plus the title bar, against a 1920 x 1008 working area. Windows' real scaling is not run on the build machine.
+
+| State | Preview | Implemented app |
+| --- | --- | --- |
+| Two addresses | 600 x 628 inside | 600 x 610; fits at 150 % |
+| A stopped sign-in, two addresses | 600 x 628 (987 at 150 %) | 600 x 632; 1006 at 150 %, fits by 2 px |
+| A stopped sign-in, three addresses and the Undo line | 600 x 730 (1140 at 150 %) | 600 x 684; scrolls at 150 %, Close and Save stay in the bar |
+| More settings | not measured | 600 x 616; fits |
+| The picker | not measured | 352 tall, 528 at 150 %; fits above the bar |
+
+Differences from the mix:
+- Add an address shares the last address's row when 130 px are left, so two addresses usually take one row, not two.
+- Check everything keeps its name. The preview's "Test email to everyone" was not used; its window says who gets the test email before it starts.
+- The status uses a green tick for On track, as drawn.
+- What the 2.4 card said beyond today (a reset seen, a time KBSnap moved) is a line under the times, so it stays where the times are changed.
+
+Not evidenced until it runs on the kitchen screen: the real 125 % and 150 %, a finger scrolling the middle, where the touch keyboard opens, and the picker with a wet finger.
