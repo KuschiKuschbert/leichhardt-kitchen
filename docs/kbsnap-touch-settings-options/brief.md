@@ -185,15 +185,15 @@ KBSnap 2.5, kbsnap pull request #21 (a draft). Measured on the Windows build's d
 | State | Preview | Implemented app |
 | --- | --- | --- |
 | Two addresses | 600 x 628 inside | 600 x 610; fits at 150 % |
-| A stopped sign-in, two addresses | 600 x 628 (987 at 150 %) | 600 x 632; 1006 at 150 %, fits by 2 px |
+| A stopped sign-in, two addresses | 600 x 628 (987 at 150 %) | 600 x 632; about 1006 at 150 %: at the limit |
 | A stopped sign-in, three addresses and the Undo line | 600 x 730 (1140 at 150 %) | 600 x 684; scrolls at 150 %, Close and Save stay in the bar |
 | More settings | not measured | 600 x 616; fits |
 | The picker | not measured | 352 tall, 528 at 150 %; fits above the bar |
 
 Differences from the mix:
 - Add an address shares the last address's row when 130 px are left, so two addresses usually take one row, not two.
-- Check everything keeps its name. The preview's "Test email to everyone" was not used; its window says who gets the test email before it starts.
+- Check everything keeps its name. The preview's "Test email to everyone" was not used; its window says who gets the test email as it starts, and Close before the last step means none goes.
 - The status uses a green tick for On track, as drawn.
 - What the 2.4 card said beyond today (a reset seen, a time KBSnap moved) is a line under the times, so it stays where the times are changed.
 
-Not evidenced until it runs on the kitchen screen: the real 125 % and 150 %, a finger scrolling the middle, where the touch keyboard opens, and the picker with a wet finger.
+Not evidenced until it runs on the kitchen screen: the real 125 % and 150 % (KBSnap is DPI aware; Settings lays itself out again after Windows scales it, but the build machine runs at 100 % only), a finger scrolling the middle, where the touch keyboard opens, and the picker with a wet finger.
