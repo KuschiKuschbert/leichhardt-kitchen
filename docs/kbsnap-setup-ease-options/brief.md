@@ -152,9 +152,9 @@ Works: nothing new on the kitchen screen; red only for numbers that could be sav
 
 "Go with the mix and your recommendations." So: the mix above, Christmas Eve "evening only", and a renamed ODM's numbers taken and marked CHECK until Use this window from now on. Proposal 3: nothing ("they can download it from the page like everyone else. That's easy enough."): no settings file and no "How this screen is set up" summary. To be built as KBSnap 2.6, in small steps.
 
-## Built (2.6, kbsnap pull request 23, draft)
+## Built (2.6, kbsnap pull request 23, merged 9 Dec 2026)
 
-Built as the mix, in nine commits on one draft pull request, not yet merged or published.
+Built as the mix and merged on the owner's yes; not published to the kitchen PCs yet (Publish update needs its own yes).
 
 - Holidays: `Holidays.cs` with the 2026 to 2028 dates pinned as tests; the fold in setup step 7 and More settings; Christmas Eve evening only as its own input (schedule, kitchen-screen note, Today's card, email); Open again today reopens a holiday; "Coming up" two days before.
 - A holiday left Open with no ODM or program window seen all day: a quiet email. Only when setup saved the program; an older setup keeps LUNCH LOST.

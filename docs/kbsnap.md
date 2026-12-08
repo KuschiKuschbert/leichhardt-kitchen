@@ -10,7 +10,7 @@ The tray icon and the Today card by finger (8 Dec 2026, for 2.5): [brief](kbsnap
 
 The other windows by finger, The last 7 days first (8 Dec 2026, for 2.5): [brief](kbsnap-other-windows-options/brief.md). The owner chose the mix and the recommendations. All three are built as KBSnap 2.5 (kbsnap pull request #21), merged and published on 9 Dec 2026 with 2.4 inside it; the measured sizes are in each brief.
 
-Easier setup, Queensland public holidays and a screen off all day (9 Dec 2026, after 2.5): [brief](kbsnap-setup-ease-options/brief.md). The owner chose the mix, built as 2.6 (kbsnap pull request 23, draft); no copying of settings to another PC.
+Easier setup, Queensland public holidays and a screen off all day (9 Dec 2026, after 2.5): [brief](kbsnap-setup-ease-options/brief.md). The owner chose the mix, built as 2.6 (kbsnap pull request 23, merged 9 Dec 2026, not published yet); no copying of settings to another PC.
 
 ## Home page and privacy policy (6 December 2026)
 
