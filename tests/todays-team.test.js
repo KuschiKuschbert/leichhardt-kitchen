@@ -166,11 +166,12 @@ const withoutViewChoice = async p => {
     dishy: [{ sh: 'lunch', sec: 'larder' }, { sh: 'dinner', sec: 'grill' }, { sh: 'lunch', sec: 'pans' }, { sh: 5, sec: 'x' }] };
   p = await L.open(b, '#/team', { who: 'sam', extra: Object.assign(cfg(), { [TEAM]: dy }), wait: 1800 });
   ok((await p.$eval('[data-p="tm-save"]', e => e.disabled)) === true, 'dishy: a saved day with Dishy opens unchanged, Save off');
-  await pick(p, 'tm-sec:bo:lunch', 'pans'); await L.settle(p, 150);
+  // Ann moves, so Larder (Lunch's Dishy) still has Bo: a section left empty is picked again (8 Dec 2026, below)
+  await pick(p, 'tm-sec:ann:lunch', 'pans'); await L.settle(p, 150);
   await tap(p, '[data-p="tm-save"]');
   await L.waitFor(p, k => (window.__fake.dump()[k] || {}).v === 3, TEAM, 8000);
   s = (await store(p))[TEAM];
-  ok(JSON.stringify(s.dishy) === JSON.stringify([{ sh: 'dinner', sec: 'grill' }, { sh: 'lunch', sec: 'larder' }]) && s.on.some(o => o.id === 'bo' && o.sec === 'pans'), 'dishy: a Save of sections keeps the day\'s Dishy, clean and in order (' + JSON.stringify(s.dishy) + ')');
+  ok(JSON.stringify(s.dishy) === JSON.stringify([{ sh: 'dinner', sec: 'grill' }, { sh: 'lunch', sec: 'larder' }]) && s.on.some(o => o.id === 'ann' && o.sec === 'pans'), 'dishy: a Save of sections keeps the day\'s Dishy, clean and in order (' + JSON.stringify(s.dishy) + ')');
   await L.settle(p, 600);
   ok((await p.$eval('[data-p="tm-save"]', e => e.disabled)) === true, 'dishy: after the Save nothing reads as changed');
   ok(p.errors.length === 0, 'dishy: no page errors ' + p.errors.join(' | '));
@@ -194,8 +195,15 @@ const withoutViewChoice = async p => {
   ok(JSON.stringify(s.dishy) === JSON.stringify([{ sh: 'dinner', sec: '' }, { sh: 'lunch', sec: 'larder' }]), 'dishy line: saved with the day, No Dishy kept apart from Not set (' + JSON.stringify(s.dishy) + ')');
   await L.settle(p, 600);
   await takeOff(p, 'bo', 'lunch');
-  ok(/Nobody on Larder at Lunch\. Pick another section or Not set\./.test(await txt(p, '.tm-dishy-warn') || ''), 'dishy line: says so in words when nobody is on its section (' + (await txt(p, '.tm-dishy-warn')) + ')');
-  ok(/Not saved yet\. Nobody is on Larder at Lunch now, and it has Dishy\./.test(await saveWords(p)), 'dishy: the Take off words say its section has nobody on it now (' + await saveWords(p) + ')');
+  ok(/Nobody on Larder at Lunch\. Pick another section, or Save picks again\./.test(await txt(p, '.tm-dishy-warn') || ''), 'dishy line: says so in words when nobody is on its section (' + (await txt(p, '.tm-dishy-warn')) + ')');
+  ok(/Not saved yet\. Nobody is on Larder at Lunch now, and it has Dishy\. Save picks Dishy again\./.test(await saveWords(p)), 'dishy: the Take off words say its section has nobody on it now (' + await saveWords(p) + ')');
+  // Take off then Save (8 Dec 2026): Dishy on a section nobody is on is picked again fairly, never saved with nobody to do
+  // the dishes (before, Lunch stayed Larder and Cleaning gave Larder the close dishes). Dinner's No Dishy is kept.
+  await tap(p, '[data-p="tm-save"]');
+  await L.waitFor(p, k => (window.__fake.dump()[k] || {}).v === 3, TEAM, 8000); await L.settle(p, 400);
+  s = (await store(p))[TEAM];
+  ok(JSON.stringify(s.dishy) === JSON.stringify([{ sh: 'dinner', sec: '' }, { sh: 'lunch', sec: 'grill' }]) && /Lunch Grill \(nobody on Larder now; Ann/.test(await saveWords(p)), 'dishy: Take off then Save picks Lunch again (Grill, Ann), says why, keeps Dinner\'s No Dishy (' + JSON.stringify(s.dishy) + ' ' + await saveWords(p) + ')');
+  ok(!(await p.locator('.tm-dishy-warn').count()), 'dishy: no Nobody on warning once picked again');
   ok(p.errors.length === 0, 'dishy line: no page errors ' + p.errors.join(' | '));
   await p.context().close();
   // Dishy picked fairly (head chef, 6 Dec 2026, docs/dishy-fair-options/brief.md): no button, the Save fills each service
