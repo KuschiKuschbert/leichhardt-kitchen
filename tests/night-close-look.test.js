@@ -48,7 +48,7 @@ async function who(p) {
     const said = await p.evaluate(() => ({
       tabs: [...document.querySelectorAll('[data-night-step] > span')].map(e => e.textContent).join('|'),
       heading: document.querySelector('.nc-step').textContent,
-      floor: /Overhead shelves and frames first\. Floors are last\./.test(document.querySelector('[data-night-book]').innerText),
+      floor: /Food away first, then top to bottom\. Floors are last\./.test(document.querySelector('[data-night-book]').innerText),
       meta: document.querySelector('.cln-row[data-id="pd-grill-04"] .nb-meta')?.textContent || '',
       old: /Step 1 of 5|Recheck|Refresh|Return to pack down/.test(document.querySelector('#night-guide').innerText),
       next: document.querySelector('[data-night-action="next"]').textContent,

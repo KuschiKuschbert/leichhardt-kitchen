@@ -3,6 +3,13 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## Pack down and Cleaning in a chef's order, 8 December 2026
+
+The owner asked for Pack down and the section cleaning jobs in the order a chef cleans down: food first, then top to bottom. He approved the order per section. `closeOrder` and `inCloseOrder()` in `js/cleaning-schedule.js`; `chefOrder()` in `js/cleaning.js` sorts Pack down groups, section groups and the chef's view by it; jobs not in it keep their places. No data changes. [Cleaning](cleaning-schedule.md#the-order-a-chef-cleans-down-in-8-december-2026).
+
+Files: `js/cleaning-schedule.js`, `js/cleaning.js` (`chefOrder()`, `groups()`, `chefGroups()`), `js/app.js` (the two lazy files' versions), `js/prep.js` (`G_CLOSE` Pack down words), `docs/cleaning-schedule.md`, `docs/night-close.md`, `docs/head-chef-decisions.md`. Tests: `tests/cleaning-schedule.test.js`, `tests/cleaning-sections.test.js`, `tests/cleaning-chef-layout.test.js`.
+
+
 ## Night close: Prep and Wastage for any section, line after line, 8 December 2026
 
 The owner: staff could not enter prep for other sections in the close before their pack down was done. The close's Prep visit refused any section but the station's, and each saved line returned to the guide. Now the Prep and Wastage visits take any section (an empty box is never guessed), stay open after each line, and Close with nothing typed returns; two idle minutes still return. Wastage was added at the owner's ask the same day. Orders unchanged. No rules change. [Night close](night-close.md).

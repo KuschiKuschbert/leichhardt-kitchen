@@ -115,10 +115,37 @@
   function drafts() { return JSON.parse(JSON.stringify(templates)); }
   function packDownDrafts() { return JSON.parse(JSON.stringify(packDown)); }
   function sectionDrafts() { return JSON.parse(JSON.stringify(sectionClean)); }
+  /* The order a chef cleans down in (owner, 8 Dec 2026): food away first, then switch off, then top to bottom, floors last.
+     Kept from the method notes: Pans' stove tops come off early so they cool before scrubbing, and its holding shelves are
+     cleaned in the oven before the kick oven goes off. The section's nightly jobs sit among its Pack down steps (Wipe under
+     the meat sticks, the kick oven door). The weekly and monthly section jobs follow the same rule. Pages sort by this, not
+     by the job's number; a job not listed here (one a chef added) keeps its place after these, and floors stay last. */
+  var closeOrder = [
+    'pd-grill-08', 'pd-grill-06', 'pd-grill-09', 'pd-grill-05', 'pd-grill-07', 'pd-grill-01', 'pd-grill-02', 'pd-grill-10',
+    'pd-grill-03', 'sc-grill-03', 'pd-grill-04',
+    'pd-pans-01', 'pd-pans-07', 'pd-pans-02', 'pd-pans-04', 'pd-pans-09', 'pd-pans-03', 'pd-pans-08', 'sc-pans-01',
+    'pd-pans-10', 'pd-pans-05', 'pd-pans-06',
+    'pd-hot-01', 'pd-hot-02', 'pd-hot-03', 'pd-hot-05', 'pd-hot-04',
+    // weekly and monthly: food first, up high, equipment, behind and under, floors
+    'sc-hot-01', 'sc-fry-01', 'sc-fry-03', 'sc-gen-03',
+    'sc-gen-01', 'sc-fry-05', 'sc-hot-03', 'sc-fry-02',
+    'sc-fry-04', 'sc-grill-01', 'sc-pans-02', 'sc-hot-05', 'sc-hot-06', 'sc-hot-07',
+    'sc-grill-02', 'sc-pans-03', 'sc-hot-02', 'sc-gen-02',
+    'sc-hot-04'
+  ];
+  function closeRank(task) { var i = closeOrder.indexOf(task && task.plan && task.plan.template || ''); return i < 0 ? closeOrder.length : i; }
+  // A list in the close's order: the listed jobs swap among the places they hold, by rank; every other job (the general
+  // kitchen list, one a chef added) keeps its place. A new list; the one given is not changed.
+  function inCloseOrder(list) {
+    var ranked = list.filter(function (task) { return closeRank(task) < closeOrder.length; })
+      .sort(function (a, b) { return closeRank(a) - closeRank(b); });
+    return list.map(function (task) { return closeRank(task) < closeOrder.length ? ranked.shift() : task; });
+  }
   // the group a section cleaning draft belongs to ('' for a shared one), from its template id
   function sectionGroupOf(entry) { var m = /^sc-([a-z]+)-/.exec(entry && entry.plan && entry.plan.template || ''); return m && m[1] !== 'gen' ? m[1] : ''; }
   var api = { api: 1, templates: templates, drafts: drafts, packDown: packDown, packDownDrafts: packDownDrafts,
-    sectionClean: sectionClean, sectionDrafts: sectionDrafts, sectionGroups: sectionGroups, sectionGroupOf: sectionGroupOf };
+    sectionClean: sectionClean, sectionDrafts: sectionDrafts, sectionGroups: sectionGroups, sectionGroupOf: sectionGroupOf,
+    closeOrder: closeOrder, closeRank: closeRank, inCloseOrder: inCloseOrder };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.LK_CLEANING_SCHEDULE = api;
 })(typeof window === 'undefined' ? this : window);
