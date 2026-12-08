@@ -16,6 +16,29 @@ The Live click tests after #1059 failed in `tests/cleaning-results.test.js`, on 
 
 Files: `tests/cleaning-results.test.js`. Tests: the same file, which fails on the old window from the 9th to the 22nd of a month.
 
+## KBSnap's other windows by finger, 8 December 2026
+
+The owner asked to look at the other windows a finger can meet, such as The last 7 days. Round 1: Build smaller, 5 of 5: only The last 7 days needs designs; the question boxes, Check everything, setup and the small dialogs take small fixes from 2.5's pieces, with a check that every window fits at 150 %. Round 2: B 7.1, C 6.6, A 5.4. The recommended mix is the week beside the day with a Kitchen column, two-line day names, pictures 500 px wide, a plain reason on a late or not sent day, opening by the card. On two question boxes six of seven wanted the safe choice orange; the recommendation keeps orange for the main action (the 2.4 look) with Enter on the safe choice and the cost named. The owner chose the mix and the recommendations. All three 8 Dec designs are built as KBSnap 2.5 (kbsnap pull request #21, merged and published on 9 Dec 2026 with 2.4 inside it); each brief has a Built section with the measured sizes and the differences from its preview.
+
+Files: `docs/kbsnap-other-windows-options/brief.md` and `previews/` (new), `docs/kbsnap.md`, `docs/head-chef-decisions.md`, `CLAUDE.md`.
+
+## KBSnap tray icon by finger, 8 December 2026
+
+The owner asked whether the tray icon should be made for touch too. Round 1: Build smaller, 5 of 5. Round 2: A and B tied (7.6), C 3.6; the recommended mix is A's finger-size card with a quiet Mark today closed row, B's morning Last night line in the email's own words, and Send today's email now only when late and a tap can help. Two quick taps give the card, never Settings. The owner chose the mix; for KBSnap 2.5.
+
+Files: `docs/kbsnap-tray-touch-options/brief.md` and `previews/` (new), `docs/kbsnap.md`, `CLAUDE.md`.
+
+## KBSnap Settings by finger, 8 December 2026
+
+The owner asked whether KBSnap's Settings and More settings should be made for the touch kitchen screens. The service council said Build smaller (5 of 5), drew three designs, scored them with seven reviewers and recommends a mix: B's flow (status in the header, tap a time to pick it, Close and Save in a bar, Sign out in More settings) with full addresses, a named Undo and a line under each time. The owner chose the mix; to be built as KBSnap 2.5.
+
+Files: `docs/kbsnap-touch-settings-options/brief.md` and `previews/` (new), `docs/kbsnap.md`, `CLAUDE.md`.
+
+## KBSnap council: the dinner window and the whole app, 8 December 2026
+
+The owner asked the service council about taking dinner pictures until Send by and sending the newest, then for a UI and UX review of the whole of KBSnap. Round 1 on the dinner window: Build smaller (keep both times, no early send on an empty pass, the newest picture wins, a fresh picture at shutdown). The whole-app review: 14 findings, the top ones that the tray, Settings and Today's card can show a green tick on a lost lunch or a broken sign-in, and that problem messages give no deadline ([brief](kbsnap-council-options/brief.md)). The owner held KBSnap pull request #20 and asked for the redesign first, with a reminder to log in before lunch: round 2 drew three designs and recommends a mix (previews in the brief's folder).
+
+Files: `docs/kbsnap-council-options/brief.md` and `previews/` (new), `docs/kbsnap.md`, `CLAUDE.md`, `docs/session-map.md`. Tests: none (notes only).
 
 ## Night close moves on by itself, 8 December 2026
 
