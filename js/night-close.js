@@ -43,7 +43,26 @@
      draws its tick, never one that was already Done when the page opened. */
   var drawnStep = -1,
     seenWords = {},
-    doneAt = {};
+    doneAt = {},
+    nextTimer;
+  /* A step finished here moves on by itself (owner, 8 Dec 2026: "as soon as all items are ticked in one tab it moves
+     automatically to the next"): once its tick has drawn, to the next step not done, in order, then any earlier one left
+     open. Only the step the cook is on, only when it turns Done on this screen (never on opening), never mid-entry or on a
+     book visit. All five done: it stays, and Finish is there. */
+  function autoNext(from) {
+    clearTimeout(nextTimer);
+    var epoch = generation;
+    nextTimer = setTimeout(function () {
+      if (!guide() || trip || step !== from || !same(epoch) || busy() || saving || count() === 5) return;
+      var order = [1, 2, 3, 4].map(function (n) { return (from + n) % 5; }),
+        to = order.filter(function (k) { return !done(k); })[0];
+      if (to === undefined) return;
+      step = to;
+      save(scope + '|' + actor + '|stepk', keys[step]);
+      picker = false;
+      repaint();
+    }, 700);
+  }
   function esc(x) {
     return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -503,7 +522,10 @@
       b.classList.toggle('is-done', word === 'Done');
       // a tick drawn beside Done, and drawn in only when this step has just become Done here (the words carry the state)
       // (a redraw within the tick's 0.6 s keeps it drawing: a review draws the page twice as its read lands)
-      if (word === 'Done' && seenWords[seen] !== undefined && seenWords[seen] !== 'Done') doneAt[seen] = performance.now();
+      if (word === 'Done' && seenWords[seen] !== undefined && seenWords[seen] !== 'Done') {
+        doneAt[seen] = performance.now();
+        if (i === step) autoNext(i);
+      }
       if (word !== 'Done') delete doneAt[seen];
       var fresh = doneAt[seen] !== undefined && performance.now() - doneAt[seen] < 600;
       if (small.__word !== word) {

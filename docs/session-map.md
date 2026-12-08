@@ -9,6 +9,12 @@ The owner asked the service council about taking dinner pictures until Send by a
 
 Files: `docs/kbsnap-council-options/brief.md` and `previews/` (new), `docs/kbsnap.md`, `CLAUDE.md`, `docs/session-map.md`. Tests: none (notes only).
 
+## Night close moves on by itself, 8 December 2026
+
+The owner: once every item in a step is ticked, move to the next (Pack down, Cleaning, Wastage, Orders, Prep). When the step the cook is on becomes Done on this screen, `autoNext()` waits for the tick (0.7 s) and opens the next step not done, then any earlier one left open. Not on opening, a book visit, mid-entry or mid-save, or after another tab was tapped; with all five done it stays on the step, with Finish. [Night close](night-close.md).
+
+Files: `js/night-close.js` (`autoNext()`, `paintFacts()`), `js/prep.js` (`G_CLOSE` Cleaning words), `docs/night-close.md`, `docs/head-chef-decisions.md`. Tests: `tests/night-close-finish.test.js` (fails on the old code).
+
 ## Pack down and Cleaning in a chef's order, 8 December 2026
 
 The owner asked for Pack down and the section cleaning jobs in the order a chef cleans down: food first, then top to bottom. He approved the order per section. `closeOrder` and `inCloseOrder()` in `js/cleaning-schedule.js`; `chefOrder()` in `js/cleaning.js` sorts Pack down groups, section groups and the chef's view by it; jobs not in it keep their places. No data changes. [Cleaning](cleaning-schedule.md#the-order-a-chef-cleans-down-in-8-december-2026).
