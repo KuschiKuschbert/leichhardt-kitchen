@@ -145,7 +145,7 @@ Each version is checked with the Windows test build's screenshots before it ship
 ## Chosen (owner, 8 Dec 2026)
 
 1. **The mix.**
-2. **Lunch starts at 11:30** (the owner). The "Before lunch: log in to the ODM" reminder shows from half an hour before (11:00 is the default, asked to confirm; a setting, so a second venue sets its own), whenever the ODM is logged out, and turns red 30 minutes before the lunch picture.
+2. **Lunch starts at 11:30** (the owner). The "Before lunch: log in to the ODM" reminder shows from half an hour before (from 11:00, confirmed by the owner on 9 Dec 2026; a setting, so a second venue sets its own), whenever the ODM is logged out, and turns red 30 minutes before the lunch picture.
 3. **A broken sign-in: one quiet line before 11:00** on the kitchen screen, naming the head chef (as 2.1.1 does today, in the new words). The tray, Today's card and Settings show it all day.
 4. **Yes to the red note over the ODM**, on its real login page only.
 
