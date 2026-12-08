@@ -4,6 +4,14 @@
 
 **Set with the team, no button** (head chef: "we probably won't need a pick fairly button, we can just automate it day by day automatically since we will already know who will be on"). When a chef saves a day, each service left Not set that has someone on a section gets Dishy in that same Save, by the rule below. The roster file's Save the filled days does the same, day by day in date order, each day counting the days before it. The chef changes it with the picker or chooses No Dishy; a chosen Dishy is never replaced. No design round: the head chef chose the shape after round 1. Rejected: a Pick fairly chip (first chosen, then dropped as a tap nobody needs); a server job setting it each morning (a second writer to `team/<day>`, so a chef mid-edit could be told someone else saved).
 
+## A section left empty, 8 December 2026
+
+Found by the service council for [Off today](../sick-day-options/brief.md) (Break-it, round 1): a chef took the only Larder cook off Dinner and saved, and Dinner's Dishy stayed on Larder with nobody on it. The fair fill only picked services Not set, so nobody was set to do the dinner dishes, and Cleaning gave the close dishes to Larder. The owner asked for the fix on its own.
+
+Now a Save also picks Dishy again for a service whose Dishy section nobody is on any more (taken off, moved, or a section taken off in Admin), while someone is on a section there (`tmDishyGone()`, `tmDishyOpen()`). The words say why: "Dishy picked fairly: Lunch Grill (nobody on Larder now; Ann: ...)". No Dishy stays a chef's choice. Until the Save the draft keeps the empty section, so the Dishy line still says "! Nobody on Larder at Lunch. Pick another section, or Save picks again." and Take off says "Save picks Dishy again." A Save that does not go through puts the empty section back in the draft (`tmDishyUndo()`), so the next Save picks again. A failed read of who did dishes saves the team as before and says Dishy is not set. No new read beyond the fair fill's own, no rule change.
+
+Tests: `tests/todays-team.test.js`: Take off then Save picks Lunch again, says why and keeps Dinner's No Dishy (fails on the old code: four checks); the Save of sections that keeps a day's Dishy now moves a cook who leaves Larder still held.
+
 ## Build, 6 December 2026
 
 - **Who did the dishes.** `teamDishy()` in `js/analysis-core.js` (node test in `tests/analysis-core.test.js`): from the 8 weeks of saved plans the nightly job already reads, everyone on a service's Dishy section did them, once per service; `scripts/analysis.mjs` puts it in `teamsum/main` as `dishy: { person: [last day, times] }` (about 1 KB, no new read). `tsClean()` in `js/prep.js` keeps it.

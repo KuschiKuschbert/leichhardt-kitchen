@@ -50,6 +50,10 @@ Files: `scripts/kbsnap-file.mjs` (`KNOWN_BUILDS`: 1.7 only), `docs/kbsnap.md`, `
 
 A shared screen showed Tap your name with one chef on it, and said a sous chef's work was kept and they type their PIN. The sous chef was not on the card, every name refused while the work waited, and Someone else? refused too, so nobody could get in. Now, when work waits for a chef or for someone not on the card with a pass, the lock shows that person's own PIN card instead of the names. Files: `js/prep.js` (`shiftCardOn()`, `shiftCardHTML()`), `tests/shift-pass.test.js` (a sous chef's line held, his name off the card: his PIN card shows and the line saves as him; fails on the old code), `docs/device-sessions.md`.
 
+## Dishy on a section left empty, 8 December 2026
+
+A Save picks Dishy again for a service whose Dishy section has nobody on it any more, and says why. Found by the Off today council. Files: `js/prep.js` (`tmDishyGone()`, `tmDishyOpen()`, `tmDishyFill()`, `tmDishyUndo()`, the Take off and Dishy line words), `tests/todays-team.test.js`, `docs/dishy-fair-options/brief.md` (A section left empty), `README.md`.
+
 ## Dishy picked fairly, by itself, 6 December 2026
 
 The head chef asked for Dishy to be random and fair, not the same person again before everyone else has done dishes. Round 1 of the council: Build (3 of 5), Build smaller (2 of 5). The head chef chose no button: a Save fills each service left Not set with the section whose person has waited longest, from the nightly count plus the saved days after it, and says who and why ([brief](dishy-fair-options/brief.md)).
