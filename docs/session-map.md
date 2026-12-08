@@ -3,6 +3,13 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## Records cleaning test after the 8th, 9 December 2026
+
+The Live click tests after #1059 failed in `tests/cleaning-results.test.js`, on unchanged code too. Records lists one month at a time, and the test only moved its clock back to last month up to the 8th. Since 3 Dec it also opens a trimmed day 22 days back, which on the 9th fell in November and was not on the page. The clock now moves back up to the 22nd, so every day it opens is on one page. The book is unchanged. [Flaky tests](flaky-tests.md).
+
+Files: `tests/cleaning-results.test.js`. Tests: the same file, which fails on the old window from the 9th to the 22nd of a month.
+
+
 ## Night close moves on by itself, 8 December 2026
 
 The owner: once every item in a step is ticked, move to the next (Pack down, Cleaning, Wastage, Orders, Prep). When the step the cook is on becomes Done on this screen, `autoNext()` waits for the tick (0.7 s) and opens the next step not done, then any earlier one left open. Not on opening, a book visit, mid-entry or mid-save, or after another tab was tapped; with all five done it stays on the step, with Finish. [Night close](night-close.md).
