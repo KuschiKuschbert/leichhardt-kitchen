@@ -3,6 +3,12 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## Pack down and Cleaning in a chef's order, 8 December 2026
+
+The owner asked for Pack down and the section cleaning jobs in the order a chef cleans down: food first, then top to bottom. He approved the order per section. `closeOrder` and `inCloseOrder()` in `js/cleaning-schedule.js`; `chefOrder()` in `js/cleaning.js` sorts Pack down groups, section groups and the chef's view by it; jobs not in it keep their places. No data changes. [Cleaning](cleaning-schedule.md#the-order-a-chef-cleans-down-in-8-december-2026).
+
+Files: `js/cleaning-schedule.js`, `js/cleaning.js` (`chefOrder()`, `groups()`, `chefGroups()`, the Pack down reminder), `guides/night-close-1.png` and `-2.png` (taken again for the reminder), `js/app.js` (the two lazy files' versions), `js/prep.js` (`G_CLOSE` Pack down words), `docs/cleaning-schedule.md`, `docs/night-close.md`, `docs/head-chef-decisions.md`. Tests: `tests/cleaning-schedule.test.js`, `tests/cleaning-sections.test.js`, `tests/cleaning-chef-layout.test.js`.
+
 ## Night close guide pictures: any section, 8 December 2026
 
 The owner asked for the guide's pictures to match. `docs/guide-sheets/night-close-shots.cjs` now takes Wastage (picture 4) and Prep (picture 6) with the open form, Pass picked, "any section" in its heading, and a seventh picture, the Prep step, for the Finish step (each step shows the picture with its number, the last one after that). Pictures 1, 2, 3 and 5 came out unchanged.
