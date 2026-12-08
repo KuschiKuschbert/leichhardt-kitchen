@@ -32,17 +32,28 @@ async function run() {
     assert.equal(await openForm(page, 'prep'), '');
     const prepWrites = () => page.evaluate(() => __fake.writes.flat().filter(op => op.path.includes('/items/')).length);
     const beforeRecipe = await prepWrites();
+    // Prep takes any section (head chef, 8 Dec 2026): the Grill close can write tomorrow's line for Pans
+    const grillBefore = (await snapshot(page, 'prep')).revision;
+    assert.match(await page.locator('.p-sheet').innerText(), /Night close · tomorrow, .* · any section/);
     await page.locator('#p-section').fill('Pans');
     await page.locator('[data-p="recipe-toggle"]').click();
     await page.locator('.ux-picker[open] [role="option"]').first().click();
-    await L.waitFor(page, () => document.body.innerText.includes('This entry belongs to Grill'));
-    assert.equal(await prepWrites(), beforeRecipe, 'A Grill trip cannot file a recipe under Pans');
-    assert.equal(await page.evaluate(() => bookReceipts.length), 0);
+    await L.waitFor(page, () => bookReceipts.length === 1);
+    assert.equal(await prepWrites(), beforeRecipe + 1, 'A Grill close files a recipe under Pans');
+    const pansRecipe = Object.values(await page.evaluate(() => __fake.dump())).find(x => x.station === 'Pans' && x.recipe && x.addedById === 'ann');
+    assert.ok(pansRecipe, 'the recipe line is Pans\'s');
+    assert.ok((await snapshot(page, 'prep', 'pans')).lines.some(x => x.text === pansRecipe.text), 'Pans sees its line');
+    assert.equal((await snapshot(page, 'prep')).revision, grillBefore, 'Grill\'s step is unchanged by a Pans line');
+    // an empty section is never guessed in the close
+    await page.locator('#p-section').fill('');
+    await page.locator('#p-text').fill('Nobody\'s line');
+    await page.locator('.p-sheet .nb-addbtn').click();
+    await L.waitFor(page, () => document.body.innerText.includes('Pick the section this line is for.'));
+    assert.equal(await prepWrites(), beforeRecipe + 1, 'no section, no line');
     await page.locator('#p-section').fill('Grill');
     await page.locator('#p-text').fill('Fresh tomato garnish');
-    assert.match(await page.locator('.p-sheet').innerText(), /Night close · Grill/);
     await page.locator('.p-sheet .nb-addbtn').click();
-    await L.waitFor(page, () => bookReceipts.some(x => x.book === 'prep' && x.sectionId === 'grill'));
+    await L.waitFor(page, () => bookReceipts.length === 2);
     assert.ok((await snapshot(page, 'prep')).lines.some(x => x.text === 'Fresh tomato garnish'));
     await page.evaluate(() => LK_PREP.nightBooks.leave());
     const order = await snapshot(page, 'orders');

@@ -3180,6 +3180,13 @@
     var trip = nightFormBinding(book);
     if (!trip) return true;
     var formDay = book === 'prep' ? S.date : book === 'waste' ? S.wDate : S.ordDate;
+    // Prep takes any section (head chef, 8 Dec 2026): a cook closing Grill can write tomorrow's line for Pans too. An
+    // empty section is never guessed in the close: the cook picks one. Wastage stays with the station's section.
+    if (book === 'prep' && nightBookReady(trip) && formDay === trip.date) {
+      if (section === undefined || String(section).trim()) return true;
+      toast('Pick the section this line is for.');
+      return false;
+    }
     if (nightBookReady(trip) && formDay === trip.date && (section === undefined || secNow(section) === trip.name)) return true;
     toast('This entry belongs to ' + trip.name + ' for ' + dayAbbr(trip.day) + ' dinner. ' +
       (nightBookTrip === trip ? 'Go back to Night close to check its date and section.' : 'Clear the item to start a new entry.'));
@@ -3189,6 +3196,8 @@
     var trip = nightFormBinding(book);
     if (!trip) return '';
     var date = book === 'prep' ? shift(trip.day, 1) : trip.date;
+    // Prep names no section here: the section box says where each line goes (8 Dec 2026)
+    if (book === 'prep') return '<p class="pa-for">Night close · tomorrow, ' + esc(dayFull(date)) + ' · any section</p>';
     return '<p class="pa-for">Night close · ' + esc(trip.name) + ' · ' + esc(dayFull(date)) + '</p>';
   }
   function nightBookReturnReady(book) {
@@ -11701,8 +11710,15 @@ if (list.length) sg('oreg', 's');
     S.pLogDay = S.pLog ? S.date : '';   // the day the add sheet writes to (addDayOk())
     if (S.pLog) tmrPlanLoad();   // tonight's list: what is planned for tomorrow, for the double-up check (tmrTwin())
     justOpenAt = Date.now();
-    ovPush('wsheet', function () { wSheetClose(true); });
+    ovPush('wsheet', function () { wSheetDone(true); });
     draw(); focusK(which === 'log' ? 'w-text' : which === 'rv' ? 'w-ra' : which === 'plog' ? 'p-text' : which === 'olog' ? 'o-text' : S.xf.venue ? 'tr-text' : 'tr-venue');
+  }
+  /* The cook closed a sheet (Close, Escape, the phone's back). In the close's Prep visit the sheet stays open line after
+     line (8 Dec 2026), so closing it with nothing typed and nothing waiting is the way back to Night close. */
+  function wSheetDone(noBack) {
+    var closing = S.pLog && S.name === 'prep' && nightBookTrip && nightBookTrip.book === 'prep' && !nightBookDirty('prep') && !sendingNow();
+    wSheetClose(noBack);
+    if (closing) window.dispatchEvent(new CustomEvent('lk:night-book-done', { detail: { book: 'prep' } }));
   }
   function wSheetClose(noBack) {
     if (!S.wLog && !S.wRv && !S.xLog && !S.pLog && !S.oLog) return;
@@ -14464,7 +14480,7 @@ if (list.length) sg('oreg', 's');
       'Cleaning: the section\'s weekly and monthly jobs due tonight. Tick them the same way, then tap Next.\n' +
       'Wastage: tap Log wastage for anything binned tonight. Nothing binned? Tap Checked, nothing to add.\n' +
       'Orders: tap Add order request for what the section needs. It goes on the order list. Nothing needed? Tap Checked, nothing to add.\n' +
-      'Prep: write tomorrow\'s list last. Tap Add tomorrow\'s prep, or Checked, nothing to add.\n' +
+      'Prep: write tomorrow\'s list last. Tap Add tomorrow\'s prep. Pick the section for each line, yours or any other, and add the next. Tap Close when you are done. Nothing to add? Tap Checked, nothing to add.\n' +
       'All five steps done: tap Finish section close. Home opens and says the section is finished.' };
   var G_BUNDLED = [G_FOOD, G_SMOKE, G_VEG, G_MASH, G_CLOSE];
   /* Video tutorials (head chef, 19 Nov 2026; docs/tutorial-videos.md, In the book): one guide per page of the book, made
@@ -18268,7 +18284,7 @@ if (list.length) sg('oreg', 's');
       return;
     }
     if ((S.wLog || S.wRv) && S.name === 'waste' || S.xLog && S.name === 'transfers' || S.pLog && S.name === 'prep' || S.oLog && S.name === 'orders') {
-      if (e.key === 'Escape') { e.preventDefault(); wSheetClose(); return; }
+      if (e.key === 'Escape') { e.preventDefault(); wSheetDone(); return; }
       var ws = S.root.querySelector('.w-sheet, .tr-sheet, .p-sheet, .o-sheet'); if (e.key === 'Tab' && ws) { trapTab(e, ws, 'button:not([disabled]), input, textarea'); return; }
     }
     if (e.key === 'Escape' && S.recipeOpen) { S.recipeOpen = false; S.recipeSearch = ''; S.recipeAll = false; draw(); focusSel('.p-pickbtn'); return; }
@@ -21465,7 +21481,7 @@ if (list.length) sg('oreg', 's');
     if (a === 'a-person-close') { S.pOpen = ''; draw(); return true; }
     if (a === 'g-cancel') { if (gfDirty() && !arm('g-cancel')) return true; S.gf = null; S.gfSnap = ''; draw(); return true; }
     if (a === 'sheet-close') { wasteSheetClose(); return true; }
-    if (a === 'w-log-close' || a === 'w-rv-close' || a === 'tr-log-close' || a === 'p-log-close' || a === 'o-log-close') { wSheetClose(); return true; }
+    if (a === 'w-log-close' || a === 'w-rv-close' || a === 'tr-log-close' || a === 'p-log-close' || a === 'o-log-close') { wSheetDone(); return true; }
     if (a === 'staff-close') { if (draftDirty() && !arm('staff-close')) return true; S.staffOpen = false; S.draft = null; draw(); return true; }
     return false;
   }

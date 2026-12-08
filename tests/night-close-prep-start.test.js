@@ -60,12 +60,41 @@ const openForm = (page, book) => page.evaluate(([b, d]) => LK_PREP.nightBooks.op
     assert.equal(await page.locator('[data-night-book] [data-night-action="review"]').innerText(), 'Checked, nothing to add');
     assert.match(await page.locator('[data-night-book]').innerText(), /Nothing on tomorrow’s list for this section yet\./);
     assert.equal(await page.locator('[data-night-step="4"] small').textContent(), 'Not reviewed');
+    // 4. Any section, line after line (head chef, 8 Dec 2026): Grill's close writes for Pans and Grill in one visit,
+    // the sheet stays open after each line, and Close comes back to the close
+    const writes = () => page.evaluate(() => Object.values(__fake.dump()).filter(x => x.addedById === 'ann' && /^(Pans crumb|Grill garnish)$/.test(x.text)).map(x => x.text + '|' + x.station).sort());
+    await page.locator('[data-night-book] [data-night-action="add"]').click();
+    await L.waitFor(page, () => location.hash === '#/prep' && !!document.querySelector('.p-sheet #p-text'));
+    assert.match(await page.locator('.p-sheet').innerText(), /any section/);
+    await page.locator('#p-section').fill('Pans');
+    await page.locator('#p-text').fill('Pans crumb');
+    await page.locator('.p-sheet .nb-addbtn').click();
+    await L.waitFor(page, () => !LK_PREP.unsent() && Object.values(__fake.dump()).some(x => x.text === 'Pans crumb'));
+    await L.settle(page, 300);
+    assert.equal(await page.evaluate(() => location.hash), '#/prep', 'the visit stays after a line');
+    assert.equal(await page.locator('.p-sheet #p-text').count(), 1, 'the sheet stays open for the next line');
+    await page.locator('#p-section').fill('Grill');
+    await page.locator('#p-text').fill('Grill garnish');
+    await page.locator('.p-sheet .nb-addbtn').click();
+    await L.waitFor(page, () => !LK_PREP.unsent() && Object.values(__fake.dump()).some(x => x.text === 'Grill garnish'));
+    assert.deepEqual(await writes(), ['Grill garnish|Grill', 'Pans crumb|Pans']);
+    await page.locator('.p-sheet [data-p="p-log-close"].sheet-x').click();
+    await L.waitFor(page, () => location.hash === '#/night-close' && !!document.querySelector('[data-night-book] .nc-lines'));
+    const listed = await page.locator('[data-night-book] .nc-lines').innerText();
+    assert.match(listed, /Grill garnish/, 'Grill\'s step lists its own line');
+    assert.doesNotMatch(listed, /Pans crumb/, 'the Pans line is on Pans\'s step, not Grill\'s');
+    // left alone with the sheet open and nothing typed, the visit comes back after two minutes like any other
+    await page.locator('[data-night-book] [data-night-action="add"]').click();
+    await L.waitFor(page, () => location.hash === '#/prep' && !!document.querySelector('.p-sheet #p-text'));
+    await page.clock.runFor(125000);
+    await L.waitFor(page, () => location.hash === '#/night-close');
+    await page.locator('[data-night-step="4"]').click();
     await page.locator('[data-night-step="3"]').click();
     await L.waitFor(page, () => !!document.querySelector('[data-night-book] [data-night-action="add"]'));
     assert.equal(await page.locator('[data-night-book] [data-night-action="add"]').innerText(), 'Add order request', 'Orders keeps its own add button');
     assert.deepEqual(page.errors, []);
     await page.context().close();
-    console.log('PASS Prep is last and starts tomorrow\'s list from the close time; the first station sees its own lines');
+    console.log('PASS Prep is last and starts tomorrow\'s list from the close time; the first station sees its own lines; any section, line after line');
   } finally {
     await browser.close();
   }
