@@ -251,6 +251,14 @@ const withoutViewChoice = async p => {
   ok(s.off === undefined && s.on.some(o => o.id === 'ann' && o.sh === 'dinner' && o.sec === 'grill' && o.from === 960 && JSON.stringify(o.roster) === '[960,1290]') && !s.on.some(o => o.id === 'ann' && o.sh === 'lunch') && JSON.stringify(s.br) === JSON.stringify([{ id: 'ann', sh: 'dinner', at: 1110, len: 30 }]), 'put back: saved on Dinner with her hours and break, not off (' + JSON.stringify(s) + ')');
   await p.context().close();
 
+  // Put back at 22:00: Lunch and Dinner are over, so nothing can come back. The mark stays and says why (before the
+  // review fix it was dropped, and the saved day lost who was off).
+  p = await L.open(b, '#/team', { who: 'sam', extra: Object.assign(cfg(), { [TEAM]: saved }), wait: 1800, clock: L.NOW + 8 * 3600000 });
+  await tap(p, '.tm-offline [data-p="tm-off-back"][data-id="ann"]'); await L.settle(p, 150);
+  ok(/Ann stays off\. Dinner and Lunch are over, so not put back\. Add staff puts them on a later service\./.test(await saveWords(p)) && /Ann/.test(await txt(p, '.tm-offline') || '') && (await p.$eval('[data-p="tm-save"]', e => e.disabled)), 'put back late: Ann stays off, it says why, nothing to save (' + await saveWords(p) + ')');
+  ok(p.errors.length === 0, 'put back late: no page errors ' + p.errors.join(' | '));
+  await p.context().close();
+
   // The old way in: Take off Bo's Lunch (with its Tap again), then "Sick or off: off all day" in the answer marks him off
   // with that service kept, so Put back returns it. Add staff puts Ann back on and says she is no longer off.
   p = await L.open(b, '#/team', { who: 'sam', extra: Object.assign(cfg(), { [TEAM]: saved }), wait: 1800 });
@@ -270,6 +278,11 @@ const withoutViewChoice = async p => {
   p = await L.open(b, '#/', { who: 'ann', extra: Object.assign(cfg(), { [TEAM]: { day: today, on: [{ id: 'ann', sh: 'lunch', sec: 'grill' }], br: [], v: 2, at: 1, upd: 1, by: 'sam', off: [{ id: 'bo', by: 'sam', at: 1, was: [{ sh: 'lunch', sec: 'larder' }], br: [] }] } }), wait: 1800 });
   await L.waitFor(p, () => !!document.querySelector('#hm-team .tm-home-off'), null, 8000).catch(() => {});
   ok((await txt(p, '#hm-team .tm-home-off')) === 'Off today: Bo', 'staff Home: "Off today: Bo" in the full team (' + await txt(p, '#hm-team .tm-home-off') + ')');
+  await p.context().close();
+  // nobody on yet and Bo off: the off line still shows under "not set yet"
+  p = await L.open(b, '#/', { who: 'ann', extra: Object.assign(cfg(), { [TEAM]: { day: today, on: [], br: [], v: 2, at: 1, upd: 1, by: 'sam', off: [{ id: 'bo', by: 'sam', at: 1, was: [{ sh: 'lunch', sec: 'larder' }], br: [] }] } }), wait: 1800 });
+  await L.waitFor(p, () => !!document.querySelector('#hm-team .tm-home-off'), null, 8000).catch(() => {});
+  ok(/not been set yet/.test(await txt(p, '#hm-team') || '') && (await txt(p, '#hm-team .tm-home-off')) === 'Off today: Bo', 'staff Home, nobody on: "Off today: Bo" still shows (' + await txt(p, '#hm-team') + ')');
   await p.context().close();
 
   // Dishy step 2 (5 Dec 2026, the mix M): one plain line above the services line, a picker per service offering the
