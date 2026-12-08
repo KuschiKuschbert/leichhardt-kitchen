@@ -341,7 +341,9 @@
     if (!trip) return;
     tripAt = T.now();
     tripTimer = setTimeout(function () {
-      if (trip && !busy() && T.now() - tripAt >= 120000) returnTrip();
+      // an open Prep or Wastage sheet with nothing typed is not busy: it stays open line after line (8 Dec 2026), so left alone it
+      // comes back like any other visit (returnReady() closes it)
+      if (trip && T.now() - tripAt >= 120000 && (!busy() || ((trip === 'prep' || trip === 'waste') && !P.unsent() && P.nightBooks.returnReady(trip)))) returnTrip();
     }, 120010);
   }
   function openBook(book, add) {
@@ -770,6 +772,12 @@
   });
   function afterAcceptedSave() {
     if (!savedTrip || !same(savedTrip.epoch) || P.unsent()) return;
+    // Prep and Wastage stay open for the next line, any section (owner, 8 Dec 2026): Close, or two idle minutes, comes back
+    if ((savedTrip.book === 'prep' || savedTrip.book === 'waste') && trip === savedTrip.book) {
+      savedTrip = null;
+      armTrip();
+      return;
+    }
     if (!P.nightBooks.returnReady(savedTrip.book)) return;
     if (pending && !trip) {
       savedTrip = null;
@@ -788,6 +796,10 @@
   });
   window.addEventListener('lk-sent', function () {
     if (savedTrip) setTimeout(afterAcceptedSave, 0);
+  });
+  // the Prep or Wastage sheet closed with nothing typed: back to the close (js/prep.js wSheetDone())
+  window.addEventListener('lk:night-book-done', function (e) {
+    if (context && trip && trip === e.detail.book) returnTrip();
   });
   // openBook: a trip to another book from inside a step (Change this job, 2 Dec 2026), with Back to Night close
   window.LK_NIGHT = { guard: guard, menuLabel: menuLabel, restricted: restricted, mount: mount, tripBar: tripBar, changed: changed, openBook: function (book) { openBook(book, false); } };
