@@ -5,9 +5,9 @@ Dated entries come first. At the start of a month, move the month before last in
 
 ## KBSnap council: the dinner window and the whole app, 8 December 2026
 
-The owner asked the service council about taking dinner pictures until Send by and sending the newest, then for a UI and UX review of the whole of KBSnap. Round 1 on the dinner window: Build smaller (keep both times, no early send on an empty pass, the newest picture wins, a fresh picture at shutdown). The whole-app review: 14 findings, the top ones that the tray, Settings and Today's card can show a green tick on a lost lunch or a broken sign-in, and that problem messages give no deadline ([brief](kbsnap-council-options/brief.md)). Advice only: KBSnap is unchanged.
+The owner asked the service council about taking dinner pictures until Send by and sending the newest, then for a UI and UX review of the whole of KBSnap. Round 1 on the dinner window: Build smaller (keep both times, no early send on an empty pass, the newest picture wins, a fresh picture at shutdown). The whole-app review: 14 findings, the top ones that the tray, Settings and Today's card can show a green tick on a lost lunch or a broken sign-in, and that problem messages give no deadline ([brief](kbsnap-council-options/brief.md)). The owner held KBSnap pull request #20 and asked for the redesign first, with a reminder to log in before lunch: round 2 drew three designs and recommends a mix (previews in the brief's folder).
 
-Files: `docs/kbsnap-council-options/brief.md` (new), `docs/kbsnap.md`, `CLAUDE.md`, `docs/session-map.md`. Tests: none (notes only).
+Files: `docs/kbsnap-council-options/brief.md` and `previews/` (new), `docs/kbsnap.md`, `CLAUDE.md`, `docs/session-map.md`. Tests: none (notes only).
 
 ## Night close: Prep and Wastage for any section, line after line, 8 December 2026
 
