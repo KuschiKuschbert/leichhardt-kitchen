@@ -2352,15 +2352,17 @@ service cloud.firestore {
       // must carry the next number after the stored one, so a chef never writes over another chef's newer save unread.
       // Lists: sizes here, each entry on the phones (teamClean in js/prep.js).
       // Optional, sent when not empty: ok, busy times accepted [{ sh, from, to, n, low, by, at }] (16 Nov 2026);
-      // dishy, the Dishy section per service [{ sh, sec }] (5 Dec 2026).
+      // dishy, the Dishy section per service [{ sh, sec }] (5 Dec 2026); off, who is off for the whole day and what was
+      // taken [{ id, by, at, was, br }] (8 Dec 2026, docs/sick-day-options/brief.md).
       function teamBy() { return isAdmin() || (staff() && chefId(nd().by)); }
       function teamOk(day) {
         let d = nd();
-        return d.keys().hasOnly(['day', 'on', 'br', 'ok', 'dishy', 'v', 'at', 'upd', 'by'])
+        return d.keys().hasOnly(['day', 'on', 'br', 'ok', 'dishy', 'off', 'v', 'at', 'upd', 'by'])
           && d.day == day && day.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
           && d.on is list && d.on.size() <= 120 && d.br is list && d.br.size() <= 120
           && (!('ok' in d) || (d.ok is list && d.ok.size() <= 24))
           && (!('dishy' in d) || (d.dishy is list && d.dishy.size() <= 12))
+          && (!('off' in d) || (d.off is list && d.off.size() <= 40))
           && d.v is int && d.v == (resource == null ? 1 : od().v + 1)
           && d.at is number && d.upd is number
           && (resource == null || d.at == od().at);

@@ -1,0 +1,22 @@
+diff --git a/css/app.css b/css/app.css
+index dedad52..377a9c0 100644
+--- a/css/app.css
++++ b/css/app.css
+@@ -7290,3 +7290,17 @@ html:has(.tm-focus-page) {
+ .su-sheet-list small { color: var(--muted, #55585E); }
+ /* Change sections after Prep's section chips (Chef first, 2 Dec 2026): a quiet word link, head chef only */
+ .sec-chips .sec-change { margin-left: .25rem; align-self: center; }
++
++/* PREVIEW (docs/sick-day-options): Off today */
++.tm-focus-page .tm-plan > .tm-offrow { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .6rem; padding: .3rem 0; border-bottom: 1px solid var(--line); color: var(--muted); }
++.tm-offrow .tm-person-name { color: var(--ink); }
++.tm-off-word { font-weight: 700; color: var(--ink); }
++.tm-off-back, .tm-off-day { min-height: 44px; font-weight: 700; }
++.tm-focus-page .tm-plan > .tm-offline { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .9rem; padding: .35rem 0; border-bottom: 1px solid var(--line); font-size: .9375rem; }
++.tm-off-k { font-weight: 700; }
++.tm-off-pick { flex-basis: 100%; width: 100%; margin: .5rem 0; padding: .6rem 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
++.tm-off-pick h3 { margin: 0 0 .25rem; font-size: 1rem; }
++.tm-off-names { display: flex; flex-wrap: wrap; gap: .4rem; margin: .4rem 0; }
++.tm-focus-page .tm-plan > .tm-offfold { padding: .35rem 0; border-bottom: 1px solid var(--line); }
++.tm-offfold summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
++.tm-off-one { margin: 0; }

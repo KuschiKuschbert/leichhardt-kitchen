@@ -177,6 +177,40 @@ const withoutViewChoice = async p => {
   ok(p.errors.length === 0, 'dishy: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 
+  // Off today, step 1 (8 Dec 2026, docs/sick-day-options/brief.md): a day saved with someone off keeps it through a Save
+  // of sections. Stored with a second entry for Cy, Ann off while on Lunch (on wins), a broken entry, a roster time that
+  // does not hold and a third break: the page opens unchanged (Save off) and the Save sends the clean list. Before step 1
+  // this Save dropped it (off undefined).
+  const offCy = { id: 'cy', by: 'sam', at: 5, was: [{ sh: 'dinner', sec: 'larder', from: 1020, to: 1260, roster: [1020, 1290] }, { sh: 'lunch', sec: 'grill', from: 600, to: 900, roster: [700, 800] }, { sh: 'dinner', sec: 'pans' }],
+    br: [{ sh: 'dinner', at: 1110, len: 30 }, { sh: 'lunch', at: 720, len: 30 }, { sh: 'lunch', at: 780, len: 30 }] };
+  const od = { day: today, on: [{ id: 'ann', sh: 'lunch', sec: 'grill' }, { id: 'bo', sh: 'lunch', sec: 'larder' }], br: [], v: 2, at: 1, upd: 1, by: 'sam',
+    off: [offCy, { id: 'cy', by: 'gus', at: 6, was: [], br: [] }, { id: 'ann', by: 'sam', at: 5, was: [], br: [] }, { id: 7, was: [] }] };
+  p = await L.open(b, '#/team', { who: 'sam', extra: Object.assign(cfg(), { [TEAM]: od }), wait: 1800 });
+  ok((await p.$eval('[data-p="tm-save"]', e => e.disabled)) === true, 'off: a saved day with someone off opens unchanged, Save off');
+  await pick(p, 'tm-sec:bo:lunch', 'pans'); await L.settle(p, 150);
+  await tap(p, '[data-p="tm-save"]');
+  await L.waitFor(p, k => (window.__fake.dump()[k] || {}).v === 3, TEAM, 8000);
+  s = (await store(p))[TEAM];
+  const offWant = [{ id: 'cy', by: 'sam', at: 5, was: [{ sh: 'dinner', sec: 'larder', from: 1020, to: 1260, roster: [1020, 1290] }, { sh: 'lunch', sec: 'grill', from: 600, to: 900 }], br: [{ sh: 'dinner', at: 1110, len: 30 }, { sh: 'lunch', at: 720, len: 30 }] }];
+  ok(JSON.stringify(s.off) === JSON.stringify(offWant) && s.on.some(o => o.id === 'bo' && o.sec === 'pans'), 'off: a Save of sections keeps who is off, clean: one entry each, nobody on and off at once (' + JSON.stringify(s.off) + ')');
+  await L.settle(p, 600);
+  ok((await p.$eval('[data-p="tm-save"]', e => e.disabled)) === true, 'off: after the Save nothing reads as changed');
+  ok(p.errors.length === 0, 'off: no page errors ' + p.errors.join(' | '));
+  await p.context().close();
+
+  // Same as last <weekday> on a day where Bo is off: last week's Bo is left out, and the off mark is kept
+  const lw2 = { day: lastWeek, on: [{ id: 'bo', sh: 'dinner', sec: 'pans' }, { id: 'ann', sh: 'lunch', sec: 'grill' }], br: [{ id: 'bo', sh: 'dinner', at: 1140, len: 60 }], v: 3, at: 1, upd: 1, by: 'sam' };
+  const onlyOff = { day: today, on: [], br: [], v: 1, at: 1, upd: 1, by: 'sam', off: [{ id: 'bo', by: 'sam', at: 1, was: [{ sh: 'dinner', sec: 'pans' }], br: [] }] };
+  p = await L.open(b, '#/team', { who: 'sam', extra: Object.assign(cfg(), { [TEAM]: onlyOff, [fsKey(['team', lastWeek])]: lw2 }), wait: 1800 });
+  await tools(p); await tap(p, '[data-p="tm-use"]'); await L.settle(p, 900);
+  ok(/Filled in from last \w+day: 1 person/.test(await txt(p, '.tm-save') || ''), 'off: last week fills in 1 person, not Bo who is off (' + (await txt(p, '.tm-save')) + ')');
+  await tap(p, '[data-p="tm-save"]');
+  await L.waitFor(p, k => (window.__fake.dump()[k] || {}).v === 2, TEAM, 8000);
+  s = (await store(p))[TEAM];
+  ok(JSON.stringify(s.on) === JSON.stringify([{ id: 'ann', sh: 'lunch', sec: 'grill' }]) && JSON.stringify(s.br) === '[]' && JSON.stringify(s.off.map(o => o.id)) === '["bo"]', 'off: saved with Ann on and Bo still off (' + JSON.stringify(s) + ')');
+  ok(p.errors.length === 0, 'off, use it: no page errors ' + p.errors.join(' | '));
+  await p.context().close();
+
   // Dishy step 2 (5 Dec 2026, the mix M): one plain line above the services line, a picker per service offering the
   // sections someone is on for it; set, saved, said when its section empties; the cook's Home says it under Your section
   const dy2 = { day: today, on: [{ id: 'ann', sh: 'lunch', sec: 'grill' }, { id: 'bo', sh: 'lunch', sec: 'larder' }, { id: 'ann', sh: 'dinner', sec: 'grill' }, { id: 'sam', sh: 'lunch', sec: '' }], br: [], v: 1, at: 1, upd: 1, by: 'sam' };

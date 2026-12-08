@@ -356,6 +356,14 @@ await ok(W([['team/2026-11-12', team({ day: '2026-11-12', v: 3, upd: 3 })]], { i
 await ok(W([['team/2026-11-13', team({ day: '2026-11-13', dishy: [{ sh: 'dinner', sec: 'grill' }] })]], { id: 'ann' }), false, 'team: staff cannot set Dishy');
 await ok(W([['team/2026-11-13', team({ day: '2026-11-13', dishy: dsh(13) })]], { id: 'sam' }), false, 'team: at most 12 Dishy entries');
 await ok(W([['team/2026-11-13', team({ day: '2026-11-13', dishy: { dinner: 'grill' } })]], { id: 'sam' }), false, 'team: Dishy is a list');
+// Off today (8 Dec 2026, docs/sick-day-options/brief.md): an optional list, who is off for the whole day and what was taken
+const offd = (n) => Array.from({ length: n }, (_, i) => ({ id: 'p' + i, by: 'sam', at: 1, was: [{ sh: 'dinner', sec: 'grill', from: 1020, to: 1260 }], br: [{ sh: 'dinner', at: 1110, len: 30 }] }));
+await ok(W([['team/2026-11-16', team({ day: '2026-11-16', off: offd(1) })]], { id: 'sam' }), true, 'team: a sous chef saves the plan with someone off today');
+await ok(W([['team/2026-11-16', team({ day: '2026-11-16', v: 2, upd: 2, off: offd(40) })]], { id: 'hd' }), true, 'team: the head chef saves the next version with 40 off');
+await ok(W([['team/2026-11-16', team({ day: '2026-11-16', v: 3, upd: 3 })]], { id: 'sam' }), true, 'team: a save without off still passes (an older copy, or Put back)');
+await ok(W([['team/2026-11-17', team({ day: '2026-11-17', off: offd(1) })]], { id: 'ann' }), false, 'team: staff cannot mark someone off');
+await ok(W([['team/2026-11-17', team({ day: '2026-11-17', off: offd(41) })]], { id: 'sam' }), false, 'team: at most 40 off');
+await ok(W([['team/2026-11-17', team({ day: '2026-11-17', off: { mo: true } })]], { id: 'sam' }), false, 'team: off is a list');
 await ok(getDoc(doc(anon, K + 'team/2026-11-07')), false, 'team: a PIN holder cannot read it while signed out');
 await ok(deleteDoc(doc(anon, K + 'team/2026-11-07')), false, 'team: staff cannot delete one');
 await ok(setDoc(doc(owner, K + 'team/2026-11-09'), team({ day: '2026-11-09', by: '' })), true, 'team: the head chef\'s Google device sets one');

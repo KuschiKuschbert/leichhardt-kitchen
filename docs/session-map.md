@@ -4,6 +4,12 @@ Dated entries come first. At the start of a month, move the month before last in
 
 
 
+## Off today on Today's team, 8 December 2026
+
+The owner asked for a way to mark a person who is sick that day and cannot be rostered, with every dependency handled. Council round 1: Build smaller. The owner chose a neutral "Off today" everywhere (no health word saved) and the Dishy fix in its own pull request (#1053). Round 2: B first for four, A first for three, C last for all seven. The owner chose every recommendation: B's Off today button and off line with A's "off all day" link, no Tap again, the staff line. Step 1 (no screen): every save keeps `off: [{ id, by, at, was, br }]` in `team/<day>`, one record builder for both Saves, the rule allows it ([brief](sick-day-options/brief.md)).
+
+Files: `docs/sick-day-options/proposal.md`, `evidence-packet.md`, `brief.md`, `fixture.cjs`, `baseline-run.cjs`, `preview-run.cjs`, `mix-run.cjs`, `oneline-run.cjs`, `measured-*.txt`, `preview-prep.patch`, `preview-css.patch` (the preview, never merged), the screenshots; `CLAUDE.md` (reading map); step 1: `js/prep.js` (`tmHrsClean()`, `tmOffClean()`, `teamClean()`, `tmFrom()`, `tmOut()`, `tmOffCopy()`, `tmRecord()`, `tmOffStamped()`, `teamSaveNow()`, `tmRsSaveAll()`, `tmRsAdd()`, `tmUseLast()`, `tmAddShift()`, Clear this day), `firestore.rules` (`teamOk()`), `docs/prep-book.md`, `docs/head-chef-decisions.md`. Tests: `tests/todays-team.test.js`, `tests/rules/rules.test.mjs`, `tests/rules/client-shapes.test.mjs`.
+
 ## KBSnap home page and privacy policy, 6 December 2026
 
 KBSnap 1.9 signs in with Google to send its report from the venue's own Gmail. Google publishes an app that asks to send email only with a public home page and privacy policy, or every sign-in expires after 7 days. The owner chose two plain pages on the book's site: `kbsnap/index.html` and `kbsnap/privacy.html`, styled like the book by `kbsnap/kbsnap.css`. They load only the book's fonts and icon, are not in the saved shell, and the book never links to them ([note](kbsnap.md)).
