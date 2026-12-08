@@ -1,0 +1,172 @@
+diff --git a/js/prep.js b/js/prep.js
+index 92ea492..d1d475c 100644
+--- a/js/prep.js
++++ b/js/prep.js
+@@ -16149,7 +16149,8 @@ if (list.length) sg('oreg', 's');
+     var byId = {}; kitShifts().forEach(function (x) { byId[x.id] = x; });
+     var rows = rec.on.filter(function (o) { return byId[o.sh]; });
+     if (!rows.length) return chef ? '' : '<p class="hint" role="status">Could not check today\'s team.</p>';
+-    return homeStartsHTML(rec, rows, T.mins()) + link;
++    var offB = window.__off === 'B' && rec.off && rec.off.length ? '<p class="hint tm-home-off">Off today: ' + esc(tmNames(rec.off.map(function (o) { return mnName(o.id); }))) + '</p>' : '';
++    return homeStartsHTML(rec, rows, T.mins()) + offB + link;
+   }
+   /* Coming up's order cut-offs (8 Nov 2026, the audit of the redesign): each supplier's next cut-off after today, in the
+      next 7 days, for the chefs who get the cut-off bar; from the kitchen's settings already held, no read. Today's are on
+@@ -18970,7 +18971,10 @@ if (list.length) sg('oreg', 's');
+     // the short busy times a chef accepted for the day (16 Nov 2026), checked entry by entry; anything else is left out
+     var ok = (Array.isArray(x.ok) ? x.ok : []).map(tmOkClean).filter(function (o) { return o && o.at; }).slice(0, TM_OK_MAX);
+     var dishy = tmDishyClean(x.dishy);
+-    return { day: day, on: on, br: br, ok: ok, dishy: dishy, uncheckedBr: uncheckedBr, v: typeof x.v === 'number' && x.v >= 1 ? Math.floor(x.v) : 1, at: typeof x.at === 'number' ? x.at : 0, upd: typeof x.upd === 'number' ? x.upd : 0, by: tmStr(x.by, 80) || '' };
++    // PREVIEW (docs/sick-day-options): Off today, [{ id, by, at, was: [{ sh, sec, from?, to?, roster? }], br }]
++    var off = (Array.isArray(x.off) ? x.off : []).filter(function (o) { return o && tmStr(o.id, 80) && Array.isArray(o.was); }).slice(0, 40)
++      .map(function (o) { return { id: o.id, by: tmStr(o.by, 80) || '', at: typeof o.at === 'number' ? o.at : 0, was: o.was.filter(function (w) { return w && tmStr(w.sh, 40); }).map(function (w) { var r = { sh: w.sh, sec: tmStr(w.sec, 40) || '' }; if (tmMin(w.from) !== null && tmMin(w.to) !== null) { r.from = w.from; r.to = w.to; if (Array.isArray(w.roster)) r.roster = w.roster.slice(0, 2); } return r; }), br: (Array.isArray(o.br) ? o.br : []).filter(function (b) { return b && tmStr(b.sh, 40) && tmMin(b.at) !== null && TM_LENS.indexOf(b.len) >= 0; }).map(function (b) { return { id: o.id, sh: b.sh, at: b.at, len: b.len }; }) }; });
++    return { day: day, on: on, br: br, ok: ok, dishy: dishy, off: off, uncheckedBr: uncheckedBr, v: typeof x.v === 'number' && x.v >= 1 ? Math.floor(x.v) : 1, at: typeof x.at === 'number' ? x.at : 0, upd: typeof x.upd === 'number' ? x.upd : 0, by: tmStr(x.by, 80) || '' };
+   }
+   /* Dishy (head chef, 5 Dec 2026, docs/dishy-options/brief.md): the section on each service that also does the dishes,
+      [{ sh, sec }], one per service, sorted by service id so the same plan always reads the same. sec is a section id, or
+@@ -19050,7 +19054,9 @@ if (list.length) sg('oreg', 's');
+     var ok = (rec && rec.ok ? rec.ok : []).map(function (o) { return { sh: o.sh, from: o.from, to: o.to, n: o.n, low: o.low, by: o.by, at: o.at }; });
+     var dishy = Object.create(null);   // Dishy per service (5 Dec 2026): dishy[shift] = section id, '' for No Dishy
+     (rec && rec.dishy ? rec.dishy : []).forEach(function (o) { dishy[o.sh] = o.sec; });
+-    return { day: day, base: rec ? rec.v : 0, at: rec ? rec.at : 0, on: on, br: br, hrs: hrs, ok: ok, dishy: dishy };
++    var off = {};
++    (rec && rec.off ? rec.off : []).forEach(function (o) { off[o.id] = { by: o.by, at: o.at, was: o.was.map(function (w) { return { sh: w.sh, sec: w.sec, hrs: w.from != null ? (w.roster ? [w.from, w.to, w.roster] : [w.from, w.to]) : null }; }), brs: o.br.slice() }; });
++    return { day: day, base: rec ? rec.v : 0, at: rec ? rec.at : 0, on: on, br: br, hrs: hrs, ok: ok, dishy: dishy, off: off };
+   }
+   // the plan as saved: sorted, so the same plan always reads the same; a break of someone not on that shift goes
+   function tmOut(f) {
+@@ -19073,7 +19079,8 @@ if (list.length) sg('oreg', 's');
+     var known = Object.create(null); kitShifts().forEach(function (x) { known[x.id] = 1; });
+     var anyKnown = Object.keys(known).length > 0;
+     var dishy = tmDishyClean(Object.keys(f.dishy || {}).filter(function (sh) { return !anyKnown || known[sh]; }).map(function (sh) { return { sh: sh, sec: f.dishy[sh] }; }));
+-    return { on: on, br: br, ok: ok, dishy: dishy };
++    var off = Object.keys(f.off || {}).sort().map(function (id) { var o = f.off[id]; return { id: id, by: o.by, at: o.at || 0, was: o.was.map(function (w) { var r = { sh: w.sh, sec: w.sec }; if (w.hrs) { r.from = w.hrs[0]; r.to = w.hrs[1]; if (w.hrs[2]) r.roster = w.hrs[2]; } return r; }), br: (o.brs || []).map(function (b) { return { sh: b.sh, at: b.at, len: b.len }; }) }; });
++    return { on: on, br: br, ok: ok, dishy: dishy, off: off };
+   }
+   // the acceptances as a Save sends them: one not shared yet takes the time of this Save
+   function tmOkStamp(list, t) { return (list || []).map(function (o) { return o.at ? o : Object.assign({}, o, { at: t }); }); }
+@@ -19795,7 +19802,7 @@ if (list.length) sg('oreg', 's');
+         (i === shs.length - 1 ? '<div class="tm-tlsvc-more">' + tmAddSvcHTML(p) + '</div>' : '') + '</div>';
+     }).join('');
+     return '<li class="tm-person-row tm-tlrow' + (tmUi.shortGo === p.id ? ' is-short-here' : '') + '" data-id="' + esc(p.id) + '"><div class="tm-grid-who"><span class="tm-person-name">' + esc(p.name) + '</span>' + (chefP(p) ? '<small class="tm-tlrole">' + esc(tmChefRole(p)) + '</small>' : '') + tmRosteredHTML(p.id) +
+-      tmShortMarkHTML(p.id, sv) + (flag ? '<span class="tm-roster-flag">' + esc(flag) + '</span>' : '') + (tmDayBreaks(p.id).length ? '' : '<span class="tm-braddwho">' + tmBrAddHTML(p) + '</span>') + '</div>' +
++      tmShortMarkHTML(p.id, sv) + (flag ? '<span class="tm-roster-flag">' + esc(flag) + '</span>' : '') + (tmDayBreaks(p.id).length ? '' : '<span class="tm-braddwho">' + tmBrAddHTML(p) + '</span>') + (tmOffV() === 'C' && tmFind.trim() ? tmOffDayBtn(p, 'Off ' + tmOffWhen()) : '') + '</div>' +
+       '<div class="tm-tlrow-main"><div class="tm-tlrow-day">' + tmBarHTML(p.id, r) + '<div class="tm-tlday"><p class="tm-learn tm-roster-time">' + esc(tmDayWords(p.id)) + '</p>' + tmBrLineHTML(p) + '</div></div>' + lines + tmOverlapHTML(p.id) + tmUndoHTML(p.id) + '</div></li>';
+   }
+   // the services a person is not on yet, in time order; a hidden one says so in words (it replaced the service chips)
+@@ -19811,7 +19818,8 @@ if (list.length) sg('oreg', 's');
+   // Undo for the last Take off, in place: in the person's row, or where the row was when it was their last service
+   function tmUndoHTML(id) {
+     var u = tmUi.offUndo; if (!u || u.id !== id || u.day !== tmPlanDay()) return '';
+-    return '<p class="tm-tlundo" role="status">' + esc(tmOffWords(id, u.name, u.brs) + ' Not saved yet.') + ' <button type="button" class="p-link" data-p="tm-off-undo" data-id="' + esc(id) + '">Undo</button></p>';
++    var pA = tmOffV() === 'A' ? tmPeople().filter(function (x) { return x.id === id; })[0] : null;
++    return '<p class="tm-tlundo" role="status">' + esc(tmOffWords(id, u.name, u.brs) + ' Not saved yet.') + ' <button type="button" class="p-link" data-p="tm-off-undo" data-id="' + esc(id) + '">Undo</button>' + (pA ? ' · ' + tmOffDayBtn(pA, 'Sick or off: off all day') : '') + '</p>';
+   }
+   function tmChefRole(p) { return chefP(p) ? (p.role === 'head' ? 'Head chef' : 'Sous chef') : ''; }
+   function tmGridCellHTML(p, s, shs) {
+@@ -19976,6 +19984,49 @@ if (list.length) sg('oreg', 's');
+       if (el.classList.contains('is-accepted') !== !!(m && m.grey)) el.classList.toggle('is-accepted', !!(m && m.grey));
+     });
+   }
++  /* ---------- PREVIEW: Off today (docs/sick-day-options). window.__off = 'A', 'B' or 'C' draws a design; unset is
++     today's page. Shared core: one tap takes a person off every service that day with their breaks, keeps what was taken
++     (services, sections, roster hours, breaks) so Put back works after Save, and saves with the day as off[]. ---------- */
++  function tmOffV() { return /^[ABC]$/.test(window.__off || '') ? window.__off : ''; }
++  function tmOffList() { return tmf && tmf.off ? tmPeople().filter(function (p) { return tmf.off[p.id]; }) : []; }
++  function tmOffWhen() { var d = tmPlanDay(); return d === dayNow() ? 'today' : 'on ' + tmWeekday(d); }
++  function tmOffBy(o) { return (o.by ? mnName(o.by) : 'a chef') + (o.at ? ', ' + clock(o.at) : ', not saved yet'); }
++  function tmOffMark(id) {
++    var was = Object.keys(tmf.on[id] || {}).map(function (sh) { var h = tmf.hrs && tmf.hrs[id] && tmf.hrs[id][sh]; return { sh: sh, sec: tmf.on[id][sh] || '', hrs: h ? h.slice() : null }; });
++    var brs = tmf.br.filter(function (b) { return b.id === id; }).map(function (b) { return { id: id, sh: b.sh, at: b.at, len: b.len }; });
++    was.forEach(function (w) { tmRemoveShift(id, w.sh); });
++    tmf.br = tmf.br.filter(function (b) { return b.id !== id; });
++    (tmf.off = tmf.off || {})[id] = { by: tmMe(), at: 0, was: was, brs: brs };
++    var bySec = {}, order = [];   // sections left with nobody, each with its services in time order: "Larder at Lunch, All day and Dinner"
++    tmServiceChoices().forEach(function (sv) { was.forEach(function (w) { if (w.sh !== sv.id || !w.sec || !tmSecName(w.sec) || tmDayPeople().some(function (p) { return tmOnShift(p.id, w.sh) && tmf.on[p.id][w.sh] === w.sec; })) return; if (!bySec[w.sec]) { bySec[w.sec] = []; order.push(w.sec); } bySec[w.sec].push(sv.name); }); });
++    var empty = order.map(function (sec) { return tmSecName(sec) + ' at ' + tmNames(bySec[sec]); });
++    tmClearMsg();
++    tmAssignMsg = mnName(id) + ' is off ' + tmOffWhen() + '. Not saved yet.' + (empty.length ? ' Nobody on ' + empty.join('; ') + ' now.' : '');
++  }
++  function tmOffBack(id) {
++    var o = tmf.off && tmf.off[id]; if (!o) return;
++    var back = [];
++    o.was.forEach(function (w) { var sv = tmShift(w.sh); if (!sv || tmOnShift(id, w.sh)) return; (tmf.on[id] = tmf.on[id] || {})[w.sh] = kitSecs().some(function (x) { return x.id === w.sec; }) ? w.sec : ''; if (w.hrs) ((tmf.hrs = tmf.hrs || {})[id] = tmf.hrs[id] || {})[w.sh] = w.hrs.slice(); back.push(sv.name); });
++    (o.brs || []).forEach(function (b) { if (tmOnShift(id, b.sh) && !tmf.br.some(function (x) { return x.id === id && x.at === b.at; })) tmf.br.push({ id: id, sh: b.sh, at: b.at, len: b.len }); });
++    delete tmf.off[id];
++    tmClearMsg();
++    tmAssignMsg = 'Put back: ' + mnName(id) + (back.length ? ' is on ' + tmNames(back) + ' again, with their sections, hours and breaks.' : ' is no longer off.') + ' Not saved yet.';
++  }
++  function tmOffBackBtn(p) { return '<button type="button" class="p-link tm-off-back" data-p="tm-off-back" data-id="' + esc(p.id) + '" aria-label="' + esc('Put ' + p.name + ' back on') + '">Put back</button>'; }
++  function tmOffDayBtn(p, label) { return '<button type="button" class="p-link tm-off-day" data-p="tm-off-day" data-id="' + esc(p.id) + '" data-day="' + esc(tmPlanDay()) + '" aria-label="' + esc(p.name + ' is off ' + tmOffWhen() + ': take them off every service') + '">' + esc(label) + '</button>'; }
++  // A: the person's row shrinks to one line where it was
++  function tmOffRowHTML(p) { var o = tmf.off[p.id]; return '<li class="tm-person-row tm-offrow" data-id="' + esc(p.id) + '"><span class="tm-person-name">' + esc(p.name) + '</span> <b class="tm-off-word">Off ' + esc(tmOffWhen()) + '</b> <small class="tm-off-by">' + esc(tmOffBy(o)) + '</small> ' + tmOffBackBtn(p) + '</li>'; }
++  // B: one line under the services line
++  function tmOffLineHTML() { var l = tmOffList(); return l.length ? '<li class="tm-offline" role="group" aria-label="Off ' + esc(tmOffWhen()) + '"><span class="tm-off-k">Off ' + esc(tmOffWhen()) + '</span>' + l.map(function (p) { return '<span class="tm-off-one"><b>' + esc(p.name) + '</b> <small>' + esc(tmOffBy(tmf.off[p.id])) + '</small> ' + tmOffBackBtn(p) + '</span>'; }).join('') + '</li>' : ''; }
++  // B: the way in, beside Add staff: an inline list of today's names (no sheet)
++  function tmOffPickHTML() {
++    if (tmOffV() !== 'B' || !tmUi.offPick) return '';
++    var ps = tmDayPeople();
++    return '<section class="tm-off-pick" aria-label="Who is off"><h3>Who is off ' + esc(tmOffWhen()) + '?</h3><p class="hint">Sick or off: tap their name. It takes them off every service ' + esc(tmOffWhen()) + ', with their breaks. Put back undoes it. Nothing is saved until Save.</p><div class="tm-off-names">' +
++      ps.map(function (p) { return '<button type="button" class="chip" data-p="tm-off-day" data-id="' + esc(p.id) + '" data-day="' + esc(tmPlanDay()) + '">' + esc(p.name) + '</button>'; }).join('') + '</div><button type="button" class="p-link" data-p="tm-off-pick">Close</button></section>';
++  }
++  // C: a fold at the foot naming who
++  function tmOffFoldHTML() { var l = tmOffList(); return l.length ? '<li class="tm-offfold"><details' + (tmUi.offFold ? ' open' : '') + '><summary data-p="tm-off-fold">Off ' + esc(tmOffWhen()) + ': ' + esc(tmNames(l.map(function (p) { return p.name; }))) + '</summary>' + l.map(function (p) { return '<p class="tm-off-one"><b>' + esc(p.name) + '</b> <small>' + esc(tmOffBy(tmf.off[p.id])) + '</small> ' + tmOffBackBtn(p) + '</p>'; }).join('') + '</details></li>' : ''; }
+   function tmPersonListHTML() {
+     var q = tmFind.toLowerCase().trim(), learn = tmLearnHints(), r = tmDayRange(), u = tmUi.offUndo, sv = tmShortView(tmShortNow());
+     // Find matches a name or a section on any service the person works
+@@ -19983,7 +20034,10 @@ if (list.length) sg('oreg', 's');
+     // someone just taken off their last service keeps a line where their row was, with Undo
+     var gone = u && u.day === tmPlanDay() && !tmf.on[u.id] ? u.id : '';
+     if (gone) { var keep = {}; list.forEach(function (p) { keep[p.id] = 1; }); list = tmPeople().filter(function (p) { return p.id === gone || keep[p.id]; }); }
+-    return tmDishyHTML() + tmPlanHeadHTML(r) + (list.length ? list.map(function (p) { return p.id === gone ? '<li class="tm-person-row tm-tlgone" data-id="' + esc(p.id) + '">' + tmUndoHTML(p.id) + '</li>' : tmPlanRowHTML(p, r, learn, sv); }).join('') : '<li class="hint">No people match. Change the search.</li>');
++    var ov = tmOffV();
++    if (ov === 'A' && tmOffList().length) { var keepA = {}; list.forEach(function (p) { keepA[p.id] = 1; }); list = tmPeople().filter(function (p) { return keepA[p.id] || (tmf.off && tmf.off[p.id] && (!q || p.name.toLowerCase().indexOf(q) >= 0)); }); }
++    if (ov === 'C' && q) { var keepC = {}; list.forEach(function (p) { keepC[p.id] = 1; }); list = tmPeople().filter(function (p) { return keepC[p.id] || (tmf.off && tmf.off[p.id] && p.name.toLowerCase().indexOf(q) >= 0); }); }
++    return tmDishyHTML() + tmPlanHeadHTML(r) + (ov === 'B' ? tmOffLineHTML() : '') + (list.length ? list.map(function (p) { return (ov === 'A' || ov === 'C') && tmf.off && tmf.off[p.id] ? tmOffRowHTML(p) : p.id === gone ? '<li class="tm-person-row tm-tlgone" data-id="' + esc(p.id) + '">' + tmUndoHTML(p.id) + '</li>' : tmPlanRowHTML(p, r, learn, sv); }).join('') : '<li class="hint">No people match. Change the search.</li>') + (ov === 'C' && !q ? tmOffFoldHTML() : '');
+   }
+   function tmAssignHTML(s) {
+     var undo = tmUi.offUndo && tmUi.offUndo.day === tmPlanDay();
+@@ -20009,7 +20063,7 @@ if (list.length) sg('oreg', 's');
+     var busy = svOf('t') === 'busy';
+     // an empty day: the staff chooser is open already and there is nobody to find (head chef, 27 Nov 2026, step 4)
+     if (!tmDayPeople().length) return '';
+-    return '<div class="tm-focus-toolbar"><button type="button" class="btn" data-p="tm-add-staff" aria-expanded="' + !!tmUi.quickOpen + '"' + (busy ? ' disabled' : '') + '>Add staff</button><label class="visually-hidden" for="tm-find">Find a person</label><input id="tm-find" type="search" class="search tm-find" data-k="tm-q" placeholder="Find a person" value="' + esc(tmFind) + '" autocomplete="off"></div>';
++    return '<div class="tm-focus-toolbar"><button type="button" class="btn" data-p="tm-add-staff" aria-expanded="' + !!tmUi.quickOpen + '"' + (busy ? ' disabled' : '') + '>Add staff</button>' + (tmOffV() === 'B' ? '<button type="button" class="btn tm-off-btn" data-p="tm-off-pick" aria-expanded="' + !!tmUi.offPick + '"' + (busy ? ' disabled' : '') + '>Off today</button>' : '') + '<label class="visually-hidden" for="tm-find">Find a person</label><input id="tm-find" type="search" class="search tm-find" data-k="tm-q" placeholder="' + (tmOffV() === 'C' ? 'Find a person, or mark them off' : 'Find a person') + '" value="' + esc(tmFind) + '" autocomplete="off">' + tmOffPickHTML() + '</div>';
+   }
+   function tmLiveDetailHTML(d) {
+     return tmAwaySource(d) + d.away.map(function (g) { return '<p>' + esc(g.p.name + ': ' + tmAwayRanges(g)) + '</p>'; }).join('');
+@@ -20202,6 +20256,18 @@ if (list.length) sg('oreg', 's');
+       requestAnimationFrame(function () { var b = S.root && S.root.querySelector('[data-p="tm-off-undo"]'); if (b) { b.focus({ preventScroll: true }); tmFocusEnsureVisible(b); } });
+       return;
+     }
++    if (a === 'tm-off-pick') { tmUi.offPick = !tmUi.offPick; draw(); return; }
++    if (a === 'tm-off-fold') { tmUi.offFold = !tmUi.offFold; return; }
++    if (a === 'tm-off-day') {
++      if (el.getAttribute('data-day') !== tmPlanDay() || !tmPeople().some(function (x) { return x.id === id; })) return;
++      var ou0 = tmUi.offUndo;   // A: off all day from a Take off's answer puts that service back first, so Put back has it
++      if (ou0 && ou0.id === id && ou0.day === tmPlanDay() && tmShift(ou0.sh) && !tmOnShift(id, ou0.sh)) { (tmf.on[id] = tmf.on[id] || {})[ou0.sh] = ou0.sec || ''; if (ou0.hrs) ((tmf.hrs = tmf.hrs || {})[id] = tmf.hrs[id] || {})[ou0.sh] = ou0.hrs; tmf.br = tmf.br.concat(ou0.brs); }
++      tmUi.offUndo = null;
++      if (!tmf.on[id]) return;
++      tmOffMark(id); tmUi.offPick = false; tmFind = ''; draw();
++      return;
++    }
++    if (a === 'tm-off-back') { if (!tmf.off || !tmf.off[id]) return; tmOffBack(id); draw(); return; }
+     if (a === 'tm-off-undo') {
+       var ou = tmUi.offUndo;
+       if (!ou || ou.day !== tmPlanDay() || ou.id !== id || !tmShift(ou.sh) || tmOnShift(ou.id, ou.sh) || !tmPeople().some(function (p) { return p.id === ou.id; })) return;
+@@ -20682,6 +20748,7 @@ if (list.length) sg('oreg', 's');
+     if (okOut.length) d.ok = okOut;   // the accepted short times, only when there are some (16 Nov 2026)
+     // Dishy (5 Dec 2026), only when set: every save keeps it, so a Save of sections never drops the day's Dishy
+     if (out.dishy.length) d.dishy = out.dishy;
++    if (out.off.length) d.off = out.off.map(function (o) { return o.at ? o : Object.assign({}, o, { at: t }); });   // PREVIEW
+     var okNew = okOut.filter(function (o) { return o.at === t; }), okGone = okWas.filter(function (o) { return !okOut.some(function (x) { return okKey(x) === okKey(o); }); });
+     // gone because the plan has enough there now (or the time is over), not because a chef tapped Undo
+     var okFixed = okGone.filter(function (o) { return okBefore.some(function (x) { return okKey(x) === okKey(o); }); });
+@@ -20699,6 +20766,7 @@ if (list.length) sg('oreg', 's');
+       var clean = teamClean(Object.assign({ by: tmMe() }, d), d.day);
+       entry.rec = clean; entry.st = 'ok'; entry.checkedAt = Date.now();
+       keep.ok = tmOkStamp(keep.ok, t);
++      Object.keys(keep.off || {}).forEach(function (oid) { if (!keep.off[oid].at) keep.off[oid].at = t; });   // PREVIEW
+       keep.base = v; keep.at = d.at; entry.snap = tmSig(keep);
+       if (tmf === keep) tmSnap = entry.snap;
+       if (d.day === dayNow()) {

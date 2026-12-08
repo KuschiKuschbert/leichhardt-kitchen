@@ -42,4 +42,54 @@ Also to check when built: the Records day view reads `team/<day>` raw (js/prep.j
 
 ## Round 2
 
-To come: the design frame, three designs with previews, scores, a mix of all three and one recommendation.
+### Design frame (UI and UX designer, before anything was drawn)
+
+1. **Must stay visible at 390 px on the busiest day:** the date and Saved state, the Dishy line, the Too few band and Save, and the first row (495 px down today, `baseline-390.png`). Off today adds one line at most above the rows. Its answer in the dock replaces today's four-line Take off sentence and names the empty section once.
+2. **Loudness:** the amber Too few band stays the one loud thing (missing it means a short Dinner). Off today is quiet ink; missing it costs a question at 16:00. Open for the designs: a red Tap again arm (as Take off, so Mo is not marked for Mia) or none, since Put back undoes all. None would be a departure for the head chef to choose.
+3. **Devices:** phone, the way in sits in the top block; tablet, "Sam, 07:40" on one line; section screen, names and sections read once from the bench, and a staff Off line must not break that (Home there Not evidenced); laptop 1280, the same flow.
+4. **Placements:**
+   - Way in: [1] Off today beside Add staff with a name picker (findable, hint "Sick or off", but a new sheet needs the head chef's OK and it is idle most days, the Smoker miss); [2] Find a person's match offers it inline (no new control, harder to find); [3] the first Take off's answer offers Off all day (found only by starting).
+   - Off state: [1] the row shrinks to one line where Mo was (scattered); [2] "Off today: Mo (Sam, 07:40)" under the services line (seen on opening, costs a line); [3] a fold at the foot naming who (quietest, unseen on a phone). Before Save: Not saved yet. A later date: Off Wednesday.
+   - Put back: one tap on the off line; Add staff sends Mo there, no second path.
+   - Staff: nothing, or a quiet "Off today: Mo" under On today (answers "where's Mo?" but names an absent person).
+   - Warnings keep their loudness; after Save Dishy relies on the Dishy fix landing.
+5. **Fiftieth use:** a week off is one mark per day; a way-in button idle most days.
+
+### The three designs
+
+All three share one core, built in the preview (`preview-prep.patch`, `preview-css.patch`, drawn with `window.__off`): the action takes the person off every service that day with their breaks, keeps what it took (services, sections, roster hours, breaks), and saves with the day as `off: [{ id, by, at, was, br }]`. **Put back** restores all of it, even after Save and a reload. The dock answers in one sentence: "Mo is off today. Not saved yet. Nobody on Larder at Lunch, All day and Dinner now." The existing Too few band and Dishy line do the rest. No arm on the off action in any design: Put back undoes it in one tap. (The previews run on `main` without the Dishy fix, #1053, so Dinner's Dishy still shows Larder after Save there.)
+
+**A. From Take off (changes the least).** No new control anywhere. A chef starts as today with Take off on one service; the answer line under it adds "Sick or off: off all day". That takes them off the rest of the day. The person's row then shrinks to one line where it was: "Mo  Off today  Sam, 07:40  Put back". Staff see nothing. Screens: `A-open-390.png`, `A-off-390.png`, `A-off-768.png`, `A-off-1920.png`.
+
+**B. Off today beside Add staff (rethinks the flow).** A second toolbar button, **Off today**, opens an inline list in the page (no sheet): "Who is off today? Sick or off: tap their name." with a name chip for each person on the day. One tap marks them. Every off person is on one line under the services line: "Off today  Mo Sam, 07:40 Put back". Staff see a quiet "Off today: Mo" at the foot of On today, inside View today's full team. Screens: `B-open-390.png`, `B-pick-390.png`, `B-off-390.png`, `B-off-768.png`, `B-off-1920.png`, `B-pick-1920.png`, `B-home-390.png`.
+
+**C. Through Find a person (removes the most).** No new button. The search box says "Find a person, or mark them off". While a search is on, each matching row has "Off today" by the name. Off people fold into one line at the foot of the list, "Off today: Mo", which opens to who marked it and Put back. A search also finds an off person. Staff see nothing. Screens: `C-open-390.png`, `C-off-390.png`, `C-off-768.png`, `C-off-1920.png`.
+
+### Measured (Preview, the implemented app with the preview patch, test stand-in, sous chef Sam on `#/team`, `fixture.cjs`, `measured-preview.txt`)
+
+| | Today | A | B | C |
+| --- | --- | --- | --- | --- |
+| Mark Mo (3 services) off all day, then Save | 7 taps | 4 (Take off, Tap again, off all day, Save) | 3 (Off today, Mo, Save) | 3 taps and 2 letters (the box, "mo", Off today, Save) |
+| A one-service cook | 3 | 3 | 3 | 3 and letters |
+| First row's top at 390 px (opening screen) | 481 px | 481 | 531 (+50: the toolbar takes a second line) | 481 |
+| At 768 / 1920 x 1080 | 484 / 407 | same | same | same |
+| After Save: where it says Mo is off | nowhere | Mo's own row, one line, in name order | one line under the services line, near the top | a closed fold at the foot of the list |
+| Put back after Save and a reload | not possible | 1 tap | 1 tap | 2 (open the fold, Put back) |
+| Put back restores services, sections, roster hours, break | no | yes | yes | yes |
+| Staff see | nothing | nothing | "Off today: Mo" in View today's full team | nothing |
+| Sideways scroll, page errors (390, 768, 1920) | none | none | none | none |
+| New controls on the everyday screen | | none (one link inside an answer) | one button | none (placeholder words) |
+| Build | | smallest | middle | small |
+
+### How they differ
+
+| | A | B | C |
+| --- | --- | --- | --- |
+| Way in | inside a Take off's answer | its own button and an inline name list | the search box |
+| Off state | the row, in place | one line at the top of the list | a fold at the foot |
+| Staff | nothing | one quiet line | nothing |
+| Found by | someone already taking them off | anyone looking at the toolbar | someone who searches or reads the placeholder |
+
+## Round 2: scores
+
+To come.
