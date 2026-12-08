@@ -8,7 +8,7 @@ Dated entries come first. At the start of a month, move the month before last in
 
 The owner asked for a way to mark a person who is sick that day and cannot be rostered, with every dependency handled. Council round 1: Build smaller. The owner chose a neutral "Off today" everywhere (no health word saved) and the Dishy fix in its own pull request (#1053). Round 2: B first for four, A first for three, C last for all seven. Recommended: B's Off today button and off line with A's "off all day" link, on a shared core that keeps what it took for Put back. Waiting on the head chef's choice; no app change yet ([brief](sick-day-options/brief.md)).
 
-Files: `docs/sick-day-options/proposal.md`, `evidence-packet.md`, `brief.md`, `fixture.cjs`, `baseline-run.cjs`, `preview-run.cjs`, `mix-run.cjs`, `measured-*.txt`, `preview-prep.patch`, `preview-css.patch` (the preview, never merged), the screenshots. Tests: none yet.
+Files: `docs/sick-day-options/proposal.md`, `evidence-packet.md`, `brief.md`, `fixture.cjs`, `baseline-run.cjs`, `preview-run.cjs`, `mix-run.cjs`, `oneline-run.cjs`, `measured-*.txt`, `preview-prep.patch`, `preview-css.patch` (the preview, never merged), the screenshots; `CLAUDE.md` (reading map). Tests: none yet.
 
 ## KBSnap home page and privacy policy, 6 December 2026
 

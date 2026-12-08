@@ -81,6 +81,8 @@ All three share one core, built in the preview (`preview-prep.patch`, `preview-c
 | New controls on the everyday screen | | none (one link inside an answer) | one button | none (placeholder words) |
 | Build | | smallest | middle | small |
 
+C's Put back reads 1 tap in `measured-preview.txt` because the script opened the fold before it reset its count; it is 2.
+
 ### How they differ
 
 | | A | B | C |
@@ -106,7 +108,7 @@ Seven reviewers read the designs, the screenshots and `measured-preview.txt`. Al
 
 **Tally:** B first for four (cook, new starter, head chef, keeper), A first for three (screen designer, UX, skeptic), C last for all seven. Every reviewer keeps an off line that is seen on opening; six of seven put it at the top (B's line). Five take A's "off all day" link. Nobody keeps C's fold.
 
-**Where they disagree:** whether a button that sits idle most days earns its 50 px at 390 (the Smoker miss). The cook, the new starter and the head chef say a chef looking for "sick" must find it without starting a Take off. The screen designer, UX and the skeptic say the everyday screen should not pay for it. Nobody could get all three toolbar controls on one line at 390 in the preview.
+**Where they disagree:** whether a button that sits idle most days earns its 50 px at 390 (the Smoker miss). The cook, the new starter and the head chef say a chef looking for "sick" must find it without starting a Take off. The screen designer, UX and the skeptic say the everyday screen should not pay for it. Tried after the scores (`oneline-run.cjs`, `M-oneline-390.png`): all three toolbar controls do fit on one line at 390, keeping the first row at 481 px, but Find a person shrinks to 88 px and its words cut to "Finc". So the 50 px is the price of a readable search box.
 
 ### All three blended
 
@@ -151,7 +153,7 @@ Screens: `M-open-390.png`, `M-pick-390.png`, `M-pick-1920.png`, `M-off-390.png`,
 
 **Build the mix: B's Off today button and its one off line, with A's "Sick or off: off all day" in a Take off's answer, on the shared core.** A chef who looks for it finds it in the toolbar (3 taps, against 7 today); a chef who starts the old way is offered it at the first Take off. After Save the 16:00 sous chef sees who is off, who marked it and when, near the top, with Put back one tap away. Put back skips services already over, and Add staff clears the mark, so nobody is off and on at once.
 
-**Main downside:** the Off today button sits idle most days and pushes the first row 50 px down on a 390 phone (481 to 531 px). Wider screens do not change.
+**Main downside:** the Off today button sits idle most days and pushes the first row 50 px down on a 390 phone (481 to 531 px). Wider screens do not change. While someone is off, the off line adds one more line above the rows, so the mix goes past the design frame's "one line at most" on a 390 phone.
 
 **The head chef's choices:**
 1. **The button.** Keep it (findable, +50 px at 390 every day), or A's link alone (no change to the everyday screen, found only by starting a Take off, 4 taps).

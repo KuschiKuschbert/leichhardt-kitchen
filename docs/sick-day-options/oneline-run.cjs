@@ -1,0 +1,13 @@
+const path=require('path');const R=path.join(__dirname,'../../');
+const L=require(R+'tests/lib');const F=require(R+'docs/sick-day-options/fixture.cjs');
+(async()=>{const srv=require(R+'tests/serve');await new Promise(r=>srv.listen(8777,'127.0.0.1',r));const b=await L.start();
+const p=await L.open(b,'#/team',{who:'sam',extra:F.fixture(),wait:1800,width:390,height:844,init:'window.__off="M"'});
+await L.waitFor(p,()=>document.querySelectorAll('.tm-person-row').length>=7,null,9000);
+const info=await p.evaluate(()=>{const s=document.querySelector('input[type=search], .tm-find input, input[placeholder^="Find"]');const tb=s.parentElement.parentElement;
+ const kids=[...tb.children].map(e=>e.tagName+'.'+e.className+' w='+Math.round(e.getBoundingClientRect().width));return {tb:tb.className,tbw:Math.round(tb.getBoundingClientRect().width),kids,css:getComputedStyle(tb).display+' '+getComputedStyle(tb).flexWrap}});
+console.log(JSON.stringify(info));
+await p.addStyleTag({content:'.ux-search{flex:1 1 0 !important;min-width:0 !important;width:auto !important;flex-basis:0 !important} .ux-search input{min-width:0 !important}'});
+await L.settle(p,300);
+const r=await p.evaluate(()=>{const s=document.querySelector('input[placeholder^="Find"]');return {top:Math.round(document.querySelector('.tm-tlrow').getBoundingClientRect().top+scrollY),sw:Math.round(s.getBoundingClientRect().width),over:document.documentElement.scrollWidth>innerWidth}});
+console.log(JSON.stringify(r));await p.screenshot({path:__dirname+'/M-oneline-390.png',clip:{x:0,y:150,width:390,height:250}});
+await b.close();srv.close();process.exit(0)})();
