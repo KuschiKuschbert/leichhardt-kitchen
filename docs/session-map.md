@@ -3,6 +3,12 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## KBSnap council: the dinner window and the whole app, 8 December 2026
+
+The owner asked the service council about taking dinner pictures until Send by and sending the newest, then for a UI and UX review of the whole of KBSnap. Round 1 on the dinner window: Build smaller (keep both times, no early send on an empty pass, the newest picture wins, a fresh picture at shutdown). The whole-app review: 14 findings, the top ones that the tray, Settings and Today's card can show a green tick on a lost lunch or a broken sign-in, and that problem messages give no deadline ([brief](kbsnap-council-options/brief.md)). Advice only: KBSnap is unchanged.
+
+Files: `docs/kbsnap-council-options/brief.md` (new), `docs/kbsnap.md`, `CLAUDE.md`, `docs/session-map.md`. Tests: none (notes only).
+
 ## Night close: Prep and Wastage for any section, line after line, 8 December 2026
 
 The owner: staff could not enter prep for other sections in the close before their pack down was done. The close's Prep visit refused any section but the station's, and each saved line returned to the guide. Now the Prep and Wastage visits take any section (an empty box is never guessed), stay open after each line, and Close with nothing typed returns; two idle minutes still return. Wastage was added at the owner's ask the same day. Orders unchanged. No rules change. [Night close](night-close.md).
