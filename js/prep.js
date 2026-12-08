@@ -19940,7 +19940,8 @@ if (list.length) sg('oreg', 's');
   function tmOffPickHTML() {
     if (tmUi.offPick !== tmPlanDay() || !tmPlanEditable()) return '';   // open for the date it was opened on only
     var ps = tmDayPeople(), w = tmOffWhen(), dis = svOf('t') === 'busy' ? ' disabled' : '';
-    return '<li class="tm-off-pickli"><section class="tm-off-pick" aria-label="Who is off"><h3>Who is off ' + esc(w) + '?</h3><p class="hint">Sick or off: tap their name. It takes them off every service ' + esc(w) + ', with their breaks. Put back undoes it. Nothing is saved until Save.</p><div class="tm-off-names">' +
+    return '<li class="tm-off-pickli"><section class="tm-off-pick" aria-label="Who is off"><h3>Who is off ' + esc(w) + '?</h3><p class="hint">Sick or off: tap each name. It takes them off every service ' + esc(w) + ', with their breaks. Put back undoes it. Nothing is saved until Save.</p>' +
+      (ps.length ? '' : '<p class="hint tm-off-none">Nobody else is on ' + esc(w) + '.</p>') + '<div class="tm-off-names">' +
       ps.map(function (p) { return '<button type="button" class="chip" data-p="tm-off-day" data-id="' + esc(p.id) + '" data-day="' + esc(tmPlanDay()) + '"' + dis + '>' + esc(p.name) + '</button>'; }).join('') + '</div><button type="button" class="p-link" data-p="tm-off-pick">Close</button></section></li>';
   }
   function tmChefRole(p) { return chefP(p) ? (p.role === 'head' ? 'Head chef' : 'Sous chef') : ''; }
@@ -20348,8 +20349,15 @@ if (list.length) sg('oreg', 's');
       }
       if (!tmf.on[id] || !Object.keys(tmf.on[id]).length) { tmClearMsg(); tmAssignMsg = mnName(id) + ' is on no service ' + tmOffWhen() + ', so there is nothing to mark off.'; draw(); return; }
       tmUi.offUndo = null;
-      tmOffMark(id); tmUi.offPick = ''; tmFind = ''; draw();
-      requestAnimationFrame(function () { var b = S.root && S.root.querySelector('[data-p="tm-off-back"][data-id="' + id + '"]'); if (b) { b.focus({ preventScroll: true }); tmFocusEnsureVisible(b); } });
+      // from the list (head chef, 8 Dec 2026): it stays open so the next name is one more tap; focus moves to the
+      // next name, or Close when nobody is left. From a Take off's link: focus goes to Put back on the off line.
+      var inList = !!el.closest('.tm-off-pick'), nextId = '';
+      if (inList) { var chips = [].slice.call(el.parentNode.querySelectorAll('[data-p="tm-off-day"]')), at = chips.indexOf(el), nx = chips[at + 1] || chips[at - 1]; nextId = nx ? nx.getAttribute('data-id') : ''; }
+      tmOffMark(id); if (!inList) tmUi.offPick = ''; tmFind = ''; draw();
+      requestAnimationFrame(function () {
+        var b = S.root && (inList ? S.root.querySelector(nextId ? '.tm-off-names [data-id="' + nextId + '"]' : '.tm-off-pick [data-p="tm-off-pick"]') : S.root.querySelector('[data-p="tm-off-back"][data-id="' + id + '"]'));
+        if (b) { b.focus({ preventScroll: true }); tmFocusEnsureVisible(b); }
+      });
       return;
     }
     if (a === 'tm-off-back') { if (!tmPlanEditable() || svOf('t') === 'busy' || !tmf.off || !tmf.off[id]) return; tmOffBack(id); draw(); return; }
@@ -20864,7 +20872,7 @@ if (list.length) sg('oreg', 's');
           (okNew.length ? ' Accepted for the chefs: ' + okNew.map(function (o) { return o.low + ' on, ' + o.n + ' needed, ' + tmHHMM(o.from) + ' to ' + tmHHMM(o.to); }).join('; ') + '.' : '') +
           (okGone.length ? ' Acceptance undone: ' + okGone.map(function (o) { return tmHHMM(o.from) + ' to ' + tmHHMM(o.to); }).join(', ') + '.' : '') +
           (okFixed.length ? ' No longer too few at ' + okFixed.map(function (o) { return tmHHMM(o.from) + ' to ' + tmHHMM(o.to); }).join(', ') + ', so its acceptance is cleared.' : '') + dishySaid + (noticeFailed ? ' Other screens may need to reopen the book to see it.' : '') + tmRsLeft();
-        if (tmf === keep) { tmMsg = entry.msg; tmUi.offUndo = null; }
+        if (tmf === keep) { tmMsg = entry.msg; tmUi.offUndo = null; tmUi.offPick = ''; }   // Save ends the Off today list
         svDone('t', tmf === keep, function () {}); draw(); tmPaint();
       };
       if (!current && d.day === dayNow()) {
