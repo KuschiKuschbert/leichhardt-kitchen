@@ -188,6 +188,18 @@ async function check(b, hash, o, name, see, then) {
   await check(b, '#/', { who: 'ann', extra: tx3 }, 'Home Dishy words', 'Dishy at Late', async p => {
     await L.waitFor(p, () => !!document.querySelector('#hm-day .hm-dishy'), null, 8000).catch(() => {});
   });
+  // Off today (8 Dec 2026): a person named with markup, marked off, on the chef's off line and on staff Home
+  const offCfg = tx[fsKey(['config', 'main'])], offTeam = tx[fsKey(['team', today])];
+  const tx4 = Object.assign({}, tx, { [fsKey(['config', 'main'])]: Object.assign({}, offCfg, { people: offCfg.people.map(x => x.id === 'bo' ? Object.assign({}, x, { name: 'Bo ' + P }) : x) }),
+    [fsKey(['team', today])]: Object.assign({}, offTeam, { on: offTeam.on.filter(o => o.id !== 'bo'), br: offTeam.br.filter(x => x.id !== 'bo'), off: [{ id: 'bo', by: 'sam', at: L.NOW - 3600000, was: [{ sh: 'lunch', sec: 'grill' }], br: [] }] }) });
+  await check(b, '#/team', { who: 'sam', extra: tx4 }, 'chef\'s off line', 'Bo', async p => {
+    await L.settle(p, 600);
+    ok(/Bo Zz<i id="pwn">/.test(await p.textContent('.tm-offline') || ''), 'off line: the name shows as typed');
+  });
+  await check(b, '#/', { who: 'ann', extra: tx4 }, 'Home off line', 'Off today: Bo', async p => {
+    await L.waitFor(p, () => !!document.querySelector('#hm-full-team'), null, 8000).catch(() => {});
+    await p.evaluate(() => { const d = document.querySelector('#hm-full-team'); if (d) { d.hidden = false; d.open = true; } }); await L.settle(p, 300);
+  });
   // Accept for today (16 Nov 2026): the accepting chef's name in the band's quiet line ("By Ann ... at 13:00"), at 12:30
   // while Lunch's busy time is short and accepted (2 on, 3 needed; 1 with Bo's break)
   const okCfg = tx[fsKey(['config', 'main'])], okTeam = tx[fsKey(['team', today])];

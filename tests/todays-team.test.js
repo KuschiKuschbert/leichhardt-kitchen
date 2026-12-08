@@ -211,6 +211,67 @@ const withoutViewChoice = async p => {
   ok(p.errors.length === 0, 'off, use it: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 
+  // Off today, step 2 (head chef, 8 Dec 2026, the mix): Off today beside Add staff opens the day's names as the first line
+  // of the plan; one tap marks Ann off every service with her break, no Tap again; the dock names the sections left with
+  // nobody; one off line under the services line with who marked it and Put back; Save keeps what was taken.
+  const offDay = { day: today, on: [{ id: 'ann', sh: 'dinner', sec: 'grill', from: 960, to: 1290, roster: [960, 1290] }, { id: 'ann', sh: 'lunch', sec: 'grill' }, { id: 'bo', sh: 'lunch', sec: 'larder' }], br: [{ id: 'ann', sh: 'dinner', at: 1110, len: 30 }], v: 1, at: 1, upd: 1, by: 'sam' };
+  p = await L.open(b, '#/team', { who: 'sam', extra: Object.assign(cfg(), { [TEAM]: offDay }), wait: 1800 });
+  const dateTop = () => p.evaluate(() => Math.round(document.querySelector('.tm-focus-toolbar').getBoundingClientRect().top));
+  const top0 = await dateTop();
+  await tap(p, '.tm-focus-toolbar [data-p="tm-off-pick"]'); await L.settle(p, 150);
+  const pickList = await p.evaluate(() => { const s = document.querySelector('.tm-plan > .tm-off-pickli .tm-off-pick'); return s ? { first: s.closest('li') === document.querySelector('.tm-plan').firstElementChild, names: [...s.querySelectorAll('.tm-off-names button')].map(x => x.textContent) } : null; });
+  ok(pickList && pickList.first && JSON.stringify(pickList.names) === '["Ann","Bo"]', 'off today: the button opens the day\'s names as the first line of the plan (' + JSON.stringify(pickList) + ')');
+  ok(await dateTop() === top0, 'off today: opening the list moves nothing above it');
+  await tap(p, '.tm-off-names [data-p="tm-off-day"][data-id="ann"]'); await L.settle(p, 150);
+  ok(/Ann is off today\. Not saved yet\. Nobody on Grill at Lunch and Dinner now\./.test(await saveWords(p)), 'off today: one tap, the dock says who and which sections are empty (' + await saveWords(p) + ')');
+  ok(!(await p.$('.tm-tlrow[data-id="ann"]')) && !(await p.$('.tm-off-pick')), 'off today: Ann\'s row and the list go');
+  ok(/Off today\s*Ann\s*Sam, not saved yet\s*Put back/.test(await txt(p, '.tm-plan > .tm-offline') || ''), 'off today: one line names her, who marked it and Put back (' + await txt(p, '.tm-plan > .tm-offline') + ')');
+  ok(await p.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-p') === 'tm-off-back'), 'off today: Put back takes the focus');
+  await tap(p, '[data-p="tm-save"]');
+  await L.waitFor(p, k => (window.__fake.dump()[k] || {}).v === 2, TEAM, 8000);
+  s = (await store(p))[TEAM];
+  ok(JSON.stringify(s.on) === JSON.stringify([{ id: 'bo', sh: 'lunch', sec: 'larder' }]) && JSON.stringify(s.br) === '[]' && s.off.length === 1 && s.off[0].id === 'ann' && s.off[0].by === 'sam' && s.off[0].at > 0 &&
+    JSON.stringify(s.off[0].was) === JSON.stringify([{ sh: 'dinner', sec: 'grill', from: 960, to: 1290, roster: [960, 1290] }, { sh: 'lunch', sec: 'grill' }]) && JSON.stringify(s.off[0].br) === JSON.stringify([{ sh: 'dinner', at: 1110, len: 30 }]),
+    'off today: saved off every service, with what was taken (' + JSON.stringify(s) + ')');
+  await L.settle(p, 600);
+  ok(/Off today\s*Ann\s*Sam, 14:00/.test(await txt(p, '.tm-plan > .tm-offline') || '') && (await p.$eval('[data-p="tm-save"]', e => e.disabled)), 'off today: after Save the line has the time, nothing to save');
+  ok(!(await L.overflow(p)), 'off today: no sideways scroll at 390');
+  ok(p.errors.length === 0, 'off today: no page errors ' + p.errors.join(' | '));
+  const saved = s;
+  await p.context().close();
+
+  // Put back at 16:00: Lunch is over, so only Dinner comes back, with its section, roster hours and break
+  p = await L.open(b, '#/team', { who: 'sam', extra: Object.assign(cfg(), { [TEAM]: saved }), wait: 1800, clock: L.NOW + 2 * 3600000 });
+  await tap(p, '.tm-offline [data-p="tm-off-back"][data-id="ann"]'); await L.settle(p, 150);
+  ok(/Put back: Ann is on Dinner again, with their sections, hours and breaks\. Lunch is over, so not put back\. Not saved yet\./.test(await saveWords(p)), 'put back: says what came back and what did not (' + await saveWords(p) + ')');
+  ok(!(await p.$('.tm-offline')) && !!(await p.$('.tm-tlrow[data-id="ann"]')), 'put back: the off line goes, Ann\'s row is back');
+  await tap(p, '[data-p="tm-save"]');
+  await L.waitFor(p, k => (window.__fake.dump()[k] || {}).v === 3, TEAM, 8000);
+  s = (await store(p))[TEAM];
+  ok(s.off === undefined && s.on.some(o => o.id === 'ann' && o.sh === 'dinner' && o.sec === 'grill' && o.from === 960 && JSON.stringify(o.roster) === '[960,1290]') && !s.on.some(o => o.id === 'ann' && o.sh === 'lunch') && JSON.stringify(s.br) === JSON.stringify([{ id: 'ann', sh: 'dinner', at: 1110, len: 30 }]), 'put back: saved on Dinner with her hours and break, not off (' + JSON.stringify(s) + ')');
+  await p.context().close();
+
+  // The old way in: Take off Bo's Lunch (with its Tap again), then "Sick or off: off all day" in the answer marks him off
+  // with that service kept, so Put back returns it. Add staff puts Ann back on and says she is no longer off.
+  p = await L.open(b, '#/team', { who: 'sam', extra: Object.assign(cfg(), { [TEAM]: saved }), wait: 1800 });
+  await tap(p, '[data-p="tm-off"][data-id="bo"][data-sh="lunch"]'); await tap(p, '[data-p="tm-off"][data-id="bo"][data-sh="lunch"]'); await L.settle(p, 150);
+  await tap(p, '.tm-tlundo [data-p="tm-off-day"][data-id="bo"]'); await L.settle(p, 150);
+  ok(/Bo is off today\. Not saved yet\. Nobody on Larder at Lunch now\./.test(await saveWords(p)) && /Bo/.test(await txt(p, '.tm-offline') || ''), 'off all day from a Take off: Bo is off and says so (' + await saveWords(p) + ')');
+  await onShift(p, 'ann', 'dinner');
+  ok(/No longer off: Ann\./.test(await saveWords(p)) && !/Ann/.test(await txt(p, '.tm-offline') || ''), 'add staff: Ann is on again and no longer off (' + await saveWords(p) + ')');
+  await tap(p, '[data-p="tm-save"]');
+  await L.waitFor(p, k => (window.__fake.dump()[k] || {}).v === 3, TEAM, 8000);
+  s = (await store(p))[TEAM];
+  ok(JSON.stringify(s.off.map(o => [o.id, o.was.map(w => w.sh)])) === '[["bo",["lunch"]]]' && s.on.some(o => o.id === 'ann'), 'off all day from a Take off: saved with his Lunch kept for Put back (' + JSON.stringify(s.off) + ')');
+  ok(p.errors.length === 0, 'off all day: no page errors ' + p.errors.join(' | '));
+  await p.context().close();
+
+  // Staff: one quiet line under who is on, in View today's full team
+  p = await L.open(b, '#/', { who: 'ann', extra: Object.assign(cfg(), { [TEAM]: { day: today, on: [{ id: 'ann', sh: 'lunch', sec: 'grill' }], br: [], v: 2, at: 1, upd: 1, by: 'sam', off: [{ id: 'bo', by: 'sam', at: 1, was: [{ sh: 'lunch', sec: 'larder' }], br: [] }] } }), wait: 1800 });
+  await L.waitFor(p, () => !!document.querySelector('#hm-team .tm-home-off'), null, 8000).catch(() => {});
+  ok((await txt(p, '#hm-team .tm-home-off')) === 'Off today: Bo', 'staff Home: "Off today: Bo" in the full team (' + await txt(p, '#hm-team .tm-home-off') + ')');
+  await p.context().close();
+
   // Dishy step 2 (5 Dec 2026, the mix M): one plain line above the services line, a picker per service offering the
   // sections someone is on for it; set, saved, said when its section empties; the cook's Home says it under Your section
   const dy2 = { day: today, on: [{ id: 'ann', sh: 'lunch', sec: 'grill' }, { id: 'bo', sh: 'lunch', sec: 'larder' }, { id: 'ann', sh: 'dinner', sec: 'grill' }, { id: 'sam', sh: 'lunch', sec: '' }], br: [], v: 1, at: 1, upd: 1, by: 'sam' };
