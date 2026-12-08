@@ -35,6 +35,11 @@ Owner's request, 7 December 2026: a button or something on Today's team for a pe
 
 Also to check when built: the Records day view reads `team/<day>` raw (js/prep.js, around line 9400); what it shows for an off person is Not evidenced.
 
+## Owner's answers after round 1 (8 December 2026)
+
+- **The word: a neutral Off today, everywhere.** Saved and shown as Off today on the planner and anywhere staff look. No health word in the book; the chef knows why. Field `off: [{ id, by, at, was }]` in `team/<day>`, no extra reads. The control may still be found by a chef looking for "sick" (its label or hint can say "Sick or off today"), but nothing saved says sick.
+- **The Dishy bug** found in round 1 is fixed in its own pull request, now.
+
 ## Round 2
 
 To come: the design frame, three designs with previews, scores, a mix of all three and one recommendation.
