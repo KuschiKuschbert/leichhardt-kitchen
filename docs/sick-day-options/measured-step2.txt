@@ -1,0 +1,9 @@
+390 first row top px: 531
+390 after 2 taps: "Off today Mo Sam, not saved yet Put back"
+390 sideways scroll, errors: {"over":false,"errors":[]}
+768 first row top px: 484
+768 after 2 taps: "Off today Mo Sam, not saved yet Put back"
+768 sideways scroll, errors: {"over":false,"errors":[]}
+1920 first row top px: 407
+1920 after 2 taps: "Off today Mo Sam, not saved yet Put back"
+1920 sideways scroll, errors: {"over":false,"errors":[]}
