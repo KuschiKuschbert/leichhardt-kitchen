@@ -224,9 +224,10 @@ const withoutViewChoice = async p => {
   ok(await dateTop() === top0, 'off today: opening the list moves nothing above it');
   await tap(p, '.tm-off-names [data-p="tm-off-day"][data-id="ann"]'); await L.settle(p, 150);
   ok(/Ann is off today\. Not saved yet\. Nobody on Grill at Lunch and Dinner now\./.test(await saveWords(p)), 'off today: one tap, the dock says who and which sections are empty (' + await saveWords(p) + ')');
-  ok(!(await p.$('.tm-tlrow[data-id="ann"]')) && !(await p.$('.tm-off-pick')), 'off today: Ann\'s row and the list go');
+  // the list stays open for the next name (head chef, 8 Dec 2026), and focus moves to it
+  ok(!(await p.$('.tm-tlrow[data-id="ann"]')) && JSON.stringify(await p.$$eval('.tm-off-names button', l => l.map(x => x.textContent))) === '["Bo"]', 'off today: Ann\'s row goes, the list stays open with Bo');
+  ok(await p.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-id') === 'bo' && document.activeElement.closest('.tm-off-names') !== null), 'off today: focus moves to the next name');
   ok(/Off today\s*Ann\s*Sam, not saved yet\s*Put back/.test(await txt(p, '.tm-plan > .tm-offline') || ''), 'off today: one line names her, who marked it and Put back (' + await txt(p, '.tm-plan > .tm-offline') + ')');
-  ok(await p.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-p') === 'tm-off-back'), 'off today: Put back takes the focus');
   await tap(p, '[data-p="tm-save"]');
   await L.waitFor(p, k => (window.__fake.dump()[k] || {}).v === 2, TEAM, 8000);
   s = (await store(p))[TEAM];
@@ -234,7 +235,7 @@ const withoutViewChoice = async p => {
     JSON.stringify(s.off[0].was) === JSON.stringify([{ sh: 'dinner', sec: 'grill', from: 960, to: 1290, roster: [960, 1290] }, { sh: 'lunch', sec: 'grill' }]) && JSON.stringify(s.off[0].br) === JSON.stringify([{ sh: 'dinner', at: 1110, len: 30 }]),
     'off today: saved off every service, with what was taken (' + JSON.stringify(s) + ')');
   await L.settle(p, 600);
-  ok(/Off today\s*Ann\s*Sam, 14:00/.test(await txt(p, '.tm-plan > .tm-offline') || '') && (await p.$eval('[data-p="tm-save"]', e => e.disabled)), 'off today: after Save the line has the time, nothing to save');
+  ok(/Off today\s*Ann\s*Sam, 14:00/.test(await txt(p, '.tm-plan > .tm-offline') || '') && (await p.$eval('[data-p="tm-save"]', e => e.disabled)) && !(await p.$('.tm-off-pick')), 'off today: after Save the line has the time, nothing to save, the list is closed');
   ok(!(await L.overflow(p)), 'off today: no sideways scroll at 390');
   ok(p.errors.length === 0, 'off today: no page errors ' + p.errors.join(' | '));
   const saved = s;
@@ -249,6 +250,19 @@ const withoutViewChoice = async p => {
   await L.waitFor(p, k => (window.__fake.dump()[k] || {}).v === 3, TEAM, 8000);
   s = (await store(p))[TEAM];
   ok(s.off === undefined && s.on.some(o => o.id === 'ann' && o.sh === 'dinner' && o.sec === 'grill' && o.from === 960 && JSON.stringify(o.roster) === '[960,1290]') && !s.on.some(o => o.id === 'ann' && o.sh === 'lunch') && JSON.stringify(s.br) === JSON.stringify([{ id: 'ann', sh: 'dinner', at: 1110, len: 30 }]), 'put back: saved on Dinner with her hours and break, not off (' + JSON.stringify(s) + ')');
+  await p.context().close();
+
+  // Two off in a row: open once, one tap per name (3 taps, 4 with Close; it was 4 then 6). Nobody left: it says so and
+  // focus is on Close.
+  p = await L.open(b, '#/team', { who: 'sam', extra: Object.assign(cfg(), { [TEAM]: offDay }), wait: 1800 });
+  await tap(p, '.tm-focus-toolbar [data-p="tm-off-pick"]'); await L.settle(p, 150);
+  await tap(p, '.tm-off-names [data-id="ann"]'); await L.settle(p, 150);
+  await tap(p, '.tm-off-names [data-id="bo"]'); await L.settle(p, 150);
+  ok(/Bo is off today\. Not saved yet\. Nobody on Larder at Lunch now\./.test(await saveWords(p)) && /Ann[\s\S]*Bo/.test(await txt(p, '.tm-offline') || ''), 'two off: each tap answers, both on the off line (' + await saveWords(p) + ')');
+  ok((await txt(p, '.tm-off-none')) === 'Nobody else is on today.' && await p.evaluate(() => document.activeElement && document.activeElement.textContent === 'Close' && !!document.activeElement.closest('.tm-off-pick')), 'two off: nobody left, it says so and Close has the focus');
+  await tap(p, '.tm-off-pick [data-p="tm-off-pick"]'); await L.settle(p, 150);
+  ok(!(await p.$('.tm-off-pick')), 'two off: Close ends the list');
+  ok(p.errors.length === 0, 'two off: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 
   // Put back at 22:00: Lunch and Dinner are over, so nothing can come back. The mark stays and says why (before the
