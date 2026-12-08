@@ -5,7 +5,7 @@ Dated entries come first. At the start of a month, move the month before last in
 
 ## KBSnap: easier setup, public holidays and a screen off all day, 9 December 2026
 
-The owner asked what else KBSnap could do by itself, then for a council on finding the ODM by its numbers, copying the setup and public holidays, and a nudge that is not annoying when the screen was off all day. Round 1: Build smaller for finding the ODM (4 of 5), holidays (5 of 5) and the off day (4 of 5); copying the setup split, the owner's call. Round 2: A (set it once), B (the email) and C (Today's card); B led five of seven. Recommended: a mix of A's setup pick and holiday list, B's "Use this window from now on" and quiet email lines and C's Last 7 days row, keeping today's late email, nothing new on the kitchen screen. Advice only.
+The owner asked what else KBSnap could do by itself, then for a council on finding the ODM by its numbers, copying the setup and public holidays, and a nudge that is not annoying when the screen was off all day. Round 1: Build smaller for finding the ODM (4 of 5), holidays (5 of 5) and the off day (4 of 5); copying the setup split, the owner's call. Round 2: A (set it once), B (the email) and C (Today's card); B led five of seven. Recommended: a mix of A's setup pick and holiday list, B's "Use this window from now on" and quiet email lines and C's Last 7 days row, keeping today's late email, nothing new on the kitchen screen. The owner chose the mix, to be built as 2.6, and no copying of settings.
 
 Files: `docs/kbsnap-setup-ease-options/brief.md` and `previews/`, `docs/kbsnap.md` (link; the old "Now: version 2.2" heading), `CLAUDE.md` (reading map). Tests: none (notes only).
 

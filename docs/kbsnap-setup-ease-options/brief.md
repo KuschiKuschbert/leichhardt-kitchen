@@ -147,3 +147,7 @@ Works: nothing new on the kitchen screen; red only for numbers that could be sav
 2. Proposal 3: the "How this screen is set up" summary in the Check everything email (recommended), a settings file to copy, or nothing.
 3. Christmas Eve "evening only" (Closed skips the dinner picture only), or leave Christmas Eve out of the list.
 4. A renamed ODM: take the numbers and mark them CHECK until "Use this window" (recommended), or take nothing until the chef confirms (Skeptic).
+
+## Chosen (owner, 9 Dec 2026)
+
+"Go with the mix and your recommendations." So: the mix above, Christmas Eve "evening only", and a renamed ODM's numbers taken and marked CHECK until Use this window from now on. Proposal 3: nothing ("they can download it from the page like everyone else. That's easy enough."): no settings file and no "How this screen is set up" summary. To be built as KBSnap 2.6, in small steps.
