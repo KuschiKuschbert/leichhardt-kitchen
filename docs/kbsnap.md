@@ -6,7 +6,7 @@ The service council on the dinner picture window and a council review of the who
 
 Settings and More settings by finger on the touch kitchen screens (8 Dec 2026, for 2.5): [brief](kbsnap-touch-settings-options/brief.md). The owner chose the mix, to be built as 2.5.
 
-The tray icon and the Today card by finger (8 Dec 2026, for 2.5): [brief](kbsnap-tray-touch-options/brief.md). Advice only, waiting for the owner's choice.
+The tray icon and the Today card by finger (8 Dec 2026, for 2.5): [brief](kbsnap-tray-touch-options/brief.md). The owner chose the mix.
 
 ## Home page and privacy policy (6 December 2026)
 

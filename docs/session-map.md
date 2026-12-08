@@ -5,7 +5,7 @@ Dated entries come first. At the start of a month, move the month before last in
 
 ## KBSnap tray icon by finger, 8 December 2026
 
-The owner asked whether the tray icon should be made for touch too. Round 1: Build smaller, 5 of 5. Round 2: A and B tied (7.6), C 3.6; the recommended mix is A's finger-size card with a quiet Mark today closed row, B's morning Last night line in the email's own words, and Send today's email now only when late and a tap can help. Two quick taps give the card, never Settings. Waiting for the owner's choice; for KBSnap 2.5.
+The owner asked whether the tray icon should be made for touch too. Round 1: Build smaller, 5 of 5. Round 2: A and B tied (7.6), C 3.6; the recommended mix is A's finger-size card with a quiet Mark today closed row, B's morning Last night line in the email's own words, and Send today's email now only when late and a tap can help. Two quick taps give the card, never Settings. The owner chose the mix; for KBSnap 2.5.
 
 Files: `docs/kbsnap-tray-touch-options/brief.md` and `previews/` (new), `docs/kbsnap.md`, `CLAUDE.md`.
 

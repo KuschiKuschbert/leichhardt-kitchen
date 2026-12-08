@@ -151,3 +151,12 @@ Nothing new is stored. Rollback: republish 2.4 under a higher version number, or
 1. The mix, or A, B or C.
 2. The morning "Last night" line.
 3. Send today's email now on the card when it is late, or keep it in the menu only.
+
+## Chosen (owner, 8 Dec 2026)
+
+"go with the mix". The mix as recommended, built in KBSnap 2.5 with Settings by finger:
+- Two quick taps give the card.
+- 48 px buttons and a ×.
+- The quiet "Kitchen not open today? Mark today closed" row.
+- The morning "Last night" line in the email's own words.
+- Send today's email now on the card only when late and a tap can help.
