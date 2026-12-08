@@ -3,6 +3,13 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## KBSnap: easier setup, public holidays and a screen off all day, 9 December 2026
+
+The owner asked what else KBSnap could do by itself, then for a council on finding the ODM by its numbers, copying the setup and public holidays, and a nudge that is not annoying when the screen was off all day. Round 1: Build smaller for finding the ODM (4 of 5), holidays (5 of 5) and the off day (4 of 5); copying the setup split, the owner's call. Round 2: A (set it once), B (the email) and C (Today's card); B led five of seven. Recommended: a mix of A's setup pick and holiday list, B's "Use this window from now on" and quiet email lines and C's Last 7 days row, keeping today's late email, nothing new on the kitchen screen. The owner chose the mix, to be built as 2.6, and no copying of settings.
+
+Files: `docs/kbsnap-setup-ease-options/brief.md` and `previews/`, `docs/kbsnap.md` (link; the old "Now: version 2.2" heading), `CLAUDE.md` (reading map). Tests: none (notes only).
+
+
 ## Night close guide pictures: the close moves on by itself, 9 December 2026
 
 The owner: update the guide's pictures for the step that opens by itself. `docs/guide-sheets/night-close-shots.cjs` now ticks every Pack down job and lets Cleaning open by itself (picture 3), ticks Cleaning so Wastage opens, taps Checked, nothing to add on Wastage so Orders opens (picture 5) and on Orders so Prep opens, and checks Prep so all five are done with Finish (picture 7). Each picture waits for the Recorded message to clear. The picture's typed line is cleared before Close, because a kept line holds the close on its step. [Night close](night-close.md).

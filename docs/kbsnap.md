@@ -10,6 +10,8 @@ The tray icon and the Today card by finger (8 Dec 2026, for 2.5): [brief](kbsnap
 
 The other windows by finger, The last 7 days first (8 Dec 2026, for 2.5): [brief](kbsnap-other-windows-options/brief.md). The owner chose the mix and the recommendations. All three are built as KBSnap 2.5 (kbsnap pull request #21), merged and published on 9 Dec 2026 with 2.4 inside it; the measured sizes are in each brief.
 
+Easier setup, Queensland public holidays and a screen off all day (9 Dec 2026, after 2.5): [brief](kbsnap-setup-ease-options/brief.md). The owner chose the mix, built as 2.6 (kbsnap pull request 23, merged 9 Dec 2026, not published yet); no copying of settings to another PC.
+
 ## Home page and privacy policy (6 December 2026)
 
 Google needs a public home page and privacy policy before it will publish an app that sends Gmail; unpublished, the sign-in expires every 7 days. They are `kbsnap/index.html` and `kbsnap/privacy.html` on the book's site, named on the KBSnap project's Branding page in Google Cloud. Styled like the book by `kbsnap/kbsnap.css`; they load only the book's fonts and icon and are not in the saved shell. Change the privacy page when KBSnap starts using an account for anything new.
@@ -20,7 +22,9 @@ The install guide (6 December 2026) is a public page in the `KuschiKuschbert/kbs
 
 The guide's KBSnap pictures were retaken on 1.9.3 on a Windows test PC (an Azure virtual machine). The all-green Check everything ran against a stand-in "Kitchen ODM" page in Edge: a dark screen with a Current Shift Stats box (112 items, 16 and 22 minutes), copied from the ODM pictures in KBSnap's tests. Real addresses and the Windows user name are painted over with kitchen@example.com and kitchen. Retake the pictures when the KBSnap session says Settings, More settings, the tray menu or Check everything changed.
 
-## Now: version 2.2 (7 December 2026)
+## Version 2.2 (7 December 2026)
+
+KBSnap is now on 2.5 (live 9 Dec 2026); what changed since is in its changelog and the briefs above.
 
 KBSnap's own changelog has every version in the kitchen's words: `CHANGELOG.md` in the public `KuschiKuschbert/kbsnap-updates` repository, also opened from **More**, **What's new** in KBSnap's menu by the clock. Versions are named after events in Norse mythology (2.x is Ragnarök); the name is in the changelog and the log, not on the chef's screen. What matters for the book and the head chef:
 
