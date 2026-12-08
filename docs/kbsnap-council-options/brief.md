@@ -4,7 +4,7 @@ The owner asked on 8 December 2026: "Can you let the kitchen council from the ki
 
 How it was run: separate opus reviewers, each with the same evidence packet (KBSnap 2.3.2 at pull request #20 in `KuschiKuschbert/kbsnap`, the Windows test build's screenshots, renders of the 8 Dec email, the kitchen PC's real logs from 3 to 8 Dec, the book's design contracts, colour meanings, Chef first, Where it goes and Try to break it). Everything is from screenshots and reading the code: nothing was run on the kitchen PC and no staff were asked. This is role-based analysis, not research with staff. The lead read the code behind each finding marked Checked before writing it here. One part was not confirmed by the lead and is marked reviewer-reported.
 
-The council advises; the owner decides. Nothing in KBSnap has changed because of this brief.
+The council advises; the owner decides. The owner's answer (8 Dec 2026): "hold it and fold it in, go ahead, show me the redesign before please", then "Can we have the reminder to login before lunch starts?". So KBSnap pull request #20 is held as a draft and the dinner window change is built on it (part 1); the visible redesign is part 3, shown before it is built.
 
 ## Part 1: the dinner picture window (round 1)
 
@@ -94,3 +94,50 @@ The council advises fixing what KBSnap tells people before anything else, in thi
 - The four owner's calls above.
 
 Each version is checked with the Windows test build's screenshots before it ships, and the kitchen PC's log is read the next morning.
+
+## Part 3: the redesign, round 2 (8 Dec 2026)
+
+**What was designed.** How KBSnap tells people how today is going, in four places: P1 the kitchen screen over the ODM, P2 the KB icon and Today's card, P3 Settings, P4 the daily email. Already fixed by the council and in every design: one status per line, no green tick unless done, problems say what is lost and by when, the dinner window, the Settings X, Closed today asks first, one name per thing.
+
+**The frame** (UI and UX designer, before anything was drawn). The one loud thing is a problem a cook can fix before the picture (the ODM logged out or the box hidden): missing it loses the numbers for good. A problem must differ from routine in size, place and first word, not only colour. Routine stays quiet. The status goes first in Settings. The email's first line says what was lost and whether it can be got back. Fiftieth use: a strip that is up every night becomes wallpaper, and a problem in the same slot is read the same way.
+
+**The three designs** (Preview schematics in HTML with KBSnap's colours; the ODM is a stand-in; [previews](previews/)):
+
+| | A: same places, honest words | B: the right person, louder near the deadline | C: the screen stays clear unless a cook must act |
+| --- | --- | --- | --- |
+| Routine on the kitchen screen | Slim charcoal strip until Send by | Slim charcoal strip | Nothing |
+| A cook's problem | Slim red strip, counts down | Strip, then a top band under 10 minutes | Full top note from the first minute |
+| A head chef's problem on the kitchen screen | Red strip, as today | One quiet line naming the head chef | Nothing |
+| Today's card | As today, honest status | Timeline with who acts | As today, one button |
+| Settings | Problem card on top | Problem in the header | Problem inside section 1, with Sign in again |
+| Email | Red first line | Subject and first line say what was lost | Red box under the headline |
+| Taps | None added | None added | Removes the tap to hide the waiting strip |
+
+**Scores** (seven fresh reviewers, role-based analysis, not research with staff). First choice: C for the cook, head chef, new starter, kitchen screen designer and UI and UX designer; B for the skeptic; A for the keeper. All seven said a blend beats any single design.
+
+**What each reviewer took and rejected**
+- A's slim red strip for a problem: rejected by six of seven. It is the slot that was ignored on 8 Dec, it differs from routine only by colour and a word, and red on a red docket is 1.10:1 (screen designer). A's charcoal "Done at 21:30" line: kept as the routine fallback (cook, skeptic, UI and UX, keeper). A's red first line in the email: taken.
+- B's escalation (strip, then band): rejected by six of seven; its first 10 to 20 minutes repeat 8 Dec, and the top band is a new placement (keeper). B's "who acts" words, Today's timeline and the email subject that names what was lost: taken. B's quiet sign-in line on the kitchen screen: split (head chef and skeptic for, new starter and screen designer against).
+- C's full note from the first minute: taken. C's empty routine screen: taken only once pictures at shutdown are seen to work on the real PC. Windows sends no shutdown message on a wall switch or a held power button, and the shutdown picture cannot reopen the ODM (keeper, cook, skeptic). C's Settings (one place, Sign in again inside it): taken.
+
+**Break-it findings (round 2)**
+
+| Scenario | Risk | Repair in the mix | Evidence |
+| --- | --- | --- | --- |
+| A cook taps the note away; KBSnap looks only every 2 to 5 minutes | The note comes back after someone has logged in | A tap starts a look at once; KBSnap looks every 2 minutes while a note shows | Risk / Not evidenced |
+| "Logged out" is reported whenever the heading cannot be read (a reading miss, glare, the box folded on a live pass, OFFLINE) | A full note covers live dockets | The full note only on a page KBSnap recognises as the ODM's login page; otherwise the strip at the bottom | Checked by reading source (`QuietLook`) |
+| The morning reminder is up every morning until front of house logs in | Red becomes normal, and the 15:52 note is read the same way | Morning: orange "Before lunch" (attention), a tap hides it until 30 minutes before the lunch picture; red only then | Risk / Not evidenced (check how often mornings are logged out in the log) |
+| PC switched off at the wall with no routine strip | Dinner numbers lost, nobody warned | Keep the quiet dinner line until the log shows pictures taken at shutdown on real early-off nights | Checked by reading source (`GoingOff`) |
+| Sign-in broken and nothing on the kitchen screen | No email and no warning reaches a head chef who is away | Owner's call (below) | Checked by reading source |
+
+**Recommend the mix** ([preview](previews/design-M.png)): C's kitchen screen (nothing in routine except the quiet dinner line, a full note from the first minute on a real login page, a taller strip at the bottom when only the numbers box is hidden), B's "who acts" words, Today's timeline and email subject, A's quiet dinner line and email first line, C's Settings, and the owner's morning reminder. It beats C alone because it keeps a warning at dinner until shutdown pictures are proven, and beats A because a problem differs from routine in size and place, not only colour. Main downside: the most states to build and test. The keeper's smallest check applies: the screen note becomes one pure function (kind, words, place, how long a tap hides it), tested on 8 Dec at 15:15, 15:40, 15:52, 15:59, 16:00, after a login, offline and in the morning.
+
+**Review status.** A lead synthesis. The skeptic reviewed the combined preview and the morning reminder in a focused follow-up: better than any single design, on two conditions (the login page check proved on real screenshots of this ODM, and shutdown pictures seen in the log before the dinner line goes). The other six have not seen the mix.
+
+**Contract fit: Needs work.** Text colours pass (white on red 7.8:1, charcoal strip text 13.5:1, white on orange 5.1:1, white on green 5.8:1). Buttons are 40 to 42 px in the code, under 44 px. The Later ring is 2.8:1 (the word carries it). Not evidenced: the kitchen screen's size, reading distance, touch and glare, whether the note covers the ODM's login fields, Windows display scaling, the tray cross at 16 px.
+
+**For the owner to choose**
+1. The mix, or A, B or C.
+2. The time the morning reminder starts (drawn at [10:00]; when does lunch start?).
+3. A broken sign-in on the kitchen screen: nothing (the tray, Today's card and Settings show it), or one quiet line before 11:00 naming the head chef.
+4. The full note over the ODM. It covers only a login page, which shows no dockets, but it is a new pop-up over the kitchen's screen (service rules 2 and 3).
