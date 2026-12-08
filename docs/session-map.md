@@ -3,6 +3,12 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## KBSnap Settings by finger, 8 December 2026
+
+The owner asked whether KBSnap's Settings and More settings should be made for the touch kitchen screens. The service council said Build smaller (5 of 5), drew three designs, scored them with seven reviewers and recommends a mix: B's flow (status in the header, tap a time to pick it, Close and Save in a bar, Sign out in More settings) with full addresses, a named Undo and a line under each time. Waiting for the owner's choice; to be built as KBSnap 2.5.
+
+Files: `docs/kbsnap-touch-settings-options/brief.md` and `previews/` (new), `docs/kbsnap.md`, `CLAUDE.md`.
+
 ## KBSnap council: the dinner window and the whole app, 8 December 2026
 
 The owner asked the service council about taking dinner pictures until Send by and sending the newest, then for a UI and UX review of the whole of KBSnap. Round 1 on the dinner window: Build smaller (keep both times, no early send on an empty pass, the newest picture wins, a fresh picture at shutdown). The whole-app review: 14 findings, the top ones that the tray, Settings and Today's card can show a green tick on a lost lunch or a broken sign-in, and that problem messages give no deadline ([brief](kbsnap-council-options/brief.md)). The owner held KBSnap pull request #20 and asked for the redesign first, with a reminder to log in before lunch: round 2 drew three designs and recommends a mix (previews in the brief's folder).
