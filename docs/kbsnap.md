@@ -4,7 +4,7 @@ KBSnap (called KitchenSnap until 2 December 2026) runs in the system tray of the
 
 The service council on the dinner picture window and a council review of the whole of KBSnap for UI and UX (8 Dec 2026): [brief](kbsnap-council-options/brief.md). Advice only; nothing in KBSnap changed.
 
-Settings and More settings by finger on the touch kitchen screens (8 Dec 2026, for 2.5): [brief](kbsnap-touch-settings-options/brief.md). Advice only, waiting for the owner's choice.
+Settings and More settings by finger on the touch kitchen screens (8 Dec 2026, for 2.5): [brief](kbsnap-touch-settings-options/brief.md). The owner chose the mix, to be built as 2.5.
 
 ## Home page and privacy policy (6 December 2026)
 

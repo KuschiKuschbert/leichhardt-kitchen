@@ -5,7 +5,7 @@ Dated entries come first. At the start of a month, move the month before last in
 
 ## KBSnap Settings by finger, 8 December 2026
 
-The owner asked whether KBSnap's Settings and More settings should be made for the touch kitchen screens. The service council said Build smaller (5 of 5), drew three designs, scored them with seven reviewers and recommends a mix: B's flow (status in the header, tap a time to pick it, Close and Save in a bar, Sign out in More settings) with full addresses, a named Undo and a line under each time. Waiting for the owner's choice; to be built as KBSnap 2.5.
+The owner asked whether KBSnap's Settings and More settings should be made for the touch kitchen screens. The service council said Build smaller (5 of 5), drew three designs, scored them with seven reviewers and recommends a mix: B's flow (status in the header, tap a time to pick it, Close and Save in a bar, Sign out in More settings) with full addresses, a named Undo and a line under each time. The owner chose the mix; to be built as KBSnap 2.5.
 
 Files: `docs/kbsnap-touch-settings-options/brief.md` and `previews/` (new), `docs/kbsnap.md`, `CLAUDE.md`.
 

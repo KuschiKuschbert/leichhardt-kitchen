@@ -167,3 +167,13 @@ Left out:
 **Not evidenced until built:** the real sizes at 125 % and 150 %, whether the touch keyboard opens and where, the picker's feel with a wet finger, the Saved line. The build shows each state in the Windows build's demo shots at 100 %. Shots at 150 % are new build work (the demo would set the scale to 1.5); the build today makes 100 % only.
 
 **Build and rollback.** KBSnap 2.5, after 2.4 is merged and published. One shared picker control in place of `KsTime`, the Settings and More settings layouts, Close with its question, the Undo line, the 10-minute close, and tests in `ScheduleTests` (the 5-minute steps, a stored odd minute kept). No saved settings change shape, so 2.4 reads 2.5's settings. Rollback: republish 2.4 under a higher version number, or pause updates.
+
+## Chosen (owner, 8 Dec 2026)
+
+"go with the mix". Built as KBSnap 2.5 after 2.4 merges, with the mix as recommended:
+- the status line in the header in place of the card;
+- tap a time to pick it, with the picker kept off Close and Save;
+- full addresses with a one-tap × and a named Undo;
+- Close and Save in a bar;
+- Sign out in More settings, asking first;
+- Settings closing itself after 10 untouched minutes when nothing is unsaved.
