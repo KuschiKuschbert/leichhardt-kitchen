@@ -3,6 +3,13 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## Night close moves on by itself, 8 December 2026
+
+The owner: once every item in a step is ticked, move to the next (Pack down, Cleaning, Wastage, Orders, Prep). When the step the cook is on becomes Done on this screen, `autoNext()` waits for the tick (0.7 s) and opens the next step not done, then any earlier one left open. Not on opening, a book visit, mid-entry or mid-save, or after another tab was tapped; with all five done it stays on the step, with Finish. [Night close](night-close.md).
+
+Files: `js/night-close.js` (`autoNext()`, `paintFacts()`), `js/prep.js` (`G_CLOSE` Cleaning words), `docs/night-close.md`, `docs/head-chef-decisions.md`. Tests: `tests/night-close-finish.test.js` (fails on the old code).
+
+
 ## Night close: Prep and Wastage for any section, line after line, 8 December 2026
 
 The owner: staff could not enter prep for other sections in the close before their pack down was done. The close's Prep visit refused any section but the station's, and each saved line returned to the guide. Now the Prep and Wastage visits take any section (an empty box is never guessed), stay open after each line, and Close with nothing typed returns; two idle minutes still return. Wastage was added at the owner's ask the same day. Orders unchanged. No rules change. [Night close](night-close.md).
