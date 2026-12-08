@@ -80,7 +80,7 @@ In every design: it opens on Last night; a 48 px Close in a bar; Esc closes; no 
 
 | Scenario | Evidence | What the mix does |
 | --- | --- | --- |
-| B's "bigger" pictures are about 329 px wide; today's are about 355 (Keeper, Skeptic) | Shown in the preview | Pictures 500 px wide (412 on a day with a reason line) |
+| B's "bigger" pictures are about 329 px wide; today's are about 355 (Keeper, Skeptic) | Shown in the preview | Pictures 500 px wide (412 on a day with a reason line). The Keeper asked for 540: two pictures one above the other fit 500 at 600 px inside, not 540 |
 | Thu says "not sent" and nothing else; the chef still rings someone (cook, head chef, UI and UX, new starter) | Shown in the preview | One plain reason line on the right |
 | "late" is red, but that email went: a week of late nights reads as failures (UI and UX) | Shown in the preview | "sent late" in plain text; red only for not sent |
 | At 150 % the window is 1500 wide or more and hides most dockets; left open at 17:55 it stays up to 10 minutes (Skeptic, screen designer) | Risk / Not evidenced | Opens bottom right by the card; Close and the 10-minute close. At 150 % it still covers most dockets: see below |
@@ -88,7 +88,7 @@ In every design: it opens on Last night; a 48 px Close in a bar; Esc closes; no 
 | The numbers inside the pictures are about 9 to 11 px at 100 % (screen designer) | Not evidenced | Pictures bigger; the big picture view; the real check is a 150 % demo picture |
 | Esc and the 10-minute close must work in both views of a two-view design (Keeper) | Risk | The mix has one extra view only if the owner keeps the big picture |
 
-**What "late" means.** In KBSnap a late email is one sent the next morning because KBSnap was off at the send time ("Late" and the date and time it went, in its covers file: `MainForm.cs`, the missed-day send). The first designs said "sent 21:47, late"; the mix uses the real meaning. A day with no pictures kept and no email gets "No pictures were kept for this day, so there was nothing to send." KBSnap already keeps both facts (the covers file and the day's pictures), so the reason needs no new saved data. Whether every not-sent day has a known reason: Not evidenced. A day with no known reason says only "Not sent."
+**What "late" means.** In KBSnap a late email is the missed-day email: a day whose email did not go on the day is sent at the next chance, and the covers file marks it "Late" with the date and time it went (`MainForm.cs`, the missed-day send). That can follow KBSnap being off, the screen restarting or a send that kept failing; KBSnap does not keep which. So the mix says only what is kept: "Sent late. It went the next morning, Mon 7 at 09:00." A day with no pictures says "No pictures were kept for this day." Where the covers file holds a note for the day (for example "No pictures: KBSnap was not running."), the line shows that note. Nothing new is saved. The first designs said "sent 21:47, late", which is not what late means in KBSnap.
 
 ### Design references (Preview)
 
@@ -110,8 +110,9 @@ In every design: it opens on Last night; a 48 px Close in a bar; Esc closes; no 
 - **From C:** two-line day names ("Last night / Mon 7 Dec") and plain email words ("✓ 21:02", "sent late", "closed", "not sent").
 - **The week list is 452 px** with 52 px rows (Skeptic: narrower). Items are bigger and darker (screen designer).
 - **The chosen day:** one line ("Last night, Mon 7 Dec · email sent 21:02 · 631 items"), then both pictures 500 px wide, each with what KBSnap read ("read 214 items, kitchen 20 min").
-- **A reason line** on a late or not sent day, in plain words.
-- **Tap a picture to see it big** in the same window, with one Back to the week (head chef). This is the one part the Skeptic and Keeper would leave out: it is a second view, so Esc and the 10-minute close must work in both. It can be left out without changing the rest.
+- **A reason line** on a late or not sent day, in plain words, saying only what KBSnap keeps.
+- **Pictures 500 px, not the Keeper's 540.** Two pictures one above the other fit 500 px wide in 600 px inside; 540 would need a taller window or one picture at a time. On a day with a reason line they are 412 px. Today's are about 355.
+- **Tap a picture to see it big** in the same window, with one Back to the week (head chef). KBSnap keeps the whole picture it took of the ODM, so the big view shows more than the 500 px one; its exact size: Not evidenced (the preview stretches a small crop, so it looks soft). This is the one part the Skeptic and Keeper would leave out: it is a second view, so Esc and the 10-minute close must work in both. It can be left out without changing the rest.
 - **Opens at the bottom right**, by the Today card, not centred (cook, screen designer).
 - Esc closes; no Maximise; it closes itself after 10 minutes.
 
@@ -131,9 +132,15 @@ On **Close KBSnap?** and **Mark today as closed?** a wrong tap costs tonight's e
 - **The Skeptic:** keep the safe choice left and plain, as in every other question box, and name the cost on the main button ("Close KBSnap: no email tonight", "Mark closed: sends a closed email"). Flipping orange on two of five boxes teaches the team that orange does not always mean "do it".
 - **Both agree:** 48 px buttons 24 px apart, and the main button says its cost in words.
 
+**Recommendation: keep orange for the main action, and put the safe choice under Enter.** The 2.4 council's chosen look uses orange for the main action everywhere ([the 2.4 brief](../kbsnap-council-options/brief.md), K-13). Making the safe choice orange on two boxes would be a departure from that chosen design, so a majority score does not settle it. The mix:
+- the safe choice stays on the left and plain, and Enter and Esc press it (the Keeper's worry: a careless Enter);
+- the orange main button says its cost: "Close KBSnap: no email tonight", "Mark closed: sends a closed email" (the Skeptic);
+- 48 px buttons, 24 px apart.
+If the owner prefers the six of seven, it is a named exception for these two boxes only.
+
 ## For the owner to choose
 
 1. The last 7 days: the mix, or A, B or C. With or without tap a picture to see it big.
-2. The two risky question boxes: safe choice orange on the right (six of seven), or left and plain with the cost named (the Skeptic).
+2. The two risky question boxes: the recommendation (safe choice left and plain with Enter on it, the orange button names its cost), or the safe choice orange on the right for these two boxes only (six of seven).
 3. Opening at the bottom right by the card, or centred as now.
 4. The small fixes, as listed.
