@@ -141,3 +141,12 @@ Each version is checked with the Windows test build's screenshots before it ship
 2. The time the morning reminder starts (drawn at [10:00]; when does lunch start?).
 3. A broken sign-in on the kitchen screen: nothing (the tray, Today's card and Settings show it), or one quiet line before 11:00 naming the head chef.
 4. The full note over the ODM. It covers only a login page, which shows no dockets, but it is a new pop-up over the kitchen's screen (service rules 2 and 3).
+
+## Chosen (owner, 8 Dec 2026)
+
+1. **The mix.**
+2. **Lunch starts at 11:30.** The "Before lunch: log in to the ODM" reminder shows from 11:00, half an hour before lunch starts, whenever the ODM is logged out, and turns red 30 minutes before the lunch picture.
+3. **A broken sign-in: one quiet line before 11:00** on the kitchen screen, naming the head chef (as 2.1.1 does today, in the new words). The tray, Today's card and Settings show it all day.
+4. **Yes to the red note over the ODM**, on its real login page only.
+
+It is built on KBSnap pull request #20 (2.4), in small steps, and checked with the Windows test build's screenshots before it is published.
