@@ -308,18 +308,27 @@
     });
     return out;
   }
+  /* The order a chef cleans down in (owner, 8 Dec 2026, js/cleaning-schedule.js closeOrder): food first, then switch off,
+     then top to bottom, floors last. A schedule file from before it (a tab that loaded it earlier) keeps the numbers. */
+  function chefOrder(list, numbered) {
+    var source = window.LK_CLEANING_SCHEDULE;
+    // a Pack down group starts in number order (a job a chef added keeps its number's place), then takes the chef's order
+    if (numbered) list = list.slice().sort(function (a, b) { return String(a.plan && a.plan.template || '').localeCompare(String(b.plan && b.plan.template || '')); });
+    return source && source.inCloseOrder ? source.inCloseOrder(list) : list;
+  }
   function groups(tasks, day, programme) {
     var out = [], ids = [], pack = tasks.filter(function (task) { return !!packSection(task); }), floors = [], links = packLinks(day, programme);
     tasks.forEach(function (task) { if (packSection(task)) return; if (pack.length && task.plan && task.plan.template === 'c03') { floors.push(task); return; } var id = task.shared ? '_shared' : task.section, i = ids.indexOf(id); if (i < 0) { ids.push(id); out.push({ name: owner(task, day), own: !task.shared, sec: task.shared ? '' : task.section, tasks: [] }); i = out.length - 1; } out[i].tasks.push(task); });
     out.sort(function (a, b) { return a.name === 'Shared kitchen' ? 1 : b.name === 'Shared kitchen' ? -1 : a.name.localeCompare(b.name); });
+    out.forEach(function (group) { group.tasks = chefOrder(group.tasks); });
     PACK_GROUPS.forEach(function (info) {
-      var name = info[1], list = pack.filter(function (task) { return packSection(task) === name; }).sort(function (a, b) { return a.plan.template.localeCompare(b.plan.template); });
+      var name = info[1], list = chefOrder(pack.filter(function (task) { return packSection(task) === name; }), true);
       if (!list.length) return;
       /* One place per job, whoever is looking: a section's own nightly jobs follow its Pack down steps (so the kick oven
          door is wiped after the oven is turned off), and its section clean keeps the jobs that come round. Only where the
          group is tied to that section; otherwise they stay under the section's own heading. */
       var sec = links[name] || '', own = sec && out.filter(function (group) { return group.own && group.sec === sec; })[0];
-      if (own) { list = list.concat(own.tasks.filter(function (task) { return !rhythm(task); })); own.tasks = own.tasks.filter(function (task) { return !!rhythm(task); }); if (!own.tasks.length) out.splice(out.indexOf(own), 1); }
+      if (own) { list = chefOrder(list.concat(own.tasks.filter(function (task) { return !rhythm(task); }))); own.tasks = own.tasks.filter(function (task) { return !!rhythm(task); }); if (!own.tasks.length) out.splice(out.indexOf(own), 1); }
       out.push({ name: name, pack: true, sec: sec, tasks: list });
     });
     // the floor job stays last; when a chef gives it a section, that station's Night close ends with it (1 Dec 2026)
@@ -430,7 +439,7 @@
       var you = plan.you && C.section ? C.section() : null, mate = you && stations.filter(function (s) { return s.id === you.id && s !== me; })[0];
       var html = '<section class="cln-mine" aria-labelledby="cln-mine-' + day + '">' + (plan.you ? '<div class="cln-you"><b>You: ' + esc(plan.you) + (mate && mate.pack.length ? ', pack down ' + count(mate.pack) : '') + '</b>' + (mate ? '<button type="button" class="btn" data-cln="pack-down-jump" data-group="' + esc(mate.id) + '" aria-controls="cln-line-' + esc(mate.id) + '">Go to ' + esc(mate.name) + (mate.pack.length ? ' pack down' : '') + '</button>' : '') + '</div>' : '') +
         '<h3 class="cln-mine-title' + (lead.screen ? ' is-screen' : '') + '" id="cln-mine-' + day + '"><span>' + esc(lead.screen ? 'This screen: ' + me.name : me.name) + '</span>' + (lead.screen ? '' : '<small>' + esc(plan.why) + '</small>') + '</h3>' +
-        (me.pack.length ? sub('Pack down', me.pack, me.name, true, 'cln-packdown-' + day, 'Overhead shelves and frames first. Floors are last.') : '') +
+        (me.pack.length ? sub('Pack down', me.pack, me.name, true, 'cln-packdown-' + day, 'Food away first, then top to bottom. Floors are last.') : '') +
         '<p class="hint cln-temp-line">' + esc(TEMPERATURE) + '</p></section>' +
         (me.clean.length ? '<div class="cln-own-clean">' + sub(me.name + ': section clean', me.clean, me.name, false, 'cln-own-clean-' + day) + '</div>' : '') +
         (dishy ? '<div class="cln-own-clean cln-dishy">' + sub('Dishy at ' + dishy.dishy.service, dishy.tasks, 'Dishy', false, 'cln-dishy-' + day) + '</div>' : '') + '<div class="cln-others">';
@@ -454,7 +463,7 @@
     ['floor', 'Final floor clean', 'After overhead work; each service']
   ];
   function chefGroupId(task) { var code = task.plan && task.plan.template || ''; return code.indexOf('pd-hot-') === 0 ? 'hot' : code.indexOf('pd-grill-') === 0 ? 'grill' : code.indexOf('pd-pans-') === 0 ? 'pans' : code.indexOf('pd-fry-') === 0 ? 'fry' : code === 'c03' ? 'floor' : 'general'; }
-  function chefGroups(tasks) { return CHEF_GROUPS.map(function (info) { var list = tasks.filter(function (task) { return chefGroupId(task) === info[0]; }); if (info[0] !== 'general' && info[0] !== 'floor') list.sort(function (a, b) { return a.plan.template.localeCompare(b.plan.template); }); return { id: info[0], name: info[1], hint: info[0] === 'floor' && list.length && list.every(function (task) { return task.plan && task.plan.timing === 'close'; }) ? 'After overhead work; end of night' : info[2], tasks: list }; }).filter(function (group) { return group.tasks.length; }); }
+  function chefGroups(tasks) { return CHEF_GROUPS.map(function (info) { var list = tasks.filter(function (task) { return chefGroupId(task) === info[0]; }); if (info[0] !== 'general' && info[0] !== 'floor') list = chefOrder(list, true); return { id: info[0], name: info[1], hint: info[0] === 'floor' && list.length && list.every(function (task) { return task.plan && task.plan.timing === 'close'; }) ? 'After overhead work; end of night' : info[2], tasks: list }; }).filter(function (group) { return group.tasks.length; }); }
   function taskWords(task, day) { return [task.text, task.area, owner(task, day), task.plan && task.plan.responsibility || '', task.plan && task.plan.method || ''].join(' ').toLowerCase(); }
   function matchesWords(task, query, day) { var words = query.toLowerCase().trim().split(/\s+/).filter(Boolean), text = taskWords(task, day); return words.every(function (word) { return text.indexOf(word) >= 0; }); }
   function taskDone(task, day) { return hasPlan(task) ? flowSummary(task, day).done : !!(record(task, day) && record(task, day).done); }
@@ -1259,7 +1268,7 @@
     else if (!rows) body = compact && !reason ? '<p class="hint">Nothing due tonight for this section.</p>' : '';
     else {
       dayRows = compact;
-      try { body = whoLine() + (compact && step === 'pack' ? '<p class="hint">Overhead shelves and frames first. Floors are last.</p>' : '') + '<ul class="nb-rows">' + lists[step].map(function (task) { return row(task, day, sec ? sec.name : undefined); }).join('') + '</ul>'; }
+      try { body = whoLine() + (compact && step === 'pack' ? '<p class="hint">Food away first, then top to bottom. Floors are last.</p>' : '') + '<ul class="nb-rows">' + lists[step].map(function (task) { return row(task, day, sec ? sec.name : undefined); }).join('') + '</ul>'; }
       finally { dayRows = false; }
     }
     var quiet = compact && CLOSE_COUNTS.test(state.label);

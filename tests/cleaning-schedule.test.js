@@ -74,6 +74,16 @@ const row = code => '.cln-plan-row[data-id="' + id(code) + '"]';
   const pack = schedule.packDownDrafts(), packIds = pack.map(t => t.plan.template);
   const orderedIds = [['hot', 5], ['grill', 10], ['pans', 10]].flatMap(([section, count]) => Array.from({ length: count }, (_, i) => 'pd-' + section + '-' + String(i + 1).padStart(2, '0')));
   ok(pack.length === 25 && new Set(packIds).size === 25 && packIds.join(',') === orderedIds.join(','), 'pack down data: 25 unique tasks retain Hot larder, Grill and Pans step order');
+  // the chef's order (owner, 8 Dec 2026): food first, switch off, top to bottom, floors last; every job once
+  const everyJob = pack.concat(schedule.sectionDrafts()).map(t => t.plan.template);
+  ok(schedule.closeOrder.length === everyJob.length && everyJob.every(c => schedule.closeOrder.indexOf(c) >= 0) && new Set(schedule.closeOrder).size === everyJob.length, 'chef\'s order: every Pack down and section cleaning job has one place');
+  const named = codes => schedule.inCloseOrder(pack.concat(schedule.sectionDrafts()).filter(t => codes.test(t.plan.template))).map(t => t.plan.template.replace(/^(pd|sc)-[a-z]+-/, '$1'));
+  ok(named(/^pd-grill-|^sc-grill-03$/).join(',') === 'pd08,pd06,pd09,pd05,pd07,pd01,pd02,pd10,pd03,sc03,pd04', 'chef\'s order: Grill, food first then top to bottom, under the grill last');
+  ok(named(/^pd-pans-|^sc-pans-01$/).join(',') === 'pd01,pd07,pd02,pd04,pd09,pd03,pd08,sc01,pd10,pd05,pd06', 'chef\'s order: Pans, stove tops off early to cool, the shelves in the oven before it goes off');
+  ok(named(/^pd-hot-/).join(',') === 'pd01,pd02,pd03,pd05,pd04', 'chef\'s order: Hot larder, fryers last');
+  ok(named(/^sc-/).filter(c => c.startsWith('sc')).length === 21 && schedule.inCloseOrder(schedule.sectionDrafts()).pop().plan.template === 'sc-hot-04', 'chef\'s order: section cleaning ends with the coldroom floors');
+  const kept = schedule.inCloseOrder([{ plan: { template: 'c01' } }, { plan: { template: 'sc-gen-02' } }, { plan: { template: 'c02' } }, { plan: { template: 'sc-gen-03' } }]).map(t => t.plan.template).join(',');
+  ok(kept === 'c01,sc-gen-03,c02,sc-gen-02', 'chef\'s order: jobs not in it keep their places; the listed ones swap among theirs');
   ok(pack.every(t => t.plan.timing === 'close') && schedule.templates.length === 26, 'pack down data: nightly closing tasks extend the schedule without changing the original 26 templates');
   ok(pack.filter(t => t.dows.length === 1).map(t => t.plan.template).join(',') === 'pd-grill-02' && pack.find(t => t.plan.template === 'pd-grill-02').dows[0] === 0, 'pack down data: only the grill and OZ tank deep clean is Sunday-only');
   ok(pack.filter(t => t.plan.repeat).length === 1 && JSON.stringify(pack.find(t => t.plan.template === 'pd-grill-03').plan.repeat) === JSON.stringify({ days: 2, anchor: '2026-11-09' }), 'pack down data: grill drip trays repeat every two days from the confirmed 9 November anchor');
@@ -151,7 +161,7 @@ const row = code => '.cln-plan-row[data-id="' + id(code) + '"]';
         order.push(...await p.$$eval('[data-cln-group="' + group + '"] .cln-plan-row', es => es.map(r => r.getAttribute('data-id').replace('clean-template-', ''))));
       }
     }
-    ok(shownGroups.join(',') === 'hot,grill,pans,floor' && order.join(',') === orderedIds.filter(code => code !== 'pd-grill-02').join(','), 'pack down order: bounded daily groups retain section and numeric step order, excluding the Sunday extra on Monday');
+    ok(shownGroups.join(',') === 'hot,grill,pans,floor' && order.join(',') === schedule.closeOrder.filter(code => /^pd-/.test(code) && code !== 'pd-grill-02').sort((a, b) => ['hot', 'grill', 'pans'].indexOf(a.split('-')[1]) - ['hot', 'grill', 'pans'].indexOf(b.split('-')[1])).join(','), 'pack down order: bounded daily groups keep section order and the chef\'s order within each (owner, 8 Dec 2026), excluding the Sunday extra on Monday');
     await p.click('[data-cln="group"][data-group="floor"]');
     ok(await p.locator('.cln-row[data-id="clean-template-c03"]').count() === 1 && shownGroups.at(-1) === 'floor', 'pack down order: the existing floor clean appears once in the last group after overhead shelving work');
     const sunday = await p.evaluate(() => { const C = LK_PREP.cleaning(), t = __fake.dump()[['kitchens', LK_PREP.state.pin, 'cleaningTasks', 'clean-template-pd-grill-02'].join('/')]; return [C.due(t, '2026-11-15'), C.due(t, '2026-11-16')]; });

@@ -53,7 +53,7 @@ async function pageTo(p, name, page) {
     await p.locator('[data-cln="group-page"][data-group="pans"][data-page="1"]').focus(); await p.keyboard.press('Enter');
     ok(await p.evaluate(() => document.activeElement.matches('.cln-pager [role="status"]') && /7.*10 of 10/.test(document.activeElement.textContent)), 'keyboard pager: reaching the last page focuses its announced range instead of losing focus');
     const second = await p.$$eval('[data-cln-group="pans"] .cln-row', es => es.map(e => e.getAttribute('data-id')));
-    ok(first.length === 6 && second.length === 4 && first.concat(second).join(',') === Array.from({ length: 10 }, (_, n) => id('pd-pans-' + String(n + 1).padStart(2, '0'))).join(','), 'Pans: keyboard opening and two six-row pages retain exact numeric order');
+    ok(first.length === 6 && second.length === 4 && first.concat(second).join(',') === ['01', '07', '02', '04', '09', '03', '08', '10', '05', '06'].map(n => id('pd-pans-' + n)).join(','), 'Pans: keyboard opening and two six-row pages keep the chef\'s order: food, stove tops off to cool, top to bottom (owner, 8 Dec 2026)');
     await p.fill('#cln-search', 'fridge parmie'); await L.settle(p, 400);
     await L.waitFor(p, () => !!document.querySelector('.cln-row[data-id="clean-template-pd-hot-02"]'));
     ok(await p.locator(row('pd-hot-02')).count() === 1 && await p.locator('.cln-row').count() === 1, 'search: a task in another closed group is directly reachable without duplicate rows');

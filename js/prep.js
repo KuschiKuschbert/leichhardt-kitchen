@@ -14479,7 +14479,7 @@ if (list.length) sg('oreg', 's');
     thumb: 'guides/night-close-1.png', dims: [NC_DIM, NC_DIM, NC_DIM, NC_DIM, NC_DIM, NC_DIM, NC_DIM],
     urls: ['guides/night-close-1.png', 'guides/night-close-2.png', 'guides/night-close-3.png', 'guides/night-close-4.png', 'guides/night-close-5.png', 'guides/night-close-6.png', 'guides/night-close-7.png'],
     steps: 'At the close time the section screen opens Night close by itself. Your name is at the top: your ticks go to you. A helper ticking? Tap Someone else.\n' +
-      'Pack down: tap a job to open it. Do the jobs in order. Overhead shelves and frames first, floors last. Tick each check, then tap Record done. Cannot do a job? Tap Unable to complete and write why.\n' +
+      'Pack down: tap a job to open it. Do the jobs in order: food away first, then switch off, then top to bottom, floors last. Tick each check, then tap Record done. Cannot do a job? Tap Unable to complete and write why.\n' +
       'Cleaning: the section\'s weekly and monthly jobs due tonight. Tick them the same way. When a step is done, the next one opens by itself.\n' +
       'Wastage: tap Log wastage for anything binned tonight. Pick the section for each line, yours or any other, and log the next. Tap Close when you are done. Nothing binned? Tap Checked, nothing to add.\n' +
       'Orders: tap Add order request for what the section needs. It goes on the order list. Nothing needed? Tap Checked, nothing to add.\n' +
