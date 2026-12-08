@@ -14475,9 +14475,9 @@ if (list.length) sg('oreg', 's');
   var NC_DIM = { w: 780, h: 1688 };
   var G_CLOSE = { id: 'lk-night-close', title: 'Night close, step by step', cat: 'shift', who: 'all',
     sum: 'How to close your section on the section screen: Pack down, Cleaning, Wastage, Orders and Prep, then Finish.',
-    kw: 'night close, pack down, close down, closing, end of night, section close', pages: 6,
-    thumb: 'guides/night-close-1.png', dims: [NC_DIM, NC_DIM, NC_DIM, NC_DIM, NC_DIM, NC_DIM],
-    urls: ['guides/night-close-1.png', 'guides/night-close-2.png', 'guides/night-close-3.png', 'guides/night-close-4.png', 'guides/night-close-5.png', 'guides/night-close-6.png'],
+    kw: 'night close, pack down, close down, closing, end of night, section close', pages: 7,
+    thumb: 'guides/night-close-1.png', dims: [NC_DIM, NC_DIM, NC_DIM, NC_DIM, NC_DIM, NC_DIM, NC_DIM],
+    urls: ['guides/night-close-1.png', 'guides/night-close-2.png', 'guides/night-close-3.png', 'guides/night-close-4.png', 'guides/night-close-5.png', 'guides/night-close-6.png', 'guides/night-close-7.png'],
     steps: 'At the close time the section screen opens Night close by itself. Your name is at the top: your ticks go to you. A helper ticking? Tap Someone else.\n' +
       'Pack down: tap a job to open it. Do the jobs in order: food away first, then switch off, then top to bottom, floors last. Tick each check, then tap Record done. Cannot do a job? Tap Unable to complete and write why.\n' +
       'Cleaning: the section\'s weekly and monthly jobs due tonight. Tick them the same way, then tap Next.\n' +
