@@ -90,7 +90,7 @@ A 150 % screen with the Windows taskbar leaves about 1008 px of working area. KB
 
 | Question | For | Against | The evidence that tips it |
 | --- | --- | --- | --- |
-| A picker, or − and + | Picker: cook, head chef, new starter, UI and UX | − and +: Keeper, Skeptic, screen designer | On a Windows touch screen, press and hold is a right click, so hold to repeat may not repeat. Without it, − and + is 6 taps for half an hour. A picker needs no timer. B's "Use" sat where Save lands: the minute tap should put the time in instead. |
+| A picker, or − and + | Picker: cook, head chef, new starter, UI and UX | − and +: Keeper, Skeptic, screen designer | Half an hour is 3 taps on the picker and 6 on − and +, and a picker has no repeat timer that can run on. A risk for hold to repeat (Risk / Not evidenced): press and hold on a Windows touch screen can act as a right click; the Keeper's repair is to turn that off on the control. B's "Use" sat where Save lands: the minute tap puts the time in instead. |
 | Sign out in More settings | Cook, head chef, new starter, UI and UX, screen designer | Keeper, Skeptic (a second account path) | It is used about once a year. A wet tap on it stops tonight's email. Sign in again stays where the account is. |
 | See the last 7 days in Settings | New starter, UI and UX, Keeper, Skeptic; the head chef only if Today's card lacks it | Cook, screen designer | Today's card offers it only on a done day, not on a problem day, when it is most needed to check a fix. |
 | Width | B 560, A 720, C 760 | | C hides the most dockets at 150 % (1140 wide). Height is the real limit. |
@@ -104,7 +104,8 @@ A 150 % screen with the Windows taskbar leaves about 1008 px of working area. KB
 | The wrong address is removed because both look the same (Skeptic, Keeper) | Shown in C's preview | Full addresses. One tap on the 44 px ×, then "Removed sous@... Not saved yet. Undo" until Save. |
 | Settings is left open over the dockets all service (cook, Skeptic, screen designer) | Risk / Not evidenced | A 48 px Close. After 10 minutes with no touch and nothing unsaved, Settings closes itself. |
 | The picture is spoiled by Settings over the ODM (screen designer) | Checked in source: KBSnap takes the ODM window's own picture (`PrintWindow`) and only copies the screen after bringing the ODM to the front | Low risk; the 10-minute close also limits it |
-| Save falls below the window's edge at 150 % (Keeper) | Measured: A's More settings and B's stopped sign-in pass the limit | Keep the tallest state at or under 2.4's 655 px. The build adds a CI check that each state x 1.5 fits. |
+| Save falls below the window's edge at 150 % (Keeper) | Measured: A's More settings and B's stopped sign-in pass the limit; so does the mix with three addresses (below) | The bar sits outside the part that scrolls, so Close and Save always show. The build adds a check that each state x 1.5 fits, and says which do not. |
+| A double tap on the picker lands on Save once it closes (screen designer, UI and UX) | Shown in B's preview; in the first draft of the mix the minute buttons sat where Close and Save appear | The picker stops above the bar; Close and Save stay greyed while it is open and ignore taps for half a second after it closes. |
 
 ### Design references (Preview)
 
@@ -125,7 +126,7 @@ B's flow with the repairs the scorers named. 600 px wide (between 2.4's 496 and 
 
 From B:
 - The status line in the header.
-- Tap a time to open the picker. The hour tap, then the minute tap puts the time in and closes it, with no Use button.
+- Tap a time to open the picker. The hour tap, then the minute tap puts the time in and closes it, with no Use button. The picker stops above the bar; Close and Save stay greyed while it is open and for half a second after.
 - A fixed bar: Last 7 days and Send an idea as quiet buttons on the left; Close and Save on the right, 24 px apart.
 - Sign out in More settings. It asks first, because the email stops until someone signs in.
 
@@ -150,7 +151,7 @@ Left out:
 - A's status card at the bottom.
 - The tick fold.
 
-**Measured (Preview):** the tallest state, a stopped sign-in, is 600 x 658: 987 at 150 %. That is the same as 2.4 today (655) and right at the limit. The build checks it in CI and, if needed, shortens the line under each time to one line. **Taps:** a time change 4 with Save (30 today); remove an address 2 (2 today, with a 16 px ×); Sign out 3 (1 today, on purpose).
+**Measured (Preview):** with two addresses, the tallest state (a stopped sign-in) is 600 x 658: 987 at 150 %, 1 px inside the limit, about the same as 2.4 today (655). At 600 px each address takes its own row, so each further address adds 52 px. A stopped sign-in with three addresses and the Undo line showing is 600 x 760: 950 at 125 % (fits) and 1140 at 150 % (does not fit; it scrolls). Fit at 150 % is Not evidenced until built, and the 1008 px working area itself is Not evidenced. The repair: the bar with Close and Save stays outside the part that scrolls, so Save always shows; whether a finger can scroll the rest is checked in the build. The scorers judged A, B and C, not this mix: the mix is the lead's combination of their repairs. **Taps:** a time change 4 with Save (30 today); remove an address 2 (2 today, with a 16 px ×); Sign out 3 (1 today, on purpose).
 
 **Chef first.** Every word is kitchen words: "Sends from", "Sends to", "Not saved yet", "Removed ... Undo". The fix sits where the problem shows: Sign in again in section 1 and on Today's card. Nothing new to type.
 
@@ -160,9 +161,9 @@ Left out:
 1. The mix, or A, B or C as drawn.
 2. The status moves from the card at the bottom to the header line (all seven agree; a change to 2.4's design).
 3. Sign out moves to More settings and asks first (five of seven).
-4. The picker instead of − and + (four of seven; evidence: press and hold is a right click on touch).
+4. The picker instead of − and + (four of seven: 3 taps against 6 for half an hour, no repeat timer).
 5. Settings closes itself after 10 untouched minutes when nothing is unsaved.
 
-**Not evidenced until built:** the real sizes at 125 % and 150 %, whether the touch keyboard opens and where, the picker's feel with a wet finger, the Saved line. The build shows each state in the Windows build's demo shots at 100 % and 150 %.
+**Not evidenced until built:** the real sizes at 125 % and 150 %, whether the touch keyboard opens and where, the picker's feel with a wet finger, the Saved line. The build shows each state in the Windows build's demo shots at 100 %. Shots at 150 % are new build work (the demo would set the scale to 1.5); the build today makes 100 % only.
 
 **Build and rollback.** KBSnap 2.5, after 2.4 is merged and published. One shared picker control in place of `KsTime`, the Settings and More settings layouts, Close with its question, the Undo line, the 10-minute close, and tests in `ScheduleTests` (the 5-minute steps, a stored odd minute kept). No saved settings change shape, so 2.4 reads 2.5's settings. Rollback: republish 2.4 under a higher version number, or pause updates.
