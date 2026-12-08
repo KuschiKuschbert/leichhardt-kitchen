@@ -1,5 +1,6 @@
 # Head chef decisions
 
+- **8 December 2026, KBSnap's other windows by finger (owner).** After the service council the owner chose the mix for The last 7 days (the week beside the day, a Kitchen column, pictures 500 px, a plain line on a late or not sent day saying only what KBSnap keeps, tap a picture to see it big, opening by the Today card) and the recommendations: on Close KBSnap? and Mark today as closed? the safe choice stays left and plain with Enter on it and the orange button names its cost; 48 px buttons 24 px apart in every question box; every window fits the screen at 150 %. Built in KBSnap 2.5. Brief: `docs/kbsnap-other-windows-options/brief.md`.
 - **8 December 2026, KBSnap tray icon by finger (owner).** After the service council, the owner chose the mix for KBSnap's Today card:
   - Two quick taps on the icon give the card, never Settings.
   - 48 px buttons and a × to close.

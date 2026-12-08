@@ -8,7 +8,7 @@ Settings and More settings by finger on the touch kitchen screens (8 Dec 2026, f
 
 The tray icon and the Today card by finger (8 Dec 2026, for 2.5): [brief](kbsnap-tray-touch-options/brief.md). The owner chose the mix.
 
-The other windows by finger, The last 7 days first (8 Dec 2026, for 2.5): [brief](kbsnap-other-windows-options/brief.md). Waiting for the owner.
+The other windows by finger, The last 7 days first (8 Dec 2026, for 2.5): [brief](kbsnap-other-windows-options/brief.md). The owner chose the mix and the recommendations.
 
 ## Home page and privacy policy (6 December 2026)
 

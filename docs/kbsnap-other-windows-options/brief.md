@@ -144,3 +144,10 @@ If the owner prefers the six of seven, it is a named exception for these two box
 2. The two risky question boxes: the recommendation (safe choice left and plain with Enter on it, the orange button names its cost), or the safe choice orange on the right for these two boxes only (six of seven).
 3. Opening at the bottom right by the card, or centred as now.
 4. The small fixes, as listed.
+
+## Chosen (owner, 8 Dec 2026)
+
+"go with the mix and your recommendations, then build 2.5". Built in KBSnap 2.5 with Settings and the tray icon by finger:
+- The last 7 days: the mix, with tap a picture to see it big, opening at the bottom right by the card.
+- The two risky question boxes: the safe choice stays left and plain with Enter and Esc on it; the orange button names its cost.
+- The small fixes as listed.

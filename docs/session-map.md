@@ -5,9 +5,9 @@ Dated entries come first. At the start of a month, move the month before last in
 
 ## KBSnap's other windows by finger, 8 December 2026
 
-The owner asked to look at the other windows a finger can meet, such as The last 7 days. Round 1: Build smaller, 5 of 5: only The last 7 days needs designs; the question boxes, Check everything, setup and the small dialogs take small fixes from 2.5's pieces, with a check that every window fits at 150 %. Round 2: B 7.1, C 6.6, A 5.4. The recommended mix is the week beside the day with a Kitchen column, two-line day names, pictures 500 px wide, a plain reason on a late or not sent day, opening by the card. On two question boxes six of seven wanted the safe choice orange; the recommendation keeps orange for the main action (the 2.4 look) with Enter on the safe choice and the cost named. Waiting for the owner.
+The owner asked to look at the other windows a finger can meet, such as The last 7 days. Round 1: Build smaller, 5 of 5: only The last 7 days needs designs; the question boxes, Check everything, setup and the small dialogs take small fixes from 2.5's pieces, with a check that every window fits at 150 %. Round 2: B 7.1, C 6.6, A 5.4. The recommended mix is the week beside the day with a Kitchen column, two-line day names, pictures 500 px wide, a plain reason on a late or not sent day, opening by the card. On two question boxes six of seven wanted the safe choice orange; the recommendation keeps orange for the main action (the 2.4 look) with Enter on the safe choice and the cost named. The owner chose the mix and the recommendations.
 
-Files: `docs/kbsnap-other-windows-options/brief.md` and `previews/` (new), `docs/kbsnap.md`, `CLAUDE.md`.
+Files: `docs/kbsnap-other-windows-options/brief.md` and `previews/` (new), `docs/kbsnap.md`, `docs/head-chef-decisions.md`, `CLAUDE.md`.
 
 ## KBSnap tray icon by finger, 8 December 2026
 
