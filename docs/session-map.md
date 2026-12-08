@@ -9,6 +9,11 @@ The owner: once every item in a step is ticked, move to the next (Pack down, Cle
 
 Files: `js/night-close.js` (`autoNext()`, `paintFacts()`), `js/prep.js` (`G_CLOSE` Cleaning words), `docs/night-close.md`, `docs/head-chef-decisions.md`. Tests: `tests/night-close-finish.test.js` (fails on the old code).
 
+## Night close guide pictures: any section, 8 December 2026
+
+The owner asked for the guide's pictures to match. `docs/guide-sheets/night-close-shots.cjs` now takes Wastage (picture 4) and Prep (picture 6) with the open form, Pass picked, "any section" in its heading, and a seventh picture, the Prep step, for the Finish step (each step shows the picture with its number, the last one after that). Pictures 1, 2, 3 and 5 came out unchanged.
+
+Files: `docs/guide-sheets/night-close-shots.cjs`, `guides/night-close-4.png`, `-6.png`, `-7.png` (new), `js/prep.js` (`G_CLOSE`: 7 pages), `docs/night-close.md`. Tests: `tests/night-close-guide.test.js` (seven pictures).
 
 ## Night close: Prep and Wastage for any section, line after line, 8 December 2026
 

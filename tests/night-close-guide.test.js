@@ -16,7 +16,7 @@ const { R, ok } = L.results();
     await p.click(CARD);
     await p.waitForSelector('.g-doc .g-pgb img');
     ok(await p.locator('.g-ol > li').count() === 7, 'night close guide: seven written steps at ' + width);
-    ok(await p.locator('.g-pg').count() === 6, 'night close guide: six pictures of the screen at ' + width);
+    ok(await p.locator('.g-pg').count() === 7, 'night close guide: seven pictures of the screen at ' + width);
     await L.waitFor(p, () => [...document.querySelectorAll('.g-pg img')].every(i => i.complete && i.naturalWidth === 780));
     ok(await p.evaluate(() => [...document.querySelectorAll('.g-pg img')].every(i => i.naturalWidth === 780 && i.naturalHeight === 1688)), 'night close guide: every picture loads at 780 x 1688 at ' + width);
     const text = await p.locator('.g-doc').innerText();
@@ -35,7 +35,7 @@ const { R, ok } = L.results();
     await p.context().close();
   }
   const admin = await L.open(b, '#/guides/' + ID, { admin: true, who: '', wait: 800 });
-  ok(await admin.locator('.g-pg').count() === 6 && await admin.locator('[data-p="g-change"]').count() === 0, 'night close guide: admin reads it without an editing action');
+  ok(await admin.locator('.g-pg').count() === 7 && await admin.locator('[data-p="g-change"]').count() === 0, 'night close guide: admin reads it without an editing action');
   await admin.context().close();
   const locked = await L.open(b, '#/guides/' + ID, { who: '', wait: 800 });
   ok(await locked.locator('.g-doc').count() === 0, 'night close guide: personal login boundary stays');
