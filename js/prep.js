@@ -18958,7 +18958,7 @@ if (list.length) sg('oreg', 's');
     // the short busy times a chef accepted for the day (16 Nov 2026), checked entry by entry; anything else is left out
     var ok = (Array.isArray(x.ok) ? x.ok : []).map(tmOkClean).filter(function (o) { return o && o.at; }).slice(0, TM_OK_MAX);
     var dishy = tmDishyClean(x.dishy);
-    var off = tmOffClean(x.off, on);
+    var off = tmOffClean(x.off, on, typeof x.upd === 'number' ? x.upd : 0);
     return { day: day, on: on, br: br, ok: ok, dishy: dishy, off: off, uncheckedBr: uncheckedBr, v: typeof x.v === 'number' && x.v >= 1 ? Math.floor(x.v) : 1, at: typeof x.at === 'number' ? x.at : 0, upd: typeof x.upd === 'number' ? x.upd : 0, by: tmStr(x.by, 80) || '' };
   }
   // roster hours (15 Nov 2026): the person's own start and finish for this shift, checked minutes, from before to; the
@@ -18979,8 +18979,9 @@ if (list.length) sg('oreg', 's');
      and what was taken, so Put back can return it: was [{ sh, sec, from?, to?, roster? }] the services with their section
      and roster hours, br [{ sh, at, len }] their breaks. Someone on a service that day is not off (on wins); one entry
      per person, at most 40; anything else is left out. */
-  var TM_OFF_MAX = 40;
-  function tmOffClean(list, on) {
+  var TM_OFF_MAX = 40, TM_OFF_SVC = 12;
+  // a mark read with no time keeps the record's last save time (upd), so a later Save never restamps it as its own
+  function tmOffClean(list, on, upd) {
     var seen = Object.create(null);   // an id like "constructor" is still a person
     (on || []).forEach(function (o) { seen[o.id] = 1; });
     return (Array.isArray(list) ? list : []).filter(function (o) {
@@ -18991,10 +18992,10 @@ if (list.length) sg('oreg', 's');
       var was = (Array.isArray(o.was) ? o.was : []).filter(function (w) {
         if (!w || !tmStr(w.sh, 40) || tmStr(w.sec == null ? '' : w.sec, 40) === null || shs[w.sh]) return false;
         shs[w.sh] = 1; return true;
-      }).slice(0, TM_DISHY_MAX).map(function (w) { return tmHrsClean({ sh: w.sh, sec: w.sec || '' }, w); });
+      }).slice(0, TM_OFF_SVC).map(function (w) { return tmHrsClean({ sh: w.sh, sec: w.sec || '' }, w); });
       var br = (Array.isArray(o.br) ? o.br : []).filter(function (b) { return b && tmStr(b.sh, 40) && tmMin(b.at) === b.at && TM_LENS.indexOf(b.len) >= 0; })
         .slice(0, TM_MAXBR).map(function (b) { return { sh: b.sh, at: b.at, len: b.len }; });
-      return { id: o.id, by: tmStr(o.by, 80) || '', at: typeof o.at === 'number' && o.at > 0 ? o.at : 0, was: was, br: br };
+      return { id: o.id, by: tmStr(o.by, 80) || '', at: typeof o.at === 'number' && o.at > 0 ? o.at : upd > 0 ? upd : 0, was: was, br: br };
     });
   }
   /* Dishy (head chef, 5 Dec 2026, docs/dishy-options/brief.md): the section on each service that also does the dishes,
@@ -20270,7 +20271,7 @@ if (list.length) sg('oreg', 's');
       Object.keys(tmf.on).forEach(function (pid) { Object.keys(tmf.on[pid] || {}).forEach(function (x) { tmRemoveShift(pid, x); }); });
       tmf.ok = [];   // nobody on, nothing short: the day's acceptances go too
       tmf.dishy = Object.create(null);   // and nobody to do the dishes
-      tmf.off = Object.create(null);   // and nobody marked off: a cleared day starts again from nothing
+      // who is off stays off (8 Dec 2026): Same as last and the roster fill still leave them out after a Clear
       tmUi.occShow = null; tmUi.offUndo = null; tmClearMsg();
       tmAssignMsg = 'Everyone taken off ' + tmPlanDate(cday) + ': ' + gone + (gone === 1 ? ' person' : ' people') + '. Not saved yet. Refresh brings the saved plan back.'; draw(); return;
     }
@@ -20403,8 +20404,9 @@ if (list.length) sg('oreg', 's');
       if (sn.exists() && !rec) throw { code: 'data-loss' };
       tmPeople().forEach(function (p) { ids[p.id] = 1; }); kitShifts().forEach(function (x) { shs[x.id] = 1; });
       // someone marked off on this day stays off (8 Dec 2026): last week's shifts never put them back on
-      var on = rec ? rec.on.filter(function (o) { return ids[o.id] && shs[o.sh] && !(destination.off && destination.off[o.id]); }) : [];
-      if (!on.length) { tmLastJob = null; tmMsg = 'No team was saved last ' + wd + '.'; draw(); return; }
+      var was = rec ? rec.on.filter(function (o) { return ids[o.id] && shs[o.sh]; }) : [];
+      var on = was.filter(function (o) { return !(destination.off && destination.off[o.id]); });
+      if (!on.length) { tmLastJob = null; tmMsg = was.length ? 'Everyone on last ' + wd + ' is off ' + tmPlanDate(destination.day) + '.' : 'No team was saved last ' + wd + '.'; draw(); return; }
       destination.on = {}; on.forEach(function (o) { (destination.on[o.id] = destination.on[o.id] || {})[o.sh] = kitSecs().some(function (x) { return x.id === o.sec; }) ? o.sec : ''; });
       destination.br = rec.br.filter(function (b) { return destination.on[b.id] && destination.on[b.id][b.sh] !== undefined; }).map(function (b) { return { id: b.id, sh: b.sh, at: b.at, len: b.len }; });
       destination.hrs = {};   // last week's roster hours are not this week's: never copied
