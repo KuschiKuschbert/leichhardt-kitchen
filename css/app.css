@@ -6944,6 +6944,17 @@ html:has(.tm-focus-page) {
 .tm-dishy-warn { flex-basis: 100%; margin: 0; font-size: .875rem; font-weight: 700; }
 .hm-day-row .hm-dishy { display: block; font-weight: 700; color: inherit; }
 .hm-day-dishy { color: var(--bar-accent); white-space: nowrap; }
+/* Off today (head chef, 8 Dec 2026, docs/sick-day-options/brief.md): quiet ink, said in words. The name list is the
+   first line of the plan (nothing above it moves); the off line sits under the services line while anyone is off */
+.tm-off-btn { white-space: nowrap; }
+.tm-off-pick { margin: .25rem 0; padding: .6rem 0; border-bottom: 1px solid var(--line); }
+.tm-off-pick h3 { margin: 0 0 .25rem; font-size: 1rem; }
+.tm-off-names { display: flex; flex-wrap: wrap; gap: .4rem; margin: .4rem 0; }
+.tm-focus-page .tm-plan > .tm-offline { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .9rem; padding: .35rem 0; border-bottom: 1px solid var(--line); font-size: .9375rem; }
+.tm-off-k { font: 700 1rem/1.2 var(--display); }
+.tm-off-one { margin: 0; }
+.tm-off-back, .tm-off-day { min-height: 44px; font-weight: 700; }
+.hm-day .tm-home-off, .tm-home-off { margin: .25rem 0 0; }
 .tm-planhead .tm-grid-sh b { display: inline; font: 700 1rem/1.2 var(--display); color: var(--ink); }
 .tm-planhead .tm-grid-sh small { display: inline; font-size: .875rem; }
 .tm-planhead .tm-grid-count b { display: inline; font: inherit; font-weight: 700; }

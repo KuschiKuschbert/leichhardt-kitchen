@@ -9401,10 +9401,13 @@
     if (gen && row) part('a', function () { return fb.fs.getDocFromServer(docRef('analysisDaily', gen + '_' + day)); }, function (sn) { return sn.exists() ? sn.data() : null; });
   }
   function recTeam(t) {
-    if (!t || !Array.isArray(t.on) || !t.on.length) return '';
+    if (!t || !Array.isArray(t.on)) return '';
     var c = S.config || {}, shifts = c.kitShifts || [], secs = c.kitSecs || [], by = {};
     t.on.forEach(function (o) { if (!o || typeof o.id !== 'string') return; var sh = (shifts.filter(function (x) { return x.id === o.sh; })[0] || {}).name || 'On', sec = (secs.filter(function (x) { return x.id === o.sec; })[0] || {}).name || ''; (by[sh] = by[sh] || []).push((personName(o.id) || 'Someone') + (sec ? ' ' + sec : '')); });
-    return Object.keys(by).map(function (k) { return k + ': ' + by[k].join(', '); }).join('. ');
+    // who was off (8 Dec 2026); someone also on a service that day is not off (on wins, as tmOffClean())
+    var onIds = {}; t.on.forEach(function (o) { if (o && typeof o.id === 'string') onIds[o.id] = 1; });
+    var off = (Array.isArray(t.off) ? t.off : []).map(function (o) { return o && typeof o.id === 'string' && !onIds[o.id] ? personName(o.id) || 'Someone' : ''; }).filter(Boolean);
+    return [Object.keys(by).map(function (k) { return k + ': ' + by[k].join(', '); }).join('. '), off.length ? 'Off: ' + off.join(', ') : ''].filter(Boolean).join('. ');
   }
   // the day's rows in time order; untimed parts (cleaning, the team plan, prep, supplier orders, functions) as lines
   function recEvents(day, all) {
@@ -16144,12 +16147,15 @@ if (list.length) sg('oreg', 's');
     teamLoad();
     var rec = tm.rec, link = chef ? '<a class="hm-pl" href="#/team">Today\'s team</a>' : '';
     var state = tmAwayData();
-    if (state.state !== 'ready') return '<p class="hint" role="status">' + esc(homePlanNote(state)) + '</p>';
+    // who is off today (head chef, 8 Dec 2026): one quiet line, no reason ever; also on a day nobody is on yet
+    var offNames = state.state === 'ready' || state.state === 'unset' ? ((rec && rec.off) || []).map(function (o) { return personName(o.id); }).filter(Boolean) : [];
+    var offLine = offNames.length ? '<p class="hint tm-home-off">Off today: ' + esc(tmNames(offNames)) + '</p>' : '';
+    if (state.state !== 'ready') return '<p class="hint" role="status">' + esc(homePlanNote(state)) + '</p>' + offLine;
     if (!rec || !rec.on || !rec.on.length) return chef ? '' : '<p class="hint">Nobody is rostered today.</p>';
     var byId = {}; kitShifts().forEach(function (x) { byId[x.id] = x; });
     var rows = rec.on.filter(function (o) { return byId[o.sh]; });
     if (!rows.length) return chef ? '' : '<p class="hint" role="status">Could not check today\'s team.</p>';
-    return homeStartsHTML(rec, rows, T.mins()) + link;
+    return homeStartsHTML(rec, rows, T.mins()) + offLine + link;
   }
   /* Coming up's order cut-offs (8 Nov 2026, the audit of the redesign): each supplier's next cut-off after today, in the
      next 7 days, for the chefs who get the cut-off bar; from the kitchen's settings already held, no read. Today's are on
@@ -19868,7 +19874,74 @@ if (list.length) sg('oreg', 's');
   // Undo for the last Take off, in place: in the person's row, or where the row was when it was their last service
   function tmUndoHTML(id) {
     var u = tmUi.offUndo; if (!u || u.id !== id || u.day !== tmPlanDay()) return '';
-    return '<p class="tm-tlundo" role="status">' + esc(tmOffWords(id, u.name, u.brs) + ' Not saved yet.') + ' <button type="button" class="p-link" data-p="tm-off-undo" data-id="' + esc(id) + '">Undo</button></p>';
+    var p = tmPeople().filter(function (x) { return x.id === id; })[0];
+    return '<p class="tm-tlundo" role="status">' + esc(tmOffWords(id, u.name, u.brs) + ' Not saved yet.') + ' <button type="button" class="p-link" data-p="tm-off-undo" data-id="' + esc(id) + '">Undo</button>' +
+      (p && tmPlanEditable() ? ' · ' + tmOffDayBtn(p, 'Sick or off: off all day') : '') + '</p>';
+  }
+  /* ---------- Off today (head chef, 8 Dec 2026, docs/sick-day-options/brief.md). A person off for the whole day, sick or
+     otherwise: the word is Off, never why. One tap takes them off every service that day with their breaks and keeps what
+     it took (tmf.off, saved with the day), so Put back returns it, even after Save. No Tap again: Put back undoes it. Ways
+     in: Off today beside Add staff (a list of the day's names), or "Sick or off: off all day" in a Take off's answer. */
+  function tmOffWhen() { var d = tmPlanDay(); return d === dayNow() ? 'today' : 'on ' + tmWeekday(d); }
+  function tmOffList() { return tmf && tmf.off ? tmPeople().filter(function (p) { return tmf.off[p.id]; }) : []; }
+  function tmOffBy(o) { return (o.by ? mnName(o.by) : 'A chef') + (o.at ? ', ' + clock(o.at) : ', not saved yet'); }
+  function tmOffMark(id) {
+    var was = Object.keys(tmf.on[id] || {}).map(function (sh) {
+      var h = tmf.hrs && tmf.hrs[id] && tmf.hrs[id][sh], w = { sh: sh, sec: tmf.on[id][sh] || '' };
+      if (h) { w.from = h[0]; w.to = h[1]; if (h[2]) w.roster = h[2].slice(); }
+      return w;
+    });
+    var br = tmf.br.filter(function (b) { return b.id === id; }).map(function (b) { return { sh: b.sh, at: b.at, len: b.len }; });
+    was.forEach(function (w) { tmRemoveShift(id, w.sh); });
+    tmf.br = tmf.br.filter(function (b) { return b.id !== id; });
+    if (tmf.on[id] && !Object.keys(tmf.on[id]).length) delete tmf.on[id];
+    (tmf.off = tmf.off || Object.create(null))[id] = { by: tmMe(), at: 0, was: was, br: br };
+    // the sections now left with nobody, each with its services in time order: "Larder at Lunch, All day and Dinner"
+    var bySec = {}, order = [];
+    tmServiceChoices().forEach(function (sv) { was.forEach(function (w) {
+      if (w.sh !== sv.id || !w.sec || !kitSecs().some(function (x) { return x.id === w.sec; }) || tmDayPeople().some(function (p) { return tmOnShift(p.id, w.sh) && tmf.on[p.id][w.sh] === w.sec; })) return;
+      if (!bySec[w.sec]) { bySec[w.sec] = []; order.push(w.sec); } bySec[w.sec].push(sv.name);
+    }); });
+    tmClearMsg();
+    tmAssignMsg = mnName(id) + ' is off ' + tmOffWhen() + '. Not saved yet.' + (order.length ? ' Nobody on ' + order.map(function (sec) { return tmSecName(sec) + ' at ' + tmNames(bySec[sec]); }).join('; ') + ' now.' : '');
+  }
+  // Put back: what the mark took, except a service already over today (nobody is put on a service that has ended)
+  function tmOffBack(id) {
+    var o = tmf.off && tmf.off[id]; if (!o) return;
+    var back = [], over = [], gone = [], today = tmPlanDay() === dayNow(), m = T.mins();
+    o.was.forEach(function (w) {
+      var sv = tmShift(w.sh); if (!sv) { gone.push(w.sh); return; }
+      if (tmOnShift(id, w.sh)) return;
+      var end = w.to != null ? w.to : sv.to;
+      if (today && end != null && end <= m) { over.push(sv.name); return; }
+      (tmf.on[id] = tmf.on[id] || {})[w.sh] = kitSecs().some(function (x) { return x.id === w.sec; }) ? w.sec : '';
+      if (w.from != null) { var h = [w.from, w.to]; if (w.roster) h.push(w.roster.slice()); ((tmf.hrs = tmf.hrs || {})[id] = tmf.hrs[id] || {})[w.sh] = h; }
+      back.push(sv.name);
+    });
+    var notBack = (over.length ? ' ' + tmNames(over) + (over.length > 1 ? ' are' : ' is') + ' over, so not put back.' : '') + (gone.length ? ' ' + (gone.length > 1 ? gone.length + ' services are' : 'A service is') + ' no longer set up, so not put back.' : '');
+    tmClearMsg();
+    // nothing can come back (every service is over): the mark stays, so the day still says they were off
+    if (!back.length && o.was.length) { tmAssignMsg = mnName(id) + ' stays off.' + notBack + ' Add staff puts them on a later service.'; return; }
+    o.br.forEach(function (b) { if (tmOnShift(id, b.sh) && !tmf.br.some(function (x) { return x.id === id && x.at === b.at; })) tmf.br.push({ id: id, sh: b.sh, at: b.at, len: b.len }); });
+    tmBrResh(id);
+    delete tmf.off[id];
+    if (tmRs && tmRs.offSkip && tmRs.offSkip[tmPlanDay()]) tmRs.offSkip[tmPlanDay()] = tmRs.offSkip[tmPlanDay()].filter(function (x) { return x !== id; });
+    tmAssignMsg = 'Put back: ' + mnName(id) + (back.length ? ' is on ' + tmNames(back) + ' again, with their sections, hours and breaks.' : ' is no longer off.') + notBack + ' Not saved yet.';
+  }
+  function tmOffDayBtn(p, label) { return '<button type="button" class="p-link tm-off-day" data-p="tm-off-day" data-id="' + esc(p.id) + '" data-day="' + esc(tmPlanDay()) + '" aria-label="' + esc(p.name + ' is off ' + tmOffWhen() + ': take them off every service') + '">' + esc(label) + '</button>'; }
+  // one line under the services line while anyone is off: name, who marked it and when, Put back
+  function tmOffLineHTML() {
+    var l = tmOffList(), edit = tmPlanEditable(); if (!l.length) return '';
+    return '<li class="tm-offline" role="group" aria-label="' + esc('Off ' + tmOffWhen()) + '"><span class="tm-off-k">Off ' + esc(tmOffWhen()) + '</span>' + l.map(function (p) {
+      return '<span class="tm-off-one"><b>' + esc(p.name) + '</b> <small>' + esc(tmOffBy(tmf.off[p.id])) + '</small>' + (edit ? ' <button type="button" class="p-link tm-off-back" data-p="tm-off-back" data-id="' + esc(p.id) + '" aria-label="' + esc('Put ' + p.name + ' back on') + '"' + (svOf('t') === 'busy' ? ' disabled' : '') + '>Put back</button>' : '') + '</span>';
+    }).join('') + '</li>';
+  }
+  // the way in: an inline list of the day's names, first in the list so nothing above it moves (no sheet)
+  function tmOffPickHTML() {
+    if (tmUi.offPick !== tmPlanDay() || !tmPlanEditable()) return '';   // open for the date it was opened on only
+    var ps = tmDayPeople(), w = tmOffWhen(), dis = svOf('t') === 'busy' ? ' disabled' : '';
+    return '<li class="tm-off-pickli"><section class="tm-off-pick" aria-label="Who is off"><h3>Who is off ' + esc(w) + '?</h3><p class="hint">Sick or off: tap their name. It takes them off every service ' + esc(w) + ', with their breaks. Put back undoes it. Nothing is saved until Save.</p><div class="tm-off-names">' +
+      ps.map(function (p) { return '<button type="button" class="chip" data-p="tm-off-day" data-id="' + esc(p.id) + '" data-day="' + esc(tmPlanDay()) + '"' + dis + '>' + esc(p.name) + '</button>'; }).join('') + '</div><button type="button" class="p-link" data-p="tm-off-pick">Close</button></section></li>';
   }
   function tmChefRole(p) { return chefP(p) ? (p.role === 'head' ? 'Head chef' : 'Sous chef') : ''; }
   function tmGridCellHTML(p, s, shs) {
@@ -20040,11 +20113,11 @@ if (list.length) sg('oreg', 's');
     // someone just taken off their last service keeps a line where their row was, with Undo
     var gone = u && u.day === tmPlanDay() && !tmf.on[u.id] ? u.id : '';
     if (gone) { var keep = {}; list.forEach(function (p) { keep[p.id] = 1; }); list = tmPeople().filter(function (p) { return p.id === gone || keep[p.id]; }); }
-    return tmDishyHTML() + tmPlanHeadHTML(r) + (list.length ? list.map(function (p) { return p.id === gone ? '<li class="tm-person-row tm-tlgone" data-id="' + esc(p.id) + '">' + tmUndoHTML(p.id) + '</li>' : tmPlanRowHTML(p, r, learn, sv); }).join('') : '<li class="hint">No people match. Change the search.</li>');
+    return tmOffPickHTML() + tmDishyHTML() + tmPlanHeadHTML(r) + tmOffLineHTML() + (list.length ? list.map(function (p) { return p.id === gone ? '<li class="tm-person-row tm-tlgone" data-id="' + esc(p.id) + '">' + tmUndoHTML(p.id) + '</li>' : tmPlanRowHTML(p, r, learn, sv); }).join('') : '<li class="hint">No people match. Change the search.</li>');
   }
   function tmAssignHTML(s) {
     var undo = tmUi.offUndo && tmUi.offUndo.day === tmPlanDay();
-    if (!tmDayPeople().length && !undo) return tmQuickHTML(s);
+    if (!tmDayPeople().length && !undo && !tmOffList().length) return tmQuickHTML(s);
     return tmQuickHTML(s) + '<div class="tm-focus-grid"><div class="tm-focus-roster tm-worksheet"><ul class="tm-people tm-plan" aria-label="' + esc('Services, sections and breaks for ' + tmPlanDate(tmPlanDay())) + '">' + tmPersonListHTML() + '</ul></div></div>';
   }
   // This chooser only changes the existing dated draft. Names/services remain in memory with that day's UI.
@@ -20066,7 +20139,7 @@ if (list.length) sg('oreg', 's');
     var busy = svOf('t') === 'busy';
     // an empty day: the staff chooser is open already and there is nobody to find (head chef, 27 Nov 2026, step 4)
     if (!tmDayPeople().length) return '';
-    return '<div class="tm-focus-toolbar"><button type="button" class="btn" data-p="tm-add-staff" aria-expanded="' + !!tmUi.quickOpen + '"' + (busy ? ' disabled' : '') + '>Add staff</button><label class="visually-hidden" for="tm-find">Find a person</label><input id="tm-find" type="search" class="search tm-find" data-k="tm-q" placeholder="Find a person" value="' + esc(tmFind) + '" autocomplete="off"></div>';
+    return '<div class="tm-focus-toolbar"><button type="button" class="btn" data-p="tm-add-staff" aria-expanded="' + !!tmUi.quickOpen + '"' + (busy ? ' disabled' : '') + '>Add staff</button>' + (tmPlanEditable() ? '<button type="button" class="btn tm-off-btn" data-p="tm-off-pick" aria-expanded="' + (tmUi.offPick === tmPlanDay()) + '"' + (busy ? ' disabled' : '') + '>Off ' + (tmPlanDay() === dayNow() ? 'today' : esc(tmWeekday(tmPlanDay()))) + '</button>' : '') + '<label class="visually-hidden" for="tm-find">Find a person</label><input id="tm-find" type="search" class="search tm-find" data-k="tm-q" placeholder="Find a person" value="' + esc(tmFind) + '" autocomplete="off"></div>';
   }
   function tmLiveDetailHTML(d) {
     return tmAwaySource(d) + d.away.map(function (g) { return '<p>' + esc(g.p.name + ': ' + tmAwayRanges(g)) + '</p>'; }).join('');
@@ -20184,7 +20257,7 @@ if (list.length) sg('oreg', 's');
     if (a === 'tm-refresh') {
       if ((tmDirty() || tmQuickPending(tmUi)) && !arm('tm-refresh')) return;
       var entry = tmPlanEntry(tmPlanDay()); entry.f = null; entry.snap = ''; entry.msg = ''; entry.assign = ''; entry.st = '';
-      tmf = null; tmSnap = ''; tmUi.quick = null; tmUi.occShow = null; tmUi.offUndo = null; tmClearMsg();
+      tmf = null; tmSnap = ''; tmUi.quick = null; tmUi.occShow = null; tmUi.offUndo = null; tmUi.offPick = ''; tmClearMsg();
       if (tmPlanDay() === dayNow()) teamLoad(0);
       tmPlanLoad(true); draw(); return;
     }
@@ -20235,12 +20308,14 @@ if (list.length) sg('oreg', 's');
       var q = tmUi.quick, staff = tmPeople().filter(function (p) { return q && q.people[p.id]; });
       var services = tmServiceShown().filter(function (x) { return q && q.shifts[x.id]; });
       if (!staff.length || !services.length) return;
+      var wereOff = staff.filter(function (p) { return tmf.off && tmf.off[p.id]; }).map(function (p) { return p.name; });
       staff.forEach(function (p) { services.forEach(function (x) { tmAddShift(p.id, x.id); }); });
       tmUi.quick = null; tmUi.quickOpen = false;
       var chooser = S.root && S.root.querySelector('details.tm-quick-add'); if (chooser) chooser.open = false;
       tmClearMsg(); tmAssignMsg = staff.length + (staff.length === 1 ? ' person added to ' : ' people added to ') + services.map(function (x) { return x.name; }).join(', ') + '. Set sections and breaks, then Save.';
       var offNames = staff.filter(function (p) { return tmRosterOff(p.id).length; }).map(function (p) { return p.name; });
       if (offNames.length) tmAssignMsg += ' Not on the roster for this: ' + offNames.join(', ') + '.';
+      if (wereOff.length) tmAssignMsg += ' No longer off: ' + tmNames(wereOff) + '.';
       draw(); return;
     }
     if (a === 'tm-showoff') { tmShowOff = !tmShowOff; draw(); return; }
@@ -20259,6 +20334,25 @@ if (list.length) sg('oreg', 's');
       requestAnimationFrame(function () { var b = S.root && S.root.querySelector('[data-p="tm-off-undo"]'); if (b) { b.focus({ preventScroll: true }); tmFocusEnsureVisible(b); } });
       return;
     }
+    // Off today: nothing changes the draft while a Save is on its way (the buttons are off then too)
+    if (a === 'tm-off-pick') { if (!tmPlanEditable() || svOf('t') === 'busy') return; tmUi.offPick = tmUi.offPick === tmPlanDay() ? '' : tmPlanDay(); draw(); return; }
+    if (a === 'tm-off-day') {
+      if (el.getAttribute('data-day') !== tmPlanDay() || !tmPlanEditable() || svOf('t') === 'busy' || !tmPeople().some(function (x) { return x.id === id; })) return;
+      // from a Take off's answer: that service goes back first, so the mark keeps it and Put back returns it
+      var ou0 = tmUi.offUndo, back0 = ou0 && ou0.id === id && ou0.day === tmPlanDay() && !tmOnShift(id, ou0.sh);
+      if (back0 && !tmShift(ou0.sh)) { tmClearMsg(); tmAssignMsg = 'Could not mark ' + mnName(id) + ' off: ' + ou0.name + ' is no longer set up. Nothing changed.'; draw(); return; }
+      if (back0) {
+        (tmf.on[id] = tmf.on[id] || {})[ou0.sh] = ou0.sec || '';
+        if (ou0.hrs) ((tmf.hrs = tmf.hrs || {})[id] = tmf.hrs[id] || {})[ou0.sh] = ou0.hrs;
+        tmf.br = tmf.br.concat(ou0.brs); tmBrResh(id);   // as Undo: each break back on the service that holds it
+      }
+      if (!tmf.on[id] || !Object.keys(tmf.on[id]).length) { tmClearMsg(); tmAssignMsg = mnName(id) + ' is on no service ' + tmOffWhen() + ', so there is nothing to mark off.'; draw(); return; }
+      tmUi.offUndo = null;
+      tmOffMark(id); tmUi.offPick = ''; tmFind = ''; draw();
+      requestAnimationFrame(function () { var b = S.root && S.root.querySelector('[data-p="tm-off-back"][data-id="' + id + '"]'); if (b) { b.focus({ preventScroll: true }); tmFocusEnsureVisible(b); } });
+      return;
+    }
+    if (a === 'tm-off-back') { if (!tmPlanEditable() || svOf('t') === 'busy' || !tmf.off || !tmf.off[id]) return; tmOffBack(id); draw(); return; }
     if (a === 'tm-off-undo') {
       var ou = tmUi.offUndo;
       if (!ou || ou.day !== tmPlanDay() || ou.id !== id || !tmShift(ou.sh) || tmOnShift(ou.id, ou.sh) || !tmPeople().some(function (p) { return p.id === ou.id; })) return;
@@ -20279,7 +20373,7 @@ if (list.length) sg('oreg', 's');
       tmf.ok = [];   // nobody on, nothing short: the day's acceptances go too
       tmf.dishy = Object.create(null);   // and nobody to do the dishes
       // who is off stays off (8 Dec 2026): Same as last and the roster fill still leave them out after a Clear
-      tmUi.occShow = null; tmUi.offUndo = null; tmClearMsg();
+      tmUi.occShow = null; tmUi.offUndo = null; tmUi.offPick = ''; tmClearMsg();
       tmAssignMsg = 'Everyone taken off ' + tmPlanDate(cday) + ': ' + gone + (gone === 1 ? ' person' : ' people') + '. Not saved yet. Refresh brings the saved plan back.'; draw(); return;
     }
     // + Break and + 2nd break (one break per person, 17 Nov 2026): the time and length tmBrDefault() picks, said in
@@ -20517,7 +20611,7 @@ if (list.length) sg('oreg', 's');
     if (!ok) { job.st = 'bad'; job.why = 'Could not check the plans already saved for that week. Check the signal and try again.'; return; }
     tmPlanKeep();
     var keepDay = tmPlan.day, today = dayNow();
-    job.filled = []; job.skip = {}; job.times = {};
+    job.filled = []; job.skip = {}; job.times = {}; job.offSkip = {};
     job.week.days.forEach(function (d) {
       var list = job.plan.days[d] || [], e = tmPlanEntry(d);
       if (!list.length) { job.skip[d] = 'none'; return; }
@@ -20537,7 +20631,8 @@ if (list.length) sg('oreg', 's');
     var e = tmPlanEntry(d), times = job.times[d] = job.times[d] || {};
     tmPlan.day = d; tmf = e.f;
     list.forEach(function (x) {
-      if (e.f.off && e.f.off[x.id]) return;   // marked off this day (8 Dec 2026): the roster never puts them back on
+      // marked off this day (8 Dec 2026): the roster never puts them back on, and the summary names them
+      if (e.f.off && e.f.off[x.id]) { var os = (job.offSkip = job.offSkip || {})[d] = job.offSkip[d] || []; if (os.indexOf(x.id) < 0) os.push(x.id); return; }
       tmAddShift(x.id, x.sh); var whole = x.day || [x.from, x.to]; times[x.id] = tmHHMM(whole[0]) + ' to ' + tmHHMM(whole[1]);
       // kept with the plan, so every phone on the day sees who comes in when (15 Nov 2026)
       if (tmMin(x.from) !== null && tmMin(x.to) !== null && x.from < x.to) { var h = tmf.hrs = tmf.hrs || {}; (h[x.id] = h[x.id] || {})[x.sh] = [x.from, x.to, whole]; }
@@ -20679,8 +20774,9 @@ if (list.length) sg('oreg', 's');
     if (job.st === 'bad') return out + '<div role="alert"><p class="p-err"><b>This file cannot be used. Nothing was filled.</b> ' + esc(job.why) + '</p><p class="hint">Export the Weekly Department Roster Report from Humanforce again as CSV, then choose it here.</p></div></section>';
     var drafts = job.filled.filter(function (d) { return tmDayStatus(d) === 'Draft'; }).length, saved = job.filled.filter(function (d) { return tmDayStatus(d) === 'Saved'; }).length;
     var why = { saved: 'already had a saved plan. Not changed.', draft: 'already had a draft. Not changed.', past: 'is past. Not changed.', unread: 'could not be checked. Not changed.' };
-    var skipped = job.week.days.filter(function (d) { return why[job.skip[d]]; }).map(function (d) { return '<li>' + esc(tmPlanDate(d)) + ' ' + why[job.skip[d]] + '</li>'; }).join('');
     var name = function (id) { var p = tmPeople().filter(function (x) { return x.id === id; })[0]; return p ? p.name : id; };
+    var skipped = job.week.days.filter(function (d) { return why[job.skip[d]]; }).map(function (d) { return '<li>' + esc(tmPlanDate(d)) + ' ' + why[job.skip[d]] + '</li>'; }).join('') +
+      job.week.days.filter(function (d) { return job.offSkip && job.offSkip[d] && job.offSkip[d].length; }).map(function (d) { return '<li>' + esc(tmPlanDate(d) + ': ' + tmNames(job.offSkip[d].map(name)) + (job.offSkip[d].length > 1 ? ' are' : ' is') + ' marked off. Not filled.') + '</li>'; }).join('');
     var when = function (s) { return short(s.day) + ' ' + tmHHMM(s.from) + ' to ' + tmHHMM(s.to); };
     var head = '<p role="status"><b>Roster ' + esc(range(job.week)) + '.</b> ' + (drafts ? drafts + (drafts === 1 ? ' day' : ' days') + ' filled as drafts, not saved yet.' + (saved ? ' ' + saved + ' saved.' : '') : saved ? (saved === job.filled.length ? 'All ' + saved + ' filled ' + (saved === 1 ? 'day is' : 'days are') + ' saved.' : saved + ' filled ' + (saved === 1 ? 'day is' : 'days are') + ' saved.') : job.filled.length ? 'The filled days are not drafts any more.' : 'Nothing was filled.') + '</p>' +
       (skipped ? '<ul class="tm-roster-list">' + skipped + '</ul>' : '') + (job.filled.length ? '<p class="hint">Breaks are not set on the filled days. Set them with Spread them, then Save.</p>' : '');
