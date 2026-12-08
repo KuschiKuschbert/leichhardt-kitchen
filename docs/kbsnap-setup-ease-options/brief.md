@@ -151,3 +151,15 @@ Works: nothing new on the kitchen screen; red only for numbers that could be sav
 ## Chosen (owner, 9 Dec 2026)
 
 "Go with the mix and your recommendations." So: the mix above, Christmas Eve "evening only", and a renamed ODM's numbers taken and marked CHECK until Use this window from now on. Proposal 3: nothing ("they can download it from the page like everyone else. That's easy enough."): no settings file and no "How this screen is set up" summary. To be built as KBSnap 2.6, in small steps.
+
+## Built (2.6, kbsnap pull request 23, draft)
+
+Built as the mix, in nine commits on one draft pull request, not yet merged or published.
+
+- Holidays: `Holidays.cs` with the 2026 to 2028 dates pinned as tests; the fold in setup step 7 and More settings; Christmas Eve evening only as its own input (schedule, kitchen-screen note, Today's card, email); Open again today reopens a holiday; "Coming up" two days before.
+- A holiday left Open with no ODM or program window seen all day: a quiet email. Only when setup saved the program; an older setup keeps LUNCH LOST.
+- Setup ticks the window that shows the numbers and keeps its program. A renamed ODM is read once by program, taken only when exactly one window shows the numbers, marked not confirmed (CHECK, the window named, Check the ODM, Use this window from now on). Never the report email or its picture; no second copy while a window shows the ODM.
+- The screen off all day: Windows' own times in the late email; a quiet morning line for 48 hours after it has gone; Closed that day in the last 7 days (who and when, undoable, covers.csv rewritten); one maker report after two open days off.
+- Review fixes before the owner's look: Christmas Eve on Today's card (never "Dinner numbers lost"), Use this window after the email has gone, the off-day record kept only after the send.
+
+Checks: holidays 47, schedule 347, setup 133, the rest unchanged; demo pictures from the Windows build. Not evidenced: reading a covered window, reading time on the kitchen PC, the lists at 150 % on the real screen.
