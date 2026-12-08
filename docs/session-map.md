@@ -3,6 +3,13 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## Night close guide pictures: the close moves on by itself, 9 December 2026
+
+The owner: update the guide's pictures for the step that opens by itself. `docs/guide-sheets/night-close-shots.cjs` now ticks every Pack down job and lets Cleaning open by itself (picture 3), ticks Cleaning so Wastage opens, taps Checked, nothing to add on Wastage so Orders opens (picture 5) and on Orders so Prep opens, and checks Prep so all five are done with Finish (picture 7). Each picture waits for the Recorded message to clear. The picture's typed line is cleared before Close, because a kept line holds the close on its step. [Night close](night-close.md).
+
+Files: `docs/guide-sheets/night-close-shots.cjs`, `guides/night-close-3.png`, `-5.png`, `-7.png`, `docs/night-close.md`. Tests: `tests/night-close-guide.test.js` (unchanged, seven pictures).
+
+
 ## Records cleaning test after the 8th, 9 December 2026
 
 The Live click tests after #1059 failed in `tests/cleaning-results.test.js`, on unchanged code too. Records lists one month at a time, and the test only moved its clock back to last month up to the 8th. Since 3 Dec it also opens a trimmed day 22 days back, which on the 9th fell in November and was not on the page. The clock now moves back up to the 22nd, so every day it opens is on one page. The book is unchanged. [Flaky tests](flaky-tests.md).
