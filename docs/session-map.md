@@ -3,6 +3,13 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## Proof with pictures for every change, 9 December 2026
+
+The owner asked for proof, every time code changes, that what they wanted works, with pictures. A new skill and a line in `CLAUDE.md` make it a step of every change to the book: a proof file walks the request on the click-test stand-in, on the old book and the new one, and `npm run prove` builds one sheet of pictures side by side with every check, PASS or FAIL. The sheet is sent to the owner, never committed. Example: Sam adds a Prep line on a phone, 5 checks.
+
+Files: `.claude/skills/prove-it/SKILL.md` (new), `docs/proof.md` (new), `tests/prove.js` (new), `tests/proofs/prep-add-line.proof.js` (new), `tests/lib.js` (`scale` in `L.open`, 1 unless set), `tests/package.json` (`npm run prove`), `.github/pull_request_template.md` (Proof), `CLAUDE.md` (step 2 and the reading map), `AGENTS.md`, `docs/testing.md`. Tests: the example proof, old and new; the click tests that use `L.open`, unchanged.
+
+
 ## KBSnap: easier setup, public holidays and a screen off all day, 9 December 2026
 
 The owner asked what else KBSnap could do by itself, then for a council on finding the ODM by its numbers, copying the setup and public holidays, and a nudge that is not annoying when the screen was off all day. Round 1: Build smaller for finding the ODM (4 of 5), holidays (5 of 5) and the off day (4 of 5); copying the setup split, the owner's call. Round 2: A (set it once), B (the email) and C (Today's card); B led five of seven. Recommended: a mix of A's setup pick and holiday list, B's "Use this window from now on" and quiet email lines and C's Last 7 days row, keeping today's late email, nothing new on the kitchen screen. The owner chose the mix, to be built as 2.6, and no copying of settings.
@@ -1013,7 +1020,7 @@ Section prep standards, chosen 8 November 2026: `docs/prep-standards.md` records
 | `manifest.webmanifest`, `sw.js`, `icons/`, `icon.svg` | Installable app: manifest, service worker (saved shell generations), rope KB logo |
 | `qr.svg`, `qr.png`, `qr-sign.pdf` | QR code to open the book, and the A4 sign |
 | `README.md` | What the app does, for people and for the next session: the overview only, with the long parts in `docs/head-chef-decisions.md`, `docs/prep-book.md` and `docs/open-work.md`. Its earlier text, word for word: `docs/readme-history.md`; its Good to know: `docs/good-to-know.md` (1 Dec 2026) |
-| `tests/` | Click tests (Playwright with a stand-in for Firebase in `tests/fake/`). `tests/rules/`: the rules on the emulator |
+| `tests/` | Click tests (Playwright with a stand-in for Firebase in `tests/fake/`). `tests/rules/`: the rules on the emulator ; `tests/prove.js` and `tests/proofs/`: proof with pictures for the owner (`docs/proof.md`) |
 | `.claude/settings.json`, `scripts/guard-main.mjs` | The main-branch guard: a Claude Code hook that refuses edits and commits on `main` |
 | `scripts/sync-on-start.sh` | The session start hook in `.claude/settings.json`: brings the main checkout up to date with GitHub when no tracked file is changed, and only fetches anywhere else. Never merges, never resets. |
 | `scripts/pre-merge.sh`, `.github/pull_request_template.md` | Run before marking ready (open pull requests with their merge state, worktrees, whether `main` moved); the pull request sections. Reads GitHub through the REST API, since cloud sessions refuse GraphQL (10 Nov 2026). Says when the branch changes the rules, the saved shell and startup files, or `js/prep.js` or `js/app.js` by 100 lines or more, and so needs a `/code-review medium` first (25 Nov 2026; first version counted every code change, 151 of 200 pull requests, and was narrowed to 37). `tests/pre-merge.test.js` |

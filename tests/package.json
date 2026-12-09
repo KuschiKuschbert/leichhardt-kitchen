@@ -3,7 +3,8 @@
   "private": true,
   "description": "Click tests for the Kitchen Book. The book itself needs no install; only the tests do.",
   "scripts": {
-    "test": "node run.js"
+    "test": "node run.js",
+    "prove": "node prove.js"
   },
   "devDependencies": {
     "pdfjs-dist": "4.10.38",

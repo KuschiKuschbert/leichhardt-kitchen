@@ -208,6 +208,7 @@ async function start() {
    o.base             the book's address for this page (BASE by default)
    o.sw               let the service worker run (it is blocked otherwise, so each page loads the files fresh)
    o.touch            a touch screen
+   o.scale            pixels per CSS pixel (1 by default; LK_SCALE=2 for pictures a person will look at, tests/prove.js)
    o.ua               the browser's user agent string (Windows, Mac, Firefox and so on)
    o.clock            the phone's clock when the page opens (NOW by default)
    o.tz               the phone's time zone (kitchen time by default)
@@ -234,7 +235,7 @@ async function start() {
 async function open(browser, hash, o) {
   o = o || {};
   const w = o.width || 390, h = o.height || 844, base = o.base || BASE;
-  const ctx = await browser.newContext(Object.assign({ viewport: { width: w, height: h }, serviceWorkers: o.sw ? 'allow' : 'block', hasTouch: !!o.touch, deviceScaleFactor: 1, timezoneId: o.tz || 'Australia/Brisbane' }, o.ua ? { userAgent: o.ua } : {}));
+  const ctx = await browser.newContext(Object.assign({ viewport: { width: w, height: h }, serviceWorkers: o.sw ? 'allow' : 'block', hasTouch: !!o.touch, deviceScaleFactor: o.scale || +process.env.LK_SCALE || 1, timezoneId: o.tz || 'Australia/Brisbane' }, o.ua ? { userAgent: o.ua } : {}));
   // a click or a wait that has not worked in 10 s is not going to: fail then, not after Playwright's 30 s
   ctx.setDefaultTimeout(10000);
   await ctx.clock.install({ time: o.clock || NOW });
