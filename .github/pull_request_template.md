@@ -10,6 +10,9 @@ Verdict: (Build, Build smaller, Don't build, Your call, or Not needed with the r
 ## What changes for the team
 <!-- Plain words. Screenshots for anything that looks different. -->
 
+## Proof
+<!-- What the owner asked, in their words, and what proves it works (.claude/skills/prove-it/SKILL.md, docs/proof.md): each check with Before and After (PASS or FAIL), the command (cd tests && npm run prove -- <name>), the verdict line, and "Pictures sent to the owner in the session". Never commit the pictures. Notes, CI or tests only: "No proof: nothing in the book changed". -->
+
 ## Files
 <!-- One line per file or part changed. -->
 
