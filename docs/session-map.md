@@ -3,6 +3,13 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## Today's team: a 2 hour split and the usual break filled in, 9 December 2026
+
+The head chef asked for the book to learn when most people go on a break and pre-set it, and for a 2 hour default. Chosen: the split is 2 hours on long days (`TM_SPLIT` 120), and when someone with no break is put on a service (Add staff, Add a service, Fill from the roster file) the kitchen's usual break for that weekday and service is filled in, unsaved. The nightly count learns it from the 8 weeks of plans it already reads: no new read. Quick check, the head chef chose the design.
+
+Files: `js/prep.js` (`TM_SPLIT`, `tmBrDefault()` takes a wanted time, `tmBrPreset()`, `tmPresetWords()`, `tsClean()` reads `brk`, the three add paths and the roster summary), `js/analysis-core.js` (`teamBreaks()`), `scripts/analysis.mjs` (`teamsum/main` `brk`), `docs/team-break-times-options/brief.md` (new), `docs/prep-book.md`, `docs/head-chef-decisions.md`, `CLAUDE.md` (reading map). Tests: `tests/team-break-times.test.js` (new), `tests/analysis-core.test.js`, `tests/todays-team.test.js` and `tests/team-hours.test.js` (the 2 hour split), `tests/roster-import-ui.test.js` (the roster fill), `tests/proofs/team-break-times.proof.js` (new), `scripts/analysis-check.mjs`. Notes also: `README.md`, `docs/firestore-usage.md`.
+
+
 ## Cancelled functions: tonight's function first, and Clear for everyone, 9 December 2026
 
 The head chef asked for cancelled functions to stop showing on the functions bar, or for someone in the kitchen (not Functions) to confirm a cancellation so it no longer shows as to be prepped or upcoming. Council: Build smaller, 5 of 5; A (a chef clears it for everyone) 45, B (each person says Got it) 29, C (time makes it quiet) 41. Chosen: C's order plus A's clear, by anyone in the kitchen. Tonight's function leads the band and the strip; a cancellation stays named and red, second, until someone taps Clear for everyone in its sheet, then it leaves every screen's band, strip, Home and Coming up; `#/fn` keeps it with who cleared it.

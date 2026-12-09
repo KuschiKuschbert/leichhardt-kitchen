@@ -78,4 +78,19 @@ const dishyPlans = [
   { day: '2026-12-03', on: [{ id: 'cy', sh: 'lunch', sec: 'grill' }] }];
 assert.deepEqual(JSON.parse(JSON.stringify(C.teamDishy(dishyPlans, '2026-10-10', '2026-12-05'))), { ann: ['2026-12-01', 3], ben: ['2026-11-28', 1] },
   'Dishy: both on the section count, Lunch and Dinner count apart, the second Lunch entry, No Dishy, an empty section and an old day do not.');
-console.log('PASS analysis exclusions, confirmed aliases, ambiguous joins, units, stamped worker attribution, legacy fallback and corrections, team stints, usual sections and In training');
+// Usual break times (9 Dec 2026): Saturdays 2026-11-07, 10-31, 10-24, 10-17 and an older one past 8 weeks
+const sat = (day, br, on) => ({ day, on: on || [{ id: 'ann', sh: 'lunch', sec: 'grill' }, { id: 'bo', sh: 'lunch', sec: 'pans' }, { id: 'cy', sh: 'dinner', sec: 'grill' }], br });
+const brPlans = [
+  sat('2026-11-07', [{ id: 'ann', sh: 'lunch', at: 870, len: 120 }, { id: 'bo', sh: 'lunch', at: 870, len: 120 }, { id: 'cy', sh: 'dinner', at: 1080, len: 30 }]),
+  sat('2026-10-31', [{ id: 'ann', sh: 'lunch', at: 870, len: 150 }, { id: 'bo', sh: 'lunch', at: 900, len: 30 }, { id: 'cy', sh: 'dinner', at: 1110, len: 30 }]),
+  sat('2026-10-24', [{ id: 'ann', sh: 'lunch', at: 870, len: 150 }, { id: 'bo', sh: 'lunch', at: 900, len: 30 }, { id: 'cy', sh: 'dinner', at: 1080, len: 30 }]),
+  // a break for someone not on that service, and one off the quarter hour, count for nobody
+  sat('2026-10-17', [{ id: 'cy', sh: 'lunch', at: 870, len: 120 }, { id: 'bo', sh: 'lunch', at: 905, len: 30 }, { id: 'cy', sh: 'dinner', at: 1110, len: 30 }]),
+  sat('2026-08-01', [{ id: 'ann', sh: 'lunch', at: 870, len: 120 }, { id: 'bo', sh: 'lunch', at: 900, len: 30 }]),
+  // today and a day with nobody on are left out
+  sat('2026-11-14', [{ id: 'bo', sh: 'lunch', at: 900, len: 30 }]), sat('2026-11-21', [{ id: 'bo', sh: 'lunch', at: 900, len: 30 }], [])];
+assert.deepEqual(JSON.parse(JSON.stringify(C.teamBreaks(brPlans, '2026-11-14', 4, 120))), { '6|lunch': { s: [870, 3, 4] } },
+  'Usual breaks: the Saturday lunch split at 14:30 on 3 of 4 days (2.5 hours counts too); meal breaks on only 2 days, and Dinner tied 18:00 and 18:30, give none.');
+assert.deepEqual(JSON.parse(JSON.stringify(C.teamBreaks(brPlans.concat([sat('2026-10-10', [{ id: 'cy', sh: 'dinner', at: 1080, len: 30 }, { id: 'bo', sh: 'lunch', at: 900, len: 30 }])]), '2026-11-14', 8, 120)))['6|dinner'], { m: [1080, 3, 6] },
+  'Usual breaks: a third Saturday at 18:00 gives Dinner a clear usual meal break.');
+console.log('PASS analysis exclusions, confirmed aliases, ambiguous joins, units, stamped worker attribution, legacy fallback and corrections, team stints, usual sections, usual break times and In training');

@@ -506,7 +506,7 @@ const withoutViewChoice = async p => {
   await p.context().close();
 
   // Chefs take a section too, and split shifts (head chef, 7 Nov 2026): a Day shift of 10:00 to 22:00 starts Spread
-  // them on a 2.5 hour split 4.5 hours in; splits and meal breaks spread apart; + Break starts with the split (one
+  // them on a 2 hour split (since 9 Dec 2026; 2.5 hours before) 4.5 hours in; splits and meal breaks spread apart; + Break starts with the split (one
   // break per person, 17 Nov 2026: the split comes from one unbroken stretch of 9 hours or more of their day)
   const DAY = [{ id: 'day', name: 'Day', from: 600, to: 1320, off: false }];
   p = await L.open(b, '#/team', { who: 'sam', extra: cfg({ kitShifts: DAY }), wait: 1800 });
@@ -514,9 +514,9 @@ const withoutViewChoice = async p => {
   await onShift(p, 'bo'); await onShift(p, 'sam');
   ok(await pick(p, 'tm-sec:sam:day', 'pans'), 'chef section: Sam puts himself on Pans');
   await tools(p);
-  ok(await p.$eval('select[data-k="tm-spfrom"]', e => e.value) === '870' && await p.$eval('select[data-k="tm-splen"]', e => e.value) === '150' && await p.$eval('select[data-k="tm-spmode"]', e => e.value) === '0', 'split: on a 10:00 to 22:00 shift Spread them starts on a 2.5 hour split at 14:30, all together');
+  ok(await p.$eval('select[data-k="tm-spfrom"]', e => e.value) === '870' && await p.$eval('select[data-k="tm-splen"]', e => e.value) === '120' && await p.$eval('select[data-k="tm-spmode"]', e => e.value) === '0', 'split: on a 10:00 to 22:00 shift Spread them starts on a 2 hour split at 14:30, all together');
   await tap(p, '[data-p="tm-addbr"][data-id="sam"]'); await L.settle(p, 200);
-  ok(await p.$eval('select[data-k="' + await L.brKey(p, 'sam', 0, 'blen') + '"]', e => e.value) === '150' && await p.$eval('select[data-k="' + await L.brKey(p, 'sam', 0) + '"]', e => e.value) === '870' && /Sam: split 14:30 to 17:00, a 12 hour day\. Not saved yet\./.test(await saveWords(p)), '+ Break: on a long shift the first one is the split, and the words say why (' + await saveWords(p) + ')');
+  ok(await p.$eval('select[data-k="' + await L.brKey(p, 'sam', 0, 'blen') + '"]', e => e.value) === '120' && await p.$eval('select[data-k="' + await L.brKey(p, 'sam', 0) + '"]', e => e.value) === '870' && /Sam: split 14:30 to 16:30, a 12 hour day\. Not saved yet\./.test(await saveWords(p)), '+ Break: on a long shift the first one is the split, and the words say why (' + await saveWords(p) + ')');
   await tap(p, '[data-p="tm-spread"]'); await L.settle(p, 200);
   ok(/3 splits from 14:30, all together/.test(await txt(p, '.tm-save') || ''), 'split: Spread them, all together (' + (await txt(p, '.tm-save')) + ')');
   await pick(p, 'tm-spfrom', 1080); await pick(p, 'tm-splen', 30); await pick(p, 'tm-spmode', '2'); await L.settle(p, 100);
@@ -531,10 +531,10 @@ const withoutViewChoice = async p => {
   await L.waitFor(p, k => !!window.__fake.dump()[k], TEAM, 8000);
   s = (await store(p))[TEAM];
   ok(JSON.stringify(s.on.filter(o => o.id === 'sam')) === JSON.stringify([{ id: 'sam', sh: 'day', sec: 'pans' }]), 'chef section: saved (' + JSON.stringify(s.on) + ')');
-  ok(JSON.stringify(s.br) === JSON.stringify([{ id: 'ann', sh: 'day', at: 870, len: 150 }, { id: 'bo', sh: 'day', at: 870, len: 150 }, { id: 'sam', sh: 'day', at: 870, len: 150 }, { id: 'ann', sh: 'day', at: 1080, len: 30 }, { id: 'sam', sh: 'day', at: 1080, len: 30 }, { id: 'bo', sh: 'day', at: 1110, len: 30 }]), 'split: the splits and the meal breaks saved, chefs first, two at a time (' + JSON.stringify(s.br) + ')');
+  ok(JSON.stringify(s.br) === JSON.stringify([{ id: 'ann', sh: 'day', at: 870, len: 120 }, { id: 'bo', sh: 'day', at: 870, len: 120 }, { id: 'sam', sh: 'day', at: 870, len: 120 }, { id: 'ann', sh: 'day', at: 1080, len: 30 }, { id: 'sam', sh: 'day', at: 1080, len: 30 }, { id: 'bo', sh: 'day', at: 1110, len: 30 }]), 'split: the splits and the meal breaks saved, chefs first, two at a time (' + JSON.stringify(s.br) + ')');
   ok(p.errors.length === 0, 'split: no page errors ' + p.errors.join(' | '));
   await p.context().close();
-  // what Ann and Sam see: the split with the time they are back, every break left in Your day, Sam's section
+  // what Ann and Sam see (a 2.5 hour split saved before 9 Dec 2026 is still a split): the split with the time they are back, every break left in Your day, Sam's section
   const dayPlan = { day: today, on: [{ id: 'ann', sh: 'day', sec: 'grill' }, { id: 'sam', sh: 'day', sec: 'pans' }], br: [{ id: 'ann', sh: 'day', at: 870, len: 150 }, { id: 'ann', sh: 'day', at: 1080, len: 30 }], v: 1, at: L.NOW - 3600000, upd: L.NOW - 3600000, by: 'sam' };
   p = await L.open(b, '#/prep', { who: 'ann', extra: Object.assign(cfg({ kitShifts: DAY }), { [TEAM]: dayPlan }), wait: 1800 });
   await L.waitFor(p, () => !!document.querySelector('.nb-tmday'), null, 8000);

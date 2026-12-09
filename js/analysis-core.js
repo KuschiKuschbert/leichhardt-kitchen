@@ -175,6 +175,37 @@
     });
     return out;
   }
+  /* Usual break times (head chef, 9 Dec 2026, docs/team-break-times-options/brief.md): the time the kitchen sends most
+     people on a split (s, split from 'split' minutes on) and on a meal break (m), for each weekday and service, from the
+     last 'weeks' saved plans on that weekday. A start counts on a day when someone working that service had a break of
+     that kind starting then. The top start needs 3 days or more and a clear lead (days, then people); a tie gives none.
+     { 'dow|sh': { s: [at, days, plans], m: [at, days, plans] } }, only the kinds with a usual time. */
+  function teamBreaks(team, today, weeks, split) {
+    weeks = weeks || 8; split = split || 120;
+    var out = map(), byDow = map();
+    (team || []).filter(function (t) { return t && typeof t.day === 'string' && t.day < today && Array.isArray(t.on) && t.on.length && Array.isArray(t.br); })
+      .sort(function (a, b) { return a.day < b.day ? 1 : a.day > b.day ? -1 : 0; })
+      .forEach(function (t) { var dow = new Date(t.day + 'T12:00:00Z').getUTCDay(), l = byDow[dow] = byDow[dow] || []; if (l.length < weeks) l.push(t); });
+    Object.keys(byDow).forEach(function (dow) {
+      var list = byDow[dow], tally = map();
+      list.forEach(function (t) {
+        var on = map(), seen = map();
+        t.on.forEach(function (o) { if (o && teamId(o.id) && teamId(o.sh)) on[o.id + '\n' + o.sh] = 1; });
+        t.br.forEach(function (b) {
+          if (!b || !on[b.id + '\n' + b.sh] || typeof b.at !== 'number' || !(b.at >= 0 && b.at < 1440) || b.at % 15 || typeof b.len !== 'number' || !(b.len > 0)) return;
+          var kind = b.len >= split ? 's' : 'm', a = tally[b.sh] = tally[b.sh] || map(), k = a[kind] = a[kind] || map(), c = k[b.at] = k[b.at] || { d: 0, n: 0 }, day = b.sh + kind + b.at;
+          c.n++; if (!seen[day]) { seen[day] = 1; c.d++; }
+        });
+      });
+      Object.keys(tally).forEach(function (sh) { Object.keys(tally[sh]).forEach(function (kind) {
+        var c = tally[sh][kind], top = Object.keys(c).sort(function (x, y) { return c[y].d - c[x].d || c[y].n - c[x].n || x - y; });
+        var a = c[top[0]], b = top[1] != null ? c[top[1]] : null;
+        if (a.d < 3 || (b && b.d === a.d && b.n === a.n)) return;
+        var k = dow + '|' + sh; (out[k] = out[k] || map())[kind] = [+top[0], a.d, list.length];
+      }); });
+    });
+    return out;
+  }
   /* Dishy picked fairly (head chef, 6 Dec 2026, docs/dishy-fair-options/brief.md): who did the dishes, from the chefs'
      saved plans (team/<day>) from 'from' to 'to'. Everyone on a service's Dishy section did them (both count when two are
      on it), once per service. { person: [last day, times] }. No Dishy ('') and a section nobody was on count for nobody. */
@@ -209,7 +240,7 @@
   }
   var api = { key: key, daily: daily, aggregate: aggregate, resolve: resolve, identity: identity, sources: sources,
     prepPerson: prepPerson, linkQueue: linkQueue, trainingRecent: trainingRecent, trainingSections: trainingSections, sectionAssessment: sectionAssessment, trainingTicks: trainingTicks, trainingQueue: trainingQueue,
-    teamStints: teamStints, teamShiftCounts: teamShiftCounts, teamShiftsOn: teamShiftsOn, teamUsual: teamUsual, teamLearning: teamLearning, teamDishy: teamDishy };
+    teamStints: teamStints, teamShiftCounts: teamShiftCounts, teamShiftsOn: teamShiftsOn, teamUsual: teamUsual, teamBreaks: teamBreaks, teamLearning: teamLearning, teamDishy: teamDishy };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.LK_ANALYSIS = api;
 })();

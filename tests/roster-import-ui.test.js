@@ -105,6 +105,21 @@ async function choose(p, file, done) {
   ok(!p.errors.length, 'refused file: no browser errors ' + p.errors.join(' | '));
   await p.context().close();
 
+  // usual break times (9 Dec 2026): with the nightly count's usual breaks (every weekday here), the filled days get each
+  // person's usual break once their roster hours are in, the card says how many, and Save keeps them
+  const brk = {}; for (let d = 0; d < 7; d++) Object.assign(brk, { [d + '|lunch']: { s: [870, 4, 8], m: [780, 4, 8] }, [d + '|adl']: { m: [930, 4, 8] }, [d + '|dinner']: { m: [1110, 4, 8] } });
+  p = await L.open(b, '#/admin', { admin: true, adminPage: 'plan', extra: Object.assign(fixture(), { [key('teamsum', 'main')]: { day: today, to: day(-1), days: [], usual: {}, learn: {}, brk } }), wait: 1800 });
+  await planner(p);
+  await choose(p, csv(), true);
+  const withBr = await text(p, '.tm-roster');
+  ok(/\d+ usual breaks? filled in across the filled days\. Check them/.test(withBr) && !/Breaks are not set on the filled days/.test(withBr), 'roster fill: the usual breaks are filled in and the card says how many (' + (withBr.match(/\d+ usual break[^.]*\./) || [''])[0] + ')');
+  await p.locator('[data-p="tm-roster-saveall"]').click();
+  await L.waitFor(p, ks => ks.every(k => !!__fake.dump()[k]), [0, 1, 3, 4, 5, 6].map(i => key('team', days[i])), 8000); await L.settle(p, 300);
+  const withSaved = await Promise.all([0, 1, 3, 4, 5, 6].map(i => dump(p, key('team', days[i]))));
+  ok(withSaved.some(r => r.br.length) && withSaved.every(r => r.br.every(x => r.on.some(o => o.id === x.id && o.sh === x.sh) && [780, 870, 930, 1110].some(t => Math.abs(x.at - t) <= 60))), 'roster fill: Save keeps the filled-in breaks, each on a service the person works, at or near a usual time');
+  ok(!p.errors.length, 'roster fill with usual breaks: no browser errors ' + p.errors.join(' | '));
+  await p.context().close();
+
   // Save the filled days (head chef, 14 Nov 2026): one tap saves every filled day; a refused write saves none
   p = await L.open(b, '#/admin', { admin: true, adminPage: 'plan', extra: fixture(), wait: 1800 });
   await planner(p);
