@@ -43,4 +43,7 @@ Asked two questions, the head chef chose:
 - `tests/analysis-core.test.js`: `teamBreaks()`, the 3 day rule, a tie, a break for someone not on the service, a start off the quarter hour, old 2.5 hour splits.
 - `tests/team-break-times.test.js` (new): a long day gets the 2 hour split at the usual time together, a short day the usual meal break, the next person moved off it, nothing saved before Save, today after the usual time and no usual time fill nothing.
 - `tests/todays-team.test.js`: Spread them and + Break on a 10:00 to 22:00 shift start on a 2 hour split.
+- `tests/team-hours.test.js`: Mo's long day across three services takes a 2 hour split, and his 2nd break an hour after it.
+- `tests/roster-import-ui.test.js`: Fill from the roster file fills the usual breaks, the card counts them, Save keeps them.
+- `tests/proofs/team-break-times.proof.js`: the proof sheet, old book beside new (`npm run prove -- team-break-times`).
 - `scripts/analysis-check.mjs`: `teamsum/main` carries `brk`.
