@@ -68,6 +68,10 @@ Since 14 November 2026 Reports, Transfers also reads the loans still out (`trans
 
 [The function handover](function-handover-options/brief.md): each Send on the service view writes one trip record (and, for the last trip of a round, the round's own Sent record in the same batch); each Confirm out or Undo writes one change to it. No new read, query or listener: the Sent ticks' listener (`fnsent`, `day` from yesterday) carries the trips, so each write costs one read on each device with the book open (source-derived: with 10 rounds, about 15 trips and 15 confirms a function night on 15 devices, about 450 to 600 reads, about 1% of the day). The admin Backup and the nightly backup read all of `fnsent` once a night, so its trips add to that read for good (about 30 records a function night); backing up only recent days is an open item.
 
+## Clear for everyone, 9 December 2026
+
+[Cancelled functions](cancelled-fn-options/brief.md): a tap on Clear for everyone (or its Undo) reads the booking once from the server, then writes the booking's `seen` alone. Every phone with the functions listener open gets that one booking again: about one read per open phone per clear. No new listener, no read at load, no read while a list shows.
+
 ## Who has said Got it to a function, 10 November 2026
 
 [Functions ahead of time, step 4](function-ahead-options/brief.md): each Got it on Home's function card writes one small record (`fnseen`) once its Undo has gone, one per person, function, card and booking version, with no read; marks from before the change go once at the next open of Home. Nothing is sent with no signal. A chef's tap of Check who has seen it on a function's page is one query by `fid`, billed one read per record returned (at least 1), plus the rules' own lookups; never on open, no listener, no polling, nothing kept on the phone. The admin Backup and the nightly backup read the whole list once (a few records a week). These are source-derived costs, not measured live usage.

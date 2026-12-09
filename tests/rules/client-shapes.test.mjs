@@ -988,6 +988,24 @@ row('js/functions.js setStatus(): Cancel a function (its history, prep and order
   prep: (r, w) => fnState(r, w, false), run: (db, w, r) => setStatus(db, w, r, false) });
 row('js/functions.js setStatus(): Undo my cancellation within 2 minutes', { ok: FNCANCEL, asks: FNCANCEL,
   prep: (r, w) => fnState(r, w, true), run: (db, w, r) => setStatus(db, w, r, true) });
+// Clear for everyone (9 Dec 2026, docs/cancelled-fn-options/brief.md): seen alone on a cancelled booking, its by and
+// version kept; anyone in the kitchen on their own PIN, never Functions-only staff; their own Undo within 2 minutes
+async function fnClearState(r, w, mine) {
+  const id = FN('clr-' + r), f = fnRec(id), t = Date.now() - 20000;
+  const off = Object.assign({}, f, { v: 2, status: 'cancelled', od: '', canBy: 'fay', canAt: t, upd: t, by: 'fay' });
+  if (mine) off.seen = { c: t, by: w, at: Date.now() - 10000 };
+  await put({ ['functions/' + id]: off });
+}
+async function setCleared(r, w, undo) {
+  const id = FN('clr-' + r), before = await serverRec('functions/' + id), f = JSON.parse(JSON.stringify(before));
+  if (undo) delete f.seen; else f.seen = { c: f.canAt, by: w, at: Date.now() };
+  f.by = before.by;
+  return W(r, [['set', 'functions/' + id, f]]);
+}
+row('js/functions.js setCleared(): Clear for everyone (the kitchen\'s mark alone on a cancelled booking)', { ok: KITCHEN, asks: KITCHEN,
+  prep: (r, w) => fnClearState(r, w, false), run: (db, w, r) => setCleared(r, w, false) });
+row('js/functions.js setCleared(): Undo my clear within 2 minutes', { ok: KITCHEN, asks: KITCHEN,
+  prep: (r, w) => fnClearState(r, w, true), run: (db, w, r) => setCleared(r, w, true) });
 row('js/functions.js tickSent(): tick a round sent (fnsent merge)', { ok: ALL, asks: ALL,
   run: (db, w, r) => { const a = T0 + ALL.indexOf(r) + 1; return W(r, [['set', `fnsent/f1_${a}`, { fid: 'f1', at: a, day: TODAY, sent: true, sentAt: Date.now(), sentBy: w }, true]]); } });
 row('js/functions.js tickSent(): a chef takes back a round someone else ticked', { ok: CHEFS, asks: ['ownkit', 'kit', 'sam'],

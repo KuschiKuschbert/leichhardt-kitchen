@@ -180,6 +180,22 @@
     });
     return out;
   }
+  /* The kitchen cleared this cancellation for everyone (head chef, 9 Dec 2026, docs/cancelled-fn-options/brief.md).
+     seen { c, by, at } names the cancellation it is for (its canAt), so a new cancel after Back on shows again. */
+  function cleared(f) { return !!f && f.status === 'cancelled' && !!f.seen && !!f.canAt && f.seen.c === f.canAt; }
+  // the band, the strip and Home leave a cleared cancellation out; #/fn, the service view and the sheet keep it
+  function onBar(x) { return !(x.kind === 'cancelled' && cleared(x.f)); }
+  /* Tonight's function first (head chef, 9 Dec 2026): a cancellation goes right after the first function that is on,
+     never ahead of it, so the band and the strip say what is really on tonight. With nothing on it still leads. */
+  function liveFirst(rows) {
+    var i = -1, k;
+    for (k = 0; k < rows.length; k++) if (rows[k].kind === 'on') { i = k; break; }
+    if (i <= 0) return rows;
+    var off = rows.slice(0, i).filter(function (x) { return x.kind === 'cancelled'; });
+    if (!off.length) return rows;
+    var rest = rows.filter(function (x) { return off.indexOf(x) < 0; }), j = rest.indexOf(rows[i]);
+    return rest.slice(0, j + 1).concat(off, rest.slice(j + 1));
+  }
   /* What the band shows at a moment: confirmed functions in their window, and notices for a function cancelled or
      moved while its old window is still on (so the change is not missed). Sorted by when food is next due. */
   // isSent(f, i), when given, says round i of f was ticked as sent: the order then follows what is still to go out.
@@ -507,7 +523,7 @@
     kday: kday, kat: kat, kclock: kclock, dayStart: dayStart, addDays: addDays, isYmd: isYmd, hmMin: hmMin, dayName: dayName, when: when,
     even: even, toU: toU, fromU: fromU, sum: sum, roundTimes: roundTimes, windowOf: windowOf, derive: derive, counts: counts,
     short: short, unitOf: unitOf, totalQty: totalQty, guestsText: guestsText, problems: problems, changes: changes, dayTotals: dayTotals,
-    overlaps: overlaps, showing: showing, service: service, soon: soon, orderDay: orderDay, orderOn: orderOn, nextRound: nextRound, nextOpen: nextOpen, fingerprint: fingerprint, kitchenSig: kitchenSig, prepBody: prepBody, orderBody: orderBody, effects: effects, orderTag: orderTag
+    overlaps: overlaps, showing: showing, cleared: cleared, liveFirst: liveFirst, service: service, soon: soon, orderDay: orderDay, orderOn: orderOn, nextRound: nextRound, nextOpen: nextOpen, fingerprint: fingerprint, kitchenSig: kitchenSig, prepBody: prepBody, orderBody: orderBody, effects: effects, orderTag: orderTag
   };
   if (typeof module === 'object' && module.exports) { module.exports = M; return; }
 
@@ -536,7 +552,7 @@
   function recipeOf(rid) { return D.recipes.filter(function (r) { return r.id === rid; })[0] || null; }
 
   /* state: the functions the kitchen may need (live), and how fresh they are */
-  var F = { list: [], state: 'idle', at: 0, err: '', key: '', wait: '', unsub: null, more: false, offline: false, jobs: {} };
+  var F = { list: [], state: 'idle', at: 0, err: '', key: '', wait: '', unsub: null, more: false, offline: false, jobs: {}, clr: {} };
   // Private bookings are loaded only after a verified login, never from a shared localStorage cache.
   function nameOf(id) {
     if (!id) return 'Head chef (admin)';
@@ -835,7 +851,7 @@
   /* The band's own rows: today's functions (two, then "+1 more"), then up to two order reminders and tomorrow's
      functions; all of them once "+N more" is open. The landing card leaves out the functions drawn here (landHTML()). */
   function bandRows(t) {
-    var xs = showing(F.list, t, isSentK, keepK), ys = soon(F.list, t, F.stock), me = ahWho();
+    var xs = showing(F.list, t, isSentK, keepK).filter(onBar), ys = soon(F.list, t, F.stock), me = ahWho();
     // for Functions people, a function with a trip waiting for them comes first, the longest waiting first (14 Nov 2026)
     if (fnPerson(me)) {
       var first = function (x) { var w = x.kind === 'on' ? waitingTrips(x.f.id).filter(function (y) { return y.t.sentBy !== me; }) : []; return w.length ? w[0].t.sentAt : 0; };
@@ -881,7 +897,7 @@
     if (!AH.on && !AH.gone) return base && prepStrip() ? '<div class="fn-strip-in">' + stripInner(now()) + '</div>' : base;
     // locked or signed out since the open: nothing private stays on screen
     if (!window.LK_PREP || !window.LK_PREP.privateAccess()) { AH.on = AH.gone = false; return ''; }
-    var t = now(), xs = showing(F.list, t, isSentK);
+    var t = now(), xs = showing(F.list, t, isSentK).filter(onBar);
     if (xs.length && !ahWait()) { AH.on = AH.gone = false; return base; }
     if (AH.gone) return '';   // hidden with its minus until the next open
     return ahHTML(t, xs);
@@ -907,7 +923,7 @@
     var todayAlerts = xs.filter(function (x) { return foldAlert(x, t, me); });
     var soonAlerts = ys.filter(function (x) { return x.kind === 'order' && x.short; });
     var warn = !!(stale || todayAlerts.length || soonAlerts.length);
-    a = alertsFirst(a, todayAlerts);
+    a = liveFirst(alertsFirst(a, todayAlerts));
     b = alertsFirst(b, soonAlerts);
     var left = xs.length + ys.length - a.length - b.length;
     var more = left > 0 ? '<button type="button" class="fn-more" data-fn="more" aria-expanded="false">+' + left + ' more</button>' : F.more && (xs.length > 2 || ys.length > 2) ? '<button type="button" class="fn-more" data-fn="more" aria-expanded="true">Show fewer</button>' : '';
@@ -950,7 +966,7 @@
     return F.list.filter(function (f) {
       if (!isYmd(f.date) || f.date > end) return false;
       if (f.status === 'confirmed') return f.date > tom;
-      return f.status === 'cancelled' && f.date >= tom && !!f.confAt && !!f.canAt && kday(f.canAt) >= addDays(f.date, -AH_DAYS);
+      return f.status === 'cancelled' && !cleared(f) && f.date >= tom && !!f.confAt && !!f.canAt && kday(f.canAt) >= addDays(f.date, -AH_DAYS);
     }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : (a.first || 9e15) - (b.first || 9e15) || String(a.name).localeCompare(String(b.name)); });
   }
   function ahWho() { try { var p = P(); return (p && p.book && p.book().who()) || ''; } catch (e) { return ''; } }
@@ -1072,7 +1088,7 @@
     var today = kday(t), tom = addDays(today, 1), end = addDays(today, AH_DAYS);
     return F.list.filter(function (f) {
       if (!isYmd(f.date) || f.date < tom || f.date > end) return false;
-      return f.status === 'confirmed' || f.status === 'cancelled' && !!f.confAt && !!f.canAt && kday(f.canAt) >= addDays(f.date, -AH_DAYS);
+      return f.status === 'confirmed' || f.status === 'cancelled' && !cleared(f) && !!f.confAt && !!f.canAt && kday(f.canAt) >= addDays(f.date, -AH_DAYS);
     }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : (a.first || 9e15) - (b.first || 9e15) || String(a.name).localeCompare(String(b.name)); });
   }
   // the card a function needs for this person now: week, tom (the day before) or off (cancelled after they were told);
@@ -1351,10 +1367,10 @@
       if (x.kind === 'on' && mine && waitingTrips(x.f.id).some(function (y) { return y.t.sentBy !== me; })) return 3;
       return x.kind === 'on' ? 4 : 5;
     };
-    return R.xs.concat(R.ys).map(function (x, i) { return { x: x, r: rank(x), i: i }; }).sort(function (a, b) { return a.r - b.r || a.i - b.i; }).map(function (o) { return o.x; });
+    return liveFirst(R.xs.concat(R.ys).map(function (x, i) { return { x: x, r: rank(x), i: i }; }).sort(function (a, b) { return a.r - b.r || a.i - b.i; }).map(function (o) { return o.x; }));
   }
-  // the strip's line: the word Functions, the lead in words (its tags first, so a narrow screen cuts the name, never
-  // them), "+N" apart, then the stale line when the copy is old or a read failed. With two or more functions on, a tap
+  // the strip's line: the word Functions, the lead in words (its tags first, so a narrow screen cuts the platters, never
+  // them or the name), "+N" apart, then the stale line when the copy is old or a read failed. With two or more functions on, a tap
   // opens the service view; otherwise the lead's sheet.
   function stripInner(t) {
     var items = stripItems(t), on = items.filter(function (x) { return x.kind === 'on'; });
@@ -1370,13 +1386,20 @@
       else {
         var w = nowOf(f, t), c = recent(f), me = ahWho();
         var waits = fnPerson(me) && waitingTrips(f.id).some(function (y) { return y.t.sentBy !== me; });
+        // the name before the platters (head chef, 9 Dec 2026, the chosen preview): a phone cuts the platters, never the name
         words = '<b class="fn-due' + (w.late ? ' is-late' : '') + '">' + esc(w.time) + '</b> ' + (c ? '<span class="fn-tag fn-t-new">Changed ' + esc(kclock(c.at)) + '</span> ' : '') +
-          (waits ? '<span class="fn-tag fn-t-kc">Confirm out</span> ' : '') + w.html.replace(/<span class="fn-of">[\s\S]*?<\/span>/, '') + ' · ' + esc(f.name);
+          (waits ? '<span class="fn-tag fn-t-kc">Confirm out</span> ' : '') + esc(f.name) + ' · ' + w.html.replace(/<span class="fn-of">[\s\S]*?<\/span>/, '');
       }
     }
-    var inner = '<span class="fn-strip-l">Functions</span><span class="fn-strip-t">' + words + '</span>' + (items.length > 1 ? '<span class="fn-tag fn-strip-n">+' + (items.length - 1) + '</span>' : '');
-    var row = !x ? '' : many ? '<a class="fn-strip-b" href="#/fn/now">' + inner + '<span class="visually-hidden">. Opens the service view.</span></a>'
-      : '<button type="button" class="fn-strip-b" data-fn="open" data-id="' + esc(x.f.id) + '" aria-haspopup="dialog">' + inner + '</button>';
+    // a cancellation behind tonight's function is named in its own words, never counted away in "+N" (head chef,
+    // 9 Dec 2026): a second line on a phone and the tablet, beside it on a section screen (css, .fn-strip-x)
+    var off = x && x.kind !== 'cancelled' ? items.filter(function (y) { return y.kind === 'cancelled'; }) : [], more = items.length - 1 - off.length;
+    var xw = off.length ? '<span class="fn-strip-x"><span class="fn-tag fn-t-off">Cancelled</span> <span class="fn-late">do not send</span> · ' +
+      off.map(function (y) { return '<s>' + esc(y.f.name) + '</s>'; }).join(', ') + '</span>' : '';
+    var inner = '<span class="fn-strip-l">Functions</span><span class="fn-strip-t">' + words + '</span>' + xw + (more > 0 ? '<span class="fn-tag fn-strip-n">+' + more + '</span>' : '');
+    var cls = 'fn-strip-b' + (xw ? ' has-x' : '');
+    var row = !x ? '' : many ? '<a class="' + cls + '" href="#/fn/now">' + inner + '<span class="visually-hidden">. Opens the service view.</span></a>'
+      : '<button type="button" class="' + cls + '" data-fn="open" data-id="' + esc(x.f.id) + '" aria-haspopup="dialog">' + inner + '</button>';
     return row + (stale ? '<p class="fn-stale fn-strip-stale" role="status">' + (x ? '' : '<span class="fn-strip-l">Functions</span> ') + esc(stale) + '</p>' : '');
   }
   /* The strip (22 Oct 2026): once the band has scrolled off the top, one line stays pinned to the top of the screen
@@ -1695,7 +1718,8 @@
   // bare: leave out the sheet's own buttons (Print, Change this function, Cancel), for the form's Check before confirming
   function sheetHTML(f, inPop, bare) {
     var t = now(), c = f.chg || [];
-    var status = f.status === 'cancelled' ? '<p class="fn-banner is-off" role="note"><b>Cancelled.</b> Do not send these platters.' + (f.canAt ? ' Cancelled by ' + esc(nameOf(f.canBy)) + ', ' + esc(dayName(kday(f.canAt)) + ' ' + kclock(f.canAt)) + '.' : '') + '</p>' :
+    var status = f.status === 'cancelled' ? '<p class="fn-banner is-off" role="note"><b>Cancelled.</b> Do not send these platters.' + (f.canAt ? ' Cancelled by ' + esc(nameOf(f.canBy)) + ', ' + esc(dayName(kday(f.canAt)) + ' ' + kclock(f.canAt)) + '.' : '') +
+      (cleared(f) ? ' ' + esc(clearedWords(f)) : '') + '</p>' :
       f.was && f.was.until && f.was.from <= t && t < f.was.until && !(f.from <= t && t < f.until) ? '<p class="fn-banner is-moved" role="note"><b>Rescheduled.</b> Not on ' + esc(wasDay(f) || 'its old day') + ' any more: now ' + esc(dayName(f.date)) + '.</p>' :
       f.status === 'draft' ? '<p class="fn-banner" role="note"><b>Draft.</b> Not confirmed yet: the kitchen does not see it.</p>' : '';
     // one quiet line for the day, the place, the event start and the guests (10 Nov 2026); then what goes out next, every round, the comment
@@ -1718,6 +1742,7 @@
     // people and the same Undo (docs/function-cancellation.md), with one line on what it does
     var st = statusHTML(f);
     if (st) out += '<div class="fn-end">' + st + '<span class="fn-end-s">' + (f.status === 'cancelled' ? 'Undo puts the function back, with its prep and order lines.' : 'Takes its platters off the prep and order lists. Nothing is deleted.') + '</span></div>';
+    out += clearHTML(f);
     return out;
   }
 
@@ -1843,6 +1868,64 @@
     }).catch(function (err) {
       delete F.jobs[id]; clearTimeout(slow); statusPaint(id);
       statusNotice(err.fnMessage || (err.code === 'permission-denied' ? 'Not changed. Your access or the function changed. Read the list again.' : 'Not changed. Check the signal and try again.'), null, true);
+    });
+  }
+
+  /* Clear for everyone (head chef, 9 Dec 2026, docs/cancelled-fn-options/brief.md). Anyone in the kitchen on their own
+     PIN, never Functions-only staff, takes a cancellation off the band, the strip, Home and Coming up on every screen;
+     #/fn and the sheet keep it, saying who cleared it. One read of the latest booking on the tap (as Cancel does), then
+     one write of seen alone: no new version, and the booking's by stays its own. Nothing says cleared before the server
+     has it. The same person's Undo, for two minutes, puts it back. */
+  function clearWho() { var p = P(), api = p && p.book && p.book(); return p && p.kitchenAccess && p.kitchenAccess() && api ? api.who() : ''; }
+  function clearOK(f) {
+    // from today on, or still on the band after midnight (a late function's window runs past 00:00)
+    var t = now();
+    return !!f && f.status === 'cancelled' && !f.removed && !!f.canAt && !!f.confAt && !cleared(f) && isYmd(f.date) && (f.date >= kday(t) || f.until > t) && !!clearWho();
+  }
+  function unclearOK(f) { var me = clearWho(), age = cleared(f) ? now() - f.seen.at : -1; return !!me && cleared(f) && f.seen.by === me && age >= 0 && age < 2 * MIN; }
+  function clearedWords(f) { return 'Cleared for everyone by ' + nameOf(f.seen.by) + ', ' + dayName(kday(f.seen.at)) + ' ' + kclock(f.seen.at) + '.'; }
+  function clearHTML(f) {
+    var undo = unclearOK(f);
+    if (!undo && !clearOK(f)) return '';
+    var busy = F.clr[f.id];
+    return '<div class="fn-end"><button type="button" class="btn fn-clear" data-fn="clear" data-v="' + (undo ? 'undo' : 'clear') + '" data-id="' + esc(f.id) + '"' + (busy ? ' disabled' : '') +
+      ' aria-label="' + esc((undo ? 'Undo clear: put ' + f.name + ' back on the work pages' : 'Clear for everyone: take ' + f.name + ' off the work pages')) + '">' +
+      (busy ? (busy.undo ? 'Putting it back...' : 'Clearing...') : undo ? 'Undo clear' : 'Clear for everyone') + '</button>' +
+      '<span class="fn-end-s">' + (undo ? 'Puts it back on the work pages for everyone.' : 'Takes it off the work pages on every screen. Functions keeps it, marked cancelled.') + '</span></div>';
+  }
+  function setCleared(view, undo) {
+    if (!view || !view.id || F.clr[view.id]) return;
+    if (undo ? !unclearOK(view) : !clearOK(view)) return;
+    var api = P().book(), id = view.id, me = api.who(), label = undo ? 'Putting it back' : 'Clearing';
+    F.clr[id] = { undo: !!undo }; statusPaint(id);
+    var slow = setTimeout(function () { if (F.clr[id]) statusNotice(label + ' is waiting for the signal.'); }, 5000);
+    api.ready().then(function () { return api.fromServer(api.docRef('functions', id)); }).then(function (sn) {
+      if (!sn.exists()) statusFail('This function is no longer available. Read the list again.');
+      if (api.who() !== me || !clearWho()) statusFail('Your access changed. Nothing was changed.');
+      var before = sn.data(), f = JSON.parse(JSON.stringify(before)), t = now();
+      if (before.status !== 'cancelled' || before.removed || before.canAt !== view.canAt) statusFail('This function changed on another device. Read the latest copy before trying again.');
+      if (!undo) {
+        // someone else cleared it first: that is done, not a failure
+        if (cleared(f)) return { f: f, already: true };
+        f.seen = { c: f.canAt, by: me, at: t };
+      } else {
+        if (!cleared(f) || f.seen.by !== me || t - f.seen.at >= 2 * MIN) statusFail('Undo is for two minutes, for the person who cleared it.');
+        delete f.seen;
+      }
+      // the booking's by stays its own (a clear is not a change to the booking); the rules check seen.by is this PIN
+      if (typeof before.by === 'string') f.by = before.by;
+      return api.W([['set', api.docRef('functions', id), f]]).then(function () { return { f: f }; });
+    }).then(function (r) {
+      delete F.clr[id]; clearTimeout(slow);
+      var f = derive(Object.assign({ id: id }, r.f));
+      F.list = F.list.map(function (g) { return g.id === id ? f : g; });
+      statusPaint(id, f);
+      if (r.already) { statusNotice((f.name || 'Function') + ': already cleared by ' + nameOf(f.seen.by) + '.'); return; }
+      statusNotice(undo ? (f.name || 'Function') + ' is back on the work pages.' : (f.name || 'Function') + ': cleared for everyone.', undo ? null : { label: 'Undo', fn: function () { setCleared(f, true); } });
+      if (!undo) setTimeout(function () { statusPaint(id); }, 2 * MIN + 100);
+    }).catch(function (err) {
+      delete F.clr[id]; clearTimeout(slow); statusPaint(id);
+      statusNotice(err.fnMessage || (err.code === 'permission-denied' ? 'Not cleared. Your access or the function changed. Read the list again.' : 'Not cleared. Check the signal and try again.'), null, true);
     });
   }
 
@@ -2059,6 +2142,7 @@
     return '<li class="fn-card' + (off ? ' is-off' : '') + '"><a href="#/fn/' + encodeURIComponent(f.id) + '"><span class="fn-c0">' + esc(eb) + '</span><span class="fn-c1"><b>' + esc(f.name) + '</b>' +
       (off ? ' <span class="fn-tag fn-t-off">Cancelled</span>' : '') + (f.kc ? ' <span class="fn-tag fn-t-kc">Kitchen comment</span>' : '') + '</span>' + nx +
       (once ? '' : '<span class="fn-c2">' + esc(food) + '</span><span class="fn-c3">' + esc(linesText(f)) + ' (' + tot + ')</span>') +
+      (cleared(f) ? '<span class="fn-c2 fn-cleared">' + esc(clearedWords(f)) + '</span>' : '') +
       (f.notes ? '<span class="fn-cnote"><span class="fn-cnote-l">Notes</span> ' + esc(f.notes) + '</span>' : '') + '</a>' +
       (statusHTML(f) ? '<div class="fn-card-actions">' + statusHTML(f) + '</div>' : '') + '</li>';
   }
@@ -2360,6 +2444,7 @@
     var t = now(), out = [];
     showing(F.list, t, isSentK).forEach(function (x) {
       var f = x.f;
+      if (x.kind === 'cancelled' && cleared(f)) return;
       if (x.kind === 'cancelled') { out.push({ id: f.id, kind: 'cancelled', name: f.name, sub: 'Cancelled, do not send', time: '', note: '', hot: true, at: f.first || 0 }); return; }
       if (x.kind !== 'on') return;
       var w = nowOf(f, t);
@@ -2456,6 +2541,7 @@
     if (!el) return;
     var a = el.getAttribute('data-fn');
     if (a === 'status') { var target = byId(el.getAttribute('data-id')); if (target) setStatus(target, el.getAttribute('data-v') === 'undo'); return; }
+    if (a === 'clear') { var off = byId(el.getAttribute('data-id')); if (off) setCleared(off, el.getAttribute('data-v') === 'undo'); return; }
     if (a === 'print') { var f = byId(el.getAttribute('data-id')); if (f) printFunctions([f], {}, el); return; }
     if (a === 'print-prep') { var day = el.getAttribute('data-day'); if (isYmd(day)) printFunctions(prepDayList(day), { day: day, prep: true }, el); return; }
     if (a === 'print-day') { printFunctions(printDayList(now()), { day: kday(now()) }, el); return; }

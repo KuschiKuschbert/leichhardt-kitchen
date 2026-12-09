@@ -3,11 +3,11 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
-## Cancelled functions that keep showing: council, 9 December 2026
+## Cancelled functions: tonight's function first, and Clear for everyone, 9 December 2026
 
-The head chef asked for cancelled functions to stop showing on the functions bar, or for someone in the kitchen (not Functions) to confirm a cancellation so it no longer shows as to be prepped or upcoming. Round 1: Build smaller, 5 of 5. Round 2 scored A (a chef clears it for everyone, 45), B (each person says Got it, 29) and C (time makes it quiet, 41); the recommendation is C's order plus A's chef clear, keeping today's end. Nothing in the book has changed yet: the head chef chooses first.
+The head chef asked for cancelled functions to stop showing on the functions bar, or for someone in the kitchen (not Functions) to confirm a cancellation so it no longer shows as to be prepped or upcoming. Council: Build smaller, 5 of 5; A (a chef clears it for everyone) 45, B (each person says Got it) 29, C (time makes it quiet) 41. Chosen: C's order plus A's clear, by anyone in the kitchen. Tonight's function leads the band and the strip; a cancellation stays named and red, second, until someone taps Clear for everyone in its sheet, then it leaves every screen's band, strip, Home and Coming up; `#/fn` keeps it with who cleared it.
 
-Files: `docs/cancelled-fn-options/brief.md`, `evidence.md`, `capture-baseline.cjs`, `shoot.cjs`, `baseline/`, `previews/` (all new), `CLAUDE.md` (the Functions row of the reading map). Tests: none (Preview pictures from the click-test stand-in).
+Files: `js/functions.js` (`cleared()`, `onBar()`, `liveFirst()`, the strip's `.fn-strip-x`, the name before the platters, `clearHTML()`, `setCleared()`, the sheet and card words), `js/fnedit.js` (a save keeps `seen`), `css/app.css` (the strip's second line), `firestore.rules` (`fnSeen()`, `seen` in `fnCheck()`), `docs/cancelled-fn-options/` (brief, evidence, previews), `docs/function-cancellation.md`, `docs/code-contracts.md`, `docs/firestore-usage.md`, `docs/easy-to-break.md`, `docs/head-chef-decisions.md`, `README.md`, `CLAUDE.md` (reading map). Tests: `tests/fn-cleared.test.js` (new), `tests/proofs/cancelled-fn-clear.proof.js` (new), `tests/prep-strip-place.test.js` and `tests/functions.test.js` (the new order), `tests/fake/firebase-firestore.js` (the clear, like the rules), `tests/rules/rules.test.mjs` (22 checks) and `tests/rules/client-shapes.test.mjs` (two rows).
 
 
 ## Proof with pictures for every change, 9 December 2026

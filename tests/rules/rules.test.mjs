@@ -599,6 +599,71 @@ await ok(ownerBatch([['functions/f3', fnc()]]), true, 'functions: the Google acc
   await ok(W(statusOps('cancel-staff', source, cancel(source, 'sam')), { id: 'sam' }), false, 'cancel access: taking away the chef permission stops the next cancellation');
   await env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), K + 'config/main'), { sousIds: cfgBefore.sousIds }, { merge: true }));
 }
+// 9 Dec 2026: anyone in the kitchen clears a cancellation for everyone (docs/cancelled-fn-options/brief.md). Only seen
+// changes: no new version, by stays, the cancel's Undo and the history checks are untouched.
+{
+  const cfgBefore = (await getDoc(doc(owner, K + 'config/main'))).data();
+  await env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), K + 'config/main'), { fnIds: ['finn', 'fay'], fnOnlyIds: ['finn'], sousIds: ['sam'] }, { merge: true }));
+  const confirmed = fnc({ status: 'confirmed', confBy: 'fay', confAt: 2, by: 'fay', upd: 3 });
+  const canAt = Date.now() - 30000;
+  const off = Object.assign({}, confirmed, { v: 2, status: 'cancelled', od: '', canBy: 'fay', canAt, upd: canAt, by: 'fay' });
+  const seed = (id, f) => env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), K + 'functions/' + id), f));
+  const mark = (f, who, x = {}) => Object.assign({}, f, { seen: Object.assign({ c: f.canAt, by: who, at: Date.now() }, x) });
+  const keep = f => ({ by: f.by });
+  await seed('clr-1', off);
+  await ok(W([['functions/clr-1', Object.assign(mark(off, 'ann'), keep(off))]], { id: 'ann' }), true, 'clear: a cook on their own PIN clears a cancellation for everyone, by and version unchanged');
+  await ok(W([['functions/clr-1', Object.assign(mark(off, 'bo'), keep(off))]], { id: 'bo' }), false, 'clear: a second clear of the same cancellation is refused (the first stands)');
+  await ok(W([['functions/clr-1', Object.assign({}, off, keep(off))]], { id: 'bo' }), false, 'clear: someone else cannot take Ann\'s clear off');
+  await ok(W([['functions/clr-1', Object.assign({}, off, keep(off))]], { id: 'ann' }), true, 'clear: Ann\'s own Undo takes it off within two minutes');
+  await ok(W([['functions/clr-1', Object.assign(mark(off, 'finn'), keep(off))]], { id: 'finn' }), false, 'clear: Functions-only staff cannot clear');
+  await ok(W([['functions/clr-1', Object.assign(mark(off, 'bo'), keep(off))]], { id: 'ann' }), false, 'clear: a cook cannot clear in someone else\'s name');
+  await ok(W([['functions/clr-1', Object.assign(mark(off, 'ann', { c: canAt - 1 }), keep(off))]], { id: 'ann' }), false, 'clear: the mark names this cancellation (its canAt)');
+  await ok(W([['functions/clr-1', Object.assign(mark(off, 'ann', { at: Date.now() - 600000 }), keep(off))]], { id: 'ann' }), false, 'clear: the time is now, not made up');
+  await ok(W([['functions/clr-1', Object.assign(mark(off, 'ann', { x: 1 }), keep(off))]], { id: 'ann' }), false, 'clear: the mark holds only c, by and at');
+  await ok(W([['functions/clr-1', Object.assign(mark(off, 'ann'), { by: 'ann' })]], { id: 'ann' }), false, 'clear: the booking\'s by stays (the clear is not a booking change)');
+  await ok(W([['functions/clr-1', Object.assign(mark(off, 'ann'), keep(off), { notes: 'Changed' })]], { id: 'ann' }), false, 'clear: nothing else changes with it');
+  await ok(W([['functions/clr-1', Object.assign(mark(off, 'ann'), keep(off), { v: 3 })]], { id: 'ann' }), false, 'clear: no new version');
+  await ok(W([['functions/clr-1', Object.assign(mark(off, 'sam'), keep(off))]], { id: 'sam' }), true, 'clear: a sous chef clears it too');
+  // the Undo ends after two minutes
+  await seed('clr-old', Object.assign({}, off, { seen: { c: canAt, by: 'ann', at: Date.now() - 130000 } }));
+  await ok(W([['functions/clr-old', Object.assign({}, off, keep(off))]], { id: 'ann' }), false, 'clear: Undo ends after two minutes');
+  // not on a booking that is on, deleted or never cancelled
+  await seed('clr-on', confirmed);
+  await ok(W([['functions/clr-on', Object.assign({}, confirmed, { seen: { c: 0, by: 'ann', at: Date.now() } })]], { id: 'ann' }), false, 'clear: a confirmed booking cannot be cleared');
+  await seed('clr-rm', Object.assign({}, off, { removed: true, kq: 0 }));
+  await ok(W([['functions/clr-rm', Object.assign(mark(Object.assign({}, off, { removed: true, kq: 0 }), 'ann'), keep(off))]], { id: 'ann' }), false, 'clear: a deleted booking is not cleared');
+  // Back on and cancelled again: the old mark is for the old cancellation, so the new one can be cleared
+  const again = Object.assign({}, off, { v: 4, canAt: canAt + 1000, upd: canAt + 1000, seen: { c: canAt, by: 'ann', at: canAt + 500 } });
+  await seed('clr-again', again);
+  await ok(W([['functions/clr-again', Object.assign(mark(again, 'bo'), keep(again))]], { id: 'bo' }), true, 'clear: a new cancellation after Back on can be cleared again');
+  // a function manager's later save keeps the mark; dropping or forging it is refused
+  const cleared = mark(off, 'ann', { at: canAt + 5000 });
+  await seed('clr-save', cleared);
+  const save = x => [['functions/clr-save', Object.assign({}, cleared, { v: 3, upd: Date.now(), by: 'fay' }, x)], ['functions/clr-save/hist/2', { was: cleared, at: Date.now(), what: 'Changed' }]];
+  await ok(W(save({ notes: 'Rebooked for March' }), { id: 'fay' }), true, 'clear: a manager\'s save that keeps the mark goes through');
+  await seed('clr-save', cleared);
+  const dropped = save({ notes: 'Dropped' }); delete dropped[0][1].seen;
+  await ok(W(dropped, { id: 'fay' }), false, 'clear: a save that drops the mark is refused (it would show the cancellation again for everyone)');
+  await ok(W(save({ seen: { c: canAt, by: 'fay', at: Date.now() } }), { id: 'fay' }), false, 'clear: a save cannot write a mark of its own');
+  // the cancel's own Undo still works after a clear (by sam, within two minutes of his cancel)
+  const samOff = Object.assign({}, confirmed, { v: 2, status: 'cancelled', od: '', canBy: 'sam', canAt: Date.now() - 5000, upd: Date.now() - 5000, by: 'sam' });
+  samOff.seen = { c: samOff.canAt, by: 'ann', at: Date.now() - 2000 };
+  await env.withSecurityRulesDisabled(async ctx => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, K + 'functions/clr-undo'), samOff);
+    await setDoc(doc(db, K + 'functions/clr-undo/hist/1'), { was: confirmed, by: 'sam', at: samOff.upd, what: 'Cancelled' });
+  });
+  const back = Object.assign({}, samOff, { status: 'confirmed', v: 3, by: 'sam', upd: Date.now(), od: confirmed.od || '', kq: confirmed.kq, chg: [] });
+  await ok(W([['functions/clr-undo', back], ['functions/clr-undo/hist/2', { was: samOff, by: 'sam', at: back.upd, what: 'Cancellation undone' }]], { id: 'sam' }), true, 'clear: the chef\'s Undo of the cancel still works after a clear, and keeps the mark');
+  // the largest booking: the clear stays well inside the rules budget
+  const futureDay = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10), baseAt = Date.now() + 7 * 86400000;
+  const largest = fnc({ status: 'cancelled', by: 'fay', confBy: 'fay', confAt: 2, canBy: 'fay', canAt, upd: canAt, v: 3, date: futureDay, start: baseAt,
+    lines: Array.from({ length: 12 }, (_, i) => ({ rid: 'large-' + i, name: 'Platter ' + i, unit: 'platter', spec: '', fp: '', qty: 40, u: Array.from({ length: 40 }, (_, n) => Math.floor(n / 5)) })),
+    rounds: Array.from({ length: 8 }, (_, i) => ({ at: baseAt + i * 1200000, note: '' })), first: baseAt, last: baseAt + 7 * 1200000, until: baseAt + 8 * 1200000, kq: baseAt + 8 * 1200000 });
+  await seed('clr-large', largest);
+  await ok(W([['functions/clr-large', Object.assign(mark(largest, 'ann'), keep(largest))]], { id: 'ann' }), true, 'clear: the largest booking (12 lines, 8 rounds) is cleared in one write');
+  await env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), K + 'config/main'), { fnIds: cfgBefore.fnIds || [], fnOnlyIds: cfgBefore.fnOnlyIds || [], sousIds: cfgBefore.sousIds || [] }, { merge: true }));
+}
 await ok(deleteDoc(doc(owner, K + 'functions/f1')), false, 'functions: never deleted');
 await ok(W([['functions/f1/hist/1', { was: fnc(), at: 9, what: 'x' }]], { id: 'fay' }), false, 'functions: an earlier version cannot be changed');
 await ok(W([['functions/f1/hist/7', { was: fnc(), at: 9, what: 'x' }]], { id: 'fay' }), false, 'functions: a history copy for a later version cannot be planted early');

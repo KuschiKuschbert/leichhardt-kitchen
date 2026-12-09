@@ -672,6 +672,8 @@
       if (prev && prev.confAt) { f.confBy = prev.confBy || ''; f.confAt = prev.confAt; }
       if (next === 'confirmed' && !(prev && prev.status === 'confirmed')) { f.confBy = me; f.confAt = t; }
       if (next === 'cancelled') { f.canBy = me; f.canAt = t; }
+      // the kitchen's Clear for everyone stays as it is: the rules refuse a save that drops or changes it (9 Dec 2026)
+      if (prev && prev.seen) f.seen = prev.seen;
       // the kitchen comment keeps its own author: only a change to it says who and when
       if (prev && (prev.kc || '') === f.kc) { f.kcBy = prev.kcBy || ''; f.kcAt = prev.kcAt || 0; } else { f.kcBy = f.kc ? me : ''; f.kcAt = f.kc ? t : 0; if (!f.kc) f.kcBy = me; }
       // a confirmed function moved to another time: the kitchen gets a notice in the old window, and counts it once

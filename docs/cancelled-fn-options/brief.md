@@ -1,6 +1,6 @@
 # Cancelled functions that keep showing
 
-Status: council round 1, 9 Dec 2026. Nothing in the book has changed. The head chef decides.
+Status: chosen and built 9 Dec 2026 (see Chosen and Built at the end).
 
 ## The request (head chef, 9 Dec 2026, 21:16)
 
@@ -231,6 +231,16 @@ Departures for the head chef's choice: the 19 Nov decision (a cancellation leads
 2. Who may clear it: a head or sous chef who did not cancel it (recommended), any head or sous chef, or anyone in the kitchen with a PIN?
 3. Do function platters ever go out from a printed run sheet or prep sheet? If yes, Clear makes the row quiet, not gone, until its last round.
 
-### Chosen
+### Chosen (head chef, 9 Dec 2026)
 
-To come.
+- **The recommended mix:** C's order plus A's chef clear, keeping today's end.
+- **Who may clear it: anyone in the kitchen** with a PIN session, not Functions-only people. Broader than the council's recommendation (a head or sous chef who did not cancel it). The person who cancelled it may clear it too.
+- **Clear means gone:** no function platters go out from a printed run sheet or prep sheet, so the skeptic's remaining objection falls away.
+
+### Built (9 Dec 2026)
+
+As chosen, with these details:
+- The answer after a tap is the book's usual answer line with Undo (as Cancel does), and the sheet keeps **Undo clear** for two minutes, rather than an answer drawn in place of the band row as the preview showed. The words are the same.
+- On a phone the strip's second line measures 57 px in the implemented app (the preview's shortcut drew 73 px).
+- The strip names tonight's function before its platters on every day, as the chosen preview did, so a phone cuts the platters, never the name.
+- Contract and tests: `docs/function-cancellation.md` (Clear for everyone), `tests/fn-cleared.test.js`, `tests/rules/rules.test.mjs` (clear:), `tests/proofs/cancelled-fn-clear.proof.js`.

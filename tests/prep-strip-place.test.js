@@ -51,16 +51,18 @@ const open = (b, hash, fns, o) => L.open(b, hash, Object.assign({ who: 'sam', wi
   ok(!p.errors.length, 'no page errors ' + p.errors.join(' | '));
   await p.context().close();
 
-  // 1. notices lead the strip: cancelled, then rescheduled, then changed, whatever their times
+  // 1. notices lead the strip: rescheduled, then changed, whatever their times; a cancellation is named beside tonight's
+  //    function (9 Dec 2026, docs/cancelled-fn-options/brief.md)
   p = await open(b, '#/prep', Object.assign({}, live, { gone: fn('gone', 'Gone party', '19:30', '20:00', { status: 'cancelled' }) }));
   await L.waitFor(p, () => /Gone party/.test((document.getElementById('fn-band') || {}).textContent || ''), null, 8000).catch(() => {});
   bt = await bandText(p);
-  ok(/^Functions\s*Cancelled, do not send · Gone party/.test(bt) && /\+2/.test(bt), '(old) a cancelled function leads the strip though it is the latest (' + bt + ')');
+  // tonight's function first, the cancellation named beside it and never counted in "+N" (head chef, 9 Dec 2026)
+  ok(/^Functions\s*18:30 Early lunch · .*Cancelled do not send · Gone party/.test(bt) && /\+1/.test(bt), 'tonight\'s function leads the strip and the cancellation is named with it (' + bt + ')');
   // the strip pinned on another page leads with it too
   await p.goto(L.BASE + '#/waste'); await L.settle(p, 1400);
   await p.evaluate(() => { document.body.style.minHeight = '4000px'; window.scrollTo(0, 1500); }); await L.settle(p, 400);
   const pin = await p.evaluate(() => { const s = document.querySelector('body > .fn-strip'); return s && !s.hidden ? s.textContent.replace(/\s+/g, ' ').trim() : ''; });
-  ok(/^Functions\s*Cancelled, do not send · Gone party/.test(pin), '(old) scrolled on Wastage, the pinned strip leads with the cancellation too (' + pin + ')');
+  ok(/^Functions\s*18:30 Early lunch · .*Cancelled do not send · Gone party/.test(pin), 'scrolled on Wastage, the pinned strip names the cancellation too (' + pin + ')');
   await p.context().close();
 
   p = await open(b, '#/prep', Object.assign({}, live, { moved }));
