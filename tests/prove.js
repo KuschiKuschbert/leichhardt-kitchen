@@ -54,7 +54,12 @@ async function side(name, which) {
     async step(caption, page, fn, o) {
       o = o || {};
       let error = '';
-      if (fn) try { await fn(); } catch (e) { error = String(e && e.message || e).split('\n')[0].slice(0, 200); }
+      if (fn) try { await fn(); } catch (e) {
+        error = String(e && e.message || e).split('\n')[0].slice(0, 200);
+        // say it in kitchen words: a tap or a wait that timed out found nothing there
+        const t = /^(?:locator|page)\.(\w+): Timeout (\d+)ms exceeded/.exec(error) || /^waitFor: timed out/.exec(error);
+        if (t) error = t[1] ? 'nothing to ' + (t[1] === 'click' || t[1] === 'tap' ? 'tap' : t[1] === 'fill' ? 'type in' : 'find') + ' there (waited ' + (+t[2] / 1000) + ' s)' : 'what this step waits for never came';
+      }
       const file = String(rec.steps.length + 1).padStart(2, '0') + '.png';
       try {
         if (page && !page.isClosed()) {
