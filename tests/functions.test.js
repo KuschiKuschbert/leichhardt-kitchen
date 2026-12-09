@@ -205,7 +205,8 @@ function hasPrivateContact(value) {
   // a cancellation and a move are warnings: since 26 Nov 2026 they lead the band on every page, all of them, never behind
   // "+N more" (docs/device-coverage/step3/findings.md); before, the full band showed two rows, then "+1 more"
   const rows = await p.$$eval('#fn-band .fn-row', l => l.map(e => e.textContent.replace(/\s+/g, ' ').trim()));
-  ok(!/\+\d+ more/.test(bt) && rows.length === 3 && /Cancelled/.test(rows[0]) && /Rescheduled/.test(rows[1]) && /Smith 50th/.test(rows[2]), 'several: the cancellation and the move lead, all shown, then Smith (' + rows.join(' | ') + ')');
+  // since 9 Dec 2026 tonight's function comes before a cancellation (docs/cancelled-fn-options/brief.md); the move still leads
+  ok(!/\+\d+ more/.test(bt) && rows.length === 3 && /Rescheduled/.test(rows[0]) && /Smith 50th/.test(rows[1]) && /Cancelled/.test(rows[2]), 'several: the move leads, then Smith, then the cancellation, all shown (' + rows.join(' | ') + ')');
   bt = await txt(p, '#fn-band') || '';
   ok(/Cancelled/.test(bt) && /Jones wake/.test(bt) && /Do not send/.test(bt), 'cancel: a cancelled function shows as a notice in its old window');
   ok(/Rescheduled/.test(bt) && /Brown 21st/.test(bt) && new RegExp('now ' + M.dayName(day2)).test(bt), 'move: a moved function says where it went');

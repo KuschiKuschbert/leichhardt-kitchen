@@ -714,8 +714,23 @@ function commitOps(ops) {
   const actor = sessNow && kitchenOp && authUser(kitchenOp.ref) && authUser(kitchenOp.ref).isAnonymous && validSession(sessNow, cfgOf(kitchenOp.ref), rootOf(kitchenOp)) && sessPin && sessPin.at === sessNow.pinAt ? sessNow.by : '';
   // like staff() in the rules: any other write from a phone (no Google account) names its writer (by), and that writer
   // has this phone's running session
+  // the kitchen's Clear for everyone (9 Dec 2026, docs/cancelled-fn-options/brief.md), like fnSeen() in the rules: anyone
+  // on their own PIN session who is not functions only changes seen alone on a cancelled booking (no new version, by
+  // kept), once for each cancellation; their own Undo takes it off within 2 minutes
+  const seenOnly = o => {
+    const k = key(o.ref.path), old = store[k], d = o.data, stamp = window.LK_TIME.now();
+    if (o.kind === 'delete' || !d || !old || !/\/functions\/[^/]+$/.test(k)) return false;
+    const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    if (![...new Set(Object.keys(old).concat(Object.keys(d)))].every(x => x === 'seen' || eq(old[x], d[x]))) return false;
+    if (old.status !== 'cancelled' || old.removed || !old.canAt) return false;
+    const c = store[k.split('/').slice(0, 2).join('/') + '/config/main'] || {};
+    if (d.seen) return !!actor && !(c.fnOnlyIds || []).includes(actor) && d.seen.by === actor && d.seen.c === old.canAt &&
+      Object.keys(d.seen).every(x => ['c', 'by', 'at'].includes(x)) && d.seen.at >= stamp - 60000 && d.seen.at <= stamp + 15000 && !(old.seen && old.seen.c === old.canAt);
+    return !!old.seen && old.seen.c === old.canAt && old.seen.by === actor && !(c.fnOnlyIds || []).includes(actor) && stamp - old.seen.at < 120000;
+  };
   const free = /\/(staffpins|pinset|tries|sessions|proofs)\/[^/]+$/;
-  if (!admin && ops.some(o => o.kind !== 'delete' && !coolingCollection(o.ref) && !free.test(key(o.ref.path)) && !(o.data && o.data.by && o.data.by === actor))) return Promise.reject({ code: 'permission-denied' });
+  // the clear names its writer in seen.by, so the booking's own by stays (fnSeen() in the rules checks that session)
+  if (!admin && ops.some(o => o.kind !== 'delete' && !coolingCollection(o.ref) && !free.test(key(o.ref.path)) && !(o.data && o.data.by && o.data.by === actor) && !(ops.length === 1 && seenOnly(o)))) return Promise.reject({ code: 'permission-denied' });
   // the rules see a record as it will be after the write (request.resource.data): a merge or an update keeps the fields
   // already stored, by among them (27 Oct 2026: a merge with no by kept a sous chef's id and the rules refused the head chef)
   const after = o => Object.assign({}, o.kind === 'set' && !o.merge ? {} : (store[key(o.ref.path)] || {}), o.data || {});
@@ -1031,7 +1046,8 @@ function commitOps(ops) {
   // functions (21 Oct 2026): only the Google account or someone in config/main fnIds writes them, each save the next
   // version (so a double tap or a save from an old copy is refused), and a confirmed line's rounds add up, like the rules
   const fnOps = ops.filter(o => /^kitchens\/[^/]+\/(functions|fncontact)\//.test(key(o.ref.path)));
-  if (fnOps.length) {
+  if (fnOps.length === 1 && seenOnly(fnOps[0])) { /* the clear alone: nothing more to check */ }
+  else if (fnOps.length) {
     const c = store[key(fnOps[0].ref.path).split('/').slice(0, 2).join('/') + '/config/main'] || {};
     const pid = actor;
     const asFn = !!pid && (c.fnIds || []).indexOf(pid) >= 0 && fnOps.every(o => (o.data && o.data.by) === pid);
@@ -1059,6 +1075,8 @@ function commitOps(ops) {
       if (!/\/functions\/[^/]+$/.test(k)) return false;
       const old = store[k], d = o.data;
       if (d.v !== (old ? old.v + 1 : 1)) return true;
+      // any other save keeps the kitchen's clear as it is (the Google account's copy aside), like fnCheck() in the rules
+      if (!admin && JSON.stringify((old || {}).seen) !== JSON.stringify(d.seen)) return true;
       if (!old && !d.effects) return true;
       if (old && old.effects !== undefined && d.effects === undefined || d.effects !== undefined && (!d.effects || !d.effects.prep || Object.keys(d.effects.prep).length > 12 || !d.effects.order || !d.effects.cancel || !d.effects.restore || Object.keys(d.effects).some(k => !['prep', 'order', 'cancel', 'restore'].includes(k)))) return true;
       if (d.status === 'confirmed') return (d.lines || []).some(l => (l.u || []).length !== l.qty || l.u.some(r => !(r >= 0 && r < d.rounds.length)));

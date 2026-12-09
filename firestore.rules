@@ -1432,6 +1432,19 @@ service cloud.firestore {
           && d.diff(was).affectedKeys().hasOnly(['status', 'v', 'upd', 'by', 'od', 'kq', 'chg'])
           && old.status == 'confirmed' && d.kq == old.kq && d.od == old.get('od', '') && fnConfirmed(d);
       }
+      // The kitchen clears a cancellation for everyone (head chef, 9 Dec 2026, docs/cancelled-fn-options/brief.md):
+      // anyone in the kitchen on their own PIN session (never Functions-only staff) marks a cancelled booking seen, once
+      // for each cancellation: seen { c: its canAt, by, at }. Only seen changes, so the version, by, the cancel's Undo and
+      // the history checks stay as they are. The same person's Undo takes the mark off again within two minutes.
+      function fnSeen(was, d) {
+        return d.diff(was).affectedKeys().hasOnly(['seen']) && was.status == 'cancelled' && was.get('removed', false) == false
+          && was.get('canAt', 0) is int && was.get('canAt', 0) > 0
+          && ('seen' in d
+            ? d.seen.keys().hasOnly(['c', 'by', 'at']) && d.seen.c == was.canAt && d.seen.by is string
+              && posInt(d.seen.at) && d.seen.at >= nowMs() - 60000 && d.seen.at <= nowMs() + 15000
+              && (!('seen' in was) || was.seen.c != was.canAt) && sessOk(d.seen.by) && !functionOnly(d.seen.by)
+            : was.seen.c == was.canAt && nowMs() - was.seen.at < 120000 && sessOk(was.seen.by) && !functionOnly(was.seen.by));
+      }
       function fnStatusChange(id, was, d) {
         return d.upd is int && d.chg is list && d.chg.size() <= 8
           && (was.status == 'confirmed' && d.status == 'cancelled' ? fnCancelChange(was, d)
@@ -1475,7 +1488,9 @@ service cloud.firestore {
       function fnCheck(id, d, was) {
         return id.matches('[a-z0-9][a-z0-9-]{0,47}')
           && d.keys().hasOnly(['v', 'status', 'name', 'date', 'start', 'st', 'loc', 'guests', 'gu', 'mode', 'lines', 'rounds', 'notes', 'kc', 'kcBy', 'kcAt', 'od',
-            'first', 'last', 'from', 'until', 'kq', 'was', 'chg', 'cBy', 'cAt', 'confBy', 'confAt', 'canBy', 'canAt', 'by', 'upd', 'removed', 'effects', 'stockAt'])
+            'first', 'last', 'from', 'until', 'kq', 'was', 'chg', 'cBy', 'cAt', 'confBy', 'confAt', 'canBy', 'canAt', 'by', 'upd', 'removed', 'effects', 'stockAt', 'seen'])
+          // the kitchen's clear (fnSeen) is its own write: any other save keeps it as it is (the Google account's copy aside)
+          && (d.get('seen', null) == was.get('seen', null) || isAdmin())
           && (!('stockAt' in d) || d.stockAt is int && d.stockAt >= was.get('stockAt', 0) && d.stockAt <= d.upd)
           && (!('effects' in was) || 'effects' in d)
           && (!('effects' in d) || (d.effects is map && d.effects.keys().hasOnly(['prep', 'order', 'cancel', 'restore'])
@@ -1497,9 +1512,10 @@ service cloud.firestore {
       // the head chef's Google account may also copy one as it is (move to a new kitchen PIN)
       allow create: if resource == null && (request.resource.data.v == 1 || isAdmin())
         && request.resource.data.get('effects', null) is map && fnBy() && fnOk(id);
-      allow update: if resource != null && nextVersion()
+      allow update: if resource != null && ((nextVersion()
         && ((request.resource.data.status != resource.data.status && fnStatusChange(id, resource.data, request.resource.data) && fnStatusBy() && fnStatusAudit(id, resource.data, request.resource.data))
-          || (fnBy() && fnOk(id)));
+          || (fnBy() && fnOk(id))))
+        || fnSeen(resource.data, request.resource.data));
       allow delete: if false;
       match /hist/{v} {
         allow read: if isAdmin() || (sessOk(reader()) && (chefId(reader()) || reader() in cfg().get('fnIds', [])));
