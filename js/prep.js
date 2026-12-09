@@ -18898,10 +18898,10 @@ if (list.length) sg('oreg', 's');
      at and len are minutes (at after midnight, kitchen time). v counts the saves and the rules refuse a save that is
      not the next one, so a chef never writes over another chef's newer save unread. This part: the record, the chef's
      page (#/team), the chef chip in the top bar, Set today's team under the done count and the admin's To do line. */
-  /* break lengths in minutes; from 150 on it is a split (head chef, 7 Nov 2026: shifts of about 10:00 to 22:00 with
-     proper split shifts), shown with the time they are back. Three breaks a shift: a split and a meal break each side.
-     A shift of 9 hours or more counts as long: Spread them starts on a 2.5 hour split 4.5 hours in. */
-  var TM_LENS = [30, 45, 60, 90, 120, 150, 180, 210, 240], TM_SPLIT = 150, TM_LONG = 540, TM_RETRY = 5 * 60000, TM_FRESH = 60000, TM_MAXBR = 2, TM_DAYLONG = 12 * 3600000;
+  /* break lengths in minutes; from 120 on it is a split (head chef, 7 Nov 2026: shifts of about 10:00 to 22:00 with
+     proper split shifts; 2 hours since 9 Dec 2026, docs/team-break-times-options/brief.md), shown with the time they are
+     back. A shift of 9 hours or more counts as long: Spread them and + Break start on a 2 hour split 4.5 hours in. */
+  var TM_LENS = [30, 45, 60, 90, 120, 150, 180, 210, 240], TM_SPLIT = 120, TM_LONG = 540, TM_RETRY = 5 * 60000, TM_FRESH = 60000, TM_MAXBR = 2, TM_DAYLONG = 12 * 3600000;
   function tmIsSplit(len) { return len >= TM_SPLIT; }
   function tmLenLabel(l) { return l >= TM_SPLIT ? 'Split ' + l / 60 + ' h' : l + ' min'; }
   function tmLong(s) { return !!s && s.from != null && s.to != null && s.to - s.from >= TM_LONG; }
@@ -19640,12 +19640,14 @@ if (list.length) sg('oreg', 's');
      their day is 9 hours or more (TM_LONG); else 30 minutes in the middle of their day, or of the longest stretch
      without a break for a 2nd one. On today's date never a time already gone. When someone else on that service is on
      break then, the nearest free time up to an hour away; with none, the time stays and the words name them. Returns
-     { at, len, sh, say } or { none: words }. */
-  function tmBrDefault(id) {
+     { at, len, sh, say } or { none: words }. want { at, len, why }: the usual time (tmBrPreset()) in place of the
+     book's own choice, kept as it is or nothing (none) when it is not free; a split there is never moved off others. */
+  function tmBrDefault(id, want) {
     var spans = tmSpans(id); if (!spans.length) return { none: 'No hours on this day for ' + mnName(id) + '.' };
     var mine = tmDayBreaks(id), big = spans.filter(function (o) { return o.to - o.from >= TM_LONG; })[0];
-    var long = !!big && !mine.some(function (b) { return tmIsSplit(b.len); }), len = long ? TM_SPLIT : 30, target;
-    if (long) target = big.from + 270;
+    var long = !!big && !mine.some(function (b) { return tmIsSplit(b.len); }), len = want ? want.len : long ? TM_SPLIT : 30, target;
+    if (want) target = want.at;
+    else if (long) target = big.from + 270;
     else {
       var best = null;
       spans.forEach(function (o) {
@@ -19667,6 +19669,7 @@ if (list.length) sg('oreg', 's');
     // then an hour clear of their other breaks where the times left allow it, so a 2nd break never sits against the first
     var spaced = free.filter(function (m) { return !mine.some(function (b) { return m < b.at + b.len + 60 && b.at - 60 < m + len; }); });
     if (spaced.length) free = spaced;
+    if (want && free.indexOf(want.at) < 0) return { none: '' };
     var order = free.slice().sort(function (a, b) { return Math.abs(a - near) - Math.abs(b - near) || a - b; }), c = order[0], moved = null, still = null;
     var others = tmf.br.filter(function (b) { return b.id !== id && tmOnShift(b.id, b.sh) && tmMin(b.at) !== null; });
     var withAt = function (m) {
@@ -19674,14 +19677,39 @@ if (list.length) sg('oreg', 's');
       others.forEach(function (b) { if (tmOnShift(b.id, sh) && m < b.at + b.len && b.at < m + len && w.indexOf(mnName(b.id)) < 0) w.push(mnName(b.id)); });
       return w;
     };
-    if (withAt(c).length) {
+    if (withAt(c).length && !(want && tmIsSplit(len))) {
       var alone = order.filter(function (m) { return Math.abs(m - c) <= 60 && !withAt(m).length; })[0];
       if (alone != null) { moved = withAt(c); c = alone; } else still = withAt(c);
     }
     var h = big ? (big.to - big.from) / 60 : 0, word = tmBrName({ len: len }, mine.filter(function (b) { return b.at < c; }).length).toLowerCase();
-    var why = moved ? 'moved so ' + mnName(id) + ' is not on break with ' + tmNames(moved) : long ? (/^(8|11|18)(\.|$)/.test(String(h)) ? 'an ' : 'a ') + h + ' hour day' : gone ? 'the first time left today' : mine.length ? 'the middle of the longest stretch without a break' : 'the middle of their day';
+    var why = moved ? 'moved so ' + mnName(id) + ' is not on break with ' + tmNames(moved) : want ? want.why : long ? (/^(8|11|18)(\.|$)/.test(String(h)) ? 'an ' : 'a ') + h + ' hour day' : gone ? 'the first time left today' : mine.length ? 'the middle of the longest stretch without a break' : 'the middle of their day';
     return { at: c, len: len, sh: tmBrSh(id, c, len), say: mnName(id) + ': ' + word + ' ' + tmHHMM(c) + ' to ' + tmHHMM(c + len) + ', ' + why + '.' + (still ? ' ' + tmNames(still) + (still.length > 1 ? ' are' : ' is') + ' on break then too.' : '') + ' Not saved yet.' };
   }
+  /* The usual break, filled in by itself (head chef, 9 Dec 2026, docs/team-break-times-options/brief.md): when someone
+     with no break that day is put on a service, the time the kitchen usually sends people on a break on this weekday
+     and service (teamsum/main brk, the nightly count of 8 weeks of saved plans, already read once a kitchen day by
+     tsLoad(): no new read). A split (TM_SPLIT) on a day of 9 hours or more, else a 30 minute meal break. Only where
+     that time is inside their hours and still to come today; a meal break moves up to an hour off someone already on
+     break then, as + Break does. No usual time (fewer than 3 days, a tie, a late nightly count): nothing is filled in.
+     Never saved by itself: Save does that. Returns the words for the line under the list ('Ann split 14:30'), or ''. */
+  function tmBrPreset(id) {
+    var r = tsFresh(), spans = tmSpans(id);
+    if (!r || !r.brk || !tmf.on[id] || tmDayBreaks(id).length || !spans.length) return '';
+    var long = spans.some(function (o) { return o.to - o.from >= TM_LONG; }), kind = long ? 's' : 'm', len = long ? TM_SPLIT : 30;
+    var dow = parseYmd(tmPlanDay()).getDay(), at = null;
+    tmServiceChoices().some(function (sv) {
+      var u = tmOnShift(id, sv.id) && r.brk[dow + '|' + sv.id], t = u && u[kind];
+      if (t && tmBrSh(id, t.at, len) === sv.id) { at = t.at; return true; }
+      return false;
+    });
+    if (at == null) return '';
+    var d = tmBrDefault(id, { at: at, len: len, why: 'the usual on ' + tmWeekday(tmPlanDay()) + 's' });
+    if (d.none != null) return '';
+    tmf.br.push({ id: id, sh: d.sh, at: d.at, len: d.len });
+    return mnName(id) + (tmIsSplit(d.len) ? ' split ' : ' ') + tmHHMM(d.at);
+  }
+  // the words for breaks filled in: ' Usual breaks filled in: Ann split 14:30, Bo 15:00.' or ''
+  function tmPresetWords(list) { list = list.filter(Boolean); return list.length ? ' Usual break' + (list.length > 1 ? 's' : '') + ' filled in: ' + list.join(', ') + '.' : ''; }
   // the one mistake the row names in words: nobody else on that service (working, not on a break) during this break
   function tmBrAlone(id, b) {
     var empty = [], name = '';
@@ -20329,10 +20357,11 @@ if (list.length) sg('oreg', 's');
       var services = tmServiceShown().filter(function (x) { return q && q.shifts[x.id]; });
       if (!staff.length || !services.length) return;
       var wereOff = staff.filter(function (p) { return tmf.off && tmf.off[p.id]; }).map(function (p) { return p.name; });
-      staff.forEach(function (p) { services.forEach(function (x) { tmAddShift(p.id, x.id); }); });
+      // each person's usual break, once all their services are on (9 Dec 2026), so a long day is seen as long
+      var preset = staff.map(function (p) { services.forEach(function (x) { tmAddShift(p.id, x.id); }); return tmBrPreset(p.id); });
       tmUi.quick = null; tmUi.quickOpen = false;
       var chooser = S.root && S.root.querySelector('details.tm-quick-add'); if (chooser) chooser.open = false;
-      tmClearMsg(); tmAssignMsg = staff.length + (staff.length === 1 ? ' person added to ' : ' people added to ') + services.map(function (x) { return x.name; }).join(', ') + '. Set sections and breaks, then Save.';
+      tmClearMsg(); tmAssignMsg = staff.length + (staff.length === 1 ? ' person added to ' : ' people added to ') + services.map(function (x) { return x.name; }).join(', ') + '. Set sections and breaks, then Save.' + tmPresetWords(preset);
       var offNames = staff.filter(function (p) { return tmRosterOff(p.id).length; }).map(function (p) { return p.name; });
       if (offNames.length) tmAssignMsg += ' Not on the roster for this: ' + offNames.join(', ') + '.';
       if (wereOff.length) tmAssignMsg += ' No longer off: ' + tmNames(wereOff) + '.';
@@ -20465,7 +20494,8 @@ if (list.length) sg('oreg', 's');
       if (!ap || !as || tmOnShift(id, v)) return;
       var hidden = !tmShown(as);
       tmAddShift(id, v); tmBrResh(id); if (hidden) tmOccShow(v);
-      tmClearMsg(); tmAssignMsg = ap.name + ' added to ' + as.name + '. Not saved yet.' + (tmRosterFlag(id) ? ' ' + tmRosterFlag(id) + '.' : ''); draw();
+      var addPre = tmBrPreset(id);
+      tmClearMsg(); tmAssignMsg = ap.name + ' added to ' + as.name + '. Not saved yet.' + (tmRosterFlag(id) ? ' ' + tmRosterFlag(id) + '.' : '') + tmPresetWords([addPre]); draw();
       // the new service's section picker takes the focus, so the next move is to give the section (the picker may be gone)
       requestAnimationFrame(function () { var t = S.root && S.root.querySelector('select[data-k="tm-sec:' + id + ':' + v + '"]'); if (t && t._uxTrigger) t = t._uxTrigger; if (t) { t.focus({ preventScroll: true }); tmFocusEnsureVisible(t); } });
       return;
@@ -20638,7 +20668,7 @@ if (list.length) sg('oreg', 's');
     if (!ok) { job.st = 'bad'; job.why = 'Could not check the plans already saved for that week. Check the signal and try again.'; return; }
     tmPlanKeep();
     var keepDay = tmPlan.day, today = dayNow();
-    job.filled = []; job.skip = {}; job.times = {}; job.offSkip = {};
+    job.filled = []; job.skip = {}; job.times = {}; job.offSkip = {}; job.brs = 0;
     job.week.days.forEach(function (d) {
       var list = job.plan.days[d] || [], e = tmPlanEntry(d);
       if (!list.length) { job.skip[d] = 'none'; return; }
@@ -20664,6 +20694,9 @@ if (list.length) sg('oreg', 's');
       // kept with the plan, so every phone on the day sees who comes in when (15 Nov 2026)
       if (tmMin(x.from) !== null && tmMin(x.to) !== null && x.from < x.to) { var h = tmf.hrs = tmf.hrs || {}; (h[x.id] = h[x.id] || {})[x.sh] = [x.from, x.to, whole]; }
     });
+    // each person's usual break once their roster hours are in (9 Dec 2026), counted for the summary
+    var done = {};
+    list.forEach(function (x) { if (done[x.id]) return; done[x.id] = 1; if (tmBrPreset(x.id)) job.brs = (job.brs || 0) + 1; });
   }
   /* Link a roster name to a person in the book (head chef, 14 Nov 2026: nicknames), or take a link away. The whole list
      is one admin-only record (config/rosterLinks), one write each time. A new link adds that person's shifts to this
@@ -20806,7 +20839,7 @@ if (list.length) sg('oreg', 's');
       job.week.days.filter(function (d) { return job.offSkip && job.offSkip[d] && job.offSkip[d].length; }).map(function (d) { return '<li>' + esc(tmPlanDate(d) + ': ' + tmNames(job.offSkip[d].map(name)) + (job.offSkip[d].length > 1 ? ' are' : ' is') + ' marked off. Not filled.') + '</li>'; }).join('');
     var when = function (s) { return short(s.day) + ' ' + tmHHMM(s.from) + ' to ' + tmHHMM(s.to); };
     var head = '<p role="status"><b>Roster ' + esc(range(job.week)) + '.</b> ' + (drafts ? drafts + (drafts === 1 ? ' day' : ' days') + ' filled as drafts, not saved yet.' + (saved ? ' ' + saved + ' saved.' : '') : saved ? (saved === job.filled.length ? 'All ' + saved + ' filled ' + (saved === 1 ? 'day is' : 'days are') + ' saved.' : saved + ' filled ' + (saved === 1 ? 'day is' : 'days are') + ' saved.') : job.filled.length ? 'The filled days are not drafts any more.' : 'Nothing was filled.') + '</p>' +
-      (skipped ? '<ul class="tm-roster-list">' + skipped + '</ul>' : '') + (job.filled.length ? '<p class="hint">Breaks are not set on the filled days. Set them with Spread them, then Save.</p>' : '');
+      (skipped ? '<ul class="tm-roster-list">' + skipped + '</ul>' : '') + (job.filled.length ? '<p class="hint">' + (job.brs ? 'Usual breaks filled in for ' + job.brs + (job.brs === 1 ? ' person' : ' people') + '. Check them, and set the rest with Spread them, then Save.' : 'Breaks are not set on the filled days. Set them with Spread them, then Save.') + '</p>' : '');
     var linkedIds = {}, linkOff = off || !!job.linking;
     (job.links || []).forEach(function (l) { linkedIds[l.id] = 1; });
     var choices = tmPeople().filter(function (p) { return !linkedIds[p.id]; });
@@ -21361,7 +21394,13 @@ if (list.length) sg('oreg', 's');
     // Dishy picked fairly (6 Dec 2026): { person: [last day, times] } over 8 weeks; null in a record made before it
     var dishy = null, dx = x.dishy && typeof x.dishy === 'object' && !Array.isArray(x.dishy) ? x.dishy : null;
     if (dx) { dishy = mapOf(); Object.keys(dx).forEach(function (id) { var v = dx[id]; if (str(id, 80) && Array.isArray(v) && /^\d{4}-\d{2}-\d{2}$/.test(v[0]) && typeof v[1] === 'number' && v[1] >= 1) dishy[id] = { last: v[0], n: Math.floor(v[1]) }; }); }
-    return { day: str(x.day, 10), to: to, days: days, usual: usual, dishy: dishy, from: /^\d{4}-\d{2}-\d{2}$/.test(x.from) ? x.from : '' };
+    // usual break times (9 Dec 2026): { 'dow|sh': { s: { at, n, of }, m: ... } }, a start on the quarter hour; empty in an older record
+    var brk = mapOf(), bx = x.brk && typeof x.brk === 'object' && !Array.isArray(x.brk) ? x.brk : {};
+    Object.keys(bx).forEach(function (k) {
+      if (!/^[0-6]\|.{1,40}$/.test(k) || !bx[k] || typeof bx[k] !== 'object') return;
+      ['s', 'm'].forEach(function (kind) { var v = bx[k][kind]; if (Array.isArray(v) && tmMin(v[0]) === v[0] && v[0] % 15 === 0 && typeof v[1] === 'number' && v[1] >= 3 && typeof v[2] === 'number') (brk[k] = brk[k] || mapOf())[kind] = { at: v[0], n: Math.floor(v[1]), of: Math.floor(v[2]) }; });
+    });
+    return { day: str(x.day, 10), to: to, days: days, usual: usual, dishy: dishy, brk: brk, from: /^\d{4}-\d{2}-\d{2}$/.test(x.from) ? x.from : '' };
   }
   // a cook's usual section on today's weekday and this shift, while that section is still on the list
   function tmUsual(id, sh) {

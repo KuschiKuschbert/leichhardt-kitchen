@@ -231,7 +231,10 @@ export async function analyse(K, options = {}) {
     days: core.teamStints(plans, picks, Array.isArray(cfg.kitSecs) ? cfg.kitSecs : [], shiftFrom, to),
     usual: core.teamUsual(plans, today, TEAM_WEEKS), learn: core.teamLearning(training, people, secs),
     // Dishy picked fairly (6 Dec 2026): { person: [last day, times] } over the same 8 weeks of plans, no new read
-    dishy: core.teamDishy(plans, teamFrom, to) }));
+    dishy: core.teamDishy(plans, teamFrom, to),
+    // usual break times (9 Dec 2026): the split (2 hours or more) and meal break start most used per weekday and
+    // service, over the same 8 weeks of plans, no new read. The planner fills it in when someone is put on a service.
+    brk: core.teamBreaks(plans, today, TEAM_WEEKS, 120) }));
   if (bytes(teamsum) > 700000) throw new Error('analysis-teamsum-too-large');
   for (let i = 0; i < days.length; i += 8) {
     const batch = K.firestore.batch();

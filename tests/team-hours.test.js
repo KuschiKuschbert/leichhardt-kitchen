@@ -90,25 +90,25 @@ const readyNext = p => L.waitFor(p, () => document.querySelectorAll('.tm-person-
   ok(await p.locator('.tm-tlrow[data-id="dev"] .tm-braddwho').count() === 0 && await p.$eval('.tm-tlrow[data-id="dev"] .tm-brline [data-p="tm-addbr"]', e => e.textContent) === '+ 2nd break', 'one break per person: once Dev has a break, + Break leaves his name and + 2nd break ends his break line');
   // (1) Mo 10:00 to 21:00, cut into Lunch, All day dining and Dinner: one unbroken 11 hour day, so one tap gives his split
   await addBreak(p, 'mo');
-  ok(await bval(p, 'mo') === '870' && await bval(p, 'mo', 0, 'blen') === '150' && await said(p, 'Mo') === 'Mo: split 14:30 to 17:00, an 11 hour day. Not saved yet.', 'long day: one + Break gives Mo, 10:00 to 21:00 across three services, a split 14:30 to 17:00, said why (' + await said(p, 'Mo') + ')');
+  ok(await bval(p, 'mo') === '870' && await bval(p, 'mo', 0, 'blen') === '120' && await said(p, 'Mo') === 'Mo: split 14:30 to 16:30, an 11 hour day. Not saved yet.', 'long day: one + Break gives Mo, 10:00 to 21:00 across three services, a 2 hour split 14:30 to 16:30, said why (' + await said(p, 'Mo') + ')');
   const moTimes = await btimes(p, 'mo');
-  ok(moTimes[0] === 'Split 10:00' && moTimes[moTimes.length - 1] === 'Split 18:30' && moTimes.length === 35, 'break times: Mo\'s split is offered across his whole day, 10:00 to 18:30, ending by his finish (' + moTimes[0] + ' to ' + moTimes[moTimes.length - 1] + ', ' + moTimes.length + ')');
-  ok(await words(p, 'mo') === 'Rostered hours: 10:00 to 21:00 · Split 14:30 to 17:00 (nobody else on All day dining 15:00 to 17:00)', 'words: Mo\'s split leaves nobody on All day dining, and his row says so (' + await words(p, 'mo') + ')');
+  ok(moTimes[0] === 'Split 10:00' && moTimes[moTimes.length - 1] === 'Split 19:00' && moTimes.length === 37, 'break times: Mo\'s split is offered across his whole day, 10:00 to 19:00, ending by his finish (' + moTimes[0] + ' to ' + moTimes[moTimes.length - 1] + ', ' + moTimes.length + ')');
+  ok(await words(p, 'mo') === 'Rostered hours: 10:00 to 21:00 · Split 14:30 to 16:30 (nobody else on All day dining 15:00 to 16:30)', 'words: Mo\'s split leaves nobody on All day dining, and his row says so (' + await words(p, 'mo') + ')');
   // (4) + 2nd break: the middle of his longest stretch without a break has gone today; the next time an hour clear of his split
   await addBreak(p, 'mo');
   const moSecond = +await bval(p, 'mo', 1);
-  ok(moSecond >= 1020 + 60 && await said(p, 'Mo') === 'Mo: 2nd break 18:00 to 18:30, the first time left today. Not saved yet.', '2nd break: an hour clear of his split (ends 17:00), never against it (' + await said(p, 'Mo') + ')');
-  ok(!await p.locator('.tm-tlrow[data-id="mo"] [data-p="tm-addbr"]').count() && await words(p, 'mo') === 'Rostered hours: 10:00 to 21:00 · Split 14:30 to 17:00 (nobody else on All day dining 15:00 to 17:00), 2nd break 18:00 to 18:30', 'two at most: with two breaks Mo has no + Break left, and his sentence names both (' + await words(p, 'mo') + ')');
+  ok(moSecond >= 990 + 60 && await said(p, 'Mo') === 'Mo: 2nd break 17:30 to 18:00, the first time left today. Not saved yet.', '2nd break: an hour clear of his split (ends 16:30), never against it (' + await said(p, 'Mo') + ')');
+  ok(!await p.locator('.tm-tlrow[data-id="mo"] [data-p="tm-addbr"]').count() && await words(p, 'mo') === 'Rostered hours: 10:00 to 21:00 · Split 14:30 to 16:30 (nobody else on All day dining 15:00 to 16:30), 2nd break 17:30 to 18:00', 'two at most: with two breaks Mo has no + Break left, and his sentence names both (' + await words(p, 'mo') + ')');
   await click(p, '[data-p="tm-save"]');
   await L.waitFor(p, k => window.__fake.dump()[k].v === 2, TEAM, 6000);
   const moBr = (await saved(p)).br.filter(x => x.id === 'mo').map(x => x.sh + ' ' + x.at + ' ' + x.len).sort().join(', ');
-  ok(moBr === 'dinner 1080 30, lunch 870 150', 'saved shape: each break is still { id, sh, at, len }, its service worked out from its start (' + moBr + ')');
+  ok(moBr === 'dinner 1050 30, lunch 870 120', 'saved shape: each break is still { id, sh, at, len }, its service worked out from its start (' + moBr + ')');
   // (8) a day saved by this code and opened again reads the same breaks
   const savedDay = await saved(p);
   ok(p.errors.length === 0, 'hours: no page errors ' + p.errors.join(' | '));
   await p.context().close();
   p = await admin(b, 1280, { on: savedDay.on, br: savedDay.br, v: savedDay.v }); await ready(p);
-  ok(await bval(p, 'mo') === '870' && await bval(p, 'mo', 0, 'blen') === '150' && await bval(p, 'mo', 1) === '1080' && await bval(p, 'dev') === '840' && await words(p, 'mo') === 'Rostered hours: 10:00 to 21:00 · Split 14:30 to 17:00 (nobody else on All day dining 15:00 to 17:00), 2nd break 18:00 to 18:30' && await p.locator('[data-p="tm-save"]').isDisabled(), 'read back: the saved day opens with the same breaks and nothing to save');
+  ok(await bval(p, 'mo') === '870' && await bval(p, 'mo', 0, 'blen') === '120' && await bval(p, 'mo', 1) === '1050' && await bval(p, 'dev') === '840' && await words(p, 'mo') === 'Rostered hours: 10:00 to 21:00 · Split 14:30 to 16:30 (nobody else on All day dining 15:00 to 16:30), 2nd break 17:30 to 18:00' && await p.locator('[data-p="tm-save"]').isDisabled(), 'read back: the saved day opens with the same breaks and nothing to save');
   await p.context().close();
 
   // 1b. tomorrow, where the clock is not in the way: the middle of the day, a day with a gap, apart from others, a service edge
