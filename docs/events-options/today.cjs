@@ -21,11 +21,11 @@ schedule.drafts().concat(schedule.packDownDrafts(), schedule.sectionDrafts()).fo
 SECS.forEach(([id, name]) => { jobs[K('sections', id)] = { name, uses: 5, hidden: false }; });
 const todo = (id, text, v) => ({ [K('todos', id)]: { text, st: 'open', due: '', for: '', from: 'sam', at: L.NOW - 3600000, doneAt: 0, doneBy: '', upd: L.NOW - 3600000, by: 'sam', ...v } });
 const todos = Object.assign({}, todo('a', 'Book the hood clean', { due: '2020-01-01' }), todo('b', 'Order new tongs', { for: 'sam' }), todo('c', 'Check next week\'s roster'), todo('d', 'Call the fridge tech about the cool room door seal'));
-const team = { [K('team', today)]: { v: 1, day: today, by: 'sam', at: L.NOW - 3600000, upd: L.NOW - 3600000,
-  rows: [{ p: 'ann', sh: 'dinner', sec: 'grill', from: 960, to: 1320 }, { p: 'bo', sh: 'dinner', sec: 'pans', from: 960, to: 1320 }, { p: 'sam', sh: 'dinner', sec: 'hot', from: 960, to: 1320 }] } };
+const team = { [K('team', today)]: { day: today, v: 2, at: 1, upd: 1, by: 'sam', br: [],
+  on: [{ id: 'ann', sh: 'dinner', sec: 'grill' }, { id: 'bo', sh: 'dinner', sec: 'pans' }, { id: 'sam', sh: 'dinner', sec: 'hot' }, { id: 'ann', sh: 'lunch', sec: 'grill' }] } };
 const shots = [
-  ['home-sous', '#/', { who: 'sam', extra: Object.assign({}, cfg, todos) }],
-  ['home-cook', '#/', { who: 'ann', extra: cfg }],
+  ['home-sous', '#/', { who: 'sam', extra: Object.assign({}, cfg, todos, team) }],
+  ['home-cook', '#/', { who: 'ann', extra: Object.assign({}, cfg, team) }],
   ['chef-panel', '#/chef', { who: 'sam', extra: Object.assign({}, cfg, todos) }],
   ['team', '#/team', { who: 'sam', extra: Object.assign({}, cfg, team) }]];
 (async () => {

@@ -9,10 +9,11 @@ Source commit: `334d9e9` on `main` (Front of house side: council round 1, #1068)
 4. A change that adds taps or takes away visible lines says why it is worth it.
 
 ## Pictures of today's pages events might show on (`docs/events-options/today/`, Implemented app on the click-test stand-in, synthetic data, made by `today.cjs`)
-- `home-sous-390.png`, `home-sous-1920.png`: Home for Sam, a sous chef, on a day with Today's team not set: Your day (section, break), On today, Prep by section.
-- `home-cook-390.png`, `home-cook-1920.png`: Home for Ann, a cook.
+- `home-sous-390.png`, `home-sous-1920.png`: Home for Sam, a sous chef, with today's team saved (Sam on Hot larder at dinner).
+- `home-cook-390.png`, `home-cook-1920.png`: Home for Ann, a cook on Grill at lunch: Your day, On with you, Prep by section.
 - `chef-panel-390.png`, `chef-panel-1920.png`: the sous chef panel's Today at a glance: Prep, Orders, Today's team tiles and Run the shift.
-- `team-390.png`, `team-1920.png`: Today's team for a sous chef on a saved day whose rows the fixture did not fill (the stand-in shows "Who's working?"; corrected after the keeper's review).
+- `team-390.png`, `team-1920.png`: Today's team for a sous chef on a saved day (Sam, Ann, Bo at lunch and dinner): the day picker, Add staff, Off today, Dishy, the day grid and each person's row.
+(Retaken for round 2 with a filled day; round 1's pictures showed a "Your section today" sheet over the cook's Home and an empty-looking team day.)
 Not measured: taps and visible lines with events (no design yet).
 
 ## Home (`docs/home-staff-first.md`, Contract)
