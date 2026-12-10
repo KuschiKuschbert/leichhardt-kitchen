@@ -12,7 +12,7 @@ Source commit: `334d9e9` on `main` (Front of house side: council round 1, #1068)
 - `home-sous-390.png`, `home-sous-1920.png`: Home for Sam, a sous chef, on a day with Today's team not set: Your day (section, break), On today, Prep by section.
 - `home-cook-390.png`, `home-cook-1920.png`: Home for Ann, a cook.
 - `chef-panel-390.png`, `chef-panel-1920.png`: the sous chef panel's Today at a glance: Prep, Orders, Today's team tiles and Run the shift.
-- `team-390.png`, `team-1920.png`: Today's team for a sous chef on an unset day ("Who's working?").
+- `team-390.png`, `team-1920.png`: Today's team for a sous chef on a saved day whose rows the fixture did not fill (the stand-in shows "Who's working?"; corrected after the keeper's review).
 Not measured: taps and visible lines with events (no design yet).
 
 ## Home (`docs/home-staff-first.md`, Contract)

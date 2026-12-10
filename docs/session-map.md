@@ -3,6 +3,12 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## The hotel's events in the kitchen book: council round 1, 10 December 2026
+
+The owner asked for the hotel's What's On events in the kitchen book before any front of house work, mainly for rostering. The What's On page and its event pages read cleanly; the Ticketed Events page shows no gigs to anyone (its search answers "not found"). Round 1: Build smaller, 5 of 5: What's On only for now, where the chefs plan (Today's team), kitchen meaning first, a Hide the nightly read never undoes, the record in `summary/events`. Nothing built; the owner answers two questions, then round 2.
+
+Files: `docs/events-options/brief.md`, `proposal.md`, `packet.md`, `today/` and `today.cjs` (new), `CLAUDE.md` (reading map). No app, test, rules or data change.
+
 ## Front of house side: council round 1, 10 December 2026
 
 The owner asked whether front of house could get the kitchen's everyday tools in its own Firebase project, in one app: sections set by the venue manager, open and close lists, a manager to-do shared with the assistant managers, roster names, a privacy note, later requests, wastage and events. Round 1: Build smaller, 4 of 5 (the skeptic: not before the venue manager is asked). Four of five would pilot it at its own address from the venue copy, not one app. Nothing built; the owner talks to the venue manager and chooses.
