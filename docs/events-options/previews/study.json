@@ -1,0 +1,218 @@
+{
+ "today/team-390": {
+  "addStaff": 239,
+  "firstRow": 460,
+  "rowsSeen": 2,
+  "prepBySection": null,
+  "viewBottom": 776,
+  "sideways": false
+ },
+ "today/team-768": {
+  "addStaff": 290,
+  "firstRow": 462,
+  "rowsSeen": 3,
+  "prepBySection": null,
+  "viewBottom": 1024,
+  "sideways": false
+ },
+ "today/team-1920": {
+  "addStaff": 236,
+  "firstRow": 407,
+  "rowsSeen": 3,
+  "prepBySection": null,
+  "viewBottom": 1008,
+  "sideways": false
+ },
+ "today/team-week-390": {
+  "addStaff": 370,
+  "firstRow": 592,
+  "rowsSeen": 1,
+  "prepBySection": null,
+  "viewBottom": 776,
+  "sideways": false
+ },
+ "today/home-390": {
+  "addStaff": null,
+  "firstRow": null,
+  "rowsSeen": 0,
+  "prepBySection": 555,
+  "viewBottom": 776,
+  "sideways": false
+ },
+ "today/home-1920": {
+  "addStaff": null,
+  "firstRow": null,
+  "rowsSeen": 0,
+  "prepBySection": 521,
+  "viewBottom": 1008,
+  "sideways": false
+ },
+ "a/team-390": {
+  "addStaff": 380,
+  "firstRow": 602,
+  "rowsSeen": 1,
+  "prepBySection": null,
+  "viewBottom": 776,
+  "sideways": false
+ },
+ "a/team-768": {
+  "addStaff": 430,
+  "firstRow": 601,
+  "rowsSeen": 3,
+  "prepBySection": null,
+  "viewBottom": 1024,
+  "sideways": false
+ },
+ "a/team-1920": {
+  "addStaff": 236,
+  "firstRow": 547,
+  "rowsSeen": 3,
+  "prepBySection": null,
+  "viewBottom": 1008,
+  "sideways": false
+ },
+ "a/team-week-390": {
+  "addStaff": 540,
+  "firstRow": 762,
+  "rowsSeen": 0,
+  "prepBySection": null,
+  "viewBottom": 776,
+  "sideways": false
+ },
+ "a/home-390": {
+  "addStaff": null,
+  "firstRow": null,
+  "rowsSeen": 0,
+  "prepBySection": 593,
+  "viewBottom": 776,
+  "sideways": false
+ },
+ "a/home-1920": {
+  "addStaff": null,
+  "firstRow": null,
+  "rowsSeen": 0,
+  "prepBySection": 521,
+  "viewBottom": 1008,
+  "sideways": false
+ },
+ "b/team-390": {
+  "addStaff": 301,
+  "firstRow": 523,
+  "rowsSeen": 1,
+  "prepBySection": null,
+  "viewBottom": 776,
+  "sideways": false
+ },
+ "b/team-768": {
+  "addStaff": 350,
+  "firstRow": 522,
+  "rowsSeen": 3,
+  "prepBySection": null,
+  "viewBottom": 1024,
+  "sideways": false
+ },
+ "b/team-1920": {
+  "addStaff": 236,
+  "firstRow": 467,
+  "rowsSeen": 3,
+  "prepBySection": null,
+  "viewBottom": 1008,
+  "sideways": false
+ },
+ "b/team-week-390": {
+  "addStaff": 1005,
+  "firstRow": 1226,
+  "rowsSeen": 0,
+  "prepBySection": null,
+  "viewBottom": 776,
+  "sideways": false
+ },
+ "b/sheet-390": {
+  "addStaff": 873,
+  "firstRow": 1095,
+  "rowsSeen": 0,
+  "prepBySection": null,
+  "viewBottom": 776,
+  "sideways": false
+ },
+ "b/home-390": {
+  "addStaff": null,
+  "firstRow": null,
+  "rowsSeen": 0,
+  "prepBySection": 626,
+  "viewBottom": 776,
+  "sideways": false
+ },
+ "b/home-1920": {
+  "addStaff": null,
+  "firstRow": null,
+  "rowsSeen": 0,
+  "prepBySection": 600,
+  "viewBottom": 1008,
+  "sideways": false
+ },
+ "c/team-390": {
+  "addStaff": 371,
+  "firstRow": 592,
+  "rowsSeen": 1,
+  "prepBySection": null,
+  "viewBottom": 776,
+  "sideways": false
+ },
+ "c/team-768": {
+  "addStaff": 385,
+  "firstRow": 556,
+  "rowsSeen": 3,
+  "prepBySection": null,
+  "viewBottom": 1024,
+  "sideways": false
+ },
+ "c/team-1920": {
+  "addStaff": 236,
+  "firstRow": 502,
+  "rowsSeen": 3,
+  "prepBySection": null,
+  "viewBottom": 1008,
+  "sideways": false
+ },
+ "c/team-week-390": {
+  "addStaff": 502,
+  "firstRow": 724,
+  "rowsSeen": 1,
+  "prepBySection": null,
+  "viewBottom": 776,
+  "sideways": false
+ },
+ "c/team-oneoff-390": {
+  "addStaff": 469,
+  "firstRow": 691,
+  "rowsSeen": 1,
+  "prepBySection": null,
+  "viewBottom": 776,
+  "sideways": false
+ },
+ "c/home-390": {
+  "addStaff": null,
+  "firstRow": null,
+  "rowsSeen": 0,
+  "prepBySection": 555,
+  "viewBottom": 776,
+  "sideways": false
+ },
+ "c/home-1920": {
+  "addStaff": null,
+  "firstRow": null,
+  "rowsSeen": 0,
+  "prepBySection": 521,
+  "viewBottom": 1008,
+  "sideways": false
+ },
+ "c/home-oneoff-390": {
+  "addStaff": null,
+  "firstRow": null,
+  "rowsSeen": 0,
+  "prepBySection": 615,
+  "viewBottom": 776,
+  "sideways": false
+ }
+}

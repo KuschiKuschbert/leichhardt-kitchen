@@ -61,3 +61,44 @@ Before any release: 390, 768 and 1920 x 1080 on a busy day with events on screen
 
 1. Answered by the owner (above).
 2. Round 2: a design frame and three designs for where events show (Today's team, and whether cooks see a line on Home), with Hide or a chef-owned list, scored by seven reviewers.
+3. The KBSnap side of the cover numbers (a copy of each night's report with the venue in it, to the book's own mailbox) is planned with the owner outside this brief; the book's side gets its own branch.
+
+# Round 2: where the hotel's events show (10 Dec 2026)
+
+**Status: three designs drawn and measured; the seven scores and the recommendation follow below.**
+
+## Design frame (UI and UX designer)
+
+- **Must stay visible:** the planned day's events, one line each, time first, above who is working. The week sits behind the date line, and the date line says what is inside when it matters (for example "NYE Thu 31").
+- **Cooks:** one quiet line on Home on a day with an event, nothing on a day without.
+- **Loudness:** nothing here earns loud. Missing a weekly special costs nothing; the most it costs is a short dinner for a one-off outside the usual services (Breakfast with Santa at 08:00), which earns a bold time at most.
+- **Empty and failed:** "No events on the hotel's website this week" is not the same as "Couldn't read the hotel's website last night"; the second says so with the day of the last good read.
+- **Fiftieth use:** weekly repeats become wallpaper; a stale line looks current; a wrong kind spoils the KBSnap comparison later.
+
+## The three designs
+
+Each is laid over today's book on the click-test stand-in by [study.cjs](study.cjs) ([designs/](designs/)), synthetic week from the real What's On (7 to 13 December, one-off Sun 20), Thursday 10 December 14:00, Sam the sous chef planning; Ann the cook on Home. **Preview** measurements, not the implemented app. Pictures: [previews/](previews/) (`today/`, `a/`, `b/`, `c/`), numbers in [study.json](previews/study.json).
+
+- **A, On the day.** An "At the hotel today" section under the date line: each event one line, time first ("All day" for a food special), with Hide on the line. The week strip (the date chip) gets one word under each day ("Trivia 18:30", "Live 21:00", "Special"). Hidden events wait in a fold at the bottom ("1 hidden event"). Home: one quiet line at the top of "With you today".
+- **B, The week at the hotel.** One closed fold under the date line: "At the hotel this week · 7 events · one-off Sun 20". Open, it lists Monday to Sunday, one-offs bold. Tapping an event opens a sheet (a new pop-up on a service page: the head chef's OK) with its kind as chips, Change time, Hide this week, Hide every week. Home: a row in "Your day" ("At the hotel today · All day").
+- **C, Only what is different.** One quiet line for the usual week ("Usual this week: Steak and Trivia Tue, Wings Wed ... See them"). A one-off gets its own block on its day, with its kind, Change kind and "Not kitchen work". Home shows a line only on a one-off day.
+
+## Measured (Preview, 390 x 844 unless said)
+
+| | Today | A | B | C |
+| --- | --- | --- | --- | --- |
+| Add staff starts (px from top) | 239 | 380 | 301 | 371 (469 on a one-off day) |
+| First person row starts | 460 | 602 | 523 | 592 (691) |
+| Person rows seen without scrolling, 390 | 2 | 1 | 1 | 1 |
+| Rows seen, 768 / 1920 | 3 / 3 | 3 / 3 | 3 / 3 | 3 / 3 |
+| First row, 1920 | 407 | 547 | 467 | 502 |
+| Week open (date chip): first row, rows seen | 592, 1 | 762, 0 | 1226, 0 (fold open too) | 724, 1 |
+| Home, cook: "Prep by section" starts | 555 | 593 | 626 | 555 (615 on a one-off day) |
+| Taps: see today's events (chef) | none | 0 | 1 (open the fold) | 0 one-off, 1 usual (See them) |
+| Taps: see the week | none | 1 (date chip) | 1 (fold) | 1 (See them) |
+| Taps: hide one event | none | 1 (Hide) | 3 (fold, event, Hide, then Done) | 1 one-off (Not kitchen work); usual via See them |
+| Taps: Add staff (main job) | 1 | 1 | 1 | 1 |
+| New pop-up on a service page | no | no | yes (event sheet) | no |
+| Sideways scroll at any width | no | no | no | no |
+
+Every design costs one person row on a 390 phone with the date line closed; Add staff stays one tap. B costs least height closed (62 px) but most taps; A costs most height (141 px) and fewest taps; C sits between, and only grows on a one-off day.
