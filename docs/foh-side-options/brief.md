@@ -1,6 +1,13 @@
 # Front of house side: council round 1 (10 Dec 2026)
 
-**Status: round 1 done. Nothing built. Waiting for the owner: talk to the venue manager, then choose one app or its own address for the pilot (below).**
+**Status: round 1 done. Nothing built.**
+
+## Chosen (owner, 10 Dec 2026)
+
+- **Its own address for the pilot**, from the venue copy, with its own Firebase project. Not a side of one app; one app is looked at again only if the pilot is used.
+- **A generic FOH team login is fine** for staff in the trial. The VM and AVMs have their own PINs.
+- **Events in the kitchen book first**, before any FOH work.
+- The owner talks to the venue manager first, privacy included. Round 2 for the pilot pages waits for that.
 
 The [proposal](proposal.md), the [evidence packet](packet.md) and today's [pictures](today/) (the kitchen pages a FOH side would reuse, Implemented app on the click-test stand-in, synthetic data, made by [today.cjs](today.cjs)). Role-based analysis by five fresh reviewers. This is not research with the venue manager or FOH staff, and nothing has been asked of them yet.
 
