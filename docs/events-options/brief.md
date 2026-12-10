@@ -1,6 +1,12 @@
 # The hotel's events in the kitchen book: council round 1 (10 Dec 2026)
 
-**Status: round 1 done. Nothing built. Waiting for the owner: the ticketed page, and when the roster is written (below). Then round 2.**
+**Status: round 1 done. Nothing built. The owner answered round 1's questions; round 2 is next.**
+
+## Owner's answers (10 Dec 2026)
+
+- **Ticketed Events: hold for now.** What's On and the event pages only, until the hotel's own Ticketed Events page shows gigs again.
+- **The kitchen roster is written a week ahead** (in Humanforce). So events must show a week ahead where the chefs plan, not only on the day.
+- **Next ask:** see how events, and the kind of event (concert, bingo, comedy and so on), change the kitchen's numbers from KBSnap. So round 2 also gives each event a kind, and the events are kept by day from the start, because past dated events drop off the hotel's site. The cover numbers path is the [cover stats](../cover-stats-options/brief.md) stage 2.
 
 The [proposal](proposal.md), the [evidence packet](packet.md) and today's [pictures](today/) (Home, the chef panel and Today's team, Implemented app on the click-test stand-in, synthetic data, made by [today.cjs](today.cjs)). Role-based analysis by five fresh reviewers, not research with staff.
 
@@ -53,5 +59,5 @@ Before any release: 390, 768 and 1920 x 1080 on a busy day with events on screen
 
 ## Next
 
-1. The owner: hold the Ticketed Events read until the hotel's page works again, or keep it now? And when, and how far ahead, is the kitchen roster written?
+1. Answered by the owner (above).
 2. Round 2: a design frame and three designs for where events show (Today's team, and whether cooks see a line on Home), with Hide or a chef-owned list, scored by seven reviewers.
