@@ -3,6 +3,12 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## Front of house side: council round 1, 10 December 2026
+
+The owner asked whether front of house could get the kitchen's everyday tools in its own Firebase project, in one app: sections set by the venue manager, open and close lists, a manager to-do shared with the assistant managers, roster names, a privacy note, later requests, wastage and events. Round 1: Build smaller, 4 of 5 (the skeptic: not before the venue manager is asked). Four of five would pilot it at its own address from the venue copy, not one app. Nothing built; the owner talks to the venue manager and chooses.
+
+Files: `docs/foh-side-options/brief.md`, `proposal.md`, `packet.md`, `today/` and `today.cjs` (new), `CLAUDE.md` (reading map). No app, test, rules or data change.
+
 ## Today's team: a 2 hour split and the usual break filled in, 9 December 2026
 
 The head chef asked for the book to learn when most people go on a break and pre-set it, and for a 2 hour default. Chosen: the split is 2 hours on long days (`TM_SPLIT` 120), and when someone with no break is put on a service (Add staff, Add a service, Fill from the roster file) the kitchen's usual break for that weekday and service is filled in, unsaved. The nightly count learns it from the 8 weeks of plans it already reads: no new read. Quick check, the head chef chose the design.
