@@ -1,6 +1,6 @@
 # The hotel's events in the kitchen book: council round 1 (10 Dec 2026)
 
-**Status: round 1 done. Nothing built. The owner answered round 1's questions; round 2 is next.**
+**Status: round 2 done. Nothing built. The council recommends a mix of A, B and C (below); the head chef chooses.**
 
 ## Owner's answers (10 Dec 2026)
 
@@ -65,7 +65,7 @@ Before any release: 390, 768 and 1920 x 1080 on a busy day with events on screen
 
 # Round 2: where the hotel's events show (10 Dec 2026)
 
-**Status: three designs drawn and measured; the seven scores and the recommendation follow below.**
+**Status: scored. Recommendation: the mix (M), led by A.**
 
 ## Design frame (UI and UX designer)
 
@@ -102,3 +102,87 @@ Each is laid over today's book on the click-test stand-in by [study.cjs](study.c
 | Sideways scroll at any width | no | no | no | no |
 
 Every design costs one person row on a 390 phone with the date line closed; Add staff stays one tap. B costs least height closed (62 px) but most taps; A costs most height (141 px) and fewest taps; C sits between, and only grows on a one-off day.
+
+## Scores (1 to 10, higher is better)
+
+Seven fresh reviewers saw every design, the frame, the packet, the code and the pictures. Role-based analysis of Preview stills, not research with staff.
+
+| Reviewer | A | B | C | Their pick |
+| --- | --- | --- | --- | --- |
+| Cook mid-service | 7 | 4 | 6 | Mix led by A |
+| Head chef | 7 | 4 | 6 | Mix led by A |
+| Skeptic | 5 | 3 | 6 | Mix led by C |
+| New starter | 7 | 5 | 4 | Mix led by A |
+| Keeper of the book | 7 | 4 | 5 | Mix led by A |
+| Kitchen screen designer | 7 | 4 | 6 | Mix led by A |
+| UI and UX designer | 7 | 4 | 6 | Mix led by A |
+| **Average** | **6.7** | **4.0** | **5.6** | 6 of 7 for an A-led mix, 7 of 7 for a mix |
+
+All seven: the designs differ in structure, not only in look.
+
+**Where they agree.** A's day lines and the words under each day in the week strip (the week ahead where the roster is planned, no extra tap). The kind must be on every line and changeable there, because the covers comparison needs it; B is the only design that drew it, and its sheet is the wrong place (service rule 2, 3 taps to hide). No event on the charcoal Your day board as a row as loud as Your section (B), and none in the sage On with you card (A and C: a people surface). C's bold time for a one-off.
+
+**Where they disagree.** Home for cooks: the cook wants a line on any event night during their shift, time first ("21:00 Live music"); the head chef, the skeptic and the UI and UX designer want Home only on a one-off day. The mix takes the one-off rule (quietest on the fiftieth use); a shift-time line is a later change if cooks ask. The skeptic would lead with C (usual events folded away); the others say C's "Usual this week" sentence hides the very nights the covers will compare and needs hand-written short names (Never guess).
+
+## The mix (M)
+
+[designs/m.js](designs/m.js), pictures in [previews/m/](previews/m/).
+
+- **Today's team, under the date line:** a small "At the hotel" label, then each event one line: time first ("All day" for a food special), the name, its kind underneath in small words, then **Change** and **Hide**. No caps heading and no daily "read 03:00" line: the read line shows only when the list is old or the read failed.
+- **Change** opens the kinds in place on that line (Food special, Live music, Trivia, Bingo, Comedy, Concert, Sport, Family event), with the words "Kind for Thu 10 Dec only". No sheet.
+- **Week strip:** one word under each day with an event ("Trivia 18:30", "Live 21:00", "Special"), readable on the chosen day too.
+- **A one-off:** its time on its own line, bold, then the name and "Family event · one-off".
+- **Hidden:** a fold at the bottom, "Hidden at the hotel (1)", with Show again.
+- **Home:** nothing on a usual day. On a one-off day, one small line on the Your day board: "08:00 to 10:00 Breakfast with Santa at the hotel".
+
+| Measured (Preview, 390 x 844 unless said) | Today | A | B | C | M |
+| --- | --- | --- | --- | --- | --- |
+| Add staff starts | 239 | 380 | 301 | 371 | 315 |
+| First person row | 460 | 602 | 523 | 592 | 537 |
+| Person rows seen, 390 / 768 / 1920 | 2 / 3 / 3 | 1 / 3 / 3 | 1 / 3 / 3 | 1 / 3 / 3 | 1 / 3 / 3 |
+| First row, 1920 | 407 | 547 | 467 | 502 | 484 |
+| Week open: first row | 592 | 762 | 1226 | 724 | 697 |
+| One-off day: first row | 460 | | | 691 | 566 |
+| Home, cook: Prep by section, usual day / one-off day | 555 | 593 | 626 | 555 / 615 | 555 / 585 |
+| Taps: see today / the week / hide / change kind | | 0 / 1 / 1 / none | 1 / 1 / 3 / 2 | 0 or 1 / 1 / 1 / 1 (one-off only) | 0 / 1 / 1 / 2 |
+| New pop-up on a service page | | no | yes | no | no |
+
+M costs one person row on a 390 phone (77 px, about half of A) and nothing at 768 or 1920. Add staff stays one tap. While a chef changes a kind, the kinds take the screen's room until they pick one (first row at 738).
+
+## Contract fit
+
+| Check | M | Evidence |
+| --- | --- | --- |
+| Surface purpose | Works | Quiet paper lines on the sage Today's team page; nothing on the sage On with you card; on Home a small line, not a row, on the charcoal live board |
+| State meaning | Not evidenced | Saved, Hide's Undo, a kind change's feedback, old list and failed read are not drawn |
+| Words without colour | Works | Kind in words; one-off in words and bold |
+| Real contrast | Not evidenced | The selected-day strip word was invisible in A (ink on ink, reproduced by the skeptic); fixed in M with `color: inherit`, contrast to measure in the build |
+| Service continuity | Works with a cost | One person row at 390, said and measured; no pop-up; Add staff one tap |
+
+## Design references
+
+| Principle | A | B | C | M |
+| --- | --- | --- | --- | --- |
+| Things 3: today apart from upcoming | Works | Needs work (week only) | Works | Works |
+| Flighty: real times, now and next | Works | Works | Needs work (usual events in a sentence) | Works; the read line shows only when old |
+| Todoist: known defaults, editable | Needs work (no kind) | Works, in a sheet | Needs work (one-offs only) | Works: kind shown, changed on the line |
+| Headspace: words on actions | Needs work ("Hide" alone) | Works | Works ("Not kitchen work") | Needs work: Hide's reach goes in its answer ("hidden every week, Undo") |
+| Linear: one fold style | Works | Needs work (underlined summary) | Works | Works (the page's own fold) |
+
+## Break-it findings
+
+| Scenario | Evidence | Disposition |
+| --- | --- | --- |
+| Selected day's strip word unreadable (ink on ink) | Reproduced, a/team-week-390.png | Fixed in M; measure contrast in the build |
+| A rushed Hide removes Parmi on every device, every week | Risk | Hide answers with its reach and Undo; the hidden fold names it |
+| Change kind on a Friday also changes Saturday and every Friday | Risk / Not evidenced | Per day correction, said in words ("for Thu 10 Dec only"); the nightly job keeps corrections by a stable id |
+| A failed read looks like a quiet week | Risk / Not evidenced | Its own line: "Couldn't read the hotel's website last night. Last read Tue 8 Dec." |
+| A phone opened between 00:00 and 03:00 keeps yesterday's list all day | Risk | Cache by when the record was read, not by the phone's day |
+| Next week's plan is empty | Risk | The record holds at least 14 days ahead |
+| Corrections and hides need a chef write; `summary` is admin only | Needs work | Their own small record, rules on the emulator for every role, about 26,000 bytes of rules left |
+
+## Recommendation
+
+**Build M**, the mix led by A. It shows the day and the week where the chefs roster, keeps each event's kind correct for the covers comparison without a sheet, keeps Home quiet except on a one-off day, and costs half of A's height. Main downside: one fewer person row on a 390 phone on every day with an event. Before release: the implemented app at 390, 768 and 1920 on a busy day, with an old list, a failed read, a hidden event, Undo and Extra large text; the read budget and safe text tests; the rules emulator for the chef's write.
+
+For the head chef: B's sheet is not recommended, so no pop-up needs your OK. Your call is whether cooks also see a line on Home on event nights in their shift (the cook's ask), or only on one-off days (the mix).

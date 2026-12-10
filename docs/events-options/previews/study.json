@@ -214,5 +214,93 @@
   "prepBySection": 615,
   "viewBottom": 776,
   "sideways": false
+ },
+ "m/team-390": {
+  "addStaff": 315,
+  "firstRow": 537,
+  "rowsSeen": 1,
+  "prepBySection": null,
+  "viewBottom": 776,
+  "sideways": false
+ },
+ "m/team-768": {
+  "addStaff": 367,
+  "firstRow": 538,
+  "rowsSeen": 3,
+  "prepBySection": null,
+  "viewBottom": 1024,
+  "sideways": false
+ },
+ "m/team-1920": {
+  "addStaff": 236,
+  "firstRow": 484,
+  "rowsSeen": 3,
+  "prepBySection": null,
+  "viewBottom": 1008,
+  "sideways": false
+ },
+ "m/team-week-390": {
+  "addStaff": 475,
+  "firstRow": 697,
+  "rowsSeen": 1,
+  "prepBySection": null,
+  "viewBottom": 776,
+  "sideways": false
+ },
+ "m/kind-390": {
+  "addStaff": 516,
+  "firstRow": 738,
+  "rowsSeen": 0,
+  "prepBySection": null,
+  "viewBottom": 776,
+  "sideways": false
+ },
+ "m/kind-768": {
+  "addStaff": 499,
+  "firstRow": 670,
+  "rowsSeen": 3,
+  "prepBySection": null,
+  "viewBottom": 1024,
+  "sideways": false
+ },
+ "m/kind-1920": {
+  "addStaff": 236,
+  "firstRow": 616,
+  "rowsSeen": 3,
+  "prepBySection": null,
+  "viewBottom": 1008,
+  "sideways": false
+ },
+ "m/team-oneoff-390": {
+  "addStaff": 344,
+  "firstRow": 566,
+  "rowsSeen": 1,
+  "prepBySection": null,
+  "viewBottom": 776,
+  "sideways": false
+ },
+ "m/home-390": {
+  "addStaff": null,
+  "firstRow": null,
+  "rowsSeen": 0,
+  "prepBySection": 555,
+  "viewBottom": 776,
+  "sideways": false
+ },
+ "m/home-1920": {
+  "addStaff": null,
+  "firstRow": null,
+  "rowsSeen": 0,
+  "prepBySection": 521,
+  "viewBottom": 1008,
+  "sideways": false
+ },
+ "m/home-oneoff-390": {
+  "addStaff": null,
+  "firstRow": null,
+  "rowsSeen": 0,
+  "prepBySection": 585,
+  "viewBottom": 776,
+  "sideways": false
  }
 }
