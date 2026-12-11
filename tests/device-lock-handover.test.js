@@ -1,4 +1,5 @@
-// A shared device retains a locked draft for its person until an explicit discard. Pending saves cannot be discarded.
+// A shared device retains a locked draft for its person until an explicit discard. Since 11 Dec 2026 a pending save
+// is let go the same way, by the second Not me tap (tests/lock-held-escape.test.js), and never saved as the next person.
 const L = require('./lib');
 const { R, ok } = L.results();
 const day = L.ymd(new Date(L.NOW)), cutoff = Date.parse(day + 'T04:00:00+10:00');
@@ -41,17 +42,19 @@ async function unlock(p, pin) {
       __fake.mode = 'hold'; window.__handoverSaved = false;
       book.W([['set', fb.fs.doc(fb.db, 'kitchens', LK_PREP.state.pin, 'days', LK_TIME.day(), 'items', 'handover-example'),
         { text: 'Pending original work', qty: '2 tubs', station: 'Larder', done: false, deleted: false, addedBy: 'Ann', addedById: 'ann', addedAt: LK_TIME.now() }]])
-        .then(() => { window.__handoverSaved = true; });
+        .then(() => { window.__handoverSaved = true; }, e => { window.__handoverSaved = e && e.dropped ? 'dropped' : 'failed'; });
     });
     await p.clock.runFor(90000); await L.settle(p, 250);
-    await p.locator('[data-p="who-change"]').click(); await p.locator('[data-p="who-change"]').click();
-    ok(await p.evaluate(() => LK_PREP.blockedRecorder() === 'ann' && LK_PREP.unsent() && LK_PREP.state.who === 'ann' && !__handoverSaved), 'two Not me taps cannot discard or transfer a pending save');
     ok(await p.evaluate(() => !LK_PREP.signOut(true) && LK_PREP.workLock() && LK_PREP.unsent()), 'forced Sign out cannot override pending work');
+    await p.locator('[data-p="who-change"]').click(); await L.settle(p, 150);
+    ok(await p.evaluate(() => LK_PREP.blockedRecorder() === 'ann' && LK_PREP.unsent() && LK_PREP.state.who === 'ann' && !__handoverSaved), 'one Not me tap cannot discard or transfer a pending save');
+    await p.locator('[data-p="who-change"]').click();
+    await L.waitFor(p, () => !LK_PREP.workLock() && !LK_PREP.unsent() && !LK_PREP.state.who && __handoverSaved === 'dropped', null, 5000);
     await p.evaluate(() => { __fake.mode = 'ok'; __fake.release(); }); await L.settle(p, 250);
-    await unlock(p, '2222');
-    await L.waitFor(p, () => __handoverSaved && !LK_PREP.unsent(), null, 10000);
+    await p.locator('.p-name[data-id="bo"]').click(); await unlock(p, '3333');
+    await L.waitFor(p, () => !LK_PREP.unsent(), null, 10000);
     const saved = await p.evaluate(k => __fake.dump()[k], key('days', day, 'items', 'handover-example'));
-    ok(saved && saved.by === 'ann' && saved.qty === '2 tubs', 'only the original person finishes the retained payload');
+    ok(saved && saved.by === 'ann' && saved.qty === '2 tubs' && await p.evaluate(() => LK_PREP.state.who === 'bo'), 'the second tap lets it go: what reached the server is the original person\'s, never the next person\'s');
     ok(!p.errors.length, 'pending handover guard has no browser errors ' + p.errors.join(' | '));
   } catch (error) { ok(false, 'pending handover: ' + String(error.message || error).split('\n')[0]); }
   if (p) await p.context().close();

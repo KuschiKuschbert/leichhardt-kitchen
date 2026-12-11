@@ -44,7 +44,7 @@ const yday = L.ymd(new Date(L.NOW - 86400000));
   await p.context().close();
 
   // the admin panel: Insights shows the nightly sum
-  const use = { [fsKey(['summary', 'usage'])]: { day: L.ymd(new Date(L.NOW)), days: { [yday]: { phones: 3, sg: { quick: { s: 3, t: 7, d: 1 }, checks: { s: 1, t: 0, d: 1 } }, pf: { lcp: [5, 3, 1, 1, 0], tap: [10, 5, 3, 2, 0] } } } } };
+  const use = { [fsKey(['summary', 'usage'])]: { day: L.ymd(new Date(L.NOW)), days: { [yday]: { phones: 3, sg: { quick: { s: 3, t: 7, d: 1 }, checks: { s: 1, t: 0, d: 1 } }, pf: { lcp: [5, 3, 1, 1, 0], tap: [10, 5, 3, 2, 0], hold: [1, 0, 2, 0, 0, 0, 2, 0] } } } } };
   p = await L.open(b, '#/admin', { admin: true, who: '', extra: use, wait: 2000 });
   await L.adminTab(p, 'insights'); await L.settle(p, 1200);
   await L.waitFor(p, () => /Quick add chips/.test(document.body.textContent)).catch(() => {});
@@ -52,6 +52,7 @@ const yday = L.ymd(new Date(L.NOW - 86400000));
   const rows = await p.evaluate(() => [...document.getElementById('ins-usage').parentNode.querySelectorAll('tbody tr')].map(r => [...r.children].map(c => c.textContent.trim()).join('|')));
   ok(rows.indexOf('Quick add chips|3|7|1') >= 0 && rows.indexOf('To check before the functions|1|0|1') >= 0, 'admin: the features with shown, taken and put away (' + rows.join(' / ') + ')');
   ok(/First page within 2\.5 s: 90% of 10 opens/.test(t) && /Slowest tap within 200 ms: 90% of 20 visits/.test(t), 'admin: the phones\' speed against the targets');
+  ok(/Locked screens held for someone/.test(t) && /3 times: 1 a save the server refused, 2 a save on its way\. Let go by the next person: 2\./.test(t), 'admin: how often a locked screen was held for someone, why, and how often it was let go (11 Dec 2026)');
   ok(p.errors.length === 0, 'admin: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 
