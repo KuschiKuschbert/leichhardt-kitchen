@@ -147,7 +147,9 @@ export function fold(repo, backup, opts) {
   // write the file
   const lines = text.split('\n');
   const blockOf = id => {
-    const i = lines.findIndex((l, n) => l.indexOf("      id: '" + id + "',") === 0 && lines[n - 1] === '    {');
+    // a recipe written in the file's own style (id: '...') or pasted in quoted style ("id": "...", the smoker batches)
+    const starts = ["      id: '" + id + "',", '      "id": ' + JSON.stringify(id) + ','];
+    const i = lines.findIndex((l, n) => starts.some(s => l.indexOf(s) === 0) && lines[n - 1] === '    {');
     if (i < 0) return null;
     let j = i + 1; while (j < lines.length && lines[j] !== '    }' && lines[j] !== '    },') j++;
     return j < lines.length ? { from: i - 1, to: j, comma: lines[j] === '    },' } : null;
