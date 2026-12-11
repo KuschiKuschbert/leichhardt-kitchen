@@ -80,9 +80,9 @@ const rec = (day, fp, x) => Object.assign({ day, fp, kind: 'error', msg: 'TypeEr
     ok(/Seen 5 times on 2 days/.test(a.text) && /Android Chrome 131/.test(a.text) && /iPhone Safari 18 app/.test(a.text), width + ': one row adds up the same error over days and devices');
     ok(/Came back after it was marked fixed/.test((rows.find(r => r.fp === 'dddddddddddd') || {}).text || ''), width + ': an error that happened again after its fix says so');
     ok(await p.evaluate(() => !document.querySelector('#pwn') && !window.__pwn && !document.querySelector('[data-pwn]')), width + ': what a phone sent is shown as plain text');
-    await p.click('[data-p="lv-f"][data-lv="el-groups"][data-v="events"]'); await L.settle(p, 250);
+    await L.choose(p, '[data-p="lv-f"][data-lv="el-groups"][data-v="events"]'); await L.settle(p, 250);   // the filter chips sit behind a picker on the page
     ok(await p.$$eval('.el-row', els => els.map(e => e.getAttribute('data-fp')).join(' ')) === 'bbbbbbbbbbbb', width + ': Events shows the lock screen only');
-    await p.click('[data-p="lv-f"][data-lv="el-groups"][data-v="open"]'); await L.settle(p, 250);
+    await L.choose(p, '[data-p="lv-f"][data-lv="el-groups"][data-v="open"]'); await L.settle(p, 250);
     if (width === 360) {
       await p.click('.el-row[data-fp="aaaaaaaaaaaa"] [data-el="fixed"]');
       await L.waitFor(p, () => /Marked fixed: TypeError: boom/.test((document.querySelector('.el-status') || {}).textContent || ''), null, 5000).catch(() => {});
@@ -90,14 +90,14 @@ const rec = (day, fp, x) => Object.assign({ day, fp, kind: 'error', msg: 'TypeEr
       const recs = Object.entries(s).filter(([k]) => /\/errors\/\d{4}-\d{2}-\d{2}_aaaaaaaaaaaa$/.test(k)).map(([, v]) => v);
       ok(recs.length === 2 && recs.every(v => v.done === true && v.doneAt > 0 && v.doneBy), 'Mark fixed marks every record of that error');
       ok(/Marked fixed: TypeError: boom/.test(await L.txt(p, '.el-status')), 'Mark fixed says what it marked');
-      await p.click('[data-p="lv-f"][data-lv="el-groups"][data-v="fixed"]'); await L.settle(p, 250);
+      await L.choose(p, '[data-p="lv-f"][data-lv="el-groups"][data-v="fixed"]'); await L.settle(p, 250);
       ok(await p.$$eval('.el-row', els => els.map(e => e.getAttribute('data-fp')).sort().join(' ')) === 'aaaaaaaaaaaa cccccccccccc', 'Fixed shows what was marked fixed');
       await p.click('.el-row[data-fp="cccccccccccc"] [data-el="reopen"]');
       await L.waitFor(p, () => /Open again: Fixed thing/.test((document.querySelector('.el-status') || {}).textContent || ''), null, 5000).catch(() => {});
       const c = (await p.evaluate(() => window.__fake.dump()))[fsKey(['errors', yesterday + '_cccccccccccc'])];
       ok(c && c.done === false && c.doneAt === 0 && c.doneBy === '', 'Open again clears the fix (' + JSON.stringify(c && { done: c.done, doneAt: c.doneAt }) + ')');
       // a refused save says so and changes nothing on screen
-      await p.click('[data-p="lv-f"][data-lv="el-groups"][data-v="open"]'); await L.settle(p, 250);
+      await L.choose(p, '[data-p="lv-f"][data-lv="el-groups"][data-v="open"]'); await L.settle(p, 250);
       await p.evaluate(() => { window.__fake.deny = /\/errors\//; });
       await p.click('.el-row[data-fp="bbbbbbbbbbbb"] [data-el="fixed"]');
       await L.waitFor(p, () => /Not saved/.test((document.querySelector('.el-status') || {}).textContent || ''), null, 5000).catch(() => {});

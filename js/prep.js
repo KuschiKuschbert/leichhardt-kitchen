@@ -1260,7 +1260,10 @@
       var ops = [], batch = {};
       ['set', 'update', 'delete'].forEach(function (method) { batch[method] = function () { ops.push([method, Array.prototype.slice.call(arguments).map(function (v, i) { return i ? copyWrite(v) : v; })]); return batch; }; });
       function commit() { var rawBatch = raw.writeBatch(db); ops.forEach(function (op) { rawBatch[op[0]].apply(rawBatch, op[1]); }); return rawBatch.commit(); }
-      batch.commit = function (context) { return ops.every(function (op) { return loginOnly(op[1][0]); }) && !S.authed ? commit() : recoverCommit(commit, context); }; return batch;
+      // the error log's quiet writes (11 Dec 2026) go straight to the server: no write ticket, so an error record never
+      // holds up a Sign out or a reload, never shows as Not sent, and a refused one never locks the screen
+      function errorsOnly() { return ops.every(function (op) { var path = op[1][0] && op[1][0].path || ''; if (Array.isArray(path)) path = path.join('/'); return /^kitchens\/[^/]+\/errors\/[^/]+$/.test(path); }); }
+      batch.commit = function (context) { if (context && context.quiet && errorsOnly()) return commit(); return ops.every(function (op) { return loginOnly(op[1][0]); }) && !S.authed ? commit() : recoverCommit(commit, context); }; return batch;
     };
   }
   function track(pr) {
@@ -1408,8 +1411,9 @@
   /* Every write carries the writer's id (by), and the security rules check this phone's PIN session for that person (see
      PIN sessions below), so only people who know a personal PIN can write. While a session is being opened (a PIN just
      typed, a phone moving from the older proof), a write waits for it, so it reaches the server after the session.
-     quiet (the error log only, 11 Dec 2026): the write is left out of the Not sent strip and the handover wait, so an
-     error record never holds up a person's Sign out or says their work is not sent. */
+     quiet (the error log only, 11 Dec 2026): the write is left out of the Not sent strip, the handover wait and the write
+     tickets (installWriteRecovery()), so an error record never holds up a person's Sign out or a reload, never says their
+     work is not sent, and a refused one never locks the screen. */
   function W(ops, context, check, quiet) {
     context = context || writeContext();
     var keep = quiet ? function (p) { return p; } : track;
@@ -1436,7 +1440,7 @@
     }
     var b = fb.fs.writeBatch(fb.db);
     stage(b);
-    return keep(b.commit(context));
+    return keep(b.commit(quiet ? Object.assign({}, context, { quiet: true }) : context));
   }
   /* A long list of writes (a rollover, a big merge) goes in batches of 400, one after the other, so nothing past the
      first 400 is dropped (a Firestore batch holds 500 writes). */
