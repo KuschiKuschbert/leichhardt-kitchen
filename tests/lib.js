@@ -475,10 +475,11 @@ async function adminTab(page, t) {
   }, t);
   await settle(page, 250);
   // Saved matches (reference-records) has no tab of its own since 3 Dec 2026: Match item names opens it, as a chef would
-  if (t === 'reference-records' && await page.evaluate(() => (window.LK_PREP.state || {}).atab) !== t) {
+  // Item evidence (analysis) too, since One item came off Reports the same day
+  if ((t === 'reference-records' || t === 'analysis') && await page.evaluate(() => (window.LK_PREP.state || {}).atab) !== t) {
     await adminTab(page, 'references');
-    await waitFor(page, () => !!document.querySelector('[data-ai="page"][data-value="reference-records"]'), null, 8000).catch(() => {});
-    await page.evaluate(() => { const s = document.querySelector('[data-ai="page"][data-value="reference-records"]'); if (s) s.click(); });
+    await waitFor(page, t => !!document.querySelector('[data-ai="page"][data-value="' + t + '"]'), t, 8000).catch(() => {});
+    await page.evaluate(t => { const s = document.querySelector('[data-ai="page"][data-value="' + t + '"]'); if (s) s.click(); }, t);
     await settle(page, 250);
   }
 }

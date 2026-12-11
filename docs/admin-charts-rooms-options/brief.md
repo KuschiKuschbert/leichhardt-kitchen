@@ -149,3 +149,7 @@ Why it beats A: no wrong "Messages" room, no pinned pages outside a room, Prep m
 Contract fit: Works for no new reads, ids kept, one name per thing, loud only for the Inbox's top item. Not evidenced: the Implemented app at 1280, 1920 and 390, rail line contrast in the real font, the 44 px tab height.
 
 Build, after the head chef's OK: one pull request for rooms, names and lines in both panels and Settings (about 42 test files, `/code-review medium` first), then the chart choice in its own pull request.
+
+## 9. Built
+
+Rooms and names: pull request 1005. The chart: 1004. Then pull request 1011: the head chef agreed to all recommendations and took One item off Reports ("take one out has my permission", 3 Dec 2026, One item chosen over Suggestions). It stays as Item evidence inside Match item names, so Reports has six tabs and the More fold was not needed. A renamed page says its old name until the end of 2026. Still later: two columns at 1920; tutorial videos 19 to 21 wait (head chef: not yet).
