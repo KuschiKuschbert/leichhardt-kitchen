@@ -1,0 +1,123 @@
+# The error log
+
+The head chef asked on 11 December 2026 for the book's own error log, not an outside service, and for app events too:
+"Unnecessary logout, flicker disturbances stuff like that." It catches what goes wrong on the kitchen's phones and
+tablets, groups it, and shows it to the admin in **Admin, Kitchen setup, Error log**, where each group can be marked
+fixed.
+
+## What is caught
+
+| Kind | Where | Words in the log |
+| --- | --- | --- |
+| Error | `js/boot.js`, any error the page did not catch (`window` `error`) | the browser's message, the file and line |
+| Failed task | `js/boot.js`, a promise nobody caught (`unhandledrejection`) | its message, or `Rejected: <code>` |
+| Caught error | `LK_ERR.note(err, where)`, for a failure the book handles but wants on the log | `where: message` |
+| Event | `LK_ERR.event(msg, detail)` from `js/prep.js` and `js/boot.js` | fixed words, with the detail of that time |
+
+The events (fixed words, so each groups by itself; the detail says who, why and when):
+
+- **Lock screen: <reason>**: `privacyLock()`. Detail: who, shared or personal device, minutes since last use, the page.
+- **Signed out**: `signOutPerson()`. Detail: who, and Tapped Sign out or Handed over.
+- **Device sign-in lost**: Firebase signed the device's own sign-in out (the book signs in again).
+- **Google sign-in ended by itself**, or **after a sign-out or lock**: the owner's Google sign-in ended; within 15 s of
+  `dropGoogle()` it was the book's own doing.
+- **Book reloaded by itself: <why>**: the next open after a reload the book made (the 04:00 refresh, an update nobody
+  asked for, Update now, a saved copy repaired). Before each such reload the book calls `LK_ERR.why()`.
+- **Book opened again and again**: four or more opens of the book in 3 minutes on one device, whatever caused them.
+- **Screen redrawn again and again**: more than 40 redraws (`draw()`) in 2 seconds, at most once a minute. This is
+  the flicker the head chef saw.
+
+Not caught: a browser extension's errors, `ResizeObserver loop` warnings, images or scripts that failed to load.
+
+## On the phone
+
+`js/boot.js` (`window.LK_ERR`, API 1) keeps every error in `localStorage` `lk.errlog`, so an error before sign-in, or
+offline, is not lost. One entry per error per day: the fingerprint is the kind, the message with its numbers taken out,
+the file and the function (or the line, without one). "Boom 12" and "Boom 13" in the same place are one error.
+
+Limits on each device, each day:
+
+- at most 15 different errors (the rest are counted as dropped, not kept);
+- at most 40 sends, 5 records a send, the first 5 seconds after an error;
+- a repeat of an error already sent is added at most every 10 minutes (one timer, no polling);
+- 25 entries kept; the oldest sent go first;
+- a record the server refuses three times is given up, so it cannot hold back the others in its batch.
+
+## Sending
+
+`errSend()` in `js/prep.js` sends only when the device may write (`canW()`, a PIN session) and is online; otherwise the
+errors wait and `accessChanged()` tries again after the next sign-in. It is one `W()` batch of merged sets to
+`kitchens/KITCHEN_PIN/errors/<day>_<fingerprint>`:
+
+`day, fp, kind, msg (300), src (160), stack (1500, the detail for an event), page (80), ver (20), dev (60), role (12),
+n (an increment), last, done: false, by`
+
+`ver` is the book's publish time (`document.lastModified`, kitchen time), `dev` the kind of device and browser
+("iPhone Safari 18 app"), `role` the person's role or `function`. The write is **quiet**: `W(ops, null, null, true)`
+leaves it off the Not sent strip and out of the handover wait, so an error record never holds up a Sign out.
+
+`done: false` on every send: an error marked fixed that happens again opens itself again.
+
+## The rules
+
+`match /kitchens/KITCHEN_PIN/errors/{id}` in `firestore.rules`:
+
+- read and delete: the admin only (`isAdmin()`);
+- create: any PIN session or the admin, with the shape above, the id equal to `day_fp`, a 12 letter hex fingerprint,
+  a known kind, the length limits, `n` a whole number above 0 and `done` false;
+- update by a PIN session: the same shape, `n` growing by 1 to 1000, only `msg, src, stack, page, ver, dev, role, n,
+  last, done, by` changing, `done` only false;
+- update by the admin: only `done, doneAt, doneBy, by`.
+
+`tests/rules/errlog.test.mjs` walks every role; `tests/rules/client-shapes.test.mjs` has the book's four calls. This is
+a new collection, a looser rule: it publishes **before** the code.
+
+## The admin page
+
+`js/errlog-admin.js` (`window.LK_ERRLOG`, API 1), loaded when the page opens, on the owner's admin device only
+(`intelligenceAllowed()`). It reads once on open and on Refresh: the last 14 days, newest first, at most 300 records
+(300 reads; `tests/read-budget.test.js`). A laptop reopened on it by an update opens the Inbox instead (`startTab()`).
+
+One card a group (the same fingerprint over all days and devices): the kind and state, the message, where, how often
+and on how many days, the pages, devices, roles and versions, who sent it last, and the detail of the latest record
+behind a fold. Filters: Open (the default), Errors, Events, Fixed, All; sort by last seen or seen most.
+
+- **Mark fixed** sets `done`, `doneAt` and `doneBy` on every open record of the group.
+- **Open again** clears them on every record of the group.
+- A group with an open record after a fix says **Came back after it was marked fixed**.
+
+`tests/error-log.test.js` covers catching, sending after sign-in, the 10 minute repeat, the daily limit, nothing
+written with nobody signed in, the grouped page, Mark fixed, Open again, a refused save and hostile text.
+
+## Privacy
+
+The records are admin only. An event's detail can name the person it happened to (their name and role), the page and
+the kind of device: what the book already knows. No PIN, no email, no typed text from a form, no address beyond the
+book's own page names. Messages from the browser can include a value from the page; that stays in the admin's view.
+
+## Council (quick check, 11 December 2026)
+
+The head chef asked for this page by name and for its room ("visible in one of the rooms in the admin panel"), so the
+session ran the quick check, not the five reviewers. It is a new admin tab, which counts as major: if the head chef
+wants the full round 1 before it is published, it runs then.
+
+- **Verdict:** Build smaller. One tab in Kitchen setup, nothing on any service page, no new sheet or pop-up, no prompt
+  to staff. Cut: no alerts, no badge on the rail, no count in the Inbox, no export, no delete button (all could come
+  later if the log proves its worth).
+- **Chef first.** Fix where you see it: not relevant, staff never see the log and the fix is in the code; the head chef
+  can only mark a group fixed, from the card itself. Plain words: the card's own words are plain ("Seen 5 times on 2
+  days", "Came back after it was marked fixed", "Lock screen: idle"); a browser's own message (for example
+  "TypeError: x is undefined") is shown as it came, because that is what gets it fixed; the stack is behind a fold
+  named Technical detail. Works with nothing set.
+- **Where it goes.** Its own page, because it is a list to work through over days, not something a service needs.
+  Loudest thing: the state tag, Came back after it was marked fixed, in failure ink (a fix that did not work costs the
+  most). Fiftieth use: Open is the first filter, so fixed groups stay out of the way; nothing on the page moves by
+  itself.
+- **Taps:** Admin, Kitchen setup, Error log: three taps from the admin panel, like Order deadlines. Mark fixed: one.
+- **Devices:** the same flow at 390 px and 1280 px (the click test runs both). Widths not measured as screenshots in
+  this session: Not evidenced.
+- **Break-it findings.** (1) A device sending the same error with a different number in its message: the id leaves
+  the numbers out, and the rules let the message change, so it joins the group (Checked in `tests/rules/errlog.test.mjs`).
+  (2) A record the rules refuse could block its whole batch for ever: refused three times, it is given up (code review;
+  Risk / Not evidenced on a real device). (3) The log writing while a person signs out: the write is quiet, off the Not
+  sent strip and out of the handover wait (Checked in `tests/error-log.test.js`, Not sent strip).

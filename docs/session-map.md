@@ -937,6 +937,7 @@ Section prep standards, chosen 8 November 2026: `docs/prep-standards.md` records
 | Shared-screen Prep attribution, modal picker, recorder identity and completion credit | `docs/shared-prep-attribution.md` |
 | Admin analysis, references, training records and nightly analysis | `docs/admin-intelligence.md` |
 | Admin autocorrect repairs, shared protected words and private correction history | `docs/proofreader-admin.md` |
+| The error log: errors and app events caught on the devices, sent within daily limits, grouped for the admin (11 Dec 2026) | `docs/error-log.md` |
 | Admin visual design, selected A: The Chef's Desk | `docs/admin-design-options/brief.md` |
 | Cross-training without written assessments, and the admin Inbox and Dashboard restyle: council 10 Nov 2026, both Build smaller, R chosen and built 10 Nov 2026 | `docs/cross-training-options/brief.md`, `docs/admin-dashboard-restyle-options/brief.md` |
 | Admin dashboard, selected A with B's headlines (3 Nov 2026) | `docs/admin-dashboard-options/brief.md` |
@@ -1033,6 +1034,7 @@ Section prep standards, chosen 8 November 2026: `docs/prep-standards.md` records
 | `js/fnedit.js` | Manage functions (`#/functions`). Lazy, for someone ticked for Functions |
 | `js/admin-dashboard.js` | The admin Dashboard (`LK_DASH`): headlines, tiles and charts from the nightly `analysis/dashboard` record. Inbox priority rows precede the detailed kitchen mail. Lazy, from `js/prep.js` when the page opens. `docs/admin-dashboard-restyle-options/brief.md` |
 | `js/analysis-core.js`, `js/admin-intelligence.js`, `js/proofreader-admin.js` | Admin Review desk: analysis maths (shared with node), the analysis workspace, the proofreader. Lazy, from `js/prep.js`, admin only. `docs/admin-intelligence.md`, `docs/proofreader-admin.md` |
+| `js/errlog-admin.js` | The admin's Error log (`LK_ERRLOG`): one card a group, Mark fixed, Open again. Lazy, from `js/prep.js`, admin only. The catching is `LK_ERR` at the end of `js/boot.js`. `docs/error-log.md`. `tests/error-log.test.js`, `tests/rules/errlog.test.mjs` |
 | `js/prep-standards.js` | Lazy, from `js/prep.js`. Section prep standards: minimums and Before service; private records and drafts stay in this person's tab. `docs/prep-standards.md`. `tests/prep-standards*.test.js` |
 | `js/qld-holidays.js` | Lazy, for the head chef only: the holiday question on Home and the Holiday orders box. Queensland public holidays by rule (`LK_QLD`), also run by node. `docs/holiday-orders-options/brief.md`. `tests/qld-holidays.test.js` |
 | `js/roster-import.js` | Lazy, on Choose roster file in Today's team. Reads the Humanforce weekly roster CSV into who works which day and when. `docs/roster-import-options/brief.md`. `tests/roster-import*.test.js` |

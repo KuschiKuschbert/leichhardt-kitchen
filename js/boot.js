@@ -63,3 +63,149 @@ window.LK_TIME = (function () {
     }
   };
 })();
+/* The book's own error log (11 Dec 2026, docs/error-log.md). Catches errors and unhandled promise failures on this
+   device, from the first script on, and keeps them on the phone (lk.errlog). js/prep.js sends them to the kitchen's own
+   Firestore (errors) once someone is signed in with their PIN; the admin panel lists them. No outside service.
+   One record per error per day: the same error again only adds to its count. Limits keep one broken screen from
+   flooding the store: at most 15 different errors and 40 sends a day from this device, and repeats of one error go
+   at most once every 10 minutes. Nothing here may throw: a failure in the log is dropped, never logged. */
+window.LK_ERR = (function () {
+  var KEY = 'lk.errlog', MAX_NEW = 15, MAX_SEND = 40, GAP = 600000, KEEP = 25, FIRST = 5000;
+  var st = null, sender = null, timer = 0, busy = false, inside = false;
+  function t() { return LK_TIME.now(); }
+  function load() {
+    if (st && st.day === LK_TIME.day()) return st;
+    try { st = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { st = null; }
+    if (!st || typeof st !== 'object' || !st.list) st = { day: '', sends: 0, made: 0, dropped: 0, list: {} };
+    if (st.day !== LK_TIME.day()) {
+      // a new day: fresh limits; what was sent before today goes, what is still unsent stays and goes to its own day
+      Object.keys(st.list).forEach(function (k) { var x = st.list[k]; if (x.day !== LK_TIME.day() && x.sent >= x.n) delete st.list[k]; });
+      st.day = LK_TIME.day(); st.sends = 0; st.made = 0; st.dropped = 0;
+    }
+    return st;
+  }
+  function save() {
+    var keys = Object.keys(st.list);
+    // the oldest sent errors go first when more than KEEP are kept
+    if (keys.length > KEEP) keys.sort(function (a, b) { return (st.list[a].sent >= st.list[a].n ? 0 : 1) - (st.list[b].sent >= st.list[b].n ? 0 : 1) || st.list[a].last - st.list[b].last; }).slice(0, keys.length - KEEP).forEach(function (k) { delete st.list[k]; });
+    try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {}
+  }
+  // a short, stable name for an error (FNV-1a, twice): the same error in the same place gives the same 12 letters
+  function hash(s) {
+    var a = 0x811c9dc5, b = 0x01000193 ^ 0x5bd1e995, i, c;
+    for (i = 0; i < s.length; i++) { c = s.charCodeAt(i); a = Math.imul(a ^ c, 0x01000193) >>> 0; b = Math.imul(b ^ c, 0x5bd1e995) >>> 0; }
+    return ('0000000' + a.toString(16)).slice(-8) + ('0000000' + b.toString(16)).slice(-4);
+  }
+  // the file, line and column without the site's address or ?v=, so every device names the place the same way
+  function place(file, line, col) {
+    file = String(file || '');
+    if (!file) return '';
+    var m = file.match(/^[a-z-]+-extension:/i) ? null : file.split('#')[0].split('?')[0];
+    if (!m) return null;
+    var here = location.href.split('#')[0].split('?')[0].replace(/[^/]*$/, '');
+    m = m.indexOf(here) === 0 ? m.slice(here.length) : m.replace(/^https?:\/\/([^/]+)\/.*?([^/]*)$/, '$1/$2');
+    return (m || 'index.html') + (line ? ':' + line + (col ? ':' + col : '') : '');
+  }
+  function firstFrame(stack) {
+    var lines = String(stack || '').split('\n'), i, m;
+    for (i = 0; i < lines.length; i++) {
+      m = lines[i].match(/at (?:(\S+) \()?(\S+?):(\d+):(\d+)\)?\s*$/) || lines[i].match(/^(?:(\S*)@)?(\S+?):(\d+):(\d+)\s*$/);
+      if (m) return { fn: m[1] || '', src: place(m[2], m[3], m[4]) };
+    }
+    return null;
+  }
+  function record(kind, msg, file, line, col, stack) {
+    if (inside) return;
+    inside = true;
+    try {
+      msg = String(msg == null || msg === '' ? 'Unknown error' : msg).replace(/\s+/g, ' ').trim().slice(0, 300);
+      if (/ResizeObserver loop/.test(msg)) return;
+      stack = String(stack || '').slice(0, 1500);
+      var f = kind === 'event' ? null : firstFrame(stack), src = place(file, line, col);
+      if (src === null || f && f.src === null) return;   // a browser extension's error, not the book's
+      if (!src) src = f && f.src || (msg === 'Script error.' ? '(another site)' : '');
+      // grouped by the kind, the message with its numbers taken out, the file and the function, so a line moving in
+      // a new version keeps the same group; without a function name the line number decides
+      var file0 = src.replace(/:\d+(:\d+)?$/, ''), fp = hash(kind + '|' + msg.replace(/\d+/g, '#') + '|' + file0 + '|' + (f && f.fn ? f.fn : src));
+      var s = load(), k = s.day + '_' + fp, x = s.list[k], at = t();
+      if (!x) {
+        if (s.made >= MAX_NEW) { s.dropped++; save(); return; }
+        s.made++;
+        x = s.list[k] = { day: s.day, fp: fp, kind: kind, msg: msg, src: src.slice(0, 160), stack: stack, page: String(location.hash || '#/').split('?')[0].slice(0, 80), n: 0, sent: 0, at: 0, last: at };
+      }
+      x.n++; x.last = at; x.page = String(location.hash || '#/').split('?')[0].slice(0, 80); if (stack) x.stack = stack;
+      save(); soon(FIRST);
+    } catch (e) {} finally { inside = false; }
+  }
+  function soon(ms) { clearTimeout(timer); timer = setTimeout(flush, ms); }
+  function due() {
+    var s = load(), at = t();
+    return Object.keys(s.list).map(function (k) { return s.list[k]; }).filter(function (x) { return x.n > x.sent && (x.sent === 0 || at - x.at >= GAP); });
+  }
+  // hands what is due to js/prep.js (sender), five at a time; a failure leaves it on the phone for the next try
+  function flush() {
+    try {
+      if (!sender || busy) return;
+      var s = load(), go = due().slice(0, Math.min(5, MAX_SEND - s.sends));
+      if (!go.length) { wake(); return; }
+      var out = go.map(function (x) { return { id: x.day + '_' + x.fp, day: x.day, fp: x.fp, kind: x.kind, msg: x.msg, src: x.src, stack: x.stack, page: x.page, add: x.n - x.sent, upto: x.n }; });
+      var p = sender(out);
+      if (!p || typeof p.then !== 'function') return;
+      busy = true;
+      p.then(function () {
+        busy = false;
+        var s2 = load(), at = t();
+        out.forEach(function (o) { var x = s2.list[o.id]; if (x) { x.sent = o.upto; x.at = at; } });
+        s2.sends += out.length; save(); soon(FIRST);
+      }, function () {
+        // refused or offline: tried again on the next kick; a record refused three times is given up, so it cannot
+        // hold back the others in its batch for ever
+        busy = false;
+        var s2 = load();
+        out.forEach(function (o) { var x = s2.list[o.id]; if (x && (x.fails = (x.fails || 0) + 1) >= 3) x.sent = x.n; });
+        save();
+      });
+    } catch (e) { busy = false; }
+  }
+  // the next repeat that waits for its 10 minutes: one timer, no polling
+  function wake() {
+    var s = load(), at = t(), next = 0;
+    Object.keys(s.list).forEach(function (k) { var x = s.list[k]; if (x.n > x.sent && x.sent > 0) { var w = x.at + GAP - at; if (!next || w < next) next = w; } });
+    if (next && s.sends < MAX_SEND) soon(Math.max(next, FIRST));
+  }
+  window.addEventListener('error', function (e) {
+    if (e && e.target && e.target !== window && !e.error && !e.message) return;   // an image or script that failed to load
+    record('error', e && (e.message || e.error && e.error.message), e && e.filename, e && e.lineno, e && e.colno, e && e.error && e.error.stack);
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    var r = e && e.reason, msg = r && (r.message || (r.code ? 'Rejected: ' + r.code : '')) || (typeof r === 'string' ? r : 'Unhandled promise failure');
+    record('promise', msg, '', 0, 0, r && r.stack);
+  });
+  /* Reloads (Kuschi, 11 Dec 2026: flicker and disturbances). A reload the book makes by itself says why first
+     (why(), sessionStorage lk.err.why); the next open logs it. Four or more opens of the book in 3 minutes on this
+     device is logged as a reload run, whatever caused it. */
+  try {
+    var why = sessionStorage.getItem('lk.err.why'); sessionStorage.removeItem('lk.err.why');
+    if (why) record('event', 'Book reloaded by itself: ' + why.slice(0, 60), '', 0, 0, '');
+    var opens = JSON.parse(localStorage.getItem('lk.err.opens') || '[]'), at0 = Date.now();
+    opens = (Array.isArray(opens) ? opens : []).filter(function (x) { return at0 - x < 180000; }).concat([at0]);
+    localStorage.setItem('lk.err.opens', JSON.stringify(opens));
+    if (opens.length >= 4) record('event', 'Book opened again and again', '', 0, 0, opens.length + ' opens in 3 minutes on this device' + (why ? '. Last reload: ' + why : ''));
+  } catch (e) {}
+  return {
+    API: 1,
+    // an app event worth seeing in the log (a lock screen, a sign-out, a sign-in lost): msg is fixed words, so each
+    // kind of event groups by itself; detail is free words for that time (who, why, how long away)
+    event: function (msg, detail) { record('event', msg, '', 0, 0, String(detail || '')); },
+    // just before a reload the book makes by itself (an update, a cache repair), so the next open can say why
+    why: function (reason) { try { sessionStorage.setItem('lk.err.why', String(reason || '').slice(0, 60)); } catch (e) {} },
+    // a failure the book caught but wants on the log (where: a short name for the place, for example 'prep save')
+    note: function (err, where) { record('caught', (where ? where + ': ' : '') + (err && (err.message || err.code) || String(err)), '', 0, 0, err && err.stack); },
+    // js/prep.js: send(list) returns a promise that settles once the records are saved
+    setSender: function (fn) { sender = fn; soon(FIRST); },
+    kick: function () { soon(FIRST); },
+    flush: flush,
+    pending: function () { try { return due().length; } catch (e) { return 0; } },
+    stats: function () { var s = load(); return { sends: s.sends, made: s.made, dropped: s.dropped, kept: Object.keys(s.list).length }; }
+  };
+})();

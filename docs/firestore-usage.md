@@ -136,6 +136,7 @@ The server jobs use about 6,000 a day now and will use 11,000 to 12,000 once the
 | A reload (an update, the 04:00 refresh, reopening) | 70 to 95 | Every live list starts again from nothing: the cache is in memory only. |
 | The admin panel on a report page (Insights, Team, Wastage, Transfers, Learning, a person, Proofreader) | 2,100 to 2,400 now, about 3,500 to 4,000 once 60 days of data exist | Every open and every reload: `loadStats()` reads 60 days whatever period is picked, and the Proofreader adds 30 days of order lines. The panel reopens on its last page. |
 | The admin panel on Dashboard or Today | about 140 | |
+| The admin's Error log (11 Dec 2026) | up to 300 | On open and on Refresh only: the last 14 days, at most 300 records. An update that reopens a laptop on it opens the Inbox instead. Each device writes at most 40 records a day, none read. `docs/error-log.md` |
 | Supplier order | about 100 | |
 | Functions lists | about 20 | Every reload, unlock and sign-in on every device. |
 | Pings on a locked kitchen screen (1 Dec 2026) | the pings for everyone not ended yet, then 1 per change | Only on a screen the head chef turned on: once a kitchen day, after a reload, or 5 minutes after a refused answer; a lock does not restart it ([locked pings](locked-pings.md)). |
