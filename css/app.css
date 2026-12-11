@@ -4086,6 +4086,22 @@ input:is([type="date"], [type="time"]):disabled, input:is([type="date"], [type="
 .p-admin.ad-admin .pr-queue-meta { display: flex; align-items: center; gap: .65rem; flex: 0 0 auto; }
 .p-admin.ad-admin .pr-workspace :is(input, textarea, select, summary), .p-admin.ad-admin .pr-editor [data-pr="cancel"] { scroll-margin-block: 1rem 12rem; }
 
+/* The Error log (11 Dec 2026, docs/error-log.md): one card a group, its kind and state as tag words, never colour alone. */
+.el-log { min-width: 0; }
+.el-kind { color: var(--ink); }
+.el-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
+.el-top > .btn { min-height: 44px; }
+.el-row { display: grid; gap: .3rem; padding: 1rem 0; border-bottom: 1px solid var(--line); min-width: 0; }
+.el-head { display: flex; flex-wrap: wrap; gap: .3rem .9rem; }
+.el-state.dsh-tag-att { color: var(--small-ink); }
+.el-state.dsh-tag-bad { color: var(--bad-ink); }
+.el-msg { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.el-src, .el-line { margin: 0; overflow-wrap: anywhere; }
+.el-pre { margin: .3rem 0 0; padding: .6rem .7rem; max-height: 14rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--line); border-radius: var(--r-act); background: var(--paper); font-size: .8rem; }
+.el-acts { margin-top: .2rem; }
+.el-acts > .btn { min-height: 44px; }
+.el-status, .el-cap { margin: .5rem 0; }
+
 @media (min-width: 1000px) {
   .p-admin.ad-admin .ad-layout { grid-template-columns: 11.75rem minmax(0, 1fr); column-gap: 2.25rem; }
   .p-admin.ad-admin .a-nav { top: calc(var(--fn-stick, 0px) + var(--upd-h, 0px) + 1rem); margin: 0; padding: 1.3rem 1.2rem 1.5rem 0; border: 0; border-right: 1px solid var(--line); max-height: calc(100dvh - var(--fn-stick, 0px) - var(--upd-h, 0px) - 2rem); overflow-y: auto; }

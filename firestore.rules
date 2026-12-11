@@ -2551,5 +2551,24 @@ service cloud.firestore {
       allow update: if false;
       allow delete: if isAdmin();
     }
+    // The error log (11 Dec 2026, docs/error-log.md): one record per error or event per day, id day_fingerprint. Any
+    // PIN session adds to it and n only grows (a repeat sets done back to false; the message and place may differ in
+    // their numbers, which the id leaves out); only the admin reads it, marks it fixed or opens it again (done, doneAt,
+    // doneBy) and deletes it.
+    match /kitchens/KITCHEN_PIN/errors/{id} {
+      function errShape() {
+        return txt(nd().day, 10) && nd().fp is string && nd().fp.matches('[a-f0-9]{12}') && id == nd().day + '_' + nd().fp
+          && nd().kind in ['error', 'promise', 'caught', 'event'] && txt(nd().msg, 300) && txt(nd().src, 160)
+          && txt(nd().stack, 1500) && txt(nd().page, 80) && txt(nd().ver, 20) && txt(nd().dev, 60) && txt(nd().role, 12)
+          && posInt(nd().n) && nd().last is number && nd().get('done', false) == false;
+      }
+      allow read, delete: if isAdmin();
+      allow create: if (isAdmin() || session()) && errShape()
+        && onlyKeys(['day', 'fp', 'kind', 'msg', 'src', 'stack', 'page', 'ver', 'dev', 'role', 'n', 'last', 'done', 'by']);
+      allow update: if (isAdmin() && chg().hasOnly(['done', 'doneAt', 'doneBy', 'by']) && nd().done is bool
+          && nd().doneAt is number && txt(nd().doneBy, 40))
+        || ((isAdmin() || session()) && errShape() && nd().n > od().n && nd().n <= od().n + 1000
+          && chg().hasOnly(['msg', 'src', 'stack', 'page', 'ver', 'dev', 'role', 'n', 'last', 'done', 'by']));
+    }
   }
 }

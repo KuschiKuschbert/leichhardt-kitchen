@@ -154,6 +154,7 @@ The detail is in [docs/prep-book.md](docs/prep-book.md) (moved 3 Nov 2026). Sear
 - Guides
 - Smart prep list
 - Proofreader
+- Error log (11 Dec 2026): errors and app events (lock screens, sign-outs, reloads, redraws) on the kitchen devices, grouped in Admin, Kitchen setup, Error log, with Mark fixed. `docs/error-log.md`
 - Nightly learning (on the server)
 - Nightly backup (on the server)
 - Security header (20 Oct 2026)

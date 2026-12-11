@@ -267,7 +267,7 @@
         q.onerror = q.onblocked = function () { no(new Error('Saved read copy could not be cleared.')); };
       });
     }).then(function () {
-      check(); lsSet('lk.fsheal', dayNow()); healWanted = false; location.reload();
+      check(); lsSet('lk.fsheal', dayNow()); healWanted = false; if (window.LK_ERR) window.LK_ERR.why('saved copy repaired'); location.reload();
     }).catch(function (e) {
       if (e === HEAL_WAIT) { if (healWork()) healPause(); else if (navigator.onLine === false) healNote(HEAL_SIGNAL_NOTE); }
       else healNote('The saved copy could not be repaired. Keep this tab open. Your work has not been discarded.');
@@ -347,12 +347,16 @@
         }).then(function () { return old && !old.isAnonymous ? au.signOut(auth) : null; });
       }).then(function () { return anonIn(); }).then(function () {
         au.onAuthStateChanged(auth, function (u) {
+          if (!u && S.uid) errEvent('Device sign-in lost', 'Firebase signed this device out. Signing in again.');
           S.uid = u && u.isAnonymous ? u.uid : '';
           if (!u) anonIn(); else S.authState = 'ready';
           if (S.authState === 'ready' && S.configState === 'ok') resume();
         });
         au.onAuthStateChanged(ownerAuth, function (u) {
           var previous = S.user && S.user.uid, next = u && !u.isAnonymous ? u.uid : '';
+          // dropGoogle() clears S.user first, so only a Google sign-in that ended without the book gets here (the book's
+          // own sign-outs and locks are logged as those events)
+          if (previous && !next) errEvent('Google sign-in ended by itself', errWho());
           if (previous && previous !== next && S.uid && S.pin) {
             var grantRef = docRef('adminDevices', S.uid); rawFs.deleteDoc(grantRef).catch(function () {});
             if (S.grantTask) S.grantTask.then(function () { return rawFs.deleteDoc(grantRef); }, function () {}).catch(function () {});
@@ -943,6 +947,7 @@
     else { stopLive(); connect(); }
     notesInit();
     if (window.LK_FN) window.LK_FN.watch();
+    if (window.LK_ERR) window.LK_ERR.kick();   // errors kept on this phone go once it may write (errSend())
     window.dispatchEvent(new Event('lk-access'));
   }
   // A selected staff name never inherits a Google account left on this browser.
@@ -1255,7 +1260,10 @@
       var ops = [], batch = {};
       ['set', 'update', 'delete'].forEach(function (method) { batch[method] = function () { ops.push([method, Array.prototype.slice.call(arguments).map(function (v, i) { return i ? copyWrite(v) : v; })]); return batch; }; });
       function commit() { var rawBatch = raw.writeBatch(db); ops.forEach(function (op) { rawBatch[op[0]].apply(rawBatch, op[1]); }); return rawBatch.commit(); }
-      batch.commit = function (context) { return ops.every(function (op) { return loginOnly(op[1][0]); }) && !S.authed ? commit() : recoverCommit(commit, context); }; return batch;
+      // the error log's quiet writes (11 Dec 2026) go straight to the server: no write ticket, so an error record never
+      // holds up a Sign out or a reload, never shows as Not sent, and a refused one never locks the screen
+      function errorsOnly() { return ops.every(function (op) { var path = op[1][0] && op[1][0].path || ''; if (Array.isArray(path)) path = path.join('/'); return /^kitchens\/[^/]+\/errors\/[^/]+$/.test(path); }); }
+      batch.commit = function (context) { if (context && context.quiet && errorsOnly()) return commit(); return ops.every(function (op) { return loginOnly(op[1][0]); }) && !S.authed ? commit() : recoverCommit(commit, context); }; return batch;
     };
   }
   function track(pr) {
@@ -1402,10 +1410,14 @@
   }
   /* Every write carries the writer's id (by), and the security rules check this phone's PIN session for that person (see
      PIN sessions below), so only people who know a personal PIN can write. While a session is being opened (a PIN just
-     typed, a phone moving from the older proof), a write waits for it, so it reaches the server after the session. */
-  function W(ops, context, check) {
+     typed, a phone moving from the older proof), a write waits for it, so it reaches the server after the session.
+     quiet (the error log only, 11 Dec 2026): the write is left out of the Not sent strip, the handover wait and the write
+     tickets (installWriteRecovery()), so an error record never holds up a person's Sign out or a reload, never says their
+     work is not sent, and a refused one never locks the screen. */
+  function W(ops, context, check, quiet) {
     context = context || writeContext();
-    if (sessP) return track(sessP.then(function () { return W(ops, context, check); }, function () { return W(ops, context, check); }));
+    var keep = quiet ? function (p) { return p; } : track;
+    if (sessP) return keep(sessP.then(function () { return W(ops, context, check, quiet); }, function () { return W(ops, context, check, quiet); }));
     if (context.uid !== S.uid || context.person !== S.who || context.pin !== S.pin) return Promise.reject({ code: 'cancelled' });
     function stage(b) {
       ops.forEach(function (o) {
@@ -1424,11 +1436,11 @@
     // A guarded write uses a server transaction and requires a fresh user retry after failure.
     if (check) {
       if (!context.by || typeof fb.fs.runTransaction !== 'function') return Promise.reject({ code: 'unavailable' });
-      return track(fb.fs.runTransaction(fb.db, function (tx) { return check(tx).then(function () { stage(tx); }); }));
+      return keep(fb.fs.runTransaction(fb.db, function (tx) { return check(tx).then(function () { stage(tx); }); }));
     }
     var b = fb.fs.writeBatch(fb.db);
     stage(b);
-    return track(b.commit(context));
+    return keep(b.commit(quiet ? Object.assign({}, context, { quiet: true }) : context));
   }
   /* A long list of writes (a rollover, a big merge) goes in batches of 400, one after the other, so nothing past the
      first 400 is dropped (a Firestore batch holds 500 writes). */
@@ -1967,6 +1979,9 @@
      person never finds it (docs/private-kitchen-access.md). */
   function privacyLock(reason) {
     if (S.privacyLocked || !S.who && !S.user) return;
+    // the error log (Kuschi, 11 Dec 2026: locked out when it should not have been): every lock, why, and how long
+    // since this screen was last used, so an unexpected one shows up
+    errEvent('Lock screen: ' + reason, errWho() + '. ' + (shared() ? 'Shared' : 'Personal') + ' device. Last used ' + Math.round((Date.now() - (+lsGet('lk.prep.seen') || lastAct)) / 60000) + ' min ago. Page ' + (location.hash || '#/') + '.');
     ssSet('lk.prep.nighthold', ''); ssSet('lk.prep.nightgap', '');   // Night close's hold ends with the session (nightHoldOn())
     // A new session may resume the same recorder's local words after the preference is read again.
     if (uploadUI && uploadUI.draft) uploadUI.held = uploadDirty() && uploadUI.key === stableIdentity();
@@ -2536,6 +2551,7 @@
     if (sendingNow()) { if (force) privacyLock('handover'); toast('Not sent yet. Sign in as the same person to finish sending.'); return false; }
     if (!force && window.LK_PREP.unsaved()) return false;
     forgetMine(S.who);
+    errEvent('Signed out', errWho() + (force ? '. Tapped Sign out.' : '. Handed over.'));
     S.picking = true; S.pending = null; leave(); S.signFrom = 'start'; dropGoogle().then(accessChanged).catch(function () { toast('Sign-out could not finish. Close this tab before handing over the device.', { label: 'OK', fn: function () {} }, 0, 'bad'); }); if (!quiet) toast('Signed out. Hand the phone over.');
     return true;
   }
@@ -8665,6 +8681,68 @@
   document.addEventListener('click', function (e) { var el = e.target.closest('[data-pr]'), p = proofModule(); if (el && S.root && S.root.contains(el) && intelligenceAllowed() && p) { e.preventDefault(); p.click(el); } });
   document.addEventListener('input', function (e) { var p = proofModule(); if (e.target.matches('[data-pr-field]') && S.root && S.root.contains(e.target) && intelligenceAllowed() && p) p.input(e.target); });
 
+  /* The error log (11 Dec 2026, docs/error-log.md). js/boot.js catches the book's errors and keeps them on this phone
+     (window.LK_ERR); errSend() writes them once this phone may write, one merged record per error per day in errors
+     (id day_fingerprint: a repeat adds to n). Writes only, at most 40 a day from a device, quiet (not on the Not sent
+     strip); no reads. Nothing personal beyond what the book already holds: the writer's id (by, as on every write),
+     their role, the page, the book's version and the kind of device. The admin page (js/errlog-admin.js, loaded when
+     Errors opens) reads them: one query, last 14 days, at most 300 records, on open and on Refresh only. */
+  function errVer() {
+    // the book's version: when index.html was published (its Last-Modified), in kitchen time. A page with no such date
+    // reports the time it opened, so a date within 10 seconds of now (this phone's clock) is no version.
+    var t = Date.parse(document.lastModified || '');
+    return isFinite(t) && Math.abs(Date.now() - t) > 10000 ? T.day(t) + ' ' + hhmm(T.mins(t)) : '';
+  }
+  function errDev() {
+    var u = navigator.userAgent || '', b, d = /iPad/.test(u) || /Macintosh/.test(u) && navigator.maxTouchPoints > 1 ? 'iPad' : /iPhone/.test(u) ? 'iPhone' : /Android/.test(u) ? 'Android' :
+      /CrOS/.test(u) ? 'Chromebook' : /Windows/.test(u) ? 'Windows' : /Mac OS X/.test(u) ? 'Mac' : /Linux/.test(u) ? 'Linux' : 'Other';
+    b = [['Samsung', /SamsungBrowser\/(\d+)/], ['Edge', /Edg\w*\/(\d+)/], ['Firefox', /(?:Firefox|FxiOS)\/(\d+)/], ['Chrome', /(?:CriOS|Chrome)\/(\d+)/], ['Safari', /Version\/(\d+)[\d.]* (?:Mobile\/\S+ )?Safari/]]
+      .map(function (x) { var m = x[1].exec(u); return m ? x[0] + ' ' + m[1] : ''; }).filter(Boolean)[0] || '';
+    var app = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone ? ' app' : '';
+    return (d + (b ? ' ' + b : '') + app).slice(0, 60);
+  }
+  function errEvent(msg, detail) { if (window.LK_ERR && window.LK_ERR.event) window.LK_ERR.event(msg, detail); }
+  // who an event happened to, for the admin only: their name and role, or that nobody was signed in
+  function errWho() { var p = S.who && who(); return p ? (p.name || S.who) + ' (' + (p.role || 'staff') + ')' : S.user ? 'Owner, Google only' : 'Nobody signed in'; }
+  function errRole() { var p = me(); return !p ? '' : functionOnly() ? 'function' : String(p.role || 'staff').slice(0, 12); }
+  function errSend(list) {
+    if (!fb || !canW() || navigator.onLine === false) return null;   // kept on the phone; accessChanged() tries again
+    // done: false on every send, so an error marked fixed that happens again shows as back (the rules allow only false)
+    var ver = errVer(), dev = errDev(), role = errRole(), at = now();
+    return W(list.map(function (x) {
+      return ['set', docRef('errors', x.id), { day: x.day, fp: x.fp, kind: x.kind, msg: x.msg, src: x.src, stack: x.stack || '', page: x.page || '', ver: ver, dev: dev, role: role, n: fb.fs.increment(x.add), last: Math.round(at), done: false }, true];
+    }), null, null, true);
+  }
+  if (window.LK_ERR && window.LK_ERR.API === 1) window.LK_ERR.setSender(errSend);
+  var errLoading = null, errError = false;
+  function errModule() { return window.LK_ERRLOG && window.LK_ERRLOG.API === 1 ? window.LK_ERRLOG : null; }
+  function errAdapter() {
+    return { allowed: intelligenceAllowed, context: intelligenceContext, draw: draw, esc: esc, today: dayNow, listHTML: lvHTML, person: personName,
+      clock: function (at) { return dayShort(T.day(at)) + ' ' + hhmm(T.mins(at)); }, dayLabel: dayShort,
+      // one query when Errors opens and on Refresh: the last 14 days, newest first, at most 300 records (300 reads)
+      list: function () {
+        if (!intelligenceAllowed()) return Promise.reject({ code: 'permission-denied' });
+        var from = T.day(now() - 13 * 86400000);
+        return fb.fs.getDocsFromServer(fb.fs.query(colRef('errors'), fb.fs.where('day', '>=', from), fb.fs.orderBy('day', 'desc'), fb.fs.limit(300)))
+          .then(function (sn) { return sn.docs.map(function (d) { return Object.assign({}, d.data(), { id: d.id }); }); });
+      },
+      // Mark fixed and Open again (which clears when and who): one write per record of that error, in batches of 400
+      mark: function (ids, done) {
+        if (!intelligenceAllowed() || !ids.length) return Promise.reject({ code: 'permission-denied' });
+        var at = now();
+        return Wall(ids.map(function (id) { return ['upd', docRef('errors', id), { done: !!done, doneAt: done ? Math.round(at) : 0, doneBy: done ? S.who || '' : '' }]; }));
+      }
+    };
+  }
+  function errHTML() {
+    if (!intelligenceAllowed()) return '<section class="set-block"><h3 class="label">Error log</h3><p class="hint">Only the owner\'s admin device can read the error log.</p></section>';
+    var m = errModule();
+    if (m) return m.render(errAdapter());
+    if (!errLoading && !errError) errLoading = window.LK_APP.load('js/errlog-admin.js?v=1').then(function () { if (!errModule()) throw { code: 'workspace-version' }; errLoading = null; if (intelligenceAllowed()) draw(); }).catch(function () { errLoading = null; errError = true; if (intelligenceAllowed()) draw(); });
+    return '<section class="set-block"><h3 class="label">Error log</h3><p class="hint" role="status">' + (errError ? 'Could not load the error log. Check the connection and reload this page.' : inkLabel('Loading...', 'chef')) + '</p></section>';
+  }
+  document.addEventListener('click', function (e) { var el = e.target.closest('[data-el]'), m = errModule(); if (el && S.root && S.root.contains(el) && intelligenceAllowed() && m) { e.preventDefault(); m.click(el); } });
+
   /* The admin Dashboard (3 Nov 2026, docs/admin-dashboard-options/brief.md): js/admin-dashboard.js, loaded only when the
      page opens. It reads analysis/dashboard and analysis/health once (2 reads), kept in memory until Refresh. */
   /* Since redesign step 8 (8 Nov 2026) the same file draws two pages: the Inbox (today's numbers, then what needs you)
@@ -8907,7 +8985,7 @@
     if (at === 'notes') loadNotes();
     if (at === 'minutes') loadMinutes();
     if (at === 'guides') loadGuides();
-    var pane = at === 'prep-standards' ? psPanelHTML() : at === 'plan' ? (teamOK() ? teamPageHTML() : teamNoHTML()) : at === 'dashboard' || at === 'inbox' ? dashHTML(at) : INTELLIGENCE_PAGES.indexOf(at) >= 0 ? intelligenceHTML(at) : at === 'proofreader' ? proofHTML() : at === 'suppliers' ? supplierAdminHTML() : at === 'cutoffs' ? cutAdminHTML() + (CUT_OK ? holAdminHTML() + odAdminHTML() : '') : at === 'kitchen-home' ? kitchenHomeHTML(d, saveBlock) : at === 'mail' ? mailAdminHTML() : at === 'guides' ? guidesAdminHTML() : at === 'minutes' ? minAdminHTML() : at === 'insights' ? insightsHTML() : at === 'records' ? recordsHTML() : at === 'team' ? (teamHTML() + statsHTML('people')) : at === 'waste' ? wasteStatsHTML() : at === 'transfers' ? xferStatsHTML() : at === 'learning' ? (listTimesHTML() + learnedHTML() + statsHTML('sections')) : at === 'notes' ? notesEditorHTML() + pingSoundHTML() : at === 'people' && owner && S.personId ? personPageHTML(d, S.personId, saveBlock) : at === 'people' ? (
+    var pane = at === 'prep-standards' ? psPanelHTML() : at === 'plan' ? (teamOK() ? teamPageHTML() : teamNoHTML()) : at === 'dashboard' || at === 'inbox' ? dashHTML(at) : INTELLIGENCE_PAGES.indexOf(at) >= 0 ? intelligenceHTML(at) : at === 'proofreader' ? proofHTML() : at === 'errors' ? errHTML() : at === 'suppliers' ? supplierAdminHTML() : at === 'cutoffs' ? cutAdminHTML() + (CUT_OK ? holAdminHTML() + odAdminHTML() : '') : at === 'kitchen-home' ? kitchenHomeHTML(d, saveBlock) : at === 'mail' ? mailAdminHTML() : at === 'guides' ? guidesAdminHTML() : at === 'minutes' ? minAdminHTML() : at === 'insights' ? insightsHTML() : at === 'records' ? recordsHTML() : at === 'team' ? (teamHTML() + statsHTML('people')) : at === 'waste' ? wasteStatsHTML() : at === 'transfers' ? xferStatsHTML() : at === 'learning' ? (listTimesHTML() + learnedHTML() + statsHTML('sections')) : at === 'notes' ? notesEditorHTML() + pingSoundHTML() : at === 'people' && owner && S.personId ? personPageHTML(d, S.personId, saveBlock) : at === 'people' ? (
       '<section class="set-block pp-room"><span class="label">Staff and roles</span>' +
       (S.level === 'owner' && S.platformSt === 'err' ? '<p class="p-err a-plat-err" role="status">Could not check which profile is the owner\'s own. A change to it may not save. The book tries again by itself.</p>' : '') +
       (headIdOf(d.people) ? '' : '<p class="hint a-nohead" role="note">No one is marked Head chef yet. Set your own name to Head chef and save, so your PIN has full rights on the kitchen devices.</p>') +
@@ -9656,8 +9734,8 @@
   }
   /* Page names in kitchen words, and one line under each page's title saying what it is for (head chef, 3 Dec 2026,
      docs/admin-charts-rooms-options/brief.md). Ids are unchanged, so saved pages and links keep working. */
-  var A_TAB_NAMES = { records: 'Food safety', 'prep-standards': 'Prep minimums', 'kitchen-home': 'Kitchen settings', inbox: 'Inbox', dashboard: 'How we\'re going', overview: 'Things to check', analysis: 'One item', references: 'Match item names', training: 'Training', proofreader: 'Spelling fixes', 'reference-records': 'Saved matches', 'training-records': 'Training checks', mail: 'Kitchen mail', notes: 'Shift pings', insights: 'Prep list', team: 'By person', waste: 'Wastage', transfers: 'Transfers', learning: 'Suggestions', plan: 'Today\'s team', people: 'Staff and roles', minutes: 'Meeting minutes', guides: 'Guides', tools: 'Kitchen PIN and backup', cutoffs: 'Order deadlines', suppliers: 'Suppliers and pars' };
-  var A_TAB_NOTES = { records: 'Food safety count, cleaning and night close, by month, for an inspector.', 'prep-standards': 'Set each item\'s minimum and what each section must check before service.', 'kitchen-home': 'Service times, sections, screens, what staff see, the covers download.', mail: 'Messages to you from the team, including fixes to guides.', notes: 'Reminders that pop up on the kitchen screens at set times.', references: 'Tell the book which recipe or supplier item a typed name means.', overview: 'Names to check, one at a time.', 'reference-records': 'Names already matched to a recipe or supplier item.', proofreader: 'Words the book corrected as staff typed. Undo one, or keep a word.', insights: 'How the prep list went: busy days and hours, sections, and who did what.', waste: 'What was thrown out and why, and the end of day review.', transfers: 'Stock lent to or borrowed from the other venues, and what is still out.', team: 'Who writes and ticks prep, in which section.', analysis: 'One item followed through prep, orders, wastage and transfers.', learning: 'The usual lines the book suggests, and when tomorrow\'s list is written.', people: 'Everyone in the kitchen, their role and what they may do.', plan: 'Who is on, their section and their breaks, for any day.', minutes: 'Notes from kitchen meetings.', guides: 'How-to guides for the team, and whether staff can see them.', tools: 'The one PIN for the whole kitchen, and the nightly backup at 03:30.', cutoffs: 'When each supplier\'s order must be in, and the days orders are placed.', suppliers: 'Supplier items and how much to keep on hand.' };
+  var A_TAB_NAMES = { records: 'Food safety', 'prep-standards': 'Prep minimums', 'kitchen-home': 'Kitchen settings', inbox: 'Inbox', dashboard: 'How we\'re going', overview: 'Things to check', analysis: 'One item', references: 'Match item names', training: 'Training', proofreader: 'Spelling fixes', 'reference-records': 'Saved matches', 'training-records': 'Training checks', mail: 'Kitchen mail', notes: 'Shift pings', insights: 'Prep list', team: 'By person', waste: 'Wastage', transfers: 'Transfers', learning: 'Suggestions', plan: 'Today\'s team', people: 'Staff and roles', minutes: 'Meeting minutes', guides: 'Guides', tools: 'Kitchen PIN and backup', cutoffs: 'Order deadlines', suppliers: 'Suppliers and pars', errors: 'Error log' };
+  var A_TAB_NOTES = { records: 'Food safety count, cleaning and night close, by month, for an inspector.', 'prep-standards': 'Set each item\'s minimum and what each section must check before service.', 'kitchen-home': 'Service times, sections, screens, what staff see, the covers download.', mail: 'Messages to you from the team, including fixes to guides.', notes: 'Reminders that pop up on the kitchen screens at set times.', references: 'Tell the book which recipe or supplier item a typed name means.', overview: 'Names to check, one at a time.', 'reference-records': 'Names already matched to a recipe or supplier item.', proofreader: 'Words the book corrected as staff typed. Undo one, or keep a word.', insights: 'How the prep list went: busy days and hours, sections, and who did what.', waste: 'What was thrown out and why, and the end of day review.', transfers: 'Stock lent to or borrowed from the other venues, and what is still out.', team: 'Who writes and ticks prep, in which section.', analysis: 'One item followed through prep, orders, wastage and transfers.', learning: 'The usual lines the book suggests, and when tomorrow\'s list is written.', people: 'Everyone in the kitchen, their role and what they may do.', plan: 'Who is on, their section and their breaks, for any day.', minutes: 'Notes from kitchen meetings.', guides: 'How-to guides for the team, and whether staff can see them.', tools: 'The one PIN for the whole kitchen, and the nightly backup at 03:30.', cutoffs: 'When each supplier\'s order must be in, and the days orders are placed.', suppliers: 'Supplier items and how much to keep on hand.', errors: 'Errors on the kitchen devices, and sign-outs, lock screens and reloads, so they can be fixed.' };
   /* The admin heading: the room, or on the Inbox and the Dashboard the page's own name under Today (head chef,
      10 Nov 2026, docs/admin-dashboard-restyle-options/brief.md), so one place has one name. */
   function adminHeadingHTML(ag, at) {
@@ -9673,14 +9751,15 @@
      for (the idle update or the 04:00 refresh, flagged by js/upkeep.js in lk.upd.auto for this tab only) a report page
      opens on the Inbox instead (Plan B, option 2.6 of docs/firestore-usage.md, 5 Nov 2026): Insights, Team,
      Wastage, Transfers, Learning and the Proofreader read up to 60 days of lines on every open, about 2,400 reads, and
-     a laptop left on one paid it at every update. The Inbox reads about 140. The report is one tap away. */
+     a laptop left on one paid it at every update. The Inbox reads about 140. The report is one tap away. The Error log
+     (11 Dec 2026) reads up to 300 records on open, so it is on the list too. */
   function startTab() {
     var t = (lsGet('lk.dash.intro') && lsGet('lk.prep.atab')) || 'inbox', auto = false;
     // a saved page that is no longer in a room (Training and Assessments, retired 10 Nov 2026) opens the Inbox
     // (a fixed list: startTab() runs before A_GROUPS below is set)
     if (t === 'training' || t === 'training-records') { t = 'inbox'; lsSet('lk.prep.atab', t); }
     try { auto = !!sessionStorage.getItem('lk.upd.auto'); sessionStorage.removeItem('lk.upd.auto'); } catch (e) {}
-    if (!auto || !/^#\/admin/.test(location.hash) || ['insights', 'team', 'waste', 'transfers', 'learning', 'proofreader'].indexOf(t) < 0) return t;
+    if (!auto || !/^#\/admin/.test(location.hash) || ['insights', 'team', 'waste', 'transfers', 'learning', 'proofreader', 'errors'].indexOf(t) < 0) return t;
     lsSet('lk.prep.atab', 'inbox');   // the page on screen, so a reload by hand stays on it
     return 'inbox';
   }
@@ -9690,7 +9769,7 @@
      in Prep behind Match item names: one tab, not three. Settings (js/app.js) and Find take room names from here. */
   // the names pages had before 3 Dec 2026, so Find still finds a page by the name a chef learned
   var A_TAB_WAS = { records: 'Records food safety records', 'kitchen-home': 'Overview Venue', dashboard: 'Dashboard', analysis: 'Where items came from follow an item', references: 'Name links', proofreader: 'Proofreader', 'reference-records': 'Saved name links Confirmed item links', insights: 'Insights prep report', team: 'Team', waste: 'Wastage', learning: 'Learning prep list suggestions', people: 'People Manage staff', minutes: 'Minutes', tools: 'Backup and PIN', cutoffs: 'Order cut-offs', suppliers: 'Suppliers & pars' };
-  var A_GROUPS = [['today', 'Home', ['inbox', 'dashboard', 'mail', 'notes']], ['reports', 'Reports', ['insights', 'records', 'waste', 'transfers', 'team', 'analysis', 'learning']], ['team', 'Team', ['people', 'plan', 'minutes']], ['prep', 'Prep', ['prep-standards', 'guides', 'references', 'overview', 'reference-records', 'proofreader']], ['kitchen', 'Kitchen setup', ['kitchen-home', 'cutoffs', 'suppliers', 'tools']]];
+  var A_GROUPS = [['today', 'Home', ['inbox', 'dashboard', 'mail', 'notes']], ['reports', 'Reports', ['insights', 'records', 'waste', 'transfers', 'team', 'analysis', 'learning']], ['team', 'Team', ['people', 'plan', 'minutes']], ['prep', 'Prep', ['prep-standards', 'guides', 'references', 'overview', 'reference-records', 'proofreader']], ['kitchen', 'Kitchen setup', ['kitchen-home', 'cutoffs', 'suppliers', 'tools', 'errors']]];
   var A_HIDDEN_TABS = ['overview', 'reference-records'];   // reached from Match item names, its tab stays lit
   var A_GROUP_SHORT = { kitchen: 'Setup' };   // the phone's one row of five has room for one short word each
   var A_GROUP_NOTES = { today: 'What needs you now, and how the kitchen is going.', reports: 'What happened in the kitchen, by day and week.', team: 'Who works here, who is on, and team meetings.', prep: 'What each section prepares, the guides, and the words staff type.', kitchen: 'Set once, stays set: times, sections, suppliers and the PIN.' };
@@ -10153,9 +10232,19 @@
       draw();
     }, ms);
   }
+  /* the error log (flicker, 11 Dec 2026): more than 40 full draws in 2 seconds is a redraw run; logged at most once a
+     minute. Time passing on this phone, so Date.now(). */
+  var drawRun = [], drawRunLogged = 0;
+  function drawCount() {
+    var t = Date.now();
+    if (!drawRun) { drawRun = []; drawRunLogged = 0; }   // a draw before this file's line above ran
+    drawRun.push(t); while (drawRun.length && t - drawRun[0] > 2000) drawRun.shift();
+    if (drawRun.length > 40 && t - drawRunLogged > 60000) { drawRunLogged = t; errEvent('Screen redrawn again and again', drawRun.length + ' draws in 2 seconds on ' + (location.hash || '#/') + '.'); }
+  }
   function draw() {
     reminderLeave();
     if (holdDraw) { heldDraw = true; return; }
+    drawCount();   // only a draw that paints counts toward a redraw run
     svTidy();
     if (S.cutStamp && !(S.name === 'admin' && S.atab === 'cutoffs')) S.cutStamp = null;   // the stamp goes with the page
     noteRefresh();
