@@ -1212,7 +1212,7 @@
        could not hand the screen over (1 Dec 2026). Refuse it now; the form keeps its words as a draft. The next part of
        a long list, released while still locked (releaseSaved()), is kept as unsent work as before. */
     if (S.privacyLocked && !S.unlocking && !lockFollow) return Promise.reject({ code: 'cancelled', locked: true });
-    var ticket = { uid: context.uid, person: context.person, pin: context.pin, exp: context.exp || 0, issued: millis(context.issuedAt), admin: !!context.admin, platform: context.platform || '', canonicalSerial: context.canonicalSerial || 0, attempted: false, phase: 'waiting', run: run, at: Date.now() }, resolve, reject;
+    var ticket = { uid: context.uid, person: context.person, pin: context.pin, exp: context.exp || 0, issued: millis(context.issuedAt), admin: !!context.admin, platform: context.platform || '', canonicalSerial: context.canonicalSerial || 0, attempted: false, phase: 'waiting', run: run, at: now() }, resolve, reject;
     var promise = new Promise(function (ok, no) { resolve = ok; reject = no; }); ticket.resolve = resolve; ticket.reject = reject; writeTickets.push(ticket);
     function release() {
       if (ticket.retired || settleRevokedTicket(ticket)) return;
@@ -1228,6 +1228,9 @@
       ticket.phase = 'inflight'; ticket.exp = S.sessExp || ticket.exp; ticket.issued = millis(S.sessIssuedAt);
       Promise.resolve().then(function () { if (ticket.retired) return; ticket.attempted = true; ticket.atomicRefusal = false; ticket.error = null; return run(); }).then(function () { ticket.phase = 'acked'; release(); }, function (error) {
         ticket.error = error; ticket.atomicRefusal = !!(error && error.code === 'permission-denied');
+        // let go by the next person (dropHeld()): its answer, a refusal too, is no longer this screen's business. A late
+        // refusal locked the next person's new session (11 Dec 2026)
+        if (ticket.retired) return;
         if (settleRevokedTicket(ticket)) return;
         // A permission refusal is an atomic rejection. An uncertain or lost acknowledgement is never replayed.
         if (error && error.code === 'permission-denied' && ticket.person && (ticket.exp <= now() || S.privacyLocked)) {
@@ -1593,7 +1596,7 @@
     var next = { id: id, entry: entry, pin: shiftChef(id) || !entry.p };
     if (prev && prev !== id) {
       if (sendFirst()) {
-        if (savedOnly()) { releaseSaved(function () { if (!sendFirst()) shiftTap(id); else { toast(sendFirstMsg()); draw(); } }); return; }
+        if (savedOnly()) { releaseSaved(function () { shiftTap(id); }); return; }
         // someone else's work waits: the second tap on this name lets it go (dropHeld(), 11 Dec 2026)
         holdNote();
         if (!arm('shift-name:' + id)) { toast(heldMsg('Tap your name again')); return; }
@@ -2582,7 +2585,7 @@
       // tap lets the work go (dropHeld())
       if (heldHere()) {
         holdNote();
-        if (!arm('who-change:held')) { toast(heldMsg('Tap Not me again')); return; }
+        if (!arm('who-change:held')) { toast(heldMsg('Tap again')); return; }
         dropHeld(function () { if (S.toast && !S.toastBad) toastAway('new'); lockHandOver(); });
         return;
       }
@@ -2638,17 +2641,17 @@
     return ph.indexOf('failed') >= 0 ? 0 : ph.indexOf('blocked') >= 0 ? 1 : ph.some(function (x) { return x !== 'acked'; }) ? 2 : ph.length ? 3 :
       coolingBusy() ? 4 : dirtyForUpdate() ? 5 : 7;
   }
-  var holdSeen = '';
+  // counted once a lock, also across a reload of the locked tab (kept in this tab, lk.prep.holdseen)
   function holdNote(slot) {
-    var key = S.lockIdentity + '|' + S.lockReason + '|' + (slot === 6 ? 'drop' : 'held');
-    if (holdSeen.indexOf('[' + key + ']') >= 0) return;
-    holdSeen = (holdSeen + '[' + key + ']').slice(-2000);
+    var key = S.lockIdentity + '|' + S.lockReason + '|' + (slot === 6 ? 'drop' : 'held'), seen = ssGet('lk.prep.holdseen');
+    if (seen.indexOf('[' + key + ']') >= 0) return;
+    ssSet('lk.prep.holdseen', (seen + '[' + key + ']').slice(-2000));
     var cause = typeof slot === 'number' ? slot : holdCause();
     try {
       if (!practice()) { var d = dailyGet(), a = d.pf.hold = Array.isArray(d.pf.hold) && d.pf.hold.length === 8 ? d.pf.hold : [0, 0, 0, 0, 0, 0, 0, 0]; a[cause]++; dailySave(); }
       var log = JSON.parse(lsGet('lk.prep.holdlog') || '[]'); if (!Array.isArray(log)) log = [];
-      log.push({ at: Date.now(), cause: cause, reason: S.lockReason || '', who: blockedRecorder() || S.lockRecorder || '', tickets: writeTickets.map(function (t) {
-        return { phase: t.phase, code: t.error && t.error.code || '', age: Math.round((Date.now() - (t.at || Date.now())) / 1000), same: t.uid === S.uid && t.pin === S.pin };
+      log.push({ at: now(), cause: cause, reason: S.lockReason || '', who: blockedRecorder() || S.lockRecorder || '', tickets: writeTickets.map(function (t) {
+        return { phase: t.phase, code: t.error && t.error.code || '', age: Math.round((now() - (t.at || now())) / 1000), same: t.uid === S.uid && t.pin === S.pin };
       }), cooling: coolingBusy(), typed: dirtyForUpdate(), sending: pending });
       lsSet('lk.prep.holdlog', JSON.stringify(log.slice(-20)));
     } catch (e) {}
@@ -6839,8 +6842,7 @@
     return '<h3 class="a-ch-h">Smart features</h3><span class="hint">Phone-days it had something to show, times it was taken, times it was put away.</span>' +
       (rows ? '<div class="a-tablewrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table class="a-table a-plain"><thead><tr><th scope="col">Feature</th><th scope="col">Shown on</th><th scope="col">Taken</th><th scope="col">Put away</th>' + (edited ? '<th scope="col">Edited</th>' : '') + '</tr></thead><tbody>' + rows + '</tbody></table></div>' : '<p class="hint">No smart feature had anything to show yet.</p>') +
       '<h3 class="a-ch-h">Speed on the phones</h3><span class="hint">Field numbers: the first page on screen within 2.5 s, and the slowest tap of a visit within 200 ms (Google\'s targets).</span>' +
-      holdHTML(u, days) +
-      '<p>' + (share(lcp, 3) ? 'First page within 2.5 s: <strong>' + esc(share(lcp, 3)) + '</strong> opens.' : 'No page speeds yet.') + ' ' + (share(tap, 3) ? 'Slowest tap within 200 ms: <strong>' + esc(share(tap, 3)) + '</strong> visits.' : '') + '</p>';
+      '<p>' + (share(lcp, 3) ? 'First page within 2.5 s: <strong>' + esc(share(lcp, 3)) + '</strong> opens.' : 'No page speeds yet.') + ' ' + (share(tap, 3) ? 'Slowest tap within 200 ms: <strong>' + esc(share(tap, 3)) + '</strong> visits.' : '') + '</p>' + holdHTML(u, days);
   }
 
 

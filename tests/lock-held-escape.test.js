@@ -37,7 +37,7 @@ async function heldSave(p, answer) {
       ok(/Ann's work is kept in this tab\. Ann's PIN finishes it\. Not Ann\? Tap Not me twice to let it go\./.test(await p.locator('.p-err[role="status"]').first().innerText()), c.name + ': the card names Ann and says how someone else gets in');
       await p.locator('[data-p="who-change"]').click(); await L.settle(p, 200);
       ok(await p.evaluate(() => LK_PREP.workLock() && LK_PREP.unsent() && LK_PREP.state.who === 'ann') &&
-        /Not Ann\? Tap Not me again to let Ann's work go\./.test(await p.locator('.p-toast-msg').first().innerText()) &&
+        /Not Ann\? Tap again to let Ann's work go\./.test(await p.locator('.p-toast-msg').first().innerText()) &&
         /Discard work and change person/.test(await p.locator('[data-p="who-change"]').first().innerText()), c.name + ': the first Not me tap keeps it and says the second lets it go');
       await p.locator('[data-p="who-change"]').click();
       await L.waitFor(p, () => !LK_PREP.workLock() && !LK_PREP.unsent() && !LK_PREP.blockedRecorder() && !LK_PREP.state.who, null, 5000);
@@ -45,9 +45,12 @@ async function heldSave(p, answer) {
       const log = await p.evaluate(() => ({ log: LK_PREP.holdLog(), hold: JSON.parse(localStorage.getItem('lk.daily')).pf.hold }));
       ok(log.log.length === 2 && log.log[0].cause === c.slot && log.log[0].who === 'ann' && log.log[1].cause === 6 && log.hold[c.slot] === 1 && log.hold[6] === 1,
         c.name + ': what held the screen is counted for Insights and kept on the device ' + JSON.stringify(log));
-      await p.evaluate(() => { __fake.mode = 'ok'; __fake.release(); });
+      await p.evaluate(late => { __fake.mode = 'ok'; if (!late) __fake.release(); }, !c.answer);
       await p.locator('.p-name[data-id="bo"]').click(); await unlock(p, '3333');
+      // a save still on its way is refused after Bo is in (Ann's session ended at 04:00): Bo stays in
+      if (!c.answer) { await p.evaluate(() => __fake.failHeld('permission-denied')); await L.settle(p, 500); }
       await L.waitFor(p, () => !LK_PREP.unsent(), null, 5000); await L.settle(p, 300);
+      ok(await p.evaluate(() => LK_PREP.privateAccess() && !LK_PREP.workLock()), c.name + ': Bo stays signed in whatever happens later to Ann\'s save');
       ok(await p.evaluate(() => LK_PREP.state.who === 'bo' && !LK_PREP.blockedRecorder() && __held === 'dropped'), c.name + ': Bo signs in and nothing of Ann\'s waits');
       ok(await p.evaluate(() => !Object.entries(__fake.dump()).some(([k, v]) => /\/items\//.test(k) && v && v.by === 'bo')), c.name + ': nothing of Ann\'s is saved as Bo');
       ok(!p.errors.length, c.name + ': no browser errors ' + p.errors.join(' | '));
