@@ -246,7 +246,7 @@ async function fixture(b, label, options, run) {
         assert.deepEqual(beforeLock.writes, waitingFor === 'check' ? [] : [sundayPath]);
         await lock(p, 'sam', original.identity, 3000);
         if (waitingFor === 'acknowledgement') {
-          await p.locator(changePerson).click();
+          // one tap keeps it; the second would let it go (11 Dec 2026, tests/lock-held-escape.test.js)
           await p.locator(changePerson).click();
           assert.equal(await p.evaluate(() => LK_PREP.unsent() && LK_PREP.workLock()?.person === 'sam' && LK_PREP.blockedRecorder() === 'sam'), true);
           assert.equal(await p.locator('.w-sheet').count(), 0);

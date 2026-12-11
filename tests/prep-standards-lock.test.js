@@ -93,9 +93,10 @@ async function journey(browser, label, options, run) {
     await p.clock.runFor(90000); await L.settle(p, 300);
     ok(await p.evaluate(() => !LK_PREP.privateAccess() && !document.querySelector('[data-ps-field="instruction"]') && LK_PREP.blockedRecorder() === 'ann'),
       'a pending standards save remains hidden behind its original head-chef PIN');
-    await p.locator('[data-p="who-change"]').click(); await p.locator('[data-p="who-change"]').click();
+    // one tap keeps it; the second would let it go (11 Dec 2026, tests/lock-held-escape.test.js)
+    await p.locator('[data-p="who-change"]').click();
     ok(await p.evaluate(() => LK_PREP.unsent() && LK_PREP_STANDARDS.busy() && LK_PREP.state.who === 'ann' && !LK_PREP.signOut(true)),
-      'handover and forced sign-out cannot discard or transfer a pending standard');
+      'one Not me tap and forced sign-out cannot discard or transfer a pending standard');
     await p.evaluate(() => { __fake.mode = 'ok'; __fake.release(); }); await L.settle(p, 200);
     await unlock(p, 'ann', '2222');
     await L.waitFor(p, k => !LK_PREP.unsent() && !LK_PREP_STANDARDS.busy() && (__fake.dump()[k] || {}).instruction === '[Synthetic original-recorder save]', STANDARD, 10000);
