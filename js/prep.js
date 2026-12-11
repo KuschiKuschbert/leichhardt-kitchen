@@ -354,7 +354,9 @@
         });
         au.onAuthStateChanged(ownerAuth, function (u) {
           var previous = S.user && S.user.uid, next = u && !u.isAnonymous ? u.uid : '';
-          if (previous && !next) errEvent(Date.now() - googleDropAt < 15000 ? 'Google sign-in ended after a sign-out or lock' : 'Google sign-in ended by itself', errWho());
+          // dropGoogle() clears S.user first, so only a Google sign-in that ended without the book gets here (the book's
+          // own sign-outs and locks are logged as those events)
+          if (previous && !next) errEvent('Google sign-in ended by itself', errWho());
           if (previous && previous !== next && S.uid && S.pin) {
             var grantRef = docRef('adminDevices', S.uid); rawFs.deleteDoc(grantRef).catch(function () {});
             if (S.grantTask) S.grantTask.then(function () { return rawFs.deleteDoc(grantRef); }, function () {}).catch(function () {});
@@ -949,10 +951,8 @@
     window.dispatchEvent(new Event('lk-access'));
   }
   // A selected staff name never inherits a Google account left on this browser.
-  var googleDropAt = 0;   // when the book itself last signed Google out (the error log tells it from one that ended by itself)
   function dropGoogle() {
     if (!S.user || !fb) return Promise.resolve();
-    googleDropAt = Date.now();
     S.level = ''; S.adminsFor = ''; S.adminsOff = null; admMark(false); S.user = null;
     S.platformFor = ''; S.platformMe = ''; S.platformSt = ''; lsSet('lk.platform', '');
     lsSet('lk.auth.lock', String(Date.now()) + ':' + Math.random().toString(36).slice(2));
@@ -10238,9 +10238,9 @@
     if (drawRun.length > 40 && t - drawRunLogged > 60000) { drawRunLogged = t; errEvent('Screen redrawn again and again', drawRun.length + ' draws in 2 seconds on ' + (location.hash || '#/') + '.'); }
   }
   function draw() {
-    drawCount();
     reminderLeave();
     if (holdDraw) { heldDraw = true; return; }
+    drawCount();   // only a draw that paints counts toward a redraw run
     svTidy();
     if (S.cutStamp && !(S.name === 'admin' && S.atab === 'cutoffs')) S.cutStamp = null;   // the stamp goes with the page
     noteRefresh();

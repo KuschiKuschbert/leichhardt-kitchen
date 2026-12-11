@@ -102,7 +102,7 @@
     state.busy = true; state.msg = ''; redraw();
     api.mark(ids, done).then(function () {
       if (mine !== context || !valid()) return;
-      var at = Date.now();
+      var at = window.LK_TIME ? LK_TIME.now() : Date.now();   // the book's one clock, as the record that was saved
       (state.rows || []).forEach(function (r) { if (ids.indexOf(r.id) >= 0) { r.done = !!done; r.doneAt = done ? at : 0; r.doneBy = ''; } });
       state.busy = false; state.bad = false;
       state.msg = (done ? 'Marked fixed: ' : 'Open again: ') + String(g.msg).slice(0, 80) + '.';

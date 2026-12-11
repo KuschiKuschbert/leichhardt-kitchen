@@ -70,17 +70,20 @@ window.LK_TIME = (function () {
    flooding the store: at most 15 different errors and 40 sends a day from this device, and repeats of one error go
    at most once every 10 minutes. Nothing here may throw: a failure in the log is dropped, never logged. */
 window.LK_ERR = (function () {
-  var KEY = 'lk.errlog', MAX_NEW = 15, MAX_SEND = 40, GAP = 600000, KEEP = 25, FIRST = 5000;
-  var st = null, sender = null, timer = 0, busy = false, inside = false;
+  // each device, each day: 15 different errors and 15 different events kept, 40 records sent (events at most 20 of them,
+  // errors first), a repeat at most every 10 minutes, 30 entries on the phone (15 + 15, so nothing waiting is cut), the first send 5 seconds after
+  var KEY = 'lk.errlog', MAX_NEW = 15, MAX_SEND = 40, MAX_EV_SEND = 20, GAP = 600000, KEEP = 30, FIRST = 5000;
+  var st = null, sender = null, timer = 0, timerAt = 0, busy = false, inside = false;
   function t() { return LK_TIME.now(); }
   function load() {
-    if (st && st.day === LK_TIME.day()) return st;
-    try { st = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { st = null; }
+    // read again each time, so two tabs of the book on one phone do not write over each other's entries
+    try { st = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { st = st || null; }
     if (!st || typeof st !== 'object' || !st.list) st = { day: '', sends: 0, made: 0, dropped: 0, list: {} };
+    st.madeEv = st.madeEv || 0; st.sendsEv = st.sendsEv || 0;
     if (st.day !== LK_TIME.day()) {
       // a new day: fresh limits; what was sent before today goes, what is still unsent stays and goes to its own day
       Object.keys(st.list).forEach(function (k) { var x = st.list[k]; if (x.day !== LK_TIME.day() && x.sent >= x.n) delete st.list[k]; });
-      st.day = LK_TIME.day(); st.sends = 0; st.made = 0; st.dropped = 0;
+      st.day = LK_TIME.day(); st.sends = 0; st.made = 0; st.dropped = 0; st.madeEv = 0; st.sendsEv = 0;
     }
     return st;
   }
@@ -109,7 +112,7 @@ window.LK_ERR = (function () {
   function firstFrame(stack) {
     var lines = String(stack || '').split('\n'), i, m;
     for (i = 0; i < lines.length; i++) {
-      m = lines[i].match(/at (?:(\S+) \()?(\S+?):(\d+):(\d+)\)?\s*$/) || lines[i].match(/^(?:(\S*)@)?(\S+?):(\d+):(\d+)\s*$/);
+      m = lines[i].match(/at (?:(?:new|async) )?(?:(\S+) \()?(\S+?):(\d+):(\d+)\)?\s*$/) || lines[i].match(/^(?:(\S*)@)?(\S+?):(\d+):(\d+)\s*$/);
       if (m) return { fn: m[1] || '', src: place(m[2], m[3], m[4]) };
     }
     return null;
@@ -129,24 +132,33 @@ window.LK_ERR = (function () {
       var file0 = src.replace(/:\d+(:\d+)?$/, ''), fp = hash(kind + '|' + msg.replace(/\d+/g, '#') + '|' + file0 + '|' + (f && f.fn ? f.fn : src));
       var s = load(), k = s.day + '_' + fp, x = s.list[k], at = t();
       if (!x) {
-        if (s.made >= MAX_NEW) { s.dropped++; save(); return; }
-        s.made++;
+        // events have their own allowance, so a day of lock screens never pushes a real error out
+        if ((kind === 'event' ? s.madeEv : s.made) >= MAX_NEW) { s.dropped++; save(); return; }
+        if (kind === 'event') s.madeEv++; else s.made++;
         x = s.list[k] = { day: s.day, fp: fp, kind: kind, msg: msg, src: src.slice(0, 160), stack: stack, page: String(location.hash || '#/').split('?')[0].slice(0, 80), n: 0, sent: 0, at: 0, last: at };
       }
       x.n++; x.last = at; x.page = String(location.hash || '#/').split('?')[0].slice(0, 80); if (stack) x.stack = stack;
       save(); soon(FIRST);
     } catch (e) {} finally { inside = false; }
   }
-  function soon(ms) { clearTimeout(timer); timer = setTimeout(flush, ms); }
+  // one timer; the earliest deadline wins, so errors that keep coming never push the send back
+  function soon(ms) {
+    var at = Date.now() + ms;
+    if (timer && timerAt <= at) return;
+    clearTimeout(timer); timerAt = at;
+    timer = setTimeout(function () { timer = 0; timerAt = 0; flush(); }, ms);
+  }
   function due() {
     var s = load(), at = t();
-    return Object.keys(s.list).map(function (k) { return s.list[k]; }).filter(function (x) { return x.n > x.sent && (x.sent === 0 || at - x.at >= GAP); });
+    return Object.keys(s.list).map(function (k) { return s.list[k]; }).filter(function (x) { return x.n > x.sent && (x.sent === 0 || at - x.at >= GAP) && (x.kind !== 'event' || s.sendsEv < MAX_EV_SEND); })
+      .sort(function (a, b) { return (a.kind === 'event' ? 1 : 0) - (b.kind === 'event' ? 1 : 0) || a.last - b.last; });
   }
   // hands what is due to js/prep.js (sender), five at a time; a failure leaves it on the phone for the next try
   function flush() {
     try {
       if (!sender || busy) return;
-      var s = load(), go = due().slice(0, Math.min(5, MAX_SEND - s.sends));
+      var s = load(), go = due().slice(0, Math.min(5, MAX_SEND - s.sends)), ev = 0;
+      go = go.filter(function (x) { return x.kind !== 'event' || s.sendsEv + ++ev <= MAX_EV_SEND; });
       if (!go.length) { wake(); return; }
       var out = go.map(function (x) { return { id: x.day + '_' + x.fp, day: x.day, fp: x.fp, kind: x.kind, msg: x.msg, src: x.src, stack: x.stack, page: x.page, add: x.n - x.sent, upto: x.n }; });
       var p = sender(out);
@@ -155,15 +167,18 @@ window.LK_ERR = (function () {
       p.then(function () {
         busy = false;
         var s2 = load(), at = t();
-        out.forEach(function (o) { var x = s2.list[o.id]; if (x) { x.sent = o.upto; x.at = at; } });
-        s2.sends += out.length; save(); soon(FIRST);
-      }, function () {
-        // refused or offline: tried again on the next kick; a record refused three times is given up, so it cannot
-        // hold back the others in its batch for ever
+        out.forEach(function (o) { var x = s2.list[o.id]; if (x) { x.sent = o.upto; x.at = at; x.fails = 0; } });
+        s2.sends += out.length; s2.sendsEv += out.filter(function (o) { return o.kind === 'event'; }).length; save(); soon(FIRST);
+      }, function (e) {
+        // the rules refused it: a record refused three times is given up, so it cannot hold back the others in its
+        // batch for ever. Anything else (no signal, the person changed, a session ending) only tries again in a minute.
         busy = false;
-        var s2 = load();
-        out.forEach(function (o) { var x = s2.list[o.id]; if (x && (x.fails = (x.fails || 0) + 1) >= 3) x.sent = x.n; });
-        save();
+        var code = String(e && e.code || ''), s2 = load();
+        if (/permission-denied|invalid-argument|failed-precondition/.test(code)) {
+          out.forEach(function (o) { var x = s2.list[o.id]; if (x && (x.fails = (x.fails || 0) + 1) >= 3) x.sent = x.n; });
+          save();
+        }
+        soon(60000);
       });
     } catch (e) { busy = false; }
   }
@@ -186,7 +201,8 @@ window.LK_ERR = (function () {
      device is logged as a reload run, whatever caused it. */
   try {
     var why = sessionStorage.getItem('lk.err.why'); sessionStorage.removeItem('lk.err.why');
-    if (why) record('event', 'Book reloaded by itself: ' + why.slice(0, 60), '', 0, 0, '');
+    // a reload someone asked for (Update now) is said as theirs, so the log does not read as the book jumping by itself
+    if (why) record('event', why === 'Update now' ? 'Book reloaded: Update now tapped' : 'Book reloaded by itself: ' + why.slice(0, 60), '', 0, 0, '');
     var opens = JSON.parse(localStorage.getItem('lk.err.opens') || '[]'), at0 = Date.now();
     opens = (Array.isArray(opens) ? opens : []).filter(function (x) { return at0 - x < 180000; }).concat([at0]);
     localStorage.setItem('lk.err.opens', JSON.stringify(opens));
@@ -206,6 +222,6 @@ window.LK_ERR = (function () {
     kick: function () { soon(FIRST); },
     flush: flush,
     pending: function () { try { return due().length; } catch (e) { return 0; } },
-    stats: function () { var s = load(); return { sends: s.sends, made: s.made, dropped: s.dropped, kept: Object.keys(s.list).length }; }
+    stats: function () { var s = load(); return { sends: s.sends, made: s.made, events: s.madeEv, eventSends: s.sendsEv, dropped: s.dropped, kept: Object.keys(s.list).length }; }
   };
 })();

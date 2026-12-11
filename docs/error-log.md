@@ -19,10 +19,11 @@ The events (fixed words, so each groups by itself; the detail says who, why and 
 - **Lock screen: <reason>**: `privacyLock()`. Detail: who, shared or personal device, minutes since last use, the page.
 - **Signed out**: `signOutPerson()`. Detail: who, and Tapped Sign out or Handed over.
 - **Device sign-in lost**: Firebase signed the device's own sign-in out (the book signs in again).
-- **Google sign-in ended by itself**, or **after a sign-out or lock**: the owner's Google sign-in ended; within 15 s of
-  `dropGoogle()` it was the book's own doing.
+- **Google sign-in ended by itself**: the owner's Google sign-in ended without the book ending it (`dropGoogle()`
+  clears it first, so the book's own sign-outs are not logged here).
 - **Book reloaded by itself: <why>**: the next open after a reload the book made (the 04:00 refresh, an update nobody
-  asked for, Update now, a saved copy repaired). Before each such reload the book calls `LK_ERR.why()`.
+  asked for, a saved copy repaired). **Book reloaded: Update now tapped** when someone asked for it. Before each such
+  reload the book calls `LK_ERR.why()`.
 - **Book opened again and again**: four or more opens of the book in 3 minutes on one device, whatever caused them.
 - **Screen redrawn again and again**: more than 40 redraws (`draw()`) in 2 seconds, at most once a minute. This is
   the flicker the head chef saw.
@@ -37,11 +38,15 @@ the file and the function (or the line, without one). "Boom 12" and "Boom 13" in
 
 Limits on each device, each day:
 
-- at most 15 different errors (the rest are counted as dropped, not kept);
-- at most 40 sends, 5 records a send, the first 5 seconds after an error;
-- a repeat of an error already sent is added at most every 10 minutes (one timer, no polling);
-- 25 entries kept; the oldest sent go first;
-- a record the server refuses three times is given up, so it cannot hold back the others in its batch.
+- at most 15 different errors and, on their own allowance, 15 different events (the rest are counted as dropped, not
+  kept), so a day of lock screens never pushes a real error out;
+- at most 40 records sent, events at most 20 of them, errors first; 5 records a send, the first 5 seconds after an error;
+- a repeat of an error already sent is added at most every 10 minutes (one timer; the earliest send wins, so errors
+  that keep coming never push the send back; no polling);
+- 30 entries kept; the oldest sent go first;
+- a record the rules refuse three times is given up, so it cannot hold back the others in its batch; no signal or a
+  session ending only tries again a minute later;
+- the entries are read again from `localStorage` each time, so two tabs on one phone do not write over each other.
 
 ## Sending
 
