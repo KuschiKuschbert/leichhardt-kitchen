@@ -278,6 +278,12 @@ A recipe folded into `js/data.js` was still marked Book file changed on the reci
 
 Files: `js/overlay.js`, `js/manage.js`, `docs/prep-book.md`, `docs/recipe-fold.md`, `scripts/recipe-fold-pr.sh` (the fold's pull request text), `docs/session-map.md`. Tests: `tests/fold-flag.test.js` (new, 12 checks, a real fold included), `tests/manage.test.js` (Needs a look counts only the recipe that differs).
 
+## Fold finds recipes written in quoted style, 12 December 2026
+
+The first fold after the backup came back (12 Dec) stopped with "Could not find the block for house-bbq-sauce": four smoker batches in `js/data.js` are written in quoted style (`"id": "..."`), and the fold only looked for `id: '...'`. It now finds both.
+
+Files: `scripts/fold-recipes.mjs`, `docs/recipe-fold.md`, `docs/session-map.md`. Tests: `tests/fold-recipes.test.js` (3 new checks; the old code fails them).
+
 ## Fold recipes each night, 3 December 2026
 
 Folding the head chef's recipe changes back into `js/data.js` was done by hand and last done on 29 Oct 2026. The Fold recipes workflow now does it at 04:40 from last night's backup (no reads) and keeps one draft pull request up to date for the owner to check ([note](recipe-fold.md)).

@@ -95,6 +95,18 @@ const rec = (id, r, x) => Object.assign({ id, r, v: 1, upd: 1, by: '', src: 'boo
   fs.writeFileSync(path.join(repo, 'out.js'), res.text); got = loadData(path.join(repo, 'out.js'));
   ok(got.recipes.filter(r => r.id === weird.id)[0].ingredients[0].name === weird.ingredients[0].name, 'quotes and a backslash in a name read back as typed');
 
+  // a recipe written in quoted style ("id": "...", like the smoker batches): it is found, folded and reads back
+  // (12 Dec 2026: the nightly fold stopped with "Could not find the block for house-bbq-sauce")
+  const qm = /^ {6}"id": "([^"]+)",$/m.exec(text);
+  ok(!!qm, 'js/data.js has a recipe written in quoted style to test with');
+  if (qm) {
+    const qd = by(qm[1]); qd.yield = 'Quoted style, changed in the book.';
+    res = fold(repo, { recipes: [rec(qd.id, qd)], book: [{ id: 'index', r: { [qd.id]: 1 } }] });
+    fs.writeFileSync(path.join(repo, 'out.js'), res.text); got = loadData(path.join(repo, 'out.js'));
+    ok(res.report.changed.join() === qd.id && got.recipes.filter(r => r.id === qd.id)[0].yield === qd.yield && got.recipes.length === D.recipes.length, 'a recipe in quoted style is folded and reads back (' + qd.id + ')');
+    ok(other.filter(id => id !== qd.id && text.indexOf("      id: '" + id + "',") >= 0).every(id => blockOf(res.text, id) === blockOf(text, id)), 'and every other recipe is byte for byte what it was');
+  }
+
   // the command line: report only by default, --write changes js/data.js
   const backup = path.join(repo, 'backup.json');
   fs.writeFileSync(backup, JSON.stringify({ recipes: [rec(a.id, a)], book: [{ id: 'index', r: { [a.id]: 1 } }], config: { people: [{ name: 'Secret Name' }] } }));
