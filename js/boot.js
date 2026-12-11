@@ -190,7 +190,9 @@ window.LK_ERR = (function () {
   }
   window.addEventListener('error', function (e) {
     if (e && e.target && e.target !== window && !e.error && !e.message) return;   // an image or script that failed to load
-    record('error', e && (e.message || e.error && e.error.message), e && e.filename, e && e.lineno, e && e.colno, e && e.error && e.error.stack);
+    // the error's own words ("TypeError: x is not a function"), not the browser's "Uncaught ..." line, where there is one
+    var er = e && e.error, msg = er && er.message ? (er.name && er.name !== 'Error' ? er.name + ': ' : '') + er.message : String(e && e.message || '').replace(/^Uncaught /, '');
+    record('error', msg, e && e.filename, e && e.lineno, e && e.colno, er && er.stack);
   });
   window.addEventListener('unhandledrejection', function (e) {
     var r = e && e.reason, msg = r && (r.message || (r.code ? 'Rejected: ' + r.code : '')) || (typeof r === 'string' ? r : 'Unhandled promise failure');

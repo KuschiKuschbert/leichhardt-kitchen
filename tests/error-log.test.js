@@ -6,7 +6,16 @@ const { R, ok } = L.results();
 const fsKey = p => ['kitchens', L.PIN].concat(p).join('/');
 const today = L.ymd(new Date(L.NOW)), yesterday = L.ymd(new Date(L.NOW - 86400000));
 const errors = p => p.evaluate(() => Object.entries(window.__fake.dump()).filter(([k]) => /\/errors\/[^/]+$/.test(k)).map(([k, v]) => Object.assign({ id: k.split('/').pop() }, v)));
-const thrown = (p, msg) => p.evaluate(m => new Promise(res => { setTimeout(() => { setTimeout(res, 50); throw new Error(m); }); }), msg);
+// a real error in the page: a same-origin script (the book's rules allow only those) that throws as it loads. An error
+// thrown inside page.evaluate() does not reach the page's error listener the way the book's own code does.
+const thrown = async (p, msg) => {
+  if (!p.__throwRoute) {
+    p.__throwRoute = true;
+    await p.route(u => /\/tests\/__throw\.js/.test(String(u.href || u)), r => r.fulfill({ status: 200, contentType: 'application/javascript',
+      body: '(function boomTest() { throw new Error(' + JSON.stringify(new URL(r.request().url()).searchParams.get('m')) + '); })();' }));
+  }
+  await p.evaluate(m => new Promise(res => { const s = document.createElement('script'); s.src = 'tests/__throw.js?m=' + encodeURIComponent(m) + '&n=' + Math.random(); s.onload = s.onerror = () => setTimeout(res, 50); document.head.appendChild(s); }), msg);
+};
 const flush = async p => { await p.evaluate(() => window.LK_ERR.flush()); await L.settle(p, 400); };
 const P = 'Zz<i id="pwn"></i><img src=x onerror="window.__pwn=1">" data-pwn="1 \'Zz';
 const rec = (day, fp, x) => Object.assign({ day, fp, kind: 'error', msg: 'TypeError: boom', src: 'js/prep.js:120:4', stack: 'at draw (js/prep.js:120:4)', page: '#/prep', ver: '2026-12-11 15:05', dev: 'iPhone Safari 18 app', role: 'staff', n: 1, last: L.NOW - 60000, done: false, by: 'sam' }, x);
