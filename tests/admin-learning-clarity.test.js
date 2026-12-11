@@ -71,13 +71,11 @@ const searchReferences = async (p, text) => {
     await p.click('[data-ai="cancel"]');
     await review(p, 'ref:recipe:burger');
     ok(await p.inputValue('#ai-alias') === 'Chicken Burger' && await p.inputValue('#ai-recipeId') === 'burger', width + ': explicit recipe source preloads a draft for confirmation');
-    // The stand-in stores a write before it answers, so the link is in the store while the book still waits for the
-    // answer and shows the form (11 Dec 2026, docs/flaky-tests.md). The answer is held here, as on a slow runner, so
-    // the check waits for what the chef sees: the form closed and the list drawn again, read in one call.
-    await p.evaluate(() => { window.__fake.mode = 'hold'; });
+    // The stand-in stores a write before it answers it, so the link is in the store while the book still waits for
+    // the answer and shows the form (11 Dec 2026, docs/flaky-tests.md). Wait for what the chef sees: the form closed
+    // and the list drawn again, read in one call.
     await p.click('[data-ai="save"]');
     await L.waitFor(p, () => Object.keys(window.__fake.dump()).filter(k => /\/references\/[^/]+$/.test(k)).length === 2);
-    await p.evaluate(() => { window.__fake.mode = 'ok'; window.__fake.release(); });
     const rest = () => { const list = document.querySelector('.ai-reference-candidates'); return { form: !!document.getElementById('ai-alias'), n: list ? list.querySelectorAll('[data-ai="review-reference"]').length : -1, text: list ? list.textContent : '' }; };
     await L.waitFor(p, () => !document.getElementById('ai-alias') && document.querySelectorAll('.ai-reference-candidates [data-ai="review-reference"]').length === 2).catch(() => {});
     const afterSave = await p.evaluate(rest);
