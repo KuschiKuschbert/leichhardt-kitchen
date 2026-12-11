@@ -51,6 +51,8 @@ Each rule here is a bug the book shipped and then fixed. Check your change again
 
 **A lock screen always leaves its person a way in (#1033, 5 Dec 2026).** The shared screen said a sous chef's work was kept and they type their PIN, but showed only another chef's name: every name refused while the work waited, and nowhere took the sous chef's PIN, so nobody could get in. A screen that holds work for a person, or tells someone what to do, shows the button or box that does it. Test it with that person missing from any list the screen draws from.
 
+**A lock screen never keeps everyone else out for someone who has gone (11 Dec 2026).** "Bal, enter your PIN": Bal's save was held on the shared screen after the lock, Not me only ever said Bal's PIN finishes it, and the night shift could not get in. Four fixes (#938, #964, #1033) had each closed one way work was held; a fifth way kept it. Now the second Not me tap lets any held work go, never as the next person (`dropHeld()`), and `tests/lock-held-escape.test.js` walks each kind of hold. A new kind of held work joins `holdCause()` and that test.
+
 **Prove the fix fails first.** A fix to a bug adds the check that fails on the old code, and the pull request says so ("4 failed of 67 on the old file, 0 of 67 with the fix"). A test written only after the fix proves nothing.
 
 **Say which way rules change.** A pull request that touches `firestore.rules` says in its first lines whether the rules get looser (publish before the client) or stricter (publish after), which role each check covers, and that the Lock probe passes after publishing. If the change needs an index or a migration script, the Publish rules workflow runs it before the client merges.

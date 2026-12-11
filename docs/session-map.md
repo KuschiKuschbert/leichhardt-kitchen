@@ -3,6 +3,12 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## A locked shared screen lets the next person in, 11 December 2026
+
+A shared screen held "Bal, enter your PIN" for a cook who had gone home: Not me said only Bal's PIN finishes the held save. The owner chose two taps for anyone. The second Not me tap, or a second tap on another name on the shift card, lets every kind of held work go (a save on its way, refused, waiting for a new PIN, a cooling stage, typed words), never as the next person. What held a screen is counted once a lock (`pf.hold`, slots 0 to 7 in `holdNote()`), summed each night with the other speed counts and shown in Insights as Locked screens held for someone; the last 20 with detail stay on the device (`lk.prep.holdlog`, `LK_PREP.holdLog()`). No new read, write path or rule.
+
+Files: `js/prep.js` (`heldHere()`, `heldMsg()`, `heldLine()`, `dropHeld()`, `lockHandOver()`, `shiftHandOver()`, `holdCause()`, `holdNote()`, `holdHTML()`, `changeArmed()`; `whoChange()` and `shiftTap()`; tickets keep their start time), `js/cooling.js` (`drop()`), `tests/fake/firebase-firestore.js` (`__fake.failHeld()`), `tests/lock-held-escape.test.js` (new), `tests/device-lock-handover.test.js`, `tests/prep-standards-lock.test.js`, `tests/wastage-review-recovery-lock.test.js`, `tests/usage.test.js`, `docs/device-sessions.md`, `docs/easy-to-break.md`, `docs/head-chef-decisions.md`, `CLAUDE.md`.
+
 ## The hotel's events in the kitchen book: council round 1, 10 December 2026
 
 The owner asked for the hotel's What's On events in the kitchen book before any front of house work, mainly for rostering. The What's On page and its event pages read cleanly; the Ticketed Events page shows no gigs to anyone (its search answers "not found"). Round 1: Build smaller, 5 of 5: What's On only for now, where the chefs plan (Today's team), kitchen meaning first, a Hide the nightly read never undoes, the record in `summary/events`. Nothing built; the owner answers two questions, then round 2.

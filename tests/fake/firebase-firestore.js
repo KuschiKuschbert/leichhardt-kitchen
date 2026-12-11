@@ -88,6 +88,9 @@ const seen = new Set();
 const cacheKey = (k, appName) => !appName || appName === '[DEFAULT]' ? k : appName + '|' + k;
 function remember(k, appName) { seen.add(cacheKey(k, appName)); }
 window.__fake.release = function () { const h = held.splice(0); pendingKeys.clear(); h.forEach(f => f()); notify(); };
+// the held writes' answers come back as a failure instead (11 Dec 2026): 'unavailable' for one the server could not take,
+// 'permission-denied' for a refusal. The writes stay in the store (they were applied when made): read only the answer
+window.__fake.failHeld = function (code) { const h = held.splice(0); pendingKeys.clear(); h.forEach(f => f.rej({ code })); notify(); };
 // the server's confirm reaching the listeners first (28 Oct 2026): the snapshots lose hasPendingWrites while the writes'
 // promises still wait (release() ends them), so a page's own .then() after a write does not draw
 window.__fake.ack = function () { pendingKeys.clear(); notify(); };
@@ -502,7 +505,7 @@ function finishOps(ops) {
   const stamp = requestNow(), run = () => { ops.forEach(o => applyOp(o, stamp)); save(); notify(); };
   if (window.__fake.mode === 'hold') {
     ops.forEach(o => pendingKeys.add(key(o.ref.path))); run();
-    return new Promise(res => held.push(res));
+    return new Promise((res, rej) => { res.rej = rej; held.push(res); });
   }
   // __fake.lose: the write lands on the server but its answer is lost (a dropped connection after the send)
   if (window.__fake.lose && ops.some(o => window.__fake.lose.test(key(o.ref.path)))) { run(); return delay(undefined).then(() => Promise.reject({ code: 'unavailable' })); }

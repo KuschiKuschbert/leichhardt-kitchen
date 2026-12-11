@@ -343,11 +343,13 @@
       return work ? { uid: work.session.uid, by: work.session.by, person: work.session.by, pin: work.session.pin,
         id: work.id, writing: work.writing, accepted: work.acked, created: work.submitted } : null;
     }
+    // the next person on a locked shared screen let this work go (js/prep.js dropHeld()): it is never sent again
+    function drop() { pending = null; confirming = null; actionError = null; confirmError = null; paint(); }
     function dispose() { if (disposed) return; suspend(); disposed = true; ui.dispose(); }
     paint();
     return { sync: sync, tick: tick, open: open, chipHTML: function () { return ui.chipHTML(); },
       paintChip: function () { if (ui.paintChip) ui.paintChip(); }, start: start, acknowledge: acknowledge, confirm: confirm, refreshSeen: refreshSeen,
-      retryRead: retryRead, isBusy: function () { return !!(pending || confirming); }, pendingWork: pendingWork, stop: suspend, dispose: dispose,
+      retryRead: retryRead, isBusy: function () { return !!(pending || confirming); }, pendingWork: pendingWork, drop: drop, stop: suspend, dispose: dispose,
       snapshot: function () { return model(); } };
   }
   var api = { create: create };

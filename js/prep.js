@@ -1212,7 +1212,7 @@
        could not hand the screen over (1 Dec 2026). Refuse it now; the form keeps its words as a draft. The next part of
        a long list, released while still locked (releaseSaved()), is kept as unsent work as before. */
     if (S.privacyLocked && !S.unlocking && !lockFollow) return Promise.reject({ code: 'cancelled', locked: true });
-    var ticket = { uid: context.uid, person: context.person, pin: context.pin, exp: context.exp || 0, issued: millis(context.issuedAt), admin: !!context.admin, platform: context.platform || '', canonicalSerial: context.canonicalSerial || 0, attempted: false, phase: 'waiting', run: run }, resolve, reject;
+    var ticket = { uid: context.uid, person: context.person, pin: context.pin, exp: context.exp || 0, issued: millis(context.issuedAt), admin: !!context.admin, platform: context.platform || '', canonicalSerial: context.canonicalSerial || 0, attempted: false, phase: 'waiting', run: run, at: now() }, resolve, reject;
     var promise = new Promise(function (ok, no) { resolve = ok; reject = no; }); ticket.resolve = resolve; ticket.reject = reject; writeTickets.push(ticket);
     function release() {
       if (ticket.retired || settleRevokedTicket(ticket)) return;
@@ -1228,6 +1228,9 @@
       ticket.phase = 'inflight'; ticket.exp = S.sessExp || ticket.exp; ticket.issued = millis(S.sessIssuedAt);
       Promise.resolve().then(function () { if (ticket.retired) return; ticket.attempted = true; ticket.atomicRefusal = false; ticket.error = null; return run(); }).then(function () { ticket.phase = 'acked'; release(); }, function (error) {
         ticket.error = error; ticket.atomicRefusal = !!(error && error.code === 'permission-denied');
+        // let go by the next person (dropHeld()): its answer, a refusal too, is no longer this screen's business. A late
+        // refusal locked the next person's new session (11 Dec 2026)
+        if (ticket.retired) return;
         if (settleRevokedTicket(ticket)) return;
         // A permission refusal is an atomic rejection. An uncertain or lost acknowledgement is never replayed.
         if (error && error.code === 'permission-denied' && ticket.person && (ticket.exp <= now() || S.privacyLocked)) {
@@ -1592,14 +1595,24 @@
     if (!entry || S.shiftBusy) return;
     var next = { id: id, entry: entry, pin: shiftChef(id) || !entry.p };
     if (prev && prev !== id) {
-      if (sendFirst()) { if (savedOnly()) { releaseSaved(function () { if (!sendFirst()) shiftTap(id); else { toast(sendFirstMsg()); draw(); } }); return; } toast(sendFirstMsg()); return; }
+      if (sendFirst()) {
+        if (savedOnly()) { releaseSaved(function () { shiftTap(id); }); return; }
+        // someone else's work waits: the second tap on this name lets it go (dropHeld(), 11 Dec 2026)
+        holdNote();
+        if (!arm('shift-name:' + id)) { toast(heldMsg('Tap your name again')); return; }
+        dropHeld(function () { if (S.toast && !S.toastBad) toastAway('new'); shiftHandOver(prev, next); });
+        return;
+      }
       if (window.LK_PREP.unsaved() && !arm('shift-name:' + id)) return;
-      // the handover Not me makes on a lock screen (whoChange()): the last person's drafts, typed lines and open
-      // editors go, then this name goes on once the kitchen settings are read again (shiftGo(), from the config listener)
-      forgetMine(prev); S.picking = true; S.pending = null; leave(); S.signFrom = 'start'; S.shiftNext = next;
-      dropGoogle().then(accessChanged).catch(function () {}); draw(); return;
+      shiftHandOver(prev, next); return;
     }
     shiftGo(next);
+  }
+  // the handover Not me makes on a lock screen (whoChange()): the last person's drafts, typed lines and open
+  // editors go, then this name goes on once the kitchen settings are read again (shiftGo(), from the config listener)
+  function shiftHandOver(prev, next) {
+    forgetMine(prev); S.picking = true; S.pending = null; leave(); S.signFrom = 'start'; S.shiftNext = next;
+    dropGoogle().then(accessChanged).catch(function () {}); draw();
   }
   function shiftGo(next) {
     S.shiftNext = null; S.picking = false;
@@ -1656,7 +1669,7 @@
         return '<button type="button" class="p-shift-name' + armCls(k) + '" data-p="shift-name" data-id="' + esc(x.id) + '"' + (S.shiftBusy ? ' disabled' : '') + '>' +
           '<span class="p-shift-who">' + esc(personName(x.id)) + '</span>' + (armed(k) ? '<span class="p-shift-tag">' + notSaved() + '. Tap again</span>' : busy ? '<span class="p-shift-tag">' + inkLabel('Opening...', 'chef') + '</span>' : chef ? '<span class="p-shift-tag">Chef · PIN</span>' : '') + '</button>';
       }).join('') + '</div>' +
-      '<p class="nb-ql p-here">Someone else?</p><div class="btn-row"><button type="button" class="btn" data-p="who-change">Pick your name, then your PIN</button></div></section>';
+      '<p class="nb-ql p-here">Someone else?</p><div class="btn-row"><button type="button" class="btn' + changeCls() + '" data-p="who-change">' + (changeArmed() ? 'Discard work and change person' : 'Pick your name, then your PIN') + '</button></div></section>';
   }
   // once a day: a running session moves its end forward (one write, no read); the rules allow it only while it still
   // runs. The end kept in lk.prep.sess is what makes it once a day across reloads.
@@ -2568,14 +2581,80 @@
     if (sendFirst()) {
       if (e) e.preventDefault();
       if (savedOnly()) { releaseSaved(function () { if (!workLock()) return; if (S.toast && !S.toastBad) toastAway('new'); whoChange(null); }); return; }
+      // a lock screen: whoever taps Not me is not the person whose work waits (that person types their PIN). The second
+      // tap lets the work go (dropHeld())
+      if (heldHere()) {
+        holdNote();
+        if (!arm('who-change:held')) { toast(heldMsg('Tap again')); return; }
+        dropHeld(function () { if (S.toast && !S.toastBad) toastAway('new'); lockHandOver(); });
+        return;
+      }
       if (!armed('who-change:sent')) arm('who-change:sent'); toast(sendFirstMsg()); return;
     }
+    if (heldHere() && window.LK_PREP.unsaved()) holdNote();
     if ((S.authed || S.user || workLock()) && window.LK_PREP.unsaved() && !arm('who-change')) { if (e) e.preventDefault(); return; }
-    // the PIN screens' Not me: nobody is signed in yet (picking a name signs Google out first), so it goes in one tap.
-    // The head chef's Google account handing over (the lone Not you?, the admin card's Sign in) takes what it left on
-    // the device, like Sign out (29 Oct 2026: function, recipe and drawing drafts stayed for the next person)
-    if (!S.authed) { if (S.user || workLock()) forgetMine(S.lockRecorder || S.who); S.picking = true; S.pending = null; leave(); S.signFrom = 'start'; dropGoogle().then(accessChanged).catch(function () { toast('Sign-out could not finish. Close this tab before handing over the device.', { label: 'OK', fn: function () {} }, 0, 'bad'); }); return; }
+    if (!S.authed) { lockHandOver(); return; }
     signOutPerson(true, true);
+  }
+  // the PIN screens' Not me: nobody is signed in yet (picking a name signs Google out first), so it goes in one tap.
+  // The head chef's Google account handing over (the lone Not you?, the admin card's Sign in) takes what it left on
+  // the device, like Sign out (29 Oct 2026: function, recipe and drawing drafts stayed for the next person)
+  function lockHandOver() {
+    if (S.user || workLock()) forgetMine(S.lockRecorder || S.who); S.picking = true; S.pending = null; leave(); S.signFrom = 'start';
+    dropGoogle().then(accessChanged).catch(function () { toast('Sign-out could not finish. Close this tab before handing over the device.', { label: 'OK', fn: function () {} }, 0, 'bad'); });
+  }
+  /* Held work lets go (head chef, 11 Dec 2026). A locked shared screen kept a cook's unsent work for that cook's PIN
+     only, so once they had gone home nobody else could get in ("Bal, enter your PIN", 11 Dec 2026; the fourth time
+     after #938, #964 and #1033, each closing one way it was held). Whatever holds it now (a save on its way, one the
+     server refused, one waiting for a new PIN, a cooling stage, typed words), the second tap on Not me, or on another
+     name on the shift card, lets it go and the screen is handed over. Never as the next person: a save the server
+     already took answers as its own person; a save still on its way goes to the server in order, before the next
+     person's session, and lands as its own person or not at all; the rest is never sent. */
+  function heldHere() { return !!workLock() && !S.authed; }
+  // the lock screens' Not me shows its second tap for typed work (who-change) and for held work (who-change:held, its own
+  // key, so a tap armed for held work that has since been sent never discards a draft by itself)
+  function changeArmed() { return armed('who-change') || armed('who-change:held'); }
+  function changeCls() { return changeArmed() ? ' lk-del' : ''; }
+  function heldFirst() { var name = personName(blockedRecorder()); return name ? String(name).split(' ')[0] : ''; }
+  function heldMsg(again) {
+    var first = heldFirst();
+    return sendFirstMsg() + ' ' + (first ? 'Not ' + first + '? ' : '') + again + ' to let ' + (first ? first + '\'s' : 'that') + ' work go.';
+  }
+  function dropHeld(done) {
+    holdNote(6);
+    writeTickets.slice().forEach(function (t) {
+      if (t.retired) return; t.retired = true; writeTickets.splice(writeTickets.indexOf(t), 1);
+      if (t.phase === 'acked') t.resolve(); else t.reject({ code: 'cancelled', definite: true, terminalWork: true, dropped: true });
+    });
+    if (coolingController && coolingController.drop) coolingController.drop();
+    notifySent();
+    // the answers run while the screen is still locked, so a save that follows on from one is refused (recoverCommit())
+    setTimeout(done, 0);
+  }
+  /* What held a locked screen for its person, counted once a lock on this device (pf.hold in the daily counts, summed
+     each night into summary/usage, shown in Insights) and kept in more detail on the device (lk.prep.holdlog, the last
+     20, LK_PREP.holdLog()). No names leave the device. Slots: 0 a save the server refused, 1 a save waiting for a new
+     PIN, 2 a save on its way, 3 saves sent already, 4 a cooling stage, 5 typed and not saved, 6 let go by the next
+     person, 7 anything else waiting to send. */
+  function holdCause() {
+    var ph = writeTickets.map(function (t) { return t.phase; });
+    return ph.indexOf('failed') >= 0 ? 0 : ph.indexOf('blocked') >= 0 ? 1 : ph.some(function (x) { return x !== 'acked'; }) ? 2 : ph.length ? 3 :
+      coolingBusy() ? 4 : dirtyForUpdate() ? 5 : 7;
+  }
+  // counted once a lock, also across a reload of the locked tab (kept in this tab, lk.prep.holdseen)
+  function holdNote(slot) {
+    var key = S.lockIdentity + '|' + S.lockReason + '|' + (slot === 6 ? 'drop' : 'held'), seen = ssGet('lk.prep.holdseen');
+    if (seen.indexOf('[' + key + ']') >= 0) return;
+    ssSet('lk.prep.holdseen', (seen + '[' + key + ']').slice(-2000));
+    var cause = typeof slot === 'number' ? slot : holdCause();
+    try {
+      if (!practice()) { var d = dailyGet(), a = d.pf.hold = Array.isArray(d.pf.hold) && d.pf.hold.length === 8 ? d.pf.hold : [0, 0, 0, 0, 0, 0, 0, 0]; a[cause]++; dailySave(); }
+      var log = JSON.parse(lsGet('lk.prep.holdlog') || '[]'); if (!Array.isArray(log)) log = [];
+      log.push({ at: now(), cause: cause, reason: S.lockReason || '', who: blockedRecorder() || S.lockRecorder || '', tickets: writeTickets.map(function (t) {
+        return { phase: t.phase, code: t.error && t.error.code || '', age: Math.round((now() - (t.at || now())) / 1000), same: t.uid === S.uid && t.pin === S.pin };
+      }), cooling: coolingBusy(), typed: dirtyForUpdate(), sending: pending });
+      lsSet('lk.prep.holdlog', JSON.stringify(log.slice(-20)));
+    } catch (e) {}
   }
   /* Manage Recipes & Drawings (#/manage): head chef and sous chef PIN sessions, or a verified admin on this device.
      This gate decides what the page shows. The rules also check writes (bookBy() in firestore.rules). */
@@ -6736,6 +6815,16 @@
       lsSet('lk.use', JSON.stringify({ day: dayNow(), data: S.use })); draw();
     }, function (e) { if (e && e.code === 'cancelled') return; S.useBusy = false; S.useErr = true; retrySoon('use', loadUsage, e); draw(); });   // nothing kept, see COUNTS_FAIL
   }
+  // locked shared screens held for someone (holdNote()): how often, what held them, and how often the next person let it go
+  var HOLD_NAMES = ['a save the server refused', 'a save waiting for a new PIN', 'a save on its way', 'saves already sent', 'a cooling stage', 'typed and not saved', '', 'something else waiting to send'];
+  function holdHTML(u, days) {
+    var h = [0, 0, 0, 0, 0, 0, 0, 0];
+    days.forEach(function (d) { var a = ((u.days[d] || {}).pf || {}).hold; if (Array.isArray(a)) a.forEach(function (v, i) { if (i < 8) h[i] += +v || 0; }); });
+    var held = h.reduce(function (t, v, i) { return i === 6 ? t : t + v; }, 0);
+    if (!held && !h[6]) return '';
+    var why = HOLD_NAMES.map(function (n, i) { return n && h[i] ? h[i] + ' ' + n : ''; }).filter(Boolean).join(', ');
+    return '<h3 class="a-ch-h">Locked screens held for someone</h3><p>' + held + ' time' + (held === 1 ? '' : 's') + (why ? ': ' + esc(why) : '') + '. Let go by the next person: ' + h[6] + '.</p>';
+  }
   function usageHTML() {
     loadUsage();
     var u = S.use, days = u && u.days ? Object.keys(u.days) : [];
@@ -6753,7 +6842,7 @@
     return '<h3 class="a-ch-h">Smart features</h3><span class="hint">Phone-days it had something to show, times it was taken, times it was put away.</span>' +
       (rows ? '<div class="a-tablewrap" tabindex="0" role="region" aria-label="Table, scrolls sideways"><table class="a-table a-plain"><thead><tr><th scope="col">Feature</th><th scope="col">Shown on</th><th scope="col">Taken</th><th scope="col">Put away</th>' + (edited ? '<th scope="col">Edited</th>' : '') + '</tr></thead><tbody>' + rows + '</tbody></table></div>' : '<p class="hint">No smart feature had anything to show yet.</p>') +
       '<h3 class="a-ch-h">Speed on the phones</h3><span class="hint">Field numbers: the first page on screen within 2.5 s, and the slowest tap of a visit within 200 ms (Google\'s targets).</span>' +
-      '<p>' + (share(lcp, 3) ? 'First page within 2.5 s: <strong>' + esc(share(lcp, 3)) + '</strong> opens.' : 'No page speeds yet.') + ' ' + (share(tap, 3) ? 'Slowest tap within 200 ms: <strong>' + esc(share(tap, 3)) + '</strong> visits.' : '') + '</p>';
+      '<p>' + (share(lcp, 3) ? 'First page within 2.5 s: <strong>' + esc(share(lcp, 3)) + '</strong> opens.' : 'No page speeds yet.') + ' ' + (share(tap, 3) ? 'Slowest tap within 200 ms: <strong>' + esc(share(tap, 3)) + '</strong> visits.' : '') + '</p>' + holdHTML(u, days);
   }
 
 
@@ -6776,6 +6865,12 @@
   // The personal PIN button names where the tap goes (docs/action-feedback.md): kept work, Home on the first sign-in of
   // the day (homeNext), the person's own page from earlier today (lastNext), or this page
   function pinGoLabel() { var back = !blockedRecorder() && !homeNext(S.who) && lastNext(S.who); return blockedRecorder() ? 'Resume your work' : homeNext(S.who) ? 'Open Home' : back ? lastLabel(back) : openLabel(); }
+  // whose work the lock screen keeps, and the way in for everyone else (dropHeld(), 11 Dec 2026)
+  function heldLine() {
+    var first = heldFirst();
+    return first ? esc(first) + '\'s work is kept in this tab. ' + esc(first) + '\'s PIN finishes it. Not ' + esc(first) + '? Tap Not me twice to let it go.' :
+      'Your work is kept in this tab. Enter the same person\'s PIN to finish. Keep the book open.';
+  }
   function gateHTML() {
     return '<section class="p-card"><h2 class="p-h" id="rtitle" tabindex="-1">Kitchen PIN</h2><p class="hint">' + (S.name === 'admin' ? 'The admin panel needs the kitchen PIN on this device once, then the head chef\'s Google sign-in.' : 'Enter the kitchen PIN to open the prep list, orders, wastage, transfers, minutes and guides. This device remembers it.') + '</p>' +
       '<div class="field"><label class="label" for="p-pin">PIN</label>' + pinField('p-pin', 'p-pin', S.pinInput, true) + '</div>' +
@@ -6784,7 +6879,7 @@
   }
   function workNoticeHTML(change) {
     if (!workLock() || !S.workNotice) return '';
-    return '<p class="p-err" role="alert">' + esc(S.workNotice) + '</p>' + (change ? '<button type="button" class="btn' + armCls('who-change') + '" data-p="who-change">' + (armed('who-change') ? 'Discard work and change person' : 'Change person') + '</button>' : '');
+    return '<p class="p-err" role="alert">' + esc(S.workNotice) + '</p>' + (change ? '<button type="button" class="btn' + changeCls() + '" data-p="who-change">' + (changeArmed() ? 'Discard work and change person' : 'Change person') + '</button>' : '');
   }
   function whoHTML() {
     var list = people(), here = hereGet(), first = [], rest = [];
@@ -6802,18 +6897,18 @@
     var p = who(), step = S.pinStep;
     if (shiftCardOn()) return shiftCardHTML();
     if (!p) return whoHTML();
-    if (step === 'error') return '<section class="p-card"><h2 class="p-h" id="rtitle" tabindex="-1">' + esc(p.name) + '</h2>' + (S.pinOff ? '<p class="p-err" role="status">No signal. You can sign in once the phone is back online.</p>' : '<p class="p-err" role="status">Could not check your PIN.</p>') + '<div class="btn-row"><button type="button" class="btn dark" data-p="who" data-id="' + esc(p.id) + '">Try again</button><button type="button" class="btn' + armCls('who-change') + '" data-p="who-change">' + (armed('who-change') ? 'Discard work and change person' : 'Not me') + '</button></div></section>';
+    if (step === 'error') return '<section class="p-card"><h2 class="p-h" id="rtitle" tabindex="-1">' + esc(p.name) + '</h2>' + (S.pinOff ? '<p class="p-err" role="status">No signal. You can sign in once the phone is back online.</p>' : '<p class="p-err" role="status">Could not check your PIN.</p>') + '<div class="btn-row"><button type="button" class="btn dark" data-p="who" data-id="' + esc(p.id) + '">Try again</button><button type="button" class="btn' + changeCls() + '" data-p="who-change">' + (changeArmed() ? 'Discard work and change person' : 'Not me') + '</button></div></section>';
     var setting = step === 'set', checking = step !== 'set' && step !== 'enter';
     // while the book checks whether this person has a PIN yet, the box is already there: it takes the keyboard inside
     // the tap on the name (an iPhone opens the keyboard only inside a tap), and a PIN typed early is sent once it knows
     return '<form class="p-card" data-p-form="pin"><h2 class="p-h" id="rtitle" tabindex="-1">' + (setting ? 'Hi ' + esc(p.name) + ', choose your PIN' : esc(p.name) + ', enter your PIN') + '</h2>' + workNoticeHTML(false) +
       '<p class="hint"' + (checking ? ' role="status"' : '') + '>' + (setting ? 'Pick 4 digits you will remember. ' + (shared() ? 'This device locks after 10 minutes away and at 04:00.' : 'Enter it again after 04:00 each day.') : checking ? inkLabel('One moment...', 'chef') : shiftNewWords() || (shared() && shiftChef(p.id) && S.privacyLocked ? 'Chefs type their PIN every time.' : 'Your own 4-digit PIN. It unlocks this device until 04:00.')) + '</p>' +
-      (S.privacyLocked && blockedRecorder() ? '<p class="p-err" role="status">Your work is kept in this tab. Enter the same person\'s PIN to finish. Keep the book open.</p>' : '') +
+      (S.privacyLocked && blockedRecorder() ? '<p class="p-err" role="status">' + heldLine() + '</p>' : '') +
       '<div class="field"><label class="label" for="pf1">' + (setting ? 'New PIN' : 'PIN') + '</label>' + pinField('pf1', 'pf1', S.pf1, true) + '</div>' +
       (setting ? '<div class="field"><label class="label" for="pf2">Type it again</label>' + pinField('pf2', 'pf2', S.pf2, true) + '</div>' : '') +
       // a wait or a PIN just saved is a status, not an error (LF-06)
       (S.pinMsg ? S.pinMsg === 'Checking your PIN...' ? inkWait(S.pinMsg, 'chef') : S.pinMsg === PIN_AGAIN ? msgHTML(S.pinMsg) : '<p class="p-err" role="alert">' + esc(S.pinMsg) + '</p>' : '') +
-      '<div class="btn-row"><button type="submit" class="btn dark">' + (setting ? 'Save my PIN' : pinGoLabel()) + '</button><button type="button" class="btn' + armCls('who-change') + '" data-p="who-change">' + (armed('who-change') ? 'Discard work and change person' : 'Not me') + '</button></div></form>';
+      '<div class="btn-row"><button type="submit" class="btn dark">' + (setting ? 'Save my PIN' : pinGoLabel()) + '</button><button type="button" class="btn' + changeCls() + '" data-p="who-change">' + (changeArmed() ? 'Discard work and change person' : 'Not me') + '</button></div></form>';
   }
 
   var BOX = '<svg viewBox="0 0 26 26" width="26" height="26" aria-hidden="true"><rect x="2.5" y="2.5" width="21" height="21" rx="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
@@ -21888,6 +21983,8 @@ if (list.length) sg('oreg', 's');
     identity: stableIdentity,
     dirtyForUpdate: dirtyForUpdate,
     blockedRecorder: blockedRecorder,
+    // what held a locked screen, the last 20 times on this device (holdNote()): for a session looking into a lock
+    holdLog: function () { try { return JSON.parse(lsGet('lk.prep.holdlog') || '[]'); } catch (e) { return []; } },
     nightContext: nightContext, nightCloseOff: nightCloseOff, nightHold: nightHold, nightAsking: function () { return !!ksPop; }, nightLock: function () { if (shared() && canW()) privacyLock('idle'); }, nightBusy: function () { return unsavedHere() || sendingNow() || sheetOpen() || S.pLog || S.oLog; },
     canChangeDevice: canChangeDevice, setScreenSection: setScreenSection, screenSectionId: screenSecId, kitSections: secList,
     changeDevice: changeDevice,

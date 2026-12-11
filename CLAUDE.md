@@ -168,7 +168,7 @@ Each rule is a bug the book shipped and then fixed. The story and the pull reque
 - **A merge keeps what is stored.** Test a second writer after the first. `W()` always sends `by`.
 - **An answer from the cache is not "nothing there".** Never read an offline or pending answer as an empty list, never save it, never write from it. Every reload path goes through `lkServerUp()`.
 - **Never guess, never save nothing.** No match, or more than one: show a card that says so. A Save with nothing to save is off, and `save()` refuses it too.
-- **A lock screen always leaves its person a way in.** Work kept for someone, or words telling them what to do, come with the button or PIN box that does it, even when their name is missing from the list.
+- **A lock screen always leaves its person a way in, and everyone else too.** Work kept for someone, or words telling them what to do, come with the button or PIN box that does it, even when their name is missing from the list. The second Not me tap lets held work go (`dropHeld()`): a new kind of held work joins `tests/lock-held-escape.test.js`.
 - **Prove the fix fails first.** A fix adds the check that fails on the old code, and the pull request says so.
 - **Test a gesture where the hand goes.** A swipe test starts where a thumb lands (a phone sheet's top edge and grip), not the middle of the title, and checks speed off the test clock. A handle under 44 px is not a handle.
 - **Say which way rules change.** Looser (publish before the client) or stricter (publish after), which role each check covers, and that the Lock probe passes after publishing.
