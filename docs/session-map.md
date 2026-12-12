@@ -9,6 +9,12 @@ A shared screen held "Bal, enter your PIN" for a cook who had gone home: Not me 
 
 Files: `js/prep.js` (`heldHere()`, `heldMsg()`, `heldLine()`, `dropHeld()`, `lockHandOver()`, `shiftHandOver()`, `holdCause()`, `holdNote()`, `holdHTML()`, `changeArmed()`; `whoChange()` and `shiftTap()`; tickets keep their start time), `js/cooling.js` (`drop()`), `tests/fake/firebase-firestore.js` (`__fake.failHeld()`), `tests/lock-held-escape.test.js` (new), `tests/device-lock-handover.test.js`, `tests/prep-standards-lock.test.js`, `tests/wastage-review-recovery-lock.test.js`, `tests/usage.test.js`, `docs/device-sessions.md`, `docs/easy-to-break.md`, `docs/head-chef-decisions.md`, `CLAUDE.md`.
 
+## The hotel's events in the kitchen book: council round 1, 10 December 2026
+
+The owner asked for the hotel's What's On events in the kitchen book before any front of house work, mainly for rostering. The What's On page and its event pages read cleanly; the Ticketed Events page shows no gigs to anyone (its search answers "not found"). Round 1: Build smaller, 5 of 5: What's On only for now, where the chefs plan (Today's team), kitchen meaning first, a Hide the nightly read never undoes, the record in `summary/events`. Nothing built; the owner answers two questions, then round 2.
+
+Files: `docs/events-options/brief.md`, `proposal.md`, `packet.md`, `today/` and `today.cjs` (new), `CLAUDE.md` (reading map). No app, test, rules or data change.
+
 ## Front of house side: council round 1, 10 December 2026
 
 The owner asked whether front of house could get the kitchen's everyday tools in its own Firebase project, in one app: sections set by the venue manager, open and close lists, a manager to-do shared with the assistant managers, roster names, a privacy note, later requests, wastage and events. Round 1: Build smaller, 4 of 5 (the skeptic: not before the venue manager is asked). Four of five would pilot it at its own address from the venue copy, not one app. Nothing built; the owner talks to the venue manager and chooses.
