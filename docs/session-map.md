@@ -278,6 +278,12 @@ A recipe folded into `js/data.js` was still marked Book file changed on the reci
 
 Files: `js/overlay.js`, `js/manage.js`, `docs/prep-book.md`, `docs/recipe-fold.md`, `scripts/recipe-fold-pr.sh` (the fold's pull request text), `docs/session-map.md`. Tests: `tests/fold-flag.test.js` (new, 12 checks, a real fold included), `tests/manage.test.js` (Needs a look counts only the recipe that differs).
 
+## Fold keeps the file's allergen marks, 12 December 2026
+
+The fold in draft #1074 wrote the head chef's copies into `js/data.js` as they stood, and copies made before 19 Nov had dropped allergen marks the file had (milk on mash, gluten on fettuccine and spaghetti, egg on aioli). The head chef chose to keep the marks. Now a line in the copy with no allergens and no No allergens takes the marks of the line with the same name (a Pass label: the same label) in the same recipe in the file; a line the copy marked itself, a line the file has not marked and a new line are left alone. A copy that differs from the file only by those marks is not folded. The report lists the recipes. `docs/recipe-fold.md`.
+
+Files: `scripts/fold-recipes.mjs`, `docs/recipe-fold.md`, `docs/session-map.md`, `docs/head-chef-decisions.md`. Tests: `tests/fold-recipes.test.js` (9 new checks; the old code fails 5 of them).
+
 ## Fold finds recipes written in quoted style, 12 December 2026
 
 The first fold after the backup came back (12 Dec) stopped with "Could not find the block for house-bbq-sauce": four smoker batches in `js/data.js` are written in quoted style (`"id": "..."`), and the fold only looked for `id: '...'`. It now finds both.

@@ -107,6 +107,39 @@ const rec = (id, r, x) => Object.assign({ id, r, v: 1, upd: 1, by: '', src: 'boo
     ok(other.filter(id => id !== qd.id && text.indexOf("      id: '" + id + "',") >= 0).every(id => blockOf(res.text, id) === blockOf(text, id)), 'and every other recipe is byte for byte what it was');
   }
 
+  // allergen marks the file has and the book copy has not are kept (head chef, 12 Dec 2026): the book copies made
+  // before 19 Nov dropped marks like milk on mash, and the fold wrote them out of js/data.js
+  const mk = D.recipes.filter(r => !/"id"/.test(blockOf(text, r.id)) && r.ingredients.filter(i => i.tags && i.tags.length && !i.link).length >= 2 &&
+    r.ingredients.some(i => i.none === true && !i.link) && r.pins && r.pins.some(p => p.tags && p.tags.length))[0];
+  ok(!!mk, 'js/data.js has a recipe with allergen marks to test with');
+  if (mk) {
+    const m = by(mk.id), tagged = m.ingredients.filter(i => i.tags && i.tags.length && !i.link), plain = m.ingredients.filter(i => i.none === true && !i.link)[0];
+    const pin = m.pins.filter(p => p.tags && p.tags.length)[0], own = tagged[1];
+    // only the marks dropped: nothing to fold
+    const bare = clone(m); bare.ingredients.forEach(i => { if (i.tags && i.tags.length) delete i.tags; if (i.none === true) i.none = false; }); bare.pins.forEach(p => { if (p.tags && p.tags.length) delete p.tags; });
+    res = fold(repo, { recipes: [rec(m.id, bare)], book: [{ id: 'index', r: { [m.id]: 1 } }] });
+    ok(!res.changedAny && res.text === text && res.report.same >= 1, 'a book copy that only lacks the file\'s allergen marks changes nothing (' + m.id + ')');
+    // marks dropped, one line marked its own way in the book, a new line with no marks and a changed yield
+    const b = clone(m);
+    b.yield = 'Changed in the book, marks dropped.';
+    b.ingredients[m.ingredients.indexOf(tagged[0])].tags = [];
+    b.ingredients[m.ingredients.indexOf(own)].tags = ['Sesame'];
+    delete b.ingredients[m.ingredients.indexOf(plain)].tags; b.ingredients[m.ingredients.indexOf(plain)].none = false;
+    delete b.pins[m.pins.indexOf(pin)].tags;
+    b.ingredients.push({ q: '5 g', name: 'Added in the book, not checked', none: false });
+    res = fold(repo, { recipes: [rec(m.id, b)], book: [{ id: 'index', r: { [m.id]: 1 } }] });
+    fs.writeFileSync(path.join(repo, 'out.js'), res.text); got = loadData(path.join(repo, 'out.js'));
+    const gm = got.recipes.filter(r => r.id === m.id)[0], line = n => gm.ingredients.filter(i => i.name === n)[0];
+    ok(gm.yield === b.yield && JSON.stringify(line(tagged[0].name).tags) === JSON.stringify(tagged[0].tags), 'a line the book left unmarked keeps its allergens from js/data.js (' + tagged[0].name + ')');
+    ok(line(plain.name).none === true, 'a plain line keeps No allergens from js/data.js (' + plain.name + ')');
+    ok(JSON.stringify(gm.pins.filter(p => p.label === pin.label)[0].tags) === JSON.stringify(pin.tags), 'a Pass label keeps its allergens (' + pin.label + ')');
+    ok(JSON.stringify(line(own.name).tags) === '["Sesame"]', 'a line the book marked itself keeps the book\'s marks');
+    const nb = line('Added in the book, not checked');
+    ok(nb && !(nb.tags && nb.tags.length) && nb.none !== true, 'a new book line is not marked for it');
+    ok((res.report.marksKept || []).join() === m.id && /Allergen marks kept/.test(summary(res.report)), 'the report lists the recipe');
+    ok(other.filter(id => id !== m.id && text.indexOf("      id: '" + id + "',") >= 0).every(id => blockOf(res.text, id) === blockOf(text, id)), 'and every other recipe is byte for byte what it was');
+  }
+
   // the command line: report only by default, --write changes js/data.js
   const backup = path.join(repo, 'backup.json');
   fs.writeFileSync(backup, JSON.stringify({ recipes: [rec(a.id, a)], book: [{ id: 'index', r: { [a.id]: 1 } }], config: { people: [{ name: 'Secret Name' }] } }));
