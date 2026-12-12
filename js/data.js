@@ -59,11 +59,11 @@
   under "Made here, on Prep". Every other platter item is to order. Add or take out a name to change it.
 */
 window.LK_DATA = {
-  updated: '23 November 2026',
+  updated: '12 December 2026',
   allergens: ['Gluten', 'Milk', 'Egg', 'Soy', 'Peanut', 'Tree nut', 'Fish', 'Crustacean', 'Mollusc', 'Sesame'],
   fnStock: ['BBQ sauce', 'Sweet chilli sauce', 'Sweet soy sauce', 'Caramelised onions', 'Basil pesto'],
   menuOrder: [
-    { title: 'Specials', ids: ['chicken-adobo', 'lamb-nachos', 'buffalo-corn-cob-with-cashew-crumb', 'philly-potato', 'loaded-fries'] },
+    { title: 'Specials', ids: ['chicken-adobo', 'lamb-nachos', 'buffalo-corn-cob-with-cashew-crumb', 'feast-of-the-feather', 'philly-potato', 'loaded-fries', 'beast-burger'] },
     { title: "Snackin' Plates", ids: ['poutine', 'beetroot-bites', 'brisket-cob', 'wings', 'haloumi-tacos', 'pork-belly-bites', 'calamari', 'riblets', 'garlic-bread', 'bacon-cheese-bread', 'chips-snack'] },
     { title: 'Salads', ids: ['caesar', 'green-bowl', 'pumpkin-salad'] },
     { title: 'Big Country Feeds', ids: ['beef-cheek', 'ribs', 'barra', 'carbonara', 'fish-chips', 'lamb-rissoles', 'vegan-rissoles', 'pork-belly', 'pie'] },
@@ -105,7 +105,7 @@ window.LK_DATA = {
       id: 'pie', no: '03', kind: 'main', forLine: 'Plate', name: 'Guinness Beef Pie', art: 'pie',
       yield: 'Per plate. 250 g fill, loose lid.',
       ingredients: [
-        { q: '250 g', name: 'Guinness beef pie mix', note: 'from the bag', tags: ['Gluten'] },
+        { q: '200 g', name: 'Guinness beef pie mix', note: 'from the bag', tags: ['Gluten'] },
         { q: '1', name: 'Pie shell and lid', tags: ['Gluten', 'Milk?'] },
         { q: '200 g', name: 'Mash', link: 'mash', tags: ['Milk'] },
         { q: '80 g', name: 'Green peas' },
@@ -115,28 +115,29 @@ window.LK_DATA = {
       pins: [
         { label: 'Gravy', x: 59.4, y: 43.4, tags: ['Gluten?'], note: '80 ml, over the top.' },
         { label: 'Pie', x: 69.8, y: 59.4, tags: ['Gluten', 'Milk?'], note: '250 g beef pie mix, lid on loose. Probe the centre: 75 °C.' },
-        { label: 'Peas', x: 83.0, y: 69.8, tags: [], note: '80 g, on top and to the side.' },
+        { label: 'Peas', x: 83, y: 69.8, tags: [], note: '80 g, on top and to the side.' },
         { label: 'Mash', x: 22.6, y: 58.5, tags: ['Milk'], note: '200 g. The pie sits half on it.' }
       ],
       sections: [
-        { title: 'Cooking', steps: ['Fill the pie shell with 250 g beef pie mix. Lid on, loose.', 'Bake.', 'Probe the centre before service: 75 °C.'] },
-        { title: 'Plating', steps: ['200 g mash on the plate.', 'Pie sits half on the mash, lid loose on top.', '80 g peas on top and to the side.', '80 ml gravy over the top.', 'Garnish.'] }
+        { title: 'Preparation', steps: ['Cook the pie shells at 180°C for 12 minutes on bake, leave them in the metal case', 'Fill the pie shell with 200 g beef pie mix.', 'Put the lid on and close it.brush the lids with egg wash.', 'Bake another 8 minutes at 180°C'] },
+        { title: 'Plating', steps: ['Heat the pie up in the microwave for 3 minutes.', 'Finish in the oven at core temperature of 75°C', '200 g mash on the plate.', 'Pie sits half on the mash, lid loose on top.', '80 g peas on top and to the side.', '80 ml gravy over the top.', 'Garnish.'] }
       ],
       contains: [{ allergen: 'Gluten', from: 'pastry, Guinness (barley), possibly the gravy' }, { allergen: 'Milk', from: 'mash, likely the pastry' }],
-      check: []
+      check: [],
+      done: true
     },
     {
       id: 'barra', no: '04', kind: 'main', forLine: 'Plate', name: 'Barramundi', art: 'barra',
       yield: 'Per plate. 180 g rice, 160 ml laksa, charred Asian greens (2 pieces each of pak choy, gai lan, choy sum and broccolini), barra on top.',
       ingredients: [
-        { q: '[Portion]', name: 'Barramundi', note: 'as current', tags: ['Fish'] },
-        { q: '180 g', name: 'Steamed rice', note: 'portioned in a small round container', link: 'rice' },
+        { q: '1 pc', name: 'Barramundi', note: 'as current', tags: ['Fish'] },
+        { q: '180 g', name: 'Steamed rice', link: 'rice', note: 'portioned in a small round container' },
         { q: '160 ml', name: 'Coconut laksa', link: 'laksa' },
-        { q: '2 pieces', name: 'Pak choy', note: 'steamed and shocked', link: 'asian-greens' },
-        { q: '2 pieces', name: 'Gai lan', note: 'steamed and shocked', link: 'asian-greens' },
-        { q: '2 pieces', name: 'Choy sum', note: 'steamed and shocked', link: 'asian-greens' },
-        { q: '2 pieces', name: 'Broccolini', note: 'steamed and shocked', link: 'asian-greens' },
-        { q: '[Qty]', name: 'Sesame oil', tags: ['Sesame'] }
+        { q: '2 pieces', name: 'Pak choy', link: 'asian-greens', note: 'steamed and shocked' },
+        { q: '2 pieces', name: 'Gai lan', link: 'asian-greens', note: 'steamed and shocked' },
+        { q: '2 pieces', name: 'Choy sum', link: 'asian-greens', note: 'steamed and shocked' },
+        { q: '2 pieces', name: 'Broccolini', link: 'asian-greens', note: 'steamed and shocked' },
+        { q: '40 ml', name: 'Sesame oil', tags: ['Sesame'] }
       ],
       pins: [
         { label: 'Barramundi', x: 46.2, y: 46.2, tags: ['Fish'], note: 'Cook as current. Probe: core 63 °C. On top of the greens.' },
@@ -151,16 +152,17 @@ window.LK_DATA = {
       ],
       contains: [{ allergen: 'Fish', from: 'barra' }, { allergen: 'Sesame', from: 'sesame oil' }],
       check: [],
-      labelNote: 'Check the laksa paste and stock labels.'
+      labelNote: 'Check the laksa paste and stock labels.',
+      done: true
     },
     {
       id: 'rice', done: true, no: '05', kind: 'batch', forLine: 'For the barramundi', name: 'Steamed Rice', short: 'Rice', art: 'rice',
       yield: 'Batch: 5 kg raw rice. 180 g per plate.',
       ingredients: [
-        { q: '5 kg', name: 'Rice' },
-        { q: '9.5 L', name: 'Water' },
+        { q: '2.5 kg', name: 'Rice' },
+        { q: '4.5 L', name: 'Water' },
         { q: '2.5 tbsp', name: 'Chicken stock', tags: ['Gluten?', 'Soy?'] },
-        { q: '13', name: 'Bay leaves' }
+        { q: '6', name: 'Bay leaves' }
       ],
       sections: [
         { title: 'Method', steps: ['Wash the rice 3 times until the water runs clear.', 'Spread the rice in 1/1 GN pans, 60 mm deep, divided evenly. Add the water, chicken stock and bay leaves, divided evenly across the pans.', 'Steam 25 min.', 'Check the rice. It must not be too soft. If it needs more, steam on in 2 min steps, checking each time.'] },
@@ -175,11 +177,11 @@ window.LK_DATA = {
       id: 'laksa', done: true, no: '06', kind: 'batch', forLine: 'For the barramundi', name: 'Coconut Laksa', short: 'Laksa', art: 'laksa',
       yield: 'Batch: about 5 L, roughly 31 serves at 160 ml.',
       ingredients: [
-        { q: '520 g', name: 'Laksa paste', tags: ['Crustacean?', 'Peanut?', 'Soy?'] },
-        { q: '4200 ml', name: 'Coconut cream' },
-        { q: '42 g', name: 'Palm sugar' },
-        { q: '105 ml', name: 'Lime juice' },
-        { q: '210 ml', name: 'Fish sauce', tags: ['Fish'] }
+        { q: '1000 g', name: 'Laksa paste', tags: ['Crustacean?', 'Peanut?', 'Soy?'] },
+        { q: '8000 ml', name: 'Coconut cream', none: false },
+        { q: '80 g', name: 'Palm sugar', none: false },
+        { q: '200 ml', name: 'Lime juice', none: false },
+        { q: '400 ml', name: 'Fish sauce', tags: ['Fish'] }
       ],
       sections: [
         { title: 'Method', steps: ['Fry the laksa paste in a heavy pot over medium heat, 2 to 3 min, until fragrant.', 'Whisk in the coconut cream gradually. Bring to a gentle simmer; a hard boil can split it.', 'Add the palm sugar and simmer 5 min until dissolved.', 'Off the heat, add the fish sauce and lime juice. Taste and adjust.'] }
@@ -193,13 +195,13 @@ window.LK_DATA = {
       yield: 'Full serve 600 g ribs, half 300 g. Both get 150 g new slaw. Half serve gets 4 corn ribs, full serve 6.',
       ingredients: [
         { q: '600 g or 300 g', name: 'Pork ribs', note: 'full or half serve, Barkers Creek, bought in' },
-        { q: '[Qty]', name: 'Bourbon BBQ sauce', note: 'drizzled on top of the ribs', link: 'bourbon-bbq-sauce' },
+        { q: '[Qty]', name: 'Bourbon BBQ sauce', link: 'bourbon-bbq-sauce', note: 'drizzled on top of the ribs' },
         { q: '150 g', name: 'New slaw', link: 'slaw' },
-        { q: '6 or 4', name: 'Corn ribs', note: 'full serve 6, half serve 4', link: 'corn' }
+        { q: '6 or 4', name: 'Corn ribs', link: 'corn', note: 'full serve 6, half serve 4' }
       ],
       pins: [
         { label: 'Pork ribs', x: 46.2, y: 35.8, tags: [], note: 'Full serve 600 g, half 300 g, cooked as current. Check the glaze and seasoning labels.' },
-        { label: 'Bourbon BBQ sauce', x: 55.0, y: 41.0, side: 'right', link: 'bourbon-bbq-sauce', note: 'Drizzled on top of the ribs.' },
+        { label: 'Bourbon BBQ sauce', x: 55, y: 41, side: 'right', link: 'bourbon-bbq-sauce', note: 'Drizzled on top of the ribs.' },
         { label: 'Corn ribs', x: 75.5, y: 62.3, link: 'corn' },
         { label: 'New slaw', x: 34.9, y: 73.6, link: 'slaw' }
       ],
@@ -207,8 +209,10 @@ window.LK_DATA = {
         { title: 'Cooking', steps: ['Cook the pork ribs as current.', 'Corn ribs: steam, char and cut.', 'Slaw: dressed base from the prep fridge.'] },
         { title: 'Plating', steps: ['Pork ribs: 600 g full serve or 300 g half serve.', 'Drizzle bourbon BBQ sauce on top of the ribs.', '150 g new slaw, same for both serves.', 'Corn ribs, criss-cross stacked: 6 on a full serve, 4 on a half serve.'] }
       ],
-      contains: [], check: [],
-      labelNote: 'Check the rib glaze and seasoning labels as current.'
+      contains: [],
+      check: [],
+      labelNote: 'Check the rib glaze and seasoning labels as current.',
+      done: true
     },
     {
       id: 'corn', done: true, no: '08', kind: 'component', forLine: 'For the new pork ribs', name: 'Corn Ribs', short: 'Corn ribs', art: 'corn',
@@ -252,7 +256,7 @@ window.LK_DATA = {
       ingredients: [
         { q: '3', name: 'Small Snickers bars', tags: ['Peanut', 'Milk', 'Soy', 'Egg'] },
         { q: '3', name: 'Spring roll wrappers', tags: ['Gluten'] },
-        { q: '[Qty]', name: 'Butterscotch sauce', note: 'drizzled on top of the rolls', link: 'butterscotch' },
+        { q: '[Qty]', name: 'Butterscotch sauce', link: 'butterscotch', note: 'drizzled on top of the rolls' },
         { q: '15 g', name: 'Roasted peanuts', note: 'sprinkled over the rolls', tags: ['Peanut'] },
         { q: '1 scoop', name: 'Ice cream', tags: ['Milk'] }
       ],
@@ -263,11 +267,11 @@ window.LK_DATA = {
       sections: [
         { title: 'Prep', steps: ['Wrap each Snickers, ends tucked in. Seal the top edge with a little water.'] },
         { title: 'Cooking', steps: ['Deep-fry in the low temp fryer until golden.'] },
-        { title: 'Plating', steps: ['Criss-cross stack the 3 rolls.', 'Drizzle butterscotch sauce on top of the rolls.',
-        'Sprinkle roasted peanuts over the rolls.', 'Add 1 scoop of ice cream.'] }
+        { title: 'Plating', steps: ['Criss-cross stack the 3 rolls.', 'Drizzle butterscotch sauce on top of the rolls.', 'Sprinkle roasted peanuts over the rolls.', 'Add 1 scoop of ice cream.'] }
       ],
       contains: [{ allergen: 'Peanut', from: 'Snickers' }, { allergen: 'Milk', from: 'Snickers, ice cream' }, { allergen: 'Soy', from: 'Snickers' }, { allergen: 'Egg', from: 'Snickers' }, { allergen: 'Gluten', from: 'spring roll wrappers' }],
-      check: []
+      check: [],
+      done: true
     },
     {
       id: 'butterscotch', done: true, no: '11', kind: 'batch', forLine: 'For the skillet cookie and the Snickers spring rolls', name: 'Butterscotch Sauce', short: 'Butterscotch', art: 'butterscotch',
@@ -288,12 +292,12 @@ window.LK_DATA = {
       id: 'skillet', no: '12', kind: 'dessert', forLine: 'Plate', name: 'Skillet Cookie', art: 'skillet', avc: 'Skillet Cookie Portion S26',
       yield: 'Per plate. 140 g cookie, ice cream, butterscotch sauce.',
       ingredients: [
-        { q: '140 g', name: 'Skillet cookie dough', note: 'one ball', link: 'cookie-dough' },
+        { q: '140 g', name: 'Skillet cookie dough', link: 'cookie-dough', note: 'one ball' },
         { q: '80 g', name: 'Vanilla ice cream', tags: ['Milk'] },
         { q: 'About 75 ml', name: 'Butterscotch sauce', link: 'butterscotch' }
       ],
       pins: [
-        { label: 'Cookie', x: 34.0, y: 58.5, side: 'left', link: 'cookie-dough', note: '140 g dough, baked in the skillet.' },
+        { label: 'Cookie', x: 34, y: 58.5, side: 'left', link: 'cookie-dough', note: '140 g dough, baked in the skillet.' },
         { label: 'Butterscotch sauce', x: 44.3, y: 41.5, side: 'right', link: 'butterscotch' },
         { label: 'Vanilla ice cream', x: 50.9, y: 51.9, side: 'right', tags: ['Milk'], note: '80 g.' }
       ],
@@ -301,8 +305,10 @@ window.LK_DATA = {
         { title: 'Cooking', steps: ['Spray the cast iron pan with canola spray and press the cookie into the pan slightly so it spreads evenly while baking.', 'Bake at 190 °C for 9 to 10 minutes.'] },
         { title: 'Plating', steps: ['Set the cast iron pan on a wooden serving board.', 'Quenelle the ice cream on top and drizzle lightly with butterscotch sauce.', 'Dust with icing sugar and serve.'] }
       ],
-      contains: [{ allergen: 'Milk', from: 'ice cream' }], check: [],
-      labelNote: 'Check the ice cream label.'
+      contains: [{ allergen: 'Milk', from: 'ice cream' }],
+      check: [],
+      labelNote: 'Check the ice cream label.',
+      done: true
     },
     /* ---------- From the AVC Live costings, Spring 26 ---------- */
 
@@ -590,42 +596,41 @@ window.LK_DATA = {
 
     /* Other mains */
     {
-      id: 'lamb-rissoles', art: 'lamb-rissoles', no: '27', kind: 'main', forLine: 'Plate', name: 'Lamb Rissoles', avc: 'Lamb Rissoles FULL S26',
-      menu: 'Lamb Rissoles: butter mash, seasonal vegetables, onion rings, gravy.',
+      id: 'lamb-rissoles', art: 'lamb-rissoles', no: '27', kind: 'main', forLine: 'Plate', name: 'Lamb Rissoles', avc: 'Lamb Rissoles FULL S26', menu: 'Lamb Rissoles: butter mash, seasonal vegetables, onion rings, gravy.',
       yield: 'Per bowl. 3 rissoles, mash, seasonal vegetables, gravy, 4 onion rings.',
       ingredients: [
-        { q: '3', name: 'Lamb rissoles', note: '90 g balls before cooking', link: 'rissole-mix' },
-        { q: '150 g', name: 'Potato mash', note: 'Farm Frites, bought in', link: 'mash', tags: ['Milk?'] },
-        { q: '1 portion', name: 'Seasonal vegetables', note: 'about 120 g', link: 'side-veg' },
+        { q: '3', name: 'Lamb rissoles', link: 'rissole-mix', note: '90 g balls before cooking' },
+        { q: '150 g', name: 'Potato mash', link: 'mash', note: 'Farm Frites, bought in', tags: ['Milk?'] },
+        { q: '1 portion', name: 'Seasonal vegetables', link: 'side-veg', note: 'about 120 g' },
         { q: '4', name: 'Tempura onion rings', note: 'bought in', tags: ['Gluten', 'Egg?', 'Soy?'] },
         { q: '50 ml', name: 'Gravy', link: 'gravy' }
       ],
       sections: [
-        { title: 'Cooking', steps: ['Cook the rissoles on steam bake, 50% steam, 140 °C, until the core reaches 75 °C. Use the core temperature setting in the oven (see the Lamb Rissole Mix card).', 'Heat the mash as on the Potato Mash card: flat 1/1 gastro bain, steam bake, 160 °C, 70% steam, 6 min.', 'Heat the seasonal vegetables in the poaching pot, then finish them in a pan with a bit of oil, salt and pepper.'] },
+        { title: 'Cooking', steps: ['Cook the rissoles on steam bake, 50% steam, 140 °C, until the core reaches 75 °C. Use the core temperature setting in the oven (see the Lamb Rissole Mix card).', 'Steam off the mash in a flat tray for 20 min.', 'Heat the seasonal vegetables in the poaching pot, then finish them in a pan with a bit of oil, salt and pepper.'] },
         { title: 'Plating, in a bowl', steps: ['Mash on one half of the bowl.', 'Seasonal vegetables on the other half.', '3 lamb rissoles on the mash.', 'Gravy over the rissoles.', '4 onion rings on top.'] }
       ],
       pins: [
         { label: 'Lamb rissoles', x: 36.8, y: 46.7, side: 'right', link: 'rissole-mix' },
-        { label: 'Mash', x: 22.6, y: 63.2, side: 'left', link: 'mash', tags: ['Milk?'], note: 'On one half of the bowl.' },
+        { label: 'Mash', x: 22.6, y: 63.2, side: 'left', link: 'mash', note: 'On one half of the bowl.', tags: ['Milk?'] },
         { label: 'Gravy', x: 44.3, y: 55.7, side: 'right', link: 'gravy', note: 'Over the rissoles.' },
         { label: 'Seasonal vegetables', x: 69.8, y: 51.4, side: 'right', link: 'side-veg', note: 'About 120 g: 3 pieces each of carrot, cauliflower and broccoli, on the other half of the bowl.' },
         { label: 'Onion rings', x: 30.2, y: 40.6, side: 'left', tags: ['Gluten', 'Egg?', 'Soy?'], note: '4, tempura, on top.' }
       ],
-      labelNote: 'Check the mash and onion ring labels.'
+      labelNote: 'Check the mash and onion ring labels.',
+      done: true
     },
     {
-      id: 'vegan-rissoles', art: 'vegan-rissoles', no: '28', kind: 'main', forLine: 'Plate', name: 'Vegan Rissoles', avc: 'Vegan Rissoles Full S26',
-      menu: 'Vegan Rissoles: mash, seasonal vegetables.',
+      id: 'vegan-rissoles', art: 'vegan-rissoles', no: '28', kind: 'main', forLine: 'Plate', name: 'Vegan Rissoles', avc: 'Vegan Rissoles Full S26', menu: 'Vegan Rissoles: mash, seasonal vegetables.',
       yield: 'Per bowl. 3 beetroot bites, mash, seasonal vegetables, gravy.',
       ingredients: [
         { q: '3', name: 'Beetroot bites', note: '40 g each, plant based, bought in', tags: ['Sesame?', 'Soy?'] },
         { q: '150 g', name: 'Dairy free mash', note: 'same amount as the lamb rissoles', none: true },
-        { q: '1 portion', name: 'Seasonal vegetables', note: 'about 120 g', link: 'side-veg' },
-        { q: '50 ml', name: 'Gravy', note: 'gluten free, dairy free and vegan', link: 'gravy' },
+        { q: '1 portion', name: 'Seasonal vegetables', link: 'side-veg', note: 'about 120 g' },
+        { q: '50 ml', name: 'Gravy', link: 'gravy', note: 'gluten free, dairy free and vegan' },
         { q: '1 g', name: 'Table salt', none: true }
       ],
       sections: [
-        { title: 'Cooking', steps: ['Deep fry the beetroot bites in the fryer at 175 °C until golden.', 'Heat the dairy free mash the same way as the Potato Mash card: flat 1/1 gastro bain, steam bake, 160 °C, 70% steam, 6 min.', 'Heat the seasonal vegetables in the poaching pot, then finish them in a pan with a bit of oil, salt and pepper.'] },
+        { title: 'Cooking', steps: ['Deep fry the beetroot bites in the fryer at 175 °C until golden.', 'Steam off the dairy free mash in a flat tray for 20 min.', 'Heat the seasonal vegetables in the poaching pot, then finish them in a pan with a bit of oil, salt and pepper.'] },
         { title: 'Plating, in a bowl', steps: ['Mash on one half of the bowl.', 'Seasonal vegetables on the other half.', '3 beetroot bites on the mash.', 'Gravy over the bites. No onion rings.'] }
       ],
       pins: [
@@ -634,59 +639,46 @@ window.LK_DATA = {
         { label: 'Gravy', x: 44.3, y: 55.7, side: 'right', link: 'gravy', note: '50 ml, over the bites.' },
         { label: 'Seasonal vegetables', x: 69.8, y: 51.4, side: 'right', link: 'side-veg', note: 'About 120 g, on the other half of the bowl.' }
       ],
-      labelNote: 'Check the beetroot bite and dairy free mash labels.'
+      labelNote: 'Check the beetroot bite and dairy free mash labels.',
+      done: true
     },
     {
-      id: 'pork-belly', art: 'pork-belly', no: '29', kind: 'main', forLine: 'Plate', name: 'Pork Belly', avc: 'Pork Belly Main S26',
-      menu: 'Pork Belly: mashed potato, spinach purée, red wine jus, peas, bacon, shallot.',
+      id: 'pork-belly', art: 'pork-belly', no: '29', kind: 'main', forLine: 'Plate', name: 'Pork Belly', avc: 'Pork Belly Main S26', menu: 'Pork Belly: mashed potato, spinach purée, red wine jus, peas, bacon, shallot.',
       yield: 'Per plate. 240 g belly, mash, spinach purée, peas, bacon, red wine jus.',
       ingredients: [
-        { q: '240 g', name: 'Roasted pork belly', note: 'portioned to 240 g', link: 'pork-belly-batch' },
+        { q: '240 g', name: 'Roasted pork belly', link: 'pork-belly-batch', note: 'portioned to 240 g' },
         { q: '25 ml', name: 'Oil', note: 'for frying the belly', none: true },
         { q: '5 g', name: 'Table salt', note: 'on the crackling', none: true },
         { q: '150 g', name: 'Mash', link: 'mash' },
-        { q: '50 ml', name: 'Spinach purée', note: 'a wavy squiggle across the whole plate', link: 'spinach-puree' },
+        { q: '50 ml', name: 'Spinach purée', link: 'spinach-puree', note: 'a wavy squiggle across the whole plate' },
         { q: '80 g', name: 'Peas', none: true },
         { q: '80 g', name: 'Diced bacon', note: 'bacon rasher, diced' },
         { q: '50 ml', name: 'Red wine jus', link: 'red-wine-jus' },
-        { q: '40 g', name: 'Fried shallots', note: 'fried onions, made in house', link: 'fried-onions' },
+        { q: '40 g', name: 'Fried shallots', link: 'fried-onions', note: 'fried onions, made in house' },
         { q: '50 g', name: 'Green garnish', note: 'snow pea tendrils, sliced spring onion, parsley or finely sliced chives', none: true }
       ],
       pins: [
-        { label: 'Pork belly', x: 36.8, y: 39.6, side: 'left', tags: [], note: '240 g, roasted. Jus on top.', link: 'pork-belly-batch' },
-        { label: 'Mash', x: 44.3, y: 54.0, side: 'left', link: 'mash', note: '150 g, slightly off centre, on top of the spinach squiggle.' },
-        { label: 'Spinach purée', x: 13.2, y: 50.0, side: 'left', link: 'spinach-puree', note: '50 ml, a wavy squiggle across the whole plate.' },
+        { label: 'Pork belly', x: 36.8, y: 39.6, side: 'left', link: 'pork-belly-batch', note: '240 g, roasted. Jus on top.' },
+        { label: 'Mash', x: 44.3, y: 54, side: 'left', link: 'mash', note: '150 g, slightly off centre, on top of the spinach squiggle.' },
+        { label: 'Spinach purée', x: 13.2, y: 50, side: 'left', link: 'spinach-puree', note: '50 ml, a wavy squiggle across the whole plate.' },
         { label: 'Peas', x: 63.2, y: 61.3, side: 'right', tags: [], note: 'About 80 g, with jus. Beside the mash and on top of the belly.' },
-        { label: 'Bacon', x: 63.2, y: 45.3, side: 'right', tags: [], note: 'About 80 g, with jus. Beside the mash and on top of the belly.', ing: 'Diced bacon' },
+        { label: 'Bacon', x: 63.2, y: 45.3, side: 'right', tags: [], note: 'About 80 g, with jus. Beside the mash and on top of the belly.' },
         { label: 'Red wine jus', x: 58.5, y: 52.8, side: 'right', link: 'red-wine-jus', note: 'On the peas and bacon, and on top of the belly.' },
-        { label: 'Fried shallots', x: 49.0, y: 43.4, side: 'right', link: 'fried-onions', note: '40 g, fried onions on top.' },
+        { label: 'Fried shallots', x: 49, y: 43.4, side: 'right', link: 'fried-onions', note: '40 g, fried onions on top.' },
         { label: 'Green garnish', x: 51.9, y: 46.2, side: 'left', tags: [], note: 'Snow pea tendrils, sliced spring onion, parsley or finely sliced chives.' }
       ],
       sections: [
-        { title: 'Cooking', steps: [
-          'Portion the roasted pork belly to 240 g.',
-          'Season the crackling with the 5 g table salt.',
-          'Quickly fry the belly in a pan with the oil, on all sides.',
-          'Finish it in the kick oven at 250 °C for about 10 min.',
-          'Heat the green peas and the diced bacon (about 80 g each) in a pan with a splash of water. Add the red wine jus once hot.'
-        ] },
-        { title: 'Plating', steps: [
-          'Wavy squiggle of spinach purée across the whole plate.',
-          'Mash on top of it, slightly off centre.',
-          'Bacon and peas with jus next to the mash.',
-          'Pork belly on top, with jus over it.',
-          'Peas and bacon on top of the belly as well.',
-          'Finish with 40 g fried shallots and 50 g green garnish.'
-        ] }
-      ]
+        { title: 'Cooking', steps: ['Portion the roasted pork belly to 240 g.', 'Season the crackling with the 5 g table salt.', 'Quickly fry the belly in a pan with the oil, on all sides.', 'Finish it in the kick oven at 250 °C for about 10 min.', 'Heat the green peas and the diced bacon (about 80 g each) in a pan with a splash of water. Add the red wine jus once hot.'] },
+        { title: 'Plating', steps: ['Wavy squiggle of spinach purée across the whole plate.', 'Mash on top of it, slightly off centre.', 'Bacon and peas with jus next to the mash.', 'Pork belly on top, with jus over it.', 'Peas and bacon on top of the belly as well.', 'Finish with 40 g fried shallots and 50 g green garnish.'] }
+      ],
+      done: true
     },
     {
-      id: 'carbonara', art: 'carbonara', no: '30', kind: 'main', forLine: 'Plate', name: 'Carbonara', avc: 'Carbonara S26',
-      menu: 'Classic Pub Carbonara: fettuccine, bacon, cream, parmesan, half a garlic bread.',
+      id: 'carbonara', art: 'carbonara', no: '30', kind: 'main', forLine: 'Plate', name: 'Carbonara', avc: 'Carbonara S26', menu: 'Classic Pub Carbonara: fettuccine, bacon, cream, parmesan, half a garlic bread.',
       yield: 'Per plate. 250 g fettuccine, 400 ml creamy garlic sauce, 120 g bacon, half a garlic bread.',
       ingredients: [
-        { q: '250 g', name: 'Fettuccine', note: 'cooked, one wrapped portion', link: 'fettuccine', tags: ['Gluten'] },
-        { q: '400 ml', name: 'Creamy garlic sauce', note: 'the carbonara sauce', link: 'carbonara-sauce' },
+        { q: '250 g', name: 'Fettuccine', link: 'fettuccine', note: 'cooked, one wrapped portion', tags: ['Gluten'] },
+        { q: '400 ml', name: 'Creamy garlic sauce', link: 'carbonara-sauce', note: 'the carbonara sauce' },
         { q: '120 g', name: 'Bacon' },
         { q: '10 ml', name: 'White cooking wine', note: 'AVC costing [where it goes to confirm]', none: true },
         { q: '[Qty]', name: 'Parmesan', note: 'a little in the pan with the sauce', tags: ['Milk'] },
@@ -695,44 +687,35 @@ window.LK_DATA = {
         { q: '1/2', name: 'Garlic bread', note: '7 inch, bought in, cut in half', tags: ['Gluten', 'Milk', 'Soy?'] }
       ],
       pins: [
-        { label: 'Fettuccine', x: 42.5, y: 52.8, side: 'right', link: 'fettuccine', tags: ['Gluten'], note: '250 g, wet and hot, tossed through 400 ml creamy garlic sauce.' },
+        { label: 'Fettuccine', x: 42.5, y: 52.8, side: 'right', link: 'fettuccine', note: '250 g, wet and hot, tossed through 400 ml creamy garlic sauce.', tags: ['Gluten'] },
         { label: 'Bacon', x: 48.3, y: 57.5, side: 'left', tags: [], note: '120 g, cooked in the pan first.' },
         { label: 'Parmesan', x: 55.9, y: 37.5, side: 'right', tags: ['Milk'], note: '20 g shaved, to garnish.' },
         { label: 'Chives', x: 44.3, y: 41.5, side: 'left', tags: [], note: 'The greens, to garnish.' },
         { label: 'Garlic bread', x: 79.2, y: 71.7, side: 'left', tags: ['Gluten', 'Milk', 'Soy?'], note: 'Half a garlic bread on the side.' }
       ],
       sections: [
-        { title: 'Cooking', steps: [
-          'Cook the bacon (120 g) in a pan.',
-          'Deglaze the pan with the creamy garlic sauce (400 ml).',
-          'Add a little parmesan to the pan with the sauce.',
-          'Add the wet, hot fettuccine (one 250 g portion) and toss it through the sauce.'
-        ] },
-        { title: 'Plating', steps: [
-          'Fettuccine and sauce in the centre of the plate.',
-          'Garnish with shaved parmesan and the greens.',
-          'Half a garlic bread on the side.'
-        ] }
+        { title: 'Cooking', steps: ['Cook the bacon (120 g) in a pan.', 'Deglaze the pan with the creamy garlic sauce (400 ml).', 'Add a little parmesan to the pan with the sauce.', 'Add the wet, hot fettuccine (one 250 g portion) and toss it through the sauce.'] },
+        { title: 'Plating', steps: ['Fettuccine and sauce in the centre of the plate.', 'Garnish with shaved parmesan and the greens.', 'Half a garlic bread on the side.'] }
       ],
-      labelNote: 'Check the garlic bread label.'
+      labelNote: 'Check the garlic bread label.',
+      done: true
     },
 
     /* Share boards */
     {
-      id: 'grill-board', art: 'grill-board', no: '31', kind: 'main', forLine: 'Share board', name: "Grill Maiden's Board", avc: "Grill Maiden's Board S26",
-      menu: 'Grill Maiden\'s Shareboard: 300 g slow-roast brisket, 250 g rump, Cumberland pork sausage, chicken wings, chips and salad, choice of two sauces.',
+      id: 'grill-board', art: 'grill-board', no: '31', kind: 'main', forLine: 'Share board', name: "Grill Maiden's Board", avc: "Grill Maiden's Board S26", menu: "Grill Maiden's Shareboard: 300 g slow-roast brisket, 250 g rump, Cumberland pork sausage, chicken wings, chips and salad, choice of two sauces.",
       yield: 'Per board. 250 g rump, 500 g smoked brisket or oven brisket, 380 to 420 g szechuan wings, Cumberland sausage, chips, salad, two sauces of choice.',
       ingredients: [
         { q: '250 g', name: 'Rump steak', note: 'grain fed MB1', none: true },
-        { q: '500 g', name: 'Smoked brisket', note: 'or oven brisket, 500 g of either. Smoked brisket is finished in the kick oven', link: 'brisket' },
-        { q: '500 g', name: 'Oven brisket', note: 'or smoked brisket, 500 g of either', link: 'oven-brisket' },
+        { q: '500 g', name: 'Smoked brisket', link: 'brisket', note: 'or oven brisket, 500 g of either. Smoked brisket is finished in the kick oven' },
+        { q: '500 g', name: 'Oven brisket', link: 'oven-brisket', note: 'or smoked brisket, 500 g of either' },
         { q: '380 to 420 g', name: 'Chicken middle wings', note: 'presteamed, floured, portioned in a sandwich bag', none: true },
-        { q: '50 g', name: 'Wing flour', note: 'cornflour and szechuan spice seasoning', link: 'wing-flour' },
+        { q: '50 g', name: 'Wing flour', link: 'wing-flour', note: 'cornflour and szechuan spice seasoning' },
         { q: '90 g', name: 'Pork Cumberland sausage', note: 'thick, bought in', tags: ['Gluten?', 'Soy?'] },
-        { q: '1 portion', name: 'Diane sauce', note: '50 ml, first sauce of choice', link: 'diane-sauce' },
-        { q: '1.5 portions', name: 'Mushroom sauce', note: '75 ml, second sauce of choice, as costed', link: 'mushroom-sauce' },
+        { q: '1 portion', name: 'Diane sauce', link: 'diane-sauce', note: '50 ml, first sauce of choice' },
+        { q: '1.5 portions', name: 'Mushroom sauce', link: 'mushroom-sauce', note: '75 ml, second sauce of choice, as costed' },
         { q: '1.1 portions', name: 'Chips', note: '200 g raw portion' },
-        { q: '1', name: 'Side salad', note: 'standard size', link: 'side-salad' }
+        { q: '1', name: 'Side salad', link: 'side-salad', note: 'standard size' }
       ],
       pins: [
         { label: 'Rump', x: 23.5, y: 28.3, side: 'left', tags: [], note: '250 g rump steak.' },
@@ -742,49 +725,37 @@ window.LK_DATA = {
         { label: 'Chips', x: 50.7, y: 75.7, side: 'left', tags: [], note: '1.1 portions, standard.' },
         { label: 'Side salad', x: 17.9, y: 48.1, side: 'right', link: 'side-salad', note: 'Standard size.' },
         { label: 'Sauce of choice', x: 82.1, y: 31.4, side: 'left', link: 'diane-sauce', note: 'Diane sauce, 1 portion of 50 ml.' },
-        { label: 'Second sauce', x: 87.0, y: 69.8, side: 'left', link: 'mushroom-sauce', note: 'Mushroom sauce, 1.5 portions of 50 ml (75 ml), as costed.' }
+        { label: 'Second sauce', x: 87, y: 69.8, side: 'left', link: 'mushroom-sauce', note: 'Mushroom sauce, 1.5 portions of 50 ml (75 ml), as costed.' }
       ],
       sections: [
-        { title: 'Prep ahead: wings', steps: [
-          'Presteam the wings in the oven to a core of 75 °C.',
-          'Cool them.',
-          'Mix them with the wing flour.',
-          'Portion 380 to 420 g into sandwich bags.'
-        ] },
-        { title: 'Cooking', steps: [
-          'Put the Cumberland sausage on the grill first.',
-          'Smoked brisket (500 g): finish it in the kick oven. [Oven setting to confirm]',
-          'Oven brisket (500 g): [heating and finishing to confirm]',
-          'Cook the rump steak (250 g). [Method and doneness to confirm]',
-          'Cook the wings (380 to 420 g). [Fryer setting to confirm]',
-          'Cook the chips and plate the standard side salad.'
-        ] },
+        { title: 'Prep ahead: wings', steps: ['Presteam the wings in the oven to a core of 75 °C.', 'Cool them.', 'Mix them with the wing flour.', 'Portion 380 to 420 g into sandwich bags.'] },
+        { title: 'Cooking', steps: ['Put the Cumberland sausage on the grill first.', 'Smoked brisket (500 g): finish it in the kick oven. [Oven setting to confirm]', 'Oven brisket (500 g): [heating and finishing to confirm]', 'Cook the rump steak (250 g). [Method and doneness to confirm]', 'Cook the wings (380 to 420 g). [Fryer setting to confirm]', 'Cook the chips and plate the standard side salad.'] },
         { title: 'Plating', steps: ['Serve on a rounded rectangular wooden board.'] }
       ],
-      labelNote: 'Check the sausage label.'
+      labelNote: 'Check the sausage label.',
+      done: true
     },
     {
-      id: 'taco-board', art: 'taco-board', no: '32', kind: 'main', forLine: 'Share board', name: 'Guacho Taco Share Board', avc: 'Guacho Taco Share Board S26',
-      menu: 'Guacho Taco Shareboard: pulled pork, beef brisket, southern-style chicken tenders, pico de gallo, sour cream, avocado, six tortillas, slaw, corn tostadas.',
+      id: 'taco-board', art: 'taco-board', no: '32', kind: 'main', forLine: 'Share board', name: 'Guacho Taco Share Board', avc: 'Guacho Taco Share Board S26', menu: 'Guacho Taco Shareboard: pulled pork, beef brisket, southern-style chicken tenders, pico de gallo, sour cream, avocado, six tortillas, slaw, corn tostadas.',
       yield: 'Per board. Six tortillas, tenders, smoked brisket or oven brisket, pulled pork, slaw, pico.',
       ingredients: [
         { q: '6', name: 'Flour tortillas', note: '5 inch', tags: ['Gluten', 'Soy?'] },
         { q: '240 g', name: 'Southern-style chicken tenders', note: '60 to 80 g each, bought in', tags: ['Gluten', 'Egg?', 'Milk?', 'Soy?'] },
-        { q: '200 g', name: 'Smoked brisket', note: 'grain fed MB2, or oven brisket, 200 g of either', link: 'brisket' },
-        { q: '200 g', name: 'Oven brisket', note: 'or smoked brisket, 200 g of either', link: 'oven-brisket' },
+        { q: '200 g', name: 'Smoked brisket', link: 'brisket', note: 'grain fed MB2, or oven brisket, 200 g of either' },
+        { q: '200 g', name: 'Oven brisket', link: 'oven-brisket', note: 'or smoked brisket, 200 g of either' },
         { q: '200 g', name: 'Pulled pork', link: 'pulled-pork' },
         { q: '200 g', name: 'Slaw', link: 'slaw' },
-        { q: '100 g', name: 'Pico de gallo', link: 'pico' },
+        { q: '100 g', name: 'Pico de gallo', link: 'pico-de-gallo' },
         { q: '[Qty]', name: 'Charred corn kernels', link: 'charred-corn' },
         { q: '60 g', name: 'Chunky avocado', none: true },
         { q: '60 ml', name: 'Light sour cream', tags: ['Milk'] }
       ],
       pins: [
-        { label: 'Flour tortillas', x: 13.0, y: 22.4, side: 'right', tags: ['Gluten', 'Soy?'], note: '6, 5 inch.' },
-        { label: 'Chicken tenders', x: 54.0, y: 30.4, side: 'left', tags: ['Gluten', 'Egg?', 'Milk?', 'Soy?'], note: '240 g, southern style.' },
+        { label: 'Flour tortillas', x: 13, y: 22.4, side: 'right', tags: ['Gluten', 'Soy?'], note: '6, 5 inch.' },
+        { label: 'Chicken tenders', x: 54, y: 30.4, side: 'left', tags: ['Gluten', 'Egg?', 'Milk?', 'Soy?'], note: '240 g, southern style.' },
         { label: 'Smoked or oven brisket', x: 77.4, y: 28.3, side: 'right', link: 'brisket', note: '200 g of smoked brisket (card 79) or oven brisket (card 121).' },
         { label: 'Pulled pork', x: 24.8, y: 65.1, side: 'left', tags: [], note: '200 g. Card to come.' },
-        { label: 'Slaw', x: 49.1, y: 66.0, side: 'left', link: 'slaw' },
+        { label: 'Slaw', x: 49.1, y: 66, side: 'left', link: 'slaw' },
         { label: 'Pico de gallo', x: 74.5, y: 57.5, side: 'left', tags: [], note: '100 g. Card to come.' },
         { label: 'Avocado', x: 86.8, y: 67.7, side: 'left', tags: [], note: '60 g chunky.' },
         { label: 'Sour cream', x: 70.8, y: 76.4, side: 'left', tags: ['Milk'], note: '60 ml.' }
@@ -835,28 +806,27 @@ window.LK_DATA = {
       labelNote: 'Check the schnitzel and ham labels.'
     },
     {
-      id: 'senior-rissoles', art: 'senior-rissoles', no: '35', kind: 'main', forLine: 'Senior', name: 'Senior Lamb Rissoles', avc: 'Lamb Rissoles Senior S26',
-      menu: 'Seniors Lamb Rissoles: mash, vegetables, gravy.',
+      id: 'senior-rissoles', art: 'senior-rissoles', no: '35', kind: 'main', forLine: 'Senior', name: 'Senior Lamb Rissoles', avc: 'Lamb Rissoles Senior S26', menu: 'Seniors Lamb Rissoles: mash, vegetables, gravy.',
       yield: 'Senior plate. 2 rissoles, mash, veg, gravy.',
       ingredients: [
-        { q: '2', name: 'Lamb rissoles', note: '0.66 of the 240 g, 3-rissole serve', link: 'rissole-mix' },
+        { q: '2', name: 'Lamb rissoles', link: 'rissole-mix', note: '0.66 of the 240 g, 3-rissole serve' },
         { q: '150 g', name: 'Mash', link: 'mash', tags: ['Milk?'] },
-        { q: '1 portion', name: 'Seasonal vegetables', note: 'about 120 g', link: 'side-veg' },
+        { q: '1 portion', name: 'Seasonal vegetables', link: 'side-veg', note: 'about 120 g' },
         { q: '60 ml', name: 'Gravy', link: 'gravy' }
       ],
       pins: [
         { label: 'Lamb rissoles', x: 38.7, y: 39.6, side: 'left', link: 'rissole-mix' },
         { label: 'Mash', x: 41.3, y: 56.6, side: 'left', link: 'mash', note: '150 g mash.' },
         { label: 'Gravy', x: 51.9, y: 47.2, side: 'right', link: 'gravy', note: '60 ml.' },
-        { label: 'Seasonal vegetables', x: 69.8, y: 66.0, side: 'left', link: 'side-veg', note: 'About 120 g: 3 pieces each of carrot, cauliflower and broccoli.' }
-      ]
+        { label: 'Seasonal vegetables', x: 69.8, y: 66, side: 'left', link: 'side-veg', note: 'About 120 g: 3 pieces each of carrot, cauliflower and broccoli.' }
+      ],
+      done: true
     },
     {
-      id: 'senior-bolognese', art: 'senior-bolognese', no: '36', kind: 'main', forLine: 'Senior', name: 'Senior Spaghetti Bolognese', avc: 'Senior Spaghetti Bolognaise S26',
-      menu: 'Seniors Spaghetti Bolognaise: parmesan, garlic bread.',
+      id: 'senior-bolognese', art: 'senior-bolognese', no: '36', kind: 'main', forLine: 'Senior', name: 'Senior Spaghetti Bolognese', avc: 'Senior Spaghetti Bolognaise S26', menu: 'Seniors Spaghetti Bolognaise: parmesan, garlic bread.',
       yield: 'Senior plate. Spaghetti, 200 g bolognese, garlic bread.',
       ingredients: [
-        { q: '1.5 portions', name: 'Spaghetti', note: '180 g portion', link: 'spaghetti', tags: ['Gluten'] },
+        { q: '240gm', name: 'Spaghetti', link: 'spaghetti', note: '2x 120 g portion', tags: ['Gluten'] },
         { q: '200 g', name: 'Kids bolognese', link: 'kids-bolognese' },
         { q: '10 g', name: 'Shaved parmesan', tags: ['Milk'] },
         { q: '½ piece', name: 'Garlic bread', note: '7 inch, bought in', tags: ['Gluten', 'Milk', 'Soy?'] }
@@ -867,30 +837,31 @@ window.LK_DATA = {
         { label: 'Parmesan', x: 43.2, y: 42.5, side: 'left', tags: ['Milk'], note: '10 g shaved.' },
         { label: 'Garlic bread', x: 78.3, y: 71.7, side: 'left', tags: ['Gluten', 'Milk', 'Soy?'], note: 'Half piece.' }
       ],
-      labelNote: 'Check the garlic bread label.'
+      labelNote: 'Check the garlic bread label.',
+      done: true
     },
     {
       id: 'kids-spaghetti-bolognese', art: 'senior-bolognese', no: '113', kind: 'main', forLine: 'Kids', name: 'Kids Spaghetti Bolognese',
       yield: 'Kids plate. Spaghetti, bolognese sauce, parmesan, half a garlic bread.',
       ingredients: [
         { q: '120 g', name: 'Spaghetti', link: 'spaghetti', tags: ['Gluten'] },
-        { q: '[Qty]', name: 'Bolognese sauce', link: 'kids-bolognese' },
+        { q: '120gm', name: 'Bolognese sauce', link: 'kids-bolognese' },
         { q: '[Qty]', name: 'Parmesan', tags: ['Milk'] },
         { q: '½ piece', name: 'Garlic bread', note: '7 inch, bought in', tags: ['Gluten', 'Milk', 'Soy?'] }
       ],
       pins: [
         { label: 'Spaghetti', x: 37.7, y: 58.5, side: 'left', tags: ['Gluten'], note: '120 g.' },
-        { label: 'Bolognese sauce', x: 54.9, y: 50.1, side: 'right', link: 'kids-bolognese', note: '' },
-        { label: 'Parmesan', x: 43.2, y: 42.5, side: 'left', tags: ['Milk'], note: '' },
+        { label: 'Bolognese sauce', x: 54.9, y: 50.1, side: 'right', link: 'kids-bolognese' },
+        { label: 'Parmesan', x: 43.2, y: 42.5, side: 'left', tags: ['Milk'] },
         { label: 'Garlic bread', x: 78.3, y: 71.7, side: 'left', tags: ['Gluten', 'Milk', 'Soy?'], note: 'Half piece.' }
       ],
-      labelNote: 'Check the garlic bread label.'
+      labelNote: 'Check the garlic bread label.',
+      done: true
     },
 
     /* Sides */
     {
-      id: 'side-salad', art: 'side-salad', no: '37', kind: 'side', forLine: 'Side', name: 'Side Salad', avc: 'Side Salad - Fitzys S26',
-      menu: 'Seasonal Garden Salad.',
+      id: 'side-salad', art: 'side-salad', no: '37', kind: 'side', forLine: 'Side', name: 'Side Salad', avc: 'Side Salad - Fitzys S26', menu: 'Seasonal Garden Salad.',
       yield: 'Per side.',
       ingredients: [
         { q: '40 g', name: 'Mesclun mix', none: true },
@@ -907,11 +878,11 @@ window.LK_DATA = {
         { label: 'Red onion', x: 44.3, y: 60.5, side: 'left', tags: [], note: '20 g.' },
         { label: 'French dressing', x: 49.1, y: 49.1, side: 'right', tags: ['Egg?', 'Soy?'], note: '10 ml.' }
       ],
-      labelNote: 'Check the French dressing label.'
+      labelNote: 'Check the French dressing label.',
+      done: true
     },
     {
-      id: 'wedges', art: 'wedges', no: '38', kind: 'side', forLine: 'Side', name: 'Wedges', avc: 'Sides - Wedges S26',
-      menu: 'Wedges with sweet chilli.',
+      id: 'wedges', art: 'wedges', no: '38', kind: 'side', forLine: 'Side', name: 'Wedges', avc: 'Sides - Wedges S26', menu: 'Wedges with sweet chilli.',
       yield: 'Per serve. 400 g wedges, sour cream, sweet chilli.',
       ingredients: [
         { q: '400 g', name: 'Seasoned potato wedges', note: 'McCain, bought in', tags: ['Gluten?', 'Soy?'] },
@@ -921,26 +892,34 @@ window.LK_DATA = {
       pins: [
         { label: 'Wedges', x: 39.6, y: 49.1, side: 'right', tags: ['Gluten?', 'Soy?'], note: '400 g, seasoned.' },
         { label: 'Sour cream', x: 73.6, y: 35.8, side: 'left', tags: ['Milk'], note: '80 ml.' },
-        { label: 'Sweet chilli', x: 73.6, y: 63.2, side: 'left', tags: [], note: '80 ml.', ing: 'Sweet chilli sauce' }
+        { label: 'Sweet chilli', x: 73.6, y: 63.2, side: 'left', tags: [], note: '80 ml.' }
       ],
-      labelNote: 'Check the wedge and sweet chilli labels.'
+      labelNote: 'Check the wedge and sweet chilli labels.',
+      done: true
     },
     {
-      id: 'mac-side', art: 'mac-side', no: '39', kind: 'side', forLine: 'Side', name: 'Smoked Mac and Cheese', avc: 'Smoked Mac Side S26',
-      menu: 'Smoked Mac and Cheese.',
+      id: 'mac-side', art: 'mac-side', no: '39', kind: 'side', forLine: 'Side', name: 'Smoked Mac and Cheese', avc: 'Smoked Mac Side S26', menu: 'Smoked Mac and Cheese.',
       yield: 'Per side. 250 g with panko.',
       ingredients: [
         { q: '250 g', name: 'Smoked mac and cheese', link: 'smoked-mac', tags: ['Gluten', 'Milk'] },
-        { q: '5 g', name: 'Panko crumbs', tags: ['Gluten'] }
+        { q: '20ml', name: 'Cheese sauce' },
+        { q: '15 ml', name: 'Cooking cream' },
+        { q: '1 pc', name: 'Green garnish' },
+        { q: '5 gm', name: 'Fried shallots' }
       ],
       pins: [
         { label: 'Smoked mac and cheese', x: 42.5, y: 54.7, side: 'right', tags: ['Gluten', 'Milk'], note: '250 g. Card to come.' },
         { label: 'Panko', x: 54.7, y: 41.5, side: 'right', tags: ['Gluten'], note: '5 g on top.' }
-      ]
+      ],
+      sections: [
+        { title: 'Heating up', steps: ['Heat up the pre portioned Mac and cheese in the oven until core temperature of 75°C', 'Put on small plate with white or black napkin', 'Finish off with fried shallots and green garnish'] }
+      ],
+      contains: [{ allergen: 'Gluten', from: '' }, { allergen: 'Milk', from: '' }, { allergen: 'Egg', from: '' }],
+      labelNote: 'Dairy',
+      done: true
     },
     {
-      id: 'slaw-side', art: 'slaw-side', no: '40', kind: 'side', forLine: 'Side', name: 'Slaw Serve', avc: 'Sides - Slaw Serve S26',
-      menu: 'Creamy Slaw.',
+      id: 'slaw-side', art: 'slaw-side', no: '40', kind: 'side', forLine: 'Side', name: 'Slaw Serve', avc: 'Sides - Slaw Serve S26', menu: 'Creamy Slaw.',
       yield: 'Per side. 200 g slaw.',
       ingredients: [
         { q: '200 g', name: 'Slaw', link: 'slaw' },
@@ -949,11 +928,11 @@ window.LK_DATA = {
       pins: [
         { label: 'Slaw', x: 42.5, y: 54.7, side: 'right', link: 'slaw' },
         { label: 'Chives', x: 53.8, y: 43.4, side: 'right', tags: [], note: '0.05 bunch.' }
-      ]
+      ],
+      done: true
     },
     {
-      id: 'mash-side', art: 'mash-side', no: '41', kind: 'side', forLine: 'Side', name: 'Mash Serve', avc: 'Sides - Mash Serve S26',
-      menu: 'Mash and Gravy.',
+      id: 'mash-side', art: 'mash-side', no: '41', kind: 'side', forLine: 'Side', name: 'Mash Serve', avc: 'Sides - Mash Serve S26', menu: 'Mash and Gravy.',
       yield: 'Per side. 250 g mash, 60 ml gravy.',
       ingredients: [
         { q: '250 g', name: 'Mash', link: 'mash' },
@@ -962,18 +941,19 @@ window.LK_DATA = {
       ],
       pins: [
         { label: 'Mash', x: 36.8, y: 58.5, side: 'left', link: 'mash', note: '250 g.' },
-        { label: 'Gravy', x: 54.0, y: 53.1, side: 'right', tags: [], note: '60 ml. Card to come.' },
+        { label: 'Gravy', x: 54, y: 53.1, side: 'right', tags: [], note: '60 ml. Card to come.' },
         { label: 'Chives', x: 51.9, y: 41.4, side: 'left', tags: [], note: '0.05 bunch.' }
-      ]
+      ],
+      done: true
     },
     {
-      id: 'greens-side', done: true, art: 'greens-side', no: '42', kind: 'side', forLine: 'Side', name: 'Steamed Seasonal Vegetables', avc: 'Sides - Steamed Greens Serve S26',
-      menu: 'Steamed Seasonal Vegetables.',
+      id: 'greens-side', done: true, art: 'greens-side', no: '42', kind: 'side', forLine: 'Side', name: 'Steamed Seasonal Vegetables', avc: 'Sides - Steamed Greens Serve S26', menu: 'Steamed Seasonal Vegetables.',
       yield: 'Per side. One portion: 3 pieces each of carrot, cauliflower and broccoli, about 120 g.',
       ingredients: [
-        { q: '1 portion', name: 'Seasonal vegetables', note: 'about 120 g', link: 'side-veg' }
+        { q: '1 portion', name: 'Seasonal vegetables', link: 'side-veg', note: 'about 120 g' }
       ],
       sections: [
+        { title: 'Prepping', steps: ['Cut carrots in slices, cauliflower and broccoli florets', 'Place them all in their own steam tray', 'Follow the Guide on how to cook them in the oven'] },
         { title: 'Cooking', steps: ['Heat the steamed vegetables in the poaching pot.', 'Finish in a pan with a bit of oil, salt and pepper.', 'Every portion gets 3 pieces each of carrot, cauliflower and broccoli, about 120 g in total.'] }
       ],
       pins: [
@@ -983,14 +963,13 @@ window.LK_DATA = {
 
     /* Desserts */
     {
-      id: 'sticky-toffee', art: 'sticky-toffee', no: '43', kind: 'dessert', forLine: 'Plate', name: 'Sticky Toffee Pudding', avc: 'Sticky Toffee Pudding Complete S26',
-      menu: 'Sticky Date Pudding: whipped cream, salted caramel sauce.',
+      id: 'sticky-toffee', art: 'sticky-toffee', no: '43', kind: 'dessert', forLine: 'Plate', name: 'Sticky Toffee Pudding', avc: 'Sticky Toffee Pudding Complete S26', menu: 'Sticky Date Pudding: whipped cream, salted caramel sauce.',
       yield: 'Per plate. 150 g pudding, rum butterscotch, honeycomb, ice cream.',
       ingredients: [
         { q: '150 g', name: 'Sticky date pudding', note: 'Country Chef tray, bought in', tags: ['Gluten', 'Egg?', 'Milk?', 'Soy?'] },
-        { q: '100 ml', name: 'Rum butterscotch', link: 'rum-butterscotch', tags: ['Milk'] },
-        { q: '50 g', name: 'Honeycomb', link: 'honeycomb' },
-        { q: '80 g', name: 'Vanilla ice cream', tags: ['Milk'] }
+        { q: '100 ml', name: 'Rum butterscotch', link: 'butterscotch', note: 'house made', tags: ['Milk'] },
+        { q: '50 g', name: 'Chantilly Cream', link: 'chantilly-cream' },
+        { q: '5 gm', name: 'Icing Sugar' }
       ],
       pins: [
         { label: 'Sticky date pudding', x: 44.3, y: 49.3, side: 'left', tags: ['Gluten', 'Egg?', 'Milk?', 'Soy?'], note: '150 g.' },
@@ -998,11 +977,11 @@ window.LK_DATA = {
         { label: 'Honeycomb', x: 29.2, y: 71.9, side: 'left', tags: [], note: '50 g. Card to come.' },
         { label: 'Vanilla ice cream', x: 70.8, y: 63.2, side: 'left', tags: ['Milk'], note: '80 g.' }
       ],
-      labelNote: 'Check the pudding and ice cream labels.'
+      labelNote: 'Check the pudding and ice cream labels.',
+      done: true
     },
     {
-      id: 'donut-fries', art: 'donut-fries', no: '44', kind: 'dessert', forLine: 'Plate', name: 'Donut Fries', avc: 'Donut Fries S26',
-      menu: 'Donut Fries: maple syrup, vanilla ice cream.',
+      id: 'donut-fries', art: 'donut-fries', no: '44', kind: 'dessert', forLine: 'Plate', name: 'Donut Fries', avc: 'Donut Fries S26', menu: 'Donut Fries: maple syrup, vanilla ice cream.',
       yield: 'Per serve. 110 g donut fries.',
       ingredients: [
         { q: '110 g', name: 'Donut fries', note: 'funnel fries, bought in', tags: ['Gluten', 'Egg?', 'Milk?', 'Soy?'] },
@@ -1014,9 +993,10 @@ window.LK_DATA = {
       pins: [
         { label: 'Donut fries', x: 42.5, y: 45.3, side: 'right', tags: ['Gluten', 'Egg?', 'Milk?', 'Soy?'], note: '110 g, cinnamon and icing sugar.' },
         { label: 'Whipped cream', x: 69.8, y: 67.9, side: 'left', tags: ['Milk'], note: '20 g.' },
-        { label: 'Maple syrup', x: 74.5, y: 34.0, side: 'left', tags: [], note: '50 ml.' }
+        { label: 'Maple syrup', x: 74.5, y: 34, side: 'left', tags: [], note: '50 ml.' }
       ],
-      labelNote: 'Check the donut fries and maple syrup labels.'
+      labelNote: 'Check the donut fries and maple syrup labels.',
+      done: true
     },
 
     /* Batch recipes */
@@ -1196,11 +1176,10 @@ window.LK_DATA = {
       ]
     },
     {
-      id: 'pork-belly-bites', art: 'pork-belly-bites', no: '51', kind: 'snack', forLine: 'Snack', name: 'Crispy Pork Belly Bites',
-      menu: 'Crispy Pork Belly Bites: caramelised chilli jam, Korean-style cucumber.',
+      id: 'pork-belly-bites', art: 'pork-belly-bites', no: '51', kind: 'snack', forLine: 'Snack', name: 'Crispy Pork Belly Bites', menu: 'Crispy Pork Belly Bites: caramelised chilli jam, Korean-style cucumber.',
       yield: 'Per serve. Crispy pork belly tossed in chilli jam, piled in the middle, Korean-style cucumber on top.',
       ingredients: [
-        { q: '280 to 290 g', name: 'Roasted pork belly', note: 'cut into bites, portioned in a sandwich bag', link: 'pork-belly-batch' },
+        { q: '280 to 290 g', name: 'Roasted pork belly', link: 'pork-belly-batch', note: 'cut into bites, portioned in a sandwich bag' },
         { q: '[Qty]', name: 'Caramelised chilli jam', link: 'chilli-jam' },
         { q: '[Qty]', name: 'Korean-style cucumber', link: 'korean-cucumber' }
       ],
@@ -1212,39 +1191,39 @@ window.LK_DATA = {
       sections: [
         { title: 'Prep ahead', steps: ['Portion the roasted pork belly bites, 280 to 290 g per bag, into sandwich bags.'] },
         { title: 'Plating', steps: ['Toss the pork belly bites in the caramelised chilli jam.', 'Pile them in the middle of the plate.', 'Korean-style cucumber on top.'] }
-      ]
+      ],
+      done: true
     },
     {
-      id: 'calamari', art: 'calamari', no: '52', kind: 'snack', forLine: 'Snack', name: 'Salt and Szechuan Pepper Calamari',
-      menu: 'Salt and Szechuan Pepper Calamari: lime aioli.',
+      id: 'calamari', art: 'calamari', no: '52', kind: 'snack', forLine: 'Snack', name: 'Salt and Szechuan Pepper Calamari', menu: 'Salt and Szechuan Pepper Calamari: lime aioli.',
       yield: 'Per serve. 12 strips of calamari, dusted in corn flour, fried and tossed in Szechuan seasoning. Lime aioli and a lemon wedge.',
       ingredients: [
         { q: '12 pieces', name: 'Calamari', note: 'strips, not rings', tags: ['Mollusc'] },
         { q: '[Qty]', name: 'Corn flour', note: 'to dust' },
         { q: '[Qty]', name: 'Szechuan seasoning', note: 'bought in, tossed through after frying' },
-        { q: '[Qty]', name: 'Lime aioli', note: 'bought in', link: 'lime-aioli', tags: ['Egg?'] },
+        { q: '[Qty]', name: 'Lime aioli', link: 'lime-aioli', note: 'bought in', tags: ['Egg?'] },
         { q: '1', name: 'Lemon wedge', none: true }
       ],
       pins: [
         { label: 'Calamari strips', x: 41.5, y: 45.3, side: 'right', tags: ['Mollusc'], note: '12 strips, not rings.' },
         { label: 'Szechuan seasoning', x: 55.7, y: 50.9, side: 'left', tags: [], note: 'Bought in. Tossed through after frying.' },
         { label: 'Lime aioli', x: 80.2, y: 73.6, side: 'left', link: 'lime-aioli', note: 'Bought in.' },
-        { label: 'Lemon wedge', x: 25.5, y: 73.6, side: 'right', tags: [], note: '' }
+        { label: 'Lemon wedge', x: 25.5, y: 73.6, side: 'right', tags: [] }
       ],
       sections: [
         { title: 'Cooking', steps: ['Dust the calamari strips in corn flour.', 'Deep-fry at 175 °C. [Time to confirm]', 'Toss through the Szechuan seasoning.'] },
         { title: 'Plating', steps: ['Calamari strips on the plate.', 'Lime aioli on the side.', 'Lemon wedge.'] }
       ],
-      labelNote: 'Check the Szechuan seasoning and lime aioli labels for allergens.'
+      labelNote: 'Check the Szechuan seasoning and lime aioli labels for allergens.',
+      done: true
     },
     {
-      id: 'riblets', art: 'riblets', no: '53', kind: 'snack', forLine: 'Snack', name: 'Smoked BBQ Pork Riblets',
-      menu: 'Smoked BBQ Pork Riblets: bourbon BBQ sauce, cowboy candy.',
+      id: 'riblets', art: 'riblets', no: '53', kind: 'snack', forLine: 'Snack', name: 'Smoked BBQ Pork Riblets', menu: 'Smoked BBQ Pork Riblets: bourbon BBQ sauce, cowboy candy.',
       yield: 'Per serve. Smoked riblets tossed in bourbon BBQ sauce, topped with cowboy candy.',
       ingredients: [
         { q: '390 to 410 g', name: 'Pork riblets', note: 'smoked, cut from the pork ribs into individual riblets, portioned in a sandwich bag', none: true },
         { q: '[Qty]', name: 'Bourbon BBQ sauce', link: 'bourbon-bbq-sauce' },
-        { q: '[Qty]', name: 'Cowboy candy', note: 'also called jalapeño candy, candied jalapeños', link: 'cowboy-candy' }
+        { q: '[Qty]', name: 'Cowboy candy', link: 'cowboy-candy', note: 'also called jalapeño candy, candied jalapeños' }
       ],
       pins: [
         { label: 'Pork riblets', x: 36.8, y: 54.7, side: 'right', tags: [], note: 'Smoked. 390 to 410 g.' },
@@ -1254,7 +1233,8 @@ window.LK_DATA = {
       sections: [
         { title: 'Prep ahead', steps: ['Cut the pork ribs into individual riblets.', 'Portion the riblets, 390 to 410 g per bag, into sandwich bags. One bag is one serve.'] },
         { title: 'Plating', steps: ['Toss the riblets through the bourbon BBQ sauce.', 'Pile them on the plate.', 'Cowboy candy on top.'] }
-      ]
+      ],
+      done: true
     },
     {
       id: 'garlic-bread', art: 'garlic-bread', no: '54', kind: 'snack', forLine: 'Snack', name: 'Garlic Bread',
@@ -1289,21 +1269,21 @@ window.LK_DATA = {
       ]
     },
     {
-      id: 'chips-snack', art: 'chips-snack', no: '56', kind: 'snack', forLine: 'Snack', name: 'Chips',
-      menu: 'Chips with a choice of aioli or gravy.',
+      id: 'chips-snack', art: 'chips-snack', no: '56', kind: 'snack', forLine: 'Snack', name: 'Chips', menu: 'Chips with a choice of aioli or gravy.',
       yield: 'Per serve, in a bowl. Aioli or gravy.',
       ingredients: [
         { q: '[Qty]', name: 'Chips' },
-        { q: '[Qty]', name: 'Aioli', link: 'aioli', note: 'or gravy, guest\'s choice', tags: ['Egg'] },
-        { q: '[Qty]', name: 'Gravy', note: 'or aioli', link: 'gravy' }
+        { q: '[Qty]', name: 'Aioli', link: 'aioli', note: "or gravy, guest's choice", tags: ['Egg'] },
+        { q: '[Qty]', name: 'Gravy', link: 'gravy', note: 'or aioli' }
       ],
       pins: [
         { label: 'Chips', x: 44.3, y: 52.8, side: 'right', tags: [], note: 'In a bowl.' },
-        { label: 'Aioli or gravy', x: 83.0, y: 17.9, side: 'left', tags: ['Egg'], note: 'Guest\'s choice.' }
+        { label: 'Aioli or gravy', x: 83, y: 17.9, side: 'left', tags: ['Egg'], note: "Guest's choice." }
       ],
       sections: [
-        { title: 'Plating', steps: ['Serve the chips in a bowl.', 'Aioli or gravy, the guest\'s choice.'] }
-      ]
+        { title: 'Plating', steps: ['Serve the chips in a bowl.', "Aioli or gravy, the guest's choice."] }
+      ],
+      done: true
     },
 
     /* Mains */
@@ -1385,25 +1365,25 @@ window.LK_DATA = {
 
     /* Salads */
     {
-      id: 'caesar', art: 'caesar', no: '61', kind: 'main', forLine: 'Salad', name: 'Pub Caesar',
-      menu: 'Pub Caesar: cos lettuce, crispy bacon, poached egg, toasted sourdough, parmesan, dressing.',
+      id: 'caesar', art: 'caesar', no: '61', kind: 'main', forLine: 'Salad', name: 'Pub Caesar', menu: 'Pub Caesar: cos lettuce, crispy bacon, poached egg, toasted sourdough, parmesan, dressing.',
       yield: 'Per bowl. Cos, crispy bacon, poached egg, sourdough, parmesan, Caesar dressing.',
       ingredients: [
-        { q: '[Qty]', name: 'Cos lettuce', none: true },
-        { q: '[Qty]', name: 'Crispy bacon' },
+        { q: '1/4', name: 'Cos lettuce', none: true },
+        { q: '50 gm', name: 'Crispy bacon' },
         { q: '1', name: 'Poached egg', tags: ['Egg'] },
-        { q: '[Qty]', name: 'Toasted sourdough', tags: ['Gluten'] },
-        { q: '[Qty]', name: 'Parmesan', tags: ['Milk'] },
-        { q: '[Qty]', name: 'Caesar dressing', link: 'caesar-dressing' }
+        { q: '75 gm', name: 'croutons', link: 'croutons' },
+        { q: '50 gm', name: 'Parmesan', tags: ['Milk'] },
+        { q: '50 ml', name: 'Caesar dressing', tags: ['Egg', 'Fish'] }
       ],
       pins: [
-        { label: 'Cos lettuce', x: 31.2, y: 63.2, side: 'left', tags: [], note: '' },
-        { label: 'Crispy bacon', x: 37.7, y: 45.3, side: 'left', tags: [], note: '' },
-        { label: 'Poached egg', x: 49.9, y: 36.7, side: 'left', tags: ['Egg'], note: '' },
-        { label: 'Toasted sourdough', x: 59.2, y: 53.7, side: 'right', tags: ['Gluten'], note: '' },
+        { label: 'Cos lettuce', x: 31.2, y: 63.2, side: 'left', tags: [] },
+        { label: 'Crispy bacon', x: 37.7, y: 45.3, side: 'left', tags: [] },
+        { label: 'Poached egg', x: 49.9, y: 36.7, side: 'left', tags: ['Egg'] },
+        { label: 'Toasted sourdough', x: 59.2, y: 53.7, side: 'right', tags: ['Gluten'] },
         { label: 'Parmesan', x: 60.4, y: 43.3, side: 'right', tags: ['Milk'], note: 'Shaved.' },
-        { label: 'Caesar dressing', x: 42.5, y: 62.4, side: 'right', link: 'caesar-dressing', note: '' }
-      ]
+        { label: 'Caesar dressing', x: 42.5, y: 62.4, side: 'right', tags: ['Egg', 'Fish?', 'Milk?'] }
+      ],
+      done: true
     },
     {
       id: 'caesar-dressing', no: '143', kind: 'batch', forLine: 'For the Pub Caesar', name: 'Caesar Salad Dressing', art: 'caesar-dressing',
@@ -1430,57 +1410,62 @@ window.LK_DATA = {
       labelNote: 'Contains mustard. Check the mayonnaise, Worcestershire sauce and Dijon labels.'
     },
     {
-      id: 'green-bowl', art: 'green-bowl', no: '62', kind: 'main', forLine: 'Salad', name: 'Green Bowl',
-      menu: 'Green Bowl: charred broccolini, baby spinach, gem lettuce, brown rice, heirloom cherry tomatoes, red onion, toasted cashews.',
+      id: 'green-bowl', art: 'green-bowl', no: '62', kind: 'main', forLine: 'Salad', name: 'Green Bowl', menu: 'Green Bowl: charred broccolini, baby spinach, gem lettuce, brown rice, heirloom cherry tomatoes, red onion, toasted cashews.',
       yield: 'Per bowl. The premixed green bowl mix, crowded in the centre of the bowl, broccolini across the sides, cashews crumbled on top.',
       ingredients: [
-        { q: '[Qty]', name: 'Green bowl mix', note: 'premixed', link: 'green-bowl-mix' },
-        { q: '[Qty]', name: 'Broccolini', note: 'charred', none: true },
-        { q: '[Qty]', name: 'Toasted cashews', note: 'crumbled on top', tags: ['Tree nut'] }
+        { q: '1', name: 'Green bowl mix', link: 'green-bowl-mix', note: 'premixed' },
+        { q: '2 pc', name: 'Broccolini', note: 'charred', none: true },
+        { q: '20 gm', name: 'Toasted cashews', note: 'crumbled on top', tags: ['Tree nut'] }
       ],
       pins: [
-        { label: 'Green bowl mix', x: 58.0, y: 57.5, side: 'right', link: 'green-bowl-mix', note: 'Premixed. Crowded in the centre of the bowl.' },
+        { label: 'Green bowl mix', x: 58, y: 57.5, side: 'right', link: 'green-bowl-mix', note: 'Premixed. Crowded in the centre of the bowl.' },
         { label: 'Broccolini', x: 36.8, y: 41.5, side: 'left', tags: [], note: 'Charred. Across the sides.' },
         { label: 'Toasted cashews', x: 51.9, y: 45.3, side: 'right', tags: ['Tree nut'], note: 'Crumbled on top.' }
       ],
       sections: [
         { title: 'Plating', steps: ['Put the green bowl mix in a bowl, crowded in the centre.', 'Lay the charred broccolini across the sides.', 'Crumble the toasted cashews on top.'] }
-      ]
+      ],
+      done: true
     },
     {
       id: 'green-bowl-mix', art: 'green-bowl-mix', no: '120', kind: 'batch', forLine: 'For the green bowl', name: 'Green Bowl Mix', short: 'Green bowl mix',
       yield: 'Premixed. Everything in the green bowl except the broccolini and the cashews.',
       ingredients: [
-        { q: '[Qty]', name: 'Baby spinach', none: true },
-        { q: '[Qty]', name: 'Gem lettuce', none: true },
-        { q: '[Qty]', name: 'Brown rice', none: true },
-        { q: '[Qty]', name: 'Heirloom cherry tomatoes', none: true },
-        { q: '[Qty]', name: 'Red onion', none: true }
+        { q: '50 gm', name: 'Baby spinach', none: true },
+        { q: '1/4', name: 'Cos Lettuce' },
+        { q: '200 gm', name: 'Brown rice', link: 'brown-rice' },
+        { q: '80 gm', name: 'Heirloom cherry tomatoes', none: true },
+        { q: '30 gm', name: 'Red onion', none: true },
+        { q: '70 ml', name: 'Green Goddess Dressing' },
+        { q: '30 gm', name: 'Green Peas' }
       ],
       sections: [
-        { title: 'Method', steps: ['Mix the baby spinach, gem lettuce, brown rice, heirloom cherry tomatoes and red onion together.', '[Batch size, mixing and storage to confirm]'] }
+        { title: 'Method', steps: ['Mix the baby spinach, Cos lettuce, brown rice, cherry tomatoes and red onion together.'] }
       ]
     },
     {
-      id: 'pumpkin-salad', art: 'pumpkin-salad', no: '63', kind: 'main', forLine: 'Salad', name: 'Honey and Maple Roasted Pumpkin',
-      menu: 'Honey and Maple Roasted Pumpkin: five-spice roasted pumpkin, maple, seed granola, basil pesto, feta, fried kale.',
+      id: 'pumpkin-salad', art: 'pumpkin-salad', no: '63', kind: 'main', forLine: 'Salad', name: 'Honey and Maple Roasted Pumpkin', menu: 'Honey and Maple Roasted Pumpkin: five-spice roasted pumpkin, maple, seed granola, basil pesto, feta, fried kale.',
       yield: 'Per plate.',
       ingredients: [
-        { q: '[Qty]', name: 'Pumpkin', note: 'five-spice roasted', none: true },
-        { q: '[Qty]', name: 'Maple', none: true },
-        { q: '[Qty]', name: 'Seed granola', link: 'seed-granola' },
-        { q: '[Qty]', name: 'Basil pesto', tags: ['Tree nut?', 'Milk?'] },
-        { q: '[Qty]', name: 'Feta', tags: ['Milk'] },
-        { q: '[Qty]', name: 'Fried kale', none: true }
+        { q: '250 gm', name: 'Pumpkin', note: 'five-spice roasted', none: true },
+        { q: '10 ml', name: 'Maple Syrup' },
+        { q: '50 gm', name: 'Seed granola', link: 'seed-granola' },
+        { q: '30 gm', name: 'Basil pesto', tags: ['Tree nut?', 'Milk?'] },
+        { q: '50 gm', name: 'Feta', tags: ['Milk'] },
+        { q: '40 gm', name: 'Fried kale', none: true },
+        { q: '200 gm', name: 'quinoa' },
+        { q: '40 ml', name: 'lemon dressing' },
+        { q: '50 gm', name: 'Cherry Tomatoes' }
       ],
       pins: [
         { label: 'Pumpkin', x: 36.8, y: 37.7, side: 'left', tags: [], note: 'Five-spice roasted.' },
         { label: 'Maple', x: 55.7, y: 37.5, side: 'right', tags: [], note: 'Drizzled.' },
-        { label: 'Seed granola', x: 44.1, y: 49.1, side: 'left', link: 'seed-granola', note: '' },
-        { label: 'Basil pesto', x: 69.1, y: 62.5, side: 'right', tags: ['Tree nut?', 'Milk?'], note: '' },
-        { label: 'Feta', x: 54.7, y: 52.7, side: 'right', tags: ['Milk'], note: '' },
-        { label: 'Fried kale', x: 33.0, y: 62.3, side: 'left', tags: [], note: '' }
-      ]
+        { label: 'Seed granola', x: 44.1, y: 49.1, side: 'left', link: 'seed-granola' },
+        { label: 'Basil pesto', x: 69.1, y: 62.5, side: 'right', tags: ['Tree nut?', 'Milk?'] },
+        { label: 'Feta', x: 54.7, y: 52.7, side: 'right', tags: ['Milk'] },
+        { label: 'Fried kale', x: 33, y: 62.3, side: 'left', tags: [] }
+      ],
+      done: true
     },
 
     /* Seniors */
@@ -1517,20 +1502,19 @@ window.LK_DATA = {
     },
     /* ---------- Country Rev-Up Specials: from the smoker (permanent, Oct 2026) ---------- */
     {
-      id: 'butchers-board', art: 'butchers-board', no: '87', kind: 'main', forLine: 'Smoker special', name: 'Butchers Board',
-      menu: 'Butchers Board: brisket, pulled pork, pulled lamb, Texas sausages and sides.',
+      id: 'butchers-board', art: 'butchers-board', no: '87', kind: 'main', forLine: 'Smoker special', name: 'Butchers Board', menu: 'Butchers Board: brisket, pulled pork, pulled lamb, Texas sausages and sides.',
       yield: 'Per board. Brisket, pulled pork, pulled lamb, Texas sausages, coleslaw and cornbread.',
       ingredients: [
         { q: '[Qty]', name: 'Smoked brisket', link: 'brisket' },
         { q: '[Qty]', name: 'Pulled pork', note: 'from the smoker' },
         { q: '[Qty]', name: 'Pulled lamb', note: 'from the smoker' },
         { q: '[Qty]', name: 'Texas sausages', tags: ['Gluten?', 'Soy?'] },
-        { q: '[Qty]', name: 'New slaw', note: 'the coleslaw', link: 'slaw' },
+        { q: '[Qty]', name: 'New slaw', link: 'slaw', note: 'the coleslaw' },
         { q: '[Qty]', name: 'Cornbread', link: 'cornbread' },
-        { q: '[Qty]', name: 'Maple butter', note: 'glaze on the cornbread', tags: ['Milk'] },
+        { q: '[Qty]', name: 'Maple butter', link: 'maple-butter', note: 'glaze on the cornbread', tags: ['Milk'] },
         { q: '[Qty]', name: 'Alabama white sauce', link: 'alabama-white-sauce' },
-        { q: '[Qty]', name: 'Double-smoked BBQ sauce', tags: ['Gluten?', 'Soy?'] },
-        { q: '[Qty]', name: 'Bourbon BBQ sauce', link: 'bourbon-bbq-sauce' },
+        { q: '[Qty]', name: 'House BBQ Sauce', link: 'house-bbq-sauce' },
+        { q: '[Qty]', name: 'Carolina Gold BBQ Sauce', link: 'carolina-gold' },
         { q: '[Qty]', name: 'Bread and butter pickles', note: 'bought in', none: true }
       ],
       pins: [
@@ -1538,22 +1522,22 @@ window.LK_DATA = {
         { label: 'Cornbread', x: 24.5, y: 34.9, side: 'left', link: 'cornbread', note: 'Glazed with maple butter, then in the oven.' },
         { label: 'Pulled pork', x: 41.5, y: 35.8, side: 'right', tags: [], note: 'From the smoker.' },
         { label: 'Pulled lamb', x: 56.6, y: 43.4, side: 'left', tags: [], note: 'From the smoker.' },
-        { label: 'Texas sausages', x: 69.3, y: 33, side: 'right', tags: ['Gluten?', 'Soy?'], note: '' },
+        { label: 'Texas sausages', x: 69.3, y: 33, side: 'right', tags: ['Gluten?', 'Soy?'] },
         { label: 'Brisket', x: 83, y: 54.7, side: 'left', tags: [], note: 'Smoked, sliced.' },
-        { label: 'Bread and butter pickles', x: 17.9, y: 64.6, side: 'left', tags: [], note: '' },
-        { label: 'Double-smoked BBQ sauce', x: 29.7, y: 66, side: 'right', tags: ['Gluten?', 'Soy?'], note: '' },
-        { label: 'Bourbon BBQ sauce', x: 41.5, y: 64.2, side: 'right', link: 'bourbon-bbq-sauce', note: '' },
+        { label: 'Bread and butter pickles', x: 17.9, y: 64.6, side: 'left', tags: [] },
+        { label: 'Double-smoked BBQ sauce', x: 29.7, y: 66, side: 'right', tags: ['Gluten?', 'Soy?'] },
+        { label: 'Bourbon BBQ sauce', x: 41.5, y: 64.2, side: 'right', link: 'bourbon-bbq-sauce' },
         { label: 'Alabama white sauce', x: 53.3, y: 66, side: 'right', link: 'alabama-white-sauce', note: 'Batch card 128.' }
       ],
       sections: [
         { title: 'Cooking', steps: ['Brisket, pulled pork and pulled lamb come from the smoker [times and holding to confirm].', 'Cornbread: glaze the top with maple butter, then into the oven [oven setting and time to confirm].'] },
         { title: 'Plating', steps: ['Serve on a plastic board with a wood finish. Back row, left to right: cornbread on coleslaw, pulled pork, pulled lamb, Texas sausages, brisket. Front left: four small bowls on a napkin with pickles, double-smoked BBQ sauce, bourbon BBQ sauce and Alabama white sauce.'] }
       ],
-      labelNote: 'Check the sausage label.'
+      labelNote: 'Check the sausage label.',
+      done: true
     },
     {
-      id: 'beast-board', art: 'beast-board', no: '88', kind: 'main', forLine: 'Smoker special', name: 'The Beast Board',
-      menu: 'The Beast Board: brisket, pulled pork, pulled lamb, sliders, Texas sausages, chicken wings and sides.',
+      id: 'beast-board', art: 'beast-board', no: '88', kind: 'main', forLine: 'Smoker special', name: 'The Beast Board', menu: 'The Beast Board: brisket, pulled pork, pulled lamb, sliders, Texas sausages, chicken wings and sides.',
       yield: 'Per board. Brisket, pulled pork, pulled lamb, sliders, Texas sausages, chicken wings, coleslaw and cornbread.',
       ingredients: [
         { q: '[Qty]', name: 'Smoked brisket', link: 'brisket' },
@@ -1562,12 +1546,12 @@ window.LK_DATA = {
         { q: '[Qty]', name: 'Sliders', note: '[filling to confirm]', tags: ['Gluten?'] },
         { q: '[Qty]', name: 'Texas sausages', tags: ['Gluten?', 'Soy?'] },
         { q: '380 to 420 g', name: 'Chicken wings', note: '[seasoning to confirm]', none: true },
-        { q: '[Qty]', name: 'New slaw', note: 'the coleslaw', link: 'slaw' },
+        { q: '[Qty]', name: 'New slaw', link: 'slaw', note: 'the coleslaw' },
         { q: '[Qty]', name: 'Cornbread', link: 'cornbread' },
-        { q: '[Qty]', name: 'Maple butter', note: 'glaze on the cornbread', tags: ['Milk'] },
+        { q: '[Qty]', name: 'Maple butter', link: 'maple-butter', note: 'glaze on the cornbread', tags: ['Milk'] },
         { q: '[Qty]', name: 'Alabama white sauce', link: 'alabama-white-sauce' },
-        { q: '[Qty]', name: 'Double-smoked BBQ sauce', tags: ['Gluten?', 'Soy?'] },
-        { q: '[Qty]', name: 'Bourbon BBQ sauce', link: 'bourbon-bbq-sauce' },
+        { q: '[Qty]', name: 'House Smoked BBQ Sauce', link: 'house-bbq-sauce' },
+        { q: '[Qty]', name: 'Carolina Gold', link: 'carolina-gold' },
         { q: '[Qty]', name: 'Bread and butter pickles', note: 'bought in', none: true }
       ],
       pins: [
@@ -1575,20 +1559,21 @@ window.LK_DATA = {
         { label: 'Cornbread', x: 19.8, y: 34.9, side: 'left', link: 'cornbread', note: 'Glazed with maple butter, then in the oven.' },
         { label: 'Pulled pork', x: 36.8, y: 35.8, side: 'right', tags: [], note: 'From the smoker.' },
         { label: 'Pulled lamb', x: 51.9, y: 43.4, side: 'left', tags: [], note: 'From the smoker.' },
-        { label: 'Texas sausages', x: 64.6, y: 33, side: 'right', tags: ['Gluten?', 'Soy?'], note: '' },
+        { label: 'Texas sausages', x: 64.6, y: 33, side: 'right', tags: ['Gluten?', 'Soy?'] },
         { label: 'Brisket', x: 78.3, y: 54.7, side: 'left', tags: [], note: 'Smoked, sliced.' },
         { label: 'Chicken wings', x: 92.5, y: 30.2, side: 'left', tags: [], note: '380 to 420 g. [Seasoning to confirm]' },
         { label: 'Sliders', x: 92.9, y: 62.3, side: 'left', tags: ['Gluten?'], note: '[Filling to confirm]' },
-        { label: 'Bread and butter pickles', x: 13.2, y: 64.6, side: 'left', tags: [], note: '' },
-        { label: 'Double-smoked BBQ sauce', x: 25, y: 66, side: 'right', tags: ['Gluten?', 'Soy?'], note: '' },
-        { label: 'Bourbon BBQ sauce', x: 36.8, y: 64.2, side: 'right', link: 'bourbon-bbq-sauce', note: '' },
+        { label: 'Bread and butter pickles', x: 13.2, y: 64.6, side: 'left', tags: [] },
+        { label: 'Double-smoked BBQ sauce', x: 25, y: 66, side: 'right', tags: ['Gluten?', 'Soy?'] },
+        { label: 'Bourbon BBQ sauce', x: 36.8, y: 64.2, side: 'right', link: 'bourbon-bbq-sauce' },
         { label: 'Alabama white sauce', x: 48.6, y: 66, side: 'right', link: 'alabama-white-sauce', note: 'Batch card 128.' }
       ],
       sections: [
         { title: 'Cooking', steps: ['Brisket, pulled pork and pulled lamb come from the smoker [times and holding to confirm].', 'Cornbread: glaze the top with maple butter, then into the oven [oven setting and time to confirm].'] },
         { title: 'Plating', steps: ['Serve on a plastic board with a wood finish. Back row, left to right: cornbread on coleslaw, pulled pork, pulled lamb, Texas sausages, brisket, with the chicken wings at the back right and the sliders at the front right. Front left: four small bowls on a napkin with pickles, double-smoked BBQ sauce, bourbon BBQ sauce and Alabama white sauce.'] }
       ],
-      labelNote: 'Check the sausage and slider labels.'
+      labelNote: 'Check the sausage and slider labels.',
+      done: true
     },
     {
       id: 'pulled-pork-burger', art: 'pulled-pork-burger', diagram: 'pulled-pork-burger-build', no: '89', kind: 'main', forLine: 'Smoker special', name: 'Pulled Pork Burger',
@@ -1635,45 +1620,29 @@ window.LK_DATA = {
        smoke are the head chef's first trial: confirm them after the first bird. The Yorkshire pudding is the head
        chef's recipe; the cider-pickled red cabbage is the head chef's pick; the mushy peas are bought in. */
     {
-      id: 'feast-of-the-feather', art: 'feast-of-the-feather', no: '130', kind: 'main', forLine: 'Smoker special', name: 'Feast of the Feather',
-      menu: 'Feast of the Feather: whole brined and smoked chicken on a giant golden Yorkshire pudding, with buttery mash, mushy peas, cider-pickled red cabbage and a jug of rich gravy. Made for sharing.',
+      id: 'feast-of-the-feather', art: 'feast-of-the-feather', no: '130', kind: 'main', forLine: 'Smoker special', name: 'Feast of the Feather', menu: 'Feast of the Feather: whole brined and smoked chicken on a giant golden Yorkshire pudding, with buttery mash, mushy peas, cider-pickled red cabbage and a jug of rich gravy. Made for sharing.',
       yield: 'Per board. One whole smoked No. 10 chicken on a giant Yorkshire pudding, mash, mushy peas and red cabbage beside it, gravy in a jug. Trial dish. [Serves per board to come]',
       ingredients: [
-        { q: '1', name: 'Smoked chicken', note: 'No. 10, whole, brined, seasoned and smoked', link: 'smoked-chicken' },
-        { q: '1', name: 'Yorkshire pudding', note: 'giant, 18 cm, one batch', link: 'yorkshire-pudding', tags: ['Gluten', 'Egg', 'Milk'] },
-        { q: '[Qty]', name: 'Mash', link: 'mash', tags: ['Milk?'] },
-        { q: '[Qty]', name: 'Mushy peas', note: 'bought in', link: 'mushy-peas' },
-        { q: '120 g', name: 'Cider-pickled red cabbage', link: 'cider-red-cabbage' },
-        { q: '[Qty]', name: 'Gravy', note: 'in a jug. [House gravy or a chicken gravy to confirm]', link: 'gravy' }
+        { q: '1', name: 'Smoked chicken', link: 'smoked-chicken', note: 'No. 10, whole, brined, seasoned and smoked' },
+        { q: '1', name: 'Yorkshire pudding', link: 'yorkshire-pudding', note: 'giant, 18 cm, one batch', tags: ['Gluten', 'Egg', 'Milk'] },
+        { q: '160', name: 'Mash', link: 'mash', tags: ['Milk?'] },
+        { q: '120', name: 'Mushy peas', link: 'mushy-peas', note: 'pea-forward, a touch of mint', tags: ['Milk?'] },
+        { q: '120', name: 'Cider-pickled red cabbage', link: 'cider-red-cabbage' },
+        { q: '120ml', name: 'Gravy', link: 'gravy', note: 'in a jug. [House gravy or a chicken gravy to confirm]' }
       ],
       pins: [
         { label: 'Smoked chicken', x: 35.6, y: 36.1, side: 'right', link: 'smoked-chicken', note: 'Whole, breast up, in the middle of the Yorkshire.' },
-        { label: 'Yorkshire pudding', x: 13.8, y: 48.3, side: 'right', link: 'yorkshire-pudding', tags: ['Gluten', 'Egg', 'Milk'], note: 'Giant, under the chicken. Keep the crisp edges showing.' },
+        { label: 'Yorkshire pudding', x: 13.8, y: 48.3, side: 'right', link: 'yorkshire-pudding', note: 'Giant, under the chicken. Keep the crisp edges showing.', tags: ['Gluten', 'Egg', 'Milk'] },
         { label: 'Mash', x: 77.9, y: 24.6, side: 'left', link: 'mash', note: 'Its own mound, beside the Yorkshire. [Amount to come]' },
-        { label: 'Mushy peas', x: 78.6, y: 41.9, side: 'left', link: 'mushy-peas', note: 'Bought in. Its own mound. [Amount to come]' },
-        { label: 'Red cabbage', x: 78.6, y: 56, side: 'left', link: 'cider-red-cabbage', note: 'Cider-pickled, 120 g. A small pile for colour and crunch.' },
+        { label: 'Mushy peas', x: 78.6, y: 41.9, side: 'left', link: 'mushy-peas', note: 'Its own mound. [Amount to come]' },
+        { label: 'Red cabbage', x: 78.6, y: 56, side: 'left', link: 'cider-red-cabbage', note: 'Cider-pickled. A small pile for colour and crunch. [Amount to come]' },
         { label: 'Gravy jug', x: 49.1, y: 80.2, side: 'right', link: 'gravy', note: 'On the side, poured at the table. [Amount to come]' }
       ],
       sections: [
-        { title: 'Cooking', steps: [
-          'Smoked chicken (card 131): brined, dried, seasoned and smoked 2 hours, then cooled and kept in the coolroom. Finished to order in the oven at 180 °C until hot. Probe the breast and the inner thigh: 75 °C in both.',
-          'Rest the chicken on a rack, 10 to 15 min.',
-          'Yorkshire pudding (card 133): one 18 cm pudding per board, one batch. 17 min at 210 °C, then 8 min at 230 °C. Never open the oven.',
-          'Mash (card 70) and gravy (card 69) as for every plate.',
-          'Cider-pickled red cabbage (card 134), made ahead.',
-          'Mushy peas (card 136): heated in a pan with a dash of water, salt and pepper.'
-        ] },
-        { title: 'Plating', steps: [
-          'Sharing board. [Board to confirm]',
-          'Giant Yorkshire pudding on the board.',
-          'Whole chicken in the middle of the Yorkshire, breast up. Leave plenty of golden pudding showing.',
-          'Mash, mushy peas and red cabbage beside it, each in its own mound. Not in the Yorkshire, so it stays crisp. [Amounts to come]',
-          'Gravy in a jug on the side. Guests pour it at the table. [Amount to come]',
-          '[Carved at the table or in the kitchen: to confirm]'
-        ] }
+        { title: 'Cooking', steps: ['Smoked chicken: brined, dried, seasoned, smoked and finished hot as card 131. Probe the breast and the inner thigh: 75 °C in both.', 'Rest the chicken on a rack, 10 to 15 min.', 'Yorkshire pudding (card 133): one 18 cm pudding per board, one batch. 210 °C for 12 min, crisp at the edges.', 'Mash (card 70) and gravy (card 69) as for every plate.', 'Cider-pickled red cabbage (card 134), made ahead.', 'Mushy peas. [Recipe to come]'] },
+        { title: 'Plating', steps: ['Sharing board. [Board to confirm]', 'Giant Yorkshire pudding on the board.', 'Whole chicken in the middle of the Yorkshire, breast up. Leave plenty of golden pudding showing.', 'Mash, mushy peas and red cabbage beside it, each in its own mound. Not in the Yorkshire, so it stays crisp. [Amounts to come]', 'Gravy in a jug on the side. Guests pour it at the table. [Amount to come]', '[Carved at the table or in the kitchen: to confirm]'] }
       ],
-      safety: { title: 'Chicken', text: 'Probe the thickest part of the breast and the inner thigh, away from the bone. Both at least 75 °C before it leaves the heat.' },
-      labelNote: 'The mushy peas are bought in: check their label.'
+      safety: { title: 'Chicken', text: 'Probe the thickest part of the breast and the inner thigh, away from the bone. Both at least 75 °C before it leaves the heat.' }
     },
     {
       id: 'smoked-chicken', art: 'smoked-chicken', no: '131', kind: 'batch', forLine: 'For the Feast of the Feather', name: 'Smoked Chicken', short: 'Smoked chicken',
@@ -1740,16 +1709,11 @@ window.LK_DATA = {
         { q: '6 cloves', name: 'Garlic', note: 'crushed' },
         { q: '3', name: 'Bay leaves' },
         { q: '6 g', name: 'Black peppercorns', note: 'cracked' },
-        { q: '6 sprigs', name: 'Thyme' },
-        { q: '4 leaves', name: 'Sage' },
+        { q: '3 tbs', name: 'Italian mixed herbs' },
         { q: '½ lemon', name: 'Lemon zest' }
       ],
       sections: [
-        { title: 'Method', steps: [
-          'Heat 500 ml of the water with everything else until the salt and sugar dissolve.',
-          'Add the rest of the water.',
-          'Chill to 5 °C or below before any chicken goes in.'
-        ] }
+        { title: 'Method', steps: ['Heat 500 ml of the water with everything else until the salt and sugar dissolve.', 'Add the rest of the water.', 'Chill to 5 °C or below before any chicken goes in.'] }
       ],
       safety: { title: 'Cold before the chicken', text: 'The brine must be 5 °C or below before the chicken goes in. Use it once, then throw it away.' },
       contains: [],
@@ -1757,37 +1721,15 @@ window.LK_DATA = {
     },
     {
       id: 'yorkshire-pudding', art: 'yorkshire-pudding', no: '133', kind: 'batch', forLine: 'For the Feast of the Feather', name: 'Yorkshire Pudding', short: 'Yorkshire pudding',
-      yield: 'Batch: 140 g plain flour, 200 ml milk, 4 eggs and ½ tsp salt, 100 ml fresh canola oil in the tin. Makes 1 giant pudding in an 18 cm (7 inch) tin, one per board. 17 min at 210 °C, then 8 min at 230 °C, the oven never opened.',
+      yield: 'Batch: 200 g flour, 200 ml milk and 4 eggs. Makes 1 giant pudding in an 18 cm (7 inch) tin, one per board. Bake at 210 °C for 12 min. Trial: confirm after the first bake.',
       ingredients: [
-        { q: '140 g', name: 'Plain flour', note: 'never self-raising', tags: ['Gluten'] },
+        { q: '140 g', name: 'Flour', tags: ['Gluten'] },
         { q: '200 ml', name: 'Milk', tags: ['Milk'] },
-        { q: '4', name: 'Eggs', note: 'at room temperature', tags: ['Egg'] },
-        { q: '½ tsp', name: 'Salt', none: true },
-        { q: '100 ml', name: 'Canola oil', note: 'fresh, for the tin. Never oil out of the fryer, never the Tuscan oil: it burns', none: true }
+        { q: '4', name: 'Large Eggs', tags: ['Egg'] }
       ],
       sections: [
-        { title: 'Batter', steps: [
-          'Whisk the eggs, flour, milk and salt until smooth, with no lumps.',
-          'Pour the batter into a jug.',
-          'Rest it 1 hour at room temperature.'
-        ] },
-        { title: 'Tin and oil', steps: [
-          'Preheat the oven to 210 °C, full fan, no moisture at all.',
-          '100 ml fresh canola oil in the 18 cm (7 inch) tin. Never oil out of the fryer, never the Tuscan oil: it burns.',
-          'Heat the oil in the oven for 15 min.'
-        ] },
-        { title: 'Bake', steps: [
-          'Quickly but carefully take the tin out. Close the oven.',
-          'Pour in all the batter, fast. It should sizzle as it hits the oil.',
-          'Tin straight back in. Close the oven.',
-          'Turn the fan down to 2 bars. Bake 17 min at 210 °C.',
-          'Raise the temperature to 230 °C. Bake 8 min more.',
-          'Do not open the oven at any point in these 25 min.'
-        ] },
-        { title: 'Cool', steps: ['Out of the oven. Cool it on a wire rack at room temperature.'] }
-      ],
-      safety: { title: 'Never open the oven', text: 'Not once during the 25 min bake, under any circumstances. The pudding collapses.' },
-      tip: { title: 'Two rules', text: 'Plain flour only: self-raising rises unevenly and turns cakey. Pour fast: the oil cools the longer the tin is out.' }
+        { title: 'Method', steps: ['Whisk the flour, milk and eggs into a smooth batter.', 'Rest the batter for 1 hour.', 'in the tin pour 100ml of oil, put in kick oven at 250C for 20 minutes until its piping hot', 'preheat the oven to 210C', "Pour the batter into the 18 cm (7 inch) tin. If it doesn't sizzle the oil is not hot enough", 'Bake at 210 °C for 22 min.'] }
+      ]
     },
     {
       /* The head chef's pick, 16 November 2026: a quick pickled red cabbage recipe from the It's a Veg World After All
@@ -2024,10 +1966,10 @@ window.LK_DATA = {
       id: 'jasmine-rice', no: '125', kind: 'batch', forLine: 'For the chicken adobo', name: 'Jasmine Rice', short: 'Jasmine rice', art: 'rice',
       yield: 'Batch: 5 kg raw jasmine rice, exactly as the Steamed Rice (card 05). 180 g per plate.',
       ingredients: [
-        { q: '5 kg', name: 'Jasmine rice', none: true },
-        { q: '9.5 L', name: 'Water', none: true },
+        { q: '2.5 kg', name: 'Jasmine rice', none: true },
+        { q: '4.5 L', name: 'Water', none: true },
         { q: '2.5 tbsp', name: 'Chicken stock', tags: ['Gluten?', 'Soy?'] },
-        { q: '13', name: 'Bay leaves', none: true }
+        { q: '6', name: 'Bay leaves', none: true }
       ],
       sections: [
         { title: 'Method', steps: ['Wash the rice 3 times until the water runs clear.', 'Spread the rice in 1/1 GN pans, 60 mm deep, divided evenly. Add the water, chicken stock and bay leaves, divided evenly across the pans.', 'Steam 25 min.', 'Check the rice. It must not be too soft. If it needs more, steam on in 2 min steps, checking each time.'] },
@@ -2071,17 +2013,18 @@ window.LK_DATA = {
       sections: [
         { title: 'Plating', steps: ['Serve on a large rectangular white and grey marble board. [Layout to confirm]'] }
       ],
-      labelNote: 'Check the labels of all bought-in items.'
+      labelNote: 'Check the labels of all bought-in items.',
+      done: true
     },
     {
       id: 'aussie-platter', art: 'aussie-platter', no: '95', kind: 'main', forLine: 'Functions', name: 'Aussie Platter',
       yield: 'Per platter. Party pies, sausage rolls, duck spring rolls, meatballs, quiche, 3 sauces.',
       ingredients: [
-        { q: '10ea', name: 'Party pies', tags: ['Gluten', 'Milk?', 'Soy?'] },
+        { q: '12ea', name: 'Party pies', tags: ['Gluten', 'Milk?', 'Soy?'] },
         { q: '10ea', name: 'Sausage rolls', tags: ['Gluten', 'Milk?', 'Soy?'] },
-        { q: '8ea', name: 'Spring rolls, duck', note: 'cut', tags: ['Gluten', 'Soy?', 'Sesame?'] },
+        { q: '10ea', name: 'Spring rolls, duck', note: 'cut', tags: ['Gluten', 'Soy?', 'Sesame?'] },
         { q: '20ea', name: 'Meatballs', tags: ['Gluten?', 'Egg?', 'Milk?', 'Soy?'] },
-        { q: '8ea', name: 'Quiche', tags: ['Gluten', 'Milk', 'Egg'] },
+        { q: '12ea', name: 'Quiche', tags: ['Gluten', 'Milk', 'Egg'] },
         { q: '2ea', name: 'Tomato sauce', link: 'tomato-sauce' },
         { q: '2ea', name: 'BBQ sauce', tags: ['Gluten?', 'Soy?'] },
         { q: '2ea', name: 'Sweet chilli sauce' }
@@ -2099,18 +2042,19 @@ window.LK_DATA = {
       sections: [
         { title: 'Plating', steps: ['Serve on a large rectangular white and grey marble board. [Layout to confirm]'] }
       ],
-      labelNote: 'Check the labels of all bought-in items.'
+      labelNote: 'Check the labels of all bought-in items.',
+      done: true
     },
     {
       id: 'vege-platter', art: 'vege-platter', no: '96', kind: 'main', forLine: 'Functions', name: 'Vege Platter',
       yield: 'Per platter. Vege spring rolls, vege quiche, mozzarella sticks, pumpkin arancini, fried haloumi, garlic bread, 3 sauces.',
       ingredients: [
         { q: '10ea', name: 'Spring rolls, vege', tags: ['Gluten', 'Soy?', 'Sesame?'] },
-        { q: '8ea', name: 'Quiche, vege', tags: ['Gluten', 'Milk', 'Egg'] },
+        { q: '12ea', name: 'Quiche, vege', tags: ['Gluten', 'Milk', 'Egg'] },
         { q: '10ea', name: 'Mozzarella sticks', tags: ['Gluten', 'Milk', 'Egg?'] },
-        { q: '10ea', name: 'Pumpkin arancini', tags: ['Gluten?', 'Milk?', 'Egg?'] },
-        { q: '8ea', name: 'Fried haloumi', tags: ['Milk', 'Gluten?'] },
-        { q: '1 whole', name: 'Garlic bread', note: 'G. Banga on the functions menu', tags: ['Gluten', 'Milk?', 'Soy?'] },
+        { q: '10ea', name: 'Pumpkin arancini/Vegetarian Samosas', tags: ['Gluten?', 'Milk?', 'Egg?'] },
+        { q: '10ea', name: 'Fried haloumi', tags: ['Milk', 'Gluten?'] },
+        { q: '2 whole', name: 'Garlic bread', note: 'G. Banga on the functions menu', tags: ['Gluten', 'Milk?', 'Soy?'] },
         { q: '2ea', name: 'Tomato sauce', link: 'tomato-sauce' },
         { q: '2ea', name: 'BBQ sauce', tags: ['Gluten?', 'Soy?'] },
         { q: '2ea', name: 'Sweet chilli sauce' }
@@ -2129,7 +2073,8 @@ window.LK_DATA = {
       sections: [
         { title: 'Plating', steps: ['Serve on a large rectangular white and grey marble board. [Layout to confirm]'] }
       ],
-      labelNote: 'Check the labels of all bought-in items.'
+      labelNote: 'Check the labels of all bought-in items.',
+      done: true
     },
     {
       id: 'yumcha-platter', art: 'yumcha-platter', no: '97', kind: 'main', forLine: 'Functions', name: 'Yumcha Platter',
@@ -2139,7 +2084,7 @@ window.LK_DATA = {
         { q: '10ea', name: 'Spring rolls, cocktail', tags: ['Gluten', 'Soy?', 'Sesame?'] },
         { q: '10ea', name: 'Wontons', tags: ['Gluten', 'Egg?', 'Soy?', 'Crustacean?'] },
         { q: '10ea', name: 'Karage chicken', tags: ['Gluten', 'Soy?', 'Egg?'] },
-        { q: 'handful', name: 'Prawn crackers', tags: ['Crustacean', 'Gluten?'] },
+        { q: '10', name: 'Prawn crackers', tags: ['Crustacean', 'Gluten?'] },
         { q: '2ea', name: 'Sweet soy sauce', tags: ['Soy', 'Gluten?'] },
         { q: '2ea', name: 'Sweet chilli sauce' }
       ],
@@ -2155,7 +2100,8 @@ window.LK_DATA = {
       sections: [
         { title: 'Plating', steps: ['Serve on a large rectangular white and grey marble board. [Layout to confirm]'] }
       ],
-      labelNote: 'Check the labels of all bought-in items.'
+      labelNote: 'Check the labels of all bought-in items.',
+      done: true
     },
     {
       id: 'antipasto-platter', art: 'antipasto-platter', no: '98', kind: 'main', forLine: 'Functions', name: 'Antipasto Platter',
@@ -2189,7 +2135,8 @@ window.LK_DATA = {
       sections: [
         { title: 'Plating', steps: ['Serve on a large rectangular white and grey marble board. [Layout to confirm]'] }
       ],
-      labelNote: 'Check the labels of all bought-in items.'
+      labelNote: 'Check the labels of all bought-in items.',
+      done: true
     },
     {
       id: 'seafood-platter', art: 'seafood-platter', no: '99', kind: 'main', forLine: 'Functions', name: 'Seafood Platter',
@@ -2219,12 +2166,12 @@ window.LK_DATA = {
       sections: [
         { title: 'Plating', steps: ['Serve on a large rectangular white and grey marble board. [Layout to confirm]'] }
       ],
-      labelNote: 'Check the labels of all bought-in items.'
+      labelNote: 'Check the labels of all bought-in items.',
+      done: true
     },
 
     {
-      id: 'prawn-topper', art: 'prawn-topper', no: '100', kind: 'side', forLine: 'Topper', name: 'Prawn Topper',
-      menu: 'Prawn topper: 5 pieces.',
+      id: 'prawn-topper', art: 'prawn-topper', no: '100', kind: 'side', forLine: 'Topper', name: 'Prawn Topper', menu: 'Prawn topper: 5 pieces.',
       yield: 'Per topper. 5 pieces of prawn.',
       ingredients: [
         { q: '5 pieces', name: 'Prawns', tags: ['Crustacean'] }
@@ -2232,11 +2179,13 @@ window.LK_DATA = {
       pins: [
         { label: 'Prawns', x: 40, y: 45, side: 'left', tags: ['Crustacean'], note: '5 pieces.' }
       ],
-      sections: [{ title: 'Plating', steps: ['Place the 5 prawns on top of the steak. [Cooking and finish to confirm]'] }]
+      sections: [
+        { title: 'Plating', steps: ['Place the 5 prawns on top of the steak. [Cooking and finish to confirm]'] }
+      ],
+      done: true
     },
     {
-      id: 'calamari-topper', art: 'calamari-topper', no: '101', kind: 'side', forLine: 'Topper', name: 'Calamari Topper',
-      menu: 'Calamari topper: 8 calamari strips.',
+      id: 'calamari-topper', art: 'calamari-topper', no: '101', kind: 'side', forLine: 'Topper', name: 'Calamari Topper', menu: 'Calamari topper: 8 calamari strips.',
       yield: 'Per topper. 8 calamari strips.',
       ingredients: [
         { q: '8 strips', name: 'Calamari strips', tags: ['Mollusc', 'Gluten?'] }
@@ -2244,11 +2193,13 @@ window.LK_DATA = {
       pins: [
         { label: 'Calamari strips', x: 40, y: 45, side: 'left', tags: ['Mollusc', 'Gluten?'], note: '8 strips.' }
       ],
-      sections: [{ title: 'Plating', steps: ['Place the 8 calamari strips on top of the steak. [Cooking and finish to confirm]'] }]
+      sections: [
+        { title: 'Plating', steps: ['Place the 8 calamari strips on top of the steak. [Cooking and finish to confirm]'] }
+      ],
+      done: true
     },
     {
-      id: 'chicken-topper', art: 'chicken-topper', no: '102', kind: 'side', forLine: 'Topper', name: 'Chicken Topper',
-      menu: 'Chicken topper: chicken tenders.',
+      id: 'chicken-topper', art: 'chicken-topper', no: '102', kind: 'side', forLine: 'Topper', name: 'Chicken Topper', menu: 'Chicken topper: chicken tenders.',
       yield: 'Per topper. Chicken tenders cooked in Italian herbs. [Number of tenders to confirm]',
       ingredients: [
         { q: '[Qty]', name: 'Chicken tenders' },
@@ -2258,16 +2209,13 @@ window.LK_DATA = {
         { label: 'Chicken tenders', x: 40, y: 45, side: 'left', tags: [], note: 'Cooked in Italian herbs, steamed to 75 °C core. [Number of tenders to confirm] [Unverified] drawing shows 3.' }
       ],
       sections: [
-        { title: 'Cooking', steps: [
-          'Cook the chicken tenders in Italian herbs.',
-          'Steam them in the oven to a core temperature of 75 °C. [Oven programme, temperature and time to confirm]'
-        ] },
+        { title: 'Cooking', steps: ['Cook the chicken tenders in Italian herbs.', 'Steam them in the oven to a core temperature of 75 °C. [Oven programme, temperature and time to confirm]'] },
         { title: 'Plating', steps: ['[Plating to confirm]'] }
-      ]
+      ],
+      done: true
     },
     {
-      id: 'mushroom-topper', art: 'mushroom-topper', no: '103', kind: 'side', forLine: 'Topper', name: 'Mushroom Topper',
-      menu: 'Mushroom topper: mushrooms roasted in Italian herbs.',
+      id: 'mushroom-topper', art: 'mushroom-topper', no: '103', kind: 'side', forLine: 'Topper', name: 'Mushroom Topper', menu: 'Mushroom topper: mushrooms roasted in Italian herbs.',
       yield: 'Per topper. Mushrooms cooked with Italian herbs in the oven. [Quantity and cut to confirm]',
       ingredients: [
         { q: '[Qty]', name: 'Mushrooms', none: true },
@@ -2279,7 +2227,8 @@ window.LK_DATA = {
       sections: [
         { title: 'Cooking', steps: ['Cook the mushrooms with Italian herbs in the oven. [Oven programme, temperature and time to confirm]'] },
         { title: 'Plating', steps: ['[Plating to confirm]'] }
-      ]
+      ],
+      done: true
     },
     /* ---------- Batch cards from AVC Live (Oct 2026): only fully confirmed ingredient lists ---------- */
     {
@@ -2333,8 +2282,7 @@ window.LK_DATA = {
       check: []
     },
     {
-      id: 'gravy', art: 'gravy', no: '69', kind: 'batch', forLine: 'For schnitzels, rissoles, mash and poutine', name: 'Gravy', short: 'Gravy',
-      avc: 'BASE GRAVY BATCH (1LT)',
+      id: 'gravy', art: 'gravy', no: '69', kind: 'batch', forLine: 'For schnitzels, rissoles, mash and poutine', name: 'Gravy', short: 'Gravy', avc: 'BASE GRAVY BATCH (1LT)',
       yield: 'Batch: 10 L.',
       ingredients: [
         { q: '1.2 kg', name: 'Rich brown gravy mix' },
@@ -2345,7 +2293,8 @@ window.LK_DATA = {
       ],
       contains: [],
       check: [],
-      labelNote: 'Gluten free, dairy free and vegan. Check the gravy mix label when a new batch of powder comes in.'
+      labelNote: 'Gluten free, dairy free and vegan. Check the gravy mix label when a new batch of powder comes in.',
+      done: true
     },
     {
       id: 'mash', art: 'mash', no: '70', kind: 'batch', forLine: 'For the rissoles and other plates', name: 'Potato Mash', short: 'Mash',
@@ -2391,7 +2340,8 @@ window.LK_DATA = {
       ],
       contains: [{ allergen: 'Soy', from: 'jus powder' }],
       check: [],
-      labelNote: 'Gluten free. Check the jus powder label when a new batch of powder comes in.'
+      labelNote: 'Gluten free. Check the jus powder label when a new batch of powder comes in.',
+      done: true
     },
     {
       id: 'fried-onions', done: true, no: '73', kind: 'batch', forLine: 'For the pork belly', name: 'Fried Onions', short: 'Fried onions', art: 'fried-onions',
@@ -2413,56 +2363,52 @@ window.LK_DATA = {
       ingredients: [
         { q: '10 L', name: 'Cream', tags: ['Milk'] },
         { q: '500 g', name: 'Crushed garlic' },
-        { q: '1 L', name: 'White wine' },
-        { q: '25 g', name: 'Table salt' }
+        { q: '1L', name: 'White wine' },
+        { q: '40 g', name: 'Table salt' }
       ],
       sections: [
         { title: 'Method', steps: ['[Method to confirm]'] }
       ],
       contains: [{ allergen: 'Milk', from: 'cream' }],
       check: [],
-      labelNote: 'Check the cream label.'
+      labelNote: 'Check the cream label.',
+      done: true
     },
     {
       id: 'fettuccine', no: '75', kind: 'batch', forLine: 'For the carbonara', name: 'Fettuccine, Batch Cooked', short: 'Fettuccine', art: 'fettuccine',
       yield: 'Batch: 5 kg fettuccine. Portions of 250 g cooked fettuccine, each wrapped in glad wrap.',
       ingredients: [
-        { q: '5 kg', name: 'Fettuccine', note: 'one batch [dried or cooked weight and product to confirm]', tags: ['Gluten'] }
+        { q: '0.25 kg', name: 'Fettuccine', note: 'one batch [dried or cooked weight and product to confirm]', tags: ['Gluten'] }
       ],
       sections: [
         { title: 'Method', steps: ['Cook the 5 kg batch of fettuccine for 8 min.', 'Portion it after cooking: 250 g per portion, each wrapped in glad wrap.', '[Storage and how it is reheated to confirm]'] }
       ],
       contains: [{ allergen: 'Gluten', from: 'fettuccine' }],
       check: [],
-      labelNote: 'Check the fettuccine label for egg.'
+      labelNote: 'Check the fettuccine label for egg.',
+      done: true
     },
     {
-      id: 'mushroom-sauce', no: '76', kind: 'batch', forLine: 'For the Grill Maiden\'s Board', name: 'Mushroom Sauce', short: 'Mushroom sauce', art: 'mushroom-sauce',
-      yield: 'Batch: 12 L. One portion of sauce is 50 ml.',
+      id: 'mushroom-sauce', no: '76', kind: 'batch', forLine: "For the Grill Maiden's Board", name: 'Mushroom Sauce', short: 'Mushroom sauce', art: 'mushroom-sauce',
+      yield: 'Batch: 5 L. One portion of sauce is 50 ml.',
       ingredients: [
-        { q: '2.5 kg', name: 'Button mushrooms', none: true },
-        { q: '1.5 kg', name: 'Gravy powder', note: 'Knorr Rich Brown GF' },
-        { q: '200 g', name: 'Crushed garlic', none: true },
-        { q: '200 g', name: 'Brown onion', none: true },
-        { q: '1 L', name: 'Cooking cream', tags: ['Milk'] },
-        { q: '0.5 bunch', name: 'Thyme', none: true },
-        { q: '500 ml', name: 'Red cooking wine' },
-        { q: '5 g', name: 'Cracked black pepper', none: true },
-        { q: '15 g', name: 'Table salt', none: true },
-        { q: '1 L', name: 'Water', note: 'for the slurry', none: true },
-        { q: 'As needed', name: 'Water', note: 'for the pot and to bring the finished batch to 12 L', none: true }
+        { q: '3000 g', name: 'Mushrooms', none: false },
+        { q: '600 g', name: 'Gravy powder', none: false },
+        { q: '80 g', name: 'Crushed garlic', none: true },
+        { q: '8', name: 'Large onion', none: false },
+        { q: '3000 ml', name: 'Cooking cream', tags: ['Milk'] },
+        { q: '3', name: 'Thyme sprigs', none: false },
+        { q: '1000 ml', name: 'Red cooking wine', none: false },
+        { q: '2 g', name: 'Cracked black pepper', none: true },
+        { q: '5 g', name: 'Table salt', none: true },
+        { q: '200 ml', name: 'Water', note: 'for the slurry', none: true }
       ],
       sections: [
-        { title: 'Method', steps: [
-          'Sauté the onion, garlic and mushrooms. Add the thyme and check the seasoning with the cracked black pepper and table salt.',
-          'Deglaze with the red cooking wine.',
-          'Add water to the pot, leaving room for the slurry and cream, and bring it to the boil.',
-          'In a separate bowl, whisk the gravy powder with 1 L of cold water to make a slurry.',
-          'Stir the slurry into the pot and simmer until thickened.',
-          'Remove from the heat, add the cooking cream and top up with hot water as needed to reach 12 L finished.'
-        ] }
+        { title: 'Method', steps: ['Cook off the ingredients individually: the mushrooms, onion, garlic and thyme.', 'Deglaze with the red cooking wine.', 'Top up with the cooking cream.', 'Make a slurry with the gravy powder and 200 ml of water, and add it.', 'Season with the cracked black pepper and table salt. [When to add them to confirm]'] }
       ],
-      labelNote: 'Check the gravy powder, red cooking wine and cooking cream labels.'
+      labelNote: 'Check the gravy powder and cooking cream labels.',
+      contains: [{ allergen: 'Milk', from: 'cooking cream' }],
+      done: true
     },
     {
       id: 'peppercorn-sauce', no: '139', kind: 'batch', forLine: 'For the grill', name: 'Peppercorn Sauce', short: 'Peppercorn sauce', art: 'peppercorn-sauce', aka: 'pepper sauce pepper corn sauce',
@@ -2495,31 +2441,19 @@ window.LK_DATA = {
     },
     {
       id: 'diane-sauce', no: '77', kind: 'batch', forLine: "For the Grill Maiden's Board", name: 'Diane Sauce', short: 'Diane sauce', art: 'diane-sauce',
-      aka: 'dianne sauce',
-      yield: 'Batch: 12 L. One portion of sauce is 50 ml.',
+      yield: 'Batch: 5 L. One portion of sauce is 50 ml.',
       ingredients: [
-        { q: '1150 g', name: 'Gravy powder' },
-        { q: '125 g', name: 'Crushed garlic' },
-        { q: '6', name: 'Large onions', note: 'finely diced', none: true },
-        { q: '0.5 bunch', name: 'Thyme', none: true },
-        { q: '500 ml', name: 'Red cooking wine' },
-        { q: '500 ml', name: 'White cooking wine' },
-        { q: '1 L', name: 'Cooking cream', tags: ['Milk'] },
-        { q: '250 ml', name: 'Worcestershire sauce', tags: ['Fish?', 'Gluten?', 'Soy?'] },
-        { q: '500 g', name: 'Tomato ketchup' },
-        { q: '1 L', name: 'Water', note: 'for the slurry' },
-        { q: 'As needed', name: 'Water', note: 'for the pot and to bring the finished batch to 12 L' }
+        { q: '2300 g', name: 'Gravy powder', none: false },
+        { q: '250 g', name: 'Crushed garlic', none: false },
+        { q: '2000 ml', name: 'Red cooking wine', none: false },
+        { q: '2 L', name: 'Cooking cream', tags: ['Milk'] },
+        { q: '500 ml', name: 'Worcestershire sauce', tags: ['Fish?', 'Gluten?', 'Soy?'] },
+        { q: '1000 g', name: 'Tomato sauce', link: 'tomato-sauce' },
+        { q: '400 ml', name: 'Water', note: 'for the slurry', none: false },
+        { q: '16 l', name: 'Water', none: false }
       ],
       sections: [
-        { title: 'Method', steps: [
-          'Sweat the finely diced onion with the garlic and thyme until the onion is translucent.',
-          'Deglaze with the red and white cooking wines, then reduce by half.',
-          'Add water to the pot, leaving room for the slurry, ketchup, Worcestershire sauce and cream, and bring it to the boil.',
-          'In a separate bowl, whisk the gravy powder with 1 L of cold water to make a slurry.',
-          'Stir the slurry into the boiling pot and reduce to a simmer.',
-          'Add the tomato ketchup and Worcestershire sauce.',
-          'Remove from the heat, add the cooking cream and top up with hot water as needed to reach 12 L finished.'
-        ] }
+        { title: 'Method', steps: ['Cook off the ingredients individually, starting with the garlic.', 'Deglaze with the red cooking wine.', 'Add the Worcestershire sauce and the tomato sauce. [Order to confirm]', 'Top up with the cooking cream.', 'Make a slurry with the gravy powder and 200 ml of water, and add it.'] }
       ],
       contains: [{ allergen: 'Milk', from: 'cooking cream' }],
       check: [{ allergen: 'Fish', from: 'Worcestershire sauce' }, { allergen: 'Gluten', from: 'Worcestershire sauce' }, { allergen: 'Soy', from: 'Worcestershire sauce' }],
@@ -2541,23 +2475,20 @@ window.LK_DATA = {
       labelNote: 'Check the szechuan seasoning label for gluten, soy and sesame.'
     },
     {
-      id: 'brisket', no: '79', kind: 'batch', forLine: 'For the Grill Maiden\'s Board, the Taco Board and the Brisket Cob', name: 'Smoked Brisket', short: 'Brisket', art: 'brisket',
+      id: 'brisket', no: '79', kind: 'batch', forLine: "For the Grill Maiden's Board, the Taco Board and the Brisket Cob", name: 'Smoked Brisket', short: 'Brisket', art: 'brisket',
       yield: 'Batch: one whole brisket, about 12 kg.',
       ingredients: [
         { q: '1', name: 'Whole beef brisket', note: 'about 12 kg' },
         { q: '[Qty]', name: 'Brisket rub', note: 'house rub [to confirm]' }
       ],
       sections: [
-        { title: 'Method', steps: [
-          'Slow smoke the brisket to a core of 73 °C.',
-          'Wrap it up.',
-          'Finish it in the smoker until the core reaches 93 °C.'
-        ] },
-        { title: 'On the day', steps: ['Grill Maiden\'s Board: 500 g, finished in the kick oven. [Oven setting to confirm]'] }
+        { title: 'Method', steps: ['Slow smoke the brisket to a core of 73 °C.', 'Wrap it up.', 'Finish it in the smoker until the core reaches 93 °C.'] },
+        { title: 'On the day', steps: ["Grill Maiden's Board: 500 g, finished in the kick oven. [Oven setting to confirm]"] }
       ],
       contains: [],
       check: [],
-      labelNote: 'Check the rub label for allergens.'
+      labelNote: 'Check the rub label for allergens.',
+      done: true
     },
     {
       id: 'oven-brisket', no: '121', kind: 'batch', forLine: 'Brisket cooked in the oven', name: 'Oven Baked Brisket', short: 'Oven brisket', art: 'oven-brisket',
@@ -2568,18 +2499,12 @@ window.LK_DATA = {
       ],
       tip: { title: 'On the iCombi', text: 'Steam bake, 70% humidity, 123 °C, 15 hours. Or start the preprogrammed brisket programme.' },
       sections: [
-        { title: 'Method', steps: [
-          'Rub the brisket all over with the rub.',
-          'Put it in a big 1/1 GN gastro pan.',
-          'Lay one sheet of baking paper on top.',
-          'Wrap the pan in aluminium foil, twice.',
-          'Cook in the Rational: steam bake, 70% humidity, 123 °C, 15 hours. Or use the preprogrammed brisket programme.',
-          '[Core temperature, resting and slicing to confirm]'
-        ] }
+        { title: 'Method', steps: ['Rub the brisket all over with the rub.', 'Put it in a big 1/1 GN gastro pan.', 'Lay one sheet of baking paper on top.', 'Wrap the pan in aluminium foil, twice.', 'Cook in the Rational: steam bake, 70% humidity, 123 °C, 15 hours. Or use the preprogrammed brisket programme.', '[Core temperature, resting and slicing to confirm]'] }
       ],
       contains: [],
       check: [],
-      labelNote: 'Check the rub label for allergens.'
+      labelNote: 'Check the rub label for allergens.',
+      done: true
     },
     {
       id: 'ranch', no: '80', kind: 'batch', forLine: 'For the chicken burger', name: 'Ranch', short: 'Ranch', art: 'ranch',
@@ -2831,22 +2756,13 @@ window.LK_DATA = {
         { q: '4 g', name: 'Black pepper', note: 'seasoning' }
       ],
       sections: [
-        { title: 'Method', steps: [
-          'Saute the garlic and mushrooms. Season.',
-          'Soften the cream cheese and sour cream, and add.',
-          'Add the mozzarella last.',
-          'Check the seasoning.'
-        ] },
-        { title: 'For the bread and service', steps: [
-          'Hollow out the Laurent cob loaf. Keep the lid.',
-          'Add 280 ml of cob loaf mix. Add about 50 g of grated mozzarella on top.',
-          'Oven at 180 °C for 5 min, or until the contents are hot.',
-          'Garnish with spring onions.'
-        ] }
+        { title: 'Method', steps: ['Saute the garlic and mushrooms. Season.', 'Soften the cream cheese and sour cream, and add.', 'Add the mozzarella last.', 'Check the seasoning.'] },
+        { title: 'For the bread and service', steps: ['Hollow out the Laurent cob loaf. Keep the lid.', 'Add 280 ml of cob loaf mix. Add about 50 g of grated mozzarella on top.', 'Oven at 180 °C for 5 min, or until the contents are hot.', 'Garnish with spring onions.'] }
       ],
       contains: [{ allergen: 'Milk', from: 'sour cream, cream cheese, mozzarella' }],
       check: [],
-      labelNote: 'Check the supplier labels for allergens, especially the caramelised onion. The cob loaf itself has gluten (see the Brisket Cob card).'
+      labelNote: 'Check the supplier labels for allergens, especially the caramelised onion. The cob loaf itself has gluten (see the Brisket Cob card).',
+      done: true
     },
     {
       id: 'bourbon-bbq-sauce', art: 'bourbon-bbq-sauce', no: '105', kind: 'batch', forLine: 'For the ribs, riblets and smoked boards', name: 'Bourbon BBQ Sauce', short: 'Bourbon BBQ', avc: 'Bourbon BBQ Sauce Batch A25',
@@ -2918,12 +2834,12 @@ window.LK_DATA = {
       id: 'cowboy-candy', art: 'cowboy-candy', no: '109', kind: 'batch', forLine: 'For the riblets and the wings', name: 'Cowboy Candy', short: 'Cowboy candy', aka: 'jalapeno candy jalapeño candy candied jalapeno',
       yield: 'Batch: 1000 g. Also called jalapeño candy.',
       ingredients: [
-        { q: '500 ml', name: 'Cider vinegar', none: true },
-        { q: '1 kg', name: 'Caster sugar', none: true },
-        { q: '20 g', name: 'Salt', none: true },
-        { q: '5 g', name: 'Turmeric', none: true },
-        { q: '10 g', name: 'Mustard seed', none: true },
-        { q: '1 kg', name: 'Jalapeños', note: 'sliced', none: true }
+        { q: '1500 ml', name: 'Cider vinegar', none: true },
+        { q: '3 kg', name: 'Caster sugar', none: true },
+        { q: '60 g', name: 'Salt', none: true },
+        { q: '15 g', name: 'Turmeric', none: true },
+        { q: '30 g', name: 'Mustard seed', none: true },
+        { q: '3 kg', name: 'Jalapeños', note: 'sliced', none: true }
       ],
       sections: [
         { title: 'Method', steps: ['Add all the ingredients except the jalapeños to a pot.', 'Simmer to a syrup consistency.', 'Add the sliced jalapeños.', 'Transfer to containers to cool. Pour over the remaining syrup.'] }
@@ -2957,37 +2873,21 @@ window.LK_DATA = {
       id: 'cookie-dough', art: 'cookie-dough', no: '111', kind: 'batch', forLine: 'For the skillet cookie', name: 'Skillet Cookie Dough Prep', short: 'Cookie dough',
       yield: 'Batch: roughly 6.65 kg, portioned into 140 g balls. 15 balls per tub.',
       ingredients: [
-        { q: '1.6 kg', name: 'Flour', note: 'sifted', tags: ['Gluten'] },
-        { q: '32 g', name: 'Flaky sea salt', none: true },
-        { q: '32 g', name: 'Bi-carb soda', none: true },
-        { q: '904 g', name: 'Unsalted butter', note: 'for the beurre noisette', tags: ['Milk'] },
-        { q: '448 g', name: 'Unsalted butter', note: 'cubed', tags: ['Milk'] },
-        { q: '1.6 kg', name: 'Brown sugar', none: true },
-        { q: '400 g', name: 'Caster sugar', none: true },
-        { q: '8', name: 'Eggs', tags: ['Egg'] },
-        { q: '16', name: 'Egg yolks', tags: ['Egg'] },
-        { q: '1.36 kg', name: 'Dark chocolate nibs', tags: ['Milk?', 'Soy?'] },
-        { q: '80 g', name: 'Vanilla extract', none: true }
+        { q: '0.8 kg', name: 'Flour', note: 'sifted', tags: ['Gluten'] },
+        { q: '16 g', name: 'Flaky sea salt', none: true },
+        { q: '16 g', name: 'Bi-carb soda', none: true },
+        { q: '452 g', name: 'Unsalted butter', note: 'for the beurre noisette', tags: ['Milk'] },
+        { q: '224 g', name: 'Unsalted butter', note: 'cubed', tags: ['Milk'] },
+        { q: '0.8 kg', name: 'Brown sugar', none: true },
+        { q: '200 g', name: 'Caster sugar', none: true },
+        { q: '4', name: 'Eggs', tags: ['Egg'] },
+        { q: '8', name: 'Egg yolks', tags: ['Egg'] },
+        { q: '0.68 kg', name: 'Dark chocolate nibs', tags: ['Milk?', 'Soy?'] },
+        { q: '40 g', name: 'Vanilla extract', none: true }
       ],
       sections: [
-        { title: 'Method', steps: [
-          'Place the 904 g butter in a heavy based saucepan over medium heat until it foams, turns a dark colour, smells nutty and the milk solids have fallen to the bottom of the pan. Careful not to burn.',
-          'Scrape the butter and milk solids into a bowl and leave to cool.',
-          'Once cool, whisk in the 448 g cubed butter gently. It should start to melt but not foam and sizzle, so test with one piece first.',
-          'Whisk together the flour, salt and bi-carb in a bowl.',
-          'Put the butter in a stand mixer and whisk in the brown sugar and caster sugar until smooth with no lumps.',
-          'Add the eggs and yolks gradually, one at a time, whisking between each. Whisk in the vanilla extract.',
-          'Change the whisk for the paddle. Add the premixed dry ingredients a third at a time, mixing between each addition. Add the chocolate nibs and mix until all incorporated.',
-          'The mix should be very soft at this stage. Cover the large metal bowl in glad wrap and rest and set in the fridge.',
-          'Ball the dough into 140 g servings. Wrap each one in glad wrap and place on a tray in a single layer so they do not squash.',
-          'Freeze the trays to solidify. Once set, place the balls in ice cream tubs, 15 balls per tub for stocktake.',
-          'Defrost 1 tub at a time to keep wastage to a minimum.'
-        ] },
-        { title: 'Baking and plating (from the printed recipe)', steps: [
-          'Spray the cast iron pan with canola spray and press the cookie into the pan slightly so it spreads evenly while baking.',
-          'Bake at 190 °C for 9 to 10 minutes.',
-          'Set the cast iron pan on a wooden serving board. Quenelle the ice cream on top and drizzle lightly with butterscotch sauce. Dust with icing sugar and serve.'
-        ] }
+        { title: 'Method', steps: ['Place the 904 g butter in a heavy based saucepan over medium heat until it foams, turns a dark colour, smells nutty and the milk solids have fallen to the bottom of the pan. Careful not to burn.', 'Scrape the butter and milk solids into a bowl and leave to cool.', 'Once cool, whisk in the 448 g cubed butter gently. It should start to melt but not foam and sizzle, so test with one piece first.', 'Whisk together the flour, salt and bi-carb in a bowl.', 'Put the butter in a stand mixer and whisk in the brown sugar and caster sugar until smooth with no lumps.', 'Add the eggs and yolks gradually, one at a time, whisking between each. Whisk in the vanilla extract.', 'Change the whisk for the paddle. Add the premixed dry ingredients a third at a time, mixing between each addition. Add the chocolate nibs and mix until all incorporated.', 'The mix should be very soft at this stage. Cover the large metal bowl in glad wrap and rest and set in the fridge.', 'Ball the dough into 140 g servings. Wrap each one in glad wrap and place on a tray in a single layer so they do not squash.', 'Freeze the trays to solidify. Once set, place the balls in ice cream tubs, 15 balls per tub for stocktake.', 'Defrost 1 tub at a time to keep wastage to a minimum.'] },
+        { title: 'Baking and plating (from the printed recipe)', steps: ['Spray the cast iron pan with canola spray and press the cookie into the pan slightly so it spreads evenly while baking.', 'Bake at 190 °C for 9 to 10 minutes.', 'Set the cast iron pan on a wooden serving board. Quenelle the ice cream on top and drizzle lightly with butterscotch sauce. Dust with icing sugar and serve.'] }
       ],
       labelNote: 'Check the supplier labels for allergens, especially the chocolate nibs.'
     },
@@ -3004,7 +2904,7 @@ window.LK_DATA = {
     },
     {
       id: 'spaghetti', art: 'spaghetti', no: '114', kind: 'batch', forLine: 'For the senior and kids bolognese', name: 'Spaghetti', short: 'Spaghetti',
-      yield: 'Senior plate: 1.5 portions of 180 g. Kids plate: 120 g.',
+      yield: 'Senior plate: 240gm, Kids plate 120gm',
       ingredients: [
         { q: '[Qty]', name: 'Spaghetti', tags: ['Gluten'] }
       ],
@@ -3104,113 +3004,8 @@ window.LK_DATA = {
       "yield": "Batch: 4.2 L (source yield)."
     },
     {
-      "id": "house-bbq-sauce",
-      "art": "house-bbq-sauce",
-      "no": "127",
-      "kind": "batch",
-      "forLine": "Smoker prep",
-      "name": "House BBQ Sauce",
-      "ingredients": [
-        {
-          "q": "765 ml",
-          "name": "Cider vinegar",
-          "none": true
-        },
-        {
-          "q": "660 g",
-          "name": "Brown sugar",
-          "none": true
-        },
-        {
-          "q": "129 ml",
-          "name": "Worcestershire sauce",
-          "note": "Lee & Perrins; check the current label",
-          "tags": [
-            "Fish?",
-            "Gluten?"
-          ]
-        },
-        {
-          "q": "129 ml",
-          "name": "Soy sauce",
-          "note": "Kikkoman",
-          "tags": [
-            "Soy",
-            "Gluten"
-          ]
-        },
-        {
-          "q": "30 g",
-          "name": "Sea salt flakes",
-          "none": true
-        },
-        {
-          "q": "30 g",
-          "name": "Ground black pepper",
-          "none": true
-        },
-        {
-          "q": "24 g",
-          "name": "White pepper",
-          "none": true
-        },
-        {
-          "q": "15 g",
-          "name": "Chilli powder",
-          "none": true
-        },
-        {
-          "q": "15 g",
-          "name": "Garlic powder",
-          "none": true
-        },
-        {
-          "q": "15 g",
-          "name": "Onion powder",
-          "none": true
-        },
-        {
-          "q": "15 g",
-          "name": "Chilli flakes",
-          "none": true
-        },
-        {
-          "q": "6 g",
-          "name": "Ground cumin",
-          "none": true
-        },
-        {
-          "q": "6 g",
-          "name": "Chinese five spice"
-        },
-        {
-          "q": "4 L",
-          "name": "Tomato ketchup",
-          "none": true
-        },
-        {
-          "q": "6 g",
-          "name": "Mild curry powder"
-        },
-        {
-          "q": "1.125 kg",
-          "name": "Golden syrup",
-          "none": true
-        },
-        {
-          "q": "600 g",
-          "name": "Honey",
-          "none": true
-        },
-        {
-          "q": "6 kg",
-          "name": "Whole plums in juice",
-          "none": true
-        }
-      ],
-      "labelNote": "Check current Worcestershire, soy sauce and spice blend labels. Method not supplied. Confirm whether this is the double-smoked BBQ sauce used on the boards and wings.",
-      "avc": "BBQ Sauce House",
-      "yield": "Batch: 12 L (source yield)."
+      id: 'house-bbq-sauce', art: 'house-bbq-sauce', no: '127', kind: 'batch', forLine: 'Smoker prep', name: 'House BBQ Sauce', ingredients: [{ q: '765 ml', name: 'Cider vinegar', none: true }, { q: '660 g', name: 'Brown sugar', none: true }, { q: '129 ml', name: 'Worcestershire sauce', note: 'Lee & Perrins; check the current label', tags: ['Fish?', 'Gluten?'] }, { q: '129 ml', name: 'Soy sauce', note: 'Kikkoman', tags: ['Soy', 'Gluten'] }, { q: '30 g', name: 'Sea salt flakes', none: true }, { q: '30 g', name: 'Ground black pepper', none: true }, { q: '24 g', name: 'White pepper', none: true }, { q: '15 g', name: 'Chilli powder', none: true }, { q: '15 g', name: 'Garlic powder', none: true }, { q: '15 g', name: 'Onion powder', none: true }, { q: '15 g', name: 'Chilli flakes', none: true }, { q: '6 g', name: 'Ground cumin', none: true }, { q: '6 g', name: 'Chinese five spice' }, { q: '4 L', name: 'Tomato ketchup', none: true }, { q: '6 g', name: 'Mild curry powder' }, { q: '2 kg', name: 'Honey', none: true }, { q: '2 kg', name: 'Frozen raspberries' }, { q: '30 gm', name: 'Smoked paprkia' }], labelNote: 'Check current Worcestershire, soy sauce and spice blend labels. Method not supplied. Confirm whether this is the double-smoked BBQ sauce used on the boards and wings.', avc: 'BBQ Sauce House',
+      yield: 'Batch: 12 L (source yield).'
     },
     {
       "id": "alabama-white-sauce",
@@ -3282,73 +3077,93 @@ window.LK_DATA = {
       "yield": "Batch: 16 L (source yield)."
     },
     {
-      "id": "cornbread",
-      "art": "cornbread",
-      "no": "129",
-      "kind": "batch",
-      "forLine": "Smoked boards",
-      "name": "Cornbread",
-      "ingredients": [
-        {
-          "q": "375 g",
-          "name": "Corn kernels",
-          "none": true
-        },
-        {
-          "q": "187 g",
-          "name": "Plain flour",
-          "tags": [
-            "Gluten"
-          ]
-        },
-        {
-          "q": "5 g",
-          "name": "Baking powder",
-          "note": "check the label for gluten",
-          "tags": [
-            "Gluten?"
-          ]
-        },
-        {
-          "q": "100 g",
-          "name": "Caster sugar",
-          "none": true
-        },
-        {
-          "q": "2 g",
-          "name": "Table salt",
-          "none": true
-        },
-        {
-          "q": "125 g",
-          "name": "Unsalted butter",
-          "tags": [
-            "Milk"
-          ]
-        },
-        {
-          "q": "2",
-          "name": "Eggs",
-          "tags": [
-            "Egg"
-          ]
-        },
-        {
-          "q": "200 ml",
-          "name": "Full cream milk",
-          "tags": [
-            "Milk"
-          ]
-        },
-        {
-          "q": "100 g",
-          "name": "Polenta",
-          "none": true
-        }
+      id: 'cornbread', art: 'cornbread', no: '129', kind: 'batch', forLine: 'Smoked boards', name: 'Cornbread', ingredients: [{ q: '1875 g', name: 'Corn kernels', none: true }, { q: '935 g', name: 'Plain flour', tags: ['Gluten'] }, { q: '25 g', name: 'Baking powder', note: 'check the label for gluten', tags: ['Gluten?'] }, { q: '500 g', name: 'Caster sugar', none: true }, { q: '10 g', name: 'Table salt', none: true }, { q: '625 g', name: 'Unsalted butter', tags: ['Milk'] }, { q: '10', name: 'Eggs', tags: ['Egg'] }, { q: '1000 ml', name: 'Full cream milk', tags: ['Milk'] }, { q: '500 g', name: 'Polenta', none: true }], labelNote: 'Check the baking powder label. Baking method, oven setting and time were not supplied. Maple butter is the board service glaze, separate from this batch.', avc: 'Cornbread Batch BF 12ptn',
+      yield: 'Batch: 12 portions.',
+      sections: [
+        { title: 'Method', steps: ['Mix everything together', 'Cook in combi with steam bake 80% humidity at 160°C for 45 minutes until skewer pulls clean'] }
+      ]
+    },
+    {
+      id: 'brown-rice', no: '131', kind: 'component', forLine: 'Component', name: 'Brown Rice',
+      yield: '3 kg batch',
+      ingredients: [
+        { q: '1 kg', name: 'Brown Rice' },
+        { q: '2 L', name: 'Water' }
       ],
-      "labelNote": "Check the baking powder label. Baking method, oven setting and time were not supplied. Maple butter is the board service glaze, separate from this batch.",
-      "avc": "Cornbread Batch BF 12ptn",
-      "yield": "Batch: 12 portions."
+      pins: [],
+      sections: [
+        { title: 'Method', steps: ['bring water to a boil', 'add the brown rice', 'cook for 40 minutes', 'let it cool on a flat tray in the cold room'] }
+      ]
+    },
+    {
+      id: 'chantilly-cream', no: '135', kind: 'main', forLine: 'Plate', name: 'Chantilly Cream',
+      yield: '',
+      ingredients: [
+        { q: '300 ml', name: 'Cream', tags: ['Milk'] },
+        { q: '2 tsp', name: 'Icing sugar' },
+        { q: '1/2 tsp', name: 'Vanilla Bean Paste' }
+      ],
+      pins: [],
+      sections: [
+        { title: 'Method', steps: ['whip all together in kitchen aid until stiff peaks'] }
+      ]
+    },
+    {
+      id: 'cooked-quinoa', no: '133', kind: 'component', forLine: 'Component', name: 'Cooked Quinoa',
+      yield: '2500 gm Batch',
+      ingredients: [
+        { q: '1000 gm', name: 'qiunoa' },
+        { q: '1500 ml', name: 'water' }
+      ],
+      pins: [],
+      sections: [
+        { title: 'Cooking and Cooling', steps: ['bring water to a boil', 'add the quinoa', 'cook for 12 minutes on low heat with lid on', 'take off the heat', 'cover the pot with aluminium foil', 'let it sit on bench for another 10 minutes'] },
+        { title: 'Forking', steps: ['take a fork or whisk and fluff the cooked quinoa up', 'put in container with lid and label in coldroom to rest'] }
+      ]
+    },
+    {
+      id: 'croutons', no: '134', kind: 'component', forLine: 'Component', name: 'Croutons',
+      yield: '',
+      ingredients: [
+        { q: '1 pc', name: 'sourdough', tags: ['Gluten'] },
+        { q: '15 gm', name: 'italian herbs' },
+        { q: '50 gm', name: 'crushed garlic' },
+        { q: '100 ml', name: 'vegetable oil' }
+      ],
+      pins: [],
+      sections: [
+        { title: 'Method', steps: ['cut the sourdough in small cubes', 'season and mix with italian herbs, salt, crushed garlic and oil'] },
+        { title: 'bake', steps: ['bake at 160C for 6 minutes, mix', 'bake for another 6 minutes, mix', 'bake one last time for 6 minutes. done', 'tub -> label - > Shelf'] }
+      ]
+    },
+    {
+      id: 'maple-butter', no: '130', kind: 'batch', forLine: 'Batch', name: 'Maple Butter',
+      yield: '',
+      ingredients: [
+        { q: '1000gm', name: 'Butter' },
+        { q: '350ml', name: 'Maple Syrup' }
+      ],
+      pins: [],
+      done: true
+    },
+    {
+      id: 'pico-de-gallo', no: '132', kind: 'main', forLine: 'Gastro Pan', name: 'Pico de Gallo',
+      yield: '2 kg Batch',
+      ingredients: [
+        { q: '1500 gm', name: 'Tomatoes' },
+        { q: '250 gm', name: 'Red Onions' },
+        { q: '1 bunch', name: 'Parsley' },
+        { q: '25 gm', name: 'Table Salt' },
+        { q: '10 gm', name: 'fine craked black pepper' },
+        { q: '200 ml', name: 'Tuscan Oil' },
+        { q: '100 ml', name: 'Lime Juice' },
+        { q: '2 pc', name: 'jalapenos' }
+      ],
+      pins: [],
+      sections: [
+        { title: 'Prep', steps: ['cut tomatoes in quarters and remove the seeds', 'slice jalapenosin hlaf and remove the seeds', 'finely dice jalapenos, tomatoes and onion, mix with table salt and pepper', 'let it sit for 20 minutes to draw out juices and water', 'remove the water, mix with tuscan oil and lemon juice', 'season with cracked black pepper and salt'] }
+      ],
+      done: true
     }
   ]
 };
