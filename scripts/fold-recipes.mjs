@@ -19,6 +19,7 @@
     drawing comes in with no drawing and no Pass labels.
   - A recipe hidden in the book stays in the file (the report lists it).
   - A recipe the head chef sent back to the file's copy (off) is not changed.
+  - Allergen marks the file has and the head chef's copy has not stay in the file (12 Dec 2026, keepMarks below).
   Where js/data.js changed after the head chef's copy was made, the head chef's copy still wins (it is what staff with
   the kitchen PIN see now); the report lists those so they can be checked.
 
@@ -83,6 +84,30 @@ function load(repo, dataText) {
 const clone = x => JSON.parse(JSON.stringify(x));
 const canon = v => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, n) => { o[n] = x[n]; return o; }, {}) : x));
 const isBook = v => typeof v === 'string' && v.charAt(0) === '@';
+/* Allergen marks the file has and the head chef's copy has not (head chef, 12 Dec 2026). A line in the book copy with
+   no allergens and no "No allergens" takes the marks of the line with the same name in the same recipe in the file:
+   its allergens (tags), or "No allergens" (none: true) on a plain line. A line the book marked itself is left as it is,
+   and so is a line the file has not marked either. Ingredients and Pass labels both. r: changed in place. Returns how
+   many lines took a mark. */
+const nm = i => String((i.name !== undefined ? i.name : i.label) || '').trim().toLowerCase();   // an ingredient's name, a Pass label's label
+const marked = i => !!(i && ((Array.isArray(i.tags) && i.tags.length) || (i.none === true && !i.link)));
+function keepMarks(r, old) {
+  let n = 0;
+  ['ingredients', 'pins'].forEach(k => {
+    if (!Array.isArray(r[k]) || !Array.isArray(old[k])) return;
+    const from = Object.create(null);
+    old[k].forEach(i => { if (marked(i) && nm(i) && !(nm(i) in from)) from[nm(i)] = i; });
+    r[k].forEach(i => {
+      const f = i && !marked(i) && from[nm(i)];
+      if (!f) return;
+      if (Array.isArray(f.tags) && f.tags.length) { i.tags = clone(f.tags); if (i.none === false) delete i.none; }
+      else if (!i.link) { i.none = true; if (Array.isArray(i.tags) && !i.tags.length) delete i.tags; }
+      else return;
+      n++;
+    });
+  });
+  return n;
+}
 
 /* ---------- the fold ---------- */
 export function fold(repo, backup, opts) {
@@ -91,7 +116,7 @@ export function fold(repo, backup, opts) {
   const text = fs.readFileSync(dataPath, 'utf8');
   const ctx = load(repo, text), X = ctx.LK_RX, file = clone(ctx.LK_DATA.recipes), fileMenu = clone(ctx.LK_DATA.menuOrder || []);
   const fileById = {}; file.forEach(r => { fileById[r.id] = r; });
-  const report = { changed: [], added: [], hidden: [], bookDrawing: [], newBookDrawing: [], conflicts: [], notRecipe: [], off: [], menu: false, same: 0 };
+  const report = { changed: [], added: [], hidden: [], bookDrawing: [], newBookDrawing: [], conflicts: [], notRecipe: [], off: [], marksKept: [], menu: false, same: 0 };
 
   const recs = (backup && Array.isArray(backup.recipes) ? backup.recipes : []).filter(d => d && typeof d.id === 'string');
   const index = ((backup && Array.isArray(backup.book) ? backup.book : []).filter(d => d && d.id === 'index')[0]) || { r: {} };
@@ -122,6 +147,7 @@ export function fold(repo, backup, opts) {
         if (isBook(r[k])) { kept = true; if (old[k] !== undefined) r[k] = old[k]; else delete r[k]; if (k === 'art') r.pins = clone(old.pins || []); }
       });
       if (kept) report.bookDrawing.push(t.id);
+      if (keepMarks(r, old)) report.marksKept.push(t.id);
       if (canon(X.tidy(clone(old), t.id)) === canon(X.tidy(clone(r), t.id))) { report.same++; return; }
     } else {
       let kept = false;
@@ -202,6 +228,7 @@ export function summary(rep) {
     'Changed in the book and folded: ' + rep.changed.length + (rep.changed.length ? ' (' + rep.changed.join(', ') + ')' : ''),
     list('New recipes folded', rep.added),
     rep.menu ? 'Guest menu order folded.' : '',
+    list('Allergen marks kept from js/data.js where the book copy had none', rep.marksKept),
     list('Drawing stays in the book, the file keeps its own drawing and Pass labels', rep.bookDrawing),
     list('New recipe with a drawing made in the book, folded with no drawing and no Pass labels', rep.newBookDrawing),
     list('Hidden in the book, left in js/data.js (decide: remove, or show again)', rep.hidden),
