@@ -26,7 +26,7 @@ on:
         type: choice
         options: [preview, verify, publish]
       venue:
-        description: The venue's id (venues/<id>.json), or all
+        description: The venue's id (venues/<id>.json), or all (every venue that is set up)
         required: true
         default: all
         type: string
@@ -133,7 +133,10 @@ jobs:
           PICK: ${{ github.event_name == 'workflow_dispatch' && inputs.venue || 'all' }}
         run: |
           set -euo pipefail
-          list=$(node scripts/venues.cjs matrix)
+          # Run by itself (after Publish site) or with "all": only venues that are set up. A venue named by hand always runs,
+          # so its First publish can set it up (docs/venues.md, Skipped until set up).
+          node scripts/venues.cjs skipped --pick "$PICK" >> "$GITHUB_STEP_SUMMARY"
+          list=$(node scripts/venues.cjs matrix --live --pick "$PICK")
           if [ "$PICK" != all ]; then
             list=$(printf '%s' "$list" | PICK="$PICK" node -e 'const l=JSON.parse(require("fs").readFileSync(0,"utf8")).filter(v=>v.id===process.env.PICK);if(!l.length){console.error("No venue named "+JSON.stringify(process.env.PICK.slice(0,40))+". Nothing published.");process.exit(1)}console.log(JSON.stringify(l))')
           fi
