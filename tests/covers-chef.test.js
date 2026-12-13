@@ -94,6 +94,14 @@ const fixesWrites = p => p.evaluate(() => window.__fake.writes.flat().filter(x =
     ok(!(await p.$('.cov-mail')), 'a failure older than the last good read shows no line');
     await p.close();
   }
+  {
+    // the mailbox has never been read: one line says so, not two
+    const p = await L.open(b, '#/admin', { admin: true, adminPage: '', who: '', width: 390, height: 900, extra: extra({ v: 2, teamOn: false, days: {}, release: {}, at: 1, by: 'head' }, false, { okAt: 0, failedAt: L.NOW - 2 * 3600000, days: {} }), wait: 1600 });
+    await card(p).catch(() => {});
+    const t = await text(p);
+    ok(/Could not read KBSnap's email last night\. Nothing has come in yet\./.test(t) && !/None have come in yet/.test(t), 'no numbers yet and the email could not be read: one line says so (' + t.slice(0, 160) + ')');
+    await p.close();
+  }
   // 14 full days in a row: the head chef can turn the lines on, from their own Today at a glance
   {
     const p = await L.open(b, '#/chef', { who: 'head', admin: true, adminPage: '', width: 390, height: 900, extra: extra({ v: 7, teamOn: false, days: {}, release: {}, at: 1, by: 'head' }, true), wait: 1600 });

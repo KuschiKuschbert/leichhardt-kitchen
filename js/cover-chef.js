@@ -117,7 +117,7 @@
     var say = st.say ? '<p class="cov-say" role="status">' + esc(st.say) + '</p>' : '<p class="cov-say" role="status"></p>';
     if (st.state === 'loading' || !st.state) return head + '<p class="hint" role="status">Loading the covers...</p></section>';
     if (st.state === 'error') return head + '<p class="p-err" role="status">Could not load the covers. Check the connection and tap Refresh.</p></section>';
-    if (!st.days || !Object.keys(st.days).length) return head + '<p class="hint" role="status">KBSnap\'s numbers come in each night at 03:00. None have come in yet.</p>' + mailHTML() + '</section>';
+    if (!st.days || !Object.keys(st.days).length) return head + (mailHTML() || '<p class="hint" role="status">KBSnap\'s numbers come in each night at 03:00. None have come in yet.</p>') + '</section>';
     var held = heldHTML(), editHeld = st.edit && st.edit < api.shift(api.today(), -7) ? editHTML(st.edit) : '';
     return head + mailHTML() + yesterdayHTML() + held + editHeld + switchHTML() + say + weekHTML() + '</section>';
   }
