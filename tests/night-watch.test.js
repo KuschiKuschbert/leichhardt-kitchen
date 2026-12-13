@@ -85,6 +85,11 @@ ok(!G(2, '2026-12-13T18:41:00Z', [], true), 'timed Fold run with tonight\'s back
 ok(!G(0, '2026-12-13T17:00:40Z', []), 'the watch\'s own run at 03:00 does the work');
 ok(!G(0, '2026-12-14T09:00:00Z', []), 'with no watch (the push timer stopped) GitHub\'s late timed run still does the work');
 ok(G(0, '2026-12-13T17:01:00Z', [did('2026-12-13T17:00:05Z')]), 'the watch\'s run queued behind a timed run that passed: does nothing (no double read)');
+// Two runs in one night, one at a time (the workflow's concurrency): the watch's run A is going while GitHub's timed run S
+// waits. A asks first and sees S queued: it stops. Then S sees A finished with no work, and does it. Never both stop.
+ok(G(0, '2026-12-13T17:01:00Z', [run('2026-12-13T17:00:50Z', 'queued')]), 'A sees S queued behind it: A stops');
+ok(!G(0, '2026-12-13T17:02:00Z', [idle('2026-12-13T17:00:30Z')]), 'S sees A finished with no work: S does the work');
+ok(G(0, '2026-12-13T17:05:00Z', [did('2026-12-13T17:00:30Z')]), 'and if A did the work, S then stops');
 
 // The backup file of the book's own venue, in the run that made it
 eq(W.liveVenues(), ['leichhardt'], 'the venues set up now: Leichhardt (the Strand is on hold)');
@@ -105,7 +110,8 @@ ok(/actions: write/.test(watch) && !/secrets\./.test(watch), 'the Night watch st
 for (const job of W.JOBS) {
   const text = wf(job.file);
   ok(text.indexOf('node scripts/night-watch.cjs done ' + job.file) > 0, job.name + ': a timed run asks whether tonight\'s run passed');
-  ok(/if: github\.event_name == 'schedule' \|\| github\.actor == 'github-actions\[bot\]'\n/.test(text), job.name + ': a timed run and the watch\'s runs ask; Run workflow by hand always runs');
+  ok(/if: github\.event_name == 'schedule' \|\| \(?github\.actor == 'github-actions\[bot\]'( && inputs\.venue == ''\))?\n/.test(text), job.name + ': a timed run and the watch\'s runs ask; Run workflow by hand always runs');
+  if (/venue:\n\s+description/.test(text)) ok(/github\.actor == 'github-actions\[bot\]' && inputs\.venue == ''\)/.test(text), job.name + ': a run for one venue picked by name is never stopped by the night\'s guard');
   ok(/\n    if: needs\.venues?\.outputs\.done != 'true'\n/.test(text), job.name + ': the work is skipped when tonight\'s run passed');
   ok(/workflow_dispatch:/.test(text) && /actions: read/.test(text), job.name + ': can be started by the watch and read its own runs');
 }

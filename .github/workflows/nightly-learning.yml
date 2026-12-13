@@ -42,7 +42,7 @@ jobs:
       # when the watch would start it now: not twice a night, not past 3 tries, Fold recipes not before tonight's
       # backup. Run workflow by hand always goes ahead, and so does any run when GitHub cannot be asked.
       - id: night
-        if: github.event_name == 'schedule' || github.actor == 'github-actions[bot]'
+        if: github.event_name == 'schedule' || (github.actor == 'github-actions[bot]' && inputs.venue == '')
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/night-watch.cjs done nightly-learning.yml >> "$GITHUB_OUTPUT"

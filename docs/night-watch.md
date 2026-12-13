@@ -35,14 +35,14 @@ The watch starts each job on `main` with the built-in token (Actions write, Issu
 
 ## The guard: no second read, no fourth try, no old backup
 
-Each night job keeps GitHub's own `schedule` as a fallback. Its first job asks `scripts/night-watch.cjs done <workflow>`, for GitHub's timed run and for a run the watch started (not for Run workflow by hand, which always goes ahead). The run does the work only when the watch would start it now, so:
+Each night job keeps GitHub's own `schedule` as a fallback. Its first job asks `scripts/night-watch.cjs done <workflow>`, for GitHub's timed run and for a run the watch started (not for Run workflow by hand, nor a run for one venue picked by name, which always go ahead). The run does the work only when the watch would start it now, so:
 
 - a timed run GitHub starts hours late does nothing once tonight's work is done, and the book is not read again in service;
 - it does nothing after 3 failed tries, or within 20 minutes of a failure (the watch tries again);
 - a timed Fold recipes run does nothing before tonight's backup file is in, so it never folds the night before's file;
 - a run the watch started that queued behind a timed run that already did the work does nothing.
 
-A run it stops shows green, with the reason in the log, and counts as nothing. If GitHub cannot be asked, the run goes ahead. With no watch at all (the push timer stopped), the timed run finds nothing done tonight and does the work, as before.
+A run it stops shows green, with the reason in the log, and counts as nothing. If GitHub cannot be asked, the run goes ahead. With no watch at all (the push timer stopped), the timed run finds nothing done tonight and does the work, as before, with one difference: a timed Fold recipes run that comes before tonight's backup does nothing, and that night is not folded. The next fold reads a whole backup, so it catches every change.
 
 If the push timer stops (its token runs out on 19 Nov 2027, `docs/firestore-usage.md`), the watch stops with it and the night jobs fall back to GitHub's late timer. Renew the token in time.
 
