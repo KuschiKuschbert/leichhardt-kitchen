@@ -190,7 +190,7 @@
 
     function partText(part, item) { return unitWords(part.amount, part.unit) + ' of ' + item; }
     function bookText(link) {
-      if (!link.parts.length) return 'Ignore';
+      if (!link.parts.length) return 'Leave out';
       return link.parts.map(function (part) {
         var hit = B.item(part.sid, part.iid);
         return partText(part, hit ? hit.name : 'a removed item');
@@ -199,19 +199,19 @@
     function checkHTML() {
       var p = plan(), changes = p.differ.filter(function (d) { return d.replace; }).length;
       var adding = p.link.length + p.ignore.length + changes;
-      var counts = [p.link.length + ' to link', p.ignore.length + ' to ignore', p.review.length + ' left for review'].concat(p.differ.length ? [p.differ.length + ' different from the book'] : []).concat(p.same.length ? [p.same.length + ' already the same'] : []);
+      var counts = [p.link.length + ' to link', p.ignore.length + ' to leave out', p.review.length + ' stay in To link'].concat(p.differ.length ? [p.differ.length + ' different from the book'] : []).concat(p.same.length ? [p.same.length + ' already the same'] : []);
       var html = head('Check · Your order draft is not changed.') + '<p class="su-portion-counts">' + counts.map(esc).join(' · ') + '</p>';
       if (S.done) {
         html += '<div class="btn-row">' + button('portion-close', 'Back to supplier order', '', true) + '</div>';
       }
       if (p.differ.length) html += '<h3>Different from the book (' + p.differ.length + ')</h3>' + p.differ.map(function (d) {
-        var next = d.line.parts.length ? d.line.parts.map(function (x) { return unitWords(x.amount, x.unit) + ' of ' + x.item; }).join(' + ') : 'Ignore';
+        var next = d.line.parts.length ? d.line.parts.map(function (x) { return unitWords(x.amount, x.unit) + ' of ' + x.item; }).join(' + ') : 'Leave out';
         var k = key(d.name);
         return '<div class="su-sales-link-row su-portion-differ"><div><b>' + esc(d.name) + '</b><p>The book has ' + esc(bookText(d.current)) + '. Your map has ' + esc(next) + '.</p>' +
           (d.catalogueChanged ? '<p class="su-warn">The supplier item’s units or pack changed since this was linked. Check the amount, then use the map.</p>' : '') + '</div><div class="btn-row">' +
           button('portion-keep', 'Keep the book', ' data-n="' + esc(k) + '" aria-pressed="' + !d.replace + '"') + button('portion-use', 'Use the map', ' data-n="' + esc(k) + '" aria-pressed="' + d.replace + '"') + '</div></div>';
       }).join('');
-      if (p.review.length) html += '<h3>Left for review (' + p.review.length + ')</h3><p class="hint">These stay in Needs review in Sales links.</p>' + p.review.map(function (r) {
+      if (p.review.length) html += '<h3>Stay in To link (' + p.review.length + ')</h3><p class="hint">Link these one by one in Sales links.</p>' + p.review.map(function (r) {
         return '<div class="su-sales-link-row"><div><b>' + esc(r.name) + '</b><p class="hint">' + esc(r.reason) + '</p></div></div>';
       }).join('');
       if (p.link.length) {
@@ -229,10 +229,10 @@
           return '<div class="su-sales-link-row"><div><b>' + esc(g.item) + '</b>: ' + esc(sum) + '<p class="hint">' + esc(g.lines.join(' · ')) + '</p></div></div>';
         }).join('');
       }
-      if (p.ignore.length) html += '<details class="su-portion-fold"><summary>Ignore ' + p.ignore.length + ' dish' + (p.ignore.length === 1 ? '' : 'es') + ' · Show</summary><p>' + esc(p.ignore.join(', ')) + '</p></details>';
+      if (p.ignore.length) html += '<details class="su-portion-fold"><summary>Leave out ' + p.ignore.length + ' dish' + (p.ignore.length === 1 ? '' : 'es') + ' · Show</summary><p>' + esc(p.ignore.join(', ')) + '</p></details>';
       if (p.notInMap) html += '<p class="hint">' + (p.notInMap === 1 ? '1 link not in your map stays as it is.' : p.notInMap + ' links not in your map stay as they are.') + '</p>';
       if ((S.map.problems || []).length) html += '<p class="hint">Rows the book could not read: ' + esc(S.map.problems.map(function (x) { return x.reason; }).join(' ')) + '</p>';
-      var label = S.saving ? B.ink('Saving...') : 'Save ' + p.link.length + ' link' + (p.link.length === 1 ? '' : 's') + ', ' + p.ignore.length + ' ignore' + (p.ignore.length === 1 ? '' : 's') + (changes ? ', ' + changes + ' change' + (changes === 1 ? '' : 's') : '');
+      var label = S.saving ? B.ink('Saving...') : 'Save ' + p.link.length + ' link' + (p.link.length === 1 ? '' : 's') + ', ' + p.ignore.length + ' left out' + (changes ? ', ' + changes + ' change' + (changes === 1 ? '' : 's') : '');
       return html + dock(button('portion-back', 'Back', S.saving ? ' disabled' : ''), S.done ? '' : button('portion-save', label, S.saving || !adding || S.stale ? ' disabled' + (S.saving ? ' aria-busy="true"' : '') : '', true));
     }
 
@@ -258,7 +258,7 @@
         if (S !== run) return;
         S.saving = false;
         S.done = counts;
-        S.note = 'Saved ' + B.clock() + '. ' + counts.linked + ' linked, ' + counts.ignored + ' ignored' + (counts.changed ? ', ' + counts.changed + ' changed' : '') + ', ' + counts.review + ' left in Needs review.';
+        S.note = 'Saved ' + B.clock() + '. ' + counts.linked + ' linked, ' + counts.ignored + ' left out' + (counts.changed ? ', ' + counts.changed + ' changed' : '') + ', ' + counts.review + ' stay in To link.';
         B.draw(); B.focus('#su-portion-status');
       }, function (e) {
         if (S !== run) return;

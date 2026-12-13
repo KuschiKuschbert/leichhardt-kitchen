@@ -1,5 +1,7 @@
 /* Sales planning on the supplier sheet (live for every chef since 1 Dec 2026). Inputs and calculated quantities
-   live only in this person's supplier session. */
+   live only in this person's supplier session. Order from sales (council, 13 Dec 2026, step 1 of the mix,
+   docs/sales-links-recipe-options/brief.md): the days to cover in words from the supplier's cut-offs, On hand from
+   the row's own count, one question (anything else coming?) and then the answer, with no Calculate step. */
 (function () {
   'use strict';
 
@@ -66,7 +68,7 @@
         html += button('sales-plan-archive', 'Include current weekly totals') + '<p class="hint">For daily forecasts, import a report with trading dates.</p>';
       }
       if (!historyReady()) return html;
-      html += '<p class="hint">Choose Plan order or prep beside a linked supplier item. For pre-cut steaks, use Sales links to confirm each cut and size in pieces.</p>' +
+      html += '<p class="hint">Use Order from sales under a linked supplier item. For pre-cut steaks, link each cut and size in pieces.</p>' +
         button('sales-plan-recipe', recipeOpen ? 'Close recipe prep' : 'Plan recipe prep', ' aria-expanded="' + recipeOpen + '"');
       if (recipeOpen) html += recipeLoading ? '<p role="status">Opening recipe prep...</p>' :
         recipeError ? '<p class="su-error" role="alert">' + esc(recipeError) + '</p>' :
@@ -78,8 +80,9 @@
     }
     function tomorrow() { return B.bridge().prepTomorrow(); }
     function fresh(item, mode) {
-      return { sid: B.sid(), iid: item.id, mode: mode, today: B.day(), tomorrow: tomorrow(),
-        from: B.day(), until: '', expected: '', stock: '', incoming: '', ready: '', minimum: '', section: '', name: item.name,
+      var cover = mode === 'order' ? B.cover() : null;
+      return { sid: B.sid(), iid: item.id, mode: mode, today: B.day(), tomorrow: tomorrow(), cover: cover, days: !cover, coming: cover && cover.placed ? 'typed' : '',
+        need: false, from: B.day(), until: cover ? cover.until : '', expected: '', stock: '', incoming: '', ready: '', minimum: '', section: '', name: item.name,
         standard: null, standards: null, standardsError: '', standardsBusy: false,
         result: null, error: '' };
     }
@@ -108,7 +111,7 @@
       if (!current(item) || !historyReady()) throw new Error('Refresh the sales plan and try again.');
       if (form.today !== B.day()) throw new Error('The kitchen day changed. Close this plan and open it again.');
       var prep = form.mode === 'prep';
-      if (!prep && (!form.from || !form.until || form.from < form.today || form.until < form.from)) throw new Error('Choose the first and last service days to cover, from today onwards.');
+      if (!prep && (!form.from || !form.until || form.from < form.today || form.until < form.from)) throw new Error('Choose the days this order covers, from today onwards.');
       var projected = forecast(item, form, true);
       if (projected.amount == null) throw new Error(projected.reason || 'Enter expected demand for this period using the weekly figures.');
       var top;
@@ -117,7 +120,10 @@
         if (form.standardsBusy || form.standardsError) throw new Error('Wait for the section minimums or retry the read.');
         top = core.prepTopUp(projected, number(form.ready, 'usable stock'), minimumInUnit(form, projected.unit));
       } else {
-        top = core.orderTopUp(projected, number(form.stock, 'usable stock'), number(form.incoming, 'incoming stock'));
+        var count = onHand(item, projected);
+        if (count.problem) throw new Error(count.problem);
+        if (!form.coming) throw new Error('Answer: anything else coming?');
+        top = core.orderTopUp(projected, count.amount, form.coming === 'none' ? 0 : number(form.incoming, 'what is coming'));
       }
       if (!top) throw new Error('Check the quantities and units against this item’s confirmed sales links.');
       return top;
@@ -131,58 +137,136 @@
     function input(key, label, options) {
       return field('sales-plan-' + key, label, form[key], options || { decimal: true, max: 20 });
     }
+    // The row's own On hand count in the forecast's unit, or what to do about it. Never 0 for a blank or a unit
+    // that does not go with the link (council, 13 Dec 2026).
+    function onHand(item, f) {
+      var count = B.onHand(item.id), unit = B.stockUnit(item.id) || f.unit;
+      var ask = 'Count what is on hand first: type it in On hand above, like 2 ' + unit + '.';
+      if (!count) return { problem: ask };
+      var amount = core.countIn(count, f);
+      if (amount === null) return { problem: count.unit ? 'On hand is in ' + count.unit + '. Type it in ' + f.unit + (f.orderUnit ? ' or ' + f.orderUnit : '') + ' in On hand above.' : ask };
+      return { amount: amount, text: count.text };
+    }
+    function amountText(n, unit) {
+      var u = unit;
+      if (u === 'g' && n >= 1000) { n /= 1000; u = 'kg'; }
+      if (u === 'ml' && n >= 1000) { n /= 1000; u = 'L'; }
+      return String(Math.round(n * 1000) / 1000) + ' ' + u;
+    }
+    function dishes(item) {
+      var sales = B.sales(), names = (sales && sales.links || []).filter(function (l) {
+        return l.parts.some(function (p) { return p.sid === B.sid() && p.iid === item.id; });
+      }).map(function (l) { return l.name; });
+      return names.length <= 3 ? names.join(', ') : names.slice(0, 3).join(', ') + ' and ' + (names.length - 3) + ' more';
+    }
+    function daysText() {
+      var c = form.cover, until = B.date(form.until);
+      var from = form.from === form.today ? 'today' : B.date(form.from);
+      if (c && !form.days && form.until === c.until) return 'To last until the delivery on ' + B.date(c.next) + ': sales from ' + from + ' to ' + until + '.';
+      return 'Sales from ' + from + ' to ' + until + '.';
+    }
+    /* The answer, drawn again while the chef types what is coming, without touching the box being typed in. It is
+       also what Use takes: form.result is the order shown, and Use works it out again and refuses a different one. */
+    function answerHTML(item) {
+      var attrs = ' data-i="' + esc(item.id) + '"', f, top, count;
+      form.result = null;
+      try { f = forecast(item, form, true); } catch (e) { return '<p class="su-error">' + esc(e.message) + '</p>'; }
+      if (f.amount == null) return '';
+      count = onHand(item, f);
+      if (count.problem) return '<p class="su-warn">' + esc(count.problem) + '</p>';
+      if (!form.coming) return '<p class="hint">The order shows once you answer.</p>';
+      if (form.coming === 'typed' && !String(form.incoming).trim()) return '<p class="hint">Type what is coming, or 0.</p>';
+      try { top = resultFor(item); } catch (e) { return '<p class="su-error">' + esc(e.message) + '</p>'; }
+      form.result = top;
+      var coming = form.coming === 'none' ? 0 : Number(form.incoming), short = Math.max(0, f.amount - count.amount - coming);
+      var html = '<p class="su-plan-answer"><b>' + esc(top.amount ? 'Order ' + top.qty : 'Enough on hand for these days') + '</b></p>';
+      if (top.amount) html += button('sales-plan-use', 'Use ' + esc(top.qty) + ' in draft', attrs, true);
+      html += '<dl class="su-plan-sum"><dt>Sales need</dt><dd>' + esc(amountText(f.amount, f.unit)) + '</dd><dt>On hand</dt><dd>' + esc(amountText(count.amount, f.unit)) + ', your count</dd>' +
+        '<dt>Coming</dt><dd>' + esc(form.coming === 'none' ? 'nothing, you said' : amountText(coming, f.unit)) + '</dd></dl>' +
+        '<p class="hint">' + esc(amountText(f.amount, f.unit) + ' less ' + amountText(count.amount + coming, f.unit) + ' is ' + amountText(short, f.unit) + '.' +
+          (f.orderUnit && f.orderUnit !== f.unit && B.units.convert(1, f.orderUnit, f.unit) === null ? ' One ' + f.orderUnit.replace(/s$/, '') + ' holds ' + amountText(f.perOrder, f.unit) + '.' : '') +
+          (top.amount && top.amount * f.perOrder > short + 1e-9 ? ' Rounded up to ' + top.qty + '.' : '')) + '</p>';
+      var swap = B.swap(), saved = B.draftText(item.id);
+      if (swap && swap.id === core.itemKey(B.sid(), item.id) && swap.saved === saved && swap.qty === top.qty) {
+        html += '<div class="su-confirm su-sales-replace"><p>Replace your existing draft for ' + esc(item.name) + '?</p>' +
+          button('sales-plan-keep', 'Keep ' + esc(saved), attrs) + button('sales-plan-replace', 'Replace with ' + esc(top.qty), attrs, true) + '</div>';
+      }
+      return html;
+    }
+    function orderHTML(item, attrs) {
+      var f, html = '';
+      try { f = forecast(item, form, false); }
+      catch (e) { f = { unit: '', reason: e.message }; }
+      if (form.days) html += '<div class="su-form-grid">' + input('from', 'From', { type: 'date' }) + input('until', 'To, the last day this order covers', { type: 'date' }) + '</div>';
+      if (f.weekly == null) return html + '<p class="hint">' + esc(B.words(f.reason) || 'Link a dish to this supplier item to use it here.') + '</p>';
+      if (!form.until) return html + '<p class="hint">Choose the last day this order covers. The book cannot tell from the cut-offs.</p>';
+      html += '<p>' + esc(daysText()) + (form.days ? '' : ' ' + button('sales-plan-days', 'Change days', attrs)) + '</p>';
+      var unit = ' (' + esc(f.unit) + ')';
+      if (f.amount == null || form.need) {
+        html += '<p class="hint">' + (f.amount == null ? esc(f.weeks + ' week' + (f.weeks === 1 ? '' : 's') + ' of sales, about ' + amountText(f.weekly, f.unit) + ' a week. The weeks have no trading days, so type the need for these days.') :
+          'The sales say ' + esc(amountText(f.amount, f.unit)) + '. Type your own need instead, or leave it blank.') + '</p>' +
+          '<div class="su-form-grid">' + input('expected', 'Sales need for these days' + unit) + '</div>';
+      } else html += '<p>Sales need ' + esc(amountText(f.amount, f.unit)) + ' ' + button('sales-plan-need', 'Change the need', attrs) + '</p>';
+      var c = form.cover;
+      if (c && c.placed && !form.days) {
+        html += '<p class="su-q">An order for ' + esc(B.date(c.delivery)) + ' is already placed. What is still coming before ' + esc(B.date(c.next)) + '?</p>';
+      } else if (!form.coming) {
+        html += '<p class="su-q">Anything else coming ' + (c && !form.days && form.until === c.until ? 'before ' + esc(B.date(c.next)) : 'in these days') + '?</p>' +
+          '<div class="btn-row">' + button('sales-plan-none', 'Nothing coming', attrs) + button('sales-plan-type', 'Type it', attrs) + '</div>';
+      } else if (form.coming === 'none') {
+        html += '<p>Coming: nothing, you said. ' + button('sales-plan-coming', 'Change coming', attrs) + '</p>';
+      }
+      if (form.coming === 'typed') html += '<div class="su-form-grid">' + input('incoming', 'Coming in these days' + unit) + '</div>';
+      return html;
+    }
     function row(item) {
       if (!B.available() || !linked(B.sid(), item.id)) return '';
       var attrs = ' data-i="' + esc(item.id) + '"', opened = current(item);
-      var html = '<div class="su-sales-row">' + button('sales-plan-open', opened ? 'Close item plan' : 'Plan order or prep',
-        attrs + ' aria-label="' + esc((opened ? 'Close plan for ' : 'Plan order or prep for ') + item.name) + '" aria-expanded="' + !!opened + '"');
+      var html = '<div class="su-sales-row">' + button('sales-plan-open', opened ? 'Close' : 'Order from sales',
+        attrs + ' aria-label="' + esc((opened ? 'Close the plan for ' : 'Order from sales for ') + item.name) + '" aria-expanded="' + !!opened + '"');
       if (!opened) return html + '</div>';
       // The weeks are read on the first open: say so, or what is missing, inside the plan.
       if (!historyReady()) return html + '<section class="su-sales-form su-sales-explain" aria-label="Plan ' + esc(item.name) + '">' +
         '<h3 tabindex="-1" id="su-plan-title">' + esc(item.name) + '</h3>' + panel(false) + '</section></div>';
-      var prep = form.mode === 'prep', f;
-      try { f = forecast(item, form, false); }
-      catch (e) { f = { unit: '', reason: e.message }; }
+      var prep = form.mode === 'prep', from = dishes(item);
       html += '<section class="su-sales-form su-sales-explain" aria-label="Plan ' + esc(item.name) + '">' +
-        '<h3 tabindex="-1" id="su-plan-title">' + esc(item.name) + '</h3>' +
+        '<h3 tabindex="-1" id="su-plan-title">' + (prep ? 'Tomorrow’s prep' : 'Order from sales') + '</h3>' +
         '<div class="chips">' + button('sales-plan-order', 'Supplier order', attrs + ' aria-pressed="' + !prep + '"') +
         button('sales-plan-prep', 'Tomorrow’s prep', attrs + ' aria-pressed="' + prep + '"') + '</div>';
-      if (!prep) html += '<div class="su-form-grid">' + input('from', 'First service day to cover', { type: 'date' }) + input('until', 'Last service day to cover, inclusive', { type: 'date' }) + '</div>';
-      if (f.weekly == null) return html + '<p class="hint">' + esc(f.reason || 'Confirm this item’s sales links to use it in planning.') + '</p></section></div>';
+      if (!prep) {
+        html += orderHTML(item, attrs) + '<div class="su-plan-result" tabindex="-1" aria-live="polite">' + answerHTML(item) + '</div>';
+        return html + (from ? '<p class="hint">From the sales of ' + esc(from) + '.</p>' : '') + '</section></div>';
+      }
+      var f;
+      try { f = forecast(item, form, false); }
+      catch (e) { f = { unit: '', reason: e.message }; }
+      if (f.weekly == null) return html + '<p class="hint">' + esc(B.words(f.reason) || 'Link a dish to this supplier item to use it here.') + '</p></section></div>';
       var unit = ' (' + esc(f.unit) + ')', counts = f.weeks + ' week' + (f.weeks === 1 ? '' : 's');
       html += '<p class="hint">Weekly average ' + esc(Number(f.weekly.toFixed(3))) + ' ' + esc(f.unit) + ' across ' + esc(counts) + '.</p>';
-      if (prep) html += '<p><b>Prep for ' + esc(B.date(form.tomorrow)) + '</b></p>';
-      if (f.amount != null && (prep || form.until)) {
+      html += '<p><b>Prep for ' + esc(B.date(form.tomorrow)) + '</b></p>';
+      if (f.amount != null) {
         html += '<p>Expected demand: ' + esc(Number(f.amount.toFixed(3))) + ' ' + esc(f.unit) + ' using ' + esc(f.datedWeeks) + ' dated week' + (f.datedWeeks === 1 ? '' : 's') + '.</p>';
-      } else if (f.amount == null) html += '<p class="hint">' + esc(f.reason) + '</p>';
+      } else html += '<p class="hint">' + esc(B.words(f.reason)) + '</p>';
       html += '<div class="su-form-grid">' + input('expected', (f.amount == null ? 'Expected demand' : 'Adjust expected demand, optional') + unit);
-      if (prep) {
-        var sections = B.bridge().prepSections();
-        html += select('section', 'Prep section', form.section, sections) + input('name', 'Prep item', { max: 160 }) +
-          (form.standard && form.standard.minimum != null ? '' : input('minimum', (form.standard ? 'Confirm minimum for this plan' : 'Minimum ready before service, if set') + unit)) +
-          input('ready', 'Usable for tomorrow' + unit);
-      } else html += input('stock', 'Usable on hand' + unit) + input('incoming', 'Incoming in time for these services' + unit);
+      var sections = B.bridge().prepSections();
+      html += select('section', 'Prep section', form.section, sections) + input('name', 'Prep item', { max: 160 }) +
+        (form.standard && form.standard.minimum != null ? '' : input('minimum', (form.standard ? 'Confirm minimum for this plan' : 'Minimum ready before service, if set') + unit)) +
+        input('ready', 'Usable for tomorrow' + unit);
       html += '</div>';
-      if (prep && form.section) {
+      if (form.section) {
         if (form.standardsBusy) html += '<p class="hint" role="status">Checking section minimums...</p>';
         else if (form.standardsError) html += '<p class="su-error">' + esc(form.standardsError) + '</p>' + button('sales-plan-standards', 'Retry section minimums', attrs);
         else if (form.standard) html += '<p class="hint">Section standard: ' + esc(form.standard.name) + ' · ' +
           esc(form.standard.minimum == null ? 'Minimum to come' : form.standard.minimum + ' ' + form.standard.unit) + '.</p>';
         else html += '<p class="hint">Check the kitchen minimum for this item. Leave it blank if none is set.</p>';
       }
-      html += button('sales-plan-calculate', prep ? 'Calculate prep' : 'Calculate order', attrs);
+      html += button('sales-plan-calculate', 'Calculate prep', attrs);
       html += '<div class="su-plan-result" aria-live="polite">';
       if (form.error) html += '<p class="su-error">' + esc(form.error) + '</p>';
       if (form.result) {
         var result = form.result;
-        html += '<p><b>' + esc(result.amount ? (prep ? 'Get ready ' : 'Order ') + result.qty : prep ? 'Enough ready for service' : 'Enough stock for this period') +
-          '</b></p><p class="hint">' + esc(result.reason) + '</p>';
-        if (result.amount) html += button(prep ? 'sales-plan-add' : 'sales-plan-use', prep ? 'Review in Prep' : 'Use in draft', attrs);
-        var swap = B.swap(), saved = B.draftText(item.id);
-        if (swap && swap.id === core.itemKey(B.sid(), item.id) && swap.saved === saved && swap.qty === result.qty) {
-          html += '<div class="su-confirm su-sales-replace"><p>Replace your existing draft for ' + esc(item.name) + '?</p>' +
-            button('sales-plan-keep', 'Keep ' + esc(saved), attrs) + button('sales-plan-replace', 'Replace with ' + esc(result.qty), attrs, true) + '</div>';
-        }
+        html += '<p><b>' + esc(result.amount ? 'Get ready ' + result.qty : 'Enough ready for service') + '</b></p><p class="hint">' + esc(result.reason) + '</p>';
+        if (result.amount) html += button('sales-plan-add', 'Review in Prep', attrs);
       }
       return html + '</div></section></div>';
     }
@@ -210,11 +294,18 @@
       }
     }
     function change(key, el, changed) {
-      if (!form || form.sid !== B.sid() || !['from','until','expected','stock','incoming','section','name','minimum','ready'].includes(key)) return;
+      if (!form || form.sid !== B.sid() || !['from','until','expected','incoming','section','name','minimum','ready'].includes(key)) return;
       if (key === 'minimum' && form.standard && form.standard.minimum != null) return;
       if (key === 'section' && !changed) return;
+      // Leaving a box the chef typed in changes nothing more: redrawing then would move Use from under the finger
+      if (form.mode === 'order' && changed && (key === 'expected' || key === 'incoming') && form[key] === el.value) return;
       form[key] = el.value; form.result = null; form.error = ''; B.clearSwap();
-      var result = el.closest('.su-sales-form').querySelector('.su-plan-result');
+      var result = el.closest('.su-sales-form').querySelector('.su-plan-result'), item = B.item(form.iid);
+      // Order from sales answers while the chef types the need or what is coming; the box keeps its focus
+      if (form.mode === 'order' && (key === 'expected' || key === 'incoming')) {
+        if (result && item) result.innerHTML = answerHTML(item);
+        return;
+      }
       if (result) result.textContent = '';
       if (key === 'section') { standards(); return; }
       if (changed && key === 'name') matchStandard();
@@ -265,6 +356,17 @@
         return;
       }
       if (action === 'standards') { standards(); return; }
+      if (form.mode === 'order' && ['days', 'need', 'none', 'type', 'coming'].includes(action)) {
+        if (action === 'days') { form.days = true; form.result = null; }
+        if (action === 'need') form.need = true;
+        if (action === 'none') { form.coming = 'none'; form.incoming = ''; }
+        if (action === 'type') form.coming = 'typed';
+        if (action === 'coming') { form.coming = ''; form.incoming = ''; }
+        B.clearSwap(); redraw();
+        B.focus(action === 'days' ? '[data-sf="sales-plan-until"]' : action === 'need' ? '[data-sf="sales-plan-expected"]' : action === 'type' ? '[data-sf="sales-plan-incoming"]' :
+          action === 'coming' ? '[data-su="sales-plan-none"][data-i="' + id + '"]' : '.su-sales-row .su-plan-result');
+        return;
+      }
       if (action !== 'calculate' && action !== 'add') return;
       try {
         form.error = '';
@@ -288,8 +390,10 @@
         if (result) result.replaceChildren();
       }
     }
+    // While the plan is open the row shows its answer only: today's par top-up button goes (council, 13 Dec 2026)
+    function isOpen(id) { return !!form && form.sid === B.sid() && form.iid === id; }
     return { reload: reload, need: need, refresh: refresh, reset: reset, panel: panel, row: row, act: act, change: change,
-      recipeAction: recipeAction, recipeChange: recipeChange, orderSuggestion: orderSuggestion };
+      recipeAction: recipeAction, recipeChange: recipeChange, orderSuggestion: orderSuggestion, isOpen: isOpen };
   }
-  window.LK_SUP_PLANNING = { create: create };
+  window.LK_SUP_PLANNING = { api: 2, create: create };
 })();

@@ -3853,6 +3853,19 @@ html[data-text="xlarge"] .dk-name { white-space: normal; }
 .su-sales-part .search, .su-sales-links .search { max-width: 100%; min-height: 44px; }
 .su-sales-link-row { padding: 0.55rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .su-sales-link-row > div { min-width: 0; flex: 1 1 12rem; }
+/* Sales links in plain words (council, 13 Dec 2026): the dish counts, a tick box at the row's start, the worked sum */
+.su-sales-count { margin: 0.2rem 0 0.4rem; font-weight: 700; overflow-wrap: anywhere; }
+.su-sales-link-row > .su-sales-tick { flex: none; min-width: 44px; }
+.su-sales-sum { margin: 0.5rem 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.su-sales-sum:empty { display: none; }
+.su-dock-linking .btn-row { flex: none; flex-wrap: nowrap; margin: 0; }
+/* Order from sales: the one question, the answer in the display face, and the sum under it */
+.su-q { margin: 0.7rem 0 0.35rem; font-weight: 700; }
+.su-plan-answer { margin: 0.6rem 0 0.45rem; font: 700 1.35rem var(--display); }
+.su-plan-result:focus { outline: none; }
+.su-plan-sum { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.15rem 0.8rem; margin: 0.7rem 0 0.2rem; }
+.su-plan-sum dt { color: var(--muted); }
+.su-plan-sum dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .su-sales-link-row p { margin: 0.2rem 0 0; }
 .su-sales-row { grid-column: 2 / -1; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 0.65rem; min-width: 0; }
 .su-sales-explain, .su-sales-replace { flex: 1 0 100%; min-width: 0; overflow-wrap: anywhere; margin: 0.2rem 0 0; }
