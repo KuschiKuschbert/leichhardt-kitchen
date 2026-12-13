@@ -398,3 +398,36 @@ test('a card that is all To come fills nothing, and an item’s week adds every 
   assert.deepEqual(S.itemWeek(week, links, supplierId, steak.id, 'kg'), { total: 15.75, names: ['250g Rump', '500g Rump'], partial: false });
   assert.deepEqual(S.itemWeek(week, links, supplierId, handCut.id, 'kg'), { total: 0, names: [], partial: true });
 });
+
+// The till's own names (13 Dec 2026, from the head chef's phone): a likely card is offered, never filled, and only one
+test('a till name finds its likely card: the one card with every word, Add lines to their topper, a serve size said', () => {
+  const card = (id, kind, name, extra) => ({ id, kind, name, ingredients: [], ...extra });
+  const book = [
+    card('wings', 'snack', 'Fried Chicken Wings'), card('parmy', 'main', 'Chicken Parmy'), card('mexican', 'main', 'Chicken Schnitzel Mexican'),
+    card('cookie', 'dessert', 'Skillet Cookie'), card('calamari', 'snack', 'Salt and Szechuan Pepper Calamari'), card('calamari-top', 'side', 'Calamari Topper'),
+    card('chicken-top', 'side', 'Chicken Topper'), card('prawn-top', 'side', 'Prawn Topper'), card('diane', 'batch', 'Diane Sauce'),
+    card('barra', 'main', 'Barramundi')
+  ];
+  const guess = name => { const g = S.dishGuess(name, book); return g.recipe ? g.recipe.id : g.reason; };
+  assert.equal(guess('Chicken Wings - Small'), 'wings');
+  assert.equal(guess('Chicken Parma (Special)(Mexican)'), 'parmy', 'words in brackets are set aside when the whole name finds no card');
+  assert.equal(guess('Chicken Schnitzel (Mexican)'), 'mexican', 'words in brackets count first');
+  assert.equal(guess('Cookie - Dessert'), 'cookie');
+  assert.equal(guess('Add Calamari 2 - (Pasta/Salad Mod)'), 'calamari-top', 'an Add line goes to its topper when several cards share the word');
+  assert.equal(guess('Add Chicken - (Pasta/Salad)'), 'chicken-top');
+  assert.equal(guess('Add Prawns 1 - (Pasta/Salad Mod)'), 'prawn-top');
+  assert.equal(guess('Calamari'), 'several', 'no Add: two calamari cards, so no guess');
+  assert.equal(guess('Chicken'), 'several');
+  assert.equal(guess('$$ Sauce Dianne'), 'none', 'a batch is not a dish, and Dianne is not Diane');
+  assert.equal(guess('Add Halloumi - (Pasta/Salad Mod)'), 'none');
+  assert.equal(guess(''), 'none');
+  assert.equal(guess('Barramundi'), 'barra');
+  assert.equal(S.dishCard('Chicken Wings - Small', book).recipe, null, 'the exact match is unchanged: the guess is its own step');
+  assert.deepEqual(['Chicken Wings - Small', 'Kids Parmy', 'Chicken Parma (Special)', 'Small Chips'].map(S.tillPortion), ['Small', 'Kids', '', 'Small']);
+});
+
+test('a serve size in the till name leaves every card amount to the chef', () => {
+  const small = S.cardFill('250g Rump - Small', cardRump, [], cards, cardCatalogue).lines[0];
+  assert.equal(small.portion, 'Small');
+  assert.equal(S.cardFill('250g Rump', cardRump, [], cards, cardCatalogue).lines[0].portion, undefined);
+});

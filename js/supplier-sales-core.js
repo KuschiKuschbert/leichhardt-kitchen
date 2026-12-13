@@ -587,6 +587,51 @@
     });
     return found.length === 1 ? { recipe: found[0], reason: '' } : { recipe: null, reason: found.length ? 'several' : 'none' };
   }
+  /* The till's own words for a dish rarely match the card's name ("Chicken Wings - Small" is Fried Chicken Wings, "Add Prawns 1
+     - (Pasta/Salad Mod)" is the Prawn Topper). A guess finds the one card whose name has every word the till name has,
+     after the till's extras are set aside: $$, numbers, Add, Special, a serve size, then the words in brackets if that
+     finds none. An "Add" line goes to a topper or side when several cards share its word. More than one card, or none:
+     no guess. A guess is only offered: nothing fills until the chef says yes (head chef, 13 Dec 2026). */
+  var GUESS_SKIP = ['add', 'the', 'and', 'with', 'of', 'a', 's', 'special', 'mod', 'dessert', 'regular', 'serve'];
+  var PORTION_WORDS = ['small', 'large', 'half', 'kids', 'kid', 'mini', 'double', 'entree'];
+  function guessStem(w) {
+    w = w.replace(/ies$/, 'y');
+    if (w.length > 3 && /[^s]s$/.test(w)) w = w.slice(0, -1);
+    return w.length > 4 ? w.replace(/[aeiouy]$/, '') : w;
+  }
+  function guessWords(name, brackets) {
+    var text = C.normaliseName(name).replace(/\$/g, ' ');
+    if (!brackets) text = text.replace(/\([^)]*\)/g, ' ');
+    return text.replace(/[^a-z]+/g, ' ').split(' ').filter(function (w) {
+      return w && GUESS_SKIP.indexOf(w) < 0 && PORTION_WORDS.indexOf(w) < 0;
+    }).map(guessStem);
+  }
+  // The serve size a till name names ("Chicken Wings - Small": Small), as written; '' when none
+  function tillPortion(name) {
+    var m = String(name || '').match(/\b(small|large|half|kids?|mini|double|entree)\b/i);
+    return m ? m[1] : '';
+  }
+  function dishGuess(name, recipes) {
+    var dishes = (Array.isArray(recipes) ? recipes : []).filter(function (r) { return r && r.id && r.name && DISH_KINDS.indexOf(r.kind) < 0; });
+    var holds = function (r, words) {
+      return [r.name, r.short, r.avc].some(function (n) {
+        if (typeof n !== 'string' || !n) return false;
+        var own = guessWords(n, true);
+        return words.every(function (w) { return own.indexOf(w) >= 0; });
+      });
+    };
+    var pick = function (words) {
+      if (!words.length) return [];
+      return dishes.filter(function (r) { return holds(r, words); });
+    };
+    var found = pick(guessWords(name, true));
+    if (!found.length) found = pick(guessWords(name, false));
+    if (found.length > 1 && /^\s*add\b/i.test(String(name || ''))) {
+      var tops = found.filter(function (r) { return r.kind === 'side' || /topper/i.test(r.name); });
+      if (tops.length) found = tops;
+    }
+    return found.length === 1 ? { recipe: found[0], reason: 'guess' } : { recipe: null, reason: found.length ? 'several' : 'none' };
+  }
   // Sizes written in a till name ("300g Rump Special": 300 g), to check against the card's amount
   function tillSizes(name) {
     var out = [], re = /(\d+(?:\.\d+)?)\s*(kg|g|ml|l)\b/g, m, text = C.normaliseName(name);
@@ -641,7 +686,7 @@
   function cardFill(name, recipe, links, recipes, catalogue) {
     if (!recipe) return null;
     var others = (links || []).filter(function (l) { return nameKey(l.name) !== nameKey(name); });
-    var memory = cardMemory(others, recipes, catalogue), all = activeItems(catalogue), sizes = tillSizes(name);
+    var memory = cardMemory(others, recipes, catalogue), all = activeItems(catalogue), sizes = tillSizes(name), portion = tillPortion(name);
     var lines = cardLines(recipe).map(function (l) {
       if (l.kind !== 'amount') return l;
       var pick = memory.get(l.key), from = pick ? 'links' : '';
@@ -656,6 +701,8 @@
       }) : null;
       var out = Object.assign({}, l, { item: pick || null, from: from });
       if (clash) out.till = { amount: clash.amount, unit: clash.unit };
+      // a Small or Kids serve is not the card's usual serve: the amount is the chef's to type
+      if (portion) out.portion = portion;
       return out;
     });
     return { recipe: { id: recipe.id, name: recipe.name }, lines: lines };
@@ -796,5 +843,5 @@
   return { API: 1, coverDays: coverDays, countIn: countIn, nameKey: nameKey, itemKey: itemKey, catalogKey: catalogKey, validateReport: validateReport, portionSuggestions: portionSuggestions, planPortionMap: planPortionMap,
     validateLink: validateLink, validateSales: validateSales, suggest: suggest, validateDays: validateDays,
     prepareHistory: prepareHistory, productForecast: productForecast, forecast: forecast, prepTopUp: prepTopUp, orderTopUp: orderTopUp,
-    dishCard: dishCard, cardLines: cardLines, cardMemory: cardMemory, cardFill: cardFill, withTrim: withTrim, itemWeek: itemWeek };
+    dishCard: dishCard, dishGuess: dishGuess, tillPortion: tillPortion, cardLines: cardLines, cardMemory: cardMemory, cardFill: cardFill, withTrim: withTrim, itemWeek: itemWeek };
 });

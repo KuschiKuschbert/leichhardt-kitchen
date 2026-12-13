@@ -3,6 +3,12 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## Sales links: the likely recipe card for a till name, 13 December 2026
+
+The till names dishes its own way ("Chicken Wings - Small", "Add Prawns 1 - (Pasta/Salad Mod)"), so step 2 rarely found a card by name. The row now says which card a dish looks like and Link asks "Is it the recipe card ...?", filling only on Yes; a serve size leaves the amount to the chef. Note: `docs/supplier-sales.md` (The till's own names); brief: `docs/sales-links-recipe-options/brief.md`.
+
+Files: `js/supplier-sales-core.js` (`dishGuess()`, `tillPortion()`, `cardFill()` says a serve size; loaded at `?v=6`), `js/suppliers.js` (the row hint, `salesCardGuessHTML()`, Yes, a serve size in the part), `css/app.css` (`.su-card-ask`), `docs/supplier-sales.md`, `docs/design-patterns.md`, `README.md`. Tests: `tests/supplier-sales-core.test.js`, `tests/supplier-sales-cards.test.js`, `tests/supplier-module-version.test.js`, `tests/design-patterns.test.js`, `tests/proofs/sales-links-guess.proof.js` (new).
+
 ## Supplier order: the delivery day in words, room to search beside Sales links, 13 December 2026
 
 Two things the head chef saw on a phone. The cut-off card said "Delivery: 2026-12-16" under a line that already said "for Wed 16 Dec"; Find an item beside Sales links (96) showed only "Ite". Note: `docs/supplier-workspace.md` (Find an item, and the cut-off card).

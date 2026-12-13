@@ -3870,6 +3870,10 @@ html[data-text="xlarge"] .dk-name { white-space: normal; }
    what the card does not count, and the card under a dish still to link */
 .su-card-line { margin: 0.1rem 0 0.15rem; overflow-wrap: anywhere; }
 .su-card-hint, .su-card-rest, .su-trim-sum { overflow-wrap: anywhere; }
+/* Is it the recipe card ...? Asked when the till's name finds no card but one is likely (13 Dec 2026) */
+.su-card-ask { margin: 0.4rem 0 0.75rem; overflow-wrap: anywhere; }
+.su-card-ask .su-q { margin: 0 0 0.15rem; }
+.su-card-ask .btn-row { margin-top: 0.4rem; }
 .su-trim-sum:empty, .su-sales-wait:empty { display: none; }
 .su-trim .chips { margin: 0 0 0.3rem; }
 .su-sales-link-row p { margin: 0.2rem 0 0; }
