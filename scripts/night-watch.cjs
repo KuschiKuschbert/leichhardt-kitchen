@@ -77,8 +77,9 @@ function kitchenTime(ms) { return new Date(ms + KITCHEN).toISOString().slice(11,
 const t = x => Date.parse(x);
 const active = r => ACTIVE.indexOf(r.status) >= 0;
 // worked: the IO side sets it on a green run from its jobs (true: every venue's work job passed). A green run with
-// worked false did nothing (the guard stopped it, or one venue picked by hand): it is neither a pass nor a try.
-const idle = r => r.status === 'completed' && r.conclusion === 'success' && r.worked === false;
+// worked false did nothing (the guard stopped it, or one venue picked by hand), and a cancelled run (GitHub drops a
+// waiting run when a newer one joins its one-at-a-time queue): neither is a pass nor a try.
+const idle = r => r.status === 'completed' && (r.conclusion === 'cancelled' || (r.conclusion === 'success' && r.worked === false));
 const passed = r => r.status === 'completed' && r.conclusion === 'success' && r.worked !== false;
 
 /*
@@ -101,9 +102,11 @@ function decide(job, runs, ms, backupIn) {
   if (job.needsBackup && !backupIn) return { action: 'waiting', why: 'waits for tonight\'s backup' };
   // A backstop: if runs keep ending green with no work (a work job renamed, so worked() cannot see it), stop at twice
   // the cap rather than start one every 10 minutes. tests/night-watch.test.js checks each work job's name.
-  if (all.filter(r => t(r.created_at) >= start).length >= 2 * MAX_RUNS) return { action: 'gave-up', why: 'runs keep ending with no work done' };
+  if (all.filter(r => t(r.created_at) >= start && idle(r)).length >= 2 * MAX_RUNS) return { action: 'gave-up', why: 'runs keep ending with no work done' };
   if (tonight.length >= MAX_RUNS) return { action: 'gave-up', why: tonight.length + ' runs ' + (job.weekly ? 'this week' : 'tonight') + ', none passed' };
-  const last = tonight.map(r => t(r.updated_at || r.created_at)).sort((a, b) => b - a)[0];
+  // The 20 minutes count from the last run that ended without a pass, a cancelled one included
+  const last = all.filter(r => t(r.created_at) >= start && r.status === 'completed' && !(r.conclusion === 'success' && r.worked === false))
+    .map(r => t(r.updated_at || r.created_at)).sort((a, b) => b - a)[0];
   if (last && ms - last < RETRY_GAP) return { action: 'pause', why: 'the last run failed, next try at ' + kitchenTime(last + RETRY_GAP) };
   return { action: 'start', why: tonight.length ? 'try ' + (tonight.length + 1) + ' of ' + MAX_RUNS : 'not started yet ' + (job.weekly ? 'this week' : 'tonight') };
 }
@@ -216,7 +219,8 @@ async function run() {
     const titles = gaveUp.map(s => issueTitle(JOBS.find(j => j.file === s.file), ms)).filter((x, i, a) => a.indexOf(x) === i);
     for (const title of titles) told += await tellOwner(title, gaveUp.filter(s => issueTitle(JOBS.find(j => j.file === s.file), ms) === title), runsByFile);
     out.push(told ? 'Told the owner in an issue (label ' + ISSUE_LABEL + ').' : 'The owner was already told in the issue.');
-    gaveUp.forEach(s => console.log('::warning::' + s.name + ' did not pass tonight: ' + s.why + '.'));
+    // A warning once, when the owner is first told, not in every run until the night or week ends
+    if (told) gaveUp.forEach(s => console.log('::warning::' + s.name + ' did not pass ' + (JOBS.find(j => j.file === s.file).weekly ? 'this week' : 'tonight') + ': ' + s.why + '.'));
   }
   console.log(out.join('\n'));
   if (process.env.GITHUB_STEP_SUMMARY) require('fs').appendFileSync(process.env.GITHUB_STEP_SUMMARY, out.join('\n') + '\n');

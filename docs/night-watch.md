@@ -28,14 +28,14 @@ Once a week (owner, 14 Dec 2026), the week running from Monday 03:00 kitchen tim
 
 | Job | Starts from | GitHub's timer had started it |
 | --- | --- | --- |
-| Lock probe | Monday 04:00 | 2 to 6 hours late (25 Oct to 7 Dec 2026) |
+| Lock probe | Monday 04:00 | 2 to 6 hours late (26 Oct to 7 Dec 2026) |
 | Flaky test report | Monday 07:13 | 3 to 5 hours late (9 Nov to 7 Dec 2026) |
 
 The same rules hold for the week: done this week, running, a retry after 20 minutes, at most 3 runs a week, then one issue for the week ("A weekly job did not finish: week of <Monday>"). A lock probe that fails 3 times means that venue's published rules no longer match `firestore.rules`: publish them again (the probe's own note in `.github/workflows/lock-probe.yml`). Publish rules runs its own probe after each publish and is not touched.
 
 The night runs from 03:00 kitchen time (17:00 UTC) to 03:00 the next day.
 
-- **Done tonight**: a run since 03:00 whose work job passed for every venue that is set up ("Learn (leichhardt)"). A green run that did no work (stopped by the guard below, or one venue picked by hand) counts as nothing, neither a pass nor a try.
+- **Done tonight**: a run since 03:00 whose work job passed for every venue that is set up ("Learn (leichhardt)"). A green run that did no work (stopped by the guard below, or one venue picked by hand) and a run GitHub cancelled in the queue count as nothing, neither a pass nor a try (a cancelled one still starts the 20 minutes).
 - **Queued or running** (even one started before 03:00): left alone.
 - **Failed**: started again 20 minutes after, **at most 3 runs a night** in all. Each run reads a few thousand documents ([the reads table](firestore-usage.md)) from the kitchen's 50,000 a day, so a fault cannot eat the day's reads. A run is judged whole: if any step fails, the whole job starts again (the events and KBSnap readers never turn a run red).
 - **3 runs, none passed**: one issue, labelled `night-watch`, titled "A night job did not finish: night of <date>", with the job and its last run. A second job that night adds a line and a comment. Open the last run, read the failed step, fix it, then Run workflow on that job. Close the issue once it passed.

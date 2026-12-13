@@ -57,10 +57,18 @@ const three = [failed('2026-12-13T17:00:30Z', '2026-12-13T17:04:00Z'), failed('2
 eq(acts('2026-12-13T23:00:00Z', { [L]: three })[0], 'gave-up', 'three failed runs: no fourth (the kitchen\'s reads), the owner is told');
 eq(acts('2026-12-14T17:00:30Z', { [L]: three })[0], 'start', 'the next night starts afresh');
 eq(acts('2026-12-13T23:00:00Z', { [L]: [failed('2026-12-13T17:00:30Z'), run('2026-12-13T17:30:30Z', 'completed', 'success')] })[0], 'passed', 'a failure then a pass: passed');
-eq(acts('2026-12-13T17:35:00Z', { [L]: [run('2026-12-13T17:00:30Z', 'completed', 'cancelled', '2026-12-13T17:01:00Z')] })[0], 'start', 'a cancelled run counts as a try, not a pass');
+eq(acts('2026-12-13T17:35:00Z', { [L]: [run('2026-12-13T17:00:30Z', 'completed', 'cancelled', '2026-12-13T17:01:00Z')] })[0], 'start', 'a cancelled run is not a pass: it starts again');
+eq(acts('2026-12-13T17:10:00Z', { [L]: [run('2026-12-13T17:00:30Z', 'completed', 'cancelled', '2026-12-13T17:01:00Z')] })[0], 'pause', 'after a cancelled run it still waits 20 minutes');
+const can = (c, u) => run(c, 'completed', 'cancelled', u);
+const idle = (c) => Object.assign(run(c, 'completed', 'success'), { worked: false });
+eq(acts('2026-12-13T19:30:00Z', { [L]: [failed('2026-12-13T17:00:30Z', '2026-12-13T17:04:00Z'), can('2026-12-13T17:30:30Z', '2026-12-13T17:31:00Z'), failed('2026-12-13T18:00:30Z', '2026-12-13T18:04:00Z')] })[0], 'start',
+  'a run cancelled in the queue does not use up a try (2 failures and a cancel: the third try starts)');
+eq(acts('2026-12-13T23:00:00Z', { [L]: [failed('2026-12-13T17:00:30Z', '2026-12-13T17:04:00Z'), failed('2026-12-13T17:30:30Z', '2026-12-13T17:34:00Z'), failed('2026-12-13T18:00:30Z', '2026-12-13T18:04:00Z'),
+  idle('2026-12-13T19:00:00Z'), failed('2026-12-13T20:00:00Z'), failed('2026-12-13T20:30:00Z')] })[0], 'gave-up', 'failed runs by hand after 3 tries: still the 3 tries, not the backstop');
+eq(W.decide(W.JOBS[0], [failed('2026-12-13T17:00:30Z'), failed('2026-12-13T17:30:30Z'), failed('2026-12-13T18:00:30Z'), idle('2026-12-13T19:00:00Z'), failed('2026-12-13T20:00:00Z'), failed('2026-12-13T20:30:00Z')], at('2026-12-13T23:00:00Z'), false).why,
+  '5 runs tonight, none passed', 'and the reason names the failed runs, not "no work done"');
 
 // A green run that did no work (the guard stopped it, or one venue picked by hand) is neither a pass nor a try
-const idle = (c) => Object.assign(run(c, 'completed', 'success'), { worked: false });
 const did = (c) => Object.assign(run(c, 'completed', 'success'), { worked: true });
 eq(acts('2026-12-13T19:00:00Z', { [L]: [did('2026-12-13T17:00:30Z')], [B]: [did('2026-12-13T17:30:30Z')], [F]: [idle('2026-12-13T18:40:30Z')] }, true), ['passed', 'passed', 'start'],
   'a timed Fold run that stopped before tonight\'s backup does not count: fold still starts once the file is in');
