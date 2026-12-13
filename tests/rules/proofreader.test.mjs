@@ -2,7 +2,7 @@
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { doc, collection, query, orderBy, limit, getDoc, getDocFromServer, getDocs, setDoc, updateDoc, deleteDoc, writeBatch, setLogLevel } from 'firebase/firestore';
 import { readFileSync } from 'node:fs';
-import { anonContext, dailySession, seedOwnerDevice } from './device-auth-fixtures.mjs';
+import { anonContext, dailySession, seedOwnerDevice, sessionTime } from './device-auth-fixtures.mjs';
 setLogLevel(process.env.RULE_DEBUG ? 'error' : 'silent');
 const K = 'kitchens/0000/', email = 'owner@test.local', at = Date.now();
 const today = new Date(at + 10 * 3600000).toISOString().slice(0, 10);
@@ -25,10 +25,12 @@ async function expect(label, allowed, action) {
 }
 async function seed(values) { await env.withSecurityRulesDisabled(async c => { const db = c.firestore(), b = writeBatch(db); for (const [path, data] of Object.entries(values)) data === null ? b.delete(doc(db, K + path)) : b.set(doc(db, K + path), data); await b.commit(); }); }
 async function reset() {
+  // Each reset's sessions from the clock now, not from the file's start: a run that crosses 04:00 stays signed in
+  const t = await sessionTime();
   const values = { 'config/main': config, [p]: line, [o]: { ...line, recipes: ['wrong'], ordered: false }, 'proofHistory/line-event': null, 'proofHistory/word-event': null };
-  for (const [r, id] of Object.entries(roles)) if (id) { values['pinset/' + id] = { at: 1 }; values['sessions/' + r] = dailySession(id, { at }); }
+  for (const [r, id] of Object.entries(roles)) if (id) { values['pinset/' + id] = { at: 1 }; values['sessions/' + r] = dailySession(id, { at: t }); }
   await seed(values);
-  for (const uid of ['owner', 'ownkit']) await seedOwnerDevice(env, { uid, headId: 'kit', at });
+  for (const uid of ['owner', 'ownkit']) await seedOwnerDevice(env, { uid, headId: 'kit', at: t });
 }
 const by = r => roles[r] || '';
 function repair(db, role, source = 'prep', options = {}) {
