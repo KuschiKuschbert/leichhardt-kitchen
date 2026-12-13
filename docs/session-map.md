@@ -3,6 +3,11 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## One item off Reports, and old names, 13 December 2026
+
+Rebuilt from main at the owner's request (first built on 3 Dec 2026 as pull request 1011, which fell too far behind). The head chef took One item off Reports. It stays as Item evidence, the Explore evidence step of Match item names in Prep (`A_HIDDEN_TABS`), so Reports has six tabs and needs no More. A renamed page says its old name after its line until the end of 2026 (`A_TAB_WAS_SHOW`, "Was Insights."). No new reads.
+
+Files: `js/prep.js`, `css/app.css` (`.ad-was`), `tests/lib.js` (`adminTab()` opens Item evidence from Match item names), `tests/admin-nav.test.js`, `tests/admin-chefs-desk.test.js`, `tests/kitchen-home.test.js`, `docs/admin-intelligence.md`, `docs/admin-charts-rooms-options/brief.md`.
 ## KBSnap's cover numbers read each night, 13 December 2026
 
 The owner set up the book's mailbox (a label and filter for KBSnap's copies, an app password in the leichhardt environment) and asked for the reader job. Nightly learning now reads the label read only and keeps each day's items and times in a private record no phone can read. No screens yet. Note: [kbsnap.md](kbsnap.md#numbers-in-the-book-read-each-night-no-screens-yet).
