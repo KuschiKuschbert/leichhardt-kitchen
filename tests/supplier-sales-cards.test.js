@@ -74,6 +74,18 @@ async function run(browser) {
   ok(one && one.parts.length === 1 && one.parts[0].iid === rump.id && one.parts[0].amount === 275 && one.parts[0].unit === 'g' && one.parts[0].perOrder === 1000 &&
     Object.keys(one.parts[0]).sort().join() === 'amount,catalogueKey,iid,orderUnit,perOrder,sid,unit', 'the link saves 275 g of rump with the usual fields only: nothing new is stored');
 
+  // A saved link is not filled over: Change shows what was saved, with the card for reference only
+  await p.click(cmd('sales-all'));
+  await p.locator(linkOf(steak)).waitFor({ state: 'visible' });
+  ok(/Change/.test(await L.txt(p, linkOf(steak))), 'the linked dish shows Change in All dishes');
+  await p.click(linkOf(steak));
+  await p.locator(part('amount')).waitFor({ state: 'visible' });
+  ok(await p.inputValue(part('amount')) === '275' && await p.inputValue(part('unit')) === 'g' && !await p.locator('.su-card-line').count() &&
+    !await p.locator(cmd('sales-trim-none')).count() && /Recipe card 250 g Rump: Rump \(120 days grain-fed, QLD\), 250 g;/.test(await form(p)),
+    'Change keeps the saved 275 g: the card shows for reference only and nothing is filled over it');
+  await p.click(cmd('sales-close-link'));
+  await p.click(cmd('sales-needs'));
+
   // A bare 1 on the card: no trim question, the unit is asked
   await p.click(linkOf(french));
   await p.locator('.su-card-line').first().waitFor({ state: 'visible' });
