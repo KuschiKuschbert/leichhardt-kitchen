@@ -39,7 +39,7 @@ async function openCutoffs(p) {
     const url = new URL(value);
     return url.pathname.endsWith('/js/' + file) && url.searchParams.get('v') === version;
   });
-  ok(requested('supplier-store.js', '10') && requested('supplier-sales-core.js', '4') &&
+  ok(requested('supplier-store.js', '10') && requested('supplier-sales-core.js', '5') &&
     requested('supplier-sales-report.js', '3'), 'previous sales-capable modules are refreshed at the revised addresses');
   ok(await p.evaluate(() => window.LK_SUP_STORE.salesHistory === 1 && typeof window.LK_SUP_SALES_CORE.prepareHistory === 'function' &&
     window.LK_SUP_SALES_REPORT.planning === 1), 'the new capabilities are available after a mixed-version start');

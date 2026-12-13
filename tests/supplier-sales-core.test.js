@@ -310,3 +310,91 @@ test('on hand in kg counts against a link in grams, and a count in the order uni
   const top = S.orderTopUp({ amount: 5300, unit: 'g', perOrder: 1000, orderUnit: 'kg' }, { amount: 1.5, unit: 'kg' }, 0);
   assert.equal(top.qty, '3.8 kg');
 });
+
+// Recipe cards fill the one-dish link (step 2 of the sales links mix, 13 Dec 2026). Cards, items and dishes are made up.
+const cardRump = { id: 'card-rump', kind: 'main', name: '250 g Rump', avc: '250G Rump S26', ingredients: [
+  { q: '250 g', name: 'Rump', note: 'grain-fed' }, { q: '1 g', name: 'Sea salt flakes' },
+  { q: '80 ml', name: 'Mushroom sauce', link: 'mushroom-sauce' }, { q: '[Qty]', name: 'Garnish' }] };
+const cardBigRump = { id: 'card-rump-500', kind: 'main', name: '500 g Rump', ingredients: [{ q: '500 g', name: 'Rump', note: 'grain-fed' }] };
+const cardFrench = { id: 'card-french', kind: 'main', name: 'Schnitzel French', ingredients: [{ q: '1', name: 'Chicken schnitzel', note: 'hand cut' }] };
+const cardMexican = { id: 'card-mexican', kind: 'main', name: 'Schnitzel Mexican', ingredients: [{ q: '1', name: 'Chicken schnitzel', note: 'panko' }] };
+const cardParmy = { id: 'card-parmy', kind: 'main', name: 'Parmy', ingredients: [{ q: '1', name: 'Chicken schnitzel', note: 'hand cut' }] };
+const cardSoon = { id: 'card-soon', kind: 'main', name: 'Pie of the Day', ingredients: [{ q: '[Qty]', name: 'Pie' }, { q: '[Qty]', name: 'Mash', link: 'mash' }] };
+const cardBatch = { id: 'card-batch', kind: 'batch', name: '250 g Rump', ingredients: [] };
+const cards = [cardRump, cardBigRump, cardFrench, cardMexican, cardParmy, cardSoon, cardBatch];
+const steak = { id: 'sample-steak', name: 'RUMP STEAK GRAIN FED', pack: '', orderUnit: 'kg', parUnit: 'kg', factor: 1 };
+const handCut = { id: 'sample-hand', name: 'CHICKEN SCHNITZEL HAND CUT', pack: '30 pieces', orderUnit: 'case', parUnit: 'pieces', factor: 30 };
+const panko = { id: 'sample-panko', name: 'CHICKEN SCHNITZEL PANKO', pack: '30 pieces', orderUnit: 'case', parUnit: 'pieces', factor: 30 };
+const cardCatalogue = [{ id: supplierId, name: 'Sample', items: [steak, handCut, panko] }];
+
+test('a till name finds its one dish card, however its spacing, case and season tag are written', () => {
+  for (const name of ['250 g Rump', '250g rump', ' 250G RUMP ', '250G Rump S26', '250gm Rump']) assert.equal(S.dishCard(name, cards).recipe, cardRump, name);
+  // a batch recipe with the same name is not a dish; a different size, a word more, or nothing typed gives no card
+  for (const name of ['300g Rump Special', '250 g Rump Special', '', 'Rump']) assert.equal(S.dishCard(name, cards).recipe, null, name);
+  assert.equal(S.dishCard('300g Rump Special', cards).reason, 'none');
+  // two dish cards with the same name give none: the chef chooses
+  assert.deepEqual(S.dishCard('250 g Rump', [...cards, { ...cardRump, id: 'card-rump-copy' }]), { recipe: null, reason: 'several' });
+});
+
+test('a card reads its amounts, asks the unit of a bare 1, and names house recipes and To come', () => {
+  const lines = S.cardLines(cardRump);
+  assert.deepEqual(lines.map(l => [l.name, l.kind, l.amount, l.unit]), [['Rump', 'amount', 250, 'g'], ['Sea salt flakes', 'amount', 1, 'g'],
+    ['Mushroom sauce', 'house', 0, ''], ['Garnish', 'toCome', 0, '']]);
+  assert.deepEqual(S.cardLines(cardFrench).map(l => [l.kind, l.amount, l.unit]), [['amount', 1, '']]);
+  assert.deepEqual(S.cardLines(cardSoon).map(l => l.kind), ['toCome', 'house']);
+  // the name and note together tell the two schnitzels apart
+  assert.notEqual(S.cardLines(cardFrench)[0].key, S.cardLines(cardMexican)[0].key);
+});
+
+test('250 g on the card fills against a kg item by name; salt with no item and a 300 g till name are not filled', () => {
+  const fill = S.cardFill('250g Rump', cardRump, [], cards, cardCatalogue);
+  const rumpLine = fill.lines.find(l => l.name === 'Rump'), salt = fill.lines.find(l => l.name === 'Sea salt flakes');
+  assert.deepEqual([rumpLine.item, rumpLine.from, rumpLine.till], [{ sid: supplierId, iid: steak.id }, 'name', undefined]);
+  assert.equal(salt.item, null);
+  // the card's 250 g is a starting point: the link is valid once the chef answers trim (10 % on top is 275 g)
+  assert.equal(S.withTrim(250, 'g', 10), 275);
+  assert.equal(S.withTrim(250, 'g', 0), 250);
+  assert.equal(S.withTrim(0.25, 'kg', 10), 0.275);
+  for (const unanswered of [undefined, '', -5, 100, 'ten']) assert.equal(S.withTrim(250, 'g', unanswered === '' ? NaN : unanswered), null, String(unanswered));
+  const saved = S.validateLink(link('250g Rump', part(steak, S.withTrim(250, 'g', 10), 'g', 1000)));
+  assert.equal(saved.parts[0].amount, 275);
+  // a till name with another size: the card is offered, its amount is not (the chef types it)
+  const big = S.cardFill('300g Rump Special', cardRump, [], cards, cardCatalogue).lines.find(l => l.name === 'Rump');
+  assert.deepEqual(big.till, { amount: 300, unit: 'g' });
+  assert.equal(S.cardFill('0.25kg Rump', cardRump, [], cards, cardCatalogue).lines[0].till, undefined);
+});
+
+test('a bare 1 against pieces in a case asks how many are in the case before it saves', () => {
+  invalid(() => S.validateLink(link('Schnitzel French', part(handCut, 1, 'pieces', undefined))));
+  assert.equal(S.validateLink(link('Schnitzel French', part(handCut, 1, 'pieces', 30))).parts[0].perOrder, 30);
+});
+
+test('the French and Mexican schnitzels keep their own supplier item; links that disagree give none', () => {
+  // the two items tie on the name, so only memory can fill them, and only from the same name and note
+  const empty = S.cardFill('Parmy', cardParmy, [], cards, cardCatalogue).lines[0];
+  assert.equal(empty.item, null);
+  const links = [link('Schnitzel French', part(handCut, 1, 'pieces', 30)), link('Schnitzel Mexican', part(panko, 1, 'pieces', 30))];
+  assert.deepEqual(S.cardFill('Parmy', cardParmy, links, cards, cardCatalogue).lines[0].item, { sid: supplierId, iid: handCut.id });
+  assert.equal(S.cardFill('Parmy', cardParmy, links, cards, cardCatalogue).lines[0].from, 'links');
+  const cardTaco = { id: 'card-taco', kind: 'main', name: 'Schnitzel Taco', ingredients: [{ q: '1', name: 'Chicken schnitzel', note: 'panko' }] };
+  assert.deepEqual(S.cardFill('Schnitzel Taco', cardTaco, links, [...cards, cardTaco], cardCatalogue).lines[0].item, { sid: supplierId, iid: panko.id });
+  // the dish's own saved link is not its memory
+  assert.equal(S.cardFill('Schnitzel French', cardFrench, links.slice(0, 1), cards, cardCatalogue).lines[0].item, null);
+  const disagree = [links[0], link('Parmy', part(panko, 1, 'pieces', 30))];
+  assert.equal(S.cardFill('Schnitzel Taco', cardFrench, disagree, cards, cardCatalogue).lines[0].item, null);
+  // a part pairs with the line it fits: 275 g of rump is the rump line, never the 1 g of salt
+  const memory = S.cardMemory([link('250g Rump', part(steak, 0.275, 'kg', 1))], cards, cardCatalogue);
+  assert.deepEqual([...memory.keys()], [S.cardLines(cardRump)[0].key]);
+  // an archived item is never offered from memory
+  const archived = [{ ...cardCatalogue[0], items: [{ ...handCut, archived: true }, panko] }];
+  const fromArchived = S.cardFill('Parmy', cardParmy, links, cards, archived).lines[0];
+  assert.deepEqual([fromArchived.item.iid, fromArchived.from], [panko.id, 'name'], 'with hand cut archived, the one schnitzel left matches by name');
+});
+
+test('a card that is all To come fills nothing, and an item’s week adds every dish that uses it', () => {
+  assert.deepEqual(S.cardFill('Pie of the Day', cardSoon, [], cards, cardCatalogue).lines.filter(l => l.item), []);
+  const week = report([row('250g Rump', 39), row('500g Rump', 12), row('Schnitzel French', 30)]);
+  const links = [link('250g Rump', part(steak, 250, 'g', 1000)), link('500g Rump', part(steak, 0.5, 'kg', 1)), link('Schnitzel French', part(handCut, 1, 'pieces', 30))];
+  assert.deepEqual(S.itemWeek(week, links, supplierId, steak.id, 'kg'), { total: 15.75, names: ['250g Rump', '500g Rump'], partial: false });
+  assert.deepEqual(S.itemWeek(week, links, supplierId, handCut.id, 'kg'), { total: 0, names: [], partial: true });
+});
