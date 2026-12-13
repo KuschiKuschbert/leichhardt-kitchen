@@ -50,6 +50,8 @@ Done on 22 Oct 2026 by the head chef: the Browser key works only from `kuschikus
 
 21. **CLAUDE.md, the pull request template and the council** (13 Dec 2026, the owner's choice). Proposed by the whole-app check (the pull request that added this item): move the reading map from `CLAUDE.md` (44 KB, a third of it one table) to `docs/reading-map.md` with a short pointer table; add "what does this record, and where does a chef see it" and "what does this replace, and is every old name changed" to the service council; add "backup and the second venue" and "made dead or replaced" lines to the pull request template and a `scripts/pre-merge.sh` warning for `venues/` and workflow changes; a test that fails when a new file or note is in neither `CLAUDE.md` nor `docs/session-map.md`.
 
+22. **Functions and events, smaller and flat: the owner's yes or no** (14 Dec 2026, [brief](events-options/brief.md#smaller-and-flat-proposed-14-dec-2026-held-for-the-owner), pull request #1111, held). Four questions: the events lose the dashed edge (13 Dec); the day loses its raised box from 768 px (6 Dec); the week labels are grey, not orange; "the next 14 days" goes and the source moves to the heading line. Once chosen, add the decision to `head-chef-decisions.md` and take the hold off.
+
 Remove each item here once it is done.
 
 ### Bringing the code in line (22 Oct 2026)
@@ -76,6 +78,8 @@ Done on 24 Nov 2026: the cut-off bar no longer keeps its no-signal words after i
 Still to do (13 Dec 2026, the whole-app check):
 - **The phones' PIN checks.** The kitchen PIN is exactly 4 digits everywhere since #1099 (the owner confirmed the Strand's is 4 digits, 13 Dec 2026), but 18 small guards (12 in `js/prep.js`, 5 in `js/functions.js`, 1 in `js/supplier-store.js`) still accept 4 to 6 digits. Harmless, since the PIN box takes 4; bring them to 4 when next in those files.
 - **Nightly backup reads only the first page of saved files.** Its "Last night's backup" step (`.github/workflows/nightly-backup.yml`) asks for 100 artifacts, one page, as Fold recipes did before #1098. If last night's file is not on that page, every day is read again (more reads, nothing lost). Use `gh api --paginate` as `recipe-fold.yml` does.
+
+- **Raw text colour on the function pieces.** `css/app.css` writes `#3b3a36` by hand on `.fn-r2`, `.fn-next-s`, `.fn-c2`, `.fn-c3`, `.fe-r2`, `.fn-svc-note` and others, and `.fn-wk-2`, `.fn-wk-3` use `--ink-soft`, which is never defined. No token has that value: move them to `--ink` or `--muted` together, with a look at each page (found 14 Dec 2026).
 
 Code that breaks a coding rule from now on is fixed in the same branch, or added here.
 

@@ -5123,6 +5123,8 @@ p.ev-src { margin: 0 0 0.2rem; color: var(--muted); font-size: 0.8125rem; }   /*
 .ev-short > details > summary b { flex: none; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .ev-short > details > summary span { display: inline-block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); font-weight: 400; font-size: 0.8125rem; }
 .ev-short > details[open] { padding-bottom: 0.3rem; }
+/* say it once: opened, the list below shows today's event (and an old list's own line), so the closed line's words go */
+.ev-short > details[open] > summary span { display: none; }
 @media (min-width: 1100px) {
   .ev-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.6rem; }
   .ev-card details[open] > summary { display: none; }

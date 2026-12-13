@@ -51,6 +51,8 @@ const card = p => p.evaluate(() => {
     ok(shut.h >= 44 && shut.h < 60, 'the closed line is one tap target, one line high (' + shut.h + ' px)');
     ok(shut.sv, 'Service view stays on the first screen');
     await p.click('#ev-all summary'); await L.settle(p, 200);
+    // say it once: opened, the list shows today's event, so the closed line's "Today: ..." goes
+    ok(await p.evaluate(() => { const s = document.querySelector('#ev-all summary span'); return !!s && !s.getClientRects().length; }), 'opened on a phone, the closed line\'s "Today" is not said a second time');
     let c = await card(p);
     ok(c.h2 === 'Functions and events', 'the page is called Functions and events (' + c.h2 + ')');
     ok(/Events at the hotel/.test(c.text) && /Not functions: nothing to prep or send/.test(c.text), 'the card says it holds events, not functions');
