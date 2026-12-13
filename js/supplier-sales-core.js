@@ -763,7 +763,7 @@
   /* The trim or cooking loss a saved link shows for its supplier item: the amount as bought against its card's amount
      (275 g against the 250 g card is 10 %). Never stored: worked out from the saved links and the cards, the card by its
      name or the one card it looks like (dishGuess). A part counts only when it pairs with exactly one weighed line of the
-     card. No trim is not kept: No trim is one tap already. Returns Map(item key -> [{ pct, name, n }]): each different
+     card, and never from a till name with a serve size or another size than the card's (a Large is not 60 % trim). No trim is not kept: No trim is one tap already. Returns Map(item key -> [{ pct, name, n }]): each different
      answer with the first dish that gave it and how many did, most used first, at most two. */
   function trimSaid(bought, line) {
     var raw = (bought / line.amount - 1) * 100, whole = Math.round(raw), back = withTrim(line.amount, line.unit, whole);
@@ -774,9 +774,16 @@
     var active = new Set(activeItems(catalogue).map(function (c) { return itemKey(c.sid, c.item.id); })), said = new Map();
     (links || []).forEach(function (link) {
       if (!link || !link.parts || !link.parts.length) return;
-      var card = dishCard(link.name, recipes).recipe || dishGuess(link.name, recipes).recipe;
+      // a serve size or another size in the till name is not the card's serve: its extra is not trim
+      var card = tillPortion(link.name) ? null : dishCard(link.name, recipes).recipe || dishGuess(link.name, recipes).recipe;
       if (!card) return;
-      var lines = cardLines(card).filter(function (l) { return l.kind === 'amount' && l.unit && weighed(l.unit); });
+      var sizes = tillSizes(link.name);
+      var lines = cardLines(card).filter(function (l) {
+        return l.kind === 'amount' && l.unit && weighed(l.unit) && !sizes.some(function (z) {
+          var same = C.convert(z.amount, z.unit, l.unit);
+          return same !== null && Math.abs(same - l.amount) > 1e-9;
+        });
+      });
       var pairs = link.parts.map(function (p) { return lines.filter(function (l) { return fits(p, l); }); });
       pairs.forEach(function (hits, i) {
         if (hits.length !== 1 || pairs.filter(function (h) { return h.indexOf(hits[0]) >= 0; }).length !== 1) return;

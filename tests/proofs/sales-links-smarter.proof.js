@@ -44,7 +44,7 @@ module.exports = {
       return n[0] === steak && n[1] === mexican && n[n.length - 1] === soup;
     });
     await P.check('One line says how far the links reach: 9 % of dishes sold, and the top 4 reach 80 %', async () =>
-      /Most sold first\. Linked so far: 9 % of dishes sold\. Link the top 4 to reach 80 %\./.test(await L.txt(p, '.su-sales-cover') || ''));
+      /Most sold first\. Linked so far: 9 % of dishes sold\. Link or leave out the top 4 to reach 80 %\./.test(await L.txt(p, '.su-sales-cover') || ''));
 
     await P.step('Bo links Chicken Parma (Special)(Mexican): one chicken schnitzel a sale', p, async () => {
       await p.click(su('sales-link') + '[data-name="' + mexican + '"]');

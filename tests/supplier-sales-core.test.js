@@ -467,6 +467,8 @@ test('the trim a saved link shows for its supplier item, worked out from its car
   assert.equal(S.trimMemory([link('250g Rump', part(steak, 274, 'g', 1000))], book, cardCatalogue).get(key)[0].pct, 9.6);
   // the card a till name looks like counts too: Steak Sandwich (Lunch) is the Steak Sandwich card
   assert.equal(S.trimMemory([link('Steak Sandwich (Lunch)', part(steak, 165, 'g', 1000))], book, cardCatalogue).get(key)[0].pct, 10);
+  // a bigger serve is not trim: Steak Sandwich (Large) at 240 g against the 150 g card says nothing
+  assert.equal(S.trimMemory([link('Steak Sandwich (Large)', part(steak, 240, 'g', 1000))], book, cardCatalogue).size, 0);
   // no trim, a count, a dish with no card and an archived item say nothing
   assert.equal(S.trimMemory([link('250g Rump', part(steak, 250, 'g', 1000))], book, cardCatalogue).size, 0);
   assert.equal(S.trimMemory([link('Schnitzel French', part(handCut, 1, 'pieces', 30))], book, cardCatalogue).size, 0);

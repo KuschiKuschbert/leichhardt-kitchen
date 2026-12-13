@@ -47,7 +47,7 @@ async function run(browser) {
   // 1. Most sold first, and how far the links reach
   ok((await rowNames(p)).join(' | ') === [cola, steak, mexican, texan, kids, plain, odd, last].join(' | '),
     'To link runs from the most sold dish down, not by name: TEST AARDVARK, sold once, is last');
-  ok(/Most sold first\. Linked so far: 6 % of dishes sold\. Link the top 3 to reach 80 %\./.test(await L.txt(p, '.su-sales-cover')),
+  ok(/Most sold first\. Linked so far: 6 % of dishes sold\. Link or leave out the top 3 to reach 80 %\./.test(await L.txt(p, '.su-sales-cover')),
     'one line says how much of the dishes sold the links count, and how many of the most sold still to link reach 80 %');
   await p.fill('[data-sf="sales-q"]', 'parma');
   await L.waitFor(p, () => document.querySelectorAll('.su-sales-link-row').length === 5);
@@ -88,7 +88,7 @@ async function run(browser) {
   await L.waitFor(p, () => /Undone\. Not linked: /.test(document.querySelector('#su-sales-status')?.textContent || ''));
   const undone = await links(p);
   ok(!undone.some(l => l.name === texan || l.name === odd) && undone.some(l => l.name === mexican), 'Undo takes the two links back off and keeps the Mexican one');
-  ok(/Linked so far: 18 % of dishes sold\. Link the top 2 to reach 80 %\./.test(await L.txt(p, '.su-sales-cover')), 'the line moves on as dishes are linked');
+  ok(/Linked so far: 18 % of dishes sold\. Link or leave out the top 2 to reach 80 %\./.test(await L.txt(p, '.su-sales-cover')), 'the line moves on as dishes are linked');
 
   // 3. The trim another dish's link shows for the same supplier item, one tap and never chosen for the chef
   await p.click(linkOf(steak));

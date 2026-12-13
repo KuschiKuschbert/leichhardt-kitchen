@@ -932,6 +932,7 @@
   }
   /* Most sold first (head chef, 13 Dec 2026): the list runs from the most sold dish down, and one line says how much of
      the dishes sold the links count, left out dishes set aside, and how many of the most sold still to link reach 80 %.
+     Linked or left out, as a drink is: the line works out again after every save.
      The second sentence only where the list shows exactly those dishes first: To link, nothing searched. */
   function salesCoverHTML(at, report, toLinkTop) {
     var core = salesCore();
@@ -943,7 +944,7 @@
     if (!c.total) return '';
     var pct = Math.floor(c.share * 100);
     return '<p class="hint su-sales-cover">Most sold first. Linked so far: ' + (c.linked && !pct ? 'under 1' : pct) + ' % of dishes sold.' +
-      (canEdit() && toLinkTop && c.top ? ' Link the top ' + c.top + ' to reach 80 %.' : '') + '</p>';
+      (canEdit() && toLinkTop && c.top ? ' Link or leave out the top ' + c.top + ' to reach 80 %.' : '') + '</p>';
   }
   // "250 g of RUMP STEAK", what a saved link counts
   function salesLinkWords(link) {
