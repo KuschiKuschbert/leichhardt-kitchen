@@ -19,7 +19,7 @@ const extra = { [K('config', 'main')]: { ...L.seed()[K('config', 'main')], peopl
   [K('team', today)]: { day: today, v: 2, at: 1, upd: 1, by: 'sam', br: [],
     on: [{ id: 'ann', sh: 'lunch', sec: 'grill' }, { id: 'ann', sh: 'dinner', sec: 'grill' }, { id: 'bo', sh: 'dinner', sec: 'pans' }, { id: 'sam', sh: 'dinner', sec: 'hot' }] } };
 const VIEWS = { today: ['team', 'team-week', 'home'], a: ['team', 'team-week', 'home'], b: ['team', 'team-week', 'sheet', 'home'], c: ['team', 'team-week', 'team-oneoff', 'home', 'home-oneoff'],
-  m: ['team', 'team-week', 'kind', 'team-oneoff', 'home', 'home-oneoff'] };
+  m: ['team', 'team-week', 'kind', 'team-oneoff', 'home', 'home-oneoff', 'home-shift'] };
 const WIDTHS = v => /^(team|kind)$/.test(v) ? [390, 768, 1920] : /^home$/.test(v) ? [390, 1920] : [390];
 const JS = d => d === 'today' ? '' : fs.readFileSync(path.join(DIR, 'designs/common.js'), 'utf8') + '\n' + fs.readFileSync(path.join(DIR, 'designs', d + '.js'), 'utf8');
 (async () => {

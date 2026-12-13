@@ -31,6 +31,9 @@
     var work = document.querySelector('.tm-batch');
     if (work) W.after(work, W.el('<details class="tm-batch"><summary>Hidden at the hotel (1)</summary><p class="hint">The Pass loyalty app, every week. <button type="button" class="p-link">Show again</button></p></details>'));
   }
+  if (view === 'home-shift') {   /* the other choice for cooks: a line on any event night during their shift */
+    document.querySelector('#hm-day .hm-rows').insertAdjacentElement('beforebegin', W.el('<p class="evM-home"><b>21:00</b> Leichhardt Live at the hotel (live music)</p>'));
+  }
   if (view === 'home-oneoff') {
     document.querySelector('#hm-day .hm-rows').insertAdjacentElement('beforebegin', W.el('<p class="evM-home"><b>08:00 to 10:00</b> Breakfast with Santa at the hotel</p>'));
   }
