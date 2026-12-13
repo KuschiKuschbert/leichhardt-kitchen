@@ -65,7 +65,7 @@ jobs:
       # A stale backup or an empty one fails the run (docs/recipe-fold.md). The one quiet exit is a venue that has never
       # had a backup. Every page of artifacts is read: the first 100 reach back only about two weeks. Before 19 Nov 2026
       # (#766) a backup was named kitchen-book-backup-<run>, without the venue: that was this repository's own book, the
-      # one folded here, so it counts too. From 4 to 11 Dec 2026 both cases said "No backup yet" and showed green.
+      # one folded here, so it counts too. From 4 to 11 Dec 2026 the old name made every night say "No backup yet" and show green.
       - name: Last night's backup
         id: prev
         env:
