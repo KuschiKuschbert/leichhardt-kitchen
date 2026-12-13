@@ -1682,6 +1682,20 @@ service cloud.firestore {
       allow create: if staff() && foolsOk(sid);
       allow update, delete: if false;
     }
+    // KBSnap's cover numbers and each cook's line (docs/kbsnap.md). The night job writes days, team and cheer; no phone
+    // writes them. The head chef (their own PIN session, config/main headId) and the admin read days, team and fixes,
+    // and write fixes: their corrections by day, the records they released and whether the team's lines are on. The
+    // night job only reads fixes. v goes up by one with each save, so a save from an old copy is refused.
+    match /kitchens/KITCHEN_PIN/kbsnap/{kb} {
+      function kbHead() { return isAdmin() || (sessOk(reader()) && reader() == cfg().get('headId', '')); }
+      allow get: if kb in ['days', 'team', 'fixes'] && kbHead();
+      allow create, update: if kb == 'fixes' && (isAdmin() || headWrite())
+        && ndk().hasOnly(['teamOn', 'days', 'release', 'by', 'at', 'v'])
+        && nd().get('teamOn', false) is bool
+        && nd().get('days', {}) is map && nd().get('days', {}).size() <= 400
+        && nd().get('release', {}) is map && nd().get('release', {}).size() <= 400
+        && nd().at is int && nd().v is int && nd().v == (resource == null ? 1 : od().get('v', 0) + 1);
+    }
     // Your season (docs/staff-recap-options/brief.md). recap/<season>_<id> or _kitchen: the season script makes it;
     // its person (_kitchen: any kitchen reader) and the admin read it until until. The admin may change only the head
     // chef's line (note, noteAt); its person only stamps seenAt, once. A missing record of your own reads as missing.

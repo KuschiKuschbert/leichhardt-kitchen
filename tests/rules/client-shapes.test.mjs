@@ -394,6 +394,13 @@ row('js/prep.js loadNotes(): every personal ping, for those who manage pings', {
 // a kitchen screen the head chef turns on (locked-screen pings, head chef 1 Dec 2026, docs/locked-pings.md): this device's
 // own record, which lets it read pings for everyone while nobody is signed in on it; the list and Turn off in Settings.
 // Not screens/: the removed Screens row's old records live there (below), and the rules still refuse that name to all
+// Lunch and dinner covers (js/cover-chef.js through coversHTML(), 13 Dec 2026): the head chef and the admin read
+// KBSnap's numbers, the night's summary and the fixes, and save fixes with v one up; nobody else, the sous chef included.
+for (const d of ['days', 'team', 'fixes']) row('js/prep.js coversHTML() get(): the covers card reads kbsnap/' + d, { ok: HEAD_CHEFS, asks: HEAD_CHEFS,
+  prep: () => put({ ['kbsnap/' + d]: { v: 1, at: NOW } }), run: db => getDocFromServer(D(db, 'kbsnap/' + d)) });
+row('js/prep.js coversHTML() saveFixes(): the head chef changes a day, releases a record or turns the lines on (kbsnap/fixes)', { ok: HEAD_CHEFS, asks: HEAD_CHEFS,
+  prep: () => put({ 'kbsnap/fixes': { v: 2, teamOn: false, days: {}, release: {}, at: NOW, by: 'kit' } }),
+  run: (db, w, r) => W(r, [['set', 'kbsnap/fixes', { teamOn: true, days: { '2026-12-12': { l: { i: 140, k: 10, f: null, at: '15:45' }, d: null } }, release: { '2026-12-11': NOW }, at: NOW, v: 3 }]]) });
 row('js/prep.js screenSet(): the head chef turns this screen on (pingscreens/<this device>)', { ok: HEAD_CHEFS, asks: HEAD_CHEFS,
   prep: role => put({ ['pingscreens/' + UID[role]]: null }), run: (db, w, r) => W(r, [['set', 'pingscreens/' + UID[r], { at: Date.now(), name: 'Pass tablet', v: 1 }]]) });
 row('js/prep.js screensLoad(): the head chef lists the kitchen screens', { ok: HEAD_CHEFS, asks: HEAD_CHEFS, run: db => getDocs(C(db, 'pingscreens')) });
