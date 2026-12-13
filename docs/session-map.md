@@ -341,6 +341,12 @@ A recipe folded into `js/data.js` was still marked Book file changed on the reci
 
 Files: `js/overlay.js`, `js/manage.js`, `docs/prep-book.md`, `docs/recipe-fold.md`, `scripts/recipe-fold-pr.sh` (the fold's pull request text), `docs/session-map.md`. Tests: `tests/fold-flag.test.js` (new, 12 checks, a real fold included), `tests/manage.test.js` (Needs a look counts only the recipe that differs).
 
+## The three steak sauces on Maggi Supreme, 13 December 2026
+
+The owner asked for the peppercorn, Diane and mushroom sauces at 12 L on Maggi Classic GF Supreme, with the current amounts kept (`docs/head-chef-decisions.md`, 13 Dec). The powder line names Maggi; the slurry is 6 L of cold water, from Maggi's pack (half the water) and Nestle Professional's own sauce recipe (500 ml for every 120 g); the method pours it into the boiling pot, back to the boil, simmer 3 minutes. Diane's pot water goes from 8 L to 3 L, so its total water stays 9 L. The head chef's book copies still win on the phones until Go back to the book file's copy is tapped on each card.
+
+Files: `js/data.js`, `docs/head-chef-decisions.md`, `docs/session-map.md`. Tests: `tests/recipes.test.js` (Maggi and the 6 L slurry on all three; the 1 L cards fail them), `tests/proofs/sauce-maggi.proof.js`.
+
 ## Every sauce has the same slurry, 13 December 2026
 
 The fold had made the mushroom sauce a 5 L card. The owner asked for the old 12 L card back and the same slurry on every sauce: the powder whisked into 1 L of cold water (`docs/head-chef-decisions.md`, 13 Dec). Mushroom: the old card, with the head chef's Milk line and finished mark kept. Diane: 400 ml becomes 1 L. Gravy and red wine jus: 1 L of the batch water is the slurry, totals unchanged. Peppercorn already said 1 L. The head chef's book copies still win on the phones until Go back to the book file's copy is tapped on each card.
