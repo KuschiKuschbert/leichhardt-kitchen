@@ -2125,9 +2125,9 @@
     var m = who && P.chefMenu ? P.chefMenu() : {}, caps = who && P.myCan ? P.myCan() : [], head = !!(who && m.head);
     var you = who ? (m.sec ? stRow('section', 'My section today', m.sec, '<p class="hint">Your prep lines, Quick add and wastage go under this section unless you type another. It clears at midnight.</p><div class="btn-row"><button type="button" class="btn" data-act="stsec">Change section</button></div>') : '') +
       stRow('can', 'What you can do', P.whoRole ? P.whoRole() : '', (caps.length ? '<ul class="st-caps">' + caps.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>' : '<p class="hint">Nothing in the prep book yet.</p>') +
-        '<p class="hint">' + (head ? 'You set what everyone else can do in People, in the admin panel.' : 'Ask the head chef to change what you can do.') + '</p>') +
+        '<p class="hint">' + (head ? 'You set what everyone else can do in Staff and roles, in the admin panel.' : 'Ask the head chef to change what you can do.') + '</p>') +
       (P.functionOnly && P.functionOnly() ? '' : stRow('drink', 'Usual drink', 'Drinks run', '', { href: '#/drinks' })) +
-      stRow('pin', 'Your PIN', '', '<p class="hint">' + (head ? 'Your own PIN is reset in People, like everyone else\'s.' : 'Forgot it? Ask the head chef. They reset it in People, and you choose a new one at your next sign in.') + '</p>') : '';
+      stRow('pin', 'Your PIN', '', '<p class="hint">' + (head ? 'Your own PIN is reset in Staff and roles, like everyone else\'s.' : 'Forgot it? Ask the head chef. They reset it in Staff and roles, and you choose a new one at your next sign in.') + '</p>') : '';
     // This phone: saved on this phone or tablet only (lk.settings.v1, lk.device.v2, lk.seasonal.v1)
     var deviceBody = '<p class="hint">' + (mode === 'personal' || mode === 'shared' ? DEVICE_SAY[mode][1] : 'Choose once for this browser or installed app.') + '</p>' +
       (!mode || changeDevice ? '<div class="btn-row"><button type="button" class="btn" data-act="device-choice">' + (mode ? 'Change device type' : 'Choose device type') + '</button>' +

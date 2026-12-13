@@ -6106,7 +6106,7 @@
     if (date !== today || !at || !can('add') || lsGet('lk.closeout') === today || T.mins() < at - 60) return '';
     var open = live ? live.filter(function (x) { return !x.done; }).length : 0;
     return '<div class="nb-flag nb-close"><span class="nb-sl">Closing soon</span><p>' + (open ? open + (open === 1 ? ' line is' : ' lines are') + ' still open and will roll to tomorrow. Mark what matters urgent, and log' : 'Log') + ' any waste before you go.</p>' +
-      '<div class="btn-row"><a class="btn" href="#/waste">Log waste</a><button type="button" class="btn" data-p="close-hide">Hide for today</button></div></div>';
+      '<div class="btn-row"><a class="btn" href="#/waste">Log wastage</a><button type="button" class="btn" data-p="close-hide">Hide for today</button></div></div>';
   }
   var MEDAL = { 1: '#C9971C', 2: '#8E959C', 3: '#A8693A' };
   function isSous() { var p = me(); return !!(p && chefP(p)); }
@@ -6319,8 +6319,8 @@
     return out + '</svg>';
   }
   function fixesHTML(agg) {
-    if (!agg.fixes.length) return '<h3 class="a-ch-h">Proofreader</h3><p class="hint">No lines needed correcting in this time.</p>';
-    return '<h3 class="a-ch-h">Proofreader</h3><div class="btn-row"><button type="button" class="btn" data-p="a-tab" data-t="proofreader">Review corrections</button></div><span class="hint">Anyone can tap Undo straight after a correction. In Things to check, open Proofreader to repair saved wording or protect a word across staff devices.</span>' + lvHTML({
+    if (!agg.fixes.length) return '<h3 class="a-ch-h">' + esc(A_TAB_NAMES.proofreader) + '</h3><p class="hint">No lines needed correcting in this time.</p>';
+    return '<h3 class="a-ch-h">' + esc(A_TAB_NAMES.proofreader) + '</h3><div class="btn-row"><button type="button" class="btn" data-p="a-tab" data-t="proofreader">Review corrections</button></div><span class="hint">Anyone can tap Undo straight after a correction. Open ' + esc(A_TAB_NAMES.proofreader) + ' to repair saved wording or protect a word across staff devices.</span>' + lvHTML({
       key: 'ins-fixes', items: agg.fixes.slice().reverse(), step: 10, tools: 10, noun: ['correction', 'corrections'], ph: 'Search typed or saved words',
       find: function (f) { return f.from + ' ' + f.to + ' ' + f.by; },
       sorts: [['new', 'Newest first', function () { return 0; }], ['az', 'Typed A to Z', function (a, b) { return String(a.from).toLowerCase().localeCompare(String(b.from).toLowerCase()); }]],
@@ -6797,7 +6797,7 @@
   function secHead(i) { return '<h3 class="a-sh" id="' + INS_SECS[i][0] + '"><span class="a-sn">' + (i < 9 ? '0' : '') + (i + 1) + '</span>' + esc(INS_SECS[i][1]) + '</h3>'; }
   function insightsHTML() {
     var st = S.stats, n = S.statsRange, a = AF();
-    var head = '<section class="set-block a-ins">' + toolsHTML('insights', 'Insights') + filtersHTML('insights') + filterNote('insights');
+    var head = '<section class="set-block a-ins">' + toolsHTML('insights', A_TAB_NAMES.insights) + filtersHTML('insights') + filterNote('insights');
     if (!st || st.loading) return head + inkWait('Loading the last 60 days...', 'prep', 4) + '</section>';
     head += statsMiss(st);
     loadWStats(false);
@@ -8165,7 +8165,7 @@
     loadOrdStats(false);
     var n = S.statsRange, td = teamData(n), people = (S.config.people || []).filter(function (p) { return p.active !== false; });
     var rows = people.map(function (p) { var r = td.per[p.id] || blankRec(p.id); return { p: p, r: r, h: habit(r, td), wd: Object.keys(r.days).length, tdN: Object.keys(r.tdays).length }; });
-    var chips = toolsHTML('team', 'Team') + filtersHTML('team') + statsMiss(st);
+    var chips = toolsHTML('team', A_TAB_NAMES.team) + filtersHTML('team') + statsMiss(st);
     var act = rows.length ? lvHTML({
       key: 'team-writers', items: rows.map(function (x) { x.quiet = td.nActive >= 3 && (td.nActive ? x.wd / td.nActive : 0) < 0.3; return x; }), step: 10, tools: 10, noun: ['person', 'people'], ph: 'Search names',
       find: function (x) { return x.p.name; },
@@ -8763,6 +8763,7 @@
     if (m) return m.render({
       view: view === 'inbox' ? 'inbox' : 'dashboard',
       allowed: intelligenceAllowed, context: intelligenceContext, draw: draw, reasonName: reasonName, secNow: secNow,
+      pageName: function (t) { return A_TAB_NAMES[t] || ''; },   // the admin page's own name, so a button never says an older one
       wait: function (text) { return inkWait(text, 'chef', 3); },
       clock: function (at) { return dayShort(T.day(at)) + ' at ' + hhmm(T.mins(at)); },
       // lk.dash.intro: the Dashboard has opened once on this device. Never out of date.
@@ -9703,10 +9704,10 @@
       '<p class="hint">' + esc(REC_COOL) + ' Temperatures as recorded: the book sets no limits until the head chef confirms them.</p></div>';
   }
   function recordsHTML() {
-    if (!intelligenceAllowed()) return '<section class="set-block"><h3 class="a-title">Records</h3><p class="hint">The records open with the head chef\'s Google account and PIN.</p></section>';
+    if (!intelligenceAllowed()) return '<section class="set-block"><h3 class="a-title">' + esc(A_TAB_NAMES.records) + '</h3><p class="hint">The records open with the head chef\'s Google account and PIN.</p></section>';
     recLoad(false);
-    if (REC.state === 'error' && !REC.board) return '<section class="set-block rec-page"><h3 class="a-title">Records</h3><p class="p-err" role="alert">' + esc(REC.err) + '</p><div class="btn-row"><button type="button" class="chip" data-p="rec-refresh">Refresh</button></div></section>';
-    if (!REC.board) return '<section class="set-block rec-page"><h3 class="a-title">Records</h3>' + inkWait('Reading the records...', 'chef') + '</section>';
+    if (REC.state === 'error' && !REC.board) return '<section class="set-block rec-page"><h3 class="a-title">' + esc(A_TAB_NAMES.records) + '</h3><p class="p-err" role="alert">' + esc(REC.err) + '</p><div class="btn-row"><button type="button" class="chip" data-p="rec-refresh">Refresh</button></div></section>';
+    if (!REC.board) return '<section class="set-block rec-page"><h3 class="a-title">' + esc(A_TAB_NAMES.records) + '</h3>' + inkWait('Reading the records...', 'chef') + '</section>';
     var y = shift(dayNow(), -1), month = REC.month || y.slice(0, 7), days = recDays(month), firstM = ((REC.board.from) || y).slice(0, 7);
     var pm = shift(month + '-01', -1).slice(0, 7), nm = shift(month + '-28', 7).slice(0, 7);
     // what a finished day holds: above the nights on a phone and a tablet; from 1100 px, where the list has a pane beside
@@ -9720,7 +9721,7 @@
       (days.length ? '<ul class="rec-days">' + days.map(function (d) { return '<li><button type="button" class="rec-dayrow' + (d === REC.day ? ' is-on' : '') + '" data-p="rec-day" data-d="' + d + '"' + (d === REC.day ? ' aria-current="true"' : '') + '><span class="rec-d"><b>' + esc(recShort(d)) + '</b></span><span class="rec-t">' + recWords(d) + '</span><span class="rec-go" aria-hidden="true">›</span></button></li>'; }).join('') + '</ul>'
         : '<p class="rec-line">No finished days counted in ' + esc(recMonthName(month)) + '.</p>') + '</div>';
     var day = REC.day && REC.day <= y ? REC.day : '';
-    return '<section class="set-block rec-page"><h3 class="a-title">Records</h3><div class="rec-wrap' + (day ? ' has-day' : '') + '">' + list +
+    return '<section class="set-block rec-page"><h3 class="a-title">' + esc(A_TAB_NAMES.records) + '</h3><div class="rec-wrap' + (day ? ' has-day' : '') + '">' + list +
       (day ? recDayHTML(day) : '<div class="rec-dayv rec-pick"><p>Pick a day to read its records.</p>' + recAbout + '</div>') + '</div></section>';
   }
   // Print this month (no reads) or this day: a plain copy of what the page holds, printed on its own
@@ -12001,7 +12002,7 @@ if (list.length) sg('oreg', 's');
     var offW = S.wState === 'offline' ? '<p class="nb-empty" role="status">' + OFF_LIST + '</p>' : '';
     var tot = offW ? '' : totalsText(wTotals(live));
     var body = S.wState === 'error' ? readErr(pageErr(), 'waste') :
-      offW + (shown.length ? '<ul class="nb-rows">' + shown.map(wRow).join('') + '</ul>' : (offW ? '' : S.wState !== 'ok' ? inkWait('Loading wastage...', 'waste', 4) : '<p class="nb-empty">Nothing logged for ' + esc(dayName(S.wDate).toLowerCase()) + ' yet. Log waste when it happens: prep waste, expired stock, cooking faults, returns and excess production.</p>'));
+      offW + (shown.length ? '<ul class="nb-rows">' + shown.map(wRow).join('') + '</ul>' : (offW ? '' : S.wState !== 'ok' ? inkWait('Loading wastage...', 'waste', 4) : '<p class="nb-empty">Nothing logged for ' + esc(dayName(S.wDate).toLowerCase()) + ' yet. Log wastage when it happens: prep waste, expired stock, cooking faults, returns and excess production.</p>'));
     // The entries still follow the totals and reason bar. The one review action sits by today's totals in the book.
     var sum = tot ? '<div class="w-today"><p class="w-tot"><strong>' + esc(tot) + '</strong> logged today</p>' + wReasonBar(live) + '</div>' : '';
     var rv = '', earlier = rvAllowed(true) ? rvEarlierDays(today) : [];
@@ -12013,12 +12014,12 @@ if (list.length) sg('oreg', 's');
     }
     // Print puts the same review status at the foot of the entries.
     var rvFoot = rv ? '<div class="w-rvfoot">' + rv + '<p class="hint" id="w-review-help">Chefs only. What you write shows on the next prep list.</p></div>' : '';
-    var logSheet = add && S.wLog ? '<div class="sheet-bg" data-p="w-log-close"></div><div class="sheet w-sheet" role="dialog" aria-modal="true" aria-labelledby="w-log-h"><div class="sheet-grip" aria-hidden="true"></div><h3 id="w-log-h">Log waste</h3>' + nightBookLabel('waste') +
+    var logSheet = add && S.wLog ? '<div class="sheet-bg" data-p="w-log-close"></div><div class="sheet w-sheet" role="dialog" aria-modal="true" aria-labelledby="w-log-h"><div class="sheet-grip" aria-hidden="true"></div><h3 id="w-log-h">Log wastage</h3>' + nightBookLabel('waste') +
       '<p class="w-rule">Write the actual amount and unit, not a dollar value. Unsafe food must never be reused to avoid logging waste.</p>' + add + '<button type="button" class="btn sheet-x" data-p="w-log-close">Close</button></div>' : '';
     var rvSheet = rv && S.wRv ? pageReviewSheet(today, earlier) : '';
     return whoTopHTML() +
       '<section class="nb-page o-page w-page"><header class="nb-ph"><div><h2 class="nb-title" id="rtitle" tabindex="-1">Wastage</h2><span class="nb-date">' + esc(longDate(S.wDate)) + '</span></div>' +
-      (S.wState === 'offline' || S.wState !== 'ok' && !live.length ? '' : wCountHTML(live)) + (add ? dockBtn('w-logbtn', 'w-log', 'Log waste') : '') + '</header>' +
+      (S.wState === 'offline' || S.wState !== 'ok' && !live.length ? '' : wCountHTML(live)) + (add ? dockBtn('w-logbtn', 'w-log', 'Log wastage') : '') + '</header>' +
       sum + rvFoot + (can('add') ? '' : '<p class="hint w-ro">You can read the wastage log but not write in it.</p>') + '<div class="nb-body">' + body + '</div></section>' +
       (wAll() ? '<p class="hint w-past">Past days and earlier reviews are in the <a href="#/admin" data-p="a-go-waste">admin panel, Wastage</a>.</p>' : '') + logSheet + rvSheet + sheetHTML();
   }
@@ -16881,7 +16882,7 @@ if (list.length) sg('oreg', 's');
       '<p class="hint cut-nx" data-d="' + l.d + '">' + esc(cutNext(s, l)) + '</p></li>';
   }
   function cutAdminHTML() {
-    if (!CUT_OK) return '<section class="set-block a-cut"><span class="label">Order cut-offs</span><p class="p-err">The cut-offs could not load on this device. Reload the book and try again. Nothing here is changed.</p></section>';
+    if (!CUT_OK) return '<section class="set-block a-cut"><span class="label">' + esc(A_TAB_NAMES.cutoffs) + '</span><p class="p-err">The cut-offs could not load on this device. Reload the book and try again. Nothing here is changed.</p></section>';
     if (!S.cutDraft || (!cutDirty() && S.cutSnap !== JSON.stringify(cutList()))) cutStart();
     S.cutOpen = S.cutOpen || {};
     var d = S.cutDraft, owner = S.level === 'owner';
@@ -16903,7 +16904,7 @@ if (list.length) sg('oreg', 's');
         '<p class="p-err cut-clash" role="alert"' + (clash ? '' : ' hidden') + '>' + esc(clash) + '</p>' +
         '<button type="button" class="p-x lk-del" data-p="cut-rm" data-i="' + i + '" aria-label="' + esc('Remove ' + (s.name || 'this supplier')) + '">' + (armed('cut-rm:' + i) ? 'Tap again to remove' : 'Remove') + '</button></li>';
     }).join('');
-    return '<section class="set-block a-cut"><span class="label">Order cut-offs</span><span class="hint">Tick the days the supplier delivers, then when each order has to be in. One day different, like Wednesday\'s order by Friday 16:00: Change one day.</span>' +
+    return '<section class="set-block a-cut"><span class="label">' + esc(A_TAB_NAMES.cutoffs) + '</span><span class="hint">Tick the days the supplier delivers, then when each order has to be in. One day different, like Wednesday\'s order by Friday 16:00: Change one day.</span>' +
       '<details class="a-how"><summary>How reminders work</summary><p class="hint">You and the sous chefs get a bar at the top of every page from the time you pick under Remind us (4 hours before unless you change it) until the cut-off passes, and a push then if pushes are on. It turns orange in the last hour, with a push. An early cut-off is reminded from the night before. Today\'s cut-offs show on the order list. An order that closes 2 or more days before its delivery also shows the day before, under Tomorrow, heads-up on the order list, with a push at ' + hhmm(CUT.HEADS) + '. Two deliveries that close on the same day are one order and one tick.</p></details>' +
       (rows ? '<ul class="cut-eds">' + rows + '</ul>' : '<p class="hint">No suppliers yet, so nobody is reminded.</p>') +
       '<div class="btn-row"><button type="button" class="btn" data-p="cut-add">Add a supplier</button>' + (d.length ? '' : '<button type="button" class="btn" data-p="cut-usual">Add ' + esc(CUT_USUAL.map(function (x) { return x.name; }).join(', ')) + '</button>') + '</div>' +
@@ -17409,7 +17410,7 @@ if (list.length) sg('oreg', 's');
     if (a === 'later') { hqClose(); return; }
     if (a === 'go') {
       // Order cut-offs on the admin panel, at the Holiday orders box (the page closes the question as it opens)
-      if (!adminTabs()) { hqClose(); toast('The admin panel is not open on this phone yet. Open Order cut-offs from the chef hat in a minute.'); return; }
+      if (!adminTabs()) { hqClose(); toast('The admin panel is not open on this phone yet. Open ' + A_TAB_NAMES.cutoffs + ' from the chef hat in a minute.'); return; }
       hqClose(true); adminOpen('cutoffs:holiday-orders');
       return;
     }
@@ -20460,7 +20461,7 @@ if (list.length) sg('oreg', 's');
     var lead = '<p class="hint">' + esc(date) + '.' + stampLine + esc(checkedLine) + (pe.st === 'ok' || pe.st === 'err' ? ' <button type="button" class="p-link" data-p="tm-refresh">' + (pe.st === 'err' ? 'Try again' : 'Refresh') + '</button>' : '') + '</p>';
     if (tmNeedPin()) return top + '<p class="hint">Type your PIN again to see today\'s team.</p><div class="btn-row"><button type="button" class="btn dark" data-p="tm-pin">Type my PIN</button></div></section>';
     if (!tmf || pe.st !== 'ok') return top + tmDateHTML() + lead + (pe.st === 'err' ? '<p class="p-err">Could not load the team for ' + esc(date) + '. Check the signal.</p><div class="btn-row"><button type="button" class="btn" data-p="tm-refresh">Try again</button></div>' : '<p class="hint">' + inkLabel('Loading...', 'chef') + '</p>') + '</section>';
-    if (!shs.length) return top + tmDateHTML() + lead + '<p class="hint">No services are set up yet. ' + (adminTabs() ? 'Add them in the admin panel, Venue, Shifts: Lunch, Dinner, Smoker or any other.' : 'Ask the head chef to set them up in the admin panel.') + '</p>' +
+    if (!shs.length) return top + tmDateHTML() + lead + '<p class="hint">No services are set up yet. ' + (adminTabs() ? 'Tap Set up the shifts below: Lunch, Dinner, Smoker or any other.' : 'Ask the head chef to set them up in the admin panel.') + '</p>' +
       (adminTabs() ? '<div class="btn-row"><button type="button" class="btn dark" data-p="tm-setup">Set up the shifts</button></div>' : '') + '</section>';
     if (day < dayNow()) return top + tmDateHTML() + lead + '<p class="hint">This day is over. You can look, not change it.' + (tmDirty() || tmQuickPending(tmUi) ? ' Your changes are kept on this phone. Refresh asks before throwing them away.' : '') + '</p>' + (rec ? tmTimelineHTML(rec) || '<p class="hint">The saved plan has nobody assigned.</p>' : '<p class="hint">No team saved for this day.</p>') + '</section>';
     var s = tmShift(tmShNow()), ps = tmPeople(), onL = ps.filter(function (p) { return tmOnShift(p.id, s.id); });

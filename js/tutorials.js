@@ -106,7 +106,7 @@ window.LK_TUTORIALS = {
    "len": 91,
    "steps": [
     "Today's waste: This is today's wastage log. The total shows what has gone in the bin today. The bar shows why, with one colour for each reason. Each entry says what it was, how much, the section and who logged it.",
-    "Log waste: Throwing something out? Tap Log waste. Write what it is.",
+    "Log wastage: Throwing something out? Tap Log wastage. Write what it is.",
     "Amount and unit: Weigh or count it, and write the amount. Then tap its unit. Always the real amount, never a dollar value.",
     "Reason and section: Pick why it was wasted. Each reason says what it means. Then tap the section it came from.",
     "Log it: Tap Log it. The button says what it saves. It's in the log straight away, and the sheet stays open for the next one.",
