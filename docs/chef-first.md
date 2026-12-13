@@ -48,7 +48,6 @@ Done 2 December 2026 (admin): supplier errors say what to do and label any code 
 | "Coverage", "Available infrastructure", "Source counts", "Data quality", "Recorded evidence", "generation" | Admin analysis rooms (`js/admin-intelligence.js`) (13 Dec 2026) | "Days counted", "Names the book could not match", "where it was written"; the infrastructure counts folded away or gone |
 | "The Nightly learning run in GitHub needs a look." | Inbox, the Nightly run row (`js/admin-dashboard.js:371`) (13 Dec 2026) | "Last night's numbers did not come in. Tell the owner." |
 | "Weekly average", "Expected demand", "Adjust expected demand", "Calculate prep", "approved planning weeks", "section standards", "prep standards" | Sales planning on the supplier order (`js/supplier-planning.js`, `js/sales-recipe-prep.js`) (13 Dec 2026) | "You usually sell about 40 a week"; "prep minimum", the page's own name; the working behind "How was this worked out?" |
-| "Add them in the admin panel, Venue, Shifts" (no room is called Venue now) | Today's team, the first thing a new venue sees (`js/prep.js:20463`) (13 Dec 2026) | "Tap Set up the shifts below" |
 
 ### Upload, do not type
 

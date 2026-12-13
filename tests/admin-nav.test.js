@@ -36,6 +36,13 @@ const L = require('./lib'); const { R, ok } = L.results();
       await L.adminTab(p, tab);
       ok(await p.evaluate(t => LK_PREP.state.atab === t, tab), width + ': retained page id ' + tab);
     }
+    // Renamed pages use their new names in their own heading (13 Dec 2026): the heading is the A_TAB_NAMES name, not the older one
+    for (const [tab, sel, name] of [['records', '.a-pane h3.a-title', 'Food safety'], ['insights', '.a-pane h3.a-title', 'Prep list'], ['team', '.a-pane h3.a-title', 'By person'], ['cutoffs', '.a-pane .a-cut .label', 'Order deadlines']]) {
+      await L.adminTab(p, tab); await L.settle(p, 500);
+      const heads = await p.locator(sel).allInnerTexts();
+      ok(heads.length > 0 && heads[0].trim() === name, width + ': the ' + tab + ' page is headed ' + name + ' (' + heads.join(' | ') + ')');
+    }
+    // the Dashboard's Open buttons need its nightly numbers, so admin-dashboard.test.js checks them
     await L.adminTab(p, 'insights'); await L.settle(p, 700);
     if (width >= 1100) {
       ok(await p.evaluate(() => document.querySelector('.a-nav').getBoundingClientRect().right <= document.querySelector('.a-pane').getBoundingClientRect().left), 'desktop sidebar sits beside report');

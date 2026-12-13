@@ -9,6 +9,12 @@ The owner asked that the nightly runs run every night and hand on their data. Gi
 
 Files: `scripts/night-watch.cjs` (new), `.github/workflows/cutoff-push.yml` (Night watch), `.github/workflows/nightly-learning.yml`, `nightly-backup.yml`, `recipe-fold.yml` (the `night` step, the job's `if`, Actions read for learning), `docs/night-watch.md` (new), `docs/firestore-usage.md`, `docs/recipe-fold.md`, `CLAUDE.md`, `README.md`, `docs/session-map.md`. Tests: `tests/night-watch.test.js` (new, 65 checks: real nights of 3 and 13 Dec, the backup wait, retries and the cap, runs that did no work, the guard, the four workflows).
 
+## Rules tests stay signed in across 04:00, 14 December 2026
+
+The proofreader rules test failed 20 checks when a Click tests run crossed 04:00 Queensland time: each reset seeded sessions from the file's start, and those had already ended. Each reset now takes its sessions from `sessionTime()`, which waits out 04:00 when it is less than a minute away, and every rules file waits at its start when 04:00 is less than three minutes away. The story and the proof: `docs/flaky-tests.md` (A rules run that crossed 04:00).
+
+Files: `tests/rules/device-auth-fixtures.mjs` (`sessionTime()` and the wait at a file's start), `tests/rules/proofreader.test.mjs` and `tests/rules/errlog.test.mjs` (`reset()`), `docs/flaky-tests.md`.
+
 ## Link from the recipe cards: many dishes in one go, 14 December 2026
 
 Step 4 of the Sales links mix, version 1 as the owner chose, and the Import portion map button renamed Link from the recipe cards. Step 1 asks "Is it the X card? Yes / Choose another" once for each dish or group of till names that differ only in brackets, most sold first; step 2 asks each ingredient found by name once, then each supplier item's trim, pack count and any serve once, compares the week from the cards with what was ordered in the same days, and saves once. The workbook is the page's second source. Notes: `docs/supplier-sales.md` (Sales links), `docs/sales-links-recipe-options/brief.md` (Step 4), `docs/head-chef-decisions.md`, `docs/design-patterns.md`, `docs/firestore-usage.md`.
@@ -26,7 +32,7 @@ Six of the seven fixes from the whole-app check merged; the seventh waits for th
 - #1101: Publish site builds `_site` from `scripts/site-files.cjs` (shared with `scripts/venue-site.cjs` and `scripts/site-changed.sh`) and uploads 236 files, 18.4 MB, not the whole repo. First deploy checked live with #1102: the book, its saved shell and the contact page load; notes, scripts and the rules file are gone. Note: `docs/site-publishing.md`.
 - #1102: about 11.7 KB of unused styles and Dashboard chart code out; `tests/design-patterns.test.js` fails on a listed name no code builds. Note: `docs/design-patterns.md`.
 - #1104: `tests/admin-learning-clarity.test.js` waits for the list to redraw after a Save (old 1 of 30 failed under load, new 0 of 30).
-- #1103 (draft): the old page names. It changes the Wastage button to "Log wastage", against the 20 Oct 2026 "Log waste" decision, so it waits for the head chef.
+- #1103: the old page names after the 3 Dec renames (REN-1 to REN-5). Asked, the owner chose "Log wastage" for the Wastage button, like Night close, in place of the 20 Oct 2026 "Log waste" (14 Dec 2026).
 
 Files in this entry: `docs/open-work.md` (items 17 to 21 renumbered, the done ones out, two Bringing the code in line lines), `docs/backup-recovery.md` (Gaps), `docs/session-map.md`.
 
