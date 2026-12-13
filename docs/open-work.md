@@ -77,6 +77,8 @@ Still to do (13 Dec 2026, the whole-app check):
 - **The phones' PIN checks.** The kitchen PIN is exactly 4 digits everywhere since #1099 (the owner confirmed the Strand's is 4 digits, 13 Dec 2026), but 18 small guards (12 in `js/prep.js`, 5 in `js/functions.js`, 1 in `js/supplier-store.js`) still accept 4 to 6 digits. Harmless, since the PIN box takes 4; bring them to 4 when next in those files.
 - **Nightly backup reads only the first page of saved files.** Its "Last night's backup" step (`.github/workflows/nightly-backup.yml`) asks for 100 artifacts, one page, as Fold recipes did before #1098. If last night's file is not on that page, every day is read again (more reads, nothing lost). Use `gh api --paginate` as `recipe-fold.yml` does.
 
+- **Raw text colour on the function pieces.** `css/app.css` writes `#3b3a36` by hand on `.fn-r2`, `.fn-next-s`, `.fn-c2`, `.fn-c3`, `.fe-r2`, `.fn-svc-note` and others, and `.fn-wk-2`, `.fn-wk-3` use `--ink-soft`, which is never defined. No token has that value: move them to `--ink` or `--muted` together, with a look at each page (found 14 Dec 2026).
+
 Code that breaks a coding rule from now on is fixed in the same branch, or added here.
 
 Checked and kept as it is (12 Nov 2026, owner): the recipe editor, the function form and the drawing studio each keep their own small toast (`js/manage.js`, `js/fnedit.js`, `js/draw.js`). The three match each other, and differ from the book's `plainToast()` in `js/prep.js`: a failure there has an OK button, a save shows the tick, and each is cleared when its page is locked or left. One shared toast would mean changing the book's own, for three short copies in pages only chefs open, so the owner chose to leave them.
