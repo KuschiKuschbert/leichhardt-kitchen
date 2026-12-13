@@ -6,6 +6,7 @@
   "host": "firebase",
   "book": "empty",
   "secrets": "environment",
+  "live": false,
   "firebase": {
     "apiKey": "AIzaSyBhzQUJ9Wm5ihOd8-9WvNsTY4TTSHoi4ns",
     "authDomain": "strand-kitchen.firebaseapp.com",
