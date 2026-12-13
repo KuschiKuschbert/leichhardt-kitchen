@@ -143,6 +143,7 @@ The owner chose each cook's own line, all five kinds mixed ([brief](cover-stats-
 
 `js/cover-chef.js` (lazy, from `coversHTML()` in `js/prep.js`) shows **Lunch and dinner covers** at the foot of the admin Inbox and on the head chef's own Today at a glance. Sous chefs and staff see nothing and read nothing.
 
+- **When the email could not be read** (`failedAt` later than `okAt`, from the same read of `kbsnap/days`): one quiet line above the numbers, "Could not read KBSnap's email last night. The numbers below are from <day>." (the newest day held, or "Nothing has come in yet."). Nothing shows when `failedAt` is 0, missing or older. No new read or write.
 - **Last night** in words: meals in all, then lunch and dinner each with meals, kitchen minutes and front of house minutes. "Changed by you" when the head chef fixed it.
 - **Held for your look:** a record a third above the best so far (from `kbsnap/team.held`). **It is right, show the team** saves a release; the team hears it the next morning, its day named. **Change** opens that day.
 - **The team's morning lines** are off until 14 days have numbers (lunch or dinner read; a closed lunch or day does not reset the count). Then **Turn on the team's lines**; once on, **Turn them off**. The head chef is asked to check KBSnap's numbers against the photos in its emails first.
