@@ -122,7 +122,7 @@ Nothing to do in the book. The KBSnap session runs Publish update; the book's Do
 
 ## The venue in the download (13 December 2026)
 
-For other venues, each venue's book gives its own KBSnap, named for the venue (`KBSnap-leichhardt.exe`), so a new kitchen PC knows its venue and the book's copy address with nothing typed. The service council's round 1 had no majority; the owner chose this smaller version over pairing codes ([brief](kbsnap-pairing-options/brief.md)). Built in KBSnap 2.8. The book's Download for Windows link moves to the venue's file once 2.8 is published.
+For other venues, each venue's book gives its own KBSnap, named for the venue (`KBSnap-leichhardt.exe`), so a new kitchen PC knows its venue and the book's copy address with nothing typed. The service council's round 1 had no majority; the owner chose this smaller version over pairing codes ([brief](kbsnap-pairing-options/brief.md)). Built in KBSnap 2.8, published 13 December 2026. Each venue's copy of the book names its venue in `js/firebase-config.js` (`window.LK_VENUE`, made from `venues/<id>.json` by `scripts/venues.cjs`), and Admin's Download for Windows gives `KBSnap-<id>.exe` (`kbsnapFile()` in `js/prep.js`; plain `KBSnap.exe` when a copy names no venue). KBSnap makes a download for every venue in `venues/` by itself (Publish update, and a daily job for a new venue). The install guide still gives plain `KBSnap.exe`, which works but sets no venue.
 
 ## Numbers in the book (read each night, no screens yet)
 
