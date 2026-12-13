@@ -3,6 +3,12 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## Rules tests stay signed in across 04:00, 14 December 2026
+
+The proofreader rules test failed 20 checks when a Click tests run crossed 04:00 Queensland time: each reset seeded sessions from the file's start, and those had already ended. Each reset now takes its sessions from `sessionTime()`, which waits out 04:00 when it is less than a minute away. The story and the proof: `docs/flaky-tests.md` (A rules run that crossed 04:00).
+
+Files: `tests/rules/device-auth-fixtures.mjs` (`sessionTime()`), `tests/rules/proofreader.test.mjs` and `tests/rules/errlog.test.mjs` (`reset()`), `docs/flaky-tests.md`.
+
 ## Link from the recipe cards: many dishes in one go, 14 December 2026
 
 Step 4 of the Sales links mix, version 1 as the owner chose, and the Import portion map button renamed Link from the recipe cards. Step 1 asks "Is it the X card? Yes / Choose another" once for each dish or group of till names that differ only in brackets, most sold first; step 2 asks each ingredient found by name once, then each supplier item's trim, pack count and any serve once, compares the week from the cards with what was ordered in the same days, and saves once. The workbook is the page's second source. Notes: `docs/supplier-sales.md` (Sales links), `docs/sales-links-recipe-options/brief.md` (Step 4), `docs/head-chef-decisions.md`, `docs/design-patterns.md`, `docs/firestore-usage.md`.

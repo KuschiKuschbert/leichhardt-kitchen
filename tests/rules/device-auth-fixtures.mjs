@@ -3,6 +3,14 @@ import { doc, setDoc, getDoc, Timestamp } from 'firebase/firestore';
 export const anonymousClaims = { firebase: { sign_in_provider: 'anonymous' } };
 export const anonContext = (env, uid) => env.authenticatedContext(uid, anonymousClaims);
 export function nextFour(ms) { return Math.floor((ms + 21600000) / 86400000) * 86400000 + 86400000 - 21600000; }
+// A daily session ends at the next 04:00 Queensland time. A test that seeds sessions more than once takes their time
+// from the clock when it seeds them, not from a time kept since the file started; and when 04:00 is less than a
+// minute away it waits for it to pass, so a run that crosses 04:00 never meets a session that ended under it.
+export async function sessionTime(margin = 60000) {
+  const left = nextFour(Date.now()) - Date.now();
+  if (left < margin) await new Promise(done => setTimeout(done, left + 1000));
+  return Date.now();
+}
 export function dailySession(by, { pinAt = 1, at = Date.now(), exp, mode = 'personal' } = {}) {
   return { by, pinAt, exp: exp === undefined ? nextFour(at) : exp, at: Timestamp.fromMillis(at), issuedAt: Timestamp.fromMillis(at), mode, v: 2 };
 }
