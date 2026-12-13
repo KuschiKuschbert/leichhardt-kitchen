@@ -7,16 +7,16 @@ import { doc, collection, getDoc, getDocs, query, documentId, where, setDoc, upd
 import { anonContext, dailySession, seedOwnerDevice } from './device-auth-fixtures.mjs';
 
 setLogLevel('silent');
-const prefix = 'kitchens/000000/';
+const prefix = 'kitchens/0000/';
 const rules = readFileSync(process.env.RULES || new URL('../../firestore.rules', import.meta.url), 'utf8')
-  .replaceAll('KITCHEN_PIN', '000000').replaceAll('OWNER_EMAIL', 'headchef@test.local')
+  .replaceAll('KITCHEN_PIN', '0000').replaceAll('OWNER_EMAIL', 'headchef@test.local')
   .replaceAll('PLATFORM_EMAIL', 'headchef@test.local').replaceAll('PLATFORM_ID', '');
 // Move kitchen PIN stages a second copy of the destination match. Its source path stays on the old kitchen.
 let staged = rules;
 for (const [name, id] of [['fnorders', 'fid'], ['fnsent', 'sid']]) {
-  const match = staged.match(new RegExp('^    match /kitchens/000000/' + name + '/\\{' + id + '\\} \\{[\\s\\S]*?^    \\}', 'm'))[0];
-  const destination = match.replaceAll('kitchens/000000/', 'kitchens/8888/')
-    .replace('documents/kitchens/8888/' + name + '/$(' + id + ')', 'documents/kitchens/000000/' + name + '/$(' + id + ')');
+  const match = staged.match(new RegExp('^    match /kitchens/0000/' + name + '/\\{' + id + '\\} \\{[\\s\\S]*?^    \\}', 'm'))[0];
+  const destination = match.replaceAll('kitchens/0000/', 'kitchens/8888/')
+    .replace('documents/kitchens/8888/' + name + '/$(' + id + ')', 'documents/kitchens/0000/' + name + '/$(' + id + ')');
   staged = staged.replace(match, () => match + '\n' + destination);
 }
 const env = await initializeTestEnvironment({ projectId: 'demo-function-orders', firestore: { rules: staged } });

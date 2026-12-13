@@ -133,7 +133,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const { initializeApp, cert } = await import('firebase-admin/app');
   const { getFirestore, Timestamp } = await import('firebase-admin/firestore');
   const pin = process.env.KITCHEN_PIN || '';
-  if (!/^\d{4,8}$/.test(pin)) throw new Error('KITCHEN_PIN is missing or invalid.');
+  if (!/^\d{4}$/.test(pin)) throw new Error('KITCHEN_PIN is missing or not 4 digits.');
   if (process.env.FIRESTORE_EMULATOR_HOST) initializeApp({ projectId: process.env.GCLOUD_PROJECT || 'demo-test' });
   else {
     const venues = (await import('./venues.cjs')).default;

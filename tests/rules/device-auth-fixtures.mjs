@@ -9,7 +9,7 @@ export function dailySession(by, { pinAt = 1, at = Date.now(), exp, mode = 'pers
 export function adminGrant(session, { googleUid = 'google-owner', at = Date.now() } = {}) {
   return { by: session.by, pinAt: session.pinAt, issuedAt: session.issuedAt, exp: session.exp, googleUid, at: Timestamp.fromMillis(at), v: 2 };
 }
-export async function seedOwnerDevice(env, { pin = '000000', uid = 'owner', headId, googleUid = 'google-owner', at = Date.now(), mode = 'personal' } = {}) {
+export async function seedOwnerDevice(env, { pin = '0000', uid = 'owner', headId, googleUid = 'google-owner', at = Date.now(), mode = 'personal' } = {}) {
   if (!headId) throw new Error('The owner-device fixture needs an explicit canonical headId.');
   const root = `kitchens/${pin}/`, session = dailySession(headId, { at, mode });
   await env.withSecurityRulesDisabled(async context => {

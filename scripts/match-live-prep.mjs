@@ -7,7 +7,7 @@ import { updatePrepChart } from './prep-chart.mjs';
 try {
   const venue = venues.venueById(process.env.VENUE);
   const pin = process.env.KITCHEN_PIN || '';
-  if (!venue.prepChart || !/^\d{4,6}$/.test(pin)) throw new Error('Missing matcher configuration');
+  if (!venue.prepChart || !/^\d{4}$/.test(pin)) throw new Error('Missing matcher configuration');
   const emulator = process.env.FIRESTORE_EMULATOR_HOST;
   let app;
   if (emulator) {
