@@ -374,3 +374,16 @@ Missed by the auditor, found by the verifier:
 
 Limits: These are static source measurements. A rough CSS parser in the scratchpad did not resolve the cascade, specificity or media queries, so the counts are declared values, not computed sizes. Button classes came from a regex over the <button> templates in the js files, so buttons built by joining strings or by createElement may be missed or miscounted. JS colour counts leave out the food art, the drawing library and chart scales, which are deliberate. Screenshots are full-page captures of the synthetic fixture: no sheets, pickers, menus, hover, focus or 768 px widths, and several pages (Orders, Wastage, Team, Drinks) were one screen with little data. I viewed about 14 phone shots and a few 1280 crops; the 1280 crops missed the page tops, so desktop headings were judged from source. No browser contrast was computed, only token arithmetic. Process note: one temp script briefly wrote button-classes.txt into the worktree root. I moved it to the scratchpad straight away, and git status matches the start (only the existing tests/node_modules is untracked).
 
+
+## Old names left after the 3 Dec 2026 page renames (13 Dec 2026)
+
+From the whole-app check of 13 December 2026: source review only, nothing exercised in a browser. The admin pages were renamed in `A_TAB_NAMES` (`js/prep.js:9775`), but the old names are still inside the pages. Fix in one pass ([open work](../open-work.md), Bringing the code in line), with a test that each admin page's heading and its Dashboard "Open ..." button use its `A_TAB_NAMES` name.
+
+| ID | Finding | Pages | Verdict | Severity | Fix | Choice | Evidence |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| REN-1 | Pages keep their old heading: Food safety is headed "Records", Prep list is "Insights", By person is "Team", Order deadlines is "Order cut-offs" | Admin, Reports and Kitchen setup | confirmed | confusing | small | no | js/prep.js:9706, 9708, 9709, 9723 (a-title Records); 6800 (Insights); 8168 (toolsHTML 'team', 'Team'); 16884, 16906 (label Order cut-offs) |
+| REN-2 | The Dashboard's buttons say "Open Insights"; a toast says "Open Order cut-offs from the chef hat" | Admin How we're going; chef hat | confirmed | confusing | tiny | no | js/admin-dashboard.js:165, 231; js/prep.js:17412 |
+| REN-3 | Staff Settings tells the head chef PINs are reset "in People"; the page is Staff and roles | #/settings (head chef) | confirmed | confusing | tiny | no | js/app.js:2128, 2130 |
+| REN-4 | The Prep list report's block is headed "Proofreader" and says "In Things to check, open Proofreader"; the page is Spelling fixes and Things to check is hidden | Admin Prep list | confirmed | cosmetic | tiny | no | js/prep.js:6323; A_HIDDEN_TABS at 9814 |
+| REN-5 | "Log waste" on Wastage and Home, "Log wastage" in Night close and the expiry check | Wastage, Home, Night close, Prep | confirmed | cosmetic | tiny | no | js/prep.js (8 uses of Log waste), js/tutorials.js (2); js/night-close.js:490, js/prep-expiry-ui.js:512, 518 |
+| REN-6 | "Event" means the hotel's events and also a function's start ("Event start") on the same Functions and events page | #/fn | deliberate | cosmetic | tiny | yes | js/functions.js:141, 814, 2454, 2520; js/fnedit.js:432; "Event start" was the head chef's word (docs/fn-time-picker-options/brief.md) |

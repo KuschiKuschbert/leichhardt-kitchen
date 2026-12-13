@@ -7,7 +7,19 @@
 | Venue | Address | Book | Secrets | State |
 | --- | --- | --- | --- | --- |
 | `leichhardt` | GitHub Pages, as before | full | `leichhardt` environment since 20 Nov 2026 | Live. Moved by the owner on 20 Nov 2026: Publish rules in verify mode found the kitchen, Nightly learning and the Lock probe were green on the environment's secrets, then the five repository copies were deleted (only `AUTOMERGE_TOKEN` stays at repository level). |
-| `strand` | https://strand-kitchen.web.app/ | empty | `strand` environment | Venue file and QR files added 20 Nov 2026. Still to do: `OWNER_EMAIL` (the Strand head chef's Google email), Actions **Set up a venue** (strand), **Publish rules** (strand, First publish), the first sign-in and `PLATFORM_STAFF_ID`, then App Check Enforce. |
+| `strand` | https://strand-kitchen.web.app/ | empty | `strand` environment | Venue file and QR files added 20 Nov 2026. Still to do: `OWNER_EMAIL` (the Strand head chef's Google email), `BACKUP_KEY`, Actions **Set up a venue** (strand), **Publish rules** (strand, First publish), the first sign-in and `PLATFORM_STAFF_ID`, then App Check Enforce. Its nightly backup and Lock probe are red every run until then ([Red until set up](#red-until-set-up)). |
+
+### Red until set up
+
+Every scheduled job runs for every venue file (`scripts/venues.cjs matrix`), set up or not. Until a venue's setup is done, its own jobs fail every run, and the whole run shows red:
+
+| Job | Red for a new venue until | Checked 13 Dec 2026 |
+| --- | --- | --- |
+| Nightly backup | `BACKUP_KEY` is in its environment | Strand red every night since 20 Nov |
+| Lock probe | Set up a venue, the first Publish rules and the first sign-in | Strand red every week since 22 Nov |
+| Publish rules | `OWNER_EMAIL` and Set up a venue | Strand red on 13 Dec (step Preview, verify or prepare canonical access) |
+
+Leichhardt red is always real. Open the run and read the job named for the venue: a red `leichhardt` job is a fault to fix the same day. This is how Leichhardt's own backup failed from 20 Nov to 12 Dec 2026 unseen ([backup recovery](backup-recovery.md#gaps)): every night was already red because of the Strand. Skipping a venue's jobs until it is set up, so red always means a real fault, is an open item ([open work](open-work.md)).
 
 ## What a venue is
 
@@ -21,7 +33,7 @@
 | --- | --- | --- |
 | `VENUE_PROJECT` | variable | The venue's Firebase project id. Every job compares it with the venue file and stops on a mismatch. |
 | `FIREBASE_SA` | secret | The venue project's service account key (JSON). Every job checks its project is the venue's. |
-| `KITCHEN_PIN` | secret | The venue's kitchen PIN, 4 to 8 digits. Its own, never Leichhardt's. |
+| `KITCHEN_PIN` | secret | The venue's kitchen PIN: exactly 4 digits, because a phone takes only 4 (`submitKitchenPin()` in `js/prep.js`). Some checks still accept 4 to 8 or 4 to 6 digits; that is an open item ([open work](open-work.md)). Its own, never Leichhardt's. |
 | `OWNER_EMAIL` | secret | The venue owner: the venue's head chef's Google email. |
 | `PLATFORM_EMAIL` | secret | The platform owner's Google email (the owner of every venue). At Leichhardt it may be left out: it is `OWNER_EMAIL`. |
 | `PLATFORM_STAFF_ID` | secret | The platform owner's own profile id at that venue. Left out at Leichhardt. |
@@ -86,7 +98,7 @@ A secret missing from one venue's environment would otherwise quietly be the rep
 
 1. Settings, Environments, `leichhardt`: add the **variable** `VENUE_PROJECT` = `leichhardt-kitchen`.
 2. Add the **secrets** `FIREBASE_SA`, `KITCHEN_PIN`, `OWNER_EMAIL`, `BACKUP_KEY` and `APPCHECK_DEBUG_TOKEN` with the same values as the repository secrets. Keep `BACKUP_KEY` the same, or older backups need the old key. If the service account JSON is not to hand, Firebase console, Project settings, Service accounts, Generate new private key (then delete the old key in Google Cloud, IAM, Service accounts, once the new one works).
-3. Actions: run **Lock probe** and **Nightly learning** by hand. Both green.
+3. Actions: run **Lock probe**, **Nightly learning**, **Nightly backup** and then **Fold recipes** by hand. All four green for this venue's job. (On 20 Nov 2026 only the first two were run; the backup had no `BACKUP_KEY` in the environment and failed for 22 nights unseen. Run all four after any change to a venue's secrets.)
 4. Settings, Secrets and variables, Actions: delete the repository secrets `FIREBASE_SA`, `KITCHEN_PIN`, `OWNER_EMAIL`, `BACKUP_KEY` and `APPCHECK_DEBUG_TOKEN`. Keep the others (`AUTOMERGE_TOKEN`).
 5. Ask Claude to set `"secrets": "environment"` in `venues/leichhardt.json` (a small pull request). Done for Leichhardt on 20 Nov 2026, with the Strand's venue file.
 
@@ -107,8 +119,10 @@ A secret missing from one venue's environment would otherwise quietly be the rep
 3. **Tell Claude** the venue's name and short name and the web app settings from step 1 (they are public). Claude opens a pull request adding `venues/<id>.json` and the venue's QR files (`venues/<id>/qr.svg`, `qr.png`, `qr-sign.pdf`, for its address). The Click tests check the file. Merge it.
 4. Actions, **Set up a venue**, venue `<id>`. Green means the environment has everything, the venue's rules compile, and its copy of the book is live at its address.
 5. Actions, **Publish rules**, venue `<id>`, mode publish, tick **First publish** (its book has no settings yet). Its Lock probe runs after.
-6. **First sign-in.** The venue's head chef opens the address, signs in with Google and sets himself up as head chef with his PIN. In the admin panel he adds you as a person. You set your PIN at the venue's address within the set-up window. Find your profile id (Firebase console, Firestore, `kitchens`, the kitchen, `config/main`, `people`, your `id`), add it as the secret `PLATFORM_STAFF_ID`, and run **Publish rules** for the venue again (it also writes `config/platform`). From then on the venue's admin cannot change, lock out or reset your profile, and his People page shows it locked. Sign in with your PIN, open the admin panel (`#/admin`) and sign in with Google: Admin opens for you.
+6. **First sign-in.** Give the venue's head chef the kitchen PIN (4 digits) and the QR sign first: the phone asks for the PIN before Google. The head chef opens the address, signs in with Google and sets himself up as head chef with his PIN. In the admin panel he adds you as a person. You set your PIN at the venue's address within the set-up window. Find your profile id (Firebase console, Firestore, `kitchens`, the kitchen, `config/main`, `people`, your `id`), add it as the secret `PLATFORM_STAFF_ID`, and run **Publish rules** for the venue again (it also writes `config/platform`). From then on the venue's admin cannot change, lock out or reset your profile, and his People page shows it locked. Sign in with your PIN, open the admin panel (`#/admin`) and sign in with Google: Admin opens for you.
 7. Once the copy works on a phone, App Check, Firestore: **Enforce**, as at Leichhardt.
+8. **Covers (optional).** The Admin KBSnap download works at every venue, but numbers only arrive once the venue has a mailbox: `kbsnap` in `venues/<id>.json`, the Gmail label and `KBSNAP_MAIL_APP_PASSWORD` ([kbsnap.md](kbsnap.md)). Until then the covers card says none have come in.
+9. Check the nightly backup, Lock probe and Publish rules jobs for this venue are green ([Red until set up](#red-until-set-up)).
 
 ### D. Change a venue's head chef
 
