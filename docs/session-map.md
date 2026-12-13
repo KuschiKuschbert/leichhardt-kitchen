@@ -3,6 +3,12 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## Functions and events smaller and flat, 14 December 2026
+
+The owner asked for the events and the function cards on Functions and events to be a bit smaller and more in line with the guidelines. Quick check, then four independent reviewers. The owner said yes to all four changes to earlier looks: the events become a flat list under the page's own section heading (no dashed box, grey week labels, the shared fold, a straight name column on a phone, the source at the heading line's end); the function cards are a little smaller and keep their time and guest count whole; a day is no longer a raised box round raised cards. Events at 390 with no function today 581 to 426 px; Service view now on the first screen at 768 and 1920 with a function today. [Brief](events-options/brief.md#smaller-and-flat-owner-14-dec-2026).
+
+Files: `js/functions.js` (`evHTML()`, `cardHTML()`), `css/app.css` (`.ev-*`, `.fn-c0`, `.fn-nw`, the function card, `.fn-daycard`), `tests/fn-events.test.js`, `tests/design-patterns.test.js`, `tests/proofs/fn-events-smaller.proof.js` (new), `docs/design-patterns.md`, `docs/events-options/brief.md`, `docs/fn-day-summary-options/brief.md`, `README.md`.
+
 ## The night watch: the 03:00 jobs start at 03:00, 14 December 2026
 
 The owner asked that the nightly runs run every night and hand on their data. GitHub's own timer had started Nightly learning and Nightly backup 2 to 21 hours late from 21 Nov to 14 Dec (about 9 hours on a usual night, none at all for the night of 3 Dec), and Fold recipes 6 to 17 hours late. The jobs passed whenever they ran; the red backups were the Strand, fixed by #1097. Now the Night watch job in Cut-off pushes, which Google's scheduler starts every 10 minutes on time, starts each night job at its time, Fold recipes only once tonight's backup file is in, retries a failed run after 20 minutes up to 3 runs a night, and opens one `night-watch` issue after that. Each night job asks first (`done`): a timed run GitHub starts late, or a watch run queued behind it, does the work only when the watch would start it now, so the book is not read twice in service, the cap holds, and Fold recipes never folds the night before's backup. A green run that did no work counts as nothing. Note: `docs/night-watch.md`.
