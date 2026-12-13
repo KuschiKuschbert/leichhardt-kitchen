@@ -126,8 +126,8 @@ Pictures: [step 1 390](previews/C-match-390.png), [768](previews/C-match-768.png
 | Leave out 5 dishes | 15 taps (3 each) | 6 taps (5 ticks, 1 bar button) | 6 taps, in the same Save | 0 taps (set by default, shown in a fold) |
 | The made-up 45 dish week (about 30 on a card, 2 to ask, 7 not on a card, 6 waiting for card amounts) | about 280 taps, about 38 Saves | about 75 taps, about 32 Saves | about 15 taps, 1 Save | about 6 taps, 1 Save |
 | Plan to Use in draft | 7 taps, 3 boxes and a date | 2 taps, 1 box | 3 taps, 0 boxes | 1 tap, 0 boxes (assumes nothing coming) |
-| Dish rows in view on Sales links, 390 / 768 / 1920 | 1 / 6 / 8 | 3 / 5 / 5 | 4 / 4 / 4 (dishes inside an item card) | not a list (questions and item cards) |
-| Places to learn | 5 doors | 3 (Sales links, Import portion map, Order from sales) | 3 (Sales links, Import portion map, the plan sheet) | 3 (Sales links for one-offs, the setup page, the row button) |
+| Dish rows in view on Sales links, 390 / 768 / 1920 | 1 / 6 / 8 | 3 / 5 / 5 (only 5 dishes drawn; all fit at 768 and 1920) | 4 / 4 / 4 (dishes inside an item card) | not a list (questions and item cards) |
+| Places to learn | 4 (Link item, Import portion map, Plan order or prep, Plan recipe prep); 5 if the recipe cards came as their own place | 4 (Sales links, Import portion map, Order from sales, Plan recipe prep) | 4 (Sales links, Import portion map, the plan sheet, Plan recipe prep) | 4 (Sales links for one-offs, the setup page, the row button, Plan recipe prep) |
 | Levels | order, Sales links, dish | order, Sales links, dish | order, Sales links (one Save) | order, setup page, 2 steps |
 | Build size, estimated | | 3 pull requests | 4 | 4 |
 | Relearning | | low | medium (grouped by item, plan in a sheet) | medium to high (setup moves, row button changes) |
@@ -213,8 +213,8 @@ All three can blend into one flow because each takes a different place: A owns S
 
 Pictures: [Sales links 390](previews/M-list-390.png), [768](previews/M-list-768.png), [1920](previews/M-list-1920.png); [one dish 390](previews/M-link-390.png); [the plan asks first 390](previews/M-plan-ask-390.png); [the plan answers 390](previews/M-plan-390.png), [1920](previews/M-plan-1920.png); [setup step 1 390](previews/M-setup-390.png), [768](previews/M-setup-768.png), [1920](previews/M-setup-1920.png); [step 2 390](previews/M-check-390.png).
 
-1. **Sales links** (A): "21 to link · 12 linked · 6 left out · 6 waiting for card amounts", then "15 of them are on a recipe card. **Link from the recipe cards**". To link and All dishes, Find a dish, tick bar "Leave out / Clear". Each row says what its card says and has **Link**. Dishes waiting for card amounts sit in a fold and do not count in To link.
-2. **One dish** (A, with B's total): the card's line with a way to the card, the supplier item with Change, "Trim or cooking loss? No trim / Add trim, in %" (nothing chosen at first), the sum ("39 sold x 250 g = 9.75 kg last week. With 500 g Rump and Steak Sandwich, RUMP STEAK GRAIN FED came to 19.4 kg. No recent Northside order to compare"), what is not counted, Save link / Leave out / Cancel, and the dock "Linking 250 g Rump. Nothing saved yet. Back to the order". The picture shows No trim tapped.
+1. **Sales links** (A): "21 to link · 12 linked · 6 left out · 6 waiting for card amounts", then "15 of them are on a recipe card. **Link from the recipe cards**". To link and All dishes, Find a dish, tick bar "Leave out / Clear". Each row says what its card says and has **Link**. Ticking a dish brings the bar "N ticked · Leave out · Clear". Dishes waiting for card amounts sit in a fold and do not count in To link.
+2. **One dish** (A, with B's total): the card's line with a way to the card, the supplier item with Change, "Trim or cooking loss? No trim / Add trim, in %" (nothing chosen at first), the sum ("39 sold x 250 g = 9.75 kg last week. With 500 g Rump and Steak Sandwich, RUMP STEAK GRAIN FED came to 19.4 kg. No recent Northside order to compare"), what is not counted, Save link / Leave out / Cancel, and the dock "Linking 250 g Rump. Nothing saved yet. Back to the order". The picture shows the first state: nothing chosen, Save link off, "Answer trim to save".
 3. **The plan** (A's place, B's order), renamed **Order from sales**: first "Anything else coming before Thursday? Nothing coming / Type it" with the days and the need in words; once answered, "Order 4 kg for Mon 14 to Wed 16 Dec, until Thursday's delivery", Use 4 kg in draft, the sum with "nothing, you said", Change days, Change coming, where it came from with Change link, and Tomorrow's prep instead.
 4. **The week's setup** (C, on the Import portion map page): "Link from the recipe cards", with From the recipe cards or From the protein order sheet. Step 1 Match asks only what the book cannot settle ("2 need you · 13 matched"), with 13 matched, 6 not on a card (they stay in To link) and 6 waiting in folds. Step 2 Check the sums: one card per supplier item, "2 to answer · 3 supplier items ready", "That is 5 times your last order" with Open the cards / Not now, keep in To link, trim asked per item, and the dock "Ribs and rump stay in To link until answered. Nothing saved yet. Save 10 links". The Save keeps what is ready, as the portion page does today, so an unanswered item never holds the whole week back near a cut-off.
 
@@ -225,12 +225,12 @@ Pictures: [Sales links 390](previews/M-list-390.png), [768](previews/M-list-768.
 | Leave out 5 dishes | 15 taps | 6 taps |
 | The made-up 45 dish week | about 280 taps, about 38 Saves | about 18 taps, 1 box, 2 Saves (the week's setup and one Leave out) |
 | Plan to Use in draft | 7 taps, 3 boxes and a date | 3 taps (Order from sales, Nothing coming, Use 4 kg in draft), 0 boxes |
-| Dish rows in view on Sales links, 390 / 768 / 1920 | 1 / 6 / 8 | 3 / 5 / 5 |
-| Places to learn | 5 (Link item, Import portion map, Plan order or prep, Plan recipe prep, and the recipes) | 3 (Sales links, Link from the recipe cards, Order from sales) |
+| Dish rows in view on Sales links, 390 / 768 / 1920 | 1 / 6 / 8 | 4 / 8 / 8 |
+| Places to learn | 4 (Link item, Import portion map, Plan order or prep, Plan recipe prep); 5 if the recipe cards came as their own place | 4 (Sales links, Link from the recipe cards, Order from sales, Plan recipe prep unchanged) |
 | Reads for the week's setup | about 300 to 360 | about 8 |
 | New pop-up, tab or rule | | none |
 
-Preview measurements, counted from the design walk; no sideways scroll at any width and no control under 44 px in the mix pictures (harness log). The 768 and 1920 lists show 5 rows because the count, the setup button and the tick bar sit above them; the frame's laptop layout (list beside the open dish) is not drawn.
+Preview measurements, counted from the design walk; no sideways scroll at any width and no control under 44 px in the mix pictures (harness log). The mix list draws ten dishes with nothing ticked, as today's was measured. Link from the recipe cards is an outlined button where Import portion map is today, not a filled one: the frame keeps one loud new thing, the warning. The frame's laptop layout (the list beside the open dish) is not drawn. Plan recipe prep (a house component such as a sauce, from sales) stays as it is in Sales links; the card reader could serve it later, in its own study.
 
 ### Contract fit (the mix)
 
@@ -266,7 +266,7 @@ Preview measurements, counted from the design walk; no sideways scroll at any wi
 | Trim never asked, so whole rump is under-ordered by the trim every week | Risk, not evidenced | Trim asked; Save off until answered |
 | Two Use buttons on one row, one 8 times short | Checked in source (today's top-up button) | No row button |
 | A Save per dish reads 8 weeks again each time | Checked in source | Links-only Save skips the re-read |
-| One week's need against one order when the supplier delivers twice a week | Risk, not evidenced | The warning compares with the last order for the same cover days; a core test |
+| One week's need against one order when the supplier delivers twice a week | Risk, not evidenced | Proposed, not drawn: compare with the last order for the same cover days; a core test |
 | Round 1 findings (hidden conversion, g against kg, refusal away from Save, cover day at the cut-off) | Reproduced (the first three), Risk (the cover day) | Fixed in step 1; core test either side of the cut-off and midnight |
 
 ### Recommendation
@@ -290,7 +290,7 @@ Why it beats the single designs: it keeps A's places, which four reviewers ranke
 - **Today's par top-up still on the row** (skeptic): "Top up 0.5 kg · Use" sits just above "Use 4 kg in draft" when the plan is open. Checked in source. Build: hide the top-up while the plan is open, so the row has one answer.
 - **Two ways of writing links** (keeper): both write the same record with one revision check. If the admin saves first, the week's Save is refused, the chef's choices are kept and Load the latest plans again from the current links (`planPortionMap()`). On the same device a dish linked in between moves to "Different from the book" and stays as the book has it. The page must say so in words; the record keeps one time and name for all links, not one per dish, so it says "Links changed since you opened this page. 250 g Rump kept as the book has it. Use the card instead?"
 - **A dish form left open** (keeper, seen in code, not run): a one-dish form open when the setup page saves would hold an old revision and be refused as "changed on another device". Build: close it when the setup page opens, or update its revision when its own dish did not change.
-- **Trim starts with nothing chosen** (both): the one-dish picture shows No trim already tapped; the built page starts with neither.
+- **Trim starts with nothing chosen** (both): the one-dish picture is now drawn that way, with Save link off until answered.
 - **One door, not a fourth** (skeptic): the Import portion map button becomes "Link from the recipe cards", with the protein order sheet as the page's second source.
 - No new listener or rule. A links-only Save drops to about 1 read.
 
