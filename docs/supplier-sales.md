@@ -46,6 +46,14 @@ Open **Sales links** in the workspace. It opens on the dishes still to link, und
 
 No card has the name, or more than one, and no single likely card: the form offers the cards to fill from. A link already saved is never filled over; its card shows for reference. Only the usual link fields are saved: the card and the trim answer stay on the screen. The cards are the book's own, with the head chef's in-book changes; reading them costs nothing.
 
+**Smarter and easier** (13 December 2026, the head chef's ideas 1 to 3). Nothing new is saved for any of them; each is worked out from the week's links, the catalogue and the cards already on the phone, with no read.
+
+- **Most sold first.** To link and All dishes run from the most sold dish down (the name breaks a tie), so the dishes that count most are on the first page. One line under the counts says how far the links reach, left out dishes set aside: "Most sold first. Linked so far: 9 % of dishes sold. Link the top 4 to reach 80 %." The second sentence shows only to a chef who can link, in To link with nothing searched, where the list starts with exactly those dishes (`salesCover()`).
+- **The same link for a dish's other till names.** After **Save link**, the till names that differ from the saved one only in the words in brackets ("Chicken Parma (Special)(Mexican)" and "(Texan)", or plain "Chicken Parma") and have no link yet are offered under the status line: **Link these the same way?**, what one sale uses in words, a tick box for each (all ticked), **Link 2 the same way** and **No**. A size, a count or a serve in the brackets ("(300g)", "(2 pc)", "(Kids)", "(Regular)") is never offered, and a size outside the brackets ("- Small", "- Large") is part of the name, so it never matches another size (`siblingKey()`). A dish already linked or left out is never written over; one the sums would hold for review is left to link on its own. One save, then **Undo** takes the new links off again while nobody else saved.
+- **The trim said before.** When the card's amount asks **Trim or cooking loss?**, the supplier item's other links show the trim they hold, worked out from each linked dish's card (275 g on the 250 g card is 10 %): a chip **10 %, same as 500g Rump** sits between **No trim** and **Add trim, in %**. Nothing is chosen for the chef. Two different answers show as two chips, the most used first; no trim is not offered as a chip, since No trim is one tap already (`trimMemory()`, the card by its name or the one card it looks like).
+
+Amounts in Sales links say one of a counted unit in the singular ("1 piece", not "1 pieces"), as the rest of the book does since 6 December 2026.
+
 Saving links reads only the one weekly document again: the planning weeks never depend on the links, so they are not read again.
 
 ### On the order sheet

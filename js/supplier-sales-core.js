@@ -733,6 +733,67 @@
     out.total = Math.round(out.total * 1000) / 1000;
     return out;
   }
+  /* Smarter sales links (head chef, 13 Dec 2026). Worked out from what is already on the phone; nothing new is saved. */
+  /* Most sold first: how much of what was sold the linked dishes count, and how many of the most sold dishes still to
+     link take it to the goal (80 %). rows: [{ qty, linked }] for the dishes that count: left out and not sold are set
+     aside by the caller. top 0: the goal is reached, or nothing was sold. */
+  function salesCover(rows, goal) {
+    goal = goal || 0.8;
+    var total = 0, linked = 0, left = [];
+    (rows || []).forEach(function (r) {
+      if (!(r && r.qty > 0)) return;
+      total += r.qty;
+      if (r.linked) linked += r.qty; else left.push(r.qty);
+    });
+    var out = { total: total, linked: linked, share: total ? linked / total : 0, top: 0 };
+    left.sort(function (a, b) { return b - a; });
+    for (var got = linked; out.top < left.length && got < goal * total - 1e-9; out.top++) got += left[out.top];
+    return out;
+  }
+  /* The same dish under another till name: "Chicken Parma (Special)(Mexican)" and "(Texan)" differ only in the words in
+     brackets. Never when the brackets hold a size, a count or a serve ("(300g)", "(2 pc)", "(Kids)", "(Regular)"): those
+     use other amounts. A size outside the brackets ("Chicken Wings - Small") is part of the name, so it never matches
+     another size. '' when there is no such key. Only offered: the chef says which to link (head chef, 13 Dec 2026). */
+  var SIZE_WORDS = /\b(small|large|half|kids?|mini|double|entree|regular|reg|sml|lge|lrg|bowl|share|jumbo)\b/i;
+  function siblingKey(name) {
+    var text = C.normaliseName(name), inside = (text.match(/\([^)]*\)/g) || []).join(' ');
+    if (/\d/.test(inside) || SIZE_WORDS.test(inside)) return '';
+    return text.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').replace(/[\s\-:,]+$/, '').trim();
+  }
+  /* The trim or cooking loss a saved link shows for its supplier item: the amount as bought against its card's amount
+     (275 g against the 250 g card is 10 %). Never stored: worked out from the saved links and the cards, the card by its
+     name or the one card it looks like (dishGuess). A part counts only when it pairs with exactly one weighed line of the
+     card. No trim is not kept: No trim is one tap already. Returns Map(item key -> [{ pct, name, n }]): each different
+     answer with the first dish that gave it and how many did, most used first, at most two. */
+  function trimSaid(bought, line) {
+    var raw = (bought / line.amount - 1) * 100, whole = Math.round(raw), back = withTrim(line.amount, line.unit, whole);
+    var small = line.unit === 'g' || line.unit === 'ml';
+    return back !== null && Math.abs(back - bought) <= (small ? 0.5 : 0.0005) + 1e-9 ? whole : Math.round(raw * 10) / 10;
+  }
+  function trimMemory(links, recipes, catalogue) {
+    var active = new Set(activeItems(catalogue).map(function (c) { return itemKey(c.sid, c.item.id); })), said = new Map();
+    (links || []).forEach(function (link) {
+      if (!link || !link.parts || !link.parts.length) return;
+      var card = dishCard(link.name, recipes).recipe || dishGuess(link.name, recipes).recipe;
+      if (!card) return;
+      var lines = cardLines(card).filter(function (l) { return l.kind === 'amount' && l.unit && weighed(l.unit); });
+      var pairs = link.parts.map(function (p) { return lines.filter(function (l) { return fits(p, l); }); });
+      pairs.forEach(function (hits, i) {
+        if (hits.length !== 1 || pairs.filter(function (h) { return h.indexOf(hits[0]) >= 0; }).length !== 1) return;
+        var p = link.parts[i], k = itemKey(p.sid, p.iid), line = hits[0];
+        var bought = C.convert(Number(p.amount), p.unit, line.unit), pct = bought === null ? 0 : trimSaid(bought, line);
+        if (!active.has(k) || !(pct > 0) || pct >= 100) return;
+        var list = said.get(k) || [], same = list.find(function (m) { return m.pct === pct; });
+        if (same) same.n++; else list.push({ pct: pct, name: link.name, n: 1 });
+        said.set(k, list);
+      });
+    });
+    said.forEach(function (list, k) {
+      said.set(k, list.map(function (m, i) { return { m: m, i: i }; }).sort(function (a, b) { return b.m.n - a.m.n || a.i - b.i; })
+        .slice(0, 2).map(function (x) { return x.m; }));
+    });
+    return said;
+  }
   function samePart(a, b) {
     return a.sid === b.sid && a.iid === b.iid && sameAmount(a.amount, b.amount) && a.unit === b.unit && sameAmount(a.perOrder, b.perOrder) &&
       a.orderUnit === b.orderUnit && a.catalogueKey === b.catalogueKey;
@@ -843,5 +904,6 @@
   return { API: 1, coverDays: coverDays, countIn: countIn, nameKey: nameKey, itemKey: itemKey, catalogKey: catalogKey, validateReport: validateReport, portionSuggestions: portionSuggestions, planPortionMap: planPortionMap,
     validateLink: validateLink, validateSales: validateSales, suggest: suggest, validateDays: validateDays,
     prepareHistory: prepareHistory, productForecast: productForecast, forecast: forecast, prepTopUp: prepTopUp, orderTopUp: orderTopUp,
-    dishCard: dishCard, dishGuess: dishGuess, tillPortion: tillPortion, cardLines: cardLines, cardMemory: cardMemory, cardFill: cardFill, withTrim: withTrim, itemWeek: itemWeek };
+    dishCard: dishCard, dishGuess: dishGuess, tillPortion: tillPortion, cardLines: cardLines, cardMemory: cardMemory, cardFill: cardFill, withTrim: withTrim, itemWeek: itemWeek,
+    salesCover: salesCover, siblingKey: siblingKey, trimMemory: trimMemory };
 });

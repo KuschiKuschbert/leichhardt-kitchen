@@ -3876,6 +3876,14 @@ html[data-text="xlarge"] .dk-name { white-space: normal; }
 .su-card-ask .btn-row { margin-top: 0.4rem; }
 .su-trim-sum:empty, .su-sales-wait:empty { display: none; }
 .su-trim .chips { margin: 0 0 0.3rem; }
+/* Smarter sales links (13 Dec 2026): the most sold line, the trim another dish said (a long till name wraps), and the
+   offer to link a dish's other till names the same way */
+.su-sales-cover { margin: 0 0 0.4rem; overflow-wrap: anywhere; }
+.su-trim .chip[data-su="sales-trim-same"] { flex: 0 1 auto; max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left; }
+.su-sales-alike { margin: 0.2rem 0 0.75rem; overflow-wrap: anywhere; }
+.su-sales-alike .su-q { margin: 0 0 0.15rem; }
+.su-sales-alike .hint { margin: 0 0 0.3rem; }
+.su-sales-alike .btn-row { margin-top: 0.4rem; }
 .su-sales-link-row p { margin: 0.2rem 0 0; }
 .su-sales-row { grid-column: 2 / -1; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 0.65rem; min-width: 0; }
 .su-sales-explain, .su-sales-replace { flex: 1 0 100%; min-width: 0; overflow-wrap: anywhere; margin: 0.2rem 0 0; }

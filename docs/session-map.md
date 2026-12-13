@@ -3,6 +3,12 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## Sales links smarter: most sold first, the same link for a dish's other till names, the trim said before, 13 December 2026
+
+The head chef chose three ideas to make Sales links easier. The list runs from the most sold dish down, with one line on how far the links reach and how many of the most sold reach 80 %. After a link is saved, the dish's other till names (only the words in brackets differ, never a size or a serve) are offered the same link in one tap, with Undo. The trim question offers the trim another dish's link holds for the same supplier item ("10 %, same as 500g Rump"). Nothing new is saved. Note: `docs/supplier-sales.md` (Smarter and easier); brief: `docs/sales-links-recipe-options/brief.md`.
+
+Files: `js/supplier-sales-core.js` (`salesCover()`, `siblingKey()`, `trimMemory()`; loaded at `?v=7`), `js/suppliers.js` (the sort and `salesCoverHTML()`, `salesAlikeHTML()` and `linkSalesAlike()` with Undo, the trim chip from `salesTrimsFor()`, "1 piece" in `salesAmount()`), `css/app.css` (`.su-sales-cover`, `.su-sales-alike`, the trim chip wraps), `docs/supplier-sales.md`, `docs/design-patterns.md`, `README.md`. Tests: `tests/supplier-sales-core.test.js`, `tests/supplier-sales-smarter.test.js` (new), `tests/supplier-module-version.test.js`, `tests/design-patterns.test.js`, `tests/proofs/sales-links-smarter.proof.js` (new).
+
 ## Sales links: the likely recipe card for a till name, 13 December 2026
 
 The till names dishes its own way ("Chicken Wings - Small", "Add Prawns 1 - (Pasta/Salad Mod)"), so step 2 rarely found a card by name. The row now says which card a dish looks like and Link asks "Is it the recipe card ...?", filling only on Yes; a serve size leaves the amount to the chef. Note: `docs/supplier-sales.md` (The till's own names); brief: `docs/sales-links-recipe-options/brief.md`.
