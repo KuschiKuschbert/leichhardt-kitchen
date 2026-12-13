@@ -5155,6 +5155,37 @@ html.tm-open, html.tm-open body { overflow: hidden; }
 @media (min-width: 768px) {
   .fn-list-page .fn-daycard { padding: 0.3rem 0.9rem 0.8rem; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-paper); box-shadow: var(--lift-raised); }
 }
+/* Events at the hotel (owner, 13 Dec 2026, docs/events-options/brief.md): one card across the top of #/fn, read only.
+   A dashed edge, never a function's solid day card, so an event is not taken for a function. Quiet paper, no colour
+   cue: nothing on it asks for action. The old-list line takes the attention edge. Two weeks side by side from 1100 px. */
+.ev-card { margin: 0.6rem 0 1rem; padding: 0.7rem 0.9rem 0.5rem; border: 1.5px dashed var(--muted); border-radius: 14px; background: var(--surface-paper); }
+.ev-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; margin: 0; }
+.ev-h b { font: 700 1.25rem var(--display); }
+.ev-h span, .ev-not { color: var(--muted); font-size: 0.8125rem; }
+.ev-not { margin: 0.1rem 0 0.5rem; }
+.ev-old { margin: 0.2rem 0 0.4rem; padding: 0.35rem 0.6rem; border-left: 3px solid var(--accent); }
+.ev-wk h3 { margin: 0.5rem 0 0.15rem; font: 700 0.75rem var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--small-ink); }
+.ev-card ul { list-style: none; margin: 0; padding: 0; }
+.ev-card li { display: grid; grid-template-columns: 4rem 3.2rem minmax(0, 1fr); column-gap: 0.45rem; align-items: baseline; padding: 0.25rem 0; border-top: 1px solid var(--line); }
+.ev-d { font-weight: 600; }
+.ev-t { font-variant-numeric: tabular-nums; }
+.ev-n { overflow-wrap: anywhere; }
+.ev-w i { font-style: normal; color: var(--muted); font-size: 0.8125rem; }
+.ev-one .ev-n { font-weight: 700; }
+.ev-card summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
+.ev-card summary small { font-weight: 400; color: var(--muted); margin-left: 0.4rem; }
+.ev-card details > h3 { display: none; }
+/* a phone with a function on today: the card is one closed line (owner, 13 Dec 2026) */
+.ev-short { padding: 0 0.9rem; }
+.ev-short > details > summary { gap: 0.5rem; min-width: 0; }
+.ev-short > details > summary b { flex: none; font: 700 1rem var(--display); }
+.ev-short > details > summary span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); font-weight: 400; font-size: 0.8125rem; }
+.ev-short > details[open] { padding-bottom: 0.5rem; }
+@media (min-width: 1100px) {
+  .ev-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.6rem; }
+  .ev-card details[open] > summary { display: none; }
+  .ev-card details[open] > h3 { display: block; }
+}
 /* the day's ingredients in its To make for the day box: counts link to their card, the missing card in words, the fold */
 .fn-dtot a { color: var(--ink); text-underline-offset: 3px; }
 .fn-dp-miss { margin: 0.4rem 0 0; font: 700 0.9rem/1.35 var(--body); color: var(--bad-ink); }
@@ -6362,6 +6393,8 @@ button[data-cln-ready-label] > span { position: absolute; inset: 0; display: gri
 .tm-daypick { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1rem; min-width: 0; min-height: 64px; padding: .35rem 0; border: 1px solid transparent; border-radius: var(--r-act); background: none; color: var(--ink); font: inherit; cursor: pointer; }
 .tm-daypick > span, .tm-daypick > small { max-width: 100%; font: 400 .75rem/1.2 var(--body); overflow-wrap: anywhere; }
 .tm-daypick > b { font: 700 1.25rem/1 var(--display); }
+.tm-daypick > small.tm-ev { font-weight: 600; font-size: .6875rem; color: inherit; }   /* the hotel's event that night, ink on the chosen day too */
+.tm-weekdays:has(.tm-ev) .tm-daypick { justify-content: flex-start; }   /* an event word wrapping on one day never lifts its date out of line */
 .tm-daypick.is-today { border-color: var(--small-ink); }
 .tm-daypick[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--paper); }   /* chosen is ink; today keeps its orange edge (the consistency sweep, step 3, 20 Nov 2026) */
 .tm-daypick:focus-visible, .tm-weekbar button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }

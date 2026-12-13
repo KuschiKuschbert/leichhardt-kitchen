@@ -191,7 +191,7 @@ const searches = [
   try {
     await L.waitFor(p, () => !!document.querySelector('.fn-quiet'), null, 15000);
     const e = await plain(p, '.fn-quiet');
-    ok(e && !e.dashed && e.border === '0px' && e.color === MUTED && e.text === 'Nothing booked in the next 7 days.', 'Functions: nothing booked is a plain grey sentence (' + JSON.stringify(e) + ')');
+    ok(e && !e.dashed && e.border === '0px' && e.color === MUTED && e.text === 'Nothing booked in the next 14 days.', 'Functions: nothing booked is a plain grey sentence (' + JSON.stringify(e) + ')');
   } catch (x) { ok(false, 'Functions empty: ' + x.message.split('\n')[0]); }
   await p.context().close();
   p = await L.open(b, '#/recipes', { wait: 1500 });

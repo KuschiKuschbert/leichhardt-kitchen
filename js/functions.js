@@ -561,7 +561,7 @@
   }
   function watch() {
     var prep = P(); if (!prep || !prep.state) return;
-    if (!prep.privateAccess()) { stop(); sheetClose(false, true); SEEN = { who: '', by: {} }; PK = { who: '', r: {}, note: {} }; F.pend = {}; F.sv++; if (window.LK_PRINT && document.getElementById('fn-print')) window.LK_PRINT.end(); var printed = document.getElementById('fn-print'); if (printed) printed.remove(); F.list = []; F.all = null; F.sent = {}; F.stock = null; F.state = 'idle'; F.at = 0; F.offline = false; lsSet('lk.fn', null); changed(); return; }
+    if (!prep.privateAccess()) { evClear(); stop(); sheetClose(false, true); SEEN = { who: '', by: {} }; PK = { who: '', r: {}, note: {} }; F.pend = {}; F.sv++; if (window.LK_PRINT && document.getElementById('fn-print')) window.LK_PRINT.end(); var printed = document.getElementById('fn-print'); if (printed) printed.remove(); F.list = []; F.all = null; F.sent = {}; F.stock = null; F.state = 'idle'; F.at = 0; F.offline = false; lsSet('lk.fn', null); changed(); return; }
     var st = prep.state;
     if (!/^\d{4,6}$/.test(st.pin || '') || st.configState !== 'ok') return;
     var key = st.pin + '|' + T.day();
@@ -2120,7 +2120,8 @@
   }
 
   /* ---------- #/fn: today, the next three days from tomorrow (or 14), and the platter totals per day ---------- */
-  var pageDays = 7;   // Upcoming looks a week ahead, as Home's Coming up and the Next function line do (10 Nov 2026)
+  // Upcoming looks two weeks ahead, as the hotel's events card does (owner, 13 Dec 2026; a week from 10 Nov 2026)
+  var pageDays = 14;
   /* A function on #/fn as one card (redesign step 5, 8 Nov 2026, Airbnb's Today and Upcoming, every-page.html e-fn): a
      small line with the event start, the place and the guests; the name; today, what goes out next (the same words as
      the band); when food goes out and how many rounds; what is booked; the service and dietary notes in short. The card
@@ -2387,6 +2388,94 @@
   }
   // what a page says while the list is not known yet: no signal, or still loading. A failed read says nothing here: the
   // failed-read line under the heading (stateNote()) takes the place of the loading words (20 Nov 2026)
+  /* ---------- the hotel's events (owner, 13 Dec 2026, docs/events-options/brief.md, design F3) ----------
+     summary/events, written each night by scripts/nightly-events.mjs from the hotel's own What's On page: names, days,
+     times and a kind word, never a price. Read only: nothing here is saved by a phone. One read a day per phone, when
+     Functions and events or Today's team opens, kept in lk.ev until the kitchen day changes, and only when the night job
+     wrote it for today (a record from an earlier night is used but read again on the next open). No listener. A copy
+     answered from the phone's cache with no record is not "nothing on": it is a failed read, tried again in 5 minutes. */
+  var EV = { v: null, state: 'idle', key: '', retry: 0, open: null, all: false };
+  function evLoad() {
+    var prep = P(); if (!prep || !prep.privateAccess || !prep.privateAccess() || !prep.book) return;
+    var st = prep.state || {}, api = prep.book();
+    if (!api || !/^\d{4,6}$/.test(st.pin || '')) return;
+    var today = kday(now()), key = st.pin + '|' + today;
+    if (EV.key === key && EV.state !== 'error') return;
+    if (EV.key === key && now() < EV.retry) return;
+    EV.key = key; EV.v = EV.v && EV.v._k === st.pin ? EV.v : null;
+    var c = api.dayCache ? api.dayCache('lk.ev', key) : null;
+    if (c && c.days) { EV.v = c; EV.v._k = st.pin; EV.state = 'ok'; return; }
+    EV.state = 'loading';
+    api.ready().then(function () { return api.fs().getDoc(api.docRef('summary', 'events')); }).then(function (sn) {
+      if (EV.key !== key) return;
+      var copy = !!(sn.metadata && sn.metadata.fromCache);
+      if (!sn.exists()) { if (copy) throw new Error('cache'); EV.v = null; EV.state = 'none'; changed(); return; }
+      var v = sn.data() || {};
+      EV.v = v.days && typeof v.days === 'object' ? { from: String(v.from || ''), okAt: +v.okAt || 0, failedAt: +v.failedAt || 0, days: v.days, _k: st.pin } : null;
+      EV.state = EV.v ? 'ok' : 'none';
+      if (EV.v && EV.v.from === today && !copy && api.dayCacheSet) api.dayCacheSet('lk.ev', key, EV.v);
+      changed();
+    }).catch(function () {
+      if (EV.key !== key) return;
+      EV.state = 'error'; EV.retry = now() + 300000; changed();
+      setTimeout(function () { if (EV.key === key) changed(); }, 300500);
+    });
+  }
+  // signed out or locked: the page forgets what it drew. lk.ev stays: it is the hotel's public website, kept per PIN and
+  // day, and the book starts signed out on every open, so clearing it here would read it again on every open
+  function evClear() { EV = { v: null, state: 'idle', key: '', retry: 0, open: null, all: false }; }
+  // one day's events from the record, each checked by type: [{ n, t, e, k, one }]
+  function evDay(d) {
+    var l = EV.v && EV.v.days && EV.v.days[d];
+    if (!Array.isArray(l)) return [];
+    var hm = function (x) { return typeof x === 'string' && /^\d{2}:\d{2}$/.test(x) ? x : ''; };
+    return l.filter(function (x) { return x && typeof x.n === 'string' && x.n; }).slice(0, 12).map(function (x) {
+      return { n: x.n.slice(0, 60), t: hm(x.t), e: hm(x.e), k: typeof x.k === 'string' ? x.k.slice(0, 20) : '', one: x.one === true };
+    });
+  }
+  function evRows(days, today) {
+    var out = [];
+    days.forEach(function (d) {
+      evDay(d).forEach(function (x, i) {
+        var dn = i ? '' : d === today ? 'Today' : dayName(d).replace(/ \w+$/, '');
+        var sub = (x.k || 'Kind to come') + (x.one ? ' \u00b7 one-off' : '') + (x.e ? ' \u00b7 until ' + x.e : '');
+        out.push('<li' + (x.one ? ' class="ev-one"' : '') + '><span class="ev-d">' + esc(dn) + '</span><b class="ev-t">' + esc(x.t) + '</b><span class="ev-w"><span class="ev-n">' + esc(x.n) + '</span> <i>' + esc(sub) + '</i></span></li>');
+      });
+    });
+    return out;
+  }
+  // The card across the top of #/fn: this week, then next week behind a fold (open side by side on a wide screen).
+  // No record yet (before the first night's read): no card. A failed read with nothing known: one quiet line.
+  // On a phone with a function on today, the card is one closed line, so Service view stays on the first screen (owner,
+  // 13 Dec 2026); a tap opens it in place and it stays as the person left it until the page is left.
+  function evHTML(today, fnToday) {
+    evLoad();
+    if (EV.state === 'none' || (!EV.v && EV.state !== 'error')) return '';
+    var head = '<p class="ev-h"><b>Events at the hotel</b><span>the next 14 days</span></p><p class="ev-not">From the hotel\'s website. Not functions: nothing to prep or send.</p>';
+    if (!EV.v) return '<section class="ev-card" aria-label="Events at the hotel">' + head + '<p class="ev-old" role="status">Couldn\'t load the hotel\'s events. The book tries again in a few minutes.</p></section>';
+    var v = EV.v, old = '';
+    if (v.failedAt && v.failedAt > v.okAt) old = v.okAt ? 'Couldn\'t read the hotel\'s website last night. This is what it said on ' + dayName(kday(v.okAt)) + '.' : 'Couldn\'t read the hotel\'s website yet.';
+    else if (v.from && v.from < today) old = 'This is what the hotel\'s website said on ' + dayName(v.from) + '.';
+    var w1 = [], w2 = [], i;
+    for (i = 0; i < 14; i++) (i < 7 ? w1 : w2).push(addDays(today, i));
+    var r1 = evRows(w1, today), r2 = evRows(w2, today);
+    var list = function (r) { return r.length ? '<ul>' + r.join('') + '</ul>' : '<p class="hint">Nothing on at the hotel.</p>'; };
+    var mq = function (q) { return !!(window.matchMedia && window.matchMedia(q).matches); };
+    var open = EV.open === null ? mq('(min-width: 1100px)') : EV.open;
+    var inner = (old ? '<p class="ev-old">' + esc(old) + '</p>' : '') +
+      '<div class="ev-cols"><div class="ev-wk"><h3>This week</h3>' + list(r1) + '</div>' +
+      '<div class="ev-wk"><details id="ev-next"' + (open ? ' open' : '') + '><summary>Next week<small>' + r2.length + (r2.length === 1 ? ' event' : ' events') + '</small></summary><h3>Next week</h3>' + list(r2) + '</details></div></div>';
+    if (fnToday && mq('(max-width: 767px)')) {
+      var now0 = evDay(today), n = r1.length + r2.length;
+      var line = (old ? 'Old list. ' : '') + (now0.length ? 'Today: ' + (now0[0].t ? now0[0].t + ' ' : '') + now0[0].n + (now0.length > 1 ? ' +' + (now0.length - 1) : '') : n + (n === 1 ? ' event' : ' events') + ' in 14 days');
+      return '<section class="ev-card ev-short" aria-label="Events at the hotel"><details id="ev-all"' + (EV.all ? ' open' : '') + '><summary><b>Events at the hotel</b><span>' + esc(line) + '</span></summary>' +
+        '<p class="ev-not">The next 14 days, from the hotel\'s website. Not functions: nothing to prep or send.</p>' + inner + '</details></section>';
+    }
+    return '<section class="ev-card" aria-label="Events at the hotel">' + head + inner + '</section>';
+  }
+  // the fold remembers being opened or shut until the page is left (a redraw keeps it as the person left it)
+  document.addEventListener('toggle', function (e) { var id = e.target && e.target.id; if (id === 'ev-next') EV.open = e.target.open; else if (id === 'ev-all') EV.all = e.target.open; }, true);
+
   function waitHTML() { return F.state === 'error' ? '' : F.state === 'offline' ? '<p role="status">No signal. Functions show here when the phone is back online.</p>' : '<p role="status">Loading functions...</p>'; }
   function pageHTML(id) {
     if (!window.LK_PREP || !window.LK_PREP.privateAccess()) return '';
@@ -2427,8 +2516,8 @@
       body += '<div class="btn-row">' + (pageDays < 14 ? '<button type="button" class="btn" data-fn="days" data-v="14">Show the next 14 days</button>' : '<button type="button" class="btn" data-fn="days" data-v="7">Show the next 7 days</button>') + '</div></div>';
     }
     var can = prep.fnOK && prep.fnOK();
-    return '<section class="set-block fn-page fn-list-page"><h2 id="rtitle" tabindex="-1">Functions</h2><p class="hint">Confirmed functions and their platters.</p>' +
-      (fresh ? '' : note) + body + (can ? '<div class="btn-row"><a class="btn dark" href="#/functions">Manage functions</a></div>' : '') + '</section>';
+    return '<section class="set-block fn-page fn-list-page"><h2 id="rtitle" tabindex="-1">Functions and events</h2><p class="hint">Confirmed functions and their platters, and what is on at the hotel.</p>' +
+      (fresh ? '' : note) + evHTML(today, known() && on.length > 0) + body + (can ? '<div class="btn-row"><a class="btn dark" href="#/functions">Manage functions</a></div>' : '') + '</section>';
   }
 
   /* ---------- the landing card: today and the next three days, less what the band shows ----------
@@ -2604,7 +2693,7 @@
     if (a === 'more') { F.more = !F.more; lastBand = null; paint(true); var mb = document.querySelector('#fn-band [data-fn="more"]'); if (mb) mb.focus({ preventScroll: true }); return; }
     // a day's ingredients on #/fn: open or shut in place; the redraw keeps the focus on this button (data-fn, data-id)
     if (a === 'day-prep') { var dk = el.getAttribute('data-id'); if (isYmd(dk)) { if (DAYP[dk]) delete DAYP[dk]; else DAYP[dk] = 1; try { window.dispatchEvent(new Event('lk-fn')); } catch (x) {} } return; }
-    if (a === 'days') { pageDays = +el.getAttribute('data-v') || 7; try { window.dispatchEvent(new Event('lk-fn')); } catch (x) {} }
+    if (a === 'days') { pageDays = +el.getAttribute('data-v') || 14; try { window.dispatchEvent(new Event('lk-fn')); } catch (x) {} }
     // Try again on a failed read (20 Nov 2026, the consistency sweep, step 2): the page is drawn again at once with the
     // loading words, so the focus goes to the page heading rather than nowhere
     if (a === 'retry') {
@@ -2682,6 +2771,8 @@
     // with its own spoken status beside it (kept apart from the redrawn slot, so a Got it is heard once and never carried over)
     homeAhead: function () { huOpen(); var h = huHTML(); huDrawn = h; return '<div class="fn-hm" id="fn-hm"' + (h ? '' : ' hidden') + '>' + h + '</div><span class="visually-hidden" role="status" id="fn-hm-say"></span>'; },
     checkSlot: function () { var h = checkHTML(); return '<div id="fn-check"' + (h ? '' : ' hidden') + '>' + h + '</div>'; },
+    // the hotel's events on a day, for Today's team's week strip (js/prep.js): [] until the record is in (one read a day)
+    events: function (d) { evLoad(); return isYmd(d) ? evDay(d) : []; },
     hatLine: hatLine, page: pageHTML, watch: watch, paint: paint, catalogue: catalogue, recipeOf: recipeOf, nameOf: nameOf, sheetHTML: sheetHTML, print: printFunctions, esc: esc,
     // the Orders tag for an order line, from the functions this phone already holds (M.orderTag()): no read
     orderTag: function (x, today) { return orderTag(F.list, x, today || kday(now())); },

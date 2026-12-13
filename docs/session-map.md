@@ -16,17 +16,23 @@ The owner said Sales links on the supplier order confuse a normal chef after a s
 
 Files: `docs/sales-links-recipe-options/brief.md` and `previews/` (new), `CLAUDE.md` (reading map). No app, test, rules or data change.
 
-## Front of house pilot: council round 2, 13 December 2026
+## Functions and events: the hotel's events, 13 December 2026
 
-Round 2 for the FOH pilot pages (sections, open and close lists, the Manager to-do), started by the owner. A frame, three designs (A the Cleaning page in FOH words, B a guide by the clock, C one running list), seven scorers (six ranked C first, the keeper A; all ranked B last) and a mix M checked again by three of them. Recommend M. Nothing built; the owner asks the VM and chooses.
+The owner chose F2 with three changes after the service council: front of house only staff see the events, Functions opens on 14 days, and the page is Functions and events with the events in one card across the top, labelled as events, not functions. A nightly step reads the venue's What's On page and each event page and keeps only each event's name, days, start time and a kind word (never a price or a description). Days come from the line under the title only and are never guessed; weekly offers skip Queensland's public holidays when the page says so. A failed night keeps the last good list and the card says when it was read. Today's team shows a word and a time under each event night.
 
-Files: `docs/foh-side-options/brief.md` (Round 2), `round2-packet.md`, `round2/` (`frame.md`, `designs.md`, `designs/`, `study.cjs`, `previews/`), all new except the brief. No app, test, rules or data change.
+Files: `scripts/events-core.mjs`, `scripts/nightly-events.mjs`, `scripts/events-check.mjs` (new), `scripts/venues.cjs` and `venues/leichhardt.json` (an optional `events` entry: page and skip list), `.github/workflows/nightly-learning.yml` (a step that never turns the night red), `.github/workflows/pr-tests.yml`, `firestore.rules` (`summary/events` also for functions only), `js/functions.js` (`evLoad()`, `evHTML()`, `evDay()`, `LK_FN.events()`, 14 days), `js/prep.js` (`tmEvWord()`, the strip, `bookApi()` gives `dayCache`), `js/app.js` (the Home tile's name), `css/app.css` (`.ev-*`, `.tm-ev`), `tests/fn-events.test.js` (new), `tests/fake/firebase-firestore.js`, `tests/safe-text.test.js`, `tests/design-patterns.test.js`, `tests/venues.test.js`, `tests/rules/access.test.mjs`, `tests/rules/client-shapes.test.mjs`, `docs/design-patterns.md`, `docs/firestore-usage.md`, `docs/events-options/brief.md`, `README.md`.
 
 ## A locked shared screen lets the next person in, 11 December 2026
 
 A shared screen held "Bal, enter your PIN" for a cook who had gone home: Not me said only Bal's PIN finishes the held save. The owner chose two taps for anyone. The second Not me tap, or a second tap on another name on the shift card, lets every kind of held work go (a save on its way, refused, waiting for a new PIN, a cooling stage, typed words), never as the next person. What held a screen is counted once a lock (`pf.hold`, slots 0 to 7 in `holdNote()`), summed each night with the other speed counts and shown in Insights as Locked screens held for someone; the last 20 with detail stay on the device (`lk.prep.holdlog`, `LK_PREP.holdLog()`). No new read, write path or rule.
 
 Files: `js/prep.js` (`heldHere()`, `heldMsg()`, `heldLine()`, `dropHeld()`, `lockHandOver()`, `shiftHandOver()`, `holdCause()`, `holdNote()`, `holdHTML()`, `changeArmed()`; `whoChange()` and `shiftTap()`; tickets keep their start time), `js/cooling.js` (`drop()`), `tests/fake/firebase-firestore.js` (`__fake.failHeld()`), `tests/lock-held-escape.test.js` (new), `tests/device-lock-handover.test.js`, `tests/prep-standards-lock.test.js`, `tests/wastage-review-recovery-lock.test.js`, `tests/usage.test.js`, `docs/device-sessions.md`, `docs/easy-to-break.md`, `docs/head-chef-decisions.md`, `CLAUDE.md`.
+
+## The hotel's events in the kitchen book: council round 1, 10 December 2026
+
+The owner asked for the hotel's What's On events in the kitchen book before any front of house work, mainly for rostering. The What's On page and its event pages read cleanly; the Ticketed Events page shows no gigs to anyone (its search answers "not found"). Round 1: Build smaller, 5 of 5: What's On only for now, where the chefs plan (Today's team), kitchen meaning first, a Hide the nightly read never undoes, the record in `summary/events`. Nothing built; the owner answers two questions, then round 2.
+
+Files: `docs/events-options/brief.md`, `proposal.md`, `packet.md`, `today/` and `today.cjs` (new), `CLAUDE.md` (reading map). No app, test, rules or data change.
 
 ## Front of house side: council round 1, 10 December 2026
 

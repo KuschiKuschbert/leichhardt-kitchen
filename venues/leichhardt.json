@@ -8,6 +8,10 @@
   "secrets": "environment",
   "supplierSales": true,
   "prepChart": true,
+  "events": {
+    "page": "https://leichhardthotel.com.au/whats-on/",
+    "skip": ["the-pass-loyalty-app", "uni-club", "tradie-club", "we-are-mobilise", "no-set-spend-on-sundays"]
+  },
   "firebase": {
     "apiKey": "AIzaSyDKnqjVhe4U_mCaOCeqbiQqcazEiezRJT4",
     "authDomain": "leichhardt-kitchen.firebaseapp.com",
