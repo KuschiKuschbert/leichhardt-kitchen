@@ -384,7 +384,7 @@ eq(r.publish, 'true', 'rules: a push of the rules alone still publishes them at 
 }
 
 // 6. What Publish site uploads (13 Dec 2026): only the files the live site serves, built by scripts/site-files.cjs.
-// It used to upload the whole repository, about 555 MB a publish, 515 MB of it docs/.
+// It used to upload the whole repository, about 530 MB a publish, 500 MB of it docs/.
 {
   const sf = require('../scripts/site-files.cjs');
   const list = sf.siteFiles(root), have = new Set(list);
@@ -411,10 +411,13 @@ eq(r.publish, 'true', 'rules: a push of the rules alone still publishes them at 
   eq(list.filter(f => /^(docs|tests|scripts|\.github|\.claude|venues)\//.test(f) && !sf.LIVE_TEST_PAGES.includes(f)), [], 'site files: nothing from docs/, tests/, scripts/, .github/, .claude/ or venues/ (but the live test page)');
   eq(list.filter(f => /\.md$/.test(f) || f === 'firestore.rules' || f === '.gitignore'), [], 'site files: no notes, rules template or .gitignore');
   const bytes = list.reduce((t, f) => t + fs.statSync(path.join(root, f)).size, 0);
-  ok(bytes < 60 * 1048576, 'site files: ' + (bytes / 1048576).toFixed(1) + ' MB is under 60 MB (the whole repository was about 555 MB)');
+  ok(bytes < 60 * 1048576, 'site files: ' + (bytes / 1048576).toFixed(1) + ' MB is under 60 MB (the whole repository was about 530 MB)');
   // the dropped files are exactly the tracked ones the list leaves out, and a venue's copy uses the same list
   ok(tracked.every(f => have.has(f) === sf.isServed(f)), 'site files: the list is the one rule scripts/site-files.cjs holds');
   ok(/isBookFile/.test(fs.readFileSync(path.join(root, 'scripts', 'venue-site.cjs'), 'utf8')), 'site files: a venue\'s copy takes its list from the same file');
+  // scripts/site-changed.sh keeps its own bash copy of the same cut: the two must
+  // agree on every file, or a change to a served file never publishes, or a publish leaves out a file it was made for
+  eq(needs(tracked), list, 'site files: site-changed.sh calls needed exactly the files Publish site uploads');
   // the workflow uploads the built folder, not the repository, and keeps the dotfile comment
   const dep = wf('publish-site.yml');
   ok(/node scripts\/site-files\.cjs build _site/.test(dep) && /path: _site\b/.test(dep) && !/path: \.\s*$/m.test(dep), 'site files: Publish site builds _site and uploads only that');

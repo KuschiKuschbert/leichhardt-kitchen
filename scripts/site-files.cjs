@@ -1,7 +1,7 @@
 /*
   The files the live site serves (13 Dec 2026, docs/site-publishing.md).
-  Publish site used to upload the whole repository: about 555 MB a publish, of which about 20 MB is what the phones
-  use (docs/ alone is about 515 MB of design study pictures). This is the one list of what a copy of the book holds:
+  Publish site used to upload the whole repository: about 530 MB a publish, of which about 20 MB is what the phones
+  use (docs/ alone is about 500 MB of design study pictures). This is the one list of what a copy of the book holds:
     node scripts/site-files.cjs list           the files, one a line, and their total size on the last line
     node scripts/site-files.cjs build <folder> copy them into an empty folder (the Pages artifact, _site)
   scripts/venue-site.cjs uses isBookFile() too, so the two lists never drift apart.

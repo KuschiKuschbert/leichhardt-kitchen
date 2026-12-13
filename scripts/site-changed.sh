@@ -12,4 +12,6 @@
 # tests/plating-check.js asked every phone to update).
 # venues/ (19 Nov 2026, docs/venues.md) is read by the workflows only: Leichhardt's settings the phones load are
 # js/firebase-config.js, which scripts/venues.cjs check keeps word for word in step with venues/leichhardt.json.
+# The same cut is scripts/site-files.cjs, the files Publish site uploads (13 Dec 2026): change the two together.
+# tests/site-publish.test.js checks they agree on every file.
 grep -vE '^(docs/|scripts/|\.github/|\.claude/|venues/)|\.md$|^firestore\.rules$|^\.gitignore$' | awk '!/^tests\// || /^tests\/contact(\.html|-page\.js)$/' || true
