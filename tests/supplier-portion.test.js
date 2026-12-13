@@ -81,7 +81,7 @@ async function run(browser) {
   // The check: counts first, totals per supplier item, then one Save
   await p.getByText('Check · Your order draft is not changed.', { exact: false }).waitFor();
   const check = await text(p, '#supplier-root');
-  ok(/3 to link · 1 to ignore · 3 left for review/.test(check), 'the check counts links, ignores and the rows left for review: ' + check.slice(0, 160));
+  ok(/3 to link · 1 to leave out · 3 stay in To link/.test(check), 'the check counts links, dishes left out and the rows that stay in To link: ' + check.slice(0, 160));
   ok(/Dish Unset.*no order unit yet/.test(check) && /Dish Partial.*partial recipe/.test(check) && /Dish Fish.*still to confirm/.test(check), 'each row left for review says why');
   ok(/TEST CASE PRODUCT 12 X 250G: 25 pieces = 2\.1 cases? last week/.test(check), 'the case item shows its week as pieces and cases');
   ok(/TEST STOCK 1KG BAG: 12 kg last week/.test(check), 'two dishes on one item add up: 40 × 0.25 kg and 8 × 0.25 kg');
@@ -91,10 +91,10 @@ async function run(browser) {
   }
   await p.setViewportSize({ width: 390, height: 844 });
   const save = p.locator(cmd('portion-save'));
-  ok(/^Save 3 links, 1 ignore$/.test((await save.innerText()).trim()), 'Save carries its counts');
+  ok(/^Save 3 links, 1 left out$/.test((await save.innerText()).trim()), 'Save carries its counts');
   await save.click();
   await p.locator('#su-portion-status[role="status"]').waitFor();
-  ok(/^Saved \d\d:\d\d\. 3 linked, 1 ignored, 3 left in Needs review\.$/.test((await L.txt(p, '#su-portion-status')).trim()), 'the message names what was saved');
+  ok(/^Saved \d\d:\d\d\. 3 linked, 1 left out, 3 stay in To link\.$/.test((await L.txt(p, '#su-portion-status')).trim()), 'the message names what was saved');
   const saved = await state(p, salesDoc), byName = n => saved.links.find(l => l.name === n);
   ok(saved.v === 2 && saved.links.length === 4 && saved.report.rows.length === report.rows.length, 'one write of the sales document; the report is unchanged');
   const caseLink = byName('Dish Case').parts[0], otherLink = byName('Dish Other Stock').parts[0];
@@ -118,7 +118,7 @@ async function run(browser) {
     await p.getAttribute(cmd('portion-keep'), 'aria-pressed') === 'true' && await save.isDisabled(), 'a changed portion shows both numbers, Keep is chosen and nothing is saved by default');
   ok(/1 link not in your map stays? as it is/.test(await text(p, '#supplier-root')), 'a link the chef added that is not in the map is kept and counted');
   await p.click(cmd('portion-use'));
-  ok(/^Save 0 links, 0 ignores, 1 change$/.test((await save.innerText()).trim()), 'choosing the map counts the change on Save');
+  ok(/^Save 0 links, 0 left out, 1 change$/.test((await save.innerText()).trim()), 'choosing the map counts the change on Save');
   // Another chef saves first: the save is refused and the choices are kept
   await p.evaluate(({ key }) => { const d = window.__fake.dump()[key]; window.__fake.write(key, Object.assign({}, d, { v: d.v + 1, at: d.at + 1000 })); }, { key: salesDoc });
   await save.click();
@@ -145,7 +145,7 @@ async function run(browser) {
   await weekly.click(cmd('sales-save'));
   await weekly.locator('.su-portion-hint').waitFor({ state: 'visible' });
   const hint = await text(weekly, '.su-portion-hint');
-  ok(/This file also has a portion map: \d+ new links?, 1 to ignore\./.test(hint) && (await state(weekly, salesDoc)).links.length === 0,
+  ok(/This file also has a portion map: \d+ new links?, 1 to leave out\./.test(hint) && (await state(weekly, salesDoc)).links.length === 0,
     'after the weekly report saves, one quiet line counts what the portion map in the same file would change, and nothing is linked yet: ' + hint);
   await weekly.click(cmd('portion-from-report'));
   await weekly.getByText('Set up · item 1 of 4', { exact: false }).waitFor();

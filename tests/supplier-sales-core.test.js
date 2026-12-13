@@ -274,3 +274,39 @@ test('portion map plan: units first, counts per order unit, partial recipes, and
   const paused = S.planPortionMap(map, null, plan.links, moved, chosen, new Set());
   assert.equal(paused.differ.find(d => d.name === 'Steak').catalogueChanged, true);
 });
+
+// The days an order covers by default (council, 13 Dec 2026, condition 7). A supplier with a 15:00 cut-off on Sunday
+// for Monday and on Wednesday for Thursday. Queensland is UTC+10 with no daylight saving.
+test('the cover days run to the day before the next delivery and move at the cut-off, not at midnight or 04:00', () => {
+  const at = (day, hhmm) => Date.parse(day + 'T' + hhmm + ':00+10:00');
+  const cut = (day, del, extra) => ({ cutoffId: 'north', at: at(day, '15:00'), deliveryDay: del, hol: false, done: false, ...extra });
+  const list = [cut('2026-12-13', '2026-12-14'), cut('2026-12-16', '2026-12-17'), cut('2026-12-20', '2026-12-21'), cut('2026-12-23', '2026-12-24'),
+    { cutoffId: 'other', at: at('2026-12-14', '10:00'), deliveryDay: '2026-12-15' }];
+  const before = S.coverDays(list, 'north', at('2026-12-13', '14:59'), '2026-12-13');
+  assert.deepEqual(before, { from: '2026-12-13', until: '2026-12-16', delivery: '2026-12-14', next: '2026-12-17', placed: false });
+  // A minute after the cut-off the order is for Thursday's delivery, to last until the next Monday's
+  const after = S.coverDays(list, 'north', at('2026-12-13', '15:01'), '2026-12-13');
+  assert.deepEqual([after.delivery, after.until], ['2026-12-17', '2026-12-20']);
+  // Midnight and 04:00 change the kitchen's today only: the days to cover still end on the same day
+  assert.equal(S.coverDays(list, 'north', at('2026-12-14', '00:01'), '2026-12-13').until, '2026-12-20');
+  assert.equal(S.coverDays(list, 'north', at('2026-12-14', '04:01'), '2026-12-14').until, '2026-12-20');
+  assert.equal(S.coverDays(list, 'north', at('2026-12-14', '04:01'), '2026-12-14').from, '2026-12-14');
+  // An order already placed for that delivery is said, so it is never treated as nothing coming
+  assert.equal(S.coverDays([cut('2026-12-13', '2026-12-14', { done: true }), list[1]], 'north', at('2026-12-13', '09:00'), '2026-12-13').placed, true);
+  // The book does not guess: no cut-off, one delivery only (weekly), a holiday order, or dates out of order
+  assert.equal(S.coverDays(list, '', at('2026-12-13', '09:00'), '2026-12-13'), null);
+  assert.equal(S.coverDays([list[0]], 'north', at('2026-12-13', '09:00'), '2026-12-13'), null);
+  assert.equal(S.coverDays([cut('2026-12-13', '2026-12-14', { hol: true }), list[1]], 'north', at('2026-12-13', '09:00'), '2026-12-13'), null);
+  assert.equal(S.coverDays([list[1], cut('2026-12-16', '2026-12-15')], 'north', at('2026-12-13', '09:00'), '2026-12-13'), null);
+});
+
+// The row's On hand count, in the row's own unit, against the link's portion unit (council, 13 Dec 2026)
+test('on hand in kg counts against a link in grams, and a count in the order unit uses its pack size', () => {
+  const rumpNeed = { amount: 5300, unit: 'g', perOrder: 1000, orderUnit: 'kg' }, caseNeed = { amount: 20, unit: 'pieces', perOrder: 5, orderUnit: 'cases' };
+  assert.equal(S.countIn({ amount: 1.5, unit: 'kg' }, rumpNeed), 1500);
+  assert.equal(S.countIn({ amount: 2, unit: 'case' }, caseNeed), 10);
+  assert.equal(S.countIn({ amount: 2, unit: 'bags' }, caseNeed), null);
+  assert.equal(S.countIn({ amount: 2, unit: '' }, rumpNeed), null);
+  const top = S.orderTopUp({ amount: 5300, unit: 'g', perOrder: 1000, orderUnit: 'kg' }, { amount: 1.5, unit: 'kg' }, 0);
+  assert.equal(top.qty, '3.8 kg');
+});
