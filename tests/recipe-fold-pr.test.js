@@ -107,6 +107,26 @@ ok(/v\.host === "pages" && v\.book === "full"/.test(job('venue')), 'only the ven
 ok(/git add -- js\/data\.js\n/.test(script) && !/git add (-A|\.|--all)/.test(script) && /-F draft=true/.test(script) && /--force-with-lease=/.test(script), 'the script adds js/data.js only, opens drafts and pushes with a lease');
 ok(/cron: '40 18 \* \* \*'/.test(wf) && /cron: '30 17 \* \* \*'/.test(fs.readFileSync(path.join(root, '.github/workflows/nightly-backup.yml'), 'utf8')), 'it runs an hour after Nightly backup');
 
+// A stale or empty backup must fail the run, never show green (13 Dec 2026). Runs the step's own script with a stand-in gh.
+{
+  const m = wf.match(/id: prev\n[\s\S]*?run: \|\n([\s\S]*?)\n      - name: Fold\n/);
+  ok(!!m, 'the Last night\'s backup step has a script to run');
+  if (m) {
+    const lines = m[1].split('\n').map(l => l.replace(/^ {10}/, '')).join('\n');
+    const ghdir = path.join(tmp, 'ghbin'); fs.mkdirSync(ghdir, { recursive: true });
+    fs.writeFileSync(path.join(ghdir, 'gh'), '#!/usr/bin/env bash\nif [ "$1" = api ]; then printf "%s" "$FOUND"; elif [ "$1" = run ]; then mkdir -p "$9"; [ -z "$MAKE_FILE" ] || echo x > "$9/b.json.enc"; fi\n', { mode: 0o755 });
+    fs.writeFileSync(path.join(ghdir, 'node'), '#!/usr/bin/env bash\nexit 0\n', { mode: 0o755 });
+    const step = (found, makeFile) => { const t = fs.mkdtempSync(path.join(tmp, 'step-')); try { const o = cp.spawnSync('bash', ['-c', lines], { cwd: root, encoding: 'utf8', env: Object.assign({}, process.env, { PATH: ghdir + ':' + process.env.PATH, FOUND: found, MAKE_FILE: makeFile || '', RUNNER_TEMP: t, GITHUB_OUTPUT: path.join(t, 'out'), GITHUB_REPOSITORY: 'a/b', VENUE: 'v', PROJECT: 'p', GH_TOKEN: 'x', BACKUP_KEY: 'x' }) }); return { code: o.status, out: o.stdout + o.stderr }; } catch (e) { return { code: -1, out: String(e) }; } };
+    const old = step('1 kitchen-book-v-backup-1 2020-01-01T00:00:00Z');
+    ok(old.code === 1 && /::error::.*more than 36 hours ago.*Run Nightly backup by hand/.test(old.out), 'a backup over 36 hours old fails the run and says what to do');
+    const fresh = new Date(Date.now() - 3600e3).toISOString().replace(/\.\d+Z$/, 'Z');
+    const nofile = step('1 kitchen-book-v-backup-1 ' + fresh);
+    ok(nofile.code === 1 && /::error::The backup has no file.*Run Nightly backup by hand/.test(nofile.out), 'a backup artifact with no file fails the run');
+    const never = step('');
+    ok(never.code === 0 && /No backup of v yet/.test(never.out), 'a venue that has never had a backup is the one quiet exit');
+  }
+}
+
 fs.rmSync(tmp, { recursive: true, force: true });
 R.forEach(x => console.log(x));
 const failed = R.filter(x => x.startsWith('FAIL')).length;
