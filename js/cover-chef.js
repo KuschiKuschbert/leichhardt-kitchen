@@ -7,7 +7,7 @@
    save made from an old copy is refused. The night job reads fixes and never writes it. */
 (function () {
   'use strict';
-  var api = null, context = null, st = { state: '', days: null, team: null, fixes: null, edit: '', say: '', sayAt: '', busy: false };
+  var api = null, context = null, st = { state: '', days: null, mail: null, team: null, fixes: null, edit: '', say: '', sayAt: '', busy: false };
   var LUNCH = 'l', DINNER = 'd', DAY = /^\d{4}-\d{2}-\d{2}$/;
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function int(v, max) { return typeof v === 'number' && Math.floor(v) === v && v >= 0 && v <= max ? v : null; }
@@ -17,7 +17,7 @@
     return { i: s.i, k: int(s.k, 240), f: int(s.f, 240), at: typeof s.at === 'string' && /^\d\d:\d\d$/.test(s.at) ? s.at : '' };
   }
   function valid() { return !!api && api.allowed() && context === api.context(); }
-  function reset() { st = { state: '', days: null, team: null, fixes: null, edit: '', say: '', sayAt: '', busy: false }; }
+  function reset() { st = { state: '', days: null, mail: null, team: null, fixes: null, edit: '', say: '', sayAt: '', busy: false }; }
   function bind(a) {
     if (a) api = a;
     if (!api || !api.allowed()) { reset(); return false; }
@@ -32,6 +32,7 @@
     Promise.all(['kbsnap/days', 'kbsnap/team', 'kbsnap/fixes'].map(function (p) { return api.get(p); })).then(function (r) {
       if (at !== context) return;
       st.days = r[0] && r[0].days && typeof r[0].days === 'object' ? r[0].days : null;
+      st.mail = r[0] ? { okAt: +r[0].okAt || 0, failedAt: +r[0].failedAt || 0 } : null;   // from the same read, no new one
       st.team = r[1] || null;
       // a save that finished while this read was out is newer: keep it
       var got = r[2] || null;
@@ -60,8 +61,22 @@
     return Object.keys(st.days || {}).filter(function (d) { var n = numsOf(d); return DAY.test(d) && d <= y && (n.l || n.d); }).length;
   }
 
+  // the night job could not read KBSnap's email (failedAt later than okAt): the numbers held are older
+  function mailFailed() { return !!st.mail && st.mail.failedAt > st.mail.okAt; }
+  // the newest day up to yesterday with numbers (a lunch or dinner read), or ''
+  function newestRead() {
+    var y = api.shift(api.today(), -1);
+    return Object.keys(st.days || {}).filter(function (d) { var n = numsOf(d); return DAY.test(d) && d <= y && (n.l || n.d); }).sort().pop() || '';
+  }
+  // one quiet line above the numbers when the email could not be read
+  function mailHTML() {
+    if (!mailFailed()) return '';
+    var newest = newestRead();
+    return '<p class="hint ev-old cov-mail" role="status">Could not read KBSnap\'s email last night. ' + (newest ? 'The numbers below are from ' + esc(api.dayShort(newest)) + '.' : 'Nothing has come in yet.') + '</p>';
+  }
+  // last night's numbers; after a night the email could not be read, the newest day that has numbers
   function yesterdayHTML() {
-    var y = api.shift(api.today(), -1), n = numsOf(y), t = total(n);
+    var y = (mailFailed() && newestRead()) || api.shift(api.today(), -1), n = numsOf(y), t = total(n);
     return '<p class="cov-y"><b>' + esc(api.dayShort(y)) + ':</b> ' + (t !== null ? '<span class="cov-n">' + t + '</span> meals. ' : '') +
       esc(svcWords('Lunch', n.l)) + '. ' + esc(svcWords('Dinner', n.d)) + '.' + (n.fixed ? ' <small>Changed by you.</small>' : '') + '</p>';
   }
@@ -110,9 +125,9 @@
     var say = st.say ? '<p class="cov-say" role="status">' + esc(st.say) + '</p>' : '<p class="cov-say" role="status"></p>';
     if (st.state === 'loading' || !st.state) return head + '<p class="hint" role="status">Loading the covers...</p></section>';
     if (st.state === 'error') return head + '<p class="p-err" role="status">Could not load the covers. Check the connection and tap Refresh.</p></section>';
-    if (!st.days || !Object.keys(st.days).length) return head + '<p class="hint" role="status">KBSnap\'s numbers come in each night at 03:00. None have come in yet.</p></section>';
+    if (!st.days || !Object.keys(st.days).length) return head + (mailHTML() || '<p class="hint" role="status">KBSnap\'s numbers come in each night at 03:00. None have come in yet.</p>') + '</section>';
     var held = heldHTML(), editHeld = st.edit && st.edit < api.shift(api.today(), -7) ? editHTML(st.edit) : '';
-    return head + yesterdayHTML() + held + editHeld + switchHTML() + say + weekHTML() + '</section>';
+    return head + mailHTML() + yesterdayHTML() + held + editHeld + switchHTML() + say + weekHTML() + '</section>';
   }
 
   // a save: read fixes again, refuse when another device changed it, then write through the book's W()

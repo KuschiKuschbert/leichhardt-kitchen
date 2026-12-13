@@ -7,8 +7,8 @@ import { doc, setDoc, updateDoc, deleteDoc, serverTimestamp, Timestamp } from 'f
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { anonContext, nextFour, seedOwnerDevice } from './device-auth-fixtures.mjs';
-const K = 'kitchens/000000/';
-const rules = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8').replaceAll('KITCHEN_PIN', '000000').replaceAll('OWNER_EMAIL', 'owner@test.local').replaceAll('PLATFORM_EMAIL', 'owner@test.local').replaceAll('PLATFORM_ID', '');
+const K = 'kitchens/0000/';
+const rules = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8').replaceAll('KITCHEN_PIN', '0000').replaceAll('OWNER_EMAIL', 'owner@test.local').replaceAll('PLATFORM_EMAIL', 'owner@test.local').replaceAll('PLATFORM_ID', '');
 const env = await initializeTestEnvironment({ projectId: 'demo-shift-pass', firestore: { rules } });
 const cfg = { people: [], staffIds: ['head', 'sam', 'ann', 'bo', 'fay'], sousIds: ['head', 'sam'], headId: 'head', fnIds: ['fay'], fnOnlyIds: ['fay'] };
 const hash = id => createHash('sha256').update('lk:' + id + ':1111').digest('hex');

@@ -8880,7 +8880,7 @@
         });
       }
     });
-    if (!covLoading && !covError) covLoading = window.LK_APP.load('js/cover-chef.js?v=1').then(function () { if (!covModule()) throw { code: 'workspace-version' }; covLoading = null; if (covAllowed()) draw(); }).catch(function () { covLoading = null; covError = true; if (covAllowed()) draw(); });
+    if (!covLoading && !covError) covLoading = window.LK_APP.load('js/cover-chef.js?v=2').then(function () { if (!covModule()) throw { code: 'workspace-version' }; covLoading = null; if (covAllowed()) draw(); }).catch(function () { covLoading = null; covError = true; if (covAllowed()) draw(); });
     return '<section class="set-block"><h3 class="a-ch-h">Lunch and dinner covers</h3><p class="hint" role="status">' + (covError ? 'Could not load the covers. Check the connection and reload this page.' : inkLabel('Loading...', 'chef')) + '</p></section>';
   }
   function dashWeek() {

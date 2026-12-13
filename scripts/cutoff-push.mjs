@@ -34,7 +34,7 @@ const CUT = createRequire(import.meta.url)('../js/cutoffs.js');
 const PIN = process.env.KITCHEN_PIN || '';
 const ZONE = 10 * 3600000; // Queensland: UTC+10, no daylight saving
 const DRY = !!process.env.FIRESTORE_EMULATOR_HOST;
-if (!/^\d{4,6}$/.test(PIN)) { console.error('KITCHEN_PIN is missing or not 4 to 6 digits.'); process.exit(1); }
+if (!/^\d{4}$/.test(PIN)) { console.error('KITCHEN_PIN is missing or not 4 digits.'); process.exit(1); }
 
 if (DRY) initializeApp({ projectId: process.env.GCLOUD_PROJECT || 'demo-test' });
 else {
