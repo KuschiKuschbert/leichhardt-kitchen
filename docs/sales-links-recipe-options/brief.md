@@ -1,6 +1,6 @@
 # Sales links made simple, through the recipe cards
 
-13 December 2026. **Council in progress: round 1 done (Build smaller), round 2 designs to come.** Nothing in the book has changed. Role-based analysis by fresh reviewers given the same evidence packet, not research with staff. All data in the screenshots is made up.
+13 December 2026. **Council done, waiting for the head chef: round 1 Build smaller (5 of 5); round 2 recommends A's places with B's plan order and C's week setup, built in steps (see Recommendation).** Nothing in the book has changed. Role-based analysis by fresh reviewers given the same evidence packet, not research with staff. All data in the screenshots is made up.
 
 ## The problem
 
@@ -96,8 +96,8 @@ Same places as today, every step mended. Sales links stays inline under the orde
 
 Pictures: [list 390](previews/A-list-390.png), [768](previews/A-list-768.png), [1920](previews/A-list-1920.png); [one dish 390](previews/A-link-390.png); [plan 390](previews/A-plan-390.png), [1920](previews/A-plan-1920.png). The plan picture shows the Coming box after the chef typed 0.
 
-- **For:** nothing to relearn; every fix is where the chef already looks; each Save is small and named; a sous chef sees the same rows.
-- **Against:** one Save per dish, so a 45 dish week is still 27 Checks and Saves, and each Save reads the planning weeks again (about 8 reads each); the list scrolls long on a phone; the plan inline pushes the next rows down.
+- **For:** nothing to relearn; every fix is where the chef already looks; each Save is small and named. A sous chef reads the same rows; only the head chef or the admin saves links (`firestore.rules`, `headWrite()`).
+- **Against:** one Save per dish, so a 45 dish week is still 27 Checks and Saves, and each Save reads the planning weeks again (about 8 reads each, fixable: see Round 2 results); the list scrolls long on a phone; the plan inline pushes the next rows down, and at 390 its answer sits under the dock.
 
 ### B: one card per supplier item, one Save
 
@@ -147,5 +147,157 @@ The 45 dish row counts walk the made-up week; a real 103 dish week scales them. 
 | The plan | inline under its row, typed Coming | a sheet, answer first, asks about Coming | on the row's own button, assumes nothing coming |
 | The loud warning | in the worked sum, quiet | in the worked sum, quiet | first on Step 2, in warning words |
 
-[Scores, the mix and the recommendation: to come]
+## Round 2 results
+
+Seven fresh reviewers scored the three designs from the same packet, frame and pictures: the cook, the head chef, the skeptic, the new starter, the keeper, the kitchen screen designer and the UI and UX designer. This is role-based analysis of still pictures, not research with staff. Scores are out of 10, 10 best for the kitchen, as each reviewer gave them.
+
+| Reviewer | A | B | C | Their recommendation |
+| --- | --- | --- | --- | --- |
+| Cook | 6 | **7** | 4 | B's linking and answer-first plan, under its row (no sheet), with C's warning |
+| Head chef | 6 | **7** | 4 | A's mends first with no matching, count real card matches, then B's item cards with A's plan and C's warning |
+| Skeptic | **7** | 5 | 3 | A, with B's item total and C's warning; recipe matching in the second pull request |
+| New starter | **7** | 5 | 4 | A, plus one Save for several dishes, B's Coming question and C's warning |
+| Keeper | **7** | 4 | 5 | A, then C's setup as a recipe card source on Import portion map |
+| Kitchen screen designer | **7** | 6 | 5 | A as the base, C's setup page, B's answer first and Nothing coming |
+| UI and UX designer | 6 | **7** | 4 | B's item cards with A's plan inline, answer first, and C's warning |
+| **Total of 70** | **46** | 41 | 29 | A first for 4, B first for 3, C last for 6 |
+
+All seven said the designs differ in structure: the unit of work (a dish, a supplier item, the week), where setup happens and how Save works. B's item cards come back as C's Step 2.
+
+### Where they agree
+
+- **Reject C's button on the order row**, 7 of 7. It brings back the With sales chip the head chef found too loud on 1 Dec, assumes nothing else is coming (the contract says confirmed incoming), adds a line to every linked row, sits beside today's "Top up 0.5 kg · Use" (two answers on one row, the wrong one 8 times short), measures 36 px high in 13 px orange words, and would read the planning weeks every time the order sheet opens.
+- **Never start a quantity for the chef.** All three designs filled the card's plate amount in as the bought amount, and B started trim at 0 % with the dishes ticked (round 1 condition 3). Trim and Coming are asked: "No trim / Add trim" and "Nothing coming / Type it", nothing chosen at first, Save or the answer waiting until the chef taps one.
+- **No default leave-outs.** C set 7 dishes not on a card to Not on these orders. A missed till name would be left out by name every week and under-ordered quietly.
+- **The plan under its row, answer first**, not a sheet: the cook, the head chef, the UI and UX designer and the screen designer. The answer and Use come first so they are not under the dock at 390.
+- **C's far-from-last-order words beside Save**: the one loud thing the frame allows, in the warning words the portion page already uses.
+
+### Where they split
+
+Where the week's many links are saved. B's item cards with one Save inline (cook, head chef, UI and UX designer); C's setup as a second source on the Import portion map page, which already saves once with a revision check, keeps the chef's choices when the save is stale and plans again after Load the latest (keeper, screen designer); or A dish by dish (skeptic, new starter). The keeper's point decides it for the lead: B would be a second batch editor in `js/suppliers.js` (198 KB) beside the portion page's, and round 1 asked for no third way to write links. C's Step 2 already shows B's item cards. The head chef and the skeptic both said: build A's mends first, with no recipe matching, then count how many real dishes match a card before building the week's setup.
+
+The keeper's fix was checked in the source: `prepareHistory()` in `js/supplier-sales-core.js` reads only the weeks' report rows, never the links, so a Save that changes only links (`kind === 'link'` in `saveSalesChange()`, `js/suppliers.js`) need not read the eight planning weeks again. That takes A's one-dish Save from about 8 reads to none. Sous chefs read Sales links and cannot save them (`headWrite()` in `firestore.rules`), so the second writer is the admin.
+
+### Corrections the reviewers found in the pictures
+
+- A, B and C all filled the plate amount in as the bought amount (condition 3). Fixed in the mix.
+- The last Northside order said 10 kg, 20 kg and 12 kg in different pictures while the rows say "No order yet". The mix says "No recent order to compare" for rump; the ribs warning assumes one recorded 12 kg order (made up).
+- A's counts did not add up (27 + 12 + 6 = 45 left the 6 waiting nowhere). The mix: 21 to link, 12 linked, 6 left out, 6 waiting = 45.
+- A compared one dish's week with the item's whole last order. The mix shows the item's total beside the dish.
+- The preview cards used a shadow the book's depth test refuses. The mix has none.
+- Words a new chef would ask about: "Not on these orders" (which orders?), "Check" against "Link", "% on top of the card amounts", "order workbook", "Leave it out for now" against "7 left out". The mix uses "Leave out" for a dish that uses nothing the kitchen orders here (said once under the list), "Link" on every row, "Trim or cooking loss?", "the protein order sheet" and "Not now, keep in To link".
+- Reviewers read the orange count and question words as red. They are the book's attention orange (`--small-ink` on `--hit`, `.su-attn`, `docs/colour-coding.md`, Shared meanings); red stays for a failed Save only.
+
+### Mix of all three
+
+| From | Part | Take or reject | Why, and the app principle | Cost or conflict | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| A | Sales links by dish, Link under its row, tick bar | Take, as the base | Fix where you see it; one name each (Linear) | One Save per dish for one-offs, now without the week re-read | A-list, A-link; source check above |
+| A | Dock "Linking 250 g Rump. Nothing saved yet" | Take | Honest feedback where the eye is (Duolingo) | None | A-link |
+| A | Plan under its row with Change link | Take | No pop-up; the source named with a way to fix it | Pushes the next rows down while open | A-plan |
+| A | One Save per dish for the whole week | Reject for the week | About 32 Saves; condition 4 asks one Save for many | Kept for one-offs | Keeper, skeptic |
+| B | Answer first, "Use 4 kg in draft" | Take, inline | What matters now first (Flighty) | None | B-plan |
+| B | "Anything else coming? Nothing coming / Type it" | Take | A default the chef confirms, never guessed (Todoist) | One tap more than C | B-plan; cook, new starter |
+| B | The item's week total beside the dish | Take, as one line | The whole job in one place (Airbnb) | One line in the open link | Skeptic |
+| B | Item cards inline with one Save in the dock | Reject inline; kept as C's Step 2 | A second batch editor beside the portion page's | | Keeper |
+| B | The plan as a sheet | Reject | Service rule 2; the answer works inline | | 5 of 7 |
+| B | Dishes ticked, trim 0 % | Reject | Never guess a quantity (Todoist) | | 7 of 7 |
+| C | Setup as a recipe card source on Import portion map: Match, then Check the sums, one Save | Take | Setup off the order path (Things 3); one store, one Save, existing stale handling | Changes the head chef's 1 Dec page | Keeper; `js/supplier-portion.js` |
+| C | "5 times your last order" by Save | Take | The frame's one loud thing, in words | Needs a recorded order; otherwise "No recent order to compare" | C-check |
+| C | Default leave-outs | Reject | Never guess | | Skeptic break-it 1 |
+| C | "From sales 4 kg · Use" on the row | Reject | 1 Dec "too loud", confirmed incoming, 44 px | | 7 of 7 |
+
+All three can blend into one flow because each takes a different place: A owns Sales links and the plan, B gives the plan its order and its question, C gives the week's setup to the page that already exists for it. Blending B's inline item cards as well would put one list in two orders beside a second Save, so that part stays out.
+
+### The combined design
+
+Pictures: [Sales links 390](previews/M-list-390.png), [768](previews/M-list-768.png), [1920](previews/M-list-1920.png); [one dish 390](previews/M-link-390.png); [the plan asks first 390](previews/M-plan-ask-390.png); [the plan answers 390](previews/M-plan-390.png), [1920](previews/M-plan-1920.png); [setup step 1 390](previews/M-setup-390.png), [768](previews/M-setup-768.png), [1920](previews/M-setup-1920.png); [step 2 390](previews/M-check-390.png).
+
+1. **Sales links** (A): "21 to link · 12 linked · 6 left out · 6 waiting for card amounts", then "15 of them are on a recipe card. **Link from the recipe cards**". To link and All dishes, Find a dish, tick bar "Leave out / Clear". Each row says what its card says and has **Link**. Dishes waiting for card amounts sit in a fold and do not count in To link.
+2. **One dish** (A, with B's total): the card's line with a way to the card, the supplier item with Change, "Trim or cooking loss? No trim / Add trim, in %" (nothing chosen at first), the sum ("39 sold x 250 g = 9.75 kg last week. With 500 g Rump and Steak Sandwich, RUMP STEAK GRAIN FED came to 19.4 kg. No recent Northside order to compare"), what is not counted, Save link / Leave out / Cancel, and the dock "Linking 250 g Rump. Nothing saved yet. Back to the order". The picture shows No trim tapped.
+3. **The plan** (A's place, B's order), renamed **Order from sales**: first "Anything else coming before Thursday? Nothing coming / Type it" with the days and the need in words; once answered, "Order 4 kg for Mon 14 to Wed 16 Dec, until Thursday's delivery", Use 4 kg in draft, the sum with "nothing, you said", Change days, Change coming, where it came from with Change link, and Tomorrow's prep instead.
+4. **The week's setup** (C, on the Import portion map page): "Link from the recipe cards", with From the recipe cards or From the protein order sheet. Step 1 Match asks only what the book cannot settle ("2 need you · 13 matched"), with 13 matched, 6 not on a card (they stay in To link) and 6 waiting in folds. Step 2 Check the sums: one card per supplier item, "2 to answer · 3 supplier items ready", "That is 5 times your last order" with Open the cards / Not now, keep in To link, trim asked per item, and the dock "Ribs and rump stay in To link until answered. Nothing saved yet. Save 10 links". The Save keeps what is ready, as the portion page does today, so an unanswered item never holds the whole week back near a cut-off.
+
+| | Today | Mix |
+| --- | --- | --- |
+| Link one dish its card knows | 9 taps, 4 boxes, one refused Save | 3 taps (Link, No trim, Save link), 0 boxes |
+| Link a dish with no card | 6 taps, 2 boxes | about 5 taps, 2 boxes |
+| Leave out 5 dishes | 15 taps | 6 taps |
+| The made-up 45 dish week | about 280 taps, about 38 Saves | about 18 taps, 1 box, 2 Saves (the week's setup and one Leave out) |
+| Plan to Use in draft | 7 taps, 3 boxes and a date | 3 taps (Order from sales, Nothing coming, Use 4 kg in draft), 0 boxes |
+| Dish rows in view on Sales links, 390 / 768 / 1920 | 1 / 6 / 8 | 3 / 5 / 5 |
+| Places to learn | 5 (Link item, Import portion map, Plan order or prep, Plan recipe prep, and the recipes) | 3 (Sales links, Link from the recipe cards, Order from sales) |
+| Reads for the week's setup | about 300 to 360 | about 8 |
+| New pop-up, tab or rule | | none |
+
+Preview measurements, counted from the design walk; no sideways scroll at any width and no control under 44 px in the mix pictures (harness log). The 768 and 1920 lists show 5 rows because the count, the setup button and the tick bar sit above them; the frame's laptop layout (list beside the open dish) is not drawn.
+
+### Contract fit (the mix)
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Service rules | Works: Link is one tap from its row; no new tab, bar button or sheet; nothing over a list; taps fall for every task | Tables above |
+| Nothing new on order rows (round 1, 1 Dec) | Works: the plan opens from today's row button, renamed | M-plan |
+| Confirmed incoming | Works: Coming is asked; a recorded order arriving in time may fill it, said in words | M-plan-ask |
+| Surface and state colours | Works in the pictures: steel Orders cover, attention orange for counts and the warning words, filled orange only for the action, no green until Saved, red only for a failed Save | `docs/colour-coding.md`; M-list, M-check |
+| Contrast and focus | Worked from tokens by the screen designer: white on the filled button 5.05:1, orange words 5.59 on white and 5.05 on the tint, grey on beige 6.21, focus ring 3.39. Rendered contrast, focus order and reduced motion: not evidenced | Screen designer |
+| Saving, Saved and a failure beside Save | Not evidenced (still pictures) | Condition 8 |
+| Two writers, a stale week's Save, an open dish form | Covered by the portion page's revision check on paper; the open form needs a change | Keeper follow-up; click tests below |
+| Cover day at the cut-off and midnight; pieces against cases | Not evidenced | Keeper's checks below |
+| The 1 Dec portion page | Departure for the head chef's choice: it gains a second source and a plainer name | M-setup |
+
+### Reference fit
+
+| Principle | A | B | C | Mix |
+| --- | --- | --- | --- | --- |
+| Linear: one name and place for each action | Works | Needs work (two nouns: items and dishes) | Needs work (a row button with a new meaning) | Works (Link, Leave out, Order from sales) |
+| Things 3: setup apart from today's work | Needs work (setup in the order) | Needs work | Works | Works (the week on its own page, one-offs in place) |
+| Airbnb: the whole job in one place | Needs work (one dish against the item's whole order) | Works | Works | Works (the item total beside the dish) |
+| Todoist: never guess a quantity | Needs work (plate amount filled in) | Needs work (ticks, 0 %) | Needs work (nothing coming, leave-outs) | Works (asked, nothing chosen) |
+| Flighty: what matters now first | Needs work (answer last) | Works | Needs work (an old answer on the row) | Works (answer first, after one question) |
+| Duolingo: honest feedback | Works (Nothing saved yet) | Works | Works | Works in the pictures; Saved and failed not evidenced |
+| Headspace: plain words | Needs work ("Check", "Not on these orders") | Needs work ("% on top") | Needs work ("order workbook") | Works in the pictures; to read with the head chef |
+
+### Break-it findings
+
+| Finding | Status | In the mix |
+| --- | --- | --- |
+| C's default leave-out saves a missed till name as left out every week | Checked in source (an ignore is stored by name, `js/suppliers.js`) | Removed: not on a card stays in To link |
+| Trim never asked, so whole rump is under-ordered by the trim every week | Risk, not evidenced | Trim asked; Save off until answered |
+| Two Use buttons on one row, one 8 times short | Checked in source (today's top-up button) | No row button |
+| A Save per dish reads 8 weeks again each time | Checked in source | Links-only Save skips the re-read |
+| One week's need against one order when the supplier delivers twice a week | Risk, not evidenced | The warning compares with the last order for the same cover days; a core test |
+| Round 1 findings (hidden conversion, g against kg, refusal away from Save, cover day at the cut-off) | Reproduced (the first three), Risk (the cover day) | Fixed in step 1; core test either side of the cut-off and midnight |
+
+### Recommendation
+
+**Recommend A's Sales links and plan as the base, with B's answer-first plan, Coming question and item total, and C's week setup on the Import portion map page with its far-from-last-order warning. Build it in steps, A's mends first.**
+
+1. **Step 1, no recipe matching:** the plan in the row's unit, answered in the order unit, under its row, answer first after "Anything else coming?"; the hidden conversion gone; the refusal beside Save; the worked sum before Save; tick several and Leave out with Undo; plain words, one name each; the dock while linking; a links-only Save without the week re-read. This fixes the trap that orders wrong at ORDER NOW.
+2. **Step 2:** the recipe card reader (direct lines like "250 g Rump", name and note together, "1" with no unit asks) filling the one-dish Link, with the trim question and the item total.
+3. **Before step 3:** the head chef counts, on the real book, how many dishes match a card. Nothing from it goes in this public repo.
+4. **Step 3:** the recipe card source on the Import portion map page, Match and Check the sums, one Save.
+
+Why it beats the single designs: it keeps A's places, which four reviewers ranked first and which needs no new pop-up, and takes the week from about 280 taps to about 18 with one revision-checked Save, which A alone cannot. It uses the portion page's existing Save instead of adding B's second one, and drops every guessed quantity the reviewers caught.
+
+**Checks before release** (keeper): click tests for both orders of the two writers and for an out-of-date week's Save; a read count for one Save; node tests for the card reader, a trim left unanswered, pieces against cases, and the cover day either side of the cut-off, midnight and 04:00; the built 390 page after an import shows a whole order row.
+
+**Main downside:** two ways to save links remain (one dish in Sales links, the week on the setup page), and the setup page changes the page the head chef chose on 1 Dec. Until step 3, the first big week stays at about 75 taps.
+
+**Review status:** a lead synthesis from the seven reviewers' named takes and rejects, then a focused follow-up on the combined pictures from the keeper and the skeptic. Both gave the mix 8 of 10. Their findings, now in the design or the build list:
+
+- **The setup Save that stayed off** (skeptic): with ORDER NOW in 1 h and the one unanswered trim off screen, nothing would be saved. Risk, not evidenced. Changed in the pictures: Save keeps what is ready and the rest stays in To link.
+- **Today's par top-up still on the row** (skeptic): "Top up 0.5 kg · Use" sits just above "Use 4 kg in draft" when the plan is open. Checked in source. Build: hide the top-up while the plan is open, so the row has one answer.
+- **Two ways of writing links** (keeper): both write the same record with one revision check. If the admin saves first, the week's Save is refused, the chef's choices are kept and Load the latest plans again from the current links (`planPortionMap()`). On the same device a dish linked in between moves to "Different from the book" and stays as the book has it. The page must say so in words; the record keeps one time and name for all links, not one per dish, so it says "Links changed since you opened this page. 250 g Rump kept as the book has it. Use the card instead?"
+- **A dish form left open** (keeper, seen in code, not run): a one-dish form open when the setup page saves would hold an old revision and be refused as "changed on another device". Build: close it when the setup page opens, or update its revision when its own dish did not change.
+- **Trim starts with nothing chosen** (both): the one-dish picture shows No trim already tapped; the built page starts with neither.
+- **One door, not a fourth** (skeptic): the Import portion map button becomes "Link from the recipe cards", with the protein order sheet as the page's second source.
+- No new listener or rule. A links-only Save drops to about 1 read.
+
+### For the head chef to choose
+
+1. The mix as recommended, or A, B or C on its own.
+2. The departure: may the Import portion map page gain the recipe cards as a second source, named "Link from the recipe cards"?
+3. The new words: "Leave out" (was Ignore, then Not on these orders), "Order from sales" (was Plan order or prep), "Link" on every row.
+4. Still open from round 1: which part hurts most today, and has a wrong amount reached an order?
 

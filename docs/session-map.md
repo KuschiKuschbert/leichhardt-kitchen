@@ -3,6 +3,12 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## Sales links in plain words, from the recipe cards: council, 13 December 2026
+
+The owner said Sales links on the supplier order confuse a normal chef after a sales upload, and asked for fewer taps and links through the recipe cards. Measured today with made-up data: linking a 250 g dish to a kg item took 9 taps and a refused Save (a hidden conversion "1"), and the plan asked for on hand in g while the row counts in kg. Round 1: Build smaller, 5 of 5, ten conditions (amounts from a card are a starting point, never copied silently; nothing new on order rows; incoming never 0 by itself). Round 2: three designs and seven scorers (A 46, B 41, C 29 of 70); the recommendation keeps A's places, takes B's answer-first plan and Coming question and C's week setup on the Import portion map page, built in steps with A's mends first. Nothing built; the head chef chooses.
+
+Files: `docs/sales-links-recipe-options/brief.md` and `previews/` (new), `CLAUDE.md` (reading map). No app, test, rules or data change.
+
 ## A locked shared screen lets the next person in, 11 December 2026
 
 A shared screen held "Bal, enter your PIN" for a cook who had gone home: Not me said only Bal's PIN finishes the held save. The owner chose two taps for anyone. The second Not me tap, or a second tap on another name on the shift card, lets every kind of held work go (a save on its way, refused, waiting for a new PIN, a cooling stage, typed words), never as the next person. What held a screen is counted once a lock (`pf.hold`, slots 0 to 7 in `holdNote()`), summed each night with the other speed counts and shown in Insights as Locked screens held for someone; the last 20 with detail stay on the device (`lk.prep.holdlog`, `LK_PREP.holdLog()`). No new read, write path or rule.
