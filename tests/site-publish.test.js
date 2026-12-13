@@ -383,6 +383,49 @@ eq(r.publish, 'true', 'rules: a push of the rules alone still publishes them at 
   eq([r.status, r.publish], [0, 'true'], 'Run workflow by hand still publishes the rules');
 }
 
+// 6. What Publish site uploads (13 Dec 2026): only the files the live site serves, built by scripts/site-files.cjs.
+// It used to upload the whole repository, about 555 MB a publish, 515 MB of it docs/.
+{
+  const sf = require('../scripts/site-files.cjs');
+  const list = sf.siteFiles(root), have = new Set(list);
+  const tracked = require('child_process').execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 }).split('\0').filter(Boolean);
+  const missing = want => want.filter(f => !have.has(f));
+  const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+  const shell = new Function('return ' + /var SHELL = (\[[^\]]*\])/.exec(sw)[1])().filter(f => f !== './').map(f => f === './index.html' ? 'index.html' : f);
+  eq(missing(shell), [], 'site files: every file in the saved shell (sw.js SHELL) is served');
+  const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const tags = [...index.matchAll(/(?:src|href)="((?:js|css|icons|fonts)\/[^"?#]+|icon\.svg|manifest\.webmanifest)[^"]*"/g)].map(m => m[1]);
+  ok(tags.length > 30, 'site files: index.html names its scripts and styles (' + tags.length + ')');
+  eq(missing(tags), [], 'site files: every script, style and icon index.html loads is served');
+  // every path a script names for a lazy load or a fetch, in js/, css/ and the pages
+  const named = new Set();
+  for (const f of tracked.filter(t => /^(js|css|kbsnap)\//.test(t) || t === 'index.html' || t === 'sw.js')) {
+    const text = fs.readFileSync(path.join(root, f), 'utf8');
+    for (const m of text.matchAll(/(?:^|[^\w./-])((?:js|css|art|icons|fonts|guides|kbsnap)\/[\w./-]*\w\.(?:js|css|png|jpg|jpeg|svg|pdf|mp4|ttf|html|json|webp))/g)) if (tracked.includes(m[1])) named.add(m[1]);
+  }
+  ok(named.size > 50, 'site files: the paths scripts name were found (' + named.size + ')');
+  eq(missing([...named]), [], 'site files: every file a script, style or page names is served');
+  eq(missing([...named].filter(f => /^(js\/.*\.js)$/.test(f))), [], 'site files: every lazy page script (LK_APP.load) is served');
+  eq(missing(tracked.filter(f => /^(js|css|art|icons|fonts|guides|kbsnap)\//.test(f))), [], 'site files: everything under js/, css/, art/, icons/, fonts/, guides/ and kbsnap/ is served');
+  eq(missing(['index.html', 'sw.js', 'manifest.webmanifest', '.nojekyll', 'icon.svg', 'qr.svg', 'qr.png', 'qr-sign.pdf', 'js/data.js', 'js/firebase-config.js', 'art/mascot/' + tracked.find(f => f.startsWith('art/mascot/')).slice(11), 'kbsnap/index.html', 'kbsnap/privacy.html', 'tests/contact.html', 'tests/contact-page.js']), [], 'site files: the QR files, .nojekyll, the book data, KBSnap\'s pages and the live test page are served');
+  eq(list.filter(f => /^(docs|tests|scripts|\.github|\.claude|venues)\//.test(f) && !sf.LIVE_TEST_PAGES.includes(f)), [], 'site files: nothing from docs/, tests/, scripts/, .github/, .claude/ or venues/ (but the live test page)');
+  eq(list.filter(f => /\.md$/.test(f) || f === 'firestore.rules' || f === '.gitignore'), [], 'site files: no notes, rules template or .gitignore');
+  const bytes = list.reduce((t, f) => t + fs.statSync(path.join(root, f)).size, 0);
+  ok(bytes < 60 * 1048576, 'site files: ' + (bytes / 1048576).toFixed(1) + ' MB is under 60 MB (the whole repository was about 555 MB)');
+  // the dropped files are exactly the tracked ones the list leaves out, and a venue's copy uses the same list
+  ok(tracked.every(f => have.has(f) === sf.isServed(f)), 'site files: the list is the one rule scripts/site-files.cjs holds');
+  ok(/isBookFile/.test(fs.readFileSync(path.join(root, 'scripts', 'venue-site.cjs'), 'utf8')), 'site files: a venue\'s copy takes its list from the same file');
+  // the workflow uploads the built folder, not the repository, and keeps the dotfile comment
+  const dep = wf('publish-site.yml');
+  ok(/node scripts\/site-files\.cjs build _site/.test(dep) && /path: _site\b/.test(dep) && !/path: \.\s*$/m.test(dep), 'site files: Publish site builds _site and uploads only that');
+  ok(/keeps dotfiles such as \.nojekyll/.test(dep), 'site files: the workflow still says dotfiles (.nojekyll) are kept');
+  // the built folder has the same files
+  const out = path.join(tmp, 'site-out');
+  sf.build(out);
+  const built = []; (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) e.isDirectory() ? walk(path.join(d, e.name)) : built.push(path.relative(out, path.join(d, e.name))); })(out);
+  eq(built.sort(), list.slice().sort(), 'site files: the built folder holds exactly the list');
+}
+
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log((n - fails) + ' of ' + n + ' passed');
 process.exit(fails ? 1 : 0);

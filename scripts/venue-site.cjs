@@ -18,9 +18,10 @@ const { execFileSync } = require('child_process');
 const V = require('./venues.cjs');
 
 const ROOT = V.ROOT;
-// What the phones never load (scripts/site-changed.sh leaves the same out of a publish), and the QR files, which come
-// from the venue's own folder.
-const SKIP = /^(docs\/|scripts\/|\.github\/|\.claude\/|tests\/|venues\/)|\.md$|^firestore\.rules$|^\.gitignore$|^(qr\.svg|qr\.png|qr-sign\.pdf)$/;
+// What the phones load is scripts/site-files.cjs (the one list, shared with Publish site), less the QR files, which
+// come from the venue's own folder.
+const { isBookFile } = require('./site-files.cjs');
+const QR_FILE = /^(qr\.svg|qr\.png|qr-sign\.pdf)$/;
 const TEXT = /\.(js|html|css|webmanifest|json|svg|txt)$/;
 const QR = ['qr.svg', 'qr.png', 'qr-sign.pdf'];
 
@@ -59,7 +60,7 @@ function build(id, out, opts = {}) {
     // the names of saved files (leichhardt-prep-backup-..., leichhardt-wastage-...)
     [home.id + '-', venue.id + '-']
   ];
-  const files = execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8' }).split('\0').filter(f => f && !SKIP.test(f));
+  const files = execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8' }).split('\0').filter(f => isBookFile(f) && !QR_FILE.test(f));
   const made = new Map();
   for (const f of files) {
     let body = fs.readFileSync(path.join(ROOT, f));

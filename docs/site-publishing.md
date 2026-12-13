@@ -24,6 +24,14 @@ The Pages artifact is named for its workflow attempt. Before Deploy reads it, th
 
 When nothing needs publishing, the live site keeps the earlier copy of the notes too. They go out with the next app change, or straight away with **Run workflow** on Publish site, which always publishes.
 
+## Only the files the book serves (13 Dec 2026)
+
+Deploy used to upload the whole repository to Pages: about 555 MB a publish, of which about 20 MB is what the phones use (`docs/` alone is about 515 MB of design study pictures). Now a step builds `_site` with `node scripts/site-files.cjs build _site` and uploads only that: 236 files, 18.4 MB. The one list is `scripts/site-files.cjs` (`isBookFile()`); `scripts/venue-site.cjs` takes its list from it too, so a venue's copy and the Leichhardt site never drift apart.
+
+Served: everything git tracks except `docs/`, every `*.md` (`menu-survey.md` too: nothing links to it), `scripts/`, `.github/`, `.claude/`, `tests/`, `venues/`, `firestore.rules` and `.gitignore`. Two things stay that a venue's copy does not take: Leichhardt's own QR files (`qr.svg`, `qr.png`, `qr-sign.pdf`), and `tests/contact.html` with `tests/contact-page.js`, which the live click tests open from the site (`tests/library.test.js`). `.nojekyll`, `kbsnap/` (KBSnap's public home and privacy pages), `art/`, `fonts/`, `icons/`, `guides/`, `js/` and `css/` all stay. This is the same cut `scripts/site-changed.sh` makes when it decides whether a change needs a publish.
+
+The check: `tests/site-publish.test.js` (section 6) builds the list and asserts every file in the `sw.js` SHELL, every script, style and icon `index.html` loads, every path a script, style or page names (the lazy `LK_APP.load` pages included) and everything under `js/`, `css/`, `art/`, `icons/`, `fonts/`, `guides/` and `kbsnap/` is in it; that nothing from `docs/`, `tests/` (bar the live test page), `scripts/`, `.github/`, `.claude/` or `venues/` is; that it is under 60 MB; and that the workflow uploads `_site`, not `.`. A new folder the book loads is served by default, because the list names only what is left out. Rollback: set the upload `path` back to `.`.
+
 ## A venue on its own address (19 Nov 2026)
 
 A venue served by its own Firebase project (`venues/<id>.json` with `host: firebase`, [venues.md](venues.md)) gets its own copy of the same publish straight after the Pages Deploy: the Venue site job makes it with `scripts/venue-site.cjs` (its settings, security header, name, an empty book, its QR) and publishes it with `scripts/venue-deploy.sh`, in the venue's GitHub environment, then reads it back (`scripts/venue-live-check.cjs`). Published waits for every venue, so no venue's rules are published ahead of its code. `venues/` itself is left out of a publish: it is read by the workflows only.
