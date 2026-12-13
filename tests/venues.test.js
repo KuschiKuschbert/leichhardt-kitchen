@@ -86,7 +86,11 @@ function registry(extra) {
   ok(liveIds.every(id => list.find(v => v.id === id).live === true) && liveIds.includes('leichhardt') && allIds.length === list.length, 'the command line gives only live venues with --live, every venue without it');
   // The scheduled jobs use --live; the jobs that set a venue up do not
   const wfText = f => fs.readFileSync(path.join(root, '.github', 'workflows', f), 'utf8');
-  for (const f of ['nightly-backup.yml', 'lock-probe.yml', 'nightly-learning.yml', 'cutoff-push.yml', 'publish-rules.yml']) ok(/venues\.cjs matrix --live --pick "\$PICK"/.test(wfText(f)), f + ' leaves out a venue that is not set up yet');
+  for (const f of ['nightly-backup.yml', 'lock-probe.yml', 'nightly-learning.yml', 'cutoff-push.yml', 'publish-rules.yml']) {
+    ok(/venues\.cjs matrix --live --pick "\$PICK"/.test(wfText(f)), f + ' leaves out a venue that is not set up yet');
+    // a refusal (a typo in the venue box) stops the step with its own sentence, not a later empty matrix
+    ok(/^\s*list=\$\(node scripts\/venues\.cjs matrix --live --pick "\$PICK"\)$/m.test(wfText(f)), f + ' stops on a venue id with no venue file');
+  }
   for (const f of ['venue-setup.yml', 'publish-site.yml', 'live-tests.yml', 'recipe-fold.yml']) ok(!/matrix --live/.test(wfText(f)), f + ' still runs for a venue that is not live');
 
   const bad = (change, re, msg) => ok(throws(() => V.validVenue(Object.assign(copy(demo), change)), re), 'a venue file is refused: ' + msg);

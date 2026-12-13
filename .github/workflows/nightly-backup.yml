@@ -44,7 +44,8 @@ jobs:
         run: |
           # A venue that is not set up yet is left out (docs/venues.md, Skipped until set up); a venue named by hand runs.
           node scripts/venues.cjs skipped --pick "$PICK" >> "$GITHUB_STEP_SUMMARY"
-          echo "list=$(node scripts/venues.cjs matrix --live --pick "$PICK")" >> "$GITHUB_OUTPUT"
+          list=$(node scripts/venues.cjs matrix --live --pick "$PICK")
+          echo "list=$list" >> "$GITHUB_OUTPUT"
   backup:
     needs: venues
     name: Backup (${{ matrix.venue.id }})

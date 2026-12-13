@@ -136,10 +136,8 @@ jobs:
           # Run by itself (after Publish site) or with "all": only venues that are set up. A venue named by hand always runs,
           # so its First publish can set it up (docs/venues.md, Skipped until set up).
           node scripts/venues.cjs skipped --pick "$PICK" >> "$GITHUB_STEP_SUMMARY"
+          # --pick with an id gives that venue alone, and refuses an id with no venue file.
           list=$(node scripts/venues.cjs matrix --live --pick "$PICK")
-          if [ "$PICK" != all ]; then
-            list=$(printf '%s' "$list" | PICK="$PICK" node -e 'const l=JSON.parse(require("fs").readFileSync(0,"utf8")).filter(v=>v.id===process.env.PICK);if(!l.length){console.error("No venue named "+JSON.stringify(process.env.PICK.slice(0,40))+". Nothing published.");process.exit(1)}console.log(JSON.stringify(l))')
-          fi
           echo "list=$list" >> "$GITHUB_OUTPUT"
   publish:
     needs: changes

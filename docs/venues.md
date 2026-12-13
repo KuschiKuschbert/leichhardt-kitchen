@@ -17,7 +17,8 @@ Each venue file says `"live": true` or `"live": false` (13 Dec 2026). A venue is
 | --- | --- |
 | Nightly backup, Lock probe (its weekly run), Nightly learning, Cut-off pushes | Skipped (`scripts/venues.cjs matrix --live`) |
 | Publish rules, when it runs by itself after a publish, or with venue `all` | Skipped |
-| Set up a venue, Publish site (its copy of the book), Live click tests (its live copy), Season recap | Still run: they are what sets a venue up |
+| Set up a venue, Publish site (its copy of the book), Live click tests (its live copy) | Still run: they set a venue up and check its copy |
+| Season recap | Runs for the venue typed in its box, as before |
 | Fold recipes | Leichhardt only, as before |
 
 To test a venue that is not live yet, run the job by hand and type its id in the **venue** box (Nightly backup, Lock probe, Nightly learning, Cut-off pushes, Publish rules). A venue named by hand runs even when it is not live, and only that venue runs. Leave the box empty for every venue that is live. Publish rules with the venue's id (and First publish ticked) is how a new venue gets its first rules.
@@ -119,7 +120,7 @@ A secret missing from one venue's environment would otherwise quietly be the rep
 2. **GitHub**, Settings, Environments, **New environment** named like the venue id (for example `strand`), with no protection rules (a reviewer or wait timer would hold the 10-minute cut-off job, and a branch limit would stop Publish rules from a branch). Making it early is safe: nothing runs for a venue until its file is merged.
    - Variable `VENUE_PROJECT` = the project id.
    - Secrets: `FIREBASE_SA` (the key file's contents), `KITCHEN_PIN` (a new PIN for that kitchen), `OWNER_EMAIL` (the venue's head chef's Google email), `PLATFORM_EMAIL` (your Google email), `BACKUP_KEY` (a new long random passphrase, saved in your password manager), `APPCHECK_DEBUG_TOKEN`. Leave `PLATFORM_STAFF_ID` for step 6.
-3. **Tell Claude** the venue's name and short name and the web app settings from step 1 (they are public). Claude opens a pull request adding `venues/<id>.json` and the venue's QR files (`venues/<id>/qr.svg`, `qr.png`, `qr-sign.pdf`, for its address). The Click tests check the file. Merge it.
+3. **Tell Claude** the venue's name and short name and the web app settings from step 1 (they are public). Claude opens a pull request adding `venues/<id>.json` (with `"live": false`) and the venue's QR files (`venues/<id>/qr.svg`, `qr.png`, `qr-sign.pdf`, for its address). The Click tests check the file. Merge it.
 4. Actions, **Set up a venue**, venue `<id>`. Green means the environment has everything, the venue's rules compile, and its copy of the book is live at its address.
 5. Actions, **Publish rules**, venue `<id>`, mode publish, tick **First publish** (its book has no settings yet). Its Lock probe runs after.
 6. **First sign-in.** Give the venue's head chef the kitchen PIN (4 digits) and the QR sign first: the phone asks for the PIN before Google. The head chef opens the address, signs in with Google and sets himself up as head chef with his PIN. In the admin panel he adds you as a person. You set your PIN at the venue's address within the set-up window. Find your profile id (Firebase console, Firestore, `kitchens`, the kitchen, `config/main`, `people`, your `id`), add it as the secret `PLATFORM_STAFF_ID`, and run **Publish rules** for the venue again (it also writes `config/platform`). From then on the venue's admin cannot change, lock out or reset your profile, and his People page shows it locked. Sign in with your PIN, open the admin panel (`#/admin`) and sign in with Google: Admin opens for you.
