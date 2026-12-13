@@ -37,7 +37,7 @@ The field is required and checked word by word (`scripts/venues.cjs`): a venue f
 | --- | --- | --- |
 | `VENUE_PROJECT` | variable | The venue's Firebase project id. Every job compares it with the venue file and stops on a mismatch. |
 | `FIREBASE_SA` | secret | The venue project's service account key (JSON). Every job checks its project is the venue's. |
-| `KITCHEN_PIN` | secret | The venue's kitchen PIN: exactly 4 digits, because a phone takes only 4 (`submitKitchenPin()` in `js/prep.js`). Some checks still accept 4 to 8 or 4 to 6 digits; that is an open item ([open work](open-work.md)). Its own, never Leichhardt's. |
+| `KITCHEN_PIN` | secret | The venue's kitchen PIN: exactly 4 digits, because a phone takes only 4 (`submitKitchenPin()` in `js/prep.js`). Every job and workflow refuses anything else, and `tests/venues.test.js` keeps them so. Its own, never Leichhardt's. |
 | `OWNER_EMAIL` | secret | The venue owner: the venue's head chef's Google email. |
 | `PLATFORM_EMAIL` | secret | The platform owner's Google email (the owner of every venue). At Leichhardt it may be left out: it is `OWNER_EMAIL`. |
 | `PLATFORM_STAFF_ID` | secret | The platform owner's own profile id at that venue. Left out at Leichhardt. |

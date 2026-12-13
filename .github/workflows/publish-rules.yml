@@ -237,7 +237,7 @@ jobs:
         run: |
           set -euo pipefail
           email='^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'
-          [[ "$KITCHEN_PIN" =~ ^[0-9]{4,8}$ ]] || { echo "The KITCHEN_PIN secret is missing or not 4 to 8 digits."; exit 1; }
+          [[ "$KITCHEN_PIN" =~ ^[0-9]{4}$ ]] || { echo "The KITCHEN_PIN secret is missing or not 4 digits."; exit 1; }
           [[ "$OWNER_EMAIL" =~ $email ]] || { echo "The OWNER_EMAIL secret is missing or not an email address."; exit 1; }
           if [ -n "$PLATFORM_ID" ] && [ -z "$PLATFORM_EMAIL" ]; then echo "PLATFORM_STAFF_ID is set but PLATFORM_EMAIL is not. Nothing published."; exit 1; fi
           PLATFORM_EMAIL="${PLATFORM_EMAIL:-$OWNER_EMAIL}"
