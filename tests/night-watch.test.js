@@ -16,7 +16,8 @@ function eq(a, b, msg) { const same = JSON.stringify(a) === JSON.stringify(b); o
 const at = s => Date.parse(s);
 const run = (created, status, conclusion, updated) => ({ created_at: created, updated_at: updated || created, status, conclusion: conclusion || null });
 const L = 'nightly-learning.yml', B = 'nightly-backup.yml', F = 'recipe-fold.yml';
-const acts = (ms, runs, backupIn) => W.plan(at(ms), runs || {}, !!backupIn).map(s => s.action);
+// The three night jobs (the weekly ones have their own checks below)
+const acts = (ms, runs, backupIn) => W.plan(at(ms), runs || {}, !!backupIn).filter(s => [L, B, F].includes(s.file)).map(s => s.action);
 
 // The night: from 17:00 UTC (03:00 kitchen time) to 17:00 the next day
 eq(new Date(W.nightStart(at('2026-12-13T17:00:00Z'))).toISOString(), '2026-12-13T17:00:00.000Z', '03:00 kitchen time starts the night');
@@ -99,6 +100,35 @@ ok(!W.hasBackupOf('leichhardt', [{ name: 'kitchen-book-strand-backup-77', expire
 ok(!W.hasBackupOf('leichhardt', [{ name: 'kitchen-book-leichhardt-backup-76', expired: false }], 77), 'a file named for another run does not');
 ok(!W.hasBackupOf('', [{ name: 'kitchen-book--backup-77', expired: false }], 77), 'no venue, no file');
 
+// The weekly jobs: the week runs from Monday 03:00 kitchen time (Sunday 17:00 UTC)
+const P = 'lock-probe.yml', R = 'flaky-report.yml';
+const wk = (ms, runs) => W.plan(at(ms), runs || {}, false).filter(s => [P, R].includes(s.file)).map(s => s.action);
+eq(new Date(W.weekStart(at('2026-12-13T17:00:00Z'))).toISOString(), '2026-12-13T17:00:00.000Z', 'the week starts on Monday 03:00 (Sunday 17:00 UTC)');
+eq(new Date(W.weekStart(at('2026-12-19T06:00:00Z'))).toISOString(), '2026-12-13T17:00:00.000Z', 'Saturday afternoon belongs to the week that started on Monday');
+eq(new Date(W.weekStart(at('2026-12-13T16:59:00Z'))).toISOString(), '2026-12-06T17:00:00.000Z', 'Monday 02:59 is still the week before');
+eq(W.nightDay(W.weekStart(at('2026-12-15T00:00:00Z'))), '2026-12-14', 'the week is named by its Monday');
+// 14 Dec 2026: GitHub's timer had started neither by 09:00. The watch starts the probe at 04:00 and the report at 07:13
+eq(wk('2026-12-13T17:30:00Z'), ['early', 'early'], 'Monday 03:30: neither is due yet');
+eq(wk('2026-12-13T18:00:20Z'), ['start', 'early'], 'Monday 04:00: the lock probe starts');
+eq(wk('2026-12-13T21:20:00Z', { [P]: [Object.assign(run('2026-12-13T18:00:30Z', 'completed', 'success'), { worked: true })] }), ['passed', 'start'], 'Monday 07:20: the report starts, the probe passed');
+const weekDone = { [P]: [Object.assign(run('2026-12-13T18:00:30Z', 'completed', 'success'), { worked: true })], [R]: [Object.assign(run('2026-12-13T21:20:30Z', 'completed', 'success'), { worked: true })] };
+eq(wk('2026-12-17T03:00:00Z', weekDone), ['passed', 'passed'], 'Thursday: both passed this week, nothing starts');
+eq(wk('2026-12-20T18:00:20Z', weekDone), ['start', 'early'], 'the next Monday 04:00: the probe starts again');
+// The lock probe that fails (the rules do not match) is tried 3 times, then the owner hears, and that week's issue stays one issue
+const pf = (c, u) => run(c, 'completed', 'failure', u);
+const probe3 = [pf('2026-12-13T18:00:30Z', '2026-12-13T18:03:00Z'), pf('2026-12-13T18:30:30Z', '2026-12-13T18:33:00Z'), pf('2026-12-13T19:00:30Z', '2026-12-13T19:03:00Z')];
+eq(wk('2026-12-15T09:00:00Z', { [P]: probe3 })[0], 'gave-up', 'three failed probes: no fourth this week');
+ok(W.guard(W.JOBS.find(j => j.file === P), probe3, at('2026-12-14T00:00:00Z'), false), 'GitHub\'s late timed probe after 3 failures: does nothing');
+ok(W.guard(W.JOBS.find(j => j.file === P), weekDone[P], at('2026-12-14T00:00:00Z'), false), 'GitHub\'s late timed probe after the watch\'s passed: does nothing');
+ok(!W.guard(W.JOBS.find(j => j.file === P), [], at('2026-12-14T00:00:00Z'), false), 'with no watch, GitHub\'s late timed probe still runs');
+const probeJob = W.JOBS.find(j => j.file === P), reportJob = W.JOBS.find(j => j.file === R);
+eq(W.issueTitle(probeJob, at('2026-12-15T09:00:00Z')), W.issueTitle(probeJob, at('2026-12-19T09:00:00Z')), 'one issue for the whole week, not one a night');
+eq(W.issueTitle(probeJob, at('2026-12-15T09:00:00Z')), 'A weekly job did not finish: week of 2026-12-14', 'the weekly issue names its Monday');
+eq(W.issueTitle(W.JOBS[0], at('2026-12-15T09:00:00Z')), 'A night job did not finish: night of 2026-12-15', 'the night issue names its night');
+eq(W.worked(probeJob, [{ name: 'Probe (leichhardt)', conclusion: 'success' }], ['leichhardt']), true, 'Probe (leichhardt) passed: the week\'s probe is done');
+eq(W.worked(reportJob, [{ name: 'Week', conclusion: 'success' }, { name: 'report', conclusion: 'success' }], []), true, 'the report job passed: the week\'s report is in');
+eq(W.worked(reportJob, [{ name: 'Week', conclusion: 'success' }, { name: 'report', conclusion: 'skipped' }], []), false, 'the report skipped by the guard: no report');
+
 // The workflows
 const root = path.join(__dirname, '..');
 const wf = f => fs.readFileSync(path.join(root, '.github', 'workflows', f), 'utf8');
@@ -112,7 +142,7 @@ for (const job of W.JOBS) {
   ok(text.indexOf('node scripts/night-watch.cjs done ' + job.file) > 0, job.name + ': a timed run asks whether tonight\'s run passed');
   ok(/if: github\.event_name == 'schedule' \|\| \(?github\.actor == 'github-actions\[bot\]'( && inputs\.venue == ''\))?\n/.test(text), job.name + ': a timed run and the watch\'s runs ask; Run workflow by hand always runs');
   if (/venue:\n\s+description/.test(text)) ok(/github\.actor == 'github-actions\[bot\]' && inputs\.venue == ''\)/.test(text), job.name + ': a run for one venue picked by name is never stopped by the night\'s guard');
-  ok(/\n    if: needs\.venues?\.outputs\.done != 'true'\n/.test(text), job.name + ': the work is skipped when tonight\'s run passed');
+  ok(/\n    if: needs\.(venues?|week)\.outputs\.done != 'true'\n/.test(text), job.name + ': the work is skipped when the guard says so');
   ok(/workflow_dispatch:/.test(text) && /actions: read/.test(text), job.name + ': can be started by the watch and read its own runs');
 }
 

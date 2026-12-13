@@ -24,6 +24,15 @@ The jobs themselves passed whenever they ran. The red Nightly backup and Lock pr
 | Nightly backup | 03:30 | |
 | Fold recipes | 04:40 | tonight's backup file of the book's own venue (`kitchen-book-leichhardt-backup-<run>`), so it never folds the night before's file |
 
+Once a week (owner, 14 Dec 2026), the week running from Monday 03:00 kitchen time to the next Monday 03:00:
+
+| Job | Starts from | GitHub's timer had started it |
+| --- | --- | --- |
+| Lock probe | Monday 04:00 | 2 to 6 hours late (25 Oct to 7 Dec 2026) |
+| Flaky test report | Monday 07:13 | 3 to 5 hours late (9 Nov to 7 Dec 2026) |
+
+The same rules hold for the week: done this week, running, a retry after 20 minutes, at most 3 runs a week, then one issue for the week ("A weekly job did not finish: week of <Monday>"). A lock probe that fails 3 times means that venue's published rules no longer match `firestore.rules`: publish them again (the probe's own note in `.github/workflows/lock-probe.yml`). Publish rules runs its own probe after each publish and is not touched.
+
 The night runs from 03:00 kitchen time (17:00 UTC) to 03:00 the next day.
 
 - **Done tonight**: a run since 03:00 whose work job passed for every venue that is set up ("Learn (leichhardt)"). A green run that did no work (stopped by the guard below, or one venue picked by hand) counts as nothing, neither a pass nor a try.
@@ -54,4 +63,4 @@ If the push timer stops (its token runs out on 19 Nov 2027, `docs/firestore-usag
 
 ## Files and tests
 
-`scripts/night-watch.cjs` (the plan, `done`, the issue), `.github/workflows/cutoff-push.yml` (Night watch), `.github/workflows/nightly-learning.yml`, `nightly-backup.yml`, `recipe-fold.yml` (the `night` step and the job's `if`). `tests/night-watch.test.js` replays real nights (3 Dec with no run, 13 Dec at 16:48), the backup wait, the retries and the cap, runs that did no work, the guard, and checks the four workflows.
+`scripts/night-watch.cjs` (the plan, `done`, the issue), `.github/workflows/cutoff-push.yml` (Night watch), `.github/workflows/nightly-learning.yml`, `nightly-backup.yml`, `recipe-fold.yml`, `lock-probe.yml` (the `night` step and the job's `if`; one probe at a time) and `flaky-report.yml` (a first job, Week, with the `night` step). `tests/night-watch.test.js` replays real nights (3 Dec with no run, 13 Dec at 16:48), the backup wait, the retries and the cap, runs that did no work, the guard, the weekly jobs (the week from Monday 03:00, one issue a week), and checks the six workflows.
