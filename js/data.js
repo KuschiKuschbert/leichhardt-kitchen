@@ -2327,7 +2327,7 @@ window.LK_DATA = {
         { q: '10 L', name: 'Water' }
       ],
       sections: [
-        { title: 'Method', steps: ['Bring the water to the boil.', 'Make a slurry with the gravy powder.', 'Mix the slurry into the boiling water.'] }
+        { title: 'Method', steps: ['Bring 9 L of the water to the boil.', 'In a separate bowl, whisk the gravy powder with the other 1 L of cold water to make a slurry.', 'Mix the slurry into the boiling water.'] }
       ],
       contains: [],
       check: [],
@@ -2374,7 +2374,7 @@ window.LK_DATA = {
         { q: '5 L', name: 'Water' }
       ],
       sections: [
-        { title: 'Method', steps: ['Bring the water to the boil.', 'Make a slurry with the jus powder.', 'Mix the slurry into the boiling water.'] }
+        { title: 'Method', steps: ['Bring 4 L of the water to the boil.', 'In a separate bowl, whisk the jus powder with the other 1 L of cold water to make a slurry.', 'Mix the slurry into the boiling water.'] }
       ],
       contains: [{ allergen: 'Soy', from: 'jus powder' }],
       check: [],
@@ -2428,23 +2428,31 @@ window.LK_DATA = {
     },
     {
       id: 'mushroom-sauce', no: '76', kind: 'batch', forLine: "For the Grill Maiden's Board", name: 'Mushroom Sauce', short: 'Mushroom sauce', art: 'mushroom-sauce',
-      yield: 'Batch: 5 L. One portion of sauce is 50 ml.',
+      yield: 'Batch: 12 L. One portion of sauce is 50 ml.',
       ingredients: [
-        { q: '3000 g', name: 'Mushrooms', none: false },
-        { q: '600 g', name: 'Gravy powder', none: false },
-        { q: '80 g', name: 'Crushed garlic', none: true },
-        { q: '8', name: 'Large onion', none: false },
-        { q: '3000 ml', name: 'Cooking cream', tags: ['Milk'] },
-        { q: '3', name: 'Thyme sprigs', none: false },
-        { q: '1000 ml', name: 'Red cooking wine', none: false },
-        { q: '2 g', name: 'Cracked black pepper', none: true },
-        { q: '5 g', name: 'Table salt', none: true },
-        { q: '200 ml', name: 'Water', note: 'for the slurry', none: true }
+        { q: '2.5 kg', name: 'Button mushrooms', none: true },
+        { q: '1.5 kg', name: 'Gravy powder', note: 'Knorr Rich Brown GF' },
+        { q: '200 g', name: 'Crushed garlic', none: true },
+        { q: '200 g', name: 'Brown onion', none: true },
+        { q: '1 L', name: 'Cooking cream', tags: ['Milk'] },
+        { q: '0.5 bunch', name: 'Thyme', none: true },
+        { q: '500 ml', name: 'Red cooking wine' },
+        { q: '5 g', name: 'Cracked black pepper', none: true },
+        { q: '15 g', name: 'Table salt', none: true },
+        { q: '1 L', name: 'Water', note: 'for the slurry', none: true },
+        { q: 'As needed', name: 'Water', note: 'for the pot and to bring the finished batch to 12 L', none: true }
       ],
       sections: [
-        { title: 'Method', steps: ['Cook off the ingredients individually: the mushrooms, onion, garlic and thyme.', 'Deglaze with the red cooking wine.', 'Top up with the cooking cream.', 'Make a slurry with the gravy powder and 200 ml of water, and add it.', 'Season with the cracked black pepper and table salt. [When to add them to confirm]'] }
+        { title: 'Method', steps: [
+          'Sauté the onion, garlic and mushrooms. Add the thyme and check the seasoning with the cracked black pepper and table salt.',
+          'Deglaze with the red cooking wine.',
+          'Add water to the pot, leaving room for the slurry and cream, and bring it to the boil.',
+          'In a separate bowl, whisk the gravy powder with 1 L of cold water to make a slurry.',
+          'Stir the slurry into the pot and simmer until thickened.',
+          'Remove from the heat, add the cooking cream and top up with hot water as needed to reach 12 L finished.'
+        ] }
       ],
-      labelNote: 'Check the gravy powder and cooking cream labels.',
+      labelNote: 'Check the gravy powder, red cooking wine and cooking cream labels.',
       contains: [{ allergen: 'Milk', from: 'cooking cream' }],
       done: true
     },
@@ -2487,11 +2495,11 @@ window.LK_DATA = {
         { q: '1 L', name: 'Cooking cream', tags: ['Milk'] },
         { q: '250 ml', name: 'Worcestershire sauce', tags: ['Fish?', 'Gluten?', 'Soy?'] },
         { q: '500 g', name: 'Tomato sauce', link: 'tomato-sauce' },
-        { q: '400 ml', name: 'Water', note: 'for the slurry', none: false },
+        { q: '1 L', name: 'Water', note: 'cold, for the slurry', none: false },
         { q: '8 L', name: 'Water', none: false }
       ],
       sections: [
-        { title: 'Method', steps: ['Cook off the ingredients individually, starting with the garlic.', 'Deglaze with the red cooking wine.', 'Add the Worcestershire sauce and the tomato sauce. [Order to confirm]', 'Top up with the cooking cream.', 'Make a slurry with the gravy powder and 400 ml of water, and add it.'] }
+        { title: 'Method', steps: ['Cook off the ingredients individually, starting with the garlic.', 'Deglaze with the red cooking wine.', 'Add the Worcestershire sauce and the tomato sauce. [Order to confirm]', 'Top up with the cooking cream.', 'In a separate bowl, whisk the gravy powder with 1 L of cold water to make a slurry, and add it.'] }
       ],
       contains: [{ allergen: 'Milk', from: 'cooking cream' }],
       check: [{ allergen: 'Fish', from: 'Worcestershire sauce' }, { allergen: 'Gluten', from: 'Worcestershire sauce' }, { allergen: 'Soy', from: 'Worcestershire sauce' }],

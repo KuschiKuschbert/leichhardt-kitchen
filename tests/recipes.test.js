@@ -60,11 +60,17 @@ async function waitForJump(p, id, allowEnd) {
   }
   const mushroom = await L.open(b, '#/r/mushroom-sauce', { wait: 1200 });
   const mushroomMethod = await L.txt(mushroom, '.steps');
-  // the head chef's card from the book (folded 13 Dec 2026): a 5 L batch, the slurry after the cream
-  ok(/Deglaze with the red cooking wine.*Top up with the cooking cream.*slurry with the gravy powder and 200 ml of water/i.test(mushroomMethod), 'mushroom sauce: wine, then cream, then the slurry');
+  // back to the 12 L card (owner, 13 Dec 2026): every sauce's slurry is the gravy powder whisked into 1 L of cold water
+  ok(/water to the pot.*bring it to the boil.*1 L of cold water.*stir the slurry/i.test(mushroomMethod), 'mushroom sauce: water is added to the pot before the slurry');
   const mushroomIngredients = await L.txt(mushroom, '#r-ing + .ing');
-  ok(/1000 ml\s*Red cooking wine/i.test(mushroomIngredients) && /Batch: 5 L/.test(await L.txt(mushroom, '#main')), 'mushroom sauce: 1000 ml wine and a 5 L batch');
+  ok(/500 ml\s*Red cooking wine/i.test(mushroomIngredients) && /1\.5 kg\s*Gravy powder/.test(mushroomIngredients) && /1 L\s*Water/.test(mushroomIngredients) && /12 L finished/.test(mushroomMethod) && /Batch: 12 L/.test(await L.txt(mushroom, '#main')), 'mushroom sauce: a 12 L batch, 1.5 kg powder, a 1 L slurry and 500 ml wine');
   await mushroom.context().close();
+  for (const [id, powder, pot] of [['gravy', 'gravy powder', '9 L'], ['red-wine-jus', 'jus powder', '4 L']]) {
+    const g = await L.open(b, '#/r/' + id, { wait: 1200 });
+    const gm = await L.txt(g, '.steps');
+    ok(new RegExp('Bring ' + pot + ' of the water to the boil.*whisk the ' + powder + ' with the other 1 L of cold water').test(gm), id + ': the slurry is 1 L of the batch water, cold');
+    await g.context().close();
+  }
   // free from
   await find(p, 'gluten free');
   const gf = await p.evaluate(() => [...document.querySelectorAll('#shelves a.dish:not(.faded)')].map(a => a.getAttribute('href').slice(4)));
@@ -139,7 +145,7 @@ async function waitForJump(p, id, allowEnd) {
   const dianeIngredients = await L.txt(diane, '#r-ing + .ing');
   // the head chef's card from the book (folded 13 Dec 2026): red wine only, a 5 L batch
   ok(/1000 ml\s*Red cooking wine/i.test(dianeIngredients) && !/White cooking wine/i.test(dianeIngredients) && /Deglaze with the red cooking wine/.test(dianeMethod), 'Diane Sauce: 1000 ml red cooking wine, no white');
-  ok(/Worcestershire sauce and the tomato sauce.*Top up with the cooking cream.*slurry with the gravy powder/.test(dianeMethod) && /Batch: 12 L/.test(await L.txt(diane, '#main')) && /400 ml of water/.test(dianeMethod) && /400 ml\s*Water/.test(dianeIngredients) && /8 L\s*Water/.test(dianeIngredients), 'Diane Sauce: a 12 L batch, the slurry 400 ml on the line and in the step; sauces, cream, slurry and a 5 L batch');
+  ok(/Worcestershire sauce and the tomato sauce.*Top up with the cooking cream.*gravy powder.*slurry/.test(dianeMethod) && /Batch: 12 L/.test(await L.txt(diane, '#main')) && /whisk the gravy powder with 1 L of cold water/.test(dianeMethod) && /1 L\s*Water\s*cold, for the slurry/.test(dianeIngredients) && /8 L\s*Water/.test(dianeIngredients), 'Diane Sauce: a 12 L batch, the slurry 1 L like every sauce, on the line and in the step');
   ok(/500 g\s*Tomato sauce/i.test(dianeIngredients) && !!(await diane.$('#r-plate svg')), 'Diane Sauce: tomato sauce quantity and pan drawing');
   await diane.context().close();
   const tartare = await L.open(b, '#/r/tartare', { wait: 1200 });

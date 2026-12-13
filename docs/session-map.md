@@ -341,6 +341,12 @@ A recipe folded into `js/data.js` was still marked Book file changed on the reci
 
 Files: `js/overlay.js`, `js/manage.js`, `docs/prep-book.md`, `docs/recipe-fold.md`, `scripts/recipe-fold-pr.sh` (the fold's pull request text), `docs/session-map.md`. Tests: `tests/fold-flag.test.js` (new, 12 checks, a real fold included), `tests/manage.test.js` (Needs a look counts only the recipe that differs).
 
+## Every sauce has the same slurry, 13 December 2026
+
+The fold had made the mushroom sauce a 5 L card. The owner asked for the old 12 L card back and the same slurry on every sauce: the powder whisked into 1 L of cold water (`docs/head-chef-decisions.md`, 13 Dec). Mushroom: the old card, with the head chef's Milk line and finished mark kept. Diane: 400 ml becomes 1 L. Gravy and red wine jus: 1 L of the batch water is the slurry, totals unchanged. Peppercorn already said 1 L. The head chef's book copies still win on the phones until Go back to the book file's copy is tapped on each card.
+
+Files: `js/data.js`, `docs/head-chef-decisions.md`, `docs/session-map.md`. Tests: `tests/recipes.test.js` (the 12 L mushroom card, the 1 L slurry on each sauce; the old cards fail them), `tests/compose-read.js` (Button mushrooms), `tests/proofs/sauce-slurry.proof.js`, `tests/proofs/diane-sauce.proof.js` (1 L now).
+
 ## The Diane sauce adds up, 13 December 2026
 
 The folded Diane card said 5 L with about 24 L of amounts, and two slurry amounts. The owner chose 12 L with the amounts halved and a 400 ml slurry (`docs/head-chef-decisions.md`, 13 Dec). The head chef's book copy still wins on the phones until Go back to the book file's copy is tapped on the card.
