@@ -1,6 +1,6 @@
 # Sales links made simple, through the recipe cards
 
-13 December 2026. **Council done, waiting for the head chef: round 1 Build smaller (5 of 5); round 2 recommends A's places with B's plan order and C's week setup, built in steps (see Recommendation).** Nothing in the book has changed. Role-based analysis by fresh reviewers given the same evidence packet, not research with staff. All data in the screenshots is made up.
+13 December 2026. **Chosen, 13 December 2026: the recommended mix, fixes first** (owner: "go with the mix, start with the fixes first"). Step 1 is being built; see Chosen at the end. Nothing in the book has changed. Role-based analysis by fresh reviewers given the same evidence packet, not research with staff. All data in the screenshots is made up.
 
 ## The problem
 
@@ -301,3 +301,6 @@ Why it beats the single designs: it keeps A's places, which four reviewers ranke
 3. The new words: "Leave out" (was Ignore, then Not on these orders), "Order from sales" (was Plan order or prep), "Link" on every row.
 4. Still open from round 1: which part hurts most today, and has a wrong amount reached an order?
 
+## Chosen
+
+13 December 2026, the owner: "go with the mix, start with the fixes first". The mix as recommended, built in the steps above. Step 1 (today's traps, no recipe matching) comes first. The portion page departure, the new words and the open questions are taken as part of the mix; the words are checked again with the head chef on the built pages.
