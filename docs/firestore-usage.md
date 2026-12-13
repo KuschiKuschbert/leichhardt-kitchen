@@ -24,6 +24,10 @@ At a venue with weekly sales enabled, opening Today (Admin Inbox or chef Dashboa
 
 An enabled reminder checks `suppliersales/weekly` once when its chosen Queensland weekday and time have arrived. It remembers just the answer for the expected week while that panel is open. The clock wakes at the next relevant boundary. There is no polling, listener or browser copy of the report. A confirmed import invalidates the answer. Opening Find or expanding the directory uses the panel's current state. Saving a changed schedule uses a transaction with one preference read and one write. A retry of a change already accepted reads the revision and writes nothing. Personal preferences are included in the encrypted nightly backup. [File uploads and personal reminders](supplier-sales.md#file-uploads-and-personal-reminders)
 
+## Link from the recipe cards, 14 December 2026
+
+No new read. The page uses the sales document, the catalogue and the order history the supplier page already holds, and the recipe cards on the phone (`js/data.js` with the head chef's changes). "Ordered in the same days" is shown only when that history is loaded and reaches back to the sales week; otherwise the item says "No recent order to compare", with no read to fetch it. Save is the import's one write of `suppliersales/weekly` (one get, one set). [Link from the recipe cards](supplier-sales.md#sales-links)
+
 ## Import portion map, 1 December 2026
 
 No new read. The import uses the sales document and catalogue Supplier order already read, reads the chosen workbook in the browser, and saves the links in one write of `suppliersales/weekly` (the same transaction as saving one link: one get, one set). A clash with another writer is refused and asks for a reload. Nothing is kept on the phone. [Import portion map](supplier-sales.md#import-portion-map)

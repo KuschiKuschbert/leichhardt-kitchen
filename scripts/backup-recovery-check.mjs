@@ -27,7 +27,7 @@ assert.equal(localDemo({ FIRESTORE_EMULATOR_HOST: '[::1]:8097', GCLOUD_PROJECT: 
 const app = initializeApp({ projectId: target.project }, 'backup-recovery-check');
 const db = getFirestore(app);
 db.settings({ host: target.host, ssl: false });
-const sourcePin = String(randomInt(100000, 1000000)), restoredPin = sourcePin === '999999' ? '100000' : String(+sourcePin + 1);
+const sourcePin = String(randomInt(1000, 10000)), restoredPin = sourcePin === '9999' ? '1000' : String(+sourcePin + 1);
 const source = db.collection('kitchens').doc(sourcePin), restored = db.collection('kitchens').doc(restoredPin);
 const folder = mkdtempSync(join(tmpdir(), 'lk-backup-recovery-')), key = randomBytes(32).toString('base64');
 const scripts = fileURLToPath(new URL('.', import.meta.url)), at = Date.now();

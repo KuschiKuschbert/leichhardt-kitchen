@@ -14,6 +14,11 @@ on:
     - cron: '*/10 * * * *'
   workflow_dispatch:
     inputs:
+      venue:
+        description: A venue's id to run it even if it is not set up yet. Leave empty for every venue that is set up
+        required: false
+        default: ''
+        type: string
       prep_chart_only:
         description: Refresh the Prep category report only
         type: boolean
@@ -36,7 +41,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: v
-        run: echo "list=$(node scripts/venues.cjs matrix)" >> "$GITHUB_OUTPUT"
+        env:
+          PICK: ${{ github.event_name == 'workflow_dispatch' && inputs.venue || '' }}
+        run: |
+          # A venue that is not set up yet is left out (docs/venues.md, Skipped until set up); a venue named by hand runs.
+          node scripts/venues.cjs skipped --pick "$PICK" >> "$GITHUB_STEP_SUMMARY"
+          list=$(node scripts/venues.cjs matrix --live --pick "$PICK")
+          echo "list=$list" >> "$GITHUB_OUTPUT"
   push:
     needs: venues
     name: Send (${{ matrix.venue.id }})

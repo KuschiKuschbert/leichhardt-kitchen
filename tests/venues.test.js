@@ -17,7 +17,7 @@ const throws = (fn, re) => { try { fn(); return false; } catch (e) { return re.t
 
 const home = JSON.parse(fs.readFileSync(path.join(root, 'venues', 'leichhardt.json'), 'utf8'));
 const demo = {
-  id: 'demo', name: 'Seaside Hotel', short: 'Seaside', address: 'https://demo-venue-kb.web.app/', host: 'firebase', book: 'empty', secrets: 'environment',
+  id: 'demo', name: 'Seaside Hotel', short: 'Seaside', address: 'https://demo-venue-kb.web.app/', host: 'firebase', book: 'empty', secrets: 'environment', live: true,
   firebase: { apiKey: 'AIza' + 'D'.repeat(35), authDomain: 'demo-venue-kb.firebaseapp.com', projectId: 'demo-venue-kb', storageBucket: 'demo-venue-kb.firebasestorage.app',
     messagingSenderId: '123456789012', appId: '1:123456789012:web:abcdef0123456789', appCheckEnterpriseKey: '6L' + 'd'.repeat(38) }
 };
@@ -68,6 +68,31 @@ function registry(extra) {
   fs.writeFileSync(path.join(fake, 'index.html'), fs.readFileSync(path.join(root, 'index.html'), 'utf8').replace('https://' + home.firebase.authDomain + ';', 'https://' + home.firebase.authDomain + ' https://another-project.firebaseapp.com;'));
   ok(throws(() => V.checkPagesFiles(list, fake), /security header/), 'a security header naming a second sign-in host is refused');
 
+  // live (13 Dec 2026): scheduled jobs leave out a venue that is not set up yet, so a red job is always a real fault
+  const wip = Object.assign(copy(demo), { live: false });
+  ok(home.live === true && list.every(v => typeof v.live === 'boolean'), 'every venue file says whether it is live, and Leichhardt is');
+  ok(throws(() => V.validVenue(Object.assign(copy(home), { live: 'true' })), /live is true or false/), 'a live setting that is not true or false is refused');
+  const noLive = copy(home); delete noLive.live;
+  ok(throws(() => V.validVenue(noLive), /exactly these fields/), 'a venue file that does not say whether it is live is refused');
+  ok(V.matrix([home, wip]).map(v => v.id).join(',') === 'leichhardt,demo', 'matrix with no filter still lists every venue (Set up a venue, Live click tests, Publish site)');
+  ok(V.matrix([home, wip], false, true).map(v => v.id).join(',') === 'leichhardt', 'matrix --live leaves out a venue that is not set up yet');
+  ok(V.matrix([home, wip], false, true, 'demo').map(v => v.id).join(',') === 'demo', 'a venue named by hand runs even when it is not live, alone');
+  ok(V.matrix([home, wip], false, true, 'all').map(v => v.id).join(',') === 'leichhardt' && V.matrix([home, wip], false, true, '').length === 1, 'all or nothing named: only venues that are set up');
+  ok(V.matrix([home, wip], true, true).length === 0 && V.matrix([home, demo], true, true).map(v => v.id).join(',') === 'demo', 'the hosted and live filters work together');
+  ok(throws(() => V.matrix([home, wip], false, true, 'nowhere'), /no venue named/), 'naming a venue that does not exist is refused');
+  ok(V.skipped([home, wip], '').join('|') === 'demo is not set up yet: skipped' && V.skipped([home, demo], '').length === 0 && V.skipped([home, wip], 'demo').length === 0, 'the job summary says in one plain line which venue was skipped');
+  const cli = args => require('child_process').spawnSync(process.execPath, [path.join(root, 'scripts', 'venues.cjs')].concat(args), { encoding: 'utf8' });
+  const liveIds = JSON.parse(cli(['matrix', '--live']).stdout).map(v => v.id), allIds = JSON.parse(cli(['matrix']).stdout).map(v => v.id);
+  ok(liveIds.every(id => list.find(v => v.id === id).live === true) && liveIds.includes('leichhardt') && allIds.length === list.length, 'the command line gives only live venues with --live, every venue without it');
+  // The scheduled jobs use --live; the jobs that set a venue up do not
+  const wfText = f => fs.readFileSync(path.join(root, '.github', 'workflows', f), 'utf8');
+  for (const f of ['nightly-backup.yml', 'lock-probe.yml', 'nightly-learning.yml', 'cutoff-push.yml', 'publish-rules.yml']) {
+    ok(/venues\.cjs matrix --live --pick "\$PICK"/.test(wfText(f)), f + ' leaves out a venue that is not set up yet');
+    // a refusal (a typo in the venue box) stops the step with its own sentence, not a later empty matrix
+    ok(/^\s*list=\$\(node scripts\/venues\.cjs matrix --live --pick "\$PICK"\)$/m.test(wfText(f)), f + ' stops on a venue id with no venue file');
+  }
+  for (const f of ['venue-setup.yml', 'publish-site.yml', 'live-tests.yml', 'recipe-fold.yml']) ok(!/matrix --live/.test(wfText(f)), f + ' still runs for a venue that is not live');
+
   const bad = (change, re, msg) => ok(throws(() => V.validVenue(Object.assign(copy(demo), change)), re), 'a venue file is refused: ' + msg);
   bad({ supplierSales: 'true' }, /supplierSales/, 'its sales pilot setting must be a boolean');
   bad({ firebase: Object.assign(copy(demo.firebase), { authDomain: 'other-project.firebaseapp.com' }) }, /authDomain/, 'its sign-in host is another project\'s');
@@ -81,6 +106,41 @@ function registry(extra) {
   ok(throws(() => V.checkRegistry(two), /repository secrets/), 'two venues while one still uses repository secrets is refused (a missing secret would be the other venue\'s)');
   ok(throws(() => V.checkRegistry([Object.assign(copy(home), { secrets: 'environment' }), copy(demo), Object.assign(copy(demo), { id: 'demo2', address: 'https://demo-venue-kb.firebaseapp.com/' })]), /share one project/), 'two venues on one project are refused');
   ok(!throws(() => V.checkRegistry([Object.assign(copy(home), { secrets: 'environment' }), copy(demo)]), /./), 'two venues, each with its own environment, are fine');
+
+  // 1b. The kitchen PIN is exactly 4 digits everywhere, as the phones take it (13 Dec 2026, docs/venues.md). Every line in a
+  // workflow, script or the Lock probe that checks a PIN's length is found and must say exactly 4 (a date's \d{2} on the same line is not a
+  // PIN check). The ten-plus jobs that read the PIN must each keep a check.
+  {
+    const files = [];
+    for (const dir of [path.join('.github', 'workflows'), 'scripts']) {
+      for (const f of fs.readdirSync(path.join(root, dir))) if (/\.(yml|mjs|cjs|js|sh)$/.test(f)) files.push(path.join(dir, f));
+    }
+    files.push(path.join('tests', 'rules', 'probe.mjs'));
+    const pinLine = /KITCHEN_PIN|\bpin\b|\bPIN\b/;
+    const bounds = /(?:\\d|\[0-9\])\{(\d+)(?:,(\d*))?\}/g, words = /\b(\d+|four|six|eight) to (\d+|four|six|eight) digits\b/ig;
+    const bad = [], checked = {};
+    for (const f of files) {
+      fs.readFileSync(path.join(root, f), 'utf8').split('\n').forEach((line, i) => {
+        if (!pinLine.test(line)) return;
+        let m;
+        bounds.lastIndex = 0;
+        while ((m = bounds.exec(line))) {
+          if (m[1] === '4' && m[2] === undefined) (checked[f] = checked[f] || []).push(i + 1);
+          else if (m[2] !== undefined || +m[1] >= 3) bad.push(f + ':' + (i + 1) + ' ' + m[0]);
+        }
+        if (words.test(line)) bad.push(f + ':' + (i + 1) + ' says a range of digits');
+        words.lastIndex = 0;
+      });
+    }
+    ok(bad.length === 0, 'every check of the kitchen PIN in the workflows and scripts takes exactly 4 digits and says so' + (bad.length ? ': ' + bad.join(', ') : ''));
+    const must = ['.github/workflows/venue-setup.yml', '.github/workflows/publish-rules.yml', 'scripts/publish-rules.sh', 'scripts/nightly-backup.mjs',
+      'scripts/access-bootstrap.mjs', 'scripts/import-prep-standards.mjs', 'scripts/cutoff-push.mjs', 'scripts/nightly-learn.mjs', 'scripts/nightly-analysis.mjs',
+      'scripts/nightly-events.mjs', 'scripts/nightly-kbsnap.mjs', 'scripts/match-live-prep.mjs', 'scripts/function-order-receipts.mjs', 'scripts/season-recap.mjs',
+      'scripts/transfer-index.mjs', 'scripts/waste-range-check.mjs', 'tests/rules/probe.mjs'].map(f => f.replace(/\//g, path.sep));
+    const missing = must.filter(f => !checked[f]);
+    ok(missing.length === 0, 'each job that reads the kitchen PIN still checks it is 4 digits' + (missing.length ? ': missing in ' + missing.join(', ') : ''));
+    ok(!/4 to 8 digits|4 to 6 digits/.test(fs.readFileSync(path.join(root, 'docs', 'venues.md'), 'utf8')), 'docs/venues.md no longer says some checks take 4 to 8 or 4 to 6 digits');
+  }
 
   // 2. The guard each job runs first
   const sa = p => JSON.stringify({ type: 'service_account', project_id: p, private_key: '-----BEGIN PRIVATE KEY-----made-up' });

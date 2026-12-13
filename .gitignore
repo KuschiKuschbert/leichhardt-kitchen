@@ -24,3 +24,6 @@ kitchen-book-*.json.enc
 scripts/ai-bakeoff/node_modules/
 scripts/ai-bakeoff/results/
 scripts/ai-bakeoff/results-selftest/
+
+# the folder Publish site builds
+_site/

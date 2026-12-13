@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { anonymousClaims, nextFour, adminGrant } from './device-auth-fixtures.mjs';
 setLogLevel('silent');
-const PIN = '000000', OWNER = 'headchef@test.local', K = `kitchens/${PIN}/`, NOW = Date.now();
+const PIN = '0000', OWNER = 'headchef@test.local', K = `kitchens/${PIN}/`, NOW = Date.now();
 if (!process.env.RULES) throw new Error('Set RULES to the compatible foundation rules file. This rollout check is separate from the strict-policy suite.');
 const source = process.env.RULES;
 const rules = readFileSync(source, 'utf8').replaceAll('KITCHEN_PIN', PIN).replaceAll('OWNER_EMAIL', OWNER).replaceAll('PLATFORM_EMAIL', OWNER).replaceAll('PLATFORM_ID', '');

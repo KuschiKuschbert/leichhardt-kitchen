@@ -81,7 +81,7 @@ jobs:
           say() { if [ "$2" = ok ]; then echo "Set: $1"; else echo "::error::$1: $2"; bad=1; fi; }
           [ -n "$VENUE_PROJECT" ] && say VENUE_PROJECT ok || say VENUE_PROJECT "not set (a variable in the environment)"
           [ -n "$FIREBASE_SA" ] && say FIREBASE_SA ok || say FIREBASE_SA "not set"
-          [[ "$KITCHEN_PIN" =~ ^[0-9]{4,8}$ ]] && say KITCHEN_PIN ok || say KITCHEN_PIN "not set, or not 4 to 8 digits"
+          [[ "$KITCHEN_PIN" =~ ^[0-9]{4}$ ]] && say KITCHEN_PIN ok || say KITCHEN_PIN "not set, or not 4 digits"
           [[ "$OWNER_EMAIL" =~ $email ]] && say OWNER_EMAIL ok || say OWNER_EMAIL "not set, or not an email address"
           [[ "$PLATFORM_EMAIL" =~ $email ]] && say PLATFORM_EMAIL ok || say PLATFORM_EMAIL "not set, or not an email address"
           [ "${#BACKUP_KEY}" -ge 16 ] && say BACKUP_KEY ok || say BACKUP_KEY "not set, or shorter than 16 characters"
