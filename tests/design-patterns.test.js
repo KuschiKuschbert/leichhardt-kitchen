@@ -21,6 +21,8 @@ const CLASSES = [
   'up-heading', 'up-toggle', 'up-jobs', 'up-cue',
   'su-last-kind', 'su-last-wide', 'su-last-dow',
   'su-attn', 'su-warn', 'su-portion-dishes', 'su-portion-fold', 'su-portion-hint',
+  // Sales links and Order from sales (13 Dec 2026): the count that adds up, the ticks, the open dish in the dock, the sum, the answer first
+  'su-sales-count', 'su-sales-tick', 'su-dock-linking', 'su-sales-sum', 'su-q', 'su-plan-answer', 'su-plan-sum',
   'ko-row', 'ko-chip', 'ko-say',
   'fe-list-tools', 'fe-contact-row', 'fe-tcell', 'fe-time', 'fe-tsay', 'fe-tq', 'fe-tamb', 'fe-tl', 'fe-tl-o',
   'cooling-clock', 'cooling-clock-status', 'cooling-chip', 'cooling-menu', 'cooling-row', 'cooling-start', 'cooling-status', 'cooling-error',

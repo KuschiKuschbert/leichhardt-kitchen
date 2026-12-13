@@ -468,6 +468,17 @@
     return C.convert(value.amount, value.unit, unit);
   }
 
+  /* A row's On hand count ({ amount, unit }, in the unit the chef counted in) in a forecast's portion unit: 1.5 kg is
+     1500 g; a count in the order unit uses the link's pack size (2 cases of 3000 g is 6000 g). null: the units do not
+     go together, so the chef is asked, never given 0. */
+  function countIn(count, demand) {
+    if (!count || !measured(count.amount) || !demand || !demand.unit) return null;
+    var same = C.convert(count.amount, count.unit, demand.unit);
+    if (same !== null) return same;
+    if (demand.perOrder > 0 && demand.orderUnit && C.normaliseUnit(count.unit) === C.normaliseUnit(demand.orderUnit)) return count.amount * demand.perOrder;
+    return null;
+  }
+
   function roundedTopUp(amount, unit, reason) {
     var scale = ['g', 'kg', 'ml', 'L'].indexOf(unit) >= 0 ? 1000 : 1;
     var steps = amount * scale;
@@ -644,7 +655,25 @@
     return plan;
   }
 
-  return { API: 1, nameKey: nameKey, itemKey: itemKey, catalogKey: catalogKey, validateReport: validateReport, portionSuggestions: portionSuggestions, planPortionMap: planPortionMap,
+  /* The days an order covers by default (council, 13 Dec 2026, condition 7): from the kitchen's today, so today's own
+     On hand count is used up first, to the day before the delivery after the one being ordered. occurrences are the
+     supplier cut-offs on the phone ({ cutoffId, at, deliveryDay, hol, done }); the order being made now is for the
+     first one still open at nowMs, so the days move at the cut-off, not at midnight or 04:00. null when the book cannot
+     tell: no cut-off, no second delivery in the list (a weekly supplier), a holiday order, or dates out of order. Then
+     the chef chooses the days. */
+  function coverDays(occurrences, cutoffId, nowMs, today) {
+    if (!cutoffId || !Array.isArray(occurrences) || !Number.isFinite(nowMs) || !Number.isFinite(dateValue(today))) return null;
+    var open = occurrences.filter(function (o) { return o && o.cutoffId === cutoffId && typeof o.at === 'number' && o.at > nowMs; })
+      .sort(function (a, b) { return a.at - b.at; });
+    var first = open[0], second = open[1];
+    if (!first || !second || first.hol || second.hol) return null;
+    var delivery = dateValue(first.deliveryDay), next = dateValue(second.deliveryDay);
+    if (!Number.isFinite(delivery) || !Number.isFinite(next) || next <= delivery || delivery < dateValue(today)) return null;
+    var until = new Date(next - DAY_MS).toISOString().slice(0, 10);
+    return { from: today, until: until, delivery: first.deliveryDay, next: second.deliveryDay, placed: !!first.done };
+  }
+
+  return { API: 1, coverDays: coverDays, countIn: countIn, nameKey: nameKey, itemKey: itemKey, catalogKey: catalogKey, validateReport: validateReport, portionSuggestions: portionSuggestions, planPortionMap: planPortionMap,
     validateLink: validateLink, validateSales: validateSales, suggest: suggest, validateDays: validateDays,
     prepareHistory: prepareHistory, productForecast: productForecast, forecast: forecast, prepTopUp: prepTopUp, orderTopUp: orderTopUp };
 });
