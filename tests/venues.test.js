@@ -47,6 +47,11 @@ function registry(extra) {
     !V.configJs(demo).includes('LK_PREP_CHART_ENABLED') &&
     V.matrix([home, demo]).map(v => v.prepChart).join(',') === 'true,false', 'only venues using the acceptance chart run the matcher and show its report');
   ok(throws(() => V.validVenue(Object.assign(copy(home), { prepChart: 'true' })), /prepChart is true or false/), 'an invalid chart opt-in is refused');
+  ok(home.events && home.events.page === 'https://leichhardthotel.com.au/whats-on/' &&
+    V.matrix([home, demo]).map(v => v.events).join(',') === 'true,false', 'only a venue with an events page reads the hotel\'s events each night');
+  ok(throws(() => V.validVenue(Object.assign(copy(home), { events: { page: 'http://leichhardthotel.com.au/whats-on/', skip: [] } })), /events.page/), 'an events page that is not https is refused');
+  ok(throws(() => V.validVenue(Object.assign(copy(home), { events: { page: 'https://leichhardthotel.com.au/whats-on/', skip: ['Not A Slug'] } })), /events.skip/), 'a skip list of anything but short names is refused');
+  ok(throws(() => V.validVenue(Object.assign(copy(home), { events: { page: 'https://leichhardthotel.com.au/whats-on/', skip: [], extra: 1 } })), /events is/), 'an events entry with other fields is refused');
   const other = Object.assign(copy(home), { firebase: Object.assign(copy(home.firebase), { projectId: 'another-project', authDomain: 'another-project.firebaseapp.com', storageBucket: 'another-project.firebasestorage.app' }) });
   const fake = fs.mkdtempSync(path.join(tmp, 'pages-'));
   fs.mkdirSync(path.join(fake, 'js'));

@@ -70,3 +70,16 @@ jobs:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
           KITCHEN_PIN: ${{ secrets.KITCHEN_PIN }}
         run: node nightly-analysis.mjs
+      - name: Read the hotel's events
+        # The venue's own What's On page (venues/<id>.json, "events"; scripts/nightly-events.mjs). The hotel's site being
+        # down is not the kitchen's failure: the last good list stays, the page says when it last read it, and this step
+        # never turns the night red.
+        if: ${{ !cancelled() && matrix.venue.events }}
+        continue-on-error: true
+        timeout-minutes: 5
+        working-directory: scripts
+        env:
+          VENUE: ${{ matrix.venue.id }}
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          KITCHEN_PIN: ${{ secrets.KITCHEN_PIN }}
+        run: node nightly-events.mjs

@@ -20,6 +20,9 @@ const ROOT = path.join(__dirname, '..');
 const DIR = path.join(ROOT, 'venues');
 const FIELDS = ['id', 'name', 'short', 'address', 'host', 'book', 'secrets', 'firebase'];
 const OPTIONAL_FLAGS = ['supplierSales', 'prepChart'];
+// The venue's own What's On page, read each night for the Functions and events page (scripts/nightly-events.mjs), and
+// the short names of its pages that are not events for the kitchen (a loyalty app, a charity). Public web addresses only.
+const OPTIONAL_OBJECTS = ['events'];
 const WEB = ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId', 'appCheckEnterpriseKey'];
 // A name goes into page text and into quoted strings in the copied code, so it holds only plain letters and spaces.
 const NAME = /^[A-Za-z0-9][A-Za-z0-9 .-]{1,38}[A-Za-z0-9.]$/;
@@ -30,8 +33,14 @@ function fail(file, what) { throw new Error((file ? file + ': ' : '') + what); }
 function validVenue(v, file) {
   if (!v || typeof v !== 'object' || Array.isArray(v)) fail(file, 'not a venue');
   const keys = Object.keys(v);
-  if (!FIELDS.every(k => keys.includes(k)) || keys.some(k => !FIELDS.includes(k) && !OPTIONAL_FLAGS.includes(k))) {
-    fail(file, 'needs exactly these fields: ' + FIELDS.join(', ') + ', with optional ' + OPTIONAL_FLAGS.join(', '));
+  if (!FIELDS.every(k => keys.includes(k)) || keys.some(k => !FIELDS.includes(k) && !OPTIONAL_FLAGS.includes(k) && !OPTIONAL_OBJECTS.includes(k))) {
+    fail(file, 'needs exactly these fields: ' + FIELDS.join(', ') + ', with optional ' + OPTIONAL_FLAGS.concat(OPTIONAL_OBJECTS).join(', '));
+  }
+  if (keys.includes('events')) {
+    const e = v.events;
+    if (!e || typeof e !== 'object' || Array.isArray(e) || Object.keys(e).some(k => !['page', 'skip'].includes(k))) fail(file, 'events is { page, skip }');
+    if (typeof e.page !== 'string' || !/^https:\/\/[a-z0-9.-]+\/([a-z0-9._-]+\/)*$/.test(e.page)) fail(file, 'events.page is an https address ending in /');
+    if (!Array.isArray(e.skip) || e.skip.some(x => typeof x !== 'string' || !/^[a-z0-9][a-z0-9-]{0,60}$/.test(x))) fail(file, 'events.skip is a list of page short names');
   }
   for (const flag of OPTIONAL_FLAGS) {
     if (keys.includes(flag) && typeof v[flag] !== 'boolean') fail(file, flag + ' is true or false');
@@ -101,7 +110,7 @@ function venueById(id, list = loadVenues()) {
 // The one line of JSON a workflow matrix reads. The GitHub environment is named like the venue.
 function matrix(list, hosted) {
   return list.filter(v => !hosted || v.host === 'firebase')
-    .map(v => ({ id: v.id, name: v.name, project: v.firebase.projectId, env: v.id, address: v.address, host: v.host, prepChart: v.prepChart === true }));
+    .map(v => ({ id: v.id, name: v.name, project: v.firebase.projectId, env: v.id, address: v.address, host: v.host, prepChart: v.prepChart === true, events: !!v.events }));
 }
 
 // Before a job touches a venue. sa is the FIREBASE_SA text ('' when the job has none), envProject the environment's
