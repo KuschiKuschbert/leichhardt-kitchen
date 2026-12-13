@@ -25,6 +25,7 @@ import { createRequire } from 'module';
 import { createHash } from 'node:crypto';
 import { simpleParser } from 'mailparser';
 import { qldDay, addDays, readDataLine, pickDays, mergeDays, LOOK_BACK } from './kbsnap-core.mjs';
+import { writeLines } from './cover-lines.mjs';
 
 const MAX_MAILS = 80;   // a week of reports is about 8; anything more is not KBSnap's
 
@@ -108,5 +109,13 @@ if (main) {
     else { console.log('KBSnap mailbox not read. The days already kept stay.'); process.exitCode = 1; }
   } catch {
     console.error('KBSnap read failed. The days already kept stay.'); process.exitCode = 1;
+  }
+  // Each cook's line from the covers (docs/cover-stats-options/brief.md, Chosen). Counts only in the log: it is public.
+  try {
+    const c = await writeLines(K);
+    console.log(c.ok ? 'Cover lines: ' + (c.on ? c.people + ' people given a line' : 'not turned on yet') + ', ' + c.held + ' records held, ' + c.read + ' team days read.'
+      : 'Cover lines left as they were: ' + c.why + '.');
+  } catch {
+    console.error('Cover lines failed. Last night\'s lines stay.'); process.exitCode = 1;
   }
 }

@@ -3,6 +3,12 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## Each cook's line from the covers: the night job (step 1 of 4), 13 December 2026
+
+The owner chose each cook's own line from last night's covers, all five kinds mixed ([brief](cover-stats-options/brief.md#chosen-13-december-2026)). Step 1 is the night job only: after the mail read it works out who was on each service from the saved team plan, lays the head chef's fixes over the numbers, holds a record a third above the best, and writes each person's lines once the head chef turns them on. No phone reads any of it yet ([note](kbsnap.md#each-cooks-line-from-the-covers-step-1-of-4-the-night-job-13-december-2026)).
+
+Files: `scripts/cover-lines-core.mjs`, `scripts/cover-lines.mjs`, `scripts/cover-lines-check.mjs` (new), `scripts/nightly-kbsnap.mjs`, `.github/workflows/pr-tests.yml`, `docs/kbsnap.md`, `README.md`. Tests: `scripts/cover-lines-check.mjs` on the emulator; it fails with the slow-night guard or the hold taken out.
+
 ## Cover numbers in the book: council round 2, 13 December 2026
 
 How KBSnap's nightly numbers show in the book, drawn after the 03:00 reader. Three designs (A the bubble says it, B a yesterday line and a covers report, C only records speak); C first for six of seven reviewers. The recommendation is a mix: Home unchanged on ordinary mornings, the mascot cheers a record, the head chef fixes a wrong number where it shows, a record far above the best waits for the head chef, the detail in an Inbox fold. The owner then chose a better way: each cook's own line in the mascot's welcome, all five kinds mixed (you were there, today like a day you worked, your own best, milestones, team streaks), with who was on from Today's team and the mix's guards kept. Nothing in the book changes yet ([brief](cover-stats-options/brief.md#chosen-13-december-2026)).
