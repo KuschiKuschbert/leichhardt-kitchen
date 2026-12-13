@@ -9,6 +9,14 @@ The head chef chose three ideas to make Sales links easier. The list runs from t
 
 Files: `js/supplier-sales-core.js` (`salesCover()`, `siblingKey()`, `trimMemory()`; loaded at `?v=7`), `js/suppliers.js` (the sort and `salesCoverHTML()`, `salesAlikeHTML()` and `linkSalesAlike()` with Undo, the trim chip from `salesTrimsFor()`, "1 piece" in `salesAmount()`), `css/app.css` (`.su-sales-cover`, `.su-sales-alike`, the trim chip wraps), `docs/supplier-sales.md`, `docs/design-patterns.md`, `README.md`. Tests: `tests/supplier-sales-core.test.js`, `tests/supplier-sales-smarter.test.js` (new), `tests/supplier-module-version.test.js`, `tests/design-patterns.test.js`, `tests/proofs/sales-links-smarter.proof.js` (new).
 
+## Whole-app check after the November and December upgrades, 13 December 2026
+
+The owner asked whether this month's work missed links, dependencies, counts or insights, lost consistency or plain words for a non-technical head chef, left dead code, or tracks things nobody sees, and whether `CLAUDE.md`, the skills and the council need updating. Six independent reviews (wiring, tracking, a new venue's setup, consistency, dead code, the rules and council), each checked by an adversarial reviewer; CI history read from GitHub. Source review only, nothing exercised in a browser. No change to the book in this entry: the findings went into the registers that already exist, and the fixes and choices are open work items 17 to 23.
+
+Headline: the book shows its kitchen data well but not its own health. Leichhardt's encrypted backup failed from 20 Nov to 12 Dec 2026 unseen, hidden by the Strand's red runs. The kitchen PIN length differs between the phones (4) and the checks (4 to 8, 4 to 6). Dead code is small (one function, about 9 KB of styles, the Dashboard's point reading).
+
+Files: `docs/open-work.md` (items 14 and 17 to 23, Bringing the code in line), `docs/backup-recovery.md` (Gaps), `docs/venues.md` (Red until set up, the PIN, the move and new venue steps), `docs/chef-first.md` (plain words and defaults rows; Cleaning's two missed lines), `docs/consistency-sweep-options/findings.md` (REN-1 to REN-6), `docs/firestore-usage.md` (the covers row), `docs/keeping-usage-down.md` and `CLAUDE.md` (sizes, `js/cover-chef.js`, red by design).
+
 ## Sales links: the likely recipe card for a till name, 13 December 2026
 
 The till names dishes its own way ("Chicken Wings - Small", "Add Prawns 1 - (Pasta/Salad Mod)"), so step 2 rarely found a card by name. The row now says which card a dish looks like and Link asks "Is it the recipe card ...?", filling only on Yes; a serve size leaves the amount to the chef. Note: `docs/supplier-sales.md` (The till's own names); brief: `docs/sales-links-recipe-options/brief.md`.
