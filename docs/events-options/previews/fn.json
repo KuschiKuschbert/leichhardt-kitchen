@@ -60,5 +60,65 @@
   "firstCard": -1556,
   "evLines": 16,
   "sideways": false
+ },
+ "f2/ann-390": {
+  "screens": 4,
+  "firstCard": 610,
+  "evLines": 9,
+  "sideways": false
+ },
+ "f2/ann-768": {
+  "screens": 3.21,
+  "firstCard": 646,
+  "evLines": 9,
+  "sideways": false
+ },
+ "f2/ann-1920": {
+  "screens": 2.81,
+  "firstCard": 646,
+  "evLines": 9,
+  "sideways": false
+ },
+ "f2/fay-1920": {
+  "screens": 3.09,
+  "firstCard": 646,
+  "evLines": 9,
+  "sideways": false
+ },
+ "f2/bo-390-14": {
+  "screens": 5.21,
+  "firstCard": -1652,
+  "evLines": 16,
+  "sideways": false
+ },
+ "f2-failed/ann-390": {
+  "screens": 4.08,
+  "firstCard": 610,
+  "evLines": 9,
+  "sideways": false
+ },
+ "f2-failed/ann-768": {
+  "screens": 3.25,
+  "firstCard": 646,
+  "evLines": 9,
+  "sideways": false
+ },
+ "f2-failed/ann-1920": {
+  "screens": 2.85,
+  "firstCard": 646,
+  "evLines": 9,
+  "sideways": false
+ },
+ "f2-failed/fay-1920": {
+  "screens": 3.13,
+  "firstCard": 646,
+  "evLines": 9,
+  "sideways": false
+ },
+ "f2-failed/bo-390-14": {
+  "screens": 5.29,
+  "firstCard": -1652,
+  "evLines": 16,
+  "sideways": false
  }
 }

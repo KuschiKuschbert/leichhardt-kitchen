@@ -1,6 +1,6 @@
 # The hotel's events in the kitchen book: council round 1 (10 Dec 2026)
 
-**Status: round 2 done. Nothing built. The council recommends a mix of A, B and C (below); the head chef chooses.**
+**Status: round 2 and design F done. Nothing built. The council now recommends F, repaired (F2, at the end); the owner chooses.**
 
 ## Owner's answers (10 Dec 2026)
 
@@ -209,3 +209,50 @@ For the head chef: B's sheet is not recommended, so no pop-up needs your OK. You
 | Sideways scroll | no | no |
 
 F costs about 100 px before today's first function card on a phone and lengthens the page by about two thirds of a screen for 7 days. Prep, Orders and Today's team rows are untouched (the strip words show only with the week open). Same nightly read and the same one read a day per device as M.
+
+## F against M: seven scores (1 to 10, higher is better)
+
+The same seven reviewers' roles, fresh agents, each given F, M, the packet, the code and the pictures, told to judge F on its merits (not because the owner proposed it, nor M because the council had). Role-based analysis of Preview stills.
+
+| Reviewer | M | F | Their pick |
+| --- | --- | --- | --- |
+| Cook mid-service | 6 | 7 | F |
+| Head chef | 6 | 7 | F, 14 days ahead by default |
+| Skeptic | 6 | 7 | F, repaired |
+| New starter | 6 | 7 | F, repaired |
+| Keeper of the book | 6 | 7 | F, repaired |
+| Kitchen screen designer | 6 | 7 | F, repaired |
+| UI and UX designer | 6 | 7 | F, repaired |
+
+All seven: F and M differ in structure. **Why F wins:** nothing to save, no chef write and no new rule for it (about 26,000 bytes of rules left); Today's team keeps its rows; Functions already splits today from the days ahead (Things 3) and has the two weeks. **What F loses:** Fix where you see it. A wrong kind or a stray entry is fixed in the nightly read's word list, not by the chef. All seven put the kind correction with the covers comparison (cover stats stage 2), where the kind first matters.
+
+## Break-it findings (F)
+
+| Scenario | Evidence | Disposition |
+| --- | --- | --- |
+| Names squeezed on a phone in events-only rows ("Leichhardt / Live") | Reproduced, f/ann-390-whole.png | Fixed in F2: one two-column line everywhere |
+| A gig read as a booked function (the cards say "EVENT 17:30"; the label was hidden on events-only rows) | Risk | Fixed in F2: "At the hotel" on every group |
+| A failed read looks like a quiet week, and "read 03:00 today" stays true-looking | Risk | Fixed in F2: the read time shows only when old or failed (f2-failed/) |
+| A guessed kind spoils the covers comparison unseen | Risk | F2 shows "Kind to come" when the word list has no match |
+| Today's first function card pushed 96 px down | Measured | Fixed in F2: a day's hotel lines go below its functions (first card 610 px, as today) |
+| Front of house only staff (Fay) cannot read `summary`: the rules give it to kitchen readers only | Source review (keeper) | Owner's choice below; if yes, a narrow read rule for the events record, on the emulator, published before the code |
+| The roster for next week is written midweek; the page shows 7 days unless Show the next 14 days is tapped | Risk (head chef) | Owner's choice below |
+
+## The repaired F (F2)
+
+[designs/f2.js](designs/f2.js), pictures in [previews/f2/](previews/f2/) and [previews/f2-failed/](previews/f2-failed/).
+
+| Measured (Preview) | Functions today | F | F2 |
+| --- | --- | --- | --- |
+| Today's first function card, 390 / 1920 (px) | 610 / 646 | 706 / 701 | 610 / 646 |
+| Page length, 390 / 768 / 1920 (screens) | 3.25 / 2.61 / 2.25 | 3.89 / 2.99 / 2.60 | 4.00 / 3.21 / 2.81 |
+| Page length, 390, 14 days | 3.68 | 4.95 | 5.21 |
+| Taps: Service view, Print prep sheet | 1 | 1 | 1 |
+| Taps: two weeks of events | | 1 | 1 |
+| Chef saves | | none | none |
+
+On Today's team, the week strip words say "Live music 21:00", not "Live" (the new starter).
+
+## Recommendation (13 Dec 2026)
+
+**Build F2:** the hotel's events read-only on Functions, under each day's functions, labelled "At the hotel", two weeks ahead with the page's own button, "Kind to come" instead of a guess, the read time only when old or failed; and the week strip words on Today's team. Not on Prep, the functions strip or Home. Main downside: a chef cannot correct a kind or remove a stray entry on screen; that waits for the covers comparison. **For the owner:** (1) F2 or M; (2) should front of house only staff see the events too (a narrow read rule); (3) should Functions open on 14 days, or stay at 7 with the button.
