@@ -82,17 +82,19 @@ const card = p => p.evaluate(() => {
     p = await L.open(b, '#/fn', { who: 'ann', extra: data({ noFn: true }), wait: 2000 });
     await L.waitFor(p, () => !!document.querySelector('.ev-card'));
     ok(await p.evaluate(() => !document.querySelector('#ev-all') && /Quiz Night/.test(document.querySelector('.ev-card ul').textContent)), 'no function today: the card is open on a phone');
-    // The look (owner, 13 Dec 2026, "Smaller and flat" in docs/events-options/brief.md): a quiet flat list under the page's own
+    // The look ("Smaller and flat" in docs/events-options/brief.md, proposed 14 Dec 2026, held for the owner): a quiet flat list under the page's own
     // section heading, never a box, so a function stays the only raised thing and an event is not taken for one
+    await L.waitFor(p, () => [...document.querySelectorAll('.fn-sec-h')].some(e => /Upcoming functions/.test(e.textContent)));
     const look = await p.evaluate(() => {
       const c = document.querySelector('.ev-card'), cs = getComputedStyle(c), h = c.querySelector('.ev-h'), up = [...document.querySelectorAll('.fn-sec-h')].find(e => /Upcoming functions/.test(e.textContent));
-      const wl = c.querySelector('.ev-wk h4');
-      return { box: cs.borderTopStyle + '|' + cs.boxShadow + '|' + cs.backgroundColor, tag: h.tagName, sec: h.classList.contains('fn-sec-h'), same: !up || getComputedStyle(h).fontSize === getComputedStyle(up).fontSize,
-        sub: (h.querySelector('.fn-sec-d') || {}).textContent, label: wl ? getComputedStyle(wl).color : '' };
+      const wl = c.querySelector('.ev-wk h4.ev-wl'), src = c.querySelector('.ev-h .ev-src');
+      return { box: cs.borderTopStyle + '|' + cs.boxShadow + '|' + cs.backgroundColor, tag: h.tagName, sec: h.classList.contains('fn-sec-h'), same: !!up && getComputedStyle(h).fontSize === getComputedStyle(up).fontSize,
+        sub: (h.querySelector('.fn-sec-d') || {}).textContent, label: wl ? getComputedStyle(wl).color : '', src: src ? src.textContent : '' };
     });
     ok(look.box === 'none|none|rgba(0, 0, 0, 0)', 'the events card has no edge, no shadow and no fill (' + look.box + ')');
     ok(look.tag === 'H3' && look.sec && look.same && look.sub === 'Not functions: nothing to prep or send', 'it wears the page\'s section heading, with the words on the same line (' + look.tag + ', ' + look.sub + ')');
-    ok(look.label === 'rgb(85, 88, 94)', 'the week label is the neutral grey, not orange (' + look.label + ')');
+    ok(look.label === 'rgb(85, 88, 94)', 'the week label is the neutral grey, not orange, one level under the heading (' + look.label + ')');
+    ok(look.src === 'From the hotel\'s website, read each night.', 'the heading line ends with where the list comes from, as Up to date does on Today (' + look.src + ')');
     await p.context().close();
 
     // Front of house only, on the 1920 screen: the card too, both weeks side by side

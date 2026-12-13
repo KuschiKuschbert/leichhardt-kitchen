@@ -3,6 +3,12 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## Functions and events smaller and flat, 14 December 2026
+
+The owner asked for the events and the function cards on Functions and events to be a bit smaller and more in line with the guidelines. Quick check, then four independent reviewers. Proposed and held for the owner's yes: the events become a flat list under the page's own section heading (no dashed box, grey week labels, the shared fold, a straight name column on a phone, the source at the heading line's end); the function cards are a little smaller and keep their time and guest count whole; a day is no longer a raised box round raised cards. Events at 390 with no function today 581 to 426 px; Service view now on the first screen at 768 and 1920 with a function today. [Brief](events-options/brief.md#smaller-and-flat-proposed-14-dec-2026-held-for-the-owner).
+
+Files: `js/functions.js` (`evHTML()`, `cardHTML()`), `css/app.css` (`.ev-*`, `.fn-c0`, `.fn-nw`, the function card, `.fn-daycard`), `tests/fn-events.test.js`, `tests/design-patterns.test.js`, `tests/proofs/fn-events-smaller.proof.js` (new), `docs/design-patterns.md`, `docs/events-options/brief.md`, `docs/fn-day-summary-options/brief.md`, `README.md`.
+
 ## Link from the recipe cards: many dishes in one go, 14 December 2026
 
 Step 4 of the Sales links mix, version 1 as the owner chose, and the Import portion map button renamed Link from the recipe cards. Step 1 asks "Is it the X card? Yes / Choose another" once for each dish or group of till names that differ only in brackets, most sold first; step 2 asks each ingredient found by name once, then each supplier item's trim, pack count and any serve once, compares the week from the cards with what was ordered in the same days, and saves once. The workbook is the page's second source. Notes: `docs/supplier-sales.md` (Sales links), `docs/sales-links-recipe-options/brief.md` (Step 4), `docs/head-chef-decisions.md`, `docs/design-patterns.md`, `docs/firestore-usage.md`.

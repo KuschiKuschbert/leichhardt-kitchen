@@ -2138,9 +2138,12 @@
         (wt.length > 1 ? ' <span class="fn-of">+' + (wt.length - 1) + ' more waiting</span>' : '') + '</span>' + nx;
       once = n === 1 && !w.done;   // one round, not sent yet: Next out already says its time and its platters
     }
-    var eb = ['Event ' + when(f.start, f.date), f.loc, guestsText(f)].filter(Boolean).join(' · ');
+    // the small line: the time and the guest count each stay whole, and a dot stays at the end of its line, so a narrow
+    // phone or large text never leaves "guests" alone on a line (the room name, typed by a person, may wrap)
+    var nw = function (x) { return '<span class="fn-nw">' + esc(x) + '</span>'; };
+    var eb = [nw('Event ' + when(f.start, f.date)), f.loc ? esc(f.loc) : '', nw(guestsText(f))].filter(Boolean).join('<span class="fn-nw"> ·</span> ');
     var food = (f.first ? 'Food from ' + when(f.first, f.date) : 'Food times TBC') + (n > 1 ? ' · ' + n + ' rounds' : '');
-    return '<li class="fn-card' + (off ? ' is-off' : '') + '"><a href="#/fn/' + encodeURIComponent(f.id) + '"><span class="fn-c0">' + esc(eb) + '</span><span class="fn-c1"><b>' + esc(f.name) + '</b>' +
+    return '<li class="fn-card' + (off ? ' is-off' : '') + '"><a href="#/fn/' + encodeURIComponent(f.id) + '"><span class="fn-c0">' + eb + '</span><span class="fn-c1"><b>' + esc(f.name) + '</b>' +
       (off ? ' <span class="fn-tag fn-t-off">Cancelled</span>' : '') + (f.kc ? ' <span class="fn-tag fn-t-kc">Kitchen comment</span>' : '') + '</span>' + nx +
       (once ? '' : '<span class="fn-c2">' + esc(food) + '</span><span class="fn-c3">' + esc(linesText(f)) + ' (' + tot + ')</span>') +
       (cleared(f) ? '<span class="fn-c2 fn-cleared">' + esc(clearedWords(f)) + '</span>' : '') +
@@ -2451,8 +2454,11 @@
   function evHTML(today, fnToday) {
     evLoad();
     if (EV.state === 'none' || (!EV.v && EV.state !== 'error')) return '';
-    var head = '<h3 class="fn-h fn-sec-h ev-h">Events at the hotel <span class="fn-sec-d ev-not">Not functions: nothing to prep or send</span></h3>';
-    if (!EV.v) return '<section class="ev-card" aria-label="Events at the hotel">' + head + '<p class="ev-old" role="status">Couldn\'t load the hotel\'s events. The book tries again in a few minutes.</p></section>';
+    // the page's own section heading, what it is not beside it, and where it comes from at the line's end, the way "Up to
+    // date" sits on Today's heading (an old or failed list says where it comes from in its own line instead)
+    var head = function (src) { return '<h3 class="fn-h fn-sec-h ev-h">Events at the hotel <span class="fn-sec-d ev-not">Not functions: nothing to prep or send</span>' + (src ? '<span class="fn-sec-fresh ev-src">' + src + '</span>' : '') + '</h3>'; };
+    var SRC = 'From the hotel\'s website, read each night.';
+    if (!EV.v) return '<section class="ev-card" aria-label="Events at the hotel">' + head('') + '<p class="ev-old" role="status">Couldn\'t load the hotel\'s events. The book tries again in a few minutes.</p></section>';
     var v = EV.v, old = '';
     if (v.failedAt && v.failedAt > v.okAt) old = v.okAt ? 'Couldn\'t read the hotel\'s website last night. This is what it said on ' + dayName(kday(v.okAt)) + '.' : 'Couldn\'t read the hotel\'s website yet.';
     else if (v.from && v.from < today) old = 'This is what the hotel\'s website said on ' + dayName(v.from) + '.';
@@ -2461,17 +2467,19 @@
     var r1 = evRows(w1, today), r2 = evRows(w2, today);
     var list = function (r) { return r.length ? '<ul>' + r.join('') + '</ul>' : '<p class="hint">Nothing on at the hotel.</p>'; };
     var mq = function (q) { return !!(window.matchMedia && window.matchMedia(q).matches); };
-    var open = EV.open === null ? mq('(min-width: 1100px)') : EV.open;
+    var open = EV.open === null ? mq('(min-width: 1100px)') : EV.open, short = fnToday && mq('(max-width: 767px)');
+    // the week labels sit one level under the card's heading: h4 under its h3, h3 in the closed line's card (no h3 there)
+    var wl = function (w) { var h = short ? 'h3' : 'h4'; return '<' + h + ' class="ev-wl">' + w + '</' + h + '>'; };
     var inner = (old ? '<p class="ev-old">' + esc(old) + '</p>' : '') +
-      '<div class="ev-cols"><div class="ev-wk"><h4>This week</h4>' + list(r1) + '</div>' +
-      '<div class="ev-wk"><details id="ev-next"' + (open ? ' open' : '') + '><summary class="tm-fold">Next week<small>' + r2.length + (r2.length === 1 ? ' event' : ' events') + '</small></summary><h4>Next week</h4>' + list(r2) + '</details></div></div>';
-    if (fnToday && mq('(max-width: 767px)')) {
+      '<div class="ev-cols"><div class="ev-wk">' + wl('This week') + list(r1) + '</div>' +
+      '<div class="ev-wk"><details id="ev-next"' + (open ? ' open' : '') + '><summary class="tm-fold">Next week<small>' + r2.length + (r2.length === 1 ? ' event' : ' events') + '</small></summary>' + wl('Next week') + list(r2) + '</details></div></div>';
+    if (short) {
       var now0 = evDay(today), n = r1.length + r2.length;
       var line = (old ? 'Old list. ' : '') + (now0.length ? 'Today: ' + (now0[0].t ? now0[0].t + ' ' : '') + now0[0].n + (now0.length > 1 ? ' +' + (now0.length - 1) : '') : n + (n === 1 ? ' event' : ' events') + ' in 14 days');
-      return '<section class="ev-card ev-short" aria-label="Events at the hotel"><details id="ev-all"' + (EV.all ? ' open' : '') + '><summary><b>Events at the hotel</b><span>' + esc(line) + '</span></summary>' +
-        '<p class="ev-not">Not functions: nothing to prep or send.</p>' + inner + '</details></section>';
+      return '<section class="ev-card ev-short" aria-label="Events at the hotel"><details id="ev-all"' + (EV.all ? ' open' : '') + '><summary class="tm-fold"><b>Events at the hotel</b><span>' + esc(line) + '</span></summary>' +
+        '<p class="ev-not">Not functions: nothing to prep or send</p>' + (old ? '' : '<p class="ev-src">' + SRC + '</p>') + inner + '</details></section>';
     }
-    return '<section class="ev-card" aria-label="Events at the hotel">' + head + inner + '</section>';
+    return '<section class="ev-card" aria-label="Events at the hotel">' + head(old ? '' : SRC) + inner + '</section>';
   }
   // the fold remembers being opened or shut until the page is left (a redraw keeps it as the person left it)
   document.addEventListener('toggle', function (e) { var id = e.target && e.target.id; if (id === 'ev-next') EV.open = e.target.open; else if (id === 'ev-all') EV.all = e.target.open; }, true);

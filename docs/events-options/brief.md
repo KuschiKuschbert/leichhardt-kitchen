@@ -275,3 +275,49 @@ On Today's team, the week strip words say "Live music 21:00", not "Live" (the ne
 - **Today's team:** one word and a time under each event night in the week strip ("Trivia 18:30", "Live 21:00", "Special" for a food special with no time).
 - **Departure from the preview:** a row with no time leaves the time empty instead of "All day" (Beer Garden is not on all day; the book never claims a time it was not given). A one-off's end time goes on its small line ("Family · one-off · until 10:00").
 - **On a phone with a function on today** (owner, 13 Dec 2026, after the first build): the card is one closed line, "Events at the hotel · Today: 18:30 Trivia Night +1", so Service view stays on the first screen (Implemented app, 390 x 844: Service view at 944 px with the card open, back on the first screen with it closed). A tap opens it in place. "Old list." starts the line when the list is from an earlier night. With no function today, and on the tablet and wider, the card is open. The skip list was checked by the owner.
+
+## Smaller and flat (proposed 14 Dec 2026, held for the owner)
+
+**Asked (owner, 14 Dec 2026):** "I think we need to build the events and functions events a bit smaller and style it more according to our guidelines." Read as both pieces on Functions and events: the Events at the hotel list and the function cards (whose small line starts "EVENT 13:45"). Not live: a draft pull request with the `hold` label until the owner says yes.
+
+**Council: quick check.** It is a change on an existing page and adds no tab, button, pop-up or step. The lead answered the round 1, Chef first and Where it goes questions. Four fresh reviewers (Opus) then checked the build, each with one lens: the design guidelines; the service rules, devices and Chef first; a break-it pass that ran the click tests at 320 to 1920 px and at the largest text; and every other page that shares the function card's styles. This is role-based analysis on the click-test stand-in, not research with staff.
+
+**What changes**
+- **The events are a flat list, no box.** The dashed edge, the rounded corners and the paper fill go. A function is the raised card and an event is a flat row on the page, so the two are not taken for each other. The heading is the page's own section heading (`h3.fn-sec-h`, like Today and Upcoming functions) with "Not functions: nothing to prep or send" beside it. "From the hotel's website, read each night." sits at the heading line's end, the way "Up to date" sits on Today's. "the next 14 days" is off the heading: This week and Next week show the span.
+- **Neutral grey week labels** (`.ev-wl`, one level under the heading) instead of orange: nothing in the list asks for action.
+- **Tighter rows** (0.95rem, rules and space only). On a phone the columns are narrower, the names start in one straight column, and a kind moves down whole ("Food special", never "Food / special").
+- **Both folds are the page's own fold** (`.tm-fold`): Next week, and the one closed line on a phone with a function on today. The closed line keeps its words and its single 44 px tap.
+- **Function cards a little smaller:** the name 1.3rem (was 1.45rem), less padding, and the Cancel row tighter (the button stays 44 px). The small line keeps its time and its guest count whole (`.fn-nw`), so "guests" no longer sits alone on a line at 360 px or at large text.
+- **One raised level:** each day keeps its quiet 2 px left edge at every width. The raised, bordered box it became from 768 px goes, so the raised function cards are no longer boxes inside a raised box.
+
+**Measured (Implemented app, click-test stand-in, a busy synthetic week: two functions today, four more in the next 14 days, the hotel's usual week of events and one one-off; Ann at 390 and 768, Fay at 1920; old book `origin/main` 65a4add against this branch):**
+
+| | Before | After |
+| --- | --- | --- |
+| Events at 390, no function today | 581 px | 426 px |
+| Event rows on the first screen at 390, no function today | 6 | 9 |
+| First function at 390, no function today | 995 px | 840 px |
+| Events at 768 | 423 px | 346 px |
+| Events at 1920 | 387 px | 302 px |
+| Service view's foot at 768 x 1024, a function today | 1094 px, below the first screen | 1012 px, on it |
+| Service view's foot at 1920 x 1080 (front of house), a function today | 1116 px, below the first screen | 1025 px, on it |
+| Service view's foot at 390, a function today (closed line) | 700 px, on it | 705 px, on it |
+| Whole page at 1920, a function today | 3182 px | 2927 px |
+| Taps: open the closed line, or Next week | 1 | 1 |
+| Sideways scroll, 320 to 1920 px, normal and largest text | none | none |
+
+No visible lines are lost and no taps are added. The closed line is 50 px (was 46) because it now wears the shared fold.
+
+**Where it goes:** inline, as before; nothing new over the list. The loudest thing stays the orange Service view (and New function for someone who may book). Events are ink and grey; an old list keeps its attention edge. **Chef first:** read only as before; the source line says where a wrong event comes from. **Reference fit:** Linear (one heading style for every section of the page), Things 3 (today's work raised, the hotel's list quiet), Headspace (short calm labels, each said once). **Contract fit:** one raised level (Depth levels); tokens only, no new colour; grey for ordinary information; Say it once; the shared fold; 44 px taps. The 13 Dec contract holds: 14 days, one closed line on a phone with a function today, open from 768 px, "Not functions: nothing to prep or send", Kind to come, the old-list and failed-read lines, never "Nothing on at the hotel", front of house sees it.
+
+**For the owner, yes or no each** (departures from earlier chosen looks):
+1. The events lose the dashed edge chosen on 13 Dec. What tells them from functions now: flat rows against raised cards, and the words beside the heading.
+2. Each day loses its raised box from 768 px (chosen 6 Dec, [day cards](../fn-day-summary-options/brief.md)). A day is grouped by its date, its left edge and space.
+3. The week labels are grey, not orange.
+4. "the next 14 days" is off the heading, and "From the hotel's website" moves to the heading line's end.
+
+**Review findings and what was done:** the notes and comments described the old look and claimed an owner date (fixed: this section, `docs/design-patterns.md`, the comments say proposed). One proof check could never fail (fixed: it awaits its answer). "Guests" still sat alone at 360 px and at large text (fixed with `.fn-nw`). Ragged names on a phone (fixed: one straight column, 20 px taller than ragged). Two folds built two ways and a skipped heading level in the opened closed line (fixed: both are `.tm-fold`; the labels are `h3` there). The Cancel row's button nearly touched its rule (fixed). Every other page that shares the card's styles (a function's own page, the service view, the booking list, Home, Orders, the printed sheets) was compared pixel for pixel and did not change.
+
+**Not changed, for another day:** Cancel function on every card (a 54 px row with a red outline, as the head chef placed it); the word "Event" at the start of a function card's small line, beside "Events at the hotel"; older raw colours on the function card (`#3b3a36`, an undefined `--ink-soft`); the failed-read line has no Try again; opening the closed line shows "Today: ..." in the line and again in the first row.
+
+**Checks:** `tests/fn-events.test.js` (the look: no box, the section heading, the grey label, the source line, a flat day with raised cards; each fails on the old code), `tests/design-patterns.test.js` (`ev-wl`, `ev-src`, `fn-nw`), the proof `tests/proofs/fn-events-smaller.proof.js` (14 checks, 10 fail on the old book).

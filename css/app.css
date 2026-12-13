@@ -5066,6 +5066,7 @@ html.tm-open, html.tm-open body { overflow: hidden; }
 .fn-page .fn-card a { gap: 3px; padding: 0.6rem 0.85rem 0.45rem; border: 0; border-radius: 0; background: none; color: var(--ink); }
 .fn-page .fn-card a:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: -3px; }
 .fn-c0 { font: 700 0.75rem/1.3 var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.fn-c0 .fn-nw { white-space: nowrap; }   /* the time and the guest count stay whole; a dot ends its line */
 .fn-page .fn-c1 b { font: 700 1.3rem/1.15 var(--display); }
 .fn-page .fn-card.is-off .fn-c1 b { text-decoration: line-through; }
 .fn-cnext { margin: 0.25rem 0 0.15rem; padding: 0.45rem 0.6rem; border-radius: 8px; background: var(--bar); color: var(--bar-text); font-size: 0.95rem; line-height: 1.35; }
@@ -5082,48 +5083,50 @@ html.tm-open, html.tm-open body { overflow: hidden; }
 .fn-cnext.is-done .fn-of { color: var(--muted); }
 .fn-cnote { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 2px; font-size: 0.9rem; color: #3b3a36; }
 .fn-cnote-l { font: 700 0.72rem var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-.fn-page .fn-card-actions { padding: 0.15rem 0.85rem 0.4rem; border-top: 1px solid var(--line); }
+.fn-page .fn-card-actions { padding: 0.3rem 0.85rem; border-top: 1px solid var(--line); }
 .fn-day-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 0.8rem; margin: 0.9rem 0 0.4rem; }
 .fn-day-h h4 { margin: 0; font: 700 1.05rem var(--display); }
-/* each day on #/fn is one card (head chef, 6 Dec 2026, docs/fn-day-summary-options/brief.md): a quiet 2 px edge on a
-   phone (not the 3 px ink rule, which is the urgent cue), the full light edge from 768 px */
+/* each day on #/fn is one group (head chef, 6 Dec 2026, docs/fn-day-summary-options/brief.md): a quiet 2 px edge (not the
+   3 px ink rule, which is the urgent cue). Since "Smaller and flat" (proposed 14 Dec 2026, held for the owner,
+   docs/events-options/brief.md) the edge is the same at every width: no raised box round the raised function cards. */
 .fn-list-page .fn-daycard { margin: 0.6rem 0 1.1rem; padding-left: 0.7rem; border-left: 2px solid var(--edge); }
 .fn-list-page .fn-daycard > .fn-sec-h { border-bottom: 0; }
-/* Events at the hotel (owner, 13 Dec 2026, docs/events-options/brief.md; smaller and flat, owner 13 Dec 2026, "Events
-   smaller" in the same brief): the hotel's events across the top of #/fn, read only. No box and no shadow: a function is a
-   raised card, an event is a quiet line on the page, so the two are never taken for each other, and the heading is the
-   page's own section heading (.fn-sec-h) like Today and Upcoming. Rows are flat: rules and space only. Neutral grey
-   labels, because nothing here asks for action; the old-list line takes the attention edge. Two weeks side by side from
-   1100 px. */
+/* Events at the hotel (owner, 13 Dec 2026, docs/events-options/brief.md), smaller and flat ("Smaller and flat" in the same
+   brief, proposed 14 Dec 2026, held for the owner): the hotel's events across the top of #/fn, read only. No box and no
+   shadow: a function is a raised card, an event is a quiet line on the page, so the two are not taken for each other. The
+   heading is the page's own section heading (.fn-sec-h), like Today and Upcoming. Rows are flat: rules and space only.
+   Neutral grey labels, because nothing here asks for action; the old-list line takes the attention edge. Both folds are
+   the page's own fold (.tm-fold). Two weeks side by side from 1100 px. */
 .ev-card { margin: 0.6rem 0 1rem; }
 .ev-card .ev-h { margin-top: 0; }
 .ev-old { margin: 0.4rem 0; padding: 0.35rem 0.6rem; border-left: 3px solid var(--accent); font-size: 0.9375rem; }
 .ev-not { color: var(--muted); font-size: 0.9rem; }
-.ev-short .ev-not { margin: 0.1rem 0 0.2rem; }
-.ev-wk h4 { margin: 0.45rem 0 0.1rem; font: 700 0.75rem var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.ev-short .ev-not { margin: 0.1rem 0 0.2rem; font-weight: 600; }
+.ev-wl { margin: 0.45rem 0 0.1rem; font: 700 0.75rem var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.ev-wk { min-width: 0; }   /* a week's column never pushes the two side by side wider than the page */
 .ev-card ul { list-style: none; margin: 0; padding: 0; }
-/* a phone: the time takes only its own width (none for a food special), so the name has the room and the kind seldom wraps */
-.ev-card li { display: grid; grid-template-columns: 3.5rem auto minmax(0, 1fr); column-gap: 0.4rem; align-items: baseline; padding: 0.2rem 0; border-top: 1px solid var(--line); font-size: 0.95rem; line-height: 1.3; }
-@media (min-width: 600px) { .ev-card li { grid-template-columns: 3.9rem 2.7rem minmax(0, 1fr); } }
+.ev-card li { display: grid; grid-template-columns: 3.3rem 2.6rem minmax(0, 1fr); column-gap: 0.35rem; align-items: baseline; padding: 0.2rem 0; border-top: 1px solid var(--line); font-size: 0.95rem; line-height: 1.3; }
+@media (min-width: 600px) { .ev-card li { grid-template-columns: 3.9rem 2.8rem minmax(0, 1fr); } }
 .ev-d { font-weight: 600; white-space: nowrap; }
 .ev-t { font-variant-numeric: tabular-nums; }
 .ev-n { overflow-wrap: anywhere; }
-.ev-w i { font-style: normal; color: var(--muted); font-size: 0.8125rem; }
+.ev-w i { display: inline-block; max-width: 100%; font-style: normal; color: var(--muted); font-size: 0.8125rem; }   /* a kind moves down whole, never "Food / special" */
 .ev-one .ev-n { font-weight: 700; }
-/* the folds are the page's own fold (.tm-fold): the closed line says what is inside, and a tap opens it in place */
+p.ev-src { margin: 0 0 0.2rem; color: var(--muted); font-size: 0.8125rem; }   /* the closed line's card, opened; in the heading it is .fn-sec-fresh */
 .ev-card summary { list-style: none; }
 .ev-card summary::-webkit-details-marker { display: none; }
 .ev-card summary small { display: inline-block; font-weight: 400; color: var(--muted); margin-left: 0.4rem; }
-.ev-card details > h4 { display: none; }
-/* a phone with a function on today: the card is one closed line (owner, 13 Dec 2026) */
-.ev-short > details > summary { display: flex; align-items: center; gap: 0.5rem; min-width: 0; min-height: 44px; border-top: 1px solid var(--line); cursor: pointer; }
-.ev-short > details > summary b { flex: none; font: 700 1rem var(--display); text-decoration: underline; text-underline-offset: 3px; }
-.ev-short > details > summary span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); font-weight: 400; font-size: 0.8125rem; }
+.ev-card details > .ev-wl { display: none; }
+/* a phone with a function on today: the card is one closed line (owner, 13 Dec 2026); the shared fold, the today words
+   beside the title cut short with an ellipsis */
+.ev-short > details > summary { display: flex; align-items: center; gap: 0.5rem; min-width: 0; text-decoration: none; }
+.ev-short > details > summary b { flex: none; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.ev-short > details > summary span { display: inline-block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); font-weight: 400; font-size: 0.8125rem; }
 .ev-short > details[open] { padding-bottom: 0.3rem; }
 @media (min-width: 1100px) {
   .ev-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.6rem; }
   .ev-card details[open] > summary { display: none; }
-  .ev-card details[open] > h4 { display: block; }
+  .ev-card details[open] > .ev-wl { display: block; }
 }
 /* the day's ingredients in its To make for the day box: counts link to their card, the missing card in words, the fold */
 .fn-dtot a { color: var(--ink); text-underline-offset: 3px; }
