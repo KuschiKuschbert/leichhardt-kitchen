@@ -27,7 +27,7 @@ const loaded = page => page.waitForSelector('.su-latest', { state: 'attached' })
     return { qty: fits(qty), history: fits(history) };
   }, { qty, history });
   ok(position.qty && position.history, 'desktop first To order and Order history clear the Review bar at opening');
-  ok(await page.locator('.su-side .su-info .su-cutoff').isVisible() && /Delivery/.test(await L.txt(page, '.su-cutoff')) &&
+  ok(await page.locator('.su-side .su-info .su-cutoff').isVisible() && /for (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} [A-Z][a-z]{2}/.test(await L.txt(page, '.su-cutoff')) &&
     await page.locator('.su-side .su-latest').isVisible() && await page.locator('.su-toolbar ' + history).count() === 1,
     'desktop rail shows original cut-off, delivery and Last order at the same time as quantities');
   ok(await reads(page) === 1, 'opening supplier reads only its existing recent order page');

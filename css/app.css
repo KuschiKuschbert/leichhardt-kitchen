@@ -3881,9 +3881,14 @@ html[data-text="xlarge"] .dk-name { white-space: normal; }
 @media (min-width: 720px) { .su-row > .su-count { grid-row: 2; } }
 .su-sales-replace .btn { height: auto; white-space: normal; text-align: left; }
 @media (max-width: 719px) {
-  /* Keep links on the Find an item row so opening a report does not add a header line. */
-  .su-toolbar-sales { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; align-items: center; }
-  .su-toolbar-sales > [data-su="sales-links"] { grid-column: auto; align-self: center; max-width: 42vw; min-width: 0; padding-inline: 0.65rem; white-space: normal; }
+  /* Keep links on the Find an item row so opening a report does not add a header line. The count takes a second
+     line inside the button and the search pads less, so Find an item keeps room to type ("Ite" before, 13 Dec 2026). */
+  .su-toolbar-sales { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr) auto; align-items: center; }
+  .su-toolbar-sales > [data-su="sales-links"] { grid-column: auto; align-self: center; flex-direction: column; gap: 0; max-width: 42vw; min-width: 0; padding: 0.2rem 0.65rem; white-space: normal; line-height: 1.15; }
+  .su-toolbar-sales .su-sales-n { display: block; }
+  .su-toolbar-sales .search { padding-left: 0.6rem; text-overflow: ellipsis; }
+  /* the clear button only shows once something is typed, so an empty box need not keep its 3rem */
+  .su-toolbar-sales .ux-search > input:placeholder-shown { padding-right: 0.6rem !important; }
   .su-sales-row { grid-column: 1 / -1; }
   .su-head .su-sales-compact { display: inline; }
   .su-head .su-sales-wide { display: none; }

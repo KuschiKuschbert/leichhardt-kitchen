@@ -366,10 +366,16 @@
   function currentPar(i) { return i.par === '' ? 'Not set' : i.par; }
   // the last order (already read) was recorded for this cut-off; a tick on the order list alone has no quantities
   function recordedFor(o) { var l = latest(); return !!(o && l && l.cutoffId === o.cutoffId && l.cutoffDay === o.day); }
+  // The delivery day in kitchen words ("Wed 16 Dec"), and only when the cut-off's own line does not say it already
+  function deliveryHTML(o) {
+    if (!o.deliveryDay) return '';
+    var words = window.LK_CUT && /^\d{4}-\d{2}-\d{2}$/.test(o.deliveryDay) ? window.LK_CUT.dateText(o.deliveryDay) : o.deliveryDay;
+    return occurrenceLabel(o).indexOf(words) >= 0 ? '' : '<small>Delivery: ' + esc(words) + '</small>';
+  }
   function cutoffHTML() {
     var o = occurrence(); if (!o) return '<p class="hint">No order cut-off linked to this draft.</p>';
     var already = !!o.done, key = occurrenceKey(o), ticked = already && !recordedFor(o);
-    return '<section class="su-cutoff"><div><b>' + (ticked ? 'Ticked as ordered' : already ? 'An order is marked as placed' : 'Order cut-off') + '</b><span>' + esc(occurrenceLabel(o)) + '</span>' + (o.deliveryDay ? '<small>Delivery: ' + esc(o.deliveryDay) + '</small>' : '') + (ticked ? '<small>Ticked on the order list. Review records its quantities.</small>' : '') + '</div>' + (already ? smallButton('additional', M.additional === key ? 'Additional order selected' : 'Additional order') : '') + '</section>';
+    return '<section class="su-cutoff"><div><b>' + (ticked ? 'Ticked as ordered' : already ? 'An order is marked as placed' : 'Order cut-off') + '</b><span>' + esc(occurrenceLabel(o)) + '</span>' + (deliveryHTML(o)) + (ticked ? '<small>Ticked on the order list. Review records its quantities.</small>' : '') + '</div>' + (already ? smallButton('additional', M.additional === key ? 'Additional order selected' : 'Additional order') : '') + '</section>';
   }
   function latestHTML() {
     var h = hist(), o = latest();
@@ -1218,7 +1224,8 @@
     if (!summary) return '';
     var count = summary.result.review.length;
     var label = 'Sales links' + (count ? ' (' + count + ')' : '');
-    return button('sales-links', esc(label), ' aria-label="' + esc(label + (count ? ' · ' + count + ' to review' : '')) + '" aria-expanded="' + sale.opened +
+    // the count is its own span so a phone can put it on a second line and leave Find an item room to type (13 Dec 2026)
+    return button('sales-links', 'Sales links' + (count ? ' <span class="su-sales-n">(' + esc(count) + ')</span>' : ''), ' aria-label="' + esc(label + (count ? ' · ' + count + ' to review' : '')) + '" aria-expanded="' + sale.opened +
       '" aria-controls="su-sales-links" title="' + esc(salesPeriod(sale.data.report)) + '"');
   }
   function salesPanelHTML() {

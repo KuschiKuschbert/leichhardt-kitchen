@@ -3,6 +3,12 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## Supplier order: the delivery day in words, room to search beside Sales links, 13 December 2026
+
+Two things the head chef saw on a phone. The cut-off card said "Delivery: 2026-12-16" under a line that already said "for Wed 16 Dec"; Find an item beside Sales links (96) showed only "Ite". Note: `docs/supplier-workspace.md` (Find an item, and the cut-off card).
+
+Files: `js/suppliers.js` (`deliveryHTML()`, the Sales links count in its own span), `css/app.css` (`.su-toolbar-sales`), `docs/supplier-workspace.md`. Tests: `tests/supplier-sales.test.js`, `tests/cutoff-lead-days.test.js`, `tests/supplier-rail-history.test.js`, `tests/proofs/supplier-order-tidy.proof.js` (new).
+
 ## The head chef's covers card (step 2 of 4), 13 December 2026
 
 Lunch and dinner covers at the foot of the admin Inbox and the head chef's Today at a glance: last night in words, a record held for the head chef's look, Change per day, and the switch for the team's morning lines (after 14 days of numbers). Note: `docs/kbsnap.md` (The head chef's covers card).
