@@ -70,7 +70,7 @@
     return '<aside class="ai-resume pr-resume" role="status"><strong>Unfinished correction</strong><p class="hint">Your wording for ' + esc(state.draft.row.text) + ' is kept in this tab.</p>' + button('resume', 'Resume correction', null, state.busy) + '</aside>';
   }
   function tabsHTML() {
-    return '<div class="btn-row pr-tabs" role="group" aria-label="Proofreader pages">' + [['corrections', 'Corrections'], ['words', 'Always keep'], ['history', 'Admin history']].map(function (tab) {
+    return '<div class="btn-row pr-tabs" role="group" aria-label="Spelling fixes pages">' + [['corrections', 'Corrections'], ['words', 'Always keep'], ['history', 'Admin history']].map(function (tab) {
       return '<button type="button" class="chip" data-pr="tab" data-value="' + tab[0] + '" aria-pressed="' + (state.tab === tab[0]) + '"' + (state.busy ? ' disabled' : '') + '>' + tab[1] + '</button>';
     }).join('') + '</div>';
   }
