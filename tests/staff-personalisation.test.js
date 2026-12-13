@@ -67,7 +67,7 @@ async function unlock(p, pin) {
     p = await L.open(b, '#/', { who: 'ann', extra: named(name, true), wait: 1500 });
     await ready(p, name);
     ok(await namedWelcome(p, name), 'Functions-only Home receives a welcome with the complete name');
-    ok(!!(await p.$('#main a[href="#/functions"]')) && !(await p.$('#hm-day')) && !(await p.$('#hm-prep')), 'Functions-only welcome keeps permitted destinations without staff work cards');
+    ok(!!(await p.$('#main a[href="#/fn"]')) && !(await p.$('#hm-day')) && !(await p.$('#hm-prep')), 'Functions-only welcome keeps permitted destinations without staff work cards');
   });
 
   for (const state of [
