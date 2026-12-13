@@ -476,3 +476,102 @@ test('the trim a saved link shows for its supplier item, worked out from its car
   const gone = [{ ...cardCatalogue[0], items: [{ ...steak, archived: true }, handCut, panko] }];
   assert.equal(S.trimMemory([link('250g Rump', part(steak, 275, 'g', 1000))], book, gone).size, 0);
 });
+
+// Link from the recipe cards, many dishes at once (step 4, head chef 14 Dec 2026: one Yes for each dish or group).
+// Dishes, cards and items are made up.
+const cardWings = { id: 'card-wings', kind: 'main', name: 'Fried Chicken Wings', ingredients: [{ q: '500 g', name: 'Chicken wings' }] };
+const cardBurger = { id: 'card-burger', kind: 'main', name: 'Beef Burger', ingredients: [{ q: '1', name: 'Burger bun' }, { q: '150 g', name: 'Beef patty' }] };
+const wingsItem = { id: 'sample-wings', name: 'CHICKEN WINGS', pack: '', orderUnit: 'kg', parUnit: 'kg', factor: 1 };
+const bunItem = { id: 'sample-bun', name: 'BURGER BUN', pack: '', orderUnit: 'carton', parUnit: '', factor: 0 };
+const stepFourCards = [...cards, cardWings, cardBurger];
+const stepFourCatalogue = [{ id: supplierId, name: 'Sample', items: [steak, handCut, panko, wingsItem, bunItem] }];
+
+test('step 1 sorts the week: a card by name, one question per likely card, the rest stay in To link', () => {
+  const week = report([row('250g Rump', 40), row('Schnitzel Special (Mexican)', 5), row('Schnitzel Special (French)', 4), row('Parmy (Special)(Texan)', 22),
+    row('Parmy (Special)(Mexican)', 31), row('Chicken Wings - Small', 50), row('Coke 375ml', 44), row('Soup', 0), row('Parmy (Kids)', 7)]);
+  const out = S.cardWeek(week, [], stepFourCards);
+  assert.deepEqual(out.byName.map(d => [d.name, d.recipe.id]), [['250g Rump', 'card-rump']]);
+  // till names that differ only in brackets and look like the same card are one question, most sold first
+  assert.deepEqual(out.ask.map(g => [g.recipe.id, g.qty, g.names.map(d => d.name)]), [
+    ['card-parmy', 53, ['Parmy (Special)(Mexican)', 'Parmy (Special)(Texan)']],
+    ['card-wings', 50, ['Chicken Wings - Small']],
+    ['card-parmy', 7, ['Parmy (Kids)']],
+    ['card-mexican', 5, ['Schnitzel Special (Mexican)']],
+    ['card-french', 4, ['Schnitzel Special (French)']]]);
+  assert.deepEqual(out.left.map(d => d.name), ['Coke 375ml']);
+  assert.equal(out.linked, 0);
+  // a dish with a link or a Leave out is not on the page: its sibling is asked alone
+  const some = S.cardWeek(week, [link('Parmy (Special)(Texan)', part(handCut, 1, 'pieces', 30)), link('Coke 375ml')], stepFourCards);
+  assert.deepEqual(some.ask.map(g => [g.qty, g.names.map(d => d.name)]).slice(0, 2), [[50, ['Chicken Wings - Small']], [31, ['Parmy (Special)(Mexican)']]]);
+  assert.equal(some.linked, 2);
+  assert.deepEqual(some.left, []);
+});
+
+test('step 2 asks once per ingredient and trim once per supplier item, and holds a dish until its lines are answered', () => {
+  const dishes = [{ name: '250g Rump', qty: 40, recipeId: 'card-rump' }, { name: '500 g Rump', qty: 14, recipeId: 'card-rump-500' },
+    { name: 'Chicken Wings - Small', qty: 50, recipeId: 'card-wings' }, { name: 'Burger', qty: 20, recipeId: 'card-burger' },
+    { name: 'Parmy (Special)(Mexican)', qty: 31, recipeId: 'card-parmy' }, { name: 'Pie', qty: 3, recipeId: 'card-soon' }];
+  // the hand cut schnitzel was linked before, so its line is settled; nothing else is
+  const links = [link('Schnitzel French', part(handCut, 1, 'pieces', 30))];
+  const first = S.cardPlan(dishes, stepFourCards, links, stepFourCatalogue, {});
+  assert.deepEqual(first.ingredients.map(i => [i.name, i.item, i.dishes]), [['Rump', steak.name, ['250g Rump', '500 g Rump']], ['Chicken wings', wingsItem.name, ['Chicken Wings - Small']], ['Burger bun', bunItem.name, ['Burger']]]);
+  assert.deepEqual(first.notCounted.map(i => [i.name, i.dishes]), [['Sea salt flakes', ['250g Rump']], ['Beef patty', ['Burger']]]);
+  assert.deepEqual(first.review.map(r => r.name), ['Pie']);
+  // only the settled dish goes in the map; a count with no unit on the card is counted in pieces
+  assert.deepEqual(first.map.rows, [{ line: 0, name: 'Parmy (Special)(Mexican)', item: handCut.name, qty: 1, partial: false }]);
+  assert.deepEqual(first.map.units, [{ name: handCut.name, unit: 'pieces', yield: null }]);
+  assert.equal(S.planPortionMap(first.map, report([]), links, stepFourCatalogue, first.chosen, new Set()).link.length, 1);
+
+  // Yes to each ingredient: the rump asks trim once for both cards, the Small wings ask their own amount, the bun its count
+  const confirmed = new Set(first.ingredients.map(i => i.key));
+  const asked = S.cardPlan(dishes, stepFourCards, links, stepFourCatalogue, { confirmed });
+  const rumpItem = asked.items.find(i => i.iid === steak.id), wings = asked.items.find(i => i.iid === wingsItem.id);
+  assert.equal(rumpItem.trimNeeded, true);
+  assert.equal(rumpItem.entries.length, 2);
+  assert.deepEqual(wings.entries.map(e => [e.need, e.amount]), [['typed', null]], 'a Small serve is the chef’s to type, never the card’s 500 g');
+  assert.deepEqual(asked.dishes.filter(d => d.ready).map(d => d.name), ['Burger', 'Parmy (Special)(Mexican)']);
+
+  const trim = new Map([[S.itemKey(supplierId, steak.id), 10]]);
+  const typed = new Map([[S.nameKey('Chicken Wings - Small') + '#0', 300]]);
+  const done = S.cardPlan(dishes, stepFourCards, links, stepFourCatalogue, { confirmed, trim, typed });
+  assert.deepEqual(done.map.rows.map(r => [r.name, r.item, r.qty]), [['250g Rump', steak.name, 275], ['500 g Rump', steak.name, 550],
+    ['Chicken Wings - Small', wingsItem.name, 300], ['Burger', bunItem.name, 1], ['Parmy (Special)(Mexican)', handCut.name, 1]]);
+  // a bun bought by the carton with no pack size asks how many pieces are in one carton before it links
+  const plan = S.planPortionMap(done.map, report([]), links, stepFourCatalogue, done.chosen, new Set());
+  const bunOrder = done.items.find(i => i.iid === bunItem.id).orders[0];
+  assert.equal(plan.items.find(o => o.key === bunOrder.key).needsCount, true);
+  assert.deepEqual(plan.review.map(r => r.name), ['Burger']);
+  assert.equal(plan.link.length, 4);
+  const counts = new Map([[bunOrder.key, 24]]);
+  const counted = S.planPortionMap(S.cardPlan(dishes, stepFourCards, links, stepFourCatalogue, { confirmed, trim, typed, counts }).map, report([]), links, stepFourCatalogue,
+    S.cardPlan(dishes, stepFourCards, links, stepFourCatalogue, { confirmed, trim, typed, counts }).chosen, new Set());
+  assert.equal(counted.link.length, 5);
+  assert.deepEqual(counted.links.find(l => l.name === 'Burger').parts.map(p => [p.amount, p.unit, p.perOrder]), [[1, 'pieces', 24]]);
+
+  // a held item keeps its dishes in To link; a chef's own item for a line with none counts it
+  const held = S.cardPlan(dishes, stepFourCards, links, stepFourCatalogue, { confirmed, trim, typed, hold: new Set([S.itemKey(supplierId, steak.id)]) });
+  assert.deepEqual(held.map.rows.map(r => r.name), ['Chicken Wings - Small', 'Burger', 'Parmy (Special)(Mexican)']);
+  const items = new Map([[first.notCounted[1].key, { sid: supplierId, iid: steak.id }], [first.notCounted[0].key, null]]);
+  const chosen = S.cardPlan(dishes, stepFourCards, links, stepFourCatalogue, { confirmed, trim, typed, items });
+  assert.deepEqual(chosen.map.rows.filter(r => r.name === 'Burger').map(r => [r.item, r.qty]).sort(), [[bunItem.name, 1], [steak.name, 165]]);
+  assert.deepEqual(chosen.notCounted.map(i => [i.name, i.skipped]), [['Sea salt flakes', true]]);
+});
+
+test('step 2 never adds one supplier item in grams to the same item in pieces', () => {
+  const cardSteakSanga = { id: 'card-sanga', kind: 'main', name: 'Steak Sanga', ingredients: [{ q: '1', name: 'Rump', note: 'grain-fed' }] };
+  const dishes = [{ name: '250g Rump', qty: 40, recipeId: 'card-rump' }, { name: 'Steak Sanga', qty: 9, recipeId: 'card-sanga' }];
+  const confirmed = new Set(['rump | grain-fed']), trim = new Map([[S.itemKey(supplierId, steak.id), 0]]);
+  const out = S.cardPlan(dishes, [...stepFourCards, cardSteakSanga], [], stepFourCatalogue, { confirmed, trim });
+  const it = out.items.find(i => i.iid === steak.id);
+  assert.deepEqual(it.orders.map(o => [o.label, o.unit]), [[steak.name + ', in g', 'g'], [steak.name + ', in pieces', 'pieces']]);
+  assert.deepEqual(out.map.rows.map(r => [r.name, r.item, r.qty]), [['250g Rump', steak.name + ', in g', 250], ['Steak Sanga', steak.name + ', in pieces', 1]]);
+  assert.equal(new Set(out.map.units.map(u => S.nameKey(u.name))).size, 2);
+});
+
+test('the week from the cards is flagged only at 3 times what was ordered for the same days', () => {
+  assert.equal(S.farOff(64, 12), 5.3);
+  assert.equal(S.farOff(36, 12), 3);
+  assert.equal(S.farOff(30, 12), 0);
+  assert.equal(S.farOff(64, 0), 0);
+  assert.equal(S.farOff(0, 12), 0);
+});

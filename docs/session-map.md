@@ -3,6 +3,33 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## Rules tests stay signed in across 04:00, 14 December 2026
+
+The proofreader rules test failed 20 checks when a Click tests run crossed 04:00 Queensland time: each reset seeded sessions from the file's start, and those had already ended. Each reset now takes its sessions from `sessionTime()`, which waits out 04:00 when it is less than a minute away, and every rules file waits at its start when 04:00 is less than three minutes away. The story and the proof: `docs/flaky-tests.md` (A rules run that crossed 04:00).
+
+Files: `tests/rules/device-auth-fixtures.mjs` (`sessionTime()` and the wait at a file's start), `tests/rules/proofreader.test.mjs` and `tests/rules/errlog.test.mjs` (`reset()`), `docs/flaky-tests.md`.
+
+## Link from the recipe cards: many dishes in one go, 14 December 2026
+
+Step 4 of the Sales links mix, version 1 as the owner chose, and the Import portion map button renamed Link from the recipe cards. Step 1 asks "Is it the X card? Yes / Choose another" once for each dish or group of till names that differ only in brackets, most sold first; step 2 asks each ingredient found by name once, then each supplier item's trim, pack count and any serve once, compares the week from the cards with what was ordered in the same days, and saves once. The workbook is the page's second source. Notes: `docs/supplier-sales.md` (Sales links), `docs/sales-links-recipe-options/brief.md` (Step 4), `docs/head-chef-decisions.md`, `docs/design-patterns.md`, `docs/firestore-usage.md`.
+
+Files: `js/supplier-sales-core.js` (`cardWeek()`, `cardPlan()`, `farOff()`; loaded at `?v=8`), `js/supplier-portion.js` (`api: 2`, `?v=3`: the source chips, step 1 and step 2, the Save count), `js/suppliers.js` (the button and `salesCardsLine()`, `salesOrdered()`, the bridge's cards, trims and order history), `README.md`. Tests: `tests/supplier-cards-link.test.js` (new), `tests/supplier-sales-core.test.js`, `tests/supplier-portion.test.js`, `tests/supplier-module-version.test.js`, `tests/proofs/sales-links-many.proof.js` (new).
+
+## Whole-app check: the fixes, 13 December 2026
+
+Six of the seven fixes from the whole-app check merged; the seventh waits for the head chef. The owner confirmed the Strand's kitchen PIN is 4 digits. Each fix has its own pull request, with its tests and, where the book changed, a proof sheet sent to the owner.
+
+- #1097: a venue that is not live (`"live": false` in `venues/<id>.json`) is skipped by Nightly backup, Lock probe, Nightly learning, Cut-off push and the automatic Publish rules runs, with a line naming it. Note: `docs/venues.md` (Skipped until set up).
+- #1098: Fold recipes finds the backup by either name on every page of saved files, and goes red on an old or empty backup. Note: `docs/recipe-fold.md`.
+- #1099: every job and script checks the kitchen PIN is exactly 4 digits; `tests/venues.test.js` scans for any other length.
+- #1100: the covers card says when KBSnap's email could not be read and names the day its numbers are from (`js/cover-chef.js` at `?v=2`). Note: `docs/kbsnap.md`.
+- #1101: Publish site builds `_site` from `scripts/site-files.cjs` (shared with `scripts/venue-site.cjs` and `scripts/site-changed.sh`) and uploads 236 files, 18.4 MB, not the whole repo. First deploy checked live with #1102: the book, its saved shell and the contact page load; notes, scripts and the rules file are gone. Note: `docs/site-publishing.md`.
+- #1102: about 11.7 KB of unused styles and Dashboard chart code out; `tests/design-patterns.test.js` fails on a listed name no code builds. Note: `docs/design-patterns.md`.
+- #1104: `tests/admin-learning-clarity.test.js` waits for the list to redraw after a Save (old 1 of 30 failed under load, new 0 of 30).
+- #1103: the old page names after the 3 Dec renames (REN-1 to REN-5). Asked, the owner chose "Log wastage" for the Wastage button, like Night close, in place of the 20 Oct 2026 "Log waste" (14 Dec 2026).
+
+Files in this entry: `docs/open-work.md` (items 17 to 21 renumbered, the done ones out, two Bringing the code in line lines), `docs/backup-recovery.md` (Gaps), `docs/session-map.md`.
+
 ## Sales links smarter: most sold first, the same link for a dish's other till names, the trim said before, 13 December 2026
 
 The head chef chose three ideas to make Sales links easier. The list runs from the most sold dish down, with one line on how far the links reach and how many of the most sold reach 80 %. After a link is saved, the dish's other till names (only the words in brackets differ, never a size or a serve) are offered the same link in one tap, with Undo. The trim question offers the trim another dish's link holds for the same supplier item ("10 %, same as 500g Rump"). Nothing new is saved. Note: `docs/supplier-sales.md` (Smarter and easier); brief: `docs/sales-links-recipe-options/brief.md`.
@@ -1150,7 +1177,7 @@ Section prep standards, chosen 8 November 2026: `docs/prep-standards.md` records
 | `js/smart.js`, `js/compose.js` | Draw it for me (`book/matches`) and the recipe reader that draws a card in the book's look. Lazy, after `js/draw.js`. Plates laid out from the book's own and kept until redrawn (`layout.lv`, 15 Nov 2026). `tests/smart-match.js`, `tests/compose-read.js`, `tests/style-check.js`, `tests/plating-check.js` (every dish's plate against the book's own, and the rules each keeps) |
 | `menu-survey.md` | The 120 Queensland menus behind the library (inspiration only, no prices) |
 | `js/suppliers.js`, `js/supplier-core.js`, `js/supplier-store.js` | Supplier workspace (`#/suppliers`). Lazy, for an authorised chef. `docs/supplier-workspace.md` |
-| `js/supplier-planning.js`, `js/sales-recipe-prep.js`, `js/supplier-sales-core.js`, `js/supplier-sales-report.js`, `js/supplier-portion.js` (Import portion map) | Lazy, supplier tools only. The optional chef planning workspace, which reported dishes use a prepared item, the portion links and sales suggestions (no reads or writes; also loaded by `js/prep.js`), and the sales file reader, which keeps only names and amounts. `docs/supplier-sales.md`. `tests/supplier-planning.test.js`, `tests/sales-recipe-*.test.js`, `tests/supplier-sales-*.test.js` |
+| `js/supplier-planning.js`, `js/sales-recipe-prep.js`, `js/supplier-sales-core.js`, `js/supplier-sales-report.js`, `js/supplier-portion.js` (Link from the recipe cards and Import portion map) | Lazy, supplier tools only. The optional chef planning workspace, which reported dishes use a prepared item, the portion links and sales suggestions (no reads or writes; also loaded by `js/prep.js`), and the sales file reader, which keeps only names and amounts. `docs/supplier-sales.md`. `tests/supplier-planning.test.js`, `tests/sales-recipe-*.test.js`, `tests/supplier-sales-*.test.js` |
 | `js/deliveries.js` | Delivery received (`#/deliveries`). Lazy. `docs/delivery-received.md` |
 | `js/cleaning.js`, `js/cleaning-schedule.js` | Cleaning (`#/cleaning`), lazy API 2 workspace plus version 1 schedule drafts. Unbranded explicit imports, ordered section pack down, inline methods/checks, anchored intervals, independent recorded events and mapped Pass verification. `docs/cleaning-schedule.md`, focused Cleaning browser and rules checks |
 | `js/cleaning-core.js` | How a cleaning day reads (`LK_CLEANING_CORE`, 24 Nov 2026): due, each job's checks that day, their counts and how a finished day reads. Pure and shared with node: the Cleaning page, `cleaningDue()` in `js/prep.js` and Records' nightly count (`scripts/records-core.mjs`). Lazy, loaded with Cleaning before `js/cleaning.js`. `tests/cleaning-core.test.js` |

@@ -6,8 +6,13 @@
   Used by the workflows and the server scripts, never by the phones:
     node scripts/venues.cjs check            the venue files are sound, and js/firebase-config.js and the security
                                              header in index.html are the GitHub Pages venue's own (Leichhardt)
-    node scripts/venues.cjs matrix [--hosted] the venues as one line of JSON for a workflow matrix (--hosted: only the
-                                             venues served by their own Firebase project, not GitHub Pages)
+    node scripts/venues.cjs matrix [--hosted] [--live] [--pick <id>]
+                                             the venues as one line of JSON for a workflow matrix (--hosted: only the
+                                             venues served by their own Firebase project, not GitHub Pages; --live: leave
+                                             out a venue that is not set up yet, unless --pick names it; --pick all or
+                                             empty names none)
+    node scripts/venues.cjs skipped [--pick <id>]
+                                             one plain line for each venue --live leaves out, for the job summary
     node scripts/venues.cjs guard <id>       before a job touches a venue: FIREBASE_SA (when set) is that venue's own
                                              service account, and VENUE_PROJECT (the environment's variable) names that
                                              venue's project. Stops the job on any mismatch. Prints no secret.
@@ -18,7 +23,7 @@ const fs = require('fs'), path = require('path');
 
 const ROOT = path.join(__dirname, '..');
 const DIR = path.join(ROOT, 'venues');
-const FIELDS = ['id', 'name', 'short', 'address', 'host', 'book', 'secrets', 'firebase'];
+const FIELDS = ['id', 'name', 'short', 'address', 'host', 'book', 'secrets', 'live', 'firebase'];
 const OPTIONAL_FLAGS = ['supplierSales', 'prepChart'];
 // The venue's own What's On page, read each night for the Functions and events page (scripts/nightly-events.mjs), and
 // the short names of its pages that are not events for the kitchen (a loyalty app, a charity). Public web addresses only.
@@ -60,6 +65,9 @@ function validVenue(v, file) {
   if (!['pages', 'firebase'].includes(v.host)) fail(file, 'host is "pages" or "firebase"');
   if (!['full', 'empty'].includes(v.book)) fail(file, 'book is "full" or "empty"');
   if (!['repository', 'environment'].includes(v.secrets)) fail(file, 'secrets is "repository" or "environment"');
+  // live: the venue is set up (its first sign-in and Publish rules passed). The scheduled jobs leave out a venue that is
+  // not live, so a red job is always a real fault. Required, so a new venue file cannot forget to say which it is.
+  if (typeof v.live !== 'boolean') fail(file, 'live is true or false (false until the venue\'s first sign-in and Publish rules pass)');
   const f = v.firebase;
   if (!f || typeof f !== 'object' || Array.isArray(f)) fail(file, 'firebase is the web settings object');
   const fk = Object.keys(f);
@@ -116,9 +124,21 @@ function venueById(id, list = loadVenues()) {
 }
 
 // The one line of JSON a workflow matrix reads. The GitHub environment is named like the venue.
-function matrix(list, hosted) {
+// live: leave out a venue that is not set up yet. pick: a venue a person named by hand: only that one runs, live or not
+// (so the owner can test a venue before it is set up). 'all' or empty names none.
+function matrix(list, hosted, live, pick) {
+  const named = pick && pick !== 'all' ? pick : '';
+  if (named && !list.some(v => v.id === named)) fail('', 'no venue named ' + JSON.stringify(String(named).slice(0, 40)) + '. Nothing was done.');
   return list.filter(v => !hosted || v.host === 'firebase')
+    .filter(v => named ? v.id === named : (!live || v.live === true))
     .map(v => ({ id: v.id, name: v.name, project: v.firebase.projectId, env: v.id, address: v.address, host: v.host, prepChart: v.prepChart === true, events: !!v.events, kbsnap: !!v.kbsnap }));
+}
+
+// The venues the scheduled jobs leave out, as plain lines for the job summary.
+function skipped(list, pick) {
+  const named = pick && pick !== 'all' ? pick : '';
+  if (named) return [];
+  return list.filter(v => v.live !== true).map(v => v.id + ' is not set up yet: skipped');
 }
 
 // Before a job touches a venue. sa is the FIREBASE_SA text ('' when the job has none), envProject the environment's
@@ -171,14 +191,24 @@ function checkPagesFiles(list, root = ROOT) {
   if (hosts.length !== 1 || hosts[0] !== 'https://' + v.firebase.authDomain) fail('index.html', 'the security header does not name ' + v.id + '\'s sign-in host alone');
 }
 
-module.exports = { loadVenues, validVenue, checkRegistry, venueById, matrix, guard, scriptProject, configJs, cspAuthHosts, checkPagesFiles, DIR, ROOT };
+module.exports = { loadVenues, validVenue, checkRegistry, venueById, matrix, skipped, guard, scriptProject, configJs, cspAuthHosts, checkPagesFiles, DIR, ROOT };
 
 if (require.main === module) {
   const [cmd, arg] = process.argv.slice(2);
   try {
     if (cmd === 'check') { const list = loadVenues(); checkPagesFiles(list); console.log('Venues checked: ' + list.map(v => v.id).join(', ') + '.'); }
-    else if (cmd === 'matrix') console.log(JSON.stringify(matrix(loadVenues(), arg === '--hosted')));
+    else if (cmd === 'matrix') {
+      const flags = process.argv.slice(3), at = flags.indexOf('--pick'), pick = at >= 0 ? flags[at + 1] || '' : '';
+      const live = flags.includes('--live'), out = matrix(loadVenues(), flags.includes('--hosted'), live, pick);
+      if (!out.length) fail('', 'no venue to run for. Nothing was done.');
+      console.log(JSON.stringify(out));
+    }
+    else if (cmd === 'skipped') {
+      const flags = process.argv.slice(3), at = flags.indexOf('--pick');
+      const lines = skipped(loadVenues(), at >= 0 ? flags[at + 1] || '' : '');
+      if (lines.length) console.log(lines.join('\n'));
+    }
     else if (cmd === 'guard') { const v = venueById(arg); guard(v, process.env.FIREBASE_SA || '', process.env.VENUE_PROJECT || ''); console.log('Venue ' + v.id + ': its own project and settings.'); }
-    else { console.error('Use: check, matrix [--hosted] or guard <venue id>.'); process.exit(2); }
+    else { console.error('Use: check, matrix [--hosted] [--live] [--pick <id>], skipped [--pick <id>] or guard <venue id>.'); process.exit(2); }
   } catch (e) { console.error(e.message); process.exit(1); }
 }

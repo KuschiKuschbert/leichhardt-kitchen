@@ -1,4 +1,5 @@
-// Import portion map (head chef, 1 Dec 2026): a synthetic protein workbook into Sales links. Made-up dishes and items only.
+// Import portion map (head chef, 1 Dec 2026), the second choice on Link from the recipe cards since 14 Dec 2026: a synthetic
+// protein workbook into Sales links. Made-up dishes and items only.
 const L = require('./lib');
 const F = require('./supplier-fixtures');
 const X = require('./xlsx-fixture');
@@ -43,8 +44,11 @@ async function run(browser) {
   const ordersBefore = await orders(p);
   await p.click(cmd('sales-links'));
   await p.locator(cmd('portion-open')).waitFor({ state: 'visible' });
-  ok(true, 'the head chef finds Import portion map in Sales links');
+  ok(/^Link from the recipe cards$/.test((await p.locator(cmd('portion-open')).innerText()).trim()), 'the head chef finds Link from the recipe cards in Sales links');
   await p.click(cmd('portion-open'));
+  await p.locator(cmd('portion-source') + '[data-v="workbook"]').waitFor({ state: 'visible' });
+  ok(await p.getAttribute(cmd('portion-source') + '[data-v="cards"]', 'aria-pressed') === 'true', 'the page opens on the recipe cards; the workbook is the second choice');
+  await p.click(cmd('portion-source') + '[data-v="workbook"]');
   await p.locator(cmd('portion-choose')).waitFor({ state: 'visible' });
   ok(/reads only its Portion Map and Order Settings/.test(await text(p, '#supplier-root')) && /Nothing is saved until you tap Save/.test(await text(p, '#supplier-root')),
     'Choose says what is read and that nothing is saved yet');
@@ -108,6 +112,7 @@ async function run(browser) {
   // A later import: matches come from the links, changes come first and are kept unless the chef chooses
   ok(await p.locator(cmd('portion-open')).isVisible(), 'back on the order sheet, Sales links stays open where the import started');
   await p.click(cmd('portion-open'));
+  await p.click(cmd('portion-source') + '[data-v="workbook"]');
   await p.locator(fld('portion-file')).setInputFiles(protein(0.3));
   await p.getByText('Match ·', { exact: false }).waitFor();
   const match = await text(p, '#supplier-root');
@@ -149,20 +154,20 @@ async function run(browser) {
     'after the weekly report saves, one quiet line counts what the portion map in the same file would change, and nothing is linked yet: ' + hint);
   await weekly.click(cmd('portion-from-report'));
   await weekly.getByText('Set up · item 1 of 4', { exact: false }).waitFor();
-  ok(true, 'the line opens Import portion map with the same file already read');
+  ok(true, 'the line opens the workbook import with the same file already read');
   ok(weekly.errors.length === 0, 'weekly line has no browser errors ' + weekly.errors.join(' | '));
   await weekly.context().close();
 
   // Its address opens the import; a sous chef cannot import
   const direct = await L.open(browser, '#/suppliers/upload/portion', { who: 'bo', extra: fixture(), width: 390 });
   const opened = await direct.locator(cmd('portion-choose')).waitFor({ state: 'visible', timeout: 15000 }).then(() => true, () => false);
-  ok(opened, 'the address #/suppliers/upload/portion opens Import portion map' + (opened ? '' : ': ' + (await text(direct, 'main')).slice(0, 300)));
+  ok(opened, 'the address #/suppliers/upload/portion opens the workbook import' + (opened ? '' : ': ' + (await text(direct, 'main')).slice(0, 300)));
   await direct.context().close();
   const sous = await L.open(browser, '#/suppliers/northside', { who: 'sam', extra: fixture(), width: 390 });
   await sous.locator(cmd('sales-links')).waitFor({ state: 'visible', timeout: 15000 });
   await sous.click(cmd('sales-links'));
   await sous.locator('#su-sales-links').waitFor({ state: 'visible' });
-  ok(!await sous.locator(cmd('portion-open')).count(), 'a sous chef sees no Import portion map');
+  ok(!await sous.locator(cmd('portion-open')).count(), 'a sous chef sees no Link from the recipe cards');
   ok(sous.errors.length === 0, 'sous chef view has no browser errors ' + sous.errors.join(' | '));
   await sous.context().close();
 }

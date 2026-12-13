@@ -17,7 +17,7 @@ const throws = (fn, re) => { try { fn(); return false; } catch (e) { return re.t
 
 const home = JSON.parse(fs.readFileSync(path.join(root, 'venues', 'leichhardt.json'), 'utf8'));
 const demo = {
-  id: 'demo', name: 'Seaside Hotel', short: 'Seaside', address: 'https://demo-venue-kb.web.app/', host: 'firebase', book: 'empty', secrets: 'environment',
+  id: 'demo', name: 'Seaside Hotel', short: 'Seaside', address: 'https://demo-venue-kb.web.app/', host: 'firebase', book: 'empty', secrets: 'environment', live: true,
   firebase: { apiKey: 'AIza' + 'D'.repeat(35), authDomain: 'demo-venue-kb.firebaseapp.com', projectId: 'demo-venue-kb', storageBucket: 'demo-venue-kb.firebasestorage.app',
     messagingSenderId: '123456789012', appId: '1:123456789012:web:abcdef0123456789', appCheckEnterpriseKey: '6L' + 'd'.repeat(38) }
 };
@@ -67,6 +67,31 @@ function registry(extra) {
   fs.writeFileSync(path.join(fake, 'js', 'firebase-config.js'), V.configJs(home));
   fs.writeFileSync(path.join(fake, 'index.html'), fs.readFileSync(path.join(root, 'index.html'), 'utf8').replace('https://' + home.firebase.authDomain + ';', 'https://' + home.firebase.authDomain + ' https://another-project.firebaseapp.com;'));
   ok(throws(() => V.checkPagesFiles(list, fake), /security header/), 'a security header naming a second sign-in host is refused');
+
+  // live (13 Dec 2026): scheduled jobs leave out a venue that is not set up yet, so a red job is always a real fault
+  const wip = Object.assign(copy(demo), { live: false });
+  ok(home.live === true && list.every(v => typeof v.live === 'boolean'), 'every venue file says whether it is live, and Leichhardt is');
+  ok(throws(() => V.validVenue(Object.assign(copy(home), { live: 'true' })), /live is true or false/), 'a live setting that is not true or false is refused');
+  const noLive = copy(home); delete noLive.live;
+  ok(throws(() => V.validVenue(noLive), /exactly these fields/), 'a venue file that does not say whether it is live is refused');
+  ok(V.matrix([home, wip]).map(v => v.id).join(',') === 'leichhardt,demo', 'matrix with no filter still lists every venue (Set up a venue, Live click tests, Publish site)');
+  ok(V.matrix([home, wip], false, true).map(v => v.id).join(',') === 'leichhardt', 'matrix --live leaves out a venue that is not set up yet');
+  ok(V.matrix([home, wip], false, true, 'demo').map(v => v.id).join(',') === 'demo', 'a venue named by hand runs even when it is not live, alone');
+  ok(V.matrix([home, wip], false, true, 'all').map(v => v.id).join(',') === 'leichhardt' && V.matrix([home, wip], false, true, '').length === 1, 'all or nothing named: only venues that are set up');
+  ok(V.matrix([home, wip], true, true).length === 0 && V.matrix([home, demo], true, true).map(v => v.id).join(',') === 'demo', 'the hosted and live filters work together');
+  ok(throws(() => V.matrix([home, wip], false, true, 'nowhere'), /no venue named/), 'naming a venue that does not exist is refused');
+  ok(V.skipped([home, wip], '').join('|') === 'demo is not set up yet: skipped' && V.skipped([home, demo], '').length === 0 && V.skipped([home, wip], 'demo').length === 0, 'the job summary says in one plain line which venue was skipped');
+  const cli = args => require('child_process').spawnSync(process.execPath, [path.join(root, 'scripts', 'venues.cjs')].concat(args), { encoding: 'utf8' });
+  const liveIds = JSON.parse(cli(['matrix', '--live']).stdout).map(v => v.id), allIds = JSON.parse(cli(['matrix']).stdout).map(v => v.id);
+  ok(liveIds.every(id => list.find(v => v.id === id).live === true) && liveIds.includes('leichhardt') && allIds.length === list.length, 'the command line gives only live venues with --live, every venue without it');
+  // The scheduled jobs use --live; the jobs that set a venue up do not
+  const wfText = f => fs.readFileSync(path.join(root, '.github', 'workflows', f), 'utf8');
+  for (const f of ['nightly-backup.yml', 'lock-probe.yml', 'nightly-learning.yml', 'cutoff-push.yml', 'publish-rules.yml']) {
+    ok(/venues\.cjs matrix --live --pick "\$PICK"/.test(wfText(f)), f + ' leaves out a venue that is not set up yet');
+    // a refusal (a typo in the venue box) stops the step with its own sentence, not a later empty matrix
+    ok(/^\s*list=\$\(node scripts\/venues\.cjs matrix --live --pick "\$PICK"\)$/m.test(wfText(f)), f + ' stops on a venue id with no venue file');
+  }
+  for (const f of ['venue-setup.yml', 'publish-site.yml', 'live-tests.yml', 'recipe-fold.yml']) ok(!/matrix --live/.test(wfText(f)), f + ' still runs for a venue that is not live');
 
   const bad = (change, re, msg) => ok(throws(() => V.validVenue(Object.assign(copy(demo), change)), re), 'a venue file is refused: ' + msg);
   bad({ supplierSales: 'true' }, /supplierSales/, 'its sales pilot setting must be a boolean');
