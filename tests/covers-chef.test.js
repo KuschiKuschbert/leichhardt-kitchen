@@ -78,13 +78,19 @@ const fixesWrites = p => p.evaluate(() => window.__fake.writes.flat().filter(x =
       await p.close();
     } else await p.close();
   }
-  // the night job could not read the mailbox (failedAt later than okAt): one line, and the last numbers stay
+  // the night job could not read the mailbox (failedAt later than okAt): last night's day never came in, as on the real
+  // job (a failed read keeps the days it had and adds none). One line names the newest day with numbers, and that day shows.
+  const failedDays = JSON.parse(JSON.stringify(days));
+  for (const i of [1, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]) delete failedDays[ymd(i)];
+  const day2 = L.ymd(new Date(L.NOW - 2 * DAY)).slice(8) * 1;
   for (const width of [390, 1280]) {
-    const p = await L.open(b, '#/admin', { admin: true, adminPage: '', who: '', width, height: 900, extra: extra({ v: 2, teamOn: false, days: {}, release: {}, at: 1, by: 'head' }, false, { okAt: L.NOW - 30 * 3600000, failedAt: L.NOW - 2 * 3600000 }), wait: 1600 });
+    const p = await L.open(b, '#/admin', { admin: true, adminPage: '', who: '', width, height: 900, extra: extra({ v: 2, teamOn: false, days: {}, release: {}, at: 1, by: 'head' }, false, { okAt: L.NOW - 30 * 3600000, failedAt: L.NOW - 2 * 3600000, days: failedDays }), wait: 1600 });
     await card(p).catch(() => {});
-    const t = await text(p);
-    ok(/Could not read KBSnap's email last night\. The numbers below are from [^.]*\d/.test(t) && !!(await p.$('.cov-mail')), width + ': the card says the email could not be read, naming the day');
-    ok(/302 meals\. Lunch 101 meals/.test(t), width + ': the last numbers are still shown');
+    const line = await p.evaluate(() => { const e = document.querySelector('.cov .cov-mail'); return e ? e.textContent : ''; });
+    ok(/^Could not read KBSnap's email last night\. The numbers below are from [^.]*\.$/.test(line) && new RegExp('\\b' + day2 + '\\b').test(line), width + ': the card says the email could not be read, naming the newest day with numbers (' + line + ')');
+    const top = await p.evaluate(() => { const e = document.querySelector('.cov .cov-y'); return e ? e.textContent : ''; });
+    ok(new RegExp('\\b' + day2 + '\\b').test(top) && /304 meals\. Lunch 102 meals/.test(top), width + ': that day\'s numbers show under the line, not an empty last night (' + top + ')');
+    ok(!(await L.overflow(p)), width + ': no sideways scroll');
     await p.close();
   }
   {

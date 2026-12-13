@@ -61,14 +61,22 @@
     return Object.keys(st.days || {}).filter(function (d) { var n = numsOf(d); return DAY.test(d) && d <= y && (n.l || n.d); }).length;
   }
 
-  // one quiet line when the night job could not read KBSnap's email (failedAt later than okAt): the numbers below are older
+  // the night job could not read KBSnap's email (failedAt later than okAt): the numbers held are older
+  function mailFailed() { return !!st.mail && st.mail.failedAt > st.mail.okAt; }
+  // the newest day up to yesterday with numbers (a lunch or dinner read), or ''
+  function newestRead() {
+    var y = api.shift(api.today(), -1);
+    return Object.keys(st.days || {}).filter(function (d) { var n = numsOf(d); return DAY.test(d) && d <= y && (n.l || n.d); }).sort().pop() || '';
+  }
+  // one quiet line above the numbers when the email could not be read
   function mailHTML() {
-    if (!st.mail || !(st.mail.failedAt > st.mail.okAt)) return '';
-    var newest = Object.keys(st.days || {}).filter(function (d) { return DAY.test(d); }).sort().pop();
+    if (!mailFailed()) return '';
+    var newest = newestRead();
     return '<p class="hint ev-old cov-mail" role="status">Could not read KBSnap\'s email last night. ' + (newest ? 'The numbers below are from ' + esc(api.dayShort(newest)) + '.' : 'Nothing has come in yet.') + '</p>';
   }
+  // last night's numbers; after a night the email could not be read, the newest day that has numbers
   function yesterdayHTML() {
-    var y = api.shift(api.today(), -1), n = numsOf(y), t = total(n);
+    var y = (mailFailed() && newestRead()) || api.shift(api.today(), -1), n = numsOf(y), t = total(n);
     return '<p class="cov-y"><b>' + esc(api.dayShort(y)) + ':</b> ' + (t !== null ? '<span class="cov-n">' + t + '</span> meals. ' : '') +
       esc(svcWords('Lunch', n.l)) + '. ' + esc(svcWords('Dinner', n.d)) + '.' + (n.fixed ? ' <small>Changed by you.</small>' : '') + '</p>';
   }
