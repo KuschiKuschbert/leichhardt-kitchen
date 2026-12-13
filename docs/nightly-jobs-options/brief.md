@@ -481,11 +481,20 @@ Not redrawn in M (C's pictures stand, with the same words): late, Learn failed, 
 1. A red failure row, and a stale-watcher row, first in the Inbox for the owner (today the order is fixed by kind).
 2. Red for a failed overnight job, as the Inbox's other red rows do, against "Red stays for a failed Save".
 3. The name on screen: the owner's "Nightly jobs" or "Backup and overnight checks" ("jobs" already means cleaning jobs in the book).
-4. The optional GitHub issue that pushes a failure to the owner: on, off, or on once a test issue is shown to reach him.
+4. The optional GitHub issue that pushes a failure to the owner: on, off, or on once a test issue is shown to reach him. Night watch (#1110) now opens one for the backup, learning and Fold recipes; the choice left is whether the Lock probe and Publish rules join it.
 
 **Council section for the pull request:**
 
 ```
+## Since the council: Night watch (#1110)
+
+#1110 merged on 14 Dec 2026 at 08:40, after the council's source commit (`docs/night-watch.md`). Every 10 minutes it starts Nightly learning, Nightly backup and Fold recipes on time, tries a failed one again (at most 3 runs a night), and opens one GitHub issue labelled `night-watch` when 3 runs did not pass. What it changes for M:
+
+- **Departure 4, the GitHub issue, is already built** for those three jobs. It does not cover the Lock probe or Publish rules. Whether the issue reaches the owner's phone is still not evidenced.
+- **The watcher gets smaller.** M's writer can use `scripts/night-watch.cjs`'s reading of tonight's runs ("done tonight", failed, tries left) instead of its own. It still needs a per-venue job with the venue's secrets to write `analysis/jobs`, because Night watch holds none by design.
+- **Late gets rarer**, so the late state should only show after Night watch's third try, never between tries.
+- The runs on GitHub confirm the problem: Backup (leichhardt) failed on 10 and 11 Dec and passed from the second run on 11 Dec (UTC). `docs/night-watch.md` says the red runs were the Strand only; for the backup up to 11 Dec that is not so.
+
 ## Council
 Verdict: Build smaller (4 of 5)
 Taps to know a guarded job failed, owner on a 390 px phone: never named before ("The nightly run finished."), 0 taps and 0 scroll after. Taps to act: about 4 outside the book before, 1 after. Lines on a 390 px phone: 14 before; 14 on a good morning and 13 on a failure morning after.
