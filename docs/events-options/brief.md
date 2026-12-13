@@ -1,0 +1,277 @@
+# The hotel's events in the kitchen book: council round 1 (10 Dec 2026)
+
+**Status: chosen 13 Dec 2026 (owner): F2 with front of house seeing events, 14 days by default, and one Events card across the top of a page called Functions and events. Being built.**
+
+## Owner's answers (10 Dec 2026)
+
+- **Ticketed Events: hold for now.** What's On and the event pages only, until the hotel's own Ticketed Events page shows gigs again.
+- **The kitchen roster is written a week ahead** (in Humanforce). So events must show a week ahead where the chefs plan, not only on the day.
+- **Next ask:** see how events, and the kind of event (concert, bingo, comedy and so on), change the kitchen's numbers from KBSnap. So round 2 also gives each event a kind, and the events are kept by day from the start, because past dated events drop off the hotel's site. The cover numbers path is the [cover stats](../cover-stats-options/brief.md) stage 2.
+
+The [proposal](proposal.md), the [evidence packet](packet.md) and today's [pictures](today/) (Home, the chef panel and Today's team, Implemented app on the click-test stand-in, synthetic data, made by [today.cjs](today.cjs)). Role-based analysis by five fresh reviewers, not research with staff.
+
+## What was asked (owner, 10 Dec 2026)
+
+The hotel's events in the kitchen book before any front of house work, mainly for rostering. Read the What's On page, and the Ticketed Events page in a browser the way a visitor does (owner's choice, 10 Dec 2026).
+
+## Verdict: Build smaller (5 of 5)
+
+| Reviewer | Verdict | Main point |
+| --- | --- | --- |
+| Cook mid-service | Build smaller | Useful at 14:00, not at 19:30: Parmi Thursday changes what I prep, Leichhardt Live at 21:00 when I want my break. Keep it off Prep, recipe cards and the functions strip (the 19 Nov miss left one Prep line on a phone). Cooks: one quiet line in On today on Home, tonight's kitchen events only. |
+| Head chef | Build smaller | Most of the list is weekly and already known; about three dated events a month. Read the website once to fill the list, then the chef owns it: Add, Change, Hide on Today's team's week, each named and undoable (Todoist's quick add, which the proposal left out). Drop the ticketed read for now. |
+| Skeptic | Build smaller | The owner's call stands; the scope does not. Who works is set in Humanforce before Today's team, so events there may come too late for rostering (Not evidenced). Show dated events, with a cheap Hide, on Today's team's week; leave Home alone; no browser. |
+| New starter | Build smaller | "Tradie Club" and "Leichhardt Live" say nothing to a new cook. Start each line with what it means for the kitchen ("Food special", "Pub night") so it is not mistaken for a function. "When not read" and "Time to come" read wrong: say "Day not on the website", "Time not on the website". Chefs first, not Home yet. |
+| Keeper of the book | Build smaller | The read is nearly free: `summary/{id}` is already readable by the kitchen and written only by the server key (firestore.rules, `match /kitchens/KITCHEN_PIN/summary/{id}`), and `dayCache()` with `loadWSum()` is the pattern, so no new read rule. A Hide is a phone write: its own rule, its own record the nightly job never rewrites. The browser is all cost while the page is empty: own job and timeout if kept. |
+
+**Disagreement:** where cooks see it. The cook wants one quiet line on Home for tonight; the new starter and the skeptic want chefs only for now. How much the chef owns: the head chef wants Add, Change and Hide; the skeptic and keeper want Hide only, for the rules room (about 26,000 bytes left).
+
+## What to cut (common ground)
+
+1. **What's On and the event pages only, with a plain read.** The Ticketed Events page waits until the hotel's own page shows gigs again (head chef, skeptic, keeper). This departs from the owner's choice of 10 Dec: the owner's call.
+2. **Where the chefs plan first:** Today's team, the day and its week. Not on Prep, recipe cards or the functions strip (all five). Home for cooks is a round 2 choice.
+3. **Kitchen meaning first:** each line says what it is for the kitchen from the group it sits in ("Food special", "Pub night"), then the hotel's name and the time in 24-hour. Never looks like a function or a job to tick.
+4. **The record:** `summary/events`, written by a nightly job in its own step with its own timeout; a `day` field; the phones keep it for the day with `dayCache()`, even when it is old, so a failed night does not make every device read again on every load.
+5. **Plain words:** "Day not on the website", "Time not on the website", "Couldn't read the hotel's website last night: showing Tuesday's list".
+6. **Hide (at least):** a chef hides an event that is not kitchen work, in its own record the server never rewrites, keyed by a stable id, named, attributed and undoable; hidden events stay in a fold. Whether chefs also add and change events is round 2.
+
+## Leading break-it findings
+
+| Scenario | Expected | Hypothesis | Evidence | Smallest check | Disposition |
+| --- | --- | --- | --- | --- | --- |
+| The hotel's ticketed search answers "not found" and the page says "no events scheduled" | "Ticketed gigs not read", last good list kept | A read that "worked" saves an empty list | Seen live by the lead on 10 Dec 2026 (the 404 and the sentence); the save is Risk / Not evidenced | A server-script check with that page saved as a fixture | Ticketed read deferred (cut 1); the check is needed if it comes back |
+| A December read of "Friday 1st January", or the 03:00 run on 1 Jan | The right year | The year taken from the runner's UTC date, or a weekday that does not match | Risk / Not evidenced | Use the nightly jobs' Queensland day helper; a node check with 24 Dec, 31 Dec and 1 Jan under `TZ=UTC`; a weekday that does not match the date is "Day not on the website" | Required before build |
+| The Strand venue runs the same job | Nothing written | `venues/*.json` has no events address, so Leichhardt's site lands in the Strand's book | Read in source (keeper); Risk / Not evidenced | A venue file field for the events address; a check that a venue without one writes nothing | Required before build |
+| A chef hides an event; the next night's read, or the hotel renames it | It stays hidden | The nightly rewrite or a changed link brings it back | Risk / Not evidenced | Hide in its own record, a stable id; a rules emulator check for every role | Required before build |
+| Events on Today's team come after the roster is set | The busy night is seen while rostering | Humanforce sets who works first | Skeptic, from `docs/todays-team-options/brief.md`; Not evidenced | Ask the owner when and how far ahead the kitchen roster is written | Question for the owner |
+
+## Chef first
+
+- **Fix where you see it:** Hide where it shows, in the chef's role (all five). Correcting a day or a time is the website's, unless round 2 gives chefs Change.
+- **Plain words:** kitchen meaning first; "not on the website" wording; no "scraper", "sync" or "feed".
+- **Upload what they have:** nothing to type or upload.
+
+## Evidence and contract fit
+
+Contract fit: the read path **Works** if it reuses `summary/{id}` and `dayCache()` (keeper, read in source); the hide write and the browser departure **Need work**; placement, taps and lines **Not evidenced** (no design). The pictures are a baseline only; the cook's Home pictures show the "Your section today" sheet over Home, and Today's team shows a saved day whose rows the fixture did not fill ("Who's working?"), not an unset day as the packet first said.
+
+Before any release: 390, 768 and 1920 x 1080 on a busy day with events on screen, a stale-list line and a hidden event; `tests/read-budget.test.js` and `tests/safe-text.test.js` lines (`esc()`, links checked as https on the hotel's own site); the rules emulator for Hide; the rules size check.
+
+## Next
+
+1. Answered by the owner (above).
+2. Round 2: a design frame and three designs for where events show (Today's team, and whether cooks see a line on Home), with Hide or a chef-owned list, scored by seven reviewers.
+3. The KBSnap side of the cover numbers (a copy of each night's report with the venue in it, to the book's own mailbox) is planned with the owner outside this brief; the book's side gets its own branch.
+
+# Round 2: where the hotel's events show (10 Dec 2026)
+
+**Status: scored. Recommendation: the mix (M), led by A.**
+
+## Design frame (UI and UX designer)
+
+- **Must stay visible:** the planned day's events, one line each, time first, above who is working. The week sits behind the date line, and the date line says what is inside when it matters (for example "NYE Thu 31").
+- **Cooks:** one quiet line on Home on a day with an event, nothing on a day without.
+- **Loudness:** nothing here earns loud. Missing a weekly special costs nothing; the most it costs is a short dinner for a one-off outside the usual services (Breakfast with Santa at 08:00), which earns a bold time at most.
+- **Empty and failed:** "No events on the hotel's website this week" is not the same as "Couldn't read the hotel's website last night"; the second says so with the day of the last good read.
+- **Fiftieth use:** weekly repeats become wallpaper; a stale line looks current; a wrong kind spoils the KBSnap comparison later.
+
+## The three designs
+
+Each is laid over today's book on the click-test stand-in by [study.cjs](study.cjs) ([designs/](designs/)), synthetic week from the real What's On (7 to 13 December, one-off Sun 20), Thursday 10 December 14:00, Sam the sous chef planning; Ann the cook on Home. **Preview** measurements, not the implemented app. Pictures: [previews/](previews/) (`today/`, `a/`, `b/`, `c/`), numbers in [study.json](previews/study.json).
+
+- **A, On the day.** An "At the hotel today" section under the date line: each event one line, time first ("All day" for a food special), with Hide on the line. The week strip (the date chip) gets one word under each day ("Trivia 18:30", "Live 21:00", "Special"). Hidden events wait in a fold at the bottom ("1 hidden event"). Home: one quiet line at the top of "With you today".
+- **B, The week at the hotel.** One closed fold under the date line: "At the hotel this week · 7 events · one-off Sun 20". Open, it lists Monday to Sunday, one-offs bold. Tapping an event opens a sheet (a new pop-up on a service page: the head chef's OK) with its kind as chips, Change time, Hide this week, Hide every week. Home: a row in "Your day" ("At the hotel today · All day").
+- **C, Only what is different.** One quiet line for the usual week ("Usual this week: Steak and Trivia Tue, Wings Wed ... See them"). A one-off gets its own block on its day, with its kind, Change kind and "Not kitchen work". Home shows a line only on a one-off day.
+
+## Measured (Preview, 390 x 844 unless said)
+
+| | Today | A | B | C |
+| --- | --- | --- | --- | --- |
+| Add staff starts (px from top) | 239 | 380 | 301 | 371 (469 on a one-off day) |
+| First person row starts | 460 | 602 | 523 | 592 (691) |
+| Person rows seen without scrolling, 390 | 2 | 1 | 1 | 1 |
+| Rows seen, 768 / 1920 | 3 / 3 | 3 / 3 | 3 / 3 | 3 / 3 |
+| First row, 1920 | 407 | 547 | 467 | 502 |
+| Week open (date chip): first row, rows seen | 592, 1 | 762, 0 | 1226, 0 (fold open too) | 724, 1 |
+| Home, cook: "Prep by section" starts | 555 | 593 | 626 | 555 (615 on a one-off day) |
+| Taps: see today's events (chef) | none | 0 | 1 (open the fold) | 0 one-off, 1 usual (See them) |
+| Taps: see the week | none | 1 (date chip) | 1 (fold) | 1 (See them) |
+| Taps: hide one event | none | 1 (Hide) | 3 (fold, event, Hide, then Done) | 1 one-off (Not kitchen work); usual via See them |
+| Taps: Add staff (main job) | 1 | 1 | 1 | 1 |
+| New pop-up on a service page | no | no | yes (event sheet) | no |
+| Sideways scroll at any width | no | no | no | no |
+
+Every design costs one person row on a 390 phone with the date line closed; Add staff stays one tap. B costs least height closed (62 px) but most taps; A costs most height (141 px) and fewest taps; C sits between, and only grows on a one-off day.
+
+## Scores (1 to 10, higher is better)
+
+Seven fresh reviewers saw every design, the frame, the packet, the code and the pictures. Role-based analysis of Preview stills, not research with staff.
+
+| Reviewer | A | B | C | Their pick |
+| --- | --- | --- | --- | --- |
+| Cook mid-service | 7 | 4 | 6 | Mix led by A |
+| Head chef | 7 | 4 | 6 | Mix led by A |
+| Skeptic | 5 | 3 | 6 | Mix led by C |
+| New starter | 7 | 5 | 4 | Mix led by A |
+| Keeper of the book | 7 | 4 | 5 | Mix led by A |
+| Kitchen screen designer | 7 | 4 | 6 | Mix led by A |
+| UI and UX designer | 7 | 4 | 6 | Mix led by A |
+| **Average** | **6.7** | **4.0** | **5.6** | 6 of 7 for an A-led mix, 7 of 7 for a mix |
+
+All seven: the designs differ in structure, not only in look.
+
+**Where they agree.** A's day lines and the words under each day in the week strip (the week ahead where the roster is planned, no extra tap). The kind must be on every line and changeable there, because the covers comparison needs it; B is the only design that drew it, and its sheet is the wrong place (service rule 2, 3 taps to hide). No event on the charcoal Your day board as a row as loud as Your section (B), and none in the sage On with you card (A and C: a people surface). C's bold time for a one-off.
+
+**Where they disagree.** Home for cooks: the cook wants a line on any event night during their shift, time first ("21:00 Live music"); the head chef, the skeptic and the UI and UX designer want Home only on a one-off day. The mix takes the one-off rule (quietest on the fiftieth use); a shift-time line is a later change if cooks ask. The skeptic would lead with C (usual events folded away); the others say C's "Usual this week" sentence hides the very nights the covers will compare and needs hand-written short names (Never guess).
+
+## The mix (M)
+
+[designs/m.js](designs/m.js), pictures in [previews/m/](previews/m/).
+
+- **Today's team, under the date line:** a small "At the hotel" label, then each event one line: time first ("All day" for a food special), the name, its kind underneath in small words, then **Change** and **Hide**. No caps heading and no daily "read 03:00" line: the read line shows only when the list is old or the read failed.
+- **Change** opens the kinds in place on that line (Food special, Live music, Trivia, Bingo, Comedy, Concert, Sport, Family event), with the words "Kind for Thu 10 Dec only". No sheet.
+- **Week strip:** one word under each day with an event ("Trivia 18:30", "Live 21:00", "Special"), readable on the chosen day too.
+- **A one-off:** its time on its own line, bold, then the name and "Family event · one-off".
+- **Hidden:** a fold at the bottom, "Hidden at the hotel (1)", with Show again.
+- **Home:** nothing on a usual day. On a one-off day, one small line on the Your day board: "08:00 to 10:00 Breakfast with Santa at the hotel".
+
+| Measured (Preview, 390 x 844 unless said) | Today | A | B | C | M |
+| --- | --- | --- | --- | --- | --- |
+| Add staff starts | 239 | 380 | 301 | 371 | 315 |
+| First person row | 460 | 602 | 523 | 592 | 537 |
+| Person rows seen, 390 / 768 / 1920 | 2 / 3 / 3 | 1 / 3 / 3 | 1 / 3 / 3 | 1 / 3 / 3 | 1 / 3 / 3 |
+| First row, 1920 | 407 | 547 | 467 | 502 | 484 |
+| Week open: first row | 592 | 762 | 1226 | 724 | 697 |
+| One-off day: first row | 460 | | | 691 | 566 |
+| Home, cook: Prep by section, usual day / one-off day | 555 | 593 | 626 | 555 / 615 | 555 / 585 |
+| Taps: see today / the week / hide / change kind | | 0 / 1 / 1 / none | 1 / 1 / 3 / 2 | 0 or 1 / 1 / 1 / 1 (one-off only) | 0 / 1 / 1 / 2 |
+| New pop-up on a service page | | no | yes | no | no |
+
+M costs one person row on a 390 phone (77 px, about half of A) and nothing at 768 or 1920. Add staff stays one tap. While a chef changes a kind, the kinds take the screen's room until they pick one (first row at 738).
+
+## Contract fit
+
+| Check | M | Evidence |
+| --- | --- | --- |
+| Surface purpose | Works | Quiet paper lines on the sage Today's team page; nothing on the sage On with you card; on Home a small line, not a row, on the charcoal live board |
+| State meaning | Not evidenced | Saved, Hide's Undo, a kind change's feedback, old list and failed read are not drawn |
+| Words without colour | Works | Kind in words; one-off in words and bold |
+| Real contrast | Not evidenced | The selected-day strip word was invisible in A (ink on ink, reproduced by the skeptic); fixed in M with `color: inherit`, contrast to measure in the build |
+| Service continuity | Works with a cost | One person row at 390, said and measured; no pop-up; Add staff one tap |
+
+## Design references
+
+| Principle | A | B | C | M |
+| --- | --- | --- | --- | --- |
+| Things 3: today apart from upcoming | Works | Needs work (week only) | Works | Works |
+| Flighty: real times, now and next | Works | Works | Needs work (usual events in a sentence) | Works; the read line shows only when old |
+| Todoist: known defaults, editable | Needs work (no kind) | Works, in a sheet | Needs work (one-offs only) | Works: kind shown, changed on the line |
+| Headspace: words on actions | Needs work ("Hide" alone) | Works | Works ("Not kitchen work") | Needs work: Hide's reach goes in its answer ("hidden every week, Undo") |
+| Linear: one fold style | Works | Needs work (underlined summary) | Works | Works (the page's own fold) |
+
+## Break-it findings
+
+| Scenario | Evidence | Disposition |
+| --- | --- | --- |
+| Selected day's strip word unreadable (ink on ink) | Reproduced, a/team-week-390.png | Fixed in M; measure contrast in the build |
+| A rushed Hide removes Parmi on every device, every week | Risk | Hide answers with its reach and Undo; the hidden fold names it |
+| Change kind on a Friday also changes Saturday and every Friday | Risk / Not evidenced | Per day correction, said in words ("for Thu 10 Dec only"); the nightly job keeps corrections by a stable id |
+| A failed read looks like a quiet week | Risk / Not evidenced | Its own line: "Couldn't read the hotel's website last night. Last read Tue 8 Dec." |
+| A phone opened between 00:00 and 03:00 keeps yesterday's list all day | Risk | Cache by when the record was read, not by the phone's day |
+| Next week's plan is empty | Risk | The record holds at least 14 days ahead |
+| Corrections and hides need a chef write; `summary` is admin only | Needs work | Their own small record, rules on the emulator for every role, about 26,000 bytes of rules left |
+
+## Recommendation
+
+**Build M**, the mix led by A. It shows the day and the week where the chefs roster, keeps each event's kind correct for the covers comparison without a sheet, keeps Home quiet except on a one-off day, and costs half of A's height. Main downside: one fewer person row on a 390 phone on every day with an event. Before release: the implemented app at 390, 768 and 1920 on a busy day, with an old list, a failed read, a hidden event, Undo and Extra large text; the read budget and safe text tests; the rules emulator for the chef's write.
+
+For the head chef: B's sheet is not recommended, so no pop-up needs your OK. Your call is whether cooks also see a line on Home on event nights in their shift (the cook's ask), or only on one-off days (the mix).
+
+# Design F: events read-only on Functions (owner, 13 Dec 2026)
+
+**Asked by the owner after round 2:** merge events with functions. Events are read only, so they can sit with the functions and show well ahead, about two weeks, so the head chef remembers to roster for them. Drawn by [fnstudy.cjs](fnstudy.cjs) over the real Functions page (`#/fn`) with the busy synthetic week from the [day summary study](../fn-day-summary-options/study.cjs); [designs/f.js](designs/f.js); pictures in [previews/today-fn/](previews/today-fn/) and [previews/f/](previews/f/), numbers in [fn.json](previews/fn.json). **Preview**, Sunday 13 Dec 2026 14:00.
+
+- **Functions, Today:** under Service view and Print prep sheet, a small "At the hotel" label and the day's events, time first ("All day" for a food special), the name, the kind in small words.
+- **Upcoming (7 days, or 14 with the page's own Show the next 14 days):** the same lines under each function day's heading. A day with events and no function gets a short row of its own, in date order ("Fri 18 Dec · 21:00 Leichhardt Live · Live music"). A one-off's time and name are bold. Days with neither still fold into one grey line.
+- **Read only:** no Change, no Hide, nothing a chef saves, so no new rules. The kind is the nightly read's suggestion from the name; a wrong one is corrected in the nightly read's word list. Entries that are not events (The Pass loyalty app) are left out by the nightly read.
+- **Today's team:** only the word under each day in the week strip ("Trivia 18:30", "Live 21:00"), from design M, as the reminder where the roster is planned. No lines under the date, no Home line for cooks.
+- **Not on** the dark functions strip at the top of Prep (round 1, all five), nor Home.
+
+| Measured (Preview) | Functions today | F |
+| --- | --- | --- |
+| Page length, 390 / 768 / 1920 (screens) | 3.25 / 2.61 / 2.25 | 3.89 / 2.99 / 2.60 |
+| Page length, 390, 14 days | 3.68 | 4.95 |
+| Today's first function card starts, 390 / 1920 (px) | 610 / 646 | 706 / 701 |
+| Event lines, 7 days / 14 days | | 9 / 16 |
+| Taps: see the next 14 days of events (from Functions) | | 1 (Show the next 14 days) |
+| Taps: a function's Service view or Print prep sheet | 1 | 1 |
+| Chef saves, new rules | | none |
+| Sideways scroll | no | no |
+
+F costs about 100 px before today's first function card on a phone and lengthens the page by about two thirds of a screen for 7 days. Prep, Orders and Today's team rows are untouched (the strip words show only with the week open). Same nightly read and the same one read a day per device as M.
+
+## F against M: seven scores (1 to 10, higher is better)
+
+The same seven reviewers' roles, fresh agents, each given F, M, the packet, the code and the pictures, told to judge F on its merits (not because the owner proposed it, nor M because the council had). Role-based analysis of Preview stills.
+
+| Reviewer | M | F | Their pick |
+| --- | --- | --- | --- |
+| Cook mid-service | 6 | 7 | F |
+| Head chef | 6 | 7 | F, 14 days ahead by default |
+| Skeptic | 6 | 7 | F, repaired |
+| New starter | 6 | 7 | F, repaired |
+| Keeper of the book | 6 | 7 | F, repaired |
+| Kitchen screen designer | 6 | 7 | F, repaired |
+| UI and UX designer | 6 | 7 | F, repaired |
+
+All seven: F and M differ in structure. **Why F wins:** nothing to save, no chef write and no new rule for it (about 26,000 bytes of rules left); Today's team keeps its rows; Functions already splits today from the days ahead (Things 3) and has the two weeks. **What F loses:** Fix where you see it. A wrong kind or a stray entry is fixed in the nightly read's word list, not by the chef. All seven put the kind correction with the covers comparison (cover stats stage 2), where the kind first matters.
+
+## Break-it findings (F)
+
+| Scenario | Evidence | Disposition |
+| --- | --- | --- |
+| Names squeezed on a phone in events-only rows ("Leichhardt / Live") | Reproduced, f/ann-390-whole.png | Fixed in F2: one two-column line everywhere |
+| A gig read as a booked function (the cards say "EVENT 17:30"; the label was hidden on events-only rows) | Risk | Fixed in F2: "At the hotel" on every group |
+| A failed read looks like a quiet week, and "read 03:00 today" stays true-looking | Risk | Fixed in F2: the read time shows only when old or failed (f2-failed/) |
+| A guessed kind spoils the covers comparison unseen | Risk | F2 shows "Kind to come" when the word list has no match |
+| Today's first function card pushed 96 px down | Measured | Fixed in F2: a day's hotel lines go below its functions (first card 610 px, as today) |
+| Front of house only staff (Fay) cannot read `summary`: the rules give it to kitchen readers only | Source review (keeper) | Owner's choice below; if yes, a narrow read rule for the events record, on the emulator, published before the code |
+| The roster for next week is written midweek; the page shows 7 days unless Show the next 14 days is tapped | Risk (head chef) | Owner's choice below |
+
+## The repaired F (F2)
+
+[designs/f2.js](designs/f2.js), pictures in [previews/f2/](previews/f2/) and [previews/f2-failed/](previews/f2-failed/).
+
+| Measured (Preview) | Functions today | F | F2 |
+| --- | --- | --- | --- |
+| Today's first function card, 390 / 1920 (px) | 610 / 646 | 706 / 701 | 610 / 646 |
+| Page length, 390 / 768 / 1920 (screens) | 3.25 / 2.61 / 2.25 | 3.89 / 2.99 / 2.60 | 4.00 / 3.21 / 2.81 |
+| Page length, 390, 14 days | 3.68 | 4.95 | 5.21 |
+| Taps: Service view, Print prep sheet | 1 | 1 | 1 |
+| Taps: two weeks of events | | 1 | 1 |
+| Chef saves | | none | none |
+
+On Today's team, the week strip words say "Live music 21:00", not "Live" (the new starter).
+
+## Recommendation (13 Dec 2026)
+
+**Build F2:** the hotel's events read-only on Functions, under each day's functions, labelled "At the hotel", two weeks ahead with the page's own button, "Kind to come" instead of a guess, the read time only when old or failed; and the week strip words on Today's team. Not on Prep, the functions strip or Home. Main downside: a chef cannot correct a kind or remove a stray entry on screen; that waits for the covers comparison. **For the owner:** (1) F2 or M; (2) should front of house only staff see the events too (a narrow read rule); (3) should Functions open on 14 days, or stay at 7 with the button.
+
+## Chosen (owner, 13 Dec 2026)
+
+**F2, with three changes:** front of house only staff see the events (a narrow read rule for the events record); Functions opens on 14 days; the page is called **Functions and events** and the events sit in **one card across the top**, labelled "Events at the hotel" with "Not functions: nothing to prep or send", instead of lines inside each day. Preview: [designs/f3.js](designs/f3.js), [previews/f3/](previews/f3/) and [previews/f3-failed/](previews/f3-failed/).
+
+- The card lists this week's events (today and the next six days) and next week's behind a fold on a phone; on a wide screen the two weeks sit side by side.
+- **Measured (Preview):** today's first function card and Service view start at 1215 px on a 390 phone (610 before), below the first screen; 1046 px on the 1920 front of house screen (646 before), Service view still in view. Page length at 390 with 14 days: 3.96 screens (3.68 before).
+- From F2: "Kind to come", the read line only when old or failed, the week strip words on Today's team ("Live music 21:00").
+
+## Built (13 Dec 2026)
+
+- **The nightly read** (`scripts/events-core.mjs`, `scripts/nightly-events.mjs`), a step in Nightly learning for a venue whose file names an events page (`venues/leichhardt.json`, `events.page` and `events.skip`). It keeps each event's name, days, start time, a kind word and whether it is a one-off, for today and the next 20 days, in `summary/events`, and today's list by month in `summary/events-<yyyy-mm>`. Never a price or a description: a name or a when line with a $ is refused.
+- **Days are never guessed.** They come from the line under the title only: "Every Friday & Saturday" repeats, "Sunday 20th December" is one day (its weekday has to fit the year), and "Starting 7th January...", "1 November - 31 December", "Exclusive Thursday Deals" and "Everyday discounts" give no days. A time comes from that line, or from the description when it names exactly one time (Leichhardt Live: 21:00); two times give none (Beer Garden Sessions: Fridays and Saturdays 17:00, Sundays 15:00, so no time). Weekly offers whose page says "unavailable on public holidays" skip Queensland's full public holidays (Boxing Day, New Year's Day, the 28 Dec holiday).
+- **Skipped as not events for the kitchen** (the venue file, for the owner to check): The Pass loyalty app, Uni Club, Tradie Club, We Are Mobilise, No Set Spend on Sundays. Kids Eat Free stays (more kids' meals on Mondays and Tuesdays).
+- **A failed read is never an empty list:** What's On down, linking to no events, or most event pages without a title and when line, keeps the last good days and sets `failedAt`; one bad page keeps its own last entries. The step never turns the night red.
+- **The page:** Functions and events, 14 days, the Events at the hotel card on top. Front of house only staff read `summary/events` (rules); every other summary stays kitchen only. One read a day per phone (`lk.ev`). No record yet: no card. A failed read with nothing kept: one quiet line, never "Nothing on at the hotel".
+- **Today's team:** one word and a time under each event night in the week strip ("Trivia 18:30", "Live 21:00", "Special" for a food special with no time).
+- **Departure from the preview:** a row with no time leaves the time empty instead of "All day" (Beer Garden is not on all day; the book never claims a time it was not given). A one-off's end time goes on its small line ("Family · one-off · until 10:00").
+- **On a phone with a function on today** (owner, 13 Dec 2026, after the first build): the card is one closed line, "Events at the hotel · Today: 18:30 Trivia Night +1", so Service view stays on the first screen (Implemented app, 390 x 844: Service view at 944 px with the card open, back on the first screen with it closed). A tap opens it in place. "Old list." starts the line when the list is from an earlier night. With no function today, and on the tablet and wider, the card is open. The skip list was checked by the owner.

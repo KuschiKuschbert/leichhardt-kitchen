@@ -91,7 +91,8 @@ async function walk(p, paths, name) {
       await p.click('[data-fe="review"]'); await wait(p, '.fe-review'); await p.click(back); await wait(p, '#fe-name');
       ok(await p.inputValue('#fe-name') === 'Exact function draft after return' && await p.inputValue('#fe-startT') === '17:15', name + ': review return keeps exact form values');
     }
-    if (await step(p, '#/functions', '#fe-q', name)) {
+    // a form opened straight goes back to Functions and events, the one page for functions (owner, 13 Dec 2026)
+    if (await step(p, '#/fn', '.fn-page', name)) {
       const kept = await p.evaluate(() => JSON.parse(localStorage.getItem('lk.fe.draft.draft') || 'null'));
       ok(kept && kept.d.name === 'Exact function draft after return' && kept.d.startT === '17:15', name + ': parent return keeps the focused name and time');
       await walk(p, [['#/', '.kb-home']], name);

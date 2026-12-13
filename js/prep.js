@@ -2413,6 +2413,12 @@
     }
     draw();
   }
+  // KBSnap's download for this book's venue (KBSnap-<id>.exe from js/firebase-config.js), so the kitchen PC knows its
+  // venue with nothing typed. No venue there: the plain KBSnap.exe, which works but sets none.
+  function kbsnapFile() {
+    var v = window.LK_VENUE;
+    return typeof v === 'string' && /^[a-z][a-z0-9-]{1,30}$/.test(v) ? 'KBSnap-' + v + '.exe' : 'KBSnap.exe';
+  }
   function kitchenHomeHTML(d, saveBlock) {
     var k = kitchenInfo(), plural = function (n, one, many) { return n + ' ' + (n === 1 ? one : many); };
     var list = function (a) { return a.length ? a.join(', ') : 'None'; };
@@ -2455,7 +2461,7 @@
         (mlOwner() ? row('Sous chefs read Kitchen mail', k ? (k.sousMail ? 'On' : 'Off') : '', 'mail', adminWhere('mail').replace('Admin, ', '')) : '') +
         row('Who books functions', k ? plural(k.fns, 'person', 'people') : '', 'people', adminWhere('people').replace('Admin, ', ''))) +
       group('Files &amp; roster uploads', row('Meeting minutes', 'Write and publish', 'minutes', adminWhere('minutes').replace('Admin, ', '')) + row('Guides', 'How-to guides', 'guides', adminWhere('guides').replace('Admin, ', '')), true) +
-      (adminTabs() ? group('Lunch and dinner covers', '<div class="st-row"><a class="st-btn" href="https://github.com/KuschiKuschbert/kbsnap-updates/raw/main/KBSnap.exe" data-p="covers-download"><span class="st-l">Download for Windows</span><span class="st-v">KBSnap.exe</span></a><p class="hint">Always the newest KBSnap. Open KBSnap.exe on the Windows kitchen screen to set up cover reports. It keeps itself up to date.</p><p class="hint"><a href="https://kuschikuschbert.github.io/kbsnap-updates/" target="_blank" rel="noopener" data-p="covers-guide">How to install it, step by step</a></p></div>') : '') +
+      (adminTabs() ? group('Lunch and dinner covers', '<div class="st-row"><a class="st-btn" href="https://github.com/KuschiKuschbert/kbsnap-updates/raw/main/' + kbsnapFile() + '" data-p="covers-download"><span class="st-l">Download for Windows</span><span class="st-v">' + kbsnapFile() + '</span></a><p class="hint">Always the newest KBSnap' + (kbsnapFile() === 'KBSnap.exe' ? '' : ', already set for this kitchen') + '. Open it on the Windows kitchen screen to set up cover reports. It keeps itself up to date.</p><p class="hint"><a href="https://kuschikuschbert.github.io/kbsnap-updates/" target="_blank" rel="noopener" data-p="covers-guide">How to install it, step by step</a></p></div>') : '') +
       group('Seasonal events', edit('fools', 'April Fools', '24 jokes on 1 April ' + foolsYear(), foolsAdminHTML));
   }
   var ADMIN_OPEN = ['people', 'kitchen-home', 'notes', 'mail', 'cutoffs', 'tools', 'prep-standards'];
@@ -2704,7 +2710,9 @@
       // due today from their delivery days (3 Nov 2026). Empty where config/main is not readable (Functions-only)
       cuts: cutList,
       // the shared CSV boundary (docs/report-exports.md) for the admin's delivery history (3 Nov 2026)
-      csv: downloadCSV
+      csv: downloadCSV,
+      // the once-a-day copy (13 Dec 2026): js/functions.js keeps the hotel's events with it (lk.ev)
+      dayCache: dayCache, dayCacheSet: dayCacheSet
     };
   }
   /* Cleaning (8 Nov 2026): two bounded server queries only when the lazy page opens or Refresh is tapped.
@@ -9117,7 +9125,7 @@
     return {
       recipes: ['Recipes & drawings', 'Change recipes and their plating drawings.', '#/manage'],
       suppliers: ['Supplier order', supplierEdit() ? 'Place orders, check earlier orders and change the catalogue.' : 'Read the catalogue, place orders and check earlier orders. The head chef changes the catalogue.', '#/suppliers'],
-      functions: ['Functions', fnOK() ? 'Create or change a booking with your Functions permission.' : 'Read the bookings and run the service. Booking changes need the separate Functions permission.', fnOK() ? '#/functions' : '#/fn'],
+      functions: ['Functions', fnOK() ? 'Create or change a booking with your Functions permission.' : 'Read the bookings and run the service. Booking changes need the separate Functions permission.', '#/fn'],
       deliveries: ['Delivery received', 'Record and read today’s delivery temperatures.', '#/deliveries'],
       guides: ['Guides', 'Read the guides available to your role.', '#/guides']
     };
@@ -9734,8 +9742,8 @@
   }
   /* Page names in kitchen words, and one line under each page's title saying what it is for (head chef, 3 Dec 2026,
      docs/admin-charts-rooms-options/brief.md). Ids are unchanged, so saved pages and links keep working. */
-  var A_TAB_NAMES = { records: 'Food safety', 'prep-standards': 'Prep minimums', 'kitchen-home': 'Kitchen settings', inbox: 'Inbox', dashboard: 'How we\'re going', overview: 'Things to check', analysis: 'One item', references: 'Match item names', training: 'Training', proofreader: 'Spelling fixes', 'reference-records': 'Saved matches', 'training-records': 'Training checks', mail: 'Kitchen mail', notes: 'Shift pings', insights: 'Prep list', team: 'By person', waste: 'Wastage', transfers: 'Transfers', learning: 'Suggestions', plan: 'Today\'s team', people: 'Staff and roles', minutes: 'Meeting minutes', guides: 'Guides', tools: 'Kitchen PIN and backup', cutoffs: 'Order deadlines', suppliers: 'Suppliers and pars', errors: 'Error log' };
-  var A_TAB_NOTES = { records: 'Food safety count, cleaning and night close, by month, for an inspector.', 'prep-standards': 'Set each item\'s minimum and what each section must check before service.', 'kitchen-home': 'Service times, sections, screens, what staff see, the covers download.', mail: 'Messages to you from the team, including fixes to guides.', notes: 'Reminders that pop up on the kitchen screens at set times.', references: 'Tell the book which recipe or supplier item a typed name means.', overview: 'Names to check, one at a time.', 'reference-records': 'Names already matched to a recipe or supplier item.', proofreader: 'Words the book corrected as staff typed. Undo one, or keep a word.', insights: 'How the prep list went: busy days and hours, sections, and who did what.', waste: 'What was thrown out and why, and the end of day review.', transfers: 'Stock lent to or borrowed from the other venues, and what is still out.', team: 'Who writes and ticks prep, in which section.', analysis: 'One item followed through prep, orders, wastage and transfers.', learning: 'The usual lines the book suggests, and when tomorrow\'s list is written.', people: 'Everyone in the kitchen, their role and what they may do.', plan: 'Who is on, their section and their breaks, for any day.', minutes: 'Notes from kitchen meetings.', guides: 'How-to guides for the team, and whether staff can see them.', tools: 'The one PIN for the whole kitchen, and the nightly backup at 03:30.', cutoffs: 'When each supplier\'s order must be in, and the days orders are placed.', suppliers: 'Supplier items and how much to keep on hand.', errors: 'Errors on the kitchen devices, and sign-outs, lock screens and reloads, so they can be fixed.' };
+  var A_TAB_NAMES = { records: 'Food safety', 'prep-standards': 'Prep minimums', 'kitchen-home': 'Kitchen settings', inbox: 'Inbox', dashboard: 'How we\'re going', overview: 'Things to check', analysis: 'Item evidence', references: 'Match item names', training: 'Training', proofreader: 'Spelling fixes', 'reference-records': 'Saved matches', 'training-records': 'Training checks', mail: 'Kitchen mail', notes: 'Shift pings', insights: 'Prep list', team: 'By person', waste: 'Wastage', transfers: 'Transfers', learning: 'Suggestions', plan: 'Today\'s team', people: 'Staff and roles', minutes: 'Meeting minutes', guides: 'Guides', tools: 'Kitchen PIN and backup', cutoffs: 'Order deadlines', suppliers: 'Suppliers and pars', errors: 'Error log' };
+  var A_TAB_NOTES = { records: 'Food safety count, cleaning and night close, by month, for an inspector.', 'prep-standards': 'Set each item\'s minimum and what each section must check before service.', 'kitchen-home': 'Service times, sections, screens, what staff see, the covers download.', mail: 'Messages to you from the team, including fixes to guides.', notes: 'Reminders that pop up on the kitchen screens at set times.', references: 'Tell the book which recipe or supplier item a typed name means.', overview: 'Names to check, one at a time.', 'reference-records': 'Names already matched to a recipe or supplier item.', proofreader: 'Words the book corrected as staff typed. Undo one, or keep a word.', insights: 'How the prep list went: busy days and hours, sections, and who did what.', waste: 'What was thrown out and why, and the end of day review.', transfers: 'Stock lent to or borrowed from the other venues, and what is still out.', team: 'Who writes and ticks prep, in which section.', analysis: 'One item followed through prep, orders, wastage and transfers, to check a name match.', learning: 'The usual lines the book suggests, and when tomorrow\'s list is written.', people: 'Everyone in the kitchen, their role and what they may do.', plan: 'Who is on, their section and their breaks, for any day.', minutes: 'Notes from kitchen meetings.', guides: 'How-to guides for the team, and whether staff can see them.', tools: 'The one PIN for the whole kitchen, and the nightly backup at 03:30.', cutoffs: 'When each supplier\'s order must be in, and the days orders are placed.', suppliers: 'Supplier items and how much to keep on hand.', errors: 'Errors on the kitchen devices, and sign-outs, lock screens and reloads, so they can be fixed.' };
   /* The admin heading: the room, or on the Inbox and the Dashboard the page's own name under Today (head chef,
      10 Nov 2026, docs/admin-dashboard-restyle-options/brief.md), so one place has one name. */
   function adminHeadingHTML(ag, at) {
@@ -9744,7 +9752,7 @@
     // the Inbox's count sits on its intro line (head chef, 27 Nov 2026, step 4: the row that said it is not drawn)
     var m = at === 'inbox' && intelligenceAllowed() ? dashModule() : null, n = m && m.count ? m.count() : null;
     var page = at === 'inbox' ? ['Inbox', 'What needs you today.' + (n ? ' ' + n + ' to look at.' : n === 0 ? ' All clear.' : '')] : at === 'dashboard' ? [A_TAB_NAMES.dashboard, 'How the kitchen is going over 7, 30 or 90 days, and the week ahead.'] : null;
-    return '<p class="ad-eyebrow">' + (page ? ag[1] : 'Kitchen administration') + '</p><h2 class="ad-title p-h" id="rtitle" tabindex="-1">' + (page ? page[0] : ag[1]) + '</h2><p class="ad-intro">' + (page ? page[1] : esc(A_TAB_NOTES[at] || A_GROUP_NOTES[ag[0]])) + '</p>';
+    return '<p class="ad-eyebrow">' + (page ? ag[1] : 'Kitchen administration') + '</p><h2 class="ad-title p-h" id="rtitle" tabindex="-1">' + (page ? page[0] : ag[1]) + '</h2><p class="ad-intro">' + (page ? page[1] : esc(A_TAB_NOTES[at] || A_GROUP_NOTES[ag[0]])) + (A_TAB_WAS_SHOW[at] && dayNow() < '2027-01-01' ? ' <span class="ad-was">Was ' + A_TAB_WAS_SHOW[at] + '.</span>' : '') + '</p>';
   }
   /* The admin page the panel opens on: the Inbox on a first visit (redesign step 8, 8 Nov 2026; until then the
      Dashboard: both read the same nightly record), then the last one used. After an update nobody asked
@@ -9769,8 +9777,11 @@
      in Prep behind Match item names: one tab, not three. Settings (js/app.js) and Find take room names from here. */
   // the names pages had before 3 Dec 2026, so Find still finds a page by the name a chef learned
   var A_TAB_WAS = { records: 'Records food safety records', 'kitchen-home': 'Overview Venue', dashboard: 'Dashboard', analysis: 'Where items came from follow an item', references: 'Name links', proofreader: 'Proofreader', 'reference-records': 'Saved name links Confirmed item links', insights: 'Insights prep report', team: 'Team', waste: 'Wastage', learning: 'Learning prep list suggestions', people: 'People Manage staff', minutes: 'Minutes', tools: 'Backup and PIN', cutoffs: 'Order cut-offs', suppliers: 'Suppliers & pars' };
-  var A_GROUPS = [['today', 'Home', ['inbox', 'dashboard', 'mail', 'notes']], ['reports', 'Reports', ['insights', 'records', 'waste', 'transfers', 'team', 'analysis', 'learning']], ['team', 'Team', ['people', 'plan', 'minutes']], ['prep', 'Prep', ['prep-standards', 'guides', 'references', 'overview', 'reference-records', 'proofreader']], ['kitchen', 'Kitchen setup', ['kitchen-home', 'cutoffs', 'suppliers', 'tools', 'errors']]];
-  var A_HIDDEN_TABS = ['overview', 'reference-records'];   // reached from Match item names, its tab stays lit
+  var A_GROUPS = [['today', 'Home', ['inbox', 'dashboard', 'mail', 'notes']], ['reports', 'Reports', ['insights', 'records', 'waste', 'transfers', 'team', 'learning']], ['team', 'Team', ['people', 'plan', 'minutes']], ['prep', 'Prep', ['prep-standards', 'guides', 'references', 'overview', 'reference-records', 'analysis', 'proofreader']], ['kitchen', 'Kitchen setup', ['kitchen-home', 'cutoffs', 'suppliers', 'tools', 'errors']]];
+  // the old name under a renamed page's title until the end of 2026, while the team relearns (the council's mix, 3 Dec 2026)
+  var A_TAB_WAS_SHOW = { dashboard: 'Dashboard', insights: 'Insights', records: 'Records', 'kitchen-home': 'Overview', analysis: 'One item', references: 'Name links', 'reference-records': 'Saved name links', proofreader: 'Proofreader', team: 'Team', learning: 'Learning', people: 'People', minutes: 'Minutes', tools: 'Backup and PIN', cutoffs: 'Order cut-offs' };
+  // One item came off Reports (head chef, 3 Dec 2026): it stays as Item evidence, the Explore evidence step of Match item names
+  var A_HIDDEN_TABS = ['overview', 'reference-records', 'analysis'];   // reached from Match item names, its tab stays lit
   var A_GROUP_SHORT = { kitchen: 'Setup' };   // the phone's one row of five has room for one short word each
   var A_GROUP_NOTES = { today: 'What needs you now, and how the kitchen is going.', reports: 'What happened in the kitchen, by day and week.', team: 'Who works here, who is on, and team meetings.', prep: 'What each section prepares, the guides, and the words staff type.', kitchen: 'Set once, stays set: times, sections, suppliers and the PIN.' };
   /* 'Admin, <room>, <page>' for a page id, so Settings and Find never name a room that moved */
@@ -10060,7 +10071,7 @@
   /* While connecting, show the page that is opening (not a generic prep book card), so nothing flashes. */
   // the pages other scripts draw are named too: before the kitchen's settings are in, they show this card (27 Oct 2026)
   var PAGE_NAME = { prep: 'Prep list', orders: 'Order list', waste: 'Wastage', transfers: 'Transfers', admin: 'Admin panel', chef: 'Chef panel', minutes: 'Meeting minutes', guides: 'Guides', cleaning: 'Cleaning', mail: 'Kitchen mail', drinks: 'Drinks run', todo: 'Chef to-do',
-    fn: 'Functions', functions: 'Manage functions', deliveries: 'Delivery received', suppliers: 'Supplier order', manage: 'Recipes & drawings' };
+    fn: 'Functions and events', functions: 'Drafts and past functions', deliveries: 'Delivery received', suppliers: 'Supplier order', manage: 'Recipes & drawings' };
   /* The loading card says what the book is doing (head chef, 24 Nov 2026, docs/loading-wait-options/brief.md):
      connecting (the clock, the Firebase files, the sign-in and the roster), then the page's own list while the
      kitchen's settings and that list are read together (listsMay()). Past 1.5 s the placeholder rows breathe together,
@@ -10107,7 +10118,7 @@
     if (!S.pin) { sdkEarly(); return gateHTML(); }
     if (S.configState === 'offline') return offlineHTML();
     if (S.configState === 'ok' && !privateAccess() && S.name !== 'admin') return ownerWait() ? offlineHTML() : lpWrap(who() ? ownPinHTML() : whoHTML());
-    if (privateAccess() && !routeAccess(S.name)) return '<section class="p-card"><h2>Functions account</h2><p>This account can access functions and delivery records.</p><a class="btn" href="#/functions">Open functions</a></section>';
+    if (privateAccess() && !routeAccess(S.name)) return '<section class="p-card"><h2>Functions account</h2><p>This account can access functions and delivery records.</p><a class="btn" href="#/fn">Open functions</a></section>';
     // a page held back from staff: say so once it is known who is on this phone (or this phone already knows)
     var fk = S.name === 'guides' || S.name === 'minutes' ? S.name : '';
     if (fk && !featOn(fk)) { if (S.configState === 'ok' || featHave[fk] === false) return notYetHTML(fk); if (S.configState !== 'error') return loadingHTML(); }
@@ -19443,15 +19454,33 @@ if (list.length) sg('oreg', 's');
     var day = tmPlanDay(), e = tmPlanEntry(d);
     return tmPlanDirty(e) || tmQuickPending(d === day ? tmUi : e.view && e.view.ui) || d === day && tmDirty() ? 'Draft' : e.st === 'ok' ? tmSet(e.rec) ? 'Saved' : 'Not set' : e.st === 'err' ? 'Retry' : 'Checking';
   }
+  /* The hotel's events under each day (owner, 13 Dec 2026, docs/events-options/brief.md): one word and a time, so the
+     head chef sees the event nights while rostering. From js/functions.js (summary/events, one read a day, no listener).
+     Read only: the full list is on Functions and events. tmEvSig is what the strip last showed; the record coming in
+     draws the page once. */
+  var tmEvSig = '';
+  function tmEvWord(d) {
+    var l = window.LK_FN && window.LK_FN.events ? window.LK_FN.events(d) : [];
+    if (!l.length) return '';
+    var x = l.filter(function (e) { return e.t; })[0] || l[0];
+    return (x.k === 'Live music' ? 'Live' : x.k === 'Food special' ? 'Special' : x.k || 'Event') + (x.t ? ' ' + x.t : '');
+  }
+  window.addEventListener('lk-fn', function () {
+    if (!teamHere() || !S.root || !document.body.contains(S.root) || !S.root.querySelector('.tm-weekdays')) return;
+    var start = tmPlanWeek(tmPlanDay()), sig = [0, 1, 2, 3, 4, 5, 6].map(function (n) { return tmEvWord(shift(start, n)); }).join('|');
+    if (sig !== tmEvSig) draw();
+  });
   function tmWeekHTML() {
     var day = tmPlanDay(), start = tmPlanWeek(day), busy = svOf('t') === 'busy' || tmLastBusy, dis = busy ? ' disabled' : '';
     var smallDate = function (date) { return parseYmd(date).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }); };
-    var days = [];
+    var days = [], words = [];
     for (var n = 0; n < 7; n++) {
-      var d = shift(start, n), status = tmDayStatus(d);
+      var d = shift(start, n), status = tmDayStatus(d), ev = tmEvWord(d);
       var weekday = parseYmd(d).toLocaleDateString('en-AU', { weekday: 'short' });
-      days.push('<button type="button" class="tm-daypick' + (d === dayNow() ? ' is-today' : '') + '" data-p="tm-day" data-day="' + d + '" data-d="' + d + '" aria-pressed="' + (d === day) + '" aria-label="' + esc(tmPlanDate(d) + (d === dayNow() ? ', today' : '') + ', ' + status) + '"' + dis + '><span>' + esc(weekday) + '</span><b>' + parseYmd(d).getDate() + '</b><small>' + status + '</small></button>');
+      words.push(ev);
+      days.push('<button type="button" class="tm-daypick' + (d === dayNow() ? ' is-today' : '') + '" data-p="tm-day" data-day="' + d + '" data-d="' + d + '" aria-pressed="' + (d === day) + '" aria-label="' + esc(tmPlanDate(d) + (d === dayNow() ? ', today' : '') + ', ' + status + (ev ? ', at the hotel: ' + ev : '')) + '"' + dis + '><span>' + esc(weekday) + '</span><b>' + parseYmd(d).getDate() + '</b><small>' + status + '</small>' + (ev ? '<small class="tm-ev">' + esc(ev) + '</small>' : '') + '</button>');
     }
+    tmEvSig = words.join('|');
     // Today's team keeps its own date picker, not Prep's day control (the consistency sweep, step 3, 20 Nov 2026): each
     // day here says Draft, Saved or Not set from one bounded week read, which a date box cannot show. Its week arrows
     // are the book's step chips (.nav-step), as on Prep and Cleaning's week.

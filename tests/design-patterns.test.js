@@ -21,6 +21,10 @@ const CLASSES = [
   'up-heading', 'up-toggle', 'up-jobs', 'up-cue',
   'su-last-kind', 'su-last-wide', 'su-last-dow',
   'su-attn', 'su-warn', 'su-portion-dishes', 'su-portion-fold', 'su-portion-hint',
+  // Sales links and Order from sales (13 Dec 2026): the count that adds up, the ticks, the open dish in the dock, the sum, the answer first
+  'su-sales-count', 'su-sales-tick', 'su-dock-linking', 'su-sales-sum', 'su-q', 'su-plan-answer', 'su-plan-sum',
+  // the recipe cards fill the one-dish link (13 Dec 2026, step 2): where it came from, the trim question, what was not filled
+  'su-card-line', 'su-card-hint', 'su-card-rest', 'su-trim', 'su-trim-sum', 'su-sales-wait',
   'ko-row', 'ko-chip', 'ko-say',
   'fe-list-tools', 'fe-contact-row', 'fe-tcell', 'fe-time', 'fe-tsay', 'fe-tq', 'fe-tamb', 'fe-tl', 'fe-tl-o',
   'cooling-clock', 'cooling-clock-status', 'cooling-chip', 'cooling-menu', 'cooling-row', 'cooling-start', 'cooling-status', 'cooling-error',
@@ -83,6 +87,7 @@ const CLASSES = [
   'dr-notebook', 'dr-book', 'dr-bookhead', 'dr-usual', 'dr-work', 'dr-spine', 'dr-people',
   'is-leaving', 'nb-offw', 'nb-fnoff', 'fn-next-off', 'nb-forfn', 'nb-tick-status', 'p-toast-chip',
   'fn-daycard', 'fn-dp-tog', 'fn-dp-miss', 'fn-dp-g', 'fn-paper-prep', 'fn-paper-fns', 'fn-paper-fn',
+  'ev-card', 'ev-h', 'ev-not', 'ev-old', 'ev-wk', 'ev-one', 'ev-short', 'tm-ev',
   'fn-ahead', 'fn-ahead-b', 'fn-ahead-l', 'fn-ahead-t', 'fn-ahead-n', 'fn-ahead-p', 'fn-ahead-more', 'fn-ahead-hide', 'is-ahead',
   'fn-hm', 'fn-hm-line', 'fn-hu', 'fn-hu-got', 'fn-hu-undo', 'fn-ahead-ack', 'fn-wk', 'fn-seen', 'fn-seen-l', 'fn-seen-r', 'fn-seen-t',
   'o-fn-tag', 'o-fn-when', 'o-fn-for', 'o-fn-held', 'fno-order', 'fno-tick', 'fno-allocations', 'fno-roster', 'fno-feedback',

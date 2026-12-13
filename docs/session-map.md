@@ -3,11 +3,61 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## Cover numbers in the book: council round 2, 13 December 2026
+
+How KBSnap's nightly numbers show in the book, drawn after the 03:00 reader. Three designs (A the bubble says it, B a yesterday line and a covers report, C only records speak); C first for six of seven reviewers. The recommendation is a mix: Home unchanged on ordinary mornings, the mascot cheers a record, the head chef fixes a wrong number where it shows, a record far above the best waits for the head chef, the detail in an Inbox fold. The owner then chose a better way: each cook's own line in the mascot's welcome, all five kinds mixed (you were there, today like a day you worked, your own best, milestones, team streaks), with who was on from Today's team and the mix's guards kept. Nothing in the book changes yet ([brief](cover-stats-options/brief.md#chosen-13-december-2026)).
+
+Files: `docs/cover-stats-options/brief.md`, `docs/cover-stats-options/previews/` (new: `design.html`, `shared.css`, `shots/`), `docs/head-chef-decisions.md`, `docs/session-map.md`. Tests: none (docs only).
+
+## One item off Reports, and old names, 13 December 2026
+
+Rebuilt from main at the owner's request (first built on 3 Dec 2026 as pull request 1011, which fell too far behind). The head chef took One item off Reports. It stays as Item evidence, the Explore evidence step of Match item names in Prep (`A_HIDDEN_TABS`), so Reports has six tabs and needs no More. A renamed page says its old name after its line until the end of 2026 (`A_TAB_WAS_SHOW`, "Was Insights."). No new reads.
+
+Files: `js/prep.js`, `css/app.css` (`.ad-was`), `tests/lib.js` (`adminTab()` opens Item evidence from Match item names), `tests/admin-nav.test.js`, `tests/admin-chefs-desk.test.js`, `tests/kitchen-home.test.js`, `docs/admin-intelligence.md`, `docs/admin-charts-rooms-options/brief.md`.
+## KBSnap's cover numbers read each night, 13 December 2026
+
+The owner set up the book's mailbox (a label and filter for KBSnap's copies, an app password in the leichhardt environment) and asked for the reader job. Nightly learning now reads the label read only and keeps each day's items and times in a private record no phone can read. No screens yet. Note: [kbsnap.md](kbsnap.md#numbers-in-the-book-read-each-night-no-screens-yet).
+
+- `scripts/kbsnap-core.mjs` (the data line, the newest report per day, the keep), `scripts/nightly-kbsnap.mjs` (the mailbox, Gmail's signature line, the first sender, the record).
+- `scripts/venues.cjs` (optional `kbsnap: { mailbox, label }`, the matrix flag), `venues/leichhardt.json`, `.github/workflows/nightly-learning.yml` (the step), `scripts/package.json` (imapflow, mailparser).
+- Tests: `scripts/kbsnap-check.mjs` (in `pr-tests.yml`), `tests/venues.test.js`, `tests/rules/access.test.mjs` (no phone reads or writes it).
+
+## Sales links from the recipe cards (step 2 of the mix), 13 December 2026
+
+The owner asked to start step 2 of the chosen mix: the recipe cards fill the one-dish link. A dish still to link says what its card says; Link fills each card line with one clear supplier item (the item the same line, name and note, was linked to for another dish, else one clear name match), asks trim or cooking loss before a weighed amount (No trim, or Add trim in %: 250 g and 10 % is 275 g), fills a count with no trim and asks a missing unit, leaves the amount to the chef when the till name's size differs from the card's, names what it does not count, and adds the item's whole week to the sum. No card, or several: the chef chooses one. Nothing new is stored and nothing is read. Counted on the made-up week: a dish its card knows is Link, No trim, Save link (was 9 taps, 4 boxes and a refused Save). All 81 dishes in `js/data.js` find their own card by name. Proof: `tests/proofs/sales-links-cards.proof.js`, 9 of 9 on the new book, 8 fail on step 1.
+
+Files: `js/supplier-sales-core.js` (`?v=5`: `dishCard()`, `cardLines()`, `cardMemory()`, `cardFill()`, `withTrim()`, `itemWeek()`), `js/suppliers.js` (the card line on rows, the filled form, the trim chips, the card picker, the item total), `css/app.css`, `docs/supplier-sales.md`, `docs/design-patterns.md`, `README.md`, the brief. Tests: `tests/supplier-sales-core.test.js`, `tests/supplier-sales-cards.test.js` (new), `tests/supplier-module-version.test.js`, `tests/design-patterns.test.js`. Left: before step 3, the head chef counts on the real book how many dishes match a card; step 3, the recipe cards on the Import portion map page.
+
+## Sales links in plain words and Order from sales (step 1 of the mix), 13 December 2026
+
+The head chef chose the council's mix, fixes first: today's traps fixed where they are, no recipe matching yet. Sales links opens on To link under one count that adds up ("3 to link · 4 linked · 2 left out · 1 not sold"), says each dish in kitchen words, and the one-dish form fills the unit, works out the conversion whenever the units allow it and says the sum back as you type. Ignore is now Leave out; several ticked dishes leave out in one save with Undo. Refusals show in the form. Plan order or prep is now Order from sales, answer first: the days come from the cut-offs (from today to the day before the next delivery), On hand from the row (kg and g convert, blank asks), one question about anything else coming, and the par top-up hides while it is open. A links-only Save no longer reads the 8 planning weeks again. Counted on the made-up week: linking a 250 g dish to a kg item is Link, the item, 250 and g, Save link (was 9 taps, 4 boxes and a refused Save); leaving out 5 dishes is 5 ticks and Leave out 5 (was 15 taps); a plan from a week with trading days is the row’s On hand, then Order from sales, Nothing coming and Use (was 7 taps, 3 boxes and a date). Proof: `tests/proofs/sales-links-plain.proof.js`, 10 of 10 on the new book, 9 fail on the old.
+
+Files: `js/suppliers.js` (the list, the form, ticks, the dock, Undo, the planner bridge), `js/supplier-planning.js` (`?v=3`, `api: 2`: Order from sales), `js/supplier-sales-core.js` (`?v=4`: `coverDays()`, `countIn()`), `js/supplier-portion.js` (`?v=2`: Leave out, To link), `css/app.css`, `docs/supplier-sales.md`, `docs/design-patterns.md`, `docs/firestore-usage.md`, `README.md`, the brief. Tests: `tests/supplier-sales.test.js`, `tests/supplier-planning.test.js`, `tests/supplier-sales-core.test.js`, `tests/supplier-portion.test.js`, `tests/supplier-module-version.test.js`, `tests/design-patterns.test.js`. Left: step 2 (the recipe card reader filling the one-dish Link) and step 3 (the recipe cards on the Import portion map page).
+
+
+## Sales links in plain words, from the recipe cards: council, 13 December 2026
+
+The owner said Sales links on the supplier order confuse a normal chef after a sales upload, and asked for fewer taps and links through the recipe cards. Measured today with made-up data: linking a 250 g dish to a kg item took 9 taps and a refused Save (a hidden conversion "1"), and the plan asked for on hand in g while the row counts in kg. Round 1: Build smaller, 5 of 5, ten conditions (amounts from a card are a starting point, never copied silently; nothing new on order rows; incoming never 0 by itself). Round 2: three designs and seven scorers (A 46, B 41, C 29 of 70); the recommendation keeps A's places, takes B's answer-first plan and Coming question and C's week setup on the Import portion map page, built in steps with A's mends first. Nothing built; the head chef chooses.
+
+Files: `docs/sales-links-recipe-options/brief.md` and `previews/` (new), `CLAUDE.md` (reading map). No app, test, rules or data change.
+
+## Functions and events: the hotel's events, 13 December 2026
+
+The owner chose F2 with three changes after the service council: front of house only staff see the events, Functions opens on 14 days, and the page is Functions and events with the events in one card across the top, labelled as events, not functions. A nightly step reads the venue's What's On page and each event page and keeps only each event's name, days, start time and a kind word (never a price or a description). Days come from the line under the title only and are never guessed; weekly offers skip Queensland's public holidays when the page says so. A failed night keeps the last good list and the card says when it was read. Today's team shows a word and a time under each event night.
+
+Files: `scripts/events-core.mjs`, `scripts/nightly-events.mjs`, `scripts/events-check.mjs` (new), `scripts/venues.cjs` and `venues/leichhardt.json` (an optional `events` entry: page and skip list), `.github/workflows/nightly-learning.yml` (a step that never turns the night red), `.github/workflows/pr-tests.yml`, `firestore.rules` (`summary/events` also for functions only), `js/functions.js` (`evLoad()`, `evHTML()`, `evDay()`, `LK_FN.events()`, 14 days), `js/prep.js` (`tmEvWord()`, the strip, `bookApi()` gives `dayCache`), `js/app.js` (the Home tile's name), `css/app.css` (`.ev-*`, `.tm-ev`), `tests/fn-events.test.js` (new), `tests/fake/firebase-firestore.js`, `tests/safe-text.test.js`, `tests/design-patterns.test.js`, `tests/venues.test.js`, `tests/rules/access.test.mjs`, `tests/rules/client-shapes.test.mjs`, `docs/design-patterns.md`, `docs/firestore-usage.md`, `docs/events-options/brief.md`, `README.md`.
+
 ## A locked shared screen lets the next person in, 11 December 2026
 
 A shared screen held "Bal, enter your PIN" for a cook who had gone home: Not me said only Bal's PIN finishes the held save. The owner chose two taps for anyone. The second Not me tap, or a second tap on another name on the shift card, lets every kind of held work go (a save on its way, refused, waiting for a new PIN, a cooling stage, typed words), never as the next person. What held a screen is counted once a lock (`pf.hold`, slots 0 to 7 in `holdNote()`), summed each night with the other speed counts and shown in Insights as Locked screens held for someone; the last 20 with detail stay on the device (`lk.prep.holdlog`, `LK_PREP.holdLog()`). No new read, write path or rule.
 
 Files: `js/prep.js` (`heldHere()`, `heldMsg()`, `heldLine()`, `dropHeld()`, `lockHandOver()`, `shiftHandOver()`, `holdCause()`, `holdNote()`, `holdHTML()`, `changeArmed()`; `whoChange()` and `shiftTap()`; tickets keep their start time), `js/cooling.js` (`drop()`), `tests/fake/firebase-firestore.js` (`__fake.failHeld()`), `tests/lock-held-escape.test.js` (new), `tests/device-lock-handover.test.js`, `tests/prep-standards-lock.test.js`, `tests/wastage-review-recovery-lock.test.js`, `tests/usage.test.js`, `docs/device-sessions.md`, `docs/easy-to-break.md`, `docs/head-chef-decisions.md`, `CLAUDE.md`.
+
+## The hotel's events in the kitchen book: council round 1, 10 December 2026
+
+The owner asked for the hotel's What's On events in the kitchen book before any front of house work, mainly for rostering. The What's On page and its event pages read cleanly; the Ticketed Events page shows no gigs to anyone (its search answers "not found"). Round 1: Build smaller, 5 of 5: What's On only for now, where the chefs plan (Today's team), kitchen meaning first, a Hide the nightly read never undoes, the record in `summary/events`. Nothing built; the owner answers two questions, then round 2.
+
+Files: `docs/events-options/brief.md`, `proposal.md`, `packet.md`, `today/` and `today.cjs` (new), `CLAUDE.md` (reading map). No app, test, rules or data change.
 
 ## Front of house side: council round 1, 10 December 2026
 

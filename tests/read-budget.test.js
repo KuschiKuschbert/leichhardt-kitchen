@@ -220,7 +220,9 @@ async function reportData(p) {
   bl = await billed(p);
   const fnManage = sum(bl);
   if (show) console.log('manage functions: ' + fnManage + ' (' + top(bl) + ')');
-  ok(await p.evaluate(() => (document.body.textContent.match(/Booking \d+/g) || []).length) >= 12, 'manage functions: the 12 bookings are listed');
+  // the list opens on Drafts since 13 Dec 2026 (the coming ones are on Functions and events): All lists the 12, no new read
+  await p.evaluate(() => { const c = document.querySelector('#fe-root [data-fe="chip"][data-v="all"]'); if (c) c.click(); }); await L.settle(p, 300);
+  ok(await p.evaluate(() => (document.body.textContent.match(/Booking \d+/g) || []).length) >= 12, 'manage functions: the 12 bookings are listed under All');
   ok(p.errors.length === 0, 'manage functions: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 
