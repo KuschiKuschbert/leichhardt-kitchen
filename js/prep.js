@@ -2688,7 +2688,9 @@
       // due today from their delivery days (3 Nov 2026). Empty where config/main is not readable (Functions-only)
       cuts: cutList,
       // the shared CSV boundary (docs/report-exports.md) for the admin's delivery history (3 Nov 2026)
-      csv: downloadCSV
+      csv: downloadCSV,
+      // the once-a-day copy (13 Dec 2026): js/functions.js keeps the hotel's events with it (lk.ev)
+      dayCache: dayCache, dayCacheSet: dayCacheSet
     };
   }
   /* Cleaning (8 Nov 2026): two bounded server queries only when the lazy page opens or Refresh is tapped.
@@ -9981,7 +9983,7 @@
   /* While connecting, show the page that is opening (not a generic prep book card), so nothing flashes. */
   // the pages other scripts draw are named too: before the kitchen's settings are in, they show this card (27 Oct 2026)
   var PAGE_NAME = { prep: 'Prep list', orders: 'Order list', waste: 'Wastage', transfers: 'Transfers', admin: 'Admin panel', chef: 'Chef panel', minutes: 'Meeting minutes', guides: 'Guides', cleaning: 'Cleaning', mail: 'Kitchen mail', drinks: 'Drinks run', todo: 'Chef to-do',
-    fn: 'Functions', functions: 'Manage functions', deliveries: 'Delivery received', suppliers: 'Supplier order', manage: 'Recipes & drawings' };
+    fn: 'Functions and events', functions: 'Manage functions', deliveries: 'Delivery received', suppliers: 'Supplier order', manage: 'Recipes & drawings' };
   /* The loading card says what the book is doing (head chef, 24 Nov 2026, docs/loading-wait-options/brief.md):
      connecting (the clock, the Firebase files, the sign-in and the roster), then the page's own list while the
      kitchen's settings and that list are read together (listsMay()). Past 1.5 s the placeholder rows breathe together,
@@ -19354,15 +19356,33 @@ if (list.length) sg('oreg', 's');
     var day = tmPlanDay(), e = tmPlanEntry(d);
     return tmPlanDirty(e) || tmQuickPending(d === day ? tmUi : e.view && e.view.ui) || d === day && tmDirty() ? 'Draft' : e.st === 'ok' ? tmSet(e.rec) ? 'Saved' : 'Not set' : e.st === 'err' ? 'Retry' : 'Checking';
   }
+  /* The hotel's events under each day (owner, 13 Dec 2026, docs/events-options/brief.md): one word and a time, so the
+     head chef sees the event nights while rostering. From js/functions.js (summary/events, one read a day, no listener).
+     Read only: the full list is on Functions and events. tmEvSig is what the strip last showed; the record coming in
+     draws the page once. */
+  var tmEvSig = '';
+  function tmEvWord(d) {
+    var l = window.LK_FN && window.LK_FN.events ? window.LK_FN.events(d) : [];
+    if (!l.length) return '';
+    var x = l.filter(function (e) { return e.t; })[0] || l[0];
+    return (x.k === 'Live music' ? 'Live' : x.k === 'Food special' ? 'Special' : x.k || 'Event') + (x.t ? ' ' + x.t : '');
+  }
+  window.addEventListener('lk-fn', function () {
+    if (!teamHere() || !S.root || !document.body.contains(S.root) || !S.root.querySelector('.tm-weekdays')) return;
+    var start = tmPlanWeek(tmPlanDay()), sig = [0, 1, 2, 3, 4, 5, 6].map(function (n) { return tmEvWord(shift(start, n)); }).join('|');
+    if (sig !== tmEvSig) draw();
+  });
   function tmWeekHTML() {
     var day = tmPlanDay(), start = tmPlanWeek(day), busy = svOf('t') === 'busy' || tmLastBusy, dis = busy ? ' disabled' : '';
     var smallDate = function (date) { return parseYmd(date).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }); };
-    var days = [];
+    var days = [], words = [];
     for (var n = 0; n < 7; n++) {
-      var d = shift(start, n), status = tmDayStatus(d);
+      var d = shift(start, n), status = tmDayStatus(d), ev = tmEvWord(d);
       var weekday = parseYmd(d).toLocaleDateString('en-AU', { weekday: 'short' });
-      days.push('<button type="button" class="tm-daypick' + (d === dayNow() ? ' is-today' : '') + '" data-p="tm-day" data-day="' + d + '" data-d="' + d + '" aria-pressed="' + (d === day) + '" aria-label="' + esc(tmPlanDate(d) + (d === dayNow() ? ', today' : '') + ', ' + status) + '"' + dis + '><span>' + esc(weekday) + '</span><b>' + parseYmd(d).getDate() + '</b><small>' + status + '</small></button>');
+      words.push(ev);
+      days.push('<button type="button" class="tm-daypick' + (d === dayNow() ? ' is-today' : '') + '" data-p="tm-day" data-day="' + d + '" data-d="' + d + '" aria-pressed="' + (d === day) + '" aria-label="' + esc(tmPlanDate(d) + (d === dayNow() ? ', today' : '') + ', ' + status + (ev ? ', at the hotel: ' + ev : '')) + '"' + dis + '><span>' + esc(weekday) + '</span><b>' + parseYmd(d).getDate() + '</b><small>' + status + '</small>' + (ev ? '<small class="tm-ev">' + esc(ev) + '</small>' : '') + '</button>');
     }
+    tmEvSig = words.join('|');
     // Today's team keeps its own date picker, not Prep's day control (the consistency sweep, step 3, 20 Nov 2026): each
     // day here says Draft, Saved or Not set from one bounded week read, which a date box cannot show. Its week arrows
     // are the book's step chips (.nav-step), as on Prep and Cleaning's week.

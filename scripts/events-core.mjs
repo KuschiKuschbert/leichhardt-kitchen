@@ -156,7 +156,7 @@ function dateOf(m, today, how) {
   return '';
 }
 
-/* One page's entries by day, from today for n days: { 'YYYY-MM-DD': { id, n, t, e, k } }. Weekly events skip
+/* One page's entries by day, from today for n days: { 'YYYY-MM-DD': { id, n, t, e, k[, one] } }. Weekly events skip
    Queensland's full public holidays when the page says so; a one-off on a holiday stays (Christmas Day lunch). */
 export function daysOf(id, page, today, n) {
   if (!page || /\$/.test(page.name) || /\$/.test(page.when)) return {};
@@ -165,6 +165,7 @@ export function daysOf(id, page, today, n) {
   let t = w.t, e = w.e;
   if (!t) { const d = distinct(page.descTimes || []); if (d.length === 1) { t = d[0]; e = ''; } }
   const entry = { id, n: page.name, t, e, k: kindOf(page.name) }, out = {}, last = addDays(today, n - 1);
+  if (!w.every.length) entry.one = true; // a dated event, not a weekly one: the page marks it one-off
   if (w.every.length) {
     for (let day = today; day <= last; day = addDays(day, 1)) {
       if (!w.every.includes(dow(day))) continue;

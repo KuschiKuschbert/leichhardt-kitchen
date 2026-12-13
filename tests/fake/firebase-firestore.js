@@ -303,6 +303,8 @@ function colRefused(ref, list) {
   if (c === 'pingscreens') return list ? !headReader() : !((authUid(ref) && rel[1] === authUid(ref)) || headReader());
   if (c === 'notes' && rel.length <= 2 && !kitchenReader(ref) && authUid(ref) && store[rootOfRef(ref) + '/pingscreens/' + authUid(ref)]) return false;
   if (KITCHEN_COLS.indexOf(c) < 0 || (c === 'config' && rel[1] !== 'main')) return false;
+  // summary/events, the hotel's events (13 Dec 2026): like the rules, any live PIN session reads it, functions only too
+  if (c === 'summary' && rel[1] === 'events' && !list && rel.length === 2 && sessionReader(ref)) return false;
   if (!kitchenReader(ref)) return true;
   // past wastage and transfer lines are for the head chef's Google account (admin Reports): the kitchen reads today's
   if ((c === 'waste' || c === 'transfers') && rel[2] === 'lines') return !isToday(rel[1]);

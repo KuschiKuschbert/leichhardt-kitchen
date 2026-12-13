@@ -1,9 +1,10 @@
 /*
   The hotel's events, every night (13 Dec 2026, docs/events-options/brief.md). Reads the venue's What's On page and
   each event page it links to, one at a time, and writes kitchens/<PIN>/summary/events:
-    { v: 1, from: 'YYYY-MM-DD', okAt, triedAt, failedAt, days: { 'YYYY-MM-DD': [{ id, n, t, e, k }] } }
+    { v: 1, from: 'YYYY-MM-DD', okAt, triedAt, failedAt, days: { 'YYYY-MM-DD': [{ id, n, t, e, k, one }] } }
   for today and the next 20 days (the Functions and events page shows 14). id is the page's short name, n its name,
-  t and e the start and end time ('' when the page does not say), k the kind ('' is "Kind to come").
+  t and e the start and end time ('' when the page does not say), k the kind ('' is "Kind to come"), one: true for a
+  dated event (left out for a weekly one).
   Also keeps today's list in summary/events-YYYY-MM (days.<today>), so covers can later be read against event nights.
 
   A failed read is never an empty list: if What's On cannot be read, links to no events, or most event pages have no

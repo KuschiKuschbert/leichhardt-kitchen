@@ -1,5 +1,9 @@
 # Firestore reads and writes: audit, 5 November 2026
 
+## The hotel's events, 13 December 2026
+
+The nightly job (`scripts/nightly-events.mjs`) writes `summary/events` and `summary/events-<yyyy-mm>`: two writes a night, and one read of the last good record. A phone reads `summary/events` once a day, the first time Functions and events or Today's team opens (about 30 phones and screens: up to about 30 reads a day), kept in `lk.ev` until the kitchen day changes. A record from an earlier night (the job has not run yet) is used but not kept, so the next open reads it again. A failed read tries again after 5 minutes. No listener.
+
 ## Every section in one file, 3 December 2026
 
 Prep minimums, Use a spreadsheet: **Download every section** and **Bring back every section** each read every section's whole minimums list once, page by page (one read per minimum, at most 101 a page): the same as opening each section and loading every page in turn. Only on those two taps by the head chef, never at the start or on a timer; nothing is kept after the sheet closes. Every supplier in one file reads nothing: the catalogues are already on the page.

@@ -112,6 +112,7 @@ try {
   assert.equal(e.from, T); assert.equal(e.okAt, clock); assert.equal(e.failedAt, 0);
   assert.deepEqual(e.days['2026-12-18'], [{ id: 'live', n: 'Live Night', t: '21:00', e: '', k: 'Live music' }], 'Friday live music');
   assert.equal(e.days['2026-12-20'][0].n, 'Breakfast with Santa');
+  assert.equal(e.days['2026-12-20'][0].one, true, 'a dated event is marked one-off');
   assert.equal(e.days['2026-12-26'], undefined, 'Boxing Day skipped');
   assert.ok(!JSON.stringify(e).includes('The App'), 'the skip list is never read or kept');
   const month = (await K.collection('summary').doc('events-2026-12').get()).data();

@@ -602,7 +602,7 @@
   // Everyone else signed in reads the confirmed functions, today and the next days (#/fn); booking stays with the managers
   function fnViewItem() {
     var on = parseRoute().name === 'fn' ? ' aria-current="page"' : '';
-    return '<a class="wm-a wm-tile wm-fv" href="#/fn" data-who="go"' + on + '>' + ICON.cal + '<span><b>Functions</b>' + tileLine(fnLine()) + '</span></a>';
+    return '<a class="wm-a wm-tile wm-fv" href="#/fn" data-who="go"' + on + '>' + ICON.cal + '<span><b>Functions and events</b>' + tileLine(fnLine()) + '</span></a>';
   }
   /* Chef to-do (#/todo, 23 Oct 2026): the head chef and the sous chefs with their PIN, or the head chef's Google device
      with nobody signed in (js/prep.js todoOK). Staff never get the row, and the rules keep the list from them. */
