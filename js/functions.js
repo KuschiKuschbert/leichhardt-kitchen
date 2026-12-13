@@ -2517,7 +2517,10 @@
     }
     var can = prep.fnOK && prep.fnOK();
     return '<section class="set-block fn-page fn-list-page"><h2 id="rtitle" tabindex="-1">Functions and events</h2><p class="hint">Confirmed functions and their platters, and what is on at the hotel.</p>' +
-      (fresh ? '' : note) + evHTML(today, known() && on.length > 0) + body + (can ? '<div class="btn-row"><a class="btn dark" href="#/functions">Manage functions</a></div>' : '') + '</section>';
+      // Manage functions up top for someone who may book (owner, 13 Dec 2026): the hat's one Functions and events tile
+      // opens this page for them too, so booking is one more tap, never a scroll past the whole fortnight
+      (can ? '<div class="btn-row fn-manage"><a class="btn dark" href="#/functions">Manage functions</a></div>' : '') +
+      (fresh ? '' : note) + evHTML(today, known() && on.length > 0) + body + '</section>';
   }
 
   /* ---------- the landing card: today and the next three days, less what the band shows ----------

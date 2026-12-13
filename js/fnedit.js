@@ -243,7 +243,7 @@
     return true;
   }
   function listHTML() {
-    var head = '<div class="fe-head"><h2 id="rtitle" tabindex="-1">Functions</h2><div class="btn-row"><a class="btn dark" href="#/functions/new">New function</a><a class="btn" href="#/fn">Kitchen view</a></div></div>';
+    var head = '<div class="fe-head"><h2 id="rtitle" tabindex="-1">Manage functions</h2><div class="btn-row"><a class="btn dark" href="#/functions/new">New function</a><a class="btn" href="#/fn">Functions and events</a></div></div>';
     if (E.list === 'loading' || (!E.list && !E.listErr)) return head + loading('Loading functions...', 'chef', 3);
     if (!E.list) return head + '<p class="p-err" role="alert">Could not load the functions. Check the signal.</p><div class="btn-row"><button type="button" class="btn" data-fe="reload">Try again</button></div>';
     var drafts = Object.keys(localStorage || {}).filter(function (k) { return k.indexOf('lk.fe.draft.') === 0; });

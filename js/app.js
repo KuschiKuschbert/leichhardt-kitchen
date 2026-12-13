@@ -595,13 +595,11 @@
      already knows, "1 to sign" on Meeting minutes, "Today 18:00" on Functions, "PFD 14:00" on Supplier order */
   function tileLine(s) { return s ? '<small class="wm-due">' + esc(s) + '</small>' : ''; }
   function fnLine() { return window.LK_FN && window.LK_FN.hatLine ? window.LK_FN.hatLine() : ''; }
-  function fnItem() {
-    var on = parseRoute().name === 'functions' ? ' aria-current="page"' : '';
-    return '<a class="wm-a wm-tile wm-fn" href="#/functions" data-who="go"' + on + '>' + ICON.cal + '<span><b>Functions</b>' + tileLine(fnLine()) + '</span></a>';
-  }
-  // Everyone else signed in reads the confirmed functions, today and the next days (#/fn); booking stays with the managers
+  /* One way in for everyone signed in (owner, 13 Dec 2026): Functions and events (#/fn), the confirmed functions and
+     what is on at the hotel. Someone who may book finds Manage functions at the top of that page; the hat had a second
+     Functions tile for them that opened the booking list, with the events one tap further behind "Kitchen view". */
   function fnViewItem() {
-    var on = parseRoute().name === 'fn' ? ' aria-current="page"' : '';
+    var on = /^(fn|functions)$/.test(parseRoute().name) ? ' aria-current="page"' : '';
     return '<a class="wm-a wm-tile wm-fv" href="#/fn" data-who="go"' + on + '>' + ICON.cal + '<span><b>Functions and events</b>' + tileLine(fnLine()) + '</span></a>';
   }
   /* Chef to-do (#/todo, 23 Oct 2026): the head chef and the sous chefs with their PIN, or the head chef's Google device
@@ -675,7 +673,7 @@
         // consistency sweep, step 3)
         grid('Every day', [
           m.sec ? tile('data-who="sec" data-v="section"', ICON.spot, 'My section', '<small>' + esc(m.sec) + '</small>') : '',
-          m.fn ? fnItem() : fnViewItem(), deliveryItem(), supplierOK() ? supplierItem() : '',
+          fnViewItem(), deliveryItem(), supplierOK() ? supplierItem() : '',
           m.team ? teamItem(m.teamUnset) : '',
           m.head || fnOnly ? '' : tile('href="#/mail" data-who="go"', ICON.mail, 'Kitchen mail'),
           m.chef ? tile('data-who="open" data-v="pings"', ICON.bell, 'Shift pings') : ''
@@ -696,7 +694,7 @@
       // Sign in, which would forget them (28 Oct 2026)
       body = (offline() ? '<p class="wm-h">' + esc(offline()) + '</p>' : '<p class="wm-h">Nobody signed in on this phone</p>' +
         '<a class="wm-a wm-in" href="#/prep" data-who="signin">' + ICON.chef + '<span><b>Sign in</b></span></a>') +
-        grid('Every day', [deliveryItem(), window.LK_PREP && window.LK_PREP.teamOK && window.LK_PREP.teamOK() ? teamItem(false) : '', supplierOK() ? supplierItem() : '', fnOK() ? fnItem() : '']) +
+        grid('Every day', [deliveryItem(), window.LK_PREP && window.LK_PREP.teamOK && window.LK_PREP.teamOK() ? teamItem(false) : '', supplierOK() ? supplierItem() : '', fnOK() ? fnViewItem() : '']) +
         grid('More', [adm, guidesItem(), bookEdit() ? manageItem() : '', todoOK() ? todoItem() : '']) + set;
     }
     el.innerHTML = '<div class="wm-bg" data-who="close" aria-hidden="true"></div><nav class="wm" aria-label="' + (n ? esc(n) : 'Menu') + '" style="--wm-top:' + Math.round(r.bottom + 8) + 'px;top:var(--wm-top);right:' + Math.max(8, Math.round(window.innerWidth - r.right)) + 'px"><span class="wm-grip" aria-hidden="true"></span>' + body + '</nav>';
@@ -2247,7 +2245,7 @@
   function backFallback(route) {
     if (route.name === 'recipe') return route.stack.length > 1 ? '#/r/' + route.stack.slice(0, -1).map(encodeURIComponent).join('/') : '#/recipes';
     if (route.name === 'manage' && route.sub.length) return '#/manage';
-    if (route.name === 'functions' && route.sub.length) return '#/functions';
+    if (route.name === 'functions') return route.sub.length ? '#/functions' : '#/fn';
     if (route.name === 'guides' && route.gid) return '#/guides';
     if (route.name === 'fn' && route.fid) return '#/fn';
     if (route.name === 'suppliers') {
@@ -2258,7 +2256,7 @@
     return '#/';
   }
   function backTitle(hash) {
-    var r = parseRoute(hash), names = { landing: 'Kitchen Book', home: 'recipes', prep: 'prep list', orders: 'order list', waste: 'wastage', transfers: 'transfers', minutes: 'meeting minutes', mail: 'kitchen mail', drinks: 'drinks run', todo: 'Chef to-do', admin: 'admin panel', chef: 'chef panel', settings: 'Settings', guides: 'guides', fn: 'functions', functions: 'Manage functions', manage: 'Recipes & drawings', suppliers: 'Supplier order', deliveries: 'Delivery received', cleaning: 'cleaning' };
+    var r = parseRoute(hash), names = { landing: 'Kitchen Book', home: 'recipes', prep: 'prep list', orders: 'order list', waste: 'wastage', transfers: 'transfers', minutes: 'meeting minutes', mail: 'kitchen mail', drinks: 'drinks run', todo: 'Chef to-do', admin: 'admin panel', chef: 'chef panel', settings: 'Settings', guides: 'guides', fn: 'Functions and events', functions: 'Manage functions', manage: 'Recipes & drawings', suppliers: 'Supplier order', deliveries: 'Delivery received', cleaning: 'cleaning' };
     if (r.name === 'recipe') return 'recipe';
     return names[r.name] || 'Kitchen Book';
   }
@@ -2432,7 +2430,7 @@
     foolsSync(); seasonSync();
     koSync();   // Keep screen on: holds on a recipe page when chosen, lets go everywhere else and while this device is locked
     var r = route.stack.length ? byId[route.stack[route.stack.length - 1]] : null;
-    document.title = (r ? r.name + ' · ' : (route.name === 'night-close' ? 'Night close · ' : route.name === 'settings' ? 'Settings · ' : route.name === 'prep' ? 'Prep list · ' : route.name === 'orders' ? 'Order list · ' : route.name === 'waste' ? 'Wastage · ' : route.name === 'transfers' ? 'Transfers · ' : route.name === 'minutes' ? 'Meeting minutes · ' : route.name === 'mail' ? 'Kitchen mail · ' : route.name === 'drinks' ? 'Drinks run · ' : route.name === 'todo' ? 'Chef to-do · ' : route.name === 'team' ? 'Today\'s team · ' : route.name === 'suppliers' ? 'Supplier order · ' : route.name === 'manage' ? 'Recipes & drawings · ' : route.name === 'fn' ? 'Functions · ' : route.name === 'functions' ? 'Manage functions · ' : route.name === 'cleaning' ? 'Cleaning · ' : route.name === 'guides' ? 'Guides · ' : route.name === 'landing' ? '' : route.name === 'home' ? 'Recipes · ' : route.name === 'admin' ? 'Admin panel · ' : route.name === 'chef' ? 'Chef panel · ' : '')) + 'Leichhardt Kitchen Book';
+    document.title = (r ? r.name + ' · ' : (route.name === 'night-close' ? 'Night close · ' : route.name === 'settings' ? 'Settings · ' : route.name === 'prep' ? 'Prep list · ' : route.name === 'orders' ? 'Order list · ' : route.name === 'waste' ? 'Wastage · ' : route.name === 'transfers' ? 'Transfers · ' : route.name === 'minutes' ? 'Meeting minutes · ' : route.name === 'mail' ? 'Kitchen mail · ' : route.name === 'drinks' ? 'Drinks run · ' : route.name === 'todo' ? 'Chef to-do · ' : route.name === 'team' ? 'Today\'s team · ' : route.name === 'suppliers' ? 'Supplier order · ' : route.name === 'manage' ? 'Recipes & drawings · ' : route.name === 'fn' ? 'Functions and events · ' : route.name === 'functions' ? 'Manage functions · ' : route.name === 'cleaning' ? 'Cleaning · ' : route.name === 'guides' ? 'Guides · ' : route.name === 'landing' ? '' : route.name === 'home' ? 'Recipes · ' : route.name === 'admin' ? 'Admin panel · ' : route.name === 'chef' ? 'Chef panel · ' : '')) + 'Leichhardt Kitchen Book';
     var prevRoute = lastRoute; lastRoute = route.name;
     if (changed && route.name === 'recipe') noteView(route.stack[route.stack.length - 1]);
     // opening the recipes checks for the head chef's recipe changes when the last check is 30 minutes old (one read)

@@ -50,8 +50,17 @@ function hasPrivateContact(value) {
   // 1. a coordinator books a function: menu, form, platters, staggered rounds by hand, kitchen comment, review, confirm
   let p = await L.open(b, '#/', { who: 'fay', extra: base, wait: 1200 });
   const items = await L.chefItems(p);
-  ok(items.indexOf('functions') >= 0 && items.indexOf('fn') < 0, 'menu: a coordinator ticked for Functions sees Functions (to book) in the chef hat, once (' + items.join(' | ') + ')');
+  // one way in (owner, 13 Dec 2026): the hat had Functions (the booking list) for her, and Functions and events behind
+  // its Kitchen view button; now everyone has the one Functions and events tile, and Manage functions sits at its top
+  ok(items.filter(x => x === 'fn').length === 1 && items.indexOf('functions') < 0, 'menu: a coordinator ticked for Functions sees one Functions and events tile in the chef hat, not a second Functions page (' + items.join(' | ') + ')');
   await p.keyboard.press('Escape');
+  await p.goto(L.BASE + '#/fn'); await L.settle(p, 900);
+  ok(await p.evaluate(() => { const h = document.querySelector('#main h2#rtitle'), m = document.querySelector('#main .fn-manage a[href="#/functions"]'), up = [...document.querySelectorAll('#main .fn-sec-h')].pop();
+    return !!h && h.textContent === 'Functions and events' && !!m && m.textContent === 'Manage functions' && !!up && !!(m.compareDocumentPosition(up) & Node.DOCUMENT_POSITION_FOLLOWING); }), 'Functions and events: Manage functions sits at the top for her, above the days');
+  await tap(p, '#main .fn-manage a'); await L.settle(p, 900);
+  ok(await p.evaluate(() => { const h = document.querySelector('#fe-root h2#rtitle'), back = document.querySelector('#fe-root .fe-head a[href="#/fn"]');
+    return /#\/functions$/.test(location.hash) && !!h && h.textContent === 'Manage functions' && !!back && back.textContent === 'Functions and events' && !/Kitchen view/.test(document.getElementById('fe-root').textContent); }), 'Manage functions: named as the hat and page name it, and its way back says Functions and events, not Kitchen view');
+  { const m = await L.chefItems(p); ok(m.filter(x => x === 'fn').length === 1, 'menu: on Manage functions the hat still has the one Functions and events tile (' + m.join(' | ') + ')'); }
   await p.goto(L.BASE + '#/functions/new'); await L.settle(p, 900);
   ok(/New function/.test(await txt(p, '#fe-root') || ''), 'form: New function opens');
   // typed times since 18 Nov 2026 (the device clock box before): tests/function-time-boxes.test.js has the rest
@@ -490,7 +499,7 @@ function hasPrivateContact(value) {
   ok(/kept on this device/.test(await txt(p, '#fe-root') || ''), 'revoked: the form closes straight away and says her changes are kept on the device');
   const after = await p.evaluate(() => { const a = window.LK_PREP.book(); return a.W([['set', a.docRef('functions', 'smith'), { v: 3, status: 'confirmed', guests: 65 }]]).then(() => 'saved', e => e && e.code); });
   ok(after === 'permission-denied', 'revoked: her next save is refused (' + after + ')');
-  ok((await L.chefItems(p)).indexOf('functions') < 0, 'revoked: Functions leaves her chef hat'); await p.keyboard.press('Escape');
+  ok((await L.chefItems(p)).indexOf('functions') < 0, 'revoked: no booking list in her chef hat'); await p.keyboard.press('Escape');
   ok(p.errors.length === 0, 'two coordinators: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 
