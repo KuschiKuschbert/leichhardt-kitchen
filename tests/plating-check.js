@@ -251,7 +251,8 @@ const RULES = [
 function check(o) {
   o = o || {};
   const e = bind(), seeds = o.seeds || [0], dishes = e.D.recipes.filter(r => ['main', 'snack', 'side', 'dessert'].indexOf(r.kind) >= 0 && (!o.ids || o.ids.indexOf(r.id) >= 0));
-  const { hs, band } = book(e.D.recipes.filter(r => ['main', 'snack', 'side', 'dessert'].indexOf(r.kind) >= 0));
+  // a dish with no plate drawing (a new card the head chef saved as a main, like Chantilly cream) has nothing to measure
+  const { hs, band } = book(e.D.recipes.filter(r => ['main', 'snack', 'side', 'dessert'].indexOf(r.kind) >= 0 && e.ART.plates[r.art]));
   const out = seeds.map(seed => {
     const rows = dishes.map(r => { const x = auto(r, seed); x.r = r; x.lineOk = LINE_OK.test(x.sauceElongName ? x.sauceElongName + ' ' + ((r.ingredients || []).find(i => Rn.ingName(i) === x.sauceElongName) || {}).note : ''); score(x, band); return { r, h: hs[r.id], x }; });
     const sc = rows.map(o2 => o2.x.score), rank = rows.slice().sort((a, b) => b.x.score - a.x.score);
