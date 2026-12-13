@@ -278,15 +278,18 @@
       return g.names.length > 1 ? g.names[0].name.replace(/\([^)]*\)/g, ' ').replace(/[\s\-:,]+$/, '').replace(/\s+/g, ' ').trim() + ', ' + g.names.length + ' till names' : g.name;
     }
     function groupSold(g) { return g.names.length > 1 ? g.qty + ' sold: ' + g.names.map(function (d) { return d.name + ' ' + d.qty; }).join(', ') : g.qty + ' sold'; }
+    // "1 stays", "2 stay": a count of one in the singular, as the rest of the book says it
+    function stayWords(n) { return n + (n === 1 ? ' stays' : ' stay') + ' in To link'; }
+    function matchWords(n) { return n + (n === 1 ? ' matches' : ' match') + ' a card by name'; }
     function yesWords(v, serve) { return v === '-' ? 'Not a card: it stays in To link.' : 'Yes: the ' + cardName(v) + ' card.' + (serve ? ' ' + serve + ': you type the serve in step 2.' : ''); }
     function cardsWhichHTML() {
       var w = week(), asked = w.ask.length, left = w.ask.filter(function (g) { return !S.c.yes.has('g|' + g.key); }).length;
       var dishes = w.ask.reduce(function (n, g) { return n + g.names.length; }, 0), chosen = answered(w).length;
-      var counts = (asked ? (left ? '<span class="su-attn">' + left + ' of ' + asked + ' to check</span>' : 'All ' + asked + ' checked') : 'Nothing to check') +
-        ' · ' + w.byName.length + ' match a card by name · ' + w.left.length + ' stay in To link · ' + w.linked + ' linked already';
+      var counts = (asked ? (left ? '<span class="su-attn">' + left + ' of ' + asked + ' to check</span>' : asked === 1 ? '1 checked' : 'All ' + asked + ' checked') : 'Nothing to check') +
+        ' · ' + matchWords(w.byName.length) + ' · ' + stayWords(w.left.length) + ' · ' + w.linked + ' linked already';
       var html = head('Step 1 of 2: which card? · Sales ' + B.period()) + sources() + '<p class="su-portion-counts">' + counts + '</p>';
       if (!asked && !w.byName.length) html += '<p class="empty">No dish still to link looks like a recipe card. Link dishes one by one in Sales links.</p>';
-      else html += '<p class="hint">' + (dishes > asked ? dishes + ' dishes look like a card, in ' + asked + ' questions: till names that differ only in brackets are asked once. ' : '') +
+      else html += '<p class="hint">' + (dishes > asked ? dishes + ' dishes look like a card, in ' + asked + (asked === 1 ? ' question' : ' questions') + ': till names that differ only in brackets are asked once. ' : '') +
         'Is each one its recipe card? Most sold first. A dish you skip stays in To link. Nothing is linked until you save in step 2.</p>';
       html += w.ask.map(function (g) {
         var k = 'g|' + g.key, v = answer(k, ''), serve = core.tillPortion(g.name), picking = S.c.pick === k;
@@ -301,13 +304,13 @@
       }).join('');
       if (w.byName.length) {
         var openFold = S.c.pick.indexOf('n|') === 0;
-        html += '<details class="su-portion-fold"' + (openFold ? ' open' : '') + '><summary>' + w.byName.length + ' match a card by name · Show</summary><ul class="su-portion-dishes">' + w.byName.map(function (d) {
+        html += '<details class="su-portion-fold"' + (openFold ? ' open' : '') + '><summary>' + matchWords(w.byName.length) + ' · Show</summary><ul class="su-portion-dishes">' + w.byName.map(function (d) {
           var k = 'n|' + key(d.name), v = answer(k, d.recipe.id), picking = S.c.pick === k;
           return '<li><b>' + esc(d.name) + '</b> · ' + esc(v === '-' ? 'stays in To link' : 'the ' + cardName(v) + ' card') + ' · ' + esc(d.qty) + ' sold ' +
             B.small('portion-card-other', 'Choose another', ' data-k="' + esc(k) + '" aria-expanded="' + picking + '" aria-label="Choose another card for ' + esc(d.name) + '"') + (picking ? cardSelect(k, d.name) : '') + '</li>';
         }).join('') + '</ul></details>';
       }
-      if (w.left.length) html += '<details class="su-portion-fold"><summary>' + w.left.length + ' stay in To link: no card, or more than one · Show</summary><ul class="su-portion-dishes">' + w.left.map(function (d) {
+      if (w.left.length) html += '<details class="su-portion-fold"><summary>' + stayWords(w.left.length) + ': no card, or more than one · Show</summary><ul class="su-portion-dishes">' + w.left.map(function (d) {
         return '<li><b>' + esc(d.name) + '</b> · ' + esc(d.reason === 'several' ? 'more than one card' : 'no card like it') + ' · ' + esc(d.qty) + ' sold</li>';
       }).join('') + '</ul></details>';
       if (w.linked) html += '<p class="hint">' + w.linked + ' linked or left out already: not changed here.</p>';
@@ -399,7 +402,7 @@
             (S.c.find === q.key ? itemSelect(q.key, lineName(q)) : B.small('portion-line-find', 'Choose its supplier item', ' data-k="' + esc(q.key) + '" aria-expanded="false" aria-label="Choose the supplier item for ' + esc(lineName(q)) + '"')) + '</div>';
         }).join('') + '</details>';
       var stay = cp.review.concat(plan.review);
-      if (stay.length) html += '<details class="su-portion-fold"><summary>' + stay.length + ' stay in To link · Show</summary><ul class="su-portion-dishes">' + stay.map(function (d) {
+      if (stay.length) html += '<details class="su-portion-fold"><summary>' + stayWords(stay.length) + ' · Show</summary><ul class="su-portion-dishes">' + stay.map(function (d) {
         return '<li><b>' + esc(d.name) + '</b> · ' + esc(d.reason) + '</li>';
       }).join('') + '</ul></details>';
       var n = plan.link.length, label = S.saving ? B.ink('Saving...') : 'Save ' + n + ' link' + (n === 1 ? '' : 's');
@@ -475,7 +478,7 @@
         if (S !== run) return;
         S.saving = false;
         S.done = counts;
-        S.note = 'Saved ' + B.clock() + '. ' + counts.linked + ' linked' + (cards ? '' : ', ' + counts.ignored + ' left out') + (counts.changed ? ', ' + counts.changed + ' changed' : '') + ', ' + counts.review + ' stay in To link.';
+        S.note = 'Saved ' + B.clock() + '. ' + counts.linked + ' linked' + (cards ? '' : ', ' + counts.ignored + ' left out') + (counts.changed ? ', ' + counts.changed + ' changed' : '') + ', ' + stayWords(counts.review) + '.';
         B.draw(); B.focus('#su-portion-status');
       }, function (e) {
         if (S !== run) return;

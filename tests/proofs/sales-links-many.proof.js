@@ -53,7 +53,7 @@ module.exports = {
     await P.check('Most sold first, and the two Steak Sandwich till names are one question: Yes, all 2', async () => {
       const asks = await p.$$eval('.su-card-ask h3', hs => hs.map(h => h.textContent));
       return asks.join(' | ') === 'Chicken Wings - Small | Steak Sandwich, 2 till names | Chicken Schnitzel French (Kids)' &&
-        /3 of 3 to check · 1 match a card by name · 2 stay in To link · 1 linked already/.test(await page()) && (await p.locator(su('portion-card-yes')).nth(1).innerText()) === 'Yes, all 2';
+        /3 of 3 to check · 1 matches a card by name · 2 stay in To link · 1 linked already/.test(await page()) && (await p.locator(su('portion-card-yes')).nth(1).innerText()) === 'Yes, all 2';
     });
 
     await P.step('Bo: the wings are not that card (Choose another, None of them), then Yes and Yes, all 2', p, async () => {

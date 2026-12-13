@@ -47,7 +47,7 @@ async function run(browser) {
 
   // Step 1: one question per likely card, most sold first; the brackets group asked once
   let text = await page(p);
-  ok(/Link from the recipe cards/.test(text) && /3 of 3 to check · 1 match a card by name · 2 stay in To link · 1 linked already/.test(text),
+  ok(/Link from the recipe cards/.test(text) && /3 of 3 to check · 1 matches a card by name · 2 stay in To link · 1 linked already/.test(text),
     'step 1 counts what to check, what matches by name, what stays and what is linked: ' + text.slice(0, 400));
   const asks = await p.$$eval('.su-card-ask h3', hs => hs.map(h => h.textContent));
   ok(asks.join(' | ') === 'Chicken Wings - Small | Steak Sandwich, 2 till names | Chicken Schnitzel French (Kids)', 'the questions run most sold first, the two Steak Sandwich till names as one: ' + asks.join(' | '));
@@ -119,14 +119,16 @@ async function run(browser) {
   ok(p.errors.length === 0, 'Link from the recipe cards has no browser errors ' + p.errors.join(' | '));
   await p.context().close();
 
-  // The page at a kitchen screen's width has no sideways scroll
-  const wide = await L.open(browser, '#/suppliers/' + sid, { who: 'bo', extra: fixture, width: 1280 });
-  await wide.locator(cmd('sales-links')).waitFor({ state: 'visible', timeout: 15000 });
-  await wide.click(cmd('sales-links'));
-  await wide.click(cmd('portion-open'));
-  await wide.locator(cmd('portion-cards-next')).waitFor({ state: 'visible' });
-  ok(await wide.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '1280 px: no sideways scroll');
-  await wide.context().close();
+  // The page at a tablet's and a kitchen screen's width has no sideways scroll
+  for (const width of [768, 1280]) {
+    const wide = await L.open(browser, '#/suppliers/' + sid, { who: 'bo', extra: fixture, width });
+    await wide.locator(cmd('sales-links')).waitFor({ state: 'visible', timeout: 15000 });
+    await wide.click(cmd('sales-links'));
+    await wide.click(cmd('portion-open'));
+    await wide.locator(cmd('portion-cards-next')).waitFor({ state: 'visible' });
+    ok(await wide.evaluate(() => document.documentElement.scrollWidth <= innerWidth), width + ' px: no sideways scroll');
+    await wide.context().close();
+  }
 }
 
 (async () => {
