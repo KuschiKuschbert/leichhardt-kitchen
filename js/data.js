@@ -2431,7 +2431,7 @@ window.LK_DATA = {
       yield: 'Batch: 12 L. One portion of sauce is 50 ml.',
       ingredients: [
         { q: '2.5 kg', name: 'Button mushrooms', none: true },
-        { q: '1.5 kg', name: 'Gravy powder', note: 'Knorr Rich Brown GF' },
+        { q: '1.5 kg', name: 'Gravy powder', note: 'Maggi Classic GF Supreme' },
         { q: '200 g', name: 'Crushed garlic', none: true },
         { q: '200 g', name: 'Brown onion', none: true },
         { q: '1 L', name: 'Cooking cream', tags: ['Milk'] },
@@ -2439,7 +2439,7 @@ window.LK_DATA = {
         { q: '500 ml', name: 'Red cooking wine' },
         { q: '5 g', name: 'Cracked black pepper', none: true },
         { q: '15 g', name: 'Table salt', none: true },
-        { q: '1 L', name: 'Water', note: 'for the slurry', none: true },
+        { q: '6 L', name: 'Water', note: 'cold, for the slurry', none: true },
         { q: 'As needed', name: 'Water', note: 'for the pot and to bring the finished batch to 12 L', none: true }
       ],
       sections: [
@@ -2447,8 +2447,8 @@ window.LK_DATA = {
           'Sauté the onion, garlic and mushrooms. Add the thyme and check the seasoning with the cracked black pepper and table salt.',
           'Deglaze with the red cooking wine.',
           'Add water to the pot, leaving room for the slurry and cream, and bring it to the boil.',
-          'In a separate bowl, whisk the gravy powder with 1 L of cold water to make a slurry.',
-          'Stir the slurry into the pot and simmer until thickened.',
+          'In a separate bowl, whisk the gravy powder into 6 L of cold water until there are no lumps.',
+          'Pour the slurry into the boiling pot, stirring all the time. Bring it back to the boil and simmer for 3 minutes.',
           'Remove from the heat, add the cooking cream and top up with hot water as needed to reach 12 L finished.'
         ] }
       ],
@@ -2466,8 +2466,8 @@ window.LK_DATA = {
         { q: '400 g', name: 'Green peppercorns', note: 'half an 800 g tin' },
         { q: '1 L', name: 'Red cooking wine', note: '[Unit to confirm]' },
         { q: 'As needed', name: 'Water', note: 'for the pot and to bring the finished batch to 12 L', none: true },
-        { q: '1.5 kg', name: 'Gravy powder', note: 'Knorr Rich Brown GF' },
-        { q: '1 L', name: 'Water', note: 'for the slurry', none: true },
+        { q: '1.5 kg', name: 'Gravy powder', note: 'Maggi Classic GF Supreme' },
+        { q: '6 L', name: 'Water', note: 'cold, for the slurry', none: true },
         { q: '1 L', name: 'Cooking cream', tags: ['Milk'] },
         { q: '10 g', name: 'Cracked black pepper', none: true },
         { q: '20 g', name: 'Table salt', none: true }
@@ -2477,9 +2477,9 @@ window.LK_DATA = {
           'Cook the finely diced onion, garlic, thyme and green peppercorns until the onion is translucent.',
           'Add the red cooking wine and reduce by half.',
           'Add water to the pot, leaving room for the slurry and cream, and bring it to the boil.',
-          'In a separate bowl, whisk the gravy powder with 1 L of cold water to make a slurry.',
-          'Stir the slurry into the boiling pot, then reduce to a simmer.',
-          'Once thickened, remove from the heat, add the cooking cream and season with cracked black pepper and table salt.',
+          'In a separate bowl, whisk the gravy powder into 6 L of cold water until there are no lumps.',
+          'Pour the slurry into the boiling pot, stirring all the time. Bring it back to the boil and simmer for 3 minutes.',
+          'Remove from the heat, add the cooking cream and season with cracked black pepper and table salt.',
           'Top up with hot water as needed to reach 12 L finished.'
         ] }
       ],
@@ -2489,17 +2489,17 @@ window.LK_DATA = {
       id: 'diane-sauce', no: '77', kind: 'batch', forLine: "For the Grill Maiden's Board", name: 'Diane Sauce', short: 'Diane sauce', art: 'diane-sauce',
       yield: 'Batch: 12 L. One portion of sauce is 50 ml.',
       ingredients: [
-        { q: '1150 g', name: 'Gravy powder', none: false },
+        { q: '1150 g', name: 'Gravy powder', note: 'Maggi Classic GF Supreme', none: false },
         { q: '125 g', name: 'Crushed garlic', none: false },
         { q: '1000 ml', name: 'Red cooking wine', none: false },
         { q: '1 L', name: 'Cooking cream', tags: ['Milk'] },
         { q: '250 ml', name: 'Worcestershire sauce', tags: ['Fish?', 'Gluten?', 'Soy?'] },
         { q: '500 g', name: 'Tomato sauce', link: 'tomato-sauce' },
-        { q: '1 L', name: 'Water', note: 'cold, for the slurry', none: false },
-        { q: '8 L', name: 'Water', none: false }
+        { q: '6 L', name: 'Water', note: 'cold, for the slurry', none: false },
+        { q: '3 L', name: 'Water', note: 'for the pot', none: false }
       ],
       sections: [
-        { title: 'Method', steps: ['Cook off the ingredients individually, starting with the garlic.', 'Deglaze with the red cooking wine.', 'Add the Worcestershire sauce and the tomato sauce. [Order to confirm]', 'Top up with the cooking cream.', 'In a separate bowl, whisk the gravy powder with 1 L of cold water to make a slurry, and add it.'] }
+        { title: 'Method', steps: ['Cook off the ingredients individually, starting with the garlic.', 'Deglaze with the red cooking wine.', 'Add the Worcestershire sauce and the tomato sauce. [Order to confirm]', 'Top up with the cooking cream and the 3 L of water, and bring it to the boil.', 'In a separate bowl, whisk the gravy powder into 6 L of cold water until there are no lumps.', 'Pour the slurry into the boiling pot, stirring all the time. Bring it back to the boil and simmer for 3 minutes.'] }
       ],
       contains: [{ allergen: 'Milk', from: 'cooking cream' }],
       check: [{ allergen: 'Fish', from: 'Worcestershire sauce' }, { allergen: 'Gluten', from: 'Worcestershire sauce' }, { allergen: 'Soy', from: 'Worcestershire sauce' }],

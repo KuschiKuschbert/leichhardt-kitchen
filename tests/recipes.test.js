@@ -54,16 +54,17 @@ async function waitForJump(p, id, allowEnd) {
     const method = await L.txt(p, '.steps');
     const ingredients = await L.txt(p, '#r-ing + .ing');
     ok(/400 g\s*Green peppercorns\s*half an 800 g tin/i.test(ingredients), 'peppercorn sauce: 400 g is half an 800 g tin');
-    ok(/12 L finished/.test(method) && /1 L of cold water/.test(method) && /add the cooking cream/.test(method), 'peppercorn sauce: pot water, slurry water and cream finish');
+    ok(/12 L finished/.test(method) && /gravy powder into 6 L of cold water until there are no lumps/.test(method) && /simmer for 3 minutes/.test(method) && /add the cooking cream/.test(method), 'peppercorn sauce: pot water, the Maggi slurry (6 L cold) and cream finish');
+    ok(/1\.5 kg\s*Gravy powder\s*Maggi Classic GF Supreme/.test(ingredients) && /6 L\s*Water\s*cold, for the slurry/.test(ingredients), 'peppercorn sauce: 1.5 kg Maggi Supreme and 6 L of cold water on the line');
     await p.evaluate(() => { location.hash = '#/recipes'; });
     await L.waitFor(p, () => !!document.querySelector('#find'));
   }
   const mushroom = await L.open(b, '#/r/mushroom-sauce', { wait: 1200 });
   const mushroomMethod = await L.txt(mushroom, '.steps');
-  // back to the 12 L card (owner, 13 Dec 2026): every sauce's slurry is the gravy powder whisked into 1 L of cold water
-  ok(/water to the pot.*bring it to the boil.*1 L of cold water.*stir the slurry/i.test(mushroomMethod), 'mushroom sauce: water is added to the pot before the slurry');
+  // the 12 L card on Maggi Classic GF Supreme (owner, 13 Dec 2026): the powder whisked into 6 L of cold water, as Maggi's own sauce recipes do
+  ok(/water to the pot.*bring it to the boil.*gravy powder into 6 L of cold water until there are no lumps.*boiling pot, stirring all the time.*simmer for 3 minutes/i.test(mushroomMethod), 'mushroom sauce: water is boiling in the pot before the 6 L Maggi slurry goes in');
   const mushroomIngredients = await L.txt(mushroom, '#r-ing + .ing');
-  ok(/500 ml\s*Red cooking wine/i.test(mushroomIngredients) && /1\.5 kg\s*Gravy powder/.test(mushroomIngredients) && /1 L\s*Water/.test(mushroomIngredients) && /12 L finished/.test(mushroomMethod) && /Batch: 12 L/.test(await L.txt(mushroom, '#main')), 'mushroom sauce: a 12 L batch, 1.5 kg powder, a 1 L slurry and 500 ml wine');
+  ok(/500 ml\s*Red cooking wine/i.test(mushroomIngredients) && /1\.5 kg\s*Gravy powder\s*Maggi Classic GF Supreme/.test(mushroomIngredients) && /6 L\s*Water\s*cold, for the slurry/.test(mushroomIngredients) && /12 L finished/.test(mushroomMethod) && /Batch: 12 L/.test(await L.txt(mushroom, '#main')), 'mushroom sauce: a 12 L batch, 1.5 kg Maggi Supreme, a 6 L cold slurry and 500 ml wine');
   await mushroom.context().close();
   for (const [id, powder, pot] of [['gravy', 'gravy powder', '9 L'], ['red-wine-jus', 'jus powder', '4 L']]) {
     const g = await L.open(b, '#/r/' + id, { wait: 1200 });
@@ -145,7 +146,7 @@ async function waitForJump(p, id, allowEnd) {
   const dianeIngredients = await L.txt(diane, '#r-ing + .ing');
   // the head chef's card from the book (folded 13 Dec 2026): red wine only, a 5 L batch
   ok(/1000 ml\s*Red cooking wine/i.test(dianeIngredients) && !/White cooking wine/i.test(dianeIngredients) && /Deglaze with the red cooking wine/.test(dianeMethod), 'Diane Sauce: 1000 ml red cooking wine, no white');
-  ok(/Worcestershire sauce and the tomato sauce.*Top up with the cooking cream.*gravy powder.*slurry/.test(dianeMethod) && /Batch: 12 L/.test(await L.txt(diane, '#main')) && /whisk the gravy powder with 1 L of cold water/.test(dianeMethod) && /1 L\s*Water\s*cold, for the slurry/.test(dianeIngredients) && /8 L\s*Water/.test(dianeIngredients), 'Diane Sauce: a 12 L batch, the slurry 1 L like every sauce, on the line and in the step');
+  ok(/Worcestershire sauce and the tomato sauce.*Top up with the cooking cream and the 3 L of water, and bring it to the boil.*gravy powder into 6 L of cold water.*simmer for 3 minutes/.test(dianeMethod) && /Batch: 12 L/.test(await L.txt(diane, '#main')) && /1150 g\s*Gravy powder\s*Maggi Classic GF Supreme/.test(dianeIngredients) && /6 L\s*Water\s*cold, for the slurry/.test(dianeIngredients) && /3 L\s*Water\s*for the pot/.test(dianeIngredients), 'Diane Sauce: a 12 L batch, 1150 g Maggi Supreme, a 6 L cold slurry into 3 L boiling, on the line and in the step');
   ok(/500 g\s*Tomato sauce/i.test(dianeIngredients) && !!(await diane.$('#r-plate svg')), 'Diane Sauce: tomato sauce quantity and pan drawing');
   await diane.context().close();
   const tartare = await L.open(b, '#/r/tartare', { wait: 1200 });
