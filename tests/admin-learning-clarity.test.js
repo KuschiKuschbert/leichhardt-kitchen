@@ -73,6 +73,8 @@ const searchReferences = async (p, text) => {
     ok(await p.inputValue('#ai-alias') === 'Chicken Burger' && await p.inputValue('#ai-recipeId') === 'burger', width + ': explicit recipe source preloads a draft for confirmation');
     await p.click('[data-ai="save"]');
     await L.waitFor(p, () => Object.keys(window.__fake.dump()).filter(k => /\/references\/[^/]+$/.test(k)).length === 2);
+    // The saved link reaches the store first and the list redraws just after: wait for the redraw, not only the write (13 Dec 2026).
+    await L.waitFor(p, () => document.querySelectorAll('.ai-reference-candidates [data-ai="review-reference"]').length === 2, null, 5000).catch(() => {});
     ok(await p.locator('.ai-reference-candidates [data-ai="review-reference"]').count() === 2 && /Chop herbs/.test(await L.txt(p, '.ai-reference-candidates')), width + ': confirming one item leaves the other recorded items available');
     await savedReferences(p);
     const confirmedCount = await p.locator('.ai-reference-confirmed [data-ai="edit-reference"]').count();
