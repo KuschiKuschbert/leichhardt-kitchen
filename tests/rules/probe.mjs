@@ -7,7 +7,7 @@
   Once App Check is enforced, the APPCHECK_DEBUG_TOKEN secret (App Check, Apps, the web app, Manage debug tokens)
   is swapped for an App Check token first and sent with every request; without enforcement it is not needed.
   The PIN and the tokens are never printed. Nothing is written: every write it tries is one the rules refuse.
-  Against the emulator (seeded by the rules tests): FIRESTORE_EMULATOR_HOST=127.0.0.1:8089 KITCHEN_PIN=000000 node probe.mjs
+  Against the emulator (seeded by the rules tests): FIRESTORE_EMULATOR_HOST=127.0.0.1:8089 KITCHEN_PIN=0000 node probe.mjs
 */
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
@@ -16,7 +16,7 @@ import { runProbe, restClient } from './probe-checks.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const pin = process.env.KITCHEN_PIN || '';
-if (!/^\d{4,8}$/.test(pin)) { console.log('KITCHEN_PIN is missing or not 4 to 8 digits.'); process.exit(1); }
+if (!/^\d{4}$/.test(pin)) { console.log('KITCHEN_PIN is missing or not 4 digits.'); process.exit(1); }
 // VENUE (19 Nov 2026, docs/venues.md): the venue whose book this probes, from venues/<id>.json: its own project, web
 // settings and address. Without it, js/firebase-config.js and Leichhardt's address, as before.
 let cfg = {}, SITE = 'https://kuschikuschbert.github.io/leichhardt-kitchen/';

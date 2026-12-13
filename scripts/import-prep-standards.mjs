@@ -44,7 +44,7 @@ function savedValid(value) {
 }
 
 export async function importPrepStandards(db, pin, input, options = {}) {
-  if (typeof pin !== 'string' || !/^\d{4,8}$/.test(pin)) refuse('kitchen-pin');
+  if (typeof pin !== 'string' || !/^\d{4}$/.test(pin)) refuse('kitchen-pin');
   if (!map(options) || Object.keys(options).some(key => key !== 'dryRun') || options.dryRun !== undefined && typeof options.dryRun !== 'boolean') refuse('options');
   // Input is validated before a transaction or credential-backed read can start.
   const rows = checkedInput(input), dryRun = options.dryRun !== false;
@@ -109,7 +109,7 @@ async function main() {
     throw new Error('Usage: node scripts/import-prep-standards.mjs [--dry-run|--apply] private-input.json. Unknown or conflicting arguments are refused before data access.');
   }
   const pin = process.env.KITCHEN_PIN || '';
-  if (!/^\d{4,8}$/.test(pin)) refuse('kitchen-pin');
+  if (!/^\d{4}$/.test(pin)) refuse('kitchen-pin');
   let input;
   try {
     const file = statSync(files[0]);

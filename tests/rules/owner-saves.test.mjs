@@ -12,7 +12,7 @@ import { doc, getDoc, setDoc, writeBatch } from 'firebase/firestore';
 import { anonContext, dailySession, adminGrant, seedOwnerDevice, nextFour } from './device-auth-fixtures.mjs';
 import { readFileSync } from 'node:fs';
 
-const PIN = '000000', OWNER = 'headchef@test.local', K = 'kitchens/' + PIN + '/';
+const PIN = '0000', OWNER = 'headchef@test.local', K = 'kitchens/' + PIN + '/';
 const rules = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8').replaceAll('KITCHEN_PIN', PIN).replaceAll('OWNER_EMAIL', OWNER).replaceAll('PLATFORM_EMAIL', OWNER).replaceAll('PLATFORM_ID', '');
 const env = await initializeTestEnvironment({ projectId: 'demo-owner-saves', firestore: { rules } });
 await env.clearFirestore();
