@@ -11,7 +11,8 @@
   No phone can read it: the rules have no line for kbsnap, so it is closed to every phone. Screens come later, after
   the council's round 2 (docs/cover-stats-options/brief.md).
 
-  Only reports Gmail found signed (dkim=pass in Gmail's own Authentication-Results line), for this venue, from the
+  Only reports Gmail found signed by the sender's own domain (dkim=pass and dmarc=pass in Gmail's own
+  Authentication-Results line), for this venue, from the
   first sender. The newest email per day wins. A report that cannot be read is counted, never guessed. A night the
   mailbox cannot be read keeps the days already kept and sets failedAt. The log has counts only: it is public.
 
@@ -31,12 +32,13 @@ const MAX_MAILS = 80;   // a week of reports is about 8; anything more is not KB
 export const senderHash = addr => addr ? createHash('sha256').update(String(addr).trim().toLowerCase()).digest('hex').slice(0, 32) : '';
 
 // Gmail's own verdict: the topmost Authentication-Results line, written by mx.google.com when the mail came in. A
-// line further down could be written by anyone, so only the first one counts.
+// line further down could be written by anyone, so only the first one counts. dkim=pass alone only says some domain
+// signed it; dmarc=pass says the domain in From signed it, so both are needed.
 export function signedByGmail(headers) {
   let a = headers.get('authentication-results');
   if (Array.isArray(a)) a = a[0];
   a = String(a || '');
-  return /^\s*mx\.google\.com\s*;/i.test(a) && /\bdkim=pass\b/i.test(a);
+  return /^\s*mx\.google\.com\s*;/i.test(a) && /\bdkim=pass\b/i.test(a) && /\bdmarc=pass\b/i.test(a);
 }
 
 // One email's raw source -> { line, at, from, signed }. at: the time the mailbox got it (ms).
@@ -102,7 +104,7 @@ if (main) {
   try {
     const r = await readKbsnap(K, venue.kbsnap, venue.id);
     if (r.ok) console.log('KBSnap reports: ' + r.mails + ' emails, ' + r.read + ' read for ' + r.days + ' days; left out: ' +
-      r.unsigned + ' not signed, ' + r.noLine + ' no data line, ' + r.noVenue + ' no venue, ' + r.otherVenue + ' another venue, ' + r.otherSender + ' another sender.');
+      r.unsigned + ' not signed, ' + r.noLine + ' no data line, ' + r.badService + ' services unreadable, ' + r.noVenue + ' no venue, ' + r.otherVenue + ' another venue, ' + r.otherSender + ' another sender.');
     else { console.log('KBSnap mailbox not read. The days already kept stay.'); process.exitCode = 1; }
   } catch {
     console.error('KBSnap read failed. The days already kept stay.'); process.exitCode = 1;

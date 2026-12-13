@@ -42,20 +42,24 @@ export function readDataLine(body) {
     if (/^[a-z]{1,12}$/.test(k) && !(k in f)) f[k] = v;
   }
   if (!DAY.test(f.day || '')) return null;
+  const lunch = readService(f.lunch), dinner = readService(f.dinner);
+  // A service the line names but we cannot read (not "closed"): counted, so a change in KBSnap's words shows in the log.
+  const bad = [[f.lunch, lunch], [f.dinner, dinner]].filter(([w, r]) => w !== undefined && !r && !/^\s*closed\b/i.test(w)).length;
   return {
     v: 1, day: f.day,
     pc: /^[A-Za-z0-9-]{1,30}$/.test(f.pc || '') ? f.pc : '',
     venue: VENUE.test(f.venue || '') ? f.venue : '',
-    lunch: readService(f.lunch), dinner: readService(f.dinner)
+    lunch, dinner, bad
   };
 }
 
 /* The night's reports, each { line (readDataLine's answer or null), at (when the email came, ms), from (the sender's
    address, lower case) }, into the days to keep for venue. Only this venue's lines, newest email per day. Also counts
-   what was left out, for the log: no data line, another venue, no venue named, another sender. from and sender are a
+   what was left out, for the log: no data line, another venue, no venue named, another sender, and services named
+   but not readable. from and sender are a
    hash of the sender's address: sender is the first good report's (kept in the record); later ones must match it. */
 export function pickDays(reports, venue, sender) {
-  const days = {}, n = { read: 0, noLine: 0, otherVenue: 0, noVenue: 0, otherSender: 0 };
+  const days = {}, n = { read: 0, noLine: 0, otherVenue: 0, noVenue: 0, otherSender: 0, badService: 0 };
   let from = sender || '';
   const list = reports.slice().sort((a, b) => a.at - b.at);
   for (const r of list) {
@@ -66,6 +70,7 @@ export function pickDays(reports, venue, sender) {
     if (from && r.from !== from) { n.otherSender++; continue; }
     from = from || r.from;
     n.read++;
+    n.badService += r.line.bad || 0;
     days[r.line.day] = { l: r.line.lunch, d: r.line.dinner, pc: r.line.pc, got: r.at };   // newer email wins
   }
   return { days, sender: from, n };

@@ -9,7 +9,7 @@ The owner set up the book's mailbox (a label and filter for KBSnap's copies, an 
 
 - `scripts/kbsnap-core.mjs` (the data line, the newest report per day, the keep), `scripts/nightly-kbsnap.mjs` (the mailbox, Gmail's signature line, the first sender, the record).
 - `scripts/venues.cjs` (optional `kbsnap: { mailbox, label }`, the matrix flag), `venues/leichhardt.json`, `.github/workflows/nightly-learning.yml` (the step), `scripts/package.json` (imapflow, mailparser).
-- Tests: `scripts/kbsnap-check.mjs` (in `pr-tests.yml`), `tests/venues.test.js`.
+- Tests: `scripts/kbsnap-check.mjs` (in `pr-tests.yml`), `tests/venues.test.js`, `tests/rules/access.test.mjs` (no phone reads or writes it).
 
 ## Sales links from the recipe cards (step 2 of the mix), 13 December 2026
 
