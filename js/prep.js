@@ -19551,8 +19551,6 @@ if (list.length) sg('oreg', 's');
   /* A person's hours on a service on a plan (head chef, 16 Nov 2026): the roster hours saved for it, else the service's
      own hours, else null. [from, to] in minutes. One helper for the break times, + Break, Spread and the Too few count. */
   function tmHrs(f, id, s) { var h = f && f.hrs && f.hrs[id] && f.hrs[id][s.id]; return h || (s && s.from != null && s.to != null ? [s.from, s.to] : null); }
-  // the same in words, where a break is set: "Roster 12:00 to 15:00", "Lunch hours 10:00 to 15:00" or "Hours not set"
-  function tmHrsWords(id, s) { var r = tmf && tmf.hrs && tmf.hrs[id] && tmf.hrs[id][s.id], h = tmHrs(tmf, id, s); return h ? (r ? 'Roster ' : s.name + ' hours ') + tmHHMM(h[0]) + ' to ' + tmHHMM(h[1]) : 'Hours not set'; }
   // a saved plan with nobody on reads as Not set everywhere (head chef, 16 Nov 2026), so the roster file can fill it again
   function tmSet(rec) { return !!(rec && rec.on && rec.on.length); }
   /* The roster file is the source of truth for who works when (head chef, 16 Nov 2026). On a day whose plan holds roster
