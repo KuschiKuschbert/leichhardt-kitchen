@@ -10,7 +10,7 @@ const extra = {};
   extra[root + 'waste/' + today + '/lines/' + id] = { text: t, amount: a, unit: u, reason: r, action: '', station: s, addedBy: 'Ann', addedById: 'ann', addedAt: L.NOW - (30 - k) * 60000, deleted: false };
 });
 extra[root + 'transfers/' + today + '/lines/t1'] = { dir: 'out', venue: 'Riviera', person: 'Jess', text: 'Brioche buns', amount: 2, unit: 'packs', note: '', addedBy: 'Bo', addedById: 'bo', addedAt: L.NOW - 1800000, deleted: false, by: 'bo' };
-const PAGES = [['#/prep', '.nb-addline', 'Add a line'], ['#/orders', '.nb-addline', 'Add request'], ['#/waste', '.w-logbtn', 'Log waste'], ['#/transfers', '.tr-logbtn', 'Log a transfer']];
+const PAGES = [['#/prep', '.nb-addline', 'Add a line'], ['#/orders', '.nb-addline', 'Add request'], ['#/waste', '.w-logbtn', 'Log wastage'], ['#/transfers', '.tr-logbtn', 'Log a transfer']];
 (async () => {
   const b = await L.start();
   for (const [w, h] of [[390, 844], [768, 1024], [1280, 900]]) {

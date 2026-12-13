@@ -141,7 +141,7 @@ Both repairs go into the build plan. The head chef chooses.
 1. The 03:00 job writes the team summary (dated, no times) and reads corrections from a separate admin-only record; rules on the emulator (staff read the summary, never `days` or the corrections; only the head chef and admin write corrections). Node checks for a late email, a service not read, a stale date, the hold and the 4-week warm-up.
 2. The Inbox tile and fold with the inline editor, and the same fold in the Chef panel's Kitchen room for the head chef's role.
 3. The record morning on Home: the bubble line, Serve once (a still with reduced motion), the head chef's Change; the late release and lowered record repairs; `tests/read-budget.test.js` up by one read per device per day.
-4. Your season: the cover total and the line signed Chef (from 25 December).
+4. Your season: the cover total and the line signed Chef, from the 2027 season (the owner, 14 December 2026: "Keep it for next year"; the 2026 count would have only about 11 nights of numbers).
 
 Nothing shows to anyone until the 14-day check passes.
 
@@ -169,4 +169,4 @@ The owner asked for a better way than records only: "Find a better way to turn t
 
 **Departs from round 1:** a personal line puts the kitchen's number next to one person, which round 1 asked the owner about first. The owner chose it, as shared credit with no ranking.
 
-**Build steps.** 1. The night job: who was on, the message pool, each person's line, the team summary, fixes and the hold; node checks and the rules on the emulator. 2. The Inbox and Kitchen room fold. 3. The line on Home, with the head chef's Change and the read again after a late release or a lowered number. 4. Your season. Each step its own pull request, with proof.
+**Build steps.** 1. The night job: who was on, the message pool, each person's line, the team summary, fixes and the hold; node checks and the rules on the emulator. 2. The Inbox and Kitchen room fold. 3. The line on Home, with the head chef's Change and the read again after a late release or a lowered number. 4. Your season, for the 2027 season. Each step its own pull request, with proof.

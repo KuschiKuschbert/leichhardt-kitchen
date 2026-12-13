@@ -26,7 +26,7 @@ Six of the seven fixes from the whole-app check merged; the seventh waits for th
 - #1101: Publish site builds `_site` from `scripts/site-files.cjs` (shared with `scripts/venue-site.cjs` and `scripts/site-changed.sh`) and uploads 236 files, 18.4 MB, not the whole repo. First deploy checked live with #1102: the book, its saved shell and the contact page load; notes, scripts and the rules file are gone. Note: `docs/site-publishing.md`.
 - #1102: about 11.7 KB of unused styles and Dashboard chart code out; `tests/design-patterns.test.js` fails on a listed name no code builds. Note: `docs/design-patterns.md`.
 - #1104: `tests/admin-learning-clarity.test.js` waits for the list to redraw after a Save (old 1 of 30 failed under load, new 0 of 30).
-- #1103 (draft): the old page names. It changes the Wastage button to "Log wastage", against the 20 Oct 2026 "Log waste" decision, so it waits for the head chef.
+- #1103: the old page names after the 3 Dec renames (REN-1 to REN-5). Asked, the owner chose "Log wastage" for the Wastage button, like Night close, in place of the 20 Oct 2026 "Log waste" (14 Dec 2026).
 
 Files in this entry: `docs/open-work.md` (items 17 to 21 renumbered, the done ones out, two Bringing the code in line lines), `docs/backup-recovery.md` (Gaps), `docs/session-map.md`.
 
