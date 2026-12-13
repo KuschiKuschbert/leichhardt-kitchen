@@ -136,6 +136,8 @@ const write = (p, k, v) => p.evaluate(a => window.__fake.write(a.k, a.v), { k, v
   // the list is 30 minutes old
   p = await L.open(b, '#/functions', { who: 'fay', extra: fx, wait: 2500 });
   await L.settle(p, 1500);
+  // the list opens on Drafts since 13 Dec 2026 (the coming ones are on Functions and events): All has every booking
+  await p.evaluate(() => { const c = document.querySelector('#fe-root [data-fe="chip"][data-v="all"]'); if (c) c.click(); }); await L.settle(p, 200);
   const listed = () => p.evaluate(() => document.getElementById('main').innerText);
   // the first of them on the page (a tap through the page: the chip row scrolls sideways at 390 px)
   const tapFe = (pg, sel) => pg.evaluate(q => { const el = document.querySelector('#main ' + q); if (!el) throw new Error('no ' + q); el.click(); }, sel);
@@ -151,12 +153,12 @@ const write = (p, k, v) => p.evaluate(a => window.__fake.write(a.k, a.v), { k, v
   ok((await fullReads()).length === 0, 'Manage functions: a booking changed and one added: the whole list not read again (' + (await fullReads()).map(x => x.n).join(', ') + ')');
   await write(p, fsKey(['functions', 'fn5']), booking(5, { removed: true, upd: 2 }));
   await L.settle(p, 800);
-  ok(!/Booking 5\b/.test(await listed()), 'Manage functions: a booking deleted on another phone leaves Coming up');
+  ok(!/Booking 5\b/.test(await listed()), 'Manage functions: a booking deleted on another phone leaves All');
   ok((await fullReads()).length === 1, 'Manage functions: a deleted one leaves the live list, so the whole list is read once to say so (' + (await fullReads()).length + ')');
   await p.evaluate(() => { window.__fake.bill = []; });
   await tapFe(p, '[data-fe="chip"][data-v="deleted"]'); await L.settle(p, 300);
   ok(/Booking 5\b/.test(await listed()), 'Manage functions: and is under Deleted');
-  await tapFe(p, '[data-fe="chip"][data-v="up"]'); await L.settle(p, 300);
+  await tapFe(p, '[data-fe="chip"][data-v="all"]'); await L.settle(p, 300);
   await write(p, cfgK, Object.assign({}, await p.evaluate(k => window.__fake.dump()[k], cfgK), { showBadges: true }));
   await L.settle(p, 800);
   await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await L.settle(p, 500);

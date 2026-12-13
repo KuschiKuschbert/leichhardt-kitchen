@@ -83,3 +83,17 @@ jobs:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
           KITCHEN_PIN: ${{ secrets.KITCHEN_PIN }}
         run: node nightly-events.mjs
+      - name: Read KBSnap's cover reports
+        # The copies KBSnap sends to the book's own mailbox, under the venue's label (venues/<id>.json, "kbsnap";
+        # scripts/nightly-kbsnap.mjs, docs/kbsnap.md). Read only. A mailbox that cannot be read keeps the days already
+        # kept, and this step never turns the night red. The log has counts only.
+        if: ${{ !cancelled() && matrix.venue.kbsnap }}
+        continue-on-error: true
+        timeout-minutes: 5
+        working-directory: scripts
+        env:
+          VENUE: ${{ matrix.venue.id }}
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          KITCHEN_PIN: ${{ secrets.KITCHEN_PIN }}
+          KBSNAP_MAIL_APP_PASSWORD: ${{ secrets.KBSNAP_MAIL_APP_PASSWORD }}
+        run: node nightly-kbsnap.mjs

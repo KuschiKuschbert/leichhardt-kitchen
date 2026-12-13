@@ -3,6 +3,14 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## KBSnap's cover numbers read each night, 13 December 2026
+
+The owner set up the book's mailbox (a label and filter for KBSnap's copies, an app password in the leichhardt environment) and asked for the reader job. Nightly learning now reads the label read only and keeps each day's items and times in a private record no phone can read. No screens yet. Note: [kbsnap.md](kbsnap.md#numbers-in-the-book-read-each-night-no-screens-yet).
+
+- `scripts/kbsnap-core.mjs` (the data line, the newest report per day, the keep), `scripts/nightly-kbsnap.mjs` (the mailbox, Gmail's signature line, the first sender, the record).
+- `scripts/venues.cjs` (optional `kbsnap: { mailbox, label }`, the matrix flag), `venues/leichhardt.json`, `.github/workflows/nightly-learning.yml` (the step), `scripts/package.json` (imapflow, mailparser).
+- Tests: `scripts/kbsnap-check.mjs` (in `pr-tests.yml`), `tests/venues.test.js`, `tests/rules/access.test.mjs` (no phone reads or writes it).
+
 ## Sales links from the recipe cards (step 2 of the mix), 13 December 2026
 
 The owner asked to start step 2 of the chosen mix: the recipe cards fill the one-dish link. A dish still to link says what its card says; Link fills each card line with one clear supplier item (the item the same line, name and note, was linked to for another dish, else one clear name match), asks trim or cooking loss before a weighed amount (No trim, or Add trim in %: 250 g and 10 % is 275 g), fills a count with no trim and asks a missing unit, leaves the amount to the chef when the till name's size differs from the card's, names what it does not count, and adds the item's whole week to the sum. No card, or several: the chef chooses one. Nothing new is stored and nothing is read. Counted on the made-up week: a dish its card knows is Link, No trim, Save link (was 9 taps, 4 boxes and a refused Save). All 81 dishes in `js/data.js` find their own card by name. Proof: `tests/proofs/sales-links-cards.proof.js`, 9 of 9 on the new book, 8 fail on step 1.

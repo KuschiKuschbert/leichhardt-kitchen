@@ -54,6 +54,10 @@ function registry(extra) {
   ok(throws(() => V.validVenue(Object.assign(copy(home), { events: { page: 'http://leichhardthotel.com.au/whats-on/', skip: [] } })), /events.page/), 'an events page that is not https is refused');
   ok(throws(() => V.validVenue(Object.assign(copy(home), { events: { page: 'https://leichhardthotel.com.au/whats-on/', skip: ['Not A Slug'] } })), /events.skip/), 'a skip list of anything but short names is refused');
   ok(throws(() => V.validVenue(Object.assign(copy(home), { events: { page: 'https://leichhardthotel.com.au/whats-on/', skip: [], extra: 1 } })), /events is/), 'an events entry with other fields is refused');
+  ok(home.kbsnap && home.kbsnap.label === 'KBSnap/leichhardt' && V.matrix([home, demo]).map(v => v.kbsnap).join(',') === 'true,false', 'only a venue with a KBSnap mailbox reads its cover reports each night');
+  ok(throws(() => V.validVenue(Object.assign(copy(home), { kbsnap: { mailbox: home.kbsnap.mailbox, label: 'KBSnap/demo' } })), /kbsnap.label/), 'a KBSnap label for another venue is refused');
+  ok(throws(() => V.validVenue(Object.assign(copy(home), { kbsnap: { mailbox: 'someone@example.com', label: 'KBSnap/leichhardt' } })), /kbsnap.mailbox/), 'a KBSnap mailbox that is not a Gmail address is refused');
+  ok(throws(() => V.validVenue(Object.assign(copy(home), { kbsnap: { mailbox: home.kbsnap.mailbox, label: 'KBSnap/leichhardt', password: 'x' } })), /kbsnap is/), 'a KBSnap entry with other fields (a password) is refused');
   const other = Object.assign(copy(home), { firebase: Object.assign(copy(home.firebase), { projectId: 'another-project', authDomain: 'another-project.firebaseapp.com', storageBucket: 'another-project.firebasestorage.app' }) });
   const fake = fs.mkdtempSync(path.join(tmp, 'pages-'));
   fs.mkdirSync(path.join(fake, 'js'));

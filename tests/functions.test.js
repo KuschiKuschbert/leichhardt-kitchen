@@ -50,8 +50,21 @@ function hasPrivateContact(value) {
   // 1. a coordinator books a function: menu, form, platters, staggered rounds by hand, kitchen comment, review, confirm
   let p = await L.open(b, '#/', { who: 'fay', extra: base, wait: 1200 });
   const items = await L.chefItems(p);
-  ok(items.indexOf('functions') >= 0 && items.indexOf('fn') < 0, 'menu: a coordinator ticked for Functions sees Functions (to book) in the chef hat, once (' + items.join(' | ') + ')');
+  // one page (owner, 13 Dec 2026): the hat had Functions (the booking list) for her, and Functions and events behind its
+  // Kitchen view button, so the coming functions were listed twice. Now everyone has the one Functions and events tile;
+  // New function and Drafts sit at its top for her, Past, cancelled and deleted at its foot, and the booking list keeps
+  // only drafts, past, cancelled and deleted (no Coming up)
+  ok(items.filter(x => x === 'fn').length === 1 && items.indexOf('functions') < 0, 'menu: a coordinator ticked for Functions sees one Functions and events tile in the chef hat, not a second Functions page (' + items.join(' | ') + ')');
   await p.keyboard.press('Escape');
+  await p.goto(L.BASE + '#/fn'); await L.settle(p, 900);
+  ok(await p.evaluate(() => { const h = document.querySelector('#main h2#rtitle'), n = document.querySelector('#main .fn-manage a[href="#/functions/new"]'), d = document.querySelector('#main .fn-manage a[href="#/functions"]'), up = [...document.querySelectorAll('#main .fn-sec-h')].pop(), past = document.querySelector('#main .fn-past a[href="#/functions/past"]');
+    return !!h && h.textContent === 'Functions and events' && !!n && n.textContent === 'New function' && !!d && d.textContent === 'Drafts' && !!up && !!(n.compareDocumentPosition(up) & Node.DOCUMENT_POSITION_FOLLOWING) && !!past && !!(up.compareDocumentPosition(past) & Node.DOCUMENT_POSITION_FOLLOWING); }), 'Functions and events: New function and Drafts at the top for her, Past, cancelled and deleted at the foot');
+  await tap(p, '#main .fn-manage a[href="#/functions"]'); await L.settle(p, 900);
+  ok(await p.evaluate(() => { const r = document.getElementById('fe-root'), h = r && r.querySelector('h2#rtitle'), back = r && r.querySelector('.fe-head a[href="#/fn"]'), chips = [...r.querySelectorAll('[data-fe="chip"]')].map(c => c.firstChild.textContent.trim()), on = r.querySelector('[data-fe="chip"][aria-pressed="true"]');
+    return /#\/functions$/.test(location.hash) && !!h && h.textContent === 'Drafts and past functions' && !!back && back.textContent === 'Functions and events' && chips.join() === 'Drafts,Past,Cancelled,Deleted,All' && !!on && on.dataset.v === 'draft' && !/Kitchen view/.test(r.textContent); }), 'Drafts: the booking list opens on Drafts, with no Coming up, and its way back says Functions and events');
+  await p.goto(L.BASE + '#/fn'); await L.settle(p, 700); await tap(p, '#main .fn-past a'); await L.settle(p, 900);
+  ok(await p.evaluate(() => { const on = document.querySelector('#fe-root [data-fe="chip"][aria-pressed="true"]'); return /#\/functions$/.test(location.hash) && !!on && on.dataset.v === 'past'; }), 'Past, cancelled and deleted: opens the same list on Past');
+  { const m = await L.chefItems(p); ok(m.filter(x => x === 'fn').length === 1, 'menu: on the booking list the hat still has the one Functions and events tile (' + m.join(' | ') + ')'); }
   await p.goto(L.BASE + '#/functions/new'); await L.settle(p, 900);
   ok(/New function/.test(await txt(p, '#fe-root') || ''), 'form: New function opens');
   // typed times since 18 Nov 2026 (the device clock box before): tests/function-time-boxes.test.js has the rest
@@ -490,7 +503,7 @@ function hasPrivateContact(value) {
   ok(/kept on this device/.test(await txt(p, '#fe-root') || ''), 'revoked: the form closes straight away and says her changes are kept on the device');
   const after = await p.evaluate(() => { const a = window.LK_PREP.book(); return a.W([['set', a.docRef('functions', 'smith'), { v: 3, status: 'confirmed', guests: 65 }]]).then(() => 'saved', e => e && e.code); });
   ok(after === 'permission-denied', 'revoked: her next save is refused (' + after + ')');
-  ok((await L.chefItems(p)).indexOf('functions') < 0, 'revoked: Functions leaves her chef hat'); await p.keyboard.press('Escape');
+  ok((await L.chefItems(p)).indexOf('functions') < 0, 'revoked: no booking list in her chef hat'); await p.keyboard.press('Escape');
   ok(p.errors.length === 0, 'two coordinators: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 

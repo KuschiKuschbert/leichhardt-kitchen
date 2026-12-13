@@ -268,7 +268,7 @@ const signedIn = p => p.evaluate(() => !!(window.LK_PREP && window.LK_PREP.whoNa
   // the head chef by PIN: no Kitchen mail to herself, Admin panel says Sign in with Google, Manage staff stays
   p = await L.open(b, '#/recipes', { who: 'ann', extra: headCfg(), wait: 1800 });
   m = await L.chefItems(p);
-  ok(m.includes('chef') && m.filter(x => x !== 'chef').join(',') === 'functions,deliveries,suppliers,team,pings,admin,guides,minutes,drinks,todo,manage,staff,settings,out', 'head chef by PIN: the chef panel is added alongside all existing menu links (' + m + ')');
+  ok(m.includes('chef') && m.filter(x => x !== 'chef').join(',') === 'fn,deliveries,suppliers,team,pings,admin,guides,minutes,drinks,todo,manage,staff,settings,out', 'head chef by PIN: the chef panel is added alongside all existing menu links (' + m + ')');
   await p.click('.wtop-who'); await L.settle(p, 150);
   box = await menuBox(p);
   ok(box.small.join('|') === 'Not set yet|Sign in with Google', 'head chef by PIN: the only second lines are Today\'s team\'s Not set yet and Sign in with Google (' + box.small.join(' | ') + ')');
@@ -279,7 +279,7 @@ const signedIn = p => p.evaluate(() => !!(window.LK_PREP && window.LK_PREP.whoNa
   // Admin comes in after the owner check is read: wait for it, not for the page to be still
   for (let i = 0; i < 20 && await L.admItem(p) !== 'signed'; i++) await L.settle(p, 250);
   m = await L.chefItems(p);
-  ok(m.includes('chef') && m.filter(x => x !== 'chef').join(',') === 'functions,deliveries,suppliers,team,pings,admin,guides,minutes,drinks,todo,manage,settings,out', 'head chef on her Google device: the chef panel is added alongside all existing menu links (' + m + ')');
+  ok(m.includes('chef') && m.filter(x => x !== 'chef').join(',') === 'fn,deliveries,suppliers,team,pings,admin,guides,minutes,drinks,todo,manage,settings,out', 'head chef on her Google device: the chef panel is added alongside all existing menu links (' + m + ')');
   await p.click('.wtop-who'); await L.settle(p, 150);
   box = await menuBox(p);
   ok(box.b <= box.vh && box.b >= box.vh - 1 && box.t >= 0 && box.me === 'Ann|Head chef', 'head chef on her Google device, 390 px: the menu stays within the screen and the card says Head chef (' + JSON.stringify(box) + ', 710 px of list before 22 Oct)');
@@ -296,7 +296,7 @@ const signedIn = p => p.evaluate(() => !!(window.LK_PREP && window.LK_PREP.whoNa
   fay[fsKey(['drinks', 'fay'])] = { kind: 'flat', at: 1, by: 'fay' };
   p = await L.open(b, '#/recipes', { who: 'fay', extra: fay, wait: 1800 });
   m = await L.chefItems(p);
-  ok(m.join(',') === 'functions,deliveries,settings,out', 'function manager: Functions where everyone has it (' + m + ')');
+  ok(m.join(',') === 'fn,deliveries,settings,out', 'function manager: Functions and events where everyone has it (' + m + ')');
   await p.click('.wtop-who'); await L.settle(p, 150);
   ok(!(await p.evaluate(() => [...document.querySelectorAll('.wm .wm-sh')].some(e => e.textContent.trim() === 'Chef'))), 'function manager: no Chef heading over Functions');
   await p.context().close();

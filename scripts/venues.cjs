@@ -22,7 +22,9 @@ const FIELDS = ['id', 'name', 'short', 'address', 'host', 'book', 'secrets', 'fi
 const OPTIONAL_FLAGS = ['supplierSales', 'prepChart'];
 // The venue's own What's On page, read each night for the Functions and events page (scripts/nightly-events.mjs), and
 // the short names of its pages that are not events for the kitchen (a loyalty app, a charity). Public web addresses only.
-const OPTIONAL_OBJECTS = ['events'];
+// The book's own mailbox and the mail label where KBSnap's report copies land, read each night for the cover numbers
+// (scripts/nightly-kbsnap.mjs, docs/kbsnap.md). The mailbox is the book's, never a person's; its password is a secret.
+const OPTIONAL_OBJECTS = ['events', 'kbsnap'];
 const WEB = ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId', 'appCheckEnterpriseKey'];
 // A name goes into page text and into quoted strings in the copied code, so it holds only plain letters and spaces.
 const NAME = /^[A-Za-z0-9][A-Za-z0-9 .-]{1,38}[A-Za-z0-9.]$/;
@@ -41,6 +43,12 @@ function validVenue(v, file) {
     if (!e || typeof e !== 'object' || Array.isArray(e) || Object.keys(e).some(k => !['page', 'skip'].includes(k))) fail(file, 'events is { page, skip }');
     if (typeof e.page !== 'string' || !/^https:\/\/[a-z0-9.-]+\/([a-z0-9._-]+\/)*$/.test(e.page)) fail(file, 'events.page is an https address ending in /');
     if (!Array.isArray(e.skip) || e.skip.some(x => typeof x !== 'string' || !/^[a-z0-9][a-z0-9-]{0,60}$/.test(x))) fail(file, 'events.skip is a list of page short names');
+  }
+  if (keys.includes('kbsnap')) {
+    const k = v.kbsnap;
+    if (!k || typeof k !== 'object' || Array.isArray(k) || Object.keys(k).sort().join() !== 'label,mailbox') fail(file, 'kbsnap is { mailbox, label }');
+    if (typeof k.mailbox !== 'string' || !/^[a-z0-9.]+@gmail\.com$/.test(k.mailbox)) fail(file, 'kbsnap.mailbox is the book\'s own Gmail address');
+    if (k.label !== 'KBSnap/' + v.id) fail(file, 'kbsnap.label is KBSnap/<venue id>');
   }
   for (const flag of OPTIONAL_FLAGS) {
     if (keys.includes(flag) && typeof v[flag] !== 'boolean') fail(file, flag + ' is true or false');
@@ -110,7 +118,7 @@ function venueById(id, list = loadVenues()) {
 // The one line of JSON a workflow matrix reads. The GitHub environment is named like the venue.
 function matrix(list, hosted) {
   return list.filter(v => !hosted || v.host === 'firebase')
-    .map(v => ({ id: v.id, name: v.name, project: v.firebase.projectId, env: v.id, address: v.address, host: v.host, prepChart: v.prepChart === true, events: !!v.events }));
+    .map(v => ({ id: v.id, name: v.name, project: v.firebase.projectId, env: v.id, address: v.address, host: v.host, prepChart: v.prepChart === true, events: !!v.events, kbsnap: !!v.kbsnap }));
 }
 
 // Before a job touches a venue. sa is the FIREBASE_SA text ('' when the job has none), envProject the environment's
