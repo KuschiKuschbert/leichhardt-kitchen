@@ -1,4 +1,4 @@
-// Proof (14 Dec 2026, docs/events-options/brief.md, "Smaller and flat", proposed and held for the owner): the hotel's events and the function cards on
+// Proof (14 Dec 2026, docs/events-options/brief.md, "Smaller and flat", chosen by the owner): the hotel's events and the function cards on
 // Functions and events are smaller and wear the book's own look. The events are a quiet flat list under the page's own
 // section heading (no dashed box); a function stays a raised card, so the two are never taken for each other. The day's
 // box around its cards is flat. A made-up usual week of events and a busy week of functions on the click-test stand-in.

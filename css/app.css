@@ -5087,12 +5087,12 @@ html.tm-open, html.tm-open body { overflow: hidden; }
 .fn-day-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 0.8rem; margin: 0.9rem 0 0.4rem; }
 .fn-day-h h4 { margin: 0; font: 700 1.05rem var(--display); }
 /* each day on #/fn is one group (head chef, 6 Dec 2026, docs/fn-day-summary-options/brief.md): a quiet 2 px edge (not the
-   3 px ink rule, which is the urgent cue). Since "Smaller and flat" (proposed 14 Dec 2026, held for the owner,
+   3 px ink rule, which is the urgent cue). Since "Smaller and flat" (owner, 14 Dec 2026,
    docs/events-options/brief.md) the edge is the same at every width: no raised box round the raised function cards. */
 .fn-list-page .fn-daycard { margin: 0.6rem 0 1.1rem; padding-left: 0.7rem; border-left: 2px solid var(--edge); }
 .fn-list-page .fn-daycard > .fn-sec-h { border-bottom: 0; }
 /* Events at the hotel (owner, 13 Dec 2026, docs/events-options/brief.md), smaller and flat ("Smaller and flat" in the same
-   brief, proposed 14 Dec 2026, held for the owner): the hotel's events across the top of #/fn, read only. No box and no
+   brief, owner, 14 Dec 2026): the hotel's events across the top of #/fn, read only. No box and no
    shadow: a function is a raised card, an event is a quiet line on the page, so the two are not taken for each other. The
    heading is the page's own section heading (.fn-sec-h), like Today and Upcoming. Rows are flat: rules and space only.
    Neutral grey labels, because nothing here asks for action; the old-list line takes the attention edge. Both folds are

@@ -84,7 +84,7 @@ const card = p => p.evaluate(() => {
     p = await L.open(b, '#/fn', { who: 'ann', extra: data({ noFn: true }), wait: 2000 });
     await L.waitFor(p, () => !!document.querySelector('.ev-card'));
     ok(await p.evaluate(() => !document.querySelector('#ev-all') && /Quiz Night/.test(document.querySelector('.ev-card ul').textContent)), 'no function today: the card is open on a phone');
-    // The look ("Smaller and flat" in docs/events-options/brief.md, proposed 14 Dec 2026, held for the owner): a quiet flat list under the page's own
+    // The look ("Smaller and flat" in docs/events-options/brief.md, owner, 14 Dec 2026): a quiet flat list under the page's own
     // section heading, never a box, so a function stays the only raised thing and an event is not taken for one
     await L.waitFor(p, () => [...document.querySelectorAll('.fn-sec-h')].some(e => /Upcoming functions/.test(e.textContent)));
     const look = await p.evaluate(() => {

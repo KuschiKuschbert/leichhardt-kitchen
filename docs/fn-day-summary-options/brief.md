@@ -142,7 +142,7 @@ The owner chose **the recommended mix** (and marked the overnight count fix, #10
 
 The build matches the chosen preview. **Checked in `tests/function-day-prep.test.js`** (the stand-in, 20 checks): every day is a card, Today too; the stag night counts in full on Monday and the cancelled hens do is left out; platter links only where a card exists; the missing card in words while shut; the fold is 58 px tall; the groups in Orders' order; Amount to come; every row "for N platters"; an ingredient name with markup shows as text; Hide keeps the focus; a server change redraws the page and the open day stays open with the focus on its button; no sideways scroll open at 390, 768, 1280 and 1920; each day opens on its own; no reads or writes from opening; Fay (Functions only) opens it too. **Source review only:** an open day before today is dropped at the next draw after midnight; an old copy adds "From the copy of ... Check the latest changes before prep." inside the open list; a recipe changed while the list is open shows at the next functions answer (`lk-rx` does not redraw `#/fn`). Not yet checked live: reading from the bench on a section screen.
 
-**Proposed 14 December 2026, held for the owner:** the day keeps its quiet 2 px left edge at every width and loses the raised box from 768 px, so the function cards are the one raised level ([Smaller and flat](../events-options/brief.md#smaller-and-flat-proposed-14-dec-2026-held-for-the-owner)).
+**Changed 14 December 2026 (owner):** the day keeps its quiet 2 px left edge at every width and loses the raised box from 768 px, so the function cards are the one raised level ([Smaller and flat](../events-options/brief.md#smaller-and-flat-owner-14-dec-2026)).
 
 ## On paper (6 December 2026)
 

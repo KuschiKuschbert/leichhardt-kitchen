@@ -50,8 +50,6 @@ Done on 22 Oct 2026 by the head chef: the Browser key works only from `kuschikus
 
 21. **CLAUDE.md, the pull request template and the council** (13 Dec 2026, the owner's choice). Proposed by the whole-app check (the pull request that added this item): move the reading map from `CLAUDE.md` (44 KB, a third of it one table) to `docs/reading-map.md` with a short pointer table; add "what does this record, and where does a chef see it" and "what does this replace, and is every old name changed" to the service council; add "backup and the second venue" and "made dead or replaced" lines to the pull request template and a `scripts/pre-merge.sh` warning for `venues/` and workflow changes; a test that fails when a new file or note is in neither `CLAUDE.md` nor `docs/session-map.md`.
 
-22. **Functions and events, smaller and flat: the owner's yes or no** (14 Dec 2026, [brief](events-options/brief.md#smaller-and-flat-proposed-14-dec-2026-held-for-the-owner), pull request #1111, held). Four questions: the events lose the dashed edge (13 Dec); the day loses its raised box from 768 px (6 Dec); the week labels are grey, not orange; "the next 14 days" goes and the source moves to the heading line. Once chosen, add the decision to `head-chef-decisions.md` and take the hold off.
-
 Remove each item here once it is done.
 
 ### Bringing the code in line (22 Oct 2026)
