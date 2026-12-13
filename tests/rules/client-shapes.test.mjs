@@ -170,7 +170,7 @@ const seed = {
   'activity/ann': { name: 'Ann', visits: 1, by: 'ann' }, 'sections/larder': { name: 'Larder', uses: 1, by: 'ann' },
   'learned/slice-onion': { text: 'Slice onion', uses: 3 }, 'ordlearned/cream': { text: 'Cream', uses: 3 },
   'summary/learned': { day: TODAY, items: [] }, 'summary/ordlearned': { day: TODAY, items: [] }, 'summary/waste': { day: TODAY, items: [] },
-  'summary/transfers': { day: TODAY, venues: [], items: [] }, 'summary/usage': { day: TODAY, days: {} },
+  'summary/transfers': { day: TODAY, venues: [], items: [] }, 'summary/events': { v: 1, from: TODAY, okAt: 1, triedAt: 1, failedAt: 0, days: {} }, 'summary/usage': { day: TODAY, days: {} },
   [`digest/${PAST}`]: { v: 1, day: PAST, at: 1, prep: [], orders: [] },
   'views/burger': { name: 'Burger', n: 1, by: 'ann' }, 'misses/tofu': { q: 'tofu', n: 1, by: 'ann' },
   'deliveries/del1': { day: TODAY, receivedAt: NOW - 60000, recordedAt: NOW, supplier: 'Valley Veg', chilled: 3, frozen: null, note: '', receivedBy: 'Ann', receivedById: 'ann', by: 'ann' },
@@ -382,6 +382,7 @@ row('js/prep.js clkSave(): To fix, with the kitchen mail and the chef to-do in o
 row('js/prep.js clkSave(): a look under another station or id is refused (never sent)', { ok: [], asks: [], run: (db, w, r) => W(r, [['set', 'closeLooks/' + YDAY + '_grill', { day: YDAY, g: 'hot', st: 'good', job: '', note: '', who: 'Kit', at: Date.now() }]]) });
 row('js/prep.js clkSave(): a look with another field is refused (never sent)', { ok: [], asks: [], run: (db, w, r) => W(r, [['set', 'closeLooks/' + YDAY + '_pans', { day: YDAY, g: 'pans', st: 'good', job: '', note: '', who: 'Kit', at: Date.now(), cook: 'Ann' }]]) });
 row('js/prep.js watchXfer(): today\'s transfer lines listener', { ok: KITCHEN, asks: KITCHEN, run: db => listen(C(db, `transfers/${TODAY}/lines`)) });
+row('js/functions.js the events card: summary/events get, once a day', { ok: ALL, asks: ALL, run: db => getDoc(D(db, 'summary/events')) });
 row('js/prep.js loadXSum(): summary/transfers get', { ok: KITCHEN, asks: KITCHEN, run: db => getDoc(D(db, 'summary/transfers')) });
 row('js/prep.js xferStatsHTML() (admin Reports): a past day\'s transfer lines', { ok: GOOGLE, asks: GOOGLE, run: db => getDocs(C(db, `transfers/${PAST}/lines`)) });
 

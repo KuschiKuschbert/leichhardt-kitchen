@@ -985,7 +985,9 @@ service cloud.firestore {
         && ndk().hasOnly(['day', 'tag', 'sg', 'pf', 'at', 'by']);
     }
     match /kitchens/KITCHEN_PIN/summary/{id} {
-      allow read: if kitchenRead();
+      // summary/events, the hotel's own What's On read each night (scripts/nightly-events.mjs), is on Functions and
+      // events, so front of house only staff read it too (owner, 13 Dec 2026). Nothing private: names, days, times.
+      allow read: if kitchenRead() || (id == 'events' && functionRead());
       allow write: if isAdmin();
     }
     // Day digests (Plan B 2.1, 5 Nov 2026, docs/firestore-usage.md): one record per past kitchen day holding that day's
