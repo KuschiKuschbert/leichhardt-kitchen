@@ -60,9 +60,10 @@ async function waitForJump(p, id, allowEnd) {
   }
   const mushroom = await L.open(b, '#/r/mushroom-sauce', { wait: 1200 });
   const mushroomMethod = await L.txt(mushroom, '.steps');
-  ok(/water to the pot.*bring it to the boil.*1 L of cold water.*stir the slurry/i.test(mushroomMethod), 'mushroom sauce: water is added to the pot before the slurry');
+  // the head chef's card from the book (folded 13 Dec 2026): a 5 L batch, the slurry after the cream
+  ok(/Deglaze with the red cooking wine.*Top up with the cooking cream.*slurry with the gravy powder and 200 ml of water/i.test(mushroomMethod), 'mushroom sauce: wine, then cream, then the slurry');
   const mushroomIngredients = await L.txt(mushroom, '#r-ing + .ing');
-  ok(/500 ml\s*Red cooking wine/i.test(mushroomIngredients) && /12 L finished/.test(mushroomMethod), 'mushroom sauce: 500 ml wine and 12 L finished yield');
+  ok(/1000 ml\s*Red cooking wine/i.test(mushroomIngredients) && /Batch: 5 L/.test(await L.txt(mushroom, '#main')), 'mushroom sauce: 1000 ml wine and a 5 L batch');
   await mushroom.context().close();
   // free from
   await find(p, 'gluten free');
@@ -136,9 +137,10 @@ async function waitForJump(p, id, allowEnd) {
   const diane = await L.open(b, '#/r/diane-sauce', { wait: 1200 });
   const dianeMethod = await L.txt(diane, '.steps');
   const dianeIngredients = await L.txt(diane, '#r-ing + .ing');
-  ok(/500 ml\s*Red cooking wine.*500 ml\s*White cooking wine/i.test(dianeIngredients) && /Deglaze with the red and white cooking wines, then reduce by half/.test(dianeMethod), 'Diane Sauce: equal quantities of red and white wine, reduced by half');
-  ok(/1 L of cold water.*reduce to a simmer.*ketchup and Worcestershire sauce.*12 L finished/.test(dianeMethod), 'Diane Sauce: slurry, simmer, sauces and finished yield');
-  ok(/500 g\s*Tomato ketchup/i.test(dianeIngredients) && !!(await diane.$('#r-plate svg')), 'Diane Sauce: ketchup quantity and pan drawing');
+  // the head chef's card from the book (folded 13 Dec 2026): red wine only, a 5 L batch
+  ok(/2000 ml\s*Red cooking wine/i.test(dianeIngredients) && !/White cooking wine/i.test(dianeIngredients) && /Deglaze with the red cooking wine/.test(dianeMethod), 'Diane Sauce: 2000 ml red cooking wine, no white');
+  ok(/Worcestershire sauce and the tomato sauce.*Top up with the cooking cream.*slurry with the gravy powder/.test(dianeMethod) && /Batch: 5 L/.test(await L.txt(diane, '#main')), 'Diane Sauce: sauces, cream, slurry and a 5 L batch');
+  ok(/1000 g\s*Tomato sauce/i.test(dianeIngredients) && !!(await diane.$('#r-plate svg')), 'Diane Sauce: tomato sauce quantity and pan drawing');
   await diane.context().close();
   const tartare = await L.open(b, '#/r/tartare', { wait: 1200 });
   ok(/10 L finished/.test(await L.txt(tartare, '.card-head .yield')), 'Tartare Sauce: 10 L finished batch');

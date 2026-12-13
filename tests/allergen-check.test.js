@@ -58,12 +58,19 @@ const NOT = /Allergens not checked yet/;
     'heinz bbq sauce', 'buffalo sauce', 'red hot sauce', 'sweet chilli sauce', 'napoli sauce', 'sauce of choice', 'side sauce of choice',
     'szechuan seasoning', 'mild curry powder', 'chinese five spice', 'icing sugar mix', 'bacon', 'shortcut bacon', 'diced bacon',
     'crispy bacon', 'leg ham', 'shaved leg ham', 'virginian ham', 'salami', 'pulled pork', 'pulled lamb', 'smoked pulled lamb', 'gravy powder', 'red cooking wine', 'green peppercorns'];
+  // The owner's word, 13 Dec 2026: the head chef's book copies folded into js/data.js keep their lines exactly as the
+  // head chef typed them, not checked, until the head chef checks them on the card. Take a recipe out when it is checked.
+  const FOLDED = ['sticky-toffee', 'green-bowl-mix', 'pumpkin-salad', 'house-bbq-sauce', 'brown-rice', 'chantilly-cream',
+    'cooked-quinoa', 'croutons', 'maple-butter', 'pico-de-gallo'];
   const plain = FILE.recipes.filter(r => !r.contains && !r.check).flatMap(r => r.ingredients.filter(i => !i.link && !(i.tags && i.tags.length)).map(i => ({ r: r.id, i })));
   const lab = x => LABELS.indexOf(x.i.name.trim().toLowerCase()) >= 0;
-  const open = plain.filter(x => !lab(x) && x.i.none !== true).map(x => x.r + ': ' + x.i.name);
+  const folded = x => FOLDED.includes(x.r) && !lab(x);
+  const open = plain.filter(x => !lab(x) && !folded(x) && x.i.none !== true).map(x => x.r + ': ' + x.i.name);
   ok(open.length === 0, 'js/data.js: every plain line outside the label list is checked (' + open.slice(0, 5).join(', ') + ')');
+  const foldedOpen = plain.filter(x => folded(x) && x.i.none === undefined).length;
+  ok(foldedOpen === 29, 'js/data.js: the 29 lines folded from the head chef\'s book copies stay not checked, none marked for the chef (' + foldedOpen + ')');
   const stamped = plain.filter(x => lab(x) && x.i.none !== undefined).map(x => x.r + ': ' + x.i.name);
-  ok(stamped.length === 0 && plain.filter(lab).length === 54, 'js/data.js: the 54 lines of the label-dependent products stay not checked (' + stamped.join(', ') + ')');
+  ok(stamped.length === 0 && plain.filter(lab).length === 52, 'js/data.js: the 52 lines of the label-dependent products stay not checked (' + stamped.join(', ') + ')');
   const b = await L.start();
   let p = await L.open(b, '#/recipes', { noPin: true, who: '', wait: 1500 });
   const unchecked = await p.evaluate(() => window.LK_DATA.recipes.filter(r => window.LK_APP.unchecked(r.id).length).map(r => [r.id, window.LK_APP.unchecked(r.id)]));
@@ -74,7 +81,8 @@ const NOT = /Allergens not checked yet/;
   const shows = unchecked.filter(([id]) => !DRESSING_LABELS[id]).map(([id, parts]) =>
     [id, id === 'caesar' ? parts.filter(name => name !== 'Caesar Salad Dressing') : parts]);
   const names = new Set(FILE.recipes.map(r => r.name));
-  ok(shows.length === 45 && shows.every(([, parts]) => parts.every(n => LABELS.indexOf(n.toLowerCase()) >= 0 || names.has(n))), 'the book as js/data.js has it: 45 cards say Allergens not checked yet, each for a label-dependent product or a recipe that uses one (' + shows.length + ')');
+  const foldedNames = new Set(plain.filter(folded).map(x => x.i.name));
+  ok(shows.length === 51 && shows.every(([, parts]) => parts.every(n => LABELS.indexOf(n.toLowerCase()) >= 0 || names.has(n) || foldedNames.has(n))), 'the book as js/data.js has it: 51 cards say Allergens not checked yet (45, and 6 more since the 13 Dec 2026 fold), each for a label-dependent product, a line folded from the head chef\'s copies or a recipe that uses one (' + shows.length + ')');
   await go(p, '#/r/smash'); const sm = await box(p);
   ok(NOT.test(sm) && /Chips/.test(sm), 'the Smash Burger says its chips are not checked (' + sm.replace(/\s+/g, ' ') + ')');
   await p.context().close();

@@ -24,7 +24,8 @@ const { R, ok } = L.results();
  const named = [...A.diagrams[r.diagram].body.matchAll(/font-weight="700" font-size="10"[^>]*>([^<]+)</g)].map(m => m[1]);
  ok(named.join() === build.slice().reverse().join(), 'the build drawing names the same layers, top to bottom (' + named.join(', ') + ')');
  ok(r.pins.every(p => p.x > 0 && p.x < 100 && p.y > 0 && p.y < 100), 'every pin sits on the drawing');
- ok(!D.menuOrder.some(s => s.ids.includes('beast-burger')), 'a new dish, not on the guest menu yet');
+ // the head chef put it on the guest menu's Specials in the book (folded 13 Dec 2026)
+ok(D.menuOrder.some(s => s.title === 'Specials' && s.ids.includes('beast-burger')), 'on the guest menu, under Specials');
  ok(!/—/.test(JSON.stringify(r) + A.diagrams[r.diagram].body), 'no em dashes');
  const b = await L.start();
  for (const width of [390, 768, 1280]) {

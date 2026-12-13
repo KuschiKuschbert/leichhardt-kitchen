@@ -328,6 +328,12 @@ A recipe folded into `js/data.js` was still marked Book file changed on the reci
 
 Files: `js/overlay.js`, `js/manage.js`, `docs/prep-book.md`, `docs/recipe-fold.md`, `scripts/recipe-fold-pr.sh` (the fold's pull request text), `docs/session-map.md`. Tests: `tests/fold-flag.test.js` (new, 12 checks, a real fold included), `tests/manage.test.js` (Needs a look counts only the recipe that differs).
 
+## The first fold merged: the head chef's copies, woven, 13 December 2026
+
+Draft #1074 (the Fold recipes workflow's) broke confirmed tests because the head chef's copies changed amounts and dishes the tests named. The owner chose the head chef's copies everywhere, with newer file-only bits woven in (`docs/head-chef-decisions.md`, 13 Dec). Woven: the 4 Dec mash heating steps on Lamb and Vegan Rissoles, the Bacon and Sweet chilli Pass labels' ingredient links, the Pub Caesar's dressing line linked to its card. The six new cards are numbered 144 to 149 (130 to 135 were taken). The tests follow the cards: 12 party pies an Aussie platter, 13 whole garlic breads, the 5 L mushroom and Diane sauces, croutons on the Caesar, Chantilly cream on the sticky date, the Beast Burger under Specials, 29 folded lines not checked yet.
+
+Files: `js/data.js`, `docs/head-chef-decisions.md`, `docs/session-map.md`. Tests: `tests/allergen-check.test.js`, `tests/beast-burger.test.js`, `tests/compose-read.js`, `tests/fn-order-needs.test.js` (a book copy keeps the handful check), `tests/plating-check.js` (a dish with no plate drawing is not measured), `tests/recipes.test.js`, `tests/smart.test.js`.
+
 ## Fold keeps the file's allergen marks, 12 December 2026
 
 The fold in draft #1074 wrote the head chef's copies into `js/data.js` as they stood, and copies made before 19 Nov had dropped allergen marks the file had (milk on mash, gluten on fettuccine and spaghetti, egg on aioli). The head chef chose to keep the marks. Now a line in the copy with no allergens and no No allergens takes the marks of the line with the same name (a Pass label: the same label) in the same recipe in the file; a line the copy marked itself, a line the file has not marked and a new line are left alone. A copy that differs from the file only by those marks is not folded. The report lists the recipes. `docs/recipe-fold.md`.

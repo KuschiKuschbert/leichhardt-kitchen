@@ -6,7 +6,12 @@ const { R, ok } = L.results();
 const key = p => ['kitchens', L.PIN].concat(p).join('/');
 const today = L.ymd(new Date(L.NOW)), at = (d, hm) => M.kat(d, M.hmMin(hm)), plus = n => M.addDays(today, n);
 const ctx = { window: {} }; vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js/data.js'), 'utf8'), ctx);
-const D = ctx.window.LK_DATA, recipeOf = id => D.recipes.find(r => r.id === id) || null;
+const D = ctx.window.LK_DATA;
+// The head chef's Yumcha Platter now counts its prawn crackers (10, folded 13 Dec 2026). The checks for a line with no
+// amount keep their own book copy with "handful", laid over the file the way the head chef's changes are.
+const YUM = JSON.parse(JSON.stringify(D.recipes.find(r => r.id === 'yumcha-platter')));
+YUM.ingredients.find(i => i.name === 'Prawn crackers').q = 'handful';
+const recipeOf = id => id === 'yumcha-platter' ? YUM : D.recipes.find(r => r.id === id) || null;
 const STOCK = (D.fnStock || []).map(n => n.toLowerCase()), keyOf = (name, a) => name.toLowerCase() + '|' + (a ? a.u : '?');
 const cfg = {
   people: [
@@ -33,7 +38,8 @@ function extra(o) {
   o = o || {};
   const fns = o.fns || { smith: SMITH, lee: LEE }, lines = {};
   Object.keys(fns).forEach(id => { lines[key(['orders', today, 'lines', 'fn-' + id])] = stock(fns[id], id, (o.line || {})[id]); });
-  return Object.assign({ [key(['config', 'main'])]: cfg }, ...Object.keys(fns).map(id => ({ [key(['functions', id])]: fns[id] })), lines, {
+  return Object.assign({ [key(['config', 'main'])]: cfg, [key(['book', 'index'])]: { r: { 'yumcha-platter': 1 } },
+    [key(['recipes', 'yumcha-platter'])]: { r: YUM, v: 1, upd: L.NOW - 3600000, by: 'bo', src: 'book', base: '', removed: false } }, ...Object.keys(fns).map(id => ({ [key(['functions', id])]: fns[id] })), lines, {
     [key(['orders', today, 'lines', 'a2'])]: req('Party pies', '1 box', 'Sam', 70),
     [key(['orders', today, 'lines', 'a3'])]: req('Sweet chilli sauce', '', 'Ann', 50, { need: 'low' }),
     [key(['orders', today, 'lines', 'a5'])]: req('Brie', '', 'Sam', 20, { need: 'out' })
@@ -76,7 +82,7 @@ async function openCard(p) {
   const ents = fs => [].concat(...fs.map(f => f.lines.map(l => ({ fid: f.id || f.name, name: f.name, rid: l.rid, n: l.qty, pname: SHORT[l.rid] }))));
   const both = typeof M.platterNeeds === 'function' ? M.platterNeeds(ents([Object.assign({ id: 'smith' }, SMITH), Object.assign({ id: 'lee' }, LEE)]), recipeOf, A, keyOf, STOCK) : { items: [] };
   const by = n => both.items.find(e => e.name === n);
-  pure('sum: Party pies add up across platters and functions, 60 pieces (40 Smith 50th, 20 Lee 21st)', () => { const e = by('Party pies'); return e.read && e.n === 60 && e.u === 'pieces' && e.per.smith.n === 40 && e.per.lee.n === 20 && e.kind === 'order'; });
+  pure('sum: Party pies add up across platters and functions, 72 pieces (48 Smith 50th, 24 Lee 21st)', () => { const e = by('Party pies'); return e.read && e.n === 72 && e.u === 'pieces' && e.per.smith.n === 48 && e.per.lee.n === 24 && e.kind === 'order'; });
   pure('sum: 23 items to order for both, 18 for Smith 50th alone', () => both.items.filter(e => e.kind === 'order').length === 23 &&
     M.platterNeeds(ents([SMITH]), recipeOf, A, keyOf, STOCK).items.filter(e => e.kind === 'order').length === 18);
   pure('sum: a house recipe (Tomato sauce, linked) is made, a kept sauce (BBQ sauce, fnStock) is check', () => by('Tomato sauce').kind === 'made' && by('BBQ sauce').kind === 'check' && by('Sweet chilli sauce').n === 20);
@@ -102,8 +108,8 @@ async function openCard(p) {
     await openCard(p);
     ok(await rows(p).count() === 32, 'all four functions together have 32 distinct items to buy');
     let pies = item(p, 'Party pies');
-    ok(/^90 pieces/.test(await value(pies)), 'nine Aussie platters need 90 party pies, excluding the separate box');
-    ok(/^4.5 slabs/.test(await value(item(p, 'Margherita pizza'))) && /^11 whole/.test(await value(item(p, 'Garlic bread'))), 'shared fractional pizza slabs and garlic bread add up across cards');
+    ok(/^108 pieces/.test(await value(pies)), 'nine Aussie platters need 108 party pies (12 each), excluding the separate box');
+    ok(/^4.5 slabs/.test(await value(item(p, 'Margherita pizza'))) && /^13 whole/.test(await value(item(p, 'Garlic bread'))), 'shared fractional pizza slabs and garlic bread add up across cards');
     ok(/12 (?:to |[-–] ?)16 pieces/.test(await value(item(p, 'Scallops'))) && /amount to come/i.test(await value(item(p, 'Sweet potato chips'))), 'the order preserves both ends of a range and an unquantified card');
     const checks = card(p).locator(action('reference') + '[data-v="check"]'), made = card(p).locator(action('reference') + '[data-v="made"]');
     await checks.click();
@@ -119,28 +125,28 @@ async function openCard(p) {
     ok(await share(pies, 'early').count() === 1 && await share(pies, 'later').count() === 1 &&
       datedLunches.every(date => breakdown.includes('Garden lunch · ' + date)), 'the two same-named lunches have separate dated shares');
     await share(pies, 'early').click();
-    await L.waitFor(p, () => /^70 pieces/.test(document.querySelector(
+    await L.waitFor(p, () => /^84 pieces/.test(document.querySelector(
       '.fno-item:has([data-p="fno-split"][aria-label$="quantities for Party pies"]) .fno-amount'
     )?.textContent || ''));
-    ok(/^70 pieces/.test(await value(pies)), 'ordering the overdue lunch’s 20 leaves 70 pies');
+    ok(/^84 pieces/.test(await value(pies)), 'ordering the overdue lunch’s 24 leaves 84 pies');
     const reqPath = key(['orders', today, 'lines', 'a2']);
     ok(await p.evaluate(k => !window.__fake.dump()[k].ordered, reqPath), 'the box on the regular list remains open');
     await p.reload();
     await openCard(p);
     pies = item(p, 'Party pies');
-    ok(/^70 pieces/.test(await value(pies)), 'a fresh page recovers the purchased share');
+    ok(/^84 pieces/.test(await value(pies)), 'a fresh page recovers the purchased share');
     await totalTick(pies).click();
     await L.settle(p, 450);
-    ok(await totalTick(pies).getAttribute('aria-pressed') === 'true' && /^90 pieces/.test(await value(pies)),
+    ok(await totalTick(pies).getAttribute('aria-pressed') === 'true' && /^108 pieces/.test(await value(pies)),
       'the combined tick finishes the three remaining shares');
     await pies.locator(action('split')).click();
     for (const id of Object.keys(four)) ok(await share(pies, id).getAttribute('aria-pressed') === 'true', 'the purchase is reflected on ' + id);
     await card(p).locator(action('undo')).first().click();
     await L.settle(p, 400);
-    ok(/^70 pieces/.test(await value(pies)), 'Undo restores just the 70 bought on the last tap');
+    ok(/^84 pieces/.test(await value(pies)), 'Undo restores just the 84 left after the last tap');
     await request.locator('.nb-box').click();
     await L.waitFor(p, k => window.__fake.dump()[k].ordered, reqPath);
-    ok(/^70 pieces/.test(await value(pies)), 'ordering the separate box does not satisfy any function shares');
+    ok(/^84 pieces/.test(await value(pies)), 'ordering the separate box does not satisfy any function shares');
     ok(!await L.overflow(p), 'the open phone list fits at 390 px');
   });
 
@@ -161,7 +167,7 @@ async function openCard(p) {
     await p.evaluate(() => { window.__fake.mode = 'deny'; });
     await totalTick(pies).click();
     await L.settle(p, 550);
-    ok(/^90 pieces/.test(await value(pies)) && await totalTick(pies).getAttribute('aria-pressed') !== 'true',
+    ok(/^108 pieces/.test(await value(pies)) && await totalTick(pies).getAttribute('aria-pressed') !== 'true',
       'a refused write cannot mark the pies ordered');
     await p.evaluate(() => { window.__fake.mode = 'ok'; });
     await totalTick(pies).click(); await L.settle(p, 500);
@@ -192,8 +198,8 @@ async function openCard(p) {
       window.__fake.write(orderPath, line);
     }, [key(['functions', 'lee']), more, linePath, stock(more, 'lee')]);
     await L.waitFor(p, () => [...document.querySelectorAll('.fno-item')].some(el =>
-      /Party pies/.test(el.textContent) && /10 pieces/.test(el.querySelector('.fno-amount')?.textContent || '')));
-    ok(/^10 pieces/.test(await value(pies)), 'increasing two Aussie platters to three after buying 20 pies asks for the extra 10');
+      /Party pies/.test(el.textContent) && /12 pieces/.test(el.querySelector('.fno-amount')?.textContent || '')));
+    ok(/^12 pieces/.test(await value(pies)), 'increasing two Aussie platters to three after buying 24 pies asks for the extra 12');
   });
 
   await step('a larger tracked booking after its first purchase', async () => {
@@ -221,7 +227,7 @@ async function openCard(p) {
       const old = window.__fake.dump()[order];
       window.__fake.write(order, { ...old, ...window.LK_FN.M.orderBody(f, 'club'), addedAt });
     }, { booking: bookingPath, f: more, order: orderPath, addedAt: more.upd });
-    await L.waitFor(p, () => /^10 pieces/.test(document.querySelector(
+    await L.waitFor(p, () => /^12 pieces/.test(document.querySelector(
       '.fno-item:has([data-p="fno-split"][aria-label$="quantities for Party pies"]) .fno-amount'
     )?.textContent || ''));
     await p.locator('#fn-band .fn-t-order').waitFor();
@@ -242,7 +248,7 @@ async function openCard(p) {
         Object.keys(saved).every(k => JSON.stringify(saved[k]) === JSON.stringify(before.coverage[k]));
     }, { order: orderPath, history: historyPath, receipt: receiptPath, before });
     await p.locator('#fn-band .fn-t-order').waitFor();
-    ok(/^10 pieces/.test(await value(item(p, 'Party pies'))),
+    ok(/^12 pieces/.test(await value(item(p, 'Party pies'))),
       'Undo restores the old order timestamp and bought quantities and reopens the reminder');
   });
 
@@ -259,7 +265,7 @@ async function openCard(p) {
     await p.evaluate(() => { window.__fake.denyListen = null; });
     await retry.click();
     await openCard(p);
-    ok(/^90 pieces/.test(await value(item(p, 'Party pies'))), 'retry recovers the correct quantities');
+    ok(/^108 pieces/.test(await value(item(p, 'Party pies'))), 'retry recovers the correct quantities');
   });
 
   await step('a mixed booking needs a manual stock check', async () => {
@@ -318,7 +324,7 @@ async function openCard(p) {
     const fns = extra({ fns: { smith: SMITH, lee: LEE }, line: { smith: { ordered: true, orderedAt: L.NOW, orderedBy: 'Sam', orderedById: 'sam' } } });
     p = await L.open(b, '#/orders', { who: 'sam', extra: fns });
     await openCard(p);
-    ok(/^20 pieces/.test(await value(item(p, 'Party pies'))), 'a previously completed stock order never asks for its pies again');
+    ok(/^24 pieces/.test(await value(item(p, 'Party pies'))), 'a previously completed stock order never asks for its pies again');
     const covered = await p.evaluate(k => window.__fake.dump()[k].ordered, key(['orders', today, 'lines', 'fn-smith']));
     ok(covered, 'opening the order preserves the completed legacy tick');
     ok(!await p.locator('.fno-legacy-review').count(), 'an unchanged whole-booking tick needs no supplier review');
@@ -331,7 +337,7 @@ async function openCard(p) {
       stock(more, 'smith', { ordered: true, orderedAt: L.NOW - 20 * 60000, orderedBy: 'Sam', addedAt: L.NOW - 60000 })]);
     const notice = p.locator('.fno-legacy-review');
     await notice.waitFor();
-    ok((await notice.innerText()).includes('6 Aussie Platter') && /^20 pieces/.test(await value(item(p, 'Party pies'))),
+    ok((await notice.innerText()).includes('6 Aussie Platter') && /^24 pieces/.test(await value(item(p, 'Party pies'))),
       'a whole-booking tick amended after purchase stays visible for manual review without assuming any ingredient purchase');
     ok(await p.evaluate(([line, history]) => window.__fake.dump()[line].ordered && !window.__fake.dump()[history], [rowKey, progressKey]),
       'the manual review preserves the original whole-booking tick and creates no ingredient history');
@@ -345,7 +351,7 @@ async function openCard(p) {
     fns[key(['orders', today, 'lines', notice])] = { ...stock(LEE, 'lee'), ...M.orderBody(LEE, 'lee', 'Function cancelled, check the order') };
     p = await L.open(b, '#/orders', { who: 'sam', extra: fns });
     await openCard(p);
-    ok(/^20 pieces/.test(await value(item(p, 'Party pies'))), 'an old reminder with different quantities cannot add new quantities to an old order');
+    ok(/^24 pieces/.test(await value(item(p, 'Party pies'))), 'an old reminder with different quantities cannot add new quantities to an old order');
     ok(await p.locator('.o-main [data-ln$="/fn-smith"]').isVisible() && await p.locator('.o-main [data-ln$="/' + notice + '"]').isVisible(),
       'an outdated stock line and an explicit cancellation notice remain visible separately');
     await p.evaluate(([k, old]) => window.__fake.write(k, { ...old, status: 'cancelled', od: '', canAt: window.LK_TIME.now(), canBy: 'bo', v: 2 }), [key(['functions', 'lee']), LEE]);
@@ -393,7 +399,7 @@ async function openCard(p) {
     const retry = card(p).getByRole('button', { name: /Retry remaining/i }).first();
     await retry.waitFor();
     await savedCount(p, 8);
-    ok(/^10 pieces/.test(await value(pies)), 'a failed second chunk leaves only the ninth booking to buy');
+    ok(/^12 pieces/.test(await value(pies)), 'a failed second chunk leaves only the ninth booking to buy');
     const notice = await retry.locator('..').innerText();
     ok(/8/.test(notice) && /1/.test(notice), 'the partial result gives both saved and outstanding booking counts');
     await p.evaluate(() => { delete window.__fake.denyReads; });
