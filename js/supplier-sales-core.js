@@ -801,6 +801,127 @@
     });
     return said;
   }
+  /* Link from the recipe cards, many dishes at once (step 4; head chef 14 Dec 2026: version 1, one Yes for each dish
+     or group). Worked out from what is already on the phone: no reads, nothing saved or guessed here. */
+  function brief(recipe) { return { id: recipe.id, name: recipe.name }; }
+  function mostSold(a, b) { return b.qty - a.qty || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0); }
+  /* The sales week's dishes with no link and no Leave out, sorted for step 1. A card with the dish's own name: byName.
+     One likely card: ask, where till names that differ only in brackets and look like the same card are one question
+     ("Chicken Schnitzel (Mexican)" and "(French)" look like two cards, so two questions). More than one card or none:
+     left, they stay in To link. A dish with a link or a Leave out is not on the page (linked counts them). Most sold first. */
+  function cardWeek(report, links, recipes) {
+    var have = new Set((links || []).map(function (l) { return nameKey(l.name); })), groups = new Map();
+    var out = { byName: [], ask: [], left: [], linked: 0 };
+    ((report && report.rows) || []).forEach(function (row) {
+      if (!row || !(row.qty > 0)) return;
+      if (have.has(nameKey(row.name))) { out.linked++; return; }
+      var dish = { name: row.name, qty: row.qty }, exact = dishCard(row.name, recipes);
+      if (exact.recipe) { dish.recipe = brief(exact.recipe); out.byName.push(dish); return; }
+      var guess = exact.reason === 'none' ? dishGuess(row.name, recipes) : exact;
+      if (!guess.recipe) { dish.reason = guess.reason; out.left.push(dish); return; }
+      var k = (siblingKey(row.name) || nameKey(row.name)) + '|' + guess.recipe.id;
+      if (!groups.has(k)) groups.set(k, { key: k, recipe: brief(guess.recipe), names: [], qty: 0 });
+      groups.get(k).names.push(dish); groups.get(k).qty += row.qty;
+    });
+    groups.forEach(function (g) { g.names.sort(mostSold); g.name = g.names[0].name; out.ask.push(g); });
+    out.ask.sort(mostSold); out.byName.sort(mostSold); out.left.sort(mostSold);
+    return out;
+  }
+  /* Step 2: the answered dishes' cards, one question per supplier item. dishes: [{ name, qty, recipeId }]. answers, all
+     from the chef on this page: items Map(card line key -> { sid, iid }, or null for not from a supplier), confirmed
+     Set(line key) for a name match the chef said yes to, trim Map(item key -> %), typed Map(dish key + '#' + line ->
+     amount as bought), counts Map(order item key -> how many units in one order unit), hold Set(item key).
+     Each card line with an amount gets its supplier item from the chef, the links saved before (cardMemory) or one clear
+     name match, asked once per ingredient. A line with none is not counted, named once per ingredient with a way to
+     choose. A weighed line asks trim once for its supplier item; a serve size or another size in the till name asks
+     that dish's amount as bought; a count without a unit (1 Chicken schnitzel) is counted in pieces. A dish goes in
+     the map only when every line it counts is answered; the rest stay in To link. map and chosen are planPortionMap's,
+     with one order item per supplier item and kind of unit, so 250 g and 1 piece of one item never add up. */
+  function unitKind(unit) { return C.convert(1, unit, 'g') !== null ? 'g' : C.convert(1, unit, 'ml') !== null ? 'ml' : unit; }
+  function cardPlan(dishes, recipes, links, catalogue, answers) {
+    answers = answers || {};
+    var chefItems = answers.items || new Map(), confirmed = answers.confirmed || new Set(), trims = answers.trim || new Map();
+    var typed = answers.typed || new Map(), counts = answers.counts || new Map(), hold = answers.hold || new Set();
+    var byItem = new Map(activeItems(catalogue).map(function (c) { return [itemKey(c.sid, c.item.id), c]; }));
+    var byId = new Map((Array.isArray(recipes) ? recipes : []).filter(function (r) { return r && r.id; }).map(function (r) { return [r.id, r]; }));
+    var out = { dishes: [], ingredients: [], notCounted: [], items: [], review: [], map: { rows: [], ignore: [], units: [], problems: [] }, chosen: new Map() };
+    var ask = new Map(), none = new Map(), items = new Map();
+    (dishes || []).forEach(function (d) {
+      var recipe = byId.get(d.recipeId);
+      if (!recipe) { out.review.push({ name: d.name, reason: 'Its recipe card is not in the book any more.' }); return; }
+      var mine = { name: d.name, qty: d.qty, recipe: brief(recipe), entries: [], open: false, held: false };
+      cardFill(d.name, recipe, links, recipes, catalogue).lines.forEach(function (l) {
+        if (l.kind !== 'amount') return;
+        var chef = chefItems.has(l.key), pick = chef ? chefItems.get(l.key) : l.item, from = chef ? 'chef' : l.from;
+        var c = pick && byItem.get(itemKey(pick.sid, pick.iid));
+        if (!c) {
+          if (!none.has(l.key)) none.set(l.key, { key: l.key, name: l.name, note: l.note, skipped: chef, dishes: [] });
+          none.get(l.key).dishes.push(d.name);
+          return;
+        }
+        if (from === 'name' && !confirmed.has(l.key)) {
+          if (!ask.has(l.key)) ask.set(l.key, { key: l.key, name: l.name, note: l.note, sid: c.sid, iid: c.item.id, item: c.item.name, supplier: c.supplier, dishes: [] });
+          ask.get(l.key).dishes.push(d.name); mine.open = true;
+          return;
+        }
+        var k = itemKey(c.sid, c.item.id), unit = l.unit || 'pieces';
+        var e = { dish: d.name, qty: d.qty, n: l.n, line: l, item: k, unit: unit, amount: null, need: '' };
+        if (l.portion || l.till) {
+          e.need = 'typed';
+          var v = Number(typed.get(nameKey(d.name) + '#' + l.n));
+          if (v > 0 && v < MAX_AMOUNT) e.amount = v;
+        } else if (weighed(unit)) {
+          e.need = 'trim';
+          if (trims.has(k)) e.amount = withTrim(l.amount, unit, trims.get(k));
+        } else e.amount = l.amount;
+        if (!items.has(k)) items.set(k, { key: k, sid: c.sid, iid: c.item.id, name: c.item.name, supplier: c.supplier, entries: [], held: hold.has(k), trim: trims.has(k) ? trims.get(k) : null, kinds: [] });
+        var it = items.get(k);
+        it.entries.push(e); mine.entries.push(e);
+        if (it.kinds.indexOf(unitKind(unit)) < 0) it.kinds.push(unitKind(unit));
+        if (e.amount === null) mine.open = true;
+        if (it.held) mine.held = true;
+      });
+      out.dishes.push(mine);
+    });
+    // one order item per supplier item and kind of unit; a name two suppliers share says whose it is
+    var names = new Map();
+    items.forEach(function (it) { names.set(nameKey(it.name), (names.get(nameKey(it.name)) || 0) + 1); });
+    items.forEach(function (it) {
+      it.trimNeeded = it.entries.some(function (e) { return e.need === 'trim'; });
+      it.orders = it.kinds.map(function (kind) {
+        var label = it.name + (names.get(nameKey(it.name)) > 1 ? ' (' + it.supplier + ')' : '') + (it.kinds.length > 1 ? ', in ' + kind : '');
+        return { key: nameKey(label), label: label, unit: kind };
+      });
+      it.orders.forEach(function (o) {
+        out.map.units.push({ name: o.label, unit: o.unit, yield: null });
+        var n = Number(counts.get(o.key));
+        out.chosen.set(o.key, { sid: it.sid, iid: it.iid, perOrder: n > 0 ? n : undefined });
+      });
+      out.items.push(it);
+    });
+    out.dishes.forEach(function (mine) {
+      mine.ready = !mine.open && !mine.held && mine.entries.length > 0;
+      if (!mine.open && !mine.entries.length) out.review.push({ name: mine.name, reason: 'Nothing on its card has a supplier item yet.' });
+      if (!mine.ready) return;
+      var sums = new Map();
+      mine.entries.forEach(function (e) {
+        var it = items.get(e.item), kind = unitKind(e.unit), o = it.orders.find(function (x) { return x.unit === kind; });
+        var each = kind === e.unit ? e.amount : C.convert(e.amount, e.unit, kind);
+        sums.set(o.label, Math.round(((sums.get(o.label) || 0) + each) * 1e6) / 1e6);
+      });
+      sums.forEach(function (qty, label) { out.map.rows.push({ line: 0, name: mine.name, item: label, qty: qty, partial: false }); });
+    });
+    out.ingredients = Array.from(ask.values());
+    out.notCounted = Array.from(none.values());
+    return out;
+  }
+  /* The week from the cards against what was ordered for the same days: how many times as much, when it is 3 times or
+     more and both are known; 0 otherwise. Advice only: the chef still decides. */
+  function farOff(week, ordered) {
+    if (!(week > 0) || !(ordered > 0)) return 0;
+    var times = week / ordered;
+    return times >= 3 ? Math.round(times * 10) / 10 : 0;
+  }
   function samePart(a, b) {
     return a.sid === b.sid && a.iid === b.iid && sameAmount(a.amount, b.amount) && a.unit === b.unit && sameAmount(a.perOrder, b.perOrder) &&
       a.orderUnit === b.orderUnit && a.catalogueKey === b.catalogueKey;
@@ -912,5 +1033,5 @@
     validateLink: validateLink, validateSales: validateSales, suggest: suggest, validateDays: validateDays,
     prepareHistory: prepareHistory, productForecast: productForecast, forecast: forecast, prepTopUp: prepTopUp, orderTopUp: orderTopUp,
     dishCard: dishCard, dishGuess: dishGuess, tillPortion: tillPortion, cardLines: cardLines, cardMemory: cardMemory, cardFill: cardFill, withTrim: withTrim, itemWeek: itemWeek,
-    salesCover: salesCover, siblingKey: siblingKey, trimMemory: trimMemory };
+    salesCover: salesCover, siblingKey: siblingKey, trimMemory: trimMemory, cardWeek: cardWeek, cardPlan: cardPlan, farOff: farOff };
 });
