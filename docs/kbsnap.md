@@ -134,3 +134,20 @@ The service council's round 1 (Build smaller, 5 of 5, [brief](cover-stats-option
 - **The record.** `kitchens/<PIN>/kbsnap/days`: `{ v, okAt, triedAt, failedAt, sender, days: { 'YYYY-MM-DD': { l, d, pc, got } }, last }`, about 400 days. No phone can read it: the rules have no line for it, and `tests/rules/access.test.mjs` checks every role, an admin device included, is refused. A night the mailbox cannot be read keeps the days and sets `failedAt`; the step never turns the night red. One read and one write a night.
 - **Not yet.** No screen shows the numbers. That waits for the council's round 2 and the owner's choice, once the numbers have matched the pictures for a few weeks.
 - **Check.** `scripts/kbsnap-check.mjs`, made-up reports on the Firestore emulator, in Click tests' rules and nightly checks.
+
+## Each cook's line from the covers (step 1 of 4, the night job, 13 December 2026)
+
+The owner chose each cook's own line, all five kinds mixed ([brief](cover-stats-options/brief.md#chosen-13-december-2026)). After the mail read, `scripts/cover-lines.mjs` (picking in `scripts/cover-lines-core.mjs`) works out who was on each service from the saved team plan (their own hours, else their shift's; Off today left out; at least 60 minutes over the service), lays the head chef's fixes (`kbsnap/fixes`) over the numbers, holds a record a third above the best until released, and writes `kbsnap/cheer` (its state) and `kbsnap/team` (a dated summary, meals only). It writes each person's `cheer/<staff id>` only once the head chef turns lines on (`kbsnap/fixes` teamOn, step 2, after checking 14 days against the pictures). No phone can read any of it yet. About 13 reads a night; a failed mailbox night leaves everything as it was. Check: `scripts/cover-lines-check.mjs`.
+
+## The head chef's covers card (step 2 of 4, 13 December 2026)
+
+`js/cover-chef.js` (lazy, from `coversHTML()` in `js/prep.js`) shows **Lunch and dinner covers** at the foot of the admin Inbox and on the head chef's own Today at a glance. Sous chefs and staff see nothing and read nothing.
+
+- **Last night** in words: meals in all, then lunch and dinner each with meals, kitchen minutes and front of house minutes. "Changed by you" when the head chef fixed it.
+- **Held for your look:** a record a third above the best so far (from `kbsnap/team.held`). **It is right, show the team** saves a release; the team hears it the next morning, its day named. **Change** opens that day.
+- **The team's morning lines** are off until 14 days have numbers (lunch or dinner read; a closed lunch or day does not reset the count). Then **Turn on the team's lines**; once on, **Turn them off**. The head chef is asked to check KBSnap's numbers against the photos in its emails first.
+- **Last 7 days and Change**, a fold: a table of the week, each day with **Change** (meals, kitchen and front of house minutes, an empty Meals for a service not read; **Put back KBSnap's numbers** undoes a fix; times with no meals are refused in words; what is typed and the open fold survive a redraw).
+
+Reads: `kbsnap/days`, `kbsnap/team` and `kbsnap/fixes` when the card first shows and on Refresh (3 reads). A save keeps fixes for the last 370 days and releases for the last 30, reads `fixes` again (1 read), refuses when `v` moved ("changed on another device"), and writes `kbsnap/fixes` whole through `W()` with `v` one up: `{ teamOn, days: { day: { l, d } }, release: { day: at }, at, v, by }`. An emptied time stays unknown (null), never 0. The night job reads fixes and never writes it.
+
+Rules: the head chef on their own PIN session (`config/main.headId`) and the admin read `days`, `team` and `fixes` and write `fixes` (only those fields, `teamOn` a bool, at most 400 days, `v` one up). Nobody reads `kbsnap/cheer` or anyone's `cheer/<id>` yet (step 3). Tests: `tests/covers-chef.test.js`, `tests/rules/access.test.mjs`, `tests/rules/client-shapes.test.mjs`; proof `tests/proofs/covers-chef.proof.js`.

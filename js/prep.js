@@ -8853,6 +8853,36 @@
     if (!dashLoading && !dashError) dashLoading = window.LK_APP.load('js/admin-dashboard.js?v=9').then(function () { if (!dashModule()) throw { code: 'workspace-version' }; dashLoading = null; if (intelligenceAllowed()) draw(); }).catch(function () { dashLoading = null; dashError = true; if (intelligenceAllowed()) draw(); });
     return '<section class="set-block"><h3 class="label">Dashboard</h3><p class="hint" role="status">' + (dashError ? 'Could not load the dashboard. Check the connection and reload this page.' : inkLabel('Loading...', 'chef')) + '</p></section>';
   }
+  /* Lunch and dinner covers (step 2 of each cook's line from the covers, 13 Dec 2026, docs/kbsnap.md): js/cover-chef.js,
+     loaded when the admin Inbox or the head chef's Today at a glance opens. Reads kbsnap/days, team and fixes once (3
+     reads), kept in memory until Refresh; a save reads fixes again (1 read) and writes it through W() with v one up. */
+  var covLoading = null, covError = false;
+  function covAllowed() { return intelligenceAllowed() || whoHead(); }
+  function covModule() { return window.LK_COVERS && window.LK_COVERS.API === 1 ? window.LK_COVERS : null; }
+  function coversHTML() {
+    if (!covAllowed()) return '';
+    var m = covModule();
+    if (m) return m.render({
+      allowed: covAllowed, context: intelligenceContext, draw: draw, today: dayNow, now: now, shift: shift, dayShort: dayShort,
+      get: function (path) {
+        if (!covAllowed() || ['kbsnap/days', 'kbsnap/team', 'kbsnap/fixes'].indexOf(path) < 0) return Promise.reject({ code: 'permission' });
+        return fb.fs.getDocFromServer(docRef.apply(null, path.split('/'))).then(function (sn) { return sn.exists() ? sn.data() : null; });
+      },
+      saveFixes: function (v, change) {
+        if (!covAllowed()) return Promise.reject({ code: 'permission' });
+        var ref = docRef('kbsnap', 'fixes'), epoch = intelligenceContext();
+        return fb.fs.getDocFromServer(ref).then(function (sn) {
+          if (!covAllowed() || epoch !== intelligenceContext()) throw { code: 'context' };
+          var cur = sn.exists() ? sn.data() : {}, had = typeof cur.v === 'number' ? cur.v : 0;
+          if (had !== v) throw { code: 'stale' };
+          var next = change(cur), rec = { teamOn: next.teamOn === true, days: next.days, release: next.release, at: now(), v: had + 1 };
+          return W([['set', ref, rec]]).then(function () { return rec; });
+        });
+      }
+    });
+    if (!covLoading && !covError) covLoading = window.LK_APP.load('js/cover-chef.js?v=1').then(function () { if (!covModule()) throw { code: 'workspace-version' }; covLoading = null; if (covAllowed()) draw(); }).catch(function () { covLoading = null; covError = true; if (covAllowed()) draw(); });
+    return '<section class="set-block"><h3 class="a-ch-h">Lunch and dinner covers</h3><p class="hint" role="status">' + (covError ? 'Could not load the covers. Check the connection and reload this page.' : inkLabel('Loading...', 'chef')) + '</p></section>';
+  }
   function dashWeek() {
     var fn = window.LK_FN, F = fn && fn.state ? fn.state() : null, list = fn ? fn.list() : [], cuts = CUT_OK ? cutList() : null, out = [];
     for (var i = 0; i < 7; i++) {
@@ -8993,7 +9023,7 @@
     if (at === 'notes') loadNotes();
     if (at === 'minutes') loadMinutes();
     if (at === 'guides') loadGuides();
-    var pane = at === 'prep-standards' ? psPanelHTML() : at === 'plan' ? (teamOK() ? teamPageHTML() : teamNoHTML()) : at === 'dashboard' || at === 'inbox' ? dashHTML(at) : INTELLIGENCE_PAGES.indexOf(at) >= 0 ? intelligenceHTML(at) : at === 'proofreader' ? proofHTML() : at === 'errors' ? errHTML() : at === 'suppliers' ? supplierAdminHTML() : at === 'cutoffs' ? cutAdminHTML() + (CUT_OK ? holAdminHTML() + odAdminHTML() : '') : at === 'kitchen-home' ? kitchenHomeHTML(d, saveBlock) : at === 'mail' ? mailAdminHTML() : at === 'guides' ? guidesAdminHTML() : at === 'minutes' ? minAdminHTML() : at === 'insights' ? insightsHTML() : at === 'records' ? recordsHTML() : at === 'team' ? (teamHTML() + statsHTML('people')) : at === 'waste' ? wasteStatsHTML() : at === 'transfers' ? xferStatsHTML() : at === 'learning' ? (listTimesHTML() + learnedHTML() + statsHTML('sections')) : at === 'notes' ? notesEditorHTML() + pingSoundHTML() : at === 'people' && owner && S.personId ? personPageHTML(d, S.personId, saveBlock) : at === 'people' ? (
+    var pane = at === 'prep-standards' ? psPanelHTML() : at === 'plan' ? (teamOK() ? teamPageHTML() : teamNoHTML()) : at === 'dashboard' ? dashHTML(at) : at === 'inbox' ? dashHTML(at) + coversHTML() : INTELLIGENCE_PAGES.indexOf(at) >= 0 ? intelligenceHTML(at) : at === 'proofreader' ? proofHTML() : at === 'errors' ? errHTML() : at === 'suppliers' ? supplierAdminHTML() : at === 'cutoffs' ? cutAdminHTML() + (CUT_OK ? holAdminHTML() + odAdminHTML() : '') : at === 'kitchen-home' ? kitchenHomeHTML(d, saveBlock) : at === 'mail' ? mailAdminHTML() : at === 'guides' ? guidesAdminHTML() : at === 'minutes' ? minAdminHTML() : at === 'insights' ? insightsHTML() : at === 'records' ? recordsHTML() : at === 'team' ? (teamHTML() + statsHTML('people')) : at === 'waste' ? wasteStatsHTML() : at === 'transfers' ? xferStatsHTML() : at === 'learning' ? (listTimesHTML() + learnedHTML() + statsHTML('sections')) : at === 'notes' ? notesEditorHTML() + pingSoundHTML() : at === 'people' && owner && S.personId ? personPageHTML(d, S.personId, saveBlock) : at === 'people' ? (
       '<section class="set-block pp-room"><span class="label">Staff and roles</span>' +
       (S.level === 'owner' && S.platformSt === 'err' ? '<p class="p-err a-plat-err" role="status">Could not check which profile is the owner\'s own. A change to it may not save. The book tries again by itself.</p>' : '') +
       (headIdOf(d.people) ? '' : '<p class="hint a-nohead" role="note">No one is marked Head chef yet. Set your own name to Head chef and save, so your PIN has full rights on the kitchen devices.</p>') +
@@ -9152,7 +9182,7 @@
     // Kitchen is one page: its tab row is not shown
     var nav = '<nav class="a-tabs" aria-label="' + group[1] + ' pages"' + (group[0] === 'kitchen' ? ' hidden' : '') + '>' + tabs.map(function (t) { return '<button type="button" class="a-tab" data-p="c-tab" data-t="' + t + '" aria-pressed="' + (at === t) + '">' + C_NAMES[t] + '</button>'; }).join('') + '</nav><nav class="a-onpage" aria-label="On this page" hidden></nav>';
     var pane;
-    if (at === 'dashboard') pane = uploadCueHTML() + chefDashboardHTML();
+    if (at === 'dashboard') pane = uploadCueHTML() + chefDashboardHTML() + (whoHead() ? coversHTML() : '');
     else if (at === 'prep-standards') pane = psPanelHTML();
     else if (at === 'todo') pane = todoPageHTML();
     else if (at === 'plan') pane = teamPageHTML();
