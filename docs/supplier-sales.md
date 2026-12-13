@@ -33,6 +33,17 @@ Open **Sales links** in the workspace. It opens on the dishes still to link, und
 
 **Leave out** (once called Ignore sales item) keeps a dish out of the sums, after a yes. To leave several out at once (drinks, sides), tick them in the list and choose **Leave out 2** in the dock: one save, and the line after it names them with **Undo** while nothing else has changed. A missing, ambiguous or archived item goes back to To link. A changed pack, order unit, par unit or conversion pauses the link until a chef confirms it again. Confirmed links are used again for the next report.
 
+**From the recipe cards** (13 December 2026, step 2 of the mix). A dish still to link says what its card says ("Recipe card: 250 g Rump and 1 more"), when its till name is a card's name, short name or AVC name (spacing, case and the season tag set aside). **Link** then fills the form from the card:
+
+- each card line with one clear supplier item becomes a part: the item the same line (name and note) was linked to for another dish, else one clear match by name; the form says which, so the chef checks it;
+- a weighed amount ("250 g") asks **Trim or cooking loss?** first, nothing chosen: **No trim** uses 250 g, **Add trim, in %** puts the trim on top (10 % is 275 g), said in words; Save link stays off until it is answered;
+- a count ("1" schnitzel) fills 1 with no trim question, and asks its unit when the card wrote none;
+- a till name with another size than the card ("300g Rump Special" against the 250 g card) leaves the amount for the chef to type;
+- the form names what it does not count here (a line with no supplier item, house recipes, amounts to come), with **Count another line from the card**;
+- the sum adds the item's whole week: "With 500g Rump, RUMP STEAK GRAIN FED comes to 16.35 kg in the sales week."
+
+No card has the name, or more than one: the form offers the cards to fill from. A link already saved is never filled over; its card shows for reference. Only the usual link fields are saved: the card and the trim answer stay on the screen. The cards are the book's own, with the head chef's in-book changes; reading them costs nothing.
+
 Saving links reads only the one weekly document again: the planning weeks never depend on the links, so they are not read again.
 
 ### On the order sheet
