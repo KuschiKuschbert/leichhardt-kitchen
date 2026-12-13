@@ -43,6 +43,8 @@ function registry(extra) {
   ok(fs.readFileSync(path.join(root, 'js', 'firebase-config.js'), 'utf8') === V.configJs(home), 'the settings the phones load are made from venues/leichhardt.json');
   ok(V.configJs(home).includes('window.LK_SUPPLIER_SALES_ENABLED = true;') &&
     !V.configJs(demo).includes('LK_SUPPLIER_SALES_ENABLED'), 'the generated settings enable the supplier sales pilot only for an opted-in venue');
+  ok(V.configJs(home).includes("window.LK_VENUE = 'leichhardt';") && V.configJs(demo).includes("window.LK_VENUE = '" + demo.id + "';"),
+    'every venue\'s settings name its venue, for its own KBSnap download (KBSnap-<id>.exe)');
   ok(V.configJs(home).includes('window.LK_PREP_CHART_ENABLED = true;') &&
     !V.configJs(demo).includes('LK_PREP_CHART_ENABLED') &&
     V.matrix([home, demo]).map(v => v.prepChart).join(',') === 'true,false', 'only venues using the acceptance chart run the matcher and show its report');

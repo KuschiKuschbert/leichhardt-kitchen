@@ -150,7 +150,9 @@ function configJs(v) {
     "  appCheckEnterpriseKey: '" + f.appCheckEnterpriseKey + "'\n" +
     "};\n" + (v.supplierSales === true
       ? "\n// The weekly sales pilot is enabled for this book. Other venues get their own generated settings.\nwindow.LK_SUPPLIER_SALES_ENABLED = true;\n"
-      : "") + (v.prepChart === true ? "\nwindow.LK_PREP_CHART_ENABLED = true;\n" : "");
+      : "") + (v.prepChart === true ? "\nwindow.LK_PREP_CHART_ENABLED = true;\n" : "") +
+    // This book's venue: Admin's Download for Windows gives KBSnap-<id>.exe, KBSnap already set for this kitchen.
+    "\n// This book's venue. Admin's Download for Windows gives KBSnap-" + v.id + ".exe, already set for this kitchen.\nwindow.LK_VENUE = '" + v.id + "';\n";
 }
 
 // The security header's Firebase sign-in hosts: every https://<host>.firebaseapp.com or .web.app it names.
