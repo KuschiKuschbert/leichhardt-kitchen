@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cover numbers in the book: round 2 previews</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@700&family=Caveat:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+/* Round 2 previews for cover numbers. Synthetic data, never loaded by the book.
+   design.html?d=a|b|c&view=home|record|admin|report|season|wait[&role=head] */
+.say { display: flex; align-items: flex-end; gap: 10px; margin: 4px 0 2px; }
+.say img { width: 48px; height: 64px; object-fit: contain; flex: none; }
+.bub { position: relative; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 6px 12px; font-family: var(--hand); font-size: 26px; line-height: 1.15; box-shadow: 0 2px 6px rgba(28,29,31,.06); }
+.bub::before { content: ""; position: absolute; left: -7px; bottom: 12px; width: 12px; height: 12px; background: var(--paper); border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); transform: rotate(45deg); }
+.play { font: 600 12px var(--body); color: var(--muted); margin: 0 0 6px 58px; }
+.date { color: var(--muted); margin: 2px 0 14px 58px; font-size: 15px; }
+@media (min-width: 768px) { .say img { width: 72px; height: 96px; } .bub { font-size: 34px; } .date, .play { margin-left: 82px; } }
+.strip { background: var(--bar); color: var(--bar-text); border-radius: var(--radius); padding: 10px 14px; margin-bottom: 12px; font-size: 15px; display: flex; justify-content: space-between; }
+.strip b { color: var(--bar-accent); }
+.cut { border: 1px solid #E9C46A; background: #FFF7E0; border-radius: var(--radius); padding: 10px 14px; margin-bottom: 12px; font-size: 15px; }
+.yl { display: flex; align-items: baseline; gap: 8px; padding: 2px 2px 6px; border-bottom: 1px solid var(--line); margin-bottom: 12px; font-size: 16px; }
+.yl b.n { font-family: var(--display); font-size: 22px; }
+.yl .rec { white-space: nowrap; }
+.yl .sub { color: var(--muted); font-size: 14px; display: none; }
+@media (min-width: 768px) { .yl .sub { display: inline; } }
+.yl .chg { margin-left: auto; padding: 0 4px; min-height: 32px; }
+.yl .rec { font-family: var(--hand); font-size: 22px; color: var(--done-ink); }
+.chg { color: var(--accent-ink); font-weight: 700; text-decoration: underline; background: none; border: 0; padding: 10px 4px; min-height: 44px; }
+.cols { display: grid; gap: 12px; }
+@media (min-width: 1100px) { .cols { grid-template-columns: 1fr 1fr; } .mh-main { max-width: 1240px; } }
+/* admin */
+.ad { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+.ad-rail { background: var(--bar); color: var(--bar-text); padding: 18px 14px; font-size: 15px; }
+.ad-rail p { margin: 0 0 12px; opacity: .8; } .ad-rail p.on { opacity: 1; font-weight: 700; color: var(--bar-accent); }
+.ad-main { padding: 22px 28px; max-width: 1100px; }
+.ad h1 { font-family: var(--display); font-size: 30px; margin: 0 0 14px; }
+.ad h2 { font-family: var(--display); font-size: 20px; margin: 18px 0 8px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.tile { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
+.tile .k { color: var(--muted); font-size: 14px; } .tile .v { font-family: var(--display); font-size: 28px; }
+.tile .s { font-size: 14px; color: var(--muted); }
+.tile.wide { grid-column: 1 / -1; }
+.ed { margin-top: 8px; padding: 10px; border: 1px dashed var(--edge); border-radius: 8px; background: var(--surface-paper); font-size: 15px; display: grid; grid-template-columns: repeat(4, auto); gap: 8px 12px; align-items: center; }
+.ed input { width: 70px; min-height: 40px; font: inherit; padding: 0 8px; border: 1px solid var(--edge); border-radius: 6px; }
+.btn { min-height: 44px; padding: 0 16px; border-radius: var(--r-act); border: 0; background: var(--accent); color: #fff; font-weight: 700; }
+.btn.q { background: none; color: var(--ink); border: 1px solid var(--edge); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; background: var(--paper); }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+th { font-weight: 600; color: var(--muted); font-size: 13px; }
+.bars { display: flex; gap: 10px; align-items: flex-end; height: 140px; padding: 10px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); }
+.bars div { flex: 1; text-align: center; font-size: 13px; color: var(--muted); }
+.bars i { display: block; background: #6E8CA0; border-radius: 4px 4px 0 0; margin-bottom: 4px; }
+.fold summary { cursor: pointer; padding: 10px 0; min-height: 44px; font-weight: 600; }
+.ok { color: var(--done-ink); font-weight: 600; } .miss { color: var(--muted); font-style: italic; }
+/* season story panel */
+.st { min-height: 100vh; background: var(--bar); color: var(--bar-text); display: flex; flex-direction: column; justify-content: center; padding: 30px 26px; }
+.st h2 { font-family: var(--display); font-size: 34px; margin: 0 0 18px; color: var(--bar-accent); }
+.st p { font-size: 20px; line-height: 1.4; margin: 0 0 14px; }
+.st .big { font-family: var(--display); font-size: 64px; line-height: 1; color: var(--bar-text); }
+.st .hand { font-family: var(--hand); font-size: 30px; color: var(--bar-accent); }
+.st-inner { max-width: 520px; margin: 0 auto; width: 100%; }
+.tag { position: fixed; right: 8px; bottom: 76px; background: rgba(28,29,31,.75); color: #fff; font-size: 12px; padding: 4px 8px; border-radius: 6px; z-index: 9; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const q = new URLSearchParams(location.search);
+const D = (q.get('d') || 'a').toLowerCase(), V = q.get('view') || 'home', HEAD = q.get('role') === 'head';
+const rec = V === 'record';
+const Y = rec ? { n: 341, l: 148, d: 193, k: 13, f: 19, day: 'Tuesday', what: 'Busiest Tuesday yet' }
+              : { n: 312, l: 141, d: 171, k: 14, f: 21, day: 'Monday' };
+const mascot = (still) => `<img src="../../../art/mascot/${still}-still.png" alt="">`;
+
+function bubble() {
+  if (D === 'a') return rec ? `Busiest Tuesday yet: ${Y.n} meals!` : `${Y.n} meals out yesterday, Ann. Nice work.`;
+  if (D === 'c' && rec) return `${Y.what}: ${Y.n} meals!`;
+  if (D === 'm' && rec) return `${Y.what}, Ann: ${Y.n} meals went out`;
+  return 'Morning, Ann';
+}
+function teamLine() {
+  if (D !== 'b') return '';
+  return `<div class="yl"><b class="n">${Y.n}</b> ${rec ? 'meals.' : 'meals went out yesterday'}
+    <span class="sub">${Y.l} lunch · ${Y.d} dinner</span>
+    ${rec ? `<span class="rec">${Y.what}!</span>` : ''}
+    ${HEAD ? '<button class="chg">Change</button>' : ''}</div>`;
+}
+function home() {
+  const still = rec && D !== 'b' ? 'burger' : 'welcome';
+  const fix = D === 'm' && rec && HEAD ? '<p class="date" style="margin-top:-10px">Not right? <button class="chg">Change</button></p>' : '';
+  return `<div class="mh-bar"><span class="mh-kb">KITCHEN <b>BOOK</b></span><button class="mh-hat">AL</button></div>
+  <main class="mh-main">
+    <div class="say">${mascot(still)}<div class="bub" role="heading" aria-level="1">${bubble()}</div></div>
+    ${rec && D !== 'b' ? '<p class="play">(He plays Serve once for the record, then rests.)</p>' : ''}
+    <p class="date">Wednesday 16 December · 08:40</p>${fix}
+    ${teamLine()}
+    <div class="cols"><div>
+      <div class="mh-card people"><h3>Your day</h3>
+        <div class="mh-row"><span>Grill</span><span>09:00 to 17:30</span></div>
+        <div class="mh-row"><span>Break</span><span>13:30, 30 min, back 14:00</span></div></div>
+      <div class="mh-card people"><h3>On with you</h3>
+        <div class="mh-row"><span>Sam · Larder</span><span>08:00 to 16:00</span></div>
+        <div class="mh-row"><span>Kim · Fryer</span><span>10:00 to 18:30</span></div>
+        <div class="mh-row"><span>Jo · Pass</span><span>11:00 to 21:30</span></div></div>
+    </div><div>
+      <div class="cut"><b>Bidfood</b> order closes 11:00 · 4 lines on the order list</div>
+      <div class="strip"><span>Functions tonight: <b>3</b></span><span>Smith 40 · Lee 25 · Club 60</span></div>
+      <div class="mh-card"><h3>Prep by section</h3>
+        <div class="mh-row"><span>Grill</span><span>4 of 11</span></div>
+        <div class="mh-row"><span>Larder</span><span>2 of 9</span></div>
+        <div class="mh-row"><span>Fryer</span><span>0 of 6</span></div>
+        <div class="mh-row"><span>Pastry</span><span>5 of 5</span></div></div>
+    </div></div>
+    <div class="mh-pad"></div>
+  </main>
+  <nav class="mh-tabs"><span>Home</span><span>Recipes</span><span>Prep</span><span>Orders</span><span>More</span></nav>`;
+}
+function rail(on) {
+  return `<aside class="ad-rail"><p class="${on==='inbox'?'on':''}">Inbox</p><p>Dashboard</p><p class="${on==='report'?'on':''}">Reports</p><p>Team</p><p>Kitchen</p><p>Venue</p></aside>`;
+}
+function adminLine() {
+  const wait = V === 'wait';
+  if (D === 'a') return `<div class="tile wide"><div class="k">Meals yesterday (from KBSnap)</div>
+      ${wait ? '<div class="s">Waiting: 6 of 14 days checked against the pictures. The team sees nothing until 14 match.</div>' :
+      `<div class="v">${Y.n}</div><div class="s">Lunch ${Y.l} · Dinner ${Y.d} · Kitchen time 14 min · Front of house 21 min</div>
+      <button class="chg">Change</button>
+      <div class="ed"><span>Lunch</span><input value="${Y.l}"><span>Dinner</span><input value="${Y.d}">
+      <span>Kitchen min</span><input value="14"><span>Front min</span><input value="21">
+      <button class="btn">Save</button><button class="btn q">Cancel</button></div>`}</div>`;
+  if (D === 'b') return `<div class="tile wide"><div class="k">Meals yesterday</div>
+      ${wait ? '<div class="s">Waiting: 6 of 14 days checked. <a href="#">Open the covers report</a></div>' :
+      `<div class="v">${Y.n}</div><div class="s">Kitchen time 14 min, 1 min less than the last 4 Mondays. <a href="#">Open the covers report</a></div>`}</div>`;
+  if (D === 'm') return `<div class="tile wide"><div class="k">Meals yesterday</div>
+      ${wait ? '<div class="s">Not shown to the team yet. 6 of 14 days match KBSnap\'s photos of the till screen.</div>' :
+      `<div class="v">${Y.n}</div><div class="s">Lunch ${Y.l} · Dinner ${Y.d} · Kitchen time 14 min · Front of house 21 min</div>`}
+      ${V==='held' ? `<p><b>Held for your look:</b> Tuesday 452 meals is a third more than the best Tuesday so far. The team sees it only once you say it is right.</p>
+      <button class="btn">It is right, show the team</button> <button class="btn q">Change</button>` : ''}
+      <details class="fold" ${wait?'':'open'}><summary>Last 7 days and Change</summary>
+        <table><tr><th>Day</th><th>Lunch</th><th>Dinner</th><th>Kitchen</th><th>Front</th><th></th></tr>
+        <tr><td>Mon 14</td><td>141</td><td>171</td><td>14</td><td>21</td><td><button class="chg">Change</button></td></tr>
+        <tr><td colspan="6"><div class="ed" style="margin:0"><span>Lunch</span><input value="141"><span>Dinner</span><input value="171">
+        <span>Kitchen min</span><input value="14"><span>Front min</span><input value="21">
+        <button class="btn">Save</button><button class="btn q">Cancel</button></div></td></tr>
+        <tr><td>Sun 13</td><td>210</td><td>188</td><td>16</td><td>24</td><td><button class="chg">Change</button></td></tr>
+        <tr><td>Sat 12</td><td>196</td><td class="miss">Not read</td><td>15</td><td>22</td><td><button class="chg">Change</button></td></tr>
+        </table>
+        <p class="s"><span class="ok">13 of 14 days match KBSnap's photos.</span> Saturday dinner was not read, so the team saw nothing that morning.</p></details></div>`;
+  return `<div class="tile wide"><div class="k">Meals yesterday</div>
+      ${wait ? '<div class="s">Not shown to the team yet: 6 of 14 days match the pictures.</div>' :
+      `<div class="v">${Y.n}</div><div class="s">Lunch ${Y.l} · Dinner ${Y.d} · Kitchen 14 min · Front of house 21 min</div>`}
+      <details class="fold" open><summary>Last 7 days, the 14-day check and Change</summary>
+        <table><tr><th>Day</th><th>Lunch</th><th>Dinner</th><th>Kitchen</th><th>Front</th><th></th></tr>
+        <tr><td>Mon 14</td><td>141</td><td>171</td><td>14</td><td>21</td><td><button class="chg">Change</button></td></tr>
+        <tr><td>Sun 13</td><td>210</td><td>188</td><td>16</td><td>24</td><td><button class="chg">Change</button></td></tr>
+        <tr><td>Sat 12</td><td>196</td><td class="miss">Not read</td><td>15</td><td>22</td><td><button class="chg">Change</button></td></tr>
+        <tr><td>Fri 11</td><td>172</td><td>244</td><td>17</td><td>25</td><td><button class="chg">Change</button></td></tr>
+        </table>
+        <p class="s"><span class="ok">13 of 14 days match the pictures.</span> Saturday dinner was not read.</p></details></div>`;
+}
+function admin() {
+  return `<div class="ad">${rail('inbox')}<main class="ad-main"><h1>Inbox</h1><h2>Today's numbers</h2>
+    <div class="tiles">
+      <div class="tile"><div class="k">Prep ticked yesterday</div><div class="v">47 of 52</div></div>
+      <div class="tile"><div class="k">Waste, last 7 days</div><div class="v">18 lines</div><div class="s">22 the week before</div></div>
+      <div class="tile"><div class="k">Functions today</div><div class="v">3</div></div>
+      ${adminLine()}
+    </div><h2>Needs you</h2><div class="tile">2 people have no section tomorrow.</div></main></div>`;
+}
+function report() {
+  const wk = [['Mon',290],['Tue',300],['Wed',318],['Thu',352],['Fri',430],['Sat',468],['Sun',398]];
+  return `<div class="ad">${rail('report')}<main class="ad-main"><h1>Covers</h1>
+    <p class="s">From KBSnap's nightly report. The team sees meals only, never times.</p>
+    <h2>Meals by weekday, last 4 weeks</h2>
+    <div class="bars">${wk.map(([d,n])=>`<div><i style="height:${n/4}px"></i>${d}<br>${n}</div>`).join('')}</div>
+    <p>Prep hint: Fridays are up 12% on November. Check the Friday minimums.</p>
+    <h2>Last 14 days</h2>
+    <table><tr><th>Day</th><th>Lunch</th><th>Dinner</th><th>Kitchen</th><th>Front</th><th>Matches the picture</th><th></th></tr>
+    <tr><td>Mon 14</td><td>141</td><td>171</td><td>14</td><td>21</td><td class="ok">Yes</td><td><button class="chg">Change</button></td></tr>
+    <tr><td>Sun 13</td><td>210</td><td>188</td><td>16</td><td>24</td><td class="ok">Yes</td><td><button class="chg">Change</button></td></tr>
+    <tr><td>Sat 12</td><td>196</td><td class="miss">Not read</td><td>15</td><td>22</td><td class="miss">Dinner not read</td><td><button class="chg">Change</button></td></tr>
+    <tr><td>Fri 11</td><td>172</td><td>244</td><td>17</td><td>25</td><td class="ok">Yes</td><td><button class="chg">Change</button></td></tr>
+    </table></main></div>`;
+}
+function season() {
+  if (D === 'a') return `<div class="st"><div class="st-inner"><h2>The kitchen's lines</h2>
+    <p>1,204 prep lines ticked.</p><p>86 functions fed.</p><p class="big">38,412</p><p>meals went out this season.</p></div></div>`;
+  if (D === 'b') return `<div class="st"><div class="st-inner"><h2>Our biggest night</h2>
+    <p class="big">512</p><p>meals went out on Saturday 3 January.</p><p class="hand">Everyone on that night made it happen.</p></div></div>`;
+  return `<div class="st"><div class="st-inner"><h2>Your season</h2><p class="big">38,412</p><p>meals went out from this kitchen.</p>
+    <p class="hand">Biggest night: 512 on 3 January. Thank you. Chef</p></div></div>`;
+}
+const views = { home, record: home, admin, wait: admin, held: admin, report, season };
+document.getElementById('app').innerHTML = (views[V] || home)() + `<span class="tag">Design ${D.toUpperCase()} · ${V}${HEAD?' · head chef':''} · preview</span>`;
+</script>
+</body>
+</html>
