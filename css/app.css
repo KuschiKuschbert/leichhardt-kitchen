@@ -4336,7 +4336,7 @@ span.ux-inline-pair { width: var(--ux-pair-width); }
 /* Admin Dashboard (3 Nov 2026, The Pass board with three headlines; js/admin-dashboard.js). dsh- classes only. */
 /* worse in red, shared by the Dashboard and the reports' tiles (5 Nov 2026) */
 .p-admin.ad-admin { --dsh-bad: var(--bad-ink); --dsh-bad-tint: var(--bad-tint); }
-.dsh { --dsh-w: #2A78D6; --dsh-t: #EB6834;
+.dsh { --dsh-t: #EB6834;
   --dsh-h1: #FCEBDF; --dsh-h2: #F7C8A8; --dsh-h3: #EE9A66; --dsh-h4: #C2451A; --dsh-h5: #8E3613; display: grid; gap: 1.1rem; }
 .dsh .hint { margin: 0; }
 .dsh-tools { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: space-between; }
@@ -4374,7 +4374,6 @@ span.ux-inline-pair { width: var(--ux-pair-width); }
 .dsh-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: .4rem; vertical-align: -1px; }
 .dsh-tip { position: absolute; z-index: 5; top: 0; transform: translate(10px, -100%); display: grid; gap: .1rem; padding: .4rem .6rem; border-radius: 6px; background: var(--bar); color: var(--bar-text); font-size: .8rem; line-height: 1.35; white-space: nowrap; pointer-events: none; box-shadow: var(--lift-float); }
 .dsh-tip-left { transform: translate(calc(-100% - 10px), -100%); }
-.dsh-tip i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: .35rem; }
 .dsh-bars { display: grid; gap: .55rem; }
 .dsh-bar { display: grid; grid-template-columns: minmax(6.5rem, 38%) minmax(0, 1fr) 2.6rem; gap: .6rem; align-items: center; font-size: .9rem; border-radius: 4px; }
 .dsh-bar:focus-visible, .dsh-cell:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }

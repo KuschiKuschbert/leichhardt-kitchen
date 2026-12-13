@@ -117,6 +117,7 @@ CLASSES.forEach(c => { if (!new RegExp('\\.' + c.replace(/[-]/g, '\\-') + '(?![A
 // A name here must be built by some code, not only styled (13 Dec 2026): CSS for a class nothing builds is dead weight on every phone.
 // A name made from a prefix, such as 'dsh-h' + n, is listed in BUILT_FROM_PREFIX with the prefix it comes from.
 // The old Today's team names are held until the head chef says go (docs/open-work.md, item 14), then they leave with their styles.
+// tm-grid is not in item 14's list, but it is the old grid those rows sat in, so it waits with them.
 const BUILT_FROM_PREFIX = {};
 const HELD_ITEM_14 = ['tm-viewbar', 'tm-dayperson', 'tm-row-fields', 'tm-row-summary', 'tm-grid', 'tm-grid-row', 'tm-grid-brk', 'tm-grid-note', 'tm-bench-shifts', 'tm-worksheet-head', 'tm-person-head', 'tm-person-section'];
 const codeText = read('index.html') + '\n' + js;
