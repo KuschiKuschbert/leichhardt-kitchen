@@ -135,6 +135,10 @@ The service council's round 1 (Build smaller, 5 of 5, [brief](cover-stats-option
 - **Not yet.** No screen shows the numbers. That waits for the council's round 2 and the owner's choice, once the numbers have matched the pictures for a few weeks.
 - **Check.** `scripts/kbsnap-check.mjs`, made-up reports on the Firestore emulator, in Click tests' rules and nightly checks.
 
+## Each cook's line from the covers (step 1 of 4, the night job, 13 December 2026)
+
+The owner chose each cook's own line, all five kinds mixed ([brief](cover-stats-options/brief.md#chosen-13-december-2026)). After the mail read, `scripts/cover-lines.mjs` (picking in `scripts/cover-lines-core.mjs`) works out who was on each service from the saved team plan (their own hours, else their shift's; Off today left out; at least 60 minutes over the service), lays the head chef's fixes (`kbsnap/fixes`) over the numbers, holds a record a third above the best until released, and writes `kbsnap/cheer` (its state) and `kbsnap/team` (a dated summary, meals only). It writes each person's `cheer/<staff id>` only once the head chef turns lines on (`kbsnap/fixes` teamOn, step 2, after checking 14 days against the pictures). No phone can read any of it yet. About 13 reads a night; a failed mailbox night leaves everything as it was. Check: `scripts/cover-lines-check.mjs`.
+
 ## The head chef's covers card (step 2 of 4, 13 December 2026)
 
 `js/cover-chef.js` (lazy, from `coversHTML()` in `js/prep.js`) shows **Lunch and dinner covers** at the foot of the admin Inbox and on the head chef's own Today at a glance. Sous chefs and staff see nothing and read nothing.
