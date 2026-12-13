@@ -2,12 +2,12 @@ const assert=require('node:assert/strict');
 const {spawnSync}=require('node:child_process'), path=require('node:path');
 (async()=>{
  for(const flags of [['--dryrun'],['--verify','--dry-run'],['--publish']]) {
-  const result=spawnSync(process.execPath,[path.join(__dirname,'../scripts/access-bootstrap.mjs'),...flags],{env:{...process.env,KITCHEN_PIN:'000000',FIREBASE_SA:'synthetic-invalid-credentials',FIRESTORE_EMULATOR_HOST:''},encoding:'utf8'});
+  const result=spawnSync(process.execPath,[path.join(__dirname,'../scripts/access-bootstrap.mjs'),...flags],{env:{...process.env,KITCHEN_PIN:'0000',FIREBASE_SA:'synthetic-invalid-credentials',FIRESTORE_EMULATOR_HOST:''},encoding:'utf8'});
   assert.notEqual(result.status,0);assert.match(result.stderr,/Unknown or conflicting modes are refused before data access/);assert.doesNotMatch(result.stderr,/synthetic-invalid-credentials/);
  }
  // the platform owner's profile id (24 Nov 2026, docs/venues.md) is checked before any read and never printed
  for(const bad of ['made up id','plat/1','x'.repeat(81),'plat-1\n']) {
-  const result=spawnSync(process.execPath,[path.join(__dirname,'../scripts/access-bootstrap.mjs'),'--dry-run'],{env:{...process.env,KITCHEN_PIN:'000000',PLATFORM_ID:bad,FIREBASE_SA:'synthetic-invalid-credentials',FIRESTORE_EMULATOR_HOST:''},encoding:'utf8'});
+  const result=spawnSync(process.execPath,[path.join(__dirname,'../scripts/access-bootstrap.mjs'),'--dry-run'],{env:{...process.env,KITCHEN_PIN:'0000',PLATFORM_ID:bad,FIREBASE_SA:'synthetic-invalid-credentials',FIRESTORE_EMULATOR_HOST:''},encoding:'utf8'});
   assert.notEqual(result.status,0);assert.match(result.stderr,/PLATFORM_ID is not a profile id\. It is refused before data access/);assert.doesNotMatch(result.stderr,/synthetic-invalid-credentials|made up id|plat\/1/);
  }
  const {bootstrapAccess}=await import('../scripts/access-bootstrap.mjs');

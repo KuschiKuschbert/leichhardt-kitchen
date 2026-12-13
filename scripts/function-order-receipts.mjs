@@ -58,7 +58,7 @@ export async function reconcileFunctionOrders(kitchen, time) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const pin = process.env.KITCHEN_PIN || '';
-    if (!/^\d{4,6}$/.test(pin) || process.env.FIRESTORE_EMULATOR_HOST) throw new Error();
+    if (!/^\d{4}$/.test(pin) || process.env.FIRESTORE_EMULATOR_HOST) throw new Error();
     const venue = venues.venueById(process.env.VENUE);
     const projectId = venues.guard(venue, process.env.FIREBASE_SA, process.env.VENUE_PROJECT);
     const app = initializeApp({ projectId, credential: cert(JSON.parse(process.env.FIREBASE_SA)) });
