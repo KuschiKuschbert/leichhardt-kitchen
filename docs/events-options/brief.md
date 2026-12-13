@@ -1,6 +1,6 @@
 # The hotel's events in the kitchen book: council round 1 (10 Dec 2026)
 
-**Status: round 2 and design F done. Nothing built. The council now recommends F, repaired (F2, at the end); the owner chooses.**
+**Status: chosen 13 Dec 2026 (owner): F2 with front of house seeing events, 14 days by default, and one Events card across the top of a page called Functions and events. Being built.**
 
 ## Owner's answers (10 Dec 2026)
 
@@ -256,3 +256,11 @@ On Today's team, the week strip words say "Live music 21:00", not "Live" (the ne
 ## Recommendation (13 Dec 2026)
 
 **Build F2:** the hotel's events read-only on Functions, under each day's functions, labelled "At the hotel", two weeks ahead with the page's own button, "Kind to come" instead of a guess, the read time only when old or failed; and the week strip words on Today's team. Not on Prep, the functions strip or Home. Main downside: a chef cannot correct a kind or remove a stray entry on screen; that waits for the covers comparison. **For the owner:** (1) F2 or M; (2) should front of house only staff see the events too (a narrow read rule); (3) should Functions open on 14 days, or stay at 7 with the button.
+
+## Chosen (owner, 13 Dec 2026)
+
+**F2, with three changes:** front of house only staff see the events (a narrow read rule for the events record); Functions opens on 14 days; the page is called **Functions and events** and the events sit in **one card across the top**, labelled "Events at the hotel" with "Not functions: nothing to prep or send", instead of lines inside each day. Preview: [designs/f3.js](designs/f3.js), [previews/f3/](previews/f3/) and [previews/f3-failed/](previews/f3-failed/).
+
+- The card lists this week's events (today and the next six days) and next week's behind a fold on a phone; on a wide screen the two weeks sit side by side.
+- **Measured (Preview):** today's first function card and Service view start at 1215 px on a 390 phone (610 before), below the first screen; 1046 px on the 1920 front of house screen (646 before), Service view still in view. Page length at 390 with 14 days: 3.96 screens (3.68 before).
+- From F2: "Kind to come", the read line only when old or failed, the week strip words on Today's team ("Live music 21:00").

@@ -47,15 +47,15 @@ const CASES = [['ann-390', 390, 'ann'], ['ann-768', 768, 'ann'], ['ann-1920', 19
 (async () => {
   const port = 20000 + Math.floor(Math.random() * 20000); await new Promise(r => server.listen(port, '127.0.0.1', r));
   const baseUrl = 'http://127.0.0.1:' + port + '/', b = await L.start(), fj = path.join(DIR, 'previews/fn.json'), out = Object.assign(process.env.ONLY && fs.existsSync(fj) ? JSON.parse(fs.readFileSync(fj, 'utf8')) : {}, { today, oneoff: ONEOFF });
-  for (const design of (process.env.ONLY ? process.env.ONLY.split(',') : ['today-fn', 'f', 'f2', 'f2-failed'])) {
+  for (const design of (process.env.ONLY ? process.env.ONLY.split(',') : ['today-fn', 'f', 'f2', 'f2-failed', 'f3', 'f3-failed'])) {
     const OUT = path.join(DIR, 'previews', design); fs.mkdirSync(OUT, { recursive: true });
     for (const [name, size, who, days] of CASES) {
       const [w, h, touch] = SIZES[size];
       const p = await L.open(b, '#/fn', { deviceMode: 'shared', width: w, height: h, touch, base: baseUrl, extra: data(), wait: 2400, who });
-      if (days) { await p.click('[data-fn="days"][data-v="14"]'); await L.settle(p, 400); }
-      KIND = /^f2/.test(design) ? '' : 'Family event';
-      if (design !== 'today-fn') await p.evaluate(([js, ev]) => { window.EV_F = ev; (0, eval)(js); }, [JS(design), Object.assign(EV(days || 7), design === 'f2-failed' ? { failed: 'Fri 11 Dec' } : {})]);
-      await L.settle(p, 500);
+      if (days || /^f3/.test(design)) { await p.click('[data-fn="days"][data-v="14"]'); await L.settle(p, 400); }
+      KIND = /^f[23]/.test(design) ? '' : 'Family event';
+      if (design !== 'today-fn') await p.evaluate(([js, ev]) => { window.EV_F = ev; (0, eval)(js); }, [JS(design), Object.assign(EV(/^f3/.test(design) ? 14 : days || 7), /-failed$/.test(design) ? { failed: 'Fri 11 Dec' } : {}, { todayName: M.dayName(today) })]);
+      await p.evaluate(() => window.scrollTo(0, 0)); await L.settle(p, 500);
       const m = await p.evaluate(() => { const c = document.querySelector('.fn-cards > li'); return { screens: +(document.documentElement.scrollHeight / innerHeight).toFixed(2),
         firstCard: c ? Math.round(c.getBoundingClientRect().top) : null, evLines: document.querySelectorAll('.evF li').length, sideways: document.documentElement.scrollWidth > innerWidth + 1 }; });
       out[design + '/' + name] = m; console.log(design, name, JSON.stringify(m));

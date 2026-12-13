@@ -120,5 +120,65 @@
   "firstCard": -1652,
   "evLines": 16,
   "sideways": false
+ },
+ "f3/ann-390": {
+  "screens": 3.96,
+  "firstCard": 1215,
+  "evLines": 0,
+  "sideways": false
+ },
+ "f3/ann-768": {
+  "screens": 2.99,
+  "firstCard": 1028,
+  "evLines": 0,
+  "sideways": false
+ },
+ "f3/ann-1920": {
+  "screens": 2.62,
+  "firstCard": 1046,
+  "evLines": 0,
+  "sideways": false
+ },
+ "f3/fay-1920": {
+  "screens": 2.9,
+  "firstCard": 1046,
+  "evLines": 0,
+  "sideways": false
+ },
+ "f3/bo-390-14": {
+  "screens": 4.4,
+  "firstCard": 1215,
+  "evLines": 0,
+  "sideways": false
+ },
+ "f3-failed/ann-390": {
+  "screens": 4.04,
+  "firstCard": 1282,
+  "evLines": 0,
+  "sideways": false
+ },
+ "f3-failed/ann-768": {
+  "screens": 3.03,
+  "firstCard": 1072,
+  "evLines": 0,
+  "sideways": false
+ },
+ "f3-failed/ann-1920": {
+  "screens": 2.66,
+  "firstCard": 1088,
+  "evLines": 0,
+  "sideways": false
+ },
+ "f3-failed/fay-1920": {
+  "screens": 2.94,
+  "firstCard": 1088,
+  "evLines": 0,
+  "sideways": false
+ },
+ "f3-failed/bo-390-14": {
+  "screens": 4.48,
+  "firstCard": 1282,
+  "evLines": 0,
+  "sideways": false
  }
 }
