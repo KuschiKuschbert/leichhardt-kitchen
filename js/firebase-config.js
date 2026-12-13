@@ -16,3 +16,6 @@ window.LK_FIREBASE = {
 window.LK_SUPPLIER_SALES_ENABLED = true;
 
 window.LK_PREP_CHART_ENABLED = true;
+
+// This book's venue. Admin's Download for Windows gives KBSnap-leichhardt.exe, already set for this kitchen.
+window.LK_VENUE = 'leichhardt';

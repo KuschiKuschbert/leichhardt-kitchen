@@ -35,7 +35,7 @@ const cfgKey = ['kitchens', L.PIN, 'config', 'main'].join('/');
       a.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
       return { tag: a.tagName, href: a.getAttribute('href'), blocked };
     });
-    ok(dl.tag === 'A' && dl.href === 'https://github.com/KuschiKuschbert/kbsnap-updates/raw/main/KBSnap.exe' && dl.blocked === false, width + ': Download for Windows goes straight to the newest public KBSnap.exe (' + JSON.stringify(dl) + ')');
+    ok(dl.tag === 'A' && dl.href === 'https://github.com/KuschiKuschbert/kbsnap-updates/raw/main/KBSnap-leichhardt.exe' && dl.blocked === false, width + ': Download for Windows goes straight to the newest public KBSnap, named for this venue (' + JSON.stringify(dl) + ')');
     ok(await p.getAttribute('[data-p="covers-guide"]', 'href') === 'https://kuschikuschbert.github.io/kbsnap-updates/' && await p.locator('[data-p="covers-guide"]').isVisible(), width + ': the download has a step by step install guide beside it');
     // a row opens the page that changes it, in whichever room that page lives
     await p.click('.k-home [data-p="k-open"][data-t="notes"]'); await L.settle(p, 300);

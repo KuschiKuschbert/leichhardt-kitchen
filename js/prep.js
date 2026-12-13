@@ -2413,6 +2413,12 @@
     }
     draw();
   }
+  // KBSnap's download for this book's venue (KBSnap-<id>.exe from js/firebase-config.js), so the kitchen PC knows its
+  // venue with nothing typed. No venue there: the plain KBSnap.exe, which works but sets none.
+  function kbsnapFile() {
+    var v = window.LK_VENUE;
+    return typeof v === 'string' && /^[a-z][a-z0-9-]{1,30}$/.test(v) ? 'KBSnap-' + v + '.exe' : 'KBSnap.exe';
+  }
   function kitchenHomeHTML(d, saveBlock) {
     var k = kitchenInfo(), plural = function (n, one, many) { return n + ' ' + (n === 1 ? one : many); };
     var list = function (a) { return a.length ? a.join(', ') : 'None'; };
@@ -2455,7 +2461,7 @@
         (mlOwner() ? row('Sous chefs read Kitchen mail', k ? (k.sousMail ? 'On' : 'Off') : '', 'mail', adminWhere('mail').replace('Admin, ', '')) : '') +
         row('Who books functions', k ? plural(k.fns, 'person', 'people') : '', 'people', adminWhere('people').replace('Admin, ', ''))) +
       group('Files &amp; roster uploads', row('Meeting minutes', 'Write and publish', 'minutes', adminWhere('minutes').replace('Admin, ', '')) + row('Guides', 'How-to guides', 'guides', adminWhere('guides').replace('Admin, ', '')), true) +
-      (adminTabs() ? group('Lunch and dinner covers', '<div class="st-row"><a class="st-btn" href="https://github.com/KuschiKuschbert/kbsnap-updates/raw/main/KBSnap.exe" data-p="covers-download"><span class="st-l">Download for Windows</span><span class="st-v">KBSnap.exe</span></a><p class="hint">Always the newest KBSnap. Open KBSnap.exe on the Windows kitchen screen to set up cover reports. It keeps itself up to date.</p><p class="hint"><a href="https://kuschikuschbert.github.io/kbsnap-updates/" target="_blank" rel="noopener" data-p="covers-guide">How to install it, step by step</a></p></div>') : '') +
+      (adminTabs() ? group('Lunch and dinner covers', '<div class="st-row"><a class="st-btn" href="https://github.com/KuschiKuschbert/kbsnap-updates/raw/main/' + kbsnapFile() + '" data-p="covers-download"><span class="st-l">Download for Windows</span><span class="st-v">' + kbsnapFile() + '</span></a><p class="hint">Always the newest KBSnap' + (kbsnapFile() === 'KBSnap.exe' ? '' : ', already set for this kitchen') + '. Open it on the Windows kitchen screen to set up cover reports. It keeps itself up to date.</p><p class="hint"><a href="https://kuschikuschbert.github.io/kbsnap-updates/" target="_blank" rel="noopener" data-p="covers-guide">How to install it, step by step</a></p></div>') : '') +
       group('Seasonal events', edit('fools', 'April Fools', '24 jokes on 1 April ' + foolsYear(), foolsAdminHTML));
   }
   var ADMIN_OPEN = ['people', 'kitchen-home', 'notes', 'mail', 'cutoffs', 'tools', 'prep-standards'];
