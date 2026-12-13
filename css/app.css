@@ -5162,6 +5162,12 @@ html.tm-open, html.tm-open body { overflow: hidden; }
 .ev-card summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
 .ev-card summary small { font-weight: 400; color: var(--muted); margin-left: 0.4rem; }
 .ev-card details > h3 { display: none; }
+/* a phone with a function on today: the card is one closed line (owner, 13 Dec 2026) */
+.ev-short { padding: 0 0.9rem; }
+.ev-short > details > summary { gap: 0.5rem; min-width: 0; }
+.ev-short > details > summary b { flex: none; font: 700 1rem var(--display); }
+.ev-short > details > summary span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); font-weight: 400; font-size: 0.8125rem; }
+.ev-short > details[open] { padding-bottom: 0.5rem; }
 @media (min-width: 1100px) {
   .ev-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.6rem; }
   .ev-card details[open] > summary { display: none; }

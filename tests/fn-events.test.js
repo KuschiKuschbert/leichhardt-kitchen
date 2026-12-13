@@ -22,7 +22,7 @@ function data(o = {}) {
   const x = { [cfgKey]: Object.assign({}, base[cfgKey], {
     people: [P('bo', 'Bo', 'head'), P('sam', 'Sam', 'sous'), P('ann', 'Ann', 'staff'), P('fay', 'Fay', 'staff')], headId: 'bo', sousIds: ['bo', 'sam'],
     staffIds: ['bo', 'sam', 'ann', 'fay'], fnIds: ['fay'], fnOnlyIds: ['fay'] }), [K('pinset', 'fay')]: { at: 1 }, [K('pinset', 'ann')]: { at: 1 } };
-  x[K('functions', 'club')] = M.derive({ v: 1, status: 'confirmed', name: 'Club lunch', date: today, start: at(today, '12:00'), loc: 'Beer garden', guests: 25, mode: 'all',
+  if (o.noFn !== true) x[K('functions', 'club')] = M.derive({ v: 1, status: 'confirmed', name: 'Club lunch', date: today, start: at(today, '12:00'), loc: 'Beer garden', guests: 25, mode: 'all',
     notes: '', kc: '', kcBy: '', kcAt: 0, rounds: [{ at: at(today, '23:00'), note: '' }], lines: [{ rid: 'antipasto-platter', name: 'Antipasto Platter', unit: 'platter', spec: '', fp: '', qty: 2, u: M.toU([2]) }],
     was: {}, chg: [], cBy: 'bo', cAt: 1, confBy: 'bo', confAt: 1, by: 'bo', upd: L.NOW - 3600000 });
   if (o.rec !== null) x[K('summary', 'events')] = o.rec || record();
@@ -44,6 +44,13 @@ const card = p => p.evaluate(() => {
     // A cook on a phone: the card on top, labelled as events, this week listed, next week folded
     let p = await L.open(b, '#/fn', { who: 'ann', extra: data(), wait: 2000 });
     await L.waitFor(p, () => !!document.querySelector('.ev-card'));
+    // a function on today, on a phone: one closed line, so Service view stays on the first screen (owner, 13 Dec 2026)
+    const shut = await p.evaluate(() => { const d = document.querySelector('.ev-card #ev-all'), s = d && d.querySelector('summary'), sv = [...document.querySelectorAll('.fn-daycard a')].find(a => /Service view/.test(a.textContent));
+      return { closed: !!d && !d.open, line: s ? s.textContent : '', h: s ? Math.round(s.getBoundingClientRect().height) : 0, sv: sv ? sv.getBoundingClientRect().bottom <= innerHeight : false }; });
+    ok(shut.closed && shut.line === 'Events at the hotelToday: 18:30 Quiz Night <b> +1', 'a function on today, on a phone: the card is one closed line (' + shut.line + ')');
+    ok(shut.h >= 44 && shut.h < 60, 'the closed line is one tap target, one line high (' + shut.h + ' px)');
+    ok(shut.sv, 'Service view stays on the first screen');
+    await p.click('#ev-all summary'); await L.settle(p, 200);
     let c = await card(p);
     ok(c.h2 === 'Functions and events', 'the page is called Functions and events (' + c.h2 + ')');
     ok(/Events at the hotel/.test(c.text) && /Not functions: nothing to prep or send/.test(c.text), 'the card says it holds events, not functions');
@@ -56,6 +63,7 @@ const card = p => p.evaluate(() => {
     ok(!c.html.includes('<b>') || !/Quiz Night <b>/.test(c.html), 'a name is escaped');
     ok(c.html.includes('Quiz Night &lt;b&gt;'), 'a name shows as typed, not as markup');
     ok(c.wide, 'no sideways scroll at 390');
+    ok(/Not functions: nothing to prep or send/.test(c.text), 'opened on a phone, it still says it holds events, not functions');
     ok(!/Couldn't|said on/.test(c.text), 'a fresh record shows no read line');
     await p.click('#ev-next summary'); await L.settle(p, 200);
     c = await card(p);
@@ -68,6 +76,12 @@ const card = p => p.evaluate(() => {
     const again = await reads(p, '/summary/events'), shown = !!(await card(p));
     ok(again === 0 && shown, 'a second open the same day reads nothing and still shows the card (' + again + ', ' + shown + ')');
     ok(p.errors.length === 0, 'cook: no page errors ' + p.errors.join(' | '));
+    await p.context().close();
+
+    // No function today, on a phone: the card is open, as before
+    p = await L.open(b, '#/fn', { who: 'ann', extra: data({ noFn: true }), wait: 2000 });
+    await L.waitFor(p, () => !!document.querySelector('.ev-card'));
+    ok(await p.evaluate(() => !document.querySelector('#ev-all') && /Quiz Night/.test(document.querySelector('.ev-card ul').textContent)), 'no function today: the card is open on a phone');
     await p.context().close();
 
     // Front of house only, on the 1920 screen: the card too, both weeks side by side
@@ -83,6 +97,7 @@ const card = p => p.evaluate(() => {
     await L.waitFor(p, () => !!document.querySelector('.ev-card'));
     c = await card(p);
     ok(/Couldn't read the hotel's website last night\. This is what it said on/.test(c.text) && /Quiz Night/.test(c.text), 'a failed night keeps the list and says when it was read');
+    ok(await p.evaluate(() => /^Events at the hotelOld list\. Today:/.test(document.querySelector('#ev-all summary').textContent)), 'closed on a phone, the line says the list is old');
     await p.context().close();
 
     // The record could not be read: one quiet line, never "Nothing on at the hotel"

@@ -38,14 +38,18 @@ module.exports = {
   async run(P) {
     const { L, b } = P;
     let p = await L.open(b, '#/fn', { who: 'ann', extra: fixture(L), wait: 2200 });
-    await P.step('Ann opens Functions and events on a 390 px phone', p);
+    await P.step('Ann opens Functions and events on a 390 px phone: a function today, so the events are one closed line', p);
+    await P.check('On a phone with a function today, the events card is one closed line and Service view is on the first screen', () => p.evaluate(() => {
+      const d = document.querySelector('#ev-all'), sv = [...document.querySelectorAll('.fn-daycard a')].find(a => /Service view/.test(a.textContent));
+      return !!d && !d.open && /Events at the hotel/.test(d.querySelector('summary').textContent) && !!sv && sv.getBoundingClientRect().bottom <= innerHeight; }));
+    await P.step('Ann taps the line: the events open in place', p, async () => { await p.click('#ev-all summary'); await L.settle(p, 300); });
     P.ok(await p.evaluate(() => (document.getElementById('rtitle') || {}).textContent === 'Functions and events'), 'The page is called Functions and events');
     await P.check('One card at the top says Events at the hotel, not functions', async () => /Events at the hotel/.test(await card(p)) && /Not functions: nothing to prep or send/.test(await card(p)));
     await P.check('This week\'s events show with their times', async () => /Family Sundays/.test(await card(p)) && /Trivia Night/.test(await card(p)) && /21:00/.test(await card(p)));
     await P.step('Ann scrolls down: today\'s functions follow the card', p, async () => { await p.evaluate(() => { const c = document.querySelector('.fn-daycard'); if (c) c.scrollIntoView({ block: 'start' }); }); await L.settle(p, 300); });
     await P.check('The events card sits above today\'s functions', () => p.evaluate(() => { const c = document.querySelector('.ev-card'), f = document.querySelector('.fn-daycard'); return !!c && !!f && c.getBoundingClientRect().bottom <= f.getBoundingClientRect().top + 1; }));
     await P.check('Functions opens on 14 days', () => p.evaluate(() => /the next 14 days/.test((document.querySelector('.fn-sec:not(.fn-daycard) .fn-sec-h') || {}).textContent || '')));
-    await P.step('Ann opens Next week in the card', p, async () => { await p.evaluate(() => window.scrollTo(0, 0)); await p.click('#ev-next summary'); await L.settle(p, 300); await p.evaluate(() => document.querySelector('#ev-next').scrollIntoView({ block: 'center' })); });
+    await P.step('Ann opens Next week in the card', p, async () => { await p.evaluate(() => window.scrollTo(0, 0)); await p.evaluate(() => document.querySelector('#ev-next summary').scrollIntoView({ block: 'center' })); await p.click('#ev-next summary'); await L.settle(p, 300); await p.evaluate(() => document.querySelector('#ev-next').scrollIntoView({ block: 'center' })); });
     await P.check('Next week opens in place', async () => /Breakfast with Santa/.test(await card(p)) && /Christmas Day Lunch/.test(await card(p)));
     await P.check('No sideways scroll and no page errors at 390', async () => !(await L.overflow(p)) && p.errors.length === 0);
     await p.context().close();
