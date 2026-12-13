@@ -2476,6 +2476,7 @@
   // the fold remembers being opened or shut until the page is left (a redraw keeps it as the person left it)
   document.addEventListener('toggle', function (e) { var id = e.target && e.target.id; if (id === 'ev-next') EV.open = e.target.open; else if (id === 'ev-all') EV.all = e.target.open; }, true);
 
+  function newKept() { try { return !!localStorage.getItem('lk.fe.draft.new'); } catch (e) { return false; } }
   function waitHTML() { return F.state === 'error' ? '' : F.state === 'offline' ? '<p role="status">No signal. Functions show here when the phone is back online.</p>' : '<p role="status">Loading functions...</p>'; }
   function pageHTML(id) {
     if (!window.LK_PREP || !window.LK_PREP.privateAccess()) return '';
@@ -2520,7 +2521,10 @@
       // one page for functions (owner, 13 Dec 2026): someone who may book starts a new one and finds the drafts up top,
       // changes one from its sheet (Change this function), and finds the past, cancelled and deleted ones at the foot.
       // The booking list's own Coming up, the same functions a second time, went.
-      (can ? '<div class="btn-row fn-manage"><a class="btn dark" href="#/functions/new">New function</a><a class="btn" href="#/functions">Drafts</a></div>' : '') +
+      (can ? '<div class="btn-row fn-manage"><a class="btn dark" href="#/functions/new">New function</a><a class="btn" href="#/functions">Drafts</a></div>' +
+        // a new function typed and not saved (js/fnedit.js keeps it on this device): the same words as the booking list
+        // had, here now that a form goes back to this page
+        (newKept() ? '<p class="fe-note fn-new-kept">A new function you started is not saved yet. <a href="#/functions/new">Carry on with it</a>.</p>' : '') : '') +
       (fresh ? '' : note) + evHTML(today, known() && on.length > 0) + body +
       (can ? '<p class="fn-quiet fn-past"><a href="#/functions/past">Past, cancelled and deleted functions</a></p>' : '') + '</section>';
   }
