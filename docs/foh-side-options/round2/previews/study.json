@@ -1,0 +1,290 @@
+{
+ "a/staff-390": {
+  "firstRow": 256,
+  "rowsSeen": 8,
+  "rows": 14,
+  "viewBottom": 776,
+  "pageHeight": 1490,
+  "sideways": false
+ },
+ "a/staff-768": {
+  "firstRow": 341,
+  "rowsSeen": 12,
+  "rows": 14,
+  "viewBottom": 1024,
+  "pageHeight": 1396,
+  "sideways": false
+ },
+ "a/staff-close-768": {
+  "firstRow": 341,
+  "rowsSeen": 13,
+  "rows": 18,
+  "viewBottom": 1024,
+  "pageHeight": 1551,
+  "sideways": false
+ },
+ "a/vm-390": {
+  "firstRow": 256,
+  "rowsSeen": 7,
+  "rows": 14,
+  "viewBottom": 776,
+  "pageHeight": 1937,
+  "sideways": false
+ },
+ "a/vm-1280": {
+  "firstRow": 305,
+  "rowsSeen": 8,
+  "rows": 14,
+  "viewBottom": 800,
+  "pageHeight": 1144,
+  "sideways": false
+ },
+ "a/todo-390": {
+  "firstRow": 362,
+  "rowsSeen": 6,
+  "rows": 9,
+  "viewBottom": 776,
+  "pageHeight": 1079,
+  "sideways": false
+ },
+ "a/edit-390": {
+  "firstRow": 256,
+  "rowsSeen": 7,
+  "rows": 14,
+  "viewBottom": 776,
+  "pageHeight": 2051,
+  "sideways": false
+ },
+ "a/setup-390": {
+  "firstRow": 373,
+  "rowsSeen": 4,
+  "rows": 32,
+  "viewBottom": 776,
+  "pageHeight": 3902,
+  "sideways": false
+ },
+ "a/setup-1280": {
+  "firstRow": 342,
+  "rowsSeen": 14,
+  "rows": 32,
+  "viewBottom": 800,
+  "pageHeight": 1551,
+  "sideways": false
+ },
+ "b/staff-390": {
+  "firstRow": 325,
+  "rowsSeen": 4,
+  "rows": 4,
+  "viewBottom": 776,
+  "pageHeight": 997,
+  "sideways": false
+ },
+ "b/staff-768": {
+  "firstRow": 362,
+  "rowsSeen": 4,
+  "rows": 4,
+  "viewBottom": 1024,
+  "pageHeight": 1024,
+  "sideways": false
+ },
+ "b/staff-close-768": {
+  "firstRow": 362,
+  "rowsSeen": 4,
+  "rows": 4,
+  "viewBottom": 1024,
+  "pageHeight": 1024,
+  "sideways": false
+ },
+ "b/vm-390": {
+  "firstRow": null,
+  "rowsSeen": 0,
+  "rows": 0,
+  "viewBottom": 776,
+  "pageHeight": 844,
+  "sideways": false
+ },
+ "b/vm-1280": {
+  "firstRow": null,
+  "rowsSeen": 0,
+  "rows": 0,
+  "viewBottom": 800,
+  "pageHeight": 800,
+  "sideways": false
+ },
+ "b/todo-390": {
+  "firstRow": 362,
+  "rowsSeen": 6,
+  "rows": 9,
+  "viewBottom": 776,
+  "pageHeight": 1079,
+  "sideways": false
+ },
+ "b/edit-390": {
+  "firstRow": 247,
+  "rowsSeen": 11,
+  "rows": 14,
+  "viewBottom": 776,
+  "pageHeight": 1070,
+  "sideways": false
+ },
+ "b/setup-390": {
+  "firstRow": 480,
+  "rowsSeen": 4,
+  "rows": 14,
+  "viewBottom": 776,
+  "pageHeight": 1807,
+  "sideways": false
+ },
+ "b/setup-1280": {
+  "firstRow": 426,
+  "rowsSeen": 6,
+  "rows": 14,
+  "viewBottom": 800,
+  "pageHeight": 1388,
+  "sideways": false
+ },
+ "c/staff-390": {
+  "firstRow": 291,
+  "rowsSeen": 7,
+  "rows": 8,
+  "viewBottom": 776,
+  "pageHeight": 1282,
+  "sideways": false
+ },
+ "c/staff-768": {
+  "firstRow": 375,
+  "rowsSeen": 8,
+  "rows": 8,
+  "viewBottom": 1024,
+  "pageHeight": 1197,
+  "sideways": false
+ },
+ "c/staff-close-768": {
+  "firstRow": 433,
+  "rowsSeen": 11,
+  "rows": 18,
+  "viewBottom": 1024,
+  "pageHeight": 1643,
+  "sideways": false
+ },
+ "c/vm-390": {
+  "firstRow": 390,
+  "rowsSeen": 5,
+  "rows": 11,
+  "viewBottom": 776,
+  "pageHeight": 1498,
+  "sideways": false
+ },
+ "c/vm-1280": {
+  "firstRow": 418,
+  "rowsSeen": 7,
+  "rows": 11,
+  "viewBottom": 800,
+  "pageHeight": 1223,
+  "sideways": false
+ },
+ "c/todo-390": {
+  "firstRow": 239,
+  "rowsSeen": 8,
+  "rows": 20,
+  "viewBottom": 776,
+  "pageHeight": 2138,
+  "sideways": false
+ },
+ "c/edit-390": {
+  "firstRow": 390,
+  "rowsSeen": 5,
+  "rows": 11,
+  "viewBottom": 776,
+  "pageHeight": 1582,
+  "sideways": false
+ },
+ "c/setup-390": {
+  "firstRow": null,
+  "rowsSeen": 0,
+  "rows": 0,
+  "viewBottom": 776,
+  "pageHeight": 844,
+  "sideways": false
+ },
+ "c/setup-1280": {
+  "firstRow": null,
+  "rowsSeen": 0,
+  "rows": 0,
+  "viewBottom": 800,
+  "pageHeight": 800,
+  "sideways": false
+ },
+ "m/staff-390": {
+  "firstRow": 283,
+  "rowsSeen": 7,
+  "rows": 9,
+  "viewBottom": 776,
+  "pageHeight": 1267,
+  "sideways": false
+ },
+ "m/staff-768": {
+  "firstRow": 387,
+  "rowsSeen": 9,
+  "rows": 9,
+  "viewBottom": 1024,
+  "pageHeight": 1082,
+  "sideways": false
+ },
+ "m/staff-close-768": {
+  "firstRow": 341,
+  "rowsSeen": 11,
+  "rows": 18,
+  "viewBottom": 1024,
+  "pageHeight": 1516,
+  "sideways": false
+ },
+ "m/vm-390": {
+  "firstRow": 390,
+  "rowsSeen": 4,
+  "rows": 11,
+  "viewBottom": 776,
+  "pageHeight": 1622,
+  "sideways": false
+ },
+ "m/vm-1280": {
+  "firstRow": 418,
+  "rowsSeen": 7,
+  "rows": 11,
+  "viewBottom": 800,
+  "pageHeight": 1158,
+  "sideways": false
+ },
+ "m/todo-390": {
+  "firstRow": 239,
+  "rowsSeen": 8,
+  "rows": 20,
+  "viewBottom": 776,
+  "pageHeight": 2330,
+  "sideways": false
+ },
+ "m/edit-390": {
+  "firstRow": 390,
+  "rowsSeen": 4,
+  "rows": 12,
+  "viewBottom": 776,
+  "pageHeight": 1773,
+  "sideways": false
+ },
+ "m/setup-390": {
+  "firstRow": 338,
+  "rowsSeen": 9,
+  "rows": 14,
+  "viewBottom": 776,
+  "pageHeight": 1272,
+  "sideways": false
+ },
+ "m/setup-1280": {
+  "firstRow": 326,
+  "rowsSeen": 11,
+  "rows": 14,
+  "viewBottom": 800,
+  "pageHeight": 1084,
+  "sideways": false
+ }
+}
