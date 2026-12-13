@@ -32,6 +32,7 @@ function fixture(L, o = {}) {
 }
 const card = p => p.evaluate(() => { const c = document.querySelector('.ev-card'); return c ? c.textContent.replace(/\s+/g, ' ') : ''; });
 module.exports = {
+  fixture,
   title: 'Functions and events: the hotel\'s events, read only, two weeks ahead',
   asked: 'Build F2: front of house sees events, 14 days by default, the page called Functions and events, and one card across the top with the events, clearly labelled as events so they are not taken for functions.',
   async run(P) {
