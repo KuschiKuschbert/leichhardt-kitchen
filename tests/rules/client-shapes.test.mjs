@@ -52,7 +52,7 @@ import { createRequire } from 'node:module';
 const functionModel = createRequire(import.meta.url)('../../js/functions.js');
 
 setLogLevel('silent');   // a refusal is an answer here, not something to log
-const PIN = '000000', OWNER = 'headchef@test.local', K = 'kitchens/' + PIN + '/';
+const PIN = '0000', OWNER = 'headchef@test.local', K = 'kitchens/' + PIN + '/';
 const rules = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8').replaceAll('KITCHEN_PIN', PIN).replaceAll('OWNER_EMAIL', OWNER).replaceAll('PLATFORM_EMAIL', OWNER).replaceAll('PLATFORM_ID', '');
 let env = await initializeTestEnvironment({ projectId: 'demo-client-shapes', firestore: { rules } });
 await env.clearFirestore();
@@ -170,7 +170,7 @@ const seed = {
   'activity/ann': { name: 'Ann', visits: 1, by: 'ann' }, 'sections/larder': { name: 'Larder', uses: 1, by: 'ann' },
   'learned/slice-onion': { text: 'Slice onion', uses: 3 }, 'ordlearned/cream': { text: 'Cream', uses: 3 },
   'summary/learned': { day: TODAY, items: [] }, 'summary/ordlearned': { day: TODAY, items: [] }, 'summary/waste': { day: TODAY, items: [] },
-  'summary/transfers': { day: TODAY, venues: [], items: [] }, 'summary/usage': { day: TODAY, days: {} },
+  'summary/transfers': { day: TODAY, venues: [], items: [] }, 'summary/events': { v: 1, from: TODAY, okAt: 1, triedAt: 1, failedAt: 0, days: {} }, 'summary/usage': { day: TODAY, days: {} },
   [`digest/${PAST}`]: { v: 1, day: PAST, at: 1, prep: [], orders: [] },
   'views/burger': { name: 'Burger', n: 1, by: 'ann' }, 'misses/tofu': { q: 'tofu', n: 1, by: 'ann' },
   'deliveries/del1': { day: TODAY, receivedAt: NOW - 60000, recordedAt: NOW, supplier: 'Valley Veg', chilled: 3, frozen: null, note: '', receivedBy: 'Ann', receivedById: 'ann', by: 'ann' },
@@ -382,6 +382,7 @@ row('js/prep.js clkSave(): To fix, with the kitchen mail and the chef to-do in o
 row('js/prep.js clkSave(): a look under another station or id is refused (never sent)', { ok: [], asks: [], run: (db, w, r) => W(r, [['set', 'closeLooks/' + YDAY + '_grill', { day: YDAY, g: 'hot', st: 'good', job: '', note: '', who: 'Kit', at: Date.now() }]]) });
 row('js/prep.js clkSave(): a look with another field is refused (never sent)', { ok: [], asks: [], run: (db, w, r) => W(r, [['set', 'closeLooks/' + YDAY + '_pans', { day: YDAY, g: 'pans', st: 'good', job: '', note: '', who: 'Kit', at: Date.now(), cook: 'Ann' }]]) });
 row('js/prep.js watchXfer(): today\'s transfer lines listener', { ok: KITCHEN, asks: KITCHEN, run: db => listen(C(db, `transfers/${TODAY}/lines`)) });
+row('js/functions.js the events card: summary/events get, once a day', { ok: ALL, asks: ALL, run: db => getDoc(D(db, 'summary/events')) });
 row('js/prep.js loadXSum(): summary/transfers get', { ok: KITCHEN, asks: KITCHEN, run: db => getDoc(D(db, 'summary/transfers')) });
 row('js/prep.js xferStatsHTML() (admin Reports): a past day\'s transfer lines', { ok: GOOGLE, asks: GOOGLE, run: db => getDocs(C(db, `transfers/${PAST}/lines`)) });
 
@@ -393,6 +394,13 @@ row('js/prep.js loadNotes(): every personal ping, for those who manage pings', {
 // a kitchen screen the head chef turns on (locked-screen pings, head chef 1 Dec 2026, docs/locked-pings.md): this device's
 // own record, which lets it read pings for everyone while nobody is signed in on it; the list and Turn off in Settings.
 // Not screens/: the removed Screens row's old records live there (below), and the rules still refuse that name to all
+// Lunch and dinner covers (js/cover-chef.js through coversHTML(), 13 Dec 2026): the head chef and the admin read
+// KBSnap's numbers, the night's summary and the fixes, and save fixes with v one up; nobody else, the sous chef included.
+for (const d of ['days', 'team', 'fixes']) row('js/prep.js coversHTML() get(): the covers card reads kbsnap/' + d, { ok: HEAD_CHEFS, asks: HEAD_CHEFS,
+  prep: () => put({ ['kbsnap/' + d]: { v: 1, at: NOW } }), run: db => getDocFromServer(D(db, 'kbsnap/' + d)) });
+row('js/prep.js coversHTML() saveFixes(): the head chef changes a day, releases a record or turns the lines on (kbsnap/fixes)', { ok: HEAD_CHEFS, asks: HEAD_CHEFS,
+  prep: () => put({ 'kbsnap/fixes': { v: 2, teamOn: false, days: {}, release: {}, at: NOW, by: 'kit' } }),
+  run: (db, w, r) => W(r, [['set', 'kbsnap/fixes', { teamOn: true, days: { '2026-12-12': { l: { i: 140, k: 10, f: null, at: '15:45' }, d: null } }, release: { '2026-12-11': NOW }, at: NOW, v: 3 }]]) });
 row('js/prep.js screenSet(): the head chef turns this screen on (pingscreens/<this device>)', { ok: HEAD_CHEFS, asks: HEAD_CHEFS,
   prep: role => put({ ['pingscreens/' + UID[role]]: null }), run: (db, w, r) => W(r, [['set', 'pingscreens/' + UID[r], { at: Date.now(), name: 'Pass tablet', v: 1 }]]) });
 row('js/prep.js screensLoad(): the head chef lists the kitchen screens', { ok: HEAD_CHEFS, asks: HEAD_CHEFS, run: db => getDocs(C(db, 'pingscreens')) });
@@ -1205,6 +1213,21 @@ row('js/prep.js proofWord(): protected word config and private audit in one W() 
   prep: r => put({ 'config/main': CFG, ['proofHistory/proof-word-' + r]: null }), after: () => put({ 'config/main': CFG }),
   run: (db, w, r) => W(r, [['set', 'config/main', { proofWords: ['brie'], proofV: 1, proofEvent: 'proof-word-' + r }, true],
     ['set', 'proofHistory/proof-word-' + r, { kind: 'word', action: 'keep', word: 'brie', v: 1, at: NOW }]]) });
+
+/* ---------- the error log (11 Dec 2026, docs/error-log.md): a send from any PIN session, the admin's read and marks ---------- */
+const ERR_ID = TODAY + '_a1b2c3d4e5f6';
+const errRecord = r => ({ day: TODAY, fp: 'a1b2c3d4e5f6', kind: 'error', msg: 'TypeError: x is undefined', src: 'js/prep.js:120:4', stack: 'at draw (js/prep.js:120:4)',
+  page: '#/prep', ver: '2026-12-11 15:05', dev: 'iPhone Safari 18 app', role: 'staff', n: increment(1), last: NOW, done: false });
+row('js/prep.js errSend(): one merged record per error per day, n as an increment', { ok: PINS, asks: PINS,
+  prep: () => put({ ['errors/' + ERR_ID]: null }), run: (db, w, r) => W(r, [['set', 'errors/' + ERR_ID, errRecord(r), true]]) });
+row('js/prep.js errSend(): a repeat of an error marked fixed opens it again', { ok: PINS, asks: PINS,
+  prep: () => put({ ['errors/' + ERR_ID]: { ...errRecord(), n: 4, done: true, doneAt: NOW - DAY, doneBy: 'kit', by: 'ann' } }),
+  run: (db, w, r) => W(r, [['set', 'errors/' + ERR_ID, errRecord(r), true]]) });
+row('js/prep.js errAdapter().list(): the last 14 days, newest first, at most 300', { ok: GOOGLE, asks: GOOGLE,
+  run: db => getDocsFromServer(query(C(db, 'errors'), where('day', '>=', PAST), orderBy('day', 'desc'), limit(300))) });
+row('js/prep.js errAdapter().mark(): Mark fixed and Open again', { ok: GOOGLE, asks: GOOGLE,
+  prep: () => put({ ['errors/' + ERR_ID]: { ...errRecord(), n: 4, by: 'ann' } }),
+  run: (db, w, r) => W(r, [['upd', 'errors/' + ERR_ID, { done: true, doneAt: NOW, doneBy: 'kit' }]]) });
 
 /* ---------- cleaning: on-open server reads and versioned W() writes ---------- */
 const CLEAN_OPEN = 253402178400000;

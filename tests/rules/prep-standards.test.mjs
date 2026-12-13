@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { anonContext, dailySession, seedOwnerDevice } from './device-auth-fixtures.mjs';
 
 setLogLevel('silent');
-const PIN = '000000', OWNER = 'headchef@test.local', K = 'kitchens/' + PIN + '/';
+const PIN = '0000', OWNER = 'headchef@test.local', K = 'kitchens/' + PIN + '/';
 const rules = readFileSync(process.env.RULES || new URL('../../firestore.rules', import.meta.url), 'utf8')
   .replaceAll('KITCHEN_PIN', PIN).replaceAll('OWNER_EMAIL', OWNER).replaceAll('PLATFORM_EMAIL', OWNER).replaceAll('PLATFORM_ID', '');
 

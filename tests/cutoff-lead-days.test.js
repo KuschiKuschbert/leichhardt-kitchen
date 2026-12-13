@@ -109,7 +109,8 @@ async function openCutoffs(p) {
   await p.click('.cut-tl a.cut-n');
   await L.waitFor(p, () => !!document.querySelector('input[data-sf="qty"]'), null, 15000);
   ok(await p.evaluate(day => location.hash === '#/suppliers/cutoff/northside/' + day, testDay), 'reminder opens its supplier sheet using the cutoff date');
-  ok(/Delivery: 2027-01-10/.test(await txt(p, '.su-cutoff')), 'supplier sheet shows the exact future delivery date');
+  const cutCard = await txt(p, '.su-cutoff');
+  ok(/for Sun 10 Jan/.test(cutCard) && !/2027-01-10|Delivery:/.test(cutCard), 'supplier sheet shows the exact future delivery date once, in kitchen words: for Sun 10 Jan');
   await p.fill('input[data-sf="qty"][data-i="t-stock"]', '3');
   await p.click('[data-su="review"]');
   await L.waitFor(p, () => !!document.querySelector('[data-su="record"]:not([disabled])'), null, 10000);

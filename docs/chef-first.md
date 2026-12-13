@@ -36,13 +36,19 @@ Already done this way: a staff request that matches no supplier item (**...is on
 
 ### Plain words
 
-Done 2 December 2026: Cleaning (one word, job; no "coverage", "occurrences" or "repeats apply"), Before service ("minimums" and "other names"), pings, minutes, the expiry check and a past day on Today's team.
+Done 2 December 2026: Cleaning (one word, job; no "coverage", "occurrences" or "repeats apply"; two lines were missed and are back in the table below, 13 Dec 2026), Before service ("minimums" and "other names"), pings, minutes, the expiry check and a past day on Today's team.
 
 Done 2 December 2026 (admin): supplier errors say what to do and label any code "for the owner"; a new recipe's "Short id" is its Link name, filled in from its name; the kitchen PIN change and the backup no longer talk about "rules"; Reports prints what was left out in words; the admin rooms are Things to check, Where items came from, Name links, Saved name links, Training checks and Prep minimums (owner's choice).
 
 | On screen | Where | Plainer |
 | --- | --- | --- |
 | "groups" and "sections" for the same thing | Cleaning | One word |
+| "Record each occurrence" (`js/cleaning.js:1207`, and the close guide's match in `js/night-close.js`) and "Jobs done after each service, prep or use count each time one is recorded" (`js/cleaning.js:1309`) | Cleaning, cook's page (13 Dec 2026) | "Record this time"; the counting line for chefs only, or gone |
+| "Awaiting Pass check", "Verify Pass check" | Cleaning | The head chef's word for the second person's check (the head chef's call) |
+| "Coverage", "Available infrastructure", "Source counts", "Data quality", "Recorded evidence", "generation" | Admin analysis rooms (`js/admin-intelligence.js`) (13 Dec 2026) | "Days counted", "Names the book could not match", "where it was written"; the infrastructure counts folded away or gone |
+| "The Nightly learning run in GitHub needs a look." | Inbox, the Nightly run row (`js/admin-dashboard.js:371`) (13 Dec 2026) | "Last night's numbers did not come in. Tell the owner." |
+| "Weekly average", "Expected demand", "Adjust expected demand", "Calculate prep", "approved planning weeks", "section standards", "prep standards" | Sales planning on the supplier order (`js/supplier-planning.js`, `js/sales-recipe-prep.js`) (13 Dec 2026) | "You usually sell about 40 a week"; "prep minimum", the page's own name; the working behind "How was this worked out?" |
+| "Add them in the admin panel, Venue, Shifts" (no room is called Venue now) | Today's team, the first thing a new venue sees (`js/prep.js:20463`) (13 Dec 2026) | "Tap Set up the shifts below" |
 
 ### Upload, do not type
 
@@ -59,3 +65,7 @@ The council's verdicts on these, on default times and on guide changes for sous 
 | --- | --- |
 | Shifts | Empty; "Add Lunch and Dinner" with blank times. Times stay blank: only times the head chef confirms are saved |
 | Kitchen sections | Empty; a one-tap list of a usual kitchen's names, labelled to change before saving (2 Dec 2026) |
+| What is left to set up | No list anywhere (13 Dec 2026). The Getting started rows and the Inbox row are chosen (step 3 of the [second venue brief](second-venue-options/brief.md)) and not built: build them first, before the Strand's first sign-in |
+| Recipes | "No recipes yet." with no next step for the head chef (`js/app.js:1291`). The AVC card upload that would fill it is not built (open work, item 3) |
+| Staff PINs | A new person can set a PIN for 7 days after the save (`PIN_OPEN_DAYS`), and People does not say who has set one or when the window closes. A roster uploaded early runs out |
+| Video guides | All 21 say "Video to come: the head chef adds it here" at a new venue; 42 links to paste. Leichhardt's videos as the default is the owner's call (they may show Leichhardt names) |

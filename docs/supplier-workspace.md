@@ -220,6 +220,8 @@ Changing the search or selecting another order cancels an armed **Replace draft 
 
 Typing or editing **Find an item** in Supplier order and Manage catalogue keeps focus and the caret when results redraw. **Clear search** returns focus to the field and restores the list. The shared search keeps a query that is still waiting to apply through an unrelated redraw. The filter continues to work on loaded items and uses the same debounce and Enter behaviour as Order history.
 
+On a phone with a sales week imported, **Sales links (96)** shares the row: its count takes a second line inside the button, the supplier picker takes the smaller share, and an empty box keeps no room for the clear button it does not show yet (13 Dec 2026, it showed only "Ite"). At 390 px an empty box has about 120 px for its words and a typed one about 80 px, with the row no taller. `tests/supplier-sales.test.js` holds both.
+
 `tests/supplier-search-caret.test.js` checks full keyboard entry, edits at the caret, Clear, redraws and supplier reads and writes at 390, 768 and 1280 px. The same test checks the History caret and selected order. The compatible Supplier UI loads from `js/suppliers.js?v=33` with API 12.
 
 ### Ticked on the order list only, 5 November 2026
@@ -236,6 +238,7 @@ The head chef got stuck recording a supplier order. Since the order list became 
 
 - A tick on the order list says the order is in, with no quantities, so it no longer stops Review (`beginReview()` in js/suppliers.js). The occurrence record decides: Review still reads `supplierlinks/<day>_<cut-off id>` (one read, as before), and an order already recorded for the cut-off still needs Additional order.
 - That refusal shows **Additional order** in place of Try again, and choosing it clears the refusal.
+- The cut-off card names the delivery day once, in kitchen words: "Mon, 14 Dec, 13:00 for Wed 16 Dec". It no longer adds "Delivery: 2026-12-16" under that line; a cut-off whose line does not name the day says "Delivery: Wed 16 Dec" (`deliveryHTML()`, 13 Dec 2026).
 - The cut-off card says **Ticked as ordered** with "Ticked on the order list. Review records its quantities." while the last order read is not for this cut-off; once an order is recorded it says An order is marked as placed, as before. Review says "Records the quantities of the order ticked for ...".
 - Recording takes over the tick with the recorder and the time of the recording, in the same transaction as before (the rules need the tick, the order and the link to match).
 

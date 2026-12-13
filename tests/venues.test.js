@@ -43,10 +43,21 @@ function registry(extra) {
   ok(fs.readFileSync(path.join(root, 'js', 'firebase-config.js'), 'utf8') === V.configJs(home), 'the settings the phones load are made from venues/leichhardt.json');
   ok(V.configJs(home).includes('window.LK_SUPPLIER_SALES_ENABLED = true;') &&
     !V.configJs(demo).includes('LK_SUPPLIER_SALES_ENABLED'), 'the generated settings enable the supplier sales pilot only for an opted-in venue');
+  ok(V.configJs(home).includes("window.LK_VENUE = 'leichhardt';") && V.configJs(demo).includes("window.LK_VENUE = '" + demo.id + "';"),
+    'every venue\'s settings name its venue, for its own KBSnap download (KBSnap-<id>.exe)');
   ok(V.configJs(home).includes('window.LK_PREP_CHART_ENABLED = true;') &&
     !V.configJs(demo).includes('LK_PREP_CHART_ENABLED') &&
     V.matrix([home, demo]).map(v => v.prepChart).join(',') === 'true,false', 'only venues using the acceptance chart run the matcher and show its report');
   ok(throws(() => V.validVenue(Object.assign(copy(home), { prepChart: 'true' })), /prepChart is true or false/), 'an invalid chart opt-in is refused');
+  ok(home.events && home.events.page === 'https://leichhardthotel.com.au/whats-on/' &&
+    V.matrix([home, demo]).map(v => v.events).join(',') === 'true,false', 'only a venue with an events page reads the hotel\'s events each night');
+  ok(throws(() => V.validVenue(Object.assign(copy(home), { events: { page: 'http://leichhardthotel.com.au/whats-on/', skip: [] } })), /events.page/), 'an events page that is not https is refused');
+  ok(throws(() => V.validVenue(Object.assign(copy(home), { events: { page: 'https://leichhardthotel.com.au/whats-on/', skip: ['Not A Slug'] } })), /events.skip/), 'a skip list of anything but short names is refused');
+  ok(throws(() => V.validVenue(Object.assign(copy(home), { events: { page: 'https://leichhardthotel.com.au/whats-on/', skip: [], extra: 1 } })), /events is/), 'an events entry with other fields is refused');
+  ok(home.kbsnap && home.kbsnap.label === 'KBSnap/leichhardt' && V.matrix([home, demo]).map(v => v.kbsnap).join(',') === 'true,false', 'only a venue with a KBSnap mailbox reads its cover reports each night');
+  ok(throws(() => V.validVenue(Object.assign(copy(home), { kbsnap: { mailbox: home.kbsnap.mailbox, label: 'KBSnap/demo' } })), /kbsnap.label/), 'a KBSnap label for another venue is refused');
+  ok(throws(() => V.validVenue(Object.assign(copy(home), { kbsnap: { mailbox: 'someone@example.com', label: 'KBSnap/leichhardt' } })), /kbsnap.mailbox/), 'a KBSnap mailbox that is not a Gmail address is refused');
+  ok(throws(() => V.validVenue(Object.assign(copy(home), { kbsnap: { mailbox: home.kbsnap.mailbox, label: 'KBSnap/leichhardt', password: 'x' } })), /kbsnap is/), 'a KBSnap entry with other fields (a password) is refused');
   const other = Object.assign(copy(home), { firebase: Object.assign(copy(home.firebase), { projectId: 'another-project', authDomain: 'another-project.firebaseapp.com', storageBucket: 'another-project.firebasestorage.app' }) });
   const fake = fs.mkdtempSync(path.join(tmp, 'pages-'));
   fs.mkdirSync(path.join(fake, 'js'));
@@ -70,6 +81,41 @@ function registry(extra) {
   ok(throws(() => V.checkRegistry(two), /repository secrets/), 'two venues while one still uses repository secrets is refused (a missing secret would be the other venue\'s)');
   ok(throws(() => V.checkRegistry([Object.assign(copy(home), { secrets: 'environment' }), copy(demo), Object.assign(copy(demo), { id: 'demo2', address: 'https://demo-venue-kb.firebaseapp.com/' })]), /share one project/), 'two venues on one project are refused');
   ok(!throws(() => V.checkRegistry([Object.assign(copy(home), { secrets: 'environment' }), copy(demo)]), /./), 'two venues, each with its own environment, are fine');
+
+  // 1b. The kitchen PIN is exactly 4 digits everywhere, as the phones take it (13 Dec 2026, docs/venues.md). Every line in a
+  // workflow, script or the Lock probe that checks a PIN's length is found and must say exactly 4 (a date's \d{2} on the same line is not a
+  // PIN check). The ten-plus jobs that read the PIN must each keep a check.
+  {
+    const files = [];
+    for (const dir of [path.join('.github', 'workflows'), 'scripts']) {
+      for (const f of fs.readdirSync(path.join(root, dir))) if (/\.(yml|mjs|cjs|js|sh)$/.test(f)) files.push(path.join(dir, f));
+    }
+    files.push(path.join('tests', 'rules', 'probe.mjs'));
+    const pinLine = /KITCHEN_PIN|\bpin\b|\bPIN\b/;
+    const bounds = /(?:\\d|\[0-9\])\{(\d+)(?:,(\d*))?\}/g, words = /\b(\d+|four|six|eight) to (\d+|four|six|eight) digits\b/ig;
+    const bad = [], checked = {};
+    for (const f of files) {
+      fs.readFileSync(path.join(root, f), 'utf8').split('\n').forEach((line, i) => {
+        if (!pinLine.test(line)) return;
+        let m;
+        bounds.lastIndex = 0;
+        while ((m = bounds.exec(line))) {
+          if (m[1] === '4' && m[2] === undefined) (checked[f] = checked[f] || []).push(i + 1);
+          else if (m[2] !== undefined || +m[1] >= 3) bad.push(f + ':' + (i + 1) + ' ' + m[0]);
+        }
+        if (words.test(line)) bad.push(f + ':' + (i + 1) + ' says a range of digits');
+        words.lastIndex = 0;
+      });
+    }
+    ok(bad.length === 0, 'every check of the kitchen PIN in the workflows and scripts takes exactly 4 digits and says so' + (bad.length ? ': ' + bad.join(', ') : ''));
+    const must = ['.github/workflows/venue-setup.yml', '.github/workflows/publish-rules.yml', 'scripts/publish-rules.sh', 'scripts/nightly-backup.mjs',
+      'scripts/access-bootstrap.mjs', 'scripts/import-prep-standards.mjs', 'scripts/cutoff-push.mjs', 'scripts/nightly-learn.mjs', 'scripts/nightly-analysis.mjs',
+      'scripts/nightly-events.mjs', 'scripts/nightly-kbsnap.mjs', 'scripts/match-live-prep.mjs', 'scripts/function-order-receipts.mjs', 'scripts/season-recap.mjs',
+      'scripts/transfer-index.mjs', 'scripts/waste-range-check.mjs', 'tests/rules/probe.mjs'].map(f => f.replace(/\//g, path.sep));
+    const missing = must.filter(f => !checked[f]);
+    ok(missing.length === 0, 'each job that reads the kitchen PIN still checks it is 4 digits' + (missing.length ? ': missing in ' + missing.join(', ') : ''));
+    ok(!/4 to 8 digits|4 to 6 digits/.test(fs.readFileSync(path.join(root, 'docs', 'venues.md'), 'utf8')), 'docs/venues.md no longer says some checks take 4 to 8 or 4 to 6 digits');
+  }
 
   // 2. The guard each job runs first
   const sa = p => JSON.stringify({ type: 'service_account', project_id: p, private_key: '-----BEGIN PRIVATE KEY-----made-up' });

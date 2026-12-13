@@ -15,7 +15,7 @@ import { createHash } from 'node:crypto';
 import { anonContext, adminGrant, nextFour } from './device-auth-fixtures.mjs';
 setLogLevel('silent');
 
-const PIN = '000000', K = `kitchens/${PIN}/`, NOW = Date.now();
+const PIN = '0000', K = `kitchens/${PIN}/`, NOW = Date.now();
 const TEMPLATE = readFileSync(process.env.RULES || new URL('../../firestore.rules', import.meta.url), 'utf8');
 // The publish workflow's fill (.github/workflows/publish-rules.yml, Fill in the template), as text.
 export function fill(src, { pin, owner, platform, platformId }) {

@@ -9,7 +9,7 @@ import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 if (!process.env.FIRESTORE_EMULATOR_HOST) throw Error('This check needs the local Firestore emulator.');
 const db = getFirestore(initializeApp({ projectId: 'demo-test' }, 'backup-reuse-check'));
-const pin = '999998', K = db.collection('kitchens').doc(pin);
+const pin = '9998', K = db.collection('kitchens').doc(pin);
 const NOW = Date.parse('2026-10-31T04:00:00Z');   // Saturday 14:00 in the kitchen
 const day = n => new Date(NOW + 36000000 - n * 86400000).toISOString().slice(0, 10);
 const folder = mkdtempSync(join(tmpdir(), 'backup-reuse-'));

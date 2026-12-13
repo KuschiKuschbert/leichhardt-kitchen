@@ -2,8 +2,8 @@
 import { initializeApp, cert, deleteApp } from 'firebase-admin/app';
 import { getFirestore, FieldPath } from 'firebase-admin/firestore';
 const emulator = !!process.env.FIRESTORE_EMULATOR_HOST;
-const pin = process.env.KITCHEN_PIN || (emulator ? '000000' : '');
-if (!/^\d{4,8}$/.test(pin)) throw new Error('KITCHEN_PIN is required');
+const pin = process.env.KITCHEN_PIN || (emulator ? '0000' : '');
+if (!/^\d{4}$/.test(pin)) throw new Error('KITCHEN_PIN is required (4 digits)');
 const app = initializeApp(emulator ? { projectId: 'demo-test' } : { credential: cert(JSON.parse(process.env.FIREBASE_SA || '{}')) });
 try {
   const db = getFirestore(app), today = new Date(Date.now() + 10 * 3600000).toISOString().slice(0, 10);

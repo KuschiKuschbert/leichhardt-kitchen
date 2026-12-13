@@ -21,12 +21,17 @@ const CLASSES = [
   'up-heading', 'up-toggle', 'up-jobs', 'up-cue',
   'su-last-kind', 'su-last-wide', 'su-last-dow',
   'su-attn', 'su-warn', 'su-portion-dishes', 'su-portion-fold', 'su-portion-hint',
+  // Sales links and Order from sales (13 Dec 2026): the count that adds up, the ticks, the open dish in the dock, the sum, the answer first
+  'su-sales-count', 'su-sales-tick', 'su-dock-linking', 'su-sales-sum', 'su-q', 'su-plan-answer', 'su-plan-sum',
+  // the recipe cards fill the one-dish link (13 Dec 2026, step 2): where it came from, the trim question, what was not filled
+  'su-card-line', 'su-card-hint', 'su-card-rest', 'su-trim', 'su-trim-sum', 'su-card-ask', 'su-sales-wait', 'su-sales-cover', 'su-sales-alike',
   'ko-row', 'ko-chip', 'ko-say',
   'fe-list-tools', 'fe-contact-row', 'fe-tcell', 'fe-time', 'fe-tsay', 'fe-tq', 'fe-tamb', 'fe-tl', 'fe-tl-o',
   'cooling-clock', 'cooling-clock-status', 'cooling-chip', 'cooling-menu', 'cooling-row', 'cooling-start', 'cooling-status', 'cooling-error',
   'ux-swipe', 'ux-swipe-handle', 'ux-swipe-dragging',
   'ux-modal', 'ux-modal-close', 'ux-modal-head', 'ux-modal-title', 'ux-modal-grip', 'ux-modal-shade',
   'nb-prog', 'p-card', 'p-h', 'hint', 'btn-row', 'btn', 'dark', 'p-link', 'p-err', 'chip', 'ux-picker', 'hm-team-staff', 'hm-staff-first', 'hm-rota', 'hm-tp-move', 'hm-starts', 'hm-st', 'hm-st-t', 'hm-st-n', 'hm-st-sec', 'hm-st-back', 'hm-st-again', 'hm-st-now', 'hm-st-none', 'is-gone',
+  'el-log', 'el-top', 'el-row', 'el-head', 'el-kind', 'el-state', 'el-msg', 'el-src', 'el-line', 'el-pre', 'el-acts', 'el-status', 'el-cap',
   'nt-wrap', 'nt-bg', 'nt', 'nt-grip', 'nt-in', 'nt-head', 'nt-eb', 'nt-h', 'nt-date', 'nt-body', 'nt-foot', 'nt-got', 'nt-got-slot',
   'tm-chip', 'wtop-icons', 'rb-venue', 'is-due', 'nb-pw', 'nb-tmset', 'nb-tmday', 'tm-fold', 'nb-ai', 'nb-aw', 'nb-onslot', 'nb-hbar', 'wb-list', 'nb-sgr', 'nb-sgadd', 'o-cut-fold', 'o-cut-cue', 'o-cut-action', 'o-cut-more', 'dl-at', 'dl-dot', 'dl-rb', 'hm-board', 'hm-a', 'hm-paper', 'hm-sec', 'w-secs', 'tr-card', 'tr-cv', 'tr-ret', 'fn-c0', 'fn-cnext', 'fn-end', 'fn-quiet', 'fn-svc-board', 'fn-svc-cd', 'fn-svc-diet', 'fn-svc-k', 'fn-svc-kin', 'fn-svc-kslot', 'fn-svc-kmore', 'fn-svc-shelf', 'fn-svc-trip', 'fn-ws', 'fn-svc-wl', 'jumps', 'ch-grid', 'ch-line', 'find-i',
   'set-block', 'label', 'a-ch-h', 'dsh-need-miss', 'cln-weigh-row', 'cln-weigh-ctl', 'cln-weigh-h', 'cln-weigh-filter', 'cln-weigh-dock', 'cln-kind', 'cln-weigh-err', 'cln-days', 'cln-days-sum', 'cln-day-row', 'cln-day-staff', 'cln-days-save', 'cln-sug-wrap', 'cln-sug-start', 'cln-sug-off', 'cln-sug-sum', 'cln-sug-rules', 'cln-sug-list', 'cln-sug-row', 'cln-sug', 'cln-sug-state', 'cln-sug-dock', 'rec-miss', 'rec-miss-h', 'rec-who', 'rec-sec-h', 'clk-sec', 'clk-quiet', 'clk-look', 'clk-acts', 'clk-form', 'c-tools', 'c-tool', 'c-tool-go', 'a-tablewrap', 'a-table', 'a-plain', 'sk-c', 'a-legend', 'dsh-inbox', 'dsh-dtile', 'dsh-cmp', 'dsh-charts-btn', 'tm-learn', 'a-find', 'fd-sheet', 'a-g-c', 'wm-tile', 'wm-due',
@@ -48,7 +53,7 @@ const CLASSES = [
   'tm-person-row', 'tm-person-details', 'tm-planstate', 'tm-next-overview', 'tm-roster', 'tm-roster-days', 'tm-roster-missing', 'tm-roster-time', 'tm-roster-link', 'tm-roster-links',
 
 'tm-worksheet', 'tm-worksheet-head', 'tm-person-head', 'tm-person-section', 'tm-quick-add', 'tm-quick-people', 'tm-quick-services',
-  'cln-page', 'cln-book', 'cln-row', 'cln-matrix', 'cln-day-pick', 'cln-form', 'cln-detail', 'cln-task-detail', 'cln-occurrence', 'cln-checks', 'cln-import', 'cln-packdown', 'cln-packdown-title', 'cln-temperature',
+  'cln-page', 'cln-book', 'cln-row', 'cln-day-pick', 'cln-form', 'cln-detail', 'cln-task-detail', 'cln-occurrence', 'cln-checks', 'cln-import', 'cln-packdown', 'cln-packdown-title', 'cln-temperature',
   'cln-chef-page', 'cln-fold', 'cln-fold-toggle', 'cln-repeat-browser', 'cln-repeat-layout', 'cln-template-summary', 'cln-editor',
   // section cleaning (25 Nov 2026): the small line that says how often, the Load panel and the first date notice
   'cln-often', 'cln-section-import', 'cln-first-date', 'cln-mine', 'cln-mine-title', 'cln-rest-title',
@@ -82,6 +87,7 @@ const CLASSES = [
   'dr-notebook', 'dr-book', 'dr-bookhead', 'dr-usual', 'dr-work', 'dr-spine', 'dr-people',
   'is-leaving', 'nb-offw', 'nb-fnoff', 'fn-next-off', 'nb-forfn', 'nb-tick-status', 'p-toast-chip',
   'fn-daycard', 'fn-dp-tog', 'fn-dp-miss', 'fn-dp-g', 'fn-paper-prep', 'fn-paper-fns', 'fn-paper-fn',
+  'ev-card', 'ev-h', 'ev-not', 'ev-old', 'ev-wk', 'ev-one', 'ev-short', 'tm-ev',
   'fn-ahead', 'fn-ahead-b', 'fn-ahead-l', 'fn-ahead-t', 'fn-ahead-n', 'fn-ahead-p', 'fn-ahead-more', 'fn-ahead-hide', 'is-ahead',
   'fn-hm', 'fn-hm-line', 'fn-hu', 'fn-hu-got', 'fn-hu-undo', 'fn-ahead-ack', 'fn-wk', 'fn-seen', 'fn-seen-l', 'fn-seen-r', 'fn-seen-t',
   'o-fn-tag', 'o-fn-when', 'o-fn-for', 'o-fn-held', 'fno-order', 'fno-tick', 'fno-allocations', 'fno-roster', 'fno-feedback',
@@ -108,6 +114,15 @@ HELPERS.push('dayNavHTML');
 
 const missing = [];
 CLASSES.forEach(c => { if (!new RegExp('\\.' + c.replace(/[-]/g, '\\-') + '(?![A-Za-z0-9_-])').test(css)) missing.push('.' + c); });
+// A name here must be built by some code, not only styled (13 Dec 2026): CSS for a class nothing builds is dead weight on every phone.
+// A name made from a prefix, such as 'dsh-h' + n, is listed in BUILT_FROM_PREFIX with the prefix it comes from.
+// The old Today's team names are held until the head chef says go (docs/open-work.md, item 14), then they leave with their styles.
+// tm-grid is not in item 14's list, but it is the old grid those rows sat in, so it waits with them.
+const BUILT_FROM_PREFIX = {};
+const HELD_ITEM_14 = ['tm-viewbar', 'tm-dayperson', 'tm-row-fields', 'tm-row-summary', 'tm-grid', 'tm-grid-row', 'tm-grid-brk', 'tm-grid-note', 'tm-bench-shifts', 'tm-worksheet-head', 'tm-person-head', 'tm-person-section'];
+const codeText = read('index.html') + '\n' + js;
+const unbuilt = CLASSES.filter(c => !HELD_ITEM_14.includes(c) && !(BUILT_FROM_PREFIX[c] ? codeText.includes(BUILT_FROM_PREFIX[c]) : new RegExp('(?<![A-Za-z0-9_-])' + c.replace(/-/g, '\\-') + '(?![A-Za-z0-9_-])').test(codeText)));
+assert.deepEqual(unbuilt, [], 'docs/design-patterns.md names these classes, but no code builds them: ' + unbuilt.join(', ') + '. Remove them with their styles, or list the prefix that builds them.');
 TOKENS.forEach(t => { if (!new RegExp(t.replace(/[-]/g, '\\-') + '\\s*:').test(css)) missing.push(t); });
 HELPERS.forEach(h => { if (!new RegExp('function ' + h + '\\s*\\(').test(js)) missing.push(h + '()'); });
 GLOBALS.forEach(g => { if (!new RegExp('(var|const|window\\.)\\s*' + g + '\\s*=').test(js)) missing.push(g); });

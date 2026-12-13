@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { anonContext, dailySession, seedOwnerDevice } from './device-auth-fixtures.mjs';
 
 setLogLevel('silent');
-const PIN = '000000', OWNER = 'headchef@test.local', K = `kitchens/${PIN}/`;
+const PIN = '0000', OWNER = 'headchef@test.local', K = `kitchens/${PIN}/`;
 const source = process.env.RULES || new URL('../../firestore.rules', import.meta.url);
 const rules = readFileSync(source, 'utf8').replaceAll('KITCHEN_PIN', PIN).replaceAll('OWNER_EMAIL', OWNER).replaceAll('PLATFORM_EMAIL', OWNER).replaceAll('PLATFORM_ID', '');
 const env = await initializeTestEnvironment({ projectId: 'demo-prep-attribution', firestore: { rules } });

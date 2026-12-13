@@ -5,8 +5,8 @@ import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebas
 import { collection, doc, getDoc, getDocs, query, where, setDoc, deleteDoc } from 'firebase/firestore';
 import { readFileSync } from 'node:fs';
 import { anonContext, dailySession, seedOwnerDevice } from './device-auth-fixtures.mjs';
-const K = 'kitchens/000000/', now = Date.now(), day = new Date(now + 36000000).toISOString().slice(0, 10);
-const rules = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8').replaceAll('KITCHEN_PIN', '000000').replaceAll('OWNER_EMAIL', 'owner@test.local').replaceAll('PLATFORM_EMAIL', 'owner@test.local').replaceAll('PLATFORM_ID', '');
+const K = 'kitchens/0000/', now = Date.now(), day = new Date(now + 36000000).toISOString().slice(0, 10);
+const rules = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8').replaceAll('KITCHEN_PIN', '0000').replaceAll('OWNER_EMAIL', 'owner@test.local').replaceAll('PLATFORM_EMAIL', 'owner@test.local').replaceAll('PLATFORM_ID', '');
 const env = await initializeTestEnvironment({ projectId: 'demo-locked-pings', firestore: { rules } });
 const cfg = { people: [], staffIds: ['head', 'sam', 'ann', 'fn'], sousIds: ['sam'], headId: 'head', pingIds: ['head', 'sam'], fnOnlyIds: ['fn'] };
 const ping = { text: 'Gaming room snacks', tag: 'none', start: day, until: day, dows: [], tm: 900, removed: false, at: now, upd: now, author: 'sam', by: 'sam' };

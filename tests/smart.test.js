@@ -188,14 +188,14 @@ async function centreOf(p, sel) { const b = await p.locator(sel).first().boundin
   const cos = w.els.find(e => e.ing === 'Cos lettuce');
   ok(!!cos && cos.k === 0 && w.els.filter(e => e.t === 'item').every(e => e === cos || e.k > cos.k), 'Caesar: the cos is the base, everything else on it');
   ok(w.onWare && new Set(w.els.map(e => e.ing)).size === w.els.length, 'Caesar: every part in the bowl, none twice');
-  // cut and cooked the way the dish says (no card of its own): the toasted sourdough is the library's slice, toasted
-  const toast = w.els.find(e => e.ing === 'Toasted sourdough');
-  ok(!!toast && toast.t === 'raw' && toast.dr === 'sourdough-slice' && toast.ck === 'toasted' && cos.k < toast.k, 'Caesar: the toasted sourdough is drawn toasted');
+  // the head chef's card (folded 13 Dec 2026) tops it with croutons from their own card, no toasted sourdough slice
+  const crou = w.els.find(e => e.ing === 'croutons');
+  ok(!!crou && cos.k < crou.k && !w.els.some(e => e.ing === 'Toasted sourdough'), 'Caesar: the croutons sit on the cos, no toasted sourdough (' + w.els.map(e => e.ing).join(', ') + ')');
   // Try another layout lays it out again (it is the book's part, not one added by hand)
   await L.dwShow(p, '[data-dw="sm-again"]'); await p.click('[data-dw="sm-again"]'); await L.settle(p, 300);
   w = await S(p);
-  const toast2 = w.els.find(e => e.ing === 'Toasted sourdough');
-  ok(w.els.filter(e => e.ing === 'Toasted sourdough').length === 1 && !!toast2 && toast2.dr === 'sourdough-slice' && (toast2.x !== toast.x || toast2.y !== toast.y), 'Caesar: Try another layout moves the toasted sourdough with the rest (' + [toast.x, toast.y, toast2 && toast2.x, toast2 && toast2.y].join(' ') + ')');
+  const crou2 = w.els.find(e => e.ing === 'croutons');
+  ok(w.els.filter(e => e.ing === 'croutons').length === 1 && !!crou2 && (crou2.x !== crou.x || crou2.y !== crou.y), 'Caesar: Try another layout moves the croutons with the rest (' + [crou.x, crou.y, crou2 && crou2.x, crou2 && crou2.y].join(' ') + ')');
   await p.context().close();
 
   // the grill board: a board, the sauces in ramekins
@@ -286,9 +286,10 @@ async function centreOf(p, sel) { const b = await p.locator(sel).first().boundin
   await p.context().close();
   p = await drawn('sticky-toffee/plate');
   w = await S(p);
-  const pud = w.els.find(e => e.ing === 'Sticky date pudding'), bs = w.els.find(e => e.ing === 'Rum butterscotch'), hc = w.els.filter(e => e.ing === 'Honeycomb');
+  // the head chef's card (folded 13 Dec 2026): Chantilly cream and an icing sugar dusting, no honeycomb or ice cream
+  const pud = w.els.find(e => e.ing === 'Sticky date pudding'), bs = w.els.find(e => e.ing === 'Rum butterscotch'), chant = w.els.filter(e => e.ing === 'Chantilly Cream');
   ok(w.style === 'dessert' && !!pud && !!bs && bs.k < pud.k && inside(bs, pud), 'dessert: the butterscotch under the pudding');
-  ok(hc.length >= 1 && hc.every(e => e.k > pud.k) && w.els.some(e => e.ing === 'Vanilla ice cream') && w.onWare, 'dessert: honeycomb on top, the ice cream beside it, all on the plate');
+  ok(chant.length >= 1 && !w.els.some(e => e.ing === 'Honeycomb' || e.ing === 'Vanilla ice cream') && w.onWare, 'dessert: the Chantilly cream drawn, all on the plate (' + w.els.map(e => e.ing).join(', ') + ')');
   await p.context().close();
   p = await drawn('fish-chips/plate');
   w = await S(p);

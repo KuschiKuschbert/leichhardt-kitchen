@@ -2,7 +2,7 @@ import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { analyse } from './analysis.mjs';
 const pin = process.env.KITCHEN_PIN || '';
-if (!/^\d{4,6}$/.test(pin)) throw new Error('Missing kitchen configuration');
+if (!/^\d{4}$/.test(pin)) throw new Error('Missing kitchen configuration');
 if (process.env.FIRESTORE_EMULATOR_HOST) initializeApp({ projectId: process.env.GCLOUD_PROJECT || 'demo-test' });
 else { const sa = JSON.parse(process.env.FIREBASE_SA || '{}'); initializeApp({ credential: cert(sa), projectId: sa.project_id }); }
 const K = getFirestore().collection('kitchens').doc(pin);

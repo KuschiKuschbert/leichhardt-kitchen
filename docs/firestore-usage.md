@@ -1,5 +1,9 @@
 # Firestore reads and writes: audit, 5 November 2026
 
+## The hotel's events, 13 December 2026
+
+The nightly job (`scripts/nightly-events.mjs`) writes `summary/events` and `summary/events-<yyyy-mm>`: two writes a night, and one read of the last good record. A phone reads `summary/events` once a day, the first time Functions and events or Today's team opens (about 30 phones and screens: up to about 30 reads a day), kept in `lk.ev` until the kitchen day changes. A record from an earlier night (the job has not run yet) is used but not kept, so the next open reads it again. A failed read tries again after 5 minutes. No listener.
+
 ## Every section in one file, 3 December 2026
 
 Prep minimums, Use a spreadsheet: **Download every section** and **Bring back every section** each read every section's whole minimums list once, page by page (one read per minimum, at most 101 a page): the same as opening each section and loading every page in turn. Only on those two taps by the head chef, never at the start or on a timer; nothing is kept after the sheet closes. Every supplier in one file reads nothing: the catalogues are already on the page.
@@ -32,7 +36,7 @@ Opening Supplier order reads today's unfilled staff order lines once: one query,
 
 [Sales suggestions](supplier-sales.md#private-data-and-read-budget) use one direct server read of `suppliersales/weekly` when requested in the authorised Supplier order workspace. The same document holds the latest normalised report and its links. Publishing or editing reads the current revision in a transaction and writes one document when the content changed. An identical retry writes nothing. Review and calculations reuse memory, with zero startup reads, listeners, polling or per-item queries. The existing private backup and PIN copy include the one record. These are expected source costs. Confirm them in the final read-budget check before release.
 
-**Since 1 December 2026** every publish also saves its week to `supplierSalesWeeks` in the same transaction: one small overlap query (up to 2 documents), one read of that week and one extra write. The planning weeks (one query, up to 8) are read only when a chef opens Sales links, an import or Plan order or prep. [Sales planning](supplier-sales.md#sales-planning)
+**Since 1 December 2026** every publish also saves its week to `supplierSalesWeeks` in the same transaction: one small overlap query (up to 2 documents), one read of that week and one extra write. The planning weeks (one query, up to 8) are read only when a chef opens Sales links, an import or Order from sales (once Plan order or prep). Since 13 December 2026 saving or leaving out links reads only `suppliersales/weekly` again (1 read), not the weeks: they never depend on the links. [Sales planning](supplier-sales.md#sales-planning)
 
 ## Tutorial videos in Guides, 19 November 2026
 
@@ -136,6 +140,8 @@ The server jobs use about 6,000 a day now and will use 11,000 to 12,000 once the
 | A reload (an update, the 04:00 refresh, reopening) | 70 to 95 | Every live list starts again from nothing: the cache is in memory only. |
 | The admin panel on a report page (Insights, Team, Wastage, Transfers, Learning, a person, Proofreader) | 2,100 to 2,400 now, about 3,500 to 4,000 once 60 days of data exist | Every open and every reload: `loadStats()` reads 60 days whatever period is picked, and the Proofreader adds 30 days of order lines. The panel reopens on its last page. |
 | The admin panel on Dashboard or Today | about 140 | |
+| Cover numbers from KBSnap (13 Dec 2026) | 3 | The covers card on the admin Inbox and the head chef's Today at a glance: `kbsnap/days`, `team` and `fixes` when it first shows and on Refresh, kept in memory; 1 read and 1 write on a save. Head chef and admin only. The nightly mail read and cover lines write on the server. `docs/kbsnap.md`, checked by `tests/covers-chef.test.js` |
+| The admin's Error log (11 Dec 2026) | up to 300 | On open and on Refresh only: the last 14 days, at most 300 records. An update that reopens a laptop on it opens the Inbox instead. Each device writes at most 40 records a day, none read. `docs/error-log.md` |
 | Supplier order | about 100 | |
 | Functions lists | about 20 | Every reload, unlock and sign-in on every device. |
 | Pings on a locked kitchen screen (1 Dec 2026) | the pings for everyone not ended yet, then 1 per change | Only on a screen the head chef turned on: once a kitchen day, after a reload, or 5 minutes after a refused answer; a lock does not restart it ([locked pings](locked-pings.md)). |

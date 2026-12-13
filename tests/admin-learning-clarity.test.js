@@ -73,7 +73,7 @@ const searchReferences = async (p, text) => {
     ok(await p.inputValue('#ai-alias') === 'Chicken Burger' && await p.inputValue('#ai-recipeId') === 'burger', width + ': explicit recipe source preloads a draft for confirmation');
     // The stand-in stores a write before it answers it, so the link is in the store while the book still waits for
     // the answer and shows the form (11 Dec 2026, docs/flaky-tests.md). Wait for what the chef sees: the form closed
-    // and the list drawn again, read in one call.
+    // and the list drawn again, read in one call. Main waited for the redraw too (#1104, 13 Dec 2026).
     await p.click('[data-ai="save"]');
     await L.waitFor(p, () => Object.keys(window.__fake.dump()).filter(k => /\/references\/[^/]+$/.test(k)).length === 2);
     const rest = () => { const list = document.querySelector('.ai-reference-candidates'); return { form: !!document.getElementById('ai-alias'), n: list ? list.querySelectorAll('[data-ai="review-reference"]').length : -1, text: list ? list.textContent : '' }; };

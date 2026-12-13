@@ -8,6 +8,14 @@ The nightly job reads the existing included-data export, encrypts it, decrypts i
 
 This is an included-data backup, not a complete disaster-recovery image. The source export uses several reads, not one transactional database snapshot. Authentication and the runner's round trip confirm the exact included JSON bytes and format parameters, not freshness or cross-document consistency. Check the run, source revision and decrypted `exportedAt`, and reconcile relevant records before a real repair.
 
+## Gaps
+
+Found by the whole-app check of 13 December 2026, from the Nightly backup runs on GitHub (Queensland time).
+
+- **20 Nov 2026 09:42 to 12 Dec 2026 09:10: no encrypted backup of Leichhardt.** The last good file before it is from 19 Nov 09:29. The job stopped every night at "Check the key is there before reading anything": the venue plumbing (#766) moved the secrets into the `leichhardt` environment, and the move ran the Lock probe and Nightly learning by hand, not the backup ([venues](venues.md), step 3 of the move now runs all four). Nobody saw it, because the Strand's job, not set up yet, made every night red already ([Red until set up](venues.md#red-until-set-up)). Google's own backups (below) kept Leichhardt daily from 20 Nov, so nothing was at risk of loss. **Fold recipes** found no backup newer than 36 hours and folded nothing on those nights, yet showed green ([recipe fold](recipe-fold.md)); the head chef's changes stayed in the book's own copy. After any change to a venue's secrets or environment, run Nightly backup by hand the same day.
+
+**Not in the encrypted file** (checked 13 Dec 2026). Besides what is left out on purpose (the PIN fingerprints, sessions and device grants, guide page pictures and push addresses), the file has no copy of: `kbsnap` (cover numbers and the head chef's fixes to them), `closeLooks` (Chef looked), `nightClose` (each station's close), `recap` (Your season lines), and the logs and counts rebuilt or kept for a short time (`errors`, `digest`, `teamsum`, `pingscreens`, `login`, `push`, `tries`). Leichhardt has all of them in Google's backups. A venue on the free plan has only this file, so whether to add `kbsnap` fixes, `closeLooks` and `nightClose` is an open item ([open work](open-work.md)).
+
 ## Google's own backups (Leichhardt, Plan C 4.3)
 
 Set by the head chef in Cloud Shell on 20 November 2026, with billing on (Plan C, `docs/firestore-usage.md`). They are a second, complete copy next to the nightly encrypted file above, which every venue keeps (head chef, 20 Nov 2026: a venue on the free plan cannot have these).

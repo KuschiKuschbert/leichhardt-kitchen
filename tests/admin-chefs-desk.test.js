@@ -139,7 +139,7 @@ const privateWrites = p => p.evaluate(() => window.__fake.writes.flat().filter(x
     ok(await p.locator('.ai-resume [data-ai="resume"]').isVisible() && await p.locator('.ai-editor:visible').count() === 0, width + ': contextual Back exposes the retained draft in its review queue');
     if (width < 720) ok(await p.locator('.a-groups').isVisible(), width + ': returning to the queue restores the room switch');
 
-    for (const [group, tab] of [['reports', 'analysis'], ['prep', 'reference-records'], ['prep', 'guides'], ['kitchen', 'tools']]) {
+    for (const [group, tab] of [['reports', 'insights'], ['prep', 'analysis'], ['prep', 'reference-records'], ['prep', 'guides'], ['kitchen', 'tools']]) {
       await chapter(p, group, tab);
       await checkLayout(p, width, group);
       ok(await p.locator('.ai-resume [data-ai="resume"]').isVisible(), width + ': the unfinished review remains reachable in ' + group);

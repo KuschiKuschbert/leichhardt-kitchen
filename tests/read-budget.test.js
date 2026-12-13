@@ -187,6 +187,23 @@ async function reportData(p) {
   ok(p.errors.length === 0, 'proofreader: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 
+  // the Error log (11 Dec 2026, docs/error-log.md): the admin panel reopened on it, with 400 records over 20 days. It reads
+  // once on open: the last 14 days, newest first, at most 300 records, so 300 reads for a busy fortnight, never more.
+  const withErr = Object.assign({}, withDig);
+  for (let i = 0; i < 400; i++) {
+    const fp = ('000000000000' + i.toString(16)).slice(-12), d = day(i % 20);
+    withErr[fsKey(['errors', d + '_' + fp])] = { day: d, fp, kind: i % 3 ? 'error' : 'event', msg: 'Test problem ' + i, src: 'js/prep.js:' + i, stack: '', page: '#/prep', ver: '', dev: 'iPhone Safari 18', role: 'staff', n: 1, last: L.NOW - (i % 20) * 86400000, done: false, by: 'sam' };
+  }
+  p = await measure(b, '#/admin', { admin: true, who: '', adminPage: 'errors', extra: withErr }, 3000);
+  await L.waitFor(p, () => !!document.querySelector('.el-log .el-row'), null, 10000).catch(() => {});
+  bl = await billed(p);
+  const errReads = sum(bl.filter(x => /\/errors(\/|$)/.test(x.path)));
+  if (show) console.log('error log: ' + sum(bl) + ' (' + top(bl) + ')');
+  ok(errReads > 0 && errReads <= 300, 'error log: one bounded read on open, at most 300 records (' + errReads + ')');
+  ok(await p.evaluate(() => window.LK_PREP.state.atab === 'errors') && await p.locator('.el-log').count() === 1, 'error log: the admin panel opened on it');
+  ok(p.errors.length === 0, 'error log: no page errors ' + p.errors.join(' | '));
+  await p.context().close();
+
   // Manage functions (Plan B 6.2): a functions coordinator opens #/functions with 12 bookings ahead
   const F = require('../js/functions.js'), withFn = Object.assign({}, withSum);
   withFn[fsKey(['config', 'main'])] = Object.assign({}, L.seed()[fsKey(['config', 'main'])]);
@@ -203,7 +220,9 @@ async function reportData(p) {
   bl = await billed(p);
   const fnManage = sum(bl);
   if (show) console.log('manage functions: ' + fnManage + ' (' + top(bl) + ')');
-  ok(await p.evaluate(() => (document.body.textContent.match(/Booking \d+/g) || []).length) >= 12, 'manage functions: the 12 bookings are listed');
+  // the list opens on Drafts since 13 Dec 2026 (the coming ones are on Functions and events): All lists the 12, no new read
+  await p.evaluate(() => { const c = document.querySelector('#fe-root [data-fe="chip"][data-v="all"]'); if (c) c.click(); }); await L.settle(p, 300);
+  ok(await p.evaluate(() => (document.body.textContent.match(/Booking \d+/g) || []).length) >= 12, 'manage functions: the 12 bookings are listed under All');
   ok(p.errors.length === 0, 'manage functions: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 

@@ -61,8 +61,9 @@ async function save(page) {
   await page.locator('.p-toast-msg').getByText('Saved. The kitchen sees the change now.', { exact: true }).waitFor();
 }
 async function goToList(page) {
+  // a form opened straight goes back to Functions and events, the one page for functions (owner, 13 Dec 2026)
   await page.getByRole('button', { name: 'Back to all functions' }).click();
-  await page.locator('.fe-row[href="#/functions/smith"]').waitFor();
+  await page.waitForURL(/#\/fn$/);
 }
 
 async function twoManagers(browser, changeEmail, legacy = false) {
@@ -87,7 +88,7 @@ async function twoManagers(browser, changeEmail, legacy = false) {
       return { [bookingKey]: await dump(b, bookingKey), [contactKey]: await dump(b, contactKey) };
     });
     await a.evaluate(changes => Object.entries(changes).forEach(([k, d]) => window.__fake.write(k, d)), later);
-    await a.locator('.fe-row[href="#/functions/smith"]').click();
+    await a.evaluate(() => { location.hash = '#/functions/smith'; }); await a.locator('#fe-notes').waitFor();
     assert.equal(await a.locator('#fe-notes').inputValue(), 'Two plates separate');
     await fields(a);
     const shownName = await a.locator('#fe-cname').inputValue();

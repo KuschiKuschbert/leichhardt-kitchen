@@ -2,7 +2,7 @@ import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { doc, setDoc, writeBatch, serverTimestamp } from 'firebase/firestore';
 import { createHash } from 'crypto';
 import { readFileSync, writeFileSync } from 'fs';
-const PIN = '000000', K = 'kitchens/' + PIN + '/';
+const PIN = '0000', K = 'kitchens/' + PIN + '/';
 const rules = readFileSync('../../firestore.rules', 'utf8').replace(/KITCHEN_PIN/g, PIN).replace(/OWNER_EMAIL/g, 'o@x');
 const sha = s => createHash('sha256').update(s).digest('hex'), hash = (id, p) => sha('lk:' + id + ':' + p);
 const env = await initializeTestEnvironment({ projectId: 'demo-cov', firestore: { rules } });

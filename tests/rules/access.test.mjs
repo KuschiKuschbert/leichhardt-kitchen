@@ -4,7 +4,7 @@ import { anonContext, dailySession, adminGrant, seedOwnerDevice, nextFour } from
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const functionModel = createRequire(import.meta.url)('../../js/functions.js');
-const pin = '000000', K = `kitchens/${pin}/`, ownerEmail = 'owner@test.local';
+const pin = '0000', K = `kitchens/${pin}/`, ownerEmail = 'owner@test.local';
 const rules = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8').replaceAll('KITCHEN_PIN', pin).replaceAll('OWNER_EMAIL', ownerEmail).replaceAll('PLATFORM_EMAIL', ownerEmail).replaceAll('PLATFORM_ID', '');
 const env = await initializeTestEnvironment({ projectId: 'demo-access', firestore: { rules } });
 await env.clearFirestore();
@@ -13,7 +13,7 @@ const dinner = new Date(now + 6 * 3600000).toISOString().slice(0, 10), stationRe
 const paths = [
  stationReview,
  'config/main','config/admins','config/rosterLinks','proofHistory/x',`days/${today}/items/x`,`orders/${today}/lines/x`,`waste/${today}/lines/x`,`waste/${today}`,
- 'transferOpen/x',`transfers/${today}/lines/x`,'daily/x','summary/waste','misses/x','views/x','notes/x','notes/x/seen/x',
+ 'transferOpen/x',`transfers/${today}/lines/x`,'daily/x','summary/waste','summary/events','summary/events-2026-12','kbsnap/days','kbsnap/team','kbsnap/fixes','kbsnap/cheer','cheer/x','misses/x','views/x','notes/x','notes/x/seen/x',
  'minutes/x','minutes/x/hist/1','minutes/x/signs/x','minutes/x/signs/1_staff','guides/x','guides/x/pages/0','tutorials/staff','tutorials/chefs','functions/x','functions/x/hist/1',
  'fncontact/x','fnsent/x','fnseen/x','fnorders/x','fools/2027-04-01_staff','recap/2026_staff','mail/x','mailstat/x','todos/x','push/x','cutdone/x','suppliers/x','suppliers/x/audit/1',
  'suppliers/x/orders/x','supplierlinks/x','salesreminders/x','drinks/x','shifts/x','staffpins/x','pinset/x','sessions/x','proofs/x','activity/x',
@@ -40,8 +40,8 @@ for(const db of [env.unauthenticatedContext().firestore(),env.authenticatedConte
 }
 const fn=anonContext(env,'fn').firestore(), staff=anonContext(env,'staff').firestore();
 await assertSucceeds(getDoc(doc(staff,K+stationReview)));checks++;
-for(const p of paths.filter(p=>!['functions/x','functions/x/hist/1','fncontact/x','fnsent/x'].includes(p))) { await assertFails(getDoc(doc(fn,K+p)));checks++; }
-for(const p of ['functions/x','functions/x/hist/1','fncontact/x','fnsent/x']) { await assertSucceeds(getDoc(doc(fn,K+p)));checks++; }
+for(const p of paths.filter(p=>!['functions/x','functions/x/hist/1','fncontact/x','fnsent/x','summary/events'].includes(p))) { await assertFails(getDoc(doc(fn,K+p)));checks++; }
+for(const p of ['functions/x','functions/x/hist/1','fncontact/x','fnsent/x','summary/events']) { await assertSucceeds(getDoc(doc(fn,K+p)));checks++; }
 for(const p of ['config/main',`days/${today}/items/x`,`orders/${today}/lines/x`,`waste/${today}/lines/x`,'fnorders/x','notes/x','guides/x']) { await assertSucceeds(getDoc(doc(staff,K+p)));checks++; }
 await assertFails(getDoc(doc(staff,K+'fnseen/x')));checks++;
 await assertSucceeds(getDoc(doc(anonContext(env,'sous').firestore(),K+'fnseen/x')));checks++;
@@ -73,5 +73,29 @@ await assertFails(getDocs(collection(staff,K+'minutes/x/signs')));checks++;
 await assertFails(getDoc(doc(fn,K+'minutes/x/signs/1_fn')));checks++;
 await assertSucceeds(getDocs(collection(sous,K+'minutes/x/signs')));checks++;
 await assertSucceeds(getDocs(collection(anonContext(env,'head').firestore(),K+'minutes/x/signs')));checks++;
+// KBSnap's cover numbers (scripts/nightly-kbsnap.mjs, scripts/cover-lines.mjs): the night job writes days, team, cheer
+// and each cook's cheer/<id>; no phone writes them. The head chef (own PIN session) and an admin device read days, team
+// and fixes, and write fixes with v one up; sous, staff and functions are refused everything.
+await seedOwnerDevice(env, { uid: 'owner-kb', headId: 'head' });
+for (const id of ['head', 'sous', 'staff', 'fn', 'owner-kb']) {
+ const db = anonContext(env, id).firestore(), head = id === 'head' || id === 'owner-kb';
+ for (const p of ['kbsnap/days', 'kbsnap/team', 'kbsnap/fixes']) { await (head ? assertSucceeds : assertFails)(getDoc(doc(db, K + p)));checks++; }
+ await assertFails(getDoc(doc(db, K + 'kbsnap/cheer')));checks++;
+ await assertFails(getDoc(doc(db, K + 'cheer/' + id)));checks++;
+ await assertFails(setDoc(doc(db, K + 'kbsnap/days'), { v: 1, days: {}, by: id }));checks++;
+ await assertFails(setDoc(doc(db, K + 'kbsnap/team'), { v: 1, by: id }));checks++;
+ await assertFails(setDoc(doc(db, K + 'cheer/' + id), { v: 1, day: today, lines: [], by: id }));checks++;
+}
+await env.withSecurityRulesDisabled(async c => { await setDoc(doc(c.firestore(), K + 'kbsnap/fixes'), { v: 3, teamOn: false, days: {}, release: {}, at: 1, by: 'head' }); });
+const fixOf = (by, extra = {}) => ({ v: 4, teamOn: true, days: { '2026-12-12': { l: { i: 140, k: 12, f: 20, at: '15:45' }, d: null } }, release: {}, at: 2, by, ...extra });
+for (const id of ['sous', 'staff', 'fn']) { await assertFails(setDoc(doc(anonContext(env, id).firestore(), K + 'kbsnap/fixes'), fixOf(id)));checks++; }
+const hdb = anonContext(env, 'head').firestore();
+await assertFails(setDoc(doc(hdb, K + 'kbsnap/fixes'), fixOf('head', { v: 3 })));checks++;   // an old copy
+await assertFails(setDoc(doc(hdb, K + 'kbsnap/fixes'), fixOf('head', { note: 'x' })));checks++;   // a field it does not know
+await assertFails(setDoc(doc(hdb, K + 'kbsnap/fixes'), fixOf('head', { teamOn: 'yes' })));checks++;
+await assertFails(setDoc(doc(hdb, K + 'kbsnap/fixes'), fixOf('sous')));checks++;   // by someone else
+await assertFails(setDoc(doc(hdb, K + 'kbsnap/team'), fixOf('head')));checks++;   // another record
+await assertSucceeds(setDoc(doc(hdb, K + 'kbsnap/fixes'), fixOf('head')));checks++;
+await assertSucceeds(setDoc(doc(anonContext(env, 'owner-kb').firestore(), K + 'kbsnap/fixes'), fixOf('head', { v: 5, release: { '2026-12-12': 3 } })));checks++;
 console.log('PASS private access matrix: '+checks+' checks, including every private collection and history.');
 await env.cleanup();
