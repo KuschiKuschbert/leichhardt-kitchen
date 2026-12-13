@@ -26,7 +26,7 @@
   before it and treat what was written from then on as tomorrow's list. No new reads on the phones.
 
   Needs two secrets: FIREBASE_SA (a service account key, JSON) and KITCHEN_PIN. Nothing secret is ever printed.
-  For a test run against the Firestore emulator: FIRESTORE_EMULATOR_HOST=127.0.0.1:8089 KITCHEN_PIN=000000 node nightly-learn.mjs
+  For a test run against the Firestore emulator: FIRESTORE_EMULATOR_HOST=127.0.0.1:8089 KITCHEN_PIN=0000 node nightly-learn.mjs
 */
 import { syncTransfers } from './transfer-index.mjs';
 import { tidySentFunctions } from './fn-sent-tidy.mjs';
@@ -38,7 +38,7 @@ const LEARN = createRequire(import.meta.url)('../js/learn.js');
 const PIN = process.env.KITCHEN_PIN || '';
 const DAYS = +(process.env.LEARN_DAYS || 90);
 const ZONE = 10 * 3600000; // Queensland: UTC+10, no daylight saving
-if (!/^\d{4,6}$/.test(PIN)) { console.error('KITCHEN_PIN is missing or not 4 to 6 digits.'); process.exit(1); }
+if (!/^\d{4}$/.test(PIN)) { console.error('KITCHEN_PIN is missing or not 4 digits.'); process.exit(1); }
 
 if (process.env.FIRESTORE_EMULATOR_HOST) initializeApp({ projectId: process.env.GCLOUD_PROJECT || 'demo-test' });
 else {

@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 if (!process.env.FIRESTORE_EMULATOR_HOST) throw Error('This check needs the local Firestore emulator.');
 const db = getFirestore(initializeApp({ projectId: 'demo-test' }, 'delivery-backup-check'));
-const pin = '999999', at = Date.now();
+const pin = '9999', at = Date.now();
 const day = ms => new Date(ms + 36000000).toISOString().slice(0, 10);
 const col = db.collection('kitchens').doc(pin).collection('deliveries');
 const base = { supplier: 'Test supplier', receivedAt: at - 60000, recordedAt: at, chilled: 0, frozen: -18.5, note: 'Test goods', receivedBy: 'Test receiver', receivedById: 'test-staff', by: 'test-staff' };

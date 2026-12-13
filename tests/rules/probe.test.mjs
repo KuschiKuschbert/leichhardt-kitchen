@@ -11,7 +11,7 @@ import path from 'path';
 import { runProbe, restClient } from './probe-checks.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const PIN = '000000', OWNER = 'headchef@test.local';
+const PIN = '0000', OWNER = 'headchef@test.local';
 const rules = readFileSync(process.env.RULES || path.join(here, '..', '..', 'firestore.rules'), 'utf8').replace(/KITCHEN_PIN/g, PIN).replace(/OWNER_EMAIL/g, OWNER).replace(/PLATFORM_EMAIL/g, OWNER).replace(/PLATFORM_ID/g, '');
 const env = await initializeTestEnvironment({ projectId: 'demo-test', firestore: { rules } });
 await env.clearFirestore();

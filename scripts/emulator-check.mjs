@@ -5,7 +5,7 @@ import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { execFileSync } from 'child_process';
 initializeApp({ projectId: 'demo-test' });
-const db = getFirestore(), K = db.collection('kitchens').doc('000000');
+const db = getFirestore(), K = db.collection('kitchens').doc('0000');
 const pad = n => (n < 10 ? '0' : '') + n;
 const day = n => { const d = new Date(Date.now() + 10 * 3600000 - n * 86400000); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); };
 const y = day(1), y2 = day(2), today = day(0);
@@ -45,7 +45,7 @@ await w(['transfers', y, 'lines', 't7'], tl(1, 'Practice', { tst: true }));
 await w(['transfers', y, 'lines', 't8'], tl(1, 'Mystery', { venue: '  ' }));
 await w(['transfers', today, 'lines', 't9'], tl(0, 'Butter'));
 await w(['transfers', day(29), 'lines', 't10'], tl(29, 'Old stock', { venue: 'Old Pub' }));
-const run = () => execFileSync(process.execPath, ['nightly-learn.mjs'], { env: Object.assign({}, process.env, { KITCHEN_PIN: '000000', LEARN_DAYS: '5' }), encoding: 'utf8' });
+const run = () => execFileSync(process.execPath, ['nightly-learn.mjs'], { env: Object.assign({}, process.env, { KITCHEN_PIN: '0000', LEARN_DAYS: '5' }), encoding: 'utf8' });
 await K.collection('daily').doc(y + '_aa').set({ day: y, tag: 'aa', sg: { quick: { s: 1, t: 3, d: 0 } }, pf: { lcp: [1, 2, 0, 0, 0] }, at: 1 });
 await K.collection('daily').doc(y + '_bb').set({ day: y, tag: 'bb', sg: { quick: { s: 1, t: 1, d: 1 } }, pf: { lcp: [0, 1, 0, 0, 1] }, at: 1 });
 await K.collection('daily').doc(day(9) + '_cc').set({ day: day(9), tag: 'cc', sg: {}, pf: {}, at: 1 });
@@ -60,7 +60,7 @@ for (let i = 0; i < 8; i++) await w(['days', y, 'items', 'n' + i], it('Night lin
 await K.collection('summary').doc('learned').set({ day: day(1), items: [], lists: { days: { [day(6)]: { m: 1250, n: 9 }, [day(7)]: { m: 1270, n: 9 }, [day(8)]: { m: 1290, n: 9 } } } });
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 const out1 = run();
-ok(/Learned \d+ kitchen days/.test(out1) && !/000000/.test(out1), 'runs and prints no PIN: ' + out1.trim());
+ok(/Learned \d+ kitchen days/.test(out1) && !/\b0000\b/.test(out1), 'runs and prints no PIN: ' + out1.trim());
 const on = (await K.collection('learned').doc('slice-onions').get()).data();
 ok(on.uses === 3 && on.typed === 3, 'prep: 3 uses over two days, rolled and today not counted (' + on.uses + ')');
 ok(on.secs.larder.n === 2 && on.secs.grill.n === 1, 'prep: sections counted');
@@ -138,7 +138,7 @@ await K.collection('push').doc('p1').set({ tok: 'tok-sam', at: 1, ua: 'Android',
 await K.collection('push').doc('p2').set({ tok: 'tok-own', at: 1, ua: 'iPhone', by: 'owner' });
 await K.collection('push').doc('p3').set({ tok: 'tok-ann', at: 1, ua: 'Android', by: 'ann' });
 const at = (h, mi) => String(Date.UTC(2026, 9, 23, h - 10, mi));   // Friday 23 Oct 2026, kitchen time
-const push = t => execFileSync(process.execPath, ['cutoff-push.mjs'], { env: Object.assign({}, process.env, { KITCHEN_PIN: '000000', PUSH_NOW: t }), encoding: 'utf8' });
+const push = t => execFileSync(process.execPath, ['cutoff-push.mjs'], { env: Object.assign({}, process.env, { KITCHEN_PIN: '0000', PUSH_NOW: t }), encoding: 'utf8' });
 const would = out => { const l = out.split('\n').filter(x => x.indexOf('{"would"') === 0)[0]; return l ? JSON.parse(l).would : []; };
 let p1 = push(at(7, 0));
 ok(/Nothing due/.test(p1), 'pushes: nothing due at 07:00');

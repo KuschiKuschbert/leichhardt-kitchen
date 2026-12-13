@@ -12,11 +12,11 @@ const days = {};
 for (let i = 20; i >= 1; i--) days[ymd(i)] = { l: svc(100 + i, 10, 18, '15:45'), d: svc(200 + i, 14, 22, '21:15'), pc: 'TESTPC1', got: L.NOW - i * DAY };
 days[ymd(3)].d = null;                                     // three nights ago dinner was not read: that day still counts
 const y = ymd(1), held = ymd(2);
-const extra = (fixes, many) => {
+const extra = (fixes, many, mail) => {
   const d = JSON.parse(JSON.stringify(days));
   if (!many) for (let i = 6; i <= 20; i++) delete d[ymd(i)];   // 5 days of numbers so far
   return {
-    [path('kbsnap', 'days')]: { v: 1, okAt: L.NOW - 5 * 3600000, failedAt: 0, days: d },
+    [path('kbsnap', 'days')]: { v: 1, okAt: L.NOW - 5 * 3600000, failedAt: 0, days: d, ...(mail || {}) },
     [path('kbsnap', 'team')]: { v: 1, day: L.ymd(new Date(L.NOW)), y: { day: y, i: 302, rec: null }, held: [{ day: held, i: 610, best: 420 }] },
     ...(fixes ? { [path('kbsnap', 'fixes')]: fixes } : {})
   };
@@ -34,6 +34,7 @@ const fixesWrites = p => p.evaluate(() => window.__fake.writes.flat().filter(x =
     ok(/Lunch and dinner covers/.test(t) && new RegExp(L.ymd(new Date(L.NOW - DAY)).slice(8) * 1 + '').test(t) && /302 meals\. Lunch 101 meals, kitchen 10 min, front of house 18 min\. Dinner 201 meals, kitchen 14 min, front of house 22 min\./.test(t), width + ': the Inbox says last night\'s covers in words (' + t.slice(0, 160) + ')');
     ok(/Held for your look: .*610 meals is a third more than the best so far \(420\)\. The team sees it only once you say it is right\./.test(t), width + ': a held record waits for the head chef');
     ok(/The team's morning lines are off/.test(t) && /5 days of numbers so far/.test(t) && await p.locator('[data-cov="on"]').isDisabled(), width + ': the lines stay off until 14 days have numbers (5 so far, a day with only lunch counts)');
+    ok(!/Could not read KBSnap's email/.test(t) && !(await p.$('.cov-mail')), width + ': a good night shows no mail line');
     ok(await L.overflow(p) === 0 || !(await L.overflow(p)), width + ': no sideways scroll');
     const reads = await p.evaluate(() => window.__fake.bill.filter(x => /\/kbsnap\//.test(x.path)).length);
     ok(reads === 3, width + ': 3 reads for the card (' + reads + ')');
@@ -76,6 +77,36 @@ const fixesWrites = p => p.evaluate(() => window.__fake.writes.flat().filter(x =
       ok(/changed on another device\. Tap Refresh/.test(await text(p)) && (await fixesWrites(p)).length === 2, 'a save from an old copy is refused in words, nothing written');
       await p.close();
     } else await p.close();
+  }
+  // the night job could not read the mailbox (failedAt later than okAt): last night's day never came in, as on the real
+  // job (a failed read keeps the days it had and adds none). One line names the newest day with numbers, and that day shows.
+  const failedDays = JSON.parse(JSON.stringify(days));
+  for (const i of [1, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]) delete failedDays[ymd(i)];
+  const day2 = L.ymd(new Date(L.NOW - 2 * DAY)).slice(8) * 1;
+  for (const width of [390, 1280]) {
+    const p = await L.open(b, '#/admin', { admin: true, adminPage: '', who: '', width, height: 900, extra: extra({ v: 2, teamOn: false, days: {}, release: {}, at: 1, by: 'head' }, false, { okAt: L.NOW - 30 * 3600000, failedAt: L.NOW - 2 * 3600000, days: failedDays }), wait: 1600 });
+    await card(p).catch(() => {});
+    const line = await p.evaluate(() => { const e = document.querySelector('.cov .cov-mail'); return e ? e.textContent : ''; });
+    ok(/^Could not read KBSnap's email last night\. The numbers below are from [^.]*\.$/.test(line) && new RegExp('\\b' + day2 + '\\b').test(line), width + ': the card says the email could not be read, naming the newest day with numbers (' + line + ')');
+    const top = await p.evaluate(() => { const e = document.querySelector('.cov .cov-y'); return e ? e.textContent : ''; });
+    ok(new RegExp('\\b' + day2 + '\\b').test(top) && /304 meals\. Lunch 102 meals/.test(top), width + ': that day\'s numbers show under the line, not an empty last night (' + top + ')');
+    ok(!(await L.overflow(p)), width + ': no sideways scroll');
+    await p.close();
+  }
+  {
+    // a failure older than the last good read shows nothing
+    const p = await L.open(b, '#/admin', { admin: true, adminPage: '', who: '', width: 1280, height: 900, extra: extra({ v: 2, teamOn: false, days: {}, release: {}, at: 1, by: 'head' }, false, { okAt: L.NOW - 2 * 3600000, failedAt: L.NOW - 30 * 3600000 }), wait: 1600 });
+    await card(p).catch(() => {});
+    ok(!(await p.$('.cov-mail')), 'a failure older than the last good read shows no line');
+    await p.close();
+  }
+  {
+    // the mailbox has never been read: one line says so, not two
+    const p = await L.open(b, '#/admin', { admin: true, adminPage: '', who: '', width: 390, height: 900, extra: extra({ v: 2, teamOn: false, days: {}, release: {}, at: 1, by: 'head' }, false, { okAt: 0, failedAt: L.NOW - 2 * 3600000, days: {} }), wait: 1600 });
+    await card(p).catch(() => {});
+    const t = await text(p);
+    ok(/Could not read KBSnap's email last night\. Nothing has come in yet\./.test(t) && !/None have come in yet/.test(t), 'no numbers yet and the email could not be read: one line says so (' + t.slice(0, 160) + ')');
+    await p.close();
   }
   // 14 full days in a row: the head chef can turn the lines on, from their own Today at a glance
   {
