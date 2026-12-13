@@ -83,12 +83,14 @@ function registry(extra) {
   ok(!throws(() => V.checkRegistry([Object.assign(copy(home), { secrets: 'environment' }), copy(demo)]), /./), 'two venues, each with its own environment, are fine');
 
   // 1b. The kitchen PIN is exactly 4 digits everywhere, as the phones take it (13 Dec 2026, docs/venues.md). Every line in a
-  // workflow or script that checks a PIN's length is found and must say exactly 4. The ten-plus jobs that read the PIN must each keep a check.
+  // workflow, script or the Lock probe that checks a PIN's length is found and must say exactly 4 (a date's \d{2} on the same line is not a
+  // PIN check). The ten-plus jobs that read the PIN must each keep a check.
   {
     const files = [];
     for (const dir of [path.join('.github', 'workflows'), 'scripts']) {
       for (const f of fs.readdirSync(path.join(root, dir))) if (/\.(yml|mjs|cjs|js|sh)$/.test(f)) files.push(path.join(dir, f));
     }
+    files.push(path.join('tests', 'rules', 'probe.mjs'));
     const pinLine = /KITCHEN_PIN|\bpin\b|\bPIN\b/;
     const bounds = /(?:\\d|\[0-9\])\{(\d+)(?:,(\d*))?\}/g, words = /\b(\d+|four|six|eight) to (\d+|four|six|eight) digits\b/ig;
     const bad = [], checked = {};
@@ -97,7 +99,10 @@ function registry(extra) {
         if (!pinLine.test(line)) return;
         let m;
         bounds.lastIndex = 0;
-        while ((m = bounds.exec(line))) { (checked[f] = checked[f] || []).push(i + 1); if (m[1] !== '4' || m[2] !== undefined) bad.push(f + ':' + (i + 1) + ' ' + m[0]); }
+        while ((m = bounds.exec(line))) {
+          if (m[1] === '4' && m[2] === undefined) (checked[f] = checked[f] || []).push(i + 1);
+          else if (m[2] !== undefined || +m[1] >= 3) bad.push(f + ':' + (i + 1) + ' ' + m[0]);
+        }
         if (words.test(line)) bad.push(f + ':' + (i + 1) + ' says a range of digits');
         words.lastIndex = 0;
       });
@@ -107,7 +112,7 @@ function registry(extra) {
       'scripts/access-bootstrap.mjs', 'scripts/import-prep-standards.mjs', 'scripts/cutoff-push.mjs', 'scripts/nightly-learn.mjs', 'scripts/nightly-analysis.mjs',
       'scripts/nightly-events.mjs', 'scripts/nightly-kbsnap.mjs', 'scripts/match-live-prep.mjs', 'scripts/function-order-receipts.mjs', 'scripts/season-recap.mjs',
       'scripts/transfer-index.mjs', 'scripts/waste-range-check.mjs', 'tests/rules/probe.mjs'].map(f => f.replace(/\//g, path.sep));
-    const missing = must.filter(f => !(checked[f] || (f.startsWith('tests') && /\\d\{4\}/.test(fs.readFileSync(path.join(root, f), 'utf8')))));
+    const missing = must.filter(f => !checked[f]);
     ok(missing.length === 0, 'each job that reads the kitchen PIN still checks it is 4 digits' + (missing.length ? ': missing in ' + missing.join(', ') : ''));
     ok(!/4 to 8 digits|4 to 6 digits/.test(fs.readFileSync(path.join(root, 'docs', 'venues.md'), 'utf8')), 'docs/venues.md no longer says some checks take 4 to 8 or 4 to 6 digits');
   }

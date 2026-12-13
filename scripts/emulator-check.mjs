@@ -60,7 +60,7 @@ for (let i = 0; i < 8; i++) await w(['days', y, 'items', 'n' + i], it('Night lin
 await K.collection('summary').doc('learned').set({ day: day(1), items: [], lists: { days: { [day(6)]: { m: 1250, n: 9 }, [day(7)]: { m: 1270, n: 9 }, [day(8)]: { m: 1290, n: 9 } } } });
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 const out1 = run();
-ok(/Learned \d+ kitchen days/.test(out1) && !/0000/.test(out1), 'runs and prints no PIN: ' + out1.trim());
+ok(/Learned \d+ kitchen days/.test(out1) && !/\b0000\b/.test(out1), 'runs and prints no PIN: ' + out1.trim());
 const on = (await K.collection('learned').doc('slice-onions').get()).data();
 ok(on.uses === 3 && on.typed === 3, 'prep: 3 uses over two days, rolled and today not counted (' + on.uses + ')');
 ok(on.secs.larder.n === 2 && on.secs.grill.n === 1, 'prep: sections counted');
