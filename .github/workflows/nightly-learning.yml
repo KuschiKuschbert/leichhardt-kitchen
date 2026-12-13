@@ -3,6 +3,8 @@
 # environment named like the venue, with its own FIREBASE_SA (service account key, JSON) and KITCHEN_PIN. Leichhardt's
 # may still be repository secrets until they move into its environment. A job stops before reading anything when the
 # service account or the environment's VENUE_PROJECT is not that venue's own (scripts/venues.cjs guard).
+# The night watch in Cut-off pushes starts it at 03:00 (scripts/night-watch.cjs, docs/night-watch.md): GitHub's own timer
+# below started it hours late and stays as a fallback that does nothing once tonight's run passed.
 # Run it by hand from the Actions tab with "Run workflow".
 name: Nightly learning
 
@@ -19,6 +21,7 @@ on:
 
 permissions:
   contents: read
+  actions: read   # tonight's runs, so a late timed run does nothing (scripts/night-watch.cjs)
 
 concurrency:
   group: nightly-learning
@@ -31,8 +34,17 @@ jobs:
     timeout-minutes: 3
     outputs:
       list: ${{ steps.v.outputs.list }}
+      done: ${{ steps.night.outputs.done }}
     steps:
       - uses: actions/checkout@v4
+      # GitHub's own timer starts this hours late, or not at all, so the night watch in Cut-off pushes starts it at its
+      # time (scripts/night-watch.cjs, docs/night-watch.md). A timed run that finds tonight's run already passed does
+      # nothing, so the book is not read a second time in the middle of service. Any doubt and it runs.
+      - id: night
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/night-watch.cjs done nightly-learning.yml >> "$GITHUB_OUTPUT"
       - id: v
         env:
           PICK: ${{ github.event_name == 'workflow_dispatch' && inputs.venue || '' }}
@@ -43,6 +55,7 @@ jobs:
           echo "list=$list" >> "$GITHUB_OUTPUT"
   learn:
     needs: venues
+    if: needs.venues.outputs.done != 'true'
     name: Learn (${{ matrix.venue.id }})
     strategy:
       fail-fast: false
