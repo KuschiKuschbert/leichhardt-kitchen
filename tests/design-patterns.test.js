@@ -53,7 +53,7 @@ const CLASSES = [
   'tm-person-row', 'tm-person-details', 'tm-planstate', 'tm-next-overview', 'tm-roster', 'tm-roster-days', 'tm-roster-missing', 'tm-roster-time', 'tm-roster-link', 'tm-roster-links',
 
 'tm-worksheet', 'tm-worksheet-head', 'tm-person-head', 'tm-person-section', 'tm-quick-add', 'tm-quick-people', 'tm-quick-services',
-  'cln-page', 'cln-book', 'cln-row', 'cln-matrix', 'cln-day-pick', 'cln-form', 'cln-detail', 'cln-task-detail', 'cln-occurrence', 'cln-checks', 'cln-import', 'cln-packdown', 'cln-packdown-title', 'cln-temperature',
+  'cln-page', 'cln-book', 'cln-row', 'cln-day-pick', 'cln-form', 'cln-detail', 'cln-task-detail', 'cln-occurrence', 'cln-checks', 'cln-import', 'cln-packdown', 'cln-packdown-title', 'cln-temperature',
   'cln-chef-page', 'cln-fold', 'cln-fold-toggle', 'cln-repeat-browser', 'cln-repeat-layout', 'cln-template-summary', 'cln-editor',
   // section cleaning (25 Nov 2026): the small line that says how often, the Load panel and the first date notice
   'cln-often', 'cln-section-import', 'cln-first-date', 'cln-mine', 'cln-mine-title', 'cln-rest-title',
@@ -114,6 +114,14 @@ HELPERS.push('dayNavHTML');
 
 const missing = [];
 CLASSES.forEach(c => { if (!new RegExp('\\.' + c.replace(/[-]/g, '\\-') + '(?![A-Za-z0-9_-])').test(css)) missing.push('.' + c); });
+// A name here must be built by some code, not only styled (13 Dec 2026): CSS for a class nothing builds is dead weight on every phone.
+// A name made from a prefix, such as 'dsh-h' + n, is listed in BUILT_FROM_PREFIX with the prefix it comes from.
+// The old Today's team names are held until the head chef says go (docs/open-work.md, item 14), then they leave with their styles.
+const BUILT_FROM_PREFIX = {};
+const HELD_ITEM_14 = ['tm-viewbar', 'tm-dayperson', 'tm-row-fields', 'tm-row-summary', 'tm-grid', 'tm-grid-row', 'tm-grid-brk', 'tm-grid-note', 'tm-bench-shifts', 'tm-worksheet-head', 'tm-person-head', 'tm-person-section'];
+const codeText = read('index.html') + '\n' + js;
+const unbuilt = CLASSES.filter(c => !HELD_ITEM_14.includes(c) && !(BUILT_FROM_PREFIX[c] ? codeText.includes(BUILT_FROM_PREFIX[c]) : new RegExp('(?<![A-Za-z0-9_-])' + c.replace(/-/g, '\\-') + '(?![A-Za-z0-9_-])').test(codeText)));
+assert.deepEqual(unbuilt, [], 'docs/design-patterns.md names these classes, but no code builds them: ' + unbuilt.join(', ') + '. Remove them with their styles, or list the prefix that builds them.');
 TOKENS.forEach(t => { if (!new RegExp(t.replace(/[-]/g, '\\-') + '\\s*:').test(css)) missing.push(t); });
 HELPERS.forEach(h => { if (!new RegExp('function ' + h + '\\s*\\(').test(js)) missing.push(h + '()'); });
 GLOBALS.forEach(g => { if (!new RegExp('(var|const|window\\.)\\s*' + g + '\\s*=').test(js)) missing.push(g); });
