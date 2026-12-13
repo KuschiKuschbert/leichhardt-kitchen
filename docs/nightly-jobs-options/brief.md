@@ -1,6 +1,6 @@
 # Nightly jobs in the Inbox: round 2 brief
 
-**Round 2, not chosen yet, 14 December 2026.** Source commit `6d8afc98`. Nothing in the book has changed. Role-based analysis by fresh reviewers given the same evidence packet, not research with staff. All data in the pictures is made up.
+**Chosen 14 December 2026 (owner): the mix M**, with all four departures as recommended (failure first, red allowed, "Backup and overnight checks" on screen, the Lock probe and Publish rules join the GitHub issue). Built in #1109 ([overnight checks](../overnight-checks.md)). **Round 2, 14 December 2026.** Source commit `6d8afc98`. Nothing in the book has changed. Role-based analysis by fresh reviewers given the same evidence packet, not research with staff. All data in the pictures is made up.
 
 Sources: [proposal.md](proposal.md), [round1-packet.md](round1-packet.md) (the evidence packet), [frame.md](frame.md) (the design frame), the pictures in [previews/](previews/).
 
