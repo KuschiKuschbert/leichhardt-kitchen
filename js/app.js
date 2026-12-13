@@ -2159,7 +2159,7 @@
     // Team (sous chefs, not on the head chef's own device): Manage staff, and what the head chef set, read only
     var k = who && P.kitchenInfo ? P.kitchenInfo() : null;
     var team = m.chef && !m.tab ? stRow('staff', 'Manage staff', k ? plural(k.people, 'person', 'people') : '', '', { act: 'ststaff' }) +
-      stRow('setby', 'Set by the head chef', '', k ? '<dl class="st-kv">' + [['Pages staff see', stList(k.shown)], ['Kitchen sections', stList(k.secs)], ['Sous chefs read Kitchen mail', k.sousMail ? 'On' : 'Off'], ['Order cut-offs', plural(k.cuts, 'supplier', 'suppliers')]].map(function (x) {
+      stRow('setby', 'Set by the head chef', '', k ? '<dl class="st-kv">' + [['Pages staff see', stList(k.shown)], ['Kitchen sections', stList(k.secs)], ['Sous chefs read Kitchen mail', k.sousMail ? 'On' : 'Off'], ['Order deadlines', plural(k.cuts, 'supplier', 'suppliers')]].map(function (x) {
         return '<div><dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd></div>'; }).join('') + '</dl><p class="hint">Only the head chef changes these.</p>' : '<p class="hint">The kitchen\'s settings are not in yet.</p>') : '';
     var kitchen = m.tab ? stKitchen(k) : '';
     // About and help

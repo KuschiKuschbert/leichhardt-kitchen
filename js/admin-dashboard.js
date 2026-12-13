@@ -95,6 +95,8 @@
   function dayLabel(day) { var d = new Date(day + 'T12:00:00Z'); return DAYS[d.getUTCDay()].slice(0, 3) + ' ' + d.getUTCDate() + ' ' + MON[d.getUTCMonth()]; }
   function shortDay(day) { var d = new Date(day + 'T12:00:00Z'); return d.getUTCDate() + ' ' + MON[d.getUTCMonth()]; }
   function weeks(rows) { var out = []; for (var i = rows.length % 7; i < rows.length; i += 7) out.push(rows.slice(i, i + 7)); return out; }
+  // the admin page's own name from js/prep.js (A_TAB_NAMES); a phone still on an older saved book has no pageName yet
+  function pageName(t) { return api.pageName ? api.pageName(t) : { waste: 'Wastage', cutoffs: 'Order deadlines' }[t] || 'Prep list'; }
   function reasonName(k) { return k === 'none' ? 'No reason given' : api.reasonName ? api.reasonName(k) : k; }
   function top(o) { var k = Object.keys(o).sort(function (a, b) { return o[b] - o[a] || (a < b ? -1 : 1); })[0]; return k ? [k, o[k]] : null; }
   function addTo(o, from) { Object.keys(from).forEach(function (k) { o[k] = (o[k] || 0) + from[k]; }); return o; }
@@ -162,7 +164,7 @@
     var h = headlines();
     if (!h.length) return '';
     return '<section class="dsh-heads" aria-label="What changed"><h3 class="dsh-h">What changed</h3><div class="dsh-head-list">' + h.map(function (x) {
-      return '<article class="dsh-head"><p class="dsh-tag dsh-tag-' + x.tone + '">' + esc(x.tag) + '</p><h4>' + esc(x.h) + '</h4><p>' + esc(x.p) + '</p><button type="button" class="dsh-more" data-dsh="open" data-t="' + x.open + '">' + 'Open ' + esc(api.pageName(x.open)) + '</button></article>';
+      return '<article class="dsh-head"><p class="dsh-tag dsh-tag-' + x.tone + '">' + esc(x.tag) + '</p><h4>' + esc(x.h) + '</h4><p>' + esc(x.p) + '</p><button type="button" class="dsh-more" data-dsh="open" data-t="' + x.open + '">' + 'Open ' + esc(pageName(x.open)) + '</button></article>';
     }).join('') + '</div></section>';
   }
 
@@ -228,7 +230,7 @@
           return '<span class="dsh-cell dsh-h' + step + '" tabindex="0" data-dsh-tip="' + esc(s + ', ' + DAYS[d] + ': ' + num(v) + ' lines a day on average') + '">' + Math.round(v) + '</span>';
         }).join('');
       }).join('') + '</div>';
-    return '<div class="dsh-panel"><div class="dsh-panel-head"><h3 class="a-ch-h">Load by weekday</h3><button type="button" class="dsh-more" data-dsh="open" data-t="insights">Open ' + esc(api.pageName('insights')) + '</button></div>' +
+    return '<div class="dsh-panel"><div class="dsh-panel-head"><h3 class="a-ch-h">Load by weekday</h3><button type="button" class="dsh-more" data-dsh="open" data-t="insights">Open ' + esc(pageName('insights')) + '</button></div>' +
       '<p class="hint">Prep lines written, on average per day. Darker is busier.</p>' + body + '<div class="dsh-tip" role="status" hidden></div></div>';
   }
   // Five rows need no search or sort: data-ux-table tells the shared report-table controls (js/controls.js) to leave it.
@@ -411,7 +413,7 @@
       w.fns === 'offline' ? '<p class="hint" role="status">No signal. Functions show when the phone is back online.</p>' :
       w.fns === 'loading' ? '<p class="hint" role="status">Loading the functions...</p>' : w.fns === 'none' ? '<p class="hint">Functions are not loaded on this device.</p>' : '';
     var cutNote = w.days[0].cuts === null ? '<p class="hint">Cut-offs could not be worked out on this device.</p>' : '';
-    return '<section class="dsh-panel dsh-week" aria-label="The week ahead"><div class="dsh-panel-head"><h3 class="a-ch-h">The week ahead</h3><span class="dsh-wk-links"><a class="dsh-more" href="#/fn">Functions</a><button type="button" class="dsh-more" data-dsh="open" data-t="cutoffs">Cut-offs</button></span></div>' +
+    return '<section class="dsh-panel dsh-week" aria-label="The week ahead"><div class="dsh-panel-head"><h3 class="a-ch-h">The week ahead</h3><span class="dsh-wk-links"><a class="dsh-more" href="#/fn">Functions</a><button type="button" class="dsh-more" data-dsh="open" data-t="cutoffs">' + esc(pageName('cutoffs')) + '</button></span></div>' +
       note + cutNote + '<p class="dsh-legend"><span><i class="dsh-c-load"></i>Usual prep load for the weekday, last 4 weeks</span></p>' + (body ? '<ul class="dsh-wk">' + body + '</ul>' : '') + (quiet.length ? '<p class="hint dsh-wk-quiet">Nothing booked ' + esc(quiet.join(', ').replace(/, ([^,]*)$/, ' and $1')) + '.</p>' : '') + '</section>';
   }
 

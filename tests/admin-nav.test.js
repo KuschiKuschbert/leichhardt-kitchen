@@ -42,9 +42,7 @@ const L = require('./lib'); const { R, ok } = L.results();
       const heads = await p.locator(sel).allInnerTexts();
       ok(heads.length > 0 && heads[0].trim() === name, width + ': the ' + tab + ' page is headed ' + name + ' (' + heads.join(' | ') + ')');
     }
-    await L.adminTab(p, 'dashboard'); await L.settle(p, 500);
-    const opens = await p.locator('.dsh-more').allInnerTexts();
-    ok(!opens.some(t => /Insights|Team$/.test(t)) && opens.every(t => /^Open (Prep list|Wastage|[A-Z])/.test(t.trim())), width + ': the Dashboard Open buttons use the page names (' + opens.join(' | ') + ')');
+    // the Dashboard's Open buttons need its nightly numbers, so admin-dashboard.test.js checks them
     await L.adminTab(p, 'insights'); await L.settle(p, 700);
     if (width >= 1100) {
       ok(await p.evaluate(() => document.querySelector('.a-nav').getBoundingClientRect().right <= document.querySelector('.a-pane').getBoundingClientRect().left), 'desktop sidebar sits beside report');

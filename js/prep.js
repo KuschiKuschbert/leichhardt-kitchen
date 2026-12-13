@@ -8684,7 +8684,7 @@
     var p = proofModule();
     if (p) return p.render(proofAdapter());
     if (!proofLoading && !proofError) proofLoading = window.LK_APP.load('js/proofreader-admin.js?v=3').then(function () { if (!proofModule()) throw { code: 'workspace-version' }; proofLoading = null; if (intelligenceAllowed()) draw(); }).catch(function () { proofLoading = null; proofError = true; if (intelligenceAllowed()) draw(); });
-    return '<section class="set-block"><h3 class="label">Proofreader</h3><p class="hint" role="status">' + (proofError ? 'Could not load the proofreader. Check the connection and reload this page.' : inkLabel('Loading...', 'chef')) + '</p></section>';
+    return '<section class="set-block"><h3 class="label">' + esc(A_TAB_NAMES.proofreader) + '</h3><p class="hint" role="status">' + (proofError ? 'Could not load the proofreader. Check the connection and reload this page.' : inkLabel('Loading...', 'chef')) + '</p></section>';
   }
   document.addEventListener('click', function (e) { var el = e.target.closest('[data-pr]'), p = proofModule(); if (el && S.root && S.root.contains(el) && intelligenceAllowed() && p) { e.preventDefault(); p.click(el); } });
   document.addEventListener('input', function (e) { var p = proofModule(); if (e.target.matches('[data-pr-field]') && S.root && S.root.contains(e.target) && intelligenceAllowed() && p) p.input(e.target); });
@@ -8851,8 +8851,8 @@
       // a section's name now, by its id; else the name its job was saved with; never the raw id
       secName: function (id, saved) { return recSecName(id, saved); }
     });
-    if (!dashLoading && !dashError) dashLoading = window.LK_APP.load('js/admin-dashboard.js?v=9').then(function () { if (!dashModule()) throw { code: 'workspace-version' }; dashLoading = null; if (intelligenceAllowed()) draw(); }).catch(function () { dashLoading = null; dashError = true; if (intelligenceAllowed()) draw(); });
-    return '<section class="set-block"><h3 class="label">Dashboard</h3><p class="hint" role="status">' + (dashError ? 'Could not load the dashboard. Check the connection and reload this page.' : inkLabel('Loading...', 'chef')) + '</p></section>';
+    if (!dashLoading && !dashError) dashLoading = window.LK_APP.load('js/admin-dashboard.js?v=10').then(function () { if (!dashModule()) throw { code: 'workspace-version' }; dashLoading = null; if (intelligenceAllowed()) draw(); }).catch(function () { dashLoading = null; dashError = true; if (intelligenceAllowed()) draw(); });
+    return '<section class="set-block"><h3 class="label">' + esc(A_TAB_NAMES.dashboard) + '</h3><p class="hint" role="status">' + (dashError ? 'Could not load the dashboard. Check the connection and reload this page.' : inkLabel('Loading...', 'chef')) + '</p></section>';
   }
   /* Lunch and dinner covers (step 2 of each cook's line from the covers, 13 Dec 2026, docs/kbsnap.md): js/cover-chef.js,
      loaded when the admin Inbox or the head chef's Today at a glance opens. Reads kbsnap/days, team and fixes once (3

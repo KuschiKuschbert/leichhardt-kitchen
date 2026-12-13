@@ -48,8 +48,8 @@ export default {
       ]
     },
     {
-      title: 'Log waste',
-      say: ['Throwing something out? Tap Log waste.', 'Write what it is.'],
+      title: 'Log wastage',
+      say: ['Throwing something out? Tap Log wastage.', 'Write what it is.'],
       do: [
         { s: 0, d: 0.9, tap: '[data-p="w-log"]' },
         { s: 1, d: 0.2, type: ['#w-text', 'Bread rolls'] }
