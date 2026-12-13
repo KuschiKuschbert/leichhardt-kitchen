@@ -17,7 +17,7 @@ Every scheduled job runs for every venue file (`scripts/venues.cjs matrix`), set
 | --- | --- | --- |
 | Nightly backup | `BACKUP_KEY` is in its environment | Strand red every night since 20 Nov |
 | Lock probe | Set up a venue, the first Publish rules and the first sign-in | Strand red every week since 22 Nov |
-| Publish rules | `OWNER_EMAIL` and Set up a venue | Strand red on 13 Dec (step Preview, verify or prepare canonical access) |
+| Publish rules (runs when the rules change) | its **First publish** (step 5 below): until then the book has no settings and a normal publish stops at "Kitchen configuration is missing" | Strand red both times it ran on 13 Dec (step Preview, verify or prepare canonical access) |
 
 Leichhardt red is always real. Open the run and read the job named for the venue: a red `leichhardt` job is a fault to fix the same day. This is how Leichhardt's own backup failed from 20 Nov to 12 Dec 2026 unseen ([backup recovery](backup-recovery.md#gaps)): every night was already red because of the Strand. Skipping a venue's jobs until it is set up, so red always means a real fault, is an open item ([open work](open-work.md)).
 

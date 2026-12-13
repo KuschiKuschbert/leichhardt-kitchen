@@ -149,7 +149,7 @@ Full detail, with how the Click tests job is split and retried: `docs/keeping-us
 - `main` is protected: **Click tests** must pass and the branch must be up to date with `main`; force pushes and deleting `main` are refused. Reviews are not required, and the protection does not apply to admins.
 - A pull request that changes only `*.md` files or files under `docs/` passes after the parse check in about a minute. Do not put anything the book loads or a test reads under `docs/`.
 - A failed test file runs once more on its own. When a run fails, read its annotations or summary first, not the whole log.
-- A venue not set up yet (the Strand) keeps Nightly backup, the Lock probe and Publish rules red every run; a red `leichhardt` job is always real (`docs/venues.md`, Red until set up).
+- A venue not set up yet (the Strand) keeps its Nightly backup and Lock probe jobs red every run, and its Publish rules job red until its First publish; a red `leichhardt` job is always real (`docs/venues.md`, Red until set up).
 
 ## Things that are easy to break
 **Before changing any code, read `docs/easy-to-break.md`**: one short warning per part of the book. Each part's full contract is its section in `docs/code-contracts.md` or the feature note in the table above. The ones that bite most:
