@@ -2479,19 +2479,19 @@ window.LK_DATA = {
     },
     {
       id: 'diane-sauce', no: '77', kind: 'batch', forLine: "For the Grill Maiden's Board", name: 'Diane Sauce', short: 'Diane sauce', art: 'diane-sauce',
-      yield: 'Batch: 5 L. One portion of sauce is 50 ml.',
+      yield: 'Batch: 12 L. One portion of sauce is 50 ml.',
       ingredients: [
-        { q: '2300 g', name: 'Gravy powder', none: false },
-        { q: '250 g', name: 'Crushed garlic', none: false },
-        { q: '2000 ml', name: 'Red cooking wine', none: false },
-        { q: '2 L', name: 'Cooking cream', tags: ['Milk'] },
-        { q: '500 ml', name: 'Worcestershire sauce', tags: ['Fish?', 'Gluten?', 'Soy?'] },
-        { q: '1000 g', name: 'Tomato sauce', link: 'tomato-sauce' },
+        { q: '1150 g', name: 'Gravy powder', none: false },
+        { q: '125 g', name: 'Crushed garlic', none: false },
+        { q: '1000 ml', name: 'Red cooking wine', none: false },
+        { q: '1 L', name: 'Cooking cream', tags: ['Milk'] },
+        { q: '250 ml', name: 'Worcestershire sauce', tags: ['Fish?', 'Gluten?', 'Soy?'] },
+        { q: '500 g', name: 'Tomato sauce', link: 'tomato-sauce' },
         { q: '400 ml', name: 'Water', note: 'for the slurry', none: false },
-        { q: '16 l', name: 'Water', none: false }
+        { q: '8 L', name: 'Water', none: false }
       ],
       sections: [
-        { title: 'Method', steps: ['Cook off the ingredients individually, starting with the garlic.', 'Deglaze with the red cooking wine.', 'Add the Worcestershire sauce and the tomato sauce. [Order to confirm]', 'Top up with the cooking cream.', 'Make a slurry with the gravy powder and 200 ml of water, and add it.'] }
+        { title: 'Method', steps: ['Cook off the ingredients individually, starting with the garlic.', 'Deglaze with the red cooking wine.', 'Add the Worcestershire sauce and the tomato sauce. [Order to confirm]', 'Top up with the cooking cream.', 'Make a slurry with the gravy powder and 400 ml of water, and add it.'] }
       ],
       contains: [{ allergen: 'Milk', from: 'cooking cream' }],
       check: [{ allergen: 'Fish', from: 'Worcestershire sauce' }, { allergen: 'Gluten', from: 'Worcestershire sauce' }, { allergen: 'Soy', from: 'Worcestershire sauce' }],

@@ -341,6 +341,12 @@ A recipe folded into `js/data.js` was still marked Book file changed on the reci
 
 Files: `js/overlay.js`, `js/manage.js`, `docs/prep-book.md`, `docs/recipe-fold.md`, `scripts/recipe-fold-pr.sh` (the fold's pull request text), `docs/session-map.md`. Tests: `tests/fold-flag.test.js` (new, 12 checks, a real fold included), `tests/manage.test.js` (Needs a look counts only the recipe that differs).
 
+## The Diane sauce adds up, 13 December 2026
+
+The folded Diane card said 5 L with about 24 L of amounts, and two slurry amounts. The owner chose 12 L with the amounts halved and a 400 ml slurry (`docs/head-chef-decisions.md`, 13 Dec). The head chef's book copy still wins on the phones until Go back to the book file's copy is tapped on the card.
+
+Files: `js/data.js`, `docs/head-chef-decisions.md`, `docs/session-map.md`. Tests: `tests/recipes.test.js` (the batch, the halved amounts, the slurry in both places; the old card fails them), `tests/proofs/diane-sauce.proof.js`.
+
 ## The first fold merged: the head chef's copies, woven, 13 December 2026
 
 Draft #1074 (the Fold recipes workflow's) broke confirmed tests because the head chef's copies changed amounts and dishes the tests named. The owner chose the head chef's copies everywhere, with newer file-only bits woven in (`docs/head-chef-decisions.md`, 13 Dec). Woven: the 4 Dec mash heating steps on Lamb and Vegan Rissoles, the Bacon and Sweet chilli Pass labels' ingredient links, the Pub Caesar's dressing line linked to its card. Feast of the Feather and the Yorkshire pudding keep the file's confirmed method (their book copies were older drafts), with the head chef's amounts. The six new cards are numbered 144 to 149 (130 to 135 were taken). The tests follow the cards: 12 party pies an Aussie platter, 13 whole garlic breads, the 5 L mushroom and Diane sauces, croutons on the Caesar, Chantilly cream on the sticky date, the Beast Burger under Specials, 29 folded lines not checked yet.
