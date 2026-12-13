@@ -1,8 +1,11 @@
-/* Import portion map (council B, chosen by the head chef 1 Dec 2026; docs/sales-portion-import-options/brief.md).
-   The head chef's protein order workbook gives each sales product its order item and quantity per sale. This page
-   matches each order item to a supplier catalogue item, checks the units, shows what would change, and saves the sales
-   links in one revision-checked write. The first import goes one order item at a time, with every dish that uses it;
-   later imports show what changed first. The workbook and the choices live only in this page, in this person's session. */
+/* Link from the recipe cards (step 4, head chef 14 Dec 2026; docs/sales-links-recipe-options/brief.md) and the
+   protein order workbook (Import portion map, council B, head chef 1 Dec 2026; docs/sales-portion-import-options/brief.md).
+   From the recipe cards: step 1 asks once for each dish, or each group of till names that differ only in brackets, which
+   recipe card it is (one Yes each, version 1); step 2 asks once for each supplier item: its trim, a serve size's
+   amount, a pack count. From the workbook: each sales product's order item and quantity per sale, one order item at a
+   time the first time, what changed first after that. Either way the links are saved in one revision-checked write,
+   and the choices live only in this page, in this person's session. No reads: the cards, the catalogue, the links and
+   the order history already loaded for the open supplier are on the phone. */
 (function () {
   'use strict';
 
@@ -16,10 +19,14 @@
     function reset() { S = null; }
     function isOpen() { return !!S; }
     // Unsaved work worth a leave warning: a workbook was read and nothing has been saved from it yet
-    function dirty() { return !!(S && S.map && !S.done); }
-    function open(file) {
-      S = { step: 'choose', fileName: '', map: null, reading: false, problem: '', note: '', chosen: new Map(), counts: new Map(),
-        extra: new Map(), replace: new Set(), idx: 0, setup: false, saving: false, done: null, stale: false };
+    function dirty() { return !!(S && !S.done && (S.map || touched())); }
+    function touched() { var c = S && S.c; return !!c && !!(c.yes.size || c.confirmed.size || c.items.size || c.trim.size || c.typed.size || c.counts.size || c.hold.size); }
+    // source: 'cards' (Link from the recipe cards, the button in Sales links) or 'workbook' (a file, or its upload address)
+    function open(file, source) {
+      S = { step: 'choose', source: file ? 'workbook' : source === 'workbook' ? 'workbook' : 'cards', fileName: '', map: null, reading: false, problem: '', note: '',
+        chosen: new Map(), counts: new Map(), extra: new Map(), replace: new Set(), idx: 0, setup: false, saving: false, done: null, stale: false,
+        c: { yes: new Map(), pick: '', confirmed: new Set(), items: new Map(), find: '', trim: new Map(), adding: new Set(), typed: new Map(), counts: new Map(), hold: new Set() } };
+      if (S.source === 'cards') S.step = 'cards';
       if (file) read(file); else B.draw();
       B.focus('#rtitle');
     }
@@ -128,12 +135,18 @@
       return '';
     }
     function dock(left, right) { return '<div class="su-order-actions sv-dock su-portion-dock">' + left + right + '</div>'; }
+    function title() { return S && S.source === 'workbook' ? 'Link from the workbook' : 'Link from the recipe cards'; }
     function head(step) {
-      return '<h2 id="rtitle" tabindex="-1">Import portion map</h2><p class="hint">' + esc(step) + (S.fileName ? ' · ' + esc(S.fileName) : '') + '</p>' + status();
+      return '<h2 id="rtitle" tabindex="-1">' + title() + '</h2><p class="hint">' + esc(step) + (S.fileName && S.source === 'workbook' ? ' · ' + esc(S.fileName) : '') + '</p>' + status();
+    }
+    // Where the links come from: the recipe cards first, the protein order workbook as it was
+    function sources() {
+      var chip = function (v, words) { return '<button type="button" class="chip" data-su="portion-source" data-v="' + v + '" aria-pressed="' + (S.source === v) + '">' + words + '</button>'; };
+      return '<div class="chips" role="group" aria-label="Where the links come from">' + chip('cards', 'From the recipe cards') + chip('workbook', 'From the protein order workbook') + '</div>';
     }
 
     function chooseHTML() {
-      return head('Choose') + '<p>Choose your protein order workbook. The book reads only its Portion Map and Order Settings, in this browser, and keeps nothing else from the file.</p>' +
+      return head('Choose') + sources() + '<p>Choose your protein order workbook. The book reads only its Portion Map and Order Settings, in this browser, and keeps nothing else from the file.</p>' +
         '<p class="hint">Nothing is saved until you tap Save. Your order draft is not changed. Set each supplier item’s order unit and par unit in Manage catalogue first.</p>' +
         (S.reading ? B.loading('Reading the workbook...') : '<div class="btn-row">' + button('portion-choose', 'Choose the workbook', B.edit() ? '' : ' disabled', true) + '</div>') +
         '<input class="visually-hidden" type="file" tabindex="-1" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-sf="portion-file" aria-label="Protein order workbook">';
@@ -236,10 +249,214 @@
       return html + dock(button('portion-back', 'Back', S.saving ? ' disabled' : ''), S.done ? '' : button('portion-save', label, S.saving || !adding || S.stale ? ' disabled' + (S.saving ? ' aria-busy="true"' : '') : '', true));
     }
 
+    /* ---- Link from the recipe cards (step 4, head chef 14 Dec 2026: version 1, one Yes for each dish or group) ---- */
+    function recipes() { return B.recipes(); }
+    function week() { return core.cardWeek(data().report, data().links, recipes()); }
+    // every dish the page is about: those it asks or matched by name, and those that stay in To link
+    function onPage(w) { return w.byName.length + w.left.length + w.ask.reduce(function (n, g) { return n + g.names.length; }, 0); }
+    function answer(k, fallback) { return S.c.yes.has(k) ? S.c.yes.get(k) : fallback; }
+    function cardName(id) { var r = recipes().find(function (x) { return x && x.id === id; }); return r ? r.name : ''; }
+    function answered(w) {
+      var out = [];
+      w.byName.forEach(function (d) { var v = answer('n|' + key(d.name), d.recipe.id); if (v && v !== '-') out.push({ name: d.name, qty: d.qty, recipeId: v }); });
+      w.ask.forEach(function (g) { var v = answer('g|' + g.key, ''); if (v && v !== '-') g.names.forEach(function (d) { out.push({ name: d.name, qty: d.qty, recipeId: v }); }); });
+      return out;
+    }
+    function cardsPlan() {
+      var c = S.c, cp = core.cardPlan(answered(week()), recipes(), data().links, B.catalogue(),
+        { items: c.items, confirmed: c.confirmed, trim: c.trim, typed: c.typed, counts: c.counts, hold: c.hold });
+      return { cp: cp, plan: core.planPortionMap(cp.map, data().report, data().links, B.catalogue(), cp.chosen, new Set()) };
+    }
+    function cardSelect(k, name) {
+      var dishes = recipes().filter(function (r) { return r && r.id && r.name && r.kind !== 'batch' && r.kind !== 'component'; })
+        .slice().sort(function (a, b) { return a.name < b.name ? -1 : a.name > b.name ? 1 : 0; });
+      return '<label class="field"><span class="label">Which recipe card is ' + esc(name) + '?</span><select class="search" data-sf="portion-card" data-k="' + esc(k) + '">' +
+        '<option value="">Choose a recipe card</option><option value="-">None of them: keep it in To link</option>' +
+        dishes.map(function (r) { return '<option value="' + esc(r.id) + '">' + esc(r.name) + '</option>'; }).join('') + '</select></label>';
+    }
+    function groupTitle(g) {
+      return g.names.length > 1 ? g.names[0].name.replace(/\([^)]*\)/g, ' ').replace(/[\s\-:,]+$/, '').replace(/\s+/g, ' ').trim() + ', ' + g.names.length + ' till names' : g.name;
+    }
+    function groupSold(g) { return g.names.length > 1 ? g.qty + ' sold: ' + g.names.map(function (d) { return d.name + ' ' + d.qty; }).join(', ') : g.qty + ' sold'; }
+    function yesWords(v, serve) { return v === '-' ? 'Not a card: it stays in To link.' : 'Yes: the ' + cardName(v) + ' card.' + (serve ? ' ' + serve + ': you type the serve in step 2.' : ''); }
+    function cardsWhichHTML() {
+      var w = week(), asked = w.ask.length, left = w.ask.filter(function (g) { return !S.c.yes.has('g|' + g.key); }).length;
+      var dishes = w.ask.reduce(function (n, g) { return n + g.names.length; }, 0), chosen = answered(w).length;
+      var counts = (asked ? (left ? '<span class="su-attn">' + left + ' of ' + asked + ' to check</span>' : 'All ' + asked + ' checked') : 'Nothing to check') +
+        ' · ' + w.byName.length + ' match a card by name · ' + w.left.length + ' stay in To link · ' + w.linked + ' linked already';
+      var html = head('Step 1 of 2: which card? · Sales ' + B.period()) + sources() + '<p class="su-portion-counts">' + counts + '</p>';
+      if (!asked && !w.byName.length) html += '<p class="empty">No dish still to link looks like a recipe card. Link dishes one by one in Sales links.</p>';
+      else html += '<p class="hint">' + (dishes > asked ? dishes + ' dishes look like a card, in ' + asked + ' questions: till names that differ only in brackets are asked once. ' : '') +
+        'Is each one its recipe card? Most sold first. A dish you skip stays in To link. Nothing is linked until you save in step 2.</p>';
+      html += w.ask.map(function (g) {
+        var k = 'g|' + g.key, v = answer(k, ''), serve = core.tillPortion(g.name), picking = S.c.pick === k;
+        if (v) return '<div class="su-sales-link-row"><div><b>' + esc(groupTitle(g)) + '</b><p>' + esc(yesWords(v, serve)) + '</p><p class="hint">' + esc(groupSold(g)) + '</p>' +
+          (picking ? cardSelect(k, groupTitle(g)) : '') + '</div>' + B.small('portion-card-other', 'Choose another', ' data-k="' + esc(k) + '" aria-expanded="' + picking + '" aria-label="Choose another card for ' + esc(groupTitle(g)) + '"') + '</div>';
+        return '<section class="su-sales-form su-portion-item su-card-ask" aria-label="' + esc(groupTitle(g)) + '"><h3>' + esc(groupTitle(g)) + '</h3><p class="hint">' + esc(groupSold(g)) + '</p>' +
+          '<p class="su-q">Is it the ' + esc(g.recipe.name) + ' card?</p>' +
+          (g.names.length > 1 ? '<p class="hint">Only the words in brackets differ: one Yes for all ' + g.names.length + '.</p>' : '') +
+          (serve ? '<p class="hint">' + esc(serve) + ': you type what one ' + esc(serve.toLowerCase()) + ' serve uses in step 2.</p>' : '') +
+          '<div class="btn-row">' + button('portion-card-yes', g.names.length > 1 ? 'Yes, all ' + g.names.length : 'Yes', ' data-k="' + esc(k) + '" data-id="' + esc(g.recipe.id) + '"', true) +
+          button('portion-card-other', 'Choose another', ' data-k="' + esc(k) + '" aria-expanded="' + picking + '"') + '</div>' + (picking ? cardSelect(k, groupTitle(g)) : '') + '</section>';
+      }).join('');
+      if (w.byName.length) {
+        var openFold = S.c.pick.indexOf('n|') === 0;
+        html += '<details class="su-portion-fold"' + (openFold ? ' open' : '') + '><summary>' + w.byName.length + ' match a card by name · Show</summary><ul class="su-portion-dishes">' + w.byName.map(function (d) {
+          var k = 'n|' + key(d.name), v = answer(k, d.recipe.id), picking = S.c.pick === k;
+          return '<li><b>' + esc(d.name) + '</b> · ' + esc(v === '-' ? 'stays in To link' : 'the ' + cardName(v) + ' card') + ' · ' + esc(d.qty) + ' sold ' +
+            B.small('portion-card-other', 'Choose another', ' data-k="' + esc(k) + '" aria-expanded="' + picking + '" aria-label="Choose another card for ' + esc(d.name) + '"') + (picking ? cardSelect(k, d.name) : '') + '</li>';
+        }).join('') + '</ul></details>';
+      }
+      if (w.left.length) html += '<details class="su-portion-fold"><summary>' + w.left.length + ' stay in To link: no card, or more than one · Show</summary><ul class="su-portion-dishes">' + w.left.map(function (d) {
+        return '<li><b>' + esc(d.name) + '</b> · ' + esc(d.reason === 'several' ? 'more than one card' : 'no card like it') + ' · ' + esc(d.qty) + ' sold</li>';
+      }).join('') + '</ul></details>';
+      if (w.linked) html += '<p class="hint">' + w.linked + ' linked or left out already: not changed here.</p>';
+      return html + dock(button('portion-back', 'Back'), button('portion-cards-next', 'Next: supplier items', chosen ? '' : ' disabled', true));
+    }
+    function lineName(l) { return l.name + (l.note ? ' (' + l.note + ')' : ''); }
+    function itemSelect(k, name) {
+      var pick = S.c.items.get(k), value = pick === null ? '-' : pick ? pick.sid + ':' + pick.iid : '';
+      var options = '<option value="">Choose a supplier item</option><option value="-"' + (value === '-' ? ' selected' : '') + '>Not from a supplier: not counted</option>' + (B.catalogue() || []).map(function (s) {
+        var list = (s.items || []).filter(function (i) { return !i.archived; });
+        if (!list.length) return '';
+        return '<optgroup label="' + esc(s.name) + '">' + list.map(function (i) {
+          var v = s.id + ':' + i.id;
+          return '<option value="' + esc(v) + '"' + (v === value ? ' selected' : '') + '>' + esc(i.name + (i.pack ? ' · ' + i.pack : '')) + '</option>';
+        }).join('') + '</optgroup>';
+      }).join('');
+      return '<label class="field"><span class="label">Supplier item for ' + esc(name) + '</span><select class="search" data-sf="portion-line-item" data-k="' + esc(k) + '">' + options + '</select></label>';
+    }
+    function trimChips(it) {
+      var k = it.key, adding = S.c.adding.has(k), said = (B.trims().get(k) || []);
+      var chip = function (cmd, on, words, more) { return '<button type="button" class="chip" data-su="' + cmd + '" data-k="' + esc(k) + '"' + (more || '') + ' aria-pressed="' + on + '">' + words + '</button>'; };
+      var same = function (m) { return !adding && it.trim === m.pct; };
+      var first = it.entries.find(function (e) { return e.need === 'trim'; });
+      var sum = first && it.trim !== null ? amountWords(first.line.amount, first.unit) + ' on the ' + first.dish + ' card' + (it.trim ? ' + ' + it.trim + ' %' : ', no trim') + ' = ' + amountWords(first.amount, first.unit) + ' as bought.' : '';
+      return '<div class="su-trim" role="group" aria-label="Trim or cooking loss for ' + esc(it.name) + '"><p class="su-q">Trim or cooking loss?</p><div class="chips">' +
+        chip('portion-trim', !adding && it.trim === 0, 'No trim', ' data-v="0"') + said.map(function (m) { return chip('portion-trim', same(m), esc(m.pct + ' %, same as ' + m.name), ' data-v="' + esc(m.pct) + '"'); }).join('') +
+        chip('portion-trim-add', adding || (it.trim > 0 && !said.some(same)), 'Add trim, in %') + '</div>' +
+        (adding || (it.trim > 0 && !said.some(same)) ? '<label class="field"><span class="label">Trim or cooking loss for ' + esc(it.name) + ', in %</span><input class="search" inputmode="decimal" maxlength="6" data-sf="portion-trim-pct" data-k="' + esc(k) + '" value="' + esc(it.trim > 0 ? it.trim : '') + '"></label>' : '') +
+        '<p class="hint" aria-live="polite">' + esc(sum || 'Asked once for ' + (it.entries.length === 1 ? 'this dish' : 'all ' + it.entries.length + ' dishes') + '.') + '</p></div>';
+    }
+    function amountWords(n, unit) { return unitWords(Math.round(n * 1000) / 1000, unit); }
+    function typedField(e) {
+      var k = key(e.dish) + '#' + e.n, serve = e.line.portion, till = e.line.till;
+      var words = serve ? e.dish + ', ' + e.qty + ' sold: what does one ' + serve.toLowerCase() + ' serve use, as you buy it, in ' + e.unit + '?' :
+        e.dish + ', ' + e.qty + ' sold: the till says ' + amountWords(till.amount, till.unit) + ', the card ' + amountWords(e.line.amount, e.unit) + '. What does one sale use, as you buy it, in ' + e.unit + '?';
+      return '<label class="field"><span class="label">' + esc(words) + '</span><input class="search" inputmode="decimal" maxlength="12" data-sf="portion-typed" data-k="' + esc(k) + '" value="' + esc(S.c.typed.has(k) ? S.c.typed.get(k) : '') + '"></label>';
+    }
+    function countFor(it, o, order) {
+      var v = S.c.counts.get(o.key) || '';
+      return '<label class="field"><span class="label">' + esc('How many ' + o.unit + ' in one ' + one(order.orderUnit || 'order unit') + ' of ' + it.name + '?') + '</span><input class="search" inputmode="decimal" maxlength="12" data-sf="portion-ccount" data-k="' + esc(o.key) + '" value="' + esc(v) + '" placeholder="e.g. 30"></label>';
+    }
+    // The week from the cards, and what was ordered in the same days when the book has that order history already
+    function weekWords(it, orders) {
+      if (it.entries.some(function (e) { return e.amount === null; }) || it.orders.length !== 1) return { text: '', far: 0 };
+      var o = it.orders[0], order = orders.get(o.key), per = order && order.perOrder;
+      if (!(per > 0)) return { text: '', far: 0 };
+      var total = it.entries.reduce(function (n, e) { var each = o.unit === e.unit ? e.amount : units.convert(e.amount, e.unit, o.unit); return n + e.qty * (each || 0); }, 0);
+      var need = Math.round(total / per * 10) / 10, unit = order.orderUnit, got = B.ordered(it.sid, it.iid), same = got && units.normaliseUnit(got.unit) === unit;
+      var far = same ? core.farOff(need, got.amount) : 0;
+      return { far: far, text: 'This week: ' + unitWords(need, unit) + ' as bought, from the cards. ' +
+        (same ? 'Ordered in the same days: ' + unitWords(Math.round(got.amount * 10) / 10, unit) + '.' : 'No recent order to compare.') };
+    }
+    function itemHTML(it, orders) {
+      var problems = it.orders.map(function (o) { return orders.get(o.key); }).filter(function (o) { return o && o.problem && !o.needsCount; });
+      var wk = weekWords(it, orders), shown = it.entries.filter(function (e) { return e.need !== 'typed' || e.amount !== null; });
+      return '<section class="su-sales-form su-portion-item" aria-label="' + esc(it.name) + '"><h3>' + esc(it.name) + '</h3><p class="hint">' + esc(it.supplier + ' · ' + it.entries.length + ' dish' + (it.entries.length === 1 ? '' : 'es')) + '</p>' +
+        (shown.length ? '<p class="hint">' + esc(shown.map(function (e) { return e.dish + ' ' + e.qty + ' × ' + (e.need === 'typed' ? amountWords(e.amount, e.unit) + ' typed' : amountWords(e.line.amount, e.unit)); }).join(' · ') + ', on the cards') + '</p>' : '') +
+        problems.map(function (o) { return '<p class="su-warn">' + esc(o.problem) + '</p>'; }).join('') +
+        it.entries.filter(function (e) { return e.need === 'typed'; }).map(typedField).join('') +
+        it.orders.map(function (o) { var order = orders.get(o.key); return order && (order.needsCount || S.c.counts.has(o.key)) ? countFor(it, o, order) : ''; }).join('') +
+        (it.trimNeeded ? trimChips(it) : '') +
+        (wk.text ? '<p class="su-sales-sum">' + esc(wk.text) + '</p>' : '') +
+        (wk.far ? '<p class="su-warn">That is ' + esc(wk.far) + ' times as much. Check the amounts on the cards before you save.</p>' : '') +
+        (wk.far || it.held ? '<div class="btn-row">' + button('portion-hold', 'Keep in To link', ' data-k="' + esc(it.key) + '" aria-pressed="' + it.held + '"') + '</div>' : '') + '</section>';
+    }
+    function itemOpen(it, orders) {
+      return it.trimNeeded && it.trim === null || it.entries.some(function (e) { return e.amount === null; }) ||
+        it.orders.some(function (o) { var order = orders.get(o.key); return order && order.needsCount; });
+    }
+    function cardsItemsHTML() {
+      var r = cardsPlan(), cp = r.cp, plan = r.plan, orders = new Map(plan.items.map(function (o) { return [o.key, o]; }));
+      var open = cp.items.filter(function (it) { return itemOpen(it, orders); }), fine = cp.items.filter(function (it) { return !itemOpen(it, orders); });
+      var warned = fine.filter(function (it) { return weekWords(it, orders).far || it.held; }), ready = fine.filter(function (it) { return warned.indexOf(it) < 0; });
+      var ask = cp.ingredients.length + open.length;
+      var html = head('Step 2 of 2: supplier items and trim · Your order draft is not changed.') +
+        '<p class="su-portion-counts">' + (ask ? '<span class="su-attn">' + ask + ' to answer</span>' : 'Nothing to answer') + ' · ' + ready.length + ' supplier item' + (ready.length === 1 ? '' : 's') + ' ready</p>';
+      html += cp.ingredients.map(function (q) {
+        var finding = S.c.find === q.key;
+        return '<section class="su-sales-form su-portion-item" aria-label="' + esc(lineName(q)) + '"><h3>' + esc(lineName(q)) + '</h3><p class="hint">' + esc('On the card for ' + q.dishes.join(', ')) + '</p>' +
+          '<p class="su-q">Is it ' + esc(q.item) + '?</p><p class="hint">' + esc(q.supplier + ' · found by its name') + '</p><div class="btn-row">' +
+          button('portion-line-yes', 'Yes, this one', ' data-k="' + esc(q.key) + '"', true) + button('portion-line-find', 'Find another', ' data-k="' + esc(q.key) + '" aria-expanded="' + finding + '"') + '</div>' +
+          (finding ? itemSelect(q.key, lineName(q)) : '') + '</section>';
+      }).join('');
+      html += open.concat(warned).map(function (it) { return itemHTML(it, orders); }).join('');
+      if (ready.length) html += '<details class="su-portion-fold"><summary>' + ready.length + ' supplier item' + (ready.length === 1 ? '' : 's') + ' ready · Show</summary>' + ready.map(function (it) { return itemHTML(it, orders); }).join('') + '</details>';
+      if (cp.notCounted.length) html += '<details class="su-portion-fold"' + (cp.notCounted.some(function (q) { return S.c.find === q.key; }) ? ' open' : '') + '><summary>Not counted: ' + cp.notCounted.length + ' ingredient' + (cp.notCounted.length === 1 ? '' : 's') + ' with no supplier item · Show</summary>' +
+        '<p class="hint">The dishes link without them. Choose a supplier item to count one.</p>' + cp.notCounted.map(function (q) {
+          return '<div class="su-portion-other"><p><b>' + esc(lineName(q)) + '</b> · ' + esc(q.dishes.join(', ')) + (q.skipped ? ' · not from a supplier' : '') + '</p>' +
+            (S.c.find === q.key ? itemSelect(q.key, lineName(q)) : B.small('portion-line-find', 'Choose its supplier item', ' data-k="' + esc(q.key) + '" aria-expanded="false" aria-label="Choose the supplier item for ' + esc(lineName(q)) + '"')) + '</div>';
+        }).join('') + '</details>';
+      var stay = cp.review.concat(plan.review);
+      if (stay.length) html += '<details class="su-portion-fold"><summary>' + stay.length + ' stay in To link · Show</summary><ul class="su-portion-dishes">' + stay.map(function (d) {
+        return '<li><b>' + esc(d.name) + '</b> · ' + esc(d.reason) + '</li>';
+      }).join('') + '</ul></details>';
+      var n = plan.link.length, label = S.saving ? B.ink('Saving...') : 'Save ' + n + ' link' + (n === 1 ? '' : 's');
+      return html + '<p class="hint">' + esc(ask || stay.length ? 'What you leave stays in To link. Nothing is saved yet.' : 'Nothing is saved yet.') + '</p>' +
+        dock(button('portion-back', 'Back', S.saving ? ' disabled' : ''), button('portion-save', label, S.saving || !n || S.stale ? ' disabled' + (S.saving ? ' aria-busy="true"' : '') : '', true));
+    }
+    function cardsDoneHTML() {
+      return head('Step 2 of 2: saved') + '<div class="btn-row">' + button('portion-close', 'Back to supplier order', '', true) + '</div>';
+    }
+    // After a tap: the next question still open, or the step's own action
+    function nextAsk() {
+      var el = B.root().querySelector('.su-card-ask [data-su="portion-card-yes"]');
+      B.focus(el ? '[data-su="portion-card-yes"][data-k="' + sel(el.getAttribute('data-k')) + '"]' : '[data-su="portion-cards-next"]');
+    }
+    function cardsClick(cmd, el) {
+      var k = el.getAttribute('data-k') || '', c = S.c;
+      if (cmd === 'portion-source') { var v = el.getAttribute('data-v') === 'workbook' ? 'workbook' : 'cards'; if (v !== S.source) { S.source = v; S.step = v === 'cards' ? 'cards' : 'choose'; S.problem = ''; S.note = ''; } B.draw(); B.focus('[data-su="portion-source"][data-v="' + v + '"]'); return true; }
+      if (S.source !== 'cards') return false;
+      if (cmd === 'portion-card-yes') { c.yes.set(k, el.getAttribute('data-id') || ''); c.pick = ''; B.draw(); nextAsk(); return true; }
+      if (cmd === 'portion-card-other') { c.pick = c.pick === k ? '' : k; B.draw(); B.focus(c.pick ? '[data-sf="portion-card"][data-k="' + sel(k) + '"]' : '[data-su="portion-card-other"][data-k="' + sel(k) + '"]'); return true; }
+      if (cmd === 'portion-cards-next') { c.pick = ''; go('cards2'); return true; }
+      if (cmd === 'portion-line-yes') { c.confirmed.add(k); c.find = ''; B.draw(); B.focus('#rtitle'); return true; }
+      if (cmd === 'portion-line-find') { c.find = c.find === k ? '' : k; B.draw(); B.focus(c.find ? '[data-sf="portion-line-item"][data-k="' + sel(k) + '"]' : '[data-su="portion-line-find"][data-k="' + sel(k) + '"]'); return true; }
+      if (cmd === 'portion-trim') { c.trim.set(k, Number(el.getAttribute('data-v'))); c.adding.delete(k); B.draw(); B.focus('[data-su="portion-trim"][data-k="' + sel(k) + '"][data-v="' + sel(el.getAttribute('data-v')) + '"]'); return true; }
+      if (cmd === 'portion-trim-add') { c.adding.add(k); c.trim.delete(k); B.draw(); B.focus('[data-sf="portion-trim-pct"][data-k="' + sel(k) + '"]'); return true; }
+      if (cmd === 'portion-hold') { if (c.hold.has(k)) c.hold.delete(k); else c.hold.add(k); B.draw(); B.focus('[data-su="portion-hold"][data-k="' + sel(k) + '"]'); return true; }
+      return false;
+    }
+    function cardsChange(name, el, committed) {
+      if (S.source !== 'cards') return false;
+      var k = el.getAttribute('data-k') || '', c = S.c, v = String(el.value || '').trim();
+      if (name === 'portion-card') { if (v) { c.yes.set(k, v); c.pick = ''; B.draw(); if (k.indexOf('g|') === 0) nextAsk(); else B.focus('[data-su="portion-card-other"][data-k="' + sel(k) + '"]'); } return true; }
+      if (name === 'portion-line-item') {
+        var parts = v.split(':');
+        if (v === '-') c.items.set(k, null); else if (v && parts.length === 2) { c.items.set(k, { sid: parts[0], iid: parts[1] }); c.confirmed.delete(k); } else c.items.delete(k);
+        c.find = ''; B.draw(); B.focus('#rtitle'); return true;
+      }
+      if (name === 'portion-trim-pct') {
+        var pct = Number(v.replace(',', '.'));
+        if (v !== '' && pct >= 0 && pct < 100) c.trim.set(k, pct); else c.trim.delete(k);
+        if (committed) { B.draw(); B.focus('[data-sf="portion-trim-pct"][data-k="' + sel(k) + '"]'); }
+        return true;
+      }
+      if (name === 'portion-typed' || name === 'portion-ccount') {
+        var map = name === 'portion-typed' ? c.typed : c.counts;
+        if (v === '') map.delete(k); else map.set(k, v.replace(',', '.'));
+        if (committed) { B.draw(); B.focus('[data-sf="' + name + '"][data-k="' + sel(k) + '"]'); }
+        return true;
+      }
+      return false;
+    }
+
     function html() {
       if (!S) return '';
-      if (!B.edit()) return '<h2 id="rtitle" tabindex="-1">Import portion map</h2><p class="empty">The head chef or the verified admin imports the portion map.</p>';
-      if (!B.ready()) return head('Choose') + B.loading('Reading the sales links...');
+      if (!B.edit()) return '<h2 id="rtitle" tabindex="-1">' + title() + '</h2><p class="empty">The head chef or the verified admin links the dishes.</p>';
+      if (!B.ready()) return head(S.source === 'cards' ? 'Step 1 of 2: which card?' : 'Choose') + B.loading('Reading the sales links...');
+      if (S.source === 'cards') return S.done ? cardsDoneHTML() : S.step === 'cards2' ? cardsItemsHTML() : cardsWhichHTML();
       if (S.step === 'choose' || !S.map) return chooseHTML();
       if (S.step === 'setup') return setupHTML();
       if (S.step === 'match') return matchHTML();
@@ -249,16 +466,16 @@
     function go(step, focus) { S.step = step; S.problem = ''; B.draw(); B.focus(focus || '#rtitle'); }
     function save() {
       if (!S || S.saving || S.done || !B.edit() || !B.ready()) return;
-      var p = plan(), changes = p.differ.filter(function (d) { return d.replace; }).length;
+      var cards = S.source === 'cards', p = cards ? cardsPlan().plan : plan(), changes = cards ? 0 : p.differ.filter(function (d) { return d.replace; }).length;
       if (!(p.link.length + p.ignore.length + changes)) return;
-      var counts = { linked: p.link.length, ignored: p.ignore.length, review: p.review.length, changed: changes };
+      var counts = { linked: p.link.length, ignored: p.ignore.length, review: cards ? Math.max(0, onPage(week()) - p.link.length) : p.review.length, changed: changes };
       S.saving = true; S.problem = ''; S.note = ''; B.draw();
       var run = S;
       B.save(data().v || 0, p.links).then(function () {
         if (S !== run) return;
         S.saving = false;
         S.done = counts;
-        S.note = 'Saved ' + B.clock() + '. ' + counts.linked + ' linked, ' + counts.ignored + ' left out' + (counts.changed ? ', ' + counts.changed + ' changed' : '') + ', ' + counts.review + ' stay in To link.';
+        S.note = 'Saved ' + B.clock() + '. ' + counts.linked + ' linked' + (cards ? '' : ', ' + counts.ignored + ' left out') + (counts.changed ? ', ' + counts.changed + ' changed' : '') + ', ' + counts.review + ' stay in To link.';
         B.draw(); B.focus('#su-portion-status');
       }, function (e) {
         if (S !== run) return;
@@ -274,6 +491,7 @@
       var k = el.getAttribute('data-k') || '', n = el.getAttribute('data-n') || '', list = S.map ? orderItems() : [];
       if (cmd === 'portion-choose') { var input = B.root().querySelector('[data-sf="portion-file"]'); if (input) input.click(); return true; }
       if (S.saving) return true;
+      if (cardsClick(cmd, el)) return true;
       if (cmd === 'portion-next') { if (S.idx < list.length - 1) S.idx++; go('setup'); return true; }
       if (cmd === 'portion-prev') { if (S.idx > 0) { S.idx--; go('setup'); } else { S.map = null; S.chosen.clear(); S.counts.clear(); S.extra.clear(); go('choose'); } return true; }
       if (cmd === 'portion-skip' || cmd === 'portion-check') { go('check'); return true; }
@@ -292,6 +510,7 @@
     function change(name, el, committed) {
       if (!S) return false;
       var k = el.getAttribute('data-k') || '';
+      if (cardsChange(name, el, committed)) return true;
       if (name === 'portion-file') { var file = el.files && el.files[0]; if (file) read(file); return true; }
       if (name === 'portion-item') {
         var v = el.value.split(':');
@@ -313,13 +532,14 @@
     // Back walks the steps; false means leave the page
     function back() {
       if (!S || S.saving) return true;
-      if (S.done || S.step === 'choose' || !S.map) return false;
+      if (S.source === 'cards' && !S.done && S.step === 'cards2') { go('cards'); return true; }
+      if (S.done || S.source === 'cards' || S.step === 'choose' || !S.map) return false;
       if (S.step === 'check') { go(S.setup ? 'setup' : 'match'); return true; }
       if (S.step === 'setup' && S.idx > 0) { S.idx--; go('setup'); return true; }
       S.map = null; S.chosen.clear(); S.counts.clear(); S.extra.clear(); S.replace.clear(); go('choose');
       return true;
     }
-    function backLabel() { return S && S.map && !S.done && S.step !== 'choose' ? 'Back' : 'Back to supplier order'; }
+    function backLabel() { return S && !S.done && (S.source === 'cards' ? S.step === 'cards2' : S.map && S.step !== 'choose') ? 'Back' : 'Back to supplier order'; }
 
     return { api: 1, open: open, reset: reset, isOpen: isOpen, dirty: dirty, html: html, click: click, change: change, back: back, backLabel: backLabel };
   }
@@ -335,5 +555,5 @@
     return { link: plan.link.length, ignore: plan.ignore.length, differ: plan.differ.length };
   }
 
-  window.LK_SUP_PORTION = { api: 1, create: create, detect: detect };
+  window.LK_SUP_PORTION = { api: 2, create: create, detect: detect };
 })();

@@ -731,7 +731,7 @@
   function salesEnabled() { return window.LK_SUPPLIER_SALES_ENABLED === true; }
   function salesCore() { return window.LK_SUP_SALES_CORE; }
   function salesWithAssets() {
-    if (!salesCoreLoad) salesCoreLoad = (salesCore() && salesCore().prepareHistory && salesCore().planPortionMap && salesCore().coverDays && salesCore().trimMemory ? Promise.resolve() : A.load('js/supplier-sales-core.js?v=7')).then(function () {
+    if (!salesCoreLoad) salesCoreLoad = (salesCore() && salesCore().prepareHistory && salesCore().planPortionMap && salesCore().coverDays && salesCore().cardPlan ? Promise.resolve() : A.load('js/supplier-sales-core.js?v=8')).then(function () {
       if (!salesCore() || salesCore().API !== 1) throw { code: 'version' };
     }).catch(function (e) { salesCoreLoad = null; throw e; });
     return salesCoreLoad;
@@ -781,6 +781,18 @@
     return sale.calc;
   }
   function salesDate(date) { return window.LK_CUT ? window.LK_CUT.dateText(date) : date; }
+  // Above Link from the recipe cards: how many dishes still to link a card can answer, worked out once per sales save
+  function salesCardsLine() {
+    var calc = salesResults(), core = salesCore();
+    if (!calc || typeof core.cardWeek !== 'function') return '';
+    if (!calc.cards) calc.cards = core.cardWeek(M.sales.data.report, M.sales.data.links, salesRecipes());
+    var w = calc.cards, likely = w.ask.reduce(function (n, g) { return n + g.names.length; }, 0), named = w.byName.length;
+    if (!likely && !named) return '';
+    var dishes = function (n) { return n + ' dish' + (n === 1 ? '' : 'es'); };
+    var words = likely && named ? dishes(likely) + ' look' + (likely === 1 ? 's' : '') + ' like a recipe card and ' + named + ' match' + (named === 1 ? 'es' : '') + ' one by name.' :
+      likely ? dishes(likely) + ' look' + (likely === 1 ? 's' : '') + ' like a recipe card.' : dishes(named) + ' match' + (named === 1 ? 'es' : '') + ' a recipe card by name.';
+    return '<p class="hint su-cards-line">' + esc(words + ' Link them in one go.') + '</p>';
+  }
   function salesPeriod(report) {
     return salesDate(report.start) + ' to ' + salesDate(report.end) + ' ' + report.end.slice(0, 4);
   }
@@ -966,7 +978,7 @@
     return '<div id="su-sales-links" tabindex="-1" class="su-disclosure-body su-sales-links"><p><b>Sales week</b> · ' + esc(salesPeriod(report)) + ' · ' + report.rows.length + ' dish' + (report.rows.length === 1 ? '' : 'es') + '</p>' +
       '<p class="su-sales-count">' + counts + '</p>' + salesCoverHTML(at, report, !sale.all && !query) + '<p class="hint">' + (edit ? 'Link each dish to what one sale uses from a supplier. Leave out dishes that use nothing ordered here, like drinks.' :
         'The head chef links each dish. A linked supplier item shows Order from sales on the order.') + '</p>' +
-      (edit && !sale.preview ? '<div class="btn-row">' + button('portion-open', 'Import portion map') + '</div>' : '') +
+      (edit && !sale.preview ? salesCardsLine() + '<div class="btn-row">' + button('portion-open', 'Link from the recipe cards') + '</div>' : '') +
       (sale.preview ? '' : planningHTML(false)) + '<div class="chips" aria-label="Which dishes">' + button('sales-needs', 'To link <small>' + at.toLink + '</small>', ' aria-pressed="' + !sale.all + '" aria-label="To link, ' + at.toLink + '"') +
       button('sales-all', 'All dishes <small>' + report.rows.length + '</small>', ' aria-pressed="' + sale.all + '" aria-label="All dishes, ' + report.rows.length + '"') + '</div>' +
       field('sales-q', 'Find a dish', sale.q, { type: 'search', max: 180 }) +
@@ -1293,11 +1305,11 @@
   function portionAssets() {
     if (!portionLoad) portionLoad = salesWithAssets().then(function () {
       return Promise.all([
-        window.LK_SUP_PORTION && window.LK_SUP_PORTION.api === 1 ? null : A.load('js/supplier-portion.js?v=2'),
+        window.LK_SUP_PORTION && window.LK_SUP_PORTION.api === 2 ? null : A.load('js/supplier-portion.js?v=3'),
         window.LK_SUP_SALES_REPORT && window.LK_SUP_SALES_REPORT.portion === 1 ? null : A.load('js/supplier-sales-report.js?v=3')
       ]);
     }).then(function () {
-      if (!window.LK_SUP_PORTION || !window.LK_SUP_SALES_REPORT || window.LK_SUP_SALES_REPORT.portion !== 1 || typeof salesCore().planPortionMap !== 'function') throw { code: 'version' };
+      if (!window.LK_SUP_PORTION || window.LK_SUP_PORTION.api !== 2 || !window.LK_SUP_SALES_REPORT || window.LK_SUP_SALES_REPORT.portion !== 1 || typeof salesCore().cardPlan !== 'function') throw { code: 'version' };
       salesReportLoad = Promise.resolve(window.LK_SUP_SALES_REPORT);
     }).catch(function (e) { portionLoad = null; throw e; });
     return portionLoad;
@@ -1320,17 +1332,47 @@
         data: function () { return M.sales.data; }, catalogue: function () { return M.suppliers || []; }, item: salesCatalogueItem,
         ready: function () { return M.sales.ready && !M.sales.reading && !!M.suppliers; },
         reader: function () { return Promise.resolve(window.LK_SUP_SALES_REPORT); },
-        save: saveSalesLinks, reload: function () { loadSales(true); }, clock: function () { return T.clock(T.now()); }
+        save: saveSalesLinks, reload: function () { loadSales(true); }, clock: function () { return T.clock(T.now()); },
+        // Link from the recipe cards (14 Dec 2026): the cards, the trims saved links show, the week's dates and the order
+        // history already read for the open supplier. No reads.
+        recipes: salesRecipes, period: function () { return M.sales.data && M.sales.data.report ? salesPeriod(M.sales.data.report) : ''; },
+        trims: function () {
+          var calc = salesResults(), core = salesCore();
+          if (!calc) return new Map();
+          if (!calc.trims) calc.trims = core.trimMemory(M.sales.data.links, salesRecipes(), M.suppliers || []);
+          return calc.trims;
+        },
+        ordered: salesOrdered
       });
       // A dish form or ticks left open would hold the links as they were before this page saves (council, 13 Dec 2026)
       M.sales.opened = false; M.sales.portionHint = null; M.sales.link = null; M.sales.ticked.clear(); M.sales.undo = null; M.mode = 'order';
-      M.portion.open(file || null);
+      M.portion.open(file || null, file || M.route.upload === 'portion' ? 'workbook' : 'cards');
       loadSales(false);
     }, function () {
       portionOpening = false; M.portionWanted = false;
       if (g !== generation || key !== ctx()) return;
       M.sales.problem = 'The portion map import could not load. Reload the book and try again.'; draw(); focusBack('#su-sales-status');
     });
+  }
+  /* What the open supplier's order history, already read for the order page, holds for an item in the sales week's
+     days, in its order unit: no read. null when the book cannot tell: another supplier, the history not read yet or
+     not back to the week's first day, nothing ordered, or lines in more than one unit. */
+  function salesOrdered(sid, iid) {
+    var report = M.sales.data && M.sales.data.report, h = sid === M.sid ? hist(sid) : null;
+    if (!report || !h || !h.rows || !h.full) return null;
+    if (h.more && !h.rows.some(function (o) { return T.day(o.at) < report.start; })) return null;
+    var amount = 0, unit = '', mixed = false;
+    h.rows.forEach(function (o) {
+      var d = T.day(o.at);
+      if (d < report.start || d > report.end) return;
+      o.lines.forEach(function (line) {
+        if (line.itemId !== iid) return;
+        var u = C.normaliseUnit(line.unit), n = Number(line.amount);
+        if (!u || !(n >= 0) || (unit && u !== unit)) { mixed = true; return; }
+        unit = u; amount += n;
+      });
+    });
+    return mixed || !unit ? null : { amount: amount, unit: unit };
   }
   function closePortion() {
     if (M.portion) M.portion.reset();
@@ -1346,7 +1388,7 @@
   // The links only, in the one sales document: the same revision-checked transaction as one link
   function saveSalesLinks(baseV, links) {
     var sale = M.sales, g = generation, key = ctx(), data = sale.data;
-    if (!store || !data || !canEdit()) return Promise.reject({ code: 'invalid', message: 'Load the sales report first, then import the portion map.' });
+    if (!store || !data || !canEdit()) return Promise.reject({ code: 'invalid', message: 'Load the sales report first, then link the dishes.' });
     M.saving = true;
     return store.saveSales(baseV, data.report, links).then(function (saved) {
       M.saving = false;
