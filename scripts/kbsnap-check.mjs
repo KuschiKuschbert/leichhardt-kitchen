@@ -1,0 +1,127 @@
+// Check for scripts/kbsnap-core.mjs and scripts/nightly-kbsnap.mjs (KBSnap's cover numbers, 13 Dec 2026). Made-up
+// reports only: no real counts, addresses or mailbox. The parts that write run on the Firestore emulator.
+// Proves: the data line with meals or items, a missing or bad service kept as null, numbers past KBSnap's own limits
+// refused, other versions and lines with no day refused; and the nightly read: the newest email per day, another venue,
+// no venue, an unsigned or forged signature, another sender, no data line all counted and left out; a failed mailbox
+// keeps the days already kept; days older than the keep are dropped; an older email never replaces a newer one.
+import { initializeApp } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
+import assert from 'node:assert/strict';
+import { readService, readDataLine, pickDays, mergeDays, qldDay, addDays, KEEP_DAYS } from './kbsnap-core.mjs';
+import { readKbsnap, senderHash, readMail } from './nightly-kbsnap.mjs';
+
+const line = (o = {}) => '<!-- KBSnap data v1: pc=TESTPC1; venue=' + (o.venue ?? 'leichhardt') + '; day=' + (o.day || '2026-12-09') + '; ' +
+  (o.lunch === null ? '' : 'lunch=' + (o.lunch || 'items 125, kitchen 9, foh 12, at 15:59') + '; ') +
+  (o.dinner === null ? '' : 'dinner=' + (o.dinner || 'items 249, kitchen 14, foh 21, at 21:15') + '; ') + '-->';
+
+// One service
+assert.deepEqual(readService('items 125, kitchen 9, foh 12, at 15:59'), { i: 125, k: 9, f: 12, at: '15:59' }, 'items');
+assert.deepEqual(readService('meals 125, kitchen 9, foh 12, at 15:59'), { i: 125, k: 9, f: 12, at: '15:59' }, 'meals, the older word');
+assert.deepEqual(readService('Items 0, Kitchen 0, FOH 0, at 00:00'), { i: 0, k: 0, f: 0, at: '00:00' }, 'zero and any case');
+assert.equal(readService('items 125, kitchen 241, foh 12, at 15:59'), null, 'kitchen past 240 minutes: refused');
+assert.equal(readService('items 125, kitchen 9, foh 300, at 15:59'), null, 'front of house past 240 minutes: refused');
+assert.equal(readService('items 5001, kitchen 9, foh 12, at 15:59'), null, 'items past 5000: refused');
+assert.equal(readService('items 125, kitchen 9, foh 12, at 25:00'), null, 'a time that is no time: refused');
+assert.equal(readService('items 125, kitchen 9, at 15:59'), null, 'a missing number: refused, never guessed');
+assert.equal(readService('closed'), null, 'a closed service: null');
+assert.equal(readService('items -3, kitchen 9, foh 12, at 15:59'), null, 'a negative number: refused');
+assert.equal(readService(undefined), null, 'nothing: null');
+
+// The data line
+const L = readDataLine('<p>Report</p>' + line());
+assert.deepEqual(L, { v: 1, day: '2026-12-09', pc: 'TESTPC1', venue: 'leichhardt', lunch: { i: 125, k: 9, f: 12, at: '15:59' }, dinner: { i: 249, k: 14, f: 21, at: '21:15' } }, 'a full line');
+assert.deepEqual(readDataLine(line({ lunch: null })).lunch, null, 'no lunch: null');
+assert.deepEqual(readDataLine(line({ dinner: 'closed' })).dinner, null, 'dinner closed: null');
+assert.equal(readDataLine(line({ venue: '' })).venue, '', 'no venue named');
+assert.equal(readDataLine(line({ venue: 'Not A Venue!' })).venue, '', 'a venue that is no venue id');
+assert.equal(readDataLine(line({ day: '9/12/2026' })), null, 'a day that is no day: the line is refused');
+assert.equal(readDataLine(line().replace('v1:', 'v2:')), null, 'a later version: refused until the book knows it');
+assert.equal(readDataLine('<p>No line here</p>'), null, 'no data line');
+assert.equal(readDataLine(line().replace('pc=TESTPC1', 'pc=two words')).pc, '', 'a screen name that is not one word is dropped');
+assert.equal(readDataLine(line() + line({ day: '2026-12-10' })).day, '2026-12-09', 'only the first line counts');
+assert.equal(readDataLine(line().replace('day=2026-12-09;', 'day=2026-12-09; day=2026-12-01;')).day, '2026-12-09', 'a field named twice keeps the first');
+
+// The clock
+assert.equal(qldDay(Date.parse('2026-12-12T14:30:00Z')), '2026-12-13', 'Queensland is ten hours ahead');
+assert.equal(addDays('2026-12-31', 1), '2027-01-01', 'a day past New Year');
+
+// Picking days
+const H = senderHash('reports@example.com'), Hx = senderHash('someone@example.org');
+assert.equal(senderHash(' Reports@Example.com '), H, 'the sender hash ignores case and spaces');
+assert.ok(!H.includes('@') && H.length === 32, 'the sender is kept as a hash, never an address');
+const R = (o, at, from = H) => ({ line: readDataLine(line(o)), at, from });
+const p = pickDays([R({ dinner: 'items 300, kitchen 15, foh 20, at 21:40' }, 3), R({}, 1), R({ day: '2026-12-10' }, 2), R({ venue: 'strand' }, 4),
+  R({ venue: '' }, 5), { line: null, at: 6, from: H }, R({ day: '2026-12-11' }, 7, Hx)], 'leichhardt', '');
+assert.deepEqual(Object.keys(p.days).sort(), ['2026-12-09', '2026-12-10'], 'this venue\'s days only');
+assert.equal(p.days['2026-12-09'].d.i, 300, 'the newest email for a day wins, whatever order they came in');
+assert.equal(p.sender, H, 'the first good report\'s sender is kept');
+assert.deepEqual(p.n, { read: 3, noLine: 1, otherVenue: 1, noVenue: 1, otherSender: 1 }, 'everything left out is counted');
+assert.equal(pickDays([R({}, 1, Hx)], 'leichhardt', H).n.otherSender, 1, 'a known sender: another address is refused');
+
+// Keeping days
+const T = '2026-12-13';
+const m = mergeDays({ '2025-01-01': { got: 1 }, '2026-12-09': { got: 5, x: 'kept' }, '2026-12-20': { got: 1 }, bad: {} }, { '2026-12-09': { got: 2, x: 'older' }, '2026-12-10': { got: 3 } }, T);
+assert.deepEqual(Object.keys(m).sort(), ['2026-12-09', '2026-12-10'], 'days older than the keep, past today or not days are dropped');
+assert.equal(m['2026-12-09'].x, 'kept', 'an older email never replaces a newer one');
+assert.ok(mergeDays({ [addDays(T, -KEEP_DAYS)]: { got: 1 } }, {}, T)[addDays(T, -KEEP_DAYS)], 'the oldest kept day stays');
+
+// Whole emails through the mail reader, as Gmail hands them over
+const mail = (body, o = {}) => [
+  ...(o.auth === null ? [] : ['Authentication-Results: ' + (o.auth || 'mx.google.com; dkim=pass header.i=@example.com; spf=pass; dmarc=pass header.from=example.com')]),
+  'Authentication-Results: mx.google.com; dkim=pass header.i=@example.com',
+  'From: KBSnap <' + (o.from || 'reports@example.com') + '>', 'To: book@example.com', 'Subject: Daily Kitchen Cover Report',
+  'Date: Wed, 09 Dec 2026 21:30:00 +1000', 'MIME-Version: 1.0', 'Content-Type: text/html; charset=utf-8', 'Content-Transfer-Encoding: quoted-printable', '',
+  body.replace(/=/g, '=3D')
+].join('\r\n');
+const good = await readMail(mail('<p>Daily report</p>' + line()), 10);
+assert.ok(good.signed && good.from === H && good.line.dinner.i === 249 && good.at === 10, 'a signed email is read, through quoted-printable');
+assert.equal((await readMail(mail(line(), { auth: 'mx.google.com; dkim=fail; spf=softfail' }), 1)).signed, false, 'dkim failed: not signed');
+assert.equal((await readMail(mail(line(), { auth: null }).replace('Authentication-Results: mx.google.com; dkim=pass header.i=@example.com', 'Authentication-Results: elsewhere.example; dkim=pass'), 1)).signed, false,
+  'a signature line that is not Gmail\'s own: not signed');
+assert.equal((await readMail(mail(line(), { auth: 'mx.google.com; dkim=none; spf=pass' }), 1)).signed, false, 'Gmail\'s top line says no signature, a forged one below it does not count');
+assert.equal((await readMail('not an email at all', 1)).line, null, 'a broken email: no line, nothing guessed');
+
+// The nightly read, on the emulator
+initializeApp({ projectId: 'demo-test' });
+const K = getFirestore().collection('kitchens').doc('9999');
+const ref = K.collection('kbsnap').doc('days');
+const clock = Date.parse('2026-12-12T17:00:00Z');   // 03:00 on 13 Dec in Queensland
+let asked = '';
+const box = list => async (cfg, since) => { asked = since; return list; };
+const r1 = await readKbsnap(K, { mailbox: 'book@example.com', label: 'KBSnap/leichhardt' }, 'leichhardt', box([
+  { source: mail(line({ day: '2026-12-09' })), at: 100 },
+  { source: mail(line({ day: '2026-12-09', dinner: 'items 260, kitchen 13, foh 19, at 21:50' })), at: 200 },
+  { source: mail(line({ day: '2026-12-10' })), at: 300 },
+  { source: mail(line({ day: '2026-12-11' }), { auth: 'mx.google.com; dkim=fail' }), at: 400 },
+  { source: mail(line({ day: '2026-12-11', venue: 'strand' })), at: 500 },
+  { source: mail('<p>No numbers</p>'), at: 600 }
+]), clock);
+assert.equal(asked, '2026-12-05', 'it looks back 8 days');
+assert.deepEqual(r1, { ok: true, mails: 6, unsigned: 1, read: 3, noLine: 1, otherVenue: 1, noVenue: 0, otherSender: 0, days: 2 }, 'a good night: counts only');
+let d = (await ref.get()).data();
+assert.equal(d.days['2026-12-09'].d.i, 260, 'the newer email for the 9th is kept');
+assert.equal(d.days['2026-12-09'].got, 200, 'with when it came');
+assert.ok(!d.days['2026-12-11'], 'an unsigned report and another venue\'s are never kept');
+assert.equal(d.sender, H, 'the first sender is kept, as a hash');
+assert.ok(d.okAt === clock && d.failedAt === 0, 'a good night says so');
+assert.ok(!JSON.stringify(d).includes('@'), 'no email address in the record');
+
+// The next night: a report from another sender is refused, the days already kept stay
+const r2 = await readKbsnap(K, {}, 'leichhardt', box([
+  { source: mail(line({ day: '2026-12-12' }), { from: 'someone@example.org' }), at: 700 },
+  { source: mail(line({ day: '2026-12-13' })), at: 800 }
+]), clock + 86400000);
+assert.equal(r2.otherSender, 1, 'another sender: counted, left out');
+d = (await ref.get()).data();
+assert.deepEqual(Object.keys(d.days).sort(), ['2026-12-09', '2026-12-10', '2026-12-13'], 'last night\'s days stay, tonight\'s join them');
+
+// A night the mailbox cannot be read
+const r3 = await readKbsnap(K, {}, 'leichhardt', async () => { throw new Error('login'); }, clock + 2 * 86400000);
+assert.deepEqual(r3, { ok: false, failed: 'the mailbox' }, 'a failed mailbox says so, with no detail');
+d = (await ref.get()).data();
+assert.ok(d.failedAt === clock + 2 * 86400000 && d.okAt === clock + 86400000, 'failedAt set, the last good read kept');
+assert.equal(Object.keys(d.days).length, 3, 'a failed night never empties the days');
+assert.equal(d.sender, H, 'and keeps the sender');
+
+console.log('KBSnap reader check passed.');
+process.exit(0);

@@ -8,6 +8,8 @@
     "backup": "node nightly-backup.mjs"
   },
   "dependencies": {
-    "firebase-admin": "12.7.0"
+    "firebase-admin": "12.7.0",
+    "imapflow": "2.12.2",
+    "mailparser": "3.15.4"
   }
 }
