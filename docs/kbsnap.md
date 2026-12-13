@@ -38,7 +38,7 @@ KBSnap's own changelog has every version in the kitchen's words: `CHANGELOG.md` 
 - **Tells the KBSnap maker.** Problem reports, ideas from the menu, and from 2.2 a weekly "still running" note, all from the venue's own account. Off with problem reports in More settings.
 - **The menu by the clock (2.2):** Open Settings, See the last 7 days, Closed today, and under **More** the rest (take the lunch picture now, send today's email now, set up again, the numbers list, KBSnap's notes, check for updates, what's new, send an idea). Sending now and Exit ask first.
 
-**2.7 (not released yet, kbsnap pull request 26):** step 1 of the kitchen's numbers in the book. Each report's hidden data line names the venue (`KBSnap data v1: pc=JVLEI132; venue=leichhardt; day=...`, still v1), and **Also send a copy to** sends each daily report as a blind copy to the book's mailbox (Leichhardt: kbkitchenbook+leichhardt@gmail.com). Both come from the KBSnap maker's signed venue list, so nobody changes the kitchen PC. The privacy page says so from 13 December 2026.
+**2.7 (live 13 December 2026):** step 1 of the kitchen's numbers in the book. Each report's hidden data line names the venue (`KBSnap data v1: pc=JVLEI132; venue=leichhardt; day=...`, still v1), and **Also send a copy to** sends each daily report as a blind copy to the book's mailbox (Leichhardt: kbkitchenbook+leichhardt@gmail.com). Both come from the KBSnap maker's signed venue list, so nobody changes the kitchen PC. The privacy page says so from 13 December 2026.
 
 Older versions below are kept as history; their defaults and words (meals, a visible data line) are out of date.
 
