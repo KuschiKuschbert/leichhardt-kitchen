@@ -5,7 +5,7 @@ Dated entries come first. At the start of a month, move the month before last in
 
 ## The head chef's covers card (step 2 of 4), 13 December 2026
 
-Lunch and dinner covers at the foot of the admin Inbox and the head chef's Today at a glance: last night in words, a record held for the head chef's look, Change per day, and the switch for the team's morning lines (after 14 full days). Note: `docs/kbsnap.md` (The head chef's covers card).
+Lunch and dinner covers at the foot of the admin Inbox and the head chef's Today at a glance: last night in words, a record held for the head chef's look, Change per day, and the switch for the team's morning lines (after 14 days of numbers). Note: `docs/kbsnap.md` (The head chef's covers card).
 
 Files: `js/cover-chef.js` (new, lazy), `js/prep.js` (`coversHTML()`), `css/app.css` (`.cov-*`), `firestore.rules` (`kbsnap/{kb}`), `docs/kbsnap.md`, `README.md`. Tests: `tests/covers-chef.test.js` (new), `tests/proofs/covers-chef.proof.js` (new), `tests/rules/access.test.mjs`, `tests/rules/client-shapes.test.mjs`.
 

@@ -32,7 +32,11 @@
     Promise.all(['kbsnap/days', 'kbsnap/team', 'kbsnap/fixes'].map(function (p) { return api.get(p); })).then(function (r) {
       if (at !== context) return;
       st.days = r[0] && r[0].days && typeof r[0].days === 'object' ? r[0].days : null;
-      st.team = r[1] || null; st.fixes = r[2] || null; st.state = 'ok'; redraw();
+      st.team = r[1] || null;
+      // a save that finished while this read was out is newer: keep it
+      var got = r[2] || null;
+      if (!st.fixes || (got && typeof got.v === 'number' && got.v >= (st.fixes.v || 0))) st.fixes = got;
+      st.state = 'ok'; redraw();
     }, function () { if (at !== context) return; st.state = 'error'; redraw(); });
   }
 
@@ -49,11 +53,11 @@
     if (!s) return name + ' not read';
     return name + ' ' + s.i + ' meals' + (s.k !== null ? ', kitchen ' + s.k + ' min' : '') + (s.f !== null ? ', front of house ' + s.f + ' min' : '');
   }
-  // full days in a row up to yesterday: the 14-day check counts these
-  function inARow() {
-    var n = 0, d = api.shift(api.today(), -1);
-    while (total(numsOf(d)) !== null && n < 400) { n++; d = api.shift(d, -1); }
-    return n;
+  // days with numbers up to yesterday (a service read, lunch or dinner): the 14-day check counts these, so a kitchen
+  // closed for a lunch or a whole day still gets there
+  function daysRead() {
+    var y = api.shift(api.today(), -1);
+    return Object.keys(st.days || {}).filter(function (d) { var n = numsOf(d); return DAY.test(d) && d <= y && (n.l || n.d); }).length;
   }
 
   function yesterdayHTML() {
@@ -63,23 +67,24 @@
   }
   function heldHTML() {
     var held = st.team && Array.isArray(st.team.held) ? st.team.held : [], rel = fixesOf().release;
-    return held.filter(function (h) { return h && DAY.test(h.day) && !rel[h.day]; }).slice(0, 7).map(function (h) {
-      return '<div class="cov-held" role="group" aria-label="Held for your look"><p><b>Held for your look:</b> ' + esc(api.dayShort(h.day)) + ', ' + esc(int(h.i, 10000)) +
+    return held.filter(function (h) { return h && DAY.test(h.day) && !rel[h.day] && int(h.i, 10000) !== null; }).slice(0, 8).map(function (h) {
+      return '<div class="cov-held" role="group" aria-label="Held for your look"><p><b>Held for your look:</b> ' + esc(api.dayShort(h.day)) + ', ' + h.i +
         ' meals is a third more than the best so far' + (int(h.best, 10000) !== null ? ' (' + h.best + ')' : '') + '. The team sees it only once you say it is right.</p>' +
         '<button type="button" class="btn dark" data-cov="release" data-day="' + esc(h.day) + '"' + (st.busy ? ' disabled' : '') + '>It is right, show the team</button> ' +
         '<button type="button" class="btn" data-cov="edit" data-day="' + esc(h.day) + '">Change</button></div>';
     }).join('');
   }
   function switchHTML() {
-    var f = fixesOf(), n = inARow();
+    var f = fixesOf(), n = daysRead();
     if (f.teamOn) return '<p class="cov-on">The team\'s morning lines are on. <button type="button" class="p-link" data-cov="off"' + (st.busy ? ' disabled' : '') + '>Turn them off</button></p>';
-    return '<div class="cov-gate"><p>The team\'s morning lines are off. Check KBSnap\'s numbers against the photos in its emails. Once 14 days in a row match, turn the lines on.</p>' +
-      '<p class="hint">' + (n === 1 ? '1 full day' : n + ' full days') + ' in a row so far.</p>' +
+    return '<div class="cov-gate"><p>The team\'s morning lines are off. Check KBSnap\'s numbers against the photos in its emails. Once 14 days match, turn the lines on.</p>' +
+      '<p class="hint">' + (n === 1 ? '1 day' : n + ' days') + ' of numbers so far.</p>' +
       '<button type="button" class="btn dark" data-cov="on"' + (n < 14 || st.busy ? ' disabled' : '') + '>Turn on the team\'s lines</button>' +
       (n < 14 ? ' <small>Ready after ' + (14 - n) + ' more day' + (14 - n === 1 ? '' : 's') + '.</small>' : '') + '</div>';
   }
   function editHTML(day) {
     var n = numsOf(day), box = function (k, f, label, v, max) {
+      if (st.typed && st.typed.day === day && (k + f) in st.typed) v = st.typed[k + f];
       return '<label class="cov-box"><span>' + label + '</span><input type="number" inputmode="numeric" min="0" max="' + max + '" data-cov-in="' + k + f + '" value="' + (v === null || v === undefined ? '' : esc(v)) + '"></label>';
     };
     var row = function (k, name) { var s = n[k] || {}; return '<div class="cov-edit-row"><b>' + name + '</b>' + box(k, 'i', 'Meals', s.i, 5000) + box(k, 'k', 'Kitchen min', s.k, 240) + box(k, 'f', 'Front of house min', s.f, 240) + '</div>'; };
@@ -90,13 +95,13 @@
   function weekHTML() {
     var rows = [], d = api.shift(api.today(), -1);
     for (var i = 0; i < 7; i++, d = api.shift(d, -1)) {
-      var n = numsOf(d), cell = function (s, k) { return s ? (k === 'i' ? s.i : s[k] === null ? '' : s[k] + ' min') : (k === 'i' ? '<i>Not read</i>' : ''); };
-      rows.push('<tr><th scope="row">' + esc(api.dayShort(d)) + (n.fixed ? ' <small>changed</small>' : '') + '</th><td>' + cell(n.l, 'i') + '</td><td>' + cell(n.d, 'i') + '</td><td>' + cell(n.l, 'k') + (n.d && n.d.k !== null ? ' / ' + n.d.k + ' min' : '') +
-        '</td><td>' + cell(n.l, 'f') + (n.d && n.d.f !== null ? ' / ' + n.d.f + ' min' : '') + '</td><td><button type="button" class="p-link" data-cov="edit" data-day="' + d + '">Change</button></td></tr>' +
+      var n = numsOf(d), cell = function (s) { return s ? s.i : '<i>Not read</i>'; },
+        both = function (k) { var a = n.l && n.l[k] !== null ? n.l[k] : '-', b = n.d && n.d[k] !== null ? n.d[k] : '-'; return a === '-' && b === '-' ? '' : a + ' / ' + b + ' min'; };
+      rows.push('<tr><th scope="row">' + esc(api.dayShort(d)) + (n.fixed ? ' <small>changed</small>' : '') + '</th><td>' + cell(n.l) + '</td><td>' + cell(n.d) + '</td><td>' + both('k') + '</td><td>' + both('f') + '</td><td><button type="button" class="p-link" data-cov="edit" data-day="' + d + '">Change</button></td></tr>' +
         (st.edit === d ? '<tr><td colspan="6">' + editHTML(d) + '</td></tr>' : ''));
     }
     var open = !!st.edit && st.edit >= api.shift(api.today(), -7);
-    return '<details class="cov-fold"' + (open || st.openFold ? ' open' : '') + '><summary>Last 7 days and Change</summary><div class="cov-scroll"><table class="cov-t"><thead><tr><th>Day</th><th>Lunch meals</th><th>Dinner meals</th><th>Kitchen time</th><th>Front of house</th><th></th></tr></thead><tbody>' + rows.join('') + '</tbody></table></div></details>';
+    return '<details class="cov-fold"' + (open || st.openFold ? ' open' : '') + '><summary>Last 7 days and Change</summary><div class="cov-scroll"><table class="cov-t"><thead><tr><th>Day</th><th>Lunch meals</th><th>Dinner meals</th><th>Kitchen, lunch / dinner</th><th>Front of house, lunch / dinner</th><th></th></tr></thead><tbody>' + rows.join('') + '</tbody></table></div></details>';
   }
   function render(adapter) {
     if (!bind(adapter)) return '';
@@ -118,14 +123,20 @@
     api.saveFixes(fixesOf().v, function (cur) {
       var f = { teamOn: cur.teamOn === true, days: Object.assign({}, cur.days || {}), release: Object.assign({}, cur.release || {}) };
       change(f);
+      // keep the record small: fixes for the last 370 days, releases for the last 30 (the night job holds 8)
+      var keepFix = api.shift(api.today(), -370), keepRel = api.shift(api.today(), -30);
+      Object.keys(f.days).forEach(function (d) { if (!DAY.test(d) || d < keepFix) delete f.days[d]; });
+      Object.keys(f.release).forEach(function (d) { if (!DAY.test(d) || d < keepRel) delete f.release[d]; });
       return f;
     }).then(function (saved) {
       if (at !== context) return;
-      st.fixes = saved; st.busy = false; st.edit = ''; st.say = done; redraw();
+      st.fixes = saved; st.busy = false; st.edit = ''; st.typed = null; st.say = done; redraw();
     }, function (e) {
       if (at !== context) return;
       st.busy = false;
-      st.say = e && e.code === 'stale' ? 'Not saved: this was changed on another device. Tap Refresh and try again.' : 'Not saved. Check the connection and try again.';
+      st.say = e && e.code === 'stale' ? 'Not saved: this was changed on another device. Tap Refresh and try again.'
+        : e && (e.code === 'permission-denied' || e.code === 'permission') ? 'Not saved: only the head chef, on their own PIN, can change the covers.'
+        : 'Not saved. Check the connection and try again.';
       redraw();
     });
   }
@@ -140,13 +151,25 @@
     if (!b || !valid() || !b.closest('.cov')) return;
     var what = b.getAttribute('data-cov'), day = b.getAttribute('data-day') || '';
     if (what === 'refresh') { st.say = ''; load(true); redraw(); }
-    else if (what === 'edit' && DAY.test(day)) { st.edit = day; st.openFold = true; st.say = ''; redraw(); }
-    else if (what === 'cancel') { st.edit = ''; st.say = ''; redraw(); }
+    else if (what === 'edit' && DAY.test(day)) { st.edit = day; st.typed = { day: day }; st.openFold = true; st.say = ''; redraw(); }
+    else if (what === 'cancel') { st.edit = ''; st.typed = null; st.say = ''; redraw(); }
     else if (what === 'release' && DAY.test(day)) save(function (f) { f.release[day] = api.now(); }, 'Saved. The team hears about ' + api.dayShort(day) + ' tomorrow morning.');
     else if (what === 'unfix' && DAY.test(day)) save(function (f) { delete f.days[day]; }, 'Saved. ' + api.dayShort(day) + ' is back to KBSnap\'s numbers.');
     else if (what === 'on') save(function (f) { f.teamOn = true; }, 'Saved. The team\'s lines start tomorrow morning.');
     else if (what === 'off') save(function (f) { f.teamOn = false; }, 'Saved. The team\'s lines stop from tomorrow morning.');
   });
+  // what the head chef types and whether the fold is open live here, so a redraw of the page keeps them
+  document.addEventListener('input', function (e) {
+    var el = e.target, form = el && el.closest && el.closest('[data-cov-form]');
+    if (!form || !valid() || !el.hasAttribute('data-cov-in')) return;
+    var day = form.getAttribute('data-cov-form');
+    if (!st.typed || st.typed.day !== day) st.typed = { day: day };
+    st.typed[el.getAttribute('data-cov-in')] = el.value;
+  });
+  document.addEventListener('toggle', function (e) {
+    var el = e.target;
+    if (el && el.classList && el.classList.contains('cov-fold') && valid()) st.openFold = el.open;
+  }, true);
   document.addEventListener('submit', function (e) {
     var form = e.target.closest && e.target.closest('[data-cov-form]');
     if (!form || !valid()) return;
@@ -155,9 +178,11 @@
     [LUNCH, DINNER].forEach(function (k) {
       var i = boxVal(form, k + 'i', 5000), kk = boxVal(form, k + 'k', 240), f = boxVal(form, k + 'f', 240);
       if ([i, kk, f].some(function (v) { return v !== v; })) bad = true;
+      if (i === null && (kk !== null || f !== null)) bad = 'meals';
       var was = numsOf(day)[k];
       out[k] = i === null ? null : { i: i, k: kk, f: f, at: was && was.at || '' };   // an empty time stays unknown, never 0
     });
+    if (bad === 'meals') { st.say = 'Not saved: type the meals for a service with times, or clear its times too.'; redraw(); return; }
     if (bad || !DAY.test(day)) { st.say = 'Not saved: meals are whole numbers up to 5000, minutes up to 240.'; redraw(); return; }
     var t = out.l && out.d ? out.l.i + out.d.i : null;
     save(function (f) { f.days[day] = out; }, 'Saved: ' + api.dayShort(day) + (t !== null ? ', ' + t + ' meals.' : '.') + ' The team\'s lines use it from tomorrow morning.');

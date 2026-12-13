@@ -5,7 +5,8 @@ const path = (L, ...p) => ['kitchens', L.PIN, ...p].join('/');
 function extra(L, full) {
   const DAY = 86400000, ymd = i => L.ymd(new Date(L.NOW - i * DAY)), days = {};
   for (let i = 20; i >= 1; i--) days[ymd(i)] = { l: { i: 100 + i, k: 10, f: 18, at: '15:45' }, d: { i: 200 + i, k: 14, f: 22, at: '21:15' }, pc: 'TESTPC1', got: L.NOW - i * DAY };
-  if (!full) days[ymd(3)].d = null;
+  days[ymd(3)].d = null;
+  if (!full) for (let i = 6; i <= 20; i++) delete days[ymd(i)];
   return {
     [path(L, 'kbsnap', 'days')]: { v: 1, okAt: L.NOW - 5 * 3600000, failedAt: 0, days },
     [path(L, 'kbsnap', 'team')]: { v: 1, day: L.ymd(new Date(L.NOW)), y: { day: ymd(1), i: 302, rec: null }, held: [{ day: ymd(2), i: 610, best: 420 }] },
@@ -27,7 +28,7 @@ module.exports = {
     await P.step('Admin Inbox, 1280 px: last night\'s covers, a record held for a look, the lines still off', p, () => goCard(p));
     await P.check('Last night is in words: 302 meals, lunch and dinner with kitchen and front of house times', () => p.evaluate(() => /302 meals\. Lunch 101 meals, kitchen 10 min, front of house 18 min\. Dinner 201 meals/.test((document.querySelector('.cov') || {}).textContent || '')));
     await P.check('A record a third above the best waits for the head chef', () => p.evaluate(() => /Held for your look/.test((document.querySelector('.cov') || {}).textContent || '')));
-    await P.check('Turn on waits until 14 full days in a row (2 so far)', () => p.evaluate(() => { const b = document.querySelector('[data-cov="on"]'); return !!b && b.disabled && /2 full days in a row/.test(document.querySelector('.cov').textContent); }));
+    await P.check('Turn on waits until 14 days have numbers (5 so far)', () => p.evaluate(() => { const b = document.querySelector('[data-cov="on"]'); return !!b && b.disabled && /5 days of numbers so far/.test(document.querySelector('.cov').textContent); }));
     await P.step('Tap "It is right, show the team"', p, async () => {
       await p.click('[data-cov="release"]');
       await L.waitFor(p, () => /tomorrow morning/.test((document.querySelector('.cov-say') || {}).textContent || ''), null, 5000).catch(() => {});
@@ -51,7 +52,7 @@ module.exports = {
     // the head chef's own Today at a glance on a phone, 20 full days
     p = await L.open(b, '#/chef', { who: 'head', admin: true, adminPage: '', width: 390, height: 844, extra: extra(L, true), wait: 1600 });
     await ready(p);
-    await P.step('Head chef panel, 390 px phone: 20 full days, Turn on is ready', p, () => goCard(p));
+    await P.step('Head chef panel, 390 px phone: 20 days of numbers, Turn on is ready', p, () => goCard(p));
     await P.step('Tap "Turn on the team\'s lines"', p, async () => {
       await p.click('[data-cov="on"]');
       await L.waitFor(p, () => /lines start tomorrow morning/.test((document.querySelector('.cov-say') || {}).textContent || ''), null, 5000).catch(() => {});

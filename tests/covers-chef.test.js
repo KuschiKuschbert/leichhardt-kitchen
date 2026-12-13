@@ -10,11 +10,11 @@ const DAY = 86400000, ymd = i => L.ymd(new Date(L.NOW - i * DAY));
 const svc = (i, k, f, at) => ({ i, k, f, at });
 const days = {};
 for (let i = 20; i >= 1; i--) days[ymd(i)] = { l: svc(100 + i, 10, 18, '15:45'), d: svc(200 + i, 14, 22, '21:15'), pc: 'TESTPC1', got: L.NOW - i * DAY };
-days[ymd(3)].d = null;                                     // three nights ago dinner was not read: 2 full days in a row
+days[ymd(3)].d = null;                                     // three nights ago dinner was not read: that day still counts
 const y = ymd(1), held = ymd(2);
 const extra = (fixes, many) => {
   const d = JSON.parse(JSON.stringify(days));
-  if (many) d[ymd(3)].d = svc(203, 14, 22, '21:15');      // 20 full days in a row
+  if (!many) for (let i = 6; i <= 20; i++) delete d[ymd(i)];   // 5 days of numbers so far
   return {
     [path('kbsnap', 'days')]: { v: 1, okAt: L.NOW - 5 * 3600000, failedAt: 0, days: d },
     [path('kbsnap', 'team')]: { v: 1, day: L.ymd(new Date(L.NOW)), y: { day: y, i: 302, rec: null }, held: [{ day: held, i: 610, best: 420 }] },
@@ -33,7 +33,7 @@ const fixesWrites = p => p.evaluate(() => window.__fake.writes.flat().filter(x =
     const t = await text(p);
     ok(/Lunch and dinner covers/.test(t) && new RegExp(L.ymd(new Date(L.NOW - DAY)).slice(8) * 1 + '').test(t) && /302 meals\. Lunch 101 meals, kitchen 10 min, front of house 18 min\. Dinner 201 meals, kitchen 14 min, front of house 22 min\./.test(t), width + ': the Inbox says last night\'s covers in words (' + t.slice(0, 160) + ')');
     ok(/Held for your look: .*610 meals is a third more than the best so far \(420\)\. The team sees it only once you say it is right\./.test(t), width + ': a held record waits for the head chef');
-    ok(/The team's morning lines are off/.test(t) && /2 full days in a row so far/.test(t) && await p.locator('[data-cov="on"]').isDisabled(), width + ': the lines stay off until 14 full days in a row (2 so far, a dinner not read breaks the run)');
+    ok(/The team's morning lines are off/.test(t) && /5 days of numbers so far/.test(t) && await p.locator('[data-cov="on"]').isDisabled(), width + ': the lines stay off until 14 days have numbers (5 so far, a day with only lunch counts)');
     ok(await L.overflow(p) === 0 || !(await L.overflow(p)), width + ': no sideways scroll');
     const reads = await p.evaluate(() => window.__fake.bill.filter(x => /\/kbsnap\//.test(x.path)).length);
     ok(reads === 3, width + ': 3 reads for the card (' + reads + ')');
@@ -56,8 +56,24 @@ const fixesWrites = p => p.evaluate(() => window.__fake.writes.flat().filter(x =
       w = await fixesWrites(p);
       ok(w.length === 2 && w[1].data.v === 4 && typeof w[1].data.release[held] === 'number' && w[1].data.days[y].l.i === 140, 'It is right, show the team: saved as a release, the earlier fix kept');
       ok(!(await text(p)).includes('Held for your look'), 'the held record leaves the card once released');
+      // what is typed survives a redraw of the page; Cancel leaves nothing saved
+      await p.click('[data-cov="edit"][data-day="' + y + '"]');
+      await p.fill('[data-cov-in="li"]', '155');
+      await p.click('[data-cov="refresh"]');   // the card draws Loading, then itself again
+      await card(p).catch(() => {});
+      ok(await p.inputValue('[data-cov-in="li"]').catch(() => '') === '155' && await p.evaluate(() => document.querySelector('.cov-fold').open), 'Change: a redraw keeps what was typed and the open fold');
+      // minutes with no meals are refused in words
+      await p.fill('[data-cov-in="li"]', '');
+      await p.click('.cov-edit [type="submit"]');
+      ok(/type the meals for a service with times/.test(await text(p)) && (await fixesWrites(p)).length === 2, 'Change: times with no meals are refused in words, nothing saved');
+      await p.click('[data-cov="cancel"]');
       // a save from an old copy is refused, in words
-      await p.evaluate(() => { const k = Object.keys(window.__fake.docs || {}); return k; }).catch(() => {});
+      await p.evaluate(k => window.__fake.write(k, Object.assign({}, window.__fake.dump()[k], { v: 99 })), path('kbsnap', 'fixes'));
+      await p.click('[data-cov="edit"][data-day="' + y + '"]');
+      await p.fill('[data-cov-in="li"]', '150');
+      await p.click('.cov-edit [type="submit"]');
+      await L.waitFor(p, () => /Not saved/.test((document.querySelector('.cov-say') || {}).textContent || ''), null, 5000).catch(() => {});
+      ok(/changed on another device\. Tap Refresh/.test(await text(p)) && (await fixesWrites(p)).length === 2, 'a save from an old copy is refused in words, nothing written');
       await p.close();
     } else await p.close();
   }
@@ -65,7 +81,7 @@ const fixesWrites = p => p.evaluate(() => window.__fake.writes.flat().filter(x =
   {
     const p = await L.open(b, '#/chef', { who: 'head', admin: true, adminPage: '', width: 390, height: 900, extra: extra({ v: 7, teamOn: false, days: {}, release: {}, at: 1, by: 'head' }, true), wait: 1600 });
     await card(p).catch(() => {});
-    ok(/20 full days in a row so far/.test(await text(p)) && !(await p.locator('[data-cov="on"]').isDisabled()), 'head chef: Turn on is ready after 14 full days');
+    ok(/20 days of numbers so far/.test(await text(p)) && !(await p.locator('[data-cov="on"]').isDisabled()), 'head chef: Turn on is ready after 14 days of numbers');
     await p.click('[data-cov="on"]');
     await L.waitFor(p, () => /lines start tomorrow morning/.test((document.querySelector('.cov-say') || {}).textContent || ''), null, 5000).catch(() => {});
     const w = await fixesWrites(p);
@@ -80,7 +96,7 @@ const fixesWrites = p => p.evaluate(() => window.__fake.writes.flat().filter(x =
     await p.evaluate(() => { window.__fake.deny = /kbsnap\/fixes/; });
     await p.click('[data-cov="on"]');
     await L.waitFor(p, () => /Not saved/.test((document.querySelector('.cov-say') || {}).textContent || ''), null, 5000).catch(() => {});
-    ok(/Not saved\. Check the connection and try again\./.test(await text(p)) && /lines are off/.test(await text(p)), 'a refused save says Not saved and the lines stay off');
+    ok(/Not saved: only the head chef, on their own PIN, can change the covers\./.test(await text(p)) && /lines are off/.test(await text(p)), 'a save the rules refuse says so in words and the lines stay off');
     await p.close();
   }
   // sous chefs and staff: no card, no read
