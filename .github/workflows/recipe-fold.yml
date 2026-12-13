@@ -7,6 +7,9 @@
 # The pull request job never sees the backup: it gets only the folded js/data.js and the report (recipe ids and
 # counts). It acts with AUTOMERGE_TOKEN so Click tests and the Council check run on the pull request; without the
 # secret it only says so. The pull request is always a draft: the owner checks the report and marks it ready.
+# The night watch in Cut-off pushes starts it at 04:40 once tonight's backup file is in (scripts/night-watch.cjs,
+# docs/night-watch.md): GitHub's own timer below started it hours late and stays as a fallback that does nothing once
+# tonight's work is done.
 # Run it by hand from the Actions tab with "Run workflow".
 name: Fold recipes
 
@@ -32,8 +35,18 @@ jobs:
       id: ${{ steps.v.outputs.id }}
       env: ${{ steps.v.outputs.env }}
       project: ${{ steps.v.outputs.project }}
+      done: ${{ steps.night.outputs.done }}
     steps:
       - uses: actions/checkout@v4
+      # GitHub's own timer starts this hours late, or not at all, so the night watch in Cut-off pushes starts it at its
+      # time (scripts/night-watch.cjs, docs/night-watch.md). A timed run, or one the watch started, does the work only
+      # when the watch would start it now: not twice a night, not past 3 tries, Fold recipes not before tonight's
+      # backup. Run workflow by hand always goes ahead, and so does any run when GitHub cannot be asked.
+      - id: night
+        if: github.event_name == 'schedule' || github.actor == 'github-actions[bot]'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/night-watch.cjs done recipe-fold.yml >> "$GITHUB_OUTPUT"
       - id: v
         run: |
           node -e '
@@ -46,6 +59,7 @@ jobs:
 
   fold:
     needs: venue
+    if: needs.venue.outputs.done != 'true'
     name: Fold (${{ needs.venue.outputs.id }})
     environment:
       name: ${{ needs.venue.outputs.env }}
