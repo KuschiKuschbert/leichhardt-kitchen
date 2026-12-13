@@ -21,7 +21,8 @@ const { R, ok } = L.results();
  ok(/No\. 10/.test(chicken.yield) && !/1\.6 to 1\.8 kg, unstuffed/.test(JSON.stringify(chicken.ingredients)), 'the chicken is a No. 10');
  ok(dish.pins.every(p => p.x > 0 && p.x < 100 && p.y > 0 && p.y < 100), 'every pin sits on the drawing');
  ok(dish.ingredients.some(i => i.link === 'smoked-chicken') && chicken.ingredients.some(i => i.link === 'herb-brine'), 'dish to chicken to brine links');
- ok(!D.menuOrder.some(s => s.ids.includes('feast-of-the-feather')), 'a trial dish, not on the guest menu');
+ // the head chef put it on the guest menu's Specials in the book (folded 13 Dec 2026)
+ ok(D.menuOrder.some(s => s.title === 'Specials' && s.ids.includes('feast-of-the-feather')), 'on the guest menu, under Specials');
  ok(!/\u2014/.test(JSON.stringify([dish, chicken, brine, york, cab, peas])), 'no em dashes');
  ok(/75 °C/.test(chicken.safety.text) && /5 °C/.test(brine.safety.text), 'the chicken probe and the cold brine warnings are there');
  ok(chicken.sections.some(s => s.title === 'Finish to order' && s.steps.includes('When the board is ordered: into the oven at 180 °C until hot right through.')) && /180 °C/.test(JSON.stringify(dish.sections)) && !chicken.tip && !/iCombi|210 °C|15 to 30 min|10 to 15 min/.test(JSON.stringify(chicken)), 'the chicken is finished to order at 180 °C');
