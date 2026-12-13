@@ -243,6 +243,11 @@ async function run(browser) {
   ok((await salesReads(sous)).join() === 'lite-get', 'supplier order reads one shared weekly sales document on demand');
   ok(!await weekReads(sous), 'opening Supplier order reads no planning weeks');
   ok(!await sous.locator(action('sales-import')).count() && !await sous.locator(action('sales-save-link')).count(), 'sous chef can plan without access to publish reports or save links');
+  // the rules refuse a sous chef's link saves, so Sales links shows the dishes with no ticks, Leave out or Link
+  await sous.locator(action('sales-links')).click();
+  await sous.locator('.su-sales-link-row').first().waitFor({ state: 'visible' });
+  ok(!await sous.locator('[data-sf="sales-tick"]').count() && !await sous.locator(action('sales-leave')).count() && !await sous.locator(action('sales-link')).count(),
+    'sous chef sees the dishes in Sales links with no ticks, Leave out or Link, which the rules refuse them');
   ok(sous.errors.length === 0, 'sous chef sales journey has no browser errors ' + sous.errors.join(' | '));
   await sous.context().close();
 
