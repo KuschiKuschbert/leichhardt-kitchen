@@ -82,6 +82,17 @@ const card = p => p.evaluate(() => {
     p = await L.open(b, '#/fn', { who: 'ann', extra: data({ noFn: true }), wait: 2000 });
     await L.waitFor(p, () => !!document.querySelector('.ev-card'));
     ok(await p.evaluate(() => !document.querySelector('#ev-all') && /Quiz Night/.test(document.querySelector('.ev-card ul').textContent)), 'no function today: the card is open on a phone');
+    // The look (owner, 13 Dec 2026, "Smaller and flat" in docs/events-options/brief.md): a quiet flat list under the page's own
+    // section heading, never a box, so a function stays the only raised thing and an event is not taken for one
+    const look = await p.evaluate(() => {
+      const c = document.querySelector('.ev-card'), cs = getComputedStyle(c), h = c.querySelector('.ev-h'), up = [...document.querySelectorAll('.fn-sec-h')].find(e => /Upcoming functions/.test(e.textContent));
+      const wl = c.querySelector('.ev-wk h4');
+      return { box: cs.borderTopStyle + '|' + cs.boxShadow + '|' + cs.backgroundColor, tag: h.tagName, sec: h.classList.contains('fn-sec-h'), same: !up || getComputedStyle(h).fontSize === getComputedStyle(up).fontSize,
+        sub: (h.querySelector('.fn-sec-d') || {}).textContent, label: wl ? getComputedStyle(wl).color : '' };
+    });
+    ok(look.box === 'none|none|rgba(0, 0, 0, 0)', 'the events card has no edge, no shadow and no fill (' + look.box + ')');
+    ok(look.tag === 'H3' && look.sec && look.same && look.sub === 'Not functions: nothing to prep or send', 'it wears the page\'s section heading, with the words on the same line (' + look.tag + ', ' + look.sub + ')');
+    ok(look.label === 'rgb(85, 88, 94)', 'the week label is the neutral grey, not orange (' + look.label + ')');
     await p.context().close();
 
     // Front of house only, on the 1920 screen: the card too, both weeks side by side
@@ -89,6 +100,9 @@ const card = p => p.evaluate(() => {
     await L.waitFor(p, () => !!document.querySelector('.ev-card'));
     c = await card(p);
     ok(c && c.open === true && c.sideBySide, 'front of house sees the card, two weeks side by side at 1920 (' + JSON.stringify(c && { open: c.open, side: c.sideBySide }) + ')');
+    // a day is not a second raised box round the raised function cards (one raised level), and the name is 1.3rem
+    const raised = await p.evaluate(() => { const fd = document.querySelector('.fn-daycard'), fn = document.querySelector('.fn-card'); return { day: fd ? getComputedStyle(fd).boxShadow + '|' + getComputedStyle(fd).borderTopStyle : '', card: fn ? getComputedStyle(fn).boxShadow : '', name: fn ? parseFloat(getComputedStyle(fn.querySelector('.fn-c1 b')).fontSize) : 0 }; });
+    ok(/^none\|none$/.test(raised.day) && raised.card !== 'none' && raised.name > 20 && raised.name <= 21, 'a day is flat and its function card stays raised, the name 1.3rem (' + JSON.stringify(raised) + ')');
     ok(p.errors.length === 0, 'front of house: no page errors ' + p.errors.join(' | '));
     await p.context().close();
 

@@ -2451,7 +2451,7 @@
   function evHTML(today, fnToday) {
     evLoad();
     if (EV.state === 'none' || (!EV.v && EV.state !== 'error')) return '';
-    var head = '<p class="ev-h"><b>Events at the hotel</b><span>the next 14 days</span></p><p class="ev-not">From the hotel\'s website. Not functions: nothing to prep or send.</p>';
+    var head = '<h3 class="fn-h fn-sec-h ev-h">Events at the hotel <span class="fn-sec-d ev-not">Not functions: nothing to prep or send</span></h3>';
     if (!EV.v) return '<section class="ev-card" aria-label="Events at the hotel">' + head + '<p class="ev-old" role="status">Couldn\'t load the hotel\'s events. The book tries again in a few minutes.</p></section>';
     var v = EV.v, old = '';
     if (v.failedAt && v.failedAt > v.okAt) old = v.okAt ? 'Couldn\'t read the hotel\'s website last night. This is what it said on ' + dayName(kday(v.okAt)) + '.' : 'Couldn\'t read the hotel\'s website yet.';
@@ -2463,13 +2463,13 @@
     var mq = function (q) { return !!(window.matchMedia && window.matchMedia(q).matches); };
     var open = EV.open === null ? mq('(min-width: 1100px)') : EV.open;
     var inner = (old ? '<p class="ev-old">' + esc(old) + '</p>' : '') +
-      '<div class="ev-cols"><div class="ev-wk"><h3>This week</h3>' + list(r1) + '</div>' +
-      '<div class="ev-wk"><details id="ev-next"' + (open ? ' open' : '') + '><summary>Next week<small>' + r2.length + (r2.length === 1 ? ' event' : ' events') + '</small></summary><h3>Next week</h3>' + list(r2) + '</details></div></div>';
+      '<div class="ev-cols"><div class="ev-wk"><h4>This week</h4>' + list(r1) + '</div>' +
+      '<div class="ev-wk"><details id="ev-next"' + (open ? ' open' : '') + '><summary class="tm-fold">Next week<small>' + r2.length + (r2.length === 1 ? ' event' : ' events') + '</small></summary><h4>Next week</h4>' + list(r2) + '</details></div></div>';
     if (fnToday && mq('(max-width: 767px)')) {
       var now0 = evDay(today), n = r1.length + r2.length;
       var line = (old ? 'Old list. ' : '') + (now0.length ? 'Today: ' + (now0[0].t ? now0[0].t + ' ' : '') + now0[0].n + (now0.length > 1 ? ' +' + (now0.length - 1) : '') : n + (n === 1 ? ' event' : ' events') + ' in 14 days');
       return '<section class="ev-card ev-short" aria-label="Events at the hotel"><details id="ev-all"' + (EV.all ? ' open' : '') + '><summary><b>Events at the hotel</b><span>' + esc(line) + '</span></summary>' +
-        '<p class="ev-not">The next 14 days, from the hotel\'s website. Not functions: nothing to prep or send.</p>' + inner + '</details></section>';
+        '<p class="ev-not">Not functions: nothing to prep or send.</p>' + inner + '</details></section>';
     }
     return '<section class="ev-card" aria-label="Events at the hotel">' + head + inner + '</section>';
   }
