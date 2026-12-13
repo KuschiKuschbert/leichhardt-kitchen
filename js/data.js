@@ -1620,29 +1620,45 @@ window.LK_DATA = {
        smoke are the head chef's first trial: confirm them after the first bird. The Yorkshire pudding is the head
        chef's recipe; the cider-pickled red cabbage is the head chef's pick; the mushy peas are bought in. */
     {
-      id: 'feast-of-the-feather', art: 'feast-of-the-feather', no: '130', kind: 'main', forLine: 'Smoker special', name: 'Feast of the Feather', menu: 'Feast of the Feather: whole brined and smoked chicken on a giant golden Yorkshire pudding, with buttery mash, mushy peas, cider-pickled red cabbage and a jug of rich gravy. Made for sharing.',
+      id: 'feast-of-the-feather', art: 'feast-of-the-feather', no: '130', kind: 'main', forLine: 'Smoker special', name: 'Feast of the Feather',
+      menu: 'Feast of the Feather: whole brined and smoked chicken on a giant golden Yorkshire pudding, with buttery mash, mushy peas, cider-pickled red cabbage and a jug of rich gravy. Made for sharing.',
       yield: 'Per board. One whole smoked No. 10 chicken on a giant Yorkshire pudding, mash, mushy peas and red cabbage beside it, gravy in a jug. Trial dish. [Serves per board to come]',
       ingredients: [
-        { q: '1', name: 'Smoked chicken', link: 'smoked-chicken', note: 'No. 10, whole, brined, seasoned and smoked' },
-        { q: '1', name: 'Yorkshire pudding', link: 'yorkshire-pudding', note: 'giant, 18 cm, one batch', tags: ['Gluten', 'Egg', 'Milk'] },
+        { q: '1', name: 'Smoked chicken', note: 'No. 10, whole, brined, seasoned and smoked', link: 'smoked-chicken' },
+        { q: '1', name: 'Yorkshire pudding', note: 'giant, 18 cm, one batch', link: 'yorkshire-pudding', tags: ['Gluten', 'Egg', 'Milk'] },
         { q: '160', name: 'Mash', link: 'mash', tags: ['Milk?'] },
-        { q: '120', name: 'Mushy peas', link: 'mushy-peas', note: 'pea-forward, a touch of mint', tags: ['Milk?'] },
-        { q: '120', name: 'Cider-pickled red cabbage', link: 'cider-red-cabbage' },
-        { q: '120ml', name: 'Gravy', link: 'gravy', note: 'in a jug. [House gravy or a chicken gravy to confirm]' }
+        { q: '120', name: 'Mushy peas', note: 'bought in', link: 'mushy-peas' },
+        { q: '120 g', name: 'Cider-pickled red cabbage', link: 'cider-red-cabbage' },
+        { q: '120 ml', name: 'Gravy', note: 'in a jug. [House gravy or a chicken gravy to confirm]', link: 'gravy' }
       ],
       pins: [
         { label: 'Smoked chicken', x: 35.6, y: 36.1, side: 'right', link: 'smoked-chicken', note: 'Whole, breast up, in the middle of the Yorkshire.' },
-        { label: 'Yorkshire pudding', x: 13.8, y: 48.3, side: 'right', link: 'yorkshire-pudding', note: 'Giant, under the chicken. Keep the crisp edges showing.', tags: ['Gluten', 'Egg', 'Milk'] },
+        { label: 'Yorkshire pudding', x: 13.8, y: 48.3, side: 'right', link: 'yorkshire-pudding', tags: ['Gluten', 'Egg', 'Milk'], note: 'Giant, under the chicken. Keep the crisp edges showing.' },
         { label: 'Mash', x: 77.9, y: 24.6, side: 'left', link: 'mash', note: 'Its own mound, beside the Yorkshire. [Amount to come]' },
-        { label: 'Mushy peas', x: 78.6, y: 41.9, side: 'left', link: 'mushy-peas', note: 'Its own mound. [Amount to come]' },
-        { label: 'Red cabbage', x: 78.6, y: 56, side: 'left', link: 'cider-red-cabbage', note: 'Cider-pickled. A small pile for colour and crunch. [Amount to come]' },
+        { label: 'Mushy peas', x: 78.6, y: 41.9, side: 'left', link: 'mushy-peas', note: 'Bought in. Its own mound. [Amount to come]' },
+        { label: 'Red cabbage', x: 78.6, y: 56, side: 'left', link: 'cider-red-cabbage', note: 'Cider-pickled, 120 g. A small pile for colour and crunch.' },
         { label: 'Gravy jug', x: 49.1, y: 80.2, side: 'right', link: 'gravy', note: 'On the side, poured at the table. [Amount to come]' }
       ],
       sections: [
-        { title: 'Cooking', steps: ['Smoked chicken: brined, dried, seasoned, smoked and finished hot as card 131. Probe the breast and the inner thigh: 75 °C in both.', 'Rest the chicken on a rack, 10 to 15 min.', 'Yorkshire pudding (card 133): one 18 cm pudding per board, one batch. 210 °C for 12 min, crisp at the edges.', 'Mash (card 70) and gravy (card 69) as for every plate.', 'Cider-pickled red cabbage (card 134), made ahead.', 'Mushy peas. [Recipe to come]'] },
-        { title: 'Plating', steps: ['Sharing board. [Board to confirm]', 'Giant Yorkshire pudding on the board.', 'Whole chicken in the middle of the Yorkshire, breast up. Leave plenty of golden pudding showing.', 'Mash, mushy peas and red cabbage beside it, each in its own mound. Not in the Yorkshire, so it stays crisp. [Amounts to come]', 'Gravy in a jug on the side. Guests pour it at the table. [Amount to come]', '[Carved at the table or in the kitchen: to confirm]'] }
+        { title: 'Cooking', steps: [
+          'Smoked chicken (card 131): brined, dried, seasoned and smoked 2 hours, then cooled and kept in the coolroom. Finished to order in the oven at 180 °C until hot. Probe the breast and the inner thigh: 75 °C in both.',
+          'Rest the chicken on a rack, 10 to 15 min.',
+          'Yorkshire pudding (card 133): one 18 cm pudding per board, one batch. 17 min at 210 °C, then 8 min at 230 °C. Never open the oven.',
+          'Mash (card 70) and gravy (card 69) as for every plate.',
+          'Cider-pickled red cabbage (card 134), made ahead.',
+          'Mushy peas (card 136): heated in a pan with a dash of water, salt and pepper.'
+        ] },
+        { title: 'Plating', steps: [
+          'Sharing board. [Board to confirm]',
+          'Giant Yorkshire pudding on the board.',
+          'Whole chicken in the middle of the Yorkshire, breast up. Leave plenty of golden pudding showing.',
+          'Mash, mushy peas and red cabbage beside it, each in its own mound. Not in the Yorkshire, so it stays crisp. [Amounts to come]',
+          'Gravy in a jug on the side. Guests pour it at the table. [Amount to come]',
+          '[Carved at the table or in the kitchen: to confirm]'
+        ] }
       ],
-      safety: { title: 'Chicken', text: 'Probe the thickest part of the breast and the inner thigh, away from the bone. Both at least 75 °C before it leaves the heat.' }
+      safety: { title: 'Chicken', text: 'Probe the thickest part of the breast and the inner thigh, away from the bone. Both at least 75 °C before it leaves the heat.' },
+      labelNote: 'The mushy peas are bought in: check their label.'
     },
     {
       id: 'smoked-chicken', art: 'smoked-chicken', no: '131', kind: 'batch', forLine: 'For the Feast of the Feather', name: 'Smoked Chicken', short: 'Smoked chicken',
@@ -1721,15 +1737,37 @@ window.LK_DATA = {
     },
     {
       id: 'yorkshire-pudding', art: 'yorkshire-pudding', no: '133', kind: 'batch', forLine: 'For the Feast of the Feather', name: 'Yorkshire Pudding', short: 'Yorkshire pudding',
-      yield: 'Batch: 200 g flour, 200 ml milk and 4 eggs. Makes 1 giant pudding in an 18 cm (7 inch) tin, one per board. Bake at 210 °C for 12 min. Trial: confirm after the first bake.',
+      yield: 'Batch: 140 g plain flour, 200 ml milk, 4 eggs and ½ tsp salt, 100 ml fresh canola oil in the tin. Makes 1 giant pudding in an 18 cm (7 inch) tin, one per board. 17 min at 210 °C, then 8 min at 230 °C, the oven never opened.',
       ingredients: [
-        { q: '140 g', name: 'Flour', tags: ['Gluten'] },
+        { q: '140 g', name: 'Plain flour', note: 'never self-raising', tags: ['Gluten'] },
         { q: '200 ml', name: 'Milk', tags: ['Milk'] },
-        { q: '4', name: 'Large Eggs', tags: ['Egg'] }
+        { q: '4', name: 'Eggs', note: 'at room temperature', tags: ['Egg'] },
+        { q: '½ tsp', name: 'Salt', none: true },
+        { q: '100 ml', name: 'Canola oil', note: 'fresh, for the tin. Never oil out of the fryer, never the Tuscan oil: it burns', none: true }
       ],
       sections: [
-        { title: 'Method', steps: ['Whisk the flour, milk and eggs into a smooth batter.', 'Rest the batter for 1 hour.', 'in the tin pour 100ml of oil, put in kick oven at 250C for 20 minutes until its piping hot', 'preheat the oven to 210C', "Pour the batter into the 18 cm (7 inch) tin. If it doesn't sizzle the oil is not hot enough", 'Bake at 210 °C for 22 min.'] }
-      ]
+        { title: 'Batter', steps: [
+          'Whisk the eggs, flour, milk and salt until smooth, with no lumps.',
+          'Pour the batter into a jug.',
+          'Rest it 1 hour at room temperature.'
+        ] },
+        { title: 'Tin and oil', steps: [
+          'Preheat the oven to 210 °C, full fan, no moisture at all.',
+          '100 ml fresh canola oil in the 18 cm (7 inch) tin. Never oil out of the fryer, never the Tuscan oil: it burns.',
+          'Heat the oil in the oven for 15 min.'
+        ] },
+        { title: 'Bake', steps: [
+          'Quickly but carefully take the tin out. Close the oven.',
+          'Pour in all the batter, fast. It should sizzle as it hits the oil.',
+          'Tin straight back in. Close the oven.',
+          'Turn the fan down to 2 bars. Bake 17 min at 210 °C.',
+          'Raise the temperature to 230 °C. Bake 8 min more.',
+          'Do not open the oven at any point in these 25 min.'
+        ] },
+        { title: 'Cool', steps: ['Out of the oven. Cool it on a wire rack at room temperature.'] }
+      ],
+      safety: { title: 'Never open the oven', text: 'Not once during the 25 min bake, under any circumstances. The pudding collapses.' },
+      tip: { title: 'Two rules', text: 'Plain flour only: self-raising rises unevenly and turns cakey. Pour fast: the oil cools the longer the tin is out.' }
     },
     {
       /* The head chef's pick, 16 November 2026: a quick pickled red cabbage recipe from the It's a Veg World After All
