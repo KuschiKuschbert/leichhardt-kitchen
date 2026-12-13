@@ -24,7 +24,7 @@ const CLASSES = [
   // Sales links and Order from sales (13 Dec 2026): the count that adds up, the ticks, the open dish in the dock, the sum, the answer first
   'su-sales-count', 'su-sales-tick', 'su-dock-linking', 'su-sales-sum', 'su-q', 'su-plan-answer', 'su-plan-sum',
   // the recipe cards fill the one-dish link (13 Dec 2026, step 2): where it came from, the trim question, what was not filled
-  'su-card-line', 'su-card-hint', 'su-card-rest', 'su-trim', 'su-trim-sum', 'su-card-ask', 'su-sales-wait',
+  'su-card-line', 'su-card-hint', 'su-card-rest', 'su-trim', 'su-trim-sum', 'su-card-ask', 'su-sales-wait', 'su-sales-cover', 'su-sales-alike',
   'ko-row', 'ko-chip', 'ko-say',
   'fe-list-tools', 'fe-contact-row', 'fe-tcell', 'fe-time', 'fe-tsay', 'fe-tq', 'fe-tamb', 'fe-tl', 'fe-tl-o',
   'cooling-clock', 'cooling-clock-status', 'cooling-chip', 'cooling-menu', 'cooling-row', 'cooling-start', 'cooling-status', 'cooling-error',
