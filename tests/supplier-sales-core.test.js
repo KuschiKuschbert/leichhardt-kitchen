@@ -431,3 +431,48 @@ test('a serve size in the till name leaves every card amount to the chef', () =>
   assert.equal(small.portion, 'Small');
   assert.equal(S.cardFill('250g Rump', cardRump, [], cards, cardCatalogue).lines[0].portion, undefined);
 });
+
+// Smarter sales links (head chef, 13 Dec 2026): most sold first, the same dish under another till name, the trim said before
+test('most sold first: what the linked dishes count, and how many of the most sold still to link reach 80 %', () => {
+  const r = (qty, linked) => ({ qty, linked });
+  assert.deepEqual(S.salesCover([r(50, false), r(30, true), r(15, false), r(5, false), r(0, false)]), { total: 100, linked: 30, share: 0.3, top: 1 });
+  assert.equal(S.salesCover([r(10, false), r(10, false), r(10, false), r(10, false), r(10, false)]).top, 4);
+  assert.equal(S.salesCover([r(90, true), r(10, false)]).top, 0, 'already over 80 %: nothing more to say');
+  assert.deepEqual(S.salesCover([]), { total: 0, linked: 0, share: 0, top: 0 });
+});
+
+test('the same dish under another till name: only the words in brackets differ, never a size or a serve', () => {
+  const k = S.siblingKey;
+  assert.equal(k('Chicken Parma (Special)(Mexican)'), 'chicken parma');
+  assert.equal(k('Chicken Parma (Special)(Texan)'), 'chicken parma');
+  assert.equal(k('Chicken Parma'), 'chicken parma');
+  assert.equal(k('Add Prawns 1 - (Pasta/Salad Mod)'), k('Add Prawns 1 - (Steak Mod)'));
+  assert.notEqual(k('Chicken Wings - Small'), k('Chicken Wings - Large'), 'a size outside the brackets is part of the name');
+  for (const name of ['Rump (300g)', 'Chicken Parma (Kids)', 'Chips (Large)', 'Wedges (2 pc)', 'Chips (Regular)', '(Special)', '']) assert.equal(k(name), '', name);
+});
+
+test('the trim a saved link shows for its supplier item, worked out from its card and never stored', () => {
+  const key = S.itemKey(supplierId, steak.id);
+  const cardSandwich = { id: 'card-sandwich', kind: 'main', name: 'Steak Sandwich', ingredients: [{ q: '150 g', name: 'Rump' }] };
+  const cardOdd = { id: 'card-odd', kind: 'main', name: 'Odd Steak', ingredients: [{ q: '133 g', name: 'Rump' }] };
+  const book = [...cards, cardSandwich, cardOdd];
+  // 275 g on the 250 g card and 0.55 kg on the 500 g card are both 10 %: one answer, said twice
+  const agree = S.trimMemory([link('250g Rump', part(steak, 275, 'g', 1000)), link('500 g Rump', part(steak, 0.55, 'kg', 1))], book, cardCatalogue);
+  assert.deepEqual(agree.get(key), [{ pct: 10, name: '250g Rump', n: 2 }]);
+  // answers that differ are both kept, most used first: 600 g on the 500 g card and 160 g on the 133 g card are both 20 %
+  const differ = S.trimMemory([link('250g Rump', part(steak, 275, 'g', 1000)), link('500 g Rump', part(steak, 600, 'g', 1000)), link('Odd Steak', part(steak, 160, 'g', 1000))], book, cardCatalogue);
+  assert.deepEqual(differ.get(key).map(m => [m.pct, m.n]), [[20, 2], [10, 1]]);
+  // the gram is rounded: 133 g and 10 % is 146 g, still 10 %; a hand-typed 274 g on the 250 g card is 9.6 %
+  assert.equal(S.trimMemory([link('Odd Steak', part(steak, 146, 'g', 1000))], book, cardCatalogue).get(key)[0].pct, 10);
+  assert.equal(S.trimMemory([link('250g Rump', part(steak, 274, 'g', 1000))], book, cardCatalogue).get(key)[0].pct, 9.6);
+  // the card a till name looks like counts too: Steak Sandwich (Lunch) is the Steak Sandwich card
+  assert.equal(S.trimMemory([link('Steak Sandwich (Lunch)', part(steak, 165, 'g', 1000))], book, cardCatalogue).get(key)[0].pct, 10);
+  // a bigger serve is not trim: Steak Sandwich (Large) at 240 g against the 150 g card says nothing
+  assert.equal(S.trimMemory([link('Steak Sandwich (Large)', part(steak, 240, 'g', 1000))], book, cardCatalogue).size, 0);
+  // no trim, a count, a dish with no card and an archived item say nothing
+  assert.equal(S.trimMemory([link('250g Rump', part(steak, 250, 'g', 1000))], book, cardCatalogue).size, 0);
+  assert.equal(S.trimMemory([link('Schnitzel French', part(handCut, 1, 'pieces', 30))], book, cardCatalogue).size, 0);
+  assert.equal(S.trimMemory([link('Mystery Dish', part(steak, 275, 'g', 1000))], book, cardCatalogue).size, 0);
+  const gone = [{ ...cardCatalogue[0], items: [{ ...steak, archived: true }, handCut, panko] }];
+  assert.equal(S.trimMemory([link('250g Rump', part(steak, 275, 'g', 1000))], book, gone).size, 0);
+});

@@ -3,6 +3,12 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## Sales links smarter: most sold first, the same link for a dish's other till names, the trim said before, 13 December 2026
+
+The head chef chose three ideas to make Sales links easier. The list runs from the most sold dish down, with one line on how far the links reach and how many of the most sold reach 80 %. After a link is saved, the dish's other till names (only the words in brackets differ, never a size or a serve) are offered the same link in one tap, with Undo. The trim question offers the trim another dish's link holds for the same supplier item ("10 %, same as 500g Rump"). Nothing new is saved. Note: `docs/supplier-sales.md` (Smarter and easier); brief: `docs/sales-links-recipe-options/brief.md`.
+
+Files: `js/supplier-sales-core.js` (`salesCover()`, `siblingKey()`, `trimMemory()`; loaded at `?v=7`), `js/suppliers.js` (the sort and `salesCoverHTML()`, `salesAlikeHTML()` and `linkSalesAlike()` with Undo, the trim chip from `salesTrimsFor()`, "1 piece" in `salesAmount()`), `css/app.css` (`.su-sales-cover`, `.su-sales-alike`, the trim chip wraps), `docs/supplier-sales.md`, `docs/design-patterns.md`, `README.md`. Tests: `tests/supplier-sales-core.test.js`, `tests/supplier-sales-smarter.test.js` (new), `tests/supplier-module-version.test.js`, `tests/design-patterns.test.js`, `tests/proofs/sales-links-smarter.proof.js` (new).
+
 ## Whole-app check after the November and December upgrades, 13 December 2026
 
 The owner asked whether this month's work missed links, dependencies, counts or insights, lost consistency or plain words for a non-technical head chef, left dead code, or tracks things nobody sees, and whether `CLAUDE.md`, the skills and the council need updating. Six independent reviews (wiring, tracking, a new venue's setup, consistency, dead code, the rules and council), each checked by an adversarial reviewer; CI history read from GitHub. Source review only, nothing exercised in a browser. No change to the book in this entry: the findings went into the registers that already exist, and the fixes and choices are open work items 17 to 23.

@@ -726,12 +726,12 @@
   function blankSales() {
     return { ready: false, reading: false, readingFile: false, data: null, calc: null, problem: '', note: '',
       planner: null, plannerLoading: false, planProblem: '', preview: null, link: null, opened: false, all: false, q: '', page: 0, replace: null, stale: false,
-      file: null, portionHint: null, ticked: new Set(), undo: null };
+      file: null, portionHint: null, ticked: new Set(), undo: null, alike: null };
   }
   function salesEnabled() { return window.LK_SUPPLIER_SALES_ENABLED === true; }
   function salesCore() { return window.LK_SUP_SALES_CORE; }
   function salesWithAssets() {
-    if (!salesCoreLoad) salesCoreLoad = (salesCore() && salesCore().prepareHistory && salesCore().planPortionMap && salesCore().coverDays && salesCore().dishGuess ? Promise.resolve() : A.load('js/supplier-sales-core.js?v=6')).then(function () {
+    if (!salesCoreLoad) salesCoreLoad = (salesCore() && salesCore().prepareHistory && salesCore().planPortionMap && salesCore().coverDays && salesCore().trimMemory ? Promise.resolve() : A.load('js/supplier-sales-core.js?v=7')).then(function () {
       if (!salesCore() || salesCore().API !== 1) throw { code: 'version' };
     }).catch(function (e) { salesCoreLoad = null; throw e; });
     return salesCoreLoad;
@@ -930,6 +930,22 @@
     });
     return out;
   }
+  /* Most sold first (head chef, 13 Dec 2026): the list runs from the most sold dish down, and one line says how much of
+     the dishes sold the links count, left out dishes set aside, and how many of the most sold still to link reach 80 %.
+     Linked or left out, as a drink is: the line works out again after every save.
+     The second sentence only where the list shows exactly those dishes first: To link, nothing searched. */
+  function salesCoverHTML(at, report, toLinkTop) {
+    var core = salesCore();
+    if (!at.toLink) return '';
+    var c = core.salesCover(report.rows.map(function (r) {
+      var kind = at.rows.get(core.nameKey(r.name));
+      return kind === 'linked' || kind === 'toLink' ? { qty: r.qty, linked: kind === 'linked' } : null;
+    }).filter(Boolean));
+    if (!c.total) return '';
+    var pct = Math.floor(c.share * 100);
+    return '<p class="hint su-sales-cover">Most sold first. Linked so far: ' + (c.linked && !pct ? 'under 1' : pct) + ' % of dishes sold.' +
+      (canEdit() && toLinkTop && c.top ? ' Link or leave out the top ' + c.top + ' to reach 80 %.' : '') + '</p>';
+  }
   // "250 g of RUMP STEAK", what a saved link counts
   function salesLinkWords(link) {
     return link.parts.map(function (p) {
@@ -943,12 +959,12 @@
     var visible = report.rows.filter(function (row) {
       var key = core.nameKey(row.name);
       return (sale.all || review.has(key)) && (!query || C.normaliseName(row.name).includes(query));
-    });
+    }).sort(function (a, b) { return b.qty - a.qty || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0); });
     sale.page = Math.max(0, Math.min(sale.page, Math.ceil(visible.length / SALES_PAGE) - 1));
     var counts = [at.toLink ? '<span class="su-attn">' + at.toLink + ' to link</span>' : 'Nothing to link', at.linked + ' linked', at.left + ' left out']
       .concat(at.unsold ? [at.unsold + ' not sold'] : []).join(' · ');
     return '<div id="su-sales-links" tabindex="-1" class="su-disclosure-body su-sales-links"><p><b>Sales week</b> · ' + esc(salesPeriod(report)) + ' · ' + report.rows.length + ' dish' + (report.rows.length === 1 ? '' : 'es') + '</p>' +
-      '<p class="su-sales-count">' + counts + '</p><p class="hint">' + (edit ? 'Link each dish to what one sale uses from a supplier. Leave out dishes that use nothing ordered here, like drinks.' :
+      '<p class="su-sales-count">' + counts + '</p>' + salesCoverHTML(at, report, !sale.all && !query) + '<p class="hint">' + (edit ? 'Link each dish to what one sale uses from a supplier. Leave out dishes that use nothing ordered here, like drinks.' :
         'The head chef links each dish. A linked supplier item shows Order from sales on the order.') + '</p>' +
       (edit && !sale.preview ? '<div class="btn-row">' + button('portion-open', 'Import portion map') + '</div>' : '') +
       (sale.preview ? '' : planningHTML(false)) + '<div class="chips" aria-label="Which dishes">' + button('sales-needs', 'To link <small>' + at.toLink + '</small>', ' aria-pressed="' + !sale.all + '" aria-label="To link, ' + at.toLink + '"') +
@@ -1043,11 +1059,23 @@
   function salesTrimHTML(p, n) {
     if (!p.card || p.trim === 'na') return '';
     // Nothing chosen at first: the chef answers, and the chosen chip fills in ink
-    var chip = function (cmd, v, words) { return '<button type="button" class="chip" data-su="' + cmd + '" data-part="' + n + '" aria-pressed="' + (p.trim === v) + '">' + words + '</button>'; };
+    var chip = function (cmd, on, words, more) { return '<button type="button" class="chip" data-su="' + cmd + '" data-part="' + n + '"' + (more || '') + ' aria-pressed="' + on + '">' + words + '</button>'; };
+    // the trim another dish's link shows for this supplier item, one tap (head chef, 13 Dec 2026): never chosen for the chef
+    var said = salesTrimsFor(p), same = function (m) { return p.trim === 'add' && String(p.pct).trim() !== '' && Number(String(p.pct).replace(',', '.')) === m.pct; };
     return '<div class="su-trim" role="group" aria-labelledby="su-trim-' + n + '"><p class="su-q" id="su-trim-' + n + '">Trim or cooking loss?</p><div class="chips">' +
-      chip('sales-trim-none', 'none', 'No trim') + chip('sales-trim-add', 'add', 'Add trim, in %') + '</div>' +
+      chip('sales-trim-none', p.trim === 'none', 'No trim') + said.map(function (m) {
+        return chip('sales-trim-same', same(m), esc(m.pct + ' %, same as ' + m.name), ' data-pct="' + esc(m.pct) + '"');
+      }).join('') + chip('sales-trim-add', p.trim === 'add' && !said.some(same), 'Add trim, in %') + '</div>' +
       (p.trim === 'add' ? '<div class="su-form-grid">' + salesPartField('sales-trim', 'Trim or cooking loss, in %', p.pct, n, { decimal: true }) + '</div>' : '') +
       '<p class="hint su-trim-sum" aria-live="polite">' + esc(salesTrimWords(p)) + '</p></div>';
+  }
+  // The trims other dishes' links show for this part's supplier item, worked out once per sales save (salesResults())
+  function salesTrimsFor(p) {
+    var calc = salesResults(), core = salesCore();
+    if (!calc || !p.iid) return [];
+    if (!calc.trims) calc.trims = core.trimMemory(M.sales.data.links, salesRecipes(), M.suppliers || []);
+    // the dish being linked has no link of its own yet (a card fills only a new link), so it is never its own memory
+    return calc.trims.get(core.itemKey(p.sid, p.iid)) || [];
   }
   // Under the parts: what the card counts and what it does not, and a way to count another line of it
   function salesCardRestHTML(form) {
@@ -1109,7 +1137,9 @@
     var u = C.normaliseUnit(unit) || unit;
     if (u === 'g' && n >= 1000) { n /= 1000; u = 'kg'; }
     if (u === 'ml' && n >= 1000) { n /= 1000; u = 'L'; }
-    return String(Math.round(n * 1000) / 1000) + ' ' + u;
+    var v = Math.round(n * 1000) / 1000;
+    // one of a counted unit in the singular: "1 piece", not "1 pieces" (owner, 6 Dec 2026, js/amounts.js)
+    return v === 1 && window.LK_AMT && window.LK_AMT.say ? window.LK_AMT.say(1, u) : String(v) + ' ' + u;
   }
   function salesSold(name) {
     var core = salesCore(), key = core.nameKey(name), data = M.sales.data;
@@ -1249,7 +1279,7 @@
     var status = sale.problem ? '<p class="su-error" id="su-sales-status" tabindex="-1" role="alert">' + esc(sale.problem) +
       (!sale.ready || sale.stale ? ' ' + smallButton('sales-refresh', 'Try again') : '') + '</p>' :
       sale.note ? '<p class="su-status" id="su-sales-status" tabindex="-1" role="status">' + esc(sale.note) +
-      (sale.undo && sale.data && sale.undo.v === sale.data.v && canEdit() ? ' ' + smallButton('sales-undo', 'Undo', ' aria-label="Undo: put back ' + esc(salesNames(sale.undo.names)) + '"') : '') + '</p>' : '';
+      (sale.undo && sale.data && sale.undo.v === sale.data.v && canEdit() ? ' ' + smallButton('sales-undo', 'Undo', ' aria-label="Undo: ' + (sale.undo.kind === 'alike' ? 'unlink ' : 'put back ') + esc(salesNames(sale.undo.names)) + '"') : '') + '</p>' + salesAlikeHTML() : '';
     status += portionHintHTML();
     var editor = sale.preview && canEdit() ? salesPreviewHTML(sale.preview) : '';
     var links = sale.opened && summary ? salesLinksHTML(summary) : summary ? '<div id="su-sales-links" hidden></div>' : '';
@@ -1354,7 +1384,7 @@
   }
   function saveSalesChange(baseV, report, links, note, kind, days, done) {
     var sale = M.sales, g = generation, key = ctx(), prior = sale.data;
-    M.saving = true; sale.problem = ''; sale.note = ''; sale.undo = null; draw();
+    M.saving = true; sale.problem = ''; sale.note = ''; sale.undo = null; sale.alike = null; draw();
     store.saveSales(baseV, report, links, days).then(function (saved) {
       if (g !== generation || key !== ctx()) return;
       M.saving = false; sale.data = saved; sale.calc = null; sale.replace = null;
@@ -1413,7 +1443,7 @@
       else if (guess) { sale.link.cardReason = 'guess'; sale.link.guess = { id: guess.id, name: guess.name }; }
       else sale.link.cardReason = found.reason;
     }
-    sale.problem = ''; sale.note = ''; draw(); focusBack('#su-sales-link-title');
+    sale.problem = ''; sale.note = ''; sale.alike = null; draw(); focusBack('#su-sales-link-title');
   }
   function saveSalesLink(ignored) {
     var sale = M.sales, form = sale.link, data = sale.data, core = salesCore();
@@ -1440,7 +1470,10 @@
       form.problem = salesError(e, 'Check the supplier item, the amount and its unit.'); form.note = ''; draw(); focusBack('#su-sales-link-problem'); return;
     }
     form.problem = ''; form.note = '';
-    saveSalesChange(form.baseV, data.report, links, form.name + (ignored ? ' is left out of the sales sums.' : ' is linked.'), 'link');
+    saveSalesChange(form.baseV, data.report, links, form.name + (ignored ? ' is left out of the sales sums.' : ' is linked.'), 'link', undefined, ignored ? null : function (saved) {
+      var names = salesAlikeNames(form.name, saved);
+      if (names.length) sale.alike = { v: saved.v, from: form.name, names: names, ticked: new Set(names.map(core.nameKey)) };
+    });
   }
   var salesUnitDraw = false;
   function updateSalesField(el, fieldName, changed) {
@@ -1459,6 +1492,16 @@
       if (el.checked) sale.ticked.add(tick); else sale.ticked.delete(tick);
       // Only the dock changes: the list keeps its place and the box its focus
       swap(M.root.querySelector('.su-order-actions'), dockHTML(draft())); return;
+    }
+    if (fieldName === 'sales-alike-tick') {
+      var a = sale.alike;
+      if (!changed || !a || !canEdit()) return;
+      var ak = salesCore().nameKey(el.getAttribute('data-name') || '');
+      if (el.checked) a.ticked.add(ak); else a.ticked.delete(ak);
+      // only the button changes: the box keeps its focus
+      var go = M.root.querySelector('[data-su="sales-alike"]');
+      if (go) { go.textContent = salesAlikeLabel(a); go.disabled = M.saving || sale.stale || !a.ticked.size; }
+      return;
     }
     if (!form) return;
     if (changed && fieldName === 'sales-card') {
@@ -1573,6 +1616,8 @@
     if (cmd === 'sales-leave') { leaveOutTicked(); return; }
     if (cmd === 'sales-untick') { sale.ticked.clear(); draw(); focusBack('[data-su="sales-needs"]'); return; }
     if (cmd === 'sales-undo') { undoLeaveOut(); return; }
+    if (cmd === 'sales-alike') { linkSalesAlike(); return; }
+    if (cmd === 'sales-alike-no') { sale.alike = null; draw(); focusBack('#su-sales-status'); return; }
     if (!sale.link) return;
     if (cmd === 'sales-save-link' || cmd === 'sales-confirm-ignore') { saveSalesLink(cmd === 'sales-confirm-ignore'); return; }
     if (cmd === 'sales-close-link' || cmd === 'sales-back') { sale.link = null; sale.problem = ''; draw(); focusBack('[data-su="sales-links"]'); return; }
@@ -1586,6 +1631,12 @@
       if (!tp || !tp.card || tp.trim === 'na') return;
       tp.trim = cmd === 'sales-trim-none' ? 'none' : 'add'; salesTrimAmount(tp); sale.link.problem = '';
       draw(); focusBack(cmd === 'sales-trim-add' ? '[data-sf="sales-trim"][data-part="' + tn + '"]' : '[data-su="sales-trim-none"][data-part="' + tn + '"]'); return;
+    }
+    if (cmd === 'sales-trim-same') {
+      var sn = Number(el.getAttribute('data-part')), sp = sale.link.parts[sn], pct = Number(el.getAttribute('data-pct'));
+      if (!sp || !sp.card || sp.trim === 'na' || !(pct > 0)) return;
+      sp.trim = 'add'; sp.pct = String(pct); salesTrimAmount(sp); sale.link.problem = '';
+      draw(); focusBack('[data-su="sales-trim-same"][data-part="' + sn + '"][data-pct="' + pct + '"]'); return;
     }
     if (cmd === 'sales-add-part' && sale.link.parts.length < 8) sale.link.parts.push(blankSalesPart());
     if (cmd === 'sales-drop-part' && sale.link.parts.length > 1) sale.link.parts.splice(Number(el.getAttribute('data-part')), 1);
@@ -1625,7 +1676,59 @@
     if (!u || !data || data.v !== u.v || !canEdit() || !sale.ready || sale.reading || sale.stale || M.saving) return;
     var keys = new Set(u.names.map(core.nameKey));
     var links = data.links.filter(function (l) { return !keys.has(core.nameKey(l.name)); }).concat(u.prior);
-    saveSalesChange(data.v, data.report, links, 'Put back: ' + salesNames(u.names) + '.', 'undo', undefined, function () { sale.undo = null; });
+    saveSalesChange(data.v, data.report, links, (u.kind === 'alike' ? 'Undone. Not linked: ' : 'Put back: ') + salesNames(u.names) + '.', 'undo', undefined, function () { sale.undo = null; });
+  }
+  /* The same dish under another till name (head chef, 13 Dec 2026): after a link is saved, the dishes whose till name
+     differs only in the words in brackets, never in a size or a serve, and that have no link yet (not left out, not
+     linked) are offered the same link. Nothing is linked until the chef taps; one save, with Undo. */
+  function salesAlikeNames(name, data) {
+    var core = salesCore(), key = core.siblingKey(name), mine = core.nameKey(name);
+    if (!key || !data || !data.report) return [];
+    var have = new Set(data.links.map(function (l) { return core.nameKey(l.name); }));
+    return data.report.rows.filter(function (r) {
+      var k = core.nameKey(r.name);
+      return k !== mine && r.qty > 0 && !have.has(k) && core.siblingKey(r.name) === key;
+    }).sort(function (a, b) { return b.qty - a.qty || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0); }).map(function (r) { return r.name; });
+  }
+  function salesAlikeFrom() {
+    var sale = M.sales, a = sale.alike, core = salesCore();
+    if (!a || !sale.data || sale.data.v !== a.v || !core) return null;
+    var from = sale.data.links.find(function (l) { return core.nameKey(l.name) === core.nameKey(a.from); });
+    return from && from.parts.length ? from : null;
+  }
+  function salesAlikeLabel(a) {
+    var n = a.names.filter(function (x) { return a.ticked.has(salesCore().nameKey(x)); }).length;
+    return a.names.length === 1 ? 'Link it the same way' : 'Link ' + n + ' the same way';
+  }
+  function salesAlikeHTML() {
+    var sale = M.sales, a = sale.alike, from = salesAlikeFrom(), core = salesCore();
+    if (!from || !canEdit() || sale.link || sale.preview) return '';
+    var one = a.names.length === 1, none = !a.names.some(function (x) { return a.ticked.has(core.nameKey(x)); });
+    return '<div class="su-sales-alike" role="group" aria-labelledby="su-alike-q"><p class="su-q" id="su-alike-q">' +
+      (one ? 'Link ' + esc(a.names[0]) + ' the same way?' : 'Link these the same way?') + '</p>' +
+      '<p class="hint">Same till name as ' + esc(a.from) + ' but for the words in brackets. One sale uses ' + esc(salesLinkWords(from)) + '.</p>' +
+      (one ? '' : '<div>' + a.names.map(function (x) {
+        return '<label class="su-sales-check"><input type="checkbox" data-sf="sales-alike-tick" data-name="' + esc(x) + '"' + (a.ticked.has(core.nameKey(x)) ? ' checked' : '') + '><span>' + esc(x) + '</span></label>';
+      }).join('') + '</div>') +
+      '<div class="btn-row">' + button('sales-alike', M.saving ? inkLabel('Saving...') : salesAlikeLabel(a), M.saving || sale.stale || none ? ' disabled' : '', true) + button('sales-alike-no', 'No') + '</div></div>';
+  }
+  function linkSalesAlike() {
+    var sale = M.sales, a = sale.alike, data = sale.data, core = salesCore(), from = salesAlikeFrom();
+    if (!from || !canEdit() || !sale.ready || sale.reading || sale.stale || M.saving) return;
+    var have = new Set(data.links.map(function (l) { return core.nameKey(l.name); }));
+    var names = a.names.filter(function (n) { return a.ticked.has(core.nameKey(n)) && !have.has(core.nameKey(n)); }), links;
+    try {
+      var build = function () { return data.links.concat(names.map(function (n) { return core.validateLink({ name: n, parts: clone(from.parts) }); })); };
+      links = build();
+      // a dish the sums would hold for review is left for the chef to link on its own
+      var keys = new Set(names.map(core.nameKey)), held = new Set(core.suggest(data.report, links, M.suppliers || []).review
+        .map(function (r) { return core.nameKey(r.name); }).filter(function (k) { return keys.has(k); }));
+      if (held.size) { names = names.filter(function (n) { return !held.has(core.nameKey(n)); }); links = build(); }
+    } catch (e) { names = []; }
+    if (!names.length) { sale.alike = null; sale.problem = 'These could not be linked the same way. Link each one with Link.'; draw(); focusBack('#su-sales-status'); return; }
+    saveSalesChange(data.v, data.report, links, 'Linked the same way: ' + salesNames(names) + '.', 'alike', undefined, function (saved) {
+      sale.undo = { v: saved.v, names: names, prior: [], kind: 'alike' };
+    });
   }
   /* The dock at the foot of the order. While a dish is being linked it says so, with nothing saved yet, so Review
      order is not one tap away from a half-made link (council, 13 Dec 2026). */
