@@ -32,7 +32,7 @@ Opening Supplier order reads today's unfilled staff order lines once: one query,
 
 [Sales suggestions](supplier-sales.md#private-data-and-read-budget) use one direct server read of `suppliersales/weekly` when requested in the authorised Supplier order workspace. The same document holds the latest normalised report and its links. Publishing or editing reads the current revision in a transaction and writes one document when the content changed. An identical retry writes nothing. Review and calculations reuse memory, with zero startup reads, listeners, polling or per-item queries. The existing private backup and PIN copy include the one record. These are expected source costs. Confirm them in the final read-budget check before release.
 
-**Since 1 December 2026** every publish also saves its week to `supplierSalesWeeks` in the same transaction: one small overlap query (up to 2 documents), one read of that week and one extra write. The planning weeks (one query, up to 8) are read only when a chef opens Sales links, an import or Plan order or prep. [Sales planning](supplier-sales.md#sales-planning)
+**Since 1 December 2026** every publish also saves its week to `supplierSalesWeeks` in the same transaction: one small overlap query (up to 2 documents), one read of that week and one extra write. The planning weeks (one query, up to 8) are read only when a chef opens Sales links, an import or Order from sales (once Plan order or prep). Since 13 December 2026 saving or leaving out links reads only `suppliersales/weekly` again (1 read), not the weeks: they never depend on the links. [Sales planning](supplier-sales.md#sales-planning)
 
 ## Tutorial videos in Guides, 19 November 2026
 

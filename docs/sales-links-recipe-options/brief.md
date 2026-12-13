@@ -304,3 +304,9 @@ Why it beats the single designs: it keeps A's places, which four reviewers ranke
 ## Chosen
 
 13 December 2026, the owner: "go with the mix, start with the fixes first". The mix as recommended, built in the steps above. Step 1 (today's traps, no recipe matching) comes first. The portion page departure, the new words and the open questions are taken as part of the mix; the words are checked again with the head chef on the built pages.
+
+**Step 1 built, 13 December 2026** (this pull request). Sales links opens on To link under one count that adds up; each dish in kitchen words; the one-dish form fills the unit, works out the conversion whenever the units allow it, asks "How many g in one case" only when it cannot, and says the sum back as you type with the last order when it is loaded; refusals in the form; Leave out (once Ignore) with ticks for several in one save and Undo; the dock says which dish is open. Order from sales (once Plan order or prep) gives the answer first and asks one question about anything else coming; the par top-up hides while it is open. A links-only Save reads 1 document, not the 8 weeks. Proof: `tests/proofs/sales-links-plain.proof.js`, 10 of 10 checks on the new book, 9 fail on the old.
+
+One change from the pictures: the days run **from today**, not from the delivery day, because On hand is today's count and has to last until the next delivery. The line reads "To last until the delivery on Thu 17 Dec: sales from today to Wed 16 Dec." Starting on the delivery day would under-order by the days before it. The days come from the cut-offs; on a holiday, or with no next cut-off, the date boxes show instead.
+
+Still to do: steps 2 to 4 (amounts from the recipe cards, the week's setup, the Leave out defaults). On the order row, a staff request chip ("Asked 2 kg · Ann 13:00 · Use 2 kg") still shows beside an open plan; it is a staff request, not the par top-up, so it stays.

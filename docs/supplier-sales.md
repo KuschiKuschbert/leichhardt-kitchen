@@ -27,16 +27,17 @@ Repeated product rows are added together. A negative row is shown for review: co
 
 Sales is on in the Leichhardt book. Other venues use their own settings.
 
-Open **Sales links** in the workspace. Link a report product to one or more active catalogue items (by their supplier and item IDs, which do not change). For each link, confirm:
+Open **Sales links** in the workspace. It opens on the dishes still to link, under one line that adds up to the whole week: "3 to link · 4 linked · 2 left out · 1 not sold". **To link** and **All dishes** switch the list; **Find a dish** searches it. Each row says where the dish stands in kitchen words ("Not linked yet", "Linked: 250 g of BEEF RUMP", "The supplier item’s pack changed. Check the link.").
 
-- how much is bought per sale, with cooking or trim loss;
-- how that converts to one catalogue order unit.
+**Link** or **Change** opens one dish (by supplier and item IDs, which do not change). For each supplier item it uses, type what one sale uses, as you buy it, with any trim or cooking loss in the amount. Choosing the item fills its unit; the hint names its pack and how it is ordered. The book works out the conversion to the order unit whenever the units allow it (g to kg, a 1 kg bag, a case of 10 kg). Only when it cannot (pieces in a case, a new order unit) does the form ask "How many g in one case". Under the amount, the sum says it back as you type: "40 sold x 250 g = 10 kg in the sales week. That is about 1 case from X. Last order: 8 kg, Fri 11 Dec." A refusal shows in the form beside the box to fix. While a dish is open, the dock at the bottom says so and gives **Back to the order**.
 
-**Ignore sales item** hides a product that does not matter. A missing, ambiguous or archived item needs review. A changed pack, order unit, par unit or conversion pauses the link until a chef confirms it again. Confirmed links are used again for the next report.
+**Leave out** (once called Ignore sales item) keeps a dish out of the sums, after a yes. To leave several out at once (drinks, sides), tick them in the list and choose **Leave out 2** in the dock: one save, and the line after it names them with **Undo** while nothing else has changed. A missing, ambiguous or archived item goes back to To link. A changed pack, order unit, par unit or conversion pauses the link until a chef confirms it again. Confirmed links are used again for the next report.
+
+Saving links reads only the one weekly document again: the planning weeks never depend on the links, so they are not read again.
 
 ### On the order sheet
 
-A linked item shows **Plan order or prep** after **On hand**. Nothing else on the sheet changes: no weekly line under **To order** and no **With sales** chip (both removed 1 December 2026). [Sales planning](#sales-planning) says how a plan works.
+A linked item shows **Order from sales** after **On hand** (once Plan order or prep). Nothing else on the sheet changes: no weekly line under **To order** and no **With sales** chip (both removed 1 December 2026). [Sales planning](#sales-planning) says how a plan works.
 
 - The book adds up every confirmed part for an item, then rounds up once to the supplier's order unit, after taking off usable and incoming stock.
 - Publishing a report changes no **To order** field. **Use in draft** puts a planned amount into an empty field; with an amount already there, **Keep** and **Replace** show both and the chef chooses.
@@ -57,8 +58,8 @@ The head chef keeps every portion in the protein order workbook. Its **Portion M
 1. In Sales links choose **Import portion map** (head chef or verified admin), or open `#/suppliers/upload/portion`. Choose the workbook.
 2. **The first import** goes one order item at a time. Each step shows the catalogue item matched by name (never guessed: no clear match, or an item the map marks "to confirm", stays empty), whether the units agree, and every dish that uses the item with its amount and last week's sales. An each item bought by the case asks how many pieces are in one case, with the workbook's pack size only as a hint. Dishes from the week's sales that are not in the map but share a word are offered, unticked, with an amount to enter.
 3. **A later import** takes each order item's catalogue item and count from the links already saved, and opens on what needs attention; the rest is folded.
-4. **Check** counts what will be linked, ignored and left for review, then shows: products whose link differs from the book, with both amounts (**Keep the book** is chosen until the chef taps **Use the map**); the products left for review with the reason (partial recipes, items still to confirm, items without an order unit); a total for each supplier item with its dishes; the Ignores. Links not in the map stay as they are.
-5. **Save** carries the counts and writes the links in one revision-checked save, the same as saving one link. "Saved 21:52. 12 linked, 5 ignored, 3 left in Needs review." The order draft and the report are not changed. If another device saved first, the import says so, keeps the choices, and saves after Load the latest.
+4. **Check** counts what will be linked, left out and left in To link, then shows: products whose link differs from the book, with both amounts (**Keep the book** is chosen until the chef taps **Use the map**); the products that stay in To link with the reason (partial recipes, items still to confirm, items without an order unit); a total for each supplier item with its dishes; the dishes to leave out. Links not in the map stay as they are.
+5. **Save** carries the counts and writes the links in one revision-checked save, the same as saving one link. "Saved 21:52. 12 linked, 5 left out, 3 stay in To link." The order draft and the report are not changed. If another device saved first, the import says so, keeps the choices, and saves after Load the latest.
 
 After a weekly report is saved from a workbook that also has a Portion Map, one quiet line counts what the map would change and opens the import with the same file. It saves nothing itself. The import lives only in this person's supplier session: a reload or a handover clears it.
 
@@ -93,7 +94,7 @@ The report and the links share one document with a revision number: `kitchens/<p
 
 - the latest approved seven days, when there is one;
 - product names and quantities, tidied;
-- confirmed links with their catalogue IDs and conversions (an ignored link has no parts);
+- confirmed links with their catalogue IDs and conversions (a dish left out has no parts);
 - the revision and who wrote it.
 
 The file is read in the browser. The original file, prices, sales values and margins are thrown away. Real reports and product data stay in the signed-in workspace, never in this repo.
@@ -121,11 +122,17 @@ Rollback: revert the client change to take the sales controls off. Keep the snap
 
 The head chef approved a trial on 29 November 2026 and made it the book's sales view on 1 December 2026, with no Try switch. Every published report joins the planning history. The import reads the trading dates from the first file pick when the export has them; otherwise the week is saved as weekly totals. **Include current weekly totals** in Sales links adds a report published before then. To add trading dates to such a week, import the same dated export again: it replaces that week's figures.
 
-**When it reads.** Opening Supplier order reads the one weekly document, as before, and loads the planner once a report is in. The planning weeks (one query, up to eight) are read only when a chef opens **Sales links**, an import or **Plan order or prep**, and again after a save or Refresh once they have been read.
+**When it reads.** Opening Supplier order reads the one weekly document, as before, and loads the planner once a report is in. The planning weeks (one query, up to eight) are read only when a chef opens **Sales links**, an import or **Order from sales**, and again after a report is published, a week is added or Refresh, once they have been read. Saving or leaving out links does not read them again (13 December 2026).
 
 **Set up pre-cut items.** In Sales links, choose the purchased cut and size by its supplier catalogue item. For a dish using one pre-cut steak, confirm one piece per sale and the number of pieces in its order unit. Separate purchased sizes need distinct catalogue items. Multiple dishes can use the same purchased item. Confirm each link against the dish and current supplier pack. An existing weight-based link continues to mean weight until a chef changes it.
 
-**Order for the next delivery.** Open **Plan order or prep** on the linked supplier row, choose the last service day to cover and check the expected demand. Enter usable stock and confirmed incoming stock available in time. The planner subtracts both before rounding to the supplier’s order unit. Use **Use in draft** to transfer the amount. A typed figure has the usual Keep and Replace controls. Placing and recording the order remain separate chef actions.
+**Order for the next delivery.** Type what is on hand in the row's **On hand**, then open **Order from sales** (13 December 2026; once Plan order or prep). The answer comes first, in big type: "Order 3.8 kg", or "Enough on hand for these days", with **Use 3.8 kg in draft** under it. Under that, the sum: Sales need, On hand (your count) and Coming, and one plain line of arithmetic with the rounding to the supplier's order unit.
+
+- **The days** come from the supplier's cut-offs: from today (On hand is today's count) to the day before the delivery after this one. "To last until the delivery on Thu 17 Dec: sales from today to Wed 16 Dec." When the book cannot tell (a holiday, no next cut-off), it shows the date boxes instead. **Change days** opens them too.
+- **On hand** is the row's count, in its unit; kg and g convert. A blank count asks for it, never treats it as 0.
+- **Coming** is asked once: "Anything else coming before Thu 17 Dec?" with **Nothing coming** and **Type it**. When an order for this delivery is already placed, it asks what is still coming.
+- **The need** comes from the planning weeks. When they have no trading days, or after **Change the need**, the chef types it.
+- While the plan is open, the row's par top-up hides, so there is one suggestion on screen. A typed figure has the usual Keep and Replace controls. Placing and recording the order remain separate chef actions.
 
 **Get ready for tomorrow.** On the same row choose **Tomorrow’s prep**, choose the kitchen section, check the item and count what will still be usable. The target is the greater of expected demand and the section minimum. The suggestion is the shortfall, with a floor of zero. **Review in Prep** opens the ordinary editable Add sheet. The admin can plan tomorrow on the normal dated list. A chef with Add permission can use the existing night list once it has started. Only the ordinary confirmed prep task reaches staff.
 
