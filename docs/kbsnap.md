@@ -120,6 +120,10 @@ Version 1.0 fired only at the exact minute, tried once and showed a failure only
 
 Nothing to do in the book. The KBSnap session runs Publish update; the book's Download for Windows and the install guide both give `KBSnap.exe` from `kbsnap-updates` `main`, and installed copies update themselves. Until 6 Dec 2026 the book kept its own copy in a repository secret, delivered by Publish rules to `adminDownloads/kitchenSnap`; that copy, its scripts, its secrets and its rule are removed.
 
+## The venue in the download (13 December 2026)
+
+For other venues, each venue's book gives its own KBSnap, named for the venue (`KBSnap-leichhardt.exe`), so a new kitchen PC knows its venue and the book's copy address with nothing typed. The service council's round 1 had no majority; the owner chose this smaller version over pairing codes ([brief](kbsnap-pairing-options/brief.md)). Built in KBSnap 2.8. The book's Download for Windows link moves to the venue's file once 2.8 is published.
+
 ## Numbers in the book (not built)
 
 The service council's round 1 (Build smaller, 5 of 5, [brief](cover-stats-options/brief.md)) kept the numbers in the email first, beside their pictures, until they have matched the pictures for a few weeks. A Windows app cannot write to the book (App Check has been enforced since 22 Oct 2026), so a later step would have the nightly job read the report email instead. That needs the owner's OK and round 2 designs.
