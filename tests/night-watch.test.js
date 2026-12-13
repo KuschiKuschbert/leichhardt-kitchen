@@ -66,6 +66,8 @@ eq(acts('2026-12-13T19:00:00Z', { [L]: [did('2026-12-13T17:00:30Z')], [B]: [did(
   'a timed Fold run that stopped before tonight\'s backup does not count: fold still starts once the file is in');
 eq(acts('2026-12-13T23:00:00Z', { [L]: three.concat([idle('2026-12-13T22:00:00Z')]) })[0], 'gave-up', 'a stopped run is not a fourth try either');
 eq(acts('2026-12-13T17:40:00Z', { [L]: [idle('2026-12-13T17:05:00Z'), idle('2026-12-13T17:15:00Z'), idle('2026-12-13T17:25:00Z')] })[0], 'start', 'stopped runs never use up the 3 tries');
+const sixIdle = [0, 1, 2, 3, 4, 5].map(i => idle('2026-12-13T17:' + (10 + i * 5) + ':00Z'));
+eq(acts('2026-12-13T18:30:00Z', { [L]: sixIdle })[0], 'gave-up', 'six runs that ended with no work: stop, never one every 10 minutes (a renamed work job)');
 eq(W.worked(W.JOBS[0], [{ name: 'Learn (leichhardt)', conclusion: 'success' }], ['leichhardt']), true, 'Learn (leichhardt) passed: the run did its work');
 eq(W.worked(W.JOBS[0], [{ name: 'Learn (${{ matrix.venue.id }})', conclusion: 'skipped' }], ['leichhardt']), false, 'the work job skipped by the guard: no work done');
 eq(W.worked(W.JOBS[0], [{ name: 'Learn (strand)', conclusion: 'success' }], ['leichhardt']), false, 'one other venue picked by hand is not the night\'s work');
@@ -139,6 +141,11 @@ ok(!/\n    needs:/.test(watch) && /continue-on-error: true/.test(watch), 'the Ni
 ok(/actions: write/.test(watch) && !/secrets\./.test(watch), 'the Night watch starts workflows with the built-in token only, no venue secret');
 for (const job of W.JOBS) {
   const text = wf(job.file);
+  // worked() finds the work job by its name: a renamed job would make every run look idle
+  const head = (text.split('\n  ' + job.work + ':\n')[1] || '').split('\n    steps:')[0];   // a oneJob job's lines before its steps
+  ok(job.oneJob ? !!head && !/\n?    name:/.test(head)
+    : text.indexOf('    name: ' + job.work + ' (${{ ' + (job.foldOnly ? 'needs.venue.outputs.id' : 'matrix.venue.id') + ' }})\n') > 0,
+    job.name + ': its work job is named as the watch looks for it (' + job.work + ')');
   ok(text.indexOf('node scripts/night-watch.cjs done ' + job.file) > 0, job.name + ': a timed run asks whether tonight\'s run passed');
   ok(/if: github\.event_name == 'schedule' \|\| \(?github\.actor == 'github-actions\[bot\]'( && inputs\.venue == ''\))?\n/.test(text), job.name + ': a timed run and the watch\'s runs ask; Run workflow by hand always runs');
   if (/venue:\n\s+description/.test(text)) ok(/github\.actor == 'github-actions\[bot\]' && inputs\.venue == ''\)/.test(text), job.name + ': a run for one venue picked by name is never stopped by the night\'s guard');

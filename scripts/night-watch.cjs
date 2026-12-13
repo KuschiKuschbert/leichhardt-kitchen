@@ -99,6 +99,9 @@ function decide(job, runs, ms, backupIn) {
   if (all.some(active)) return { action: 'running', why: 'a run is queued or running' };
   if (ms < start + job.due * MIN) return { action: 'early', why: 'starts at ' + kitchenTime(start + job.due * MIN) };
   if (job.needsBackup && !backupIn) return { action: 'waiting', why: 'waits for tonight\'s backup' };
+  // A backstop: if runs keep ending green with no work (a work job renamed, so worked() cannot see it), stop at twice
+  // the cap rather than start one every 10 minutes. tests/night-watch.test.js checks each work job's name.
+  if (all.filter(r => t(r.created_at) >= start).length >= 2 * MAX_RUNS) return { action: 'gave-up', why: 'runs keep ending with no work done' };
   if (tonight.length >= MAX_RUNS) return { action: 'gave-up', why: tonight.length + ' runs ' + (job.weekly ? 'this week' : 'tonight') + ', none passed' };
   const last = tonight.map(r => t(r.updated_at || r.created_at)).sort((a, b) => b - a)[0];
   if (last && ms - last < RETRY_GAP) return { action: 'pause', why: 'the last run failed, next try at ' + kitchenTime(last + RETRY_GAP) };
