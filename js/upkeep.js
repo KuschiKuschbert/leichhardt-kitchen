@@ -139,7 +139,7 @@ function lkIdle() { return !lkTyping() && Date.now() - lkTouch > 120000; }
         // asked before later(), which counts as a wait
         var ok = got && navigator.onLine !== false && !held();
         later();
-        if (ok) { try { sessionStorage.setItem('lk.upd.auto', '1'); } catch (e) {} location.reload(); }   // nobody asked: see startTab() in js/prep.js
+        if (ok) { try { sessionStorage.setItem('lk.upd.auto', '1'); } catch (e) {} if (window.LK_ERR) window.LK_ERR.why('the 04:00 refresh'); location.reload(); }   // nobody asked: see startTab() in js/prep.js
       });
     });
   }
@@ -284,6 +284,7 @@ function lkIdle() { return !lkTyping() && Date.now() - lkTouch > 120000; }
         // an update nobody asked for: the admin panel opens on the Dashboard, not a report that reads 60 days (startTab()
         // in js/prep.js, 5 Nov 2026). This tab only, read once.
         if (!me.tapped && !me.asked) { try { sessionStorage.setItem('lk.upd.auto', '1'); } catch (e) {} }
+        if (window.LK_ERR) window.LK_ERR.why(me.tapped || me.asked ? 'Update now' : 'an update nobody asked for');   // the error log (docs/error-log.md)
         location.reload();
       };
       /* Once, when every file is in (lkFresh(), all or nothing): a reload turned down (a page asks first) is not tried

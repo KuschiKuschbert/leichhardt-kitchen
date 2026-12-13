@@ -18,14 +18,14 @@ const L = require('./lib'); const { R, ok } = L.results();
       ok(['insights', 'team', 'waste', 'transfers', 'learning', 'proofreader', 'analysis', 'records'].indexOf(first) < 0, width + ': ' + g + ' opens on ' + first + ', not a 60 day report');
     }
     // every page has one room, and Settings and Find name it from the same list
-    const where = await p.evaluate(() => ['inbox', 'dashboard', 'mail', 'notes', 'insights', 'records', 'waste', 'transfers', 'team', 'analysis', 'learning', 'people', 'plan', 'minutes', 'prep-standards', 'guides', 'references', 'proofreader', 'kitchen-home', 'cutoffs', 'suppliers', 'tools'].map(t => LK_PREP.adminWhere(t)));
+    const where = await p.evaluate(() => ['inbox', 'dashboard', 'mail', 'notes', 'insights', 'records', 'waste', 'transfers', 'team', 'analysis', 'learning', 'people', 'plan', 'minutes', 'prep-standards', 'guides', 'references', 'proofreader', 'kitchen-home', 'cutoffs', 'suppliers', 'tools', 'errors'].map(t => LK_PREP.adminWhere(t)));
     ok(where.every(w => /^Admin, (Home|Reports|Team|Prep|Kitchen setup), \S/.test(w)) && new Set(where).size === where.length, width + ': every page has one room and its own name (' + where.join(' | ') + ')');
     await p.click('[data-g="today"]'); await L.settle(p, 200);
     await L.adminTab(p, 'reference-records');
     ok(await p.evaluate(() => LK_PREP.state.atab) === 'reference-records' && await p.locator('[data-g="prep"][aria-current="page"]').count() === 1 && await p.locator('[data-t="references"][aria-pressed="true"]').count() === 1 && await p.locator('[data-t="reference-records"]').count() === 0, width + ': Saved matches opens from Match item names, in Prep, with no tab of its own');
     await p.click('[data-g="team"]'); await L.settle(p, 200);
     ok(await p.locator('[data-g="team"][aria-current="page"]').count() === 1 && await p.evaluate(() => LK_PREP.state.atab) === 'people' && await p.locator('[data-t="training-records"]').count() === 0, width + ': Team opens People, with no Assessments page');
-    for (const tab of ['references', 'reference-records', 'analysis', 'insights', 'team', 'waste', 'transfers', 'learning', 'people', 'tools', 'cutoffs', 'minutes', 'guides']) {
+    for (const tab of ['references', 'reference-records', 'analysis', 'insights', 'team', 'waste', 'transfers', 'learning', 'people', 'tools', 'cutoffs', 'minutes', 'guides', 'errors']) {
       await L.adminTab(p, tab);
       ok(await p.evaluate(t => LK_PREP.state.atab === t, tab), width + ': retained page id ' + tab);
     }
