@@ -9,6 +9,21 @@ Step 4 of the Sales links mix, version 1 as the owner chose, and the Import port
 
 Files: `js/supplier-sales-core.js` (`cardWeek()`, `cardPlan()`, `farOff()`; loaded at `?v=8`), `js/supplier-portion.js` (`api: 2`, `?v=3`: the source chips, step 1 and step 2, the Save count), `js/suppliers.js` (the button and `salesCardsLine()`, `salesOrdered()`, the bridge's cards, trims and order history), `README.md`. Tests: `tests/supplier-cards-link.test.js` (new), `tests/supplier-sales-core.test.js`, `tests/supplier-portion.test.js`, `tests/supplier-module-version.test.js`, `tests/proofs/sales-links-many.proof.js` (new).
 
+## Whole-app check: the fixes, 13 December 2026
+
+Six of the seven fixes from the whole-app check merged; the seventh waits for the head chef. The owner confirmed the Strand's kitchen PIN is 4 digits. Each fix has its own pull request, with its tests and, where the book changed, a proof sheet sent to the owner.
+
+- #1097: a venue that is not live (`"live": false` in `venues/<id>.json`) is skipped by Nightly backup, Lock probe, Nightly learning, Cut-off push and the automatic Publish rules runs, with a line naming it. Note: `docs/venues.md` (Skipped until set up).
+- #1098: Fold recipes finds the backup by either name on every page of saved files, and goes red on an old or empty backup. Note: `docs/recipe-fold.md`.
+- #1099: every job and script checks the kitchen PIN is exactly 4 digits; `tests/venues.test.js` scans for any other length.
+- #1100: the covers card says when KBSnap's email could not be read and names the day its numbers are from (`js/cover-chef.js` at `?v=2`). Note: `docs/kbsnap.md`.
+- #1101: Publish site builds `_site` from `scripts/site-files.cjs` (shared with `scripts/venue-site.cjs` and `scripts/site-changed.sh`) and uploads 236 files, 18.4 MB, not the whole repo. First deploy checked live with #1102: the book, its saved shell and the contact page load; notes, scripts and the rules file are gone. Note: `docs/site-publishing.md`.
+- #1102: about 11.7 KB of unused styles and Dashboard chart code out; `tests/design-patterns.test.js` fails on a listed name no code builds. Note: `docs/design-patterns.md`.
+- #1104: `tests/admin-learning-clarity.test.js` waits for the list to redraw after a Save (old 1 of 30 failed under load, new 0 of 30).
+- #1103 (draft): the old page names. It changes the Wastage button to "Log wastage", against the 20 Oct 2026 "Log waste" decision, so it waits for the head chef.
+
+Files in this entry: `docs/open-work.md` (items 17 to 21 renumbered, the done ones out, two Bringing the code in line lines), `docs/backup-recovery.md` (Gaps), `docs/session-map.md`.
+
 ## Sales links smarter: most sold first, the same link for a dish's other till names, the trim said before, 13 December 2026
 
 The head chef chose three ideas to make Sales links easier. The list runs from the most sold dish down, with one line on how far the links reach and how many of the most sold reach 80 %. After a link is saved, the dish's other till names (only the words in brackets differ, never a size or a serve) are offered the same link in one tap, with Undo. The trim question offers the trim another dish's link holds for the same supplier item ("10 %, same as 500g Rump"). Nothing new is saved. Note: `docs/supplier-sales.md` (Smarter and easier); brief: `docs/sales-links-recipe-options/brief.md`.

@@ -6,6 +6,7 @@
   "host": "pages",
   "book": "full",
   "secrets": "environment",
+  "live": true,
   "supplierSales": true,
   "prepChart": true,
   "events": {

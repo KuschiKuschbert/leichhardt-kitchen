@@ -95,7 +95,7 @@ export async function readKbsnap(K, cfg, venue, get = gmailMails, clock = Date.n
 const main = process.argv[1] && import.meta.url === new URL('file://' + process.argv[1]).href;
 if (main) {
   const pin = process.env.KITCHEN_PIN || '';
-  if (!/^\d{4,6}$/.test(pin)) throw new Error('Missing kitchen configuration');
+  if (!/^\d{4}$/.test(pin)) throw new Error('Missing kitchen configuration');
   const V = createRequire(import.meta.url)('./venues.cjs');
   const venue = V.venueById(process.env.VENUE || '');
   if (!venue.kbsnap) { console.log('This venue has no KBSnap mailbox.'); process.exit(0); }

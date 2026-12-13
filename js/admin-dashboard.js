@@ -5,11 +5,11 @@
    Waste is counted in lines and amounts, never prices. Delivery temperatures are not judged here. */
 (function () {
   'use strict';
-  var API = 1, api, context = '', state, charts = {};
+  var API = 1, api, context = '', state;
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var HEAT = 5;
-  function reset() { context = ''; charts = {}; state = { period: 30, data: undefined, health: null, error: false, loading: false, req: 0, loans: undefined, watch: undefined, add: null, saving: false, msg: '' }; }
+  function reset() { context = ''; state = { period: 30, data: undefined, health: null, error: false, loading: false, req: 0, loans: undefined, watch: undefined, add: null, saving: false, msg: '' }; }
   reset();
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function valid() { return !!(api && api.allowed() && api.context() === context); }
@@ -560,7 +560,6 @@
     if (!state.data) return head + '<p class="hint" role="status">The dashboard numbers come from the nightly run at 03:00. They will be here after the next run.</p></section>';
     if (!state.data.days.length) return head + freshHTML() + '<p class="hint" role="status">No finished kitchen days in the nightly numbers yet.</p></section>';
     var len = state.period, have = state.data.days.length, cur = rowsOf(Math.min(len, have), 0), prev = rowsOf(len, len);
-    charts = {};
     return head + freshHTML() + '<p class="hint dsh-range">' + esc(dayLabel(cur[0].day) + ' to ' + dayLabel(cur[cur.length - 1].day)) +
       (have < len ? '. Only ' + have + ' finished days so far.' : prev ? ', compared with the ' + len + ' days before.' : '. The nightly run keeps 90 days, so there is no earlier period to compare.') + ' Today is counted tonight.</p>' +
       headlinesHTML() + weekHTML() + cmpHTML(cur, have >= len ? prev : null, len) + watchHTML(cur, have >= len ? prev : null, len) + chartsHTML(cur, have >= len ? prev : null, len) + '</section>';
@@ -574,18 +573,7 @@
       '<div class="dsh-grid" id="dsh-charts-body"' + (open ? '' : ' hidden') + '>' + (open ? reasonsHTML(cur, prev) + heatHTML(cur) + itemsHTML(cur, prev) : '') + '</div></section>';
   }
 
-  /* ---------- reading a chart: pointer, touch and arrow keys ---------- */
-  function showPoint(plot, i) {
-    var c = charts[plot.getAttribute('data-dsh-chart')]; if (!c) return;
-    var len = c.labels.length; i = Math.max(0, Math.min(len - 1, i)); plot.setAttribute('data-i', i);
-    var x = len === 1 ? 50 : i / (len - 1) * 100, cross = plot.querySelector('.dsh-cross'), tip = plot.querySelector('.dsh-tip');
-    cross.hidden = false; cross.style.left = x + '%';
-    tip.hidden = false;
-    tip.innerHTML = '<b>' + esc(c.labels[i]) + '</b>' + c.series.map(function (s) { return '<span><i class="' + s[1] + '"></i>' + esc(s[0]) + ' ' + s[2][i] + '</span>'; }).join('');
-    tip.style.left = x + '%'; tip.classList.toggle('dsh-tip-left', x > 60);
-  }
-  function hidePoint(plot) { plot.querySelector('.dsh-cross').hidden = true; plot.querySelector('.dsh-tip').hidden = true; }
-  function plotIndex(plot, ev) { var r = plot.getBoundingClientRect(), c = charts[plot.getAttribute('data-dsh-chart')]; return c ? Math.round((ev.clientX - r.left) / Math.max(1, r.width) * (c.labels.length - 1)) : 0; }
+  /* ---------- the bar tooltips: pointer, touch and focus ---------- */
   function tipFor(el, show) {
     var panel = el.closest('.dsh-panel'), tip = panel && panel.querySelector(':scope > .dsh-tip'); if (!tip) return;
     if (!show) { tip.hidden = true; return; }
@@ -595,27 +583,15 @@
     tip.classList.toggle('dsh-tip-left', er.left - pr.left > pr.width * 0.6);
   }
   function inside(el) { return valid() && el && el.closest && el.closest('.dsh'); }
-  document.addEventListener('pointermove', function (e) { var plot = inside(e.target) && e.target.closest('.dsh-plot'); if (plot) showPoint(plot, plotIndex(plot, e)); });
-  document.addEventListener('pointerdown', function (e) { var plot = inside(e.target) && e.target.closest('.dsh-plot'); if (plot) showPoint(plot, plotIndex(plot, e)); });
   document.addEventListener('pointerout', function (e) {
-    var plot = inside(e.target) && e.target.closest('.dsh-plot'); if (plot && !plot.contains(e.relatedTarget)) hidePoint(plot);
     var bar = inside(e.target) && e.target.closest('[data-dsh-tip]'); if (bar && !bar.contains(e.relatedTarget)) tipFor(bar, false);
   });
   document.addEventListener('pointerover', function (e) { var bar = inside(e.target) && e.target.closest('[data-dsh-tip]'); if (bar) tipFor(bar, true); });
   document.addEventListener('focusin', function (e) {
     if (!inside(e.target)) return;
-    if (e.target.matches('.dsh-plot')) { var c = charts[e.target.getAttribute('data-dsh-chart')]; if (c) showPoint(e.target, c.labels.length - 1); }
-    else if (e.target.matches('[data-dsh-tip]')) tipFor(e.target, true);
+    if (e.target.matches('[data-dsh-tip]')) tipFor(e.target, true);
   });
-  document.addEventListener('focusout', function (e) { if (!inside(e.target)) return; if (e.target.matches('.dsh-plot')) hidePoint(e.target); else if (e.target.matches('[data-dsh-tip]')) tipFor(e.target, false); });
-  document.addEventListener('keydown', function (e) {
-    var plot = inside(e.target) && e.target.matches('.dsh-plot') ? e.target : null; if (!plot) return;
-    var c = charts[plot.getAttribute('data-dsh-chart')], i = +(plot.getAttribute('data-i') || 0);
-    if (!c) return;
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'Home' || e.key === 'End') {
-      e.preventDefault(); showPoint(plot, e.key === 'Home' ? 0 : e.key === 'End' ? c.labels.length - 1 : i + (e.key === 'ArrowLeft' ? -1 : 1));
-    } else if (e.key === 'Escape') hidePoint(plot);
-  });
+  document.addEventListener('focusout', function (e) { if (!inside(e.target)) return; if (e.target.matches('[data-dsh-tip]')) tipFor(e.target, false); });
 
   function click(el) {
     if (!valid()) return;

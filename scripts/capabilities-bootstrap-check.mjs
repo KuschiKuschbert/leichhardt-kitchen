@@ -5,7 +5,7 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { bootstrapAccess } from './access-bootstrap.mjs';
 if (!/^127\.0\.0\.1:\d+$/.test(process.env.FIRESTORE_EMULATOR_HOST || '')) throw new Error('This check requires a local Firestore emulator.');
 initializeApp({ projectId: 'demo-capability-bootstrap' });
-const db = getFirestore(), pin = '000000', root = db.collection('kitchens').doc(pin), config = root.collection('config').doc('main');
+const db = getFirestore(), pin = '0000', root = db.collection('kitchens').doc(pin), config = root.collection('config').doc('main');
 await config.set({ headId: 'head', staffIds: ['head', 'staff', 'view', 'fn'], sousIds: ['head'], fnIds: ['fn'], fnOnlyIds: ['fn'],
   people: [{ id: 'head', name: 'Synthetic head', role: 'head' }, { id: 'staff', name: 'Synthetic staff', role: 'staff', add: true, tick: false, del: false },
     { id: 'view', name: 'Synthetic viewer', role: 'view', add: false, tick: false, del: false }, { id: 'fn', name: 'Synthetic coordinator', role: 'fnc', add: true, tick: true }] });

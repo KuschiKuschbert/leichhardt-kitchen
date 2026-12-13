@@ -7,23 +7,27 @@
 | Venue | Address | Book | Secrets | State |
 | --- | --- | --- | --- | --- |
 | `leichhardt` | GitHub Pages, as before | full | `leichhardt` environment since 20 Nov 2026 | Live. Moved by the owner on 20 Nov 2026: Publish rules in verify mode found the kitchen, Nightly learning and the Lock probe were green on the environment's secrets, then the five repository copies were deleted (only `AUTOMERGE_TOKEN` stays at repository level). |
-| `strand` | https://strand-kitchen.web.app/ | empty | `strand` environment | Venue file and QR files added 20 Nov 2026. Still to do: `OWNER_EMAIL` (the Strand head chef's Google email), `BACKUP_KEY`, Actions **Set up a venue** (strand), **Publish rules** (strand, First publish), the first sign-in and `PLATFORM_STAFF_ID`, then App Check Enforce. Its nightly backup and Lock probe are red every run until then ([Red until set up](#red-until-set-up)). |
+| `strand` | https://strand-kitchen.web.app/ | empty | `strand` environment | Not live (`"live": false`). Venue file and QR files added 20 Nov 2026. Still to do: `OWNER_EMAIL` (the Strand head chef's Google email), `BACKUP_KEY`, Actions **Set up a venue** (strand), **Publish rules** (strand, First publish), the first sign-in and `PLATFORM_STAFF_ID`, then App Check Enforce. Its scheduled jobs are skipped until `live` is set to true ([Skipped until set up](#skipped-until-set-up)). |
 
-### Red until set up
+### Skipped until set up
 
-Every scheduled job runs for every venue file (`scripts/venues.cjs matrix`), set up or not. Until a venue's setup is done, its own jobs fail every run, and the whole run shows red:
+Each venue file says `"live": true` or `"live": false` (13 Dec 2026). A venue is live once its first sign-in and Publish rules have passed. The scheduled jobs leave out a venue that is not live, and say so in one line of the job summary ("strand is not set up yet: skipped"). So a red job is always a real fault: a red `leichhardt` job is a fault to fix the same day. Before this, the Strand's jobs failed every night, and that hid Leichhardt's own backup failing from 20 Nov to 12 Dec 2026 ([backup recovery](backup-recovery.md#gaps)).
 
-| Job | Red for a new venue until | Checked 13 Dec 2026 |
-| --- | --- | --- |
-| Nightly backup | `BACKUP_KEY` is in its environment | Strand red every night since 20 Nov |
-| Lock probe | Set up a venue, the first Publish rules and the first sign-in | Strand red every week since 22 Nov |
-| Publish rules (runs when the rules change) | its **First publish** (step 5 below): until then the book has no settings and a normal publish stops at "Kitchen configuration is missing" | Strand red both times it ran on 13 Dec (step Preview, verify or prepare canonical access) |
+| Job | Not live venue |
+| --- | --- |
+| Nightly backup, Lock probe (its weekly run), Nightly learning, Cut-off pushes | Skipped (`scripts/venues.cjs matrix --live`) |
+| Publish rules, when it runs by itself after a publish, or with venue `all` | Skipped |
+| Set up a venue, Publish site (its copy of the book), Live click tests (its live copy) | Still run: they set a venue up and check its copy |
+| Season recap | Runs for the venue typed in its box, as before |
+| Fold recipes | Leichhardt only, as before |
 
-Leichhardt red is always real. Open the run and read the job named for the venue: a red `leichhardt` job is a fault to fix the same day. This is how Leichhardt's own backup failed from 20 Nov to 12 Dec 2026 unseen ([backup recovery](backup-recovery.md#gaps)): every night was already red because of the Strand. Skipping a venue's jobs until it is set up, so red always means a real fault, is an open item ([open work](open-work.md)).
+To test a venue that is not live yet, run the job by hand and type its id in the **venue** box (Nightly backup, Lock probe, Nightly learning, Cut-off pushes, Publish rules). A venue named by hand runs even when it is not live, and only that venue runs. Leave the box empty for every venue that is live. Publish rules with the venue's id (and First publish ticked) is how a new venue gets its first rules.
+
+The field is required and checked word by word (`scripts/venues.cjs`): a venue file without it stops every job, so a new venue cannot forget to say which it is. A new venue starts with `"live": false`.
 
 ## What a venue is
 
-- **One file**, `venues/<id>.json`: its id, name ("Leichhardt Hotel"), short name ("Leichhardt"), web address, where it is served (`pages` for GitHub Pages, `firebase` for its own Firebase project), its book (`full` for Leichhardt, `empty` for every new venue), where its secrets are (`repository` or `environment`) and its project's public web settings. A venue can opt into the weekly sales pilot with `supplierSales: true`. Nothing in it is secret. `scripts/venues.cjs` checks it word by word: a wrong field stops every job, it never falls back to another venue.
+- **One file**, `venues/<id>.json`: its id, name ("Leichhardt Hotel"), short name ("Leichhardt"), web address, where it is served (`pages` for GitHub Pages, `firebase` for its own Firebase project), its book (`full` for Leichhardt, `empty` for every new venue), where its secrets are (`repository` or `environment`) and its project's public web settings. `live` says whether it is set up ([Skipped until set up](#skipped-until-set-up)). A venue can opt into the weekly sales pilot with `supplierSales: true`. Nothing in it is secret. `scripts/venues.cjs` checks it word by word: a wrong field stops every job, it never falls back to another venue.
 - **Its own Firebase project.** Data, reads, sign-in, App Check, rules, backups and the free daily reads are its own.
 - **Its own address.** Leichhardt stays on GitHub Pages. A new venue is served by its own project at `https://<project>.web.app/`, a separate origin, so nothing a phone keeps (drafts, PIN sessions, the saved book) crosses between kitchens, and the installed app is its own.
 - **Its own copy of the book**, made by `scripts/venue-site.cjs` from the same code: its `js/firebase-config.js` (which also names the venue, `window.LK_VENUE`, so Admin gives its own KBSnap download, `KBSnap-<id>.exe`; [kbsnap.md](kbsnap.md)), the security header in `index.html` naming its own sign-in host, its name wherever Leichhardt's is (the top bar, titles, prints, saved file names, the installed app), an empty `js/data.js` and its own QR files from `venues/<id>/`. The copy is refused if anything in it still names Leichhardt or Leichhardt's project.
@@ -33,7 +37,7 @@ Leichhardt red is always real. Open the run and read the job named for the venue
 | --- | --- | --- |
 | `VENUE_PROJECT` | variable | The venue's Firebase project id. Every job compares it with the venue file and stops on a mismatch. |
 | `FIREBASE_SA` | secret | The venue project's service account key (JSON). Every job checks its project is the venue's. |
-| `KITCHEN_PIN` | secret | The venue's kitchen PIN: exactly 4 digits, because a phone takes only 4 (`submitKitchenPin()` in `js/prep.js`). Some checks still accept 4 to 8 or 4 to 6 digits; that is an open item ([open work](open-work.md)). Its own, never Leichhardt's. |
+| `KITCHEN_PIN` | secret | The venue's kitchen PIN: exactly 4 digits, because a phone takes only 4 (`submitKitchenPin()` in `js/prep.js`). Every job and workflow refuses anything else, and `tests/venues.test.js` keeps them so. Its own, never Leichhardt's. |
 | `OWNER_EMAIL` | secret | The venue owner: the venue's head chef's Google email. |
 | `PLATFORM_EMAIL` | secret | The platform owner's Google email (the owner of every venue). At Leichhardt it may be left out: it is `OWNER_EMAIL`. |
 | `PLATFORM_STAFF_ID` | secret | The platform owner's own profile id at that venue. Left out at Leichhardt. |
@@ -116,13 +120,13 @@ A secret missing from one venue's environment would otherwise quietly be the rep
 2. **GitHub**, Settings, Environments, **New environment** named like the venue id (for example `strand`), with no protection rules (a reviewer or wait timer would hold the 10-minute cut-off job, and a branch limit would stop Publish rules from a branch). Making it early is safe: nothing runs for a venue until its file is merged.
    - Variable `VENUE_PROJECT` = the project id.
    - Secrets: `FIREBASE_SA` (the key file's contents), `KITCHEN_PIN` (a new PIN for that kitchen), `OWNER_EMAIL` (the venue's head chef's Google email), `PLATFORM_EMAIL` (your Google email), `BACKUP_KEY` (a new long random passphrase, saved in your password manager), `APPCHECK_DEBUG_TOKEN`. Leave `PLATFORM_STAFF_ID` for step 6.
-3. **Tell Claude** the venue's name and short name and the web app settings from step 1 (they are public). Claude opens a pull request adding `venues/<id>.json` and the venue's QR files (`venues/<id>/qr.svg`, `qr.png`, `qr-sign.pdf`, for its address). The Click tests check the file. Merge it.
+3. **Tell Claude** the venue's name and short name and the web app settings from step 1 (they are public). Claude opens a pull request adding `venues/<id>.json` (with `"live": false`) and the venue's QR files (`venues/<id>/qr.svg`, `qr.png`, `qr-sign.pdf`, for its address). The Click tests check the file. Merge it.
 4. Actions, **Set up a venue**, venue `<id>`. Green means the environment has everything, the venue's rules compile, and its copy of the book is live at its address.
 5. Actions, **Publish rules**, venue `<id>`, mode publish, tick **First publish** (its book has no settings yet). Its Lock probe runs after.
 6. **First sign-in.** Give the venue's head chef the kitchen PIN (4 digits) and the QR sign first: the phone asks for the PIN before Google. The head chef opens the address, signs in with Google and sets himself up as head chef with his PIN. In the admin panel he adds you as a person. You set your PIN at the venue's address within the set-up window. Find your profile id (Firebase console, Firestore, `kitchens`, the kitchen, `config/main`, `people`, your `id`), add it as the secret `PLATFORM_STAFF_ID`, and run **Publish rules** for the venue again (it also writes `config/platform`). From then on the venue's admin cannot change, lock out or reset your profile, and his People page shows it locked. Sign in with your PIN, open the admin panel (`#/admin`) and sign in with Google: Admin opens for you.
 7. Once the copy works on a phone, App Check, Firestore: **Enforce**, as at Leichhardt.
 8. **Covers (optional).** The Admin KBSnap download works at every venue, but numbers only arrive once the venue has a mailbox: `kbsnap` in `venues/<id>.json`, the Gmail label and `KBSNAP_MAIL_APP_PASSWORD` ([kbsnap.md](kbsnap.md)). Until then the covers card says none have come in.
-9. Check the nightly backup, Lock probe and Publish rules jobs for this venue are green ([Red until set up](#red-until-set-up)).
+9. **Go live.** Once the venue's first sign-in and Publish rules pass, change `"live": false` to `"live": true` in `venues/<id>.json` in a small pull request. From then on its nightly backup, Lock probe, Nightly learning and cut-off pushes run for it. Run Nightly backup and the Lock probe by hand with the venue's id once, and check both are green ([Skipped until set up](#skipped-until-set-up)).
 
 ### D. Change a venue's head chef
 

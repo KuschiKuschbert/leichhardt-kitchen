@@ -26,7 +26,7 @@ on:
         type: choice
         options: [preview, verify, publish]
       venue:
-        description: The venue's id (venues/<id>.json), or all
+        description: The venue's id (venues/<id>.json), or all (every venue that is set up)
         required: true
         default: all
         type: string
@@ -133,10 +133,11 @@ jobs:
           PICK: ${{ github.event_name == 'workflow_dispatch' && inputs.venue || 'all' }}
         run: |
           set -euo pipefail
-          list=$(node scripts/venues.cjs matrix)
-          if [ "$PICK" != all ]; then
-            list=$(printf '%s' "$list" | PICK="$PICK" node -e 'const l=JSON.parse(require("fs").readFileSync(0,"utf8")).filter(v=>v.id===process.env.PICK);if(!l.length){console.error("No venue named "+JSON.stringify(process.env.PICK.slice(0,40))+". Nothing published.");process.exit(1)}console.log(JSON.stringify(l))')
-          fi
+          # Run by itself (after Publish site) or with "all": only venues that are set up. A venue named by hand always runs,
+          # so its First publish can set it up (docs/venues.md, Skipped until set up).
+          node scripts/venues.cjs skipped --pick "$PICK" >> "$GITHUB_STEP_SUMMARY"
+          # --pick with an id gives that venue alone, and refuses an id with no venue file.
+          list=$(node scripts/venues.cjs matrix --live --pick "$PICK")
           echo "list=$list" >> "$GITHUB_OUTPUT"
   publish:
     needs: changes
@@ -236,7 +237,7 @@ jobs:
         run: |
           set -euo pipefail
           email='^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'
-          [[ "$KITCHEN_PIN" =~ ^[0-9]{4,8}$ ]] || { echo "The KITCHEN_PIN secret is missing or not 4 to 8 digits."; exit 1; }
+          [[ "$KITCHEN_PIN" =~ ^[0-9]{4}$ ]] || { echo "The KITCHEN_PIN secret is missing or not 4 digits."; exit 1; }
           [[ "$OWNER_EMAIL" =~ $email ]] || { echo "The OWNER_EMAIL secret is missing or not an email address."; exit 1; }
           if [ -n "$PLATFORM_ID" ] && [ -z "$PLATFORM_EMAIL" ]; then echo "PLATFORM_STAFF_ID is set but PLATFORM_EMAIL is not. Nothing published."; exit 1; fi
           PLATFORM_EMAIL="${PLATFORM_EMAIL:-$OWNER_EMAIL}"

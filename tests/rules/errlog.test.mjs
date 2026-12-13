@@ -6,9 +6,9 @@ import { doc, collection, query, where, orderBy, limit, getDoc, getDocs, setDoc,
 import { readFileSync } from 'node:fs';
 import { anonContext, dailySession, seedOwnerDevice } from './device-auth-fixtures.mjs';
 setLogLevel(process.env.RULE_DEBUG ? 'error' : 'silent');
-const K = 'kitchens/000000/', email = 'owner@test.local', at = Date.now();
+const K = 'kitchens/0000/', email = 'owner@test.local', at = Date.now();
 const today = new Date(at + 10 * 3600000).toISOString().slice(0, 10), fp = 'a1b2c3d4e5f6', id = today + '_' + fp;
-const env = await initializeTestEnvironment({ projectId: 'demo-errlog', firestore: { rules: readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8').replaceAll('KITCHEN_PIN', '000000').replaceAll('OWNER_EMAIL', email).replaceAll('PLATFORM_EMAIL', email).replaceAll('PLATFORM_ID', '') } });
+const env = await initializeTestEnvironment({ projectId: 'demo-errlog', firestore: { rules: readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8').replaceAll('KITCHEN_PIN', '0000').replaceAll('OWNER_EMAIL', email).replaceAll('PLATFORM_EMAIL', email).replaceAll('PLATFORM_ID', '') } });
 await env.clearFirestore();
 // owner and ownkit are the admin device; kit is the head chef on a phone, sam a sous chef, ann and lou staff, vic staff on
 // no list, fay a function manager only, tab a shared tablet in bo's session; the rest have no PIN session

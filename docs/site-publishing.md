@@ -15,14 +15,22 @@ Measured on the live site, 13 November 2026: `index.html` last changed on 9 Nove
 `.github/workflows/publish-site.yml` (**Publish site**) runs on every push to `main`:
 
 1. **Check** finds the commit that is live now: the newest `github-pages` deployment whose latest status is success. It lists the files changed between that commit and `main`, and passes them through `scripts/site-changed.sh`.
-2. **Deploy** publishes the whole repository only when that script prints a file. Comparing with what is live, not with the previous commit, means a note merged after a failed publish still carries the earlier app change out.
+2. **Deploy** publishes only when that script prints a file, and then uploads only the files the site serves (below). Comparing with what is live, not with the previous commit, means a note merged after a failed publish still carries the earlier app change out.
 3. **Published** runs when the site is up to date with the commit: after a publish, or when nothing needed one.
 
 The Pages artifact is named for its workflow attempt. Before Deploy reads it, the workflow waits briefly for the exact upload ID to appear in that run. A retry also has its own name, so Deploy can find the new upload alongside earlier attempts.
 
 `scripts/site-changed.sh` leaves out only what people and GitHub read: `docs/`, every `*.md`, `scripts/`, `.github/`, `.claude/`, `firestore.rules`, `.gitignore`, and everything under `tests/`, which runs in node (the click tests, their runner, helpers and fixtures, `tests/rules/`, `tests/fake/`), except `tests/contact.html` and `tests/contact-page.js`. Those two count as needed because the live click tests open them from the site (`tests/library.test.js`); a new page the live click tests open from the site is named beside them. Anything else counts as needed, so a new folder the book loads is never missed. Until 26 Nov 2026 only the `*.test.js` files, `tests/lib.js`, `tests/run.js` and the package files were left out, so a change to a node-only helper such as `tests/plating-check.js` asked every phone to update.
 
-When nothing needs publishing, the live site keeps the earlier copy of the notes too. They go out with the next app change, or straight away with **Run workflow** on Publish site, which always publishes.
+Since 13 Dec 2026 the notes are not on the live site at all (below). **Run workflow** on Publish site always publishes.
+
+## Only the files the book serves (13 Dec 2026)
+
+Deploy used to upload the whole repository to Pages: about 530 MB a publish, of which about 20 MB is what the phones use (`docs/` alone is about 500 MB of design study pictures). Now a step builds `_site` with `node scripts/site-files.cjs build _site` and uploads only that: 236 files, 18.4 MB. The one list is `scripts/site-files.cjs` (`isBookFile()`); `scripts/venue-site.cjs` takes its list from it too, so a venue's copy and the Leichhardt site never drift apart.
+
+Served: everything git tracks except `docs/`, every `*.md` (`menu-survey.md` too: nothing links to it), `scripts/`, `.github/`, `.claude/`, `tests/`, `venues/`, `firestore.rules` and `.gitignore`. Two things stay that a venue's copy does not take: Leichhardt's own QR files (`qr.svg`, `qr.png`, `qr-sign.pdf`), and `tests/contact.html` with `tests/contact-page.js`, which the live click tests open from the site (`tests/library.test.js`). `.nojekyll`, `kbsnap/` (KBSnap's public home and privacy pages), `art/`, `fonts/`, `icons/`, `guides/`, `js/` and `css/` all stay. This is the same cut `scripts/site-changed.sh` makes when it decides whether a change needs a publish; it keeps its own bash copy, and the check below holds the two to the same files.
+
+The check: `tests/site-publish.test.js` (section 6) builds the list and asserts every file in the `sw.js` SHELL, every script, style and icon `index.html` loads, every path a script, style or page names (the lazy `LK_APP.load` pages included) and everything under `js/`, `css/`, `art/`, `icons/`, `fonts/`, `guides/` and `kbsnap/` is in it; that nothing from `docs/`, `tests/` (bar the live test page), `scripts/`, `.github/`, `.claude/` or `venues/` is; that it is under 60 MB; that `scripts/site-changed.sh` calls needed exactly the same files; and that the workflow uploads `_site`, not `.`. A new folder the book loads is served by default, because the list names only what is left out. Checked 13 Dec 2026 by serving the built folder on its own and running 16 click test files against it (`BASE=`: Home, recipes, the drawing library and its live test page, guides and their videos and PDF, the mascot, print cards, the admin dashboard, cleaning, the install card, every role): all passed and no file was missing. Rollback: set the upload `path` back to `.`.
 
 ## A venue on its own address (19 Nov 2026)
 
