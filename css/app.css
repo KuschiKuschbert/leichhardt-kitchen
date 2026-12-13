@@ -6375,6 +6375,7 @@ button[data-cln-ready-label] > span { position: absolute; inset: 0; display: gri
 .tm-daypick > span, .tm-daypick > small { max-width: 100%; font: 400 .75rem/1.2 var(--body); overflow-wrap: anywhere; }
 .tm-daypick > b { font: 700 1.25rem/1 var(--display); }
 .tm-daypick > small.tm-ev { font-weight: 600; font-size: .6875rem; color: inherit; }   /* the hotel's event that night, ink on the chosen day too */
+.tm-weekdays:has(.tm-ev) .tm-daypick { justify-content: flex-start; }   /* an event word wrapping on one day never lifts its date out of line */
 .tm-daypick.is-today { border-color: var(--small-ink); }
 .tm-daypick[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--paper); }   /* chosen is ink; today keeps its orange edge (the consistency sweep, step 3, 20 Nov 2026) */
 .tm-daypick:focus-visible, .tm-weekbar button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }

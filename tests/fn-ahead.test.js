@@ -212,7 +212,8 @@ const settle = (p, ms) => L.settle(p, ms || 400);
     await L.waitFor(p, () => !!document.querySelector('.fn-list-page .fn-card'), null, 6000);
     ok(!(await band(p)).ahead, '#/fn lists the functions itself: no line above it');
     const secs = await p.$$eval('.fn-list-page .fn-sec-h', l => l.map(e => e.textContent.replace(/\s+/g, ' ').trim()));
-    ok(secs.some(s => /next 7 days/.test(s)), 'Upcoming looks a week ahead (' + secs.join(' | ') + ')');
+    // two weeks since 13 Dec 2026 (owner: Functions and events opens on 14 days, as the events card)
+    ok(secs.some(s => /next 14 days/.test(s)), 'Upcoming looks two weeks ahead (' + secs.join(' | ') + ')');
     ok(/Jones wedding/.test(await txt(p, '#main') || ''), 'Saturday\'s function is on #/fn without "Show the next 14 days"');
   });
   await step('home', async () => {
