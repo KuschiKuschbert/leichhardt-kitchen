@@ -3,6 +3,12 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## Cover numbers in the book: council round 2, 13 December 2026
+
+How KBSnap's nightly numbers show in the book, drawn after the 03:00 reader. Three designs (A the bubble says it, B a yesterday line and a covers report, C only records speak); C first for six of seven reviewers. The recommendation is a mix: Home unchanged on ordinary mornings, the mascot cheers a record, the head chef fixes a wrong number where it shows, a record far above the best waits for the head chef, the detail in an Inbox fold. Records only is a departure from the owner's "a line every morning", so it is the owner's call. Nothing in the book changes yet ([brief](cover-stats-options/brief.md)).
+
+Files: `docs/cover-stats-options/brief.md`, `docs/cover-stats-options/previews/` (new: `design.html`, `shared.css`, `shots/`), `docs/session-map.md`. Tests: none (docs only).
+
 ## One item off Reports, and old names, 13 December 2026
 
 Rebuilt from main at the owner's request (first built on 3 Dec 2026 as pull request 1011, which fell too far behind). The head chef took One item off Reports. It stays as Item evidence, the Explore evidence step of Match item names in Prep (`A_HIDDEN_TABS`), so Reports has six tabs and needs no More. A renamed page says its old name after its line until the end of 2026 (`A_TAB_WAS_SHOW`, "Was Insights."). No new reads.

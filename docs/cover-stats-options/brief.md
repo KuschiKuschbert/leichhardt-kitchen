@@ -40,3 +40,107 @@ Asked who should see the numbers, the owner chose B: everyone, as a motivator, w
 - **Before any of it:** 14 days in a row where KBSnap's numbers match the pictures (the nightly check in [Kitchen covers log](../kbsnap.md) says when), and a way for the numbers to reach the book without the kitchen PC writing to it (App Check), which round 2's keeper settles.
 
 Stage 2 (not built, needs the owner's OK after the numbers have matched the pictures for a few weeks): the nightly job reads the report email and keeps the kitchen numbers in the nightly record, an Inbox line and a Dashboard trend, with a Change to fix a misread; front of house stays in the email; nothing on service pages. Round 2 (three designs) runs then.
+
+# Round 2: how the numbers show (13 December 2026)
+
+The numbers now reach the book: KBSnap 2.7 sends a hidden copy of each nightly report to the book's mailbox and the 03:00 job keeps each day in `kitchens/<PIN>/kbsnap/days` ([note](../kbsnap.md#numbers-in-the-book-read-each-night-no-screens-yet), pull request 1083). Round 2 draws how they show, following the owner's direction above. Role-based analysis on a mock Home shell with synthetic data (source `origin/main` 0cbb9ad2). It is not research with staff, and every measurement is **Preview**.
+
+Previews: [previews/design.html](previews/design.html) `?d=a|b|c|m&view=home|record|admin|wait|held|report|season[&role=head]`. Screenshots in [previews/shots/](previews/shots/) at 390 x 844, 768 x 1024, 1280 x 800 and 1920 x 1080 (Playwright, system Chrome).
+
+## Design frame (UI and UX designer)
+
+- **Must stay visible at 390:** my section, shift, break, who is on, a due cut-off, the functions strip, the first Prep lines. Budget for a team line: no new height, or one line of about 24 px below the staff-first answers.
+- **Loudness:** nothing earns loud. Missing yesterday's number costs nothing. A record uses the mascot's existing once-a-day play: no band, colour, amber or confetti. "Not read" is words.
+- **Devices:** the phone is the design width; the tablet the same flow; whether Home is on a section screen before service is Not evidenced; admin is where the detail, trend, Change and the times go.
+- **Fiftieth use:** the same "sent out 287 meals" every morning becomes wallpaper, and true records are rare; 14 mornings of "Waiting" in the Inbox annoy; a late send after midnight needs checking.
+
+## The three designs
+
+| | A: the bubble says it | B: a yesterday line and a covers report | C: only records speak |
+| --- | --- | --- | --- |
+| Team sees | Every morning after a fully read day, as one of the welcome bubble's lines ("312 meals out yesterday, Ann. Nice work.") | Every such morning, a paper line under the date ("312 meals went out yesterday") | Record mornings only (busiest day, best for a weekday, every 10,000th of the season) |
+| Height on Home at 390 | 0 (Your day 199 px; 219 on a record, the bubble wraps) | 35 px, 38 on a record, 41 with the head chef's Change (Your day 236) | 0 most days (189); 219 on a record |
+| Record | Serve plays once, the bubble says it | Words only, handwritten green, mascot unchanged | Serve plays once, the bubble says it |
+| Head chef fixes a misread | Inline Change on an Inbox tile (yesterday only) | Change on the Home line, and per row on a new Covers page | Inbox fold, 7 days, Change per row |
+| Trend | None | Weekday chart and a prep hint on Reports: Covers | 7-day table |
+| Season | One line in "The kitchen's lines" | A new panel, "Our biggest night" | The cover total and the line signed Chef |
+| New pages | None | Reports: Covers | None |
+
+All three: nothing shows until the 14-day check passes; nothing on a work page; no pop-up, tab or button; times admin-only; a day with a service not read shows the team nothing (never 0, never a low total); no sideways scroll at 390, 768 or 1920. The 03:00 job writes a small team-safe summary (no times) that each phone reads once per kitchen day.
+
+## Round 2 scores (seven reviewers, out of 10)
+
+| Reviewer | A | B | C | Recommends |
+| --- | --- | --- | --- | --- |
+| Cook mid-service | 7 | 5 | 8 | C |
+| Head chef | 7 | 5 | 6 | A with C's fold, and a head chef Change on Home |
+| Skeptic | 5 | 3 | 7 | C |
+| New starter | 5 | 6 | 8 | C with B's plain sentence, no name |
+| Keeper of the book | 7 | 5 | 8 | C with a separate fixes record |
+| Kitchen screen designer | 6 | 5 | 8 | C with A's inline editor |
+| UI and UX designer | 7 | 5.5 | 7.5 | A's bubble with C's fold and season |
+
+C first for six of seven. All seven ranked B last or second last: a line on every morning's Home (the cut-off and Your day move down 37 px), a new page repeating the email, a new season panel, and green handwriting that borrows success green for a celebration (about 3.9:1 on paper, estimated, under 4.5:1).
+
+**Disagreement.** The head chef ranked A first: C is a departure from the owner's "a line every morning", not a smaller version of it, and A and C fail Fix where you see it (the fix is in admin). The UI and UX designer would keep A's daily bubble line, rotated with the usual welcomes. The new starter would drop the name from the record line ("Nice work, Ann" praises a first-week cook for a night they did not work); the screen designer would keep it.
+
+## Leading break-it findings
+
+| Scenario | Disposition |
+| --- | --- |
+| A misread (14 read as 74) becomes a "busiest yet" cheer to the whole team, and the wrong figure becomes the baseline for later records and the season | Risk / Not evidenced. Repair in the mix: a record far above the best so far is held for the head chef; a Change rewrites the summary and the record baseline |
+| A chef's Change lost: the 03:00 job rewrites the whole `kbsnap/days` record each night, and a later email within the 8-day look-back wins | Reproduced in source (`ref.set` and `mergeDays` keep the newer email). Repair: corrections in a separate admin-only record the job lays over and never writes |
+| A late send after midnight, a failed 03:00 run, or a stale summary shown as "yesterday" | Risk / Not evidenced. Repair: the day comes from the report's own date; a failed night leaves the old summary; the summary carries its date and a phone shows it only when that is its own yesterday |
+| The early flood: in the first weeks almost every day is a "best Tuesday yet" | Risk. Repair: no weekday records until that weekday has 4 weeks of data |
+| The 14-day gate passing on another venue's PC | Risk. The reader already checks venue and sender; the gate counts only this venue's PC |
+
+## Contract fit
+
+Works: service rules 1 to 3 in all three (no work page, pop-up or band); colour for A and C (no amber, Not read in words). Needs work: B's green record words (colour meaning and contrast), B's 32 px Change (under 44 px), Chef first in A and C (fixed in the mix). Not evidenced for all: the real Home with the season offer and festive hats, a section screen read from the bench, dark mode, measured contrast, reduced motion for Serve (it must be a still), a real night's data.
+
+## Mix considered
+
+| From | Part | Take or reject | Why (principle) |
+| --- | --- | --- | --- |
+| A | Daily bubble line | Reject | Wallpaper by the fiftieth morning; name next to the kitchen's number (Headspace: calm, no filler) |
+| A | Inline editor (four boxes, Save, Cancel) | Take | Fixes a number in place without a sheet (Todoist: quick, in place) |
+| B | Home line every morning | Reject | 35 to 41 px on the busiest mornings; says it twice beside the bubble (Say it once) |
+| B | Covers page, weekday chart, prep hint | Reject for now | Repeats the email; the prep hint has no evidence yet (Things 3: tuck away rare detail) |
+| B | A Change where the number shows | Take, head chef only, record mornings only | Chef first: a wrong record is fixed where it is seen |
+| B | Plain sentence "meals went out" | Take | Clearer than "meals out" (new starter) |
+| C | Records only on Home | Take | Ordinary mornings unchanged; a record means something (Duolingo: cheer tied to real work) |
+| C | Inbox fold, 7 days, Change per row, Not read in words | Take | Detail and the check in one place (Flighty: real data, never stale as live) |
+| C | Season cover and Chef's closing line | Take | No extra panel to tap through |
+
+All three blended whole does not work: a daily line, a daily bubble and records-only cannot all be true, and B's page duplicates C's fold.
+
+## Recommendation: C's team side + A's editor + B's Change where the number shows (`?d=m`)
+
+- **Team:** Home is unchanged on ordinary mornings. On a record morning the day's play is Serve (a still with reduced motion) and the bubble says "Busiest Tuesday yet, Ann: 341 meals went out".
+- **Head chef on Home:** on a record morning only, "Not right? Change" under the date, which opens the same editor.
+- **Inbox:** the Meals yesterday tile with lunch, dinner, kitchen time and front of house time; a fold "Last 7 days and Change" with A's inline editor per row; "13 of 14 days match KBSnap's photos of the till screen. Saturday dinner was not read, so the team saw nothing that morning."
+- **Held record:** a record a third above the best so far waits for the head chef ("Held for your look ... It is right, show the team" or Change).
+- **Guards:** corrections in a separate admin-only record; the summary carries its date; no weekday records for each weekday's first 4 weeks; nothing until the 14-day check passes.
+- **Season:** the season total on the cover and the biggest night in the line signed Chef.
+
+Why it beats C alone: it keeps C's calm Home and adds the two repairs C needed (Fix where you see it, and a false record stopped before the team sees it). Main downside: the team sees the numbers only a few mornings a month, less than the owner's "a line every morning". **That is a departure from the owner's direction and is the owner's call.**
+
+Measured (Preview, mock shell): ordinary mornings identical to today (Your day 189 px, Prep by section 610 at 390 x 844); a record morning Your day 219, Prep 640; the head chef on a record morning Your day 267, Prep 688. No sideways scroll at 390, 768, 1920. Review status: lead synthesis of reviewer parts; focused follow-up from the skeptic and head chef below.
+
+### Focused follow-up on the mix (skeptic and head chef)
+
+- **Head chef: M 8 of 10, over A** if the owner accepts records only; if the owner wants a line every morning, A with M's fixes. Gap: a head chef at a new venue may use the Chef panel, not the admin Inbox, so the 7-day fold and its Change must reach the head chef's own role there too (Chef first). "KBSnap" needs one line of explanation the first time; "Serve" stays out of sight.
+- **Skeptic: M 8 of 10, over C's 7.** Two new risks (Risk / Not evidenced):
+  1. A record released late ("It is right, show the team" at 10:00) never reaches phones that already read the day, and is dropped the next morning as no longer yesterday. Repair: a late release shows the next morning with its own day in the words ("On Tuesday the kitchen sent out 452 meals"); test a release before and after a device's daily read.
+  2. A Change on Home that lowers a record does not reach screens that already read the day, so the false cheer stays all day. Repair: a lowered record tells phones to read the day again, or Home's Change is offered only before the team's first read.
+
+Both repairs go into the build plan. The head chef chooses.
+
+## Build plan (after the owner chooses)
+
+1. The 03:00 job writes the team summary (dated, no times) and reads corrections from a separate admin-only record; rules on the emulator (staff read the summary, never `days` or the corrections; only the head chef and admin write corrections). Node checks for a late email, a service not read, a stale date, the hold and the 4-week warm-up.
+2. The Inbox tile and fold with the inline editor, and the same fold in the Chef panel's Kitchen room for the head chef's role.
+3. The record morning on Home: the bubble line, Serve once (a still with reduced motion), the head chef's Change; the late release and lowered record repairs; `tests/read-budget.test.js` up by one read per device per day.
+4. Your season: the cover total and the line signed Chef (from 25 December).
+
+Nothing shows to anyone until the 14-day check passes.
