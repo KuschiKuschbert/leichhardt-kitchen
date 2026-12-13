@@ -3,6 +3,12 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## Front of house pilot: council round 2, 13 December 2026
+
+Round 2 for the FOH pilot pages (sections, open and close lists, the Manager to-do), started by the owner. A frame, three designs (A the Cleaning page in FOH words, B a guide by the clock, C one running list), seven scorers (six ranked C first, the keeper A; all ranked B last) and a mix M checked again by three of them. Recommend M. Nothing built; the owner asks the VM and chooses.
+
+Files: `docs/foh-side-options/brief.md` (Round 2), `round2-packet.md`, `round2/` (`frame.md`, `designs.md`, `designs/`, `study.cjs`, `previews/`), all new except the brief. No app, test, rules or data change.
+
 ## A locked shared screen lets the next person in, 11 December 2026
 
 A shared screen held "Bal, enter your PIN" for a cook who had gone home: Not me said only Bal's PIN finishes the held save. The owner chose two taps for anyone. The second Not me tap, or a second tap on another name on the shift card, lets every kind of held work go (a save on its way, refused, waiting for a new PIN, a cooling stage, typed words), never as the next person. What held a screen is counted once a lock (`pf.hold`, slots 0 to 7 in `holdNote()`), summed each night with the other speed counts and shown in Insights as Locked screens held for someone; the last 20 with detail stay on the device (`lk.prep.holdlog`, `LK_PREP.holdLog()`). No new read, write path or rule.
