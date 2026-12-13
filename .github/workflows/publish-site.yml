@@ -181,11 +181,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # Only what the live site serves (13 Dec 2026): about 20 MB, not the whole repository (about 530 MB, 500 MB of it
+      # docs/). The list is scripts/site-files.cjs, shared with the venue copies and checked by tests/site-publish.test.js.
+      - name: Build the folder the site serves
+        run: node scripts/site-files.cjs build _site
       # v3 keeps dotfiles such as .nojekyll and leaves out .git and .github, like the publish from the branch
       - id: upload
         uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
           name: ${{ env.PAGES_ARTIFACT_NAME }}
       - name: Wait for this attempt's Pages artifact
         env:
