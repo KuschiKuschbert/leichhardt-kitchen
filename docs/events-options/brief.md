@@ -186,3 +186,26 @@ M costs one person row on a 390 phone (77 px, about half of A) and nothing at 76
 **Build M**, the mix led by A. It shows the day and the week where the chefs roster, keeps each event's kind correct for the covers comparison without a sheet, keeps Home quiet except on a one-off day, and costs half of A's height. Main downside: one fewer person row on a 390 phone on every day with an event. Before release: the implemented app at 390, 768 and 1920 on a busy day, with an old list, a failed read, a hidden event, Undo and Extra large text; the read budget and safe text tests; the rules emulator for the chef's write.
 
 For the head chef: B's sheet is not recommended, so no pop-up needs your OK. Your call is whether cooks also see a line on Home on event nights in their shift (the cook's ask), or only on one-off days (the mix).
+
+# Design F: events read-only on Functions (owner, 13 Dec 2026)
+
+**Asked by the owner after round 2:** merge events with functions. Events are read only, so they can sit with the functions and show well ahead, about two weeks, so the head chef remembers to roster for them. Drawn by [fnstudy.cjs](fnstudy.cjs) over the real Functions page (`#/fn`) with the busy synthetic week from the [day summary study](../fn-day-summary-options/study.cjs); [designs/f.js](designs/f.js); pictures in [previews/today-fn/](previews/today-fn/) and [previews/f/](previews/f/), numbers in [fn.json](previews/fn.json). **Preview**, Sunday 13 Dec 2026 14:00.
+
+- **Functions, Today:** under Service view and Print prep sheet, a small "At the hotel" label and the day's events, time first ("All day" for a food special), the name, the kind in small words.
+- **Upcoming (7 days, or 14 with the page's own Show the next 14 days):** the same lines under each function day's heading. A day with events and no function gets a short row of its own, in date order ("Fri 18 Dec · 21:00 Leichhardt Live · Live music"). A one-off's time and name are bold. Days with neither still fold into one grey line.
+- **Read only:** no Change, no Hide, nothing a chef saves, so no new rules. The kind is the nightly read's suggestion from the name; a wrong one is corrected in the nightly read's word list. Entries that are not events (The Pass loyalty app) are left out by the nightly read.
+- **Today's team:** only the word under each day in the week strip ("Trivia 18:30", "Live 21:00"), from design M, as the reminder where the roster is planned. No lines under the date, no Home line for cooks.
+- **Not on** the dark functions strip at the top of Prep (round 1, all five), nor Home.
+
+| Measured (Preview) | Functions today | F |
+| --- | --- | --- |
+| Page length, 390 / 768 / 1920 (screens) | 3.25 / 2.61 / 2.25 | 3.89 / 2.99 / 2.60 |
+| Page length, 390, 14 days | 3.68 | 4.95 |
+| Today's first function card starts, 390 / 1920 (px) | 610 / 646 | 706 / 701 |
+| Event lines, 7 days / 14 days | | 9 / 16 |
+| Taps: see the next 14 days of events (from Functions) | | 1 (Show the next 14 days) |
+| Taps: a function's Service view or Print prep sheet | 1 | 1 |
+| Chef saves, new rules | | none |
+| Sideways scroll | no | no |
+
+F costs about 100 px before today's first function card on a phone and lengthens the page by about two thirds of a screen for 7 days. Prep, Orders and Today's team rows are untouched (the strip words show only with the week open). Same nightly read and the same one read a day per device as M.
