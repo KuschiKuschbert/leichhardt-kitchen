@@ -3,6 +3,12 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## The head chef's covers card (step 2 of 4), 13 December 2026
+
+Lunch and dinner covers at the foot of the admin Inbox and the head chef's Today at a glance: last night in words, a record held for the head chef's look, Change per day, and the switch for the team's morning lines (after 14 full days). Note: `docs/kbsnap.md` (The head chef's covers card).
+
+Files: `js/cover-chef.js` (new, lazy), `js/prep.js` (`coversHTML()`), `css/app.css` (`.cov-*`), `firestore.rules` (`kbsnap/{kb}`), `docs/kbsnap.md`, `README.md`. Tests: `tests/covers-chef.test.js` (new), `tests/proofs/covers-chef.proof.js` (new), `tests/rules/access.test.mjs`, `tests/rules/client-shapes.test.mjs`.
+
 ## Cover numbers in the book: council round 2, 13 December 2026
 
 How KBSnap's nightly numbers show in the book, drawn after the 03:00 reader. Three designs (A the bubble says it, B a yesterday line and a covers report, C only records speak); C first for six of seven reviewers. The recommendation is a mix: Home unchanged on ordinary mornings, the mascot cheers a record, the head chef fixes a wrong number where it shows, a record far above the best waits for the head chef, the detail in an Inbox fold. The owner then chose a better way: each cook's own line in the mascot's welcome, all five kinds mixed (you were there, today like a day you worked, your own best, milestones, team streaks), with who was on from Today's team and the mix's guards kept. Nothing in the book changes yet ([brief](cover-stats-options/brief.md#chosen-13-december-2026)).

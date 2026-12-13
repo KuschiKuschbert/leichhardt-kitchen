@@ -7383,3 +7383,25 @@ html:has(.tm-focus-page) {
 .su-sheet-list small { color: var(--muted, #55585E); }
 /* Change sections after Prep's section chips (Chef first, 2 Dec 2026): a quiet word link, head chef only */
 .sec-chips .sec-change { margin-left: .25rem; align-self: center; }
+
+/* Lunch and dinner covers for the head chef (js/cover-chef.js, 13 Dec 2026, docs/kbsnap.md): quiet paper, words for
+   every state, no colour that means anything new. */
+.cov-y { margin: 0; line-height: 1.45; }
+.cov-n { font-family: var(--display); font-size: 1.6rem; }
+.cov-held, .cov-gate { border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); padding: .75rem .9rem; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.cov-held p, .cov-gate p { margin: 0; flex-basis: 100%; }
+.cov-on { margin: 0; }
+.cov-say:empty { display: none; }
+.cov-say { margin: 0; font-weight: 600; }
+.cov-fold summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
+.cov-scroll { overflow-x: auto; }
+.cov-t { border-collapse: collapse; width: 100%; font-size: .95rem; }
+.cov-t th, .cov-t td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.cov-t thead th { color: var(--muted); font-weight: 600; font-size: .85rem; }
+.cov-edit { display: flex; flex-direction: column; gap: .5rem; white-space: normal; }
+.cov-edit p { margin: 0; }
+.cov-edit-row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: flex-end; }
+.cov-edit-row > b { flex-basis: 100%; }
+.cov-box { display: flex; flex-direction: column; gap: .2rem; font-size: .85rem; color: var(--muted); }
+.cov-box input { width: 6.5rem; min-height: 44px; font: inherit; color: var(--ink); padding: 0 .5rem; border: 1px solid var(--edge); border-radius: var(--r-act); }
+.cov-edit-act { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
