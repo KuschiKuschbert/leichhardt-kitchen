@@ -3,8 +3,9 @@
   made-up moments and the runs GitHub would list, and says what to start.
   The cases are real nights from GitHub's own timer: for the night of 3 Dec 2026 (kitchen time) it started no Nightly
   learning at all, and on 13 Dec it started the 03:00 run at 16:48. Under the watch both start at 03:00.
-  Also checks the workflows: Cut-off pushes runs the watch with no link to the push job, and each night job's timed run
-  does nothing once tonight's run passed.
+  guard() is what a night job asks before its work: a late timed run never reads the book twice, never goes past 3 tries,
+  and Fold recipes never folds before tonight's backup. A green run that did no work counts as nothing.
+  Also checks the workflows: Cut-off pushes runs the watch with no link to the push job, and each night job asks first.
 */
 const fs = require('fs'), path = require('path');
 const W = require('../scripts/night-watch.cjs');
@@ -57,7 +58,36 @@ eq(acts('2026-12-14T17:00:30Z', { [L]: three })[0], 'start', 'the next night sta
 eq(acts('2026-12-13T23:00:00Z', { [L]: [failed('2026-12-13T17:00:30Z'), run('2026-12-13T17:30:30Z', 'completed', 'success')] })[0], 'passed', 'a failure then a pass: passed');
 eq(acts('2026-12-13T17:35:00Z', { [L]: [run('2026-12-13T17:00:30Z', 'completed', 'cancelled', '2026-12-13T17:01:00Z')] })[0], 'start', 'a cancelled run counts as a try, not a pass');
 
+// A green run that did no work (the guard stopped it, or one venue picked by hand) is neither a pass nor a try
+const idle = (c) => Object.assign(run(c, 'completed', 'success'), { worked: false });
+const did = (c) => Object.assign(run(c, 'completed', 'success'), { worked: true });
+eq(acts('2026-12-13T19:00:00Z', { [L]: [did('2026-12-13T17:00:30Z')], [B]: [did('2026-12-13T17:30:30Z')], [F]: [idle('2026-12-13T18:40:30Z')] }, true), ['passed', 'passed', 'start'],
+  'a timed Fold run that stopped before tonight\'s backup does not count: fold still starts once the file is in');
+eq(acts('2026-12-13T23:00:00Z', { [L]: three.concat([idle('2026-12-13T22:00:00Z')]) })[0], 'gave-up', 'a stopped run is not a fourth try either');
+eq(acts('2026-12-13T17:40:00Z', { [L]: [idle('2026-12-13T17:05:00Z'), idle('2026-12-13T17:15:00Z'), idle('2026-12-13T17:25:00Z')] })[0], 'start', 'stopped runs never use up the 3 tries');
+eq(W.worked(W.JOBS[0], [{ name: 'Learn (leichhardt)', conclusion: 'success' }], ['leichhardt']), true, 'Learn (leichhardt) passed: the run did its work');
+eq(W.worked(W.JOBS[0], [{ name: 'Learn (${{ matrix.venue.id }})', conclusion: 'skipped' }], ['leichhardt']), false, 'the work job skipped by the guard: no work done');
+eq(W.worked(W.JOBS[0], [{ name: 'Learn (strand)', conclusion: 'success' }], ['leichhardt']), false, 'one other venue picked by hand is not the night\'s work');
+eq(W.worked(W.JOBS[1], [{ name: 'Backup (leichhardt)', conclusion: 'success' }, { name: 'Backup (seaside)', conclusion: 'failure' }], ['leichhardt', 'seaside']), false, 'every venue that is set up must pass');
+eq(W.worked(W.JOBS[2], [{ name: 'Fold (leichhardt)', conclusion: 'success' }, { name: 'Draft pull request', conclusion: 'skipped' }], ['leichhardt']), true, 'Fold with nothing to fold did its work');
+eq(W.worked(W.JOBS[0], [], []), false, 'no venue set up: no work done');
+
+// A run still going from before 03:00 is still running
+eq(acts('2026-12-13T17:05:00Z', { [L]: [run('2026-12-13T16:58:00Z', 'in_progress')] })[0], 'running', 'a run started at 02:58 and still going: no second one');
+
+// The guard: GitHub's own timed run, and a run the watch started, do the work only when the watch would start it now
+const G = (i, ms, runs, b) => W.guard(W.JOBS[i], runs, at(ms), !!b);
+ok(G(0, '2026-12-14T02:00:00Z', [did('2026-12-13T17:00:30Z')]), 'timed learning run at 12:00 after the 03:00 run passed: does nothing');
+ok(G(0, '2026-12-14T02:00:00Z', three), 'timed learning run after 3 failed tries: does nothing (the reads cap holds)');
+ok(G(0, '2026-12-13T17:10:00Z', [failed('2026-12-13T17:00:30Z', '2026-12-13T17:04:00Z')]), 'timed run 6 minutes after a failure: waits for the watch\'s retry');
+ok(G(2, '2026-12-13T18:41:00Z', [], false), 'timed Fold run before tonight\'s backup is in: does nothing (never the night before\'s file)');
+ok(!G(2, '2026-12-13T18:41:00Z', [], true), 'timed Fold run with tonight\'s backup in: folds');
+ok(!G(0, '2026-12-13T17:00:40Z', []), 'the watch\'s own run at 03:00 does the work');
+ok(!G(0, '2026-12-14T09:00:00Z', []), 'with no watch (the push timer stopped) GitHub\'s late timed run still does the work');
+ok(G(0, '2026-12-13T17:01:00Z', [did('2026-12-13T17:00:05Z')]), 'the watch\'s run queued behind a timed run that passed: does nothing (no double read)');
+
 // The backup file of the book's own venue, in the run that made it
+eq(W.liveVenues(), ['leichhardt'], 'the venues set up now: Leichhardt (the Strand is on hold)');
 eq(W.foldVenue(), 'leichhardt', 'Fold recipes\' venue is the one on GitHub Pages with the full book');
 ok(W.hasBackupOf('leichhardt', [{ name: 'kitchen-book-leichhardt-backup-77', expired: false }], 77), 'the venue\'s file in that run counts');
 ok(!W.hasBackupOf('leichhardt', [{ name: 'kitchen-book-strand-backup-77', expired: false }], 77), 'another venue\'s file does not');
@@ -75,7 +105,7 @@ ok(/actions: write/.test(watch) && !/secrets\./.test(watch), 'the Night watch st
 for (const job of W.JOBS) {
   const text = wf(job.file);
   ok(text.indexOf('node scripts/night-watch.cjs done ' + job.file) > 0, job.name + ': a timed run asks whether tonight\'s run passed');
-  ok(/if: github\.event_name == 'schedule'\n/.test(text), job.name + ': only a timed run asks (Run workflow and the watch always run)');
+  ok(/if: github\.event_name == 'schedule' \|\| github\.actor == 'github-actions\[bot\]'\n/.test(text), job.name + ': a timed run and the watch\'s runs ask; Run workflow by hand always runs');
   ok(/\n    if: needs\.venues?\.outputs\.done != 'true'\n/.test(text), job.name + ': the work is skipped when tonight\'s run passed');
   ok(/workflow_dispatch:/.test(text) && /actions: read/.test(text), job.name + ': can be started by the watch and read its own runs');
 }

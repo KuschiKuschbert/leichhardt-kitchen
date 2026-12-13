@@ -9,7 +9,7 @@
 # secret it only says so. The pull request is always a draft: the owner checks the report and marks it ready.
 # The night watch in Cut-off pushes starts it at 04:40 once tonight's backup file is in (scripts/night-watch.cjs,
 # docs/night-watch.md): GitHub's own timer below started it hours late and stays as a fallback that does nothing once
-# tonight's run passed.
+# tonight's work is done.
 # Run it by hand from the Actions tab with "Run workflow".
 name: Fold recipes
 
@@ -39,10 +39,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # GitHub's own timer starts this hours late, or not at all, so the night watch in Cut-off pushes starts it at its
-      # time (scripts/night-watch.cjs, docs/night-watch.md). A timed run that finds tonight's run already passed does
-      # nothing, so the book is not read a second time in the middle of service. Any doubt and it runs.
+      # time (scripts/night-watch.cjs, docs/night-watch.md). A timed run, or one the watch started, does the work only
+      # when the watch would start it now: not twice a night, not past 3 tries, Fold recipes not before tonight's
+      # backup. Run workflow by hand always goes ahead, and so does any run when GitHub cannot be asked.
       - id: night
-        if: github.event_name == 'schedule'
+        if: github.event_name == 'schedule' || github.actor == 'github-actions[bot]'
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/night-watch.cjs done recipe-fold.yml >> "$GITHUB_OUTPUT"
