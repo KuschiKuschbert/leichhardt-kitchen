@@ -16,7 +16,7 @@ const extra = {[key(['functions','delete-me'])]:deletion,[key(['config','main'])
  ok(/Public special/.test(await p.locator('body').innerText()),'fresh signed-out visitor sees a newly published recipe without knowing the kitchen PIN');await p.context().close();
  p=await L.open(b,'#/functions',{who:'fay',extra,wait:1600});
  ok(/Functions/.test(await p.locator('body').innerText()) && !!await p.$('#fe-root'), 'function-only account opens function management');
- const menu=await L.chefItems(p);ok(menu.includes('functions') && !menu.includes('mail') && !menu.includes('drinks') && !menu.includes('manage') && !menu.includes('guides') && !menu.includes('cleaning'), 'function-only menu has no kitchen or recipe management');
+ const menu=await L.chefItems(p);ok(menu.includes('fn') && !menu.includes('functions') && !menu.includes('mail') && !menu.includes('drinks') && !menu.includes('manage') && !menu.includes('guides') && !menu.includes('cleaning'), 'function-only menu has no kitchen or recipe management');
  await p.goto(L.BASE+'#/functions/delete-me');await L.settle(p,900);
  await p.click('[data-fe="remove"]');await p.click('[data-fe="remove"]');await L.settle(p,1100);
  ok(await p.evaluate(k=>{const d=__fake.dump();return d[k]?.removed===true&&d[k].v===2&&!!d[k+'/hist/1']},key(['functions','delete-me'])),'function deletion keeps an immutable previous version');
