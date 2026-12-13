@@ -102,28 +102,55 @@ ok(/secrets\.BACKUP_KEY/.test(fold) && !/AUTOMERGE_TOKEN/.test(fold), 'the fold 
 ok(/secrets\.AUTOMERGE_TOKEN/.test(pr) && !/BACKUP_KEY|FIREBASE_SA|KITCHEN_PIN/.test(pr), 'the pull request job has the token and no venue secret');
 ok(/name: Remove plaintext\n\s+if: always\(\)\n\s+run: rm -rf -- "\$RUNNER_TEMP\/backup\.json"/.test(fold), 'the decrypted backup is removed whatever happens');
 ok(/backup\.json/.test(fold) && !/backup\.json/.test(pr) && /cp js\/data\.js "\$RUNNER_TEMP\/report\.txt" "\$RUNNER_TEMP\/fold\/"/.test(fold), 'only the folded file and the report are handed on');
-ok(/test\(\\"\^kitchen-book-\$VENUE-backup-\[0-9\]\+\\\$\\"\)/.test(fold) && /b\.project !== process\.argv\[2\]/.test(fold), 'only this venue\'s own backup, and only of its own project');
+ok(/test\(\\"\^kitchen-book-\(\$VENUE-\)\?backup-\[0-9\]\+\\\$\\"\)/.test(fold) && /b\.project !== process\.argv\[2\]/.test(fold), 'only this venue\'s own backup, and only of its own project');
 ok(/v\.host === "pages" && v\.book === "full"/.test(job('venue')), 'only the venue this repository\'s js/data.js belongs to');
 ok(/git add -- js\/data\.js\n/.test(script) && !/git add (-A|\.|--all)/.test(script) && /-F draft=true/.test(script) && /--force-with-lease=/.test(script), 'the script adds js/data.js only, opens drafts and pushes with a lease');
 ok(/cron: '40 18 \* \* \*'/.test(wf) && /cron: '30 17 \* \* \*'/.test(fs.readFileSync(path.join(root, '.github/workflows/nightly-backup.yml'), 'utf8')), 'it runs an hour after Nightly backup');
 
-// A stale or empty backup must fail the run, never show green (13 Dec 2026). Runs the step's own script with a stand-in gh.
+// A stale or empty backup must fail the run, never show green (13 Dec 2026). From 4 to 11 Dec every night said "No backup
+// yet" and showed green: the backups then had the old name (kitchen-book-backup-<run>) or sat past the first page of
+// artifacts. This runs the step's own script. The stand-in gh runs the step's own --jq through jq, page by page, and reads
+// past the first page only with --paginate, like gh does. Needs bash, jq and GNU date (GitHub's runners have all three).
 {
   const m = wf.match(/id: prev\n[\s\S]*?run: \|\n([\s\S]*?)\n      - name: Fold\n/);
   ok(!!m, 'the Last night\'s backup step has a script to run');
-  if (m) {
+  const tools = cp.spawnSync('jq', ['--version']).status === 0 && cp.spawnSync('date', ['-u', '-d', '2020-01-01T00:00:00Z', '+%s']).status === 0;
+  if (m && !tools && process.env.CI) ok(false, 'jq and GNU date are on this runner');
+  else if (m && !tools) R.push('SKIP the backup step checks need jq and GNU date (GitHub\'s runners have both)');
+  if (m && tools) {
     const lines = m[1].split('\n').map(l => l.replace(/^ {10}/, '')).join('\n');
     const ghdir = path.join(tmp, 'ghbin'); fs.mkdirSync(ghdir, { recursive: true });
-    fs.writeFileSync(path.join(ghdir, 'gh'), '#!/usr/bin/env bash\nif [ "$1" = api ]; then printf "%s" "$FOUND"; elif [ "$1" = run ]; then mkdir -p "$9"; [ -z "$MAKE_FILE" ] || echo x > "$9/b.json.enc"; fi\n', { mode: 0o755 });
+    fs.writeFileSync(path.join(ghdir, 'gh'), [
+      '#!/usr/bin/env bash',
+      'if [ "$1" = api ]; then',
+      '  f=""; all=""; prev=""; for a in "$@"; do [ "$prev" = --jq ] && f="$a"; [ "$a" = --paginate ] && all=1; prev="$a"; done',
+      '  for p in "$PAGES"/*.json; do jq -r "$f" "$p" || exit 1; [ -n "$all" ] || break; done',
+      'elif [ "$1" = run ]; then',
+      '  echo "downloaded $3 $7" >&2; mkdir -p "$9"; [ -z "$MAKE_FILE" ] || echo x > "$9/b.json.enc"',
+      'fi', ''].join('\n'), { mode: 0o755 });
     fs.writeFileSync(path.join(ghdir, 'node'), '#!/usr/bin/env bash\nexit 0\n', { mode: 0o755 });
-    const step = (found, makeFile) => { const t = fs.mkdtempSync(path.join(tmp, 'step-')); try { const o = cp.spawnSync('bash', ['-c', lines], { cwd: root, encoding: 'utf8', env: Object.assign({}, process.env, { PATH: ghdir + ':' + process.env.PATH, FOUND: found, MAKE_FILE: makeFile || '', RUNNER_TEMP: t, GITHUB_OUTPUT: path.join(t, 'out'), GITHUB_REPOSITORY: 'a/b', VENUE: 'v', PROJECT: 'p', GH_TOKEN: 'x', BACKUP_KEY: 'x' }) }); return { code: o.status, out: o.stdout + o.stderr }; } catch (e) { return { code: -1, out: String(e) }; } };
-    const old = step('1 kitchen-book-v-backup-1 2020-01-01T00:00:00Z');
-    ok(old.code === 1 && /::error::.*more than 36 hours ago.*Run Nightly backup by hand/.test(old.out), 'a backup over 36 hours old fails the run and says what to do');
-    const fresh = new Date(Date.now() - 3600e3).toISOString().replace(/\.\d+Z$/, 'Z');
-    const nofile = step('1 kitchen-book-v-backup-1 ' + fresh);
-    ok(nofile.code === 1 && /::error::The backup has no file.*Run Nightly backup by hand/.test(nofile.out), 'a backup artifact with no file fails the run');
-    const never = step('');
-    ok(never.code === 0 && /No backup of v yet/.test(never.out), 'a venue that has never had a backup is the one quiet exit');
+    const art = (name, created, id) => ({ name, created_at: created, expired: false, workflow_run: { id } });
+    const ago = h => new Date(Date.now() - h * 3600e3).toISOString().replace(/\.\d+Z$/, 'Z');
+    const step = (pages, makeFile) => {
+      const t = fs.mkdtempSync(path.join(tmp, 'step-')), pd = path.join(t, 'pages'); fs.mkdirSync(pd);
+      pages.forEach((p, i) => fs.writeFileSync(path.join(pd, (i + 1) + '.json'), JSON.stringify({ artifacts: p })));
+      const o = cp.spawnSync('bash', ['-c', lines], { cwd: root, encoding: 'utf8', env: Object.assign({}, process.env, { PATH: ghdir + ':' + process.env.PATH, PAGES: pd, MAKE_FILE: makeFile ? '1' : '', RUNNER_TEMP: t, GITHUB_OUTPUT: path.join(t, 'out'), GITHUB_REPOSITORY: 'a/b', VENUE: 'v', PROJECT: 'p', GH_TOKEN: 'x', BACKUP_KEY: 'x' }) });
+      const out = fs.existsSync(path.join(t, 'out')) ? fs.readFileSync(path.join(t, 'out'), 'utf8') : '';
+      return { code: o.status, log: o.stdout + o.stderr, out };
+    };
+    const others = [art('github-pages', ago(1), 9), art('shots-2', ago(2), 8), art('kitchen-book-strand-backup-7', ago(3), 7)];
+    let r = step([others.concat(art('kitchen-book-v-backup-1', '2020-01-01T00:00:00Z', 1))]);
+    ok(r.code === 1 && /::error::.*more than 36 hours ago.*Run Nightly backup by hand/.test(r.log), 'a backup over 36 hours old fails the run and says what to do');
+    r = step([[art('kitchen-book-v-backup-2', ago(1), 2)]]);
+    ok(r.code === 1 && /::error::The backup has no file.*Run Nightly backup by hand/.test(r.log), 'a backup artifact with no file fails the run');
+    r = step([others]);
+    ok(r.code === 0 && /No backup of v yet/.test(r.log) && !r.out, 'a venue that has never had a backup (another venue\'s does not count) is the one quiet exit');
+    r = step([others.concat(art('kitchen-book-backup-3', '2026-11-18T23:31:39Z', 3))]);
+    ok(r.code === 1 && /::error::.*from 2026-11-18T23:31:39Z, more than 36 hours ago/.test(r.log), 'a backup under the name from before the venues (kitchen-book-backup-<run>) counts, so a stale one fails the run');
+    r = step([others, [art('kitchen-book-v-backup-4', '2020-01-01T00:00:00Z', 4)]]);
+    ok(r.code === 1 && /more than 36 hours ago/.test(r.log), 'a stale backup past the first page of artifacts still fails the run');
+    r = step([[art('kitchen-book-v-backup-5', ago(30), 5)].concat(others), [art('kitchen-book-v-backup-6', ago(2), 6)]], true);
+    ok(r.code === 0 && /downloaded 6 kitchen-book-v-backup-6\b/.test(r.log) && /^file=.*backup\.json$/m.test(r.out), 'the newest backup is taken, whichever page it is on, and handed to the fold');
   }
 }
 
