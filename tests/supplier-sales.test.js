@@ -57,7 +57,9 @@ async function layout(p, stage, withSuggestion = false) {
         inputs: [...document.querySelectorAll('[data-sf="qty"]')].filter(fits).length,
         headerHeight: document.querySelector('.su-head').getBoundingClientRect().height,
         toolbarHeight: toolbar.getBoundingClientRect().height,
-        linksBesideSearch: !!sales && sales.right <= innerWidth && sales.top < find.bottom && sales.bottom > find.top
+        linksBesideSearch: !!sales && sales.right <= innerWidth && sales.top < find.bottom && sales.bottom > find.top,
+        // the room for words inside Find an item, past its padding (only "Ite" showed on a phone, 13 Dec 2026)
+        findRoom: (q => { const cs = getComputedStyle(q); return find.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth); })(toolbar.querySelector('[data-sf="q"]'))
       };
     });
     const overflow = await L.overflow(p);
@@ -206,6 +208,7 @@ async function run(browser) {
   }
   ok(after[390].linksBesideSearch && Math.abs(after[390].headerHeight - before[390].headerHeight) <= 1 &&
     Math.abs(after[390].toolbarHeight - before[390].toolbarHeight) <= 1, 'phone sales links share the item search row without adding height');
+  ok(after[390].findRoom >= 100, 'beside Sales links on a phone, Find an item keeps at least 100 px for its words: ' + Math.round(after[390].findRoom) + ' px');
   ok(after[390].inputs >= Math.min(before[390].inputs, 1), 'weekly sales keep the first visible To order field in the phone workspace');
   await p.setViewportSize({ width: 390, height: 844 });
   await p.fill(qty, '3');

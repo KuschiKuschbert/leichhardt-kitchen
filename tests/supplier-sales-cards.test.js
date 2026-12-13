@@ -11,9 +11,10 @@ const start = L.ymd(new Date(L.NOW - 7 * 86400000)), end = L.ymd(new Date(L.NOW 
 const base = F.items[0];
 const own = (id, name, par, row, extra) => ({ ...base, id, name, par, aliases: [], source: { ...base.source, row, name, par }, ...extra });
 const rump = own('t-rump', 'RUMP STEAK GRAIN FED', '5', 7, { pack: 'by the kg', parUnit: 'kg', orderUnit: 'kg', factor: 1 });
+const ribs = own('t-ribs', 'TEST PORK RIBS', '3', 9, { pack: 'by the kg', parUnit: 'kg', orderUnit: 'kg', factor: 1 });
 const schnitzel = own('t-schnitzel', 'CHICKEN SCHNITZEL BOUGHT IN', '2', 8, { pack: '30 pieces', parUnit: 'pieces', orderUnit: 'case', factor: 30 });
-const steak = '250g Rump', big = '500g Rump', french = 'Chicken Schnitzel French', special = 'TEST HOUSE SPECIAL', bigger = '300g Rump Special', hostile = 'TEST HOSTILE CARD';
-const report = { start, end, rows: [{ name: steak, qty: 39 }, { name: big, qty: 12 }, { name: french, qty: 30 }, { name: special, qty: 5 }, { name: bigger, qty: 4 }, { name: hostile, qty: 3 }] };
+const steak = '250g Rump', big = '500g Rump', french = 'Chicken Schnitzel French', special = 'TEST HOUSE SPECIAL', bigger = '300g Rump Special', hostile = 'TEST HOSTILE CARD', small = 'TEST GLAZED RIBS - Small', pwnTill = 'TEST PWN GUESS';
+const report = { start, end, rows: [{ name: steak, qty: 39 }, { name: big, qty: 12 }, { name: french, qty: 30 }, { name: special, qty: 5 }, { name: bigger, qty: 4 }, { name: hostile, qty: 3 }, { name: small, qty: 7 }, { name: pwnTill, qty: 2 }] };
 // A card as a damaged in-book change could hold it (the head chef's changes come from Firestore): shown as words only
 const P = 'Zz<i id="pwn"></i><img src=x onerror="window.__pwn=1">" data-pwn="1 \'Zz';
 // 500 g Rump is linked already: 550 g of rump as bought a plate
@@ -35,11 +36,14 @@ const saved = (p, name) => p.evaluate(([k, n]) => (window.__fake.dump()[k].links
 async function run(browser) {
   const fixture = F.fixture({ [salesDoc]: sales });
   const cat = fixture[F.key(['suppliers', sid])];
-  cat.items = cat.items.concat([rump, schnitzel]);
+  cat.items = cat.items.concat([rump, schnitzel, ribs]);
   const p = await L.open(browser, '#/suppliers/' + sid, { who: 'bo', extra: fixture, width: 390 });
   await p.locator(cmd('sales-links')).waitFor({ state: 'visible' });
   await p.evaluate(P => window.LK_DATA.recipes.push({ id: 't-hostile', kind: 'main', name: 'TEST HOSTILE CARD', ingredients: [
-    { q: '100 g', name: 'Rump ' + P, note: P }, { q: '[Qty]', name: 'Soon ' + P }, { q: '1 portion', name: 'House ' + P, link: 'x' }] }), P);
+    { q: '100 g', name: 'Rump ' + P, note: P }, { q: '[Qty]', name: 'Soon ' + P }, { q: '1 portion', name: 'House ' + P, link: 'x' }] },
+    // the till calls it TEST GLAZED RIBS - Small; no card has that name, one card is likely
+    { id: 't-ribs-card', kind: 'main', name: 'Smoky Test Glazed Ribs', ingredients: [{ q: '500 g', name: 'Pork ribs' }] },
+    { id: 't-pwn-guess', kind: 'main', name: P + ' TEST PWN GUESS DISH', ingredients: [] }), P);
   await p.click(cmd('sales-links'));
   await rowOf(p, steak).waitFor({ state: 'visible' });
 
@@ -122,6 +126,24 @@ async function run(browser) {
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the filled form has no sideways scroll at 390 px');
   await p.click(cmd('sales-close-link'));
 
+  // The till's own name: a likely card is asked about, filled only on Yes, and a Small serve leaves the amount to the chef
+  ok(/Looks like the Smoky Test Glazed Ribs card/.test(await rowOf(p, small).innerText()), 'a dish whose till name finds no card says which card it looks like');
+  await p.click(linkOf(small));
+  await p.locator('.su-card-ask').waitFor({ state: 'visible' });
+  ok(/Is it the recipe card Smoky Test Glazed Ribs\?/.test(await form(p)) && !await p.locator('.su-card-line').count() && await p.inputValue(part('item')) === '' &&
+    /Or fill from another card/.test(await form(p)), 'Link asks Is it the recipe card ...? and fills nothing until Yes, with another card still to choose');
+  await p.click(cmd('sales-card-yes'));
+  await p.locator('.su-card-line').first().waitFor({ state: 'visible' });
+  ok(await p.inputValue(part('item')) === ribs.id && await p.inputValue(part('amount')) === '' && !await p.locator(cmd('sales-trim-none')).count() &&
+    /The till name says Small\. The card is the usual serve: type what one small serve uses/.test(await form(p)) && !await p.locator('.su-card-ask').count(),
+    'Yes fills the ribs from the card and leaves the amount of a Small serve to the chef, with no trim question');
+  await p.fill(part('amount'), '300');
+  await p.click(cmd('sales-save-link'));
+  await closed(p);
+  const ribLink = await saved(p, small);
+  ok(ribLink && ribLink.parts.length === 1 && ribLink.parts[0].iid === ribs.id && ribLink.parts[0].amount === 300 && ribLink.parts[0].unit === 'g',
+    'the Small serve saves 300 g of ribs, as the chef typed it');
+
   // Card words from a damaged in-book change show as words on the row, in the form and in its line picker, and add no markup
   await p.click(linkOf(hostile));
   await p.locator('[data-sf="sales-card-line"]').waitFor({ state: 'attached' });
@@ -130,6 +152,13 @@ async function run(browser) {
   const pwn = await p.evaluate(() => ({ el: document.querySelectorAll('#pwn, [data-pwn], img[src="x"]').length, run: window.__pwn }));
   ok(pwn.el === 0 && pwn.run === undefined && /Recipe card: 100 g Rump Zz<i id="pwn">/.test(await L.txt(p, '.su-sales-link-list')) && /Rump Zz<i id="pwn">/.test(await form(p)),
     'recipe card words show as plain text on the row and in the form, with no markup added');
+  await p.click(cmd('sales-close-link'));
+  // the guessed card's name, on the row and in the question, is words too
+  await p.click(linkOf(pwnTill));
+  await p.locator('.su-card-ask').waitFor({ state: 'visible' });
+  const pwnGuess = await p.evaluate(() => ({ el: document.querySelectorAll('#pwn, [data-pwn], img[src="x"]').length, run: window.__pwn }));
+  ok(pwnGuess.el === 0 && pwnGuess.run === undefined && /Looks like the Zz<i id="pwn">/.test(await L.txt(p, '.su-sales-link-list')) && /Is it the recipe card Zz<i id="pwn">/.test(await form(p)),
+    'a likely card’s name shows as plain text on the row and in the question, with no markup added');
   await p.click(cmd('sales-close-link'));
   ok(p.errors.length === 0, 'recipe card links have no browser errors ' + p.errors.join(' | '));
   await p.context().close();

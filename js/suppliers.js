@@ -366,10 +366,16 @@
   function currentPar(i) { return i.par === '' ? 'Not set' : i.par; }
   // the last order (already read) was recorded for this cut-off; a tick on the order list alone has no quantities
   function recordedFor(o) { var l = latest(); return !!(o && l && l.cutoffId === o.cutoffId && l.cutoffDay === o.day); }
+  // The delivery day in kitchen words ("Wed 16 Dec"), and only when the cut-off's own line does not say it already
+  function deliveryHTML(o) {
+    if (!o.deliveryDay) return '';
+    var words = window.LK_CUT && /^\d{4}-\d{2}-\d{2}$/.test(o.deliveryDay) ? window.LK_CUT.dateText(o.deliveryDay) : o.deliveryDay;
+    return occurrenceLabel(o).indexOf(words) >= 0 ? '' : '<small>Delivery: ' + esc(words) + '</small>';
+  }
   function cutoffHTML() {
     var o = occurrence(); if (!o) return '<p class="hint">No order cut-off linked to this draft.</p>';
     var already = !!o.done, key = occurrenceKey(o), ticked = already && !recordedFor(o);
-    return '<section class="su-cutoff"><div><b>' + (ticked ? 'Ticked as ordered' : already ? 'An order is marked as placed' : 'Order cut-off') + '</b><span>' + esc(occurrenceLabel(o)) + '</span>' + (o.deliveryDay ? '<small>Delivery: ' + esc(o.deliveryDay) + '</small>' : '') + (ticked ? '<small>Ticked on the order list. Review records its quantities.</small>' : '') + '</div>' + (already ? smallButton('additional', M.additional === key ? 'Additional order selected' : 'Additional order') : '') + '</section>';
+    return '<section class="su-cutoff"><div><b>' + (ticked ? 'Ticked as ordered' : already ? 'An order is marked as placed' : 'Order cut-off') + '</b><span>' + esc(occurrenceLabel(o)) + '</span>' + (deliveryHTML(o)) + (ticked ? '<small>Ticked on the order list. Review records its quantities.</small>' : '') + '</div>' + (already ? smallButton('additional', M.additional === key ? 'Additional order selected' : 'Additional order') : '') + '</section>';
   }
   function latestHTML() {
     var h = hist(), o = latest();
@@ -725,7 +731,7 @@
   function salesEnabled() { return window.LK_SUPPLIER_SALES_ENABLED === true; }
   function salesCore() { return window.LK_SUP_SALES_CORE; }
   function salesWithAssets() {
-    if (!salesCoreLoad) salesCoreLoad = (salesCore() && salesCore().prepareHistory && salesCore().planPortionMap && salesCore().coverDays && salesCore().cardFill ? Promise.resolve() : A.load('js/supplier-sales-core.js?v=5')).then(function () {
+    if (!salesCoreLoad) salesCoreLoad = (salesCore() && salesCore().prepareHistory && salesCore().planPortionMap && salesCore().coverDays && salesCore().dishGuess ? Promise.resolve() : A.load('js/supplier-sales-core.js?v=6')).then(function () {
       if (!salesCore() || salesCore().API !== 1) throw { code: 'version' };
     }).catch(function (e) { salesCoreLoad = null; throw e; });
     return salesCoreLoad;
@@ -984,8 +990,12 @@
   function salesCardText(l) { return l.name + (l.note ? ' (' + l.note + ')' : '') + (l.q ? ', ' + l.q : ''); }
   // Under a dish still to link: "Recipe card: 250 g Rump and 1 more". Nothing when no card has its name.
   function salesCardHint(name) {
-    var core = salesCore(), card = core.dishCard(name, salesRecipes()).recipe;
-    if (!card) return '';
+    var core = salesCore(), found = core.dishCard(name, salesRecipes()), card = found.recipe;
+    if (!card) {
+      // the till's own name for a dish: a likely card, offered in Link and filled only on Yes
+      var guess = found.reason === 'none' ? core.dishGuess(name, salesRecipes()).recipe : null;
+      return guess ? 'Looks like the ' + guess.name + ' card' : '';
+    }
     var lines = core.cardLines(card).filter(function (l) { return l.kind === 'amount'; });
     return 'Recipe card: ' + (lines.length ? lines[0].q + ' ' + lines[0].name + (lines.length > 1 ? ' and ' + (lines.length - 1) + ' more' : '') : 'amounts to come');
   }
@@ -994,9 +1004,11 @@
     var p = Object.assign(blankSalesPart(), { sid: i ? l.item.sid : M.sid, iid: i ? i.id : '', unit: l.unit, orderUnit: i ? i.orderUnit : '' });
     p.card = { n: l.n, name: l.name, text: salesCardText(l), amount: l.amount, unit: l.unit, from: i ? l.from : '', till: l.till || null };
     p.pct = '';
-    // A weighed amount asks trim or cooking loss first; a count (1 schnitzel) is bought as it is, and a bare 1 asks its unit
-    if (!l.till && salesWeighed(l.unit)) p.trim = '';
-    else { p.trim = 'na'; if (!l.till) p.amount = String(l.amount); }
+    p.card.portion = l.portion || '';
+    // A weighed amount asks trim or cooking loss first; a count (1 schnitzel) is bought as it is, and a bare 1 asks its unit;
+    // a Small or Kids serve leaves the amount to the chef
+    if (!l.till && !l.portion && salesWeighed(l.unit)) p.trim = '';
+    else { p.trim = 'na'; if (!l.till && !l.portion) p.amount = String(l.amount); }
     return p;
   }
   // Fill the form from a card: every line with one clear supplier item becomes a part; what the chef already chose stays
@@ -1022,7 +1034,9 @@
   function salesCardPartHTML(p, n) {
     if (!p.card) return '';
     var from = p.card.from === 'links' ? 'The supplier item linked for it before. Check it is still right.' : p.card.from === 'name' ? 'Supplier item found by its name. Check it is the right one.' : 'No supplier item found for it. Choose one.';
-    var ask = p.card.till ? 'The till name says ' + salesAmount(p.card.till.amount, p.card.till.unit) + '; the card says ' + salesAmount(p.card.amount, p.card.unit) + '. Type what one sale uses.' :
+    var serve = p.card.portion ? p.card.portion.toLowerCase() + ' serve' : '';
+    var ask = serve ? 'The till name says ' + p.card.portion + '. The card is the usual serve: type what one ' + serve + ' uses, as you buy it.' :
+      p.card.till ? 'The till name says ' + salesAmount(p.card.till.amount, p.card.till.unit) + '; the card says ' + salesAmount(p.card.amount, p.card.unit) + '. Type what one sale uses.' :
       !p.card.unit ? 'The card says ' + p.card.amount + ' with no unit. Type the unit, like pieces.' : '';
     return '<p class="su-card-line">Recipe card: <b>' + esc(p.card.text) + '</b></p><p class="hint">' + esc(from) + (ask ? ' ' + esc(ask) : '') + '</p>';
   }
@@ -1052,10 +1066,18 @@
       (free.length && form.parts.length < 8 ? '<label class="field"><span class="label">Count another line from the card</span><select class="search" data-sf="sales-card-line"><option value="">Choose a line</option>' +
         free.map(function (l) { return '<option value="' + l.n + '">' + esc(salesCardText(l)) + '</option>'; }).join('') + '</select></label>' : '');
   }
+  // No card has the till's name, but one card is likely: asked, never filled until Yes (13 Dec 2026)
+  function salesCardGuessHTML(form) {
+    if (form.card || form.cardReason !== 'guess' || !form.guess) return '';
+    return '<div class="su-card-ask" role="group" aria-labelledby="su-card-ask-q"><p class="su-q" id="su-card-ask-q">Is it the recipe card ' + esc(form.guess.name) + '?</p>' +
+      '<p class="hint">No card has the till name ' + esc(form.name) + '. Nothing is filled until you say yes.</p><div class="btn-row">' +
+      button('sales-card-yes', 'Yes, fill from it', ' data-id="' + esc(form.guess.id) + '"') + '</div></div>';
+  }
   // No card has the dish's name, or more than one: the chef can choose the card to fill from
   function salesCardPickHTML(form) {
     if (form.card || !form.cardReason) return '';
-    return '<label class="field"><span class="label">' + (form.cardReason === 'several' ? 'More than one recipe card has this name. Fill from one' : 'No recipe card has this name. Fill from one') +
+    return '<label class="field"><span class="label">' + (form.cardReason === 'several' ? 'More than one recipe card has this name. Fill from one' :
+      form.cardReason === 'guess' ? 'Or fill from another card' : 'No recipe card has this name. Fill from one') +
       '</span><select class="search" data-sf="sales-card"><option value="">Choose a recipe card</option>' +
       salesDishes().map(function (r) { return '<option value="' + esc(r.id) + '">' + esc(r.name) + '</option>'; }).join('') + '</select></label>';
   }
@@ -1164,7 +1186,7 @@
       form.note ? '<p class="su-status" id="su-sales-link-problem" tabindex="-1" role="status">' + esc(form.note) + '</p>' : '';
     return '<section class="su-sales-form" aria-labelledby="su-sales-link-title"><h3 id="su-sales-link-title" tabindex="-1">' + esc(form.name) + '</h3>' +
       '<p class="hint">' + (sold === null ? '' : esc(sold) + ' sold in the sales week. ') + 'What one sale uses, as you buy it. Count any trim or cooking loss in the amount.</p>' +
-      salesCardPickHTML(form) + salesCardRefHTML(form) + form.parts.map(function (p, n) { return salesPartHTML(form, p, n); }).join('') + salesCardRestHTML(form) +
+      salesCardGuessHTML(form) + salesCardPickHTML(form) + salesCardRefHTML(form) + form.parts.map(function (p, n) { return salesPartHTML(form, p, n); }).join('') + salesCardRestHTML(form) +
       '<datalist id="su-sales-units">' + ['kg', 'g', 'L', 'ml', 'pieces', 'packs', 'cases', 'cartons', 'bags', 'trays'].map(function (u) { return '<option value="' + u + '"></option>'; }).join('') + '</datalist>' +
       note + (form.ignore ? '<div class="su-confirm"><p>Leave out ' + esc(form.name) + '? It stays out of the sales sums until someone links it.</p>' +
       '<div class="btn-row">' + button('sales-confirm-ignore', M.saving ? inkLabel('Saving...') : 'Leave out', busy ? ' disabled' : '', true) + button('sales-cancel-ignore', 'Keep linking') + '</div></div>' :
@@ -1218,7 +1240,8 @@
     if (!summary) return '';
     var count = summary.result.review.length;
     var label = 'Sales links' + (count ? ' (' + count + ')' : '');
-    return button('sales-links', esc(label), ' aria-label="' + esc(label + (count ? ' · ' + count + ' to review' : '')) + '" aria-expanded="' + sale.opened +
+    // the count is its own span so a phone can put it on a second line and leave Find an item room to type (13 Dec 2026)
+    return button('sales-links', 'Sales links' + (count ? ' <span class="su-sales-n">(' + esc(count) + ')</span>' : ''), ' aria-label="' + esc(label + (count ? ' · ' + count + ' to review' : '')) + '" aria-expanded="' + sale.opened +
       '" aria-controls="su-sales-links" title="' + esc(salesPeriod(sale.data.report)) + '"');
   }
   function salesPanelHTML() {
@@ -1385,7 +1408,10 @@
     // Not linked yet, or left out: the dish's recipe card fills the form, or the chef can choose the card
     if (!(current && current.parts.length)) {
       var found = core.dishCard(name, salesRecipes());
-      if (found.recipe) salesCardFill(sale.link, found.recipe); else sale.link.cardReason = found.reason;
+      var guess = !found.recipe && found.reason === 'none' ? core.dishGuess(name, salesRecipes()).recipe : null;
+      if (found.recipe) salesCardFill(sale.link, found.recipe);
+      else if (guess) { sale.link.cardReason = 'guess'; sale.link.guess = { id: guess.id, name: guess.name }; }
+      else sale.link.cardReason = found.reason;
     }
     sale.problem = ''; sale.note = ''; draw(); focusBack('#su-sales-link-title');
   }
@@ -1550,6 +1576,11 @@
     if (!sale.link) return;
     if (cmd === 'sales-save-link' || cmd === 'sales-confirm-ignore') { saveSalesLink(cmd === 'sales-confirm-ignore'); return; }
     if (cmd === 'sales-close-link' || cmd === 'sales-back') { sale.link = null; sale.problem = ''; draw(); focusBack('[data-su="sales-links"]'); return; }
+    if (cmd === 'sales-card-yes') {
+      var yes = sale.link.guess && salesDishes().find(function (r) { return r.id === sale.link.guess.id; });
+      if (!yes || sale.link.card) return;
+      salesCardFill(sale.link, yes); sale.link.problem = ''; draw(); focusBack('#su-sales-link-title'); return;
+    }
     if (cmd === 'sales-trim-none' || cmd === 'sales-trim-add') {
       var tn = Number(el.getAttribute('data-part')), tp = sale.link.parts[tn];
       if (!tp || !tp.card || tp.trim === 'na') return;
