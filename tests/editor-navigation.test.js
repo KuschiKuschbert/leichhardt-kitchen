@@ -111,7 +111,7 @@ const pendingBack = async (p, mod, save, field, name) => {
   for (const c of [
     { name: 'recipe', mod: 'LK_MG', route: '#/manage/r/burger', parent: '#/manage', field: '#mg-name', save: '[data-mg="save"]', root: '#mg-root' },
     { name: 'drawing', mod: 'LK_DRAW', route: '#/manage/draw/new/burger/plate', parent: '#/manage', field: '.dw-svg', save: '[data-dw="save"]', root: '#mg-root' },
-    { name: 'function', mod: 'LK_FE', route: '#/functions/test', parent: '#/functions', field: '#fe-name', save: '[data-fe="save"]', root: '#fe-root' }
+    { name: 'function', mod: 'LK_FE', route: '#/functions/test', parent: '#/fn', field: '#fe-name', save: '[data-fe="save"]', root: '#fe-root' }
   ]) {
     p = await L.open(b, c.route, { who: 'ann', extra, wait: 1500 });
     await L.waitFor(p, sel => !!document.querySelector(sel), c.field, 15000);

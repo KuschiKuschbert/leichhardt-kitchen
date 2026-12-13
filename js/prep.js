@@ -9119,7 +9119,7 @@
     return {
       recipes: ['Recipes & drawings', 'Change recipes and their plating drawings.', '#/manage'],
       suppliers: ['Supplier order', supplierEdit() ? 'Place orders, check earlier orders and change the catalogue.' : 'Read the catalogue, place orders and check earlier orders. The head chef changes the catalogue.', '#/suppliers'],
-      functions: ['Functions', fnOK() ? 'Create or change a booking with your Functions permission.' : 'Read the bookings and run the service. Booking changes need the separate Functions permission.', fnOK() ? '#/functions' : '#/fn'],
+      functions: ['Functions', fnOK() ? 'Create or change a booking with your Functions permission.' : 'Read the bookings and run the service. Booking changes need the separate Functions permission.', '#/fn'],
       deliveries: ['Delivery received', 'Record and read today’s delivery temperatures.', '#/deliveries'],
       guides: ['Guides', 'Read the guides available to your role.', '#/guides']
     };
@@ -10062,7 +10062,7 @@
   /* While connecting, show the page that is opening (not a generic prep book card), so nothing flashes. */
   // the pages other scripts draw are named too: before the kitchen's settings are in, they show this card (27 Oct 2026)
   var PAGE_NAME = { prep: 'Prep list', orders: 'Order list', waste: 'Wastage', transfers: 'Transfers', admin: 'Admin panel', chef: 'Chef panel', minutes: 'Meeting minutes', guides: 'Guides', cleaning: 'Cleaning', mail: 'Kitchen mail', drinks: 'Drinks run', todo: 'Chef to-do',
-    fn: 'Functions and events', functions: 'Manage functions', deliveries: 'Delivery received', suppliers: 'Supplier order', manage: 'Recipes & drawings' };
+    fn: 'Functions and events', functions: 'Drafts and past functions', deliveries: 'Delivery received', suppliers: 'Supplier order', manage: 'Recipes & drawings' };
   /* The loading card says what the book is doing (head chef, 24 Nov 2026, docs/loading-wait-options/brief.md):
      connecting (the clock, the Firebase files, the sign-in and the roster), then the page's own list while the
      kitchen's settings and that list are read together (listsMay()). Past 1.5 s the placeholder rows breathe together,
@@ -10109,7 +10109,7 @@
     if (!S.pin) { sdkEarly(); return gateHTML(); }
     if (S.configState === 'offline') return offlineHTML();
     if (S.configState === 'ok' && !privateAccess() && S.name !== 'admin') return ownerWait() ? offlineHTML() : lpWrap(who() ? ownPinHTML() : whoHTML());
-    if (privateAccess() && !routeAccess(S.name)) return '<section class="p-card"><h2>Functions account</h2><p>This account can access functions and delivery records.</p><a class="btn" href="#/functions">Open functions</a></section>';
+    if (privateAccess() && !routeAccess(S.name)) return '<section class="p-card"><h2>Functions account</h2><p>This account can access functions and delivery records.</p><a class="btn" href="#/fn">Open functions</a></section>';
     // a page held back from staff: say so once it is known who is on this phone (or this phone already knows)
     var fk = S.name === 'guides' || S.name === 'minutes' ? S.name : '';
     if (fk && !featOn(fk)) { if (S.configState === 'ok' || featHave[fk] === false) return notYetHTML(fk); if (S.configState !== 'error') return loadingHTML(); }

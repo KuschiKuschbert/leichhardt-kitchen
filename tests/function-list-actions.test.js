@@ -21,6 +21,8 @@ const button = (id, action = 'remove-row') => '[data-fe="' + action + '"][data-i
 const dump = p => p.evaluate(() => __fake.dump());
 async function list(b, width = 390) {
   const p = await L.open(b, '#/functions', { who: 'fay', extra: fixture(), width });
+  // the list opens on Drafts since 13 Dec 2026 (the coming ones are on Functions and events): All has every booking
+  await L.waitFor(p, () => !!document.querySelector('#fe-root [data-fe="chip"][data-v="all"]')); await p.evaluate(() => document.querySelector('#fe-root [data-fe="chip"][data-v="all"]').click());
   await L.waitFor(p, () => !!document.querySelector('[data-fe="remove-row"]'));
   return p;
 }

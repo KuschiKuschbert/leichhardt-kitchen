@@ -68,6 +68,7 @@ const button = (kind = 'fn', action = 'cancel') => '[data-' + kind + '="status"]
 
     // Manager list and form both use the one-click action. It cancels the saved booking, preserving form edits.
     p = await L.open(b, '#/functions', { who: 'fay', extra: fixture() });
+    await L.waitFor(p, () => !!document.querySelector('#fe-root [data-fe="chip"][data-v="all"]')); await p.evaluate(() => document.querySelector('#fe-root [data-fe="chip"][data-v="all"]').click());   // opens on Drafts since 13 Dec 2026
     await L.waitFor(p, () => !!document.querySelector('[data-fe="status"][data-id="alpha"]'));
     await p.click(button('fe')); await waitStatus(p, 'cancelled');
     ok((await dump(p))[key(['functions', 'alpha'])].status === 'cancelled', 'manager list: cancel is available without opening the edit form');
