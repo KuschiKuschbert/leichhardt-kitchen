@@ -14,7 +14,7 @@
 
   Needs FIREBASE_SA (a service account key, JSON) and KITCHEN_PIN. Nothing secret is printed: the log says how many
   records were read. Reads only; nothing is written to the book.
-  For a test run against the Firestore emulator: FIRESTORE_EMULATOR_HOST=127.0.0.1:8089 KITCHEN_PIN=000000 node nightly-backup.mjs out.json
+  For a test run against the Firestore emulator: FIRESTORE_EMULATOR_HOST=127.0.0.1:8089 KITCHEN_PIN=0000 node nightly-backup.mjs out.json
 
   Plan B 4.2 (7 Nov 2026, docs/firestore-usage.md): PREV_BACKUP is last night's backup, decrypted by the workflow into
   the runner's temporary folder. The prep, order, wastage, review and transfer days older than REUSE_DAYS are taken from
@@ -34,7 +34,7 @@ const PIN = process.env.KITCHEN_PIN || '';
 const DAYS = +(process.env.BACKUP_DAYS || 45);
 const OUT = process.argv[2] || 'backup.json';
 const ZONE = 10 * 3600000; // Queensland: UTC+10, no daylight saving
-if (!/^\d{4,8}$/.test(PIN)) { console.error('KITCHEN_PIN is missing or not 4 to 8 digits.'); process.exit(1); }
+if (!/^\d{4}$/.test(PIN)) { console.error('KITCHEN_PIN is missing or not 4 digits.'); process.exit(1); }
 
 // The project this backup is of (19 Nov 2026, docs/venues.md): written into the file, and last night's file is only
 // reused when it names the same project, so one venue's backup is never built from another venue's days.

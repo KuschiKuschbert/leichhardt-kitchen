@@ -19,7 +19,7 @@ echo "Publishing to $PROJECT."
 if [ -x tests/rules/node_modules/.bin/firebase ]; then FB="$(pwd)/tests/rules/node_modules/.bin/firebase"; else FB="npx -y firebase-tools@13"; fi
 
 read -r -s -p "Kitchen PIN (digits only, not shown): " PIN; echo
-[[ "$PIN" =~ ^[0-9]{4,8}$ ]] || { echo "The kitchen PIN is 4 to 8 digits."; exit 1; }
+[[ "$PIN" =~ ^[0-9]{4}$ ]] || { echo "The kitchen PIN is 4 digits."; exit 1; }
 read -r -p "Venue owner's Google email (the head chef's): " EMAIL
 [[ "$EMAIL" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]] || { echo "That is not an email address."; exit 1; }
 read -r -p "Platform owner's Google email (Enter: the same): " PEMAIL

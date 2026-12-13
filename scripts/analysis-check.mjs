@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { analyse } from './analysis.mjs';
 if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error('Emulator required');
 initializeApp({ projectId: 'demo-analysis' });
-const db = getFirestore(), K = db.collection('kitchens').doc('000000');
+const db = getFirestore(), K = db.collection('kitchens').doc('0000');
 const at = Date.parse('2026-10-31T04:00:00Z'), yesterday = '2026-10-30';
 await db.recursiveDelete(K);
 await K.collection('references').doc('milk').set({ alias: 'Milk', label: 'Milk', recipeId: 'milk' });
