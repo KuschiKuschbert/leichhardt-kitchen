@@ -59,7 +59,7 @@
   under "Made here, on Prep". Every other platter item is to order. Add or take out a name to change it.
 */
 window.LK_DATA = {
-  updated: '12 December 2026',
+  updated: '14 December 2026',
   allergens: ['Gluten', 'Milk', 'Egg', 'Soy', 'Peanut', 'Tree nut', 'Fish', 'Crustacean', 'Mollusc', 'Sesame'],
   fnStock: ['BBQ sauce', 'Sweet chilli sauce', 'Sweet soy sauce', 'Caramelised onions', 'Basil pesto'],
   menuOrder: [
@@ -606,7 +606,7 @@ window.LK_DATA = {
         { q: '50 ml', name: 'Gravy', link: 'gravy' }
       ],
       sections: [
-        { title: 'Cooking', steps: ['Cook the rissoles on steam bake, 50% steam, 140 °C, until the core reaches 75 °C. Use the core temperature setting in the oven (see the Lamb Rissole Mix card).', 'Heat the mash as on the Potato Mash card: flat 1/1 gastro bain, steam bake, 160 °C, 70% steam, 6 min.', 'Heat the seasonal vegetables in the poaching pot, then finish them in a pan with a bit of oil, salt and pepper.'] },
+        { title: 'Cooking', steps: ['Cook the rissoles on steam bake, 50% steam, 140 °C, until the core reaches 75 °C. Use the core temperature setting in the oven (see the Lamb Rissole Mix card).', 'Steam off the mash in a flat tray for 20 min.', 'Heat the seasonal vegetables in the poaching pot, then finish them in a pan with a bit of oil, salt and pepper.'] },
         { title: 'Plating, in a bowl', steps: ['Mash on one half of the bowl.', 'Seasonal vegetables on the other half.', '3 lamb rissoles on the mash.', 'Gravy over the rissoles.', '4 onion rings on top.'] }
       ],
       pins: [
@@ -630,7 +630,7 @@ window.LK_DATA = {
         { q: '1 g', name: 'Table salt', none: true }
       ],
       sections: [
-        { title: 'Cooking', steps: ['Deep fry the beetroot bites in the fryer at 175 °C until golden.', 'Heat the dairy free mash the same way as the Potato Mash card: flat 1/1 gastro bain, steam bake, 160 °C, 70% steam, 6 min.', 'Heat the seasonal vegetables in the poaching pot, then finish them in a pan with a bit of oil, salt and pepper.'] },
+        { title: 'Cooking', steps: ['Deep fry the beetroot bites in the fryer at 175 °C until golden.', 'Steam off the dairy free mash in a flat tray for 20 min.', 'Heat the seasonal vegetables in the poaching pot, then finish them in a pan with a bit of oil, salt and pepper.'] },
         { title: 'Plating, in a bowl', steps: ['Mash on one half of the bowl.', 'Seasonal vegetables on the other half.', '3 beetroot bites on the mash.', 'Gravy over the bites. No onion rings.'] }
       ],
       pins: [
@@ -662,7 +662,7 @@ window.LK_DATA = {
         { label: 'Mash', x: 44.3, y: 54, side: 'left', link: 'mash', note: '150 g, slightly off centre, on top of the spinach squiggle.' },
         { label: 'Spinach purée', x: 13.2, y: 50, side: 'left', link: 'spinach-puree', note: '50 ml, a wavy squiggle across the whole plate.' },
         { label: 'Peas', x: 63.2, y: 61.3, side: 'right', tags: [], note: 'About 80 g, with jus. Beside the mash and on top of the belly.' },
-        { label: 'Bacon', x: 63.2, y: 45.3, side: 'right', tags: [], note: 'About 80 g, with jus. Beside the mash and on top of the belly.', ing: 'Diced bacon' },
+        { label: 'Bacon', x: 63.2, y: 45.3, side: 'right', tags: [], note: 'About 80 g, with jus. Beside the mash and on top of the belly.' },
         { label: 'Red wine jus', x: 58.5, y: 52.8, side: 'right', link: 'red-wine-jus', note: 'On the peas and bacon, and on top of the belly.' },
         { label: 'Fried shallots', x: 49, y: 43.4, side: 'right', link: 'fried-onions', note: '40 g, fried onions on top.' },
         { label: 'Green garnish', x: 51.9, y: 46.2, side: 'left', tags: [], note: 'Snow pea tendrils, sliced spring onion, parsley or finely sliced chives.' }
@@ -892,7 +892,7 @@ window.LK_DATA = {
       pins: [
         { label: 'Wedges', x: 39.6, y: 49.1, side: 'right', tags: ['Gluten?', 'Soy?'], note: '400 g, seasoned.' },
         { label: 'Sour cream', x: 73.6, y: 35.8, side: 'left', tags: ['Milk'], note: '80 ml.' },
-        { label: 'Sweet chilli', x: 73.6, y: 63.2, side: 'left', tags: [], note: '80 ml.', ing: 'Sweet chilli sauce' }
+        { label: 'Sweet chilli', x: 73.6, y: 63.2, side: 'left', tags: [], note: '80 ml.' }
       ],
       labelNote: 'Check the wedge and sweet chilli labels.',
       done: true
@@ -1373,7 +1373,7 @@ window.LK_DATA = {
         { q: '1', name: 'Poached egg', tags: ['Egg'] },
         { q: '75 gm', name: 'croutons', link: 'croutons' },
         { q: '50 gm', name: 'Parmesan', tags: ['Milk'] },
-        { q: '50 ml', name: 'Caesar dressing', link: 'caesar-dressing' }
+        { q: '50 ml', name: 'Caesar dressing', tags: ['Egg', 'Fish'] }
       ],
       pins: [
         { label: 'Cos lettuce', x: 31.2, y: 63.2, side: 'left', tags: [] },
@@ -1620,45 +1620,29 @@ window.LK_DATA = {
        smoke are the head chef's first trial: confirm them after the first bird. The Yorkshire pudding is the head
        chef's recipe; the cider-pickled red cabbage is the head chef's pick; the mushy peas are bought in. */
     {
-      id: 'feast-of-the-feather', art: 'feast-of-the-feather', no: '130', kind: 'main', forLine: 'Smoker special', name: 'Feast of the Feather',
-      menu: 'Feast of the Feather: whole brined and smoked chicken on a giant golden Yorkshire pudding, with buttery mash, mushy peas, cider-pickled red cabbage and a jug of rich gravy. Made for sharing.',
+      id: 'feast-of-the-feather', art: 'feast-of-the-feather', no: '130', kind: 'main', forLine: 'Smoker special', name: 'Feast of the Feather', menu: 'Feast of the Feather: whole brined and smoked chicken on a giant golden Yorkshire pudding, with buttery mash, mushy peas, cider-pickled red cabbage and a jug of rich gravy. Made for sharing.',
       yield: 'Per board. One whole smoked No. 10 chicken on a giant Yorkshire pudding, mash, mushy peas and red cabbage beside it, gravy in a jug. Trial dish. [Serves per board to come]',
       ingredients: [
-        { q: '1', name: 'Smoked chicken', note: 'No. 10, whole, brined, seasoned and smoked', link: 'smoked-chicken' },
-        { q: '1', name: 'Yorkshire pudding', note: 'giant, 18 cm, one batch', link: 'yorkshire-pudding', tags: ['Gluten', 'Egg', 'Milk'] },
+        { q: '1', name: 'Smoked chicken', link: 'smoked-chicken', note: 'No. 10, whole, brined, seasoned and smoked' },
+        { q: '1', name: 'Yorkshire pudding', link: 'yorkshire-pudding', note: 'giant, 18 cm, one batch', tags: ['Gluten', 'Egg', 'Milk'] },
         { q: '160', name: 'Mash', link: 'mash', tags: ['Milk?'] },
-        { q: '120', name: 'Mushy peas', note: 'bought in', link: 'mushy-peas' },
-        { q: '120 g', name: 'Cider-pickled red cabbage', link: 'cider-red-cabbage' },
-        { q: '120 ml', name: 'Gravy', note: 'in a jug. [House gravy or a chicken gravy to confirm]', link: 'gravy' }
+        { q: '120', name: 'Mushy peas', link: 'mushy-peas', note: 'pea-forward, a touch of mint', tags: ['Milk?'] },
+        { q: '120', name: 'Cider-pickled red cabbage', link: 'cider-red-cabbage' },
+        { q: '120ml', name: 'Gravy', link: 'gravy', note: 'in a jug. [House gravy or a chicken gravy to confirm]' }
       ],
       pins: [
         { label: 'Smoked chicken', x: 35.6, y: 36.1, side: 'right', link: 'smoked-chicken', note: 'Whole, breast up, in the middle of the Yorkshire.' },
-        { label: 'Yorkshire pudding', x: 13.8, y: 48.3, side: 'right', link: 'yorkshire-pudding', tags: ['Gluten', 'Egg', 'Milk'], note: 'Giant, under the chicken. Keep the crisp edges showing.' },
+        { label: 'Yorkshire pudding', x: 13.8, y: 48.3, side: 'right', link: 'yorkshire-pudding', note: 'Giant, under the chicken. Keep the crisp edges showing.', tags: ['Gluten', 'Egg', 'Milk'] },
         { label: 'Mash', x: 77.9, y: 24.6, side: 'left', link: 'mash', note: 'Its own mound, beside the Yorkshire. [Amount to come]' },
-        { label: 'Mushy peas', x: 78.6, y: 41.9, side: 'left', link: 'mushy-peas', note: 'Bought in. Its own mound. [Amount to come]' },
-        { label: 'Red cabbage', x: 78.6, y: 56, side: 'left', link: 'cider-red-cabbage', note: 'Cider-pickled, 120 g. A small pile for colour and crunch.' },
+        { label: 'Mushy peas', x: 78.6, y: 41.9, side: 'left', link: 'mushy-peas', note: 'Its own mound. [Amount to come]' },
+        { label: 'Red cabbage', x: 78.6, y: 56, side: 'left', link: 'cider-red-cabbage', note: 'Cider-pickled. A small pile for colour and crunch. [Amount to come]' },
         { label: 'Gravy jug', x: 49.1, y: 80.2, side: 'right', link: 'gravy', note: 'On the side, poured at the table. [Amount to come]' }
       ],
       sections: [
-        { title: 'Cooking', steps: [
-          'Smoked chicken (card 131): brined, dried, seasoned and smoked 2 hours, then cooled and kept in the coolroom. Finished to order in the oven at 180 °C until hot. Probe the breast and the inner thigh: 75 °C in both.',
-          'Rest the chicken on a rack, 10 to 15 min.',
-          'Yorkshire pudding (card 133): one 18 cm pudding per board, one batch. 17 min at 210 °C, then 8 min at 230 °C. Never open the oven.',
-          'Mash (card 70) and gravy (card 69) as for every plate.',
-          'Cider-pickled red cabbage (card 134), made ahead.',
-          'Mushy peas (card 136): heated in a pan with a dash of water, salt and pepper.'
-        ] },
-        { title: 'Plating', steps: [
-          'Sharing board. [Board to confirm]',
-          'Giant Yorkshire pudding on the board.',
-          'Whole chicken in the middle of the Yorkshire, breast up. Leave plenty of golden pudding showing.',
-          'Mash, mushy peas and red cabbage beside it, each in its own mound. Not in the Yorkshire, so it stays crisp. [Amounts to come]',
-          'Gravy in a jug on the side. Guests pour it at the table. [Amount to come]',
-          '[Carved at the table or in the kitchen: to confirm]'
-        ] }
+        { title: 'Cooking', steps: ['Smoked chicken: brined, dried, seasoned, smoked and finished hot as card 131. Probe the breast and the inner thigh: 75 °C in both.', 'Rest the chicken on a rack, 10 to 15 min.', 'Yorkshire pudding (card 133): one 18 cm pudding per board, one batch. 210 °C for 12 min, crisp at the edges.', 'Mash (card 70) and gravy (card 69) as for every plate.', 'Cider-pickled red cabbage (card 134), made ahead.', 'Mushy peas. [Recipe to come]'] },
+        { title: 'Plating', steps: ['Sharing board. [Board to confirm]', 'Giant Yorkshire pudding on the board.', 'Whole chicken in the middle of the Yorkshire, breast up. Leave plenty of golden pudding showing.', 'Mash, mushy peas and red cabbage beside it, each in its own mound. Not in the Yorkshire, so it stays crisp. [Amounts to come]', 'Gravy in a jug on the side. Guests pour it at the table. [Amount to come]', '[Carved at the table or in the kitchen: to confirm]'] }
       ],
-      safety: { title: 'Chicken', text: 'Probe the thickest part of the breast and the inner thigh, away from the bone. Both at least 75 °C before it leaves the heat.' },
-      labelNote: 'The mushy peas are bought in: check their label.'
+      safety: { title: 'Chicken', text: 'Probe the thickest part of the breast and the inner thigh, away from the bone. Both at least 75 °C before it leaves the heat.' }
     },
     {
       id: 'smoked-chicken', art: 'smoked-chicken', no: '131', kind: 'batch', forLine: 'For the Feast of the Feather', name: 'Smoked Chicken', short: 'Smoked chicken',
@@ -1737,37 +1721,15 @@ window.LK_DATA = {
     },
     {
       id: 'yorkshire-pudding', art: 'yorkshire-pudding', no: '133', kind: 'batch', forLine: 'For the Feast of the Feather', name: 'Yorkshire Pudding', short: 'Yorkshire pudding',
-      yield: 'Batch: 140 g plain flour, 200 ml milk, 4 eggs and ½ tsp salt, 100 ml fresh canola oil in the tin. Makes 1 giant pudding in an 18 cm (7 inch) tin, one per board. 17 min at 210 °C, then 8 min at 230 °C, the oven never opened.',
+      yield: 'Batch: 200 g flour, 200 ml milk and 4 eggs. Makes 1 giant pudding in an 18 cm (7 inch) tin, one per board. Bake at 210 °C for 12 min. Trial: confirm after the first bake.',
       ingredients: [
-        { q: '140 g', name: 'Plain flour', note: 'never self-raising', tags: ['Gluten'] },
+        { q: '140 g', name: 'Flour', tags: ['Gluten'] },
         { q: '200 ml', name: 'Milk', tags: ['Milk'] },
-        { q: '4', name: 'Eggs', note: 'at room temperature', tags: ['Egg'] },
-        { q: '½ tsp', name: 'Salt', none: true },
-        { q: '100 ml', name: 'Canola oil', note: 'fresh, for the tin. Never oil out of the fryer, never the Tuscan oil: it burns', none: true }
+        { q: '4', name: 'Large Eggs', tags: ['Egg'] }
       ],
       sections: [
-        { title: 'Batter', steps: [
-          'Whisk the eggs, flour, milk and salt until smooth, with no lumps.',
-          'Pour the batter into a jug.',
-          'Rest it 1 hour at room temperature.'
-        ] },
-        { title: 'Tin and oil', steps: [
-          'Preheat the oven to 210 °C, full fan, no moisture at all.',
-          '100 ml fresh canola oil in the 18 cm (7 inch) tin. Never oil out of the fryer, never the Tuscan oil: it burns.',
-          'Heat the oil in the oven for 15 min.'
-        ] },
-        { title: 'Bake', steps: [
-          'Quickly but carefully take the tin out. Close the oven.',
-          'Pour in all the batter, fast. It should sizzle as it hits the oil.',
-          'Tin straight back in. Close the oven.',
-          'Turn the fan down to 2 bars. Bake 17 min at 210 °C.',
-          'Raise the temperature to 230 °C. Bake 8 min more.',
-          'Do not open the oven at any point in these 25 min.'
-        ] },
-        { title: 'Cool', steps: ['Out of the oven. Cool it on a wire rack at room temperature.'] }
-      ],
-      safety: { title: 'Never open the oven', text: 'Not once during the 25 min bake, under any circumstances. The pudding collapses.' },
-      tip: { title: 'Two rules', text: 'Plain flour only: self-raising rises unevenly and turns cakey. Pour fast: the oil cools the longer the tin is out.' }
+        { title: 'Method', steps: ['Whisk the flour, milk and eggs into a smooth batter.', 'Rest the batter for 1 hour.', 'in the tin pour 100ml of oil, put in kick oven at 250C for 20 minutes until its piping hot', 'preheat the oven to 210C', "Pour the batter into the 18 cm (7 inch) tin. If it doesn't sizzle the oil is not hot enough", 'Bake at 210 °C for 22 min.'] }
+      ]
     },
     {
       /* The head chef's pick, 16 November 2026: a quick pickled red cabbage recipe from the It's a Veg World After All
@@ -2327,7 +2289,7 @@ window.LK_DATA = {
         { q: '10 L', name: 'Water' }
       ],
       sections: [
-        { title: 'Method', steps: ['Bring 9 L of the water to the boil.', 'In a separate bowl, whisk the gravy powder with the other 1 L of cold water to make a slurry.', 'Mix the slurry into the boiling water.'] }
+        { title: 'Method', steps: ['Bring the water to the boil.', 'Make a slurry with the gravy powder.', 'Mix the slurry into the boiling water.'] }
       ],
       contains: [],
       check: [],
@@ -2374,7 +2336,7 @@ window.LK_DATA = {
         { q: '5 L', name: 'Water' }
       ],
       sections: [
-        { title: 'Method', steps: ['Bring 4 L of the water to the boil.', 'In a separate bowl, whisk the jus powder with the other 1 L of cold water to make a slurry.', 'Mix the slurry into the boiling water.'] }
+        { title: 'Method', steps: ['Bring the water to the boil.', 'Make a slurry with the jus powder.', 'Mix the slurry into the boiling water.'] }
       ],
       contains: [{ allergen: 'Soy', from: 'jus powder' }],
       check: [],
@@ -2428,31 +2390,23 @@ window.LK_DATA = {
     },
     {
       id: 'mushroom-sauce', no: '76', kind: 'batch', forLine: "For the Grill Maiden's Board", name: 'Mushroom Sauce', short: 'Mushroom sauce', art: 'mushroom-sauce',
-      yield: 'Batch: 12 L. One portion of sauce is 50 ml.',
+      yield: 'Batch: 5 L. One portion of sauce is 50 ml.',
       ingredients: [
-        { q: '2.5 kg', name: 'Button mushrooms', none: true },
-        { q: '1.5 kg', name: 'Gravy powder', note: 'Maggi Classic GF Supreme' },
-        { q: '200 g', name: 'Crushed garlic', none: true },
-        { q: '200 g', name: 'Brown onion', none: true },
-        { q: '1 L', name: 'Cooking cream', tags: ['Milk'] },
-        { q: '0.5 bunch', name: 'Thyme', none: true },
-        { q: '500 ml', name: 'Red cooking wine' },
-        { q: '5 g', name: 'Cracked black pepper', none: true },
-        { q: '15 g', name: 'Table salt', none: true },
-        { q: '6 L', name: 'Water', note: 'cold, for the slurry', none: true },
-        { q: 'As needed', name: 'Water', note: 'for the pot and to bring the finished batch to 12 L', none: true }
+        { q: '3000 g', name: 'Mushrooms', none: false },
+        { q: '600 g', name: 'Gravy powder', none: false },
+        { q: '80 g', name: 'Crushed garlic', none: true },
+        { q: '8', name: 'Large onion', none: false },
+        { q: '3000 ml', name: 'Cooking cream', tags: ['Milk'] },
+        { q: '3', name: 'Thyme sprigs', none: false },
+        { q: '1000 ml', name: 'Red cooking wine', none: false },
+        { q: '2 g', name: 'Cracked black pepper', none: true },
+        { q: '5 g', name: 'Table salt', none: true },
+        { q: '200 ml', name: 'Water', note: 'for the slurry', none: true }
       ],
       sections: [
-        { title: 'Method', steps: [
-          'Sauté the onion, garlic and mushrooms. Add the thyme and check the seasoning with the cracked black pepper and table salt.',
-          'Deglaze with the red cooking wine.',
-          'Add water to the pot, leaving room for the slurry and cream, and bring it to the boil.',
-          'In a separate bowl, whisk the gravy powder into 6 L of cold water until there are no lumps.',
-          'Pour the slurry into the boiling pot, stirring all the time. Bring it back to the boil and simmer for 3 minutes.',
-          'Remove from the heat, add the cooking cream and top up with hot water as needed to reach 12 L finished.'
-        ] }
+        { title: 'Method', steps: ['Cook off the ingredients individually: the mushrooms, onion, garlic and thyme.', 'Deglaze with the red cooking wine.', 'Top up with the cooking cream.', 'Make a slurry with the gravy powder and 200 ml of water, and add it.', 'Season with the cracked black pepper and table salt. [When to add them to confirm]'] }
       ],
-      labelNote: 'Check the gravy powder, red cooking wine and cooking cream labels.',
+      labelNote: 'Check the gravy powder and cooking cream labels.',
       contains: [{ allergen: 'Milk', from: 'cooking cream' }],
       done: true
     },
@@ -2487,19 +2441,19 @@ window.LK_DATA = {
     },
     {
       id: 'diane-sauce', no: '77', kind: 'batch', forLine: "For the Grill Maiden's Board", name: 'Diane Sauce', short: 'Diane sauce', art: 'diane-sauce',
-      yield: 'Batch: 12 L. One portion of sauce is 50 ml.',
+      yield: 'Batch: 5 L. One portion of sauce is 50 ml.',
       ingredients: [
-        { q: '1150 g', name: 'Gravy powder', note: 'Maggi Classic GF Supreme', none: false },
-        { q: '125 g', name: 'Crushed garlic', none: false },
-        { q: '1000 ml', name: 'Red cooking wine', none: false },
-        { q: '1 L', name: 'Cooking cream', tags: ['Milk'] },
-        { q: '250 ml', name: 'Worcestershire sauce', tags: ['Fish?', 'Gluten?', 'Soy?'] },
-        { q: '500 g', name: 'Tomato sauce', link: 'tomato-sauce' },
-        { q: '6 L', name: 'Water', note: 'cold, for the slurry', none: false },
-        { q: '3 L', name: 'Water', note: 'for the pot', none: false }
+        { q: '2300 g', name: 'Gravy powder', none: false },
+        { q: '250 g', name: 'Crushed garlic', none: false },
+        { q: '2000 ml', name: 'Red cooking wine', none: false },
+        { q: '2 L', name: 'Cooking cream', tags: ['Milk'] },
+        { q: '500 ml', name: 'Worcestershire sauce', tags: ['Fish?', 'Gluten?', 'Soy?'] },
+        { q: '1000 g', name: 'Tomato sauce', link: 'tomato-sauce' },
+        { q: '400 ml', name: 'Water', note: 'for the slurry', none: false },
+        { q: '16 l', name: 'Water', none: false }
       ],
       sections: [
-        { title: 'Method', steps: ['Cook off the ingredients individually, starting with the garlic.', 'Deglaze with the red cooking wine.', 'Add the Worcestershire sauce and the tomato sauce. [Order to confirm]', 'Top up with the cooking cream and the 3 L of water, and bring it to the boil.', 'In a separate bowl, whisk the gravy powder into 6 L of cold water until there are no lumps.', 'Pour the slurry into the boiling pot, stirring all the time. Bring it back to the boil and simmer for 3 minutes.'] }
+        { title: 'Method', steps: ['Cook off the ingredients individually, starting with the garlic.', 'Deglaze with the red cooking wine.', 'Add the Worcestershire sauce and the tomato sauce. [Order to confirm]', 'Top up with the cooking cream.', 'Make a slurry with the gravy powder and 200 ml of water, and add it.'] }
       ],
       contains: [{ allergen: 'Milk', from: 'cooking cream' }],
       check: [{ allergen: 'Fish', from: 'Worcestershire sauce' }, { allergen: 'Gluten', from: 'Worcestershire sauce' }, { allergen: 'Soy', from: 'Worcestershire sauce' }],
@@ -3130,7 +3084,7 @@ window.LK_DATA = {
       ]
     },
     {
-      id: 'brown-rice', no: '145', kind: 'component', forLine: 'Component', name: 'Brown Rice',
+      id: 'brown-rice', no: '131', kind: 'component', forLine: 'Component', name: 'Brown Rice',
       yield: '3 kg batch',
       ingredients: [
         { q: '1 kg', name: 'Brown Rice' },
@@ -3142,7 +3096,7 @@ window.LK_DATA = {
       ]
     },
     {
-      id: 'chantilly-cream', no: '149', kind: 'main', forLine: 'Plate', name: 'Chantilly Cream',
+      id: 'chantilly-cream', no: '135', kind: 'main', forLine: 'Plate', name: 'Chantilly Cream',
       yield: '',
       ingredients: [
         { q: '300 ml', name: 'Cream', tags: ['Milk'] },
@@ -3155,7 +3109,7 @@ window.LK_DATA = {
       ]
     },
     {
-      id: 'cooked-quinoa', no: '147', kind: 'component', forLine: 'Component', name: 'Cooked Quinoa',
+      id: 'cooked-quinoa', no: '133', kind: 'component', forLine: 'Component', name: 'Cooked Quinoa',
       yield: '2500 gm Batch',
       ingredients: [
         { q: '1000 gm', name: 'qiunoa' },
@@ -3168,7 +3122,7 @@ window.LK_DATA = {
       ]
     },
     {
-      id: 'croutons', no: '148', kind: 'component', forLine: 'Component', name: 'Croutons',
+      id: 'croutons', no: '134', kind: 'component', forLine: 'Component', name: 'Croutons',
       yield: '',
       ingredients: [
         { q: '1 pc', name: 'sourdough', tags: ['Gluten'] },
@@ -3183,7 +3137,7 @@ window.LK_DATA = {
       ]
     },
     {
-      id: 'maple-butter', no: '144', kind: 'batch', forLine: 'Batch', name: 'Maple Butter',
+      id: 'maple-butter', no: '130', kind: 'batch', forLine: 'Batch', name: 'Maple Butter',
       yield: '',
       ingredients: [
         { q: '1000gm', name: 'Butter' },
@@ -3193,7 +3147,7 @@ window.LK_DATA = {
       done: true
     },
     {
-      id: 'pico-de-gallo', no: '146', kind: 'main', forLine: 'Gastro Pan', name: 'Pico de Gallo',
+      id: 'pico-de-gallo', no: '132', kind: 'main', forLine: 'Gastro Pan', name: 'Pico de Gallo',
       yield: '2 kg Batch',
       ingredients: [
         { q: '1500 gm', name: 'Tomatoes' },
