@@ -4,7 +4,7 @@
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { doc, collection, query, where, orderBy, limit, getDoc, getDocs, setDoc, updateDoc, deleteDoc, increment, writeBatch, setLogLevel } from 'firebase/firestore';
 import { readFileSync } from 'node:fs';
-import { anonContext, dailySession, seedOwnerDevice } from './device-auth-fixtures.mjs';
+import { anonContext, dailySession, seedOwnerDevice, sessionTime } from './device-auth-fixtures.mjs';
 setLogLevel(process.env.RULE_DEBUG ? 'error' : 'silent');
 const K = 'kitchens/0000/', email = 'owner@test.local', at = Date.now();
 const today = new Date(at + 10 * 3600000).toISOString().slice(0, 10), fp = 'a1b2c3d4e5f6', id = today + '_' + fp;
@@ -29,10 +29,12 @@ async function expect(label, allowed, action) {
 async function seed(values) { await env.withSecurityRulesDisabled(async c => { const db = c.firestore(), b = writeBatch(db); for (const [path, data] of Object.entries(values)) data === null ? b.delete(doc(db, K + path)) : b.set(doc(db, K + path), data); await b.commit(); }); }
 const stored = { day: today, fp, kind: 'error', msg: 'TypeError: x is undefined', src: 'js/prep.js:120 draw', stack: 'at draw (js/prep.js:120:4)', page: '#/prep', ver: '2026-12-11 15:05', dev: 'iPhone Safari 18 app', role: 'staff', n: 3, last: at - 60000, done: false, by: 'ann' };
 async function reset(extra) {
+  // Each reset's sessions from the clock now, not from the file's start: a run that crosses 04:00 stays signed in
+  const t = await sessionTime();
   const values = { 'config/main': config, ['errors/' + id]: extra === null ? null : { ...stored, ...extra } };
-  for (const [r, who] of Object.entries(roles)) if (who) { values['pinset/' + who] = { at: 1 }; values['sessions/' + r] = dailySession(who, { at }); }
+  for (const [r, who] of Object.entries(roles)) if (who) { values['pinset/' + who] = { at: 1 }; values['sessions/' + r] = dailySession(who, { at: t }); }
   await seed(values);
-  for (const uid of admins) await seedOwnerDevice(env, { uid, headId: 'kit', at });
+  for (const uid of admins) await seedOwnerDevice(env, { uid, headId: 'kit', at: t });
 }
 const by = r => roles[r] || '';
 // exactly what errSend() writes in js/prep.js: a merged set with n as an increment

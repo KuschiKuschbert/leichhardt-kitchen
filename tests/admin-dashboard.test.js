@@ -39,7 +39,10 @@ const toDash = async p => { await L.adminTab(p, 'dashboard'); await ready(p); };
     await toDash(p);
     ok(await p.locator('.dsh-needs').count() === 0 && await p.locator('.dsh-dtile').count() === 0, width + ': the Dashboard leaves today\'s numbers and the Inbox to the Inbox');
     ok(await p.locator('.dsh-head').count() === 3 && await L.txt(p, '.ad-title') === 'How we\'re going', width + ': the Dashboard is named How we\'re going, with three written headlines');
-    ok(/Worse, last 7 days/.test(await L.txt(p, '.dsh-heads')) && await p.locator('.dsh-head .dsh-more').evaluateAll(b => b.every(x => /^Open (Insights|Wastage)$/.test(x.textContent))), width + ': each headline names its period and the report it opens');
+    ok(/Worse, last 7 days/.test(await L.txt(p, '.dsh-heads')) && await p.locator('.dsh-head .dsh-more').evaluateAll(b => b.every(x => /^Open (Prep list|Wastage)$/.test(x.textContent))), width + ': each headline names its period and the report it opens');
+    // the Open buttons say the admin pages' own names (13 Dec 2026, A_TAB_NAMES): Prep list, never the older Insights
+    const opens = await p.locator('.dsh-more').allInnerTexts();
+    ok(opens.filter(t => t.trim() === 'Open Prep list').length >= 2 && opens.some(t => t.trim() === 'Order deadlines') && !opens.some(t => /Insights|^Cut-offs$/.test(t.trim())), width + ': the Open buttons say Prep list and Order deadlines, not Insights or Cut-offs (' + opens.join(' | ') + ')');
     const heads = await L.txt(p, '.dsh-heads');
     ok(/Waste is up: \d+ lines in the last 7 days, 7 the 7 before\./.test(heads) && /Garnish was the slowest section to tick/.test(heads), width + ': headlines say what changed in plain words (' + heads.slice(0, 160) + ')');
     const cell = await L.txt(p, '.dsh-cmp-t tbody tr:first-child td');

@@ -157,6 +157,7 @@ The detail is in [docs/prep-book.md](docs/prep-book.md) (moved 3 Nov 2026). Sear
 - Error log (11 Dec 2026): errors and app events (lock screens, sign-outs, reloads, redraws) on the kitchen devices, grouped in Admin, Kitchen setup, Error log, with Mark fixed. `docs/error-log.md`
 - Nightly learning (on the server)
 - Nightly backup (on the server)
+- The night watch (14 Dec 2026): the 03:00 night jobs start at their time, not hours late. `docs/night-watch.md`
 - Security header (20 Oct 2026)
 - Checking the rules
 - Security setup
