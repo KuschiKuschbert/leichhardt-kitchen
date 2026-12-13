@@ -3866,6 +3866,12 @@ html[data-text="xlarge"] .dk-name { white-space: normal; }
 .su-plan-sum { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.15rem 0.8rem; margin: 0.7rem 0 0.2rem; }
 .su-plan-sum dt { color: var(--muted); }
 .su-plan-sum dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+/* Recipe cards fill the one-dish link (step 2, 13 Dec 2026): the card's line above the supplier item, the trim question,
+   what the card does not count, and the card under a dish still to link */
+.su-card-line { margin: 0.1rem 0 0.15rem; overflow-wrap: anywhere; }
+.su-card-hint, .su-card-rest, .su-trim-sum { overflow-wrap: anywhere; }
+.su-trim-sum:empty, .su-sales-wait:empty { display: none; }
+.su-trim .chips { margin: 0 0 0.3rem; }
 .su-sales-link-row p { margin: 0.2rem 0 0; }
 .su-sales-row { grid-column: 2 / -1; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 0.65rem; min-width: 0; }
 .su-sales-explain, .su-sales-replace { flex: 1 0 100%; min-width: 0; overflow-wrap: anywhere; margin: 0.2rem 0 0; }

@@ -566,6 +566,126 @@
     });
     return out;
   }
+  /* Recipe cards fill the one-dish link (step 2 of the sales links mix, chosen 13 Dec 2026). The card is a starting point:
+     nothing here is saved, guessed or copied in silently. recipes is the book's list at the time of the call
+     (window.LK_DATA.recipes, with the head chef's in-book changes laid over it), so a card changed today is read as it is.
+     No reads: the recipes, the catalogue and the links are already in memory. */
+  var DISH_KINDS = ['batch', 'component'];
+  // "250G Rump S26", "250g rump" and "250 g Rump" are the same dish name; the AVC season tag (S26) is not part of it
+  function dishKey(name) {
+    return C.normaliseName(name).replace(/[^a-z0-9.]+/g, ' ').replace(/(\d)\s*(?:gms?|grams?|g)\b/g, '$1 g')
+      .replace(/(\d)\s*(kg|ml|l)\b/g, '$1 $2').replace(/\s+s\d{2}$/, '').replace(/\s+/g, ' ').trim();
+  }
+  /* The one dish card a till name belongs to: its name, short name or AVC name, the same once spacing and case are set
+     aside. None, or more than one, gives no card: the chef chooses. */
+  function dishCard(name, recipes) {
+    var key = dishKey(name), found = [];
+    if (!key) return { recipe: null, reason: 'none' };
+    (Array.isArray(recipes) ? recipes : []).forEach(function (r) {
+      if (!r || !r.id || DISH_KINDS.indexOf(r.kind) >= 0 || found.indexOf(r) >= 0) return;
+      if ([r.name, r.short, r.avc].some(function (n) { return typeof n === 'string' && n && dishKey(n) === key; })) found.push(r);
+    });
+    return found.length === 1 ? { recipe: found[0], reason: '' } : { recipe: null, reason: found.length ? 'several' : 'none' };
+  }
+  // Sizes written in a till name ("300g Rump Special": 300 g), to check against the card's amount
+  function tillSizes(name) {
+    var out = [], re = /(\d+(?:\.\d+)?)\s*(kg|g|ml|l)\b/g, m, text = C.normaliseName(name);
+    while ((m = re.exec(text))) out.push({ amount: Number(m[1]), unit: C.normaliseUnit(m[2]) });
+    return out;
+  }
+  function weighed(unit) { return C.convert(1, unit, 'g') !== null || C.convert(1, unit, 'ml') !== null; }
+  /* Each ingredient line of a card: a readable amount (unit '' when the card wrote none: the form asks), a house recipe
+     (counted on its own card, not here) or To come ([Qty]). The name and note together tell two schnitzels apart. */
+  function cardLines(recipe) {
+    return ((recipe && recipe.ingredients) || []).map(function (i, n) {
+      var name = String(i && i.name || '').trim(), note = String(i && i.note || '').trim(), q = String(i && i.q || '').trim();
+      var line = { n: n, name: name, note: note, q: q, key: nameKey(name) + ' | ' + nameKey(note), kind: '', amount: 0, unit: '' };
+      if (i && i.link) { line.kind = 'house'; return line; }
+      var p = !/\[/.test(q) && C.parseQuantity(q);
+      if (!p || !(p.amount > 0)) { line.kind = 'toCome'; return line; }
+      line.kind = 'amount'; line.amount = p.amount; line.unit = C.normaliseUnit(p.unit) || '';
+      return line;
+    }).filter(function (l) { return l.name; });
+  }
+  // A saved part that could have come from a card line: the same kind of unit, and as bought at least the card's
+  // amount and no more than twice it (trim and cooking loss under half)
+  function fits(part, line) {
+    if (!line.unit) return !weighed(part.unit) && Number(part.amount) === line.amount;
+    var bought = C.convert(Number(part.amount), part.unit, line.unit);
+    return bought !== null && bought >= line.amount * 0.999 && bought <= line.amount * 2;
+  }
+  /* Ingredient memory, worked out from the saved links, never stored: which supplier item a card line (name and note)
+     was linked to before. A part counts only when it pairs with exactly one line of its dish's card and that line with
+     only that part. Links that disagree give no memory for the line. */
+  function cardMemory(links, recipes, catalogue) {
+    var active = new Set(activeItems(catalogue).map(function (c) { return itemKey(c.sid, c.item.id); })), memory = new Map(), clash = new Set();
+    (links || []).forEach(function (link) {
+      var card = link && link.parts && link.parts.length ? dishCard(link.name, recipes).recipe : null;
+      if (!card) return;
+      var lines = cardLines(card).filter(function (l) { return l.kind === 'amount'; });
+      var pairs = link.parts.map(function (p) { return lines.filter(function (l) { return fits(p, l); }); });
+      pairs.forEach(function (hits, i) {
+        if (hits.length !== 1 || pairs.filter(function (h) { return h.indexOf(hits[0]) >= 0; }).length !== 1) return;
+        var p = link.parts[i], k = itemKey(p.sid, p.iid), line = hits[0];
+        if (!active.has(k)) return;
+        if (memory.has(line.key) && itemKey(memory.get(line.key).sid, memory.get(line.key).iid) !== k) clash.add(line.key);
+        else memory.set(line.key, { sid: p.sid, iid: p.iid });
+      });
+    });
+    clash.forEach(function (k) { memory.delete(k); });
+    return memory;
+  }
+  /* What a dish's card can fill in its link. Each line with an amount gets its supplier item from memory, else one clear
+     name match; lines without one are named as not counted, with house recipes and To come. A size in the till name
+     that differs from the card's ("300g Rump Special" against the 250 g card) leaves that amount for the chef to type. */
+  function cardFill(name, recipe, links, recipes, catalogue) {
+    if (!recipe) return null;
+    var others = (links || []).filter(function (l) { return nameKey(l.name) !== nameKey(name); });
+    var memory = cardMemory(others, recipes, catalogue), all = activeItems(catalogue), sizes = tillSizes(name);
+    var lines = cardLines(recipe).map(function (l) {
+      if (l.kind !== 'amount') return l;
+      var pick = memory.get(l.key), from = pick ? 'links' : '';
+      if (!pick && !unsettled(l.name)) {
+        var scored = all.map(function (c) { return { c: c, score: nameScore(l.name, c.item) }; }).filter(function (x) { return x.score > 0; })
+          .sort(function (a, b) { return b.score - a.score; });
+        if (scored.length && (scored.length === 1 || scored[0].score > scored[1].score)) { pick = { sid: scored[0].c.sid, iid: scored[0].c.item.id }; from = 'name'; }
+      }
+      var clash = l.unit && weighed(l.unit) ? sizes.find(function (s) {
+        var same = C.convert(s.amount, s.unit, l.unit);
+        return same !== null && Math.abs(same - l.amount) > 1e-9;
+      }) : null;
+      var out = Object.assign({}, l, { item: pick || null, from: from });
+      if (clash) out.till = { amount: clash.amount, unit: clash.unit };
+      return out;
+    });
+    return { recipe: { id: recipe.id, name: recipe.name }, lines: lines };
+  }
+  /* What one sale uses as bought: the card's amount with the trim or cooking loss added on top (250 g and 10 % is 275 g),
+     rounded to the gram or millilitre, or to 3 places in kg and L. */
+  function withTrim(amount, unit, percent) {
+    var pct = Number(percent);
+    if (!(amount > 0) || !(pct >= 0) || pct >= 100) return null;
+    var bought = amount * (1 + pct / 100), small = unit === 'g' || unit === 'ml';
+    return small ? Math.round(bought) : Math.round(bought * 1000) / 1000;
+  }
+  /* One supplier item's use in the sales week across the links given: the total in unit, and the dishes it came from.
+     A part in a unit that does not convert to unit is left out and said (partial). */
+  function itemWeek(report, links, sid, iid, unit) {
+    var sold = new Map(((report && report.rows) || []).map(function (r) { return [nameKey(r.name), r.qty]; }));
+    var out = { total: 0, names: [], partial: false };
+    (links || []).forEach(function (link) {
+      var qty = sold.get(nameKey(link.name));
+      (link.parts || []).forEach(function (p) {
+        if (p.sid !== sid || p.iid !== iid || !(qty > 0)) return;
+        var each = C.convert(Number(p.amount), p.unit, unit);
+        if (each === null) { out.partial = true; return; }
+        out.total += qty * each;
+        if (out.names.indexOf(link.name) < 0) out.names.push(link.name);
+      });
+    });
+    out.total = Math.round(out.total * 1000) / 1000;
+    return out;
+  }
   function samePart(a, b) {
     return a.sid === b.sid && a.iid === b.iid && sameAmount(a.amount, b.amount) && a.unit === b.unit && sameAmount(a.perOrder, b.perOrder) &&
       a.orderUnit === b.orderUnit && a.catalogueKey === b.catalogueKey;
@@ -675,5 +795,6 @@
 
   return { API: 1, coverDays: coverDays, countIn: countIn, nameKey: nameKey, itemKey: itemKey, catalogKey: catalogKey, validateReport: validateReport, portionSuggestions: portionSuggestions, planPortionMap: planPortionMap,
     validateLink: validateLink, validateSales: validateSales, suggest: suggest, validateDays: validateDays,
-    prepareHistory: prepareHistory, productForecast: productForecast, forecast: forecast, prepTopUp: prepTopUp, orderTopUp: orderTopUp };
+    prepareHistory: prepareHistory, productForecast: productForecast, forecast: forecast, prepTopUp: prepTopUp, orderTopUp: orderTopUp,
+    dishCard: dishCard, cardLines: cardLines, cardMemory: cardMemory, cardFill: cardFill, withTrim: withTrim, itemWeek: itemWeek };
 });

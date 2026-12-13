@@ -725,7 +725,7 @@
   function salesEnabled() { return window.LK_SUPPLIER_SALES_ENABLED === true; }
   function salesCore() { return window.LK_SUP_SALES_CORE; }
   function salesWithAssets() {
-    if (!salesCoreLoad) salesCoreLoad = (salesCore() && salesCore().prepareHistory && salesCore().planPortionMap && salesCore().coverDays ? Promise.resolve() : A.load('js/supplier-sales-core.js?v=4')).then(function () {
+    if (!salesCoreLoad) salesCoreLoad = (salesCore() && salesCore().prepareHistory && salesCore().planPortionMap && salesCore().coverDays && salesCore().cardFill ? Promise.resolve() : A.load('js/supplier-sales-core.js?v=5')).then(function () {
       if (!salesCore() || salesCore().API !== 1) throw { code: 'version' };
     }).catch(function (e) { salesCoreLoad = null; throw e; });
     return salesCoreLoad;
@@ -955,8 +955,10 @@
         var words = issue ? salesReasonWords(issue.reason) : kind === 'left' ? 'Left out' : kind === 'linked' ? 'Linked: ' + salesLinkWords(link) : 'Not sold this week';
         var tick = ticking ? '<label class="su-sales-check su-sales-tick"><input type="checkbox" data-sf="sales-tick" data-name="' + esc(row.name) + '"' + (sale.ticked.has(key) ? ' checked' : '') +
           ' aria-label="Tick ' + esc(row.name) + '"></label>' : '';
+        // a dish still to link says what its recipe card says (step 2, 13 Dec 2026); nothing when no card has its name
+        var card = !link && issue ? salesCardHint(row.name) : '';
         return '<div class="su-sales-link-row">' + tick + '<div><b>' + esc(row.name) + '</b><p class="hint">' + esc(row.qty) + ' sold · ' + esc(words) +
-          '</p></div>' + (edit ? button('sales-link', link ? 'Change' : 'Link', ' data-name="' + esc(row.name) + '" aria-label="' + esc((link ? 'Change link for ' : 'Link ') + row.name) + '"') : '') + '</div>';
+          '</p>' + (card ? '<p class="hint su-card-hint">' + esc(card) + '</p>' : '') + '</div>' + (edit ? button('sales-link', link ? 'Change' : 'Link', ' data-name="' + esc(row.name) + '" aria-label="' + esc((link ? 'Change link for ' : 'Link ') + row.name) + '"') : '') + '</div>';
       }).join('') : '<p class="hint">' + (query ? 'No dishes match this search.' : 'Nothing to link. Every dish sold is linked or left out.') + '</p>') + '</div>' +
       (visible.length > SALES_PAGE ? '<div class="su-pager"><span class="hint">' + (sale.page * SALES_PAGE + 1) + ' to ' + Math.min((sale.page + 1) * SALES_PAGE, visible.length) + ' of ' + visible.length + '</span><div class="btn-row">' +
         button('sales-prev', 'Previous', sale.page ? '' : ' disabled') +
@@ -967,6 +969,107 @@
     return s && s.items.find(function (i) { return i.id === iid && !i.archived; }) || null;
   }
   function blankSalesPart() { return { sid: M.sid, iid: '', amount: '', unit: '', perOrder: '', orderUnit: '', q: '' }; }
+  /* Recipe cards fill the one-dish link (step 2 of the sales links mix, chosen 13 Dec 2026,
+     docs/sales-links-recipe-options/brief.md). The cards are the book's own list as it is now: js/data.js with the head
+     chef's in-book changes laid over it (js/overlay.js). No read. The card is a starting point: a weighed amount waits for
+     the trim answer, a bare "1" waits for its unit, and a till name with another size waits for the chef's amount. Only
+     the usual link fields are saved; where a part came from (card, trim) stays on this screen. */
+  function salesRecipes() { return window.LK_DATA && Array.isArray(window.LK_DATA.recipes) ? window.LK_DATA.recipes : []; }
+  function salesDishes() {
+    return salesRecipes().filter(function (r) { return r && r.id && r.name && r.kind !== 'batch' && r.kind !== 'component'; })
+      .slice().sort(function (a, b) { return a.name < b.name ? -1 : a.name > b.name ? 1 : 0; });
+  }
+  function salesWeighed(unit) { return !!unit && (C.convert(1, unit, 'g') !== null || C.convert(1, unit, 'ml') !== null); }
+  // A card line as the chef reads it: "Rump (grain-fed), 250 g"
+  function salesCardText(l) { return l.name + (l.note ? ' (' + l.note + ')' : '') + (l.q ? ', ' + l.q : ''); }
+  // Under a dish still to link: "Recipe card: 250 g Rump and 1 more". Nothing when no card has its name.
+  function salesCardHint(name) {
+    var core = salesCore(), card = core.dishCard(name, salesRecipes()).recipe;
+    if (!card) return '';
+    var lines = core.cardLines(card).filter(function (l) { return l.kind === 'amount'; });
+    return 'Recipe card: ' + (lines.length ? lines[0].q + ' ' + lines[0].name + (lines.length > 1 ? ' and ' + (lines.length - 1) + ' more' : '') : 'amounts to come');
+  }
+  function salesCardPart(l) {
+    var i = l.item && salesCatalogueItem(l.item.sid, l.item.iid);
+    var p = Object.assign(blankSalesPart(), { sid: i ? l.item.sid : M.sid, iid: i ? i.id : '', unit: l.unit, orderUnit: i ? i.orderUnit : '' });
+    p.card = { n: l.n, name: l.name, text: salesCardText(l), amount: l.amount, unit: l.unit, from: i ? l.from : '', till: l.till || null };
+    p.pct = '';
+    // A weighed amount asks trim or cooking loss first; a count (1 schnitzel) is bought as it is, and a bare 1 asks its unit
+    if (!l.till && salesWeighed(l.unit)) p.trim = '';
+    else { p.trim = 'na'; if (!l.till) p.amount = String(l.amount); }
+    return p;
+  }
+  // Fill the form from a card: every line with one clear supplier item becomes a part; what the chef already chose stays
+  function salesCardFill(form, recipe) {
+    var fill = salesCore().cardFill(form.name, recipe, M.sales.data.links, salesRecipes(), M.suppliers || []);
+    form.card = { id: recipe.id, name: recipe.name, lines: fill.lines };
+    var keep = form.parts.filter(function (p) { return p.iid || String(p.amount).trim(); });
+    form.parts = keep.concat(fill.lines.filter(function (l) { return l.kind === 'amount' && l.item; }).map(salesCardPart)).slice(0, 8);
+    if (!form.parts.length) form.parts = [blankSalesPart()];
+  }
+  // The amount as bought from the trim answer: 250 g and No trim is 250 g; with 10 % on top, 275 g
+  function salesTrimAmount(p) {
+    if (!p.card || p.trim === 'na' || p.trim === '') return;
+    var v = p.trim === 'none' ? p.card.amount : salesCore().withTrim(p.card.amount, p.card.unit, String(p.pct).trim() === '' ? NaN : Number(String(p.pct).replace(',', '.')));
+    p.amount = v === null ? '' : String(v); p.unit = p.card.unit;
+  }
+  function salesTrimWords(p) {
+    if (!p.card || (p.trim !== 'none' && p.trim !== 'add') || String(p.amount).trim() === '') return '';
+    var card = salesAmount(p.card.amount, p.card.unit), bought = salesAmount(Number(p.amount), p.unit);
+    return p.trim === 'none' ? card + ' on the card, no trim: ' + bought + ' as bought for one sale.' :
+      card + ' on the card + ' + String(p.pct).trim() + ' % trim or cooking loss = ' + bought + ' as bought for one sale.';
+  }
+  function salesCardPartHTML(p, n) {
+    if (!p.card) return '';
+    var from = p.card.from === 'links' ? 'The supplier item linked for it before. Check it is still right.' : p.card.from === 'name' ? 'Supplier item found by its name. Check it is the right one.' : 'No supplier item found for it. Choose one.';
+    var ask = p.card.till ? 'The till name says ' + salesAmount(p.card.till.amount, p.card.till.unit) + '; the card says ' + salesAmount(p.card.amount, p.card.unit) + '. Type what one sale uses.' :
+      !p.card.unit ? 'The card says ' + p.card.amount + ' with no unit. Type the unit, like pieces.' : '';
+    return '<p class="su-card-line">Recipe card: <b>' + esc(p.card.text) + '</b></p><p class="hint">' + esc(from) + (ask ? ' ' + esc(ask) : '') + '</p>';
+  }
+  function salesTrimHTML(p, n) {
+    if (!p.card || p.trim === 'na') return '';
+    // Nothing chosen at first: the chef answers, and the chosen chip fills in ink
+    var chip = function (cmd, v, words) { return '<button type="button" class="chip" data-su="' + cmd + '" data-part="' + n + '" aria-pressed="' + (p.trim === v) + '">' + words + '</button>'; };
+    return '<div class="su-trim" role="group" aria-labelledby="su-trim-' + n + '"><p class="su-q" id="su-trim-' + n + '">Trim or cooking loss?</p><div class="chips">' +
+      chip('sales-trim-none', 'none', 'No trim') + chip('sales-trim-add', 'add', 'Add trim, in %') + '</div>' +
+      (p.trim === 'add' ? '<div class="su-form-grid">' + salesPartField('sales-trim', 'Trim or cooking loss, in %', p.pct, n, { decimal: true }) + '</div>' : '') +
+      '<p class="hint su-trim-sum" aria-live="polite">' + esc(salesTrimWords(p)) + '</p></div>';
+  }
+  // Under the parts: what the card counts and what it does not, and a way to count another line of it
+  function salesCardRestHTML(form) {
+    if (!form.card) return '';
+    var used = new Set(form.parts.filter(function (p) { return p.card; }).map(function (p) { return p.card.n; }));
+    var lines = form.card.lines, free = lines.filter(function (l) { return l.kind === 'amount' && !used.has(l.n); });
+    var counted = lines.filter(function (l) { return used.has(l.n); }).map(function (l) { return l.name; });
+    var names = function (list) { return list.map(function (l) { return l.name; }); };
+    var house = names(lines.filter(function (l) { return l.kind === 'house'; })), soon = names(lines.filter(function (l) { return l.kind === 'toCome'; }));
+    var not = [];
+    if (free.length) not.push(salesNames(names(free)) + ' (no supplier item found)');
+    if (house.length) not.push(salesNames(house) + (house.length === 1 ? ' (a house recipe)' : ' (house recipes)'));
+    if (soon.length) not.push(salesNames(soon) + ' (amount to come)');
+    return '<p class="hint su-card-rest">Filled from the recipe card ' + esc(form.card.name) + '. ' + (counted.length ? 'Counts ' + esc(salesNames(counted)) + '.' : 'Counts nothing from it yet.') +
+      (not.length ? ' Not counted here: ' + esc(not.join('; ')) + '.' : '') + '</p>' +
+      (free.length && form.parts.length < 8 ? '<label class="field"><span class="label">Count another line from the card</span><select class="search" data-sf="sales-card-line"><option value="">Choose a line</option>' +
+        free.map(function (l) { return '<option value="' + l.n + '">' + esc(salesCardText(l)) + '</option>'; }).join('') + '</select></label>' : '');
+  }
+  // No card has the dish's name, or more than one: the chef can choose the card to fill from
+  function salesCardPickHTML(form) {
+    if (form.card || !form.cardReason) return '';
+    return '<label class="field"><span class="label">' + (form.cardReason === 'several' ? 'More than one recipe card has this name. Fill from one' : 'No recipe card has this name. Fill from one') +
+      '</span><select class="search" data-sf="sales-card"><option value="">Choose a recipe card</option>' +
+      salesDishes().map(function (r) { return '<option value="' + esc(r.id) + '">' + esc(r.name) + '</option>'; }).join('') + '</select></label>';
+  }
+  // A link saved before is not filled over: its card shows for reference only
+  function salesCardRefHTML(form) {
+    if (form.card || form.cardReason) return '';
+    var core = salesCore(), card = core.dishCard(form.name, salesRecipes()).recipe;
+    if (!card) return '';
+    var lines = core.cardLines(card).filter(function (l) { return l.kind === 'amount'; });
+    return '<p class="hint su-card-rest">Recipe card ' + esc(card.name) + ': ' + (lines.length ? esc(lines.map(salesCardText).join('; ')) : 'amounts to come') + '.</p>';
+  }
+  function salesWaiting(form) {
+    return form.parts.filter(function (p) { return p.card && p.trim === '' && salesCatalogueItem(p.sid, p.iid); });
+  }
   /* One dish's link in plain words (council, 13 Dec 2026, docs/sales-links-recipe-options/brief.md, step 1). The book
      works out how much of the portion unit one order unit holds: from the two units (1 kg is 1000 g), or from the
      catalogue's confirmed pack conversion in the unit the chef chose. Only when neither can tell does the form ask.
@@ -1003,6 +1106,10 @@
     var total = sold * amount, orderUnit = i.orderUnit || p.orderUnit, per = salesConversion(p, i);
     if (per === null && Number(p.perOrder) > 0) per = Number(p.perOrder);
     var out = sold + ' sold x ' + salesAmount(amount, p.unit) + ' = ' + salesAmount(total, p.unit) + ' in the sales week.';
+    // The item's whole week: the other dishes already linked to it, with this one (step 2, the item total)
+    var core = salesCore(), data = M.sales.data, mine = core.nameKey(name);
+    var week = data && data.report ? core.itemWeek(data.report, data.links.filter(function (l) { return core.nameKey(l.name) !== mine; }), p.sid, p.iid, p.unit) : null;
+    if (week && week.names.length) out += ' With ' + salesNames(week.names) + ', ' + i.name + ' comes to ' + salesAmount(week.total + total, p.unit) + ' in the sales week.';
     if (per > 0 && C.normaliseUnit(orderUnit) && C.convert(1, orderUnit, p.unit) === null) {
       var cases = Math.round(total / per * 10) / 10, word = C.normaliseUnit(orderUnit);
       if (cases !== 1 && !/s$/.test(word)) word += /(x|ch|sh)$/.test(word) ? 'es' : 's';
@@ -1034,32 +1141,35 @@
   function salesPartHTML(form, p, n) {
     var i = salesCatalogueItem(p.sid, p.iid), multiple = form.parts.length > 1, orderUnit = i && i.orderUnit || p.orderUnit;
     var ask = i && C.normaliseUnit(p.unit) && C.normaliseUnit(orderUnit) && salesConversion(p, i) === null, sum = salesSumText(form.name, p);
-    return '<fieldset class="su-sales-part"><legend>Supplier item' + (multiple ? ' ' + (n + 1) : '') + '</legend>' +
+    // A card amount still waiting for the trim answer shows no amount yet: the card's plate amount is never the bought one
+    var waiting = p.card && p.trim === '';
+    return '<fieldset class="su-sales-part"><legend>Supplier item' + (multiple ? ' ' + (n + 1) : '') + '</legend>' + salesCardPartHTML(p, n) +
       '<div class="su-form-grid"><label class="field"><span class="label">Supplier</span><select class="search" data-sf="sales-supplier" data-part="' + n + '">' +
       (M.suppliers || []).map(function (s) { return '<option value="' + esc(s.id) + '"' + (s.id === p.sid ? ' selected' : '') + '>' + esc(s.name) + '</option>'; }).join('') +
       '</select></label>' + salesPartField('sales-item-q', 'Find a supplier item', p.q, n, { search: true }) +
       '<label class="field"><span class="label">Supplier item</span><select class="search" data-sf="sales-item" data-part="' + n + '">' +
       salesPartOptions(p) + '</select></label></div>' +
-      (i ? '<p class="hint">Pack: ' + esc(i.pack || 'not set') + (i.orderUnit ? ' · ordered by the ' + esc(i.orderUnit) : '') + '</p>' +
-        '<div class="su-form-grid">' + salesPartField('sales-amount', 'Used in one sale', p.amount, n, { decimal: true }) +
+      (i ? '<p class="hint">Pack: ' + esc(i.pack || 'not set') + (i.orderUnit ? ' · ordered by the ' + esc(i.orderUnit) : '') + '</p>' + salesTrimHTML(p, n) +
+        (waiting ? '' : '<div class="su-form-grid">' + salesPartField('sales-amount', 'Used in one sale', p.amount, n, { decimal: true }) +
         salesPartField('sales-unit', 'Unit', p.unit, n, { list: true }) +
         (i.orderUnit ? '' : salesPartField('sales-order-unit', 'How it is ordered, like case or kg', p.orderUnit, n, { list: true })) +
-        (ask ? salesPartField('sales-per-order', 'How many ' + esc(C.normaliseUnit(p.unit)) + ' in one ' + esc(C.normaliseUnit(orderUnit)), p.perOrder, n, { decimal: true }) : '') + '</div>' : '') +
+        (ask ? salesPartField('sales-per-order', 'How many ' + esc(C.normaliseUnit(p.unit)) + ' in one ' + esc(C.normaliseUnit(orderUnit)), p.perOrder, n, { decimal: true }) : '') + '</div>') : '') +
       '<p class="su-sales-sum" aria-live="polite">' + esc(sum) + '</p>' +
       (multiple ? button('sales-drop-part', 'Remove item', ' data-part="' + n + '"') : '') + '</fieldset>';
   }
   function salesLinkHTML(form) {
-    var sold = salesSold(form.name), busy = M.saving || M.sales.stale;
+    var sold = salesSold(form.name), busy = M.saving || M.sales.stale, wait = salesWaiting(form);
     var note = form.problem ? '<p class="su-error" id="su-sales-link-problem" tabindex="-1" role="alert">' + esc(form.problem) +
       (M.sales.stale ? ' ' + smallButton('sales-refresh', 'Load the latest') : '') + '</p>' :
       form.note ? '<p class="su-status" id="su-sales-link-problem" tabindex="-1" role="status">' + esc(form.note) + '</p>' : '';
     return '<section class="su-sales-form" aria-labelledby="su-sales-link-title"><h3 id="su-sales-link-title" tabindex="-1">' + esc(form.name) + '</h3>' +
       '<p class="hint">' + (sold === null ? '' : esc(sold) + ' sold in the sales week. ') + 'What one sale uses, as you buy it. Count any trim or cooking loss in the amount.</p>' +
-      form.parts.map(function (p, n) { return salesPartHTML(form, p, n); }).join('') +
+      salesCardPickHTML(form) + salesCardRefHTML(form) + form.parts.map(function (p, n) { return salesPartHTML(form, p, n); }).join('') + salesCardRestHTML(form) +
       '<datalist id="su-sales-units">' + ['kg', 'g', 'L', 'ml', 'pieces', 'packs', 'cases', 'cartons', 'bags', 'trays'].map(function (u) { return '<option value="' + u + '"></option>'; }).join('') + '</datalist>' +
       note + (form.ignore ? '<div class="su-confirm"><p>Leave out ' + esc(form.name) + '? It stays out of the sales sums until someone links it.</p>' +
       '<div class="btn-row">' + button('sales-confirm-ignore', M.saving ? inkLabel('Saving...') : 'Leave out', busy ? ' disabled' : '', true) + button('sales-cancel-ignore', 'Keep linking') + '</div></div>' :
-      '<div class="btn-row">' + button('sales-save-link', M.saving ? inkLabel('Saving...') : 'Save link', busy ? ' disabled' : '', true) +
+      (wait.length ? '<p class="hint su-sales-wait">Answer trim or cooking loss to save.</p>' : '') +
+      '<div class="btn-row">' + button('sales-save-link', M.saving ? inkLabel('Saving...') : 'Save link', busy || wait.length ? ' disabled' : '', true) +
       button('sales-add-part', 'Add another supplier item', form.parts.length >= 8 ? ' disabled' : '') +
       button('sales-ignore', 'Leave out') + button('sales-close-link', 'Cancel') + '</div>') + '</section>';
   }
@@ -1270,8 +1380,13 @@
     var core = salesCore(), key = core.nameKey(name);
     if (!sale.data.report.rows.some(function (r) { return core.nameKey(r.name) === key; })) return;
     var current = summary.links.get(key);
-    sale.link = { name: name, baseV: sale.data.v, ignore: false, problem: '', note: '',
+    sale.link = { name: name, baseV: sale.data.v, ignore: false, problem: '', note: '', card: null, cardReason: '',
       parts: current && current.parts.length ? clone(current.parts) : [blankSalesPart()] };
+    // Not linked yet, or left out: the dish's recipe card fills the form, or the chef can choose the card
+    if (!(current && current.parts.length)) {
+      var found = core.dishCard(name, salesRecipes());
+      if (found.recipe) salesCardFill(sale.link, found.recipe); else sale.link.cardReason = found.reason;
+    }
     sale.problem = ''; sale.note = ''; draw(); focusBack('#su-sales-link-title');
   }
   function saveSalesLink(ignored) {
@@ -1282,6 +1397,8 @@
       link = core.validateLink({ name: form.name, parts: ignored ? [] : form.parts.map(function (p) {
         var i = salesCatalogueItem(p.sid, p.iid);
         if (!i) throw { code: 'invalid', message: 'Choose the supplier item for each line.' };
+        if (p.card && p.trim === '') throw { code: 'invalid', message: 'Answer trim or cooking loss for ' + p.card.name + '.' };
+        if (p.card && p.trim === 'add' && String(p.amount).trim() === '') throw { code: 'invalid', message: 'Type the trim or cooking loss for ' + p.card.name + ' in %, like 10.' };
         if (String(p.amount).trim() === '' || !C.normaliseUnit(p.unit)) throw { code: 'invalid', message: 'Type what one sale uses and its unit, like 250 g.' };
         var orderUnit = i.orderUnit || p.orderUnit, per = salesConversion(p, i);
         if (!C.normaliseUnit(orderUnit)) throw { code: 'invalid', message: 'Type how ' + i.name + ' is ordered, like case or kg.' };
@@ -1318,18 +1435,45 @@
       swap(M.root.querySelector('.su-order-actions'), dockHTML(draft())); return;
     }
     if (!form) return;
+    if (changed && fieldName === 'sales-card') {
+      var recipe = salesDishes().find(function (r) { return r.id === el.value; });
+      if (!recipe) return;
+      salesCardFill(form, recipe); form.problem = ''; draw(); focusBack('#su-sales-link-title'); return;
+    }
+    if (changed && fieldName === 'sales-card-line') {
+      var line = form.card && form.card.lines.find(function (l) { return String(l.n) === el.value && l.kind === 'amount'; });
+      if (!line || form.parts.length >= 8) return;
+      // the first part, still blank, is used for it; otherwise the line joins as one more supplier item
+      var blank = form.parts.length === 1 && !form.parts[0].iid && !String(form.parts[0].amount).trim() && !form.parts[0].card;
+      var added = salesCardPart(line);
+      if (blank) form.parts[0] = added; else form.parts.push(added);
+      draw(); focusBack('[data-sf="sales-item"][data-part="' + (blank ? 0 : form.parts.length - 1) + '"]'); return;
+    }
     var n = Number(el.getAttribute('data-part')), part = form.parts[n], i;
     if (!part || !el.hasAttribute('data-part')) return;
+    // where a part came from on the card, and its trim answer, stay when the chef changes the supplier or the item
+    var fromCard = part.card ? { card: part.card, trim: part.trim, pct: part.pct, amount: part.amount, unit: part.unit } : {};
     if (changed && fieldName === 'sales-supplier') {
-      form.parts[n] = Object.assign(blankSalesPart(), { sid: el.value });
+      form.parts[n] = Object.assign(blankSalesPart(), { sid: el.value }, fromCard);
       draw(); return;
     }
     if (changed && fieldName === 'sales-item') {
-      // The catalogue's par unit is a starting unit only; the conversion is worked out at Save (salesConversion())
+      // The catalogue's par unit is a starting unit only; the conversion is worked out at Save (salesConversion()).
+      // A card part keeps the card's unit (or none yet, for a bare 1: the chef types it).
       i = salesCatalogueItem(part.sid, el.value);
       form.parts[n] = Object.assign(blankSalesPart(), { sid: part.sid, iid: i ? i.id : '', q: part.q,
-        amount: part.amount, unit: i ? i.parUnit : '', orderUnit: i ? i.orderUnit : '' });
+        amount: part.amount, unit: i ? i.parUnit : '', orderUnit: i ? i.orderUnit : '' }, fromCard, { iid: i ? i.id : '', orderUnit: i ? i.orderUnit : '' });
       form.problem = ''; draw(); return;
+    }
+    if (fieldName === 'sales-trim') {
+      part.pct = el.value; salesTrimAmount(part);
+      // While typing only the words and the sum change: nothing moves under the finger
+      var trimBox = el.closest('fieldset'), amountBox = trimBox.querySelector('[data-sf="sales-amount"]');
+      if (amountBox) amountBox.value = part.amount;
+      var said = trimBox.querySelector('.su-trim-sum'), sumBox = trimBox.querySelector('.su-sales-sum');
+      if (said) said.textContent = salesTrimWords(part);
+      if (sumBox) sumBox.textContent = salesSumText(form.name, part);
+      return;
     }
     if (fieldName === 'sales-item-q' && !changed) {
       part.q = el.value;
@@ -1406,6 +1550,12 @@
     if (!sale.link) return;
     if (cmd === 'sales-save-link' || cmd === 'sales-confirm-ignore') { saveSalesLink(cmd === 'sales-confirm-ignore'); return; }
     if (cmd === 'sales-close-link' || cmd === 'sales-back') { sale.link = null; sale.problem = ''; draw(); focusBack('[data-su="sales-links"]'); return; }
+    if (cmd === 'sales-trim-none' || cmd === 'sales-trim-add') {
+      var tn = Number(el.getAttribute('data-part')), tp = sale.link.parts[tn];
+      if (!tp || !tp.card || tp.trim === 'na') return;
+      tp.trim = cmd === 'sales-trim-none' ? 'none' : 'add'; salesTrimAmount(tp); sale.link.problem = '';
+      draw(); focusBack(cmd === 'sales-trim-add' ? '[data-sf="sales-trim"][data-part="' + tn + '"]' : '[data-su="sales-trim-none"][data-part="' + tn + '"]'); return;
+    }
     if (cmd === 'sales-add-part' && sale.link.parts.length < 8) sale.link.parts.push(blankSalesPart());
     if (cmd === 'sales-drop-part' && sale.link.parts.length > 1) sale.link.parts.splice(Number(el.getAttribute('data-part')), 1);
     if (cmd === 'sales-ignore' || cmd === 'sales-cancel-ignore') sale.link.ignore = cmd === 'sales-ignore';
