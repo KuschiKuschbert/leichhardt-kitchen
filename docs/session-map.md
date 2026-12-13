@@ -5,9 +5,9 @@ Dated entries come first. At the start of a month, move the month before last in
 
 ## Rules tests stay signed in across 04:00, 14 December 2026
 
-The proofreader rules test failed 20 checks when a Click tests run crossed 04:00 Queensland time: each reset seeded sessions from the file's start, and those had already ended. Each reset now takes its sessions from `sessionTime()`, which waits out 04:00 when it is less than a minute away. The story and the proof: `docs/flaky-tests.md` (A rules run that crossed 04:00).
+The proofreader rules test failed 20 checks when a Click tests run crossed 04:00 Queensland time: each reset seeded sessions from the file's start, and those had already ended. Each reset now takes its sessions from `sessionTime()`, which waits out 04:00 when it is less than a minute away, and every rules file waits at its start when 04:00 is less than three minutes away. The story and the proof: `docs/flaky-tests.md` (A rules run that crossed 04:00).
 
-Files: `tests/rules/device-auth-fixtures.mjs` (`sessionTime()`), `tests/rules/proofreader.test.mjs` and `tests/rules/errlog.test.mjs` (`reset()`), `docs/flaky-tests.md`.
+Files: `tests/rules/device-auth-fixtures.mjs` (`sessionTime()` and the wait at a file's start), `tests/rules/proofreader.test.mjs` and `tests/rules/errlog.test.mjs` (`reset()`), `docs/flaky-tests.md`.
 
 ## Link from the recipe cards: many dishes in one go, 14 December 2026
 

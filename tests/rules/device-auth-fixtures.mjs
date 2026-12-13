@@ -31,3 +31,8 @@ export async function seedOwnerDevice(env, { pin = '0000', uid = 'owner', headId
   });
   return session;
 }
+
+// Every rules file that seeds a session imports this file before it reads the clock, and most keep that one time for
+// the whole file. When 04:00 is less than three minutes away, the file waits here for it to pass, so its sessions
+// cannot end while it runs. The longest file, client-shapes.test.mjs, took 53 s on the emulator here (14 Dec 2026).
+await sessionTime(180000);
