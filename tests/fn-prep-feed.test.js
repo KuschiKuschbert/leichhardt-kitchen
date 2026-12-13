@@ -31,13 +31,13 @@ function fn(o) {
   await p.click('[data-p="fnneed-fold"]'); await L.settle(p, 200);
   await L.waitFor(p, () => /Dried fruit salad/.test((document.querySelector('.nb-right') || {}).textContent || '')).catch(() => {});
   const t = (await L.txt(p, '.nb-right') || '').replace(/\s+/g, ' ');
-  ok(/Party pies 50 pieces/.test(t) && /Smith 50th: 5 platters/.test(t), 'today: 5 Aussie platters need 50 party pies, and it says for whom');
+  ok(/Party pies 60 pieces/.test(t) && /Smith 50th: 5 platters/.test(t), 'today: 5 Aussie platters need 60 party pies (12 each, the head chef\'s card), and it says for whom');
   ok(/Leg ham 400 g/.test(t) && /Cheese selection 1\.2 kg/.test(t) && /Brown 21st: 4 platters/.test(t), 'tomorrow: 4 Antipasto platters, leg ham 400 g and cheese 1.2 kg');
   ok(/Dried fruit salad amount to come/.test(t), 'an amount the card does not give says amount to come');
-  await p.click('[data-p="fnneed"][aria-label="Add Party pies, 50 pieces"]'); await L.settle(p, 600);
+  await p.click('[data-p="fnneed"][aria-label="Add Party pies, 60 pieces"]'); await L.settle(p, 600);
   const line = await p.evaluate(() => Object.values(window.__fake.dump()).filter(v => v && v.text === 'Party pies' && !v.fn)[0]);
-  ok(line && line.qty === '50 pieces' && line.qn === 50 && line.qu === 'pieces', 'Add puts Party pies, 50 pieces on the prep list');
-  ok(/Party pies 50 pieces[^]*?On the list/.test((await L.txt(p, '.nb-right') || '').replace(/\s+/g, ' ')), 'then it says On the list');
+  ok(line && line.qty === '60 pieces' && line.qn === 60 && line.qu === 'pieces', 'Add puts Party pies, 60 pieces on the prep list');
+  ok(/Party pies 60 pieces[^]*?On the list/.test((await L.txt(p, '.nb-right') || '').replace(/\s+/g, ' ')), 'then it says On the list');
   await p.click('[data-p="fnneed-hide"][aria-label="Not needed: Sausage rolls"]'); await L.settle(p, 300);
   ok(!/Sausage rolls/.test(await L.txt(p, '.fnn') || ''), 'Not needed hides it');
   ok(p.errors.length === 0, 'no page errors ' + p.errors.join(' | '));
