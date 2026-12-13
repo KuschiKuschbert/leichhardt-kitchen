@@ -29,7 +29,7 @@
   function now() { return T.now(); }
   var LIST_STALE = 30 * 60000;   // Manage functions reads its whole list again at a change once it is this old (changed())
   function today() { return T.day(); }
-  var E = { root: null, sub: [], list: null, listErr: false, q: '', chip: 'up', ed: null, pending: {}, armed: '', armTimer: null, removing: {}, identity: '', suspended: false };
+  var E = { root: null, sub: [], list: null, listErr: false, q: '', chip: 'draft', back: '#/fn', ed: null, pending: {}, armed: '', armTimer: null, removing: {}, identity: '', suspended: false };
   function identity() { var api = B(); return api.identity ? api.identity() : [api.pin(), api.who()].join('|'); }
   function workLock() { var api = B(); return api.workLock ? api.workLock() : null; }
   function owned(owner) { var lock = workLock(); return E.identity === owner && (identity() === owner || lock && lock.identity === owner); }
@@ -231,7 +231,11 @@
       E.list = sn.docs.map(function (x) { return E.removing[x.id] || M.derive(Object.assign({ id: x.id }, x.data())); }); E.listAt = now(); draw();
     }, function () { if (asked === E.listAsk) E.listAsk = 0; if (!owned(owner)) return; E.listErr = true; if (E.list === 'loading') E.list = null; draw(); });
   }
-  var CHIPS = [['up', 'Coming up'], ['draft', 'Drafts'], ['past', 'Past'], ['cancelled', 'Cancelled'], ['all', 'All'], ['deleted', 'Deleted']];
+  /* One list of what is coming up (owner, 13 Dec 2026): Functions and events (#/fn) shows the confirmed functions to
+     everyone, with New function and Drafts on top for someone who may book. This page keeps what that one does not:
+     drafts, past, cancelled and deleted functions, and a search through all of them (All). Its Coming up chip went, as
+     it was the same functions a second time. */
+  var CHIPS = [['draft', 'Drafts'], ['past', 'Past'], ['cancelled', 'Cancelled'], ['deleted', 'Deleted'], ['all', 'All']];
   function inChip(f, c) {
     var t = today(), done = f.date && f.date < t;
     if (c === 'deleted') return !!f.removed;
@@ -243,7 +247,7 @@
     return true;
   }
   function listHTML() {
-    var head = '<div class="fe-head"><h2 id="rtitle" tabindex="-1">Manage functions</h2><div class="btn-row"><a class="btn dark" href="#/functions/new">New function</a><a class="btn" href="#/fn">Functions and events</a></div></div>';
+    var head = '<div class="fe-head"><h2 id="rtitle" tabindex="-1">Drafts and past functions</h2><div class="btn-row"><a class="btn dark" href="#/functions/new">New function</a><a class="btn" href="#/fn">Functions and events</a></div></div>';
     if (E.list === 'loading' || (!E.list && !E.listErr)) return head + loading('Loading functions...', 'chef', 3);
     if (!E.list) return head + '<p class="p-err" role="alert">Could not load the functions. Check the signal.</p><div class="btn-row"><button type="button" class="btn" data-fe="reload">Try again</button></div>';
     var drafts = Object.keys(localStorage || {}).filter(function (k) { return k.indexOf('lk.fe.draft.') === 0; });
@@ -266,7 +270,7 @@
     return head + (drafts.indexOf(draftKey('new')) >= 0 ? '<p class="fe-note">A new function you started is not saved yet. <a href="#/functions/new">Carry on with it</a>.</p>' : '') +
       '<div class="fe-list-tools"><div class="field"><label class="label" for="fe-q">Search</label><input id="fe-q" class="search" data-ff="q" value="' + esc(E.q) + '" placeholder="Name or place" autocomplete="off"></div>' +
       '<div class="chips scroll" role="group" aria-label="Show">' + CHIPS.map(function (c) { return '<button type="button" class="chip" data-fe="chip" data-v="' + c[0] + '" aria-pressed="' + (E.chip === c[0]) + '">' + c[1] + ' <span class="lv-n">' + E.list.filter(function (f) { return inChip(f, c[0]); }).length + '</span></button>'; }).join('') + '</div></div>' +
-      (body || '<p class="hint">No functions here.</p>') + (E.listAt ? '<p class="hint">Read ' + esc(stamp(E.listAt)) + '. <button type="button" class="linkish" data-fe="reload">Read again</button></p>' : '');
+      (body || '<p class="hint">' + (E.chip === 'draft' && !q ? 'No drafts. A new function stays here until it is confirmed.' : 'No functions here.') + '</p>') + (E.listAt ? '<p class="hint">Read ' + esc(stamp(E.listAt)) + '. <button type="button" class="linkish" data-fe="reload">Read again</button></p>' : '');
   }
 
   // Keep the card link and its actions separate: cancelling or deleting never opens the form.
@@ -310,7 +314,7 @@
       // The saved draft was explicitly deleted. Other drafts and customer contact records stay untouched.
       if (removed) lsSet(draftKey(id), '');
       if (E.ed && E.ed.id === id) {
-        if (removed) { E.ed = null; if (active()) window.LK_APP.returnTo('#/functions'); }
+        if (removed) { E.ed = null; if (active()) window.LK_APP.returnTo(E.back); }
         else { E.ed.saved = f; E.ed.v = f.v; E.ed.status = f.status; E.ed.hist = null; E.ed.d = fromDoc(f, E.ed.savedC); }
       }
       toast(removed ? 'Deleted from the list. History is kept. Restore it from Deleted.' : 'Restored to Cancelled. Review and confirm it before service.');
@@ -991,7 +995,7 @@
     }
     if (a === 'confirm') { save('confirm'); return; }
     if (a === 'dup') { var src = clone(d); history.pushState(null, '', '#/functions/new'); if (window.LK_APP && window.LK_APP.noteRoute) window.LK_APP.noteRoute(false); E.sub = ['new']; openNew(src); return; }
-    if (a === 'drop') { if (!arm('drop')) return; forget(e); if (e.isNew) { E.ed = null; window.LK_APP.returnTo('#/functions'); return; } e.d = fromDoc(e.saved, e.savedC); e.status = e.saved.status; e.legacyContactV = null; e.restored = false; e.shown = []; draw(); return; }
+    if (a === 'drop') { if (!arm('drop')) return; forget(e); if (e.isNew) { E.ed = null; window.LK_APP.returnTo(E.back); return; } e.d = fromDoc(e.saved, e.savedC); e.status = e.saved.status; e.legacyContactV = null; e.restored = false; e.shown = []; draw(); return; }
     // their version over the changes typed here: a second tap first, like Drop my changes (29 Oct 2026)
     if (a === 'theirs') { if (dirty() && !arm('theirs')) return; forget(e); E.ed = null; openId(e.id); return; }
     if (a === 'mine') { e.v = e.conflict.v; e.saved = e.conflict.doc; e.legacyContactV = null; e.conflict = null; save('save'); return; }
@@ -1004,6 +1008,15 @@
   function mount(root, route) {
     var owner = identity(), sub = route.sub || [];
     if (!P.fnOK() || workLock()) return;
+    // Past, cancelled and deleted at the foot of Functions and events opens this list on Past (#/functions/past, never
+    // a function's id: those always end in a time code, newId())
+    if (sub[0] === 'past' && sub.length === 1) {
+      E.chip = 'past'; sub = []; history.replaceState(history.state, '', '#/functions');
+      if (window.LK_APP && window.LK_APP.noteRoute) window.LK_APP.noteRoute(true);
+    }
+    // where a form goes back to: this list when it was opened from here, else Functions and events, where New function,
+    // a draft's Carry on and Change this function are (owner, 13 Dec 2026)
+    if (sub.length && !E.sub.length) E.back = E.root && !E.ed ? '#/functions' : '#/fn';
     if (E.identity && E.identity !== owner) drop();
     E.identity = owner;
     var sameRoute = JSON.stringify(sub) === JSON.stringify(E.sub), same = E.root === root && sameRoute;
@@ -1042,7 +1055,7 @@
       var el = E.root.querySelector('[data-fe="review"]'); if (el) el.focus({ preventScroll: true });
       return true;
     }
-    window.LK_APP.returnTo('#/functions'); return true;
+    window.LK_APP.returnTo(E.back); return true;
   }
   window.LK_FE = {
     api: API, mount: mount, unmount: unmount,

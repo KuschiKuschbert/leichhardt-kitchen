@@ -50,17 +50,21 @@ function hasPrivateContact(value) {
   // 1. a coordinator books a function: menu, form, platters, staggered rounds by hand, kitchen comment, review, confirm
   let p = await L.open(b, '#/', { who: 'fay', extra: base, wait: 1200 });
   const items = await L.chefItems(p);
-  // one way in (owner, 13 Dec 2026): the hat had Functions (the booking list) for her, and Functions and events behind
-  // its Kitchen view button; now everyone has the one Functions and events tile, and Manage functions sits at its top
+  // one page (owner, 13 Dec 2026): the hat had Functions (the booking list) for her, and Functions and events behind its
+  // Kitchen view button, so the coming functions were listed twice. Now everyone has the one Functions and events tile;
+  // New function and Drafts sit at its top for her, Past, cancelled and deleted at its foot, and the booking list keeps
+  // only drafts, past, cancelled and deleted (no Coming up)
   ok(items.filter(x => x === 'fn').length === 1 && items.indexOf('functions') < 0, 'menu: a coordinator ticked for Functions sees one Functions and events tile in the chef hat, not a second Functions page (' + items.join(' | ') + ')');
   await p.keyboard.press('Escape');
   await p.goto(L.BASE + '#/fn'); await L.settle(p, 900);
-  ok(await p.evaluate(() => { const h = document.querySelector('#main h2#rtitle'), m = document.querySelector('#main .fn-manage a[href="#/functions"]'), up = [...document.querySelectorAll('#main .fn-sec-h')].pop();
-    return !!h && h.textContent === 'Functions and events' && !!m && m.textContent === 'Manage functions' && !!up && !!(m.compareDocumentPosition(up) & Node.DOCUMENT_POSITION_FOLLOWING); }), 'Functions and events: Manage functions sits at the top for her, above the days');
-  await tap(p, '#main .fn-manage a'); await L.settle(p, 900);
-  ok(await p.evaluate(() => { const h = document.querySelector('#fe-root h2#rtitle'), back = document.querySelector('#fe-root .fe-head a[href="#/fn"]');
-    return /#\/functions$/.test(location.hash) && !!h && h.textContent === 'Manage functions' && !!back && back.textContent === 'Functions and events' && !/Kitchen view/.test(document.getElementById('fe-root').textContent); }), 'Manage functions: named as the hat and page name it, and its way back says Functions and events, not Kitchen view');
-  { const m = await L.chefItems(p); ok(m.filter(x => x === 'fn').length === 1, 'menu: on Manage functions the hat still has the one Functions and events tile (' + m.join(' | ') + ')'); }
+  ok(await p.evaluate(() => { const h = document.querySelector('#main h2#rtitle'), n = document.querySelector('#main .fn-manage a[href="#/functions/new"]'), d = document.querySelector('#main .fn-manage a[href="#/functions"]'), up = [...document.querySelectorAll('#main .fn-sec-h')].pop(), past = document.querySelector('#main .fn-past a[href="#/functions/past"]');
+    return !!h && h.textContent === 'Functions and events' && !!n && n.textContent === 'New function' && !!d && d.textContent === 'Drafts' && !!up && !!(n.compareDocumentPosition(up) & Node.DOCUMENT_POSITION_FOLLOWING) && !!past && !!(up.compareDocumentPosition(past) & Node.DOCUMENT_POSITION_FOLLOWING); }), 'Functions and events: New function and Drafts at the top for her, Past, cancelled and deleted at the foot');
+  await tap(p, '#main .fn-manage a[href="#/functions"]'); await L.settle(p, 900);
+  ok(await p.evaluate(() => { const r = document.getElementById('fe-root'), h = r && r.querySelector('h2#rtitle'), back = r && r.querySelector('.fe-head a[href="#/fn"]'), chips = [...r.querySelectorAll('[data-fe="chip"]')].map(c => c.firstChild.textContent.trim()), on = r.querySelector('[data-fe="chip"][aria-pressed="true"]');
+    return /#\/functions$/.test(location.hash) && !!h && h.textContent === 'Drafts and past functions' && !!back && back.textContent === 'Functions and events' && chips.join() === 'Drafts,Past,Cancelled,Deleted,All' && !!on && on.dataset.v === 'draft' && !/Kitchen view/.test(r.textContent); }), 'Drafts: the booking list opens on Drafts, with no Coming up, and its way back says Functions and events');
+  await p.goto(L.BASE + '#/fn'); await L.settle(p, 700); await tap(p, '#main .fn-past a'); await L.settle(p, 900);
+  ok(await p.evaluate(() => { const on = document.querySelector('#fe-root [data-fe="chip"][aria-pressed="true"]'); return /#\/functions$/.test(location.hash) && !!on && on.dataset.v === 'past'; }), 'Past, cancelled and deleted: opens the same list on Past');
+  { const m = await L.chefItems(p); ok(m.filter(x => x === 'fn').length === 1, 'menu: on the booking list the hat still has the one Functions and events tile (' + m.join(' | ') + ')'); }
   await p.goto(L.BASE + '#/functions/new'); await L.settle(p, 900);
   ok(/New function/.test(await txt(p, '#fe-root') || ''), 'form: New function opens');
   // typed times since 18 Nov 2026 (the device clock box before): tests/function-time-boxes.test.js has the rest
