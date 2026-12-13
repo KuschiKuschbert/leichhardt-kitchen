@@ -144,3 +144,29 @@ Both repairs go into the build plan. The head chef chooses.
 4. Your season: the cover total and the line signed Chef (from 25 December).
 
 Nothing shows to anyone until the 14-day check passes.
+
+## Chosen (13 December 2026)
+
+The owner asked for a better way than records only: "Find a better way to turn the last days covers into motivational messages for the team. Maybe compare if they've worked in the past on those days." Shown five kinds of message, the owner chose them all mixed together: "We already avoid the wrong person on with the daily swap in Today's team and keep it up to date."
+
+**What each cook sees.** One line of their own a day, said by the mascot in the welcome bubble on Home (A's place, 0 px), only when a line is true for them. Otherwise the usual welcome. The kinds, mixed:
+
+| Kind | Example | True when |
+| --- | --- | --- |
+| You were there | "You and 6 others sent out 341 meals last night. Busiest Tuesday yet." | The person was on for that service in the saved team plan |
+| Today is like a day you worked | "Saturdays run about 480 meals. You were on the last three. Big one tonight." | They are on today, and worked the same weekday and service before |
+| Your own best | "Your biggest shift is still Sat 3 Jan, 512 meals. Last night came close at 470." | Last night was within about 10% of their own best, or beat it |
+| Your milestones | "That's 5,000 meals out on your shifts this season." | They crossed 500, 1,000, then every 1,000 |
+| Team streaks | "Third night in a row over 300." | The team kept a run going; shown to whoever was on for it |
+
+**Picking the line.** A record or milestone first, then your own best, then you were there, then today like your days, then a streak. The same kind is not said two mornings running when another is true. The 03:00 job picks the line and writes it into each person's own small record; the phone only shows it.
+
+**Who was on.** The saved team plan for that day (`team/<day>`), with its swaps and off marks, which the head chefs keep up to date. A person counts for a service when their rostered hours overlap it (lunch to the 15:45 picture, dinner to the 21:15 picture).
+
+**Never.** No ranking, no other person's name, no slow night (a slow night picks another true line or says nothing), no low number, no kitchen or front of house times, no credit for a night someone was not on (a first-week cook gets the welcome).
+
+**Kept from the council's mix.** Nothing until the 14-day check passes; a record far above the best waits for the head chef's look; fixes in their own admin-only record, which the night job reads and never writes; the head chef's "Not right? Change" on Home on a morning a number shows; the Inbox fold with 7 days and Change per row (and in the Chef panel's Kitchen room); no weekday records in each weekday's first 4 weeks; a late release or a lowered number reaches phones that already read the day (the skeptic's repairs); Your season's cover total and the line signed Chef.
+
+**Departs from round 1:** a personal line puts the kitchen's number next to one person, which round 1 asked the owner about first. The owner chose it, as shared credit with no ranking.
+
+**Build steps.** 1. The night job: who was on, the message pool, each person's line, the team summary, fixes and the hold; node checks and the rules on the emulator. 2. The Inbox and Kitchen room fold. 3. The line on Home, with the head chef's Change and the read again after a late release or a lowered number. 4. Your season. Each step its own pull request, with proof.

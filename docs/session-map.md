@@ -5,9 +5,9 @@ Dated entries come first. At the start of a month, move the month before last in
 
 ## Cover numbers in the book: council round 2, 13 December 2026
 
-How KBSnap's nightly numbers show in the book, drawn after the 03:00 reader. Three designs (A the bubble says it, B a yesterday line and a covers report, C only records speak); C first for six of seven reviewers. The recommendation is a mix: Home unchanged on ordinary mornings, the mascot cheers a record, the head chef fixes a wrong number where it shows, a record far above the best waits for the head chef, the detail in an Inbox fold. Records only is a departure from the owner's "a line every morning", so it is the owner's call. Nothing in the book changes yet ([brief](cover-stats-options/brief.md)).
+How KBSnap's nightly numbers show in the book, drawn after the 03:00 reader. Three designs (A the bubble says it, B a yesterday line and a covers report, C only records speak); C first for six of seven reviewers. The recommendation is a mix: Home unchanged on ordinary mornings, the mascot cheers a record, the head chef fixes a wrong number where it shows, a record far above the best waits for the head chef, the detail in an Inbox fold. The owner then chose a better way: each cook's own line in the mascot's welcome, all five kinds mixed (you were there, today like a day you worked, your own best, milestones, team streaks), with who was on from Today's team and the mix's guards kept. Nothing in the book changes yet ([brief](cover-stats-options/brief.md#chosen-13-december-2026)).
 
-Files: `docs/cover-stats-options/brief.md`, `docs/cover-stats-options/previews/` (new: `design.html`, `shared.css`, `shots/`), `docs/session-map.md`. Tests: none (docs only).
+Files: `docs/cover-stats-options/brief.md`, `docs/cover-stats-options/previews/` (new: `design.html`, `shared.css`, `shots/`), `docs/head-chef-decisions.md`, `docs/session-map.md`. Tests: none (docs only).
 
 ## One item off Reports, and old names, 13 December 2026
 
