@@ -3,6 +3,12 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## Settings shows the last real backup time, 14 December 2026
+
+The owner asked to "show the last real backup time in Settings" (open item 17 (c)). The Backup row in Settings, Kitchen setup, said "Every night at 03:30" while the backup failed for weeks. Now it reads the overnight check's record (`analysis/jobs`), the one the Inbox reads: "Last copy today at 03:30", "Failed." or "Late." first. No record, a refused read or a damaged record keep "Every night at 03:30", never a word that it is fine. One read for the Inbox and Settings (`jobsRead()`); Settings asks at most once a visit, for the owner only, none when a copy under an hour old is held. The row still shows when Find a setting matches it, like the other kitchen rows (29 Nov 2026). Note: `docs/overnight-checks.md`.
+
+Files: `js/prep.js` (`jobsRead()`, `backupCheck()`, `backupWords()`, the dashboard adapter's get), `js/app.js` (`stBackup()`, the lk-jobs paint, Find a setting's names), `docs/overnight-checks.md`, `docs/firestore-usage.md`, `docs/open-work.md` (item 17), `docs/head-chef-decisions.md`, `README.md`. Tests: `tests/settings.test.js` (ok, failed, late, no record, damaged, not found, refused, one read a visit, the Inbox's copy, staff), `tests/read-budget.test.js` (settingsJobs), `tests/safe-text.test.js` (the row), `tests/rules/client-shapes.test.mjs` (the read alone); proof `tests/proofs/settings-backup-time.proof.js`.
+
 ## The recipe fold keeps the newer change, 14 December 2026
 
 The nightly fold of 14 Dec (draft #1112) would have undone the owner's recipe decisions of 13 Dec: the mushroom and Diane sauces back to 5 L, the 1 L slurry out of the gravy and jus, the rissoles' mash step and the Caesar's dressing link out, the Yorkshire pudding and Feast of the Feather back to older drafts, and five new cards on numbers other cards have (130 to 134). Its Click tests failed. The cause: the fold always took the head chef's copy, and those copies were older than the file's changes, so the same red pull request would have come back every night. The owner asked for the recipes changed on 13 Dec to stay, and for the fold to "be smart about it and keep the latest updates" (`docs/head-chef-decisions.md`, 14 Dec).

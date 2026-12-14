@@ -134,6 +134,80 @@ const versionColours = (p, ready) => p.evaluate(ready => {
   ok(p.errors.length === 0, 'head chef: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 
+  /* Backup (owner, 14 Dec 2026: "show the last real backup time in Settings"; docs/overnight-checks.md): the row says the
+     last real copy from the overnight check's record (analysis/jobs), Failed or Late first. No record, a refused read or
+     a damaged record keep the schedule and never say it is fine. One read a visit, shared with the Inbox; staff never
+     read it. The row shows while searching, like the other kitchen rows. Example data only. L.NOW is 14:00 kitchen time. */
+  {
+    const H = 3600000, KEY = fsKey(['analysis', 'jobs']);
+    const J = (st, x) => Object.assign({ st, last: L.NOW - 10.5 * H, good: L.NOW - 10.5 * H, url: '', step: '' }, x || {});
+    const rec = backup => ({ v: 1, at: L.NOW - 9 * H, jobs: { backup, learn: J('ok'), analysis: J('ok'), lock: J('ok'), rules: J('ok') } });
+    const jobReads = q => q.evaluate(() => window.__fake.reads.filter(k => /\/analysis\/jobs$/.test(k)).length);
+    const backup = async (o, until) => {
+      const q = await L.open(b, '#/settings', Object.assign({ admin: true, who: '', wait: 1800 }, o));
+      await L.waitFor(q, () => !!document.querySelector('[data-row="k-backup"]'), null, 10000);
+      if (until) await L.waitFor(q, u => new RegExp(u).test((document.querySelector('[data-row="k-backup"] .st-v') || {}).textContent || ''), until, 10000).catch(() => {});
+      await L.settle(q, 400);
+      return q;
+    };
+    // a good night: the copy at 03:30 today, said as today, shown when searching for backup
+    p = await backup({ extra: { [KEY]: rec(J('ok')) } }, 'Last copy');
+    ok(await value(p, 'k-backup') === 'Last copy today at 03:30', 'backup: a good night says the last real copy, today at 03:30 (' + await value(p, 'k-backup') + ')');
+    await p.fill('#st-find', 'backup'); await L.settle(p, 400);
+    ok(await p.locator('[data-row="k-backup"]').isVisible() && /Last copy today at 03:30/.test(await L.txt(p, '[data-row="k-backup"]')), 'backup: Find a setting shows the row with the last copy');
+    ok(await jobReads(p) === 1, 'backup: one read of the overnight check on the visit (' + await jobReads(p) + ')');
+    // a redraw (the kitchen settings or the person changing) never asks again; leaving and coming back within the hour neither
+    await p.evaluate(() => { window.dispatchEvent(new Event('lk-cfg')); window.dispatchEvent(new Event('lk-who')); }); await L.settle(p, 400);
+    await p.evaluate(() => { location.hash = '#/'; }); await L.settle(p, 500);
+    await p.evaluate(() => { location.hash = '#/settings'; });
+    await L.waitFor(p, () => !!document.querySelector('[data-row="k-backup"]'), null, 8000); await L.settle(p, 500);
+    ok(await jobReads(p) === 1 && await value(p, 'k-backup') === 'Last copy today at 03:30', 'backup: redraws and a second visit within the hour read nothing more (' + await jobReads(p) + ')');
+    ok(p.errors.length === 0, 'backup: no page errors ' + p.errors.join(' | '));
+    await p.context().close();
+
+    // a failed backup: Failed first, with the last good copy (yesterday's)
+    p = await backup({ extra: { [KEY]: rec(J('failed', { last: L.NOW - 10.5 * H, good: L.NOW - 34.5 * H, url: 'https://github.com/KuschiKuschbert/leichhardt-kitchen/actions/runs/1/job/2', step: 'Read the book' })) } }, 'Failed');
+    ok(/^Failed\. Last copy \w{3},? \d{1,2} \w{3} at 03:30$/.test(await value(p, 'k-backup')), 'backup: a failed night says Failed, then the last real copy (' + await value(p, 'k-backup') + ')');
+    await p.context().close();
+
+    // late: the newest backup 30 hours ago, so none ran last night
+    p = await backup({ extra: { [KEY]: rec(J('ok', { last: L.NOW - 30 * H, good: L.NOW - 30 * H })) } }, 'Late');
+    ok(/^Late\. Last copy \w{3},? \d{1,2} \w{3} at 08:00$/.test(await value(p, 'k-backup')), 'backup: no backup for 27 hours says Late, then the last copy (' + await value(p, 'k-backup') + ')');
+    await p.context().close();
+
+    // no record yet, a damaged record and a refused read: the schedule, never a word that it is fine
+    for (const [name, o] of [['no record yet', {}], ['a damaged record', { extra: { [KEY]: { v: 2, at: 'soon', jobs: { backup: { st: 'ok', good: '<b>x</b>' } } } } }], ['a job the check could not find', { extra: { [KEY]: rec(J('missing', { last: 0, good: 0 })) } }]]) {
+      p = await backup(o);
+      await L.waitFor(p, () => window.__fake.reads.some(k => /\/analysis\/jobs$/.test(k)), null, 8000).catch(() => {}); await L.settle(p, 500);
+      ok(await value(p, 'k-backup') === 'Every night at 03:30' && await jobReads(p) === 1, 'backup: ' + name + ' keeps "Every night at 03:30" after its one read (' + await value(p, 'k-backup') + ', ' + await jobReads(p) + ')');
+      await p.context().close();
+    }
+    p = await backup({ extra: { [KEY]: rec(J('ok')) }, failReads: 'analysis/jobs$' });
+    await L.waitFor(p, () => window.__fake.reads.some(k => /\/analysis\/jobs$/.test(k)), null, 8000).catch(() => {}); await L.settle(p, 500);
+    ok(await value(p, 'k-backup') === 'Every night at 03:30' && await jobReads(p) === 1, 'backup: a refused read keeps the schedule, never fine (' + await value(p, 'k-backup') + ', ' + await jobReads(p) + ')');
+    // a read that failed is asked again on the next visit, once
+    await p.evaluate(() => { window.dispatchEvent(new Event('lk-cfg')); location.hash = '#/'; }); await L.settle(p, 500);
+    await p.evaluate(() => { location.hash = '#/settings'; }); await L.settle(p, 800);
+    ok(await jobReads(p) === 2 && await value(p, 'k-backup') === 'Every night at 03:30', 'backup: after a failed read, the next visit asks once more (' + await jobReads(p) + ')');
+    await p.context().close();
+
+    // the Inbox read it first this page load: Settings uses that copy, no second read
+    p = await L.open(b, '#/admin', { admin: true, adminPage: '', who: '', width: 390, height: 900, wait: 1600, extra: { [KEY]: rec(J('ok')) } });
+    await L.waitFor(p, () => window.__fake.reads.some(k => /\/analysis\/jobs$/.test(k)), null, 10000).catch(() => {}); await L.settle(p, 600);
+    await p.evaluate(() => { location.hash = '#/settings'; });
+    await L.waitFor(p, () => !!document.querySelector('[data-row="k-backup"]'), null, 8000); await L.settle(p, 600);
+    ok(await jobReads(p) === 1 && await value(p, 'k-backup') === 'Last copy today at 03:30', 'backup: after the Inbox read it, Settings shows it with no read of its own (' + await jobReads(p) + ')');
+    await p.context().close();
+
+    // staff never read it, and have no Backup row
+    for (const who of ['ann', 'sam']) {
+      p = await L.open(b, '#/settings', { who, wait: 1500, extra: { [KEY]: rec(J('ok')) } });
+      await L.settle(p, 800);
+      ok(await jobReads(p) === 0 && !(await p.$('[data-row="k-backup"]')), who + ': no Backup row and no read of the overnight check (' + await jobReads(p) + ')');
+      await p.context().close();
+    }
+  }
+
   // Nobody signed in: This phone and About and help, and Sign in from the card
   p = await L.open(b, '#/settings', { who: '', wait: 1200 });
   ok(JSON.stringify(await groups(p)) === JSON.stringify(['This phone', 'About and help']) && /Nobody signed in/.test(await L.txt(p, '.st-you')), 'nobody signed in: This phone and About and help, and a card that says so');

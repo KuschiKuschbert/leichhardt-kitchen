@@ -1971,7 +1971,8 @@
      One page: your card, then You, This phone, Notifications and About and help. Each row says what it is set to and opens
      in place. The control inside a row is the one the page always had (the same data-act names and saves), drawn even
      while the row is folded (hidden), so nothing else has to know about the rows. Which rows are open is kept in memory
-     for this visit only. Nothing on this page reads Firestore: every value is already on the phone. */
+     for this visit only. Nothing on this page reads Firestore, every value is already on the phone, except the Backup
+     row's last real copy for the owner (stBackup(), 14 Dec 2026): at most 1 read a visit. */
   var stOpen = {}, stSigWas = '';
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   // a time as "3 Nov 2026, 14:02", kitchen time (Queensland)
@@ -2089,8 +2090,26 @@
       row('k-days', 'Days to place orders', k ? k.orderDays : '', 'cutoffs:order-days') +
       row('k-cuts', 'Supplier order deadlines', k ? plural(k.cuts, 'supplier', 'suppliers') : '', 'cutoffs') +
       row('k-pin', 'Change the kitchen PIN', '', 'tools') +
-      row('k-backup', 'Backup', 'Every night at 03:30', 'tools');
+      row('k-backup', 'Backup', stBackup(), 'tools');
   }
+  /* Backup (owner, 14 Dec 2026: "show the last real backup time in Settings"; docs/overnight-checks.md): the last real
+     copy from the overnight check's record (LK_PREP.backupWords(): Failed and Late first), else the schedule, never a
+     word that it is fine. The record is read by js/prep.js (jobsRead(), shared with the Inbox): asked once a visit, when
+     this group is drawn for the reader the Inbox is for, 1 read, 0 when a copy under an hour old is held. Not in stSig():
+     the answer paints this one row (lk-jobs), so a redraw never asks again. stJobsAsked is forgotten when Settings is left. */
+  var stJobsAsked = false;
+  function stBackup() {
+    var P = window.LK_PREP;
+    if (!stJobsAsked && P.backupCheck) stJobsAsked = P.backupCheck();
+    return (P.backupWords && P.backupWords()) || 'Every night at 03:30';
+  }
+  window.addEventListener('hashchange', function () { if (parseRoute().name !== 'settings') stJobsAsked = false; });
+  window.addEventListener('lk-jobs', function () {
+    var v = parseRoute().name === 'settings' && app.querySelector('[data-row="k-backup"] .st-v span');
+    if (!v) return;
+    v.textContent = stBackup();
+    if (app.querySelector('#st-find')) stFilter();
+  });
   /* Find a setting (the head chef, who sees more than 20 rows): hides the rows and groups that do not match, from the
      words each row shows. What is typed is kept for the visit (stFind) and put back after a redraw. */
   var stFind = '';
@@ -2098,7 +2117,8 @@
     'k-shifts': 'shifts and service times',
     'k-night': 'night close time and end of dinner service',
     'k-days': 'order days and reminders',
-    'k-cuts': 'order cut-offs'
+    'k-cuts': 'order cut-offs',
+    'k-backup': 'nightly backup last copy'
   };
   function stFilter() {
     var q = stFind.trim().toLowerCase(), shown = 0;

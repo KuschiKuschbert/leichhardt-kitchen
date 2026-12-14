@@ -74,7 +74,10 @@ async function reportData(p) {
   // record (analysis/jobs) with the numbers and the run's health, once on open and on Refresh: 3 records, one more than
   // before (inboxRecords, new). The whole Inbox open with the digests is measured too (inbox, new): 172, 132 of them the
   // rules' lookups; the budget of 200 leaves a little room.
-  const BUDGET = { first: 960, firstSum: 580, firstDig: 240, reload: 110, admin: 1300, adminDig: 440, adminSamePage: 60, admin2: 400, proof: 260, fnManage: 140, cleaning: 90, nightCheck: 120, inboxRecords: 3, inbox: 200 };
+  // 14 Dec 2026, Settings' Backup row (owner: "show the last real backup time in Settings", docs/overnight-checks.md): the
+  // owner's Settings reads the same record once a visit (settingsJobs, new: 1), none when the Inbox read it in the last
+  // hour; staff never read it.
+  const BUDGET = { first: 960, firstSum: 580, firstDig: 240, reload: 110, admin: 1300, adminDig: 440, adminSamePage: 60, admin2: 400, proof: 260, fnManage: 140, cleaning: 90, nightCheck: 120, inboxRecords: 3, inbox: 200, settingsJobs: 1 };
   const show = !!process.env.RB_SHOW;
 
   // a staff phone opens the prep list for the first time today, then goes to orders, wastage and transfers
@@ -310,6 +313,23 @@ async function reportData(p) {
     await p.clock.runFor(60 * 60000); await L.settle(p, 800);
     ok(sum((await billed(p)).filter(x => /\/notes$/.test(x.path))) === 0, 'locked screen: an hour later, no more ping reads');
     await p.context().close();
+  }
+  // Settings' Backup row (14 Dec 2026): the owner's Settings reads the overnight check's record once on a visit, and a
+  // redraw, leaving and coming back within the hour read it no more; staff Settings never reads it
+  {
+    const jobs = { [fsKey(['analysis', 'jobs'])]: { v: 1, at: L.NOW - 9 * 3600000, jobs: { backup: { st: 'ok', last: L.NOW - 10.5 * 3600000, good: L.NOW - 10.5 * 3600000 } } } };
+    const jobReads = async q => sum((await billed(q)).filter(x => /\/analysis\/jobs$/.test(x.path)));
+    let q = await measure(b, '#/settings', { admin: true, who: '', extra: Object.assign({}, extra, jobs) }, 2500);
+    await L.waitFor(q, () => /Last copy/.test((document.querySelector('[data-row="k-backup"] .st-v') || {}).textContent || ''), null, 8000).catch(() => {});
+    await q.evaluate(() => { window.dispatchEvent(new Event('lk-cfg')); location.hash = '#/'; }); await L.settle(q, 800);
+    await q.evaluate(() => { location.hash = '#/settings'; }); await L.settle(q, 1200);
+    const sj = await jobReads(q);
+    ok(sj === BUDGET.settingsJobs, 'Settings: the owner reads the overnight check once, then not again on a redraw or a second visit (' + sj + ', budget ' + BUDGET.settingsJobs + ')');
+    ok(q.errors.length === 0, 'Settings: no page errors ' + q.errors.join(' | '));
+    await q.context().close();
+    q = await measure(b, '#/settings', { who: 'ann', extra: Object.assign({}, extra, jobs) }, 2500);
+    ok(await jobReads(q) === 0, 'Settings: a sous chef never reads the overnight check (' + await jobReads(q) + ')');
+    await q.context().close();
   }
   await b.close();
   L.report(R);
