@@ -5,7 +5,7 @@ Dated entries come first. At the start of a month, move the month before last in
 
 ## A size rule for study pictures, 14 December 2026
 
-The owner asked to build open item 19. `docs/` is about 536 MB, 480 MB of it pictures added since November (about 120 MB a month), carried by every clone and worktree. New pictures under `docs/` are at most 400 KB each and 10 MB a pull request, checked in Scope and parse. Pictures already in git stay (shrinking them would grow every clone). A sparse worktree without them is 72 MB. Note: `docs/site-publishing.md` (Study pictures).
+The owner asked to build open item 19. `docs/` is about 536 MB, 480 MB of it pictures added since November (about 300 MB a month, 364 MB in November), carried by every clone and worktree. New pictures under `docs/` are at most 400 KB each and 10 MB a pull request, checked in Scope and parse. Pictures already in git stay (shrinking them would grow every clone). A sparse worktree without them is 72 MB. Note: `docs/site-publishing.md` (Study pictures).
 
 Files: `scripts/picture-size.mjs` (new), `.github/workflows/pr-tests.yml` (the step), `docs/site-publishing.md`, `docs/keeping-usage-down.md`, `docs/open-work.md` (item 19 done), `docs/head-chef-decisions.md`. Tests: `tests/picture-size.test.js` (new).
 
