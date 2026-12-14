@@ -16,7 +16,8 @@ function eq(a, b, msg) { const same = JSON.stringify(a) === JSON.stringify(b); o
 const at = s => Date.parse(s);
 const run = (created, status, conclusion, updated) => ({ created_at: created, updated_at: updated || created, status, conclusion: conclusion || null });
 const L = 'nightly-learning.yml', B = 'nightly-backup.yml', F = 'recipe-fold.yml';
-const acts = (ms, runs, backupIn) => W.plan(at(ms), runs || {}, !!backupIn).map(s => s.action);
+// The three night jobs that read the book; the overnight check (an after job) has its own checks below
+const acts = (ms, runs, backupIn) => W.plan(at(ms), runs || {}, !!backupIn).filter((s, i) => !W.JOBS[i].after).map(s => s.action);
 
 // The night: from 17:00 UTC (03:00 kitchen time) to 17:00 the next day
 eq(new Date(W.nightStart(at('2026-12-13T17:00:00Z'))).toISOString(), '2026-12-13T17:00:00.000Z', '03:00 kitchen time starts the night');
@@ -91,6 +92,37 @@ ok(G(0, '2026-12-13T17:01:00Z', [run('2026-12-13T17:00:50Z', 'queued')]), 'A see
 ok(!G(0, '2026-12-13T17:02:00Z', [idle('2026-12-13T17:00:30Z')]), 'S sees A finished with no work: S does the work');
 ok(G(0, '2026-12-13T17:05:00Z', [did('2026-12-13T17:00:30Z')]), 'and if A did the work, S then stops');
 
+// The overnight check (14 Dec 2026, scripts/overnight-check.cjs): from 05:07, once learning and backup have finished. It
+// also runs after each night job (workflow_run); those runs come before 05:07 and are not tonight's check.
+const O = 'overnight-check.yml', oi = W.JOBS.findIndex(j => j.file === O);
+const oc = (ms, runs, backupIn) => W.plan(at(ms), runs || {}, !!backupIn)[oi];
+const nightDone = { [L]: [did('2026-12-13T17:00:30Z')], [B]: [did('2026-12-13T17:30:30Z')], [F]: [did('2026-12-13T18:40:30Z')] };
+ok(oi === W.JOBS.length - 1 && W.JOBS[2].file === F, 'the overnight check is last and Fold recipes stays third (run() asks it again by place)');
+eq(W.JOBS[oi], { file: O, name: 'Overnight check', due: 127, work: 'Write', after: true }, 'the overnight check\'s entry');
+eq(oc('2026-12-13T19:00:00Z', nightDone).action, 'early', 'at 05:00 the check is early');
+eq(oc('2026-12-13T19:07:30Z', nightDone).action, 'start', 'at 05:07, learning and backup passed: the check starts');
+eq(oc('2026-12-13T19:07:30Z', Object.assign({}, nightDone, { [O]: [did('2026-12-13T17:35:00Z'), did('2026-12-13T18:10:00Z')] })).action, 'start',
+  'checks that ran after the night jobs, before 05:07, are not tonight\'s check');
+eq(oc('2026-12-13T20:00:00Z', Object.assign({}, nightDone, { [O]: [did('2026-12-13T19:07:40Z')] })).action, 'passed', 'a check from 05:07 on that wrote the record: passed');
+eq(oc('2026-12-13T20:00:00Z', Object.assign({}, nightDone, { [O]: [did('2026-12-13T19:30:00Z')] })).action, 'passed', 'a check after a night job at 05:30 counts too');
+eq(oc('2026-12-13T19:10:00Z', Object.assign({}, nightDone, { [O]: [idle('2026-12-13T19:07:40Z')] })).action, 'start', 'a check the guard stopped counts as nothing');
+const wait = (ms, runs) => oc(ms, runs);
+eq(wait('2026-12-13T19:07:30Z', { [L]: [did('2026-12-13T17:00:30Z')], [B]: [run('2026-12-13T19:05:00Z', 'in_progress')] }),
+  { file: O, name: 'Overnight check', action: 'waiting', why: 'waits for the night jobs to finish' }, 'backup still running at 05:07: the check waits');
+eq(wait('2026-12-13T19:10:00Z', { [L]: [failed('2026-12-13T17:00:30Z', '2026-12-13T17:04:00Z'), failed('2026-12-13T17:30:30Z', '2026-12-13T17:34:00Z')], [B]: [did('2026-12-13T17:30:30Z')] }).action,
+  'waiting', 'learning failed twice and is due a third try: the check waits for it');
+eq(wait('2026-12-13T19:10:00Z', { [L]: [failed('2026-12-13T19:00:30Z', '2026-12-13T19:04:00Z')], [B]: [did('2026-12-13T17:30:30Z')] }).action,
+  'waiting', 'learning failed 6 minutes ago (its pause): the check waits');
+eq(wait('2026-12-13T19:10:00Z', { [L]: three, [B]: [did('2026-12-13T17:30:30Z')] }).action, 'start', 'learning gave up after 3 runs: the check starts and reads that');
+eq(wait('2026-12-13T19:10:00Z', { [L]: [did('2026-12-13T17:00:30Z')], [B]: [did('2026-12-13T17:30:30Z')], [F]: [run('2026-12-13T19:05:00Z', 'in_progress')] }).action,
+  'start', 'Fold recipes still running does not hold the check');
+eq(wait('2026-12-13T19:10:00Z', Object.assign({}, nightDone, { [O]: [run('2026-12-13T19:00:00Z', 'in_progress')] })).action, 'running', 'a check after a night job still running: no second one');
+ok(W.guard(W.JOBS[oi], [], at('2026-12-13T19:07:30Z'), false, true), 'the guard: the watch\'s check while backup runs does nothing');
+ok(!W.guard(W.JOBS[oi], [], at('2026-12-13T19:07:30Z'), false, false), 'the guard: the watch\'s check at 05:07 with the night jobs done goes ahead');
+ok(W.guard(W.JOBS[oi], [did('2026-12-13T19:07:40Z')], at('2026-12-14T00:00:00Z'), false, false), 'the guard: GitHub\'s late timed check after tonight\'s check passed does nothing');
+eq(W.AFTER, [L, B], 'the check waits for learning and backup only');
+ok(W.worked(W.JOBS[oi], [{ name: 'Write (leichhardt)', conclusion: 'success' }], ['leichhardt']), 'Write (leichhardt) passed: the check did its work');
+
 // The backup file of the book's own venue, in the run that made it
 eq(W.liveVenues(), ['leichhardt'], 'the venues set up now: Leichhardt (the Strand is on hold)');
 eq(W.foldVenue(), 'leichhardt', 'Fold recipes\' venue is the one on GitHub Pages with the full book');
@@ -110,7 +142,9 @@ ok(/actions: write/.test(watch) && !/secrets\./.test(watch), 'the Night watch st
 for (const job of W.JOBS) {
   const text = wf(job.file);
   ok(text.indexOf('node scripts/night-watch.cjs done ' + job.file) > 0, job.name + ': a timed run asks whether tonight\'s run passed');
-  ok(/if: github\.event_name == 'schedule' \|\| \(?github\.actor == 'github-actions\[bot\]'( && inputs\.venue == ''\))?\n/.test(text), job.name + ': a timed run and the watch\'s runs ask; Run workflow by hand always runs');
+  // The overnight check also runs after each night job (workflow_run), and never asks then: it names workflow_dispatch.
+  ok(/if: github\.event_name == 'schedule' \|\| \(?github\.actor == 'github-actions\[bot\]'( && (inputs\.venue == ''|github\.event_name == 'workflow_dispatch')\))?\n/.test(text), job.name + ': a timed run and the watch\'s runs ask; Run workflow by hand always runs');
+  if (/workflow_run:/.test(text)) ok(/github\.actor == 'github-actions\[bot\]' && github\.event_name == 'workflow_dispatch'\)\n/.test(text), job.name + ': a run after a night job never asks the guard');
   if (/venue:\n\s+description/.test(text)) ok(/github\.actor == 'github-actions\[bot\]' && inputs\.venue == ''\)/.test(text), job.name + ': a run for one venue picked by name is never stopped by the night\'s guard');
   ok(/\n    if: needs\.venues?\.outputs\.done != 'true'\n/.test(text), job.name + ': the work is skipped when tonight\'s run passed');
   ok(/workflow_dispatch:/.test(text) && /actions: read/.test(text), job.name + ': can be started by the watch and read its own runs');

@@ -70,7 +70,11 @@ async function reportData(p) {
   // 25 Nov 2026, cleaning (new): a cook opening Cleaning with all three lists loaded measured 81: the 72 task documents,
   // 1 for today's completions and 8 rule lookups. It was 60 with the general list and Pack down alone, so the section
   // jobs add 21 reads per open per device. The budget of 90 leaves room for 9 tasks a chef types in.
-  const BUDGET = { first: 960, firstSum: 580, firstDig: 240, reload: 110, admin: 1300, adminDig: 440, adminSamePage: 60, admin2: 400, proof: 260, fnManage: 140, cleaning: 90, nightCheck: 120 };
+  // 14 Dec 2026, Backup and overnight checks (docs/nightly-jobs-options/brief.md): the Inbox reads the overnight check's
+  // record (analysis/jobs) with the numbers and the run's health, once on open and on Refresh: 3 records, one more than
+  // before (inboxRecords, new). The whole Inbox open with the digests is measured too (inbox, new): 172, 132 of them the
+  // rules' lookups; the budget of 200 leaves a little room.
+  const BUDGET = { first: 960, firstSum: 580, firstDig: 240, reload: 110, admin: 1300, adminDig: 440, adminSamePage: 60, admin2: 400, proof: 260, fnManage: 140, cleaning: 90, nightCheck: 120, inboxRecords: 3, inbox: 200 };
   const show = !!process.env.RB_SHOW;
 
   // a staff phone opens the prep list for the first time today, then goes to orders, wastage and transfers
@@ -176,6 +180,19 @@ async function reportData(p) {
   ok(withDigests.prep === 140 && withDigests.orders === 35 && !withDigests.missing, 'with the digests: the admin reports have all 140 past prep lines and 35 order lines');
   ok(!bl.some(x => /\/(days|orders)\/\d{4}-\d{2}-\d{2}\//.test(x.path) && x.path.indexOf('/' + day(0) + '/') < 0), 'with the digests: the admin reports read no past prep or order lines');
   ok(p.errors.length === 0, 'admin with the digests: no page errors ' + p.errors.join(' | '));
+  await p.context().close();
+
+  // the Inbox (14 Dec 2026): the admin panel's first visit opens on it, with the day digests. Its nightly records are
+  // three reads: the numbers, the run's health and the overnight check.
+  p = await measure(b, '#/admin', { admin: true, who: '', adminPage: '', extra: withDig }, 3000);
+  await L.waitFor(p, () => !!document.querySelector('.dsh-inbox .dsh-needs'), null, 10000).catch(() => {}); await L.settle(p, 500);
+  bl = await billed(p);
+  const inbox = sum(bl), inboxRecords = sum(bl.filter(x => /\/analysis\/(dashboard|health|jobs)$/.test(x.path)));
+  if (show) console.log('inbox: ' + inbox + ' (' + top(bl) + ')');
+  ok(await p.evaluate(() => window.LK_PREP.state.atab === 'inbox'), 'inbox: the admin panel opened on it');
+  ok(inboxRecords === BUDGET.inboxRecords, 'inbox: the nightly records are ' + BUDGET.inboxRecords + ' reads, once (' + inboxRecords + ')');
+  ok(inbox <= BUDGET.inbox, 'inbox: opening the admin panel on the Inbox costs ' + inbox + ' reads (budget ' + BUDGET.inbox + ')');
+  ok(p.errors.length === 0, 'inbox: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 
   // the Proofreader (Plan B 6.2): the admin panel reopened on it, with the day digests

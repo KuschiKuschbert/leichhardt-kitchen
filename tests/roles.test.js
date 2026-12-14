@@ -51,6 +51,9 @@ function extra() {
   x[fsKey(['functions', 'smith'])] = M.derive({ v: 1, status: 'confirmed', name: 'Smith 50th', date: today, start: t('18:00'), loc: 'Beer garden', guests: 60, mode: 'all', notes: '', kc: '', kcBy: '', kcAt: 0,
     rounds: [{ at: t('18:30'), note: '' }], lines: [{ rid: 'antipasto-platter', name: 'Antipasto Platter', unit: 'platter', spec: 'Per platter.', fp: '', qty: 3, u: M.toU([3]) }],
     was: {}, chg: [], cBy: 'fay', cAt: L.NOW - DAY, confBy: 'fay', confAt: L.NOW - DAY, by: 'fay', upd: L.NOW - 3600000 });
+  // the overnight check (14 Dec 2026) with every job failed: only the owner's Google device reads it and sees its row
+  x[fsKey(['analysis', 'jobs'])] = { v: 1, at: L.NOW - 9 * 3600000, jobs: Object.fromEntries(['backup', 'learn', 'analysis', 'lock', 'rules'].map(k => [k,
+    { st: 'failed', last: L.NOW - 10 * 3600000, good: L.NOW - 3 * DAY, url: 'https://github.com/KuschiKuschbert/leichhardt-kitchen/actions/runs/1/job/2', step: 'Run' }])) };
   x[fsKey(['transfers', today, 'lines', 't1'])] = { dir: 'out', venue: 'Riviera', person: 'Jess', text: 'Brioche buns', amount: 2, unit: 'packs', note: '', addedBy: 'Bo', addedById: 'bo', addedAt: L.NOW - 5400000, deleted: false };
   return x;
 }
@@ -133,13 +136,14 @@ const refusedNow = p => p.evaluate(() => (window.__fake.refused || []).map(x => 
       await Promise.all(SIZES.map(async ([w, h]) => {
         const at = s.name + ' ' + w + ' px', p = await L.open(b, '#/', Object.assign({ width: w, height: h, wait: 1400, extra: extra() }, s.o));
         const r = rec.sizes[w] = { menu: [], tabs: [], pages: {} };
-        let errs = 0, refused = 0;
+        let errs = 0, refused = 0, jobRow = false;
         r.menu = await L.chefItems(p);
         for (const hash of PAGES.concat(s.admin ? ['#/admin'] : [])) {
           if (hash !== '#/') { await p.evaluate(x => { location.hash = x; }, hash); await L.settle(p, 1200); }
           await L.waitFor(p, () => !!document.querySelector('#rtitle, .wall, h1, h2'), null, 5000).catch(() => {});
           if (LISTS.includes(hash) && !s.fnOnly) await L.waitFor(p, () => !document.querySelector('.is-loading'), null, 5000).catch(() => {});
           const a = await lookPage(p), e = p.errors.slice(errs), rf = (await refusedNow(p)).slice(refused);
+          jobRow = jobRow || await p.evaluate(() => /nightly backup failed|Backup and overnight checks|Overnight checks not run|Open in GitHub/.test(document.body.textContent));
           errs = p.errors.length; refused += rf.length;
           r.pages[hash] = { controls: a.controls, firstScreen: a.firstScreen, names: a.names, bars: { first: a.bars.share, kept: a.kept.share, firstParts: a.bars.parts, keptParts: a.kept.parts, keptScroll: a.scroll }, refused: rf };
           if (hash === '#/prep') r.tabs = a.tabs;
@@ -153,6 +157,12 @@ const refusedNow = p => p.evaluate(() => (window.__fake.refused || []).map(x => 
               return { list: !!r && !!r.querySelector('#rtitle') && !r.querySelector('.p-name, #pf1, .is-loading') && !/Functions account/.test(t), card: /Functions account/.test(t) }; });
             ok(s.fnOnly ? st.card && !st.list : st.list, at + ' ' + hash + (s.fnOnly ? ': the Functions account card, no kitchen list' : ': the list opens'));
           }
+        }
+        // Backup and overnight checks (14 Dec 2026): only the owner's Google device reads analysis/jobs; staff, a sous chef
+        // and the head chef on a PIN alone never read it and never see its row, though every job failed
+        if (s.id !== 'owner') {
+          const jr = await p.evaluate(() => (window.__fake.reads || []).filter(x => /\/analysis\/jobs$/.test(x)).length + window.__fake.bill.filter(x => /\/analysis\/jobs$/.test(x.path)).length);
+          ok(!jr && !jobRow, at + ': never reads the overnight checks or shows their row (' + jr + ' reads' + (jobRow ? ', row shown' : '') + ')');
         }
         // the menu and the tabs this sign-in has, and must not have
         const miss = s.has.concat(s.fnOnly ? [] : KITCHEN_MENU).filter(x => !r.menu.includes(x)), extraItems = s.no.filter(x => r.menu.includes(x));
