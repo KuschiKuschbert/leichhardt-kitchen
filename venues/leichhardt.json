@@ -11,6 +11,7 @@
   "prepChart": true,
   "events": {
     "page": "https://leichhardthotel.com.au/whats-on/",
+    "ticketed": "https://leichhardthotel.com.au/ticketed-events/",
     "skip": ["the-pass-loyalty-app", "uni-club", "tradie-club", "we-are-mobilise", "no-set-spend-on-sundays"]
   },
   "kbsnap": { "mailbox": "kbkitchenbook@gmail.com", "label": "KBSnap/leichhardt" },
