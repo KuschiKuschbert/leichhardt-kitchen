@@ -42,6 +42,8 @@ Done on 22 Oct 2026 by the head chef: the Browser key works only from `kuschikus
 
 20. **Take the "Was ..." labels off the renamed admin pages** (first week of January 2027). They stop showing on 1 Jan 2027 by themselves (`A_TAB_WAS_SHOW` and the `dayNow()` check in `js/prep.js`, `.ad-was` in `css/app.css`, the date in `tests/admin-nav.test.js`). Remove those; keep `A_TAB_WAS`, which Find uses.
 
+21. **Sales links, Card changed: Update to the new card, exact** (owner, 14 Dec 2026, [brief](sales-links-recipe-options/brief.md)). Built now: the line says the raised card line and asks to check the link with Change, with no item named and no one tap. Next, links made or fixed from the recipe card keep which card line each supplier item is for, and **Update to 198 g** comes back for those links only. Two pull requests: first every phone keeps the new detail on a link part when it saves (`validateLink` refuses a field it does not know), then, once that is live everywhere, the book saves it. Old links stay as they are until relinked.
+
 Remove each item here once it is done.
 
 ### Bringing the code in line (22 Oct 2026)
