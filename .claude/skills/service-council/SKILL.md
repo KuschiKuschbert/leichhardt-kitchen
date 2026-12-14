@@ -12,7 +12,7 @@ Head chef decision, 5 November 2026 (`docs/head-chef-decisions.md`). The council
 | The change | What runs |
 | --- | --- |
 | **Major:** a new page, tab, bar button, setting, sheet, pop-up or workflow; a change to how a service task is done; removing or merging a feature; anything the head chef must choose | Round 1. Then round 2 if the verdict is Build or Build smaller and people will see the change |
-| **Small:** a change on an existing page that adds no tab, bar button, pop-up or step | Quick check: the session reads the current design contracts below, answers the round 1 questions itself, answers the Chef first questions below, applies the relevant design references and failure scenarios, answers the Where it goes questions below, measures taps and lines, and writes the Council section. No extra agents |
+| **Small:** a change on an existing page that adds no tab, bar button, pop-up or step | Quick check: the session reads the current design contracts below, answers the round 1 questions itself, answers the Chef first and What it records, and what it replaces questions below, applies the relevant design references and failure scenarios, answers the Where it goes questions below, measures taps and lines, and writes the Council section. No extra agents |
 | **None:** a bug fix, test fix, docs, CI, a rules change with no new screen | `Verdict: Not needed (bug fix)` in the pull request, with the reason in brackets |
 
 When unsure, it is major. Run each round once per decision, not once per push. Reuse round 1 if the proposal has not changed.
@@ -30,7 +30,7 @@ Count, do not guess: the taps for the main task, and the list lines visible on a
 
 ## Current design contracts
 
-Before either round, read the current `CLAUDE.md` reading map and the affected feature's chosen design and later decisions. Prepare one short evidence packet for every reviewer: the source commit, relevant contract excerpts with file and heading references, baseline screenshots and available measurements. Include this section, Design references, Try to break it and Where it goes below, and paste the [Where it goes rule](../../../docs/design-patterns.md#where-it-goes-and-how-loud-it-is) and the [design misses](../../../docs/design-misses.md) as excerpts for any change people will see. Fresh agents do not inherit the lead's reading: a bare link or "keep the approved colours" is not enough. Reuse the packet between rounds unless the contracts or proposal change; the quick check reads the same sources without spawning reviewers.
+Before either round, read the current reading map (`docs/reading-map.md`) and the affected feature's chosen design and later decisions. Prepare one short evidence packet for every reviewer: the source commit, relevant contract excerpts with file and heading references, baseline screenshots and available measurements. Include this section, Design references, Try to break it and Where it goes below, and paste the [Where it goes rule](../../../docs/design-patterns.md#where-it-goes-and-how-loud-it-is) and the [design misses](../../../docs/design-misses.md) as excerpts for any change people will see. Fresh agents do not inherit the lead's reading: a bare link or "keep the approved colours" is not enough. Reuse the packet between rounds unless the contracts or proposal change; the quick check reads the same sources without spawning reviewers.
 
 Every visual proposal includes the relevant parts of [shared surface colours](../../../docs/surface-colours.md#selected-design), [operational colour meanings](../../../docs/colour-coding.md#shared-meanings) and [design patterns](../../../docs/design-patterns.md). Include the affected category exceptions, plus [action feedback](../../../docs/action-feedback.md#the-rule) and [loading and motion](../../../docs/loading-motion.md#behaviour) when states or interactions are involved. These documents own the tokens and detailed rules; do not create another palette in a feature brief.
 
@@ -118,9 +118,18 @@ Owner, 2 December 2026 ([chef first](../../../docs/chef-first.md)). The head che
 
 A design that fails either one says so in the recommendation. A new place found that fails Fix where you see it goes in the list in `docs/chef-first.md`.
 
+## What it records, and what it replaces
+
+Owner, 14 December 2026 (open item 21, from the whole-app check of 13 December: the book tracked things nobody saw, and renames left old names behind). Every round and every quick check answers these two as well, beside Chef first. Give them to every reviewer.
+
+| Question | What the council checks |
+| --- | --- |
+| What does this record, and where does a chef see it? | Every new saved field, count or log is read somewhere a person looks: name the page, row or report. A record nobody sees is cut, or the design says where it will show and when. |
+| What does this replace, and is every old name changed? | Name what the change makes dead or replaces: a page, a button, a word, a field, a file. Every old name on screen, in the notes, the tests and the code is changed in the same pull request, or listed in `docs/open-work.md` with when it goes. |
+
 ## Round 1: should we build it?
 
-1. **Write the proposal first, no code.** One page: the problem in the kitchen, who has it, how often, what people do today, the change, and its cost (reads, files, tests, risk). Prepare the current-contract evidence packet above. Answer the Chef first questions. Name the relevant design-reference principles and the benefit to test, or why none apply. Add screenshots of today's page at 390 px, 768 px and 1920 x 1080 for a service page (1280 px for admin pages and anything else used on a laptop).
+1. **Write the proposal first, no code.** One page: the problem in the kitchen, who has it, how often, what people do today, the change, and its cost (reads, files, tests, risk). Prepare the current-contract evidence packet above. Answer the Chef first and What it records, and what it replaces questions. Name the relevant design-reference principles and the benefit to test, or why none apply. Add screenshots of today's page at 390 px, 768 px and 1920 x 1080 for a service page (1280 px for admin pages and anything else used on a laptop).
 2. **Run the five reviewers at the same time**: five Agent calls in one message, fresh agents, not forks. Name the model on each call: `opus` for every reviewer, the skeptic and the keeper of the book included (`docs/keeping-usage-down.md`, The right model for the job). Give each the proposal, the same evidence packet, the service rules and its brief from [reviewers.md](reviewers.md). Do not give them your own opinion or the answer you hope for.
 3. **Reconcile.** The verdict is what most reviewers say. Record any disagreement in one line each and carry the leading Break-it findings into the brief and verification plan. Never invent agreement.
 

@@ -67,6 +67,21 @@ else
   echo "   No change to the rules, the saved shell or startup files, and no edit of 100 lines or more to js/prep.js or js/app.js: no /code-review needed."
 fi
 
+# Venues and workflows (14 Dec 2026, open item 21, docs/venues.md): a change here acts at every venue, the Strand included,
+# and the whole-app check of 13 Dec found one that did not say so. A warning to read the note, not a review.
+echo "== Venues:"
+vw="$(git -c core.quotePath=false diff --name-only origin/main...HEAD | awk '
+  /^venues\// { r["venues/"] = 1 }
+  /^\.github\/workflows\// { r[".github/workflows/"] = 1 }
+  $0 ~ /^(js\/firebase-config\.js|scripts\/venues\.cjs|scripts\/venue-site\.cjs)$/ { r[$0] = 1 }
+  END { for (k in r) print k }' | LC_ALL=C sort | paste -sd, - | sed 's/,/, /g')"
+if [ -n "$vw" ]; then
+  echo "!! This changes $vw."
+  echo "   Read docs/venues.md. Say in the pull request's Backup and the second venue section what it does at each venue, the Strand included."
+else
+  echo "   No change to venues/, a workflow or js/firebase-config.js."
+fi
+
 echo "== Checks before merging:"
 echo "   node --check on changed JS, then cd tests && npm install && npm test. firestore.rules changed? cd tests/rules && npm test, and publish first."
 echo "   README.md in step with the change. Mark it ready and stop: the queue merges it. After the merge: git -C <main checkout> pull --ff-only origin main, remove this worktree and its branch."
