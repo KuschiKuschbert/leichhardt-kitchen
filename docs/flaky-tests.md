@@ -103,3 +103,7 @@ The report of 14 Dec marked nine files "Yes". `admin-learning-clarity` was left 
 - **`cleaning-results`**: already fixed. A date bug, not timing: from the 9th to the 22nd of a month its trimmed day fell on the previous Records page. #1061 fixed it on 9 Dec; the old copy failed 12 of 12 on 14 Dec, main 0 of 12.
 - **`safe-text`**: no change. One live run in 100 failed when GitHub Pages answered 503 for a guide picture. Filtering the error would loosen the check and routing the pictures away would hide a broken picture, so neither was done. Live click tests now wait for the published site before any test runs (this pull request, `scripts/live-ready.mjs`, [site publishing](site-publishing.md#what-follows-it)).
 
+
+## A published recipe read after a fixed wait
+
+`tests/private-access.test.js` (15 Dec 2026) failed "fresh signed-out visitor sees a newly published recipe without knowing the kitchen PIN" on the first try and the retry in one Click tests run of #1139, and once more on the re-run before its retry passed. A signed-out phone reads a published recipe in a chain: the Firebase stand-in loads, then the saved drawings (IndexedDB), the public index, the recipe, and the page draws again on `lk-rx`. The test read the page after a fixed 2 seconds. Four at a time with the runner's font it passed 16 of 16 here, old and new; with the drawings step slowed by 2.5 seconds in an init script, the old check failed and the new one passed. The check now waits for the card itself (`L.waitFor`, up to 10 seconds) before it reads the page.
