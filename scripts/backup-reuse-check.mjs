@@ -28,12 +28,16 @@ try {
   await K.collection('days').doc(day(16)).collection('items').doc('b').set({ text: 'Bread now' });
   await K.collection('days').doc(day(2)).collection('items').doc('m').set({ text: 'Milk now' });
   await K.collection('waste').doc(day(17)).collection('lines').doc('w').set({ text: 'Brisket now' });
+  // Station closes (14 Dec 2026): never changed after their dinner, so old days come from last night's file too.
+  await K.collection('nightClose').doc(day(16)).collection('sections').doc('grill').set({ text: 'Grill close now' });
+  await K.collection('nightClose').doc(day(2)).collection('sections').doc('hot').set({ text: 'Hot close now' });
   const standard = { sectionId: 'synthetic-section', name: 'Synthetic dressing', aliases: ['Synthetic sauce'], minimum: 1.25, unit: 'L', instruction: 'Check the labelled date.', recipe: '', archived: false, v: 2, at: NOW - 60 * 86400000, by: 'synthetic-head' };
   await K.collection('prepStandards').doc('synthetic-standard').set(standard);
   const lastNight = { exportedAt: new Date(NOW - 86400000).toISOString(), by: 'nightly backup', project: 'demo-test',
     days: { [day(16)]: [{ id: 'b', text: 'Bread last night' }], [day(2)]: [{ id: 'm', text: 'Milk last night' }] },
     orders: {}, waste: { [day(17)]: [{ id: 'w', text: 'Brisket last night' }] }, wasteReviews: { [day(17)]: { note: 'Review last night' } }, transfers: {},
-    prepStandards: [{ id: 'synthetic-standard', ...standard, minimum: 9, v: 1 }] };
+    prepStandards: [{ id: 'synthetic-standard', ...standard, minimum: 9, v: 1 }],
+    nightClose: { [day(16)]: [{ id: 'grill', text: 'Grill close last night' }], [day(2)]: [{ id: 'hot', text: 'Hot close last night' }] } };
 
   let r = backup(lastNight);
   assert.deepEqual([text(r.out, 'days', day(16)), text(r.out, 'waste', day(17)), r.out.wasteReviews[day(17)].note], ['Bread last night', 'Brisket last night', 'Review last night'], 'Days older than 14 come from last night\'s file.');
@@ -41,6 +45,9 @@ try {
   assert.deepEqual(r.out.prepStandards, [{ id: 'synthetic-standard', ...standard }], 'Prep standards are read fresh even when old dated records are reused.');
   assert.match(r.log, /^6 older days taken from the last backup/m, 'The log says how many days were taken: ' + r.log);
   assert.equal(r.out.project, 'demo-test', 'The file names the project it is a backup of (19 Nov 2026).');
+  assert.deepEqual([text(r.out, 'nightClose', day(16)), text(r.out, 'nightClose', day(2))], ['Grill close last night', 'Hot close now'], 'Old station closes come from last night\'s file; the last 14 days are read.');
+  r = backup((({ nightClose, ...rest }) => rest)(lastNight));
+  assert.deepEqual([text(r.out, 'days', day(16)), text(r.out, 'nightClose', day(16))], ['Bread last night', 'Grill close now'], 'A file from before station closes were backed up still gives its days; the closes are read.');
 
   for (const [why, prev, extra] of [
     ['no earlier file', undefined], ['an unreadable file', '{not json'], ['a file more than 36 hours old', { ...lastNight, exportedAt: new Date(NOW - 40 * 3600000).toISOString() }],
@@ -49,6 +56,7 @@ try {
     ['another venue\'s file', { ...lastNight, project: 'demo-other-venue' }], ['a file that names no project', (({ project, ...rest }) => rest)(lastNight)]]) {
     r = backup(prev, extra);
     assert.equal(text(r.out, 'days', day(16)), 'Bread now', 'With ' + why + ', every day is read.');
+    assert.equal(text(r.out, 'nightClose', day(16)), 'Grill close now', 'With ' + why + ', every station close is read.');
   }
 
   await K.collection('config').doc('main').set({ pastEdit: { p: NOW - 3600000, pDays: [day(16)], pPrev: 0, pFor: NOW - 3600000 } }, { merge: true });
