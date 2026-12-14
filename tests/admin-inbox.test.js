@@ -172,6 +172,15 @@ const findList = p => p.$$eval('#fd-list .sheet-o', els => els.map(e => e.queryS
       ok(f.btn === 'Open in GitHub' && f.act === 'gh' && f.u === RUN && f.bcls === 'btn', width + ': its button opens the failed job in GitHub (' + f.act + ' ' + f.u + ' ' + f.bcls + ')');
       ok(r.filter(isJob).length === 1 && r.findIndex(x => x.title === 'Today\'s team') > 0, width + ': one row for the checks, above Today\'s team (' + r.map(x => x.title).join(' / ') + ')');
       ok(!/nightly run finished/i.test(await L.txt(p, '.dsh-needs')), width + ': the old Nightly run words are gone');
+      // measured contrast: the Failed tag and the mail row's tag each read at 4.5:1 or more on their own background
+      const cr = await p.evaluate(() => {
+        const rgb = s => (s.match(/[\d.]+/g) || []).map(Number), lum = c => { const v = c.slice(0, 3).map(x => { x /= 255; return x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+        const bg = e => { for (; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.length >= 3 && (c.length < 4 || c[3] > 0)) return c; } return [255, 255, 255]; };
+        const ratio = e => { if (!e) return 0; const a = lum(rgb(getComputedStyle(e).color)), z = lum(bg(e)); return Math.round((Math.max(a, z) + .05) / (Math.min(a, z) + .05) * 100) / 100; };
+        const tags = [...document.querySelectorAll('.dsh-needs .dsh-need .dsh-tag')];
+        return { failed: ratio(tags.find(t => t.textContent === 'Failed')), mail: ratio(tags.find(t => /mail/.test(t.closest('.dsh-need').textContent))) };
+      });
+      ok(cr.failed >= 4.5 && cr.mail >= 4.5, width + ': the Failed and mail tags each meet 4.5:1 (' + JSON.stringify(cr) + ')');
       if (width >= 1000) {
         const c = await p.evaluate(() => ({ rows: document.querySelectorAll('.dsh-needs .dsh-need').length, badge: (document.querySelector('[data-g="today"] .a-g-c') || {}).textContent || '' }));
         ok(c.badge === String(c.rows), width + ': the rail counts the row like any other (' + JSON.stringify(c) + ')');
@@ -299,6 +308,11 @@ const findList = p => p.$$eval('#fd-list .sheet-o', els => els.map(e => e.queryS
     // fine, but checked before the latest backup: no clause
     p = await open(rec({ backup: J('ok', { last: L.NOW - 8 * H, good: L.NOW - 8 * H }) }), 'Nothing waiting');
     ok(!(await rowsOf(p)).some(isJob) && !/overnight checks fine/.test(await clearText(p)), 'checked before the latest backup: no row, and no fine clause (' + await clearText(p) + ')');
+    await p.context().close();
+    // the morning before tonight's check (as at 03:15): yesterday's check after yesterday's backup names its day, never "today"
+    p = await open(rec({ backup: J('ok', { last: L.NOW - 20 * H, good: L.NOW - 20 * H }), learn: J('ok', { last: L.NOW - 20 * H, good: L.NOW - 20 * H }) }, { at: L.NOW - 19 * H }), 'overnight checks fine');
+    const yclause = await clearText(p);
+    ok(/Backup and overnight checks fine, last checked /.test(yclause) && !/last checked today/.test(yclause), 'checked yesterday: the clause names the day, not today (' + yclause + ')');
     await p.context().close();
 
     // a later venue's head chef: Owner to fix, quiet, last, no button, still counted
