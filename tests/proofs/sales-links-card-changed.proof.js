@@ -60,11 +60,11 @@ module.exports = {
       await p.locator('.su-sales-count').waitFor({ state: 'visible', timeout: 6000 });
       await show(p, '.su-sales-count');
     });
-    await P.check('The count line says 2 cards changed, and To link shows the two dishes', async () =>
-      /^Nothing to link · 2 cards changed · 1 linked · 1 left out$/.test(await L.txt(p, '.su-sales-count') || '') &&
+    await P.check('The count line says 2 with a changed card, and To link shows the two dishes', async () =>
+      /^Nothing to link · 2 with a changed card · 1 linked · 1 left out$/.test(await L.txt(p, '.su-sales-count') || '') &&
       (await p.$$eval('.su-sales-link-row b', bs => bs.map(x => x.textContent))).join(' | ') === 'Steak Sandwich | 250g Rump');
     await P.check('Steak Sandwich: the card is now 180 g, was 150 g; the link counts 165 g; the same 10 % trim is 198 g, with Update to 198 g', async () =>
-      /^Card changed by Bo on \w{3} \d{1,2} \w{3}: Topside steak is now 180 g, was 150 g\. This link counts 165 g, less than the card, so the order comes up short\. With the same 10 % trim: 198 g\.$/.test(await warn(p, 'Steak Sandwich')) &&
+      /^Card changed by Bo on \w{3} \d{1,2} \w{3}\. Topside steak is now 180 g, was 150 g\. This link counts 165 g, less than the card, so the order comes up short\. With the same 10 % trim: 198 g\.$/.test(await warn(p, 'Steak Sandwich')) &&
       (await row(p, 'Steak Sandwich').locator(su('sales-card-update')).innerText()).trim() === 'Update to 198 g');
     await P.check('250g Rump: the card is now 300 g, but the till name still says 250 g, so no one tap: Check it with Change', async () =>
       /Rump \(120 days grain-fed, QLD\) is now 300 g, was 250 g\. This link counts 275 g, less than the card, so the order comes up short\. The till name still says 250 g\. Check it with Change\.$/.test(await warn(p, '250g Rump')) &&
@@ -77,7 +77,7 @@ module.exports = {
     });
     await P.check('One save: the Steak Sandwich counts 198 g, with Undo, and leaves To link', async () =>
       await amount(p, 'Steak Sandwich') === 198 && /^Steak Sandwich now counts 198 g of TOPSIDE STEAK, from its card\. Undo$/.test(await status(p)) &&
-      !await row(p, 'Steak Sandwich').count() && /1 card changed/.test(await L.txt(p, '.su-sales-count') || ''));
+      !await row(p, 'Steak Sandwich').count() && /1 with a changed card/.test(await L.txt(p, '.su-sales-count') || ''));
 
     await P.step('Bo taps Undo', p, async () => {
       await p.click(su('sales-undo'));
