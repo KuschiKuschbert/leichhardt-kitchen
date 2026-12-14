@@ -32,8 +32,10 @@ export function readService(s) {
 
 // The data line in a report's HTML or text. Returns { v, pc, venue, day, lunch, dinner } or null when there is no
 // line, it is not v1, or it has no valid day. Only the first line counts.
+// The line may sit in an HTML comment (up to KBSnap 2.10), or as words on the page or in the text part (Gmail drops
+// comments from the copy it delivers, 14 Dec 2026): it ends at the comment's end, the next tag or the line's end.
 export function readDataLine(body) {
-  const m = /KBSnap data v(\d+):([^>]{0,600}?)-->/.exec(String(body || ''));
+  const m = /KBSnap data v(\d+):([^<>\r\n]{0,600})/.exec(String(body || ''));
   if (!m || m[1] !== '1') return null;
   const f = {};
   for (const part of m[2].split(';')) {
@@ -52,6 +54,35 @@ export function readDataLine(body) {
     venue: VENUE.test(f.venue || '') ? f.venue : '',
     lunch, dinner, bad
   };
+}
+
+/* The numbers the report shows on the page, for a copy with no data line (14 Dec 2026, owner, "Both"): Gmail rebuilds the
+   copy it delivers to the book's mailbox and drops HTML comments, so the data line never arrives from KBSnap 2.10. Only a
+   Daily Kitchen Cover Report, read from its own words: "Lunch Cover Date: 2026-12-14 | Time: 15:59 Read from the picture
+   above by KBSnap: Items 102 Kitchen time 12 min Front of house time 15 min", the same for Dinner. A service whose numbers
+   are not all there is left out (never guessed); two services on different days give nothing. venue is '' here: the
+   caller knows it from the venue's own mailbox label. Returns readDataLine's shape with page: true, or null. */
+export function pageWords(html) {
+  return String(html || '').replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;|&#160;/gi, ' ').replace(/&amp;/gi, '&').replace(/&#39;|&apos;/gi, "'").replace(/&quot;/gi, '"').replace(/\s+/g, ' ').trim();
+}
+export function readPage(html) {
+  const t = pageWords(html);
+  if (!/^Daily Kitchen Cover Report\b/.test(t)) return null;
+  const S = /\b(Lunch|Dinner) Cover Date: (\d{4}-\d{2}-\d{2}) \| Time: ([01]\d|2[0-3]):([0-5]\d) Read from the picture above by KBSnap: Items (\d{1,4}) Kitchen time (\d{1,3}) min Front of house time (\d{1,3}) min\b/g;
+  const got = {}, days = new Set();
+  let m;
+  while ((m = S.exec(t))) {
+    const k = m[1].toLowerCase();
+    if (got[k]) continue;
+    const i = +m[5], kk = +m[6], f = +m[7];
+    if (!DAY.test(m[2]) || i > 5000 || kk > 240 || f > 240) continue;
+    got[k] = { i, k: kk, f, at: m[3] + ':' + m[4] };
+    days.add(m[2]);
+  }
+  if (days.size !== 1) return null;
+  const pc = /\bKBSnap \d+(?:\.\d+){1,2} on ([A-Za-z0-9-]{1,30})\b/.exec(t);
+  return { v: 1, day: [...days][0], pc: pc ? pc[1] : '', venue: '', lunch: got.lunch || null, dinner: got.dinner || null, bad: 0, page: true };
 }
 
 /* The night's reports, each { line (readDataLine's answer or null), at (when the email came, ms), from (the sender's

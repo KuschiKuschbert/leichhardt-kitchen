@@ -3,6 +3,12 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## KBSnap reports read through Gmail's copy, 14 December 2026
+
+The first night on KBSnap 2.10 read 0 of 3 reports: Gmail rebuilds the copy the book's mailbox gets and drops the HTML comment that holds the data line. The reader now also reads the data line as words, and without it the numbers the report shows. Note: `docs/kbsnap.md` (Gmail drops the data line).
+
+Files: `scripts/kbsnap-core.mjs` (`readPage()`, `pageWords()`, `readDataLine()`), `scripts/nightly-kbsnap.mjs`, `docs/kbsnap.md`. Tests: `scripts/kbsnap-check.mjs`.
+
 ## No stale recipe draft once a late save lands, 14 December 2026
 
 Follow-up to #1124. A chef who tapped Save on a slow signal and left the form kept a draft of the form as it was at Save. Once the save landed, that draft stayed: reopening the recipe offered "Changes not saved yet" for changes already saved, and the slip still said they were kept as a draft. `settleLeft()` in `js/manage.js` now clears that draft when it holds just what was saved, keeps a change made after Save (and moves a new recipe's to its name), and turns the kept slip into "Saved <name>. Version <n>." while it still shows. Only a draft of the recipe just saved is touched, and only that recipe's slip: New recipe shares one draft, and a second new recipe started before the first one's answer stays there (found in review). On origin/main 5 of the 12 new checks fail; on this branch all 48 pass. Contract: `docs/code-contracts.md` (Manage Recipes & Drawings).

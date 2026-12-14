@@ -92,6 +92,42 @@ assert.equal((await readMail(mail(line(), { auth: null }).replace('Authenticatio
 assert.equal((await readMail(mail(line(), { auth: 'mx.google.com; dkim=none; spf=pass' }), 1)).signed, false, 'Gmail\'s top line says no signature, a forged one below it does not count');
 assert.equal((await readMail('not an email at all', 1)).line, null, 'a broken email: no line, nothing guessed');
 
+// The copy Gmail delivers to the book's mailbox (14 Dec 2026): Gmail rebuilds it, with a text part of its own and the page's
+// HTML comments gone, so the data line never arrives. The numbers the page shows are read instead.
+const sect = (name, day, at, i, k, f) => '<div style="margin-bottom:24px"><div style="font-size:16px;font-weight:bold">' + name + ' Cover</div><div><img src="cid:img1"></div>' +
+  '<div><strong>Date:</strong> ' + day + ' &nbsp;|&nbsp; <strong>Time:</strong> ' + at + '</div><div>Read from the picture above by KBSnap:</div><table><tr>' +
+  '<td><div>Items</div><div>' + i + '</div></td><td><div>Kitchen time</div><div>' + k + ' min</div></td><td><div>Front of house time</div><div>' + f + ' min</div></td></tr></table></div>';
+const page = (o = {}) => '<html><body><h2>' + (o.title || 'Daily Kitchen Cover Report') + '</h2><p>Mon 14 Dec 2026. 293 items today (lunch 102, dinner 191).</p>' +
+  '<table><tr><td>Mon 7</td><td>190 items (lunch 67, dinner 123)</td></tr></table>' +
+  (o.lunch === false ? '' : sect('Lunch', o.lunchDay || '2026-12-14', '15:59', 102, 12, 15)) + sect('Dinner', '2026-12-14', '21:11', o.dinner || 191, 11, 16) +
+  (o.comment ? '<!-- KBSnap data v1: pc=JVLEI132; venue=leichhardt; day=2026-12-14; lunch=meals 1, kitchen 1, foh 1, at 15:59; -->' : '') +
+  '<p style="font-size:11px">KBSnap 2.10 on JVLEI132. ODM numbers reset: today 20:59 to 10:05.</p></body></html>';
+const gmailCopy = (html, o = {}) => [
+  'Authentication-Results: mx.google.com; dkim=pass header.i=@example.com; spf=pass; dmarc=pass header.from=example.com',
+  'From: KBSnap <reports@example.com>', 'To: book@example.com', 'Subject: Daily Kitchen Cover Report', 'Date: Mon, 14 Dec 2026 21:11:29 +1000',
+  'MIME-Version: 1.0', 'Content-Type: multipart/mixed; boundary="00001"', '',
+  '--00001', 'Content-Type: multipart/related; boundary="00002"', '',
+  '--00002', 'Content-Type: multipart/alternative; boundary="00003"', '',
+  '--00003', 'Content-Type: text/plain; charset="UTF-8"', '', o.text || 'Daily Kitchen Cover Report', '',
+  '--00003', 'Content-Type: text/html; charset="UTF-8"', 'Content-Transfer-Encoding: quoted-printable', '', html.replace(/=/g, '=3D').replace(/(.{70})/g, '$1=\r\n'), '',
+  '--00003--', '--00002--', '--00001--', ''].join('\r\n');
+{
+  const g = await readMail(gmailCopy(page()), 5);
+  assert.equal(readDataLine(page()), null, 'Gmail\'s copy has no data line (the old reader read nothing from it)');
+  assert.ok(g.signed && g.line && g.line.page && g.line.day === '2026-12-14' && g.line.pc === 'JVLEI132' && g.line.venue === '', 'Gmail\'s copy: read from the page, no venue named');
+  assert.deepEqual([g.line.lunch, g.line.dinner], [{ i: 102, k: 12, f: 15, at: '15:59' }, { i: 191, k: 11, f: 16, at: '21:11' }], 'both services from the page, not the week\'s table');
+  assert.equal((await readMail(gmailCopy(page({ comment: true })), 5)).line.page, undefined, 'a data line, when there is one, wins over the page');
+  assert.equal((await readMail(gmailCopy(page({ lunch: false })), 5)).line.lunch, null, 'a service not on the page is nothing, never guessed');
+  assert.equal((await readMail(gmailCopy(page({ lunchDay: '2026-12-13' })), 5)).line, null, 'two services on different days: nothing');
+  assert.equal((await readMail(gmailCopy(page({ title: 'KBSnap still running on JVLEI132' })), 5)).line, null, 'a KBSnap status email is never read as a report');
+  assert.equal((await readMail(gmailCopy(page({ dinner: 99999 })), 5)).line.dinner, null, 'a number past the limits is left out');
+  // KBSnap 2.11 and later: the data line as words, in the page or in the text part
+  const vis = 'KBSnap data v1: pc=JVLEI132; venue=leichhardt; day=2026-12-14; lunch=meals 102, kitchen 12, foh 15, at 15:59; dinner=meals 191, kitchen 11, foh 16, at 21:11;';
+  assert.equal(readDataLine('<p style="font-size:10px">' + vis + '</p><p>KBSnap 2.11</p>').dinner.i, 191, 'a data line as words on the page ends at its tag');
+  const t = await readMail(gmailCopy('<p>Daily report</p>', { text: 'Daily report\r\n' + vis + '\r\nKBSnap 2.11 on JVLEI132' }), 5);
+  assert.ok(t.line && !t.line.page && t.line.venue === 'leichhardt' && t.line.lunch.i === 102, 'a data line in the text part ends at its line');
+}
+
 // The nightly read, on the emulator
 initializeApp({ projectId: 'demo-test' });
 const K = getFirestore().collection('kitchens').doc('9999');
@@ -109,7 +145,7 @@ const r1 = await readKbsnap(K, { mailbox: 'book@example.com', label: 'KBSnap/lei
   { source: mail(line({ day: '2026-12-08', lunch: 'items 12, kitchen 400, foh 1, at 15:50' })), at: 50 }
 ]), clock);
 assert.equal(asked, '2026-12-05', 'it looks back 8 days');
-assert.deepEqual(r1, { ok: true, mails: 7, unsigned: 1, read: 4, noLine: 1, otherVenue: 1, noVenue: 0, otherSender: 0, badService: 1, days: 3 }, 'a good night: counts only');
+assert.deepEqual(r1, { ok: true, mails: 7, unsigned: 1, page: 0, read: 4, noLine: 1, otherVenue: 1, noVenue: 0, otherSender: 0, badService: 1, days: 3 }, 'a good night: counts only');
 let d = (await ref.get()).data();
 assert.equal(d.days['2026-12-09'].d.i, 260, 'the newer email for the 9th is kept');
 assert.equal(d.days['2026-12-09'].got, 200, 'with when it came');
@@ -135,6 +171,14 @@ d = (await ref.get()).data();
 assert.ok(d.failedAt === clock + 2 * 86400000 && d.okAt === clock + 86400000, 'failedAt set, the last good read kept');
 assert.equal(Object.keys(d.days).length, 4, 'a failed night never empties the days');
 assert.equal(d.sender, H, 'and keeps the sender');
+
+// A night of Gmail's copies: read from the page, and this venue's, as they came through its own label
+{
+  const r = await readKbsnap(K, {}, 'leichhardt', box([{ source: gmailCopy(page()), at: 900 }, { source: gmailCopy(page({ title: 'KBSnap problem on JVLEI132' })), at: 901 }]), clock + 3 * 86400000);
+  assert.ok(r.ok && r.page === 1 && r.read === 1 && r.noLine === 1 && r.noVenue === 0, 'Gmail\'s copy is read from the page and counted as such; a status email is not a report');
+  const dd = (await ref.get()).data();
+  assert.ok(dd.days['2026-12-14'] && dd.days['2026-12-14'].d.i === 191 && dd.days['2026-12-14'].pc === 'JVLEI132', 'the page\'s numbers are kept for the day');
+}
 
 console.log('KBSnap reader check passed.');
 process.exit(0);
