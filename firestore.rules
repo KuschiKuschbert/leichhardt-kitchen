@@ -1861,7 +1861,13 @@ service cloud.firestore {
           ? {'firstAt': 0, 'firstBy': '', 'secondAt': 0, 'secondBy': ''} : od();
         return coolingToday(timer.firstAt) && d.run == timer.run && coolingRecordedStep(prior, timer);
       }
-      allow get: if id in ['current', 'recorded'] && kitchenRead();
+      // A kitchen screen the head chef turned on (pingscreens/<its device id>) also gets these two while nobody is signed
+      // in on it, to show a cooling check that is due (owner, 14 Dec 2026, docs/locked-pings.md). Nothing else: it lists
+      // and writes nothing.
+      function coolScreen() {
+        return anonymousDevice() && exists(/databases/$(database)/documents/kitchens/KITCHEN_PIN/pingscreens/$(request.auth.uid));
+      }
+      allow get: if id in ['current', 'recorded'] && (kitchenRead() || coolScreen());
       allow list, delete: if false;
       allow create: if id == 'current' && staff() && nd().by in cfg().get('staffIds', [])
         && coolingOpen() && coolingOk() && nd().rev == 1 && coolingFirst();

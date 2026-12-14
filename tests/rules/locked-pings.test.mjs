@@ -1,6 +1,8 @@
 // Pings for everyone on a locked kitchen screen (head chef, 1 Dec 2026, docs/locked-pings.md). A screen the head chef
 // turned on (pingscreens/<its device id>) reads pings for everyone with nobody signed in on it, and nothing else. Only the
 // head chef, signed in on that screen, or the admin turns one on; the head chef or the admin lists them and turns any off.
+// Since 14 Dec 2026 (owner, docs/cooling-locked-options/brief.md) it also gets the two Operandio cooling records, and
+// lists and writes no cooling.
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import { collection, doc, getDoc, getDocs, query, where, setDoc, deleteDoc } from 'firebase/firestore';
 import { readFileSync } from 'node:fs';
@@ -22,6 +24,9 @@ await env.withSecurityRulesDisabled(async c => {
   // a record the removed Screens row saved (26 Nov 2026) under the old name: it must not count as a kitchen screen
   await setDoc(doc(db, K + 'screens/oldphone'), { sw: 390, sh: 844, w: 390, h: 760, dpr: 3, tp: 5, ptr: 'coarse', kind: 'personal', at: 1, by: 'ann' });
   await setDoc(doc(db, K + 'directnotes/forann'), Object.assign({}, ping, { to: 'ann', text: 'Just for Ann' }));
+  await setDoc(doc(db, K + 'cooling/current'), { v: 1, run: 'locked-cooling-run-01', rev: 1, firstBy: 'ann', secondBy: '', by: 'ann', secondAt: 0 });
+  await setDoc(doc(db, K + 'cooling/recorded'), { v: 1, run: 'locked-cooling-run-01', by: 'ann' });
+  await setDoc(doc(db, K + 'cooling/other'), { v: 1 });
 });
 await seedOwnerDevice(env, { uid: 'owner', headId: 'head', at: now });
 const db = id => anonContext(env, id).firestore();
@@ -34,8 +39,9 @@ try {
   const tablet = db('tablet'), stranger = db('stranger'), head = db('head'), sam = db('sam'), ann = db('ann'), fn = db('fn'), owner = db('owner');
   const everyone = d => getDocs(query(collection(d, K + 'notes'), where('until', '>=', day)));
 
-  // before it is turned on, a device with nobody signed in reads no pings
+  // before it is turned on, a device with nobody signed in reads no pings and no cooling
   await deny(everyone(stranger), 'a signed-out device reads pings');
+  await deny(getDoc(doc(stranger, K + 'cooling/current')), 'a signed-out device reads cooling');
   await deny(everyone(db('oldphone')), 'a device with an old Screens row record reads pings');
   // who may turn a screen on: the head chef on that screen only
   await deny(setDoc(screen(sam, 'sam'), rec('sam')), 'a sous chef turns their screen on');
@@ -62,6 +68,16 @@ try {
   await deny(setDoc(doc(tablet, K + 'notes/forged'), Object.assign({}, ping, { by: 'head', author: 'head' })), 'the locked tablet writes a ping');
   await deny(setDoc(screen(tablet, 'tablet'), rec('head', { at: now + 1 })), 'the locked tablet changes its own record');
   await deny(deleteDoc(screen(tablet, 'tablet')), 'the locked tablet turns itself off');
+  // cooling (owner, 14 Dec 2026): it gets the two records and nothing else, and writes nothing
+  await pass(getDoc(doc(tablet, K + 'cooling/current')), 'the locked tablet reads the cooling timer');
+  await pass(getDoc(doc(tablet, K + 'cooling/recorded')), 'the locked tablet reads the cooling confirmations');
+  await deny(getDoc(doc(tablet, K + 'cooling/other')), 'the locked tablet reads another cooling document');
+  await deny(getDocs(collection(tablet, K + 'cooling')), 'the locked tablet lists cooling');
+  await deny(setDoc(doc(tablet, K + 'cooling/recorded'), { v: 1, run: 'locked-cooling-run-01', by: 'ann' }), 'the locked tablet writes a confirmation');
+  await deny(setDoc(doc(tablet, K + 'cooling/current'), { v: 1 }), 'the locked tablet writes the timer');
+  await deny(deleteDoc(doc(tablet, K + 'cooling/current')), 'the locked tablet deletes the timer');
+  await deny(getDoc(doc(stranger, K + 'cooling/current')), 'a device without a record reads cooling');
+  await deny(getDoc(doc(db('oldphone'), K + 'cooling/recorded')), 'a device with an old Screens row record reads cooling');
   // other devices
   await deny(everyone(stranger), 'a device without a record still reads no pings');
   await deny(getDoc(screen(stranger, 'tablet')), 'another device reads the tablet record');
@@ -75,6 +91,7 @@ try {
   // the head chef turns it off from their phone: the locked tablet reads no pings any more
   await pass(deleteDoc(screen(head, 'tablet')), 'the head chef turns the tablet off from their phone');
   await deny(everyone(tablet), 'the tablet, turned off, reads no pings');
+  await deny(getDoc(doc(tablet, K + 'cooling/current')), 'the tablet, turned off, reads no cooling');
   await pass(deleteDoc(screen(owner, 'owner')), 'the admin turns a screen off');
 
   // a head chef no longer on the list cannot turn screens on or off

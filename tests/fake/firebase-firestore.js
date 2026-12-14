@@ -102,9 +102,14 @@ window.__fake.answer = function () { held.splice(0).forEach(f => f()); };
 // redraws the page, so a check that something is patched in place without a redraw turns this on
 function sigOf(docs, fromCache) { return JSON.stringify(docs.map(d => [key(d.ref.path), d.exists() ? d.data() : null, !!(d.metadata && d.metadata.hasPendingWrites)])) + '|' + !!fromCache; }
 window.__fake.warm = function () {
-  window.__fake.cold = null; subs.forEach(s => { s.cold = false; });
+  window.__fake.cold = null; subs.forEach(s => { s.cold = false; s.warm = false; });
   if (window.__fake.mode === 'hold') { window.__fake.mode = 'ok'; window.__fake.release(); } else notify();
 };
+// mid-run (14 Dec 2026, tests/locked-cooling.test.js): chill(re) is the signal going for the paths that match, so their
+// running listeners keep their documents, marked fromCache; warmOne(re) brings only the matching listeners back to the
+// server's answer, the others stay on the copy until warm()
+window.__fake.chill = function (re) { window.__fake.cold = re; notify(); };
+window.__fake.warmOne = function (re) { subs.forEach(s => { if (re.test(key(s.ref.path))) { s.warm = true; try { deliver(s); } catch (e) { console.error(e); } } }); };
 window.__fake.dump = function () { return store; };
 // a write from another phone: the document changes under this page and its listeners hear about it
 window.__fake.write = function (path, data) {
@@ -255,7 +260,10 @@ function colRefused(ref, list) {
       !kitchenReader(ref) || (cfgOf(ref).staffSee || {}).cleaning !== true;
   }
   // A live kitchen session reads the shared timer and declarations, including View only. No list exception.
-  if (coolingCollection(ref)) return list || rel.length !== 2 || !['current', 'recorded'].includes(rel[1]) || !kitchenReader(ref);
+  // a kitchen screen turned on for the lock (pingscreens/<uid>) also gets the two with nobody signed in, as its own
+  // anonymous device, like the rules' coolScreen() (14 Dec 2026)
+  if (coolingCollection(ref)) return list || rel.length !== 2 || !['current', 'recorded'].includes(rel[1]) ||
+    !(kitchenReader(ref) || (authUser(ref) && authUser(ref).isAnonymous && authUid(ref) && store[rootOfRef(ref) + '/pingscreens/' + authUid(ref)]));
   if (c === 'supplierSalesWeeks') return !chefReader(ref) || list && !isAdmin(ref) && !(ref.c || []).some(x => x.k === 'limit' && x.n <= 8);
   if (c === 'suppliersales') return list || rel.length !== 2 || rel[1] !== 'weekly' || !chefReader(ref);
   if (c === 'adminDevices') return list || !(rawOwner(ref) || rawPlatform(ref) || authUid(ref) && rel[1] === authUid(ref));
@@ -470,7 +478,7 @@ function deliver(s) {
     s.sig = sg; s.next(c); return;
   }
   const r = s.ref.type === 'doc' ? snapDoc(s.ref.path, appOf(s.ref)) : listCol(s.ref.path, s.ref.c, s.ref.group, appOf(s.ref)), docs = s.ref.type === 'doc' ? [r] : r.docs;
-  const sg = sigOf(docs, cold(s.ref));
+  const sg = sigOf(docs, cold(s.ref) && !s.warm);
   if (window.__fake.quiet && s.sig === sg) return;
   s.sig = sg;
   const now = {}; docs.forEach(d => { now[key(d.ref.path)] = JSON.stringify(d.exists() ? d.data() : null); });
@@ -479,7 +487,7 @@ function deliver(s) {
   s.last = now;
   const out = result(s.ref);
   // started before the signal went: it keeps its documents, from the copy in memory
-  if (cold(s.ref)) out.metadata = Object.assign({}, out.metadata, { fromCache: true });
+  if (cold(s.ref) && !s.warm) out.metadata = Object.assign({}, out.metadata, { fromCache: true });
   s.next(out);
 }
 function notify() { subs.forEach(s => { try { deliver(s); } catch (e) { console.error(e); } }); }
