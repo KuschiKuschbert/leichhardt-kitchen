@@ -791,4 +791,10 @@ test('two lines of one amount, a raise the trim covers and a link fixed with Cha
   assert.deepEqual(said(short([link('Smash Burger', part(beet, 60, 'g', 1000), part(tomato, 50, 'g', 1000))], smash, smashBoth, {}, smashBook), 'Smash Burger'),
     [['Sliced beetroot', '60 g', '50 g'], ['Tomato', '60 g', '50 g']]);
   assert.equal(short([link('Smash Burger', part(beet, 60, 'g', 1000), part(tomato, 60, 'g', 1000))], smash, smashBoth, {}, smashBook).size, 0);
+  // a link of the proteins only: the rump's 165 g fits the 120 g chips line no part was linked for, and is still said
+  // (round 10 first missed 266 of 1,265 raises on the real cards linked this way)
+  const plate = { id: 'card-plate', kind: 'main', name: 'Rump and Chips', ingredients: [{ q: '150 g', name: 'Rump' }, { q: '120 g', name: 'Chips' }] };
+  const plate2 = moved(plate, ['250 g']), plateBook = [...stepFourCards, plate2];
+  assert.deepEqual(said(short([link('Rump and Chips', part(steak, 165, 'g', 1000))], plate, plate2, {}, plateBook), 'Rump and Chips'), [['Rump', '250 g', '150 g']]);
+  assert.equal(short([link('Rump and Chips', part(steak, 275, 'g', 1000))], plate, plate2, {}, plateBook).size, 0, 'fixed with Change');
 });

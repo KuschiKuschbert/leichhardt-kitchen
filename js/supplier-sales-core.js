@@ -930,7 +930,7 @@
      raised it in the same kind of unit, a part of the link that was that line before (the line plus a trim under 50 %, or
      the same count) now counts less than it, and the parts, each counting one line at most, count fewer of the card's
      lines because of it (linesCounted(): the chips' 220 g fits a rump raised to 180 g, but it is needed for the 200 g
-     chips line). So it clears itself once the link counts the new card, and never fires on a link made from the newest
+     chips line), or no part counts the new line at all. So it clears itself once the link counts the new card, and never fires on a link made from the newest
      card. A serve size in the till name is the card's own (a card is found only by its own name). A part
      linked for another line, or a house recipe's, can keep a line said, or hide one, by chance: the words only ask the
      chef to check, and the change folded into js/data.js ends it. A lower
@@ -1016,14 +1016,17 @@
         if (link.parts.some(function (p) { return countsLine(p, old) && shortOf(p, line); })) raised.push({ line: line, old: old });
       });
       if (!raised.length) return;
-      /* Said when the parts count fewer of the card's lines because of it: with this line as it was they count more of
-         the card now, or with only this line raised they count fewer of the card before. Each part counts one line at
-         most (linesCounted()): the chips' 220 g fits a rump raised to 180 g, but the 200 g chips line needs it, and two
-         raised lines that take each other's part (the rump and the wings both raised) are both said. */
+      /* Said when no part counts the line now, or the parts count fewer of the card's lines because of it: with this line
+         as it was they count more of the card now, or with only this line raised they count fewer of the card before.
+         Each part counts one line at most (linesCounted()): the chips' 220 g fits a rump raised to 180 g, but the 200 g
+         chips line needs it, and two raised lines that take each other's part (the rump and the wings both raised) are
+         both said. A link that counts only some lines (the proteins) leaves the others free to fit a part by amount:
+         the rump's 165 g fits a 120 g chips line no part was linked for, so no part counting the line says it too. */
       var swap = function (lines, from, to) { return lines.map(function (l) { return l === from ? to : l; }); };
       var now = linesCounted(after, link.parts), then = linesCounted(before, link.parts);
       var said = raised.filter(function (r) {
-        return linesCounted(swap(after, r.line, r.old), link.parts) > now || linesCounted(swap(before, r.old, r.line), link.parts) < then;
+        return !link.parts.some(function (p) { return countsLine(p, r.line); }) ||
+          linesCounted(swap(after, r.line, r.old), link.parts) > now || linesCounted(swap(before, r.old, r.line), link.parts) < then;
       });
       var lines = said.map(function (r) {
         var line = r.line, old = r.old, till = null;
