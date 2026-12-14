@@ -30,7 +30,7 @@ Count, do not guess: the taps for the main task, and the list lines visible on a
 
 ## Current design contracts
 
-Before either round, read the current `CLAUDE.md` reading map and the affected feature's chosen design and later decisions. Prepare one short evidence packet for every reviewer: the source commit, relevant contract excerpts with file and heading references, baseline screenshots and available measurements. Include this section, Design references, Try to break it and Where it goes below, and paste the [Where it goes rule](../../../docs/design-patterns.md#where-it-goes-and-how-loud-it-is) and the [design misses](../../../docs/design-misses.md) as excerpts for any change people will see. Fresh agents do not inherit the lead's reading: a bare link or "keep the approved colours" is not enough. Reuse the packet between rounds unless the contracts or proposal change; the quick check reads the same sources without spawning reviewers.
+Before either round, read the current reading map (`docs/reading-map.md`) and the affected feature's chosen design and later decisions. Prepare one short evidence packet for every reviewer: the source commit, relevant contract excerpts with file and heading references, baseline screenshots and available measurements. Include this section, Design references, Try to break it and Where it goes below, and paste the [Where it goes rule](../../../docs/design-patterns.md#where-it-goes-and-how-loud-it-is) and the [design misses](../../../docs/design-misses.md) as excerpts for any change people will see. Fresh agents do not inherit the lead's reading: a bare link or "keep the approved colours" is not enough. Reuse the packet between rounds unless the contracts or proposal change; the quick check reads the same sources without spawning reviewers.
 
 Every visual proposal includes the relevant parts of [shared surface colours](../../../docs/surface-colours.md#selected-design), [operational colour meanings](../../../docs/colour-coding.md#shared-meanings) and [design patterns](../../../docs/design-patterns.md). Include the affected category exceptions, plus [action feedback](../../../docs/action-feedback.md#the-rule) and [loading and motion](../../../docs/loading-motion.md#behaviour) when states or interactions are involved. These documents own the tokens and detailed rules; do not create another palette in a feature brief.
 
@@ -117,6 +117,15 @@ Owner, 2 December 2026 ([chef first](../../../docs/chef-first.md)). The head che
 | Plain words | Would a head chef who has never used the book understand every word without asking? Is anything technical showing (IDs, field names, error codes, sync, cache, permission)? Could they upload what they already have instead of typing it? Does it work with sensible defaults before anything is set? |
 
 A design that fails either one says so in the recommendation. A new place found that fails Fix where you see it goes in the list in `docs/chef-first.md`.
+
+## What it records, and what it replaces
+
+Owner, 14 December 2026 (open item 21, from the whole-app check of 13 December: the book tracked things nobody saw, and renames left old names behind). Every round and every quick check answers these two as well, beside Chef first. Give them to every reviewer.
+
+| Question | What the council checks |
+| --- | --- |
+| What does this record, and where does a chef see it? | Every new saved field, count or log is read somewhere a person looks: name the page, row or report. A record nobody sees is cut, or the design says where it will show and when. |
+| What does this replace, and is every old name changed? | Name what the change makes dead or replaces: a page, a button, a word, a field, a file. Every old name on screen, in the notes, the tests and the code is changed in the same pull request, or listed in `docs/open-work.md` with when it goes. |
 
 ## Round 1: should we build it?
 

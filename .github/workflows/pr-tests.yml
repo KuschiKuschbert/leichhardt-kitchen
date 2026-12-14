@@ -63,6 +63,19 @@ jobs:
       - name: Check the JavaScript parses
         run: for f in js/*.js js/lib/*.js sw.js; do node --check "$f" || exit 1; done
 
+  map:
+    # Every file is on a map (owner, 14 Dec 2026, open item 21): a new file in js/, css/, scripts/ or a workflow, a new
+    # note or brief in docs/, is named in CLAUDE.md, docs/reading-map.md or docs/session-map.md. Its own job, run on every
+    # pull request, docs only included, so a notes change that drops a name fails too, and a miss never skips the
+    # browser shares (scripts/notes-map.mjs, tests/notes-map.test.js).
+    name: Every file is on a map
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v4
+      - name: Name each new file in a map
+        run: node scripts/notes-map.mjs
+
   browser:
     name: Browser ${{ matrix.shard }} of 5
     needs: scope
@@ -133,7 +146,7 @@ jobs:
     # This name is the required check. It reports whenever the run was not cancelled, so a skipped or failed part
     # never leaves it waiting. A run cancelled by a newer push reports nothing, so no false failure wakes a session.
     name: Click tests
-    needs: [scope, browser, rules]
+    needs: [scope, map, browser, rules]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
@@ -141,12 +154,14 @@ jobs:
       - name: Every part passed, or the pull request is docs only
         env:
           SCOPE: ${{ needs.scope.result }}
+          MAP: ${{ needs.map.result }}
           DOCS: ${{ needs.scope.outputs.docs }}
           BROWSER: ${{ needs.browser.result }}
           RULES: ${{ needs.rules.result }}
         run: |
-          echo "scope=$SCOPE docs=$DOCS browser=$BROWSER rules=$RULES"
+          echo "scope=$SCOPE map=$MAP docs=$DOCS browser=$BROWSER rules=$RULES"
           [ "$SCOPE" = "success" ] || { echo "::error::Scope and parse did not pass"; exit 1; }
+          [ "$MAP" = "success" ] || { echo "::error::A file is on no map: name it in docs/reading-map.md, CLAUDE.md or docs/session-map.md"; exit 1; }
           if [ "$DOCS" = "true" ]; then echo "Docs only: browser and rules skipped."; exit 0; fi
           [ "$BROWSER" = "success" ] || { echo "::error::A browser share did not pass: see its summary and annotations"; exit 1; }
           [ "$RULES" = "success" ] || { echo "::error::The rules or nightly checks did not pass"; exit 1; }

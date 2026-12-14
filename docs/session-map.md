@@ -3,6 +3,12 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## CLAUDE.md slimmer, and every file on a map, 14 December 2026
+
+The owner asked to build open item 21 (from the whole-app check of 13 Dec). `CLAUDE.md` loads in every session and agent; its reading map was 13 KB of its 45 KB. The map moved word for word to `docs/reading-map.md` (four rows gained a missing file: the season recap job, the Home roster brief, the weekly sales reminders brief), and `CLAUDE.md` keeps an 11-row table of the notes most changes need (45 KB to about 34 KB). The service council answers two more questions (what it records and where a chef sees it; what it replaces and whether every old name changed). The pull request template gains Backup and the second venue, and Made dead or replaced. `scripts/pre-merge.sh` warns on `venues/`, workflows and `js/firebase-config.js`. A new job in Click tests, Every file is on a map, fails when a file in `js/`, `css/`, `scripts/` or a workflow, a note in `docs/` or a brief is named in none of `CLAUDE.md`, `docs/reading-map.md` and `docs/session-map*.md`; it runs on notes-only pull requests too, since no test may read `docs/`.
+
+Files: `CLAUDE.md`, `docs/reading-map.md` (new), `scripts/notes-map.mjs` (new), `.github/workflows/pr-tests.yml` (the map job), `.claude/skills/service-council/SKILL.md`, `.github/pull_request_template.md`, `scripts/pre-merge.sh`, `docs/readme-history.md`, `docs/keeping-usage-down.md`, `docs/open-work.md` (item 21 done), `docs/head-chef-decisions.md`. Tests: `tests/notes-map.test.js` (new, made-up lists only), `tests/pre-merge.test.js` (the venues warning: 3 new checks, failing on the old script).
+
 ## KBSnap's reader keeps a service marked "counts differ", 14 December 2026
 
 The 13 December report ended dinner with ", counts differ" (front of house still behind at 21:09). The reader refused that service as unknown words; it now keeps it. Note: `docs/kbsnap.md` (Counts differ). Files: `scripts/kbsnap-core.mjs`, `scripts/kbsnap-check.mjs`, `docs/kbsnap.md`, `docs/session-map.md`.
