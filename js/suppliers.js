@@ -726,7 +726,7 @@
   function blankSales() {
     return { ready: false, reading: false, readingFile: false, data: null, calc: null, problem: '', note: '',
       planner: null, plannerLoading: false, planProblem: '', preview: null, link: null, opened: false, all: false, q: '', page: 0, replace: null, stale: false,
-      file: null, portionHint: null, ticked: new Set(), undo: null, alike: null, cards: '', checking: '' };
+      file: null, portionHint: null, ticked: new Set(), undo: null, alike: null, cards: '', checking: '', updating: '' };
   }
   function salesEnabled() { return window.LK_SUPPLIER_SALES_ENABLED === true; }
   function salesCore() { return window.LK_SUP_SALES_CORE; }
@@ -789,14 +789,15 @@
      the recipes whose version changed. It runs once per sales read (when a dish is linked to an item) and once per
      Update tap, never in a loop. A look that failed leaves the cards unsaid until the book's next look ends well
      (the lk-rx-status listener at the foot of this file): no read of its own.
-     The answer: 'ok', 'later' (it could not start: within a minute of a failed look) or 'fail' (it ended badly, or had
-     not ended after 20 seconds). */
+     The answer: 'ok', 'later' (it could not start: within a minute of a failed look), 'fail' (it ended badly, or had
+     not ended after 20 seconds) or 'wait' (a look that started before was still running after 20 seconds: it read the
+     changes before the sales links came in, so it never says the cards; when it ends this phone looks once more). */
   var cardsToken = 0, CARDS_WAIT = 20000;
   function freshCards() {
     if (!P || typeof P.rxSync !== 'function' || typeof P.rxState !== 'function' || !window.LK_RX) return Promise.resolve('later');
     return B().ready().then(function () {
       return new Promise(function (resolve) {
-        var started = false, done = false, limit = setTimeout(function () { finish('fail'); }, CARDS_WAIT);
+        var started = false, done = false, limit = setTimeout(function () { finish(started ? 'fail' : 'wait'); }, CARDS_WAIT);
         function finish(how) { if (done) return; done = true; clearTimeout(limit); window.removeEventListener('lk-rx-status', hear); resolve(how); }
         function go() {
           if (started || done || P.rxState() === 'loading') return;   // a look already running: ours starts when it ends
@@ -818,7 +819,7 @@
     sale.cards = 'checking';
     freshCards().then(function (how) {
       if (mine !== cardsToken || sale !== M.sales || sale.cards !== 'checking') return;
-      sale.cards = how === 'ok' ? 'ok' : 'no';
+      sale.cards = how === 'ok' ? 'ok' : how === 'wait' ? 'wait' : 'no';
       if (sale.calc) sale.calc.short = null;
       if (how === 'ok' && M.root) draw();
     });
@@ -1053,15 +1054,18 @@
         (p.offer && p.pct ? ' With the same ' + p.pct + ' % trim: ' + salesAmount(p.offer.amount, p.offer.unit) + '.' : '') +
         (p.till ? ' The till name still says ' + salesAmount(p.till.amount, p.till.unit) + '.' : '');
     });
-    var update = !edit || !all ? '' : e.parts.length === 1 ? 'Update to ' + salesAmount(e.parts[0].offer.amount, e.parts[0].offer.unit) : 'Update ' + e.parts.length + ' amounts';
+    // a count says the card's own word ("2 slices"); the link keeps its unit ("slice"), so the item's sums still add up
+    var offered = function (o, p) { return !salesWeighed(o.unit) && p.now.unit && o.amount === p.now.amount ? salesAmount(o.amount, p.now.unit) : salesAmount(o.amount, o.unit); };
+    var update = !edit || !all ? '' : e.parts.length === 1 ? 'Update to ' + offered(e.parts[0].offer, e.parts[0]) : 'Update ' + e.parts.length + ' amounts';
     // after the mark: " by Bo on Sat 12 Dec. Topside steak is now 180 g, ..." or, with neither, ". Topside steak ..."
     return { text: (by ? ' by ' + by : '') + (on ? ' on ' + on : '') + '. ' + (e.card.was ? ['The card is now called ' + e.card.name + '.'] : []).concat(said,
       !edit ? ['Ask the head chef to update it.'] : all ? [] : ['Check it with Change.']).join(' '), update: update };
   }
+  // Update says what it is doing on the button: Checking the card..., then Saving... while its save waits
   function salesUpdateButton(key, name, label) {
-    var sale = M.sales, busy = sale.checking === key;
-    return button('sales-card-update', busy ? inkLabel('Checking the card...') : esc(label), ' data-name="' + esc(name) + '" aria-label="' + esc(label + ', ' + name) + '"' +
-      (busy || M.saving || sale.stale || sale.checking ? ' disabled' : ''), true);
+    var sale = M.sales, busy = sale.checking === key ? 'Checking the card...' : M.saving && sale.updating === key ? 'Saving...' : '';
+    return button('sales-card-update', busy ? inkLabel(busy) : esc(label), ' data-name="' + esc(name) + '" aria-label="' + esc((busy || label) + ', ' + name) + '"' +
+      (busy ? ' aria-busy="true"' : '') + (busy || M.saving || sale.stale || sale.checking ? ' disabled' : ''), true);
   }
   function salesLinksHTML(summary) {
     var sale = M.sales, core = salesCore(), report = sale.data.report, query = C.normaliseName(sale.q), at = salesStanding(summary);
@@ -1534,7 +1538,7 @@
     M.saving = true; sale.problem = ''; sale.note = ''; sale.undo = null; sale.alike = null; draw();
     store.saveSales(baseV, report, links, days).then(function (saved) {
       if (g !== generation || key !== ctx()) return;
-      M.saving = false; sale.data = saved; sale.calc = null; sale.replace = null;
+      M.saving = false; sale.updating = ''; sale.data = saved; sale.calc = null; sale.replace = null;
       sale.note = kind === 'report' && prior && saved.v === prior.v ? 'This report is already loaded. Your draft quantities are kept.' : note;
       if (kind === 'report') {
         sale.preview = null; sale.opened = false; sale.q = ''; sale.page = 0; sale.ticked.clear();
@@ -1550,7 +1554,7 @@
       draw(); focusBack('#su-sales-status');
     }, function (e) {
       if (g !== generation || key !== ctx()) return;
-      M.saving = false; sale.stale = e.code === 'stale';
+      M.saving = false; sale.updating = ''; sale.stale = e.code === 'stale';
       var said = sale.stale ? 'The sales report or links changed on another device. Load the latest version before retrying. Your edits are kept.' :
         salesError(e, 'Could not confirm the sales save. Check the connection and retry. Your edits are kept.');
       if (kind === 'link' && sale.link) {
@@ -1862,6 +1866,7 @@
       again.parts.forEach(function (p) { next.parts[p.i].amount = p.offer.amount; });
       try { next = core.validateLink(next); } catch (e) { return said(salesError(e, 'Could not update ' + link.name + '. Nothing saved.')); }
       var links = data.links.map(function (l) { return core.nameKey(l.name) === key ? next : l; });
+      sale.updating = key;
       saveSalesChange(data.v, data.report, links, link.name + ' now counts ' + salesLinkWords(next) + ', from its card.', 'card', undefined, function (saved) {
         // a tick on the dish would leave out the link just updated: it goes
         sale.ticked.delete(key);
@@ -1929,7 +1934,7 @@
     // Dishes ticked in Sales links: the dock is the bar for them, wherever the chef has scrolled to
     var ticked = salesTicked();
     if (ticked.length) return '<div class="su-order-actions sv-dock su-dock-linking"><span class="hint">' + ticked.length + ' dish' + (ticked.length === 1 ? '' : 'es') + ' ticked. Nothing saved yet.</span>' +
-      '<div class="btn-row">' + button('sales-untick', 'Clear') + button('sales-leave', M.saving ? inkLabel('Saving...') : 'Leave out ' + ticked.length, salesHeld() || M.sales.stale ? ' disabled' : '', true) + '</div></div>';
+      '<div class="btn-row">' + button('sales-untick', 'Clear') + button('sales-leave', M.saving && !M.sales.updating ? inkLabel('Saving...') : 'Leave out ' + ticked.length, salesHeld() || M.sales.stale ? ' disabled' : '', true) + '</div></div>';
     return '<div class="su-order-actions sv-dock"><span class="hint">' + itemCount(Object.keys(d.qty).filter(function (k) { return String(d.qty[k]).trim(); }).length) + ' in this supplier draft</span>' + button('review', 'Review order', Object.keys(d.qty).some(function (k) { return String(d.qty[k]).trim(); }) ? '' : ' disabled', true) + '</div>';
   }
   function sourceHTML(i) { return '<details class="su-source"><summary>Original record</summary><dl><dt>Item name</dt><dd>' + esc(i.manual ? 'Added manually' : i.source.name) + '</dd><dt>PDF par</dt><dd>' + esc(i.manual ? 'Not applicable' : i.source.par === '' ? 'Not set' : i.source.par) + '</dd><dt>Source</dt><dd>' + esc(i.manual ? 'Manual item' : i.source.file + ', page ' + i.source.page) + '</dd></dl></details>'; }
@@ -2517,7 +2522,7 @@
     if (M.review) { M.review.checking = false; if (M.saving) M.review.uncertain = true; }
     if (M.saving) M.msg = 'Your supplier draft is kept. Check the latest records, then retry the save. Nothing will retry automatically.';
     M.saving = false; M.err = ''; M.readFail = ''; M.armedLeave = ''; againAll();
-    M.sales.ready = false; M.sales.reading = false; M.sales.readingFile = false; M.sales.data = null; M.sales.calc = null; M.sales.cards = ''; M.sales.checking = '';
+    M.sales.ready = false; M.sales.reading = false; M.sales.readingFile = false; M.sales.data = null; M.sales.calc = null; M.sales.cards = ''; M.sales.checking = ''; M.sales.updating = '';
     dropPlanner();
     M.sales.replace = null; M.sales.problem = ''; M.sales.note = '';
   }
@@ -2730,11 +2735,15 @@
     if (calc) { calc.cards = null; calc.trims = null; calc.short = null; }
     if (M.root && canRead()) draw();
   });
-  /* The look after the sales read failed, so the cards were left unsaid (freshCards() above). The book's next look that
-     ends well started after that one ended, so after the sales links came in: the cards are said again. No read. */
+  /* The cards after the sales read (freshCards() above). 'no': this phone's own look failed or could not start, so the
+     book's next look that ends well started after the sales links came in, and the cards are said, with no read.
+     'wait': a look from before the sales read ran past 20 seconds; once it ends this phone looks once more (1 read),
+     never from the earlier one. */
   window.addEventListener('lk-rx-status', function () {
-    var sale = M.sales;
-    if (sale.cards !== 'no' || !sale.ready || !P || typeof P.rxState !== 'function' || P.rxState() !== 'ok') return;
+    var sale = M.sales, st = P && typeof P.rxState === 'function' ? P.rxState() : '';
+    if (!sale.ready || !st) return;
+    if (sale.cards === 'wait' && st !== 'loading' && M.root && canRead()) { checkCards(sale); return; }
+    if (sale.cards !== 'no' || st !== 'ok') return;
     sale.cards = 'ok';
     if (sale.calc) sale.calc.short = null;
     if (M.root && canRead()) draw();

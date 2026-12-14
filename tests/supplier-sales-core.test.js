@@ -734,3 +734,30 @@ test('an odd trim gets no one tap: 165 g on a 160 g card is 3 %, unless another 
   assert.deepEqual([held.pct, held.why, held.offer], [3, '', { amount: 185, unit: 'g' }]);
 });
 
+
+test('a count that grows from one changes its word: 1 slice to 2 slices and 1 leaf to 2 leaves offer the new count', () => {
+  const cheese = { id: 'sample-cheese', name: 'CHEESE SLICED', pack: '', orderUnit: 'packs', parUnit: 'packs', factor: 1 };
+  const lettuce = { id: 'sample-oakleaf', name: 'OAK LEAF LETTUCE', pack: '', orderUnit: 'boxes', parUnit: 'boxes', factor: 1 };
+  const shop = [{ id: supplierId, name: 'Sample', items: [steak, cheese, lettuce] }];
+  const burger = { id: 'card-cheeseburger', kind: 'main', name: 'Cheeseburger', ingredients: [{ q: '1 slice', name: 'Cheese' }, { q: '1 leaf', name: 'Oak leaf lettuce' }] };
+  const two = moved(burger, ['2 slices', '2 leaves']);
+  const said = short([link('Cheeseburger', part(cheese, 1, 'slice', 20), part(lettuce, 1, 'leaf', 30))], burger, two, {}, [...stepFourCards, two], shop).get(S.nameKey('Cheeseburger'));
+  // the link keeps its own unit, so the item's sums still add up; the card's words say the count
+  assert.deepEqual(said.parts.map(p => [p.i, p.why, p.offer, p.now.q, p.was.q]),
+    [[0, '', { amount: 2, unit: 'slice' }, '2 slices', '1 slice'], [1, '', { amount: 2, unit: 'leaf' }, '2 leaves', '1 leaf']]);
+  // 3 slices to 4 slices was always said; 2 slices back to 1 slice never is
+  assert.equal(short([link('Cheeseburger', part(cheese, 2, 'slices', 20))], two, moved(two, ['1 slice']), {}, [...stepFourCards, moved(two, ['1 slice'])], shop).size, 0);
+});
+
+test('a line that changed between a count and a weight, found by its supplier item, says nothing: nothing shows it went up', () => {
+  const barra = { id: 'sample-barra', name: 'BARRAMUNDI FILLET', pack: '', orderUnit: 'kg', parUnit: 'kg', factor: 1 };
+  const shop = [{ id: supplierId, name: 'Sample', items: [steak, barra] }];
+  const fish = { id: 'card-barra', kind: 'main', name: 'Barramundi', ingredients: [{ q: '1 pc', name: 'Barramundi' }] };
+  for (const [was, q, amount, unit] of [['1 pc', '200 g', 180, 'g'], ['1', '220 g', 200, 'g'], ['100 ml', '120 g', 110, 'g'], ['100 g', '4', 3, 'pieces']]) {
+    const before = moved(fish, [was]), after = moved(fish, [q]);
+    assert.equal(short([link('Barramundi', part(barra, amount, unit, unit === 'g' ? 1000 : 1))], before, after, {}, [...stepFourCards, after], shop).size, 0, was + ' to ' + q);
+  }
+  // the same line in grams both times is still said by its item
+  const g = short([link('Barramundi', part(barra, 170, 'g', 1000))], moved(fish, ['160 g']), moved(fish, ['200 g']), {}, [...stepFourCards, moved(fish, ['200 g'])], shop).get(S.nameKey('Barramundi'));
+  assert.ok(g && g.parts.length === 1 && g.parts[0].now.q === '200 g');
+});

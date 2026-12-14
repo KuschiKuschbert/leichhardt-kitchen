@@ -128,8 +128,8 @@ async function run(browser) {
   await row(p, sarnie).locator(cmd('sales-card-update')).click();
   await L.waitFor(p, () => /now counts 198 g of TOPSIDE STEAK, from its card\./.test((document.querySelector('#su-sales-status') || {}).textContent || ''));
   ok(await indexReads(p) === before + 1, 'Update looks at the recipe changes once more before it saves (1 read)');
-  const after = await saved(p), was = links.find(l => l.name === sarnie).parts[0], now = after.find(l => l.name === sarnie).parts[0];
-  ok(now.amount === 198 && JSON.stringify({ ...now, amount: 165 }) === JSON.stringify(was) && amountOf(after, steak) === 275 && amountOf(after, big) === 0.55,
+  const after = await saved(p), was = links.find(l => l.name === sarnie).parts[0], upd = after.find(l => l.name === sarnie).parts[0];
+  ok(upd.amount === 198 && JSON.stringify({ ...upd, amount: 165 }) === JSON.stringify(was) && amountOf(after, steak) === 275 && amountOf(after, big) === 0.55,
     'the Steak Sandwich saves 198 g with every other field as it was; the other links are untouched');
   ok(!await p.locator(cmd('sales-leave')).count() && !await p.locator('[data-sf="sales-tick"]:checked').count(), 'the tick on the Steak Sandwich goes with its Update: Leave out would undo it');
   ok(/^Steak Sandwich now counts 198 g of TOPSIDE STEAK, from its card\.\s*Undo$/.test(await status(p)) &&
@@ -220,13 +220,59 @@ async function run(browser) {
 
   // 8. A dish still to link among those with a changed card: the line says how much is linked, and no "top N", as
   //    the list no longer shows only the dishes to link first
-  const fish = 'Fish and Chips', mixed = await open(browser, 'bo', seed([[sandwich180, 1], [rump300, 1]],
+  // The Steak Sandwich change was made on a phone with another copy of the book file: said, with no one tap
+  const fish = 'Fish and Chips', mixed = await open(browser, 'bo', seed([[sandwich180, 1, { base: '00000000' }], [rump300, 1]],
     { [salesDoc]: { ...sales, report: { ...report, rows: [{ name: fish, qty: 100 }].concat(report.rows) } } }), 390);
   await L.waitFor(mixed, () => /Sales links \(3\)/.test(document.querySelector('[data-su="sales-links"]').textContent));
   await linksOpen(mixed);
   ok(/^1 to link · 2 with a changed card · 1 linked · 1 left out$/.test(await L.txt(mixed, '.su-sales-count')) &&
     (await L.txt(mixed, '.su-sales-cover')).trim() === 'Most sold first. Linked so far: 45 % of dishes sold.', 'with a changed card in To link the cover line has no top N: ' + await L.txt(mixed, '.su-sales-cover'));
+  ok(/Topside steak is now 180 g, was 150 g\..* Check it with Change\.$/.test(await warn(mixed, sarnie)) && !await row(mixed, sarnie).locator(cmd('sales-card-update')).count(),
+    'a change made on another copy of the book file is said with Check it with Change, no Update');
   await mixed.context().close();
+
+  // 9. The book's own look started before the sales links came in and was still running 20 seconds on: the cards are
+  //    not said from it. Once it ends this phone looks once more (1 read), then says them
+  const slow = await open(browser, 'bo', fixture, 390, { fakeSDK: { 'firebase-firestore.js': stallable }, init: () => { window.__fake = window.__fake || { mode: 'ok', writes: [], reads: [] }; window.__fake.stall = /book\/index/; } });
+  await L.settle(slow, 300);
+  const first = await indexReads(slow);
+  await slow.clock.runFor(CARDS_WAIT);
+  await L.settle(slow, 300);
+  ok(first === 1 && (await L.txt(slow, cmd('sales-links'))).trim() === 'Sales links' && await indexReads(slow) === 1, 'while the earlier look runs, nothing is said and nothing more is read');
+  await slow.evaluate(() => { window.__fake.stall = null; (window.__fake.stalled || []).forEach(f => f()); });
+  await L.waitFor(slow, () => /Sales links \(2\)/.test(document.querySelector('[data-su="sales-links"]').textContent));
+  ok(await indexReads(slow) === 2, 'the cards are said only after a look of this phone\'s own that started after the sales links (1 more read)');
+  // Update's save waits: the button says Saving... until it ends
+  await linksOpen(slow);
+  await slow.check('[data-sf="sales-tick"][data-name="' + steak + '"]');
+  await slow.evaluate(() => { window.__fake.stall = /suppliersales\/weekly/; });
+  await row(slow, sarnie).locator(cmd('sales-card-update')).click();
+  await L.waitFor(slow, () => /Saving/.test((document.querySelector('[data-su="sales-card-update"]') || {}).textContent || ''));
+  const busy = row(slow, sarnie).locator(cmd('sales-card-update'));
+  ok((await busy.innerText()).trim() === 'Saving...' && await busy.getAttribute('aria-busy') === 'true' && await busy.getAttribute('aria-label') === 'Saving..., ' + sarnie && await busy.isDisabled(),
+    'while Update saves, its button says Saving..., is busy and waits');
+  ok((await slow.locator(cmd('sales-leave')).innerText()).trim() === 'Leave out 1' && await slow.locator(cmd('sales-leave')).isDisabled(),
+    'the ticked 250g Rump\'s Leave out waits and does not say Saving: it is not its save');
+  ok(slow.errors.length === 0, 'the slow look page has no browser errors ' + slow.errors.join(' | '));
+  await slow.context().close();
+
+  // 10. A count that grows from one changes its word: the Steak Sandwich cheese, 1 slice to 2 slices. Update says the
+  //     card's word; the link keeps its own unit, so the cheese's sums still add up
+  const cheese = own('t-cheese', 'CHEESE SLICED', '2', 9, { pack: '20 slices', parUnit: 'packs', orderUnit: 'packs', factor: 1 });
+  const slices = { name: sarnie, parts: [grams(topside, 165), { sid, iid: cheese.id, amount: 1, unit: 'slice', perOrder: 20, orderUnit: 'packs', catalogueKey: C.catalogKey(cheese) }] };
+  const twoSlices = seed([[changed('steak-sandwich', 'Cheese', '2 slices'), 1]], { [salesDoc]: { ...sales, links: links.map(l => l.name === sarnie ? slices : l) } });
+  twoSlices[F.key(['suppliers', sid])].items.push(cheese);
+  const cp = await open(browser, 'bo', twoSlices, 390);
+  await L.waitFor(cp, () => /Sales links \(1\)/.test(document.querySelector('[data-su="sales-links"]').textContent));
+  await linksOpen(cp);
+  ok(/Cheese is now 2 slices, was 1 slice\. This link counts 1 slice, less than the card/.test(await warn(cp, sarnie)) &&
+    (await row(cp, sarnie).locator(cmd('sales-card-update')).innerText()).trim() === 'Update to 2 slices', 'the cheese, 1 slice to 2 slices, is said with Update to 2 slices: ' + await warn(cp, sarnie));
+  await row(cp, sarnie).locator(cmd('sales-card-update')).click();
+  await L.waitFor(cp, () => /from its card\./.test((document.querySelector('#su-sales-status') || {}).textContent || ''));
+  const kept = (await saved(cp)).find(l => l.name === sarnie).parts, of = id => kept.find(x => x.iid === id) || {};
+  ok(of(cheese.id).amount === 2 && of(cheese.id).unit === 'slice' && of(topside.id).amount === 165, 'Update saves 2 in the link\'s own unit, slice, and leaves the topside as it was: ' + JSON.stringify(kept.map(x => [x.iid, x.amount, x.unit])));
+  ok(cp.errors.length === 0, 'the cheese page has no browser errors ' + cp.errors.join(' | '));
+  await cp.context().close();
 }
 (async () => {
   const browser = await L.start();

@@ -944,22 +944,26 @@
   }
   // The trim a part shows on one card line, or null: weighed, as bought the line plus a whole % under 50; a count, the
   // same number in pieces (a bare count) or in the line's own unit
+  // The same counted unit, one or many: a card says "1 slice", then "2 slices" (leaf and leaves, scoop and scoops)
+  function sameCount(a, b) {
+    return a === b || a + 's' === b || b + 's' === a || a + 'es' === b || b + 'es' === a || a.replace(/f$/, 'ves') === b || b.replace(/f$/, 'ves') === a;
+  }
+  // A part and a line whose amounts compare: a weight with a weight, a volume with a volume, a count with its count
+  function sameKind(part, line) {
+    if (line.unit && weighed(line.unit)) return C.convert(1, part.unit, line.unit) !== null;
+    var unit = C.normaliseUnit(part.unit) || '';
+    return line.unit ? sameCount(unit, line.unit) : unit === 'pieces';
+  }
   function lineTrim(part, line) {
     if (!line || line.kind !== 'amount') return null;
-    if (!line.unit || !weighed(line.unit)) {
-      var unit = C.normaliseUnit(part.unit) || '';
-      return (line.unit ? unit === line.unit : unit === 'pieces') && Number(part.amount) === line.amount ? 0 : null;
-    }
+    if (!line.unit || !weighed(line.unit)) return sameKind(part, line) && Number(part.amount) === line.amount ? 0 : null;
     if (!fits(part, line)) return null;
     var pct = trimSaid(C.convert(Number(part.amount), part.unit, line.unit), line);
     return pct >= 0 && pct < 50 && Math.round(pct) === pct ? pct : null;
   }
   // As bought below the line: in the line's unit under 99.9 % of it; a count below it in the same unit
   function shortOf(part, line) {
-    if (!weighed(line.unit)) {
-      var unit = C.normaliseUnit(part.unit) || '';
-      return (line.unit ? unit === line.unit : unit === 'pieces') && Number(part.amount) < line.amount;
-    }
+    if (!weighed(line.unit)) return sameKind(part, line) && Number(part.amount) < line.amount;
     var bought = C.convert(Number(part.amount), part.unit, line.unit);
     return bought !== null && bought < line.amount * 0.999;
   }
@@ -1028,11 +1032,12 @@
           return same.length === 1 ? { line: same[0], old: hits[0], how: 'before' } : null;
         }
         // no sure line before the change: the one line whose usual supplier item is this part's, when the part was not
-        // already below it before the change (a lowered or unchanged line never is)
+        // already below it before the change (a lowered or unchanged line never is). The line before must be in units
+        // the part compares with: "1 pc" before and "200 g" now says nothing about whether it went up
         var mine = after.filter(function (l) { var pick = pickOf(l); return !!pick && pick.sid === p.sid && pick.iid === p.iid; });
         if (mine.length !== 1) return null;
         var prior = before.filter(function (l) { return l.key === mine[0].key; });
-        if (prior.length !== 1 || shortOf(p, prior[0])) return null;
+        if (prior.length !== 1 || !sameKind(p, prior[0]) || shortOf(p, prior[0])) return null;
         return { line: mine[0], old: prior[0], how: 'item' };
       });
       // a line two parts claim is not said for either (a saved link never holds one item twice, but old data might)
