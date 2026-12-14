@@ -326,7 +326,7 @@ No visible lines are lost and no taps are added. The closed line is 50 px (was 4
 
 ## Smaller and flat: the rest (14 Dec 2026)
 
-**Asked (owner, 14 Dec 2026):** "do all of them now please", for the four things left above. After the council's round 1: "take Cancel off the cards, keep Undo on the card".
+**Asked (owner, 14 Dec 2026):** "do all of them now please", for the four things left above. After the council's round 1: "take Cancel off the cards, keep Undo on the card". On the word: "yes to Starts, take the hold off".
 
 **Council.** Cancel's place is a design choice, so it went to round 1 (five reviewers, Opus, each with the excerpts): the cook, the head chef, the skeptic, the new starter and the keeper. Four said Build, the skeptic Build smaller. All five favoured taking Cancel off the `#/fn` cards and keeping it last on the function's own page and on the booking list. The open point was whether the card keeps Undo cancel for its two minutes; most said yes. Round 2 was not run: the owner chose after round 1. The other three are fixes in the book's own contracts (Say it once, tokens only, the shared failed-read line) and got the quick check. This is role-based analysis on the click-test stand-in, not research with staff.
 
@@ -337,7 +337,7 @@ No visible lines are lost and no taps are added. The closed line is 50 px (was 4
 
 **What changes**
 1. **Cancel off the cards (owner).** Cancel function stays last on the function's own page (`.fn-end`, with its line on what it does) and on the booking list. Undo cancel shows on the cancelled function's card (`.fn-card-actions`) for its two minutes, for the person who cancelled.
-2. **"Starts" instead of "Event" (proposed, waiting for the owner's yes).** "Event 13:45" becomes "Starts 13:45" wherever it means the function's start time: the card's small line, the band, the strip, the function's own page and the booking list. "Event" then means only the hotel's events. The form's field and the printed sheet keep "Event start", where it is a field name.
+2. **"Starts" instead of "Event" (owner, 14 Dec 2026: "yes to Starts").** "Event 13:45" becomes "Starts 13:45" wherever it means the function's start time: the card's small line, the band, the strip, the function's own page and the booking list. "Event" then means only the hotel's events. The form's field and the printed sheet keep "Event start", where it is a field name.
 3. **Try again on the events.** When the night's events cannot be read and the phone has no copy, the line is the book's shared failed-read line (`readErr()`): "Could not load the hotel's events." with Try again. One read per tap, only then, with "Loading the hotel's events." while it reads. An old list keeps its own line.
 4. **The book's own colours.** The function pieces' raw `#3b3a36` and the undefined `--ink-soft` go: `--ink` for the lines that carry the work (times, platters, rounds, notes), `--muted` for the booking list's small line, like the card's. `tests/design-patterns.test.js` refuses either again.
 
