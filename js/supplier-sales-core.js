@@ -1053,6 +1053,16 @@
     });
     return out;
   }
+  /* The card line a part keeps when the chef saves its link again (open item 21): the line it was linked for, with the
+     card's amount now, only when that line is on the card once, with an amount, and the part as bought counts it (the
+     line plus a trim under 50 %, countsLine()). Anything else gives null and the detail goes, so a later Update never
+     works from an amount the link did not cover. */
+  function cardLineFor(part, card, line) {
+    if (!card || typeof line !== 'string' || !line) return null;
+    var now = cardLines(card).filter(function (l) { return l.key === line; });
+    if (now.length !== 1 || now[0].kind !== 'amount' || !countsLine(part, now[0])) return null;
+    return { line: line, lineQ: now[0].q };
+  }
   function samePart(a, b) {
     return a.sid === b.sid && a.iid === b.iid && sameAmount(a.amount, b.amount) && a.unit === b.unit && sameAmount(a.perOrder, b.perOrder) &&
       a.orderUnit === b.orderUnit && a.catalogueKey === b.catalogueKey;
@@ -1164,7 +1174,5 @@
     validateLink: validateLink, validateSales: validateSales, suggest: suggest, validateDays: validateDays,
     prepareHistory: prepareHistory, productForecast: productForecast, forecast: forecast, prepTopUp: prepTopUp, orderTopUp: orderTopUp,
     dishCard: dishCard, dishGuess: dishGuess, tillPortion: tillPortion, cardLines: cardLines, cardMemory: cardMemory, cardFill: cardFill, withTrim: withTrim, itemWeek: itemWeek,
-    salesCover: salesCover, siblingKey: siblingKey, trimMemory: trimMemory, cardWeek: cardWeek, cardPlan: cardPlan, farOff: farOff, cardShort: cardShort,
-    // This copy keeps a part's card line (line, lineQ): Supplier order loads it again if an older copy is in memory
-    keepsCardLine: true };
+    salesCover: salesCover, siblingKey: siblingKey, trimMemory: trimMemory, cardWeek: cardWeek, cardPlan: cardPlan, farOff: farOff, cardShort: cardShort, cardLineFor: cardLineFor };
 });

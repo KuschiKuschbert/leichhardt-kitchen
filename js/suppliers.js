@@ -733,7 +733,7 @@
   function salesEnabled() { return window.LK_SUPPLIER_SALES_ENABLED === true; }
   function salesCore() { return window.LK_SUP_SALES_CORE; }
   function salesWithAssets() {
-    if (!salesCoreLoad) salesCoreLoad = (salesCore() && salesCore().prepareHistory && salesCore().planPortionMap && salesCore().coverDays && salesCore().cardPlan && salesCore().cardShort && salesCore().keepsCardLine ? Promise.resolve() : A.load('js/supplier-sales-core.js?v=10')).then(function () {
+    if (!salesCoreLoad) salesCoreLoad = (salesCore() && salesCore().prepareHistory && salesCore().planPortionMap && salesCore().coverDays && salesCore().cardPlan && salesCore().cardShort && salesCore().cardLineFor ? Promise.resolve() : A.load('js/supplier-sales-core.js?v=10')).then(function () {
       if (!salesCore() || salesCore().API !== 1) throw { code: 'version' };
     }).catch(function (e) { salesCoreLoad = null; throw e; });
     return salesCoreLoad;
@@ -1601,14 +1601,13 @@
     if (!form || !data || !canEdit() || !sale.ready || sale.reading || sale.stale || (ignored && !form.ignore)) return;
     var link, links, key = core.nameKey(form.name);
     // The card line a saved item was linked for stays with it while the dish and the item stay the same (open item
-    // 21), and its amount becomes the card's now: the chef saved the link against the card as it is. A different item,
-    // another dish's link, a line the card no longer has once, or cards not looked at since the sales came in drop it.
+    // 21), with the card's amount now, when the amount saved still counts that line (core cardLineFor()). A different
+    // item, another dish's link, cards not looked at since the sales came in, or an amount short of the card drop it.
     var had = data.links.filter(function (l) { return core.nameKey(l.name) === key; })[0];
     var card = had && sale.cards === 'ok' ? core.dishCard(form.name, salesRecipes()).recipe : null;
-    var lineOf = function (p) {
-      var old = card && had.parts.filter(function (q) { return q.sid === p.sid && q.iid === p.iid && q.line; })[0];
-      var now = old ? core.cardLines(card).filter(function (l) { return l.key === old.line; }) : [];
-      return now.length === 1 && now[0].kind === 'amount' ? { line: old.line, lineQ: now[0].q } : {};
+    var lineOf = function (part) {
+      var old = card && had.parts.filter(function (q) { return q.sid === part.sid && q.iid === part.iid && q.line; })[0];
+      return Object.assign(part, (old && core.cardLineFor(part, card, old.line)) || {});
     };
     try {
       link = core.validateLink({ name: form.name, parts: ignored ? [] : form.parts.map(function (p) {
@@ -1620,8 +1619,8 @@
         var orderUnit = i.orderUnit || p.orderUnit, per = salesConversion(p, i);
         if (!C.normaliseUnit(orderUnit)) throw { code: 'invalid', message: 'Type how ' + i.name + ' is ordered, like case or kg.' };
         if (per === null && !(Number(p.perOrder) > 0)) throw { code: 'invalid', message: 'Type how many ' + C.normaliseUnit(p.unit) + ' are in one ' + C.normaliseUnit(orderUnit) + '.' };
-        return Object.assign({ sid: p.sid, iid: p.iid, amount: Number(p.amount), unit: p.unit, perOrder: per !== null ? per : Number(p.perOrder),
-          orderUnit: orderUnit, catalogueKey: core.catalogKey(i) }, lineOf(p));
+        return lineOf({ sid: p.sid, iid: p.iid, amount: Number(p.amount), unit: p.unit, perOrder: per !== null ? per : Number(p.perOrder),
+          orderUnit: orderUnit, catalogueKey: core.catalogKey(i) });
       }) });
       links = data.links.filter(function (l) { return core.nameKey(l.name) !== key; }).concat([link]);
       var issue = core.suggest(data.report, links, M.suppliers).review.find(function (row) { return core.nameKey(row.name) === key; });

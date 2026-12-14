@@ -41,7 +41,7 @@ async function openCutoffs(p) {
   });
   ok(requested('supplier-store.js', '10') && requested('supplier-sales-core.js', '10') &&
     requested('supplier-sales-report.js', '3'), 'previous sales-capable modules are refreshed at the revised addresses');
-  ok(await p.evaluate(() => window.LK_SUP_STORE.salesHistory === 1 && typeof window.LK_SUP_SALES_CORE.prepareHistory === 'function' && window.LK_SUP_SALES_CORE.keepsCardLine === true &&
+  ok(await p.evaluate(() => window.LK_SUP_STORE.salesHistory === 1 && typeof window.LK_SUP_SALES_CORE.prepareHistory === 'function' && typeof window.LK_SUP_SALES_CORE.cardLineFor === 'function' &&
     window.LK_SUP_SALES_REPORT.planning === 1), 'the new capabilities are available after a mixed-version start');
   // Sales planning is live (head chef, 1 Dec 2026): an import opens it at its revised address and keeps the typed order.
   await L.waitFor(p, () => window.LK_SUP_PLANNING && typeof window.LK_SUP_PLANNING.create === 'function');

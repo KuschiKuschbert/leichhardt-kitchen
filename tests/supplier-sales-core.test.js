@@ -88,6 +88,24 @@ test('a part keeps the card line it was linked for, both fields or neither, thro
   assert.equal(again.links[0].parts[0].lineQ, '250 g');
 });
 
+test('a saved link keeps its card line again only when the line is on the card once and the amount still counts it', () => {
+  const card = { id: 'card-sarnie', kind: 'main', name: 'Steak Sandwich', ingredients: [{ q: '180 g', name: 'Topside steak' }, { q: '1 slice', name: 'Cheese' },
+    { q: '[To come]', name: 'Relish' }, { q: '50 g', name: 'Tomato' }, { q: '30 g', name: 'Tomato' }] };
+  const key = name => S.cardLines(card).find(l => l.name === name).key;
+  const top = amount => part(rump, amount, 'g', 1000);
+  assert.deepEqual(S.cardLineFor(top(198), card, key('Topside steak')), { line: key('Topside steak'), lineQ: '180 g' }, 'the card amount now');
+  assert.deepEqual(S.cardLineFor(top(180), card, key('Topside steak')), { line: key('Topside steak'), lineQ: '180 g' }, 'no trim');
+  assert.equal(S.cardLineFor(top(165), card, key('Topside steak')), null, 'kept short of the 180 g card: dropped');
+  assert.equal(S.cardLineFor(top(270), card, key('Topside steak')), null, 'a trim of 50 % or more: dropped');
+  assert.equal(S.cardLineFor(top(198), card, 'brisket | '), null, 'the line is not on the card any more');
+  assert.equal(S.cardLineFor(top(60), card, key('Tomato')), null, 'the line is twice on the card');
+  assert.equal(S.cardLineFor(top(60), card, key('Relish')), null, 'a line with no amount');
+  assert.equal(S.cardLineFor(top(198), null, key('Topside steak')), null, 'no card');
+  assert.equal(S.cardLineFor(top(198), card, ''), null, 'no line');
+  assert.deepEqual(S.cardLineFor(part(schnitzel, 1, 'slice', 30), card, key('Cheese')), { line: key('Cheese'), lineQ: '1 slice' }, 'a count');
+  assert.equal(S.cardLineFor(part(schnitzel, 1, 'kg', 30), card, key('Cheese')), null, 'a weight for a count');
+});
+
 test('confirm only mapped lines, sum before pack rounding and return ordinary order quantities', () => {
   const weekly = report([row('Chicken Schnitzel', 200), row('Schnitzel Lunch', 140), row('250 g Rump', 188),
     row('Beef Mince', 111), row('Unknown Special', 9), row('Not ordered', 0), row('Ignore this', 15)]);

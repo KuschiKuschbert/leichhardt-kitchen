@@ -20,6 +20,7 @@ const start = L.ymd(new Date(L.NOW - 7 * 86400000)), end = L.ymd(new Date(L.NOW 
 const base = F.items[0];
 const kg = { pack: 'by the kg', parUnit: 'kg', orderUnit: 'kg', factor: 1 };
 const topside = { ...base, id: 't-topside', name: 'TOPSIDE STEAK', par: '4', aliases: [], source: { ...base.source, row: 7, name: 'TOPSIDE STEAK', par: '4' }, ...kg };
+const rump = { ...base, id: 't-rump', name: 'RUMP STEAK GRAIN FED', par: '5', aliases: [], source: { ...base.source, row: 8, name: 'RUMP STEAK GRAIN FED', par: '5' }, ...kg };
 const sarnie = 'Steak Sandwich', takeaway = 'Steak Sandwich (Takeaway)';
 const report = { start, end, rows: [{ name: sarnie, qty: 40 }, { name: takeaway, qty: 6 }] };
 const topsideLine = C.cardLines(book('steak-sandwich')).find(l => l.name === 'Topside steak');
@@ -31,7 +32,9 @@ const raised = book('steak-sandwich'); raised.ingredients.find(i => i.name === '
 function seed() {
   const fixture = F.fixture({ [salesDoc]: sales, [F.key(['book', 'index'])]: { r: { 'steak-sandwich': 1 } },
     [F.key(['recipes', 'steak-sandwich'])]: { r: raised, v: 1, upd: L.NOW - 2 * 86400000, by: 'bo', src: 'book', base: fingerprint(book('steak-sandwich')), removed: false } });
-  fixture[F.key(['suppliers', sid])].items.push(topside);
+  // the stand-in's catalogue can be shared between pages: add the two items once
+  const cat = fixture[F.key(['suppliers', sid])];
+  cat.items = cat.items.filter(i => i.id !== topside.id && i.id !== rump.id).concat([topside, rump]);
   return fixture;
 }
 const cmd = name => '[data-su="' + name + '"]';
@@ -68,6 +71,25 @@ async function run(browser) {
   ok(after.line === topsideLine.key && after.lineQ === '180 g', 'the Steak Sandwich keeps its card line after the copy');
   ok(p.errors.length === 0, 'no browser errors ' + p.errors.join(' | '));
   await p.context().close();
+
+  // 4. Change to another supplier item: the card line was for the topside, so it goes
+  // 5. Change kept short of the card (170 g against 180 g): the line goes, so a later Update never works from 150 g
+  for (const [what, edit, iid, grams] of [
+    ['a different supplier item', async q => { await L.pick(q, '[data-sf="sales-item"][data-part="0"]', rump.id); await q.fill('[data-sf="sales-unit"][data-part="0"]', 'g'); await q.fill(amount, '198'); }, rump.id, 198],
+    ['an amount short of the card', async q => { await q.fill(amount, '170'); }, topside.id, 170]]) {
+    const q = await L.open(browser, '#/suppliers/' + sid, { who: 'bo', extra: seed(), width: 390 });
+    await L.waitFor(q, () => /Sales links \(2\)/.test(document.querySelector('[data-su="sales-links"]').textContent), null, 20000);
+    await q.click(cmd('sales-links'));
+    await row(q, sarnie).locator(cmd('sales-link')).click();
+    await q.locator(amount).waitFor({ state: 'visible' });
+    await edit(q);
+    await q.click(cmd('sales-save-link'));
+    await L.waitFor(q, k => window.__fake.dump()[k].v === 2, salesDoc, 10000);
+    const x = (await saved(q)).find(l => l.name === sarnie).parts[0];
+    ok(x.iid === iid && x.amount === grams && !('line' in x) && !('lineQ' in x), 'Change to ' + what + ' drops the card line: ' + JSON.stringify(x));
+    ok(q.errors.length === 0, 'no browser errors with ' + what + ' ' + q.errors.join(' | '));
+    await q.context().close();
+  }
 }
 (async () => {
   const browser = await L.start();
