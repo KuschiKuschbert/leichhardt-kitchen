@@ -32,6 +32,22 @@ Served: everything git tracks except `docs/`, every `*.md` (`menu-survey.md` too
 
 The check: `tests/site-publish.test.js` (section 6) builds the list and asserts every file in the `sw.js` SHELL, every script, style and icon `index.html` loads, every path a script, style or page names (the lazy `LK_APP.load` pages included) and everything under `js/`, `css/`, `art/`, `icons/`, `fonts/`, `guides/` and `kbsnap/` is in it; that nothing from `docs/`, `tests/` (bar the live test page), `scripts/`, `.github/`, `.claude/` or `venues/` is; that it is under 60 MB; that `scripts/site-changed.sh` calls needed exactly the same files; and that the workflow uploads `_site`, not `.`. A new folder the book loads is served by default, because the list names only what is left out. Checked 13 Dec 2026 by serving the built folder on its own and running 16 click test files against it (`BASE=`: Home, recipes, the drawing library and its live test page, guides and their videos and PDF, the mascot, print cards, the admin dashboard, cleaning, the install card, every role): all passed and no file was missing. Rollback: set the upload `path` back to `.`.
 
+## Study pictures (14 Dec 2026)
+
+The owner asked to build open item 19. `docs/` was about 536 MB: 480 MB of it 4,300 council and proof pictures added since November, about 120 MB a month. Publish site leaves them out (above), but every clone and worktree carries them, and git keeps every picture ever committed, so shrinking or removing one later makes a clone bigger, not smaller. The pictures already in git stay as they are; the rule is for new ones.
+
+- **The rule.** A picture a pull request adds or changes under `docs/` (PNG, JPEG, WebP or GIF) is at most 400 KB, and all of them together at most 10 MB. The Scope and parse job of Click tests checks it on every pull request, docs only included (`scripts/picture-size.mjs`). Of the 83 pull requests that added pictures from 1 Nov to 14 Dec 2026, the median added 1.9 MB; 7 went over 10 MB (the largest 187 MB), and about 2 in 100 pictures were over 400 KB. The Backup and overnight checks study (116 pictures, 11.6 MB) would have had to lose a few widths or save in 256 colours.
+- **Smaller pictures.** Take them at `deviceScaleFactor` 1 (the click tests' own scale), crop to the part that matters, and save screenshots in 256 colours where ImageMagick is installed (`convert in.png PNG8:out.png`): a 1280 x 900 screenshot of the book went from 140 KB to 53 KB, and looked the same. Proof sheets stay out of git (`tests/shots/`).
+- **A worktree without them.** A worktree that leaves the study pictures out is 72 MB, not about 620 MB, and works as usual (commits, tests, the proof):
+
+  ```
+  git fetch origin main && git worktree add --no-checkout -b <type>/<short-name> .claude/worktrees/<short-name> origin/main
+  git -C .claude/worktrees/<short-name> sparse-checkout set --no-cone '/*' '!/docs/**/*.png' '!/docs/**/*.jpg' '!/docs/**/*.jpeg' '!/docs/**/*.webp' '!/docs/**/*.gif'
+  git -C .claude/worktrees/<short-name> checkout
+  ```
+
+  Use it unless the work is a design study that reads or adds pictures.
+
 ## A venue on its own address (19 Nov 2026)
 
 A venue served by its own Firebase project (`venues/<id>.json` with `host: firebase`, [venues.md](venues.md)) gets its own copy of the same publish straight after the Pages Deploy: the Venue site job makes it with `scripts/venue-site.cjs` (its settings, security header, name, an empty book, its QR) and publishes it with `scripts/venue-deploy.sh`, in the venue's GitHub environment, then reads it back (`scripts/venue-live-check.cjs`). Published waits for every venue, so no venue's rules are published ahead of its code. `venues/` itself is left out of a publish: it is read by the workflows only.
