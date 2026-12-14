@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Today's team step three: the unused styles go, 15 December 2026
+
+Open item 14. The owner said go. Steps one and two (the rows on one clock, 16 Nov 2026) left 37 Today's team classes that no code builds: the day grid (`.tm-grid`, `.tm-grid-row`, `.tm-grid-n1` to `.tm-grid-n12`, `.tm-grid-brk`, `.tm-grid-note`, `.tm-grid-wide`), its details panel (`.tm-person-*`, `.tm-bench-shifts`, `.tm-picks`, `.tm-row-fields`, `.tm-row-summary`, `.tm-workbench-head`, `.tm-review-action`), Whole day review (`.tm-dayperson`, `.tm-dayname`, `.tm-dayline`) and the older worksheet (`.tm-viewbar`, `.tm-worksheet-head`, `.tm-membership`, `.tm-name`, `.tm-details`). 100 selectors left the stylesheet; a selector list kept its live parts. The service heads (`.tm-grid-head`, `.tm-grid-sh`, `.tm-grid-who`) stay: the rows on one clock use them. The design notes stay; only the lines on retired pieces went.
+
+Files: `css/app.css` (10.8 KB smaller), `js/prep.js` (two comments), `tests/design-patterns.test.js` (12 names and the item 14 hold list), `tests/proofs/team-unused-styles.proof.js`, `docs/design-patterns.md`, `docs/open-work.md`, `docs/head-chef-decisions.md`.
+
 ## Recipe cards with a book drawing wait for the head chef too, 15 December 2026
 
 The first fold with the newer card lists (#1138) left 7 cards with a drawing made in the book off both lists, so they kept showing the head chef's older version with nothing telling him. The owner chose the waiting list for them. The fold now puts a book drawing copy the owner changed after on the waiting list (never taken); the waiting note says the newer card has not got the drawing. Also #1142: the fold tests start from a recipe file with no lists, as #1138's Click tests failed on three of them.

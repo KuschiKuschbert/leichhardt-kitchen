@@ -41,20 +41,19 @@ const CLASSES = [
   'ad-admin', 'ad-layout', 'a-nav', 'ad-main', 'ad-heading', 'a-tabs', 'a-pane',
   'nt-dot', 'nt-meta', 'nt-at', 'g-mode', 'g-bar', 'g-vplay', 'gv-frame', 'g-vnone', 'tv-row', 'g-vmove', 'g-vloop', 'g-vposter', 'g-vring', 'g-vsoon', 'tm-tl', 'tm-tlbar', 'dr-run', 'dr-oh', 'st-av', 'st-can', 'todo-more',
   'todo-notebook', 'todo-book', 'todo-bookhead', 'todo-spine', 'todo-work', 'todo-formtitle', 'todo-status', 'todo-privacy',
-  'tm-notebook', 'tm-nbook', 'tm-nhead', 'tm-nspine', 'tm-work', 'tm-viewbar', 'tm-shift-scroll', 'tm-dayperson', 'tm-away-slot',
+  'tm-notebook', 'tm-nbook', 'tm-nhead', 'tm-nspine', 'tm-work', 'tm-shift-scroll', 'tm-away-slot',
   'tm-weeknav', 'tm-daypick',
   'nb-later', 'pa-cal', 'pa-for', 'pa-n', 'pa-row',
   'rcp-row', 'rcp-papers', 'rcp-paper', 'rcp-bar', 'rcp-go',
   'ys-offer', 'ys-offer-t', 'ys-offer-b', 'ys-offer-err', 'ys-st', 'ys-frame', 'ys-tex', 'ys-bars', 'ys-skip', 'ys-pan', 'ys-tap', 'ys-nav', 'ys-paper', 'ys-still',
   'mg-ing-field', 'mg-with-ing-panel', 'mg-ing-panel', 'mg-ing-panel-head',
   'pp-workspace', 'pp-head', 'pp-row', 'pp-main', 'pp-name-toggle', 'pp-can', 'pp-st', 'pp-editor', 'pp-acts', 'pp-ed', 'pp-ticks', 'pp-leave', 'a-gone', 'lv-tool', 'is-lock',
-  'tm-focus-page', 'tm-date-controls', 'tm-week-reveal', 'tm-row-fields', 'tm-row-summary', 'tm-detail-workbench', 'tm-focus-grid', 'tm-focus-save', 'tm-live-strip', 'tm-focus-panel', 'tm-admin-plan',
-  'tm-grid', 'tm-grid-head', 'tm-grid-row', 'tm-grid-who', 'tm-grid-sh', 'tm-grid-count', 'tm-grid-cell', 'tm-grid-off', 'tm-grid-brk', 'tm-grid-note', 'tm-bench-shifts', 'tm-occ-add', 'tm-occ-row', 'a-sh-occ',
+  'tm-focus-page', 'tm-date-controls', 'tm-week-reveal', 'tm-detail-workbench', 'tm-focus-grid', 'tm-focus-save', 'tm-live-strip', 'tm-focus-panel', 'tm-admin-plan', 'tm-grid-head', 'tm-grid-who', 'tm-grid-sh', 'tm-grid-count', 'tm-grid-cell', 'tm-grid-off', 'tm-occ-add', 'tm-occ-row', 'a-sh-occ',
   'tm-short-line', 'tm-short-mark', 'tm-roster-flag', 'tm-short-band', 'tm-short-fact', 'tm-short-tf', 'tm-short-why', 'tm-short-row', 'tm-short-link', 'tm-short-accept', 'is-short-here', 'has-short',
   'tm-plan', 'tm-planhead', 'tm-plan-svcs', 'tm-plan-hours', 'tm-tlrow', 'tm-tlrow-main', 'tm-tlrow-day', 'tm-rowbar', 'tm-rowticks', 'tm-tlsvc', 'tm-tlsvc-head', 'tm-tlsvc-name', 'tm-tlsvc-sec', 'tm-tlsvc-more', 'tm-tlday', 'tm-brline', 'tm-brone', 'tm-braddwho', 'tm-tloff', 'tm-tlundo', 'tm-tlrole', 'tm-tlhint', 'tm-rostered', 'tm-rostered-k', 'tm-hrs', 'a-sh-busy', 'a-sh-need', 'a-sh-bnote',
   'tm-person-row', 'tm-person-details', 'tm-planstate', 'tm-next-overview', 'tm-roster', 'tm-roster-days', 'tm-roster-missing', 'tm-roster-time', 'tm-roster-link', 'tm-roster-links',
 
-'tm-worksheet', 'tm-worksheet-head', 'tm-person-head', 'tm-person-section', 'tm-quick-add', 'tm-quick-people', 'tm-quick-services',
+'tm-worksheet', 'tm-quick-add', 'tm-quick-people', 'tm-quick-services',
   'cln-page', 'cln-book', 'cln-row', 'cln-day-pick', 'cln-form', 'cln-detail', 'cln-task-detail', 'cln-occurrence', 'cln-checks', 'cln-import', 'cln-packdown', 'cln-packdown-title', 'cln-temperature',
   'cln-chef-page', 'cln-fold', 'cln-fold-toggle', 'cln-repeat-browser', 'cln-repeat-layout', 'cln-template-summary', 'cln-editor',
   // section cleaning (25 Nov 2026): the small line that says how often, the Load panel and the first date notice
@@ -118,12 +117,9 @@ const missing = [];
 CLASSES.forEach(c => { if (!new RegExp('\\.' + c.replace(/[-]/g, '\\-') + '(?![A-Za-z0-9_-])').test(css)) missing.push('.' + c); });
 // A name here must be built by some code, not only styled (13 Dec 2026): CSS for a class nothing builds is dead weight on every phone.
 // A name made from a prefix, such as 'dsh-h' + n, is listed in BUILT_FROM_PREFIX with the prefix it comes from.
-// The old Today's team names are held until the head chef says go (docs/open-work.md, item 14), then they leave with their styles.
-// tm-grid is not in item 14's list, but it is the old grid those rows sat in, so it waits with them.
 const BUILT_FROM_PREFIX = {};
-const HELD_ITEM_14 = ['tm-viewbar', 'tm-dayperson', 'tm-row-fields', 'tm-row-summary', 'tm-grid', 'tm-grid-row', 'tm-grid-brk', 'tm-grid-note', 'tm-bench-shifts', 'tm-worksheet-head', 'tm-person-head', 'tm-person-section'];
 const codeText = read('index.html') + '\n' + js;
-const unbuilt = CLASSES.filter(c => !HELD_ITEM_14.includes(c) && !(BUILT_FROM_PREFIX[c] ? codeText.includes(BUILT_FROM_PREFIX[c]) : new RegExp('(?<![A-Za-z0-9_-])' + c.replace(/-/g, '\\-') + '(?![A-Za-z0-9_-])').test(codeText)));
+const unbuilt = CLASSES.filter(c => !(BUILT_FROM_PREFIX[c] ? codeText.includes(BUILT_FROM_PREFIX[c]) : new RegExp('(?<![A-Za-z0-9_-])' + c.replace(/-/g, '\\-') + '(?![A-Za-z0-9_-])').test(codeText)));
 assert.deepEqual(unbuilt, [], 'docs/design-patterns.md names these classes, but no code builds them: ' + unbuilt.join(', ') + '. Remove them with their styles, or list the prefix that builds them.');
 TOKENS.forEach(t => { if (!new RegExp(t.replace(/[-]/g, '\\-') + '\\s*:').test(css)) missing.push(t); });
 HELPERS.forEach(h => { if (!new RegExp('function ' + h + '\\s*\\(').test(js)) missing.push(h + '()'); });
