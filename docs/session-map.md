@@ -2,6 +2,11 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## The phones' PIN guards stay at 4 to 6 digits, 14 December 2026
+
+The owner asked to bring the 18 small PIN guards to exactly 4 now. Scanning `js/` for them found the reason they take 4 to 6: the click tests' stand-in kitchen PIN is `000000`, 6 digits so it can never be the real one, and the guards let it through. Nothing changed in the book; the item moved to Checked and kept as it is in [open work](open-work.md).
+
+Files: `docs/open-work.md`.
 
 ## KBSnap reports read through Gmail's copy, 14 December 2026
 

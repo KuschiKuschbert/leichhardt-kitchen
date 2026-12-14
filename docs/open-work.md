@@ -66,10 +66,11 @@ Done on 24 Nov 2026: Records' nightly cleaning count and the Cleaning page read 
 Done on 24 Nov 2026: the cut-off bar no longer keeps its no-signal words after its listener is refused once the signal is back (`cutWatch()`'s error callback sets `cutState` to `'error'`, since 14 Nov 2026); `tests/offline-reads.test.js` checks it with the stand-in's new `__fake.denyListen` (2 failed of 66 with the old behaviour put back, 0 now).
 
 Still to do (13 Dec 2026, the whole-app check):
-- **The phones' PIN checks.** The kitchen PIN is exactly 4 digits everywhere since #1099 (the owner confirmed the Strand's is 4 digits, 13 Dec 2026), but 18 small guards (12 in `js/prep.js`, 5 in `js/functions.js`, 1 in `js/supplier-store.js`) still accept 4 to 6 digits. Harmless, since the PIN box takes 4; bring them to 4 when next in those files.
 - **Nightly backup reads only the first page of saved files.** Its "Last night's backup" step (`.github/workflows/nightly-backup.yml`) asks for 100 artifacts, one page, as Fold recipes did before #1098. If last night's file is not on that page, every day is read again (more reads, nothing lost). Use `gh api --paginate` as `recipe-fold.yml` does.
 
 Code that breaks a coding rule from now on is fixed in the same branch, or added here.
+
+Checked and kept as it is (14 Dec 2026): the phones' 18 PIN guards (12 in `js/prep.js`, 5 in `js/functions.js`, 1 in `js/supplier-store.js`) accept 4 to 6 digits, though the kitchen PIN is exactly 4 since #1099. They stay: the click tests' stand-in kitchen PIN is `000000` (`tests/lib.js`), 6 digits on purpose so it can never be the real one, and the guards are what let it through. Brought to 4, the tests' kitchen would stop loading its pings, guides, minutes and functions. The PIN box, the PIN check (`submitPin()`) and Move PIN still take exactly 4, and every job and script checks for 4 (`tests/venues.test.js`).
 
 Checked and kept as it is (12 Nov 2026, owner): the recipe editor, the function form and the drawing studio each keep their own small toast (`js/manage.js`, `js/fnedit.js`, `js/draw.js`). The three match each other, and differ from the book's `plainToast()` in `js/prep.js`: a failure there has an OK button, a save shows the tick, and each is cleared when its page is locked or left. One shared toast would mean changing the book's own, for three short copies in pages only chefs open, so the owner chose to leave them.
 
