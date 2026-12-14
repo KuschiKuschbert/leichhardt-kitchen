@@ -8752,7 +8752,9 @@
   document.addEventListener('click', function (e) { var el = e.target.closest('[data-el]'), m = errModule(); if (el && S.root && S.root.contains(el) && intelligenceAllowed() && m) { e.preventDefault(); m.click(el); } });
 
   /* The admin Dashboard (3 Nov 2026, docs/admin-dashboard-options/brief.md): js/admin-dashboard.js, loaded only when the
-     page opens. It reads analysis/dashboard and analysis/health once (2 reads), kept in memory until Refresh. */
+     page opens. It reads analysis/dashboard, analysis/health and analysis/jobs once (3 reads), kept in memory until Refresh.
+     analysis/jobs (14 Dec 2026, docs/nightly-jobs-options/brief.md): the overnight check's record of the backup, the
+     nightly numbers, the lock check and the safety rules, written by scripts/overnight-write.mjs. */
   /* Since redesign step 8 (8 Nov 2026) the same file draws two pages: the Inbox (today's numbers, then what needs you)
      and the Dashboard (headlines, tiles, the week ahead, the watch list, the charts). Both share the one read above. */
   var dashLoading = null, dashError = false;
@@ -8769,10 +8771,14 @@
       // lk.dash.intro: the Dashboard has opened once on this device. Never out of date.
       seen: function () { if (!lsGet('lk.dash.intro')) lsSet('lk.dash.intro', '1'); },
       get: function (path) {
-        if (!intelligenceAllowed() || ['analysis/dashboard', 'analysis/health'].indexOf(path) < 0) return Promise.reject({ code: 'permission' });
+        if (!intelligenceAllowed() || ['analysis/dashboard', 'analysis/health', 'analysis/jobs'].indexOf(path) < 0) return Promise.reject({ code: 'permission' });
         return fb.fs.getDocFromServer(docRef.apply(null, path.split('/'))).then(function (sn) { return sn.exists() ? sn.data() : null; });
       },
       today: dayNow, now: now,
+      /* Who fixes a failed overnight job (14 Dec 2026): true for the book's owner (no platform record, or this Google is
+         the platform owner), false for a later venue's head chef, null while the platform owner's id is not known yet.
+         No read: the admin panel's own draw asks for it (platformLockLoad()). */
+      canFix: function () { if (S.platformSt !== 'ok') return null; return !platformLocked(); },
       // Needs you, from what the book already loaded when it opened (mail, minutes): no new reads, except the latest
       // minutes' sign-offs (loadSigns(): one query once, then kept for the session, like the register).
       needs: function () {
@@ -8851,7 +8857,7 @@
       // a section's name now, by its id; else the name its job was saved with; never the raw id
       secName: function (id, saved) { return recSecName(id, saved); }
     });
-    if (!dashLoading && !dashError) dashLoading = window.LK_APP.load('js/admin-dashboard.js?v=10').then(function () { if (!dashModule()) throw { code: 'workspace-version' }; dashLoading = null; if (intelligenceAllowed()) draw(); }).catch(function () { dashLoading = null; dashError = true; if (intelligenceAllowed()) draw(); });
+    if (!dashLoading && !dashError) dashLoading = window.LK_APP.load('js/admin-dashboard.js?v=11').then(function () { if (!dashModule()) throw { code: 'workspace-version' }; dashLoading = null; if (intelligenceAllowed()) draw(); }).catch(function () { dashLoading = null; dashError = true; if (intelligenceAllowed()) draw(); });
     return '<section class="set-block"><h3 class="label">' + esc(A_TAB_NAMES.dashboard) + '</h3><p class="hint" role="status">' + (dashError ? 'Could not load the dashboard. Check the connection and reload this page.' : inkLabel('Loading...', 'chef')) + '</p></section>';
   }
   /* Lunch and dinner covers (step 2 of each cook's line from the covers, 13 Dec 2026, docs/kbsnap.md): js/cover-chef.js,

@@ -9,6 +9,10 @@
     Nightly backup     from 03:30
     Fold recipes       from 04:40, and only once tonight's backup file of the book's own venue is there, so it never
                        folds the night before's file
+    Overnight check    from 05:07, once learning, backup and (Mondays) the Lock probe have finished (passed or gave up):
+                       it reads how they went and keeps the record the admin's Inbox reads (scripts/overnight-check.cjs).
+                       A check run before 05:07 (it also runs after each night job), or before tonight's learning
+                       and backup runs last finished, is not tonight's check: it read them unfinished.
   and once a week, the week running from Monday 03:00:
     Lock probe         Monday from 04:00 (GitHub's timer: 2 to 6 hours late)
     Flaky test report  Monday from 07:13 (3 to 5 hours late)
@@ -19,7 +23,8 @@
   The guard (done): the first job of each night workflow asks it before any work, for GitHub's own timed run and for a
   run the watch started. It lets the work go ahead only when the watch itself would start it now, so a late timed run
   never reads the book a second time in service, never goes past the 3 runs, and Fold recipes never folds before
-  tonight's backup. Run workflow by hand always goes ahead (the workflow does not ask then).
+  tonight's backup. Run workflow by hand always goes ahead (the workflow does not ask then), and so does an overnight
+  check that follows a night job (workflow_run).
   A run counts as done only when its work job passed for every venue that is set up ("Learn (leichhardt)"): a run the
   guard stopped shows green but did no work, and counts as nothing. One venue picked by hand is not the whole night.
 
@@ -46,13 +51,23 @@ const ISSUE_LABEL = 'night-watch';
 // due: minutes after 03:00 kitchen time (weekly: Monday 03:00). work: the name of the job that does the work,
 // "<work> (<venue>)", or just "<work>" with oneJob (no venues). needsBackup: starts only once tonight's backup file of
 // the book's venue is in; foldOnly: runs for that venue alone; weekly: once a week, the week from Monday 03:00.
+// after: only its runs from its due time on count as tonight's, and it waits while a job in WAIT is still to run.
+// Fold recipes stays third (run() asks it again by place).
 const JOBS = [
   { file: 'nightly-learning.yml', name: 'Nightly learning', due: 0, work: 'Learn' },
   { file: 'nightly-backup.yml', name: 'Nightly backup', due: 30, work: 'Backup' },
   { file: 'recipe-fold.yml', name: 'Fold recipes', due: 100, work: 'Fold', needsBackup: true, foldOnly: true },
   { file: 'lock-probe.yml', name: 'Lock probe', due: 60, work: 'Probe', weekly: true },
   { file: 'flaky-report.yml', name: 'Flaky test report', due: 253, work: 'report', oneJob: true, weekly: true },
+  { file: 'overnight-check.yml', name: 'Overnight check', due: 127, work: 'Write', after: true },
 ];
+// The jobs an after job waits for, and what counts as not finished yet: running, waiting to try again, or due to start.
+const AFTER = ['nightly-learning.yml', 'nightly-backup.yml'];
+// It also waits while the Monday Lock probe is still trying (a try 3 at 05:00 that passes would otherwise stay red in
+// the Inbox all day). Lock probe runs never move afterDone: one run by hand at midday is not a reason to check again.
+const WAIT = AFTER.concat(['lock-probe.yml']);
+const BUSY = ['running', 'pause', 'start'];
+const busy = steps => steps.some(s => WAIT.indexOf(s.file) >= 0 && BUSY.indexOf(s.action) >= 0);
 
 // The start of the night that holds this moment (ms): the last 17:00 UTC at or before it.
 function nightStart(ms) {
@@ -82,40 +97,58 @@ const active = r => ACTIVE.indexOf(r.status) >= 0;
 const idle = r => r.status === 'completed' && (r.conclusion === 'cancelled' || (r.conclusion === 'success' && r.worked === false));
 const passed = r => r.status === 'completed' && r.conclusion === 'success' && r.worked !== false;
 
+// When tonight's runs of the jobs in AFTER last finished (ms, 0 when none). A run the guard stopped did nothing and does
+// not count, so GitHub's late timed backup in the afternoon never makes the morning's check old.
+function finishedAt(runsByFile, start) {
+  let end = 0;
+  for (const f of AFTER) for (const r of (runsByFile || {})[f] || []) {
+    if (r.status === 'completed' && !idle(r) && t(r.created_at) >= start) end = Math.max(end, t(r.updated_at || r.created_at));
+  }
+  return end;
+}
+
 /*
   What to do for one job tonight. runs: this workflow's recent runs on main (any trigger, the current run left out);
-  ms: now; backupIn: tonight's backup file of the book's venue is there. Returns { action, why }, action one of
-    passed     it did its work tonight
+  ms: now; backupIn: tonight's backup file of the book's venue is there; others: for an after job, the jobs it waits for
+  are not finished yet; afterDone: for an after job, when they last finished tonight (finishedAt()). An after job's run
+  counts only from its due time and from afterDone on: a check that ran while backup waited to try again read it
+  unfinished. Returns { action, why }, action one of
+    passed     it did its work tonight (an after job: since its due time and since the night jobs finished)
     running    a run is queued or running (from any night)
     early      before its time
-    waiting    its data is not in yet (Fold recipes before tonight's backup)
+    waiting    its data is not in yet (Fold recipes before tonight's backup, the overnight check before the night jobs end)
     pause      the last run failed less than 20 minutes ago
     gave-up    3 runs tonight, none passed
     start      start it now
 */
-function decide(job, runs, ms, backupIn) {
-  const start = windowStart(job, ms);
-  const all = runs || [], tonight = all.filter(r => t(r.created_at) >= start && !idle(r));
-  if (tonight.some(passed)) return { action: 'passed', why: job.weekly ? 'passed this week' : 'passed tonight' };
+function decide(job, runs, ms, backupIn, others, afterDone) {
+  const start = windowStart(job, ms), from = job.after ? Math.max(start + job.due * MIN, afterDone || 0) : start;
+  const all = runs || [], tonight = all.filter(r => t(r.created_at) >= from && !idle(r));
+  const held = !!(job.after && others);   // the night jobs are still busy: nothing so far is tonight's check
+  if (!held && tonight.some(passed)) return { action: 'passed', why: job.weekly ? 'passed this week' : 'passed tonight' };
   if (all.some(active)) return { action: 'running', why: 'a run is queued or running' };
   if (ms < start + job.due * MIN) return { action: 'early', why: 'starts at ' + kitchenTime(start + job.due * MIN) };
   if (job.needsBackup && !backupIn) return { action: 'waiting', why: 'waits for tonight\'s backup' };
+  if (held) return { action: 'waiting', why: 'waits for the night jobs to finish' };
   // A backstop: if runs keep ending green with no work (a work job renamed, so worked() cannot see it), stop at twice
   // the cap rather than start one every 10 minutes. tests/night-watch.test.js checks each work job's name.
-  if (all.filter(r => t(r.created_at) >= start && idle(r)).length >= 2 * MAX_RUNS) return { action: 'gave-up', why: 'runs keep ending with no work done' };
+  if (all.filter(r => t(r.created_at) >= from && idle(r)).length >= 2 * MAX_RUNS) return { action: 'gave-up', why: 'runs keep ending with no work done' };
   if (tonight.length >= MAX_RUNS) return { action: 'gave-up', why: tonight.length + ' runs ' + (job.weekly ? 'this week' : 'tonight') + ', none passed' };
   // The 20 minutes count from the last run that ended without a pass, a cancelled one included
-  const last = all.filter(r => t(r.created_at) >= start && r.status === 'completed' && !(r.conclusion === 'success' && r.worked === false))
+  const last = all.filter(r => t(r.created_at) >= from && r.status === 'completed' && !(r.conclusion === 'success' && r.worked === false))
     .map(r => t(r.updated_at || r.created_at)).sort((a, b) => b - a)[0];
   if (last && ms - last < RETRY_GAP) return { action: 'pause', why: 'the last run failed, next try at ' + kitchenTime(last + RETRY_GAP) };
   return { action: 'start', why: tonight.length ? 'try ' + (tonight.length + 1) + ' of ' + MAX_RUNS : 'not started yet ' + (job.weekly ? 'this week' : 'tonight') };
 }
 // The guard: this run does its work only when the watch would start it now.
-function guard(job, runs, ms, backupIn) { return decide(job, runs, ms, backupIn).action !== 'start'; }
+function guard(job, runs, ms, backupIn, others, afterDone) { return decide(job, runs, ms, backupIn, others, afterDone).action !== 'start'; }
 
-// Every job: runsByFile maps a workflow file to its runs.
+// Every job: runsByFile maps a workflow file to its runs. The after jobs are decided last, from the others' answers.
 function plan(ms, runsByFile, backupIn) {
-  return JOBS.map(job => Object.assign({ file: job.file, name: job.name }, decide(job, runsByFile[job.file], ms, backupIn)));
+  const step = (job, others, afterDone) => Object.assign({ file: job.file, name: job.name }, decide(job, runsByFile[job.file], ms, backupIn, others, afterDone));
+  const first = JOBS.filter(j => !j.after).map(j => step(j));
+  const afterDone = finishedAt(runsByFile, nightStart(ms));
+  return first.concat(JOBS.filter(j => j.after).map(j => step(j, busy(first), afterDone)));
 }
 
 // The venues set up now, and the venue whose js/data.js this repository holds (on GitHub Pages with the full book).
@@ -154,8 +187,13 @@ async function runsOf(job, start, own) {
   const runs = (r.workflow_runs || []).filter(x => String(x.id) !== String(own || ''))
     .map(x => ({ id: x.id, status: x.status, conclusion: x.conclusion, event: x.event, created_at: x.created_at, updated_at: x.updated_at, html_url: x.html_url }));
   const venues = job.oneJob ? [] : job.foldOnly ? [foldVenue()].filter(Boolean) : liveVenues();
-  for (const x of runs.filter(y => y.status === 'completed' && y.conclusion === 'success' && t(y.created_at) >= start)) {
+  // an after job's runs before its due time never count (decide()), so their jobs are not read: it runs after every
+  // Publish rules run, often a dozen times a day. Newest first, so every run after the night jobs finished is read
+  // before the loop can stop.
+  const from = job.after ? start + job.due * MIN : start;
+  for (const x of runs.filter(y => y.status === 'completed' && y.conclusion === 'success' && t(y.created_at) >= from)) {
     x.worked = worked(job, (await api('/repos/' + repo() + '/actions/runs/' + x.id + '/jobs?per_page=50')).jobs, venues);
+    if (x.worked) break;   // one pass tonight is the answer; the rest need not be read
   }
   return runs;
 }
@@ -206,6 +244,7 @@ async function run() {
   // Only look for the backup file when Fold recipes would otherwise start (a few calls, not every 10 minutes all day).
   const fold = steps.find(s => s.file === 'recipe-fold.yml');
   if (fold.action === 'waiting' && await backupIn(start)) Object.assign(fold, decide(JOBS[2], runsByFile[fold.file], ms, true));
+  // the overnight check was decided from learning and backup, which the fold does not change
   const out = ['Night of ' + day + ' (kitchen time), now ' + kitchenTime(ms) + ':'];
   for (const s of steps) {
     if (s.action === 'start') {
@@ -231,13 +270,23 @@ async function done(file) {
   if (!job) throw new Error('Not a night job: ' + file);
   const ms = Date.now(), start = windowStart(job, ms), when = (job.weekly ? 'Week of ' : 'Night of ') + nightDay(start);
   const runs = await runsOf(job, start, process.env.GITHUB_RUN_ID);
-  const d = decide(job, runs, ms, job.needsBackup ? await backupIn(start) : false);
+  let others = false, afterDone = 0;
+  if (job.after) {
+    const first = [], byFile = {};
+    for (const j of JOBS.filter(x => WAIT.indexOf(x.file) >= 0)) {
+      byFile[j.file] = await runsOf(j, windowStart(j, ms));
+      first.push(Object.assign({ file: j.file }, decide(j, byFile[j.file], ms, false)));
+    }
+    others = busy(first);
+    afterDone = finishedAt(byFile, nightStart(ms));
+  }
+  const d = decide(job, runs, ms, job.needsBackup ? await backupIn(start) : false, others, afterDone);
   console.error(d.action === 'start' ? when + ': ' + d.why + ', so this run does the work.'
     : when + ': ' + d.why + '. This run does nothing (docs/night-watch.md).');
   return d.action !== 'start';
 }
 
-module.exports = { JOBS, MAX_RUNS, RETRY_GAP, nightStart, weekStart, windowStart, nightDay, issueTitle, decide, guard, plan, worked, hasBackupOf, foldVenue, liveVenues };
+module.exports = { JOBS, AFTER, WAIT, MAX_RUNS, RETRY_GAP, ISSUE_LABEL, nightStart, weekStart, windowStart, nightDay, kitchenTime, issueTitle, finishedAt, decide, guard, plan, worked, hasBackupOf, foldVenue, liveVenues, api };
 
 if (require.main === module) {
   const [cmd, arg] = process.argv.slice(2);

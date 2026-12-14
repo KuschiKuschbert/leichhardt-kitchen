@@ -146,6 +146,9 @@ export function adminDemo(more) {
   const days = nightly();
   x[key('analysis', 'dashboard')] = { v: 1, generation: 'g1', at: L.NOW - 11 * 3600000, from: days[0].day, to: days[days.length - 1].day, days, needs: { links: 13, training: 0, inTraining: 0 } };
   x[key('analysis', 'health')] = { at: L.NOW - 11 * 3600000, status: 'ok' };
+  // Backup and overnight checks (14 Dec 2026, docs/overnight-checks.md): all fine, checked at 05:07 after the 03:30 backup
+  const ok = (h, d) => ({ st: 'ok', last: L.NOW - (d || 0) * 86400000 - h * 3600000, good: L.NOW - (d || 0) * 86400000 - h * 3600000, url: '', step: '' });
+  x[key('analysis', 'jobs')] = { v: 1, at: L.NOW - 9 * 3600000, jobs: { backup: ok(10.5), learn: ok(11), analysis: ok(11), lock: ok(10, 1), rules: ok(5, 3) } };
   const fnAt = hm => M.kat(today, M.hmMin(hm));
   x[key('functions', 'f1')] = M.derive({ id: 'f1', v: 1, status: 'confirmed', name: 'Jones 40th', date: today, start: fnAt('18:00'), loc: 'Beer garden', guests: 60, gu: false, mode: 'all', notes: '', kc: '', kcBy: '', kcAt: 0,
     rounds: [{ at: fnAt('18:30'), note: '' }], lines: [{ rid: 'antipasto-platter', name: 'Antipasto Platter', unit: 'platter', spec: '', fp: '', qty: 3, u: M.toU([3]) }], was: {}, chg: [],
