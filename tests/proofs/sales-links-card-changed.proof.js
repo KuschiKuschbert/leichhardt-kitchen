@@ -70,6 +70,10 @@ module.exports = {
       /Rump \(120 days grain-fed, QLD\) is now 300 g, was 250 g\. This link counts 275 g, less than the card, so the order comes up short\. The till name still says 250 g\. Check it with Change\.$/.test(await warn(p, '250g Rump')) &&
       !await row(p, '250g Rump').locator(su('sales-card-update')).count());
 
+    await P.step('Bo reads the two dishes: the Steak Sandwich has Update to 198 g, the 250g Rump says Check it with Change', p, async () => {
+      await show(p, '.su-sales-link-list');
+    });
+
     await P.step('Bo taps Update to 198 g', p, async () => {
       await row(p, 'Steak Sandwich').locator(su('sales-card-update')).click();
       await L.waitFor(p, () => /from its card\./.test((document.querySelector('#su-sales-status') || {}).textContent || ''), null, 8000).catch(() => {});
