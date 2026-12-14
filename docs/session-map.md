@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Cleaning's name and look, a third council, 15 December 2026
+
+The owner asked for a fresh service council on Cleaning's tab name and page design (open item 5), after two earlier councils had chosen both (26 November, 1 December). Round 1: keep the name Cleaning, 5 of 5; Build smaller on the look, 5 of 5 (the header count on a shared screen, "0 of 0", plain small lines, the chef's Today view). "0 of 0" was fixed on its own (#1148). Round 2 and the head chef's choice: [brief](cleaning-name-look-options/brief.md).
+
+Files: `docs/cleaning-name-look-options/` (`brief.md`, `proposal.md`, `round1-packet.md`, `baseline/`, `designs/baseline.cjs`, `designs/days.cjs`), `docs/reading-map.md`.
+
 ## Cooling checks on a locked kitchen screen, 14 December 2026
 
 Open item 9. The owner said yes to showing the cooling two-hour and four-hour checks on a locked screen with Pings when locked on. Round 1: Build smaller, 3 of 5 ([brief](cooling-locked-options/brief.md)). Round 2: three designs scored by seven reviewers, A first with all seven; the recommendation is A with B's one sentence and Settings line and a lock-screen sound flag, checked by the skeptic and the keeper. The owner chose it ("Build the recommended cooling design") and it is built: the cooling block first in the lock panel, the chimes once per stage, its own could-not-check line, the update hold, the Settings line, and the read for a turned-on screen in the rules ([locked pings](locked-pings.md)).
