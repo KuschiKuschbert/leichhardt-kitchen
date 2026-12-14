@@ -121,3 +121,90 @@ The panel block has a big button, "Record the 2-hour check". It turns the sign-i
 | The switch | Same name, a quiet line | Renamed | Renamed |
 | Update hold | Silent | A line in Settings | Silent |
 | New contracts | None beyond the rule | A piece on service pages | A one-job sign-in |
+
+### Scores (seven fresh reviewers, out of 10, 10 best)
+
+Role-based analysis from still previews and source review, not research with staff. Each reviewer saw every design, the same evidence packet, the frame and the service rules.
+
+| Reviewer | A | B | C | Ranking |
+| --- | --- | --- | --- | --- |
+| The cook | 7 | 5 | 6 | A, C, B |
+| The head chef | 8 | 5 | 4 | A, B, C |
+| The skeptic | 7 | 4 | 3 | A, B, C |
+| The new starter | 7 | 4 | 5 | A, C, B |
+| The keeper of the book | 7 | 5 | 3 | A, B, C |
+| The kitchen screen designer | 8 | 5 | 6 | A, C, B |
+| The UI and UX designer (scoring) | 7 | 5 | 6 | A, C, B |
+
+All seven said the designs differ in structure, ranked A first, and rejected a blend of all three.
+
+**Why A wins.** The card never moves (the screen's main job), nothing new reaches a service page, the smallest build, and cooling is the one loud thing on the lock screen (Flighty: what matters now, with a real time). **A's weakness** (six of seven): three numbered steps are 7 lines on a phone and wallpaper by the fiftieth day.
+
+**Why B loses.** Its band sits on Prep for up to 6 hours, about 3 lines (130 px), saying what the clock already says (Where it goes: say it once; service rule 3), and the card moves under a reaching thumb (the screen designer measured about 160 px on the 390 px preview, not 110). The new starter: the Prep band's button invites a tap just to clear it.
+
+**Why C loses.** A one-job sign-in touches device sessions and held work, the parts that bite most, for two checks a day, and takes 7 taps against A's 6. The keeper: `coolingWrite` refuses a write once the session changes, so with no signal the record is lost or left unknown when the screen locks again. The new starter: "Record the 2-hour check" reads as if the book records the temperature.
+
+### A mix of all three
+
+| From | Part | Take or reject | Why, and the app principle |
+| --- | --- | --- | --- |
+| A | The block first in the panel, the card fixed | Take (all seven) | Linear: a stable frame. Flighty: now, with a real time |
+| A | Three numbered steps | Reject (six of seven; the new starter would keep them) | Headspace: short words. Wallpaper by the fiftieth day, 7 lines at 390 px |
+| B | One sentence naming the button | Take (five) | Headspace: plain words, one name for one thing |
+| B | "Updates wait while a cooling check is due" in Settings | Take (four) | Duolingo: say truthfully why the update did not come |
+| B | The band above the card and on Prep | Reject (all seven) | Say it once; service rule 3; the card moves |
+| B | Renaming the switch | Reject (the head chef) | A's quiet line under the old name is enough |
+| C | The one-job sign-in and the lock-screen button | Reject (all seven) | Device sessions and held work; two ways to record |
+| C | Its own lock-screen marker | Take as a sound flag only (the skeptic) | Two flags: "rung on the lock screen" and the existing "shown to this person" |
+| C | "Ann, is the 2-hour check in Operandio?" as the sheet's question | Later, on its own (the new starter, the screen designer) | It changes the existing cooling sheet for everyone |
+| C | "2-hour check recorded by Ann at 15:04" on the lock panel | Later (the cook) | A new state; the line going away already says it |
+
+**All three blended loses:** B's band and C's button both claim the top, the card is fixed in two and moves in one, and the blend takes on both new contracts. **A with B's sentence and Settings line beats A alone** at the cost of a few words.
+
+### Break-it findings and how the mix answers them
+
+1. **Silent at the deadline** (the skeptic, the keeper). Every design held updates only "while due", but `lkIdle()` reloads an idle screen in a publish window, so a reload at 14:20 makes the 14:32 chimes silent. **Fixed in the mix:** hold the automatic update while a stage is running (from the server-confirmed Start) or due and not recorded. Not "until both are recorded": the 4-hour stage starts only when someone taps Start again, so that would hold every update to 21:00 (the follow-up below). Check: a click test that reloads at 14:20 and counts the chimes with no tap, and one with stage 1 recorded and no second Start, where the update goes through.
+2. **Rung twice, or never asked** (the skeptic, the keeper). With one shared marker, `maybeAlert()` in `js/cooling.js` skips a stage already shown, so the person who signs in would never get the button. **Fixed in the mix:** the lock screen keeps its own "rung" flag; the existing per-device marker is untouched. Today a person who signs in after a missed deadline already gets the cooling ping with its chimes (`C.alert()` fires for any due, unrecorded stage not yet shown on this device), so the ping at sign-in is not new; the mix only drops its chimes when the lock screen already rang. Check: a click test counting chimes through lock, deadline, sign-in, Not yet and the idle lock.
+3. **No signal or a time boundary** (round 1, the keeper). Not evidenced in any preview. Check: client tests at 20:59, 21:00 and 10:00 with an old record, and with cooling refused while pings answer.
+
+**Server checks** (the keeper): `cooling` is read today only through `kitchenRead()`, and `pingScreen()` lives inside the `notes` block, so it is repeated in the cooling block (`scripts/rules-weight.cjs`). Emulator rows: a turned-on screen may get `cooling/current` and `cooling/recorded`; a device with no record cannot; no screen can list or write cooling. Publish the rules first; a Lock probe check after.
+
+**Still open for the head chef.** The new starter: nothing on screen says what Operandio is or where it is; a few words such as "Operandio ([where it is])" need the head chef's wording. No design can stop someone tapping **I've recorded this in Operandio** without entering the check.
+
+### The combined preview
+
+The lead's synthesis, drawn as one screen: A's block first in the panel, B's one sentence in place of the steps, its own red could-not-check line.
+
+[390 px](mix-390.png) · [768 px](mix-768.png) · [1920 x 1080](mix-1920.png) · [could not check, 390 px](mix-could-not-check-390.png)
+
+| | The mix |
+| --- | --- |
+| Taps to record from a locked screen | 6: name, 4 digits, the button on the cooling ping that opens at sign-in, as today (source estimate) |
+| Lines at 390 px | Lock screen: the card does not move; the cooling block is 5 lines (A's was 7). Service pages: none |
+| Navigation levels | None new |
+| Build size | Small to medium: the panel block, the listener pair, the sound flag, the update hold, two Settings lines, the rule |
+| Relearning | None |
+| Reads and rules | About 2 reads a start and 1 a change, under 20 a day for two screens; the looser rule, published first |
+| Contract fit | The card never moves: Works. Colours: accent edge for attention, red only for could not check: Works (contrast measured from the codes, about 5.0:1 white on the accent, not on the rendered screen: Not evidenced). Chimes, the update hold, boundaries and keyboard focus: Not evidenced until built |
+
+### Focused follow-up on the mix (the skeptic and the keeper)
+
+Both said **Needs work** on three points, all now in the mix; the screen itself they passed (the card stays put, the block is short, the red line keeps its own time). The keeper: the mix resolves the shared-marker finding, because the existing marker is untouched and only the chime changes (one check in the `H.chime` hook in `js/cooling.js`).
+
+1. **The hold ran too long.** "Until both stages are recorded" never comes true when nobody starts the 4-hour stage, so updates would wait to 21:00 and the Settings line would be untrue. Now: only while a stage is running, or due and not recorded.
+2. **The rung flag.** Saved on the device for this batch and stage, so a lock, an idle lock, Not yet or a reload never rings again; and set only once the sound has actually started, so a screen that was reloaded and is not allowed to play yet does not mark the stage rung (then the ping at sign-in keeps its chimes).
+3. **Two rings at once.** A stage that falls due as someone signs in: the lock panel stops listening for sound the moment someone is signed in, so only the signed-in ping can ring.
+
+Check for all three: one click test that counts chimes through a reload with no tap, a sign-in at the deadline, Not yet, the idle lock and a reload. It should count three for one stage.
+
+Review status: the lead's synthesis, checked on its new flow by the skeptic and the keeper only. The other five scored A, B and C, not this preview.
+
+## Recommendation (round 2, 14 Dec 2026)
+
+**Recommend A, with B's one sentence and B's Settings line, and the skeptic's sound flag.** On a turned-on locked screen the panel shows "Cooling check due", "2-hour check, due since 14:32" and one sentence naming the button, first, beside or below the card, which never moves. Three chimes once per stage. Signing in opens the existing cooling ping, as it does today, without its chimes when the lock screen already rang. Updates wait while a stage is running or due. Could not check is its own red line. The switch keeps its name, with "Also shows a cooling check that is due." under it, and "Updates wait while a cooling check is due." in Settings.
+
+It beats B because nothing reaches a service page and the card does not move, and C because it adds no new kind of sign-in for two checks a day. Principles: Flighty (now, with a real time), Linear (a stable frame), Headspace (plain words, one name for one thing).
+
+**Main downside:** recording still needs a full sign-in, and nothing can stop someone tapping the button without entering the check in Operandio. **Disagreement:** the new starter would keep the numbered steps; the keeper would open no ping at sign-in (now answered: it opens today already); the skeptic would still measure lateness first from Records. **The head chef's call:** the wider read on a turned-on screen (two approved rules change), the update hold, and the words for where Operandio is.
+
+**Before ready, once built:** the rules emulator rows, publish the rules first, a Lock probe check; client tests for the chime count, the reload, the hold, 20:59, 21:00 and 10:00 with an old record, and cooling refused while pings answer.
