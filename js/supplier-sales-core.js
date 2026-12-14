@@ -530,6 +530,11 @@
     if (sizes.length && theirs.length && !agree) return 0;
     return named.length * 2 + agree;
   }
+  // How many words of a line's note are in the item's name: only to tell apart two items its name names as well
+  function noteScore(note, item) {
+    var have = words(item.name + ' ' + (item.aliases || []).join(' '));
+    return words(note).filter(function (w) { return !/^\d+$/.test(w) && w.length > 2 && PLAIN_WORDS.indexOf(w) < 0 && have.indexOf(w) >= 0; }).length;
+  }
   // The workbook marks an order item it has not settled yet: never matched by name
   function unsettled(name) { return /\bto confirm\b/i.test(name); }
   function activeItems(catalogue) {
@@ -674,27 +679,17 @@
      was linked to before. A part counts only when it pairs with exactly one line of its dish's card and that line with
      only that part. Links that disagree give no memory for the line. */
   function cardMemory(links, recipes, catalogue) { return votedMemory(memoryVotes(links, recipes, catalogue)); }
-  /* What each link says for the memory: [{ at: its place in links, key: the card line, sid, iid }]. strict, for the
-     card-changed check: a link that no longer fits its card says nothing, as its card may have changed under it. Then a
-     weighed part that fits no line stops the whole link, and a part is left out when another weighed line no part fits
-     is above it and within twice it (165 g of rump fits the 150 g Chips line, but the 200 g Rump line it was for is
-     the one that went up) */
-  function memoryVotes(links, recipes, catalogue, strict) {
+  // What each link says for the memory: [{ at: its place in links, key: the card line, sid, iid }]
+  function memoryVotes(links, recipes, catalogue) {
     var active = new Set(activeItems(catalogue).map(function (c) { return itemKey(c.sid, c.item.id); })), votes = [];
     (links || []).forEach(function (link, at) {
       var card = link && link.parts && link.parts.length ? dishCard(link.name, recipes).recipe : null;
       if (!card) return;
       var lines = cardLines(card).filter(function (l) { return l.kind === 'amount'; });
       var pairs = link.parts.map(function (p) { return lines.filter(function (l) { return fits(p, l); }); });
-      if (strict && link.parts.some(function (p, i) { return weighed(p.unit) && !pairs[i].length; })) return;
       pairs.forEach(function (hits, i) {
         if (hits.length !== 1 || pairs.filter(function (h) { return h.indexOf(hits[0]) >= 0; }).length !== 1) return;
         var p = link.parts[i];
-        if (strict && lines.some(function (x) {
-          if (x === hits[0] || !x.unit || !weighed(x.unit)) return false;
-          var b = C.convert(Number(p.amount), p.unit, x.unit);
-          return b !== null && b < x.amount * 0.999 && b * 2 >= x.amount && !pairs.some(function (h) { return h.indexOf(x) >= 0; });
-        })) return;
         if (active.has(itemKey(p.sid, p.iid))) votes.push({ at: at, key: hits[0].key, sid: p.sid, iid: p.iid });
       });
     });
@@ -979,8 +974,8 @@
      such as Keep mine stamped on it), so the line before is no "was" and the card is never found by its name before.
      Returns Map(dish name key -> { name, card: { id, name, was }, v, upd, by, parts: [{ i, sid, iid, amount, unit, line,
      now, was, pct, offer, why, till }] }). A part pairs with one card line and a line with one part: by the line before
-     the change (the part is it plus a whole trim under 50 %, or the same count, and the line is for the part's supplier
-     item), else by the line's usual supplier item. offer is the one-tap amount that keeps the trim, only when exact,
+     the change (the part is it plus a whole trim under 50 %, or the same count, and the line's name clearly names the
+     part's supplier item), else by that name alone. A line whose name names no one item is not checked. offer is the one-tap amount that keeps the trim, only when exact,
      paired by the line before, the trim is one a chef types (a multiple of 5 %, or the one another link holds for the
      item), nothing else could explain the part, and the amount, rounded to the gram or millilitre, is not below the line. */
   function lineWords(name) {
@@ -1021,20 +1016,19 @@
     var out = new Map(), list = Array.isArray(recipes) ? recipes : [], all = activeItems(catalogue);
     if (!changes || !changes.size) return out;
     var byId = new Map(list.filter(function (r) { return r && r.id; }).map(function (r) { return [r.id, r]; }));
-    var memory = new Map(), trims = new Map(), named = new Map(), cur = '', curLink = null, ownLines = [], seen = null;
-    /* What the other dishes' links say, for the line memory and the trims below. A link has no time it was saved, so a
-       changed card's link may be for the card before (linked before the change) or for the card as shown (an Update, a
-       Change or a new link since). Read against the wrong card a link lands its parts on the wrong lines (210 g of chips
-       fits a rump raised to 180 g) and shows trims nobody typed (165 g on a card raised to 160 g reads as 3 %). So a
-       link whose card has a copy before the change is read against both, and counts only for what it says in both, and
-       a link that no longer fits its card says nothing (memoryVotes strict). A folded card, or one changed more than
-       once, may hold a change this phone cannot see: its link still says which item a line is, but never a trim. The
-       dish being checked is left out, with every link that finds its card, by name or guess, before the change or as
-       shown. The links are read once; each dish checked gets its own memory */
+    var trims = new Map(), named = new Map(), cur = '', curLink = null, ownLines = [], allLines = [], seen = null;
+    /* What the other dishes' links say, for the trims below. A link has no time it was saved, so a changed card's link
+       may be for the card before (linked before the change) or for the card as shown (an Update, a Change or a new link
+       since), and a link fits a line by its amount alone, sometimes by chance: 180 g of chicken thigh fits a 150 g Chips
+       line on a card that counts the thigh as 1. So another dish's link never says which item a line is. A trim it shows
+       counts only when it says it on both (165 g on a card raised to 160 g reads as 3 %), and never from a card folded,
+       made in the book or changed more than once, which may hold a change this phone cannot see. The dish being checked
+       is left out, with every link that finds its card, by name or guess, before the change or as shown. The links are
+       read once; each dish checked gets its own trims */
     function readings() {
       if (seen) return seen;
       var before = list.map(function (r) { var ch = r && changes.get(r.id); return ch && ch.before ? Object.assign({}, ch.before, { id: r.id }) : r; });
-      seen = { lists: [before, list], lines: null, trims: null, whose: (links || []).map(function (l) {
+      seen = { lists: [before, list], trims: null, whose: (links || []).map(function (l) {
         return [before, list].map(function (rs) { var c = l && (dishCard(l.name, rs).recipe || dishGuess(l.name, rs).recipe); return c ? c.id : ''; });
       }) };
       return seen;
@@ -1046,46 +1040,70 @@
       b.forEach(function (w) { if (!byLink.has(w.at)) byLink.set(w.at, []); byLink.get(w.at).push(w); });
       return a.filter(function (v) { return (byLink.get(v.at) || []).some(function (w) { return same(v, w); }); });
     }
-    // The one supplier item a line's name clearly names, or null
-    function nameOf(name) {
+    // The one supplier item a line's name clearly names, or null. Two items the name names as well are told apart by the
+    // line's note when only one has its words ("Chicken schnitzel", hand cut: the hand cut schnitzel, not the panko)
+    function nameOf(name, note) {
       if (unsettled(name)) return null;
-      if (!named.has(name)) {
+      var k = name + '|' + (note || '');
+      if (!named.has(k)) {
         var scored = all.map(function (c) { return { c: c, score: nameScore(name, c.item) }; }).filter(function (x) { return x.score > 0; })
           .sort(function (a, b) { return b.score - a.score; });
-        named.set(name, scored.length && (scored.length === 1 || scored[0].score > scored[1].score) ? { sid: scored[0].c.sid, iid: scored[0].c.item.id } : null);
-      }
-      return named.get(name);
-    }
-    // A line's usual supplier item: the one the other dishes' links use for it, else one clear name match; null when
-    // unknown. A name match another line of this card names more fully is not sure: "Mozzarella" names the buffalo
-    // mozzarella when no other item has the word, but the card's "Buffalo mozzarella" line is that one
-    function pickOf(line) {
-      if (!memory.has(cur)) {
-        var r = readings();
-        if (!r.lines) {
-          var lines = r.lists.map(function (rs) { return memoryVotes(links, rs, catalogue, true); });
-          r.lines = agreed(lines[0], lines[1], function (v, w) { return v.key === w.key && v.sid === w.sid && v.iid === w.iid; });
+        var top = scored.filter(function (x) { return x.score === (scored.length ? scored[0].score : 0); });
+        if (top.length > 1 && note) {
+          var noted = top.map(function (x) { return { c: x.c, n: noteScore(note, x.c.item) }; }).sort(function (a, b) { return b.n - a.n; });
+          top = noted[0].n > 0 && noted[0].n > noted[1].n ? [noted[0]] : top;
         }
-        memory.set(cur, votedMemory(r.lines, skip));
+        named.set(k, top.length === 1 ? { sid: top[0].c.sid, iid: top[0].c.item.id } : null);
       }
-      var pick = memory.get(cur).get(line.key), name = pick ? null : nameOf(line.name);
-      return pick || (name && fuller(line, name) ? UNSURE : name);
+      return named.get(k);
     }
-    var UNSURE = { sid: '', iid: '', unsure: true };
+    /* A line's supplier item: the one item its own name clearly names, or null. Not sure, so null, when another line of
+       the card names that item more fully ("Mozzarella" names the buffalo mozzarella when no other item has the word,
+       but the card's "Buffalo mozzarella" line is that one) */
+    function pickOf(line) {
+      var name = nameOf(line.name, line.note);
+      return name && !fuller(line, name) ? name : null;
+    }
     function itemOf(x) { var c = all.filter(function (a) { return a.sid === x.sid && a.item.id === x.iid; })[0]; return c ? c.item : null; }
+    function sameItem(a, b) { return !!a && !!b && a.sid === b.sid && a.iid === b.iid; }
+    // A word of the line's name is in the item's name: "Crumbed chicken thigh" and CHICKEN THIGH FILLET
+    function shares(name, x) {
+      var item = itemOf(x), have = item ? words(item.name + ' ' + (item.aliases || []).join(' ')) : [];
+      return words(name).some(function (w) { return !/^\d+$/.test(w) && w.length > 2 && PLAIN_WORDS.indexOf(w) < 0 && have.indexOf(w) >= 0; });
+    }
     // Another line of this card names the item more fully (Buffalo mozzarella, against Mozzarella)
     function fuller(line, x) {
       var item = itemOf(x), mine = item ? nameScore(line.name, item) : 0;
       return !!item && ownLines.some(function (o) { return o.key !== line.key && nameScore(o.name, item) > mine; });
     }
-    // The part could be for this line: the line's usual item is the part's, or, with none known, every word of the
-    // line's name is in the part's item name. A part for the steak never pairs with the bun's line by its count.
+    // The part is for this line: the line's name clearly names the part's supplier item. A part for the steak never
+    // pairs with the bun's line by its count, nor the thigh with the Chips line by its weight
     function forLine(p, line) {
       var pick = pickOf(line);
-      if (pick && pick.unsure) return false;
-      if (pick) return pick.sid === p.sid && pick.iid === p.iid;
-      var mine = itemOf(p);
-      return !!mine && nameScore(line.name, mine) > 0 && !fuller(line, p);
+      return !!pick && pick.sid === p.sid && pick.iid === p.iid;
+    }
+    /* Nothing else could be this part or this line. Every other part that could be the line by its amount is named by
+       another line, and every other line the part could be by its amount names another item. The lasagne's Cheese 30 g
+       names only the shaved parmesan, but its 33 g of mozzarella fits the Cheese line too and no line names it, and the
+       parmesan fits its Hard cheese 30 g line: not sure. With no amount to go by (a line changed between units or an odd
+       trim) any other part weighed the same way counts, and so does another line that names the item as well */
+    function alone(p, i, line, lines, noAmount) {
+      var parts = curLink.parts, item = itemOf(p);
+      function could(q, l) { return lineTrim(q, l) !== null || fits(q, l); }
+      // another line says q is its own: it names q clearly, or shares a word with q and none with this part
+      function claimed(q) {
+        return allLines.some(function (m) { return m.key !== line.key && (sameItem(nameOf(m.name, m.note), q) || (shares(m.name, q) && !shares(m.name, p))); });
+      }
+      if (noAmount && (!item || ownLines.some(function (o) { return o.key !== line.key && nameScore(o.name, item) >= nameScore(line.name, item); }))) return false;
+      var rivals = parts.some(function (q, j) {
+        return j !== i && (noAmount ? sameKind(q, line) : could(q, line)) && (shares(line.name, q) || !claimed(q));
+      });
+      return !rivals && lines.every(function (m) {
+        if (m.key === line.key || !could(p, m)) return true;
+        var x = nameOf(m.name, m.note);
+        if (x) return !sameItem(x, p);
+        return parts.some(function (r, j) { return j !== i && could(r, m) && shares(m.name, r) && !shares(m.name, p); });
+      });
     }
     // A trim a chef types: a multiple of 5 %, or the one another link holds for the same supplier item
     function sureTrim(p, pct) {
@@ -1120,6 +1138,8 @@
       var before = cardLines(ch.before).filter(function (l) { return l.kind === 'amount'; });
       var after = cardLines(card).filter(function (l) { return l.kind === 'amount'; });
       ownLines = before.concat(after);
+      // every line of the card, To come and house recipes too, for what another line names
+      allLines = cardLines(ch.before).concat(cardLines(card));
       // a till size that is on neither card was typed for that size ("300g Rump Special" against a 250 g card)
       var sizes = tillSizes(link.name), sized = function (lines, z) {
         return lines.some(function (l) { var same = l.unit && weighed(l.unit) ? C.convert(z.amount, z.unit, l.unit) : null; return same !== null && Math.abs(same - l.amount) <= 1e-9; });
@@ -1130,17 +1150,18 @@
       var pairs = link.parts.map(function (p, i) {
         var hits = oldHits[i];
         if (hits.length === 1 && oldHits.filter(function (h) { return h.indexOf(hits[0]) >= 0; }).length === 1) {
+          if (!alone(p, i, hits[0], before)) return null;
           var same = after.filter(function (l) { return l.key === hits[0].key; });
           // the line is gone or doubled: not a short the book can name
           return same.length === 1 ? { line: same[0], old: hits[0], how: 'before' } : null;
         }
-        // no sure line before the change: the one line whose usual supplier item is this part's, when the part was not
+        // no sure line before the change: the one line whose name names this part's supplier item, when the part was not
         // already below it before the change (a lowered or unchanged line never is). The line before must be in units
         // the part compares with: "1 pc" before and "200 g" now says nothing about whether it went up
         var mine = after.filter(function (l) { var pick = pickOf(l); return !!pick && pick.sid === p.sid && pick.iid === p.iid; });
         if (mine.length !== 1) return null;
         var prior = before.filter(function (l) { return l.key === mine[0].key; });
-        if (prior.length !== 1 || !sameKind(p, prior[0]) || shortOf(p, prior[0])) return null;
+        if (prior.length !== 1 || !sameKind(p, prior[0]) || shortOf(p, prior[0]) || !alone(p, i, prior[0], before, true)) return null;
         return { line: mine[0], old: prior[0], how: 'item' };
       });
       // a line two parts claim is not said for either (a saved link never holds one item twice, but old data might)
