@@ -9,6 +9,24 @@ Condition 10 of the Sales links brief, chosen by the owner after step 4. A linke
 
 Files: `js/supplier-sales-core.js` (`cardShort()`, exported: a raised line is said when a part counted it before (`countsLine()`, the line plus a trim under 50 % or the same count) and is now short of it (`shortOf()`), and no part counts it now unless that part counted another line before; `sameCount()` and `sameKind()`; `tillSizes()` with gm and grams; loaded at `?v=9`), `js/suppliers.js` (`freshCards()` with its 20 second limit and its wait answer (also when the page closed before its own look started), `checkCards()`, `cardsWaitOver()` (a wait picked up when the page opens again), `salesSameLines()`, `salesCardChanges()` (with `moved` for anything but the head chef's first change on this file), `salesShort()`, the `card` kind in `salesStanding()`, `salesShortWords()`, the `lk-rx` and `lk-rx-status` listeners). Tests: `tests/supplier-sales-core.test.js` (ten card checks), `tests/supplier-card-changed.test.js` (new, with a stand-in read that waits), `tests/supplier-module-version.test.js` (`?v=9`). Proof: `tests/proofs/sales-links-card-changed.proof.js`.
 
+## KBSnap reports read through Gmail's copy, 14 December 2026
+
+The first night on KBSnap 2.10 read 0 of 3 reports: Gmail rebuilds the copy the book's mailbox gets and drops the HTML comment that holds the data line. The reader now also reads the data line as words, and without it the numbers the report shows. Note: `docs/kbsnap.md` (Gmail drops the data line).
+
+Files: `scripts/kbsnap-core.mjs` (`readPage()`, `pageWords()`, `readDataLine()`), `scripts/nightly-kbsnap.mjs`, `docs/kbsnap.md`. Tests: `scripts/kbsnap-check.mjs`.
+
+## Live click tests wait for the published site, 14 December 2026
+
+One live run failed safe-text because GitHub Pages answered 503 for a guide picture just after a publish ([flaky tests](flaky-tests.md), Seven files). The gate job of Live click tests now runs `scripts/live-ready.mjs` once: it waits, up to 4 minutes, until `index.html`, `sw.js`, `js/app.js`, `js/prep.js` and a guide picture answer 200. Only after a publish GitHub follows by itself (`workflow_run`) are those five also matched, byte for byte, with the commit published; a run by hand and a window publish's run only wait for the answers. A newer publish live instead: this older run skips its tests. A commit from before this change has no script: a notice, and the tests run as before. Not ready in time: the gate fails with a clear error and no test runs. The detail: [site publishing](site-publishing.md#what-follows-it).
+
+Files: `scripts/live-ready.mjs`, `.github/workflows/live-tests.yml`, `tests/live-ready.test.js`, `docs/site-publishing.md`, `docs/testing.md`, `docs/flaky-tests.md`, `docs/open-work.md`, `CLAUDE.md`.
+
+## No stale recipe draft once a late save lands, 14 December 2026
+
+Follow-up to #1124. A chef who tapped Save on a slow signal and left the form kept a draft of the form as it was at Save. Once the save landed, that draft stayed: reopening the recipe offered "Changes not saved yet" for changes already saved, and the slip still said they were kept as a draft. `settleLeft()` in `js/manage.js` now clears that draft when it holds just what was saved, keeps a change made after Save (and moves a new recipe's to its name), and turns the kept slip into "Saved <name>. Version <n>." while it still shows. Only a draft of the recipe just saved is touched, and only that recipe's slip: New recipe shares one draft, and a second new recipe started before the first one's answer stays there (found in review). On origin/main 5 of the 12 new checks fail; on this branch all 48 pass. Contract: `docs/code-contracts.md` (Manage Recipes & Drawings).
+
+Files: `js/manage.js`, `tests/allergen-check.test.js`, `tests/proofs/kept-draft-after-save.proof.js`, `docs/code-contracts.md`, `docs/flaky-tests.md`.
+
 ## Seven flaky click test files, 14 December 2026
 
 The owner asked to work open item 4. Seven files the weekly report (#523) marked "Yes" were made to fail here first, then fixed one per pull request. Two were the book: Find and On this page lost the keyboard when the admin panel drew again (#1125, `js/prep.js` draw()), and a recipe saved on a slow signal kept the older allergens on its card (#1124, `js/manage.js` save()). Three were the test: prep-standards-recovery (#1126), cooling-confirmation (#1128), function-order-reminder (#1129). cleaning-results was already fixed (#1061); safe-text was GitHub Pages answering 503 once. The story: [flaky tests](flaky-tests.md), Seven files.
