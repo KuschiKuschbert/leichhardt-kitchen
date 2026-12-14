@@ -345,9 +345,11 @@
     var key = draftKey(e.key), raw = lsGet(key), kept = null;
     try { kept = JSON.parse(raw || 'null'); } catch (x) {}
     if (!kept || !kept.e || kept.identity && kept.identity !== owner || (kept.e.id || '') !== id) return;
+    // the same recipe open in the form again owns its draft from here: that form saves or keeps it, not this late answer
+    if (M.ed && M.ed.d && (M.ed.key === e.key || M.ed.id === id)) return;
     var km = kept.e.meta || {}, same = JSON.stringify([kept.e.d, kept.e.menu, km.removed, km.off]) === submitted;
     if (same) lsSet(key, '');
-    else if (e.isNew && draftKey(id) !== key && !lsGet(draftKey(id))) { lsSet(draftKey(id), raw); lsSet(key, ''); }
+    else if (e.isNew && draftKey(id) !== key && !lsGet(draftKey(id))) { lsSet(draftKey(id), raw); if (lsGet(draftKey(id)) === raw) lsSet(key, ''); }
     // the slip that said "kept as a draft" for this recipe says what is true now, only while it still shows and only
     // for the person who saved: nothing new comes up over the page they went to, and another recipe's slip stays
     if (keptSlip === e.key && identity() === owner && toastEl && /kept as a draft/.test(toastEl.textContent)) { keptSlip = ''; toast('Saved ' + said + (same ? '' : ' Your later changes are kept as a draft on this device.'), true); }
