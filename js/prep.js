@@ -13359,7 +13359,8 @@ if (list.length) sg('oreg', 's');
     ['current', 'recorded'].forEach(function (id, i) {
       stops.push(fb.fs.onSnapshot(docRef('cooling', id), { includeMetadataChanges: true }, function (sn) {
         if (lc.day !== day || lc.stops !== stops) return;
-        if (sn.metadata.fromCache) { if (lc.state !== 'wait') { lc.state = 'stale'; lpPaint(); } return; }
+        // a copy, not the server: this record is no longer fresh, so 'ok' waits until both are from the server again
+        if (sn.metadata.fromCache) { lc.got &= i ? 1 : 2; if (lc.state !== 'wait') { lc.state = 'stale'; lpPaint(); } return; }
         if (i) lc.rec = sn.exists() ? sn.data() : null; else lc.cur = sn.exists() ? sn.data() : null;
         lc.got |= i ? 2 : 1;
         if (lc.got === 3) { lc.state = 'ok'; lc.at = now(); }
@@ -13378,7 +13379,8 @@ if (list.length) sg('oreg', 's');
   // publish window cannot make the chimes silent at the deadline (js/upkeep.js lkCoolHold()). Not a stage recorded with
   // no second Start: that is not running, and nothing more is due.
   function lcHold() {
-    var C = window.LK_COOLING; if (!lpScreen() || !C || !lc.cur) return false;
+    // not sure (no signal, refused): no hold, so an outage never keeps the update back all afternoon
+    var C = window.LK_COOLING; if (!lpScreen() || !C || !lc.cur || lc.state !== 'ok') return false;
     var run = C.parse(lc.cur), at = now(); if (!run) return false;
     var ph = C.phase(run, at);
     return ph === 'first' || ph === 'second' || !!C.alert(run, at, {}, C.parseRecorded(lc.rec));
@@ -13399,8 +13401,9 @@ if (list.length) sg('oreg', 's');
     if (!lpLocked() || lc.state !== 'ok') return;
     var d = lcDue(), k = lpKept(), v = k && typeof k.sound === 'string' ? k.sound : pingSound(), C = window.LK_CHIME;
     if (!d || v === 'off' || !C || !C.playCooling || lpMarks('lk.pingscreen.coolrang').indexOf(d.key) >= 0) return;
-    // not allowed to play yet (nobody has tapped the screen since it reloaded): not marked, so it tries again next minute
-    if (C.playCooling()) lpMark('lk.pingscreen.coolrang', [d.key]);
+    // marked only once the chimes really start: a screen not allowed to play yet (nobody has tapped it since it reloaded),
+    // or a tap that cancels them, leaves it unmarked, so it tries again next minute and the person who signs in hears it
+    C.playCooling(function () { lpMark('lk.pingscreen.coolrang', [d.key]); });
   }
   /* Settings, Pings when locked: the head chef turns this shared screen on or off, and sees every screen that has it
      with Turn off. Writes: one set or delete of pingscreens/<id> through W(). Reads: the list, once when the row opens
@@ -22119,10 +22122,10 @@ if (list.length) sg('oreg', 's');
     if (pingSound() === 'off' || !C) return;
     // the locked screen already rang this stage here (lcRing()): the ping still opens for the person, without the chimes
     if (alert && alert.key && lpMarks('lk.pingscreen.coolrang').indexOf(alert.key) >= 0) return;
-    var played = C.playCooling ? C.playCooling() : C.play('chime');
+    if (!C.playCooling) { C.play('chime'); return; }
     // on a turned-on screen a stage rung for the person signed in counts as rung here too, so the lock after Not yet
-    // (or the idle lock, or a reload) does not ring it again
-    if (played && alert && alert.key && lpScreen()) lpMark('lk.pingscreen.coolrang', [alert.key]);
+    // (or the idle lock, or a reload) does not ring it again; marked only once the chimes really start
+    C.playCooling(function () { if (alert && alert.key && lpScreen()) lpMark('lk.pingscreen.coolrang', [alert.key]); });
   }
   function coolingStopChime() { if (window.LK_CHIME && window.LK_CHIME.stopCooling) window.LK_CHIME.stopCooling(); }
   function coolingGet() {

@@ -15,7 +15,7 @@ const seed = L => {
   };
 };
 const keepOn = L => 'localStorage.setItem("lk.pingscreen.v1", ' + JSON.stringify(JSON.stringify({ uid: 'anon-test', pin: L.PIN, on: true, sound: 'bell', feat: true })) + ');';
-const count = p => p.evaluate(() => { window.__cool = 0; const C = window.LK_CHIME; if (C) C.playCooling = function () { window.__cool++; return true; }; });
+const count = p => p.evaluate(() => { window.__cool = 0; const C = window.LK_CHIME; if (C) C.playCooling = function (done) { window.__cool++; if (done) done(); return true; }; });
 const slot = p => p.evaluate(() => { const s = document.querySelector('.lp-slot'); return s ? s.innerText.replace(/\s+/g, ' ').trim() : ''; });
 const locked = (P, hash, o) => P.L.open(P.b, hash, Object.assign({ who: '', touch: true, deviceMode: 'shared', width: 768, height: 1024, wait: 1500,
   clock: P.L.NOW + 29 * MIN, init: keepOn(P.L), extra: seed(P.L) }, o));
@@ -69,7 +69,7 @@ module.exports = {
     p = await L.open(b, '#/settings', { who: 'sam', touch: true, deviceMode: 'shared', width: 768, height: 1024, clock: L.NOW + 40 * MIN, wait: 1500, extra: seed(L) });
     await P.step('Settings, Pings when locked', p, async () => { await p.click('#st-h-lockpings'); await L.settle(p, 600); await p.locator('#st-b-lockpings').scrollIntoViewIfNeeded(); });
     await P.check('Settings says it also shows cooling and that updates wait', async () =>
-      /Also shows a cooling check that is due\. Updates wait while a cooling check is due\./.test(await p.locator('#st-b-lockpings').innerText().catch(() => '')));
+      /Also shows a cooling check that is due\. Updates wait while a cooling check is running or due\./.test(await p.locator('#st-b-lockpings').innerText().catch(() => '')));
     await P.check('No sideways scroll and no page errors', async () => !(await L.overflow(p)) && p.errors.length === 0);
     await p.context().close();
   }

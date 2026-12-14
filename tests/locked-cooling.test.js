@@ -19,7 +19,7 @@ const keepOn = sound => 'localStorage.setItem("lk.pingscreen.v1", ' + JSON.strin
 const panel = p => p.evaluate(() => { const s = document.querySelector('.lp-slot'); return s ? s.innerText.replace(/\s+/g, ' ').trim() : null; });
 // the cooling chimes counted, not played; allowed: false is a screen nobody has tapped since it reloaded
 async function countChimes(p, allowed) {
-  await p.evaluate(a => { window.__cool = 0; window.__coolOk = a; const C = window.LK_CHIME; C.playCooling = function () { window.__cool++; return window.__coolOk; }; }, allowed !== false);
+  await p.evaluate(a => { window.__cool = 0; window.__coolOk = a; const C = window.LK_CHIME; C.playCooling = function (done) { window.__cool++; if (window.__coolOk && done) done(); return window.__coolOk; }; }, allowed !== false);
 }
 const chimes = p => p.evaluate(() => window.__cool);
 const rang = p => p.evaluate(() => localStorage.getItem('lk.pingscreen.coolrang'));
@@ -135,6 +135,7 @@ const open = (b, o) => L.open(b, '#/prep', Object.assign({ who: '', touch: true,
   await p.clock.runFor(11000); await L.settle(p, 500);
   const nc = await panel(p) || '';
   ok(/^Could not check cooling\. Sign in to see it\./.test(nc) && /No pings for everyone on now/.test(nc), 'no signal for cooling: its own could-not-check line, the pings line still there (' + nc + ')');
+  ok(await hold(p) === false, 'could not check: no update hold, so an outage never keeps the update back all afternoon');
   ok(await p.evaluate(() => getComputedStyle(document.querySelector('.lc-bad')).color) === await p.evaluate(() => { const e = document.createElement('p'); e.className = 'lp-bad'; document.body.appendChild(e); const c = getComputedStyle(e).color; e.remove(); return c; }), 'could not check is the could-not-check red');
   await p.context().close();
   // refused (the rules not published yet): the same words, never "nothing due"
@@ -173,7 +174,7 @@ const open = (b, o) => L.open(b, '#/prep', Object.assign({ who: '', touch: true,
   // Settings says it covers cooling, and that updates wait
   p = await L.open(b, '#/settings', { who: 'sam', touch: true, deviceMode: 'shared', width: 768, height: 1024, clock: L.NOW + 40 * MIN, wait: 1500, extra: cfg() });
   await p.click('#st-h-lockpings'); await L.settle(p, 600);
-  ok(/Also shows a cooling check that is due\. Updates wait while a cooling check is due\./.test(await txt(p, '#st-b-lockpings') || ''), 'Settings: the switch says it covers cooling and that updates wait');
+  ok(/Also shows a cooling check that is due\. Updates wait while a cooling check is running or due\./.test(await txt(p, '#st-b-lockpings') || ''), 'Settings: the switch says it covers cooling and that updates wait');
   await p.context().close();
 
   await b.close();
