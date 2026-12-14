@@ -20,6 +20,8 @@ The desktop pill starts at 1280px and reserves its space so neighbouring control
 
 Each Operandio alert uses three stronger soft chimes, 1.65 seconds apart, through the existing audio limiter. The kitchen's sound Off setting still silences it. Other pings retain their selected single sound. Closing the cooling ping, locking or changing the session, hiding the app or leaving the page cancels remaining cooling notes. There is no new preference or permission. Device volume, silent mode and browser gesture restrictions still apply.
 
+On a kitchen screen the head chef turned on for the lock (Pings when locked), a check that is due also shows while nobody is signed in, with the chimes once, and the automatic update waits while a stage is running or due (owner, 14 Dec 2026, [locked pings](locked-pings.md)).
+
 ## Persistence and delivery
 
 Firestore stores server-issued start timestamps. The client derives the fixed deadlines and the daily window with the existing kitchen clock, `LK_TIME`. Reloading or closing the app does not pause an accepted stage. Reopening after sign-in shows its remaining or elapsed time only while the batch belongs to the current open window. A late start still expires at 21:00, even if its two-hour or four-hour deadline would fall later. The second stage never starts itself.

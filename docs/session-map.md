@@ -2,11 +2,39 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Cooling checks on a locked kitchen screen, 14 December 2026
+
+Open item 9. The owner said yes to showing the cooling two-hour and four-hour checks on a locked screen with Pings when locked on. Round 1: Build smaller, 3 of 5 ([brief](cooling-locked-options/brief.md)). Round 2: three designs scored by seven reviewers, A first with all seven; the recommendation is A with B's one sentence and Settings line and a lock-screen sound flag, checked by the skeptic and the keeper. The owner chose it ("Build the recommended cooling design") and it is built: the cooling block first in the lock panel, the chimes once per stage, its own could-not-check line, the update hold, the Settings line, and the read for a turned-on screen in the rules ([locked pings](locked-pings.md)).
+
+Files: `js/prep.js` (`lcWatch()`, `lcDue()`, `lcHold()`, `lcHTML()`, `lcRing()`, `coolingChime()`), `js/upkeep.js` (`lkCoolHold()`), `js/app.js` (the Settings line), `css/app.css` (`.lc`), `firestore.rules` (`coolScreen()`), `tests/locked-cooling.test.js` (new), `tests/fake/firebase-firestore.js`, `tests/rules/locked-pings.test.mjs`, `tests/rules/probe-checks.mjs`, `tests/design-patterns.test.js`, `tests/proofs/locked-cooling.proof.js`, `docs/cooling-locked-options/brief.md` and its pictures, `docs/locked-pings.md`, `docs/operandio-cooling.md`, `docs/design-patterns.md`, `docs/firestore-usage.md`, `docs/open-work.md`.
+
+## Records: a missed cleaning job is amber, 14 December 2026
+
+Open item 7 asked which colour Records' own "Missed:" line should be, since the jobs by section below it show a miss as attention. The owner chose amber. The line (`.rec-attn`) has the `.rec-miss` block's orange edge in bold ink, and the Records list's "Cleaning: n missed" (`.rec-attn-n`) is bold `--small-ink` ([decision](head-chef-decisions.md), [design patterns](design-patterns.md)). `tests/cleaning-results.test.js`: 6 of 97 fail on the old book, 0 now. Proof: `tests/proofs/records-missed-amber.proof.js`.
+
+Files: `js/prep.js` (`recClean()`, the day view's cleaning lines), `css/app.css`, `tests/cleaning-results.test.js`, `tests/design-patterns.test.js`, `tests/proofs/records-missed-amber.proof.js`, `docs/design-patterns.md`, `docs/head-chef-decisions.md`, `docs/open-work.md`, `docs/cleaning-tracking-options/brief.md`.
+
+## The phones' PIN guards stay at 4 to 6 digits, 14 December 2026
+
+The owner asked to bring the 18 small PIN guards to exactly 4 now. Scanning `js/` for them found the reason they take 4 to 6: the click tests' stand-in kitchen PIN is `000000`, 6 digits so it can never be the real one, and the guards let it through. Nothing changed in the book; the item moved to Checked and kept as it is in [open work](open-work.md).
+
+Files: `docs/open-work.md`.
+
 ## Nightly backup finds last night's file on any page, 14 December 2026
 
 From "Bringing the code in line" in [open work](open-work.md). The backup's "Last night's backup" step asked for one page of 100 saved files, as Fold recipes did before #1098. When last night's file sat past it, every day was read again: more reads, nothing lost. It now asks for every page (`gh api --paginate`) and takes the newest of this venue's files, whichever page it is on ([backup recovery](backup-recovery.md)). `tests/backup-lookup.test.js` runs the step's own script with a stand-in gh: 3 of its 7 checks fail on the old step, 0 now.
 
 Files: `.github/workflows/nightly-backup.yml`, `tests/backup-lookup.test.js`, `docs/backup-recovery.md`, `docs/open-work.md`.
+
+## The card line on a sales link (reader), 15 December 2026
+
+Step 1 of open item 21 (Update to the new card, exact). A saved link part may carry the card line it was linked for (`line`, the name and note key) and the card's amount for it then (`lineQ`). Every phone now reads and keeps them; nothing saves new ones yet, so nothing changes on screen. Change on the same dish and item keeps the line with the card's amount now, when the saved amount still counts it; a copy to another till name, a different item or a line not on the card exactly once drops it. Step 2 saves them from the recipe card and brings back Update. Note: `docs/supplier-sales.md` (The card line on a link). Files: `js/supplier-sales-core.js` (`validateLink()` with `cardText()`, `cardLineFor()`, `?v=10`), `js/suppliers.js` (`saveSalesLink()` keeps the line, `noLine()` for a copy, the core loaded again without `cardLineFor()`), `js/prep.js` (the weekly sales reminder loads the core at `?v=10`). Tests: `tests/supplier-sales-core.test.js` (the card line through a save and a re-import; fails on the old core), `tests/supplier-sales-line.test.js` (new; fails on the old page), `tests/supplier-module-version.test.js` (`?v=10`).
+
+## Card changed in Sales links, 14 December 2026
+
+Condition 10 of the Sales links brief, chosen by the owner after step 4. A linked dish whose recipe card the head chef raised in the book after it was linked, so the link now counts less than a line of the card, shows in To link: who changed the card and when, the line now and before, and "Check this link with Change." No supplier item is named and no amount offered: the owner chose "safe now, Update later" after review found no safe way to tell which item a line is (Open items). Compared only after a fresh look at the recipe changes. Notes: `docs/supplier-sales.md` (Sales links, Card changed), `docs/sales-links-recipe-options/brief.md` (Card changed), `docs/head-chef-decisions.md`, `docs/firestore-usage.md`, `docs/open-work.md`.
+
+Files: `js/supplier-sales-core.js` (`cardShort()`, exported: a raised line is said when a part counted it before (`countsLine()`, the line plus a trim under 50 %, by `asBought()`) and is now short of it (`shortOf()`), and no part counts it now or the parts, each counting one line at most (`linesCounted()`), count fewer of the card's lines because of it; a serve size in the till name is the card's own; `sameCount()` and `sameKind()`; `tillSizes()` with gm and grams; loaded at `?v=9`), `js/suppliers.js` (`freshCards()` with its 20 second limit and its wait answer (also when the page closed before its own look started), `checkCards()`, `cardsWaitOver()` (a wait picked up when the page opens again), `salesSameLines()`, `salesCardChanges()` (with `moved` for anything but the head chef's first change on this file), `salesShort()`, the `card` kind in `salesStanding()`, `salesShortWords()`, the `lk-rx` and `lk-rx-status` listeners). Tests: `tests/supplier-sales-core.test.js` (eleven card checks, with round 10's two lines of one amount and a link of the proteins only), `tests/supplier-card-changed.test.js` (new, with a stand-in read that waits), `tests/supplier-module-version.test.js` (`?v=9`). Proof: `tests/proofs/sales-links-card-changed.proof.js`.
 
 ## KBSnap reports read through Gmail's copy, 14 December 2026
 

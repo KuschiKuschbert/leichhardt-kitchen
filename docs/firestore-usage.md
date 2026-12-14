@@ -24,6 +24,10 @@ At a venue with weekly sales enabled, opening Today (Admin Inbox or chef Dashboa
 
 An enabled reminder checks `suppliersales/weekly` once when its chosen Queensland weekday and time have arrived. It remembers just the answer for the expected week while that panel is open. The clock wakes at the next relevant boundary. There is no polling, listener or browser copy of the report. A confirmed import invalidates the answer. Opening Find or expanding the directory uses the panel's current state. Saving a changed schedule uses a transaction with one preference read and one write. A retry of a change already accepted reads the revision and writes nothing. Personal preferences are included in the encrypted nightly backup. [File uploads and personal reminders](supplier-sales.md#file-uploads-and-personal-reminders)
 
+## Card changed in Sales links, 14 December 2026
+
+One read of `book/index` each time the sales links are read with a dish linked to a supplier item (opening Supplier order with a sales report, or reloading it), plus the changed recipes whose version moved (`js/prep.js` `rxSync(true)`, the read the book already makes every 30 minutes, brought forward). A head chef or sous chef who opens Supplier order twice a day adds about 2 reads. With no dish linked to an item there is no look. After a failed look the cards wait for the book's own next look, with no read of their own. When a look from before the sales read is still running 20 seconds on, one more look follows it (1 read), when it ends or, if the order page was closed by then, when the page opens again. Nothing is read while the order page is closed. The comparison itself reads nothing: the links, the cards and the head chef's change records are already on the phone. Nothing is saved for it. [Card changed](supplier-sales.md#sales-links)
+
 ## Link from the recipe cards, 14 December 2026
 
 No new read. The page uses the sales document, the catalogue and the order history the supplier page already holds, and the recipe cards on the phone (`js/data.js` with the head chef's changes). "Ordered in the same days" is shown only when that history is loaded and reaches back to the sales week; otherwise the item says "No recent order to compare", with no read to fetch it. Save is the import's one write of `suppliersales/weekly` (one get, one set). [Link from the recipe cards](supplier-sales.md#sales-links)
@@ -151,6 +155,7 @@ The server jobs use about 6,000 a day now and will use 11,000 to 12,000 once the
 | Supplier order | about 100 | |
 | Functions lists | about 20 | Every reload, unlock and sign-in on every device. |
 | Pings on a locked kitchen screen (1 Dec 2026) | the pings for everyone not ended yet, then 1 per change | Only on a screen the head chef turned on: once a kitchen day, after a reload, or 5 minutes after a refused answer; a lock does not restart it ([locked pings](locked-pings.md)). |
+| Cooling on a locked kitchen screen (14 Dec 2026) | 2 (`cooling/current` and `cooling/recorded`), then 1 per change, about 4 a day | Only on a screen the head chef turned on: once a kitchen day, after a reload, or 5 (30 if refused) minutes after a failed answer. Under 20 a day for two screens ([locked pings](locked-pings.md)). |
 
 What multiplied it on 4 and 5 November: 48 new versions in a day. A screen left open reloaded for each one, up to every 10 minutes (once an hour since this audit), and every phone picked up reopened reloads too. A laptop left on a report page pays 2,000 or more each time.
 

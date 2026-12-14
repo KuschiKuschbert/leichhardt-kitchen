@@ -9,7 +9,18 @@ function repoCopy() {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'fold-'));
   fs.mkdirSync(path.join(d, 'js')); fs.mkdirSync(path.join(d, 'scripts'));
   ['js/data.js', 'js/overlay.js', 'scripts/fold-recipes.mjs'].forEach(f => fs.copyFileSync(path.join(root, f), path.join(d, f)));
+  // the checks start from a file with no newer card lists (bookCards), whatever the real js/data.js holds tonight: the
+  // fold writes them, so a real file with lists would make "nothing changes" take them out (15 Dec 2026)
+  const f = path.join(d, 'js/data.js');
+  fs.writeFileSync(f, noLists(fs.readFileSync(f, 'utf8')));
   return d;
+}
+// js/data.js without its bookCards block (the lines from '  bookCards: {' to the next '  },')
+function noLists(t) {
+  const L = t.split('\n'), i = L.indexOf('  bookCards: {');
+  if (i < 0) return t;
+  const j = L.indexOf('  },', i);
+  return L.slice(0, i).concat(L.slice(j + 1)).join('\n');
 }
 // js/overlay.js on the real js/data.js, for its tidy()
 function loadOverlay() {

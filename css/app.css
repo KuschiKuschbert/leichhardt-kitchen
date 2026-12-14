@@ -1402,7 +1402,14 @@ html.note-open, html.note-open body { overflow: hidden; }
 .lp-line { margin: 0; font-size: 0.9375rem; color: var(--muted); }
 .lp-bad { margin: 0; font-size: 1rem; font-weight: 700; color: var(--bad-ink); }
 .lp + .lp-bad { margin-top: 10px; }
-@media (min-width: 1400px) { .lp .lp-i p { font-size: 2rem; } .lp .lp-i .nt-meta, .lp-line, .lp-bad { font-size: 1.125rem; } .lp-h, .lp-chk { font-size: 1rem; } }
+/* cooling on the locked screen (owner, 14 Dec 2026, docs/locked-pings.md): first in the panel, as large as a ping's
+   headline, the accent edge for attention (the .lp-miss edge); red only for its own could-not-check line */
+.lc { border-left: 6px solid var(--accent-ink); }
+.lc + *, .lc-bad + * { margin-top: 14px; }
+.lc-h { margin: 0; font: 700 1.5rem/1.15 var(--display); color: var(--ink); }
+.lc-due { margin: 4px 0 0; font-size: 1.1875rem; font-weight: 600; }
+.lc-how { margin: 6px 0 0; font-size: 1rem; line-height: 1.4; }
+@media (min-width: 1400px) { .lp .lp-i p { font-size: 2rem; } .lp .lp-i .nt-meta, .lp-line, .lp-bad { font-size: 1.125rem; } .lp-h, .lp-chk { font-size: 1rem; } .lc-h { font-size: 2rem; } .lc-due { font-size: 1.5rem; } .lc-how { font-size: 1.125rem; } }
 /* a ping missed while nobody was signed in here: one line at the top of the page, Got it as an outline button */
 .lp-miss { margin: 0 0 10px; padding: 8px 12px 8px 14px; border: 1.5px solid var(--line); border-left: 5px solid var(--accent-ink); border-radius: var(--radius); background: var(--paper); }
 .lp-miss-t { margin: 0; min-width: 0; font-size: 0.9375rem; line-height: 1.35; overflow-wrap: anywhere; }
@@ -6886,6 +6893,9 @@ html:has(.tm-focus-page) {
 .rec-dayrow.is-on { background: var(--surface-reference); box-shadow: inset 3px 0 0 var(--ink); }
 .rec-dayrow:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 .rec-adv { color: var(--bad-ink); font-weight: 700; }
+/* missed cleaning (owner, 14 Dec 2026): attention like the .rec-miss block, an accent edge and bold ink, never failure red */
+.rec-attn { font-weight: 700; border-left: 4px solid var(--accent); padding-left: .5rem; }
+.rec-attn-n { color: var(--small-ink); font-weight: 700; }
 .rec-wait { color: var(--muted); font-weight: 700; }
 /* Results by section, step 2 (head chef, 26 Nov 2026, docs/cleaning-tracking-options/brief.md): a day's weekly and
    monthly cleaning jobs under Records' own lines. A section with a missed job is attention (an accent edge on quiet

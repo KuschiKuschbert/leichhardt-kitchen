@@ -13,6 +13,9 @@ const extra = {[key(['functions','delete-me'])]:deletion,[key(['config','main'])
  let p=await L.open(b,'#/recipes',{who:'',noPin:true,wait:1400});
  ok(!!await p.$('#find'), 'recipes stay available without either PIN');await p.context().close();
  p=await L.open(b,'#/r/public-special',{who:'',noPin:true,extra:{'publicBook/index':{r:{'public-special':1}},'publicRecipes/public-special':{r:{id:'public-special',kind:'main',name:'Public special',ingredients:[],sections:[]},v:1,src:'new',removed:false}},wait:2000});
+ // the published recipe comes in after the saved drawings, the index and the recipe are read: on a busy runner that is
+ // more than the 2 s the page is given, so wait for the card itself (docs/flaky-tests.md)
+ await L.waitFor(p,()=>/Public special/.test(document.body.innerText),null,10000).catch(()=>{});
  ok(/Public special/.test(await p.locator('body').innerText()),'fresh signed-out visitor sees a newly published recipe without knowing the kitchen PIN');await p.context().close();
  p=await L.open(b,'#/functions',{who:'fay',extra,wait:1600});
  ok(/Functions/.test(await p.locator('body').innerText()) && !!await p.$('#fe-root'), 'function-only account opens function management');

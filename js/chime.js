@@ -160,7 +160,8 @@
     });
     if (ctx) restIfIdle();
   }
-  function playCooling() {
+  // played (optional): called once the three chimes are really scheduled; true back means only that a try started
+  function playCooling(played) {
     stopCooling();
     if (!woke || document.visibilityState === 'hidden') return false;
     var c = context(); if (!c) return false;
@@ -179,6 +180,7 @@
       });
       coolingEnd = end;
       sleepSoon(Math.max(0, end - c.currentTime) * 1000 + 400);
+      if (typeof played === 'function') { try { played(); } catch (e) {} }
       return true;
     }
     clearTimeout(sleepT); sleepT = 0;

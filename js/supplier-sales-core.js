@@ -93,6 +93,8 @@
 
   function sameAmount(a, b) { return Math.abs(a - b) <= Math.max(a, b) * 1e-12; }
 
+  function cardText(value) { return typeof value === 'string' && value.length > 0 && value.length <= 400 && !/[\u0000-\u001f\u007f-\u009f]/.test(value); }
+
   function validateLink(link) {
     fields(link, ['name', 'parts'], 'sales link');
     var name = cleanName(link.name);
@@ -101,7 +103,7 @@
     }
     var items = new Map();
     for (var part of link.parts) {
-      fields(part, ['sid', 'iid', 'amount', 'unit', 'perOrder', 'orderUnit', 'catalogueKey'], 'sales portion');
+      fields(part, ['sid', 'iid', 'amount', 'unit', 'perOrder', 'orderUnit', 'catalogueKey', 'line', 'lineQ'], 'sales portion');
       var sid = cleanId(part.sid), iid = cleanId(part.iid), key = itemKey(sid, iid);
       if (items.has(key)) invalid('item', 'Combine portions for the same supplier item into one line.');
       var unit = cleanUnit(part.unit), orderUnit = cleanUnit(part.orderUnit);
@@ -113,8 +115,16 @@
         || /[\u0000-\u001f\u007f-\u009f]/.test(part.catalogueKey)) {
         invalid('catalogueKey', 'Confirm the supplier item and its current order details.');
       }
-      items.set(key, { sid: sid, iid: iid, amount: amount, unit: unit, perOrder: known === null ? perOrder : known,
-        orderUnit: orderUnit, catalogueKey: part.catalogueKey });
+      var kept = { sid: sid, iid: iid, amount: amount, unit: unit, perOrder: known === null ? perOrder : known,
+        orderUnit: orderUnit, catalogueKey: part.catalogueKey };
+      // Which card line this item was linked for (open item 21, docs/supplier-sales.md, Card changed): the line's
+      // name and note key from cardLines() and its amount as the card said it then ("150 g"). Both or neither.
+      // Phones keep them from now on; links made from the recipe card save them in a later change.
+      if (part.line !== undefined || part.lineQ !== undefined) {
+        if (!cardText(part.line) || !cardText(part.lineQ)) invalid('line', 'Link this item from the recipe card again.');
+        kept.line = part.line; kept.lineQ = part.lineQ;
+      }
+      items.set(key, kept);
     }
     return { name: name, parts: sortedKeys(items).map(function (key) { return items.get(key); }) };
   }
@@ -634,7 +644,7 @@
   }
   // Sizes written in a till name ("300g Rump Special": 300 g), to check against the card's amount
   function tillSizes(name) {
-    var out = [], re = /(\d+(?:\.\d+)?)\s*(kg|g|ml|l)\b/g, m, text = C.normaliseName(name);
+    var out = [], re = /(\d+(?:\.\d+)?)\s*(kg|gms?|grams?|g|ml|l)\b/g, m, text = C.normaliseName(name);
     while ((m = re.exec(text))) out.push({ amount: Number(m[1]), unit: C.normaliseUnit(m[2]) });
     return out;
   }
@@ -922,6 +932,137 @@
     var times = week / ordered;
     return times >= 3 ? Math.round(times * 10) / 10 : 0;
   }
+  /* A recipe card the head chef changed in the book after a dish was linked (council condition 10; head chef 14 Dec
+     2026, docs/sales-links-recipe-options/brief.md). Said: the card lines the change raised that the link may now count
+     less than, so the chef checks the link with Change. Never which supplier item is a line's: a saved link does not keep
+     the card line each part was linked for, and no rule on names and amounts told them apart safely (nine review rounds:
+     a Mozzarella line read as the buffalo ball, a Cream line as the pancake batter's milk). A line is said when the change
+     raised it in the same kind of unit, a part of the link that was that line before (the line plus a trim under 50 %, or
+     the same count) now counts less than it, and the parts, each counting one line at most, count fewer of the card's
+     lines because of it (linesCounted(): the chips' 220 g fits a rump raised to 180 g, but it is needed for the 200 g
+     chips line), or no part counts the new line at all. So it clears itself once the link counts the new card, and never fires on a link made from the newest
+     card. A serve size in the till name is the card's own (a card is found only by its own name). A part
+     linked for another line, or a house recipe's, can keep a line said, or hide one, by chance: the words only ask the
+     chef to check, and the change folded into js/data.js ends it. A lower
+     card amount is never said (the link may hold a trim), nor a card with no copy before the change on this phone (made
+     in the book, or folded into js/data.js): nothing then tells the change from what was there before. Worked out from
+     what is on the phone: no reads, nothing saved.
+     changes: Map(card id -> { before, exact, moved, v, upd, by }) for the cards the page may compare: synced after the
+     sales links were read and laid over the book as shown (js/suppliers.js salesCardChanges()). before: the js/data.js card
+     before the change, null once folded or for a card made in the book. moved: not sure js/data.js is the card before the
+     change (anything but the first change on the file this phone has: the owner's newer card waiting for their choice, or
+     a later save such as Keep mine stamped on it), so the line before is no "was" and the card is never found by its name
+     before. Returns Map(dish name key -> { name, card: { id, name, was }, v, upd, by, lines: [{ name, note, now, was,
+     till }] }): now and was are { amount, unit, q }, was null when moved; till, the size the till name still says. */
+  // The same counted unit, one or many: a card says "1 slice", then "2 slices" (leaf and leaves, scoop and scoops)
+  function sameCount(a, b) {
+    return a === b || a + 's' === b || b + 's' === a || a + 'es' === b || b + 'es' === a || a.replace(/f$/, 'ves') === b || b.replace(/f$/, 'ves') === a;
+  }
+  // A part and a line whose amounts compare: a weight with a weight, a volume with a volume, a count with its count
+  function sameKind(part, line) {
+    if (line.unit && weighed(line.unit)) return C.convert(1, part.unit, line.unit) !== null;
+    var unit = C.normaliseUnit(part.unit) || '';
+    return line.unit ? sameCount(unit, line.unit) : unit === 'pieces';
+  }
+  // A part as bought in the line's own unit (a weight converted, a count as it is); null when the two do not compare
+  function asBought(part, line) {
+    if (!sameKind(part, line)) return null;
+    return !line.unit || !weighed(line.unit) ? Number(part.amount) : C.convert(Number(part.amount), part.unit, line.unit);
+  }
+  // What a chef links for a card line: as bought the line plus a trim under 50 % (149.9 g is 150 g as weighed)
+  function countsLine(part, line) {
+    var bought = asBought(part, line);
+    return bought !== null && bought >= line.amount * 0.999 && bought < line.amount * 1.5;
+  }
+  function shortOf(part, line) {
+    var bought = asBought(part, line);
+    return bought !== null && bought < line.amount;
+  }
+  /* How many of the card's lines the link's parts count, each part for one line at most (a matching: a part that
+     fits two lines counts for one of them). 220 g of chips fits the 200 g chips line and a rump raised to 180 g, but it
+     counts once; 50 g of beetroot and 50 g of tomato count a 50 g tomato line and a 50 g beetroot line between them. */
+  function linesCounted(lines, parts) {
+    var held = parts.map(function () { return -1; });
+    function place(i, seen) {
+      for (var j = 0; j < parts.length; j++) {
+        if (seen[j] || !countsLine(parts[j], lines[i])) continue;
+        seen[j] = true;
+        if (held[j] < 0 || place(held[j], seen)) { held[j] = i; return true; }
+      }
+      return false;
+    }
+    return lines.reduce(function (n, line, i) { return n + (place(i, []) ? 1 : 0); }, 0);
+  }
+  function cardShort(links, recipes, changes) {
+    var out = new Map(), list = Array.isArray(recipes) ? recipes : [];
+    if (!changes || !changes.size) return out;
+    var byId = new Map(list.filter(function (r) { return r && r.id; }).map(function (r) { return [r.id, r]; }));
+    (links || []).forEach(function (link) {
+      // a card is found only by its own name, so a serve size in the till name ("Kids Steak") is the card's own serve
+      if (!link || !link.parts || !link.parts.length) return;
+      // the dish's card by its own name; a card renamed in the change is found by its name before
+      var found = dishCard(link.name, list), card = found.recipe, renamed = false;
+      if (!card && found.reason === 'none') {
+        var olds = [];
+        changes.forEach(function (ch, id) { if (ch.before && !ch.moved && byId.has(id) && dishCard(link.name, [ch.before]).recipe) olds.push(id); });
+        if (olds.length === 1) { card = byId.get(olds[0]); renamed = true; }
+      }
+      var ch = card && changes.get(card.id);
+      if (!ch || !ch.before) return;
+      var before = cardLines(ch.before).filter(function (l) { return l.kind === 'amount'; });
+      var after = cardLines(card).filter(function (l) { return l.kind === 'amount'; });
+      // a till size that is on neither card was typed for that size ("300g Rump Special" against a 250 g card)
+      var sizes = tillSizes(link.name), sized = function (lines, z) {
+        return lines.some(function (l) { var same = l.unit && weighed(l.unit) ? C.convert(z.amount, z.unit, l.unit) : null; return same !== null && Math.abs(same - l.amount) <= 1e-9; });
+      };
+      if (sizes.some(function (z) { return !sized(before, z) && !sized(after, z); })) return;
+      var raised = [];
+      after.forEach(function (line) {
+        // the same line before: its name and note once on each card, a line doubled or new is not compared
+        var old = before.filter(function (l) { return l.key === line.key; });
+        if (old.length !== 1 || after.filter(function (l) { return l.key === line.key; }).length !== 1) return;
+        old = old[0];
+        // a part that was this line before now counts less than it: the line went up, in a unit the part compares with
+        if (link.parts.some(function (p) { return countsLine(p, old) && shortOf(p, line); })) raised.push({ line: line, old: old });
+      });
+      if (!raised.length) return;
+      /* Said when no part counts the line now, or the parts count fewer of the card's lines because of it: with this line
+         as it was they count more of the card now, or with only this line raised they count fewer of the card before.
+         Each part counts one line at most (linesCounted()): the chips' 220 g fits a rump raised to 180 g, but the 200 g
+         chips line needs it, and two raised lines that take each other's part (the rump and the wings both raised) are
+         both said. A link that counts only some lines (the proteins) leaves the others free to fit a part by amount:
+         the rump's 165 g fits a 120 g chips line no part was linked for, so no part counting the line says it too. */
+      var swap = function (lines, from, to) { return lines.map(function (l) { return l === from ? to : l; }); };
+      var now = linesCounted(after, link.parts), then = linesCounted(before, link.parts);
+      var said = raised.filter(function (r) {
+        return !link.parts.some(function (p) { return countsLine(p, r.line); }) ||
+          linesCounted(swap(after, r.line, r.old), link.parts) > now || linesCounted(swap(before, r.old, r.line), link.parts) < then;
+      });
+      var lines = said.map(function (r) {
+        var line = r.line, old = r.old, till = null;
+        // the till name still says the size before the change: the chef types what one sale uses (condition 3)
+        if (weighed(old.unit)) sizes.forEach(function (z) {
+          var same = C.convert(z.amount, z.unit, old.unit);
+          if (same !== null && Math.abs(same - old.amount) <= 1e-9) till = { amount: z.amount, unit: z.unit };
+        });
+        return { name: line.name, note: line.note, now: { amount: line.amount, unit: line.unit, q: line.q },
+          was: ch.moved ? null : { amount: old.amount, unit: old.unit, q: old.q }, till: till };
+      });
+      var was = renamed && ch.before.name !== card.name ? ch.before.name : '';
+      if (lines.length) out.set(nameKey(link.name), { name: link.name, card: { id: card.id, name: card.name, was: was }, v: ch.v, upd: ch.upd, by: ch.by, lines: lines });
+    });
+    return out;
+  }
+  /* The card line a part keeps when the chef saves its link again (open item 21): the line it was linked for, with the
+     card's amount now, only when that line is on the card once, with an amount, and the part as bought counts it (the
+     line plus a trim under 50 %, countsLine()). Anything else gives null and the detail goes, so a later Update never
+     works from an amount the link did not cover. */
+  function cardLineFor(part, card, line) {
+    if (!card || typeof line !== 'string' || !line) return null;
+    var now = cardLines(card).filter(function (l) { return l.key === line; });
+    if (now.length !== 1 || now[0].kind !== 'amount' || !countsLine(part, now[0])) return null;
+    return { line: line, lineQ: now[0].q };
+  }
   function samePart(a, b) {
     return a.sid === b.sid && a.iid === b.iid && sameAmount(a.amount, b.amount) && a.unit === b.unit && sameAmount(a.perOrder, b.perOrder) &&
       a.orderUnit === b.orderUnit && a.catalogueKey === b.catalogueKey;
@@ -1033,5 +1174,5 @@
     validateLink: validateLink, validateSales: validateSales, suggest: suggest, validateDays: validateDays,
     prepareHistory: prepareHistory, productForecast: productForecast, forecast: forecast, prepTopUp: prepTopUp, orderTopUp: orderTopUp,
     dishCard: dishCard, dishGuess: dishGuess, tillPortion: tillPortion, cardLines: cardLines, cardMemory: cardMemory, cardFill: cardFill, withTrim: withTrim, itemWeek: itemWeek,
-    salesCover: salesCover, siblingKey: siblingKey, trimMemory: trimMemory, cardWeek: cardWeek, cardPlan: cardPlan, farOff: farOff };
+    salesCover: salesCover, siblingKey: siblingKey, trimMemory: trimMemory, cardWeek: cardWeek, cardPlan: cardPlan, farOff: farOff, cardShort: cardShort, cardLineFor: cardLineFor };
 });
