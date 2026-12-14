@@ -572,10 +572,21 @@
      No reads: the recipes, the catalogue and the links are already in memory. */
   var DISH_KINDS = ['batch', 'component'];
   // "250G Rump S26", "250g rump" and "250 g Rump" are the same dish name; the AVC season tag (S26) is not part of it
-  function dishKey(name) {
+  /* A pure name rule kept by its text, so a busy Sales links page matches each name once (a page with 100 links and
+     150 cards matched the same names hundreds of thousands of times). The same text always gives the same answer, so
+     nothing kept goes out of date. Callers never change what it gives back */
+  function keptByText(rule) {
+    var kept = new Map();
+    return function (text, flag) {
+      var key = (flag ? '1|' : '0|') + String(text == null ? '' : text), hit = kept.get(key);
+      if (hit === undefined) { if (kept.size > 5000) kept.clear(); hit = rule(text, flag); kept.set(key, hit); }
+      return hit;
+    };
+  }
+  var dishKey = keptByText(function (name) {
     return C.normaliseName(name).replace(/[^a-z0-9.]+/g, ' ').replace(/(\d)\s*(?:gms?|grams?|g)\b/g, '$1 g')
       .replace(/(\d)\s*(kg|ml|l)\b/g, '$1 $2').replace(/\s+s\d{2}$/, '').replace(/\s+/g, ' ').trim();
-  }
+  });
   /* The one dish card a till name belongs to: its name, short name or AVC name, the same once spacing and case are set
      aside. None, or more than one, gives no card: the chef chooses. */
   function dishCard(name, recipes) {
@@ -599,13 +610,13 @@
     if (w.length > 3 && /[^s]s$/.test(w)) w = w.slice(0, -1);
     return w.length > 4 ? w.replace(/[aeiouy]$/, '') : w;
   }
-  function guessWords(name, brackets) {
+  var guessWords = keptByText(function (name, brackets) {
     var text = C.normaliseName(name).replace(/\$/g, ' ');
     if (!brackets) text = text.replace(/\([^)]*\)/g, ' ');
     return text.replace(/[^a-z]+/g, ' ').split(' ').filter(function (w) {
       return w && GUESS_SKIP.indexOf(w) < 0 && PORTION_WORDS.indexOf(w) < 0;
     }).map(guessStem);
-  }
+  });
   // The serve size a till name names ("Chicken Wings - Small": Small), as written; '' when none
   function tillPortion(name) {
     var m = String(name || '').match(/\b(small|large|half|kids?|mini|double|entree)\b/i);
@@ -662,20 +673,31 @@
   /* Ingredient memory, worked out from the saved links, never stored: which supplier item a card line (name and note)
      was linked to before. A part counts only when it pairs with exactly one line of its dish's card and that line with
      only that part. Links that disagree give no memory for the line. */
-  function cardMemory(links, recipes, catalogue) {
-    var active = new Set(activeItems(catalogue).map(function (c) { return itemKey(c.sid, c.item.id); })), memory = new Map(), clash = new Set();
-    (links || []).forEach(function (link) {
+  function cardMemory(links, recipes, catalogue) { return votedMemory(memoryVotes(links, recipes, catalogue)); }
+  // What each link says for the memory: [{ at: its place in links, key: the card line, sid, iid }]
+  function memoryVotes(links, recipes, catalogue) {
+    var active = new Set(activeItems(catalogue).map(function (c) { return itemKey(c.sid, c.item.id); })), votes = [];
+    (links || []).forEach(function (link, at) {
       var card = link && link.parts && link.parts.length ? dishCard(link.name, recipes).recipe : null;
       if (!card) return;
       var lines = cardLines(card).filter(function (l) { return l.kind === 'amount'; });
       var pairs = link.parts.map(function (p) { return lines.filter(function (l) { return fits(p, l); }); });
       pairs.forEach(function (hits, i) {
         if (hits.length !== 1 || pairs.filter(function (h) { return h.indexOf(hits[0]) >= 0; }).length !== 1) return;
-        var p = link.parts[i], k = itemKey(p.sid, p.iid), line = hits[0];
-        if (!active.has(k)) return;
-        if (memory.has(line.key) && itemKey(memory.get(line.key).sid, memory.get(line.key).iid) !== k) clash.add(line.key);
-        else memory.set(line.key, { sid: p.sid, iid: p.iid });
+        var p = link.parts[i];
+        if (active.has(itemKey(p.sid, p.iid))) votes.push({ at: at, key: hits[0].key, sid: p.sid, iid: p.iid });
       });
+    });
+    return votes;
+  }
+  // The memory those votes give, without the links skip(at) leaves out
+  function votedMemory(votes, skip) {
+    var memory = new Map(), clash = new Set();
+    votes.forEach(function (v) {
+      if (skip && skip(v.at)) return;
+      var had = memory.get(v.key);
+      if (had && itemKey(had.sid, had.iid) !== itemKey(v.sid, v.iid)) clash.add(v.key);
+      else memory.set(v.key, { sid: v.sid, iid: v.iid });
     });
     clash.forEach(function (k) { memory.delete(k); });
     return memory;
@@ -770,9 +792,11 @@
     var small = line.unit === 'g' || line.unit === 'ml';
     return back !== null && Math.abs(back - bought) <= (small ? 0.5 : 0.0005) + 1e-9 ? whole : Math.round(raw * 10) / 10;
   }
-  function trimMemory(links, recipes, catalogue) {
-    var active = new Set(activeItems(catalogue).map(function (c) { return itemKey(c.sid, c.item.id); })), said = new Map();
-    (links || []).forEach(function (link) {
+  function trimMemory(links, recipes, catalogue) { return votedTrims(trimVotes(links, recipes, catalogue)); }
+  // What each link says for the trims: [{ at: its place in links, k: the item key, pct, name }]
+  function trimVotes(links, recipes, catalogue) {
+    var active = new Set(activeItems(catalogue).map(function (c) { return itemKey(c.sid, c.item.id); })), votes = [];
+    (links || []).forEach(function (link, at) {
       if (!link || !link.parts || !link.parts.length) return;
       // a serve size or another size in the till name is not the card's serve: its extra is not trim
       var card = tillPortion(link.name) ? null : dishCard(link.name, recipes).recipe || dishGuess(link.name, recipes).recipe;
@@ -789,11 +813,19 @@
         if (hits.length !== 1 || pairs.filter(function (h) { return h.indexOf(hits[0]) >= 0; }).length !== 1) return;
         var p = link.parts[i], k = itemKey(p.sid, p.iid), line = hits[0];
         var bought = C.convert(Number(p.amount), p.unit, line.unit), pct = bought === null ? 0 : trimSaid(bought, line);
-        if (!active.has(k) || !(pct > 0) || pct >= 100) return;
-        var list = said.get(k) || [], same = list.find(function (m) { return m.pct === pct; });
-        if (same) same.n++; else list.push({ pct: pct, name: link.name, n: 1 });
-        said.set(k, list);
+        if (active.has(k) && pct > 0 && pct < 100) votes.push({ at: at, k: k, pct: pct, name: link.name });
       });
+    });
+    return votes;
+  }
+  // The trims those votes give, without the links skip(at) leaves out
+  function votedTrims(votes, skip) {
+    var said = new Map();
+    votes.forEach(function (v) {
+      if (skip && skip(v.at)) return;
+      var list = said.get(v.k) || [], same = list.find(function (m) { return m.pct === v.pct; });
+      if (same) same.n++; else list.push({ pct: v.pct, name: v.name, n: 1 });
+      said.set(v.k, list);
     });
     said.forEach(function (list, k) {
       said.set(k, list.map(function (m, i) { return { m: m, i: i }; }).sort(function (a, b) { return b.m.n - a.m.n || a.i - b.i; })
@@ -979,26 +1011,61 @@
     var out = new Map(), list = Array.isArray(recipes) ? recipes : [], all = activeItems(catalogue);
     if (!changes || !changes.size) return out;
     var byId = new Map(list.filter(function (r) { return r && r.id; }).map(function (r) { return [r.id, r]; }));
-    var memory = new Map(), trims = new Map(), cur = '', asLinked = null;
-    /* What the other dishes' links say, for the line memory and the trims below. Each link is read against its card as
-       linked: a changed card as it was before the change when that is sure, else as shown. Fitted to a raised card a
-       link lands its parts on the wrong lines (210 g of chips fits a rump raised to 180 g) and shows trims nobody typed
-       (165 g on a card raised to 160 g reads as 3 %). The dish being checked is left out: its link was made for the
-       card before. One memory for each dish checked, worked out on the phone */
-    function othersLinked() {
-      if (!asLinked) asLinked = list.map(function (r) { var ch = r && changes.get(r.id); return ch && ch.before && !ch.moved ? Object.assign({}, ch.before, { id: r.id }) : r; });
-      return (links || []).filter(function (l) { var c = l && dishCard(l.name, asLinked).recipe; return !c || c.id !== cur; });
+    var memory = new Map(), trims = new Map(), named = new Map(), cur = '', curLink = null, ownItems = null, ownLines = [], seen = null;
+    /* What the other dishes' links say, for the line memory and the trims below. A link has no time it was saved, so a
+       changed card's link may be for the card before (linked before the change) or for the card as shown (an Update, a
+       Change or a new link since). Read against the wrong card a link lands its parts on the wrong lines (210 g of chips
+       fits a rump raised to 180 g) and shows trims nobody typed (165 g on a card raised to 160 g reads as 3 %). So a
+       link whose card has a copy before the change is read against both, and counts only for what it says in both. A
+       folded card has only the card shown: its link still says which item a line is (a sure raise elsewhere is not
+       lost), but never a trim. The dish being checked is left out, with every link that finds its card, by name or
+       guess, before the change or as shown. The links are read once; each dish checked gets its own memory */
+    function readings() {
+      if (seen) return seen;
+      var before = list.map(function (r) { var ch = r && changes.get(r.id); return ch && ch.before ? Object.assign({}, ch.before, { id: r.id }) : r; });
+      seen = { lists: [before, list], lines: null, trims: null, whose: (links || []).map(function (l) {
+        return [before, list].map(function (rs) { var c = l && (dishCard(l.name, rs).recipe || dishGuess(l.name, rs).recipe); return c ? c.id : ''; });
+      }) };
+      return seen;
     }
-    // A line's usual supplier item: the one the other dishes' links use for it, else one clear name match; null when unknown
-    function pickOf(line) {
-      if (!memory.has(cur)) memory.set(cur, cardMemory(othersLinked(), asLinked, catalogue));
-      var pick = memory.get(cur).get(line.key) || null;
-      if (!pick && !unsettled(line.name)) {
-        var scored = all.map(function (c) { return { c: c, score: nameScore(line.name, c.item) }; }).filter(function (x) { return x.score > 0; })
+    function skip(at) { return links[at] === curLink || seen.whose[at].indexOf(cur) >= 0; }
+    // the votes a link gives in both readings
+    function agreed(a, b, same) {
+      var byLink = new Map();
+      b.forEach(function (w) { if (!byLink.has(w.at)) byLink.set(w.at, []); byLink.get(w.at).push(w); });
+      return a.filter(function (v) { return (byLink.get(v.at) || []).some(function (w) { return same(v, w); }); });
+    }
+    // The one supplier item a line's name clearly names, or null
+    function nameOf(name) {
+      if (unsettled(name)) return null;
+      if (!named.has(name)) {
+        var scored = all.map(function (c) { return { c: c, score: nameScore(name, c.item) }; }).filter(function (x) { return x.score > 0; })
           .sort(function (a, b) { return b.score - a.score; });
-        if (scored.length && (scored.length === 1 || scored[0].score > scored[1].score)) pick = { sid: scored[0].c.sid, iid: scored[0].c.item.id };
+        named.set(name, scored.length && (scored.length === 1 || scored[0].score > scored[1].score) ? { sid: scored[0].c.sid, iid: scored[0].c.item.id } : null);
       }
-      return pick;
+      return named.get(name);
+    }
+    // A line's usual supplier item: the one the other dishes' links use for it, else one clear name match; null when
+    // unknown. Another dish's link may be for a card that changed since (folded into js/data.js, or changed there), so
+    // the memory gives way to the dish itself: when the line's name clearly names another item this dish's link holds,
+    // the name goes, and when another line of this card clearly names the memory's item, the memory is not sure (a rump
+    // line is not the chips the Chips line names)
+    function pickOf(line) {
+      if (!memory.has(cur)) {
+        var r = readings();
+        if (!r.lines) {
+          var lines = r.lists.map(function (rs) { return memoryVotes(links, rs, catalogue); });
+          r.lines = agreed(lines[0], lines[1], function (v, w) { return v.key === w.key && v.sid === w.sid && v.iid === w.iid; });
+        }
+        memory.set(cur, votedMemory(r.lines, skip));
+      }
+      var pick = memory.get(cur).get(line.key) || null, name = nameOf(line.name);
+      if (pick) {
+        var k = itemKey(pick.sid, pick.iid);
+        if (name && itemKey(name.sid, name.iid) !== k && ownItems.has(itemKey(name.sid, name.iid))) pick = null;
+        else if (ownLines.some(function (o) { var n = o.key !== line.key ? nameOf(o.name) : null; return !!n && itemKey(n.sid, n.iid) === k; })) pick = null;
+      }
+      return pick || name;
     }
     // The part could be for this line: the line's usual item is the part's, or, with none known, every word of the
     // line's name is in the part's item name. A part for the steak never pairs with the bun's line by its count.
@@ -1011,7 +1078,18 @@
     // A trim a chef types: a multiple of 5 %, or the one another link holds for the same supplier item
     function sureTrim(p, pct) {
       if (pct % 5 === 0) return true;
-      if (!trims.has(cur)) trims.set(cur, trimMemory(othersLinked(), asLinked, catalogue));
+      if (!trims.has(cur)) {
+        var r = readings(), folded = function (at) {
+          if (skip(at)) return true;
+          var id = r.whose[at][1] || r.whose[at][0], c = id ? changes.get(id) : null;
+          return !!c && !c.before;
+        };
+        if (!r.trims) {
+          var said = r.lists.map(function (rs) { return trimVotes(links, rs, catalogue); });
+          r.trims = agreed(said[0], said[1], function (v, w) { return v.k === w.k && v.pct === w.pct; });
+        }
+        trims.set(cur, votedTrims(r.trims, folded));
+      }
       return (trims.get(cur).get(itemKey(p.sid, p.iid)) || []).some(function (m) { return m.pct === pct; });
     }
     (links || []).forEach(function (link) {
@@ -1025,10 +1103,11 @@
       }
       var ch = card && changes.get(card.id);
       if (!ch || !ch.before) return;
-      cur = card.id;
+      cur = card.id; curLink = link; ownItems = new Set(link.parts.map(function (p) { return itemKey(p.sid, p.iid); }));
       var was = renamed && ch.before.name !== card.name ? ch.before.name : '';
       var before = cardLines(ch.before).filter(function (l) { return l.kind === 'amount'; });
       var after = cardLines(card).filter(function (l) { return l.kind === 'amount'; });
+      ownLines = before.concat(after);
       // a till size that is on neither card was typed for that size ("300g Rump Special" against a 250 g card)
       var sizes = tillSizes(link.name), sized = function (lines, z) {
         return lines.some(function (l) { var same = l.unit && weighed(l.unit) ? C.convert(z.amount, z.unit, l.unit) : null; return same !== null && Math.abs(same - l.amount) <= 1e-9; });
