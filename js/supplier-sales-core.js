@@ -922,6 +922,133 @@
     var times = week / ordered;
     return times >= 3 ? Math.round(times * 10) / 10 : 0;
   }
+  /* A recipe card the head chef changed in the book after a dish was linked (council condition 10; head chef 14 Dec
+     2026, docs/sales-links-recipe-options/brief.md). Only a sure short is said: the link counts less, as bought, than the
+     card now puts on one sale. A link filled from a card is never below it, so this needs no trim guess and no clock, it
+     clears itself once the link is raised, and it never fires on a link made from the newest card. A lower card amount
+     is never said (the link may hold a trim). Worked out from what is on the phone: no reads, nothing saved.
+     changes: Map(card id -> { before, exact, v, upd, by }) for the cards the page may compare: synced after the sales
+     links were read and laid over the book as shown (js/suppliers.js cardsGate()). before: the card before the change
+     (js/data.js), null once the change is folded into js/data.js or for a card made in the book. exact: the change is the
+     head chef's first one on this js/data.js, so before is the card the link was filled from.
+     Returns Map(dish name key -> { name, card: { id, name, was }, v, upd, by, parts: [{ i, sid, iid, amount, unit, line,
+     now, was, pct, offer, why, till }] }). A part pairs with one card line: by the line before the change (the part is it
+     plus a whole trim under 50 %, or the same count), else by the line's usual supplier item. offer is the one-tap amount
+     that keeps the trim, only when exact, paired by the line before, and nothing else could explain the part. */
+  function lineWords(name) {
+    return C.normaliseName(name).replace(/[^a-z]+/g, ' ').split(' ').filter(function (w) { return w.length > 2 && GUESS_SKIP.indexOf(w) < 0; });
+  }
+  // The trim a part shows on one card line, or null: weighed, as bought the line plus a whole % under 50; a count, the
+  // same number in pieces (a bare count) or in the line's own unit
+  function lineTrim(part, line) {
+    if (!line || line.kind !== 'amount') return null;
+    if (!line.unit || !weighed(line.unit)) {
+      var unit = C.normaliseUnit(part.unit) || '';
+      return (line.unit ? unit === line.unit : unit === 'pieces') && Number(part.amount) === line.amount ? 0 : null;
+    }
+    if (!fits(part, line)) return null;
+    var pct = trimSaid(C.convert(Number(part.amount), part.unit, line.unit), line);
+    return pct >= 0 && pct < 50 && Math.round(pct) === pct ? pct : null;
+  }
+  // As bought below the line: in the line's unit under 99.9 % of it; a count below it in the same unit
+  function shortOf(part, line) {
+    if (!weighed(line.unit)) {
+      var unit = C.normaliseUnit(part.unit) || '';
+      return (line.unit ? unit === line.unit : unit === 'pieces') && Number(part.amount) < line.amount;
+    }
+    var bought = C.convert(Number(part.amount), part.unit, line.unit);
+    return bought !== null && bought < line.amount * 0.999;
+  }
+  // The amount in a part's own unit: g and ml whole, the rest to 3 places
+  function inPartUnit(amount, unit, partUnit) {
+    var v = C.convert(amount, unit, partUnit);
+    if (v === null) return null;
+    return partUnit === 'g' || partUnit === 'ml' ? Math.round(v) : Math.round(v * 1000) / 1000;
+  }
+  function cardShort(links, recipes, catalogue, changes) {
+    var out = new Map(), list = Array.isArray(recipes) ? recipes : [], all = activeItems(catalogue);
+    if (!changes || !changes.size) return out;
+    var byId = new Map(list.filter(function (r) { return r && r.id; }).map(function (r) { return [r.id, r]; }));
+    var memory = null;
+    (links || []).forEach(function (link) {
+      if (!link || !link.parts || !link.parts.length || tillPortion(link.name)) return;
+      // the dish's card by its own name; a card renamed in the change is found by its name before
+      var found = dishCard(link.name, list), card = found.recipe, was = '';
+      if (!card && found.reason === 'none') {
+        var olds = [];
+        changes.forEach(function (ch, id) { if (ch.before && byId.has(id) && dishCard(link.name, [ch.before]).recipe) olds.push(id); });
+        if (olds.length === 1) { card = byId.get(olds[0]); was = changes.get(olds[0]).before.name; }
+      }
+      var ch = card && changes.get(card.id);
+      if (!ch) return;
+      var before = ch.before ? cardLines(ch.before).filter(function (l) { return l.kind === 'amount'; }) : [];
+      var now = cardLines(card).filter(function (l) { return l.kind === 'amount'; });
+      // a till size that is on neither card was typed for that size ("300g Rump Special" against a 250 g card)
+      var sizes = tillSizes(link.name), sized = function (lines, z) {
+        return lines.some(function (l) { var same = l.unit && weighed(l.unit) ? C.convert(z.amount, z.unit, l.unit) : null; return same !== null && Math.abs(same - l.amount) <= 1e-9; });
+      };
+      if (sizes.some(function (z) { return !sized(before, z) && !sized(now, z); })) return;
+      // the parts that pair with one line before the change, each line with one part
+      var oldHits = link.parts.map(function (p) { return before.filter(function (l) { return lineTrim(p, l) !== null; }); });
+      var parts = [];
+      link.parts.forEach(function (p, i) {
+        var line = null, old = null, how = '';
+        var hits = oldHits[i];
+        if (hits.length === 1 && oldHits.filter(function (h) { return h.indexOf(hits[0]) >= 0; }).length === 1) {
+          old = hits[0];
+          var same = now.filter(function (l) { return l.key === old.key; });
+          if (same.length !== 1) return;   // the line is gone or doubled: not a short the book can name
+          line = same[0]; how = 'before';
+        } else {
+          // no sure line before the change: the line whose usual supplier item is this part's, and only that line
+          if (!memory) memory = cardMemory(links, list, catalogue);
+          var mine = now.filter(function (l) {
+            var pick = memory.get(l.key);
+            if (!pick && !unsettled(l.name)) {
+              var scored = all.map(function (c) { return { c: c, score: nameScore(l.name, c.item) }; }).filter(function (x) { return x.score > 0; })
+                .sort(function (a, b) { return b.score - a.score; });
+              if (scored.length && (scored.length === 1 || scored[0].score > scored[1].score)) pick = { sid: scored[0].c.sid, iid: scored[0].c.item.id };
+            }
+            return pick && pick.sid === p.sid && pick.iid === p.iid;
+          });
+          if (mine.length !== 1) return;
+          line = mine[0]; how = 'item';
+          // with the card before the change on the phone, only a line the change touched is said: a link that was
+          // already below an unchanged line is not the change's doing
+          var prior = before.filter(function (l) { return l.key === line.key; });
+          if (prior.length === 1 && (prior[0].unit === line.unit ? prior[0].amount === line.amount : C.convert(prior[0].amount, prior[0].unit, line.unit) === line.amount)) return;
+          if (prior.length === 1) old = prior[0];
+        }
+        if (!shortOf(p, line)) return;
+        var pct = how === 'before' ? lineTrim(p, old) : null, why = '', offer = null, till = null;
+        // the till name still says the size before the change: the chef types what one sale uses (condition 3)
+        if (old && weighed(old.unit)) sizes.forEach(function (z) {
+          var same = C.convert(z.amount, z.unit, old.unit);
+          if (same !== null && Math.abs(same - old.amount) <= 1e-9) till = { amount: z.amount, unit: z.unit };
+        });
+        if (how !== 'before') why = ch.before ? 'item' : 'folded';
+        else if (!ch.exact) why = 'version';
+        else if (was) why = 'renamed';
+        else if (till) why = 'till';
+        else if (weighed(old.unit) && before.some(function (o) {
+          // a part summed from this line and another of the same name (Rump and Rump strips) has no one trim
+          if (o === old || !o.unit || !weighed(o.unit) || C.convert(1, o.unit, old.unit) === null) return false;
+          if (!lineWords(o.name).some(function (w) { return lineWords(old.name).indexOf(w) >= 0; })) return false;
+          var sum = { kind: 'amount', amount: old.amount + C.convert(o.amount, o.unit, old.unit), unit: old.unit };
+          return lineTrim(p, sum) !== null;
+        })) why = 'sum';
+        if (!why) {
+          var amount = weighed(line.unit) ? inPartUnit(withTrim(line.amount, line.unit, pct), line.unit, p.unit) : line.amount;
+          if (amount !== null && amount > Number(p.amount)) offer = { amount: amount, unit: p.unit }; else why = 'trim';
+        }
+        parts.push({ i: i, sid: p.sid, iid: p.iid, amount: Number(p.amount), unit: p.unit, line: { name: line.name, note: line.note },
+          now: { amount: line.amount, unit: line.unit, q: line.q }, was: old ? { amount: old.amount, unit: old.unit, q: old.q } : null,
+          pct: pct, offer: offer, why: why, till: till });
+      });
+      if (parts.length) out.set(nameKey(link.name), { name: link.name, card: { id: card.id, name: card.name, was: was }, v: ch.v, upd: ch.upd, by: ch.by, parts: parts });
+    });
+    return out;
+  }
   function samePart(a, b) {
     return a.sid === b.sid && a.iid === b.iid && sameAmount(a.amount, b.amount) && a.unit === b.unit && sameAmount(a.perOrder, b.perOrder) &&
       a.orderUnit === b.orderUnit && a.catalogueKey === b.catalogueKey;
@@ -1033,5 +1160,5 @@
     validateLink: validateLink, validateSales: validateSales, suggest: suggest, validateDays: validateDays,
     prepareHistory: prepareHistory, productForecast: productForecast, forecast: forecast, prepTopUp: prepTopUp, orderTopUp: orderTopUp,
     dishCard: dishCard, dishGuess: dishGuess, tillPortion: tillPortion, cardLines: cardLines, cardMemory: cardMemory, cardFill: cardFill, withTrim: withTrim, itemWeek: itemWeek,
-    salesCover: salesCover, siblingKey: siblingKey, trimMemory: trimMemory, cardWeek: cardWeek, cardPlan: cardPlan, farOff: farOff };
+    salesCover: salesCover, siblingKey: siblingKey, trimMemory: trimMemory, cardWeek: cardWeek, cardPlan: cardPlan, farOff: farOff, cardShort: cardShort };
 });

@@ -575,3 +575,106 @@ test('the week from the cards is flagged only at 3 times what was ordered for th
   assert.equal(S.farOff(64, 0), 0);
   assert.equal(S.farOff(0, 12), 0);
 });
+
+// A recipe card changed in the book after its dish was linked (head chef 14 Dec 2026). Only a sure short is said, and
+// the one-tap amount keeps the link's own trim. Cards, dishes and items are made up.
+const cardSarnie = { id: 'card-sarnie', kind: 'main', name: 'Steak Sandwich', ingredients: [{ q: '150 g', name: 'Rump', note: 'grain-fed' }, { q: '[Qty]', name: 'Rocket' }] };
+function moved(card, qs, extra) { return { ...card, ...extra, ingredients: card.ingredients.map((i, n) => qs[n] ? { ...i, q: qs[n] } : i) }; }
+function edits(...pairs) {
+  return new Map(pairs.map(([before, now, more]) => [now.id, { before, exact: true, v: 1, upd: 1765670400000, by: 'staff-sample', ...more }]));
+}
+function short(links, before, now, more, book, catalogue) {
+  return S.cardShort(links, book || [...cards.filter(c => c.id !== now.id), now], catalogue || stepFourCatalogue, edits([before, now, more]));
+}
+
+test('a card raised after the link was made says the link counts less, with the same trim on the new card', () => {
+  const now = moved(cardSarnie, ['180 g']);
+  const out = short([link('Steak Sandwich', part(steak, 165, 'g', 1000))], cardSarnie, now);
+  const said = out.get(S.nameKey('Steak Sandwich'));
+  assert.deepEqual([said.name, said.card, said.v, said.by], ['Steak Sandwich', { id: 'card-sarnie', name: 'Steak Sandwich', was: '' }, 1, 'staff-sample']);
+  assert.equal(said.parts.length, 1);
+  const p = said.parts[0];
+  assert.deepEqual([p.i, p.iid, p.amount, p.unit, p.pct, p.why, p.till], [0, steak.id, 165, 'g', 10, '', null]);
+  assert.deepEqual([p.line, p.now, p.was], [{ name: 'Rump', note: 'grain-fed' }, { amount: 180, unit: 'g', q: '180 g' }, { amount: 150, unit: 'g', q: '150 g' }]);
+  // 180 g and the link's 10 % is 198 g, in the link's own unit: 0.198 kg for a link in kg
+  assert.deepEqual(p.offer, { amount: 198, unit: 'g' });
+  const kg = short([link('Steak Sandwich', part(steak, 0.165, 'kg', 1))], cardSarnie, now).get(S.nameKey('Steak Sandwich')).parts[0];
+  assert.deepEqual([kg.pct, kg.offer], [10, { amount: 0.198, unit: 'kg' }]);
+  // no trim on the link: the new card's amount
+  assert.deepEqual(short([link('Steak Sandwich', part(steak, 150, 'g', 1000))], cardSarnie, now).get(S.nameKey('Steak Sandwich')).parts[0].offer, { amount: 180, unit: 'g' });
+});
+
+test('a lower card, a small raise the trim still covers, and a link made from the new card say nothing', () => {
+  const sold = [link('Steak Sandwich', part(steak, 165, 'g', 1000))];
+  assert.equal(short(sold, cardSarnie, moved(cardSarnie, ['120 g'])).size, 0);
+  assert.equal(short(sold, cardSarnie, moved(cardSarnie, ['160 g'])).size, 0);
+  assert.equal(short(sold, cardSarnie, moved(cardSarnie, ['165 g'])).size, 0);
+  // already updated: 198 g is the new 180 g plus 10 %
+  assert.equal(short([link('Steak Sandwich', part(steak, 198, 'g', 1000))], cardSarnie, moved(cardSarnie, ['180 g'])).size, 0);
+  // nothing changed in the book, or only another card: nothing to say
+  assert.equal(S.cardShort(sold, [...cards, cardSarnie], stepFourCatalogue, new Map()).size, 0);
+  assert.equal(S.cardShort(sold, [...cards, cardSarnie], stepFourCatalogue, null).size, 0);
+  assert.equal(short(sold, cardWings, moved(cardWings, ['600 g']), {}, [...cards, cardSarnie, moved(cardWings, ['600 g'])]).size, 0);
+  // the change stays on the card's own line: a link with no part for the changed line says nothing
+  assert.equal(short([link('Steak Sandwich', part(handCut, 1, 'pieces', 30))], cardSarnie, moved(cardSarnie, ['180 g'])).size, 0);
+});
+
+test('a serve size, or a size typed for a till name on neither card, is the chef’s own amount and says nothing', () => {
+  const now = moved(cardSarnie, ['180 g']);
+  assert.equal(short([link('Steak Sandwich (Large)', part(steak, 165, 'g', 1000))], cardSarnie, now).size, 0);
+  // a serve size in the till name leaves the amounts to the chef, even when a card has the same name
+  const kids = { id: 'card-kids', kind: 'main', name: 'Kids Steak', ingredients: [{ q: '100 g', name: 'Rump' }] };
+  const kids2 = moved(kids, ['120 g']);
+  assert.equal(short([link('Kids Steak', part(steak, 110, 'g', 1000))], kids, kids2, {}, [...stepFourCards, kids2]).size, 0);
+  // the Rump Special card's till name says 300g: 300 g is that dish's own amount, the card's 250 g or 350 g are not
+  const special = { id: 'card-special', kind: 'main', name: 'Rump Special', avc: '300g Rump Special', ingredients: [{ q: '250 g', name: 'Rump' }] };
+  assert.equal(short([link('300g Rump Special', part(steak, 300, 'g', 1000))], special, moved(special, ['350 g'])).size, 0);
+});
+
+test('a till name with the old size, a renamed card, a later change and a folded card are said with no one tap', () => {
+  // 250G Rump still says 250 g: the chef types what one sale uses
+  const rump300 = moved(cardRump, ['300 g']);
+  const till = short([link('250G Rump', part(steak, 275, 'g', 1000))], cardRump, rump300).get(S.nameKey('250G Rump')).parts[0];
+  assert.deepEqual([till.why, till.offer, till.till, till.pct], ['till', null, { amount: 250, unit: 'g' }, 10]);
+  // a renamed card is found by its name before the change
+  const sanga = moved(cardSarnie, ['180 g'], { name: 'Steak Sanga' });
+  const renamed = short([link('Steak Sandwich', part(steak, 165, 'g', 1000))], cardSarnie, sanga).get(S.nameKey('Steak Sandwich'));
+  assert.deepEqual([renamed.card, renamed.parts[0].why, renamed.parts[0].offer], [{ id: 'card-sarnie', name: 'Steak Sanga', was: 'Steak Sandwich' }, 'renamed', null]);
+  // not the head chef's first change on this book: the card before may not be the one the link came from
+  const later = short([link('Steak Sandwich', part(steak, 165, 'g', 1000))], cardSarnie, moved(cardSarnie, ['180 g']), { exact: false, v: 3 }).get(S.nameKey('Steak Sandwich'));
+  assert.deepEqual([later.v, later.parts[0].why, later.parts[0].offer, later.parts[0].pct], [3, 'version', null, 10]);
+  // folded into the book's file: the card before is gone, the line is found by its usual supplier item
+  const folded = short([link('Steak Sandwich', part(steak, 165, 'g', 1000))], null, moved(cardSarnie, ['180 g'])).get(S.nameKey('Steak Sandwich')).parts[0];
+  assert.deepEqual([folded.why, folded.offer, folded.was, folded.pct, folded.now.amount], ['folded', null, null, null, 180]);
+});
+
+test('a count raised in pieces offers the new count; a bun counted in cartons and a line already below say nothing', () => {
+  const french2 = moved(cardFrench, ['2']);
+  const count = short([link('Schnitzel French', part(handCut, 1, 'pieces', 30))], cardFrench, french2).get(S.nameKey('Schnitzel French')).parts[0];
+  assert.deepEqual([count.pct, count.why, count.offer], [0, '', { amount: 2, unit: 'pieces' }]);
+  // the bun in cartons of an unknown size: as bought it cannot be held against 2 buns
+  const burger2 = moved(cardBurger, ['2']);
+  assert.equal(short([link('Beef Burger', part(bunItem, 0.042, 'carton', 1))], cardBurger, burger2, {}, [...stepFourCards.filter(c => c.id !== 'card-burger'), burger2]).size, 0);
+  // Surf and Turf: the rump went up, the wings did not; the wings part was already below its line and is not the change's doing
+  const surf = { id: 'card-surf', kind: 'main', name: 'Surf and Turf', ingredients: [{ q: '150 g', name: 'Rump' }, { q: '200 g', name: 'Chicken wings' }] };
+  const surf2 = moved(surf, ['180 g']);
+  const said = short([link('Surf and Turf', part(steak, 165, 'g', 1000), part(wingsItem, 120, 'g', 1000))], surf, surf2, {}, [...stepFourCards, surf2]).get(S.nameKey('Surf and Turf'));
+  assert.deepEqual(said.parts.map(p => [p.i, p.iid, p.why, p.offer]), [[0, steak.id, '', { amount: 198, unit: 'g' }]]);
+  // two parts that both fit the old 150 g line: neither is paired by amount, each goes by its own supplier item, so the
+  // wings are never offered the rump's new amount and the rump is said with no one tap
+  const both = short([link('Surf and Turf', part(steak, 165, 'g', 1000), part(wingsItem, 150, 'g', 1000))], surf, surf2, {}, [...stepFourCards, surf2]).get(S.nameKey('Surf and Turf'));
+  assert.deepEqual(both.parts.map(p => [p.i, p.iid, p.why, p.offer, p.was.amount]), [[0, steak.id, 'item', null, 150]]);
+});
+
+test('a part summed from two lines of the same name has no one trim, so it gets no one tap', () => {
+  const stir = { id: 'card-stir', kind: 'main', name: 'Rump Stir Fry', ingredients: [{ q: '200 g', name: 'Rump' }, { q: '20 g', name: 'Rump strips' }] };
+  const stir2 = moved(stir, ['300 g']);
+  // 264 g is the 200 g line plus 32 %, or both lines (220 g) plus 20 %
+  const p = short([link('Rump Stir Fry', part(steak, 264, 'g', 1000))], stir, stir2, {}, [...stepFourCards, stir2]).get(S.nameKey('Rump Stir Fry')).parts[0];
+  assert.deepEqual([p.why, p.offer, p.pct], ['sum', null, 32]);
+  // two lines with no word in common are not summed: Rump and Chicken wings
+  const mixed = { id: 'card-mixed', kind: 'main', name: 'Mixed Grill', ingredients: [{ q: '200 g', name: 'Rump' }, { q: '20 g', name: 'Chicken wings' }] };
+  const mixed2 = moved(mixed, ['300 g']);
+  const q = short([link('Mixed Grill', part(steak, 264, 'g', 1000))], mixed, mixed2, {}, [...stepFourCards, mixed2]).get(S.nameKey('Mixed Grill')).parts[0];
+  assert.deepEqual([q.why, q.offer], ['', { amount: 396, unit: 'g' }]);
+});
