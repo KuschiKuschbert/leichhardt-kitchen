@@ -19903,7 +19903,7 @@ if (list.length) sg('oreg', 's');
     if (!page) { if (tmFocusObserver) tmFocusObserver.disconnect(); return; }
     var save = page.querySelector('.tm-focus-save'), nav = document.querySelector('.tabbar'), navHeight = 0;
     if (nav && nav.getClientRects().length) { var box = nav.getBoundingClientRect(), style = getComputedStyle(nav); if (style.position === 'fixed' && box.bottom >= innerHeight - 2 && box.top > innerHeight / 2) navHeight = box.height; }
-    // The day grid's service heads stay in view under a bar that sticks to the top over the planner (the admin
+    // The service heads over the rows stay in view under a bar that sticks to the top over the planner (the admin
     // panel's room tabs on a phone). Only the page's ancestors' siblings are looked at; a side column or the bottom
     // tab bar does not count.
     var topInset = 0, pr = page.getBoundingClientRect();
@@ -19923,7 +19923,7 @@ if (list.length) sg('oreg', 's');
     var navHeight = parseFloat(document.documentElement.style.getPropertyValue('--tm-focus-nav-height')) || 0;
     var dock = page.querySelector('.tm-focus-save'), bottom = innerHeight - navHeight, r = el.getBoundingClientRect(), top = 8;
     if (dock && !dock.contains(el)) { var box = dock.getBoundingClientRect(); if (box.top > 0 && box.top < bottom && box.bottom > 0) bottom = box.top; }
-    // nor under the day grid's sticky service heads
+    // nor under the sticky service heads over the rows
     var head = page.querySelector('.tm-grid-head');
     if (head && !head.contains(el) && head.getClientRects().length) { var hb = head.getBoundingClientRect(); if (hb.bottom > 0 && hb.top < bottom) top = Math.max(top, hb.bottom + 8); }
     if (r.bottom > bottom - 8 || r.top < top) {
