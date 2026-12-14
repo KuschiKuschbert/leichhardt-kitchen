@@ -2,6 +2,11 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Cooling reminders on a locked kitchen screen: the council, 14 December 2026
+
+Open item 9. The owner said yes to showing the cooling two-hour and four-hour checks on a locked screen with Pings when locked on. Round 1: Build smaller, 3 of 5 ([brief](cooling-locked-options/brief.md)). Round 2 and the build come after.
+
+Files: `docs/cooling-locked-options/brief.md` and its three pictures.
 
 ## KBSnap reports read through Gmail's copy, 14 December 2026
 
