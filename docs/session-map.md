@@ -3,6 +3,10 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## KBSnap's reader keeps a service marked "counts differ", 14 December 2026
+
+The 13 December report ended dinner with ", counts differ" (front of house still behind at 21:09). The reader refused that service as unknown words; it now keeps it. Note: `docs/kbsnap.md` (Counts differ). Files: `scripts/kbsnap-core.mjs`, `scripts/kbsnap-check.mjs`, `docs/kbsnap.md`, `docs/session-map.md`.
+
 ## The newer recipe card without the head chef's taps (council), 14 December 2026
 
 Asked by the owner after the fold of 14 Dec left 19 recipe cards showing the head chef's older version until Go back to the book file's copy was tapped on each. Council round 1 Build smaller (5 of 5); round 2 scored A (the fold writes into `js/data.js` which copy the file has taken) first with 6 of 7; a focused follow-up endorsed the mix with changes (4 of 4). The owner chose the mix, built in the same pull request. The fold writes `bookCards` into `js/data.js`: taken (the file held the head chef's copy after he saved it, then the owner changed the card: every phone shows the newer card with no tap) and waiting (the file never held it: his card shows and he chooses, Show the newer card or Keep mine, with the changed lines). One quiet row on the chef Today page shows only while a card waits. New venues start with an empty recipe file, so today it is a Leichhardt problem; it works for any venue whose file is folded.

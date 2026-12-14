@@ -19,6 +19,12 @@ assert.deepEqual(readService('items 125, kitchen 9, foh 12, at 15:59'), { i: 125
 assert.deepEqual(readService('meals 125, kitchen 9, foh 12, at 15:59'), { i: 125, k: 9, f: 12, at: '15:59' }, 'meals, the older word');
 assert.deepEqual(readService('Items 0, Kitchen 0, FOH 0, at 00:00'), { i: 0, k: 0, f: 0, at: '00:00' }, 'zero and any case');
 assert.equal(readService('items 125, kitchen 241, foh 12, at 15:59'), null, 'kitchen past 240 minutes: refused');
+// KBSnap adds ", counts differ" when front of house was still behind the kitchen at the picture (seen 13 Dec 2026):
+// the kitchen's items and times are still read, so the service counts
+assert.deepEqual(readService('meals 183, kitchen 9, foh 13, at 21:09, counts differ'), { i: 183, k: 9, f: 13, at: '21:09' }, 'counts differ: still read');
+assert.equal(readService('meals 183, kitchen 9, foh 13, at 21:09, something new'), null, 'words we do not know: null, never guessed');
+{ const r = readDataLine('<!-- KBSnap data v1: pc=JVLEI132; venue=leichhardt; day=2026-12-13; lunch=meals 152, kitchen 34, foh 42, at 15:59; dinner=meals 183, kitchen 9, foh 13, at 21:09, counts differ; -->');
+  assert.deepEqual(r && r.dinner, { i: 183, k: 9, f: 13, at: '21:09' }, 'a real 13 Dec line: dinner read with counts differ'); }
 assert.equal(readService('items 125, kitchen 9, foh 300, at 15:59'), null, 'front of house past 240 minutes: refused');
 assert.equal(readService('items 5001, kitchen 9, foh 12, at 15:59'), null, 'items past 5000: refused');
 assert.equal(readService('items 125, kitchen 9, foh 12, at 25:00'), null, 'a time that is no time: refused');
