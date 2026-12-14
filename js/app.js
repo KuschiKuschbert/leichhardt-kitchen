@@ -819,6 +819,8 @@
   var homeWelcomeKey = '', homeWelcomePrefix = '';
   function homeWelcomeWords(n) {
     if (!n) { homeWelcomeKey = ''; return ''; }
+    var cheer = cheerLine(n);
+    if (cheer) return cheer;
     var P = window.LK_PREP, bridge = window.KB_THEME_BRIDGE && window.KB_THEME_BRIDGE.status();
     var themeId = window.LK_TIME.ready() && bridge && !bridge.gated ? bridge.themeId : '';
     var theme = (window.KB_COMPLETE_ART || []).find(function (item) { return item.id === themeId; });
@@ -846,7 +848,7 @@
   function homeHeading(dt, board) {
     var P = window.LK_PREP, n = P && P.whoName ? P.whoName() : '';
     var hw = homeWords(dt, n), words = hw.words, date = hw.date;
-    var size = Math.max(Array.from(words).length, Array.from(n).length + 9);
+    var size = Math.max(Array.from(words).length, cheerLine(n) ? 30 : Array.from(n).length + 9);
     return '<h2 class="wall-h' + (board ? ' hm-day' : '') + (n ? ' hm-welcome' : '') + (n && size > 21 ? ' hm-welcome-long' : '') + (n && size > 37 ? ' hm-welcome-compact' : '') + (n && homeSays() ? ' hm-say' : '') + '" id="rtitle" tabindex="-1" data-home-heading="' + (board ? 'board' : 'dockets') + '">' + esc(words) + '</h2><p class="wall-date"><span data-home-date>' + esc(date) + '</span>' + (board ? ' · <span id="hm-time">' + esc(window.LK_TIME.clock(window.LK_TIME.now())) + '</span>' : '') + '</p>';
   }
   /* The mascot says the welcome (owner, 17 Nov 2026; docs/kitchen-mascot.md): the named heading is drawn as his speech
@@ -863,7 +865,7 @@
     var P = window.LK_PREP, n = P && P.whoName ? P.whoName() : '';
     var parts = window.LK_TIME.day().split('-'), dt = new Date(+parts[0], +parts[1] - 1, +parts[2], 12);
     var hw = homeWords(dt, n), words = foolsWords(n) || hw.words;
-    var size = Math.max(Array.from(words).length, Array.from(n).length + 9);
+    var size = Math.max(Array.from(words).length, !foolsWords(n) && cheerLine(n) ? 30 : Array.from(n).length + 9);
     // The seasonal bridge observes child changes. Leave settled text alone so its state event cannot repaint forever.
     if (h.textContent !== words) h.textContent = words;
     h.classList.toggle('hm-welcome', !!n); h.classList.toggle('hm-welcome-long', !!n && size > 21);
@@ -1771,6 +1773,65 @@
     }
     if (slot) slot.innerHTML = days.offer && r.has && !r.seen ? seasonOfferHTML() : '';
   }
+  /* Each cook's line from the covers (step 3, owner 13 Dec 2026; docs/kbsnap.md, docs/cover-stats-options/brief.md,
+     Chosen). On a morning the 03:00 job wrote the person a line, the mascot says it in the welcome bubble instead of the
+     welcome: "You and 6 others sent out 341 meals last night." Their own record only (LK_PREP.cheerRead(), one read on
+     their first Home view of the kitchen day on this device; again at most once an hour while the night's record is not
+     in yet). The words are kept in this page's memory only, never on the device (a shared screen), and shown only to the
+     person signed in: a lock, Not me or another name shows that person's own words, and their line comes back with them.
+     lk.cheer.<staff id> keeps { d: the kitchen day } when there is no line that day, so a reload does not ask again; with
+     a line, the first Home view after each page load reads it again (the page reloads about once a day, at 04:00). A line about working today shows only when this
+     device holds today's saved plan with the person on it (LK_PREP.cheerOnToday()); otherwise the next line, or the
+     welcome. Never a line from another day. The head chef also gets "Not right? Change" under it, to the covers card. */
+  var cheerMem = {}, cheerAsking = '', cheerTried = {}, CHEER_AGAIN = 3600000;
+  function cheerLines(rec) {
+    var T = window.LK_TIME;
+    if (!rec || typeof rec !== 'object' || rec.day !== T.day() || !Array.isArray(rec.lines)) return [];
+    return rec.lines.slice(0, 3).filter(function (x) { return x && typeof x.t === 'string' && x.t.trim() && x.t.length <= 200; })
+      .map(function (x) { return { t: x.t.trim(), today: x.onToday === true }; });
+  }
+  // today's line for the person signed in, or ''
+  function cheerLine(n) {
+    var P = window.LK_PREP, id = n && P && P.whoId ? P.whoId() : '', m = id && cheerMem[id];
+    if (!m || m.day !== window.LK_TIME.day() || !m.lines.length) return '';
+    var on = P.cheerOnToday ? P.cheerOnToday(id) : null;
+    var pick = m.lines.filter(function (x) { return !x.today || on === true; })[0];
+    return pick ? pick.t : '';
+  }
+  function cheerFixPaint() {
+    var P = window.LK_PREP, date = app.querySelector('.wall-date'), had = app.querySelector('.hm-cheer-fix');
+    var want = parseRoute().name === 'landing' && P && P.cheerHead && P.cheerHead() && !!cheerLine(P.whoName ? P.whoName() : '');
+    if (!want) { if (had) had.remove(); return; }
+    if (had || !date) return;
+    date.insertAdjacentHTML('afterend', '<p class="hm-cheer-fix">Not right? <a class="p-link" href="#/chef">Change</a></p>');
+  }
+  function cheerNone(id) { try { var r = JSON.parse(localStorage.getItem('lk.cheer.' + id) || 'null'); return !!(r && r.d === window.LK_TIME.day()); } catch (e) { return false; } }
+  function cheerNoneKeep(id) { try { localStorage.setItem('lk.cheer.' + id, JSON.stringify({ d: window.LK_TIME.day() })); } catch (e) { /* not kept: read again next load */ } }
+  function cheerSync() {
+    var P = window.LK_PREP, T = window.LK_TIME, id = P && P.whoId ? P.whoId() : '';
+    if (!id || !P.cheerRead || !T || !T.ready()) { cheerFixPaint(); return; }
+    var d = T.day(), m = cheerMem[id];
+    // another day's words leave this page's memory
+    Object.keys(cheerMem).forEach(function (k) { if (cheerMem[k].day !== d) delete cheerMem[k]; });
+    if ((m && m.day === d) || cheerNone(id)) { cheerFixPaint(); return; }
+    var tried = cheerTried[id];
+    if (cheerAsking === id || parseRoute().name !== 'landing' || (tried && tried.day === d && (tried.final || T.now() - tried.at < CHEER_AGAIN))) { cheerFixPaint(); return; }
+    cheerAsking = id;
+    P.cheerRead(id).then(function (rec) {
+      cheerAsking = '';
+      var day = window.LK_TIME.day();
+      // could not tell: nothing shown, asked again in an hour. No record or no line: nothing more today. An older day
+      // (the night job not run yet): asked again in an hour.
+      if (rec === null || (rec && rec.day !== day)) { cheerTried[id] = { day: day, at: window.LK_TIME.now() }; return; }
+      // kept for this person for the day, whoever is signed in now: shown only when they are
+      cheerMem[id] = { day: day, lines: cheerLines(rec) };
+      cheerTried[id] = { day: day, at: window.LK_TIME.now(), final: true };
+      if (!cheerMem[id].lines.length) cheerNoneKeep(id);
+      if (P.whoId() !== id) return;
+      homeWelcomePaint(); mascotPlace(); cheerFixPaint();
+    });
+    cheerFixPaint();
+  }
   // Open the story (the offer's Open, or the chef hat row): the person's record from this page's memory or one read,
   // the kitchen's (one read), then js/season.js. Seen is stamped when the story starts (Skip counts).
   function seasonOpen() {
@@ -1801,7 +1862,7 @@
   }
   document.addEventListener('click', function (e) { var el = e.target.closest && e.target.closest('[data-ys="open"]'); if (el) { e.preventDefault(); seasonOpen(); } });
   // the kitchen's day is known once the clock check answers: a Home drawn before it gets the offer then
-  window.addEventListener('lk-clock', function () { seasonSync(); });
+  window.addEventListener('lk-clock', function () { seasonSync(); cheerSync(); });
   /* Private tools load only on their page. A failed download leaves a Retry action.
      Protected data is fetched only after the current sign-in has been checked. */
   var deliveryLoad = null;
@@ -2450,7 +2511,7 @@
     if (night) night.mount(route.name, loadCleaning);
     backSync();
     mascotSync();
-    foolsSync(); seasonSync();
+    foolsSync(); seasonSync(); cheerSync();
     koSync();   // Keep screen on: holds on a recipe page when chosen, lets go everywhere else and while this device is locked
     var r = route.stack.length ? byId[route.stack[route.stack.length - 1]] : null;
     document.title = (r ? r.name + ' · ' : (route.name === 'night-close' ? 'Night close · ' : route.name === 'settings' ? 'Settings · ' : route.name === 'prep' ? 'Prep list · ' : route.name === 'orders' ? 'Order list · ' : route.name === 'waste' ? 'Wastage · ' : route.name === 'transfers' ? 'Transfers · ' : route.name === 'minutes' ? 'Meeting minutes · ' : route.name === 'mail' ? 'Kitchen mail · ' : route.name === 'drinks' ? 'Drinks run · ' : route.name === 'todo' ? 'Chef to-do · ' : route.name === 'team' ? 'Today\'s team · ' : route.name === 'suppliers' ? 'Supplier order · ' : route.name === 'manage' ? 'Recipes & drawings · ' : route.name === 'fn' ? 'Functions and events · ' : route.name === 'functions' ? 'Functions · ' : route.name === 'cleaning' ? 'Cleaning · ' : route.name === 'guides' ? 'Guides · ' : route.name === 'landing' ? '' : route.name === 'home' ? 'Recipes · ' : route.name === 'admin' ? 'Admin panel · ' : route.name === 'chef' ? 'Chef panel · ' : '')) + 'Leichhardt Kitchen Book';
@@ -2840,7 +2901,7 @@
     whoMenuClose(false, true); editSlotRedraw(); redrawManage();
     var ic = app.querySelector('.wtop-icons'); if (ic) { ic.outerHTML = topIcons(); paintCooling(); }
     var el = app.querySelector('.wtop-who'); if (el) el.outerHTML = whoMark(!!(e.detail && e.detail.signedIn));
-    homeWelcomePaint(); mascotSync(); foolsSync(); seasonSync();
+    homeWelcomePaint(); mascotSync(); foolsSync(); seasonSync(); cheerSync();
   });
   // Reuse the calendar's settled state for clock corrections, midnight and the device's On/Off choice.
   /* The seasonal bridge publishes on every page change, many a second while snow falls. Only a new occasion, its
@@ -2865,7 +2926,7 @@
   });
   // the kitchen settings were read (who is Head chef): the head chef's link on a card and the manage page follow
   window.addEventListener('lk-cfg', function () {
-    whoNamePaint(); homeWelcomePaint(); mascotSync(); foolsSync(); seasonSync();
+    whoNamePaint(); homeWelcomePaint(); mascotSync(); foolsSync(); seasonSync(); cheerSync();
     editSlotRedraw(); if (parseRoute().name === 'manage' && !(window.LK_MG && window.LK_MG.open())) redrawManage(); feRedraw();
     // Private settings can arrive after the sign-in roster without changing lk.feat's remembered values.
     // Recheck Cleaning then as well; a missing setting never publishes it from the saved flag.

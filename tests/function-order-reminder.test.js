@@ -107,7 +107,11 @@ async function checkEditorChanges(browser) {
     await checkBand(orders, [], 'the original purchase clears the reminder');
     const purchased = await orders.evaluate(() => window.__fake.dump());
     const originalReceipt = purchased[receipt];
-    editor = await L.open(browser, '#/functions/club', { who: 'fay', extra: purchased });
+    // Each page L.open makes starts its own clock at NOW. Opened at NOW, the editor stamped a stock revision before
+    // the receipt the Orders phone wrote whenever Orders took longer to get there (a loaded runner). Real phones
+    // share one time, so the editor phone opens at the Orders phone's time.
+    const clock = await orders.evaluate(() => Date.now());
+    editor = await L.open(browser, '#/functions/club', { who: 'fay', extra: purchased, clock });
     const quantity = editor.locator('[data-ff="qty0"]');
     await quantity.waitFor();
 
@@ -138,7 +142,8 @@ async function checkEditorChanges(browser) {
     await quantity.press('Tab');
     const larger = await saveAndRelay(3);
     ok(larger.booking.lines[0].qty === 3 && larger.booking.stockAt === larger.line.addedAt &&
-      larger.booking.stockAt > originalReceipt.at, 'the larger quantity stamps a new stock revision');
+      larger.booking.stockAt > originalReceipt.at, 'the larger quantity stamps a new stock revision (' +
+      (larger.booking.stockAt - originalReceipt.at) + ' ms after the receipt)');
     await checkBand(orders, [names.club], 'the larger booking asks for a fresh stock check');
 
     await quantity.fill('2');
