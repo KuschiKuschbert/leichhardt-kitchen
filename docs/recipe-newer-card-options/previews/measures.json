@@ -1,0 +1,98 @@
+{
+ "base-list-phone": {
+  "overflow": 0
+ },
+ "base-editor-phone": {
+  "overflow": 0
+ },
+ "base-hist-phone": {
+  "overflow": 0
+ },
+ "base-card-phone": {
+  "overflow": 0
+ },
+ "base-chef-phone": {
+  "overflow": 0
+ },
+ "a-editor-phone": {
+  "overflow": 0
+ },
+ "a-list-phone": {
+  "overflow": 0
+ },
+ "b-chef-phone": {
+  "overflow": 0
+ },
+ "b-editor-phone": {
+  "overflow": 0
+ },
+ "c-chef-phone": {
+  "overflow": 0
+ },
+ "c-list-phone": {
+  "overflow": 0
+ },
+ "c-editor-phone": {
+  "overflow": 0
+ },
+ "mix-list-phone": {
+  "overflow": 0
+ },
+ "mix-editor-auto-phone": {
+  "overflow": 0
+ },
+ "mix-editor-wait-phone": {
+  "overflow": 0
+ },
+ "mix-chef-phone": {
+  "overflow": 0
+ },
+ "base-list-laptop": {
+  "overflow": 0
+ },
+ "base-editor-laptop": {
+  "overflow": 0
+ },
+ "base-hist-laptop": {
+  "overflow": 0
+ },
+ "base-card-laptop": {
+  "overflow": 0
+ },
+ "base-chef-laptop": {
+  "overflow": 0
+ },
+ "a-editor-laptop": {
+  "overflow": 0
+ },
+ "a-list-laptop": {
+  "overflow": 0
+ },
+ "b-chef-laptop": {
+  "overflow": 0
+ },
+ "b-editor-laptop": {
+  "overflow": 0
+ },
+ "c-chef-laptop": {
+  "overflow": 0
+ },
+ "c-list-laptop": {
+  "overflow": 0
+ },
+ "c-editor-laptop": {
+  "overflow": 0
+ },
+ "mix-list-laptop": {
+  "overflow": 0
+ },
+ "mix-editor-auto-laptop": {
+  "overflow": 0
+ },
+ "mix-editor-wait-laptop": {
+  "overflow": 0
+ },
+ "mix-chef-laptop": {
+  "overflow": 0
+ }
+}

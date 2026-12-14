@@ -21,8 +21,11 @@ const days = rows();
 const sum = (list, f) => list.reduce((s, r) => s + f(r), 0);
 const last30 = days.slice(-30), pct30 = Math.round(100 * sum(last30, r => r.p.t) / sum(last30, r => r.p.n));
 const extra = { [path('analysis', 'dashboard')]: { v: 1, generation: 'g1', at: L.NOW - 11 * 3600000, from: days[0].day, to: last, days },
-  [path('analysis', 'health')]: { at: L.NOW - 11 * 3600000, status: 'ok' } };
-const dashReads = p => p.evaluate(() => window.__fake.bill.filter(b => /\/analysis\/(dashboard|health)$/.test(b.path)).length);
+  [path('analysis', 'health')]: { at: L.NOW - 11 * 3600000, status: 'ok' },
+  // the overnight check (14 Dec 2026): every job fine, checked at 05:00 after the 03:00 backup
+  [path('analysis', 'jobs')]: { v: 1, at: L.NOW - 9 * 3600000, jobs: Object.fromEntries(['backup', 'learn', 'analysis', 'lock', 'rules'].map(k => [k, { st: 'ok', last: L.NOW - 11 * 3600000, good: L.NOW - 11 * 3600000, url: '', step: '' }])) } };
+// three records since 14 Dec 2026: the numbers, the run's health and the overnight check
+const dashReads = p => p.evaluate(() => window.__fake.bill.filter(b => /\/analysis\/(dashboard|health|jobs)$/.test(b.path)).length);
 const ready = p => L.waitFor(p, () => document.querySelectorAll('.dsh-cmp-t tbody tr').length === 6, null, 10000);
 // Since redesign step 8 (8 Nov 2026) Today opens on the Inbox (today's numbers, then what needs you, the To do before)
 // and the Dashboard is the page beside it: the same nightly record, read once for both.
@@ -50,17 +53,17 @@ const toDash = async p => { await L.adminTab(p, 'dashboard'); await ready(p); };
     ok(await p.locator('.dsh-tile, .dsh-plot').count() === 0 && /Up 14, worse|worse/.test(await L.txt(p, '.dsh-cmp')), width + ': one comparison table in place of the tiles and the prep chart, the change in words');
     ok(await p.locator('#dsh-charts-body[hidden]').count() === 1 && await p.locator('[data-dsh="charts"][aria-expanded="false"]').count() === 1, width + ': the charts wait behind one button');
     ok(/30 days before/.test(await L.txt(p, '.dsh-range')), width + ': the 30 days are compared with the 30 before');
-    ok(await dashReads(p) === 2, width + ': opening the Dashboard reads two records');
+    ok(await dashReads(p) === 3, width + ': opening the Dashboard reads three records');
     ok(!await L.overflow(p), width + ': no sideways scroll');
 
     await p.click('[data-dsh="period"][data-v="90"]'); await L.settle(p, 200);
     ok(/no earlier period/.test(await L.txt(p, '.dsh-range')) && /No earlier 90 days/.test(await L.txt(p, '.dsh-cmp')) && !/Same as before/.test(await L.txt(p, '.dsh-cmp-t tbody')), width + ': 90 days says there is nothing earlier to compare');
     await p.click('[data-dsh="period"][data-v="7"]'); await L.settle(p, 200);
-    ok(/7 days before/.test(await L.txt(p, '.dsh-range')) && await dashReads(p) === 2, width + ': changing the period reads nothing more');
+    ok(/7 days before/.test(await L.txt(p, '.dsh-range')) && await dashReads(p) === 3, width + ': changing the period reads nothing more');
     ok(!await L.overflow(p), width + ': no sideways scroll after changing the period');
 
     await p.click('[data-dsh="charts"]'); await L.settle(p, 200);
-    ok(await p.locator('#dsh-charts-body:not([hidden]) .dsh-bar').count() > 0 && await p.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-dsh') === 'charts') && await dashReads(p) === 2, width + ': Show opens the charts in place, keeps focus on the button and reads nothing');
+    ok(await p.locator('#dsh-charts-body:not([hidden]) .dsh-bar').count() > 0 && await p.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-dsh') === 'charts') && await dashReads(p) === 3, width + ': Show opens the charts in place, keeps focus on the button and reads nothing');
     await p.click('[data-dsh="period"][data-v="7"]'); await L.settle(p, 200);
     ok(await p.locator('[data-dsh="charts"][aria-expanded="true"]').count() === 1, width + ': the charts stay open through a redraw');
     await p.focus('.dsh-bar');
@@ -71,9 +74,9 @@ const toDash = async p => { await L.adminTab(p, 'dashboard'); await ready(p); };
     ok(await p.evaluate(() => LK_PREP.state.atab) === 'waste' && await p.evaluate(() => LK_PREP.state.statsRange) === 7 && await p.evaluate(() => (LK_PREP.state.wh || {}).period) === '7', width + ': a tile opens its report with the same period, and Wastage shows it');
     await L.adminTab(p, 'dashboard');
     await ready(p);
-    ok(await dashReads(p) === 2, width + ': coming back reuses the numbers already read');
+    ok(await dashReads(p) === 3, width + ': coming back reuses the numbers already read');
     await p.click('[data-dsh="refresh"]'); await ready(p); await L.settle(p, 200);
-    ok(await dashReads(p) === 4, width + ': Refresh reads the two records again');
+    ok(await dashReads(p) === 6, width + ': Refresh reads the three records again');
     await p.context().close();
   }
 
@@ -125,7 +128,7 @@ const toDash = async p => { await L.adminTab(p, 'dashboard'); await ready(p); };
     ok(/1 meeting action past the date/.test(needs), width + ': Needs you lists the overdue meeting action');
     ok(/3 name links to check/.test(needs) && !/training review/.test(needs) && !/in training/i.test(needs), width + ': Needs you shows the item links count from the nightly run, and no training reviews (retired 10 Nov 2026) though the record still has them');
     ok(/1 transfer not returned/.test(needs) && /Oldest: Butter to Venue B, 9 days/.test(needs), width + ': Needs you lists the transfer not back, with the oldest');
-    ok(/The nightly run finished\./.test(needs), width + ': the nightly run counts as clear when it finished');
+    ok(/Backup and overnight checks fine, last checked today at 05:00\./.test(needs) && !/nightly run finished/i.test(needs), width + ': the overnight checks count as clear when every job passed (14 Dec 2026)');
     ok(!await L.overflow(q), width + ': no sideways scroll with Needs you');
     // The existing mail pop-up comes up by itself when mail is open; close it like a person would.
     await q.evaluate(() => { const x = document.querySelector('.mlp-wrap [data-ml="later"]'); if (x) x.click(); }); await L.settle(q, 300);
@@ -175,7 +178,7 @@ const toDash = async p => { await L.adminTab(p, 'dashboard'); await ready(p); };
   q = await L.open(b, '#/admin', { admin: true, adminPage: '', who: '', width: 1280, extra, wait: 1600 });
   await inboxNums(q);
   await L.waitFor(q, () => /Nothing waiting/.test(document.body.textContent), null, 8000).catch(() => {});
-  ok(/Nothing waiting for [^.]*transfers\. The nightly run finished\./.test(await L.txt(q, '.dsh-needs')), 'with nothing waiting, Needs you says so in words');
+  ok(/Nothing waiting for [^.]*transfers\. Backup and overnight checks fine, last checked today at 05:00\./.test(await L.txt(q, '.dsh-needs')), 'with nothing waiting, Needs you says so in words');
   await q.context().close();
 
   // The watch list: pinned keys from dashwatch/main, checked by type, each with its trend; add, remove, stale and failed saves.

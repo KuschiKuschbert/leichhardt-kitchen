@@ -148,6 +148,17 @@ async function check(b, hash, o, name, see, then) {
     ok(await p.evaluate(() => !!document.querySelector('.rec-who-list') && /On Zz/.test(document.querySelector('.rec-who-list').textContent) && /Doer Zz/.test(document.querySelector('.rec-clean').textContent)), 'admin records, cleaning by section: who was on and who did the job are on the page as typed');
   });
   await check(b, '#/admin', { admin: true, adminPage: '', who: '', extra: cr }, 'admin inbox, missed cleaning', 'Job', async p => { await L.waitFor(p, () => !!document.querySelector('.dsh-need-miss'), null, 8000).catch(() => {}); });
+  // Backup and overnight checks (14 Dec 2026): the overnight check's step and address as a damaged record could hold
+  // them. The step is never shown, and an address that is not GitHub's draws no button and goes in no attribute.
+  const jx = Object.assign({}, cr, { [fsKey(['analysis', 'jobs'])]: { v: 1, at: L.NOW - 3600000, jobs: {
+    backup: { st: 'failed', last: L.NOW - 7200000, good: L.NOW - 86400000, url: 'javascript:window.__pwn=1//" data-pwn="1', step: 'Step ' + P },
+    lock: { st: 'failed', last: L.NOW - 7200000, good: 0, url: 'https://github.com/KuschiKuschbert/leichhardt-kitchen/actions/runs/1/job/2" data-pwn="1', step: 'Step ' + P },
+    learn: { st: 'ok', last: L.NOW - 7200000, good: L.NOW - 7200000 }, analysis: { st: 'ok', last: L.NOW - 7200000, good: L.NOW - 7200000 }, rules: { st: '<img src=x onerror="window.__pwn=1">', last: 'x" data-pwn="1' } } } });
+  await check(b, '#/admin', { admin: true, adminPage: '', who: '', extra: jx }, 'admin inbox, overnight checks', null, async p => {
+    await L.waitFor(p, () => /The nightly backup failed/.test((document.querySelector('.dsh-needs') || {}).textContent || ''), null, 8000).catch(() => {});
+    ok(await p.evaluate(() => /The nightly backup failed/.test(document.querySelector('.dsh-needs').textContent) && !document.querySelector('[data-dsh="gh"]') && !/Step Zz/.test(document.body.textContent)),
+      'admin inbox, overnight checks: the row shows, with no GitHub button for a damaged address and no step words');
+  });
   // Chef looked (2 Dec 2026): last night's close by station from the nightly run (job names, who), and a saved look
   // (its job, note and who) on the Records night, with the fold and the To fix picker open
   const pkS = (g, q) => ({ g, due: 2, done: 1, miss: ['Miss ' + P], unable: [{ t: 'Unable ' + P, n: 'Why ' + P }], wait: ['Wait ' + P], w: ['Ticker ' + P], from: '21:00' + P, to: '21:30', se: 1, sew: ['Else ' + P], re: [{ t: 'Redo ' + P, d: 1, at: ['21:10' + P] }], j: ['Job ' + P, 'Other ' + P], q });

@@ -275,3 +275,84 @@ On Today's team, the week strip words say "Live music 21:00", not "Live" (the ne
 - **Today's team:** one word and a time under each event night in the week strip ("Trivia 18:30", "Live 21:00", "Special" for a food special with no time).
 - **Departure from the preview:** a row with no time leaves the time empty instead of "All day" (Beer Garden is not on all day; the book never claims a time it was not given). A one-off's end time goes on its small line ("Family · one-off · until 10:00").
 - **On a phone with a function on today** (owner, 13 Dec 2026, after the first build): the card is one closed line, "Events at the hotel · Today: 18:30 Trivia Night +1", so Service view stays on the first screen (Implemented app, 390 x 844: Service view at 944 px with the card open, back on the first screen with it closed). A tap opens it in place. "Old list." starts the line when the list is from an earlier night. With no function today, and on the tablet and wider, the card is open. The skip list was checked by the owner.
+
+## Smaller and flat (owner, 14 Dec 2026)
+
+**Asked (owner, 14 Dec 2026):** "I think we need to build the events and functions events a bit smaller and style it more according to our guidelines." Read as both pieces on Functions and events: the Events at the hotel list and the function cards (whose small line starts "EVENT 13:45"). Not live: a draft pull request with the `hold` label until the owner says yes.
+
+**Council: quick check.** It is a change on an existing page and adds no tab, button, pop-up or step. The lead answered the round 1, Chef first and Where it goes questions. Four fresh reviewers (Opus) then checked the build, each with one lens: the design guidelines; the service rules, devices and Chef first; a break-it pass that ran the click tests at 320 to 1920 px and at the largest text; and every other page that shares the function card's styles. This is role-based analysis on the click-test stand-in, not research with staff.
+
+**What changes**
+- **The events are a flat list, no box.** The dashed edge, the rounded corners and the paper fill go. A function is the raised card and an event is a flat row on the page, so the two are not taken for each other. The heading is the page's own section heading (`h3.fn-sec-h`, like Today and Upcoming functions) with "Not functions: nothing to prep or send" beside it. "From the hotel's website, read each night." sits at the heading line's end, the way "Up to date" sits on Today's. "the next 14 days" is off the heading: This week and Next week show the span.
+- **Neutral grey week labels** (`.ev-wl`, one level under the heading) instead of orange: nothing in the list asks for action.
+- **Tighter rows** (0.95rem, rules and space only). On a phone the columns are narrower, the names start in one straight column, and a kind moves down whole ("Food special", never "Food / special").
+- **Both folds are the page's own fold** (`.tm-fold`): Next week, and the one closed line on a phone with a function on today. The closed line keeps its words and its single 44 px tap.
+- **Function cards a little smaller:** the name 1.3rem (was 1.45rem), less padding, and the Cancel row tighter (the button stays 44 px). The small line keeps its time and its guest count whole (`.fn-nw`), so "guests" no longer sits alone on a line at 360 px or at large text.
+- **One raised level:** each day keeps its quiet 2 px left edge at every width. The raised, bordered box it became from 768 px goes, so the raised function cards are no longer boxes inside a raised box.
+
+**Measured (Implemented app, click-test stand-in, a busy synthetic week: two functions today, four more in the next 14 days, the hotel's usual week of events and one one-off; Ann at 390 and 768, Fay at 1920; old book `origin/main` 65a4add against this branch):**
+
+| | Before | After |
+| --- | --- | --- |
+| Events at 390, no function today | 581 px | 426 px |
+| Event rows on the first screen at 390, no function today | 6 | 9 |
+| First function at 390, no function today | 995 px | 840 px |
+| Events at 768 | 423 px | 346 px |
+| Events at 1920 | 387 px | 302 px |
+| Service view's foot at 768 x 1024, a function today | 1094 px, below the first screen | 1012 px, on it |
+| Service view's foot at 1920 x 1080 (front of house), a function today | 1116 px, below the first screen | 1025 px, on it |
+| Service view's foot at 390, a function today (closed line) | 700 px, on it | 705 px, on it |
+| Whole page at 1920, a function today | 3182 px | 2927 px |
+| Taps: open the closed line, or Next week | 1 | 1 |
+| Sideways scroll, 320 to 1920 px, normal and largest text | none | none |
+
+No visible lines are lost and no taps are added. The closed line is 50 px (was 46) because it now wears the shared fold.
+
+**Where it goes:** inline, as before; nothing new over the list. The loudest thing stays the orange Service view (and New function for someone who may book). Events are ink and grey; an old list keeps its attention edge. **Chef first:** read only as before; the source line says where a wrong event comes from. **Reference fit:** Linear (one heading style for every section of the page), Things 3 (today's work raised, the hotel's list quiet), Headspace (short calm labels, each said once). **Contract fit:** one raised level (Depth levels); tokens only, no new colour; grey for ordinary information; Say it once; the shared fold; 44 px taps. The 13 Dec contract holds: 14 days, one closed line on a phone with a function today, open from 768 px, "Not functions: nothing to prep or send", Kind to come, the old-list and failed-read lines, never "Nothing on at the hotel", front of house sees it.
+
+**Chosen by the owner, yes to all four** (14 Dec 2026: "yes to all four, take the hold off"; each changes an earlier chosen look):
+1. The events lose the dashed edge chosen on 13 Dec. What tells them from functions now: flat rows against raised cards, and the words beside the heading.
+2. Each day loses its raised box from 768 px (chosen 6 Dec, [day cards](../fn-day-summary-options/brief.md)). A day is grouped by its date, its left edge and space.
+3. The week labels are grey, not orange.
+4. "the next 14 days" is off the heading, and "From the hotel's website" moves to the heading line's end.
+
+**Review findings and what was done:** the notes and comments described the old look and claimed an owner date (fixed: until the owner chose, this section, `docs/design-patterns.md` and the comments said proposed). One proof check could never fail (fixed: it awaits its answer). "Guests" still sat alone at 360 px and at large text (fixed with `.fn-nw`). Ragged names on a phone (fixed: one straight column, 20 px taller than ragged). Two folds built two ways and a skipped heading level in the opened closed line (fixed: both are `.tm-fold`; the labels are `h3` there). The Cancel row's button nearly touched its rule (fixed). Every other page that shares the card's styles (a function's own page, the service view, the booking list, Home, Orders, the printed sheets) was compared pixel for pixel and did not change.
+
+**Not changed, for another day** (all four done the same day, below: [the rest](#smaller-and-flat-the-rest-14-dec-2026))**:** Cancel function on every card (a 54 px row with a red outline, as the head chef placed it); the word "Event" at the start of a function card's small line, beside "Events at the hotel"; older raw colours on the function pieces (`#3b3a36`, an undefined `--ink-soft`; no token has that value, so they move together, listed in [open work](../open-work.md) under Bringing the code in line); the failed-read line has no Try again.
+
+**Said once:** opening the closed line on a phone hides its "Today: ..." words, since the first row below says the same (`.ev-short > details[open] > summary span`, checked in `tests/fn-events.test.js`).
+
+**Checks:** `tests/fn-events.test.js` (the look: no box, the section heading, the grey label, the source line, a flat day with raised cards; each fails on the old code), `tests/design-patterns.test.js` (`ev-wl`, `ev-src`, `fn-nw`), the proof `tests/proofs/fn-events-smaller.proof.js` (14 checks, 10 fail on the old book).
+
+## Smaller and flat: the rest (14 Dec 2026)
+
+**Asked (owner, 14 Dec 2026):** "do all of them now please", for the four things left above. After the council's round 1: "take Cancel off the cards, keep Undo on the card". On the word: "yes to Starts, take the hold off".
+
+**Council.** Cancel's place is a design choice, so it went to round 1 (five reviewers, Opus, each with the excerpts): the cook, the head chef, the skeptic, the new starter and the keeper. Four said Build, the skeptic Build smaller. All five favoured taking Cancel off the `#/fn` cards and keeping it last on the function's own page and on the booking list. The open point was whether the card keeps Undo cancel for its two minutes; most said yes. Round 2 was not run: the owner chose after round 1. The other three are fixes in the book's own contracts (Say it once, tokens only, the shared failed-read line) and got the quick check. This is role-based analysis on the click-test stand-in, not research with staff.
+
+**Break-it findings and what was done**
+- A wet thumb or a scroll on a shared section screen cancelled a booking at once, with no confirm, from any card. Fixed: Cancel is off the cards.
+- Back to the list after a cancel left no Undo where the person looks. Fixed: Undo cancel shows on that card, for that person, for its two minutes, and only there.
+- Click tests that cancelled from the cards would pass trivially once the button left. Fixed: the cancel journeys (`tests/function-cancel.test.js`, `tests/sweep-buttons.test.js`) start on the function's own page.
+
+**What changes**
+1. **Cancel off the cards (owner).** Cancel function stays last on the function's own page (`.fn-end`, with its line on what it does) and on the booking list. Undo cancel shows on the cancelled function's card (`.fn-card-actions`) for its two minutes, for the person who cancelled.
+2. **"Starts" instead of "Event" (owner, 14 Dec 2026: "yes to Starts").** "Event 13:45" becomes "Starts 13:45" wherever it means the function's start time: the card's small line, the band, the strip, the function's own page and the booking list. "Event" then means only the hotel's events. The form's field and the printed sheet keep "Event start", where it is a field name.
+3. **Try again on the events.** When the night's events cannot be read and the phone has no copy, the line is the book's shared failed-read line (`readErr()`): "Could not load the hotel's events." with Try again. One read per tap, only then, with "Loading the hotel's events." while it reads. An old list keeps its own line.
+4. **The book's own colours.** The function pieces' raw `#3b3a36` and the undefined `--ink-soft` go: `--ink` for the lines that carry the work (times, platters, rounds, notes), `--muted` for the booking list's small line, like the card's. `tests/design-patterns.test.js` refuses either again.
+
+**Measured (Implemented app, click-test stand-in, the busy synthetic week above; Bo, head chef; old book `origin/main` 04bc4f8 against this branch):**
+
+| | Before | After |
+| --- | --- | --- |
+| A function card at 390, head chef | 161 to 232 px | 107 to 177 px |
+| Cancel rows on the list (six functions) | 6, 55 px each, 330 px | none |
+| A cancelled card, for the person who cancelled, for two minutes | Undo cancel in the same row | Undo cancel in the same row |
+| Whole page at 390 / 768 / 1920 | 3030 / 3205 / 2816 px | 2702 / 2877 / 2598 px |
+| A cook's card (Ann, 390) | 107 to 177 px | the same |
+
+A head chef's card is now the size a cook's always was.
+
+**Taps:** cancelling from the list is 2 taps (open the function, Cancel), was 1. Undo after a cancel is 1 tap, on the page or back on the list, as before. Try again is 1 tap, was a wait of up to 5 minutes. No visible line is lost and nothing new sits over a list.
+
+**Checks:** `tests/functions-board.test.js` (no card has Cancel; after a cancel only that card has Undo, and it puts the function back), `tests/fn-events.test.js` (Try again in the shared line, one read per tap), `tests/design-patterns.test.js` (no `#3b3a36` or `--ink-soft`); each failed on the old code first. `tests/function-cancel.test.js` and `tests/sweep-buttons.test.js` cancel from the function's own page. The proof `tests/proofs/fn-tidy-rest.proof.js` (13 checks, 9 fail on the old book).

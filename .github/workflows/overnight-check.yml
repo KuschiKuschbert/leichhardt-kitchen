@@ -1,0 +1,114 @@
+# Overnight check (14 Dec 2026, design M in docs/nightly-jobs-options/brief.md): reads in GitHub how the nightly backup,
+# the nightly learning and numbers, the Lock probe and Publish rules went for each venue that is set up, and saves one
+# record per venue, analysis/jobs, that the admin's Inbox reads ("Backup and overnight checks"). A failed Publish rules
+# job also opens one issue labelled night-watch (once per failed job; the night watch tells a failed Lock probe after its
+# third try). scripts/overnight-check.cjs.
+# Runs at 05:07 kitchen time: the night watch in Cut-off pushes starts it once learning and backup are done
+# (scripts/night-watch.cjs), and GitHub's own timer below is the fallback. Also after one of those four workflows
+# finishes, but only a run GitHub's timer or a person started: GitHub starts nothing after a run its own bot started
+# (the night watch's learning and backup, Publish site's window run of Publish rules), so 05:07 is the run that counts.
+# And by hand with "Run workflow".
+# Job Look has no secrets: the built-in token reads runs and jobs and opens the issue. Job Write runs in each venue's own
+# environment with its FIREBASE_SA and KITCHEN_PIN, reads nothing and writes the one record whole.
+name: Overnight check
+
+on:
+  workflow_run:
+    workflows: ["Nightly learning", "Nightly backup", "Lock probe", "Publish rules"]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: '7 19 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read   # tonight's runs, so a late timed run does nothing (scripts/night-watch.cjs)
+
+concurrency:
+  group: overnight-check
+  cancel-in-progress: false
+
+jobs:
+  venues:
+    name: Venues
+    # After a run on main in this repository only (a failed run too: that is what the check is for).
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      list: ${{ steps.v.outputs.list }}
+      done: ${{ steps.night.outputs.done }}
+    steps:
+      - uses: actions/checkout@v4
+      # GitHub's own timer starts this hours late, or not at all, so the night watch in Cut-off pushes starts it at its
+      # time (scripts/night-watch.cjs, docs/night-watch.md). A timed run, or one the watch started, does the work only
+      # when the watch would start it now. Run workflow by hand and a run after a night job always go ahead.
+      - id: night
+        if: github.event_name == 'schedule' || (github.actor == 'github-actions[bot]' && github.event_name == 'workflow_dispatch')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/night-watch.cjs done overnight-check.yml >> "$GITHUB_OUTPUT"
+      - id: v
+        run: |
+          # A venue that is not set up yet is left out (docs/venues.md, Skipped until set up).
+          node scripts/venues.cjs skipped >> "$GITHUB_STEP_SUMMARY"
+          list=$(node scripts/venues.cjs matrix --live)
+          echo "list=$list" >> "$GITHUB_OUTPUT"
+  look:
+    needs: venues
+    if: needs.venues.outputs.done != 'true'
+    name: Look
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    outputs:
+      jobs: ${{ steps.look.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/overnight-check.cjs look
+  write:
+    needs: [venues, look]
+    name: Write (${{ matrix.venue.id }})
+    strategy:
+      fail-fast: false
+      matrix:
+        venue: ${{ fromJSON(needs.venues.outputs.list) }}
+    environment:
+      name: ${{ matrix.venue.env }}
+      deployment: false
+    # this job holds the venue's secrets, so it gets nothing from the built-in token beyond reading the code
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: scripts/package-lock.json
+      - name: This venue's own project
+        env:
+          VENUE: ${{ matrix.venue.id }}
+          VENUE_PROJECT: ${{ vars.VENUE_PROJECT }}
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+        run: node scripts/venues.cjs guard "$VENUE"
+      - name: Install
+        working-directory: scripts
+        run: npm ci --no-audit --no-fund
+      - name: Save the record
+        working-directory: scripts
+        env:
+          VENUE: ${{ matrix.venue.id }}
+          LOOK: ${{ needs.look.outputs.jobs }}
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          KITCHEN_PIN: ${{ secrets.KITCHEN_PIN }}
+        run: node overnight-write.mjs

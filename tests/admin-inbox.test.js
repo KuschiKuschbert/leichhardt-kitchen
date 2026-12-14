@@ -45,8 +45,9 @@ const findList = p => p.$$eval('#fd-list .sheet-o', els => els.map(e => e.queryS
     const order = await p.evaluate(() => { const d = document.querySelector('.dsh-day'), n = document.querySelector('.dsh-needs'); return !!d && !!n && !!(n.compareDocumentPosition(d) & Node.DOCUMENT_POSITION_FOLLOWING) && /Inbox/.test(n.querySelector('h3').textContent); });
     ok(order, width + ': what needs you sits above today\'s numbers (10 Nov 2026)');
     ok(await p.locator('.dsh-tools, .dsh-heads, .dsh-week').count() === 0, width + ': the period chips, headlines and the week ahead stay on the Dashboard');
-    const dashReads = await p.evaluate(() => window.__fake.bill.filter(x => /\/analysis\/(dashboard|health)$/.test(x.path)).length);
-    ok(dashReads === 2, width + ': the Inbox reads the nightly record once, two records (' + dashReads + ')');
+    // since 14 Dec 2026 also the overnight check's record (analysis/jobs): three records, once
+    const dashReads = await p.evaluate(() => window.__fake.bill.filter(x => /\/analysis\/(dashboard|health|jobs)$/.test(x.path)).length);
+    ok(dashReads === 3, width + ': the Inbox reads the nightly record once, three records (' + dashReads + ')');
     // the layout: Find in the dark rail on a laptop, in the heading on a phone and tablet
     const lay = await p.evaluate(() => {
       const vis = e => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
@@ -132,6 +133,218 @@ const findList = p => p.$$eval('#fd-list .sheet-o', els => els.map(e => e.queryS
       await p.click('[data-p="a-tab"][data-t="dashboard"]'); await L.settle(p, 400);
       ok(await atab(p) === 'dashboard' && await txt(p, '.ad-title') === 'How we\'re going' && await txt(p, '.ad-eyebrow') === 'Home', width + ': Home\'s How we\'re going opens the Dashboard, named under Home');
     }
+    await p.context().close();
+  }
+  /* Backup and overnight checks (owner chose design M, 14 Dec 2026, docs/nightly-jobs-options/brief.md): the overnight
+     check's record (analysis/jobs) makes one row. For the owner a failed backup, lock check or rules publish is red and
+     first, with Open in GitHub to the failed job; a stale check is first too; the rest is last. A later venue's head chef
+     sees it quiet and last with no button. A read that failed never says fine. Example data only. */
+  {
+    const H = 3600000, RUN = 'https://github.com/KuschiKuschbert/leichhardt-kitchen/actions/runs/123/job/456', RUN2 = 'https://github.com/KuschiKuschbert/leichhardt-kitchen/actions/runs/124/job/457';
+    const WF = f => 'https://github.com/KuschiKuschbert/leichhardt-kitchen/actions/workflows/' + f;
+    const J = (st, x) => Object.assign({ st, last: L.NOW - 11 * H, good: L.NOW - 11 * H, url: '', step: '' }, x || {});
+    // checked at 05:00 today, after the 03:00 backup and numbers; the lock check ran 2 days ago, the rules 5
+    const rec = (jobs, x) => Object.assign({ v: 1, at: L.NOW - 9 * H, jobs: Object.assign({ backup: J('ok'), learn: J('ok'), analysis: J('ok'),
+      lock: J('ok', { last: L.NOW - 2 * DAY, good: L.NOW - 2 * DAY }), rules: J('ok', { last: L.NOW - 5 * DAY, good: L.NOW - 5 * DAY }) }, jobs || {}) }, x || {});
+    const KEY = path('analysis', 'jobs');
+    const rowsOf = p => p.$$eval('.dsh-needs .dsh-need', els => els.map(e => { const b = e.querySelector(':scope > button'), tg = e.querySelector('.dsh-tag');
+      return { cls: e.className, tag: tg ? tg.textContent : '', tagCls: tg ? tg.className : '', title: (e.querySelector('.dsh-need-title') || {}).textContent || '', detail: (e.querySelector('.dsh-need-detail') || {}).textContent || '',
+        btn: b ? b.textContent : '', act: b ? b.getAttribute('data-dsh') : '', u: b ? b.getAttribute('data-u') : '', bcls: b ? b.className : '' }; }));
+    const clearText = p => p.evaluate(() => (document.querySelector('.dsh-needs .dsh-clear') || {}).textContent || '');
+    const isJob = r => /Backup and overnight checks|Overnight checks|nightly backup|lock check|safety rules|nightly numbers|suggestions/.test(r.title);
+    const open = async (record, until, o) => {
+      const x = Object.assign({}, extra, (o && o.extra) || {});
+      if (record !== undefined) x[KEY] = record;
+      const p = await L.open(b, '#/admin', Object.assign({ admin: true, adminPage: '', who: '', width: 390, height: 900, wait: 1600 }, o || {}, { extra: x }));
+      // who fixes it is known once the platform owner's id is read (canFix null until then draws the quiet form)
+      if (!(o && o.platWait === false)) await L.waitFor(p, () => window.LK_PREP.state.platformSt === 'ok', null, 8000).catch(() => {});
+      await L.waitFor(p, u => new RegExp(u).test((document.querySelector('.dsh-needs') || {}).textContent || ''), until, 10000).catch(() => {});
+      await L.settle(p, 300);
+      return p;
+    };
+
+    // a failed backup: red and first for the owner, before Today's team, with Open in GitHub to the failed job
+    for (const width of [390, 1280]) {
+      const p = await open(rec({ backup: J('failed', { last: L.NOW - 10 * H, good: L.NOW - 35 * H, url: RUN, step: 'Check the key is there before reading anything' }) }), 'Open in GitHub', { width });
+      const r = await rowsOf(p), f = r[0] || {};
+      ok(f.title === 'The nightly backup failed' && f.tag === 'Failed' && /dsh-need-due/.test(f.cls) && /dsh-tag-bad/.test(f.tagCls) && /^No copy since .+ at \d\d:\d\d\.$/.test(f.detail),
+        width + ': a failed backup is the first row, red, saying when the last copy was (' + JSON.stringify(f) + ')');
+      ok(f.btn === 'Open in GitHub' && f.act === 'gh' && f.u === RUN && f.bcls === 'btn', width + ': its button opens the failed job in GitHub (' + f.act + ' ' + f.u + ' ' + f.bcls + ')');
+      ok(r.filter(isJob).length === 1 && r.findIndex(x => x.title === 'Today\'s team') > 0, width + ': one row for the checks, above Today\'s team (' + r.map(x => x.title).join(' / ') + ')');
+      ok(!/nightly run finished/i.test(await L.txt(p, '.dsh-needs')), width + ': the old Nightly run words are gone');
+      // measured contrast: the Failed tag and the mail row's tag each read at 4.5:1 or more on their own background
+      const cr = await p.evaluate(() => {
+        const rgb = s => (s.match(/[\d.]+/g) || []).map(Number), lum = c => { const v = c.slice(0, 3).map(x => { x /= 255; return x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+        const bg = e => { for (; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.length >= 3 && (c.length < 4 || c[3] > 0)) return c; } return [255, 255, 255]; };
+        const ratio = e => { if (!e) return 0; const a = lum(rgb(getComputedStyle(e).color)), z = lum(bg(e)); return Math.round((Math.max(a, z) + .05) / (Math.min(a, z) + .05) * 100) / 100; };
+        const tags = [...document.querySelectorAll('.dsh-needs .dsh-need .dsh-tag')];
+        return { failed: ratio(tags.find(t => t.textContent === 'Failed')), mail: ratio(tags.find(t => /mail/.test(t.closest('.dsh-need').textContent))) };
+      });
+      ok(cr.failed >= 4.5 && cr.mail >= 4.5, width + ': the Failed and mail tags each meet 4.5:1 (' + JSON.stringify(cr) + ')');
+      if (width >= 1000) {
+        const c = await p.evaluate(() => ({ rows: document.querySelectorAll('.dsh-needs .dsh-need').length, badge: (document.querySelector('[data-g="today"] .a-g-c') || {}).textContent || '' }));
+        ok(c.badge === String(c.rows), width + ': the rail counts the row like any other (' + JSON.stringify(c) + ')');
+      }
+      await p.evaluate(() => { window.open = (...a) => { window.__opened = a; return null; }; });
+      await p.click('.dsh-needs [data-dsh="gh"]'); await L.settle(p, 200);
+      ok(JSON.stringify(await p.evaluate(() => window.__opened)) === JSON.stringify([RUN, '_blank', 'noopener']), width + ': the tap opens the failed job in a new tab');
+      ok(!p.errors.length && !(await L.overflow(p)), width + ': no page errors, no sideways scroll ' + p.errors.join(' | '));
+      await p.context().close();
+    }
+
+    // two failures make one row: the worst, without its time, and one short sentence for the next; three say how many more
+    let p = await open(rec({ backup: J('failed', { good: L.NOW - 35 * H, url: RUN }), lock: J('failed', { last: L.NOW - DAY, good: L.NOW - 8 * DAY, url: RUN2 }) }), 'failed too');
+    let r = await rowsOf(p);
+    ok(r.filter(isJob).length === 1 && r[0].title === 'The nightly backup failed' && /^No copy since [^.]+\. The lock check failed too\.$/.test(r[0].detail) && !/\d\d:\d\d/.test(r[0].detail),
+      'two failures: one row, the backup first, "The lock check failed too." (' + r[0].detail + ')');
+    await p.context().close();
+    p = await open(rec({ backup: J('failed', { url: RUN }), lock: J('failed', { url: RUN2 }), rules: J('failed', { url: RUN2 }) }), 'more\\.');
+    r = await rowsOf(p);
+    ok(/The lock check failed too\. And 1 more\.$/.test(r[0].detail), 'three failures: the third is counted (' + r[0].detail + ')');
+    await p.context().close();
+
+    // a check that has not run for more than 36 hours: first, Not run, to the overnight check's page
+    p = await open(rec({}, { at: L.NOW - 40 * H }), 'Overnight checks not run');
+    r = await rowsOf(p);
+    ok(r[0] && r[0].title === 'Overnight checks not run' && r[0].tag === 'Not run' && /dsh-need-att/.test(r[0].cls) && /^None since [^.]+, so the backup is not checked\.$/.test(r[0].detail) && !/\d\d:\d\d/.test(r[0].detail),
+      'a stale check is the first row, Not run (' + JSON.stringify(r[0]) + ')');
+    ok(r[0].act === 'gh' && r[0].u === WF('overnight-check.yml') && r[0].bcls === 'btn dark', 'its button opens the overnight check\'s page (' + r[0].u + ')');
+    await p.context().close();
+
+    // Learn failed, the numbers fine: last, amber, to the failed job
+    p = await open(rec({ learn: J('failed', { good: L.NOW - 35 * H, url: RUN2 }) }), 'suggestions did not update');
+    r = await rowsOf(p);
+    const lr = r[r.length - 1] || {};
+    ok(lr.title === 'Prep and order suggestions did not update' && lr.tag === 'Failed' && /dsh-need-att/.test(lr.cls) && /^The numbers here did\. Last good suggestions: .+ at \d\d:\d\d\.$/.test(lr.detail) && lr.u === RUN2 && lr.bcls === 'btn dark',
+      'Learn failed with the numbers fine: the last row, not red, to the failed job (' + JSON.stringify(lr) + ')');
+    await p.context().close();
+
+    // the last row of the checks, as a plain record, for the cases below
+    const jobRow = async p => { const x = (await rowsOf(p)).filter(isJob); return x.length === 1 ? x[0] : { n: x.length }; };
+    const dash = (x) => Object.assign({}, extra[path('analysis', 'dashboard')], x);
+    // Learn failed while the check could not find the numbers' step: no "The numbers here did." beside a sentence that says otherwise
+    p = await open(rec({ learn: J('failed', { good: L.NOW - 35 * H, url: RUN2 }), analysis: J('missing', { last: 0, good: 0 }) }), 'could not be checked either');
+    r = await jobRow(p);
+    ok(r.title === 'Prep and order suggestions did not update' && /^Last good suggestions: [^.]+\. The nightly numbers could not be checked either\.$/.test(r.detail),
+      'Learn failed, the numbers not found: it never says the numbers did (' + JSON.stringify(r) + ')');
+    await p.context().close();
+    // Learn failed and the numbers more than 36 hours old: the old numbers are said too
+    p = await open(rec({ learn: J('failed', { good: L.NOW - 35 * H, url: RUN2 }) }), 'did not run either', { extra: { [path('analysis', 'dashboard')]: dash({ at: L.NOW - 40 * H }) } });
+    r = await jobRow(p);
+    ok(r.title === 'Prep and order suggestions did not update' && /^Last good suggestions: [^.]+\. The nightly numbers did not run either\.$/.test(r.detail),
+      'Learn failed, the numbers 40 hours old: it never says the numbers did (' + JSON.stringify(r) + ')');
+    await p.context().close();
+
+    // Not run (late, judged on the phone): the backup more than 27 hours ago, with a button to its workflow page
+    p = await open(rec({ backup: J('ok', { last: L.NOW - 30 * H, good: L.NOW - 30 * H }) }), 'backup did not run');
+    r = await rowsOf(p);
+    let jr = r[r.length - 1] || {};
+    ok(jr.title === 'The nightly backup did not run' && jr.tag === 'Not run' && /dsh-need-att/.test(jr.cls) && /^No copy since .+ at \d\d:\d\d\.$/.test(jr.detail) && jr.act === 'gh' && jr.u === WF('nightly-backup.yml') && r.filter(isJob).length === 1,
+      'a backup 30 hours ago: Not run, last, to the backup\'s page (' + JSON.stringify(jr) + ')');
+    await p.context().close();
+    // the lock check never found: Not run, no Last good
+    p = await open(rec({ lock: J('none', { last: 0, good: 0 }) }), 'lock check did not run');
+    jr = await jobRow(p);
+    ok(jr.tag === 'Not run' && jr.title === 'The lock check did not run' && jr.detail === 'It checks private pages stay private, every Monday at 04:00.' && jr.u === WF('lock-probe.yml'),
+      'no lock check found: Not run, to its page (' + JSON.stringify(jr) + ')');
+    await p.context().close();
+    // learn and analysis both not found: one row, named once
+    p = await open(rec({ learn: J('missing', { last: 0, good: 0 }), analysis: J('missing', { last: 0, good: 0 }) }), 'could not be checked');
+    jr = await jobRow(p);
+    ok(jr.tag === 'Not checked' && jr.title === 'The nightly numbers could not be checked' && jr.detail === 'The overnight check could not find it in GitHub.' && jr.u === WF('nightly-learning.yml'),
+      'learn and analysis not found: one row, the numbers named once (' + JSON.stringify(jr) + ')');
+    await p.context().close();
+
+    // the older signs still count: the run said it failed after the numbers were made
+    const hFail = { [path('analysis', 'health')]: { at: L.NOW - 2 * H, status: 'failed' } };
+    p = await open(rec(), 'did not update', { extra: hFail });
+    r = await rowsOf(p);
+    jr = r[r.length - 1] || {};
+    ok(jr.title === 'The nightly numbers did not update' && jr.tag === 'Failed' && /dsh-need-att/.test(jr.cls) && /^The numbers here are from .+ at \d\d:\d\d\.$/.test(jr.detail) && jr.u === WF('nightly-learning.yml') && r.filter(isJob).length === 1,
+      'the run said failed, the jobs fine: the numbers did not update, last (' + JSON.stringify(jr) + ')');
+    await p.context().close();
+    // the numbers more than 36 hours old
+    p = await open(rec(), 'numbers did not run', { extra: { [path('analysis', 'dashboard')]: dash({ at: L.NOW - 40 * H }) } });
+    jr = await jobRow(p);
+    ok(jr.title === 'The nightly numbers did not run' && jr.tag === 'Not run' && /^The numbers here are from .+ at \d\d:\d\d\.$/.test(jr.detail),
+      'numbers 40 hours old: the nightly numbers did not run (' + JSON.stringify(jr) + ')');
+    await p.context().close();
+    // the record could not be read and the older signs say failed: that row, saying the rest could not be read
+    p = await open(undefined, 'could not be read', { extra: Object.assign({ [KEY]: rec() }, hFail), failReads: 'analysis/jobs$' });
+    jr = await jobRow(p);
+    ok(jr.title === 'The nightly numbers did not update' && /^The numbers here are from .+ at \d\d:\d\d\. The other checks could not be read\.$/.test(jr.detail),
+      'a refused read and a failed run: the failed numbers, and the rest could not be read (' + JSON.stringify(jr) + ')');
+    await p.context().close();
+
+    // a damaged address draws no button
+    p = await open(rec({ backup: J('failed', { url: 'https://evil.example/actions/runs/1/job/2' }) }), 'nightly backup failed');
+    r = await rowsOf(p);
+    ok(r[0] && r[0].title === 'The nightly backup failed' && !r[0].btn && await p.locator('[data-dsh="gh"]').count() === 0, 'a failed job whose address is not GitHub\'s draws no button (' + JSON.stringify(r[0]) + ')');
+    await p.context().close();
+
+    // the record could not be read: Not checked, with Refresh, never "fine"; the numbers above still show
+    p = await open(undefined, 'Could not read them', { extra: { [KEY]: rec() }, failReads: 'analysis/jobs$' });
+    r = await rowsOf(p);
+    const nr = r[r.length - 1] || {};
+    ok(nr.title === 'Backup and overnight checks' && nr.tag === 'Not checked' && nr.detail === 'Could not read them, so nothing here says they are fine.' && nr.act === 'refresh' && nr.btn === 'Refresh' && /dsh-need-wait/.test(nr.cls),
+      'a refused read: Not checked, last, with Refresh (' + JSON.stringify(nr) + ')');
+    ok(!/overnight checks fine/.test(await clearText(p)) && await p.locator('.dsh-inbox .dsh-dtile').count() >= 2, 'a refused read never says fine, and today\'s numbers still show');
+    await p.context().close();
+
+    // no record yet: Not checked yet, last, no button
+    p = await open(undefined, 'Not checked yet');
+    r = await rowsOf(p);
+    const yr = r[r.length - 1] || {};
+    ok(yr.title === 'Backup and overnight checks' && yr.tag === 'Not checked yet' && yr.detail === 'The first check runs tonight, after 05:00.' && !yr.btn, 'no record yet: Not checked yet, last, no button (' + JSON.stringify(yr) + ')');
+    await p.context().close();
+
+    // all fine: no row, and the quiet line says when it was checked; reads three records once
+    p = await open(rec(), 'overnight checks fine');
+    r = await rowsOf(p);
+    ok(!r.some(isJob) && /Backup and overnight checks fine, last checked today at 05:00\./.test(await clearText(p)), 'all fine: no row, the quiet line says checked today at 05:00 (' + await clearText(p) + ')');
+    const reads = await p.evaluate(() => window.__fake.bill.filter(x => /\/analysis\/(dashboard|health|jobs)$/.test(x.path)).map(x => x.path.split('/').pop()).sort().join());
+    ok(reads === 'dashboard,health,jobs', 'opening the Inbox reads the three records once (' + reads + ')');
+    await p.context().close();
+    // fine, but checked before the latest backup: no clause
+    p = await open(rec({ backup: J('ok', { last: L.NOW - 8 * H, good: L.NOW - 8 * H }) }), 'Nothing waiting');
+    ok(!(await rowsOf(p)).some(isJob) && !/overnight checks fine/.test(await clearText(p)), 'checked before the latest backup: no row, and no fine clause (' + await clearText(p) + ')');
+    await p.context().close();
+    // the morning before tonight's check (as at 03:15): yesterday's check after yesterday's backup names its day, never "today"
+    p = await open(rec({ backup: J('ok', { last: L.NOW - 20 * H, good: L.NOW - 20 * H }), learn: J('ok', { last: L.NOW - 20 * H, good: L.NOW - 20 * H }) }, { at: L.NOW - 19 * H }), 'overnight checks fine');
+    const yclause = await clearText(p);
+    ok(/Backup and overnight checks fine, last checked /.test(yclause) && !/last checked today/.test(yclause), 'checked yesterday: the clause names the day, not today (' + yclause + ')');
+    await p.context().close();
+
+    // a later venue's head chef: Owner to fix, quiet, last, no button, still counted
+    const VK = 'kitchens/' + L.PIN + '/';
+    const vpeople = [
+      { id: 'hc', name: 'Hana', role: 'head', add: true, tick: true, del: true, ping: true, active: true },
+      { id: 'plat-1', name: 'Pat', role: 'sous', add: true, tick: true, del: false, ping: true, active: true },
+      { id: 'sam', name: 'Sam', role: 'sous', add: true, tick: true, del: true, active: true },
+      { id: 'ann', name: 'Ann', role: 'staff', add: true, tick: true, del: false, active: true }];
+    const venue = { [VK + 'config/main']: { people: vpeople, headId: 'hc', sousIds: ['hc', 'plat-1', 'sam'], pingIds: ['hc', 'plat-1', 'sam'], delIds: ['hc', 'plat-1', 'sam'], showBadges: true, staffSee: { cleaning: true } },
+      [VK + 'config/platform']: { id: 'plat-1' }, [VK + 'pinset/plat-1']: { at: 1 }, [VK + 'staffpins/plat-1']: { hash: L.sha('lk:plat-1:6161') } };
+    const venueInit = () => {
+      window.__fakePlatform = { email: 'platform@test.local', id: 'plat-1' };
+      window.__fakeGoogleUser = { uid: 'google-plat', email: 'platform@test.local', emailVerified: true, isAnonymous: false, authTime: Math.floor(Date.now() / 1000) };
+    };
+    p = await open(rec({ backup: J('failed', { good: L.NOW - 35 * H, url: RUN }) }), 'Owner to fix', { width: 1280, extra: venue, init: venueInit });
+    r = await rowsOf(p);
+    const vr = r[r.length - 1] || {};
+    ok(vr.tag === 'Owner to fix' && vr.title === 'The nightly backup failed' && /dsh-need-wait/.test(vr.cls) && /^No copy since .+ at \d\d:\d\d\. The book's owner fixes this\. Tell them if it is still here tomorrow\.$/.test(vr.detail) && !vr.btn,
+      'a later venue\'s head chef: Owner to fix, last, no button (' + JSON.stringify(vr) + ', ' + await p.evaluate(() => LK_PREP.state.platformSt + '/' + LK_PREP.state.platformId) + ')');
+    ok(r.filter(isJob).length === 1 && !r.some(x => isJob(x) && /dsh-need-due/.test(x.cls)) && await p.locator('[data-dsh="gh"]').count() === 0, 'a later venue: one quiet row for the checks, nothing red, no GitHub button');
+    const vc = await p.evaluate(() => ({ rows: document.querySelectorAll('.dsh-needs .dsh-need').length, badge: (document.querySelector('[data-g="today"] .a-g-c') || {}).textContent || '' }));
+    ok(vc.badge === String(vc.rows), 'a later venue: the row is still counted (' + JSON.stringify(vc) + ')');
+    ok(!p.errors.length, 'a later venue: no page errors ' + p.errors.join(' | '));
+    await p.context().close();
+    // while it is not known whose kitchen this is (the platform owner's id could not be read): the quiet form, no button
+    p = await open(rec({ backup: J('failed', { good: L.NOW - 35 * H, url: RUN }) }), 'Owner to fix', { width: 1280, extra: venue, failReads: 'config/platform$', platWait: false,
+      init: () => { window.__fakePlatform = { email: 'platform@test.local', id: 'plat-1' }; window.__fake.failApp = '[DEFAULT]'; } });
+    r = await rowsOf(p);
+    const ur = r[r.length - 1] || {};
+    ok(await p.evaluate(() => LK_PREP.state.platformSt) !== 'ok' && ur.tag === 'Owner to fix' && ur.title === 'The nightly backup failed' && /dsh-need-wait/.test(ur.cls) && !ur.btn && await p.locator('[data-dsh="gh"]').count() === 0,
+      'not known yet whose kitchen: Owner to fix, last, no button (' + JSON.stringify(ur) + ', ' + await p.evaluate(() => LK_PREP.state.platformSt) + ')');
     await p.context().close();
   }
   await b.close();

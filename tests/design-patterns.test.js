@@ -87,7 +87,7 @@ const CLASSES = [
   'dr-notebook', 'dr-book', 'dr-bookhead', 'dr-usual', 'dr-work', 'dr-spine', 'dr-people',
   'is-leaving', 'nb-offw', 'nb-fnoff', 'fn-next-off', 'nb-forfn', 'nb-tick-status', 'p-toast-chip',
   'fn-daycard', 'fn-dp-tog', 'fn-dp-miss', 'fn-dp-g', 'fn-paper-prep', 'fn-paper-fns', 'fn-paper-fn',
-  'ev-card', 'ev-h', 'ev-not', 'ev-old', 'ev-wk', 'ev-one', 'ev-short', 'tm-ev',
+  'ev-card', 'ev-h', 'ev-not', 'ev-old', 'ev-wk', 'ev-wl', 'ev-src', 'ev-one', 'ev-short', 'tm-ev', 'fn-nw',
   'fn-ahead', 'fn-ahead-b', 'fn-ahead-l', 'fn-ahead-t', 'fn-ahead-n', 'fn-ahead-p', 'fn-ahead-more', 'fn-ahead-hide', 'is-ahead',
   'fn-hm', 'fn-hm-line', 'fn-hu', 'fn-hu-got', 'fn-hu-undo', 'fn-ahead-ack', 'fn-wk', 'fn-seen', 'fn-seen-l', 'fn-seen-r', 'fn-seen-t',
   'o-fn-tag', 'o-fn-when', 'o-fn-for', 'o-fn-held', 'fno-order', 'fno-tick', 'fno-allocations', 'fno-roster', 'fno-feedback',
@@ -154,5 +154,11 @@ jsFiles.forEach(f => {
   Object.keys(names).forEach(n => { if (names[n].length > 1) twice.push(f + ': ' + n + ' (lines ' + names[n].join(', ') + ')'); });
 });
 assert.deepEqual(twice, [], 'A top-level name declared twice in one file: the second silently replaces the first. Rename one: ' + twice.join('; '));
+
+// The function pieces read in the book's own text colours (14 Dec 2026, docs/events-options/brief.md, Smaller and flat:
+// the rest): no hand-written #3b3a36 and no --ink-soft, a token that was never defined. --ink for a line that carries the
+// work (what is booked, the notes, the next round), --muted for a line of times and place (docs/colour-coding.md).
+const oldGrey = css.split('\n').filter(l => /#3b3a36|--ink-soft/i.test(l)).map(l => l.trim().slice(0, 60));
+assert.deepEqual(oldGrey, [], 'The function pieces use --ink or --muted, never #3b3a36 or the undefined --ink-soft: ' + oldGrey.join('; '));
 
 console.log('PASS design patterns: ' + CLASSES.length + ' classes, ' + TOKENS.length + ' colours and type, ' + (HELPERS.length + GLOBALS.length) + ' helpers still in the code; no top-level name declared twice in ' + jsFiles.length + ' files');

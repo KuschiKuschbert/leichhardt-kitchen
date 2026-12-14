@@ -2640,6 +2640,9 @@ html.has-upd .mg-chs { top: calc(var(--fn-stick, 0px) + var(--upd-h)); }
 .mg-errs { margin: 0; padding-left: 1.2rem; }
 .mg-errs a { color: #fff; font-weight: 700; }
 .mg-kept .btn-row { margin-top: 0.3rem; }
+/* the newer cards (14 Dec 2026): what the newer card changes, close under its line */
+.mg-newer .hint { margin: 0.6rem 0 0.1rem; }
+.mg-newer-lines { margin: 0 0 0.4rem; padding-left: 1.2rem; }
 .mg-bar { position: sticky; bottom: 0; z-index: 11; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin: 0 -0.25rem; padding: 0.7rem 0.75rem; }
 .mg-state { font-weight: 600; font-size: 0.9375rem; }
 .mg-slot:empty { display: none; }
@@ -2976,7 +2979,7 @@ html.has-upd .dw-studio .dw-stage { top: 0; }
 .fn-row.is-cancelled { background: var(--bad-tint); border-left-color: var(--bad-ink); }
 .fn-row.is-moved { background: #EEF2FB; border-left-color: #5A73A8; }
 .fn-r1 { font-size: 0.95rem; }
-.fn-r2 { font-size: 0.95rem; color: #3b3a36; }
+.fn-r2 { font-size: 0.95rem; color: var(--ink); }
 .fn-of { color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
 .fn-tag { display: inline-block; padding: 0 6px; border-radius: 999px; border: 1px solid var(--edge); background: var(--beige); font-size: 0.75rem; font-weight: 600; line-height: 1.5; vertical-align: 1px; white-space: nowrap; }
 .fn-t-kc { background: #FFE7C2; border-color: #E2A04E; }
@@ -3003,7 +3006,7 @@ html.has-upd .dw-studio .dw-stage { top: 0; }
 .fn-next-h { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; }
 .fn-next-l { font: 700 0.75rem var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--small-ink); }
 .fn-next-h b { font: 700 1.9rem var(--display); line-height: 1.1; }
-.fn-next-s { margin: 0.15rem 0 0; color: #3b3a36; }
+.fn-next-s { margin: 0.15rem 0 0; color: var(--ink); }
 .fn-next-list { list-style: none; margin: 0.5rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.25rem; }
 .fn-next-row { display: flex; align-items: baseline; gap: 0.7rem; }
 .fn-next-n { min-width: 3.2rem; font: 700 2rem var(--display); line-height: 1; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -3056,7 +3059,7 @@ html.has-upd .dw-studio .dw-stage { top: 0; }
 .fn-cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
 .fn-card a { display: flex; flex-direction: column; gap: 2px; padding: 0.6rem 0.75rem; border: 1px solid var(--edge); border-radius: 10px; background: var(--surface-paper); text-decoration: none; overflow-wrap: anywhere; }
 .fn-card.is-off a { background: var(--bad-tint); }
-.fn-c2, .fn-c3 { color: #3b3a36; font-size: 0.95rem; }
+.fn-c2, .fn-c3 { color: var(--ink); font-size: 0.95rem; }
 .fn-day h4 { margin: 0.6rem 0 0.35rem; }
 .fn-dtot { margin-top: 0.5rem; padding: 0.5rem 0.75rem; border-radius: 8px; background: var(--surface-reference); }
 .fn-dtot ul { margin: 0.25rem 0 0; padding-left: 1.1rem; }
@@ -3187,7 +3190,7 @@ html.has-upd .dw-studio .dw-stage { top: 0; }
 .fe-rows .fe-row { flex: 1; min-width: 0; border: 0; background: transparent; }
 .fe-rows .fn-card-actions { flex: 0 0 auto; max-width: 8rem; padding: 0.25rem 0.5rem 0.25rem 0; gap: 0; }
 .fe-rows .fn-card-actions button { max-width: 100%; min-height: 44px; padding: 0.2rem 0.4rem; border: 0; background: transparent; text-decoration: underline; white-space: normal; }
-.fe-r2 { color: #3b3a36; font-size: 0.95rem; }
+.fe-r2 { color: var(--muted); font-size: 0.95rem; }   /* times and place, like the card's small line */
 .fe-ov { color: #6A4A00; font-size: 0.85rem; font-weight: 600; }
 .fe-dtot { margin: 0.35rem 0 0; color: var(--muted); font-size: 0.9rem; }
 @media print { .fn-band, .fn-pop { display: none !important; } }
@@ -3311,7 +3314,7 @@ a.fn-svc { display: inline-flex; align-items: center; color: var(--bar-text); te
 .fn-svc-name { font-weight: 700; font-size: 1rem; }
 .fn-svc-what { margin: 0.45rem 0 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem 0.9rem; font-size: 1.05rem; }
 .fn-svc-q b { font-size: 1.5rem; font-variant-numeric: tabular-nums; margin-right: 0.15rem; }
-.fn-svc-note { margin: 0.35rem 0 0; color: #3b3a36; font-style: italic; }
+.fn-svc-note { margin: 0.35rem 0 0; color: var(--ink); font-style: italic; }
 /* the function managers' form, tighter (22 Oct 2026): more of it fits on one phone screen */
 .fe-wrap { gap: 0.6rem; }
 .fe .set-block { gap: 0.4rem; padding-bottom: 0.75rem; }
@@ -4959,7 +4962,7 @@ html.tm-open, html.tm-open body { overflow: hidden; }
 .fn-ahead-d { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--small-ink); }
 .fn-ahead-stop { color: var(--bad-ink); font-weight: 700; }
 .fn-ahead-k.is-pending { color: var(--small-ink); }
-.fn-ahead-t { display: flex; flex-wrap: wrap; align-content: flex-start; min-width: 0; height: 1.3em; overflow: hidden; white-space: nowrap; font-size: 1rem; line-height: 1.3; color: var(--ink-soft, #3b3a36); }
+.fn-ahead-t { display: flex; flex-wrap: wrap; align-content: flex-start; min-width: 0; height: 1.3em; overflow: hidden; white-space: nowrap; font-size: 1rem; line-height: 1.3; color: var(--ink); }
 .fn-ahead-nm { flex: 0 1 auto; display: flex; min-width: 0; max-width: 100%; }
 .fn-ahead-n { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--ink); font-weight: 700; }
 .fn-ahead-p, .fn-ahead-x { flex: none; }
@@ -5033,7 +5036,7 @@ html.tm-open, html.tm-open body { overflow: hidden; }
 .fn-wk-1 { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
 .fn-wk-n { min-width: 0; font-weight: 700; font-size: 1.05rem; line-height: 1.2; overflow-wrap: anywhere; }
 .fn-wk-g { flex: none; font-weight: 600; font-size: 0.9rem; color: var(--muted); }
-.fn-wk-2, .fn-wk-3 { font-size: 0.9rem; font-weight: 600; line-height: 1.3; color: var(--ink-soft, #3b3a36); overflow-wrap: anywhere; }
+.fn-wk-2, .fn-wk-3 { font-size: 0.9rem; font-weight: 600; line-height: 1.3; color: var(--ink); overflow-wrap: anywhere; }
 .fn-wk-3 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 500; }
 .fn-wk-r:hover .fn-wk-n { text-decoration: underline; text-underline-offset: 2px; }
 /* Home order. Phone: Your day, the card or the line, then On with you. 720 to 1099 px (the shared tablet): Your day
@@ -5063,10 +5066,11 @@ html.tm-open, html.tm-open body { overflow: hidden; }
 .fn-sec-acts { margin: 0.6rem 0; }
 .fn-page .fn-card { border: 1.5px solid var(--ink); border-radius: 12px; background: var(--surface-paper); box-shadow: var(--lift-raised); overflow: hidden; }
 .fn-page .fn-card.is-off { border-color: var(--bad-ink); background: var(--bad-tint); }
-.fn-page .fn-card a { gap: 3px; padding: 0.75rem 0.9rem 0.6rem; border: 0; border-radius: 0; background: none; color: var(--ink); }
+.fn-page .fn-card a { gap: 3px; padding: 0.6rem 0.85rem 0.45rem; border: 0; border-radius: 0; background: none; color: var(--ink); }
 .fn-page .fn-card a:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: -3px; }
-.fn-c0 { font: 700 0.75rem/1.3 var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
-.fn-page .fn-c1 b { font: 700 1.45rem/1.15 var(--display); }
+.fn-c0 { font: 700 0.75rem/1.3 var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.fn-c0 .fn-nw { white-space: nowrap; }   /* the time and the guest count stay whole; a dot ends its line */
+.fn-page .fn-c1 b { font: 700 1.3rem/1.15 var(--display); }
 .fn-page .fn-card.is-off .fn-c1 b { text-decoration: line-through; }
 .fn-cnext { margin: 0.25rem 0 0.15rem; padding: 0.45rem 0.6rem; border-radius: 8px; background: var(--bar); color: var(--bar-text); font-size: 0.95rem; line-height: 1.35; }
 .fn-cnext b { color: var(--bar-text); }
@@ -5080,48 +5084,54 @@ html.tm-open, html.tm-open body { overflow: hidden; }
 .fn-cnext-l { font: 700 0.72rem var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--bar-accent); }
 .fn-cnext.is-done { background: var(--done-tint); color: var(--done-ink); }
 .fn-cnext.is-done .fn-of { color: var(--muted); }
-.fn-cnote { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 2px; font-size: 0.9rem; color: #3b3a36; }
+.fn-cnote { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 2px; font-size: 0.9rem; color: var(--ink); }
 .fn-cnote-l { font: 700 0.72rem var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-.fn-page .fn-card-actions { padding: 0 0.9rem 0.6rem; border-top: 1px solid var(--line); padding-top: 0.4rem; }
+.fn-page .fn-card-actions { padding: 0.3rem 0.85rem; border-top: 1px solid var(--line); }
 .fn-day-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 0.8rem; margin: 0.9rem 0 0.4rem; }
 .fn-day-h h4 { margin: 0; font: 700 1.05rem var(--display); }
-/* each day on #/fn is one card (head chef, 6 Dec 2026, docs/fn-day-summary-options/brief.md): a quiet 2 px edge on a
-   phone (not the 3 px ink rule, which is the urgent cue), the full light edge from 768 px */
+/* each day on #/fn is one group (head chef, 6 Dec 2026, docs/fn-day-summary-options/brief.md): a quiet 2 px edge (not the
+   3 px ink rule, which is the urgent cue). Since "Smaller and flat" (owner, 14 Dec 2026,
+   docs/events-options/brief.md) the edge is the same at every width: no raised box round the raised function cards. */
 .fn-list-page .fn-daycard { margin: 0.6rem 0 1.1rem; padding-left: 0.7rem; border-left: 2px solid var(--edge); }
 .fn-list-page .fn-daycard > .fn-sec-h { border-bottom: 0; }
-@media (min-width: 768px) {
-  .fn-list-page .fn-daycard { padding: 0.3rem 0.9rem 0.8rem; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-paper); box-shadow: var(--lift-raised); }
-}
-/* Events at the hotel (owner, 13 Dec 2026, docs/events-options/brief.md): one card across the top of #/fn, read only.
-   A dashed edge, never a function's solid day card, so an event is not taken for a function. Quiet paper, no colour
-   cue: nothing on it asks for action. The old-list line takes the attention edge. Two weeks side by side from 1100 px. */
-.ev-card { margin: 0.6rem 0 1rem; padding: 0.7rem 0.9rem 0.5rem; border: 1.5px dashed var(--muted); border-radius: 14px; background: var(--surface-paper); }
-.ev-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; margin: 0; }
-.ev-h b { font: 700 1.25rem var(--display); }
-.ev-h span, .ev-not { color: var(--muted); font-size: 0.8125rem; }
-.ev-not { margin: 0.1rem 0 0.5rem; }
-.ev-old { margin: 0.2rem 0 0.4rem; padding: 0.35rem 0.6rem; border-left: 3px solid var(--accent); }
-.ev-wk h3 { margin: 0.5rem 0 0.15rem; font: 700 0.75rem var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--small-ink); }
+/* Events at the hotel (owner, 13 Dec 2026, docs/events-options/brief.md), smaller and flat ("Smaller and flat" in the same
+   brief, owner, 14 Dec 2026): the hotel's events across the top of #/fn, read only. No box and no
+   shadow: a function is a raised card, an event is a quiet line on the page, so the two are not taken for each other. The
+   heading is the page's own section heading (.fn-sec-h), like Today and Upcoming. Rows are flat: rules and space only.
+   Neutral grey labels, because nothing here asks for action; the old-list line takes the attention edge. Both folds are
+   the page's own fold (.tm-fold). Two weeks side by side from 1100 px. */
+.ev-card { margin: 0.6rem 0 1rem; }
+.ev-card .ev-h { margin-top: 0; }
+.ev-old { margin: 0.4rem 0; padding: 0.35rem 0.6rem; border-left: 3px solid var(--accent); font-size: 0.9375rem; }
+.ev-not { color: var(--muted); font-size: 0.9rem; }
+.ev-short .ev-not { margin: 0.1rem 0 0.2rem; font-weight: 600; }
+.ev-wl { margin: 0.45rem 0 0.1rem; font: 700 0.75rem var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.ev-wk { min-width: 0; }   /* a week's column never pushes the two side by side wider than the page */
 .ev-card ul { list-style: none; margin: 0; padding: 0; }
-.ev-card li { display: grid; grid-template-columns: 4rem 3.2rem minmax(0, 1fr); column-gap: 0.45rem; align-items: baseline; padding: 0.25rem 0; border-top: 1px solid var(--line); }
-.ev-d { font-weight: 600; }
+.ev-card li { display: grid; grid-template-columns: 3.3rem 2.6rem minmax(0, 1fr); column-gap: 0.35rem; align-items: baseline; padding: 0.2rem 0; border-top: 1px solid var(--line); font-size: 0.95rem; line-height: 1.3; }
+@media (min-width: 600px) { .ev-card li { grid-template-columns: 3.9rem 2.8rem minmax(0, 1fr); } }
+.ev-d { font-weight: 600; white-space: nowrap; }
 .ev-t { font-variant-numeric: tabular-nums; }
 .ev-n { overflow-wrap: anywhere; }
-.ev-w i { font-style: normal; color: var(--muted); font-size: 0.8125rem; }
+.ev-w i { display: inline-block; max-width: 100%; font-style: normal; color: var(--muted); font-size: 0.8125rem; }   /* a kind moves down whole, never "Food / special" */
 .ev-one .ev-n { font-weight: 700; }
-.ev-card summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
-.ev-card summary small { font-weight: 400; color: var(--muted); margin-left: 0.4rem; }
-.ev-card details > h3 { display: none; }
-/* a phone with a function on today: the card is one closed line (owner, 13 Dec 2026) */
-.ev-short { padding: 0 0.9rem; }
-.ev-short > details > summary { gap: 0.5rem; min-width: 0; }
-.ev-short > details > summary b { flex: none; font: 700 1rem var(--display); }
-.ev-short > details > summary span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); font-weight: 400; font-size: 0.8125rem; }
-.ev-short > details[open] { padding-bottom: 0.5rem; }
+p.ev-src { margin: 0 0 0.2rem; color: var(--muted); font-size: 0.8125rem; }   /* the closed line's card, opened; in the heading it is .fn-sec-fresh */
+.ev-card summary { list-style: none; }
+.ev-card summary::-webkit-details-marker { display: none; }
+.ev-card summary small { display: inline-block; font-weight: 400; color: var(--muted); margin-left: 0.4rem; }
+.ev-card details > .ev-wl { display: none; }
+/* a phone with a function on today: the card is one closed line (owner, 13 Dec 2026); the shared fold, the today words
+   beside the title cut short with an ellipsis */
+.ev-short > details > summary { display: flex; align-items: center; gap: 0.5rem; min-width: 0; text-decoration: none; }
+.ev-short > details > summary b { flex: none; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.ev-short > details > summary span { display: inline-block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); font-weight: 400; font-size: 0.8125rem; }
+.ev-short > details[open] { padding-bottom: 0.3rem; }
+/* say it once: opened, the list below shows today's event (and an old list's own line), so the closed line's words go */
+.ev-short > details[open] > summary span { display: none; }
 @media (min-width: 1100px) {
   .ev-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.6rem; }
   .ev-card details[open] > summary { display: none; }
-  .ev-card details[open] > h3 { display: block; }
+  .ev-card details[open] > .ev-wl { display: block; }
 }
 /* the day's ingredients in its To make for the day box: counts link to their card, the missing card in words, the fold */
 .fn-dtot a { color: var(--ink); text-underline-offset: 3px; }
