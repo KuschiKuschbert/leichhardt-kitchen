@@ -316,8 +316,8 @@ async function go(p, hash) { await p.evaluate(h => { location.hash = h; }, hash)
     const before = await chip();
     if (before) { await p.evaluate(() => document.querySelector('.mg-need [data-v="filechanged"]').click()); await L.settle(p, 300); }
     const rows = await p.evaluate(() => [...document.querySelectorAll('.mg-row a')].map(a => a.getAttribute('href').split('/').pop() + ':' + a.textContent));
-    ok(/Book file changed · 1$/.test(before), 'Book file changed: Needs a look counts one recipe, not the folded one (' + before + ')');
-    ok(rows.length === 1 && /^aioli:.*Book file changed/.test(rows[0]), 'Book file changed: the filter lists the aioli, which still differs from the newer file (' + rows.join(' | ').slice(0, 120) + ')');
+    ok(/Newer card waiting · 1$/.test(before), 'Book file changed (Newer card waiting since 14 Dec 2026): Needs a look counts one recipe, not the folded one (' + before + ')');
+    ok(rows.length === 1 && /^aioli:.*Newer card waiting/.test(rows[0]), 'Book file changed: the filter lists the aioli, which still differs from the newer file (' + rows.join(' | ').slice(0, 120) + ')');
     ok(p.errors.length === 0, 'Book file changed: no page errors ' + p.errors.join(' | '));
     await p.context().close();
   }

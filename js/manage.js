@@ -88,15 +88,54 @@
      keeps its values, so the filters work as before. */
   var KINDS = [['all', 'Recipes'], ['drawings', 'Drawings'], ['templates', 'Templates'], ['mylib', 'Made in the book'], ['tocome', 'Cards to come']];
   var SORTS = [['all', 'All recipes'], ['dish', 'Dishes'], ['prep', 'Batch and components']];
-  var STATES = [['drafts', 'Not saved yet'], ['filechanged', 'Book file changed'], ['changed', 'Changed here'], ['new', 'New'], ['hidden', 'Hidden']];
+  var STATES = [['drafts', 'Not saved yet'], ['filechanged', 'Newer card waiting'], ['changed', 'Changed here'], ['new', 'New'], ['hidden', 'Hidden']];
   function kindOf(c) { return /^(drawings|templates|mylib|tocome)$/.test(c) ? c : 'all'; }
   // what the book says about a recipe: from js/data.js, changed here, new, hidden, and whether the file changed since
+  /* The newer cards (14 Dec 2026, docs/recipe-newer-card-options/brief.md): taken, the book shows the owner's newer card
+     by itself (Newer card showing, quiet); fileChanged, a newer card waits for the head chef's choice (Newer card
+     waiting): the nightly fold's waiting list, or, for a copy on neither list (a phone before the lists, a copy with a
+     book drawing), the card in the file changed since his copy was made from it, as before. */
   function status(id) {
-    var c = X.change(id), base = X.pristine(id);
+    // taken shows as Newer card showing only when the newer card differs from his copy: a copy the fold wrote into the
+    // file (or one already the same) is taken too, and stays Changed here
+    var c = X.change(id), base = X.pristine(id), tk = !!(c && c.taken && !X.sameAsFile(id)), wt = !!(base && X.waiting && X.waiting(id));
     return {
-      changed: !!(c && base && !c.off), isNew: !!(c && !base), hidden: !!(c && c.removed), off: !!(c && c.off),
-      fileChanged: !!(c && base && !c.off && c.base && c.base !== X.fingerprint(id) && !X.sameAsFile(id)), draft: hasDraft(id), v: c ? c.v : 0
+      changed: !!(c && base && !c.off && !tk), isNew: !!(c && !base), hidden: !!(c && c.removed), off: !!(c && c.off), taken: tk, waiting: wt,
+      fileChanged: wt || !!(c && base && !c.off && !tk && c.base && c.base !== X.fingerprint(id) && !X.sameAsFile(id)), draft: hasDraft(id), v: c ? c.v : 0
     };
+  }
+  // when the owner changed the card after the head chef's copy ("13 Dec"), or '' when the fold could not say
+  function newerWhen(id) {
+    var e = (X.waiting && X.waiting(id)) || (X.taken && X.taken(id)), at = e && e[2];
+    return at > 0 ? B().dayShort(at) : '';
+  }
+  /* What the newer card changes from the head chef's own copy, in a few plain lines (ingredients by name, the name,
+     what it makes, the method and the rest), so the choice is made on what changed, not on trust. */
+  function newerLines(id) {
+    var c = X.mine ? X.mine(id) : X.change(id), file = X.pristine(id);
+    var mine = c && c.r && X.tidy(clone(c.r), id);
+    if (!mine || !file) return [];
+    if (X.carry) X.carry(mine);
+    var out = [], nm = function (n) { return String(n || '').trim().toLowerCase(); }, q = function (i) { return trimStr(i.q) ? trimStr(i.q) + ' ' : ''; };
+    var mi = {}, fi = {};
+    (mine.ingredients || []).forEach(function (i) { mi[nm(i.name)] = i; });
+    (file.ingredients || []).forEach(function (i) { fi[nm(i.name)] = i; });
+    if (trimStr(file.name) !== trimStr(mine.name)) out.push('Name: ' + file.name);
+    (file.ingredients || []).forEach(function (i) {
+      var m = mi[nm(i.name)];
+      if (!m) out.push('Adds ' + q(i) + i.name);
+      else if (trimStr(m.q) !== trimStr(i.q)) out.push(i.name + ': ' + (trimStr(i.q) || 'no amount') + ', yours ' + (trimStr(m.q) || 'no amount'));
+      else if (trimStr(m.note) !== trimStr(i.note)) out.push(i.name + ': note changed');
+    });
+    (mine.ingredients || []).forEach(function (i) { if (!fi[nm(i.name)]) out.push('Takes out ' + i.name); });
+    if (trimStr(file.yield) !== trimStr(mine.yield)) out.push('Makes: ' + (trimStr(file.yield) || 'not set'));
+    var steps = function (r) { return (r.sections || []).reduce(function (a, x) { return a.concat([x.title]).concat(x.steps); }, []); };
+    var sa = steps(file), sb = steps(mine), diff = Math.abs(sa.length - sb.length);
+    for (var k = 0; k < Math.min(sa.length, sb.length); k++) if (sa[k] !== sb[k]) diff++;
+    if (diff) out.push('Method: ' + diff + (diff === 1 ? ' line changed' : ' lines changed'));
+    var rest = ['tip', 'safety', 'contains', 'check', 'labelNote', 'forLine', 'menu', 'short', 'aka', 'no', 'kind'].some(function (k) { return JSON.stringify(file[k]) !== JSON.stringify(mine[k]); });
+    if (rest) out.push('Other card details changed');
+    return out;
   }
   function listRows() {
     var rows = D.recipes.map(function (r) { return { id: r.id, r: r }; });
@@ -215,13 +254,14 @@
       body = rows.length ? '<p class="hint" role="status">' + rows.length + (rows.length === 1 ? ' recipe' : ' recipes') + '</p><ul class="mg-list">' + shown.map(function (row) {
         var r = row.r, st = row.st, tags = [];
         if (st.isNew) tags.push('New');
+        else if (st.taken) tags.push('Newer card showing');
         else if (st.changed) tags.push('Changed here' + (st.v ? ', version ' + st.v : ''));
         if (st.hidden) tags.push('Hidden');
-        if (st.fileChanged) tags.push('Book file changed');
+        if (st.fileChanged) tags.push('Newer card waiting');
         if (st.draft) tags.push('Not saved yet');
         return '<li class="mg-row"><a class="mg-rlink" href="#/manage/r/' + encodeURIComponent(row.id) + '">' + A.art(r, 'mg-thumb') +
           '<span class="mg-rt"><b>' + esc(r.name) + '</b><span class="hint">Card ' + esc(r.no || '-') + ' · ' + esc(KIND[r.kind] || '') + '</span>' +
-          (tags.length ? '<span class="chips">' + tags.map(function (t) { return '<span class="tag' + (/Hidden|changed/.test(t) ? ' maybe' : '') + '">' + esc(t) + '</span>'; }).join('') + '</span>' : '') +
+          (tags.length ? '<span class="chips">' + tags.map(function (t) { return '<span class="tag' + (/Hidden|changed|waiting/.test(t) ? ' maybe' : '') + '">' + esc(t) + '</span>'; }).join('') + '</span>' : '') +
           '</span></a></li>';
       }).join('') + '</ul>' + (rows.length > shown.length ? '<div class="btn-row"><button type="button" class="btn" data-mg="more">Show all ' + rows.length + '</button></div>' : '') : '<p class="hint">No recipe matches.</p>';
     }
@@ -232,7 +272,8 @@
   // the recipe as it is now (the change saved in the book, or js/data.js), never the object js/app.js worked on
   function startFor(id) {
     var c = X.change(id), base = X.pristine(id);
-    if (c && c.r && !c.off) return { id: id, isNew: false, d: X.carry ? X.carry(clone(c.r)) : clone(c.r), meta: { v: c.v, src: c.src || (base ? 'book' : 'new'), base: c.base || '', removed: !!c.removed, off: false, by: c.by || '', upd: c.upd || 0 } };
+    // a taken copy (X.change gives the newer card for it) opens on the newer card, as a version of his: a save makes his again
+    if (c && c.r && !c.off) return { id: id, isNew: false, taken: !!c.taken && !X.sameAsFile(id), d: X.carry ? X.carry(clone(c.r)) : clone(c.r), meta: { v: c.v, src: c.src || (base ? 'book' : 'new'), base: c.base || '', removed: !!c.removed, off: false, by: c.by || '', upd: c.upd || 0 } };
     if (base) return { id: id, isNew: false, d: base, meta: { v: c ? c.v : 0, src: 'book', base: X.fingerprint(id), removed: false, off: !!(c && c.off), by: c ? c.by : '', upd: c ? c.upd : 0 } };
     return null;
   }
@@ -297,9 +338,9 @@
   function dirty() { var e = M.ed; return !!(e && e.d && snapOf(e) !== e.snap); }
   // Save on a recipe already in the book is off until something changed: a save makes a new version, and for a recipe
   // from js/data.js it makes the book's copy win over the file from then on. A new recipe keeps Save on (check() says
-  // what it needs). The book file changed since this version was made (29 Oct 2026): Save stays on, so the head chef
-  // can check it and keep this version, which takes the flag away.
-  function unchanged(e) { return !!(e && !e.isNew && !dirty() && !status(e.id).fileChanged); }
+  // what it needs). A newer card waiting (14 Dec 2026, was Book file changed with Save on): Keep mine on its note keeps
+  // this version, so Save stays off with nothing typed and the note's two choices are the only loud buttons.
+  function unchanged(e) { return !!(e && !e.isNew && !dirty()); }
   function dirtyNote() {
     var el = M.root && M.root.querySelector('.mg-state');
     // the chapters' dots and summaries follow typing without a redraw of the form (the focus stays in its box)
@@ -322,6 +363,7 @@
     if (dirty()) return 'Not saved yet. Kept on this device.';
     if (e.isNew) return 'New recipe.';
     if (e.savedAt) return 'Version ' + e.meta.v + '.';
+    if (e.taken && e.meta.v) return 'Newer card showing. Your version ' + e.meta.v + ' is kept.';
     return e.meta.v ? 'Saved. Version ' + e.meta.v + '.' : 'As in the book file. Nothing changed yet.';
   }
   /* After the tap (5 Nov 2026, docs/action-feedback.md): a save from this form leaves a small green stamp, "Saved 14:02",
@@ -676,10 +718,30 @@
       (DISH[e.d.kind] ? swRow('sw-special', sp, 'Special', sp ? 'In Specials, first on the Pass and Tiles.' : 'Not a special.') : '') +
       '</div>' + (dirty() ? '<p class="hint">Save to make the change.</p>' : '') + '</section>';
   }
+  /* The newer cards (14 Dec 2026, docs/recipe-newer-card-options/brief.md). Waiting: the owner changed the card after
+     the head chef's version and the book still shows his; he chooses here, with what changed in front of him. Taken:
+     the book shows the newer card by itself; his version is kept and comes back in one tap and a Save. */
+  function newerHTML(e, st) {
+    if (e.isNew || e.savedAt) return '';
+    var wh = newerWhen(e.id), who = 'The owner updated this recipe' + (wh ? ' on ' + wh : ''), v = st.v ? 'your version ' + st.v : 'your version';
+    if (st.fileChanged && !e.meta.off) {
+      var lines = newerLines(e.id), more = lines.length > 6 ? lines.length - 6 : 0;
+      return '<div class="box beige mg-newer" role="note"><span class="label">A newer card is waiting</span><div>' + esc(who) + ', after ' + esc(v) + '. The book still shows yours.</div>' +
+        (lines.length ? '<p class="hint">The newer card:</p><ul class="mg-newer-lines">' + lines.slice(0, 6).map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + (more ? '<li>and ' + more + ' more</li>' : '') + '</ul>' : '') +
+        '<div class="btn-row"><button type="button" class="btn dark' + (armed('off') ? ' lk-del' : '') + '" data-mg="off">' + (armed('off') ? 'Tap again: show the newer card' : 'Show the newer card') + '</button>' +
+        '<button type="button" class="btn" data-mg="keep-mine">Keep mine</button></div>' +
+        '<p class="hint">Keep mine: the card stays as yours, and the owner\'s changes are replaced at the next update. Your version stays in Earlier versions either way.</p></div>';
+    }
+    if (e.taken && st.taken && !dirty()) {
+      return '<div class="box mg-newer" role="note"><span class="label">Newer card showing</span><div>' + esc(who) + ', after ' + esc(v) + '. The book shows the newer card, and ' + esc(v) + ' is kept.</div>' +
+        '<div class="btn-row"><button type="button" class="btn" data-mg="mine-use">Use my version again</button></div></div>';
+    }
+    return '';
+  }
   function moreHTML(e) {
     if (e.isNew) return '';
     var st = status(e.id), base = X.pristine(e.id), out = '';
-    if (base && !e.meta.off && (st.changed || e.meta.v)) out += '<div class="btn-row"><button type="button" class="btn' + (armed('off') ? ' lk-del' : '') + '" data-mg="off">' + (armed('off') ? 'Tap again: show the book file\'s copy' : 'Go back to the book file\'s copy') + '</button></div><p class="hint">Staff then see the recipe as js/data.js has it. This version stays in the earlier versions.</p>';
+    if (base && !e.meta.off && !st.taken && !st.fileChanged && (st.changed || e.meta.v)) out += '<div class="btn-row"><button type="button" class="btn' + (armed('off') ? ' lk-del' : '') + '" data-mg="off">' + (armed('off') ? 'Tap again: show the book file\'s copy' : 'Go back to the book file\'s copy') + '</button></div><p class="hint">Staff then see the recipe as js/data.js has it. This version stays in the earlier versions.</p>';
     if (!out) return '';
     return '<section class="set-block mg-sec" aria-labelledby="mg-h-more"><h3 class="h3" id="mg-h-more">The book file</h3>' + out + '</section>';
   }
@@ -723,7 +785,7 @@
       (st && !e.isNew && A.byId(e.id) ? '<a class="p-x" href="#/r/' + encodeURIComponent(e.id) + '">Open the card</a>' : '') + '</div>';
     var kept = e.kept ? '<div class="box beige mg-kept" role="note"><span class="label">Changes not saved yet</span><div>This device kept changes to this recipe from ' + esc(B().dayShort(e.kept.at) + ' ' + B().clock(e.kept.at)) + '.</div>' +
       '<div class="btn-row"><button type="button" class="btn dark" data-mg="kept-use">Keep editing them</button><button type="button" class="btn lk-del" data-mg="kept-drop">' + (armed('kept-drop') ? 'Tap again to throw them away' : 'Throw them away') + '</button></div></div>' : '';
-    var fileNote = st && st.fileChanged ? '<div class="box beige" role="note"><span class="label">The book file changed</span><div>js/data.js has a newer copy of this recipe than the one this change was made from. Check the steps and amounts, then Save to keep this version, or go back to the book file\'s copy (The book file, below).</div></div>' : '';
+    var fileNote = st ? newerHTML(e, st) : '';
     var conflict = e.conflict ? '<div class="warn" role="alert"><span class="label">Changed on another device</span><span>Version ' + esc(e.conflict.v) + ' was saved' + (e.conflict.who ? ' by ' + esc(e.conflict.who) : '') + (e.conflict.when ? ' at ' + esc(e.conflict.when) : '') + ' after you opened this recipe.</span>' +
       '<div class="btn-row"><button type="button" class="btn' + (armed('theirs') ? ' lk-del' : '') + '" data-mg="theirs">' + (armed('theirs') ? 'Tap again: your changes go' : 'Open theirs') + '</button><button type="button" class="btn dark" data-mg="mine">Save mine over it</button></div></div>' : '';
     var errs = e.errs.length ? '<div class="warn" role="alert"><span class="label">Not saved yet</span><ul class="mg-errs">' + e.errs.map(function (x) { return '<li><a href="#' + esc(x.at) + '" data-mg="goto" data-v="' + esc(x.at) + '">' + esc(x.msg) + '</a></li>'; }).join('') + '</ul></div>' : '';
@@ -832,9 +894,11 @@
   function save(force) {
     var e = M.ed;
     if (!e || e.saving) return;
+    // the newer card's choice this tap was for (Show the newer card, Keep mine): only this save, even one turned away
+    var choice = e.newerChoice || ''; e.newerChoice = '';
     // nothing changed: Save is off, and a button left on by an older page saves nothing either (Go back to the book
     // file's copy, Hide and Earlier versions change the form first, so they still save; Save mine over it is force)
-    if (!force && unchanged(e)) { draw(); return; }
+    if (!force && unchanged(e) && choice !== 'mine') { draw(); return; }
     e.msg = ''; e.failed = false; e.conflict = force ? null : e.conflict;
     keepNow();   // kept on this device until the save is confirmed
     if (!e.meta.off && !e.meta.removed && !check(e)) { draw(); focusId(e.errs[0].at); return; }
@@ -842,6 +906,8 @@
     var api = B(), owner = M.identity, context = api.writeContext ? api.writeContext() : null;
     var id = e.id, clean = cleanRecipe(e), menu = menuAfter(e), submitted = snapOf(e), recorder = api.who();
     var savedMeta = { src: e.meta.src, removed: !!e.meta.removed, off: !!e.meta.off };
+    // the words after the tap for the newer card's two choices (Show the newer card, Keep mine)
+    var newerOff = savedMeta.off && !!choice, keptMine = !savedMeta.off && choice === 'mine';
     e.saving = 'Saving...'; draw();
     var slow = setTimeout(function () { if (M.ed === e && e.saving) { e.saving = 'Waiting for the signal. Your changes are kept on this device and go when the signal is back.'; dirtyNote(); } }, 4000);
     var fs, prev;
@@ -856,7 +922,8 @@
         e.conflict = { v: sv, who: server && server.by ? api.nameOf(server.by) : '', when: when(server && server.upd), rec: server };
         draw(); return null;
       }
-      prev = server === 'offline' ? X.change(id) : server;
+      // Earlier versions keep the head chef's own copy as saved: with no signal, X.mine, never the newer card X.change shows
+      prev = server === 'offline' ? (X.mine ? X.mine(id) : X.change(id)) : server;
       var v = sv + 1, rec = { r: clean, v: v, upd: api.now(), src: savedMeta.src, base: savedMeta.src === 'book' ? X.fingerprint(id) : '', removed: savedMeta.removed };
       if (savedMeta.off) rec.off = true;
       var idx = { r: {}, upd: api.now() };
@@ -875,7 +942,7 @@
       var newer = snapOf(e) !== submitted;
       X.put(api.pin(), id, done.rec, done.idx);
       api.changed();
-      e.saving = ''; e.meta.v = done.v; e.meta.by = recorder; e.meta.upd = done.rec.upd; e.conflict = null; e.hist = null;
+      e.saving = ''; e.meta.v = done.v; e.meta.by = recorder; e.meta.upd = done.rec.upd; e.conflict = null; e.hist = null; e.taken = false;
       e.savedAt = B().clock(done.rec.upd); e.doneUntil = Date.now() + 1200;
       setTimeout(function () { if (M.ed === e && !e.saving) draw(); }, 1250);
       lsSet(draftKey(e.key), '');
@@ -894,7 +961,7 @@
       else { e.snap = submitted; keepNow(); }
       // the slip names the recipe (6 Nov 2026, docs/action-feedback.md): never "Saved" alone when the thing has a name
       var nm = clean.name || id;
-      toast(savedMeta.removed ? 'Hidden from the book: ' + nm + '. Version ' + done.v + '.' : savedMeta.off ? 'Back to the book file\'s copy: ' + nm + '. Version ' + done.v + '.' : 'Saved ' + nm + '. Version ' + done.v + '.', true);
+      toast(savedMeta.removed ? 'Hidden from the book: ' + nm + '. Version ' + done.v + '.' : savedMeta.off ? (newerOff ? 'Showing the newer card: ' + nm + '. Version ' + done.v + '.' : 'Back to the book file\'s copy: ' + nm + '. Version ' + done.v + '.') : keptMine ? 'Kept your card: ' + nm + '. Version ' + done.v + '.' : 'Saved ' + nm + '. Version ' + done.v + '.', true);
       if (wasNew) {
         if (M.root && !M.suspended && !workLock()) { history.replaceState(history.state, '', '#/manage/r/' + encodeURIComponent(id)); if (A.noteRoute) A.noteRoute(true); M.sub = ['r', id]; }
         else e.savedRoute = ['r', id];
@@ -998,16 +1065,20 @@
       return (api.fromServer ? api.fromServer(api.docRef('recipes', id)) : fs.getDocFromServer(api.docRef('recipes', id))).then(function (sn) { return sn.exists() ? sn.data() : null; }, function () { return 'offline'; });
     }).then(function (server) {
       var cur = server === 'offline' ? X.change(id) : server, base = X.pristine(id);
-      var r = cur && cur.r && !cur.off ? clone(cur.r) : base;
+      // a taken copy (the newer cards): the book shows the newer card, so the change is made to that card, never to the
+      // head chef's older copy, which would quietly bring the old card back on every phone
+      var tk = !!(cur && base && (cur.taken || X.taken && X.taken(id, cur)));
+      var r = cur && cur.r && !cur.off && !tk ? clone(cur.r) : base;
       if (!r) return null;
       var was = JSON.stringify(r);
       mutate(r);
       if (JSON.stringify(r) === was && cur && !cur.off) return null;
       var t = X.tidy(r, id); if (!t) return null;
-      var v = (cur ? cur.v : 0) + 1, rec = { r: t, v: v, upd: api.now(), src: cur && cur.src ? cur.src : (base ? 'book' : 'new'), base: base ? (cur && cur.base && !cur.off ? cur.base : X.fingerprint(id)) : '', removed: !!(cur && cur.removed) };
+      var v = (cur ? cur.v : 0) + 1, rec = { r: t, v: v, upd: api.now(), src: cur && cur.src ? cur.src : (base ? 'book' : 'new'), base: base ? (cur && cur.base && !cur.off && !tk ? cur.base : X.fingerprint(id)) : '', removed: !!(cur && cur.removed) };
       var ops = [['set', api.docRef('recipes', id), rec]];
       if (cur && cur.v) {
-        var old = {}; ['r', 'v', 'upd', 'by', 'src', 'base', 'removed', 'off'].forEach(function (k) { if (cur[k] !== undefined) old[k] = cur[k]; });
+        var was0 = server === 'offline' && X.mine ? X.mine(id) || cur : cur;
+        var old = {}; ['r', 'v', 'upd', 'by', 'src', 'base', 'removed', 'off'].forEach(function (k) { if (was0[k] !== undefined) old[k] = was0[k]; });
         ops.push(['set', fs.doc(api.db(), 'kitchens', api.pin(), 'recipes', id, 'hist', String(cur.v)), { was: old, at: api.now() }]);
       }
       return { ops: ops, rec: rec, v: v };
@@ -1152,6 +1223,11 @@
     if (M.identity && M.identity !== owner) drop();
     if (workLock() || !P.bookEdit()) return;
     M.identity = owner; M.suspended = false;
+    // #/manage/waiting (the chef panel's Today row, 14 Dec 2026): the list, filtered to the newer cards waiting
+    if (sub[0] === 'waiting' && !sub[1]) {
+      M.chip = 'filechanged'; M.more = false; sub = []; key = ''; drawn = 'waiting';
+      history.replaceState(history.state, '', '#/manage'); if (A.noteRoute) A.noteRoute(true);
+    }
     if (M.ed && M.ed.drawAfterSave) {
       var saved = M.ed, recipe = saved.drawAfterSave, drawO = saved.drawAfterSaveO; saved.drawAfterSave = ''; saved.drawAfterSaveO = null;
       Promise.resolve().then(function () { if (owns(saved, owner) && !workLock() && P.bookEdit()) autoDraw(recipe, saved, drawO); else if (owns(saved, owner)) { saved.drawAfterSave = recipe; saved.drawAfterSaveO = drawO; } });
@@ -1322,7 +1398,11 @@
       else { e.menuWas = clone(e.menu); e.menu = { sec: A.specials, after: '$' }; }
       keepDraft(); draw(); focusSw(a); return;
     }
-    if (a === 'off') { if (!arm('off')) return; e.meta.off = true; e.meta.removed = false; save(false); return; }
+    if (a === 'off') { if (!arm('off')) return; if (status(e.id).fileChanged) e.newerChoice = 'newer'; e.meta.off = true; e.meta.removed = false; save(false); return; }
+    // Keep mine (a newer card waits): his card as it is, saved as a new version, so the book keeps it
+    if (a === 'keep-mine') { e.newerChoice = 'mine'; save(false); return; }
+    // Use my version again (the book shows the newer card): his kept version goes over the form, Save makes it the card
+    if (a === 'mine-use') { var mc = X.mine && X.mine(e.id); if (mc && mc.r) { e.d = X.carry ? X.carry(clone(mc.r)) : clone(mc.r); e.handTags = !!(mc.r.contains || mc.r.check); e.meta.removed = false; e.meta.off = false; keepDraft(); draw(); toast('Your version ' + mc.v + ' is in the form. Save to make it the card again.'); } return; }
   });
   function onField(ev) {
     if (!M.root || !M.root.contains(ev.target)) return;

@@ -53,6 +53,10 @@
   on the guest menu, so they sit after the menu sections.
   Specials always shows first. The head chef's Special switch in Manage Recipes puts a dish in it.
 
+  bookCards (written by the nightly fold, never by hand; docs/recipe-fold.md) names the head chef's saved copies
+  the phones leave by themselves: taken, the book shows the card in this file; waiting, his card shows until he
+  chooses. Each is [version, saved at, owner changed at]. Leave it out when there is none.
+
   fnStock (just below) names the function platter items the kitchen keeps in stock instead of ordering them for each
   function: the sauces and dips (head chef, 18 Nov 2026). On a function's line on the order list, What it needs lists
   them under "Check you have", not "to order". A platter item with a link to a house recipe is made here: it shows
