@@ -914,7 +914,9 @@
       mine.ready = !mine.open && !mine.held && mine.entries.length > 0;
       if (!mine.open && !mine.entries.length) out.review.push({ name: mine.name, reason: 'Nothing on its card has a supplier item yet.' });
       if (!mine.ready) return;
-      var sums = new Map(), from = new Map(), lines = cardLines(mine.card);
+      // only the card with the dish's own name: a card guessed or chosen for a till name never names a line
+      var own = dishCard(mine.name, recipes).recipe, lines = own && own.id === mine.card.id ? cardLines(mine.card) : [];
+      var sums = new Map(), from = new Map();
       mine.entries.forEach(function (e) {
         var it = items.get(e.item), kind = unitKind(e.unit), o = it.orders.find(function (x) { return x.unit === kind; });
         var each = kind === e.unit ? e.amount : C.convert(e.amount, e.unit, kind);
@@ -923,8 +925,8 @@
       });
       sums.forEach(function (qty, label) {
         var row = { line: 0, name: mine.name, item: label, qty: qty, partial: false }, made = from.get(label);
-        // the card line this supplier item is for (open item 21): one line made it, the usual serve, the line once on
-        // the card and the amount counts it (cardLineIn()); planPortionMap() saves it on the part
+        // the card line this supplier item is for (open item 21): the dish's own card, one line made it, the usual
+        // serve, the line once on the card and the amount counts it (cardLineIn()); planPortionMap() saves it on the part
         var e = made.length === 1 && !made[0].line.portion && !made[0].line.till ? made[0] : null;
         var kept = e && cardLineIn({ amount: e.amount, unit: e.unit }, lines, e.line.key);
         if (kept) { row.cardLine = kept.line; row.cardQ = kept.lineQ; }

@@ -563,8 +563,8 @@ test('step 2 asks once per ingredient and trim once per supplier item, and holds
   assert.deepEqual(first.notCounted.map(i => [i.name, i.dishes]), [['Sea salt flakes', ['250g Rump']], ['Beef patty', ['Burger']]]);
   assert.deepEqual(first.review.map(r => r.name), ['Pie']);
   // only the settled dish goes in the map; a count with no unit on the card is counted in pieces
-  // the row names the card line it came from (open item 21), and the saved part keeps it for Update
-  assert.deepEqual(first.map.rows, [{ line: 0, name: 'Parmy (Special)(Mexican)', item: handCut.name, qty: 1, partial: false, cardLine: 'chicken schnitzel | hand cut', cardQ: '1' }]);
+  // a card the chef said Yes to for this till name (a guess) names no card line (open item 21)
+  assert.deepEqual(first.map.rows, [{ line: 0, name: 'Parmy (Special)(Mexican)', item: handCut.name, qty: 1, partial: false }]);
   assert.deepEqual(first.map.units, [{ name: handCut.name, unit: 'pieces', yield: null }]);
   assert.equal(S.planPortionMap(first.map, report([]), links, stepFourCatalogue, first.chosen, new Set()).link.length, 1);
 
@@ -903,26 +903,31 @@ test('a raised card offers Update only when every said line has its own saved pa
   assert.equal(short([after], cardSarnie, raised).size, 0);
 });
 
-test('a link made from the recipe cards keeps its card line; a workbook map row never has one', () => {
-  const dishes = [{ name: 'Parmy (Special)(Mexican)', qty: 31, recipeId: 'card-parmy' }];
-  const links = [link('Schnitzel French', part(handCut, 1, 'pieces', 30))];
-  const cp = S.cardPlan(dishes, stepFourCards, links, stepFourCatalogue, {});
-  const plan = S.planPortionMap(cp.map, report([]), links, stepFourCatalogue, cp.chosen, new Set());
-  const made = plan.links.find(l => l.name === 'Parmy (Special)(Mexican)');
-  assert.deepEqual(made.parts.map(p => [p.amount, p.unit, p.line, p.lineQ]), [[1, 'pieces', 'chicken schnitzel | hand cut', '1']]);
+test('a link made from the dish’s own recipe card keeps its card line; a guessed card or a workbook row never has one', () => {
+  const dishes = [{ name: '250g Rump', qty: 40, recipeId: 'card-rump' }];
+  const own = S.cardPlan(dishes, stepFourCards, [], stepFourCatalogue, {});
+  const yes = { confirmed: new Set(own.ingredients.map(i => i.key)), trim: new Map([[S.itemKey(supplierId, steak.id), 10]]) };
+  const cp = S.cardPlan(dishes, stepFourCards, [], stepFourCatalogue, yes);
+  const rumpKey = S.cardLines(cardRump).find(l => l.name === 'Rump').key;
+  assert.deepEqual(cp.map.rows.map(r => [r.name, r.qty, r.cardLine, r.cardQ]), [['250g Rump', 275, rumpKey, '250 g']]);
+  const plan = S.planPortionMap(cp.map, report([]), [], stepFourCatalogue, cp.chosen, new Set());
+  const made = plan.links.find(l => l.name === '250g Rump');
+  assert.deepEqual(made.parts.map(p => [p.amount, p.unit, p.line, p.lineQ]), [[275, 'g', rumpKey, '250 g']]);
   S.validateLink(made);
   // the same rows from a workbook carry no card line, so the parts have none
-  const plain = S.planPortionMap({ ...cp.map, rows: cp.map.rows.map(({ cardLine, cardQ, ...r }) => r) }, report([]), links, stepFourCatalogue, cp.chosen, new Set());
-  assert.equal('line' in plain.links.find(l => l.name === 'Parmy (Special)(Mexican)').parts[0], false);
+  const plain = S.planPortionMap({ ...cp.map, rows: cp.map.rows.map(({ cardLine, cardQ, ...r }) => r) }, report([]), [], stepFourCatalogue, cp.chosen, new Set());
+  assert.equal('line' in plain.links.find(l => l.name === '250g Rump').parts[0], false);
+  // the same card chosen for a till name it is not named for (a guess or Choose another): the rows name no card line
+  const other = S.cardPlan([{ name: 'Rump Special', qty: 12, recipeId: 'card-rump' }], stepFourCards, [], stepFourCatalogue, yes);
+  assert.deepEqual(other.map.rows.map(r => [r.name, r.qty, 'cardLine' in r]), [['Rump Special', 275, false]]);
   // a serve size typed for the till name is the chef's amount: its row has no card line
-  const wings = S.cardPlan([{ name: 'Chicken Wings - Small', qty: 50, recipeId: 'card-wings' }], stepFourCards, links, stepFourCatalogue,
-    { confirmed: new Set(S.cardPlan([{ name: 'Chicken Wings - Small', qty: 50, recipeId: 'card-wings' }], stepFourCards, links, stepFourCatalogue, {}).ingredients.map(i => i.key)),
-      typed: new Map([[S.nameKey('Chicken Wings - Small') + '#0', 300]]) });
+  const small = [{ name: 'Chicken Wings - Small', qty: 50, recipeId: 'card-wings' }];
+  const wings = S.cardPlan(small, stepFourCards, [], stepFourCatalogue,
+    { confirmed: new Set(S.cardPlan(small, stepFourCards, [], stepFourCatalogue, {}).ingredients.map(i => i.key)), typed: new Map([[S.nameKey('Chicken Wings - Small') + '#0', 300]]) });
   assert.deepEqual(wings.map.rows.map(r => [r.qty, 'cardLine' in r]), [[300, false]]);
   // two card lines on one supplier item add up to one part: it is neither line, so it has none
   const plate = { id: 'card-rump-plate', kind: 'main', name: 'Rump Plate', ingredients: [{ q: '150 g', name: 'Rump' }, { q: '50 g', name: 'Rump', note: 'extra' }] };
   const two = [{ name: 'Rump Plate', qty: 5, recipeId: plate.id }], book = [...stepFourCards, plate];
-  const sum = S.cardPlan(two, book, [], stepFourCatalogue, { confirmed: new Set(S.cardPlan(two, book, [], stepFourCatalogue, {}).ingredients.map(i => i.key)),
-    trim: new Map([[S.itemKey(supplierId, steak.id), 10]]) });
+  const sum = S.cardPlan(two, book, [], stepFourCatalogue, { confirmed: new Set(S.cardPlan(two, book, [], stepFourCatalogue, {}).ingredients.map(i => i.key)), trim: yes.trim });
   assert.deepEqual(sum.map.rows.map(r => [r.qty, 'cardLine' in r]), [[220, false]]);
 });
