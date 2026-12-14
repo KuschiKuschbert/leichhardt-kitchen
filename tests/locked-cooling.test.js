@@ -95,6 +95,21 @@ const open = (b, o) => L.open(b, '#/prep', Object.assign({ who: '', touch: true,
   ok(!/cooling/i.test(await panel(p) || ''), 'recorded on another device: the line goes at once (' + await panel(p) + ')');
   await p.context().close();
 
+  // the signal goes mid-run: no hold (an outage never keeps the update back all afternoon), and one record coming back from
+  // the server is not enough: the other is still a copy, so it still says could not check
+  p = await open(b, { clock: L.NOW + 29 * MIN, extra: turnedOn(batch(L.NOW - 90 * MIN)) });
+  await countChimes(p);
+  await p.clock.runFor(2 * MIN); await L.settle(p, 1000);
+  ok(/^Cooling check due/.test(await panel(p) || '') && await hold(p) === true, '14:31: due, the update waits');
+  // quiet: like the SDK, a listener whose copy has not changed hears nothing more
+  await p.evaluate(() => { window.__fake.quiet = true; window.__fake.chill(/\/cooling\//); }); await L.settle(p, 600);
+  ok(/^Could not check cooling/.test(await panel(p) || '') && await hold(p) === false, 'the signal goes: could not check, and no update hold (' + await panel(p) + ')');
+  await p.evaluate(() => window.__fake.warmOne(/\/cooling\/current$/)); await L.settle(p, 600);
+  ok(/^Could not check cooling/.test(await panel(p) || '') && await hold(p) === false, 'only the timer comes back: still could not check, the confirmations are still a copy (' + await panel(p) + ')');
+  await p.evaluate(() => window.__fake.warm()); await L.settle(p, 800);
+  ok(/^Cooling check due/.test(await panel(p) || '') && await hold(p) === true && await chimes(p) === 1, 'both back: due again, the update waits, no second ring');
+  await p.context().close();
+
   // a screen reloaded and not tapped since cannot play yet: it does not mark the stage, so the person who signs in hears it
   p = await open(b, { clock: L.NOW + 35 * MIN, extra: turnedOn(batch(L.NOW - 90 * MIN)) });
   await countChimes(p, false);
