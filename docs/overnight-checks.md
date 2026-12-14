@@ -8,7 +8,7 @@ Leichhardt's encrypted nightly backup failed at its first step on most nights fr
 
 ## What the owner sees
 
-One row, in the admin Inbox only. Nothing changes on any service page.
+One row, in the admin Inbox, and since 14 Dec 2026 the last real copy in Settings' Backup row (below). Nothing changes on any service page.
 
 | State | Where | Tag | Title (examples) |
 | --- | --- | --- | --- |
@@ -25,6 +25,21 @@ One row, in the admin Inbox only. Nothing changes on any service page.
 - The owner's button, Open in GitHub, opens the failed job's log at its run, or the job's page when it did not run. The address is checked against this repository's Actions pages on the phone, when drawn and when tapped, and opens in a new tab.
 - **A later venue's head chef** (a kitchen whose platform owner is someone else) gets the same title in the quiet waiting row, last, tag "Owner to fix", no button, and the words "The book's owner fixes this. Tell them if it is still here tomorrow." Until the book knows which reader it is, it draws this quiet form.
 - The row counts once in the Inbox count, like the old Nightly run row. The Dashboard's freshness line is unchanged.
+
+## Settings shows the last real copy (14 Dec 2026)
+
+The owner asked: "show the last real backup time in Settings". The Backup row in Settings, About and help, right after Version, reads the same record and says the words below. Only the owner sees it, always, without searching (owner, 14 Dec 2026); the kitchen rows stay search-only. It opens the admin Tools page.
+
+| The record says | The row says |
+| --- | --- |
+| The newest backup passed, under 27 hours ago | Last copy today at 03:30 (or Last copy Sun, 13 Dec at 03:30) |
+| The newest backup failed | Failed. Last copy Sun, 13 Dec at 03:30 (or Failed. No copy found) |
+| No backup that did work for 27 hours (the Inbox's Not run rule) | Late. Last copy Sat, 12 Dec at 03:30 |
+| No record yet, a refused or failed read, a damaged record, a backup the check could not find, still reading | Every night at 03:30, the schedule, never a word that it is fine |
+
+- Times are kitchen time, said the way the Inbox says them (`LK_PREP.backupWords()` in `js/prep.js`, the book's clock).
+- **The read:** `jobsRead()` in `js/prep.js` is the one read of `analysis/jobs`, for the Inbox and Settings both. Settings asks for it at most once a visit (`backupCheck()`), only for the reader the Inbox is for, when About and help is drawn: 1 read, none when the Inbox or an earlier visit read it under an hour ago. A redraw never asks again. A failed read is asked again on the next visit, once. Staff, sous chefs and a head chef without the admin panel never read it.
+- The admin Tools page (Kitchen PIN and backup) still says the schedule, "every night at 03:30": it reads nothing of its own.
 
 ## How it is checked
 
@@ -48,11 +63,12 @@ each: { st: 'ok' | 'failed' | 'none' | 'missing', last, good, url, step }
 ## Reads and writes
 
 - The Inbox reads `analysis/dashboard`, `analysis/health` and `analysis/jobs` when it opens and on Refresh: 3 reads (2 before). Each read is caught on its own: a failed jobs read never reads as fine.
+- Settings' Backup row (14 Dec 2026): at most 1 read of `analysis/jobs` a visit, for the owner only, 0 when a copy under an hour old is held (the Inbox's, or an earlier visit's).
 - The check writes one record per live venue a run: about 2 to 6 writes a day.
 
 ## Files and tests
 
-`scripts/overnight-check.cjs`, `scripts/overnight-write.mjs`, `.github/workflows/overnight-check.yml`, `scripts/night-watch.cjs` (the Overnight check entry), `js/admin-dashboard.js` (the row), `js/prep.js` (the dashboard adapter: the read and who can fix). Tests: `tests/overnight-check.test.js`, `tests/night-watch.test.js`, `tests/admin-inbox.test.js`, `tests/roles.test.js`, `tests/safe-text.test.js`, `tests/read-budget.test.js`.
+`scripts/overnight-check.cjs`, `scripts/overnight-write.mjs`, `.github/workflows/overnight-check.yml`, `scripts/night-watch.cjs` (the Overnight check entry), `js/admin-dashboard.js` (the row), `js/prep.js` (the dashboard adapter, `jobsRead()` the one read, who can fix, and Settings' `backupCheck()` and `backupWords()`), `js/app.js` (Settings' Backup row, `stBackupRow()`). Tests: `tests/overnight-check.test.js`, `tests/night-watch.test.js`, `tests/admin-inbox.test.js`, `tests/settings.test.js`, `tests/roles.test.js`, `tests/safe-text.test.js`, `tests/read-budget.test.js`, `tests/rules/client-shapes.test.mjs`; proof `tests/proofs/settings-backup-time.proof.js`.
 
 ## Not proved yet
 
