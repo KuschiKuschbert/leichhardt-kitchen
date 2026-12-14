@@ -979,13 +979,20 @@
     var out = new Map(), list = Array.isArray(recipes) ? recipes : [], all = activeItems(catalogue);
     if (!changes || !changes.size) return out;
     var byId = new Map(list.filter(function (r) { return r && r.id; }).map(function (r) { return [r.id, r]; }));
-    var memory = null, trims = null;
-    // A line's usual supplier item: the one earlier links use for it, else one clear name match; null when unknown
+    var memory = new Map(), trims = new Map(), cur = '', asLinked = null;
+    /* What the other dishes' links say, for the line memory and the trims below. Each link is read against its card as
+       linked: a changed card as it was before the change when that is sure, else as shown. Fitted to a raised card a
+       link lands its parts on the wrong lines (210 g of chips fits a rump raised to 180 g) and shows trims nobody typed
+       (165 g on a card raised to 160 g reads as 3 %). The dish being checked is left out: its link was made for the
+       card before. One memory for each dish checked, worked out on the phone */
+    function othersLinked() {
+      if (!asLinked) asLinked = list.map(function (r) { var ch = r && changes.get(r.id); return ch && ch.before && !ch.moved ? Object.assign({}, ch.before, { id: r.id }) : r; });
+      return (links || []).filter(function (l) { var c = l && dishCard(l.name, asLinked).recipe; return !c || c.id !== cur; });
+    }
+    // A line's usual supplier item: the one the other dishes' links use for it, else one clear name match; null when unknown
     function pickOf(line) {
-      // only links whose card did not change: a link made for the card before, fitted to the raised lines, lands its
-      // parts on the wrong lines (200 g of chips fits the topside raised to 180 g, the 165 g steak no longer does)
-      if (!memory) memory = cardMemory((links || []).filter(function (l) { var c = l && dishCard(l.name, list).recipe; return !c || !changes.has(c.id); }), list, catalogue);
-      var pick = memory.get(line.key) || null;
+      if (!memory.has(cur)) memory.set(cur, cardMemory(othersLinked(), asLinked, catalogue));
+      var pick = memory.get(cur).get(line.key) || null;
       if (!pick && !unsettled(line.name)) {
         var scored = all.map(function (c) { return { c: c, score: nameScore(line.name, c.item) }; }).filter(function (x) { return x.score > 0; })
           .sort(function (a, b) { return b.score - a.score; });
@@ -1004,8 +1011,8 @@
     // A trim a chef types: a multiple of 5 %, or the one another link holds for the same supplier item
     function sureTrim(p, pct) {
       if (pct % 5 === 0) return true;
-      if (!trims) trims = trimMemory(links, list, catalogue);
-      return (trims.get(itemKey(p.sid, p.iid)) || []).some(function (m) { return m.pct === pct; });
+      if (!trims.has(cur)) trims.set(cur, trimMemory(othersLinked(), asLinked, catalogue));
+      return (trims.get(cur).get(itemKey(p.sid, p.iid)) || []).some(function (m) { return m.pct === pct; });
     }
     (links || []).forEach(function (link) {
       if (!link || !link.parts || !link.parts.length || tillPortion(link.name)) return;
@@ -1018,6 +1025,7 @@
       }
       var ch = card && changes.get(card.id);
       if (!ch || !ch.before) return;
+      cur = card.id;
       var was = renamed && ch.before.name !== card.name ? ch.before.name : '';
       var before = cardLines(ch.before).filter(function (l) { return l.kind === 'amount'; });
       var after = cardLines(card).filter(function (l) { return l.kind === 'amount'; });

@@ -804,3 +804,51 @@ test('the dish’s own link never says which item a raised line is: 200 g of chi
   const both = short([link('Steak Sandwich', part(steak, 165, 'g', 1000), part(bacon, 90, 'g', 1000))], sarnie, scaled, {}, [...stepFourCards, scaled], shop).get(S.nameKey('Steak Sandwich'));
   assert.deepEqual(both.parts.map(p => [p.iid, p.offer]), [[steak.id, { amount: 198, unit: 'g' }], [bacon.id, { amount: 108, unit: 'g' }]]);
 });
+
+test('another dish’s link still says which item a line is, whatever the head chef did to that dish’s card', () => {
+  const fries = { id: 'sample-fries', name: 'FRIES 10MM STRAIGHT CUT', pack: '', orderUnit: 'kg', parUnit: 'kg', factor: 1 };
+  const thigh = { id: 'sample-thigh', name: 'CHICKEN THIGH CRUMBED', pack: '', orderUnit: 'boxes', parUnit: 'boxes', factor: 1 };
+  const shop = [{ id: supplierId, name: 'Sample', items: [steak, fries, thigh] }];
+  const poutine = { id: 'card-poutine', kind: 'side', name: 'Poutine Fries', ingredients: [{ q: '200 g', name: 'Chips' }, { q: '160 ml', name: 'Gravy' }] };
+  const burger = { id: 'card-burger', kind: 'main', name: 'Chicken Burger', ingredients: [{ q: '1', name: 'Crumbed thigh' }, { q: '150 g', name: 'Chips' }] };
+  const raised = moved(burger, [null, '180 g']), gravy = moved(poutine, [null, '180 ml']);
+  const sold = [link('Poutine Fries', part(fries, 200, 'g', 1000)), link('Chicken Burger', part(thigh, 1, 'pieces', 40), part(fries, 150, 'g', 1000))];
+  // "chips" is not in the item's name: only the Poutine's link says the Chips line is the fries
+  const said = (poutineChange, book) => {
+    const changes = edits([burger, raised]);
+    if (poutineChange) changes.set('card-poutine', { before: poutineChange.before, exact: !!poutineChange.before, moved: false, v: 1, upd: 1765670400000, by: 'staff-sample' });
+    const row = S.cardShort(sold, book, shop, changes).get(S.nameKey('Chicken Burger'));
+    return row ? row.parts.map(p => [p.iid, p.offer]) : null;
+  };
+  const want = [[fries.id, { amount: 180, unit: 'g' }]];
+  assert.deepEqual(said(null, [...stepFourCards, poutine, raised]), want, 'the Poutine card never changed');
+  assert.deepEqual(said({ before: poutine }, [...stepFourCards, gravy, raised]), want, 'the Poutine gravy changed in the book');
+  assert.deepEqual(said({ before: null }, [...stepFourCards, poutine, raised]), want, 'the Poutine change already folded into the book file');
+});
+
+test('another raised dish’s link is read against its card before the change, so it never names the wrong item', () => {
+  const chips = { id: 'sample-chips', name: 'FROZEN CHIPS STRAIGHT CUT', pack: '', orderUnit: 'kg', parUnit: 'kg', factor: 1 };
+  const shop = [{ id: supplierId, name: 'Sample', items: [steak, chips] }];
+  const plate = (id, name) => ({ id, kind: 'main', name, ingredients: [{ q: '150 g', name: 'Rump' }, { q: '1 portion', name: 'Chips' }] });
+  const lunch = plate('card-lunch', 'Lunch Steak'), dinner = plate('card-dinner', 'Dinner Steak');
+  const lunch2 = moved(lunch, ['180 g']), dinner2 = moved(dinner, ['250 g']);
+  // fitted to the Lunch Steak raised to 180 g, its 210 g chips part looks like the rump: the Dinner Steak's chips would
+  // then be said against the rump line
+  const sold = [link('Lunch Steak', part(steak, 165, 'g', 1000), part(chips, 210, 'g', 1000)), link('Dinner Steak', part(steak, 165, 'g', 1000), part(chips, 210, 'g', 1000))];
+  const out = S.cardShort(sold, [...stepFourCards, lunch2, dinner2], shop, edits([lunch, lunch2], [dinner, dinner2]));
+  assert.deepEqual(out.get(S.nameKey('Dinner Steak')).parts.map(p => [p.iid, p.offer]), [[steak.id, { amount: 275, unit: 'g' }]]);
+  assert.deepEqual(out.get(S.nameKey('Lunch Steak')).parts.map(p => [p.iid, p.offer]), [[steak.id, { amount: 198, unit: 'g' }]]);
+});
+
+test('an odd trim is sure only from another dish’s link read as linked, never from one fitted to its raised card', () => {
+  const plate = (id, name, q) => ({ id, kind: 'main', name, ingredients: [{ q, name: 'Rump' }] });
+  const lunch = plate('card-lunch', 'Lunch Steak', '150 g'), dinner = plate('card-dinner', 'Dinner Steak', '160 g');
+  const lunch2 = moved(lunch, ['160 g']), dinner2 = moved(dinner, ['200 g']);
+  // the Lunch Steak's 165 g was a 10 % trim on 150 g; fitted to its card raised to 160 g it reads as 3 %
+  const sold = [link('Lunch Steak', part(steak, 165, 'g', 1000)), link('Dinner Steak', part(steak, 165, 'g', 1000))];
+  const p = S.cardShort(sold, [...stepFourCards, lunch2, dinner2], stepFourCatalogue, edits([lunch, lunch2], [dinner, dinner2])).get(S.nameKey('Dinner Steak')).parts[0];
+  assert.deepEqual([p.pct, p.why, p.offer], [3, 'trim', null]);
+  // a dish whose card did not change still makes 3 % sure for the item
+  const kept = S.cardShort([link('Lunch Steak', part(steak, 165, 'g', 1000)), link('Dinner Steak', part(steak, 165, 'g', 1000))], [...stepFourCards, plate('card-lunch', 'Lunch Steak', '160 g'), dinner2], stepFourCatalogue, edits([dinner, dinner2])).get(S.nameKey('Dinner Steak')).parts[0];
+  assert.deepEqual([kept.pct, kept.why, kept.offer], [3, '', { amount: 206, unit: 'g' }]);
+});
