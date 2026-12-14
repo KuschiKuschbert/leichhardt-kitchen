@@ -106,7 +106,9 @@ ok(G(0, '2026-12-13T17:05:00Z', [did('2026-12-13T17:00:30Z')]), 'and if A did th
 // also runs after each night job (workflow_run); those runs come before 05:07 and are not tonight's check.
 const O = 'overnight-check.yml', oi = W.JOBS.findIndex(j => j.file === O);
 const oc = (ms, runs, backupIn) => W.plan(at(ms), runs || {}, !!backupIn)[oi];
-const nightDone = { [L]: [did('2026-12-13T17:00:30Z')], [B]: [did('2026-12-13T17:30:30Z')], [F]: [did('2026-12-13T18:40:30Z')] };
+// These nights are Monday 14 Dec, so the week's lock probe passed at 04:00 too (the check also waits for it, below)
+const probeOk = { 'lock-probe.yml': [did('2026-12-13T18:00:30Z')] };
+const nightDone = Object.assign({ [L]: [did('2026-12-13T17:00:30Z')], [B]: [did('2026-12-13T17:30:30Z')], [F]: [did('2026-12-13T18:40:30Z')] }, probeOk);
 ok(oi === W.JOBS.length - 1 && W.JOBS[2].file === F, 'the overnight check is last and Fold recipes stays third (run() asks it again by place)');
 eq(W.JOBS[oi], { file: O, name: 'Overnight check', due: 127, work: 'Write', after: true }, 'the overnight check\'s entry');
 eq(oc('2026-12-13T19:00:00Z', nightDone).action, 'early', 'at 05:00 the check is early');
@@ -116,7 +118,7 @@ eq(oc('2026-12-13T19:07:30Z', Object.assign({}, nightDone, { [O]: [did('2026-12-
 eq(oc('2026-12-13T20:00:00Z', Object.assign({}, nightDone, { [O]: [did('2026-12-13T19:07:40Z')] })).action, 'passed', 'a check from 05:07 on that wrote the record: passed');
 eq(oc('2026-12-13T20:00:00Z', Object.assign({}, nightDone, { [O]: [did('2026-12-13T19:30:00Z')] })).action, 'passed', 'a check after a night job at 05:30 counts too');
 eq(oc('2026-12-13T19:10:00Z', Object.assign({}, nightDone, { [O]: [idle('2026-12-13T19:07:40Z')] })).action, 'start', 'a check the guard stopped counts as nothing');
-const wait = (ms, runs) => oc(ms, runs);
+const wait = (ms, runs) => oc(ms, Object.assign({}, probeOk, runs));
 eq(wait('2026-12-13T19:07:30Z', { [L]: [did('2026-12-13T17:00:30Z')], [B]: [run('2026-12-13T19:05:00Z', 'in_progress')] }),
   { file: O, name: 'Overnight check', action: 'waiting', why: 'waits for the night jobs to finish' }, 'backup still running at 05:07: the check waits');
 eq(wait('2026-12-13T19:10:00Z', { [L]: [failed('2026-12-13T17:00:30Z', '2026-12-13T17:04:00Z'), failed('2026-12-13T17:30:30Z', '2026-12-13T17:34:00Z')], [B]: [did('2026-12-13T17:30:30Z')] }).action,
@@ -130,7 +132,20 @@ eq(wait('2026-12-13T19:10:00Z', Object.assign({}, nightDone, { [O]: [run('2026-1
 ok(W.guard(W.JOBS[oi], [], at('2026-12-13T19:07:30Z'), false, true), 'the guard: the watch\'s check while backup runs does nothing');
 ok(!W.guard(W.JOBS[oi], [], at('2026-12-13T19:07:30Z'), false, false), 'the guard: the watch\'s check at 05:07 with the night jobs done goes ahead');
 ok(W.guard(W.JOBS[oi], [did('2026-12-13T19:07:40Z')], at('2026-12-14T00:00:00Z'), false, false), 'the guard: GitHub\'s late timed check after tonight\'s check passed does nothing');
-eq(W.AFTER, [L, B], 'the check waits for learning and backup only');
+eq(W.AFTER, [L, B], 'tonight\'s check counts from when learning and backup finished');
+eq(W.WAIT, [L, B, 'lock-probe.yml'], 'the check waits for learning, backup and the Monday lock probe');
+// Monday: the probe failed at 04:00 and 04:30 (its 10 minute limit) and its third try is running or due; a check now
+// would read try 2's failure, and try 3's pass would not reach the Inbox until Tuesday
+const pfail = (c, u) => run(c, 'completed', 'failure', u);
+const probe2 = [pfail('2026-12-13T18:00:30Z', '2026-12-13T18:10:30Z'), pfail('2026-12-13T18:30:30Z', '2026-12-13T18:40:30Z')];
+const night = Object.assign({}, nightDone); delete night['lock-probe.yml'];
+eq(oc('2026-12-13T19:10:00Z', Object.assign({}, night, { 'lock-probe.yml': [run('2026-12-13T19:00:30Z', 'in_progress')].concat(probe2) })).action, 'waiting', 'Monday 05:10, the probe\'s third try running: the check waits');
+eq(oc('2026-12-13T18:52:00Z', Object.assign({}, night, { 'lock-probe.yml': [pfail('2026-12-13T18:30:30Z', '2026-12-13T18:52:00Z'), probe2[0]] })).action, 'early', 'Monday 04:52: the check is early anyway');
+eq(oc('2026-12-13T19:10:00Z', Object.assign({}, night, { 'lock-probe.yml': [pfail('2026-12-13T18:30:30Z', '2026-12-13T19:05:00Z'), probe2[0]] })).action, 'waiting', 'Monday 05:10, the probe failed 5 minutes ago (its pause): the check waits');
+eq(oc('2026-12-13T19:40:00Z', Object.assign({}, night, { 'lock-probe.yml': [did('2026-12-13T19:00:30Z')].concat(probe2) })).action, 'start', 'Monday 05:40, the third try passed: the check starts and reads the pass');
+eq(oc('2026-12-13T19:40:00Z', Object.assign({}, night, { 'lock-probe.yml': [pfail('2026-12-13T19:00:30Z', '2026-12-13T19:10:30Z')].concat(probe2) })).action, 'start', 'Monday, the probe gave up after 3 tries: the check starts and reads that');
+eq(oc('2026-12-14T19:10:00Z', { [L]: [did('2026-12-14T17:00:30Z')], [B]: [did('2026-12-14T17:30:30Z')], 'lock-probe.yml': [did('2026-12-13T18:00:30Z')] }).action, 'start', 'Tuesday: Monday\'s probe passed this week, so it holds nothing');
+eq(oc('2026-12-14T03:00:00Z', Object.assign({}, nightDone, { [O]: [did('2026-12-13T19:07:40Z')], 'lock-probe.yml': [did('2026-12-14T02:00:30Z')].concat(probeOk['lock-probe.yml']) })).action, 'passed', 'Monday 13:00, a probe run by hand at 12:00 after the 05:07 check: no second check today');
 ok(W.worked(W.JOBS[oi], [{ name: 'Write (leichhardt)', conclusion: 'success' }], ['leichhardt']), 'Write (leichhardt) passed: the check did its work');
 
 // The backup file of the book's own venue, in the run that made it

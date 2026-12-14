@@ -137,8 +137,9 @@ function checkJobs(jobs) {
   return out;
 }
 
-// The issue for a failed Publish rules job (owner's choice 4), or null. A failed Lock probe, like the backup and
-// learning, is told by the night watch after its third try (it tries again first). Plain words, the job's own link.
+// The issue for a failed Publish rules job (owner's choice 4), or null. A Lock probe that fails all 3 of its Monday tries,
+// like the backup and learning, is told by the night watch's issue. A probe run by hand after the week's pass shows in
+// the Inbox only (and GitHub's own note to whoever ran it). Plain words, the job's own link.
 function issueFor(venue, kind, J) {
   const w = WATCH[kind];
   if (!w || !w.issue || !J || J.st !== 'failed' || !J.url) return null;
@@ -260,7 +261,7 @@ async function look() {
       want.push({ J, issue: issueFor(v, k, J) });
     }
     if (!want.length) return;
-    const issues = await api('/repos/' + repo() + '/issues?state=all&labels=' + NW.ISSUE_LABEL + '&per_page=50');
+    const issues = await api('/repos/' + repo() + '/issues?state=all&labels=' + NW.ISSUE_LABEL + '&per_page=100');
     for (const x of want) {
       if (told(issues, x.J.url)) { console.log('Already told: ' + x.issue.title + '.'); continue; }
       // never tried twice: a slow answer may still have opened it, and a second try would open it again

@@ -23,7 +23,7 @@ The jobs themselves passed whenever they ran, with one exception: Leichhardt's b
 | Nightly learning | 03:00 | the day to finish (03:00) |
 | Nightly backup | 03:30 | |
 | Fold recipes | 04:40 | tonight's backup file of the book's own venue (`kitchen-book-leichhardt-backup-<run>`), so it never folds the night before's file |
-| Overnight check | 05:07 | Nightly learning and Nightly backup to finish their tries; only a run from 05:07 on counts as tonight's ([overnight checks](overnight-checks.md)) |
+| Overnight check | 05:07 | Nightly learning and Nightly backup to finish their tries, and on Mondays the Lock probe; only a run from 05:07 on counts as tonight's ([overnight checks](overnight-checks.md)) |
 
 Once a week (owner, 14 Dec 2026), the week running from Monday 03:00 kitchen time to the next Monday 03:00:
 

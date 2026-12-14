@@ -9,7 +9,7 @@
     Nightly backup     from 03:30
     Fold recipes       from 04:40, and only once tonight's backup file of the book's own venue is there, so it never
                        folds the night before's file
-    Overnight check    from 05:07, once learning and backup have finished (passed, gave up, or not due again tonight):
+    Overnight check    from 05:07, once learning, backup and (Mondays) the Lock probe have finished (passed or gave up):
                        it reads how they went and keeps the record the admin's Inbox reads (scripts/overnight-check.cjs).
                        A check run before 05:07 (it also runs after each night job), or before tonight's learning
                        and backup runs last finished, is not tonight's check: it read them unfinished.
@@ -51,7 +51,7 @@ const ISSUE_LABEL = 'night-watch';
 // due: minutes after 03:00 kitchen time (weekly: Monday 03:00). work: the name of the job that does the work,
 // "<work> (<venue>)", or just "<work>" with oneJob (no venues). needsBackup: starts only once tonight's backup file of
 // the book's venue is in; foldOnly: runs for that venue alone; weekly: once a week, the week from Monday 03:00.
-// after: only its runs from its due time on count as tonight's, and it waits while a job in AFTER is still to run.
+// after: only its runs from its due time on count as tonight's, and it waits while a job in WAIT is still to run.
 // Fold recipes stays third (run() asks it again by place).
 const JOBS = [
   { file: 'nightly-learning.yml', name: 'Nightly learning', due: 0, work: 'Learn' },
@@ -63,8 +63,11 @@ const JOBS = [
 ];
 // The jobs an after job waits for, and what counts as not finished yet: running, waiting to try again, or due to start.
 const AFTER = ['nightly-learning.yml', 'nightly-backup.yml'];
+// It also waits while the Monday Lock probe is still trying (a try 3 at 05:00 that passes would otherwise stay red in
+// the Inbox all day). Lock probe runs never move afterDone: one run by hand at midday is not a reason to check again.
+const WAIT = AFTER.concat(['lock-probe.yml']);
 const BUSY = ['running', 'pause', 'start'];
-const busy = steps => steps.some(s => AFTER.indexOf(s.file) >= 0 && BUSY.indexOf(s.action) >= 0);
+const busy = steps => steps.some(s => WAIT.indexOf(s.file) >= 0 && BUSY.indexOf(s.action) >= 0);
 
 // The start of the night that holds this moment (ms): the last 17:00 UTC at or before it.
 function nightStart(ms) {
@@ -270,7 +273,7 @@ async function done(file) {
   let others = false, afterDone = 0;
   if (job.after) {
     const first = [], byFile = {};
-    for (const j of JOBS.filter(x => AFTER.indexOf(x.file) >= 0)) {
+    for (const j of JOBS.filter(x => WAIT.indexOf(x.file) >= 0)) {
       byFile[j.file] = await runsOf(j, windowStart(j, ms));
       first.push(Object.assign({ file: j.file }, decide(j, byFile[j.file], ms, false)));
     }
@@ -283,7 +286,7 @@ async function done(file) {
   return d.action !== 'start';
 }
 
-module.exports = { JOBS, AFTER, MAX_RUNS, RETRY_GAP, ISSUE_LABEL, nightStart, weekStart, windowStart, nightDay, kitchenTime, issueTitle, finishedAt, decide, guard, plan, worked, hasBackupOf, foldVenue, liveVenues, api };
+module.exports = { JOBS, AFTER, WAIT, MAX_RUNS, RETRY_GAP, ISSUE_LABEL, nightStart, weekStart, windowStart, nightDay, kitchenTime, issueTitle, finishedAt, decide, guard, plan, worked, hasBackupOf, foldVenue, liveVenues, api };
 
 if (require.main === module) {
   const [cmd, arg] = process.argv.slice(2);
