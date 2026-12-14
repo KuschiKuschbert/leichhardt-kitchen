@@ -252,6 +252,12 @@ const rec = (id, r, x) => Object.assign({ id, r, v: 1, upd: 1, by: '', src: 'boo
     res2 = fold(repo, B([rec(p1.id, p1, { v: 3, upd: 9000 })]), { lastChange: () => 12000, held: null });
     let L2 = lists(res2.text);
     ok((res2.report.fileNewer || []).join() === p1.id && JSON.stringify(L2.taken[p1.id]) === '[3,9000,12000]' && !L2.waiting[p1.id], 'a taken copy the owner changed on top stays taken (carried forward, not asked again)');
+    // a copy with a drawing made in the book, changed by the owner after: it waits for the head chef (owner, 15 Dec 2026),
+    // even when the file held his words, as the newer card has not got his drawing
+    const drawnOld = Object.assign(clone(drawn), { yield: 'His older words.' });
+    const res4 = fold(repo, B([rec(p5.id, drawnOld, { v: 6, upd: 9000 })]), { lastChange: () => 12000, held: () => true });
+    const L4 = lists(res4.text);
+    ok(JSON.stringify(L4.waiting[p5.id]) === '[6,9000,12000]' && !L4.taken[p5.id] && noRecipe(res4) && (res4.report.waiting || []).join() === p5.id, 'a copy with a book drawing the owner changed after waits for the head chef, never taken by itself');
     ok(!L2.taken[p2.id] && Object.keys(L2.taken).length === 1, 'a copy no longer in the book leaves the lists');
     fs.writeFileSync(dataFile, text);
     // a copy older than the owner's change: taken only when the file held it after it was saved
