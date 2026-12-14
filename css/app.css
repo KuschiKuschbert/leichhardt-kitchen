@@ -6886,6 +6886,9 @@ html:has(.tm-focus-page) {
 .rec-dayrow.is-on { background: var(--surface-reference); box-shadow: inset 3px 0 0 var(--ink); }
 .rec-dayrow:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 .rec-adv { color: var(--bad-ink); font-weight: 700; }
+/* missed cleaning (owner, 14 Dec 2026): attention like the .rec-miss block, an accent edge and bold ink, never failure red */
+.rec-attn { font-weight: 700; border-left: 4px solid var(--accent); padding-left: .5rem; }
+.rec-attn-n { color: var(--small-ink); font-weight: 700; }
 .rec-wait { color: var(--muted); font-weight: 700; }
 /* Results by section, step 2 (head chef, 26 Nov 2026, docs/cleaning-tracking-options/brief.md): a day's weekly and
    monthly cleaning jobs under Records' own lines. A section with a missed job is attention (an accent edge on quiet

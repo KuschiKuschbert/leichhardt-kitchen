@@ -2,6 +2,11 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Records: a missed cleaning job is amber, 14 December 2026
+
+Open item 7 asked which colour Records' own "Missed:" line should be, since the jobs by section below it show a miss as attention. The owner chose amber. The line (`.rec-attn`) has the `.rec-miss` block's orange edge in bold ink, and the Records list's "Cleaning: n missed" (`.rec-attn-n`) is bold `--small-ink` ([decision](head-chef-decisions.md), [design patterns](design-patterns.md)). `tests/cleaning-results.test.js`: 6 of 97 fail on the old book, 0 now. Proof: `tests/proofs/records-missed-amber.proof.js`.
+
+Files: `js/prep.js` (`recClean()`, the day view's cleaning lines), `css/app.css`, `tests/cleaning-results.test.js`, `tests/design-patterns.test.js`, `tests/proofs/records-missed-amber.proof.js`, `docs/design-patterns.md`, `docs/head-chef-decisions.md`, `docs/open-work.md`, `docs/cleaning-tracking-options/brief.md`.
 
 ## KBSnap reports read through Gmail's copy, 14 December 2026
 
