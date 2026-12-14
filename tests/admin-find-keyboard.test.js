@@ -15,6 +15,12 @@ async function closed(p) {
   await L.settle(p, 260);
 }
 
+// The kitchen settings can come in late and draw the panel again (a listener's answer, 14 Dec 2026). The same draw on
+// purpose: true when the focused element was drawn again, so the check after it reads the new copy.
+async function redraw(p) {
+  return p.evaluate(() => { const before = document.activeElement; window.dispatchEvent(new Event('lk-clock')); return before !== document.body && !before.isConnected; });
+}
+
 async function owner(b, width, text) {
   const p = await L.open(b, '#/admin', { admin: true, who: '', width, height: width < 720 ? 844 : 900, touch: width < 720, settings: { text } });
   const label = width + ' ' + text + ': ';
@@ -61,6 +67,7 @@ async function owner(b, width, text) {
       return box.top >= edge - 1 && box.bottom < innerHeight;
     });
     ok(visible, label + 'the section label is visible past the sticky nav');
+    ok(await redraw(p) && await p.evaluate(() => document.activeElement.textContent.trim() === 'Kitchen PIN' && document.activeElement.tabIndex === -1), label + 'a late redraw keeps focus on that section label');
     await p.keyboard.press('Tab');
     ok(await active(p, '#a-newpin'), label + 'the next Tab goes to the first field in that section');
     await p.locator('#a-newpin').focus();
@@ -73,10 +80,17 @@ async function owner(b, width, text) {
       await p.locator('#aj-sheet [data-aj="go"]').filter({ hasText: 'Kitchen PIN' }).tap();
       await closed(p);
       ok(await p.evaluate(() => document.activeElement.textContent.trim() === 'Kitchen PIN' && document.activeElement.tabIndex === -1), label + 'the phone section picker also moves focus on click');
+      ok(await redraw(p) && await p.evaluate(() => document.activeElement.textContent.trim() === 'Kitchen PIN' && document.activeElement.tabIndex === -1), label + 'a late redraw keeps focus on the picked section');
       await picker.click();
       await p.keyboard.press('Escape');
       await closed(p);
       ok(await active(p, '.a-jumpbtn'), label + 'Escape returns to On this page');
+      ok(await redraw(p) && await active(p, '.a-jumpbtn'), label + 'a late redraw keeps focus on On this page');
+      await picker.click();
+      const behind = await p.evaluate(() => { const btn = [...document.querySelectorAll('.a-jumpbtn')].find(e => e.getClientRects().length); window.dispatchEvent(new Event('lk-clock')); return !!btn && !btn.isConnected; });
+      await p.keyboard.press('Escape');
+      await closed(p);
+      ok(behind && await active(p, '.a-jumpbtn'), label + 'Escape returns to On this page after the panel drew again behind the list');
     }
 
     await find(p).click();
@@ -84,6 +98,7 @@ async function owner(b, width, text) {
     await p.keyboard.press('Enter');
     await closed(p);
     ok(await active(p, '#rtitle') && await p.evaluate(() => LK_PREP.state.atab === 'people'), label + 'a page result still moves focus to the page heading');
+    ok(await redraw(p) && await active(p, '#rtitle'), label + 'a late redraw keeps focus on the page heading');
     ok(!p.errors.length, label + 'no browser errors');
   } finally { await p.context().close(); }
 }
