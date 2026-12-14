@@ -973,9 +973,10 @@
      but the first change on the file this phone has: the owner's newer card waiting for their choice, or a later save
      such as Keep mine stamped on it), so the line before is no "was" and the card is never found by its name before.
      Returns Map(dish name key -> { name, card: { id, name, was }, v, upd, by, parts: [{ i, sid, iid, amount, unit, line,
-     now, was, pct, offer, why, till }] }). A part pairs with one card line and a line with one part: by the line before
-     the change (the part is it plus a whole trim under 50 %, or the same count, and the line's name clearly names the
-     part's supplier item), else by that name alone. A line whose name names no one item is not checked. offer is the one-tap amount that keeps the trim, only when exact,
+     now, was, pct, offer, why, till }] }). A part pairs with one card line and a line with one part: the line's name
+     clearly names the part's supplier item, and the part is the line before the change plus a whole trim under 50 %, or
+     the same count; else that name alone. Never when another part or line could be it (alone()). A line whose name
+     names no one item is not checked. offer is the one-tap amount that keeps the trim, only when exact,
      paired by the line before, the trim is one a chef types (a multiple of 5 %, or the one another link holds for the
      item), nothing else could explain the part, and the amount, rounded to the gram or millilitre, is not below the line. */
   function lineWords(name) {
@@ -1017,6 +1018,8 @@
     if (!changes || !changes.size) return out;
     var byId = new Map(list.filter(function (r) { return r && r.id; }).map(function (r) { return [r.id, r]; }));
     var trims = new Map(), named = new Map(), cur = '', curLink = null, ownLines = [], allLines = [], seen = null;
+    // each supplier item by its key, with the words of its name, worked out once
+    var itemWords = new Map(all.map(function (c) { return [itemKey(c.sid, c.item.id), { item: c.item, words: words(c.item.name + ' ' + (c.item.aliases || []).join(' ')) }]; }));
     /* What the other dishes' links say, for the trims below. A link has no time it was saved, so a changed card's link
        may be for the card before (linked before the change) or for the card as shown (an Update, a Change or a new link
        since), and a link fits a line by its amount alone, sometimes by chance: 180 g of chicken thigh fits a 150 g Chips
@@ -1064,11 +1067,11 @@
       var name = nameOf(line.name, line.note);
       return name && !fuller(line, name) ? name : null;
     }
-    function itemOf(x) { var c = all.filter(function (a) { return a.sid === x.sid && a.item.id === x.iid; })[0]; return c ? c.item : null; }
+    function itemOf(x) { var c = itemWords.get(itemKey(x.sid, x.iid)); return c ? c.item : null; }
     function sameItem(a, b) { return !!a && !!b && a.sid === b.sid && a.iid === b.iid; }
     // A word of the line's name is in the item's name: "Crumbed chicken thigh" and CHICKEN THIGH FILLET
     function shares(name, x) {
-      var item = itemOf(x), have = item ? words(item.name + ' ' + (item.aliases || []).join(' ')) : [];
+      var c = itemWords.get(itemKey(x.sid, x.iid)), have = c ? c.words : [];
       return words(name).some(function (w) { return !/^\d+$/.test(w) && w.length > 2 && PLAIN_WORDS.indexOf(w) < 0 && have.indexOf(w) >= 0; });
     }
     // Another line of this card names the item more fully (Buffalo mozzarella, against Mozzarella)
