@@ -877,7 +877,7 @@ test('Update gives nothing for a part short of its old line, a lower line, a uni
 test('a raised card offers Update only when every said line has its own saved part and the card is found by name', () => {
   const raised = moved(cardSarnie, ['180 g']);
   const row = short([link('Steak Sandwich', lined(165, 'g', '150 g'))], cardSarnie, raised).get(S.nameKey('Steak Sandwich'));
-  assert.deepEqual(row.lines[0].update, { sid: supplierId, iid: steak.id, amount: 198, unit: 'g', lineQ: '180 g' });
+  assert.deepEqual(row.lines[0].update, { line: rumpLine, sid: supplierId, iid: steak.id, amount: 198, unit: 'g', lineQ: '180 g' });
   // a link made before the line was saved is said, with no Update
   assert.equal(short([link('Steak Sandwich', part(steak, 165, 'g', 1000))], cardSarnie, raised).get(S.nameKey('Steak Sandwich')).lines[0].update, undefined);
   // two parts saved for one line: the book cannot tell which to raise

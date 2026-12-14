@@ -1064,7 +1064,7 @@
       var ups = renamed ? [] : said.map(function (r, i) {
         var mine = link.parts.filter(function (p) { return p.line === r.line.key; });
         var u = mine.length === 1 && !lines[i].till ? lineUpdate(mine[0], r.line) : null;
-        return u && { sid: mine[0].sid, iid: mine[0].iid, amount: u.amount, unit: mine[0].unit, lineQ: u.lineQ };
+        return u && { line: r.line.key, sid: mine[0].sid, iid: mine[0].iid, amount: u.amount, unit: mine[0].unit, lineQ: u.lineQ };
       });
       if (ups.length && ups.every(Boolean)) lines.forEach(function (l, i) { l.update = ups[i]; });
       var was = renamed && ch.before.name !== card.name ? ch.before.name : '';
