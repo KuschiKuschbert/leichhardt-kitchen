@@ -15,6 +15,12 @@ One live run failed safe-text because GitHub Pages answered 503 for a guide pict
 
 Files: `scripts/live-ready.mjs`, `.github/workflows/live-tests.yml`, `tests/live-ready.test.js`, `docs/site-publishing.md`, `docs/testing.md`, `docs/flaky-tests.md`, `docs/open-work.md`, `CLAUDE.md`.
 
+## No stale recipe draft once a late save lands, 14 December 2026
+
+Follow-up to #1124. A chef who tapped Save on a slow signal and left the form kept a draft of the form as it was at Save. Once the save landed, that draft stayed: reopening the recipe offered "Changes not saved yet" for changes already saved, and the slip still said they were kept as a draft. `settleLeft()` in `js/manage.js` now clears that draft when it holds just what was saved, keeps a change made after Save (and moves a new recipe's to its name), and turns the kept slip into "Saved <name>. Version <n>." while it still shows. Only a draft of the recipe just saved is touched, and only that recipe's slip: New recipe shares one draft, and a second new recipe started before the first one's answer stays there (found in review). On origin/main 5 of the 12 new checks fail; on this branch all 48 pass. Contract: `docs/code-contracts.md` (Manage Recipes & Drawings).
+
+Files: `js/manage.js`, `tests/allergen-check.test.js`, `tests/proofs/kept-draft-after-save.proof.js`, `docs/code-contracts.md`, `docs/flaky-tests.md`.
+
 ## Seven flaky click test files, 14 December 2026
 
 The owner asked to work open item 4. Seven files the weekly report (#523) marked "Yes" were made to fail here first, then fixed one per pull request. Two were the book: Find and On this page lost the keyboard when the admin panel drew again (#1125, `js/prep.js` draw()), and a recipe saved on a slow signal kept the older allergens on its card (#1124, `js/manage.js` save()). Three were the test: prep-standards-recovery (#1126), cooling-confirmation (#1128), function-order-reminder (#1129). cleaning-results was already fixed (#1061); safe-text was GitHub Pages answering 503 once. The story: [flaky tests](flaky-tests.md), Seven files.
