@@ -1,6 +1,7 @@
 // Proof (14 Dec 2026, docs/sales-links-recipe-options/brief.md, "Card changed"): a recipe card the head chef changed in
-// the book after its dish was linked. Sales links says the link now counts less than the card, Update puts the link's
-// own trim on the new card in one tap, with Undo. The Steak Sandwich and 250 g Rump cards are the book's own, changed
+// the book after its dish was linked. Sales links says each raised line, now and before, and asks the chef to check
+// the link with Change; it never guesses which supplier item is the line's (head chef's choice, 14 Dec 2026). The line
+// goes once Change saves the new amount. The Steak Sandwich and 250 g Rump cards are the book's own, changed
 // here the way the recipe editor saves a change; the till names, the sales, the supplier items and the links are made up.
 // cd tests && npm run prove -- sales-links-card-changed
 const F = require('../supplier-fixtures');
@@ -14,8 +15,8 @@ function fingerprint(x) {
   return ('0000000' + h.toString(16)).slice(-8);
 }
 module.exports = {
-  title: 'Sales links says when a recipe card changed after its dish was linked, with Update and Undo',
-  asked: 'Build the card-changed warning: Sales links says the card now says 300 g and the link says 250 g, with one tap to update.',
+  title: 'Sales links says when a recipe card changed after its dish was linked, and the chef checks it with Change',
+  asked: 'Build the card-changed warning. Then, after the last review: safe now, Update later. Every dish whose card went up after it was linked says so, with no guess and no one tap, and the chef checks the link with Change.',
   async run(P) {
     const { L, b } = P;
     const day = ms => L.ymd(new Date(ms));
@@ -44,7 +45,7 @@ module.exports = {
     const warn = async (p, name) => (await row(p, name).locator('.su-card-changed').innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
     const amount = async (p, name) => { const l = (await p.evaluate(k => window.__fake.dump()[k].links, salesDoc)).find(x => x.name === name); return l && l.parts[0].amount; };
     const show = (p, sel) => p.evaluate(s => { const e = document.querySelector(s); if (e) e.scrollIntoView({ block: 'center' }); }, sel);
-    const status = p => p.evaluate(() => ((document.querySelector('#su-sales-status') || {}).textContent || '').replace(/\s+/g, ' ').trim());
+    const amountBox = '[data-sf="sales-amount"][data-part="0"]';
 
     const p = await L.open(b, '#/suppliers/' + sid, { who: 'bo', extra, width: 390, height: 844, wait: 1200 });
     await p.locator('[data-sf="qty"]').first().waitFor({ state: 'visible', timeout: 15000 });
@@ -63,34 +64,34 @@ module.exports = {
     await P.check('The count line says 2 with a changed card, and To link shows the two dishes', async () =>
       /^Nothing to link · 2 with a changed card · 1 linked · 1 left out$/.test(await L.txt(p, '.su-sales-count') || '') &&
       (await p.$$eval('.su-sales-link-row b', bs => bs.map(x => x.textContent))).join(' | ') === 'Steak Sandwich | 250g Rump');
-    await P.check('Steak Sandwich: the card is now 180 g, was 150 g; the link counts 165 g; the same 10 % trim is 198 g, with Update to 198 g', async () =>
-      /^Card changed by Bo on \w{3} \d{1,2} \w{3}\. Topside steak is now 180 g, was 150 g\. This link counts 165 g, less than the card, so the order comes up short\. With the same 10 % trim: 198 g\.$/.test(await warn(p, 'Steak Sandwich')) &&
-      (await row(p, 'Steak Sandwich').locator(su('sales-card-update')).innerText()).trim() === 'Update to 198 g');
-    await P.check('250g Rump: the card is now 300 g, but the till name still says 250 g, so no one tap: Check it with Change', async () =>
-      /Rump \(120 days grain-fed, QLD\) is now 300 g, was 250 g\. This link counts 275 g, less than the card, so the order comes up short\. The till name still says 250 g\. Check it with Change\.$/.test(await warn(p, '250g Rump')) &&
-      !await row(p, '250g Rump').locator(su('sales-card-update')).count());
+    await P.check('Steak Sandwich: who changed the card and when, topside now 180 g, was 150 g, and Check this link with Change', async () =>
+      /^Card changed by Bo on \w{3} \d{1,2} \w{3}\. Topside steak is now 180 g, was 150 g\. Check this link with Change\.$/.test(await warn(p, 'Steak Sandwich')));
+    await P.check('250g Rump: the card is now 300 g, was 250 g, and the till name still says 250 g', async () =>
+      /^Card changed by Bo on [^.]+\. Rump \(120 days grain-fed, QLD\) is now 300 g, was 250 g\. The till name still says 250 g\. Check this link with Change\.$/.test(await warn(p, '250g Rump')));
+    await P.check('No guess: neither line names a supplier item or an amount to save, and there is no Update button', async () =>
+      !/TOPSIDE|RUMP STEAK|counts|198|275/.test(await warn(p, 'Steak Sandwich') + await warn(p, '250g Rump')) && !await p.locator(su('sales-card-update')).count());
 
-    await P.step('Bo reads the two dishes: the Steak Sandwich has Update to 198 g, the 250g Rump says Check it with Change', p, async () => {
+    await P.step('Bo reads the two dishes, each with its Change button', p, async () => {
       await show(p, '.su-sales-link-list');
     });
 
-    await P.step('Bo taps Update to 198 g', p, async () => {
-      await row(p, 'Steak Sandwich').locator(su('sales-card-update')).click();
-      await L.waitFor(p, () => /from its card\./.test((document.querySelector('#su-sales-status') || {}).textContent || ''), null, 8000).catch(() => {});
-      await show(p, '#su-sales-status');
+    await P.step('Bo taps Change on the Steak Sandwich: the saved 165 g, with the card now for reference', p, async () => {
+      await row(p, 'Steak Sandwich').locator(su('sales-link')).click();
+      await p.locator(amountBox).waitFor({ state: 'visible', timeout: 6000 });
+      await show(p, '#su-sales-link-title');
     });
-    await P.check('One save: the Steak Sandwich counts 198 g, with Undo, and leaves To link', async () =>
-      await amount(p, 'Steak Sandwich') === 198 && /^Steak Sandwich now counts 198 g of TOPSIDE STEAK, from its card\. Undo$/.test(await status(p)) &&
-      !await row(p, 'Steak Sandwich').count() && /1 with a changed card/.test(await L.txt(p, '.su-sales-count') || ''));
+    await P.check('Change opens on the saved 165 g and shows the card now: Topside steak, 180 g', async () =>
+      await p.inputValue(amountBox) === '165' && /Topside steak, 180 g/.test(await L.txt(p, '#su-sales-links') || ''));
 
-    await P.step('Bo taps Undo', p, async () => {
-      await p.click(su('sales-undo'));
-      await L.waitFor(p, () => /^Undone\./.test((document.querySelector('#su-sales-status') || {}).textContent || ''), null, 8000).catch(() => {});
-      await show(p, '#su-sales-status');
+    await P.step('Bo types 198 g (180 g plus the 10 % trim) and taps Save link', p, async () => {
+      await p.fill(amountBox, '198');
+      await p.click(su('sales-save-link'));
+      await L.waitFor(p, () => /1 with a changed card/.test((document.querySelector('.su-sales-count') || {}).textContent || ''), null, 8000).catch(() => {});
+      await show(p, '.su-sales-count');
     });
-    await P.check('Undo puts 165 g back and the dish is said again', async () =>
-      await amount(p, 'Steak Sandwich') === 165 && /^Undone\. Steak Sandwich counts 165 g of TOPSIDE STEAK again\./.test(await status(p)) &&
-      await row(p, 'Steak Sandwich').locator(su('sales-card-update')).count() === 1);
+    await P.check('One save: the Steak Sandwich counts 198 g and leaves To link; the 250g Rump is still said', async () =>
+      await amount(p, 'Steak Sandwich') === 198 && !await row(p, 'Steak Sandwich').count() &&
+      /^Nothing to link · 1 with a changed card · 2 linked · 1 left out$/.test(await L.txt(p, '.su-sales-count') || '') && await row(p, '250g Rump').locator('.su-card-changed').count() === 1);
     await P.check('No sideways scroll and no page errors at 390 px', async () => !(await L.overflow(p)) && p.errors.length === 0);
 
     const sous = await L.open(b, '#/suppliers/' + sid, { who: 'sam', extra, width: 390, height: 844, wait: 1200 });
@@ -101,8 +102,8 @@ module.exports = {
       await sous.locator('.su-sales-count').waitFor({ state: 'visible', timeout: 6000 });
       await show(sous, '.su-card-changed');
     });
-    await P.check('Sam sees the same line, told to ask the head chef, with no Update', async () =>
-      /Ask the head chef to update it\.$/.test(await warn(sous, 'Steak Sandwich')) && !await sous.locator(su('sales-card-update')).count());
+    await P.check('Sam sees the same line, told to ask the head chef, with no Change', async () =>
+      /Topside steak is now 180 g, was 150 g\. Ask the head chef to update it\.$/.test(await warn(sous, 'Steak Sandwich')) && !await sous.locator(su('sales-link')).count());
 
     const wide = await L.open(b, '#/suppliers/' + sid, { who: 'bo', extra, width: 1280, height: 800, wait: 1200 });
     await wide.locator('[data-sf="qty"]').first().waitFor({ state: 'visible', timeout: 15000 });
@@ -112,7 +113,8 @@ module.exports = {
       await wide.locator('.su-sales-count').waitFor({ state: 'visible', timeout: 6000 });
       await show(wide, '.su-sales-count');
     });
-    await P.check('At 1280 px the line and Update fit, with no sideways scroll', async () =>
-      await row(wide, 'Steak Sandwich').locator(su('sales-card-update')).isVisible().catch(() => false) && !(await L.overflow(wide)) && wide.errors.length === 0);
+    await P.check('At 1280 px the line and Change fit, with no sideways scroll', async () =>
+      await row(wide, 'Steak Sandwich').locator('.su-card-changed').isVisible().catch(() => false) &&
+      await row(wide, 'Steak Sandwich').locator(su('sales-link')).isVisible().catch(() => false) && !(await L.overflow(wide)) && wide.errors.length === 0);
   }
 };

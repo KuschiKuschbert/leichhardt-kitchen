@@ -726,7 +726,7 @@
   function blankSales() {
     return { ready: false, reading: false, readingFile: false, data: null, calc: null, problem: '', note: '',
       planner: null, plannerLoading: false, planProblem: '', preview: null, link: null, opened: false, all: false, q: '', page: 0, replace: null, stale: false,
-      file: null, portionHint: null, ticked: new Set(), undo: null, alike: null, cards: '', checking: '', updating: '' };
+      file: null, portionHint: null, ticked: new Set(), undo: null, alike: null, cards: '' };
   }
   function salesEnabled() { return window.LK_SUPPLIER_SALES_ENABLED === true; }
   function salesCore() { return window.LK_SUP_SALES_CORE; }
@@ -785,9 +785,9 @@
   /* A recipe card changed after its dish was linked (head chef 14 Dec 2026, docs/sales-links-recipe-options/brief.md).
      The cards are compared only once this phone has looked for the head chef's recipe changes after the sales links
      came in: a look that started after them and ended well. Otherwise a card changed again on another phone could be
-     read as it was, and Update would put an old amount back. The look is js/prep.js rxSync(): book/index, 1 read, and
-     the recipes whose version changed. It runs once per sales read (when a dish is linked to an item) and once per
-     Update tap, never in a loop. A look that failed leaves the cards unsaid until the book's next look ends well
+     read as it was, and a line said that is no longer on the card. The look is js/prep.js rxSync(): book/index, 1 read,
+     and the recipes whose version changed. It runs once per sales read (when a dish is linked to an item), never in a
+     loop. A look that failed leaves the cards unsaid until the book's next look ends well
      (the lk-rx-status listener at the foot of this file): no read of its own.
      The answer: 'ok', 'later' (it could not start: within a minute of a failed look), 'fail' (it ended badly, or had
      not ended after 20 seconds) or 'wait' (a look that started before was still running after 20 seconds: it read the
@@ -835,8 +835,6 @@
     checkCards(sale);
     return true;
   }
-  // While Update looks at the cards nothing else in Sales links saves, opens a dish or imports: one change at a time
-  function salesHeld() { return M.saving || !!M.sales.checking; }
   // The same lines, as a card is drawn: amount, name, note and house recipe
   function salesSameLines(a, b) {
     var x = a && a.ingredients || [], y = b && b.ingredients || [], t = function (v) { return String(v || ''); };
@@ -863,7 +861,7 @@
   function salesShort() {
     var calc = salesResults(), core = salesCore();
     if (!calc || typeof core.cardShort !== 'function' || M.sales.cards !== 'ok') return new Map();
-    if (!calc.short) calc.short = core.cardShort(M.sales.data.links, salesRecipes(), M.suppliers || [], salesCardChanges());
+    if (!calc.short) calc.short = core.cardShort(M.sales.data.links, salesRecipes(), salesCardChanges());
     return calc.short;
   }
   function salesDate(date) { return window.LK_CUT ? window.LK_CUT.dateText(date) : date; }
@@ -887,7 +885,7 @@
     return e && (e.field || /^sales[-_]/.test(e.code || '') || e.code === 'invalid') && e.message ? e.message : fallback;
   }
   function showSalesFile(file) {
-    if (!file || !salesEnabled() || !canEdit() || !M.sales.ready || M.sales.reading || M.sales.readingFile || salesHeld()) return;
+    if (!file || !salesEnabled() || !canEdit() || !M.sales.ready || M.sales.reading || M.sales.readingFile || M.saving) return;
     var sale = M.sales, g = generation, key = ctx();
     sale.readingFile = true; sale.problem = ''; sale.note = ''; sale.preview = null; sale.link = null; sale.portionHint = null;
     sale.file = /\.xlsx$/i.test(file.name) ? file : null; draw();
@@ -1053,33 +1051,21 @@
       return salesAmount(p.amount, p.unit) + ' of ' + (i ? i.name : 'a supplier item');
     }).join(', ');
   }
-  /* Under a dish whose card changed: who changed it and when, the line now and before, what the link counts, and the
-     link's own trim on the new card when Update can save it. Nothing is worked out on the screen: js/supplier-sales-core.js
-     cardShort() says it, and only what it is sure of gets Update. */
-  /* The words follow the Card changed mark: "by Bo on Sat 12 Dec." first, then one sentence each, each starting with
-     a capital. A link with several supplier items names the item in each part. */
+  /* Under a dish whose card changed (head chef 14 Dec 2026): who changed it and when, and each raised line now and
+     before, so the chef checks the link with Change. Never which supplier item is the line's, and no amount to save: a
+     saved link does not keep the card line each part was linked for. Nothing is worked out on the screen:
+     js/supplier-sales-core.js cardShort() says which lines. The words follow the Card changed mark: "by Bo on Sat 12
+     Dec." first, then one sentence each, each starting with a capital. */
   function salesShortWords(e, edit) {
     var by = e.by ? B().name(e.by) : '', on = typeof e.upd === 'number' && e.upd > 0 ? salesDate(T.day(e.upd)) : '';
-    var all = e.parts.every(function (p) { return !!p.offer; }), several = e.parts.length > 1;
-    var said = e.parts.map(function (p) {
-      var line = p.line.name + (p.line.note ? ' (' + p.line.note + ')' : ''), i = salesCatalogueItem(p.sid, p.iid);
-      return (p.was ? line + ' is now ' + p.now.q + ', was ' + p.was.q + '.' : 'The card says ' + line + ', ' + p.now.q + '.') +
-        ' This link counts ' + salesAmount(p.amount, p.unit) + (several ? ' of ' + (i ? i.name : 'a supplier item') : '') + ', less than the card, so the order comes up short.' +
-        (p.offer && p.pct ? ' With the same ' + p.pct + ' % trim: ' + salesAmount(p.offer.amount, p.offer.unit) + '.' : '') +
-        (p.till ? ' The till name still says ' + salesAmount(p.till.amount, p.till.unit) + '.' : '');
+    var said = e.lines.map(function (l) {
+      var line = l.name + (l.note ? ' (' + l.note + ')' : '');
+      return (l.was ? line + ' is now ' + l.now.q + ', was ' + l.was.q + '.' : 'The card says ' + line + ', ' + l.now.q + '.') +
+        (l.till ? ' The till name still says ' + salesAmount(l.till.amount, l.till.unit) + '.' : '');
     });
-    // a count says the card's own word ("2 slices"); the link keeps its unit ("slice"), so the item's sums still add up
-    var offered = function (o, p) { return !salesWeighed(o.unit) && p.now.unit && o.amount === p.now.amount ? salesAmount(o.amount, p.now.unit) : salesAmount(o.amount, o.unit); };
-    var update = !edit || !all ? '' : e.parts.length === 1 ? 'Update to ' + offered(e.parts[0].offer, e.parts[0]) : 'Update ' + e.parts.length + ' amounts';
     // after the mark: " by Bo on Sat 12 Dec. Topside steak is now 180 g, ..." or, with neither, ". Topside steak ..."
-    return { text: (by ? ' by ' + by : '') + (on ? ' on ' + on : '') + '. ' + (e.card.was ? ['The card is now called ' + e.card.name + '.'] : []).concat(said,
-      !edit ? ['Ask the head chef to update it.'] : all ? [] : ['Check it with Change.']).join(' '), update: update };
-  }
-  // Update says what it is doing on the button: Checking the card..., then Saving... while its save waits
-  function salesUpdateButton(key, name, label) {
-    var sale = M.sales, busy = sale.checking === key ? 'Checking the card...' : M.saving && sale.updating === key ? 'Saving...' : '';
-    return button('sales-card-update', busy ? inkLabel(busy) : esc(label), ' data-name="' + esc(name) + '" aria-label="' + esc((busy || label) + ', ' + name) + '"' +
-      (busy ? ' aria-busy="true"' : '') + (busy || M.saving || sale.stale || sale.checking ? ' disabled' : ''), true);
+    return (by ? ' by ' + by : '') + (on ? ' on ' + on : '') + '. ' + (e.card.was ? ['The card is now called ' + e.card.name + '.'] : []).concat(said,
+      [edit ? 'Check this link with Change.' : 'Ask the head chef to update it.']).join(' ');
   }
   function salesLinksHTML(summary) {
     var sale = M.sales, core = salesCore(), report = sale.data.report, query = C.normaliseName(sale.q), at = salesStanding(summary);
@@ -1096,7 +1082,7 @@
     return '<div id="su-sales-links" tabindex="-1" class="su-disclosure-body su-sales-links"><p><b>Sales week</b> · ' + esc(salesPeriod(report)) + ' · ' + report.rows.length + ' dish' + (report.rows.length === 1 ? '' : 'es') + '</p>' +
       '<p class="su-sales-count">' + counts + '</p>' + salesCoverHTML(at, report, !sale.all && !query && !at.card) + '<p class="hint">' + (edit ? 'Link each dish to what one sale uses from a supplier. Leave out dishes that use nothing ordered here, like drinks.' :
         'The head chef links each dish. A linked supplier item shows Order from sales on the order.') + '</p>' +
-      (edit && !sale.preview ? salesCardsLine() + '<div class="btn-row">' + button('portion-open', 'Link from the recipe cards', sale.checking ? ' disabled' : '') + '</div>' : '') +
+      (edit && !sale.preview ? salesCardsLine() + '<div class="btn-row">' + button('portion-open', 'Link from the recipe cards') + '</div>' : '') +
       (sale.preview ? '' : planningHTML(false)) + '<div class="chips" aria-label="Which dishes">' + button('sales-needs', 'To link <small>' + needs + '</small>', ' aria-pressed="' + !sale.all + '" aria-label="To link, ' + needs + '"') +
       button('sales-all', 'All dishes <small>' + report.rows.length + '</small>', ' aria-pressed="' + sale.all + '" aria-label="All dishes, ' + report.rows.length + '"') + '</div>' +
       field('sales-q', 'Find a dish', sale.q, { type: 'search', max: 180 }) +
@@ -1112,10 +1098,8 @@
         var card = !link && issue ? salesCardHint(row.name) : '';
         return '<div class="su-sales-link-row">' + tick + '<div><b>' + esc(row.name) + '</b><p class="hint">' + esc(row.qty) + ' sold · ' + esc(words) +
           '</p>' + (card ? '<p class="hint su-card-hint">' + esc(card) + '</p>' : '') +
-          (short ? '<p class="hint su-card-hint su-card-changed"><span class="su-attn">Card changed</span>' + esc(short.text) + '</p>' : '') + '</div>' +
-          // no Update while a dish form or a report is open: the form would save the links as they were before it
-          (edit && short && short.update && !sale.link && !sale.preview ? salesUpdateButton(key, row.name, short.update) : '') +
-          (edit ? button('sales-link', link ? 'Change' : 'Link', ' data-name="' + esc(row.name) + '" aria-label="' + esc((link ? 'Change link for ' : 'Link ') + row.name) + '"' + (sale.checking ? ' disabled' : '')) : '') + '</div>';
+          (short ? '<p class="hint su-card-hint su-card-changed"><span class="su-attn">Card changed</span>' + esc(short) + '</p>' : '') + '</div>' +
+          (edit ? button('sales-link', link ? 'Change' : 'Link', ' data-name="' + esc(row.name) + '" aria-label="' + esc((link ? 'Change link for ' : 'Link ') + row.name) + '"') : '') + '</div>';
       }).join('') : '<p class="hint">' + (query ? 'No dishes match this search.' : 'Nothing to link. Every dish sold is linked or left out.') + '</p>') + '</div>' +
       (visible.length > SALES_PAGE ? '<div class="su-pager"><span class="hint">' + (sale.page * SALES_PAGE + 1) + ' to ' + Math.min((sale.page + 1) * SALES_PAGE, visible.length) + ' of ' + visible.length + '</span><div class="btn-row">' +
         button('sales-prev', 'Previous', sale.page ? '' : ' disabled') +
@@ -1361,7 +1345,7 @@
       button('sales-ignore', 'Leave out') + button('sales-close-link', 'Cancel') + '</div>') + '</section>';
   }
   function salesImportBlocked() {
-    return !M.sales.ready || M.sales.reading || M.sales.readingFile || !!M.sales.link || !!M.sales.checking;
+    return !M.sales.ready || M.sales.reading || M.sales.readingFile || !!M.sales.link;
   }
   function syncSalesImport() {
     var control = M.root && M.root.querySelector('[data-su="sales-import"]');
@@ -1414,7 +1398,7 @@
     var status = sale.problem ? '<p class="su-error" id="su-sales-status" tabindex="-1" role="alert">' + esc(sale.problem) +
       (!sale.ready || sale.stale ? ' ' + smallButton('sales-refresh', 'Try again') : '') + '</p>' :
       sale.note ? '<p class="su-status" id="su-sales-status" tabindex="-1" role="status">' + esc(sale.note) +
-      (sale.undo && sale.data && sale.undo.v === sale.data.v && canEdit() ? ' ' + smallButton('sales-undo', 'Undo', ' aria-label="Undo: ' + (sale.undo.kind === 'alike' ? 'unlink ' : sale.undo.kind === 'card' ? 'the old amount for ' : 'put back ') + esc(salesNames(sale.undo.names)) + '"') : '') + '</p>' + salesAlikeHTML() : '';
+      (sale.undo && sale.data && sale.undo.v === sale.data.v && canEdit() ? ' ' + smallButton('sales-undo', 'Undo', ' aria-label="Undo: ' + (sale.undo.kind === 'alike' ? 'unlink ' : 'put back ') + esc(salesNames(sale.undo.names)) + '"') : '') + '</p>' + salesAlikeHTML() : '';
     status += portionHintHTML();
     var editor = sale.preview && canEdit() ? salesPreviewHTML(sale.preview) : '';
     var links = sale.opened && summary ? salesLinksHTML(summary) : summary ? '<div id="su-sales-links" hidden></div>' : '';
@@ -1439,7 +1423,7 @@
   }
   var portionOpening = false;
   function openPortion(file) {
-    if (!salesEnabled() || !canRead() || salesHeld() || portionOpening) return;
+    if (!salesEnabled() || !canRead() || M.saving || portionOpening) return;
     // The sales tools need the supplier catalogue's code first: wait for the catalogue to load, then open
     if (!store || !M.suppliers) { M.portionWanted = true; return; }
     var g = generation, key = ctx(); portionOpening = true;
@@ -1552,7 +1536,7 @@
     M.saving = true; sale.problem = ''; sale.note = ''; sale.undo = null; sale.alike = null; draw();
     store.saveSales(baseV, report, links, days).then(function (saved) {
       if (g !== generation || key !== ctx()) return;
-      M.saving = false; sale.updating = ''; sale.data = saved; sale.calc = null; sale.replace = null;
+      M.saving = false; sale.data = saved; sale.calc = null; sale.replace = null;
       sale.note = kind === 'report' && prior && saved.v === prior.v ? 'This report is already loaded. Your draft quantities are kept.' : note;
       if (kind === 'report') {
         sale.preview = null; sale.opened = false; sale.q = ''; sale.page = 0; sale.ticked.clear();
@@ -1568,7 +1552,7 @@
       draw(); focusBack('#su-sales-status');
     }, function (e) {
       if (g !== generation || key !== ctx()) return;
-      M.saving = false; sale.updating = ''; sale.stale = e.code === 'stale';
+      M.saving = false; sale.stale = e.code === 'stale';
       var said = sale.stale ? 'The sales report or links changed on another device. Load the latest version before retrying. Your edits are kept.' :
         salesError(e, 'Could not confirm the sales save. Check the connection and retry. Your edits are kept.');
       if (kind === 'link' && sale.link) {
@@ -1581,7 +1565,7 @@
   }
   function saveSalesReport() {
     var sale = M.sales, p = sale.preview, data = sale.data, report;
-    if (!p || !canEdit() || !sale.ready || sale.reading || sale.readingFile || sale.stale || salesHeld()) return;
+    if (!p || !canEdit() || !sale.ready || sale.reading || sale.readingFile || sale.stale) return;
     try {
       if (!p.venueOK) throw { code: 'invalid', message: 'Confirm the report is for ' + SALES_VENUE + '.' };
       if (p.adjustments.length && !p.exclude) throw { code: 'invalid', message: 'Check the negative rows and confirm they are outside this order, or choose a corrected sales report.' };
@@ -1594,7 +1578,7 @@
   }
   function showSalesLink(name) {
     var sale = M.sales, summary = salesResults();
-    if (!summary || !canEdit() || sale.preview || sale.link || sale.checking) return;
+    if (!summary || !canEdit() || sale.preview || sale.link) return;
     var core = salesCore(), key = core.nameKey(name);
     if (!sale.data.report.rows.some(function (r) { return core.nameKey(r.name) === key; })) return;
     var current = summary.links.get(key);
@@ -1612,7 +1596,7 @@
   }
   function saveSalesLink(ignored) {
     var sale = M.sales, form = sale.link, data = sale.data, core = salesCore();
-    if (!form || !data || !canEdit() || !sale.ready || sale.reading || sale.stale || salesHeld() || (ignored && !form.ignore)) return;
+    if (!form || !data || !canEdit() || !sale.ready || sale.reading || sale.stale || (ignored && !form.ignore)) return;
     var link, links, key = core.nameKey(form.name);
     try {
       link = core.validateLink({ name: form.name, parts: ignored ? [] : form.parts.map(function (p) {
@@ -1781,7 +1765,6 @@
     if (cmd === 'sales-leave') { leaveOutTicked(); return; }
     if (cmd === 'sales-untick') { sale.ticked.clear(); draw(); focusBack('[data-su="sales-needs"]'); return; }
     if (cmd === 'sales-undo') { undoLeaveOut(); return; }
-    if (cmd === 'sales-card-update') { updateFromCard(el.getAttribute('data-name')); return; }
     if (cmd === 'sales-alike') { linkSalesAlike(); return; }
     if (cmd === 'sales-alike-no') { sale.alike = null; draw(); focusBack('#su-sales-status'); return; }
     if (!sale.link) return;
@@ -1829,7 +1812,7 @@
      they were stay in memory for Undo, which puts them back in one more save while nobody else saved in between. */
   function leaveOutTicked() {
     var sale = M.sales, data = sale.data, core = salesCore(), names = salesTicked();
-    if (!names.length || !data || !canEdit() || !sale.ready || sale.reading || sale.stale || salesHeld()) return;
+    if (!names.length || !data || !canEdit() || !sale.ready || sale.reading || sale.stale || M.saving) return;
     var keys = new Set(names.map(core.nameKey)), prior = data.links.filter(function (l) { return keys.has(core.nameKey(l.name)); });
     var links = data.links.filter(function (l) { return !keys.has(core.nameKey(l.name)); })
       .concat(names.map(function (n) { return { name: n, parts: [] }; }));
@@ -1839,55 +1822,10 @@
   }
   function undoLeaveOut() {
     var sale = M.sales, data = sale.data, core = salesCore(), u = sale.undo;
-    if (!u || !data || data.v !== u.v || !canEdit() || !sale.ready || sale.reading || sale.stale || salesHeld()) return;
+    if (!u || !data || data.v !== u.v || !canEdit() || !sale.ready || sale.reading || sale.stale || M.saving) return;
     var keys = new Set(u.names.map(core.nameKey));
     var links = data.links.filter(function (l) { return !keys.has(core.nameKey(l.name)); }).concat(u.prior);
-    var said = u.kind === 'card' ? 'Undone. ' + u.names[0] + ' counts ' + salesLinkWords(u.prior[0]) + ' again.' : (u.kind === 'alike' ? 'Undone. Not linked: ' : 'Put back: ') + salesNames(u.names) + '.';
-    saveSalesChange(data.v, data.report, links, said, 'undo', undefined, function () { sale.undo = null; });
-  }
-  /* Update a link to its changed card in one tap, with Undo (head chef 14 Dec 2026). The tap looks for the head chef's
-     recipe changes again first (1 read), works the short out again, and saves only when it still says the same amounts:
-     a card changed again, or a link saved on another phone meanwhile, saves nothing. Only the amounts change. */
-  function sameShort(a, b) {
-    return !!a && !!b && a.card.id === b.card.id && a.parts.length === b.parts.length && a.parts.every(function (p, n) {
-      var q = b.parts[n];
-      return !!p.offer && !!q.offer && p.i === q.i && p.sid === q.sid && p.iid === q.iid && p.amount === q.amount && p.unit === q.unit &&
-        p.offer.amount === q.offer.amount && p.offer.unit === q.offer.unit;
-    });
-  }
-  // Update can save now: the list ready and its cards looked at, nothing else saving, no dish form, report or portion page open
-  function salesCanSave() {
-    var sale = M.sales;
-    return canEdit() && sale.ready && !sale.reading && !sale.stale && !M.saving && sale.cards === 'ok' && !sale.link && !sale.preview && !(M.portion && M.portion.isOpen());
-  }
-  function updateFromCard(name) {
-    var sale = M.sales, core = salesCore(), key = core && core.nameKey(name || ''), seen = key && salesShort().get(key);
-    if (!seen || !salesCanSave() || sale.checking || !seen.parts.every(function (p) { return !!p.offer; })) return;
-    var g = generation, at = ctx(), card = seen.card.name;
-    sale.checking = key; sale.problem = ''; sale.note = 'Checking the ' + card + ' card...'; sale.undo = null; sale.alike = null; draw(); focusBack('#su-sales-status');
-    freshCards().then(function (how) {
-      if (g !== generation || at !== ctx() || sale !== M.sales) return;
-      sale.checking = ''; sale.note = '';
-      var said = function (t) { sale.problem = t; draw(); focusBack('#su-sales-status'); };
-      if (how === 'later') return said('Could not check the ' + card + ' card just now. Nothing saved. Try again in a minute.');
-      if (how === 'wait' && !M.root) return said('Nothing saved for ' + name + '. Try Update again.');   // the page closed while it looked
-      if (how !== 'ok') return said('Could not check the ' + card + ' card. Nothing saved. Check the connection, then try again.');
-      // the look took a moment: a lock, a Refresh or another save in between saves nothing
-      if (!salesCanSave()) { if (canEdit()) said('Nothing saved for ' + name + '. Try Update again.'); else draw(); return; }
-      if (sale.calc) sale.calc.short = null;
-      var again = salesShort().get(key), data = sale.data, link = data && data.links.find(function (l) { return core.nameKey(l.name) === key; });
-      if (!link || !sameShort(seen, again)) return said('The ' + card + ' card or this link changed. Nothing saved. Check the dish again.');
-      var next = clone(link);
-      again.parts.forEach(function (p) { next.parts[p.i].amount = p.offer.amount; });
-      try { next = core.validateLink(next); } catch (e) { return said(salesError(e, 'Could not update ' + link.name + '. Nothing saved.')); }
-      var links = data.links.map(function (l) { return core.nameKey(l.name) === key ? next : l; });
-      sale.updating = key;
-      saveSalesChange(data.v, data.report, links, link.name + ' now counts ' + salesLinkWords(next) + ', from its card.', 'card', undefined, function (saved) {
-        // a tick on the dish would leave out the link just updated: it goes
-        sale.ticked.delete(key);
-        sale.undo = { v: saved.v, names: [link.name], prior: [clone(link)], kind: 'card' };
-      });
-    });
+    saveSalesChange(data.v, data.report, links, (u.kind === 'alike' ? 'Undone. Not linked: ' : 'Put back: ') + salesNames(u.names) + '.', 'undo', undefined, function () { sale.undo = null; });
   }
   /* The same dish under another till name (head chef, 13 Dec 2026): after a link is saved, the dishes whose till name
      differs only in the words in brackets, never in a size or a serve, and that have no link yet (not left out, not
@@ -1925,7 +1863,7 @@
   }
   function linkSalesAlike() {
     var sale = M.sales, a = sale.alike, data = sale.data, core = salesCore(), from = salesAlikeFrom();
-    if (!from || !canEdit() || !sale.ready || sale.reading || sale.stale || salesHeld()) return;
+    if (!from || !canEdit() || !sale.ready || sale.reading || sale.stale || M.saving) return;
     var have = new Set(data.links.map(function (l) { return core.nameKey(l.name); }));
     var names = a.names.filter(function (n) { return a.ticked.has(core.nameKey(n)) && !have.has(core.nameKey(n)); }), links;
     try {
@@ -1949,7 +1887,7 @@
     // Dishes ticked in Sales links: the dock is the bar for them, wherever the chef has scrolled to
     var ticked = salesTicked();
     if (ticked.length) return '<div class="su-order-actions sv-dock su-dock-linking"><span class="hint">' + ticked.length + ' dish' + (ticked.length === 1 ? '' : 'es') + ' ticked. Nothing saved yet.</span>' +
-      '<div class="btn-row">' + button('sales-untick', 'Clear') + button('sales-leave', M.saving && !M.sales.updating ? inkLabel('Saving...') : 'Leave out ' + ticked.length, salesHeld() || M.sales.stale ? ' disabled' : '', true) + '</div></div>';
+      '<div class="btn-row">' + button('sales-untick', 'Clear') + button('sales-leave', M.saving ? inkLabel('Saving...') : 'Leave out ' + ticked.length, M.saving || M.sales.stale ? ' disabled' : '', true) + '</div></div>';
     return '<div class="su-order-actions sv-dock"><span class="hint">' + itemCount(Object.keys(d.qty).filter(function (k) { return String(d.qty[k]).trim(); }).length) + ' in this supplier draft</span>' + button('review', 'Review order', Object.keys(d.qty).some(function (k) { return String(d.qty[k]).trim(); }) ? '' : ' disabled', true) + '</div>';
   }
   function sourceHTML(i) { return '<details class="su-source"><summary>Original record</summary><dl><dt>Item name</dt><dd>' + esc(i.manual ? 'Added manually' : i.source.name) + '</dd><dt>PDF par</dt><dd>' + esc(i.manual ? 'Not applicable' : i.source.par === '' ? 'Not set' : i.source.par) + '</dd><dt>Source</dt><dd>' + esc(i.manual ? 'Manual item' : i.source.file + ', page ' + i.source.page) + '</dd></dl></details>'; }
@@ -2537,7 +2475,7 @@
     if (M.review) { M.review.checking = false; if (M.saving) M.review.uncertain = true; }
     if (M.saving) M.msg = 'Your supplier draft is kept. Check the latest records, then retry the save. Nothing will retry automatically.';
     M.saving = false; M.err = ''; M.readFail = ''; M.armedLeave = ''; againAll();
-    M.sales.ready = false; M.sales.reading = false; M.sales.readingFile = false; M.sales.data = null; M.sales.calc = null; M.sales.cards = ''; M.sales.checking = ''; M.sales.updating = '';
+    M.sales.ready = false; M.sales.reading = false; M.sales.readingFile = false; M.sales.data = null; M.sales.calc = null; M.sales.cards = '';
     dropPlanner();
     M.sales.replace = null; M.sales.problem = ''; M.sales.note = '';
   }

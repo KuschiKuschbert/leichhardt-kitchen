@@ -1,7 +1,7 @@
 // A recipe card changed after its dish was linked (head chef 14 Dec 2026, docs/sales-links-recipe-options/brief.md):
-// Sales links says the link now counts less than the card, Update puts the link's own trim on the new card in one tap
-// with Undo, and nothing is said until this phone has looked for the head chef's recipe changes after the links came
-// in. The till names, the sales, the supplier items and the links are made up; the Steak Sandwich and 250 g Rump
+// Sales links says each raised line, now and before, and asks the chef to check the link with Change. It never says
+// which supplier item is the line's and offers no amount to save. Nothing is said until this phone has looked for the
+// head chef's recipe changes after the links came in, and the line goes once the link counts the new card. The till names, the sales, the supplier items and the links are made up; the Steak Sandwich and 250 g Rump
 // cards are the book's own (js/data.js), changed here the way the recipe editor saves a change.
 const fs = require('fs');
 const path = require('path');
@@ -55,9 +55,7 @@ if (stallable === sdk) throw new Error('the stand-in getDoc moved: the stall can
 const row = (p, name) => p.locator('.su-sales-link-row', { has: p.locator('b', { hasText: new RegExp('^' + name + '$') }) });
 const warn = async (p, name) => (await row(p, name).locator('.su-card-changed').innerText()).replace(/\s+/g, ' ').trim();
 const saved = p => p.evaluate(k => window.__fake.dump()[k].links, salesDoc);
-const amountOf = (all, name) => { const l = all.find(x => x.name === name); return l && l.parts[0].amount; };
 const indexReads = p => p.evaluate(() => (window.__fake.reads || []).filter(r => /book\/index/.test(typeof r === 'string' ? r : JSON.stringify(r))).length);
-const status = p => p.evaluate(() => (document.querySelector('#su-sales-status') || {}).textContent || '');
 const pwned = p => p.evaluate(() => document.querySelectorAll('#pwn').length + (window.__pwn ? 1 : 0));
 async function open(browser, who, fixture, width, more) {
   const p = await L.open(browser, '#/suppliers/' + sid, { who, extra: fixture, width, ...more });
@@ -70,12 +68,13 @@ async function linksOpen(p) {
 }
 
 const CARDS_WAIT = 20000;
+const amount = '[data-sf="sales-amount"][data-part="0"]';
 async function run(browser) {
   const fixture = seed([[sandwich180, 1], [rump300, 1]]);
   ok(fingerprint(book('steak-sandwich')) !== fingerprint(sandwich180), 'the change is a different card from the js/data.js one');
 
   // 1. The head chef at 390 px: the order page counts the changed cards, Sales links says each one
-  const p = await open(browser, 'bo', fixture, 390, { fakeSDK: { 'firebase-firestore.js': stallable } });
+  const p = await open(browser, 'bo', fixture, 390);
   await L.waitFor(p, () => /Sales links \(2\)/.test(document.querySelector('[data-su="sales-links"]').textContent));
   ok(await p.evaluate(() => window.LK_RX.fingerprint('steak-sandwich')) === fingerprint(book('steak-sandwich')), 'the test marks the change the way the editor does');
   ok(await indexReads(p) >= 2, 'the recipe changes were looked at again after the sales links came in');
@@ -85,86 +84,47 @@ async function run(browser) {
   ok(/To link\s*2/.test(await L.txt(p, cmd('sales-needs'))), 'To link counts the two dishes to check');
   ok((await p.$$eval('.su-sales-link-row b', bs => bs.map(b => b.textContent))).join(' | ') === [sarnie, steak].join(' | '), 'To link shows the two dishes, most sold first');
   const sw = await warn(p, sarnie);
-  ok(/^Card changed by Bo on \w{3} \d{1,2} \w{3}\. Topside steak is now 180 g, was 150 g\. This link counts 165 g, less than the card, so the order comes up short\. With the same 10 % trim: 198 g\.$/.test(sw),
-    'the Steak Sandwich says who changed the card and when, the line now and before, and the same trim on the new card: ' + sw);
-  ok(await row(p, sarnie).locator(cmd('sales-card-update')).textContent() === 'Update to 198 g', 'one button: Update to 198 g');
+  ok(/^Card changed by Bo on \w{3} \d{1,2} \w{3}\. Topside steak is now 180 g, was 150 g\. Check this link with Change\.$/.test(sw),
+    'the Steak Sandwich says who changed the card and when, the line now and before, and to check the link with Change: ' + sw);
   const rw = await warn(p, steak);
-  ok(/Rump \(120 days grain-fed, QLD\) is now 300 g, was 250 g\. This link counts 275 g, less than the card, so the order comes up short\. The till name still says 250 g\. Check it with Change\.$/.test(rw),
-    '250g Rump still says 250 g in the till name: no one tap, Check it with Change: ' + rw);
-  ok(!await row(p, steak).locator(cmd('sales-card-update')).count() && await row(p, steak).locator(cmd('sales-link')).count() === 1, 'the 250g Rump has Change and no Update');
+  ok(/^Card changed by Bo on [^.]+\. Rump \(120 days grain-fed, QLD\) is now 300 g, was 250 g\. The till name still says 250 g\. Check this link with Change\.$/.test(rw),
+    '250g Rump also says the till name still says 250 g: ' + rw);
+  ok(!/TOPSIDE|RUMP STEAK|counts|Update|198|275/.test(sw + rw), 'neither line names a supplier item or an amount to save');
+  ok(!await p.locator('[data-su="sales-card-update"]').count() && await row(p, sarnie).locator(cmd('sales-link')).count() === 1 && await row(p, steak).locator(cmd('sales-link')).count() === 1,
+    'each dish has Change, and there is no Update');
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll at 390 px');
 
-  // 1b. A dish form open: no Update, as the form would save the links as they were before it
-  await row(p, steak).locator(cmd('sales-link')).click();
-  await p.locator('#su-sales-link-title').waitFor({ state: 'visible' });
-  ok(!await p.locator(cmd('sales-card-update')).count() && await row(p, sarnie).count() === 1, 'with the 250g Rump form open the Steak Sandwich is said, with no Update');
-  await p.click(cmd('sales-close-link'));
-  await row(p, sarnie).locator(cmd('sales-card-update')).waitFor({ state: 'visible' });
-
-  // 1c. The look Update makes hangs: while it checks nothing else in Sales links can save or open, and after
-  //     20 seconds it says so and saves nothing. A ticked dish stays ticked.
-  await p.check('[data-sf="sales-tick"][data-name="' + sarnie + '"]');
-  await p.locator(cmd('sales-leave')).waitFor({ state: 'visible' });
-  const v0 = await p.evaluate(k => window.__fake.dump()[k].v, salesDoc);
-  await p.evaluate(() => { window.__fake.stall = /book\/index/; });
-  await row(p, sarnie).locator(cmd('sales-card-update')).click();
-  await L.waitFor(p, () => /^Checking the Steak Sandwich card\.\.\.$/.test((document.querySelector('#su-sales-status') || {}).textContent || ''));
-  const held = await p.evaluate(() => {
-    const off = s => [...document.querySelectorAll(s)].every(b => b.disabled);
-    return { update: off('[data-su="sales-card-update"]'), change: off('[data-su="sales-link"]'), cards: off('[data-su="portion-open"]'),
-      leave: off('[data-su="sales-leave"]'), imp: off('[data-su="sales-import"]'), n: document.querySelectorAll('[data-su="sales-link"]').length };
-  });
-  ok(held.update && held.change && held.n >= 2 && held.cards && held.leave && held.imp, 'while Update checks the card, Update, Change, Link from the recipe cards, Leave out and Import wait: ' + JSON.stringify(held));
-  await p.clock.runFor(CARDS_WAIT);
-  await L.waitFor(p, () => /Could not check/.test((document.querySelector('#su-sales-status') || {}).textContent || ''));
-  ok(/^Could not check the Steak Sandwich card\. Nothing saved\. Check the connection, then try again\.$/.test(await status(p)) && await p.evaluate(k => window.__fake.dump()[k].v, salesDoc) === v0,
-    'a look that has not ended after 20 seconds saves nothing and says so');
-  ok(!await p.locator(cmd('sales-leave')).isDisabled() && !await row(p, sarnie).locator(cmd('sales-link')).isDisabled(), 'then Leave out and Change work again');
-  await p.evaluate(() => { window.__fake.stall = null; (window.__fake.stalled || []).forEach(f => f()); });
-  await L.waitFor(p, () => window.LK_PREP.rxState() === 'ok');
-
-  // 2. Update: a fresh look at the recipe changes, then one save of the amount only, with Undo
-  const before = await indexReads(p);
-  await row(p, sarnie).locator(cmd('sales-card-update')).click();
-  await L.waitFor(p, () => /now counts 198 g of TOPSIDE STEAK, from its card\./.test((document.querySelector('#su-sales-status') || {}).textContent || ''));
-  ok(await indexReads(p) === before + 1, 'Update looks at the recipe changes once more before it saves (1 read)');
+  // 2. Change: the card shows for reference, the chef types 198 g and saves; the line goes once the link counts the card
+  await row(p, sarnie).locator(cmd('sales-link')).click();
+  await p.locator(amount).waitFor({ state: 'visible' });
+  ok(await p.inputValue(amount) === '165' && /Topside steak, 180 g/.test(await L.txt(p, '#su-sales-links')), 'Change opens on the saved 165 g, with the card now for reference');
+  await p.fill(amount, '198');
+  await p.click(cmd('sales-save-link'));
+  await L.waitFor(p, () => /^Nothing to link · 1 with a changed card · 2 linked · 1 left out$/.test((document.querySelector('.su-sales-count') || {}).textContent || ''));
   const after = await saved(p), was = links.find(l => l.name === sarnie).parts[0], upd = after.find(l => l.name === sarnie).parts[0];
-  ok(upd.amount === 198 && JSON.stringify({ ...upd, amount: 165 }) === JSON.stringify(was) && amountOf(after, steak) === 275 && amountOf(after, big) === 0.55,
-    'the Steak Sandwich saves 198 g with every other field as it was; the other links are untouched');
-  ok(!await p.locator(cmd('sales-leave')).count() && !await p.locator('[data-sf="sales-tick"]:checked').count(), 'the tick on the Steak Sandwich goes with its Update: Leave out would undo it');
-  ok(/^Steak Sandwich now counts 198 g of TOPSIDE STEAK, from its card\.\s*Undo$/.test(await status(p)) &&
-    await p.locator(cmd('sales-undo')).getAttribute('aria-label') === 'Undo: the old amount for Steak Sandwich', 'the status names the new amount, with Undo');
-  await L.waitFor(p, () => /^Nothing to link · 1 with a changed card · 2 linked · 1 left out$/.test(document.querySelector('.su-sales-count').textContent));
+  ok(upd.amount === 198 && JSON.stringify({ ...upd, amount: 165 }) === JSON.stringify(was), 'Change saved 198 g with every other field as it was');
   ok(!await row(p, sarnie).count(), 'the Steak Sandwich leaves To link once it counts the card');
-  await p.click(cmd('sales-undo'));
-  await L.waitFor(p, () => /^Undone\. Steak Sandwich counts 165 g of TOPSIDE STEAK again\./.test((document.querySelector('#su-sales-status') || {}).textContent || ''));
-  ok(amountOf(await saved(p), sarnie) === 165 && await row(p, sarnie).locator(cmd('sales-card-update')).count() === 1, 'Undo puts 165 g back and the dish is said again');
 
-  // 3. The card changed again on another phone before the tap: nothing saved, and the dish says Check it with Change
+  // 3. The card changed again on another phone: the book's next look says it, with no was (a later save stamps the
+  //    newer file as its base, so the file's line is not surely the card before)
   await p.evaluate(([idx, path, r]) => {
     window.__fake.write(idx, { r: { 'steak-sandwich': 2, 'rump-250': 1 } });
     window.__fake.write(path, r);
-  }, [F.key(['book', 'index']), F.key(['recipes', 'steak-sandwich']), rec(changed('steak-sandwich', 'Topside steak', '200 g'), 2)]);
-  const v = (await p.evaluate(k => window.__fake.dump()[k].v, salesDoc));
-  await row(p, sarnie).locator(cmd('sales-card-update')).click();
-  await L.waitFor(p, () => /card or this link changed\. Nothing saved\./.test((document.querySelector('#su-sales-status') || {}).textContent || ''));
-  ok(/^The Steak Sandwich card or this link changed\. Nothing saved\. Check the dish again\.$/.test(await status(p)) && (await p.evaluate(k => window.__fake.dump()[k].v, salesDoc)) === v,
-    'a card changed again since the line was drawn saves nothing and says so');
-  // a second change has no was: a later save (Keep mine on the owner's newer card) stamps the newer file as its base,
-  // so the file's line is not surely the card before
+  }, [F.key(['book', 'index']), F.key(['recipes', 'steak-sandwich']), rec(changed('steak-sandwich', 'Topside steak', '250 g'), 2)]);
+  await p.evaluate(() => window.LK_PREP.rxSync(true));
+  await L.waitFor(p, () => /2 with a changed card/.test((document.querySelector('.su-sales-count') || {}).textContent || ''));
   const again = await warn(p, sarnie);
-  ok(/\. The card says Topside steak, 200 g\. This link counts 165 g, less than the card, so the order comes up short\. Check it with Change\.$/.test(again) &&
-    !/was 150 g/.test(again) && !await row(p, sarnie).locator(cmd('sales-card-update')).count(), 'the second change shows the card as it is, with no was and no one tap: ' + again);
+  ok(/\. The card says Topside steak, 250 g\. Check this link with Change\.$/.test(again) && !/was 150 g/.test(again), 'the second change shows the card as it is, with no was: ' + again);
   ok(p.errors.length === 0, 'the card-changed line has no browser errors ' + p.errors.join(' | '));
   await p.context().close();
 
-  // 4. The same at 768 and 1280 px: the line and its buttons fit
+  // 4. The same at 768 and 1280 px: the line and Change fit
   for (const width of [768, 1280]) {
     const w = await open(browser, 'bo', fixture, width);
     await L.waitFor(w, () => /Sales links \(2\)/.test(document.querySelector('[data-su="sales-links"]').textContent));
     await linksOpen(w);
-    ok(await row(w, sarnie).locator(cmd('sales-card-update')).isVisible() && await w.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-      'at ' + width + ' px Update shows and nothing scrolls sideways');
+    ok(await row(w, sarnie).locator('.su-card-changed').isVisible() && await row(w, sarnie).locator(cmd('sales-link')).isVisible() && await w.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      'at ' + width + ' px the line and Change show and nothing scrolls sideways');
     await w.context().close();
   }
 
@@ -189,18 +149,11 @@ async function run(browser) {
   const looked = await indexReads(off);
   await off.evaluate(() => window.LK_PREP.rxSync(true));
   await L.waitFor(off, () => /2 with a changed card/.test(document.querySelector('.su-sales-count').textContent));
-  ok(await indexReads(off) === looked + 1 && await row(off, sarnie).locator(cmd('sales-card-update')).count() === 1, 'a later look that ends well says the cards again (its own 1 read, none more)');
-  // A look failed a moment ago: Update cannot look again for a minute, and says so
-  await off.evaluate(() => { window.__fake.failReads = /book\/index/; return window.LK_PREP.rxSync(true); });
-  const v1 = await off.evaluate(k => window.__fake.dump()[k].v, salesDoc);
-  await row(off, sarnie).locator(cmd('sales-card-update')).click();
-  await L.waitFor(off, () => /just now/.test((document.querySelector('#su-sales-status') || {}).textContent || ''));
-  ok(/^Could not check the Steak Sandwich card just now\. Nothing saved\. Try again in a minute\.$/.test(await status(off)) && await off.evaluate(k => window.__fake.dump()[k].v, salesDoc) === v1,
-    'within a minute of a failed look Update saves nothing and says try again in a minute');
+  ok(await indexReads(off) === looked + 1 && await row(off, sarnie).locator('.su-card-changed').count() === 1, 'a later look that ends well says the cards again (its own 1 read, none more)');
   ok(off.errors.length === 0, 'the failed look page has no browser errors ' + off.errors.join(' | '));
   await off.context().close();
 
-  // 6. A sous chef: the line and who to ask, with no Update. The card renamed in the book is found by its old name;
+  // 6. A sous chef: the line and who to ask, with no Change. The card renamed in the book is found by its old name;
   //    a name typed in the book shows as words
   const renamed = changed('steak-sandwich', 'Topside steak', '180 g', { name: 'Steak Sanga <i id="pwn"></i><img src=x onerror="window.__pwn=true">' });
   delete renamed.avc;
@@ -208,9 +161,9 @@ async function run(browser) {
   await L.waitFor(sous, () => /Sales links \(2\)/.test(document.querySelector('[data-su="sales-links"]').textContent));
   await linksOpen(sous);
   const ss = await warn(sous, sarnie);
-  ok(/^Card changed by Bo on [^.]+\. The card is now called Steak Sanga <i id="pwn"><\/i><img src=x onerror="window\.__pwn=true">\. Topside steak is now 180 g, was 150 g\..* Ask the head chef to update it\.$/.test(ss) && await pwned(sous) === 0,
+  ok(/^Card changed by Bo on [^.]+\. The card is now called Steak Sanga <i id="pwn"><\/i><img src=x onerror="window\.__pwn=true">\. Topside steak is now 180 g, was 150 g\. Ask the head chef to update it\.$/.test(ss) && await pwned(sous) === 0,
     'a renamed card says its new name as words, and a sous chef is told to ask the head chef: ' + ss);
-  ok(!await sous.locator(cmd('sales-card-update')).count() && !await sous.locator(cmd('sales-link')).count(), 'a sous chef has no Update and no Change');
+  ok(!await sous.locator(cmd('sales-link')).count(), 'a sous chef has no Change');
   ok(sous.errors.length === 0, 'the sous chef page has no browser errors ' + sous.errors.join(' | '));
   await sous.context().close();
 
@@ -222,20 +175,17 @@ async function run(browser) {
   await none.context().close();
 
   // 8. A dish still to link among those with a changed card: the line says how much is linked, and no "top N", as
-  //    the list no longer shows only the dishes to link first
-  // The Steak Sandwich change was made on a phone with another copy of the book file: said, with no one tap
+  //    the list no longer shows only the dishes to link first. The Steak Sandwich change was made on a phone with
+  //    another copy of the book file: the card as it is now, with no was
   const fish = 'Fish and Chips', mixed = await open(browser, 'bo', seed([[sandwich180, 1, { base: '00000000' }], [rump300, 1]],
     { [salesDoc]: { ...sales, report: { ...report, rows: [{ name: fish, qty: 100 }].concat(report.rows) } } }), 390);
   await L.waitFor(mixed, () => /Sales links \(3\)/.test(document.querySelector('[data-su="sales-links"]').textContent));
   await linksOpen(mixed);
   ok(/^1 to link · 2 with a changed card · 1 linked · 1 left out$/.test(await L.txt(mixed, '.su-sales-count')) &&
     (await L.txt(mixed, '.su-sales-cover')).trim() === 'Most sold first. Linked so far: 45 % of dishes sold.', 'with a changed card in To link the cover line has no top N: ' + await L.txt(mixed, '.su-sales-cover'));
-  // the file's line may not be what the card said when the dish was linked (the owner's newer card waiting for the
-  // head chef's choice): the card as it is now, with no was
   const other = await warn(mixed, sarnie);
-  ok(/\. The card says Topside steak, 180 g\. This link counts 165 g, less than the card, so the order comes up short\. Check it with Change\.$/.test(other) &&
-    !/was 150 g/.test(other) && !await row(mixed, sarnie).locator(cmd('sales-card-update')).count(),
-    'a change made on another copy of the book file says the card now, with no was, and Check it with Change, no Update: ' + other);
+  ok(/\. The card says Topside steak, 180 g\. Check this link with Change\.$/.test(other) && !/was 150 g/.test(other),
+    'a change made on another copy of the book file says the card now, with no was: ' + other);
   await mixed.context().close();
 
   // 9. The book's own look started before the sales links came in and was still running 20 seconds on: the cards are
@@ -249,17 +199,6 @@ async function run(browser) {
   await slow.evaluate(() => { window.__fake.stall = null; (window.__fake.stalled || []).forEach(f => f()); });
   await L.waitFor(slow, () => /Sales links \(2\)/.test(document.querySelector('[data-su="sales-links"]').textContent));
   ok(await indexReads(slow) === 2, 'the cards are said only after a look of this phone\'s own that started after the sales links (1 more read)');
-  // Update's save waits: the button says Saving... until it ends
-  await linksOpen(slow);
-  await slow.check('[data-sf="sales-tick"][data-name="' + steak + '"]');
-  await slow.evaluate(() => { window.__fake.stall = /suppliersales\/weekly/; });
-  await row(slow, sarnie).locator(cmd('sales-card-update')).click();
-  await L.waitFor(slow, () => /Saving/.test((document.querySelector('[data-su="sales-card-update"]') || {}).textContent || ''));
-  const busy = row(slow, sarnie).locator(cmd('sales-card-update'));
-  ok((await busy.innerText()).trim() === 'Saving...' && await busy.getAttribute('aria-busy') === 'true' && await busy.getAttribute('aria-label') === 'Saving..., ' + sarnie && await busy.isDisabled(),
-    'while Update saves, its button says Saving..., is busy and waits');
-  ok((await slow.locator(cmd('sales-leave')).innerText()).trim() === 'Leave out 1' && await slow.locator(cmd('sales-leave')).isDisabled(),
-    'the ticked 250g Rump\'s Leave out waits and does not say Saving: it is not its save');
   ok(slow.errors.length === 0, 'the slow look page has no browser errors ' + slow.errors.join(' | '));
   await slow.context().close();
 
@@ -296,29 +235,10 @@ async function run(browser) {
   await soon.evaluate(sup => { location.hash = '#/suppliers/' + sup; }, sid);
   await L.waitFor(soon, () => /Sales links \(2\)/.test((document.querySelector('[data-su="sales-links"]') || {}).textContent || ''));
   ok(await indexReads(soon) === gone + 1, 'back on the order page it looks once (1 read) and says the cards');
-  // 9d. Update waits behind a look of the book's, and the chef leaves before it starts: nothing read, nothing saved,
-  //     and back on the order page it says so
-  await linksOpen(soon);
-  const before9d = await soon.evaluate(k => window.__fake.dump()[k].v, salesDoc);
-  await soon.evaluate(() => { window.__fake.stall = /book\/index/; window.LK_PREP.rxSync(true); });
-  await L.waitFor(soon, () => window.LK_PREP.rxState() === 'loading');
-  await row(soon, sarnie).locator(cmd('sales-card-update')).click();
-  await L.waitFor(soon, () => /Checking the Steak Sandwich card/.test((document.querySelector('#su-sales-status') || {}).textContent || ''));
-  await soon.evaluate(() => { location.hash = '#/prep'; });
-  await L.waitFor(soon, () => !document.querySelector('[data-su="sales-links"]'));
-  const left = await indexReads(soon);
-  await soon.evaluate(() => { window.__fake.stall = null; (window.__fake.stalled || []).forEach(f => f()); });
-  await L.settle(soon, 500);
-  ok(await indexReads(soon) === left && (await soon.evaluate(k => window.__fake.dump()[k].v, salesDoc)) === before9d, 'Update left behind a look reads nothing more and saves nothing');
-  await soon.evaluate(sup => { location.hash = '#/suppliers/' + sup; }, sid);
-  await L.waitFor(soon, () => /Nothing saved for Steak Sandwich\. Try Update again\./.test((document.querySelector('#su-sales-status') || {}).textContent || ''));
-  ok(/^Nothing saved for Steak Sandwich\. Try Update again\.$/.test(await status(soon)) && await row(soon, sarnie).locator(cmd('sales-card-update')).count() === 1,
-    'back on the order page it says nothing was saved, with Update still there: ' + await status(soon));
   ok(soon.errors.length === 0, 'the page left early has no browser errors ' + soon.errors.join(' | '));
   await soon.context().close();
 
-  // 10. A count that grows from one changes its word: the Steak Sandwich cheese, 1 slice to 2 slices. Update says the
-  //     card's word; the link keeps its own unit, so the cheese's sums still add up
+  // 10. A count that grows from one changes its word: the Steak Sandwich cheese, 1 slice to 2 slices
   const cheese = own('t-cheese', 'CHEESE SLICED', '2', 9, { pack: '20 slices', parUnit: 'packs', orderUnit: 'packs', factor: 1 });
   const slices = { name: sarnie, parts: [grams(topside, 165), { sid, iid: cheese.id, amount: 1, unit: 'slice', perOrder: 20, orderUnit: 'packs', catalogueKey: C.catalogKey(cheese) }] };
   const twoSlices = seed([[changed('steak-sandwich', 'Cheese', '2 slices'), 1]], { [salesDoc]: { ...sales, links: links.map(l => l.name === sarnie ? slices : l) } });
@@ -326,12 +246,7 @@ async function run(browser) {
   const cp = await open(browser, 'bo', twoSlices, 390);
   await L.waitFor(cp, () => /Sales links \(1\)/.test(document.querySelector('[data-su="sales-links"]').textContent));
   await linksOpen(cp);
-  ok(/Cheese is now 2 slices, was 1 slice\. This link counts 1 slice, less than the card/.test(await warn(cp, sarnie)) &&
-    (await row(cp, sarnie).locator(cmd('sales-card-update')).innerText()).trim() === 'Update to 2 slices', 'the cheese, 1 slice to 2 slices, is said with Update to 2 slices: ' + await warn(cp, sarnie));
-  await row(cp, sarnie).locator(cmd('sales-card-update')).click();
-  await L.waitFor(cp, () => /from its card\./.test((document.querySelector('#su-sales-status') || {}).textContent || ''));
-  const kept = (await saved(cp)).find(l => l.name === sarnie).parts, of = id => kept.find(x => x.iid === id) || {};
-  ok(of(cheese.id).amount === 2 && of(cheese.id).unit === 'slice' && of(topside.id).amount === 165, 'Update saves 2 in the link\'s own unit, slice, and leaves the topside as it was: ' + JSON.stringify(kept.map(x => [x.iid, x.amount, x.unit])));
+  ok(/\. Cheese is now 2 slices, was 1 slice\. Check this link with Change\.$/.test(await warn(cp, sarnie)), 'the cheese, 1 slice to 2 slices, is said: ' + await warn(cp, sarnie));
   ok(cp.errors.length === 0, 'the cheese page has no browser errors ' + cp.errors.join(' | '));
   await cp.context().close();
 }
