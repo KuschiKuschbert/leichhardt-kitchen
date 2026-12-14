@@ -2,7 +2,7 @@
 
 Asked 14 Dec 2026 by the owner: "we gotta find a way so the headchef doesnt have to do that anymore for the future when we expand to multiple venues". "That" is tapping **Go back to the book file's copy** on each recipe whose head chef copy is older than a later change to `js/data.js` (19 recipes after the fold of 14 Dec, [recipe fold](../recipe-fold.md)).
 
-**Chosen 14 Dec 2026 (owner): the recommended mix** (Final recommendation, below, with the follow-up's changes). Built in the same pull request as this study.
+**Chosen 14 Dec 2026 (owner): the recommended mix** (Final recommendation, below, with the follow-up's changes). Built in the same pull request as this study: the fold side in `scripts/fold-recipes.mjs`, the phone side in `js/overlay.js`, `js/manage.js` and `js/prep.js` ([recipe fold](../recipe-fold.md), The newer cards).
 
 ## The problem
 
