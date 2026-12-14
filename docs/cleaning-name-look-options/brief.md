@@ -67,3 +67,19 @@ Five fresh reviewers (`opus`), the same proposal, packet and pictures.
 - **Not sent** (held tick): the row says "Not sent" in words (`cook-390-not-sent.png`). **Refused**: "Refused, try again" in red under the job, the box tinted (`cook-390-refused.png`). Both read without colour. Checked in the fixture.
 - **K2, Reproduced, a different place from the one guessed.** A cook on a section that does not lead the page (the older layout), Extra large text, 390 px: the heading "Hot larder: section clean" wraps to two lines at "0 of 1" and fits one line at "1 of 1", so the rows under it move up 10 px on a tick (`cook-390-fry-xlarge.png`). That breaks "nothing moves on a tick" (S1). A fix of its own, outside the designs.
 
+## Round 2: the design frame
+
+One fresh `opus` UI and UX designer, before anything was drawn (role-based analysis from the baseline pictures and numbers, not research with staff).
+
+1. **Must stay visible (390 px, no tap):** whose list this is, one count for it, the first tick box (today 362 px down, after 11 pieces of text, 3 rows in view). On a section-clean day the Pack down and section clean counts are two facts: a design that drops one says where the other shows. A row's state words (Not sent, "Refused, try again", how often) are never cut off.
+2. **Loudness budget:** one thing. On a shared screen where the cook is not on the screen's section: whose ticks these are. Missing it means a tick under the wrong name (B1). Refused keeps its red. Nothing on the phone earns loud, nor does the chef's orange "0/50".
+3. **Devices:** phone is the design width (one count, the work higher); tablet the same order with more rows; section screen, from the bench, the cook's name and count read first, the screen's section stays left and the rest of the kitchen right; laptop (chef), the extra room shows the groups, not the notices.
+4. **Placements** (none is a sheet or pop-up; any change to the chef view needs his OK, both earlier councils left it alone):
+   - P1a the header count follows whoever the ticks go to; the screen's own count on its Pack down heading. P1b no header count, each count beside its group heading. P1c both counts in the header with labels ("You: Pans 0 of 11 · Screen: Grill 0 of 9"), the band goes.
+   - P2a the small line inline and in full, wrapping like `.cln-often`. P2b the role words move into the existing details fold; the line keeps how often and the state.
+   - P3a the same pieces reordered, groups first, notices after. P3b the notice, temperature link and hint fold into one closed line that still says "3 need a first date". P3c the chef's Today in the cook's layout, one line per group with its count.
+   - Checks for every P1 and P2: the longest section name at 390 px, Extra large, nothing moves on a tick (K2); new classes fall back to today's column with an old saved stylesheet (K1).
+5. **Fiftieth use:** the same number twice on 8 of 14 cook-days; the screen's count over a cook from another section; on the chef's phone, scrolling past the same first-date notice every day. The chef pictures also show "28 jobs" beside "0/27 done so far", and "0/0 done so far" on Final floor clean (the chef view, not covered by #1148).
+
+Chef first: the role words are data; no design rewrites them in code. Change this job is in a chef's open details only, not where a cook reads the words.
+
