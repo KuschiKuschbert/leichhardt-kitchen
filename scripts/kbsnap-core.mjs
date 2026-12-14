@@ -6,7 +6,7 @@
     <!-- KBSnap data v1: pc=JVLEI132; venue=leichhardt; day=2026-12-09; lunch=meals 125, kitchen 9, foh 12, at 15:59;
          dinner=meals 249, kitchen 14, foh 21, at 21:15; -->
   items ("meals" before 2.2, "items" after: both read), kitchen and front of house minutes, and when the picture was
-  taken. A service the line does not name, or names with words we do not know, is kept as null: never guessed. A
+  taken, sometimes then ", counts differ" (front of house still behind; still read). A service the line does not name, or names with words we do not know, is kept as null: never guessed. A
   number outside what KBSnap itself reads (items over 5000, minutes over 240) makes that service null too.
 */
 export const KEEP_DAYS = 400;   // a year and a bit, so a later "busiest Tuesday yet" has last year to compare with
@@ -19,10 +19,11 @@ const VENUE = /^[a-z][a-z0-9-]{1,30}$/;
 export function qldDay(ms) { return new Date(ms + 10 * 3600000).toISOString().slice(0, 10); }
 export function addDays(ymd, n) { const d = new Date(ymd + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
 
-// One service: "meals 125, kitchen 9, foh 12, at 15:59" -> { i: 125, k: 9, f: 12, at: '15:59' }, else null.
+// One service: "meals 125, kitchen 9, foh 12, at 15:59" -> { i: 125, k: 9, f: 12, at: '15:59' }, else null. KBSnap adds
+// ", counts differ" when front of house was still behind the kitchen at the picture: the kitchen's numbers still count.
 export function readService(s) {
   if (typeof s !== 'string') return null;
-  const m = /^\s*(?:meals|items)\s+(\d{1,4}),\s*kitchen\s+(\d{1,3}),\s*foh\s+(\d{1,3}),\s*at\s+([01]\d|2[0-3]):([0-5]\d)\s*$/i.exec(s);
+  const m = /^\s*(?:meals|items)\s+(\d{1,4}),\s*kitchen\s+(\d{1,3}),\s*foh\s+(\d{1,3}),\s*at\s+([01]\d|2[0-3]):([0-5]\d)(?:,\s*counts differ)?\s*$/i.exec(s);
   if (!m) return null;
   const i = +m[1], k = +m[2], f = +m[3];
   if (i > 5000 || k > 240 || f > 240) return null;
