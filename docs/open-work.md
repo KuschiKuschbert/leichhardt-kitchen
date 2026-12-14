@@ -66,7 +66,6 @@ Done on 24 Nov 2026: Records' nightly cleaning count and the Cleaning page read 
 Done on 24 Nov 2026: the cut-off bar no longer keeps its no-signal words after its listener is refused once the signal is back (`cutWatch()`'s error callback sets `cutState` to `'error'`, since 14 Nov 2026); `tests/offline-reads.test.js` checks it with the stand-in's new `__fake.denyListen` (2 failed of 66 with the old behaviour put back, 0 now).
 
 Still to do (13 Dec 2026, the whole-app check):
-- **Nightly backup reads only the first page of saved files.** Its "Last night's backup" step (`.github/workflows/nightly-backup.yml`) asks for 100 artifacts, one page, as Fold recipes did before #1098. If last night's file is not on that page, every day is read again (more reads, nothing lost). Use `gh api --paginate` as `recipe-fold.yml` does.
 
 Code that breaks a coding rule from now on is fixed in the same branch, or added here.
 
