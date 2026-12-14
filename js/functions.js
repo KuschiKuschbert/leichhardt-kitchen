@@ -2123,9 +2123,12 @@
   // Upcoming looks two weeks ahead, as the hotel's events card does (owner, 13 Dec 2026; a week from 10 Nov 2026)
   var pageDays = 14;
   /* A function on #/fn as one card (redesign step 5, 8 Nov 2026, Airbnb's Today and Upcoming, every-page.html e-fn): a
-     small line with the event start, the place and the guests; the name; today, what goes out next (the same words as
+     small line with when it starts, the place and the guests; the name; today, what goes out next (the same words as
      the band); when food goes out and how many rounds; what is booked; the service and dietary notes in short. The card
-     opens the function; Cancel sits at its end. x: the band's entry for a function on today, for its next round. */
+     opens the function. Cancel is not on the card (owner, 14 Dec 2026, docs/events-options/brief.md, Smaller and flat:
+     the rest): it sits last on the function's own page (.fn-end) and on the booking list, so a scroll or a wet thumb on a
+     card never cancels a booking. Undo cancel stays on the card for its two minutes, for the person who cancelled, so
+     Back to the list still puts it right in one tap. x: the band's entry for a function on today, for its next round. */
   function cardHTML(f, x) {
     var n = (f.rounds || []).length, tot = totalQty(f), off = f.status === 'cancelled', nx = '';
     var once = false;
@@ -2148,7 +2151,7 @@
       (once ? '' : '<span class="fn-c2">' + esc(food) + '</span><span class="fn-c3">' + esc(linesText(f)) + ' (' + tot + ')</span>') +
       (cleared(f) ? '<span class="fn-c2 fn-cleared">' + esc(clearedWords(f)) + '</span>' : '') +
       (f.notes ? '<span class="fn-cnote"><span class="fn-cnote-l">Notes</span> ' + esc(f.notes) + '</span>' : '') + '</a>' +
-      (statusHTML(f) ? '<div class="fn-card-actions">' + statusHTML(f) + '</div>' : '') + '</li>';
+      (undoOK(f) && statusHTML(f) ? '<div class="fn-card-actions">' + statusHTML(f) + '</div>' : '') + '</li>';
   }
   /* A day's box on #/fn (head chef, 6 Dec 2026, docs/fn-day-summary-options/brief.md): To make for the day, each platter
      linked to its card, then the day's ingredients behind one fold, added up by M.platterNeeds() (the sum Prep and Orders
@@ -2415,12 +2418,12 @@
       if (!sn.exists()) { if (copy) throw new Error('cache'); EV.v = null; EV.state = 'none'; changed(); return; }
       var v = sn.data() || {};
       EV.v = v.days && typeof v.days === 'object' ? { from: String(v.from || ''), okAt: +v.okAt || 0, failedAt: +v.failedAt || 0, days: v.days, _k: st.pin } : null;
-      EV.state = EV.v ? 'ok' : 'none';
+      EV.state = EV.v ? 'ok' : 'none'; EV.again = false;
       if (EV.v && EV.v.from === today && !copy && api.dayCacheSet) api.dayCacheSet('lk.ev', key, EV.v);
       changed();
     }).catch(function () {
       if (EV.key !== key) return;
-      EV.state = 'error'; EV.retry = now() + 300000; changed();
+      EV.state = 'error'; EV.again = false; EV.retry = now() + 300000; changed();
       setTimeout(function () { if (EV.key === key) changed(); }, 300500);
     });
   }
@@ -2722,8 +2725,6 @@
     // a day's ingredients on #/fn: open or shut in place; the redraw keeps the focus on this button (data-fn, data-id)
     if (a === 'day-prep') { var dk = el.getAttribute('data-id'); if (isYmd(dk)) { if (DAYP[dk]) delete DAYP[dk]; else DAYP[dk] = 1; try { window.dispatchEvent(new Event('lk-fn')); } catch (x) {} } return; }
     if (a === 'days') { pageDays = +el.getAttribute('data-v') || 14; try { window.dispatchEvent(new Event('lk-fn')); } catch (x) {} }
-    // Try again on a failed read (20 Nov 2026, the consistency sweep, step 2): the page is drawn again at once with the
-    // loading words, so the focus goes to the page heading rather than nowhere
     // Try again on the hotel's events (14 Dec 2026): the read runs now, not after the 5-minute wait (one read per tap); the
     // page is drawn again at once with "Loading the hotel's events.", so the focus goes to the page heading, not nowhere
     if (a === 'ev-retry') {
@@ -2732,6 +2733,8 @@
       if (et && (!ea || ea === document.body || !document.contains(ea))) et.focus({ preventScroll: true });
       return;
     }
+    // Try again on a failed read (20 Nov 2026, the consistency sweep, step 2): the page is drawn again at once with the
+    // loading words, so the focus goes to the page heading rather than nowhere
     if (a === 'retry') {
       retryNow();
       var ae = document.activeElement, rt = document.getElementById('rtitle');

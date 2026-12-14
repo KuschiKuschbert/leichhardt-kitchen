@@ -142,10 +142,11 @@ const editorCfg = { [key('config', 'main')]: { people: [{ id: 'sam', name: 'Sam'
   await shot(p, '.sheet:has(.lm-act)', 'prep-line-menu', 0);
   await clean(p, 'prep line menu');
 
-  p = await open(b, '#/fn', { who: 'sam', extra: fns, wait: 1500 });
-  await L.waitFor(p, () => !!document.querySelector('.fn-card-actions .fn-cancel'), null, 6000).catch(() => {});
-  await del(p, '.fn-card-actions .fn-cancel', 'functions: Cancel');
-  await shot(p, '.fn-card-actions', 'fn-cancel');
+  // Cancel function is last on the function's own page (owner, 14 Dec 2026: not on the #/fn cards)
+  p = await open(b, '#/fn/sw60', { who: 'sam', extra: fns, wait: 1500 });
+  await L.waitFor(p, () => !!document.querySelector('.fn-end .fn-cancel'), null, 6000).catch(() => {});
+  await del(p, '.fn-end .fn-cancel', 'functions: Cancel');
+  await shot(p, '.fn-end', 'fn-cancel');
   await clean(p, 'functions');
 
   // 2. The guide viewer's buttons and the supplier order's Top up · Use

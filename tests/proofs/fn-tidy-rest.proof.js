@@ -1,7 +1,9 @@
 // Proof (14 Dec 2026, docs/events-options/brief.md, "Smaller and flat: the rest"): the owner asked for the rest of the
-// tidy on Functions and events. A function's start says "Starts 13:45" everywhere the kitchen reads it, so "event" means
-// only the hotel's events; a failed read of the hotel's events has the book's own Try again; the function pieces read in
-// the book's own text colours, never the hand-mixed grey. Made-up functions and people on the click-test stand-in.
+// tidy on Functions and events. Cancel is off the function cards (it is last on the function's own page) and Undo
+// cancel stays on the card for its two minutes (owner, 14 Dec 2026); a function's start says "Starts 13:45" everywhere
+// the kitchen reads it, so "event" means only the hotel's events; a failed read of the hotel's events has the book's own
+// Try again; the function pieces read in the book's own text colours, never the hand-mixed grey. Made-up functions and
+// people on the click-test stand-in.
 // cd tests && npm run prove -- fn-tidy-rest
 const E = require('./fn-events.proof.js');
 const OLD = 'rgb(59, 58, 54)', INK = 'rgb(28, 29, 31)', MUTED = 'rgb(85, 88, 94)';
@@ -15,7 +17,7 @@ function withDraft(L) {
 }
 const evReads = p => p.evaluate(() => (window.__fake.reads || []).filter(r => /summary\/events/.test(r)).length);
 module.exports = {
-  title: 'Functions and events: Starts on every function, Try again on the events, and the book\'s own text colours',
+  title: 'Functions and events: Cancel off the cards, Starts on every function, Try again on the events, the book\'s own colours',
   asked: 'Do all of them now please (the rest of the Functions and events tidy).',
   async run(P) {
     const { L, b } = P;
@@ -27,6 +29,8 @@ module.exports = {
     await P.check('What is booked and when food goes out read in the book\'s ink, not a hand-mixed grey', () => p.evaluate(i => {
       const l = [...document.querySelectorAll('.fn-card .fn-c2, .fn-card .fn-c3')]; return l.length >= 2 && l.every(e => getComputedStyle(e).color === i); }, INK));
     await P.check('Nothing on Functions and events is in the old grey', async () => (await oldGrey(p)) === 0);
+    await P.check('No card has Cancel: the card ends with what is booked, so a scroll or a wet thumb never cancels a booking', () => p.evaluate(() => {
+      const c = [...document.querySelectorAll('.fn-list-page .fn-card')]; return c.length >= 2 && c.every(x => !x.querySelector('[data-fn="status"]') && x.lastElementChild.tagName === 'A'); }));
     await p.context().close();
 
     p = await L.open(b, '#/fn/club', { who: 'bo', extra: E.fixture(L), wait: 2200 });
@@ -34,11 +38,21 @@ module.exports = {
     await P.step('Bo opens Club lunch: the line under its name', p, () => p.evaluate(() => window.scrollTo(0, 0)));
     await P.check('The function\'s page says "starts 12:00" too: one word for one time', () => p.evaluate(() => /· starts 12:00/.test((document.querySelector('.fn-sub') || {}).textContent || '')));
     await P.check('Nothing on the function\'s page is in the old grey', async () => (await oldGrey(p)) === 0);
+    await P.step('Cancel function is still last on the function\'s own page, alone, with what it does', p, () => p.evaluate(() => { const e = document.querySelector('.fn-end'); if (e) window.scrollTo(0, e.getBoundingClientRect().top + scrollY - 300); }));
+    await P.check('The function\'s page keeps Cancel function, last and alone (the same people may cancel)', () => p.evaluate(() => !!document.querySelector('.fn-cardbox > .fn-end [data-fn="status"][data-v="cancel"][data-id="club"]')));
+    if (await p.$('.fn-end [data-fn="status"][data-v="cancel"]')) await p.click('.fn-end [data-fn="status"][data-v="cancel"]');
+    await L.waitFor(p, () => !!document.querySelector('.fn-end [data-fn="status"][data-v="undo"]'), null, 6000).catch(() => {});
+    await p.evaluate(() => { location.hash = '#/fn'; });
+    await L.waitFor(p, () => !!document.querySelector('.fn-list-page .fn-card'), null, 6000).catch(() => {});
+    await P.step('Bo cancels Club lunch there, then goes back to the list: Undo cancel waits on its card', p, () => p.evaluate(() => { const c = document.querySelector('.fn-card.is-off'); if (c) window.scrollTo(0, c.getBoundingClientRect().top + scrollY - 160); }));
+    await P.check('Back on the list, the cancelled card offers Undo cancel for its two minutes, and no other card has a button', () => p.evaluate(() => {
+      const c = [...document.querySelectorAll('.fn-list-page .fn-card')], u = c.filter(x => x.querySelector('.fn-card-actions [data-fn="status"][data-v="undo"]'));
+      return u.length === 1 && /Club lunch/.test(u[0].textContent) && c.filter(x => x.querySelector('[data-fn="status"]')).length === 1; }));
     await p.context().close();
 
-    p = await L.open(b, '#/functions', { who: 'fay', deviceMode: 'shared', width: 1920, height: 1080, touch: true, extra: withDraft(L), wait: 2200 });
+    p = await L.open(b, '#/functions', { who: 'fay', deviceMode: 'shared', width: 768, height: 1024, touch: true, extra: withDraft(L), wait: 2200 });
     await L.waitFor(p, () => !!document.querySelector('.fe-r2'));
-    await P.step('Fay, front of house, on the 1920 screen: a draft on the booking list (the list, close up)', p, () => p.evaluate(() => window.scrollTo(0, 0)), { el: '.fe-wrap' });
+    await P.step('Fay, front of house, on the kitchen tablet: a draft on the booking list', p, () => p.evaluate(() => window.scrollTo(0, 0)));
     await P.check('The booking list says "Starts" too, in the quiet grey for a line of times and place', () => p.evaluate(m => {
       const l = [...document.querySelectorAll('.fe-r2')]; return l.length >= 1 && l.every(e => /^Starts \d\d:\d\d · food/.test(e.textContent) && getComputedStyle(e).color === m); }, MUTED));
     await P.check('No sideways scroll and no page errors on the booking list', async () => !(await L.overflow(p)) && p.errors.length === 0);

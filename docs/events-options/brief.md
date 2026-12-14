@@ -318,8 +318,41 @@ No visible lines are lost and no taps are added. The closed line is 50 px (was 4
 
 **Review findings and what was done:** the notes and comments described the old look and claimed an owner date (fixed: until the owner chose, this section, `docs/design-patterns.md` and the comments said proposed). One proof check could never fail (fixed: it awaits its answer). "Guests" still sat alone at 360 px and at large text (fixed with `.fn-nw`). Ragged names on a phone (fixed: one straight column, 20 px taller than ragged). Two folds built two ways and a skipped heading level in the opened closed line (fixed: both are `.tm-fold`; the labels are `h3` there). The Cancel row's button nearly touched its rule (fixed). Every other page that shares the card's styles (a function's own page, the service view, the booking list, Home, Orders, the printed sheets) was compared pixel for pixel and did not change.
 
-**Not changed, for another day:** Cancel function on every card (a 54 px row with a red outline, as the head chef placed it); the word "Event" at the start of a function card's small line, beside "Events at the hotel"; older raw colours on the function pieces (`#3b3a36`, an undefined `--ink-soft`; no token has that value, so they move together, listed in [open work](../open-work.md) under Bringing the code in line); the failed-read line has no Try again.
+**Not changed, for another day** (all four done the same day, below: [the rest](#smaller-and-flat-the-rest-14-dec-2026))**:** Cancel function on every card (a 54 px row with a red outline, as the head chef placed it); the word "Event" at the start of a function card's small line, beside "Events at the hotel"; older raw colours on the function pieces (`#3b3a36`, an undefined `--ink-soft`; no token has that value, so they move together, listed in [open work](../open-work.md) under Bringing the code in line); the failed-read line has no Try again.
 
 **Said once:** opening the closed line on a phone hides its "Today: ..." words, since the first row below says the same (`.ev-short > details[open] > summary span`, checked in `tests/fn-events.test.js`).
 
 **Checks:** `tests/fn-events.test.js` (the look: no box, the section heading, the grey label, the source line, a flat day with raised cards; each fails on the old code), `tests/design-patterns.test.js` (`ev-wl`, `ev-src`, `fn-nw`), the proof `tests/proofs/fn-events-smaller.proof.js` (14 checks, 10 fail on the old book).
+
+## Smaller and flat: the rest (14 Dec 2026)
+
+**Asked (owner, 14 Dec 2026):** "do all of them now please", for the four things left above. After the council's round 1: "take Cancel off the cards, keep Undo on the card".
+
+**Council.** Cancel's place is a design choice, so it went to round 1 (five reviewers, Opus, each with the excerpts): the cook, the head chef, the skeptic, the new starter and the keeper. Four said Build, the skeptic Build smaller. All five favoured taking Cancel off the `#/fn` cards and keeping it last on the function's own page and on the booking list. The open point was whether the card keeps Undo cancel for its two minutes; most said yes. Round 2 was not run: the owner chose after round 1. The other three are fixes in the book's own contracts (Say it once, tokens only, the shared failed-read line) and got the quick check. This is role-based analysis on the click-test stand-in, not research with staff.
+
+**Break-it findings and what was done**
+- A wet thumb or a scroll on a shared section screen cancelled a booking at once, with no confirm, from any card. Fixed: Cancel is off the cards.
+- Back to the list after a cancel left no Undo where the person looks. Fixed: Undo cancel shows on that card, for that person, for its two minutes, and only there.
+- Click tests that cancelled from the cards would pass trivially once the button left. Fixed: the cancel journeys (`tests/function-cancel.test.js`, `tests/sweep-buttons.test.js`) start on the function's own page.
+
+**What changes**
+1. **Cancel off the cards (owner).** Cancel function stays last on the function's own page (`.fn-end`, with its line on what it does) and on the booking list. Undo cancel shows on the cancelled function's card (`.fn-card-actions`) for its two minutes, for the person who cancelled.
+2. **"Starts" instead of "Event" (proposed, waiting for the owner's yes).** "Event 13:45" becomes "Starts 13:45" wherever it means the function's start time: the card's small line, the band, the strip, the function's own page and the booking list. "Event" then means only the hotel's events. The form's field and the printed sheet keep "Event start", where it is a field name.
+3. **Try again on the events.** When the night's events cannot be read and the phone has no copy, the line is the book's shared failed-read line (`readErr()`): "Could not load the hotel's events." with Try again. One read per tap, only then, with "Loading the hotel's events." while it reads. An old list keeps its own line.
+4. **The book's own colours.** The function pieces' raw `#3b3a36` and the undefined `--ink-soft` go: `--ink` for the lines that carry the work (times, platters, rounds, notes), `--muted` for the booking list's small line, like the card's. `tests/design-patterns.test.js` refuses either again.
+
+**Measured (Implemented app, click-test stand-in, the busy synthetic week above; Bo, head chef; old book `origin/main` 04bc4f8 against this branch):**
+
+| | Before | After |
+| --- | --- | --- |
+| A function card at 390, head chef | 161 to 232 px | 107 to 177 px |
+| Cancel rows on the list (six functions) | 6, 55 px each, 330 px | none |
+| A cancelled card, for the person who cancelled, for two minutes | Undo cancel in the same row | Undo cancel in the same row |
+| Whole page at 390 / 768 / 1920 | 3030 / 3205 / 2816 px | 2702 / 2877 / 2598 px |
+| A cook's card (Ann, 390) | 107 to 177 px | the same |
+
+A head chef's card is now the size a cook's always was.
+
+**Taps:** cancelling from the list is 2 taps (open the function, Cancel), was 1. Undo after a cancel is 1 tap, on the page or back on the list, as before. Try again is 1 tap, was a wait of up to 5 minutes. No visible line is lost and nothing new sits over a list.
+
+**Checks:** `tests/functions-board.test.js` (no card has Cancel; after a cancel only that card has Undo, and it puts the function back), `tests/fn-events.test.js` (Try again in the shared line, one read per tap), `tests/design-patterns.test.js` (no `#3b3a36` or `--ink-soft`); each failed on the old code first. `tests/function-cancel.test.js` and `tests/sweep-buttons.test.js` cancel from the function's own page. The proof `tests/proofs/fn-tidy-rest.proof.js` (13 checks, 9 fail on the old book).

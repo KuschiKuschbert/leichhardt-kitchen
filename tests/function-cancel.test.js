@@ -1,4 +1,5 @@
-// One-tap cancellation for the requested roles. All records and people here are made up.
+// One-tap cancellation for the requested roles. All records and people here are made up. Cancel is last on the
+// function's own page (#/fn/alpha); since 14 Dec 2026 (owner) it is not on the #/fn cards, so the journeys start there.
 const L = require('./lib'), M = require('../js/functions.js');
 const { R, ok } = L.results();
 const key = p => ['kitchens', L.PIN].concat(p).join('/');
@@ -37,7 +38,7 @@ const button = (kind = 'fn', action = 'cancel') => '[data-' + kind + '="status"]
   const b = await L.start(); let p;
   try {
     for (const o of [{ who: 'sam', label: 'sous chef' }, { who: 'bo', label: 'head chef' }, { who: 'fay', label: 'function manager' }, { who: '', admin: true, label: 'admin' }]) {
-      p = await L.open(b, '#/fn', Object.assign({ extra: fixture() }, o));
+      p = await L.open(b, '#/fn/alpha', Object.assign({ extra: fixture() }, o));
       await L.waitFor(p, () => !!document.querySelector('[data-fn="status"][data-id="alpha"]'));
       await p.click(button()); await waitStatus(p, 'cancelled');
       let s = await dump(p), f = s[key(['functions', 'alpha'])];
@@ -56,7 +57,7 @@ const button = (kind = 'fn', action = 'cancel') => '[data-' + kind + '="status"]
       await p.close();
     }
 
-    p = await L.open(b, '#/fn', { who: 'ann', extra: fixture() });
+    p = await L.open(b, '#/fn/alpha', { who: 'ann', extra: fixture() });
     await L.waitFor(p, () => /Alpha booking/.test(document.querySelector('.fn-page').textContent));
     ok(!(await p.$('[data-fn="status"]')), 'staff: no cancellation control');
     const denied = await p.evaluate(async data => {
@@ -84,7 +85,7 @@ const button = (kind = 'fn', action = 'cancel') => '[data-' + kind + '="status"]
     await p.close();
 
     // A server read failure must not queue a cancellation from an old copy.
-    p = await L.open(b, '#/fn', { who: 'sam', extra: fixture() });
+    p = await L.open(b, '#/fn/alpha', { who: 'sam', extra: fixture() });
     await L.waitFor(p, () => !!document.querySelector('[data-fn="status"][data-id="alpha"]'));
     await p.evaluate(() => { window.__fake.failReads = /\/functions\/alpha$/; });
     await p.click(button());
@@ -93,7 +94,7 @@ const button = (kind = 'fn', action = 'cancel') => '[data-' + kind + '="status"]
     await p.close();
 
     // Hold only the write, after the fresh read. A second action cannot add another batch.
-    p = await L.open(b, '#/fn', { who: 'sam', extra: fixture() });
+    p = await L.open(b, '#/fn/alpha', { who: 'sam', extra: fixture() });
     await L.waitFor(p, () => !!document.querySelector('[data-fn="status"][data-id="alpha"]'));
     await p.evaluate(() => {
       const book = window.LK_PREP.book;
@@ -110,7 +111,7 @@ const button = (kind = 'fn', action = 'cancel') => '[data-' + kind + '="status"]
     await p.close();
 
     // A simultaneous edit after the read is protected by the version check on the atomic batch.
-    p = await L.open(b, '#/fn', { who: 'sam', extra: fixture() });
+    p = await L.open(b, '#/fn/alpha', { who: 'sam', extra: fixture() });
     await L.waitFor(p, () => !!document.querySelector('[data-fn="status"][data-id="alpha"]'));
     await p.evaluate(k => {
       const book = window.LK_PREP.book;
@@ -123,7 +124,7 @@ const button = (kind = 'fn', action = 'cancel') => '[data-' + kind + '="status"]
     await p.close();
 
     const past = M.addDays(day, -1);
-    p = await L.open(b, '#/fn', { who: 'sam', extra: fixture(past) });
+    p = await L.open(b, '#/fn/alpha', { who: 'sam', extra: fixture(past) });
     await L.waitFor(p, () => !!document.querySelector('[data-fn="status"][data-id="alpha"]'));
     await p.click(button()); await waitStatus(p, 'cancelled');
     s = await dump(p);
@@ -139,7 +140,7 @@ const button = (kind = 'fn', action = 'cancel') => '[data-' + kind + '="status"]
     const limited = boundary[key(['config', 'main'])];
     limited.people.find(x => x.id === 'sam').add = false; limited.people.find(x => x.id === 'sam').del = false;
     limited.addIds = ['ann', 'bo']; limited.tickIds = ['sam', 'ann', 'bo']; limited.delIds = ['bo'];
-    p = await L.open(b, '#/fn', { who: 'sam', extra: boundary, clock: midnight, server: midnight });
+    p = await L.open(b, '#/fn/alpha', { who: 'sam', extra: boundary, clock: midnight, server: midnight });
     await L.waitFor(p, () => !!document.querySelector('[data-fn="status"][data-id="alpha"]'));
     await p.click(button()); await waitStatus(p, 'cancelled');
     await p.evaluate(() => {
