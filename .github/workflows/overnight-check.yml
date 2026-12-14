@@ -1,7 +1,8 @@
 # Overnight check (14 Dec 2026, design M in docs/nightly-jobs-options/brief.md): reads in GitHub how the nightly backup,
 # the nightly learning and numbers, the Lock probe and Publish rules went for each venue that is set up, and saves one
-# record per venue, analysis/jobs, that the admin's Inbox reads ("Backup and overnight checks"). A failed Lock probe or
-# Publish rules job also opens one issue labelled night-watch (once per failed job). scripts/overnight-check.cjs.
+# record per venue, analysis/jobs, that the admin's Inbox reads ("Backup and overnight checks"). A failed Publish rules
+# job also opens one issue labelled night-watch (once per failed job; the night watch tells a failed Lock probe after its
+# third try). scripts/overnight-check.cjs.
 # Runs at 05:07 kitchen time: the night watch in Cut-off pushes starts it once learning and backup are done
 # (scripts/night-watch.cjs), and GitHub's own timer below is the fallback. Also after one of those four workflows
 # finishes, but only a run GitHub's timer or a person started: GitHub starts nothing after a run its own bot started

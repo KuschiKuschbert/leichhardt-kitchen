@@ -4,7 +4,7 @@
   holds for each venue: ok, failed, none (no run did work) or missing (the job or step was renamed, never a pass).
   The backup cases are Leichhardt's real failures: the BACKUP_KEY check stopped the backup on 10 and 11 Dec 2026 (kitchen
   time 17:04, 18:38 and 09:07 the next morning), and the run at 09:10 on 12 Dec passed (job ids and links as GitHub has them).
-  Also: the record's shape before it is saved, the issue for a failed Lock probe or Publish rules job (never twice), how
+  Also: the record's shape before it is saved, the issue for a failed Publish rules job (never twice), how
   many GitHub calls a look makes, and that every workflow, job and step name it looks for is in .github/workflows.
 */
 const fs = require('fs'), os = require('os'), path = require('path');
@@ -128,15 +128,16 @@ const cleaned = C.checkJobs(Object.assign({}, good, { backup: J('failed', { url:
 eq([cleaned.backup.url, cleaned.backup.step.length, 'extra' in cleaned.backup], ['', 80, false], 'a failed job: a link in any other form is dropped, the step cut to 80, other keys dropped');
 eq([cleaned.learn.url, cleaned.learn.step], ['', ''], 'a job that is not failed keeps no link and no step');
 
-// 8. The issue for a failed Lock probe or Publish rules job (owner's choice 4)
+// 8. The issue for a failed Publish rules job (owner's choice 4). A failed Lock probe is told by the night watch, which
+// tries it again first and opens one issue after its third try (#1113), like the backup and learning.
 const lockJ = { st: 'failed', last: at('2026-12-14T18:00:40Z'), good: at('2026-12-07T18:00:30Z'), url: URL0 + '300/job/301', step: 'Prove the lock on the live book' };
-const issue = C.issueFor('leichhardt', 'lock', lockJ);
-eq(issue.title, 'A check did not pass: Lock probe (leichhardt), 2026-12-15', 'the title names the check, the venue and the kitchen date of the failed job (04:00 Mon 15 Dec)');
-ok(issue.body.split('\n')[0] === 'Probe (leichhardt) failed at the step "Prove the lock on the live book" at 04:00 kitchen time: ' + URL0 + '300/job/301', 'the first line: the job, its failed step, the time and its link');
+const issue = C.issueFor('leichhardt', 'rules', lockJ);
+eq(issue.title, 'A check did not pass: Publish rules (leichhardt), 2026-12-15', 'the title names the check, the venue and the kitchen date of the failed job (04:00 Mon 15 Dec)');
+ok(issue.body.split('\n')[0] === 'Publish (leichhardt) failed at the step "Prove the lock on the live book" at 04:00 kitchen time: ' + URL0 + '300/job/301', 'the first line: the job, its failed step, the time and its link');
 ok(/Fix it, then use Run workflow on that job\. Close this issue once it has passed \(docs\/night-watch\.md\)\./.test(issue.body) && !/\u2014/.test(issue.title + issue.body), 'a short plain help line, no em dash');
 eq(C.issueFor('leichhardt', 'rules', Object.assign({}, lockJ, { last: at('2026-12-14T13:59:00Z'), step: 'Publish' })).title, 'A check did not pass: Publish rules (leichhardt), 2026-12-14', 'Publish rules: its own title, 23:59 is still that kitchen day');
-ok(C.issueFor('leichhardt', 'backup', lockJ) === null && C.issueFor('leichhardt', 'learn', lockJ) === null, 'no issue here for the backup or learning (the night watch already opens one)');
-ok(C.issueFor('leichhardt', 'lock', Object.assign({}, lockJ, { url: '' })) === null && C.issueFor('leichhardt', 'lock', Object.assign({}, lockJ, { st: 'ok' })) === null, 'no issue without the job\'s link, or when it passed');
+ok(C.issueFor('leichhardt', 'backup', lockJ) === null && C.issueFor('leichhardt', 'learn', lockJ) === null && C.issueFor('leichhardt', 'lock', lockJ) === null, 'no issue here for the backup, learning or lock check (the night watch tries each again and opens one)');
+ok(C.issueFor('leichhardt', 'rules', Object.assign({}, lockJ, { url: '' })) === null && C.issueFor('leichhardt', 'rules', Object.assign({}, lockJ, { st: 'ok' })) === null, 'no issue without the job\'s link, or when it passed');
 ok(C.told([{ body: 'Probe (leichhardt) failed: ' + lockJ.url + '\n\nFix it' }], lockJ.url), 'an issue (open or closed) with that job\'s link: already told');
 ok(!C.told([], lockJ.url) && !C.told([{ body: null }], lockJ.url), 'no issue with that link: not told');
 ok(!C.told([{ body: 'Probe (leichhardt) failed: ' + URL0 + '300/job/3010\n' }], lockJ.url), 'a longer job number that starts the same is another job: not told');
@@ -225,9 +226,10 @@ ok(!/\.get\(|getDoc|\.doc\('health'\)/.test(writer) && /checkJobs\(/.test(writer
     eq([RJ.st, RJ.good], ['ok', at(ago(28))], 'a real publish after the failure, also further back than 25 runs: the rules are fine');
     ok(calls.length <= 1 + 25 + 1 + 8 + 50, 'the extra reads stay within their caps (' + calls.length + ' calls)');
 
-    // A whole look: the lock check failed on Monday, everything else fine
+    // A whole look: the lock check failed on Monday and a rules publish after it, everything else fine
+    const rulesRun = runOf(320, '2026-12-14T19:00:00Z', [job('changes', 'success', '2026-12-14T19:00:05Z'), job('Publish (leichhardt)', 'failure', '2026-12-14T19:00:40Z', URL0 + '320/job/321', [['Publish', 'failure']])], 'failure');
     const lockRun = runOf(300, '2026-12-14T18:00:00Z', [job('Venues', 'success', '2026-12-14T18:00:05Z'), job('Probe (leichhardt)', 'failure', '2026-12-14T18:00:40Z', URL0 + '300/job/301', [['Prove the lock on the live book', 'failure']])]);
-    runsByFile = { 'nightly-backup.yml': store(real), 'nightly-learning.yml': store([pass]), 'lock-probe.yml': store([lockRun, runOf(290, '2026-12-07T18:00:00Z', [job('Probe (leichhardt)', 'success', '2026-12-07T18:00:30Z', URL0 + '290/job/291', [])])]), 'publish-rules.yml': store([noPublish(110), goodPublish]) };
+    runsByFile = { 'nightly-backup.yml': store(real), 'nightly-learning.yml': store([pass]), 'lock-probe.yml': store([lockRun, runOf(290, '2026-12-07T18:00:00Z', [job('Probe (leichhardt)', 'success', '2026-12-07T18:00:30Z', URL0 + '290/job/291', [])])]), 'publish-rules.yml': store([rulesRun, noPublish(110), goodPublish]) };
     process.env.GITHUB_OUTPUT = out; fs.writeFileSync(out, '');
     calls = []; issues = [];
     await quiet(() => C.look());
@@ -235,9 +237,9 @@ ok(!/\.get\(|getDoc|\.doc\('health'\)/.test(writer) && /checkJobs\(/.test(writer
     ok(/^jobs=\{/.test(line) && line.split('\n').length === 1, 'the look writes one line, jobs=<JSON>, to the job\'s output');
     eq(Object.keys(rec), ['leichhardt'], 'one record for each venue that is set up (the Strand is on hold)');
     eq(Object.keys(rec.leichhardt.jobs), C.KINDS, 'every job in the record');
-    eq([rec.leichhardt.jobs.backup.st, rec.leichhardt.jobs.learn.st, rec.leichhardt.jobs.analysis.st, rec.leichhardt.jobs.lock.st, rec.leichhardt.jobs.rules.st], ['ok', 'ok', 'ok', 'failed', 'ok'], 'each job\'s state');
+    eq([rec.leichhardt.jobs.backup.st, rec.leichhardt.jobs.learn.st, rec.leichhardt.jobs.analysis.st, rec.leichhardt.jobs.lock.st, rec.leichhardt.jobs.rules.st], ['ok', 'ok', 'ok', 'failed', 'failed'], 'each job\'s state');
     eq(C.checkJobs(rec.leichhardt.jobs), rec.leichhardt.jobs, 'the writer takes the look\'s answer as it is');
-    eq(issues.map(i => [i.title, i.labels]), [['A check did not pass: Lock probe (leichhardt), 2026-12-15', ['night-watch']]], 'the failed lock check opens one issue, labelled night-watch');
+    eq(issues.map(i => [i.title, i.labels]), [['A check did not pass: Publish rules (leichhardt), 2026-12-15', ['night-watch']]], 'the failed rules publish opens one issue, labelled night-watch; the failed lock check none (the night watch tells it)');
     ok(calls.length < 20, 'a normal look makes few GitHub calls (' + calls.length + ')');
     fs.writeFileSync(out, '');
     await quiet(() => C.look());

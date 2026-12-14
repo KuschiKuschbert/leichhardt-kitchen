@@ -25,9 +25,18 @@ The jobs themselves passed whenever they ran, with one exception: Leichhardt's b
 | Fold recipes | 04:40 | tonight's backup file of the book's own venue (`kitchen-book-leichhardt-backup-<run>`), so it never folds the night before's file |
 | Overnight check | 05:07 | Nightly learning and Nightly backup to finish their tries; only a run from 05:07 on counts as tonight's ([overnight checks](overnight-checks.md)) |
 
+Once a week (owner, 14 Dec 2026), the week running from Monday 03:00 kitchen time to the next Monday 03:00:
+
+| Job | Starts from | GitHub's timer had started it |
+| --- | --- | --- |
+| Lock probe | Monday 04:00 | 2 to 6 hours late (26 Oct to 7 Dec 2026) |
+| Flaky test report | Monday 07:13 | 3 to 5 hours late (9 Nov to 7 Dec 2026) |
+
+The same rules hold for the week: done this week, running, a retry after 20 minutes, at most 3 runs a week, then one issue for the week ("A weekly job did not finish: week of <Monday>"). A lock probe that fails 3 times means that venue's published rules no longer match `firestore.rules`: publish them again (the probe's own note in `.github/workflows/lock-probe.yml`). Publish rules runs its own probe after each publish and is not touched.
+
 The night runs from 03:00 kitchen time (17:00 UTC) to 03:00 the next day.
 
-- **Done tonight**: a run since 03:00 whose work job passed for every venue that is set up ("Learn (leichhardt)"). A green run that did no work (stopped by the guard below, or one venue picked by hand) counts as nothing, neither a pass nor a try.
+- **Done tonight**: a run since 03:00 whose work job passed for every venue that is set up ("Learn (leichhardt)"). A green run that did no work (stopped by the guard below, or one venue picked by hand) and a run GitHub cancelled in the queue count as nothing, neither a pass nor a try (a cancelled one still starts the 20 minutes).
 - **Queued or running** (even one started before 03:00): left alone.
 - **Failed**: started again 20 minutes after, **at most 3 runs a night** in all. Each run reads a few thousand documents ([the reads table](firestore-usage.md)) from the kitchen's 50,000 a day, so a fault cannot eat the day's reads. A run is judged whole: if any step fails, the whole job starts again (the events and KBSnap readers never turn a run red).
 - **3 runs, none passed**: one issue, labelled `night-watch`, titled "A night job did not finish: night of <date>", with the job and its last run. A second job that night adds a line and a comment. Open the last run, read the failed step, fix it, then Run workflow on that job. Close the issue once it passed.
@@ -43,7 +52,7 @@ Each night job keeps GitHub's own `schedule` as a fallback. Its first job asks `
 - a timed Fold recipes run does nothing before tonight's backup file is in, so it never folds the night before's file;
 - a run the watch started that queued behind a timed run that already did the work does nothing.
 
-A run it stops shows green, with the reason in the log, and counts as nothing. If GitHub cannot be asked, the run goes ahead. With no watch at all (the push timer stopped), the timed run finds nothing done tonight and does the work, as before, with one difference: a timed Fold recipes run that comes before tonight's backup does nothing, and that night is not folded. The next fold reads a whole backup, so it catches every change.
+A run it stops shows green, with the reason in the log, and counts as nothing. The watch finds the work job by its name ("Learn (leichhardt)", `report`), and the test fails if one is renamed; as a backstop, 6 runs in a night or week that all ended with no work also stop the watch, so a rename can never start a job every 10 minutes. If GitHub cannot be asked, the run goes ahead. With no watch at all (the push timer stopped), the timed run finds nothing done tonight and does the work, as before, with one difference: a timed Fold recipes run that comes before tonight's backup does nothing, and that night is not folded. The next fold reads a whole backup, so it catches every change.
 
 If the push timer stops (its token runs out on 19 Nov 2027, `docs/firestore-usage.md`), the watch stops with it and the night jobs fall back to GitHub's late timer. Renew the token in time.
 
@@ -55,4 +64,4 @@ If the push timer stops (its token runs out on 19 Nov 2027, `docs/firestore-usag
 
 ## Files and tests
 
-`scripts/night-watch.cjs` (the plan, `done`, the issue), `.github/workflows/cutoff-push.yml` (Night watch), `.github/workflows/nightly-learning.yml`, `nightly-backup.yml`, `recipe-fold.yml` (the `night` step and the job's `if`). `tests/night-watch.test.js` replays real nights (3 Dec with no run, 13 Dec at 16:48), the backup wait, the retries and the cap, runs that did no work, the guard, and checks the four workflows.
+`scripts/night-watch.cjs` (the plan, `done`, the issue), `.github/workflows/cutoff-push.yml` (Night watch), `.github/workflows/nightly-learning.yml`, `nightly-backup.yml`, `recipe-fold.yml`, `lock-probe.yml` (the `night` step and the job's `if`; one probe at a time) and `flaky-report.yml` (a first job, Week, with the `night` step). `tests/night-watch.test.js` replays real nights (3 Dec with no run, 13 Dec at 16:48), the backup wait, the retries and the cap, runs that did no work, the guard, the weekly jobs (the week from Monday 03:00, one issue a week), and checks the six workflows.

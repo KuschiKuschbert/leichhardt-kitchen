@@ -17,7 +17,7 @@
 
     node scripts/overnight-check.cjs look   job Look of overnight-check.yml: reads GitHub, writes jobs=<JSON> to the job's
                                             output ({ <venue>: { jobs: {...} } }), then opens one issue (label
-                                            night-watch) for a failed Lock probe or Publish rules job, never twice for one job
+                                            night-watch) for a failed Publish rules job, never twice for one job
   scripts/overnight-write.mjs (job Write, per venue) checks the shape with checkJobs() and saves analysis/jobs whole.
   Needs GITHUB_TOKEN (or GH_TOKEN) and GITHUB_REPOSITORY. No secrets, no Firestore. GitHub calls: one list per workflow
   (4), at most 25 job lists per workflow, for Publish rules 1 more list and up to 8 failed runs' job lists (and, after a
@@ -42,7 +42,7 @@ const WATCH = {
   backup: { file: 'nightly-backup.yml', workflow: 'Nightly backup', job: 'Backup' },
   learn: { file: 'nightly-learning.yml', workflow: 'Nightly learning', job: 'Learn', step: 'Learn' },
   analysis: { file: 'nightly-learning.yml', workflow: 'Nightly learning', job: 'Learn', step: 'Analyse existing kitchen data' },
-  lock: { file: 'lock-probe.yml', workflow: 'Lock probe', job: 'Probe', issue: 'Lock probe' },
+  lock: { file: 'lock-probe.yml', workflow: 'Lock probe', job: 'Probe' },
   rules: { file: 'publish-rules.yml', workflow: 'Publish rules', job: 'Publish', passStep: 'Publish', issue: 'Publish rules' },
 };
 // Jobs that only pick the venues or decide whether to publish: they pass on every run, work or not.
@@ -137,7 +137,8 @@ function checkJobs(jobs) {
   return out;
 }
 
-// The issue for a failed Lock probe or Publish rules job (owner's choice 4), or null. Plain words, the job's own link.
+// The issue for a failed Publish rules job (owner's choice 4), or null. A failed Lock probe, like the backup and
+// learning, is told by the night watch after its third try (it tries again first). Plain words, the job's own link.
 function issueFor(venue, kind, J) {
   const w = WATCH[kind];
   if (!w || !w.issue || !J || J.st !== 'failed' || !J.url) return null;
@@ -252,7 +253,7 @@ async function look() {
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
   try {
     const want = [];
-    for (const v of venues) for (const k of ['lock', 'rules']) {
+    for (const v of venues) for (const k of KINDS.filter(x => WATCH[x].issue)) {   // Publish rules only (issueFor())
       const J = out[v].jobs[k];
       if (J.st !== 'failed') continue;
       if (!J.url) { console.log('::warning::' + WATCH[k].issue + ' (' + v + ') failed, but its link is not in the usual form, so no issue was opened.'); continue; }

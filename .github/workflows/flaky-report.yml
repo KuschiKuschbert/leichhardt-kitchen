@@ -2,6 +2,8 @@
 # 07:13 kitchen time it reads the past week's Click tests and Live click tests annotations and keeps one issue up to
 # date ("Click tests that needed a second try (weekly)", label flaky-report). A file marked "Yes" there is fixed in its
 # own pull request. Reads runs and annotations only; writes that one issue; no secrets beyond the built-in token.
+# The night watch in Cut-off pushes starts it on Monday at 07:13 (scripts/night-watch.cjs, docs/night-watch.md): GitHub's
+# own timer below started it 3 to 5 hours late and stays as a fallback that does nothing once this week's report is in.
 name: Flaky test report
 
 on:
@@ -20,7 +22,30 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  week:
+    name: Week
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      done: ${{ steps.night.outputs.done }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts
+            venues
+      # GitHub's own timer starts this hours late, so the night watch in Cut-off pushes starts it at its time
+      # (scripts/night-watch.cjs, docs/night-watch.md). A timed run, or one the watch started, does the work only when the
+      # watch would start it now: once a week, not past 3 tries. Run workflow by hand always goes ahead, and so does any
+      # run when GitHub cannot be asked.
+      - id: night
+        if: github.event_name == 'schedule' || github.actor == 'github-actions[bot]'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/night-watch.cjs done flaky-report.yml >> "$GITHUB_OUTPUT"
   report:
+    needs: week
+    if: needs.week.outputs.done != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
