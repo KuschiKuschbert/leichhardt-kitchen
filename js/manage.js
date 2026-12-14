@@ -744,12 +744,15 @@
     if (e.isNew || e.savedAt) return '';
     var wh = newerWhen(e.id), who = 'The owner updated this recipe' + (wh ? ' on ' + wh : ''), v = st.v ? 'your version ' + st.v : 'your version';
     if (st.fileChanged && !e.meta.off) {
-      var lines = newerLines(e.id), more = lines.length > 6 ? lines.length - 6 : 0;
+      var lines = newerLines(e.id), more = lines.length > 6 ? lines.length - 6 : 0, mc = X.mine ? X.mine(e.id) : null;
+      // his version has a drawing made in the book (owner, 15 Dec 2026): the newer card has not got it
+      var drawn = !!(mc && mc.r && ['art', 'side', 'diagram'].some(function (k) { return typeof mc.r[k] === 'string' && mc.r[k].charAt(0) === '@'; }));
       return '<div class="box beige mg-newer" role="note"><span class="label">A newer card is waiting</span><div>' + esc(who) + ', after ' + esc(v) + '. The book still shows yours.</div>' +
         (lines.length ? '<p class="hint">The newer card:</p><ul class="mg-newer-lines">' + lines.slice(0, 6).map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + (more ? '<li>and ' + more + ' more</li>' : '') + '</ul>' : '') +
         '<div class="btn-row"><button type="button" class="btn dark' + (armed('off') ? ' lk-del' : '') + '" data-mg="off">' + (armed('off') ? 'Tap again: show the newer card' : 'Show the newer card') + '</button>' +
         '<button type="button" class="btn" data-mg="keep-mine">Keep mine</button></div>' +
-        '<p class="hint">Keep mine: the card stays as yours, and the owner\'s changes are replaced at the next update. Your version stays in Earlier versions either way.</p></div>';
+        '<p class="hint">Keep mine: the card stays as yours, and the owner\'s changes are replaced at the next update. Your version stays in Earlier versions either way.</p>' +
+        (drawn ? '<p class="hint mg-newer-drawn">Your version has a drawing made in the book. The newer card shows the card\'s own drawing instead, or none, until it is drawn again.</p>' : '') + '</div>';
     }
     if (e.taken && st.taken && !dirty()) {
       return '<div class="box mg-newer" role="note"><span class="label">Newer card showing</span><div>' + esc(who) + ', after ' + esc(v) + '. The book shows the newer card, and ' + esc(v) + ' is kept.</div>' +

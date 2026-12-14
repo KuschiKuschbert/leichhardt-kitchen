@@ -5,6 +5,7 @@
 // older copy, the editor and a quick change start from it, and nothing asks about the aioli.
 const L = require('./lib');
 const { R, ok } = L.results();
+const clone = x => JSON.parse(JSON.stringify(x));
 const fsKey = p => ['kitchens', L.PIN].concat(p).join('/');
 const P = (id, name, role) => ({ id, name, role, add: true, tick: true, del: role !== 'staff', active: true });
 // Ann is the head chef here (headId), Sam a sous chef
@@ -176,6 +177,22 @@ const synced = p => wait(p, () => !!(window.LK_RX && window.LK_RX.change('aioli'
   await p.evaluate(() => window.__fake.release());
   ok(p.errors.length === 0, 'folded copy and no signal: no page errors ' + p.errors.join(' | '));
   await p.context().close();
+
+  // a waiting copy with a drawing made in the book (owner, 15 Dec 2026): the note says the newer card has not got it
+  {
+    const ex = extra(); ex[fsKey(['recipes', 'aioli'])] = doc(Object.assign(clone(aioliMine), { art: '@d-aioli' }), 2, 7);
+    p = await L.open(b, '#/manage', { who: 'ann', extra: ex, dataJs: lists, wait: 1400 });
+    await synced(p);
+    await go(p, '#/manage/r/aioli');
+    await editor(p);
+    await wait(p, () => !!document.querySelector('.mg-newer'));
+    const dn = await text(p, '.mg-newer-drawn');
+    ok(/drawing made in the book/.test(dn) && /until it is drawn again/.test(dn), 'waiting with a book drawing: the note says the newer card has not got the drawing (' + dn + ')');
+    await go(p, '#/manage/r/burger'); await editor(p);
+    ok(await p.evaluate(() => !document.querySelector('.mg-newer-drawn')), 'a card with no book drawing has no drawing line');
+    ok(p.errors.length === 0, 'book drawing: no page errors ' + p.errors.join(' | '));
+    await p.context().close();
+  }
 
   // a phone with no lists in its js/data.js (before the first fold that writes them): nothing changes, as before
   p = await L.open(b, '#/r/burger', { who: 'ann', extra: extra(), wait: 1400 });
