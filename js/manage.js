@@ -96,7 +96,9 @@
      waiting): the nightly fold's waiting list, or, for a copy on neither list (a phone before the lists, a copy with a
      book drawing), the card in the file changed since his copy was made from it, as before. */
   function status(id) {
-    var c = X.change(id), base = X.pristine(id), tk = !!(c && c.taken), wt = !!(base && X.waiting && X.waiting(id));
+    // taken shows as Newer card showing only when the newer card differs from his copy: a copy the fold wrote into the
+    // file (or one already the same) is taken too, and stays Changed here
+    var c = X.change(id), base = X.pristine(id), tk = !!(c && c.taken && !X.sameAsFile(id)), wt = !!(base && X.waiting && X.waiting(id));
     return {
       changed: !!(c && base && !c.off && !tk), isNew: !!(c && !base), hidden: !!(c && c.removed), off: !!(c && c.off), taken: tk, waiting: wt,
       fileChanged: wt || !!(c && base && !c.off && !tk && c.base && c.base !== X.fingerprint(id) && !X.sameAsFile(id)), draft: hasDraft(id), v: c ? c.v : 0
@@ -271,7 +273,7 @@
   function startFor(id) {
     var c = X.change(id), base = X.pristine(id);
     // a taken copy (X.change gives the newer card for it) opens on the newer card, as a version of his: a save makes his again
-    if (c && c.r && !c.off) return { id: id, isNew: false, taken: !!c.taken, d: X.carry ? X.carry(clone(c.r)) : clone(c.r), meta: { v: c.v, src: c.src || (base ? 'book' : 'new'), base: c.base || '', removed: !!c.removed, off: false, by: c.by || '', upd: c.upd || 0 } };
+    if (c && c.r && !c.off) return { id: id, isNew: false, taken: !!c.taken && !X.sameAsFile(id), d: X.carry ? X.carry(clone(c.r)) : clone(c.r), meta: { v: c.v, src: c.src || (base ? 'book' : 'new'), base: c.base || '', removed: !!c.removed, off: false, by: c.by || '', upd: c.upd || 0 } };
     if (base) return { id: id, isNew: false, d: base, meta: { v: c ? c.v : 0, src: 'book', base: X.fingerprint(id), removed: false, off: !!(c && c.off), by: c ? c.by : '', upd: c ? c.upd : 0 } };
     return null;
   }
@@ -892,6 +894,8 @@
   function save(force) {
     var e = M.ed;
     if (!e || e.saving) return;
+    // the newer card's choice this tap was for (Show the newer card, Keep mine): only this save, even one turned away
+    var choice = e.newerChoice || ''; e.newerChoice = '';
     // nothing changed: Save is off, and a button left on by an older page saves nothing either (Go back to the book
     // file's copy, Hide and Earlier versions change the form first, so they still save; Save mine over it is force)
     if (!force && unchanged(e)) { draw(); return; }
@@ -903,7 +907,7 @@
     var id = e.id, clean = cleanRecipe(e), menu = menuAfter(e), submitted = snapOf(e), recorder = api.who();
     var savedMeta = { src: e.meta.src, removed: !!e.meta.removed, off: !!e.meta.off };
     // the words after the tap for the newer card's two choices (Show the newer card, Keep mine)
-    var newerOff = savedMeta.off && !!e.newerChoice, keptMine = !savedMeta.off && e.newerChoice === 'mine'; e.newerChoice = '';
+    var newerOff = savedMeta.off && !!choice, keptMine = !savedMeta.off && choice === 'mine';
     e.saving = 'Saving...'; draw();
     var slow = setTimeout(function () { if (M.ed === e && e.saving) { e.saving = 'Waiting for the signal. Your changes are kept on this device and go when the signal is back.'; dirtyNote(); } }, 4000);
     var fs, prev;
@@ -918,7 +922,8 @@
         e.conflict = { v: sv, who: server && server.by ? api.nameOf(server.by) : '', when: when(server && server.upd), rec: server };
         draw(); return null;
       }
-      prev = server === 'offline' ? X.change(id) : server;
+      // Earlier versions keep the head chef's own copy as saved: with no signal, X.mine, never the newer card X.change shows
+      prev = server === 'offline' ? (X.mine ? X.mine(id) : X.change(id)) : server;
       var v = sv + 1, rec = { r: clean, v: v, upd: api.now(), src: savedMeta.src, base: savedMeta.src === 'book' ? X.fingerprint(id) : '', removed: savedMeta.removed };
       if (savedMeta.off) rec.off = true;
       var idx = { r: {}, upd: api.now() };
@@ -1072,7 +1077,8 @@
       var v = (cur ? cur.v : 0) + 1, rec = { r: t, v: v, upd: api.now(), src: cur && cur.src ? cur.src : (base ? 'book' : 'new'), base: base ? (cur && cur.base && !cur.off && !tk ? cur.base : X.fingerprint(id)) : '', removed: !!(cur && cur.removed) };
       var ops = [['set', api.docRef('recipes', id), rec]];
       if (cur && cur.v) {
-        var old = {}; ['r', 'v', 'upd', 'by', 'src', 'base', 'removed', 'off'].forEach(function (k) { if (cur[k] !== undefined) old[k] = cur[k]; });
+        var was0 = server === 'offline' && X.mine ? X.mine(id) || cur : cur;
+        var old = {}; ['r', 'v', 'upd', 'by', 'src', 'base', 'removed', 'off'].forEach(function (k) { if (was0[k] !== undefined) old[k] = was0[k]; });
         ops.push(['set', fs.doc(api.db(), 'kitchens', api.pin(), 'recipes', id, 'hist', String(cur.v)), { was: old, at: api.now() }]);
       }
       return { ops: ops, rec: rec, v: v };

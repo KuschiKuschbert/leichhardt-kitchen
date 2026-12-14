@@ -24,13 +24,16 @@ const AT = Date.UTC(2026, 11, 12, 22);   // 08:00 on 13 Dec, Queensland: when th
 const burgerOld = Object.assign(file('burger'), { yield: '[Older copy]' }); burgerOld.ingredients.pop();
 // the aioli: his version 2 with lemon juice; the file never held it, and the owner changed the card after it
 const aioliMine = Object.assign(file('aioli'), { yield: '[Mine]' }); aioliMine.ingredients.push({ q: '1 tsp', name: 'Lemon juice', none: true });
+// a copy the fold wrote into the file (the same as the file now): taken with no owner change, so it stays Changed here
+const SAME = global.window.LK_DATA.recipes.find(r => r.kind === 'batch' && r.id !== 'aioli').id;
 const doc = (r, v, upd) => ({ r, v, upd, by: 'ann', src: 'book', base: 'abcd1234', removed: false, off: false });
 const extra = () => Object.assign(cfg(), {
-  [fsKey(['book', 'index'])]: { r: { burger: 3, aioli: 2 } },
+  [fsKey(['book', 'index'])]: { r: { burger: 3, aioli: 2, [SAME]: 5 } },
+  [fsKey(['recipes', SAME])]: doc(file(SAME), 5, 9),
   [fsKey(['recipes', 'burger'])]: doc(burgerOld, 3, 5),
   [fsKey(['recipes', 'aioli'])]: doc(aioliMine, 2, 7)
 });
-const lists = t => t.replace('\n  menuOrder: [', '\n  bookCards: {\n    taken: { burger: [3, 5, ' + AT + '] },\n    waiting: { aioli: [2, 7, ' + AT + '] }\n  },\n  menuOrder: [');
+const lists = t => t.replace('\n  menuOrder: [', '\n  bookCards: {\n    taken: { burger: [3, 5, ' + AT + '], \'' + SAME + '\': [5, 9, 0] },\n    waiting: { aioli: [2, 7, ' + AT + '] }\n  },\n  menuOrder: [');
 const synced = p => wait(p, () => !!(window.LK_RX && window.LK_RX.change('aioli') && window.LK_RX.change('burger')), null, 8000);
 
 (async () => {
@@ -143,6 +146,34 @@ const synced = p => wait(p, () => !!(window.LK_RX && window.LK_RX.change('aioli'
   ok(/Tap again: show the newer card/.test(armedSaid) && /Showing the newer card: Garlic Aioli\. Version 3\./.test(offSaid) && (s[fsKey(['recipes', 'aioli'])] || {}).off === true, 'Show the newer card: two taps, named, his copy sent back as version 3 (' + armedSaid + ' | ' + offSaid + ')');
   ok(await p.evaluate(y => window.LK_APP.byId('aioli').yield === y && window.LK_RX.waitingIds().length === 0, fileAioli.yield), 'Show the newer card: the newer card shows and nothing waits');
   ok(p.errors.length === 0, 'Show the newer card: no page errors ' + p.errors.join(' | '));
+  await p.context().close();
+
+  // a copy taken because the fold wrote it into the file: Changed here, no newer card words, no Use my version again
+  p = await L.open(b, '#/manage', { who: 'ann', extra: extra(), dataJs: lists, wait: 1400 });
+  await synced(p);
+  await go(p, '#/manage'); await go(p, '#/manage/r/' + SAME);
+  await editor(p);
+  const same = await p.evaluate(() => ({ note: !!document.querySelector('.mg-newer'), mine: !!document.querySelector('[data-mg="mine-use"]'), state: document.querySelector('.mg-state').textContent }));
+  ok(!same.note && !same.mine && /Saved\. Version 5\./.test(same.state), 'folded copy: no newer card words or Use my version again, the bar says Saved. Version 5. (' + same.state + ')');
+  await go(p, '#/manage');
+  await p.evaluate(() => { const c = document.querySelector('.mg-need [data-v="changed"]'); if (c) c.click(); });
+  await L.settle(p, 300);
+  const sameTag = await p.evaluate(id => { const a = document.querySelector('.mg-row a[href="#/manage/r/' + id + '"]'); return a ? [...a.querySelectorAll('.tag')].map(t => t.textContent).join() : 'no row'; }, SAME);
+  ok(sameTag === 'Changed here, version 5', 'folded copy: the list says Changed here, version 5, not Newer card showing (' + sameTag + ')');
+
+  // with no signal, a save on a taken card keeps the head chef's own version 3 in Earlier versions, not the newer card
+  await go(p, '#/manage/r/burger');
+  await editor(p);
+  await p.evaluate(() => { const c = document.querySelector('.mg-chb[data-v="card"]'); if (c) c.click(); window.__fake.mode = 'hold'; });
+  await p.fill('#mg-yield', 'Edited with no signal');
+  await p.click('[data-mg="save"]');
+  await wait(p, k => !!window.__fake.dump()[k], fsKey(['recipes', 'burger', 'hist', '3']));
+  s = await store(p);
+  const h3 = (s[fsKey(['recipes', 'burger', 'hist', '3'])] || {}).was || {};
+  ok(h3.v === 3 && h3.r && h3.r.yield === '[Older copy]' && h3.r.ingredients.length === burgerOld.ingredients.length, 'no signal: Earlier versions keep his own version 3, not the newer card (' + (h3.r && h3.r.yield) + ')');
+  ok((s[fsKey(['recipes', 'burger'])] || {}).r.yield === 'Edited with no signal', 'no signal: the save is version 4 from the newer card, with the edit');
+  await p.evaluate(() => window.__fake.release());
+  ok(p.errors.length === 0, 'folded copy and no signal: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 
   // a phone with no lists in its js/data.js (before the first fold that writes them): nothing changes, as before
