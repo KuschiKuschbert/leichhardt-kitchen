@@ -7,7 +7,7 @@
 # project; docs/firestore-usage.md, The push timer). The schedule below stays as a fallback: GitHub ran it only 3 to 7
 # times a day. One run at a time and pushsent keep a push from going twice; a late run still sends while the cut-off is
 # ahead.
-# Each run also runs the Night watch job (docs/night-watch.md), which starts the 03:00 night jobs on time.
+# Each run also runs the Night watch job (docs/night-watch.md), which starts the 03:00 night jobs and the Monday jobs on time.
 name: Cut-off pushes
 
 on:
@@ -108,7 +108,8 @@ jobs:
   # The night watch (14 Dec 2026, docs/night-watch.md): GitHub's own timer started the 03:00 jobs 2 to 21 hours late and
   # some nights not at all, while this workflow runs every 10 minutes on time. Each run starts the night jobs that are due
   # and have not passed tonight: Nightly learning from 03:00, Nightly backup from 03:30, Fold recipes from 04:40 once
-  # tonight's backup file is in. At most 3 runs of a job a night (reads); then one issue tells the owner. No secrets
+  # tonight's backup file is in; and on Mondays Lock probe from 04:00 and Flaky test report from 07:13 (once a week).
+  # At most 3 runs of a job a night or week (reads); then one issue tells the owner. No secrets
   # beyond the built-in token, no Firestore, no link to the push job: a fault here never turns a push red, and with
   # its 2 minute limit it can hold the next run back by 2 minutes at most (one run at a time).
   night-watch:
