@@ -81,7 +81,8 @@ for (const id of ['head', 'sous', 'staff', 'fn', 'owner-kb']) {
  const db = anonContext(env, id).firestore(), head = id === 'head' || id === 'owner-kb';
  for (const p of ['kbsnap/days', 'kbsnap/team', 'kbsnap/fixes']) { await (head ? assertSucceeds : assertFails)(getDoc(doc(db, K + p)));checks++; }
  await assertFails(getDoc(doc(db, K + 'kbsnap/cheer')));checks++;
- await assertFails(getDoc(doc(db, K + 'cheer/' + id)));checks++;
+ await (id === 'owner-kb' ? assertSucceeds : assertFails)(getDoc(doc(db, K + 'cheer/other')));checks++;   // another person's line: the admin only
+ await (id === 'fn' ? assertFails : assertSucceeds)(getDoc(doc(db, K + 'cheer/' + id)));checks++;   // your own line (functions only: no kitchen reads)
  await assertFails(setDoc(doc(db, K + 'kbsnap/days'), { v: 1, days: {}, by: id }));checks++;
  await assertFails(setDoc(doc(db, K + 'kbsnap/team'), { v: 1, by: id }));checks++;
  await assertFails(setDoc(doc(db, K + 'cheer/' + id), { v: 1, day: today, lines: [], by: id }));checks++;
