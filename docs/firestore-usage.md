@@ -24,6 +24,10 @@ At a venue with weekly sales enabled, opening Today (Admin Inbox or chef Dashboa
 
 An enabled reminder checks `suppliersales/weekly` once when its chosen Queensland weekday and time have arrived. It remembers just the answer for the expected week while that panel is open. The clock wakes at the next relevant boundary. There is no polling, listener or browser copy of the report. A confirmed import invalidates the answer. Opening Find or expanding the directory uses the panel's current state. Saving a changed schedule uses a transaction with one preference read and one write. A retry of a change already accepted reads the revision and writes nothing. Personal preferences are included in the encrypted nightly backup. [File uploads and personal reminders](supplier-sales.md#file-uploads-and-personal-reminders)
 
+## Card changed in Sales links, 14 December 2026
+
+One read of `book/index` each time the sales links are read (opening Supplier order with a sales report, or reloading it) and one more on each **Update** tap, plus the changed recipes whose version moved (`js/prep.js` `rxSync(true)`, the read the book already makes every 30 minutes, brought forward). A head chef or sous chef who opens Supplier order twice a day adds about 2 reads. The comparison itself reads nothing: the links, the cards and the head chef's change records are already on the phone. Update saves the one weekly document (one get, one set), as any link save. [Card changed](supplier-sales.md#sales-links)
+
 ## Link from the recipe cards, 14 December 2026
 
 No new read. The page uses the sales document, the catalogue and the order history the supplier page already holds, and the recipe cards on the phone (`js/data.js` with the head chef's changes). "Ordered in the same days" is shown only when that history is loaded and reaches back to the sales week; otherwise the item says "No recent order to compare", with no read to fetch it. Save is the import's one write of `suppliersales/weekly` (one get, one set). [Link from the recipe cards](supplier-sales.md#sales-links)

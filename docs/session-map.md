@@ -3,6 +3,12 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## Card changed in Sales links, 14 December 2026
+
+Condition 10 of the Sales links brief, chosen by the owner after step 4. A linked dish whose recipe card the head chef raised in the book after it was linked shows in To link: who changed the card and when, the line now and before, what the link counts, and **Update to N** with the link's own trim on the new card, with Undo. Compared only after a fresh look at the recipe changes, and Update looks again before it saves. Notes: `docs/supplier-sales.md` (Sales links, Card changed), `docs/sales-links-recipe-options/brief.md` (Card changed), `docs/head-chef-decisions.md`, `docs/firestore-usage.md`.
+
+Files: `js/supplier-sales-core.js` (`cardShort()`; loaded at `?v=9`), `js/suppliers.js` (`freshCards()`, `checkCards()`, `salesCardChanges()`, `salesShort()`, the `card` kind in `salesStanding()`, `salesShortWords()`, `updateFromCard()`, the `lk-rx` listener). Tests: `tests/supplier-sales-core.test.js` (six cases), `tests/supplier-card-changed.test.js` (new), `tests/supplier-module-version.test.js` (`?v=9`). Proof: `tests/proofs/sales-links-card-changed.proof.js`.
+
 ## Rules tests stay signed in across 04:00, 14 December 2026
 
 The proofreader rules test failed 20 checks when a Click tests run crossed 04:00 Queensland time: each reset seeded sessions from the file's start, and those had already ended. Each reset now takes its sessions from `sessionTime()`, which waits out 04:00 when it is less than a minute away, and every rules file waits at its start when 04:00 is less than three minutes away. The story and the proof: `docs/flaky-tests.md` (A rules run that crossed 04:00).
