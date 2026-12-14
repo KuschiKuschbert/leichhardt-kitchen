@@ -3,6 +3,12 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## A size rule for study pictures, 14 December 2026
+
+The owner asked to build open item 19. `docs/` is about 536 MB, 480 MB of it pictures added since November (about 300 MB a month, 364 MB in November), carried by every clone and worktree. New pictures under `docs/` are at most 400 KB each and 10 MB a pull request, checked in Scope and parse. Pictures already in git stay (shrinking them would grow every clone). A sparse worktree without them is 72 MB. Note: `docs/site-publishing.md` (Study pictures).
+
+Files: `scripts/picture-size.mjs` (new), `.github/workflows/pr-tests.yml` (the step), `docs/site-publishing.md`, `docs/keeping-usage-down.md`, `docs/open-work.md` (item 19 done), `docs/head-chef-decisions.md`. Tests: `tests/picture-size.test.js` (new).
+
 ## Ticketed shows and their acts on the events card, 14 December 2026
 
 The owner lifted the hold on ticketed events to see the artists. The events job now also reads the search the hotel's Ticketed Events page uses and keeps each show's name, act line, day, time and kind, never a price; the card says the act after the name. Note: `docs/events-options/brief.md` (Ticketed shows and their acts). Files: `scripts/events-core.mjs`, `scripts/nightly-events.mjs`, `scripts/venues.cjs`, `venues/leichhardt.json`, `js/functions.js`, `scripts/events-check.mjs`, `tests/fn-events.test.js`, `tests/safe-text.test.js`, `tests/proofs/events-acts.proof.js`, `docs/head-chef-decisions.md`, `README.md`.
