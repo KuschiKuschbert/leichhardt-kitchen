@@ -338,9 +338,9 @@
   function dirty() { var e = M.ed; return !!(e && e.d && snapOf(e) !== e.snap); }
   // Save on a recipe already in the book is off until something changed: a save makes a new version, and for a recipe
   // from js/data.js it makes the book's copy win over the file from then on. A new recipe keeps Save on (check() says
-  // what it needs). The book file changed since this version was made (29 Oct 2026): Save stays on, so the head chef
-  // can check it and keep this version, which takes the flag away.
-  function unchanged(e) { return !!(e && !e.isNew && !dirty() && !status(e.id).fileChanged); }
+  // what it needs). A newer card waiting (14 Dec 2026, was Book file changed with Save on): Keep mine on its note keeps
+  // this version, so Save stays off with nothing typed and the note's two choices are the only loud buttons.
+  function unchanged(e) { return !!(e && !e.isNew && !dirty()); }
   function dirtyNote() {
     var el = M.root && M.root.querySelector('.mg-state');
     // the chapters' dots and summaries follow typing without a redraw of the form (the focus stays in its box)
@@ -898,7 +898,7 @@
     var choice = e.newerChoice || ''; e.newerChoice = '';
     // nothing changed: Save is off, and a button left on by an older page saves nothing either (Go back to the book
     // file's copy, Hide and Earlier versions change the form first, so they still save; Save mine over it is force)
-    if (!force && unchanged(e)) { draw(); return; }
+    if (!force && unchanged(e) && choice !== 'mine') { draw(); return; }
     e.msg = ''; e.failed = false; e.conflict = force ? null : e.conflict;
     keepNow();   // kept on this device until the save is confirmed
     if (!e.meta.off && !e.meta.removed && !check(e)) { draw(); focusId(e.errs[0].at); return; }

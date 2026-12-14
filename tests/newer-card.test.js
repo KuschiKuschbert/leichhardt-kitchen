@@ -120,6 +120,7 @@ const synced = p => wait(p, () => !!(window.LK_RX && window.LK_RX.change('aioli'
   ok(/A newer card is waiting/.test(wn) && /13 Dec/.test(wn) && /after your version 2/.test(wn), 'waiting editor: a newer card is waiting, updated by the owner on 13 Dec, after his version 2 (' + wn.slice(0, 120) + ')');
   ok(/Takes out Lemon juice/.test(wn) && wn.indexOf('Makes: ' + fileAioli.yield) >= 0, 'waiting editor: the changed lines show what the newer card changes (' + wn.slice(0, 260) + ')');
   ok(!/file|js\/data|fold/i.test(wn), 'waiting editor: kitchen words only, no file or fold');
+  ok(await p.evaluate(() => document.querySelector('[data-mg="save"]').disabled), 'waiting editor: Save is off with nothing typed, so the note\'s two choices are the loud buttons');
   await p.click('[data-mg="keep-mine"]'); await toast(p);
   const keptSaid = await toastText(p) || '';
   s = await store(p);
