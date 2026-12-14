@@ -52,7 +52,7 @@ const facts = value => { const { v, by, at, ...data } = value; return data; };
     await p.fill('#a-newpin2', NEW);
     // The error log (js/boot.js, LK_ERR) sends this device's app events 5 s after the book starts or logs one, to the
     // kitchen it is signed in to. Opening the admin panel logs one ("Screen redrawn again and again"), so on a slow
-    // runner that send reached the old PIN while the copy below still ran (14 Dec 2026). Send it now and wait until it
+    // runner that send reached the old PIN while the copy below still ran (13 Dec 2026). Send it now and wait until it
     // is saved, so the record is in the picture taken before the copy. The log names that event at most once a minute.
     await p.evaluate(() => LK_ERR.flush());
     await L.waitFor(p, () => LK_ERR.pending() === 0, null, 15000);
