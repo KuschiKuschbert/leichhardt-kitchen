@@ -125,7 +125,7 @@ Supplier last-order references (9 November 2026): selecting or refreshing an ord
 | Source | Reads a day now | Notes |
 | --- | --- | --- |
 | Phones, tablets and laptops | about 44,000 by 13:00 on 5 Nov | See the next table. |
-| Nightly backup | about 2,500 to 2,800 | Reads 45 days of everything. About 4,000 once 45 days of data exist. |
+| Nightly backup | about 2,500 to 2,800 | Reads 45 days of everything. About 4,000 once 45 days of data exist. Since 14 Dec 2026 also KBSnap's numbers and fixes (2 reads), Chef looked (one range query, at most 4 a night, about 180 for 45 days) and the station closes (one query a day for the last 14 days, 45 on Sundays and the first night, about 4 to 5 stations a night): about 20 to 250 more a night, up to about 400 on a Sunday, estimated from the code (`docs/backup-recovery.md`). |
 | Nightly analysis | about 1,770, plus about 400 for Today's team (the Dishy count, 6 Dec 2026, and the usual break times, 9 Dec 2026, for `teamsum/main` come from the same plans) | Reads 90 days, about 280 of them empty days before the book started. Since 7 Nov 2026 also 8 weeks of `team/<day>` plans (up to 56) and 30 days of section picks (`shifts`, about 12 a day) for `teamsum/main`. |
 | Nightly learning and summaries | about 800 | Reads every learning claim ever, growing each night. |
 | Publish rules | 0 to 200, 850 on 4 Nov | Only when the rules change; 6 runs by hand on 4 Nov. |

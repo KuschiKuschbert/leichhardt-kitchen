@@ -7,7 +7,8 @@
   and sign-offs, what the prep and order lists have learned, the learning log, the chef to-do list, tallies, sections,
   empty searches, card opens, the guides' words and small pictures, the recipes the head chef changed or added in the
   book with their earlier versions, shared protected words and immutable proofreader history, canonical Operandio cooling
-  state and shared recording confirmations, and who has set a PIN.
+  state and shared recording confirmations, who has set a PIN, and (14 Dec 2026) KBSnap's cover numbers with the head
+  chef's fixes to them, Chef looked and each station's night close within the same day window.
   Cleaning includes every schedule revision, occurrence states and immutable actions within the selected day window.
   People's PIN fingerprints and the guides' page pictures are left out, like the button.
   The workflow then encrypts the file with the BACKUP_KEY secret and keeps it as a GitHub artifact for 90 days.
@@ -85,6 +86,14 @@ for (const [index, section] of ['coolingCurrent', 'coolingRecorded'].entries()) 
     out[section][field] = { seconds: current[field].seconds, nanoseconds: current[field].nanoseconds };
   }
 }
+// KBSnap's cover numbers (14 Dec 2026, docs/kbsnap.md). Two named document reads, each null when absent.
+// kbsnap/fixes is typed by the head chef (corrected numbers, released records, the team's lines on or off): nothing
+// can rebuild it. kbsnap/days holds about 400 days, but the night job reads only the last 8 days of mail and lays them
+// over the record it finds, so a lost record keeps only a week. kbsnap/team and kbsnap/cheer are left out: the night
+// job writes both again from days, fixes and the team plans (all in this file), and a missing cheer announces nothing old.
+const kbsnapRecords = await db.getAll(K.collection('kbsnap').doc('days'), K.collection('kbsnap').doc('fixes')); reads += 2;
+out.kbsnapDays = kbsnapRecords[0].exists ? plain(kbsnapRecords[0].data()) : null;
+out.kbsnapFixes = kbsnapRecords[1].exists ? plain(kbsnapRecords[1].data()) : null;
 // Nightly only: one query per collection, including every immutable proofreader event (one read per event).
 for (const name of ['activity', 'sections', 'learned', 'ordlearned', 'learnlog', 'summary', 'analysis', 'analysisDaily', 'references', 'training', 'proofHistory', 'dashwatch', 'misses', 'views', 'guides', 'mail', 'mailstat', 'drinks', 'shifts', 'daily', 'todos', 'team', 'cutdone', 'transferOpen']) { out[name] = await all(name); reads += out[name].length; }
 // All prep standards, including archived records. Always current, independent of the dated window and reuse.
@@ -116,6 +125,11 @@ reads += Math.max(1, out.cleaningDone.length);
 // One additional dated query keeps the immutable action trail beside each included occurrence.
 out.cleaningActions = grab(await K.collection('cleaningActions').where('day', '>=', shift(today, -(DAYS - 1))).where('day', '<=', today).get());
 reads += Math.max(1, out.cleaningActions.length);
+// Chef looked (14 Dec 2026, docs/close-look-options/brief.md): the admin's look at each station's close, one record per
+// night and station. One day range query over the window, read fresh every night because the admin may change an older
+// look: one read per record (at most 4 a night, about 180 for 45 days), or one when empty.
+out.closeLooks = grab(await K.collection('closeLooks').where('day', '>=', shift(today, -(DAYS - 1))).where('day', '<=', today).get());
+reads += Math.max(1, out.closeLooks.length);
 out.referencesHist = await subs(out.references, 'references', 'hist');
 out.trainingHist = await subs(out.training, 'training', 'hist');
 out.notes = await all('notes'); out.notesSeen = await subs(out.notes, 'notes', 'seen');
@@ -185,6 +199,25 @@ for (let k = 0; k < DAYS; k++) {
   if (review.exists) out.wasteReviews[d] = plain(review.data());
   if (trans.size) out.transfers[d] = grab(trans);
 }
+// Each station's close (14 Dec 2026, docs/night-close.md): kitchens/<PIN>/nightClose/<day>/sections/<section>. The day
+// record itself is never written, so a list of nightClose finds nothing: one query per day in the window, one read per
+// station (or one when empty). A collection group query on 'sections' would also match the kitchen's own sections list.
+// The rules allow a station's marks only during that dinner's 24 hours, so a close never changes after it: days older
+// than REUSE_DAYS come from last night's file when it has them (a file from before 14 Dec 2026 has none: read them).
+// The marks' times become milliseconds like the rest of the file: the book reads only each mark's revision and by.
+out.nightClose = {};
+const prevClose = reuse && prev.nightClose && typeof prev.nightClose === 'object' && !Array.isArray(prev.nightClose) ? prev.nightClose : null;
+let closeDays = 0;
+for (let k = 0; k < DAYS; k++) {
+  const d = shift(today, -k);
+  if (prevClose && k >= REUSE_DAYS && d >= prevFrom && d < prevToday) {
+    if (Array.isArray(prevClose[d])) { out.nightClose[d] = prevClose[d]; closeDays++; }
+    continue;
+  }
+  const close = await K.collection('nightClose').doc(d).collection('sections').get();
+  reads += Math.max(1, close.size);
+  if (close.size) { out.nightClose[d] = grab(close); closeDays++; }
+}
 // Lines planned for a later day (17 Nov 2026, docs/prep-ahead-options/brief.md): the next 28 days' prep lines too, so a
 // restore keeps the head chef's plan. About 28 reads a night while those days hold nothing; never taken from the last backup.
 const AHEAD = 28;
@@ -215,5 +248,5 @@ for (let offset = 0; offset < outside.length; offset += 100) {
 }
 writeFileSync(OUT, JSON.stringify(out, null, 1), { mode: 0o600, flag: 'wx' });
 console.log(taken ? taken + ' older days taken from the last backup (' + reads + ' reads).' : 'Every day read (' + reads + ' reads)' + (prev ? '' : ', no earlier backup to take older days from') + '.');
-console.log('Backed up ' + lines + ' prep lines from ' + dayN + ' of the last ' + DAYS + ' days, ' + planned + ' on the next ' + AHEAD + ' days, ' + (out.notes.length + out.directnotes.length) + ' shift pings, minutes from ' + out.minutes.length + ' meetings, ' + out.learned.length + ' learned items, ' + out.guides.length + ' guides and ' + out.recipes.length + ' recipes changed in the book (' + reads + ' reads).');
+console.log('Backed up ' + lines + ' prep lines from ' + dayN + ' of the last ' + DAYS + ' days, ' + planned + ' on the next ' + AHEAD + ' days, ' + (out.notes.length + out.directnotes.length) + ' shift pings, minutes from ' + out.minutes.length + ' meetings, ' + out.learned.length + ' learned items, ' + out.guides.length + ' guides, ' + out.recipes.length + ' recipes changed in the book, station closes on ' + closeDays + ' nights and ' + out.closeLooks.length + ' Chef looked records (' + reads + ' reads).');
 process.exit(0);
