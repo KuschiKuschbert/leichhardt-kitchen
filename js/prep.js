@@ -9423,7 +9423,8 @@
     if (!c.due) return { short: 'Cleaning: no tasks due', plain: 'Cleaning: no tasks due' };
     var more = (c.unableN ? ', ' + c.unableN + ' not possible' : '') + (c.waitN ? ', ' + c.waitN + ' awaiting Pass check' : '');
     var miss = 'Cleaning: ' + (c.missN || 0) + ' missed';
-    return { short: (c.missN ? '<span class="rec-adv">' + miss + '</span>' : miss) + esc(more), plain: miss + more };
+    // a missed cleaning job is attention, never failure red (owner, 14 Dec 2026): the same as the section block below it
+    return { short: (c.missN ? '<span class="rec-attn-n">' + miss + '</span>' : miss) + esc(more), plain: miss + more };
   }
   /* Results by section, step 2 (head chef, 26 Nov 2026, docs/cleaning-tracking-options/brief.md). The nightly count
      keeps each weekly or monthly job one by one (r, by its root id) and, for a section with a missed job, who was on
@@ -9784,7 +9785,7 @@
       '<div class="chiprow" role="group" aria-label="Show"><button type="button" class="chip" data-p="rec-show" data-v="fs" aria-pressed="' + !all + '">Food safety</button><button type="button" class="chip" data-p="rec-show" data-v="all" aria-pressed="' + all + '">Everything</button></div>' +
       status + fails + outputStatus + extra +
       (ev.length ? '<ol class="rec-tl">' + ev.map(function (e) { return '<li><time>' + esc(e[0]) + '</time><span class="rec-k">' + esc(e[1]) + '</span><span>' + esc(e[2]) + '</span></li>'; }).join('') + '</ol>' : empty ? '<p class="rec-line">' + esc(empty) + '</p>' : '') +
-      (counted ? '<div class="rec-clean"><p class="rec-line"><b>' + esc(cl[0]) + '</b></p>' + cl.slice(1).map(function (l) { return '<p class="rec-line' + (/^Missed/.test(l) ? ' rec-adv' : '') + '">' + esc(l) + '</p>'; }).join('') + recCloseHTML(day) + recCleanSecs(day, c) + '</div>' : '') +
+      (counted ? '<div class="rec-clean"><p class="rec-line"><b>' + esc(cl[0]) + '</b></p>' + cl.slice(1).map(function (l) { return '<p class="rec-line' + (/^Missed/.test(l) ? ' rec-attn' : '') + '">' + esc(l) + '</p>'; }).join('') + recCloseHTML(day) + recCleanSecs(day, c) + '</div>' : '') +
       '<p class="hint">' + esc(REC_COOL) + ' Temperatures as recorded: the book sets no limits until the head chef confirms them.</p></div>';
   }
   function recordsHTML() {

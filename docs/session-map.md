@@ -8,6 +8,12 @@ Open item 9. The owner said yes to showing the cooling two-hour and four-hour ch
 
 Files: `js/prep.js` (`lcWatch()`, `lcDue()`, `lcHold()`, `lcHTML()`, `lcRing()`, `coolingChime()`), `js/upkeep.js` (`lkCoolHold()`), `js/app.js` (the Settings line), `css/app.css` (`.lc`), `firestore.rules` (`coolScreen()`), `tests/locked-cooling.test.js` (new), `tests/fake/firebase-firestore.js`, `tests/rules/locked-pings.test.mjs`, `tests/rules/probe-checks.mjs`, `tests/design-patterns.test.js`, `docs/cooling-locked-options/brief.md` and its pictures, `docs/locked-pings.md`, `docs/operandio-cooling.md`, `docs/design-patterns.md`, `docs/firestore-usage.md`, `docs/open-work.md`.
 
+## Records: a missed cleaning job is amber, 14 December 2026
+
+Open item 7 asked which colour Records' own "Missed:" line should be, since the jobs by section below it show a miss as attention. The owner chose amber. The line (`.rec-attn`) has the `.rec-miss` block's orange edge in bold ink, and the Records list's "Cleaning: n missed" (`.rec-attn-n`) is bold `--small-ink` ([decision](head-chef-decisions.md), [design patterns](design-patterns.md)). `tests/cleaning-results.test.js`: 6 of 97 fail on the old book, 0 now. Proof: `tests/proofs/records-missed-amber.proof.js`.
+
+Files: `js/prep.js` (`recClean()`, the day view's cleaning lines), `css/app.css`, `tests/cleaning-results.test.js`, `tests/design-patterns.test.js`, `tests/proofs/records-missed-amber.proof.js`, `docs/design-patterns.md`, `docs/head-chef-decisions.md`, `docs/open-work.md`, `docs/cleaning-tracking-options/brief.md`.
+
 ## The phones' PIN guards stay at 4 to 6 digits, 14 December 2026
 
 The owner asked to bring the 18 small PIN guards to exactly 4 now. Scanning `js/` for them found the reason they take 4 to 6: the click tests' stand-in kitchen PIN is `000000`, 6 digits so it can never be the real one, and the guards let it through. Nothing changed in the book; the item moved to Checked and kept as it is in [open work](open-work.md).
