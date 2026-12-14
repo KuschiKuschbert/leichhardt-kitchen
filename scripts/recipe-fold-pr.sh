@@ -11,7 +11,9 @@
 # It changes only js/data.js and only the one branch. It pushes only when the folded file differs from what the branch
 # already holds (the updated line aside), so Click tests do not run again for nothing. Once anyone else commits to the
 # branch (or the queue brings main in), it leaves the branch alone. A fold closed without merging stops it until the
-# branch is deleted.
+# branch is deleted. When main already has everything, an open fold pull request is out of date: the script closes it,
+# says why, and deletes its branch, so nobody merges an older recipe over a newer one (14 Dec 2026, #1112) and the next
+# fold opens a new pull request. One someone else has committed to is left alone.
 set -euo pipefail
 
 B="${FOLD_BRANCH:-feat/recipe-fold}"
@@ -20,12 +22,29 @@ MARK='Folded-by: recipe-fold workflow'
 strip() { sed '/^  updated: /d'; }
 
 cp -- "$FOLD_DIR/data.js" js/data.js
-if git diff --quiet -- js/data.js; then echo "main already has every recipe change. Nothing to open."; exit 0; fi
 
 # The last pull request from this branch, if any: "<number> <state> <merged_at or ->"
 last=$(gh api "repos/$REPO/pulls?state=all&head=${REPO%%/*}:$B&per_page=1" --jq '.[0] | if . then "\(.number) \(.state) \(.merged_at // "-")" else "" end')
 read -r num state merged <<< "${last:-- - -}"
 open_pr=""; [ "$state" = "open" ] && open_pr="$num"
+
+if git diff --quiet -- js/data.js; then
+  echo "main already has every recipe change. Nothing to open."
+  [ -n "$open_pr" ] || exit 0
+  git ls-remote --exit-code --heads origin "$B" >/dev/null 2>&1 || exit 0
+  git fetch -q --depth=1 origin "+refs/heads/$B:refs/remotes/origin/$B"
+  if ! git log -1 --format=%B "origin/$B" | grep -qxF "$MARK"; then
+    echo "::notice::Pull request #$open_pr is out of date, but someone else has committed to $B, so it is left as it is."
+    exit 0
+  fi
+  gh api "repos/$REPO/issues/$open_pr/comments" -f body="Nothing left to fold: \`js/data.js\` on main already has every recipe change from the book that is newer than the file (${RUN_URL:-the Fold recipes run}). This pull request would put older copies back, so it is closed and its branch deleted. The next fold opens a new one.
+
+🤖 Closed by the Fold recipes workflow (docs/recipe-fold.md)." --jq '"Said why on #" + (.issue_url | split("/") | last)'
+  gh api -X PATCH "repos/$REPO/pulls/$open_pr" -f state=closed --jq '"Closed " + .html_url'
+  git push -q --force-with-lease="refs/heads/$B:$(git rev-parse "origin/$B")" origin ":refs/heads/$B"
+  echo "Deleted the branch $B."
+  exit 0
+fi
 
 old=""
 if git ls-remote --exit-code --heads origin "$B" >/dev/null 2>&1; then

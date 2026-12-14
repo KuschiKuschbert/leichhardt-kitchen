@@ -68,10 +68,14 @@ jobs:
     timeout-minutes: 10
     outputs:
       changed: ${{ steps.fold.outputs.changed }}
+      same: ${{ steps.fold.outputs.same }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main   # a run started from another branch still folds into main's js/data.js
+          # the whole history: the fold asks git when js/data.js last changed each recipe, and keeps the newer of the
+          # file's copy and the head chef's (owner, 14 Dec 2026, docs/recipe-fold.md)
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -111,7 +115,8 @@ jobs:
           if [ -z "$BACKUP" ]; then echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           node scripts/fold-recipes.mjs "$BACKUP" --write > "$RUNNER_TEMP/report.txt"
           cat "$RUNNER_TEMP/report.txt"
-          if git diff --quiet -- js/data.js; then echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # nothing to fold: the pull request job still runs, to close a fold pull request that is now out of date
+          if git diff --quiet -- js/data.js; then echo "changed=false" >> "$GITHUB_OUTPUT"; echo "same=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           node --check js/data.js
           mkdir -p "$RUNNER_TEMP/fold"
           cp js/data.js "$RUNNER_TEMP/report.txt" "$RUNNER_TEMP/fold/"
@@ -130,7 +135,7 @@ jobs:
 
   pull-request:
     needs: fold
-    if: needs.fold.outputs.changed == 'true'
+    if: needs.fold.outputs.changed == 'true' || needs.fold.outputs.same == 'true'
     name: Draft pull request
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -147,10 +152,16 @@ jobs:
           ref: main
           token: ${{ secrets.AUTOMERGE_TOKEN }}
       - uses: actions/download-artifact@v4
-        if: steps.tok.outputs.ok == 'true'
+        if: steps.tok.outputs.ok == 'true' && needs.fold.outputs.changed == 'true'
         with:
           name: recipe-fold-${{ github.run_id }}
           path: ${{ runner.temp }}/fold
+      - name: Nothing to fold
+        if: steps.tok.outputs.ok == 'true' && needs.fold.outputs.changed != 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/fold"
+          cp js/data.js "$RUNNER_TEMP/fold/data.js"
+          echo "Nothing to fold." > "$RUNNER_TEMP/fold/report.txt"
       - name: Open or refresh the draft
         if: steps.tok.outputs.ok == 'true'
         env:

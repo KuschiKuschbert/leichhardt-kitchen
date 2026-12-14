@@ -25,6 +25,8 @@ fs.appendFileSync(F + '/calls', JSON.stringify(a) + '\\n');
 const prs = fs.existsSync(F + '/prs.json') ? JSON.parse(fs.readFileSync(F + '/prs.json', 'utf8')) : [];
 const url = a.filter(x => /^repos\\//.test(x))[0] || '', patch = a.indexOf('PATCH') >= 0, field = k => { const i = a.findIndex(x => x.indexOf(k + '=') === 0); return i < 0 ? null : a[i].slice(k.length + 1); };
 if (/\\/pulls\\?state=all/.test(url)) { const p = prs[prs.length - 1]; console.log(p ? p.number + ' ' + p.state + ' ' + (p.merged_at || '-') : ''); }
+else if (/\\/issues\\/\\d+\\/comments$/.test(url)) { const n = +url.split('/')[4], p = prs.find(x => x.number === n); (p.comments = p.comments || []).push(field('body')); fs.writeFileSync(F + '/prs.json', JSON.stringify(prs)); console.log('Said why on #' + n); }
+else if (patch && field('state')) { const n = +url.split('/').pop(), p = prs.find(x => x.number === n); p.state = field('state'); fs.writeFileSync(F + '/prs.json', JSON.stringify(prs)); console.log('Closed #' + n); }
 else if (patch) { const n = +url.split('/').pop(), p = prs.find(x => x.number === n); p.title = field('title'); p.body = fs.readFileSync(field('body').slice(1), 'utf8'); p.updates = (p.updates || 0) + 1; fs.writeFileSync(F + '/prs.json', JSON.stringify(prs)); console.log('Updated #' + n); }
 else if (/\\/pulls$/.test(url)) { const p = { number: 100 + prs.length, state: 'open', title: field('title'), head: field('head'), base: field('base'), draft: field('draft'), body: fs.readFileSync(field('body').slice(1), 'utf8') }; prs.push(p); fs.writeFileSync(F + '/prs.json', JSON.stringify(prs)); console.log('Opened #' + p.number); }
 else { console.error('stand-in gh: not expected ' + a.join(' ')); process.exit(9); }
@@ -92,6 +94,24 @@ try {
   git('push -q origin --delete ' + B, other);
   r = run(data('7 December 2026', "{ id: 'ribs' }"));
   ok(r.code === 0 && prs().length === list.length + 1 && prs()[prs().length - 1].state === 'open', 'after a merge the next fold opens a new pull request');
+
+  // 8. main catches up with the open fold (the newer change won, 14 Dec 2026: #1112 would have put the 12 L sauces back
+  // to 5 L): the out of date pull request is closed, says why, and its branch goes, so the next fold opens a new one
+  r = run(data('8 December 2026', "{ id: 'ribs' }, { id: 'slaw' }"));
+  const open8 = prs()[prs().length - 1];
+  ok(r.code === 0 && open8.state === 'open' && branchSha(), 'a new fold is open');
+  r = run(data('1 December 2026'));
+  const shut = prs().filter(x => x.number === open8.number)[0];
+  ok(r.code === 0 && shut.state === 'closed' && !branchSha() && /Nothing to open/.test(r.out), 'nothing left to fold: the open fold pull request is closed and its branch deleted (' + r.out.trim().split('\n').pop() + ')');
+  ok(shut.comments && shut.comments.length === 1 && /Nothing left to fold/.test(shut.comments[0]) && /older copies/.test(shut.comments[0]) && !/\u2014/.test(shut.comments[0]), 'it says why in plain words');
+  r = run(data('9 December 2026', "{ id: 'wings' }"));
+  ok(r.code === 0 && prs().length === list.length + 2 && prs()[prs().length - 1].state === 'open', 'the next fold opens a new pull request');
+  // someone else's commit on an out of date fold: left alone
+  sh('git fetch -q origin', other); git('checkout -q -B mine origin/' + B, other);
+  fs.writeFileSync(path.join(other, 'README.md'), 'owner fix\n'); git('commit -q -am fix2', other); git('push -q origin HEAD:' + B, other);
+  const sha9 = branchSha();
+  r = run(data('1 December 2026'));
+  ok(r.code === 0 && branchSha() === sha9 && prs()[prs().length - 1].state === 'open' && /someone else has committed/.test(r.out), 'an out of date fold someone else committed to is left open');
 } catch (e) { ok(false, 'script runs: ' + (e && e.stack || e)); }
 
 // The workflow: the backup and the token never meet, the plaintext goes, the pull request is a draft
@@ -105,6 +125,8 @@ ok(/backup\.json/.test(fold) && !/backup\.json/.test(pr) && /cp js\/data\.js "\$
 ok(/test\(\\"\^kitchen-book-\(\$VENUE-\)\?backup-\[0-9\]\+\\\$\\"\)/.test(fold) && /b\.project !== process\.argv\[2\]/.test(fold), 'only this venue\'s own backup, and only of its own project');
 ok(/v\.host === "pages" && v\.book === "full"/.test(job('venue')), 'only the venue this repository\'s js/data.js belongs to');
 ok(/git add -- js\/data\.js\n/.test(script) && !/git add (-A|\.|--all)/.test(script) && /-F draft=true/.test(script) && /--force-with-lease=/.test(script), 'the script adds js/data.js only, opens drafts and pushes with a lease');
+ok(/ref: main[^\n]*\n(\s+#[^\n]*\n)*\s+fetch-depth: 0\n/.test(fold), 'the fold job has the whole history of js/data.js (the newer change wins)');
+ok(/echo "same=true"/.test(fold) && /if: needs\.fold\.outputs\.changed == 'true' \|\| needs\.fold\.outputs\.same == 'true'/.test(pr) && /name: Nothing to fold/.test(pr), 'with nothing to fold the pull request job still runs, to close an out of date fold');
 ok(/cron: '40 18 \* \* \*'/.test(wf) && /cron: '30 17 \* \* \*'/.test(fs.readFileSync(path.join(root, '.github/workflows/nightly-backup.yml'), 'utf8')), 'it runs an hour after Nightly backup');
 
 // A stale or empty backup must fail the run, never show green (13 Dec 2026). From 4 to 11 Dec every night said "No backup
