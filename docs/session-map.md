@@ -3,6 +3,12 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## The newer recipe card without the head chef's taps (council), 14 December 2026
+
+Asked by the owner after the fold of 14 Dec left 19 recipe cards showing the head chef's older version until Go back to the book file's copy was tapped on each. Council round 1 Build smaller (5 of 5); round 2 scored A (the fold writes into `js/data.js` which copy the file has taken) first with 6 of 7; a focused follow-up endorsed the mix with changes (4 of 4). Not chosen yet, nothing in the book changed. New venues start with an empty recipe file, so today it is a Leichhardt problem.
+
+Files: `docs/recipe-newer-card-options/brief.md`, `shoot.cjs` and `previews/` (Preview pictures from the click-test stand-in), `CLAUDE.md` (the reading map row).
+
 ## The recipe fold keeps the newer change, 14 December 2026
 
 The nightly fold of 14 Dec (draft #1112) would have undone the owner's recipe decisions of 13 Dec: the mushroom and Diane sauces back to 5 L, the 1 L slurry out of the gravy and jus, the rissoles' mash step and the Caesar's dressing link out, the Yorkshire pudding and Feast of the Feather back to older drafts, and five new cards on numbers other cards have (130 to 134). Its Click tests failed. The cause: the fold always took the head chef's copy, and those copies were older than the file's changes, so the same red pull request would have come back every night. The owner asked for the recipes changed on 13 Dec to stay, and for the fold to "be smart about it and keep the latest updates" (`docs/head-chef-decisions.md`, 14 Dec).

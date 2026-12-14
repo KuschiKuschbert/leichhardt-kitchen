@@ -2,7 +2,7 @@
 
 Asked 14 Dec 2026 by the owner: "we gotta find a way so the headchef doesnt have to do that anymore for the future when we expand to multiple venues". "That" is tapping **Go back to the book file's copy** on each recipe whose head chef copy is older than a later change to `js/data.js` (19 recipes after the fold of 14 Dec, [recipe fold](../recipe-fold.md)).
 
-Status: council round 2, designs drawn, not chosen. Nothing in the book has changed.
+Status: council finished 14 Dec 2026, the recommendation below waits for the owner's choice. Nothing in the book has changed.
 
 ## The problem
 
@@ -191,3 +191,39 @@ Why it beats the rest: it removes the trap at its root (a copy stops winning onc
 | Showing (taken by itself) | Waiting (his choice) | List | Today, only while waiting |
 | --- | --- | --- | --- |
 | ![](previews/mix-editor-auto-phone.png) | ![](previews/mix-editor-wait-phone.png) | ![](previews/mix-list-phone.png) | ![](previews/mix-chef-phone.png) |
+
+## Focused follow-up on the mix
+
+The mix adds a flow the original designs did not have, so the head chef, the skeptic, the keeper and the UI and UX designer reviewed it on the combined pictures and the source (four fresh agents, source review only, nothing run). **All four: Endorse with changes.** The changes they named, which the build must include:
+
+1. **Taken is its own state, not "sent back".** One helper, `LK_RX.taken(id, record)`, is used on every record the book reads, cached or fresh from the server: `apply()`, `change()`, `status()`, the editor start (`js/manage.js` 235), quick change (which reads the server record directly, 998 to 1007) and the save's conflict check (850 to 861). A taken copy opens in the editor from the card staff see, with `off` false, so his next edit saves as a normal new version and shows. If it were reported as `off`, his typo fix would save with `off: true` and never show; if quick change kept reading the hidden copy, it would bring the old card back.
+2. **The fold writes two lists** into `js/data.js`: taken (recipe, the copy's version and save time) and waiting (recipe, version, the date of the newer card). The phone never works out "waiting" from the old `base`: recipes made in the book have none and quick change keeps an old one. Both lists are read before `js/app.js` changes the data.
+3. **A change to either list counts as a change**, so a night after an owner-only edit still opens or refreshes the draft (today `changedAny` counts only recipes and the menu), and the read-back check covers both lists.
+4. **"Held" is a new history check**, compared after the fold's own steps (tidy, the checks carried, the book drawing kept, the file's marks kept) and with the No allergens marks kept. It counts only a card the file held after the copy was saved. No history means waiting, never taken. An entry is carried forward while the copy's version is unchanged. Proved by fold tests, a two-night test included.
+5. **Keep mine** is its own forced save (an unchanged save is refused today). Its words say the newer card's changes are replaced and that it goes into the card at the next update (the owner's merge sets the time, not "tonight"). The fold report names it: "Head chef kept his version over your change of 13 Dec".
+6. **The waiting card shows what is different** (the changed lines; side by side on a laptop) above Show the newer card and Keep mine.
+7. **Words**: "updated by the owner on 13 Dec" (no name in this public repo). On a taken card the save line says "Newer card showing. Your version 7 is kept.", not "Saved. Version 7.".
+8. **Order**: the phone's reader ships before the fold writes the lists. A dry run of the fold (no `--write`) lists which of today's 19 are taken and which wait before the head chef is told; the 15 and 4 split above is Not evidenced until then.
+
+**Today row: keep it, all four.** Only while the waiting list holds a card, as one quiet row (not the orange To look at tag of the picture). It costs no read: it reads the list in `js/data.js` and this phone's copies. It clears itself when he chooses. With one card, Choose opens that recipe at the choice; with more, the filtered list. Never for a card the book took by itself.
+
+Break-it findings from the follow-up (Risk, from the source; each becomes a click or fold test that fails on the naive build first):
+
+| Scenario | Repair |
+| --- | --- |
+| A quick change on a taken card, online | The taken helper on the server record; a click test |
+| An editor fix on a taken card saves as sent back | Taken is not `off`; a click test that the edit shows |
+| A marks-only copy (No allergens) matches an old file and is taken | Compare with the marks kept; a fold test that it waits |
+| A night after an owner-only edit opens nothing | The lists count as a change; a fold test |
+| A deliberate restore of an older version matches an old file | Held only after the copy's save time; a fold test |
+| Keep mine replaces the owner's change quietly | Words that say so and a report line |
+
+## Final recommendation
+
+**Recommend the mix with the follow-up's changes:** A's lists in the recipe file (taken and waiting), C's choice only where the head chef's own change was never in the card, B's editor words, and one quiet Today row only while a card waits. Build in this order, each its own pull request:
+
+1. The bug fix: the list flag for recipes made in the book (`js/manage.js` line 98). No council.
+2. The phone: `LK_RX.taken()` on every read path, the words, Keep mine, the changed lines, the Today row while waiting. Reads no lists yet, so nothing changes for anyone until step 3.
+3. The fold: the two lists, the held check, the report lines, the lists counted as a change. A dry run against the latest backup first.
+
+**Main downside.** `js/overlay.js` (a saved shell file) and the fold both change. A phone that has not updated keeps the old card until its update or the 04:00 refresh, as today. A real conflict still needs one choice from the head chef, now with the changes shown.
