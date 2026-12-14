@@ -2395,8 +2395,8 @@
   // what a page says while the list is not known yet: no signal, or still loading. A failed read says nothing here: the
   // failed-read line under the heading (stateNote()) takes the place of the loading words (20 Nov 2026)
   /* ---------- the hotel's events (owner, 13 Dec 2026, docs/events-options/brief.md, design F3) ----------
-     summary/events, written each night by scripts/nightly-events.mjs from the hotel's own What's On page: names, days,
-     times and a kind word, never a price. Read only: nothing here is saved by a phone. One read a day per phone, when
+     summary/events, written each night by scripts/nightly-events.mjs from the hotel's own What's On page and its
+     ticketed shows: names, days, times, a kind word and a show's act, never a price. Read only: nothing here is saved by a phone. One read a day per phone, when
      Functions and events or Today's team opens, kept in lk.ev until the kitchen day changes, and only when the night job
      wrote it for today (a record from an earlier night is used but read again on the next open). No listener. A copy
      answered from the phone's cache with no record is not "nothing on": it is a failed read, tried again in 5 minutes. */
@@ -2439,13 +2439,14 @@
     if (p && p.readErr) return p.readErr(w, null, at);
     return '<p class="p-err p-readerr" role="status">' + esc(w) + ' <button type="button" class="p-link" ' + at + '>Try again</button></p>';
   }
-  // one day's events from the record, each checked by type: [{ n, t, e, k, one }]
+  // one day's events from the record, each checked by type: [{ n, a, t, e, k, one }]. a: a ticketed show's act line,
+  // said after its name ("with Matt Smith", 14 Dec 2026); '' for the rest
   function evDay(d) {
     var l = EV.v && EV.v.days && EV.v.days[d];
     if (!Array.isArray(l)) return [];
     var hm = function (x) { return typeof x === 'string' && /^\d{2}:\d{2}$/.test(x) ? x : ''; };
     return l.filter(function (x) { return x && typeof x.n === 'string' && x.n; }).slice(0, 12).map(function (x) {
-      return { n: x.n.slice(0, 60), t: hm(x.t), e: hm(x.e), k: typeof x.k === 'string' ? x.k.slice(0, 20) : '', one: x.one === true };
+      return { n: x.n.slice(0, 60), a: typeof x.a === 'string' ? x.a.slice(0, 90) : '', t: hm(x.t), e: hm(x.e), k: typeof x.k === 'string' ? x.k.slice(0, 20) : '', one: x.one === true };
     });
   }
   function evRows(days, today) {
@@ -2454,7 +2455,7 @@
       evDay(d).forEach(function (x, i) {
         var dn = i ? '' : d === today ? 'Today' : dayName(d).replace(/ \w+$/, '');
         var sub = (x.k || 'Kind to come') + (x.one ? ' \u00b7 one-off' : '') + (x.e ? ' \u00b7 until ' + x.e : '');
-        out.push('<li' + (x.one ? ' class="ev-one"' : '') + '><span class="ev-d">' + esc(dn) + '</span><b class="ev-t">' + esc(x.t) + '</b><span class="ev-w"><span class="ev-n">' + esc(x.n) + '</span> <i>' + esc(sub) + '</i></span></li>');
+        out.push('<li' + (x.one ? ' class="ev-one"' : '') + '><span class="ev-d">' + esc(dn) + '</span><b class="ev-t">' + esc(x.t) + '</b><span class="ev-w"><span class="ev-n">' + esc(x.n) + '</span> ' + (x.a ? '<span class="ev-a">' + esc(x.a) + '</span> ' : '') + '<i>' + esc(sub) + '</i></span></li>');
       });
     });
     return out;

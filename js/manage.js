@@ -903,7 +903,7 @@
     keepNow();   // kept on this device until the save is confirmed
     if (!e.meta.off && !e.meta.removed && !check(e)) { draw(); focusId(e.errs[0].at); return; }
     if (!P.bookEdit()) { e.msg = 'Not saved. Sign in as a head chef, sous chef or admin. Your changes are kept on this device.'; draw(); return; }
-    var api = B(), owner = M.identity, context = api.writeContext ? api.writeContext() : null;
+    var api = B(), owner = M.identity, context = api.writeContext ? api.writeContext() : null, pin = api.pin();
     var id = e.id, clean = cleanRecipe(e), menu = menuAfter(e), submitted = snapOf(e), recorder = api.who();
     var savedMeta = { src: e.meta.src, removed: !!e.meta.removed, off: !!e.meta.off };
     // the words after the tap for the newer card's two choices (Show the newer card, Keep mine)
@@ -938,7 +938,11 @@
       return api.W(ops, context).then(function () { return { v: v, rec: rec, idx: idx }; });
     }).then(function (done) {
       clearTimeout(slow);
-      if (!done || !owns(e, owner)) return;
+      if (!done) return;
+      /* the saved card shows on this device once the server has it, even when the form was left before the answer
+         came (Save, then the card or Back on a slow signal): before, the card kept the older copy until the next
+         read, up to 30 minutes (14 Dec 2026). Not when this device has moved to another kitchen since. */
+      if (!owns(e, owner)) { if (api.pin() === pin) { X.put(pin, id, done.rec, done.idx); api.changed(); } return; }
       var newer = snapOf(e) !== submitted;
       X.put(api.pin(), id, done.rec, done.idx);
       api.changed();
