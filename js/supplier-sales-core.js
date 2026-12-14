@@ -93,6 +93,8 @@
 
   function sameAmount(a, b) { return Math.abs(a - b) <= Math.max(a, b) * 1e-12; }
 
+  function cardText(value) { return typeof value === 'string' && value.length > 0 && value.length <= 400 && !/[\u0000-\u001f\u007f-\u009f]/.test(value); }
+
   function validateLink(link) {
     fields(link, ['name', 'parts'], 'sales link');
     var name = cleanName(link.name);
@@ -101,7 +103,7 @@
     }
     var items = new Map();
     for (var part of link.parts) {
-      fields(part, ['sid', 'iid', 'amount', 'unit', 'perOrder', 'orderUnit', 'catalogueKey'], 'sales portion');
+      fields(part, ['sid', 'iid', 'amount', 'unit', 'perOrder', 'orderUnit', 'catalogueKey', 'line', 'lineQ'], 'sales portion');
       var sid = cleanId(part.sid), iid = cleanId(part.iid), key = itemKey(sid, iid);
       if (items.has(key)) invalid('item', 'Combine portions for the same supplier item into one line.');
       var unit = cleanUnit(part.unit), orderUnit = cleanUnit(part.orderUnit);
@@ -113,8 +115,16 @@
         || /[\u0000-\u001f\u007f-\u009f]/.test(part.catalogueKey)) {
         invalid('catalogueKey', 'Confirm the supplier item and its current order details.');
       }
-      items.set(key, { sid: sid, iid: iid, amount: amount, unit: unit, perOrder: known === null ? perOrder : known,
-        orderUnit: orderUnit, catalogueKey: part.catalogueKey });
+      var kept = { sid: sid, iid: iid, amount: amount, unit: unit, perOrder: known === null ? perOrder : known,
+        orderUnit: orderUnit, catalogueKey: part.catalogueKey };
+      // Which card line this item was linked for (open item 21, docs/supplier-sales.md, Card changed): the line's
+      // name and note key from cardLines() and its amount as the card said it then ("150 g"). Both or neither.
+      // Phones keep them from now on; links made from the recipe card save them in a later change.
+      if (part.line !== undefined || part.lineQ !== undefined) {
+        if (!cardText(part.line) || !cardText(part.lineQ)) invalid('line', 'Link this item from the recipe card again.');
+        kept.line = part.line; kept.lineQ = part.lineQ;
+      }
+      items.set(key, kept);
     }
     return { name: name, parts: sortedKeys(items).map(function (key) { return items.get(key); }) };
   }
@@ -1043,6 +1053,16 @@
     });
     return out;
   }
+  /* The card line a part keeps when the chef saves its link again (open item 21): the line it was linked for, with the
+     card's amount now, only when that line is on the card once, with an amount, and the part as bought counts it (the
+     line plus a trim under 50 %, countsLine()). Anything else gives null and the detail goes, so a later Update never
+     works from an amount the link did not cover. */
+  function cardLineFor(part, card, line) {
+    if (!card || typeof line !== 'string' || !line) return null;
+    var now = cardLines(card).filter(function (l) { return l.key === line; });
+    if (now.length !== 1 || now[0].kind !== 'amount' || !countsLine(part, now[0])) return null;
+    return { line: line, lineQ: now[0].q };
+  }
   function samePart(a, b) {
     return a.sid === b.sid && a.iid === b.iid && sameAmount(a.amount, b.amount) && a.unit === b.unit && sameAmount(a.perOrder, b.perOrder) &&
       a.orderUnit === b.orderUnit && a.catalogueKey === b.catalogueKey;
@@ -1154,5 +1174,5 @@
     validateLink: validateLink, validateSales: validateSales, suggest: suggest, validateDays: validateDays,
     prepareHistory: prepareHistory, productForecast: productForecast, forecast: forecast, prepTopUp: prepTopUp, orderTopUp: orderTopUp,
     dishCard: dishCard, dishGuess: dishGuess, tillPortion: tillPortion, cardLines: cardLines, cardMemory: cardMemory, cardFill: cardFill, withTrim: withTrim, itemWeek: itemWeek,
-    salesCover: salesCover, siblingKey: siblingKey, trimMemory: trimMemory, cardWeek: cardWeek, cardPlan: cardPlan, farOff: farOff, cardShort: cardShort };
+    salesCover: salesCover, siblingKey: siblingKey, trimMemory: trimMemory, cardWeek: cardWeek, cardPlan: cardPlan, farOff: farOff, cardShort: cardShort, cardLineFor: cardLineFor };
 });

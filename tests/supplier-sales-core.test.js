@@ -61,6 +61,51 @@ test('part validation uses the book’s units and checks source shape before sto
   assert.deepEqual(S.validateSales(null, [link('Zulu'), link('A dish')]).links, [link('A dish'), link('Zulu')]);
 });
 
+// Open item 21: a part can say which card line it was linked for (the line's name and note key) and the card's amount
+// for it then. Every phone keeps both before any phone saves them, so a link with them never stops the sales page.
+test('a part keeps the card line it was linked for, both fields or neither, through a save and a re-import', () => {
+  const withLine = part(rump, 165, 'g', null, { line: 'rump | ', lineQ: '150 g' });
+  const kept = S.validateLink(link('Rump and Chips', part(schnitzel, 1, 'pieces', 30), withLine));
+  assert.deepEqual(kept.parts.find(p => p.iid === rump.id), { ...withLine, unit: 'g', perOrder: 1000 });
+  assert.equal('line' in kept.parts.find(p => p.iid === schnitzel.id), false, 'a part without the detail gets none');
+  const saved = S.validateSales(report([row('Rump and Chips', 10)]), [link('Zulu'), link('Rump and Chips', withLine)], '2024-03-03');
+  assert.equal(saved.links[0].parts[0].line, 'rump | ');
+  assert.equal(saved.links[0].parts[0].lineQ, '150 g');
+  invalid(() => S.validateLink(link('A dish', part(rump, 165, 'g', null, { line: 'rump | ' }))));
+  invalid(() => S.validateLink(link('A dish', part(rump, 165, 'g', null, { lineQ: '150 g' }))));
+  invalid(() => S.validateLink(link('A dish', part(rump, 165, 'g', null, { line: '', lineQ: '150 g' }))));
+  invalid(() => S.validateLink(link('A dish', part(rump, 165, 'g', null, { line: 'rump | ', lineQ: 150 }))));
+  invalid(() => S.validateLink(link('A dish', part(rump, 165, 'g', null, { line: 'rump\n| ', lineQ: '150 g' }))));
+  invalid(() => S.validateLink(link('A dish', part(rump, 165, 'g', null, { line: 'r'.repeat(401), lineQ: '150 g' }))));
+  // The portion map import finds the same link the same, and leaves the saved detail in place
+  const items = [rump].map(i => ({ ...i, name: 'SAMPLE ' + i.id, archived: false, aliases: [] }));
+  const shop = [{ id: supplierId, name: 'Sample', items }];
+  const map = { rows: [{ name: 'Steak', item: 'Rump', qty: 0.25 }], ignore: [], problems: [], units: [{ name: 'Rump', unit: 'kg', pack: null, yield: 1 }] };
+  const chosen = new Map([['rump', { sid: supplierId, iid: rump.id }]]);
+  const had = [link('Steak', part(rump, 0.25, 'kg', 1, { line: 'rump | ', lineQ: '250 g' }))];
+  const again = S.planPortionMap(map, null, had, shop, chosen, new Set());
+  assert.deepEqual(again.same, ['Steak']);
+  assert.equal(again.links[0].parts[0].lineQ, '250 g');
+});
+
+test('a saved link keeps its card line again only when the line is on the card once and the amount still counts it', () => {
+  const card = { id: 'card-sarnie', kind: 'main', name: 'Steak Sandwich', ingredients: [{ q: '180 g', name: 'Topside steak' }, { q: '1 slice', name: 'Cheese' },
+    { q: '[To come]', name: 'Relish' }, { q: '50 g', name: 'Tomato' }, { q: '30 g', name: 'Tomato' }] };
+  const key = name => S.cardLines(card).find(l => l.name === name).key;
+  const top = amount => part(rump, amount, 'g', 1000);
+  assert.deepEqual(S.cardLineFor(top(198), card, key('Topside steak')), { line: key('Topside steak'), lineQ: '180 g' }, 'the card amount now');
+  assert.deepEqual(S.cardLineFor(top(180), card, key('Topside steak')), { line: key('Topside steak'), lineQ: '180 g' }, 'no trim');
+  assert.equal(S.cardLineFor(top(165), card, key('Topside steak')), null, 'kept short of the 180 g card: dropped');
+  assert.equal(S.cardLineFor(top(270), card, key('Topside steak')), null, 'a trim of 50 % or more: dropped');
+  assert.equal(S.cardLineFor(top(198), card, 'brisket | '), null, 'the line is not on the card any more');
+  assert.equal(S.cardLineFor(top(60), card, key('Tomato')), null, 'the line is twice on the card');
+  assert.equal(S.cardLineFor(top(60), card, key('Relish')), null, 'a line with no amount');
+  assert.equal(S.cardLineFor(top(198), null, key('Topside steak')), null, 'no card');
+  assert.equal(S.cardLineFor(top(198), card, ''), null, 'no line');
+  assert.deepEqual(S.cardLineFor(part(schnitzel, 1, 'slice', 30), card, key('Cheese')), { line: key('Cheese'), lineQ: '1 slice' }, 'a count');
+  assert.equal(S.cardLineFor(part(schnitzel, 1, 'kg', 30), card, key('Cheese')), null, 'a weight for a count');
+});
+
 test('confirm only mapped lines, sum before pack rounding and return ordinary order quantities', () => {
   const weekly = report([row('Chicken Schnitzel', 200), row('Schnitzel Lunch', 140), row('250 g Rump', 188),
     row('Beef Mince', 111), row('Unknown Special', 9), row('Not ordered', 0), row('Ignore this', 15)]);
