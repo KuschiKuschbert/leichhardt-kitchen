@@ -7334,3 +7334,7 @@ html:has(.tm-focus-page) {
 .cov-box { display: flex; flex-direction: column; gap: .2rem; font-size: .85rem; color: var(--muted); }
 .cov-box input { width: 6.5rem; min-height: 44px; font: inherit; color: var(--ink); padding: 0 .5rem; border: 1px solid var(--edge); border-radius: var(--r-act); }
 .cov-edit-act { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+
+/* Each cook's line from the covers (js/app.js cheerSync(), 14 Dec 2026): the head chef's quiet Change under the date */
+.hm-cheer-fix { margin: 2px 0 0; font-size: .9rem; color: var(--muted); }
+.wall-h.hm-welcome.hm-say ~ .hm-cheer-fix { margin-left: var(--say-room); }

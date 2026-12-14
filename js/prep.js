@@ -2159,6 +2159,24 @@
     if (!id || id !== S.who || !canW()) return;
     W([['upd', docRef('recap', SEASON.id + '_' + id), { seenAt: now() }]]).catch(function () {});
   }
+  /* Each cook's line from the covers (step 3, 14 Dec 2026, docs/kbsnap.md): cheer/<me> is the person's own small record,
+     written by the 03:00 job only while the head chef has the team's lines on; only they and the admin read it.
+     cheerRead(): one read from the server, on the person's first Home view of the kitchen day on a device (js/app.js
+     cheerSync()), and again at most once an hour while the night's record is not in yet (a late run). The record, false
+     when there is none, null when it could not tell (no signal, refused, rules not published): never taken for "none". */
+  function cheerRead(id) {
+    if (!id || id !== S.who || !whoName() || !canW()) return Promise.resolve(null);
+    return sdk().then(function () { return fb.fs.getDocFromServer(docRef('cheer', id)); })
+      .then(function (sn) { return sn.exists() ? sn.data() : false; }, function () { return null; });
+  }
+  // On today's saved team plan, from the plan Home already holds (no read): true, false, or null when this device does
+  // not hold today's plan (loading, no signal, not set). A line about working today is shown only on true.
+  function cheerOnToday(id) {
+    var d = homePlanData();
+    if (!d || d.state !== 'ready' || !tm.rec || tm.day !== dayNow() || !id) return null;
+    if ((tm.rec.off || []).some(function (x) { return x && x.id === id; })) return false;
+    return tmMy(id).length > 0;
+  }
   function foolsYear() { var d = dayNow(); return +d.slice(0, 4) + (d.slice(5) > '04-01' ? 1 : 0); }
   function foolsAdminHTML() {
     var F = window.LK_FOOLS, year = foolsYear();
@@ -8935,7 +8953,7 @@
         });
       }
     });
-    if (!covLoading && !covError) covLoading = window.LK_APP.load('js/cover-chef.js?v=2').then(function () { if (!covModule()) throw { code: 'workspace-version' }; covLoading = null; if (covAllowed()) draw(); }).catch(function () { covLoading = null; covError = true; if (covAllowed()) draw(); });
+    if (!covLoading && !covError) covLoading = window.LK_APP.load('js/cover-chef.js?v=3').then(function () { if (!covModule()) throw { code: 'workspace-version' }; covLoading = null; if (covAllowed()) draw(); }).catch(function () { covLoading = null; covError = true; if (covAllowed()) draw(); });
     return '<section class="set-block"><h3 class="a-ch-h">Lunch and dinner covers</h3><p class="hint" role="status">' + (covError ? 'Could not load the covers. Check the connection and reload this page.' : inkLabel('Loading...', 'chef')) + '</p></section>';
   }
   function dashWeek() {
@@ -9970,7 +9988,9 @@
     var box = document.getElementById('aj-sheet'); if (!box) return;
     ovDone('aj', noBack);
     box.remove(); document.documentElement.classList.remove('sheet-open');
-    if (!keep && box._from && document.body.contains(box._from)) box._from.focus();
+    // the panel may have drawn again while the list was open: then the visible On this page button
+    var from = fdCanFocus(box._from) ? box._from : S.root && Array.prototype.find.call(S.root.querySelectorAll('.a-jumpbtn'), fdCanFocus);
+    if (!keep && from) from.focus();
   }
   document.addEventListener('click', function (e) {
     var el = e.target && e.target.closest ? e.target.closest('[data-aj]') : null; if (!el) return;
@@ -10365,6 +10385,8 @@
     if (key && /^fno-/.test(ae.getAttribute('data-p') || '')) key = '';   // a booking share has a button key, not an input key
     if (key && ae.classList.contains('pin-auto') && !canFocusPin()) key = '';
     var btnSel = !key && ae && S.root.contains(ae) && ae.getAttribute && ae.getAttribute('data-p') ? guestSel(ae) : '', tickAt = -1;
+    // a panel heading a jump focused (Find, On this page): no key and no button, so it is found again after the draw
+    var headWas = !key && !btnSel && panelHere() && ae && ae.id && S.root.contains(ae) && ae.getAttribute('tabindex') === '-1' ? { id: ae.id, text: ae.textContent } : null;
     var focusedHistoryUndo = btnSel && ae.classList.contains('nb-undo') && ae.closest('#nb-history-list');
     var focusedOffer = btnSel && ae.dataset.p === 'quick' && S.quick[+ae.dataset.i];
     if (btnSel && ae.getAttribute('data-p') === 'tick') tickAt = Array.prototype.indexOf.call(S.root.querySelectorAll('.nb-box[data-p="tick"]'), ae);
@@ -10448,6 +10470,14 @@
     }
     else focusPin();
     if (panelHere()) { adminJumps(); if (S.name === 'admin') kRowInView(); uploadFocusReady(); }
+    // A late redraw (the kitchen settings coming in) keeps a keyboard's place on the panel (14 Dec 2026). adminJumps() draws
+    // On this page after the focus above, and a heading a jump focused lost its tabindex: find either again, never over a sheet.
+    if (panelHere() && (btnSel || headWas) && (!document.activeElement || document.activeElement === document.body) && !document.querySelector('#fd-sheet, #aj-sheet')) {
+      var again = btnSel ? S.root.querySelector(btnSel) : null;
+      // On this page names its parts aj-0, aj-1 by place, so a part is found by its words; other headings by their id
+      if (headWas) again = Array.prototype.find.call(/^(aj|fd)-\d+$/.test(headWas.id) ? adminHeads() : S.root.querySelectorAll('#' + CSS.escape(headWas.id)), function (h) { return h.textContent === headWas.text; });
+      if (again && fdCanFocus(again)) { if (headWas && !again.hasAttribute('tabindex')) again.tabIndex = -1; again.focus({ preventScroll: true }); }
+    }
     if (ptPop) ptDraw();
     rendering = false;
     bandSync();
@@ -16586,8 +16616,9 @@ if (list.length) sg('oreg', 's');
     return first + '<section class="hm-board" id="hm-board" aria-labelledby="hm-board-h"' + (b ? '' : ' hidden') + '>' + b + '</section>' + prep;
   }
   function homePaint() {
-    // The welcome in js/app.js picks its words once per moment: tell it when the shift moment or the hour moves on.
-    var g = document.querySelector('.hm-welcome') ? homeGreet() + '|' + T.hour(now()) : homeGreetSeen; if (g !== homeGreetSeen) { homeGreetSeen = g; try { window.dispatchEvent(new CustomEvent('lk-greet')); } catch (e) {} }
+    // The welcome in js/app.js picks its words once per moment: tell it when the shift moment or the hour moves on, or when
+    // today's plan comes in (a cook's line about today waits for it, cheerOnToday()).
+    var g = document.querySelector('.hm-welcome') ? homeGreet() + '|' + T.hour(now()) + '|' + cheerOnToday(S.who) : homeGreetSeen; if (g !== homeGreetSeen) { homeGreetSeen = g; try { window.dispatchEvent(new CustomEvent('lk-greet')); } catch (e) {} }
     var t = document.getElementById('hm-time'); if (t) { var c = T.clock(now()); if (t.textContent !== c) t.textContent = c; }
     var dy = document.getElementById('hm-day'); if (dy) {
       var dh = homeDayHTML();
@@ -22249,6 +22280,9 @@ if (list.length) sg('oreg', 's');
     foolsSeen: foolsSeen, foolsMark: foolsMark,
     // Your season (docs/staff-recap-options/brief.md): the dates, and the person's own recap and the kitchen's (one read each)
     season: SEASON, seasonRead: seasonRead, seasonKitchen: seasonKitchen, seasonSeen: seasonSeen,
+    // Each cook's line from the covers (docs/kbsnap.md): their own record (one read), on today's team (no read), and
+    // whether this is the head chef (the Change under the line)
+    cheerRead: cheerRead, cheerOnToday: cheerOnToday, cheerHead: function () { return whoHead(); },
     // the no-signal sentence while the kitchen's settings are not loaded and there is no signal, otherwise '' (js/app.js)
     offline: function () { return offWait() ? OFF_KITCHEN : ''; },
     // Sign in from the chef hat with nobody signed in: "Who are you?" on the prep list, then back to the page it came from.

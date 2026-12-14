@@ -40,11 +40,7 @@ Done on 22 Oct 2026 by the head chef: the Browser key works only from `kuschikus
 
 16. **Optional: a nightly summary written by Claude** (step 1 of the Claude API plan). Never built. It needs a `CLAUDE_API_KEY` secret first, so it is the owner's call.
 
-19. **A size rule for study pictures** (13 Dec 2026, [site publishing](site-publishing.md)). `docs/` is about 515 MB, most of it council study pictures. They no longer reach the live site (Publish site uploads only the files the phones load since #1101, 236 files and 18.4 MB), but every clone and worktree still carries them. Keep them small or out of git: the owner's call.
-
 20. **Take the "Was ..." labels off the renamed admin pages** (first week of January 2027). They stop showing on 1 Jan 2027 by themselves (`A_TAB_WAS_SHOW` and the `dayNow()` check in `js/prep.js`, `.ad-was` in `css/app.css`, the date in `tests/admin-nav.test.js`). Remove those; keep `A_TAB_WAS`, which Find uses.
-
-21. **CLAUDE.md, the pull request template and the council** (13 Dec 2026, the owner's choice). Proposed by the whole-app check (the pull request that added this item): move the reading map from `CLAUDE.md` (44 KB, a third of it one table) to `docs/reading-map.md` with a short pointer table; add "what does this record, and where does a chef see it" and "what does this replace, and is every old name changed" to the service council; add "backup and the second venue" and "made dead or replaced" lines to the pull request template and a `scripts/pre-merge.sh` warning for `venues/` and workflow changes; a test that fails when a new file or note is in neither `CLAUDE.md` nor `docs/session-map.md`.
 
 Remove each item here once it is done.
 

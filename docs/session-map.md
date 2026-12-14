@@ -3,6 +3,22 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## CLAUDE.md slimmer, and every file on a map, 14 December 2026
+
+The owner asked to build open item 21 (from the whole-app check of 13 Dec). `CLAUDE.md` loads in every session and agent; its reading map was 13 KB of its 45 KB. The map moved word for word to `docs/reading-map.md` (three rows gained four missing files: the season recap script and its workflow, the Home roster brief, the weekly sales reminders brief), and `CLAUDE.md` keeps an 11-row table of the notes most changes need (45 KB to about 34 KB). The service council answers two more questions (what it records and where a chef sees it; what it replaces and whether every old name changed). The pull request template gains Backup and the second venue, and Made dead or replaced. `scripts/pre-merge.sh` warns on `venues/`, workflows and `js/firebase-config.js`. A new job in Click tests, Every file is on a map, fails when a file in `js/`, `css/`, `scripts/` or a workflow, a note in `docs/` or a brief is named in none of `CLAUDE.md`, `docs/reading-map.md` and `docs/session-map*.md`; it runs on notes-only pull requests too, since no test may read `docs/`.
+
+Files: `CLAUDE.md`, `docs/reading-map.md` (new), `scripts/notes-map.mjs` (new), `.github/workflows/pr-tests.yml` (the map job), `.claude/skills/service-council/SKILL.md`, `.github/pull_request_template.md`, `scripts/pre-merge.sh`, `docs/readme-history.md`, `docs/keeping-usage-down.md`, `docs/open-work.md` (item 21 done), `docs/head-chef-decisions.md`. Tests: `tests/notes-map.test.js` (new, made-up lists only), `tests/pre-merge.test.js` (the venues warning: 3 new checks, failing on the old script).
+
+## A size rule for study pictures, 14 December 2026
+
+The owner asked to build open item 19. `docs/` is about 536 MB, 480 MB of it pictures added since November (about 300 MB a month, 364 MB in November), carried by every clone and worktree. New pictures under `docs/` are at most 400 KB each and 10 MB a pull request, checked in Scope and parse. Pictures already in git stay (shrinking them would grow every clone). A sparse worktree without them is 72 MB. Note: `docs/site-publishing.md` (Study pictures).
+
+Files: `scripts/picture-size.mjs` (new), `.github/workflows/pr-tests.yml` (the step), `docs/site-publishing.md`, `docs/keeping-usage-down.md`, `docs/open-work.md` (item 19 done), `docs/head-chef-decisions.md`. Tests: `tests/picture-size.test.js` (new).
+
+## Ticketed shows and their acts on the events card, 14 December 2026
+
+The owner lifted the hold on ticketed events to see the artists. The events job now also reads the search the hotel's Ticketed Events page uses and keeps each show's name, act line, day, time and kind, never a price; the card says the act after the name. Note: `docs/events-options/brief.md` (Ticketed shows and their acts). Files: `scripts/events-core.mjs`, `scripts/nightly-events.mjs`, `scripts/venues.cjs`, `venues/leichhardt.json`, `js/functions.js`, `scripts/events-check.mjs`, `tests/fn-events.test.js`, `tests/safe-text.test.js`, `tests/proofs/events-acts.proof.js`, `docs/head-chef-decisions.md`, `README.md`.
+
 ## KBSnap's reader keeps a service marked "counts differ", 14 December 2026
 
 The 13 December report ended dinner with ", counts differ" (front of house still behind at 21:09). The reader refused that service as unknown words; it now keeps it. Note: `docs/kbsnap.md` (Counts differ). Files: `scripts/kbsnap-core.mjs`, `scripts/kbsnap-check.mjs`, `docs/kbsnap.md`, `docs/session-map.md`.
@@ -115,6 +131,12 @@ Files: `js/supplier-sales-core.js` (`dishGuess()`, `tillPortion()`, `cardFill()`
 Two things the head chef saw on a phone. The cut-off card said "Delivery: 2026-12-16" under a line that already said "for Wed 16 Dec"; Find an item beside Sales links (96) showed only "Ite". Note: `docs/supplier-workspace.md` (Find an item, and the cut-off card).
 
 Files: `js/suppliers.js` (`deliveryHTML()`, the Sales links count in its own span), `css/app.css` (`.su-toolbar-sales`), `docs/supplier-workspace.md`. Tests: `tests/supplier-sales.test.js`, `tests/cutoff-lead-days.test.js`, `tests/supplier-rail-history.test.js`, `tests/proofs/supplier-order-tidy.proof.js` (new).
+
+## Each cook's line on Home (step 3 of 4), 14 December 2026
+
+On a morning the night job wrote a cook their line, the mascot says it in the welcome bubble on Home: one read of their own record, never another day's, a line about today only when the phone holds today's plan with them on it, gone on a lock or Not me. The head chef gets "Not right? Change" under it. Lowering last night's number after the lines went out says the fix shows from tomorrow. Note: `docs/kbsnap.md` (The line on Home).
+
+Files: `js/app.js` (`cheerSync()`, the welcome words), `js/prep.js` (`cheerRead()`, `cheerOnToday()`), `js/cover-chef.js` (Fix from tomorrow, `?v=3`), `css/app.css` (`.hm-cheer-fix`), `firestore.rules` (`cheer/{pid}`), `docs/kbsnap.md`, `docs/head-chef-decisions.md`, `README.md`. Tests: `tests/covers-home.test.js` (new), `tests/proofs/covers-home.proof.js` (new), `tests/covers-chef.test.js`, `tests/rules/access.test.mjs`, `tests/rules/client-shapes.test.mjs`.
 
 ## The head chef's covers card (step 2 of 4), 13 December 2026
 

@@ -402,6 +402,12 @@ for (const d of ['days', 'team', 'fixes']) row('js/prep.js coversHTML() get(): t
 row('js/prep.js coversHTML() saveFixes(): the head chef changes a day, releases a record or turns the lines on (kbsnap/fixes)', { ok: HEAD_CHEFS, asks: HEAD_CHEFS,
   prep: () => put({ 'kbsnap/fixes': { v: 2, teamOn: false, days: {}, release: {}, at: NOW, by: 'kit' } }),
   run: (db, w, r) => W(r, [['set', 'kbsnap/fixes', { teamOn: true, days: { '2026-12-12': { l: { i: 140, k: 10, f: null, at: '15:45' }, d: null } }, release: { '2026-12-11': NOW }, at: NOW, v: 3 }]]) });
+// Each cook's line from the covers (js/prep.js cheerRead(), 14 Dec 2026): the person reads only their own cheer/<id>
+// on their own session; functions only and the tablet's view-only name read nothing; the admin reads any.
+row('js/prep.js cheerRead(): a cook reads their own line (cheer/<me>)', { ok: not('fay'), asks: not('fay'),
+  prep: (r, w) => put({ ['cheer/' + w]: { v: 1, day: '2026-12-14', at: NOW, lines: [] } }), run: (db, w) => getDocFromServer(D(db, 'cheer/' + w)) });
+row('js/prep.js cheerRead(): never another person\'s line (cheer/ann)', { ok: GOOGLE, asks: [],
+  prep: () => put({ 'cheer/ann': { v: 1, day: '2026-12-14', at: NOW, lines: [] } }), run: (db, w) => w === 'ann' ? Promise.reject({ code: 'permission-denied' }) : getDocFromServer(D(db, 'cheer/ann')) });
 row('js/prep.js screenSet(): the head chef turns this screen on (pingscreens/<this device>)', { ok: HEAD_CHEFS, asks: HEAD_CHEFS,
   prep: role => put({ ['pingscreens/' + UID[role]]: null }), run: (db, w, r) => W(r, [['set', 'pingscreens/' + UID[r], { at: Date.now(), name: 'Pass tablet', v: 1 }]]) });
 row('js/prep.js screensLoad(): the head chef lists the kitchen screens', { ok: HEAD_CHEFS, asks: HEAD_CHEFS, run: db => getDocs(C(db, 'pingscreens')) });
