@@ -53,3 +53,71 @@ Open item 9 ([open work](../open-work.md)). Asked on 14 Dec 2026 whether the Ope
 **Server checks a mock cannot replace.** Rules emulator rows: a turned-on screen may get `cooling/current` and `cooling/recorded`; a device with no record cannot; no locked screen can list or write cooling. `pingScreen()` lives inside the `notes` block today, so it is repeated or moved (`scripts/rules-weight.cjs`). A Lock probe check after the rules are published.
 
 **Next.** Round 2: the design frame, then three designs (A, B, C) with previews, scored by seven reviewers, and one recommendation, before anything is built.
+
+## Round 2: three designs (14 Dec 2026)
+
+**The frame** (a design agent, before drawing). Loud means size, shape and words, not colour: the accent edge for attention, red only for "could not check". The PIN card is the screen's main job and should not move. Never a pop-up on the lock screen. The owner once asked for the Operandio ping to stop repeating at sign-in ([Operandio cooling](../operandio-cooling.md), the audit of persistent pings on login), so a design that adds anything at sign-in has to say why it will not feel like that again. Fiftieth-use risks: a band that is loud from 14:32 to 21:00, steps nobody reads after the first week, extra chimes when someone signs in.
+
+All three share what round 1 settled: a line only while a check is due and not recorded; cooling's own heading first; the button's exact words; its own could-not-check line in red with its own Checked time ("Could not check cooling since 15:01. Sign in to see it."); `js/cooling-core.js` for the maths; nothing written from the lock screen without a person's PIN; the rules widened to two cooling documents for a turned-on screen, published first, with a Lock probe check. They differ in where it sits, what happens at sign-in, and how many steps it takes to record.
+
+Previews are the real lock screen in the click-test stand-in (`origin/main` at f72c5829, shared screen, Pings when locked on, one ping for everyone, 15:02, a 2-hour check due since 14:32), with each design's markup put in place. Mock-ups, not built code.
+
+### A. Least change: one more block in the panel
+
+The panel beside the card (below it on a phone) gets a cooling block first: "Cooling check due", "2-hour check, due since 14:32", three numbered steps (enter the check in Operandio, sign in here, tap **I've recorded this in Operandio**), its own Checked time. Three chimes once per stage, using the device's existing once-per-stage marker, so whoever signs in next is not rung again; at sign-in the existing cooling sheet with the button opens without sound. The switch keeps its name, "Pings when locked", with a quiet line under it: "Also shows a cooling check that is due." Automatic updates wait, without a word, while a check is due on a turned-on screen.
+
+[390 px](design-a-390.png) · [768 px](design-a-768.png) · [1920 x 1080](design-a-1920.png)
+
+| | A |
+| --- | --- |
+| Taps to record from a locked screen | 6: name, 4 digits, then the button on the sheet that opens (today 7 when signed in: name, 4 digits, the clock, the button; source estimate) |
+| Lines at 390 px | Lock screen: the card does not move; the cooling block is 7 lines, the pings block moves down by it. Service pages: none |
+| Navigation levels | None new |
+| Build size | Small: the panel block, a second listener pair, a sheet opened at sign-in, the update hold, the Settings line |
+| Relearning | None: the same panel, the same button |
+| Reads and rules | About 2 reads a start, 1 a change (under 20 a day for two screens); the looser rule |
+| Risk | The sheet at sign-in is close to the "ping on every login" the owner had removed; the steps get stale by the fiftieth day |
+
+### B. Rethink the flow: one band, before and after sign-in
+
+A band across the top of the lock screen, above the card at every width: "Cooling check due: 2-hour, since 14:32", and one sentence, "Enter it in Operandio, then sign in and tap **I've recorded this in Operandio**." The card moves down by the band (about 110 px on a phone): a departure from "the card never moves", the head chef's call. After sign-in no sheet opens: the same band sits at the top of the page they land on, with the button itself, until someone records it or 21:00. That is a new piece on a service page (the service rules need the head chef's OK; it sits above the list, not over it, and it stops a missed record). Three chimes once per stage on the shared marker. The switch is renamed "Pings and cooling when locked" everywhere it is named. Automatic updates wait while a check is due, with a line in Settings: "Updates wait while a cooling check is due."
+
+[390 px](design-b-390.png) · [768 px](design-b-768.png) · [1920 x 1080](design-b-1920.png) · [after sign-in, 390 px](design-b-signed-in-390.png)
+
+| | B |
+| --- | --- |
+| Taps to record from a locked screen | 6: name, 4 digits, the button on the band |
+| Lines at 390 px | Lock screen: the card moves down about 110 px. Prep after sign-in: the band takes about 3 list lines (130 px) until recorded |
+| Navigation levels | None new |
+| Build size | Medium: the band on two screens, the rename, the Settings line, the update hold |
+| Relearning | Small: the button is on the page instead of on the clock |
+| Reads and rules | The same as A |
+| Risk | A band on Prep for up to 6 hours if nobody records; the card moving on the lock screen |
+
+### C. Remove the most friction: record it from the lock screen
+
+The panel block has a big button, "Record the 2-hour check". It turns the sign-in card into a one-job card: "Record the 2-hour check. Pick your name, then your PIN. The screen locks again after." Then "Ann, is the 2-hour check in Operandio?" with **I've recorded this in Operandio** and Not yet. It is saved under Ann, and the screen locks itself again, showing "2-hour check recorded by Ann at 15:04" for a minute. No session is left open. The lock screen keeps its own once-per-stage marker, so a person who signs in later still gets the normal ping. The switch is renamed. Automatic updates wait without a word.
+
+[390 px](design-c-390.png) · [768 px](design-c-768.png) · [1920 x 1080](design-c-1920.png) · [step 2, 390 px](design-c-step2-390.png) · [step 3, 390 px](design-c-step3-390.png)
+
+| | C |
+| --- | --- |
+| Taps to record from a locked screen | 7: the button, name, 4 digits, I've recorded; and the screen is locked again with nothing left open |
+| Lines at 390 px | Lock screen: the card does not move; the cooling block is 5 lines. Service pages: none |
+| Navigation levels | One new: the one-job card |
+| Build size | Large: a sign-in that does one write and ends, a new state in device sessions, held work and Not me through it |
+| Relearning | A new flow to learn, once |
+| Reads and rules | The same as A; the write is the existing confirmation under the person's own session |
+| Risk | A new kind of sign-in touches the device session and held-work contracts, the parts that bite most; a second ping later for the same stage if the markers part |
+
+### How they differ
+
+| | A | B | C |
+| --- | --- | --- | --- |
+| Where on the lock screen | In the panel, first | A band above the card | In the panel, with a button |
+| The card moves | No | Yes, down about 110 px | No |
+| At sign-in | The cooling sheet opens, silent | A band with the button on the landing page | Not signed in at all: a one-job card, then locked again |
+| Chimes | Shared marker | Shared marker | Lock screen's own marker |
+| The switch | Same name, a quiet line | Renamed | Renamed |
+| Update hold | Silent | A line in Settings | Silent |
+| New contracts | None beyond the rule | A piece on service pages | A one-job sign-in |
