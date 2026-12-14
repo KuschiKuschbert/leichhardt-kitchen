@@ -1686,6 +1686,11 @@ service cloud.firestore {
     // writes them. The head chef (their own PIN session, config/main headId) and the admin read days, team and fixes,
     // and write fixes: their corrections by day, the records they released and whether the team's lines are on. The
     // night job only reads fixes. v goes up by one with each save, so a save from an old copy is refused.
+    // Each cook's own line from the covers (docs/kbsnap.md, step 3): written by the night job only; the person reads their
+    // own on their own session, the admin any. Nobody else, the head chef included.
+    match /kitchens/KITCHEN_PIN/cheer/{pid} {
+      allow get: if isAdmin() || (kitchenRead() && pid == reader());
+    }
     match /kitchens/KITCHEN_PIN/kbsnap/{kb} {
       function kbHead() { return isAdmin() || (sessOk(reader()) && reader() == cfg().get('headId', '')); }
       allow get: if kb in ['days', 'team', 'fixes'] && kbHead();

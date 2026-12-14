@@ -126,6 +126,12 @@ Two things the head chef saw on a phone. The cut-off card said "Delivery: 2026-1
 
 Files: `js/suppliers.js` (`deliveryHTML()`, the Sales links count in its own span), `css/app.css` (`.su-toolbar-sales`), `docs/supplier-workspace.md`. Tests: `tests/supplier-sales.test.js`, `tests/cutoff-lead-days.test.js`, `tests/supplier-rail-history.test.js`, `tests/proofs/supplier-order-tidy.proof.js` (new).
 
+## Each cook's line on Home (step 3 of 4), 14 December 2026
+
+On a morning the night job wrote a cook their line, the mascot says it in the welcome bubble on Home: one read of their own record, never another day's, a line about today only when the phone holds today's plan with them on it, gone on a lock or Not me. The head chef gets "Not right? Change" under it. Lowering last night's number after the lines went out says the fix shows from tomorrow. Note: `docs/kbsnap.md` (The line on Home).
+
+Files: `js/app.js` (`cheerSync()`, the welcome words), `js/prep.js` (`cheerRead()`, `cheerOnToday()`), `js/cover-chef.js` (Fix from tomorrow, `?v=3`), `css/app.css` (`.hm-cheer-fix`), `firestore.rules` (`cheer/{pid}`), `docs/kbsnap.md`, `docs/head-chef-decisions.md`, `README.md`. Tests: `tests/covers-home.test.js` (new), `tests/proofs/covers-home.proof.js` (new), `tests/covers-chef.test.js`, `tests/rules/access.test.mjs`, `tests/rules/client-shapes.test.mjs`.
+
 ## The head chef's covers card (step 2 of 4), 13 December 2026
 
 Lunch and dinner covers at the foot of the admin Inbox and the head chef's Today at a glance: last night in words, a record held for the head chef's look, Change per day, and the switch for the team's morning lines (after 14 days of numbers). Note: `docs/kbsnap.md` (The head chef's covers card).

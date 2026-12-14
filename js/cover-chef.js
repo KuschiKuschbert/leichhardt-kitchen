@@ -200,7 +200,10 @@
     if (bad === 'meals') { st.say = 'Not saved: type the meals for a service with times, or clear its times too.'; redraw(); return; }
     if (bad || !DAY.test(day)) { st.say = 'Not saved: meals are whole numbers up to 5000, minutes up to 240.'; redraw(); return; }
     var t = out.l && out.d ? out.l.i + out.d.i : null;
-    save(function (f) { f.days[day] = out; }, 'Saved: ' + api.dayShort(day) + (t !== null ? ', ' + t + ' meals.' : '.') + ' The team\'s lines use it from tomorrow morning.');
+    // Fix from tomorrow (owner, 14 Dec 2026): lines already out this morning keep last night's old number until 03:00
+    var was = total(numsOf(day)), lower = fixesOf().teamOn && day === api.shift(api.today(), -1) && was !== null && (t === null || t < was);
+    save(function (f) { f.days[day] = out; }, 'Saved: ' + api.dayShort(day) + (t !== null ? ', ' + t + ' meals.' : '.') +
+      (lower ? ' Today\'s lines already went out with the old number. Tomorrow\'s use yours.' : ' The team\'s lines use it from tomorrow morning.'));
   });
   window.LK_COVERS = { API: 1, render: render };
 })();
