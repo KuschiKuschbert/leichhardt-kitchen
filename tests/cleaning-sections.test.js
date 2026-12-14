@@ -613,6 +613,23 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     ok(await p.evaluate(() => !!LK_PREP.unsent()) && await p.getAttribute('[data-cln="flow-quick"][data-id="' + id('sc-grill-01') + '"]', 'aria-busy') === 'true', 'held save: the tick is waiting to send and the box says so');
   });
 
+  // the floor clean is recorded each service: its heading said "0 of 0", read as nothing due (15 Dec 2026, the council)
+  await step('a list of record-each jobs says Record each, not 0 of 0', async () => {
+    p = await L.open(b, '#/cleaning', { who: 'ann', wait: 1000, clock: MON, init: pickedGrill, extra: loaded([['pd-grill-01'], ['c03']]) });
+    await listed(p); await L.waitFor(p, sel => !!document.querySelector(sel), row('c03'));
+    const floors = () => p.$eval(row('c03'), r => r.closest('section').querySelector('.cln-group-count').textContent.trim());
+    const before = await floors();
+    ok(before === 'Record each', 'record each: the floor clean\'s heading says Record each before any record (' + before + ')');
+    ok(!/\b0 of 0\b/.test(await p.$eval('.cln-page', e => e.innerText)), 'record each: no heading on the page says 0 of 0');
+    // one floor clean recorded after lunch service
+    const checks = all().find(t => t.plan.template === 'c03').plan.checks, done = { day: '2026-11-30', task: id('c03'), version: 1, done: true, doneAt: MON - 3600000,
+      doneById: 'ann', doneBy: 'Ann', workerId: 'ann', worker: 'Ann', by: 'ann', flow: { slot: 'service-lunch', kind: 'service', status: 'complete', checked: checks, note: '', verifiedBy: '', verifiedAt: 0 } };
+    await p.context().close();
+    p = await L.open(b, '#/cleaning', { who: 'ann', wait: 1000, clock: MON, init: pickedGrill, extra: loaded([['pd-grill-01'], ['c03']], { [key('cleaningDone', '2026-11-30_' + id('c03') + '__service-lunch')]: done }) });
+    await listed(p); await L.waitFor(p, sel => !!document.querySelector(sel), row('c03'));
+    ok(await floors() === '1 recorded', 'record each: once recorded, the heading says how many are recorded (' + await floors() + ')');
+  });
+
   await step('a chef sees the section jobs in General cleaning', async () => {
     p = await L.open(b, '#/cleaning', { who: 'sam', wait: 1000, clock: MON, extra: loaded([['c01'], ['pd-grill-01'], ['sc-grill-01', 'grill'], ['sc-hot-01', 'hl']]) });
     await listed(p);

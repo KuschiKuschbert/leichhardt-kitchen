@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Cleaning: a list recorded each service says Record each, 15 December 2026
+
+Found by the third council on Cleaning's name and look ([brief](cleaning-name-look-options/brief.md), break-it B2, all five reviewers). A job recorded after each service, prep or use is never done and its total is what has been recorded, so a cook's heading over a list of only those jobs ("Floors after shelving") said "0 of 0" and read as nothing due while the floor was not done, then "1 of 1" as if the day's floor clean were finished. A cook's heading and a closed section line now say "Record each", then "1 recorded" (`countWords()` in `js/cleaning.js`), as Night close says "Record each occurrence". A list with other jobs keeps "0 of 9". The chef view keeps "0/0 + repeats". The shared core (`js/cleaning-core.js`), Records and `CLEAN_V` are unchanged. The row's own small line ("0/0 recorded; record each service") is left for the council's round 2, as `tests/cleaning-core.test.js` holds every day's row words. The new checks fail on the old page ("0 of 0", then "1 of 1").
+
+Files: `js/cleaning.js` (`countWords()`), `tests/cleaning-sections.test.js`, `tests/proofs/cleaning-record-each.proof.js` (new), `docs/design-patterns.md`, `docs/cleaning-schedule.md`.
+
 ## Cooling checks on a locked kitchen screen, 14 December 2026
 
 Open item 9. The owner said yes to showing the cooling two-hour and four-hour checks on a locked screen with Pings when locked on. Round 1: Build smaller, 3 of 5 ([brief](cooling-locked-options/brief.md)). Round 2: three designs scored by seven reviewers, A first with all seven; the recommendation is A with B's one sentence and Settings line and a lock-screen sound flag, checked by the skeptic and the keeper. The owner chose it ("Build the recommended cooling design") and it is built: the cooling block first in the lock panel, the chimes once per stage, its own could-not-check line, the update hold, the Settings line, and the read for a turned-on screen in the rules ([locked pings](locked-pings.md)).
