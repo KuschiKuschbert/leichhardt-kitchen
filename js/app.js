@@ -848,7 +848,7 @@
   function homeHeading(dt, board) {
     var P = window.LK_PREP, n = P && P.whoName ? P.whoName() : '';
     var hw = homeWords(dt, n), words = hw.words, date = hw.date;
-    var size = cheerLine(n) ? 30 : Math.max(Array.from(words).length, Array.from(n).length + 9);
+    var size = Math.max(Array.from(words).length, cheerLine(n) ? 30 : Array.from(n).length + 9);
     return '<h2 class="wall-h' + (board ? ' hm-day' : '') + (n ? ' hm-welcome' : '') + (n && size > 21 ? ' hm-welcome-long' : '') + (n && size > 37 ? ' hm-welcome-compact' : '') + (n && homeSays() ? ' hm-say' : '') + '" id="rtitle" tabindex="-1" data-home-heading="' + (board ? 'board' : 'dockets') + '">' + esc(words) + '</h2><p class="wall-date"><span data-home-date>' + esc(date) + '</span>' + (board ? ' · <span id="hm-time">' + esc(window.LK_TIME.clock(window.LK_TIME.now())) + '</span>' : '') + '</p>';
   }
   /* The mascot says the welcome (owner, 17 Nov 2026; docs/kitchen-mascot.md): the named heading is drawn as his speech
@@ -865,7 +865,7 @@
     var P = window.LK_PREP, n = P && P.whoName ? P.whoName() : '';
     var parts = window.LK_TIME.day().split('-'), dt = new Date(+parts[0], +parts[1] - 1, +parts[2], 12);
     var hw = homeWords(dt, n), words = foolsWords(n) || hw.words;
-    var size = !foolsWords(n) && cheerLine(n) ? 30 : Math.max(Array.from(words).length, Array.from(n).length + 9);
+    var size = Math.max(Array.from(words).length, !foolsWords(n) && cheerLine(n) ? 30 : Array.from(n).length + 9);
     // The seasonal bridge observes child changes. Leave settled text alone so its state event cannot repaint forever.
     if (h.textContent !== words) h.textContent = words;
     h.classList.toggle('hm-welcome', !!n); h.classList.toggle('hm-welcome-long', !!n && size > 21);
@@ -1777,8 +1777,10 @@
      Chosen). On a morning the 03:00 job wrote the person a line, the mascot says it in the welcome bubble instead of the
      welcome: "You and 6 others sent out 341 meals last night." Their own record only (LK_PREP.cheerRead(), one read on
      their first Home view of the kitchen day on this device; again at most once an hour while the night's record is not
-     in yet). Kept in this page's memory only, never on the device (a shared screen), and only for the person signed in:
-     a lock, Not me or another name shows that person's own words. A line about working today shows only when this
+     in yet). The words are kept in this page's memory only, never on the device (a shared screen), and shown only to the
+     person signed in: a lock, Not me or another name shows that person's own words, and their line comes back with them.
+     lk.cheer.<staff id> keeps { d: the kitchen day } when there is no line that day, so a reload does not ask again; with
+     a line, the first Home view after each page load reads it again (the page reloads about once a day, at 04:00). A line about working today shows only when this
      device holds today's saved plan with the person on it (LK_PREP.cheerOnToday()); otherwise the next line, or the
      welcome. Never a line from another day. The head chef also gets "Not right? Change" under it, to the covers card. */
   var cheerMem = {}, cheerAsking = '', cheerTried = {}, CHEER_AGAIN = 3600000;
@@ -1803,13 +1805,15 @@
     if (had || !date) return;
     date.insertAdjacentHTML('afterend', '<p class="hm-cheer-fix">Not right? <a class="p-link" href="#/chef">Change</a></p>');
   }
+  function cheerNone(id) { try { var r = JSON.parse(localStorage.getItem('lk.cheer.' + id) || 'null'); return !!(r && r.d === window.LK_TIME.day()); } catch (e) { return false; } }
+  function cheerNoneKeep(id) { try { localStorage.setItem('lk.cheer.' + id, JSON.stringify({ d: window.LK_TIME.day() })); } catch (e) { /* not kept: read again next load */ } }
   function cheerSync() {
     var P = window.LK_PREP, T = window.LK_TIME, id = P && P.whoId ? P.whoId() : '';
-    // only the person signed in is kept: a lock or another name drops the rest from this page's memory
-    Object.keys(cheerMem).forEach(function (k) { if (k !== id) delete cheerMem[k]; });
     if (!id || !P.cheerRead || !T || !T.ready()) { cheerFixPaint(); return; }
     var d = T.day(), m = cheerMem[id];
-    if (m && m.day === d) { cheerFixPaint(); return; }
+    // another day's words leave this page's memory
+    Object.keys(cheerMem).forEach(function (k) { if (cheerMem[k].day !== d) delete cheerMem[k]; });
+    if ((m && m.day === d) || cheerNone(id)) { cheerFixPaint(); return; }
     var tried = cheerTried[id];
     if (cheerAsking === id || parseRoute().name !== 'landing' || (tried && tried.day === d && (tried.final || T.now() - tried.at < CHEER_AGAIN))) { cheerFixPaint(); return; }
     cheerAsking = id;
@@ -1819,9 +1823,11 @@
       // could not tell: nothing shown, asked again in an hour. No record or no line: nothing more today. An older day
       // (the night job not run yet): asked again in an hour.
       if (rec === null || (rec && rec.day !== day)) { cheerTried[id] = { day: day, at: window.LK_TIME.now() }; return; }
-      if (P.whoId() !== id) return;
+      // kept for this person for the day, whoever is signed in now: shown only when they are
       cheerMem[id] = { day: day, lines: cheerLines(rec) };
       cheerTried[id] = { day: day, at: window.LK_TIME.now(), final: true };
+      if (!cheerMem[id].lines.length) cheerNoneKeep(id);
+      if (P.whoId() !== id) return;
       homeWelcomePaint(); mascotPlace(); cheerFixPaint();
     });
     cheerFixPaint();

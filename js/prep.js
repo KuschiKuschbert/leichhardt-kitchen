@@ -16604,8 +16604,9 @@ if (list.length) sg('oreg', 's');
     return first + '<section class="hm-board" id="hm-board" aria-labelledby="hm-board-h"' + (b ? '' : ' hidden') + '>' + b + '</section>' + prep;
   }
   function homePaint() {
-    // The welcome in js/app.js picks its words once per moment: tell it when the shift moment or the hour moves on.
-    var g = document.querySelector('.hm-welcome') ? homeGreet() + '|' + T.hour(now()) : homeGreetSeen; if (g !== homeGreetSeen) { homeGreetSeen = g; try { window.dispatchEvent(new CustomEvent('lk-greet')); } catch (e) {} }
+    // The welcome in js/app.js picks its words once per moment: tell it when the shift moment or the hour moves on, or when
+    // today's plan comes in (a cook's line about today waits for it, cheerOnToday()).
+    var g = document.querySelector('.hm-welcome') ? homeGreet() + '|' + T.hour(now()) + '|' + cheerOnToday(S.who) : homeGreetSeen; if (g !== homeGreetSeen) { homeGreetSeen = g; try { window.dispatchEvent(new CustomEvent('lk-greet')); } catch (e) {} }
     var t = document.getElementById('hm-time'); if (t) { var c = T.clock(now()); if (t.textContent !== c) t.textContent = c; }
     var dy = document.getElementById('hm-day'); if (dy) {
       var dh = homeDayHTML();

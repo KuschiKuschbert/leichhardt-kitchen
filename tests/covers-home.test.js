@@ -31,7 +31,7 @@ const said = (p, t) => L.waitFor(p, x => ((document.querySelector('#rtitle') || 
     const p = await L.open(b, '#/', { who: 'ann', width, height: width === 1920 ? 1080 : 900, touch: width === 1920 ? true : undefined, extra: extra(), wait: 1600 });
     await said(p, THERE);
     ok(await head(p) === THERE, width + ': the mascot says Ann\'s line in the welcome bubble (' + await head(p) + ')');
-    ok(await p.evaluate(() => document.querySelector('#rtitle').classList.contains('hm-say')) || width < 0, width + ': the line is his speech bubble');
+    ok(await p.evaluate(() => document.querySelector('#rtitle').classList.contains('hm-say')), width + ': the line is his speech bubble');
     ok(await reads(p, 'ann') === 1 && await reads(p, 'bo') === 0, width + ': one read, her own record only');
     ok(!(await p.$('.hm-cheer-fix')), width + ': a cook gets no Change under it');
     ok(!(await L.overflow(p)), width + ': no sideways scroll');
@@ -41,6 +41,28 @@ const said = (p, t) => L.waitFor(p, x => ((document.querySelector('#rtitle') || 
       await L.settle(p, 400);
       ok(!(await head(p)).includes('300 meals yesterday'), 'after Not me: Ann\'s line has gone (' + await head(p) + ')');
     }
+    await p.close();
+  }
+  // a shared section screen: Ann, Not me, Bo signs in (his own line), then Ann again: hers comes back, with no second read
+  {
+    const p = await L.open(b, '#/', { who: 'ann', deviceMode: 'shared', profile: { v: 2, mode: 'shared', ownerId: '', sec: '' }, width: 1920, height: 1080, touch: true, extra: extra(), wait: 1600 });
+    await said(p, THERE);
+    await L.notYou(p); await L.settle(p, 400);
+    ok(!(await head(p)).includes('meals'), 'shared screen, after Not me: Ann\'s line has gone (' + await head(p) + ')');
+    const sign = async (id, pin) => {
+      await p.evaluate(() => { location.hash = '#/prep'; }); await L.settle(p, 500);
+      await L.waitFor(p, x => !!document.querySelector('.p-name[data-id="' + x + '"]'), id, 8000);
+      await p.click('.p-name[data-id="' + id + '"]'); await L.settle(p, 300);
+      await p.fill('#pf1', pin); await L.settle(p, 1500);
+      await p.evaluate(() => { location.hash = '#/'; }); await L.settle(p, 800);
+    };
+    await sign('bo', '3333');
+    await said(p, BO);
+    ok(await head(p) === BO, 'Bo signs in on the same screen: his own line (' + await head(p) + ')');
+    await L.notYou(p); await L.settle(p, 300);
+    await sign('ann', '2222');
+    await said(p, THERE);
+    ok(await head(p) === THERE && await reads(p, 'ann') === 1, 'Ann signs back in: her line comes back, read once today (' + await head(p) + ')');
     await p.close();
   }
   // the record is from another day (the night job not run yet): the usual welcome
@@ -55,6 +77,8 @@ const said = (p, t) => L.waitFor(p, x => ((document.querySelector('#rtitle') || 
     const p = await L.open(b, '#/', { who: 'ann', width: 390, extra: extra({ ann: false }), wait: 1600 });
     await L.settle(p, 600);
     ok(/Ann/.test(await head(p)) && await reads(p, 'ann') === 1, 'no record: the usual welcome after one read');
+    await p.reload(); await L.settle(p, 1600);
+    ok(/Ann/.test(await head(p)) && await reads(p, 'ann') === 0, 'no record, reloaded the same day: no second read');
     await p.close();
   }
   // a line about working today: only when this device holds today's plan with her on it
