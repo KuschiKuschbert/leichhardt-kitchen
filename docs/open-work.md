@@ -32,8 +32,6 @@ Done on 22 Oct 2026 by the head chef: the Browser key works only from `kuschikus
 
 13. **Try on a real phone** (14 to 15 Nov 2026). Checked on the click-test stand-in only: the sheet swipes on an iPhone and an Android phone, Keep screen on, and the hidden Smoker shift option.
 
-14. **Today's team step three: remove the unused styles** (15 Nov 2026). Steps one and two are live. Step three waits for the head chef's go-ahead. The styles are also pinned by `tests/design-patterns.test.js` (its `HELD_ITEM_14` list, which keeps them from failing the unused names check, and CLASSES) and named in `docs/design-patterns.md`: change all three in the same pull request (13 Dec 2026).
-
 15. **Old files to bin**. In Google Drive, the 20 old v1.0 tutorial video files (16, 17, 19, 20 and 21); the old KBSnap 1.5 zip.
 
 16. **Optional: a nightly summary written by Claude** (step 1 of the Claude API plan). Never built. It needs a `CLAUDE_API_KEY` secret first, so it is the owner's call.
