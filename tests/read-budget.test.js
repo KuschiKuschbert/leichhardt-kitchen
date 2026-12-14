@@ -320,7 +320,7 @@ async function reportData(p) {
     const jobs = { [fsKey(['analysis', 'jobs'])]: { v: 1, at: L.NOW - 9 * 3600000, jobs: { backup: { st: 'ok', last: L.NOW - 10.5 * 3600000, good: L.NOW - 10.5 * 3600000 } } } };
     const jobReads = async q => sum((await billed(q)).filter(x => /\/analysis\/jobs$/.test(x.path)));
     let q = await measure(b, '#/settings', { admin: true, who: '', extra: Object.assign({}, extra, jobs) }, 2500);
-    await L.waitFor(q, () => /Last copy/.test((document.querySelector('[data-row="k-backup"] .st-v') || {}).textContent || ''), null, 8000).catch(() => {});
+    await L.waitFor(q, () => /Last copy/.test((document.querySelector('[data-row="backup"] .st-v') || {}).textContent || ''), null, 8000).catch(() => {});
     await q.evaluate(() => { window.dispatchEvent(new Event('lk-cfg')); location.hash = '#/'; }); await L.settle(q, 800);
     await q.evaluate(() => { location.hash = '#/settings'; }); await L.settle(q, 1200);
     const sj = await jobReads(q);

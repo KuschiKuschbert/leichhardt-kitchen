@@ -158,7 +158,7 @@ The detail is in [docs/prep-book.md](docs/prep-book.md) (moved 3 Nov 2026). Sear
 - Nightly learning (on the server)
 - Nightly backup (on the server)
 - The night watch (14 Dec 2026): the 03:00 night jobs and the Monday lock probe and flaky test report start at their time, not hours late. `docs/night-watch.md`
-- Backup and overnight checks (14 Dec 2026): a failed backup, lock check or safety rules publish is the first row of the owner's Inbox, from GitHub's own results; Settings' Backup row says when the last real copy was, or that it failed or is late. `docs/overnight-checks.md`
+- Backup and overnight checks (14 Dec 2026): a failed backup, lock check or safety rules publish is the first row of the owner's Inbox, from GitHub's own results; Settings' Backup row (the owner's, in About and help, always shown) says when the last real copy was, or that it failed or is late. `docs/overnight-checks.md`
 - Security header (20 Oct 2026)
 - Checking the rules
 - Security setup

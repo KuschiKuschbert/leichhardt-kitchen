@@ -8786,7 +8786,9 @@
      keeps "Every night at 03:30" and never says it is fine. Failed comes first; late is the Inbox's rule (no backup that
      did work for 27 hours, judged by the book's clock); times as the Inbox says them, kitchen time. */
   function backupWords() {
-    var c = intelligenceAllowed() && jobsCopy && jobsCopy.ctx === intelligenceContext() ? jobsCopy.d : null;
+    // while a fresh read is on its way, a copy over an hour old is not painted: the schedule shows until the answer lands
+    var ctx = intelligenceContext(), held = intelligenceAllowed() && jobsCopy && jobsCopy.ctx === ctx ? jobsCopy : null;
+    var c = held && !(jobsBusy && jobsBusyCtx === ctx && now() - held.at >= JOBS_FRESH) ? held.d : null;
     var num = function (v) { return typeof v === 'number' && isFinite(v) && v > 0 ? v : 0; };
     var j = c && typeof c === 'object' && c.v === 1 && num(c.at) && c.jobs && typeof c.jobs === 'object' ? c.jobs.backup : null;
     if (!j || typeof j !== 'object' || ['ok', 'failed', 'none'].indexOf(j.st) < 0) return '';
@@ -22267,7 +22269,7 @@ if (list.length) sg('oreg', 's');
     // for the verified admin, and the cut-off pushes on this phone (the same pushOn() and pushOff() as the order list)
     whoRole: whoRole, myCan: myCan, kitchenInfo: kitchenInfo, adminOpen: adminOpen, forgetPin: forgetPin,
     // the Backup row's last real copy (14 Dec 2026): ask once a visit, then the words ('' keeps the schedule)
-    backupCheck: backupCheck, backupWords: backupWords,
+    backupCan: intelligenceAllowed, backupCheck: backupCheck, backupWords: backupWords,
     push: function () { var w = pushWhoId(), st = w ? pushState() : ''; return { show: !!w, on: st === 'on', busy: !!S.pushBusy, msg: S.pushMsg || (st === 'ios' || st === 'denied' ? PUSH_SAY[st] : '') }; },
     pushSet: function (on) { if (on) pushOn(); else pushOff(); },
     coolingChip: function () { var c = coolingGet(); return c ? c.chipHTML() : ''; },

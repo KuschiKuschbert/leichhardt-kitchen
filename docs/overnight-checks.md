@@ -28,7 +28,7 @@ One row, in the admin Inbox, and since 14 Dec 2026 the last real copy in Setting
 
 ## Settings shows the last real copy (14 Dec 2026)
 
-The owner asked: "show the last real backup time in Settings". The Backup row in Settings, Kitchen setup (the owner's kitchen rows, shown when Find a setting matches them, like the rest since 29 Nov 2026) reads the same record and says:
+The owner asked: "show the last real backup time in Settings". The Backup row in Settings, About and help, right after Version, reads the same record and says the words below. Only the owner sees it, always, without searching (owner, 14 Dec 2026); the kitchen rows stay search-only. It opens the admin Tools page.
 
 | The record says | The row says |
 | --- | --- |
@@ -38,7 +38,7 @@ The owner asked: "show the last real backup time in Settings". The Backup row in
 | No record yet, a refused or failed read, a damaged record, a backup the check could not find, still reading | Every night at 03:30, the schedule, never a word that it is fine |
 
 - Times are kitchen time, said the way the Inbox says them (`LK_PREP.backupWords()` in `js/prep.js`, the book's clock).
-- **The read:** `jobsRead()` in `js/prep.js` is the one read of `analysis/jobs`, for the Inbox and Settings both. Settings asks for it at most once a visit (`backupCheck()`), only for the reader the Inbox is for, when the Kitchen setup group is drawn: 1 read, none when the Inbox or an earlier visit read it under an hour ago. A redraw never asks again. A failed read is asked again on the next visit, once. Staff, sous chefs and a head chef without the admin panel never read it.
+- **The read:** `jobsRead()` in `js/prep.js` is the one read of `analysis/jobs`, for the Inbox and Settings both. Settings asks for it at most once a visit (`backupCheck()`), only for the reader the Inbox is for, when About and help is drawn: 1 read, none when the Inbox or an earlier visit read it under an hour ago. A redraw never asks again. A failed read is asked again on the next visit, once. Staff, sous chefs and a head chef without the admin panel never read it.
 - The admin Tools page (Kitchen PIN and backup) still says the schedule, "every night at 03:30": it reads nothing of its own.
 
 ## How it is checked
@@ -68,7 +68,7 @@ each: { st: 'ok' | 'failed' | 'none' | 'missing', last, good, url, step }
 
 ## Files and tests
 
-`scripts/overnight-check.cjs`, `scripts/overnight-write.mjs`, `.github/workflows/overnight-check.yml`, `scripts/night-watch.cjs` (the Overnight check entry), `js/admin-dashboard.js` (the row), `js/prep.js` (the dashboard adapter, `jobsRead()` the one read, who can fix, and Settings' `backupCheck()` and `backupWords()`), `js/app.js` (Settings' Backup row, `stBackup()`). Tests: `tests/overnight-check.test.js`, `tests/night-watch.test.js`, `tests/admin-inbox.test.js`, `tests/settings.test.js`, `tests/roles.test.js`, `tests/safe-text.test.js`, `tests/read-budget.test.js`, `tests/rules/client-shapes.test.mjs`; proof `tests/proofs/settings-backup-time.proof.js`.
+`scripts/overnight-check.cjs`, `scripts/overnight-write.mjs`, `.github/workflows/overnight-check.yml`, `scripts/night-watch.cjs` (the Overnight check entry), `js/admin-dashboard.js` (the row), `js/prep.js` (the dashboard adapter, `jobsRead()` the one read, who can fix, and Settings' `backupCheck()` and `backupWords()`), `js/app.js` (Settings' Backup row, `stBackupRow()`). Tests: `tests/overnight-check.test.js`, `tests/night-watch.test.js`, `tests/admin-inbox.test.js`, `tests/settings.test.js`, `tests/roles.test.js`, `tests/safe-text.test.js`, `tests/read-budget.test.js`, `tests/rules/client-shapes.test.mjs`; proof `tests/proofs/settings-backup-time.proof.js`.
 
 ## Not proved yet
 

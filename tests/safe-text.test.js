@@ -162,14 +162,14 @@ async function check(b, hash, o, name, see, then) {
   // Settings' Backup row (14 Dec 2026): only fixed words and times worked out from numbers reach it. The step and the
   // address never show; a time that is not a number is never drawn, and never reads as a good copy.
   await check(b, '#/settings', { admin: true, who: '', extra: jx }, 'settings, backup row', null, async p => {
-    await L.waitFor(p, () => /^Failed\./.test((document.querySelector('[data-row="k-backup"] .st-v') || {}).textContent || ''), null, 8000).catch(() => {});
-    ok(await p.evaluate(() => /^Failed\. Last copy .+ at \d\d:\d\d$/.test(document.querySelector('[data-row="k-backup"] .st-v').textContent) && !/Step Zz|github|javascript/.test(document.querySelector('[data-row="k-backup"]').textContent)),
+    await L.waitFor(p, () => /^Failed\./.test((document.querySelector('[data-row="backup"] .st-v') || {}).textContent || ''), null, 8000).catch(() => {});
+    ok(await p.evaluate(() => /^Failed\. Last copy .+ at \d\d:\d\d$/.test(document.querySelector('[data-row="backup"] .st-v').textContent) && !/Step Zz|github|javascript/.test(document.querySelector('[data-row="backup"]').textContent)),
       'settings, backup row: Failed with the last copy, no step words and no address');
   });
   const jy = Object.assign({}, cr, { [fsKey(['analysis', 'jobs'])]: { v: 1, at: L.NOW - 3600000, jobs: { backup: { st: 'ok', last: 'x" data-pwn="1', good: '<img src=x onerror="window.__pwn=1">' + P } } } });
   await check(b, '#/settings', { admin: true, who: '', extra: jy }, 'settings, backup row with damaged times', null, async p => {
     await L.waitFor(p, () => window.__fake.reads.some(k => /\/analysis\/jobs$/.test(k)), null, 8000).catch(() => {}); await L.settle(p, 500);
-    ok(await p.evaluate(() => document.querySelector('[data-row="k-backup"] .st-v').textContent === 'Late. No copy found'), 'settings, backup row: times that are not numbers draw no time and no good copy');
+    ok(await p.evaluate(() => document.querySelector('[data-row="backup"] .st-v').textContent === 'Late. No copy found'), 'settings, backup row: times that are not numbers draw no time and no good copy');
   });
   // Chef looked (2 Dec 2026): last night's close by station from the nightly run (job names, who), and a saved look
   // (its job, note and who) on the Records night, with the fold and the To fix picker open
