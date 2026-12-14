@@ -254,6 +254,8 @@ async function open(browser, hash, o) {
     return r.fulfill({ status: 200, contentType: 'text/javascript', body: 'export {}' });
   });
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ status: 200, body: '' }));
+  // o.dataJs: a function that changes js/data.js as the page gets it (the newer cards' lists, docs/recipe-newer-card-options/brief.md)
+  if (o.dataJs) await ctx.route(u => u.href.split('?')[0] === base + 'js/data.js', async r => { const res = await r.fetch(); return r.fulfill({ response: res, body: o.dataJs(await res.text()) }); });
   // pdf.js (the admin Guides tab reads PDFs with it) comes from the copy installed with the tests, not the internet
   await ctx.route(/^https:\/\/cdn\.jsdelivr\.net\/npm\/pdfjs-dist@[^/]+\//, r => {
     const rel = new URL(r.request().url()).pathname.replace(/^\/npm\/pdfjs-dist@[^/]+\//, ''), f = path.join(PDFJS, rel);

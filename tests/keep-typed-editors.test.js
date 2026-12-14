@@ -481,13 +481,14 @@ async function safe(label, fn) { try { await fn(); } catch (e) { ok(false, label
     const r = { id: 'burger', kind: 'main', no: '1', forLine: 'Plate', name: 'Chicken Burger', yield: 'Per plate', ingredients: [{ q: '1', name: 'Burger bun' }, { q: '1', name: 'Crumbed chicken thigh' }], pins: [] };
     const ex = Object.assign(cfg(), { [fsKey(['recipes', 'burger'])]: { r, v: 2, upd: L.NOW - 9e6, src: 'book', base: 'stale-fingerprint', removed: false, by: 'ann' }, [fsKey(['book', 'index'])]: { r: { burger: 2 }, upd: L.NOW - 9e6 } });
     p = await L.open(b, '#/manage/r/burger', { who: 'ann', extra: ex, wait: 1400 });
-    await wait(p, () => /The book file changed/.test(document.querySelector('#mg-root').textContent));
-    ok(/The book file changed/.test(await txt(p, '#mg-root') || '') && /Save to keep this version/.test(await txt(p, '#mg-root') || '') && await disabled(p, '[data-mg="save"]') === false, 'book file changed: the note says Save keeps this version, and Save is on with nothing typed');
-    await p.click('[data-mg="save"]');
+    // since 14 Dec 2026 a newer card waiting: Keep mine on the note keeps this version, and Save is off with nothing typed
+    await wait(p, () => /A newer card is waiting/.test(document.querySelector('#mg-root').textContent));
+    ok(/A newer card is waiting/.test(await txt(p, '#mg-root') || '') && !!(await p.$('[data-mg="keep-mine"]')) && await disabled(p, '[data-mg="save"]') === true, 'book file changed: the note offers Keep mine, and Save is off with nothing typed');
+    await p.click('[data-mg="keep-mine"]');
     await wait(p, k => (window.__fake.dump()[k] || {}).v === 3, fsKey(['recipes', 'burger']), 8000);
     const rec = (await store(p))[fsKey(['recipes', 'burger'])] || {};
     await L.settle(p, 500);
-    ok(rec.v === 3 && rec.base && rec.base !== 'stale-fingerprint' && !/The book file changed/.test(await txt(p, '#mg-root') || ''), 'book file changed: Save keeps this version against the new file, and the flag goes (v ' + rec.v + ')');
+    ok(rec.v === 3 && rec.base && rec.base !== 'stale-fingerprint' && !/A newer card is waiting/.test(await txt(p, '#mg-root') || ''), 'book file changed: Keep mine keeps this version against the new file, and the flag goes (v ' + rec.v + ')');
     ok(await disabled(p, '[data-mg="save"]') === true, 'book file changed: then Save is off again');
     quiet(p, 'recipe book file');
     await p.context().close();

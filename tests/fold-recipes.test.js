@@ -11,17 +11,26 @@ function repoCopy() {
   ['js/data.js', 'js/overlay.js', 'scripts/fold-recipes.mjs'].forEach(f => fs.copyFileSync(path.join(root, f), path.join(d, f)));
   return d;
 }
+// js/overlay.js on the real js/data.js, for its tidy()
+function loadOverlay() {
+  const ctx = { console: { warn() {}, log() {}, error() {} }, localStorage: { getItem: () => null, setItem() {}, removeItem() {} } }; ctx.window = ctx;
+  vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(root, 'js/data.js'), 'utf8'), ctx); vm.runInContext(fs.readFileSync(path.join(root, 'js/overlay.js'), 'utf8'), ctx);
+  return ctx.LK_RX;
+}
 function loadData(file) {
   const ctx = { console, localStorage: { getItem: () => null, setItem() {}, removeItem() {} } }; ctx.window = ctx;
   vm.createContext(ctx); vm.runInContext(fs.readFileSync(file, 'utf8'), ctx);
   return ctx.LK_DATA;
 }
+const writeTmp = t => { const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'fold-t-')), 'data.js'); fs.writeFileSync(f, t); return f; };
 // the text of one recipe's block, to compare the ones that must not change
 const blockOf = (text, id) => {
   const L = text.split('\n'), i = L.findIndex((l, n) => l.indexOf("      id: '" + id + "',") === 0 && L[n - 1] === '    {');
   let j = i + 1; while (L[j] !== '    }' && L[j] !== '    },') j++;
   return L.slice(i - 1, j + 1).join('\n');
 };
+// no recipe or menu changed in the file (the book card lists may still change, 14 Dec 2026)
+const noRecipe = res => !res.report.changed.length && !res.report.added.length && !res.report.menu;
 const rec = (id, r, x) => Object.assign({ id, r, v: 1, upd: 1, by: '', src: 'book', base: '', removed: false, off: false }, x || {});
 
 (async () => {
@@ -91,11 +100,11 @@ const rec = (id, r, x) => Object.assign({ id, r, v: 1, upd: 1, by: '', src: 'boo
   const one = (r, x, lc) => fold(repo, { recipes: [rec(r.id, r, x)], book: [{ id: 'index', r: { [r.id]: 1 } }] }, lc === undefined ? {} : { lastChange: lc });
   // the file changed the recipe after the copy was saved: the file keeps its newer copy
   res = one(c, { base: 'deadbeef', upd: 1000 }, () => 5000);
-  ok(!res.changedAny && res.text === text && (res.report.fileNewer || []).join() === c.id && !res.report.changed.length, 'a copy older than the file\'s change is not folded: the file keeps its newer copy (' + c.id + ')');
-  ok(/the file's newer copy stays/.test(summary(res.report)) && /Go back to the book file's copy/.test(summary(res.report)), 'the report says the file kept it and what the head chef taps');
+  ok(noRecipe(res) && blockOf(res.text, c.id) === blockOf(text, c.id) && (res.report.fileNewer || []).join() === c.id && !res.report.changed.length, 'a copy older than the file\'s change is not folded: the file keeps its newer copy (' + c.id + ')');
+  ok(/the file's newer copy stays/.test(summary(res.report)) && /Waiting for the head chef's choice/.test(summary(res.report)) && !/Go back to the book file's copy/.test(summary(res.report)), 'the report says the file kept it and that the card waits for the head chef\'s choice');
   // a copy made as a new recipe (no base) that the file has changed since: the file keeps it (the renumbered cards)
   res = one(c, { src: 'new', upd: 1000 }, () => 5000);
-  ok(!res.changedAny && (res.report.fileNewer || []).join() === c.id, 'a new-recipe copy older than the file\'s change is not folded either');
+  ok(noRecipe(res) && (res.report.fileNewer || []).join() === c.id, 'a new-recipe copy older than the file\'s change is not folded either');
   // saved in the book after the file last changed it: folded, and listed to check when made from an older file
   res = one(c, { base: 'deadbeef', upd: 9000 }, () => 5000);
   ok(res.report.changed.join() === c.id && res.report.conflicts.join() === c.id && !(res.report.fileNewer || []).length, 'a copy saved after the file\'s change is folded, and listed to check when made from an older file');
@@ -104,7 +113,7 @@ const rec = (id, r, x) => Object.assign({ id, r, v: 1, upd: 1, by: '', src: 'boo
   ok(res.report.changed.join() === c.id && !res.report.conflicts.length, 'a newer copy made from the current file is folded with nothing to check');
   // no history to go by: a copy made from an older file stays out, any other is folded
   res = one(c, { base: 'deadbeef', upd: 9000 }, () => null);
-  ok(!res.changedAny && (res.report.fileNewer || []).join() === c.id, 'with no history, a copy made from an older file is not folded');
+  ok(noRecipe(res) && (res.report.fileNewer || []).join() === c.id, 'with no history, a copy made from an older file is not folded');
   res = one(c, { upd: 9000 }, null);
   ok(res.report.changed.join() === c.id, 'with no history, a copy with no sign of an older file is folded');
   // a recipe new to the file never waits for the history
@@ -186,7 +195,8 @@ const rec = (id, r, x) => Object.assign({ id, r, v: 1, upd: 1, by: '', src: 'boo
     // only the marks dropped: nothing to fold
     const bare = clone(m); bare.ingredients.forEach(i => { if (i.tags && i.tags.length) delete i.tags; if (i.none === true) i.none = false; }); bare.pins.forEach(p => { if (p.tags && p.tags.length) delete p.tags; });
     res = fold(repo, { recipes: [rec(m.id, bare)], book: [{ id: 'index', r: { [m.id]: 1 } }] });
-    ok(!res.changedAny && res.text === text && res.report.same >= 1, 'a book copy that only lacks the file\'s allergen marks changes nothing (' + m.id + ')');
+    ok(noRecipe(res) && blockOf(res.text, m.id) === blockOf(text, m.id) && res.report.same >= 1, 'a book copy that only lacks the file\'s allergen marks changes no recipe (' + m.id + ')');
+    ok(JSON.stringify(loadData(writeTmp(res.text)).bookCards.taken[m.id]) === '[1,1,0]', 'and the card is taken, so every phone shows the file\'s marks, not the copy without them');
     // marks dropped, one line marked its own way in the book, a new line with no marks and a changed yield
     const b = clone(m);
     b.yield = 'Changed in the book, marks dropped.';
@@ -206,6 +216,79 @@ const rec = (id, r, x) => Object.assign({ id, r, v: 1, upd: 1, by: '', src: 'boo
     ok(nb && !(nb.tags && nb.tags.length) && nb.none !== true, 'a new book line is not marked for it');
     ok((res.report.marksKept || []).join() === m.id && /Allergen marks kept/.test(summary(res.report)), 'the report lists the recipe');
     ok(other.filter(id => id !== m.id && text.indexOf("      id: '" + id + "',") >= 0).every(id => blockOf(res.text, id) === blockOf(text, id)), 'and every other recipe is byte for byte what it was');
+  }
+
+  // The book card lists (owner, 14 Dec 2026, docs/recipe-newer-card-options/brief.md): the fold writes into js/data.js which
+  // head chef copies the card holds (taken: every phone shows the file's card) and which wait for his choice (waiting).
+  {
+    const lists = t => { const d = loadData(writeTmp(t)); return JSON.parse(JSON.stringify(d.bookCards || { taken: {}, waiting: {} })); };
+    const ids = other.slice(10, 16), [p1, p2, p3, p4, p5, p6] = ids.map(by);
+    p1.yield = 'Folded tonight.';
+    const drawn = clone(p5); drawn.art = '@d-book';
+    const B = (docs) => ({ recipes: docs, book: [{ id: 'index', r: docs.reduce((o, d) => { o[d.id] = d.v; return o; }, {}) }] });
+    res = fold(repo, B([rec(p1.id, p1, { v: 3, upd: 9000 }), rec(p2.id, p2, { v: 2, upd: 9000 }), rec(p3.id, p3, { v: 4, upd: 9000, removed: true }), rec(p4.id, p4, { v: 5, upd: 9000, off: true }), rec(p5.id, drawn, { v: 6, upd: 9000 })]), { lastChange: () => 5000, held: null });
+    let L1 = lists(res.text);
+    ok(JSON.stringify(L1.taken[p1.id]) === '[3,9000,0]' && JSON.stringify(L1.taken[p2.id]) === '[2,9000,0]', 'a copy folded tonight and a copy already the same as the file are taken');
+    ok(!L1.taken[p3.id] && !L1.taken[p4.id] && !L1.taken[p5.id] && !Object.keys(L1.waiting).length, 'a hidden copy, one sent back and one with a drawing made in the book are in neither list');
+    ok(res.changedAny && res.report.lists && res.text.indexOf('  bookCards: {') >= 0 && res.text.indexOf('  bookCards: {') < res.text.indexOf('  menuOrder: ['), 'the lists are written into js/data.js, before the menu');
+    // the second night: nothing new, nothing written
+    fs.writeFileSync(dataFile, res.text);
+    let res2 = fold(repo, B([rec(p1.id, p1, { v: 3, upd: 9000 }), rec(p2.id, p2, { v: 2, upd: 9000 }), rec(p3.id, p3, { v: 4, upd: 9000, removed: true }), rec(p4.id, p4, { v: 5, upd: 9000, off: true }), rec(p5.id, drawn, { v: 6, upd: 9000 })]), { lastChange: () => 5000, held: null });
+    ok(!res2.changedAny && !res2.report.lists && res2.text === res.text, 'the second night with nothing new writes nothing');
+    // the owner changes a taken card: it stays taken, whatever the history says (none tonight), with when it changed
+    const p1b = by(p1.id); p1b.yield = 'Changed by the owner after.';
+    fs.writeFileSync(dataFile, res.text.replace(blockOf(res.text, p1.id), blockOf(res.text, p1.id).replace("yield: 'Folded tonight.'", "yield: 'Changed by the owner after.'")));
+    res2 = fold(repo, B([rec(p1.id, p1, { v: 3, upd: 9000 })]), { lastChange: () => 12000, held: null });
+    let L2 = lists(res2.text);
+    ok((res2.report.fileNewer || []).join() === p1.id && JSON.stringify(L2.taken[p1.id]) === '[3,9000,12000]' && !L2.waiting[p1.id], 'a taken copy the owner changed on top stays taken (carried forward, not asked again)');
+    ok(!L2.taken[p2.id] && Object.keys(L2.taken).length === 1, 'a copy no longer in the book leaves the lists');
+    fs.writeFileSync(dataFile, text);
+    // a copy older than the owner's change: taken only when the file held it after it was saved
+    const p6c = clone(p6); p6c.yield = 'His change.';
+    res2 = fold(repo, B([rec(p6.id, p6c, { v: 7, upd: 9000 })]), { lastChange: () => 12000, held: () => true });
+    L2 = lists(res2.text);
+    ok(JSON.stringify(L2.taken[p6.id]) === '[7,9000,12000]' && noRecipe(res2) && (res2.report.taken || []).join() === p6.id, 'held by the file, then changed on top: taken by itself, and the report lists it');
+    ok(/Newly showing the newer card by themselves/.test(summary(res2.report)), 'the report says it shows the newer card by itself');
+    res2 = fold(repo, B([rec(p6.id, p6c, { v: 7, upd: 9000 })]), { lastChange: () => 12000, held: () => false });
+    L2 = lists(res2.text);
+    ok(JSON.stringify(L2.waiting[p6.id]) === '[7,9000,12000]' && !L2.taken[p6.id] && noRecipe(res2), 'never held by the file: it waits for the head chef\'s choice, and no recipe changes');
+    res2 = fold(repo, B([rec(p6.id, p6c, { v: 7, upd: 9000 })]), { lastChange: () => 12000, held: () => null });
+    ok(lists(res2.text).waiting[p6.id] && !lists(res2.text).taken[p6.id], 'when the history cannot say, it waits: never taken on a guess');
+    // the head chef chooses: Keep mine (a newer save) is folded and named; Show the newer card (sent back) leaves the lists
+    fs.writeFileSync(dataFile, res2.text);
+    let res3 = fold(repo, B([rec(p6.id, p6c, { v: 8, upd: 20000 })]), { lastChange: () => 12000, held: () => false });
+    ok(res3.report.changed.join() === p6.id && JSON.stringify(lists(res3.text).taken[p6.id]) === '[8,20000,0]' && !lists(res3.text).waiting[p6.id], 'Keep mine: his newer save is folded and taken');
+    ok((res3.report.keptOverNewer || []).join() === p6.id && /kept his version over a newer change/.test(summary(res3.report)), 'and the report names it as kept over a newer change');
+    res3 = fold(repo, B([rec(p6.id, p6c, { v: 8, upd: 20000, off: true })]), { lastChange: () => 12000, held: () => false });
+    ok(noRecipe(res3) && res3.text.indexOf('  bookCards: {') < 0 && res3.changedAny, 'Show the newer card: the copy is sent back, the lists empty and their block taken out of js/data.js');
+    fs.writeFileSync(dataFile, text);
+  }
+
+  // the held check on a real git history
+  {
+    const { fileHeld } = await import(path.join(root, 'scripts/fold-recipes.mjs'));
+    ok(typeof fileHeld === 'function', 'the fold can ask the history whether the file held a copy');
+    if (typeof fileHeld === 'function') {
+      const g = fs.mkdtempSync(path.join(os.tmpdir(), 'fold-held-'));
+      const gx = (args, t) => cp.execFileSync('git', ['-c', 'user.name=T', '-c', 'user.email=t@example.com', '-c', 'init.defaultBranch=main'].concat(args), { cwd: g, encoding: 'utf8', env: Object.assign({}, process.env, t ? { GIT_COMMITTER_DATE: t + ' +0000', GIT_AUTHOR_DATE: t + ' +0000' } : {}) });
+      fs.mkdirSync(path.join(g, 'js')); gx(['init', '-q']);
+      const id = other[20], base = by(id), T = x => Date.parse(x);
+      const put = (r, t) => { fs.writeFileSync(path.join(g, 'js/data.js'), text.replace(blockOf(text, id), blockOf(text, id).replace(/^ {6}yield: .*$/m, '      yield: ' + JSON.stringify(r.yield) + ','))); gx(['add', '-A']); gx(['commit', '-q', '-m', 'c'], t); };
+      const mine = clone(base); mine.yield = 'Head chef yield.';
+      put(base, '2026-12-01T00:00:00');
+      put(mine, '2026-12-05T00:00:00');                       // the fold put his copy in
+      put(Object.assign(clone(base), { yield: 'Owner yield.' }), '2026-12-10T00:00:00');   // the owner changed it on top
+      const h = fileHeld(g, loadOverlay());
+      ok(h(id, T('2026-12-03T00:00:00Z'), mine) === true, 'a copy the file held after it was saved, then changed on top: held');
+      ok(h(id, T('2026-12-06T00:00:00Z'), mine) === false, 'held only before the copy was saved (a restore of an older version): not held');
+      const other2 = clone(base); other2.yield = 'Never in the file.';
+      ok(h(id, T('2026-12-03T00:00:00Z'), other2) === false, 'a copy the file never held: not held');
+      const marked = clone(mine); (marked.ingredients || []).forEach(i => { if (!i.link && !(i.tags && i.tags.length)) i.none = true; });
+      const anyPlain = (base.ingredients || []).some(i => !i.link && !(i.tags && i.tags.length) && i.none !== true);
+      ok(!anyPlain || h(id, T('2026-12-03T00:00:00Z'), marked) === false, 'a copy with No allergens marks the file never had: not held, so his marks wait for him');
+      fs.rmSync(g, { recursive: true, force: true });
+      ok(fileHeld(fs.mkdtempSync(path.join(os.tmpdir(), 'fold-nogit-')), loadOverlay()) === null, 'no git: the history cannot say');
+    }
   }
 
   // the command line: report only by default, --write changes js/data.js

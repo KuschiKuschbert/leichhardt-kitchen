@@ -39,6 +39,35 @@
     }
     return base;
   }
+  /* The newer cards (14 Dec 2026, docs/recipe-newer-card-options/brief.md). The nightly fold writes two lists into
+     js/data.js, each { id: [v, upd, at] } for one saved copy of the head chef's (at: when the owner changed the card
+     after that copy, 0 when not known):
+       taken    the file already holds this copy, and the owner changed the card after it: every phone shows the
+                file's card, with no tap. His copy stays in Firestore as it is.
+       waiting  the file never held this copy, and the owner changed the card after it: his card still shows, and the
+                manage page asks him to choose (Show the newer card, or Keep mine).
+     An entry counts only while the copy in Firestore is still that version (v and upd the same): a later save, a
+     hidden copy or one sent back (off) is none of the two, with no wait for the next fold. */
+  var LISTS = (function (v) {
+    var out = { taken: {}, waiting: {} };
+    ['taken', 'waiting'].forEach(function (k) {
+      var m = v && typeof v === 'object' && v[k] && typeof v[k] === 'object' ? v[k] : {};
+      Object.keys(m).forEach(function (id) {
+        var e = m[id];
+        if (!Array.isArray(e)) return;
+        var n = [Number(e[0]) || 0, Number(e[1]) || 0, Number(e[2]) || 0];
+        if (n[0] > 0) out[k][id] = n;
+      });
+    });
+    return out;
+  })(D.bookCards);
+  // the list entry for this saved copy (the one kept on this phone, or the record given), or null
+  function listed(k, id, o) {
+    o = o === undefined ? cache.recipes[id] : o;
+    var e = LISTS[k][id];
+    if (!e || !o || o.off || o.removed) return null;
+    return e[0] === (Number(o.v) || 0) && e[1] === (Number(o.upd) || 0) ? e : null;
+  }
   // a short fingerprint of a recipe as js/data.js has it, so the manage page can tell when the file changed later.
   // An ingredient's check (none, 19 Nov 2026) is left out: stamping the checks into js/data.js is not a change to the
   // recipe, so it does not mark the head chef's own copies "Book file changed".
@@ -176,8 +205,8 @@
     var fresh = JSON.parse(BASE_JSON).recipes;
     fresh.forEach(function (r) {
       var o = over[r.id];
-      // off: the head chef went back to the js/data.js copy of this recipe
-      if (!o || o.off) { list.push(r); return; }
+      // off: the head chef went back to the js/data.js copy of this recipe; taken: the file holds his copy, and a newer card
+      if (!o || o.off || listed('taken', r.id, o)) { list.push(r); return; }
       if (o.removed) return;
       var t = tidy(o.r, r.id);
       if (t) list.push(carry(t, r)); else { list.push(r); dropped.push(r.id); }
@@ -257,6 +286,14 @@
     else cache.idx.r[id] = rec.v;
     keep();
     skipped = false; lsSet(BAD, '');
+  }
+  // the change kept on this phone as the book shows it: a taken copy is the file's card, with taken true
+  function shown(id) {
+    var o = cache.recipes[id];
+    if (!o) return null;
+    var c = clone(o), b = baseData().byId[id];
+    if (b && listed('taken', id, o)) { c.r = clone(b); c.base = fingerprint(b); c.taken = true; }
+    return c;
   }
   function forget() { cache = emptyCache(lsGet('lk.prep.pin') || ''); lsSet(KEY, ''); lsSet(BAD, ''); artForget(); }
 
@@ -382,9 +419,18 @@
     // a recipe from a saved copy, with the file's checks carried over (carry() above), so the form matches the card
     carry: function (r) { return r ? carry(r, baseData().byId[r.id]) : r; },
     baseMenu: function () { return clone(baseData().menu); },
-    // the change kept on this phone for a recipe ({ r, v, removed, off, src, base, upd, by }), or null
-    change: function (id) { var o = cache.recipes[id]; return o ? clone(o) : null; },
-    changes: function () { return clone(cache.recipes); },
+    // the change kept on this phone for a recipe ({ r, v, removed, off, src, base, upd, by }), or null. A taken copy
+    // (the newer cards, above) comes back as the card the book shows: r is the file's, with taken true and the same v
+    // and upd, so the editor, a quick change and the save's version check all start from the newer card.
+    change: function (id) { return shown(id); },
+    changes: function () { var out = {}; Object.keys(cache.recipes).forEach(function (id) { out[id] = shown(id); }); return out; },
+    // the newer cards: the list entry ([v, upd, at]) when this saved copy (or the record given, as read from the server)
+    // is taken or waiting, else null; waitingIds: the recipes on this phone whose head chef copy waits for his choice
+    taken: function (id, rec) { var e = listed('taken', id, rec); return e ? e.slice() : null; },
+    waiting: function (id, rec) { var e = listed('waiting', id, rec); return e ? e.slice() : null; },
+    waitingIds: function () { return Object.keys(cache.recipes).filter(function (id) { return !!listed('waiting', id) && !!baseData().byId[id]; }).sort(); },
+    // the head chef's own copy as saved, never the newer card (Use my version again, the changed lines)
+    mine: function (id) { var o = cache.recipes[id]; return o ? clone(o) : null; },
     menu: function () { return cache.idx.menu ? clone(cache.idx.menu) : null; },
     fingerprint: function (id) { var r = baseData().byId[id]; return r ? fingerprint(r) : ''; },
     // the head chef's copy already says what js/data.js says (folded into the file)
