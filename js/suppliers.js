@@ -791,7 +791,8 @@
      (the lk-rx-status listener at the foot of this file): no read of its own.
      The answer: 'ok', 'later' (it could not start: within a minute of a failed look), 'fail' (it ended badly, or had
      not ended after 20 seconds) or 'wait' (a look that started before was still running after 20 seconds: it read the
-     changes before the sales links came in, so it never says the cards; when it ends this phone looks once more). */
+     changes before the sales links came in, so it never says the cards; when it ends this phone looks once more, or when
+     the page opens again if it ended while the page was closed). */
   var cardsToken = 0, CARDS_WAIT = 20000;
   function freshCards() {
     if (!P || typeof P.rxSync !== 'function' || typeof P.rxState !== 'function' || !window.LK_RX) return Promise.resolve('later');
@@ -822,7 +823,15 @@
       sale.cards = how === 'ok' ? 'ok' : how === 'wait' ? 'wait' : 'no';
       if (sale.calc) sale.calc.short = null;
       if (how === 'ok' && M.root) draw();
+      else if (how === 'wait') cardsWaitOver(sale);   // the earlier look ended as the limit came: look now
     });
+  }
+  // 'wait' and the earlier look has ended, perhaps while this page was closed: look once more (1 read). Only with the
+  // page open; checkCards() sets 'checking' at once, so one read for each wait
+  function cardsWaitOver(sale) {
+    if (!sale.ready || sale.cards !== 'wait' || !M.root || !canRead() || !P || typeof P.rxState !== 'function' || P.rxState() === 'loading') return false;
+    checkCards(sale);
+    return true;
   }
   // While Update looks at the cards nothing else in Sales links saves, opens a dish or imports: one change at a time
   function salesHeld() { return M.saving || !!M.sales.checking; }
@@ -842,7 +851,9 @@
       if (!mine || !salesSameLines(mine, card)) return;
       // folded into js/data.js by the nightly fold: the card before is gone, so the line goes by its supplier item
       var before = X.sameAsFile(id) ? null : X.pristine(id);
-      out.set(id, { before: before, exact: !!before && c.v === 1 && c.src === 'book' && !!c.base && c.base === X.fingerprint(id), v: c.v, upd: c.upd, by: c.by });
+      var same = !!c.base && c.base === X.fingerprint(id);
+      // moved: the book file may have changed since this copy, so the file's line is not the card before the change
+      out.set(id, { before: before, exact: !!before && c.v === 1 && c.src === 'book' && same, moved: !same, v: c.v, upd: c.upd, by: c.by });
     });
     return out;
   }
@@ -2576,6 +2587,7 @@
     if (M.suppliers && !cutCard()) {
       if (M.sid) { loadHistory(false, false); loadRequests(); }
       loadSales(openUpload && M.route.upload === 'sales');
+      cardsWaitOver(M.sales);   // a look from before the sales read that ended while the page was closed
     }
   }
   // leaving the page drops a waiting try (againArm()): opening it again reads what never loaded, and a line that
@@ -2738,11 +2750,11 @@
   /* The cards after the sales read (freshCards() above). 'no': this phone's own look failed or could not start, so the
      book's next look that ends well started after the sales links came in, and the cards are said, with no read.
      'wait': a look from before the sales read ran past 20 seconds; once it ends this phone looks once more (1 read),
-     never from the earlier one. */
+     never from the earlier one, or when the page opens again if it ended while the page was closed. */
   window.addEventListener('lk-rx-status', function () {
     var sale = M.sales, st = P && typeof P.rxState === 'function' ? P.rxState() : '';
     if (!sale.ready || !st) return;
-    if (sale.cards === 'wait' && st !== 'loading' && M.root && canRead()) { checkCards(sale); return; }
+    if (cardsWaitOver(sale)) return;
     if (sale.cards !== 'no' || st !== 'ok') return;
     sale.cards = 'ok';
     if (sale.calc) sale.calc.short = null;

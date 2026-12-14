@@ -761,3 +761,25 @@ test('a line that changed between a count and a weight, found by its supplier it
   const g = short([link('Barramundi', part(barra, 170, 'g', 1000))], moved(fish, ['160 g']), moved(fish, ['200 g']), {}, [...stepFourCards, moved(fish, ['200 g'])], shop).get(S.nameKey('Barramundi'));
   assert.ok(g && g.parts.length === 1 && g.parts[0].now.q === '200 g');
 });
+
+test('a one-tap amount rounded to the gram is never below the card: 5 g scaled to 6.25 g with no trim is Check it with Change', () => {
+  const salt = { id: 'sample-salt', name: 'TABLE SALT FINE', pack: '', orderUnit: 'kg', parUnit: 'kg', factor: 1 };
+  const shop = [{ id: supplierId, name: 'Sample', items: [steak, salt] }];
+  const belly = { id: 'card-belly', kind: 'main', name: 'Pork Belly', ingredients: [{ q: '5 g', name: 'Table salt' }] };
+  const scaled = moved(belly, ['6.25 g']), book = [...stepFourCards, scaled];
+  // 6 g to the gram is still short of 6.25 g; saved, it would read as a 20 % trim on the 5 g card and be offered at 8 g
+  const p = short([link('Pork Belly', part(salt, 5, 'g', 1000))], belly, scaled, {}, book, shop).get(S.nameKey('Pork Belly')).parts[0];
+  assert.deepEqual([p.pct, p.offer, p.why, p.now.q], [0, null, 'trim', '6.25 g']);
+  // rounded up past the card it keeps its one tap: 5.5 g is 10 %, and 6.25 g plus 10 % is 7 g to the gram
+  const up = short([link('Pork Belly', part(salt, 5.5, 'g', 1000))], belly, scaled, {}, book, shop).get(S.nameKey('Pork Belly')).parts[0];
+  assert.deepEqual([up.pct, up.offer, up.why], [10, { amount: 7, unit: 'g' }, '']);
+});
+
+test('a card whose book file changed after the head chef’s copy says the card as it is, with no was and no one tap', () => {
+  // the owner's newer card waits for the head chef's choice: the file's line is not what the card said when linked
+  const p = short([link('Steak Sandwich', part(steak, 165, 'g', 1000))], cardSarnie, moved(cardSarnie, ['180 g']), { exact: false, moved: true }).get(S.nameKey('Steak Sandwich')).parts[0];
+  assert.deepEqual([p.why, p.offer, p.was, p.now.q, p.pct], ['version', null, null, '180 g', 10]);
+  // not moved: the was stays, as for a later change on the same file
+  const later = short([link('Steak Sandwich', part(steak, 165, 'g', 1000))], cardSarnie, moved(cardSarnie, ['180 g']), { exact: false, v: 2 }).get(S.nameKey('Steak Sandwich')).parts[0];
+  assert.deepEqual([later.why, later.was.q], ['version', '150 g']);
+});

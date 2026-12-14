@@ -929,21 +929,20 @@
      never fires on a link made from the newest card. A lower card amount is never said (the link may hold a trim), nor
      a card with no copy before the change on this phone (made in the book, or folded into js/data.js): nothing then
      tells the change from what was there before. Worked out from what is on the phone: no reads, nothing saved.
-     changes: Map(card id -> { before, exact, v, upd, by }) for the cards the page may compare: synced after the sales
-     links were read and laid over the book as shown (js/suppliers.js salesCardChanges()). before: the js/data.js card
+     changes: Map(card id -> { before, exact, moved, v, upd, by }) for the cards the page may compare: synced after the
+     sales links were read and laid over the book as shown (js/suppliers.js salesCardChanges()). before: the js/data.js card
      before the change, null once folded or for a card made in the book. exact: the head chef's first change on this
-     js/data.js, so before is the card they changed.
+     js/data.js, so before is the card they changed. moved: js/data.js may have changed since their copy (the owner's
+     newer card waiting for their choice), so the line before is no "was": it is not what the card said when linked.
      Returns Map(dish name key -> { name, card: { id, name, was }, v, upd, by, parts: [{ i, sid, iid, amount, unit, line,
      now, was, pct, offer, why, till }] }). A part pairs with one card line and a line with one part: by the line before
      the change (the part is it plus a whole trim under 50 %, or the same count, and the line is for the part's supplier
      item), else by the line's usual supplier item. offer is the one-tap amount that keeps the trim, only when exact,
      paired by the line before, the trim is one a chef types (a multiple of 5 %, or the one another link holds for the
-     item) and nothing else could explain the part. */
+     item), nothing else could explain the part, and the amount, rounded to the gram or millilitre, is not below the line. */
   function lineWords(name) {
     return C.normaliseName(name).replace(/[^a-z]+/g, ' ').split(' ').filter(function (w) { return w.length > 2 && GUESS_SKIP.indexOf(w) < 0; });
   }
-  // The trim a part shows on one card line, or null: weighed, as bought the line plus a whole % under 50; a count, the
-  // same number in pieces (a bare count) or in the line's own unit
   // The same counted unit, one or many: a card says "1 slice", then "2 slices" (leaf and leaves, scoop and scoops)
   function sameCount(a, b) {
     return a === b || a + 's' === b || b + 's' === a || a + 'es' === b || b + 'es' === a || a.replace(/f$/, 'ves') === b || b.replace(/f$/, 'ves') === a;
@@ -954,6 +953,8 @@
     var unit = C.normaliseUnit(part.unit) || '';
     return line.unit ? sameCount(unit, line.unit) : unit === 'pieces';
   }
+  // The trim a part shows on one card line, or null: weighed, as bought the line plus a whole % under 50; a count, the
+  // same number in pieces (a bare count) or in the line's own unit
   function lineTrim(part, line) {
     if (!line || line.kind !== 'amount') return null;
     if (!line.unit || !weighed(line.unit)) return sameKind(part, line) && Number(part.amount) === line.amount ? 0 : null;
@@ -1067,10 +1068,12 @@
         else if (!sureTrim(p, pct)) why = 'trim';
         if (!why) {
           var amount = weighed(line.unit) ? inPartUnit(withTrim(line.amount, line.unit, pct), line.unit, p.unit) : line.amount;
-          if (amount !== null && amount > Number(p.amount)) offer = { amount: amount, unit: p.unit }; else why = 'trim';
+          // rounded to the gram it can still fall below the card (5 g raised to 6.25 g with no trim is 6 g): no one tap,
+          // or the saved 6 g would read as a 20 % trim on the card before and be offered again at 8 g
+          if (amount !== null && amount > Number(p.amount) && !shortOf({ amount: amount, unit: p.unit }, line)) offer = { amount: amount, unit: p.unit }; else why = 'trim';
         }
         parts.push({ i: i, sid: p.sid, iid: p.iid, amount: Number(p.amount), unit: p.unit, line: { name: line.name, note: line.note },
-          now: { amount: line.amount, unit: line.unit, q: line.q }, was: { amount: old.amount, unit: old.unit, q: old.q },
+          now: { amount: line.amount, unit: line.unit, q: line.q }, was: ch.moved ? null : { amount: old.amount, unit: old.unit, q: old.q },
           pct: pct, offer: offer, why: why, till: till });
       });
       if (parts.length) out.set(nameKey(link.name), { name: link.name, card: { id: card.id, name: card.name, was: was }, v: ch.v, upd: ch.upd, by: ch.by, parts: parts });

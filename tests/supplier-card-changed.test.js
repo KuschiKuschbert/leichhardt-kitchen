@@ -227,8 +227,12 @@ async function run(browser) {
   await linksOpen(mixed);
   ok(/^1 to link · 2 with a changed card · 1 linked · 1 left out$/.test(await L.txt(mixed, '.su-sales-count')) &&
     (await L.txt(mixed, '.su-sales-cover')).trim() === 'Most sold first. Linked so far: 45 % of dishes sold.', 'with a changed card in To link the cover line has no top N: ' + await L.txt(mixed, '.su-sales-cover'));
-  ok(/Topside steak is now 180 g, was 150 g\..* Check it with Change\.$/.test(await warn(mixed, sarnie)) && !await row(mixed, sarnie).locator(cmd('sales-card-update')).count(),
-    'a change made on another copy of the book file is said with Check it with Change, no Update');
+  // the file's line may not be what the card said when the dish was linked (the owner's newer card waiting for the
+  // head chef's choice): the card as it is now, with no was
+  const other = await warn(mixed, sarnie);
+  ok(/\. The card says Topside steak, 180 g\. This link counts 165 g, less than the card, so the order comes up short\. Check it with Change\.$/.test(other) &&
+    !/was 150 g/.test(other) && !await row(mixed, sarnie).locator(cmd('sales-card-update')).count(),
+    'a change made on another copy of the book file says the card now, with no was, and Check it with Change, no Update: ' + other);
   await mixed.context().close();
 
   // 9. The book's own look started before the sales links came in and was still running 20 seconds on: the cards are
@@ -255,6 +259,24 @@ async function run(browser) {
     'the ticked 250g Rump\'s Leave out waits and does not say Saving: it is not its save');
   ok(slow.errors.length === 0, 'the slow look page has no browser errors ' + slow.errors.join(' | '));
   await slow.context().close();
+
+  // 9b. The same slow look ends while the chef is on Prep: nothing is read with the order page closed, and opening it
+  //     again looks once (1 read), then says the cards
+  const away = await open(browser, 'bo', fixture, 390, { fakeSDK: { 'firebase-firestore.js': stallable }, init: () => { window.__fake = window.__fake || { mode: 'ok', writes: [], reads: [] }; window.__fake.stall = /book\/index/; } });
+  await L.settle(away, 300);
+  await away.clock.runFor(CARDS_WAIT);
+  await L.settle(away, 300);
+  await away.evaluate(() => { location.hash = '#/prep'; });
+  await L.waitFor(away, () => !document.querySelector('[data-su="sales-links"]'));
+  const closed = await indexReads(away);
+  await away.evaluate(() => { window.__fake.stall = null; (window.__fake.stalled || []).forEach(f => f()); });
+  await L.settle(away, 500);
+  ok(await indexReads(away) === closed, 'the earlier look ends with the order page closed: nothing more is read');
+  await away.evaluate(sup => { location.hash = '#/suppliers/' + sup; }, sid);
+  await L.waitFor(away, () => /Sales links \(2\)/.test((document.querySelector('[data-su="sales-links"]') || {}).textContent || ''));
+  ok(await indexReads(away) === closed + 1, 'back on the order page it looks once (1 read) and says the cards');
+  ok(away.errors.length === 0, 'the page closed during the look has no browser errors ' + away.errors.join(' | '));
+  await away.context().close();
 
   // 10. A count that grows from one changes its word: the Steak Sandwich cheese, 1 slice to 2 slices. Update says the
   //     card's word; the link keeps its own unit, so the cheese's sums still add up
