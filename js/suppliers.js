@@ -750,7 +750,8 @@
     }).then(function (saved) {
       if (g !== generation || key !== ctx()) return;
       sale.data = saved; sale.calc = null; sale.ready = true; sale.reading = false; sale.replace = null;
-      checkCards(sale);
+      // a dish linked to a supplier item is what a card can change: with none, no look and no read
+      if (saved && saved.links.some(function (l) { return l.parts.length; })) checkCards(sale); else { cardsToken++; sale.cards = ''; }
       if (sale.stale) {
         sale.stale = false;
         if (sale.preview) sale.preview.baseV = saved ? saved.v : 0;
@@ -785,39 +786,45 @@
      The cards are compared only once this phone has looked for the head chef's recipe changes after the sales links
      came in: a look that started after them and ended well. Otherwise a card changed again on another phone could be
      read as it was, and Update would put an old amount back. The look is js/prep.js rxSync(): book/index, 1 read, and
-     the recipes whose version changed. It runs once per sales read and once per Update tap, never in a loop. */
-  var cardsToken = 0;
+     the recipes whose version changed. It runs once per sales read (when a dish is linked to an item) and once per
+     Update tap, never in a loop. A look that failed leaves the cards unsaid until the book's next look ends well
+     (the lk-rx-status listener at the foot of this file): no read of its own.
+     The answer: 'ok', 'later' (it could not start: within a minute of a failed look) or 'fail' (it ended badly, or had
+     not ended after 20 seconds). */
+  var cardsToken = 0, CARDS_WAIT = 20000;
   function freshCards() {
-    if (!P || typeof P.rxSync !== 'function' || typeof P.rxState !== 'function' || !window.LK_RX) return Promise.resolve(false);
+    if (!P || typeof P.rxSync !== 'function' || typeof P.rxState !== 'function' || !window.LK_RX) return Promise.resolve('later');
     return B().ready().then(function () {
       return new Promise(function (resolve) {
-        var started = false, done = false;
-        function finish(ok) { if (done) return; done = true; window.removeEventListener('lk-rx-status', hear); resolve(ok); }
+        var started = false, done = false, limit = setTimeout(function () { finish('fail'); }, CARDS_WAIT);
+        function finish(how) { if (done) return; done = true; clearTimeout(limit); window.removeEventListener('lk-rx-status', hear); resolve(how); }
         function go() {
           if (started || done || P.rxState() === 'loading') return;   // a look already running: ours starts when it ends
           P.rxSync(true);
-          if (!started) finish(false);   // it could not start: a minute after a failed look, or not signed in
+          if (!started) finish('later');   // it could not start: a minute after a failed look, or not signed in
         }
         function hear() {
           var st = P.rxState();
           if (st === 'loading') { started = true; return; }
-          if (started) finish(st === 'ok'); else setTimeout(go, 0);
+          if (started) finish(st === 'ok' ? 'ok' : 'fail'); else setTimeout(go, 0);
         }
         window.addEventListener('lk-rx-status', hear);
         go();
       });
-    }).catch(function () { return false; });
+    }).catch(function () { return 'fail'; });
   }
   function checkCards(sale) {
     var mine = ++cardsToken;
     sale.cards = 'checking';
-    freshCards().then(function (ok) {
+    freshCards().then(function (how) {
       if (mine !== cardsToken || sale !== M.sales || sale.cards !== 'checking') return;
-      sale.cards = ok ? 'ok' : 'no';
+      sale.cards = how === 'ok' ? 'ok' : 'no';
       if (sale.calc) sale.calc.short = null;
-      if (ok && M.root) draw();
+      if (how === 'ok' && M.root) draw();
     });
   }
+  // While Update looks at the cards nothing else in Sales links saves, opens a dish or imports: one change at a time
+  function salesHeld() { return M.saving || !!M.sales.checking; }
   // The same lines, as a card is drawn: amount, name, note and house recipe
   function salesSameLines(a, b) {
     var x = a && a.ingredients || [], y = b && b.ingredients || [], t = function (v) { return String(v || ''); };
@@ -865,7 +872,7 @@
     return e && (e.field || /^sales[-_]/.test(e.code || '') || e.code === 'invalid') && e.message ? e.message : fallback;
   }
   function showSalesFile(file) {
-    if (!file || !salesEnabled() || !canEdit() || !M.sales.ready || M.sales.reading || M.sales.readingFile || M.saving) return;
+    if (!file || !salesEnabled() || !canEdit() || !M.sales.ready || M.sales.reading || M.sales.readingFile || salesHeld()) return;
     var sale = M.sales, g = generation, key = ctx();
     sale.readingFile = true; sale.problem = ''; sale.note = ''; sale.preview = null; sale.link = null; sale.portionHint = null;
     sale.file = /\.xlsx$/i.test(file.name) ? file : null; draw();
@@ -1010,7 +1017,8 @@
   /* Most sold first (head chef, 13 Dec 2026): the list runs from the most sold dish down, and one line says how much of
      the dishes sold the links count, left out dishes set aside, and how many of the most sold still to link reach 80 %.
      Linked or left out, as a drink is: the line works out again after every save.
-     The second sentence only where the list shows exactly those dishes first: To link, nothing searched. */
+     The second sentence only where the list shows exactly those dishes first: To link, nothing searched, no dish with
+     a changed card among them. */
   function salesCoverHTML(at, report, toLinkTop) {
     var core = salesCore();
     if (!at.toLink) return '';
@@ -1033,19 +1041,22 @@
   /* Under a dish whose card changed: who changed it and when, the line now and before, what the link counts, and the
      link's own trim on the new card when Update can save it. Nothing is worked out on the screen: js/supplier-sales-core.js
      cardShort() says it, and only what it is sure of gets Update. */
+  /* The words follow the Card changed mark: "by Bo on Sat 12 Dec." first, then one sentence each, each starting with
+     a capital. A link with several supplier items names the item in each part. */
   function salesShortWords(e, edit) {
     var by = e.by ? B().name(e.by) : '', on = typeof e.upd === 'number' && e.upd > 0 ? salesDate(T.day(e.upd)) : '';
-    var all = e.parts.every(function (p) { return !!p.offer; });
+    var all = e.parts.every(function (p) { return !!p.offer; }), several = e.parts.length > 1;
     var said = e.parts.map(function (p) {
-      var line = p.line.name + (p.line.note ? ' (' + p.line.note + ')' : '');
-      return (p.was ? line + ' is now ' + p.now.q + ', was ' + p.was.q + '.' : 'the card says ' + line + ', ' + p.now.q + '.') +
-        ' This link counts ' + salesAmount(p.amount, p.unit) + ', less than the card, so the order comes up short.' +
+      var line = p.line.name + (p.line.note ? ' (' + p.line.note + ')' : ''), i = salesCatalogueItem(p.sid, p.iid);
+      return (p.was ? line + ' is now ' + p.now.q + ', was ' + p.was.q + '.' : 'The card says ' + line + ', ' + p.now.q + '.') +
+        ' This link counts ' + salesAmount(p.amount, p.unit) + (several ? ' of ' + (i ? i.name : 'a supplier item') : '') + ', less than the card, so the order comes up short.' +
         (p.offer && p.pct ? ' With the same ' + p.pct + ' % trim: ' + salesAmount(p.offer.amount, p.offer.unit) + '.' : '') +
         (p.till ? ' The till name still says ' + salesAmount(p.till.amount, p.till.unit) + '.' : '');
-    }).join(' ');
+    });
     var update = !edit || !all ? '' : e.parts.length === 1 ? 'Update to ' + salesAmount(e.parts[0].offer.amount, e.parts[0].offer.unit) : 'Update ' + e.parts.length + ' amounts';
-    return { text: (e.card.was ? 'Now called ' + e.card.name + ', ' : '') + (by ? 'by ' + by : '') + (on ? (by ? ' on ' : 'on ') + on : '') + (by || on || e.card.was ? ': ' : '') + said +
-      (!edit ? ' Ask the head chef to update it.' : all ? '' : ' Check it with Change.'), update: update };
+    // after the mark: " by Bo on Sat 12 Dec. Topside steak is now 180 g, ..." or, with neither, ". Topside steak ..."
+    return { text: (by ? ' by ' + by : '') + (on ? ' on ' + on : '') + '. ' + (e.card.was ? ['The card is now called ' + e.card.name + '.'] : []).concat(said,
+      !edit ? ['Ask the head chef to update it.'] : all ? [] : ['Check it with Change.']).join(' '), update: update };
   }
   function salesUpdateButton(key, name, label) {
     var sale = M.sales, busy = sale.checking === key;
@@ -1061,13 +1072,13 @@
     }).sort(function (a, b) { return b.qty - a.qty || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0); });
     sale.page = Math.max(0, Math.min(sale.page, Math.ceil(visible.length / SALES_PAGE) - 1));
     var counts = [at.toLink ? '<span class="su-attn">' + at.toLink + ' to link</span>' : 'Nothing to link']
-      .concat(at.card ? ['<span class="su-attn">' + at.card + ' card' + (at.card === 1 ? '' : 's') + ' changed</span>'] : [])
+      .concat(at.card ? ['<span class="su-attn">' + at.card + ' with a changed card</span>'] : [])
       .concat([at.linked + ' linked', at.left + ' left out']).concat(at.unsold ? [at.unsold + ' not sold'] : []).join(' · ');
     var needs = at.toLink + at.card;
     return '<div id="su-sales-links" tabindex="-1" class="su-disclosure-body su-sales-links"><p><b>Sales week</b> · ' + esc(salesPeriod(report)) + ' · ' + report.rows.length + ' dish' + (report.rows.length === 1 ? '' : 'es') + '</p>' +
-      '<p class="su-sales-count">' + counts + '</p>' + salesCoverHTML(at, report, !sale.all && !query) + '<p class="hint">' + (edit ? 'Link each dish to what one sale uses from a supplier. Leave out dishes that use nothing ordered here, like drinks.' :
+      '<p class="su-sales-count">' + counts + '</p>' + salesCoverHTML(at, report, !sale.all && !query && !at.card) + '<p class="hint">' + (edit ? 'Link each dish to what one sale uses from a supplier. Leave out dishes that use nothing ordered here, like drinks.' :
         'The head chef links each dish. A linked supplier item shows Order from sales on the order.') + '</p>' +
-      (edit && !sale.preview ? salesCardsLine() + '<div class="btn-row">' + button('portion-open', 'Link from the recipe cards') + '</div>' : '') +
+      (edit && !sale.preview ? salesCardsLine() + '<div class="btn-row">' + button('portion-open', 'Link from the recipe cards', sale.checking ? ' disabled' : '') + '</div>' : '') +
       (sale.preview ? '' : planningHTML(false)) + '<div class="chips" aria-label="Which dishes">' + button('sales-needs', 'To link <small>' + needs + '</small>', ' aria-pressed="' + !sale.all + '" aria-label="To link, ' + needs + '"') +
       button('sales-all', 'All dishes <small>' + report.rows.length + '</small>', ' aria-pressed="' + sale.all + '" aria-label="All dishes, ' + report.rows.length + '"') + '</div>' +
       field('sales-q', 'Find a dish', sale.q, { type: 'search', max: 180 }) +
@@ -1083,9 +1094,10 @@
         var card = !link && issue ? salesCardHint(row.name) : '';
         return '<div class="su-sales-link-row">' + tick + '<div><b>' + esc(row.name) + '</b><p class="hint">' + esc(row.qty) + ' sold · ' + esc(words) +
           '</p>' + (card ? '<p class="hint su-card-hint">' + esc(card) + '</p>' : '') +
-          (short ? '<p class="hint su-card-hint su-card-changed"><span class="su-attn">Card changed</span> ' + esc(short.text) + '</p>' : '') + '</div>' +
-          (edit && short && short.update ? salesUpdateButton(key, row.name, short.update) : '') +
-          (edit ? button('sales-link', link ? 'Change' : 'Link', ' data-name="' + esc(row.name) + '" aria-label="' + esc((link ? 'Change link for ' : 'Link ') + row.name) + '"') : '') + '</div>';
+          (short ? '<p class="hint su-card-hint su-card-changed"><span class="su-attn">Card changed</span>' + esc(short.text) + '</p>' : '') + '</div>' +
+          // no Update while a dish form or a report is open: the form would save the links as they were before it
+          (edit && short && short.update && !sale.link && !sale.preview ? salesUpdateButton(key, row.name, short.update) : '') +
+          (edit ? button('sales-link', link ? 'Change' : 'Link', ' data-name="' + esc(row.name) + '" aria-label="' + esc((link ? 'Change link for ' : 'Link ') + row.name) + '"' + (sale.checking ? ' disabled' : '')) : '') + '</div>';
       }).join('') : '<p class="hint">' + (query ? 'No dishes match this search.' : 'Nothing to link. Every dish sold is linked or left out.') + '</p>') + '</div>' +
       (visible.length > SALES_PAGE ? '<div class="su-pager"><span class="hint">' + (sale.page * SALES_PAGE + 1) + ' to ' + Math.min((sale.page + 1) * SALES_PAGE, visible.length) + ' of ' + visible.length + '</span><div class="btn-row">' +
         button('sales-prev', 'Previous', sale.page ? '' : ' disabled') +
@@ -1331,7 +1343,7 @@
       button('sales-ignore', 'Leave out') + button('sales-close-link', 'Cancel') + '</div>') + '</section>';
   }
   function salesImportBlocked() {
-    return !M.sales.ready || M.sales.reading || M.sales.readingFile || !!M.sales.link;
+    return !M.sales.ready || M.sales.reading || M.sales.readingFile || !!M.sales.link || !!M.sales.checking;
   }
   function syncSalesImport() {
     var control = M.root && M.root.querySelector('[data-su="sales-import"]');
@@ -1409,7 +1421,7 @@
   }
   var portionOpening = false;
   function openPortion(file) {
-    if (!salesEnabled() || !canRead() || M.saving || portionOpening) return;
+    if (!salesEnabled() || !canRead() || salesHeld() || portionOpening) return;
     // The sales tools need the supplier catalogue's code first: wait for the catalogue to load, then open
     if (!store || !M.suppliers) { M.portionWanted = true; return; }
     var g = generation, key = ctx(); portionOpening = true;
@@ -1551,7 +1563,7 @@
   }
   function saveSalesReport() {
     var sale = M.sales, p = sale.preview, data = sale.data, report;
-    if (!p || !canEdit() || !sale.ready || sale.reading || sale.readingFile || sale.stale) return;
+    if (!p || !canEdit() || !sale.ready || sale.reading || sale.readingFile || sale.stale || salesHeld()) return;
     try {
       if (!p.venueOK) throw { code: 'invalid', message: 'Confirm the report is for ' + SALES_VENUE + '.' };
       if (p.adjustments.length && !p.exclude) throw { code: 'invalid', message: 'Check the negative rows and confirm they are outside this order, or choose a corrected sales report.' };
@@ -1564,7 +1576,7 @@
   }
   function showSalesLink(name) {
     var sale = M.sales, summary = salesResults();
-    if (!summary || !canEdit() || sale.preview || sale.link) return;
+    if (!summary || !canEdit() || sale.preview || sale.link || sale.checking) return;
     var core = salesCore(), key = core.nameKey(name);
     if (!sale.data.report.rows.some(function (r) { return core.nameKey(r.name) === key; })) return;
     var current = summary.links.get(key);
@@ -1582,7 +1594,7 @@
   }
   function saveSalesLink(ignored) {
     var sale = M.sales, form = sale.link, data = sale.data, core = salesCore();
-    if (!form || !data || !canEdit() || !sale.ready || sale.reading || sale.stale || (ignored && !form.ignore)) return;
+    if (!form || !data || !canEdit() || !sale.ready || sale.reading || sale.stale || salesHeld() || (ignored && !form.ignore)) return;
     var link, links, key = core.nameKey(form.name);
     try {
       link = core.validateLink({ name: form.name, parts: ignored ? [] : form.parts.map(function (p) {
@@ -1799,7 +1811,7 @@
      they were stay in memory for Undo, which puts them back in one more save while nobody else saved in between. */
   function leaveOutTicked() {
     var sale = M.sales, data = sale.data, core = salesCore(), names = salesTicked();
-    if (!names.length || !data || !canEdit() || !sale.ready || sale.reading || sale.stale || M.saving) return;
+    if (!names.length || !data || !canEdit() || !sale.ready || sale.reading || sale.stale || salesHeld()) return;
     var keys = new Set(names.map(core.nameKey)), prior = data.links.filter(function (l) { return keys.has(core.nameKey(l.name)); });
     var links = data.links.filter(function (l) { return !keys.has(core.nameKey(l.name)); })
       .concat(names.map(function (n) { return { name: n, parts: [] }; }));
@@ -1809,7 +1821,7 @@
   }
   function undoLeaveOut() {
     var sale = M.sales, data = sale.data, core = salesCore(), u = sale.undo;
-    if (!u || !data || data.v !== u.v || !canEdit() || !sale.ready || sale.reading || sale.stale || M.saving) return;
+    if (!u || !data || data.v !== u.v || !canEdit() || !sale.ready || sale.reading || sale.stale || salesHeld()) return;
     var keys = new Set(u.names.map(core.nameKey));
     var links = data.links.filter(function (l) { return !keys.has(core.nameKey(l.name)); }).concat(u.prior);
     var said = u.kind === 'card' ? 'Undone. ' + u.names[0] + ' counts ' + salesLinkWords(u.prior[0]) + ' again.' : (u.kind === 'alike' ? 'Undone. Not linked: ' : 'Put back: ') + salesNames(u.names) + '.';
@@ -1825,25 +1837,34 @@
         p.offer.amount === q.offer.amount && p.offer.unit === q.offer.unit;
     });
   }
+  // Update can save now: the list ready and its cards looked at, nothing else saving, no dish form, report or portion page open
+  function salesCanSave() {
+    var sale = M.sales;
+    return canEdit() && sale.ready && !sale.reading && !sale.stale && !M.saving && sale.cards === 'ok' && !sale.link && !sale.preview && !(M.portion && M.portion.isOpen());
+  }
   function updateFromCard(name) {
     var sale = M.sales, core = salesCore(), key = core && core.nameKey(name || ''), seen = key && salesShort().get(key);
-    if (!seen || !canEdit() || !sale.ready || sale.reading || sale.stale || M.saving || sale.checking || !seen.parts.every(function (p) { return !!p.offer; })) return;
+    if (!seen || !salesCanSave() || sale.checking || !seen.parts.every(function (p) { return !!p.offer; })) return;
     var g = generation, at = ctx(), card = seen.card.name;
     sale.checking = key; sale.problem = ''; sale.note = 'Checking the ' + card + ' card...'; sale.undo = null; sale.alike = null; draw(); focusBack('#su-sales-status');
-    freshCards().then(function (ok) {
+    freshCards().then(function (how) {
       if (g !== generation || at !== ctx() || sale !== M.sales) return;
       sale.checking = ''; sale.note = '';
-      if (!ok) { sale.problem = 'Could not check the ' + card + ' card. Nothing saved. Check the connection, then try again.'; draw(); focusBack('#su-sales-status'); return; }
+      var said = function (t) { sale.problem = t; draw(); focusBack('#su-sales-status'); };
+      if (how === 'later') return said('Could not check the ' + card + ' card just now. Nothing saved. Try again in a minute.');
+      if (how !== 'ok') return said('Could not check the ' + card + ' card. Nothing saved. Check the connection, then try again.');
+      // the look took a moment: a lock, a Refresh or another save in between saves nothing
+      if (!salesCanSave()) { if (canEdit()) said('Nothing saved for ' + name + '. Try Update again.'); else draw(); return; }
       if (sale.calc) sale.calc.short = null;
-      var now = salesShort().get(key), data = sale.data, link = data && data.links.find(function (l) { return core.nameKey(l.name) === key; });
-      if (!link || !sameShort(seen, now)) {
-        sale.problem = 'The ' + card + ' card or this link changed. Nothing saved. Check the dish again.'; draw(); focusBack('#su-sales-status'); return;
-      }
+      var again = salesShort().get(key), data = sale.data, link = data && data.links.find(function (l) { return core.nameKey(l.name) === key; });
+      if (!link || !sameShort(seen, again)) return said('The ' + card + ' card or this link changed. Nothing saved. Check the dish again.');
       var next = clone(link);
-      now.parts.forEach(function (p) { next.parts[p.i].amount = p.offer.amount; });
-      try { next = core.validateLink(next); } catch (e) { sale.problem = salesError(e, 'Could not update ' + link.name + '. Nothing saved.'); draw(); focusBack('#su-sales-status'); return; }
+      again.parts.forEach(function (p) { next.parts[p.i].amount = p.offer.amount; });
+      try { next = core.validateLink(next); } catch (e) { return said(salesError(e, 'Could not update ' + link.name + '. Nothing saved.')); }
       var links = data.links.map(function (l) { return core.nameKey(l.name) === key ? next : l; });
       saveSalesChange(data.v, data.report, links, link.name + ' now counts ' + salesLinkWords(next) + ', from its card.', 'card', undefined, function (saved) {
+        // a tick on the dish would leave out the link just updated: it goes
+        sale.ticked.delete(key);
         sale.undo = { v: saved.v, names: [link.name], prior: [clone(link)], kind: 'card' };
       });
     });
@@ -1884,7 +1905,7 @@
   }
   function linkSalesAlike() {
     var sale = M.sales, a = sale.alike, data = sale.data, core = salesCore(), from = salesAlikeFrom();
-    if (!from || !canEdit() || !sale.ready || sale.reading || sale.stale || M.saving) return;
+    if (!from || !canEdit() || !sale.ready || sale.reading || sale.stale || salesHeld()) return;
     var have = new Set(data.links.map(function (l) { return core.nameKey(l.name); }));
     var names = a.names.filter(function (n) { return a.ticked.has(core.nameKey(n)) && !have.has(core.nameKey(n)); }), links;
     try {
@@ -1908,7 +1929,7 @@
     // Dishes ticked in Sales links: the dock is the bar for them, wherever the chef has scrolled to
     var ticked = salesTicked();
     if (ticked.length) return '<div class="su-order-actions sv-dock su-dock-linking"><span class="hint">' + ticked.length + ' dish' + (ticked.length === 1 ? '' : 'es') + ' ticked. Nothing saved yet.</span>' +
-      '<div class="btn-row">' + button('sales-untick', 'Clear') + button('sales-leave', M.saving ? inkLabel('Saving...') : 'Leave out ' + ticked.length, M.saving || M.sales.stale ? ' disabled' : '', true) + '</div></div>';
+      '<div class="btn-row">' + button('sales-untick', 'Clear') + button('sales-leave', M.saving ? inkLabel('Saving...') : 'Leave out ' + ticked.length, salesHeld() || M.sales.stale ? ' disabled' : '', true) + '</div></div>';
     return '<div class="su-order-actions sv-dock"><span class="hint">' + itemCount(Object.keys(d.qty).filter(function (k) { return String(d.qty[k]).trim(); }).length) + ' in this supplier draft</span>' + button('review', 'Review order', Object.keys(d.qty).some(function (k) { return String(d.qty[k]).trim(); }) ? '' : ' disabled', true) + '</div>';
   }
   function sourceHTML(i) { return '<details class="su-source"><summary>Original record</summary><dl><dt>Item name</dt><dd>' + esc(i.manual ? 'Added manually' : i.source.name) + '</dd><dt>PDF par</dt><dd>' + esc(i.manual ? 'Not applicable' : i.source.par === '' ? 'Not set' : i.source.par) + '</dd><dt>Source</dt><dd>' + esc(i.manual ? 'Manual item' : i.source.file + ', page ' + i.source.page) + '</dd></dl></details>'; }
@@ -2707,6 +2728,15 @@
   window.addEventListener('lk-rx', function () {
     var calc = M.sales.calc;
     if (calc) { calc.cards = null; calc.trims = null; calc.short = null; }
+    if (M.root && canRead()) draw();
+  });
+  /* The look after the sales read failed, so the cards were left unsaid (freshCards() above). The book's next look that
+     ends well started after that one ended, so after the sales links came in: the cards are said again. No read. */
+  window.addEventListener('lk-rx-status', function () {
+    var sale = M.sales;
+    if (sale.cards !== 'no' || !sale.ready || !P || typeof P.rxState !== 'function' || P.rxState() !== 'ok') return;
+    sale.cards = 'ok';
+    if (sale.calc) sale.calc.short = null;
     if (M.root && canRead()) draw();
   });
   // back online: the note goes, and a failed read tries once more a moment later, so Firestore has its connection back

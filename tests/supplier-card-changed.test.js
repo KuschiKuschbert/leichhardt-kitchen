@@ -3,6 +3,8 @@
 // with Undo, and nothing is said until this phone has looked for the head chef's recipe changes after the links came
 // in. The till names, the sales, the supplier items and the links are made up; the Steak Sandwich and 250 g Rump
 // cards are the book's own (js/data.js), changed here the way the recipe editor saves a change.
+const fs = require('fs');
+const path = require('path');
 const L = require('./lib');
 const F = require('./supplier-fixtures');
 const C = require('../js/supplier-sales-core.js');
@@ -44,6 +46,12 @@ function seed(recipes, x) {
 }
 const sandwich180 = changed('steak-sandwich', 'Topside steak', '180 g'), rump300 = changed('rump-250', 'Rump', '300 g');
 const cmd = name => '[data-su="' + name + '"]';
+// The stand-in, with a read that waits while __fake.stall matches its path (no answer, like a look that hangs);
+// __fake.stalled holds what lets each one answer
+const sdk = fs.readFileSync(path.join(__dirname, 'fake', 'firebase-firestore.js'), 'utf8');
+const stallable = sdk.replace('export function getDoc(ref) {', 'export function getDoc(ref) {\n  if (window.__fake.stall && window.__fake.stall.test(key(ref.path))) { window.__fake.reads.push(key(ref.path)); ' +
+  'return new Promise(r => { (window.__fake.stalled = window.__fake.stalled || []).push(() => r(delay(result(ref)))); }); }');
+if (stallable === sdk) throw new Error('the stand-in getDoc moved: the stall cannot be added');
 const row = (p, name) => p.locator('.su-sales-link-row', { has: p.locator('b', { hasText: new RegExp('^' + name + '$') }) });
 const warn = async (p, name) => (await row(p, name).locator('.su-card-changed').innerText()).replace(/\s+/g, ' ').trim();
 const saved = p => p.evaluate(k => window.__fake.dump()[k].links, salesDoc);
@@ -61,21 +69,23 @@ async function linksOpen(p) {
   await p.locator('.su-sales-link-row').first().waitFor({ state: 'visible' });
 }
 
+const CARDS_WAIT = 20000;
 async function run(browser) {
   const fixture = seed([[sandwich180, 1], [rump300, 1]]);
   ok(fingerprint(book('steak-sandwich')) !== fingerprint(sandwich180), 'the change is a different card from the js/data.js one');
 
   // 1. The head chef at 390 px: the order page counts the changed cards, Sales links says each one
-  const p = await open(browser, 'bo', fixture, 390);
+  const p = await open(browser, 'bo', fixture, 390, { fakeSDK: { 'firebase-firestore.js': stallable } });
   await L.waitFor(p, () => /Sales links \(2\)/.test(document.querySelector('[data-su="sales-links"]').textContent));
   ok(await p.evaluate(() => window.LK_RX.fingerprint('steak-sandwich')) === fingerprint(book('steak-sandwich')), 'the test marks the change the way the editor does');
   ok(await indexReads(p) >= 2, 'the recipe changes were looked at again after the sales links came in');
   await linksOpen(p);
-  ok(/^Nothing to link · 2 cards changed · 1 linked · 1 left out$/.test(await L.txt(p, '.su-sales-count')), 'the count line says 2 cards changed, apart from linked');
+  ok(/^Nothing to link · 2 with a changed card · 1 linked · 1 left out$/.test(await L.txt(p, '.su-sales-count')), 'the count line says 2 with a changed card, apart from linked');
+  ok(!/top \d/.test(await L.txt(p, '#su-sales-links')), 'no "top N to reach 80 %" line while dishes with a changed card are in the list');
   ok(/To link\s*2/.test(await L.txt(p, cmd('sales-needs'))), 'To link counts the two dishes to check');
   ok((await p.$$eval('.su-sales-link-row b', bs => bs.map(b => b.textContent))).join(' | ') === [sarnie, steak].join(' | '), 'To link shows the two dishes, most sold first');
   const sw = await warn(p, sarnie);
-  ok(/^Card changed by Bo on \w{3} \d{1,2} \w{3}: Topside steak is now 180 g, was 150 g\. This link counts 165 g, less than the card, so the order comes up short\. With the same 10 % trim: 198 g\.$/.test(sw),
+  ok(/^Card changed by Bo on \w{3} \d{1,2} \w{3}\. Topside steak is now 180 g, was 150 g\. This link counts 165 g, less than the card, so the order comes up short\. With the same 10 % trim: 198 g\.$/.test(sw),
     'the Steak Sandwich says who changed the card and when, the line now and before, and the same trim on the new card: ' + sw);
   ok(await row(p, sarnie).locator(cmd('sales-card-update')).textContent() === 'Update to 198 g', 'one button: Update to 198 g');
   const rw = await warn(p, steak);
@@ -83,6 +93,35 @@ async function run(browser) {
     '250g Rump still says 250 g in the till name: no one tap, Check it with Change: ' + rw);
   ok(!await row(p, steak).locator(cmd('sales-card-update')).count() && await row(p, steak).locator(cmd('sales-link')).count() === 1, 'the 250g Rump has Change and no Update');
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll at 390 px');
+
+  // 1b. A dish form open: no Update, as the form would save the links as they were before it
+  await row(p, steak).locator(cmd('sales-link')).click();
+  await p.locator('#su-sales-link-title').waitFor({ state: 'visible' });
+  ok(!await p.locator(cmd('sales-card-update')).count() && await row(p, sarnie).count() === 1, 'with the 250g Rump form open the Steak Sandwich is said, with no Update');
+  await p.click(cmd('sales-close-link'));
+  await row(p, sarnie).locator(cmd('sales-card-update')).waitFor({ state: 'visible' });
+
+  // 1c. The look Update makes hangs: while it checks nothing else in Sales links can save or open, and after
+  //     20 seconds it says so and saves nothing. A ticked dish stays ticked.
+  await p.check('[data-sf="sales-tick"][data-name="' + sarnie + '"]');
+  await p.locator(cmd('sales-leave')).waitFor({ state: 'visible' });
+  const v0 = await p.evaluate(k => window.__fake.dump()[k].v, salesDoc);
+  await p.evaluate(() => { window.__fake.stall = /book\/index/; });
+  await row(p, sarnie).locator(cmd('sales-card-update')).click();
+  await L.waitFor(p, () => /^Checking the Steak Sandwich card\.\.\.$/.test((document.querySelector('#su-sales-status') || {}).textContent || ''));
+  const held = await p.evaluate(() => {
+    const off = s => [...document.querySelectorAll(s)].every(b => b.disabled);
+    return { update: off('[data-su="sales-card-update"]'), change: off('[data-su="sales-link"]'), cards: off('[data-su="portion-open"]'),
+      leave: off('[data-su="sales-leave"]'), imp: off('[data-su="sales-import"]'), n: document.querySelectorAll('[data-su="sales-link"]').length };
+  });
+  ok(held.update && held.change && held.n >= 2 && held.cards && held.leave && held.imp, 'while Update checks the card, Update, Change, Link from the recipe cards, Leave out and Import wait: ' + JSON.stringify(held));
+  await p.clock.runFor(CARDS_WAIT);
+  await L.waitFor(p, () => /Could not check/.test((document.querySelector('#su-sales-status') || {}).textContent || ''));
+  ok(/^Could not check the Steak Sandwich card\. Nothing saved\. Check the connection, then try again\.$/.test(await status(p)) && await p.evaluate(k => window.__fake.dump()[k].v, salesDoc) === v0,
+    'a look that has not ended after 20 seconds saves nothing and says so');
+  ok(!await p.locator(cmd('sales-leave')).isDisabled() && !await row(p, sarnie).locator(cmd('sales-link')).isDisabled(), 'then Leave out and Change work again');
+  await p.evaluate(() => { window.__fake.stall = null; (window.__fake.stalled || []).forEach(f => f()); });
+  await L.waitFor(p, () => window.LK_PREP.rxState() === 'ok');
 
   // 2. Update: a fresh look at the recipe changes, then one save of the amount only, with Undo
   const before = await indexReads(p);
@@ -92,9 +131,10 @@ async function run(browser) {
   const after = await saved(p), was = links.find(l => l.name === sarnie).parts[0], now = after.find(l => l.name === sarnie).parts[0];
   ok(now.amount === 198 && JSON.stringify({ ...now, amount: 165 }) === JSON.stringify(was) && amountOf(after, steak) === 275 && amountOf(after, big) === 0.55,
     'the Steak Sandwich saves 198 g with every other field as it was; the other links are untouched');
+  ok(!await p.locator(cmd('sales-leave')).count() && !await p.locator('[data-sf="sales-tick"]:checked').count(), 'the tick on the Steak Sandwich goes with its Update: Leave out would undo it');
   ok(/^Steak Sandwich now counts 198 g of TOPSIDE STEAK, from its card\.\s*Undo$/.test(await status(p)) &&
     await p.locator(cmd('sales-undo')).getAttribute('aria-label') === 'Undo: the old amount for Steak Sandwich', 'the status names the new amount, with Undo');
-  await L.waitFor(p, () => /^Nothing to link · 1 card changed · 2 linked · 1 left out$/.test(document.querySelector('.su-sales-count').textContent));
+  await L.waitFor(p, () => /^Nothing to link · 1 with a changed card · 2 linked · 1 left out$/.test(document.querySelector('.su-sales-count').textContent));
   ok(!await row(p, sarnie).count(), 'the Steak Sandwich leaves To link once it counts the card');
   await p.click(cmd('sales-undo'));
   await L.waitFor(p, () => /^Undone\. Steak Sandwich counts 165 g of TOPSIDE STEAK again\./.test((document.querySelector('#su-sales-status') || {}).textContent || ''));
@@ -140,6 +180,21 @@ async function run(browser) {
   await off.click(cmd('sales-links'));
   await off.locator('.su-sales-count').waitFor({ state: 'visible' });
   ok(/^Nothing to link · 3 linked · 1 left out$/.test(await L.txt(off, '.su-sales-count')) && !await off.locator('.su-card-changed').count() && !/card/.test(await L.txt(off, '.su-sales-count')), 'and Sales links says nothing about the cards');
+  // The book's next look ends well (a minute on, say a recipe opened): the cards are said again, with no read of their own
+  await off.evaluate(() => { window.__fake.failReads = null; });
+  await off.clock.fastForward(61000);
+  const looked = await indexReads(off);
+  await off.evaluate(() => window.LK_PREP.rxSync(true));
+  await L.waitFor(off, () => /2 with a changed card/.test(document.querySelector('.su-sales-count').textContent));
+  ok(await indexReads(off) === looked + 1 && await row(off, sarnie).locator(cmd('sales-card-update')).count() === 1, 'a later look that ends well says the cards again (its own 1 read, none more)');
+  // A look failed a moment ago: Update cannot look again for a minute, and says so
+  await off.evaluate(() => { window.__fake.failReads = /book\/index/; return window.LK_PREP.rxSync(true); });
+  const v1 = await off.evaluate(k => window.__fake.dump()[k].v, salesDoc);
+  await row(off, sarnie).locator(cmd('sales-card-update')).click();
+  await L.waitFor(off, () => /just now/.test((document.querySelector('#su-sales-status') || {}).textContent || ''));
+  ok(/^Could not check the Steak Sandwich card just now\. Nothing saved\. Try again in a minute\.$/.test(await status(off)) && await off.evaluate(k => window.__fake.dump()[k].v, salesDoc) === v1,
+    'within a minute of a failed look Update saves nothing and says try again in a minute');
+  ok(off.errors.length === 0, 'the failed look page has no browser errors ' + off.errors.join(' | '));
   await off.context().close();
 
   // 6. A sous chef: the line and who to ask, with no Update. The card renamed in the book is found by its old name;
@@ -150,11 +205,28 @@ async function run(browser) {
   await L.waitFor(sous, () => /Sales links \(2\)/.test(document.querySelector('[data-su="sales-links"]').textContent));
   await linksOpen(sous);
   const ss = await warn(sous, sarnie);
-  ok(/^Card changed Now called Steak Sanga <i id="pwn"><\/i><img src=x onerror="window\.__pwn=true">, by Bo on .*Topside steak is now 180 g, was 150 g\..* Ask the head chef to update it\.$/.test(ss) && await pwned(sous) === 0,
+  ok(/^Card changed by Bo on [^.]+\. The card is now called Steak Sanga <i id="pwn"><\/i><img src=x onerror="window\.__pwn=true">\. Topside steak is now 180 g, was 150 g\..* Ask the head chef to update it\.$/.test(ss) && await pwned(sous) === 0,
     'a renamed card says its new name as words, and a sous chef is told to ask the head chef: ' + ss);
   ok(!await sous.locator(cmd('sales-card-update')).count() && !await sous.locator(cmd('sales-link')).count(), 'a sous chef has no Update and no Change');
   ok(sous.errors.length === 0, 'the sous chef page has no browser errors ' + sous.errors.join(' | '));
   await sous.context().close();
+
+  // 7. No dish linked to a supplier item: nothing a card can change, so no look of its own and no read
+  const none = await open(browser, 'bo', seed([[sandwich180, 1], [rump300, 1]], { [salesDoc]: { ...sales, links: [{ name: cola, parts: [] }] } }), 390);
+  await L.waitFor(none, () => /Sales links \(3\)/.test(document.querySelector('[data-su="sales-links"]').textContent));
+  await L.settle(none, 500);
+  ok(await indexReads(none) === 1, 'with no dish linked to an item the recipe changes are read once, by the book itself');
+  await none.context().close();
+
+  // 8. A dish still to link among those with a changed card: the line says how much is linked, and no "top N", as
+  //    the list no longer shows only the dishes to link first
+  const fish = 'Fish and Chips', mixed = await open(browser, 'bo', seed([[sandwich180, 1], [rump300, 1]],
+    { [salesDoc]: { ...sales, report: { ...report, rows: [{ name: fish, qty: 100 }].concat(report.rows) } } }), 390);
+  await L.waitFor(mixed, () => /Sales links \(3\)/.test(document.querySelector('[data-su="sales-links"]').textContent));
+  await linksOpen(mixed);
+  ok(/^1 to link · 2 with a changed card · 1 linked · 1 left out$/.test(await L.txt(mixed, '.su-sales-count')) &&
+    (await L.txt(mixed, '.su-sales-cover')).trim() === 'Most sold first. Linked so far: 45 % of dishes sold.', 'with a changed card in To link the cover line has no top N: ' + await L.txt(mixed, '.su-sales-cover'));
+  await mixed.context().close();
 }
 (async () => {
   const browser = await L.start();
