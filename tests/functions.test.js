@@ -121,7 +121,7 @@ function hasPrivateContact(value) {
   await p.fill('[data-ff="kc"]', 'Cake comes out at 20:00.\nKeep the pass clear.');
   await tap(p, '[data-fe="review"]'); await L.settle(p, 200);
   const rv = await txt(p, '.fe-review') || '';
-  ok(/Check before confirming/.test(rv) && /18:30/.test(rv) && /event 18:00/.test(rv) && /Next out/.test(rv) && /Kitchen comment/.test(rv) && !/0400/.test(rv), 'review: the summary shows times, platters and the comment, never the phone');
+  ok(/Check before confirming/.test(rv) && /18:30/.test(rv) && /starts 18:00/.test(rv) && /Next out/.test(rv) && /Kitchen comment/.test(rv) && !/0400/.test(rv), 'review: the summary shows times, platters and the comment, never the phone');
   await p.click('[data-fe="confirm"]'); await p.click('[data-fe="confirm"]').catch(() => {});
   await L.waitFor(p, () => /Confirmed/.test((document.querySelector('.fe-head') || {}).textContent || ''));
   let s = await store(p);
@@ -285,7 +285,7 @@ function hasPrivateContact(value) {
   ok(/Whole function 12 platters/.test(wh) && /All 3 rounds added up/.test(wh) && /3 × Antipasto Platter/.test(wh) && /4 × Aussie Platter/.test(wh) && /5 × Pizza Platter/.test(wh), 'sheet: the whole function under Next out, 12 platters over 3 rounds (' + wh.slice(0, 160) + ')');
   ok((await p.$$('.fn-sheet .fn-whole a[href^="#/r/"]')).length === 3 && (await p.$$('.fn-sheet .fn-next a[href^="#/r/"]')).length === 2, 'sheet: every platter links to its recipe card');
   ok(/^Function/.test(await txt(p, '.fn-sheet .fn-eb') || '') && !!(await p.$('.fn-sheet .fn-grip')), 'sheet: the book\'s sheet top, a grip and the Function label');
-  ok(new RegExp(M.dayName(today) + ' · Beer garden · event 18:00').test(await txt(p, '.fn-sub') || ''), 'sheet: one line for the day, the place and the event start');
+  ok(new RegExp(M.dayName(today) + ' · Beer garden · starts 18:00').test(await txt(p, '.fn-sub') || ''), 'sheet: one line for the day, the place and the event start');
   const nx = (await txt(p, '.fn-next') || '').replace(/\s+/g, ' ');
   ok(/Next out 18:30 · round 1 of 3/.test(nx) && /Due 18:30, not sent yet/.test(nx) && /3 ?× ?Antipasto Platter ?2 ?× ?Aussie Platter/.test(nx), 'sheet: next out is round 1 at 18:30 with 3 Antipasto and 2 Aussie, late (' + nx.slice(0, 160) + ')');
   // a Sent tick the server refuses goes back and says so in red, above the sheet where its OK can be tapped (5 Nov 2026,
@@ -368,7 +368,7 @@ function hasPrivateContact(value) {
   await L.waitFor(p, () => /Tomorrow do/.test((document.getElementById('fn-band') || {}).textContent || ''));
   const bn = (await txt(p, '#fn-band') || '').replace(/\s+/g, ' ');
   ok(/Order today\s*Short notice Stock for Tomorrow do/.test(bn) && /on the order list/.test(bn), 'order: the band reminds the kitchen to order on the order day (' + bn.slice(0, 260) + ')');
-  ok(/Tomorrow\s*Tomorrow do · event 18:00 · food 12:00/.test(bn), 'tomorrow: a short line for tomorrow\'s function');
+  ok(/Tomorrow\s*Tomorrow do · starts 18:00 · food 12:00/.test(bn), 'tomorrow: a short line for tomorrow\'s function');
   ok(/^Functions today and soon/.test(bn), 'band: the label says today and soon (' + bn.slice(0, 60) + ')');
   // a short-notice order is a warning: since 26 Nov 2026 the minus is off on every page while one is up, so nothing that
   // needs the kitchen (or a trip waiting for Functions) can be folded away for the day (docs/device-coverage/step3/findings.md)

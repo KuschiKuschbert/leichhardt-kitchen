@@ -45,7 +45,7 @@ const flat = s => (s || '').replace(/\s+/g, ' ').trim();
     noteHtml: !!(c.querySelector('.fn-cnote b')), last: c.lastElementChild.className, cancel: !!c.querySelector('.fn-card-actions [data-fn="status"]') })));
   const c60 = cards.filter(c => c.name === 'Birthday 60th')[0] || {};
   ok(cards.map(c => c.name).join() === 'Birthday 60th,Club lunch,Wedding reception,Quiz night', 'list: today\'s two by the next round, then the booked days (' + cards.map(c => c.name).join() + ')');
-  ok(c60.eb === 'Event 13:45 · Function room · 40 guests' && /^Next out 14:10 Round 1 of 3: 2 × Antipasto, 2 × Pizza \(4 of 8\)$/.test(c60.next), 'a card today: the event line, and what goes out next (' + c60.eb + ' / ' + c60.next + ')');
+  ok(c60.eb === 'Starts 13:45 · Function room · 40 guests' && /^Next out 14:10 Round 1 of 3: 2 × Antipasto, 2 × Pizza \(4 of 8\)$/.test(c60.next), 'a card today: the start line, and what goes out next (' + c60.eb + ' / ' + c60.next + ')');
   ok(/Notes 3 gluten free, 1 vegan\. <b>Nut<\/b> allergy/.test(c60.note) && !c60.noteHtml, 'a card: the service and dietary notes in short, as text (' + c60.note + ')');
   ok(cards.filter(c => c.name === 'Wedding reception')[0].next === '', 'a card on another day: no next round');
   ok(cards.every(c => c.last === 'fn-card-actions' && c.cancel), 'Cancel is the last thing on every card');

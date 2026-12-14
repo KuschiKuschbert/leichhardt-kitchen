@@ -155,4 +155,10 @@ jsFiles.forEach(f => {
 });
 assert.deepEqual(twice, [], 'A top-level name declared twice in one file: the second silently replaces the first. Rename one: ' + twice.join('; '));
 
+// The function pieces read in the book's own text colours (14 Dec 2026, docs/events-options/brief.md, Smaller and flat:
+// the rest): no hand-written #3b3a36 and no --ink-soft, a token that was never defined. --ink for a line that carries the
+// work (what is booked, the notes, the next round), --muted for a line of times and place (docs/colour-coding.md).
+const oldGrey = css.split('\n').filter(l => /#3b3a36|--ink-soft/i.test(l)).map(l => l.trim().slice(0, 60));
+assert.deepEqual(oldGrey, [], 'The function pieces use --ink or --muted, never #3b3a36 or the undefined --ink-soft: ' + oldGrey.join('; '));
+
 console.log('PASS design patterns: ' + CLASSES.length + ' classes, ' + TOKENS.length + ' colours and type, ' + (HELPERS.length + GLOBALS.length) + ' helpers still in the code; no top-level name declared twice in ' + jsFiles.length + ' files');
