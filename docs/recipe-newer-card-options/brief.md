@@ -2,7 +2,7 @@
 
 Asked 14 Dec 2026 by the owner: "we gotta find a way so the headchef doesnt have to do that anymore for the future when we expand to multiple venues". "That" is tapping **Go back to the book file's copy** on each recipe whose head chef copy is older than a later change to `js/data.js` (19 recipes after the fold of 14 Dec, [recipe fold](../recipe-fold.md)).
 
-Status: council finished 14 Dec 2026, the recommendation below waits for the owner's choice. Nothing in the book has changed.
+**Chosen 14 Dec 2026 (owner): the recommended mix** (Final recommendation, below, with the follow-up's changes). Built in the same pull request as this study.
 
 ## The problem
 
