@@ -335,11 +335,13 @@ export function fold(repo, backup, opts) {
   recs.forEach(d => {
     const id = d.id, out = outcome[id];
     if (d.off || d.removed || !X.tidy(d.r, id) || !out || out === 'takenOut') return;
-    // a drawing made in the book stays in the book: the file keeps its own, so the copy keeps winning
-    if (['art', 'side', 'diagram'].some(k => isBook(d.r[k]))) return;
     const v = Number(d.v) || 0, upd = Number(d.upd) || 0;
     const t = out === 'fileNewer' && lastChange ? lastChange(id, upd) : 0;
     const when = typeof t === 'number' && isFinite(t) && t > 0 ? t : 0;
+    // a drawing made in the book stays in the book: the file cannot hold it, so a copy the file took in keeps winning. One
+    // the owner changed after waits for the head chef's choice, never taken by itself, as the newer card has not got his
+    // drawing (owner, 15 Dec 2026)
+    if (['art', 'side', 'diagram'].some(k => isBook(d.r[k]))) { if (out === 'fileNewer') lists.waiting[id] = [v, upd, when]; return; }
     // taken before and not saved again since: it stays taken, whatever the history says tonight
     if (same(prevLists.taken[id], d)) { lists.taken[id] = [v, upd, out === 'fileNewer' ? (when || prevLists.taken[id][2] || 0) : 0]; return; }
     if (out !== 'fileNewer') {
