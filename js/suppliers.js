@@ -792,7 +792,8 @@
      The answer: 'ok', 'later' (it could not start: within a minute of a failed look), 'fail' (it ended badly, or had
      not ended after 20 seconds) or 'wait' (a look that started before was still running after 20 seconds: it read the
      changes before the sales links came in, so it never says the cards; when it ends this phone looks once more, or when
-     the page opens again if it ended while the page was closed). */
+     the page opens again if it ended while the page was closed. Also when the page closed before this phone's own look
+     could start: nothing is read with the page closed). */
   var cardsToken = 0, CARDS_WAIT = 20000;
   function freshCards() {
     if (!P || typeof P.rxSync !== 'function' || typeof P.rxState !== 'function' || !window.LK_RX) return Promise.resolve('later');
@@ -802,6 +803,7 @@
         function finish(how) { if (done) return; done = true; clearTimeout(limit); window.removeEventListener('lk-rx-status', hear); resolve(how); }
         function go() {
           if (started || done || P.rxState() === 'loading') return;   // a look already running: ours starts when it ends
+          if (!M.root) { finish('wait'); return; }   // the page closed while it waited: it looks when the page opens again
           P.rxSync(true);
           if (!started) finish('later');   // it could not start: a minute after a failed look, or not signed in
         }
@@ -852,8 +854,9 @@
       // folded into js/data.js by the nightly fold: the card before is gone, so the line goes by its supplier item
       var before = X.sameAsFile(id) ? null : X.pristine(id);
       var same = !!c.base && c.base === X.fingerprint(id);
-      // moved: the book file may have changed since this copy, so the file's line is not the card before the change
-      out.set(id, { before: before, exact: !!before && c.v === 1 && c.src === 'book' && same, moved: !same, v: c.v, upd: c.upd, by: c.by });
+      // moved: the file's card is surely the card before only for the first change on this file. The owner's newer card
+      // may wait for the head chef's choice, and a later save (Keep mine) stamps the newer file as its base
+      out.set(id, { before: before, exact: !!before && c.v === 1 && c.src === 'book' && same, moved: !(same && c.v === 1), v: c.v, upd: c.upd, by: c.by });
     });
     return out;
   }
@@ -1867,6 +1870,7 @@
       sale.checking = ''; sale.note = '';
       var said = function (t) { sale.problem = t; draw(); focusBack('#su-sales-status'); };
       if (how === 'later') return said('Could not check the ' + card + ' card just now. Nothing saved. Try again in a minute.');
+      if (how === 'wait' && !M.root) return said('Nothing saved for ' + name + '. Try Update again.');   // the page closed while it looked
       if (how !== 'ok') return said('Could not check the ' + card + ' card. Nothing saved. Check the connection, then try again.');
       // the look took a moment: a lock, a Refresh or another save in between saves nothing
       if (!salesCanSave()) { if (canEdit()) said('Nothing saved for ' + name + '. Try Update again.'); else draw(); return; }

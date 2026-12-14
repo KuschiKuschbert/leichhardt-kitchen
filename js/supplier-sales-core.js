@@ -932,8 +932,9 @@
      changes: Map(card id -> { before, exact, moved, v, upd, by }) for the cards the page may compare: synced after the
      sales links were read and laid over the book as shown (js/suppliers.js salesCardChanges()). before: the js/data.js card
      before the change, null once folded or for a card made in the book. exact: the head chef's first change on this
-     js/data.js, so before is the card they changed. moved: js/data.js may have changed since their copy (the owner's
-     newer card waiting for their choice), so the line before is no "was": it is not what the card said when linked.
+     js/data.js, so before is the card they changed. moved: not sure js/data.js is the card before the change (anything
+     but the first change on the file this phone has: the owner's newer card waiting for their choice, or a later save
+     such as Keep mine stamped on it), so the line before is no "was" and the card is never found by its name before.
      Returns Map(dish name key -> { name, card: { id, name, was }, v, upd, by, parts: [{ i, sid, iid, amount, unit, line,
      now, was, pct, offer, why, till }] }). A part pairs with one card line and a line with one part: by the line before
      the change (the part is it plus a whole trim under 50 %, or the same count, and the line is for the part's supplier
@@ -981,7 +982,9 @@
     var memory = null, trims = null;
     // A line's usual supplier item: the one earlier links use for it, else one clear name match; null when unknown
     function pickOf(line) {
-      if (!memory) memory = cardMemory(links, list, catalogue);
+      // only links whose card did not change: a link made for the card before, fitted to the raised lines, lands its
+      // parts on the wrong lines (200 g of chips fits the topside raised to 180 g, the 165 g steak no longer does)
+      if (!memory) memory = cardMemory((links || []).filter(function (l) { var c = l && dishCard(l.name, list).recipe; return !c || !changes.has(c.id); }), list, catalogue);
       var pick = memory.get(line.key) || null;
       if (!pick && !unsettled(line.name)) {
         var scored = all.map(function (c) { return { c: c, score: nameScore(line.name, c.item) }; }).filter(function (x) { return x.score > 0; })
@@ -1010,7 +1013,7 @@
       var found = dishCard(link.name, list), card = found.recipe, renamed = false;
       if (!card && found.reason === 'none') {
         var olds = [];
-        changes.forEach(function (ch, id) { if (ch.before && byId.has(id) && dishCard(link.name, [ch.before]).recipe) olds.push(id); });
+        changes.forEach(function (ch, id) { if (ch.before && !ch.moved && byId.has(id) && dishCard(link.name, [ch.before]).recipe) olds.push(id); });
         if (olds.length === 1) { card = byId.get(olds[0]); renamed = true; }
       }
       var ch = card && changes.get(card.id);

@@ -779,7 +779,28 @@ test('a card whose book file changed after the head chef’s copy says the card 
   // the owner's newer card waits for the head chef's choice: the file's line is not what the card said when linked
   const p = short([link('Steak Sandwich', part(steak, 165, 'g', 1000))], cardSarnie, moved(cardSarnie, ['180 g']), { exact: false, moved: true }).get(S.nameKey('Steak Sandwich')).parts[0];
   assert.deepEqual([p.why, p.offer, p.was, p.now.q, p.pct], ['version', null, null, '180 g', 10]);
-  // not moved: the was stays, as for a later change on the same file
-  const later = short([link('Steak Sandwich', part(steak, 165, 'g', 1000))], cardSarnie, moved(cardSarnie, ['180 g']), { exact: false, v: 2 }).get(S.nameKey('Steak Sandwich')).parts[0];
-  assert.deepEqual([later.why, later.was.q], ['version', '150 g']);
+  // the page says moved for any change after the first (Keep mine stamps the newer file as the copy's base): no was
+  const later = short([link('Steak Sandwich', part(steak, 165, 'g', 1000))], cardSarnie, moved(cardSarnie, ['180 g']), { exact: false, v: 2, moved: true }).get(S.nameKey('Steak Sandwich')).parts[0];
+  assert.deepEqual([later.why, later.was], ['version', null]);
+  // a till name that is only the moved file's name is not found by it: the book never called the card that
+  const sanga = moved(cardSarnie, ['180 g'], { name: 'Steak Sanga' });
+  assert.equal(short([link('Steak Sandwich', part(steak, 165, 'g', 1000))], cardSarnie, sanga, { exact: false, moved: true }).size, 0);
+  // the first change on an unmoved file keeps both
+  assert.equal(short([link('Steak Sandwich', part(steak, 165, 'g', 1000))], cardSarnie, sanga).get(S.nameKey('Steak Sandwich')).card.was, 'Steak Sandwich');
+});
+
+test('the dish’s own link never says which item a raised line is: 200 g of chips fits the topside raised to 180 g', () => {
+  const chips = { id: 'sample-chips', name: 'FROZEN CHIPS STRAIGHT CUT', pack: '', orderUnit: 'kg', parUnit: 'kg', factor: 1 };
+  const bacon = { id: 'sample-bacon', name: 'BACON SHORTCUT', pack: '', orderUnit: 'kg', parUnit: 'kg', factor: 1 };
+  const shop = [{ id: supplierId, name: 'Sample', items: [steak, chips, bacon] }];
+  const sarnie = { id: 'card-sarnie', kind: 'main', name: 'Steak Sandwich', ingredients: [{ q: '150 g', name: 'Rump' }, { q: '90 g', name: 'Shortcut bacon' }, { q: '1 portion', name: 'Chips', note: '200 g raw' }] };
+  const raised = moved(sarnie, ['180 g']), book = [...stepFourCards, raised];
+  // the chips part, bought by the kg, fits only the raised steak line; the steak part no longer does
+  const said = short([link('Steak Sandwich', part(steak, 165, 'g', 1000), part(bacon, 90, 'g', 1000), part(chips, 200, 'g', 1000))], sarnie, raised, {}, book, shop).get(S.nameKey('Steak Sandwich'));
+  assert.ok(said, 'the raise is said');
+  assert.deepEqual(said.parts.map(p => [p.iid, p.offer]), [[steak.id, { amount: 198, unit: 'g' }]]);
+  // Scale amounts by 1.2: the 165 g steak fits only the raised 108 g bacon line, and both raises are said at once
+  const scaled = moved(sarnie, ['180 g', '108 g']);
+  const both = short([link('Steak Sandwich', part(steak, 165, 'g', 1000), part(bacon, 90, 'g', 1000))], sarnie, scaled, {}, [...stepFourCards, scaled], shop).get(S.nameKey('Steak Sandwich'));
+  assert.deepEqual(both.parts.map(p => [p.iid, p.offer]), [[steak.id, { amount: 198, unit: 'g' }], [bacon.id, { amount: 108, unit: 'g' }]]);
 });
