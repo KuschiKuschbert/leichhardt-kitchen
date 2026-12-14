@@ -3,6 +3,12 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## Live click tests wait for the published site, 14 December 2026
+
+One live run failed safe-text because GitHub Pages answered 503 for a guide picture just after a publish ([flaky tests](flaky-tests.md), Seven files). The gate job of Live click tests now runs `scripts/live-ready.mjs` once: it waits, up to 4 minutes, until `index.html`, `sw.js`, `js/app.js`, `js/prep.js` and a guide picture answer 200 and, after a publish run, match the commit it published byte for byte. Not ready in time: the gate fails with a clear error and no test runs. The detail: [site publishing](site-publishing.md#what-follows-it).
+
+Files: `scripts/live-ready.mjs`, `.github/workflows/live-tests.yml`, `tests/live-ready.test.js`, `docs/site-publishing.md`, `docs/flaky-tests.md`, `docs/open-work.md`, `CLAUDE.md`.
+
 ## Seven flaky click test files, 14 December 2026
 
 The owner asked to work open item 4. Seven files the weekly report (#523) marked "Yes" were made to fail here first, then fixed one per pull request. Two were the book: Find and On this page lost the keyboard when the admin panel drew again (#1125, `js/prep.js` draw()), and a recipe saved on a slow signal kept the older allergens on its card (#1124, `js/manage.js` save()). Three were the test: prep-standards-recovery (#1126), cooling-confirmation (#1128), function-order-reminder (#1129). cleaning-results was already fixed (#1061); safe-text was GitHub Pages answering 503 once. The story: [flaky tests](flaky-tests.md), Seven files.

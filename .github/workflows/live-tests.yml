@@ -28,7 +28,8 @@ jobs:
     name: Was the site published
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    # the wait below gives up after 4 minutes, well inside this, so its own ::error shows
+    timeout-minutes: 8
     outputs:
       run: ${{ steps.look.outputs.run }}
     steps:
@@ -45,6 +46,34 @@ jobs:
           # Publish site: only when its Deploy job published (an unanswered look runs the tests anyway)
           n=$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs" --jq '[.jobs[] | select(.name == "Deploy" and .conclusion == "success")] | length' 2>/dev/null || echo 1)
           if [ "$n" = 0 ]; then echo "Nothing was published: no live tests."; echo "run=false" >> "$GITHUB_OUTPUT"; else echo "run=true" >> "$GITHUB_OUTPUT"; fi
+      # Wait for the published site (14 Dec 2026, docs/site-publishing.md): GitHub Pages answered 503 for a guide picture
+      # just after a publish and safe-text failed a live run. Once here, not once a share: until index.html, sw.js,
+      # js/app.js, js/prep.js and a guide picture answer 200 and, after a publish run, are byte for byte the commit it
+      # published (the book carries no version number, so the files are the version). A run by hand may follow a main
+      # that is held for the next window, so it only waits for the answers. Not ready in 4 minutes: the gate fails and no
+      # test runs against a half-published site.
+      - uses: actions/checkout@v4
+        if: steps.look.outputs.run == 'true'
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          filter: blob:none
+          sparse-checkout: |
+            scripts
+            js
+            guides
+      - uses: actions/setup-node@v4
+        if: steps.look.outputs.run == 'true'
+        with:
+          node-version: 22
+      - name: Wait for the published site
+        if: steps.look.outputs.run == 'true'
+        env:
+          BASE: https://kuschikuschbert.github.io/leichhardt-kitchen/
+          COMPARE: ${{ github.event_name == 'workflow_run' }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          compare=""; if [ "$COMPARE" = true ]; then compare="--compare"; fi
+          node scripts/live-ready.mjs "$BASE" --root . --sha "$SHA" --limit-ms 240000 --every-ms 10000 $compare
   test:
     needs: gate
     if: needs.gate.outputs.run == 'true'
