@@ -5,9 +5,9 @@ Dated entries come first. At the start of a month, move the month before last in
 
 ## Live click tests wait for the published site, 14 December 2026
 
-One live run failed safe-text because GitHub Pages answered 503 for a guide picture just after a publish ([flaky tests](flaky-tests.md), Seven files). The gate job of Live click tests now runs `scripts/live-ready.mjs` once: it waits, up to 4 minutes, until `index.html`, `sw.js`, `js/app.js`, `js/prep.js` and a guide picture answer 200 and, after a publish run, match the commit it published byte for byte. Not ready in time: the gate fails with a clear error and no test runs. The detail: [site publishing](site-publishing.md#what-follows-it).
+One live run failed safe-text because GitHub Pages answered 503 for a guide picture just after a publish ([flaky tests](flaky-tests.md), Seven files). The gate job of Live click tests now runs `scripts/live-ready.mjs` once: it waits, up to 4 minutes, until `index.html`, `sw.js`, `js/app.js`, `js/prep.js` and a guide picture answer 200. Only after a publish GitHub follows by itself (`workflow_run`) are those five also matched, byte for byte, with the commit published; a run by hand and a window publish's run only wait for the answers. A newer publish live instead: this older run skips its tests. A commit from before this change has no script: a notice, and the tests run as before. Not ready in time: the gate fails with a clear error and no test runs. The detail: [site publishing](site-publishing.md#what-follows-it).
 
-Files: `scripts/live-ready.mjs`, `.github/workflows/live-tests.yml`, `tests/live-ready.test.js`, `docs/site-publishing.md`, `docs/flaky-tests.md`, `docs/open-work.md`, `CLAUDE.md`.
+Files: `scripts/live-ready.mjs`, `.github/workflows/live-tests.yml`, `tests/live-ready.test.js`, `docs/site-publishing.md`, `docs/testing.md`, `docs/flaky-tests.md`, `docs/open-work.md`, `CLAUDE.md`.
 
 ## Seven flaky click test files, 14 December 2026
 
