@@ -254,6 +254,62 @@ const NOT = /Allergens not checked yet/;
     'new recipe changed after Save: the later change moves to the recipe and saves as version 2 with no clash (left as new ' + !!asNew + ', by name ' + (byName && byName.e.d.yield) + ', kept box ' + keptNew + ', clash ' + clash3 + ', v ' + (s2n && s2n.v) + ')');
   ok(p.errors.length === 0, 'new recipe changed after Save: no page errors ' + p.errors.join(' | '));
   await p.context().close();
+
+  /* A second new recipe started while the first one's answer is out: New recipe has one shared draft, so by the time
+     the answer comes it holds the second recipe. The first save's landing leaves it alone: it is not moved onto the
+     recipe just saved (the review of this change found that), and its "kept as a draft" slip is not rewritten. */
+  p = await L.open(b, '#/recipes', { who: 'ann', extra: cfg(), wait: 1500 });
+  await synced(p);
+  await go(p, '#/manage/new');
+  await wait(p, () => !!document.getElementById('mg-name'));
+  await L.reveal(p, '#mg-name'); await p.fill('#mg-name', 'Zz Test Relish');
+  await L.reveal(p, '[data-mg="ing-add"]'); await p.click('[data-mg="ing-add"]'); await L.settle(p, 150);
+  await L.reveal(p, '[data-f="ing.0.q"]'); await p.fill('[data-f="ing.0.q"]', '1 kg'); await p.fill('[data-f="ing.0.name"]', 'Tomato');
+  await L.reveal(p, '#mg-ss-0'); await p.fill('#mg-ss-0', 'Cook the tomato down.'); await L.settle(p, 200);
+  await p.evaluate(() => { window.__fake.mode = 'hold'; });
+  await p.click('[data-mg="save"]');
+  const held4 = await wait(p, k => { const s = window.__fake.dump()[k]; return !!(s && s.v === 1); }, fsKey(['recipes', 'zz-test-relish']), 8000);
+  await go(p, '#/recipes');
+  await go(p, '#/manage/new');
+  await wait(p, () => !!document.getElementById('mg-name'));
+  // the first recipe's draft, kept when its form was left, is offered: thrown away, then the second recipe typed
+  if (await p.$('.mg-kept')) { await p.click('[data-mg="kept-drop"]'); await L.settle(p, 150); await p.click('[data-mg="kept-drop"]'); await L.settle(p, 200); }
+  await L.reveal(p, '#mg-name'); await p.fill('#mg-name', 'Zz Test Pickle'); await L.settle(p, 600);
+  await go(p, '#/recipes');
+  await p.evaluate(() => { window.__fake.mode = 'ok'; window.__fake.release(); });
+  await wait(p, () => !!(window.LK_APP && window.LK_APP.byId('zz-test-relish')), null, 4000);
+  const second = await draft(p, 'lk.mg.draft.new'), onFirst = await draft(p, 'lk.mg.draft.zz-test-relish'), slip4 = await toastNow(p);
+  ok(held4 && !!second && second.e.d.name === 'Zz Test Pickle' && !onFirst && !/Saved Zz Test Relish/.test(slip4),
+    'a second new recipe started before the first one\'s answer: its draft stays on New recipe and nothing lands on the first (new ' + (second && second.e.d.name) + ', on the first ' + (onFirst && onFirst.e.d.name) + ', slip ' + JSON.stringify(slip4) + ')');
+  await go(p, '#/manage/r/zz-test-relish');
+  await wait(p, () => !!document.getElementById('mg-name'));
+  const keptFirst = !!(await p.$('.mg-kept'));
+  ok(!keptFirst, 'the first new recipe reopened: no kept changes offered (kept box ' + keptFirst + ')');
+  ok(p.errors.length === 0, 'two new recipes, one answer held: no page errors ' + p.errors.join(' | '));
+  await p.context().close();
+
+  /* Another recipe left while the first one's answer is out: the slip on screen says that other recipe's changes are
+     kept. The first save's landing does not turn it into "Saved" for the first recipe. */
+  p = await L.open(b, '#/recipes', { who: 'ann', extra: Object.assign(cfg(), changes()), wait: 1500 });
+  await synced(p);
+  await go(p, '#/manage/r/zz-rice');
+  await wait(p, () => !!document.getElementById('mg-name'));
+  await L.openRow(p, 0);
+  await p.click('[data-mg="none"][data-i="0"]'); await L.settle(p, 200);
+  await p.evaluate(() => { window.__fake.mode = 'hold'; });
+  await p.click('[data-mg="save"]');
+  const held5 = await wait(p, k => { const s = window.__fake.dump()[k]; return !!(s && s.v === 2); }, fsKey(['recipes', 'zz-rice']), 8000);
+  await go(p, '#/manage/r/zz-slaw');
+  await wait(p, () => !!document.getElementById('mg-name'));
+  await L.reveal(p, '#mg-yield'); await p.fill('#mg-yield', '2 plates'); await L.settle(p, 600);
+  await go(p, '#/recipes');
+  await p.evaluate(() => { window.__fake.mode = 'ok'; window.__fake.release(); });
+  const gone5 = await wait(p, () => !localStorage.getItem('lk.mg.draft.zz-rice'), null, 3000);
+  const slip5 = await toastNow(p), slaw = await draft(p, 'lk.mg.draft.zz-slaw');
+  ok(held5 && gone5 && /kept as a draft/.test(slip5) && !/Saved Zz Test Rice/.test(slip5) && !!slaw && slaw.e.d.yield === '2 plates',
+    'another recipe left before the answer: its kept slip stays, the saved recipe\'s draft goes (rice draft gone ' + gone5 + ', slip ' + JSON.stringify(slip5) + ', slaw draft ' + (slaw && slaw.e.d.yield) + ')');
+  ok(p.errors.length === 0, 'another recipe left before the answer: no page errors ' + p.errors.join(' | '));
+  await p.context().close();
   await b.close();
   L.report(R);
 })().catch(e => { console.error(e); process.exit(1); });

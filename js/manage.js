@@ -338,17 +338,19 @@
   /* A save answered after the form was left (14 Dec 2026): leaving kept the form as a draft, as it was at Save. Once the
      save lands, a draft that holds just what was saved goes, so reopening offers nothing. A change made after Save stays
      kept: the draft holds no version, so it opens on the saved copy with no clash. A new recipe's draft moves to its
-     name, as the open form does after a save, so it opens on the saved copy too and never on a blank new form. */
+     name, as the open form does after a save, so it opens on the saved copy too and never on a blank new form. Only a
+     draft of this recipe is touched: New recipe shares one draft, so it can hold another new recipe started since. */
+  var keptSlip = '';
   function settleLeft(e, owner, id, submitted, said) {
     var key = draftKey(e.key), raw = lsGet(key), kept = null;
     try { kept = JSON.parse(raw || 'null'); } catch (x) {}
-    if (!kept || !kept.e || kept.identity && kept.identity !== owner) return;
+    if (!kept || !kept.e || kept.identity && kept.identity !== owner || (kept.e.id || '') !== id) return;
     var km = kept.e.meta || {}, same = JSON.stringify([kept.e.d, kept.e.menu, km.removed, km.off]) === submitted;
     if (same) lsSet(key, '');
     else if (e.isNew && draftKey(id) !== key && !lsGet(draftKey(id))) { lsSet(draftKey(id), raw); lsSet(key, ''); }
-    // the slip that said "kept as a draft" says what is true now, only while it still shows and only for the person
-    // who saved: nothing new comes up over the page they went to
-    if (identity() === owner && toastEl && /kept as a draft/.test(toastEl.textContent)) toast('Saved ' + said + (same ? '' : ' Your later changes are kept as a draft on this device.'), true);
+    // the slip that said "kept as a draft" for this recipe says what is true now, only while it still shows and only
+    // for the person who saved: nothing new comes up over the page they went to, and another recipe's slip stays
+    if (keptSlip === e.key && identity() === owner && toastEl && /kept as a draft/.test(toastEl.textContent)) { keptSlip = ''; toast('Saved ' + said + (same ? '' : ' Your later changes are kept as a draft on this device.'), true); }
   }
   function dirty() { var e = M.ed; return !!(e && e.d && snapOf(e) !== e.snap); }
   // Save on a recipe already in the book is off until something changed: a save makes a new version, and for a recipe
@@ -1297,7 +1299,7 @@
     // a red slip belongs to the editor: it does not stay over the next page (nothing over a list in service)
     toastBadOff();
     // only when they were kept: while the kept box shows, the form holds the saved copy and nothing is kept
-    if (M.ed && dirty() && M.root && keepNow()) toast('Your changes are kept as a draft on this device.');
+    if (M.ed && dirty() && M.root && keepNow()) { toast('Your changes are kept as a draft on this device.'); keptSlip = M.ed.key; }
     M.root = null; M.sub = []; drawn = ''; M.ed = null; M.identity = ''; M.suspended = false;
     if (hadRoot) window.dispatchEvent(new Event('lk-nav'));
   }
