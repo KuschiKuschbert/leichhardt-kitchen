@@ -3,6 +3,12 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## KBSnap reports read through Gmail's copy, 14 December 2026
+
+The first night on KBSnap 2.10 read 0 of 3 reports: Gmail rebuilds the copy the book's mailbox gets and drops the HTML comment that holds the data line. The reader now also reads the data line as words, and without it the numbers the report shows. Note: `docs/kbsnap.md` (Gmail drops the data line).
+
+Files: `scripts/kbsnap-core.mjs` (`readPage()`, `pageWords()`, `readDataLine()`), `scripts/nightly-kbsnap.mjs`, `docs/kbsnap.md`. Tests: `scripts/kbsnap-check.mjs`.
+
 ## Live click tests wait for the published site, 14 December 2026
 
 One live run failed safe-text because GitHub Pages answered 503 for a guide picture just after a publish ([flaky tests](flaky-tests.md), Seven files). The gate job of Live click tests now runs `scripts/live-ready.mjs` once: it waits, up to 4 minutes, until `index.html`, `sw.js`, `js/app.js`, `js/prep.js` and a guide picture answer 200. Only after a publish GitHub follows by itself (`workflow_run`) are those five also matched, byte for byte, with the commit published; a run by hand and a window publish's run only wait for the answers. A newer publish live instead: this older run skips its tests. A commit from before this change has no script: a notice, and the tests run as before. Not ready in time: the gate fails with a clear error and no test runs. The detail: [site publishing](site-publishing.md#what-follows-it).

@@ -24,7 +24,7 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { createRequire } from 'module';
 import { createHash } from 'node:crypto';
 import { simpleParser } from 'mailparser';
-import { qldDay, addDays, readDataLine, pickDays, mergeDays, LOOK_BACK } from './kbsnap-core.mjs';
+import { qldDay, addDays, readDataLine, readPage, pickDays, mergeDays, LOOK_BACK } from './kbsnap-core.mjs';
 import { writeLines } from './cover-lines.mjs';
 
 const MAX_MAILS = 80;   // a week of reports is about 8; anything more is not KBSnap's
@@ -47,7 +47,9 @@ export async function readMail(source, at) {
   try {
     const m = await simpleParser(source, { skipImageLinks: true, skipTextToHtml: true, skipTextLinks: true });
     const addr = m.from && m.from.value && m.from.value[0] && m.from.value[0].address || '';
-    return { line: readDataLine(m.html || m.text || ''), at: +at || 0, from: senderHash(addr), signed: signedByGmail(m.headers) };
+    // the data line first (the page, then the text part); without it, the numbers the page shows
+    const line = readDataLine(m.html || '') || readDataLine(m.text || '') || readPage(m.html || '');
+    return { line, at: +at || 0, from: senderHash(addr), signed: signedByGmail(m.headers) };
   } catch {
     return { line: null, at: +at || 0, from: '', signed: false };
   }
@@ -86,8 +88,11 @@ export async function readKbsnap(K, cfg, venue, get = gmailMails, clock = Date.n
   const read = [];
   for (const m of mails.slice(-MAX_MAILS)) read.push(await readMail(m.source, m.at));
   const signed = read.filter(r => r.signed), unsigned = read.length - signed.length;
+  // A report read from its page names no venue: it came through this venue's own label, so it is this venue's.
+  const page = signed.filter(r => r.line && r.line.page).length;
+  for (const r of signed) if (r.line && r.line.page) r.line = { ...r.line, venue };
   const { days, sender, n } = pickDays(signed, venue, prev && prev.sender || '');
-  const last = { mails: read.length, unsigned, ...n, days: Object.keys(days).length };
+  const last = { mails: read.length, unsigned, page, ...n, days: Object.keys(days).length };
   await ref.set({ v: 1, okAt: clock, triedAt: clock, failedAt: 0, sender, days: mergeDays(kept, days, today), last });
   return { ok: true, ...last };
 }
@@ -104,7 +109,7 @@ if (main) {
   const K = getFirestore().collection('kitchens').doc(pin);
   try {
     const r = await readKbsnap(K, venue.kbsnap, venue.id);
-    if (r.ok) console.log('KBSnap reports: ' + r.mails + ' emails, ' + r.read + ' read for ' + r.days + ' days; left out: ' +
+    if (r.ok) console.log('KBSnap reports: ' + r.mails + ' emails, ' + r.read + ' read for ' + r.days + ' days (' + (r.page || 0) + ' from the page, no data line); left out: ' +
       r.unsigned + ' not signed, ' + r.noLine + ' no data line, ' + r.badService + ' services unreadable, ' + r.noVenue + ' no venue, ' + r.otherVenue + ' another venue, ' + r.otherSender + ' another sender.');
     else { console.log('KBSnap mailbox not read. The days already kept stay.'); process.exitCode = 1; }
   } catch {
