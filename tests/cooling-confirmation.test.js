@@ -92,8 +92,17 @@ async function openClock(p) {
         await other.evaluate(() => LK_PREP.coolingOpen(document.querySelector('.cooling-chip')));
         await L.waitFor(other, () => !!document.querySelector('.cooling-menu'));
         const due = { ...first(), run: 'cooling-confirmation-02', rev: 3 };
+        // The marker reaches the sibling tab only through its storage event, which a busy runner can deliver after the
+        // Escape below. Count it here: the book's listener was added at load, so it has already run when this one does.
+        await other.evaluate(() => {
+          window.__coolingMarkers = 0;
+          window.addEventListener('storage', e => {
+            if (String(e.key).indexOf('lk.cooling.seen.') === 0 && String(e.newValue).includes('cooling-confirmation-02_1')) window.__coolingMarkers++;
+          });
+        });
         await server(p, CURRENT, due); await ping(p);
         await server(other, CURRENT, due);
+        await L.waitFor(other, () => window.__coolingMarkers > 0, null, 8000);
         await other.keyboard.press('Escape');
         ok(await quiet(other), 'A queued sibling tab receives the device presentation marker and does not repeat the ping');
         ok(!await read(other, RECORDED), 'Cross-tab presentation suppression does not manufacture completion');
