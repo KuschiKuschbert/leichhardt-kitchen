@@ -40,7 +40,9 @@ const peak = o => o.connected[0].gain.events.filter(e => e[0] === 'ramp')[0][1];
   check(h.api.playCooling() === false && !h.audio, 'An untouched device does not create audio or ring');
   h.api.wake(); await settle();
   const before = h.resumeCalls;
-  check(h.api.playCooling() === true, 'A gesture-woken device accepts the cooling alert'); await settle();
+  let playedNow = 0;
+  check(h.api.playCooling(() => playedNow++) === true, 'A gesture-woken device accepts the cooling alert'); await settle();
+  check(playedNow === 1, 'The caller hears back once the three chimes are really scheduled');
   const notes = roots(h), begins = notes.filter(o => o.frequency.value === 784).map(o => o.started);
   check(h.resumeCalls === before + 1, 'The entire sequence asks the browser to resume once');
   check(notes.length === 6 && h.oscillators.length === 18, 'Three two-note chimes each have their original three harmonics');
@@ -77,13 +79,14 @@ const peak = o => o.connected[0].gain.events.filter(e => e[0] === 'ramp')[0][1];
   h.sleep(); await settle(); check(h.audio.state === 'suspended', 'The mixed cancellation returns to sleep after the late resume');
 
   for (const cancel of ['stop', 'hidden', 'pagehide', 'tap']) {
-    h = harness(); h.api.wake(); await settle(); h.hold(true); h.api.playCooling();
+    let late = 0;
+    h = harness(); h.api.wake(); await settle(); h.hold(true); h.api.playCooling(() => late++);
     if (cancel === 'stop') { h.api.stopCooling(); h.sleep(); }
     if (cancel === 'hidden') { h.document.visibilityState = 'hidden'; h.event('visibilitychange'); }
     if (cancel === 'pagehide') h.event('pagehide');
     if (cancel === 'tap') h.event('mousedown');
     h.release(); await settle();
-    check(h.oscillators.length === 0, cancel + ': a held resume never produces a late chime');
+    check(h.oscillators.length === 0 && late === 0, cancel + ': a held resume never produces a late chime, and never reports one');
     h.sleep(); await settle(); check(h.audio.state === 'suspended', cancel + ': a cancelled held resume also returns to sleep');
   }
   h = harness(); h.api.wake(); await settle(); h.hold(true); h.api.playCooling(); h.api.playCooling(); h.release(); await settle();

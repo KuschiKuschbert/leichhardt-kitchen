@@ -23,6 +23,8 @@ export function probeChecks(fs, pin) {
     ['individual pings cannot be queried while signed out', () => fs.query(K.slice(0, -1), 'directnotes', 'to', 'EQUAL', str('probe')), false],
     ['individual ping receipts cannot be read while signed out', () => fs.get(K + 'directnotes/' + id + '/seen/' + day + '_probe'), false],
     ['pings for everyone cannot be read by a device that is not a kitchen screen', () => fs.query(K.slice(0, -1), 'notes', 'until', 'GREATER_THAN_OR_EQUAL', str(day)), false],
+    ['the cooling timer cannot be read by a device that is not a kitchen screen', () => fs.get(K + 'cooling/current'), false],
+    ['the cooling confirmations cannot be read by a device that is not a kitchen screen', () => fs.get(K + 'cooling/recorded'), false],
     ['kitchen screens cannot be listed while signed out', () => fs.query(K.slice(0, -1), 'pingscreens', 'v', 'EQUAL', num(1)), false],
     ['a kitchen screen cannot be turned on while signed out', () => fs.patch(K + 'pingscreens/' + id, { by: str('probe'), at: num(Date.now()), v: num(1) }), false],
     ['functions cannot be read while signed out', () => fs.get(K + 'functions/' + id), false],

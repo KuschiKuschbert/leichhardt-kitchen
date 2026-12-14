@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Cooling checks on a locked kitchen screen, 14 December 2026
+
+Open item 9. The owner said yes to showing the cooling two-hour and four-hour checks on a locked screen with Pings when locked on. Round 1: Build smaller, 3 of 5 ([brief](cooling-locked-options/brief.md)). Round 2: three designs scored by seven reviewers, A first with all seven; the recommendation is A with B's one sentence and Settings line and a lock-screen sound flag, checked by the skeptic and the keeper. The owner chose it ("Build the recommended cooling design") and it is built: the cooling block first in the lock panel, the chimes once per stage, its own could-not-check line, the update hold, the Settings line, and the read for a turned-on screen in the rules ([locked pings](locked-pings.md)).
+
+Files: `js/prep.js` (`lcWatch()`, `lcDue()`, `lcHold()`, `lcHTML()`, `lcRing()`, `coolingChime()`), `js/upkeep.js` (`lkCoolHold()`), `js/app.js` (the Settings line), `css/app.css` (`.lc`), `firestore.rules` (`coolScreen()`), `tests/locked-cooling.test.js` (new), `tests/fake/firebase-firestore.js`, `tests/rules/locked-pings.test.mjs`, `tests/rules/probe-checks.mjs`, `tests/design-patterns.test.js`, `tests/proofs/locked-cooling.proof.js`, `docs/cooling-locked-options/brief.md` and its pictures, `docs/locked-pings.md`, `docs/operandio-cooling.md`, `docs/design-patterns.md`, `docs/firestore-usage.md`, `docs/open-work.md`.
+
 ## Records: a missed cleaning job is amber, 14 December 2026
 
 Open item 7 asked which colour Records' own "Missed:" line should be, since the jobs by section below it show a miss as attention. The owner chose amber. The line (`.rec-attn`) has the `.rec-miss` block's orange edge in bold ink, and the Records list's "Cleaning: n missed" (`.rec-attn-n`) is bold `--small-ink` ([decision](head-chef-decisions.md), [design patterns](design-patterns.md)). `tests/cleaning-results.test.js`: 6 of 97 fail on the old book, 0 now. Proof: `tests/proofs/records-missed-amber.proof.js`.
@@ -19,6 +25,10 @@ Files: `docs/open-work.md`.
 From "Bringing the code in line" in [open work](open-work.md). The backup's "Last night's backup" step asked for one page of 100 saved files, as Fold recipes did before #1098. When last night's file sat past it, every day was read again: more reads, nothing lost. It now asks for every page (`gh api --paginate`) and takes the newest of this venue's files, whichever page it is on ([backup recovery](backup-recovery.md)). `tests/backup-lookup.test.js` runs the step's own script with a stand-in gh: 3 of its 7 checks fail on the old step, 0 now.
 
 Files: `.github/workflows/nightly-backup.yml`, `tests/backup-lookup.test.js`, `docs/backup-recovery.md`, `docs/open-work.md`.
+
+## The card line on a sales link (reader), 15 December 2026
+
+Step 1 of open item 21 (Update to the new card, exact). A saved link part may carry the card line it was linked for (`line`, the name and note key) and the card's amount for it then (`lineQ`). Every phone now reads and keeps them; nothing saves new ones yet, so nothing changes on screen. Change on the same dish and item keeps the line with the card's amount now, when the saved amount still counts it; a copy to another till name, a different item or a line not on the card exactly once drops it. Step 2 saves them from the recipe card and brings back Update. Note: `docs/supplier-sales.md` (The card line on a link). Files: `js/supplier-sales-core.js` (`validateLink()` with `cardText()`, `cardLineFor()`, `?v=10`), `js/suppliers.js` (`saveSalesLink()` keeps the line, `noLine()` for a copy, the core loaded again without `cardLineFor()`), `js/prep.js` (the weekly sales reminder loads the core at `?v=10`). Tests: `tests/supplier-sales-core.test.js` (the card line through a save and a re-import; fails on the old core), `tests/supplier-sales-line.test.js` (new; fails on the old page), `tests/supplier-module-version.test.js` (`?v=10`).
 
 ## Card changed in Sales links, 14 December 2026
 

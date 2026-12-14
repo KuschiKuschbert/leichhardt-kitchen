@@ -28,6 +28,8 @@
   function epoch() { return B().now(); }
   function day(ms) { return B().day(ms); }
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
+  // A copy of a link part for another dish name: that dish has its own card, so the card line goes (open item 21)
+  function noLine(p) { delete p.line; delete p.lineQ; return p; }
   function uuid(prefix) {
     if (window.crypto && window.crypto.randomUUID) return prefix + '-' + window.crypto.randomUUID();
     var bytes = new Uint8Array(16); window.crypto.getRandomValues(bytes);
@@ -731,7 +733,7 @@
   function salesEnabled() { return window.LK_SUPPLIER_SALES_ENABLED === true; }
   function salesCore() { return window.LK_SUP_SALES_CORE; }
   function salesWithAssets() {
-    if (!salesCoreLoad) salesCoreLoad = (salesCore() && salesCore().prepareHistory && salesCore().planPortionMap && salesCore().coverDays && salesCore().cardPlan && salesCore().cardShort ? Promise.resolve() : A.load('js/supplier-sales-core.js?v=9')).then(function () {
+    if (!salesCoreLoad) salesCoreLoad = (salesCore() && salesCore().prepareHistory && salesCore().planPortionMap && salesCore().coverDays && salesCore().cardPlan && salesCore().cardShort && salesCore().cardLineFor ? Promise.resolve() : A.load('js/supplier-sales-core.js?v=10')).then(function () {
       if (!salesCore() || salesCore().API !== 1) throw { code: 'version' };
     }).catch(function (e) { salesCoreLoad = null; throw e; });
     return salesCoreLoad;
@@ -1598,6 +1600,15 @@
     var sale = M.sales, form = sale.link, data = sale.data, core = salesCore();
     if (!form || !data || !canEdit() || !sale.ready || sale.reading || sale.stale || (ignored && !form.ignore)) return;
     var link, links, key = core.nameKey(form.name);
+    // The card line a saved item was linked for stays with it while the dish and the item stay the same (open item
+    // 21), with the card's amount now, when the amount saved still counts that line (core cardLineFor()). A different
+    // item, another dish's link, cards not looked at since the sales came in, or an amount short of the card drop it.
+    var had = data.links.filter(function (l) { return core.nameKey(l.name) === key; })[0];
+    var card = had && sale.cards === 'ok' ? core.dishCard(form.name, salesRecipes()).recipe : null;
+    var lineOf = function (part) {
+      var old = card && had.parts.filter(function (q) { return q.sid === part.sid && q.iid === part.iid && q.line; })[0];
+      return Object.assign(part, (old && core.cardLineFor(part, card, old.line)) || {});
+    };
     try {
       link = core.validateLink({ name: form.name, parts: ignored ? [] : form.parts.map(function (p) {
         var i = salesCatalogueItem(p.sid, p.iid);
@@ -1608,8 +1619,8 @@
         var orderUnit = i.orderUnit || p.orderUnit, per = salesConversion(p, i);
         if (!C.normaliseUnit(orderUnit)) throw { code: 'invalid', message: 'Type how ' + i.name + ' is ordered, like case or kg.' };
         if (per === null && !(Number(p.perOrder) > 0)) throw { code: 'invalid', message: 'Type how many ' + C.normaliseUnit(p.unit) + ' are in one ' + C.normaliseUnit(orderUnit) + '.' };
-        return { sid: p.sid, iid: p.iid, amount: Number(p.amount), unit: p.unit, perOrder: per !== null ? per : Number(p.perOrder),
-          orderUnit: orderUnit, catalogueKey: core.catalogKey(i) };
+        return lineOf({ sid: p.sid, iid: p.iid, amount: Number(p.amount), unit: p.unit, perOrder: per !== null ? per : Number(p.perOrder),
+          orderUnit: orderUnit, catalogueKey: core.catalogKey(i) });
       }) });
       links = data.links.filter(function (l) { return core.nameKey(l.name) !== key; }).concat([link]);
       var issue = core.suggest(data.report, links, M.suppliers).review.find(function (row) { return core.nameKey(row.name) === key; });
@@ -1867,7 +1878,7 @@
     var have = new Set(data.links.map(function (l) { return core.nameKey(l.name); }));
     var names = a.names.filter(function (n) { return a.ticked.has(core.nameKey(n)) && !have.has(core.nameKey(n)); }), links;
     try {
-      var build = function () { return data.links.concat(names.map(function (n) { return core.validateLink({ name: n, parts: clone(from.parts) }); })); };
+      var build = function () { return data.links.concat(names.map(function (n) { return core.validateLink({ name: n, parts: clone(from.parts).map(noLine) }); })); };
       links = build();
       // a dish the sums would hold for review is left for the chef to link on its own
       var keys = new Set(names.map(core.nameKey)), held = new Set(core.suggest(data.report, links, M.suppliers || []).review
