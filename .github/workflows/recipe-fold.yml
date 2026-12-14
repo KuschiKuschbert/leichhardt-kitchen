@@ -115,17 +115,23 @@ jobs:
           if [ -z "$BACKUP" ]; then echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           node scripts/fold-recipes.mjs "$BACKUP" --write > "$RUNNER_TEMP/report.txt"
           cat "$RUNNER_TEMP/report.txt"
-          # nothing to fold: the pull request job still runs, to close a fold pull request that is now out of date
-          if git diff --quiet -- js/data.js; then echo "changed=false" >> "$GITHUB_OUTPUT"; echo "same=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          node --check js/data.js
+          # the report (recipe ids and counts) on the run's page too: it lists what the head chef taps in the book
+          { echo '```'; cat "$RUNNER_TEMP/report.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           mkdir -p "$RUNNER_TEMP/fold"
+          # nothing to fold: the pull request job still runs with the report, to close a fold pull request that is
+          # now out of date and say why (docs/recipe-fold.md)
+          if git diff --quiet -- js/data.js; then
+            cp js/data.js "$RUNNER_TEMP/report.txt" "$RUNNER_TEMP/fold/"
+            echo "changed=false" >> "$GITHUB_OUTPUT"; echo "same=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          node --check js/data.js
           cp js/data.js "$RUNNER_TEMP/report.txt" "$RUNNER_TEMP/fold/"
           echo "changed=true" >> "$GITHUB_OUTPUT"
       - name: Remove plaintext
         if: always()
         run: rm -rf -- "$RUNNER_TEMP/backup.json" "$RUNNER_TEMP/enc"
       - name: Hand the folded file on
-        if: steps.fold.outputs.changed == 'true'
+        if: steps.fold.outputs.changed == 'true' || steps.fold.outputs.same == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: recipe-fold-${{ github.run_id }}
@@ -152,16 +158,10 @@ jobs:
           ref: main
           token: ${{ secrets.AUTOMERGE_TOKEN }}
       - uses: actions/download-artifact@v4
-        if: steps.tok.outputs.ok == 'true' && needs.fold.outputs.changed == 'true'
+        if: steps.tok.outputs.ok == 'true'
         with:
           name: recipe-fold-${{ github.run_id }}
           path: ${{ runner.temp }}/fold
-      - name: Nothing to fold
-        if: steps.tok.outputs.ok == 'true' && needs.fold.outputs.changed != 'true'
-        run: |
-          mkdir -p "$RUNNER_TEMP/fold"
-          cp js/data.js "$RUNNER_TEMP/fold/data.js"
-          echo "Nothing to fold." > "$RUNNER_TEMP/fold/report.txt"
       - name: Open or refresh the draft
         if: steps.tok.outputs.ok == 'true'
         env:
