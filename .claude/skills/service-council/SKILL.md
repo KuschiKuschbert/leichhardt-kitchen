@@ -12,7 +12,7 @@ Head chef decision, 5 November 2026 (`docs/head-chef-decisions.md`). The council
 | The change | What runs |
 | --- | --- |
 | **Major:** a new page, tab, bar button, setting, sheet, pop-up or workflow; a change to how a service task is done; removing or merging a feature; anything the head chef must choose | Round 1. Then round 2 if the verdict is Build or Build smaller and people will see the change |
-| **Small:** a change on an existing page that adds no tab, bar button, pop-up or step | Quick check: the session reads the current design contracts below, answers the round 1 questions itself, answers the Chef first questions below, applies the relevant design references and failure scenarios, answers the Where it goes questions below, measures taps and lines, and writes the Council section. No extra agents |
+| **Small:** a change on an existing page that adds no tab, bar button, pop-up or step | Quick check: the session reads the current design contracts below, answers the round 1 questions itself, answers the Chef first and What it records, and what it replaces questions below, applies the relevant design references and failure scenarios, answers the Where it goes questions below, measures taps and lines, and writes the Council section. No extra agents |
 | **None:** a bug fix, test fix, docs, CI, a rules change with no new screen | `Verdict: Not needed (bug fix)` in the pull request, with the reason in brackets |
 
 When unsure, it is major. Run each round once per decision, not once per push. Reuse round 1 if the proposal has not changed.
@@ -129,7 +129,7 @@ Owner, 14 December 2026 (open item 21, from the whole-app check of 13 December: 
 
 ## Round 1: should we build it?
 
-1. **Write the proposal first, no code.** One page: the problem in the kitchen, who has it, how often, what people do today, the change, and its cost (reads, files, tests, risk). Prepare the current-contract evidence packet above. Answer the Chef first questions. Name the relevant design-reference principles and the benefit to test, or why none apply. Add screenshots of today's page at 390 px, 768 px and 1920 x 1080 for a service page (1280 px for admin pages and anything else used on a laptop).
+1. **Write the proposal first, no code.** One page: the problem in the kitchen, who has it, how often, what people do today, the change, and its cost (reads, files, tests, risk). Prepare the current-contract evidence packet above. Answer the Chef first and What it records, and what it replaces questions. Name the relevant design-reference principles and the benefit to test, or why none apply. Add screenshots of today's page at 390 px, 768 px and 1920 x 1080 for a service page (1280 px for admin pages and anything else used on a laptop).
 2. **Run the five reviewers at the same time**: five Agent calls in one message, fresh agents, not forks. Name the model on each call: `opus` for every reviewer, the skeptic and the keeper of the book included (`docs/keeping-usage-down.md`, The right model for the job). Give each the proposal, the same evidence packet, the service rules and its brief from [reviewers.md](reviewers.md). Do not give them your own opinion or the answer you hope for.
 3. **Reconcile.** The verdict is what most reviewers say. Record any disagreement in one line each and carry the leading Break-it findings into the brief and verification plan. Never invent agreement.
 

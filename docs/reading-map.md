@@ -2,7 +2,7 @@
 
 Moved out of `CLAUDE.md` on 14 December 2026 (owner, open item 21), so every session loads less. `CLAUDE.md` keeps a short table of the notes most changes need and points here for the rest. Search this file for the area you are changing (Grep), then read the note it names.
 
-How a row is kept: a new feature note goes in `docs/`, its path in the matching row (what it covers and where it is: no dates, decisions or instructions), and its dated entry in `docs/session-map.md`. Never a long row. A new file in `js/`, `css/`, `scripts/` or `.github/workflows/`, a new note in `docs/` or a new `docs/<name>/brief.md` is named here, in `CLAUDE.md` or in `docs/session-map.md`: the Scope and parse job checks it on every pull request (`scripts/notes-map.mjs`).
+How a row is kept: a new feature note goes in `docs/`, its path in the matching row (what it covers and where it is: no dates, decisions or instructions), and its dated entry in `docs/session-map.md`. Never a long row. A new file in `js/`, `css/`, `scripts/` or `.github/workflows/`, a new note in `docs/` or a new `docs/<name>/brief.md` is named here, in `CLAUDE.md` or in `docs/session-map.md`: the Every file is on a map job checks it on every pull request (`scripts/notes-map.mjs`).
 
 | Changing | Read |
 | --- | --- |

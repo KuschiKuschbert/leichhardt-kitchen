@@ -3,8 +3,8 @@
 // docs/session-map*.md file, so the next session can find what it is for. A name counts as written there in full
 // (js/app.js), by itself (app.js, when that name is the only file with it), as a folder (js/seasonal/) or as a pattern
 // (js/lib/*.js, scripts/nightly-*.mjs, docs/head-chef-decisions-<yyyy-mm>.md). Data files (.json, .enc, lockfiles) and
-// tests/ are not checked: CLAUDE.md names neither one by one. Run by the Scope and parse job of Click tests on every pull
-// request, docs only included, so a note that drops a name fails there too. tests/notes-map.test.js checks the logic.
+// tests/ are not checked: CLAUDE.md names neither one by one. Run by the Every file is on a map job of Click tests on every
+// pull request, docs only included, so a note that drops a name fails there too. tests/notes-map.test.js checks the logic.
 //   node scripts/notes-map.mjs            (from the repo root)
 
 const MAPS = /^(CLAUDE\.md|docs\/reading-map\.md|docs\/session-map[^/]*\.md)$/;
@@ -13,7 +13,7 @@ const MAPS = /^(CLAUDE\.md|docs\/reading-map\.md|docs\/session-map[^/]*\.md)$/;
 export function wanted(files) {
   return files.map(f => String(f).trim()).filter(Boolean).filter(f =>
     /^js\/.+\.js$/.test(f) || /^css\/.+\.css$/.test(f) || /^\.github\/workflows\/[^/]+\.ya?ml$/.test(f) ||
-    (/^scripts\/[^/]+$/.test(f) && !/\.(json|enc)$/.test(f)) ||
+    (/^scripts\/[^/]+$/.test(f) && !/\.(json|enc)$/.test(f)) || /^scripts\/.+\/[^/]+\.(mjs|cjs|js|sh|py)$/.test(f) ||
     (/^docs\/[^/]+\.md$/.test(f) && !MAPS.test(f)) || /^docs\/[^/]+\/brief\.md$/.test(f));
 }
 
@@ -22,7 +22,8 @@ export function wanted(files) {
 export function names(text) {
   const out = new Set();
   for (const m of String(text || '').replace(/\*\*/g, ' ').matchAll(/[A-Za-z0-9_.*<>\/-]*[A-Za-z0-9_*>](?:\/|\.[A-Za-z0-9*]+)[A-Za-z0-9_.*<>\/-]*/g)) {
-    const n = m[0].replace(/^\.\//, '').replace(/^(\.\.\/)+/, '');
+    // a full stop, dash or underscore stuck to a path in a sentence is not part of it (js/app.js. or _js/app.js_)
+    const n = m[0].replace(/^\.\//, '').replace(/^(\.\.\/)+/, '').replace(/^_+/, '').replace(/[._-]+$/, '');
     if (n.length > 1 && !n.startsWith('/')) out.add(n);
   }
   return out;
@@ -32,11 +33,11 @@ export function names(text) {
 // scripts/*.mjs), names no file in it: it is how the maps talk about a kind of file, not a list of them.
 const ROOTS = /^(js|css|scripts|docs|tests|\.github|\.github\/workflows|\.claude)$/;
 function vague(n) {
-  const parts = n.replace(/\/$/, '').split('/'), last = parts[parts.length - 1], dir = parts.slice(0, -1).join('/');
+  const trail = n.endsWith('/'), parts = n.replace(/\/$/, '').split('/'), last = parts[parts.length - 1], dir = parts.slice(0, -1).join('/');
+  // a folder with a * or a placeholder in it (<type>/<short-name>, docs/<name>/brief.md, docs/*-options/) is any folder
+  if ((trail ? parts : parts.slice(0, -1)).some(p => /[*<]/.test(p))) return true;
+  if (trail) return ROOTS.test(parts.join('/'));
   const whole = /^(\*|<[^>]*>)(\.[A-Za-z0-9*]+)*$/.test(last);   // *, *.js, <name>.md
-  if (n.endsWith('/')) return ROOTS.test(n.slice(0, -1));
-  // a folder that is only a placeholder (<type>/<short-name>, docs/<name>/brief.md) is any folder
-  if (parts.slice(0, -1).some(p => /^(\*|<[^>]*>)$/.test(p))) return true;
   return whole && (!dir || ROOTS.test(dir));
 }
 
@@ -72,7 +73,8 @@ export function missing(files, texts) {
 
 export async function main() {
   const fs = await import('node:fs'), { execFileSync } = await import('node:child_process');
-  const files = execFileSync('git', ['ls-files'], { encoding: 'utf8' }).split('\n');
+  // -z and quotePath off: a name with a space or an accent comes through as it is, never quoted and skipped
+  const files = execFileSync('git', ['-c', 'core.quotePath=false', 'ls-files', '-z'], { encoding: 'utf8' }).split('\0');
   const texts = {};
   for (const f of files) if (MAPS.test(f)) texts[f] = fs.readFileSync(f, 'utf8');
   const miss = missing(files, texts);
@@ -82,4 +84,6 @@ export async function main() {
   return 1;
 }
 
-if (import.meta.url === 'file://' + process.argv[1]) main().then(c => process.exit(c));
+// run as a command (also from a folder with a space in its name, or through a link), not when a test imports it
+const { fileURLToPath } = await import('node:url'), { realpathSync } = await import('node:fs');
+if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) main().then(c => process.exit(c));

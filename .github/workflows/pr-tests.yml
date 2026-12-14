@@ -11,7 +11,8 @@
 #   browser     the browser files in five shares of equal work on five runners at once (SHARD=k/5, 4 Nov 2026), each failed file retried
 #               once on its own (RETRY=1, reported as a warning), passing files on one line each (QUIET=1)
 #   rules       the rules on the emulator and the nightly job checks, beside the browser shares
-#   Click tests passes only when scope, every browser share and rules passed, or when the pull request is docs only
+#   map         every new file or note is named in CLAUDE.md, docs/reading-map.md or docs/session-map.md (14 Dec 2026)
+#   Click tests passes only when scope, map, every browser share and rules passed, or when the pull request is docs only
 # The failures are in the run summary and as annotations, so a session reads a few lines, not the whole log.
 name: PR click tests
 

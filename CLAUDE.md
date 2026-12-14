@@ -12,7 +12,7 @@ Admin means the owner's verified Google identity plus this device's live head-ch
 - Staff names or PINs (they live in Firestore).
 
 ## Read the note before you change it
-`CLAUDE.md` is loaded in every session, so it holds rules, not feature manuals. A feature's detail lives in `docs/<name>.md` and `README.md`. **The full reading map is `docs/reading-map.md`**: search it for the area you are changing, then read the note it names. A new feature note goes in `docs/`, its path in the matching row there (what it covers and where it is: no dates, decisions or instructions), and its dated entry in `docs/session-map.md`. Every new file or note is named in one of the three (`scripts/notes-map.mjs`, run by Scope and parse). The notes most changes need:
+`CLAUDE.md` is loaded in every session, so it holds rules, not feature manuals. A feature's detail lives in `docs/<name>.md` and `README.md`. **The full reading map is `docs/reading-map.md`**: search it for the area you are changing, then read the note it names. A new feature note goes in `docs/`, its path in the matching row there (what it covers and where it is: no dates, decisions or instructions), and its dated entry in `docs/session-map.md`. Every new file or note is named in one of the three (`scripts/notes-map.mjs`, run by the Every file is on a map job). Never a long bullet or a long row. The notes most changes need:
 
 | Changing | Read |
 | --- | --- |
@@ -102,7 +102,7 @@ Most of the cost is repeated test runs and reading big files, not the work. The 
 ## Commits and pull requests
 - The title says what changes for the team, in plain words: "Recipes opens faster and taps answer at once", not "Refactor backHome".
 - The body says why first, with measured numbers when there are any (times, sizes, counts), then one line per file or part changed, then the tests added or changed. Same writing style: no em dashes, short sentences.
-- `.github/pull_request_template.md` holds the sections every pull request fills in (why, council, what changes for the team, files, tests, reads, rules and saved data, rollback, left to do). Open work in progress as a draft.
+- `.github/pull_request_template.md` holds the sections every pull request fills in (why, council, what changes for the team, files, tests, proof, reads, rules and saved data, backup and the second venue, made dead or replaced, rollback, left to do). Open work in progress as a draft.
 - Branch names: `feat/`, `fix/`, `docs/`, `ci/`, `ux/` plus a short name, or the `claude/...` or `ccr-...` name the app gives a session, or `codex/` plus a short name for Codex (`AGENTS.md`). One owner per worktree: a session works only in the worktree it made or was given.
 
 ## Rollback, dependencies and secrets

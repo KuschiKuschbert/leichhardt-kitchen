@@ -70,7 +70,7 @@ fi
 # Venues and workflows (14 Dec 2026, open item 21, docs/venues.md): a change here acts at every venue, the Strand included,
 # and the whole-app check of 13 Dec found one that did not say so. A warning to read the note, not a review.
 echo "== Venues:"
-vw="$(git diff --name-only origin/main...HEAD | awk '
+vw="$(git -c core.quotePath=false diff --name-only origin/main...HEAD | awk '
   /^venues\// { r["venues/"] = 1 }
   /^\.github\/workflows\// { r[".github/workflows/"] = 1 }
   $0 ~ /^(js\/firebase-config\.js|scripts\/venues\.cjs|scripts\/venue-site\.cjs)$/ { r[$0] = 1 }
