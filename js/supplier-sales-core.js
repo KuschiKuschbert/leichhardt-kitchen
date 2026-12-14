@@ -634,7 +634,7 @@
   }
   // Sizes written in a till name ("300g Rump Special": 300 g), to check against the card's amount
   function tillSizes(name) {
-    var out = [], re = /(\d+(?:\.\d+)?)\s*(kg|g|ml|l)\b/g, m, text = C.normaliseName(name);
+    var out = [], re = /(\d+(?:\.\d+)?)\s*(kg|gms?|grams?|g|ml|l)\b/g, m, text = C.normaliseName(name);
     while ((m = re.exec(text))) out.push({ amount: Number(m[1]), unit: C.normaliseUnit(m[2]) });
     return out;
   }
@@ -923,18 +923,22 @@
     return times >= 3 ? Math.round(times * 10) / 10 : 0;
   }
   /* A recipe card the head chef changed in the book after a dish was linked (council condition 10; head chef 14 Dec
-     2026, docs/sales-links-recipe-options/brief.md). Only a sure short is said: the link counts less, as bought, than the
-     card now puts on one sale. A link filled from a card is never below it, so this needs no trim guess and no clock, it
-     clears itself once the link is raised, and it never fires on a link made from the newest card. A lower card amount
-     is never said (the link may hold a trim). Worked out from what is on the phone: no reads, nothing saved.
+     2026, docs/sales-links-recipe-options/brief.md). Only a sure short is said: a card line the change raised, and a
+     link part for that line's supplier item that now counts less, as bought, than the line, when it did not before. A
+     link filled from a card is never below it, so this needs no clock, it clears itself once the link is raised, and it
+     never fires on a link made from the newest card. A lower card amount is never said (the link may hold a trim), nor
+     a card with no copy before the change on this phone (made in the book, or folded into js/data.js): nothing then
+     tells the change from what was there before. Worked out from what is on the phone: no reads, nothing saved.
      changes: Map(card id -> { before, exact, v, upd, by }) for the cards the page may compare: synced after the sales
-     links were read and laid over the book as shown (js/suppliers.js cardsGate()). before: the card before the change
-     (js/data.js), null once the change is folded into js/data.js or for a card made in the book. exact: the change is the
-     head chef's first one on this js/data.js, so before is the card the link was filled from.
+     links were read and laid over the book as shown (js/suppliers.js salesCardChanges()). before: the js/data.js card
+     before the change, null once folded or for a card made in the book. exact: the head chef's first change on this
+     js/data.js, so before is the card they changed.
      Returns Map(dish name key -> { name, card: { id, name, was }, v, upd, by, parts: [{ i, sid, iid, amount, unit, line,
-     now, was, pct, offer, why, till }] }). A part pairs with one card line: by the line before the change (the part is it
-     plus a whole trim under 50 %, or the same count), else by the line's usual supplier item. offer is the one-tap amount
-     that keeps the trim, only when exact, paired by the line before, and nothing else could explain the part. */
+     now, was, pct, offer, why, till }] }). A part pairs with one card line and a line with one part: by the line before
+     the change (the part is it plus a whole trim under 50 %, or the same count, and the line is for the part's supplier
+     item), else by the line's usual supplier item. offer is the one-tap amount that keeps the trim, only when exact,
+     paired by the line before, the trim is one a chef types (a multiple of 5 %, or the one another link holds for the
+     item) and nothing else could explain the part. */
   function lineWords(name) {
     return C.normaliseName(name).replace(/[^a-z]+/g, ' ').split(' ').filter(function (w) { return w.length > 2 && GUESS_SKIP.indexOf(w) < 0; });
   }
@@ -969,66 +973,84 @@
     var out = new Map(), list = Array.isArray(recipes) ? recipes : [], all = activeItems(catalogue);
     if (!changes || !changes.size) return out;
     var byId = new Map(list.filter(function (r) { return r && r.id; }).map(function (r) { return [r.id, r]; }));
-    var memory = null;
+    var memory = null, trims = null;
+    // A line's usual supplier item: the one earlier links use for it, else one clear name match; null when unknown
+    function pickOf(line) {
+      if (!memory) memory = cardMemory(links, list, catalogue);
+      var pick = memory.get(line.key) || null;
+      if (!pick && !unsettled(line.name)) {
+        var scored = all.map(function (c) { return { c: c, score: nameScore(line.name, c.item) }; }).filter(function (x) { return x.score > 0; })
+          .sort(function (a, b) { return b.score - a.score; });
+        if (scored.length && (scored.length === 1 || scored[0].score > scored[1].score)) pick = { sid: scored[0].c.sid, iid: scored[0].c.item.id };
+      }
+      return pick;
+    }
+    // The part could be for this line: the line's usual item is the part's, or, with none known, every word of the
+    // line's name is in the part's item name. A part for the steak never pairs with the bun's line by its count.
+    function forLine(p, line) {
+      var pick = pickOf(line);
+      if (pick) return pick.sid === p.sid && pick.iid === p.iid;
+      var mine = all.filter(function (c) { return c.sid === p.sid && c.item.id === p.iid; })[0];
+      return !!mine && nameScore(line.name, mine.item) > 0;
+    }
+    // A trim a chef types: a multiple of 5 %, or the one another link holds for the same supplier item
+    function sureTrim(p, pct) {
+      if (pct % 5 === 0) return true;
+      if (!trims) trims = trimMemory(links, list, catalogue);
+      return (trims.get(itemKey(p.sid, p.iid)) || []).some(function (m) { return m.pct === pct; });
+    }
     (links || []).forEach(function (link) {
       if (!link || !link.parts || !link.parts.length || tillPortion(link.name)) return;
       // the dish's card by its own name; a card renamed in the change is found by its name before
-      var found = dishCard(link.name, list), card = found.recipe, was = '';
+      var found = dishCard(link.name, list), card = found.recipe, renamed = false;
       if (!card && found.reason === 'none') {
         var olds = [];
         changes.forEach(function (ch, id) { if (ch.before && byId.has(id) && dishCard(link.name, [ch.before]).recipe) olds.push(id); });
-        if (olds.length === 1) { card = byId.get(olds[0]); was = changes.get(olds[0]).before.name; }
+        if (olds.length === 1) { card = byId.get(olds[0]); renamed = true; }
       }
       var ch = card && changes.get(card.id);
-      if (!ch) return;
-      var before = ch.before ? cardLines(ch.before).filter(function (l) { return l.kind === 'amount'; }) : [];
-      var now = cardLines(card).filter(function (l) { return l.kind === 'amount'; });
+      if (!ch || !ch.before) return;
+      var was = renamed && ch.before.name !== card.name ? ch.before.name : '';
+      var before = cardLines(ch.before).filter(function (l) { return l.kind === 'amount'; });
+      var after = cardLines(card).filter(function (l) { return l.kind === 'amount'; });
       // a till size that is on neither card was typed for that size ("300g Rump Special" against a 250 g card)
       var sizes = tillSizes(link.name), sized = function (lines, z) {
         return lines.some(function (l) { var same = l.unit && weighed(l.unit) ? C.convert(z.amount, z.unit, l.unit) : null; return same !== null && Math.abs(same - l.amount) <= 1e-9; });
       };
-      if (sizes.some(function (z) { return !sized(before, z) && !sized(now, z); })) return;
+      if (sizes.some(function (z) { return !sized(before, z) && !sized(after, z); })) return;
       // the parts that pair with one line before the change, each line with one part
-      var oldHits = link.parts.map(function (p) { return before.filter(function (l) { return lineTrim(p, l) !== null; }); });
-      var parts = [];
-      link.parts.forEach(function (p, i) {
-        var line = null, old = null, how = '';
+      var oldHits = link.parts.map(function (p) { return before.filter(function (l) { return lineTrim(p, l) !== null && forLine(p, l); }); });
+      var pairs = link.parts.map(function (p, i) {
         var hits = oldHits[i];
         if (hits.length === 1 && oldHits.filter(function (h) { return h.indexOf(hits[0]) >= 0; }).length === 1) {
-          old = hits[0];
-          var same = now.filter(function (l) { return l.key === old.key; });
-          if (same.length !== 1) return;   // the line is gone or doubled: not a short the book can name
-          line = same[0]; how = 'before';
-        } else {
-          // no sure line before the change: the line whose usual supplier item is this part's, and only that line
-          if (!memory) memory = cardMemory(links, list, catalogue);
-          var mine = now.filter(function (l) {
-            var pick = memory.get(l.key);
-            if (!pick && !unsettled(l.name)) {
-              var scored = all.map(function (c) { return { c: c, score: nameScore(l.name, c.item) }; }).filter(function (x) { return x.score > 0; })
-                .sort(function (a, b) { return b.score - a.score; });
-              if (scored.length && (scored.length === 1 || scored[0].score > scored[1].score)) pick = { sid: scored[0].c.sid, iid: scored[0].c.item.id };
-            }
-            return pick && pick.sid === p.sid && pick.iid === p.iid;
-          });
-          if (mine.length !== 1) return;
-          line = mine[0]; how = 'item';
-          // with the card before the change on the phone, only a line the change touched is said: a link that was
-          // already below an unchanged line is not the change's doing
-          var prior = before.filter(function (l) { return l.key === line.key; });
-          if (prior.length === 1 && (prior[0].unit === line.unit ? prior[0].amount === line.amount : C.convert(prior[0].amount, prior[0].unit, line.unit) === line.amount)) return;
-          if (prior.length === 1) old = prior[0];
+          var same = after.filter(function (l) { return l.key === hits[0].key; });
+          // the line is gone or doubled: not a short the book can name
+          return same.length === 1 ? { line: same[0], old: hits[0], how: 'before' } : null;
         }
-        if (!shortOf(p, line)) return;
-        var pct = how === 'before' ? lineTrim(p, old) : null, why = '', offer = null, till = null;
+        // no sure line before the change: the one line whose usual supplier item is this part's, when the part was not
+        // already below it before the change (a lowered or unchanged line never is)
+        var mine = after.filter(function (l) { var pick = pickOf(l); return !!pick && pick.sid === p.sid && pick.iid === p.iid; });
+        if (mine.length !== 1) return null;
+        var prior = before.filter(function (l) { return l.key === mine[0].key; });
+        if (prior.length !== 1 || shortOf(p, prior[0])) return null;
+        return { line: mine[0], old: prior[0], how: 'item' };
+      });
+      // a line two parts claim is not said for either (a saved link never holds one item twice, but old data might)
+      var claims = new Map();
+      pairs.forEach(function (x) { if (x) claims.set(x.line, (claims.get(x.line) || 0) + 1); });
+      var parts = [];
+      pairs.forEach(function (x, i) {
+        var p = link.parts[i];
+        if (!x || claims.get(x.line) > 1 || !shortOf(p, x.line)) return;
+        var line = x.line, old = x.old, pct = x.how === 'before' ? lineTrim(p, old) : null, why = '', offer = null, till = null;
         // the till name still says the size before the change: the chef types what one sale uses (condition 3)
-        if (old && weighed(old.unit)) sizes.forEach(function (z) {
+        if (weighed(old.unit)) sizes.forEach(function (z) {
           var same = C.convert(z.amount, z.unit, old.unit);
           if (same !== null && Math.abs(same - old.amount) <= 1e-9) till = { amount: z.amount, unit: z.unit };
         });
-        if (how !== 'before') why = ch.before ? 'item' : 'folded';
+        if (x.how !== 'before') why = 'item';
         else if (!ch.exact) why = 'version';
-        else if (was) why = 'renamed';
+        else if (renamed) why = 'renamed';
         else if (till) why = 'till';
         else if (weighed(old.unit) && before.some(function (o) {
           // a part summed from this line and another of the same name (Rump and Rump strips) has no one trim
@@ -1037,12 +1059,13 @@
           var sum = { kind: 'amount', amount: old.amount + C.convert(o.amount, o.unit, old.unit), unit: old.unit };
           return lineTrim(p, sum) !== null;
         })) why = 'sum';
+        else if (!sureTrim(p, pct)) why = 'trim';
         if (!why) {
           var amount = weighed(line.unit) ? inPartUnit(withTrim(line.amount, line.unit, pct), line.unit, p.unit) : line.amount;
           if (amount !== null && amount > Number(p.amount)) offer = { amount: amount, unit: p.unit }; else why = 'trim';
         }
         parts.push({ i: i, sid: p.sid, iid: p.iid, amount: Number(p.amount), unit: p.unit, line: { name: line.name, note: line.note },
-          now: { amount: line.amount, unit: line.unit, q: line.q }, was: old ? { amount: old.amount, unit: old.unit, q: old.q } : null,
+          now: { amount: line.amount, unit: line.unit, q: line.q }, was: { amount: old.amount, unit: old.unit, q: old.q },
           pct: pct, offer: offer, why: why, till: till });
       });
       if (parts.length) out.set(nameKey(link.name), { name: link.name, card: { id: card.id, name: card.name, was: was }, v: ch.v, upd: ch.upd, by: ch.by, parts: parts });
