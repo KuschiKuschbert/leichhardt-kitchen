@@ -9105,6 +9105,18 @@
   function chefTile(tab, title, words, day) {
     return '<button type="button" class="dsh-dtile c-tile" data-p="c-tab" data-t="' + tab + '"' + (day ? ' data-day="' + esc(day) + '"' : '') + '><span class="label">' + esc(title) + '</span><strong class="dsh-dtile-num">' + esc(words) + '</strong><small class="dsh-dtile-sub">' + esc(C_NAMES[tab]) + ' ›</small></button>';
   }
+  /* The newer cards (14 Dec 2026, docs/recipe-newer-card-options/brief.md): one quiet row, only while the owner changed a
+     recipe card after the head chef's own version and the book waits for his choice. Counted from the copies on this
+     phone (LK_RX.waitingIds, no read). Choose opens the one recipe, or the list of them. */
+  function chefNewerRow() {
+    var X = window.LK_RX, ids = X && X.waitingIds && bookEdit() ? X.waitingIds() : [];
+    if (!ids.length) return '';
+    var one = ids.length === 1, A = window.LK_APP, r = one && A && A.byId ? A.byId(ids[0]) : null;
+    var title = one ? 'A newer card is waiting' + (r && r.name ? ': ' + r.name : '') : ids.length + ' newer recipe cards are waiting';
+    return '<ul class="dsh-need-list c-newer"><li class="dsh-need dsh-need-flat"><span class="dsh-need-mark" aria-hidden="true"></span><div><p class="dsh-tag dsh-tag-flat">Recipes</p><p class="dsh-need-title">' + esc(title) + '</p>' +
+      '<p class="dsh-need-detail">The owner updated ' + (one ? 'it' : 'them') + ' after your version. The book shows yours until you choose.</p></div>' +
+      '<a class="btn" href="#/manage/' + (one ? 'r/' + encodeURIComponent(ids[0]) : 'waiting') + '">Choose</a></li></ul>';
+  }
   function chefDashboardHTML() {
     var prep = S.date === dayNow() && S.itemsState === 'ok' ? S.items.filter(function (x) { return !x.deleted; }) : null;
     var orders = S.ordDate === dayNow() && S.ordState === 'ok' ? S.ordLines.filter(function (x) { return !x.deleted; }) : null;
@@ -9114,7 +9126,7 @@
     return '<section class="set-block"><h3 class="a-ch-h">Today at a glance</h3><p class="hint">' + esc(dayShort(dayNow())) + '. From today’s lists on this device.</p><div class="dsh-dtiles c-tiles">' +
       chefTile('prep-history', 'Prep', prep ? prep.filter(function (x) { return x.done; }).length + ' of ' + prep.length + ' done' : prepWait, dayNow()) +
       chefTile('order-history', 'Orders', orders ? orders.filter(function (x) { return !x.ordered; }).length + ' still to order' : orderWait, dayNow()) +
-      chefTile('plan', "Today's team", teamText) + '</div></section>' +
+      chefTile('plan', "Today's team", teamText) + '</div>' + chefNewerRow() + '</section>' +
       // the one orange button is the job that needs doing: with no team saved it is Set today's team, as on the admin Inbox
       // (head chef, 27 Nov 2026, step 4); otherwise Chef to-do, as before
       '<section class="set-block"><h3 class="a-ch-h">Run the shift</h3><div class="btn-row">' + (need === 'unset' && chefTabAllowed('plan') ? '<button type="button" class="btn dark" data-p="c-tab" data-t="plan">Set today\'s team</button><button type="button" class="btn" data-p="c-tab" data-t="todo">Chef to-do</button>' : '<button type="button" class="btn dark" data-p="c-tab" data-t="todo">Chef to-do</button>') +
