@@ -119,7 +119,8 @@ function lkIdle() { return !lkTyping() && Date.now() - lkTouch > 120000; }
   var waited = false;
   function later() { due = waited = true; clearTimeout(timer); timer = setTimeout(refresh, 600000); }
   // what holds it back: something half written or not sent yet, and once it has waited, the book being in use
-  function held() { return waited ? !lkIdle() : lkUnsaved(); }
+  // (and a cooling check on its way on a turned-on kitchen screen: a refresh that waited can come in the cooling hours)
+  function held() { return (waited ? !lkIdle() : lkUnsaved()) || lkCoolHold(); }
   // one refresh at a time: the 04:00 timer and the catch-up after waking can both call it while one is still asking
   var flying = false;
   function refresh() {

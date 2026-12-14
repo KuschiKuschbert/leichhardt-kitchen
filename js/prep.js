@@ -13295,6 +13295,9 @@ if (list.length) sg('oreg', 's');
   // a screen reader hears a ping when the pings on now change (lp.said), not the Checked minute every minute
   function lpPaint() {
     var h = lpInner(), on = lpLocked() && lp.state === 'ok' ? lpOnNow() : [], said = on.map(noteKey).join('|');
+    // Home drawn before this screen knew it was a turned-on screen: the panel goes in under Kitchen sign in, in place
+    var sign = lpLocked() && !document.querySelector('.lp-slot') && document.querySelector('.wall-sign');
+    if (sign) sign.insertAdjacentHTML('afterend', '<div class="lp-slot lp-home"></div>');
     Array.prototype.forEach.call(document.querySelectorAll('.lp-slot'), function (el) { if (el.lkH !== h) { el.innerHTML = h; el.lkH = h; } });
     if (said !== lp.said) { lp.said = said; if (on.length && document.querySelector('.lp-slot')) liveSay('Shift ping for everyone: ' + on.map(function (n) { return n.text; }).join('. ')); }
     var due = lpLocked() ? lcDue() : null, cs = due ? due.key : '';
@@ -22115,7 +22118,10 @@ if (list.length) sg('oreg', 's');
     if (pingSound() === 'off' || !C) return;
     // the locked screen already rang this stage here (lcRing()): the ping still opens for the person, without the chimes
     if (alert && alert.key && lpMarks('lk.pingscreen.coolrang').indexOf(alert.key) >= 0) return;
-    if (C.playCooling) C.playCooling(); else C.play('chime');
+    var played = C.playCooling ? C.playCooling() : C.play('chime');
+    // on a turned-on screen a stage rung for the person signed in counts as rung here too, so the lock after Not yet
+    // (or the idle lock, or a reload) does not ring it again
+    if (played && alert && alert.key && lpScreen()) lpMark('lk.pingscreen.coolrang', [alert.key]);
   }
   function coolingStopChime() { if (window.LK_CHIME && window.LK_CHIME.stopCooling) window.LK_CHIME.stopCooling(); }
   function coolingGet() {

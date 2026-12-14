@@ -68,6 +68,24 @@ const open = (b, o) => L.open(b, '#/prep', Object.assign({ who: '', touch: true,
   ok(p.errors.length === 0, 'due and recorded: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 
+  // due while Ann is signed in on the turned-on screen: her ping rings once; Not yet, the idle lock and a reload never
+  // ring it again (the stage counts as rung here)
+  p = await open(b, { who: 'ann', clock: L.NOW + 29 * MIN, extra: turnedOn(batch(L.NOW - 90 * MIN)) });
+  await countChimes(p);
+  await p.clock.runFor(2 * MIN); await L.settle(p, 1000);
+  await L.waitFor(p, () => !!document.querySelector('.cooling-ping'), null, 8000).catch(() => {});
+  ok(await p.$('.cooling-ping') !== null && await chimes(p) === 1, 'due while Ann is signed in: her cooling ping rings once (' + await chimes(p) + ')');
+  await p.getByRole('button', { name: 'Not yet', exact: true }).click(); await L.settle(p, 500);
+  await p.clock.runFor(11 * MIN); await L.settle(p, 1000);
+  ok(/Cooling check due/.test(await panel(p) || ''), 'the idle lock: the lock panel shows the check');
+  ok(await chimes(p) === 1, 'Not yet and the idle lock: the lock screen does not ring it again (' + await chimes(p) + ')');
+  await p.reload(); await L.settle(p, 1500);
+  await countChimes(p);
+  await p.clock.runFor(2 * MIN); await L.settle(p, 800);
+  ok(/Cooling check due/.test(await panel(p) || '') && await chimes(p) === 0, 'after a reload: still shown, still not rung again (' + await chimes(p) + ')');
+  ok(p.errors.length === 0, 'rung while signed in: no page errors ' + p.errors.join(' | '));
+  await p.context().close();
+
   // recorded on another device while the screen is locked: the line goes, nothing rings
   p = await open(b, { clock: L.NOW + 35 * MIN, extra: turnedOn(batch(L.NOW - 90 * MIN)) });
   await countChimes(p);
@@ -141,6 +159,15 @@ const open = (b, o) => L.open(b, '#/prep', Object.assign({ who: '', touch: true,
   // not turned on: no cooling line and no hold
   p = await L.open(b, '#/prep', { who: '', touch: true, deviceMode: 'shared', width: 768, height: 1024, clock: L.NOW + 35 * MIN, wait: 1500, extra: Object.assign(cfg(), batch(L.NOW - 90 * MIN)) });
   ok(await p.$('.lc') === null && await hold(p) === false, 'a screen not turned on: no cooling line, no hold');
+  await p.context().close();
+
+  // the signed-out Home on the same screen: drawn before the screen knew it was turned on, the panel still comes in
+  // under Kitchen sign in, with the cooling line first
+  p = await L.open(b, '#/', { who: '', touch: true, deviceMode: 'shared', width: 768, height: 1024, wait: 1500, init: keepOn('bell'), clock: L.NOW + 35 * MIN, extra: turnedOn(batch(L.NOW - 90 * MIN)) });
+  await p.clock.runFor(5000); await L.settle(p, 800);
+  const hm = await p.evaluate(() => { const s = document.querySelector('.lp-slot.lp-home'), w = document.querySelector('.wall-sign');
+    return s && w ? { text: s.innerText.replace(/\s+/g, ' ').trim(), after: w.nextElementSibling === s } : null; });
+  ok(!!hm && hm.after && /^Cooling check due 2-hour check, due since 14:30/.test(hm.text), 'Home, signed out: the panel under Kitchen sign in, cooling first (' + JSON.stringify(hm) + ')');
   await p.context().close();
 
   // Settings says it covers cooling, and that updates wait
