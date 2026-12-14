@@ -2093,10 +2093,11 @@
     var msg = i.msg ? '<p class="hint" role="status">' + esc(i.msg) + '</p>' : '';
     if (where === 'phone') return stRow('lockpings', 'Pings when locked', i.on ? 'On' : 'Off',
       '<p class="hint">While this screen is locked, pings for everyone show beside the sign-in, with the kitchen\'s ping sound. Pings for one person never show. Only the head chef changes this.</p>' +
+      '<p class="hint">Also shows a cooling check that is due. Updates wait while a cooling check is due.</p>' +
       '<div class="chips" role="group" aria-label="Pings when locked"><button type="button" class="chip" data-act="lockpings" data-val="0" data-k="lockpings:0" aria-pressed="' + !i.on + '"' + (i.busy ? ' disabled' : '') + '>Off</button>' +
       '<button type="button" class="chip" data-act="lockpings" data-val="1" data-k="lockpings:1" aria-pressed="' + !!i.on + '"' + (i.busy ? ' disabled' : '') + '>On</button></div>' + msg + lockPingsList(i), { aria: 'Pings when locked' });
     return stRow('lockpings', 'Kitchen screens with pings', i.list ? (i.list.length ? i.list.length + ' on' : 'None') : '',
-      '<p class="hint">Shared screens that show pings for everyone while they are locked. Turn one on in Settings on that screen, signed in as head chef.</p>' + msg + lockPingsList(i), { aria: 'Kitchen screens with pings' });
+      '<p class="hint">Shared screens that show pings for everyone, and a cooling check that is due, while they are locked. Turn one on in Settings on that screen, signed in as head chef.</p>' + msg + lockPingsList(i), { aria: 'Kitchen screens with pings' });
   }
   var DEVICE_SAY = {
     personal: ['My own device', 'No idle lock. Unlock with your PIN after 04:00 each day. Your Google sign-in stays remembered.'],

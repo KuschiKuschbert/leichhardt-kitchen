@@ -4,6 +4,9 @@
 function lkUnsaved() { try { return !!(window.LK_PREP && window.LK_PREP.unsaved && window.LK_PREP.unsaved()); } catch (e) { return false; } }
 // of those, a write waiting for the server (LK_PREP.unsent()), which the strip on the prep pages calls Not sent yet
 function lkUnsent() { try { return !!(window.LK_PREP && window.LK_PREP.unsent && window.LK_PREP.unsent()); } catch (e) { return false; } }
+// a cooling check running or due on a kitchen screen turned on for the lock (LK_PREP.coolHold(), owner, 14 Dec 2026,
+// docs/locked-pings.md): an update nobody tapped waits, so a reload cannot make the cooling chimes silent at the deadline
+function lkCoolHold() { try { return !!(window.LK_PREP && window.LK_PREP.coolHold && window.LK_PREP.coolHold()); } catch (e) { return false; } }
 // Manual Update distinguishes actual drafts from a picker that is merely open. Older modules stay conservative.
 function lkDirty() {
   try {
@@ -227,6 +230,8 @@ function lkIdle() { return !lkTyping() && Date.now() - lkTouch > 120000; }
      tapped: no note in the strip, and a touch does not call it off. */
   function reloadNow(tapped, back, asked) {
     if (run || confirmation) return;
+    // a cooling check on its way on a turned-on kitchen screen: the update waits its next turn (Update now still goes)
+    if (!tapped && !asked && lkCoolHold()) return;
     /* Once per 10 minutes at most, so a flapping header can never cause a reload loop. Silent meanwhile unless someone asked (13 Nov 2026).
        An update nobody asked for on a screen that stays open (a tablet on the pass, a laptop tab): once an hour at most
        (5 Nov 2026). Each reload reads the open page's lists again from the server, and on 4 and 5 November 48 new

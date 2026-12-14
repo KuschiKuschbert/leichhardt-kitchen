@@ -208,3 +208,7 @@ It beats B because nothing reaches a service page and the card does not move, an
 **Main downside:** recording still needs a full sign-in, and nothing can stop someone tapping the button without entering the check in Operandio. **Disagreement:** the new starter would keep the numbered steps; the keeper would open no ping at sign-in (now answered: it opens today already); the skeptic would still measure lateness first from Records. **The head chef's call:** the wider read on a turned-on screen (two approved rules change), the update hold, and the words for where Operandio is.
 
 **Before ready, once built:** the rules emulator rows, publish the rules first, a Lock probe check; client tests for the chime count, the reload, the hold, 20:59, 21:00 and 10:00 with an old record, and cooling refused while pings answer.
+
+## Chosen (14 Dec 2026)
+
+The owner: "Build the recommended cooling design". Built as the recommendation above, with the follow-up's three repairs: the hold only while a stage is running or due and not recorded; the rung mark saved for the batch and stage and set only once the chimes were allowed to start; and the lock panel rings only while nobody is signed in, so the signed-in ping cannot ring at the same time. Contract: [locked pings](../locked-pings.md). Tests: `tests/locked-cooling.test.js` (the old book fails it), rows in `tests/rules/locked-pings.test.mjs` (the old rules fail the new read) and two Lock probe checks.

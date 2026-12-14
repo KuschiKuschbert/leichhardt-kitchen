@@ -255,7 +255,9 @@ function colRefused(ref, list) {
       !kitchenReader(ref) || (cfgOf(ref).staffSee || {}).cleaning !== true;
   }
   // A live kitchen session reads the shared timer and declarations, including View only. No list exception.
-  if (coolingCollection(ref)) return list || rel.length !== 2 || !['current', 'recorded'].includes(rel[1]) || !kitchenReader(ref);
+  // a kitchen screen turned on for the lock (pingscreens/<uid>) also gets the two with nobody signed in (14 Dec 2026)
+  if (coolingCollection(ref)) return list || rel.length !== 2 || !['current', 'recorded'].includes(rel[1]) ||
+    !(kitchenReader(ref) || (authUid(ref) && store[rootOfRef(ref) + '/pingscreens/' + authUid(ref)]));
   if (c === 'supplierSalesWeeks') return !chefReader(ref) || list && !isAdmin(ref) && !(ref.c || []).some(x => x.k === 'limit' && x.n <= 8);
   if (c === 'suppliersales') return list || rel.length !== 2 || rel[1] !== 'weekly' || !chefReader(ref);
   if (c === 'adminDevices') return list || !(rawOwner(ref) || rawPlatform(ref) || authUid(ref) && rel[1] === authUid(ref));

@@ -2,11 +2,11 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
-## Cooling reminders on a locked kitchen screen: the council, 14 December 2026
+## Cooling checks on a locked kitchen screen, 14 December 2026
 
-Open item 9. The owner said yes to showing the cooling two-hour and four-hour checks on a locked screen with Pings when locked on. Round 1: Build smaller, 3 of 5 ([brief](cooling-locked-options/brief.md)). Round 2: three designs scored by seven reviewers, A first with all seven; the recommendation is A with B's one sentence and Settings line and a lock-screen sound flag, checked by the skeptic and the keeper. The head chef chooses before anything is built.
+Open item 9. The owner said yes to showing the cooling two-hour and four-hour checks on a locked screen with Pings when locked on. Round 1: Build smaller, 3 of 5 ([brief](cooling-locked-options/brief.md)). Round 2: three designs scored by seven reviewers, A first with all seven; the recommendation is A with B's one sentence and Settings line and a lock-screen sound flag, checked by the skeptic and the keeper. The owner chose it ("Build the recommended cooling design") and it is built: the cooling block first in the lock panel, the chimes once per stage, its own could-not-check line, the update hold, the Settings line, and the read for a turned-on screen in the rules ([locked pings](locked-pings.md)).
 
-Files: `docs/cooling-locked-options/brief.md` and its pictures (today's screen, designs A, B and C, the mix).
+Files: `js/prep.js` (`lcWatch()`, `lcDue()`, `lcHold()`, `lcHTML()`, `lcRing()`, `coolingChime()`), `js/upkeep.js` (`lkCoolHold()`), `js/app.js` (the Settings line), `css/app.css` (`.lc`), `firestore.rules` (`coolScreen()`), `tests/locked-cooling.test.js` (new), `tests/fake/firebase-firestore.js`, `tests/rules/locked-pings.test.mjs`, `tests/rules/probe-checks.mjs`, `tests/design-patterns.test.js`, `docs/cooling-locked-options/brief.md` and its pictures, `docs/locked-pings.md`, `docs/operandio-cooling.md`, `docs/design-patterns.md`, `docs/firestore-usage.md`, `docs/open-work.md`.
 
 ## The phones' PIN guards stay at 4 to 6 digits, 14 December 2026
 

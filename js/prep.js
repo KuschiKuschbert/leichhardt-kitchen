@@ -13272,8 +13272,9 @@ if (list.length) sg('oreg', 's');
   }
   // "Checked" says the time now while the listener is live (state 'ok'): Firestore answers again, from the copy, as soon
   // as it loses the server, which makes it 'stale' and the words "Could not check pings since" the last server answer
-  function lpInner() {
-    if (!lpLocked()) return '';
+  // the panel: a cooling check that is due first (lcHTML()), then the pings for everyone
+  function lpInner() { return lpLocked() ? lcHTML() + lpPings() : ''; }
+  function lpPings() {
     var k = lpKept(), list = lpOnNow(), at = lp.at ? clock(lp.at) : '';
     if (k && k.feat === false) return '';
     if (lp.state === 'off') return '<p class="lp-bad" role="status">This screen cannot check pings. The head chef can turn Pings when locked on again in Settings.</p>';
@@ -13296,7 +13297,9 @@ if (list.length) sg('oreg', 's');
     var h = lpInner(), on = lpLocked() && lp.state === 'ok' ? lpOnNow() : [], said = on.map(noteKey).join('|');
     Array.prototype.forEach.call(document.querySelectorAll('.lp-slot'), function (el) { if (el.lkH !== h) { el.innerHTML = h; el.lkH = h; } });
     if (said !== lp.said) { lp.said = said; if (on.length && document.querySelector('.lp-slot')) liveSay('Shift ping for everyone: ' + on.map(function (n) { return n.text; }).join('. ')); }
-    lpRing();
+    var due = lpLocked() ? lcDue() : null, cs = due ? due.key : '';
+    if (cs !== lc.said) { lc.said = cs; if (due && document.querySelector('.lp-slot')) liveSay('Cooling check due: ' + due.hours + '-hour check.'); }
+    lpRing(); lcRing();
   }
   // the kitchen's ping sound, once for each ping as it comes on, while nobody is signed in here (the sound this screen
   // last saw; Off stays off). Rung marks are kept for the day so a reload does not ring the same ping again.
@@ -13318,8 +13321,82 @@ if (list.length) sg('oreg', 's');
   function lpTick() {
     var k = lpKept();
     if (k && kitchenAccess() && S.configFull && (k.sound !== pingSound() || k.feat !== featOn('pings'))) { k.sound = pingSound(); k.feat = featOn('pings'); lpKeep(k); }
-    if (lpScreen()) { lpWatch(); startNoteTick(); } else if (lp.stop || lp.retry) lpStop();
+    if (lpScreen()) { lpWatch(); lcWatch(); startNoteTick(); } else { if (lp.stop || lp.retry) lpStop(); lcStop(); }
     lpPaint();
+  }
+  /* Cooling on a locked kitchen screen (owner, 14 Dec 2026, docs/cooling-locked-options/brief.md, docs/locked-pings.md).
+     A turned-on screen also watches the two Operandio cooling records, for the kitchen day like the pings. While nobody
+     is signed in, a check that is due and not recorded shows first in the panel with the cooling chimes, once per stage.
+     The time maths is js/cooling-core.js (LK_COOLING): no second cooling clock. Nothing is written from here: recording
+     needs a person's PIN and the existing button. lk.pingscreen.coolrang: the stages this screen rang today, saved only
+     once the sound was allowed to start, so a screen reloaded and not tapped since leaves the chimes to the person who
+     signs in (coolingChime() skips a stage rung here). An answer from the copy in memory, a failed or refused answer, is
+     never "nothing due": it says it could not check, in its own line, while the cooling hours are on.
+     Reads: cooling/current and cooling/recorded, 2 when the screen starts listening (a new kitchen day, a reload, or 5
+     or 30 minutes after a failed or refused answer), then 1 per change (a start or a confirmation, about 4 a day). */
+  var lc = { stops: null, day: '', cur: null, rec: null, got: 0, state: '', at: 0, retry: null, waitT: null, said: '' };
+  function lcStop() {
+    if (lc.stops) lc.stops.forEach(function (f) { try { f(); } catch (e) {} });
+    lc.stops = null; if (lc.retry) { clearTimeout(lc.retry); lc.retry = null; } if (lc.waitT) { clearTimeout(lc.waitT); lc.waitT = null; }
+  }
+  function lcWatch() {
+    if (!fb || !lpScreen()) { lcStop(); return; }
+    var t = dayNow();
+    if ((lc.stops || lc.retry) && lc.day === t) return;
+    lcStop(); lc.day = t; lc.got = 0; lc.state = 'wait';
+    var day = t, stops = [];
+    lc.waitT = setTimeout(function () { lc.waitT = null; if (lc.day === day && lc.state === 'wait') { lc.state = 'stale'; lpPaint(); } }, 10000);
+    function failed(e) {
+      if (lc.day !== day || lc.stops !== stops) return;
+      lcStop(); lc.state = 'fail';
+      lc.retry = setTimeout(function () { lc.retry = null; lcWatch(); }, (e && e.code === 'permission-denied' ? 30 : 5) * 60000);
+      lpPaint();
+    }
+    ['current', 'recorded'].forEach(function (id, i) {
+      stops.push(fb.fs.onSnapshot(docRef('cooling', id), { includeMetadataChanges: true }, function (sn) {
+        if (lc.day !== day || lc.stops !== stops) return;
+        if (sn.metadata.fromCache) { if (lc.state !== 'wait') { lc.state = 'stale'; lpPaint(); } return; }
+        if (i) lc.rec = sn.exists() ? sn.data() : null; else lc.cur = sn.exists() ? sn.data() : null;
+        lc.got |= i ? 2 : 1;
+        if (lc.got === 3) { lc.state = 'ok'; lc.at = now(); }
+        lpPaint();
+      }, failed));
+    });
+    lc.stops = stops;
+  }
+  // the stage due now and not recorded, from the server's last answer: { key, stage, hours, due } or null
+  function lcDue() {
+    var C = window.LK_COOLING; if (!C || lc.state !== 'ok') return null;
+    var run = C.parse(lc.cur);
+    return run ? C.alert(run, now(), {}, C.parseRecorded(lc.rec)) : null;
+  }
+  // the automatic update waits on a turned-on screen while a stage is running or due and not recorded, so a reload in a
+  // publish window cannot make the chimes silent at the deadline (js/upkeep.js lkCoolHold()). Not a stage recorded with
+  // no second Start: that is not running, and nothing more is due.
+  function lcHold() {
+    var C = window.LK_COOLING; if (!lpScreen() || !C || !lc.cur) return false;
+    var run = C.parse(lc.cur), at = now(); if (!run) return false;
+    var ph = C.phase(run, at);
+    return ph === 'first' || ph === 'second' || !!C.alert(run, at, {}, C.parseRecorded(lc.rec));
+  }
+  function lcHTML() {
+    var C = window.LK_COOLING, w = C && C.windowAt(now());
+    if (lc.state === 'fail' || lc.state === 'stale') {
+      return w && w.open ? '<p class="lp-bad lc-bad" role="status">' + (lc.at ? 'Could not check cooling since ' + esc(clock(lc.at)) + '.' : 'Could not check cooling.') + ' Sign in to see it.</p>' : '';
+    }
+    var d = lcDue(); if (!d) return '';
+    return '<section class="lp lc" aria-labelledby="lc-h"><h3 class="lc-h" id="lc-h">Cooling check due</h3>' +
+      '<p class="lc-due">' + d.hours + '-hour check, due since ' + esc(clock(d.due)) + '</p>' +
+      '<p class="lc-how">Enter it in Operandio, then sign in and tap <b>I’ve recorded this in Operandio</b>.</p>' +
+      '<p class="lp-chk">Checked ' + esc(clock(now())) + '.</p></section>';
+  }
+  // the cooling chimes, once per stage, while nobody is signed in here (the sound this screen last saw; Off stays off)
+  function lcRing() {
+    if (!lpLocked() || lc.state !== 'ok') return;
+    var d = lcDue(), k = lpKept(), v = k && typeof k.sound === 'string' ? k.sound : pingSound(), C = window.LK_CHIME;
+    if (!d || v === 'off' || !C || !C.playCooling || lpMarks('lk.pingscreen.coolrang').indexOf(d.key) >= 0) return;
+    // not allowed to play yet (nobody has tapped the screen since it reloaded): not marked, so it tries again next minute
+    if (C.playCooling()) lpMark('lk.pingscreen.coolrang', [d.key]);
   }
   /* Settings, Pings when locked: the head chef turns this shared screen on or off, and sees every screen that has it
      with Turn off. Writes: one set or delete of pingscreens/<id> through W(). Reads: the list, once when the row opens
@@ -22033,9 +22110,11 @@ if (list.length) sg('oreg', 's');
     if (coolingPaintTimer) return;
     coolingPaintTimer = setTimeout(function () { coolingPaintTimer = null; try { window.dispatchEvent(new Event('lk-cooling')); } catch (e) {} }, 0);
   }
-  function coolingChime() {
+  function coolingChime(alert) {
     var C = window.LK_CHIME;
     if (pingSound() === 'off' || !C) return;
+    // the locked screen already rang this stage here (lcRing()): the ping still opens for the person, without the chimes
+    if (alert && alert.key && lpMarks('lk.pingscreen.coolrang').indexOf(alert.key) >= 0) return;
     if (C.playCooling) C.playCooling(); else C.play('chime');
   }
   function coolingStopChime() { if (window.LK_CHIME && window.LK_CHIME.stopCooling) window.LK_CHIME.stopCooling(); }
@@ -22329,7 +22408,7 @@ if (list.length) sg('oreg', 's');
     homeOn: homeOn, homeSlot: homeSlot, homePaint: homePaint, homeCutSlot: homeCutSlot,
     // pings on a locked kitchen screen and missed pings (1 Dec 2026, docs/locked-pings.md): the panel on the signed-out
     // Home, the missed line on Home, and Settings' Pings when locked (js/app.js)
-    lockPingsHTML: lpHomeHTML, missedHTML: missedHTML, lockPings: { info: lpInfo, set: lpSetOn, off: lpOff, load: lpLoadAll },
+    lockPingsHTML: lpHomeHTML, missedHTML: missedHTML, coolHold: lcHold, lockPings: { info: lpInfo, set: lpSetOn, off: lpOff, load: lpLoadAll },
     cutSlot: cutSlot, cutHat: cutHat,
     mailInfo: mlInfo,
     mailTab: mailTab,
