@@ -61,6 +61,12 @@ jobs:
           fi
           echo "docs=$docs" >> "$GITHUB_OUTPUT"
           echo "Docs only: $docs"
+      # Study pictures stay small (owner, 14 Dec 2026, open item 19): a picture this pull request adds or changes under
+      # docs/ is at most 400 KB, all of them at most 10 MB (scripts/picture-size.mjs, docs/site-publishing.md). HEAD^1 is
+      # main under the pull request's merge commit, as the docs-only step above reads it.
+      - name: Study pictures are small
+        if: github.event_name == 'pull_request'
+        run: node scripts/picture-size.mjs HEAD^1
       - name: Check the JavaScript parses
         run: for f in js/*.js js/lib/*.js sw.js; do node --check "$f" || exit 1; done
 
