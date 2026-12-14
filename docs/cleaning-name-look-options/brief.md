@@ -83,3 +83,92 @@ One fresh `opus` UI and UX designer, before anything was drawn (role-based analy
 
 Chef first: the role words are data; no design rewrites them in code. Change this job is in a chef's open details only, not where a cook reads the words.
 
+
+## Round 2: three designs
+
+Drawn by the lead from the frame. Each is a **Preview inside the implemented app**: [designs/build.cjs](designs/build.cjs) opens today's real page in the click-test stand-in (the same fixture as the baseline: Wed 2 Dec 2026, 14:00, Ann, 72 jobs) and changes only its words and layout in the browser. Nothing is saved, no read is added. Numbers in [designs/measurements.json](designs/measurements.json), pictures `designs/{a,b,c}-*.png` beside `baseline/`. A preview omits the real stylesheet change, so every class it adds is Risk for K1 until built.
+
+### A: say whose it is (changes the least)
+
+Central idea: keep design M and the chef's Today as they are, and fix the three mistakes in place.
+- **Header count** follows whoever the ticks go to. On a shared screen with a cook from another section it reads "You: Pans 0 of 11"; the band below keeps "You: Pans" and its Go to button; the screen's own count stays on its Pack down heading (P1a).
+- **Small lines** show in full and wrap (P2a). "0/0 recorded; record each prep" becomes "Record each prep".
+- **Chef's Today**: the same pieces, groups first, the first-date, temperature and coverage notices after them (P3a).
+
+### B: one header says it all (rethinks the flow)
+
+Central idea: the header is the one place for counts and whose list it is; the band and the handwritten section title fold into it.
+- **Header**, phone: "Grill: 0 of 9 / Your section today", the handwritten section title goes. Shared screen with a cook from another section: "You: Pans 0 of 11" big, "This screen: Grill 0 of 9" small under it, then Go to Pans pack down; the band goes (P1c).
+- **Small lines** keep how often and the state only (Every Monday, Wed, Sun, Record each prep, Not sent); the role words move into the job's details fold (P2b).
+- **Chef's Today** becomes the cook's layout: a quiet "0 of 50", one line per group with its count ("Grill: pack down 8 left ▾", "Final floor clean Record each ▾"), the search and notices at the end (P3c).
+
+### C: the list speaks for itself (removes the most)
+
+Central idea: no count in the header at all; each count sits beside the list it counts.
+- **Header** holds the day and "Checked 14:00 · Refresh" only. The phone's first box rises the same as B's without folding anything. On a shared screen the band stays as today (P1b).
+- **Small lines** show in full, as A (P2a).
+- **Chef's Today**: no header count; the notices fold into one closed line, "Notes for today / 3 need a first date ▾" (P3b).
+
+### Measured (Preview, 390 px unless said)
+
+| | Today | A | B | C |
+| --- | --- | --- | --- | --- |
+| Taps to tick a job | 1 | 1 | 1 | 1 |
+| Cook phone: first box top / rows in view | 362 / 3 | 362 / 3 | 318 / 4 | 319 / 4 |
+| Cook phone: small lines cut short | 4 | 0 | 0 | 0 |
+| Cook phone: page length (px) | 3642 | 3712 | 3579 | 3668 |
+| Hot larder, Monday: first box top | 371 | 371 | 326 | 328 |
+| Tablet 768: first box / rows in view | 427 / 8 | 427 / 8 | 382 / 9 | 383 / 9 |
+| Extra large text: first box top | 484 | 484 | 491 | 440 |
+| Next box still after a tick (phone, Extra large) | Yes | Yes | Yes | Yes |
+| Section screen, Pans cook at Grill: rows / first box | 18 / 554 | 18 / 554 | 18 / 516 | 20 / 510 |
+| Section screen: big count is the cook's own | No (Grill's) | Yes | Yes | No count in header; band says Pans |
+| Chef phone: first group top / groups in view | 612 / 2 | 345 / 5 | 275 / 5 | 396 / 5 |
+| Chef 1280: first group top | 576 | 394 | 324 | 444 |
+| Navigation levels | 1 | 1 | 1 | 1 |
+| Build (pull requests) | | 1 small (`js/cleaning.js`, css) | 2 (cook page; chef view) | 1 to 2 |
+| Relearning | | None | Header reads differently; role words one tap away | Count moves from the header to the headings |
+| New reads, listeners or rules | | None | None | None |
+| Risk | | Low | Medium: role words behind a tap; group lines mix "0 of 27" and "8 left" | Low to medium: no count at the top of a cook's phone |
+
+Seen in the pictures:
+- A's section screen still says "You: Pans" twice (header and band); the band keeps its button.
+- B's section screen header reads from the bench at 1.75 rem ("You: Pans 0 of 11"); "This screen: Grill 0 of 9" is small. The cook's own page loses the handwritten section title, which design M chose.
+- B's chef lines count two ways: General cleaning "0 of 27", a pack down "8 left". A build would pick one.
+- C's cook phone has no count above the fold until the Pack down heading (one line under the first box's heading), so the opening screen still shows one count, lower down.
+- The xlarge picture for C shows the header shorter than A's or B's (the count was the line that wrapped).
+
+### How they differ
+
+| | A | B | C |
+| --- | --- | --- | --- |
+| Where the counts live | Header (the cook's own) and headings | Header only, two labelled lines on a shared screen | Headings only |
+| Whose list it is, on a shared screen | Header and band | Header, band gone | Band, as today |
+| Small line | Full, wraps | How often and state; role words in details | Full, wraps |
+| Chef's Today | Reordered, notices last | The cook's layout, one line per group | Header count gone, notices folded |
+| Handwritten section title | Stays | Goes on the cook's own page | Stays |
+
+### Contract fit, round 2
+
+| Check | A | B | C |
+| --- | --- | --- | --- |
+| Design M "Say it once" | Needs work: "You: Pans" twice on a shared screen | Works | Works on the phone; the band and heading carry it on the screen |
+| Flighty, true status (B1, B2) | Works | Works | Works |
+| Surface (steel work book) and state colours | Works, unchanged | Works, unchanged | Works, unchanged |
+| Words without colour (Not sent, Refused) | Works (Checked in fixture, unchanged) | Works: state stays on the line | Works |
+| Handwritten titles and design M's section title | Works | Proposed departure: section title folds into the header (his OK) | Works |
+| Chef's Today, left alone by two councils | Proposed departure, small (order only) | Proposed departure, larger (new layout) | Proposed departure, small (fold) |
+| K1 old saved stylesheet | Risk: new wrap class | Risk: `.dz-two`, `.dz-line` | Risk: header readline |
+| K2 nothing moves on a tick | Checked (phone, Extra large) | Checked | Checked |
+| Contrast, focus, 44 px targets | Not evidenced (unchanged pieces) | Not evidenced for the new header lines | Not evidenced for the fold line |
+
+### Reference fit, round 2
+
+| Principle | A | B | C |
+| --- | --- | --- | --- |
+| Flighty: what matters now is true | Works | Works | Works |
+| Headspace: one name, said once | Needs work (twice on the screen) | Works | Works |
+| Airbnb: whose, where, what next together | Works | Works (all in the header) | Needs work (header says none of it) |
+| Linear: the work louder than the frame | Needs work (first box unchanged) | Works | Works |
+| Things 3: tuck away what is rare | Works (notices last) | Needs work (role words tucked away are read daily by a new starter) | Works (notices folded) |
+| Todoist: known facts visible | Works | Needs work (who does it behind a tap) | Works |
