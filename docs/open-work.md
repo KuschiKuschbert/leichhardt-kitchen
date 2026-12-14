@@ -67,7 +67,6 @@ Done on 24 Nov 2026: the cut-off bar no longer keeps its no-signal words after i
 
 Still to do (13 Dec 2026, the whole-app check):
 - **The phones' PIN checks.** The kitchen PIN is exactly 4 digits everywhere since #1099 (the owner confirmed the Strand's is 4 digits, 13 Dec 2026), but 18 small guards (12 in `js/prep.js`, 5 in `js/functions.js`, 1 in `js/supplier-store.js`) still accept 4 to 6 digits. Harmless, since the PIN box takes 4; bring them to 4 when next in those files.
-- **Nightly backup reads only the first page of saved files.** Its "Last night's backup" step (`.github/workflows/nightly-backup.yml`) asks for 100 artifacts, one page, as Fold recipes did before #1098. If last night's file is not on that page, every day is read again (more reads, nothing lost). Use `gh api --paginate` as `recipe-fold.yml` does.
 
 Code that breaks a coding rule from now on is fixed in the same branch, or added here.
 

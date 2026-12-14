@@ -105,7 +105,9 @@ jobs:
           VENUE: ${{ matrix.venue.id }}
         run: |
           set -euo pipefail
-          found=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" --jq "[.artifacts[] | select(.expired | not) | select(.name | test(\"^kitchen-book-$VENUE-backup-[0-9]+\$\"))] | sort_by(.created_at) | last | if . then \"\(.workflow_run.id) \(.name)\" else empty end")
+          # every page of saved files (14 Dec 2026): last night's file can sit past the first 100, as Fold recipes found
+          found=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" --jq ".artifacts[] | select(.expired | not) | select(.name | test(\"^kitchen-book-$VENUE-backup-[0-9]+\$\")) | \"\(.created_at) \(.workflow_run.id) \(.name)\"" | sort | tail -1)
+          found=${found#* }
           [ -n "$found" ] || { echo "No earlier backup for this venue. Every day is read."; exit 0; }
           gh run download "${found%% *}" -R "$GITHUB_REPOSITORY" -n "${found#* }" -D "$RUNNER_TEMP/prev"
           file=$(find "$RUNNER_TEMP/prev" -name '*.json.enc' | head -1)

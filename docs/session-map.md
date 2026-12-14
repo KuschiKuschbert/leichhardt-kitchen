@@ -8,6 +8,12 @@ Open item 7 asked which colour Records' own "Missed:" line should be, since the 
 
 Files: `js/prep.js` (`recClean()`, the day view's cleaning lines), `css/app.css`, `tests/cleaning-results.test.js`, `tests/design-patterns.test.js`, `tests/proofs/records-missed-amber.proof.js`, `docs/design-patterns.md`, `docs/head-chef-decisions.md`, `docs/open-work.md`, `docs/cleaning-tracking-options/brief.md`.
 
+## Nightly backup finds last night's file on any page, 14 December 2026
+
+From "Bringing the code in line" in [open work](open-work.md). The backup's "Last night's backup" step asked for one page of 100 saved files, as Fold recipes did before #1098. When last night's file sat past it, every day was read again: more reads, nothing lost. It now asks for every page (`gh api --paginate`) and takes the newest of this venue's files, whichever page it is on ([backup recovery](backup-recovery.md)). `tests/backup-lookup.test.js` runs the step's own script with a stand-in gh: 3 of its 7 checks fail on the old step, 0 now.
+
+Files: `.github/workflows/nightly-backup.yml`, `tests/backup-lookup.test.js`, `docs/backup-recovery.md`, `docs/open-work.md`.
+
 ## KBSnap reports read through Gmail's copy, 14 December 2026
 
 The first night on KBSnap 2.10 read 0 of 3 reports: Gmail rebuilds the copy the book's mailbox gets and drops the HTML comment that holds the data line. The reader now also reads the data line as words, and without it the numbers the report shows. Note: `docs/kbsnap.md` (Gmail drops the data line).
