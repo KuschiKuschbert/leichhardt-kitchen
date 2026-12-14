@@ -137,6 +137,20 @@ const R = [], ok = (c, m) => R.push((c ? 'PASS ' : 'FAIL ') + m);
   ok(r.status === 1 && /guides\/b\.png answered HTTP 503/.test(errLine(r.out)), 'a newer sw.js beside a picture that answers 503 still fails: the site is not ready either way');
   r = await run(gen('old2'), 3000);
   ok(r.status === 0 && /3 tries/.test(r.out), 'an older sw.js that turns into this commit\'s: it still waits for this commit and passes');
+
+  // 4d. the newer publish was merged after this run's checkout: origin/main here does not know it yet, so the wait fetches
+  // main once before looking. (Before: nothing found, a red run.)
+  const up = fs.mkdtempSync(path.join(os.tmpdir(), 'lk-ready-up-')), cdir = fs.mkdtempSync(path.join(os.tmpdir(), 'lk-ready-clone-'));
+  const gitIn = (cwd, ...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'init.defaultBranch=main', '-c', 'commit.gpgsign=false'].concat(a), { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  fs.cpSync(dir, up, { recursive: true });
+  gitIn(up, 'init', '-q'); gitIn(up, 'add', '-A'); gitIn(up, 'commit', '-q', '-m', 'v1');
+  const u1 = gitIn(up, 'rev-parse', 'HEAD');
+  gitIn(cdir, 'clone', '-q', up, '.'); gitIn(cdir, 'checkout', '-q', '--detach', u1);
+  fs.writeFileSync(path.join(up, 'sw.js'), '// newer worker'); gitIn(up, 'commit', '-q', '-am', 'v2, merged after the checkout');
+  r = await run([site('newer'), '--root', cdir, '--compare', '--sha', u1, '--newer', 'origin/main', '--limit-ms', '500', '--every-ms', '100'], 500);
+  ok(r.status === 3 && /sw\.js at \w{7} on origin\/main is live instead/.test(r.out) && !errLine(r.out),
+    'a newer publish merged after the checkout: main is fetched before looking, so it is found and this run skips (' + (errLine(r.out) || r.out.trim().split('\n').pop() || '').slice(0, 150) + ')');
+  fs.rmSync(up, { recursive: true, force: true }); fs.rmSync(cdir, { recursive: true, force: true });
   fs.rmSync(gdir, { recursive: true, force: true }); fs.rmSync(dir2, { recursive: true, force: true });
 
   // 5. wrong use stops at once

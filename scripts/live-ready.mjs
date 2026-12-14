@@ -73,6 +73,17 @@ export function newerCommit(root, from, ref, file, body) {
   return '';
 }
 
+// origin/<branch> brought up to date once, just before looking: a merge made after this run's checkout may be the publish
+// that is live now. Any trouble (no remote, no network, a slow answer) keeps the copy already here.
+export function refreshRef(root, ref) {
+  const m = /^origin\/([\w.\/-]+)$/.exec(ref || '');
+  if (!m) return;
+  try {
+    execFileSync('git', ['-C', root, 'fetch', '-q', '--no-tags', '--filter=blob:none', 'origin', '+refs/heads/' + m[1] + ':refs/remotes/origin/' + m[1]],
+      { stdio: 'ignore', timeout: 60000 });
+  } catch (e) {}
+}
+
 // One file, once. miss is '' when ready; kind says why not.
 async function ask(o, f, n) {
   const url = new URL(f, o.base); url.searchParams.set('ready', o.run + '.' + n);
@@ -129,6 +140,7 @@ export async function waitReady(o) {
     if (o.clock() + o.everyMs >= deadline) {
       // before failing: is every file still missing a version from a newer commit on main?
       if (o.compare && o.newer && got.every(g => g.kind === 'version')) {
+        refreshRef(o.root, o.newer);
         const seen = got.map(g => { const c = newerCommit(o.root, o.sha || 'HEAD', o.newer, g.f, g.body); return c ? g.f + ' at ' + c.slice(0, 7) : ''; });
         if (seen.every(Boolean)) return done(false, n, got, { newer: seen });
       }
@@ -180,7 +192,7 @@ async function main() {
   }
   if (r.newer) {
     console.log('::notice title=A newer publish is live::The site no longer serves' + sha + ': ' + r.newer.join(', ') + ' on ' + a.newer +
-      ' is live instead. That publish\'s own Live click tests run tests it, so this older run skips its tests.');
+      ' is live instead. That publish\'s own Live click tests run should test it, so this older run skips its tests.');
     process.exit(3);
   }
   const newer = r.miss.some(m => / is a different version than /.test(m)) ? ' A newer publish may have replaced it: its own Live click tests run follows it.' : '';

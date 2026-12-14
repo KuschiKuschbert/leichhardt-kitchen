@@ -31,7 +31,7 @@ jobs:
     # the wait below gives up after 4 minutes, well inside this, so its own ::error shows
     timeout-minutes: 8
     outputs:
-      # false also when a newer publish is live during the wait: its own run tests it (the wait step below)
+      # false also when a newer publish is live during the wait: its own run should test it (the wait step below)
       run: ${{ steps.wait.outputs.run || steps.look.outputs.run }}
     steps:
       - name: Look at the publish run
@@ -85,7 +85,7 @@ jobs:
           fi
           more=""; if [ "$COMPARE" = true ]; then more="--compare --newer origin/main"; fi
           s=0; node scripts/live-ready.mjs "$BASE" --root . --sha "$SHA" --limit-ms 240000 --every-ms 10000 $more || s=$?
-          # 3: a newer publish is live; its own run tests it, so this older run's tests are skipped
+          # 3: a newer publish is live; its own run should test it, so this older run's tests are skipped
           if [ "$s" = 3 ]; then echo "run=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           exit "$s"
   test:
