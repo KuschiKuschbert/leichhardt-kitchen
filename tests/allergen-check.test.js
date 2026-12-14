@@ -152,6 +152,27 @@ const NOT = /Allergens not checked yet/;
   try { await form(p); } catch (e) { ok(false, 'form: ' + String(e.message || e).split('\n')[0]); }
   ok(p.errors.length === 0, 'form: no page errors ' + p.errors.join(' | '));
   await p.context().close();
+
+  /* Save, then the card before the server answers (14 Dec 2026): the card shows the saved copy once the answer comes.
+     On the code before, leaving the form dropped the answer, and the card kept the older allergens until the next read,
+     up to 30 minutes. 'hold' keeps the answer back (and refuses the read from the server, so the save goes as with no
+     signal); the write is in the store at once. */
+  p = await L.open(b, '#/recipes', { who: 'ann', extra: Object.assign(cfg(), changes()), wait: 1500 });
+  await synced(p);
+  await go(p, '#/manage/r/zz-rice');
+  await wait(p, () => !!document.getElementById('mg-name'));
+  await L.openRow(p, 0);
+  await p.click('[data-mg="none"][data-i="0"]'); await L.settle(p, 200);
+  await p.evaluate(() => { window.__fake.mode = 'hold'; });
+  await p.click('[data-mg="save"]');
+  const held = await wait(p, k => { const s = window.__fake.dump()[k]; return !!(s && s.v === 2); }, fsKey(['recipes', 'zz-rice']), 8000);
+  await go(p, '#/r/zz-rice');
+  await p.evaluate(() => { window.__fake.mode = 'ok'; window.__fake.release(); });
+  await wait(p, () => { const x = (document.getElementById('r-allergens') || {}).textContent || ''; return /Water/.test(x) && !/Long grain rice/.test(x); }, null, 4000);
+  const late = await box(p);
+  ok(held && NOT.test(late) && /Water/.test(late) && !/Long grain rice/.test(late), 'save, then the card before the answer: once it comes, only the water is not checked (' + late.replace(/\s+/g, ' ') + ')');
+  ok(p.errors.length === 0, 'late answer: no page errors ' + p.errors.join(' | '));
+  await p.context().close();
   await b.close();
   L.report(R);
 })().catch(e => { console.error(e); process.exit(1); });
@@ -186,7 +207,9 @@ async function form(p) {
   await wait(p, k => { const s = window.__fake.dump()[k]; return !!(s && s.v === 2); }, fsKey(['recipes', 'zz-rice']), 8000);
   const saved = await p.evaluate(k => window.__fake.dump()[k], fsKey(['recipes', 'zz-rice']));
   ok(saved && saved.v === 2 && saved.r.ingredients[0].none === true && !saved.r.ingredients[1].none && !saved.r.ingredients[1].tags, 'save: No allergens is saved on the rice, the water stays not checked (' + JSON.stringify(saved && saved.r.ingredients) + ')');
+  // the stand-in keeps the write a moment before it answers: the card waits for the book's own answer, not a fixed pause
   await go(p, '#/r/zz-rice');
+  await wait(p, () => { const x = (document.getElementById('r-allergens') || {}).textContent || ''; return /Water/.test(x) && !/Long grain rice/.test(x); }, null, 4000);
   const t = await box(p);
   ok(NOT.test(t) && /Water/.test(t) && !/Long grain rice/.test(t), 'the card at once: only the water is not checked (' + t.replace(/\s+/g, ' ') + ')');
 }

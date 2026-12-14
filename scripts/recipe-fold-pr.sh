@@ -113,6 +113,12 @@ body="$RUNNER_TEMP/fold-body.md"
   echo "## Reads, rules and saved data"
   echo "None. It uses last night's backup file, so no reads."
   echo
+  echo "## Backup and the second venue"
+  echo "None: recipe file only, each venue folds its own backup."
+  echo
+  echo "## Made dead or replaced"
+  echo "Nothing."
+  echo
   echo "## Rollback"
   echo "Revert this pull request. The recipes stay in the book, so nothing on screen changes for staff with the kitchen PIN."
   echo
