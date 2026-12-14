@@ -57,7 +57,8 @@ if (typeof X.sameAsFile === 'function') {
   const id = file.find(r => (r.ingredients || []).some(i => i.q === '[Qty]')).id, mine = byId(id);
   mine.ingredients.forEach(i => { if (i.q === '[Qty]') i.q = '123 g'; });
   const doc = { r: mine, v: 3, upd: 1, by: 'ann', src: 'book', base: 'abcd1234', removed: false, off: false };
-  const res = fold(tmp, { recipes: [Object.assign({ id }, doc)], book: [{ id: 'index', r: { [id]: 3 } }] }, {});
+  // the copy was saved after js/data.js last changed this recipe, so it is folded (the newer change wins, 14 Dec 2026)
+  const res = fold(tmp, { recipes: [Object.assign({ id }, doc)], book: [{ id: 'index', r: { [id]: 3 } }] }, { lastChange: () => 0 });
   const phone = (text) => {
     const c = { console: { warn() {}, log() {}, error() {} }, localStorage: { getItem: () => null, setItem() {}, removeItem() {} } };
     c.window = c; vm.createContext(c); vm.runInContext(text, c); vm.runInContext(fs.readFileSync(path.join(root, 'js/overlay.js'), 'utf8'), c);

@@ -83,11 +83,79 @@ const rec = (id, r, x) => Object.assign({ id, r, v: 1, upd: 1, by: '', src: 'boo
   ok(!res.changedAny && res.text === text, 'hidden, sent back and broken recipes change nothing');
   ok(res.report.hidden.join() === h.id && res.report.off.join() === o.id && res.report.notRecipe.join() === bad.id, 'and each is listed in the report');
 
-  // the file changed after the head chef's copy was made: the head chef's copy is folded and the recipe is listed
+  // The newer change wins (owner, 14 Dec 2026). The nightly fold of 14 Dec would have put the 12 L sauces back to 5 L,
+  // the five new cards back on numbers other cards have, and the rissoles' mash step out: the head chef's copies were
+  // older than the file's changes of 13 Dec. Before this the head chef's copy always won.
+  const { fileHistory } = await import(path.join(root, 'scripts/fold-recipes.mjs'));
   const c = by(other[3]); c.yield = 'Head chef copy.';
-  res = fold(repo, { recipes: [rec(c.id, c, { base: 'deadbeef' })], book: [{ id: 'index', r: { [c.id]: 1 } }] });
-  ok(res.report.changed.join() === c.id && res.report.conflicts.join() === c.id, 'a recipe whose file copy changed later is folded and listed to check');
+  const one = (r, x, lc) => fold(repo, { recipes: [rec(r.id, r, x)], book: [{ id: 'index', r: { [r.id]: 1 } }] }, lc === undefined ? {} : { lastChange: lc });
+  // the file changed the recipe after the copy was saved: the file keeps its newer copy
+  res = one(c, { base: 'deadbeef', upd: 1000 }, () => 5000);
+  ok(!res.changedAny && res.text === text && (res.report.fileNewer || []).join() === c.id && !res.report.changed.length, 'a copy older than the file\'s change is not folded: the file keeps its newer copy (' + c.id + ')');
+  ok(/the file's newer copy stays/.test(summary(res.report)) && /Go back to the book file's copy/.test(summary(res.report)), 'the report says the file kept it and what the head chef taps');
+  // a copy made as a new recipe (no base) that the file has changed since: the file keeps it (the renumbered cards)
+  res = one(c, { src: 'new', upd: 1000 }, () => 5000);
+  ok(!res.changedAny && (res.report.fileNewer || []).join() === c.id, 'a new-recipe copy older than the file\'s change is not folded either');
+  // saved in the book after the file last changed it: folded, and listed to check when made from an older file
+  res = one(c, { base: 'deadbeef', upd: 9000 }, () => 5000);
+  ok(res.report.changed.join() === c.id && res.report.conflicts.join() === c.id && !(res.report.fileNewer || []).length, 'a copy saved after the file\'s change is folded, and listed to check when made from an older file');
   ok(/Changed in the book and folded: 1/.test(summary(res.report)) && /check these/.test(summary(res.report)), 'the report says so in plain words');
+  res = one(c, { upd: 9000 }, () => 5000);
+  ok(res.report.changed.join() === c.id && !res.report.conflicts.length, 'a newer copy made from the current file is folded with nothing to check');
+  // no history to go by: a copy made from an older file stays out, any other is folded
+  res = one(c, { base: 'deadbeef', upd: 9000 }, () => null);
+  ok(!res.changedAny && (res.report.fileNewer || []).join() === c.id, 'with no history, a copy made from an older file is not folded');
+  res = one(c, { upd: 9000 }, null);
+  ok(res.report.changed.join() === c.id, 'with no history, a copy with no sign of an older file is folded');
+  // a recipe new to the file never waits for the history
+  res = fold(repo, { recipes: [rec('test-only-new', { id: 'test-only-new', no: '98', kind: 'batch', forLine: 'Batch', name: 'Only New', yield: 'x', ingredients: [{ q: '1', name: 'Salt', none: true }], sections: [] }, { src: 'new', upd: 1 })], book: [{ id: 'index', r: { 'test-only-new': 1 } }] }, { lastChange: (id, upd) => upd - 1 });
+  ok(res.report.added.join() === 'test-only-new', 'a recipe the file never had is added');
+  res = fold(repo, { recipes: [rec('test-only-new', { id: 'test-only-new', no: '98', kind: 'batch', forLine: 'Batch', name: 'Only New', yield: 'x', ingredients: [{ q: '1', name: 'Salt', none: true }], sections: [] }, { src: 'new', upd: 1000 })], book: [{ id: 'index', r: { 'test-only-new': 1 } }] }, { lastChange: () => 5000 });
+  ok(!res.changedAny && !res.report.added.length && (res.report.takenOut || []).join() === 'test-only-new' && /Taken out of js\/data\.js/.test(summary(res.report)), 'a recipe taken out of the file after the copy was saved stays out, and is listed');
+
+  // the history itself: when js/data.js last changed each recipe, from git
+  ok(typeof fileHistory === 'function', 'the fold reads js/data.js\'s history');
+  if (typeof fileHistory === 'function') {
+    const g = fs.mkdtempSync(path.join(os.tmpdir(), 'fold-git-'));
+    const gx = (args, t) => cp.execFileSync('git', ['-c', 'user.name=T', '-c', 'user.email=t@example.com', '-c', 'init.defaultBranch=main'].concat(args), { cwd: g, encoding: 'utf8', env: Object.assign({}, process.env, t ? { GIT_COMMITTER_DATE: t + ' +0000', GIT_AUTHOR_DATE: t + ' +0000' } : {}) });
+    const file = (x, y, quoted) => 'window.LK_DATA = {\n  recipes: [\n    ' + (quoted ? '{ "id": "x", "yield": "' + x + '" }' : "{ id: 'x', yield: '" + x + "' }") + ",\n    { id: 'y', yield: '" + y + "' }\n  ]\n};\n";
+    const put = (txt, t) => { fs.writeFileSync(path.join(g, 'js/data.js'), txt); gx(['add', '-A']); gx(['commit', '-q', '-m', 'c'], t); };
+    gx(['init', '-q']); fs.mkdirSync(path.join(g, 'js'));
+    const T = s => Date.parse(s);
+    put(file('x1', 'y1'), '2026-12-01T00:00:00');
+    put(file('x2', 'y1'), '2026-12-10T00:00:00');
+    put(file('x2', 'y1', true), '2026-12-12T00:00:00');   // a change of quote style only
+    put(file('x2', 'y1', true).replace("yield: 'y1' }", "yield: 'y1', none: true }"), '2026-12-12T06:00:00');   // the checks stamped only
+    let lc = fileHistory(g);
+    ok(typeof lc === 'function', 'the history is read from git');
+    ok(lc('x', T('2026-12-05T00:00:00Z')) === T('2026-12-10T00:00:00Z'), 'a recipe changed after the copy was saved: the time of that change');
+    ok(lc('x', T('2026-12-11T00:00:00Z')) < T('2026-12-11T00:00:00Z'), 'a change of layout or quote style alone does not count');
+    ok(lc('y', T('2026-12-05T00:00:00Z')) < T('2026-12-05T00:00:00Z'), 'a recipe not changed since the copy was saved: a time before it');
+    ok(lc('y', T('2026-11-01T00:00:00Z')) === T('2026-12-01T00:00:00Z'), 'a recipe the same since the first commit: the first commit');
+    ok(lc('z', T('2026-12-05T00:00:00Z')) < T('2026-12-05T00:00:00Z'), 'a recipe the file never had does not stop the walk');
+    ok(lc('y', T('2026-12-11T00:00:00Z')) < T('2026-12-11T00:00:00Z'), 'stamping the checks (none) is not a change, as for the book\'s fingerprint');
+    fs.writeFileSync(path.join(g, 'js/data.js'), file('x3', 'y1'));
+    ok(fileHistory(g)('x', T('2026-12-20T00:00:00Z')) === Infinity, 'a change not committed yet counts as the newest');
+    gx(['checkout', '-q', '--', 'js/data.js']);
+    // a fold's own merge is the book's change: a head chef save between the fold and its merge still folds next night
+    const foldMsg = (extra) => 'The recipe file takes in 1 recipe the head chef changed in the book (#9)\n\n* The recipe file takes in 1 recipe the head chef changed in the book\n\nFrom last night\'s backup.\n\nFolded-by: recipe-fold workflow\n' + (extra || '');
+    fs.writeFileSync(path.join(g, 'js/data.js'), file('x2', 'y2', true)); gx(['add', '-A']); gx(['commit', '-q', '-m', foldMsg('\n* Merge remote-tracking branch origin/main\n')], '2026-12-14T02:00:00');
+    lc = fileHistory(g);
+    ok(lc('y', T('2026-12-14T01:00:00Z')) < T('2026-12-14T01:00:00Z'), 'a fold\'s own merge (with merges of main in it) does not count as the file\'s change');
+    fs.writeFileSync(path.join(g, 'js/data.js'), file('x2', 'y3', true)); gx(['add', '-A']); gx(['commit', '-q', '-m', foldMsg('\n* Owner: y is 12 L\n')], '2026-12-14T03:00:00');
+    ok(fileHistory(g)('y', T('2026-12-14T02:30:00Z')) === T('2026-12-14T03:00:00Z'), 'a fold someone added their own commit to counts as the file\'s change');
+    const { onlyFold } = await import(path.join(root, 'scripts/fold-recipes.mjs'));
+    ok(onlyFold(foldMsg()) && onlyFold('x\n\nFolded-by: recipe-fold workflow') && !onlyFold('x') && !onlyFold(foldMsg('* Recipe fold: keep the file\'s newer version\n')), 'a fold commit is told by its mark, and only when nothing but the fold and merges of main is in it');
+    // a recipe taken out of the file after the copy was saved
+    fs.writeFileSync(path.join(g, 'js/data.js'), "window.LK_DATA = {\n  recipes: [\n    { id: 'x', yield: 'x2' }\n  ]\n};\n"); gx(['add', '-A']); gx(['commit', '-q', '-m', 'y goes'], '2026-12-15T00:00:00');
+    ok(fileHistory(g)('y', T('2026-12-14T12:00:00Z')) === T('2026-12-15T00:00:00Z'), 'a recipe taken out after the copy was saved: the time it went');
+    ok(fileHistory(g)('never', T('2026-12-14T12:00:00Z')) < T('2026-12-14T12:00:00Z'), 'a recipe the file never had: a time before the copy');
+    const sh = g + '-shallow';
+    cp.execFileSync('git', ['clone', '-q', '--depth=1', 'file://' + g, sh]);
+    ok(fileHistory(sh)('y', T('2026-11-01T00:00:00Z')) === null, 'a shallow clone that ends before the answer says it cannot tell');
+    ok(fileHistory(path.join(g, 'nope')) === null, 'no git: no history');
+    fs.rmSync(g, { recursive: true, force: true }); fs.rmSync(sh, { recursive: true, force: true });
+  }
 
   // the check before writing: a recipe that cannot be written back is refused, nothing is returned
   const weird = by(other[4]); weird.ingredients[0].name = 'Back\\slash "quote" \'apostrophe\'';

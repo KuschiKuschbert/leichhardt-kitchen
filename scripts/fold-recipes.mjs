@@ -20,8 +20,12 @@
   - A recipe hidden in the book stays in the file (the report lists it).
   - A recipe the head chef sent back to the file's copy (off) is not changed.
   - Allergen marks the file has and the head chef's copy has not stay in the file (12 Dec 2026, keepMarks below).
-  Where js/data.js changed after the head chef's copy was made, the head chef's copy still wins (it is what staff with
-  the kitchen PIN see now); the report lists those so they can be checked.
+  The newer change wins (owner, 14 Dec 2026). js/data.js's git history says when the file last changed each recipe
+  (fileHistory below); the head chef's copy says when it was last saved (upd). A copy saved after the file last changed
+  that recipe is folded; a copy older than the file's change is not, so the file is never put back to an older copy
+  (13 Dec 2026: the fold would have put the 12 L sauces back to 5 L). The report lists both kinds. Without the history
+  (no git, or a shallow clone that does not reach back far enough) a copy made from an older file (its base fingerprint)
+  is kept out, and any other is folded.
 
   The Backup holds the whole kitchen (staff names, pings, minutes): keep it outside the repository and never commit
   it. This script reads only book and recipes from it and prints recipe ids and counts, never the file's other contents.
@@ -30,6 +34,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
 
 const HEADER_END = 'yield';
 const DEFAULT_ORDER = ['id', 'no', 'kind', 'forLine', 'name', 'short', 'aka', 'avc', 'menu', 'art', 'side', 'diagram', 'yield',
@@ -83,6 +88,63 @@ function load(repo, dataText) {
 }
 const clone = x => JSON.parse(JSON.stringify(x));
 const canon = v => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, n) => { o[n] = x[n]; return o; }, {}) : x));
+/* When js/data.js last changed each recipe, from its git history (owner, 14 Dec 2026: the newer change wins).
+   Returns lastChange(id, upd): the time in ms of the newest commit that changed that recipe, or a time before upd when
+   the recipe has not changed since before upd (the walk stops there), or Infinity when the file in the folder differs
+   from the last commit, or null when the history cannot say (no git, a broken old file, or a shallow clone that ends
+   first). Recipes are compared as plain objects without the ingredient checks (none), as the book's fingerprint does,
+   so a change of layout or quote style, or stamping the checks, is not a change. A fold's own merge (its mark, and no
+   other commit in it but merges of main) is the book's change, not the file's, so it does not count either: a head chef
+   save made between the fold and its merge is still folded the next night. Each commit's file is read once. */
+const FOLD_MARK = 'Folded-by: recipe-fold workflow';
+const noChecks = r => JSON.parse(JSON.stringify(r, (k, v) => (k === 'none' ? undefined : v)));
+// a commit that is only a fold: the mark, and every other commit squashed into it a merge of main
+export function onlyFold(message) {
+  const lines = String(message || '').split('\n');
+  if (lines.indexOf(FOLD_MARK) < 0) return false;
+  const parts = lines.filter(l => /^\* /.test(l));
+  return parts.filter(l => !/^\* The recipe file takes in /.test(l) && !/^\* Merge /.test(l)).length === 0;
+}
+function plainRecipes(text) {
+  const ctx = { console: { warn() {}, log() {}, error() {} } };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(text, ctx, { filename: 'data.js', timeout: 5000 });
+  const m = {};
+  ((ctx.LK_DATA && ctx.LK_DATA.recipes) || []).forEach(r => { if (r && typeof r.id === 'string' && !(r.id in m)) m[r.id] = canon(noChecks(r)); });
+  return m;
+}
+export function fileHistory(repo, file) {
+  file = file || 'js/data.js';
+  const git = args => execFileSync('git', ['-C', repo].concat(args), { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 });
+  let commits, shallow, now;
+  try {
+    commits = git(['log', '--format=%x1e%H %ct%n%B', '--', file]).split('\x1e').filter(Boolean).map(e => {
+      const nl = e.indexOf('\n'), p = (nl < 0 ? e : e.slice(0, nl)).split(' ');
+      return { h: p[0], t: Number(p[1]) * 1000, fold: onlyFold(nl < 0 ? '' : e.slice(nl + 1)) };
+    });
+    shallow = git(['rev-parse', '--is-shallow-repository']).trim() === 'true';
+    now = plainRecipes(fs.readFileSync(path.join(repo, file), 'utf8'));
+  } catch (e) { return null; }
+  if (!commits.length) return null;
+  const cache = new Map();
+  const at = h => {
+    if (!cache.has(h)) { let m = null; try { m = plainRecipes(git(['show', h + ':' + file])); } catch (e) { m = null; } cache.set(h, m); }
+    return cache.get(h);
+  };
+  return (id, upd) => {
+    let prev = now[id], prevT = Infinity, prevFold = false;
+    for (const c of commits) {
+      const m = at(c.h);
+      if (!m) return null;
+      if (m[id] !== prev && !prevFold) return prevT;   // changed in the version after this commit (a fold's change is the book's)
+      if (c.t < upd) return c.t;                       // no change of the file's own since before the copy was saved
+      prev = m[id]; prevT = c.t; prevFold = c.fold;
+    }
+    if (shallow) return null;
+    return prevFold ? -Infinity : prevT;               // the same since the file's first commit
+  };
+}
 const isBook = v => typeof v === 'string' && v.charAt(0) === '@';
 /* Allergen marks the file has and the head chef's copy has not (head chef, 12 Dec 2026). A line in the book copy with
    no allergens and no "No allergens" takes the marks of the line with the same name in the same recipe in the file:
@@ -116,7 +178,9 @@ export function fold(repo, backup, opts) {
   const text = fs.readFileSync(dataPath, 'utf8');
   const ctx = load(repo, text), X = ctx.LK_RX, file = clone(ctx.LK_DATA.recipes), fileMenu = clone(ctx.LK_DATA.menuOrder || []);
   const fileById = {}; file.forEach(r => { fileById[r.id] = r; });
-  const report = { changed: [], added: [], hidden: [], bookDrawing: [], newBookDrawing: [], conflicts: [], notRecipe: [], off: [], marksKept: [], menu: false, same: 0 };
+  const report = { changed: [], added: [], hidden: [], bookDrawing: [], newBookDrawing: [], conflicts: [], fileNewer: [], takenOut: [], notRecipe: [], off: [], marksKept: [], menu: false, same: 0 };
+  // when the file last changed each recipe (the newer change wins); opts.lastChange stands in for the git history in tests
+  const lastChange = opts.lastChange !== undefined ? opts.lastChange : fileHistory(repo);
 
   const recs = (backup && Array.isArray(backup.recipes) ? backup.recipes : []).filter(d => d && typeof d.id === 'string');
   const index = ((backup && Array.isArray(backup.book) ? backup.book : []).filter(d => d && d.id === 'index')[0]) || { r: {} };
@@ -127,12 +191,22 @@ export function fold(repo, backup, opts) {
   X.apply(false);
   const shown = clone(ctx.LK_DATA.recipes), shownMenu = clone(ctx.LK_DATA.menuOrder || []);
 
+  const recById = {}, baseMoved = {};
   recs.forEach(d => {
+    recById[d.id] = d;
     if (d.off) report.off.push(d.id);
     else if (d.removed) { if (fileById[d.id]) report.hidden.push(d.id); }
     else if (!X.tidy(d.r, d.id)) report.notRecipe.push(d.id);
-    else if (fileById[d.id] && d.base && d.base !== X.fingerprint(d.id)) report.conflicts.push(d.id);
+    else if (fileById[d.id] && d.base && d.base !== X.fingerprint(d.id)) baseMoved[d.id] = true;
   });
+  // is the file's copy of this recipe newer than the head chef's? Then the file keeps it.
+  const fileWins = id => {
+    const d = recById[id];
+    if (!d) return true;
+    const upd = Number(d.upd) || 0, t = lastChange ? lastChange(id, upd) : null;
+    if (t !== null && t !== undefined) return !(upd > t);
+    return !!baseMoved[id];
+  };
 
   // what the file should say for each recipe
   const want = {}, order = [];
@@ -149,7 +223,17 @@ export function fold(repo, backup, opts) {
       if (kept) report.bookDrawing.push(t.id);
       if (keepMarks(r, old)) report.marksKept.push(t.id);
       if (canon(X.tidy(clone(old), t.id)) === canon(X.tidy(clone(r), t.id))) { report.same++; return; }
+      // the file changed this recipe after the head chef last saved it: the file's newer copy stays, nothing is folded
+      if (fileWins(t.id)) {
+        report.fileNewer.push(t.id);
+        ['bookDrawing', 'marksKept'].forEach(k => { const i = report[k].indexOf(t.id); if (i >= 0) report[k].splice(i, 1); });
+        return;
+      }
+      if (baseMoved[t.id]) report.conflicts.push(t.id);
     } else {
+      // taken out of js/data.js after the head chef last saved it: it stays out (a number from the history only)
+      const d = recById[t.id], t2 = d && lastChange ? lastChange(t.id, Number(d.upd) || 0) : null;
+      if (typeof t2 === 'number' && !(Number(d.upd) > t2)) { report.takenOut.push(t.id); return; }
       let kept = false;
       ['art', 'side', 'diagram'].forEach(k => { if (isBook(r[k])) { kept = true; delete r[k]; if (k === 'art') r.pins = []; } });
       if (kept) report.newBookDrawing.push(t.id);
@@ -234,7 +318,9 @@ export function summary(rep) {
     list('Hidden in the book, left in js/data.js (decide: remove, or show again)', rep.hidden),
     list('Sent back to the file copy in the book, not changed', rep.off),
     list('Do not look like a recipe, left out', rep.notRecipe),
-    list('js/data.js changed after the head chef\'s copy was made; the head chef\'s copy was folded, check these', rep.conflicts),
+    list('Saved in the book after js/data.js last changed them, but made from an older js/data.js: the head chef\'s copy was folded, check these', rep.conflicts),
+    list('js/data.js changed these after the head chef last saved them, so the file\'s newer copy stays. The book shows the head chef\'s older copy until Go back to the book file\'s copy is tapped on the card', rep.fileNewer || []),
+    list('Taken out of js/data.js after the head chef last saved them, so they stay out. The book still shows them until they are hidden there', rep.takenOut || []),
     'Already the same as the file: ' + rep.same
   ].filter(Boolean).join('\n');
 }
