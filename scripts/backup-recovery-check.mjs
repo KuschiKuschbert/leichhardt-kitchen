@@ -34,10 +34,12 @@ const scripts = fileURLToPath(new URL('.', import.meta.url)), at = Date.now();
 const day = n => new Date(at + 36000000 - n * 86400000).toISOString().slice(0, 10);
 const dayAt = n => Date.parse(day(n) + 'T00:00:00+10:00');
 const ARRAY_COLLECTIONS = ['activity', 'sections', 'prepStandards', 'expiryBatches', 'learned', 'ordlearned', 'learnlog', 'summary', 'analysis', 'analysisDaily', 'references', 'training', 'proofHistory', 'dashwatch', 'misses', 'views', 'guides', 'mail', 'mailstat', 'drinks', 'shifts', 'daily', 'todos', 'team', 'cutdone', 'transferOpen',
-  'deliveries', 'cleaningTasks', 'cleaningDone', 'cleaningActions', 'cleaningPlan', 'notes', 'directnotes', 'minutes', 'book', 'recipes', 'drawings', 'drawtpl', 'drawlib', 'suppliers', 'supplierlinks', 'supplierSalesWeeks', 'salesreminders', 'functions', 'fncontact', 'fnsent', 'fnseen', 'fnorders'];
+  'deliveries', 'cleaningTasks', 'cleaningDone', 'cleaningActions', 'cleaningPlan', 'closeLooks', 'notes', 'directnotes', 'minutes', 'book', 'recipes', 'drawings', 'drawtpl', 'drawlib', 'suppliers', 'supplierlinks', 'supplierSalesWeeks', 'salesreminders', 'functions', 'fncontact', 'fnsent', 'fnseen', 'fnorders'];
 const HISTORIES = { referencesHist: ['references', 'hist'], trainingHist: ['training', 'hist'], notesSeen: ['notes', 'seen'], directnotesSeen: ['directnotes', 'seen'], minutesHist: ['minutes', 'hist'], minutesSigns: ['minutes', 'signs'], recipesHist: ['recipes', 'hist'], drawingsHist: ['drawings', 'hist'], supplierOrders: ['suppliers', 'orders'], supplierAudit: ['suppliers', 'audit'], functionsHist: ['functions', 'hist'] };
-const DATED = { days: ['days', 'items'], orders: ['orders', 'lines'], waste: ['waste', 'lines'], transfers: ['transfers', 'lines'] };
-const EXPECTED_FIELDS = ['exportedAt', 'by', 'project', 'config', 'pins', 'wasteReviews', 'coolingCurrent', 'coolingRecorded', 'supplierSales', ...ARRAY_COLLECTIONS, ...Object.keys(HISTORIES), ...Object.keys(DATED)].sort();
+const DATED = { days: ['days', 'items'], orders: ['orders', 'lines'], waste: ['waste', 'lines'], transfers: ['transfers', 'lines'], nightClose: ['nightClose', 'sections'] };
+// KBSnap's two named records (14 Dec 2026): each restored to kbsnap/<id>, or left absent when the archive has null.
+const KBSNAP = { kbsnapDays: 'days', kbsnapFixes: 'fixes' };
+const EXPECTED_FIELDS = ['exportedAt', 'by', 'project', 'config', 'pins', 'wasteReviews', 'coolingCurrent', 'coolingRecorded', 'supplierSales', ...Object.keys(KBSNAP), ...ARRAY_COLLECTIONS, ...Object.keys(HISTORIES), ...Object.keys(DATED)].sort();
 const identities = Object.fromEntries(ARRAY_COLLECTIONS.map(name => [name, name + '-sample']));
 Object.assign(identities, { activity: 'cook-a', drinks: 'cook-a', salesreminders: 'cook-a', book: 'index', references: 'ref-a', training: 'training-a', notes: 'note-a', directnotes: 'direct-a', minutes: 'meeting-a', recipes: 'recipe-a', drawings: 'drawing-a', suppliers: 'supplier-a', functions: 'function-a' });
 identities.fnorders = identities.functions;
@@ -80,6 +82,20 @@ const supplierSalesWeeks = [
     v: 2, at: supplierSales.at, by: supplierSales.by }
 ];
 const orderEffect = text => ({ text, qty: '2 platters', recipes: ['recipe-a'], fn: 'function-a', dupOk: true });
+// Head chef records added on 14 Dec 2026: KBSnap's numbers and fixes (kept whole, a day far outside the window
+// included), Chef looked and each station's close (the window only).
+const kbsnapDays = { v: 1, okAt: at - 7200000, triedAt: at - 7200000, failedAt: 0, sender: 'synthetic-sender-hash',
+  days: { [day(30)]: { l: { i: 41, k: 12, f: 9, at: '14:05' }, d: null, pc: 'SYNTHETIC-PC', got: dayAt(30) + 50000000 },
+    [day(1)]: { l: null, d: { i: 0, k: null, f: null, at: '21:10' }, pc: 'SYNTHETIC-PC', got: dayAt(1) + 80000000 } },
+  last: { mails: 2, unsigned: 0, read: 2, noLine: 0, days: 2 } };
+const kbsnapFixes = { teamOn: true, days: { [day(30)]: { l: { i: 45, k: null, f: 10 }, d: null } }, release: { [day(20)]: dayAt(19) }, at: dayAt(1), v: 3, by: 'cook-a' };
+const looks = [
+  { id: day(0) + '_grill', day: day(0), g: 'grill', st: 'good', job: '', note: '', who: 'Synthetic recorder', at: dayAt(0) + 80000000, by: 'cook-a' },
+  { id: day(2) + '_hot', day: day(2), g: 'hot', st: 'fix', job: 'Synthetic oven job', note: 'Quotes " and commas, 0 °C', who: 'Synthetic recorder', at: dayAt(2) + 80000000, by: 'cook-a' }
+];
+const mark = (n, by) => ({ revision: String(n).repeat(64), by, at: Timestamp.fromMillis(dayAt(2) + 79000000 + n) });
+const closes = { [day(0)]: { grill: { step: 'waste', sectionIndex: 0, by: 'worker-a', waste: mark(1, 'worker-a') } },
+  [day(2)]: { hot: { step: 'orders', sectionIndex: 1, by: 'cook-a', prep: mark(2, 'worker-a'), orders: mark(3, 'cook-a') } } };
 const effects = { prep: { 'fn-function-a-recipe-a': { text: 'Synthetic platter: Synthetic function', qty: '2 platters', station: 'Functions', recipe: 'recipe-a', fn: 'function-a', dupOk: true } },
   order: orderEffect('Function stock: Synthetic function'), cancel: orderEffect('Function cancelled, check the order: Synthetic function'), restore: orderEffect('Function restored, check the order: Synthetic function') };
 let ownSource = false, ownRestored = false, recordCount = 0;
@@ -98,7 +114,8 @@ function record(path, data, rows) {
 }
 function flatten(archive) {
   // Older archives may omit ingredient ticks and the weekly sales history. Recover only the records present.
-  archive = { fnorders: [], supplierSalesWeeks: [], salesreminders: [], ...archive };
+  // Archives from before 14 Dec 2026 also omit KBSnap's records, Chef looked and the station closes.
+  archive = { fnorders: [], supplierSalesWeeks: [], salesreminders: [], kbsnapDays: null, kbsnapFixes: null, closeLooks: [], nightClose: {}, ...archive };
   assert.deepEqual(Object.keys(archive).sort(), EXPECTED_FIELDS, 'An added or omitted backup section requires an explicit recovery mapping.');
   const rows = [];
   record(['config', 'main'], archive.config, rows);
@@ -111,6 +128,7 @@ function flatten(archive) {
   }
   for (const name of ARRAY_COLLECTIONS) list(archive[name], [name]);
   if (archive.supplierSales !== null) record(['suppliersales', 'weekly'], archive.supplierSales, rows);
+  for (const [field, id] of Object.entries(KBSNAP)) if (archive[field] !== null) record(['kbsnap', id], archive[field], rows);
   // Restore exact accepted starts as Timestamps, never numeric milliseconds or a new serverTimestamp().
   // A restored elapsed timer can show its ping on the next signed-in open app; it does not start another stage.
   if (archive.coolingCurrent !== null) {
@@ -126,7 +144,10 @@ function flatten(archive) {
     record(['cooling', 'recorded'], recorded, rows);
   }
   for (const [field, [collection, sub]] of Object.entries(HISTORIES)) for (const [id, records] of Object.entries(archive[field])) list(records, [collection, id, sub]);
-  for (const [field, [collection, sub]] of Object.entries(DATED)) for (const [date, records] of Object.entries(archive[field])) list(records, [collection, date, sub]);
+  for (const [field, [collection, sub]] of Object.entries(DATED)) {
+    assert(archive[field] && typeof archive[field] === 'object' && !Array.isArray(archive[field]), 'A dated section is a map of days.');
+    for (const [date, records] of Object.entries(archive[field])) list(records, [collection, date, sub]);
+  }
   for (const [date, review] of Object.entries(archive.wasteReviews)) record(['waste', date], review, rows);
   // Inventory metadata only. No PIN fingerprint, session timestamp or device authority is restored.
   list(archive.pins, ['pinset']);
@@ -146,7 +167,7 @@ try {
   await put(source, 'suppliersales/unrelated', { excluded: 'synthetic-excluded-sales-document' });
   for (const { id, ...week } of supplierSalesWeeks) await put(source, 'supplierSalesWeeks/' + id, week);
   for (const name of ARRAY_COLLECTIONS) {
-    if (name === 'prepStandards' || name === 'expiryBatches' || name === 'supplierSalesWeeks') continue;
+    if (name === 'prepStandards' || name === 'expiryBatches' || name === 'supplierSalesWeeks' || name === 'closeLooks') continue;
     let data = { text: 'Synthetic ' + name, v: 2, by: 'cook-a', at: Timestamp.fromMillis(at), nested: { zero: 0, missing: null, labels: ['°C', 'quotes " and commas,'] } };
     if (name === 'cleaningTasks') data = { root: identities.cleaningTasks, prev: '', next: 'cleaning-revision-2', text: 'Synthetic original cleaning job', area: 'Synthetic area', section: '', sectionName: '', shared: true, dows: [0, 1, 2, 3, 4, 5, 6], guide: '', from: dayAt(5), until: dayAt(1), at: dayAt(5) + 60000, by: 'cook-a', plan: { template: 'synthetic', method: 'Synthetic method', responsibility: 'Synthetic role', checks: ['Synthetic required check'], timing: 'daily', verification: false, verifiers: [], review: '' } };
     if (name === 'cleaningDone') data = { day: day(2), task: identities.cleaningTasks, version: 1, done: true, doneAt: dayAt(2) + 3600000, doneById: 'cook-a', doneBy: 'Synthetic recorder', workerId: 'worker-a', worker: 'Synthetic cleaner', by: 'cook-a', flow: { slot: 'daily', kind: 'daily', status: 'complete', checked: ['Synthetic required check'], note: '', verifiedBy: '', verifiedAt: 0 } };
@@ -199,6 +220,13 @@ try {
     await put(source, [collection, day(0), sub, field + '-line'].join('/'), line);
     await put(source, [collection, day(4), sub, 'outside-window'].join('/'), { text: 'Outside the selected window', by: 'cook-a' });
   }
+  await put(source, 'kbsnap/days', kbsnapDays);
+  await put(source, 'kbsnap/fixes', kbsnapFixes);
+  for (const name of ['team', 'cheer']) await put(source, 'kbsnap/' + name, { excluded: 'synthetic-excluded-kbsnap-' + name });
+  for (const { id, ...look } of looks) await put(source, 'closeLooks/' + id, look);
+  for (const [n, g] of [[4, 'pans'], [-1, 'fry']]) await put(source, 'closeLooks/' + day(n) + '_' + g, { ...looks[0], day: day(n), g, note: 'synthetic-excluded-look' });
+  for (const [date, sections] of Object.entries(closes)) for (const [id, close] of Object.entries(sections)) await put(source, ['nightClose', date, 'sections', id], close);
+  await put(source, ['nightClose', day(-1), 'sections', 'grill'], { ...closes[day(0)].grill, by: 'synthetic-excluded-close' });
   await put(source, 'waste/' + day(0), { reviewV: 2, reviewedById: 'cook-a', review: 'Synthetic daily review' });
   await put(source, 'pinset/cook-a', { name: 'Synthetic recorder', setAt: at, at: at - 5000 });
   await put(source, 'staffpins/cook-a', { hash: 'synthetic-excluded-fingerprint' });
@@ -244,6 +272,17 @@ try {
   assert.equal(original.days[day(4)], undefined); assert.equal(original.transfers[day(4)], undefined);
   assert(original.transferOpen.some(x => x.date === day(4)), 'The included older outstanding index survives independently of the bounded dated window.');
   const immutable = original.days[day(0)][0]; assert.equal(immutable.doneById, 'cook-a'); assert.equal(immutable.preparedById, 'worker-a'); assert.equal(immutable.doneAt, immutable.preparedAt);
+  assert.deepEqual(original.kbsnapDays, kbsnapDays, 'KBSnap\'s numbers are kept whole, days far outside the window included.');
+  assert.deepEqual(original.kbsnapFixes, kbsnapFixes, 'The head chef\'s cover fixes, releases and the team\'s lines switch survive.');
+  assert(!JSON.stringify(original).includes('synthetic-excluded-kbsnap'), 'kbsnap/team and kbsnap/cheer are rebuilt each night, not backed up.');
+  assert.deepEqual([...original.closeLooks].sort((a, b) => a.id.localeCompare(b.id)), [...looks].sort((a, b) => a.id.localeCompare(b.id)), 'Chef looked keeps each night inside the window, with its job and note.');
+  assert(!JSON.stringify(original).includes('synthetic-excluded-look') && !JSON.stringify(original).includes('synthetic-excluded-close'), 'Looks and closes outside the window stay out.');
+  assert.deepEqual(Object.keys(original.nightClose).sort(), [day(2), day(0)].sort(), 'Station closes come from each day in the window only.');
+  for (const [date, sections] of Object.entries(closes)) for (const [id, close] of Object.entries(sections)) {
+    const kept = original.nightClose[date].find(x => x.id === id);
+    for (const step of ['waste', 'prep', 'orders']) if (close[step]) assert.deepEqual(kept[step], { ...close[step], at: close[step].at.toMillis() }, 'Each mark keeps its revision, recorder and time.');
+    assert.equal(kept.by, close.by); assert.equal(kept.sectionIndex, close.sectionIndex); assert.equal(kept.step, close.step);
+  }
   const rows = flatten(original); recordCount = rows.length;
   encryptFile(originalFile, encryptedFile, key); decryptFile(encryptedFile, recoveredFile, key);
   const recovered = JSON.parse(readFileSync(recoveredFile, 'utf8')); assert.deepEqual(recovered, original);
@@ -252,9 +291,10 @@ try {
   const { supplierSalesWeeks: omittedWeeks, ...beforeSalesHistory } = recovered;
   assert.deepEqual(flatten(beforeSalesHistory), rows.filter(([path]) => path[0] !== 'supplierSalesWeeks'));
   assert.throws(() => flatten({ ...beforeSalesHistory, supplierSalesWeeks: null }), 'A damaged sales history cannot be restored as an empty history.');
-  const { fnorders, salesreminders, ...olderArchive } = beforeSalesHistory;
-  assert.deepEqual(flatten(olderArchive), rows.filter(([path]) => !['fnorders', 'supplierSalesWeeks', 'salesreminders'].includes(path[0])));
+  const { fnorders, salesreminders, kbsnapDays: d0, kbsnapFixes: f0, closeLooks: l0, nightClose: c0, ...olderArchive } = beforeSalesHistory;
+  assert.deepEqual(flatten(olderArchive), rows.filter(([path]) => !['fnorders', 'supplierSalesWeeks', 'salesreminders', 'kbsnap', 'closeLooks', 'nightClose'].includes(path[0])));
   assert.throws(() => flatten({ ...olderArchive, fnorders: null }), 'A damaged section must not be read as an old archive.');
+  for (const damaged of [{ closeLooks: null }, { nightClose: null }, { nightClose: [] }, { kbsnapDays: [] }, { kbsnapFixes: 'fixes' }]) assert.throws(() => flatten({ ...recovered, ...damaged }), 'A damaged head chef record must not be restored as nothing.');
   const invalid = { ...recovered, unexpectedSection: [] }; assert.throws(() => flatten(invalid));
   assert.throws(() => flatten({ ...recovered, coolingCurrent: { ...archivedCooling, firstAt: oldCooling.firstAt.toMillis() } }), 'Numeric starts cannot be restored as canonical cooling timestamps.');
   assert.throws(() => flatten({ ...recovered, coolingRecorded: { ...archivedRecorded, firstAt: oldRecorded.firstAt.toMillis() } }), 'Numeric confirmation times cannot be restored as canonical cooling timestamps.');
@@ -266,6 +306,13 @@ try {
   for (const [field, ids] of Object.entries(capabilityIds)) assert.deepEqual((await restored.collection('config').doc('main').get()).data()[field], ids);
   assert.deepEqual((await restored.collection('functions').doc(identities.functions).get()).data().effects, effects);
   assert.deepEqual((await restored.collection('fnorders').doc(identities.functions).get()).data(), functionOrder);
+  assert.deepEqual((await restored.collection('kbsnap').doc('days').get()).data(), kbsnapDays);
+  assert.deepEqual((await restored.collection('kbsnap').doc('fixes').get()).data(), kbsnapFixes);
+  for (const name of ['team', 'cheer']) assert.equal((await restored.collection('kbsnap').doc(name).get()).exists, false);
+  for (const { id, ...look } of looks) assert.deepEqual((await restored.collection('closeLooks').doc(id).get()).data(), look);
+  // A restored close keeps each mark's time as milliseconds, like the file: the book reads only revision and by.
+  const restoredClose = (await document(restored, ['nightClose', day(2), 'sections', 'hot']).get()).data();
+  assert.deepEqual(restoredClose.orders, { ...closes[day(2)].hot.orders, at: closes[day(2)].hot.orders.at.toMillis() });
   assert.deepEqual((await restored.collection('functions').doc(identities.functions).collection('hist').doc('version-1').get()).data().was.effects, effects);
   const roundTrip = exportFile(restoredPin, join(folder, 'roundtrip.json'));
   delete original.exportedAt; delete roundTrip.exportedAt;
@@ -300,14 +347,18 @@ try {
   await document(restored, 'cooling/current').delete();
   await document(restored, 'cooling/recorded').delete();
   await document(restored, 'suppliersales/weekly').delete();
+  await document(restored, 'kbsnap/days').delete();
+  await document(restored, 'kbsnap/fixes').delete();
   const absent = exportFile(restoredPin, join(folder, 'without-single-documents.json'));
   assert.equal(absent.coolingCurrent, null);
   assert.equal(absent.coolingRecorded, null);
   assert.equal(absent.supplierSales, null);
+  assert.equal(absent.kbsnapDays, null); assert.equal(absent.kbsnapFixes, null);
+  assert.equal(absent.closeLooks.length, 2, 'Chef looked is recoverable without KBSnap.');
   assert.deepEqual(absent.supplierSalesWeeks, supplierSalesWeeks, 'Sales history is recoverable independently of the latest sales suggestion.');
   assert.equal((await restored.collection('guides').doc(identities.guides).collection('pages').get()).size, 0);
   assert.equal((await restored.collection('pinset').doc('cook-a').get()).data().at, undefined);
-  console.log('Backup recovery: local demo guards, authenticated export and ' + recordCount + ' included documents round-tripped with identities, prep standards, temperatures, history and versions. Intentional omissions remain explicit.');
+  console.log('Backup recovery: local demo guards, authenticated export and ' + recordCount + ' included documents round-tripped with identities, prep standards, temperatures, history and versions, cover fixes, Chef looked and station closes. Intentional omissions remain explicit.');
 } finally {
   const cleanup = await Promise.allSettled([ownSource ? db.recursiveDelete(source) : undefined, ownRestored ? db.recursiveDelete(restored) : undefined]);
   try { rmSync(folder, { recursive: true, force: true }); }
