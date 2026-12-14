@@ -3,6 +3,12 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## KBSnap reports read through Gmail's copy, 14 December 2026
+
+The first night on KBSnap 2.10 read 0 of 3 reports: Gmail rebuilds the copy the book's mailbox gets and drops the HTML comment that holds the data line. The reader now also reads the data line as words, and without it the numbers the report shows. Note: `docs/kbsnap.md` (Gmail drops the data line).
+
+Files: `scripts/kbsnap-core.mjs` (`readPage()`, `pageWords()`, `readDataLine()`), `scripts/nightly-kbsnap.mjs`, `docs/kbsnap.md`. Tests: `scripts/kbsnap-check.mjs`.
+
 ## Seven flaky click test files, 14 December 2026
 
 The owner asked to work open item 4. Seven files the weekly report (#523) marked "Yes" were made to fail here first, then fixed one per pull request. Two were the book: Find and On this page lost the keyboard when the admin panel drew again (#1125, `js/prep.js` draw()), and a recipe saved on a slow signal kept the older allergens on its card (#1124, `js/manage.js` save()). Three were the test: prep-standards-recovery (#1126), cooling-confirmation (#1128), function-order-reminder (#1129). cleaning-results was already fixed (#1061); safe-text was GitHub Pages answering 503 once. The story: [flaky tests](flaky-tests.md), Seven files.
