@@ -9970,7 +9970,9 @@
     var box = document.getElementById('aj-sheet'); if (!box) return;
     ovDone('aj', noBack);
     box.remove(); document.documentElement.classList.remove('sheet-open');
-    if (!keep && box._from && document.body.contains(box._from)) box._from.focus();
+    // the panel may have drawn again while the list was open: then the visible On this page button
+    var from = fdCanFocus(box._from) ? box._from : S.root && Array.prototype.find.call(S.root.querySelectorAll('.a-jumpbtn'), fdCanFocus);
+    if (!keep && from) from.focus();
   }
   document.addEventListener('click', function (e) {
     var el = e.target && e.target.closest ? e.target.closest('[data-aj]') : null; if (!el) return;
@@ -10365,6 +10367,8 @@
     if (key && /^fno-/.test(ae.getAttribute('data-p') || '')) key = '';   // a booking share has a button key, not an input key
     if (key && ae.classList.contains('pin-auto') && !canFocusPin()) key = '';
     var btnSel = !key && ae && S.root.contains(ae) && ae.getAttribute && ae.getAttribute('data-p') ? guestSel(ae) : '', tickAt = -1;
+    // a panel heading a jump focused (Find, On this page): no key and no button, so it is found again after the draw
+    var headWas = !key && !btnSel && panelHere() && ae && ae.id && S.root.contains(ae) && ae.getAttribute('tabindex') === '-1' ? { id: ae.id, text: ae.textContent } : null;
     var focusedHistoryUndo = btnSel && ae.classList.contains('nb-undo') && ae.closest('#nb-history-list');
     var focusedOffer = btnSel && ae.dataset.p === 'quick' && S.quick[+ae.dataset.i];
     if (btnSel && ae.getAttribute('data-p') === 'tick') tickAt = Array.prototype.indexOf.call(S.root.querySelectorAll('.nb-box[data-p="tick"]'), ae);
@@ -10448,6 +10452,14 @@
     }
     else focusPin();
     if (panelHere()) { adminJumps(); if (S.name === 'admin') kRowInView(); uploadFocusReady(); }
+    // A late redraw (the kitchen settings coming in) keeps a keyboard's place on the panel (14 Dec 2026). adminJumps() draws
+    // On this page after the focus above, and a heading a jump focused lost its tabindex: find either again, never over a sheet.
+    if (panelHere() && (btnSel || headWas) && (!document.activeElement || document.activeElement === document.body) && !document.querySelector('#fd-sheet, #aj-sheet')) {
+      var again = btnSel ? S.root.querySelector(btnSel) : null;
+      // On this page names its parts aj-0, aj-1 by place, so a part is found by its words; other headings by their id
+      if (headWas) again = Array.prototype.find.call(/^(aj|fd)-\d+$/.test(headWas.id) ? adminHeads() : S.root.querySelectorAll('#' + CSS.escape(headWas.id)), function (h) { return h.textContent === headWas.text; });
+      if (again && fdCanFocus(again)) { if (headWas && !again.hasAttribute('tabindex')) again.tabIndex = -1; again.focus({ preventScroll: true }); }
+    }
     if (ptPop) ptDraw();
     rendering = false;
     bandSync();
