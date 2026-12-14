@@ -12,7 +12,7 @@ GitHub's own timer started the night jobs late, and some nights not at all. From
 
 So the morning crew often saw yesterday's summaries until the afternoon, and a late run read the book in the middle of service. The same timer ran the 10 minute cut-off job only 3 to 7 times a day, which is why Google's Cloud Scheduler has started Cut-off pushes since 20 Nov 2026 ([the push timer](firestore-usage.md)). That one runs on time, about 144 times a day.
 
-The jobs themselves passed whenever they ran. The red Nightly backup and Lock probe runs up to 13 Dec were the Strand only (no backup key there); #1097 leaves a venue that is not live out.
+The jobs themselves passed whenever they ran, with one exception: Leichhardt's backup failed at its first step until 11 Dec (its key had moved, [backup recovery, Gaps](backup-recovery.md#gaps)). The other red Nightly backup and Lock probe runs up to 13 Dec were the Strand's (no backup key there); #1097 leaves a venue that is not live out.
 
 ## What it does
 
@@ -23,6 +23,7 @@ The jobs themselves passed whenever they ran. The red Nightly backup and Lock pr
 | Nightly learning | 03:00 | the day to finish (03:00) |
 | Nightly backup | 03:30 | |
 | Fold recipes | 04:40 | tonight's backup file of the book's own venue (`kitchen-book-leichhardt-backup-<run>`), so it never folds the night before's file |
+| Overnight check | 05:07 | Nightly learning and Nightly backup to finish their tries, and on Mondays the Lock probe; only a run from 05:07 on counts as tonight's ([overnight checks](overnight-checks.md)) |
 
 Once a week (owner, 14 Dec 2026), the week running from Monday 03:00 kitchen time to the next Monday 03:00:
 
