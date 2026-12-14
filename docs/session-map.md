@@ -9,6 +9,10 @@ The owner asked to build open item 21 (from the whole-app check of 13 Dec). `CLA
 
 Files: `CLAUDE.md`, `docs/reading-map.md` (new), `scripts/notes-map.mjs` (new), `.github/workflows/pr-tests.yml` (the map job), `.claude/skills/service-council/SKILL.md`, `.github/pull_request_template.md`, `scripts/pre-merge.sh`, `docs/readme-history.md`, `docs/keeping-usage-down.md`, `docs/open-work.md` (item 21 done), `docs/head-chef-decisions.md`. Tests: `tests/notes-map.test.js` (new, made-up lists only), `tests/pre-merge.test.js` (the venues warning: 3 new checks, failing on the old script).
 
+## Ticketed shows and their acts on the events card, 14 December 2026
+
+The owner lifted the hold on ticketed events to see the artists. The events job now also reads the search the hotel's Ticketed Events page uses and keeps each show's name, act line, day, time and kind, never a price; the card says the act after the name. Note: `docs/events-options/brief.md` (Ticketed shows and their acts). Files: `scripts/events-core.mjs`, `scripts/nightly-events.mjs`, `scripts/venues.cjs`, `venues/leichhardt.json`, `js/functions.js`, `scripts/events-check.mjs`, `tests/fn-events.test.js`, `tests/safe-text.test.js`, `tests/proofs/events-acts.proof.js`, `docs/head-chef-decisions.md`, `README.md`.
+
 ## KBSnap's reader keeps a service marked "counts differ", 14 December 2026
 
 The 13 December report ended dinner with ", counts differ" (front of house still behind at 21:09). The reader refused that service as unknown words; it now keeps it. Note: `docs/kbsnap.md` (Counts differ). Files: `scripts/kbsnap-core.mjs`, `scripts/kbsnap-check.mjs`, `docs/kbsnap.md`, `docs/session-map.md`.
