@@ -20,6 +20,10 @@ From "Bringing the code in line" in [open work](open-work.md). The backup's "Las
 
 Files: `.github/workflows/nightly-backup.yml`, `tests/backup-lookup.test.js`, `docs/backup-recovery.md`, `docs/open-work.md`.
 
+## The card line on a sales link (reader), 15 December 2026
+
+Step 1 of open item 21 (Update to the new card, exact). A saved link part may carry the card line it was linked for (`line`, the name and note key) and the card's amount for it then (`lineQ`). Every phone now reads and keeps them; nothing saves new ones yet, so nothing changes on screen. Change on the same dish and item keeps the line with the card's amount now; a copy to another till name, a different item or a line not on the card exactly once drops it. Step 2 saves them from the recipe card and brings back Update. Note: `docs/supplier-sales.md` (The card line on a link). Files: `js/supplier-sales-core.js` (`validateLink()` with `cardText()`, `keepsCardLine`, `?v=10`), `js/suppliers.js` (`saveSalesLink()` keeps the line, `noLine()` for a copy, the core loaded again without `keepsCardLine`), `js/prep.js` (the weekly sales reminder loads the core at `?v=10`). Tests: `tests/supplier-sales-core.test.js` (the card line through a save and a re-import; fails on the old core), `tests/supplier-sales-line.test.js` (new; fails on the old page), `tests/supplier-module-version.test.js` (`?v=10`).
+
 ## Card changed in Sales links, 14 December 2026
 
 Condition 10 of the Sales links brief, chosen by the owner after step 4. A linked dish whose recipe card the head chef raised in the book after it was linked, so the link now counts less than a line of the card, shows in To link: who changed the card and when, the line now and before, and "Check this link with Change." No supplier item is named and no amount offered: the owner chose "safe now, Update later" after review found no safe way to tell which item a line is (Open items). Compared only after a fresh look at the recipe changes. Notes: `docs/supplier-sales.md` (Sales links, Card changed), `docs/sales-links-recipe-options/brief.md` (Card changed), `docs/head-chef-decisions.md`, `docs/firestore-usage.md`, `docs/open-work.md`.

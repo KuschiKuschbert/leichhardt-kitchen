@@ -61,6 +61,33 @@ test('part validation uses the book’s units and checks source shape before sto
   assert.deepEqual(S.validateSales(null, [link('Zulu'), link('A dish')]).links, [link('A dish'), link('Zulu')]);
 });
 
+// Open item 21: a part can say which card line it was linked for (the line's name and note key) and the card's amount
+// for it then. Every phone keeps both before any phone saves them, so a link with them never stops the sales page.
+test('a part keeps the card line it was linked for, both fields or neither, through a save and a re-import', () => {
+  const withLine = part(rump, 165, 'g', null, { line: 'rump | ', lineQ: '150 g' });
+  const kept = S.validateLink(link('Rump and Chips', part(schnitzel, 1, 'pieces', 30), withLine));
+  assert.deepEqual(kept.parts.find(p => p.iid === rump.id), { ...withLine, unit: 'g', perOrder: 1000 });
+  assert.equal('line' in kept.parts.find(p => p.iid === schnitzel.id), false, 'a part without the detail gets none');
+  const saved = S.validateSales(report([row('Rump and Chips', 10)]), [link('Zulu'), link('Rump and Chips', withLine)], '2024-03-03');
+  assert.equal(saved.links[0].parts[0].line, 'rump | ');
+  assert.equal(saved.links[0].parts[0].lineQ, '150 g');
+  invalid(() => S.validateLink(link('A dish', part(rump, 165, 'g', null, { line: 'rump | ' }))));
+  invalid(() => S.validateLink(link('A dish', part(rump, 165, 'g', null, { lineQ: '150 g' }))));
+  invalid(() => S.validateLink(link('A dish', part(rump, 165, 'g', null, { line: '', lineQ: '150 g' }))));
+  invalid(() => S.validateLink(link('A dish', part(rump, 165, 'g', null, { line: 'rump | ', lineQ: 150 }))));
+  invalid(() => S.validateLink(link('A dish', part(rump, 165, 'g', null, { line: 'rump\n| ', lineQ: '150 g' }))));
+  invalid(() => S.validateLink(link('A dish', part(rump, 165, 'g', null, { line: 'r'.repeat(401), lineQ: '150 g' }))));
+  // The portion map import finds the same link the same, and leaves the saved detail in place
+  const items = [rump].map(i => ({ ...i, name: 'SAMPLE ' + i.id, archived: false, aliases: [] }));
+  const shop = [{ id: supplierId, name: 'Sample', items }];
+  const map = { rows: [{ name: 'Steak', item: 'Rump', qty: 0.25 }], ignore: [], problems: [], units: [{ name: 'Rump', unit: 'kg', pack: null, yield: 1 }] };
+  const chosen = new Map([['rump', { sid: supplierId, iid: rump.id }]]);
+  const had = [link('Steak', part(rump, 0.25, 'kg', 1, { line: 'rump | ', lineQ: '250 g' }))];
+  const again = S.planPortionMap(map, null, had, shop, chosen, new Set());
+  assert.deepEqual(again.same, ['Steak']);
+  assert.equal(again.links[0].parts[0].lineQ, '250 g');
+});
+
 test('confirm only mapped lines, sum before pack rounding and return ordinary order quantities', () => {
   const weekly = report([row('Chicken Schnitzel', 200), row('Schnitzel Lunch', 140), row('250 g Rump', 188),
     row('Beef Mince', 111), row('Unknown Special', 9), row('Not ordered', 0), row('Ignore this', 15)]);

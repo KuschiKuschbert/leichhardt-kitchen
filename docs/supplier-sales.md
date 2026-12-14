@@ -74,6 +74,11 @@ No card has the name, or more than one, and no single likely card: the form offe
 - Compared only after this phone looked for the head chef's recipe changes after the sales links were read, and that look ended well (`freshCards()` in `js/suppliers.js`, `LK_PREP.rxSync(true)`): no signal, or the phone showing the book file alone after a failed draw, and nothing is said. The look runs only when a dish is linked to a supplier item. After a failed look, or one not ended after 20 seconds, the cards stay unsaid until the book's next look ends well; then they are said, with no read of their own. A look of the book's that started before the sales links came in never says them: if it is still running 20 seconds on, this phone looks once more when it ends (1 read), or, when it ended while the order page was closed, as the page opens again. Nothing is read while the order page is closed.
 - A sous chef sees the line with "Ask the head chef to update it."
 
+**The card line on a link** (open item 21, step 1 of 2, 15 December 2026). A saved link part may carry `line`, the card line's name and note key from `cardLines()` (`topside steak | `), and `lineQ`, the card's amount for that line as it said then (`150 g`). Both or neither, plain text of up to 400 characters, no control characters: `validateLink()` refuses anything else. Every phone now reads and keeps them; nothing saves new ones yet. Step 2 makes links from the recipe card save them, once this is live on every phone, and brings back **Update to 198 g** for those links only.
+- Change on the same dish and the same supplier item keeps the line, with `lineQ` set to the card's amount now: the chef saved the link against the card as it is. A different item, a line the card no longer has exactly once (renamed, or twice on the card), or cards not looked at since the sales came in drop the detail, so a later Update never works from an old amount.
+- Linked the same way to another till name, the copy has no card line: that dish has its own card. An import of the portion map that finds the same link keeps the saved one with its detail; a replaced link has none.
+- `js/supplier-sales-core.js` says `keepsCardLine: true`; Supplier order loads the core again (`?v=10`) when an older copy without it is in memory, and the weekly sales reminder in `js/prep.js` uses the same address. No rules change: the server checks only that links are a list of at most 1,000.
+
 Amounts in Sales links say one of a counted unit in the singular ("1 piece", not "1 pieces"), as the rest of the book does since 6 December 2026.
 
 Saving links reads only the one weekly document again: the planning weeks never depend on the links, so they are not read again.
@@ -138,6 +143,7 @@ The report and the links share one document with a revision number: `kitchens/<p
 - the latest approved seven days, when there is one;
 - product names and quantities, tidied;
 - confirmed links with their catalogue IDs and conversions (a dish left out has no parts);
+- for an item linked from the recipe card, the card line it is for and the card's amount for that line then (`line`, `lineQ`; below).
 - the revision and who wrote it.
 
 The file is read in the browser. The original file, prices, sales values and margins are thrown away. Real reports and product data stay in the signed-in workspace, never in this repo.

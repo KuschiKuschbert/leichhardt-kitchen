@@ -93,6 +93,8 @@
 
   function sameAmount(a, b) { return Math.abs(a - b) <= Math.max(a, b) * 1e-12; }
 
+  function cardText(value) { return typeof value === 'string' && value.length > 0 && value.length <= 400 && !/[\u0000-\u001f\u007f-\u009f]/.test(value); }
+
   function validateLink(link) {
     fields(link, ['name', 'parts'], 'sales link');
     var name = cleanName(link.name);
@@ -101,7 +103,7 @@
     }
     var items = new Map();
     for (var part of link.parts) {
-      fields(part, ['sid', 'iid', 'amount', 'unit', 'perOrder', 'orderUnit', 'catalogueKey'], 'sales portion');
+      fields(part, ['sid', 'iid', 'amount', 'unit', 'perOrder', 'orderUnit', 'catalogueKey', 'line', 'lineQ'], 'sales portion');
       var sid = cleanId(part.sid), iid = cleanId(part.iid), key = itemKey(sid, iid);
       if (items.has(key)) invalid('item', 'Combine portions for the same supplier item into one line.');
       var unit = cleanUnit(part.unit), orderUnit = cleanUnit(part.orderUnit);
@@ -113,8 +115,16 @@
         || /[\u0000-\u001f\u007f-\u009f]/.test(part.catalogueKey)) {
         invalid('catalogueKey', 'Confirm the supplier item and its current order details.');
       }
-      items.set(key, { sid: sid, iid: iid, amount: amount, unit: unit, perOrder: known === null ? perOrder : known,
-        orderUnit: orderUnit, catalogueKey: part.catalogueKey });
+      var kept = { sid: sid, iid: iid, amount: amount, unit: unit, perOrder: known === null ? perOrder : known,
+        orderUnit: orderUnit, catalogueKey: part.catalogueKey };
+      // Which card line this item was linked for (open item 21, docs/supplier-sales.md, Card changed): the line's
+      // name and note key from cardLines() and its amount as the card said it then ("150 g"). Both or neither.
+      // Phones keep them from now on; links made from the recipe card save them in a later change.
+      if (part.line !== undefined || part.lineQ !== undefined) {
+        if (!cardText(part.line) || !cardText(part.lineQ)) invalid('line', 'Link this item from the recipe card again.');
+        kept.line = part.line; kept.lineQ = part.lineQ;
+      }
+      items.set(key, kept);
     }
     return { name: name, parts: sortedKeys(items).map(function (key) { return items.get(key); }) };
   }
@@ -1154,5 +1164,7 @@
     validateLink: validateLink, validateSales: validateSales, suggest: suggest, validateDays: validateDays,
     prepareHistory: prepareHistory, productForecast: productForecast, forecast: forecast, prepTopUp: prepTopUp, orderTopUp: orderTopUp,
     dishCard: dishCard, dishGuess: dishGuess, tillPortion: tillPortion, cardLines: cardLines, cardMemory: cardMemory, cardFill: cardFill, withTrim: withTrim, itemWeek: itemWeek,
-    salesCover: salesCover, siblingKey: siblingKey, trimMemory: trimMemory, cardWeek: cardWeek, cardPlan: cardPlan, farOff: farOff, cardShort: cardShort };
+    salesCover: salesCover, siblingKey: siblingKey, trimMemory: trimMemory, cardWeek: cardWeek, cardPlan: cardPlan, farOff: farOff, cardShort: cardShort,
+    // This copy keeps a part's card line (line, lineQ): Supplier order loads it again if an older copy is in memory
+    keepsCardLine: true };
 });
