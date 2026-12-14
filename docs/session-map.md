@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Recipe cards with a book drawing wait for the head chef too, 15 December 2026
+
+The first fold with the newer card lists (#1138) left 7 cards with a drawing made in the book off both lists, so they kept showing the head chef's older version with nothing telling him. The owner chose the waiting list for them. The fold now puts a book drawing copy the owner changed after on the waiting list (never taken); the waiting note says the newer card has not got the drawing. Also #1142: the fold tests start from a recipe file with no lists, as #1138's Click tests failed on three of them.
+
+Files: `scripts/fold-recipes.mjs` (the lists block), `js/manage.js` (`newerHTML()`, the drawing line), `docs/recipe-fold.md`, `docs/head-chef-decisions.md`, `docs/session-map.md`. Tests: `tests/fold-recipes.test.js` (1 new check; it fails on the old fold), `tests/newer-card.test.js` (3 new checks), `tests/proofs/newer-card-drawing.proof.js`.
+
 ## Cooling checks on a locked kitchen screen, 14 December 2026
 
 Open item 9. The owner said yes to showing the cooling two-hour and four-hour checks on a locked screen with Pings when locked on. Round 1: Build smaller, 3 of 5 ([brief](cooling-locked-options/brief.md)). Round 2: three designs scored by seven reviewers, A first with all seven; the recommendation is A with B's one sentence and Settings line and a lock-screen sound flag, checked by the skeptic and the keeper. The owner chose it ("Build the recommended cooling design") and it is built: the cooling block first in the lock panel, the chimes once per stage, its own could-not-check line, the update hold, the Settings line, and the read for a turned-on screen in the rules ([locked pings](locked-pings.md)).
