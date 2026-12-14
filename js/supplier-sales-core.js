@@ -1085,14 +1085,19 @@
       var pick = pickOf(line);
       return !!pick && pick.sid === p.sid && pick.iid === p.iid;
     }
-    /* Nothing else could be this part or this line. Every other part that could be the line by its amount is named by
-       another line, and every other line the part could be by its amount names another item. The lasagne's Cheese 30 g
+    /* Nothing else could be this part or this line. Every other part that could be the line (the line plus a trim under
+       50 %, or the same count) is named by another line, and every other line the part could be names another item. The lasagne's Cheese 30 g
        names only the shaved parmesan, but its 33 g of mozzarella fits the Cheese line too and no line names it, and the
        parmesan fits its Hard cheese 30 g line: not sure. With no amount to go by (a line changed between units or an odd
        trim) any other part weighed the same way counts, and so does another line that names the item as well */
     function alone(p, i, line, lines, noAmount) {
       var parts = curLink.parts, item = itemOf(p);
-      function could(q, l) { return lineTrim(q, l) !== null || fits(q, l); }
+      // the line plus a trim under 50 %, or the same count: what a chef links for a line
+      function could(q, l) {
+        if (!l.unit || !weighed(l.unit)) return lineTrim(q, l) !== null;
+        var bought = C.convert(Number(q.amount), q.unit, l.unit);
+        return bought !== null && bought >= l.amount * 0.999 && bought < l.amount * 1.5;
+      }
       // another line says q is its own: it names q clearly, or shares a word with q and none with this part
       function claimed(q) {
         return allLines.some(function (m) { return m.key !== line.key && (sameItem(nameOf(m.name, m.note), q) || (shares(m.name, q) && !shares(m.name, p))); });

@@ -1137,3 +1137,18 @@ test('a line or part counts as another line’s by its name or its words, and on
   const own = (c) => card('card-own', 'Two Cheese Pasta', [[c, 'Cheese'], ['1000 g', 'Mozzarella']]);
   assert.deepEqual(said([parm, mozz], own('300 g'), own('450 g'), [part(parm, 410, 'g', 1000), part(mozz, 1200, 'g', 1000)]), [[parm.id, 'Cheese', null, 'item']]);
 });
+
+test('another line counts as what the part could be only at that line plus a trim under 50 %', () => {
+  const topside = { id: 'sample-topside', name: 'TOPSIDE STEAK', pack: '', orderUnit: 'kg', parUnit: 'kg', factor: 1 };
+  const sarnie = (q, bacon) => ({ id: 'card-sarnie', kind: 'main', name: 'Steak Sandwich', ingredients: [{ q: '1', name: 'Turkish roll' }, { q, name: 'Topside steak' }, { q: bacon, name: 'Shortcut bacon' }] });
+  const said = bacon => {
+    const row = S.cardShort([link('Steak Sandwich', part(topside, 165, 'g', 1000))], [sarnie('180 g', bacon)], [{ id: supplierId, name: 'Sample', items: [topside] }],
+      edits([sarnie('150 g', bacon), sarnie('180 g', bacon)])).get(S.nameKey('Steak Sandwich'));
+    return row ? row.parts.map(p => [p.iid, p.offer]) : null;
+  };
+  // the link holds the topside alone; no supplier item is the bacon. 165 g on the 90 g bacon line would be 83 % trim:
+  // not a bacon part, so the topside's 10 % goes onto 180 g
+  assert.deepEqual(said('90 g'), [[topside.id, { amount: 198, unit: 'g' }]]);
+  // 165 g on a 120 g bacon line is 38 %: it could be the bacon, so not sure
+  assert.equal(said('120 g'), null);
+});
