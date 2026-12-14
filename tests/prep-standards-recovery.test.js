@@ -50,6 +50,12 @@ const facts = value => { const { v, by, at, ...data } = value; return data; };
 
     await p.fill('#a-newpin', NEW);
     await p.fill('#a-newpin2', NEW);
+    // The error log (js/boot.js, LK_ERR) sends this device's app events 5 s after the book starts or logs one, to the
+    // kitchen it is signed in to. Opening the admin panel logs one ("Screen redrawn again and again"), so on a slow
+    // runner that send reached the old PIN while the copy below still ran (13 Dec 2026). Send it now and wait until it
+    // is saved, so the record is in the picture taken before the copy. The log names that event at most once a minute.
+    await p.evaluate(() => LK_ERR.flush());
+    await L.waitFor(p, () => LK_ERR.pending() === 0, null, 15000);
     const beforeCopy = await dump(p), started = await p.evaluate(() => LK_TIME.now());
     await p.click('[data-p="move-pin"]');
     ok(Object.keys(under(await dump(p), key(NEW) + '/')).length === 0, 'the first PIN-copy tap makes no destination writes');
@@ -68,7 +74,9 @@ const facts = value => { const { v, by, at, ...data } = value; return data; };
     const date = L.ymd(new Date(L.NOW)), hintSource = source('days',date,'items','with-hint');
     ok(equal(copied[key(NEW,'days',date,'items','with-hint')], {text:'Synthetic soup', done:false, station:'Larder'}) &&
       equal(copied[hintSource].prepChartHint, extra[hintSource].prepChartHint), 'PIN move preserves the source hint and allows the destination to generate its own');
-    ok(equal(under(copied, source() + '/'), under(beforeCopy, source() + '/')), 'PIN copy leaves every original kitchen record unchanged');
+    const was = under(beforeCopy, source() + '/'), after = under(copied, source() + '/');
+    const moved = [...new Set([...Object.keys(was), ...Object.keys(after)])].filter(path => !equal(was[path], after[path]));
+    ok(equal(after, was), 'PIN copy leaves every original kitchen record unchanged' + (moved.length ? ' (changed: ' + moved.join(', ') + ')' : ''));
     ok(!(await p.evaluate(prefix => __fake.writes.flat().some(w => w.path.startsWith(prefix)), source('prepStandards') + '/')), 'PIN copy never writes or deletes a source standard');
     ok(await p.evaluate(() => LK_PREP.state.pin) === NEW, 'the device switches to the successfully copied kitchen');
     ok(!p.errors.length, 'Backup and PIN copy have no browser errors ' + p.errors.join(' | '));
