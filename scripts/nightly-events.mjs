@@ -6,6 +6,10 @@
   t and e the start and end time ('' when the page does not say), k the kind ('' is "Kind to come"), one: true for a
   dated event (left out for a weekly one).
   Also keeps today's list in summary/events-YYYY-MM (days.<today>), so covers can later be read against event nights.
+  A ticketed show (owner, 14 Dec 2026) is { id: 'oz-<show id>', n, a, t, e: '', k, one: true }: a is its act line
+  ("with Matt Smith"), read from the search the venue's Ticketed Events page uses (venues/<id>.json, events.ticketed).
+  That search's key is read from the page each night and never printed. If it cannot be read, or suddenly has no shows
+  while last night had some to come, last night's ticketed entries stay and the What's On list is read as usual.
 
   A failed read is never an empty list: if What's On cannot be read, links to no events, or most event pages have no
   name or "when" line, the last good days stay and failedAt is set (the page then says when it last read the site).
@@ -18,7 +22,7 @@
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { createRequire } from 'module';
-import { qldDay, eventLinks, readPage, buildDays, keepDays } from './events-core.mjs';
+import { qldDay, eventLinks, readPage, buildDays, keepDays, ticketSearch, ticketDays, hadShows, TICKET_FIELDS } from './events-core.mjs';
 
 export const DAYS_AHEAD = 21;
 const UA = 'KitchenBook-events/1 (nightly read of the venue\'s own What\'s On page)';
@@ -31,9 +35,24 @@ async function getPage(url) {
   return t;
 }
 
-/* One night's read. K: the kitchen document. cfg: { page, skip }. get(url): the page's HTML (the check passes a
-   stand-in). Returns { ok, events, days, pages, failed } for the log, with counts only. */
-export async function readEvents(K, cfg, get = getPage, clock = Date.now()) {
+// The ticketed shows from the search the Ticketed Events page names (s: ticketSearch()). Only TICKET_FIELDS are asked
+// for. Answers the hits, or throws: never an empty list for a failed answer.
+export async function askTickets(s) {
+  const params = new URLSearchParams({ hitsPerPage: '100', facetFilters: JSON.stringify([s.venues.map(v => 'Venue.Name:' + v)]),
+    attributesToRetrieve: TICKET_FIELDS.join(','), attributesToHighlight: '', attributesToSnippet: '' }).toString();
+  const r = await fetch('https://' + s.app.toLowerCase() + '-dsn.algolia.net/1/indexes/' + encodeURIComponent(s.index) + '/query', {
+    method: 'POST', body: JSON.stringify({ params }), signal: AbortSignal.timeout(20000),
+    headers: { 'user-agent': UA, 'content-type': 'application/json', 'x-algolia-application-id': s.app, 'x-algolia-api-key': s.key } });
+  if (!r.ok) throw new Error('status ' + r.status);
+  const d = await r.json();
+  if (!d || !Array.isArray(d.hits)) throw new Error('not a search answer');
+  return d.hits;
+}
+
+/* One night's read. K: the kitchen document. cfg: { page, skip, ticketed }. get(url): the page's HTML; ask(search): the
+   ticketed hits (the check passes stand-ins for both). Returns { ok, events, days, pages, failed, shows, showsOk } for
+   the log, with counts only. */
+export async function readEvents(K, cfg, get = getPage, clock = Date.now(), ask = askTickets) {
   const today = qldDay(clock), ref = K.collection('summary').doc('events');
   const prev = (await ref.get()).data() || null;
   const fail = async why => {
@@ -54,11 +73,24 @@ export async function readEvents(K, cfg, get = getPage, clock = Date.now()) {
   }
   const tried = Object.keys(pages).length;
   if (!tried || read * 2 < tried) return fail('most event pages');
-  const days = buildDays(pages, today, DAYS_AHEAD, prev, cfg.skip);
+  // the ticketed shows: undefined for a venue with none, null when they could not be read (last night's are kept)
+  let tix, shows = 0;
+  if (cfg.ticketed) {
+    try {
+      const tu = new URL(cfg.ticketed);
+      if (tu.protocol !== 'https:' || tu.host !== new URL(cfg.page).host) throw new Error('only the venue\'s own site');
+      const s = ticketSearch(await get(tu.href));
+      if (!s) throw new Error('no search on the page');
+      const t = ticketDays(await ask(s), s.venues, today, DAYS_AHEAD);
+      shows = t.shows;
+      tix = !t.shows && hadShows(prev, today) ? null : t.days;
+    } catch { tix = null; }
+  }
+  const days = buildDays(pages, today, DAYS_AHEAD, prev, cfg.skip, tix);
   await ref.set({ v: 1, from: today, okAt: clock, triedAt: clock, failedAt: 0, days });
   await K.collection('summary').doc('events-' + today.slice(0, 7)).set({ days: { [today]: days[today] || [] } }, { merge: true });
   const events = Object.values(days).reduce((n, l) => n + l.length, 0);
-  return { ok: true, events, days: Object.keys(days).length, pages: read, missed: tried - read };
+  return { ok: true, events, days: Object.keys(days).length, pages: read, missed: tried - read, ticketed: !!cfg.ticketed, shows, showsOk: tix !== null };
 }
 
 const main = process.argv[1] && import.meta.url === new URL('file://' + process.argv[1]).href;
@@ -73,7 +105,8 @@ if (main) {
   const K = getFirestore().collection('kitchens').doc(pin);
   try {
     const r = await readEvents(K, venue.events);
-    if (r.ok) console.log('Events read: ' + r.pages + ' pages, ' + r.missed + ' missed (kept from last night), ' + r.events + ' entries on ' + r.days + ' days.');
+    if (r.ok) console.log('Events read: ' + r.pages + ' pages, ' + r.missed + ' missed (kept from last night), ' + r.events + ' entries on ' + r.days + ' days.' +
+      (!r.ticketed ? '' : r.showsOk ? ' Ticketed: ' + r.shows + ' shows to come.' : ' Ticketed shows not read: last night\'s kept.'));
     else { console.log('Events not read: ' + r.failed + '. Last good list kept.'); process.exitCode = 1; }
   } catch {
     console.error('Events failed. Last good list kept.'); process.exitCode = 1;

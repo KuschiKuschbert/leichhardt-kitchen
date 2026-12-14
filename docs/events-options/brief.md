@@ -4,7 +4,7 @@
 
 ## Owner's answers (10 Dec 2026)
 
-- **Ticketed Events: hold for now.** What's On and the event pages only, until the hotel's own Ticketed Events page shows gigs again.
+- **Ticketed Events: hold for now.** What's On and the event pages only, until the hotel's own Ticketed Events page shows gigs again. *Lifted 14 Dec 2026 (owner): the ticketed shows and their acts are read each night, see [Ticketed shows and their acts](#ticketed-shows-and-their-acts-owner-14-dec-2026).*
 - **The kitchen roster is written a week ahead** (in Humanforce). So events must show a week ahead where the chefs plan, not only on the day.
 - **Next ask:** see how events, and the kind of event (concert, bingo, comedy and so on), change the kitchen's numbers from KBSnap. So round 2 also gives each event a kind, and the events are kept by day from the start, because past dated events drop off the hotel's site. The cover numbers path is the [cover stats](../cover-stats-options/brief.md) stage 2.
 
@@ -28,7 +28,7 @@ The hotel's events in the kitchen book before any front of house work, mainly fo
 
 ## What to cut (common ground)
 
-1. **What's On and the event pages only, with a plain read.** The Ticketed Events page waits until the hotel's own page shows gigs again (head chef, skeptic, keeper). This departs from the owner's choice of 10 Dec: the owner's call.
+1. **What's On and the event pages only, with a plain read.** The Ticketed Events page waits until the hotel's own page shows gigs again (head chef, skeptic, keeper). This departs from the owner's choice of 10 Dec: the owner's call. (Ticketed shows added 14 Dec 2026, owner: see the last section.)
 2. **Where the chefs plan first:** Today's team, the day and its week. Not on Prep, recipe cards or the functions strip (all five). Home for cooks is a round 2 choice.
 3. **Kitchen meaning first:** each line says what it is for the kitchen from the group it sits in ("Food special", "Pub night"), then the hotel's name and the time in 24-hour. Never looks like a function or a job to tick.
 4. **The record:** `summary/events`, written by a nightly job in its own step with its own timeout; a `day` field; the phones keep it for the day with `dayCache()`, even when it is old, so a failed night does not make every device read again on every load.
@@ -356,3 +356,22 @@ A head chef's card is now the size a cook's always was.
 **Taps:** cancelling from the list is 2 taps (open the function, Cancel), was 1. Undo after a cancel is 1 tap, on the page or back on the list, as before. Try again is 1 tap, was a wait of up to 5 minutes. No visible line is lost and nothing new sits over a list.
 
 **Checks:** `tests/functions-board.test.js` (no card has Cancel; after a cancel only that card has Undo, and it puts the function back), `tests/fn-events.test.js` (Try again in the shared line, one read per tap), `tests/design-patterns.test.js` (no `#3b3a36` or `--ink-soft`); each failed on the old code first. `tests/function-cancel.test.js` and `tests/sweep-buttons.test.js` cancel from the function's own page. The proof `tests/proofs/fn-tidy-rest.proof.js` (13 checks, 9 fail on the old book).
+
+## Ticketed shows and their acts (owner, 14 Dec 2026)
+
+**Asked:** "when we scrape the data for the events from What's On, can we find out the artists for live events?" **Answer, then "oh hell yes please".**
+
+**What we found.** The hotel's What's On pages name no act: Beer Garden Sessions says "live acoustic sets", Leichhardt Live shows only a "Band" and a "DJ" slot. The Ticketed Events page fills its cards in the browser from its ticket seller's public event search. The page names that search, its public search key, its index and the venue. On 14 Dec 2026 it held 11 Leichhardt shows, each with its act (`Bands`), a support line (`SpecialGuests`), a start time, categories and cancelled or postponed flags.
+
+**Built.** `scripts/events-core.mjs` (`ticketSearch()`, `ticketDays()`, `actLine()`) and `scripts/nightly-events.mjs` (`askTickets()`), with the page in `venues/leichhardt.json` (`events.ticketed`, same site as What's On, checked by `scripts/venues.cjs`).
+- Each night the job reads the Ticketed Events page, finds the search on it, and asks it for this venue's shows. The key is read from the page each night: never in this repo, never printed in the log.
+- Only the name, act, support line, start, categories, venue and the two flags are asked for. A price or description is never asked for or kept; a $ in a name or act is refused. A show at another venue is never kept, even if the search sends one.
+- An entry is `{ id: 'oz-<show id>', n, a, t, e: '', k, one: true }`. The day and time are Queensland time from the show's start. The name drops the town and venue ("JEBEDIAH | ROCKHAMPTON | THE LEICHHARDT" is "JEBEDIAH"). The act line `a` is said after the name: "with Matt Smith (Thirsty Merc)". An act already in the name is not said twice, and a support line without "with" ("50th Anniversary Tour") is left out. The kind is Comedy from its category, Concert with a named act, else from the name.
+- Cancelled and postponed shows are left out. A failed search, or one that suddenly answers no shows while last night had some to come, keeps last night's shows; the What's On list is read as usual either way (the Break-it row "a read that worked saves an empty list" above).
+- On the card (`js/functions.js`, `evDay()` and `evRows()`) the act sits after the name in the normal text colour, before the grey kind line. No new tap, line or read: the same one record. Today's team's strip says "Concert 19:00".
+
+**Council: quick check.** A small change on an existing card: no new tab, button, sheet or read. Taps: none added. Lines at 390 px: the usual week unchanged; a show with a long act wraps to two lines. Chef first: plain words, nothing to fix by hand (the hotel's own listing is the source). Loudest thing: unchanged (one-off names are bold). Reference fit: Airbnb (the job's time, place and who is on, together). Break-it: checked in `scripts/events-check.mjs` on the emulator (another venue, cancelled, prices, the UTC day before a Queensland 01:00 show, a failed or empty search).
+
+**Window.** The job keeps 21 days and the card shows 14, so a show appears about two weeks out. On 14 Dec 2026 only the 31 Dec party was inside, with no act named; the first act (28 Jan) shows from about 14 Jan.
+
+Proof: `tests/proofs/events-acts.proof.js`. Checks: `scripts/events-check.mjs`, `tests/fn-events.test.js`, `tests/safe-text.test.js`.

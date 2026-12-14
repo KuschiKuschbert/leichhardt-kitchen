@@ -1,6 +1,6 @@
 # Council reviewer briefs
 
-Each reviewer is a fresh agent. Paste the shared opening, [Current design contracts](SKILL.md#current-design-contracts), [Design references](SKILL.md#design-references), [Try to break it](SKILL.md#try-to-break-it) and [Where it goes](SKILL.md#where-it-goes-and-how-loud) (with the rule and the design misses as excerpts), [Chef first](SKILL.md#chef-first), then that reviewer's brief, then the proposal (round 1) or all requested designs (round 2). Supply the same current-contract excerpts, source commit, screenshots and available measurements to everyone. Do not rely on the agent inheriting `CLAUDE.md` or opening bare links. Give no opinion of your own.
+Each reviewer is a fresh agent. Paste the shared opening, [Current design contracts](SKILL.md#current-design-contracts), [Design references](SKILL.md#design-references), [Try to break it](SKILL.md#try-to-break-it) and [Where it goes](SKILL.md#where-it-goes-and-how-loud) (with the rule and the design misses as excerpts), [Chef first](SKILL.md#chef-first), [What it records, and what it replaces](SKILL.md#what-it-records-and-what-it-replaces), then that reviewer's brief, then the proposal (round 1) or all requested designs (round 2). Supply the same current-contract excerpts, source commit, screenshots and available measurements to everyone. Do not rely on the agent inheriting `CLAUDE.md` or opening bare links. Give no opinion of your own.
 
 ## Shared opening (every reviewer)
 

@@ -26,7 +26,8 @@ const DIR = path.join(ROOT, 'venues');
 const FIELDS = ['id', 'name', 'short', 'address', 'host', 'book', 'secrets', 'live', 'firebase'];
 const OPTIONAL_FLAGS = ['supplierSales', 'prepChart'];
 // The venue's own What's On page, read each night for the Functions and events page (scripts/nightly-events.mjs), and
-// the short names of its pages that are not events for the kitchen (a loyalty app, a charity). Public web addresses only.
+// the short names of its pages that are not events for the kitchen (a loyalty app, a charity). Optionally its Ticketed
+// Events page on the same site (ticketed shows and their acts, 14 Dec 2026). Public web addresses only.
 // The book's own mailbox and the mail label where KBSnap's report copies land, read each night for the cover numbers
 // (scripts/nightly-kbsnap.mjs, docs/kbsnap.md). The mailbox is the book's, never a person's; its password is a secret.
 const OPTIONAL_OBJECTS = ['events', 'kbsnap'];
@@ -45,8 +46,9 @@ function validVenue(v, file) {
   }
   if (keys.includes('events')) {
     const e = v.events;
-    if (!e || typeof e !== 'object' || Array.isArray(e) || Object.keys(e).some(k => !['page', 'skip'].includes(k))) fail(file, 'events is { page, skip }');
+    if (!e || typeof e !== 'object' || Array.isArray(e) || Object.keys(e).some(k => !['page', 'skip', 'ticketed'].includes(k))) fail(file, 'events is { page, skip, ticketed }');
     if (typeof e.page !== 'string' || !/^https:\/\/[a-z0-9.-]+\/([a-z0-9._-]+\/)*$/.test(e.page)) fail(file, 'events.page is an https address ending in /');
+    if ('ticketed' in e && (typeof e.ticketed !== 'string' || !/^https:\/\/[a-z0-9.-]+\/([a-z0-9._-]+\/)*$/.test(e.ticketed) || new URL(e.ticketed).host !== new URL(e.page).host)) fail(file, 'events.ticketed is an https address on the same site, ending in /');
     if (!Array.isArray(e.skip) || e.skip.some(x => typeof x !== 'string' || !/^[a-z0-9][a-z0-9-]{0,60}$/.test(x))) fail(file, 'events.skip is a list of page short names');
   }
   if (keys.includes('kbsnap')) {
