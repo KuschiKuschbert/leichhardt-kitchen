@@ -3,6 +3,12 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## Functions and events: the rest, 14 December 2026
+
+The four things left from the smaller look, asked for by the owner. Council round 1 on Cancel (four Build, one Build smaller); the owner chose "take Cancel off the cards, keep Undo on the card". Cancel function is last on the function's own page and on the booking list, not on the `#/fn` cards; Undo cancel shows on the cancelled card for its two minutes. "Starts 13:45" instead of "Event 13:45" (owner: "yes to Starts"). Try again on the hotel's events when they cannot be read (the shared failed-read line, one read per tap). The raw `#3b3a36` and undefined `--ink-soft` become `--ink` and `--muted`. [Brief](events-options/brief.md#smaller-and-flat-the-rest-14-dec-2026).
+
+Files: `js/functions.js` (`cardHTML()`, `evHTML()`, `evFail()`, the `ev-retry` tap, "starts" in the band, strip, page and service lines), `js/fnedit.js` (the booking list's small line), `css/app.css` (the function pieces' colours), `docs/events-options/brief.md`, `docs/function-cancellation.md`, `docs/design-patterns.md`, `docs/prep-book.md`, `docs/head-chef-decisions.md`, `docs/open-work.md`. Tests: `tests/functions-board.test.js`, `tests/fn-events.test.js`, `tests/design-patterns.test.js`, `tests/function-cancel.test.js`, `tests/sweep-buttons.test.js`, `tests/functions.test.js`, `tests/function-form-fixes.test.js`, the proof `tests/proofs/fn-tidy-rest.proof.js`.
+
 ## The night watch: the Monday jobs too, 14 December 2026
 
 The owner asked for the same for the weekly Lock probe and Flaky test report. GitHub's timer had started the probe 2 to 6 hours late (due Monday 04:00) and the report 3 to 5 hours late (due 07:13). The night watch now starts both on Monday at their time, with the same rules over a week (from Monday 03:00): done this week, a retry after 20 minutes, at most 3 runs a week, one issue a week. Lock probe runs one at a time now. Note: `docs/night-watch.md`.

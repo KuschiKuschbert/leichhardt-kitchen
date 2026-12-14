@@ -811,7 +811,7 @@
     }
     if (x.kind === 'moved') {
       return out + '<span class="fn-r1"><span class="fn-tag fn-t-moved">Rescheduled</span><b>' + esc(f.name) + '</b></span>' +
-        '<span class="fn-r2">Not today any more: now ' + esc(dayName(f.date)) + ', event ' + esc(when(f.start, f.date)) + ', food ' + esc(when(f.first, f.date)) + '.</span></button></li>';
+        '<span class="fn-r2">Not today any more: now ' + esc(dayName(f.date)) + ', starts ' + esc(when(f.start, f.date)) + ', food ' + esc(when(f.first, f.date)) + '.</span></button></li>';
     }
     // Functions people (14 Nov 2026): a trip the kitchen sent waits here with Confirm out beside the row (never their own)
     var me = ahWho(), wt = fnPerson(me) ? waitingTrips(f.id).filter(function (y) { return y.t.sentBy !== me; }) : [];
@@ -846,7 +846,7 @@
     var f = x.f, tot = totalQty(f), out = '<li class="fn-li"><button type="button" class="fn-row is-soon" data-fn="open" data-id="' + esc(f.id) + '" aria-haspopup="dialog"><span class="fn-r2">';
     if (x.checking) return out + '<span class="fn-tag fn-t-order">Check order status</span> <b>' + esc(f.name) + '</b>, ' + esc(dayName(f.date)) + '</span></button></li>';
     if (x.kind === 'order') return out + '<span class="fn-tag fn-t-order">Order today</span>' + (x.short ? ' <span class="fn-tag fn-t-off">Short notice</span>' : '') + ' Stock for <b>' + esc(f.name) + '</b>, ' + esc(dayName(f.date)) + ': ' + esc(linesText(f)) + ' (' + tot + '). It is on the order list.</span></button></li>';
-    return out + '<span class="fn-tag fn-t-tom">Tomorrow</span> <b>' + esc(f.name) + '</b> · event ' + esc(when(f.start, f.date)) + ' · food ' + esc(when(f.first, f.date)) + ' · ' + esc(linesText(f)) + ' (' + tot + ')</span></button></li>';
+    return out + '<span class="fn-tag fn-t-tom">Tomorrow</span> <b>' + esc(f.name) + '</b> · starts ' + esc(when(f.start, f.date)) + ' · food ' + esc(when(f.first, f.date)) + ' · ' + esc(linesText(f)) + ' (' + tot + ')</span></button></li>';
   }
   /* The band's own rows: today's functions (two, then "+1 more"), then up to two order reminders and tomorrow's
      functions; all of them once "+N more" is open. The landing card leaves out the functions drawn here (landHTML()). */
@@ -1177,7 +1177,7 @@
     var f = huFn(c.id); if (!f) return '';
     // what the card says follows the booking now: cancelled or removed since the open shows as such, in place
     var kind = huGone(f) ? 'off' : c.s === 'off' ? (f.date === tom ? 'tom' : 'week') : c.s;
-    var sub = [f.loc, guestsText(f), 'event ' + when(f.start, f.date)].filter(Boolean).join(' · ');
+    var sub = [f.loc, guestsText(f), 'starts ' + when(f.start, f.date)].filter(Boolean).join(' · ');
     if (kind === 'off') {
       var rm = f.status === 'removed';
       return '<section class="hm-paper fn-hu is-off" aria-labelledby="fn-hu-h"><div class="hm-ph"><h3 class="hm-pt" id="fn-hu-h">Function this week</h3><span class="fn-tag fn-t-off">' + (rm ? 'Removed' : 'Cancelled') + '</span></div>' +
@@ -1723,7 +1723,7 @@
       f.was && f.was.until && f.was.from <= t && t < f.was.until && !(f.from <= t && t < f.until) ? '<p class="fn-banner is-moved" role="note"><b>Rescheduled.</b> Not on ' + esc(wasDay(f) || 'its old day') + ' any more: now ' + esc(dayName(f.date)) + '.</p>' :
       f.status === 'draft' ? '<p class="fn-banner" role="note"><b>Draft.</b> Not confirmed yet: the kitchen does not see it.</p>' : '';
     // one quiet line for the day, the place, the event start and the guests (10 Nov 2026); then what goes out next, every round, the comment
-    var sub = [dayName(f.date), f.loc, 'event ' + when(f.start, f.date), guestsText(f)].filter(Boolean).join(' · ');
+    var sub = [dayName(f.date), f.loc, 'starts ' + when(f.start, f.date), guestsText(f)].filter(Boolean).join(' · ');
     // the service and dietary notes come straight under the day line, before the kitchen's Next out (head chef, 26 Nov
     // 2026, step 3: on a function's page they sat below the first screen); the sheet, the page and Check and confirm agree
     var out = status + '<p class="fn-sub">' + esc(sub) + '</p>' + (f.notes ? '<h3 class="fn-h">Service and dietary notes</h3><p class="fn-text">' + esc(f.notes) + '</p>' : '') + nextHTML(f) + wholeHTML(f) +
@@ -2123,9 +2123,12 @@
   // Upcoming looks two weeks ahead, as the hotel's events card does (owner, 13 Dec 2026; a week from 10 Nov 2026)
   var pageDays = 14;
   /* A function on #/fn as one card (redesign step 5, 8 Nov 2026, Airbnb's Today and Upcoming, every-page.html e-fn): a
-     small line with the event start, the place and the guests; the name; today, what goes out next (the same words as
+     small line with when it starts, the place and the guests; the name; today, what goes out next (the same words as
      the band); when food goes out and how many rounds; what is booked; the service and dietary notes in short. The card
-     opens the function; Cancel sits at its end. x: the band's entry for a function on today, for its next round. */
+     opens the function. Cancel is not on the card (owner, 14 Dec 2026, docs/events-options/brief.md, Smaller and flat:
+     the rest): it sits last on the function's own page (.fn-end) and on the booking list, so a scroll or a wet thumb on a
+     card never cancels a booking. Undo cancel stays on the card for its two minutes, for the person who cancelled, so
+     Back to the list still puts it right in one tap. x: the band's entry for a function on today, for its next round. */
   function cardHTML(f, x) {
     var n = (f.rounds || []).length, tot = totalQty(f), off = f.status === 'cancelled', nx = '';
     var once = false;
@@ -2141,14 +2144,14 @@
     // the small line: the time and the guest count each stay whole, and a dot stays at the end of its line, so a narrow
     // phone or large text never leaves "guests" alone on a line (the room name, typed by a person, may wrap)
     var nw = function (x) { return '<span class="fn-nw">' + esc(x) + '</span>'; };
-    var eb = [nw('Event ' + when(f.start, f.date)), f.loc ? esc(f.loc) : '', nw(guestsText(f))].filter(Boolean).join('<span class="fn-nw"> ·</span> ');
+    var eb = [nw('Starts ' + when(f.start, f.date)), f.loc ? esc(f.loc) : '', nw(guestsText(f))].filter(Boolean).join('<span class="fn-nw"> ·</span> ');
     var food = (f.first ? 'Food from ' + when(f.first, f.date) : 'Food times TBC') + (n > 1 ? ' · ' + n + ' rounds' : '');
     return '<li class="fn-card' + (off ? ' is-off' : '') + '"><a href="#/fn/' + encodeURIComponent(f.id) + '"><span class="fn-c0">' + eb + '</span><span class="fn-c1"><b>' + esc(f.name) + '</b>' +
       (off ? ' <span class="fn-tag fn-t-off">Cancelled</span>' : '') + (f.kc ? ' <span class="fn-tag fn-t-kc">Kitchen comment</span>' : '') + '</span>' + nx +
       (once ? '' : '<span class="fn-c2">' + esc(food) + '</span><span class="fn-c3">' + esc(linesText(f)) + ' (' + tot + ')</span>') +
       (cleared(f) ? '<span class="fn-c2 fn-cleared">' + esc(clearedWords(f)) + '</span>' : '') +
       (f.notes ? '<span class="fn-cnote"><span class="fn-cnote-l">Notes</span> ' + esc(f.notes) + '</span>' : '') + '</a>' +
-      (statusHTML(f) ? '<div class="fn-card-actions">' + statusHTML(f) + '</div>' : '') + '</li>';
+      (undoOK(f) && statusHTML(f) ? '<div class="fn-card-actions">' + statusHTML(f) + '</div>' : '') + '</li>';
   }
   /* A day's box on #/fn (head chef, 6 Dec 2026, docs/fn-day-summary-options/brief.md): To make for the day, each platter
      linked to its card, then the day's ingredients behind one fold, added up by M.platterNeeds() (the sum Prep and Orders
@@ -2397,7 +2400,7 @@
      Functions and events or Today's team opens, kept in lk.ev until the kitchen day changes, and only when the night job
      wrote it for today (a record from an earlier night is used but read again on the next open). No listener. A copy
      answered from the phone's cache with no record is not "nothing on": it is a failed read, tried again in 5 minutes. */
-  var EV = { v: null, state: 'idle', key: '', retry: 0, open: null, all: false };
+  var EV = { v: null, state: 'idle', key: '', retry: 0, open: null, all: false, again: false };
   function evLoad() {
     var prep = P(); if (!prep || !prep.privateAccess || !prep.privateAccess() || !prep.book) return;
     var st = prep.state || {}, api = prep.book();
@@ -2415,18 +2418,27 @@
       if (!sn.exists()) { if (copy) throw new Error('cache'); EV.v = null; EV.state = 'none'; changed(); return; }
       var v = sn.data() || {};
       EV.v = v.days && typeof v.days === 'object' ? { from: String(v.from || ''), okAt: +v.okAt || 0, failedAt: +v.failedAt || 0, days: v.days, _k: st.pin } : null;
-      EV.state = EV.v ? 'ok' : 'none';
+      EV.state = EV.v ? 'ok' : 'none'; EV.again = false;
       if (EV.v && EV.v.from === today && !copy && api.dayCacheSet) api.dayCacheSet('lk.ev', key, EV.v);
       changed();
     }).catch(function () {
       if (EV.key !== key) return;
-      EV.state = 'error'; EV.retry = now() + 300000; changed();
+      EV.state = 'error'; EV.again = false; EV.retry = now() + 300000; changed();
       setTimeout(function () { if (EV.key === key) changed(); }, 300500);
     });
   }
   // signed out or locked: the page forgets what it drew. lk.ev stays: it is the hotel's public website, kept per PIN and
   // day, and the book starts signed out on every open, so clearing it here would read it again on every open
-  function evClear() { EV = { v: null, state: 'idle', key: '', retry: 0, open: null, all: false }; }
+  function evClear() { EV = { v: null, state: 'idle', key: '', retry: 0, open: null, all: false, again: false }; }
+  /* Try again on a failed read (14 Dec 2026, docs/events-options/brief.md, Smaller and flat: the rest): the book's own
+     failed-read line (LK_PREP.readErr(), docs/design-patterns.md, A failed read). A tap runs the read now instead of after
+     the 5-minute wait: one read of summary/events per tap, and only after a failure with nothing known. An old list says
+     what it has instead: last night's job did not read the website, so reading the record again would give the same. */
+  function evFail() {
+    var w = 'Could not load the hotel\'s events.', at = 'data-fn="ev-retry"', p = P();
+    if (p && p.readErr) return p.readErr(w, null, at);
+    return '<p class="p-err p-readerr" role="status">' + esc(w) + ' <button type="button" class="p-link" ' + at + '>Try again</button></p>';
+  }
   // one day's events from the record, each checked by type: [{ n, t, e, k, one }]
   function evDay(d) {
     var l = EV.v && EV.v.days && EV.v.days[d];
@@ -2453,12 +2465,14 @@
   // 13 Dec 2026); a tap opens it in place and it stays as the person left it until the page is left.
   function evHTML(today, fnToday) {
     evLoad();
-    if (EV.state === 'none' || (!EV.v && EV.state !== 'error')) return '';
+    if (EV.state === 'none' || (!EV.v && EV.state !== 'error' && !(EV.again && EV.state === 'loading'))) return '';
     // the page's own section heading, what it is not beside it, and where it comes from at the line's end, the way "Up to
     // date" sits on Today's heading (an old or failed list says where it comes from in its own line instead)
     var head = function (src) { return '<h3 class="fn-h fn-sec-h ev-h">Events at the hotel <span class="fn-sec-d ev-not">Not functions: nothing to prep or send</span>' + (src ? '<span class="fn-sec-fresh ev-src">' + src + '</span>' : '') + '</h3>'; };
     var SRC = 'From the hotel\'s website, read each night.';
-    if (!EV.v) return '<section class="ev-card" aria-label="Events at the hotel">' + head('') + '<p class="ev-old" role="status">Couldn\'t load the hotel\'s events. The book tries again in a few minutes.</p></section>';
+    // while Try again reads, the line says so in place, so the tap answers at once and the heading stays put
+    if (!EV.v && EV.again && EV.state === 'loading') return '<section class="ev-card" aria-label="Events at the hotel">' + head('') + '<p class="hint" role="status">Loading the hotel\'s events.</p></section>';
+    if (!EV.v) return '<section class="ev-card" aria-label="Events at the hotel">' + head('') + evFail() + '</section>';
     var v = EV.v, old = '';
     if (v.failedAt && v.failedAt > v.okAt) old = v.okAt ? 'Couldn\'t read the hotel\'s website last night. This is what it said on ' + dayName(kday(v.okAt)) + '.' : 'Couldn\'t read the hotel\'s website yet.';
     else if (v.from && v.from < today) old = 'This is what the hotel\'s website said on ' + dayName(v.from) + '.';
@@ -2711,6 +2725,14 @@
     // a day's ingredients on #/fn: open or shut in place; the redraw keeps the focus on this button (data-fn, data-id)
     if (a === 'day-prep') { var dk = el.getAttribute('data-id'); if (isYmd(dk)) { if (DAYP[dk]) delete DAYP[dk]; else DAYP[dk] = 1; try { window.dispatchEvent(new Event('lk-fn')); } catch (x) {} } return; }
     if (a === 'days') { pageDays = +el.getAttribute('data-v') || 14; try { window.dispatchEvent(new Event('lk-fn')); } catch (x) {} }
+    // Try again on the hotel's events (14 Dec 2026): the read runs now, not after the 5-minute wait (one read per tap); the
+    // page is drawn again at once with "Loading the hotel's events.", so the focus goes to the page heading, not nowhere
+    if (a === 'ev-retry') {
+      EV.retry = 0; EV.again = true; changed();
+      var ea = document.activeElement, et = document.getElementById('rtitle');
+      if (et && (!ea || ea === document.body || !document.contains(ea))) et.focus({ preventScroll: true });
+      return;
+    }
     // Try again on a failed read (20 Nov 2026, the consistency sweep, step 2): the page is drawn again at once with the
     // loading words, so the focus goes to the page heading rather than nowhere
     if (a === 'retry') {

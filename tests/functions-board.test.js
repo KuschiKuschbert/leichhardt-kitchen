@@ -45,10 +45,11 @@ const flat = s => (s || '').replace(/\s+/g, ' ').trim();
     noteHtml: !!(c.querySelector('.fn-cnote b')), last: c.lastElementChild.className, cancel: !!c.querySelector('.fn-card-actions [data-fn="status"]') })));
   const c60 = cards.filter(c => c.name === 'Birthday 60th')[0] || {};
   ok(cards.map(c => c.name).join() === 'Birthday 60th,Club lunch,Wedding reception,Quiz night', 'list: today\'s two by the next round, then the booked days (' + cards.map(c => c.name).join() + ')');
-  ok(c60.eb === 'Event 13:45 · Function room · 40 guests' && /^Next out 14:10 Round 1 of 3: 2 × Antipasto, 2 × Pizza \(4 of 8\)$/.test(c60.next), 'a card today: the event line, and what goes out next (' + c60.eb + ' / ' + c60.next + ')');
+  ok(c60.eb === 'Starts 13:45 · Function room · 40 guests' && /^Next out 14:10 Round 1 of 3: 2 × Antipasto, 2 × Pizza \(4 of 8\)$/.test(c60.next), 'a card today: the start line, and what goes out next (' + c60.eb + ' / ' + c60.next + ')');
   ok(/Notes 3 gluten free, 1 vegan\. <b>Nut<\/b> allergy/.test(c60.note) && !c60.noteHtml, 'a card: the service and dietary notes in short, as text (' + c60.note + ')');
   ok(cards.filter(c => c.name === 'Wedding reception')[0].next === '', 'a card on another day: no next round');
-  ok(cards.every(c => c.last === 'fn-card-actions' && c.cancel), 'Cancel is the last thing on every card');
+  // Cancel off the cards (owner, 14 Dec 2026): a card opens the function, and Cancel is last on the function's own page
+  ok(cards.length === 4 && cards.every(c => !c.cancel && c.last !== 'fn-card-actions'), 'no card has Cancel: a scroll or a wet thumb on a card never cancels a booking');
   const days = await p.$$eval('.fn-list-page .fn-day h4', l => l.map(e => e.textContent));
   const quiet = await txt(p, '.fn-quiet') || '';
   ok(days.join() === [M.dayName(M.addDays(today, 1)), M.dayName(M.addDays(today, 3))].join() && quiet === 'Nothing booked on the other 12 days.', 'Upcoming, two weeks ahead (13 Dec 2026): only the booked days; the 12 empty ones in one line (' + days.join() + ' / ' + quiet + ')');
@@ -145,6 +146,15 @@ const flat = s => (s || '').replace(/\s+/g, ' ').trim();
   await L.waitFor(p, k => (window.__fake.dump()[k] || {}).status === 'cancelled' && !window.LK_FN.statusBusy('club'), key(['functions', 'club']));
   await L.waitFor(p, () => !!document.querySelector('.p-toasts .p-toast-btn'));
   ok(/cancelled/.test(await txt(p, '.p-toasts') || '') && !!(await p.$('.fn-end [data-fn="status"][data-v="undo"]')), 'Cancel at the end cancels, says so with Undo, and the end offers Undo cancel');
+  // Back to the list within the two minutes (owner, 14 Dec 2026: Cancel off the cards, Undo stays on the card): the
+  // cancelled card offers Undo cancel to the person who cancelled, and no other card has a button
+  await p.evaluate(() => { location.hash = '#/fn'; });
+  await L.waitFor(p, () => !!document.querySelector('.fn-list-page .fn-card'));
+  const backRows = await p.$$eval('.fn-list-page .fn-card', l => l.map(c => ({ id: (c.querySelector('a') || { getAttribute: () => '' }).getAttribute('href'), undo: !!c.querySelector('.fn-card-actions [data-fn="status"][data-v="undo"]'), any: !!c.querySelector('.fn-card-actions') })));
+  ok(backRows.filter(r => r.undo).map(r => r.id).join() === '#/fn/club' && backRows.filter(r => r.any).length === 1, 'back on the list: Undo cancel on the cancelled card only, for its two minutes (' + JSON.stringify(backRows) + ')');
+  if (await p.$('.fn-card .fn-card-actions [data-fn="status"][data-v="undo"][data-id="club"]')) await p.click('.fn-card .fn-card-actions [data-fn="status"][data-v="undo"][data-id="club"]');
+  await L.waitFor(p, k => (window.__fake.dump()[k] || {}).status === 'confirmed' && !window.LK_FN.statusBusy('club'), key(['functions', 'club']), 6000).catch(() => {});
+  ok(await p.evaluate(k => (window.__fake.dump()[k] || {}).status === 'confirmed', key(['functions', 'club'])) && !(await p.$('.fn-list-page .fn-card-actions')), 'Undo cancel on the card puts the function back, and the card has no button again');
   await p.context().close();
 
   await b.close();

@@ -119,11 +119,20 @@ const card = p => p.evaluate(() => {
     await p.context().close();
 
     // The record could not be read: one quiet line, never "Nothing on at the hotel"
-    p = await L.open(b, '#/fn', { who: 'ann', extra: data(), wait: 2000, init: () => { window.__fake = window.__fake || {}; window.addEventListener('DOMContentLoaded', () => { if (window.__fake) window.__fake.failReads = /summary\/events/; }); } });
+    p = await L.open(b, '#/fn', { who: 'ann', extra: data(), wait: 2000, init: () => { window.__fake = window.__fake || { mode: 'ok', writes: [], reads: [] }; window.__fake.failReads = /summary\/events/; } });
     await p.evaluate(() => { window.__fake.failReads = /summary\/events/; localStorage.removeItem('lk.ev'); });
-    await L.settle(p, 1500);
+    await L.waitFor(p, () => /load the hotel's events/.test((document.querySelector('.ev-card') || {}).textContent || ''), null, 6000).catch(() => {});
     c = await card(p);
-    ok(!c || (/Couldn't load the hotel's events/.test(c.text) && !/Nothing on at the hotel/.test(c.text)), 'a failed read says so, never that nothing is on');
+    ok(!!c && /load the hotel's events/.test(c.text) && !/Nothing on at the hotel/.test(c.text), 'a failed read says so, never that nothing is on');
+    // Try again (14 Dec 2026): the book's own failed-read line, and a tap reads the events once more now, not in 5 minutes
+    ok(await p.evaluate(() => !!document.querySelector('.ev-card p.p-err.p-readerr button[data-fn="ev-retry"]')), 'a failed read has Try again, in the book\'s failed-read look');
+    const evReads = () => p.evaluate(() => window.__fake.reads.filter(r => /summary\/events/.test(r)).length);
+    const before = await evReads();
+    await p.evaluate(() => { window.__fake.failReads = null; });
+    if (await p.$('[data-fn="ev-retry"]')) await p.click('[data-fn="ev-retry"]');
+    await L.waitFor(p, () => /Quiz Night/.test((document.querySelector('.ev-card') || {}).textContent || ''), null, 4000).catch(() => {});
+    c = await card(p);
+    ok(!!c && /Quiz Night/.test(c.text) && !(await p.$('.ev-card .p-err')) && (await evReads()) - before === 1, 'Try again reads the events once and shows them (' + ((await evReads()) - before) + ' read)');
     await p.context().close();
 
     // No record yet (before the first night): no card, the functions as before
