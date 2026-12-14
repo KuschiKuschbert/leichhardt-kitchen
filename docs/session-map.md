@@ -9,6 +9,12 @@ The first night on KBSnap 2.10 read 0 of 3 reports: Gmail rebuilds the copy the 
 
 Files: `scripts/kbsnap-core.mjs` (`readPage()`, `pageWords()`, `readDataLine()`), `scripts/nightly-kbsnap.mjs`, `docs/kbsnap.md`. Tests: `scripts/kbsnap-check.mjs`.
 
+## Live click tests wait for the published site, 14 December 2026
+
+One live run failed safe-text because GitHub Pages answered 503 for a guide picture just after a publish ([flaky tests](flaky-tests.md), Seven files). The gate job of Live click tests now runs `scripts/live-ready.mjs` once: it waits, up to 4 minutes, until `index.html`, `sw.js`, `js/app.js`, `js/prep.js` and a guide picture answer 200. Only after a publish GitHub follows by itself (`workflow_run`) are those five also matched, byte for byte, with the commit published; a run by hand and a window publish's run only wait for the answers. A newer publish live instead: this older run skips its tests. A commit from before this change has no script: a notice, and the tests run as before. Not ready in time: the gate fails with a clear error and no test runs. The detail: [site publishing](site-publishing.md#what-follows-it).
+
+Files: `scripts/live-ready.mjs`, `.github/workflows/live-tests.yml`, `tests/live-ready.test.js`, `docs/site-publishing.md`, `docs/testing.md`, `docs/flaky-tests.md`, `docs/open-work.md`, `CLAUDE.md`.
+
 ## No stale recipe draft once a late save lands, 14 December 2026
 
 Follow-up to #1124. A chef who tapped Save on a slow signal and left the form kept a draft of the form as it was at Save. Once the save landed, that draft stayed: reopening the recipe offered "Changes not saved yet" for changes already saved, and the slip still said they were kept as a draft. `settleLeft()` in `js/manage.js` now clears that draft when it holds just what was saved, keeps a change made after Save (and moves a new recipe's to its name), and turns the kept slip into "Saved <name>. Version <n>." while it still shows. Only a draft of the recipe just saved is touched, and only that recipe's slip: New recipe shares one draft, and a second new recipe started before the first one's answer stays there (found in review). On origin/main 5 of the 12 new checks fail; on this branch all 48 pass. Contract: `docs/code-contracts.md` (Manage Recipes & Drawings).
