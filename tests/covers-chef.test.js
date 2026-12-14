@@ -120,6 +120,18 @@ const fixesWrites = p => p.evaluate(() => window.__fake.writes.flat().filter(x =
     ok(/The team's morning lines are on/.test(await text(p)), 'head chef: the card says they are on, with Turn them off');
     await p.close();
   }
+  // Fix from tomorrow (owner, 14 Dec 2026): with the lines on, lowering last night says today's lines keep the old number
+  {
+    const p = await L.open(b, '#/admin', { admin: true, adminPage: '', who: '', width: 1280, height: 900, extra: extra({ v: 7, teamOn: true, days: {}, release: {}, at: 1, by: 'head' }, true), wait: 1600 });
+    await card(p).catch(() => {});
+    await p.click('.cov-fold summary');
+    await p.click('[data-cov="edit"][data-day="' + y + '"]');
+    await p.fill('[data-cov-in="di"]', '150');
+    await p.click('.cov-edit [type="submit"]');
+    await L.waitFor(p, () => /Saved:/.test((document.querySelector('.cov-say') || {}).textContent || ''), null, 5000).catch(() => {});
+    ok(/Today's lines already went out with the old number\. Tomorrow's use yours\./.test(await text(p)), 'lines on, last night lowered: the card says today\'s lines keep the old number until tomorrow');
+    await p.close();
+  }
   // a failed save says so and keeps the card as it was
   {
     const p = await L.open(b, '#/admin', { admin: true, adminPage: '', who: '', width: 1280, height: 900, extra: extra({ v: 7, teamOn: false, days: {}, release: {}, at: 1, by: 'head' }, true), wait: 1600 });

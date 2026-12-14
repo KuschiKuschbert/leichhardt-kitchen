@@ -153,4 +153,18 @@ The owner chose each cook's own line, all five kinds mixed ([brief](cover-stats-
 
 Reads: `kbsnap/days`, `kbsnap/team` and `kbsnap/fixes` when the card first shows and on Refresh (3 reads). A save keeps fixes for the last 370 days and releases for the last 30, reads `fixes` again (1 read), refuses when `v` moved ("changed on another device"), and writes `kbsnap/fixes` whole through `W()` with `v` one up: `{ teamOn, days: { day: { l, d } }, release: { day: at }, at, v, by }`. An emptied time stays unknown (null), never 0. The night job reads fixes and never writes it.
 
-Rules: the head chef on their own PIN session (`config/main.headId`) and the admin read `days`, `team` and `fixes` and write `fixes` (only those fields, `teamOn` a bool, at most 400 days, `v` one up). Nobody reads `kbsnap/cheer` or anyone's `cheer/<id>` yet (step 3). Tests: `tests/covers-chef.test.js`, `tests/rules/access.test.mjs`, `tests/rules/client-shapes.test.mjs`; proof `tests/proofs/covers-chef.proof.js`.
+Rules: the head chef on their own PIN session (`config/main.headId`) and the admin read `days`, `team` and `fixes` and write `fixes` (only those fields, `teamOn` a bool, at most 400 days, `v` one up). Nobody reads `kbsnap/cheer`; `cheer/<id>` is read only by its person (step 3, below). Tests: `tests/covers-chef.test.js`, `tests/rules/access.test.mjs`, `tests/rules/client-shapes.test.mjs`; proof `tests/proofs/covers-chef.proof.js`.
+
+## The line on Home (step 3 of 4, 14 December 2026)
+
+On a morning the night job wrote a cook their line (`cheer/<id>`, only while the head chef has the team's lines on), the mascot says it in the welcome bubble on Home instead of the welcome: "You and 6 others sent out 341 meals yesterday." Nothing else on Home moves.
+
+- **Their own line only.** One read of `cheer/<me>` from the server on the person's first Home view of the kitchen day on that device (`LK_PREP.cheerRead()`, `cheerSync()` in `js/app.js`). No record, or no line: the usual welcome. Could not tell (no signal, refused): nothing shown, asked again in an hour. A record from another day (the night job not run yet): asked again in an hour, never shown.
+- **Never kept on the device.** The words live in the page's memory and show only to their own person. A lock, Not me or another name shows that person's own words; the first person's line comes back with them, with no second read. Only "no line today" is kept on the device (`lk.cheer.<id>`, the day), so a reload does not ask again.
+- **A line about working today** (`onToday`) shows only when the phone holds today's saved team plan with the person on it (`LK_PREP.cheerOnToday()`, no read). Otherwise the next line, or the welcome.
+- **The head chef** also sees "Not right? Change" under their line, to the covers card on their panel.
+- **Fix from tomorrow** (owner, 14 Dec 2026). Lines are not taken back. When the head chef changes last night's number after the night job wrote this morning's lines (`kbsnap/team` dated today), the covers card says "Today's lines already went out with the old number. Tomorrow's use yours." (`js/cover-chef.js` at `?v=3`).
+- **Serve** (the mascot's play for a record) is left out: there is no Serve sheet in `art/mascot/` yet.
+
+Cost: 1 read on the person's first Home view after each page load while they have a line that day (the page reloads about once a day, at 04:00), none again that day after a day with no line, and at most one more an hour while the night's record is not in. Rules: `cheer/{pid}` is read by its own person on their own session and the admin, nobody else (the head chef included); nobody writes it from a phone. Tests: `tests/covers-home.test.js`, the cheer rows in `tests/rules/access.test.mjs` and `tests/rules/client-shapes.test.mjs`, the Fix from tomorrow check in `tests/covers-chef.test.js`; proof `tests/proofs/covers-home.proof.js`.
+
