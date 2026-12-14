@@ -129,7 +129,7 @@ Supplier last-order references (9 November 2026): selecting or refreshing an ord
 | Source | Reads a day now | Notes |
 | --- | --- | --- |
 | Phones, tablets and laptops | about 44,000 by 13:00 on 5 Nov | See the next table. |
-| Nightly backup | about 2,500 to 2,800 | Reads 45 days of everything. About 4,000 once 45 days of data exist. |
+| Nightly backup | about 2,500 to 2,800 | Reads 45 days of everything. About 4,000 once 45 days of data exist. Since 14 Dec 2026 also KBSnap's numbers and fixes (2 reads), Chef looked (one range query, at most 4 a night, about 180 for 45 days) and the station closes (one query a day for the last 14 days, 45 on Sundays and the first night, about 4 to 5 stations a night): about 20 to 250 more a night, up to about 400 on a Sunday, estimated from the code (`docs/backup-recovery.md`). |
 | Nightly analysis | about 1,770, plus about 400 for Today's team (the Dishy count, 6 Dec 2026, and the usual break times, 9 Dec 2026, for `teamsum/main` come from the same plans) | Reads 90 days, about 280 of them empty days before the book started. Since 7 Nov 2026 also 8 weeks of `team/<day>` plans (up to 56) and 30 days of section picks (`shifts`, about 12 a day) for `teamsum/main`. |
 | Nightly learning and summaries | about 800 | Reads every learning claim ever, growing each night. |
 | Publish rules | 0 to 200, 850 on 4 Nov | Only when the rules change; 6 runs by hand on 4 Nov. |
@@ -150,6 +150,7 @@ The server jobs use about 6,000 a day now and will use 11,000 to 12,000 once the
 | The admin panel on Dashboard or Today | about 140 | |
 | Cover numbers from KBSnap (13 Dec 2026) | 3 | The covers card on the admin Inbox and the head chef's Today at a glance: `kbsnap/days`, `team` and `fixes` when it first shows and on Refresh, kept in memory; 1 read and 1 write on a save. Head chef and admin only. The nightly mail read and cover lines write on the server. `docs/kbsnap.md`, checked by `tests/covers-chef.test.js` |
 | Backup and overnight checks (14 Dec 2026) | 1 | The admin Inbox reads `analysis/jobs` with `analysis/dashboard` and `analysis/health` when it opens and on Refresh (3 reads, 2 before), kept in memory. The Overnight check writes it whole, 1 write per live venue a run (about 2 to 6 a day), and reads nothing from Firestore. `docs/overnight-checks.md` |
+| Settings' Backup row, the last real copy (14 Dec 2026) | 0 to 1 a visit | The owner's Settings reads `analysis/jobs` once a visit when its About and help group is drawn (the row always shows for the owner), through the Inbox's own read (`jobsRead()` in `js/prep.js`); none when the Inbox or an earlier visit read it under an hour ago, none on a redraw, none for anyone else. Kept in memory only. `tests/read-budget.test.js` (settingsJobs). `docs/overnight-checks.md` |
 | The admin's Error log (11 Dec 2026) | up to 300 | On open and on Refresh only: the last 14 days, at most 300 records. An update that reopens a laptop on it opens the Inbox instead. Each device writes at most 40 records a day, none read. `docs/error-log.md` |
 | Supplier order | about 100 | |
 | Functions lists | about 20 | Every reload, unlock and sign-in on every device. |

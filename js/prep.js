@@ -8751,6 +8751,52 @@
   }
   document.addEventListener('click', function (e) { var el = e.target.closest('[data-el]'), m = errModule(); if (el && S.root && S.root.contains(el) && intelligenceAllowed() && m) { e.preventDefault(); m.click(el); } });
 
+  /* The overnight check's record, analysis/jobs (14 Dec 2026, docs/overnight-checks.md), shared by the Inbox and Settings'
+     Backup row (owner, 14 Dec 2026: "show the last real backup time in Settings"). jobsRead() is its one read: the Inbox
+     calls it on open and on Refresh (one of its 3 reads); Settings asks through backupCheck() at most once a visit, only
+     for the reader the Inbox is for (intelligenceAllowed(), the admin rule on analysis/{id}): 1 read, 0 when the Inbox or
+     an earlier visit read it less than an hour ago (the check writes it once a night, after 05:07; an hour keeps a copy
+     read before then from calling a good backup late). Kept in memory for this access context only, never saved: a new
+     person, PIN or reload drops it. A refused or failed read is kept as 'error', never as no record. */
+  var jobsCopy = null, jobsBusy = null, jobsBusyCtx = '', JOBS_FRESH = 3600000;
+  function jobsRead() {
+    if (!intelligenceAllowed()) return Promise.reject({ code: 'permission' });
+    var ctx = intelligenceContext();
+    if (jobsBusy && jobsBusyCtx === ctx) return jobsBusy;
+    var p = fb.fs.getDocFromServer(docRef('analysis', 'jobs')).then(function (sn) { return sn.exists() ? sn.data() : null; });
+    var keep = function (d) {
+      if (jobsBusy === p) jobsBusy = null;
+      if (intelligenceContext() !== ctx) return;
+      jobsCopy = { ctx: ctx, at: now(), d: d };
+      try { window.dispatchEvent(new Event('lk-jobs')); } catch (e) {}
+    };
+    jobsBusy = p; jobsBusyCtx = ctx;
+    p.then(keep, function () { keep('error'); });
+    return p;
+  }
+  // Settings asks once a visit: true when it is this reader's to read (read started, or a fresh copy is held), false otherwise
+  function backupCheck() {
+    if (!intelligenceAllowed()) return false;
+    var c = jobsCopy && jobsCopy.ctx === intelligenceContext() ? jobsCopy : null;
+    if (!(jobsBusy && jobsBusyCtx === intelligenceContext()) && !(c && c.d !== 'error' && now() - c.at < JOBS_FRESH)) jobsRead().catch(function () {});
+    return true;
+  }
+  /* Settings' Backup row in plain words, from the copy, checked by type. '' when it cannot say (not this reader's, no copy
+     yet, still reading, a refused read, no record yet, a damaged record, a backup the check could not find): the row then
+     keeps "Every night at 03:30" and never says it is fine. Failed comes first; late is the Inbox's rule (no backup that
+     did work for 27 hours, judged by the book's clock); times as the Inbox says them, kitchen time. */
+  function backupWords() {
+    // while a fresh read is on its way, a copy over an hour old is not painted: the schedule shows until the answer lands
+    var ctx = intelligenceContext(), held = intelligenceAllowed() && jobsCopy && jobsCopy.ctx === ctx ? jobsCopy : null;
+    var c = held && !(jobsBusy && jobsBusyCtx === ctx && now() - held.at >= JOBS_FRESH) ? held.d : null;
+    var num = function (v) { return typeof v === 'number' && isFinite(v) && v > 0 ? v : 0; };
+    var j = c && typeof c === 'object' && c.v === 1 && num(c.at) && c.jobs && typeof c.jobs === 'object' ? c.jobs.backup : null;
+    if (!j || typeof j !== 'object' || ['ok', 'failed', 'none'].indexOf(j.st) < 0) return '';
+    var good = num(j.good), when = function (at) { return (T.day(at) === dayNow() ? 'today' : dayShort(T.day(at))) + ' at ' + hhmm(T.mins(at)); };
+    var copy = good ? 'Last copy ' + when(good) : 'No copy found';
+    if (j.st === 'failed') return 'Failed. ' + copy;
+    return now() - num(j.last) > 27 * 3600000 ? 'Late. ' + copy : copy;
+  }
   /* The admin Dashboard (3 Nov 2026, docs/admin-dashboard-options/brief.md): js/admin-dashboard.js, loaded only when the
      page opens. It reads analysis/dashboard, analysis/health and analysis/jobs once (3 reads), kept in memory until Refresh.
      analysis/jobs (14 Dec 2026, docs/nightly-jobs-options/brief.md): the overnight check's record of the backup, the
@@ -8772,6 +8818,8 @@
       seen: function () { if (!lsGet('lk.dash.intro')) lsSet('lk.dash.intro', '1'); },
       get: function (path) {
         if (!intelligenceAllowed() || ['analysis/dashboard', 'analysis/health', 'analysis/jobs'].indexOf(path) < 0) return Promise.reject({ code: 'permission' });
+        // the overnight check's record through the one read Settings shares (jobsRead()): still read on every open and Refresh
+        if (path === 'analysis/jobs') return jobsRead();
         return fb.fs.getDocFromServer(docRef.apply(null, path.split('/'))).then(function (sn) { return sn.exists() ? sn.data() : null; });
       },
       today: dayNow, now: now,
@@ -9922,7 +9970,9 @@
     var box = document.getElementById('aj-sheet'); if (!box) return;
     ovDone('aj', noBack);
     box.remove(); document.documentElement.classList.remove('sheet-open');
-    if (!keep && box._from && document.body.contains(box._from)) box._from.focus();
+    // the panel may have drawn again while the list was open: then the visible On this page button
+    var from = fdCanFocus(box._from) ? box._from : S.root && Array.prototype.find.call(S.root.querySelectorAll('.a-jumpbtn'), fdCanFocus);
+    if (!keep && from) from.focus();
   }
   document.addEventListener('click', function (e) {
     var el = e.target && e.target.closest ? e.target.closest('[data-aj]') : null; if (!el) return;
@@ -10317,6 +10367,8 @@
     if (key && /^fno-/.test(ae.getAttribute('data-p') || '')) key = '';   // a booking share has a button key, not an input key
     if (key && ae.classList.contains('pin-auto') && !canFocusPin()) key = '';
     var btnSel = !key && ae && S.root.contains(ae) && ae.getAttribute && ae.getAttribute('data-p') ? guestSel(ae) : '', tickAt = -1;
+    // a panel heading a jump focused (Find, On this page): no key and no button, so it is found again after the draw
+    var headWas = !key && !btnSel && panelHere() && ae && ae.id && S.root.contains(ae) && ae.getAttribute('tabindex') === '-1' ? { id: ae.id, text: ae.textContent } : null;
     var focusedHistoryUndo = btnSel && ae.classList.contains('nb-undo') && ae.closest('#nb-history-list');
     var focusedOffer = btnSel && ae.dataset.p === 'quick' && S.quick[+ae.dataset.i];
     if (btnSel && ae.getAttribute('data-p') === 'tick') tickAt = Array.prototype.indexOf.call(S.root.querySelectorAll('.nb-box[data-p="tick"]'), ae);
@@ -10400,6 +10452,14 @@
     }
     else focusPin();
     if (panelHere()) { adminJumps(); if (S.name === 'admin') kRowInView(); uploadFocusReady(); }
+    // A late redraw (the kitchen settings coming in) keeps a keyboard's place on the panel (14 Dec 2026). adminJumps() draws
+    // On this page after the focus above, and a heading a jump focused lost its tabindex: find either again, never over a sheet.
+    if (panelHere() && (btnSel || headWas) && (!document.activeElement || document.activeElement === document.body) && !document.querySelector('#fd-sheet, #aj-sheet')) {
+      var again = btnSel ? S.root.querySelector(btnSel) : null;
+      // On this page names its parts aj-0, aj-1 by place, so a part is found by its words; other headings by their id
+      if (headWas) again = Array.prototype.find.call(/^(aj|fd)-\d+$/.test(headWas.id) ? adminHeads() : S.root.querySelectorAll('#' + CSS.escape(headWas.id)), function (h) { return h.textContent === headWas.text; });
+      if (again && fdCanFocus(again)) { if (headWas && !again.hasAttribute('tabindex')) again.tabIndex = -1; again.focus({ preventScroll: true }); }
+    }
     if (ptPop) ptDraw();
     rendering = false;
     bandSync();
@@ -22232,6 +22292,8 @@ if (list.length) sg('oreg', 's');
     // Settings (3 Nov 2026, docs/settings-options/brief.md): the person's role and permissions, the kitchen's settings
     // for the verified admin, and the cut-off pushes on this phone (the same pushOn() and pushOff() as the order list)
     whoRole: whoRole, myCan: myCan, kitchenInfo: kitchenInfo, adminOpen: adminOpen, forgetPin: forgetPin,
+    // the Backup row's last real copy (14 Dec 2026): ask once a visit, then the words ('' keeps the schedule)
+    backupCan: intelligenceAllowed, backupCheck: backupCheck, backupWords: backupWords,
     push: function () { var w = pushWhoId(), st = w ? pushState() : ''; return { show: !!w, on: st === 'on', busy: !!S.pushBusy, msg: S.pushMsg || (st === 'ios' || st === 'denied' ? PUSH_SAY[st] : '') }; },
     pushSet: function (on) { if (on) pushOn(); else pushOff(); },
     coolingChip: function () { var c = coolingGet(); return c ? c.chipHTML() : ''; },

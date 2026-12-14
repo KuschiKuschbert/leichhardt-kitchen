@@ -21,8 +21,8 @@ extra[fsKey(['waste', today, 'lines', 'x1'])] = { text: 'Waste ' + P, amount: 1,
 extra[fsKey(['transfers', today, 'lines', 'x1'])] = { dir: 'out" data-pwn="1', venue: 'Venue ' + P, person: 'Who ' + P, text: 'Transfer ' + P, amount: 1, unit: 'kg' + P, note: 'Note ' + P, addedBy: 'Bo' + P, addedById: 'bo', addedAt: L.NOW - 600000, deleted: false , was: { amount: 2, unit: 'kg' + P }, chgBy: 'Chg' + P, chgAt: L.NOW - 300000 };
 extra[fsKey(['summary', 'transfers'])] = { day: today, from: today, to: today, venues: [{ v: 'Venue ' + P, n: 3, out: 3, in: 0, people: ['Who ' + P, 'Pal ' + P] }],
   items: [{ t: 'Taken ' + P, n: 3, unit: 'kg" data-pwn="1', amt: '2" data-pwn="1', dir: 'out', venue: 'Venue ' + P }] };
-// the hotel's events (13 Dec 2026): a name, a kind and times as a damaged record could hold them
-extra[fsKey(['summary', 'events'])] = { v: 1, from: today, okAt: L.NOW - 3600000, failedAt: 0, days: { [today]: [{ id: 'x', n: 'Event ' + P, t: '18:30" data-pwn="1', e: '<i id="pwn">', k: 'Kind ' + P, one: true }] } };
+// the hotel's events (13 Dec 2026): a name, an act (14 Dec 2026), a kind and times as a damaged record could hold them
+extra[fsKey(['summary', 'events'])] = { v: 1, from: today, okAt: L.NOW - 3600000, failedAt: 0, days: { [today]: [{ id: 'x', n: 'Event ' + P, a: 'with ' + P, t: '18:30" data-pwn="1', e: '<i id="pwn">', k: 'Kind ' + P, one: true }] } };
 extra[fsKey(['waste', today])] = { avoidable: 'Avoid ' + P, change: 'Change ' + P, reviewBy: 'Sam' + P, reviewAt: L.NOW - 300000 };
 extra[fsKey(['notes', 'x1'])] = { text: 'Ping ' + P, tag: 'none', start: today, until: today, dows: [], tm: 835, removed: false, by: 'sam', author: 'sam' };
 extra[fsKey(['mail', 'x1'])] = { from: 'ann', by: 'ann', cat: 'equipment', pri: 'today', text: 'Mail ' + P, at: L.NOW - 3600000, done: false, seen: false };
@@ -158,6 +158,18 @@ async function check(b, hash, o, name, see, then) {
     await L.waitFor(p, () => /The nightly backup failed/.test((document.querySelector('.dsh-needs') || {}).textContent || ''), null, 8000).catch(() => {});
     ok(await p.evaluate(() => /The nightly backup failed/.test(document.querySelector('.dsh-needs').textContent) && !document.querySelector('[data-dsh="gh"]') && !/Step Zz/.test(document.body.textContent)),
       'admin inbox, overnight checks: the row shows, with no GitHub button for a damaged address and no step words');
+  });
+  // Settings' Backup row (14 Dec 2026): only fixed words and times worked out from numbers reach it. The step and the
+  // address never show; a time that is not a number is never drawn, and never reads as a good copy.
+  await check(b, '#/settings', { admin: true, who: '', extra: jx }, 'settings, backup row', null, async p => {
+    await L.waitFor(p, () => /^Failed\./.test((document.querySelector('[data-row="backup"] .st-v') || {}).textContent || ''), null, 8000).catch(() => {});
+    ok(await p.evaluate(() => /^Failed\. Last copy .+ at \d\d:\d\d$/.test(document.querySelector('[data-row="backup"] .st-v').textContent) && !/Step Zz|github|javascript/.test(document.querySelector('[data-row="backup"]').textContent)),
+      'settings, backup row: Failed with the last copy, no step words and no address');
+  });
+  const jy = Object.assign({}, cr, { [fsKey(['analysis', 'jobs'])]: { v: 1, at: L.NOW - 3600000, jobs: { backup: { st: 'ok', last: 'x" data-pwn="1', good: '<img src=x onerror="window.__pwn=1">' + P } } } });
+  await check(b, '#/settings', { admin: true, who: '', extra: jy }, 'settings, backup row with damaged times', null, async p => {
+    await L.waitFor(p, () => window.__fake.reads.some(k => /\/analysis\/jobs$/.test(k)), null, 8000).catch(() => {}); await L.settle(p, 500);
+    ok(await p.evaluate(() => document.querySelector('[data-row="backup"] .st-v').textContent === 'Late. No copy found'), 'settings, backup row: times that are not numbers draw no time and no good copy');
   });
   // Chef looked (2 Dec 2026): last night's close by station from the nightly run (job names, who), and a saved look
   // (its job, note and who) on the Records night, with the fold and the To fix picker open

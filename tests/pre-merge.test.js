@@ -133,9 +133,13 @@ function commit(files, msg) {   // files: names, or [name, lines] for a file of 
 const none = /== Review:\n {3}No change to the rules, the saved shell or startup files, and no edit of 100 lines or more to js\/prep\.js or js\/app\.js: no \/code-review needed\./;
 r = run(two);
 ok(none.test(r.out), 'a branch with no changes asks for no review');
+ok(/== Venues:\n {3}No change to venues\/, a workflow or js\/firebase-config\.js\./.test(r.out), 'a branch with no venue or workflow change says so');
 commit(['docs/note.md', 'tests/thing.test.js', 'scripts/job.mjs', '.github/workflows/x.yml', 'README.md'], 'notes, tests, server scripts, workflows');
 r = run(two);
 ok(none.test(r.out) && !/\/code-review medium/.test(r.out), 'notes, tests, server scripts and workflows alone ask for no review');
+// 7. Venues and workflows (14 Dec 2026, open item 21): a warning to read docs/venues.md, named, in a fixed order.
+ok(/^!! This changes \.github\/workflows\/\.$/m.test(r.out) && /Read docs\/venues\.md\. Say in the pull request's Backup and the second venue section/.test(r.out),
+  'a workflow change asks to read docs/venues.md and say what it does at each venue');
 commit([['js/data.js', 500], ['css/app.css', 300], ['js/draw.js', 400], 'icons/a.png', ['js/prep.js', 99]], 'ordinary book code');
 r = run(two);
 ok(none.test(r.out), 'a big edit to other book code, and 99 lines in js/prep.js, ask for no review');
@@ -149,6 +153,9 @@ ok(/^!! This changes js\/app\.js by 150 lines, js\/prep\.js by 100 lines\.$/m.te
 commit(['sw.js'], 'shell');
 r = run(two);
 ok(/^!! This changes js\/app\.js by 150 lines, js\/prep\.js by 100 lines, the saved shell \(sw\.js\)\.$/m.test(r.out), 'sw.js is a saved shell change, named after the two big edits');
+commit(['venues/x.json', 'js/firebase-config.js'], 'venue');
+r = run(two);
+ok(/^!! This changes \.github\/workflows\/, js\/firebase-config\.js, venues\/\.$/m.test(r.out), 'a venue file and js/firebase-config.js are named beside the workflow');
 commit(['firestore.rules'], 'rules');
 r = run(two);
 ok(/^!! This changes js\/app\.js by 150 lines, js\/prep\.js by 100 lines, the rules, the saved shell \(sw\.js\)\.$/m.test(r.out), 'a change to the rules asks for it and says so, in a fixed order');
