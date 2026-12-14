@@ -1,7 +1,7 @@
 /* The admin Dashboard (3 Nov 2026, head chef: The Pass board with three written headlines on top).
    Reads one record, analysis/dashboard, written by the nightly analysis job (scripts/dashboard.mjs), plus
-   analysis/health: 2 reads when the page first opens, kept in this access context's memory until Refresh or a
-   change of person. Nothing is saved on the device. Every number links to the report it came from.
+   analysis/health and, since 14 Dec 2026, analysis/jobs (the overnight check): 3 reads when the page first opens, kept
+   in this access context's memory until Refresh or a change of person. Nothing is saved on the device. Every number links to the report it came from.
    Waste is counted in lines and amounts, never prices. Delivery temperatures are not judged here. */
 (function () {
   'use strict';
@@ -9,7 +9,7 @@
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var HEAT = 5;
-  function reset() { context = ''; state = { period: 30, data: undefined, health: null, error: false, loading: false, req: 0, loans: undefined, watch: undefined, add: null, saving: false, msg: '' }; }
+  function reset() { context = ''; state = { period: 30, data: undefined, health: null, jobs: undefined, error: false, loading: false, req: 0, loans: undefined, watch: undefined, add: null, saving: false, msg: '' }; }
   reset();
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function valid() { return !!(api && api.allowed() && api.context() === context); }
@@ -63,15 +63,18 @@
     // A failed read waits for Refresh: never an automatic retry loop.
     if (!valid() || state.loading || (!force && (state.data !== undefined || state.error))) return;
     var req = ++state.req;
-    state.loading = true; state.error = false; state.loans = undefined; state.watch = undefined;
+    state.loading = true; state.error = false; state.loans = undefined; state.watch = undefined; state.jobs = undefined;
     // The watch list: one read of dashwatch/main, with the records above. A failed read says so; nothing is kept.
     if (api.watchGet) api.watchGet().then(function (d) { if (valid() && req === state.req) { state.watch = cleanWatch(d); redraw(); } }, function () { if (valid() && req === state.req) { state.watch = 'error'; redraw(); } });
     // Needs you: transfers not returned, one query of the open loans (one read each, at least 1) with the records above.
     if (api.loans) api.loans().then(function (list) { if (valid() && req === state.req) { state.loans = Array.isArray(list) ? list : 'error'; redraw(); } }, function () { if (valid() && req === state.req) { state.loans = 'error'; redraw(); } });
+    // Backup and overnight checks (14 Dec 2026): analysis/jobs, one read with the two below, caught on its own. null when
+    // there is no record yet, 'error' when the read failed or the record is damaged: never read as fine.
+    var jp = api.get('analysis/jobs').then(function (d) { return cleanJobs(d); }, function () { return 'error'; }).catch(function () { return 'error'; });
     // On open, then only on Refresh: one read of each record, never a timer.
-    Promise.all([api.get('analysis/dashboard'), api.get('analysis/health').catch(function () { return null; })]).then(function (res) {
+    Promise.all([api.get('analysis/dashboard'), api.get('analysis/health').catch(function () { return null; }), jp]).then(function (res) {
       if (!valid() || req !== state.req) return;
-      state.loading = false; state.data = clean(res[0]); state.health = res[1] && typeof res[1] === 'object' ? res[1] : null; state.looks = undefined;
+      state.loading = false; state.data = clean(res[0]); state.health = res[1] && typeof res[1] === 'object' ? res[1] : null; state.jobs = res[2]; state.looks = undefined;
       // Chef looked (2 Dec 2026): only when last night was kept with something unusual, its looks (shared with Records)
       var ly = state.data && dayBefore(api.today()), lr = ly && state.data.days.filter(function (x) { return x.day === ly; })[0];
       if (api.closeLooks && lr && lr.pk && lr.pk.length) api.closeLooks(ly, !!force).then(function (v) { if (valid() && req === state.req) { state.looks = v && typeof v === 'object' ? v : 'error'; redraw(); } }, function () { if (valid() && req === state.req) { state.looks = 'error'; redraw(); } });
@@ -81,6 +84,8 @@
       // A failed read is shown as failed, never as zero, and nothing is kept.
       state.loading = false; state.error = true; state.data = undefined;
       redraw();
+      // the overnight checks still say what they read when the numbers could not load
+      jp.then(function (j) { if (valid() && req === state.req) { state.jobs = j; redraw(); } });
     });
   }
 
@@ -311,6 +316,96 @@
     return '<li class="dsh-need dsh-need-att"><span class="dsh-need-mark" aria-hidden="true"></span><div><p class="dsh-tag dsh-tag-att">To look at</p><p class="dsh-need-title">' + esc(title) + '</p><p class="dsh-need-detail">' + esc(left.map(name).join(', ') + '. Something unusual in the Pack down.') + '</p></div>' +
       '<button type="button" class="btn dark" data-dsh="records" data-w="close" data-day="' + y + '" data-at="' + n(dd.at) + '">Look at last night</button></li>';
   }
+  /* ---------- Backup and overnight checks (owner chose design M, 14 Dec 2026, docs/nightly-jobs-options/brief.md) ----------
+     The overnight check (scripts/overnight-check.cjs) writes analysis/jobs after the night's jobs: for the backup, the
+     prep and order suggestions (learn), the nightly numbers (analysis), the lock check and the safety rules, whether the
+     newest run that did work passed. One row says the worst problem. For the book's owner a failed backup, lock check or
+     rules publish is red and first, a stale check first too, the rest last. A later venue's head chef sees it quiet and
+     last: the owner fixes it. No read of its own: the record comes with the numbers (load()). */
+  var GH = 'https://github.com/KuschiKuschbert/leichhardt-kitchen/actions/';
+  // the only addresses a button may open: a job's run, or a workflow's page, in this repository
+  var GH_RX = /^https:\/\/github\.com\/KuschiKuschbert\/leichhardt-kitchen\/actions\/(runs\/\d+\/job\/\d+|workflows\/[a-z-]+\.yml)$/;
+  var JOB_FILE = { backup: 'nightly-backup.yml', learn: 'nightly-learning.yml', analysis: 'nightly-learning.yml', lock: 'lock-probe.yml', rules: 'publish-rules.yml' };
+  var JOB_NAME = { backup: 'The nightly backup', learn: 'The nightly numbers', analysis: 'The nightly numbers', lock: 'The lock check', rules: 'The safety rules' };
+  var JOB_ST = ['ok', 'failed', 'none', 'missing'], HOUR = 3600000;
+  function ghUrl(v) { return typeof v === 'string' && GH_RX.test(v) ? v : ''; }
+  // the record, checked by type: a damaged one is 'error', a job not in it or with a state it does not know is 'missing' (never a pass)
+  function cleanJobs(d) {
+    if (d == null) return null;
+    if (typeof d !== 'object' || d.v !== 1 || !d.jobs || typeof d.jobs !== 'object' || !n(d.at)) return 'error';
+    var out = { at: n(d.at), jobs: {} };
+    Object.keys(JOB_FILE).forEach(function (k) {
+      var j = d.jobs[k] && typeof d.jobs[k] === 'object' ? d.jobs[k] : {}, st = JOB_ST.indexOf(j.st) >= 0 ? j.st : 'missing';
+      out.jobs[k] = { st: st, last: n(j.last), good: n(j.good), url: st === 'failed' ? ghUrl(j.url) : '' };
+    });
+    return out;
+  }
+  // the day of a time as api.clock() says it, without the time ("Sun 13 Dec"): a second problem drops the worst one's time
+  function dayOf(at) { return api.clock(at).replace(/ at \d\d?:\d\d$/, ''); }
+  /* What is wrong, worst first: the backup, lock check and rules failed (red), the numbers and suggestions failed, the
+     backup, numbers and lock check not run (late, judged here by the kitchen clock), and a job the check could not find.
+     The older signs count too when the record does not already say so: analysis/health says the run failed after the
+     numbers were made, or the numbers are more than 36 hours old. */
+  function jobProblems(J, dd, h) {
+    var t0 = api.now(), j = J ? J.jobs : {}, out = [];
+    var t = function (at, full) { return full ? api.clock(at) : dayOf(at); };
+    var page = function (k) { return GH + 'workflows/' + JOB_FILE[k]; };
+    var failed = function (k) { return !!j[k] && j[k].st === 'failed'; };
+    var late = function (k, hrs) { return !!j[k] && (j[k].st === 'ok' || j[k].st === 'none') && t0 - j[k].last > hrs * HOUR; };
+    var nums = function (full, good) { return dd ? 'The numbers here are from ' + t(dd.at, full) + '.' : good ? 'Last good: ' + t(good, full) + '.' : ''; };
+    var copy = function (full) { return j.backup.good ? 'No copy since ' + t(j.backup.good, full) + '.' : 'No good copy found.'; };
+    var good = function (k, full, word) { return j[k].good ? ' ' + (word || 'Last good') + ': ' + t(j[k].good, full) + '.' : ''; };
+    var add = function (k, red, tag, title, det, also, url) { out.push({ k: k, red: red, tag: tag, title: title, det: det, also: also, url: url }); };
+    if (failed('backup')) add('backup', true, 'Failed', 'The nightly backup failed', copy, 'The backup failed too.', j.backup.url);
+    if (failed('lock')) add('lock', true, 'Failed', 'The lock check failed', function (f) { return 'It checks private pages stay private.' + good('lock', f); }, 'The lock check failed too.', j.lock.url);
+    if (failed('rules')) add('rules', true, 'Failed', 'Publishing the safety rules failed', function (f) { return 'They decide who may read what.' + good('rules', f); }, 'The safety rules failed too.', j.rules.url);
+    var hFailed = !!dd && !!h && h.status === 'failed' && n(h.at) > dd.at, ddOld = !!dd && t0 - dd.at > 36 * HOUR, numsBad = failed('analysis') || hFailed;
+    if (numsBad) add('analysis', false, 'Failed', 'The nightly numbers did not update', function (f) { return nums(f, j.analysis && j.analysis.good); }, 'The nightly numbers did not update either.', failed('analysis') ? j.analysis.url : page('analysis'));
+    // "The numbers here did." only when the check saw them pass and they are not old: never beside a sentence that says otherwise
+    var numsOk = !!j.analysis && j.analysis.st === 'ok' && !ddOld;
+    if (failed('learn') && !numsBad) add('learn', false, 'Failed', 'Prep and order suggestions did not update', function (f) { return ((numsOk ? 'The numbers here did.' : '') + good('learn', f, 'Last good suggestions')).trim(); }, 'Prep and order suggestions did not update either.', j.learn.url);
+    if (late('backup', 27)) add('backup', false, 'Not run', 'The nightly backup did not run', copy, 'The backup did not run either.', page('backup'));
+    // numbers more than 36 hours old still say so when the suggestions failed too (late() is never true for a failed job)
+    if ((late('learn', 27) || ddOld) && !numsBad) add('learn', false, 'Not run', 'The nightly numbers did not run', function (f) { return nums(f, j.learn && j.learn.good); }, 'The nightly numbers did not run either.', page('learn'));
+    if (late('lock', 8 * 24)) add('lock', false, 'Not run', 'The lock check did not run', function (f) { return 'It checks private pages stay private, every Monday at 04:00.' + good('lock', f); }, 'The lock check did not run either.', page('lock'));
+    var named = {};
+    Object.keys(JOB_FILE).forEach(function (k) {
+      if (!j[k] || j[k].st !== 'missing' || named[JOB_NAME[k]]) return;
+      named[JOB_NAME[k]] = 1;
+      add(k, false, 'Not checked', JOB_NAME[k] + ' could not be checked', function () { return 'The overnight check could not find it in GitHub.'; }, JOB_NAME[k] + ' could not be checked either.', page(k));
+    });
+    return out;
+  }
+  // an Inbox row with Open in GitHub (its own action: api.open opens book pages only), or the page's own Refresh
+  function ghRow(kind, tag, title, detail, url, refresh) {
+    var b = ghUrl(url) ? '<button type="button" class="btn' + (kind === 'att' ? ' dark' : '') + '" data-dsh="gh" data-u="' + esc(url) + '">Open in GitHub</button>' :
+      refresh ? '<button type="button" class="btn" data-dsh="refresh">Refresh</button>' : '';
+    return needRow(kind, tag, title, detail, '', '').replace(/<\/li>$/, b + '</li>');
+  }
+  // { first: a row before the others, last: a row after them, fine: the words for the quiet line }; nothing while it loads
+  function jobsNeed() {
+    var J = state.jobs, fix = api.canFix ? api.canFix() : null;
+    if (J === undefined) return {};
+    // a later venue's head chef, or while it is not known yet whose kitchen this is: quiet, last, no button
+    var later = function (title, detail) { return { last: needRow('wait', 'Owner to fix', title, detail + ' The book\'s owner fixes this. Tell them if it is still here tomorrow.', '', '') }; };
+    var rec = J && J !== 'error' ? J : null;
+    if (rec && api.now() - rec.at > 36 * HOUR) {
+      var sd = 'None since ' + dayOf(rec.at) + ', so the backup is not checked.';
+      return fix === true ? { first: ghRow('att', 'Not run', 'Overnight checks not run', sd, GH + 'workflows/overnight-check.yml') } : later('Overnight checks not run', sd);
+    }
+    var ps = jobProblems(rec, state.data || null, state.health);
+    if (!ps.length) {
+      if (J === 'error') return { last: ghRow('wait', 'Not checked', 'Backup and overnight checks', 'Could not read them, so nothing here says they are fine.', '', true) };
+      if (J === null) return { last: needRow('wait', 'Not checked yet', 'Backup and overnight checks', 'The first check runs tonight, after 05:00.', '', '') };
+      // fine: said only when the check ran after the latest backup
+      var hm = (api.clock(rec.at).match(/\d\d?:\d\d$/) || [''])[0];
+      return { fine: rec.at >= rec.jobs.backup.last ? 'Backup and overnight checks fine, last checked ' + (dayOf(rec.at) === dayOf(api.now()) ? 'today at ' + hm : api.clock(rec.at)) + '.' : '' };
+    }
+    var w = ps[0], many = ps.length > 1;
+    var detail = [w.det(!many), many ? ps[1].also : '', ps.length > 2 ? 'And ' + (ps.length - 2) + ' more.' : '', J === 'error' ? 'The other checks could not be read.' : ''].filter(Boolean).join(' ');
+    if (fix !== true) return later(w.title, detail);
+    return w.red ? { first: ghRow('due', w.tag, w.title, detail, w.url) } : { last: ghRow('att', w.tag, w.title, detail, w.url) };
+  }
   function needsHTML(inbox) {
     var nd = api.needs ? api.needs() : {}, rows = [], mailDetails = '', clear = [], today = api.today();
     // Today's team (7 Nov 2026): not set yet for today, from what js/prep.js already read (no read of its own); an older
@@ -367,12 +462,12 @@
         rows.push(needRow('wait', 'Not back', open.length + ' transfer' + (open.length === 1 ? '' : 's') + ' not returned', 'Oldest: ' + (str(o.text) || 'an item') + (who ? (o.dir === 'in' ? ' from ' : ' to ') + who : '') + ', ' + daysSince(o.date, today) + ' days.', 'transfers', 'Open Transfers'));
       } else clear.push('transfers');
     }
-    // The nightly run: a failed run, or numbers more than a day and a half old.
-    // the nightly run, once its record is in (the numbers below say when they are loading or could not load)
-    var h = state.health, dd = state.data, failed = !!dd && !!h && h.status === 'failed' && n(h.at) > dd.at, stale = !!dd && api.now() - dd.at > 36 * 3600000;
-    if (failed || stale) rows.push(needRow('due', 'Nightly run', failed ? 'The last nightly run did not finish' : 'The nightly numbers are more than a day old', 'The numbers here are from ' + api.clock(state.data.at) + '. The Nightly learning run in GitHub needs a look.', '', ''));
-    var fine = !!dd && !(failed || stale);
-    var ok = clear.length || fine ? '<p class="dsh-clear"><span class="dsh-dot" aria-hidden="true"></span>' + (clear.length ? 'Nothing waiting for ' + esc(clear.join(', ').replace(/, ([^,]*)$/, ' or $1')) + '. ' : '') + (fine ? 'The nightly run finished.' : '') + '</p>' : '';
+    // Backup and overnight checks (14 Dec 2026): one row, in place of the Nightly run row. The owner's red row (and a
+    // stale check) goes first, before Today's team; every other form goes last.
+    var jn = jobsNeed();
+    if (jn.first) rows.unshift(jn.first);
+    if (jn.last) rows.push(jn.last);
+    var ok = clear.length || jn.fine ? '<p class="dsh-clear"><span class="dsh-dot" aria-hidden="true"></span>' + (clear.length ? 'Nothing waiting for ' + esc(clear.join(', ').replace(/, ([^,]*)$/, ' or $1')) + '. ' : '') + (jn.fine ? esc(jn.fine) : '') + '</p>' : '';
     // the Inbox count beside Inbox in the laptop rail: the rows that need a look, not the ones still loading
     state.count = rows.filter(function (r) { return r.indexOf('>Checking<') < 0; }).length;
     var title = inbox ? 'Inbox' : 'To do';
@@ -616,6 +711,8 @@
       watchSet(w2.list.filter(function (x, j) { return j !== i; }), 'Stopped watching ' + gone + '.'); return;
     }
     // a tile of today's numbers on the Inbox says its own period (data-days="7"), the Dashboard's follow the period chips
+    // Open in GitHub (14 Dec 2026): the address is checked again against the only ones it may be, then opened in a new tab
+    if (a === 'gh') { var u = el.getAttribute('data-u') || ''; if (GH_RX.test(u)) window.open(u, '_blank', 'noopener'); return; }
     if (a === 'records') { if (api.openRecords) api.openRecords(el.getAttribute('data-day') || '', +el.getAttribute('data-at') || 0, el.getAttribute('data-w') || ''); return; }
     if (a === 'open') { var t = el.getAttribute('data-t'); if (['insights', 'waste', 'transfers', 'mail', 'minutes', 'cutoffs', 'references', 'team'].indexOf(t) >= 0) api.open(t, el.getAttribute('data-days') === '7' ? 7 : state.period); }
   }
