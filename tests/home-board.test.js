@@ -45,7 +45,10 @@ const full = () => Object.assign(base({ cutoffs: CUTS }), {
 const board = p => p.evaluate(() => [...document.querySelectorAll('#hm-board .hm-a')].map(a => ({ t: a.querySelector('.hm-t').textContent, s: (a.querySelector('.hm-s') || {}).textContent || '', tm: (a.querySelector('.hm-tm') || {}).textContent || '', n: (a.querySelector('.hm-n') || {}).textContent || '', hot: a.classList.contains('is-hot'), href: a.getAttribute('href') || '', fn: a.getAttribute('data-fn') || '', note: a.getAttribute('data-note') || '', tmd: a.getAttribute('data-tm') || '' })));
 const secs = p => p.evaluate(() => [...document.querySelectorAll('#hm-prep .hm-sec')].map(a => a.querySelector('.hm-sn').textContent + ':' + a.querySelector('.hm-sl').textContent));
 const bad = p => p.evaluate(() => ({ i: document.querySelectorAll('#pwn').length, img: document.querySelectorAll('img[src="x"]').length, attr: document.querySelectorAll('[data-pwn]').length, run: !!window.__pwn }));
-const bill = p => p.evaluate(() => window.__fake.bill.reduce((n, x) => n + x.n, 0));
+// Home's one read of the person's own line from the covers (cheer/<me>, docs/kbsnap.md) is counted on its own: the board
+// itself reads nothing that Recipes does not
+const bill = p => p.evaluate(() => window.__fake.bill.filter(x => !/\/cheer\//.test(x.path)).reduce((n, x) => n + x.n, 0));
+const cheer = p => p.evaluate(() => window.__fake.bill.filter(x => /\/cheer\//.test(x.path)).map(x => x.path.split('/').pop()).join(','));
 const shut = async p => { if (await p.$('.nt-wrap')) { await p.keyboard.press('Escape'); await L.settle(p, 300); } };
 
 (async () => {
@@ -138,6 +141,7 @@ const shut = async p => { if (await p.$('.nt-wrap')) { await p.keyboard.press('E
   p = await L.open(b, '#/recipes', { who: 'sam', extra: full(), wait: 1800 });
   const b1 = await bill(p);
   ok(b1 === b0, 'Home reads what Recipes reads for the same day (' + b0 + ' and ' + b1 + ')');
+  ok(await cheer(p) === '', 'Recipes reads no line from the covers');
   await p.context().close();
 
   // Ann, staff on Larder: section/hours and full break stay above the separate work board.
@@ -155,6 +159,7 @@ const shut = async p => { if (await p.$('.nt-wrap')) { await p.keyboard.press('E
   ok(/Ann/.test(staffTeam) && /Sam/.test(staffTeam) && /Larder/.test(staffTeam) && /^10:00/.test(staffTeam) && /until 15:00/.test(staffTeam), 'staff: the full day shows the saved team, their start, sections and until when (' + staffTeam + ')');
   ok(!(await p.$('#hm-team a[href="#/team"]')) && !(await p.$('#hm-team button, #hm-team input, #hm-team select')), 'staff: the roster has no team editor link or editing controls');
   const staffBill = await bill(p);
+  ok(await cheer(p) === 'ann', 'staff: Home reads only Ann\'s own line from the covers, once (' + await cheer(p) + ')');
   await shut(p);
   await p.click('#hm-day [data-tm="day"]'); await L.settle(p, 400);
   ok(!!(await p.$('.nt-wrap .nt')) && /Your day/.test(await txt(p, '.nt-wrap') || ''), 'the break row opens Your day');
