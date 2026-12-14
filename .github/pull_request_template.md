@@ -24,6 +24,12 @@ Verdict: (Build, Build smaller, Don't build, Your call, or Not needed with the r
 ## Reads, rules and saved data
 <!-- New Firestore reads (when they run, how many), rules changes and their publish order, new fields or lk.* copies. "None" if none. -->
 
+## Backup and the second venue
+<!-- New saved data: is it in the nightly backup (scripts/nightly-backup.mjs, docs/backup-recovery.md), or say why not. A change to venues/, a workflow, the rules' admin lines or js/firebase-config.js: what it does at each venue, the Strand included (docs/venues.md). "None" if none. -->
+
+## Made dead or replaced
+<!-- What this change makes dead or replaces (a page, a button, a word, a field, a file), and where every old name was changed: screen, notes, tests, code. "Nothing" if nothing. -->
+
 ## Rollback
 <!-- Revert this pull request, plus anything else needed (rules to publish back, data that stays). -->
 

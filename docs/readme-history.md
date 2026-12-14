@@ -1,6 +1,6 @@
 # README history
 
-Moved word for word from `README.md` on 1 Dec 2026, when the README became an overview again. Each feature's current detail is in its own note (the reading map in `CLAUDE.md`) and its entry in `docs/session-map.md`. This file keeps the README's earlier text so nothing is lost. Only link paths changed, so the links still work from `docs/`.
+Moved word for word from `README.md` on 1 Dec 2026, when the README became an overview again. Each feature's current detail is in its own note (the reading map, `docs/reading-map.md`) and its entry in `docs/session-map.md`. This file keeps the README's earlier text so nothing is lost. Only link paths changed, so the links still work from `docs/`.
 
 ## From the top of the page
 
