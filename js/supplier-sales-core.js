@@ -860,6 +860,7 @@
       var recipe = byId.get(d.recipeId);
       if (!recipe) { out.review.push({ name: d.name, reason: 'Its recipe card is not in the book any more.' }); return; }
       var mine = { name: d.name, qty: d.qty, recipe: brief(recipe), entries: [], open: false, held: false };
+      Object.defineProperty(mine, 'card', { value: recipe, enumerable: false });
       cardFill(d.name, recipe, links, recipes, catalogue).lines.forEach(function (l) {
         if (l.kind !== 'amount') return;
         var chef = chefItems.has(l.key), pick = chef ? chefItems.get(l.key) : l.item, from = chef ? 'chef' : l.from;
@@ -913,13 +914,22 @@
       mine.ready = !mine.open && !mine.held && mine.entries.length > 0;
       if (!mine.open && !mine.entries.length) out.review.push({ name: mine.name, reason: 'Nothing on its card has a supplier item yet.' });
       if (!mine.ready) return;
-      var sums = new Map();
+      var sums = new Map(), from = new Map(), lines = cardLines(mine.card);
       mine.entries.forEach(function (e) {
         var it = items.get(e.item), kind = unitKind(e.unit), o = it.orders.find(function (x) { return x.unit === kind; });
         var each = kind === e.unit ? e.amount : C.convert(e.amount, e.unit, kind);
         sums.set(o.label, Math.round(((sums.get(o.label) || 0) + each) * 1e6) / 1e6);
+        from.set(o.label, (from.get(o.label) || []).concat([e]));
       });
-      sums.forEach(function (qty, label) { out.map.rows.push({ line: 0, name: mine.name, item: label, qty: qty, partial: false }); });
+      sums.forEach(function (qty, label) {
+        var row = { line: 0, name: mine.name, item: label, qty: qty, partial: false }, made = from.get(label);
+        // the card line this supplier item is for (open item 21): one line made it, the usual serve, the line once on
+        // the card and the amount counts it (cardLineIn()); planPortionMap() saves it on the part
+        var e = made.length === 1 && !made[0].line.portion && !made[0].line.till ? made[0] : null;
+        var kept = e && cardLineIn({ amount: e.amount, unit: e.unit }, lines, e.line.key);
+        if (kept) { row.cardLine = kept.line; row.cardQ = kept.lineQ; }
+        out.map.rows.push(row);
+      });
     });
     out.ingredients = Array.from(ask.values());
     out.notCounted = Array.from(none.values());
@@ -1048,6 +1058,15 @@
         return { name: line.name, note: line.note, now: { amount: line.amount, unit: line.unit, q: line.q },
           was: ch.moved ? null : { amount: old.amount, unit: old.unit, q: old.q }, till: till };
       });
+      /* Update (open item 21, step 2): only on a card found by its own name, and only when every said line has exactly
+         one part saved for it (its line key) with no till size to type, and lineUpdate() gives that part's new amount.
+         One line without it and the dish gets no Update at all: never part of a dish. */
+      var ups = renamed ? [] : said.map(function (r, i) {
+        var mine = link.parts.filter(function (p) { return p.line === r.line.key; });
+        var u = mine.length === 1 && !lines[i].till ? lineUpdate(mine[0], r.line) : null;
+        return u && { sid: mine[0].sid, iid: mine[0].iid, amount: u.amount, unit: mine[0].unit, lineQ: u.lineQ };
+      });
+      if (ups.length && ups.every(Boolean)) lines.forEach(function (l, i) { l.update = ups[i]; });
       var was = renamed && ch.before.name !== card.name ? ch.before.name : '';
       if (lines.length) out.set(nameKey(link.name), { name: link.name, card: { id: card.id, name: card.name, was: was }, v: ch.v, upd: ch.upd, by: ch.by, lines: lines });
     });
@@ -1057,11 +1076,36 @@
      card's amount now, only when that line is on the card once, with an amount, and the part as bought counts it (the
      line plus a trim under 50 %, countsLine()). Anything else gives null and the detail goes, so a later Update never
      works from an amount the link did not cover. */
-  function cardLineFor(part, card, line) {
-    if (!card || typeof line !== 'string' || !line) return null;
-    var now = cardLines(card).filter(function (l) { return l.key === line; });
+  function cardLineFor(part, card, line) { return card ? cardLineIn(part, cardLines(card), line) : null; }
+  // The same from a card's lines (cardLines() or cardFill() lines): what the one-dish form filled from
+  function cardLineIn(part, lines, line) {
+    if (!Array.isArray(lines) || typeof line !== 'string' || !line) return null;
+    var now = lines.filter(function (l) { return l.key === line; });
     if (now.length !== 1 || now[0].kind !== 'amount' || !countsLine(part, now[0])) return null;
     return { line: line, lineQ: now[0].q };
+  }
+  /* Update to the new card (open item 21, step 2): the part's own trim on the card's line now, exact. The trim comes
+     from the part as bought over the card's amount when it was linked (lineQ), never from a change record. Only when
+     the part counted that amount, the line now is the same kind of unit and went up from it, and the new amount counts
+     the line now; the rounding is the card fill's (withTrim()), so 165 g for a 150 g line is 198 g for 180 g.
+     Anything else gives null: no Update, and the chef checks the link with Change. */
+  function lineUpdate(part, line) {
+    if (!part || typeof part.lineQ !== 'string' || !line || line.kind !== 'amount') return null;
+    var was = cardLines({ ingredients: [{ name: 'line', q: part.lineQ }] })[0];
+    if (!was || was.kind !== 'amount') return null;
+    var heavy = weighed(was.unit), now = weighed(line.unit);
+    if (heavy !== now || (heavy ? C.convert(1, was.unit, line.unit) === null : !(was.unit === line.unit || (was.unit && line.unit && sameCount(was.unit, line.unit))))) return null;
+    if (!countsLine(part, was)) return null;
+    var base = heavy ? C.convert(was.amount, was.unit, line.unit) : was.amount;
+    if (!(line.amount > base * 1.000001)) return null;
+    var pct = Math.max(0, (asBought(part, was) / was.amount - 1) * 100);
+    var bought = withTrim(line.amount, line.unit, pct);
+    if (bought === null) return null;
+    var amount = heavy ? C.convert(bought, line.unit, part.unit) : bought;
+    if (amount === null) return null;
+    amount = part.unit === 'g' || part.unit === 'ml' ? Math.round(amount) : Math.round(amount * 1000) / 1000;
+    var next = Object.assign({}, part, { amount: amount, lineQ: line.q });
+    return amount > 0 && amount < MAX_AMOUNT && countsLine(next, line) ? { amount: amount, lineQ: line.q } : null;
   }
   function samePart(a, b) {
     return a.sid === b.sid && a.iid === b.iid && sameAmount(a.amount, b.amount) && a.unit === b.unit && sameAmount(a.perOrder, b.perOrder) &&
@@ -1117,7 +1161,10 @@
         if (reason) return;
         if (o.problem) { reason = o.name + ': ' + o.problem; return; }
         var hit = items.get(itemKey(o.pick.sid, o.pick.iid));
-        parts.push({ sid: o.pick.sid, iid: o.pick.iid, amount: r.qty, unit: o.portionUnit, perOrder: o.perOrder, orderUnit: o.orderUnit, catalogueKey: catalogKey(hit.item) });
+        var made = { sid: o.pick.sid, iid: o.pick.iid, amount: r.qty, unit: o.portionUnit, perOrder: o.perOrder, orderUnit: o.orderUnit, catalogueKey: catalogKey(hit.item) };
+        // a row from the recipe cards (cardPlan()) names its card line; a workbook row never does
+        if (typeof r.cardLine === 'string' && typeof r.cardQ === 'string') { made.line = r.cardLine; made.lineQ = r.cardQ; }
+        parts.push(made);
       });
       var link = null;
       if (!reason) {
@@ -1174,5 +1221,6 @@
     validateLink: validateLink, validateSales: validateSales, suggest: suggest, validateDays: validateDays,
     prepareHistory: prepareHistory, productForecast: productForecast, forecast: forecast, prepTopUp: prepTopUp, orderTopUp: orderTopUp,
     dishCard: dishCard, dishGuess: dishGuess, tillPortion: tillPortion, cardLines: cardLines, cardMemory: cardMemory, cardFill: cardFill, withTrim: withTrim, itemWeek: itemWeek,
-    salesCover: salesCover, siblingKey: siblingKey, trimMemory: trimMemory, cardWeek: cardWeek, cardPlan: cardPlan, farOff: farOff, cardShort: cardShort, cardLineFor: cardLineFor };
+    salesCover: salesCover, siblingKey: siblingKey, trimMemory: trimMemory, cardWeek: cardWeek, cardPlan: cardPlan, farOff: farOff, cardShort: cardShort, cardLineFor: cardLineFor,
+    cardLineIn: cardLineIn, lineUpdate: lineUpdate };
 });
