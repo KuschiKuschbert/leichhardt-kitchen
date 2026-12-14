@@ -58,3 +58,12 @@ Five fresh reviewers (`opus`), the same proposal, packet and pictures.
 - **Linear** (the work louder than the frame): the phone's first box at 362 px (cook, head chef).
 - **Things 3** (tuck away what is rare): the skeptic's case for limiting the chef view work; the head chef's case for a group on the chef's first screen.
 - **Duolingo** (honest feedback): a tick already says Saved without colour (tick, strike-through, "Ann · 14:00", a message naming the job). Works.
+
+### Checked after round 1, before the frame
+
+[designs/days.cjs](designs/days.cjs), the same fixture over Monday 30 November to Sunday 6 December, numbers in [baseline/days.json](baseline/days.json).
+
+- **The skeptic was right about the count (B3).** The header counts the station's Pack down and its Section clean together. On 6 of 14 cook-days in the fixture a section clean is due and the two numbers differ (Hot larder, Tuesday: header "0 of 7", Pack down "0 of 5", section clean "0 of 2"). On the other 8 they are the same number. So "said twice" is only true on a day with no section clean: no design may drop either count without saying the other fact somewhere.
+- **Not sent** (held tick): the row says "Not sent" in words (`cook-390-not-sent.png`). **Refused**: "Refused, try again" in red under the job, the box tinted (`cook-390-refused.png`). Both read without colour. Checked in the fixture.
+- **K2, Reproduced, a different place from the one guessed.** A cook on a section that does not lead the page (the older layout), Extra large text, 390 px: the heading "Hot larder: section clean" wraps to two lines at "0 of 1" and fits one line at "1 of 1", so the rows under it move up 10 px on a tick (`cook-390-fry-xlarge.png`). That breaks "nothing moves on a tick" (S1). A fix of its own, outside the designs.
+
