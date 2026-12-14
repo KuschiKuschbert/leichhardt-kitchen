@@ -21,8 +21,8 @@ extra[fsKey(['waste', today, 'lines', 'x1'])] = { text: 'Waste ' + P, amount: 1,
 extra[fsKey(['transfers', today, 'lines', 'x1'])] = { dir: 'out" data-pwn="1', venue: 'Venue ' + P, person: 'Who ' + P, text: 'Transfer ' + P, amount: 1, unit: 'kg' + P, note: 'Note ' + P, addedBy: 'Bo' + P, addedById: 'bo', addedAt: L.NOW - 600000, deleted: false , was: { amount: 2, unit: 'kg' + P }, chgBy: 'Chg' + P, chgAt: L.NOW - 300000 };
 extra[fsKey(['summary', 'transfers'])] = { day: today, from: today, to: today, venues: [{ v: 'Venue ' + P, n: 3, out: 3, in: 0, people: ['Who ' + P, 'Pal ' + P] }],
   items: [{ t: 'Taken ' + P, n: 3, unit: 'kg" data-pwn="1', amt: '2" data-pwn="1', dir: 'out', venue: 'Venue ' + P }] };
-// the hotel's events (13 Dec 2026): a name, a kind and times as a damaged record could hold them
-extra[fsKey(['summary', 'events'])] = { v: 1, from: today, okAt: L.NOW - 3600000, failedAt: 0, days: { [today]: [{ id: 'x', n: 'Event ' + P, t: '18:30" data-pwn="1', e: '<i id="pwn">', k: 'Kind ' + P, one: true }] } };
+// the hotel's events (13 Dec 2026): a name, an act (14 Dec 2026), a kind and times as a damaged record could hold them
+extra[fsKey(['summary', 'events'])] = { v: 1, from: today, okAt: L.NOW - 3600000, failedAt: 0, days: { [today]: [{ id: 'x', n: 'Event ' + P, a: 'with ' + P, t: '18:30" data-pwn="1', e: '<i id="pwn">', k: 'Kind ' + P, one: true }] } };
 extra[fsKey(['waste', today])] = { avoidable: 'Avoid ' + P, change: 'Change ' + P, reviewBy: 'Sam' + P, reviewAt: L.NOW - 300000 };
 extra[fsKey(['notes', 'x1'])] = { text: 'Ping ' + P, tag: 'none', start: today, until: today, dows: [], tm: 835, removed: false, by: 'sam', author: 'sam' };
 extra[fsKey(['mail', 'x1'])] = { from: 'ann', by: 'ann', cat: 'equipment', pri: 'today', text: 'Mail ' + P, at: L.NOW - 3600000, done: false, seen: false };

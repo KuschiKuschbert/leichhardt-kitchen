@@ -4,6 +4,7 @@
   scripts/events-check.mjs proves these parts with small made-up pages.
 
   What is kept from a page: its name (the h1), the days it is on and a start time, and a kind word. Nothing else.
+  The ticketed shows (14 Dec 2026, ticketSearch() and ticketDays() below) also keep their act line.
   The pages also hold prices and long descriptions: neither is ever kept. A name or a "when" line with a $ in it is
   refused outright.
 
@@ -62,8 +63,9 @@ export function text(html) {
     .replace(/\s+/g, ' ').trim();
 }
 
-// The event pages a What's On page links to: their short names, in page order. Only this site's /events/ pages:
-// ticketed events are on hold (owner, 13 Dec 2026) and any other site is never followed.
+// The event pages a What's On page links to: their short names, in page order. Only this site's /events/ pages: the
+// ticketed shows come from the Ticketed Events page's own search (ticketSearch(), below) and any other site is never
+// followed.
 export function eventLinks(html, page) {
   const host = new URL(page).host, out = [];
   for (const m of String(html || '').matchAll(/href="([^"#?]+)"/g)) {
@@ -180,21 +182,103 @@ export function daysOf(id, page, today, n) {
   return out;
 }
 
+/* ---------- Ticketed shows, with their acts (owner, 14 Dec 2026) ----------
+   The hotel's Ticketed Events page fills its cards in the browser from its ticket seller's public event search. The
+   page itself names that search: its app, its public search key, its index and the venue's name. They are read from
+   the page each night, never kept in this repo and never printed. Each show gives its name, its act and support line,
+   its start (a Unix time, read in Queensland time), a kind from its categories, and whether it is cancelled or
+   postponed. Prices and descriptions are never asked for and never kept. A show at another venue is never kept, even
+   if the search sends one. */
+export function ticketSearch(html) {
+  const s = String(html || '');
+  const k = /algoliasearch\(\s*'([A-Za-z0-9]{4,20})'\s*,\s*'([A-Za-z0-9]{16,64})'\s*\)/.exec(s);
+  const ix = /indexName:\s*'([A-Za-z0-9_-]{1,80})'/.exec(s);
+  const v = /\bvenueId\s*=\s*"([^"<>]{1,120})"/.exec(s);
+  if (!k || !ix || !v) return null;
+  const venues = v[1].split('|').map(x => x.trim()).filter(Boolean);
+  return venues.length ? { app: k[1], key: k[2], index: ix[1], venues } : null;
+}
+// The only fields asked of the search: never a price or a description.
+export const TICKET_FIELDS = ['EventId', 'EventName', 'Bands', 'SpecialGuests', 'DateStartUnix', 'Categories', 'IsCancelled', 'IsPostponed', 'Venue.Name', 'Venue.Locality'];
+
+const low = s => String(s || '').toLowerCase();
+const clean = (s, n) => text(String(s || '')).slice(0, n);
+// "JEBEDIAH | ROCKHAMPTON | THE LEICHHARDT" is "JEBEDIAH"; "No Scrubs: NYE Party - Rockhampton" is "No Scrubs: NYE Party"
+function showName(name, venue, town) {
+  const here = [town, venue, 'the ' + venue.replace(/\s+hotel$/i, '')].map(low).filter(x => x && x !== 'the ');
+  const parts = name.split(/\s+\|\s+/).filter(x => !here.includes(low(x).trim()));
+  let n = parts.join(' | ');
+  for (const w of here) if (low(n).endsWith(' - ' + w) || low(n).endsWith(' – ' + w)) n = n.slice(0, n.length - w.length - 3);
+  return n.trim() || name;
+}
+const and = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+/* The act line, said after the name: "with Matt Smith (Thirsty Merc)", "with special guests", "with DJ Example".
+   An act already in the show's name is not said twice; a support line that does not start with "with" ("50th
+   Anniversary Tour") is not an act and is left out. */
+export function actLine(name, bands, guests) {
+  const acts = (Array.isArray(bands) ? bands : []).map(b => clean(b, 40)).filter(b => b && !low(name).includes(low(b)));
+  let g = clean(guests, 80);
+  g = /^with\s+/i.test(g) ? g.replace(/^with\s+/i, '').replace(/^special guests?\b/i, m => m.toLowerCase()) : '';
+  const a = acts.concat(g ? [g] : []);
+  const s = a.length ? 'with ' + and(a) : '';
+  return /\$/.test(s) ? '' : s.slice(0, 90);
+}
+function showKind(name, bands, cats) {
+  const c = (Array.isArray(cats) ? cats : []).map(low);
+  if (c.includes('comedy')) return 'Comedy';
+  if (bands.length) return 'Concert';
+  return kindOf(name) || (c.length ? 'Live music' : '');
+}
+/* The search's answer to entries by day, from today for n days: { days: { 'YYYY-MM-DD': [entry] }, shows } where shows
+   counts this venue's shows on any date (not cancelled or postponed), so a search that suddenly has none can be told
+   from a quiet month. Each entry: { id: 'oz-<show id>', n, a, t, e: '', k, one: true }; a is left out when empty. */
+export function ticketDays(hits, venues, today, n) {
+  const out = {}, last = addDays(today, n - 1);
+  let shows = 0;
+  for (const h of Array.isArray(hits) ? hits : []) {
+    if (!h || typeof h !== 'object' || h.IsCancelled === true || h.IsPostponed === true) continue;
+    const venue = String(h.Venue?.Name || '');
+    if (!venues.includes(venue)) continue;
+    const id = String(h.EventId ?? ''), unix = +h.DateStartUnix;
+    const raw = clean(h.EventName, 120);
+    if (!/^\d{1,12}$/.test(id) || !Number.isFinite(unix) || unix <= 0 || !raw || /\$/.test(raw)) continue;
+    shows++;
+    const start = unix * 1000, day = qldDay(start);
+    if (day < today || day > last) continue;
+    const name = showName(raw, venue, String(h.Venue?.Locality || '')).slice(0, 60);
+    const bands = (Array.isArray(h.Bands) ? h.Bands : []).filter(b => typeof b === 'string' && b.trim());
+    const entry = { id: 'oz-' + id, n: name, t: new Date(start + ZONE).toISOString().slice(11, 16), e: '', k: showKind(name, bands, h.Categories), one: true };
+    const a = actLine(name, bands, h.SpecialGuests);
+    if (a) entry.a = a;
+    (out[day] = out[day] || []).push(entry);
+  }
+  return { days: out, shows };
+}
+// last night's ticketed entries still to come: a sudden empty answer keeps them rather than wiping them
+export const hadShows = (prev, today) => Object.entries(prev?.days || {}).some(([d, l]) => d >= today && Array.isArray(l) && l.some(x => x && /^oz-/.test(x.id)));
+
 const byTime = (a, b) => (a.t || '99') < (b.t || '99') ? -1 : (a.t || '99') > (b.t || '99') ? 1 : a.n < b.n ? -1 : 1;
 
 /* Every page's entries put together by day, each day sorted by time (no time last). pages: { id: page | null }.
    A page that could not be read this time (null) keeps its entries from the last good record (prev.days), so one bad
-   page never empties a night. skip: short names that are not events for the kitchen (the venue file). */
-export function buildDays(pages, today, n, prev, skip) {
+   page never empties a night. skip: short names that are not events for the kitchen (the venue file).
+   tix: the ticketed shows by day (ticketDays().days); null when they could not be read, so last night's ticketed
+   entries are kept; left out for a venue with no ticketed page. */
+export function buildDays(pages, today, n, prev, skip, tix) {
   const days = {}, last = addDays(today, n - 1), add = (day, x) => { (days[day] = days[day] || []).push(x); };
+  const carry = keep => {
+    for (const [day, list] of Object.entries(prev?.days || {})) {
+      if (day < today || day > last || !Array.isArray(list)) continue;
+      for (const x of list) if (x && keep(x.id)) add(day, x);
+    }
+  };
   for (const [id, page] of Object.entries(pages)) {
     if ((skip || []).includes(id)) continue;
     if (page) { for (const [day, x] of Object.entries(daysOf(id, page, today, n))) add(day, x); continue; }
-    for (const [day, list] of Object.entries(prev?.days || {})) {
-      if (day < today || day > last || !Array.isArray(list)) continue;
-      for (const x of list) if (x && x.id === id) add(day, x);
-    }
+    carry(x => x === id);
   }
+  if (tix === null) carry(x => /^oz-/.test(String(x)));
+  else if (tix) for (const [day, list] of Object.entries(tix)) if (day >= today && day <= last) list.forEach(x => add(day, x));
   for (const day of Object.keys(days)) days[day].sort(byTime);
   return days;
 }

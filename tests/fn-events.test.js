@@ -2,7 +2,8 @@
 // One card across the top of #/fn, labelled as events, never as functions; this week listed, next week behind a fold on
 // a phone and beside it on a wide screen; read only. Front of house only staff see it too. One read a day (lk.ev), none
 // on a second open the same day. A failed read never says "nothing on". An old record says when it was read. Today's
-// team shows a word and a time under each event night. Made-up events and people on the click-test stand-in.
+// team shows a word and a time under each event night. A ticketed show says its act. Made-up events and people on the
+// click-test stand-in.
 const L = require('./lib'), M = require('../js/functions.js');
 const { R, ok } = L.results();
 const K = (...p) => ['kitchens', L.PIN, ...p].join('/'), today = L.ymd(new Date(L.NOW)), D = n => M.addDays(today, n);
@@ -15,6 +16,8 @@ function record(o = {}) {
   days[D(2)] = [ev('live', 'Live Night', '21:00', 'Live music')];
   days[D(4)] = [ev('santa', 'Breakfast with Santa', '08:00', 'Family', { e: '10:00', one: true })];
   days[D(9)] = [ev('nye', 'Early New Year', '16:00', '', { one: true })];
+  // a ticketed show with its act (14 Dec 2026)
+  days[D(5)] = [ev('oz-7', 'Solo Singer - Songbook', '19:00', 'Concert', { one: true, a: 'with A Guest (Old Band)' })];
   return Object.assign({ v: 1, from: today, okAt: L.NOW - 3600000, triedAt: L.NOW - 3600000, failedAt: 0, days }, o);
 }
 function data(o = {}) {
@@ -59,6 +62,8 @@ const card = p => p.evaluate(() => {
     ok(c.above, 'the card sits above today\'s functions');
     ok(/Quiz Night/.test(c.text) && /18:30/.test(c.text) && /Live Night/.test(c.text) && /Breakfast with Santa/.test(c.text), 'this week\'s events listed with their times');
     ok(/Family · one-off · until 10:00/.test(c.text), 'a one-off says so, with its end time');
+    ok(/Solo Singer - Songbook with A Guest \(Old Band\) Concert · one-off/.test(c.text), 'a ticketed show says its act after its name (14 Dec 2026)');
+    ok(await p.evaluate(() => [...document.querySelectorAll('.ev-card li')].filter(li => li.querySelector('.ev-a')).length === 1), 'only the show with an act has an act line');
     ok(/Today/.test(c.text), 'today\'s events say Today');
     const sum = await p.evaluate(() => document.querySelector('#ev-next summary').textContent);
     ok(c.open === false && sum === 'Next week1 event', 'next week folded on a phone, with its count (' + sum + ')');
