@@ -3,6 +3,12 @@
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
 
+## Seven flaky click test files, 14 December 2026
+
+The owner asked to work open item 4. Seven files the weekly report (#523) marked "Yes" were made to fail here first, then fixed one per pull request. Two were the book: Find and On this page lost the keyboard when the admin panel drew again (#1125, `js/prep.js` draw()), and a recipe saved on a slow signal kept the older allergens on its card (#1124, `js/manage.js` save()). Three were the test: prep-standards-recovery (#1126), cooling-confirmation (#1128), function-order-reminder (#1129). cleaning-results was already fixed (#1061); safe-text was GitHub Pages answering 503 once. The story: [flaky tests](flaky-tests.md), Seven files.
+
+Files: `js/prep.js`, `js/manage.js`, `tests/admin-find-keyboard.test.js`, `tests/allergen-check.test.js`, `tests/prep-standards-recovery.test.js`, `tests/cooling-confirmation.test.js`, `tests/function-order-reminder.test.js`, `tests/proofs/admin-find-focus.proof.js`, `tests/proofs/allergen-late-answer.proof.js`, `docs/flaky-tests.md`, `docs/open-work.md`.
+
 ## CLAUDE.md slimmer, and every file on a map, 14 December 2026
 
 The owner asked to build open item 21 (from the whole-app check of 13 Dec). `CLAUDE.md` loads in every session and agent; its reading map was 13 KB of its 45 KB. The map moved word for word to `docs/reading-map.md` (three rows gained four missing files: the season recap script and its workflow, the Home roster brief, the weekly sales reminders brief), and `CLAUDE.md` keeps an 11-row table of the notes most changes need (45 KB to about 34 KB). The service council answers two more questions (what it records and where a chef sees it; what it replaces and whether every old name changed). The pull request template gains Backup and the second venue, and Made dead or replaced. `scripts/pre-merge.sh` warns on `venues/`, workflows and `js/firebase-config.js`. A new job in Click tests, Every file is on a map, fails when a file in `js/`, `css/`, `scripts/` or a workflow, a note in `docs/` or a brief is named in none of `CLAUDE.md`, `docs/reading-map.md` and `docs/session-map*.md`; it runs on notes-only pull requests too, since no test may read `docs/`.
