@@ -6921,9 +6921,10 @@
   // the day (homeNext), the person's own page from earlier today (lastNext), or this page
   function pinGoLabel() { var back = !blockedRecorder() && !homeNext(S.who) && lastNext(S.who); return blockedRecorder() ? 'Resume your work' : homeNext(S.who) ? 'Open Home' : back ? lastLabel(back) : openLabel(); }
   // whose work the lock screen keeps, and the way in for everyone else (dropHeld(), 11 Dec 2026)
-  function heldLine() {
+  // gone: the person was taken off the list since (Stopped working here), so their PIN no longer finishes it
+  function heldLine(gone) {
     var first = heldFirst();
-    return first ? esc(first) + '\'s work is kept in this tab. ' + esc(first) + '\'s PIN finishes it. Not ' + esc(first) + '? Tap Not me twice to let it go.' :
+    return first ? esc(first) + '\'s work is kept in this tab. ' + (gone ? '' : esc(first) + '\'s PIN finishes it. ') + 'Not ' + esc(first) + '? Tap Not me twice to let it go.' :
       'Your work is kept in this tab. Enter the same person\'s PIN to finish. Keep the book open.';
   }
   function gateHTML() {
@@ -6942,7 +6943,10 @@
     here.forEach(function (id) { var p = list.filter(function (x) { return x.id === id; })[0]; if (p) first.push(p); });
     list.forEach(function (p) { if (first.indexOf(p) < 0) rest.push(p); });
     function names(l) { return '<div class="p-names">' + l.map(function (p) { return '<button type="button" class="chip p-name" data-p="who" data-id="' + esc(p.id) + '">' + esc(p.name) + '</button>'; }).join('') + '</div>'; }
-    return '<section class="p-card"><h2 class="p-h" id="rtitle" tabindex="-1">Who are you?</h2>' + workNoticeHTML(true) + '<p class="hint">' + (S.pending && S.pending.back ? 'Pick your name and type your PIN. Your first sign-in of the day opens Home. After that, the book goes back to where you were.' : S.pending ? 'Pick your name and type your PIN. Then it is done for you.' : 'Pick your name. The first time, you choose your own 4-digit PIN to go with it.') + '</p>' +
+    // work held for someone whose name has gone (Stopped working here, the reviewer, 15 Dec 2026): their PIN box went
+    // with the name, so the way in for everyone else is here, the same Not me twice as on the PIN screen
+    var orphan = !S.workNotice && heldHere() && blockedRecorder() ? '<p class="p-err" role="status">' + heldLine(true) + '</p><div class="btn-row"><button type="button" class="btn' + changeCls() + '" data-p="who-change">' + (changeArmed() ? 'Discard work and change person' : 'Not me') + '</button></div>' : '';
+    return '<section class="p-card"><h2 class="p-h" id="rtitle" tabindex="-1">Who are you?</h2>' + workNoticeHTML(true) + orphan + '<p class="hint">' + (S.pending && S.pending.back ? 'Pick your name and type your PIN. Your first sign-in of the day opens Home. After that, the book goes back to where you were.' : S.pending ? 'Pick your name and type your PIN. Then it is done for you.' : 'Pick your name. The first time, you choose your own 4-digit PIN to go with it.') + '</p>' +
       // Chef first (2 Dec 2026): a new kitchen with no names is not a failure, and the head chef needs the way in, not a dead end
       (!list.length ? '<p class="hint p-none">No names yet. Head chef: open the admin panel and sign in with Google to set up the kitchen and its people.</p><div class="btn-row"><a class="btn dark" href="#/admin">Open the admin panel</a></div>' :
         first.length ? '<p class="nb-ql p-here">Here today</p>' + names(first) + (rest.length ? '<p class="nb-ql p-here">Everyone</p>' + names(rest) : '') : names(list)) +
