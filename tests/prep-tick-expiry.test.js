@@ -51,7 +51,8 @@ async function check(browser, width) {
     const saved = await acknowledgedTick(writer, reader), counts = await usage(reader);
     let touch;
     if (width === 390) {
-      const box = await reader.locator(next).boundingBox();
+      // measured in one step too: a box asked for after the line was found can come back empty if a draw lands between
+      const box = await reader.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; }, next);
       const finger = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
       touch = await reader.context().newCDPSession(reader);
       await reader.evaluate(() => {
