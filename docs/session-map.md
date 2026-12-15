@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Orders: the mascot beside a finished order list, 15 December 2026
+
+The owner chose "Orders only" when asked again about the mascot on Orders and Functions (`docs/head-chef-decisions.md`). A still beside the page's own "Everything on this list has been ordered.", once every line was ordered and sent; never a play, no second count. Notes: `docs/kitchen-mascot.md` (Beside a finished order list), `docs/mascot-voice-options/brief.md`.
+
+Files: `js/prep.js` (`ordFinHTML()`, `ordFinPaint()`), `tests/orders-mascot.test.js`, `tests/proofs/orders-mascot.proof.js`, `docs/open-work.md` (item 8 done).
+
 ## Home: Change sections under Prep by section, 15 December 2026
 
 From `docs/chef-first.md` (Fix where you see it): Home shows the kitchen's sections under Prep by section, and they were changed only in Admin, Overview. The head chef's own device now has "Out of date? **Change sections**" under them, as on Today's team and Prep, opening the admin row that holds them. Nobody else sees it. No read, no rules change.
