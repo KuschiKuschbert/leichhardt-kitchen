@@ -22,7 +22,7 @@ const editSavedReference = async (p, label) => {
     const p = await L.open(b, '#/admin', { admin: true, adminPage: '', who: '', width, extra, wait: 1800 });
     await L.adminTab(p, 'references'); await L.waitFor(p, () => /Last night's numbers did not come in\. This list uses the last good ones\./.test(document.body.textContent));
     // plain words on Match item names and Saved matches (chef first, 15 Dec 2026, docs/chef-first.md): no technical
-    // word in the room, its folds and the match being checked. Item evidence is the page's own name (head chef, 3 Dec 2026).
+    // word in the room, its folds and the match being checked. Where items came from is the page's own name (owner, 15 Dec 2026).
     const LINKS_TECH = /reference|recorded|explicit|alias|revision|analysis|summary|queue|confirmed link|item groups|\bsource\b/i;
     // every fold opened to read it, then put back as it was, so the room remembers nothing of the check
     const roomWords = async () => {

@@ -1,8 +1,8 @@
 // Proof (15 Dec 2026): Match item names and Saved matches in plain words (chef first, docs/chef-first.md, Plain words).
 // The rooms said "Source reference", "Recorded name", "Change reference", "Revision history", "item groups to review"
 // and "The latest analysis run failed"; a head chef new to the book now reads "names to check", "Not matched yet",
-// "Change match", "Earlier versions" and "Last night's numbers did not come in". Item evidence keeps its name (the head
-// chef's, 3 Dec 2026). Fixture: Milk matched to the laksa, Cream written and not matched, last night's run failed.
+// "Change match", "Earlier versions" and "Last night's numbers did not come in". The page Item evidence became Where items came from
+// later the same day (owner). Fixture: Milk matched to the laksa, Cream written and not matched, last night's run failed.
 // cd tests && npm run prove -- name-links-plain-words --old origin/ux/analysis-plain-words
 const C = require('../../js/analysis-core');
 const TECH = /reference|recorded|explicit|alias|revision|analysis|summary|queue|confirmed link|item groups|\bsource\b/i;

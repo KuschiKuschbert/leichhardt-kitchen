@@ -7,6 +7,11 @@ Dated entries come first. At the start of a month, move the month before last in
 Found by the plain-words change on Match item names (`docs/open-work.md`). The Training and Saved assessments pages were retired on 10 Nov 2026 and a person's page in Team stopped showing assessments the same day, but `js/admin-intelligence.js` still drew them: `training()`, `trainingRecords()`, the training form, its save and next steps, and `personTraining()` and `showPerson()`, which nothing called. They are gone, 132 lines; the name-match rooms and Where items came from are unchanged. Saved `training/*` records, their rules and the backup stay (`docs/cross-training-options/brief.md`).
 
 Files: `js/admin-intelligence.js`, `tests/admin-intelligence.test.js` (the module has no Training code; fails on the old module), `docs/open-work.md` (the core's training helpers still to take out), `docs/session-map.md`.
+## Item evidence is Where items came from again, 15 December 2026
+
+The owner said yes to the rename the plain-words change left open (`docs/head-chef-decisions.md`, 15 Dec). The admin page's name in Find, Settings and the button on Match item names is Where items came from, and it says "Was Item evidence." until the end of 2026. Find still finds it by its old names. The id stays `analysis`.
+
+Files: `js/prep.js` (`A_TAB_NAMES`, `A_TAB_WAS`, `A_TAB_WAS_SHOW`), `js/admin-intelligence.js` (the button and the help), `tests/admin-nav.test.js`, `tests/lib.js`, `tests/admin-intelligence.test.js`, `tests/proofs/where-items-came-from.proof.js` (new), `docs/head-chef-decisions.md`, `docs/chef-first.md`, `docs/session-map.md`.
 
 ## Match item names and Saved matches, in plain words, 15 December 2026
 
