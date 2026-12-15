@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Functions: an earlier trip's Undo after another cook finished the round, 16 December 2026
+
+The second session's third check (Functions writes) found it, reproduced on the emulator. Ann sends part of a round; Sam's trip sends the rest and ticks the round's own Sent record as Sam. Ann's Undo of her trip 1 also had to take Sam's tick back, which the rules leave to Sam or a chef, so the whole write was refused and Ann read that only the sender can take a trip back. Her shelf now says "Sam's trip finished the round: a chef can undo" in place of Undo, and `tripUndo()` writes nothing in that case. A chef's Undo is as before. No rules change: the rules suite pins the refusal and the chef's way.
+
+Files: `js/functions.js` (`legOf()`, `undoBlockedBy()`, `tripUndo()`, the shelf), `css/app.css` (`.fn-svc-nou`), `tests/fn-trip-undo-other.test.js` (2 of 10 fail on the old code), `tests/rules/rules.test.mjs` (two senders), `tests/proofs/fn-trip-undo-other.proof.js`, `docs/code-contracts.md`, `docs/prep-book.md`.
+
 ## Wastage: a staff entry is for today, in the saver's own name, 15 December 2026
 
 The second session's review found that the wastage create rule checked Add and the field shapes only. A staff entry now also needs today or yesterday as its day, `addedById` the saver's own (or both `addedById` and `addedBy` empty), and an `addedAt` from the last two days and no more than a minute ahead. A sous chef's Undo also refuses an old line stamped ahead. The book already sends these, so nothing on screen changes. A phone that saved offline more than a day before it reconnects has that line refused, as for any refused write. Stricter: published after the code (the code needs nothing new). Note: `docs/code-contracts.md` (Wastage).
