@@ -191,14 +191,25 @@ async function who(p) {
     ok(await p.locator('[data-night-book] .cln-row').count() === 2 && await tab(p, 0) === '2 left' && await p.locator('.nc-step').textContent() === 'Pack down', 'older Cleaning script: the rows, the count line, the step name and its state still show');
     await p.context().close();
 
-    // a job recorded after each service in Pack down: its count line says Record each, the cook page's words
-    // (chef first, plain words, 15 Dec 2026), not "Record each occurrence"
+    // a job recorded after each service in Pack down never holds the close (owner, 15 Dec 2026): it is left out of the
+    // count, and its row still says Record each service, in plain words (chef first, 15 Dec 2026)
     p = await station(b, 390, { jobs: { [key('cleaningTasks/c03')]: task('c03', 'grill') } });
     await p.evaluate(() => { const old = LK_CLEANING.mountClose; LK_CLEANING.mountClose = (root, o) => old(root, Object.assign({}, o, { compact: false })); });
     await p.click('[data-night-step="1"]'); await p.click('[data-night-step="0"]');
     await L.waitFor(p, () => !!document.querySelector('[data-night-book] .cln-page[aria-label="Pack down"] > .hint .p-link'));
     const line = await p.locator('[data-night-book] .cln-page[aria-label="Pack down"] > .hint').first().innerText();
-    ok(/^Record each\b/.test(line) && !/occurrence/.test(line), 'record each: Pack down with a job recorded each service says Record each, in plain words (' + line + ')');
+    const row = await p.locator('[data-night-book] .cln-row[data-id="c03"] .nb-meta').innerText();
+    ok(/^0 of 2 done\b/.test(line) && await tab(p, 0) === '2 left', 'record each: Pack down counts only the jobs that can be finished (' + line + ', ' + await tab(p, 0) + ')');
+    ok(/Record each service$/.test(row) && !/occurrence/.test(row), 'record each: its row still says Record each service (' + row + ')');
+    await p.context().close();
+
+    // Pack down with only a job recorded each service: the step is done, so Finish can show once the rest are
+    const ended = { until: Date.parse(day + 'T00:00:00+10:00') }; // ended before today
+    p = await station(b, 390, { jobs: { [key('cleaningTasks/c03')]: task('c03', 'grill'),
+      [key('cleaningTasks/pd-grill-01')]: Object.assign(task('pd-grill-01'), ended), [key('cleaningTasks/pd-grill-04')]: Object.assign(task('pd-grill-04'), ended) } });
+    const only = await p.evaluate(() => ({ tab: document.querySelector('[data-night-step="0"] small').textContent, status: document.querySelector('[data-night-status]').textContent,
+      row: (document.querySelector('[data-night-book] .cln-row[data-id="c03"] .nb-meta') || {}).textContent || '' }));
+    ok(only.tab === 'Done' && only.status === '1 of 5 done' && /Record each service/.test(only.row), 'record each only: Pack down is Done, it counts toward Finish, and the row is still there to record (' + JSON.stringify(only) + ')');
     await p.context().close();
   } finally { await b.close(); }
   L.report(R);

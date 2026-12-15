@@ -462,7 +462,7 @@
     if (i < 2) {
       var st = clean && clean[keys[i]];
       if (!st) return reading ? 'Checking' : problem ? 'Could not check' : 'Open';
-      if (st.checked) return st.total ? 'Done' : 'Nothing due';
+      if (st.checked) return st.total || st.events ? 'Done' : 'Nothing due';
       var label = st.label || '', m = /^(\d+) of (\d+) done$/.exec(label);
       if (m) return Number(m[2]) - Number(m[1]) + ' left';
       if (label === 'Awaiting second check') return 'Second check';
