@@ -477,7 +477,7 @@ async function adminTab(page, t) {
   }, t);
   await settle(page, 250);
   // Saved matches (reference-records) has no tab of its own since 3 Dec 2026: Match item names opens it, as a chef would
-  // Item evidence (analysis) too, since One item came off Reports the same day
+  // Where items came from (analysis) too, since One item came off Reports the same day
   if ((t === 'reference-records' || t === 'analysis') && await page.evaluate(() => (window.LK_PREP.state || {}).atab) !== t) {
     await adminTab(page, 'references');
     await waitFor(page, t => !!document.querySelector('[data-ai="page"][data-value="' + t + '"]'), t, 8000).catch(() => {});

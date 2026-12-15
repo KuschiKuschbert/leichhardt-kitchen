@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Item evidence is Where items came from again, 15 December 2026
+
+The owner said yes to the rename the plain-words change left open (`docs/head-chef-decisions.md`, 15 Dec). The admin page's name in Find, Settings and the button on Match item names is Where items came from, and it says "Was Item evidence." until the end of 2026. Find still finds it by its old names. The id stays `analysis`.
+
+Files: `js/prep.js` (`A_TAB_NAMES`, `A_TAB_WAS`, `A_TAB_WAS_SHOW`), `js/admin-intelligence.js` (the button and the help), `tests/admin-nav.test.js`, `tests/lib.js`, `tests/admin-intelligence.test.js`, `tests/proofs/where-items-came-from.proof.js` (new), `docs/head-chef-decisions.md`, `docs/chef-first.md`, `docs/session-map.md`.
+
 ## Match item names and Saved matches, in plain words, 15 December 2026
 
 Plain words, from the chef-first list (`docs/chef-first.md`). The rooms said "Source reference", "Recorded name", "item groups to review", "Change reference", "Revision history" and "The latest analysis run failed". They now say "names to check", "Not matched yet", "Check the match", "Change match", "Earlier versions" and "Last night's numbers did not come in", and the button to Item evidence uses the page's name. The page name Item evidence is the head chef's call, so it stays on the list.
