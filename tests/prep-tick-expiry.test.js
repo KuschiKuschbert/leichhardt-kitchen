@@ -45,7 +45,9 @@ async function advanceTo(page, target) {
 async function check(browser, width) {
   const [writer, reader] = await Promise.all([open(browser, 390, 'prep-writer'), open(browser, width, 'prep-reader')]);
   try {
-    if (width === 390) await reader.locator(next).scrollIntoViewIfNeeded();
+    // in one step in the page: the list can draw again just after it opens, and a line found first and scrolled after
+    // was the old one ("Element is not attached to the DOM"; docs/flaky-tests.md)
+    if (width === 390) await reader.evaluate(s => document.querySelector(s).scrollIntoViewIfNeeded(), next);
     const saved = await acknowledgedTick(writer, reader), counts = await usage(reader);
     let touch;
     if (width === 390) {

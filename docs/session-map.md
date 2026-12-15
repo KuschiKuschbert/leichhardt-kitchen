@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Prep: the tick expiry test scrolls in one step, 16 December 2026
+
+`tests/prep-tick-expiry.test.js` scrolled the reader's next line with a locator, which finds the line and then scrolls it; a redraw in between left it scrolling the old line. It now scrolls in one step in the page. Line swapped between finding and scrolling: old fails with the CI message, new passes ([flaky tests](flaky-tests.md#a-line-found-first-and-scrolled-after)). Tests only.
+
+Files: `tests/prep-tick-expiry.test.js`, `docs/flaky-tests.md`.
+
 ## Wastage: the suggestion test clicks the chip by name, 16 December 2026
 
 One of the three most retried files after the 14 Dec fixes (seven retries). `tests/waste-order-entry.test.js` held the Rice chip across a redraw (a toast ending, or the waste list's own update); on a slow runner the held button was gone. It now clicks the chip by name when it taps. Forced redraw: old fails with the CI message, new passes ([flaky tests](flaky-tests.md#a-chip-held-across-a-toasts-end)). Tests only.
