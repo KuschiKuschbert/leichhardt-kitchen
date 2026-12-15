@@ -6,6 +6,12 @@ Dated entries come first. At the start of a month, move the month before last in
 
 The second session's review found that `cleaningSave()` in `js/prep.js` kept one uncertain send for the whole page. On Use a spreadsheet, the first new row's answer could be lost after the server took it; the next row then found that job, was marked Saved without being written, and Save again wrote the first row's job a second time. Each send is now kept under its own job (`cleaningAttempts`: a change by the job it changes, a new job by the key the caller passes, the editor's by `editor`). `js/cleaning.js` passes each row's words and days as its key (`?v=15` in `js/app.js`). Checks: `tests/cleaning-sheet.test.js` (two rows, the first answer lost; 2 checks fail on the old code). Note: `docs/cleaning-schedule.md` (Use a spreadsheet).
 
+## Functions: an earlier trip's Undo after another cook finished the round, 16 December 2026
+
+The second session's third check (Functions writes) found it, reproduced on the emulator. Ann sends part of a round; Sam's trip sends the rest and ticks the round's own Sent record as Sam. Ann's Undo of her trip 1 also had to take Sam's tick back, which the rules leave to Sam or a chef, so the whole write was refused and Ann read that only the sender can take a trip back. Her shelf now says "Sam's trip finished the round: a chef can undo" in place of Undo, and `tripUndo()` writes nothing in that case. A chef's Undo is as before. No rules change: the rules suite pins the refusal and the chef's way.
+
+Files: `js/functions.js` (`legOf()`, `undoBlockedBy()`, `tripUndo()`, the shelf), `css/app.css` (`.fn-svc-nou`), `tests/fn-trip-undo-other.test.js` (2 of 10 fail on the old code), `tests/rules/rules.test.mjs` (two senders), `tests/proofs/fn-trip-undo-other.proof.js`, `docs/code-contracts.md`, `docs/prep-book.md`.
+
 ## Orders: the mascot beside a finished order list, 15 December 2026
 
 The owner chose "Orders only" when asked again about the mascot on Orders and Functions (`docs/head-chef-decisions.md`). A still beside the page's own "Everything on this list has been ordered.", once every line was ordered and every change, a removal too, was sent; never a play, no second count. Notes: `docs/kitchen-mascot.md` (Beside a finished order list), `docs/mascot-voice-options/brief.md`.
