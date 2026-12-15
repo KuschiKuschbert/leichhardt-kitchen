@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Cleaning design M: counts beside their lists, small lines in full, 15 December 2026
+
+The owner chose design M from the third Cleaning council ([brief](cleaning-name-look-options/brief.md)). A cook whose section leads has no count in the header: Checked and Refresh sit there, and each list counts beside its heading, so a cook from another section at a section screen no longer reads that screen's count over their own. "Your section today · section clean 0 of 2" when a section clean waits under Pack down. Small lines show in full. Rows say "Record each service" and "1 of 1 recorded", aloud too. The chef's Today counts each group line one way. A cook with no section keeps the day's count.
+
+Files: `js/cleaning.js` (`sayState()`, `readLine()` in the header, `staffCount()` for a cook with no section, `metaAttrs()`, the chef's group lines), `tests/cleaning-sections.test.js`, `tests/cleaning-chef-layout.test.js`, `tests/proofs/cleaning-design-m.proof.js` (new), `docs/cleaning-schedule.md`, `docs/design-patterns.md`, `README.md`.
+
 ## Cleaning: a list recorded each service says Record each, 15 December 2026
 
 Found by the third council on Cleaning's name and look ([brief](cleaning-name-look-options/brief.md), break-it B2, all five reviewers). A job recorded after each service, prep or use is never done and its total is what has been recorded, so a cook's heading over a list of only those jobs ("Floors after shelving") said "0 of 0" and read as nothing due while the floor was not done, then "1 of 1" as if the day's floor clean were finished. A cook's heading and a closed section line now say "Record each", then "1 recorded" (`countWords()` in `js/cleaning.js`), as Night close says "Record each occurrence". A list with other jobs keeps "0 of 9". The chef view keeps "0/0 + repeats". The shared core (`js/cleaning-core.js`), Records and `CLEAN_V` are unchanged. The row's own small line ("0/0 recorded; record each service") is left for the council's round 2, as `tests/cleaning-core.test.js` holds every day's row words. The new checks fail on the old page ("0 of 0", then "1 of 1").

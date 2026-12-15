@@ -174,7 +174,7 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     p = await L.open(b, '#/cleaning', { who: 'ann', width, wait: 1000, clock: MON, init: pickedGrill, extra: loaded(whole) });
     await listed(p); await day(p);
     const said = await outline(p);
-    ok(said === 'Grill|Your section today|Pack down|Grill: section clean|Shared kitchen|Rest of the kitchen|Pans|Fryers|Hot Larder', width + ': the cook\'s Pack down leads, then its section clean, Shared kitchen, then one line for each other section in kitchen order (' + said + ')');
+    ok(said === 'Grill|Your section today · section clean 0 of 2|Pack down|Grill: section clean|Shared kitchen|Rest of the kitchen|Pans|Fryers|Hot Larder', width + ': the cook\'s Pack down leads, then its section clean, Shared kitchen, then one line for each other section in kitchen order (' + said + ')');
     ok(await rowsIn(p, '.cln-mine [data-cln-packdown-group="Grill"]') === 'pd-grill-01,sc-grill-03,pd-grill-04', width + ': Pack down holds its steps and the section\'s nightly job in the chef\'s order, top to bottom (owner, 8 Dec 2026), as Night close does');
     ok(await rowsIn(p, '.cln-own-clean') === 'sc-grill-01,sc-grill-02', width + ': Grill: section clean holds the jobs that come round');
     ok(/Food away first, then top to bottom\. Floors are last\./.test(await p.locator('.cln-mine [data-cln-packdown-group="Grill"] .hint').innerText()), width + ': the floor reminder stays with the leading Pack down');
@@ -184,21 +184,24 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     const ids = await p.$$eval('.cln-row', es => es.map(e => e.dataset.id));
     ok(ids.length === 13 && new Set(ids).size === 13, width + ': opened, the lines hold the other jobs, and each of the 13 is on the page once (' + ids.length + ')');
     ok(await rowsIn(p, '[data-cln-line="pans"] [data-cln-packdown-group="Pans"]') === 'pd-pans-01,sc-pans-01', width + ': the same rule inside another section\'s line: the kick oven door after the Pans steps');
-    ok(!(await L.overflow(p)) && await p.$$eval('.cln-row .nb-meta.cln-often', es => es.filter(e => e.scrollWidth > e.clientWidth + 1).length) === 0, width + ': no sideways scroll and no line that says how often cut off');
+    ok(!(await L.overflow(p)) && await p.$$eval('.cln-row .nb-meta', es => es.filter(e => e.scrollWidth > e.clientWidth + 1).length) === 0, width + ': no sideways scroll and no small line cut off (Cleaning design M: each shows in full)');
     const targets = await p.$$eval('.cln-row button, .cln-line-toggle', es => es.filter(e => e.getClientRects().length).map(e => { const r = e.getBoundingClientRect(); return { w: r.width, h: r.height }; }));
     ok(targets.every(r => r.w >= 44 && r.h >= 44), width + ': every row control and every section line is at least 44 px');
     await closeAll(p);
     ok(await outline(p) === said && await p.locator('.cln-row').count() === 8, width + ': a second tap closes each line again');
     // design M (head chef, 26 Nov 2026, docs/cleaning-look-options/brief.md): the frame above the jobs is cut
     const frame = await p.evaluate(() => {
-      const count = document.querySelector('.cln-progress'), mine = document.querySelector('.cln-mine'), temp = document.querySelector('.cln-mine .cln-temp-line');
+      const head = document.querySelector('.cln-book > .nb-ph'), count = document.querySelector('.cln-progress'), mine = document.querySelector('.cln-mine'), temp = document.querySelector('.cln-mine .cln-temp-line');
       const shared = [...document.querySelectorAll('.cln-others > section')].find(s => /^Shared kitchen/.test(s.querySelector('.nb-hd').textContent));
-      return { count: count.innerText.replace(/\s+/g, ' ').trim(), handwritten: count.classList.contains('nb-prog'), toggle: !!document.querySelector('[data-cln="temperature"]'),
+      return { count: count ? count.innerText.replace(/\s+/g, ' ').trim() : '', headRead: !!head.querySelector('.cln-readline [data-cln="refresh"]') && /^Checked \d\d:\d\d/.test(head.querySelector('.cln-readline').innerText), readAfter: !!document.querySelector('.cln-book > .cln-readline'),
+        headBack: getComputedStyle(head.querySelector('.cln-readline')).backgroundColor, toggle: !!document.querySelector('[data-cln="temperature"]'),
         temp: temp ? temp.textContent : '', tempLast: !!temp && mine.lastElementChild === temp, topHint: /Record every/.test((document.querySelector('.cln-coverage') || {}).textContent || ''),
         sharedHint: shared ? [...shared.querySelectorAll(':scope > .hint')].map(h => h.textContent).join('') : '', groupCount: (document.querySelector('.cln-mine .cln-group-count') || {}).textContent || '',
         rest: document.querySelector('.cln-station-rest').innerText.replace(/\s+/g, ' ').trim(), orange: [...document.querySelectorAll('.cln-station .nb-hd')].filter(h => h.getClientRects().length && getComputedStyle(h).textTransform === 'uppercase').length };
     });
-    ok(frame.count === 'Grill: 0 of 5' && !frame.handwritten, width + ': the count is the cook\'s section alone, in plain ink (' + frame.count + ')');
+    // Cleaning design M (head chef, 15 Dec 2026, docs/cleaning-name-look-options/brief.md): no count in the header; each
+    // list keeps its count beside its heading, and Checked and Refresh sit in the header, on the steel, with no box of their own
+    ok(!frame.count && frame.headRead && !frame.readAfter && frame.headBack === 'rgba(0, 0, 0, 0)', width + ': no count in the header; Checked and Refresh are in it, with no box of their own (' + [frame.count, frame.headRead, frame.readAfter, frame.headBack].join(' | ') + ')');
     ok(frame.rest === 'Rest of the kitchen 0 of 13 in the kitchen', width + ': the kitchen\'s count sits with Rest of the kitchen (' + frame.rest + ')');
     ok(frame.orange === 0, width + ': no heading in orange capitals on a cook\'s page (' + frame.orange + ')');
     ok(!frame.toggle && frame.temp === 'Temperature logs must be completed first thing in the morning and before dinner service. Record them in the venue\'s temperature log.' && frame.tempLast, width + ': the temperature reminder is in full after the cook\'s own Pack down, not a link above it');
@@ -271,7 +274,7 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     await p.locator('.ks-wrap [data-ks="grill"], .ux-section-picker [data-ks="grill"], .ux-picker-option:has-text("Grill")').first().click();
     await L.waitFor(p, () => { const t = document.querySelector('.cln-mine-title > span'); return !!t && t.textContent === 'Grill'; });
     said = await outline(p);
-    ok(/^Grill\|Your section today\|Pack down\|Grill: section clean\|Shared kitchen/.test(said), 'answered: the page opens on the chosen section without Refresh (' + said + ')');
+    ok(/^Grill\|Your section today · section clean 0 of 2\|Pack down\|Grill: section clean\|Shared kitchen/.test(said), 'answered: the page opens on the chosen section without Refresh (' + said + ')');
     await p.context().close();
 
     // rostered: Today's team has the cook on Grill for lunch, so nobody is asked and Grill leads
@@ -282,7 +285,7 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     await listed(p);
     await L.waitFor(p, () => { const t = document.querySelector('.cln-mine-title > span'); return !!t && t.textContent === 'Grill'; });
     said = await outline(p);
-    ok(/^Grill\|Your section today\|Pack down\|Grill: section clean\|Shared kitchen/.test(said) && !(await p.locator('.ks-wrap').count()), 'rostered: the section from Today\'s team leads, and the cook is not asked (' + said + ')');
+    ok(/^Grill\|Your section today · section clean 0 of 2\|Pack down\|Grill: section clean\|Shared kitchen/.test(said) && !(await p.locator('.ks-wrap').count()), 'rostered: the section from Today\'s team leads, and the cook is not asked (' + said + ')');
   });
 
   // Dishy (head chef, 5 Dec 2026): the Night KP jobs go to the section on Dishy for the day's last service, on today's
@@ -295,7 +298,7 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     p = await L.open(b, '#/cleaning', { who: 'ann', wait: 1500, clock: MON, extra: dishyDay([{ sh: 'dinner', sec: 'grill' }, { sh: 'lunch', sec: 'pans' }]) });
     await listed(p); await L.waitFor(p, () => !!document.querySelector('.cln-dishy'));
     said = await outline(p);
-    ok(/^Grill\|Your section today\|Pack down\|Grill: section clean\|Dishy at Dinner\|Shared kitchen/.test(said), 'Dishy: the cook on the Dishy section at Dinner, the last service, has the dish jobs after their own (' + said + ')');
+    ok(/^Grill\|Your section today · section clean 0 of 2\|Pack down\|Grill: section clean\|Dishy at Dinner\|Shared kitchen/.test(said), 'Dishy: the cook on the Dishy section at Dinner, the last service, has the dish jobs after their own (' + said + ')');
     ok(await rowsIn(p, '.cln-dishy') === 'c12,c13,c25' && !(await p.locator('.cln-others ' + row('c25')).count()), 'Dishy: every Night KP job is there, and not again in Shared kitchen (' + await rowsIn(p, '.cln-dishy') + ')');
     ok(Object.values(await p.evaluate(() => __fake.dump())).filter(x => x && x.plan && x.plan.template === 'c25').every(x => x.shared === true), 'Dishy: the job stays shared in its record');
     await p.context().close();
@@ -332,7 +335,7 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     p = await L.open(b, '#/cleaning', { who: 'ann', wait: 1000, clock: MON, init: pickedGrill, extra: { ...loaded([['c01'], ['pd-grill-01'], ['sc-grill-01', 'grill'], ['sc-grill-03', 'grill']]), ...sections(renamed) } });
     await listed(p); await day(p);
     said = await outline(p);
-    ok(said === 'Char grill|Your section today|Pack down|Char grill: section clean|Shared kitchen', 'renamed: the section leads under its name now, with its Pack down (' + said + ')');
+    ok(said === 'Char grill|Your section today · section clean 0 of 1|Pack down|Char grill: section clean|Shared kitchen', 'renamed: the section leads under its name now, with its Pack down (' + said + ')');
     await p.context().close();
 
     // a section taken off the kitchen's list: its jobs tie nothing
@@ -621,6 +624,9 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     const before = await floors();
     ok(before === 'Record each', 'record each: the floor clean\'s heading says Record each before any record (' + before + ')');
     ok(!/\b0 of 0\b/.test(await p.$eval('.cln-page', e => e.innerText)), 'record each: no heading on the page says 0 of 0');
+    // Cleaning design M (15 Dec 2026): the row says it too, on screen and read aloud, never "0/0 recorded"
+    const said = await meta(p, 'c03'), aloud = await p.$eval(row('c03') + ' .nb-box', b => b.getAttribute('aria-label') || '');
+    ok(/Record each service$/.test(said) && !/0\/0/.test(said + aloud) && /Record each service$/.test(aloud), 'record each: the row says Record each service, and so does its box read aloud (' + said + ' | ' + aloud + ')');
     // one floor clean recorded after lunch service
     const checks = all().find(t => t.plan.template === 'c03').plan.checks, done = { day: '2026-11-30', task: id('c03'), version: 1, done: true, doneAt: MON - 3600000,
       doneById: 'ann', doneBy: 'Ann', workerId: 'ann', worker: 'Ann', by: 'ann', flow: { slot: 'service-lunch', kind: 'service', status: 'complete', checked: checks, note: '', verifiedBy: '', verifiedAt: 0 } };
@@ -628,6 +634,7 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     p = await L.open(b, '#/cleaning', { who: 'ann', wait: 1000, clock: MON, init: pickedGrill, extra: loaded([['pd-grill-01'], ['c03']], { [key('cleaningDone', '2026-11-30_' + id('c03') + '__service-lunch')]: done }) });
     await listed(p); await L.waitFor(p, sel => !!document.querySelector(sel), row('c03'));
     ok(await floors() === '1 recorded', 'record each: once recorded, the heading says how many are recorded (' + await floors() + ')');
+    ok(/1 of 1 recorded; record each service$/.test(await meta(p, 'c03')), 'record each: once recorded, the row says how many in words (' + await meta(p, 'c03') + ')');
   });
 
   await step('a chef sees the section jobs in General cleaning', async () => {
