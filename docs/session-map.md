@@ -8,6 +8,12 @@ The owner chose "Orders only" when asked again about the mascot on Orders and Fu
 
 Files: `js/prep.js` (`ordFinHTML()`, `ordFinPaint()`), `tests/orders-mascot.test.js`, `tests/proofs/orders-mascot.proof.js`, `docs/open-work.md` (item 8 done).
 
+## Wastage: a staff entry is for today, in the saver's own name, 15 December 2026
+
+The second session's review found that the wastage create rule checked Add and the field shapes only. A staff entry now also needs today or yesterday as its day, `addedById` the saver's own (or both `addedById` and `addedBy` empty), and an `addedAt` from the last two days and no more than a minute ahead. A sous chef's Undo also refuses an old line stamped ahead. The book already sends these, so nothing on screen changes. A phone that saved offline more than a day before it reconnects has that line refused, as for any refused write. Stricter: published after the code (the code needs nothing new). Note: `docs/code-contracts.md` (Wastage).
+
+Files: `firestore.rules` (waste lines create), `tests/rules/rules.test.mjs`, `tests/rules/capabilities.test.mjs` (its wastage write now has the book's own fields).
+
 ## Night close: jobs recorded after each service never hold Finish, 15 December 2026
 
 The owner's choice (`docs/head-chef-decisions.md`): a job recorded after each service, prep or use is left out of its Night close step's count, so a Pack down of only such jobs is Done and Finish can show. Its row stays. A refused, unsent, unable to complete or second check record still holds the step. Before, the step said Record each and Finish never showed.

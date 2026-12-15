@@ -34,7 +34,7 @@ try {
     await check(id + ': change prep words follows Add', () => updateDoc(doc(dbs[id], K + p), { text: 'Changed prep', by: actor }), add);
     await check(id + ': remove another prep line follows Delete', () => updateDoc(doc(dbs[id], K + p), { deleted: true, deletedBy: actor, deletedAt: NOW, by: actor }), del);
     await check(id + ': remove another order line needs chef and Delete', () => updateDoc(doc(dbs[id], K + o), { deleted: true, deletedBy: actor, deletedAt: NOW, by: actor }), ['head', 'admin'].includes(id));
-    await check(id + ': log wastage follows Add', () => setDoc(doc(dbs[id], K + `waste/${day}/lines/${id}`), { text: 'Synthetic waste', amount: 1, unit: 'kg', reason: 'excess', by: actor }), add);
+    await check(id + ': log wastage follows Add', () => setDoc(doc(dbs[id], K + `waste/${day}/lines/${id}`), { text: 'Synthetic waste', amount: 1, unit: 'kg', reason: 'excess', addedBy: actor, addedById: actor, addedAt: NOW, by: actor }), add);
     const xp = `transfers/${day}/lines/${id}`, ix = `transferOpen/${day}_${id}`;
     const x = { dir: 'out', venue: 'Synthetic venue', person: 'Synthetic person', text: 'Synthetic stock', amount: 1, unit: 'kg', note: '', addedBy: actor, addedById: actor, addedAt: NOW, deleted: false, by: actor };
     await check(id + ': log transfer follows Add', () => { const b = writeBatch(dbs[id]); b.set(doc(dbs[id], K + xp), x); b.set(doc(dbs[id], K + ix), { date: day, lineId: id, record: x, open: true, by: actor }); return b.commit(); }, add);
