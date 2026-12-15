@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Cleaning: a heading's count holds still through a tick, 15 December 2026
+
+Found by the third council on Cleaning's name and look ([brief](cleaning-name-look-options/brief.md), break-it K2, reproduced). In the kitchen's Barlow the digits are of different widths, so "0 of 1" is wider than "1 of 1". At Extra large text on a phone a long heading ("Hot larder: section clean") wrapped at "0 of 1" and fitted one line at "1 of 1", and the rows under it moved up 10 px on a tick. Every Cleaning heading count (a cook's group, a section clean, a closed section line, and the chef's "0/9") now uses digits of one width, and the done number keeps room for as many digits as the total, so 9 of 10 to 10 of 10 holds still too (`countBox()` in `js/cleaning.js`). The count takes no more room than its words, so the heading keeps its room. Inline styles, so a phone with the older saved stylesheet gets it too. The words are unchanged. The new checks load the council's local Barlow and fail on the old page.
+
+Files: `js/cleaning.js` (`countBox()`), `tests/cleaning-sections.test.js`, `tests/proofs/cleaning-count-still.proof.js` (new), `docs/cleaning-name-look-options/brief.md`.
+
 ## Cleaning design M: counts beside their lists, small lines in full, 15 December 2026
 
 The owner chose design M from the third Cleaning council ([brief](cleaning-name-look-options/brief.md)). A cook whose section leads has no count in the header: Checked and Refresh sit there, and each list counts beside its heading, so a cook from another section at a section screen no longer reads that screen's count over their own. "Your section today · section clean 0 of 2" when a section clean waits under Pack down. Small lines show in full. Rows say "Record each service" and "1 of 1 recorded", aloud too. The chef's Today counts each group line one way. A cook with no section keeps the day's count.
