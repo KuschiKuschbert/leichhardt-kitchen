@@ -822,6 +822,13 @@ await ok(getDocs(collection(anon, K + 'waste/nonsense/lines')), false, 'waste: a
 await ok(getDocs(collection(owner, K + 'waste/' + WY + '/lines')), true, 'waste: the head chef\'s Google account reads past days');
 await ok(W([['waste/' + WT + '/lines/t2', wline()]], { id: 'ann' }), true, 'waste: Ann logs an entry today');
 await ok(W([['waste/' + WT + '/lines/t1', wline({ deleted: true }), true]], { id: 'ann' }), false, 'waste: Ann cannot remove an entry');
+// a staff entry is for a day near today, names its own person, and is not stamped ahead (the reviewer, 15 Dec 2026)
+await ok(W([['waste/' + kday(Date.now() - 86400000) + '/lines/y2', wline({ addedAt: Date.now() - 86400000 })]], { id: 'ann' }), true, 'waste: Ann logs a held entry on yesterday (a tub discarded before midnight)');
+await ok(W([['waste/' + OLD + '/lines/o1', wline({ addedAt: 1 })]], { id: 'ann' }), false, 'waste: Ann cannot log an entry on a day long past');
+await ok(W([['waste/' + WT + '/lines/t3', wline({ addedBy: 'Bo', addedById: 'bo' })]], { id: 'ann' }), false, 'waste: Ann cannot log an entry in Bo\'s name');
+await ok(W([['waste/' + WT + '/lines/t4', wline({ addedById: '' })]], { id: 'ann' }), true, 'waste: an entry that names nobody is allowed, as on Prep');
+await ok(W([['waste/' + WT + '/lines/f1', wline({ addedBy: 'Sam', addedById: 'sam', addedAt: Date.now() + 30 * 86400000 })]], { id: 'sam' }), false, 'waste: Sam cannot stamp an entry 30 days ahead (it would keep his Undo open)');
+await ok(W([['waste/' + WT + '/lines/f2', wline({ addedAt: 'now' })]], { id: 'ann' }), false, 'waste: an entry with no time as a number is refused');
 await ok(W([['waste/' + WT + '/lines/t1', { deleted: true, deletedBy: 'Sam', deletedAt: 5 }, true]], { id: 'sam' }), false, 'waste: a sous chef cannot remove Ann\'s entry (head chef decision, 22 Oct 2026)');
 await ok(W([['waste/' + WT + '/lines/s1', wline({ addedBy: 'Sam', addedById: 'sam', addedAt: Date.now() })]], { id: 'sam' }), true, 'waste: Sam logs an entry');
 await ok(W([['waste/' + WT + '/lines/s1', { deleted: true, deletedBy: 'Sam', deletedAt: Date.now() }, true]], { id: 'sam' }), true, 'waste: Sam undoes his own entry straight after');

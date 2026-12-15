@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Wastage: a staff entry is for today, in the saver's own name, 15 December 2026
+
+The second session's review found that the wastage create rule checked Add and the field shapes only. A staff entry now also needs a day near today, `addedById` empty or the saver's own, and an `addedAt` no more than a minute ahead. The book already sends these, so nothing on screen changes. Stricter: published after the code (the code needs nothing new). Note: `docs/code-contracts.md` (Wastage).
+
+Files: `firestore.rules` (waste lines create), `tests/rules/rules.test.mjs`, `tests/rules/capabilities.test.mjs` (its wastage write now has the book's own fields).
+
 ## Home: Change sections under Prep by section, 15 December 2026
 
 From `docs/chef-first.md` (Fix where you see it): Home shows the kitchen's sections under Prep by section, and they were changed only in Admin, Overview. The head chef's own device now has "Out of date? **Change sections**" under them, as on Today's team and Prep, opening the admin row that holds them. Nobody else sees it. No read, no rules change.
