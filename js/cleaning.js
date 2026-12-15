@@ -1121,6 +1121,17 @@
     reader.onerror = function () { if (M !== model || !M.sheet) return; M.sheet.error = 'Could not open this file. Nothing was read.'; draw(); };
     reader.readAsText(file);
   }
+  /* A failed save in plain words, never the database's own (the reviewer, 15 Dec 2026: a tick another screen had
+     already made showed "Missing or insufficient permissions."). A refusal most often means the job changed on another
+     screen, so the words send the cook to Refresh, which reads it again. refused: the words for a refusal here. */
+  function why(error, fallback, refused) {
+    var code = error && error.code;
+    return code === 'stale' ? 'This changed on another screen. Tap Refresh, then try again.'
+      : code === 'permission-denied' ? refused || 'Refused: nothing was saved. It may have changed on another screen. Tap Refresh, then try again.'
+      : code === 'invalid-argument' ? 'The book could not save this as it is. Check its words and days.'
+      : code === 'too-many' ? 'Too many jobs to load at once. Nothing was loaded.'
+      : fallback;
+  }
   function sheetSave() {
     var sh = M.sheet; if (!C.chef() || !sheetReview() || sh.saving) return;
     var todo = sh.result.rows.filter(function (r) { return r.on && !r.saved; }), model = M, i = 0, added = 0, changed = 0;
@@ -1364,7 +1375,7 @@
       var message = 'Loaded ' + (pack ? 'pack down schedule' : section ? 'section cleaning' : 'cleaning schedule') + ': ' + data.imported + ' added, ' + data.skipped + ' already present. ' + (waiting ? waiting + (waiting === 1 ? ' repeat job needs' : ' repeat jobs need') + ' a first date in Repeat jobs. ' : '') + 'Review responsibilities and procedures before releasing it to the team.';
       M[slot + 'Text'] = message; draw();
       if (M.view === 'week') load(true);
-    }, function (error) { if (M !== model) return; M.importBusy = false; M[slot + 'Error'] = error && error.message || 'Could not load the schedule. Your choices are kept. Try again.'; draw(); });
+    }, function (error) { if (M !== model) return; M.importBusy = false; M[slot + 'Error'] = why(error, 'Could not load the schedule. Your choices are kept. Try again.'); draw(); });
   }
   function flowAction(task, day, slot, kind, action, workerId, control) {
     if (!hasPlan(task) || !workEnabled(task, day)) return;
@@ -1391,7 +1402,7 @@
       if (C.allowed()) P.toast(words);
       if (control !== 'add' && !value.advanced && !(value.recovered && value.changed)) jobSaved();
     }, function (error) {
-      if (M !== model) return; delete M.pending[occurrence(task, day)]; M.refusals[key] = true; M.flowErrors[key] = error && error.code === 'stale' ? 'This clean changed on another screen. Refresh before trying again. Your checks are kept.' : error && error.message || 'Could not save this clean. Your checks are kept. Try again.';
+      if (M !== model) return; delete M.pending[occurrence(task, day)]; M.refusals[key] = true; M.flowErrors[key] = error && error.code === 'stale' ? 'This clean changed on another screen. Refresh before trying again. Your checks are kept.' : why(error, 'Could not save this clean. Your checks are kept. Try again.', 'Refused: not saved. It may have changed on another screen. Tap Refresh to check. Your checks are kept.');
       if (picker === sheet && sheet) { sheet.busy = false; sheet.error = M.flowErrors[key]; sheet.failed = true; drawPicker(); }
       draw();
     });
@@ -1442,7 +1453,7 @@
       if (C.allowed()) P.toast('Marked ' + task.text + ' done' + forWho(workerId || B.who()), C.canUndo(value) ? { label: 'Undo', fn: function () { undo(value, task.text); } } : null);
       jobSaved();
     }, function (error) {
-      if (M !== model) return; delete M.pending[key]; var message = error && error.message || 'Could not confirm this tick. Refresh to check before trying again.';
+      if (M !== model) return; delete M.pending[key]; var message = why(error, 'Could not confirm this tick. Refresh to check before trying again.', 'Refused: not ticked. It may have been ticked on another screen. Tap Refresh to check.');
       M.tickErrors[key] = message; M.refusals[key] = true;
       if (picker === sheet && sheet) { sheet.busy = false; sheet.error = message; sheet.failed = true; drawPicker(); }
       draw();
@@ -1451,7 +1462,7 @@
   function undo(value, text) {
     if (!C.allowed() || !C.canUndo(value)) { P.toast('This tick can no longer be undone. Refresh to check the list.', null, 0, 'bad'); return; }
     var key = value.day + '_' + value.task, model = M; if (M.pending[key]) return; M.pending[key] = { undo: true }; delete M.tickErrors[key]; draw();
-    C.undo(value).then(function (next) { if (M !== model) return; delete M.pending[key]; putDone(next); draw(); if (C.allowed()) P.toast('Undone: ' + text); jobSaved(); }, function (error) { if (M !== model) return; delete M.pending[key]; M.tickErrors[key] = error && error.message || 'Could not undo this tick. Refresh to check the list.'; M.refusals[key] = true; draw(); });
+    C.undo(value).then(function (next) { if (M !== model) return; delete M.pending[key]; putDone(next); draw(); if (C.allowed()) P.toast('Undone: ' + text); jobSaved(); }, function (error) { if (M !== model) return; delete M.pending[key]; M.tickErrors[key] = why(error, 'Could not undo this tick. Refresh to check the list.', 'Refused: not undone. It may have changed on another screen. Tap Refresh to check.'); M.refusals[key] = true; draw(); });
   }
   /* Back to Today after Change this job: the same group and page, the job's details open, and the job in view. The row
      may now be the version that starts tomorrow only from tomorrow, so it is found by its date and root, not its id. */
@@ -1509,13 +1520,13 @@
       var tonight = !old && result.task.from <= T.at(T.day()) && result.task.dows.indexOf(today) >= 0;
       M.draft = draftFor(result.task); M.original = JSON.stringify(M.draft); M.saveState = 'done'; M.savedText = 'Saved ' + result.task.text + '. ' + (result.task.from > T.at(T.day()) ? 'Starts tomorrow.' : tonight ? 'Starts today: due at tonight\'s close.' : 'Starts today.') + note; draw();
       savedTimer = setTimeout(function () { if (M === model && M.saveState === 'done') { M.saveState = ''; patchSave(); } }, 1400);
-    }, function (error) { if (M !== model) return; M.saveBusy = false; M.saveState = 'error'; M.saveError = error && error.code === 'stale' ? 'Someone else changed this job. Tap Refresh, then open it again. Your changes are kept.' : weigh && error && error.code === 'permission-denied' ? 'Refused: nothing was saved, neither the job nor its weight. Your changes are kept.' : error && error.message || 'Could not save. Your changes are kept. Try again.'; draw(); });
+    }, function (error) { if (M !== model) return; M.saveBusy = false; M.saveState = 'error'; M.saveError = error && error.code === 'stale' ? 'Someone else changed this job. Tap Refresh, then open it again. Your changes are kept.' : weigh && error && error.code === 'permission-denied' ? 'Refused: nothing was saved, neither the job nor its weight. Your changes are kept.' : why(error, 'Could not save. Your changes are kept. Try again.', 'Refused: nothing was saved. Tap Refresh, then open the job again. Your changes are kept.'); draw(); });
   }
   function archive(task) {
     if (!C.chef() || dirtyDraft() || busy()) { if (dirtyDraft()) { M.saveError = 'Save or undo your unsaved changes before archiving.'; draw(); } return; }
     if (B.arm && !B.arm('cln-archive-' + task.id, draw)) return;
     var model = M; M.archiveBusy = task.id; M.saveError = ''; draw();
-    C.archiveTask(task).then(function (closed) { if (M !== model) return; M.archiveBusy = ''; putTask(closed); if (M.editId === task.id) { M.draft = null; M.original = ''; M.editId = ''; } draw(); if (C.allowed()) P.toast('Archived ' + task.text + ' from tomorrow'); }, function (error) { if (M !== model) return; M.archiveBusy = ''; M.saveError = error && error.message || 'Could not archive this job. Try again.'; draw(); });
+    C.archiveTask(task).then(function (closed) { if (M !== model) return; M.archiveBusy = ''; putTask(closed); if (M.editId === task.id) { M.draft = null; M.original = ''; M.editId = ''; } draw(); if (C.allowed()) P.toast('Archived ' + task.text + ' from tomorrow'); }, function (error) { if (M !== model) return; M.archiveBusy = ''; M.saveError = why(error, 'Could not archive this job. Try again.'); draw(); });
   }
   function pickerValid() { return !!(picker && C.allowed() && C.context() === picker.context && C.identity() === picker.identity && T.day() === picker.day && shown() && C.canTick()); }
   function closePicker(noBack, force) {

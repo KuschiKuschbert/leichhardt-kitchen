@@ -8,6 +8,10 @@ The Rules job failed one check on #1171 and #1173 in a row: the chef's Undo of a
 
 Files: `tests/rules/rules.test.mjs` (`cancel()` and the clear fixture), `docs/flaky-tests.md`.
 
+## Cleaning: a refused save says why in plain words, 15 December 2026
+
+The second session's review found Cleaning showing Firebase's own words on a refused save: a tick another screen had already made said "Missing or insufficient permissions." `why()` in `js/cleaning.js` now gives plain words for every save there (tick, Undo, a clean's checks, the editor, archive, loading a schedule): a refusal says it may have changed on another screen and to tap Refresh. `?v=16` in `js/app.js`. The stand-in's write refusal (`tests/fake/firebase-firestore.js`) now carries Firebase's real message, so a page that shows it fails its test; the 90 test files that use refusals pass. Checks: `tests/cleaning.test.js` (stale tick and Undo; fails on the old code). Note: `docs/cleaning-schedule.md`.
+
 ## Functions: an earlier trip's Undo after another cook finished the round, 16 December 2026
 
 The second session's third check (Functions writes) found it, reproduced on the emulator. Ann sends part of a round; Sam's trip sends the rest and ticks the round's own Sent record as Sam. Ann's Undo of her trip 1 also had to take Sam's tick back, which the rules leave to Sam or a chef, so the whole write was refused and Ann read that only the sender can take a trip back. Her shelf now says "Sam's trip finished the round: a chef can undo" in place of Undo, and `tripUndo()` writes nothing in that case. A chef's Undo is as before. No rules change: the rules suite pins the refusal and the chef's way.
