@@ -836,13 +836,26 @@
   /* The sales week's dishes with no link and no Leave out, sorted for step 1. A card with the dish's own name: byName.
      One likely card: ask, where till names that differ only in brackets and look like the same card are one question
      ("Chicken Schnitzel (Mexican)" and "(French)" look like two cards, so two questions). More than one card or none:
-     left, they stay in To link. A dish with a link or a Leave out is not on the page (linked counts them). Most sold first. */
+     left, they stay in To link. A dish with a link or a Leave out is not on the page (linked counts them). Most sold first.
+     again: the linked dishes that can be filled again from their own card (head chef, 15 Dec 2026: "Update old links"),
+     so a raised card offers Update: linked with at least one supplier item and none saved with its card line, the card
+     with the dish's own name (never a guessed one), and no serve or size in the till name (those never keep a line). */
+  function oldLink(name, link, recipes) {
+    if (!link || !link.parts || !link.parts.length || tillPortion(name) || tillSizes(name).length) return null;
+    if (link.parts.some(function (p) { return typeof p.line === 'string' && p.line; })) return null;
+    return dishCard(name, recipes).recipe;
+  }
   function cardWeek(report, links, recipes) {
-    var have = new Set((links || []).map(function (l) { return nameKey(l.name); })), groups = new Map();
-    var out = { byName: [], ask: [], left: [], linked: 0 };
+    var have = new Map((links || []).map(function (l) { return [nameKey(l.name), l]; })), groups = new Map();
+    var out = { byName: [], ask: [], left: [], again: [], linked: 0 };
     ((report && report.rows) || []).forEach(function (row) {
       if (!row || !(row.qty > 0)) return;
-      if (have.has(nameKey(row.name))) { out.linked++; return; }
+      if (have.has(nameKey(row.name))) {
+        out.linked++;
+        var own = oldLink(row.name, have.get(nameKey(row.name)), recipes);
+        if (own) out.again.push({ name: row.name, qty: row.qty, recipe: brief(own) });
+        return;
+      }
       var dish = { name: row.name, qty: row.qty }, exact = dishCard(row.name, recipes);
       if (exact.recipe) { dish.recipe = brief(exact.recipe); out.byName.push(dish); return; }
       var guess = exact.reason === 'none' ? dishGuess(row.name, recipes) : exact;
@@ -852,7 +865,7 @@
       groups.get(k).names.push(dish); groups.get(k).qty += row.qty;
     });
     groups.forEach(function (g) { g.names.sort(mostSold); g.name = g.names[0].name; out.ask.push(g); });
-    out.ask.sort(mostSold); out.byName.sort(mostSold); out.left.sort(mostSold);
+    out.ask.sort(mostSold); out.byName.sort(mostSold); out.left.sort(mostSold); out.again.sort(mostSold);
     return out;
   }
   /* Step 2: the answered dishes' cards, one question per supplier item. dishes: [{ name, qty, recipeId }]. answers, all
@@ -864,7 +877,25 @@
      choose. A weighed line asks trim once for its supplier item; a serve size or another size in the till name asks
      that dish's amount as bought; a count without a unit (1 Chicken schnitzel) is counted in pieces. A dish goes in
      the map only when every line it counts is answered; the rest stay in To link. map and chosen are planPortionMap's,
-     with one order item per supplier item and kind of unit, so 250 g and 1 piece of one item never add up. */
+     with one order item per supplier item and kind of unit, so 250 g and 1 piece of one item never add up.
+     answers.again: Set(dish name key) of linked dishes filled again from their own card. The card fill names each line's
+     supplier item, as for any dish; the dish's own saved part for that item then keeps its amount when it counts the line
+     now (keptAmount()), so the trim asked for an item never rewrites another dish's amount, and a card raised under
+     the link (answers.short) gives the same trim on the new amount, as Update does. */
+  /* The amount a dish filled again keeps for a card line, in the entry's unit: its one saved part for the supplier item
+     the card fill chose, when that part counts the line now (the line plus a trim under 50 %), or counted the line as
+     it was before the head chef raised it (said: the cardShort() line, with its was); then lineUpdate() gives the same
+     trim on the new amount. null: the item is new on the dish, or its amount says nothing about the card, so it is asked. */
+  function keptAmount(link, sid, iid, line, unit, said) {
+    // a saved link holds one part per supplier item (validateLink())
+    var p = ((link && link.parts) || []).find(function (x) { return x.sid === sid && x.iid === iid; });
+    if (!p) return null;
+    var inUnit = function (amount, from) { return weighed(unit) ? C.convert(Number(amount), from, unit) : Number(amount); };
+    if (!sameKind(p, line)) return null;
+    if (countsLine(p, line)) return inUnit(p.amount, p.unit);
+    var u = said && said.was ? lineUpdate(Object.assign({}, p, { lineQ: said.was.q }), line) : null;
+    return u ? inUnit(u.amount, p.unit) : null;
+  }
   function unitKind(unit) { return C.convert(1, unit, 'g') !== null ? 'g' : C.convert(1, unit, 'ml') !== null ? 'ml' : unit; }
   function cardPlan(dishes, recipes, links, catalogue, answers) {
     answers = answers || {};
@@ -872,12 +903,15 @@
     var typed = answers.typed || new Map(), counts = answers.counts || new Map(), hold = answers.hold || new Set();
     var byItem = new Map(activeItems(catalogue).map(function (c) { return [itemKey(c.sid, c.item.id), c]; }));
     var byId = new Map((Array.isArray(recipes) ? recipes : []).filter(function (r) { return r && r.id; }).map(function (r) { return [r.id, r]; }));
+    var again = answers.again || new Set(), short = answers.short && typeof answers.short.get === 'function' ? answers.short : new Map();
+    var saved = new Map((links || []).map(function (l) { return [nameKey(l.name), l]; }));
     var out = { dishes: [], ingredients: [], notCounted: [], items: [], review: [], map: { rows: [], ignore: [], units: [], problems: [] }, chosen: new Map() };
     var ask = new Map(), none = new Map(), items = new Map();
     (dishes || []).forEach(function (d) {
       var recipe = byId.get(d.recipeId);
       if (!recipe) { out.review.push({ name: d.name, reason: 'Its recipe card is not in the book any more.' }); return; }
-      var mine = { name: d.name, qty: d.qty, recipe: brief(recipe), entries: [], open: false, held: false };
+      var mine = { name: d.name, qty: d.qty, recipe: brief(recipe), entries: [], open: false, held: false, again: again.has(nameKey(d.name)) };
+      var had = mine.again ? saved.get(nameKey(d.name)) : null, said = had && short.get(nameKey(d.name));
       Object.defineProperty(mine, 'card', { value: recipe, enumerable: false });
       cardFill(d.name, recipe, links, recipes, catalogue, answers.short).lines.forEach(function (l) {
         if (l.kind !== 'amount') return;
@@ -895,7 +929,11 @@
         }
         var k = itemKey(c.sid, c.item.id), unit = l.unit || 'pieces';
         var e = { dish: d.name, qty: d.qty, n: l.n, line: l, item: k, unit: unit, amount: null, need: '' };
-        if (l.portion || l.till) {
+        var kept = had && !l.portion && !l.till ? keptAmount(had, c.sid, c.item.id, l, unit, said && (said.lines || []).find(function (x) {
+          return nameKey(x.name) + ' | ' + nameKey(x.note) === l.key;
+        })) : null;
+        if (kept !== null && kept > 0) { e.amount = unit === 'g' || unit === 'ml' ? Math.round(kept * 1000) / 1000 : kept; e.kept = true; }
+        else if (l.portion || l.till) {
           e.need = 'typed';
           var v = Number(typed.get(nameKey(d.name) + '#' + l.n));
           if (v > 0 && v < MAX_AMOUNT) e.amount = v;
@@ -1137,6 +1175,11 @@
     return a.sid === b.sid && a.iid === b.iid && sameAmount(a.amount, b.amount) && a.unit === b.unit && sameAmount(a.perOrder, b.perOrder) &&
       a.orderUnit === b.orderUnit && a.catalogueKey === b.catalogueKey;
   }
+  // The card lines two links keep, by supplier item: a link filled again with the same amounts still gains its lines
+  function sameLines(a, b) {
+    var said = function (l) { return l.parts.map(function (p) { return itemKey(p.sid, p.iid) + '=' + (p.line || '') + '@' + (p.lineQ || ''); }).sort().join('|'); };
+    return said(a) === said(b);
+  }
   function sameLink(a, b) {
     if (a.parts.length !== b.parts.length) return false;
     var mine = a.parts.slice().sort(function (x, y) { return itemKey(x.sid, x.iid) < itemKey(y.sid, y.iid) ? -1 : 1; });
@@ -1144,14 +1187,17 @@
     return mine.every(function (p, i) { return samePart(p, theirs[i]); });
   }
   /* What an import would do. chosen: Map(order item key -> { sid, iid, perOrder }). replace: Set of product name keys whose
-     current, different link the chef chose to replace; every other current link is kept. Returns the order items with their
+     current, different link the chef chose to replace; every other current link is kept. keep: Set of product name keys
+     filled again from their card (cardPlan() again): their saved parts for supplier items the card does not make stay
+     in the link, as Fill again in the one-dish form keeps them, and a link that only gains its card lines is replaced
+     too (the same amounts, now with their lines). Returns the order items with their
      checks, the products to link, ignore, leave for review, already the same, or different from the book, and the links to save. */
-  function planPortionMap(map, report, links, catalogue, chosen, replace) {
+  function planPortionMap(map, report, links, catalogue, chosen, replace, keep) {
     var items = new Map(activeItems(catalogue).map(function (c) { return [itemKey(c.sid, c.item.id), c]; }));
     var units = new Map((map.units || []).map(function (u) { return [nameKey(u.name), u]; }));
     var sold = new Map(((report && report.rows) || []).map(function (r) { return [nameKey(r.name), r.qty]; }));
     var current = new Map((links || []).map(function (l) { return [nameKey(l.name), l]; }));
-    replace = replace || new Set(); chosen = chosen || new Map();
+    replace = replace || new Set(); chosen = chosen || new Map(); keep = keep || new Set();
     var orderItems = new Map(), products = new Map();
     (map.rows || []).forEach(function (row) {
       var k = nameKey(row.item), n = nameKey(row.name);
@@ -1192,7 +1238,12 @@
         if (typeof r.cardLine === 'string' && typeof r.cardQ === 'string') { made.line = r.cardLine; made.lineQ = r.cardQ; }
         parts.push(made);
       });
-      var link = null;
+      var link = null, before = current.get(n);
+      if (!reason && keep.has(n) && before) before.parts.forEach(function (old) {
+        if (reason || parts.some(function (x) { return x.sid === old.sid && x.iid === old.iid; })) return;
+        if (!items.has(itemKey(old.sid, old.iid))) { reason = 'One of its supplier items is not in the catalogue any more. Check it with Change.'; return; }
+        parts.push(Object.assign({}, old));
+      });
       if (!reason) {
         try { link = validateLink({ name: p.name, parts: parts }); parts.forEach(function (part) { var why = checkPart(part, items.get(itemKey(part.sid, part.iid)).item); if (why) invalid('link', why); }); }
         catch (e) { reason = e.message || 'Check this product in Sales links.'; }
@@ -1205,7 +1256,7 @@
       }) };
       var had = current.get(n);
       if (!had) { plan.link.push(line); next.set(n, link); return; }
-      if (sameLink(had, link)) { plan.same.push(p.name); return; }
+      if (sameLink(had, link) && !(keep.has(n) && !sameLines(had, link))) { plan.same.push(p.name); return; }
       plan.differ.push({ name: p.name, line: line, current: had, replace: replace.has(n), catalogueChanged: had.parts.some(function (part) {
         var c = items.get(itemKey(part.sid, part.iid));
         return !c || catalogKey(c.item) !== part.catalogueKey;
@@ -1248,5 +1299,5 @@
     prepareHistory: prepareHistory, productForecast: productForecast, forecast: forecast, prepTopUp: prepTopUp, orderTopUp: orderTopUp,
     dishCard: dishCard, dishGuess: dishGuess, tillPortion: tillPortion, cardLines: cardLines, cardMemory: cardMemory, cardFill: cardFill, withTrim: withTrim, itemWeek: itemWeek,
     salesCover: salesCover, siblingKey: siblingKey, trimMemory: trimMemory, cardWeek: cardWeek, cardPlan: cardPlan, farOff: farOff, cardShort: cardShort, cardLineFor: cardLineFor,
-    cardLineIn: cardLineIn, lineUpdate: lineUpdate };
+    cardLineIn: cardLineIn, lineUpdate: lineUpdate, sameLink: sameLink };
 });

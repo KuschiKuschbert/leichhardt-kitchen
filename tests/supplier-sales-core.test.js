@@ -980,3 +980,92 @@ test('card fill memory: an old amount against a raised card names no supplier it
     .notCounted.map(i => i.name);
   assert.deepEqual([plan(), plan(new Map([[S.nameKey('Steak Sandwich'), {}]]))], [[], ['Rasher']]);
 });
+
+// Update old links (owner, 15 Dec 2026): a dish linked before the book kept the card line is filled again from its own
+// card on the recipe cards page, so a raised card offers Update. Its own amount stays where it counts the card.
+const cardMelt = { id: 'card-melt', kind: 'main', name: 'Steak Melt', ingredients: [{ q: '150 g', name: 'Rump', note: 'grain-fed' }] };
+const cardRoll = { id: 'card-roll', kind: 'main', name: 'Rump Roll', ingredients: [{ q: '100 g', name: 'Rump', note: 'grain-fed' }] };
+const againBook = [...stepFourCards, cardSarnie, cardMelt, cardRoll];
+const againKeys = (...names) => new Set(names.map(S.nameKey));
+function againPlan(dishes, links, answers, book) {
+  const first = S.cardPlan(dishes, book || againBook, links, stepFourCatalogue, answers);
+  const all = { ...answers, confirmed: new Set(first.ingredients.map(i => i.key)) };
+  const cp = S.cardPlan(dishes, book || againBook, links, stepFourCatalogue, all);
+  return { cp, plan: S.planPortionMap(cp.map, report([]), links, stepFourCatalogue, cp.chosen, answers.again, answers.again) };
+}
+
+test('old links: a linked dish with its own card by name and no saved card line can be filled again', () => {
+  const week = report([row('Steak Sandwich', 40), row('Steak Melt', 12), row('250g Rump', 20), row('Rump Special', 9),
+    row('Steak Sandwich - Kids', 4), row('Rump Roll', 3), row('Burger', 2)]);
+  const links = [
+    link('Steak Sandwich', part(steak, 165, 'g', 1000)),
+    link('Steak Melt', part(steak, 150, 'g', 1000, { line: rumpLine, lineQ: '150 g' })),
+    link('250g Rump', part(steak, 275, 'g', 1000)),
+    link('Rump Special', part(steak, 275, 'g', 1000)),
+    link('Steak Sandwich - Kids', part(steak, 100, 'g', 1000)),
+    link('Rump Roll'),
+    link('Burger', part(steak, 150, 'g', 1000))];
+  const w = S.cardWeek(week, links, againBook);
+  // the melt has its line, the rump a till size, the special only a guessed card, the kids a serve, the roll is left out,
+  // and Burger has no card by its name
+  assert.deepEqual(w.again.map(d => [d.name, d.qty, d.recipe.id]), [['Steak Sandwich', 40, 'card-sarnie']]);
+  assert.equal(w.linked, 7);
+});
+
+test('filled again: each dish keeps its own amount where it counts the card, gains its line, and is never rewritten by another dish’s trim', () => {
+  const links = [link('Steak Sandwich', part(steak, 165, 'g', 1000)), link('Steak Melt', part(steak, 150, 'g', 1000))];
+  const dishes = [{ name: 'Steak Sandwich', qty: 40, recipeId: 'card-sarnie' }, { name: 'Steak Melt', qty: 12, recipeId: 'card-melt' },
+    { name: 'Rump Roll', qty: 3, recipeId: 'card-roll' }];
+  const again = againKeys('Steak Sandwich', 'Steak Melt'), item = S.itemKey(supplierId, steak.id);
+  const asked = againPlan(dishes, links, { again });
+  // the roll is new: its trim is asked; the two old dishes keep 165 g and 150 g, whatever the roll's trim
+  assert.deepEqual(asked.cp.items.map(it => [it.key, it.trimNeeded]), [[item, true]]);
+  const { cp, plan } = againPlan(dishes, links, { again, trim: new Map([[item, 20]]) });
+  assert.deepEqual(cp.map.rows.map(r => [r.name, r.qty, r.cardLine, r.cardQ]),
+    [['Steak Sandwich', 165, rumpLine, '150 g'], ['Steak Melt', 150, S.cardLines(cardMelt)[0].key, '150 g'], ['Rump Roll', 120, S.cardLines(cardRoll)[0].key, '100 g']]);
+  // the same amounts with their lines now: replaced, not kept as the same
+  assert.deepEqual(plan.same, []);
+  assert.deepEqual(plan.differ.map(d => [d.name, d.replace]), [['Steak Sandwich', true], ['Steak Melt', true]]);
+  const sarnie = plan.links.find(l => l.name === 'Steak Sandwich');
+  assert.deepEqual(sarnie.parts.map(p => [p.amount, p.unit, p.line, p.lineQ]), [[165, 'g', rumpLine, '150 g']]);
+  assert.equal(S.sameLink(links[0], sarnie), true, 'the amounts and items did not change');
+  // a dish not filled again keeps its link, whatever the card plan says
+  const kept = S.planPortionMap(cp.map, report([]), links, stepFourCatalogue, cp.chosen, new Set(), new Set());
+  assert.deepEqual(kept.links.find(l => l.name === 'Steak Sandwich'), links[0]);
+});
+
+test('filled again under a raised card: the same trim on the new amount; an amount that says nothing is asked', () => {
+  const raised = moved(cardSarnie, ['180 g']), book = [...againBook.filter(c => c.id !== 'card-sarnie'), raised];
+  const links = [link('Steak Sandwich', part(steak, 165, 'g', 1000))], again = againKeys('Steak Sandwich');
+  const dishes = [{ name: 'Steak Sandwich', qty: 40, recipeId: 'card-sarnie' }], item = S.itemKey(supplierId, steak.id);
+  const changed = S.cardShort(links, book, edits([cardSarnie, raised]));
+  const up = againPlan(dishes, links, { again, short: changed }, book);
+  assert.deepEqual(up.cp.map.rows.map(r => [r.qty, r.cardQ]), [[198, '180 g']]);
+  assert.deepEqual(up.plan.links[0].parts.map(p => [p.amount, p.lineQ]), [[198, '180 g']]);
+  // without the change record the old 165 g says nothing about 180 g: the trim is asked
+  assert.equal(againPlan(dishes, links, { again }, book).cp.items[0].trimNeeded, true);
+  assert.deepEqual(againPlan(dishes, links, { again, trim: new Map([[item, 5]]) }, book).cp.map.rows.map(r => r.qty), [189]);
+  // an old amount short of the card before is the chef's own: asked
+  const short140 = [link('Steak Sandwich', part(steak, 140, 'g', 1000))];
+  assert.equal(againPlan(dishes, short140, { again, short: S.cardShort(short140, book, edits([cardSarnie, raised])) }, book).cp.items[0].trimNeeded, true);
+  // a kg part counts the same: 0.165 kg keeps 165 g
+  const kg = [link('Steak Sandwich', part(steak, 0.165, 'kg', 1))];
+  assert.deepEqual(againPlan(dishes, kg, { again }).cp.map.rows.map(r => r.qty), [165]);
+});
+
+test('filled again: a supplier item the card does not make stays in the link; one gone from the catalogue keeps the link as it is', () => {
+  const links = [link('Steak Sandwich', part(steak, 165, 'g', 1000), part(wingsItem, 100, 'g', 1000))];
+  const again = againKeys('Steak Sandwich'), dishes = [{ name: 'Steak Sandwich', qty: 40, recipeId: 'card-sarnie' }];
+  const { cp, plan } = againPlan(dishes, links, { again });
+  const made = plan.links.find(l => l.name === 'Steak Sandwich');
+  assert.deepEqual(made.parts.map(p => [p.iid, p.amount, p.line || '']).sort(), [[wingsItem.id, 100, ''], [steak.id, 165, rumpLine]].sort());
+  S.validateLink(made);
+  // a workbook import or a dish not filled again never adds the old parts
+  const plain = S.planPortionMap(cp.map, report([]), links, stepFourCatalogue, cp.chosen, again, new Set());
+  assert.deepEqual(plain.links.find(l => l.name === 'Steak Sandwich').parts.map(p => p.iid), [steak.id]);
+  // an old part whose item left the catalogue: the dish stays as it is, with the reason
+  const gone = [link('Steak Sandwich', part(steak, 165, 'g', 1000), part({ id: 'sample-gone', orderUnit: 'kg', pack: '' }, 1, 'kg', 1))];
+  const g = againPlan(dishes, gone, { again });
+  assert.deepEqual(g.plan.review, [{ name: 'Steak Sandwich', reason: 'One of its supplier items is not in the catalogue any more. Check it with Change.' }]);
+  assert.deepEqual(g.plan.links.find(l => l.name === 'Steak Sandwich'), gone[0]);
+});
