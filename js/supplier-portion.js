@@ -352,7 +352,8 @@
         '<p class="hint">Then a raised card offers Update. A dish keeps its amount where it still counts the card. You see any amount that changes before you save.</p>' +
         '<div class="btn-row">' + button('portion-again', n > 1 ? 'Yes, all ' + n : 'Yes', ' data-v="1"', true) + button('portion-again', 'Not now', ' data-v="0"') + '</div></section>';
     }
-    function lineName(l) { return l.name + (l.note ? ' (' + l.note + ')' : ''); }
+    // a line asked for one size of card says the size: Rump (grain-fed), 250 g
+    function lineName(l) { return l.name + (l.note ? ' (' + l.note + ')' : '') + (l.size ? ', ' + l.size : ''); }
     function itemSelect(k, name) {
       var pick = S.c.items.get(k), value = pick === null ? '-' : pick ? pick.sid + ':' + pick.iid : '';
       var options = '<option value="">Choose a supplier item</option><option value="-"' + (value === '-' ? ' selected' : '') + '>Not from a supplier: not counted</option>' + (B.catalogue() || []).map(function (s) {
@@ -378,9 +379,10 @@
         '<p class="hint" aria-live="polite">' + esc(sum || 'Asked once for ' + (it.entries.length === 1 ? 'this dish' : 'all ' + it.entries.length + ' dishes') + '.') + '</p></div>';
     }
     function amountWords(n, unit) { return unitWords(Math.round(n * 1000) / 1000, unit); }
-    function typedField(e) {
+    function typedField(e, it) {
       var k = key(e.dish) + '#' + e.n, serve = e.line.portion, till = e.line.till;
-      var words = serve ? e.dish + ', ' + e.qty + ' sold: what does one ' + serve.toLowerCase() + ' serve use, as you buy it, in ' + e.unit + '?' :
+      // a pre-cut item another weight than the card, or with no weight in its name: how many pieces
+      var words = e.cut ? e.dish + ', ' + e.qty + ' sold: the card says ' + amountWords(e.line.amount, e.line.unit) + '. How many pieces of ' + it.name + ' does one sale use?' : serve ? e.dish + ', ' + e.qty + ' sold: what does one ' + serve.toLowerCase() + ' serve use, as you buy it, in ' + e.unit + '?' :
         e.dish + ', ' + e.qty + ' sold: the till says ' + amountWords(till.amount, till.unit) + ', the card ' + amountWords(e.line.amount, e.unit) + '. What does one sale use, as you buy it, in ' + e.unit + '?';
       return '<label class="field"><span class="label">' + esc(words) + '</span><input class="search" inputmode="decimal" maxlength="12" data-sf="portion-typed" data-k="' + esc(k) + '" value="' + esc(S.c.typed.has(k) ? S.c.typed.get(k) : '') + '"></label>';
     }
@@ -403,9 +405,11 @@
       var problems = it.orders.map(function (o) { return orders.get(o.key); }).filter(function (o) { return o && o.problem && !o.needsCount; });
       var wk = weekWords(it, orders), shown = it.entries.filter(function (e) { return e.need !== 'typed' || e.amount !== null; });
       return '<section class="su-sales-form su-portion-item" aria-label="' + esc(it.name) + '"><h3>' + esc(it.name) + '</h3><p class="hint">' + esc(it.supplier + ' · ' + it.entries.length + ' dish' + (it.entries.length === 1 ? '' : 'es')) + '</p>' +
-        (shown.length ? '<p class="hint">' + esc(shown.map(function (e) { return e.dish + ' ' + e.qty + ' × ' + (e.need === 'typed' ? amountWords(e.amount, e.unit) + ' typed' : amountWords(e.line.amount, e.unit)); }).join(' · ') + ', on the cards') + '</p>' : '') +
+        (shown.length ? '<p class="hint">' + esc(shown.map(function (e) {
+          return e.dish + ' ' + e.qty + ' × ' + (e.need === 'typed' ? amountWords(e.amount, e.unit) + ' typed' : e.cut ? amountWords(e.amount, e.unit) + ' pre-cut, ' + amountWords(e.line.amount, e.line.unit) : amountWords(e.line.amount, e.unit));
+        }).join(' · ') + ', on the cards') + '</p>' : '') +
         problems.map(function (o) { return '<p class="su-warn">' + esc(o.problem) + '</p>'; }).join('') +
-        it.entries.filter(function (e) { return e.need === 'typed'; }).map(typedField).join('') +
+        it.entries.filter(function (e) { return e.need === 'typed'; }).map(function (e) { return typedField(e, it); }).join('') +
         it.orders.map(function (o) { var order = orders.get(o.key); return order && (order.needsCount || S.c.counts.has(o.key)) ? countFor(it, o, order) : ''; }).join('') +
         (it.trimNeeded ? trimChips(it) : '') +
         (wk.text ? '<p class="su-sales-sum">' + esc(wk.text) + '</p>' : '') +
@@ -426,7 +430,7 @@
       html += cp.ingredients.map(function (q) {
         var finding = S.c.find === q.key;
         return '<section class="su-sales-form su-portion-item" aria-label="' + esc(lineName(q)) + '"><h3>' + esc(lineName(q)) + '</h3><p class="hint">' + esc('On the card for ' + q.dishes.join(', ')) + '</p>' +
-          '<p class="su-q">Is it ' + esc(q.item) + '?</p><p class="hint">' + esc(q.supplier + ' · found by its name') + '</p><div class="btn-row">' +
+          '<p class="su-q">Is it ' + esc(q.item) + '?</p><p class="hint">' + esc(q.supplier + ' · found by its name' + (q.each ? ' and weight. Pre-cut: 1 piece a sale, no trim.' : '')) + '</p><div class="btn-row">' +
           button('portion-line-yes', 'Yes, this one', ' data-k="' + esc(q.key) + '"', true) + button('portion-line-find', 'Find another', ' data-k="' + esc(q.key) + '" aria-expanded="' + finding + '"') + '</div>' +
           (finding ? itemSelect(q.key, lineName(q)) : '') + '</section>';
       }).join('');
@@ -642,5 +646,5 @@
     return { link: plan.link.length, ignore: plan.ignore.length, differ: plan.differ.length };
   }
 
-  window.LK_SUP_PORTION = { api: 4, create: create, detect: detect };
+  window.LK_SUP_PORTION = { api: 5, create: create, detect: detect };
 })();

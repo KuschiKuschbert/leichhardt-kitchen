@@ -74,11 +74,12 @@ async function run(browser) {
   text = await page(p);
   ok(/4 to answer/.test(text) && /Topside steak/.test(text) && /On the card for Steak Sandwich \(Lunch\), Steak Sandwich \(Dinner\)/.test(text) && /Is it TEST TOPSIDE STEAK\?/.test(text) && /Is it TEST TURKISH ROLL\?/.test(text) && /Is it TEST CHICKEN SCHNITZEL\?/.test(text),
     'each ingredient found by its name is asked once, with the dishes that use it: ' + text.slice(0, 500));
-  ok(/RUMP STEAK GRAIN FED/.test(text) && await p.locator(cmd('portion-trim') + '[data-v="10"]').innerText() === '10 %, same as 500g Rump',
-    'the rump linked before is settled: only its trim is asked, with the trim 500g Rump holds one tap away');
+  // the 500g Rump's link is the 500 g card's memory only (steak sizes, 15 Dec 2026): the 250 g card asks its rump by name
+  ok(/Rump \(120 days grain-fed, QLD\), 250 g\s*On the card for 250g Rump\s*Is it RUMP STEAK GRAIN FED\?/.test(text), 'the 250 g Rump is asked by name, never filled from the 500g Rump: ' + text.slice(0, 300));
   ok(await p.locator(cmd('portion-save')).innerText() === 'Save 0 links' && await p.locator(cmd('portion-save')).isDisabled(), 'nothing can be saved before an answer');
-  for (let n = 0; n < 3; n++) await p.click(cmd('portion-line-yes') + ' >> nth=0');
+  for (let n = 0; n < 4; n++) await p.click(cmd('portion-line-yes') + ' >> nth=0');
   await L.waitFor(p, () => !document.querySelector('[data-su="portion-line-yes"]'));
+  ok(await p.locator(cmd('portion-trim') + '[data-v="10"]').innerText() === '10 %, same as 500g Rump', 'the rump’s trim is asked with the trim 500g Rump holds one tap away');
   await p.click(cmd('portion-trim') + '[data-v="10"]');
   await p.click(cmd('portion-trim') + '[data-k="northside:t-topside"][data-v="0"]');
   await p.fill(fld('portion-ccount'), '24');
