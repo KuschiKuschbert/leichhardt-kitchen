@@ -8,6 +8,10 @@ The Rules job failed one check on #1171 and #1173 in a row: the chef's Undo of a
 
 Files: `tests/rules/rules.test.mjs` (`cancel()` and the clear fixture), `docs/flaky-tests.md`.
 
+## Use a spreadsheet: a lost answer stays with its own row, 15 December 2026
+
+The second session's review found that `cleaningSave()` in `js/prep.js` kept one uncertain send for the whole page. On Use a spreadsheet, the first new row's answer could be lost after the server took it; the next row then found that job, was marked Saved without being written, and Save again wrote the first row's job a second time. Each send is now kept under its own job (`cleaningAttempts`: a change by the job it changes, a new job by the key the caller passes, the editor's by `editor`). `js/cleaning.js` passes each row's words and days as its key (`?v=15` in `js/app.js`). Checks: `tests/cleaning-sheet.test.js` (two rows, the first answer lost; 2 checks fail on the old code). Note: `docs/cleaning-schedule.md` (Use a spreadsheet).
+
 ## Cleaning: a refused save says why in plain words, 15 December 2026
 
 The second session's review found Cleaning showing Firebase's own words on a refused save: a tick another screen had already made said "Missing or insufficient permissions." `why()` in `js/cleaning.js` now gives plain words for every save there (tick, Undo, a clean's checks, the editor, archive, loading a schedule): a refusal says it may have changed on another screen and to tap Refresh. `?v=16` in `js/app.js`. The stand-in's write refusal (`tests/fake/firebase-firestore.js`) now carries Firebase's real message, so a page that shows it fails its test; the 90 test files that use refusals pass. Checks: `tests/cleaning.test.js` (stale tick and Undo; fails on the old code). Note: `docs/cleaning-schedule.md`.

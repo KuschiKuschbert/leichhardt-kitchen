@@ -1148,7 +1148,8 @@
       var r = todo[i++]; sh.saving = i; r.failed = ''; draw();
       var old = r.old ? currentOf(r.old) : null;
       if (r.old && !old) { r.failed = 'This job is no longer on your list. Download your list again.'; next(); return; }
-      C.saveTask(r.draft, old, null).then(function (result) {
+      // each row keeps its own uncertain send: the row's words and days are its key (C.saveTask's key)
+      C.saveTask(r.draft, old, null, 'sheet:' + JSON.stringify(r.draft)).then(function (result) {
         if (M !== model) return; if (result.closed) putTask(result.closed); putTask(result.task); r.saved = true; if (old) changed++; else added++; next();
       }, function (error) {
         if (M !== model) return;
