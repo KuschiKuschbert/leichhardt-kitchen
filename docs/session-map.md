@@ -4,7 +4,7 @@ Dated entries come first. At the start of a month, move the month before last in
 
 ## Wastage: the suggestion test clicks the chip by name, 16 December 2026
 
-One of the three most retried files after the 14 Dec fixes (seven retries). `tests/waste-order-entry.test.js` held the Rice chip across the end of the last toast, which draws the page again; on a slow runner the held button was gone. It now clicks the chip by name when it taps. Forced redraw: old fails with the CI message, new passes ([flaky tests](flaky-tests.md#a-chip-held-across-a-toasts-end)). Tests only.
+One of the three most retried files after the 14 Dec fixes (seven retries). `tests/waste-order-entry.test.js` held the Rice chip across a redraw (a toast ending, or the waste list's own update); on a slow runner the held button was gone. It now clicks the chip by name when it taps. Forced redraw: old fails with the CI message, new passes ([flaky tests](flaky-tests.md#a-chip-held-across-a-toasts-end)). Tests only.
 
 Files: `tests/waste-order-entry.test.js`, `docs/flaky-tests.md`.
 

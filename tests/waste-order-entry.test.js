@@ -49,8 +49,8 @@ async function log(p, text, amt, unit, before) {
 
   // a suggestion fills unit, reason and section from the last time
   await p.fill('#w-text', 'Ric'); await L.settle(p, 250);
-  // the chip is found by its name when it is tapped: the end of the last toast draws the page again and builds new
-  // chips in the same place (a held button was gone by then on a slow runner; docs/flaky-tests.md)
+  // the chip is found by its name when it is tapped: a toast ending or the list's own update draws the page again and
+  // builds new chips in the same place (a held button was gone by then on a slow runner; docs/flaky-tests.md)
   const sg = await p.$('[data-p="wsugg"]:text-is("Rice")');
   ok(!!sg, 'waste: typing Ric suggests Rice');
   if (sg) { await p.click('[data-p="wsugg"]:text-is("Rice")'); await L.settle(p, 250); }
