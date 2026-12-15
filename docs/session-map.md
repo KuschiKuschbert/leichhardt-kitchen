@@ -7,6 +7,7 @@ Dated entries come first. At the start of a month, move the month before last in
 The third Cleaning council listed a job's "who does it" words ("CELLAR staff") as seen on the section screens but changed only from the chef's Today (`docs/chef-first.md`). Checked in the click-test stand-in: a chef signed in on a shared kitchen screen gets **Change this job** on the open job, and it opens the editor at its Responsible role. A cook signed in there gets no link, as on a phone. No change to the book; two checks guard it.
 
 Files: `tests/cleaning-change-job.test.js` (the section screen, chef and cook), `docs/chef-first.md`.
+
 ## People says who has set a PIN, 15 December 2026
 
 From `docs/chef-first.md` (Sensible defaults, Staff PINs): a new person may set a PIN for 7 days (`pinOpen`), and People did not say who had set one or when the time ended, so a roster uploaded early ran out unseen. The head chef's People rows now say "No PIN yet" with the day and time it can still be set, or that the time ran out with Reset PIN as the fix; a **No PIN yet** filter lists them; each editor says "PIN set." or when the time ends. One server query of `pinset` when People opens (one read per person with a PIN), again only when People is opened after 5 minutes; a failed read shows one quiet line and no PIN line. Only the head chef's Google may list `pinset`, so a sous chef's Manage staff is unchanged. No rules change.
