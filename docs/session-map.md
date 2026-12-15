@@ -2,6 +2,10 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Cleaning: a refused save says why in plain words, 15 December 2026
+
+The second session's review found Cleaning showing Firebase's own words on a refused save: a tick another screen had already made said "Missing or insufficient permissions." `why()` in `js/cleaning.js` now gives plain words for every save there (tick, Undo, a clean's checks, the editor, archive, loading a schedule): a refusal says it may have changed on another screen and to tap Refresh. `?v=16` in `js/app.js`. The stand-in's write refusal (`tests/fake/firebase-firestore.js`) now carries Firebase's real message, so a page that shows it fails its test; the 90 test files that use refusals pass. Checks: `tests/cleaning.test.js` (stale tick and Undo; fails on the old code). Note: `docs/cleaning-schedule.md`.
+
 ## Night close: jobs recorded after each service never hold Finish, 15 December 2026
 
 The owner's choice (`docs/head-chef-decisions.md`): a job recorded after each service, prep or use is left out of its Night close step's count, so a Pack down of only such jobs is Done and Finish can show. Its row stays. A refused, unsent, unable to complete or second check record still holds the step. Before, the step said Record each and Finish never showed.
