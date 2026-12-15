@@ -211,6 +211,37 @@ async function who(p) {
       row: (document.querySelector('[data-night-book] .cln-row[data-id="c03"] .nb-meta') || {}).textContent || '' }));
     ok(only.tab === 'Done' && only.status === '1 of 5 done' && /Record each service/.test(only.row), 'record each only: Pack down is Done, it counts toward Finish, and the row is still there to record (' + JSON.stringify(only) + ')');
     await p.context().close();
+
+    // a record of that job waiting on a second check still holds the step, and reopens a finished close (reviewer, 15 Dec 2026)
+    const onlyJobs = { [key('cleaningTasks/c03')]: task('c03', 'grill'),
+      [key('cleaningTasks/pd-grill-01')]: Object.assign(task('pd-grill-01'), ended), [key('cleaningTasks/pd-grill-04')]: Object.assign(task('pd-grill-04'), ended) };
+    const waiting = { day, task: 'c03', done: false, version: 1, by: 'bo', doneAt: clock - 30000, doneById: 'bo', doneBy: 'Bo', workerId: 'bo', worker: 'Bo',
+      flow: { slot: 'service-1', kind: 'service', status: 'awaiting', checked: [], note: '', verifiedBy: '', verifiedAt: 0 } };
+    p = await station(b, 390, { jobs: { ...onlyJobs, [key('cleaningDone/' + day + '_c03__service-1')]: waiting } });
+    await L.waitFor(p, () => document.querySelector('[data-night-step="0"] small').textContent === 'Second check');
+    ok(await tab(p, 0) === 'Second check' && await p.evaluate(() => document.querySelector('[data-night-status]').textContent) === '0 of 5 done', 'record each, waiting on a second check: Pack down holds and says Second check');
+    await p.context().close();
+
+    // with Grill's Monday section clean ended too, Pack down and Cleaning are both done
+    // (opened without station(): with both done the guide moves on to Wastage, which has no cleaning rows)
+    p = await L.open(b, '#/', { who: 'ann', clock, width: 390, height: 844, touch: true, deviceMode: 'shared', profile: { v: 2, mode: 'shared', ownerId: '', sec: 'grill' },
+      init: `localStorage.setItem('lk.sec.ann', ${JSON.stringify(JSON.stringify({ d: day, sec: 'grill', name: 'Grill', self: true, at: clock }))});`,
+      extra: { ...programme, ...onlyJobs, [key('cleaningTasks/sc-grill-01')]: Object.assign(task('sc-grill-01', 'grill'), ended) } });
+    await L.waitFor(p, () => location.hash === '#/night-close' && (document.querySelector('[data-night-status]') || {}).textContent === '2 of 5 done');
+    for (const i of [2, 3, 4]) {
+      await p.click('[data-night-step="' + i + '"]');
+      await L.waitFor(p, () => !!document.querySelector('[data-night-action="review"]:not([disabled])'));
+      await p.click('[data-night-action="review"]');
+      await L.waitFor(p, n => document.querySelector('[data-night-status]').textContent === n + ' of 5 done', i + 1);
+    }
+    await L.waitFor(p, () => !!document.querySelector('[data-night-action="finish"]:not([disabled])'));
+    await p.click('[data-night-action="finish"]');
+    await L.waitFor(p, () => location.hash === '#/');
+    await p.evaluate(([id, rec]) => { __fake.write(id, rec); LK_NIGHT.changed(); }, [key('cleaningDone/' + day + '_c03__service-1'), waiting]);
+    await L.waitFor(p, () => location.hash === '#/night-close', null, 12000);
+    await L.waitFor(p, () => (document.querySelector('[data-night-step="0"] small') || {}).textContent === 'Second check');
+    ok(true, 'record each only, after Finish: a record waiting on a second check reopens the close, and Pack down says Second check');
+    await p.context().close();
   } finally { await b.close(); }
   L.report(R);
 })().catch(error => { console.error(error); process.exit(1); });

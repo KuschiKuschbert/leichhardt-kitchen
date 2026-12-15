@@ -318,7 +318,8 @@
         var reopenedJob =
           clean &&
           ['pack', 'clean'].some(function (k) {
-            return clean[k].total > 0 && !clean[k].checked;
+            // a list of only jobs recorded each time has no total, but a record of it can still hold the step (15 Dec 2026)
+            return (clean[k].total > 0 || clean[k].events) && !clean[k].checked;
           });
         var reopenedList =
           reviews &&
