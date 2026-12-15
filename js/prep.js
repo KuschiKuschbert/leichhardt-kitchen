@@ -2033,7 +2033,7 @@
     uploadUI = null; uploadTrail = []; uploadTarget = null; svStop('uploads');
     if (window.LK_PREP_EXPIRY_UI) window.LK_PREP_EXPIRY_UI.reset();
     ptClose(true, true);
-    cleaningAttempt = null; cleaningActionAttempts = Object.create(null);
+    cleaningAttempts = Object.create(null); cleaningActionAttempts = Object.create(null);
     S.privacyLocked = false; S.unlocking = false; S.lockRecorder = ''; S.lockHasDraft = false; S.lockIdentity = ''; S.workNotice = ''; S.grantExp = 0;
     S.ctab = 'dashboard'; S.cgLast = {}; S.cDate = ''; chefHistoryClear(); fdLast = []; fdClose(true, true);
     prepTickFaults.clear(); accessEpoch++; digestMem = null;   // the day digests read for the person before
@@ -2735,7 +2735,7 @@
   }
   /* Cleaning (8 Nov 2026): two bounded server queries only when the lazy page opens or Refresh is tapped.
      Immutable task revisions retain each day's expected jobs. W() owns pending writes and recorder identity. */
-  var CLEAN_OPEN = 253402178400000, cleaningAttempt = null, cleaningActionAttempts = Object.create(null);
+  var CLEAN_OPEN = 253402178400000, cleaningAttempts = Object.create(null), cleaningActionAttempts = Object.create(null);
   function cleaningOK() { return featOn('cleaning'); }
   function cleaningChef() { return chefAllowed(); }
   function cleaningPermissionsReady() { return S.configState === 'ok' && !!S.configFull; }
@@ -2955,26 +2955,30 @@
   /* weigh (step 4c, 26 Nov 2026): a new job's weight and kind, { w: 1 to 3, k: a kind or '' }, saved in the same batch as
      the job, merged into cleaningPlan/main under the new root id. One batch lands whole or not at all, so a job is never
      saved without the weight the chef chose, nor a weight without its job. Only a new job carries one. No extra read. */
-  function cleaningSave(draft, old, weigh) {
+  // key: which new job this is when several are saved in a row (Use a spreadsheet passes one per row). A change is kept
+  // under the job it changes, a new job from the editor under 'editor', so one job's uncertain send is never taken as
+  // another job's answer (the reviewer, 15 Dec 2026: a second row was marked Saved with the first row's job)
+  function cleaningSave(draft, old, weigh, key) {
     if (!cleaningChef() || !canW()) return Promise.reject(cleaningError('permission-denied'));
     var data;
     try { data = cleaningDraft(draft); } catch (e) { return Promise.reject(e); }
     weigh = !old && weigh && [1, 2, 3].indexOf(weigh.w) >= 0 ? { w: weigh.w, k: typeof weigh.k === 'string' && weigh.k.length <= 40 ? weigh.k : '' } : null;
-    var context = writeContext(), access = cleaningContext(), identity = stableIdentity(), today = dayNow(), signature = JSON.stringify([data, old && old.id || '', weigh]);
+    var context = writeContext(), access = cleaningContext(), identity = stableIdentity(), today = dayNow(), signature = JSON.stringify([data, old && old.id || '', weigh]),
+      slot = old ? 'old:' + old.id : 'new:' + (typeof key === 'string' && key ? key : 'editor');
     // A lost acknowledgement must not make a second job. A retry checks the exact generated revision first;
     // failed reads preserve the attempt. No extra read is needed for an ordinary successful save.
     return sdk().then(function () {
-      var prior = cleaningAttempt;
-      if (!prior || prior.identity !== identity) { cleaningAttempt = null; return null; }
+      var prior = cleaningAttempts[slot];
+      if (!prior || prior.identity !== identity) { delete cleaningAttempts[slot]; return null; }
       return fb.fs.getDocFromServer(docRef('cleaningTasks', prior.task.id)).then(function (sn) {
         if (!cleaningChef() || access !== cleaningContext() || today !== dayNow()) throw cleaningError('cancelled');
         if (sn.metadata && sn.metadata.fromCache) throw cleaningError('unavailable');
-        if (!sn.exists()) { cleaningAttempt = null; return null; }
+        if (!sn.exists()) { delete cleaningAttempts[slot]; return null; }
         var saved = Object.assign({}, sn.data(), { id: sn.id });
         // This revision may have been closed by another chef after the uncertain save. Reconcile its identity
         // without permitting another create; the normal stale-revision guard still protects a further edit.
         if (saved.root !== prior.task.root || saved.prev !== prior.task.prev || saved.at !== prior.task.at) throw { code: 'stale', message: 'This task changed on another device. Refresh before editing it.' };
-        cleaningAttempt = null;
+        delete cleaningAttempts[slot];
         return { task: saved, closed: prior.closed, recovered: prior.signature !== signature, weighed: prior.weighed || null };
       });
     }).then(function (kept) {
@@ -2989,7 +2993,7 @@
       if (plan) ops.push(['set', docRef('cleaningPlan', 'main'), plan, true]);
       var task = Object.assign({}, data, { id: ref.id });
       return W(ops, context).then(function () { return { task: task, closed: closed, weighed: weigh }; }, function (error) {
-        if (identity === stableIdentity()) cleaningAttempt = { identity: identity, signature: signature, task: task, closed: closed, weighed: weigh }; throw error;
+        if (identity === stableIdentity()) cleaningAttempts[slot] = { identity: identity, signature: signature, task: task, closed: closed, weighed: weigh }; throw error;
       });
     });
   }
@@ -2997,7 +3001,7 @@
      days). Up to 5 jobs move in one W(): each the replace path of cleaningSave (root kept, the old revision closed, the
      new one starting tomorrow). The rules emulator refused 10 at once and allowed 5. A batch lands whole or not at all.
      moves: [{ old (the open revision), dows, anchor (a monthly job's new first date, else undefined) }].
-     Each job remembers its own uncertain send (cleaningMoveAttempts, by the old revision's id), never cleaningAttempt,
+     Each job remembers its own uncertain send (cleaningMoveAttempts, by the old revision's id), never another job's (cleaningAttempts),
      so a lost answer for one job cannot make a saved job read as refused. Reads: none on an ordinary save. Only Send
      again after a lost answer reads each remembered new revision from the server first: at most 5 reads, on a tap. */
   var cleaningMoveAttempts = Object.create(null);
@@ -3085,7 +3089,7 @@
       sections: secList, section: mySecNow, screenSection: screenSection, dishy: cleaningDishy,
       guides: function () { return featOn('guides') ? gLive().map(function (g) { return { id: g.id, title: g.title }; }) : []; }, loadGuides: loadGuides,
       box: function (done) { return done ? TICK : BOX; }, sheetBusy: function () { return sheetOpen() || ksWait || ovBack || dkFirstUp(); }, sheetNext: sheetNext,
-      discardAttempt: function () { cleaningAttempt = null; cleaningActionAttempts = Object.create(null); cleaningMoveAttempts = Object.create(null); },
+      discardAttempt: function () { cleaningAttempts = Object.create(null); cleaningActionAttempts = Object.create(null); cleaningMoveAttempts = Object.create(null); },
       load: cleaningLoad, saveTask: cleaningSave, archiveTask: cleaningArchive, tick: cleaningTick, undo: cleaningUndo, canUndo: cleaningCanUndo,
       importTasks: cleaningImport, planRead: cleaningPlanRead, planSave: cleaningPlanSave, staffing: cleaningStaffing, moveTasks: cleaningMoves, teamOn: function () { return S.configState === 'ok' && !!S.configFull ? (S.config.staffSee || {}).cleaning === true : null; }, act: cleaningAct, newSlot: cleaningNewSlot, due: cleaningDue, who: function () { return S.who; },
       canVerify: function (task) { return cleaningTickOK() && !!task.plan && task.plan.verification && task.plan.verifiers.indexOf(S.who) >= 0; } };

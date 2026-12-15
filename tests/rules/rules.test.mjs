@@ -539,7 +539,8 @@ await ok(ownerBatch([['functions/f3', fnc()]]), true, 'functions: the Google acc
   const cfgBefore = (await getDoc(doc(owner, K + 'config/main'))).data();
   const source = fnc({ status: 'confirmed', confBy: 'fay', confAt: 2, od: TODAY, by: 'fay' });
   const seedStatus = async (id, f = source) => env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), K + 'functions/' + id), f));
-  const cancel = (f, by, x = {}) => Object.assign({}, f, { status: 'cancelled', v: f.v + 1, by, canBy: by, canAt: Date.now(), upd: Date.now(), od: '', chg: [] }, x);
+  // one clock reading: the rules ask upd == canAt for the cancel's Undo, and two readings a millisecond apart broke it
+  const cancel = (f, by, x = {}) => { const t = Date.now(); return Object.assign({}, f, { status: 'cancelled', v: f.v + 1, by, canBy: by, canAt: t, upd: t, od: '', chg: [] }, x); };
   const undo = (f, old, by, x = {}) => Object.assign({}, f, { status: 'confirmed', v: f.v + 1, by, upd: Date.now(), od: old.od || '', kq: old.kq, chg: [] }, x);
   const statusOps = (id, before, after, h = before) => [['functions/' + id, after], ['functions/' + id + '/hist/' + before.v, { was: h, by: after.by, at: after.upd, what: 'Status changed' }]];
   await env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), K + 'config/main'), { sousIds: ['sam'] }, { merge: true }));
@@ -646,7 +647,8 @@ await ok(ownerBatch([['functions/f3', fnc()]]), true, 'functions: the Google acc
   await ok(W(dropped, { id: 'fay' }), false, 'clear: a save that drops the mark is refused (it would show the cancellation again for everyone)');
   await ok(W(save({ seen: { c: canAt, by: 'fay', at: Date.now() } }), { id: 'fay' }), false, 'clear: a save cannot write a mark of its own');
   // the cancel's own Undo still works after a clear (by sam, within two minutes of his cancel)
-  const samOff = Object.assign({}, confirmed, { v: 2, status: 'cancelled', od: '', canBy: 'sam', canAt: Date.now() - 5000, upd: Date.now() - 5000, by: 'sam' });
+  const samAt = Date.now() - 5000;   // one reading for canAt and upd, as the book writes them
+  const samOff = Object.assign({}, confirmed, { v: 2, status: 'cancelled', od: '', canBy: 'sam', canAt: samAt, upd: samAt, by: 'sam' });
   samOff.seen = { c: samOff.canAt, by: 'ann', at: Date.now() - 2000 };
   await env.withSecurityRulesDisabled(async ctx => {
     const db = ctx.firestore();
