@@ -1220,11 +1220,15 @@
       if (summary.done) result.done++;
       blocked = blocked || summary.blocked > 0;
       pass = pass || summary.awaiting > 0;
-      event = event || summary.events;
+      /* A job recorded after each service, prep or use never holds the close (owner, 15 Dec 2026): nobody knows how many
+         there will be, so it is never done. It is left out of the count and keeps its own on Cleaning; a record of it
+         that was refused, not sent, unable to complete or waiting on a second check still holds the step. */
+      if (summary.events) { event = true; result.total--; }
     });
-    result.checked = !unavailable && result.done === tasks.length;
+    result.events = event;
+    result.checked = !unavailable && !refused && !unsent && !unsaved && !blocked && !pass && result.done === result.total;
     result.label = unavailable || (refused ? 'Refused, try again' : unsent ? 'Not sent' : unsaved ? 'Not recorded' : blocked ? 'Unable to complete' : pass ? 'Awaiting second check' :
-      event ? 'Record each' : !tasks.length ? 'No jobs due' : result.checked ? 'Done' : result.done + ' of ' + result.total + ' done');
+      !tasks.length ? 'No jobs due' : result.checked ? 'Done' : result.done + ' of ' + result.total + ' done');
     return result;
   }
   function closeSnapshot(day, sectionId, tasks, records, reason, lists) {
