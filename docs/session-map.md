@@ -8,6 +8,12 @@ The council's brief left four things to check in the built page ([brief](cleanin
 
 Files: `tests/cleaning-sections.test.js` (design M readable and still), `docs/cleaning-name-look-options/brief.md`, `docs/open-work.md`.
 
+## Cleaning: a heading's count holds still through a tick, 15 December 2026
+
+Found by the third council on Cleaning's name and look ([brief](cleaning-name-look-options/brief.md), break-it K2, reproduced). In the kitchen's Barlow the digits are of different widths, so "0 of 1" is wider than "1 of 1". At Extra large text on a phone a long heading ("Hot larder: section clean") wrapped at "0 of 1" and fitted one line at "1 of 1", and the rows under it moved up 10 px on a tick. Every Cleaning heading count (a cook's group, a section clean, a closed section line, and the chef's "0/9") now uses digits of one width, and the done number keeps room for as many digits as the total, so 9 of 10 to 10 of 10 holds still too (`countBox()` in `js/cleaning.js`). The count takes no more room than its words, so the heading keeps its room. Inline styles, so a phone with the older saved stylesheet gets it too. The words are unchanged. The new checks load the council's local Barlow and fail on the old page.
+
+Files: `js/cleaning.js` (`countBox()`), `tests/cleaning-sections.test.js`, `tests/proofs/cleaning-count-still.proof.js` (new), `docs/cleaning-name-look-options/brief.md`.
+
 ## Cleaning design M: counts beside their lists, small lines in full, 15 December 2026
 
 The owner chose design M from the third Cleaning council ([brief](cleaning-name-look-options/brief.md)). A cook whose section leads has no count in the header: Checked and Refresh sit there, and each list counts beside its heading, so a cook from another section at a section screen no longer reads that screen's count over their own. "Your section today · section clean 0 of 2" when a section clean waits under Pack down. Small lines show in full. Rows say "Record each service" and "1 of 1 recorded", aloud too. The chef's Today counts each group line one way. A cook with no section keeps the day's count.
@@ -61,6 +67,10 @@ Files: `docs/open-work.md`.
 From "Bringing the code in line" in [open work](open-work.md). The backup's "Last night's backup" step asked for one page of 100 saved files, as Fold recipes did before #1098. When last night's file sat past it, every day was read again: more reads, nothing lost. It now asks for every page (`gh api --paginate`) and takes the newest of this venue's files, whichever page it is on ([backup recovery](backup-recovery.md)). `tests/backup-lookup.test.js` runs the step's own script with a stand-in gh: 3 of its 7 checks fail on the old step, 0 now.
 
 Files: `.github/workflows/nightly-backup.yml`, `tests/backup-lookup.test.js`, `docs/backup-recovery.md`, `docs/open-work.md`.
+
+## Update for a raised card line on a sales link (writer), 15 December 2026
+
+Step 2 of open item 21, the head chef's choice "Fill again from card". A link filled from the dish's own recipe card saves each part's card line, and Link from the recipe cards does the same for a dish's own card by name when one card line made the item. Change on a linked dish offers Fill again from the recipe card. A raised line whose part has its line offers Update to 198 g beside Change: the same trim on the new amount, one tap, with Undo, head chef only. The trim chip and the ingredient memory read a part against its saved card line, or a line it counts, never while its card changed (165 g of topside no longer shows "83 %" on the bacon line or offers the topside for it). Note: `docs/supplier-sales.md` (The card line on a link). Files: `js/supplier-sales-core.js` (`cardLineIn()`, `lineUpdate()`, `savedLine()`, `trimMemory()` and `cardMemory()` take the Card changed list, `cardShort()` gives each line its `update`, `cardPlan()` rows `cardLine` and `cardQ`, `planPortionMap()` keeps them), `js/suppliers.js` (`saveSalesLink()` saves the line from the card, `salesCardAgain()`, `updateSalesCard()`, the Update words, Undo kind `update`, `salesTrims()`, the core at `?v=11`, the recipe cards page at `?v=4`), `js/supplier-portion.js` (`api: 3`: passes the Card changed list to `cardPlan()`), `js/prep.js` (`?v=11`). Tests: `tests/supplier-sales-core.test.js` (Update, the card plan line, trim and ingredient memory; each gate fails a check when taken out), `tests/supplier-sales-update.test.js` (new; fails on the old page), `tests/supplier-sales-line.test.js`, `tests/supplier-sales-cards.test.js` and `tests/supplier-sales-smarter.test.js` (a link from its card now keeps its line), `tests/supplier-module-version.test.js` (`?v=11`). Proof: `tests/proofs/sales-links-update.proof.js`.
 
 ## The card line on a sales link (reader), 15 December 2026
 

@@ -124,6 +124,13 @@
     tasks.forEach(function (task) { if (hasPlan(task)) { var s = flowSummary(task, day); total += s.total; complete += s.complete; events += s.events ? 1 : 0; awaiting += s.awaiting; blocked += s.blocked; } else { total++; var r = record(task, day); if (r && r.done) complete++; } });
     return { total: total, complete: complete, events: events, awaiting: awaiting, blocked: blocked };
   }
+  /* A heading's count holds its width through a tick (15 Dec 2026, the third Cleaning council's K2): at Extra large text
+     "0 of 1" wrapped a long heading that "1 of 1" did not, and the rows under it moved up. Digits of one width, and the done
+     number keeps room for as many digits as the total (9 of 10 to 10 of 10), inline so an older saved stylesheet keeps it. */
+  function countBox(text, c) {
+    var m = /^(\d+)( of |\/)/.exec(text), wide = m && String(c.total).length > m[1].length;
+    return '<span class="cln-group-count" style="font-variant-numeric:tabular-nums">' + (wide ? '<span style="display:inline-block;min-width:' + String(c.total).length + 'ch;text-align:right">' + m[1] + '</span>' + esc(text.slice(m[1].length)) : esc(text)) + '</span>';
+  }
   /* A count in words for a cook (15 Dec 2026). A job recorded each service, prep or use is never done, and its total is
      what has been recorded, so a list of only those jobs said "0 of 0" and read as nothing due (the floor clean at the
      end of the page). It says "Record each", then how many are recorded, as Night close does. */
@@ -421,7 +428,7 @@
     function groupHTML(group, i, title, tag, note) {
       var count = workTotals(group.tasks, day), heading = tag || (group.pack ? 'h4' : 'h3'), id = 'cln-group-' + i + '-' + day;
       if (note !== undefined && group.pack && !jumped && (!plan.mate || group === plan.mate)) { jumped = true; id = jump; }
-      return '<section' + (group.pack ? ' class="cln-packdown-group" data-cln-packdown-group="' + esc(group.name) + '"' : '') + ' aria-labelledby="' + id + '"><' + heading + ' class="nb-hd" id="' + id + '"' + (id === jump ? ' tabindex="-1"' : '') + '><span>' + esc(title || group.name + (group.own ? ': section clean' : '')) + '</span><span class="cln-group-count">' + (C.chef() ? count.complete + '/' + count.total + (count.events ? ' + repeats' : '') : countWords(count, group.tasks.length)) + '</span></' + heading + '>' + (note ? '<p class="hint">' + esc(note) + '</p>' : '') + '<ul class="nb-rows">' + group.tasks.map(function (task) { return row(task, day, C.chef() || group.floors ? '' : group.name); }).join('') + '</ul></section>';
+      return '<section' + (group.pack ? ' class="cln-packdown-group" data-cln-packdown-group="' + esc(group.name) + '"' : '') + ' aria-labelledby="' + id + '"><' + heading + ' class="nb-hd" id="' + id + '"' + (id === jump ? ' tabindex="-1"' : '') + '><span>' + esc(title || group.name + (group.own ? ': section clean' : '')) + '</span>' + countBox(C.chef() ? count.complete + '/' + count.total + (count.events ? ' + repeats' : '') : countWords(count, group.tasks.length), count) + '</' + heading + '>' + (note ? '<p class="hint">' + esc(note) + '</p>' : '') + '<ul class="nb-rows">' + group.tasks.map(function (task) { return row(task, day, C.chef() || group.floors ? '' : group.name); }).join('') + '</ul></section>';
     }
     /* Your section first (25 Nov 2026), Cleaning by day (head chef, 1 Dec 2026, the council's blend): the station leads with
        its Pack down, then its section clean (beside it, at the top of the right column, from 1100 px). Every other station
@@ -433,12 +440,12 @@
     if (me) try { dayRows = true; return stationDay(); } finally { dayRows = false; }
     function stationDay() {
       var at = function (group) { return grouped.indexOf(group); }, open = M.openLines || {}, live = C.sections().map(function (s) { return s.id; });
-      var count = function (list) { return countWords(workTotals(list, day), list.length); };
+      var count = function (list) { return countWords(workTotals(list, day), list.length); }, countIn = function (list) { var c = workTotals(list, day); return countBox(countWords(c, list.length), c); };
       var rows = function (list, under) { return '<ul class="nb-rows">' + list.map(function (task) { return row(task, day, under); }).join('') + '</ul>'; };
-      var sub = function (title, list, under, pack, id, note) { return '<section class="cln-station-list"' + (pack ? ' data-cln-packdown-group="' + esc(under) + '"' : '') + (id ? ' aria-labelledby="' + id + '"' : '') + '><h4 class="nb-hd cln-station-hd"' + (id ? ' id="' + id + '" tabindex="-1"' : '') + '><span>' + esc(title) + '</span><span class="cln-group-count">' + count(list) + '</span></h4>' + (note ? '<p class="hint">' + esc(note) + '</p>' : '') + rows(list, under) + '</section>'; };
+      var sub = function (title, list, under, pack, id, note) { return '<section class="cln-station-list"' + (pack ? ' data-cln-packdown-group="' + esc(under) + '"' : '') + (id ? ' aria-labelledby="' + id + '"' : '') + '><h4 class="nb-hd cln-station-hd"' + (id ? ' id="' + id + '" tabindex="-1"' : '') + '><span>' + esc(title) + '</span>' + countIn(list) + '</h4>' + (note ? '<p class="hint">' + esc(note) + '</p>' : '') + rows(list, under) + '</section>'; };
       var line = function (key, name, pack, clean, under) {
         var list = pack.concat(clean), isOpen = !!open[key], body = 'cln-line-' + key;
-        return '<section class="cln-line" data-cln-line="' + esc(key) + '"><h4 class="nb-hd cln-line-hd"><button type="button" class="cln-line-toggle" data-cln="line" data-group="' + esc(key) + '" aria-expanded="' + isOpen + '" aria-controls="' + esc(body) + '" style="' + LINE_STYLE + '"><span class="cln-line-name">' + esc(name) + '</span><span class="cln-group-count">' + count(list) + '</span>' + lineStates(list, day) + '<span class="cln-line-cue" aria-hidden="true">' + (isOpen ? '▴' : '▾') + '</span></button></h4>' +
+        return '<section class="cln-line" data-cln-line="' + esc(key) + '"><h4 class="nb-hd cln-line-hd"><button type="button" class="cln-line-toggle" data-cln="line" data-group="' + esc(key) + '" aria-expanded="' + isOpen + '" aria-controls="' + esc(body) + '" style="' + LINE_STYLE + '"><span class="cln-line-name">' + esc(name) + '</span>' + countIn(list) + '' + lineStates(list, day) + '<span class="cln-line-cue" aria-hidden="true">' + (isOpen ? '▴' : '▾') + '</span></button></h4>' +
           '<div class="cln-line-body" id="' + esc(body) + '"' + (isOpen ? '>' + (pack.length ? sub('Pack down', pack, under, true) : '') + (clean.length ? sub('Section clean', clean, under) : '') : ' hidden>') + '</div></section>';
       };
       // Dishy (5 Dec 2026): the leading section's Dishy jobs follow its own lists; anyone else sees them as their own group
