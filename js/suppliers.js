@@ -733,7 +733,7 @@
   function salesEnabled() { return window.LK_SUPPLIER_SALES_ENABLED === true; }
   function salesCore() { return window.LK_SUP_SALES_CORE; }
   function salesWithAssets() {
-    if (!salesCoreLoad) salesCoreLoad = (salesCore() && salesCore().prepareHistory && salesCore().planPortionMap && salesCore().coverDays && salesCore().cardPlan && salesCore().cardShort && salesCore().lineUpdate ? Promise.resolve() : A.load('js/supplier-sales-core.js?v=11')).then(function () {
+    if (!salesCoreLoad) salesCoreLoad = (salesCore() && salesCore().prepareHistory && salesCore().planPortionMap && salesCore().coverDays && salesCore().cardPlan && salesCore().cardShort && salesCore().lineUpdate && salesCore().sameLink ? Promise.resolve() : A.load('js/supplier-sales-core.js?v=12')).then(function () {
       if (!salesCore() || salesCore().API !== 1) throw { code: 'version' };
     }).catch(function (e) { salesCoreLoad = null; throw e; });
     return salesCoreLoad;
@@ -875,12 +875,14 @@
     var calc = salesResults(), core = salesCore();
     if (!calc || typeof core.cardWeek !== 'function') return '';
     if (!calc.cards) calc.cards = core.cardWeek(M.sales.data.report, M.sales.data.links, salesRecipes());
-    var w = calc.cards, likely = w.ask.reduce(function (n, g) { return n + g.names.length; }, 0), named = w.byName.length;
-    if (!likely && !named) return '';
+    var w = calc.cards, likely = w.ask.reduce(function (n, g) { return n + g.names.length; }, 0), named = w.byName.length, again = (w.again || []).length;
     var dishes = function (n) { return n + ' dish' + (n === 1 ? '' : 'es'); };
+    // linked before the book kept the card line (head chef, 15 Dec 2026): filled again there, a raised card offers Update
+    var old = again ? ' ' + dishes(again) + ' linked before can be brought up to date from ' + (again === 1 ? 'its card' : 'their cards') + '.' : '';
+    if (!likely && !named) return old ? '<p class="hint su-cards-line">' + esc(old.slice(1)) + '</p>' : '';
     var words = likely && named ? dishes(likely) + ' look' + (likely === 1 ? 's' : '') + ' like a recipe card and ' + named + ' match' + (named === 1 ? 'es' : '') + ' one by name.' :
       likely ? dishes(likely) + ' look' + (likely === 1 ? 's' : '') + ' like a recipe card.' : dishes(named) + ' match' + (named === 1 ? 'es' : '') + ' a recipe card by name.';
-    return '<p class="hint su-cards-line">' + esc(words + ' Link them in one go.') + '</p>';
+    return '<p class="hint su-cards-line">' + esc(words + ' Link them in one go.' + old) + '</p>';
   }
   function salesPeriod(report) {
     return salesDate(report.start) + ' to ' + salesDate(report.end) + ' ' + report.end.slice(0, 4);
@@ -1444,11 +1446,11 @@
   function portionAssets() {
     if (!portionLoad) portionLoad = salesWithAssets().then(function () {
       return Promise.all([
-        window.LK_SUP_PORTION && window.LK_SUP_PORTION.api === 3 ? null : A.load('js/supplier-portion.js?v=4'),
+        window.LK_SUP_PORTION && window.LK_SUP_PORTION.api === 4 ? null : A.load('js/supplier-portion.js?v=5'),
         window.LK_SUP_SALES_REPORT && window.LK_SUP_SALES_REPORT.portion === 1 ? null : A.load('js/supplier-sales-report.js?v=3')
       ]);
     }).then(function () {
-      if (!window.LK_SUP_PORTION || window.LK_SUP_PORTION.api !== 3 || !window.LK_SUP_SALES_REPORT || window.LK_SUP_SALES_REPORT.portion !== 1 || typeof salesCore().cardPlan !== 'function') throw { code: 'version' };
+      if (!window.LK_SUP_PORTION || window.LK_SUP_PORTION.api !== 4 || !window.LK_SUP_SALES_REPORT || window.LK_SUP_SALES_REPORT.portion !== 1 || typeof salesCore().cardPlan !== 'function' || typeof salesCore().sameLink !== 'function') throw { code: 'version' };
       salesReportLoad = Promise.resolve(window.LK_SUP_SALES_REPORT);
     }).catch(function (e) { portionLoad = null; throw e; });
     return portionLoad;
