@@ -63,9 +63,7 @@ Done on 24 Nov 2026: Records' nightly cleaning count and the Cleaning page read 
 
 Done on 24 Nov 2026: the cut-off bar no longer keeps its no-signal words after its listener is refused once the signal is back (`cutWatch()`'s error callback sets `cutState` to `'error'`, since 14 Nov 2026); `tests/offline-reads.test.js` checks it with the stand-in's new `__fake.denyListen` (2 failed of 66 with the old behaviour put back, 0 now).
 
-Still to do (13 Dec 2026, the whole-app check):
-
-- `js/analysis-core.js` keeps the training helpers (`trainingQueue()`, `trainingTicks()`, `trainingSections()`, `sectionAssessment()`, `trainingRecent()`, `teamShiftCounts()`, `teamShiftsOn()`) and their checks in `tests/analysis-core.test.js`. Nothing in the book or the night jobs calls them since the admin module's Training code came out (15 Dec 2026). Take them out in its own branch, with their checks.
+Done on 15 Dec 2026 (from the whole-app check of 13 Dec): the training helpers are out of `js/analysis-core.js` with their checks, and the nightly job no longer reads the training records or writes who was In training into `teamsum/main`, which nothing showed since 10 Nov 2026.
 
 Code that breaks a coding rule from now on is fixed in the same branch, or added here.
 
