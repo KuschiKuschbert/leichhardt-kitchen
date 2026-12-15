@@ -124,6 +124,10 @@
     tasks.forEach(function (task) { if (hasPlan(task)) { var s = flowSummary(task, day); total += s.total; complete += s.complete; events += s.events ? 1 : 0; awaiting += s.awaiting; blocked += s.blocked; } else { total++; var r = record(task, day); if (r && r.done) complete++; } });
     return { total: total, complete: complete, events: events, awaiting: awaiting, blocked: blocked };
   }
+  /* A count in words for a cook (15 Dec 2026). A job recorded each service, prep or use is never done, and its total is
+     what has been recorded, so a list of only those jobs said "0 of 0" and read as nothing due (the floor clean at the
+     end of the page). It says "Record each", then how many are recorded, as Night close does. */
+  function countWords(c, jobs) { return jobs && c.events === jobs ? (c.complete ? c.complete + ' recorded' : 'Record each') : c.complete + ' of ' + c.total; }
   // the words for a planned job: the core's outcome, then Not sent, Due and To do from this phone and the day
   function flowState(task, day) {
     var s = flowSummary(task, day), outcome = K.outcome(s);
@@ -414,7 +418,7 @@
     function groupHTML(group, i, title, tag, note) {
       var count = workTotals(group.tasks, day), heading = tag || (group.pack ? 'h4' : 'h3'), id = 'cln-group-' + i + '-' + day;
       if (note !== undefined && group.pack && !jumped && (!plan.mate || group === plan.mate)) { jumped = true; id = jump; }
-      return '<section' + (group.pack ? ' class="cln-packdown-group" data-cln-packdown-group="' + esc(group.name) + '"' : '') + ' aria-labelledby="' + id + '"><' + heading + ' class="nb-hd" id="' + id + '"' + (id === jump ? ' tabindex="-1"' : '') + '><span>' + esc(title || group.name + (group.own ? ': section clean' : '')) + '</span><span class="cln-group-count">' + (C.chef() ? count.complete + '/' + count.total + (count.events ? ' + repeats' : '') : count.complete + ' of ' + count.total) + '</span></' + heading + '>' + (note ? '<p class="hint">' + esc(note) + '</p>' : '') + '<ul class="nb-rows">' + group.tasks.map(function (task) { return row(task, day, C.chef() || group.floors ? '' : group.name); }).join('') + '</ul></section>';
+      return '<section' + (group.pack ? ' class="cln-packdown-group" data-cln-packdown-group="' + esc(group.name) + '"' : '') + ' aria-labelledby="' + id + '"><' + heading + ' class="nb-hd" id="' + id + '"' + (id === jump ? ' tabindex="-1"' : '') + '><span>' + esc(title || group.name + (group.own ? ': section clean' : '')) + '</span><span class="cln-group-count">' + (C.chef() ? count.complete + '/' + count.total + (count.events ? ' + repeats' : '') : countWords(count, group.tasks.length)) + '</span></' + heading + '>' + (note ? '<p class="hint">' + esc(note) + '</p>' : '') + '<ul class="nb-rows">' + group.tasks.map(function (task) { return row(task, day, C.chef() || group.floors ? '' : group.name); }).join('') + '</ul></section>';
     }
     /* Your section first (25 Nov 2026), Cleaning by day (head chef, 1 Dec 2026, the council's blend): the station leads with
        its Pack down, then its section clean (beside it, at the top of the right column, from 1100 px). Every other station
@@ -426,7 +430,7 @@
     if (me) try { dayRows = true; return stationDay(); } finally { dayRows = false; }
     function stationDay() {
       var at = function (group) { return grouped.indexOf(group); }, open = M.openLines || {}, live = C.sections().map(function (s) { return s.id; });
-      var count = function (list) { var c = workTotals(list, day); return c.complete + ' of ' + c.total; };
+      var count = function (list) { return countWords(workTotals(list, day), list.length); };
       var rows = function (list, under) { return '<ul class="nb-rows">' + list.map(function (task) { return row(task, day, under); }).join('') + '</ul>'; };
       var sub = function (title, list, under, pack, id, note) { return '<section class="cln-station-list"' + (pack ? ' data-cln-packdown-group="' + esc(under) + '"' : '') + (id ? ' aria-labelledby="' + id + '"' : '') + '><h4 class="nb-hd cln-station-hd"' + (id ? ' id="' + id + '" tabindex="-1"' : '') + '><span>' + esc(title) + '</span><span class="cln-group-count">' + count(list) + '</span></h4>' + (note ? '<p class="hint">' + esc(note) + '</p>' : '') + rows(list, under) + '</section>'; };
       var line = function (key, name, pack, clean, under) {
