@@ -1,0 +1,117 @@
+{
+ "days": {
+  "Mon grill": {
+   "header": "Grill: 0 of 10",
+   "mine": [
+    "Pack down0 of 9",
+    "Grill: section clean0 of 1"
+   ],
+   "firstBox": 362
+  },
+  "Mon hot": {
+   "header": "Hot larder: 0 of 6",
+   "mine": [
+    "Pack down0 of 5",
+    "Hot larder: section clean0 of 1"
+   ],
+   "firstBox": 371
+  },
+  "Tue grill": {
+   "header": "Grill: 0 of 10",
+   "mine": [
+    "Pack down0 of 10"
+   ],
+   "firstBox": 362
+  },
+  "Tue hot": {
+   "header": "Hot larder: 0 of 7",
+   "mine": [
+    "Pack down0 of 5",
+    "Hot larder: section clean0 of 2"
+   ],
+   "firstBox": 371
+  },
+  "Wed grill": {
+   "header": "Grill: 0 of 9",
+   "mine": [
+    "Pack down0 of 9"
+   ],
+   "firstBox": 362
+  },
+  "Wed hot": {
+   "header": "Hot larder: 0 of 6",
+   "mine": [
+    "Pack down0 of 5",
+    "Hot larder: section clean0 of 1"
+   ],
+   "firstBox": 371
+  },
+  "Thu grill": {
+   "header": "Grill: 0 of 10",
+   "mine": [
+    "Pack down0 of 10"
+   ],
+   "firstBox": 362
+  },
+  "Thu hot": {
+   "header": "Hot larder: 0 of 6",
+   "mine": [
+    "Pack down0 of 5",
+    "Hot larder: section clean0 of 1"
+   ],
+   "firstBox": 371
+  },
+  "Fri grill": {
+   "header": "Grill: 0 of 9",
+   "mine": [
+    "Pack down0 of 9"
+   ],
+   "firstBox": 362
+  },
+  "Fri hot": {
+   "header": "Hot larder: 0 of 5",
+   "mine": [
+    "Pack down0 of 5"
+   ],
+   "firstBox": 371
+  },
+  "Sat grill": {
+   "header": "Grill: 0 of 10",
+   "mine": [
+    "Pack down0 of 10"
+   ],
+   "firstBox": 362
+  },
+  "Sat hot": {
+   "header": "Hot larder: 0 of 5",
+   "mine": [
+    "Pack down0 of 5"
+   ],
+   "firstBox": 371
+  },
+  "Sun grill": {
+   "header": "Grill: 0 of 10",
+   "mine": [
+    "Pack down0 of 10"
+   ],
+   "firstBox": 362
+  },
+  "Sun hot": {
+   "header": "Hot larder: 0 of 7",
+   "mine": [
+    "Pack down0 of 5",
+    "Hot larder: section clean0 of 2"
+   ],
+   "firstBox": 371
+  }
+ },
+ "notSent": "Pack down sauce bain-marie for next morning Not sent \u25be",
+ "refused": "Refused, try again (in red under the job, the box tinted; picture cook-390-refused.png). The script looked for the wrong element at first.",
+ "xlargeFry": {
+  "header": "0 of 50done today",
+  "firstRowTopBefore": 413,
+  "firstRowTopAfter": 403,
+  "ticked": true,
+  "why": "A cook on a section that does not lead the page (older layout), Extra large text: the heading \"Hot larder: section clean\" wraps to two lines (54 px) at \"0 of 1\" and fits one line (27 px) at \"1 of 1\", so the rows under it move up."
+ }
+}

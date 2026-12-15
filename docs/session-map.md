@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Cleaning's name and look, a third council, 15 December 2026
+
+The owner asked for a fresh service council on Cleaning's tab name and page design (open item 5), after two earlier councils had chosen both (26 November, 1 December). Round 1: keep the name Cleaning, 5 of 5; Build smaller on the look, 5 of 5 (the header count on a shared screen, "0 of 0", plain small lines, the chef's Today view). "0 of 0" was fixed on its own (#1148). Round 2 and the head chef's choice: [brief](cleaning-name-look-options/brief.md).
+
+Files: `docs/cleaning-name-look-options/` (`brief.md`, `proposal.md`, `round1-packet.md`, `baseline/`, `designs/baseline.cjs`, `designs/days.cjs`), `docs/reading-map.md`.
+
 ## Cleaning: a list recorded each service says Record each, 15 December 2026
 
 Found by the third council on Cleaning's name and look ([brief](cleaning-name-look-options/brief.md), break-it B2, all five reviewers). A job recorded after each service, prep or use is never done and its total is what has been recorded, so a cook's heading over a list of only those jobs ("Floors after shelving") said "0 of 0" and read as nothing due while the floor was not done, then "1 of 1" as if the day's floor clean were finished. A cook's heading and a closed section line now say "Record each", then "1 recorded" (`countWords()` in `js/cleaning.js`), as Night close says "Record each occurrence". A list with other jobs keeps "0 of 9". The chef view keeps "0/0 + repeats". The shared core (`js/cleaning-core.js`), Records and `CLEAN_V` are unchanged. The row's own small line ("0/0 recorded; record each service") is left for the council's round 2, as `tests/cleaning-core.test.js` holds every day's row words. The new checks fail on the old page ("0 of 0", then "1 of 1").
