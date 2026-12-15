@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## The training helpers and who was In training come out of the night job, 15 December 2026
+
+The last part of the retired Training pages. `js/analysis-core.js` kept eight training helpers nothing in the book called, and one of them fed `learn` (who was In training) into `teamsum/main` every night, read by nothing since 10 Nov 2026. The helpers are gone, and the nightly job no longer reads the whole `training` collection (1 read per record a night) or writes `learn`. Saved `training/*` records, their rules and the backup stay.
+
+Files: `js/analysis-core.js`, `scripts/analysis.mjs`, `scripts/analysis-check.mjs` (`learn` is no longer written; fails on the old job), `tests/analysis-core.test.js` (the helpers are gone; fails on the old core), `docs/admin-intelligence.md`, `docs/open-work.md`, `docs/session-map.md`.
+
 ## The retired Training pages' code comes out of the admin module, 15 December 2026
 
 Found by the plain-words change on Match item names (`docs/open-work.md`). The Training and Saved assessments pages were retired on 10 Nov 2026 and a person's page in Team stopped showing assessments the same day, but `js/admin-intelligence.js` still drew them: `training()`, `trainingRecords()`, the training form, its save and next steps, and `personTraining()` and `showPerson()`, which nothing called. They are gone, 132 lines; the name-match rooms and Where items came from are unchanged. Saved `training/*` records, their rules and the backup stay (`docs/cross-training-options/brief.md`).

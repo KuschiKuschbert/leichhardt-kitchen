@@ -93,29 +93,7 @@
       return !refs.some(function (r) { return key(r.alias) === key(item.text) || (item.ref && identity(r) === item.ref && key(r.label) === key(item.text)); });
     });
   }
-  function trainingRecent(a, b) { return String(b.day || '').localeCompare(String(a.day || '')) || (+b.at || 0) - (+a.at || 0) || String(a.id || '').localeCompare(String(b.id || '')); }
-  // The head chef's sections (config/main kitSecs), else the sections in the summary.
-  function trainingSections(configured, summary) {
-    var sections = (configured || []).slice();
-    if (!sections.length && summary) sections = Object.keys(summary.sections || {});
-    return sections.filter(function (section, index) { return section && sections.indexOf(section) === index; }).sort(function (a, b) { return a.localeCompare(b); });
-  }
-  function sectionAssessment(records, person, section) {
-    // A recipe belongs to a section, but assessing that recipe does not assess the whole section.
-    return (records || []).filter(function (r) { return r.personId === person && r.section === section && !r.recipeId; }).sort(trainingRecent)[0];
-  }
-  function trainingTicks(summary, person, section) { return summary && summary.people && summary.people[person] ? (+summary.people[person][section] || 0) : 0; }
-  // Training: every active person and section without a confirmed whole-section assessment, in training first. With
-  // shiftCounts (teamShiftCounts(), Today's team), each row also has the shifts that person worked on that section.
-  function trainingQueue(summary, records, people, configured, shiftCounts) {
-    var out = [], sections = trainingSections(configured, summary);
-    (people || []).forEach(function (p) { sections.forEach(function (section) {
-      var assessment = sectionAssessment(records, p.id, section);
-      if (!assessment || assessment.status !== 'confirmed') out.push({ person: p, section: section, assessment: assessment, ticks: trainingTicks(summary, p.id, section), shifts: teamShiftsOn(shiftCounts, p.id, section) });
-    }); });
-    return out.sort(function (a, b) { return (a.assessment && a.assessment.status === 'in-training' ? 0 : 1) - (b.assessment && b.assessment.status === 'in-training' ? 0 : 1) || b.ticks - a.ticks || b.shifts - a.shifts || String(a.person.name || '').localeCompare(String(b.person.name || '')) || a.section.localeCompare(b.section); });
-  }
-  /* Today's team, step 4 (head chef, 7 Nov 2026: every section allocated or worked counts for training). Built by the
+  /* Today's team, step 4 (head chef, 7 Nov 2026). Built by the
      nightly job into teamsum/main, read by the chefs' pages. A stint, { p: person, sec: section name, sh: shift }, is one
      person on one section on one shift of one day: from the chef's plan (team/<day>) and from the person's own picks and moves (shifts/<day>_<id>: its log, or,
      with no log, the day's pick when the plan did not have them on). Sections by their name now (a renamed section
@@ -142,16 +120,6 @@
     });
     return Object.keys(days).sort().map(function (day) { return { day: day, s: days[day].s }; });
   }
-  // shifts per person and section from teamStints() days, those from 'from' on: { person: { section: n } }
-  function teamShiftCounts(days, from) {
-    var out = map();
-    (days || []).forEach(function (d) {
-      if (!d || typeof d.day !== 'string' || (from && d.day < from) || !Array.isArray(d.s)) return;
-      d.s.forEach(function (x) { if (!x || !teamId(x.p) || typeof x.sec !== 'string' || !x.sec) return; var p = out[x.p] = out[x.p] || map(); count(p, x.sec); });
-    });
-    return out;
-  }
-  function teamShiftsOn(counts, person, section) { return counts && counts[person] ? (+counts[person][section] || 0) : 0; }
   /* Each person's usual section on a weekday's shift, from the chef's plans on the last 'weeks' same weekdays before
      today: { '<weekday>|<shift>': { person: [section id, times, of] } }, of being how many of those weekdays had a plan.
      Only a section given at least twice; a tie goes to the more recent. */
@@ -229,18 +197,9 @@
     });
     return out;
   }
-  // who is In training on a whole section (their latest section assessment): { person: [section names] }
-  function teamLearning(records, people, sections) {
-    var out = map();
-    (people || []).forEach(function (p) { (sections || []).forEach(function (section) {
-      var a = sectionAssessment(records, p.id, section);
-      if (teamId(p.id) && a && a.status === 'in-training') (out[p.id] = out[p.id] || []).push(section);
-    }); });
-    return out;
-  }
   var api = { key: key, daily: daily, aggregate: aggregate, resolve: resolve, identity: identity, sources: sources,
-    prepPerson: prepPerson, linkQueue: linkQueue, trainingRecent: trainingRecent, trainingSections: trainingSections, sectionAssessment: sectionAssessment, trainingTicks: trainingTicks, trainingQueue: trainingQueue,
-    teamStints: teamStints, teamShiftCounts: teamShiftCounts, teamShiftsOn: teamShiftsOn, teamUsual: teamUsual, teamBreaks: teamBreaks, teamLearning: teamLearning, teamDishy: teamDishy };
+    prepPerson: prepPerson, linkQueue: linkQueue,
+    teamStints: teamStints, teamUsual: teamUsual, teamBreaks: teamBreaks, teamDishy: teamDishy };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.LK_ANALYSIS = api;
 })();

@@ -83,7 +83,7 @@ assert.deepEqual(ts.days, [{ day: '2026-10-17', s: [{ p: 'ann', sec: 'Larder', s
   'teamsum: shifts worked from the plans and an own pick, a section taken off still by its name, not a chef role, nothing older than 30 days: ' + JSON.stringify(ts.days));
 assert.deepEqual(ts.usual, { '6|lunch': { ann: ['larder', 2, 2] } }, 'teamsum: Ann\'s usual Saturday lunch section, from the last 8 Saturdays\' plans.');
 assert.deepEqual(ts.brk, {}, 'teamsum: usual break times kept with the plans (none saved here, so none learned).');
-assert.deepEqual(ts.learn, { dee: ['Larder'] }, 'teamsum: who is In training on which section.');
+assert.equal(ts.learn, undefined, 'teamsum: who is In training is no longer worked out (nothing showed it), though training records are there.');
 assert.deepEqual([teamRun.team.plans, teamRun.team.picks], [3, 2], 'teamsum: 8 weeks of plans and 30 days of picks read.');
 const board = (await K2.collection('analysis').doc('dashboard').get()).data();
 assert.equal(board.generation, (await K2.collection('analysis').doc('current').get()).data().generation, 'The dashboard publishes with its generation.');
