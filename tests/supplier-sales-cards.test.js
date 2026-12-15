@@ -54,8 +54,9 @@ async function run(browser) {
   // One dish: the card fills the supplier item and waits for the trim answer before any amount
   await p.click(linkOf(steak));
   await p.locator('.su-card-line').first().waitFor({ state: 'visible' });
+  // the 500 g Rump's link is the 500 g card's memory only (steak sizes, 15 Dec 2026): the 250 g finds the rump by name
   ok(/Recipe card: Rump \(120 days grain-fed, QLD\), 250 g/.test(await form(p)) && await p.inputValue(part('item')) === rump.id &&
-    /linked for it before/i.test(await form(p)), 'the card line fills the supplier item its line was linked to before (500 g Rump), and says so');
+    /Supplier item found by its name/.test(await form(p)) && !/linked for it before/i.test(await form(p)), 'the 250 g card line finds its item by name, never from the 500 g Rump’s link');
   ok(!await p.locator(part('amount')).count() && await p.locator(cmd('sales-save-link')).isDisabled() && /Answer trim or cooking loss to save/.test(await form(p)),
     'the card’s plate amount is not filled as the bought amount: no amount and Save off until trim is answered');
   ok(/Not counted here: Sea salt flakes \(no supplier item found\); Mushroom sauce and Chips and salad \(house recipes\)/.test(await form(p)),

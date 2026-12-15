@@ -733,7 +733,7 @@
   function salesEnabled() { return window.LK_SUPPLIER_SALES_ENABLED === true; }
   function salesCore() { return window.LK_SUP_SALES_CORE; }
   function salesWithAssets() {
-    if (!salesCoreLoad) salesCoreLoad = (salesCore() && salesCore().prepareHistory && salesCore().planPortionMap && salesCore().coverDays && salesCore().cardPlan && salesCore().cardShort && salesCore().lineUpdate && salesCore().sameLink ? Promise.resolve() : A.load('js/supplier-sales-core.js?v=12')).then(function () {
+    if (!salesCoreLoad) salesCoreLoad = (salesCore() && salesCore().prepareHistory && salesCore().planPortionMap && salesCore().coverDays && salesCore().cardPlan && salesCore().cardShort && salesCore().lineUpdate && salesCore().sameLink && salesCore().cutEach ? Promise.resolve() : A.load('js/supplier-sales-core.js?v=13')).then(function () {
       if (!salesCore() || salesCore().API !== 1) throw { code: 'version' };
     }).catch(function (e) { salesCoreLoad = null; throw e; });
     return salesCoreLoad;
@@ -1446,11 +1446,11 @@
   function portionAssets() {
     if (!portionLoad) portionLoad = salesWithAssets().then(function () {
       return Promise.all([
-        window.LK_SUP_PORTION && window.LK_SUP_PORTION.api === 4 ? null : A.load('js/supplier-portion.js?v=5'),
+        window.LK_SUP_PORTION && window.LK_SUP_PORTION.api === 5 ? null : A.load('js/supplier-portion.js?v=6'),
         window.LK_SUP_SALES_REPORT && window.LK_SUP_SALES_REPORT.portion === 1 ? null : A.load('js/supplier-sales-report.js?v=3')
       ]);
     }).then(function () {
-      if (!window.LK_SUP_PORTION || window.LK_SUP_PORTION.api !== 4 || !window.LK_SUP_SALES_REPORT || window.LK_SUP_SALES_REPORT.portion !== 1 || typeof salesCore().cardPlan !== 'function' || typeof salesCore().sameLink !== 'function') throw { code: 'version' };
+      if (!window.LK_SUP_PORTION || window.LK_SUP_PORTION.api !== 5 || !window.LK_SUP_SALES_REPORT || window.LK_SUP_SALES_REPORT.portion !== 1 || typeof salesCore().cardPlan !== 'function' || typeof salesCore().sameLink !== 'function' || typeof salesCore().cutEach !== 'function') throw { code: 'version' };
       salesReportLoad = Promise.resolve(window.LK_SUP_SALES_REPORT);
     }).catch(function (e) { portionLoad = null; throw e; });
     return portionLoad;

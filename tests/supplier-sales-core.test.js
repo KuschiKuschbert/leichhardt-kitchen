@@ -429,7 +429,7 @@ test('the French and Mexican schnitzels keep their own supplier item; links that
   assert.equal(S.cardFill('Schnitzel Taco', cardFrench, disagree, cards, cardCatalogue).lines[0].item, null);
   // a part pairs with the line it fits: 275 g of rump is the rump line, never the 1 g of salt
   const memory = S.cardMemory([link('250g Rump', part(steak, 0.275, 'kg', 1))], cards, cardCatalogue);
-  assert.deepEqual([...memory.keys()], [S.cardLines(cardRump)[0].key]);
+  assert.deepEqual([...memory.keys()], [S.cardLines(cardRump)[0].ask]);
   // an archived item is never offered from memory
   const archived = [{ ...cardCatalogue[0], items: [{ ...handCut, archived: true }, panko] }];
   const fromArchived = S.cardFill('Parmy', cardParmy, links, cards, archived).lines[0];
@@ -606,8 +606,11 @@ test('step 2 asks once per ingredient and trim once per supplier item, and holds
 test('step 2 never adds one supplier item in grams to the same item in pieces', () => {
   const cardSteakSanga = { id: 'card-sanga', kind: 'main', name: 'Steak Sanga', ingredients: [{ q: '1', name: 'Rump', note: 'grain-fed' }] };
   const dishes = [{ name: '250g Rump', qty: 40, recipeId: 'card-rump' }, { name: 'Steak Sanga', qty: 9, recipeId: 'card-sanga' }];
-  const confirmed = new Set(['rump | grain-fed']), trim = new Map([[S.itemKey(supplierId, steak.id), 0]]);
-  const out = S.cardPlan(dishes, [...stepFourCards, cardSteakSanga], [], stepFourCatalogue, { confirmed, trim });
+  const book = [...stepFourCards, cardSteakSanga], ask = S.cardPlan(dishes, book, [], stepFourCatalogue, {}).ingredients;
+  // one name match question for the line and its item, whichever card's size: the 250 g card and the 1 piece one
+  assert.deepEqual(ask.map(i => [i.name, i.item, i.size, i.dishes]), [['Rump', steak.name, '', ['250g Rump', 'Steak Sanga']]]);
+  const confirmed = new Set(ask.map(i => i.key)), trim = new Map([[S.itemKey(supplierId, steak.id), 0]]);
+  const out = S.cardPlan(dishes, book, [], stepFourCatalogue, { confirmed, trim });
   const it = out.items.find(i => i.iid === steak.id);
   assert.deepEqual(it.orders.map(o => [o.label, o.unit]), [[steak.name + ', in g', 'g'], [steak.name + ', in pieces', 'pieces']]);
   assert.deepEqual(out.map.rows.map(r => [r.name, r.item, r.qty]), [['250g Rump', steak.name + ', in g', 250], ['Steak Sanga', steak.name + ', in pieces', 1]]);
@@ -1092,4 +1095,81 @@ test('filled again: a saved item for a card line that the card fill gives anothe
   assert.deepEqual(asked.cp.map.rows, []);
   const ten = againPlan(two, plateLinks, { again: againKeys('Rump Plate'), trim: new Map([[S.itemKey(supplierId, steak.id), 10]]) }, [...againBook, plate]);
   assert.deepEqual(ten.cp.map.rows.map(r => [r.qty, 'cardLine' in r]), [[319, false]]);
+});
+
+// Steak sizes from the cards (head chef, 15 Dec 2026). Cards, items and dishes are made up.
+const cut250 = { id: 'sample-cut-250', name: 'RUMP STEAK 250G PORTION', pack: '20 x 250g', orderUnit: 'carton', parUnit: 'pieces', factor: 20 };
+const cut500 = { id: 'sample-cut-500', name: 'RUMP STEAK 500G PORTION', pack: '10 x 500g', orderUnit: 'carton', parUnit: 'pieces', factor: 10 };
+const cutPlain = { id: 'sample-cut-plain', name: 'EYE FILLET PORTIONS', pack: '', orderUnit: 'each', parUnit: 'pieces', factor: 1 };
+const cardEye = { id: 'card-eye', kind: 'main', name: '180 g Eye Fillet', ingredients: [{ q: '180 g', name: 'Eye fillet' }] };
+const steakBook = [...stepFourCards, cardEye];
+const steakDishes = [{ name: '250g Rump', qty: 40, recipeId: 'card-rump' }, { name: '500 g Rump', qty: 14, recipeId: 'card-rump-500' }];
+function steakCatalogue(...items) { return [{ id: supplierId, name: 'Sample', items }]; }
+
+test('steak sizes: each size of a card is its own question and memory, so the 500 g never takes the 250 g item', () => {
+  const lines = [S.cardLines(cardRump)[0], S.cardLines(cardBigRump)[0]];
+  assert.equal(lines[0].key, lines[1].key, 'the saved card line is still the name and note');
+  assert.deepEqual(lines.map(l => l.ask), ['rump | grain-fed @ 250 g', 'rump | grain-fed @ 500 g']);
+  // a card with no size in its name keeps one question for its line
+  assert.equal(S.cardLines(cardSarnie)[0].ask, S.cardLines(cardSarnie)[0].key);
+  // two rump items tie on the name: each size is chosen on its own, and the 250 g answer never fills the 500 g card
+  const tieA = { ...steak, id: 'sample-rump-a', name: 'GRAIN FED RUMP A' }, tieB = { ...steak, id: 'sample-rump-b', name: 'GRAIN FED RUMP B' };
+  const plain = steakCatalogue(tieA, tieB), trim = new Map([[S.itemKey(supplierId, tieA.id), 0]]);
+  const first = S.cardPlan(steakDishes, steakBook, [], plain, {});
+  assert.deepEqual(first.notCounted.filter(q => q.name === 'Rump').map(q => [q.size, q.dishes]), [['250 g', ['250g Rump']], ['500 g', ['500 g Rump']]]);
+  const items = new Map([[first.notCounted.find(q => q.size === '250 g').key, { sid: supplierId, iid: tieA.id }]]);
+  const one = S.cardPlan(steakDishes, steakBook, [], plain, { items, trim });
+  assert.deepEqual(one.map.rows.map(r => [r.name, r.item, r.qty]), [['250g Rump', tieA.name, 250]]);
+  assert.deepEqual(one.notCounted.filter(q => q.name === 'Rump').map(q => q.dishes), [['500 g Rump']]);
+  // a saved link for the 250 g is that size's memory only: the 500 g card's line is not filled from it
+  const saved = [link('250g Rump', part(tieA, 250, 'g', 1000))];
+  const special = { ...cardRump, id: 'card-rump-special', name: '250 g Rump Special', avc: '' };
+  assert.deepEqual(S.cardFill('250 g Rump Special', special, saved, [...steakBook, special], plain).lines[0].item, { sid: supplierId, iid: tieA.id });
+  assert.equal(S.cardFill('500 g Rump', cardBigRump, saved, steakBook, plain).lines[0].item, null);
+  // the bulk rump is still offered by name to every size, asked once for the line and its item
+  assert.equal(S.cardFill('500 g Rump', cardBigRump, saved, cards, cardCatalogue).lines[0].from, 'name');
+});
+
+test('steak sizes: a pre-cut item of the card’s weight is one piece a sale, counted from the catalogue, with no trim', () => {
+  const catalogue = steakCatalogue(steak, cut250, cut500, handCut);
+  // the pre-cut item of the line's weight wins the name match; another weight never matches
+  const fill = d => S.cardFill(d.name, steakBook.find(c => c.id === d.recipeId), [], steakBook, catalogue).lines[0];
+  assert.deepEqual(steakDishes.map(d => [fill(d).item.iid, fill(d).from]), [[cut250.id, 'name'], [cut500.id, 'name']]);
+  const first = S.cardPlan(steakDishes, steakBook, [], catalogue, {});
+  assert.deepEqual(first.ingredients.map(i => [i.name, i.size, i.item, i.dishes]), [['Rump', '250 g', cut250.name, ['250g Rump']], ['Rump', '500 g', cut500.name, ['500 g Rump']]]);
+  const confirmed = new Set(first.ingredients.map(i => i.key));
+  const done = S.cardPlan(steakDishes, steakBook, [], catalogue, { confirmed });
+  assert.deepEqual(done.items.map(it => [it.name, it.trimNeeded, it.entries.map(e => [e.unit, e.amount, e.cut])]),
+    [[cut250.name, false, [['pieces', 1, true]]], [cut500.name, false, [['pieces', 1, true]]]]);
+  assert.deepEqual(done.map.rows.map(r => [r.name, r.item, r.qty, r.cardLine]), [['250g Rump', cut250.name, 1, undefined], ['500 g Rump', cut500.name, 1, undefined]]);
+  const plan = S.planPortionMap(done.map, report([]), [], catalogue, done.chosen, new Set());
+  assert.deepEqual(plan.review, []);
+  assert.deepEqual(plan.links.map(l => [l.name, l.parts.map(p => [p.iid, p.amount, p.unit, p.perOrder, p.orderUnit, p.line])]),
+    [['250g Rump', [[cut250.id, 1, 'pieces', 20, 'cartons', undefined]]], ['500 g Rump', [[cut500.id, 1, 'pieces', 10, 'cartons', undefined]]]]);
+  // the chef's own pre-cut item of another weight, or one with no weight in its name, asks pieces a sale
+  const items = new Map([[first.ingredients[1].key, { sid: supplierId, iid: cut250.id }]]);
+  const other = S.cardPlan(steakDishes, steakBook, [], catalogue, { confirmed, items });
+  const big = other.dishes.find(d => d.name === '500 g Rump');
+  assert.deepEqual(big.entries.map(e => [e.unit, e.need, e.amount, e.cut]), [['pieces', 'typed', null, true]]);
+  const typed = new Map([[S.nameKey('500 g Rump') + '#0', 2]]);
+  assert.deepEqual(S.cardPlan(steakDishes, steakBook, [], catalogue, { confirmed, items, typed }).map.rows.map(r => [r.name, r.item, r.qty]),
+    [['250g Rump', cut250.name, 3], ['500 g Rump', cut250.name, 2]].map((r, i) => i ? r : ['250g Rump', cut250.name, 1]));
+  const eye = S.cardPlan([{ name: '180g Eye Fillet', qty: 20, recipeId: 'card-eye' }], steakBook, [], steakCatalogue(cutPlain), {});
+  const eyeYes = S.cardPlan([{ name: '180g Eye Fillet', qty: 20, recipeId: 'card-eye' }], steakBook, [], steakCatalogue(cutPlain), { confirmed: new Set(eye.ingredients.map(i => i.key)) });
+  assert.deepEqual(eyeYes.dishes[0].entries.map(e => [e.unit, e.need, e.amount]), [['pieces', 'typed', null]]);
+  // a bulk rump is weighed as before: 250 g with trim
+  const bulk = S.cardPlan(steakDishes.slice(0, 1), steakBook, [], steakCatalogue(steak), {});
+  const bulkDone = S.cardPlan(steakDishes.slice(0, 1), steakBook, [], steakCatalogue(steak), { confirmed: new Set(bulk.ingredients.map(i => i.key)), trim: new Map([[S.itemKey(supplierId, steak.id), 10]]) });
+  assert.deepEqual(bulkDone.map.rows.map(r => [r.item, r.qty]), [[steak.name, 275]]);
+});
+
+test('steak sizes: a hand link of one piece of the 250 g item is the 250 g card’s memory, never the 500 g’s', () => {
+  const catalogue = steakCatalogue(steak, cut250, cut500);
+  const saved = [link('250 g Rump Special', part(cut250, 1, 'pieces', 20))];
+  const book = [...steakBook, { ...cardRump, id: 'card-rump-special', name: '250 g Rump Special', avc: '' }];
+  const memory = S.cardMemory(saved, book, catalogue);
+  assert.deepEqual([...memory.entries()], [['rump | grain-fed @ 250 g', { sid: supplierId, iid: cut250.id }]]);
+  const fill = S.cardFill('250g Rump', cardRump, saved, book, catalogue).lines[0];
+  assert.deepEqual([fill.item.iid, fill.from], [cut250.id, 'links']);
+  assert.deepEqual(S.cardFill('500 g Rump', cardBigRump, saved, book, catalogue).lines[0].item.iid, cut500.id);
 });
