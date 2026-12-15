@@ -1,5 +1,5 @@
 // The Cleaning tutorial (docs/tutorial-videos.md). Filmed as Sam, the sous chef, on the demo kitchen's Tuesday
-// (fixtures.mjs): he ticks jobs like everyone, is the kitchen's Pass checker, and as a chef sets the jobs up in Repeat
+// (fixtures.mjs): he ticks jobs like everyone, is the kitchen's second checker, and as a chef sets the jobs up in Repeat
 // tasks. Five made-up everyday jobs (one already done by Bo, one with the click tests' made-up Fryer oil change guide
 // as its How to) and the book's own "Cover and label all food" (js/cleaning-schedule.js), the one job with a Pass
 // check: Ann ticked its start of day checks at 10:00 and it waits for Sam. A chef sees the jobs in groups; the
@@ -55,7 +55,7 @@ export default {
     await page.click('[data-cln="group"][data-group="general"]');
     await L.settle(page, 500);
   },
-  intro: ['Cleaning.', "Here's how to tick off today's cleaning jobs, and how the Pass check works."],
+  intro: ['Cleaning.', "Here's how to tick off today's cleaning jobs, and how the second check works."],
   outro: ["That's Cleaning. Next up, Functions."],
   steps: [
     {
@@ -97,13 +97,13 @@ export default {
       ]
     },
     {
-      title: 'Pass check',
-      say: ['Ann ticked the start of day checks. Now they wait for the Pass check.', 'The Pass checker looks, then taps Verify Pass check.'],
+      title: 'Second check',
+      say: ['Ann ticked the start of day checks. Now they wait for the second check.', 'The second checker looks, then taps Confirm second check.'],
       do: [
         { s: 0, d: 0.4, circle: start + ' .cln-performer' },
         { s: 0, d: 2.4, circle: start + ' h4 span' },
         { s: 1, d: 1.6, tap: '[data-cln="flow-verify"]' },
-        // the page goes back to the top after the Pass check, so the rings drawn before it are taken off
+        // the page goes back to the top after the second check, so the rings drawn before it are taken off
         { s: 1, d: 2.2, clear: true },
         { s: 1, d: 2.8, circle: '.p-toast:not(.p-toast-old) .p-toast-msg' }
       ]

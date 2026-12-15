@@ -109,7 +109,7 @@ const row = code => '.cln-plan-row[data-id="' + id(code) + '"]';
     await L.waitFor(p, () => /Loaded cleaning schedule: 26 added/.test((document.querySelector('.cln-setup-imports') || {}).textContent || ''));
     const first = await records(p, 'cleaningTasks');
     ok(first.length === 26 && first.every(t => t.path.endsWith('/clean-template-' + t.plan.template)), 'import: chef setup creates exactly 26 deterministic roots');
-    ok(first.find(t => t.plan.template === 'c11').plan.verifiers.join(',') === 'sam', 'import: the explicitly selected local Pass checker is stored with food labelling');
+    ok(first.find(t => t.plan.template === 'c11').plan.verifiers.join(',') === 'sam', 'import: the explicitly selected local second checker is stored with food labelling');
     const twice = await p.evaluate(() => LK_PREP.cleaning().importTasks(LK_CLEANING_SCHEDULE.drafts()));
     ok(twice.imported === 0 && twice.skipped === 26 && (await records(p, 'cleaningTasks')).length === 26, 'import: a repeated import creates no duplicate task or revision');
     ok(JSON.stringify(first) === JSON.stringify(await records(p, 'cleaningTasks')), 'import: a repeated import preserves existing task versions byte for byte');
@@ -271,7 +271,7 @@ const row = code => '.cln-plan-row[data-id="' + id(code) + '"]';
     ok(persisted.some(r => r.flow.slot === 'start' && r.done && r.flow.verifiedBy === 'sam') && persisted.some(r => r.flow.slot === 'close' && !r.done), 'food: performance, verification and independent pending work survive refresh');
   });
 
-  await step('Pass checkers are people who can check', async () => {
+  await step('Second checkers are people who can check', async () => {
     // Bo lost Tick after being saved as the checker; Vi is View only and was never chosen. Neither can verify.
     const cfg = L.seed()[key('config', 'main')];
     const people = cfg.people.map(x => x.id === 'bo' ? { ...x, tick: false } : x).concat([{ id: 'vi', name: 'Vi', role: 'view', add: false, tick: false, del: false, active: true }]);
@@ -282,10 +282,10 @@ const row = code => '.cln-plan-row[data-id="' + id(code) + '"]';
     await p.click('[data-cln="edit"][data-id="' + id('c11') + '"]');
     const offered = await p.$$eval('[data-cln-verifier]', es => es.map(e => e.getAttribute('data-cln-verifier') + ':' + e.checked + ':' + e.closest('label').textContent));
     ok(offered.some(x => x.startsWith('sam:false:')) && offered.some(x => x.startsWith('ann:false:')) && !offered.some(x => x.startsWith('vi:')), 'checkers: only people with Tick are offered, View only is not (' + offered.join(' | ') + ')');
-    ok(offered.some(x => x === 'bo:true:Bo · cannot do the Pass check'), 'checkers: a saved checker who lost Tick stays ticked and is marked (' + offered.join(' | ') + ')');
+    ok(offered.some(x => x === 'bo:true:Bo · cannot do the second check'), 'checkers: a saved checker who lost Tick stays ticked and is marked (' + offered.join(' | ') + ')');
     await p.fill('#cln-text', food.text + ' edited'); await p.click('[data-cln="save"]');
     await L.waitFor(p, () => /\S/.test((document.querySelector('.cln-save-note') || {}).textContent || ''));
-    ok(/Bo cannot do the Pass check\. Untick them, or give them Tick in Staff\./.test(await p.locator('.cln-save-note').innerText()), 'checkers: Save says who cannot check (' + await p.locator('.cln-save-note').innerText() + ')');
+    ok(/Bo cannot do the second check\. Untick them, or give them Tick in Staff\./.test(await p.locator('.cln-save-note').innerText()), 'checkers: Save says who cannot check (' + await p.locator('.cln-save-note').innerText() + ')');
     ok((await records(p, 'cleaningTasks')).every(t => t.text === food.text), 'checkers: nothing is saved while a checker cannot check');
     await p.uncheck('[data-cln-verifier="bo"]'); await p.check('[data-cln-verifier="sam"]'); await p.click('[data-cln="save"]');
     await L.waitFor(p, () => /Saved/.test((document.querySelector('.cln-save-note') || {}).textContent || '') && !LK_PREP.unsent());

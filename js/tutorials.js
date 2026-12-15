@@ -230,14 +230,14 @@ window.LK_TUTORIALS = {
    "n": 13,
    "title": "Cleaning",
    "who": "all",
-   "sum": "Here's how to tick off today's cleaning jobs, and how the Pass check works.",
+   "sum": "Here's how to tick off today's cleaning jobs, and how the second check works.",
    "len": 70,
    "steps": [
     "Today's jobs: This is today's cleaning list. The count shows how many jobs are done. Each job says where it is, and whose section it is.",
     "Tick it off: When a job's done, tap its box. Your name and the time go on it. Tapped the wrong one? Tap Undo on the slip, straight away.",
     "How to: Some jobs have a How to link. Tap it to open the guide for that job. Tap the back arrow to come back to the list.",
     "Checks: Some jobs have checks to tick, like Cover and label all food. Tap the job to see how to do it, and its checks.",
-    "Pass check: Ann ticked the start of day checks. Now they wait for the Pass check. The Pass checker looks, then taps Verify Pass check.",
+    "Second check: Ann ticked the start of day checks. Now they wait for the second check. The second checker looks, then taps Confirm second check.",
     "Set it up: Chefs set the jobs in Repeat tasks. Add a job, and choose its section and the days it repeats."
    ],
    "pv": 1

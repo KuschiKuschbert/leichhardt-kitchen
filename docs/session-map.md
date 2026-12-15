@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## The Pass check is the Second check, 15 December 2026
+
+The owner's word for the second person's check on a cleaning job (`docs/head-chef-decisions.md`). Cleaning, Night close, Records and the Cleaning how-to say "Awaiting second check", **Confirm second check** and "second checker" instead of the Pass check. Words only; the saved fields and the rules are unchanged.
+
+Files: `js/cleaning.js`, `js/night-close.js`, `js/prep.js` (Records' lines), `js/tutorials.js` and `scripts/tutorials/storyboards/cleaning.mjs` (the how-to), `js/cleaning-schedule.js` (one hint), `js/cleaning-core.js`, `css/app.css` and `scripts/records-core.mjs` (comments), the tests that read the words (`tests/cleaning-core.test.js` compares the page with the old word put back, to the same fingerprint as before), `tests/proofs/cleaning-second-check.proof.js`, `docs/cleaning-schedule.md`, `docs/design-patterns.md`, `docs/night-close.md`, `docs/chef-first.md`, `docs/head-chef-decisions.md`, `docs/session-map.md`.
+
 ## Sales planning in plain words, 15 December 2026
 
 Chef first, plain words (`docs/chef-first.md`). Tomorrow's prep on a supplier item and Recipe prep said "Weekly average", "Expected demand", "Section standard", "Calculate prep" and "Target 20 pieces, usable 6 pieces"; Sales links said "planning weeks" and "Include current weekly totals". They now say what the team usually sells, the sales need, the prep minimum and **Work out the prep**, with the answer's working in words. Words only; the same steps.

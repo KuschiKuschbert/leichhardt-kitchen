@@ -58,7 +58,7 @@
     s.done = !s.events && list.length > 0 && s.complete === list.length;
     return s;
   }
-  // What the counts say, in this order: blocked (Unable to complete), awaiting (Pass check), done, an event job, else
+  // What the counts say, in this order: blocked (Unable to complete), awaiting (Second check), done, an event job, else
   // open (Missed on a past day). The page puts its own words on it (flowState() in js/cleaning.js).
   function outcome(s) { return s.blocked ? 'blocked' : s.awaiting ? 'awaiting' : s.done ? 'done' : s.events ? 'event' : 'open'; }
   // A finished day for one due job, for Records: { state: done | missed | blocked (with the first blocked slot's note)

@@ -137,7 +137,7 @@ async function pageTo(p, name, page) {
       [key('cleaningDone', TODAY + '_' + id('pd-pans-10') + '__close')]: occurrence('pd-pans-10', 'close', 'blocked', 'Synthetic blocked pans task'),
       [key('cleaningDone', TODAY + '_' + id('c11') + '__start')]: occurrence('c11', 'start', 'awaiting', '') } });
     if (!await contract(p, 'exceptions')) return;
-    ok(await p.locator('.cln-attention [data-cln="exception"]').count() === 2 && !await p.locator('.cln-row').count(), 'exceptions: blocked work and awaiting Pass checks have direct entries above closed groups');
+    ok(await p.locator('.cln-attention [data-cln="exception"]').count() === 2 && !await p.locator('.cln-row').count(), 'exceptions: blocked work and awaiting second checks have direct entries above closed groups');
     await p.fill('#cln-search', 'Synthetic no matching cleaning task'); await L.settle(p, 400);
     ok(await p.locator('.cln-attention [data-cln="exception"]').count() === 2, 'exceptions: a search never hides cross-kitchen blocked or Pass entries');
     await p.click('.cln-attention [data-cln="exception"][data-id="' + id('pd-pans-10') + '"]');
@@ -146,7 +146,7 @@ async function pageTo(p, name, page) {
     await L.waitFor(p, () => !!document.querySelector('.cln-week-day') && !document.querySelector('.cln-loading'));
     ok(await p.locator('.cln-attention [data-cln="exception"]').count() === 2, 'Week: cross-kitchen blocked and Pass entries remain visible for the selected day');
     await p.click('.cln-attention [data-cln="exception"][data-id="' + id('c11') + '"]');
-    ok(await p.locator(row('c11') + ' .cln-detail').count() === 1 && /Awaiting Pass check/.test(await L.txt(p, row('c11'))), 'Pass link: opens the existing verification path without treating performance as complete');
+    ok(await p.locator(row('c11') + ' .cln-detail').count() === 1 && /Awaiting second check/.test(await L.txt(p, row('c11'))), 'Pass link: opens the existing verification path without treating performance as complete');
     ok(await writes(p) === 0 && !(await L.overflow(p)), 'exception navigation: no write and no sideways phone scroll');
   });
 
