@@ -817,10 +817,17 @@ service cloud.firestore {
           && get(expiryPath(line)).data.open == true;
       }
       allow read: if isAdmin() || (kitchenRead() && isToday(day));
-      // a staff entry is for a day near today, names the person who saves it (or nobody), and is not stamped ahead of
-      // the server's time: a future stamp would keep the 2 minute Undo open (the reviewer, 15 Dec 2026)
-      allow create: if (isAdmin() || (staff() && capability(nd().by, 'add') && nearDay(day)
-          && nd().get('addedById', '') in ['', nd().by] && nd().addedAt is number && nd().addedAt <= nowMs() + 60000))
+      // a staff entry is for today or yesterday (a phone that saved offline before midnight, a held expiry discard),
+      // names the person who saves it or nobody at all, and is stamped in the last two days and not ahead of the
+      // server's time: a future stamp would keep the 2 minute Undo open (the reviewer, 15 Dec 2026)
+      function begun() {
+        return request.time >= timestamp.date(int(day.split('-')[0]), int(day.split('-')[1]), int(day.split('-')[2])) - duration.value(615, 'm');
+      }
+      function ownEntry(d) {
+        return (d.get('addedById', '') == d.by || (d.get('addedById', '') == '' && d.get('addedBy', '') == ''))
+          && d.addedAt is number && d.addedAt >= nowMs() - 172800000 && d.addedAt <= nowMs() + 60000;
+      }
+      allow create: if (isAdmin() || (staff() && capability(nd().by, 'add') && nearDay(day) && begun() && ownEntry(nd())))
         && nd().text is string && nd().text.size() > 0 && nd().text.size() <= 80
         && nd().amount is number && nd().amount > 0 && nd().amount < 100000
         && nd().unit in ['g', 'kg', 'L', 'portions', 'pieces']
@@ -833,7 +840,7 @@ service cloud.firestore {
       allow update: if (isAdmin() && txt(nd().text, 80)
           && !chg().hasAny(['expiryBatch','expiryVersion']))
         || (staff() && sousBy() && od().get('addedById', '') == nd().by
-          && nowMs() - od().get('addedAt', 0) < 120000
+          && nowMs() - od().get('addedAt', 0) < 120000 && od().get('addedAt', 0) <= nowMs() + 60000
           && chg().hasOnly(['deleted', 'deletedBy', 'deletedAt', 'by']))
         || (staff() && isToday(day) && nd().unit in ['g', 'kg', 'L', 'portions', 'pieces'] && amountChange());
     }

@@ -4,7 +4,7 @@ Dated entries come first. At the start of a month, move the month before last in
 
 ## Wastage: a staff entry is for today, in the saver's own name, 15 December 2026
 
-The second session's review found that the wastage create rule checked Add and the field shapes only. A staff entry now also needs a day near today, `addedById` empty or the saver's own, and an `addedAt` no more than a minute ahead. The book already sends these, so nothing on screen changes. Stricter: published after the code (the code needs nothing new). Note: `docs/code-contracts.md` (Wastage).
+The second session's review found that the wastage create rule checked Add and the field shapes only. A staff entry now also needs today or yesterday as its day, `addedById` the saver's own (or both `addedById` and `addedBy` empty), and an `addedAt` from the last two days and no more than a minute ahead. A sous chef's Undo also refuses an old line stamped ahead. The book already sends these, so nothing on screen changes. A phone that saved offline more than a day before it reconnects has that line refused, as for any refused write. Stricter: published after the code (the code needs nothing new). Note: `docs/code-contracts.md` (Wastage).
 
 Files: `firestore.rules` (waste lines create), `tests/rules/rules.test.mjs`, `tests/rules/capabilities.test.mjs` (its wastage write now has the book's own fields).
 
