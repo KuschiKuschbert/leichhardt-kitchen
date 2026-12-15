@@ -506,7 +506,7 @@
     var floor = quantityInUnit(minimum === undefined ? 0 : minimum, demand.unit);
     if (usable === null || floor === null) return null;
     var target = Math.max(demand.amount, floor);
-    var reason = 'Target ' + displayAmount(target, demand.unit) + ', usable ' + displayAmount(usable, demand.unit) + '.';
+    var reason = 'Needed: ' + displayAmount(target, demand.unit) + (floor > demand.amount ? ' (the prep minimum)' : '') + '. Still usable: ' + displayAmount(usable, demand.unit) + '.';
     return roundedTopUp(Math.max(0, target - usable), demand.unit, reason);
   }
 

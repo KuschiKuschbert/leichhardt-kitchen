@@ -121,7 +121,7 @@ async function run(browser) {
   ok(/^4 to link · 0 linked · 0 left out$/.test(counts.trim()), 'Sales links counts every dish of the week, and the counts add up: ' + counts);
   ok(/To link\s*4/.test(await L.txt(p, action('sales-needs'))) && /All dishes\s*4/.test(await L.txt(p, action('sales-all'))), 'the two chips say To link and All dishes with their counts');
   // Opening Sales links reads the planning weeks once; wait for that read to be in
-  await L.waitFor(p, () => /planning week/.test(document.querySelector('.su-sales-links')?.textContent || ''));
+  await L.waitFor(p, () => /weeks? of sales saved|No weeks of sales/.test(document.querySelector('.su-sales-links')?.textContent || ''));
   const weeksAtLinks = await weekReads(p);
 
   // One dish, 250 g a plate from a bag sold by the kg. The old form kept the catalogue's 1 (kg in one kg) when the

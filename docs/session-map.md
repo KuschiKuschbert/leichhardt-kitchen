@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Sales planning in plain words, 15 December 2026
+
+Chef first, plain words (`docs/chef-first.md`). Tomorrow's prep on a supplier item and Recipe prep said "Weekly average", "Expected demand", "Section standard", "Calculate prep" and "Target 20 pieces, usable 6 pieces"; Sales links said "planning weeks" and "Include current weekly totals". They now say what the team usually sells, the sales need, the prep minimum and **Work out the prep**, with the answer's working in words. Words only; the same steps.
+
+Files: `js/supplier-planning.js`, `js/sales-recipe-prep.js`, `js/supplier-sales-core.js` (the prep answer's working), `js/suppliers.js` (the no-daily-sales line), `tests/supplier-planning.test.js` (3 checks fail on the old words), `tests/sales-recipe-prep.test.js`, `tests/supplier-sales.test.js` and `tests/proofs/sales-links-plain.proof.js` (the weeks line), `tests/proofs/sales-plan-words.proof.js`, `docs/supplier-sales.md`, `docs/chef-first.md`, `docs/session-map.md`.
+
 ## Cleaning says section or list, never group, 15 December 2026
 
 Chef first, plain words (`docs/chef-first.md`). A chef's Cleaning said "groups" for its lists and "sections" for the kitchen's sections. It now says section for the kitchen's and list for a cleaning list: the Today search, Repeat jobs' picker and search, the section jobs' Load and the Pack down links. Words only; nothing moves.

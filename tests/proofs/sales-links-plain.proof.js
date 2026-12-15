@@ -26,7 +26,7 @@ module.exports = {
     await p.locator('[data-sf="qty"]').first().waitFor({ state: 'visible', timeout: 15000 });
     await P.step('Bo, the head chef, opens Sales links on the Northside order after the sales week came in', p, async () => {
       await p.click(su('sales-links'));
-      await L.waitFor(p, () => /planning week/.test(document.querySelector('.su-sales-links')?.textContent || ''), null, 6000).catch(() => {});
+      await L.waitFor(p, () => /weeks? of sales saved|No weeks of sales/.test(document.querySelector('.su-sales-links')?.textContent || ''), null, 6000).catch(() => {});
       await show('#su-sales-links');
     });
     await P.check('Sales links counts every dish in words: 4 to link · 0 linked · 0 left out', async () => /^4 to link · 0 linked · 0 left out$/.test((await L.txt(p, '.su-sales-count')).trim()));

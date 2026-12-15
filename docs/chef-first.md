@@ -43,12 +43,13 @@ Done 2 December 2026 (admin): supplier errors say what to do and label any code 
 
 Done 15 December 2026 (admin): Where items came from says "Days counted", "What the book has", "Lines the book could not read cleanly", "What was written" and "Lines written on 30 Nov 2026", with no record ids; the Inbox says "The nightly numbers did not update" (14 Dec 2026). Match item names, its form and Saved matches say "names to check", "Not matched yet", "Check the match", "The name as the team writes it", "Change match", "Earlier versions" and "Last night's numbers did not come in"; the Inbox's row for them says "Names the team wrote that are not matched to a recipe or supplier item yet". The Training pages were retired on 10 Nov 2026, so nothing of theirs shows. Item evidence is Where items came from again (owner, 15 Dec 2026).
 
+Done 15 December 2026 (sales planning on the supplier order): "You usually sell about 25 pieces a week, going by last week"; "Sales need tomorrow" and "Your own sales need, if different"; "prep minimum" for section standards everywhere in the plan and in Recipe prep; **Work out the prep**, answered "Needed: 20 pieces (the prep minimum). Still usable: 6 pieces."; Sales links says "1 week of sales saved, 0 with daily sales" and **Add this week's sales**. The working stays in view as one line under the answer, so no "How was this worked out?" fold was needed.
+
 Done 15 December 2026 (Cleaning, one word): section for the kitchen's sections, list for a cleaning list, never "group". The search says "1 job found. Show the whole list" and its box "Find a job"; Repeat jobs' picker says Show and Every job, and "Searching every job. Clear the search to show one list again."; loading the section jobs says "The cleaning list has its own section names. Choose the kitchen's section for each one."; a Pack down is tied "only while all of its jobs are in that one section".
 
 | On screen | Where | Plainer |
 | --- | --- | --- |
 | "Awaiting Pass check", "Verify Pass check" | Cleaning | The head chef's word for the second person's check (the head chef's call) |
-| "Weekly average", "Expected demand", "Adjust expected demand", "Calculate prep", "approved planning weeks", "section standards", "prep standards" | Sales planning on the supplier order (`js/supplier-planning.js`, `js/sales-recipe-prep.js`) (13 Dec 2026) | "You usually sell about 40 a week"; "prep minimum", the page's own name; the working behind "How was this worked out?" |
 
 ### Upload, do not type
 

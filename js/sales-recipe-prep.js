@@ -80,18 +80,18 @@
           if (n !== null) state.standard = n;
           else {
             state.confirmMinimum = true;
-            state.message = 'Check the section minimum in ' + matches[0].unit + ' and confirm its amount in ' + state.unit + '.';
+            state.message = 'The prep minimum is in ' + matches[0].unit + '. Type it in ' + state.unit + '.';
           }
         } else if (matches.length === 1) {
           state.confirmMinimum = true;
-          state.message = 'This standard has no confirmed minimum yet. Enter a minimum for this plan or confirm 0.';
+          state.message = 'This prep minimum has no amount yet. Type one for this plan, or 0.';
         } else if (matches.length > 1) {
           state.confirmMinimum = true;
-          state.message = 'Several section standards match. Confirm the applicable minimum.';
+          state.message = 'More than one prep minimum has this name. Type the minimum to use.';
         }
       } catch (e) {
         if (readVersion === token) {
-          state.readFailed = true; state.confirmMinimum = true; state.message = 'The section minimum could not be checked. Retry or confirm the minimum yourself.';
+          state.readFailed = true; state.confirmMinimum = true; state.message = 'The prep minimum could not be read. Try again, or type the minimum yourself.';
         }
       } finally { if (readVersion === token) state.checking = false; }
     }
@@ -117,21 +117,21 @@
     }
     function calculate() {
       if (!state.uses.length || !card(state.component)) throw Error('Include a dish and its recipe component first.');
-      if (!state.section) throw Error('Choose a section to check the minimum ready before service.');
-      if (state.checking) throw Error('Wait for the section minimum.');
+      if (!state.section) throw Error('Choose a section to check its prep minimum.');
+      if (state.checking) throw Error('Wait for the prep minimum.');
       var ready = number(state.ready);
       if (ready === null) throw Error('Enter the amount that will still be usable tomorrow. Enter 0 if there is none.');
       var minimum = state.standard;
       if (minimum === null) {
         minimum = state.minimum.trim() ? number(state.minimum) : (state.confirmMinimum ? null : 0);
-        if (minimum === null) throw Error('Confirm a numeric minimum or retry the section check.');
+        if (minimum === null) throw Error('Type the minimum as a number, or try reading it again.');
       }
       var demand = 0;
       state.uses.forEach(function (use) {
         var part = fixedParts(card(use.recipe)).find(function (p) { return p.id === state.component; });
         if (!part || part.amount !== use.portion || part.unit !== use.unit) throw Error('A recipe changed. Remove and confirm that dish again.');
         var count = use.override.trim() ? number(use.override) : core.productForecast(samples, use.product, day, day).amount;
-        if (count == null || !Number.isFinite(count)) throw Error('Enter expected sales for ' + use.product + ' on the selected day.');
+        if (count == null || !Number.isFinite(count)) throw Error('Type tomorrow’s sales for ' + use.product + '.');
         var qty = units.convert(count * part.amount, part.unit, state.unit);
         if (qty === null) throw Error('The ingredient units need a confirmed conversion.');
         demand += qty;
@@ -197,16 +197,16 @@
       if (target && state.uses.length) {
         form += '<h4>' + esc(target.name) + '</h4>' + state.uses.map(function (use,i) {
           var forecast = core.productForecast(samples,use.product,day,day);
-          var estimate = forecast.amount == null ? 'Enter tomorrow’s expected sales' : 'Expected tomorrow: ' + cleanNumber(forecast.amount);
+          var estimate = forecast.amount == null ? 'Type tomorrow’s sales' : 'Tomorrow’s sales: about ' + cleanNumber(forecast.amount);
           return '<div><p>' + esc(use.product + ' × ' + use.portion + ' ' + use.unit + ' per sale') + '</p>' +
-            '<p class="hint">' + esc(estimate + (forecast.weekly == null ? '' : '. Weekly average ' + cleanNumber(forecast.weekly))) + '</p>' +
-            field('count-'+i,'Expected sales for tomorrow' + (forecast.amount == null ? '' : ' override (optional)'),use.override) +
+            '<p class="hint">' + esc(estimate + (forecast.weekly == null ? '' : '. You usually sell about ' + cleanNumber(forecast.weekly) + ' a week')) + '</p>' +
+            field('count-'+i,forecast.amount == null ? 'Sales tomorrow' : 'Your own number for tomorrow, if different',use.override) +
             button('remove-'+i,'Remove ' + use.product) + '</div>';
         }).join('');
         form += select('section','Prep section',state.section,adapter.sections().map(function (s) {return {value:s.id,text:s.name};})) +
           field('ready','Usable tomorrow ('+state.unit+')',state.ready);
-        if (state.checking) form += '<p class="hint">Checking section minimum…</p>';
-        else if (state.standard !== null) form += '<p>Section minimum: ' + esc(cleanNumber(state.standard)+' '+state.unit) + '</p>';
+        if (state.checking) form += '<p class="hint">Checking the prep minimum…</p>';
+        else if (state.standard !== null) form += '<p>Prep minimum: ' + esc(cleanNumber(state.standard)+' '+state.unit) + '</p>';
         else form += field('minimum','Confirmed minimum ('+state.unit+')' + (state.confirmMinimum ? ' (required)' : ' (if set)'),state.minimum);
         if (state.readFailed) form += button('retry','Retry minimum');
         if (target.yield) form += '<p class="hint">Recipe yield: ' + esc(target.yield) + '</p>';

@@ -54,18 +54,18 @@
     }
     function historyReady() { index(); return !!(B.available() && weeks && weeks.length && currentMatches); }
     function panel(preview) {
-      if (reading) return '<p class="hint" role="status">Reading the last eight planning weeks...</p>';
+      if (reading) return '<p class="hint" role="status">Reading the last eight weeks of sales...</p>';
       if (readError) return '<p class="su-error" role="alert">' + esc(readError) + '</p>' + button('sales-plan-retry', 'Try reading weeks again');
       if (!weeks) return '';
       index();
       var latest = B.sales(), mismatch = !!currentWeek && !currentMatches;
       var count = weeks.length, dated = weeks.filter(function (w) { return w.days.length; }).length;
-      var text = count ? count + ' planning week' + (count === 1 ? '' : 's') + ' · ' + dated + ' with trading dates.' : 'No planning weeks saved yet.';
+      var text = count ? count + ' week' + (count === 1 ? '' : 's') + ' of sales saved, ' + dated + ' with daily sales.' : 'No weeks of sales saved yet.';
       var html = '<p class="hint">' + esc(text) + (!count && !B.edit() ? ' The head chef adds the week in Sales links.' : '') + '</p>';
-      if (preview) return html + '<p class="hint">Saving includes this report in the planning history.</p>';
-      if (mismatch) html += '<p class="su-error">The current sales report has been corrected. Update its planning week to use suggestions.</p>';
+      if (preview) return html + '<p class="hint">Saving keeps this report with the weeks of sales.</p>';
+      if (mismatch) html += '<p class="su-error">This week’s sales report was changed. Add it again to see suggestions.</p>';
       if (latest && latest.report && (!currentWeek || mismatch) && B.edit()) {
-        html += button('sales-plan-archive', 'Include current weekly totals') + '<p class="hint">For daily forecasts, import a report with trading dates.</p>';
+        html += button('sales-plan-archive', 'Add this week’s sales') + '<p class="hint">For a guess day by day, import a report with daily sales.</p>';
       }
       if (!historyReady()) return html;
       html += '<p class="hint">Use Order from sales under a linked supplier item. For pre-cut steaks, link each cut and size in pieces.</p>' +
@@ -91,11 +91,11 @@
       var sales = B.sales(), until = state.mode === 'prep' ? state.tomorrow : state.until || state.from;
       return core.forecast(prepared, sales.links, B.items(), { sid: state.sid, iid: item.id,
         start: state.mode === 'prep' ? state.tomorrow : state.from, end: until,
-        allocation: includeOverride && state.expected.trim() ? number(state.expected, 'expected demand') : undefined });
+        allocation: includeOverride && state.expected.trim() ? number(state.expected, 'the sales need') : undefined });
     }
     function number(value, name) {
       if (!/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(String(value).trim()) || !Number.isFinite(Number(value))) {
-        throw new Error('Enter ' + name + ' as a number, including zero when there is none.');
+        throw new Error('Type ' + name + ' as a number, or 0 when there is none.');
       }
       return Number(value);
     }
@@ -104,7 +104,7 @@
       if (!saved) return state.minimum.trim() ? number(state.minimum, 'the minimum') : 0;
       if (saved.minimum === null) return number(state.minimum, 'the confirmed minimum');
       var converted = B.units.convert(saved.minimum, saved.unit, unit);
-      if (converted == null) throw new Error('The section minimum uses a different unit. Confirm the portion unit in Sales links.');
+      if (converted == null) throw new Error('The prep minimum is in a different unit. Check the portion unit in Sales links.');
       return converted;
     }
     function resultFor(item) {
@@ -113,11 +113,11 @@
       var prep = form.mode === 'prep';
       if (!prep && (!form.from || !form.until || form.from < form.today || form.until < form.from)) throw new Error('Choose the days this order covers, from today onwards.');
       var projected = forecast(item, form, true);
-      if (projected.amount == null) throw new Error(projected.reason || 'Enter expected demand for this period using the weekly figures.');
+      if (projected.amount == null) throw new Error(projected.reason || 'Type the sales need for these days.');
       var top;
       if (prep) {
         if (!form.section || !form.name.trim()) throw new Error('Choose a section and enter the prep item.');
-        if (form.standardsBusy || form.standardsError) throw new Error('Wait for the section minimums or retry the read.');
+        if (form.standardsBusy || form.standardsError) throw new Error('Wait for the prep minimums, or try reading them again.');
         top = core.prepTopUp(projected, number(form.ready, 'usable stock'), minimumInUnit(form, projected.unit));
       } else {
         var count = onHand(item, projected);
@@ -242,25 +242,25 @@
       catch (e) { f = { unit: '', reason: e.message }; }
       if (f.weekly == null) return html + '<p class="hint">' + esc(B.words(f.reason) || 'Link a dish to this supplier item to use it here.') + '</p></section></div>';
       var unit = ' (' + esc(f.unit) + ')', counts = f.weeks + ' week' + (f.weeks === 1 ? '' : 's');
-      html += '<p class="hint">Weekly average ' + esc(Number(f.weekly.toFixed(3))) + ' ' + esc(f.unit) + ' across ' + esc(counts) + '.</p>';
+      html += '<p class="hint">You usually sell about ' + esc(amountText(f.weekly, f.unit)) + ' a week, going by ' + (f.weeks === 1 ? 'last week' : 'the last ' + esc(counts)) + '.</p>';
       html += '<p><b>Prep for ' + esc(B.date(form.tomorrow)) + '</b></p>';
       if (f.amount != null) {
-        html += '<p>Expected demand: ' + esc(Number(f.amount.toFixed(3))) + ' ' + esc(f.unit) + ' using ' + esc(f.datedWeeks) + ' dated week' + (f.datedWeeks === 1 ? '' : 's') + '.</p>';
+        html += '<p>Sales need tomorrow: about ' + esc(amountText(f.amount, f.unit)) + ', from ' + esc(f.datedWeeks) + ' week' + (f.datedWeeks === 1 ? '' : 's') + ' of daily sales.</p>';
       } else html += '<p class="hint">' + esc(B.words(f.reason)) + '</p>';
-      html += '<div class="su-form-grid">' + input('expected', (f.amount == null ? 'Expected demand' : 'Adjust expected demand, optional') + unit);
+      html += '<div class="su-form-grid">' + input('expected', (f.amount == null ? 'Sales need tomorrow' : 'Your own sales need, if different') + unit);
       var sections = B.bridge().prepSections();
       html += select('section', 'Prep section', form.section, sections) + input('name', 'Prep item', { max: 160 }) +
         (form.standard && form.standard.minimum != null ? '' : input('minimum', (form.standard ? 'Confirm minimum for this plan' : 'Minimum ready before service, if set') + unit)) +
         input('ready', 'Usable for tomorrow' + unit);
       html += '</div>';
       if (form.section) {
-        if (form.standardsBusy) html += '<p class="hint" role="status">Checking section minimums...</p>';
-        else if (form.standardsError) html += '<p class="su-error">' + esc(form.standardsError) + '</p>' + button('sales-plan-standards', 'Retry section minimums', attrs);
-        else if (form.standard) html += '<p class="hint">Section standard: ' + esc(form.standard.name) + ' · ' +
+        if (form.standardsBusy) html += '<p class="hint" role="status">Checking prep minimums...</p>';
+        else if (form.standardsError) html += '<p class="su-error">' + esc(form.standardsError) + '</p>' + button('sales-plan-standards', 'Try the prep minimums again', attrs);
+        else if (form.standard) html += '<p class="hint">Prep minimum: ' + esc(form.standard.name) + ', ' +
           esc(form.standard.minimum == null ? 'Minimum to come' : form.standard.minimum + ' ' + form.standard.unit) + '.</p>';
         else html += '<p class="hint">Check the kitchen minimum for this item. Leave it blank if none is set.</p>';
       }
-      html += button('sales-plan-calculate', 'Calculate prep', attrs);
+      html += button('sales-plan-calculate', 'Work out the prep', attrs);
       html += '<div class="su-plan-result" aria-live="polite">';
       if (form.error) html += '<p class="su-error">' + esc(form.error) + '</p>';
       if (form.result) {
@@ -288,7 +288,7 @@
         var rows = await B.bridge().prepStandards(section);
         if (form === state && form.standardToken === token && B.active()) { form.standards = rows; matchStandard(); }
       } catch (e) {
-        if (form === state && form.standardToken === token) form.standardsError = 'Could not read the prep standards for this section.';
+        if (form === state && form.standardToken === token) form.standardsError = 'Could not read the prep minimums for this section.';
       } finally {
         if (form === state && form.standardToken === token) { form.standardsBusy = false; redraw(); }
       }
@@ -370,7 +370,7 @@
       if (action !== 'calculate' && action !== 'add') return;
       try {
         form.error = '';
-        if (form.ambiguous) throw new Error('Several section standards match this name. Use a unique prep item.');
+        if (form.ambiguous) throw new Error('More than one prep minimum has this name. Type the prep item’s full name.');
         var next = resultFor(item);
         if (action === 'add' && form.mode === 'prep' && form.result && form.result.qty === next.qty && next.amount > 0) {
           var reason = B.bridge().prepForTomorrow({ sectionId: form.section, name: form.name.trim(), amount: next.amount, unit: next.unit, day: form.tomorrow });
