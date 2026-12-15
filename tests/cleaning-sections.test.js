@@ -637,6 +637,50 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     ok(/1 of 1 recorded; record each service$/.test(await meta(p, 'c03')), 'record each: once recorded, the row says how many in words (' + await meta(p, 'c03') + ')');
   });
 
+  // a heading's count holds its width through a tick (15 Dec 2026, the Cleaning council's K2): with the kitchen's own
+  // Barlow, "0 of 2" and "2 of 2" were different widths, so at Extra large text a long heading wrapped and unwrapped
+  // on a tick and every row under it moved. The fonts are the council's local copies, so no network is needed.
+  await step('a heading count keeps its width through a tick at Extra large text', async () => {
+    p = await L.open(b, '#/cleaning', { who: 'ann', width: 390, wait: 1000, clock: MON, init: pickedGrill, extra: loaded(whole) });
+    await listed(p); await day(p);
+    const font = require('fs').readFileSync(require('path').join(__dirname, '../docs/cleaning-chef-options/fonts/barlow.woff2')).toString('base64');
+    await p.addStyleTag({ content: "@font-face{font-family:'Barlow';font-weight:400;src:url(data:font/woff2;base64," + font + ") format('woff2')}" });
+    ok(await p.evaluate(async () => (await document.fonts.load('400 16px Barlow')).length > 0), 'count width: the kitchen\'s Barlow is loaded');
+    await p.evaluate(() => document.documentElement.setAttribute('data-text', 'xlarge'));
+    for (const k of ['pans', 'hl']) if (!(await isOpen(p, k))) await toggle(p, k);
+    // every count, said as it is now and as it will be once every job is done: the done number is changed in place
+    const sameDone = () => p.$$eval('.cln-body .cln-group-count', es => es.filter(e => e.offsetParent).map(e => {
+      const was = e.textContent, m = /^(\d+)( of |\/)(\d+)/.exec(was);
+      if (!m) return { was, same: true };
+      const before = e.getBoundingClientRect().width, done = e.firstElementChild || e.firstChild, had = done.textContent;
+      done.textContent = e.firstElementChild ? m[3] : had.replace(m[1], m[3]);
+      const after = e.getBoundingClientRect().width; done.textContent = had;
+      return { was, before, after, same: Math.abs(before - after) < 0.5 };
+    }));
+    const say = list => list.map(w => w.was + (w.same ? '' : ' ' + w.before.toFixed(1) + '>' + w.after.toFixed(1))).join(', ');
+    const widths = await sameDone();
+    ok(widths.length >= 4 && widths.every(w => w.same), 'count width: every heading count is as wide done as not done (' + say(widths) + ')');
+    const plain = await p.$eval('.cln-own-clean .nb-hd .cln-group-count', e => { const w = e.getBoundingClientRect().width, c = document.createElement('span'); c.className = 'cln-group-count'; c.textContent = e.textContent; e.parentNode.appendChild(c); const n = c.getBoundingClientRect().width; c.remove(); return w - n; });
+    ok(Math.abs(plain) < 6, 'count width: the count takes no more room than its own words, so the heading keeps its room (' + plain.toFixed(1) + ' px)');
+    // and a real tick: the section clean heading and the row under it stay where they were
+    const hd = '.cln-own-clean .nb-hd', first = '.cln-own-clean ' + row('sc-grill-02');
+    const place = () => p.evaluate(([hd, first]) => ({ count: document.querySelector(hd + ' .cln-group-count').getBoundingClientRect().width, top: document.querySelector(first).getBoundingClientRect().top + scrollY, text: document.querySelector(hd + ' .cln-group-count').textContent }), [hd, first]);
+    const before = await place();
+    await p.click('.cln-own-clean [data-cln="flow-quick"][data-id="' + id('sc-grill-01') + '"]');
+    await L.waitFor(p, ([hd, was]) => (document.querySelector(hd + ' .cln-group-count') || {}).textContent !== was && !LK_PREP.unsent(), [hd, before.text]);
+    const after = await place();
+    ok(Math.abs(before.count - after.count) < 0.5 && Math.abs(before.top - after.top) < 0.5, 'count width: a tick at Extra large leaves the count and the next row still (' + before.text + ' ' + before.count.toFixed(1) + ' px, ' + after.text + ' ' + after.count.toFixed(1) + ' px; row moved ' + (after.top - before.top).toFixed(1) + ' px)');
+    // 9 of 10 to 10 of 10: the done number keeps room for the total's two digits
+    await p.context().close();
+    const shared = ['c02', 'c03', 'c04', 'c05', 'c06', 'c07', 'c08', 'c09', 'c10', 'c11'].map(c => [c]);
+    p = await L.open(b, '#/cleaning', { who: 'ann', width: 390, wait: 1000, clock: MON, init: pickedGrill, extra: loaded(whole.concat(shared)) });
+    await listed(p); await day(p);
+    await p.addStyleTag({ content: "@font-face{font-family:'Barlow';font-weight:400;src:url(data:font/woff2;base64," + font + ") format('woff2')}" });
+    await p.evaluate(async () => { await document.fonts.load('400 16px Barlow'); document.documentElement.setAttribute('data-text', 'xlarge'); });
+    const tens = await sameDone(), ten = tens.filter(w => /of \d\d/.test(w.was));
+    ok(ten.length >= 1 && tens.every(w => w.same), 'count width: a list of ten or more is as wide at all done (' + say(ten) + ')');
+  });
+
   await step('a chef sees the section jobs in General cleaning', async () => {
     p = await L.open(b, '#/cleaning', { who: 'sam', wait: 1000, clock: MON, extra: loaded([['c01'], ['pd-grill-01'], ['sc-grill-01', 'grill'], ['sc-hot-01', 'hl']]) });
     await listed(p);
