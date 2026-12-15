@@ -8,6 +8,18 @@ Dated entries come first. At the start of a month, move the month before last in
 
 Files: `tests/prep-tick-expiry.test.js`, `docs/flaky-tests.md`.
 
+## Prep standards: the error log is held during the PIN copy check, 16 December 2026
+
+`tests/prep-standards-recovery.test.js` still retried after #1126. The error log's "Screen redrawn again and again" event could be logged for the first time during the PIN copy (the stand-in answers at once, so the admin panel's start, the Backup and the copy's progress draws pass the log's line) and sent to the old kitchen between the two pictures. The test now holds the log's sends after the first picture; the check is unchanged. First event sent during the copy: old fails with the CI message, new passes ([flaky tests](flaky-tests.md#the-error-logs-own-event-during-a-pin-copy)). Tests only.
+
+Files: `tests/prep-standards-recovery.test.js`, `docs/flaky-tests.md`.
+
+## April Fools: the copy-goes check waits for the copy to leave, 16 December 2026
+
+The most retried file after the 14 Dec fixes, with chef-hat-dialog. `tests/april-fools.test.js` read the copy's opacity in the frame the reveal card came, when its 260 ms fade had not moved yet. It now waits for the copy to be taken off the page. Fade held back: old fails with the CI message, new passes ([flaky tests](flaky-tests.md#a-fade-read-in-its-first-frame)). Tests only.
+
+Files: `tests/april-fools.test.js`, `docs/flaky-tests.md`.
+
 ## Wastage: the suggestion test clicks the chip by name, 16 December 2026
 
 One of the three most retried files after the 14 Dec fixes (seven retries). `tests/waste-order-entry.test.js` held the Rice chip across a redraw (a toast ending, or the waste list's own update); on a slow runner the held button was gone. It now clicks the chip by name when it taps. Forced redraw: old fails with the CI message, new passes ([flaky tests](flaky-tests.md#a-chip-held-across-a-toasts-end)). Tests only.
