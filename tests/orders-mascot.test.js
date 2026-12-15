@@ -46,6 +46,36 @@ const state = p => p.evaluate(() => {
     ok(!(await p.$('.o-fin')), 'a line left to order: no mascot');
     await p.context().close();
 
+    // ---- no signal: a tick or a removal that has not reached the server keeps the plain words (reviewer, 15 Dec 2026) ----
+    p = await L.open(b, '#/orders', { who: 'sam', extra: { [order('o1')]: made('o1', 40) } });
+    await L.waitFor(p, () => !!document.querySelector('.o-main [data-p="otick"][data-id="o2"]'));
+    await p.evaluate(() => { __fake.mode = 'hold'; });
+    await p.click('.o-main .nb-box[data-p="otick"][data-id="o2"]');
+    await p.clock.runFor(11 * 60000);
+    await L.waitFor(p, () => /has been ordered/.test((document.querySelector('.o-main .nb-empty') || {}).textContent || ''));
+    ok(!(await p.$('.o-fin')), 'no signal: the last tick is Not sent, so the words show without him');
+    await p.evaluate(() => { __fake.mode = 'ok'; __fake.release(); });
+    await L.waitFor(p, () => !!document.querySelector('.o-fin [data-ofin-art]'));
+    ok(true, 'the tick reaches the server: he stands beside the words');
+    await p.context().close();
+
+    p = await L.open(b, '#/orders', { who: 'sam', extra: { [order('o1')]: made('o1', 40), [order('o3')]: { ...made('o2', 30), text: 'Lemons' } } });
+    await L.waitFor(p, () => !!document.querySelector('.o-main [data-p="otick"][data-id="o2"]'));
+    await p.evaluate(() => { __fake.mode = 'hold'; });
+    await p.evaluate(() => { const x = document.querySelector('.o-main [data-p="odel"][data-id="o2"]'); if (x) x.click(); });
+    if (!(await p.evaluate(() => !!LK_PREP.unsent()))) {
+      await p.click('.o-main [data-ln$="/o2"] .nb-more, .o-main [data-id="o2"].nb-more').catch(() => {});
+      await L.settle(p, 300);
+      await p.click('[data-p="odel"][data-id="o2"]');
+    }
+    await L.waitFor(p, () => !document.querySelector('.o-main [data-p="otick"][data-id="o2"]') && !!LK_PREP.unsent());
+    await L.settle(p, 500);
+    ok(!(await p.$('.o-fin')), 'no signal: the last open line removed and Not sent, so he does not stand there yet');
+    await p.evaluate(() => { __fake.mode = 'ok'; __fake.release(); });
+    await L.waitFor(p, () => !!document.querySelector('.o-fin [data-ofin-art]'));
+    ok(true, 'the removal reaches the server: he stands beside the words');
+    await p.context().close();
+
     // ---- his file does not come: the words stand alone, with no empty room ----
     p = await L.open(b, '#/prep', { who: 'sam', extra: { [order('o1')]: made('o1', 40), [order('o2')]: made('o2', 30) } });
     await p.context().route(/js\/mascot\.js/, r => r.abort());

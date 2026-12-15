@@ -4,7 +4,7 @@ Dated entries come first. At the start of a month, move the month before last in
 
 ## Orders: the mascot beside a finished order list, 15 December 2026
 
-The owner chose "Orders only" when asked again about the mascot on Orders and Functions (`docs/head-chef-decisions.md`). A still beside the page's own "Everything on this list has been ordered.", once every line was ordered and sent; never a play, no second count. Notes: `docs/kitchen-mascot.md` (Beside a finished order list), `docs/mascot-voice-options/brief.md`.
+The owner chose "Orders only" when asked again about the mascot on Orders and Functions (`docs/head-chef-decisions.md`). A still beside the page's own "Everything on this list has been ordered.", once every line was ordered and every change, a removal too, was sent; never a play, no second count. Notes: `docs/kitchen-mascot.md` (Beside a finished order list), `docs/mascot-voice-options/brief.md`.
 
 Files: `js/prep.js` (`ordFinHTML()`, `ordFinPaint()`), `tests/orders-mascot.test.js`, `tests/proofs/orders-mascot.proof.js`, `docs/open-work.md` (item 8 done).
 

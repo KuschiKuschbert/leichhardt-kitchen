@@ -11539,9 +11539,11 @@ if (list.length) sg('oreg', 's');
      mascot stands still beside the page's own words "Everything on this list has been ordered." Only when the list has
      more than one line, was read from the server and every tick reached it. A still: he never plays here, because an
      ordered line stays 10 minutes for Undo and a shared screen locks in 10. No second count, no read, no write. */
-  function ordFinHTML(live) {
+  function ordFinHTML(live, grouped) {
     var words = '<p class="nb-empty">Everything on this list has been ordered. See Ordered today below.</p>';
-    if (S.ordState !== 'ok' || live.length < 2 || live.some(function (x) { return x._unsent; })) return words;
+    // every change must have reached the server, a removal too: a removed line is out of live at once, while the server
+    // still holds it open until it answers (as finOk() on Prep; the reviewer, 15 Dec 2026)
+    if (S.ordState !== 'ok' || live.length < 2 || (S.ordLines || []).some(function (x) { return x._unsent && !grouped.has(x.id); })) return words;
     return '<div class="nb-fin o-fin"><span class="nb-fin-art" data-ofin-art aria-hidden="true"></span><div class="nb-fin-w">' + words + '</div></div>';
   }
   /* After each draw of Orders: his still in its place. js/mascot.js loads once, when the finished list first shows. A
@@ -11615,7 +11617,7 @@ if (list.length) sg('oreg', 's');
     var offO = S.ordState === 'offline' ? '<p class="nb-empty" role="status">' + OFF_LIST + '</p>' : '';
     var body =
       (S.ordState === 'error' ? readErr(pageErr(), 'orders') :
-        offO + (shown.length ? '<ul class="nb-rows' + (br && onToday ? ' o-requests' : '') + '">' + shown.slice().sort(br && onToday ? requestOrder : byAdded).map(ordRow).join('') + '</ul>' : (combined || offO ? '' : live.length ? ordFinHTML(live) : S.ordState === 'ok' ? '<p class="nb-empty">Nothing on the order list for ' + esc(dayName(S.ordDate).toLowerCase()) + ' yet.</p>' : inkWait('Loading the order list...', 'orders', 4))));
+        offO + (shown.length ? '<ul class="nb-rows' + (br && onToday ? ' o-requests' : '') + '">' + shown.slice().sort(br && onToday ? requestOrder : byAdded).map(ordRow).join('') + '</ul>' : (combined || offO ? '' : live.length ? ordFinHTML(live, groupedIds) : S.ordState === 'ok' ? '<p class="nb-empty">Nothing on the order list for ' + esc(dayName(S.ordDate).toLowerCase()) + ' yet.</p>' : inkWait('Loading the order list...', 'orders', 4))));
     return whoTopHTML() + tabs +
       '<section class="nb-page o-page"><header class="nb-ph"><div><h2 class="nb-title" id="rtitle" tabindex="-1">Order list</h2><span class="nb-date">' + esc(longDate(S.ordDate)) + '</span></div>' +
       (S.ordState !== 'offline' && (S.ordState === 'ok' || live.length) ?
