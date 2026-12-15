@@ -205,8 +205,11 @@ async function handover(p, label, expectedAttempts = 1) {
       if (await other.count() && await other.isVisible()) await other.click();
       await L.settle(ambiguous, 200);
       const after = await snapshot(ambiguous);
-      ok(after.unsent && after.who === 'ann' && after.blocked === 'ann' && !after.done && !after.error, label + ': change-person taps cannot discard pending work or transfer its recorder');
-      ok(after.text === draft && after.dirty && !after.private, label + ': the original draft remains hidden and retained');
+      // docs/device-sessions.md (11 Dec 2026): on a locked shared screen the next person's second Not me lets an uncertain
+      // write go, never replaying it. Before 15 Dec this screen had no Not me at all once Ann was off the list, so the
+      // check below used to see the work still held only because nobody could reach the button (the reviewer)
+      ok(!after.unsent && !after.blocked && !after.lock && !after.done, label + ': the second Not me lets the uncertain write go and hands the screen over');
+      ok(after.text !== draft && !after.private && !(await ambiguous.evaluate(() => Object.values(__fake.dump()).some(v => v && v.by === 'sam' && /Original/.test(v.text || '')))), label + ': the original draft is not shown to the next person, and nothing of Ann\'s is recorded as Sam');
       ok(after.attempts === 1 && after.saved?.by === 'ann' && after.saved?.text === 'Original staff operation', label + ': uncertain work is never replayed, even when a local snapshot contains it');
       ok(!ambiguous.errors.length, label + ': no browser errors ' + ambiguous.errors.join(' | '));
     } catch (error) {
