@@ -49,9 +49,11 @@ async function log(p, text, amt, unit, before) {
 
   // a suggestion fills unit, reason and section from the last time
   await p.fill('#w-text', 'Ric'); await L.settle(p, 250);
-  const sg = await p.$('[data-p="wsugg"]');
+  // the chip is found by its name when it is tapped: the end of the last toast draws the page again and builds new
+  // chips in the same place (a held button was gone by then on a slow runner; docs/flaky-tests.md)
+  const sg = await p.$('[data-p="wsugg"]:text-is("Rice")');
   ok(!!sg, 'waste: typing Ric suggests Rice');
-  if (sg) { await sg.click(); await L.settle(p, 250); }
+  if (sg) { await p.click('[data-p="wsugg"]:text-is("Rice")'); await L.settle(p, 250); }
   ok(await p.evaluate(() => (document.querySelector('[data-p="wunit"][aria-checked="true"]') || {}).textContent) === 'portions' && await p.inputValue('#w-sec') === 'Pans', 'waste: the suggestion fills the unit and section used last time');
 
   // a slip in the item still offers it (15 Nov 2026, as recipe search does); nothing is filled until it is tapped
