@@ -2567,17 +2567,26 @@ window.LK_DATA = {
       id: 'diane-sauce', no: '77', kind: 'batch', forLine: "For the Grill Maiden's Board", name: 'Diane Sauce', short: 'Diane sauce', art: 'diane-sauce',
       yield: 'Batch: 12 L. One portion of sauce is 50 ml.',
       ingredients: [
-        { q: '1150 g', name: 'Gravy powder', note: 'Maggi Classic GF Supreme', none: false },
+        { q: '3', name: 'Onions', note: 'diced', none: true },
         { q: '125 g', name: 'Crushed garlic', none: false },
+        { q: '[Qty]', name: 'Thyme', note: '[amount to confirm]', none: true },
         { q: '1000 ml', name: 'Red cooking wine', none: false },
-        { q: '1 L', name: 'Cooking cream', tags: ['Milk'] },
         { q: '250 ml', name: 'Worcestershire sauce', tags: ['Fish?', 'Gluten?', 'Soy?'] },
         { q: '500 g', name: 'Tomato sauce', link: 'tomato-sauce' },
-        { q: '6 L', name: 'Water', note: 'cold, for the slurry', none: false },
-        { q: '3 L', name: 'Water', note: 'for the pot', none: false }
+        { q: '1 L', name: 'Cooking cream', tags: ['Milk'] },
+        { q: '3 L', name: 'Water', note: 'for the pot', none: false },
+        { q: '1150 g', name: 'Gravy powder', note: 'Maggi Classic GF Supreme', none: false },
+        { q: '6 L', name: 'Water', note: 'cold, for the slurry', none: false }
       ],
       sections: [
-        { title: 'Method', steps: ['Cook off the ingredients individually, starting with the garlic.', 'Deglaze with the red cooking wine.', 'Add the Worcestershire sauce and the tomato sauce. [Order to confirm]', 'Top up with the cooking cream and the 3 L of water, and bring it to the boil.', 'In a separate bowl, whisk the gravy powder into 6 L of cold water until there are no lumps.', 'Pour the slurry into the boiling pot, stirring all the time. Bring it back to the boil and simmer for 3 minutes.'] }
+        { title: 'Method', steps: [
+          'Cook off the ingredients individually, starting with the diced onions, then the garlic, then the thyme.',
+          'Deglaze with the red cooking wine.',
+          'Add the Worcestershire sauce and the tomato sauce. [Order to confirm]',
+          'Add the cooking cream and the 3 L of water, and bring it to the boil.',
+          'In a separate bowl, whisk the gravy powder into 6 L of cold water until there are no lumps.',
+          'Pour the slurry into the boiling pot, stirring all the time. Bring it back to the boil and simmer for 3 minutes.'
+        ] }
       ],
       contains: [{ allergen: 'Milk', from: 'cooking cream' }],
       check: [{ allergen: 'Fish', from: 'Worcestershire sauce' }, { allergen: 'Gluten', from: 'Worcestershire sauce' }, { allergen: 'Soy', from: 'Worcestershire sauce' }],

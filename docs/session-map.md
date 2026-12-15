@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## The Diane sauce has its onions and thyme, in pot order, 15 December 2026
+
+The owner said the Diane card lacked 3 diced onions and the thyme, and that its lines and method should follow the pot: onions, then garlic (`docs/head-chef-decisions.md`, 15 Dec). The card adds both lines, puts the ingredients in pot order and gives the cooking cream its own step. The thyme amount is `[Qty]` until the head chef gives it. The card is in `bookCards.taken`, so the phones show the file's card while his saved copy is still the one the fold took; a newer save of his shows first, and the fold's lists handle that.
+
+Files: `js/data.js`, `docs/head-chef-decisions.md`, `docs/session-map.md`, `README.md`. Tests: `tests/recipes.test.js` (the onion and thyme lines, the pot order, the method; the old card fails them), `tests/proofs/diane-sauce.proof.js`.
+
 ## Cleaning: a heading's count holds still through a tick, 15 December 2026
 
 Found by the third council on Cleaning's name and look ([brief](cleaning-name-look-options/brief.md), break-it K2, reproduced). In the kitchen's Barlow the digits are of different widths, so "0 of 1" is wider than "1 of 1". At Extra large text on a phone a long heading ("Hot larder: section clean") wrapped at "0 of 1" and fitted one line at "1 of 1", and the rows under it moved up 10 px on a tick. Every Cleaning heading count (a cook's group, a section clean, a closed section line, and the chef's "0/9") now uses digits of one width, and the done number keeps room for as many digits as the total, so 9 of 10 to 10 of 10 holds still too (`countBox()` in `js/cleaning.js`). The count takes no more room than its words, so the heading keeps its room. Inline styles, so a phone with the older saved stylesheet gets it too. The words are unchanged. The new checks load the council's local Barlow and fail on the old page.
