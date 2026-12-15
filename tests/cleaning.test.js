@@ -176,6 +176,16 @@ async function open(b, options = {}) {
     await L.waitFor(p, () => !!document.querySelector('.cln-row[data-id="pass"] .cln-row-error'));
     const newer = await record(p, 'pass');
     ok(newer.done && newer.workerId === 'bo' && newer.version === 3, 'stale Undo cannot erase a newer completion cycle');
+    await p.context().close();
+    // the server refuses a tick (another screen got there first): the row says so in plain words and sends the cook to
+    // Refresh, never the database's own "Missing or insufficient permissions." (the reviewer, 15 Dec 2026)
+    p = await open(b); await L.waitFor(p, () => document.querySelectorAll('.cln-row').length === 2);
+    await p.evaluate(() => { __fake.deny = /cleaning(Done|Actions)\//; });
+    await tick(p);
+    await L.waitFor(p, () => !!document.querySelector('.cln-row[data-id="coldroom"] .cln-row-error'));
+    const said = await L.txt(p, row('coldroom'));
+    ok(!/Missing or insufficient|permission/i.test(said) && /Tap Refresh/.test(said), 'a refused tick says it in plain words and to tap Refresh (' + said.replace(/\s+/g, ' ') + ')');
+    await p.evaluate(() => { __fake.deny = null; });
   });
 
   await step('no tick permission', async () => {
