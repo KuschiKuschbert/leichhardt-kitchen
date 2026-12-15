@@ -35,10 +35,12 @@ async function run() {
   planner.change('ingredient','1');
   await planner.act('include');
   await planner.change('section','grill');
-  assert.match(html(),/Section minimum: 800 g/);
+  assert.match(html(),/Prep minimum: 800 g/);
   planner.change('ready','200');
   await planner.act('calculate');
-  assert.match(html(),/Enter expected sales for 350 g Flank Steak/);
+  assert.match(html(),/Type tomorrow’s sales for 350 g Flank Steak\./);
+  // plain words (chef first, 15 Dec 2026): no "expected", "Weekly average", "override" or "section standards"
+  assert.doesNotMatch(html(),/[Ee]xpected|Weekly average|override|standard/);
   planner.change('count-0','10');
   planner.change('count-1','5');
   await planner.act('calculate');
@@ -62,7 +64,7 @@ async function run() {
   planner.reset(); html();
   planner.change('product','Flank special'); planner.change('recipe','rump-250');
   assert.doesNotMatch(html(),/Mushroom sauce, 80 ml/);
-  assert.doesNotMatch(html(),/Section minimum: 800 g/);
+  assert.doesNotMatch(html(),/Prep minimum: 800 g/);
   console.log('PASS linked recipe quantities, two dishes, weekly allocation, par conversion, stock, zero, changed recipes and optional sauce');
 }
 run().catch(error => { console.error(error); process.exit(1); });

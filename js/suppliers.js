@@ -1020,6 +1020,7 @@
     if (/disagree on a supplier item/.test(r)) return 'Another dish uses the same supplier item with a different pack size. Check both.';
     if (/^Confirm a sales link for this supplier item/.test(r)) return 'Link a dish to this supplier item first.';
     if (/^Confirm a common portion unit/.test(r)) return 'The dishes using this item count it in units that do not add up. Check their links.';
+    if (/^Weekly demand is available/.test(r)) return 'The weeks saved have no daily sales, so type the sales need.';
     return r;
   }
   // Where each dish of the sales week stands. The groups add up to every dish in the report. card: linked, and its

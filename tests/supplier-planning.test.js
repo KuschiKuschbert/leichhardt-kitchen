@@ -46,6 +46,9 @@ async function run(browser) {
   await p.fill(qty, '6');
   ok(!await p.locator(cmd('sales-trial')).count() && (await p.locator(own('open')).innerText()).trim() === 'Order from sales', 'a linked item shows Order from sales with no trial switch');
   await p.click(cmd('sales-links'));
+  await p.locator(plan('archive')).waitFor({ state: 'visible' });
+  const archiveWords = (await p.locator(plan('archive')).innerText()).trim() + ' / ' + await L.txt(p, '.su-sales-links');
+  ok(/^Add this week’s sales \//.test(archiveWords) && /For a guess day by day, import a report with daily sales\./.test(archiveWords) && !/planning week|trading dates|weekly totals/.test(archiveWords), 'Sales links says Add this week’s sales, in plain words (' + archiveWords.slice(0, 160).replace(/\s+/g, ' ') + ')');
   await p.click(plan('archive'));
   await L.waitFor(p, path => window.__fake.dump()[path]?.v === 1, week);
   ok(!await p.evaluate(() => window.publishedPeriods.length), 'enrolling an existing week leaves the upload reminder alone');
@@ -101,8 +104,12 @@ async function run(browser) {
   await p.fill(field('expected'),'18');
   await p.fill(field('ready'),'6');
   await p.fill(field('minimum'),'20');
+  // plain words (chef first, 15 Dec 2026): what the team usually sells, the sales need, prep minimum and Work out the prep
+  const prepWords = await L.txt(p, '.su-sales-row .su-sales-form');
+  ok(/You usually sell about [\d.]+ \w+ a week, going by (last week|the last \d+ weeks)\./.test(prepWords) && (await p.locator(own('calculate')).innerText()).trim() === 'Work out the prep' && !/Weekly average|[Ee]xpected demand|Calculate|standard/.test(prepWords), 'Tomorrow’s prep says what the team usually sells and Work out the prep, with no Weekly average, Expected demand or Calculate (' + prepWords.replace(/\s+/g, ' ').slice(0, 160) + ')');
   await p.click(own('calculate'));
-  ok(/Get ready 14 pieces/i.test(await L.txt(p,'.su-plan-result')), 'Tomorrow considers the confirmed floor and usable pieces');
+  const got = await L.txt(p,'.su-plan-result');
+  ok(/Get ready 14 pieces/i.test(got) && /Needed: 20 pieces \(the prep minimum\)\. Still usable: 6 pieces\./.test(got), 'Tomorrow considers the confirmed floor and usable pieces, and says so in words (' + got.replace(/\s+/g, ' ') + ')');
   await p.click(plan('recipe'));
   await p.getByRole('heading',{name:'Recipe prep for tomorrow'}).waitFor({state:'visible'});
   ok(await p.locator('[data-recipe-field="product"]').count()===1, 'made components use the recipe planning flow');

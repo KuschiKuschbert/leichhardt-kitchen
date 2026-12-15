@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Sales planning in plain words, 15 December 2026
+
+Chef first, plain words (`docs/chef-first.md`). Tomorrow's prep on a supplier item and Recipe prep said "Weekly average", "Expected demand", "Section standard", "Calculate prep" and "Target 20 pieces, usable 6 pieces"; Sales links said "planning weeks" and "Include current weekly totals". They now say what the team usually sells, the sales need, the prep minimum and **Work out the prep**, with the answer's working in words. Words only; the same steps.
+
+Files: `js/supplier-planning.js`, `js/sales-recipe-prep.js`, `js/supplier-sales-core.js` (the prep answer's working), `js/suppliers.js` (the no-daily-sales line), `tests/supplier-planning.test.js` (3 checks fail on the old words), `tests/sales-recipe-prep.test.js`, `tests/supplier-sales.test.js` and `tests/proofs/sales-links-plain.proof.js` (the weeks line), `tests/proofs/sales-plan-words.proof.js`, `docs/supplier-sales.md`, `docs/chef-first.md`, `docs/session-map.md`.
+
 ## The training helpers and who was In training come out of the night job, 15 December 2026
 
 The last part of the retired Training pages. `js/analysis-core.js` kept eight training helpers nothing in the book called, and one of them fed `learn` (who was In training) into `teamsum/main` every night, read by nothing since 10 Nov 2026. The helpers are gone, and the nightly job no longer reads the whole `training` collection (1 read per record a night) or writes `learn`. Saved `training/*` records, their rules and the backup stay.
