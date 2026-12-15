@@ -25,7 +25,7 @@ const programme = {
 async function station(b, width, more) {
   const p = await L.open(b, '#/', { who: 'ann', clock, width, height: width > 1000 ? 1080 : 844, touch: true, deviceMode: 'shared',
     profile: { v: 2, mode: 'shared', ownerId: '', sec: 'grill' }, ...(more || {}),
-    init: `localStorage.setItem('lk.sec.ann', ${JSON.stringify(JSON.stringify({ d: day, sec: 'grill', name: 'Grill', self: true, at: clock }))});`, extra: programme });
+    init: `localStorage.setItem('lk.sec.ann', ${JSON.stringify(JSON.stringify({ d: day, sec: 'grill', name: 'Grill', self: true, at: clock }))});`, extra: { ...programme, ...((more || {}).jobs || {}) } });
   await L.waitFor(p, () => location.hash === '#/night-close' && !!document.querySelector('#night-guide [data-night-step]'));
   await L.waitFor(p, () => !/Checking/.test(document.querySelector('[data-night-status]').textContent) && !!document.querySelector('[data-night-book] .cln-row'));
   if (await p.getAttribute('[data-night-step="0"]', 'aria-current') !== 'step') {
@@ -189,6 +189,16 @@ async function who(p) {
     await p.click('[data-night-step="1"]'); await p.click('[data-night-step="0"]');
     await L.waitFor(p, () => /0 of 2 done/.test(document.querySelector('[data-night-book]').innerText));
     ok(await p.locator('[data-night-book] .cln-row').count() === 2 && await tab(p, 0) === '2 left' && await p.locator('.nc-step').textContent() === 'Pack down', 'older Cleaning script: the rows, the count line, the step name and its state still show');
+    await p.context().close();
+
+    // a job recorded after each service in Pack down: its count line says Record each, the cook page's words
+    // (chef first, plain words, 15 Dec 2026), not "Record each occurrence"
+    p = await station(b, 390, { jobs: { [key('cleaningTasks/c03')]: task('c03', 'grill') } });
+    await p.evaluate(() => { const old = LK_CLEANING.mountClose; LK_CLEANING.mountClose = (root, o) => old(root, Object.assign({}, o, { compact: false })); });
+    await p.click('[data-night-step="1"]'); await p.click('[data-night-step="0"]');
+    await L.waitFor(p, () => !!document.querySelector('[data-night-book] .cln-page[aria-label="Pack down"] > .hint .p-link'));
+    const line = await p.locator('[data-night-book] .cln-page[aria-label="Pack down"] > .hint').first().innerText();
+    ok(/^Record each\b/.test(line) && !/occurrence/.test(line), 'record each: Pack down with a job recorded each service says Record each, in plain words (' + line + ')');
     await p.context().close();
   } finally { await b.close(); }
   L.report(R);

@@ -681,6 +681,14 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     ok(ten.length >= 1 && tens.every(w => w.same), 'count width: a list of ten or more is as wide at all done (' + say(ten) + ')');
   });
 
+  // the chef's line about jobs recorded each time says it as the cook's page does (chef first, plain words, 15 Dec 2026)
+  await step('a chef reads the record each line in the same words as a cook', async () => {
+    p = await L.open(b, '#/cleaning', { who: 'sam', wait: 1000, clock: MON, extra: loaded([['c01'], ['c03']]) });
+    await listed(p);
+    const said = await p.locator('.cln-coverage').innerText();
+    ok(/^Jobs after each service, prep or use: record each one\. The count only knows the ones recorded\./.test(said) && !/count each time/.test(said), 'chef: the line says record each one, the cook\'s words (' + said + ')');
+  });
+
   await step('a chef sees the section jobs in General cleaning', async () => {
     p = await L.open(b, '#/cleaning', { who: 'sam', wait: 1000, clock: MON, extra: loaded([['c01'], ['pd-grill-01'], ['sc-grill-01', 'grill'], ['sc-hot-01', 'hl']]) });
     await listed(p);
