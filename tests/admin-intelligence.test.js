@@ -23,9 +23,16 @@ const editSavedReference = async (p, label) => {
     await L.adminTab(p, 'references'); await L.waitFor(p, () => /latest analysis run failed/.test(document.body.textContent));
     ok(await p.evaluate(() => getComputedStyle(document.querySelector('.a-groups')).display) === (width < 1000 ? 'grid' : 'flex'), width + ': the rooms are a row on a phone and a rail on a laptop');
     await L.adminTab(p, 'analysis'); await p.locator('[data-ai="item"]').first().click();
-    ok(/Confirmed or explicit source reference/.test(await L.txt(p, '.ai-workspace')), width + ': confirmed item evidence');
+    ok(/Linked to a recipe, guide or supplier item\./.test(await L.txt(p, '.ai-workspace')), width + ': a linked item says so in plain words');
+    // plain words on Where items came from (chef first, 15 Dec 2026): no technical word anywhere in the room, its folds
+    // opened, and no record id on a line (docs/chef-first.md, Plain words)
+    const plain = async () => { await p.evaluate(() => document.querySelectorAll('.ai-workspace details, details[data-ai-disclosure]').forEach(d => { d.open = true; })); return L.txt(p, '#a-body, .ai-workspace'); };
+    const TECH = /evidence|generation|infrastructure|coverage|explicit|unconfirmed|data quality|source counts|recorded|record:|reference|analysis/i;
+    let said = await plain();
+    ok(!TECH.test(said) && /Days counted/.test(said) && /What the book has|Lines counted, by book/.test(said), width + ': the item says what was written, in plain words (' + ((said.match(TECH) || [])[0] || 'none') + ')');
     await p.locator('[data-ai="evidence"]').first().click(); await L.settle(p, 500);
-    ok(/Record: w/.test(await L.txt(p, '.ai-workspace')), width + ': opens daily source evidence');
+    said = await plain();
+    ok(/Lines written on \d{1,2} [A-Z][a-z]{2} \d{4}/.test(said) && /Milk/.test(said) && !/Record: w/.test(said) && !TECH.test(said), width + ': a day\'s lines show the day in words and no record id (' + ((said.match(TECH) || [])[0] || 'none') + ')');
     ok(await p.locator('.ai-workspace a[href="#/r/laksa"]').count() === 1, width + ': recipe reference');
     await editSavedReference(p, 'Milk reference');
     await p.click('[data-ai="save"]');
