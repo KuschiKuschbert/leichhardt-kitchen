@@ -6,6 +6,12 @@ Dated entries come first. At the start of a month, move the month before last in
 
 The second session's review found a dead end. A cook's typed line was held by the idle lock on a shared screen, then the head chef marked the cook Stopped working here. Their name and PIN screen went, Who are you? offered no Not me, and every other name was told "Sign in as the person whose work is waiting first". `whoHTML()` in `js/prep.js` now shows whose work is kept and the same Not me as the PIN screen when held work has no name left to show it; the second tap lets it go (`whoChange()`, `dropHeld()`), as the 11 Dec rule says. `tests/lock-held-escape.test.js` gains this case (it fails on the old code) and a cleaning draft case (the reviewer's nit). `tests/device-revoked-work.test.js` now checks the 11 Dec contract for an uncertain save after removal: the second Not me lets it go and hands over, never replayed and never as the next person; it had seen the work still held only because the button was missing. Note: `docs/device-sessions.md`.
 
+## Functions: an earlier trip's Undo after another cook finished the round, 16 December 2026
+
+The second session's third check (Functions writes) found it, reproduced on the emulator. Ann sends part of a round; Sam's trip sends the rest and ticks the round's own Sent record as Sam. Ann's Undo of her trip 1 also had to take Sam's tick back, which the rules leave to Sam or a chef, so the whole write was refused and Ann read that only the sender can take a trip back. Her shelf now says "Sam's trip finished the round: a chef can undo" in place of Undo, and `tripUndo()` writes nothing in that case. A chef's Undo is as before. No rules change: the rules suite pins the refusal and the chef's way.
+
+Files: `js/functions.js` (`legOf()`, `undoBlockedBy()`, `tripUndo()`, the shelf), `css/app.css` (`.fn-svc-nou`), `tests/fn-trip-undo-other.test.js` (2 of 10 fail on the old code), `tests/rules/rules.test.mjs` (two senders), `tests/proofs/fn-trip-undo-other.proof.js`, `docs/code-contracts.md`, `docs/prep-book.md`.
+
 ## Orders: the mascot beside a finished order list, 15 December 2026
 
 The owner chose "Orders only" when asked again about the mascot on Orders and Functions (`docs/head-chef-decisions.md`). A still beside the page's own "Everything on this list has been ordered.", once every line was ordered and every change, a removal too, was sent; never a play, no second count. Notes: `docs/kitchen-mascot.md` (Beside a finished order list), `docs/mascot-voice-options/brief.md`.
