@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Wastage: a staff entry is for today, in the saver's own name, 15 December 2026
+
+The second session's review found that the wastage create rule checked Add and the field shapes only. A staff entry now also needs today or yesterday as its day, `addedById` the saver's own (or both `addedById` and `addedBy` empty), and an `addedAt` from the last two days and no more than a minute ahead. A sous chef's Undo also refuses an old line stamped ahead. The book already sends these, so nothing on screen changes. A phone that saved offline more than a day before it reconnects has that line refused, as for any refused write. Stricter: published after the code (the code needs nothing new). Note: `docs/code-contracts.md` (Wastage).
+
+Files: `firestore.rules` (waste lines create), `tests/rules/rules.test.mjs`, `tests/rules/capabilities.test.mjs` (its wastage write now has the book's own fields).
+
 ## Night close: jobs recorded after each service never hold Finish, 15 December 2026
 
 The owner's choice (`docs/head-chef-decisions.md`): a job recorded after each service, prep or use is left out of its Night close step's count, so a Pack down of only such jobs is Done and Finish can show. Its row stays. A refused, unsent, unable to complete or second check record still holds the step. Before, the step said Record each and Finish never showed.
