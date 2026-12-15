@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Reports: the CSV export test holds the error log, 16 December 2026
+
+`tests/csv-text.test.js` compared every saved record before and after each export. The admin panel's start, about 40 draws in the stand-in, makes the error log record "Screen redrawn again and again" and send it 5 s later, during a later export on a slow runner. The test now sends it first and holds the log; the check names any changed path. First event sent during an export: old fails, new passes ([flaky tests](flaky-tests.md#the-admin-panels-own-redraw-event-during-an-export)). Tests only.
+
+Files: `tests/csv-text.test.js`, `docs/flaky-tests.md`.
+
 ## Wastage: the suggestion test clicks the chip by name, 16 December 2026
 
 One of the three most retried files after the 14 Dec fixes (seven retries). `tests/waste-order-entry.test.js` held the Rice chip across a redraw (a toast ending, or the waste list's own update); on a slow runner the held button was gone. It now clicks the chip by name when it taps. Forced redraw: old fails with the CI message, new passes ([flaky tests](flaky-tests.md#a-chip-held-across-a-toasts-end)). Tests only.
