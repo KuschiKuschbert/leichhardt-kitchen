@@ -428,6 +428,41 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
   });
 
   // ---- step 3: a shared kitchen screen set to a section ----
+  // design M, what the council left to check in the built page (15 Dec 2026, docs/cleaning-name-look-options/brief.md,
+  // Still to check): the words in the header, the small lines, the counts and the hints are readable on their real
+  // surfaces, and a tick moves nothing, on a phone and on a section screen, at normal and Extra large text.
+  // The book has one look (no dark mode), so these are its colours.
+  for (const [width, height, where] of [[390, 844, {}], [1920, 1080, { touch: true, deviceMode: 'shared', profile: screen('grill') }]]) for (const size of ['normal', 'xlarge']) await step('design M readable and still at ' + width + ', ' + size + ' text', async () => {
+    p = await L.open(b, '#/cleaning', { who: 'ann', width, height, wait: 1000, clock: MON, init: pickedGrill, extra: loaded(whole), ...where });
+    await listed(p); await day(p);
+    await p.evaluate(s => document.documentElement.setAttribute('data-text', s), size); await L.settle(p, 200);
+    const worst = await p.evaluate(() => {
+      // a colour as Chrome gives it: rgb(), rgba() or color(srgb r g b / a), the last on 0 to 1
+      const rgba = s => { const c = (s.match(/[\d.]+/g) || []).map(Number), srgb = /^color\(srgb/.test(s); const v = srgb ? c.slice(0, 3).map(x => x * 255).concat(c.length > 3 ? c[3] : 1) : c; return v.length === 3 ? v.concat(1) : v; };
+      const over = (a, b) => { const al = a[3] + b[3] * (1 - a[3]); return al ? [0, 1, 2].map(i => (a[i] * a[3] + b[i] * b[3] * (1 - a[3])) / al).concat(al) : [0, 0, 0, 0]; };
+      const lum = c => c.slice(0, 3).map(x => { x /= 255; return x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }).reduce((n, x, i) => n + x * [.2126, .7152, .0722][i], 0);
+      const ratio = e => { let f = rgba(getComputedStyle(e).color), bg = [0, 0, 0, 0];
+        for (let n = e; n; n = n.parentElement) { const st = getComputedStyle(n), c = rgba(st.backgroundColor), a = +st.opacity; f = over(f, c); bg = over(bg, c); f[3] *= a; bg[3] *= a; }
+        f = over(f, [255, 255, 255, 1]); bg = over(bg, [255, 255, 255, 1]); const A = lum(f), B = lum(bg); return (Math.max(A, B) + .05) / (Math.min(A, B) + .05); };
+      const kinds = { 'the header words': '.cln-readline *', 'the small lines': '.cln-body .nb-meta', 'the counts': '.cln-body .cln-group-count', 'the section clean words': '.cln-mine-title small', 'the hints': '.cln-body .hint' };
+      return Object.entries(kinds).map(([kind, sel]) => {
+        const els = [...document.querySelectorAll(sel)].filter(e => e.offsetParent && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()));
+        const rs = els.map(ratio), low = Math.min(...rs);
+        return { kind, n: els.length, low, text: els.length ? els[rs.indexOf(low)].textContent.trim().slice(0, 24) : '' };
+      }).filter(k => k.n);
+    });
+    ok(worst.length >= 4 && worst.every(k => k.low >= 4.5), width + ' ' + size + ': every piece of design M passes 4.5:1 on its own surface (' + worst.map(k => k.kind + ' ' + k.low.toFixed(2)).join(', ') + ')');
+    // a tick in the leading Pack down: no heading, row or line on the page moves
+    const tops = () => p.$$eval('.cln-body .cln-row, .cln-body .nb-hd, .cln-line', es => es.map(e => Math.round(e.getBoundingClientRect().top + scrollY)));
+    const before = await tops(), tick = '.cln-mine [data-cln="flow-quick"][data-id="' + id('pd-grill-01') + '"]';
+    await p.click(tick);
+    await L.waitFor(p, sel => !LK_PREP.unsent() && document.querySelector(sel).closest('.cln-row').classList.contains('is-done'), tick);
+    await L.settle(p, 300);
+    const after = await tops(), moved = before.filter((t, i) => after[i] !== t).length;
+    ok(before.length === after.length && moved === 0, width + ' ' + size + ': a tick moves nothing on the page (' + moved + ' of ' + before.length + ' moved)');
+    ok(!(await L.overflow(p)), width + ' ' + size + ': no sideways scroll');
+  });
+
   await step('a station screen opens on its own section', async () => {
     p = await L.open(b, '#/cleaning', { who: 'ann', wait: 1000, clock: MON, deviceMode: 'shared', profile: screen('grill'), init: pickedPans, extra: loaded(whole) });
     await listed(p); await day(p);
@@ -679,6 +714,14 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     await p.evaluate(async () => { await document.fonts.load('400 16px Barlow'); document.documentElement.setAttribute('data-text', 'xlarge'); });
     const tens = await sameDone(), ten = tens.filter(w => /of \d\d/.test(w.was));
     ok(ten.length >= 1 && tens.every(w => w.same), 'count width: a list of ten or more is as wide at all done (' + say(ten) + ')');
+  });
+
+  // the chef's line about jobs recorded each time says it as the cook's page does (chef first, plain words, 15 Dec 2026)
+  await step('a chef reads the record each line in the same words as a cook', async () => {
+    p = await L.open(b, '#/cleaning', { who: 'sam', wait: 1000, clock: MON, extra: loaded([['c01'], ['c03']]) });
+    await listed(p);
+    const said = await p.locator('.cln-coverage').innerText();
+    ok(/^Jobs after each service, prep or use: record each one\. The count only knows the ones recorded\./.test(said) && !/count each time/.test(said), 'chef: the line says record each one, the cook\'s words (' + said + ')');
   });
 
   await step('a chef sees the section jobs in General cleaning', async () => {
