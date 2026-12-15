@@ -32,7 +32,7 @@ const editSavedReference = async (p, label) => {
       return t;
     };
     let words = await roomWords();
-    ok(!LINKS_TECH.test(words) && /names? to check\. Days counted: \d{1,2} [A-Z][a-z]{2} \d{4}/.test(words), width + ': Match item names says it in plain words (' + ((words.match(LINKS_TECH) || [])[0] || 'none') + ')');
+    ok(!LINKS_TECH.test(words) && /names? to check\. \d{1,2} [A-Z][a-z]{2} \d{4}/.test(words), width + ': Match item names says it in plain words (' + ((words.match(LINKS_TECH) || [])[0] || 'none') + ')');
     await p.locator('[data-ai="new-reference"]').first().click(); await L.settle(p, 300);
     words = await roomWords();
     ok(!LINKS_TECH.test(words) && /Check the match/.test(words) && /The name as the team writes it/.test(words), width + ': checking a match says it in plain words (' + ((words.match(LINKS_TECH) || [])[0] || 'none') + ')');

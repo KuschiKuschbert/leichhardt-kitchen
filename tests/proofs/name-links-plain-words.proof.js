@@ -32,7 +32,7 @@ module.exports = {
       await P.step(width + ' px: the owner opens Match item names, its fold opened', p, null, { full: true });
       let t = await L.txt(p, '.ai-workspace');
       await P.check(width + ' px: last night\'s failed run is said in kitchen words', async () => /Last night's numbers did not come in/.test(t));
-      await P.check(width + ' px: "1 name to check", the days in words, and Cream "Not matched yet"', async () => /1 name to check\. Days counted: \d{1,2} [A-Z][a-z]{2} \d{4}/.test(t) && /Not matched yet\s*Cream/.test(t));
+      await P.check(width + ' px: "1 name to check" with the days in words, and Cream "Not matched yet"', async () => /1 name to check\. \d{1,2} [A-Z][a-z]{2} \d{4}/.test(t) && /Not matched yet\s*Cream/.test(t));
       await P.check(width + ' px: no technical word (reference, recorded, revision, analysis, summary, queue, source)', async () => !TECH.test(t));
       await p.locator('[data-ai="review-reference"]').first().click(); await L.settle(p, 400); await open();
       await P.step(width + ' px: the owner taps Cream to match it', p, null, { full: true });
