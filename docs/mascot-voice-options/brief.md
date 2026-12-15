@@ -85,3 +85,5 @@ Round 2 of the Home line (direction 1) was not asked for.
 **Recommendation for the owner.** Orders as a still beside its own finish sentence, built after design A has been seen in the kitchen for a few weeks (head chef, skeptic). Functions only with the new words, on the function's own page, if the owner still wants it. Cleaning not until it is on for the team.
 
 **The owner's answer, 17 November 2026:** "wait for the mascot on orders and functions just yet. remind me again in a month." Nothing is built. A reminder is set for 17 December 2026, when design A (today finishes today, live from #741) will have run a month, as the head chef and skeptic reviewers asked.
+
+**The owner's answer, 15 December 2026:** "Orders only", the recommendation: a still beside "Everything on this list has been ordered.", no play and no second count. Built the same day ([kitchen mascot](../kitchen-mascot.md), Beside a finished order list). Functions and Cleaning have no mascot.
