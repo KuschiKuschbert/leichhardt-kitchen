@@ -4,7 +4,7 @@ Dated entries come first. At the start of a month, move the month before last in
 
 ## The Diane sauce has its onions and thyme, in pot order, 15 December 2026
 
-The owner said the Diane card lacked 3 diced onions and the thyme, and that its lines and method should follow the pot: onions, then garlic (`docs/head-chef-decisions.md`, 15 Dec). The card adds both lines, puts the ingredients in pot order and gives the cooking cream its own step. The owner asked for the To come and the order to confirm gone: thyme is 0.5 bunch (as on the 12 L mushroom and peppercorn sauces), and the Worcestershire sauce goes in, then the tomato sauce. The card is in `bookCards.taken`, so the phones show the file's card while his saved copy is still the one the fold took; a newer save of his shows first, and the fold's lists handle that.
+The owner said the Diane card lacked 3 diced onions and the thyme, and that its lines and method should follow the pot: onions, then garlic (`docs/head-chef-decisions.md`, 15 Dec). The card adds both lines, puts the ingredients in pot order and adds the cooking cream off the heat after the slurry, like the other steak sauces. The owner asked for the To come and the order to confirm gone: thyme is 0.5 bunch (as on the 12 L mushroom and peppercorn sauces), and the Worcestershire sauce goes in, then the tomato sauce. The card is in `bookCards.taken`, so the phones show the file's card while his saved copy is still the one the fold took; a newer save of his shows first, and the fold's lists handle that.
 
 Files: `js/data.js`, `docs/head-chef-decisions.md`, `docs/session-map.md`, `README.md`. Tests: `tests/recipes.test.js` (the onion and thyme lines, the pot order, the method; the old card fails them), `tests/proofs/diane-sauce.proof.js`.
 

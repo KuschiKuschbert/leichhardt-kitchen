@@ -2573,19 +2573,20 @@ window.LK_DATA = {
         { q: '1000 ml', name: 'Red cooking wine', none: false },
         { q: '250 ml', name: 'Worcestershire sauce', tags: ['Fish?', 'Gluten?', 'Soy?'] },
         { q: '500 g', name: 'Tomato sauce', link: 'tomato-sauce' },
-        { q: '1 L', name: 'Cooking cream', tags: ['Milk'] },
         { q: '3 L', name: 'Water', note: 'for the pot', none: false },
         { q: '1150 g', name: 'Gravy powder', note: 'Maggi Classic GF Supreme', none: false },
-        { q: '6 L', name: 'Water', note: 'cold, for the slurry', none: false }
+        { q: '6 L', name: 'Water', note: 'cold, for the slurry', none: false },
+        { q: '1 L', name: 'Cooking cream', tags: ['Milk'] }
       ],
       sections: [
         { title: 'Method', steps: [
           'Cook off the ingredients individually, starting with the diced onions, then the garlic, then the thyme.',
           'Deglaze with the red cooking wine.',
           'Add the Worcestershire sauce, then the tomato sauce, and stir them through.',
-          'Add the cooking cream and the 3 L of water, and bring it to the boil.',
+          'Add the 3 L of water and bring it to the boil.',
           'In a separate bowl, whisk the gravy powder into 6 L of cold water until there are no lumps.',
-          'Pour the slurry into the boiling pot, stirring all the time. Bring it back to the boil and simmer for 3 minutes.'
+          'Pour the slurry into the boiling pot, stirring all the time. Bring it back to the boil and simmer for 3 minutes.',
+          'Remove from the heat and stir in the cooking cream.'
         ] }
       ],
       contains: [{ allergen: 'Milk', from: 'cooking cream' }],
