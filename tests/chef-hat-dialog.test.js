@@ -70,7 +70,9 @@ async function hatAccessibility(p) {
         await p.locator(destination).press('Enter');
         if (opts.noPin) {
           await L.waitFor(p, () => !!document.querySelector('#p-pin'));
-          ok(await p.locator('#p-pin').evaluate(el => el === document.activeElement), role + ': Sign in transfers focus to the kitchen PIN');
+          // one step: the PIN screen can draw again just after it opens, and the new box keeps the focus;
+          // a box found first and checked after was the old one (docs/flaky-tests.md)
+          ok(await p.evaluate(() => !!document.activeElement && document.activeElement === document.getElementById('p-pin')), role + ': Sign in transfers focus to the kitchen PIN');
         } else {
           await L.waitFor(p, () => location.hash === '#/settings' && !!document.querySelector('.st-you'));
         }

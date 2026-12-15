@@ -8,6 +8,18 @@ The most retried file after the 14 Dec fixes, with chef-hat-dialog. `tests/april
 
 Files: `tests/april-fools.test.js`, `docs/flaky-tests.md`.
 
+## Wastage: the suggestion test clicks the chip by name, 16 December 2026
+
+One of the three most retried files after the 14 Dec fixes (seven retries). `tests/waste-order-entry.test.js` held the Rice chip across a redraw (a toast ending, or the waste list's own update); on a slow runner the held button was gone. It now clicks the chip by name when it taps. Forced redraw: old fails with the CI message, new passes ([flaky tests](flaky-tests.md#a-chip-held-across-a-toasts-end)). Tests only.
+
+Files: `tests/waste-order-entry.test.js`, `docs/flaky-tests.md`.
+
+## Chef hat: the Sign in focus check is one step, 16 December 2026
+
+The most retried file after the 14 Dec fixes, with april-fools. `tests/chef-hat-dialog.test.js` found the PIN box, then asked if it had the focus; a redraw in between left it asking about the old box. It now asks in one step. Forced redraw: old fails with the CI message, new passes ([flaky tests](flaky-tests.md#a-pin-box-found-first-and-checked-after)). Tests only.
+
+Files: `tests/chef-hat-dialog.test.js`, `docs/flaky-tests.md`.
+
 ## Undo leaves another phone's change alone, 15 December 2026
 
 The second session's review found three Undos that wrote the old value back without looking: Prep's Change amount and Move to section (`lmFixSave()`), Urgent (`toggleUrgent()`), and the put-back on the first line when Add anyway is tapped (`addToTwin()`). Each now finds the line first. If another phone has changed or removed it since, Undo changes nothing and says so through `undoMiss()`, as Wastage's Change amount already did; Add anyway takes back only the fields that still hold its add. Urgent on a past day now also calls `markPast('p', day)`, so other phones read that day again. Note: `docs/action-feedback.md` (rule 6). Checks: `tests/undo-other-phone.test.js` (6 of 11 fail on the old code).
