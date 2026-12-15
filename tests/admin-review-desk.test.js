@@ -61,7 +61,7 @@ const initialListGuard = async () => {
   action('save'); await settle();
   ok(writes === 0, 'the save handler also refuses a new link while duplicate checking is unavailable');
   releaseReferences([{ ...reference, id: 'ai-milk' }]); await settle(); action('save'); await settle();
-  ok(writes === 0 && /already has a reference/.test(html), 'a late existing list cannot be bypassed to create a duplicate alias');
+  ok(writes === 0 && /This name is already matched\. Change it in Saved matches\./.test(html), 'a late existing list cannot be bypassed to create a duplicate alias');
 };
 
 (async () => {
