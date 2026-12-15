@@ -8,6 +8,12 @@ The owner asked for a fresh service council on Cleaning's tab name and page desi
 
 Files: `docs/cleaning-name-look-options/` (`brief.md`, `proposal.md`, `round1-packet.md`, `baseline/`, `designs/baseline.cjs`, `designs/days.cjs`), `docs/reading-map.md`.
 
+## Cleaning: a list recorded each service says Record each, 15 December 2026
+
+Found by the third council on Cleaning's name and look ([brief](cleaning-name-look-options/brief.md), break-it B2, all five reviewers). A job recorded after each service, prep or use is never done and its total is what has been recorded, so a cook's heading over a list of only those jobs ("Floors after shelving") said "0 of 0" and read as nothing due while the floor was not done, then "1 of 1" as if the day's floor clean were finished. A cook's heading and a closed section line now say "Record each", then "1 recorded" (`countWords()` in `js/cleaning.js`), as Night close says "Record each occurrence". A list with other jobs keeps "0 of 9". The chef view keeps "0/0 + repeats". The shared core (`js/cleaning-core.js`), Records and `CLEAN_V` are unchanged. The row's own small line ("0/0 recorded; record each service") is left for the council's round 2, as `tests/cleaning-core.test.js` holds every day's row words. The new checks fail on the old page ("0 of 0", then "1 of 1").
+
+Files: `js/cleaning.js` (`countWords()`), `tests/cleaning-sections.test.js`, `tests/proofs/cleaning-record-each.proof.js` (new), `docs/design-patterns.md`, `docs/cleaning-schedule.md`.
+
 ## Today's team step three: the unused styles go, 15 December 2026
 
 Open item 14. The owner said go. Steps one and two (the rows on one clock, 16 Nov 2026) left 37 Today's team classes that no code builds: the day grid (`.tm-grid`, `.tm-grid-row`, `.tm-grid-n1` to `.tm-grid-n12`, `.tm-grid-brk`, `.tm-grid-note`, `.tm-grid-wide`), its details panel (`.tm-person-*`, `.tm-bench-shifts`, `.tm-picks`, `.tm-row-fields`, `.tm-row-summary`, `.tm-workbench-head`, `.tm-review-action`), Whole day review (`.tm-dayperson`, `.tm-dayname`, `.tm-dayline`) and the older worksheet (`.tm-viewbar`, `.tm-worksheet-head`, `.tm-membership`, `.tm-name`, `.tm-details`). 100 selectors left the stylesheet; a selector list kept its live parts. The service heads (`.tm-grid-head`, `.tm-grid-sh`, `.tm-grid-who`) stay: the rows on one clock use them. The design notes stay; only the lines on retired pieces went.
