@@ -30,8 +30,8 @@
   function draftVisible(page) { return !!state.draft && state.draftOpen && state.draftPage === (page || state.page); }
   function resumeHTML(page) {
     if (!validContext() || !state.draft || draftVisible(page)) return '';
-    var d = state.draft, subject = d.kind === 'references' ? d.alias || 'item link' : (api.people().filter(function (p) { return p.id === d.personId; })[0] || {}).name || 'training assessment';
-    return '<aside class="ai-resume" role="status"><strong>' + (state.busy ? 'Saving ' : 'Unfinished review: ') + esc(subject) + '</strong><p class="hint">Your entries are kept in this tab.</p>' + button('resume', state.busy ? 'Return to saving record' : 'Resume review') + '</aside>';
+    var d = state.draft, subject = d.kind === 'references' ? d.alias || 'name match' : (api.people().filter(function (p) { return p.id === d.personId; })[0] || {}).name || 'training assessment';
+    return '<aside class="ai-resume" role="status"><strong>' + (state.busy ? 'Saving ' : 'Not saved yet: ') + esc(subject) + '</strong><p class="hint">What you typed is kept here.</p>' + button('resume', 'Back to it') + '</aside>';
   }
   function focusTask() {
     var el = document.querySelector('.ai-detail .ai-task-heading'), detail = document.querySelector('.ai-detail');
@@ -95,7 +95,7 @@
   }
   function data(name, list) { load(name, list); return state.cache[name]; }
   function waiting(name) {
-    return state.errors[name] ? '<p class="p-err" role="status">Could not load this data. Check the connection and try again.</p>' + button('retry', 'Try again', name) : '<p class="hint" role="status">Loading...</p>';
+    return state.errors[name] ? '<p class="p-err" role="status">Could not load this. Check the signal and try again.</p>' + button('retry', 'Try again', name) : '<p class="hint" role="status">Loading...</p>';
   }
   function options(list, value, empty) { return '<option value="">' + esc(empty || 'Not linked') + '</option>' + list.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === value ? ' selected' : '') + '>' + esc(x.name || x.title || x.id) + '</option>'; }).join(''); }
   function field(name, label, value, opts) { return '<div class="field"><label class="label" for="ai-' + name + '">' + esc(label) + '</label>' + (opts ? '<select class="search" id="ai-' + name + '" data-k="ai-field-' + name + '" data-ai-field="' + name + '">' + options(opts, value, ['personId', 'assessorId', 'section'].indexOf(name) >= 0 ? 'Choose ' + label.toLowerCase() : 'Not linked') + '</select>' : '<input class="search" id="ai-' + name + '" data-k="ai-field-' + name + '" data-ai-field="' + name + '" maxlength="160" value="' + esc(value) + '">') + '</div>'; }
@@ -103,7 +103,7 @@
     if (!r || state.busy && draftVisible()) return '';
     return '<div class="btn-row">' + (r.recipeId ? '<a class="btn" href="#/r/' + encodeURIComponent(r.recipeId) + '">Recipe</a>' : '') +
       (r.guideId ? '<a class="btn" href="#/guides/' + encodeURIComponent(r.guideId) + '">Guide</a>' : '') +
-      (r.supplierId ? '<a class="btn" href="#/suppliers/' + encodeURIComponent(r.supplierId) + '">Supplier catalogue</a>' : '') + '</div>';
+      (r.supplierId ? '<a class="btn" href="#/suppliers/' + encodeURIComponent(r.supplierId) + '">Supplier</a>' : '') + '</div>';
   }
   function metrics(o) { return '<dl class="ai-metrics">' + Object.keys(o || {}).map(function (k) { return '<div><dt>' + esc(labels[k] || counted[k] || k.replace(/([A-Z])/g, ' $1').toLowerCase()) + '</dt><dd>' + esc(o[k]) + '</dd></div>'; }).join('') + '</dl>'; }
   function summary() { return data('analysis/range-' + state.range); }
@@ -196,10 +196,10 @@
     if (!draftVisible() || d.kind !== kind) return '';
     var recipes = api.recipes(), guides = api.guides(), suppliers = kind === 'references' ? data('suppliers', true) || [] : [], body, evidence = '';
     if (kind === 'references') {
-      body = field('alias', 'Recorded name or alias', d.alias) + field('linkType', 'Link this name to', d.linkType, [{ id: 'recipe', name: 'Recipe' }, { id: 'supplier', name: 'Supplier item' }]);
+      body = field('alias', 'The name as the team writes it', d.alias) + field('linkType', 'Link this name to', d.linkType, [{ id: 'recipe', name: 'Recipe' }, { id: 'supplier', name: 'Supplier item' }]);
       body += d.linkType === 'supplier' ? field('supplierId', 'Supplier', d.supplierId, suppliers) + field('itemId', 'Supplier item', d.itemId, (suppliers.filter(function (s) { return s.id === d.supplierId; })[0] || {}).items || []) : field('recipeId', 'Recipe', d.recipeId, recipes);
-      body += help('Reference name and guide', field('label', 'Reference name', d.label) + field('guideId', 'Guide', d.guideId, guides) + (d.linkType === 'supplier' ? field('recipeId', 'Related recipe, optional', d.recipeId, recipes) : ''), 'reference-options');
-      if (d.sourceItem) evidence = help('Recorded context', '<p class="hint">' + esc(d.sourceItem.text) + (Number.isFinite(d.sourceItem.sample) ? '. Recorded on ' + d.sourceItem.sample + (d.sourceItem.sample === 1 ? ' completed day.' : ' completed days.') : '. Original recorded name.') + '</p>' + metrics(d.sourceItem.counts) + linked(d), 'reference-context', 'ai-task-context');
+      body += help('Name shown and guide', field('label', 'Name shown', d.label) + field('guideId', 'Guide', d.guideId, guides) + (d.linkType === 'supplier' ? field('recipeId', 'Related recipe, optional', d.recipeId, recipes) : ''), 'reference-options');
+      if (d.sourceItem) evidence = help('Where it was written', '<p class="hint">' + esc(d.sourceItem.text) + (Number.isFinite(d.sourceItem.sample) ? '. Written on ' + d.sourceItem.sample + (d.sourceItem.sample === 1 ? ' day.' : ' days.') : '. The name as it was written.') + '</p>' + metrics(d.sourceItem.counts) + linked(d), 'reference-context', 'ai-task-context');
     } else {
       var person = api.people().filter(function (p) { return p.id === d.personId; })[0];
       evidence = help('Activity and saved learning material', '<strong>' + esc(person ? person.name : 'Choose a person') + (d.section ? ': ' + esc(d.section) : '') + '</strong><p class="hint">' + (d.assessType === 'recipe' ? 'Recipe assessment only.' : 'Whole-section assessment.') + ' ' + esc(trainingActivity(state.cache['analysis/range-' + state.range], d.personId, d.section)) + '</p>' + (!state.busy ? trainingMaterials(state.cache.training || [], d.personId, d.section) : ''), 'training-context', 'ai-task-context');
@@ -211,11 +211,11 @@
     }
     var next = !!d.sourceId && state.origin && ['overview', 'references', 'training'].indexOf(state.origin.page) >= 0;
     var recipe = recipes.filter(function (r) { return r.id === d.recipeId; })[0];
-    var title = kind === 'references' ? d.alias || 'Item link' : d.assessType === 'recipe' ? (recipe ? recipe.name : 'Recipe assessment') : d.section || 'Training assessment';
-    var note = kind === 'references' ? 'Check the recorded name and its target. Saving confirms this link.' : (person ? person.name + '. ' : '') + 'Record an explicit assessment. Prep ticks do not confirm skill.';
-    return '<div class="ai-editor">' + (state.cache[kind] === undefined ? waiting(kind) : '') + heading(title, note, kind === 'references' ? 'Review the link' : 'Record an assessment') + evidence +
+    var title = kind === 'references' ? d.alias || 'Name match' : d.assessType === 'recipe' ? (recipe ? recipe.name : 'Recipe assessment') : d.section || 'Training assessment';
+    var note = kind === 'references' ? 'Check the name and what it is matched to. Save keeps the match.' : (person ? person.name + '. ' : '') + 'Save what was checked. Prep ticks do not show skill.';
+    return '<div class="ai-editor">' + (state.cache[kind] === undefined ? waiting(kind) : '') + heading(title, note, kind === 'references' ? 'Check the match' : 'Save a training check') + evidence +
       '<fieldset class="ai-fields" aria-label="Review fields"' + (state.busy ? ' disabled' : '') + '>' + body + '</fieldset>' +
-      '<p class="hint ai-save-note">' + (ready(d) ? 'Save records this decision with revision history.' : kind === 'references' ? 'Choose a recipe or a complete supplier item before confirming.' : 'Choose the person, section or recipe, assessor and assessment date.') + '</p>' +
+      '<p class="hint ai-save-note">' + (ready(d) ? (kind === 'references' ? 'Save keeps this match, and what it was before.' : 'Save keeps this check, and what it was before.') : kind === 'references' ? 'Choose a recipe, or a supplier and its item, first.' : 'Choose the person, section or recipe, assessor and assessment date.') + '</p>' +
       '<div class="btn-row ai-actions ai-task-actions" role="group" aria-label="Review actions"><button type="button" class="btn dark" data-ai="save"' + (state.busy || !ready(d) ? ' disabled' : '') + '>' + (state.busy ? 'Saving...' : 'Save and return') + '</button>' +
       (next ? '<button type="button" class="btn" data-ai="save-next"' + (state.busy || !ready(d) ? ' disabled' : '') + '>' + (state.busy ? 'Saving...' : 'Save and next') + '</button>' : '') + '</div><div class="ai-task-secondary">' + button('cancel', 'Cancel changes', '', state.busy) + '</div></div>';
   }
@@ -231,7 +231,7 @@
     });
     var sort = columns.filter(function (c) { return c[0] === t.column; })[0];
     if (sort && t.direction) shown = shown.slice().sort(function (a, b) { return window.LK_UX.compare(sort[2](a), sort[2](b)) * t.direction; });
-    var tools = '<div class="ux-record-tools" data-record="' + key + '"><label class="label" for="record-q-' + key + '">Search records</label><input id="record-q-' + key + '" data-k="record-q-' + key + '" type="search" class="search" data-record-q="' + key + '" value="' + esc(t.q) + '">';
+    var tools = '<div class="ux-record-tools" data-record="' + key + '"><label class="label" for="record-q-' + key + '">Search</label><input id="record-q-' + key + '" data-k="record-q-' + key + '" type="search" class="search" data-record-q="' + key + '" value="' + esc(t.q) + '">';
     tools += '<details class="ux-record-advanced"><summary>Sort and filter</summary>';
     (categories || []).forEach(function (c) {
       var values = Array.from(new Set(rows.map(c[2]))).filter(Boolean).sort();
@@ -281,42 +281,42 @@
   function references() {
     // On opening this queue, reuse the same once-per-session reference, supplier and 90-day summary reads.
     var refs = data('references', true), s = data('analysis/range-90'); data('suppliers', true);
-    var intro = '<p class="hint ai-queue-intro">Choose a recorded name, check its recipe or supplier item, then confirm the link.</p>';
+    var intro = '<p class="hint ai-queue-intro">Tap a name the team wrote, check its recipe or supplier item, then save the match.</p>';
     // One health document on first queue open, reused until Refresh. No polling or staff reads.
     var health = data('analysis/health'), healthNotice = '';
-    if (health && health.status === 'failed') healthNotice = '<p class="p-err" role="status">The latest analysis run failed. The queue uses the last successful results.</p>';
+    if (health && health.status === 'failed') healthNotice = '<p class="p-err" role="status">Last night\'s numbers did not come in. This list uses the last good ones.</p>';
     var query = window.LK_ANALYSIS.key(state.referenceQuery), candidates = refs && s ? referenceItems(s, refs) : [];
     var available = candidates.filter(function (item) { return window.LK_ANALYSIS.key(item.text).indexOf(query) >= 0; });
-    var view = recordView('reference-queue', available, [['name', 'Name', function (r) { return r.text; }], ['days', 'Days', function (r) { return r.sample; }]], [['source', 'Source', function (r) { return r.ref ? r.ref.split(':')[0] : 'Recorded name'; }]]); available = view.rows;
-    var queue = queueHeading('Ready for a closer look', refs && s ? candidates.length + ' to review' : '', 'Match item names') + intro + view.tools + '<div class="btn-row">' + button('new-reference', 'Add a link') + button('refresh', 'Refresh') + '</div>';
+    var view = recordView('reference-queue', available, [['name', 'Name', function (r) { return r.text; }], ['days', 'Days', function (r) { return r.sample; }]], [['source', 'Matched to', function (r) { return !r.ref ? 'Not matched yet' : r.ref.indexOf('supplier:') === 0 ? 'Supplier item' : 'Recipe'; }]]); available = view.rows;
+    var queue = queueHeading('Ready for a closer look', refs && s ? candidates.length + ' to review' : '', 'Match item names') + intro + view.tools + '<div class="btn-row">' + button('new-reference', 'Add a match') + button('refresh', 'Refresh') + '</div>';
     if (refs === undefined) queue += waiting('references');
     else if (s === undefined) queue += waiting('analysis/range-90');
-    else if (!s) queue += '<p class="hint">No item summary is available yet. Saved matches are one tap away, below.</p>';
-    else queue += '<p class="hint" role="status">' + candidates.length + ' item groups to review. ' + esc(s.from) + ' to ' + esc(s.to) + '.</p><ul class="ai-list">' + available.slice(0, state.referenceLimit).map(function (item) {
-      return '<li><button type="button" class="ai-review-row" data-ai="review-reference" data-value="' + esc(item.id) + '"' + (state.selectedRef === item.id ? ' aria-current="true"' : '') + '><span class="eyebrow ai-row-kind">' + (item.ref && item.ref.indexOf('supplier:') === 0 ? 'Supplier item' : item.ref ? 'Source reference' : 'Recorded name') + '</span><strong class="ai-row-title">' + esc(item.text) + '</strong><span class="hint ai-row-meta">' + (item.ref ? 'Check the recorded link' : 'Choose a recipe or supplier item') + '. ' + item.sample + (item.sample === 1 ? ' day.' : ' days.') + '</span></button></li>';
-    }).join('') + '</ul>' + (!available.length ? '<p class="hint">' + (query ? 'No items match. Clear search to see the review list.' : 'No further item groups need a link in this summary.') + '</p>' : '<p class="hint">Showing ' + Math.min(available.length, state.referenceLimit) + ' of ' + available.length + ' matches.</p>') +
+    else if (!s) queue += '<p class="hint">No numbers yet. Saved matches are one tap away, below.</p>';
+    else queue += '<p class="hint" role="status">' + candidates.length + (candidates.length === 1 ? ' name to check. ' : ' names to check. ') + 'Days counted: ' + esc(dayWords(s.from)) + ' to ' + esc(dayWords(s.to)) + '.</p><ul class="ai-list">' + available.slice(0, state.referenceLimit).map(function (item) {
+      return '<li><button type="button" class="ai-review-row" data-ai="review-reference" data-value="' + esc(item.id) + '"' + (state.selectedRef === item.id ? ' aria-current="true"' : '') + '><span class="eyebrow ai-row-kind">' + (item.ref && item.ref.indexOf('supplier:') === 0 ? 'Supplier item' : item.ref ? 'Recipe' : 'Not matched yet') + '</span><strong class="ai-row-title">' + esc(item.text) + '</strong><span class="hint ai-row-meta">' + (item.ref ? 'Check the match' : 'Choose a recipe or supplier item') + '. ' + item.sample + (item.sample === 1 ? ' day.' : ' days.') + '</span></button></li>';
+    }).join('') + '</ul>' + (!available.length ? '<p class="hint">' + (query ? 'No names match. Clear the search to see them all.' : 'No more names need a match.') + '</p>' : '<p class="hint">Showing ' + Math.min(available.length, state.referenceLimit) + ' of ' + available.length + ' matches.</p>') +
       (available.length > state.referenceLimit ? button('more-references', 'Show more items') : '');
-    queue += '<div class="btn-row">' + button('page', 'Saved matches' + (refs ? ' (' + refs.length + ')' : ''), 'reference-records') + button('page', 'Explore evidence', 'analysis') + '</div>' +
-      help('About this review list', '<p class="hint">This queue always uses the published 90-day summary, regardless of dates in Reports or Training. Related names may be grouped. The summary includes up to 200 active groups; original daily records stay in Reports. Confirming one link leaves other items available.</p>');
-    var detail = editor('references') || idleContext('A clear starting point.', 'Select an item to review its recipe or supplier link.', '<p class="hint">Saved matches have their own page. A link keeps the original source entry intact.</p>');
+    queue += '<div class="btn-row">' + button('page', 'Saved matches' + (refs ? ' (' + refs.length + ')' : ''), 'reference-records') + button('page', 'Item evidence', 'analysis') + '</div>' +
+      help('About this list', '<p class="hint">This list counts the last 90 days, whatever days Reports shows. Names written alike may be grouped. It shows up to 200 names; every day\'s lines are still in Item evidence. Saving one match leaves the others on the list.</p>');
+    var detail = editor('references') || idleContext('Start with a name.', 'Tap a name to check its recipe or supplier item.', '<p class="hint">Saved matches have their own page. A match never changes what the team wrote.</p>');
     return healthNotice + desk('<div class="ai-reference-queue ai-reference-candidates">' + queue + '</div>', detail, draftVisible() && state.draft.kind === 'references');
   }
   function referenceRecords() {
     var refs = data('references', true); data('suppliers', true);
-    var body = queueHeading('Saved matches', refs ? refs.length + ' saved' : '', 'Prep') + button('new-reference', 'Add a link') + button('refresh', 'Refresh');
+    var body = queueHeading('Saved matches', refs ? refs.length + ' saved' : '', 'Prep') + button('new-reference', 'Add a match') + button('refresh', 'Refresh');
     if (refs === undefined) return block('Saved matches', body + waiting('references'), 'ai-saved-library ai-reference-confirmed');
     var query = window.LK_ANALYSIS.key(state.referenceQuery), saved = refs.filter(function (r) { return window.LK_ANALYSIS.key(r.alias + ' ' + r.label).indexOf(query) >= 0; });
-    var view = recordView('reference-records', saved, [['alias', 'Recorded name', function (r) { return r.alias; }], ['label', 'Linked name', function (r) { return r.label; }]], [['source', 'Source', function (r) { return r.recipeId ? 'Recipe' : r.supplierId ? 'Supplier' : 'Guide'; }]]); saved = view.rows;
-    body += view.tools + '<p class="hint">' + refs.length + ' saved links. These remain available regardless of activity dates. Changes enter the next nightly analysis.</p><ul class="ai-list">' + saved.slice(0, state.confirmedLimit).map(function (r) { return '<li><strong>' + esc(r.alias) + '</strong> → ' + esc(r.label) + referenceTarget(r) + linked(r) + button('edit-reference', 'Change reference', r.id) + button('history', 'Revision history', 'references/' + r.id + '/hist') + '</li>'; }).join('') + '</ul>' +
-      (!saved.length ? '<p class="hint">No saved links match this view.</p>' : '') + (saved.length > state.confirmedLimit ? button('more-confirmed', 'Show more confirmed links') : '') + button('page', 'Review item links', 'references');
-    return desk('<div class="ai-saved-library ai-reference-confirmed">' + body + '</div>', editor('references') || idleContext('Decisions kept clear.', 'Choose a saved link to edit it.', '<p class="hint">Saved matches stay available independently of report dates. Earlier revisions remain in the history.</p>'), draftVisible() && state.draft.kind === 'references');
+    var view = recordView('reference-records', saved, [['alias', 'Name written', function (r) { return r.alias; }], ['label', 'Name shown', function (r) { return r.label; }]], [['source', 'Matched to', function (r) { return r.recipeId ? 'Recipe' : r.supplierId ? 'Supplier' : 'Guide'; }]]); saved = view.rows;
+    body += view.tools + '<p class="hint">' + refs.length + (refs.length === 1 ? ' saved match' : ' saved matches') + '. They stay, whatever the days. A change shows in the numbers after tonight.</p><ul class="ai-list">' + saved.slice(0, state.confirmedLimit).map(function (r) { return '<li><strong>' + esc(r.alias) + '</strong> → ' + esc(r.label) + referenceTarget(r) + linked(r) + button('edit-reference', 'Change match', r.id) + button('history', 'Earlier versions', 'references/' + r.id + '/hist') + '</li>'; }).join('') + '</ul>' +
+      (!saved.length ? '<p class="hint">Nothing saved fits this search.</p>' : '') + (saved.length > state.confirmedLimit ? button('more-confirmed', 'Show more saved matches') : '') + button('page', 'Names to check', 'references');
+    return desk('<div class="ai-saved-library ai-reference-confirmed">' + body + '</div>', editor('references') || idleContext('Saved matches.', 'Tap Change match to change one.', '<p class="hint">Each match keeps its earlier versions.</p>'), draftVisible() && state.draft.kind === 'references');
   }
   function reviewReference(id, from) {
-    if (state.draft) { state.message = 'Resume or cancel your unfinished review first.'; redraw(); return; }
+    if (state.draft) { state.message = 'Finish or cancel the one you started first.'; redraw(); return; }
     var s = state.cache['analysis/range-90'], item = s && (s.items || []).filter(function (x) { return x.id === id; })[0];
-    if (!item) { state.message = 'This item is no longer in the loaded summary. Refresh and try again.'; redraw(); return; }
+    if (!item) { state.message = 'This name is not in the numbers on screen any more. Tap Refresh and try again.'; redraw(); return; }
     var record = sourceDraft(item);
-    if (!record) { state.message = 'The supplier catalogue is still loading. Try this item again when it is ready.'; redraw(); return; }
+    if (!record) { state.message = 'The supplier items are still loading. Try again in a moment.'; redraw(); return; }
     state.selectedRef = id; record.sourceItem = item;
     start('references', record, from || origin('review-reference', id));
   }
@@ -398,7 +398,7 @@
     }).join('') + '</ul>';
   }
   function start(kind, record, from, targetPage) {
-    if (state.draft) { state.message = 'Resume or cancel your unfinished review first.'; redraw(); return; }
+    if (state.draft) { state.message = 'Finish or cancel the one you started first.'; redraw(); return; }
     state.origin = from || origin();
     state.draft = Object.assign({ kind: kind, id: 'ai-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8), v: 0,
       alias: '', label: '', recipeId: '', supplierId: '', itemId: '', guideId: '', personId: '', section: '', status: 'not-assessed', assessorId: '', day: api.day() }, record || {});
@@ -425,13 +425,13 @@
   }
   function save(advance) {
     var d = state.draft; if (!d || state.busy || !validContext()) return;
-    if (!ready(d)) { state.message = 'Complete the required fields and wait for the saved records to load.'; redraw(); return; }
+    if (!ready(d)) { state.message = 'Fill in every box, and wait for the saved list to load.'; redraw(); return; }
     var fields = d.kind === 'references' ? ['alias', 'label', 'recipeId', 'supplierId', 'itemId', 'guideId'] : ['personId', 'section', 'recipeId', 'guideId', 'status', 'assessorId', 'day'];
     var record = {}; fields.forEach(function (k) { record[k] = String(d[k] || '').trim(); });
     if (d.kind === 'references') {
-      if (!record.alias || !record.label || (!record.recipeId && !record.itemId)) { state.message = 'Set a name, reference name and a recipe or supplier item.'; redraw(); return; }
-      if ((state.cache.references || []).some(function (r) { return r.id !== d.id && window.LK_ANALYSIS.key(r.alias) === window.LK_ANALYSIS.key(record.alias); })) { state.message = 'This alias already has a reference. Change that reference in Saved records.'; redraw(); return; }
-      if (!!record.supplierId !== !!record.itemId) { state.message = 'Select both supplier and supplier item.'; redraw(); return; }
+      if (!record.alias || !record.label || (!record.recipeId && !record.itemId)) { state.message = 'Fill in the name, the name shown, and a recipe or supplier item.'; redraw(); return; }
+      if ((state.cache.references || []).some(function (r) { return r.id !== d.id && window.LK_ANALYSIS.key(r.alias) === window.LK_ANALYSIS.key(record.alias); })) { state.message = 'This name is already matched. Change it in Saved matches.'; redraw(); return; }
+      if (!!record.supplierId !== !!record.itemId) { state.message = 'Choose the supplier and its item.'; redraw(); return; }
     } else if (!record.personId || (!record.section && !record.recipeId) || !record.status || !record.assessorId || !/^\d{4}-\d{2}-\d{2}$/.test(record.day) || !Number.isFinite(Date.parse(record.day + 'T12:00:00Z')) || new Date(record.day + 'T12:00:00Z').toISOString().slice(0, 10) !== record.day || record.day > api.day()) { state.message = 'Choose a person, section or recipe, status, assessor and a valid date.'; redraw(); return; }
     record.v = d.v + 1; record.at = d.saveAt || api.now(); d.saveAt = record.at;
     state.busy = true; state.message = ''; var savedState = state, c = context, from = state.origin;
@@ -440,14 +440,14 @@
       // Apply this acknowledged revision to the loaded list. Refresh still rereads other admins' changes.
       state.cache[d.kind] = (state.cache[d.kind] || []).filter(function (r) { return r.id !== d.id; }).concat([Object.assign({}, record, { id: d.id })]);
       delete state.cache[d.kind + '/' + d.id + '/hist']; state.history = ''; state.busy = false; state.draft = null; state.draftOpen = false;
-      state.message = (d.kind === 'references' ? 'Link confirmed: ' + record.alias : 'Assessment saved') + '.';
+      state.message = (d.kind === 'references' ? 'Match saved: ' + record.alias : 'Training check saved') + '.';
       if (advance && d.kind === 'training') state.reviewedTraining.push(d.personId + ':' + d.section);
-      if (advance && nextReview(d, from)) { state.message = 'Record saved. The next review is ready.'; redraw(); slip(state.message); return; }
-      if (advance) state.message += ' No further matching reviews in this pass.';
+      if (advance && nextReview(d, from)) { state.message = 'Saved. The next one is ready.'; redraw(); slip(state.message); return; }
+      if (advance) state.message += ' No more to check.';
       returnTo(from); slip(state.message);
     }, function () {
       if (state !== savedState || c !== api.context() || !api.allowed()) return;
-      state.busy = false; state.message = 'Could not save. Your entries are kept. If someone changed this record, cancel and refresh before editing again.'; redraw(); slip(state.message, true);
+      state.busy = false; state.message = 'Could not save. What you typed is kept. If someone else changed it, cancel and tap Refresh before you try again.'; redraw(); slip(state.message, true);
     });
     redraw();
   }
@@ -494,7 +494,7 @@
     if (a === 'back') { back(); return; }
     if (a === 'range') { state.reviewedTraining = []; state.range = +v; state.item = ''; state.evidence = null; }
     if (a === 'page') { state.history = ''; api.page(v); return; }
-    if (a === 'refresh') { if (state.draft) state.message = 'Resume or cancel your unfinished review before refreshing.'; else { state.request++; state.reviewedTraining = []; state.cache = {}; state.loading = {}; state.errors = {}; state.item = ''; state.evidence = null; } }
+    if (a === 'refresh') { if (state.draft) state.message = 'Finish or cancel the one you started before you refresh.'; else { state.request++; state.reviewedTraining = []; state.cache = {}; state.loading = {}; state.errors = {}; state.item = ''; state.evidence = null; } }
     if (a === 'review-reference') { reviewReference(v); return; }
     if (a === 'more-opportunities') state.trainingLimit += 12;
     if (a === 'more-references') state.referenceLimit += 20;
@@ -514,16 +514,16 @@
       var request; try { request = JSON.parse(v); } catch (err) { request = { text: v }; }
       var item = request.itemId && state.analysisData && state.analysisData.items.filter(function (x) { return x.id === request.itemId; })[0];
       item = item || (request.text ? { text: request.text, ref: request.ref || '' } : null);
-      if (!item) { state.message = 'The source item is no longer available. Refresh the evidence.'; redraw(); return; }
+      if (!item) { state.message = 'This item is not in the numbers any more. Tap Refresh.'; redraw(); return; }
       data('suppliers', true); var record = sourceDraft(item);
-      if (!record) { state.message = 'The supplier catalogue is loading. Try again when it is ready.'; redraw(); return; }
+      if (!record) { state.message = 'The supplier items are still loading. Try again in a moment.'; redraw(); return; }
       record.sourceItem = item; start('references', record, origin('map', v), 'references'); return;
     }
     if (a === 'new-training') { start('training', { personId: state.person || '' }); return; }
     if (a === 'training-opportunity') {
       var opportunity; try { opportunity = JSON.parse(v); } catch (err) { return; }
       if (!api.people().some(function (p) { return p.id === opportunity.personId; })) return;
-      if (state.draft) { state.message = 'Resume or cancel your unfinished review first.'; redraw(); return; }
+      if (state.draft) { state.message = 'Finish or cancel the one you started first.'; redraw(); return; }
       state.reviewedTraining = [];
       var assessed = opportunity.recordId && (state.cache.training || []).filter(function (r) { return r.id === opportunity.recordId && r.personId === opportunity.personId && r.section === opportunity.section && !r.recipeId; })[0];
       opportunity = Object.assign({}, assessed || {}, { personId: opportunity.personId, section: opportunity.section, sourceId: opportunity.personId + ':' + opportunity.section });
@@ -571,7 +571,7 @@
       api.loadGuides();
       var content = page === 'overview' ? overview() : page === 'analysis' ? analysis() : page === 'references' ? references() : page === 'reference-records' ? referenceRecords() : page === 'training-records' ? trainingRecords() : training();
       var history = '';
-      if (state.history && state.historyPage === page) { var revisions = data(state.history, true); history = block('Revision history', revisions ? (revisions.length ? '<ul class="ai-list">' + revisions.map(function (r) { return '<li>Revision ' + r.v + ': ' + esc(r.label || r.status) + ', ' + esc(api.clock(r.at)) + '</li>'; }).join('') + '</ul>' : '<p class="hint">No earlier revisions.</p>') : waiting(state.history)); }
+      if (state.history && state.historyPage === page) { var revisions = data(state.history, true); history = block('Earlier versions', revisions ? (revisions.length ? '<ul class="ai-list">' + revisions.map(function (r) { return '<li>Version ' + r.v + ': ' + esc(r.label || r.status) + ', ' + esc(api.clock(r.at)) + '</li>'; }).join('') + '</ul>' : '<p class="hint">No earlier versions.</p>') : waiting(state.history)); }
       return '<div class="ai-workspace">' + resumeHTML(page) + (state.message ? '<p class="ai-message ai-outcome" role="status">' + esc(state.message) + '</p>' : '') + content + history + '</div>';
     }
   };

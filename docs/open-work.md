@@ -65,6 +65,8 @@ Done on 24 Nov 2026: the cut-off bar no longer keeps its no-signal words after i
 
 Still to do (13 Dec 2026, the whole-app check):
 
+- `js/admin-intelligence.js` still draws the Training and Saved assessments pages (`training()`, `trainingRecords()`, the training form). They were retired on 10 Nov 2026 and nothing opens them; only `personTraining()` is used, by a person's page in Team. Take the rest out in its own branch (found 15 Dec 2026, plain words on Match item names).
+
 Code that breaks a coding rule from now on is fixed in the same branch, or added here.
 
 Checked and kept as it is (14 Dec 2026): the phones' 18 PIN guards (12 in `js/prep.js`, 5 in `js/functions.js`, 1 in `js/supplier-store.js`) accept 4 to 6 digits, though the kitchen PIN is exactly 4 since #1099. They stay: the click tests' stand-in kitchen PIN is `000000` (`tests/lib.js`), 6 digits on purpose so it can never be the real one, and the guards are what let it through. Brought to 4, the tests' kitchen would stop loading its pings, guides, minutes and functions. The PIN box, the PIN check (`submitPin()`) and Move PIN still take exactly 4, and every job and script checks for 4 (`tests/venues.test.js`).

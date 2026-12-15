@@ -20,7 +20,23 @@ const editSavedReference = async (p, label) => {
   const b = await L.start();
   for (const width of [390, 768, 1280]) {
     const p = await L.open(b, '#/admin', { admin: true, adminPage: '', who: '', width, extra, wait: 1800 });
-    await L.adminTab(p, 'references'); await L.waitFor(p, () => /latest analysis run failed/.test(document.body.textContent));
+    await L.adminTab(p, 'references'); await L.waitFor(p, () => /Last night's numbers did not come in\. This list uses the last good ones\./.test(document.body.textContent));
+    // plain words on Match item names and Saved matches (chef first, 15 Dec 2026, docs/chef-first.md): no technical
+    // word in the room, its folds and the match being checked. Item evidence is the page's own name (head chef, 3 Dec 2026).
+    const LINKS_TECH = /reference|recorded|explicit|alias|revision|analysis|summary|queue|confirmed link|item groups|\bsource\b/i;
+    // every fold opened to read it, then put back as it was, so the room remembers nothing of the check
+    const roomWords = async () => {
+      await p.evaluate(() => { window.__folds = [...document.querySelectorAll('.ai-workspace details')].map(d => [d, d.open]); window.__folds.forEach(([d]) => { d.open = true; }); });
+      const t = await L.txt(p, '.ai-workspace');
+      await p.evaluate(() => (window.__folds || []).forEach(([d, was]) => { d.open = was; })); await L.settle(p, 100);
+      return t;
+    };
+    let words = await roomWords();
+    ok(!LINKS_TECH.test(words) && /names? to check\. Days counted: \d{1,2} [A-Z][a-z]{2} \d{4}/.test(words), width + ': Match item names says it in plain words (' + ((words.match(LINKS_TECH) || [])[0] || 'none') + ')');
+    await p.locator('[data-ai="new-reference"]').first().click(); await L.settle(p, 300);
+    words = await roomWords();
+    ok(!LINKS_TECH.test(words) && /Check the match/.test(words) && /The name as the team writes it/.test(words), width + ': checking a match says it in plain words (' + ((words.match(LINKS_TECH) || [])[0] || 'none') + ')');
+    await p.click('[data-ai="cancel"]'); await L.settle(p, 200);
     ok(await p.evaluate(() => getComputedStyle(document.querySelector('.a-groups')).display) === (width < 1000 ? 'grid' : 'flex'), width + ': the rooms are a row on a phone and a rail on a laptop');
     await L.adminTab(p, 'analysis'); await p.locator('[data-ai="item"]').first().click();
     ok(/Linked to a recipe, guide or supplier item\./.test(await L.txt(p, '.ai-workspace')), width + ': a linked item says so in plain words');
@@ -38,8 +54,10 @@ const editSavedReference = async (p, label) => {
     await p.click('[data-ai="save"]');
     await L.waitFor(p, k => (window.__fake.dump()[k] || {}).v === 2, path('references', 'ai-milk'));
     // the outcome is on the book's slip too, wherever the list is scrolled (5 Nov 2026, docs/action-feedback.md)
-    await L.waitFor(p, () => /^Link confirmed: Milk\.$/.test(((document.querySelector('.p-toast .p-toast-msg') || {}).textContent || '').trim()), null, 3000).catch(() => {});
-    ok(/^Link confirmed: Milk\.$/.test(await p.evaluate(() => { const e = document.querySelector('.p-toast[data-toast="new"] .p-toast-msg') || document.querySelector('.p-toast .p-toast-msg'); return e ? e.textContent.trim() : ''; })), width + ': Save says Link confirmed on the slip (' + await p.evaluate(() => { const e = document.querySelector('.p-toast[data-toast="new"] .p-toast-msg') || document.querySelector('.p-toast .p-toast-msg'); return e ? e.textContent.trim() : ''; }) + ')');
+    await L.waitFor(p, () => /^Match saved: Milk\.$/.test(((document.querySelector('.p-toast .p-toast-msg') || {}).textContent || '').trim()), null, 3000).catch(() => {});
+    ok(/^Match saved: Milk\.$/.test(await p.evaluate(() => { const e = document.querySelector('.p-toast[data-toast="new"] .p-toast-msg') || document.querySelector('.p-toast .p-toast-msg'); return e ? e.textContent.trim() : ''; })), width + ': Save says Match saved on the slip (' + await p.evaluate(() => { const e = document.querySelector('.p-toast[data-toast="new"] .p-toast-msg') || document.querySelector('.p-toast .p-toast-msg'); return e ? e.textContent.trim() : ''; }) + ')');
+    words = await roomWords();
+    ok(!LINKS_TECH.test(words.replace(/Milk reference/g, '')) && /saved match/.test(words) && /Change match/.test(words) && /Earlier versions/.test(words), width + ': Saved matches says it in plain words (' + ((words.replace(/Milk reference/g, '').match(LINKS_TECH) || [])[0] || 'none') + ')');
     const dump = await p.evaluate(() => window.__fake.dump());
     ok(dump[path('references', 'ai-milk')].v === 2 && dump[path('references', 'ai-milk')].alias === 'Milk' && dump[path('references', 'ai-milk')].label === 'Milk reference' && dump[path('references', 'ai-milk', 'hist', '1')].label === 'Milk', width + ': prior revision retained ' + JSON.stringify({ current: dump[path('references', 'ai-milk')], previous: dump[path('references', 'ai-milk', 'hist', '1')] }));
     // the Training page was retired on 10 Nov 2026: Today has no Training tab and nothing writes training records
