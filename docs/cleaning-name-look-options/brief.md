@@ -266,3 +266,7 @@ It beats C alone because C left "0/0 done so far" on the chef's view and a secti
 - Change the words in `row()` and the tick's aria-label together; leave `flowState()`'s hashed snapshot alone (`tests/cleaning-core.test.js`).
 - Tests that change their expected words (never loosened): `tests/cleaning-schedule.test.js` (the cook's count), `tests/cleaning-sections.test.js` (the header count), plus new checks for "Record each", the section clean words and the chef labels. A cook with no section keeps the header count.
 - Chef first: "CELLAR staff" and "Senior chefs x 3" show on the cook's page but are changed only from the chef's Today. Listed in `docs/chef-first.md`, not this build.
+
+## Chosen
+
+**15 December 2026, the owner: "Build the recommended Cleaning design M".** The name stays Cleaning. M is built in one pull request (`js/cleaning.js` and its tests): no count in a cook's header when their section leads (a cook with no section keeps the day's count), Checked and Refresh in the header on the steel, each list's count beside its heading, small lines in full, "Record each" and "1 of 2 recorded" on rows, "section clean 0 of 2" beside the section's name when Pack down leads, and one way of counting on each group line of the chef's Today. Remeasure the implemented app against this brief's M numbers before it is ready.
