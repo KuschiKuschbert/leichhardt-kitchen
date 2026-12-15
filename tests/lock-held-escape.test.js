@@ -85,6 +85,57 @@ async function heldSave(p, answer) {
   } catch (error) { ok(false, 'shift card: ' + String(error.message || error).split('\n')[0]); }
   if (p) await p.context().close();
 
+  // Stopped working here (the reviewer, 15 Dec 2026): Ann's typed line is held, then the head chef takes her off the
+  // list. Her name and her PIN box go, so "Who are you?" itself offers Not me; before, every name was turned away
+  try {
+    p = await L.open(browser, '#/prep', { who: 'ann', deviceMode: 'shared', wait: 1200 });
+    await p.fill('#p-text', 'Half typed line');
+    await p.clock.runFor(11 * 60000); await L.settle(p, 400);
+    ok(await p.evaluate(() => LK_PREP.workLock() && LK_PREP.blockedRecorder() === 'ann'), 'stopped working here: the idle lock keeps Ann\'s typed line for her');
+    await p.evaluate(() => { const k = 'kitchens/' + LK_PREP.state.pin + '/config/main', v = __fake.dump()[k];
+      __fake.write(k, Object.assign({}, v, { people: v.people.map(x => x.id === 'ann' ? Object.assign({}, x, { active: false }) : x) })); });
+    await L.settle(p, 600);
+    if (await p.$('.wall-sign a[href="#/prep"]')) { await p.click('.wall-sign a[href="#/prep"]'); await L.settle(p, 500); }
+    ok(!(await p.$('.p-name[data-id="ann"]')) && !!(await p.$('[data-p="who-change"]')) &&
+      /Ann's work is kept in this tab\. Not Ann\? Tap Not me twice to let it go\./.test(await p.locator('.p-card').first().innerText()), 'stopped working here: Ann\'s name is gone and the screen offers Not me, without asking for her PIN');
+    await p.locator('[data-p="who-change"]').click(); await L.settle(p, 200);
+    ok(/Discard work and change person/.test(await p.locator('[data-p="who-change"]').first().innerText()) && await p.evaluate(() => LK_PREP.workLock()), 'stopped working here: the first tap keeps the line and asks again');
+    await p.locator('[data-p="who-change"]').click();
+    await L.waitFor(p, () => !LK_PREP.workLock() && !LK_PREP.blockedRecorder(), null, 5000); await L.settle(p, 300);
+    await p.locator('.p-name[data-id="bo"]').click(); await unlock(p, '3333'); await L.settle(p, 400);
+    ok(await p.evaluate(() => LK_PREP.state.who === 'bo' && !LK_PREP.blockedRecorder()), 'stopped working here: the second tap lets it go and Bo signs in');
+    ok(await p.evaluate(() => !/Half typed line/.test((document.getElementById('p-text') || {}).value || '') &&
+      !Object.values(__fake.dump()).some(v => v && /Half typed line/.test(v.text || ''))), 'stopped working here: Ann\'s line is neither shown to Bo nor saved');
+    ok(!p.errors.length, 'stopped working here: no browser errors ' + p.errors.join(' | '));
+  } catch (error) { ok(false, 'stopped working here: ' + String(error.message || error).split('\n')[0]); }
+  if (p) await p.context().close();
+
+  // a cleaning draft (the reviewer's nit, 15 Dec 2026): Sam's unsaved repeat job is held by the idle lock; Not me twice
+  // lets it go, and Bo never sees it or saves it
+  try {
+    const key = (...parts) => ['kitchens', L.PIN, ...parts].join('/');
+    const extra = { [key('sections', 'larder')]: { name: 'Larder', uses: 5, hidden: false },
+      [key('cleaningTasks', 'coldroom')]: { root: 'coldroom', prev: '', next: '', text: 'Wipe coldroom handles', area: 'Coldroom', section: 'larder', sectionName: 'Larder',
+        shared: false, dows: [0, 1, 2, 3, 4, 5, 6], guide: '', from: L.NOW - 14 * 86400000, until: 253402178400000, at: L.NOW - 15 * 86400000, by: 'sam' },
+      [key('config', 'main')]: { ...L.seed()[key('config', 'main')], kitSecs: [{ id: 'larder', name: 'Larder' }] } };
+    p = await L.open(browser, '#/cleaning', { who: 'sam', deviceMode: 'shared', extra, wait: 1200 });
+    await L.waitFor(p, () => !!document.querySelector('.cln-page') && !document.querySelector('.cln-loading'), null, 8000);
+    await p.locator('[data-cln="setup"]').first().click(); await p.click('[data-cln="add"]');
+    await p.fill('#cln-text', 'Held oven job'); await p.fill('#cln-area', 'Oven');
+    await p.clock.runFor(11 * 60000); await L.settle(p, 400);
+    ok(await p.evaluate(() => LK_CLEANING.dirty() && LK_PREP.workLock() && LK_PREP.blockedRecorder() === 'sam'), 'cleaning draft: the lock keeps Sam\'s unsaved job for him');
+    if (await p.$('.wall-sign a')) { await p.click('.wall-sign a'); await L.settle(p, 500); }
+    await p.locator('[data-p="who-change"]').first().click(); await L.settle(p, 200);
+    ok(await p.evaluate(() => LK_CLEANING.dirty() && !!LK_PREP.workLock()), 'cleaning draft: the first Not me tap keeps it');
+    await p.locator('[data-p="who-change"]').first().click();
+    await L.waitFor(p, () => !LK_PREP.workLock() && !LK_PREP.blockedRecorder() && !LK_CLEANING.dirty(), null, 5000); await L.settle(p, 300);
+    await p.locator('.p-name[data-id="bo"]').click(); await unlock(p, '3333'); await L.settle(p, 600);
+    ok(await p.evaluate(() => LK_PREP.state.who === 'bo' && !document.querySelector('#cln-form') && !LK_CLEANING.dirty() &&
+      !(__fake.writes || []).flat().some(x => /\/cleaningTasks\//.test(x.path))), 'cleaning draft: Bo signs in, never sees Sam\'s job, and nothing is saved');
+    ok(!p.errors.length, 'cleaning draft: no browser errors ' + p.errors.join(' | '));
+  } catch (error) { ok(false, 'cleaning draft: ' + String(error.message || error).split('\n')[0]); }
+  if (p) await p.context().close();
+
   // Bal answers his own PIN: the escape does not change the way back for the person whose work it is
   try {
     p = await L.open(browser, '#/prep', { who: 'ann', deviceMode: 'shared', clock: cutoff - 60000, wait: 1000 });

@@ -2,6 +2,10 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## A locked screen after Stopped working here offers Not me, 15 December 2026
+
+The second session's review found a dead end. A cook's typed line was held by the idle lock on a shared screen, then the head chef marked the cook Stopped working here. Their name and PIN screen went, Who are you? offered no Not me, and every other name was told "Sign in as the person whose work is waiting first". `whoHTML()` in `js/prep.js` now shows whose work is kept and the same Not me as the PIN screen when held work has no name left to show it; the second tap lets it go (`whoChange()`, `dropHeld()`), as the 11 Dec rule says. `tests/lock-held-escape.test.js` gains this case (it fails on the old code) and a cleaning draft case (the reviewer's nit). `tests/device-revoked-work.test.js` now checks the 11 Dec contract for an uncertain save after removal: the second Not me lets it go and hands over, never replayed and never as the next person; it had seen the work still held only because the button was missing. Note: `docs/device-sessions.md`.
+
 ## Rules tests: a cancel's Undo fixture reads the clock once, 16 December 2026
 
 The Rules job failed one check on #1171 and #1173 in a row: the chef's Undo of a cancel after a clear. Its fixture stamped `canAt` and `upd` from two clock readings; the rules want them equal, so when the millisecond ticked between them the Undo was refused. Forced 1 ms apart it fails every time; read once it passes ([flaky tests](flaky-tests.md#two-clock-readings-for-one-time)). Tests only: no change to the rules or the book.
