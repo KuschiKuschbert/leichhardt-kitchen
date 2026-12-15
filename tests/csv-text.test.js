@@ -45,13 +45,22 @@ async function download(p, selector) {
   ok(file.suggestedFilename().endsWith('.csv') && source.charCodeAt(0) === 0xFEFF, 'report downloads UTF-8 CSV with its existing filename and BOM');
   ok(data.every(r => r.length === data[0].length), 'CSV preserves every column through quotes, commas and CR/LF');
   ok(await p.evaluate(() => __fake.bill.reduce((n, x) => n + x.n, 0)) === bill, 'export adds no Firestore reads');
-  ok(await p.evaluate(() => JSON.stringify(__fake.dump())) === saved, 'export leaves all saved records unchanged');
+  const after = await p.evaluate(() => JSON.stringify(__fake.dump())), was = JSON.parse(saved), now = JSON.parse(after);
+  const moved = [...new Set([...Object.keys(was), ...Object.keys(now)])].filter(k => JSON.stringify(was[k]) !== JSON.stringify(now[k]));
+  ok(after === saved, 'export leaves all saved records unchanged' + (moved.length ? ' (changed: ' + moved.join(', ') + ')' : ''));
   return data;
 }
 function column(data, name) { const i = data[0].indexOf(name); if (i < 0) throw new Error('Missing CSV column ' + name); return data.slice(1).map(r => r[i]); }
 (async () => {
   const b = await L.start();
   const p = await L.open(b, '#/admin', { admin: true, extra, width: 1280 });
+  // The error log (js/boot.js, LK_ERR) sends this phone's app events 5 s after it logs one. In the stand-in the admin
+  // panel draws about 40 times as it opens, which logs "Screen redrawn again and again", and on a slow runner that
+  // send landed during an export and changed the saved records (16 Dec 2026, docs/flaky-tests.md). Send it now, wait
+  // until it is saved, then keep anything new on the phone: a change during an export can only come from the export.
+  await p.evaluate(() => LK_ERR.flush());
+  await L.waitFor(p, () => LK_ERR.pending() === 0, null, 15000);
+  await p.evaluate(() => LK_ERR.setSender(null));
   await L.adminTab(p, 'insights');
   await L.waitFor(p, () => LK_PREP.state.stats && !LK_PREP.state.stats.loading && !LK_PREP.state.stats.miss.length);
   let data = await download(p, '[data-p="csv"][data-v="insights"]');
