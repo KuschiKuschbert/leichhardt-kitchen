@@ -62,5 +62,44 @@ const csvLine = r => r.map(c => /[",\r\n]/.test(c) ? '"' + c.replace(/"/g, '""')
     ok(!p.errors.length, 'no page errors ' + p.errors.join(' | '));
   } catch (e) { ok(false, String(e.stack || e).split('\n').slice(0, 3).join(' ')); }
   if (p) await p.context().close();
+
+  // two new rows, the first one's answer lost after the server took it (the reviewer, 15 Dec 2026): the second row is
+  // saved as itself, and the retry finds the first row's job instead of writing it again. Before, the second row was
+  // marked Saved with the first row's job, and the retry made a second copy of the first
+  try {
+    p = await L.open(b, '#/cleaning', { who: 'sam', clock: CLOCK, extra: fixture(), wait: 1000, width: 390, height: 844 });
+    await L.waitFor(p, () => !!document.querySelector('.cln-page') && !document.querySelector('.cln-loading'));
+    await p.locator('[data-cln="setup"]').first().click();
+    await L.waitFor(p, () => !!document.querySelector('[data-cln="sheet"]'));
+    await p.click('[data-cln="sheet"]');
+    await L.waitFor(p, () => !!document.querySelector('[data-cln="sheet-down"]'), null, 8000);
+    const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-cln="sheet-down"]')]);
+    const chunks = []; for await (const c of await dl.createReadStream()) chunks.push(c);
+    const lines = Buffer.concat(chunks).toString('utf8').replace(/^\uFEFF/, '').split(/\r\n/);
+    const back = lines.concat([csvLine(['Descale dishwasher', 'Dishwasher', 'Shared', 'Wed', '', '', '', '']), csvLine(['Clean ice machine', 'Ice machine', 'Shared', 'Fri', '', '', '', ''])]).join('\r\n');
+    await p.setInputFiles('input[data-cln-sheet="file"]', { name: 'cleaning-jobs.csv', mimeType: 'text/csv', buffer: Buffer.from(back) });
+    await L.waitFor(p, () => !!document.querySelector('.cln-sheet-review'), null, 8000);
+    // the server takes the first job's batch, and this phone loses the answer. Only that one batch
+    await p.evaluate(() => {
+      const fs = LK_PREP.book().fs(), real = fs.writeBatch;
+      fs.writeBatch = function () {
+        const batch = real.apply(fs, arguments), set = batch.set, commit = batch.commit; let cleaning = false;
+        batch.set = function (ref) { const path = Array.isArray(ref.path) ? ref.path.join('/') : ref.path; if (/\/cleaningTasks\//.test(path)) cleaning = true; return set.apply(batch, arguments); };
+        batch.commit = function () { return commit.apply(batch, arguments).then(value => { if (cleaning) { fs.writeBatch = real; throw { code: 'unavailable' }; } return value; }); };
+        return batch;
+      };
+    });
+    const jobs = text => p.evaluate(t => Object.entries(__fake.dump()).filter(([k, v]) => /cleaningTasks\//.test(k) && v.text === t).length, text);
+    await p.click('[data-cln="sheet-save"]');
+    await L.waitFor(p, () => !!document.querySelector('[data-cln="sheet-save"]') && !document.querySelector('[data-cln="sheet-save"][disabled]') && /Not saved/.test(document.body.textContent), null, 10000);
+    ok(await jobs('Descale dishwasher') === 1 && await jobs('Clean ice machine') === 1, 'lost answer: each row\'s job is written once, the second row as itself (descale ' + await jobs('Descale dishwasher') + ', ice ' + await jobs('Clean ice machine') + ')');
+    ok(/Not saved\. Check the signal and save again\./.test(await L.txt(p, '.cln-sheet-review')), 'lost answer: the first row says it is not saved yet');
+    await p.click('[data-cln="sheet-save"]');
+    await L.waitFor(p, () => !document.querySelector('.cln-sheet-review'), null, 10000);
+    ok(await jobs('Descale dishwasher') === 1 && await jobs('Clean ice machine') === 1, 'lost answer: saving again finds the first row\'s job, no second copy (descale ' + await jobs('Descale dishwasher') + ')');
+    ok(/1 new job saved from the spreadsheet/.test(await L.txt(p, '.cln-sheet-done')), 'lost answer: the retry says the one row it saved');
+    ok(!p.errors.length, 'lost answer: no page errors ' + p.errors.join(' | '));
+  } catch (e) { ok(false, 'lost answer: ' + String(e.stack || e).split('\n').slice(0, 3).join(' ')); }
+  if (p) await p.context().close();
   await b.close(); L.report(R);
 })().catch(e => { console.error(e.stack || e); process.exit(1); });
