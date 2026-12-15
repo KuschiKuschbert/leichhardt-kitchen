@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Home: Change sections under Prep by section, 15 December 2026
+
+From `docs/chef-first.md` (Fix where you see it): Home shows the kitchen's sections under Prep by section, and they were changed only in Admin, Overview. The head chef's own device now has "Out of date? **Change sections**" under them, as on Today's team and Prep, opening the admin row that holds them. Nobody else sees it. No read, no rules change.
+
+Files: `js/prep.js` (`homeSecChangeHTML()` and its tap), `tests/chef-first-links.test.js`, `tests/proofs/home-change-sections.proof.js`, `docs/chef-first.md`.
+
 ## A cleaning job's role words, changed on a section screen, 15 December 2026
 
 The third Cleaning council listed a job's "who does it" words ("CELLAR staff") as seen on the section screens but changed only from the chef's Today (`docs/chef-first.md`). Checked in the click-test stand-in: a chef signed in on a shared kitchen screen gets **Change this job** on the open job, and it opens the editor at its Responsible role. A cook signed in there gets no link, as on a phone. No change to the book; two checks guard it.

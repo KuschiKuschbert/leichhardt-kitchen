@@ -16606,7 +16606,13 @@ if (list.length) sg('oreg', 's');
     return head('<span class="hm-pc">' + done + ' of ' + lines.length + ' done</span>') + '<ul class="hm-secs">' + order.map(function (n) {
       var s = by[n], pct = Math.round(s.d / s.n * 100), left = s.n - s.d;
       return '<li><a class="hm-sec" href="#/prep" data-hm-sec="' + esc(n) + '"><span class="hm-sn">' + esc(n || 'No section') + '</span><span class="nb-hbar' + (left ? '' : ' is-done') + '" aria-hidden="true"><i style="width:' + pct + '%"></i></span><span class="hm-sl">' + (left ? left + ' left' : 'Done') + '</span></a></li>';
-    }).join('') + '</ul>';
+    }).join('') + '</ul>' + homeSecChangeHTML();
+  }
+  /* Chef first (15 Dec 2026, docs/chef-first.md): Home shows the kitchen's sections, so the head chef changes them from
+     there, as on Today's team (tmChangeHTML) and Prep: one quiet link to the admin row that holds them. Only on the head
+     chef's own Google device (adminTabs()); nobody else sees it. No read. */
+  function homeSecChangeHTML() {
+    return adminTabs() ? '<p class="hint hm-change">Out of date? <button type="button" class="p-link" data-hm-change="secs">Change sections</button></p>' : '';
   }
   /* The full saved day under On with you's fold (8 Nov 2026; a board since 10 Nov 2026): every saved shift, person,
      section and break, from the plan already read for the top bar's chip (teamLoad(), once a day): no read of its own.
@@ -16770,6 +16776,8 @@ if (list.length) sg('oreg', 's');
   }
   // a section on the board opens the prep list on that section's tab
   document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('[data-hm-sec]'); if (a) { S.tab = a.getAttribute('data-hm-sec') || ''; } }, true);
+  // Home's Change sections (homeSecChangeHTML()): Home is not inside the prep pages' root, so its tap is caught here
+  document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('[data-hm-change]'); if (a) { e.preventDefault(); adminOpen('kitchen-home:secs'); } }, true);
   /* A supplier's order is ticked as done only on the order list (head chef, 5 Nov 2026, round 2 of the work pages
      redesign): its tick confirms an order placed by phone, email or the supplier's site, for any supplier, linked to
      the catalogue or not, without quantities. The cut-off bar, Chef to-do and the supplier pages show whether it is

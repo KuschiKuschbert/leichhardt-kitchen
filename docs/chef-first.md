@@ -28,13 +28,12 @@ From the whole-book audit, 2 December 2026: three read-only passes over the code
 
 | What the chef sees | Where they see it | Where they change it today | Notes |
 | --- | --- | --- | --- |
-| Kitchen sections | Home | Admin, Overview, Kitchen sections (`ksAdminHTML()`) | Today's team and Prep have Change sections (2 Dec 2026) |
 | A guide step | The guide (`#/guides/<id>`) | Change this guide under the title, head chef's Google device | Everyone else gets "Something wrong here? Tell Chef", which opens Kitchen mail with the guide named (owner's choice, 2 Dec 2026) |
 | Past days of Wastage and Transfers | Those pages | Admin, Reports | Fine (looking back belongs in admin); a sous chef sees no link |
 
 Checked 15 December 2026, no change needed: a cleaning job's "who does it" words ("CELLAR staff", "Senior chefs x 3") on a section screen. A chef who signs in on that screen opens the job and taps **Change this job**, which opens the editor at its Responsible role, as on a phone. While a cook is signed in there is no link, because changes go by who is signed in, not by the screen (`tests/cleaning-change-job.test.js`).
 
-Already done this way: a staff request that matches no supplier item (**...is on this list as...** under the unmatched line on Supplier order, 3 Dec 2026), the recipe card (**Change this recipe**), cleaning jobs on Cleaning Today, Week and Night close (**Change this job**, a trip to Cleaning from Night close; **Choose the checker** where a second checker is not set), the shifts and sections on Today's team (**Change shifts**, **Change sections**), cut-offs on Orders (**Change cut-offs**), minimums on Before service (**Change minimums**), a card's allergens and method for a chef who may change recipes (**Check allergens**, **Write the method**), function bookings (`#/fn/<id>` links to `#/functions/<id>`), pings (**Write or edit pings**), mail, the chef to-do, drinks and Today's team's day.
+Already done this way: a staff request that matches no supplier item (**...is on this list as...** under the unmatched line on Supplier order, 3 Dec 2026), the recipe card (**Change this recipe**), cleaning jobs on Cleaning Today, Week and Night close (**Change this job**, a trip to Cleaning from Night close; **Choose the checker** where a second checker is not set), the shifts and sections on Today's team (**Change shifts**, **Change sections**), the sections under Home's Prep by section (**Change sections**, 15 Dec 2026), cut-offs on Orders (**Change cut-offs**), minimums on Before service (**Change minimums**), a card's allergens and method for a chef who may change recipes (**Check allergens**, **Write the method**), function bookings (`#/fn/<id>` links to `#/functions/<id>`), pings (**Write or edit pings**), mail, the chef to-do, drinks and Today's team's day.
 
 ### Plain words
 
