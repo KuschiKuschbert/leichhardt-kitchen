@@ -460,7 +460,8 @@
       if (a.kept.length) html += '<details class="su-portion-fold"><summary>' + esc(a.kept.length + (a.kept.length === 1 ? ' stays' : ' stay') + ' as linked for now · Show') + '</summary><p class="hint">Answer the questions above to bring them up to date, or change them one by one in Sales links.</p><ul class="su-portion-dishes">' +
         a.kept.map(function (d) {
           var why = r.cp.review.concat(r.plan.review).find(function (x) { return key(x.name) === key(d.name); });
-          return '<li><b>' + esc(d.name) + '</b> · ' + esc(why ? why.reason : 'a question above is still open') + '</li>';
+          var same = r.plan.same.some(function (n) { return key(n) === key(d.name); });
+          return '<li><b>' + esc(d.name) + '</b> · ' + esc(why ? why.reason : same ? 'its card has no single line for its supplier item, so it stays as it is' : 'a question above is still open') + '</li>';
         }).join('') + '</ul></details>';
       return html;
     }

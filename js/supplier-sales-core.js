@@ -948,6 +948,31 @@
         if (e.amount === null) mine.open = true;
         if (it.held) mine.held = true;
       });
+      if (had) {
+        // two card lines on one supplier item: the one saved part cannot be both, so their amounts are asked
+        mine.entries.forEach(function (e) {
+          if (!e.kept || mine.entries.filter(function (x) { return x.item === e.item; }).length === 1) return;
+          e.kept = false;
+          if (weighed(e.unit)) { e.need = 'trim'; e.amount = trims.has(e.item) ? withTrim(e.line.amount, e.unit, trims.get(e.item)) : null; }
+          else e.amount = e.line.amount;
+          if (e.amount === null) mine.open = true;
+        });
+        // a saved part for a card line the card fill gives another supplier item: two items would count one line, so
+        // the dish stays as it is (Steak Sandwich has SHORTCUT BACON, the bacon line's memory says BACON RASHER)
+        had.parts.forEach(function (old) {
+          var k = itemKey(old.sid, old.iid);
+          if (mine.clash || mine.entries.some(function (e) { return e.item === k; })) return;
+          var other = mine.entries.find(function (e) {
+            var x = said && (said.lines || []).find(function (y) { return nameKey(y.name) + ' | ' + nameKey(y.note) === e.line.key; });
+            var was = x && x.was ? cardLines({ ingredients: [{ name: 'line', q: x.was.q }] })[0] : null;
+            return countsLine(old, e.line) || !!(was && was.kind === 'amount' && countsLine(old, was));
+          });
+          if (!other) return;
+          var was = byItem.get(k), now = byItem.get(other.item);
+          mine.clash = 'Its card’s ' + other.line.name + ' line is ' + (now ? now.item.name : 'another supplier item') + ' here, and its link has ' +
+            (was ? was.item.name : 'a removed item') + '. Check it with Change.';
+        });
+      }
       out.dishes.push(mine);
     });
     // one order item per supplier item and kind of unit; a name two suppliers share says whose it is
@@ -967,6 +992,7 @@
       out.items.push(it);
     });
     out.dishes.forEach(function (mine) {
+      if (mine.clash) { mine.ready = false; out.review.push({ name: mine.name, reason: mine.clash }); return; }
       mine.ready = !mine.open && !mine.held && mine.entries.length > 0;
       if (!mine.open && !mine.entries.length) out.review.push({ name: mine.name, reason: 'Nothing on its card has a supplier item yet.' });
       if (!mine.ready) return;

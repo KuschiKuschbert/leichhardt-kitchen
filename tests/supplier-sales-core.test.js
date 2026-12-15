@@ -1069,3 +1069,27 @@ test('filled again: a supplier item the card does not make stays in the link; on
   assert.deepEqual(g.plan.review, [{ name: 'Steak Sandwich', reason: 'One of its supplier items is not in the catalogue any more. Check it with Change.' }]);
   assert.deepEqual(g.plan.links.find(l => l.name === 'Steak Sandwich'), gone[0]);
 });
+
+test('filled again: a saved item for a card line that the card fill gives another item stays as it is; two lines on one item are asked', () => {
+  // the Steak Melt was linked with its card line to the wings item: memory names it for the rump line on every card
+  const melt = link('Steak Melt', part(wingsItem, 150, 'g', 1000, { line: rumpLine, lineQ: '150 g' }));
+  const links = [link('Steak Sandwich', part(steak, 165, 'g', 1000)), melt];
+  const again = againKeys('Steak Sandwich'), dishes = [{ name: 'Steak Sandwich', qty: 40, recipeId: 'card-sarnie' }];
+  const reason = 'Its card’s Rump line is CHICKEN WINGS here, and its link has RUMP STEAK GRAIN FED. Check it with Change.';
+  const { cp, plan } = againPlan(dishes, links, { again, trim: new Map([[S.itemKey(supplierId, wingsItem.id), 10]]) });
+  assert.deepEqual(cp.review, [{ name: 'Steak Sandwich', reason }]);
+  assert.deepEqual(cp.map.rows, []);
+  assert.deepEqual(plan.links.find(l => l.name === 'Steak Sandwich'), links[0]);
+  // the same under a raised card: 165 g counted the rump line before it went up
+  const raised = moved(cardSarnie, ['180 g']), book = [...againBook.filter(c => c.id !== 'card-sarnie'), raised];
+  const changed = S.cardShort(links, book, edits([cardSarnie, raised]));
+  assert.deepEqual(againPlan(dishes, links, { again, short: changed }, book).cp.review, [{ name: 'Steak Sandwich', reason }]);
+  // two card lines on one supplier item: the one saved part is neither, so both amounts are asked
+  const plate = { id: 'card-plate-two', kind: 'main', name: 'Rump Plate', ingredients: [{ q: '150 g', name: 'Rump' }, { q: '140 g', name: 'Rump', note: 'extra' }] };
+  const two = [{ name: 'Rump Plate', qty: 5, recipeId: plate.id }], plateLinks = [link('Rump Plate', part(steak, 165, 'g', 1000))];
+  const asked = againPlan(two, plateLinks, { again: againKeys('Rump Plate') }, [...againBook, plate]);
+  assert.equal(asked.cp.items[0].trimNeeded, true);
+  assert.deepEqual(asked.cp.map.rows, []);
+  const ten = againPlan(two, plateLinks, { again: againKeys('Rump Plate'), trim: new Map([[S.itemKey(supplierId, steak.id), 10]]) }, [...againBook, plate]);
+  assert.deepEqual(ten.cp.map.rows.map(r => [r.qty, 'cardLine' in r]), [[319, false]]);
+});
