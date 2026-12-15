@@ -6,6 +6,12 @@ Dated entries come first. At the start of a month, move the month before last in
 
 The second session's review found Cleaning showing Firebase's own words on a refused save: a tick another screen had already made said "Missing or insufficient permissions." `why()` in `js/cleaning.js` now gives plain words for every save there (tick, Undo, a clean's checks, the editor, archive, loading a schedule): a refusal says it may have changed on another screen and to tap Refresh. `?v=16` in `js/app.js`. The stand-in's write refusal (`tests/fake/firebase-firestore.js`) now carries Firebase's real message, so a page that shows it fails its test; the 90 test files that use refusals pass. Checks: `tests/cleaning.test.js` (stale tick and Undo; fails on the old code). Note: `docs/cleaning-schedule.md`.
 
+## Orders: the mascot beside a finished order list, 15 December 2026
+
+The owner chose "Orders only" when asked again about the mascot on Orders and Functions (`docs/head-chef-decisions.md`). A still beside the page's own "Everything on this list has been ordered.", once every line was ordered and every change, a removal too, was sent; never a play, no second count. Notes: `docs/kitchen-mascot.md` (Beside a finished order list), `docs/mascot-voice-options/brief.md`.
+
+Files: `js/prep.js` (`ordFinHTML()`, `ordFinPaint()`), `tests/orders-mascot.test.js`, `tests/proofs/orders-mascot.proof.js`, `docs/open-work.md` (item 8 done).
+
 ## Wastage: a staff entry is for today, in the saver's own name, 15 December 2026
 
 The second session's review found that the wastage create rule checked Add and the field shapes only. A staff entry now also needs today or yesterday as its day, `addedById` the saver's own (or both `addedById` and `addedBy` empty), and an `addedAt` from the last two days and no more than a minute ahead. A sous chef's Undo also refuses an old line stamped ahead. The book already sends these, so nothing on screen changes. A phone that saved offline more than a day before it reconnects has that line refused, as for any refused write. Stricter: published after the code (the code needs nothing new). Note: `docs/code-contracts.md` (Wastage).
