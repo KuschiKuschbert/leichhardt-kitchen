@@ -8,6 +8,12 @@ The owner said the Diane card lacked 3 diced onions and the thyme, and that its 
 
 Files: `js/data.js`, `docs/head-chef-decisions.md`, `docs/session-map.md`, `README.md`. Tests: `tests/recipes.test.js` (the onion and thyme lines, the pot order, the method; the old card fails them), `tests/proofs/diane-sauce.proof.js`.
 
+## Cleaning design M: the council's last checks, 15 December 2026
+
+The council's brief left four things to check in the built page ([brief](cleaning-name-look-options/brief.md), Chosen). Dark mode does not apply: the book has one look. Its own colours pass 4.5:1 on each piece's real surface (the header words on the steel 5.51:1, the rest 6.73:1), and a tick moves nothing on the page, at 390 px and on a 1920 x 1080 section screen, at normal and Extra large text. The other two were checked in #1149. No change to the book.
+
+Files: `tests/cleaning-sections.test.js` (design M readable and still), `docs/cleaning-name-look-options/brief.md`, `docs/open-work.md`.
+
 ## Cleaning: a heading's count holds still through a tick, 15 December 2026
 
 Found by the third council on Cleaning's name and look ([brief](cleaning-name-look-options/brief.md), break-it K2, reproduced). In the kitchen's Barlow the digits are of different widths, so "0 of 1" is wider than "1 of 1". At Extra large text on a phone a long heading ("Hot larder: section clean") wrapped at "0 of 1" and fitted one line at "1 of 1", and the rows under it moved up 10 px on a tick. Every Cleaning heading count (a cook's group, a section clean, a closed section line, and the chef's "0/9") now uses digits of one width, and the done number keeps room for as many digits as the total, so 9 of 10 to 10 of 10 holds still too (`countBox()` in `js/cleaning.js`). The count takes no more room than its words, so the heading keeps its room. Inline styles, so a phone with the older saved stylesheet gets it too. The words are unchanged. The new checks load the council's local Barlow and fail on the old page.

@@ -269,4 +269,15 @@ It beats C alone because C left "0/0 done so far" on the chef's view and a secti
 
 ## Chosen
 
-**15 December 2026, the owner: "Build the recommended Cleaning design M".** The name stays Cleaning. M is built in one pull request (`js/cleaning.js` and its tests): no count in a cook's header when their section leads (a cook with no section keeps the day's count), Checked and Refresh in the header on the steel, each list's count beside its heading, small lines in full, "Record each" and "1 of 2 recorded" on rows, "section clean 0 of 2" beside the section's name when Pack down leads, and one way of counting on each group line of the chef's Today. Remeasure the implemented app against this brief's M numbers before it is ready.
+**15 December 2026, the owner: "Build the recommended Cleaning design M".** The name stays Cleaning. M is built in one pull request (`js/cleaning.js` and its tests): no count in a cook's header when their section leads (a cook with no section keeps the day's count), Checked and Refresh in the header on the steel, each list's count beside its heading, small lines in full, "Record each" and "1 of 2 recorded" on rows, "section clean 0 of 2" beside the section's name when Pack down leads, and one way of counting on each group line of the chef's Today. Remeasure the implemented app against this brief's M numbers before it is ready. Built and merged on 15 Dec 2026 (#1149), within 1 px of the M preview.
+
+**Checked in the built app, 15 Dec 2026** (the click-test stand-in, Ann on Grill, Monday 14:00; `tests/cleaning-sections.test.js`, "design M readable and still"):
+
+| Still to check | Result |
+| --- | --- |
+| Dark mode contrast | Not relevant: the book has one look, no dark mode. Its own colours measured instead, composited on each piece's real surface: the header words 5.51:1 on the steel ("Checked 14:00"; Refresh 13.03:1), the small lines, counts, section clean words and hints 6.73:1. All pass 4.5:1 at 390 and 1920 px, normal and Extra large text. |
+| Nothing moves on a tick at Extra large on the section screen | Checked: a tick in the leading Pack down moves none of the 17 rows, headings and lines, at 390 px and on the 1920 x 1080 touch section screen, normal and Extra large. A heading count's own width was fixed apart (K2, #1150). |
+| The read line in the header at 1920 px and with an old saved stylesheet (K1) | Checked in #1149 (the old stylesheet step and the two-column section screen step). |
+| A cook with no section keeps a count (R3); `tests/roles.test.js` | Checked in #1149. |
+
+Not evidenced still: reading from the bench, a busy Friday, the live 85-job list and a real phone.
