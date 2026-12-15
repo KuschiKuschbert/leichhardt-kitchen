@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Cleaning design M: the council's last checks, 15 December 2026
+
+The council's brief left four things to check in the built page ([brief](cleaning-name-look-options/brief.md), Chosen). Dark mode does not apply: the book has one look. Its own colours pass 4.5:1 on each piece's real surface (the header words on the steel 5.51:1, the rest 6.73:1), and a tick moves nothing on the page, at 390 px and on a 1920 x 1080 section screen, at normal and Extra large text. The other two were checked in #1149. No change to the book.
+
+Files: `tests/cleaning-sections.test.js` (design M readable and still), `docs/cleaning-name-look-options/brief.md`, `docs/open-work.md`.
+
 ## Cleaning design M: counts beside their lists, small lines in full, 15 December 2026
 
 The owner chose design M from the third Cleaning council ([brief](cleaning-name-look-options/brief.md)). A cook whose section leads has no count in the header: Checked and Refresh sit there, and each list counts beside its heading, so a cook from another section at a section screen no longer reads that screen's count over their own. "Your section today · section clean 0 of 2" when a section clean waits under Pack down. Small lines show in full. Rows say "Record each service" and "1 of 1 recorded", aloud too. The chef's Today counts each group line one way. A cook with no section keeps the day's count.
