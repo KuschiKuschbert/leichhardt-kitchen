@@ -60,6 +60,9 @@ async function pageTo(p, name, page) {
     await p.fill('#cln-search', 'fridge parmie'); await L.settle(p, 400);
     await L.waitFor(p, () => !!document.querySelector('.cln-row[data-id="clean-template-pd-hot-02"]'));
     ok(await p.locator(row('pd-hot-02')).count() === 1 && await p.locator('.cln-row').count() === 1, 'search: a task in another closed group is directly reachable without duplicate rows');
+    // one word (chef first, 15 Dec 2026): the search says what it found and how to see the whole list, never "groups"
+    const found = (await p.locator('.cln-filter-note').innerText()).trim();
+    ok(found === '1 job found. Show the whole list' && !/group/i.test(await p.getAttribute('#cln-search', 'placeholder') + found), 'search: says "1 job found. Show the whole list", with no "groups" (' + found + ')');
     await p.click('[data-cln="details"][data-id="' + id('pd-hot-02') + '"]');
     await p.locator('[data-cln-check][data-id="' + id('pd-hot-02') + '"]').first().check();
     await p.fill('textarea[data-cln-note][data-id="' + id('pd-hot-02') + '"]', 'Synthetic unsaved check note');
@@ -202,6 +205,8 @@ async function pageTo(p, name, page) {
     ok(shape.sameItem && (width >= 1000 ? shape.adjacent : shape.inline), width + ': the same form sits ' + (width >= 1000 ? 'beside the task list' : 'directly below its selected row'));
     await p.fill('#cln-text', 'Synthetic unfinished cleaning draft');
     await p.selectOption('#cln-repeat-group', 'general', { force: true }); await p.fill('#cln-repeat-search', title('c08')); await L.settle(p, 400);
+    const scope = (await p.locator('.cln-repeat-scope').innerText()).trim();
+    ok(scope === 'Searching every job. Clear the search to show one list again.', width + ': a search says it looks at every job (' + scope + ')');
     ok(await p.locator('#cln-form').count() === 1 && await p.inputValue('#cln-text') === 'Synthetic unfinished cleaning draft', width + ': changing group and search keeps the selected editor and its unsaved words reachable');
     await p.click('[data-cln="edit"][data-id="' + id('c08') + '"]');
     ok(await p.inputValue('#cln-text') === 'Synthetic unfinished cleaning draft', width + ': selecting another task cannot overwrite a dirty draft');
@@ -215,6 +220,8 @@ async function pageTo(p, name, page) {
   await step('whole repeat programme and bounded Week', async () => {
     p = await open(b, { width: 1280 }); if (!await contract(p, 'programme')) return;
     await p.locator('[data-cln="setup"]').first().click(); await p.selectOption('#cln-repeat-group', 'all', { force: true });
+    const pick = await p.$eval('#cln-repeat-group', e => [e.closest('label').querySelector('.label').textContent, e.options[0].textContent].join('|'));
+    ok(pick === 'Show|Every job', 'Repeat tasks: the list picker says Show and Every job, not Work group and All groups (' + pick + ')');
     const all = [];
     for (let page = 0; page < 9; page++) {
       if (page) await p.click('[data-cln="repeat-page"][data-page="' + page + '"]');

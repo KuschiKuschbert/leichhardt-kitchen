@@ -2,6 +2,11 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Cleaning says section or list, never group, 15 December 2026
+
+Chef first, plain words (`docs/chef-first.md`). A chef's Cleaning said "groups" for its lists and "sections" for the kitchen's sections. It now says section for the kitchen's and list for a cleaning list: the Today search, Repeat jobs' picker and search, the section jobs' Load and the Pack down links. Words only; nothing moves.
+
+Files: `js/cleaning.js`, `tests/cleaning-chef-layout.test.js` and `tests/cleaning-sections.test.js` (the new words; 7 checks fail on the old page), `tests/proofs/cleaning-one-word.proof.js`, `docs/chef-first.md`, `docs/session-map.md`.
 ## The training helpers and who was In training come out of the night job, 15 December 2026
 
 The last part of the retired Training pages. `js/analysis-core.js` kept eight training helpers nothing in the book called, and one of them fed `learn` (who was In training) into `teamsum/main` every night, read by nothing since 10 Nov 2026. The helpers are gone, and the nightly job no longer reads the whole `training` collection (1 read per record a night) or writes `learn`. Saved `training/*` records, their rules and the backup stay.

@@ -83,6 +83,8 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     await p.locator('[data-cln="setup"]').first().click(); await p.click('.cln-section-import summary');
     const offered = await p.$$eval('[data-cln-import-section]', es => es.map(e => e.getAttribute('data-cln-import-section') + '=' + e.value).join(','));
     ok(offered === 'grill=grill,pans=pans,fry=_shared,hot=hl', 'load: the section with the same name is offered, and a group with none stays on Shared kitchen (' + offered + ')');
+    const loadWords = await p.locator('.cln-section-import .hint').allInnerTexts();
+    ok(loadWords.some(t => /The cleaning list has its own section names\. Choose the kitchen's section for each one\./.test(t)) && !loadWords.some(t => /group/i.test(t)), 'load: one word, section, never "group" (' + loadWords.join(' / ') + ')');
     // the book's own picker stands in for the select (docs/adaptive-controls.md)
     await L.pick(p, '[data-cln-import-section="fry"]', 'fryers');
     ok(await p.inputValue('[data-cln-import-section="fry"]') === 'fryers' && await p.inputValue('[data-cln-import-section="hot"]') === 'hl', 'load: a chosen section stays chosen, and the others stay as offered');
@@ -344,7 +346,7 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     await listed(p);
     await p.locator('[data-cln="setup"]').first().click(); await p.click('.cln-section-import summary');
     const links = await p.locator('.cln-pack-links').innerText();
-    ok(/Grill pack down is not tied to a section/.test(links) && /Pans pack down opens with Pans/.test(links) && /Hot larder pack down is not tied to a section/.test(links), 'setup: Repeat tasks says which section each Pack down opens with, and which is not tied (' + links + ')');
+    ok(/Grill pack down is not tied to a section/.test(links) && /Pans pack down opens with Pans/.test(links) && /Hot larder pack down is not tied to a section/.test(links) && /only while all of its jobs are in that one section/.test(links) && !/group/i.test(links), 'setup: Repeat tasks says which section each Pack down opens with, and which is not tied (' + links + ')');
   });
 
   await step('design M: the repeats hint sits under Shared kitchen', async () => {
