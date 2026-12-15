@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## People says who has set a PIN, 15 December 2026
+
+From `docs/chef-first.md` (Sensible defaults, Staff PINs): a new person may set a PIN for 7 days (`pinOpen`), and People did not say who had set one or when the time ended, so a roster uploaded early ran out unseen. The head chef's People rows now say "No PIN yet" with the day and time it can still be set, or that the time ran out with Reset PIN as the fix; a **No PIN yet** filter lists them; each editor says "PIN set." or when the time ends. One server query of `pinset` when People opens (one read per person with a PIN), again only when People is opened after 5 minutes; a failed read shows one quiet line and no PIN line. Only the head chef's Google may list `pinset`, so a sous chef's Manage staff is unchanged. No rules change.
+
+Files: `js/prep.js` (`pinsLoad()`, `pinState()`, `pinRowHTML()`, `pinEditHTML()`, the People filter, Reset PIN), `tests/people-pins.test.js`, `tests/rules/client-shapes.test.mjs` (the People row), `tests/proofs/people-pins.proof.js`, `docs/prep-book.md`, `docs/chef-first.md`.
+
 ## The Pass check is the Second check, 15 December 2026
 
 The owner's word for the second person's check on a cleaning job (`docs/head-chef-decisions.md`). Cleaning, Night close, Records and the Cleaning how-to say "Awaiting second check", **Confirm second check** and "second checker" instead of the Pass check. Words only; the saved fields and the rules are unchanged.

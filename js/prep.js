@@ -5583,7 +5583,7 @@
     var rb = fb.fs.writeBatch(fb.db); rb.delete(docRef('staffpins', id)); rb.delete(docRef('pinset', id));
     var po = {}; po[id] = now() + PIN_RESET_MIN * 60000; rb.set(cfgDoc(), { pinOpen: po }, { merge: true });   // they may set a new one for 30 minutes
     var who2 = (people().filter(function (x) { return x.id === id; })[0] || {}).name || 'Their';
-    track(rb.commit()).then(function () { toast(who2 + (who2 === 'Their' ? ' PIN is reset.' : '\'s PIN is reset.') + ' They set a new one next time they sign in.'); }, function (e) { toast(e && e.code === 'permission-denied' ? 'Could not reset. Sign in again as the head chef.' : 'Could not reset. Check the connection and try again.', { label: 'OK', fn: function () {} }, 0, 'bad'); });
+    track(rb.commit()).then(function () { if (S.pins && S.pins.set) { delete S.pins.set[id]; draw(); } toast(who2 + (who2 === 'Their' ? ' PIN is reset.' : '\'s PIN is reset.') + ' They set a new one next time they sign in.'); }, function (e) { toast(e && e.code === 'permission-denied' ? 'Could not reset. Sign in again as the head chef.' : 'Could not reset. Check the connection and try again.', { label: 'OK', fn: function () {} }, 0, 'bad'); });
   }
   function hideSection(id, hidden) {
     var sc = (S.sections || []).filter(function (x) { return x.id === id; })[0], nm = sc && sc.name ? slipName(sc.name) : 'The section';
@@ -8294,6 +8294,47 @@
     if ((was.active !== false) !== (p.active !== false)) out.push(p.active === false ? 'stopped working here' : 'back on the list');
     return out;
   }
+  /* Who has set a PIN (15 Dec 2026, docs/chef-first.md, Sensible defaults): the People rows say who has no PIN yet, and
+     until when they can set one (config/main pinOpen, read already). Whether a PIN is set is only in pinset, which the
+     rules let the head chef's Google list, so only the admin People tab reads it, never a sous chef's Manage staff.
+     The read: one server query when People opens (one read per person with a PIN, at least one), again only when People
+     is opened once more after 5 minutes, never on a redraw or a listener. A failed or held read says so once and shows
+     no PIN line at all: an answer it did not get is never "No PIN yet" for everyone. */
+  var PINS_STALE = 5 * 60000;
+  function pinsLoad() {
+    if (S.pinsOn) return;
+    if (!fb || !S.user || S.level !== 'owner' || !S.configFull || S.pinsBusy) return;
+    S.pinsOn = true;
+    if (S.pins && !S.pins.err && S.pins.epoch === accessEpoch && now() - S.pins.at < PINS_STALE) return;
+    var epoch = accessEpoch; S.pinsBusy = true;
+    fb.fs.getDocsFromServer(colRef('pinset')).then(function (sn) {
+      S.pinsBusy = false; if (epoch !== accessEpoch) return;
+      var set = {}; sn.docs.forEach(function (d) { var x = d.data() || {}; set[d.id] = typeof x.at === 'number' ? x.at : 0; });
+      S.pins = { set: set, at: now(), epoch: epoch }; draw();
+    }, function () { S.pinsBusy = false; if (epoch !== accessEpoch) return; S.pins = { set: null, at: now(), epoch: epoch, err: true }; draw(); });
+  }
+  // null when there is nothing to say: no answer yet, a row not saved, off the list, the owner's own profile
+  function pinState(p) {
+    var pins = S.pins, until = ((S.config && S.config.pinOpen) || {})[p && p.id];
+    if (!pins || !pins.set || pins.epoch !== accessEpoch || !p || !p.id || p.isNew || p.gone || p.active === false || p.id === platformLocked()) return null;
+    if (Object.prototype.hasOwnProperty.call(pins.set, p.id)) return { set: true, at: pins.set[p.id] };
+    if (typeof until !== 'number') return null;   // the panel writes a window for anyone without one (seedPinOpen)
+    return { set: false, open: until > now(), until: until };
+  }
+  function pinUntil(ms) { var d = T.day(ms), t = dayNow(); return (d === t ? 'today' : d === shift(t, 1) ? 'tomorrow' : d === shift(t, -1) ? 'yesterday' : dayAbbr(d)) + ', ' + clock(ms); }
+  function pinRowHTML(p) {
+    var st = pinState(p);
+    if (!st || st.set) return '';
+    return st.open ? '<small class="pp-st pp-pin-st is-off">No PIN yet. Can set one until ' + esc(pinUntil(st.until)) + '</small>'
+      : '<small class="pp-st pp-pin-st">No PIN yet. The time to set one ran out: Reset PIN with them there</small>';
+  }
+  function pinEditHTML(p) {
+    var st = pinState(p);
+    if (!st) return '';
+    if (st.set) return '<p class="hint pp-pin-note">' + (st.at > 1e12 ? 'PIN set on ' + esc(dayAbbr(T.day(st.at))) + '.' : 'PIN set.') + '</p>';
+    return '<p class="hint pp-pin-note">' + (st.open ? 'No PIN yet. They can set one until ' + esc(pinUntil(st.until)) + ', the first time they pick their name.'
+      : 'No PIN yet. Their time to set one ended ' + esc(pinUntil(st.until)) + '. Reset PIN lets them set one in the next 30 minutes.') + '</p>';
+  }
   function personStateHTML(p) {
     // the platform owner's own profile at a second venue: the venue admin sees it and cannot change it (venues.md)
     if (p.id && p.id === platformLocked()) return '<small class="pp-st is-lock">The owner\'s own profile. Only the owner can change it.</small>';
@@ -8313,7 +8354,7 @@
       '<div class="pp-ed"><div class="pp-two"><div class="pp-f"><label class="label" for="a-n' + i + '">Name</label><input id="a-n' + i + '" class="search a-name" data-k="a-n' + i + '" data-a="name" data-i="' + i + '" value="' + esc(p.name) + '" maxlength="40"></div>' +
       '<div class="pp-f"><label class="label" for="a-r' + i + '">Role</label><select id="a-r' + i + '" class="p-select" data-k="a-r' + i + '" data-a="role" data-i="' + i + '">' + Object.keys(ROLES).map(function (k) { return '<option value="' + k + '"' + (p.role === k ? ' selected' : '') + '>' + ROLES[k].name + '</option>'; }).join('') + '</select></div></div>' +
       '<fieldset class="pp-ticks"><legend class="label">What ' + esc(first) + ' may do</legend>' + tk('add', 'Add') + tk('tick', 'Tick') + tk('del', 'Remove') + tk('fn', 'Functions') + '</fieldset>' +
-      (pin ? '<div class="pp-acts">' + pin + '<p class="hint pp-note">Reset PIN works at once. Everything else here waits for Save changes.</p></div>' : '') +
+      (pin ? '<div class="pp-acts">' + pinEditHTML(p) + pin + '<p class="hint pp-note">Reset PIN works at once. Everything else here waits for Save changes.</p></div>' : '') +
       (leave.indexOf('<button') >= 0 ? '<div class="pp-leave"><p class="pp-h">' + (p.isNew ? 'Not wanted?' : 'Leaving · waits for Save changes') + '</p><div class="pp-lv">' + leave + '</div></div>' : '') +
       (p.id && !p.isNew ? '<p class="pp-end"><button type="button" class="p-link" data-p="a-person" data-id="' + esc(p.id) + '">Open ' + esc(first) + '\'s page ›</button></p>' : '') + '</div></aside>';
   }
@@ -8325,7 +8366,7 @@
       : '<button type="button" class="p-link pp-name-toggle" data-p="a-person-open" data-id="' + esc(p.id) + '" aria-expanded="' + open + '"' + (open ? ' aria-controls="pp-editor"' : '') + ' aria-describedby="' + canId + '"><span class="pp-n">' + name + '</span> <span aria-hidden="true">' + (open ? '‹' : '›') + '</span></button>';
     var undo = p.gone ? '<button type="button" class="btn pp-undo" data-p="a-undelete-person" data-i="' + i + '" aria-label="' + esc('Undo delete: ' + (p.name || 'this person')) + '">Undo delete</button>' : '';
     return '<li class="pp-row' + (open ? ' is-open' : '') + (p.active === false ? ' is-off' : '') + (p.gone ? ' is-gone' : '') + '" data-pid="' + esc(p.id) + '"><div class="pp-main"><div class="pp-w"><span class="st-av' + (isSousP(p) ? ' is-chef' : '') + '" aria-hidden="true">' + esc(ini || '?') + '</span>' +
-      '<div class="pp-identity">' + label + personStateHTML(p) + undo + '</div></div>' + can + '</div></li>';
+      '<div class="pp-identity">' + label + personStateHTML(p) + pinRowHTML(p) + undo + '</div></div>' + can + '</div></li>';
   }
   function peopleListHTML(d) {
     var items = d.people.map(function (p, i) { return { p: p, i: i }; });
@@ -8338,7 +8379,7 @@
       tool: '<button type="button" class="btn dark" data-p="a-add-person">Add a person</button>',
       find: function (o) { return o.p.name + ' ' + ((ROLES[o.p.role] || {}).name || ''); },
       filters: [['all', 'Everyone'], ['on', 'On the list', function (o) { return o.p.active !== false; }], ['sous', 'Sous chefs', function (o) { return isSousP(o.p) || o.p.role === 'lead'; }],
-        ['staff', 'Staff', function (o) { return o.p.role === 'staff'; }], ['view', 'View only', function (o) { return o.p.role === 'view'; }], ['fn', 'Functions', function (o) { return !!o.p.fn; }], ['off', 'Off the list', function (o) { return o.p.active === false; }]],
+        ['staff', 'Staff', function (o) { return o.p.role === 'staff'; }], ['view', 'View only', function (o) { return o.p.role === 'view'; }], ['fn', 'Functions', function (o) { return !!o.p.fn; }], ['nopin', 'No PIN yet', function (o) { var st = pinState(o.p); return !!st && !st.set; }], ['off', 'Off the list', function (o) { return o.p.active === false; }]],
       sorts: [['order', 'Order added', function (a, b) { return a.i - b.i; }],
         ['name', 'Name A to Z', function (a, b) { return (b.p.isNew ? 1 : 0) - (a.p.isNew ? 1 : 0) || nm(a).localeCompare(nm(b)); }],
         ['role', 'Role', function (a, b) { return Object.keys(ROLES).indexOf(a.p.role) - Object.keys(ROLES).indexOf(b.p.role) || nm(a).localeCompare(nm(b)); }]],
@@ -9094,11 +9135,13 @@
       return '<button type="button" class="a-tab" data-p="a-tab" data-t="' + t + '"' + (navBusy ? ' disabled' : '') + ' aria-pressed="' + (at === t || A_HIDDEN_TABS.indexOf(at) >= 0 && t === 'references') + '">' + A_TAB_NAMES[t] + (t === 'mail' && mlN ? ' (' + mlN + ')' : '') + '</button>';
     }).join('') + '</nav>' : '') + '<nav class="a-onpage" aria-label="On this page" hidden></nav>';
     if (at === 'notes') loadNotes();
+    if (at === 'people') pinsLoad();
     if (at === 'minutes') loadMinutes();
     if (at === 'guides') loadGuides();
     var pane = at === 'prep-standards' ? psPanelHTML() : at === 'plan' ? (teamOK() ? teamPageHTML() : teamNoHTML()) : at === 'dashboard' ? dashHTML(at) : at === 'inbox' ? dashHTML(at) + coversHTML() : INTELLIGENCE_PAGES.indexOf(at) >= 0 ? intelligenceHTML(at) : at === 'proofreader' ? proofHTML() : at === 'errors' ? errHTML() : at === 'suppliers' ? supplierAdminHTML() : at === 'cutoffs' ? cutAdminHTML() + (CUT_OK ? holAdminHTML() + odAdminHTML() : '') : at === 'kitchen-home' ? kitchenHomeHTML(d, saveBlock) : at === 'mail' ? mailAdminHTML() : at === 'guides' ? guidesAdminHTML() : at === 'minutes' ? minAdminHTML() : at === 'insights' ? insightsHTML() : at === 'records' ? recordsHTML() : at === 'team' ? (teamHTML() + statsHTML('people')) : at === 'waste' ? wasteStatsHTML() : at === 'transfers' ? xferStatsHTML() : at === 'learning' ? (listTimesHTML() + learnedHTML() + statsHTML('sections')) : at === 'notes' ? notesEditorHTML() + pingSoundHTML() : at === 'people' && owner && S.personId ? personPageHTML(d, S.personId, saveBlock) : at === 'people' ? (
       '<section class="set-block pp-room"><span class="label">Staff and roles</span>' +
       (S.level === 'owner' && S.platformSt === 'err' ? '<p class="p-err a-plat-err" role="status">Could not check which profile is the owner\'s own. A change to it may not save. The book tries again by itself.</p>' : '') +
+      (S.pins && S.pins.err && S.pins.epoch === accessEpoch ? '<p class="hint pp-pin-err" role="status">Could not check who has set a PIN. It checks again when you next open People.</p>' : '') +
       (headIdOf(d.people) ? '' : '<p class="hint a-nohead" role="note">No one is marked Head chef yet. Set your own name to Head chef and save, so your PIN has full rights on the kitchen devices.</p>') +
       peopleListHTML(d) + '<div class="pp-folds"><div class="pp-bulk">' + bulk + stSheetHTML() + '</div><details class="a-how"><summary>How roles and ticks work</summary><p class="hint">Pick a role to set the usual permissions (Sous chef can also add and remove people from the prep book itself), then tap their name and adjust their ticks if you need to: Add writes lines, Tick ticks them off, Remove takes lines off, Functions enters and changes function bookings. Shift pings are written by you and the sous chefs. Functions coordinator ticks Functions for you; only your save here gives it or takes it away, and nothing else comes with it. Reset PIN lets that person choose a new one: do it with them there, as whoever signs in with that name next sets the PIN. Stopped working here keeps their name on old lines, and their PIN stops working for anything. Delete for good takes them off the list and wipes their PIN when you save. Head chef is for your own name: it gets the kitchen and sous chef pages, and a sous chef cannot change or remove it.</p></details></div></section>' + saveBlock
     ) : (
@@ -10377,6 +10420,7 @@
     drawCount();   // only a draw that paints counts toward a redraw run
     svTidy();
     if (S.cutStamp && !(S.name === 'admin' && S.atab === 'cutoffs')) S.cutStamp = null;   // the stamp goes with the page
+    if (S.pinsOn && !(S.name === 'admin' && S.atab === 'people')) S.pinsOn = false;   // People opened again reads again (pinsLoad)
     noteRefresh();
     if (S.mins) { loadMine(); minCard(); }
     homePaint();   // Home's board, when it is on screen (redesign step 2)
