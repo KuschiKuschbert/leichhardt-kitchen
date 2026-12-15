@@ -10532,6 +10532,7 @@
     rendering = false;
     bandSync();
     if (S.name === 'orders') cutPaint();
+    ordFinPaint();
     tmPaint();
     finFit();
     finPaint();
@@ -11538,6 +11539,37 @@
 if (list.length) sg('oreg', 's');
         return '<div class="w-often"><span class="nb-ql">Usually ordered on a ' + esc(dname) + ' or often. Tap to add</span><div class="chiprow">' + list.map(function (e, i) { return '<button type="button" class="chip sq" data-p="oreg" data-i="' + i + '">' + esc(e.text) + (e.q ? ' <span class="nb-uq">' + esc(e.q) + '</span>' : '') + '</button>'; }).join('') + '</div></div>';
   }
+  /* The finished order list (owner, 15 Dec 2026; the council's Orders verdict, docs/mascot-voice-options/brief.md): the
+     mascot stands still beside the page's own words "Everything on this list has been ordered." Only when the list has
+     more than one line, was read from the server and every tick reached it. A still: he never plays here, because an
+     ordered line stays 10 minutes for Undo and a shared screen locks in 10. No second count, no read, no write. */
+  function ordFinHTML(live, grouped) {
+    var words = '<p class="nb-empty">Everything on this list has been ordered. See Ordered today below.</p>';
+    // every change must have reached the server, a removal too: a removed line is out of live at once, while the server
+    // still holds it open until it answers (as finOk() on Prep; the reviewer, 15 Dec 2026)
+    if (S.ordState !== 'ok' || live.length < 2 || (S.ordLines || []).some(function (x) { return x._unsent && !grouped.has(x.id); })) return words;
+    return '<div class="nb-fin o-fin"><span class="nb-fin-art" data-ofin-art aria-hidden="true"></span><div class="nb-fin-w">' + words + '</div></div>';
+  }
+  /* After each draw of Orders: his still in its place. js/mascot.js loads once, when the finished list first shows. A
+     failed download hides the empty room beside the words and tries again only the next time the list is finished. */
+  var ordSprite = null, ordFinLoad = null, ordFinOff = false;
+  function ordFinPaint() {
+    try {
+      var slot = S.name === 'orders' && S.root && S.root.querySelector('[data-ofin-art]'), M = window.LK_MASCOT;
+      if (!slot) { ordFinOff = false; if (ordSprite && ordSprite.state().failed) { ordSprite.dispose(); ordSprite = null; } return; }
+      if (!M || typeof M.sprite !== 'function') {
+        if (!ordFinLoad && !ordFinOff && window.LK_APP && window.LK_APP.load) ordFinLoad = window.LK_APP.load('js/mascot.js?v=4').then(function () {
+          ordFinLoad = null;
+          if (!(window.LK_MASCOT && typeof window.LK_MASCOT.sprite === 'function')) ordFinOff = true;
+          ordFinPaint();
+        }, function () { ordFinLoad = null; ordFinOff = true; ordFinPaint(); });
+        if (ordFinOff) slot.hidden = true;
+        return;
+      }
+      if (!ordSprite) ordSprite = M.sprite();
+      if (ordSprite.el.parentNode !== slot) slot.appendChild(ordSprite.el);
+    } catch (e) { ordFinOff = true; }
+  }
   function ordersHTML() {
     // loadLearned: the order rollover and Closing soon need when tomorrow's list is written (summary/learned, once a day)
     if (can('add')) { loadOrdHist(); loadWSum(); loadOrdLearned(); loadLearned(); }
@@ -11589,7 +11621,7 @@ if (list.length) sg('oreg', 's');
     var offO = S.ordState === 'offline' ? '<p class="nb-empty" role="status">' + OFF_LIST + '</p>' : '';
     var body =
       (S.ordState === 'error' ? readErr(pageErr(), 'orders') :
-        offO + (shown.length ? '<ul class="nb-rows' + (br && onToday ? ' o-requests' : '') + '">' + shown.slice().sort(br && onToday ? requestOrder : byAdded).map(ordRow).join('') + '</ul>' : (combined || offO ? '' : live.length ? '<p class="nb-empty">Everything on this list has been ordered. See Ordered today below.</p>' : S.ordState === 'ok' ? '<p class="nb-empty">Nothing on the order list for ' + esc(dayName(S.ordDate).toLowerCase()) + ' yet.</p>' : inkWait('Loading the order list...', 'orders', 4))));
+        offO + (shown.length ? '<ul class="nb-rows' + (br && onToday ? ' o-requests' : '') + '">' + shown.slice().sort(br && onToday ? requestOrder : byAdded).map(ordRow).join('') + '</ul>' : (combined || offO ? '' : live.length ? ordFinHTML(live, groupedIds) : S.ordState === 'ok' ? '<p class="nb-empty">Nothing on the order list for ' + esc(dayName(S.ordDate).toLowerCase()) + ' yet.</p>' : inkWait('Loading the order list...', 'orders', 4))));
     return whoTopHTML() + tabs +
       '<section class="nb-page o-page"><header class="nb-ph"><div><h2 class="nb-title" id="rtitle" tabindex="-1">Order list</h2><span class="nb-date">' + esc(longDate(S.ordDate)) + '</span></div>' +
       (S.ordState !== 'offline' && (S.ordState === 'ok' || live.length) ?
