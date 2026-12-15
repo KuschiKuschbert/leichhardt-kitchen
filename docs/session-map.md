@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Rules tests: a cancel's Undo fixture reads the clock once, 16 December 2026
+
+The Rules job failed one check on #1171 and #1173 in a row: the chef's Undo of a cancel after a clear. Its fixture stamped `canAt` and `upd` from two clock readings; the rules want them equal, so when the millisecond ticked between them the Undo was refused. Forced 1 ms apart it fails every time; read once it passes ([flaky tests](flaky-tests.md#two-clock-readings-for-one-time)). Tests only: no change to the rules or the book.
+
+Files: `tests/rules/rules.test.mjs` (`cancel()` and the clear fixture), `docs/flaky-tests.md`.
+
 ## Functions: an earlier trip's Undo after another cook finished the round, 16 December 2026
 
 The second session's third check (Functions writes) found it, reproduced on the emulator. Ann sends part of a round; Sam's trip sends the rest and ticks the round's own Sent record as Sam. Ann's Undo of her trip 1 also had to take Sam's tick back, which the rules leave to Sam or a chef, so the whole write was refused and Ann read that only the sender can take a trip back. Her shelf now says "Sam's trip finished the round: a chef can undo" in place of Undo, and `tripUndo()` writes nothing in that case. A chef's Undo is as before. No rules change: the rules suite pins the refusal and the chef's way.
