@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## April Fools: the copy-goes check waits for the copy to leave, 16 December 2026
+
+The most retried file after the 14 Dec fixes, with chef-hat-dialog. `tests/april-fools.test.js` read the copy's opacity in the frame the reveal card came, when its 260 ms fade had not moved yet. It now waits for the copy to be taken off the page. Fade held back: old fails with the CI message, new passes ([flaky tests](flaky-tests.md#a-fade-read-in-its-first-frame)). Tests only.
+
+Files: `tests/april-fools.test.js`, `docs/flaky-tests.md`.
+
 ## Wastage: the suggestion test clicks the chip by name, 16 December 2026
 
 One of the three most retried files after the 14 Dec fixes (seven retries). `tests/waste-order-entry.test.js` held the Rice chip across a redraw (a toast ending, or the waste list's own update); on a slow runner the held button was gone. It now clicks the chip by name when it taps. Forced redraw: old fails with the CI message, new passes ([flaky tests](flaky-tests.md#a-chip-held-across-a-toasts-end)). Tests only.
