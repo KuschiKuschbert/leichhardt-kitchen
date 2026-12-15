@@ -1332,7 +1332,7 @@ for (const action of ['save', 'block', 'perform']) {
     } });
 }
 const cleanVerifyStates = {};
-row('js/prep.js cleaningAct(): only the explicitly mapped Pass checker verifies a saved performance', { ok: ['sam'], asks: ['sam'],
+row('js/prep.js cleaningAct(): only the explicitly mapped second checker verifies a saved performance', { ok: ['sam'], asks: ['sam'],
   prep: r => {
     const id = 'clean-verify-' + r, d = cleanState(id, 'ann', { doneAt: Date.now(), doneById: 'ann', doneBy: 'Ann', workerId: 'ann', worker: 'Ann',
       flow: { slot: 'daily', kind: 'daily', status: 'awaiting', checked: ['Clean', 'Dry'], note: '', verifiedBy: '', verifiedAt: 0 } });

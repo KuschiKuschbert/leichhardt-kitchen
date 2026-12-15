@@ -315,9 +315,9 @@ try {
   await check('food performance is saved awaiting the configured checker', () => flowWrite(dbs.staff, food, 'perform'));
   const verified = { ...food, version: 2, by: 'sous', done: true, flow: { ...food.flow, status: 'complete', verifiedBy: 'sous', verifiedAt: Date.now() } };
   await check('performer cannot grant themselves Pass verification', () => flowWrite(dbs.staff, { ...verified, by: 'staff', flow: { ...verified.flow, verifiedBy: 'staff' } }, 'verify'), false);
-  await check('canonical head role alone is not a mapped Pass checker', () => flowWrite(dbs.head, { ...verified, by: 'head', flow: { ...verified.flow, verifiedBy: 'head' } }, 'verify'), false);
+  await check('canonical head role alone is not a mapped second checker', () => flowWrite(dbs.head, { ...verified, by: 'head', flow: { ...verified.flow, verifiedBy: 'head' } }, 'verify'), false);
   await check('verification cannot change the original cleaner', () => flowWrite(dbs.sous, { ...verified, workerId: 'sous' }, 'verify'), false);
-  await check('mapped Pass checker verifies the saved performance', () => flowWrite(dbs.sous, verified, 'verify'));
+  await check('mapped second checker verifies the saved performance', () => flowWrite(dbs.sous, verified, 'verify'));
   await put({ [taskPath('service')]: task('service', { plan: plan({ timing: 'service' }) }) });
   for (const slot of ['service-one', 'service-two']) {
     const d = flowRecord('service'); d.flow.slot = slot; d.flow.kind = 'service';
@@ -402,7 +402,7 @@ try {
   await put({ 'config/main': cfg });
   // Suggest the days, saved (results by section, step 4b, 26 Nov 2026): while Cleaning is off, up to 5 jobs move in one
   // batch, each the replace path (the old revision closed, the new one from tomorrow, root kept). Real revisions: plain
-  // weekly jobs, one with checks and a Pass check plan, a monthly job whose first date changes.
+  // weekly jobs, one with checks and a second check plan, a monthly job whose first date changes.
   {
     await put({ 'config/main': { ...cfg, staffSee: { ...cfg.staffSee, cleaning: false } } });
     const plan = (x = {}) => ({ template: 'sc-t', method: 'Pull it out and clean behind.', responsibility: 'Grill', checks: ['Behind cleaned', 'Floor dried'], timing: 'daily', verification: false, verifiers: [], review: '', ...x });

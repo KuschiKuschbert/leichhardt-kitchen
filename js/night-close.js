@@ -456,7 +456,7 @@
     }).length;
   }
   /* What holds a step, in words short enough for a tab (the council's mix, 1 Dec 2026): a refused save, not sent, unable
-     to complete, a Pass check, the jobs left, or a reason (a missing link, the day ended, a failed read). The full reason
+     to complete, a second check, the jobs left, or a reason (a missing link, the day ended, a failed read). The full reason
      shows on the page itself; the tab never carries a long sentence. */
   function holds(i) {
     if (i < 2) {
@@ -465,7 +465,7 @@
       if (st.checked) return st.total ? 'Done' : 'Nothing due';
       var label = st.label || '', m = /^(\d+) of (\d+) done$/.exec(label);
       if (m) return Number(m[2]) - Number(m[1]) + ' left';
-      if (label === 'Awaiting Pass check') return 'Pass check';
+      if (label === 'Awaiting second check') return 'Second check';
       if (/^(Not sent|Not recorded|Refused, try again|Unable to complete)$/.test(label)) return label;
       if (/section link/.test(label)) return 'Needs a link';
       if (/ended|closed/i.test(label)) return 'Day ended';
@@ -484,7 +484,7 @@
     return book.lines.length ? book.lines.length + ' to check' : 'Not reviewed';
   }
   function holdClass(word) {
-    return /^(Refused|Unable|Could not|Day ended)/.test(word) ? 'is-bad' : /^(Not sent|Not recorded|Pass check|Needs a link)/.test(word) ? 'is-warn' : '';
+    return /^(Refused|Unable|Could not|Day ended)/.test(word) ? 'is-bad' : /^(Not sent|Not recorded|Second check|Needs a link)/.test(word) ? 'is-warn' : '';
   }
   // a review step: its entries, one mark that says what it means, and the add button that opens this section's book
   var addWords = { waste: 'Log wastage', prep: 'Add tomorrow’s prep', orders: 'Add order request' };

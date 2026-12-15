@@ -55,7 +55,7 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
   const drafts = schedule.sectionDrafts(), codes = drafts.map(t => t.plan.template);
   ok(drafts.length === 21 && new Set(codes).size === 21 && codes.every(c => /^sc-(grill|pans|fry|hot|gen)-\d\d$/.test(c)), 'data: 21 section jobs with their own stable ids');
   ok(schedule.templates.length === 26 && schedule.packDown.length === 25 && !schedule.drafts().concat(schedule.packDownDrafts()).some(t => /^sc-/.test(t.plan.template)), 'data: the general list and Pack down are untouched');
-  ok(drafts.every(t => !t.plan.checks.length && !t.plan.verification && t.plan.timing === 'daily'), 'data: every job is one tap, with no check list and no Pass check');
+  ok(drafts.every(t => !t.plan.checks.length && !t.plan.verification && t.plan.timing === 'daily'), 'data: every job is one tap, with no check list and no second check');
   ok(drafts.every(t => t.dows.length >= 1 && t.shared === true && t.section === ''), 'data: every draft has a day and no section until a chef chooses one');
   const monthly = drafts.filter(t => t.plan.repeat);
   ok(monthly.length === 3 && monthly.every(t => t.plan.repeat.days === 28 && t.plan.repeat.anchor === '' && t.dows.length === 7), 'data: three monthly jobs repeat every 28 days and wait for a first date');

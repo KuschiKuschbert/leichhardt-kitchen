@@ -1,5 +1,5 @@
 /* The kitchen's optional cleaning schedule. Loaded only with Cleaning, never at startup.
-   Import is an explicit chef action. Local roles, Pass checkers and unclear methods are reviewed in setup.
+   Import is an explicit chef action. Local roles, second checkers and unclear methods are reviewed in setup.
    This file defines templates, not completion records. No private staff identity belongs here. */
 (function (root) {
   'use strict';
@@ -20,7 +20,7 @@
     task('c08', 'Sinks', 'Sinks', 'Empty filter; hot soapy everywhere; rinse; dry.', 'Hot Larder chef', null, 'daily', ['Filter emptied', 'Sink washed, rinsed and dried']),
     task('c09', 'Walls', 'Walls', 'Hot soapy; rinse; dry with paper towel.', 'Grill chef'),
     task('c10', 'Freezers: stock rotation, cleaning and defrosting', 'Freezers', 'Check dates; rewrap if needed; remove ice build-up.', 'Pass Chef', [0, 4], 'daily', ['Dates checked; stock rotated', 'Food rewrapped where needed', 'Ice build-up removed']),
-    task('c11', 'Cover and label all food', 'Food labels', 'When coolest wrap, label even when cooling. Start of day, end of night and after prep.', 'Everyone; checked by Pass', null, 'food', ['All food covered', 'All food labelled'], 'Confirm the wrapping and cooling wording against the approved food-safety procedure. Assign authorised Pass checkers before verification.'),
+    task('c11', 'Cover and label all food', 'Food labels', 'When coolest wrap, label even when cooling. Start of day, end of night and after prep.', 'Everyone; checked by Pass', null, 'food', ['All food covered', 'All food labelled'], 'Confirm the wrapping and cooling wording against the approved food-safety procedure. Assign authorised second checkers before verification.'),
     task('c12', 'Organise tubs, utensils, pots and pans', 'Pots and utensils', 'Replace containers with clean and match.', 'Night KP'),
     task('c13', 'Clean and empty bins', 'Bins', 'Inside and out; hot soapy; dry; reline.', 'Night KP', null, 'daily', ['Bins emptied and cleaned inside and out', 'Bins dried and relined']),
     task('c14', 'Clean rubbish bin area and back-of-house area', 'Bin area', 'Take bins out to street; do not overfill; clean walls and floors.', 'CELLAR staff', null, 'daily', ['Bins taken out without overfilling', 'Bin-area walls and floors cleaned']),

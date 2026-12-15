@@ -101,7 +101,7 @@ function pending(state, text) { return state && state.text === text && state.dis
     await p.locator('.cln-task-detail[data-id="c11"]').click();
     const foodPanels = p.locator('.cln-plan-row[data-id="c11"] .cln-occurrence');
     await pressAndWait(p, foodPanels.first().locator(action('verify')));
-    ok(pending(await buttonState(foodPanels.first(), 'verify'), 'Saving Pass check...'),
+    ok(pending(await buttonState(foodPanels.first(), 'verify'), 'Saving second check...'),
       'the pressed Pass action stays visible and owns its pending label');
     ok((await buttonState(foodPanels.last(), 'perform'))?.text === 'Record done' &&
       await foodPanels.last().locator('h4 span').textContent() === 'Checks pending',
@@ -110,7 +110,7 @@ function pending(state, text) { return state && state.text === text && state.dis
       'a held Pass acknowledgement does not complete the task');
     await p.evaluate(() => window.__releaseClean(true));
     await L.waitFor(p, () => Array.from(document.querySelectorAll('.cln-occurrence .lk-stamp'))
-      .some(element => element.textContent.includes('Pass check saved for')));
+      .some(element => element.textContent.includes('Second check saved for')));
     const verified = (await records(p, 'cleaningDone')).find(value => value.task === 'c11');
     ok(verified.done && verified.workerId === 'ann' && verified.doneAt === recordedAt &&
       verified.flow.verifiedBy === 'sam' && (await records(p, 'cleaningActions')).length === 3,

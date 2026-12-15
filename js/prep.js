@@ -2740,7 +2740,7 @@
   function cleaningChef() { return chefAllowed(); }
   function cleaningPermissionsReady() { return S.configState === 'ok' && !!S.configFull; }
   function cleaningTickOK() { return cleaningOK() && canW() && can('tick'); }
-  /* Who can do a Pass check: on the team, not Functions only, has Tick, and has Cleaning (a chef, or Cleaning is on
+  /* Who can do a second check: on the team, not Functions only, has Tick, and has Cleaning (a chef, or Cleaning is on
      for the team). The same test the rules make on a verify, so the setup never offers a checker who is refused. */
   function cleaningCanCheck(id) {
     var c = S.config || {}, chef = id === c.headId || (c.sousIds || []).indexOf(id) >= 0;
@@ -9388,7 +9388,7 @@
      kitchen day's records. The month is a list of finished days from the nightly count on analysis/dashboard (each row's
      fs, scripts/records-core.mjs): 1 read when the page opens, kept in memory for this admin session until Refresh. A
      finished day's food safety part (deliveries with their temperatures as recorded, cleaning done, missed, not possible
-     and awaiting Pass check) comes from the same record: no read. Everything adds that day's wastage, transfers and team
+     and awaiting second check) comes from the same record: no read. Everything adds that day's wastage, transfers and team
      plan and the nightly day record (supplier orders, functions), read when asked: about 10 to 30 reads, kept in memory.
      A part that could not load says so and is never "nothing that day". Cooling is recorded in Operandio; the book keeps
      only today's batch. Print and Export CSV use only what is on the page (Print this month: no reads). Admin only. */
@@ -9421,7 +9421,7 @@
     // not counted (26 Nov 2026): the nightly count starts the day it first finds Cleaning switched on for the team
     if (c.nc) return { short: 'Cleaning: not counted', plain: 'Cleaning: not counted' };
     if (!c.due) return { short: 'Cleaning: no tasks due', plain: 'Cleaning: no tasks due' };
-    var more = (c.unableN ? ', ' + c.unableN + ' not possible' : '') + (c.waitN ? ', ' + c.waitN + ' awaiting Pass check' : '');
+    var more = (c.unableN ? ', ' + c.unableN + ' not possible' : '') + (c.waitN ? ', ' + c.waitN + ' awaiting second check' : '');
     var miss = 'Cleaning: ' + (c.missN || 0) + ' missed';
     // a missed cleaning job is attention, never failure red (owner, 14 Dec 2026): the same as the section block below it
     return { short: (c.missN ? '<span class="rec-attn-n">' + miss + '</span>' : miss) + esc(more), plain: miss + more };
@@ -9473,7 +9473,7 @@
     if (!c || c.nc || !c.rn || !c.rN) return '';
     var head = '<h5 class="a-ch-h rec-sec-h" id="rec-clean-sec" tabindex="-1">Weekly and monthly jobs, by section</h5>';
     var list = recRound(c), rn = c.rn;
-    var whole = (rn.done || 0) + ' of ' + (rn.due || 0) + ' done' + (rn.miss ? ', ' + rn.miss + ' missed' : '') + (rn.wait ? ', ' + rn.wait + ' awaiting Pass check' : '') + (rn.unable ? ', ' + rn.unable + ' not possible' : '') + '.';
+    var whole = (rn.done || 0) + ' of ' + (rn.due || 0) + ' done' + (rn.miss ? ', ' + rn.miss + ' missed' : '') + (rn.wait ? ', ' + rn.wait + ' awaiting second check' : '') + (rn.unable ? ', ' + rn.unable + ' not possible' : '') + '.';
     if (!list) return head + '<p class="rec-line">' + esc(whole) + ' The jobs were not kept one by one for this day.</p>';
     var secs = [], by = {};
     list.forEach(function (x) { var s = typeof x.s === 'string' ? x.s : ''; if (!by[s]) { by[s] = []; secs.push(s); } by[s].push(x); });
@@ -9486,7 +9486,7 @@
     var jobLine = function (x) {
       if (x.st === 'd') return 'Done: ' + x.t + (x.at ? ' (' + x.at + ')' : '') + '.';
       if (x.st === 'u') return 'Not possible: ' + x.t + (x.n ? ' (' + x.n + ')' : '') + '.';
-      if (x.st === 'w') return 'Awaiting Pass check: ' + x.t + '.';
+      if (x.st === 'w') return 'Awaiting second check: ' + x.t + '.';
       var b = before[x.k] || { missed: [], done: null };
       return 'Missed: ' + x.t + '. Not ticked by midnight.' + (b.missed.length ? ' Also missed ' + b.missed.map(short).join(' and ') + '.' : '') +
         (b.done ? ' Last done ' + short(b.done.day) + '.' : '');
@@ -9562,7 +9562,7 @@
     var out = [];
     if (x.miss.length) out.push(['adv', 'Not done: ' + x.miss.join(', ') + '.']);
     if (x.unable.length) out.push(['', 'Not possible: ' + x.unable.join(', ') + '.']);
-    if (x.wait.length) out.push(['', 'Awaiting Pass check: ' + x.wait.join(', ') + '.']);
+    if (x.wait.length) out.push(['', 'Awaiting second check: ' + x.wait.join(', ') + '.']);
     if (x.from) out.push(['', 'Ticked ' + (x.from === x.to ? 'at ' + x.from : x.from + ' to ' + x.to) + '.']);
     if (x.se) out.push(['', 'Someone else: ' + x.se + (x.se === 1 ? ' job' : ' jobs') + ' went to another cook.']);
     x.re.forEach(function (r) { out.push(['', r]); });
@@ -9735,7 +9735,7 @@
     var out = ['Cleaning: ' + c.done + ' of ' + c.due + ' done.'];
     if (c.missN) out.push('Missed: ' + c.miss.join(', ') + (c.missN > c.miss.length ? ' and ' + (c.missN - c.miss.length) + ' more' : '') + '.');
     if (c.unableN) out.push('Not possible: ' + c.unable.map(function (u) { return u.t + (u.n ? ' (' + u.n + ')' : ''); }).join(', ') + (c.unableN > c.unable.length ? ' and ' + (c.unableN - c.unable.length) + ' more' : '') + '.');
-    if (c.waitN) out.push('Awaiting Pass check: ' + c.wait.join(', ') + (c.waitN > c.wait.length ? ' and ' + (c.waitN - c.wait.length) + ' more' : '') + '.');
+    if (c.waitN) out.push('Awaiting second check: ' + c.wait.join(', ') + (c.waitN > c.wait.length ? ' and ' + (c.waitN - c.wait.length) + ' more' : '') + '.');
     if (c.ev) out.push('Each-service tasks: ' + c.evRec + ' of ' + c.ev + ' with something recorded.');
     return out;
   }
@@ -9797,7 +9797,7 @@
     var pm = shift(month + '-01', -1).slice(0, 7), nm = shift(month + '-28', 7).slice(0, 7);
     // what a finished day holds: above the nights on a phone and a tablet; from 1100 px, where the list has a pane beside
     // it, in that pane until a day is picked, so the nights start higher (head chef, 2 Dec 2026, step 4)
-    var recAbout = '<p class="hint rec-about">Each finished day: deliveries recorded, and cleaning missed, not possible or awaiting Pass check. ' + esc(REC_COOL) + ' Equipment temperature logs are not in the book.</p>';
+    var recAbout = '<p class="hint rec-about">Each finished day: deliveries recorded, and cleaning missed, not possible or awaiting second check. ' + esc(REC_COOL) + ' Equipment temperature logs are not in the book.</p>';
     var list = '<div class="rec-month"><div class="rec-head"><div class="rec-month-nav"><h4 class="a-ch-h">' + esc(recMonthName(month)) + '</h4>' +
       '<button type="button" class="chip" data-p="rec-month" data-v="' + pm + '"' + (pm < firstM ? ' disabled' : '') + '>‹ ' + esc(recMonthName(pm).split(' ')[0]) + '</button>' +
       '<button type="button" class="chip" data-p="rec-month" data-v="' + nm + '"' + (nm > y.slice(0, 7) ? ' disabled' : '') + '>' + esc(recMonthName(nm).split(' ')[0]) + ' ›</button>' +

@@ -140,7 +140,7 @@
     var s = flowSummary(task, day), outcome = K.outcome(s);
     if (M.pending[occurrence(task, day)]) return 'Not sent';
     if (outcome === 'blocked') return 'Unable to complete';
-    if (outcome === 'awaiting') return 'Awaiting Pass check';
+    if (outcome === 'awaiting') return 'Awaiting second check';
     if (outcome === 'done') return 'Done';
     if (day > T.day()) return 'Due';
     if (outcome === 'event') return s.complete + '/' + s.total + ' recorded; record each ' + (task.plan.timing === 'use' ? 'use' : task.plan.timing === 'service' ? 'service' : task.plan.timing === 'food' ? 'prep' : 'prep and service');
@@ -157,7 +157,7 @@
     perform: { style: 'btn dark', label: 'Record done', pending: 'Recording...' },
     save: { style: 'p-link', label: 'Save checks', pending: 'Saving checks...' },
     block: { style: 'p-link', label: 'Unable to complete', pending: 'Saving reason...' },
-    verify: { style: 'btn dark', label: 'Verify Pass check', pending: 'Saving Pass check...' },
+    verify: { style: 'btn dark', label: 'Confirm second check', pending: 'Saving second check...' },
     reopen: { style: 'p-link', label: 'Reopen with reason', pending: 'Reopening...' }
   };
   function flowWaiting(label, words) {
@@ -172,14 +172,14 @@
     var key = flowKey(task, day, item.slot), r = item.record, state = r && r.flow.status || 'pending', d = workDraft(task, day, item), enabled = workEnabled(task, day), editable = enabled && state !== 'complete' && state !== 'awaiting', pending = M.pending[occurrence(task, day)], checked = d.checked, all = task.plan.checks.every(function (label) { return checked.indexOf(label) >= 0; });
     var waiting = pending && pending.slot === item.slot ? pending.control : '';
     var attrs = ' data-id="' + esc(task.id) + '" data-day="' + esc(day) + '" data-slot="' + esc(item.slot) + '" data-kind="' + esc(item.kind) + '"';
-    var verify = state === 'awaiting' && (C.canVerify ? C.canVerify(task) : task.plan.verifiers.indexOf(B.who()) >= 0 && C.canTick()) && (enabled || pending), statusText = { pending: 'Checks pending', blocked: 'Unable to complete', awaiting: 'Awaiting Pass check', complete: 'Complete' }[state];
+    var verify = state === 'awaiting' && (C.canVerify ? C.canVerify(task) : task.plan.verifiers.indexOf(B.who()) >= 0 && C.canTick()) && (enabled || pending), statusText = { pending: 'Checks pending', blocked: 'Unable to complete', awaiting: 'Awaiting second check', complete: 'Complete' }[state];
     var reopen = enabled && (C.chef() || r && r.doneById === B.who() && r.doneAt > 0 && T.now() >= r.doneAt && T.now() - r.doneAt < 120000);
     var checker = r && r.flow.verifiedBy ? C.workers().filter(function (person) { return person.id === r.flow.verifiedBy; })[0] : null;
     return '<section class="cln-occurrence" data-cln-occurrence="' + esc(key) + '"><h4>' + esc(flowLabel(item, index)) + '<span>' + esc(waiting ? 'Not sent' : statusText) + '</span></h4>' +
       '<div class="cln-checks">' + task.plan.checks.map(function (label, n) { return '<label><input type="checkbox" data-cln-check="' + n + '"' + attrs + (checked.indexOf(label) >= 0 ? ' checked' : '') + (editable ? '' : ' disabled') + '><span>' + esc(label) + '</span></label>'; }).join('') + '</div>' +
       '<label class="field cln-work-note"><span class="label">' + (state === 'complete' || state === 'awaiting' ? 'Reason to reopen' : 'Note or reason unable to complete') + '</span><textarea data-cln-note' + attrs + ' maxlength="500" rows="2"' + (enabled ? '' : ' disabled') + '>' + esc(d.note) + '</textarea></label>' +
-      (r && r.doneAt ? '<p class="hint cln-performer">Recorded by ' + esc(completionText(r)) + (r.flow.verifiedBy ? '. Pass check: ' + esc(checker ? checker.name : 'Recorded checker') + ' at ' + esc(T.clock(r.flow.verifiedAt)) : '') + '</p>' : '') +
-      (task.plan.verification && !task.plan.verifiers.length ? '<p class="hint">Pass checker not set. ' + (C.chef() && currentOf(task) ? '<button type="button" class="p-link" data-cln="change-job" data-id="' + esc(task.id) + '" data-day="' + esc(day) + '">Choose the checker</button>' : 'A chef can choose the checker in Repeat jobs.') + '</p>' : '') +
+      (r && r.doneAt ? '<p class="hint cln-performer">Recorded by ' + esc(completionText(r)) + (r.flow.verifiedBy ? '. Second check: ' + esc(checker ? checker.name : 'Recorded checker') + ' at ' + esc(T.clock(r.flow.verifiedAt)) : '') + '</p>' : '') +
+      (task.plan.verification && !task.plan.verifiers.length ? '<p class="hint">Second checker not set. ' + (C.chef() && currentOf(task) ? '<button type="button" class="p-link" data-cln="change-job" data-id="' + esc(task.id) + '" data-day="' + esc(day) + '">Choose the checker</button>' : 'A chef can choose the checker in Repeat jobs.') + '</p>' : '') +
       (day === T.day() ? '<div class="btn-row cln-work-actions">' + (state === 'complete' || state === 'awaiting' ?
         (verify ? flowButton('verify', attrs, enabled, waiting) : '') + flowButton('reopen', attrs, reopen, waiting) :
         flowButton('perform', attrs, editable && all, waiting) + flowButton('save', attrs, editable && workDirty(d), waiting) + flowButton('block', attrs, editable, waiting)) +
@@ -223,7 +223,7 @@
   /* A Pack down job with checks records in one tap, every check with it (head chef, 2 Dec 2026, after the service
      council: docs/felt-taps-options/brief.md, Pack down in one tap). Its checks show as one quiet line under its name, so
      the tap says yes to words the cook can see. Only a job not started takes it: one marked Unable to complete or waiting
-     for a Pass check, one with a Pass check at all, or one with checks already saved or ticked on this device opens its
+     for a second check, one with a second check at all, or one with checks already saved or ticked on this device opens its
      details as before, so one tap never buries a reason or runs over work in hand. The server sees the same record. */
   function packTap(task, day, slot) {
     if (!packSection(task) || !task.plan.checks.length || task.plan.verification) return false;
@@ -412,7 +412,7 @@
       if (refusedHere(task, day)) refused++;
       if (own && Object.keys(M.workDrafts).some(function (id) { var d = M.workDrafts[id]; return d.task === task.id && d.day === day && workDirty(d); })) unsaved++;
     });
-    return [[unsent, ' not sent', ''], [refused, ' refused, try again', ' is-bad'], [unsaved, ' with unsaved checks', ''], [c.awaiting, ' awaiting Pass check', ''], [c.blocked, ' unable to complete', ' is-bad']]
+    return [[unsent, ' not sent', ''], [refused, ' refused, try again', ' is-bad'], [unsaved, ' with unsaved checks', ''], [c.awaiting, ' awaiting second check', ''], [c.blocked, ' unable to complete', ' is-bad']]
       .filter(function (x) { return x[0]; }).map(function (x) { return '<span class="cln-line-state' + x[2] + '">' + x[0] + esc(x[1]) + '</span>'; }).join('');
   }
   // the button keeps its shape with an older saved stylesheet (css/app.css is in the saved shell, this page is lazy)
@@ -432,7 +432,7 @@
     }
     /* Your section first (25 Nov 2026), Cleaning by day (head chef, 1 Dec 2026, the council's blend): the station leads with
        its Pack down, then its section clean (beside it, at the top of the right column, from 1100 px). Every other station
-       is one line with its count and, in words, anything not sent, refused, unsaved, awaiting a Pass check or unable to
+       is one line with its count and, in words, anything not sent, refused, unsaved, awaiting a second check or unable to
        complete; a tap opens it in place until Refresh or another person. Shared kitchen stays open; floors with no section
        stay last. A chef, a cook with no section and a section with no cleaning keep the page's usual order below. */
     var lead = plan.first, stations = lead ? dayStations(day) : [], me = lead && stations.filter(function (s) { return s.id === lead.id; })[0];
@@ -483,13 +483,13 @@
   function taskDone(task, day) { return hasPlan(task) ? flowSummary(task, day).done : !!(record(task, day) && record(task, day).done); }
   function workMatches(tasks, day) { return tasks.filter(function (task) { var summary = hasPlan(task) ? flowSummary(task, day) : null; return matchesWords(task, M.workQuery, day) && (M.workFilter === 'all' || M.workFilter === 'remaining' && !taskDone(task, day) || M.workFilter === 'done' && taskDone(task, day) || M.workFilter === 'blocked' && summary && summary.blocked || M.workFilter === 'awaiting' && summary && summary.awaiting); }); }
   function pager(total, page, action, group) { var last = Math.max(0, Math.ceil(total / 6) - 1); if (!total) return ''; return '<div class="cln-pager"><span role="status" tabindex="-1">' + (page * 6 + 1) + '–' + Math.min(total, page * 6 + 6) + ' of ' + total + ' jobs</span><div><button type="button" class="btn" data-cln="' + action + '" data-cln-direction="previous" data-page="' + Math.max(0, page - 1) + '" data-group="' + esc(group || '') + '"' + (!page ? ' disabled' : '') + '>Previous</button><button type="button" class="btn" data-cln="' + action + '" data-cln-direction="next" data-page="' + Math.min(last, page + 1) + '" data-group="' + esc(group || '') + '"' + (page >= last ? ' disabled' : '') + '>Next</button></div></div>'; }
-  function workSearch() { return '<div class="cln-searchbar"><label class="visually-hidden" for="cln-search">Find a job</label><input id="cln-search" type="search" class="search" data-cln-control="work-query" placeholder="Find a job" value="' + esc(M.workQuery) + '"><label class="visually-hidden" for="cln-status-filter">Show</label><select id="cln-status-filter" class="cln-filter" data-cln-control="work-filter">' + [['all', 'All jobs'], ['remaining', 'Still to review'], ['blocked', 'Unable to complete'], ['awaiting', 'Awaiting Pass check'], ['done', 'Done']].map(function (option) { return '<option value="' + option[0] + '"' + (M.workFilter === option[0] ? ' selected' : '') + '>' + option[1] + '</option>'; }).join('') + '</select></div>'; }
+  function workSearch() { return '<div class="cln-searchbar"><label class="visually-hidden" for="cln-search">Find a job</label><input id="cln-search" type="search" class="search" data-cln-control="work-query" placeholder="Find a job" value="' + esc(M.workQuery) + '"><label class="visually-hidden" for="cln-status-filter">Show</label><select id="cln-status-filter" class="cln-filter" data-cln-control="work-filter">' + [['all', 'All jobs'], ['remaining', 'Still to review'], ['blocked', 'Unable to complete'], ['awaiting', 'Awaiting second check'], ['done', 'Done']].map(function (option) { return '<option value="' + option[0] + '"' + (M.workFilter === option[0] ? ' selected' : '') + '>' + option[1] + '</option>'; }).join('') + '</select></div>'; }
   function attention(tasks, day) {
     var blocked = [], awaiting = [];
     tasks.forEach(function (task) { if (!hasPlan(task)) return; var s = flowSummary(task, day); if (s.blocked) blocked.push(task); if (s.awaiting) awaiting.push(task); });
     if (!blocked.length && !awaiting.length) return '';
     function link(list, text) { return !list.length ? '' : '<button type="button" class="p-link" data-cln="exception" data-id="' + esc(list[0].id) + '" data-day="' + esc(day) + '">' + list.length + ' ' + text + '</button>'; }
-    return '<div class="cln-attention"><b>Needs attention · ' + esc(longDay(day)) + '</b>' + link(blocked, 'unable to complete') + link(awaiting, 'awaiting Pass check') + '</div>';
+    return '<div class="cln-attention"><b>Needs attention · ' + esc(longDay(day)) + '</b>' + link(blocked, 'unable to complete') + link(awaiting, 'awaiting second check') + '</div>';
   }
   function workNotices(tasks, day) {
     var changed = [], pending = [], failed = [];
@@ -512,7 +512,7 @@
       var count = workTotals(group.tasks, day), open = M.workGroup === group.id, id = 'cln-fold-' + group.id;
       var once = group.tasks.filter(function (task) { return !(hasPlan(task) && flowSummary(task, day).events); }), each = group.tasks.length - once.length, onceCount = workTotals(once, day);
       var label = day > T.day() ? group.tasks.length + ' due' : once.length ? Math.max(0, onceCount.total - onceCount.complete) + ' left' : count.complete ? count.complete + ' recorded' : 'Record each';
-      var extra = [count.blocked ? count.blocked + ' unable to complete' : '', count.awaiting ? count.awaiting + ' awaiting Pass check' : ''].filter(Boolean).join(' · ');
+      var extra = [count.blocked ? count.blocked + ' unable to complete' : '', count.awaiting ? count.awaiting + ' awaiting second check' : ''].filter(Boolean).join(' · ');
       var hint = group.hint + (each && once.length ? '. Some are recorded each time.' : '') + (extra ? (each && once.length ? ' ' : ' · ') + extra : '');
       var page = open ? Math.max(0, Math.min(M.workPage, Math.ceil(group.tasks.length / 6) - 1)) : 0; if (open) M.workPage = page;
       return '<section class="cln-fold' + (group.id !== 'general' && group.id !== 'floor' ? ' cln-packdown-group' : '') + '" data-cln-group="' + group.id + '"' + (group.id !== 'general' && group.id !== 'floor' ? ' data-cln-packdown-group="' + esc(group.name) + '"' : '') + '><h3 class="nb-hd"><button type="button" class="cln-fold-toggle" data-cln="group" data-group="' + group.id + '" aria-expanded="' + open + '" aria-controls="' + id + '"><span class="cln-fold-main"><strong>' + esc(group.name) + '</strong><small>' + esc(hint) + '</small></span><span class="cln-fold-count">' + esc(label) + '</span><span class="cln-fold-cue" aria-hidden="true">' + (open ? 'Close' : 'Open jobs') + '</span></button></h3><div class="cln-fold-body" id="' + id + '"' + (open ? '' : ' hidden') + '>' + (open ? '<ul class="nb-rows">' + group.tasks.slice(page * 6, page * 6 + 6).map(function (task) { return row(task, day); }).join('') + '</ul>' + pager(group.tasks.length, page, 'group-page', group.id) : '') + '</div></section>';
@@ -528,14 +528,14 @@
   }
   function templateLabel(task) { var label = DAYS.filter(function (day) { return task.dows.indexOf(day[0]) >= 0; }).map(function (day) { return day[1]; }).join(', '), repeat = task.plan && task.plan.repeat; return label + (repeat ? ' · Every ' + repeat.days + ' days' + (repeat.anchor ? ' from ' + shortDay(repeat.anchor) : '; start date not set') : ''); }
   function draftFor(task) { var draft = { text: task ? task.text : '', area: task ? task.area : '', section: task ? task.section : '', shared: !!(task && task.shared), dows: task ? task.dows.slice() : [], guide: task ? task.guide || '' : '' }; if (hasPlan(task)) draft.plan = JSON.parse(JSON.stringify(task.plan)); return draft; }
-  /* Only people who can do the Pass check are offered. A saved checker who can no longer do it stays listed, ticked
+  /* Only people who can do the second check are offered. A saved checker who can no longer do it stays listed, ticked
      and marked, so the chef can untick them; Save says so until they do. */
   function checkerName(id) { var person = C.workers().filter(function (p) { return p.id === id; })[0]; return person ? person.name : 'A person no longer on the team'; }
   function cannotCheck(ids) { return C.canCheck ? ids.filter(function (id) { return !C.canCheck(id); }) : []; }
   function verifierChoices(ids, attribute) {
     var offered = (C.checkers ? C.checkers() : C.workers()).map(function (person) { return { id: person.id, name: person.name, ok: true }; });
     offered = offered.concat(ids.filter(function (id) { return !offered.some(function (person) { return person.id === id; }); }).map(function (id) { return { id: id, name: checkerName(id), ok: false }; }));
-    return '<div class="cln-checks cln-verifiers">' + offered.map(function (person) { return '<label><input type="checkbox" ' + attribute + '="' + esc(person.id) + '"' + (ids.indexOf(person.id) >= 0 ? ' checked' : '') + (M.saveBusy || M.importBusy ? ' disabled' : '') + '><span>' + esc(person.name) + (person.ok ? '' : ' · cannot do the Pass check') + '</span></label>'; }).join('') + '</div>';
+    return '<div class="cln-checks cln-verifiers">' + offered.map(function (person) { return '<label><input type="checkbox" ' + attribute + '="' + esc(person.id) + '"' + (ids.indexOf(person.id) >= 0 ? ' checked' : '') + (M.saveBusy || M.importBusy ? ' disabled' : '') + '><span>' + esc(person.name) + (person.ok ? '' : ' · cannot do the second check') + '</span></label>'; }).join('') + '</div>';
   }
   function planEditor(draft) {
     if (!draft.plan) return '';
@@ -546,11 +546,11 @@
       '<label class="field" for="cln-timing"><span class="label">When to record</span><select id="cln-timing" data-cln-plan="timing">' + timings.map(function (item) { return '<option value="' + item[0] + '"' + (plan.timing === item[0] ? ' selected' : '') + '>' + item[1] + '</option>'; }).join('') + '</select></label>' +
       (plan.repeat ? '<div class="cln-fields"><label class="field" for="cln-repeat-days"><span class="label">Repeat every how many days?</span><input type="number" id="cln-repeat-days" data-cln-repeat="days" min="2" max="30" value="' + esc(String(plan.repeat.days)) + '"></label><label class="field" for="cln-repeat-anchor"><span class="label">First due date</span><input type="date" id="cln-repeat-anchor" data-cln-repeat="anchor" value="' + esc(plan.repeat.anchor) + '"><span class="hint">No due dates are generated until this date is set. Schedule edits start tomorrow.</span></label></div>' : '') +
       '<label class="field" for="cln-review"><span class="label">Procedure clarification</span><textarea id="cln-review" data-cln-plan="review" maxlength="500" rows="2">' + esc(plan.review) + '</textarea></label>' +
-      (plan.verification ? '<div><span class="label">Pass checkers</span><p class="hint">Choose the people responsible for the Pass check. Other chefs are not added automatically.</p>' + verifierChoices(plan.verifiers, 'data-cln-verifier') + '</div>' : '');
+      (plan.verification ? '<div><span class="label">Second checkers</span><p class="hint">Choose who does the second check. Other chefs are not added automatically.</p>' + verifierChoices(plan.verifiers, 'data-cln-verifier') + '</div>' : '');
   }
   function importPanel() {
     if (!window.LK_CLEANING_SCHEDULE || !C.importTasks) return '';
-    return '<details class="cln-import"' + (M.importOpen ? ' open' : '') + '><summary>Cleaning schedule: 26 jobs</summary><p class="hint">Load the cleaning schedule, then check who does each job and how. Jobs you already have and anything already ticked stay as they are. Loading it again adds only the missing jobs.</p><span class="label">Pass checkers for food labelling</span><p class="hint">Choose the people who check food labelling. If nobody is chosen, the checks wait until a checker is set.</p>' + verifierChoices(M.importVerifiers || [], 'data-cln-import-verifier') +
+    return '<details class="cln-import"' + (M.importOpen ? ' open' : '') + '><summary>Cleaning schedule: 26 jobs</summary><p class="hint">Load the cleaning schedule, then check who does each job and how. Jobs you already have and anything already ticked stay as they are. Loading it again adds only the missing jobs.</p><span class="label">Second checkers for food labelling</span><p class="hint">Choose the people who check food labelling. If nobody is chosen, the checks wait until a checker is set.</p>' + verifierChoices(M.importVerifiers || [], 'data-cln-import-verifier') +
       '<button type="button" class="btn" data-cln="import-schedule"' + (busy() || dirtyDraft() || M.state !== 'ok' ? ' disabled' : '') + '>' + (M.importBusy ? 'Loading schedule...' : 'Load cleaning schedule') + '</button>' +
       (M.importError ? '<p class="p-err" role="alert">' + esc(M.importError) + '</p>' : '') + (M.importText ? '<p class="lk-stamp" role="status">' + esc(M.importText) + '</p>' : '') + '</details>' + packImportPanel() + sectionImportPanel();
   }
@@ -1223,7 +1223,7 @@
       event = event || summary.events;
     });
     result.checked = !unavailable && result.done === tasks.length;
-    result.label = unavailable || (refused ? 'Refused, try again' : unsent ? 'Not sent' : unsaved ? 'Not recorded' : blocked ? 'Unable to complete' : pass ? 'Awaiting Pass check' :
+    result.label = unavailable || (refused ? 'Refused, try again' : unsent ? 'Not sent' : unsaved ? 'Not recorded' : blocked ? 'Unable to complete' : pass ? 'Awaiting second check' :
       event ? 'Record each' : !tasks.length ? 'No jobs due' : result.checked ? 'Done' : result.done + ' of ' + result.total + ' done');
     return result;
   }
@@ -1276,7 +1276,7 @@
      guide names the step and shows its state, so the page holds the station's rows in the day page's words, the floor
      reminder on Pack down, and a reason in words only when there is one (a link missing, the day ended, a failed read).
      An older guide asks for no compact view and keeps the count line and Refresh. */
-  var CLOSE_COUNTS = /^(\d+ of \d+ done|Done|No jobs due|Not sent|Not recorded|Refused, try again|Unable to complete|Awaiting Pass check|Record each)$/;
+  var CLOSE_COUNTS = /^(\d+ of \d+ done|Done|No jobs due|Not sent|Not recorded|Refused, try again|Unable to complete|Awaiting second check|Record each)$/;
   function drawClose() {
     var day = closeView.day, sectionId = closeView.sectionId, step = closeView.step, compact = !!closeView.compact;
     var reason = closeReadReason(day, sectionId);
@@ -1326,7 +1326,7 @@
     M.root.innerHTML = '<div class="nb-wrap cln-page' + (chef ? ' cln-chef-page' : '') + '" data-cln-view="' + (setup ? 'setup' : week ? 'week' : 'today') + '">' + toolbar + (setup ? editor() :
       '<section class="nb-page cln-book" aria-labelledby="rtitle"><header class="nb-ph"><div><h2 class="nb-title" id="rtitle" tabindex="-1">Cleaning</h2><span class="nb-date">' + esc(week ? 'Week commencing ' + longDay(M.week) : longDay(T.day())) + '</span></div>' + (!week && M.state === 'ok' && today.length ? (chef ? '<div class="nb-prog cln-progress">' + totals.complete + '/' + totals.total + '<small>' + (totals.events ? 'done so far' : 'done today') + '</small></div>' : staffLead ? readLine(false, '', true) : staffCount(totals)) : '') + '</header>' + (!week && staffLead ? '' : readLine(!chef && M.state === 'ok' && today.some(packSection) && !staffLead, staffPlan && staffPlan.mate && staffPlan.mate.name)) + (week || setup ? '' : whoLine()) +
       (staffLead ? '' : '<div class="cln-temperature"><button type="button" class="p-link" data-cln="temperature" aria-expanded="' + M.temperatureOpen + '">Temperature logs: morning and before dinner service</button>' + (M.temperatureOpen ? '<p class="hint">Temperature logs must be completed first thing in the morning and before dinner service. The temperature log is not connected here. Record readings in the venue\'s temperature log. Cleaning checks do not record or validate temperatures.</p>' : '') + '</div>') + earlierNotice() +
-      (!week && M.state === 'ok' && (totals.events && !staffHint || totals.awaiting || totals.blocked) ? '<p class="hint cln-coverage">' + (totals.events && !staffHint ? REPEATS + ' ' : '') + (totals.awaiting ? totals.awaiting + ' awaiting Pass check. ' : '') + (totals.blocked ? totals.blocked + ' unable to complete.' : '') + '</p>' : '') +
+      (!week && M.state === 'ok' && (totals.events && !staffHint || totals.awaiting || totals.blocked) ? '<p class="hint cln-coverage">' + (totals.events && !staffHint ? REPEATS + ' ' : '') + (totals.awaiting ? totals.awaiting + ' awaiting second check. ' : '') + (totals.blocked ? totals.blocked + ' unable to complete.' : '') + '</p>' : '') +
       '<div class="nb-body cln-body">' + (M.state === 'error' ? clnFailLine() : M.state !== 'ok' ? loading() : week ? weekly() : chef ? chefDaily(T.day()) : daily(T.day(), staffGroups, staffPlan)) + '</div></section>') + '</div>';
   }
   // A detour returns after the book confirms its save. Opening details or starting a new occurrence keeps the job open.
@@ -1375,7 +1375,7 @@
     C.act(task, day, item.record, action, workerId || B.who(), options).then(function (value) {
       if (M !== model) return; delete M.pending[occurrence(task, day)]; if (action === 'perform' && value.flow && value.flow.status !== 'awaiting') savedAt[occurrence(task, day)] = Date.now(); if (M.workDrafts[key]) M.workDrafts[key].newEvent = false; if (!value.recovered || !value.changed) delete M.workDrafts[key]; putDone(value);
       var by = forWho(workerId || B.who());
-      var words = action === 'perform' ? value.flow.status === 'awaiting' ? 'Recorded ' + task.text + by + '. Awaiting Pass check.' : 'Recorded ' + task.text + ' done' + by + '.' : action === 'verify' ? 'Pass check saved for ' + task.text + '.' : action === 'block' ? 'Recorded unable to complete: ' + task.text + '.' : action === 'reopen' ? 'Reopened ' + task.text + '.' : 'Saved checks for ' + task.text + '.';
+      var words = action === 'perform' ? value.flow.status === 'awaiting' ? 'Recorded ' + task.text + by + '. Awaiting second check.' : 'Recorded ' + task.text + ' done' + by + '.' : action === 'verify' ? 'Second check saved for ' + task.text + '.' : action === 'block' ? 'Recorded unable to complete: ' + task.text + '.' : action === 'reopen' ? 'Reopened ' + task.text + '.' : 'Saved checks for ' + task.text + '.';
       if (value.recovered && value.changed) words = 'Earlier save confirmed for ' + task.text + '. Your further changes are kept.';
       if (value.advanced) { words = 'Earlier save confirmed for ' + task.text + '. This clean has changed again.'; delete M.refusals[key]; M.flowErrors[key] = 'Refresh to check before continuing. Your further changes are kept.'; }
       M.flowSaved[key] = words + ' Saved ' + T.clock(T.now()) + '.';
@@ -1485,7 +1485,7 @@
   function save() {
     if (!C.chef() || !M.draft || !dirtyDraft() || M.saveBusy) return;
     if (M.state !== 'ok' || M.editId && !taskById(M.editId)) { M.saveError = 'Refresh cleaning before saving this job. Your changes are kept.'; draw(); return; }
-    var d = M.draft, error = !d.text.trim() ? 'Write the cleaning job.' : !d.area.trim() ? 'Choose or write the area or equipment.' : !d.shared && !C.sections().some(function (s) { return s.id === d.section; }) ? 'Choose the responsible section.' : !d.dows.length ? 'Choose at least one repeat day.' : d.plan && d.plan.repeat && !(Number.isInteger(d.plan.repeat.days) && d.plan.repeat.days >= 2 && d.plan.repeat.days <= 30) ? 'Repeat every 2 to 30 days, whole days only.' : d.plan && d.plan.verification && cannotCheck(d.plan.verifiers).length ? cannotCheck(d.plan.verifiers).map(checkerName).join(', ') + ' cannot do the Pass check. Untick them, or give them Tick in Staff.' : '';
+    var d = M.draft, error = !d.text.trim() ? 'Write the cleaning job.' : !d.area.trim() ? 'Choose or write the area or equipment.' : !d.shared && !C.sections().some(function (s) { return s.id === d.section; }) ? 'Choose the responsible section.' : !d.dows.length ? 'Choose at least one repeat day.' : d.plan && d.plan.repeat && !(Number.isInteger(d.plan.repeat.days) && d.plan.repeat.days >= 2 && d.plan.repeat.days <= 30) ? 'Repeat every 2 to 30 days, whole days only.' : d.plan && d.plan.verification && cannotCheck(d.plan.verifiers).length ? cannotCheck(d.plan.verifiers).map(checkerName).join(', ') + ' cannot do the second check. Untick them, or give them Tick in Staff.' : '';
     if (error) { M.saveError = error; M.saveState = 'error'; draw(); return; }
     var model = M, old = M.editId ? taskById(M.editId) : null, weigh = old ? null : addWeigh(), today = T.dow(T.at(T.day())); M.saveBusy = true; M.saveError = M.savedText = ''; M.saveState = 'busy'; draw();
     // a new job's weight goes in the job's own batch (step 4c): both land, or neither

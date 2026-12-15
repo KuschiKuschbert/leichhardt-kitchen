@@ -50,8 +50,8 @@ function run(taskId, kind, status) {
     const recordKey = key('cleaningDone/' + day + '_pd-grill-01__close');
     await p.evaluate(({recordKey, value}) => __fake.write(recordKey, value), { recordKey, value: run('pd-grill-01', 'close', 'awaiting') });
     await p.click('[data-night-action="refresh"]');
-    await L.waitFor(p, () => /Awaiting Pass check/.test(document.querySelector('[data-night-book]')?.textContent));
-    ok(await p.locator('[data-night-step="0"] small').textContent() === 'Pass check', 'Check again updates the mounted job and the step\'s words together when another cook changes its status');
+    await L.waitFor(p, () => /Awaiting second check/.test(document.querySelector('[data-night-book]')?.textContent));
+    ok(await p.locator('[data-night-step="0"] small').textContent() === 'Second check', 'Check again updates the mounted job and the step\'s words together when another cook changes its status');
     await p.click('[data-night-step="1"]');
     const quick = p.locator('[data-cln="flow-quick"][data-id="sc-grill-01"]');
     // a station tick goes to the cook signed in, in one tap (head chef, 1 Dec 2026)
@@ -66,7 +66,7 @@ function run(taskId, kind, status) {
       Object.values(__fake.dump()).some(r => r.task === 'sc-grill-01' && r.done));
     ok(Object.values(await p.evaluate(() => __fake.dump())).some(r => r.task === 'sc-grill-01' && r.done && r.workerId === 'ann' && r.by === 'ann'), 'The station tick is saved for Ann, by Ann');
     await L.waitFor(p, () => document.querySelector('[data-night-step="1"] small')?.textContent === 'Done');
-    ok(await p.locator('[data-night-step="0"] small').textContent() === 'Pass check', 'Only the acknowledged Cleaning step advances');
+    ok(await p.locator('[data-night-step="0"] small').textContent() === 'Second check', 'Only the acknowledged Cleaning step advances');
     await p.click('[data-night-action="books"]');
     await p.click('[data-night-action="book"][data-book="cleaning"]');
     // Someone else on the full Cleaning book: the tick asks, and goes to the cook chosen
@@ -88,7 +88,7 @@ function run(taskId, kind, status) {
       field.id = 'closing-form'; document.body.appendChild(field); field.value = 'Draft'; field.focus();
     }, { recordKey, value: run('pd-grill-01', 'close', 'awaiting') });
     let final = await read();
-    ok(!final.pack.checked && final.pack.label === 'Awaiting Pass check' && final.clean.checked, 'Final check reads newer Pass state after leaving Cleaning');
+    ok(!final.pack.checked && final.pack.label === 'Awaiting second check' && final.clean.checked, 'Final check reads newer Pass state after leaving Cleaning');
     await p.evaluate(({ recordKey, value }) => { __fake.write(recordKey, value); }, { recordKey, value: run('pd-grill-01', 'close', 'complete') });
     final = await read();
     ok(final.pack.checked && final.clean.checked && await p.evaluate(() => document.activeElement.id === 'closing-form' && document.activeElement.value === 'Draft'), 'Final check sees acknowledgement without replacing current input or focus');

@@ -33,7 +33,7 @@ From the whole-book audit, 2 December 2026: three read-only passes over the code
 | A cleaning job's "who does it" words ("CELLAR staff", "Senior chefs x 3") | Cleaning, the cook's page and the section screens | Cleaning Today, the chef's Change this job | Found by the third Cleaning council, 15 Dec 2026 ([brief](cleaning-name-look-options/brief.md)): a chef standing at a section screen sees the words but cannot change them there |
 | Past days of Wastage and Transfers | Those pages | Admin, Reports | Fine (looking back belongs in admin); a sous chef sees no link |
 
-Already done this way: a staff request that matches no supplier item (**...is on this list as...** under the unmatched line on Supplier order, 3 Dec 2026), the recipe card (**Change this recipe**), cleaning jobs on Cleaning Today, Week and Night close (**Change this job**, a trip to Cleaning from Night close; **Choose the checker** where a Pass checker is not set), the shifts and sections on Today's team (**Change shifts**, **Change sections**), cut-offs on Orders (**Change cut-offs**), minimums on Before service (**Change minimums**), a card's allergens and method for a chef who may change recipes (**Check allergens**, **Write the method**), function bookings (`#/fn/<id>` links to `#/functions/<id>`), pings (**Write or edit pings**), mail, the chef to-do, drinks and Today's team's day.
+Already done this way: a staff request that matches no supplier item (**...is on this list as...** under the unmatched line on Supplier order, 3 Dec 2026), the recipe card (**Change this recipe**), cleaning jobs on Cleaning Today, Week and Night close (**Change this job**, a trip to Cleaning from Night close; **Choose the checker** where a second checker is not set), the shifts and sections on Today's team (**Change shifts**, **Change sections**), cut-offs on Orders (**Change cut-offs**), minimums on Before service (**Change minimums**), a card's allergens and method for a chef who may change recipes (**Check allergens**, **Write the method**), function bookings (`#/fn/<id>` links to `#/functions/<id>`), pings (**Write or edit pings**), mail, the chef to-do, drinks and Today's team's day.
 
 ### Plain words
 
@@ -47,9 +47,10 @@ Done 15 December 2026 (sales planning on the supplier order): "You usually sell 
 
 Done 15 December 2026 (Cleaning, one word): section for the kitchen's sections, list for a cleaning list, never "group". The search says "1 job found. Show the whole list" and its box "Find a job"; Repeat jobs' picker says Show and Every job, and "Searching every job. Clear the search to show one list again."; loading the section jobs says "The cleaning list has its own section names. Choose the kitchen's section for each one."; a Pack down is tied "only while all of its jobs are in that one section".
 
+Done 15 December 2026 (Cleaning, the second check, the head chef's word): "Awaiting second check", **Confirm second check**, "Second check saved for ...", "second checker" and Night close's tab "Second check", on Cleaning, Night close, Records and the Cleaning how-to. The Pass is still the section; only the check's name changed.
+
 | On screen | Where | Plainer |
 | --- | --- | --- |
-| "Awaiting Pass check", "Verify Pass check" | Cleaning | The head chef's word for the second person's check (the head chef's call) |
 
 ### Upload, do not type
 

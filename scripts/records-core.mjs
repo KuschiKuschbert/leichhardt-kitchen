@@ -3,7 +3,7 @@
    Records page opens with one read and a finished day's food safety part needs no more.
 
    cleanDay() reads a past day with the Cleaning page's own code, js/cleaning-core.js (24 Nov 2026; until then a copy
-   lived here): a task due that day is Done, Missed, Unable to complete (with its note), Awaiting Pass check, or an
+   lived here): a task due that day is Done, Missed, Unable to complete (with its note), Awaiting second check, or an
    event task (service, prep and service, food, use) that is never Missed. Past cleaning records cannot change (the rules
    let a completion be written only on its own day), so a counted day stays counted. When the core changes how a past
    day reads, bump CLEAN_V with it, so the nightly job counts every day again (tests/cleaning-core.test.js holds the
@@ -130,7 +130,7 @@ export function coolDay(current, recorded, day, names, firstRun, yesterday) {
 /* Last night's close, by station (head chef, 2 Dec 2026, docs/close-look-options/brief.md: "track who ticks what when,
    and a double check label for the admin and head chef"). The nightly job keeps, for the night it has just finished,
    each Pack down station's facts from that night's immutable action log (cleaningActions): how many jobs were done,
-   which were not done, not possible or awaiting Pass check, who was credited and from when to when (the server's
+   which were not done, not possible or awaiting second check, who was credited and from when to when (the server's
    own time of each tick), how many jobs were credited to someone other than the person signed in (Someone else),
    and which jobs were undone and done again. Facts only: no speed, no shift times, no judgement. q marks a quiet
    station (every job done, no Someone else, nothing undone), which the admin page groups under one All good.

@@ -1,6 +1,6 @@
 // Records (13 Nov 2026, docs/smart-book-options/brief.md): the nightly food safety count for a finished day
 // (scripts/records-core.mjs). It reads a past cleaning day the way js/cleaning.js does: due by weekday, interval and
-// repeat; plain ticks Done or Missed; a planned task Unable to complete (with its note), Awaiting Pass check, Done, or
+// repeat; plain ticks Done or Missed; a planned task Unable to complete (with its note), Awaiting second check, Done, or
 // an event task that is never Missed. Deliveries keep their temperatures as recorded, in Queensland time.
 const assert = require('node:assert/strict');
 (async () => {
@@ -14,7 +14,7 @@ const assert = require('node:assert/strict');
     task('t2', 'Cool room floor'),                                // plain, missed
     task('t3', 'Fryer oil change', { plan: { timing: 'close' } }), // planned, nothing recorded: missed
     task('t4', 'Hood filters', { plan: { timing: 'daily' } }),    // planned, blocked: unable, with its note
-    task('t5', 'Probe check', { plan: { timing: 'daily' } }),     // planned, awaiting Pass check
+    task('t5', 'Probe check', { plan: { timing: 'daily' } }),     // planned, awaiting second check
     task('t6', 'Sanitise boards', { plan: { timing: 'service' } }), // an event task: never missed
     task('t7', 'Weekday only', { dows: [1, 2, 3, 4, 5] }),        // not due on a Saturday
     task('t8', 'Every second day', { plan: { timing: 'daily', repeat: { days: 2, anchor: '2026-11-06' } } }), // not due on the 7th
@@ -129,5 +129,5 @@ const assert = require('node:assert/strict');
       { day: '2026-11-06', task: 'p1', version: 1, action: 'reopen', at: at21(1) }], day);
   assert.deepEqual(cd.s.map(x => [x.g, x.q, x.done, x.due, x.from, x.to, x.w, x.unable]), [['pans', 1, 2, 2, '21:05', '21:09', ['Cy'], []], ['fry', 0, 1, 2, '', '', [], [{ t: 'Job f2', n: 'No gas' }]]],
     'a quiet station is marked q (an each-use job is not counted as due); another night\'s action does not count; a job not possible is kept with its note: ' + JSON.stringify(cd));
-  console.log('PASS records: cleaning due, done, missed, unable, awaiting Pass check and events read like the Cleaning page; weekly and monthly jobs one by one under their root id with who did it and who was on; deliveries in time order, temperatures as recorded');
+  console.log('PASS records: cleaning due, done, missed, unable, awaiting second check and events read like the Cleaning page; weekly and monthly jobs one by one under their root id with who did it and who was on; deliveries in time order, temperatures as recorded');
 })().catch(e => { console.error(e); process.exit(1); });

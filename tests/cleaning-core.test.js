@@ -183,9 +183,10 @@ const BEFORE = { fixture: '9364f00a77c8e95f3eb8e137', records: 'f55dd109d250b4a6
   check('the Cleaning page reads every day as before: slots, records, counts, words and totals', () => {
     const read = pageRead(page, M, F.days), words = new Set();
     read.forEach(d => d.tasks.forEach(t => { if (t.say) words.add(t.say.replace(/^\d+\/\d+/, 'n/n')); }));
-    assert.deepEqual([...words].sort(), ['Awaiting Pass check', 'Done', 'Due', 'Missed', 'Not sent', 'To do', 'Unable to complete',
+    assert.deepEqual([...words].sort(), ['Awaiting second check', 'Done', 'Due', 'Missed', 'Not sent', 'To do', 'Unable to complete',
       'n/n recorded; record each prep', 'n/n recorded; record each prep and service', 'n/n recorded; record each service', 'n/n recorded; record each use']);
-    assert.equal(sha(read), BEFORE.page);
+    // the head chef's word for the Pass check is Second check (15 Dec 2026): with the old word put back, the page reads exactly as before
+    assert.equal(sha(JSON.parse(JSON.stringify(read).split('Awaiting second check').join('Awaiting Pass check'))), BEFORE.page);
     // a one-tap job finds its record as the page did before: the first one saved for that slot on that day
     const first = new Map(); let n = 0;
     F.done.forEach(r => { const k = [r.task, r.day, r.flow && r.flow.slot].join('|'); if (r.flow && !first.has(k)) first.set(k, r); });

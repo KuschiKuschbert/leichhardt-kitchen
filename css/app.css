@@ -7062,8 +7062,8 @@ html:has(.tm-focus-page) {
 .nc-tabs small { display: block; font: 400 .8rem/1.2 var(--body); }
 .nc-tabs small.is-bad { color: var(--bad-ink); }
 .nc-tabs small.is-warn { color: var(--small-ink); }
-/* room for the name and two lines of state at any text size and in a fallback font (the tab says Pass check, the row
-   Awaiting Pass check; plain weight in the phone tabs, colour and words carry the state), so a state change never moves the rows; with Large or
+/* room for the name and two lines of state at any text size and in a fallback font (the tab says Second check, the row
+   Awaiting second check; plain weight in the phone tabs, colour and words carry the state), so a state change never moves the rows; with Large or
    Extra large text on a phone the names stay whole in two rows (three, then two) */
 @media (max-width: 599px) { html:is([data-text="large"], [data-text="xlarge"]) .nc-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .nc-work { padding: .7rem 1rem .8rem; }
