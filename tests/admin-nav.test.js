@@ -25,13 +25,17 @@ const L = require('./lib'); const { R, ok } = L.results();
     ok(await p.evaluate(() => LK_PREP.state.atab) === 'reference-records' && await p.locator('[data-g="prep"][aria-current="page"]').count() === 1 && await p.locator('[data-t="references"][aria-pressed="true"]').count() === 1 && await p.locator('[data-t="reference-records"]').count() === 0, width + ': Saved matches opens from Match item names, in Prep, with no tab of its own');
     await p.click('[data-g="team"]'); await L.settle(p, 200);
     ok(await p.locator('[data-g="team"][aria-current="page"]').count() === 1 && await p.evaluate(() => LK_PREP.state.atab) === 'people' && await p.locator('[data-t="training-records"]').count() === 0, width + ': Team opens People, with no Assessments page');
-    // One item came off Reports (head chef, 3 Dec 2026): Reports has six tabs, and Item evidence opens from Match item names
+    // One item came off Reports (head chef, 3 Dec 2026): Reports has six tabs, and Where items came from opens from Match item names
     await p.click('[data-g="reports"]'); await L.settle(p, 200);
     ok(JSON.stringify(await p.locator('.a-tab').evaluateAll(n => n.map(e => e.getAttribute('data-t')))) === JSON.stringify(['insights', 'records', 'waste', 'transfers', 'team', 'learning']), width + ': Reports has six tabs and no One item');
     await L.adminTab(p, 'learning');
     ok(/Was Learning\./.test(await p.locator('.ad-intro').innerText()) === (await p.evaluate(() => LK_TIME.day()) < '2027-01-01'), width + ': a renamed page says its old name until the end of 2026');
     await L.adminTab(p, 'analysis');
-    ok(await p.evaluate(() => LK_PREP.state.atab) === 'analysis' && await p.locator('[data-g="prep"][aria-current="page"]').count() === 1 && await p.locator('[data-t="references"][aria-pressed="true"]').count() === 1, width + ': Item evidence opens from Match item names, in Prep');
+    ok(await p.evaluate(() => LK_PREP.state.atab) === 'analysis' && await p.locator('[data-g="prep"][aria-current="page"]').count() === 1 && await p.locator('[data-t="references"][aria-pressed="true"]').count() === 1, width + ': Where items came from opens from Match item names, in Prep');
+    // Item evidence is Where items came from again (owner, 15 Dec 2026, chef first): the old name under it until 2027
+    ok(/Was Item evidence\./.test(await p.locator('.ad-intro').innerText()) === (await p.evaluate(() => LK_TIME.day()) < '2027-01-01') && !/Was One item/.test(await p.locator('.ad-intro').innerText()), width + ': Where items came from says it was Item evidence');
+    await L.adminTab(p, 'references');
+    ok(await p.locator('[data-ai="page"][data-value="analysis"]', { hasText: 'Where items came from' }).count() === 1 && !/Item evidence/.test(await L.txt(p, '.ai-workspace')), width + ': Match item names opens Where items came from by its name');
     for (const tab of ['references', 'reference-records', 'analysis', 'insights', 'team', 'waste', 'transfers', 'learning', 'people', 'tools', 'cutoffs', 'minutes', 'guides', 'errors']) {
       await L.adminTab(p, tab);
       ok(await p.evaluate(t => LK_PREP.state.atab === t, tab), width + ': retained page id ' + tab);
