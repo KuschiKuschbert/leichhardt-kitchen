@@ -51,12 +51,17 @@ const facts = value => { const { v, by, at, ...data } = value; return data; };
     await p.fill('#a-newpin', NEW);
     await p.fill('#a-newpin2', NEW);
     // The error log (js/boot.js, LK_ERR) sends this device's app events 5 s after the book starts or logs one, to the
-    // kitchen it is signed in to. Opening the admin panel logs one ("Screen redrawn again and again"), so on a slow
+    // kitchen it is signed in to. The Backup above logs one ("Screen redrawn again and again": it draws once per 20 days
+    // read, and the stand-in answers at once), so on a slow
     // runner that send reached the old PIN while the copy below still ran (13 Dec 2026). Send it now and wait until it
-    // is saved, so the record is in the picture taken before the copy. The log names that event at most once a minute.
+    // is saved, so the record is in the picture taken before the copy.
     await p.evaluate(() => LK_ERR.flush());
     await L.waitFor(p, () => LK_ERR.pending() === 0, null, 15000);
     const beforeCopy = await dump(p), started = await p.evaluate(() => LK_TIME.now());
+    // Then the log keeps anything new on this phone until the check below (16 Dec 2026): the stand-in answers at once,
+    // so the copy's progress draws can make the log's own "Screen redrawn again and again" event during the copy, and
+    // its send changed the old kitchen between the two pictures. Held, a change there can only come from the copy.
+    await p.evaluate(() => LK_ERR.setSender(null));
     await p.click('[data-p="move-pin"]');
     ok(Object.keys(under(await dump(p), key(NEW) + '/')).length === 0, 'the first PIN-copy tap makes no destination writes');
     await p.click('[data-p="move-pin"]');
