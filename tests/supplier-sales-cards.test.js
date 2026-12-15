@@ -76,7 +76,8 @@ async function run(browser) {
   await closed(p);
   const one = await saved(p, steak);
   ok(one && one.parts.length === 1 && one.parts[0].iid === rump.id && one.parts[0].amount === 275 && one.parts[0].unit === 'g' && one.parts[0].perOrder === 1000 &&
-    Object.keys(one.parts[0]).sort().join() === 'amount,catalogueKey,iid,orderUnit,perOrder,sid,unit', 'the link saves 275 g of rump with the usual fields only: nothing new is stored');
+    Object.keys(one.parts[0]).sort().join() === 'amount,catalogueKey,iid,line,lineQ,orderUnit,perOrder,sid,unit' && one.parts[0].lineQ === '250 g',
+    'the link saves 275 g of rump with the usual fields and the card line it came from (open item 21): ' + JSON.stringify(one.parts[0]));
 
   // A saved link is not filled over: Change shows what was saved, with the card for reference only
   await p.click(cmd('sales-all'));

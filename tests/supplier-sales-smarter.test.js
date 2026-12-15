@@ -104,8 +104,8 @@ async function run(browser) {
   await p.click(cmd('sales-save-link'));
   await closed(p);
   const rumpLink = (await links(p)).find(l => l.name === steak);
-  ok(rumpLink && rumpLink.parts[0].amount === 275 && rumpLink.parts[0].unit === 'g' && Object.keys(rumpLink.parts[0]).sort().join() === 'amount,catalogueKey,iid,orderUnit,perOrder,sid,unit',
-    'the link saves 275 g with the usual fields only: the trim is worked out, never stored');
+  ok(rumpLink && rumpLink.parts[0].amount === 275 && rumpLink.parts[0].unit === 'g' && Object.keys(rumpLink.parts[0]).sort().join() === 'amount,catalogueKey,iid,line,lineQ,orderUnit,perOrder,sid,unit',
+    'the link saves 275 g with the usual fields and its card line: the trim is worked out, never stored');
   ok(!await p.locator('.su-sales-alike').count(), 'a till name with no other till name of the same dish gets no offer');
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll at 390 px');
   ok(p.errors.length === 0, 'smarter sales links have no browser errors ' + p.errors.join(' | '));

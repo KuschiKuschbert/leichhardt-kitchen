@@ -264,7 +264,7 @@
     }
     function cardsPlan() {
       var c = S.c, cp = core.cardPlan(answered(week()), recipes(), data().links, B.catalogue(),
-        { items: c.items, confirmed: c.confirmed, trim: c.trim, typed: c.typed, counts: c.counts, hold: c.hold });
+        { items: c.items, confirmed: c.confirmed, trim: c.trim, typed: c.typed, counts: c.counts, hold: c.hold, short: B.short() });
       return { cp: cp, plan: core.planPortionMap(cp.map, data().report, data().links, B.catalogue(), cp.chosen, new Set()) };
     }
     function cardSelect(k, name) {
@@ -558,5 +558,5 @@
     return { link: plan.link.length, ignore: plan.ignore.length, differ: plan.differ.length };
   }
 
-  window.LK_SUP_PORTION = { api: 2, create: create, detect: detect };
+  window.LK_SUP_PORTION = { api: 3, create: create, detect: detect };
 })();

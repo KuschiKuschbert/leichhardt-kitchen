@@ -733,7 +733,7 @@
   function salesEnabled() { return window.LK_SUPPLIER_SALES_ENABLED === true; }
   function salesCore() { return window.LK_SUP_SALES_CORE; }
   function salesWithAssets() {
-    if (!salesCoreLoad) salesCoreLoad = (salesCore() && salesCore().prepareHistory && salesCore().planPortionMap && salesCore().coverDays && salesCore().cardPlan && salesCore().cardShort && salesCore().cardLineFor ? Promise.resolve() : A.load('js/supplier-sales-core.js?v=10')).then(function () {
+    if (!salesCoreLoad) salesCoreLoad = (salesCore() && salesCore().prepareHistory && salesCore().planPortionMap && salesCore().coverDays && salesCore().cardPlan && salesCore().cardShort && salesCore().lineUpdate ? Promise.resolve() : A.load('js/supplier-sales-core.js?v=11')).then(function () {
       if (!salesCore() || salesCore().API !== 1) throw { code: 'version' };
     }).catch(function (e) { salesCoreLoad = null; throw e; });
     return salesCoreLoad;
@@ -825,7 +825,7 @@
     freshCards().then(function (how) {
       if (mine !== cardsToken || sale !== M.sales || sale.cards !== 'checking') return;
       sale.cards = how === 'ok' ? 'ok' : how === 'wait' ? 'wait' : 'no';
-      if (sale.calc) sale.calc.short = null;
+      if (sale.calc) { sale.calc.short = null; sale.calc.trims = null; }
       if (how === 'ok' && M.root) draw();
       else if (how === 'wait') cardsWaitOver(sale);   // the earlier look ended as the limit came: look now
     });
@@ -866,6 +866,9 @@
     if (!calc.short) calc.short = core.cardShort(M.sales.data.links, salesRecipes(), salesCardChanges());
     return calc.short;
   }
+  // The trims saved links show, worked out with the dishes whose card changed under their link (salesShort()): those
+  // give only the trims saved with their card line. Worked out again when the cards are looked at again.
+  function salesTrims() { return salesCore().trimMemory(M.sales.data.links, salesRecipes(), M.suppliers || [], salesShort()); }
   function salesDate(date) { return window.LK_CUT ? window.LK_CUT.dateText(date) : date; }
   // Above Link from the recipe cards: how many dishes still to link a card can answer, worked out once per sales save
   function salesCardsLine() {
@@ -1060,6 +1063,10 @@
      Dec." first, then one sentence each, each starting with a capital. */
   function salesShortWords(e, edit) {
     var by = e.by ? B().name(e.by) : '', on = typeof e.upd === 'number' && e.upd > 0 ? salesDate(T.day(e.upd)) : '';
+    // Update (open item 21): every said line has its own saved part, so the new amounts keep the same trim
+    var up = salesShortUpdate(e), amounts = up ? e.lines.map(function (l) {
+      return (e.lines.length > 1 ? l.name + ' ' : '') + salesAmount(l.update.amount, l.update.unit);
+    }) : [];
     var said = e.lines.map(function (l) {
       var line = l.name + (l.note ? ' (' + l.note + ')' : '');
       return (l.was ? line + ' is now ' + l.now.q + ', was ' + l.was.q + '.' : 'The card says ' + line + ', ' + l.now.q + '.') +
@@ -1067,8 +1074,11 @@
     });
     // after the mark: " by Bo on Sat 12 Dec. Topside steak is now 180 g, ..." or, with neither, ". Topside steak ..."
     return (by ? ' by ' + by : '') + (on ? ' on ' + on : '') + '. ' + (e.card.was ? ['The card is now called ' + e.card.name + '.'] : []).concat(said,
-      [edit ? 'Check this link with Change.' : 'Ask the head chef to update it.']).join(' ');
+      [!edit ? 'Ask the head chef to update it.' : up ? 'Update keeps the same trim: ' + salesNames(amounts) + ' as bought for one sale.' : 'Check this link with Change.']).join(' ');
   }
+  // the new amounts the core worked out (cardShort()), only when every said line has one
+  function salesShortUpdate(e) { return !!e && e.lines.length > 0 && e.lines.every(function (l) { return !!l.update; }); }
+  function salesUpdateLabel(e) { return e.lines.length === 1 ? 'Update to ' + salesAmount(e.lines[0].update.amount, e.lines[0].update.unit) : 'Update ' + e.lines.length + ' amounts'; }
   function salesLinksHTML(summary) {
     var sale = M.sales, core = salesCore(), report = sale.data.report, query = C.normaliseName(sale.q), at = salesStanding(summary);
     var review = at.review, edit = canEdit(), ticking = edit && !sale.link && !sale.preview;
@@ -1094,6 +1104,8 @@
         var key = core.nameKey(row.name), issue = review.get(key), link = summary.links.get(key), kind = at.rows.get(key);
         var words = issue ? salesReasonWords(issue.reason) : kind === 'left' ? 'Left out' : kind === 'linked' || kind === 'card' ? 'Linked: ' + salesLinkWords(link) : 'Not sold this week';
         var short = kind === 'card' ? salesShortWords(at.short.get(key), edit) : null;
+        var update = kind === 'card' && edit && salesShortUpdate(at.short.get(key)) ? button('sales-update', salesUpdateLabel(at.short.get(key)), ' data-name="' + esc(row.name) + '" aria-label="' +
+          esc(salesUpdateLabel(at.short.get(key)) + ' for ' + row.name) + '"' + (M.saving || sale.stale ? ' disabled' : ''), true) : '';
         var tick = ticking ? '<label class="su-sales-check su-sales-tick"><input type="checkbox" data-sf="sales-tick" data-name="' + esc(row.name) + '"' + (sale.ticked.has(key) ? ' checked' : '') +
           ' aria-label="Tick ' + esc(row.name) + '"></label>' : '';
         // a dish still to link says what its recipe card says (step 2, 13 Dec 2026); nothing when no card has its name
@@ -1101,7 +1113,8 @@
         return '<div class="su-sales-link-row">' + tick + '<div><b>' + esc(row.name) + '</b><p class="hint">' + esc(row.qty) + ' sold · ' + esc(words) +
           '</p>' + (card ? '<p class="hint su-card-hint">' + esc(card) + '</p>' : '') +
           (short ? '<p class="hint su-card-hint su-card-changed"><span class="su-attn">Card changed</span>' + esc(short) + '</p>' : '') + '</div>' +
-          (edit ? button('sales-link', link ? 'Change' : 'Link', ' data-name="' + esc(row.name) + '" aria-label="' + esc((link ? 'Change link for ' : 'Link ') + row.name) + '"') : '') + '</div>';
+          (update ? '<div class="btn-row">' + update : '') +
+          (edit ? button('sales-link', link ? 'Change' : 'Link', ' data-name="' + esc(row.name) + '" aria-label="' + esc((link ? 'Change link for ' : 'Link ') + row.name) + '"') : '') + (update ? '</div>' : '') + '</div>';
       }).join('') : '<p class="hint">' + (query ? 'No dishes match this search.' : 'Nothing to link. Every dish sold is linked or left out.') + '</p>') + '</div>' +
       (visible.length > SALES_PAGE ? '<div class="su-pager"><span class="hint">' + (sale.page * SALES_PAGE + 1) + ' to ' + Math.min((sale.page + 1) * SALES_PAGE, visible.length) + ' of ' + visible.length + '</span><div class="btn-row">' +
         button('sales-prev', 'Previous', sale.page ? '' : ' disabled') +
@@ -1139,7 +1152,7 @@
   function salesCardPart(l) {
     var i = l.item && salesCatalogueItem(l.item.sid, l.item.iid);
     var p = Object.assign(blankSalesPart(), { sid: i ? l.item.sid : M.sid, iid: i ? i.id : '', unit: l.unit, orderUnit: i ? i.orderUnit : '' });
-    p.card = { n: l.n, name: l.name, text: salesCardText(l), amount: l.amount, unit: l.unit, from: i ? l.from : '', till: l.till || null };
+    p.card = { n: l.n, key: l.key, name: l.name, text: salesCardText(l), amount: l.amount, unit: l.unit, from: i ? l.from : '', till: l.till || null };
     p.pct = '';
     p.card.portion = l.portion || '';
     // A weighed amount asks trim or cooking loss first; a count (1 schnitzel) is bought as it is, and a bare 1 asks its unit;
@@ -1150,7 +1163,7 @@
   }
   // Fill the form from a card: every line with one clear supplier item becomes a part; what the chef already chose stays
   function salesCardFill(form, recipe) {
-    var fill = salesCore().cardFill(form.name, recipe, M.sales.data.links, salesRecipes(), M.suppliers || []);
+    var fill = salesCore().cardFill(form.name, recipe, M.sales.data.links, salesRecipes(), M.suppliers || [], salesShort());
     form.card = { id: recipe.id, name: recipe.name, lines: fill.lines };
     var keep = form.parts.filter(function (p) { return p.iid || String(p.amount).trim(); });
     form.parts = keep.concat(fill.lines.filter(function (l) { return l.kind === 'amount' && l.item; }).map(salesCardPart)).slice(0, 8);
@@ -1194,9 +1207,11 @@
   function salesTrimsFor(p) {
     var calc = salesResults(), core = salesCore();
     if (!calc || !p.iid) return [];
-    if (!calc.trims) calc.trims = core.trimMemory(M.sales.data.links, salesRecipes(), M.suppliers || []);
-    // the dish being linked has no link of its own yet (a card fills only a new link), so it is never its own memory
-    return calc.trims.get(core.itemKey(p.sid, p.iid)) || [];
+    if (!calc.trims) calc.trims = salesTrims();
+    // the dish being linked is never its own memory: Fill again from the recipe card fills a dish that has a link, and
+    // its old amount against a raised card is no trim
+    var mine = M.sales.link ? core.nameKey(M.sales.link.name) : '';
+    return (calc.trims.get(core.itemKey(p.sid, p.iid)) || []).filter(function (m) { return core.nameKey(m.name) !== mine; });
   }
   // Under the parts: what the card counts and what it does not, and a way to count another line of it
   function salesCardRestHTML(form) {
@@ -1230,13 +1245,28 @@
       '</span><select class="search" data-sf="sales-card"><option value="">Choose a recipe card</option>' +
       salesDishes().map(function (r) { return '<option value="' + esc(r.id) + '">' + esc(r.name) + '</option>'; }).join('') + '</select></label>';
   }
-  // A link saved before is not filled over: its card shows for reference only
+  /* A link saved before is not filled over by itself: its card shows, with Fill again from the recipe card (head chef,
+     15 Dec 2026). Filled again, the link keeps its card lines, so Update can follow the card when it goes up. */
   function salesCardRefHTML(form) {
     if (form.card || form.cardReason) return '';
     var core = salesCore(), card = core.dishCard(form.name, salesRecipes()).recipe;
     if (!card) return '';
     var lines = core.cardLines(card).filter(function (l) { return l.kind === 'amount'; });
-    return '<p class="hint su-card-rest">Recipe card ' + esc(card.name) + ': ' + (lines.length ? esc(lines.map(salesCardText).join('; ')) : 'amounts to come') + '.</p>';
+    return '<p class="hint su-card-rest">Recipe card ' + esc(card.name) + ': ' + (lines.length ? esc(lines.map(salesCardText).join('; ')) : 'amounts to come') + '.</p>' +
+      (lines.length ? '<div class="btn-row">' + button('sales-card-again', 'Fill again from the recipe card', ' aria-label="Fill again from the recipe card ' + esc(card.name) + '"') + '</div>' : '');
+  }
+  // The card fills the form again: the supplier items it finds take the card's amounts, asking trim again; an item the
+  // card does not name stays as it was. Nothing is saved until Save.
+  function salesCardAgain(form) {
+    var recipe = salesCore().dishCard(form.name, salesRecipes()).recipe;
+    if (!recipe || form.card) return;
+    var old = form.parts;
+    form.parts = [blankSalesPart()];
+    salesCardFill(form, recipe);
+    var filled = form.parts.filter(function (p) { return p.card; });
+    var mine = function (p) { return filled.some(function (f) { return f.sid === p.sid && f.iid === p.iid; }); };
+    form.parts = filled.concat(old.filter(function (p) { return p.iid && !mine(p); })).slice(0, 8);
+    if (!form.parts.length) form.parts = [blankSalesPart()];
   }
   function salesWaiting(form) {
     return form.parts.filter(function (p) { return p.card && p.trim === '' && salesCatalogueItem(p.sid, p.iid); });
@@ -1400,7 +1430,7 @@
     var status = sale.problem ? '<p class="su-error" id="su-sales-status" tabindex="-1" role="alert">' + esc(sale.problem) +
       (!sale.ready || sale.stale ? ' ' + smallButton('sales-refresh', 'Try again') : '') + '</p>' :
       sale.note ? '<p class="su-status" id="su-sales-status" tabindex="-1" role="status">' + esc(sale.note) +
-      (sale.undo && sale.data && sale.undo.v === sale.data.v && canEdit() ? ' ' + smallButton('sales-undo', 'Undo', ' aria-label="Undo: ' + (sale.undo.kind === 'alike' ? 'unlink ' : 'put back ') + esc(salesNames(sale.undo.names)) + '"') : '') + '</p>' + salesAlikeHTML() : '';
+      (sale.undo && sale.data && sale.undo.v === sale.data.v && canEdit() ? ' ' + smallButton('sales-undo', 'Undo', ' aria-label="Undo: ' + (sale.undo.kind === 'alike' ? 'unlink ' : sale.undo.kind === 'update' ? 'the update to ' : 'put back ') + esc(salesNames(sale.undo.names)) + '"') : '') + '</p>' + salesAlikeHTML() : '';
     status += portionHintHTML();
     var editor = sale.preview && canEdit() ? salesPreviewHTML(sale.preview) : '';
     var links = sale.opened && summary ? salesLinksHTML(summary) : summary ? '<div id="su-sales-links" hidden></div>' : '';
@@ -1414,11 +1444,11 @@
   function portionAssets() {
     if (!portionLoad) portionLoad = salesWithAssets().then(function () {
       return Promise.all([
-        window.LK_SUP_PORTION && window.LK_SUP_PORTION.api === 2 ? null : A.load('js/supplier-portion.js?v=3'),
+        window.LK_SUP_PORTION && window.LK_SUP_PORTION.api === 3 ? null : A.load('js/supplier-portion.js?v=4'),
         window.LK_SUP_SALES_REPORT && window.LK_SUP_SALES_REPORT.portion === 1 ? null : A.load('js/supplier-sales-report.js?v=3')
       ]);
     }).then(function () {
-      if (!window.LK_SUP_PORTION || window.LK_SUP_PORTION.api !== 2 || !window.LK_SUP_SALES_REPORT || window.LK_SUP_SALES_REPORT.portion !== 1 || typeof salesCore().cardPlan !== 'function') throw { code: 'version' };
+      if (!window.LK_SUP_PORTION || window.LK_SUP_PORTION.api !== 3 || !window.LK_SUP_SALES_REPORT || window.LK_SUP_SALES_REPORT.portion !== 1 || typeof salesCore().cardPlan !== 'function') throw { code: 'version' };
       salesReportLoad = Promise.resolve(window.LK_SUP_SALES_REPORT);
     }).catch(function (e) { portionLoad = null; throw e; });
     return portionLoad;
@@ -1448,9 +1478,11 @@
         trims: function () {
           var calc = salesResults(), core = salesCore();
           if (!calc) return new Map();
-          if (!calc.trims) calc.trims = core.trimMemory(M.sales.data.links, salesRecipes(), M.suppliers || []);
+          if (!calc.trims) calc.trims = salesTrims();
           return calc.trims;
         },
+        // the dishes whose card changed under their link: their old amounts fill no other dish's card
+        short: salesShort,
         ordered: salesOrdered
       });
       // A dish form or ticks left open would hold the links as they were before this page saves (council, 13 Dec 2026)
@@ -1605,7 +1637,16 @@
     // item, another dish's link, cards not looked at since the sales came in, or an amount short of the card drop it.
     var had = data.links.filter(function (l) { return core.nameKey(l.name) === key; })[0];
     var card = had && sale.cards === 'ok' ? core.dishCard(form.name, salesRecipes()).recipe : null;
-    var lineOf = function (part) {
+    /* A part filled from the recipe card (step 2) is that card line, with the amount it was filled from: only when the
+       card is the one with the dish's own name (never a guessed or chosen card), it is the usual serve (no till size or
+       Small serve) and the amount saved counts the line (core cardLineIn()). */
+    var named = form.card && core.dishCard(form.name, salesRecipes()).recipe;
+    var fromCard = !!named && named.id === form.card.id;
+    var lineOf = function (part, p) {
+      if (p.card) {
+        var line = fromCard && !p.card.till && !p.card.portion && p.card.key ? core.cardLineIn(part, form.card.lines, p.card.key) : null;
+        return Object.assign(part, line || {});
+      }
       var old = card && had.parts.filter(function (q) { return q.sid === part.sid && q.iid === part.iid && q.line; })[0];
       return Object.assign(part, (old && core.cardLineFor(part, card, old.line)) || {});
     };
@@ -1620,7 +1661,7 @@
         if (!C.normaliseUnit(orderUnit)) throw { code: 'invalid', message: 'Type how ' + i.name + ' is ordered, like case or kg.' };
         if (per === null && !(Number(p.perOrder) > 0)) throw { code: 'invalid', message: 'Type how many ' + C.normaliseUnit(p.unit) + ' are in one ' + C.normaliseUnit(orderUnit) + '.' };
         return lineOf({ sid: p.sid, iid: p.iid, amount: Number(p.amount), unit: p.unit, perOrder: per !== null ? per : Number(p.perOrder),
-          orderUnit: orderUnit, catalogueKey: core.catalogKey(i) });
+          orderUnit: orderUnit, catalogueKey: core.catalogKey(i) }, p);
       }) });
       links = data.links.filter(function (l) { return core.nameKey(l.name) !== key; }).concat([link]);
       var issue = core.suggest(data.report, links, M.suppliers).review.find(function (row) { return core.nameKey(row.name) === key; });
@@ -1776,6 +1817,7 @@
     if (cmd === 'sales-leave') { leaveOutTicked(); return; }
     if (cmd === 'sales-untick') { sale.ticked.clear(); draw(); focusBack('[data-su="sales-needs"]'); return; }
     if (cmd === 'sales-undo') { undoLeaveOut(); return; }
+    if (cmd === 'sales-update') { updateSalesCard(el.getAttribute('data-name')); return; }
     if (cmd === 'sales-alike') { linkSalesAlike(); return; }
     if (cmd === 'sales-alike-no') { sale.alike = null; draw(); focusBack('#su-sales-status'); return; }
     if (!sale.link) return;
@@ -1786,6 +1828,7 @@
       if (!yes || sale.link.card) return;
       salesCardFill(sale.link, yes); sale.link.problem = ''; draw(); focusBack('#su-sales-link-title'); return;
     }
+    if (cmd === 'sales-card-again') { salesCardAgain(sale.link); sale.link.problem = ''; draw(); focusBack('#su-sales-link-title'); return; }
     if (cmd === 'sales-trim-none' || cmd === 'sales-trim-add') {
       var tn = Number(el.getAttribute('data-part')), tp = sale.link.parts[tn];
       if (!tp || !tp.card || tp.trim === 'na') return;
@@ -1831,12 +1874,41 @@
       sale.ticked.clear(); sale.undo = { v: saved.v, names: names, prior: clone(prior) };
     });
   }
+  /* Update (head chef, 15 Dec 2026, open item 21): a raised card line with its own saved part takes the new amount
+     with the same trim, worked out by the core (cardShort(), lineUpdate()). One save, with Undo. Only when this phone
+     has the head chef's latest card changes, and the link saves as any other: the same checks as Save. */
+  function updateSalesCard(name) {
+    var sale = M.sales, data = sale.data, core = salesCore(), summary = salesResults();
+    if (!data || !summary || !canEdit() || !sale.ready || sale.reading || sale.stale || M.saving || sale.preview || sale.link || sale.cards !== 'ok') return;
+    var key = core.nameKey(name || ''), e = salesStanding(summary).short.get(key);
+    var had = data.links.filter(function (l) { return core.nameKey(l.name) === key; })[0];
+    if (!had || !salesShortUpdate(e)) return;
+    var link, links, parts = clone(had.parts);
+    try {
+      e.lines.forEach(function (l) {
+        var u = l.update, mine = parts.filter(function (p) { return p.line === u.line && p.sid === u.sid && p.iid === u.iid && p.unit === u.unit; });
+        if (mine.length !== 1) throw { code: 'invalid', message: 'Check this link with Change.' };
+        mine[0].amount = u.amount; mine[0].lineQ = u.lineQ;
+      });
+      link = core.validateLink({ name: had.name, parts: parts });
+      links = data.links.filter(function (l) { return core.nameKey(l.name) !== key; }).concat([link]);
+      var issue = core.suggest(data.report, links, M.suppliers).review.find(function (row) { return core.nameKey(row.name) === key; });
+      if (issue) throw { code: 'invalid', message: salesReasonWords(issue.reason) };
+    } catch (err) {
+      sale.problem = had.name + ': ' + salesError(err, 'Check this link with Change.'); draw(); focusBack('#su-sales-status'); return;
+    }
+    var amounts = salesNames(e.lines.map(function (l) { return (e.lines.length > 1 ? l.name + ' ' : '') + salesAmount(l.update.amount, l.update.unit); }));
+    saveSalesChange(data.v, data.report, links, 'Updated ' + had.name + ' to ' + amounts + ', with the same trim.', 'update', undefined, function (saved) {
+      sale.undo = { v: saved.v, names: [had.name], prior: [clone(had)], kind: 'update' };
+    });
+  }
   function undoLeaveOut() {
     var sale = M.sales, data = sale.data, core = salesCore(), u = sale.undo;
     if (!u || !data || data.v !== u.v || !canEdit() || !sale.ready || sale.reading || sale.stale || M.saving) return;
     var keys = new Set(u.names.map(core.nameKey));
     var links = data.links.filter(function (l) { return !keys.has(core.nameKey(l.name)); }).concat(u.prior);
-    saveSalesChange(data.v, data.report, links, (u.kind === 'alike' ? 'Undone. Not linked: ' : 'Put back: ') + salesNames(u.names) + '.', 'undo', undefined, function () { sale.undo = null; });
+    var said = u.kind === 'alike' ? 'Undone. Not linked: ' + salesNames(u.names) + '.' : u.kind === 'update' ? 'Undone. ' + salesNames(u.names) + ' has its amount from before.' : 'Put back: ' + salesNames(u.names) + '.';
+    saveSalesChange(data.v, data.report, links, said, 'undo', undefined, function () { sale.undo = null; });
   }
   /* The same dish under another till name (head chef, 13 Dec 2026): after a link is saved, the dishes whose till name
      differs only in the words in brackets, never in a size or a serve, and that have no link yet (not left out, not
@@ -2710,7 +2782,7 @@
     if (cardsWaitOver(sale)) return;
     if (sale.cards !== 'no' || st !== 'ok') return;
     sale.cards = 'ok';
-    if (sale.calc) sale.calc.short = null;
+    if (sale.calc) { sale.calc.short = null; sale.calc.trims = null; }
     if (M.root && canRead()) draw();
   });
   // back online: the note goes, and a failed read tries once more a moment later, so Firestore has its connection back
