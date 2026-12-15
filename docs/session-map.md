@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Where items came from, in plain words, 15 December 2026
+
+Plain words, from the chef-first list (`docs/chef-first.md`, 13 Dec 2026). The admin room said "Recorded evidence", "Source evidence", "Available infrastructure", "Coverage" and "Data quality", and showed a record id on each line. It now says "What was written", "Days counted", "What the book has", "Lines counted, by book", "Lines the book could not read cleanly" and "Lines written on 30 Nov 2026", with no record ids. The Name links and Training checks rooms are still on the list.
+
+Files: `js/admin-intelligence.js` (`counted`, `dayWords()`, the item, the day's lines and the folds), `tests/admin-intelligence.test.js`, `tests/proofs/analysis-plain-words.proof.js` (new), `docs/chef-first.md`, `docs/admin-intelligence.md`, `docs/session-map.md`.
+
 ## The Diane sauce has its onions and thyme, in pot order, 15 December 2026
 
 The owner said the Diane card lacked 3 diced onions and the thyme, and that its lines and method should follow the pot: onions, then garlic (`docs/head-chef-decisions.md`, 15 Dec). The card adds both lines, puts the ingredients in pot order and adds the cooking cream off the heat after the slurry, like the other steak sauces. The owner asked for the To come and the order to confirm gone: thyme is 0.5 bunch (as on the 12 L mushroom and peppercorn sauces), and the Worcestershire sauce goes in, then the tomato sauce. The card is in `bookCards.taken`, so the phones show the file's card while his saved copy is still the one the fold took; a newer save of his shows first, and the fold's lists handle that.

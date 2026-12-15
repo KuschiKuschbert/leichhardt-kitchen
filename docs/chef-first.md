@@ -41,12 +41,13 @@ Done 2 December 2026: Cleaning (one word, job; no "coverage", "occurrences" or "
 
 Done 2 December 2026 (admin): supplier errors say what to do and label any code "for the owner"; a new recipe's "Short id" is its Link name, filled in from its name; the kitchen PIN change and the backup no longer talk about "rules"; Reports prints what was left out in words; the admin rooms are Things to check, Where items came from, Name links, Saved name links, Training checks and Prep minimums (owner's choice).
 
+Done 15 December 2026 (admin): Where items came from says "Days counted", "What the book has", "Lines the book could not read cleanly", "What was written" and "Lines written on 30 Nov 2026", with no record ids; the Inbox says "The nightly numbers did not update" (14 Dec 2026). Name links and Training checks are still in the table.
+
 | On screen | Where | Plainer |
 | --- | --- | --- |
 | "groups" and "sections" for the same thing | Cleaning | One word |
 | "Awaiting Pass check", "Verify Pass check" | Cleaning | The head chef's word for the second person's check (the head chef's call) |
-| "Coverage", "Available infrastructure", "Source counts", "Data quality", "Recorded evidence", "generation" | Admin analysis rooms (`js/admin-intelligence.js`) (13 Dec 2026) | "Days counted", "Names the book could not match", "where it was written"; the infrastructure counts folded away or gone |
-| "The Nightly learning run in GitHub needs a look." | Inbox, the Nightly run row (`js/admin-dashboard.js:371`) (13 Dec 2026) | "Last night's numbers did not come in. Tell the owner." |
+| "Source reference", "Explore evidence", "Change reference", "The latest analysis run failed", "No activity analysis has been published yet" | Admin Name links and Training checks rooms (`js/admin-intelligence.js`) (13 Dec 2026) | The words Where items came from now uses: "Check the name link", "Last night's numbers did not come in" |
 | "Weekly average", "Expected demand", "Adjust expected demand", "Calculate prep", "approved planning weeks", "section standards", "prep standards" | Sales planning on the supplier order (`js/supplier-planning.js`, `js/sales-recipe-prep.js`) (13 Dec 2026) | "You usually sell about 40 a week"; "prep minimum", the page's own name; the working behind "How was this worked out?" |
 
 ### Upload, do not type

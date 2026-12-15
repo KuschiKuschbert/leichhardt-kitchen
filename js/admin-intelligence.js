@@ -3,6 +3,13 @@
   'use strict';
   var api, context = '', state;
   var labels = { prep: 'Prep lines', orders: 'Staff order lines', waste: 'Waste entries', transfers: 'Transfer entries', supplierOrders: 'Supplier order lines', deliveries: 'Delivery receipts', functions: 'Confirmed functions' };
+  /* Plain words for the numbers on Where items came from (chef first, 15 Dec 2026, docs/chef-first.md): what the book
+     has, and the lines it could not read cleanly. A key with no words here still shows as words, never camel case. */
+  var counted = { recipes: 'Recipes', uploadedGuides: 'Guides added', bundledGuides: 'Guides in the book', supplierItems: 'Supplier items', references: 'Saved name links',
+    missingText: 'Lines with no words', missingSection: 'Lines with no section', unknownUnit: 'Amounts with no unit the book knows', unmatched: 'Names the book could not match',
+    ambiguous: 'Names that match more than one thing', possibleDuplicates: 'Lines that may be written twice' };
+  // a day as the kitchen says it: 2026-11-30 is 30 Nov 2026; anything else is shown as it is
+  function dayWords(day) { return /^\d{4}-\d\d-\d\d$/.test(String(day)) ? new Date(day + 'T12:00:00Z').toLocaleDateString('en-AU', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' }) : String(day == null ? '' : day); }
   function reset() { context = ''; state = { cache: {}, loading: {}, errors: {}, request: 0, range: 30, referenceQuery: '', referenceSearchDraft: '', referenceLimit: 20, confirmedLimit: 20, item: '', evidence: null, draft: null, message: '', busy: false, page: '', draftOpen: false, draftPage: '', origin: null, disclosures: {}, selectedRef: '', selectedTraining: '', trainingLimit: 12, savedTrainingLimit: 20, reviewedTraining: [] }; }
   reset();
   /* A renamed section's old name counts under its name now (head chef, 13 Nov 2026, docs/section-renames.md). The
@@ -53,7 +60,7 @@
   function backLabel() {
     if (!validContext()) return '';
     if (state.history && state.historyPage === state.page) return 'Back to saved records';
-    if (draftVisible()) return state.origin && state.origin.page === 'analysis' ? 'Back to item evidence' : 'Back to review list';
+    if (draftVisible()) return state.origin && state.origin.page === 'analysis' ? 'Back to the item' : 'Back to review list';
     if (state.page === 'analysis' && (state.item || state.evidence)) return 'Back to item list';
     return '';
   }
@@ -98,20 +105,20 @@
       (r.guideId ? '<a class="btn" href="#/guides/' + encodeURIComponent(r.guideId) + '">Guide</a>' : '') +
       (r.supplierId ? '<a class="btn" href="#/suppliers/' + encodeURIComponent(r.supplierId) + '">Supplier catalogue</a>' : '') + '</div>';
   }
-  function metrics(o) { return '<dl class="ai-metrics">' + Object.keys(o || {}).map(function (k) { return '<div><dt>' + esc(labels[k] || k.replace(/([A-Z])/g, ' $1').toLowerCase()) + '</dt><dd>' + esc(o[k]) + '</dd></div>'; }).join('') + '</dl>'; }
+  function metrics(o) { return '<dl class="ai-metrics">' + Object.keys(o || {}).map(function (k) { return '<div><dt>' + esc(labels[k] || counted[k] || k.replace(/([A-Z])/g, ' $1').toLowerCase()) + '</dt><dd>' + esc(o[k]) + '</dd></div>'; }).join('') + '</dl>'; }
   function summary() { return data('analysis/range-' + state.range); }
   function filters() { return '<div class="btn-row" aria-label="Completed days">' + [7, 30, 90].map(function (n) { return '<button type="button" class="chip" data-ai="range" data-value="' + n + '" aria-pressed="' + (state.range === n) + '">' + n + ' days</button>'; }).join('') + button('refresh', 'Refresh') + '</div>'; }
   function freshness(current, health) {
-    if (!current) return '<p class="hint">No analysis has been published yet. The nightly job builds the first 90 completed days.</p>';
+    if (!current) return '<p class="hint">No numbers yet. The book works them out each night from the last 90 days.</p>';
     var stale = api.day() !== api.day(current.at);
-    return '<p class="' + (stale ? 'p-err' : 'hint') + '" role="status">' + (stale ? 'Older analysis. ' : 'Updated ') + esc(api.clock(current.at)) + '. Coverage ' + esc(current.from) + ' to ' + esc(current.to) + ', ' + current.days + ' completed days. Today is excluded.</p>' +
-      (health && health.status === 'failed' ? '<p class="p-err" role="status">The latest analysis run failed. These are the last successful results.</p>' : '');
+    return '<p class="' + (stale ? 'p-err' : 'hint') + '" role="status">' + (stale ? 'These numbers are from an earlier night, worked out at ' : 'Worked out at ') + esc(api.clock(current.at)) + '. Days counted: ' + esc(dayWords(current.from)) + ' to ' + esc(dayWords(current.to)) + ', ' + current.days + ' days. Today is not counted yet.</p>' +
+      (health && health.status === 'failed' ? '<p class="p-err" role="status">Last night\'s numbers did not come in. These are the last good ones.</p>' : '');
   }
   function overview() { return references(); }
   function analysisHealth(s) {
     var current = data('analysis/current'), health = data('analysis/health');
     if (current === undefined) return waiting('analysis/current');
-    return freshness(current, health) + (current && current.inventory ? '<h4>Available infrastructure</h4>' + metrics(current.inventory) : '') + (s ? '<h4>Source counts</h4>' + metrics(s.counts) + '<h4>Data quality</h4>' + metrics(s.quality) : '') + '<p class="hint">Staff suggestions retain their current behaviour while this evidence is reviewed.</p>';
+    return freshness(current, health) + (current && current.inventory ? '<h4>What the book has</h4>' + metrics(current.inventory) : '') + (s ? '<h4>Lines counted, by book</h4>' + metrics(s.counts) + '<h4>Lines the book could not read cleanly</h4>' + metrics(s.quality) : '') + '<p class="hint">This page changes nothing the team sees. Their prep and order suggestions work as before.</p>';
   }
 
   function itemDetail(s) {
@@ -120,24 +127,24 @@
     if (item.ref && item.ref.indexOf('supplier:') === 0) data('suppliers', true);
     var refs = data('references', true) || [], r = refs.filter(function (x) { return window.LK_ANALYSIS.identity(x) === item.ref; })[0];
     if (!r && item.ref && item.ref.indexOf('recipe:') === 0) r = { recipeId: item.ref.slice(7) };
-    return block('Recorded evidence', '<p class="hint">' + (item.ref ? 'Confirmed or explicit source reference.' : 'Unconfirmed name. Kept separate from other sources.') + ' Recorded on ' + item.sample + ' days.</p>' + metrics(item.counts) +
-      '<h4>Recorded amounts, kept by source and unit</h4>' + metrics(item.amounts) + '<h4>Typed quantity patterns</h4>' + metrics(item.quantities) + '<h4>Waste reasons</h4>' + metrics(item.reasons) +
-      '<h4>Weekday evidence</h4>' + Object.keys(item.weekdays || {}).map(function (source) { var days = {}; Object.keys(item.weekdays[source]).forEach(function (n) { days[['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][+n]] = item.weekdays[source][n]; }); return '<p>' + esc(labels[source]) + '</p>' + metrics(days); }).join('') +
-      (item.routine ? '<p class="hint">Routine prep: ' + item.routine.recent + ' lines in the last ' + s.comparison.recentDays + ' days; ' + item.routine.previous + ' in the preceding ' + s.comparison.previousDays + ' days. Function-related lines are excluded from this comparison.</p>' : '') +
-      (item.ref && item.counts.prep && item.counts.waste ? '<p role="note">Review this item before repeating usual prep quantities: matching waste was recorded in this period. Check the waste reasons and source amounts below.</p>' : '') +
-      '<p class="hint">Function-related prep and order lines: ' + item.functionLines + '. Counts do not measure consumption or stock.</p>' + linked(r) +
-      '<h4>Open recorded evidence</h4><div class="btn-row">' + item.examples.map(function (e) { return button('evidence', e.day + ': ' + (labels[e.source] || e.source), e.day); }).join('') + '</div>' +
-      button('map', 'Review reference for this item', JSON.stringify({ itemId: item.id }), !!(item.ref && item.ref.indexOf('supplier:') === 0 && state.cache.suppliers === undefined)) + (state.errors.suppliers ? waiting('suppliers') : ''));
+    return block('What was written', '<p class="hint">' + (item.ref ? 'Linked to a recipe, guide or supplier item.' : 'Not linked yet, so each book counts it on its own.') + ' Written on ' + item.sample + (item.sample === 1 ? ' day.' : ' days.') + '</p>' + metrics(item.counts) +
+      '<h4>Amounts, by book and unit</h4>' + metrics(item.amounts) + '<h4>Amounts as they were typed</h4>' + metrics(item.quantities) + '<h4>Waste reasons</h4>' + metrics(item.reasons) +
+      '<h4>By day of the week</h4>' + Object.keys(item.weekdays || {}).map(function (source) { var days = {}; Object.keys(item.weekdays[source]).forEach(function (n) { days[['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][+n]] = item.weekdays[source][n]; }); return '<p>' + esc(labels[source]) + '</p>' + metrics(days); }).join('') +
+      (item.routine ? '<p class="hint">Usual prep: ' + item.routine.recent + ' lines in the last ' + s.comparison.recentDays + ' days, ' + item.routine.previous + ' in the ' + s.comparison.previousDays + ' days before. Function lines are not counted here.</p>' : '') +
+      (item.ref && item.counts.prep && item.counts.waste ? '<p role="note">Check this item before you prep the usual amount: some was thrown out in these days. The waste reasons and amounts are below.</p>' : '') +
+      '<p class="hint">Function prep and order lines: ' + item.functionLines + '. These count lines written, not what was used or what is in stock.</p>' + linked(r) +
+      '<h4>Open a day\'s lines</h4><div class="btn-row">' + item.examples.map(function (e) { return button('evidence', dayWords(e.day) + ': ' + (labels[e.source] || e.source), e.day); }).join('') + '</div>' +
+      button('map', 'Check the name link for this item', JSON.stringify({ itemId: item.id }), !!(item.ref && item.ref.indexOf('supplier:') === 0 && state.cache.suppliers === undefined)) + (state.errors.suppliers ? waiting('suppliers') : ''));
   }
   function evidence(s) {
     if (!state.evidence) return '';
     var path = 'analysisDaily/' + s.generation + '_' + state.evidence, d = data(path);
-    if (d === undefined) return block('Source evidence', waiting(path));
-    if (!d) return block('Source evidence', '<p class="hint">This generation has expired. Refresh to read current evidence.</p>');
+    if (d === undefined) return block('The day\'s lines', waiting(path));
+    if (!d) return block('The day\'s lines', '<p class="hint">These lines belong to older numbers. Refresh to see the new ones.</p>');
     var selected = s.items.filter(function (x) { return x.id === state.item; })[0];
     var entries = d.entries.filter(function (e) { return !selected || (selected.ref ? e.ref === selected.ref : e.source + ':' + window.LK_ANALYSIS.key(e.text) === selected.id); });
     var limit = state.evidenceLimit || 40;
-    return block('Source evidence: ' + d.day, '<p class="hint">' + entries.length + ' records counted.' + excludedText(d.excluded) + '</p><ul class="ai-list">' + entries.slice(0, limit).map(function (e) { return '<li><strong>' + esc(labels[e.source]) + '</strong>: ' + esc(e.text) + ' ' + esc(e.qty || (e.amount == null ? '' : e.amount + ' ' + (e.unit || '(unit not set)'))) + '<br><small>' + esc(e.section) + ' ' + esc(e.reason) + ' Record: ' + esc(e.id) + (e.fn ? '. Function demand' : '') + '</small>' + (e.text && !e.ref ? button('map', 'Review reference', JSON.stringify({ text: e.text, ref: e.ref || '' })) : '') + '</li>'; }).join('') + '</ul>' + (entries.length > limit ? button('more-evidence', 'Show more records') : ''));
+    return block('Lines written on ' + dayWords(d.day), '<p class="hint">' + entries.length + (entries.length === 1 ? ' line counted.' : ' lines counted.') + excludedText(d.excluded) + '</p><ul class="ai-list">' + entries.slice(0, limit).map(function (e) { return '<li><strong>' + esc(labels[e.source]) + '</strong>: ' + esc(e.text) + ' ' + esc(e.qty || (e.amount == null ? '' : e.amount + ' ' + (e.unit || '(unit not set)'))) + '<br><small>' + esc(e.section) + ' ' + esc(e.reason) + (e.fn ? ' For a function.' : '') + '</small>' + (e.text && !e.ref ? button('map', 'Check the name link', JSON.stringify({ text: e.text, ref: e.ref || '' })) : '') + '</li>'; }).join('') + '</ul>' + (entries.length > limit ? button('more-evidence', 'Show more lines') : ''));
   }
   // What was left out, in words (Chef first, 2 Dec 2026): never the raw counts object on screen
   function excludedText(x) {
@@ -146,9 +153,9 @@
   }
   function analysis() {
     var s = summary(), current = data('analysis/current'), health = data('analysis/health');
-    if (s === undefined) return block('Item analysis', waiting('analysis/range-' + state.range));
-    if (!s) return block('Where items came from', '<p class="hint">No completed-day analysis is available yet.</p>' + help('Analysis health', analysisHealth()));
-    var changedGeneration = current && current.generation !== s.generation ? '<p class="hint" role="status">Newer analysis is available. Refresh to update this report.</p>' : '';
+    if (s === undefined) return block('Where items came from', waiting('analysis/range-' + state.range));
+    if (!s) return block('Where items came from', '<p class="hint">No numbers yet.</p>' + help('How these numbers were made', analysisHealth()));
+    var changedGeneration = current && current.generation !== s.generation ? '<p class="hint" role="status">Newer numbers are in. Refresh to see them.</p>' : '';
     // a renamed section's old name is offered and counted as its name now (api.secNow, 13 Nov 2026)
     var sectionOptions = Object.keys(s.sections || {}).map(secFold).filter(function (name, i, a) { return name && a.indexOf(name) === i; }).map(function (name) { return { id: name, name: name }; });
     if (state.section) {
@@ -161,20 +168,20 @@
           st.cache[cacheKey] = window.LK_ANALYSIS.aggregate(days.map(foldDay), chosen); st.loading[cacheKey] = false; redraw();
         }).catch(function () { if (state === st && request === st.request && ctx === api.context() && api.allowed()) { st.loading[cacheKey] = false; st.errors[cacheKey] = true; redraw(); } });
       }
-      if (!state.cache[cacheKey]) return block('Section evidence', filters() + button('clear-section', 'All sections') + waiting(cacheKey));
+      if (!state.cache[cacheKey]) return block('Lines for this section', filters() + button('clear-section', 'All sections') + waiting(cacheKey));
       var filtered = state.cache[cacheKey];
       s = Object.assign({}, s, filtered, { items: filtered.items.slice(0, 200), totalItems: filtered.items.length, truncated: filtered.items.length > 200 });
     }
     state.analysisData = s;
     var view = recordView('analysis-items', s.items, [['name', 'Name', function (r) { return r.text; }], ['days', 'Days', function (r) { return r.sample; }]], []), list = view.rows;
-    var queue = view.tools + queueHeading('Recorded items', list.length + ' matches', 'Source evidence') + filters() + '<p class="hint">' + esc(s.from) + ' to ' + esc(s.to) + '. Today is excluded.</p>' +
+    var queue = view.tools + queueHeading('Items written', list.length + ' matches', 'The day\'s lines') + filters() + '<p class="hint">' + esc(dayWords(s.from)) + ' to ' + esc(dayWords(s.to)) + '. Today is not counted yet.</p>' +
       '<label class="label" for="ai-section-filter">Section</label><select class="search" id="ai-section-filter" data-k="ai-analysis-section" data-ai-section>' + options(sectionOptions, state.section, 'All sections') + '</select>' +
-      '<ul class="ai-list">' + list.slice(0, 40).map(function (x) { return '<li><button type="button" class="ai-review-row" data-ai="item" data-value="' + esc(x.id) + '"' + (state.item === x.id ? ' aria-current="true"' : '') + '><span class="eyebrow ai-row-kind">Recorded evidence</span><strong class="ai-row-title">' + esc(x.text) + '</strong><span class="hint ai-row-meta">' + x.sample + (x.sample === 1 ? ' day. ' : ' days. ') + (x.ref ? 'Source link available' : 'Needs a reference') + '</span></button></li>'; }).join('') + '</ul>' +
-      '<p class="hint">' + (list.length ? 'Showing ' + Math.min(list.length, 40) + ' of ' + list.length + ' matches.' : 'No matching recorded items.') + '</p>' +
-      help('Coverage and daily records', '<p class="hint">Most active ' + s.items.length + ' of ' + s.totalItems + ' item groups. Original daily evidence remains available. Section filters include only explicitly tagged records.</p>' + metrics(s.coverage) + metrics(s.quality) + '<div class="btn-row">' + (s.dates || []).map(function (d) { return button('day-evidence', d.day, d.day); }).join('') + '</div>');
+      '<ul class="ai-list">' + list.slice(0, 40).map(function (x) { return '<li><button type="button" class="ai-review-row" data-ai="item" data-value="' + esc(x.id) + '"' + (state.item === x.id ? ' aria-current="true"' : '') + '><span class="eyebrow ai-row-kind">Item</span><strong class="ai-row-title">' + esc(x.text) + '</strong><span class="hint ai-row-meta">' + x.sample + (x.sample === 1 ? ' day. ' : ' days. ') + (x.ref ? 'Linked' : 'Not linked yet') + '</span></button></li>'; }).join('') + '</ul>' +
+      '<p class="hint">' + (list.length ? 'Showing ' + Math.min(list.length, 40) + ' of ' + list.length + ' matches.' : 'No items match.') + '</p>' +
+      help('Days counted', '<p class="hint">The ' + s.items.length + ' items written most often, of ' + s.totalItems + '. Every day\'s lines can still be opened below. A section shows only the lines written with that section.</p><h4>Days with lines, by book</h4>' + metrics(s.coverage) + '<h4>Lines the book could not read cleanly</h4>' + metrics(s.quality) + '<div class="btn-row">' + (s.dates || []).map(function (d) { return button('day-evidence', dayWords(d.day), d.day); }).join('') + '</div>');
     var selected = (s.items || []).filter(function (x) { return x.id === state.item; })[0];
-    var detail = selected ? heading(selected.text, 'Review its recorded evidence and linked material.') + itemDetail(s) + evidence(s) : state.evidence ? heading('Daily source evidence') + evidence(s) : idleContext('Read with the sources.', 'Choose an item to open its recorded evidence here.', '<p class="hint">Amounts stay separate by source and unit. Recorded activity does not measure consumption or training competence.</p>');
-    return changedGeneration + desk(queue, detail, !!selected || !!state.evidence) + help('Analysis health and source coverage', analysisHealth(s));
+    var detail = selected ? heading(selected.text, 'What was written, and what it is linked to.') + itemDetail(s) + evidence(s) : state.evidence ? heading('The day\'s lines') + evidence(s) : idleContext('Read with the books.', 'Choose an item to see what was written.', '<p class="hint">Amounts stay apart by book and unit. Lines written do not show what was used, or what someone has been trained to do.</p>');
+    return changedGeneration + desk(queue, detail, !!selected || !!state.evidence) + help('How these numbers were made', analysisHealth(s));
   }
   function ready(d) {
     if (state.cache[d.kind] === undefined) return false;
