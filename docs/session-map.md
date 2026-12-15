@@ -4,7 +4,7 @@ Dated entries come first. At the start of a month, move the month before last in
 
 ## Prep standards: the error log is held during the PIN copy check, 16 December 2026
 
-`tests/prep-standards-recovery.test.js` still retried after #1126. The error log's "Screen redrawn again and again" event could be logged for the first time during the PIN copy (the stand-in answers at once, so the copy's progress draws pass the log's line) and sent to the old kitchen between the two pictures. The test now holds the log's sends after the first picture; the check is unchanged. First event sent during the copy: old fails with the CI message, new passes ([flaky tests](flaky-tests.md#the-error-logs-own-event-during-a-pin-copy)). Tests only.
+`tests/prep-standards-recovery.test.js` still retried after #1126. The error log's "Screen redrawn again and again" event could be logged for the first time during the PIN copy (the stand-in answers at once, so the admin panel's start, the Backup and the copy's progress draws pass the log's line) and sent to the old kitchen between the two pictures. The test now holds the log's sends after the first picture; the check is unchanged. First event sent during the copy: old fails with the CI message, new passes ([flaky tests](flaky-tests.md#the-error-logs-own-event-during-a-pin-copy)). Tests only.
 
 Files: `tests/prep-standards-recovery.test.js`, `docs/flaky-tests.md`.
 
