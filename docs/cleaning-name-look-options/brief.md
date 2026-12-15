@@ -174,3 +174,95 @@ Seen in the pictures:
 | Linear: the work louder than the frame | Needs work (first box unchanged) | Works | Works |
 | Things 3: tuck away what is rare | Works (notices last) | Needs work (role words tucked away are read daily by a new starter) | Works (notices folded) |
 | Todoist: known facts visible | Works | Needs work (who does it behind a tap) | Works |
+
+## Round 2: scores
+
+Seven fresh `opus` scorers, each given every design, the frame, the packet and the pictures, and none given the lead's preference. Role-based analysis from Preview pictures, not research with staff. Only two gave numbers (out of 10); the rest ranked.
+
+| Scorer | Ranking | Numbers | Their reason in one line |
+| --- | --- | --- | --- |
+| Cook mid-service | C, A, B | C 8, A 6, B 4 | C puts the band, count and Go to right on top of the list; B hides "Grill chef", which tells a cook the job is theirs |
+| Head chef | A, C, B | | A is the least relearning and one small pull request; C's chef fold hides the first dates, which are his to set |
+| Skeptic | C, A, B | | C removes a count instead of adding one; A and B show a wrong count on a section-clean day (Reproduced, below) |
+| New starter | C, A, B | | C says each fact once, beside its list; B's rows no longer say whose job it is |
+| Keeper of the book | A, C, B | | A can be `js/cleaning.js` only, no new class, no old-stylesheet risk; C and B change classes seven tests use |
+| Kitchen screen designer | C, A, B | | On the section screen C is the only one that says each fact once; B's small "This screen" count cannot be read from the bench |
+| UI and UX designer (scoring) | C, A, B | C 7, A 6, B 5 | C borrows from Airbnb: whose, how many and what next together |
+
+**C first 5 of 7, A first 2 of 7, B last 7 of 7.** Every scorer said the three differ in structure (where the counts live), with A's and C's chef views closest to each other.
+
+**Disagreement, one line each:**
+- Head chef and keeper preferred A (cheapest, no relearning). Both moved to the mix below once it kept A's one small pull request and the chef's view as it is.
+- C's chef fold ("Notes for today"): taken by the new starter and the UI and UX designer, rejected by the head chef, the screen designer and the keeper (it hides the temperature link and the first dates the chef sets).
+- A's chef reorder (groups first): taken by the cook and the screen designer, rejected by the new starter and the head chef (it pushes "3 repeat jobs need a first date" off the chef's first screen).
+
+### Break-it findings, round 2
+
+| # | Scenario | Expected | Observed | Evidence | Disposition |
+| --- | --- | --- | --- | --- | --- |
+| R1 | Hot larder cook at the Grill screen, Monday, a section clean due | Her count matches her phone (0 of 6) | A and B show "You: Hot larder 0 of 5": the band's pack down number without its label | **Reproduced** (skeptic's own run of the preview, and `base-screen-hot-monday-1920.png`) | A and B rejected; the mix keeps the band's "pack down" label |
+| R2 | A cook's phone on a section-clean day, no header count | The first screen says more than Pack down waits | C's first screen shows "Pack down 0 of 5" only; the section clean (0 of 2) is below it | **Reproduced** in `m-hot-tuesday-390.png` before the repair | Repaired in the mix: "Your section today · section clean 0 of 2" under the section name (head chef's follow-up) |
+| R3 | A cook with no section of their own (`tests/cleaning-sections.test.js`) | One count for the day | Taking the header count away leaves that cook no count at all | Checked in source by the keeper | The build keeps the header count for a cook with no section |
+| R4 | A screen reader on a recorded-each row | Hears the new words | The box's label reads `flowState()`, the old words | Checked in source (`js/cleaning.js`, the tick's aria-label) | Change the words where `row()` and the label both read them |
+| R5 | "0/0 done so far" on the chef's Today | The floor clean reads as due | Reads as nothing to do | **Reproduced** (`baseline/chef-390.png`, A and C) | A bug, fixed in the build (or on its own after #1148), whatever is chosen |
+
+## Round 2: the mix and the recommendation
+
+### Compare a mix of all three
+
+| From | Part | Take or reject | Why, and the principle |
+| --- | --- | --- | --- |
+| A | Small lines in full, wrapping | **Take** (all seven) | Todoist: known facts stay visible. "Supper chef", "Night KP" say whose job it is |
+| A | The header count follows the cook | Reject | R1: the number without its label is wrong on a section-clean day; "You: Pans" said twice |
+| A | Chef's Today, groups first | Reject | Pushes the first dates, the chef's job, off his first screen (split 2 to 2) |
+| B | All counts in the header, band gone | Reject | Says "This screen: Grill" twice; the small screen count cannot be read from the bench; R1 |
+| B | Role words into the details | Reject (all seven) | A new starter reads them every day (Things 3: tuck away only what is rare) |
+| B | Honest chef words: "Record each", one count per line | **Take** | Flighty: true status. No "0/0 done so far", no "28 jobs" beside "0/27" |
+| B | Quiet "0 of 50", no orange | Reject | Design M's chef count; the screen designer and skeptic keep it |
+| C | No header count; each count beside its list; the band as today | **Take** (5 of 7) | Headspace: said once; Airbnb: whose, how many and what next together. Gains a row on the phone |
+| C | Checked and Refresh in the header | **Take, repaired** | No box of its own on the steel (it read as an empty field); `--muted`, 5.5:1 measured against the header |
+| C | "Notes for today" fold on the chef's Today | Reject (3 to 2) | Hides the temperature link and the first dates |
+
+An all-three blend cannot work: B removes the band C relies on, and A's header count brings R1 back. The useful mix is **C's cook page + A's small lines + B's chef words**, with the chef's Today otherwise as it is.
+
+### The combined preview, M
+
+Design `m` in [designs/build.cjs](designs/build.cjs), pictures `designs/m-*.png`, numbers under `m` in [designs/measurements.json](designs/measurements.json). Preview inside the implemented app, same fixture. Lead synthesis, then shown to the two scorers who ranked A first (head chef and keeper), who both said they now prefer it; their repairs (R2's section clean words, the plainer chef words, R3, R4) are in the preview or the build notes.
+
+| | Today | M |
+| --- | --- | --- |
+| Taps to tick a job | 1 | 1 |
+| Cook phone, Wednesday: first box / rows in view | 362 / 3 | 319 / 4 |
+| Cook phone, Tuesday with a section clean: first box / rows | 371 / 3 | 345 / 4 |
+| Small lines cut short | 4 | 0 |
+| Tablet 768: first box / rows | 427 / 8 | 383 / 9 |
+| Extra large: first box | 484 | 440 |
+| Next box still after a tick (phone, Extra large) | Yes | Yes |
+| Section screen, Pans cook at Grill: rows / first box | 18 / 554 | 20 / 510 |
+| Section screen: a count over the cook that is not theirs | Yes (Grill's in the header) | No |
+| Chef phone: first group / groups in view | 612 / 2 | 612 / 2 (unchanged on purpose) |
+| Read line contrast on the steel header | | 5.5:1 (computed from the rendered colours) |
+| New reads, listeners, rules | | None |
+| Build | | 1 pull request, `js/cleaning.js` and its tests |
+
+What M shows: "0 of 2 recorded; record each prep" (the 2 is real records, kept), "Record each" where nothing is counted, "Your section today · section clean 0 of 2" on a section-clean day, and on the chef's Today "27 left" with "Shared and section jobs. Some are recorded each time."
+
+### Recommendation
+
+**Recommend M: C's cook page (no header count, each count beside its list, the band as today) + A's small lines in full + B's honest chef words, with the chef's Today otherwise unchanged.**
+
+It beats C alone because C left "0/0 done so far" on the chef's view and a section clean nobody sees on the phone's first screen. It beats A because A's header count is wrong on a section-clean day (R1) and says "You" twice, and it gains nothing on the phone. Principles: Flighty (every count true), Headspace (each fact once), Airbnb (whose, how many, what next together on the section screen), Todoist (who does the job stays on the row).
+
+**Main downside:** a cook's phone has no single count at the top; how far along they are is the count beside Pack down. The fiftieth use of that is Not evidenced, and the chef's phone still shows two groups on its first screen.
+
+**Needs his OK:** the cook's header count goes (design M's), and the group words on his Today change (a view both earlier councils left alone). No sheet, pop-up, tab or button is added.
+
+**Still to check in the built app:** the read line in the header with an old saved stylesheet (K1) and at 1920 px; dark mode contrast; nothing moving on a tick at Extra large on the section screen; a cook with no section keeps a count (R3); `tests/roles.test.js`.
+
+### Build notes (keeper)
+
+- Wrap the small lines with the inline style `metaAttrs()` already uses: no new class, no K1 risk.
+- The read line moves into the header with its own inline style; `.cln-readline` keeps its rules for the old stylesheet.
+- Change the words in `row()` and the tick's aria-label together; leave `flowState()`'s hashed snapshot alone (`tests/cleaning-core.test.js`).
+- Tests that change their expected words (never loosened): `tests/cleaning-schedule.test.js` (the cook's count), `tests/cleaning-sections.test.js` (the header count), plus new checks for "Record each", the section clean words and the chef labels. A cook with no section keeps the header count.
+- Chef first: "CELLAR staff" and "Senior chefs x 3" show on the cook's page but are changed only from the chef's Today. Listed in `docs/chef-first.md`, not this build.

@@ -55,6 +55,11 @@ const PAGE = function (design, roles) {
       page.classList.add('dz');
       page.querySelectorAll('.nb-meta').forEach(e => { e.textContent = plainLine(e.textContent); });
       page.querySelectorAll('.cln-group-count').forEach(e => { if (e.textContent.trim() === '0 of 0') e.textContent = 'Record each'; });
+      // after the follow-up (head chef): on a section-clean day the line under the section name says the section clean
+      // waits below, so Pack down's count is not read as the whole job
+      const title = page.querySelector('.cln-mine-title'), why = title && [...title.children].filter(e => /Your section today/.test(e.textContent)).pop();
+      const clean = [...page.querySelectorAll('.cln-station-hd')].filter(h => /section clean/i.test(h.textContent) && h.querySelector('.cln-group-count'))[0];
+      if (why && clean) { why.textContent = 'Your section today · section clean ' + clean.querySelector('.cln-group-count').textContent; why.setAttribute('data-design', ''); }
     }
     if (design === 'c') {
       // P1b: no count in the header; each list keeps its count beside its heading; the band keeps whose ticks these are
@@ -88,7 +93,7 @@ const PAGE = function (design, roles) {
         const sm = b.querySelector('small'), lab = b.querySelector('.cln-fold-count'); if (!sm || !lab) return;
         const t = /(\d+)\/(\d+) done so far/.exec(sm.textContent); if (!t) return;
         const left = +t[2] - +t[1]; lab.textContent = +t[2] ? left + ' left' : 'Record each'; lab.setAttribute('data-design', '');
-        sm.textContent = sm.textContent.replace(/ · \d+\/\d+ done so far/, +t[2] ? ' · and jobs recorded each time' : '');
+        sm.textContent = sm.textContent.replace(/ · \d+\/\d+ done so far/, +t[2] ? '. Some are recorded each time.' : '');
       });
     }
     if (design === 'c') {
