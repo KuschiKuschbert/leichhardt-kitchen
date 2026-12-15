@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Match item names and Saved matches, in plain words, 15 December 2026
+
+Plain words, from the chef-first list (`docs/chef-first.md`). The rooms said "Source reference", "Recorded name", "item groups to review", "Change reference", "Revision history" and "The latest analysis run failed". They now say "names to check", "Not matched yet", "Check the match", "Change match", "Earlier versions" and "Last night's numbers did not come in", and the button to Item evidence uses the page's name. The page name Item evidence is the head chef's call, so it stays on the list.
+
+Files: `js/admin-intelligence.js` (the name-match rooms, their form, messages and Earlier versions), `js/admin-dashboard.js` (the Inbox row), `tests/admin-intelligence.test.js`, `tests/proofs/name-links-plain-words.proof.js` (new), `docs/chef-first.md`, `docs/open-work.md` (the retired Training pages' code to take out), `docs/session-map.md`.
+
 ## Where items came from, in plain words, 15 December 2026
 
 Plain words, from the chef-first list (`docs/chef-first.md`, 13 Dec 2026). The admin room said "Recorded evidence", "Source evidence", "Available infrastructure", "Coverage" and "Data quality", and showed a record id on each line. It now says "What was written", "Days counted", "What the book has", "Lines counted, by book", "Lines the book could not read cleanly" and "Lines written on 30 Nov 2026", with no record ids. The Name links and Training checks rooms are still on the list.

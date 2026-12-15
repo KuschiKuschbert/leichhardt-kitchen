@@ -41,13 +41,13 @@ Done 2 December 2026: Cleaning (one word, job; no "coverage", "occurrences" or "
 
 Done 2 December 2026 (admin): supplier errors say what to do and label any code "for the owner"; a new recipe's "Short id" is its Link name, filled in from its name; the kitchen PIN change and the backup no longer talk about "rules"; Reports prints what was left out in words; the admin rooms are Things to check, Where items came from, Name links, Saved name links, Training checks and Prep minimums (owner's choice).
 
-Done 15 December 2026 (admin): Where items came from says "Days counted", "What the book has", "Lines the book could not read cleanly", "What was written" and "Lines written on 30 Nov 2026", with no record ids; the Inbox says "The nightly numbers did not update" (14 Dec 2026). Name links and Training checks are still in the table.
+Done 15 December 2026 (admin): Where items came from says "Days counted", "What the book has", "Lines the book could not read cleanly", "What was written" and "Lines written on 30 Nov 2026", with no record ids; the Inbox says "The nightly numbers did not update" (14 Dec 2026). Match item names, its form and Saved matches say "names to check", "Not matched yet", "Check the match", "The name as the team writes it", "Change match", "Earlier versions" and "Last night's numbers did not come in"; the Inbox's row for them says "Names the team wrote that are not matched to a recipe or supplier item yet". The Training pages were retired on 10 Nov 2026, so nothing of theirs shows. The page name Item evidence is still in the table.
 
 | On screen | Where | Plainer |
 | --- | --- | --- |
 | "groups" and "sections" for the same thing | Cleaning | One word |
 | "Awaiting Pass check", "Verify Pass check" | Cleaning | The head chef's word for the second person's check (the head chef's call) |
-| "Source reference", "Explore evidence", "Change reference", "The latest analysis run failed", "No activity analysis has been published yet" | Admin Name links and Training checks rooms (`js/admin-intelligence.js`) (13 Dec 2026) | The words Where items came from now uses: "Check the name link", "Last night's numbers did not come in" |
+| "Item evidence", the page's name in Find and Settings, and the button to it on Match item names | Admin, Prep (`js/prep.js` `A_TAB_NAMES`) (15 Dec 2026) | "Where items came from" or another name: the page's name is the head chef's (3 Dec 2026), so the head chef's call |
 | "Weekly average", "Expected demand", "Adjust expected demand", "Calculate prep", "approved planning weeks", "section standards", "prep standards" | Sales planning on the supplier order (`js/supplier-planning.js`, `js/sales-recipe-prep.js`) (13 Dec 2026) | "You usually sell about 40 a week"; "prep minimum", the page's own name; the working behind "How was this worked out?" |
 
 ### Upload, do not type
