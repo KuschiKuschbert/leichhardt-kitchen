@@ -20,12 +20,12 @@
     function isOpen() { return !!S; }
     // Unsaved work worth a leave warning: a workbook was read and nothing has been saved from it yet
     function dirty() { return !!(S && !S.done && (S.map || touched())); }
-    function touched() { var c = S && S.c; return !!c && !!(c.yes.size || c.confirmed.size || c.items.size || c.trim.size || c.typed.size || c.counts.size || c.hold.size); }
+    function touched() { var c = S && S.c; return !!c && !!(c.yes.size || c.confirmed.size || c.items.size || c.trim.size || c.typed.size || c.counts.size || c.hold.size || c.again !== null || c.skip.size); }
     // source: 'cards' (Link from the recipe cards, the button in Sales links) or 'workbook' (a file, or its upload address)
     function open(file, source) {
       S = { step: 'choose', source: file ? 'workbook' : source === 'workbook' ? 'workbook' : 'cards', fileName: '', map: null, reading: false, problem: '', note: '',
         chosen: new Map(), counts: new Map(), extra: new Map(), replace: new Set(), idx: 0, setup: false, saving: false, done: null, stale: false,
-        c: { yes: new Map(), pick: '', confirmed: new Set(), items: new Map(), find: '', trim: new Map(), adding: new Set(), typed: new Map(), counts: new Map(), hold: new Set() } };
+        c: { yes: new Map(), pick: '', confirmed: new Set(), items: new Map(), find: '', trim: new Map(), adding: new Set(), typed: new Map(), counts: new Map(), hold: new Set(), again: null, skip: new Set() }, undo: null };
       if (S.source === 'cards') S.step = 'cards';
       if (file) read(file); else B.draw();
       B.focus('#rtitle');
@@ -260,13 +260,33 @@
       var out = [];
       w.byName.forEach(function (d) { var v = answer('n|' + key(d.name), d.recipe.id); if (v && v !== '-') out.push({ name: d.name, qty: d.qty, recipeId: v }); });
       w.ask.forEach(function (g) { var v = answer('g|' + g.key, ''); if (v && v !== '-') g.names.forEach(function (d) { out.push({ name: d.name, qty: d.qty, recipeId: v }); }); });
+      if (S.c.again) w.again.forEach(function (d) { out.push({ name: d.name, qty: d.qty, recipeId: d.recipe.id }); });
       return out;
     }
+    // The linked dishes filled again from their own card (Update old links, head chef 15 Dec 2026), and those of them
+    // the chef keeps as they are (Keep as it is): their old parts stay in the plan, so the chef can change their mind
+    function againKeys(w) { return new Set(S.c.again ? w.again.map(function (d) { return key(d.name); }) : []); }
     function cardsPlan() {
-      var c = S.c, cp = core.cardPlan(answered(week()), recipes(), data().links, B.catalogue(),
-        { items: c.items, confirmed: c.confirmed, trim: c.trim, typed: c.typed, counts: c.counts, hold: c.hold, short: B.short() });
-      return { cp: cp, plan: core.planPortionMap(cp.map, data().report, data().links, B.catalogue(), cp.chosen, new Set()) };
+      var c = S.c, w = week(), again = againKeys(w), replace = new Set(Array.from(again).filter(function (k) { return !c.skip.has(k); }));
+      var cp = core.cardPlan(answered(w), recipes(), data().links, B.catalogue(),
+        { items: c.items, confirmed: c.confirmed, trim: c.trim, typed: c.typed, counts: c.counts, hold: c.hold, short: B.short(), again: again });
+      return { cp: cp, plan: core.planPortionMap(cp.map, data().report, data().links, B.catalogue(), cp.chosen, replace, again), again: again, w: w };
     }
+    // What filling again does to each old link: brought up to date with the same amounts, changed (said, with Keep as it
+    // is), or kept as it is (a question still open, or nothing the card can give it)
+    function againSorted(r) {
+      var out = { same: [], changed: [], kept: [] }, differ = new Map(r.plan.differ.map(function (d) { return [key(d.name), d]; }));
+      r.w.again.forEach(function (d) {
+        var k = key(d.name), diff = differ.get(k);
+        if (!r.again.has(k)) return;
+        if (!diff) { out.kept.push(d); return; }
+        var now = diff.line.parts.map(function (x) { return unitWords(x.amount, x.unit) + ' of ' + x.item; }).join(' + '), was = bookText(diff.current);
+        if (now === was) out.same.push({ name: d.name, qty: d.qty, on: diff.replace });
+        else out.changed.push({ name: d.name, qty: d.qty, now: now, was: was, on: diff.replace });
+      });
+      return out;
+    }
+    function againCount(r) { var a = againSorted(r); return a.same.concat(a.changed).filter(function (d) { return d.on; }).length; }
     function cardSelect(k, name) {
       var dishes = recipes().filter(function (r) { return r && r.id && r.name && r.kind !== 'batch' && r.kind !== 'component'; })
         .slice().sort(function (a, b) { return a.name < b.name ? -1 : a.name > b.name ? 1 : 0; });
@@ -288,7 +308,7 @@
       var counts = (asked ? (left ? '<span class="su-attn">' + left + ' of ' + asked + ' to check</span>' : asked === 1 ? '1 checked' : 'All ' + asked + ' checked') : 'Nothing to check') +
         ' · ' + matchWords(w.byName.length) + ' · ' + stayWords(w.left.length) + ' · ' + w.linked + ' linked already';
       var html = head('Step 1 of 2: which card? · Sales ' + B.period()) + sources() + '<p class="su-portion-counts">' + counts + '</p>';
-      if (!asked && !w.byName.length) html += '<p class="empty">No dish still to link looks like a recipe card. Link dishes one by one in Sales links.</p>';
+      if (!asked && !w.byName.length) html += '<p class="empty">No dish still to link looks like a recipe card.' + (w.again.length ? '' : ' Link dishes one by one in Sales links.') + '</p>';
       else html += '<p class="hint">' + (dishes > asked ? dishes + ' dishes look like a card, in ' + asked + (asked === 1 ? ' question' : ' questions') + ': till names that differ only in brackets are asked once. ' : '') +
         'Is each one its recipe card? Most sold first. A dish you skip stays in To link. Nothing is linked until you save in step 2.</p>';
       html += w.ask.map(function (g) {
@@ -313,8 +333,24 @@
       if (w.left.length) html += '<details class="su-portion-fold"><summary>' + stayWords(w.left.length) + ': no card, or more than one · Show</summary><ul class="su-portion-dishes">' + w.left.map(function (d) {
         return '<li><b>' + esc(d.name) + '</b> · ' + esc(d.reason === 'several' ? 'more than one card' : 'no card like it') + ' · ' + esc(d.qty) + ' sold</li>';
       }).join('') + '</ul></details>';
-      if (w.linked) html += '<p class="hint">' + w.linked + ' linked or left out already: not changed here.</p>';
+      html += againHTML(w);
+      var still = w.linked - w.again.length;
+      if (still) html += '<p class="hint">' + still + ' linked or left out already: not changed here.</p>';
       return html + dock(button('portion-back', 'Back'), button('portion-cards-next', 'Next: supplier items', chosen ? '' : ' disabled', true));
+    }
+    // Linked before the book kept the card line: one question for all of them, most sold first
+    function dishWords(n) { return n + ' dish' + (n === 1 ? '' : 'es'); }
+    function againHTML(w) {
+      var n = w.again.length;
+      if (!n) return '';
+      var names = w.again.slice(0, 2).map(function (d) { return d.name; }).join(', ') + (n > 2 ? ' and ' + (n - 2) + ' more' : '');
+      var title = 'Linked before: ' + dishWords(n) + (n === 1 ? ' with its own card' : ' with their own cards');
+      if (S.c.again !== null) return '<div class="su-sales-link-row"><div><b>' + esc(title) + '</b><p>' + esc(S.c.again ? 'Yes: filled again from their cards in step 2.' : 'Not now: they stay as they are.') + '</p><p class="hint">' + esc(names) + '</p></div>' +
+        B.small('portion-again', S.c.again ? 'Not now' : 'Fill them again', ' data-v="' + (S.c.again ? '0' : '1') + '" aria-label="' + esc((S.c.again ? 'Not now: keep the ' : 'Fill again the ') + dishWords(n) + ' linked before as they are') + '"') + '</div>';
+      return '<section class="su-sales-form su-portion-item su-card-ask su-card-again" aria-label="' + esc(title) + '"><h3>' + esc(title) + '</h3><p class="hint">' + esc(names) + '</p>' +
+        '<p class="su-q">Fill ' + (n === 1 ? 'it' : 'them') + ' again from ' + (n === 1 ? 'its card' : 'their cards') + '?</p>' +
+        '<p class="hint">Then a raised card offers Update. A dish keeps its amount where it still counts the card. You see any amount that changes before you save.</p>' +
+        '<div class="btn-row">' + button('portion-again', n > 1 ? 'Yes, all ' + n : 'Yes', ' data-v="1"', true) + button('portion-again', 'Not now', ' data-v="0"') + '</div></section>';
     }
     function lineName(l) { return l.name + (l.note ? ' (' + l.note + ')' : ''); }
     function itemSelect(k, name) {
@@ -401,21 +437,42 @@
           return '<div class="su-portion-other"><p><b>' + esc(lineName(q)) + '</b> · ' + esc(q.dishes.join(', ')) + (q.skipped ? ' · not from a supplier' : '') + '</p>' +
             (S.c.find === q.key ? itemSelect(q.key, lineName(q)) : B.small('portion-line-find', 'Choose its supplier item', ' data-k="' + esc(q.key) + '" aria-expanded="false" aria-label="Choose the supplier item for ' + esc(lineName(q)) + '"')) + '</div>';
         }).join('') + '</details>';
-      var stay = cp.review.concat(plan.review);
+      html += againItemsHTML(r);
+      var again = r.again, stay = cp.review.concat(plan.review).filter(function (d) { return !again.has(key(d.name)); });
       if (stay.length) html += '<details class="su-portion-fold"><summary>' + stayWords(stay.length) + ' · Show</summary><ul class="su-portion-dishes">' + stay.map(function (d) {
         return '<li><b>' + esc(d.name) + '</b> · ' + esc(d.reason) + '</li>';
       }).join('') + '</ul></details>';
-      var n = plan.link.length, label = S.saving ? B.ink('Saving...') : 'Save ' + n + ' link' + (n === 1 ? '' : 's');
+      var n = plan.link.length, up = againCount(r);
+      var label = S.saving ? B.ink('Saving...') : n && up ? 'Save ' + n + ' link' + (n === 1 ? '' : 's') + ', bring ' + up + ' up to date' : up ? 'Bring ' + up + ' up to date' : 'Save ' + n + ' link' + (n === 1 ? '' : 's');
+      n += up;
       return html + '<p class="hint">' + esc(ask || stay.length ? 'What you leave stays in To link. Nothing is saved yet.' : 'Nothing is saved yet.') + '</p>' +
         dock(button('portion-back', 'Back', S.saving ? ' disabled' : ''), button('portion-save', label, S.saving || !n || S.stale ? ' disabled' + (S.saving ? ' aria-busy="true"' : '') : '', true));
     }
+    function againItemsHTML(r) {
+      if (!r.again.size) return '';
+      var a = againSorted(r), html = '<h3>Linked before (' + r.again.size + ')</h3>';
+      if (a.changed.length) html += '<p class="hint">These amounts change. Keep as it is leaves a dish as it was.</p>' + a.changed.map(function (d) {
+        return '<div class="su-sales-link-row su-again-row"><div><b>' + esc(d.name) + '</b> · ' + esc(d.qty) + ' sold<p>' + esc((d.on ? 'Now ' : 'Would be ') + d.now + '.') + '</p><p class="hint">' + esc((d.on ? 'Was ' : 'Stays ') + d.was + '.') + '</p></div>' +
+          button('portion-again-keep', 'Keep as it is', ' data-n="' + esc(key(d.name)) + '" aria-pressed="' + !d.on + '" aria-label="Keep ' + esc(d.name) + ' as it is"') + '</div>';
+      }).join('');
+      if (a.same.length) html += '<details class="su-portion-fold"><summary>' + esc(a.same.length + (a.same.length === 1 ? ' keeps its amounts' : ' keep their amounts') + ' and gain' + (a.same.length === 1 ? 's' : '') + ' the card line · Show') + '</summary><ul class="su-portion-dishes">' +
+        a.same.map(function (d) { return '<li><b>' + esc(d.name) + '</b> · ' + esc(d.qty) + ' sold</li>'; }).join('') + '</ul></details>';
+      if (a.kept.length) html += '<details class="su-portion-fold"><summary>' + esc(a.kept.length + (a.kept.length === 1 ? ' stays' : ' stay') + ' as linked for now · Show') + '</summary><p class="hint">Answer the questions above to bring them up to date, or change them one by one in Sales links.</p><ul class="su-portion-dishes">' +
+        a.kept.map(function (d) {
+          var why = r.cp.review.concat(r.plan.review).find(function (x) { return key(x.name) === key(d.name); });
+          return '<li><b>' + esc(d.name) + '</b> · ' + esc(why ? why.reason : 'a question above is still open') + '</li>';
+        }).join('') + '</ul></details>';
+      return html;
+    }
     function cardsDoneHTML() {
-      return head('Step 2 of 2: saved') + '<div class="btn-row">' + button('portion-close', 'Back to supplier order', '', true) + '</div>';
+      var undo = S.undo && data().v === S.undo.v;
+      return head('Step 2 of 2: saved') + '<div class="btn-row">' + (undo ? button('portion-undo', 'Undo', ' aria-label="Undo: put the sales links back as they were"') : '') + button('portion-close', 'Back to supplier order', '', true) + '</div>';
     }
     // After a tap: the next question still open, or the step's own action
     function nextAsk() {
       var el = B.root().querySelector('.su-card-ask [data-su="portion-card-yes"]');
-      B.focus(el ? '[data-su="portion-card-yes"][data-k="' + sel(el.getAttribute('data-k')) + '"]' : '[data-su="portion-cards-next"]');
+      B.focus(el ? '[data-su="portion-card-yes"][data-k="' + sel(el.getAttribute('data-k')) + '"]' :
+        B.root().querySelector('.su-card-again [data-su="portion-again"]') ? '.su-card-again [data-su="portion-again"]' : '[data-su="portion-cards-next"]');
     }
     function cardsClick(cmd, el) {
       var k = el.getAttribute('data-k') || '', c = S.c;
@@ -428,6 +485,9 @@
       if (cmd === 'portion-line-find') { c.find = c.find === k ? '' : k; B.draw(); B.focus(c.find ? '[data-sf="portion-line-item"][data-k="' + sel(k) + '"]' : '[data-su="portion-line-find"][data-k="' + sel(k) + '"]'); return true; }
       if (cmd === 'portion-trim') { c.trim.set(k, Number(el.getAttribute('data-v'))); c.adding.delete(k); B.draw(); B.focus('[data-su="portion-trim"][data-k="' + sel(k) + '"][data-v="' + sel(el.getAttribute('data-v')) + '"]'); return true; }
       if (cmd === 'portion-trim-add') { c.adding.add(k); c.trim.delete(k); B.draw(); B.focus('[data-sf="portion-trim-pct"][data-k="' + sel(k) + '"]'); return true; }
+      if (cmd === 'portion-again') { c.again = el.getAttribute('data-v') === '1'; if (!c.again) c.skip.clear(); B.draw(); nextAsk(); return true; }
+      if (cmd === 'portion-again-keep') { var n = el.getAttribute('data-n') || ''; if (c.skip.has(n)) c.skip.delete(n); else c.skip.add(n); B.draw(); B.focus('[data-su="portion-again-keep"][data-n="' + sel(n) + '"]'); return true; }
+      if (cmd === 'portion-undo') { undo(); return true; }
       if (cmd === 'portion-hold') { if (c.hold.has(k)) c.hold.delete(k); else c.hold.add(k); B.draw(); B.focus('[data-su="portion-hold"][data-k="' + sel(k) + '"]'); return true; }
       return false;
     }
@@ -469,16 +529,21 @@
     function go(step, focus) { S.step = step; S.problem = ''; B.draw(); B.focus(focus || '#rtitle'); }
     function save() {
       if (!S || S.saving || S.done || !B.edit() || !B.ready()) return;
-      var cards = S.source === 'cards', p = cards ? cardsPlan().plan : plan(), changes = cards ? 0 : p.differ.filter(function (d) { return d.replace; }).length;
-      if (!(p.link.length + p.ignore.length + changes)) return;
-      var counts = { linked: p.link.length, ignored: p.ignore.length, review: cards ? Math.max(0, onPage(week()) - p.link.length) : p.review.length, changed: changes };
+      var cards = S.source === 'cards', r = cards ? cardsPlan() : null, p = cards ? r.plan : plan(), changes = cards ? 0 : p.differ.filter(function (d) { return d.replace; }).length;
+      var up = cards ? againCount(r) : 0;
+      if (!(p.link.length + p.ignore.length + changes + up)) return;
+      var counts = { linked: p.link.length, ignored: p.ignore.length, review: cards ? Math.max(0, onPage(r.w) - p.link.length) : p.review.length, changed: changes, up: up };
+      var before = data().links;
       S.saving = true; S.problem = ''; S.note = ''; B.draw();
       var run = S;
-      B.save(data().v || 0, p.links).then(function () {
+      B.save(data().v || 0, p.links).then(function (saved) {
         if (S !== run) return;
         S.saving = false;
         S.done = counts;
-        S.note = 'Saved ' + B.clock() + '. ' + counts.linked + ' linked' + (cards ? '' : ', ' + counts.ignored + ' left out') + (counts.changed ? ', ' + counts.changed + ' changed' : '') + ', ' + stayWords(counts.review) + '.';
+        // Undo puts every link back as it was, while nobody else has saved (chef first)
+        if (cards) S.undo = { v: saved && saved.v, links: before };
+        S.note = 'Saved ' + B.clock() + '. ' + counts.linked + ' linked' + (cards ? '' : ', ' + counts.ignored + ' left out') + (counts.changed ? ', ' + counts.changed + ' changed' : '') +
+          (counts.up ? ', ' + counts.up + ' brought up to date' : '') + ', ' + stayWords(counts.review) + '.';
         B.draw(); B.focus('#su-portion-status');
       }, function (e) {
         if (S !== run) return;
@@ -489,6 +554,24 @@
       });
     }
 
+    function undo() {
+      var u = S && S.undo;
+      if (!u || S.saving || !B.edit() || !B.ready() || data().v !== u.v) return;
+      S.saving = true; S.problem = ''; S.note = ''; B.draw();
+      var run = S;
+      B.save(u.v, u.links).then(function () {
+        if (S !== run) return;
+        S.saving = false; S.undo = null;
+        S.note = 'Undone. The sales links are as they were before you saved.';
+        B.draw(); B.focus('#su-portion-status');
+      }, function (e) {
+        if (S !== run) return;
+        S.saving = false; S.stale = !!(e && e.code === 'stale');
+        S.problem = S.stale ? 'The sales links changed on another device, so Undo is off. Check them in Sales links.' : 'Could not undo. Check the connection and try again.';
+        if (S.stale) S.undo = null;
+        B.draw(); B.focus('#su-portion-status');
+      });
+    }
     function click(cmd, el) {
       if (!S) return false;
       var k = el.getAttribute('data-k') || '', n = el.getAttribute('data-n') || '', list = S.map ? orderItems() : [];
@@ -544,7 +627,7 @@
     }
     function backLabel() { return S && !S.done && (S.source === 'cards' ? S.step === 'cards2' : S.map && S.step !== 'choose') ? 'Back' : 'Back to supplier order'; }
 
-    return { api: 1, open: open, reset: reset, isOpen: isOpen, dirty: dirty, html: html, click: click, change: change, back: back, backLabel: backLabel };
+    return { api: 2, open: open, reset: reset, isOpen: isOpen, dirty: dirty, html: html, click: click, change: change, back: back, backLabel: backLabel };
   }
 
   /* After the weekly report is saved from a workbook: does its Portion Map differ from the links in the book?
@@ -558,5 +641,5 @@
     return { link: plan.link.length, ignore: plan.ignore.length, differ: plan.differ.length };
   }
 
-  window.LK_SUP_PORTION = { api: 3, create: create, detect: detect };
+  window.LK_SUP_PORTION = { api: 4, create: create, detect: detect };
 })();

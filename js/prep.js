@@ -3533,7 +3533,7 @@
     function relevant() { return reminderActive(view) && view.reportRead === read && view.reportWeek === range.start; }
     supplierTools().then(function (store) {
       if (!relevant()) throw { code: 'context' };
-      var core = window.LK_SUP_SALES_CORE ? null : supplierModule('js/supplier-sales-core.js?v=11');
+      var core = window.LK_SUP_SALES_CORE ? null : supplierModule('js/supplier-sales-core.js?v=12');
       return Promise.resolve(core).then(function () {
         if (!relevant()) throw { code: 'context' };
         return store.loadSales();
