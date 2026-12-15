@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Tests: six more tests tap by selector, not a held element, 16 December 2026
+
+Six tests found an element, kept it, and tapped or read it later. The same pattern made waste-order-entry, chef-hat-dialog and prep-tick-expiry fail on a slow runner. None of these six has failed yet. Each now finds its element by selector when it uses it. With every found element swapped for a copy, five old tests fail with "Element is not attached to the DOM" and all six new ones pass; in cleaning-suggest the Save is gone by that step, so it changed only to match ([flaky tests](flaky-tests.md#six-held-elements-changed-before-they-failed)). Tests only.
+
+Files: `tests/cleaning-suggest.test.js`, `tests/keep.test.js`, `tests/own-work-first.test.js`, `tests/sticky-bars.test.js`, `tests/waste-loans.test.js`, `tests/waste-order-entry.test.js`, `docs/flaky-tests.md`.
+
 ## Reports: the CSV export test holds the error log, 16 December 2026
 
 `tests/csv-text.test.js` compared every saved record before and after each export. The admin panel's start, about 40 draws in the stand-in, makes the error log record "Screen redrawn again and again" and send it 5 s later, during a later export on a slow runner. The test now sends it first and holds the log; the check names any changed path. First event sent during an export: old fails, new passes ([flaky tests](flaky-tests.md#the-admin-panels-own-redraw-event-during-an-export)). Tests only.

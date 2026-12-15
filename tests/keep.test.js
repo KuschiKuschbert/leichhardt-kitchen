@@ -14,9 +14,10 @@ function riceTwice() {
   // wastage: "Logged often" fills item, unit, reason and section in one tap, and puts the cursor in Amount
   p = await L.open(b, '#/waste', { wait: 1500, extra: riceTwice() });
   await L.wLog(p);
-  const often = await p.$('[data-p="woften"]');
-  ok(!!often && /Rice/.test(await often.textContent()), 'waste: Rice logged on two days shows under Logged often');
-  if (often) await often.click();
+  // found by its selector when it is used, not held: the page can draw again between finding and tapping (docs/flaky-tests.md)
+  const often = '[data-p="woften"]';
+  ok(/Rice/.test(await p.textContent(often, { timeout: 2000 }).catch(() => '') || ''), 'waste: Rice logged on two days shows under Logged often');
+  if (await p.$(often)) await p.click(often);
   await L.settle(p, 250);
   const f = await p.evaluate(() => ({
     text: (document.getElementById('w-text') || {}).value,

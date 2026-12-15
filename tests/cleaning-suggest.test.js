@@ -144,8 +144,9 @@ const MONTHLY = ['clean-template-sc-grill-02', 'clean-template-sc-pans-03', 'cle
     ok((await rows(p)).length === 6, 'a suggestion at 23:58');
     await p.clock.runFor(180000); await L.settle(p, 300);
     await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await L.settle(p, 500);
-    const sav = await p.$('[data-cln="sug-save"]');
-    if (sav) { await sav.click(); await L.settle(p, 300); }
+    // found by its selector when it is used, not held: the page can draw again between finding and tapping (docs/flaky-tests.md)
+    const sav = '[data-cln="sug-save"]';
+    if (await p.$(sav)) { await p.click(sav); await L.settle(p, 300); }
     ok(!(await p.$('.cln-sug-row')) && /A new day began, so the suggestion was dropped/.test(await text(p, '.cln-plan')) && openRev(await store(p), STOVE)[0].dows.join() === '2', 'after midnight the suggestion is dropped in words and nothing moves');
     await p.context().close();
   }
