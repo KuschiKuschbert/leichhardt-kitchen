@@ -10,7 +10,7 @@
     ambiguous: 'Names that match more than one thing', possibleDuplicates: 'Lines that may be written twice' };
   // a day as the kitchen says it: 2026-11-30 is 30 Nov 2026; anything else is shown as it is
   function dayWords(day) { return /^\d{4}-\d\d-\d\d$/.test(String(day)) ? new Date(day + 'T12:00:00Z').toLocaleDateString('en-AU', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' }) : String(day == null ? '' : day); }
-  function reset() { context = ''; state = { cache: {}, loading: {}, errors: {}, request: 0, range: 30, referenceQuery: '', referenceSearchDraft: '', referenceLimit: 20, confirmedLimit: 20, item: '', evidence: null, draft: null, message: '', busy: false, page: '', draftOpen: false, draftPage: '', origin: null, disclosures: {}, selectedRef: '', selectedTraining: '', trainingLimit: 12, savedTrainingLimit: 20, reviewedTraining: [] }; }
+  function reset() { context = ''; state = { cache: {}, loading: {}, errors: {}, request: 0, range: 30, referenceQuery: '', referenceSearchDraft: '', referenceLimit: 20, confirmedLimit: 20, item: '', evidence: null, draft: null, message: '', busy: false, page: '', draftOpen: false, draftPage: '', origin: null, disclosures: {}, selectedRef: '' }; }
   reset();
   /* A renamed section's old name counts under its name now (head chef, 13 Nov 2026, docs/section-renames.md). The
      published analysis keeps the names lines were written under; an older book sends no secNow, and names stay. */
@@ -30,7 +30,7 @@
   function draftVisible(page) { return !!state.draft && state.draftOpen && state.draftPage === (page || state.page); }
   function resumeHTML(page) {
     if (!validContext() || !state.draft || draftVisible(page)) return '';
-    var d = state.draft, subject = d.kind === 'references' ? d.alias || 'name match' : (api.people().filter(function (p) { return p.id === d.personId; })[0] || {}).name || 'training assessment';
+    var d = state.draft, subject = d.alias || 'name match';
     return '<aside class="ai-resume" role="status"><strong>' + (state.busy ? 'Saving ' : 'Not saved yet: ') + esc(subject) + '</strong><p class="hint">What you typed is kept here.</p>' + button('resume', 'Back to it') + '</aside>';
   }
   function focusTask() {
@@ -98,7 +98,7 @@
     return state.errors[name] ? '<p class="p-err" role="status">Could not load this. Check the signal and try again.</p>' + button('retry', 'Try again', name) : '<p class="hint" role="status">Loading...</p>';
   }
   function options(list, value, empty) { return '<option value="">' + esc(empty || 'Not linked') + '</option>' + list.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === value ? ' selected' : '') + '>' + esc(x.name || x.title || x.id) + '</option>'; }).join(''); }
-  function field(name, label, value, opts) { return '<div class="field"><label class="label" for="ai-' + name + '">' + esc(label) + '</label>' + (opts ? '<select class="search" id="ai-' + name + '" data-k="ai-field-' + name + '" data-ai-field="' + name + '">' + options(opts, value, ['personId', 'assessorId', 'section'].indexOf(name) >= 0 ? 'Choose ' + label.toLowerCase() : 'Not linked') + '</select>' : '<input class="search" id="ai-' + name + '" data-k="ai-field-' + name + '" data-ai-field="' + name + '" maxlength="160" value="' + esc(value) + '">') + '</div>'; }
+  function field(name, label, value, opts) { return '<div class="field"><label class="label" for="ai-' + name + '">' + esc(label) + '</label>' + (opts ? '<select class="search" id="ai-' + name + '" data-k="ai-field-' + name + '" data-ai-field="' + name + '">' + options(opts, value, 'Not linked') + '</select>' : '<input class="search" id="ai-' + name + '" data-k="ai-field-' + name + '" data-ai-field="' + name + '" maxlength="160" value="' + esc(value) + '">') + '</div>'; }
   function linked(r) {
     if (!r || state.busy && draftVisible()) return '';
     return '<div class="btn-row">' + (r.recipeId ? '<a class="btn" href="#/r/' + encodeURIComponent(r.recipeId) + '">Recipe</a>' : '') +
@@ -185,7 +185,7 @@
   }
   function ready(d) {
     if (state.cache[d.kind] === undefined) return false;
-    return d.kind === 'references' ? !!(String(d.alias || '').trim() && String(d.label || '').trim() && (d.linkType === 'supplier' ? d.supplierId && d.itemId : d.linkType === 'recipe' && d.recipeId) && (!!d.supplierId === !!d.itemId)) : !!(d.personId && (d.assessType === 'recipe' ? d.recipeId : d.assessType === 'section' && d.section) && d.status && d.assessorId && d.day);
+    return !!(String(d.alias || '').trim() && String(d.label || '').trim() && (d.linkType === 'supplier' ? d.supplierId && d.itemId : d.linkType === 'recipe' && d.recipeId) && (!!d.supplierId === !!d.itemId));
   }
   function rememberDisclosures() {
     if (!document.querySelectorAll) return;
@@ -200,22 +200,12 @@
       body += d.linkType === 'supplier' ? field('supplierId', 'Supplier', d.supplierId, suppliers) + field('itemId', 'Supplier item', d.itemId, (suppliers.filter(function (s) { return s.id === d.supplierId; })[0] || {}).items || []) : field('recipeId', 'Recipe', d.recipeId, recipes);
       body += help('Name shown and guide', field('label', 'Name shown', d.label) + field('guideId', 'Guide', d.guideId, guides) + (d.linkType === 'supplier' ? field('recipeId', 'Related recipe, optional', d.recipeId, recipes) : ''), 'reference-options');
       if (d.sourceItem) evidence = help('Where it was written', '<p class="hint">' + esc(d.sourceItem.text) + (Number.isFinite(d.sourceItem.sample) ? '. Written on ' + d.sourceItem.sample + (d.sourceItem.sample === 1 ? ' day.' : ' days.') : '. The name as it was written.') + '</p>' + metrics(d.sourceItem.counts) + linked(d), 'reference-context', 'ai-task-context');
-    } else {
-      var person = api.people().filter(function (p) { return p.id === d.personId; })[0];
-      evidence = help('Activity and saved learning material', '<strong>' + esc(person ? person.name : 'Choose a person') + (d.section ? ': ' + esc(d.section) : '') + '</strong><p class="hint">' + (d.assessType === 'recipe' ? 'Recipe assessment only.' : 'Whole-section assessment.') + ' ' + esc(trainingActivity(state.cache['analysis/range-' + state.range], d.personId, d.section)) + '</p>' + (!state.busy ? trainingMaterials(state.cache.training || [], d.personId, d.section) : ''), 'training-context', 'ai-task-context');
-      body = field('personId', 'Person', d.personId, api.people()) + field('assessType', 'What was assessed?', d.assessType, [{ id: 'section', name: 'Whole section' }, { id: 'recipe', name: 'One recipe' }]) +
-        field('section', d.assessType === 'recipe' ? 'Section, optional' : 'Section', d.section, api.sections().map(function (section) { return { id: section, name: section }; })) + (d.assessType === 'recipe' ? field('recipeId', 'Recipe', d.recipeId, recipes) : '') +
-        field('status', 'Training status', d.status, [{ id: 'not-assessed', name: 'Not assessed' }, { id: 'in-training', name: 'In training' }, { id: 'confirmed', name: 'Confirmed' }]) +
-        field('assessorId', 'Assessor', d.assessorId, api.people()) + '<div class="field"><label class="label" for="ai-day">Assessment date</label><input type="date" class="search" id="ai-day" data-k="ai-field-day" data-ai-field="day" value="' + esc(d.day) + '" max="' + api.day() + '"></div>' +
-        help('Learning material', field('guideId', 'Guide', d.guideId, guides), 'training-materials');
     }
-    var next = !!d.sourceId && state.origin && ['overview', 'references', 'training'].indexOf(state.origin.page) >= 0;
-    var recipe = recipes.filter(function (r) { return r.id === d.recipeId; })[0];
-    var title = kind === 'references' ? d.alias || 'Name match' : d.assessType === 'recipe' ? (recipe ? recipe.name : 'Recipe assessment') : d.section || 'Training assessment';
-    var note = kind === 'references' ? 'Check the name and what it is matched to. Save keeps the match.' : (person ? person.name + '. ' : '') + 'Save what was checked. Prep ticks do not show skill.';
-    return '<div class="ai-editor">' + (state.cache[kind] === undefined ? waiting(kind) : '') + heading(title, note, kind === 'references' ? 'Check the match' : 'Save a training check') + evidence +
+    var next = !!d.sourceId && state.origin && ['overview', 'references'].indexOf(state.origin.page) >= 0;
+    var title = d.alias || 'Name match', note = 'Check the name and what it is matched to. Save keeps the match.';
+    return '<div class="ai-editor">' + (state.cache[kind] === undefined ? waiting(kind) : '') + heading(title, note, 'Check the match') + evidence +
       '<fieldset class="ai-fields" aria-label="Review fields"' + (state.busy ? ' disabled' : '') + '>' + body + '</fieldset>' +
-      '<p class="hint ai-save-note">' + (ready(d) ? (kind === 'references' ? 'Save keeps this match, and what it was before.' : 'Save keeps this check, and what it was before.') : kind === 'references' ? 'Choose a recipe, or a supplier and its item, first.' : 'Choose the person, section or recipe, assessor and assessment date.') + '</p>' +
+      '<p class="hint ai-save-note">' + (ready(d) ? 'Save keeps this match, and what it was before.' : 'Choose a recipe, or a supplier and its item, first.') + '</p>' +
       '<div class="btn-row ai-actions ai-task-actions" role="group" aria-label="Review actions"><button type="button" class="btn dark" data-ai="save"' + (state.busy || !ready(d) ? ' disabled' : '') + '>' + (state.busy ? 'Saving...' : 'Save and return') + '</button>' +
       (next ? '<button type="button" class="btn" data-ai="save-next"' + (state.busy || !ready(d) ? ' disabled' : '') + '>' + (state.busy ? 'Saving...' : 'Save and next') + '</button>' : '') + '</div><div class="ai-task-secondary">' + button('cancel', 'Cancel changes', '', state.busy) + '</div></div>';
   }
@@ -321,118 +311,30 @@
     start('references', record, from || origin('review-reference', id));
   }
 
-  function training() {
-    var records = data('training', true), s = summary(), people = api.people();
-    var queue = queueHeading('Ready for an assessment', '', 'Training') + '<p class="hint ai-queue-intro">Review a section with the person, then record what was assessed.</p>' + filters() + '<p class="hint">Prep ticks show recorded work. They do not confirm skill or training.</p>' +
-      '<label class="label" for="ai-person-filter">Person</label><select class="search" id="ai-person-filter" data-k="ai-person-filter" data-ai-person>' + options(people, state.person, 'Everyone') + '</select>';
-    if (s) queue += '<p class="hint">Activity: ' + esc(s.from) + ' to ' + esc(s.to) + '. Today is excluded.</p>';
-    else queue += s === undefined ? waiting('analysis/range-' + state.range) : '<p class="hint">No activity summary is available. Saved assessments remain available.</p>';
-    queue += records === undefined ? waiting('training') : trainingOpportunities(s, records, state.person ? people.filter(function (p) { return p.id === state.person; }) : people);
-    queue += '<div class="btn-row">' + button('new-training', 'Add assessment') + button('page', 'Saved assessments', 'training-records') + '</div>' +
-      help('How to use training reviews', '<p class="hint">Choose a person and section, check the work together, then save the assessor, date and outcome. No recorded activity does not mean someone is untrained.</p><p class="hint">Not assessed: no assessment is saved. In training: agree practice and a follow-up. Confirmed: an assessor checked this section or recipe. One recipe never confirms a whole section.</p>') +
-      (state.person && records ? help('All sections for this person', stationGaps(s, records, state.person)) : '');
-    return desk(queue, editor('training') || idleContext('An explicit decision.', 'Choose a person and section to open an assessment here.', '<p class="hint">Completed jobs describe activity. Training status comes from an assessment, and one recipe never confirms a whole section.</p>'), draftVisible() && state.draft.kind === 'training');
-  }
-  function trainingRecords() {
-    var records = data('training', true), names = {}, recipes = api.recipes(); api.people().forEach(function (p) { names[p.id] = p.name; });
-    if (!records) return block('Saved assessments', waiting('training'));
-    var selected = records.filter(function (r) { return !state.person || r.personId === state.person; }).slice().sort(trainingRecent);
-    var view = recordView('training-records', selected, [['person', 'Person', function (r) { return names[r.personId] || ''; }], ['day', 'Date', function (r) { return r.day; }], ['status', 'Status', function (r) { return trainingStatus(r.status); }]], [['status', 'Status', function (r) { return trainingStatus(r.status); }], ['scope', 'Scope', function (r) { return r.recipeId ? 'Recipe' : 'Section'; }]]); selected = view.rows;
-    var body = view.tools + queueHeading('Saved assessments', selected.length + ' records', 'Saved records') + '<label class="label" for="ai-person-filter">Person</label><select class="search" id="ai-person-filter" data-k="ai-person-filter" data-ai-person>' + options(api.people(), state.person, 'Everyone') + '</select>' + button('new-training', 'Add assessment') + '<p class="hint">Saved assessments remain available when activity dates change. Recipe and section assessments are distinct.</p><ul class="ai-list">' + selected.slice(0, state.savedTrainingLimit).map(function (r) {
-      var recipe = recipes.filter(function (x) { return x.id === r.recipeId; })[0], subject = r.recipeId ? (recipe ? recipe.name : r.recipeId) : r.section;
-      return '<li><strong>' + esc(names[r.personId] || 'Former team member') + ': ' + esc(subject) + '</strong><p>' + trainingStatus(r.status) + '. ' + (r.recipeId ? 'Recipe' : 'Section') + ' assessment.</p><small>' + esc(r.day) + ', assessor: ' + esc(names[r.assessorId] || 'Former team member') + '</small>' + linked(r) + button('edit-training', 'Change assessment', r.id) + button('history', 'Revision history', 'training/' + r.id + '/hist') + '</li>';
-    }).join('') + '</ul>' + (!selected.length ? '<p class="hint">No assessments match this view.</p>' : '') + (selected.length > state.savedTrainingLimit ? button('more-training-records', 'Show more assessments') : '') + button('page', 'Review training', 'training');
-    return desk('<div class="ai-saved-library">' + body + '</div>', editor('training') || idleContext('Learning on record.', 'Choose an assessment to edit it.', '<p class="hint">Recipe and whole-section assessments remain distinct. Each saved outcome keeps its assessor, day and revision history.</p>'), draftVisible() && state.draft.kind === 'training');
-  }
-
-  function trainingStatus(status) { return { 'not-assessed': 'Not assessed', 'in-training': 'In training', confirmed: 'Confirmed' }[status] || 'Not assessed'; }
-  function trainingRecent(a, b) { return window.LK_ANALYSIS.trainingRecent(a, b); }
-  function trainingSections(s) { return window.LK_ANALYSIS.trainingSections(api.sections(), s); }
-  function sectionAssessment(records, person, section) { return window.LK_ANALYSIS.sectionAssessment(records, person, section); }
-  function trainingTicks(s, person, section) { return window.LK_ANALYSIS.trainingTicks(s, person, section); }
-  function trainingActivity(s, person, section) {
-    if (s === undefined) return state.errors['analysis/range-' + state.range] ? 'Activity counts could not be loaded. Saved assessments are still shown.' : 'Activity counts are not available while analysis is loading.';
-    if (!s) return 'No activity analysis has been published yet.' + teamShiftsText(person, section);
-    var n = trainingTicks(s, person, section);
-    return (n ? n + (n === 1 ? ' prep line ticked' : ' prep lines ticked') + ' in this period.' : 'No prep ticks recorded for this section in this period.') + teamShiftsText(person, section);
-  }
-  /* Today's team, step 4 (7 Nov 2026): shifts worked on the section in the last 30 days, from the nightly teamsum/main
-     (the chef's plans and each cook's own section picks). One read, once per visit, with the other records. Shifts are
-     a chance to learn, not competence. */
-  function teamShiftCounts() {
-    var t = data('teamsum/main');
-    return t && Array.isArray(t.days) ? window.LK_ANALYSIS.teamShiftCounts(t.days) : null;
-  }
-  function teamShiftsText(person, section) {
-    if (!window.LK_ANALYSIS.teamShiftCounts) return '';
-    var c = teamShiftCounts();
-    if (!c) return state.cache['teamsum/main'] === null ? ' Shifts on it are counted from Today\'s team once the nightly job has run.' : '';
-    var n = window.LK_ANALYSIS.teamShiftsOn(c, person, section);
-    return ' ' + (n ? n + (n === 1 ? ' shift' : ' shifts') + ' on it in the last 30 days.' : 'No shifts on it in the last 30 days.');
-  }
-  function trainingMaterials(records, person, section) {
-    var seen = {}, recipes = api.recipes();
-    var related = records.filter(function (r) { return r.personId === person && r.section === section && (r.recipeId || r.guideId); }).sort(trainingRecent).filter(function (r) {
-      var key = JSON.stringify([r.recipeId || '', r.guideId || '']); if (seen[key]) return false; seen[key] = true; return true;
-    });
-    return related.length ? '<details class="ai-help"><summary>Saved recipes and guides for this section</summary>' + related.slice(0, 3).map(function (r) {
-      var recipe = recipes.filter(function (x) { return x.id === r.recipeId; })[0];
-      return '<p>' + esc(recipe ? recipe.name : r.recipeId ? r.recipeId : 'Section guide') + ': ' + trainingStatus(r.status) + '.</p>' + linked(r);
-    }).join('') + (related.length > 3 ? '<p class="hint">More references are in the training records below.</p>' : '') + '</details>' : '';
-  }
-  function trainingQueue(s, records, people) { return window.LK_ANALYSIS.trainingQueue(s, records, people, api.sections(), window.LK_ANALYSIS.teamShiftCounts ? teamShiftCounts() : null); }
-  function trainingOpportunities(s, records, people) {
-    var view = recordView('training-queue', trainingQueue(s, records, people), [['person', 'Person', function (r) { return r.person.name; }], ['section', 'Section', function (r) { return r.section; }], ['ticks', 'Completed jobs', function (r) { return r.ticks; }], ['shifts', 'Shifts worked', function (r) { return r.shifts || 0; }]], [['status', 'Status', function (r) { return trainingStatus(r.assessment ? r.assessment.status : 'not-assessed'); }]]), opportunities = view.rows;
-    if (!trainingSections(s).length) return '<div class="ai-training-opportunities"><p class="hint">No sections are available. You can still add a recipe assessment.</p></div>';
-    if (!opportunities.length) return '<div class="ai-training-opportunities">' + view.tools + '<p class="hint">No further section assessments need review in this view. Saved assessments remain available.</p></div>';
-    return '<div class="ai-training-opportunities">' + view.tools + '<p class="hint">' + opportunities.length + ' person and section combinations to review.</p><ul class="ai-list">' + opportunities.slice(0, state.trainingLimit).map(function (o) {
-      var value = { personId: o.person.id, section: o.section, recordId: o.assessment ? o.assessment.id : '' };
-      return '<li><button type="button" class="ai-review-row" data-ai="training-opportunity" data-value="' + esc(JSON.stringify(value)) + '"' + (state.selectedTraining === o.person.id + ':' + o.section ? ' aria-current="true"' : '') + '><span class="eyebrow ai-row-kind">Explicit assessment</span><strong class="ai-row-title">' + esc(o.person.name) + ': ' + esc(o.section) + '</strong><span class="hint ai-row-meta">' + trainingStatus(o.assessment ? o.assessment.status : 'not-assessed') + '. ' + esc(trainingActivity(s, o.person.id, o.section)) + '</span></button></li>';
-    }).join('') + '</ul>' + (opportunities.length > state.trainingLimit ? button('more-opportunities', 'Show more opportunities') : '') + '</div>';
-  }
-  function stationGaps(s, records, person) {
-    return '<ul class="ai-list">' + trainingSections(s).map(function (section) {
-      var assessment = sectionAssessment(records, person, section);
-      return '<li><strong>' + esc(section) + '</strong><p>Section assessment: ' + trainingStatus(assessment ? assessment.status : 'not-assessed') + '.</p><p class="hint">' + esc(trainingActivity(s, person, section)) + '</p>' +
-        (assessment ? button('edit-training', 'Review assessment', assessment.id) : button('assess-section', 'Start an assessment', section)) + trainingMaterials(records, person, section) + '</li>';
-    }).join('') + '</ul>';
-  }
   function start(kind, record, from, targetPage) {
     if (state.draft) { state.message = 'Finish or cancel the one you started first.'; redraw(); return; }
     state.origin = from || origin();
     state.draft = Object.assign({ kind: kind, id: 'ai-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8), v: 0,
-      alias: '', label: '', recipeId: '', supplierId: '', itemId: '', guideId: '', personId: '', section: '', status: 'not-assessed', assessorId: '', day: api.day() }, record || {});
+      alias: '', label: '', recipeId: '', supplierId: '', itemId: '', guideId: '' }, record || {});
     state.draft.linkType = state.draft.supplierId ? 'supplier' : 'recipe';
-    state.draft.assessType = state.draft.recipeId ? 'recipe' : 'section';
-    if (kind === 'training') state.selectedTraining = state.draft.personId + ':' + state.draft.section;
     state.draftOpen = true; state.draftPage = targetPage || state.page; state.history = ''; state.message = '';
     if (targetPage && targetPage !== state.page) api.page(targetPage); else redraw();
     focusTask();
   }
   function nextReview(d, from) {
-    if (d.kind === 'references') {
-      var summary = state.cache['analysis/range-90'];
-      var items = summary ? referenceItems(summary, state.cache.references || []).filter(function (x) { return window.LK_ANALYSIS.key(x.text).indexOf(window.LK_ANALYSIS.key(state.referenceQuery)) >= 0; }) : [];
-      if (items.length) { reviewReference(items[0].id, from); return true; }
-    } else {
-      var rows = trainingQueue(state.cache['analysis/range-' + state.range], state.cache.training || [], api.people()).filter(function (o) { return (!state.person || state.person === o.person.id) && state.reviewedTraining.indexOf(o.person.id + ':' + o.section) < 0; });
-      if (rows.length) {
-        var o = rows[0], next = Object.assign({}, o.assessment || {}, { personId: o.person.id, section: o.section, sourceId: o.person.id + ':' + o.section });
-        start('training', next, from); return true;
-      }
-    }
+    var summary = state.cache['analysis/range-90'];
+    var items = summary ? referenceItems(summary, state.cache.references || []).filter(function (x) { return window.LK_ANALYSIS.key(x.text).indexOf(window.LK_ANALYSIS.key(state.referenceQuery)) >= 0; }) : [];
+    if (items.length) { reviewReference(items[0].id, from); return true; }
     return false;
   }
   function save(advance) {
     var d = state.draft; if (!d || state.busy || !validContext()) return;
     if (!ready(d)) { state.message = 'Fill in every box, and wait for the saved list to load.'; redraw(); return; }
-    var fields = d.kind === 'references' ? ['alias', 'label', 'recipeId', 'supplierId', 'itemId', 'guideId'] : ['personId', 'section', 'recipeId', 'guideId', 'status', 'assessorId', 'day'];
+    var fields = ['alias', 'label', 'recipeId', 'supplierId', 'itemId', 'guideId'];
     var record = {}; fields.forEach(function (k) { record[k] = String(d[k] || '').trim(); });
-    if (d.kind === 'references') {
-      if (!record.alias || !record.label || (!record.recipeId && !record.itemId)) { state.message = 'Fill in the name, the name shown, and a recipe or supplier item.'; redraw(); return; }
-      if ((state.cache.references || []).some(function (r) { return r.id !== d.id && window.LK_ANALYSIS.key(r.alias) === window.LK_ANALYSIS.key(record.alias); })) { state.message = 'This name is already matched. Change it in Saved matches.'; redraw(); return; }
-      if (!!record.supplierId !== !!record.itemId) { state.message = 'Choose the supplier and its item.'; redraw(); return; }
-    } else if (!record.personId || (!record.section && !record.recipeId) || !record.status || !record.assessorId || !/^\d{4}-\d{2}-\d{2}$/.test(record.day) || !Number.isFinite(Date.parse(record.day + 'T12:00:00Z')) || new Date(record.day + 'T12:00:00Z').toISOString().slice(0, 10) !== record.day || record.day > api.day()) { state.message = 'Choose a person, section or recipe, status, assessor and a valid date.'; redraw(); return; }
+    if (!record.alias || !record.label || (!record.recipeId && !record.itemId)) { state.message = 'Fill in the name, the name shown, and a recipe or supplier item.'; redraw(); return; }
+    if ((state.cache.references || []).some(function (r) { return r.id !== d.id && window.LK_ANALYSIS.key(r.alias) === window.LK_ANALYSIS.key(record.alias); })) { state.message = 'This name is already matched. Change it in Saved matches.'; redraw(); return; }
+    if (!!record.supplierId !== !!record.itemId) { state.message = 'Choose the supplier and its item.'; redraw(); return; }
     record.v = d.v + 1; record.at = d.saveAt || api.now(); d.saveAt = record.at;
     state.busy = true; state.message = ''; var savedState = state, c = context, from = state.origin;
     api.save(d.kind, d.id, record).then(function () {
@@ -440,8 +342,7 @@
       // Apply this acknowledged revision to the loaded list. Refresh still rereads other admins' changes.
       state.cache[d.kind] = (state.cache[d.kind] || []).filter(function (r) { return r.id !== d.id; }).concat([Object.assign({}, record, { id: d.id })]);
       delete state.cache[d.kind + '/' + d.id + '/hist']; state.history = ''; state.busy = false; state.draft = null; state.draftOpen = false;
-      state.message = (d.kind === 'references' ? 'Match saved: ' + record.alias : 'Training check saved') + '.';
-      if (advance && d.kind === 'training') state.reviewedTraining.push(d.personId + ':' + d.section);
+      state.message = 'Match saved: ' + record.alias + '.';
       if (advance && nextReview(d, from)) { state.message = 'Saved. The next one is ready.'; redraw(); slip(state.message); return; }
       if (advance) state.message += ' No more to check.';
       returnTo(from); slip(state.message);
@@ -474,9 +375,7 @@
   document.addEventListener('change', function (e) {
     if (!validContext() || state.busy) return;
     if (e.target.matches('[data-ai-section]')) { state.section = e.target.value; state.item = ''; state.evidence = null; redraw(); return; }
-    if (e.target.matches('[data-ai-person]')) { state.reviewedTraining = []; state.person = e.target.value; redraw(); return; }
     if (!draftVisible()) return;
-    if (e.target.matches('[data-ai-field="assessType"]')) { state.draft.assessType = e.target.value; if (e.target.value === 'section') state.draft.recipeId = ''; redraw(); return; }
     if (e.target.matches('[data-ai-field="supplierId"]')) { state.draft.supplierId = e.target.value; state.draft.itemId = ''; redraw(); }
     if (e.target.matches('[data-ai-field="linkType"]')) { state.draft.linkType = e.target.value; state.draft.recipeId = ''; state.draft.supplierId = ''; state.draft.itemId = ''; redraw(); }
   });
@@ -492,14 +391,12 @@
     if (a === 'resume') { state.draftOpen = true; api.page(state.draftPage); focusTask(); return; }
     if (state.busy) return;
     if (a === 'back') { back(); return; }
-    if (a === 'range') { state.reviewedTraining = []; state.range = +v; state.item = ''; state.evidence = null; }
+    if (a === 'range') { state.range = +v; state.item = ''; state.evidence = null; }
     if (a === 'page') { state.history = ''; api.page(v); return; }
-    if (a === 'refresh') { if (state.draft) state.message = 'Finish or cancel the one you started before you refresh.'; else { state.request++; state.reviewedTraining = []; state.cache = {}; state.loading = {}; state.errors = {}; state.item = ''; state.evidence = null; } }
+    if (a === 'refresh') { if (state.draft) state.message = 'Finish or cancel the one you started before you refresh.'; else { state.request++; state.cache = {}; state.loading = {}; state.errors = {}; state.item = ''; state.evidence = null; } }
     if (a === 'review-reference') { reviewReference(v); return; }
-    if (a === 'more-opportunities') state.trainingLimit += 12;
     if (a === 'more-references') state.referenceLimit += 20;
     if (a === 'more-confirmed') state.confirmedLimit += 20;
-    if (a === 'more-training-records') state.savedTrainingLimit += 20;
     if (a === 'clear-reference-search') { state.referenceQuery = state.referenceSearchDraft = ''; state.referenceLimit = state.confirmedLimit = 20; }
     if (a === 'retry') { delete state.errors[v]; delete state.cache[v]; }
     if (a === 'item') { state.analysisOrigin = origin('item', v); state.item = v; state.evidence = null; redraw(); focusTask(); return; }
@@ -508,7 +405,6 @@
     if (a === 'more-evidence') state.evidenceLimit = (state.evidenceLimit || 40) + 40;
     if (a === 'clear-section') state.section = '';
     if (a === 'history') { state.history = v; state.historyPage = state.page; }
-    if (a === 'person') state.person = v;
     if (a === 'new-reference') { start('references'); return; }
     if (a === 'map') {
       var request; try { request = JSON.parse(v); } catch (err) { request = { text: v }; }
@@ -519,21 +415,10 @@
       if (!record) { state.message = 'The supplier items are still loading. Try again in a moment.'; redraw(); return; }
       record.sourceItem = item; start('references', record, origin('map', v), 'references'); return;
     }
-    if (a === 'new-training') { start('training', { personId: state.person || '' }); return; }
-    if (a === 'training-opportunity') {
-      var opportunity; try { opportunity = JSON.parse(v); } catch (err) { return; }
-      if (!api.people().some(function (p) { return p.id === opportunity.personId; })) return;
-      if (state.draft) { state.message = 'Finish or cancel the one you started first.'; redraw(); return; }
-      state.reviewedTraining = [];
-      var assessed = opportunity.recordId && (state.cache.training || []).filter(function (r) { return r.id === opportunity.recordId && r.personId === opportunity.personId && r.section === opportunity.section && !r.recipeId; })[0];
-      opportunity = Object.assign({}, assessed || {}, { personId: opportunity.personId, section: opportunity.section, sourceId: opportunity.personId + ':' + opportunity.section });
-      state.selectedTraining = opportunity.sourceId; start('training', opportunity, origin(a, v)); return;
-    }
-    if (a === 'assess-section') { start('training', { personId: state.person, section: v, sourceId: state.person + ':' + v }); return; }
-    if (a === 'edit-reference' || a === 'edit-training') {
-      var kind = a === 'edit-reference' ? 'references' : 'training', record = (state.cache[kind] || []).filter(function (r) { return r.id === v; })[0];
+    if (a === 'edit-reference') {
+      var record = (state.cache.references || []).filter(function (r) { return r.id === v; })[0];
       if (!record) return;
-      start(kind, record, origin(a, v)); return;
+      start('references', record, origin(a, v)); return;
     }
     if (a === 'cancel') { var from = state.origin; state.draft = null; state.draftOpen = false; state.message = ''; returnTo(from); return; }
     if (a === 'save' || a === 'save-next') { save(a === 'save-next'); return; }
@@ -544,23 +429,6 @@
     API: 3,
     reset: reset, dirty: function () { return !!state.draft; },
     busy: function () { return validContext() && state.busy; }, back: back, backLabel: backLabel, resumeHTML: resumeHTML,
-    // A person's page in Team (admin pages step 5, 5 Nov 2026). Both are optional parts of API 3: a book without them
-    // keeps its link to Assessments. personTraining: the person's saved assessments, newest first, from the list the
-    // Assessments page reads (one read per record, once per visit, kept in memory); undefined while it loads, null when
-    // the read failed. showPerson: the Assessments page and the training queue open on that person.
-    personTraining: function (id, adapter) {
-      api = adapter; if (!api.allowed()) { reset(); return null; }
-      if (context !== api.context()) { reset(); context = api.context(); }
-      var records = data('training', true);
-      if (state.errors.training) return null;
-      if (!records) return undefined;
-      var names = {}, recipes = api.recipes(); api.people().forEach(function (p) { names[p.id] = p.name; });
-      return records.filter(function (r) { return r.personId === id; }).sort(trainingRecent).map(function (r) {
-        var recipe = recipes.filter(function (x) { return x.id === r.recipeId; })[0];
-        return { subject: String(r.recipeId ? (recipe ? recipe.name : r.recipeId) : r.section || ''), scope: r.recipeId ? 'Recipe' : 'Section', status: trainingStatus(r.status), day: String(r.day || ''), assessor: names[r.assessorId] || 'Former team member' };
-      });
-    },
-    showPerson: function (id) { state.person = typeof id === 'string' ? id : ''; state.reviewedTraining = []; },
     html: function (page, adapter) {
       api = adapter; if (!api.allowed()) { reset(); return ''; }
       if (context !== api.context()) { reset(); context = api.context(); }
@@ -569,7 +437,7 @@
       state.page = page;
       // Reuse the audience-aware guide reader; private data and drafts stay in the access context's memory.
       api.loadGuides();
-      var content = page === 'overview' ? overview() : page === 'analysis' ? analysis() : page === 'references' ? references() : page === 'reference-records' ? referenceRecords() : page === 'training-records' ? trainingRecords() : training();
+      var content = page === 'overview' ? overview() : page === 'analysis' ? analysis() : page === 'references' ? references() : page === 'reference-records' ? referenceRecords() : overview();
       var history = '';
       if (state.history && state.historyPage === page) { var revisions = data(state.history, true); history = block('Earlier versions', revisions ? (revisions.length ? '<ul class="ai-list">' + revisions.map(function (r) { return '<li>Version ' + r.v + ': ' + esc(r.label || r.status) + ', ' + esc(api.clock(r.at)) + '</li>'; }).join('') + '</ul>' : '<p class="hint">No earlier versions.</p>') : waiting(state.history)); }
       return '<div class="ai-workspace">' + resumeHTML(page) + (state.message ? '<p class="ai-message ai-outcome" role="status">' + esc(state.message) + '</p>' : '') + content + history + '</div>';
