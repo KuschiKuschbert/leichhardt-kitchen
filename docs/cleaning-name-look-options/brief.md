@@ -115,7 +115,7 @@ Central idea: no count in the header at all; each count sits beside the list it 
 | --- | --- | --- | --- | --- |
 | Taps to tick a job | 1 | 1 | 1 | 1 |
 | Cook phone: first box top / rows in view | 362 / 3 | 362 / 3 | 318 / 4 | 319 / 4 |
-| Cook phone: small lines cut short | 4 | 0 | 0 | 0 |
+| Cook phone: small lines cut short (0 shows only that they wrap) | 4 | 0 | 0 | 0 |
 | Cook phone: page length (px) | 3642 | 3712 | 3579 | 3668 |
 | Hot larder, Monday: first box top | 371 | 371 | 326 | 328 |
 | Tablet 768: first box / rows in view | 427 / 8 | 427 / 8 | 382 / 9 | 383 / 9 |
@@ -135,6 +135,8 @@ Seen in the pictures:
 - A's section screen still says "You: Pans" twice (header and band); the band keeps its button.
 - B's section screen header reads from the bench at 1.75 rem ("You: Pans 0 of 11"); "This screen: Grill 0 of 9" is small. The cook's own page loses the handwritten section title, which design M chose.
 - B's chef lines count two ways: General cleaning "0 of 27", a pack down "8 left". A build would pick one.
+- **Corrected after scoring** (head chef, skeptic, keeper, new starter): A's and C's previews did not change "0/2 recorded; record each prep", because the word fix only matched a line that started with the count, and none redraws "Floors after shelving 0 of 0" on the cook page (that is #1148). A and C also keep "0/0 done so far" and "28 jobs" beside "0/27" on the chef's Today; only B's chef lines were honest.
+- C's "Checked 14:00 · Refresh" kept its own paper background in the steel header and read as an empty box (the 30 Nov miss; four scorers). A preview fault, fixed in the mix below.
 - C's cook phone has no count above the fold until the Pack down heading (one line under the first box's heading), so the opening screen still shows one count, lower down.
 - The xlarge picture for C shows the header shorter than A's or B's (the count was the line that wrapped).
 
@@ -152,8 +154,8 @@ Seen in the pictures:
 
 | Check | A | B | C |
 | --- | --- | --- | --- |
-| Design M "Say it once" | Needs work: "You: Pans" twice on a shared screen | Works | Works on the phone; the band and heading carry it on the screen |
-| Flighty, true status (B1, B2) | Works | Works | Works |
+| Design M "Say it once" | Needs work: "You: Pans" twice on a shared screen | Needs work: "This screen: Grill" in the header and as the handwritten title | Works on the phone; the band and heading carry it on the screen |
+| Flighty, true status (B1, B2) | Needs work: the header shows the band's pack down number without its label, so a Hot larder cook at the Grill screen on Monday reads "0 of 5" where her phone says "0 of 6" (skeptic, Reproduced) | Needs work: the same, and "This screen: Grill 0 of 9" leaves out Grill's section clean | Works: the band keeps "pack down" |
 | Surface (steel work book) and state colours | Works, unchanged | Works, unchanged | Works, unchanged |
 | Words without colour (Not sent, Refused) | Works (Checked in fixture, unchanged) | Works: state stays on the line | Works |
 | Handwritten titles and design M's section title | Works | Proposed departure: section title folds into the header (his OK) | Works |
@@ -166,7 +168,7 @@ Seen in the pictures:
 
 | Principle | A | B | C |
 | --- | --- | --- | --- |
-| Flighty: what matters now is true | Works | Works | Works |
+| Flighty: what matters now is true | Needs work (the shared screen count, above) | Needs work (the same) | Works |
 | Headspace: one name, said once | Needs work (twice on the screen) | Works | Works |
 | Airbnb: whose, where, what next together | Works | Works (all in the header) | Needs work (header says none of it) |
 | Linear: the work louder than the frame | Needs work (first box unchanged) | Works | Works |

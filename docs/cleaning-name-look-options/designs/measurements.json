@@ -10,6 +10,7 @@
    "header": "Cleaning Wednesday 2 December Grill: 0 of 9",
    "band": "",
    "sideways": false,
+   "readColour": "",
    "sampleLines": [
     "Ovens · Supper chef",
     "Fridges · Day shift Chefs",
@@ -40,6 +41,7 @@
    "header": "Cleaning Monday 30 November Hot larder: 0 of 6",
    "band": "",
    "sideways": false,
+   "readColour": "",
    "sampleLines": [
     "Every Monday",
     "Ovens · Supper chef",
@@ -65,6 +67,7 @@
    "header": "Cleaning Wednesday 2 December Grill: 0 of 9",
    "band": "",
    "sideways": false,
+   "readColour": "",
    "sampleLines": [
     "Ovens · Supper chef",
     "Fridges · Day shift Chefs",
@@ -90,6 +93,7 @@
    "header": "Cleaning Wednesday 2 December Grill: 0 of 9",
    "band": "",
    "sideways": false,
+   "readColour": "",
    "sampleLines": [
     "Ovens · Supper chef",
     "Fridges · Day shift Chefs",
@@ -120,10 +124,63 @@
    "header": "Cleaning Wednesday 2 December Grill: 0 of 9",
    "band": "You: Pans, pack down 0 of 11 Go to Pans pack down",
    "sideways": false,
+   "readColour": "",
    "sampleLines": [
     "Ovens · Supper chef",
     "Fridges · Day shift Chefs",
     "Wed, Sun · Dry stores · Morning KP",
+    "Microwave · Hot Larder chef",
+    "Fryers · Supper chef",
+    "Hot Larder chef",
+    "Grill chef",
+    "Food labels · Everyone; checked by Pass · 0/2 recorded; record each prep",
+    "Pots and utensils · Night KP",
+    "Bins · Night KP",
+    "Bin area · CELLAR staff",
+    "Mon, Wed, Fri · Chemical room · Senior chefs x 3"
+   ]
+  },
+  "hotTuesday390": {
+   "rowsInView": 3,
+   "firstBoxTop": 371,
+   "groupLinesInView": 0,
+   "firstGroupTop": null,
+   "pageHeight": 3266,
+   "cutLines": 4,
+   "header": "Cleaning Tuesday 1 December Hot larder: 0 of 7",
+   "band": "",
+   "sideways": false,
+   "readColour": "",
+   "sampleLines": [
+    "Every Tuesday",
+    "Every Tuesday",
+    "Ovens · Supper chef",
+    "Fridges · Day shift Chefs",
+    "Microwave · Hot Larder chef",
+    "Fryers · Supper chef",
+    "Hot Larder chef",
+    "Grill chef",
+    "Food labels · Everyone; checked by Pass · 0/2 recorded; record each prep",
+    "Pots and utensils · Night KP",
+    "Bins · Night KP",
+    "Bin area · CELLAR staff"
+   ]
+  },
+  "screenHotMonday": {
+   "rowsInView": 18,
+   "firstBoxTop": 554,
+   "groupLinesInView": 0,
+   "firstGroupTop": null,
+   "pageHeight": 2205,
+   "cutLines": 0,
+   "header": "Cleaning Monday 30 November Grill: 0 of 10",
+   "band": "You: Hot larder, pack down 0 of 5 Go to Hot larder pack down",
+   "sideways": false,
+   "readColour": "",
+   "sampleLines": [
+    "Every Monday",
+    "Ovens · Supper chef",
+    "Fridges · Day shift Chefs",
     "Microwave · Hot Larder chef",
     "Fryers · Supper chef",
     "Hot Larder chef",
@@ -145,6 +202,7 @@
    "header": "Cleaning Wednesday 2 December 0/50 done so far",
    "band": "",
    "sideways": false,
+   "readColour": "",
    "sampleLines": []
   },
   "chef1280": {
@@ -157,6 +215,7 @@
    "header": "Cleaning Wednesday 2 December 0/50 done so far",
    "band": "",
    "sideways": false,
+   "readColour": "",
    "sampleLines": []
   }
  },
@@ -171,6 +230,7 @@
    "header": "Cleaning Wednesday 2 December Grill: 0 of 9",
    "band": "",
    "sideways": false,
+   "readColour": "",
    "sampleLines": [
     "Ovens · Supper chef",
     "Fridges · Day shift Chefs",
@@ -201,6 +261,7 @@
    "header": "Cleaning Monday 30 November Hot larder: 0 of 6",
    "band": "",
    "sideways": false,
+   "readColour": "",
    "sampleLines": [
     "Every Monday",
     "Ovens · Supper chef",
@@ -226,6 +287,7 @@
    "header": "Cleaning Wednesday 2 December Grill: 0 of 9",
    "band": "",
    "sideways": false,
+   "readColour": "",
    "sampleLines": [
     "Ovens · Supper chef",
     "Fridges · Day shift Chefs",
@@ -251,6 +313,7 @@
    "header": "Cleaning Wednesday 2 December Grill: 0 of 9",
    "band": "",
    "sideways": false,
+   "readColour": "",
    "sampleLines": [
     "Ovens · Supper chef",
     "Fridges · Day shift Chefs",
@@ -281,6 +344,7 @@
    "header": "Cleaning Wednesday 2 December You: Pans 0 of 11",
    "band": "You: Pans Go to Pans pack down",
    "sideways": false,
+   "readColour": "",
    "sampleLines": [
     "Ovens · Supper chef",
     "Fridges · Day shift Chefs",
@@ -306,6 +370,7 @@
    "header": "Cleaning Wednesday 2 December 0/50 done so far",
    "band": "",
    "sideways": false,
+   "readColour": "",
    "sampleLines": []
   },
   "chef1280": {
@@ -318,6 +383,7 @@
    "header": "Cleaning Wednesday 2 December 0/50 done so far",
    "band": "",
    "sideways": false,
+   "readColour": "",
    "sampleLines": []
   }
  },
@@ -332,6 +398,7 @@
    "header": "Cleaning Wednesday 2 December Grill: 0 of 9 Your section today",
    "band": "",
    "sideways": false,
+   "readColour": "",
    "sampleLines": [
     "Wed, Sun",
     "Record each prep",
@@ -357,6 +424,7 @@
    "header": "Cleaning Monday 30 November Hot larder: 0 of 6 Your section today",
    "band": "",
    "sideways": false,
+   "readColour": "",
    "sampleLines": [
     "Every Monday",
     "Record each prep",
@@ -376,6 +444,7 @@
    "header": "Cleaning Wednesday 2 December Grill: 0 of 9 Your section today",
    "band": "",
    "sideways": false,
+   "readColour": "",
    "sampleLines": [
     "Wed, Sun",
     "Record each prep",
@@ -396,6 +465,7 @@
    "header": "Cleaning Wednesday 2 December Grill: 0 of 9 Your section today",
    "band": "",
    "sideways": false,
+   "readColour": "",
    "sampleLines": [
     "Wed, Sun",
     "Record each prep",
@@ -421,6 +491,7 @@
    "header": "Cleaning Wednesday 2 December You: Pans 0 of 11 This screen: Grill 0 of 9 Go to Pans pack down",
    "band": "",
    "sideways": false,
+   "readColour": "",
    "sampleLines": [
     "Wed, Sun",
     "Record each prep",
@@ -441,6 +512,7 @@
    "header": "Cleaning Wednesday 2 December 0 of 50",
    "band": "",
    "sideways": false,
+   "readColour": "",
    "sampleLines": []
   },
   "chef1280": {
@@ -453,6 +525,7 @@
    "header": "Cleaning Wednesday 2 December 0 of 50",
    "band": "",
    "sideways": false,
+   "readColour": "",
    "sampleLines": []
   }
  },
@@ -467,6 +540,7 @@
    "header": "Cleaning Wednesday 2 December Checked 14:00 Refresh",
    "band": "",
    "sideways": false,
+   "readColour": "rgb(85, 88, 94) on color(srgb 0.877647 0.887843 0.900588) / own bg rgb(251, 248, 241)",
    "sampleLines": [
     "Ovens · Supper chef",
     "Fridges · Day shift Chefs",
@@ -497,6 +571,7 @@
    "header": "Cleaning Monday 30 November Checked 14:00 Refresh",
    "band": "",
    "sideways": false,
+   "readColour": "rgb(85, 88, 94) on color(srgb 0.877647 0.887843 0.900588) / own bg rgb(251, 248, 241)",
    "sampleLines": [
     "Every Monday",
     "Ovens · Supper chef",
@@ -522,6 +597,7 @@
    "header": "Cleaning Wednesday 2 December Checked 14:00 Refresh",
    "band": "",
    "sideways": false,
+   "readColour": "rgb(85, 88, 94) on color(srgb 0.877647 0.887843 0.900588) / own bg rgb(251, 248, 241)",
    "sampleLines": [
     "Ovens · Supper chef",
     "Fridges · Day shift Chefs",
@@ -547,6 +623,7 @@
    "header": "Cleaning Wednesday 2 December Checked 14:00 Refresh",
    "band": "",
    "sideways": false,
+   "readColour": "rgb(85, 88, 94) on color(srgb 0.877647 0.887843 0.900588) / own bg rgb(251, 248, 241)",
    "sampleLines": [
     "Ovens · Supper chef",
     "Fridges · Day shift Chefs",
@@ -577,6 +654,7 @@
    "header": "Cleaning Wednesday 2 December Checked 14:00 Refresh",
    "band": "You: Pans, pack down 0 of 11 Go to Pans pack down",
    "sideways": false,
+   "readColour": "rgb(85, 88, 94) on color(srgb 0.877647 0.887843 0.900588) / own bg rgb(251, 248, 241)",
    "sampleLines": [
     "Ovens · Supper chef",
     "Fridges · Day shift Chefs",
@@ -602,6 +680,7 @@
    "header": "Cleaning Wednesday 2 December",
    "band": "",
    "sideways": false,
+   "readColour": "",
    "sampleLines": []
   },
   "chef1280": {
@@ -614,6 +693,227 @@
    "header": "Cleaning Wednesday 2 December",
    "band": "",
    "sideways": false,
+   "readColour": "",
+   "sampleLines": []
+  }
+ },
+ "m": {
+  "cook390": {
+   "rowsInView": 4,
+   "firstBoxTop": 319,
+   "groupLinesInView": 0,
+   "firstGroupTop": null,
+   "pageHeight": 3633,
+   "cutLines": 0,
+   "header": "Cleaning Wednesday 2 December Checked 14:00 Refresh",
+   "band": "",
+   "sideways": false,
+   "readColour": "rgb(85, 88, 94) on color(srgb 0.877647 0.887843 0.900588) / own bg rgba(0, 0, 0, 0)",
+   "sampleLines": [
+    "Ovens · Supper chef",
+    "Fridges · Day shift Chefs",
+    "Wed, Sun · Dry stores · Morning KP",
+    "Microwave · Hot Larder chef",
+    "Fryers · Supper chef",
+    "Hot Larder chef",
+    "Grill chef",
+    "Food labels · Everyone; checked by Pass · 0 of 2 recorded; record each prep",
+    "Pots and utensils · Night KP",
+    "Bins · Night KP",
+    "Bin area · CELLAR staff",
+    "Mon, Wed, Fri · Chemical room · Senior chefs x 3"
+   ]
+  },
+  "cook390Still": {
+   "nextBoxBefore": 432,
+   "nextBoxAfter": 432,
+   "still": true
+  },
+  "hotMonday390": {
+   "rowsInView": 4,
+   "firstBoxTop": 328,
+   "groupLinesInView": 0,
+   "firstGroupTop": null,
+   "pageHeight": 3354,
+   "cutLines": 0,
+   "header": "Cleaning Monday 30 November Checked 14:00 Refresh",
+   "band": "",
+   "sideways": false,
+   "readColour": "rgb(85, 88, 94) on color(srgb 0.877647 0.887843 0.900588) / own bg rgba(0, 0, 0, 0)",
+   "sampleLines": [
+    "Every Monday",
+    "Ovens · Supper chef",
+    "Fridges · Day shift Chefs",
+    "Microwave · Hot Larder chef",
+    "Fryers · Supper chef",
+    "Hot Larder chef",
+    "Grill chef",
+    "Food labels · Everyone; checked by Pass · 0 of 2 recorded; record each prep",
+    "Pots and utensils · Night KP",
+    "Bins · Night KP",
+    "Bin area · CELLAR staff",
+    "Mon, Wed, Fri · Chemical room · Senior chefs x 3"
+   ]
+  },
+  "cook768": {
+   "rowsInView": 9,
+   "firstBoxTop": 383,
+   "groupLinesInView": 0,
+   "firstGroupTop": null,
+   "pageHeight": 2925,
+   "cutLines": 0,
+   "header": "Cleaning Wednesday 2 December Checked 14:00 Refresh",
+   "band": "",
+   "sideways": false,
+   "readColour": "rgb(85, 88, 94) on color(srgb 0.877647 0.887843 0.900588) / own bg rgba(0, 0, 0, 0)",
+   "sampleLines": [
+    "Ovens · Supper chef",
+    "Fridges · Day shift Chefs",
+    "Wed, Sun · Dry stores · Morning KP",
+    "Microwave · Hot Larder chef",
+    "Fryers · Supper chef",
+    "Hot Larder chef",
+    "Grill chef",
+    "Food labels · Everyone; checked by Pass · 0 of 2 recorded; record each prep",
+    "Pots and utensils · Night KP",
+    "Bins · Night KP",
+    "Bin area · CELLAR staff",
+    "Mon, Wed, Fri · Chemical room · Senior chefs x 3"
+   ]
+  },
+  "xlarge390": {
+   "rowsInView": 2,
+   "firstBoxTop": 440,
+   "groupLinesInView": 0,
+   "firstGroupTop": null,
+   "pageHeight": 5311,
+   "cutLines": 0,
+   "header": "Cleaning Wednesday 2 December Checked 14:00 Refresh",
+   "band": "",
+   "sideways": false,
+   "readColour": "rgb(85, 88, 94) on color(srgb 0.877647 0.887843 0.900588) / own bg rgba(0, 0, 0, 0)",
+   "sampleLines": [
+    "Ovens · Supper chef",
+    "Fridges · Day shift Chefs",
+    "Wed, Sun · Dry stores · Morning KP",
+    "Microwave · Hot Larder chef",
+    "Fryers · Supper chef",
+    "Hot Larder chef",
+    "Grill chef",
+    "Food labels · Everyone; checked by Pass · 0 of 2 recorded; record each prep",
+    "Pots and utensils · Night KP",
+    "Bins · Night KP",
+    "Bin area · CELLAR staff",
+    "Mon, Wed, Fri · Chemical room · Senior chefs x 3"
+   ]
+  },
+  "xlargeStill": {
+   "nextBoxBefore": 618,
+   "nextBoxAfter": 618,
+   "still": true
+  },
+  "screenPans": {
+   "rowsInView": 20,
+   "firstBoxTop": 510,
+   "groupLinesInView": 0,
+   "firstGroupTop": null,
+   "pageHeight": 2131,
+   "cutLines": 0,
+   "header": "Cleaning Wednesday 2 December Checked 14:00 Refresh",
+   "band": "You: Pans, pack down 0 of 11 Go to Pans pack down",
+   "sideways": false,
+   "readColour": "rgb(85, 88, 94) on color(srgb 0.877647 0.887843 0.900588) / own bg rgba(0, 0, 0, 0)",
+   "sampleLines": [
+    "Ovens · Supper chef",
+    "Fridges · Day shift Chefs",
+    "Wed, Sun · Dry stores · Morning KP",
+    "Microwave · Hot Larder chef",
+    "Fryers · Supper chef",
+    "Hot Larder chef",
+    "Grill chef",
+    "Food labels · Everyone; checked by Pass · 0 of 2 recorded; record each prep",
+    "Pots and utensils · Night KP",
+    "Bins · Night KP",
+    "Bin area · CELLAR staff",
+    "Mon, Wed, Fri · Chemical room · Senior chefs x 3"
+   ]
+  },
+  "hotTuesday390": {
+   "rowsInView": 4,
+   "firstBoxTop": 328,
+   "groupLinesInView": 0,
+   "firstGroupTop": null,
+   "pageHeight": 3258,
+   "cutLines": 0,
+   "header": "Cleaning Tuesday 1 December Checked 14:00 Refresh",
+   "band": "",
+   "sideways": false,
+   "readColour": "rgb(85, 88, 94) on color(srgb 0.877647 0.887843 0.900588) / own bg rgba(0, 0, 0, 0)",
+   "sampleLines": [
+    "Every Tuesday",
+    "Every Tuesday",
+    "Ovens · Supper chef",
+    "Fridges · Day shift Chefs",
+    "Microwave · Hot Larder chef",
+    "Fryers · Supper chef",
+    "Hot Larder chef",
+    "Grill chef",
+    "Food labels · Everyone; checked by Pass · 0 of 2 recorded; record each prep",
+    "Pots and utensils · Night KP",
+    "Bins · Night KP",
+    "Bin area · CELLAR staff"
+   ]
+  },
+  "screenHotMonday": {
+   "rowsInView": 19,
+   "firstBoxTop": 510,
+   "groupLinesInView": 0,
+   "firstGroupTop": null,
+   "pageHeight": 2161,
+   "cutLines": 0,
+   "header": "Cleaning Monday 30 November Checked 14:00 Refresh",
+   "band": "You: Hot larder, pack down 0 of 5 Go to Hot larder pack down",
+   "sideways": false,
+   "readColour": "rgb(85, 88, 94) on color(srgb 0.877647 0.887843 0.900588) / own bg rgba(0, 0, 0, 0)",
+   "sampleLines": [
+    "Every Monday",
+    "Ovens · Supper chef",
+    "Fridges · Day shift Chefs",
+    "Microwave · Hot Larder chef",
+    "Fryers · Supper chef",
+    "Hot Larder chef",
+    "Grill chef",
+    "Food labels · Everyone; checked by Pass · 0 of 2 recorded; record each prep",
+    "Pots and utensils · Night KP",
+    "Bins · Night KP",
+    "Bin area · CELLAR staff",
+    "Mon, Wed, Fri · Chemical room · Senior chefs x 3"
+   ]
+  },
+  "chef390": {
+   "rowsInView": 0,
+   "firstBoxTop": null,
+   "groupLinesInView": 2,
+   "firstGroupTop": 612,
+   "pageHeight": 1295,
+   "cutLines": 0,
+   "header": "Cleaning Wednesday 2 December 0/50 done so far",
+   "band": "",
+   "sideways": false,
+   "readColour": "",
+   "sampleLines": []
+  },
+  "chef1280": {
+   "rowsInView": 0,
+   "firstBoxTop": null,
+   "groupLinesInView": 3,
+   "firstGroupTop": 576,
+   "pageHeight": 1095,
+   "cutLines": 0,
+   "header": "Cleaning Wednesday 2 December 0/50 done so far",
+   "band": "",
+   "sideways": false,
+   "readColour": "",
    "sampleLines": []
   }
  }

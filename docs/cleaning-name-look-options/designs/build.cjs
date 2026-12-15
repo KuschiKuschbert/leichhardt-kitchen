@@ -16,11 +16,15 @@ const PAGE = function (design, roles) {
   const css = {
     a: '.dz .nb-meta{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}',
     b: '.dz-two{display:flex;flex-direction:column;align-items:flex-end;gap:2px}.dz-two b{font:700 1.3rem/1.2 var(--display)}@media (min-width:1100px){.dz-two b{font-size:1.75rem}.dz-two small{font-size:1rem}}.cln-chef-page .cln-fold-toggle{width:100%}.dz-two small{font:400 .875rem var(--body);color:var(--muted)}.dz-two .btn{margin-top:4px}',
+    m: '.dz .nb-meta{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}',
     c: '.dz .nb-meta{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}.dz-notes{margin:.4rem 0}.dz-notes > button{display:flex;justify-content:space-between;width:100%;min-height:44px;align-items:center;background:none;border:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);font:600 .9375rem var(--body);color:var(--ink);padding:0 .2rem}.dz-notes > button small{font-weight:400;color:var(--muted)}'
   };
   const st = document.createElement('style'); st.textContent = css[design] + '.dz-line{display:flex;justify-content:space-between;align-items:center;gap:.6rem;min-height:52px;padding:.2rem .1rem;border-bottom:1px solid var(--rule)}.dz-line strong{font:700 1.1rem/1.2 var(--display);color:var(--ink)}.dz-line .dz-n{font:400 .9375rem var(--body);color:var(--muted)}.dz-quiet{font:700 1.05rem/1.2 var(--display);color:var(--ink)}'; document.head.appendChild(st);
   const often = /^(Every\b|(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b|Daily\b|Nightly\b|Twice\b)/, state = /(To do|Done|Not sent|Due|Missed|Awaiting|Unable|Refused|recorded|Record each|\d\d:\d\d)/;
   const plain = t => t.replace(/^(\d+)\/\d+ recorded; record each (.+)$/, (m, n, k) => +n ? n + ' recorded; record each ' + k : 'Record each ' + k);
+  // the mix: each part of a small line on its own; "0/0 recorded; record each X" says Record each X, a real count says "n of m"
+  const plainPart = t => t.replace(/^0\/0 recorded; record each (.+)$/, 'Record each $1').replace(/^(\d+)\/(\d+) recorded; record each (.+)$/, '$1 of $2 recorded; record each $3');
+  const plainLine = t => t.split(' · ').map(plainPart).join(' · ');
   function cook(page) {
     const head = page.querySelector('.nb-ph .cln-count'), you = page.querySelector('.cln-you'), mine = page.querySelector('.cln-mine-title > span');
     const youText = you ? (you.querySelector('b') || {}).textContent || '' : '', m = /^You: (.+?), pack down (\d+ of \d+)$/.exec(youText.trim());
@@ -43,6 +47,14 @@ const PAGE = function (design, roles) {
       // P2b: the row keeps how often and its state; the place and who does it are in the job's details
       page.querySelectorAll('.nb-meta').forEach(e => { const parts = e.textContent.split(' · ').map(plain), kept = parts.filter(p => often.test(p) || state.test(p)); e.textContent = kept.join(' · '); e.setAttribute('data-design', ''); });
       page.querySelectorAll('.cln-checks-line').forEach(e => e.setAttribute('data-design', ''));
+    }
+    if (design === 'm') {
+      // the mix: C's header (no count; Checked and Refresh in it, on the steel, no box of its own), A's small lines in full,
+      // and the "0 of 0" of a recorded-each list said as Record each (as #1148 does)
+      if (head) { const read = page.querySelector('.cln-readline'); if (read) { read.setAttribute('data-design', ''); read.style.cssText = 'flex-direction:column;align-items:flex-end;border:0;margin:0;padding:0;gap:2px;background:none;color:var(--muted)'; head.replaceWith(read); } else head.remove(); }
+      page.classList.add('dz');
+      page.querySelectorAll('.nb-meta').forEach(e => { e.textContent = plainLine(e.textContent); });
+      page.querySelectorAll('.cln-group-count').forEach(e => { if (e.textContent.trim() === '0 of 0') e.textContent = 'Record each'; });
     }
     if (design === 'c') {
       // P1b: no count in the header; each list keeps its count beside its heading; the band keeps whose ticks these are
@@ -68,6 +80,16 @@ const PAGE = function (design, roles) {
         b.innerHTML = '<span class="dz-line" data-design style="width:100%"><strong>' + name + (/Pack down/.test(small) ? ': pack down' : '') + '</strong><span class="dz-n">' + n + ' ▾</span></span>'; b.style.width = '100%';
       });
       [search, first, temp, cover].filter(Boolean).forEach(e => { e.setAttribute('data-design', ''); body.appendChild(e); });
+    }
+    if (design === 'm') {
+      // the mix, chef's Today: the same pieces in the same order; each group line counts one way ("n left", as the pack
+      // downs do), a list recorded each time says Record each, never "0/0 done so far" or "28 jobs" beside "0/27"
+      groups.querySelectorAll('.cln-fold-toggle').forEach(b => {
+        const sm = b.querySelector('small'), lab = b.querySelector('.cln-fold-count'); if (!sm || !lab) return;
+        const t = /(\d+)\/(\d+) done so far/.exec(sm.textContent); if (!t) return;
+        const left = +t[2] - +t[1]; lab.textContent = +t[2] ? left + ' left' : 'Record each'; lab.setAttribute('data-design', '');
+        sm.textContent = sm.textContent.replace(/ · \d+\/\d+ done so far/, +t[2] ? ' · and jobs recorded each time' : '');
+      });
     }
     if (design === 'c') {
       // P3b: the notice, the temperature link and the hint fold into one closed line that still names the notice
@@ -99,9 +121,10 @@ const look = p => p.evaluate(() => {
   const cut = [...page.querySelectorAll('.nb-meta')].filter(e => vis(e) && e.scrollWidth > e.clientWidth + 1).length;
   const head = page.querySelector('.nb-ph'), headText = head ? head.innerText.replace(/\s+/g, ' ').trim() : '';
   const you = page.querySelector('.cln-you'), youText = you ? you.innerText.replace(/\s+/g, ' ').trim() : '';
+  const rl = page.querySelector('.nb-ph .cln-readline'), rlc = rl ? getComputedStyle(rl.querySelector('span') || rl).color + ' on ' + getComputedStyle(page.querySelector('.nb-ph')).backgroundColor + ' / own bg ' + getComputedStyle(rl).backgroundColor : '';
   const metas = [...page.querySelectorAll('.nb-meta')].filter(vis).slice(0, 40).map(e => e.textContent.trim()).filter(Boolean);
   return { rowsInView: inView.length, firstBoxTop: box ? Math.round(box.getBoundingClientRect().top) : null, groupLinesInView: gIn.length, firstGroupTop: groups[0] ? Math.round(groups[0].getBoundingClientRect().top) : null,
-    pageHeight: document.documentElement.scrollHeight, cutLines: cut, header: headText, band: youText, sideways: document.documentElement.scrollWidth > innerWidth, sampleLines: metas.slice(0, 12) };
+    pageHeight: document.documentElement.scrollHeight, cutLines: cut, header: headText, band: youText, sideways: document.documentElement.scrollWidth > innerWidth, readColour: rlc, sampleLines: metas.slice(0, 12) };
 });
 // the next box stays under the thumb: its top before and after a real tick and its acknowledgement
 async function still(p) {
@@ -120,7 +143,7 @@ const ready = async p => { await F.L.waitFor(p, () => { const pg = document.quer
   await F.start();
   const out = {};
   try {
-    for (const d of ['base', 'a', 'b', 'c'].filter(x => !ONLY || x === ONLY || x === 'base')) {
+    for (const d of ['base', 'a', 'b', 'c', 'm'].filter(x => !ONLY || x === ONLY || x === 'base')) {
       const design = d === 'base' ? '' : d, m = out[d] = {};
       const apply = async p => { if (design) { await p.evaluate(`(${PAGE.toString()})(${JSON.stringify(design)}, ${JSON.stringify(ROLES)})`); await F.L.settle(p, 300); } };
       const open = async (width, height, clock, sec, o) => { const p = await F.L.open(F.browser(), '#/cleaning', { who: 'ann', width, height, base: F.base(), extra: F.cleaning, clock, wait: 1000, init: pick(sec), ...(o || {}) }); await ready(p); await apply(p); await F.L.settle(p, 300); return p; };
@@ -138,6 +161,13 @@ const ready = async p => { await F.L.waitFor(p, () => { const pg = document.quer
       // the Grill section screen, Ann signed in on Pans
       p = await open(1920, 1080, F.WED, 'pans', { touch: true, deviceMode: 'shared', profile: { v: 2, mode: 'shared', ownerId: '', sec: 'grill' } });
       m.screenPans = await look(p); if (design) await p.screenshot({ path: path.join(OUT, d + '-screen-pans-1920.png') }); await p.context().close();
+      if (d === 'm' || d === 'base') {
+        // a day with a section clean due (Hot larder, Tuesday: Pack down 0 of 5 and section clean 0 of 2)
+        p = await open(390, 844, F.WED - DAY, 'hot'); m.hotTuesday390 = await look(p); await p.screenshot({ path: path.join(OUT, d + '-hot-tuesday-390.png') }); await p.context().close();
+        // a Hot larder cook at the Grill screen on Monday (the skeptic's case)
+        p = await open(1920, 1080, F.WED - 2 * DAY, 'hot', { touch: true, deviceMode: 'shared', profile: { v: 2, mode: 'shared', ownerId: '', sec: 'grill' } });
+        m.screenHotMonday = await look(p); await p.screenshot({ path: path.join(OUT, d + '-screen-hot-monday-1920.png') }); await p.context().close();
+      }
       // the head chef's Today view
       for (const [w, h] of [[390, 844], [1280, 800]]) {
         p = await F.L.open(F.browser(), '#/cleaning', { who: 'sam', width: w, height: h, base: F.base(), extra: F.cleaning, clock: F.WED, wait: 1000 }); await ready(p); await apply(p); await F.L.settle(p, 300);
