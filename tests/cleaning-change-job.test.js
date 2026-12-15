@@ -82,5 +82,26 @@ const note = p => p.evaluate(() => (document.querySelector('.cln-save-note') || 
     ok(opened && await p.locator('[data-cln="change-job"]').count() === 0, 'a cook\'s open job has no Change link');
   });
 
+  /* Fix where you see it on a section screen (15 Dec 2026, docs/chef-first.md): a chef who signs in on a shared kitchen
+     screen gets the same Change this job, so the role words a cook reads there ("CELLAR staff") are changed on the spot.
+     A cook signed in on that screen gets none, as on a phone: changes go by who is signed in, not by the screen. */
+  await step('a chef on a shared section screen changes a job there', async () => {
+    p = await L.open(b, '#/cleaning', { who: 'sam', deviceMode: 'shared', clock: CLOCK, extra: fixture(), wait: 1000, width: 1920, height: 1008, touch: true });
+    await L.waitFor(p, () => !!document.querySelector('.cln-page') && !document.querySelector('.cln-loading'));
+    await p.click('[data-cln="group"][data-group="general"]');
+    await p.click(detail);
+    ok(await p.locator(change).count() === 1, 'section screen: an open job shows Change this job to the chef signed in');
+    await p.click(change);
+    await L.waitFor(p, () => !!document.querySelector('#cln-responsibility'));
+    ok(await p.inputValue('#cln-responsibility') === 'Supper chef', 'section screen: one tap opens the editor with the job\'s Responsible role to change');
+  });
+  await step('a cook on a shared section screen sees no Change link', async () => {
+    p = await L.open(b, '#/cleaning', { who: 'ann', deviceMode: 'shared', clock: CLOCK, extra: fixture(), wait: 1000, width: 1920, height: 1008, touch: true });
+    await L.waitFor(p, () => !!document.querySelector('.cln-page') && !document.querySelector('.cln-loading'));
+    const opened = await p.evaluate(() => { const d = document.querySelector('.cln-task-detail'); if (d) d.click(); return !!d; });
+    if (opened) await L.waitFor(p, () => !!document.querySelector('.cln-detail'));
+    ok(opened && await p.locator('[data-cln="change-job"]').count() === 0, 'section screen: a cook\'s open job has no Change link');
+  });
+
   await b.close(); L.report(R);
 })().catch(e => { console.error(e); process.exit(1); });

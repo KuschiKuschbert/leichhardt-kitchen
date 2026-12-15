@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## A cleaning job's role words, changed on a section screen, 15 December 2026
+
+The third Cleaning council listed a job's "who does it" words ("CELLAR staff") as seen on the section screens but changed only from the chef's Today (`docs/chef-first.md`). Checked in the click-test stand-in: a chef signed in on a shared kitchen screen gets **Change this job** on the open job, and it opens the editor at its Responsible role. A cook signed in there gets no link, as on a phone. No change to the book; two checks guard it.
+
+Files: `tests/cleaning-change-job.test.js` (the section screen, chef and cook), `docs/chef-first.md`.
+
 ## The Pass check is the Second check, 15 December 2026
 
 The owner's word for the second person's check on a cleaning job (`docs/head-chef-decisions.md`). Cleaning, Night close, Records and the Cleaning how-to say "Awaiting second check", **Confirm second check** and "second checker" instead of the Pass check. Words only; the saved fields and the rules are unchanged.
