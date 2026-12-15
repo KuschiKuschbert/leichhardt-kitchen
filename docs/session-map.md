@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Cleaning: one way of saying record each, 15 December 2026
+
+Plain words, from the chef-first list (`docs/chef-first.md`, 13 Dec 2026). Night close's count line for a step with a job recorded after each service said "Record each occurrence"; it says "Record each", as the cook's page and Night close's own step tab do (the older guide's line, and the line read aloud). A chef's Cleaning page said "Jobs done after each service, prep or use count each time one is recorded"; it now says the cook's sentence, "Jobs after each service, prep or use: record each one. The count only knows the ones recorded." Found while testing: a Pack down that holds a job recorded each service says "Record each" on its tab where it should say "2 left", and can never be done (`K.summary()` never marks such a job done), so that section's Finish never shows. Left for the head chef (open work, item 5).
+
+Files: `js/cleaning.js` (`closeStep()`, `CLOSE_COUNTS`, the chef's line), `tests/night-close-look.test.js`, `tests/cleaning-sections.test.js`, `tests/proofs/cleaning-record-words.proof.js` (new), `docs/chef-first.md`, `docs/open-work.md`.
+
 ## Cleaning design M: the council's last checks, 15 December 2026
 
 The council's brief left four things to check in the built page ([brief](cleaning-name-look-options/brief.md), Chosen). Dark mode does not apply: the book has one look. Its own colours pass 4.5:1 on each piece's real surface (the header words on the steel 5.51:1, the rest 6.73:1), and a tick moves nothing on the page, at 390 px and on a 1920 x 1080 section screen, at normal and Extra large text. The other two were checked in #1149. No change to the book.

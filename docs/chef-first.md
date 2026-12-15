@@ -37,14 +37,13 @@ Already done this way: a staff request that matches no supplier item (**...is on
 
 ### Plain words
 
-Done 2 December 2026: Cleaning (one word, job; no "coverage", "occurrences" or "repeats apply"; two lines were missed and are back in the table below, 13 Dec 2026), Before service ("minimums" and "other names"), pings, minutes, the expiry check and a past day on Today's team.
+Done 2 December 2026: Cleaning (one word, job; no "coverage", "occurrences" or "repeats apply"; two lines were missed and are back in the table below, 13 Dec 2026; those two done 15 Dec 2026: Night close's count says "Record each", and a chef's line about jobs recorded each time is the cook's sentence), Before service ("minimums" and "other names"), pings, minutes, the expiry check and a past day on Today's team.
 
 Done 2 December 2026 (admin): supplier errors say what to do and label any code "for the owner"; a new recipe's "Short id" is its Link name, filled in from its name; the kitchen PIN change and the backup no longer talk about "rules"; Reports prints what was left out in words; the admin rooms are Things to check, Where items came from, Name links, Saved name links, Training checks and Prep minimums (owner's choice).
 
 | On screen | Where | Plainer |
 | --- | --- | --- |
 | "groups" and "sections" for the same thing | Cleaning | One word |
-| "Record each occurrence" (`js/cleaning.js:1207`, and the close guide's match in `js/night-close.js`) and "Jobs done after each service, prep or use count each time one is recorded" (`js/cleaning.js:1309`) | Cleaning, cook's page (13 Dec 2026) | "Record this time"; the counting line for chefs only, or gone |
 | "Awaiting Pass check", "Verify Pass check" | Cleaning | The head chef's word for the second person's check (the head chef's call) |
 | "Coverage", "Available infrastructure", "Source counts", "Data quality", "Recorded evidence", "generation" | Admin analysis rooms (`js/admin-intelligence.js`) (13 Dec 2026) | "Days counted", "Names the book could not match", "where it was written"; the infrastructure counts folded away or gone |
 | "The Nightly learning run in GitHub needs a look." | Inbox, the Nightly run row (`js/admin-dashboard.js:371`) (13 Dec 2026) | "Last night's numbers did not come in. Tell the owner." |

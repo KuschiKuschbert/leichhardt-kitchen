@@ -1224,7 +1224,7 @@
     });
     result.checked = !unavailable && result.done === tasks.length;
     result.label = unavailable || (refused ? 'Refused, try again' : unsent ? 'Not sent' : unsaved ? 'Not recorded' : blocked ? 'Unable to complete' : pass ? 'Awaiting Pass check' :
-      event ? 'Record each occurrence' : !tasks.length ? 'No jobs due' : result.checked ? 'Done' : result.done + ' of ' + result.total + ' done');
+      event ? 'Record each' : !tasks.length ? 'No jobs due' : result.checked ? 'Done' : result.done + ' of ' + result.total + ' done');
     return result;
   }
   function closeSnapshot(day, sectionId, tasks, records, reason, lists) {
@@ -1276,7 +1276,7 @@
      guide names the step and shows its state, so the page holds the station's rows in the day page's words, the floor
      reminder on Pack down, and a reason in words only when there is one (a link missing, the day ended, a failed read).
      An older guide asks for no compact view and keeps the count line and Refresh. */
-  var CLOSE_COUNTS = /^(\d+ of \d+ done|Done|No jobs due|Not sent|Not recorded|Refused, try again|Unable to complete|Awaiting Pass check|Record each occurrence)$/;
+  var CLOSE_COUNTS = /^(\d+ of \d+ done|Done|No jobs due|Not sent|Not recorded|Refused, try again|Unable to complete|Awaiting Pass check|Record each)$/;
   function drawClose() {
     var day = closeView.day, sectionId = closeView.sectionId, step = closeView.step, compact = !!closeView.compact;
     var reason = closeReadReason(day, sectionId);
@@ -1326,7 +1326,7 @@
     M.root.innerHTML = '<div class="nb-wrap cln-page' + (chef ? ' cln-chef-page' : '') + '" data-cln-view="' + (setup ? 'setup' : week ? 'week' : 'today') + '">' + toolbar + (setup ? editor() :
       '<section class="nb-page cln-book" aria-labelledby="rtitle"><header class="nb-ph"><div><h2 class="nb-title" id="rtitle" tabindex="-1">Cleaning</h2><span class="nb-date">' + esc(week ? 'Week commencing ' + longDay(M.week) : longDay(T.day())) + '</span></div>' + (!week && M.state === 'ok' && today.length ? (chef ? '<div class="nb-prog cln-progress">' + totals.complete + '/' + totals.total + '<small>' + (totals.events ? 'done so far' : 'done today') + '</small></div>' : staffLead ? readLine(false, '', true) : staffCount(totals)) : '') + '</header>' + (!week && staffLead ? '' : readLine(!chef && M.state === 'ok' && today.some(packSection) && !staffLead, staffPlan && staffPlan.mate && staffPlan.mate.name)) + (week || setup ? '' : whoLine()) +
       (staffLead ? '' : '<div class="cln-temperature"><button type="button" class="p-link" data-cln="temperature" aria-expanded="' + M.temperatureOpen + '">Temperature logs: morning and before dinner service</button>' + (M.temperatureOpen ? '<p class="hint">Temperature logs must be completed first thing in the morning and before dinner service. The temperature log is not connected here. Record readings in the venue\'s temperature log. Cleaning checks do not record or validate temperatures.</p>' : '') + '</div>') + earlierNotice() +
-      (!week && M.state === 'ok' && (totals.events && !staffHint || totals.awaiting || totals.blocked) ? '<p class="hint cln-coverage">' + (totals.events && !staffHint ? 'Jobs done after each service, prep or use count each time one is recorded. ' : '') + (totals.awaiting ? totals.awaiting + ' awaiting Pass check. ' : '') + (totals.blocked ? totals.blocked + ' unable to complete.' : '') + '</p>' : '') +
+      (!week && M.state === 'ok' && (totals.events && !staffHint || totals.awaiting || totals.blocked) ? '<p class="hint cln-coverage">' + (totals.events && !staffHint ? REPEATS + ' ' : '') + (totals.awaiting ? totals.awaiting + ' awaiting Pass check. ' : '') + (totals.blocked ? totals.blocked + ' unable to complete.' : '') + '</p>' : '') +
       '<div class="nb-body cln-body">' + (M.state === 'error' ? clnFailLine() : M.state !== 'ok' ? loading() : week ? weekly() : chef ? chefDaily(T.day()) : daily(T.day(), staffGroups, staffPlan)) + '</div></section>') + '</div>';
   }
   // A detour returns after the book confirms its save. Opening details or starting a new occurrence keeps the job open.
