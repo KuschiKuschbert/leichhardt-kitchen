@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Cleaning says section or list, never group, 15 December 2026
+
+Chef first, plain words (`docs/chef-first.md`). A chef's Cleaning said "groups" for its lists and "sections" for the kitchen's sections. It now says section for the kitchen's and list for a cleaning list: the Today search, Repeat jobs' picker and search, the section jobs' Load and the Pack down links. Words only; nothing moves.
+
+Files: `js/cleaning.js`, `tests/cleaning-chef-layout.test.js` and `tests/cleaning-sections.test.js` (the new words; 7 checks fail on the old page), `tests/proofs/cleaning-one-word.proof.js`, `docs/chef-first.md`, `docs/session-map.md`.
+
 ## The retired Training pages' code comes out of the admin module, 15 December 2026
 
 Found by the plain-words change on Match item names (`docs/open-work.md`). The Training and Saved assessments pages were retired on 10 Nov 2026 and a person's page in Team stopped showing assessments the same day, but `js/admin-intelligence.js` still drew them: `training()`, `trainingRecords()`, the training form, its save and next steps, and `personTraining()` and `showPerson()`, which nothing called. They are gone, 132 lines; the name-match rooms and Where items came from are unchanged. Saved `training/*` records, their rules and the backup stay (`docs/cross-training-options/brief.md`).
