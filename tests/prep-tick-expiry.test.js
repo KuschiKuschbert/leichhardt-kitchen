@@ -45,11 +45,14 @@ async function advanceTo(page, target) {
 async function check(browser, width) {
   const [writer, reader] = await Promise.all([open(browser, 390, 'prep-writer'), open(browser, width, 'prep-reader')]);
   try {
-    if (width === 390) await reader.locator(next).scrollIntoViewIfNeeded();
+    // in one step in the page: the list can draw again just after it opens, and a line found first and scrolled after
+    // was the old one ("Element is not attached to the DOM"; docs/flaky-tests.md)
+    if (width === 390) await reader.evaluate(s => document.querySelector(s).scrollIntoViewIfNeeded(), next);
     const saved = await acknowledgedTick(writer, reader), counts = await usage(reader);
     let touch;
     if (width === 390) {
-      const box = await reader.locator(next).boundingBox();
+      // measured in one step too: a box asked for after the line was found can come back empty if a draw lands between
+      const box = await reader.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; }, next);
       const finger = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
       touch = await reader.context().newCDPSession(reader);
       await reader.evaluate(() => {

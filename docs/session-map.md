@@ -2,6 +2,42 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Reports: the CSV export test holds the error log, 16 December 2026
+
+`tests/csv-text.test.js` compared every saved record before and after each export. The admin panel's start, about 40 draws in the stand-in, makes the error log record "Screen redrawn again and again" and send it 5 s later, during a later export on a slow runner. The test now sends it first and holds the log; the check names any changed path. First event sent during an export: old fails, new passes ([flaky tests](flaky-tests.md#the-admin-panels-own-redraw-event-during-an-export)). Tests only.
+
+Files: `tests/csv-text.test.js`, `docs/flaky-tests.md`.
+
+## Prep: the tick expiry test scrolls in one step, 16 December 2026
+
+`tests/prep-tick-expiry.test.js` scrolled the reader's next line with a locator, which finds the line and then scrolls it; a redraw in between left it scrolling the old line. It now scrolls in one step in the page. Line swapped between finding and scrolling: old fails with the CI message, new passes ([flaky tests](flaky-tests.md#a-line-found-first-and-scrolled-after)). Tests only.
+
+Files: `tests/prep-tick-expiry.test.js`, `docs/flaky-tests.md`.
+
+## Prep standards: the error log is held during the PIN copy check, 16 December 2026
+
+`tests/prep-standards-recovery.test.js` still retried after #1126. The error log's "Screen redrawn again and again" event could be logged for the first time during the PIN copy (the stand-in answers at once, so the admin panel's start, the Backup and the copy's progress draws pass the log's line) and sent to the old kitchen between the two pictures. The test now holds the log's sends after the first picture; the check is unchanged. First event sent during the copy: old fails with the CI message, new passes ([flaky tests](flaky-tests.md#the-error-logs-own-event-during-a-pin-copy)). Tests only.
+
+Files: `tests/prep-standards-recovery.test.js`, `docs/flaky-tests.md`.
+
+## April Fools: the copy-goes check waits for the copy to leave, 16 December 2026
+
+The most retried file after the 14 Dec fixes, with chef-hat-dialog. `tests/april-fools.test.js` read the copy's opacity in the frame the reveal card came, when its 260 ms fade had not moved yet. It now waits for the copy to be taken off the page. Fade held back: old fails with the CI message, new passes ([flaky tests](flaky-tests.md#a-fade-read-in-its-first-frame)). Tests only.
+
+Files: `tests/april-fools.test.js`, `docs/flaky-tests.md`.
+
+## Wastage: the suggestion test clicks the chip by name, 16 December 2026
+
+One of the three most retried files after the 14 Dec fixes (seven retries). `tests/waste-order-entry.test.js` held the Rice chip across a redraw (a toast ending, or the waste list's own update); on a slow runner the held button was gone. It now clicks the chip by name when it taps. Forced redraw: old fails with the CI message, new passes ([flaky tests](flaky-tests.md#a-chip-held-across-a-toasts-end)). Tests only.
+
+Files: `tests/waste-order-entry.test.js`, `docs/flaky-tests.md`.
+
+## Chef hat: the Sign in focus check is one step, 16 December 2026
+
+The most retried file after the 14 Dec fixes, with april-fools. `tests/chef-hat-dialog.test.js` found the PIN box, then asked if it had the focus; a redraw in between left it asking about the old box. It now asks in one step. Forced redraw: old fails with the CI message, new passes ([flaky tests](flaky-tests.md#a-pin-box-found-first-and-checked-after)). Tests only.
+
+Files: `tests/chef-hat-dialog.test.js`, `docs/flaky-tests.md`.
+
 ## Undo leaves another phone's change alone, 15 December 2026
 
 The second session's review found three Undos that wrote the old value back without looking: Prep's Change amount and Move to section (`lmFixSave()`), Urgent (`toggleUrgent()`), and the put-back on the first line when Add anyway is tapped (`addToTwin()`). Each now finds the line first. If another phone has changed or removed it since, Undo changes nothing and says so through `undoMiss()`, as Wastage's Change amount already did; Add anyway takes back only the fields that still hold its add. Urgent on a past day now also calls `markPast('p', day)`, so other phones read that day again. Note: `docs/action-feedback.md` (rule 6). Checks: `tests/undo-other-phone.test.js` (6 of 11 fail on the old code).
