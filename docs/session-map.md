@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Cleaning design M: counts beside their lists, small lines in full, 15 December 2026
+
+The owner chose design M from the third Cleaning council ([brief](cleaning-name-look-options/brief.md)). A cook whose section leads has no count in the header: Checked and Refresh sit there, and each list counts beside its heading, so a cook from another section at a section screen no longer reads that screen's count over their own. "Your section today · section clean 0 of 2" when a section clean waits under Pack down. Small lines show in full. Rows say "Record each service" and "1 of 1 recorded", aloud too. The chef's Today counts each group line one way. A cook with no section keeps the day's count.
+
+Files: `js/cleaning.js` (`sayState()`, `readLine()` in the header, `staffCount()` for a cook with no section, `metaAttrs()`, the chef's group lines), `tests/cleaning-sections.test.js`, `tests/cleaning-chef-layout.test.js`, `tests/proofs/cleaning-design-m.proof.js` (new), `docs/cleaning-schedule.md`, `docs/design-patterns.md`, `README.md`.
+
 ## Cleaning's name and look, a third council, 15 December 2026
 
 The owner asked for a fresh service council on Cleaning's tab name and page design (open item 5), after two earlier councils had chosen both (26 November, 1 December). Round 1: keep the name Cleaning, 5 of 5; Build smaller on the look, 5 of 5 (the header count on a shared screen, "0 of 0", plain small lines, the chef's Today view). "0 of 0" was fixed on its own (#1148). Round 2 and the head chef's choice: [brief](cleaning-name-look-options/brief.md).

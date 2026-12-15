@@ -46,7 +46,10 @@ async function pageTo(p, name, page) {
     p = await open(b, { width: 390 }); if (!await contract(p, 'Today')) return;
     const before = await reads(p);
     const initial = await p.$$eval('[data-cln="group"]', es => es.map(e => ({ id: e.getAttribute('data-group'), open: e.getAttribute('aria-expanded'), text: e.textContent })));
-    ok(initial.map(g => g.id).join(',') === 'general,hot,grill,pans,floor' && initial.every(g => g.open === 'false' && /\d/.test(g.text)), 'Today: five ordered, closed summaries show workload before any task rows');
+    ok(initial.map(g => g.id).join(',') === 'general,hot,grill,pans,floor' && initial.every(g => g.open === 'false' && /\d|Record each/.test(g.text)), 'Today: five ordered, closed summaries show workload before any task rows');
+    // Cleaning design M (head chef, 15 Dec 2026): each group line counts one way; a group recorded each time says Record each
+    const words = Object.fromEntries(await p.$$eval('[data-cln="group"]', es => es.map(e => [e.getAttribute('data-group'), [e.querySelector('.cln-fold-count').textContent, e.querySelector('small').textContent]])));
+    ok(Object.values(words).every(([n]) => /^\d+ left$|^Record each$|^\d+ recorded$/.test(n)) && !Object.values(words).some(([n, s]) => /\d+\/\d+ done so far|\bjobs?$/.test(s + ' ' + n)), 'Today: every group line counts one way, never "0/0 done so far" or "28 jobs" beside "0/27" (' + JSON.stringify(words) + ')');
     ok(await p.locator('.cln-row').count() === 0, 'Today: closed groups keep the initial programme bounded');
     await p.locator(group('pans')).focus(); await p.keyboard.press('Enter');
     const first = await p.$$eval('[data-cln-group="pans"] .cln-row', es => es.map(e => e.getAttribute('data-id')));
