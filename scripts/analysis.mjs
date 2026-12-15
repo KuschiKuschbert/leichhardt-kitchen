@@ -14,10 +14,9 @@ const bytes = x => Buffer.byteLength(JSON.stringify(x));
    a fingerprint per day: only days whose lines changed are written (about 60 the first night, then 1 to 3), and a day
    that left the window is deleted. A day too large for one record gets none, and the phones read its lines. */
 export const DIGEST_DAYS = 60;
-/* Today's team, step 4 (head chef, 7 Nov 2026): every section allocated or worked counts for training. teamsum/main
-   holds the last 30 days' shifts worked per person and section (the chef's plans and each cook's own picks and moves),
-   each person's usual section per weekday and shift from the last 8 weeks' plans, and who is In training on which
-   section. Read by the chefs' pages (1 read), never by staff. Costs about 56 reads for the plans and one per person
+/* Today's team, step 4 (head chef, 7 Nov 2026). teamsum/main holds the last 30 days' shifts worked per person and
+   section (the chef's plans and each cook's own picks and moves) and each person's usual section per weekday and shift
+   from the last 8 weeks' plans. Read by the chefs' pages (1 read), never by staff. Costs about 56 reads for the plans and one per person
    per day for the picks (about 360 for 12 people). */
 export const TEAM_DAYS = 30, TEAM_WEEKS = 8;
 const byId = list => list.slice().sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
@@ -67,10 +66,10 @@ export async function analyse(K, options = {}) {
   const suppliers = await read(K.collection('suppliers'));
   const recipes = await read(K.collection('recipes'));
   const guides = await read(K.collection('guides'));
-  // For the Dashboard's Needs you: the people, sections and assessments the Review desk counts with (1 read + 1 per record).
+  // The book's settings: fixed past days, the people's names, the sections and what staff see (1 read). The training records are
+  // no longer read: who was In training went with the Training pages (10 Nov 2026) and nothing showed it (15 Dec 2026).
   const cfgSnap = await K.collection('config').doc('main').get(); reads += 1;
   const cfg = cfgSnap.exists ? cfgSnap.data() : {};
-  const training = await read(K.collection('training'));
   const refsPrint = hash(byId(refs));
   const bundled = { window: {} };
   runInNewContext(readFileSync(new URL('../js/data.js', import.meta.url), 'utf8'), bundled, { timeout: 1000 });
@@ -221,15 +220,13 @@ export async function analyse(K, options = {}) {
   const board = { v: 1, generation, at, from, to, days: dash, cleanFrom };
   // Needs you: the Review desk's two queues, counted with the same shared code (js/analysis-core.js). Counts only, no names.
   const pub = Object.fromEntries(publications);
-  const people = (Array.isArray(cfg.people) ? cfg.people : []).filter(p => p && typeof p.id === 'string' && p.active !== false).map(p => ({ id: p.id, name: String(p.name || '') }));
-  const secs = (Array.isArray(cfg.kitSecs) ? cfg.kitSecs : []).filter(x => x && !x.off && typeof x.name === 'string' && x.name.trim()).map(x => x.name);
   // the training counts went with the written assessments (10 Nov 2026) and nothing read them (13 Nov 2026, R4)
   board.needs = { links: core.linkQueue(pub['90'], refs).length };
   if (bytes(board) > 700000) throw new Error('analysis-dashboard-too-large');
   // plain objects for Firestore (the shared code builds them without a prototype)
   const teamsum = JSON.parse(JSON.stringify({ v: 1, at, day: today, from: shiftFrom, to,
     days: core.teamStints(plans, picks, Array.isArray(cfg.kitSecs) ? cfg.kitSecs : [], shiftFrom, to),
-    usual: core.teamUsual(plans, today, TEAM_WEEKS), learn: core.teamLearning(training, people, secs),
+    usual: core.teamUsual(plans, today, TEAM_WEEKS),
     // Dishy picked fairly (6 Dec 2026): { person: [last day, times] } over the same 8 weeks of plans, no new read
     dishy: core.teamDishy(plans, teamFrom, to),
     // usual break times (9 Dec 2026): the split (2 hours or more) and meal break start most used per weekday and
