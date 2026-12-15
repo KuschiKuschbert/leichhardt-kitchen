@@ -671,14 +671,21 @@
   }
   /* Ingredient memory, worked out from the saved links, never stored: which supplier item a card line (name and note)
      was linked to before. A part counts only when it pairs with exactly one line of its dish's card and that line with
-     only that part. Links that disagree give no memory for the line. */
-  function cardMemory(links, recipes, catalogue) {
+     only that part. Links that disagree give no memory for the line.
+     A part saved with its card line (line, open item 21) is that line's, by its key. Any other part pairs by amount
+     with a trim under 50 % (countsLine()), and not at all in a dish whose card changed under its link (short, from
+     cardShort()): 165 g of topside linked against 150 g would fit the 90 g bacon line once the topside went up. */
+  function cardMemory(links, recipes, catalogue, short) {
     var active = new Set(activeItems(catalogue).map(function (c) { return itemKey(c.sid, c.item.id); })), memory = new Map(), clash = new Set();
     (links || []).forEach(function (link) {
       var card = link && link.parts && link.parts.length ? dishCard(link.name, recipes).recipe : null;
       if (!card) return;
       var lines = cardLines(card).filter(function (l) { return l.kind === 'amount'; });
-      var pairs = link.parts.map(function (p) { return lines.filter(function (l) { return fits(p, l); }); });
+      var moved = !!(short && typeof short.has === 'function' && short.has(nameKey(link.name)));
+      var pairs = link.parts.map(function (p) {
+        if (typeof p.line === 'string' && p.line) return lines.filter(function (l) { return l.key === p.line; });
+        return moved ? [] : lines.filter(function (l) { return countsLine(p, l); });
+      });
       pairs.forEach(function (hits, i) {
         if (hits.length !== 1 || pairs.filter(function (h) { return h.indexOf(hits[0]) >= 0; }).length !== 1) return;
         var p = link.parts[i], k = itemKey(p.sid, p.iid), line = hits[0];
@@ -693,10 +700,10 @@
   /* What a dish's card can fill in its link. Each line with an amount gets its supplier item from memory, else one clear
      name match; lines without one are named as not counted, with house recipes and To come. A size in the till name
      that differs from the card's ("300g Rump Special" against the 250 g card) leaves that amount for the chef to type. */
-  function cardFill(name, recipe, links, recipes, catalogue) {
+  function cardFill(name, recipe, links, recipes, catalogue, short) {
     if (!recipe) return null;
     var others = (links || []).filter(function (l) { return nameKey(l.name) !== nameKey(name); });
-    var memory = cardMemory(others, recipes, catalogue), all = activeItems(catalogue), sizes = tillSizes(name), portion = tillPortion(name);
+    var memory = cardMemory(others, recipes, catalogue, short), all = activeItems(catalogue), sizes = tillSizes(name), portion = tillPortion(name);
     var lines = cardLines(recipe).map(function (l) {
       if (l.kind !== 'amount') return l;
       var pick = memory.get(l.key), from = pick ? 'links' : '';
@@ -774,14 +781,25 @@
      (275 g against the 250 g card is 10 %). Never stored: worked out from the saved links and the cards, the card by its
      name or the one card it looks like (dishGuess). A part counts only when it pairs with exactly one weighed line of the
      card, and never from a till name with a serve size or another size than the card's (a Large is not 60 % trim). No trim is not kept: No trim is one tap already. Returns Map(item key -> [{ pct, name, n }]): each different
-     answer with the first dish that gave it and how many did, most used first, at most two. */
+     answer with the first dish that gave it and how many did, most used first, at most two.
+     A part saved with its card line (lineQ, open item 21) gives its trim against that line exactly, whatever the card
+     says now. Any other part is paired by amount, with a trim under 50 % as everywhere in Sales links, and not at all in
+     a dish whose card changed under its link (short, from cardShort()): its amount was for the card before, so 165 g
+     linked as 150 g plus 10 % would read 83 % on a 90 g bacon line once the topside went up to 180 g. */
   function trimSaid(bought, line) {
     var raw = (bought / line.amount - 1) * 100, whole = Math.round(raw), back = withTrim(line.amount, line.unit, whole);
     var small = line.unit === 'g' || line.unit === 'ml';
     return back !== null && Math.abs(back - bought) <= (small ? 0.5 : 0.0005) + 1e-9 ? whole : Math.round(raw * 10) / 10;
   }
-  function trimMemory(links, recipes, catalogue) {
+  function trimMemory(links, recipes, catalogue, short) {
     var active = new Set(activeItems(catalogue).map(function (c) { return itemKey(c.sid, c.item.id); })), said = new Map();
+    var keep = function (p, line, name) {
+      var k = itemKey(p.sid, p.iid), bought = C.convert(Number(p.amount), p.unit, line.unit), pct = bought === null ? 0 : trimSaid(bought, line);
+      if (!active.has(k) || !(pct > 0) || pct >= 50) return;
+      var list = said.get(k) || [], same = list.find(function (m) { return m.pct === pct; });
+      if (same) same.n++; else list.push({ pct: pct, name: name, n: 1 });
+      said.set(k, list);
+    };
     (links || []).forEach(function (link) {
       if (!link || !link.parts || !link.parts.length) return;
       // a serve size or another size in the till name is not the card's serve: its extra is not trim
@@ -794,15 +812,15 @@
           return same !== null && Math.abs(same - l.amount) > 1e-9;
         });
       });
-      var pairs = link.parts.map(function (p) { return lines.filter(function (l) { return fits(p, l); }); });
+      var moved = !!(short && typeof short.has === 'function' && short.has(nameKey(link.name)));
+      var pairs = link.parts.map(function (p) {
+        var own = savedLine(p);
+        if (own) { keep(p, own, link.name); return []; }
+        return moved ? [] : lines.filter(function (l) { return countsLine(p, l); });
+      });
       pairs.forEach(function (hits, i) {
         if (hits.length !== 1 || pairs.filter(function (h) { return h.indexOf(hits[0]) >= 0; }).length !== 1) return;
-        var p = link.parts[i], k = itemKey(p.sid, p.iid), line = hits[0];
-        var bought = C.convert(Number(p.amount), p.unit, line.unit), pct = bought === null ? 0 : trimSaid(bought, line);
-        if (!active.has(k) || !(pct > 0) || pct >= 100) return;
-        var list = said.get(k) || [], same = list.find(function (m) { return m.pct === pct; });
-        if (same) same.n++; else list.push({ pct: pct, name: link.name, n: 1 });
-        said.set(k, list);
+        keep(link.parts[i], hits[0], link.name);
       });
     });
     said.forEach(function (list, k) {
@@ -861,7 +879,7 @@
       if (!recipe) { out.review.push({ name: d.name, reason: 'Its recipe card is not in the book any more.' }); return; }
       var mine = { name: d.name, qty: d.qty, recipe: brief(recipe), entries: [], open: false, held: false };
       Object.defineProperty(mine, 'card', { value: recipe, enumerable: false });
-      cardFill(d.name, recipe, links, recipes, catalogue).lines.forEach(function (l) {
+      cardFill(d.name, recipe, links, recipes, catalogue, answers.short).lines.forEach(function (l) {
         if (l.kind !== 'amount') return;
         var chef = chefItems.has(l.key), pick = chef ? chefItems.get(l.key) : l.item, from = chef ? 'chef' : l.from;
         var c = pick && byItem.get(itemKey(pick.sid, pick.iid));
@@ -1091,6 +1109,12 @@
      the part counted that amount, the line now is the same kind of unit and went up from it, and the new amount counts
      the line now; the rounding is the card fill's (withTrim()), so 165 g for a 150 g line is 198 g for 180 g.
      Anything else gives null: no Update, and the chef checks the link with Change. */
+  // The card line a part was saved for, as the card said it then (lineQ): a weighed amount the part counts, or null
+  function savedLine(part) {
+    if (!part || typeof part.lineQ !== 'string' || typeof part.line !== 'string') return null;
+    var was = cardLines({ ingredients: [{ name: 'line', q: part.lineQ }] })[0];
+    return was && was.kind === 'amount' && was.unit && weighed(was.unit) && countsLine(part, was) ? was : null;
+  }
   function lineUpdate(part, line) {
     if (!part || typeof part.lineQ !== 'string' || !line || line.kind !== 'amount') return null;
     var was = cardLines({ ingredients: [{ name: 'line', q: part.lineQ }] })[0];

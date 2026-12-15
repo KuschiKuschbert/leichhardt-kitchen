@@ -28,7 +28,7 @@ module.exports = {
     // 165 g is the card's 150 g plus 10 %: linked from the card with its line, or before step 2 with none
     const part = more => ({ sid, iid: topside.id, amount: 165, unit: 'g', perOrder: 1000, orderUnit: 'kg', catalogueKey: C.catalogKey(topside), ...more });
     const sarnie = 'Steak Sandwich';
-    const rows = [{ name: sarnie, qty: 40 }];
+    const rows = [{ name: sarnie, qty: 40 }, { name: 'Lunch Special', qty: 9 }];
     const raised = book('steak-sandwich'); raised.ingredients.find(i => i.name === 'Topside steak').q = '180 g';
     const salesDoc = F.key(['suppliersales', 'weekly']);
     const seed = links => {
@@ -94,6 +94,22 @@ module.exports = {
     });
     await P.check('A link with no card line says Check this link with Change, with no Update', async () =>
       /Check this link with Change\./.test(await row(o, sarnie).innerText().catch(() => '')) && await row(o, sarnie).locator(su('sales-update')).count() === 0);
+    await P.step('Bo links another dish, the Lunch Special, from the Steak Sandwich card', o, async () => {
+      await o.click(su('sales-all'));
+      await row(o, 'Lunch Special').locator(su('sales-link')).click();
+      await L.pick(o, '[data-sf="sales-card"]', 'steak-sandwich').catch(() => {});
+      await o.locator('[data-su="sales-trim-add"][data-part="0"]').waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
+      await show(o, '.su-trim');
+    });
+    await P.check('The old 165 g is not read against the raised card: no "83 %" trim chip, and no topside offered for the bacon', async () => {
+      const chips = await o.locator(su('sales-trim-same')).allInnerTexts();
+      return await o.locator('[data-sf="sales-item"]').count() === 1 && !chips.some(t => /83/.test(t)) && chips.length === 0;
+    });
+    await P.step('Bo goes back to the list', o, async () => {
+      await o.click(su('sales-close-link'));
+      await row(o, sarnie).waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
+      await show(o, '.su-card-changed');
+    });
     await P.step('Bo taps Change: the card shows with Fill again from the recipe card', o, async () => {
       await row(o, sarnie).locator(su('sales-link')).click();
       await o.locator(su('sales-card-again')).waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});

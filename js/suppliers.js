@@ -825,7 +825,7 @@
     freshCards().then(function (how) {
       if (mine !== cardsToken || sale !== M.sales || sale.cards !== 'checking') return;
       sale.cards = how === 'ok' ? 'ok' : how === 'wait' ? 'wait' : 'no';
-      if (sale.calc) sale.calc.short = null;
+      if (sale.calc) { sale.calc.short = null; sale.calc.trims = null; }
       if (how === 'ok' && M.root) draw();
       else if (how === 'wait') cardsWaitOver(sale);   // the earlier look ended as the limit came: look now
     });
@@ -866,6 +866,9 @@
     if (!calc.short) calc.short = core.cardShort(M.sales.data.links, salesRecipes(), salesCardChanges());
     return calc.short;
   }
+  // The trims saved links show, worked out with the dishes whose card changed under their link (salesShort()): those
+  // give only the trims saved with their card line. Worked out again when the cards are looked at again.
+  function salesTrims() { return salesCore().trimMemory(M.sales.data.links, salesRecipes(), M.suppliers || [], salesShort()); }
   function salesDate(date) { return window.LK_CUT ? window.LK_CUT.dateText(date) : date; }
   // Above Link from the recipe cards: how many dishes still to link a card can answer, worked out once per sales save
   function salesCardsLine() {
@@ -1160,7 +1163,7 @@
   }
   // Fill the form from a card: every line with one clear supplier item becomes a part; what the chef already chose stays
   function salesCardFill(form, recipe) {
-    var fill = salesCore().cardFill(form.name, recipe, M.sales.data.links, salesRecipes(), M.suppliers || []);
+    var fill = salesCore().cardFill(form.name, recipe, M.sales.data.links, salesRecipes(), M.suppliers || [], salesShort());
     form.card = { id: recipe.id, name: recipe.name, lines: fill.lines };
     var keep = form.parts.filter(function (p) { return p.iid || String(p.amount).trim(); });
     form.parts = keep.concat(fill.lines.filter(function (l) { return l.kind === 'amount' && l.item; }).map(salesCardPart)).slice(0, 8);
@@ -1204,7 +1207,7 @@
   function salesTrimsFor(p) {
     var calc = salesResults(), core = salesCore();
     if (!calc || !p.iid) return [];
-    if (!calc.trims) calc.trims = core.trimMemory(M.sales.data.links, salesRecipes(), M.suppliers || []);
+    if (!calc.trims) calc.trims = salesTrims();
     // the dish being linked is never its own memory: Fill again from the recipe card fills a dish that has a link, and
     // its old amount against a raised card is no trim
     var mine = M.sales.link ? core.nameKey(M.sales.link.name) : '';
@@ -1441,11 +1444,11 @@
   function portionAssets() {
     if (!portionLoad) portionLoad = salesWithAssets().then(function () {
       return Promise.all([
-        window.LK_SUP_PORTION && window.LK_SUP_PORTION.api === 2 ? null : A.load('js/supplier-portion.js?v=3'),
+        window.LK_SUP_PORTION && window.LK_SUP_PORTION.api === 3 ? null : A.load('js/supplier-portion.js?v=4'),
         window.LK_SUP_SALES_REPORT && window.LK_SUP_SALES_REPORT.portion === 1 ? null : A.load('js/supplier-sales-report.js?v=3')
       ]);
     }).then(function () {
-      if (!window.LK_SUP_PORTION || window.LK_SUP_PORTION.api !== 2 || !window.LK_SUP_SALES_REPORT || window.LK_SUP_SALES_REPORT.portion !== 1 || typeof salesCore().cardPlan !== 'function') throw { code: 'version' };
+      if (!window.LK_SUP_PORTION || window.LK_SUP_PORTION.api !== 3 || !window.LK_SUP_SALES_REPORT || window.LK_SUP_SALES_REPORT.portion !== 1 || typeof salesCore().cardPlan !== 'function') throw { code: 'version' };
       salesReportLoad = Promise.resolve(window.LK_SUP_SALES_REPORT);
     }).catch(function (e) { portionLoad = null; throw e; });
     return portionLoad;
@@ -1475,9 +1478,11 @@
         trims: function () {
           var calc = salesResults(), core = salesCore();
           if (!calc) return new Map();
-          if (!calc.trims) calc.trims = core.trimMemory(M.sales.data.links, salesRecipes(), M.suppliers || []);
+          if (!calc.trims) calc.trims = salesTrims();
           return calc.trims;
         },
+        // the dishes whose card changed under their link: their old amounts fill no other dish's card
+        short: salesShort,
         ordered: salesOrdered
       });
       // A dish form or ticks left open would hold the links as they were before this page saves (council, 13 Dec 2026)
@@ -2777,7 +2782,7 @@
     if (cardsWaitOver(sale)) return;
     if (sale.cards !== 'no' || st !== 'ok') return;
     sale.cards = 'ok';
-    if (sale.calc) sale.calc.short = null;
+    if (sale.calc) { sale.calc.short = null; sale.calc.trims = null; }
     if (M.root && canRead()) draw();
   });
   // back online: the note goes, and a failed read tries once more a moment later, so Firestore has its connection back

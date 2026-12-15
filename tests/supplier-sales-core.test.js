@@ -931,3 +931,52 @@ test('a link made from the dish’s own recipe card keeps its card line; a guess
   const sum = S.cardPlan(two, book, [], stepFourCatalogue, { confirmed: new Set(S.cardPlan(two, book, [], stepFourCatalogue, {}).ingredients.map(i => i.key)), trim: yes.trim });
   assert.deepEqual(sum.map.rows.map(r => [r.qty, 'cardLine' in r]), [[220, false]]);
 });
+
+// The trim chip after a card went up (owner, 15 Dec 2026): an old amount against the raised card is no trim. A part
+// saved with its card line gives its trim against that line exactly; any other part pairs only under 50 %, and not
+// at all in a dish whose card changed under its link.
+test('trim memory: a saved card line is exact, a guess stays under 50 %, and a changed card gives no guess', () => {
+  const key = S.itemKey(supplierId, steak.id);
+  const sarnie = { ...cardSarnie, ingredients: [{ q: '180 g', name: 'Rump', note: 'grain-fed' }, { q: '90 g', name: 'Bacon' }] };
+  const book = [...cards, sarnie];
+  // 165 g linked as 150 g plus 10 % before the rump went up to 180 g: it fits only the 90 g bacon, as 83 %
+  const old = [link('Steak Sandwich', part(steak, 165, 'g', 1000))];
+  assert.equal(S.trimMemory(old, book, cardCatalogue).size, 0, 'no 83 % from the bacon line');
+  // 165 g on a 120 g line is 37.5 %: a guess under 50 % still counts, unless the card changed under the link
+  const chips = { ...cardSarnie, ingredients: [{ q: '180 g', name: 'Rump', note: 'grain-fed' }, { q: '120 g', name: 'Chips' }] };
+  assert.equal(S.trimMemory(old, [...cards, chips], cardCatalogue).get(key)[0].pct, 37.5);
+  const short = new Map([[S.nameKey('Steak Sandwich'), {}]]);
+  assert.equal(S.trimMemory(old, [...cards, chips], cardCatalogue, short).size, 0, 'a dish whose card changed gives no guessed trim');
+  // the part saved with its card line: 165 g on 150 g is 10 %, whatever the card says now, changed or not
+  const saved = [link('Steak Sandwich', lined(165, 'g', '150 g'))];
+  assert.deepEqual(S.trimMemory(saved, book, cardCatalogue).get(key), [{ pct: 10, name: 'Steak Sandwich', n: 1 }]);
+  assert.deepEqual(S.trimMemory(saved, book, cardCatalogue, short).get(key), [{ pct: 10, name: 'Steak Sandwich', n: 1 }]);
+  // after Update, 198 g on 180 g is still 10 %; a saved line the part does not count gives nothing
+  assert.equal(S.trimMemory([link('Steak Sandwich', lined(198, 'g', '180 g'))], book, cardCatalogue).get(key)[0].pct, 10);
+  assert.equal(S.trimMemory([link('Steak Sandwich', lined(140, 'g', '150 g'))], book, cardCatalogue).size, 0);
+  // the saved part takes no card line from another part: the 120 g chips line is left for the chips
+  const both = [link('Steak Sandwich', lined(165, 'g', '150 g'), part(wingsItem, 132, 'g', 1000))];
+  const out = S.trimMemory(both, [...cards, chips], stepFourCatalogue);
+  assert.deepEqual([out.get(key)[0].pct, out.get(S.itemKey(supplierId, wingsItem.id))[0].pct], [10, 10]);
+});
+
+test('card fill memory: an old amount against a raised card names no supplier item for another line', () => {
+  const bacon = { id: 'sample-bacon', name: 'SHORTCUT BACON', pack: '', orderUnit: 'kg', parUnit: 'kg', factor: 1 };
+  const cat = [{ id: supplierId, name: 'Sample', items: [steak, bacon] }];
+  const sarnie = { ...cardSarnie, ingredients: [{ q: '180 g', name: 'Rump', note: 'grain-fed' }, { q: '90 g', name: 'Rasher' }] };
+  const from = (links, short, card) => S.cardFill('Lunch Special', card || sarnie, links, [...cards, sarnie], cat, short).lines.map(l => [l.name, l.item ? l.item.iid : null, l.from]);
+  // 165 g linked as 150 g plus 10 % fitted the 90 g line at up to double: the rasher took the rump's item
+  assert.deepEqual(from([link('Steak Sandwich', part(steak, 165, 'g', 1000))]), [['Rump', steak.id, 'name'], ['Rasher', null, '']]);
+  // saved with its card line, the part is the rump's, by its line, whatever its amount now
+  const rumpKey = S.cardLines(sarnie)[0].key;
+  assert.deepEqual(from([link('Steak Sandwich', part(steak, 165, 'g', 1000, { line: rumpKey, lineQ: '150 g' }))]), [['Rump', steak.id, 'links'], ['Rasher', null, '']]);
+  // under 50 % a guess still pairs (165 g on a 120 g rasher line), unless the dish's card changed under its link
+  const small = { ...sarnie, ingredients: [{ q: '180 g', name: 'Rump', note: 'grain-fed' }, { q: '120 g', name: 'Rasher' }] };
+  const fill = short => S.cardFill('Lunch Special', small, [link('Steak Sandwich', part(steak, 165, 'g', 1000))], [...cards, small], cat, short).lines.map(l => [l.name, l.item ? l.item.iid : null]);
+  assert.deepEqual(fill(), [['Rump', steak.id], ['Rasher', steak.id]]);
+  assert.deepEqual(fill(new Map([[S.nameKey('Steak Sandwich'), {}]])), [['Rump', steak.id], ['Rasher', null]]);
+  // Link from the recipe cards passes the same list on (answers.short)
+  const plan = short => S.cardPlan([{ name: 'Lunch Special', qty: 9, recipeId: small.id }], [...cards, small], [link('Steak Sandwich', part(steak, 165, 'g', 1000))], cat, { short })
+    .notCounted.map(i => i.name);
+  assert.deepEqual([plan(), plan(new Map([[S.nameKey('Steak Sandwich'), {}]]))], [[], ['Rasher']]);
+});

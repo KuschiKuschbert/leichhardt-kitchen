@@ -139,6 +139,21 @@ async function run(browser) {
   ok(chosen && chosen.amount === 198 && !('line' in chosen) && !('lineQ' in chosen), 'a card chosen for another till name saves no card line: ' + JSON.stringify(chosen));
   ok(fresh.errors.length === 0, 'no browser errors on new links ' + fresh.errors.join(' | '));
   await fresh.context().close();
+
+  // 6. The trim chip on another dish: an old link against the raised card offers no guess (it read "83 %, same as
+  //    Steak Sandwich", 165 g on the 90 g bacon line); a link saved with its card line offers its own 10 %
+  for (const [what, links, chip] of [['an old link', [{ name: sarnie, parts: [noLine] }], null], ['a link with its card line', [{ name: sarnie, parts: [withLine] }], '10 %, same as Steak Sandwich']]) {
+    const t = await open(browser, 'bo', links);
+    await row(t, sarnie).locator('.su-card-changed').waitFor({ state: 'visible' });
+    await t.click(cmd('sales-all'));
+    await row(t, special).locator(cmd('sales-link')).click();
+    await L.pick(t, '[data-sf="sales-card"]', 'steak-sandwich');
+    await t.locator(cmd('sales-trim-add')).waitFor({ state: 'visible' });
+    const chips = await t.locator(cmd('sales-trim-same')).allInnerTexts();
+    ok(chip ? chips.length === 1 && chips[0].trim() === chip : chips.length === 0, 'the trim chip from ' + what + ': ' + JSON.stringify(chips));
+    ok(t.errors.length === 0, 'no browser errors with ' + what + ' ' + t.errors.join(' | '));
+    await t.context().close();
+  }
 }
 (async () => {
   const browser = await L.start();
