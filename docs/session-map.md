@@ -8,6 +8,12 @@ The owner chose "Orders only" when asked again about the mascot on Orders and Fu
 
 Files: `js/prep.js` (`ordFinHTML()`, `ordFinPaint()`), `tests/orders-mascot.test.js`, `tests/proofs/orders-mascot.proof.js`, `docs/open-work.md` (item 8 done).
 
+## Night close: jobs recorded after each service never hold Finish, 15 December 2026
+
+The owner's choice (`docs/head-chef-decisions.md`): a job recorded after each service, prep or use is left out of its Night close step's count, so a Pack down of only such jobs is Done and Finish can show. Its row stays. A refused, unsent, unable to complete or second check record still holds the step. Before, the step said Record each and Finish never showed.
+
+Files: `js/cleaning.js` (`closeStep()`), `js/night-close.js` (`holds()`), `tests/night-close-look.test.js`, `tests/proofs/close-record-each.proof.js`, `docs/cleaning-schedule.md`, `docs/open-work.md`.
+
 ## Home: Change sections under Prep by section, 15 December 2026
 
 From `docs/chef-first.md` (Fix where you see it): Home shows the kitchen's sections under Prep by section, and they were changed only in Admin, Overview. The head chef's own device now has "Out of date? **Change sections**" under them, as on Today's team and Prep, opening the admin row that holds them. Nobody else sees it. No read, no rules change.
