@@ -1173,3 +1173,21 @@ test('steak sizes: a hand link of one piece of the 250 g item is the 250 g cardâ
   assert.deepEqual([fill.item.iid, fill.from], [cut250.id, 'links']);
   assert.deepEqual(S.cardFill('500 g Rump', cardBigRump, saved, book, catalogue).lines[0].item.iid, cut500.id);
 });
+
+test('steak sizes: an old link holding a pre-cut steak by weight is a stated change when filled again, never a silent one', () => {
+  const catalogue = steakCatalogue(cut250);
+  const board = { id: 'card-board', kind: 'main', name: 'Grill Board', ingredients: [{ q: '250 g', name: 'Rump steak' }] };
+  const old = link('Grill Board', part(cut250, 250, 'g', 5000));
+  const dishes = [{ name: 'Grill Board', qty: 12, recipeId: 'card-board' }], again = againKeys('Grill Board');
+  assert.deepEqual(S.cardWeek(report([row('Grill Board', 12)]), [old], [board]).again.map(d => d.name), ['Grill Board']);
+  const first = S.cardPlan(dishes, [board], [old], catalogue, { again });
+  const cp = S.cardPlan(dishes, [board], [old], catalogue, { again, confirmed: new Set(first.ingredients.map(i => i.key)) });
+  assert.deepEqual(cp.dishes[0].entries.map(e => [e.unit, e.amount, e.cut, e.kept]), [['pieces', 1, true, undefined]], 'a weight is never kept as pieces');
+  // Keep as it is (not replaced): the link stays 250 g; the change is listed as different, with now and before
+  const kept = S.planPortionMap(cp.map, report([]), [old], catalogue, cp.chosen, new Set(), again);
+  assert.deepEqual(kept.differ.map(d => [d.name, d.replace, d.line.parts.map(x => [x.amount, x.unit]), d.current.parts.map(x => [x.amount, x.unit])]),
+    [['Grill Board', false, [[1, 'pieces']], [[250, 'g']]]]);
+  assert.equal(kept.links.find(l => l.name === 'Grill Board').parts[0].amount, 250);
+  const replaced = S.planPortionMap(cp.map, report([]), [old], catalogue, cp.chosen, again, again);
+  assert.deepEqual(replaced.links.find(l => l.name === 'Grill Board').parts.map(x => [x.amount, x.unit, x.perOrder]), [[1, 'pieces', 20]]);
+});

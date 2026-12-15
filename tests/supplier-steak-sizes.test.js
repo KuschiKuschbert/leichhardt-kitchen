@@ -60,6 +60,30 @@ async function run(browser) {
   ok(!wide, 'no sideways scroll at 390 px ' + (wide || ''));
   ok(p.errors.length === 0, 'no browser errors ' + p.errors.join(' | '));
   await p.context().close();
+
+  // The one-dish Link: the 250 g card fills its own pre-cut steak as 1 piece, with no trim; another weight asks pieces
+  const q = await L.open(browser, '#/suppliers/' + sid, { who: 'bo', extra: seed(), width: 390 });
+  await q.locator(cmd('sales-links')).waitFor({ state: 'visible', timeout: 15000 });
+  await L.waitFor(q, () => /Sales links \(\d+\)/.test(document.querySelector('[data-su="sales-links"]').textContent), null, 20000);
+  await q.click(cmd('sales-links'));
+  const linkOf = name => cmd('sales-link') + '[data-name="' + name + '"]', part = name => '[data-sf="sales-' + name + '"][data-part="0"]';
+  const form = () => L.txt(q, 'section[aria-labelledby="su-sales-link-title"]');
+  await q.locator(linkOf('250g Rump')).waitFor({ state: 'visible', timeout: 15000 });
+  await q.click(linkOf('250g Rump'));
+  await q.locator('.su-card-line').first().waitFor({ state: 'visible' });
+  ok(await q.inputValue(part('item')) === cut250.id && await q.inputValue(part('amount')) === '1' && /Pre-cut at the card’s weight: 1 piece a sale, no trim\./.test(await form()) &&
+    !await q.locator(cmd('sales-trim-none')).count(), 'the one-dish Link fills the 250 g steak as 1 piece, with no trim: ' + (await form()).slice(0, 300));
+  await L.pick(q, part('item'), cut500.id);
+  await L.waitFor(q, () => /Pre-cut: type how many pieces one sale uses\./.test(document.querySelector('section[aria-labelledby="su-sales-link-title"]').textContent));
+  ok(await q.inputValue(part('amount')) === '' && !await q.locator(cmd('sales-trim-none')).count(), 'the 500 g steak chosen for the 250 g card asks how many pieces, never a trim');
+  await L.pick(q, part('item'), cut250.id);
+  await L.waitFor(q, (want) => document.querySelector('[data-sf="sales-amount"][data-part="0"]').value === want, '1');
+  await q.click(cmd('sales-save-link'));
+  await L.waitFor(q, () => !document.querySelector('#su-sales-link-title') || document.querySelector('#su-sales-link-problem.su-error'));
+  const one = ((await saved(q)).links.find(l => l.name === '250g Rump') || { parts: [] }).parts;
+  ok(one.length === 1 && one[0].iid === cut250.id && one[0].amount === 1 && one[0].unit === 'pieces' && one[0].perOrder === 20, 'saved from the form: 1 piece of the 250 g steak: ' + JSON.stringify(one));
+  ok(q.errors.length === 0, 'no browser errors in the form ' + q.errors.join(' | '));
+  await q.context().close();
 }
 (async () => {
   const browser = await L.start();

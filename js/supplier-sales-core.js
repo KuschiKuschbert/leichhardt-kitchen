@@ -1373,5 +1373,5 @@
     prepareHistory: prepareHistory, productForecast: productForecast, forecast: forecast, prepTopUp: prepTopUp, orderTopUp: orderTopUp,
     dishCard: dishCard, dishGuess: dishGuess, tillPortion: tillPortion, cardLines: cardLines, cardMemory: cardMemory, cardFill: cardFill, withTrim: withTrim, itemWeek: itemWeek,
     salesCover: salesCover, siblingKey: siblingKey, trimMemory: trimMemory, cardWeek: cardWeek, cardPlan: cardPlan, farOff: farOff, cardShort: cardShort, cardLineFor: cardLineFor,
-    cardLineIn: cardLineIn, lineUpdate: lineUpdate, sameLink: sameLink, cutEach: cutEach };
+    cardLineIn: cardLineIn, lineUpdate: lineUpdate, sameLink: sameLink, cutEach: cutEach, precut: precut };
 });
