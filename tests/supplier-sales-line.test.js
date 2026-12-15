@@ -51,7 +51,7 @@ async function run(browser) {
   await L.waitFor(p, () => /Sales links \(2\)/.test(document.querySelector('[data-su="sales-links"]').textContent), null, 20000);
   await p.click(cmd('sales-links'));
   await row(p, sarnie).waitFor({ state: 'visible' });
-  ok(/Topside steak is now 180 g, was 150 g\. Check this link with Change\./.test(await row(p, sarnie).innerText()), 'the link with its card line opens and says the raise');
+  ok(/Topside steak is now 180 g, was 150 g\. Update keeps the same trim: 198 g as bought for one sale\./.test(await row(p, sarnie).innerText()), 'the link with its card line opens and says the raise, with Update (step 2)');
 
   // 2. Change to 198 g: the item keeps its card line, with the card's amount now, as the chef saved it against the card
   await row(p, sarnie).locator(cmd('sales-link')).click();
