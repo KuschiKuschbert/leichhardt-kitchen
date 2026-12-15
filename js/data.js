@@ -2569,7 +2569,7 @@ window.LK_DATA = {
       ingredients: [
         { q: '3', name: 'Onions', note: 'diced', none: true },
         { q: '125 g', name: 'Crushed garlic', none: false },
-        { q: '[Qty]', name: 'Thyme', note: '[amount to confirm]', none: true },
+        { q: '0.5 bunch', name: 'Thyme', none: true },
         { q: '1000 ml', name: 'Red cooking wine', none: false },
         { q: '250 ml', name: 'Worcestershire sauce', tags: ['Fish?', 'Gluten?', 'Soy?'] },
         { q: '500 g', name: 'Tomato sauce', link: 'tomato-sauce' },
@@ -2582,7 +2582,7 @@ window.LK_DATA = {
         { title: 'Method', steps: [
           'Cook off the ingredients individually, starting with the diced onions, then the garlic, then the thyme.',
           'Deglaze with the red cooking wine.',
-          'Add the Worcestershire sauce and the tomato sauce. [Order to confirm]',
+          'Add the Worcestershire sauce, then the tomato sauce, and stir them through.',
           'Add the cooking cream and the 3 L of water, and bring it to the boil.',
           'In a separate bowl, whisk the gravy powder into 6 L of cold water until there are no lumps.',
           'Pour the slurry into the boiling pot, stirring all the time. Bring it back to the boil and simmer for 3 minutes.'

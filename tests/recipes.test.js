@@ -146,11 +146,12 @@ async function waitForJump(p, id, allowEnd) {
   const dianeIngredients = await L.txt(diane, '#r-ing + .ing');
   // the head chef's card from the book (folded 13 Dec 2026): red wine only, a 5 L batch
   ok(/1000 ml\s*Red cooking wine/i.test(dianeIngredients) && !/White cooking wine/i.test(dianeIngredients) && /Deglaze with the red cooking wine/.test(dianeMethod), 'Diane Sauce: 1000 ml red cooking wine, no white');
-  ok(/Worcestershire sauce and the tomato sauce.*Add the cooking cream and the 3 L of water, and bring it to the boil.*gravy powder into 6 L of cold water.*simmer for 3 minutes/.test(dianeMethod) && /Batch: 12 L/.test(await L.txt(diane, '#main')) && /1150 g\s*Gravy powder\s*Maggi Classic GF Supreme/.test(dianeIngredients) && /6 L\s*Water\s*cold, for the slurry/.test(dianeIngredients) && /3 L\s*Water\s*for the pot/.test(dianeIngredients), 'Diane Sauce: a 12 L batch, 1150 g Maggi Supreme, a 6 L cold slurry into 3 L boiling, on the line and in the step');
+  ok(/Add the Worcestershire sauce, then the tomato sauce, and stir them through.*Add the cooking cream and the 3 L of water, and bring it to the boil.*gravy powder into 6 L of cold water.*simmer for 3 minutes/.test(dianeMethod) && /Batch: 12 L/.test(await L.txt(diane, '#main')) && /1150 g\s*Gravy powder\s*Maggi Classic GF Supreme/.test(dianeIngredients) && /6 L\s*Water\s*cold, for the slurry/.test(dianeIngredients) && /3 L\s*Water\s*for the pot/.test(dianeIngredients), 'Diane Sauce: a 12 L batch, 1150 g Maggi Supreme, a 6 L cold slurry into 3 L boiling, on the line and in the step');
   ok(/500 g\s*Tomato sauce/i.test(dianeIngredients) && !!(await diane.$('#r-plate svg')), 'Diane Sauce: tomato sauce quantity and pan drawing');
   // 15 Dec 2026: 3 diced onions and the thyme on the card, the lines in pot order, and the method names onions, garlic, thyme and the cream
   const dianeLines = dianeIngredients.replace(/\s+/g, ' ');
-  ok(/3\s*Onions\s*diced/.test(dianeLines) && /Thyme/.test(dianeLines), 'Diane Sauce: 3 diced onions and thyme in the ingredients');
+  ok(/3\s*Onions\s*diced/.test(dianeLines) && /0\.5 bunch\s*Thyme/.test(dianeLines), 'Diane Sauce: 3 diced onions and half a bunch of thyme in the ingredients');
+  ok(!/To come|to confirm/i.test(dianeLines + ' ' + dianeMethod), 'Diane Sauce: nothing left To come or to confirm on the card');
   ok(/Onions.*Crushed garlic.*Thyme.*Red cooking wine.*Worcestershire sauce.*Tomato sauce.*Cooking cream.*Water.*Gravy powder.*Water.*cold, for the slurry/.test(dianeLines), 'Diane Sauce: the ingredients are in the order they go in the pot');
   ok(/starting with the diced onions, then the garlic, then the thyme.*Deglaze.*Add the cooking cream and the 3 L of water/.test(dianeMethod.replace(/\s+/g, ' ')), 'Diane Sauce: the method starts with onions, then garlic, then thyme, and adds the cream');
   await diane.context().close();
