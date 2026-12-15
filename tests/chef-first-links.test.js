@@ -68,6 +68,26 @@ const atab = p => p.evaluate(() => localStorage.getItem('lk.prep.atab'));
     ok(await atab(p) === 'kitchen-home', 'Change sections opens the admin Overview');
   });
 
+  // Home's Prep by section (15 Dec 2026): the same quiet line under the sections, for the head chef only
+  await step('head chef on Home', async () => {
+    p = await L.open(b, '#/', { admin: true, extra: { [CFG]: { ...L.seed()[CFG], kitSecs: sections } }, wait: 1500, width: 390, height: 844 });
+    await L.waitFor(p, () => !!document.querySelector('#hm-prep .hm-secs'), null, 9000);
+    ok(/^Out of date\? Change sections$/.test(await L.txt(p, '#hm-prep .hm-change') || ''), 'Home: Out of date? Change sections under Prep by section, for the head chef');
+    await p.click('#hm-prep .hm-change [data-hm-change]');
+    await L.waitFor(p, () => location.hash === '#/admin');
+    ok(await atab(p) === 'kitchen-home', 'Home: Change sections opens the admin Overview, where sections are changed');
+  });
+
+  await step('a sous chef and a cook on Home', async () => {
+    for (const who of ['sam', 'ann']) {
+      const q = await L.open(b, '#/', { who, extra: { [CFG]: { ...L.seed()[CFG], kitSecs: sections } }, wait: 1500, width: 390, height: 844 });
+      await L.waitFor(q, () => !!document.querySelector('#hm-prep .hm-secs'), null, 9000);
+      ok(await q.locator('#hm-prep .hm-change').count() === 0, 'Home: ' + who + ' sees Prep by section with no Change sections');
+      ok(!q.errors.length, 'Home, ' + who + ': no browser errors ' + q.errors.join(' | '));
+      await q.context().close();
+    }
+  });
+
   await step('a cook on Prep', async () => {
     p = await L.open(b, '#/prep', { extra: { [CFG]: { ...L.seed()[CFG], kitSecs: sections } }, wait: 1500 });
     await L.pLog(p);
