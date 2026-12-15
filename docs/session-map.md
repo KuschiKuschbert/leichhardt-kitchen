@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Reports: the CSV export test holds the error log, 16 December 2026
+
+`tests/csv-text.test.js` compared every saved record before and after each export. The admin panel's start, about 40 draws in the stand-in, makes the error log record "Screen redrawn again and again" and send it 5 s later, during a later export on a slow runner. The test now sends it first and holds the log; the check names any changed path. First event sent during an export: old fails, new passes ([flaky tests](flaky-tests.md#the-admin-panels-own-redraw-event-during-an-export)). Tests only.
+
+Files: `tests/csv-text.test.js`, `docs/flaky-tests.md`.
+
 ## Prep: the tick expiry test scrolls in one step, 16 December 2026
 
 `tests/prep-tick-expiry.test.js` scrolled the reader's next line with a locator, which finds the line and then scrolls it; a redraw in between left it scrolling the old line. It now scrolls in one step in the page. Line swapped between finding and scrolling: old fails with the CI message, new passes ([flaky tests](flaky-tests.md#a-line-found-first-and-scrolled-after)). Tests only.
