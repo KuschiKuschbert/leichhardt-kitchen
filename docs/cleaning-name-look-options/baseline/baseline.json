@@ -1,0 +1,845 @@
+{
+ "cook-390": {
+  "rowsDrawn": 35,
+  "rowsInView": 3,
+  "foldLines": 2,
+  "foldLinesInView": 0,
+  "firstBoxTop": 362,
+  "pageHeight": 3642,
+  "screensLong": 4.3,
+  "sideways": false,
+  "aboveFirstBox": [
+   "Cleaning",
+   "Wednesday 2 December",
+   "Grill: 0 of 9",
+   "Checked 14:00",
+   "Refresh",
+   "Grill",
+   "Your section today",
+   "Pack down",
+   "0 of 9",
+   "Food away first, then top to bottom. Floors are last.",
+   "Pack down sauce bain-marie for next morning"
+  ],
+  "handwrittenOrOrangeInView": 6,
+  "loudSample": [
+   {
+    "t": "Cleaning",
+    "hand": true,
+    "orange": false,
+    "size": 41.6
+   },
+   {
+    "t": "Grill",
+    "hand": true,
+    "orange": false,
+    "size": 32
+   },
+   {
+    "t": "Pack down sauce bain-marie for next morn",
+    "hand": true,
+    "orange": false,
+    "size": 24
+   },
+   {
+    "t": "Wrap and label nine-drawer grill fridge",
+    "hand": true,
+    "orange": false,
+    "size": 24
+   },
+   {
+    "t": "Turn off grill and pans heat lamps",
+    "hand": true,
+    "orange": false,
+    "size": 24
+   },
+   {
+    "t": "Clean hot-line shelf and frame before fl",
+    "hand": true,
+    "orange": false,
+    "size": 24
+   }
+  ],
+  "headingsInView": [
+   "Cleaning",
+   "GrillYour section today",
+   "Pack down0 of 9"
+  ]
+ },
+ "cookTickTaps": 1,
+ "mateLineOpenTaps": 1,
+ "tabs": {
+  "360": [
+   {
+    "word": "Cleaning",
+    "oneLine": true,
+    "labelWidth": 41,
+    "tabWidth": 65,
+    "clipped": false
+   },
+   {
+    "word": "Clean down",
+    "oneLine": true,
+    "labelWidth": 54,
+    "tabWidth": 75,
+    "clipped": false
+   },
+   {
+    "word": "Clean",
+    "oneLine": true,
+    "labelWidth": 27,
+    "tabWidth": 53,
+    "clipped": false
+   },
+   {
+    "word": "Pack down",
+    "oneLine": true,
+    "labelWidth": 48,
+    "tabWidth": 71,
+    "clipped": false
+   },
+   {
+    "word": "Close",
+    "oneLine": true,
+    "labelWidth": 26,
+    "tabWidth": 52,
+    "clipped": false
+   },
+   {
+    "word": "Clean & close",
+    "oneLine": true,
+    "labelWidth": 64,
+    "tabWidth": 84,
+    "clipped": false
+   },
+   {
+    "word": "Clean up",
+    "oneLine": true,
+    "labelWidth": 40,
+    "tabWidth": 64,
+    "clipped": false
+   },
+   {
+    "word": "Night clean",
+    "oneLine": true,
+    "labelWidth": 54,
+    "tabWidth": 75,
+    "clipped": false
+   },
+   {
+    "word": "Jobs",
+    "oneLine": true,
+    "labelWidth": 21,
+    "tabWidth": 51,
+    "clipped": false
+   },
+   {
+    "word": "Checklist",
+    "oneLine": true,
+    "labelWidth": 45,
+    "tabWidth": 68,
+    "clipped": false
+   }
+  ],
+  "390": [
+   {
+    "word": "Cleaning",
+    "oneLine": true,
+    "labelWidth": 41,
+    "tabWidth": 70,
+    "clipped": false
+   },
+   {
+    "word": "Clean down",
+    "oneLine": true,
+    "labelWidth": 54,
+    "tabWidth": 81,
+    "clipped": false
+   },
+   {
+    "word": "Clean",
+    "oneLine": true,
+    "labelWidth": 27,
+    "tabWidth": 58,
+    "clipped": false
+   },
+   {
+    "word": "Pack down",
+    "oneLine": true,
+    "labelWidth": 48,
+    "tabWidth": 76,
+    "clipped": false
+   },
+   {
+    "word": "Close",
+    "oneLine": true,
+    "labelWidth": 26,
+    "tabWidth": 57,
+    "clipped": false
+   },
+   {
+    "word": "Clean & close",
+    "oneLine": true,
+    "labelWidth": 64,
+    "tabWidth": 89,
+    "clipped": false
+   },
+   {
+    "word": "Clean up",
+    "oneLine": true,
+    "labelWidth": 40,
+    "tabWidth": 69,
+    "clipped": false
+   },
+   {
+    "word": "Night clean",
+    "oneLine": true,
+    "labelWidth": 54,
+    "tabWidth": 81,
+    "clipped": false
+   },
+   {
+    "word": "Jobs",
+    "oneLine": true,
+    "labelWidth": 21,
+    "tabWidth": 56,
+    "clipped": false
+   },
+   {
+    "word": "Checklist",
+    "oneLine": true,
+    "labelWidth": 45,
+    "tabWidth": 73,
+    "clipped": false
+   }
+  ],
+  "390-xlarge": [
+   {
+    "word": "Cleaning",
+    "oneLine": true,
+    "labelWidth": 51,
+    "tabWidth": 71,
+    "clipped": false
+   },
+   {
+    "word": "Clean down",
+    "oneLine": true,
+    "labelWidth": 67,
+    "tabWidth": 84,
+    "clipped": false
+   },
+   {
+    "word": "Clean",
+    "oneLine": true,
+    "labelWidth": 34,
+    "tabWidth": 57,
+    "clipped": false
+   },
+   {
+    "word": "Pack down",
+    "oneLine": true,
+    "labelWidth": 60,
+    "tabWidth": 79,
+    "clipped": false
+   },
+   {
+    "word": "Close",
+    "oneLine": true,
+    "labelWidth": 32,
+    "tabWidth": 56,
+    "clipped": false
+   },
+   {
+    "word": "Clean & close",
+    "oneLine": true,
+    "labelWidth": 80,
+    "tabWidth": 95,
+    "clipped": false
+   },
+   {
+    "word": "Clean up",
+    "oneLine": true,
+    "labelWidth": 50,
+    "tabWidth": 71,
+    "clipped": false
+   },
+   {
+    "word": "Night clean",
+    "oneLine": true,
+    "labelWidth": 68,
+    "tabWidth": 85,
+    "clipped": false
+   },
+   {
+    "word": "Jobs",
+    "oneLine": true,
+    "labelWidth": 26,
+    "tabWidth": 51,
+    "clipped": false
+   },
+   {
+    "word": "Checklist",
+    "oneLine": true,
+    "labelWidth": 56,
+    "tabWidth": 75,
+    "clipped": false
+   }
+  ]
+ },
+ "cook-768": {
+  "rowsDrawn": 35,
+  "rowsInView": 8,
+  "foldLines": 2,
+  "foldLinesInView": 0,
+  "firstBoxTop": 427,
+  "pageHeight": 2969,
+  "screensLong": 2.9,
+  "sideways": false,
+  "aboveFirstBox": [
+   "Cleaning",
+   "Wednesday 2 December",
+   "Grill: 0 of 9",
+   "Checked 14:00",
+   "Refresh",
+   "Grill",
+   "Your section today",
+   "Pack down",
+   "0 of 9",
+   "Food away first, then top to bottom. Floors are last.",
+   "Pack down sauce bain-marie for next morning"
+  ],
+  "handwrittenOrOrangeInView": 11,
+  "loudSample": [
+   {
+    "t": "Cleaning",
+    "hand": true,
+    "orange": false,
+    "size": 51.2
+   },
+   {
+    "t": "Grill",
+    "hand": true,
+    "orange": false,
+    "size": 32
+   },
+   {
+    "t": "Pack down sauce bain-marie for next morn",
+    "hand": true,
+    "orange": false,
+    "size": 26.4
+   },
+   {
+    "t": "Wrap and label nine-drawer grill fridge",
+    "hand": true,
+    "orange": false,
+    "size": 26.4
+   },
+   {
+    "t": "Turn off grill and pans heat lamps",
+    "hand": true,
+    "orange": false,
+    "size": 26.4
+   },
+   {
+    "t": "Clean hot-line shelf and frame before fl",
+    "hand": true,
+    "orange": false,
+    "size": 26.4
+   },
+   {
+    "t": "Wipe and sanitise grill screen",
+    "hand": true,
+    "orange": false,
+    "size": 26.4
+   },
+   {
+    "t": "Scrub grill and remove build-up",
+    "hand": true,
+    "orange": false,
+    "size": 26.4
+   },
+   {
+    "t": "Clean, dry and oil flat top; empty drip ",
+    "hand": true,
+    "orange": false,
+    "size": 26.4
+   },
+   {
+    "t": "Wipe under the meat sticks",
+    "hand": true,
+    "orange": false,
+    "size": 26.4
+   },
+   {
+    "t": "Wipe under grill",
+    "hand": true,
+    "orange": false,
+    "size": 26.4
+   }
+  ],
+  "headingsInView": [
+   "Cleaning",
+   "GrillYour section today",
+   "Pack down0 of 9"
+  ]
+ },
+ "station-1920": {
+  "rowsDrawn": 35,
+  "rowsInView": 20,
+  "foldLines": 2,
+  "foldLinesInView": 0,
+  "firstBoxTop": 482,
+  "pageHeight": 2175,
+  "screensLong": 2,
+  "sideways": false,
+  "aboveFirstBox": [
+   "Cleaning",
+   "Wednesday 2 December",
+   "Grill: 0 of 9",
+   "Checked 14:00",
+   "Refresh",
+   "Ticks go to",
+   "Ann",
+   ".",
+   "Someone else",
+   "This screen: Grill",
+   "Pack down",
+   "0 of 9",
+   "Food away first, then top to bottom. Floors are last.",
+   "Pack down sauce bain-marie for next morning",
+   "Shared kitchen",
+   "0 of 24",
+   "Jobs after each service, prep or use: record each one. The count only knows the ones recorded.",
+   "Ovens inside and out (pizza, combi)",
+   "Ovens · Supper chef",
+   "▾"
+  ],
+  "handwrittenOrOrangeInView": 23,
+  "loudSample": [
+   {
+    "t": "Cleaning",
+    "hand": true,
+    "orange": false,
+    "size": 51.2
+   },
+   {
+    "t": "This screen: Grill",
+    "hand": true,
+    "orange": false,
+    "size": 38.4
+   },
+   {
+    "t": "Pack down sauce bain-marie for next morn",
+    "hand": true,
+    "orange": false,
+    "size": 26.4
+   },
+   {
+    "t": "Wrap and label nine-drawer grill fridge",
+    "hand": true,
+    "orange": false,
+    "size": 26.4
+   },
+   {
+    "t": "Turn off grill and pans heat lamps",
+    "hand": true,
+    "orange": false,
+    "size": 26.4
+   },
+   {
+    "t": "Clean hot-line shelf and frame before fl",
+    "hand": true,
+    "orange": false,
+    "size": 26.4
+   },
+   {
+    "t": "Wipe and sanitise grill screen",
+    "hand": true,
+    "orange": false,
+    "size": 26.4
+   },
+   {
+    "t": "Scrub grill and remove build-up",
+    "hand": true,
+    "orange": false,
+    "size": 26.4
+   },
+   {
+    "t": "Clean, dry and oil flat top; empty drip ",
+    "hand": true,
+    "orange": false,
+    "size": 26.4
+   },
+   {
+    "t": "Wipe under the meat sticks",
+    "hand": true,
+    "orange": false,
+    "size": 26.4
+   },
+   {
+    "t": "Wipe under grill",
+    "hand": true,
+    "orange": false,
+    "size": 26.4
+   },
+   {
+    "t": "Ovens inside and out (pizza, combi)",
+    "hand": true,
+    "orange": false,
+    "size": 26.4
+   }
+  ],
+  "headingsInView": [
+   "Cleaning",
+   "This screen: Grill",
+   "Pack down0 of 9",
+   "Shared kitchen0 of 24"
+  ]
+ },
+ "stationOpened": "no sheet",
+ "stationPlainTickTaps": 1,
+ "station-1920-pans-cook": {
+  "rowsDrawn": 35,
+  "rowsInView": 18,
+  "foldLines": 2,
+  "foldLinesInView": 0,
+  "firstBoxTop": 554,
+  "pageHeight": 2175,
+  "screensLong": 2,
+  "sideways": false,
+  "aboveFirstBox": [
+   "Cleaning",
+   "Wednesday 2 December",
+   "Grill: 0 of 9",
+   "Checked 14:00",
+   "Refresh",
+   "Ticks go to",
+   "Ann",
+   ".",
+   "Someone else",
+   "You: Pans, pack down 0 of 11",
+   "Go to Pans pack down",
+   "This screen: Grill",
+   "Pack down",
+   "0 of 9",
+   "Food away first, then top to bottom. Floors are last.",
+   "Pack down sauce bain-marie for next morning",
+   "Shared kitchen",
+   "0 of 24",
+   "Jobs after each service, prep or use: record each one. The count only knows the ones recorded.",
+   "Ovens inside and out (pizza, combi)",
+   "Ovens · Supper chef",
+   "▾",
+   "Walk-in and service fridges inside and out, including doors, shelves, floor, ceiling and seals; no food on floor",
+   "Fridges · Day shift Chefs",
+   "▾"
+  ],
+  "handwrittenOrOrangeInView": 22,
+  "loudSample": [
+   {
+    "t": "Cleaning",
+    "hand": true,
+    "orange": false,
+    "size": 51.2
+   },
+   {
+    "t": "This screen: Grill",
+    "hand": true,
+    "orange": false,
+    "size": 38.4
+   },
+   {
+    "t": "Pack down sauce bain-marie for next morn",
+    "hand": true,
+    "orange": false,
+    "size": 26.4
+   },
+   {
+    "t": "Wrap and label nine-drawer grill fridge",
+    "hand": true,
+    "orange": false,
+    "size": 26.4
+   },
+   {
+    "t": "Turn off grill and pans heat lamps",
+    "hand": true,
+    "orange": false,
+    "size": 26.4
+   },
+   {
+    "t": "Clean hot-line shelf and frame before fl",
+    "hand": true,
+    "orange": false,
+    "size": 26.4
+   },
+   {
+    "t": "Wipe and sanitise grill screen",
+    "hand": true,
+    "orange": false,
+    "size": 26.4
+   },
+   {
+    "t": "Scrub grill and remove build-up",
+    "hand": true,
+    "orange": false,
+    "size": 26.4
+   },
+   {
+    "t": "Clean, dry and oil flat top; empty drip ",
+    "hand": true,
+    "orange": false,
+    "size": 26.4
+   },
+   {
+    "t": "Wipe under the meat sticks",
+    "hand": true,
+    "orange": false,
+    "size": 26.4
+   },
+   {
+    "t": "Ovens inside and out (pizza, combi)",
+    "hand": true,
+    "orange": false,
+    "size": 26.4
+   },
+   {
+    "t": "Walk-in and service fridges inside and o",
+    "hand": true,
+    "orange": false,
+    "size": 26.4
+   }
+  ],
+  "headingsInView": [
+   "Cleaning",
+   "This screen: Grill",
+   "Pack down0 of 9",
+   "Shared kitchen0 of 24"
+  ]
+ },
+ "chef-390": {
+  "rowsDrawn": 0,
+  "rowsInView": 0,
+  "foldLines": 0,
+  "foldLinesInView": 0,
+  "firstBoxTop": null,
+  "pageHeight": 1295,
+  "screensLong": 1.5,
+  "sideways": false,
+  "aboveFirstBox": [],
+  "handwrittenOrOrangeInView": 7,
+  "loudSample": [
+   {
+    "t": "Cleaning",
+    "hand": true,
+    "orange": false,
+    "size": 41.6
+   },
+   {
+    "t": "0/50done so far",
+    "hand": true,
+    "orange": true,
+    "size": 28.8
+   },
+   {
+    "t": "Clean behind the grill",
+    "hand": false,
+    "orange": true,
+    "size": 14
+   },
+   {
+    "t": "Clean behind the stove",
+    "hand": false,
+    "orange": true,
+    "size": 14
+   },
+   {
+    "t": "Clean behind the deep fryers",
+    "hand": false,
+    "orange": true,
+    "size": 14
+   },
+   {
+    "t": "28 jobs",
+    "hand": true,
+    "orange": false,
+    "size": 21.6
+   },
+   {
+    "t": "5 left",
+    "hand": true,
+    "orange": false,
+    "size": 21.6
+   }
+  ],
+  "headingsInView": [
+   "Cleaning",
+   "General cleaningShared and section jobs · 0/27 don",
+   "Hot larderPack down5 leftOpen jobs"
+  ],
+  "views": [
+   "Today",
+   "Week",
+   "Repeat jobs"
+  ]
+ },
+ "chef-1280": {
+  "rowsDrawn": 0,
+  "rowsInView": 0,
+  "foldLines": 0,
+  "foldLinesInView": 0,
+  "firstBoxTop": null,
+  "pageHeight": 1095,
+  "screensLong": 1.4,
+  "sideways": false,
+  "aboveFirstBox": [],
+  "handwrittenOrOrangeInView": 8,
+  "loudSample": [
+   {
+    "t": "Cleaning",
+    "hand": true,
+    "orange": false,
+    "size": 51.2
+   },
+   {
+    "t": "0/50done so far",
+    "hand": true,
+    "orange": true,
+    "size": 28.8
+   },
+   {
+    "t": "Clean behind the grill",
+    "hand": false,
+    "orange": true,
+    "size": 14
+   },
+   {
+    "t": "Clean behind the stove",
+    "hand": false,
+    "orange": true,
+    "size": 14
+   },
+   {
+    "t": "Clean behind the deep fryers",
+    "hand": false,
+    "orange": true,
+    "size": 14
+   },
+   {
+    "t": "28 jobs",
+    "hand": true,
+    "orange": false,
+    "size": 24
+   },
+   {
+    "t": "5 left",
+    "hand": true,
+    "orange": false,
+    "size": 24
+   },
+   {
+    "t": "8 left",
+    "hand": true,
+    "orange": false,
+    "size": 24
+   }
+  ],
+  "headingsInView": [
+   "Cleaning",
+   "General cleaningShared and section jobs · 0/27 don",
+   "Hot larderPack down5 leftOpen jobs",
+   "GrillPack down8 leftOpen jobs"
+  ],
+  "views": [
+   "Today",
+   "Week",
+   "Repeat jobs"
+  ]
+ },
+ "chef-1920": {
+  "rowsDrawn": 0,
+  "rowsInView": 0,
+  "foldLines": 0,
+  "foldLinesInView": 0,
+  "firstBoxTop": null,
+  "pageHeight": 1131,
+  "screensLong": 1,
+  "sideways": false,
+  "aboveFirstBox": [],
+  "handwrittenOrOrangeInView": 10,
+  "loudSample": [
+   {
+    "t": "Cleaning",
+    "hand": true,
+    "orange": false,
+    "size": 51.2
+   },
+   {
+    "t": "0/50done so far",
+    "hand": true,
+    "orange": true,
+    "size": 28.8
+   },
+   {
+    "t": "Clean behind the grill",
+    "hand": false,
+    "orange": true,
+    "size": 14
+   },
+   {
+    "t": "Clean behind the stove",
+    "hand": false,
+    "orange": true,
+    "size": 14
+   },
+   {
+    "t": "Clean behind the deep fryers",
+    "hand": false,
+    "orange": true,
+    "size": 14
+   },
+   {
+    "t": "28 jobs",
+    "hand": true,
+    "orange": false,
+    "size": 24
+   },
+   {
+    "t": "5 left",
+    "hand": true,
+    "orange": false,
+    "size": 24
+   },
+   {
+    "t": "8 left",
+    "hand": true,
+    "orange": false,
+    "size": 24
+   },
+   {
+    "t": "10 left",
+    "hand": true,
+    "orange": false,
+    "size": 24
+   },
+   {
+    "t": "1 job",
+    "hand": true,
+    "orange": false,
+    "size": 24
+   }
+  ],
+  "headingsInView": [
+   "Cleaning",
+   "General cleaningShared and section jobs · 0/27 don",
+   "Hot larderPack down5 leftOpen jobs",
+   "GrillPack down8 leftOpen jobs",
+   "PansPack down10 leftOpen jobs",
+   "Final floor cleanAfter overhead work; each service"
+  ],
+  "views": [
+   "Today",
+   "Week",
+   "Repeat jobs"
+  ]
+ }
+}
