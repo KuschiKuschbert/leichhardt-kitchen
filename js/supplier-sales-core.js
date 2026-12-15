@@ -649,9 +649,37 @@
     return out;
   }
   function weighed(unit) { return C.convert(1, unit, 'g') !== null || C.convert(1, unit, 'ml') !== null; }
+  // a size ({ amount, unit }) that is a weighed line's amount: 0.25 kg is 250 g
+  function sameSize(z, line) {
+    var same = C.convert(z.amount, z.unit, line.unit);
+    return same !== null && Math.abs(same - line.amount) <= 1e-9 * Math.max(1, line.amount);
+  }
+  /* Steak sizes from the cards (head chef, 15 Dec 2026). A card whose name says the size of one of its lines (250 g Rump,
+     its 250 g Rump line) is that size: its line is asked, remembered and chosen for apart from the same line on another
+     size's card (ask: the line's key and the size), so the 500 g Rump never takes the 250 g steak. The saved card line
+     (line on a part) is still the name and note key.
+     A pre-cut item is a supplier item counted in pieces whose name says one weight (RUMP STEAK 250G PORTION, 250 g).
+     A weighed card line of that weight is one piece a sale, with no trim (cutEach()); any other weight asks how many
+     pieces, and a pre-cut item never matches another size by name. */
+  function precut(item) {
+    if (!item) return false;
+    var par = C.normaliseUnit(item.parUnit);
+    return par ? par === 'pieces' : C.normaliseUnit(item.orderUnit) === 'pieces';
+  }
+  function cutSize(item) {
+    if (!precut(item)) return null;
+    var all = tillSizes(item.name).filter(function (z) { return weighed(z.unit); });
+    return all.length && all.every(function (z) { return sameSize(z, { amount: all[0].amount, unit: all[0].unit }); }) ? all[0] : null;
+  }
+  // pieces of a pre-cut item one sale of a weighed line uses: 1 when the item's weight is the line's, else null (asked)
+  function cutEach(item, line) {
+    var z = cutSize(item);
+    return z && line && line.kind === 'amount' && line.unit && weighed(line.unit) && sameSize(z, line) ? 1 : null;
+  }
   /* Each ingredient line of a card: a readable amount (unit '' when the card wrote none: the form asks), a house recipe
      (counted on its own card, not here) or To come ([Qty]). The name and note together tell two schnitzels apart. */
   function cardLines(recipe) {
+    var named = tillSizes(recipe && recipe.name);
     return ((recipe && recipe.ingredients) || []).map(function (i, n) {
       var name = String(i && i.name || '').trim(), note = String(i && i.note || '').trim(), q = String(i && i.q || '').trim();
       var line = { n: n, name: name, note: note, q: q, key: nameKey(name) + ' | ' + nameKey(note), kind: '', amount: 0, unit: '' };
@@ -659,8 +687,9 @@
       var p = !/\[/.test(q) && C.parseQuantity(q);
       if (!p || !(p.amount > 0)) { line.kind = 'toCome'; return line; }
       line.kind = 'amount'; line.amount = p.amount; line.unit = C.normaliseUnit(p.unit) || '';
+      if (line.unit && weighed(line.unit) && named.some(function (z) { return sameSize(z, line); })) { line.ask = line.key + ' @ ' + line.amount + ' ' + line.unit; line.sized = true; }
       return line;
-    }).filter(function (l) { return l.name; });
+    }).map(function (l) { if (!l.ask) l.ask = l.key; return l; }).filter(function (l) { return l.name; });
   }
   // A saved part that could have come from a card line: the same kind of unit, and as bought at least the card's
   // amount and no more than twice it (trim and cooking loss under half)
@@ -676,7 +705,9 @@
      with a trim under 50 % (countsLine()), and not at all in a dish whose card changed under its link (short, from
      cardShort()): 165 g of topside linked against 150 g would fit the 90 g bacon line once the topside went up. */
   function cardMemory(links, recipes, catalogue, short) {
-    var active = new Set(activeItems(catalogue).map(function (c) { return itemKey(c.sid, c.item.id); })), memory = new Map(), clash = new Set();
+    var byItem = new Map(activeItems(catalogue).map(function (c) { return [itemKey(c.sid, c.item.id), c.item]; })), memory = new Map(), clash = new Set();
+    // one piece of a pre-cut item of the line's weight counts that line (a link made by hand for 250g Rump)
+    var cut = function (p, l) { return C.normaliseUnit(p.unit) === 'pieces' && Number(p.amount) === 1 && cutEach(byItem.get(itemKey(p.sid, p.iid)), l) === 1; };
     (links || []).forEach(function (link) {
       var card = link && link.parts && link.parts.length ? dishCard(link.name, recipes).recipe : null;
       if (!card) return;
@@ -684,14 +715,14 @@
       var moved = !!(short && typeof short.has === 'function' && short.has(nameKey(link.name)));
       var pairs = link.parts.map(function (p) {
         if (typeof p.line === 'string' && p.line) return lines.filter(function (l) { return l.key === p.line; });
-        return moved ? [] : lines.filter(function (l) { return countsLine(p, l); });
+        return moved ? [] : lines.filter(function (l) { return countsLine(p, l) || cut(p, l); });
       });
       pairs.forEach(function (hits, i) {
         if (hits.length !== 1 || pairs.filter(function (h) { return h.indexOf(hits[0]) >= 0; }).length !== 1) return;
         var p = link.parts[i], k = itemKey(p.sid, p.iid), line = hits[0];
-        if (!active.has(k)) return;
-        if (memory.has(line.key) && itemKey(memory.get(line.key).sid, memory.get(line.key).iid) !== k) clash.add(line.key);
-        else memory.set(line.key, { sid: p.sid, iid: p.iid });
+        if (!byItem.has(k)) return;
+        if (memory.has(line.ask) && itemKey(memory.get(line.ask).sid, memory.get(line.ask).iid) !== k) clash.add(line.ask);
+        else memory.set(line.ask, { sid: p.sid, iid: p.iid });
       });
     });
     clash.forEach(function (k) { memory.delete(k); });
@@ -706,9 +737,13 @@
     var memory = cardMemory(others, recipes, catalogue, short), all = activeItems(catalogue), sizes = tillSizes(name), portion = tillPortion(name);
     var lines = cardLines(recipe).map(function (l) {
       if (l.kind !== 'amount') return l;
-      var pick = memory.get(l.key), from = pick ? 'links' : '';
+      var pick = memory.get(l.ask), from = pick ? 'links' : '';
       if (!pick && !unsettled(l.name)) {
-        var scored = all.map(function (c) { return { c: c, score: nameScore(l.name, c.item) }; }).filter(function (x) { return x.score > 0; })
+        // a pre-cut item of the line's weight is the better match; one of another weight is never the line's
+        var scored = all.map(function (c) {
+          var score = nameScore(l.name, c.item), z = l.unit && weighed(l.unit) ? cutSize(c.item) : null;
+          return { c: c, score: !z || !score ? score : sameSize(z, l) ? score + 1 : 0 };
+        }).filter(function (x) { return x.score > 0; })
           .sort(function (a, b) { return b.score - a.score; });
         if (scored.length && (scored.length === 1 || scored[0].score > scored[1].score)) { pick = { sid: scored[0].c.sid, iid: scored[0].c.item.id }; from = 'name'; }
       }
@@ -869,13 +904,15 @@
     return out;
   }
   /* Step 2: the answered dishes' cards, one question per supplier item. dishes: [{ name, qty, recipeId }]. answers, all
-     from the chef on this page: items Map(card line key -> { sid, iid }, or null for not from a supplier), confirmed
-     Set(line key) for a name match the chef said yes to, trim Map(item key -> %), typed Map(dish key + '#' + line ->
+     from the chef on this page: items Map(question key -> { sid, iid }, or null for not from a supplier), confirmed
+     Set(question key) for a name match the chef said yes to (the keys are the ingredients' and notCounted's key: a
+     line and its card's size, or a line and the item a name match names), trim Map(item key -> %), typed Map(dish key + '#' + line ->
      amount as bought), counts Map(order item key -> how many units in one order unit), hold Set(item key).
      Each card line with an amount gets its supplier item from the chef, the links saved before (cardMemory) or one clear
      name match, asked once per ingredient. A line with none is not counted, named once per ingredient with a way to
      choose. A weighed line asks trim once for its supplier item; a serve size or another size in the till name asks
-     that dish's amount as bought; a count without a unit (1 Chicken schnitzel) is counted in pieces. A dish goes in
+     that dish's amount as bought; a count without a unit (1 Chicken schnitzel) is counted in pieces; a pre-cut item is
+     counted in pieces, one a sale when its weight is the line's, else asked (typed, in pieces). A dish goes in
      the map only when every line it counts is answered; the rest stay in To link. map and chosen are planPortionMap's,
      with one order item per supplier item and kind of unit, so 250 g and 1 piece of one item never add up.
      answers.again: Set(dish name key) of linked dishes filled again from their own card. The card fill names each line's
@@ -911,29 +948,40 @@
       var recipe = byId.get(d.recipeId);
       if (!recipe) { out.review.push({ name: d.name, reason: 'Its recipe card is not in the book any more.' }); return; }
       var mine = { name: d.name, qty: d.qty, recipe: brief(recipe), entries: [], open: false, held: false, again: again.has(nameKey(d.name)) };
-      var had = mine.again ? saved.get(nameKey(d.name)) : null, said = had && short.get(nameKey(d.name));
+      var had = mine.again ? saved.get(nameKey(d.name)) : null, raised = had && short.get(nameKey(d.name));
       Object.defineProperty(mine, 'card', { value: recipe, enumerable: false });
       cardFill(d.name, recipe, links, recipes, catalogue, answers.short).lines.forEach(function (l) {
         if (l.kind !== 'amount') return;
-        var chef = chefItems.has(l.key), pick = chef ? chefItems.get(l.key) : l.item, from = chef ? 'chef' : l.from;
+        // a name match is asked once for the line and the item it names, whatever size its card is (Is it RUMP STEAK
+        // 250G PORTION? for the 250 g card, a second question for the 500 g one); the chef's own answers and the lines
+        // with no item go by the line and its card's size (ask)
+        var named = l.item && l.from === 'name' ? l.key + ' > ' + itemKey(l.item.sid, l.item.iid) : '';
+        var answered = chefItems.has(l.ask) ? l.ask : named && chefItems.has(named) ? named : '';
+        var chef = !!answered, pick = chef ? chefItems.get(answered) : l.item, from = chef ? 'chef' : l.from, size = l.sized ? l.q : '';
         var c = pick && byItem.get(itemKey(pick.sid, pick.iid));
         if (!c) {
-          if (!none.has(l.key)) none.set(l.key, { key: l.key, name: l.name, note: l.note, skipped: chef, dishes: [] });
-          none.get(l.key).dishes.push(d.name);
+          if (!none.has(l.ask)) none.set(l.ask, { key: l.ask, name: l.name, note: l.note, size: size, skipped: chef, dishes: [] });
+          none.get(l.ask).dishes.push(d.name);
           return;
         }
-        if (from === 'name' && !confirmed.has(l.key)) {
-          if (!ask.has(l.key)) ask.set(l.key, { key: l.key, name: l.name, note: l.note, sid: c.sid, iid: c.item.id, item: c.item.name, supplier: c.supplier, dishes: [] });
-          ask.get(l.key).dishes.push(d.name); mine.open = true;
+        if (from === 'name' && !confirmed.has(named)) {
+          // each: 1 when the item is pre-cut at the line's weight on every card asked, so Yes is one piece a sale
+          if (!ask.has(named)) ask.set(named, { key: named, name: l.name, note: l.note, size: size, each: cutEach(c.item, l), sid: c.sid, iid: c.item.id, item: c.item.name, supplier: c.supplier, dishes: [] });
+          var q = ask.get(named);
+          if (q.size !== size) q.size = '';
+          if (q.each !== cutEach(c.item, l)) q.each = null;
+          q.dishes.push(d.name); mine.open = true;
           return;
         }
-        var k = itemKey(c.sid, c.item.id), unit = l.unit || 'pieces';
+        var k = itemKey(c.sid, c.item.id), cut = !!(l.unit && weighed(l.unit) && precut(c.item)), unit = cut ? 'pieces' : l.unit || 'pieces';
         var e = { dish: d.name, qty: d.qty, n: l.n, line: l, item: k, unit: unit, amount: null, need: '' };
-        var kept = had && !l.portion && !l.till ? keptAmount(had, c.sid, c.item.id, l, unit, said && (said.lines || []).find(function (x) {
+        if (cut) e.cut = true;
+        var kept = had && !cut && !l.portion && !l.till ? keptAmount(had, c.sid, c.item.id, l, unit, raised && (raised.lines || []).find(function (x) {
           return nameKey(x.name) + ' | ' + nameKey(x.note) === l.key;
         })) : null;
         if (kept !== null && kept > 0) { e.amount = unit === 'g' || unit === 'ml' ? Math.round(kept * 1000) / 1000 : kept; e.kept = true; }
-        else if (l.portion || l.till) {
+        else if (cut && !l.portion && !l.till && cutEach(c.item, l)) e.amount = cutEach(c.item, l);
+        else if (cut || l.portion || l.till) {
           e.need = 'typed';
           var v = Number(typed.get(nameKey(d.name) + '#' + l.n));
           if (v > 0 && v < MAX_AMOUNT) e.amount = v;
@@ -963,7 +1011,7 @@
           var k = itemKey(old.sid, old.iid);
           if (mine.clash || mine.entries.some(function (e) { return e.item === k; })) return;
           var other = mine.entries.find(function (e) {
-            var x = said && (said.lines || []).find(function (y) { return nameKey(y.name) + ' | ' + nameKey(y.note) === e.line.key; });
+            var x = raised && (raised.lines || []).find(function (y) { return nameKey(y.name) + ' | ' + nameKey(y.note) === e.line.key; });
             var was = x && x.was ? cardLines({ ingredients: [{ name: 'line', q: x.was.q }] })[0] : null;
             return countsLine(old, e.line) || !!(was && was.kind === 'amount' && countsLine(old, was));
           });
@@ -1325,5 +1373,5 @@
     prepareHistory: prepareHistory, productForecast: productForecast, forecast: forecast, prepTopUp: prepTopUp, orderTopUp: orderTopUp,
     dishCard: dishCard, dishGuess: dishGuess, tillPortion: tillPortion, cardLines: cardLines, cardMemory: cardMemory, cardFill: cardFill, withTrim: withTrim, itemWeek: itemWeek,
     salesCover: salesCover, siblingKey: siblingKey, trimMemory: trimMemory, cardWeek: cardWeek, cardPlan: cardPlan, farOff: farOff, cardShort: cardShort, cardLineFor: cardLineFor,
-    cardLineIn: cardLineIn, lineUpdate: lineUpdate, sameLink: sameLink };
+    cardLineIn: cardLineIn, lineUpdate: lineUpdate, sameLink: sameLink, cutEach: cutEach, precut: precut };
 });

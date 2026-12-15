@@ -733,7 +733,7 @@
   function salesEnabled() { return window.LK_SUPPLIER_SALES_ENABLED === true; }
   function salesCore() { return window.LK_SUP_SALES_CORE; }
   function salesWithAssets() {
-    if (!salesCoreLoad) salesCoreLoad = (salesCore() && salesCore().prepareHistory && salesCore().planPortionMap && salesCore().coverDays && salesCore().cardPlan && salesCore().cardShort && salesCore().lineUpdate && salesCore().sameLink ? Promise.resolve() : A.load('js/supplier-sales-core.js?v=12')).then(function () {
+    if (!salesCoreLoad) salesCoreLoad = (salesCore() && salesCore().prepareHistory && salesCore().planPortionMap && salesCore().coverDays && salesCore().cardPlan && salesCore().cardShort && salesCore().lineUpdate && salesCore().sameLink && salesCore().cutEach ? Promise.resolve() : A.load('js/supplier-sales-core.js?v=13')).then(function () {
       if (!salesCore() || salesCore().API !== 1) throw { code: 'version' };
     }).catch(function (e) { salesCoreLoad = null; throw e; });
     return salesCoreLoad;
@@ -1157,6 +1157,12 @@
     p.card = { n: l.n, key: l.key, name: l.name, text: salesCardText(l), amount: l.amount, unit: l.unit, from: i ? l.from : '', till: l.till || null };
     p.pct = '';
     p.card.portion = l.portion || '';
+    // a pre-cut item (steak sizes, 15 Dec 2026): counted in pieces, one a sale when its weight is the card's, no trim
+    if (i && salesWeighed(l.unit) && salesCore().precut(i)) {
+      var each = !l.till && !l.portion ? salesCore().cutEach(i, l) : null;
+      p.card.cut = each ? 'one' : 'ask'; p.unit = 'pieces'; p.trim = 'na'; p.amount = each ? String(each) : '';
+      return p;
+    }
     // A weighed amount asks trim or cooking loss first; a count (1 schnitzel) is bought as it is, and a bare 1 asks its unit;
     // a Small or Kids serve leaves the amount to the chef
     if (!l.till && !l.portion && salesWeighed(l.unit)) p.trim = '';
@@ -1185,11 +1191,13 @@
   }
   function salesCardPartHTML(p, n) {
     if (!p.card) return '';
-    var from = p.card.from === 'links' ? 'The supplier item linked for it before. Check it is still right.' : p.card.from === 'name' ? 'Supplier item found by its name. Check it is the right one.' : 'No supplier item found for it. Choose one.';
+    var from = p.card.from === 'links' ? 'The supplier item linked for it before. Check it is still right.' : p.card.from === 'name' ? 'Supplier item found by its name. Check it is the right one.' : p.card.from === 'chef' ? 'The supplier item you chose.' : 'No supplier item found for it. Choose one.';
     var serve = p.card.portion ? p.card.portion.toLowerCase() + ' serve' : '';
     var ask = serve ? 'The till name says ' + p.card.portion + '. The card is the usual serve: type what one ' + serve + ' uses, as you buy it.' :
       p.card.till ? 'The till name says ' + salesAmount(p.card.till.amount, p.card.till.unit) + '; the card says ' + salesAmount(p.card.amount, p.card.unit) + '. Type what one sale uses.' :
       !p.card.unit ? 'The card says ' + p.card.amount + ' with no unit. Type the unit, like pieces.' : '';
+    if (p.card.cut === 'one') ask = 'Pre-cut at the card’s weight: 1 piece a sale, no trim.';
+    else if (p.card.cut === 'ask') ask = 'Pre-cut: type how many pieces one sale uses.';
     return '<p class="su-card-line">Recipe card: <b>' + esc(p.card.text) + '</b></p><p class="hint">' + esc(from) + (ask ? ' ' + esc(ask) : '') + '</p>';
   }
   function salesTrimHTML(p, n) {
@@ -1446,11 +1454,11 @@
   function portionAssets() {
     if (!portionLoad) portionLoad = salesWithAssets().then(function () {
       return Promise.all([
-        window.LK_SUP_PORTION && window.LK_SUP_PORTION.api === 4 ? null : A.load('js/supplier-portion.js?v=5'),
+        window.LK_SUP_PORTION && window.LK_SUP_PORTION.api === 5 ? null : A.load('js/supplier-portion.js?v=6'),
         window.LK_SUP_SALES_REPORT && window.LK_SUP_SALES_REPORT.portion === 1 ? null : A.load('js/supplier-sales-report.js?v=3')
       ]);
     }).then(function () {
-      if (!window.LK_SUP_PORTION || window.LK_SUP_PORTION.api !== 4 || !window.LK_SUP_SALES_REPORT || window.LK_SUP_SALES_REPORT.portion !== 1 || typeof salesCore().cardPlan !== 'function' || typeof salesCore().sameLink !== 'function') throw { code: 'version' };
+      if (!window.LK_SUP_PORTION || window.LK_SUP_PORTION.api !== 5 || !window.LK_SUP_SALES_REPORT || window.LK_SUP_SALES_REPORT.portion !== 1 || typeof salesCore().cardPlan !== 'function' || typeof salesCore().sameLink !== 'function' || typeof salesCore().cutEach !== 'function') throw { code: 'version' };
       salesReportLoad = Promise.resolve(window.LK_SUP_SALES_REPORT);
     }).catch(function (e) { portionLoad = null; throw e; });
     return portionLoad;
@@ -1733,6 +1741,13 @@
       // The catalogue's par unit is a starting unit only; the conversion is worked out at Save (salesConversion()).
       // A card part keeps the card's unit (or none yet, for a bare 1: the chef types it).
       i = salesCatalogueItem(part.sid, el.value);
+      // to or from a pre-cut item, the card line is filled again for the new item: pieces with no trim, or weight with trim
+      var line = part.card && form.card && (form.card.lines || []).find(function (l) { return l.n === part.card.n; });
+      if (line && (part.card.cut || (i && salesWeighed(part.card.unit) && salesCore().precut(i)))) {
+        form.parts[n] = Object.assign(salesCardPart(Object.assign({}, line, { item: i ? { sid: part.sid, iid: i.id } : null, from: part.card.from || 'chef' })), { sid: part.sid, q: part.q });
+        if (!i) form.parts[n].iid = '';
+        form.problem = ''; draw(); return;
+      }
       form.parts[n] = Object.assign(blankSalesPart(), { sid: part.sid, iid: i ? i.id : '', q: part.q,
         amount: part.amount, unit: i ? i.parUnit : '', orderUnit: i ? i.orderUnit : '' }, fromCard, { iid: i ? i.id : '', orderUnit: i ? i.orderUnit : '' });
       form.problem = ''; draw(); return;
