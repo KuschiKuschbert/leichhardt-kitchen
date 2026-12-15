@@ -48,11 +48,13 @@ const box = (p, sel) => p.evaluate(s => { const e = document.querySelector(s); i
   // a jump on a recipe card lands below the function strip
   p = await L.open(b, '#/r/barra', { wait: 1800, extra: fn() });
   await L.waitFor(p, () => { const e = document.getElementById('fn-band'); return e && !e.hidden; }, null, 8000).catch(() => {});
-  const chip = await p.$('.jumps [data-act="jump"]:last-child, .jumps a:last-child, .jumps button:last-child');
-  if (chip) { await chip.click(); await L.settle(p, 600); }
+  // found by its selector when it is used, not held: the page can draw again between finding and tapping (docs/flaky-tests.md)
+  const chip = '.jumps [data-act="jump"]:last-child, .jumps a:last-child, .jumps button:last-child';
+  const has = !!(await p.$(chip));
+  if (has) { await p.click(chip); await L.settle(p, 600); }
   const tgt = await p.evaluate(() => { const c = document.querySelector('.jumps [data-act="jump"]:last-child, .jumps a:last-child, .jumps button:last-child'); const id = c && (c.getAttribute('data-val') || (c.getAttribute('href') || '').replace(/^.*#/, '')); const e = id && (document.getElementById(id) || document.querySelector('.jump-at')); return e ? Math.round(e.getBoundingClientRect().top) : null; });
   const st2 = await box(p, '.fn-strip');
-  ok(!!chip && tgt != null && (!st2 || tgt >= st2.bottom - 1), 'recipe card: the jump lands below the function strip (' + tgt + ' against ' + (st2 && st2.bottom) + ')');
+  ok(has && tgt != null && (!st2 || tgt >= st2.bottom - 1), 'recipe card: the jump lands below the function strip (' + tgt + ' against ' + (st2 && st2.bottom) + ')');
   await p.context().close();
 
   // a tablet: return occupies the existing header instead of overlaying the recipe

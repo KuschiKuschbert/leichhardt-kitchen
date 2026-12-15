@@ -34,8 +34,9 @@ const ready = p => L.waitFor(p, () => document.querySelectorAll('.nb-left .nb-hd
     ok(hs[0] === 'Larder' && hs.slice(1).join() === 'Grill,Sauce', w + ': Ann on Larder today sees Larder first under All, then the usual order (' + hs.join(', ') + ')');
     ok(!p.errors.length && !(await L.overflow(p)), w + ': no page errors, no sideways scroll ' + p.errors.join(' | '));
     // a section's tab is as it was
-    const tab = await p.$('[data-p="tab"][data-v="Grill"], .nb-tab[data-v="Grill"]');
-    if (tab) { await tab.click(); await L.settle(p, 300); ok((await heads(p)).every(x => x === 'Grill') || !(await heads(p)).length, w + ': the Grill tab shows Grill only'); }
+    // found by its selector when it is used, not held: the page can draw again between finding and tapping (docs/flaky-tests.md)
+    const tab = '[data-p="tab"][data-v="Grill"], .nb-tab[data-v="Grill"]';
+    if (await p.$(tab)) { await p.click(tab); await L.settle(p, 300); ok((await heads(p)).every(x => x === 'Grill') || !(await heads(p)).length, w + ': the Grill tab shows Grill only'); }
     await p.context().close();
     // a sous chef has no section: the usual order
     p = await L.open(b, '#/prep', { who: 'sam', deviceMode: 'shared', width: w, height: h, touch: true, extra: fixture(), wait: 1500 });

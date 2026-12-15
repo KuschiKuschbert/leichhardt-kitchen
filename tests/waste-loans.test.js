@@ -75,9 +75,10 @@ const headH = p => p.evaluate(() => Math.round(document.querySelector('.w-page .
       await p.context().close();
       p = await L.open(b, '#/transfers', { who: 'sam', extra, width: w, height: 900, wait: 1600 });
       await L.waitFor(p, () => !!document.querySelector('.tr-card .nb-more'), null, 6000).catch(() => {});
-      const more = await p.$('.tr-card .nb-more');
-      if (more) { await more.click(); await L.settle(p, 200); }
-      ok(!!more && /Written by Bo/.test(await txt(p, '#lm-sheet .lm-who') || ''), '390 px: the item\'s ⋯ says who wrote it, from its card');
+      // found by its selector when it is used, not held: the page can draw again between finding and tapping (docs/flaky-tests.md)
+      const more = !!(await p.$('.tr-card .nb-more'));
+      if (more) { await p.click('.tr-card .nb-more'); await L.settle(p, 200); }
+      ok(more && /Written by Bo/.test(await txt(p, '#lm-sheet .lm-who') || ''), '390 px: the item\'s ⋯ says who wrote it, from its card');
     }
     await p.context().close();
   }

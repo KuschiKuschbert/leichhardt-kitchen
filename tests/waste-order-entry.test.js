@@ -86,9 +86,10 @@ async function log(p, text, amt, unit, before) {
   await p.fill('#o-text', 'Dukc fat'); await L.settle(p, 250);
   ok(!!(await p.$('[data-p="osugg"]:has-text("Duck fat")')), 'orders: a slip (Dukc fat) still suggests Duck fat');
   await p.fill('#o-text', 'Duck'); await L.settle(p, 250);
-  const os = await p.$('[data-p="osugg"]:has-text("Duck fat")');
-  ok(!!os && /2 tubs/.test(await os.textContent()), 'orders: typing Duck suggests Duck fat with its usual 2 tubs');
-  if (os) { await os.click(); await L.settle(p, 250); }
+  // the same for the orders chip: found by its name when it is read and tapped
+  const os = '[data-p="osugg"]:has-text("Duck fat")';
+  ok(/2 tubs/.test(await p.textContent(os, { timeout: 2000 }).catch(() => '') || ''), 'orders: typing Duck suggests Duck fat with its usual 2 tubs');
+  if (await p.$(os)) { await p.click(os); await L.settle(p, 250); }
   ok(await p.inputValue('#o-qty') === '2 tubs', 'orders: the suggestion fills the usual 2 tubs (' + await p.inputValue('#o-qty') + ')');
   // Prep's day control (‹ Today date ›, back on Orders 20 Nov 2026, the consistency sweep, step 3): one row at 390, with
   // Delivery received on the row under it (3 Nov 2026 to 20 Nov 2026: the date box alone, beside Delivery received)
