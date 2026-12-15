@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Prep standards: the error log is held during the PIN copy check, 16 December 2026
+
+`tests/prep-standards-recovery.test.js` still retried after #1126. The error log's "Screen redrawn again and again" event could be logged for the first time during the PIN copy (the stand-in answers at once, so the admin panel's start, the Backup and the copy's progress draws pass the log's line) and sent to the old kitchen between the two pictures. The test now holds the log's sends after the first picture; the check is unchanged. First event sent during the copy: old fails with the CI message, new passes ([flaky tests](flaky-tests.md#the-error-logs-own-event-during-a-pin-copy)). Tests only.
+
+Files: `tests/prep-standards-recovery.test.js`, `docs/flaky-tests.md`.
+
 ## April Fools: the copy-goes check waits for the copy to leave, 16 December 2026
 
 The most retried file after the 14 Dec fixes, with chef-hat-dialog. `tests/april-fools.test.js` read the copy's opacity in the frame the reveal card came, when its 260 ms fade had not moved yet. It now waits for the copy to be taken off the page. Fade held back: old fails with the CI message, new passes ([flaky tests](flaky-tests.md#a-fade-read-in-its-first-frame)). Tests only.
