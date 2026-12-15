@@ -65,7 +65,7 @@ Done on 24 Nov 2026: the cut-off bar no longer keeps its no-signal words after i
 
 Still to do (13 Dec 2026, the whole-app check):
 
-- `js/admin-intelligence.js` still draws the Training and Saved assessments pages (`training()`, `trainingRecords()`, the training form). They were retired on 10 Nov 2026 and nothing opens them; only `personTraining()` is used, by a person's page in Team. Take the rest out in its own branch (found 15 Dec 2026, plain words on Match item names).
+- `js/analysis-core.js` keeps the training helpers (`trainingQueue()`, `trainingTicks()`, `trainingSections()`, `sectionAssessment()`, `trainingRecent()`, `teamShiftCounts()`, `teamShiftsOn()`) and their checks in `tests/analysis-core.test.js`. Nothing in the book or the night jobs calls them since the admin module's Training code came out (15 Dec 2026). Take them out in its own branch, with their checks.
 
 Code that breaks a coding rule from now on is fixed in the same branch, or added here.
 

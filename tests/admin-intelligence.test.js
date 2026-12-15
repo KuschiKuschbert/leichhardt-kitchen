@@ -62,6 +62,8 @@ const editSavedReference = async (p, label) => {
     ok(dump[path('references', 'ai-milk')].v === 2 && dump[path('references', 'ai-milk')].alias === 'Milk' && dump[path('references', 'ai-milk')].label === 'Milk reference' && dump[path('references', 'ai-milk', 'hist', '1')].label === 'Milk', width + ': prior revision retained ' + JSON.stringify({ current: dump[path('references', 'ai-milk')], previous: dump[path('references', 'ai-milk', 'hist', '1')] }));
     // the Training page was retired on 10 Nov 2026: Today has no Training tab and nothing writes training records
     ok(await p.locator('[data-t="training"], [data-ai="new-training"]').count() === 0, width + ': no Training page or Add assessment');
+    // and its code is gone from the module (15 Dec 2026): nothing called the person's training list or its pages
+    ok(await p.evaluate(() => !('personTraining' in window.LK_INTELLIGENCE) && !('showPerson' in window.LK_INTELLIGENCE) && window.LK_INTELLIGENCE.API === 3), width + ': the retired Training code is out of the admin module');
     ok(!(await L.overflow(p)), width + ': no overflow');
     ok(p.errors.length === 0, width + ': no browser errors ' + p.errors.join(' | '));
     await p.context().close();
