@@ -1614,14 +1614,29 @@
   }
   // Undo a trip still waiting (the sender within 2 minutes, or a head or sous chef). If it ticked its round's own Sent
   // and the round is no longer all sent, that tick goes back in the same write.
+  // The round's own Sent tick this trip's Undo must take back with it: it is ticked and the round would no longer be
+  // all sent. null when the Undo leaves it alone.
+  function legOf(f, t0) {
+    var key = t0.fid + '_' + t0.at, leg = F.sent[key], i = (f.rounds || []).map(function (r) { return r.at; }).indexOf(t0.at), st = i >= 0 ? roundState(f, i) : null;
+    var stillAll = st && (f.lines || []).every(function (l, j) { return st.sent[j] - (t0.n[l.rid] || 0) >= st.booked[j]; });
+    return leg && leg.sent && !stillAll ? leg : null;
+  }
+  /* Who else's send stops this Undo (third check, 16 Dec 2026): taking the round's Sent tick back is for the person who
+     ticked it, within 2 minutes, or a head or sous chef (firestore.rules, fnsent). When another cook's trip finished
+     the round, the sender of an earlier trip cannot take theirs back: the write would be refused as a whole. Returns
+     that person's id, or '' when the Undo can go. */
+  function undoBlockedBy(f, t0, me, t) {
+    var leg = isChef() ? null : legOf(f, t0);
+    return leg && !(leg.sentBy === me && t - (+leg.sentAt || 0) < 2 * MIN) ? (leg.sentBy || '?') : '';
+  }
   function tripUndo(id) {
     var prep = P(), api = prep && prep.book(), x = F.sent[id], t0 = tripRec(id, x), f = t0 && byId(t0.fid);
     if (!api || !t0 || !f || t0.outAt || t0.void || F.pend[id]) return;
     var me = api.who(); if (!me) { prep.signIn(location.hash || '#/'); return; }
-    var key = t0.fid + '_' + t0.at, leg = F.sent[key], i = (f.rounds || []).map(function (r) { return r.at; }).indexOf(t0.at), st = i >= 0 ? roundState(f, i) : null;
-    var stillAll = st && (f.lines || []).every(function (l, j) { return st.sent[j] - (t0.n[l.rid] || 0) >= st.booked[j]; });
-    var t = now(), up = { void: true, voidAt: t, voidBy: me }, ops = [['set', api.docRef('fnsent', id), up, true]];
-    var legBack = leg && leg.sent && !stillAll ? { fid: t0.fid, at: t0.at, day: kday(t0.at), sent: false, sentAt: leg.sentAt, sentBy: leg.sentBy } : null;
+    var key = t0.fid + '_' + t0.at, leg = legOf(f, t0), t = now(), up = { void: true, voidAt: t, voidBy: me }, ops = [['set', api.docRef('fnsent', id), up, true]];
+    var by = undoBlockedBy(f, t0, me, t);
+    if (by) { bad(prep, api, 'Trip ' + t0.k + ' of ' + f.name + ' is not taken back: ' + nameOf(by) + "'s trip finished the round. Ask a chef to take it back."); return; }
+    var legBack = leg ? { fid: t0.fid, at: t0.at, day: kday(t0.at), sent: false, sentAt: leg.sentAt, sentBy: leg.sentBy } : null;
     if (legBack) ops.push(['set', api.docRef('fnsent', key), legBack, true]);
     F.sent[id] = Object.assign({}, x, up); if (legBack) F.sent[key] = Object.assign({}, leg, legBack); F.pend[id] = true; F.sv++; changed();
     var what = 'trip ' + t0.k + ' of ' + f.name + ' (' + tripText(f, t0.n) + ')';
@@ -2261,7 +2276,12 @@
       else if (!pend) {
         if (fnPerson(me) && !mine) acts += '<button type="button" class="btn fn-out-b" data-fn="trip-out" data-id="' + esc(x.id) + '">' + I_TICKS + ' Confirm out</button>';
         else if (chef && age >= 10 * MIN) acts += '<button type="button" class="btn fn-for-b" data-fn="trip-for" data-id="' + esc(x.id) + '">Confirm for Functions</button>';
-        if (canSend() && (chef || mine && age < 2 * MIN)) acts += '<button type="button" class="linkish fn-svc-link" data-fn="trip-undo" data-id="' + esc(x.id) + '">Undo</button>';
+        if (canSend() && (chef || mine && age < 2 * MIN)) {
+          // a round another cook's trip finished: say who, not an Undo the book would refuse (third check, 16 Dec 2026)
+          var blk = chef ? '' : undoBlockedBy(f, x, me, t);
+          acts += blk ? '<span class="fn-svc-link fn-svc-nou">' + esc(nameOf(blk)) + "'s trip finished the round: a chef can undo</span>" :
+            '<button type="button" class="linkish fn-svc-link" data-fn="trip-undo" data-id="' + esc(x.id) + '">Undo</button>';
+        }
       }
       // what went leads, large like the board's rows (head chef, 14 Nov 2026, after trying it); the trip, the function and
       // who sent it are the small lines around it

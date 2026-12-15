@@ -749,6 +749,13 @@ const TB = T0 + 9000000, legacy = x => Object.assign({ fid: 'f1', at: TB, day: '
 await ok(W([[tid(1, TB), trip({ at: TB })], ['fnsent/f1_' + TB, legacy(), true]], { id: 'ann' }), true, 'trip: the last trip and the round\'s Sent tick in one batch');
 await ok(W([[tid(2, TB), trip({ at: TB, k: 2 })], ['fnsent/f1_' + TB, legacy(), true]], { id: 'ann' }), false, 'trip: a batch that ticks a round already ticked is refused whole (the book leaves the tick out then)');
 await ok(W([[tid(1, TB), { void: true, voidAt: Date.now(), voidBy: 'ann' }, true], ['fnsent/f1_' + TB, legacy({ sent: false }), true]], { id: 'ann' }), true, 'trip undo: the sender undoes the last trip and the round\'s tick together');
+// another cook's trip finished the round (third check, 16 Dec 2026): taking the round's tick back is for whoever ticked
+// it or a chef, so the earlier sender's Undo with the tick is refused whole. js/functions.js offers it to a chef only.
+const TC = T0 + 10800000;
+await ok(W([[tid(1, TC), trip({ at: TC })]], { id: 'ann' }), true, 'two senders: Ann sends trip 1, part of the round');
+await ok(W([[tid(2, TC), trip({ at: TC, k: 2, n: { 'sliders-platter': 3 }, sentBy: 'bo' })], ['fnsent/f1_' + TC, legacy({ at: TC, sentBy: 'bo' }), true]], { id: 'bo' }), true, 'two senders: Bo sends the last trip, ticking the round');
+await ok(W([[tid(1, TC), { void: true, voidAt: Date.now(), voidBy: 'ann' }, true], ['fnsent/f1_' + TC, legacy({ at: TC, sent: false, sentBy: 'bo' }), true]], { id: 'ann' }), false, 'two senders: Ann cannot take her trip back with Bo\'s tick of the round');
+await ok(W([[tid(1, TC), { void: true, voidAt: Date.now(), voidBy: 'sam' }, true], ['fnsent/f1_' + TC, legacy({ at: TC, sent: false, sentBy: 'bo' }), true]], { id: 'sam' }), true, 'two senders: a sous chef takes Ann\'s trip back with the round\'s tick');
 await env.withSecurityRulesDisabled(async ctx => { await setDoc(doc(ctx.firestore(), K + 'config/main'), { fnIds: ['finn'], fnOnlyIds: [] }, { merge: true }); });
 // A change to a past day stamps config/main.pastEdit (22 Oct 2026), so other phones read their saved past days again
 await ok(W([['config/main', { pastEdit: { p: Date.now() } }, true]], { id: 'sam' }), true, 'pastEdit: a sous chef stamps a past prep change');
