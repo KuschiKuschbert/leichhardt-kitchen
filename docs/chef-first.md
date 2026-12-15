@@ -45,9 +45,10 @@ Done 15 December 2026 (admin): Where items came from says "Days counted", "What 
 
 Done 15 December 2026 (sales planning on the supplier order): "You usually sell about 25 pieces a week, going by last week"; "Sales need tomorrow" and "Your own sales need, if different"; "prep minimum" for section standards everywhere in the plan and in Recipe prep; **Work out the prep**, answered "Needed: 20 pieces (the prep minimum). Still usable: 6 pieces."; Sales links says "1 week of sales saved, 0 with daily sales" and **Add this week's sales**. The working stays in view as one line under the answer, so no "How was this worked out?" fold was needed.
 
+Done 15 December 2026 (Cleaning, one word): section for the kitchen's sections, list for a cleaning list, never "group". The search says "1 job found. Show the whole list" and its box "Find a job"; Repeat jobs' picker says Show and Every job, and "Searching every job. Clear the search to show one list again."; loading the section jobs says "The cleaning list has its own section names. Choose the kitchen's section for each one."; a Pack down is tied "only while all of its jobs are in that one section".
+
 | On screen | Where | Plainer |
 | --- | --- | --- |
-| "groups" and "sections" for the same thing | Cleaning | One word |
 | "Awaiting Pass check", "Verify Pass check" | Cleaning | The head chef's word for the second person's check (the head chef's call) |
 
 ### Upload, do not type
