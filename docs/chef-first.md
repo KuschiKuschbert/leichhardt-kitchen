@@ -62,6 +62,8 @@ The council's verdicts on these, on default times and on guide changes for sous 
 | What is typed | Where | Today |
 | --- | --- | --- |
 
+Done 15 December 2026 (Staff PINs): the head chef's People rows say who has no PIN yet and until when they can set one, "No PIN yet. The time to set one ran out: Reset PIN with them there" once it ended, with a **No PIN yet** filter. A roster uploaded early now shows who ran out.
+
 ### Sensible defaults
 
 | What a new head chef sets first | Today |
@@ -70,5 +72,4 @@ The council's verdicts on these, on default times and on guide changes for sous 
 | Kitchen sections | Empty; a one-tap list of a usual kitchen's names, labelled to change before saving (2 Dec 2026) |
 | What is left to set up | No list anywhere (13 Dec 2026). The Getting started rows and the Inbox row are chosen (step 3 of the [second venue brief](second-venue-options/brief.md)) and not built: build them first, before the Strand's first sign-in |
 | Recipes | "No recipes yet." with no next step for the head chef (`js/app.js:1291`). The AVC card upload that would fill it is not built (open work, item 3) |
-| Staff PINs | A new person can set a PIN for 7 days after the save (`PIN_OPEN_DAYS`), and People does not say who has set one or when the window closes. A roster uploaded early runs out |
 | Video guides | All 21 say "Video to come: the head chef adds it here" at a new venue; 42 links to paste. Leichhardt's videos as the default is the owner's call (they may show Leichhardt names) |

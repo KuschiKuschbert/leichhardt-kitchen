@@ -527,6 +527,8 @@ row('js/supplier-store.js saveSales(): atomic dated week and current snapshot', 
 // loosened for one of them shows on its own row. The lists every kitchen phone reads are rows above.
 const EXP_ALL = 'js/prep.js exportAll() (admin Backup): ';
 row(EXP_ALL + 'the pinset list (who has a PIN)', { ok: GOOGLE, asks: GOOGLE, run: db => getDocs(C(db, 'pinset')) });
+// the head chef's People tab (pinsLoad(), 15 Dec 2026): the same list, from the server, so it says who has no PIN yet
+row('js/prep.js pinsLoad() (admin People): the pinset list (who has a PIN)', { ok: GOOGLE, asks: GOOGLE, run: db => getDocsFromServer(C(db, 'pinset')) });
 row(EXP_ALL + 'every booking contact (the fncontact list)', { ok: GOOGLE, asks: GOOGLE, run: db => getDocs(C(db, 'fncontact')) });
 row(EXP_ALL + 'delivery receipts of the last 400 days', { ok: GOOGLE, asks: GOOGLE,
   run: db => getDocs(query(C(db, 'deliveries'), where('day', '>=', kday(NOW - 399 * DAY)), where('day', '<=', TODAY))) });
