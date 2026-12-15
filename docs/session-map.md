@@ -2,6 +2,10 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Undo leaves another phone's change alone, 15 December 2026
+
+The second session's review found three Undos that wrote the old value back without looking: Prep's Change amount and Move to section (`lmFixSave()`), Urgent (`toggleUrgent()`), and the put-back on the first line when Add anyway is tapped (`addToTwin()`). Each now finds the line first. If another phone has changed or removed it since, Undo changes nothing and says so through `undoMiss()`, as Wastage's Change amount already did; Add anyway takes back only the fields that still hold its add. Urgent on a past day now also calls `markPast('p', day)`, so other phones read that day again. Note: `docs/action-feedback.md` (rule 6). Checks: `tests/undo-other-phone.test.js` (6 of 11 fail on the old code).
+
 ## A locked screen after Stopped working here offers Not me, 15 December 2026
 
 The second session's review found a dead end. A cook's typed line was held by the idle lock on a shared screen, then the head chef marked the cook Stopped working here. Their name and PIN screen went, Who are you? offered no Not me, and every other name was told "Sign in as the person whose work is waiting first". `whoHTML()` in `js/prep.js` now shows whose work is kept and the same Not me as the PIN screen when held work has no name left to show it; the second tap lets it go (`whoChange()`, `dropHeld()`), as the 11 Dec rule says. `tests/lock-held-escape.test.js` gains this case (it fails on the old code) and a cleaning draft case (the reviewer's nit). `tests/device-revoked-work.test.js` now checks the 11 Dec contract for an uncertain save after removal: the second Not me lets it go and hands over, never replayed and never as the next person; it had seen the work still held only because the button was missing. Note: `docs/device-sessions.md`.

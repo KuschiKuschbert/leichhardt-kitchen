@@ -4423,8 +4423,14 @@
     var p = me(), on = !it.urgent, dt = S.date;
     // the line keeps its place for a moment, so the next line does not slide under the same finger
     S.urgHold = { id: id, was: !!it.urgent, until: Date.now() + LINGER }; setTimeout(function () { S.urgHold = null; draw(); }, LINGER + 50);
-    supd(itemRef(dt, id), { urgent: on, urgentBy: on && p ? p.name : '', urgentById: on && p ? p.id : '', urgentAt: on ? now() : 0 }).catch(failed);
-    toast(on ? 'Marked urgent' : 'Not urgent any more', { label: 'Undo', fn: function () { supd(itemRef(dt, id), { urgent: !on, urgentBy: !on && p ? p.name : '', urgentById: !on && p ? p.id : '', urgentAt: !on ? now() : 0 }).catch(failed); } });
+    // a past day's change also tells the admin's saved copy of that day (markPast(), which leaves today alone)
+    supd(itemRef(dt, id), { urgent: on, urgentBy: on && p ? p.name : '', urgentById: on && p ? p.id : '', urgentAt: on ? now() : 0 }).then(function () { markPast('p', dt); }, failed);
+    toast(on ? 'Marked urgent' : 'Not urgent any more', { label: 'Undo', fn: function () {
+      // Undo puts back only what this tap changed: a line removed, or marked again by someone else since, is left alone
+      var y = lineOf('p', dt, id);
+      if (!y || y.deleted || !!y.urgent !== on) return undoMiss(dt, (y || it).text);
+      supd(itemRef(dt, id), { urgent: !on, urgentBy: !on && p ? p.name : '', urgentById: !on && p ? p.id : '', urgentAt: !on ? now() : 0 }).then(function () { markPast('p', dt); }, failed);
+    } });
   }
   function urgOf(x) { var h = S.urgHold; return h && h.id === x.id && Date.now() < h.until ? h.was : !!x.urgent; }
 
@@ -4755,7 +4761,10 @@
     }
     toast('On the list' + forDay(dte) + ': ' + tw.text + (up.qty || tw.qty ? ', ' + (up.qty || tw.qty) : '') + '.', { label: 'Add anyway', fn: function () {
       if (!nightPrepRepeat(binding, dte, data.station)) return;
-      if (Object.keys(prev).length) supd(itemRef(dte, tw.id), prev).catch(failed);
+      // the first line gets back only what this add changed on it and still holds: another phone's change since stays
+      var y = lineOf('p', dte, tw.id), back = {};
+      if (y && !y.deleted) Object.keys(prev).forEach(function (k) { if (JSON.stringify(y[k]) === JSON.stringify(up[k])) back[k] = prev[k]; });
+      if (Object.keys(back).length) supd(itemRef(dte, tw.id), back).catch(failed);
       var made = newItem(Object.assign({}, data, { dupOk: true }));   // kept apart, so it keeps its own link (fnFor) if it had one
       made.catch(failed);
       if (after) after();
@@ -7138,7 +7147,13 @@
       undo = { qty: old, qn: typeof x.qn === 'number' ? x.qn : null, qu: x.qu || null };
     } else { patch = { station: v }; undo = { station: old }; }
     supd(ref, patch).catch(failed);
-    toast(what === 'qty' ? (v ? 'Amount changed to ' + v : 'Amount cleared') : (v ? 'Moved to ' + v : 'Section cleared'), { label: 'Undo', fn: function () { supd(ref, undo).catch(failed); } });
+    toast(what === 'qty' ? (v ? 'Amount changed to ' + v : 'Amount cleared') : (v ? 'Moved to ' + v : 'Section cleared'), { label: 'Undo', fn: function () {
+      // as on Wastage (wxFixSave()): Undo puts the old value back only while the line still holds this change
+      var y = lineOf(l.kind, l.date, l.id);
+      if (!y || !lineFixOk(y, l.date)) { toast('That line has changed. Try again.'); return; }
+      if ((what === 'qty' ? y.qty || '' : y.station || '') !== v) return undoMiss(l.date, y.text);
+      supd(ref, undo).catch(failed);
+    } });
   }
   // Wastage and Transfers: one update of the amount and unit, the amount before kept as was (the history and the admin
   // log show it), who changed it and when; a transfer's open copy goes in the same write (xWrite()). Undo changes it back.
