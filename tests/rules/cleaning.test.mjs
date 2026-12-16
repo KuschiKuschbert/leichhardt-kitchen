@@ -331,6 +331,36 @@ try {
     await check(id + ': a chef saves the bounded anchored recurrence', () => setDoc(ref(dbs.head, taskPath(id)), task(id, { plan: plan({ repeat: { days: 2, anchor } }) })));
     await check(id + ': interval is enforced on the server', () => flowWrite(dbs.staff, performed(flowRecord(id), 'staff'), 'perform'), allowed);
   }
+  // Carried cleaning (owner, 16 Dec 2026): a weekly or monthly job missed on its turn stays due until done. The 03:00 job
+  // writes today's carried list; a tick on a day the job is not due is allowed only when today's list names its revision.
+  const notToday = [(DOW + 1) % 7], carryPath = d => 'cleaningCarry/' + d;
+  await put({ [taskPath('carry-weekly')]: task('carry-weekly', { dows: notToday, plan: plan() }),
+    [taskPath('carry-monthly')]: task('carry-monthly', { plan: plan({ repeat: { days: 28, anchor: YDAY } }) }),
+    [taskPath('carry-other')]: task('carry-other', { dows: notToday, plan: plan() }),
+    [taskPath('carry-ended')]: task('carry-ended', { dows: notToday, until: START, plan: plan() }),
+    [taskPath('carry-stale')]: task('carry-stale', { dows: notToday, plan: plan() }) });
+  await check('carried: a weekly job not due today is refused with no carried list', () => flowWrite(dbs.staff, performed(flowRecord('carry-weekly'), 'staff'), 'perform'), false);
+  await put({ [carryPath(TODAY)]: { day: TODAY, c: { 'carry-weekly': YDAY, 'carry-monthly': YDAY, 'carry-ended': YDAY }, at: Date.now() },
+    [carryPath(YDAY)]: { day: YDAY, c: { 'carry-stale': YDAY }, at: Date.now() - DAY } });
+  await check('carried: a weekly job on today\'s carried list is ticked by a cook', () => flowWrite(dbs.staff, performed(flowRecord('carry-weekly'), 'staff'), 'perform'));
+  await check('carried: a monthly job on today\'s carried list is ticked', () => flowWrite(dbs.staff, performed(flowRecord('carry-monthly'), 'staff'), 'perform'));
+  // The shared screen's flow write is the heaviest request: a carried tick there must stay inside the budget.
+  await put({ [taskPath('carry-tablet')]: task('carry-tablet', { plan: plan({ repeat: { days: 2, anchor: YDAY } }) }),
+    [carryPath(TODAY)]: { day: TODAY, c: { 'carry-weekly': YDAY, 'carry-monthly': YDAY, 'carry-ended': YDAY, 'carry-tablet': YDAY }, at: Date.now() } });
+  await put({ [taskPath('tab-ctl')]: task('tab-ctl', { plan: plan() }) });
+  await check('shared screen ticks a job due today for a cook', () => flowWrite(dbs.tablet, performed(flowRecord('tab-ctl', 'other'), 'other', { workerId: 'staff', worker: name('staff') }), 'perform'));
+  await check('carried: the shared screen ticks a carried job off its turn for a cook', () => flowWrite(dbs.tablet, performed(flowRecord('carry-tablet', 'other'), 'other', { workerId: 'staff', worker: name('staff') }), 'perform'));
+  await check('carried: a job not on today\'s list is still refused', () => flowWrite(dbs.staff, performed(flowRecord('carry-other'), 'staff'), 'perform'), false);
+  await check('carried: yesterday\'s carried list does not count today', () => flowWrite(dbs.staff, performed(flowRecord('carry-stale'), 'staff'), 'perform'), false);
+  await check('carried: a revision that has ended is refused even on the list', () => flowWrite(dbs.staff, performed(flowRecord('carry-ended'), 'staff'), 'perform'), false);
+  await check('carried: a viewer cannot tick a carried job', () => flowWrite(dbs.view, performed(flowRecord('carry-other', 'view'), 'view'), 'perform'), false);
+  await check('carried list: a cook reads today\'s', () => getDoc(ref(dbs.staff, carryPath(TODAY))));
+  await check('carried list: a cook cannot read yesterday\'s', () => getDoc(ref(dbs.staff, carryPath(YDAY))), false);
+  await check('carried list: a chef reads yesterday\'s', () => getDoc(ref(dbs.head, carryPath(YDAY))));
+  await check('carried list: nobody lists them', () => getDocs(query(collection(dbs.head, K + 'cleaningCarry'), limit(5))), false);
+  await check('carried list: a function-only person cannot read it', () => getDoc(ref(dbs.fn, carryPath(TODAY))), false);
+  await check('carried list: signed out cannot read it', () => getDoc(ref(dbs.signedout, carryPath(TODAY))), false);
+  for (const who of ['staff', 'head', 'owner']) await check('carried list: ' + who + ' cannot write it', () => setDoc(ref(dbs[who], carryPath(TODAY)), { day: TODAY, c: { 'carry-other': YDAY }, at: Date.now() }), false);
   await check('enhanced schedule accepts the full bounded checklist and text', () => setDoc(ref(dbs.head, taskPath('plan-bounds')), task('plan-bounds', { plan: plan({ method: 'x'.repeat(1000), responsibility: 'r'.repeat(120), review: 'q'.repeat(500), checks: Array.from({ length: 12 }, (_, i) => 'Check ' + i) }) })));
   const combinedPlan = plan({ checks: Array.from({ length: 12 }, (_, i) => 'Check ' + i), verification: true, verifiers: ['sous'], repeat: { days: 2, anchor: TODAY } });
   await check('maximum checklist also supports mapped verification and anchored recurrence', () => setDoc(ref(dbs.head, taskPath('plan-bounds-combined')), task('plan-bounds-combined', { plan: combinedPlan })));

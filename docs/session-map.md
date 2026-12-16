@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Cleaning: a missed weekly or monthly job may be ticked the days after, rules first, 16 December 2026
+
+The rules let a cook tick a weekly or monthly job on a day that is not its turn when today's carried list names it. Only the 03:00 job will write the list; the page that shows it comes after. Publish the rules first; nothing changes on the phones until the page does. [Cleaning](cleaning-schedule.md#a-missed-weekly-or-monthly-job-stays-due-16-december-2026).
+
+Files: `firestore.rules`, `tests/rules/cleaning.test.mjs`, `tests/rules/client-shapes.test.mjs`, `docs/cleaning-schedule.md`, `docs/session-map.md`.
+
 ## Cleaning: the open questions council, 16 December 2026
 
 The owner asked for a critical council on the open cleaning questions and took its recommendations: a missed monthly job stays due like a weekly one, the eight lines with no day on Sunday to Thursday, two unclear lines held back, the App Check token time kept until two cold starts are timed. A Fryers cook's Pack down was already answered on 1 December, and the note of 16 December no longer reads as taking the Thursday OZ tank away. Notes only. [The council](cleaning-sections-options/open-questions-council.md).

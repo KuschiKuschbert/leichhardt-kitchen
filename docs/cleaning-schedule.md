@@ -51,6 +51,14 @@ Record each relevant prep, service or use event separately. Do not infer service
 
 Fixed checkpoints are derived from task revisions in memory. Explicit event records have stable slot identifiers. A completion applies only to that revision, operational date and slot. New weeks do not copy previous ticks. Non-scheduled week cells are labelled and excluded from work totals.
 
+## A missed weekly or monthly job stays due (16 December 2026)
+
+The owner took the open questions council's answer ([the council](cleaning-sections-options/open-questions-council.md)): a weekly or monthly job missed on its turn stays due until it is done, and its carry ends at its next turn. It is counted as missed once, on its turn; the anchor never moves. Three pull requests, in publish order:
+
+1. **Rules** (this one). `cleaningCarry/<day>` holds that day's carried list: `{ day, c: { <revision id>: <missed turn day> }, at }`. Only the 03:00 job writes it (the rules refuse every phone). A cook reads today's; a chef reads any day's; nobody lists them. A tick on a day the job is not on its turn is allowed when today's list names the revision and the revision is in force today. `cleanDue()` in `firestore.rules` checks the turn first and reads the list only when the turn fails, in one function, so the shared screen's tick stays inside the request's budget. Looser: publish before the client.
+2. **The nightly writer**: works out each night's list fresh from the revisions and the ticks, keyed by root id, so an edit mid-carry keeps it.
+3. **The page**: reads today's list once on open, shows "Not done since <day>" on the row, and lets it be ticked. A missing list means not known yet, never an empty one.
+
 ## One reading of a day
 
 One file decides how a cleaning day reads: `js/cleaning-core.js` (24 November 2026). It holds whether a job is due (its weekdays, its revision's dates, and its repeat from a real anchor date), each planned job's checks that day (the fixed ones its timing gives, then each one recorded, then any a phone has not saved), their counts, and how a finished day reads: Unable to complete first, then Awaiting second check, then Done, then an event job (never Missed), else Missed. A plain job is Done or Missed by its record.

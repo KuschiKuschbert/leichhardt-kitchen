@@ -1986,13 +1986,25 @@ service cloud.firestore {
           && d.done is bool && d.doneAt is number && d.doneAt > 0 && cleanId(d.doneById) && cleanName(d.doneBy)
           && cleanId(d.workerId) && cleanName(d.worker);
       }
+      // Due today: in force today, and on its turn or on today's carried list. A weekly or monthly job missed on its
+      // turn stays due until done (owner, 16 Dec 2026): the 03:00 job writes cleaningCarry/<day> with each carried
+      // revision id. cleanToday(d.day) runs first, so today's start is cleanStart(). Built once, as one function, to
+      // stay inside the request's expression budget on the shared screen's flow write.
       function cleanDue(d) {
         let task = get(cleanTaskPath(d.task)).data;
-        let start = cleanDayStart(d.day);
-        return task.from <= start && task.until > start && ((start + 36000000) / 86400000 + 4) % 7 in task.dows
+        let start = cleanStart();
+        return task.from <= start && task.until > start && (cleanOnTurn(task, start) || cleanCarried(d));
+      }
+      function cleanOnTurn(task, start) {
+        return ((start + 36000000) / 86400000 + 4) % 7 in task.dows
           && (!('repeat' in task.get('plan', {})) || cleanInterval(task.plan.repeat, start));
       }
-      function cleanInterval(repeat, start) { return repeat.anchor != '' && start >= cleanDayStart(repeat.anchor) && ((start - cleanDayStart(repeat.anchor)) / 86400000) % repeat.days == 0; }
+      function cleanCarried(d) {
+        let path = /databases/$(database)/documents/kitchens/KITCHEN_PIN/cleaningCarry/$(d.day);
+        return exists(path) && get(path).data.get('c', {}).keys().hasAny([d.task]);
+      }
+      function cleanInterval(repeat, start) { return repeat.anchor != '' && cleanGap(start - cleanDayStart(repeat.anchor), repeat.days); }
+      function cleanGap(gap, days) { return gap >= 0 && (gap / 86400000) % days == 0; }
       function cleanLegacy(d) { return !('plan' in get(cleanTaskPath(d.task)).data); }
       function cleanSlot(p, f) {
         return cleanId(f.slot) && (f.kind == 'daily' ? p.timing == 'daily' && f.slot == 'daily'
@@ -2094,6 +2106,12 @@ service cloud.firestore {
     // the list (1 read); staff never. One write saves many jobs, merged, so two chefs keep each other's entries.
     // The rules bound each map's size and check d whole; they cannot check every entry in a map, so the page checks
     // each value it reads and ignores anything else. The head chef and the sous chefs write it, as they write the jobs, the days included.
+    // Carried cleaning (owner, 16 Dec 2026): one record a day, cleaningCarry/<day>, written only by the 03:00 job:
+    // { day, c: { <revision id>: <the missed turn's day> }, at }. Read like today's cleaning; nobody on a phone writes it.
+    match /kitchens/KITCHEN_PIN/cleaningCarry/{id} {
+      allow get: if cleanRead() && (chefId(reader()) || cleanToday(id));
+      allow list, write: if false;
+    }
     match /kitchens/KITCHEN_PIN/cleaningPlan/{id} {
       function cleanPlanWriter() {
         let c = cfg();
