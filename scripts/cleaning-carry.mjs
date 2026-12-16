@@ -23,7 +23,7 @@ import { createRequire } from 'node:module';
 import { at, qldDay, due } from './records-core.mjs';
 const core = createRequire(import.meta.url)('../js/cleaning-core.js');
 export const BACK = 30;        // the furthest a turn can be: the rules allow a repeat of 2 to 30 days
-export const KEEP = 15;        // days a carried list is kept; the run deletes the one from 15 days back by name
+export const KEEP = 15;        // days a carried list is kept; the run deletes the week from 15 to 21 days back by name
 export const MAX_REFS = 3000;  // tick records read in one run, at most
 const SLOTS = { daily: ['daily'], close: ['close'] }; // the fixed checks; food, service, prep and use are event jobs (never Missed)
 export const shift = (day, n) => qldDay(at(day) + n * 86400000);
@@ -32,7 +32,7 @@ function inForce(list, day) { const t = at(day); return list.find(r => r.from <=
 // A job the list can carry: weekly or monthly, and done by one fixed check (an event job is never missed).
 function carriable(task) { return !!task && core.round(task) && (!task.plan || !!SLOTS[task.plan.timing]); }
 // The exact tick record ids a revision has on a day: day_task for a job with no plan, day_task__slot otherwise.
-export function recordIds(task, day) { return task.plan ? SLOTS[task.plan.timing].map(s => day + '_' + task.id + '__' + s) : [day + '_' + task.id]; }
+export function recordIds(task, day) { return task.plan ? (SLOTS[task.plan.timing] || []).map(s => day + '_' + task.id + '__' + s) : [day + '_' + task.id]; }
 // Done on a day, or awaiting its second check: the job was done. Missed or Unable to complete: it was not.
 export function didIt(task, day, records) { const s = core.past(task, day, records.filter(r => r && r.day === day && r.task === task.id)).state; return s === 'done' || s === 'awaiting'; }
 
@@ -48,8 +48,9 @@ export function candidates(tasks, today, start) {
       const day = shift(today, -n), task = inForce(list, day);
       if (!task || !due(task, day)) continue;
       if (!carriable(task) || day < start) return;
+      // a day whose revision had no fixed check (an event job for a while) ends the carry: nothing there to have missed
       const days = [];
-      for (let d = day; d < today; d = shift(d, 1)) { const rev = inForce(list, d); if (rev) days.push({ day: d, task: rev }); }
+      for (let d = day; d < today; d = shift(d, 1)) { const rev = inForce(list, d); if (!rev) continue; if (!carriable(rev)) return; days.push({ day: d, task: rev }); }
       out.push({ root, today: now, turn: day, days });
       return;
     }
@@ -98,7 +99,8 @@ export async function writeCarry(K, options = {}) {
   const c = carryList(open, records);
   const batch = K.firestore.batch();
   batch.set(K.collection('cleaningCarry').doc(today), { day: today, c, at: when });
-  batch.delete(K.collection('cleaningCarry').doc(shift(today, -KEEP)));
+  // a week of old lists by name, no read: a night that failed or was skipped leaves none behind
+  for (let n = KEEP; n < KEEP + 7; n++) batch.delete(K.collection('cleaningCarry').doc(shift(today, -n)));
   await batch.commit();
   return { written: true, carried: Object.keys(c).length, reads, skipped: '' };
 }

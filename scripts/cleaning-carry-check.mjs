@@ -31,11 +31,11 @@ await K.collection('cleaningTasks').doc('ed-2').set(job('ed-2', { root: 'ed', fr
 const tick = (task, day) => ({ day, task, version: 1, done: true, doneAt: at(day, 600), doneById: 'ann', doneBy: 'Ann', workerId: 'ann', worker: 'Ann', by: 'ann', flow: { slot: 'daily', kind: 'daily', status: 'complete', checked: ['Clean'], note: '', verifiedBy: '', verifiedAt: 0 } });
 await K.collection('cleaningDone').doc('2026-12-14_done__daily').set(tick('done', '2026-12-14'));
 await K.collection('cleaningDone').doc('2026-12-15_late__daily').set(tick('late', '2026-12-15'));
-await K.collection('cleaningCarry').doc('2026-12-01').set({ day: '2026-12-01', c: {}, at: 0 });
+for (const d of ['2026-12-01', '2026-11-25', '2026-11-24']) await K.collection('cleaningCarry').doc(d).set({ day: d, c: {}, at: 0 });
 r = await writeCarry(K, { at: when });
 const list = await carry(WED);
 assert.deepEqual([list.day, list.c, list.at], [WED, { wk: '2026-12-14', 'ed-2': '2026-12-14' }, when], 'missed on Monday: carried since Monday, the edited job under today\'s revision; done and done late: not carried');
-assert.equal(await carry('2026-12-01'), null, 'the list from 15 days back is deleted by name');
+assert.deepEqual([await carry('2026-12-01'), await carry('2026-11-25'), (await carry('2026-11-24')).day], [null, null, '2026-11-24'], 'the lists from 15 to 21 days back are deleted by name; older ones are left (a week each night covers a skipped night)');
 // 3 settings and start reads, 5 revisions, 4 turns, then Tuesday for the 3 not done on Monday
 assert.equal(r.reads, 3 + 5 + 4 + 3, 'reads: ' + r.reads);
 // a failed run writes nothing: yesterday's list stays as it was, and today has none

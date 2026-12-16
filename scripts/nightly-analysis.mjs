@@ -16,10 +16,11 @@ try {
   console.error('Analysis failed. Previous published summaries remain available.'); process.exitCode = 1;
 }
 // Cleaning: today's carried list (16 Dec 2026, scripts/cleaning-carry.mjs). Its own try: it never stops the analysis
-// and the analysis never stops it. A failure writes nothing, so the page reads the list as not known yet.
+// and the analysis never stops it. A failure writes nothing, so the page reads the list as not known yet. It warns and
+// does not turn the night red: the Night watch would start the whole learning job again (reviewer, 16 Dec 2026).
 try {
   const carry = await writeCarry(K);
   console.log(carry.written ? 'Cleaning carried list: ' + carry.carried + ' carried; ' + carry.reads + ' reads.' : 'Cleaning carried list: not written (' + carry.skipped + ').');
 } catch (e) {
-  console.error('Cleaning carried list failed. Nothing written; the page waits for the next run.'); process.exitCode = 1;
+  console.log('::warning::Cleaning carried list failed. Nothing written; a carried job cannot be ticked until the next run.');
 }

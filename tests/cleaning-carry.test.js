@@ -38,6 +38,12 @@ const assert = require('node:assert/strict');
   // moved to Wednesday: today is its turn under the new revision, so it is due as usual
   ok(JSON.stringify(list([old, job('ed-2', { root: 'ed', from: R.at(WED), dows: [3] })], [])) === '{}', 'moved onto today: due as usual, not carried');
 
+  // an event job for a while between its turn and today (reviewer, 16 Dec 2026): not carried, and the run does not fail
+  const ev = [job('fs-a', { root: 'fs', until: R.at('2026-12-08'), next: 'fs-b', plan: plan({ timing: 'close' }) }),
+    job('fs-b', { root: 'fs', from: R.at('2026-12-08'), until: R.at('2026-12-10'), dows: [5], plan: plan({ timing: 'service' }) }),
+    job('fs-c', { root: 'fs', from: R.at('2026-12-10'), plan: plan({ timing: 'close' }) })];
+  ok(C.candidates(ev, '2026-12-12', START).length === 0 && JSON.stringify(list(ev, [], '2026-12-12')) === '{}', 'a job that was an event job between its turn and today: not carried');
+  ok(JSON.stringify(C.recordIds(ev[1], '2026-12-08')) === '[]', 'an event revision has no fixed check to read, and asking does not fail');
   // a job that has ended, a nightly job, an event job, and a job before the carry started
   ok(JSON.stringify(list([job('end', { until: R.at(WED) })], [])) === '{}', 'ended before today: not carried');
   ok(JSON.stringify(list([job('night', { dows: [0, 1, 2, 3, 4, 5, 6] })], [])) === '{}', 'a nightly job is never carried');
