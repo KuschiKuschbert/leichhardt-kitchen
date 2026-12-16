@@ -544,7 +544,9 @@
       '<label class="field" for="cln-responsibility"><span class="label">Responsible role</span><input id="cln-responsibility" data-cln-plan="responsibility" maxlength="120" value="' + esc(plan.responsibility) + '"></label>' +
       '<label class="field" for="cln-checks"><span class="label">Required checks, one per line</span><textarea id="cln-checks" data-cln-plan="checks" rows="4">' + esc(plan.checks.join('\n')) + '</textarea><span class="hint">Up to 12 checks, 160 characters each.</span></label>' +
       '<label class="field" for="cln-timing"><span class="label">When to record</span><select id="cln-timing" data-cln-plan="timing">' + timings.map(function (item) { return '<option value="' + item[0] + '"' + (plan.timing === item[0] ? ' selected' : '') + '>' + item[1] + '</option>'; }).join('') + '</select></label>' +
-      (plan.repeat ? '<div class="cln-fields"><label class="field" for="cln-repeat-days"><span class="label">Repeat every how many days?</span><input type="number" id="cln-repeat-days" data-cln-repeat="days" min="2" max="30" value="' + esc(String(plan.repeat.days)) + '"></label><label class="field" for="cln-repeat-anchor"><span class="label">First due date</span><input type="date" id="cln-repeat-anchor" data-cln-repeat="anchor" value="' + esc(plan.repeat.anchor) + '"><span class="hint">No due dates are generated until this date is set. Schedule edits start tomorrow.</span></label></div>' : '') +
+      (plan.repeat ? '<div class="cln-fields"><label class="field" for="cln-repeat-days"><span class="label">Repeat every how many days?</span><input type="number" id="cln-repeat-days" data-cln-repeat="days" min="2" max="30" value="' + esc(String(plan.repeat.days)) + '"></label><label class="field" for="cln-repeat-anchor"><span class="label">First due date</span><input type="date" id="cln-repeat-anchor" data-cln-repeat="anchor" value="' + esc(plan.repeat.anchor) + '"><span class="hint">No due dates are generated until this date is set. Schedule edits start tomorrow.</span></label></div>' +
+        // a repeat can go back to the ticked days (head chef, 16 Dec 2026: the grill drip tray every night, not every 2 days)
+        '<button type="button" class="p-link" data-cln="repeat-off">Repeat on the ticked days instead</button>' : '') +
       '<label class="field" for="cln-review"><span class="label">Procedure clarification</span><textarea id="cln-review" data-cln-plan="review" maxlength="500" rows="2">' + esc(plan.review) + '</textarea></label>' +
       (plan.verification ? '<div><span class="label">Second checkers</span><p class="hint">Choose who does the second check. Other chefs are not added automatically.</p>' + verifierChoices(plan.verifiers, 'data-cln-verifier') + '</div>' : '');
   }
@@ -1648,6 +1650,10 @@
     else if (action === 'edit' && task) startEditor(task);
     else if (action === 'archive' && task) archive(task);
     else if (action === 'repeat' && M.draft && !M.saveBusy) { var dow = +button.getAttribute('data-dow'), i = M.draft.dows.indexOf(dow); if (i < 0) M.draft.dows.push(dow); else M.draft.dows.splice(i, 1); M.draft.dows.sort(); M.saveError = M.savedText = M.saveState = ''; if (addOn()) patchAddDay(); else button.setAttribute('aria-pressed', String(i < 0)); patchSave(); }
+    else if (action === 'repeat-off' && M.draft && M.draft.plan && M.draft.plan.repeat && !M.saveBusy) {
+      delete M.draft.plan.repeat; M.saveError = M.saveState = ''; M.savedText = 'Now on the ticked days, not every few days. Check the method words: they may still say every few days. Save to start it tomorrow.'; draw();
+      var said = M.root.querySelector('.cln-save-note'); if (said) { said.setAttribute('tabindex', '-1'); said.focus(); }
+    }
     else if (action === 'add-weight' && M.draft && !M.saveBusy && addOn()) { var wv = +button.getAttribute('data-w'); M.newW = M.newW === wv ? 0 : wv; patchAddDay(); }
     else if (action === 'add-planner' && addOn()) { M.addLoad = ''; patchAddDay(); }
     else if (action === 'revert' && !M.saveBusy) { if (C.discardAttempt) C.discardAttempt(); M.draft = JSON.parse(M.original); M.newW = 0; M.newK = ''; M.saveError = M.savedText = M.saveState = ''; draw(); }

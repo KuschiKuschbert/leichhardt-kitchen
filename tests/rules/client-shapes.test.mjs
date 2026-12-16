@@ -1263,6 +1263,13 @@ row('js/prep.js cleaningSave(): chef replaces a schedule tomorrow in one batch',
   prep: r => put({ ['cleaningTasks/clean-old-' + r]: cleanTask('clean-old-' + r), ['cleaningTasks/clean-next-' + r]: null }),
   run: (db, w, r) => W(r, [['upd', 'cleaningTasks/clean-old-' + r, { until: MIDNIGHT + DAY, next: 'clean-next-' + r }],
     ['set', 'cleaningTasks/clean-next-' + r, cleanTask('clean-old-' + r, { prev: 'clean-old-' + r, from: MIDNIGHT + DAY, by: w })]]) });
+// Repeat on the ticked days instead (head chef, 16 Dec 2026: the grill drip tray every night): the old revision had a
+// two-day repeat, the new one from tomorrow has none
+const dripPlan = x => ({ template: 'pd-grill-03', method: 'Every night take out the drip tray, clean it and hose it down.', responsibility: 'Grill', checks: ['Grill drip trays changed', 'No aluminium foil used'], timing: 'close', verification: false, verifiers: [], review: '', ...x });
+row('js/prep.js cleaningSave(): a chef takes a two-day repeat off, the job is on its ticked days from tomorrow', { ok: CHEFS, asks: CHEFS,
+  prep: r => put({ ['cleaningTasks/clean-rep-' + r]: cleanTask('clean-rep-' + r, { plan: dripPlan({ repeat: { days: 2, anchor: TODAY } }) }), ['cleaningTasks/clean-rep-n-' + r]: null }),
+  run: (db, w, r) => W(r, [['upd', 'cleaningTasks/clean-rep-' + r, { until: MIDNIGHT + DAY, next: 'clean-rep-n-' + r }],
+    ['set', 'cleaningTasks/clean-rep-n-' + r, cleanTask('clean-rep-' + r, { prev: 'clean-rep-' + r, from: MIDNIGHT + DAY, by: w, plan: dripPlan() })]]) });
 row('js/prep.js cleaningMoves(): Suggest the days saves 5 jobs in one batch, each replaced from tomorrow', { ok: CHEFS, asks: CHEFS,
   prep: r => { const m = {}; for (let i = 0; i < 5; i++) { m['cleaningTasks/mv-old-' + i + '-' + r] = cleanTask('mv-old-' + i + '-' + r, { dows: [2] }); m['cleaningTasks/mv-new-' + i + '-' + r] = null; } return put(m); },
   run: (db, w, r) => W(r, [0, 1, 2, 3, 4].flatMap(i => [['upd', 'cleaningTasks/mv-old-' + i + '-' + r, { until: MIDNIGHT + DAY, next: 'mv-new-' + i + '-' + r }],
