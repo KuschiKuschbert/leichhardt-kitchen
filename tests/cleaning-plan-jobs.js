@@ -14,7 +14,9 @@ const EX = {   // template -> [kind, weight 1 light, 2 medium, 3 heavy]   (examp
    days (16 Dec 2026). Their scenarios, weights and expected moves are about those 21, so the 8 added jobs stay out of
    them; tests/cleaning-sections.test.js and tests/cleaning-schedule.test.js check the 8 themselves. */
 const ADDED_16_DEC = ['sc-grill-04', 'sc-grill-05', 'sc-grill-06', 'sc-pans-04', 'sc-pans-05', 'sc-fry-06', 'sc-hot-08', 'sc-gen-04'];
-const sectionDrafts21 = () => schedule.sectionDrafts().filter(t => !ADDED_16_DEC.includes(t.plan.template));
+// and the top of the ovens, the owner's answer of 17 Dec 2026
+const ADDED_17_DEC = ['sc-fry-07'];
+const sectionDrafts21 = () => schedule.sectionDrafts().filter(t => !ADDED_16_DEC.includes(t.plan.template) && !ADDED_17_DEC.includes(t.plan.template));
 const SEC = { grill: 'Grill', pans: 'Pans', fry: 'Fryers, salads and dessert', hot: 'Hot larder' };
 function jobs(chosen) {
   const all = schedule.drafts().concat(schedule.packDownDrafts(), sectionDrafts21()).map(t => {
@@ -28,4 +30,4 @@ function jobs(chosen) {
   all.push({ id: 'new-pans-fridge', text: 'Wipe out and sanitise the drawer fridge', sec: 'Pans', kind: 'Fridges', w: 2, per: 1, days: [], every: 0, move: true, fresh: true });
   return all;
 }
-module.exports = { jobs, EX, SEC, ADDED_16_DEC, sectionDrafts21 };
+module.exports = { jobs, EX, SEC, ADDED_16_DEC, ADDED_17_DEC, sectionDrafts21 };

@@ -53,24 +53,28 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
 (async () => {
   // ---- the list itself, no browser ----
   const drafts = schedule.sectionDrafts(), codes = drafts.map(t => t.plan.template);
-  ok(drafts.length === 29 && new Set(codes).size === 29 && codes.every(c => /^sc-(grill|pans|fry|hot|gen)-\d\d$/.test(c)), 'data: 29 section jobs with their own stable ids');
+  ok(drafts.length === 30 && new Set(codes).size === 30 && codes.every(c => /^sc-(grill|pans|fry|hot|gen)-\d\d$/.test(c)), 'data: 30 section jobs with their own stable ids');
   ok(schedule.templates.length === 26 && schedule.packDown.length === 25 && !schedule.drafts().concat(schedule.packDownDrafts()).some(t => /^sc-/.test(t.plan.template)), 'data: the general list and Pack down are untouched');
   ok(drafts.every(t => !t.plan.checks.length && !t.plan.verification && t.plan.timing === 'daily'), 'data: every job is one tap, with no check list and no second check');
   ok(drafts.every(t => t.dows.length >= 1 && t.shared === true && t.section === ''), 'data: every draft has a day and no section until a chef chooses one');
   const monthly = drafts.filter(t => t.plan.repeat);
   ok(monthly.length === 3 && monthly.every(t => t.plan.repeat.days === 28 && t.plan.repeat.anchor === '' && t.dows.length === 7), 'data: three monthly jobs repeat every 28 days and wait for a first date');
   const byGroup = g => drafts.filter(t => schedule.sectionGroupOf(t) === g).length;
-  ok(schedule.sectionGroups.map(g => g.id + byGroup(g.id)).join(',') === 'grill6,pans5,fry6,hot8' && byGroup('') === 4, 'data: Grill 6, Pans 5, Fryers with salads and dessert 6, Hot larder 8, shared 4');
+  ok(schedule.sectionGroups.map(g => g.id + byGroup(g.id)).join(',') === 'grill6,pans5,fry7,hot8' && byGroup('') === 4, 'data: Grill 6, Pans 5, Fryers with salads and dessert 7, Hot larder 8, shared 4');
   const two = drafts.filter(t => t.plan.review);
   ok(two.length === 2 && two.every(t => schedule.sectionGroupOf(t) === '' && / and /.test(t.plan.responsibility)), 'data: a job the list gives to two sections is one shared job that names both, with a note');
   const days = [1, 2, 3, 4, 5, 6, 0].map(d => drafts.filter(t => !t.plan.repeat && t.dows.includes(d)).length);
-  ok(days.join(',') === '8,8,8,7,3,3,7', 'data: Monday to Sunday the list adds 8,8,8,7,3,3,7 jobs, three of them every day (' + days.join(',') + ')');
+  ok(days.join(',') === '10,10,9,9,5,5,9', 'data: Monday to Sunday the list adds 10,10,9,9,5,5,9 jobs, five of them every day (' + days.join(',') + ')');
   // his lines with no day, on the days the council gave them (owner, 16 Dec 2026, open-questions-council.md): Sunday to
   // Thursday only, as Friday and Saturday take light jobs and these have no weight; the two unclear lines left out
-  const NEW = { 'sc-grill-04': [2], 'sc-grill-05': [4], 'sc-grill-06': [1], 'sc-pans-04': [1], 'sc-pans-05': [3], 'sc-fry-06': [3], 'sc-hot-08': [3], 'sc-gen-04': [0] };
-  ok(Object.keys(NEW).every(c => { const t = drafts.find(d => d.plan.template === c); return t && !t.plan.repeat && JSON.stringify(t.dows) === JSON.stringify(NEW[c]); }), 'data: the 8 lines with no day are on the council\'s days, one each');
+  const NEW = { 'sc-grill-04': [2], 'sc-grill-05': [4], 'sc-grill-06': [1], 'sc-pans-04': [1], 'sc-fry-06': [3], 'sc-gen-04': [0], 'sc-fry-07': [3] };
+  ok(Object.keys(NEW).every(c => { const t = drafts.find(d => d.plan.template === c); return t && !t.plan.repeat && JSON.stringify(t.dows) === JSON.stringify(NEW[c]); }), 'data: the lines with no day are on the council\'s days, one each, and the top of the ovens on Wednesday (owner, 17 Dec 2026)');
+  // the screens every night at every section (owner, 17 Dec 2026): Pans and Hot larder's jobs are nightly, in their Pack down
+  ok(['sc-pans-05', 'sc-hot-08'].every(c => { const t = drafts.find(d => d.plan.template === c); return t.dows.length === 7 && !t.plan.repeat && /^Every night/.test(t.plan.method); }), 'data: Pans and Hot larder wipe their screens every night');
+  const order = schedule.closeOrder;
+  ok(order.indexOf('sc-pans-05') > order.indexOf('pd-pans-03') && order.indexOf('sc-pans-05') < order.indexOf('pd-pans-08') && order.indexOf('sc-hot-08') > order.indexOf('pd-hot-03') && order.indexOf('sc-hot-08') < order.indexOf('pd-hot-05'), 'close order: each screen sits with its section\'s nightly steps, after the shelves up high');
   ok(drafts.filter(t => !t.plan.repeat && t.dows.length < 7).every(t => !t.dows.includes(5) && !t.dows.includes(6)), 'data: no weekly section job is on Friday or Saturday');
-  ok(!drafts.some(t => /step up|top\b/i.test(t.text) || /empty out the fridges/i.test(t.text + t.plan.method)), 'data: the two unclear lines are not loaded (which top; Hot larder\'s weekly fridges)');
+  ok(!drafts.some(t => /empty out the fridges/i.test(t.text + t.plan.method)) && drafts.filter(t => /step up/i.test(t.text)).map(t => schedule.sectionGroupOf(t) + ':' + t.text).join() === 'fry:Step up and clean the top of the ovens', 'data: the top is the top of the ovens, at Fryers; Hot larder\'s weekly fridges are its Monday fridges, not another job');
   const gen4 = drafts.find(d => d.plan.template === 'sc-gen-04');
   ok(gen4.plan.method === 'Check the outside area. Clean and reorganise the takeaway containers in the dry goods storage room.' && gen4.plan.responsibility === 'Everyone', 'data: the outside area and the takeaway containers are one shared job in his words');
   ok(!/\u2014|Australian Venue|\bAVC\b/.test(JSON.stringify(drafts)) && drafts.every(t => t.text.length <= 160 && t.area.length <= 80 && t.plan.method.length <= 1000 && t.plan.review.length <= 500), 'data: plain words within the saved sizes');
@@ -97,8 +101,8 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     await L.pick(p, '[data-cln-import-section="fry"]', 'fryers');
     ok(await p.inputValue('[data-cln-import-section="fry"]') === 'fryers' && await p.inputValue('[data-cln-import-section="hot"]') === 'hl', 'load: a chosen section stays chosen, and the others stay as offered');
     await p.click('[data-cln="import-section"]');
-    await L.waitFor(p, () => Object.keys(__fake.dump()).filter(k => k.includes('/cleaningTasks/')).length === 29 && !LK_PREP.unsent());
-    await L.waitFor(p, () => /Loaded section cleaning: 29 added, 0 already present/.test((document.querySelector('.cln-section-import') || {}).textContent || ''));
+    await L.waitFor(p, () => Object.keys(__fake.dump()).filter(k => k.includes('/cleaningTasks/')).length === 30 && !LK_PREP.unsent());
+    await L.waitFor(p, () => /Loaded section cleaning: 30 added, 0 already present/.test((document.querySelector('.cln-section-import') || {}).textContent || ''));
     const said = await p.locator('.cln-section-import .lk-stamp').innerText();
     ok(/3 repeat jobs need a first date in Repeat jobs/i.test(said), 'load: the panel says what it added and that three jobs wait for a first date');
     const saved = await records(p, 'cleaningTasks'), find = code => saved.find(t => t.plan.template === code);
@@ -108,7 +112,7 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     ok(saved.every(t => t.path.endsWith('/' + id(t.plan.template)) && t.by === 'sam' && t.until === OPEN && t.from === at('2026-11-30')), 'load: each job has its own stable document and starts today');
     ok((await records(p, 'cleaningDone')).length === 0, 'load: loading records no cleaning');
     const again = await p.evaluate(() => LK_PREP.cleaning().importTasks(LK_CLEANING_SCHEDULE.sectionDrafts()));
-    ok(again.imported === 0 && again.skipped === 29 && (await records(p, 'cleaningTasks')).length === 29, 'load: loading again adds nothing and keeps the sections a chef chose');
+    ok(again.imported === 0 && again.skipped === 30 && (await records(p, 'cleaningTasks')).length === 30, 'load: loading again adds nothing and keeps the sections a chef chose');
 
     // the monthly jobs wait for a first date, and the page says so
     const notice = p.locator('.cln-plan .cln-first-date');
@@ -245,9 +249,9 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
   });
 
 
-  await step('a kitchen that loaded the 21 jobs before gets only the 8 of 16 Dec 2026 when a chef loads again, less any added by hand', async () => {
+  await step('a kitchen that loaded the 21 jobs before gets only the 9 since (16 and 17 Dec 2026) when a chef loads again, less any added by hand', async () => {
     // the live book loaded the list before the 8 had days: every one of the 21 is there, saved to its section
-    const before = schedule.sectionDrafts().map(t => t.plan.template).filter(c => !['sc-grill-04', 'sc-grill-05', 'sc-grill-06', 'sc-pans-04', 'sc-pans-05', 'sc-fry-06', 'sc-hot-08', 'sc-gen-04'].includes(c));
+    const before = schedule.sectionDrafts().map(t => t.plan.template).filter(c => !['sc-grill-04', 'sc-grill-05', 'sc-grill-06', 'sc-pans-04', 'sc-pans-05', 'sc-fry-06', 'sc-hot-08', 'sc-gen-04', 'sc-fry-07'].includes(c));
     const sec = c => ({ grill: 'grill', pans: 'pans', fry: 'fryers', hot: 'hl' })[schedule.sectionGroupOf({ plan: { template: c } })] || '';
     // a chef already added the drawer fridge by hand in Repeat jobs, as the old notes said to, in other capitals;
     // the same words on another section's hand-added job do not stop a section's own job
@@ -259,13 +263,31 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
     await p.locator('[data-cln="setup"]').first().click(); await p.click('.cln-section-import summary');
     await L.pick(p, '[data-cln-import-section="fry"]', 'fryers');
     await p.click('[data-cln="import-section"]');
-    await L.waitFor(p, () => /Loaded section cleaning: 7 added, 21 already present\. 1 already on your list by name, not added: Wipe out and sanitise the drawer fridge\./.test((document.querySelector('.cln-section-import') || {}).textContent || '') && !LK_PREP.unsent());
+    await L.waitFor(p, () => /Loaded section cleaning: 8 added, 21 already present\. 1 already on your list by name, not added: Wipe out and sanitise the drawer fridge\./.test((document.querySelector('.cln-section-import') || {}).textContent || '') && !LK_PREP.unsent());
     const saved = await records(p, 'cleaningTasks'), find = code => saved.find(t => t.plan.template === code);
-    ok(saved.length === 30 && before.every(c => find(c).from === at('2026-11-01')), 'load again: 7 added, the 21 and the 2 added by hand are not touched (' + saved.length + ')');
+    ok(saved.length === 31 && before.every(c => find(c).from === at('2026-11-01')), 'load again: 8 added, the 21 and the 2 added by hand are not touched (' + saved.length + ')');
     ok(!find('sc-pans-04') && saved.filter(t => /drawer fridge/i.test(t.text)).length === 1, 'load again: the drawer fridge a chef added by hand is not added twice, and the message names it');
     ok(saved.filter(t => t.text === 'Wipe down the screens').length === 3, 'load again: the same words on another section do not stop Pans and Hot larder getting their screens');
-    ok(find('sc-pans-05').section === 'pans' && JSON.stringify(find('sc-pans-05').dows) === '[3]' && find('sc-fry-06').section === 'fryers' && find('sc-hot-08').section === 'hl' && find('sc-grill-06').section === 'grill' && JSON.stringify(find('sc-grill-06').dows) === '[1]', 'load again: each new job goes to the section the chef chose, on its day');
+    ok(find('sc-pans-05').section === 'pans' && find('sc-pans-05').dows.length === 7 && find('sc-fry-07').section === 'fryers' && JSON.stringify(find('sc-fry-07').dows) === '[3]' && find('sc-fry-06').section === 'fryers' && find('sc-hot-08').section === 'hl' && find('sc-grill-06').section === 'grill' && JSON.stringify(find('sc-grill-06').dows) === '[1]', 'load again: each new job goes to the section the chef chose, on its day');
     ok(find('sc-gen-04').shared === true && JSON.stringify(find('sc-gen-04').dows) === '[0]', 'load again: the outside area and the takeaway containers are one shared job on Sunday');
+  });
+
+  await step('a kitchen that loaded the 29 jobs gets only the top of the ovens; its screens stay as loaded until a chef changes them', async () => {
+    // a loaded job is never rewritten by a later change to the built-in list (docs/cleaning-schedule.md): the Wednesday
+    // screens loaded on 16 Dec stay Wednesday until a chef changes them from the job's details (Change this job)
+    const sec = c => ({ grill: 'grill', pans: 'pans', fry: 'fryers', hot: 'hl' })[schedule.sectionGroupOf({ plan: { template: c } })] || '';
+    const before = schedule.sectionDrafts().map(t => t.plan.template).filter(c => c !== 'sc-fry-07');
+    const extra = loaded(before.map(c => [c, sec(c)]));
+    ['sc-pans-05', 'sc-hot-08'].forEach(c => { extra[key('cleaningTasks', id(c))] = { ...extra[key('cleaningTasks', id(c))], dows: [3] }; });
+    p = await L.open(b, '#/cleaning', { who: 'sam', wait: 1000, clock: MON, extra });
+    await listed(p);
+    await p.locator('[data-cln="setup"]').first().click(); await p.click('.cln-section-import summary');
+    await L.pick(p, '[data-cln-import-section="fry"]', 'fryers');
+    await p.click('[data-cln="import-section"]');
+    await L.waitFor(p, () => /Loaded section cleaning: 1 added, 29 already present\./.test((document.querySelector('.cln-section-import') || {}).textContent || '') && !LK_PREP.unsent());
+    const saved = await records(p, 'cleaningTasks'), find = code => saved.find(t => t.plan.template === code);
+    ok(saved.length === 30 && find('sc-fry-07').section === 'fryers' && JSON.stringify(find('sc-fry-07').dows) === '[3]', 'load again: the top of the ovens is added to Fryers, on Wednesday');
+    ok(JSON.stringify(find('sc-pans-05').dows) === '[3]' && JSON.stringify(find('sc-hot-08').dows) === '[3]', 'load again: the screens loaded on Wednesday are not rewritten; a chef changes them to every night');
   });
   await step('Cleaning by day: a closed line says what still needs doing', async () => {
     // the council's break-it checks (1 Dec 2026): a tick held or refused inside a line, the line then closed, the read after a save

@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Cleaning: screens every night, the top of the ovens on Wednesday, 17 December 2026
+
+The owner's answers. Pans' and Hot larder's screens are nightly jobs in their Pack down, after the shelves up high; Fryers gets "Step up and clean the top of the ovens" every Wednesday; Hot larder's weekly fridges are its Monday fridges. A kitchen gets the new job with Load section cleaning; screens already loaded on Wednesday are changed by a chef (Change this job). One more task read on every Cleaning open and Night close check. [Cleaning](cleaning-schedule.md#section-cleaning-25-november-2026)
+
+Files: `js/cleaning-schedule.js`, `tests/cleaning-sections.test.js`, `tests/cleaning-schedule.test.js`, `tests/cleaning-plan.test.js`, `tests/cleaning-plan-jobs.js`, `tests/records-core.test.js`, `tests/read-budget.test.js`, `tests/proofs/cleaning-screens-top.proof.js`, `docs/cleaning-schedule.md`, `docs/head-chef-decisions.md`, `docs/session-map.md`.
+
 ## Cleaning: missed jobs carry where only chefs use Cleaning, and Unable to complete ends a carry, 17 December 2026
 
 The owner's two answers. The 03:00 run writes the carried list whether or not Cleaning is on for the team, from the carry's own start, and a chef in a chefs-only kitchen sees "Not done since" and ticks it. Unable to complete ends a carry like Done; Records keeps it in its own field (`lu`), so a phone on an older book never calls it done late, and shows "Not possible" with its note on the missed turn and the day. 1 settings read less a night. [Cleaning](cleaning-schedule.md#a-missed-weekly-or-monthly-job-stays-due-16-december-2026)

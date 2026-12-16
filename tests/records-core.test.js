@@ -104,8 +104,9 @@ const assert = require('node:assert/strict');
   const days90 = Array.from({ length: 90 }, (x, i) => R.qldDay(R.at('2026-08-10') + i * 86400000));
   const board = days90.map(d => ({ day: d, fs: { v: 1, del: [], c: R.cleanDay(full, [], d, crowd(d)) } }));
   const size = x => Buffer.byteLength(JSON.stringify(x)), detail = size(board.map(r => ({ r: r.fs.c.r, ro: r.fs.c.ro, rn: r.fs.c.rn, rN: r.fs.c.rN })));
-  assert.deepEqual([full.length, full.filter(require('../js/cleaning-core.js').round).length], [80, 31], 'the three lists hold 80 jobs, 31 of them weekly or monthly');
-  // 128,000 bytes of detail with 72 jobs; 176,038 with the 8 of 16 Dec 2026 (31 weekly or monthly). The board trims at 600,000.
+  assert.deepEqual([full.length, full.filter(require('../js/cleaning-core.js').round).length], [81, 30], 'the three lists hold 81 jobs, 30 of them weekly or monthly (17 Dec 2026: the screens nightly, the top of the ovens weekly)');
+  // 128,000 bytes of detail with 72 jobs; 176,038 with the 8 of 16 Dec 2026 (31 weekly or monthly); 167,471 on 17 Dec 2026
+  // (81 jobs, 30 weekly or monthly: the two screens went nightly). The board trims at 600,000.
   // About 13 % headroom: the next batch of section jobs will trip this. Measure again and write the new size here, do not only raise it.
   assert.ok(detail < 200000 && size(board) < 250000, 'full lists, 90 days, nothing ticked: the one-by-one detail is ' + detail + ' bytes and the cleaning rows ' + size(board) + ' in all');
   assert.ok(board.every(r => r.fs.c.rN <= 40 && r.fs.c.r.length === r.fs.c.rN), 'no day reaches the 40 a day cap on the real lists');

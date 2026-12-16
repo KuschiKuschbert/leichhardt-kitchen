@@ -81,7 +81,7 @@ const row = code => '.cln-plan-row[data-id="' + id(code) + '"]';
   ok(named(/^pd-grill-|^sc-grill-03$/).join(',') === 'pd08,pd06,pd09,pd05,pd07,pd01,pd02,pd10,pd03,sc03,pd04', 'chef\'s order: Grill, food first then top to bottom, under the grill last');
   ok(named(/^pd-pans-|^sc-pans-01$/).join(',') === 'pd01,pd07,pd02,pd04,pd09,pd03,pd08,sc01,pd10,pd05,pd06', 'chef\'s order: Pans, stove tops off early to cool, the shelves in the oven before it goes off');
   ok(named(/^pd-hot-/).join(',') === 'pd01,pd02,pd03,pd05,pd04', 'chef\'s order: Hot larder, fryers last');
-  ok(named(/^sc-/).filter(c => c.startsWith('sc')).length === 29 && schedule.inCloseOrder(schedule.sectionDrafts()).pop().plan.template === 'sc-hot-04', 'chef\'s order: section cleaning ends with the coldroom floors');
+  ok(named(/^sc-/).filter(c => c.startsWith('sc')).length === 30 && schedule.inCloseOrder(schedule.sectionDrafts()).pop().plan.template === 'sc-hot-04', 'chef\'s order: section cleaning ends with the coldroom floors');
   const kept = schedule.inCloseOrder([{ plan: { template: 'c01' } }, { plan: { template: 'sc-gen-02' } }, { plan: { template: 'c02' } }, { plan: { template: 'sc-gen-03' } }]).map(t => t.plan.template).join(',');
   ok(kept === 'c01,sc-gen-03,c02,sc-gen-02', 'chef\'s order: jobs not in it keep their places; the listed ones swap among theirs');
   ok(pack.every(t => t.plan.timing === 'close') && schedule.templates.length === 26, 'pack down data: nightly closing tasks extend the schedule without changing the original 26 templates');

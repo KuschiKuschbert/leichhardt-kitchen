@@ -80,7 +80,7 @@ async function reportData(p) {
   // 14 Dec 2026, Settings' Backup row (owner: "show the last real backup time in Settings", docs/overnight-checks.md): the
   // owner's Settings reads the same record once a visit (settingsJobs, new: 1), none when the Inbox read it in the last
   // hour; staff never read it.
-  const BUDGET = { first: 960, firstSum: 580, firstDig: 240, reload: 110, admin: 1300, adminDig: 440, adminSamePage: 60, admin2: 400, proof: 260, fnManage: 140, cleaning: 100, nightCheck: 120, inboxRecords: 3, inbox: 200, settingsJobs: 1 };
+  const BUDGET = { first: 960, firstSum: 580, firstDig: 240, reload: 110, admin: 1300, adminDig: 440, adminSamePage: 60, admin2: 400, proof: 260, fnManage: 140, cleaning: 100, nightCheck: 125, inboxRecords: 3, inbox: 200, settingsJobs: 1 };
   const show = !!process.env.RB_SHOW;
 
   // a staff phone opens the prep list for the first time today, then goes to orders, wastage and transfers
@@ -272,6 +272,7 @@ async function reportData(p) {
   // Wastage, Prep and Orders lists for the section and the day's cleaning range: the guide's old Recheck, unchanged. The
   // list's own Refresh (the cleaning range only) is gone from the guide. Counted from the guide already open: measured 112
   // (the 72 task documents, 28 rule lookups, 7 prep, 2 orders, 1 waste, the review marks and the day's records).
+  // 121 on 17 Dec 2026 with 81 task documents (the top of the ovens: one job, one read on every open); budget 120 -> 125.
   const cfgKey = fsKey(['config', 'main']), withClose = Object.assign({}, withClean);
   withClose[cfgKey] = Object.assign({}, (withClean[cfgKey] || L.seed()[cfgKey]), { kitSecs: [{ id: 'grill', name: 'Grill' }], nightCloseTime: '13:30' });
   p = await measure(b, '#/', { who: 'ann', deviceMode: 'shared', profile: { v: 2, mode: 'shared', ownerId: '', sec: 'grill' }, extra: withClose,
@@ -291,8 +292,8 @@ async function reportData(p) {
   {
     ok(proof <= BUDGET.proof, 'admin panel opened on the Proofreader with the day digests: ' + proof + ' reads (budget ' + BUDGET.proof + ')');
     ok(fnManage <= BUDGET.fnManage, 'Manage functions with 12 bookings ahead: ' + fnManage + ' reads (budget ' + BUDGET.fnManage + ')');
-    ok(nightCheck <= BUDGET.nightCheck, 'Night close Check again on a Grill screen with 72 tasks loaded: ' + nightCheck + ' reads (budget ' + BUDGET.nightCheck + ')');
-    ok(cleaning <= BUDGET.cleaning, 'Cleaning opened by a cook with 72 tasks loaded: ' + cleaning + ' reads (budget ' + BUDGET.cleaning + ')');
+    ok(nightCheck <= BUDGET.nightCheck, 'Night close Check again on a Grill screen with every built-in task loaded (81): ' + nightCheck + ' reads (budget ' + BUDGET.nightCheck + ')');
+    ok(cleaning <= BUDGET.cleaning, 'Cleaning opened by a cook with every built-in task loaded (81): ' + cleaning + ' reads (budget ' + BUDGET.cleaning + ')');
     ok(first <= BUDGET.first, 'staff first open today: ' + first + ' reads (budget ' + BUDGET.first + ')');
     ok(firstSum <= BUDGET.firstSum, 'staff first open today with the nightly summaries: ' + firstSum + ' reads (budget ' + BUDGET.firstSum + ')');
     ok(firstDig <= BUDGET.firstDig, 'staff first open today with the summaries and day digests: ' + firstDig + ' reads (budget ' + BUDGET.firstDig + ')');
