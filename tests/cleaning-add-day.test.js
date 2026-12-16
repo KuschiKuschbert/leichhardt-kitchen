@@ -8,13 +8,13 @@ const { R, ok } = L.results();
 const schedule = require('../js/cleaning-schedule');
 const key = (...p) => ['kitchens', L.PIN, ...p].join('/'), OPEN = 253402178400000, DAY = 86400000;
 const SECS = [['grill', 'Grill'], ['pans', 'Pans'], ['fry', 'Fryers, salads and dessert'], ['hot', 'Hot larder']];
-const EX = require('./cleaning-plan-jobs').EX;
+const { EX, sectionDrafts21 } = require('./cleaning-plan-jobs');
 const PLAN = key('cleaningPlan', 'main'), CFG = key('config', 'main');
 const TODAY = new Date(L.NOW + 10 * 3600000).getUTCDay();   // the kitchen's weekday, Sunday 0
 const SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], NAME = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const base = (o = {}) => {
   const jobs = {};
-  schedule.drafts().concat(schedule.packDownDrafts(), schedule.sectionDrafts()).forEach(d => {
+  schedule.drafts().concat(schedule.packDownDrafts(), sectionDrafts21()).forEach(d => {
     const id = 'clean-template-' + d.plan.template, g = schedule.sectionGroupOf(d), sec = SECS.find(s => s[0] === g);
     jobs[key('cleaningTasks', id)] = { ...d, shared: !sec, section: sec ? sec[0] : '', sectionName: sec ? sec[1] : '', root: id, prev: '', next: '', from: L.NOW - 20 * DAY, until: OPEN, at: L.NOW - 20 * DAY, by: 'sam' };
   });

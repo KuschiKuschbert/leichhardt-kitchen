@@ -87,7 +87,7 @@ const DAY = 86400000, Q = 36000000;
 const clock = { at: d => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) - Q, dow: ms => new Date(ms + Q).getUTCDay(), day: ms => new Date(ms + Q).toISOString().slice(0, 10) };
 const schedule = require('../js/cleaning-schedule.js'), K = require('../js/cleaning-core.js');
 const SECN = { grill: 'Grill', pans: 'Pans', fry: 'Fryers, salads and dessert', hot: 'Hot larder' };
-const revs = () => schedule.drafts().concat(schedule.packDownDrafts(), schedule.sectionDrafts()).map(d => { const id = 'clean-template-' + d.plan.template, g = schedule.sectionGroupOf(d); return Object.assign(JSON.parse(JSON.stringify(d)), { id, root: id, section: g || '', shared: !g }); }).filter(K.round);
+const revs = () => schedule.drafts().concat(schedule.packDownDrafts(), J.sectionDrafts21()).map(d => { const id = 'clean-template-' + d.plan.template, g = schedule.sectionGroupOf(d); return Object.assign(JSON.parse(JSON.stringify(d)), { id, root: id, section: g || '', shared: !g }); }).filter(K.round);
 const W8 = {}, K8 = {}; Object.keys(J.EX).forEach(t => { W8['clean-template-' + t] = J.EX[t][1]; K8['clean-template-' + t] = J.EX[t][0]; });
 const adapt = (tasks, w) => P.jobsFrom(tasks, { w: w || W8, k: K8, key: t => t.root, sec: t => t.shared ? '' : SECN[t.section], clock });
 const BOOK = { level: LEVEL, order: 'fewest', even: true, needWeight: true }, TODAY = '2026-11-26';   // a Thursday
@@ -101,6 +101,12 @@ ok(Object.values(offPlan.why).every(w => !/heaviest night goes from/.test(w)) &&
 ok(P.check(bj, bp.days, BOOK).every(m => !/only a light job goes on|a heavy job does not go on/.test(m)), 'the book\'s plan puts no job on a day lighter than the job (' + P.check(bj, bp.days, BOOK).join('; ') + ')');
 const loose = P.plan(bj, Object.assign({}, BOOK, { twoHeavy: false })), looseCh = P.changes(bj, loose, clock, TODAY).filter(c => c.was.length);
 ok(looseCh.length <= datedMoves.length && looseCh.every(c => /^\w+ takes up to|heaviest night goes from/.test(loose.why[c.id])) && P.check(bj, loose.days, Object.assign({}, BOOK, { twoHeavy: false })).every(m => !/two heavy jobs/.test(m)), 'with the lead\'s two-heavy rule dropped, only jobs on a day too light for them move, and the check no longer names two heavy jobs (' + looseCh.length + ' against ' + datedMoves.length + ')');
+// the real list (reviewer, 16 Dec 2026): the 29 section jobs as the book loads them, the 8 of 16 Dec with no weight yet
+const full = adapt(schedule.drafts().concat(schedule.packDownDrafts(), schedule.sectionDrafts()).map(d => { const id = 'clean-template-' + d.plan.template, g = schedule.sectionGroupOf(d); return Object.assign(JSON.parse(JSON.stringify(d)), { id, root: id, section: g || '', shared: !g }); }).filter(K.round));
+const NEW8 = J.ADDED_16_DEC.map(c => 'clean-template-' + c), fp = P.plan(full, BOOK), fc = P.changes(full, fp, clock, TODAY);
+ok(NEW8.every(id => full.some(j => j.id === id && j.w === 0 && j.days.length === 1 && j.days.every(d => d !== 5 && d !== 6))), 'the real list: the 8 of 16 Dec come in on their own days, none on Friday or Saturday, with no weight yet');
+ok(NEW8.every(id => fp.noWeight.includes(id) && fp.why[id] === 'No weight yet. Not planned.') && fc.every(c => !NEW8.includes(c.id)), 'the real list: a job with no weight is not planned or moved, and says No weight yet, never read as a light job');
+ok(Object.keys(fp.days).every(id => !(fp.days[id] || []).some(d => d === 5 || d === 6) || full.find(j => j.id === id).w === 1) && P.check(full, fp.days, BOOK).every(m => !/only a light job goes on|a heavy job does not go on/.test(m)), 'the real list: Friday and Saturday still take light jobs only (' + P.check(full, fp.days, BOOK).join('; ') + ')');
 // monthly jobs: one with a first date stays on its weekday; one with none gets a weekday, a week and a first date from tomorrow
 const monthly = bj.filter(j => j.every === 28);
 ok(monthly.length >= 3 && monthly.every(j => j.move && !j.days.length), 'the built-in monthly jobs have no first date yet, so each may be planned');

@@ -8,6 +8,12 @@ The rules let a cook tick a weekly or monthly job on a day that is not its turn 
 
 Files: `firestore.rules`, `tests/rules/cleaning.test.mjs`, `tests/rules/client-shapes.test.mjs`, `docs/cleaning-schedule.md`, `docs/session-map.md`.
 
+## Cleaning: his lines with no day get their days, 16 December 2026
+
+The owner took the open questions council's days for the head chef's 8 lines with no day: Grill dishpit shelves Tuesday, meat doneness sticks Thursday, wall behind the hand washing sink Monday (the OZ tank is on Thursdays too); Pans drawer fridge Monday, screens Wednesday; Hot larder screens Wednesday; Fryers rack shelves under the oven Wednesday; everyone, the outside area and the takeaway containers, one job on Sunday. Nothing on Friday or Saturday. A chef taps **Load section cleaning** again to add them; one a chef already added by hand under the same words and section is not added twice, and the message names it. Older planner tests keep the 21 jobs they were drawn on. The cleaning detail on the board, worst case, is about 176,000 bytes (it trims at 600,000). [Cleaning](cleaning-schedule.md), [the council](cleaning-sections-options/open-questions-council.md).
+
+Files: `js/cleaning-schedule.js`, `js/prep.js`, `js/cleaning.js`, `tests/cleaning-sections.test.js`, `tests/cleaning-schedule.test.js`, `tests/cleaning-plan-jobs.js`, `tests/cleaning-plan.test.js`, `tests/cleaning-add-day.test.js`, `tests/cleaning-suggest.test.js`, `tests/cleaning-weights.test.js`, `tests/records-core.test.js`, `tests/proofs/cleaning-no-day-jobs.proof.js`, `docs/cleaning-schedule.md`, `docs/session-map.md`.
+
 ## Cleaning: the open questions council, 16 December 2026
 
 The owner asked for a critical council on the open cleaning questions and took its recommendations: a missed monthly job stays due like a weekly one, the eight lines with no day on Sunday to Thursday, two unclear lines held back, the App Check token time kept until two cold starts are timed. A Fryers cook's Pack down was already answered on 1 December, and the note of 16 December no longer reads as taking the Thursday OZ tank away. Notes only. [The council](cleaning-sections-options/open-questions-council.md).
