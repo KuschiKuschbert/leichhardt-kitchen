@@ -27,7 +27,7 @@ const counts = {
   [wk]: whole({ r: [pizza('m'), hood('m')], rN: 2, rn: { due: 2, done: 0, miss: 2, unable: 0, wait: 0 }, missN: 2, miss: ['Clean behind the pizza ovens', 'Degrease the extraction hood'], ro: [{ s: 'hot', k: 'n', pk: 1, w: [] }] }),
   // done late (16 Dec 2026): the pizza ovens job missed on wk was done two days after, from that day's carried list
   // and the hood job, missed on wk too, was marked Unable to complete that day, which ends its carry (17 Dec 2026)
-  [late]: whole({ l: [pizza('d', { turn: wk, by: 'Lou', at: '15:10' }), hood('u', { turn: wk, n: 'Hood fan out', by: 'Lou', at: '' })], lN: 2 }),
+  [late]: whole({ l: [pizza('d', { turn: wk, by: 'Lou', at: '15:10' })], lN: 1, lu: [hood('u', { turn: wk, n: 'Hood fan out', by: 'Lou', at: '' })], luN: 1 }),
   [wk2]: whole({ r: [pizza('d', { by: 'Lou', at: '21:55' })], rN: 1, rn: { due: 1, done: 1, miss: 0, unable: 0, wait: 0 } }),
   // trimmed: the whole counts without the jobs one by one. It says a job was missed, but not which
   [cutDay]: (() => { const c = whole({ missN: 1, miss: ['Clean behind the pizza ovens'], rN: 1, rn: { due: 1, done: 0, miss: 1, unable: 0, wait: 0 }, cut: 1 }); delete c.r; return c; })(),

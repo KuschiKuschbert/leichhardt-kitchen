@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Cleaning: missed jobs carry where only chefs use Cleaning, and Unable to complete ends a carry, 17 December 2026
+
+The owner's two answers. The 03:00 run writes the carried list whether or not Cleaning is on for the team, from the carry's own start, and a chef in a chefs-only kitchen sees "Not done since" and ticks it. Unable to complete ends a carry like Done; Records keeps it in its own field (`lu`), so a phone on an older book never calls it done late, and shows "Not possible" with its note on the missed turn and the day. 1 settings read less a night. [Cleaning](cleaning-schedule.md#a-missed-weekly-or-monthly-job-stays-due-16-december-2026)
+
+Files: `scripts/cleaning-carry.mjs`, `scripts/nightly-analysis.mjs`, `scripts/cleaning-carry-check.mjs`, `scripts/records-core.mjs`, `js/prep.js`, `js/cleaning.js`, `tests/cleaning-carry.test.js`, `tests/cleaning-stays-due.test.js`, `tests/records-core.test.js`, `tests/cleaning-results.test.js`, `tests/safe-text.test.js`, `tests/proofs/carry-chefs-unable.proof.js`, `docs/cleaning-schedule.md`, `docs/head-chef-decisions.md`, `docs/firestore-usage.md`, `docs/session-map.md`, `README.md`.
+
 ## Records: a missed weekly or monthly job done later says "Done late", 17 December 2026
 
 The 03:00 run reads each counted day's carried list (1 read a night) and keeps the carried jobs done that day with their missed turn. Records shows "Done late Wed 9 Dec" on the missed job's line and "Done late: <job> (missed <day>)" on the day it was done. The turn still counts as Missed once. Names stay behind the fold, Print and Export CSV carry none. [Cleaning](cleaning-schedule.md#a-missed-weekly-or-monthly-job-stays-due-16-december-2026)

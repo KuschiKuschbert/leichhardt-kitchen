@@ -22,9 +22,10 @@
      run reads 8 weeks of plans and 30 days of picks). No judgement of who "closed": the page decides what to show.
    - l (16 Dec 2026, docs/cleaning-schedule.md, a missed weekly or monthly job stays due): each job done that day off
      its turn because that day's carried list (cleaningCarry/<day>) named it, with its missed turn: { k, t, s, sn, st:
-     'd' or 'w', turn, by, at }; or Unable to complete that day, which ends the carry too (owner, 17 Dec 2026): st 'u'
-     with its note n. lN is the whole count. Records shows it on the missed turn ("Done late" or "Not possible") and on
-     the day. No CLEAN_V bump for 'u' either: no counted day before it holds an l.
+     'd' or 'w', turn, by, at }. lN is the whole count. Records shows it on the missed turn ("Done late") and on the day.
+   - lu (17 Dec 2026): each carried job marked Unable to complete that day, which ends the carry too (owner), the same
+     shape with st 'u' and its note n; luN the whole count. Its own field, not in l: a phone on the book before this
+     reads every l entry as done late, and must not call an Unable done. Records shows "Not possible" on both days.
      A carried day is not a turn, so it adds nothing to due or missed. No CLEAN_V bump: no day before the first carried
      list (17 Dec 2026) can have one, so the days already counted read the same. */
 import { createRequire } from 'node:module';
@@ -98,28 +99,28 @@ export function cleanDay(tasks, done, day, team, carry) {
   if (team && missedIn.length) out.ro = missedIn.slice(0, 12).map(sec => rostered(day, sec, team));
   // a carried job done that day: the revision in force that day, named on that day's list, not on its turn
   if (carried) {
-    const start = at(day), late = [];
+    const start = at(day), late = [], no = [];
     (tasks || []).forEach(task => {
       if (!task || !Object.prototype.hasOwnProperty.call(carried, task.id) || !(task.from <= start && task.until > start) || due(task, day) || !core.round(task)) return;
       const turn = carried[task.id], p = core.past(task, day, mine);
       if (typeof turn !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(turn) || turn >= day || (p.state !== 'done' && p.state !== 'awaiting' && p.state !== 'blocked')) return;
       const one = Object.assign({ k: text(task.root, 120) || text(task.id, 120), t: text(task.text, 80) || 'A cleaning task', s: task.shared ? '' : text(task.section, 40),
         sn: task.shared ? '' : text(task.sectionName, 40), st: p.state === 'done' ? 'd' : p.state === 'awaiting' ? 'w' : 'u', turn }, doer(task, day, mine));
-      if (one.st === 'u') one.n = text(p.note, 120);
-      late.push(one);
+      if (one.st === 'u') { one.n = text(p.note, 120); no.push(one); } else late.push(one);
     });
     if (late.length) { out.lN = late.length; out.l = late.slice(0, ROUND); }
+    if (no.length) { out.luN = no.length; out.lu = no.slice(0, ROUND); }
   }
   return out;
 }
 // When the board would be too large, the one-by-one detail goes and the whole counts stay; cut says so.
-export function trimClean(c) { if (c && !c.nc && (c.r || c.ro || c.l)) { delete c.r; delete c.ro; delete c.l; c.cut = 1; } return c; }
+export function trimClean(c) { if (c && !c.nc && (c.r || c.ro || c.l || c.lu)) { delete c.r; delete c.ro; delete c.l; delete c.lu; c.cut = 1; } return c; }
 /* The board (analysis/dashboard) has one size limit for everything on it. If its rows would pass `limit` bytes the
    cleaning detail is dropped, oldest day first, until they fit; the whole counts stay. A trimmed day is carried as
    counted like any other, so its detail does not come back. Returns how many days were trimmed. */
 export function fitClean(rows, limit, bytes) {
   let n = 0;
-  for (let i = 0; i < rows.length && bytes(rows) > limit; i++) { const c = rows[i] && rows[i].fs && rows[i].fs.c; if (c && !c.nc && (c.r || c.ro || c.l)) { trimClean(c); n++; } }
+  for (let i = 0; i < rows.length && bytes(rows) > limit; i++) { const c = rows[i] && rows[i].fs && rows[i].fs.c; if (c && !c.nc && (c.r || c.ro || c.l || c.lu)) { trimClean(c); n++; } }
   return n;
 }
 // A day's deliveries as recorded: time, supplier, temperatures (as recorded, never judged), note and who received it

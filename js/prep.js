@@ -9539,9 +9539,16 @@
   function recRound(c) { return c && !c.nc && !c.cut && Array.isArray(c.r) ? c.r.filter(function (x) { return x && typeof x.k === 'string' && typeof x.t === 'string'; }) : null; }
   /* A missed weekly or monthly job done late (16 Dec 2026, docs/cleaning-schedule.md): the nightly count keeps, on the
      day it was done, each job done off its turn because that day's carried list named it (l, with its missed turn),
-     or marked Unable to complete that day (st 'u' with its note n, owner 17 Dec 2026). recLate() reads a day's,
-     checked by type; recAfter() finds, for a missed turn, the later day it was done or marked not possible. */
-  function recLate(c) { return c && !c.nc && !c.cut && Array.isArray(c.l) ? c.l.filter(function (x) { return x && typeof x.k === 'string' && typeof x.t === 'string' && typeof x.turn === 'string' && /^\d{4}-\d\d-\d\d$/.test(x.turn); }) : []; }
+     or marked Unable to complete that day (lu, owner 17 Dec 2026: its own field, so a phone on an older book never
+     reads it as done). recLate() reads a day's, checked by type, l then lu (each lu entry as st 'u'); recAfter() finds,
+     for a missed turn, the later day it was done or marked not possible. */
+  function recLate(c) {
+    if (!c || c.nc || c.cut) return [];
+    var ok = function (x) { return x && typeof x.k === 'string' && typeof x.t === 'string' && typeof x.turn === 'string' && /^\d{4}-\d\d-\d\d$/.test(x.turn); };
+    var done = Array.isArray(c.l) ? c.l.filter(function (x) { return ok(x) && x.st !== 'u'; }) : [];
+    var no = Array.isArray(c.lu) ? c.lu.filter(ok).map(function (x) { return Object.assign({}, x, { st: 'u' }); }) : [];
+    return done.concat(no);
+  }
   function recAfter(day) {
     var rows = recRows(), out = {};
     Object.keys(rows).filter(function (d) { return d > day; }).sort().forEach(function (d) {
@@ -9844,11 +9851,11 @@
     if (c.missN) out.push('Missed: ' + c.miss.join(', ') + (c.missN > c.miss.length ? ' and ' + (c.missN - c.miss.length) + ' more' : '') + '.');
     if (c.unableN) out.push('Not possible: ' + c.unable.map(function (u) { return u.t + (u.n ? ' (' + u.n + ')' : ''); }).join(', ') + (c.unableN > c.unable.length ? ' and ' + (c.unableN - c.unable.length) + ' more' : '') + '.');
     if (c.waitN) out.push('Awaiting second check: ' + c.wait.join(', ') + (c.waitN > c.wait.length ? ' and ' + (c.waitN - c.wait.length) + ' more' : '') + '.');
-    var late = recLate(c), lN = typeof c.lN === 'number' && c.lN > late.length ? c.lN : late.length;
-    // a missed job done on this day, then one marked not possible on it (it ends the carry too); at most 8 named
-    var shown = late.slice(0, 8), more = lN > shown.length ? ' and ' + (lN - shown.length) + ' more' : '', lateDone = shown.filter(function (x) { return x.st !== 'u'; }), lateNo = shown.filter(function (x) { return x.st === 'u'; });
-    if (lateDone.length) out.push('Done late: ' + lateDone.map(function (x) { return x.t + ' (missed ' + clkDayWords(x.turn) + (x.st === 'w' ? ', awaiting second check' : '') + ')'; }).join(', ') + (lateNo.length ? '' : more) + '.');
-    if (lateNo.length) out.push('Not possible, from an earlier day: ' + lateNo.map(function (x) { return x.t + ' (missed ' + clkDayWords(x.turn) + (typeof x.n === 'string' && x.n ? ': ' + x.n : '') + ')'; }).join(', ') + more + '.');
+    // a missed job done on this day, then one marked not possible on it (it ends the carry too); at most 8 of each named
+    var late = recLate(c), lateDone = late.filter(function (x) { return x.st !== 'u'; }), lateNo = late.filter(function (x) { return x.st === 'u'; });
+    var more = function (list, n) { var all = typeof n === 'number' && n > list.length ? n : list.length; return all > Math.min(8, list.length) ? ' and ' + (all - Math.min(8, list.length)) + ' more' : ''; };
+    if (lateDone.length) out.push('Done late: ' + lateDone.slice(0, 8).map(function (x) { return x.t + ' (missed ' + clkDayWords(x.turn) + (x.st === 'w' ? ', awaiting second check' : '') + ')'; }).join(', ') + more(lateDone, c.lN) + '.');
+    if (lateNo.length) out.push('Not possible, from an earlier day: ' + lateNo.slice(0, 8).map(function (x) { return x.t + ' (missed ' + clkDayWords(x.turn) + (typeof x.n === 'string' && x.n ? ': ' + x.n : '') + ')'; }).join(', ') + more(lateNo, c.luN) + '.');
     if (c.ev) out.push('Each-service tasks: ' + c.evRec + ' of ' + c.ev + ' with something recorded.');
     return out;
   }
