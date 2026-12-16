@@ -74,6 +74,15 @@ const assert = require('node:assert/strict');
   assert.deepEqual([big.r.length, big.rN, big.rn.miss], [40, 45, 45], 'at most 40 jobs kept one by one a day; the counts stay whole');
   assert.deepEqual(Object.keys(R.trimClean(R.cleanDay(round, ticks, day, team))).filter(k => ['r', 'ro', 'cut', 'rn', 'rN'].includes(k)), ['rN', 'rn', 'cut'], 'when the board is too large the detail goes and the whole counts stay');
   assert.deepEqual(R.trimClean(R.notCounted()), { cv: R.CLEAN_V, nc: 1 });
+  // done late (16 Dec 2026): a weekly job not on its turn, named on that day's carried list, done that day
+  const lateDay = '2026-11-12', lateTicks = [{ day: lateDay, task: 'w2', done: true, doneAt: R.at(lateDay, 15 * 60 + 10), doneBy: 'Sam', worker: 'Bo' }, { day: lateDay, task: 'w3', flow: { slot: 'daily', status: 'pending' } }];
+  const lateList = { day: lateDay, c: { w2: '2026-11-08', w3: '2026-11-08', e2: '2026-11-08' } };
+  const lc = R.cleanDay(round.map(t => t.id === 'w2' || t.id === 'w3' ? Object.assign({}, t, { dows: [0] }) : t), lateTicks, lateDay, null, lateList);
+  assert.deepEqual([lc.lN, lc.l], [1, [{ k: 'w2', t: 'Clean the shelves above the pass', s: '', sn: '', st: 'd', turn: '2026-11-08', by: 'Bo', at: '15:10' }]],
+    'a carried job done that day is kept as done late with its missed turn; one carried but not done, or not weekly or monthly, is not: ' + JSON.stringify(lc.l));
+  assert.equal(R.cleanDay(round, lateTicks, lateDay, null, { day: '2026-11-11', c: lateList.c }).l, undefined, 'a list for another day is not used');
+  assert.equal(R.cleanDay(round, lateTicks, lateDay).l, undefined, 'no list: no late cleans');
+  assert.equal(R.trimClean(Object.assign({}, lc)).l, undefined, 'a trimmed day drops the late cleans with the rest of the detail');
   // a pick record marked auto with no log is the plan's section copied to the phone, not a cook's own pick
   const mirrored = { names: { lou: 'Lou' }, from: { plans: '2026-09-13', picks: '2026-10-09' }, plans: [{ day, on: [{ id: 'lou', sh: 'dinner', sec: 'hot' }] }],
     picks: [{ day, by: 'lou', sec: 'hot', sh: 'dinner', auto: true }, { day, by: 'vic', sec: 'hot', sh: 'dinner', auto: true, log: [{ sh: 'dinner', sec: 'hot', at: 1 }] }] };

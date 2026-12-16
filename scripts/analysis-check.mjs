@@ -73,6 +73,10 @@ const cfrom = Date.parse('2026-10-01T00:00:00+10:00'), copen = 253402178400000, 
 await K2.collection('cleaningTasks').doc('c1').set({ text: 'Wipe benches', from: cfrom, until: copen, dows: cdows });
 await K2.collection('cleaningTasks').doc('c2').set({ text: 'Cool room floor', from: cfrom, until: copen, dows: cdows });
 await K2.collection('cleaningDone').doc(d2 + '_c1').set({ day: d2, task: 'c1', done: true });
+// a missed weekly job (every Tuesday) done late on Thursday d2, from that day's carried list (16 Dec 2026)
+await K2.collection('cleaningTasks').doc('c3').set({ root: 'c3', text: 'Clean behind the fryers', section: 'grill', sectionName: 'Grill', shared: false, from: cfrom, until: copen, dows: [2] });
+await K2.collection('cleaningCarry').doc(d2).set({ day: d2, c: { c3: '2026-10-27' }, at: 1 });
+await K2.collection('cleaningDone').doc(d2 + '_c3').set({ day: d2, task: 'c3', done: true, doneAt: Date.parse(d2 + 'T15:10:00+10:00'), worker: 'Ann', doneBy: 'Ann' });
 const ts2 = hm => { const t = Date.parse(d2 + 'T' + hm + ':00+10:00'); return new Timestamp(Math.floor(t / 1000), 0); };
 await K2.collection('cooling').doc('current').set({ v: 1, run: 'r1', rev: 2, windowAt: Date.parse(d2 + 'T10:00:00+10:00'), firstAt: ts2('14:05'), firstBy: 'cy', secondAt: ts2('16:10'), secondBy: 'cy', by: 'cy' });
 await K2.collection('cooling').doc('recorded').set({ v: 1, run: 'r1', firstAt: ts2('16:07'), firstBy: 'ann', secondAt: 0, secondBy: '', by: 'ann' });
@@ -95,6 +99,9 @@ assert.deepEqual(row.x, { out: 1, in: 1 }, 'Transfers count out and in, not dele
 assert.deepEqual(row.fs.del, [{ at: '07:42', s: 'Bidfood', c: 3.1, f: null, n: '', by: 'Ann' }], 'Records: the day keeps its deliveries as recorded: ' + JSON.stringify(row.fs.del));
 assert.deepEqual([row.fs.c.due, row.fs.c.done, row.fs.c.missN, row.fs.c.miss], [2, 1, 1, ['Cool room floor']], 'Records: the day counts its cleaning: ' + JSON.stringify(row.fs.c));
 assert.deepEqual(board.days[0].fs.c.missN, 2, 'Records: a day with no ticks has both tasks missed.');
+assert.deepEqual([row.fs.c.lN, row.fs.c.l], [1, [{ k: 'c3', t: 'Clean behind the fryers', s: 'grill', sn: 'Grill', st: 'd', turn: '2026-10-27', by: 'Ann', at: '15:10' }]],
+  'Records: a carried job done on the day is kept as done late, with its missed turn, and adds nothing to due or missed: ' + JSON.stringify(row.fs.c));
+assert.equal(board.days[0].fs.c.l, undefined, 'Records: a day with no carried list keeps no late cleans.');
 assert.deepEqual(row.fs.cool, { k: 'batch', start: '14:05', by: 'Cy', s2: '16:10', s2by: 'Cy', r1: '16:07', r1by: 'Ann', r2: '', r2by: '' }, 'Records: the cooling batch is kept on its day: ' + JSON.stringify(row.fs.cool));
 assert.deepEqual([board.days[0].fs.cool.k, board.days[2].fs.cool.k], ['before', 'none'], 'Records: the first night does not guess older days; the day after the batch had none.');
 await K2.collection('cleaningDone').doc('2026-10-28_c2').set({ day: '2026-10-28', task: 'c2', done: true });
