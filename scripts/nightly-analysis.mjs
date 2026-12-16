@@ -18,6 +18,8 @@ try {
 // Cleaning: today's carried list (16 Dec 2026, scripts/cleaning-carry.mjs). Its own try: it never stops the analysis
 // and the analysis never stops it. A failure writes nothing, so the page reads the list as not known yet. It warns and
 // does not turn the night red: the Night watch would start the whole learning job again (reviewer, 16 Dec 2026).
+// Keep this order: analyse() reads each counted day's carried list for Records' late cleans before writeCarry()
+// deletes the oldest (15 to 21 days back). Swapped, the oldest day would lose its late cleans.
 try {
   const carry = await writeCarry(K);
   console.log(carry.written ? 'Cleaning carried list: ' + carry.carried + ' carried; ' + carry.reads + ' reads.' : 'Cleaning carried list: not written (' + carry.skipped + ').');

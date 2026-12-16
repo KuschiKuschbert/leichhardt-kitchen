@@ -167,7 +167,8 @@ export async function analyse(K, options = {}) {
       if (need.length > 3) done = await read(K.collection('cleaningDone').where('day', '>=', need[0]).where('day', '<=', need[need.length - 1]));
       else for (const d of need) done = done.concat(await read(K.collection('cleaningDone').where('day', '==', d)));
       /* Each counted day's carried list (16 Dec 2026, docs/cleaning-schedule.md): 1 read a day, normally only last
-         night's. The lists are kept 15 days, so an older day is not read and keeps no late cleans. */
+         night's. The lists are kept 15 days, so an older day is not read and keeps no late cleans. nightly-analysis.mjs runs
+         this before writeCarry() deletes the oldest lists: keep that order. */
       for (const d of need.filter(x => x >= shift(today, -15))) { const cd = await K.collection('cleaningCarry').doc(d).get(); reads += 1; if (cd.exists) carries[d] = cd.data(); }
       recReads += reads - r0;
     }
