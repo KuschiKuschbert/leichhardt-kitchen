@@ -8,13 +8,16 @@
    - its revision in force today is a weekly or monthly job (core.round) with a fixed check (not an event job), and
      today is not its turn: the carry ends at its next turn, when it is due as usual;
    - its last turn, T, is at most 30 days back (the rules cap a repeat at 30 days), on or after the day the carry
-     started (analysis/carry.from, the first night this ran) and the day Cleaning was switched on (cleanFrom);
-   - nobody did it on T or on any day since: Done or Awaiting second check ends the carry, Missed or Unable to
-     complete keeps it (the job is still not done). A carried tick is saved under that day's revision id, so each
-     day is read against the revision in force that day.
+     started (analysis/carry.from, the first night this ran);
+   - nobody finished it on T or on any day since: Done, Awaiting second check or Unable to complete ends the carry
+     (owner, 17 Dec 2026: Unable is a chef's answer, with its note in Records); Missed or half the checks keeps it.
+     A carried tick is saved under that day's revision id, so each day is read against the revision in force that day.
+   It runs whether or not Cleaning is on for the team (owner, 17 Dec 2026): where only chefs use Cleaning, their
+   missed jobs carry too. Records counts a day only while Cleaning is on for the team, so there the carry shows on the
+   page and not in Records.
    The list's key is the revision in force today: the only id the rules can match. The value is T, for "Not done since".
 
-   Reads (one run a night): analysis/carry and config/main (2), the job revisions in force in the last 31 days (one
+   Reads (one run a night): analysis/carry (1), the job revisions in force in the last 31 days (one
    query, one read each, about 100), and each needed tick record by its exact id: every carried candidate's turn
    (about 30 a night), then each day since its turn only for a job missed on it. A record that is not
    there still costs a read. A normal night is about 150 reads; MAX_REFS caps it. Any failed read writes nothing, so
@@ -33,8 +36,9 @@ function inForce(list, day) { const t = at(day); return list.find(r => r.from <=
 function carriable(task) { return !!task && core.round(task) && (!task.plan || !!SLOTS[task.plan.timing]); }
 // The exact tick record ids a revision has on a day: day_task for a job with no plan, day_task__slot otherwise.
 export function recordIds(task, day) { return task.plan ? (SLOTS[task.plan.timing] || []).map(s => day + '_' + task.id + '__' + s) : [day + '_' + task.id]; }
-// Done on a day, or awaiting its second check: the job was done. Missed or Unable to complete: it was not.
-export function didIt(task, day, records) { const s = core.past(task, day, records.filter(r => r && r.day === day && r.task === task.id)).state; return s === 'done' || s === 'awaiting'; }
+// Finished on a day: done, awaiting its second check, or Unable to complete (blocked, owner 17 Dec 2026). Missed, or
+// only some of the checks saved: not finished, so the carry goes on.
+export function finished(task, day, records) { const s = core.past(task, day, records.filter(r => r && r.day === day && r.task === task.id)).state; return s === 'done' || s === 'awaiting' || s === 'blocked'; }
 
 /* Each root that could be carried today: { root, today: revision in force today, turn: T, days: [{ day, task }] from
    T to yesterday, each with the revision in force that day }. start: the first day a turn may count. */
@@ -60,24 +64,24 @@ export function candidates(tasks, today, start) {
 // Today's carried list from the candidates and the tick records read for them: { <revision id today>: T }.
 export function carryList(cands, records) {
   const c = {};
-  cands.forEach(k => { if (!k.days.some(d => didIt(d.task, d.day, records))) c[k.today.id] = k.turn; });
+  cands.forEach(k => { if (!k.days.some(d => finished(d.task, d.day, records))) c[k.today.id] = k.turn; });
   return c;
 }
 
 /* The run: reads, works out and writes today's list. Throws on any failed read, so nothing is written. Returns what it
-   did for the log, never a name or a path: { written, carried, reads, skipped }. */
+   did for the log, never a name or a path: { written, carried, reads }. */
 export async function writeCarry(K, options = {}) {
   const when = options.at || Date.now(), today = qldDay(when);
   let reads = 0;
-  const [cfgSnap, startSnap, curSnap] = await Promise.all([K.collection('config').doc('main').get(), K.collection('analysis').doc('carry').get(), K.collection('analysis').doc('current').get()]);
-  reads += 3;
-  const cfg = cfgSnap.exists ? cfgSnap.data() : {}, cur = curSnap.exists ? curSnap.data() : {};
-  if (!(cfg.staffSee && cfg.staffSee.cleaning === true)) return { written: false, carried: 0, reads, skipped: 'cleaning off' };
+  const startSnap = await K.collection('analysis').doc('carry').get();
+  reads += 1;
   const isDay = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d);
   // the first night: the carry starts today, so no turn from before this ran is carried
   const from = startSnap.exists && isDay(startSnap.data().from) ? startSnap.data().from : today;
   if (!startSnap.exists) await K.collection('analysis').doc('carry').set({ v: 1, from, at: when });
-  const start = [from, isDay(cur.cleanFrom) ? cur.cleanFrom : today].sort().pop();
+  /* The carry's own start only, not the day Cleaning was switched on for the team (cleanFrom): chefs use Cleaning
+     before it (owner, 17 Dec 2026), and a job they left undone stays undone the night the team gets it. */
+  const start = from;
   const taskSnap = await K.collection('cleaningTasks').where('until', '>', at(shift(today, -(BACK + 1)))).get();
   reads += Math.max(1, taskSnap.size);
   const tasks = taskSnap.docs.map(d => Object.assign({}, d.data(), { id: d.id }));
@@ -94,7 +98,7 @@ export async function writeCarry(K, options = {}) {
   }
   // the turn first; the days since only for a job nobody did on its turn
   await fetch(cands.map(k => k.days[0]));
-  const open = cands.filter(k => !didIt(k.days[0].task, k.days[0].day, records));
+  const open = cands.filter(k => !finished(k.days[0].task, k.days[0].day, records));
   await fetch(open.flatMap(k => k.days.slice(1)));
   const c = carryList(open, records);
   const batch = K.firestore.batch();
@@ -102,5 +106,5 @@ export async function writeCarry(K, options = {}) {
   // a week of old lists by name, no read: a night that failed or was skipped leaves none behind
   for (let n = KEEP; n < KEEP + 7; n++) batch.delete(K.collection('cleaningCarry').doc(shift(today, -n)));
   await batch.commit();
-  return { written: true, carried: Object.keys(c).length, reads, skipped: '' };
+  return { written: true, carried: Object.keys(c).length, reads };
 }

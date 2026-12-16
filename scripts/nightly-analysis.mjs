@@ -22,7 +22,7 @@ try {
 // deletes the oldest (15 to 21 days back). Swapped, the oldest day would lose its late cleans.
 try {
   const carry = await writeCarry(K);
-  console.log(carry.written ? 'Cleaning carried list: ' + carry.carried + ' carried; ' + carry.reads + ' reads.' : 'Cleaning carried list: not written (' + carry.skipped + ').');
+  console.log('Cleaning carried list: ' + carry.carried + ' carried; ' + carry.reads + ' reads.');
 } catch (e) {
   console.log('::warning::Cleaning carried list failed. Nothing written; a carried job cannot be ticked until the next run.');
 }

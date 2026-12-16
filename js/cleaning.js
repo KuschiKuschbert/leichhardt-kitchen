@@ -128,7 +128,7 @@
      its log when it fails, so after 05:00 the chef sees it here. Before 05:00 a missing list is the normal night. Only on
      the chef's list: a chef can act on it (Refresh, or tell the owner); a cook's list simply shows no carried job. */
   function carryNote(day) {
-    if (day !== T.day() || teamOn() !== true || !carryUnknown(M.carry) || T.now() < T.at(day) + 5 * 3600000) return '';
+    if (day !== T.day() || teamOn() === null || !carryUnknown(M.carry) || T.now() < T.at(day) + 5 * 3600000) return '';
     return '<p class="hint cln-carry-unknown" role="status">Missed jobs from earlier days are not known yet, so they are not on this list. Tap Refresh to check again.</p>';
   }
   function tasksOn(day) { return M.tasks.filter(function (task) { return onList(task, day); }); }
