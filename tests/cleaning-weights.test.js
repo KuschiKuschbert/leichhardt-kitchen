@@ -9,7 +9,8 @@ const schedule = require('../js/cleaning-schedule');
 const key = (...p) => ['kitchens', L.PIN, ...p].join('/'), OPEN = 253402178400000, DAY = 86400000;
 const SECS = [['grill', 'Grill'], ['pans', 'Pans'], ['fry', 'Fryers, salads and dessert'], ['hot', 'Hot larder']];
 const jobs = {};
-schedule.drafts().concat(schedule.packDownDrafts(), schedule.sectionDrafts()).forEach(d => {
+// the 21 section jobs these counts were drawn on (the 8 of 16 Dec 2026 are checked in cleaning-sections.test.js)
+schedule.drafts().concat(schedule.packDownDrafts(), require('./cleaning-plan-jobs').sectionDrafts21()).forEach(d => {
   const id = 'clean-template-' + d.plan.template, g = schedule.sectionGroupOf(d), sec = SECS.find(s => s[0] === g);
   jobs[key('cleaningTasks', id)] = { ...d, shared: !sec, section: sec ? sec[0] : '', sectionName: sec ? sec[1] : '', root: id, prev: '', next: '', from: L.NOW - 20 * DAY, until: OPEN, at: L.NOW - 20 * DAY, by: 'sam' };
 });

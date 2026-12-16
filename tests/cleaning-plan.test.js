@@ -87,7 +87,7 @@ const DAY = 86400000, Q = 36000000;
 const clock = { at: d => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) - Q, dow: ms => new Date(ms + Q).getUTCDay(), day: ms => new Date(ms + Q).toISOString().slice(0, 10) };
 const schedule = require('../js/cleaning-schedule.js'), K = require('../js/cleaning-core.js');
 const SECN = { grill: 'Grill', pans: 'Pans', fry: 'Fryers, salads and dessert', hot: 'Hot larder' };
-const revs = () => schedule.drafts().concat(schedule.packDownDrafts(), schedule.sectionDrafts()).map(d => { const id = 'clean-template-' + d.plan.template, g = schedule.sectionGroupOf(d); return Object.assign(JSON.parse(JSON.stringify(d)), { id, root: id, section: g || '', shared: !g }); }).filter(K.round);
+const revs = () => schedule.drafts().concat(schedule.packDownDrafts(), J.sectionDrafts21()).map(d => { const id = 'clean-template-' + d.plan.template, g = schedule.sectionGroupOf(d); return Object.assign(JSON.parse(JSON.stringify(d)), { id, root: id, section: g || '', shared: !g }); }).filter(K.round);
 const W8 = {}, K8 = {}; Object.keys(J.EX).forEach(t => { W8['clean-template-' + t] = J.EX[t][1]; K8['clean-template-' + t] = J.EX[t][0]; });
 const adapt = (tasks, w) => P.jobsFrom(tasks, { w: w || W8, k: K8, key: t => t.root, sec: t => t.shared ? '' : SECN[t.section], clock });
 const BOOK = { level: LEVEL, order: 'fewest', even: true, needWeight: true }, TODAY = '2026-11-26';   // a Thursday

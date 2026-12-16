@@ -10,9 +10,14 @@ const EX = {   // template -> [kind, weight 1 light, 2 medium, 3 heavy]   (examp
   'sc-hot-05': ['Equipment', 2], 'sc-hot-06': ['Equipment', 2], 'sc-hot-07': ['Equipment', 3],
   'sc-gen-01': ['Shelves', 2], 'sc-gen-02': ['Behind equipment', 3]
 };
+/* The section list these planner fixtures were drawn on: the 21 jobs before the head chef's lines with no day were given
+   days (16 Dec 2026). Their scenarios, weights and expected moves are about those 21, so the 8 added jobs stay out of
+   them; tests/cleaning-sections.test.js and tests/cleaning-schedule.test.js check the 8 themselves. */
+const ADDED_16_DEC = ['sc-grill-04', 'sc-grill-05', 'sc-grill-06', 'sc-pans-04', 'sc-pans-05', 'sc-fry-06', 'sc-hot-08', 'sc-gen-04'];
+const sectionDrafts21 = () => schedule.sectionDrafts().filter(t => !ADDED_16_DEC.includes(t.plan.template));
 const SEC = { grill: 'Grill', pans: 'Pans', fry: 'Fryers, salads and dessert', hot: 'Hot larder' };
 function jobs(chosen) {
-  const all = schedule.drafts().concat(schedule.packDownDrafts(), schedule.sectionDrafts()).map(t => {
+  const all = schedule.drafts().concat(schedule.packDownDrafts(), sectionDrafts21()).map(t => {
     const id = t.plan.template, ex = EX[id] || ['', 0], group = schedule.sectionGroupOf(t);
     const pack = /^pd-(hot|grill|pans)-/.exec(id);
     return { id, text: t.text, sec: group ? SEC[group] : pack ? SEC[pack[1]] : '', kind: ex[0], w: ex[1], per: 1, days: t.plan.repeat && !t.plan.repeat.anchor ? [] : t.dows.slice(),
@@ -23,4 +28,4 @@ function jobs(chosen) {
   all.push({ id: 'new-pans-fridge', text: 'Wipe out and sanitise the drawer fridge', sec: 'Pans', kind: 'Fridges', w: 2, per: 1, days: [], every: 0, move: true, fresh: true });
   return all;
 }
-module.exports = { jobs, EX, SEC };
+module.exports = { jobs, EX, SEC, ADDED_16_DEC, sectionDrafts21 };

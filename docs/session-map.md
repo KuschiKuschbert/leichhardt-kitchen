@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Cleaning: his lines with no day get their days, 16 December 2026
+
+The owner took the open questions council's days for the head chef's 8 lines with no day: Grill dishpit shelves Tuesday, meat doneness sticks Thursday, wall behind the hand washing sink Monday (the OZ tank is on Thursdays too); Pans drawer fridge Monday, screens Wednesday; Hot larder screens Wednesday; Fryers rack shelves under the oven Wednesday; everyone, the outside area and the takeaway containers, one job on Sunday. Nothing on Friday or Saturday. A chef taps **Load section cleaning** again to add them. Older planner tests keep the 21 jobs they were drawn on. The cleaning detail on the board, worst case, is about 176,000 bytes (it trims at 600,000). [Cleaning](cleaning-schedule.md), [the council](cleaning-sections-options/open-questions-council.md).
+
+Files: `js/cleaning-schedule.js`, `tests/cleaning-sections.test.js`, `tests/cleaning-schedule.test.js`, `tests/cleaning-plan-jobs.js`, `tests/cleaning-plan.test.js`, `tests/cleaning-add-day.test.js`, `tests/cleaning-suggest.test.js`, `tests/cleaning-weights.test.js`, `tests/records-core.test.js`, `tests/proofs/cleaning-no-day-jobs.proof.js`, `docs/cleaning-schedule.md`, `docs/session-map.md`.
+
 ## Cleaning: the grill drip tray every night, 16 December 2026
 
 The head chef answered his list against the book: the grill drip tray every night, not every 2 days from 9 November; the OZ tank every Sunday, as it was. The built-in Pack down step says every night in his words. The live book's job was loaded every 2 days and is never rewritten, so a job's editor now has **Repeat on the ticked days instead** under its interval: it takes the interval off, says so, and the job is due on its ticked days from tomorrow with its template, checks and history. No rules change (a plan without an interval was already allowed; a client-shapes row proves the revision). [Cleaning](cleaning-schedule.md), [the decision](head-chef-decisions.md).
