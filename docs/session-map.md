@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Records: a missed weekly or monthly job done later says "Done late", 17 December 2026
+
+The 03:00 run reads each counted day's carried list (1 read a night) and keeps the carried jobs done that day with their missed turn. Records shows "Done late Wed 9 Dec" on the missed job's line and "Done late: <job> (missed <day>)" on the day it was done. The turn still counts as Missed once. Names stay behind the fold, Print and Export CSV carry none. [Cleaning](cleaning-schedule.md#a-missed-weekly-or-monthly-job-stays-due-16-december-2026)
+
+Files: `scripts/records-core.mjs`, `scripts/analysis.mjs`, `scripts/analysis-check.mjs`, `js/prep.js`, `tests/records-core.test.js`, `tests/cleaning-results.test.js`, `tests/safe-text.test.js`, `tests/proofs/records-late-clean.proof.js`, `docs/cleaning-schedule.md`, `docs/firestore-usage.md`, `docs/session-map.md`, `README.md`.
+
 ## Cleaning: a missed weekly or monthly job shows "Not done since" and can be ticked, 16 December 2026
 
 Opening Cleaning reads today's carried list once (1 record, 4 rule lookups). A carried job joins today's list with "Not done since" on its line and is ticked like any other; Night close never waits for it and the week never shows it. A missing or lost list shows no carried job and is read again on the next open; after 05:00 a chef sees that missed jobs are not known yet. Records showing a late clean against its turn is the next pull request. [Cleaning](cleaning-schedule.md#a-missed-weekly-or-monthly-job-stays-due-16-december-2026)
