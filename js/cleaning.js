@@ -14,7 +14,8 @@
   function shift(day, n) { return T.day(T.at(day) + n * 86400000 + 43200000); }
   function monday(day) { return shift(day, -((T.dow(T.at(day)) + 6) % 7)); }
   function dates() { return DAYS.map(function (_, i) { return shift(M.week, i); }); }
-  function longDay(day) { var p = day.split('-'); return new Date(+p[0], +p[1] - 1, +p[2], 12).toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' }); }
+  // A day in words: "Monday 30 November", or short ("Mon 30 Nov") for a row's small line
+  function longDay(day, short) { var p = day.split('-'), size = short ? 'short' : 'long'; var words = new Date(+p[0], +p[1] - 1, +p[2], 12).toLocaleDateString('en-AU', { weekday: size, day: 'numeric', month: size }); return short ? words.replace(/,/g, '') : words; }
   function shortDay(day) { var p = day.split('-'); return p[2].replace(/^0/, '') + '/' + p[1].replace(/^0/, ''); }
   function ink(text, state) { return window.LK_MOTION ? window.LK_MOTION.label(text, 'save', state || 'busy') : esc(text); }
   function loading() { return window.LK_MOTION ? window.LK_MOTION.status('Loading cleaning...', { icon: 'prep', state: 'busy', rows: 3 }) : '<p class="hint" role="status">Loading cleaning...</p>'; }
@@ -48,7 +49,7 @@
     return M.view === 'week' && C.chef() ? [M.week, shift(M.week, 6)] : [T.day(), T.day()];
   }
   function useData(data) {
-    M.tasks = data.tasks; M.done = data.done; M.readAt = data.readAt; M.state = 'ok'; M.error = '';
+    M.tasks = data.tasks; M.done = data.done; M.carry = data.carry || { state: 'skip' }; M.readAt = data.readAt; M.state = 'ok'; M.error = '';
     if (M.lineReset) { M.openLines = {}; M.lineReset = false; }
     // The section the page opens on (25 Nov 2026): worked out when the list is read (open, Refresh, a save's reload), never
     // on a redraw, so the list cannot reorder under a thumb. An older book without the bridge gives none.
@@ -58,11 +59,11 @@
   }
   // Concurrent requests for the same Cleaning range and device session share the server query.
   // Keep no resolved result here. A later final handover always goes back to the server.
-  function readRange(from, to) {
-    var key = [C.context(), from, to, writeRevision].join('|');
+  function readRange(from, to, withCarry) {
+    var key = [C.context(), from, to, writeRevision, !!withCarry].join('|');
     if (rangeRead && rangeRead.key === key) return rangeRead.promise;
     var next = { key: key };
-    next.promise = C.load(from, to).finally(function () { if (rangeRead === next) rangeRead = null; });
+    next.promise = C.load(from, to, !!withCarry).finally(function () { if (rangeRead === next) rangeRead = null; });
     rangeRead = next;
     return next.promise;
   }
@@ -75,12 +76,13 @@
     // A requested refresh/unlock waits for this device's writes, so an older response cannot hide a new acknowledgement.
     if (busy()) { M.readAgain = true; return; }
     M.range = key;
-    if (!force && M.cache[key]) { useData(M.cache[key]); draw(); return; }
+    // a kept list whose carried jobs were not known yet reads again, so the list from 03:00 shows on the next open
+    if (!force && M.cache[key] && !carryUnknown(M.cache[key].carry)) { useData(M.cache[key]); draw(); return; }
     // a Refresh closes the opened lines once its read lands (Cleaning by day); a read that never starts closes nothing
     if (closeLines) M.lineReset = true;
     var gen = ++generation, who = C.identity(); M.state = 'loading'; M.error = ''; draw();
     // One explicit server range read on opening/selection/Refresh. The bridge enforces the role and document limits.
-    readRange(r[0], r[1]).then(function (data) {
+    readRange(r[0], r[1], !closeView).then(function (data) {
       if (gen !== generation || !C.allowed() || C.identity() !== who) return;
       M.cache[key] = data; useData(data); M.tickErrors = Object.create(null); draw();
     }, function (error) {
@@ -109,7 +111,27 @@
   // the failed-read line, the same on every page (js/prep.js readErr): Try again is the page's own Refresh
   function clnFailLine() { return window.LK_PREP && window.LK_PREP.readErr ? window.LK_PREP.readErr(M.error, null, 'data-cln="refresh"') : '<p class="p-err p-readerr" role="status">' + esc(M.error) + ' <button type="button" class="p-link" data-cln="refresh">Try again</button></p>'; }
   function due(task, day) { return C.due(task, day); }
-  function tasksOn(day) { return M.tasks.filter(function (task) { return due(task, day); }); }
+  /* A missed weekly or monthly job stays due until done (owner, 16 Dec 2026, docs/cleaning-schedule.md): today only, from
+     the list the 03:00 run wrote (C.carried() in js/prep.js). It joins today's list with "Not done since" on its line and
+     can be ticked, but Night close never waits for it (closeLists() keeps to due jobs) and other days of the week never
+     show it (today's column is today's list). A section's count on the page includes it, so a section can read "1 left"
+     while Night close says Done: the job is still to do. */
+  function carried(task, day) { return !!(C.carried && C.carried(task, day)); }
+  function onList(task, day) { return due(task, day) || carried(task, day); }
+  function carryUnknown(carry) { return !!carry && (carry.state === 'missing' || carry.state === 'unknown'); }
+  function since(task, day) {
+    var turn = carried(task, day) && M.carry && M.carry.c ? M.carry.c[task.id] : '';
+    if (!K.isDay(turn)) return carried(task, day) ? 'Not done on its last turn' : '';
+    return 'Not done since ' + longDay(turn, true);
+  }
+  /* The chef's line when today's carried list did not come in (the reviewer, 16 Dec 2026): the 03:00 run only warns in
+     its log when it fails, so after 05:00 the chef sees it here. Before 05:00 a missing list is the normal night. Only on
+     the chef's list: a chef can act on it (Refresh, or tell the owner); a cook's list simply shows no carried job. */
+  function carryNote(day) {
+    if (day !== T.day() || teamOn() !== true || !carryUnknown(M.carry) || T.now() < T.at(day) + 5 * 3600000) return '';
+    return '<p class="hint cln-carry-unknown" role="status">Missed jobs from earlier days are not known yet, so they are not on this list. Tap Refresh to check again.</p>';
+  }
+  function tasksOn(day) { return M.tasks.filter(function (task) { return onList(task, day); }); }
   function record(task, day) { return K.record(task, day, M.done); }
   function taskById(id) { return M.tasks.filter(function (task) { return task.id === id; })[0]; }
   function occurrence(task, day) { return day + '_' + task.id; }
@@ -144,7 +166,7 @@
     if (outcome === 'done') return 'Done';
     if (day > T.day()) return 'Due';
     if (outcome === 'event') return s.complete + '/' + s.total + ' recorded; record each ' + (task.plan.timing === 'use' ? 'use' : task.plan.timing === 'service' ? 'service' : task.plan.timing === 'food' ? 'prep' : 'prep and service');
-    return day < T.day() ? 'Missed' : 'To do';
+    return day < T.day() ? 'Missed' : since(task, day) || 'To do';
   }
   function workDraft(task, day, item) {
     var key = flowKey(task, day, item.slot), d = M.workDrafts[key], r = item.record;
@@ -152,7 +174,7 @@
     return d;
   }
   function flowLabel(item, index) { return { daily: 'Daily clean', start: 'Start of day', close: 'End of day', service: 'After service', prep: 'After prep', use: 'After use' }[item.kind] + (['service', 'prep', 'use'].indexOf(item.kind) >= 0 ? ' ' + (index + 1) : ''); }
-  function workEnabled(task, day) { return day === T.day() && C.canTick() && M.state === 'ok' && due(task, day) && !M.pending[occurrence(task, day)]; }
+  function workEnabled(task, day) { return day === T.day() && C.canTick() && M.state === 'ok' && onList(task, day) && !M.pending[occurrence(task, day)]; }
   var FLOW_BUTTONS = {
     perform: { style: 'btn dark', label: 'Record done', pending: 'Recording...' },
     save: { style: 'p-link', label: 'Save checks', pending: 'Saving checks...' },
@@ -352,7 +374,7 @@
   function status(task, day) {
     if (hasPlan(task)) return sayState(flowState(task, day));
     var r = record(task, day), p = M.pending[occurrence(task, day)];
-    return p ? 'Not sent' : r && r.done ? 'Done' : day < T.day() ? 'Missed' : day > T.day() ? 'Due' : 'To do';
+    return p ? 'Not sent' : r && r.done ? 'Done' : day < T.day() ? 'Missed' : day > T.day() ? 'Due' : since(task, day) || 'To do';
   }
   function completionText(r) { return (r.worker || r.doneBy || 'Recorded') + ' · ' + T.clock(r.doneAt); }
   /* Who a tick goes to on a shared screen (head chef, 1 Dec 2026: "Credit the PIN cook"). It goes to the cook whose PIN
@@ -368,7 +390,7 @@
     return '<p class="cln-who"><span>' + (ask ? 'Each tick asks who did it.' : me ? 'Ticks go to <strong>' + esc(me) + '</strong>.' : 'Ticks go to the cook signed in.') + '</span>' +
       ' <button type="button" class="p-link" data-cln="who-ask" aria-pressed="' + ask + '">Someone else</button></p>';
   }
-  function canAct(task, day) { return day === T.day() && C.canTick() && due(task, day) && M.state === 'ok' && !M.pending[occurrence(task, day)] && !M.tickErrors[occurrence(task, day)]; }
+  function canAct(task, day) { return day === T.day() && C.canTick() && onList(task, day) && M.state === 'ok' && !M.pending[occurrence(task, day)] && !M.tickErrors[occurrence(task, day)]; }
   /* A row's place on its small line, unless the heading above already says it: under Grill a Grill job reads "To do",
      not "Grill · To do" (head chef, 26 Nov 2026, design M, docs/cleaning-look-options/brief.md). Chefs keep it. */
   function place(task, under) { return under && String(task.area || '').toLowerCase() === String(under).toLowerCase() ? '' : task.area; }
@@ -376,7 +398,7 @@
     if (hasPlan(task)) return planRow(task, day, under);
     var r = record(task, day), key = occurrence(task, day), p = M.pending[key], complete = p ? !p.undo : !!(r && r.done), error = M.tickErrors[key];
     var can = canAct(task, day) && (!r || !r.done || C.canUndo(r)), state = status(task, day), at = place(task, under);
-    var refusedRow = !p && refusedHere(task, day), how = rhythm(task), meta = (how ? how + ' · ' : '') + (at ? at + ' · ' : '') + (C.chef() ? owner(task, day) + ' · ' : '') + (p ? 'Not sent' : refusedRow ? 'Refused, try again' : r && r.done ? completionText(r) : day === T.day() ? (dayRows && under && !C.chef() ? '' : 'To do today') : state);
+    var refusedRow = !p && refusedHere(task, day), how = rhythm(task), meta = (how ? how + ' · ' : '') + (at ? at + ' · ' : '') + (C.chef() ? owner(task, day) + ' · ' : '') + (p ? 'Not sent' : refusedRow ? 'Refused, try again' : r && r.done ? completionText(r) : day === T.day() ? since(task, day) || (dayRows && under && !C.chef() ? '' : 'To do today') : state);
     meta = meta.replace(/ · $/, '');
     var label = (r && r.done ? C.canUndo(r) && day === T.day() ? 'Undo: ' : 'Done: ' : 'Mark done: ') + task.text + '. ' + meta;
     return '<li class="nb-row cln-row' + (refusedRow ? ' is-refused' : '') + (complete ? ' is-done' : '') + (p ? ' is-pending' : '') + savedCls(key) + '" data-id="' + esc(task.id) + '" data-cln-row="' + esc(key) + '">' +
@@ -389,7 +411,7 @@
      lists are Night close's own (closeLists()): its numbered steps and nightly jobs are Pack down, the jobs that come
      round are its section clean. No read: the loaded tasks. Kitchen order, sections with work today only. */
   function dayStations(day) {
-    return C.sections().map(function (s) { var lists = closeLists(M.tasks, day, s.id); return { id: s.id, name: s.name, pack: lists.pack, clean: lists.clean }; })
+    return C.sections().map(function (s) { var lists = closeLists(M.tasks, day, s.id, true); return { id: s.id, name: s.name, pack: lists.pack, clean: lists.clean }; })
       .filter(function (s) { return s.pack.length || s.clean.length; });
   }
   function lineToggle(key) { return [].filter.call(M.root ? M.root.querySelectorAll('[data-cln="line"]') : [], function (b) { return b.getAttribute('data-group') === key; })[0] || null; }
@@ -499,7 +521,7 @@
     return '<div class="cln-work-notices" role="status"><b>Work kept on this device</b>' + link(changed, 'with unsaved checks') + link(pending, 'not sent') + link(failed, 'to retry') + '</div>';
   }
   function chefDaily(day) {
-    var tasks = tasksOn(day), grouped = chefGroups(tasks), active = M.workQuery.trim() || M.workFilter !== 'all', html = firstDateNotice() + attention(tasks, day) + workSearch(), notices = workNotices(tasks, day);
+    var tasks = tasksOn(day), grouped = chefGroups(tasks), active = M.workQuery.trim() || M.workFilter !== 'all', html = firstDateNotice() + carryNote(day) + attention(tasks, day) + workSearch(), notices = workNotices(tasks, day);
     if (!tasks.length) return html + daily(day);
     if (active) {
       var matching = workMatches(grouped.reduce(function (list, group) { return list.concat(group.tasks); }, []), day); M.workPage = Math.max(0, Math.min(M.workPage, Math.ceil(matching.length / 6) - 1));
@@ -1200,8 +1222,8 @@
     return '';
   }
   function closeStatus(label) { return { checked: false, total: 0, done: 0, label: label }; }
-  function closeLists(tasks, day, sectionId) {
-    var dueGroups = groups(tasks.filter(function (task) { return due(task, day); }), day, tasks);
+  function closeLists(tasks, day, sectionId, withCarried) {
+    var dueGroups = groups(tasks.filter(function (task) { return withCarried ? onList(task, day) : due(task, day); }), day, tasks);
     var lists = { pack: [], clean: [], unlinked: false, numbered: false };
     /* Every section packs down (head chef, 1 Dec 2026): its numbered steps and its own nightly jobs are Pack down, the
        jobs that come round (weekly, monthly) are Cleaning. A station with no numbered list of its own still waits on an

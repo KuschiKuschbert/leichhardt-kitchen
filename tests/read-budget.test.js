@@ -70,6 +70,9 @@ async function reportData(p) {
   // 25 Nov 2026, cleaning (new): a cook opening Cleaning with all three lists loaded measured 81: the 72 task documents,
   // 1 for today's completions and 8 rule lookups. It was 60 with the general list and Pack down alone, so the section
   // jobs add 21 reads per open per device. The budget of 90 leaves room for 9 tasks a chef types in.
+  // 16 Dec 2026, a missed weekly or monthly job stays due (docs/cleaning-schedule.md): opening Cleaning reads today's
+  // carried list once (cleaningCarry/<day>), 1 record and 4 rule lookups. A cook's open measured 94, up from 89; the
+  // budget goes from 90 to 100. Night close's own reads leave the list out.
   // 14 Dec 2026, Backup and overnight checks (docs/nightly-jobs-options/brief.md): the Inbox reads the overnight check's
   // record (analysis/jobs) with the numbers and the run's health, once on open and on Refresh: 3 records, one more than
   // before (inboxRecords, new). The whole Inbox open with the digests is measured too (inbox, new): 172, 132 of them the
@@ -77,7 +80,7 @@ async function reportData(p) {
   // 14 Dec 2026, Settings' Backup row (owner: "show the last real backup time in Settings", docs/overnight-checks.md): the
   // owner's Settings reads the same record once a visit (settingsJobs, new: 1), none when the Inbox read it in the last
   // hour; staff never read it.
-  const BUDGET = { first: 960, firstSum: 580, firstDig: 240, reload: 110, admin: 1300, adminDig: 440, adminSamePage: 60, admin2: 400, proof: 260, fnManage: 140, cleaning: 90, nightCheck: 120, inboxRecords: 3, inbox: 200, settingsJobs: 1 };
+  const BUDGET = { first: 960, firstSum: 580, firstDig: 240, reload: 110, admin: 1300, adminDig: 440, adminSamePage: 60, admin2: 400, proof: 260, fnManage: 140, cleaning: 100, nightCheck: 120, inboxRecords: 3, inbox: 200, settingsJobs: 1 };
   const show = !!process.env.RB_SHOW;
 
   // a staff phone opens the prep list for the first time today, then goes to orders, wastage and transfers

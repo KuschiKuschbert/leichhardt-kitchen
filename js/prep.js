@@ -2756,24 +2756,45 @@
     var core = window.LK_CLEANING_CORE;
     return !!(core && core.api === 1) && core.due(task, day, T);
   }
+  /* A missed weekly or monthly job stays due until done (owner, 16 Dec 2026, docs/cleaning-schedule.md). The 03:00 run
+     writes today's list (cleaningCarry/<day>: { c: { <revision in force today>: <missed turn> } }); cleaningLoad() reads
+     it once with today's list and keeps it here. Only today's list for today: one read before midnight never carries a
+     job into the next day. A carried job can be ticked (cleaningAct(), cleaningTick()) but is not due: Night close and
+     the week never see it. firestore.rules makes the same check (cleanCarried()). */
+  var cleaningCarryNow = { day: '', c: null };
+  function cleaningCarried(task, day) {
+    var c = cleaningCarryNow.c, at = T.at(day);
+    return !!(c && task && day === dayNow() && cleaningCarryNow.day === day && Object.prototype.hasOwnProperty.call(c, task.id) && task.from <= at && task.until > at && !cleaningDue(task, day));
+  }
   function cleaningContext() { return supplierContext() + '|' + cleaningChef() + '|' + can('tick'); }
-  function cleaningLoad(from, to) {
+  function cleaningLoad(from, to, withCarry) {
     if (!cleaningPermissionsReady()) return Promise.reject(cleaningError('unavailable'));
     if (!cleaningOK() || !cleaningDate(from) || !cleaningDate(to) || to < from || T.at(to) - T.at(from) > 6 * 86400000 || (!cleaningChef() && (from !== dayNow() || to !== from))) return Promise.reject(cleaningError('permission-denied'));
-    var context = cleaningContext(), today = dayNow();
+    var context = cleaningContext(), today = dayNow(), ask = !!withCarry && from <= today && to >= today;
     return sdk().then(function () {
       if (!cleaningOK() || context !== cleaningContext() || today !== dayNow()) throw cleaningError('cancelled');
       var f = fb.fs, q = cleaningChef() ? [f.where('day', '>=', from), f.where('day', '<=', to)] : [f.where('day', '==', today)];
+      /* Today's carried list: one read with the Cleaning page's list of today, only while Cleaning is on for the team (the
+         03:00 run writes it only then). Night close's own reads leave it out. Its own catch: a lost read shows "not known
+         yet" and never fails the list or reads as nothing carried. */
+      var carry = ask && (S.config.staffSee || {}).cleaning === true ? f.getDocFromServer(docRef('cleaningCarry', today)).then(function (d) {
+        if (d.metadata && d.metadata.fromCache) return { state: 'unknown' };
+        var data = d.exists() ? d.data() : null;
+        return data && data.day === today && data.c && typeof data.c === 'object' ? { state: 'ok', day: today, c: data.c } : { state: d.exists() ? 'unknown' : 'missing' };
+      }, function () { return { state: 'unknown' }; }) : Promise.resolve({ state: ask ? 'off' : 'skip' });
       return Promise.all([
         f.getDocsFromServer(f.query(colRef('cleaningTasks'), f.where('until', '>', T.at(from)), f.limit(501))),
-        f.getDocsFromServer(f.query.apply(null, [colRef('cleaningDone')].concat(q, [f.limit(2001)])))
+        f.getDocsFromServer(f.query.apply(null, [colRef('cleaningDone')].concat(q, [f.limit(2001)]))),
+        carry
       ]);
     }).then(function (sn) {
       if (!cleaningOK() || context !== cleaningContext() || today !== dayNow()) throw cleaningError('cancelled');
-      if (sn.some(function (s) { return s.metadata && s.metadata.fromCache; })) throw cleaningError('unavailable');
+      if (sn.slice(0, 2).some(function (s) { return s.metadata && s.metadata.fromCache; })) throw cleaningError('unavailable');
       if (sn[0].docs.length > 500 || sn[1].docs.length > 2000) throw cleaningError('too-many');
       function rows(s) { return s.docs.map(function (d) { return Object.assign({}, d.data(), { id: d.id }); }); }
-      return { tasks: rows(sn[0]), done: rows(sn[1]), readAt: now(), from: from, to: to };
+      if (sn[2].state === 'ok') cleaningCarryNow = { day: today, c: sn[2].c };
+      else if (ask) cleaningCarryNow = { day: '', c: null };
+      return { tasks: rows(sn[0]), done: rows(sn[1]), carry: sn[2], readAt: now(), from: from, to: to };
     });
   }
   function cleaningDraft(d) {
@@ -2899,7 +2920,7 @@
   }
   function cleaningAct(task, day, current, action, workerId, options) {
     options = options || {};
-    if (!cleaningTickOK() || day !== dayNow() || !cleaningDate(day) || !task || !task.plan || !cleaningDue(task, day) || ['save', 'block', 'perform', 'verify', 'reopen'].indexOf(action) < 0) return Promise.reject(cleaningError('permission-denied'));
+    if (!cleaningTickOK() || day !== dayNow() || !cleaningDate(day) || !task || !task.plan || !(cleaningDue(task, day) || cleaningCarried(task, day)) || ['save', 'block', 'perform', 'verify', 'reopen'].indexOf(action) < 0) return Promise.reject(cleaningError('permission-denied'));
     var prior = current && current.flow, slot = options.slot || prior && prior.slot, kind = options.kind || prior && prior.kind;
     var checked = options.checked === undefined ? prior ? prior.checked.slice() : [] : options.checked, note = options.note === undefined ? prior ? prior.note : '' : options.note;
     if (!cleaningSlot(task, slot, kind) || !Array.isArray(checked) || checked.some(function (s, i) { return task.plan.checks.indexOf(s) < 0 || checked.indexOf(s) !== i; }) || typeof note !== 'string' || note.length > 500) return Promise.reject(cleaningError('invalid-argument'));
@@ -3062,7 +3083,7 @@
     return W([['upd', docRef('cleaningTasks', task.id), { until: until, next: '' }]], context).then(function () { return Object.assign({}, task, { until: until, next: '', by: context.by }); });
   }
   function cleaningTick(task, day, current, workerId) {
-    if (!cleaningTickOK() || day !== dayNow() || !cleaningDate(day) || !task || task.plan || !/^[a-zA-Z0-9_-]{1,80}$/.test(task.id) || !cleaningDue(task, day)) return Promise.reject(cleaningError('permission-denied'));
+    if (!cleaningTickOK() || day !== dayNow() || !cleaningDate(day) || !task || task.plan || !/^[a-zA-Z0-9_-]{1,80}$/.test(task.id) || !(cleaningDue(task, day) || cleaningCarried(task, day))) return Promise.reject(cleaningError('permission-denied'));
     var worker = ptPerson(workerId), recorder = me(), id = day + '_' + task.id;
     if (!worker || (!shared() && workerId !== S.who) || !recorder) return Promise.reject(cleaningError('permission-denied'));
     if (current && (current.id !== id || current.task !== task.id || current.day !== day || current.done || !Number.isInteger(current.version))) return Promise.reject(cleaningError('stale'));
@@ -3096,7 +3117,7 @@
       box: function (done) { return done ? TICK : BOX; }, sheetBusy: function () { return sheetOpen() || ksWait || ovBack || dkFirstUp(); }, sheetNext: sheetNext,
       discardAttempt: function () { cleaningAttempts = Object.create(null); cleaningActionAttempts = Object.create(null); cleaningMoveAttempts = Object.create(null); },
       load: cleaningLoad, saveTask: cleaningSave, archiveTask: cleaningArchive, tick: cleaningTick, undo: cleaningUndo, canUndo: cleaningCanUndo,
-      importTasks: cleaningImport, planRead: cleaningPlanRead, planSave: cleaningPlanSave, staffing: cleaningStaffing, moveTasks: cleaningMoves, teamOn: function () { return S.configState === 'ok' && !!S.configFull ? (S.config.staffSee || {}).cleaning === true : null; }, act: cleaningAct, newSlot: cleaningNewSlot, due: cleaningDue, who: function () { return S.who; },
+      importTasks: cleaningImport, planRead: cleaningPlanRead, planSave: cleaningPlanSave, staffing: cleaningStaffing, moveTasks: cleaningMoves, teamOn: function () { return S.configState === 'ok' && !!S.configFull ? (S.config.staffSee || {}).cleaning === true : null; }, act: cleaningAct, newSlot: cleaningNewSlot, due: cleaningDue, carried: cleaningCarried, who: function () { return S.who; },
       canVerify: function (task) { return cleaningTickOK() && !!task.plan && task.plan.verification && task.plan.verifiers.indexOf(S.who) >= 0; } };
   }
   /* Supplier workspace (24 Oct 2026). This bridge shares the kitchen's sign-in, writer, clock and pending-write
