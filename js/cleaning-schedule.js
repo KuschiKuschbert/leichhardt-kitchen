@@ -68,8 +68,11 @@
     task('pd-pans-10', 'Clean back of stove tops', 'Pans', 'Spray the back of the stove tops with grill cleaner and scrub.', 'Pans', null, 'close', [], 'Follow the approved equipment and chemical procedure.')
   ];
   /* Section cleaning (head chef, 25 November 2026, docs/cleaning-sections-options/brief.md): his own weekly, monthly and
-     extra daily jobs for each section, in his words. Only lines with a stated day that Pack down and the general list do
-     not already hold; a line with no day is left for a chef to add in Repeat tasks, never guessed. A chef loads the list
+     extra daily jobs for each section, in his words. Only lines that Pack down and the general list do not already hold.
+     His lines with no day have the day the council gave them, taken by the owner (16 Dec 2026,
+     docs/cleaning-sections-options/open-questions-council.md): Sunday to Thursday, as Friday and Saturday take light jobs
+     only and these have no weight yet. Two lines nobody can read yet are left out: which top Fryers steps up to clean, and
+     Hot larder's weekly fridges (maybe Monday's). A chef loads the list
      once and chooses the kitchen section for each group (groups below); a group left alone loads under Shared kitchen.
      A monthly job repeats every 28 days from a first date the chef sets in Repeat tasks: until then it is never due.
      A line his list gives to two sections is one shared job that names both, with a note to set one owner.
@@ -90,14 +93,21 @@
     job('grill', '01', 'Clean the drawers', [1]),
     job('grill', '02', 'Clean behind the grill', null, '', { monthly: true }),
     job('grill', '03', 'Wipe under the meat sticks'),
+    job('grill', '04', 'Shelves in the dishpit', [2]),
+    job('grill', '05', 'Sort the meat doneness sticks', [4]),
+    // Thursday, but the OZ tank is on Thursdays too (head chef, 1 Dec 2026), so Monday (the council's rule)
+    job('grill', '06', 'Clean the wall behind the hand washing sink', [1]),
     job('pans', '01', 'Wipe down the kick oven door'),
     job('pans', '02', 'Clean both sides of the stove', [2], 'Pull the infill benches forward and clean the sides of the stove on both sides.'),
     job('pans', '03', 'Clean behind the stove', null, 'Pull the stove forward and clean behind it.', { monthly: true }),
+    job('pans', '04', 'Wipe out and sanitise the drawer fridge', [1]),
+    job('pans', '05', 'Wipe down the screens', [3], 'Wipe down the screens with degreaser and sanitise.'),
     job('fry', '01', 'Clean out the topper ingredients fridge', [4], 'Clean out the left fridge with the topper ingredients. Wipe the bottom.'),
     job('fry', '02', 'Clean the takeaway container shelves', [1], 'Clean the shelves with the takeaway containers and wipe them down.'),
     job('fry', '03', 'Clean out the salad fridge', [2], 'Clean out the salad fridge. Wipe the bottom and clean the shelves.'),
     job('fry', '04', 'Clean the shelves under the microwave', [4]),
     job('fry', '05', 'Clean the corner shelves above the sink', [0], 'Clean the shelves in the corner above the sink.'),
+    job('fry', '06', 'Clean the rack shelves under the oven', [3]),
     job('hot', '01', 'Clean out the fridges', [1], 'Clean out the fridges and wipe the bottom.'),
     job('hot', '02', 'Clean behind the pizza ovens', [3], 'Pull the impinger forward. Clean the back of the pizza ovens and the wall behind them.'),
     job('hot', '03', 'Clean down the Hot larder shelves', [0], 'Clean down the shelves in the Hot larder section.'),
@@ -105,9 +115,12 @@
     job('hot', '05', 'Wipe down the oil drum', [2], 'Wipe down the oil drum from all sides.'),
     job('hot', '06', 'Clean the rack trolley', [2]),
     job('hot', '07', 'Deep clean the oil filter machine', [4]),
+    job('hot', '08', 'Wipe down the screens', [3], 'Wipe down the screens with degreaser and sanitise.'),
     job('', '01', 'Clean the shelves above the pass', [3], 'Wipe down the shelves above the pass and clean the plate shelf.', { area: 'Pass', who: 'Grill and Pans', review: TWO }),
     job('', '02', 'Clean behind the deep fryers', null, 'Pull the deep fryers forward and clean behind them.', { area: 'Deep fryers', who: 'Fryers and Hot larder', review: TWO, monthly: true }),
-    job('', '03', 'Decant sauces into smaller containers', null, '', { area: 'Sauces', who: 'Everyone' })
+    job('', '03', 'Decant sauces into smaller containers', null, '', { area: 'Sauces', who: 'Everyone' }),
+    // one job in his words: two would be a guess. Sunday, not Monday, where Fryers cleans its takeaway shelves
+    job('', '04', 'Check the outside area and the takeaway containers', [0], 'Check the outside area. Clean and reorganise the takeaway containers in the dry goods storage room.', { area: 'Outside and dry store', who: 'Everyone' })
   ];
   // Return fresh drafts: chef edits must never mutate the built-in schedule or another import attempt.
   function drafts() { return JSON.parse(JSON.stringify(templates)); }
@@ -125,10 +138,10 @@
     'pd-pans-10', 'pd-pans-05', 'pd-pans-06',
     'pd-hot-01', 'pd-hot-02', 'pd-hot-03', 'pd-hot-05', 'pd-hot-04',
     // weekly and monthly: food first, up high, equipment, behind and under, floors
-    'sc-hot-01', 'sc-fry-01', 'sc-fry-03', 'sc-gen-03',
-    'sc-gen-01', 'sc-fry-05', 'sc-hot-03', 'sc-fry-02',
-    'sc-fry-04', 'sc-grill-01', 'sc-pans-02', 'sc-hot-05', 'sc-hot-06', 'sc-hot-07',
-    'sc-grill-02', 'sc-pans-03', 'sc-hot-02', 'sc-gen-02',
+    'sc-hot-01', 'sc-fry-01', 'sc-fry-03', 'sc-pans-04', 'sc-gen-03',
+    'sc-gen-01', 'sc-fry-05', 'sc-hot-03', 'sc-fry-02', 'sc-grill-04', 'sc-pans-05', 'sc-hot-08',
+    'sc-fry-04', 'sc-grill-01', 'sc-grill-05', 'sc-pans-02', 'sc-hot-05', 'sc-hot-06', 'sc-hot-07',
+    'sc-grill-02', 'sc-pans-03', 'sc-fry-06', 'sc-grill-06', 'sc-hot-02', 'sc-gen-02', 'sc-gen-04',
     'sc-hot-04'
   ];
   function closeRank(task) { var i = closeOrder.indexOf(task && task.plan && task.plan.template || ''); return i < 0 ? closeOrder.length : i; }

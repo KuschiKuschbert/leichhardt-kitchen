@@ -1375,7 +1375,7 @@
     C.importTasks(templates).then(function (data) {
       if (M !== model) return; M.importBusy = false; M.cache = Object.create(null); M.range = data.from + '|' + data.to; useData(data); M.importVerifiers = [];
       var waiting = section ? needFirstDate().length : 0;
-      var message = 'Loaded ' + (pack ? 'pack down schedule' : section ? 'section cleaning' : 'cleaning schedule') + ': ' + data.imported + ' added, ' + data.skipped + ' already present. ' + (waiting ? waiting + (waiting === 1 ? ' repeat job needs' : ' repeat jobs need') + ' a first date in Repeat jobs. ' : '') + 'Review responsibilities and procedures before releasing it to the team.';
+      var message = 'Loaded ' + (pack ? 'pack down schedule' : section ? 'section cleaning' : 'cleaning schedule') + ': ' + data.imported + ' added, ' + data.skipped + ' already present. ' + (data.named && data.named.length ? data.named.length + ' already on your list by name, not added: ' + data.named.join(', ') + '. ' : '') + (waiting ? waiting + (waiting === 1 ? ' repeat job needs' : ' repeat jobs need') + ' a first date in Repeat jobs. ' : '') + 'Review responsibilities and procedures before releasing it to the team.';
       M[slot + 'Text'] = message; draw();
       if (M.view === 'week') load(true);
     }, function (error) { if (M !== model) return; M.importBusy = false; M[slot + 'Error'] = why(error, 'Could not load the schedule. Your choices are kept. Try again.'); draw(); });
