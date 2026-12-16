@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Cleaning: a missed weekly or monthly job may be ticked the days after, rules first, 16 December 2026
+
+The rules let a cook tick a weekly or monthly job on a day that is not its turn when today's carried list names it. Only the 03:00 job will write the list; the page that shows it comes after. Publish the rules first; nothing changes on the phones until the page does. The same rules let a section screen tick a job with the full 12-line checklist and a second check, which was refused for being over Google's expression limit. [Cleaning](cleaning-schedule.md#a-missed-weekly-or-monthly-job-stays-due-16-december-2026).
+
+Files: `firestore.rules`, `tests/rules/cleaning.test.mjs`, `tests/rules/client-shapes.test.mjs`, `docs/cleaning-schedule.md`, `docs/session-map.md`.
+
 ## Cleaning: his lines with no day get their days, 16 December 2026
 
 The owner took the open questions council's days for the head chef's 8 lines with no day: Grill dishpit shelves Tuesday, meat doneness sticks Thursday, wall behind the hand washing sink Monday (the OZ tank is on Thursdays too); Pans drawer fridge Monday, screens Wednesday; Hot larder screens Wednesday; Fryers rack shelves under the oven Wednesday; everyone, the outside area and the takeaway containers, one job on Sunday. Nothing on Friday or Saturday. A chef taps **Load section cleaning** again to add them; one a chef already added by hand under the same words and section is not added twice, and the message names it. Older planner tests keep the 21 jobs they were drawn on. The cleaning detail on the board, worst case, is about 176,000 bytes (it trims at 600,000). [Cleaning](cleaning-schedule.md), [the council](cleaning-sections-options/open-questions-council.md).

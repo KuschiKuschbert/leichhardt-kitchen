@@ -1248,6 +1248,9 @@ row('js/prep.js cleaningLoad(): current task revisions, bounded once-on-open que
   run: db => getDocsFromServer(query(C(db, 'cleaningTasks'), where('until', '>', MIDNIGHT), limit(501))) });
 row('js/prep.js cleaningLoad(): current day completions, bounded once-on-open query', { ok: KITCHEN, asks: CREW,
   run: db => getDocsFromServer(query(C(db, 'cleaningDone'), where('day', '==', TODAY), limit(2001))) });
+row('js/prep.js cleaningLoad(): today\'s carried list, one server read on open (the client follows the rules)', { ok: KITCHEN, asks: CREW,
+  prep: () => put({ ['cleaningCarry/' + TODAY]: { day: TODAY, c: {}, at: NOW } }),
+  run: db => getDocFromServer(D(db, 'cleaningCarry/' + TODAY)) });
 row('js/prep.js cleaningLoad(): chef weekly completion range, one bounded server query', { ok: CHEFS, asks: CHEFS,
   run: db => getDocsFromServer(query(C(db, 'cleaningDone'), where('day', '>=', PAST), where('day', '<=', TMW), limit(2001))) });
 row('js/prep.js cleaningSave(): retry reads the generated revision from the server after a lost acknowledgement', { ok: KITCHEN, asks: CHEFS,
