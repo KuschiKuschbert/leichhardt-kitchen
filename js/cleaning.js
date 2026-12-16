@@ -14,7 +14,8 @@
   function shift(day, n) { return T.day(T.at(day) + n * 86400000 + 43200000); }
   function monday(day) { return shift(day, -((T.dow(T.at(day)) + 6) % 7)); }
   function dates() { return DAYS.map(function (_, i) { return shift(M.week, i); }); }
-  function longDay(day) { var p = day.split('-'); return new Date(+p[0], +p[1] - 1, +p[2], 12).toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' }); }
+  // A day in words: "Monday 30 November", or short ("Mon 30 Nov") for a row's small line
+  function longDay(day, short) { var p = day.split('-'), size = short ? 'short' : 'long'; var words = new Date(+p[0], +p[1] - 1, +p[2], 12).toLocaleDateString('en-AU', { weekday: size, day: 'numeric', month: size }); return short ? words.replace(/,/g, '') : words; }
   function shortDay(day) { var p = day.split('-'); return p[2].replace(/^0/, '') + '/' + p[1].replace(/^0/, ''); }
   function ink(text, state) { return window.LK_MOTION ? window.LK_MOTION.label(text, 'save', state || 'busy') : esc(text); }
   function loading() { return window.LK_MOTION ? window.LK_MOTION.status('Loading cleaning...', { icon: 'prep', state: 'busy', rows: 3 }) : '<p class="hint" role="status">Loading cleaning...</p>'; }
@@ -112,18 +113,20 @@
   function due(task, day) { return C.due(task, day); }
   /* A missed weekly or monthly job stays due until done (owner, 16 Dec 2026, docs/cleaning-schedule.md): today only, from
      the list the 03:00 run wrote (C.carried() in js/prep.js). It joins today's list with "Not done since" on its line and
-     can be ticked, but Night close never waits for it (closeLists() keeps to due jobs) and the week never shows it. */
+     can be ticked, but Night close never waits for it (closeLists() keeps to due jobs) and other days of the week never
+     show it (today's column is today's list). A section's count on the page includes it, so a section can read "1 left"
+     while Night close says Done: the job is still to do. */
   function carried(task, day) { return !!(C.carried && C.carried(task, day)); }
   function onList(task, day) { return due(task, day) || carried(task, day); }
   function carryUnknown(carry) { return !!carry && (carry.state === 'missing' || carry.state === 'unknown'); }
   function since(task, day) {
     var turn = carried(task, day) && M.carry && M.carry.c ? M.carry.c[task.id] : '';
     if (!K.isDay(turn)) return carried(task, day) ? 'Not done on its last turn' : '';
-    var p = turn.split('-');
-    return 'Not done since ' + new Date(+p[0], +p[1] - 1, +p[2], 12).toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/,/g, '');
+    return 'Not done since ' + longDay(turn, true);
   }
   /* The chef's line when today's carried list did not come in (the reviewer, 16 Dec 2026): the 03:00 run only warns in
-     its log when it fails, so after 05:00 the chef sees it here. Before 05:00 a missing list is the normal night. */
+     its log when it fails, so after 05:00 the chef sees it here. Before 05:00 a missing list is the normal night. Only on
+     the chef's list: a chef can act on it (Refresh, or tell the owner); a cook's list simply shows no carried job. */
   function carryNote(day) {
     if (day !== T.day() || teamOn() !== true || !carryUnknown(M.carry) || T.now() < T.at(day) + 5 * 3600000) return '';
     return '<p class="hint cln-carry-unknown" role="status">Missed jobs from earlier days are not known yet, so they are not on this list. Tap Refresh to check again.</p>';
