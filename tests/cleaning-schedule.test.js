@@ -86,11 +86,12 @@ const row = code => '.cln-plan-row[data-id="' + id(code) + '"]';
   ok(kept === 'c01,sc-gen-03,c02,sc-gen-02', 'chef\'s order: jobs not in it keep their places; the listed ones swap among theirs');
   ok(pack.every(t => t.plan.timing === 'close') && schedule.templates.length === 26, 'pack down data: nightly closing tasks extend the schedule without changing the original 26 templates');
   ok(pack.filter(t => t.dows.length === 1).map(t => t.plan.template).join(',') === 'pd-grill-02' && pack.find(t => t.plan.template === 'pd-grill-02').dows[0] === 0, 'pack down data: only the grill and OZ tank deep clean is Sunday-only');
-  ok(pack.filter(t => t.plan.repeat).length === 1 && JSON.stringify(pack.find(t => t.plan.template === 'pd-grill-03').plan.repeat) === JSON.stringify({ days: 2, anchor: '2026-11-09' }), 'pack down data: grill drip trays repeat every two days from the confirmed 9 November anchor');
+  const drip = pack.find(t => t.plan.template === 'pd-grill-03');
+  ok(!pack.some(t => t.plan.repeat) && drip.dows.length === 7 && /^Every night take out the drip tray, clean it and hose it down\./.test(drip.plan.method), 'pack down data: the grill drip tray is every night (head chef, 16 Dec 2026) and no Pack down step repeats every few days');
   ok(['pd-grill-03', 'pd-pans-05'].every(code => pack.find(t => t.plan.template === code).plan.checks.includes('No aluminium foil used')), 'pack down data: both drip-tray procedures retain the no-foil requirement');
   ok(['pd-grill-06', 'pd-pans-07'].every(code => pack.find(t => t.plan.template === code).plan.checks.includes('Service stickers applied')) && pack.find(t => t.plan.template === 'pd-grill-09').plan.checks.includes('Pans heat lamps double-checked') && /kick oven/i.test(pack.find(t => t.plan.template === 'pd-pans-08').plan.method), 'pack down data: service stickers, the heat-lamp double check and kick-oven shutdown remain required');
-  pack.find(t => t.plan.repeat).plan.repeat.anchor = '2030-01-01';
-  ok(schedule.packDownDrafts().find(t => t.plan.repeat).plan.repeat.anchor === '2026-11-09', 'pack down data: draft edits cannot change the canonical interval anchor');
+  const monthly = schedule.sectionDrafts(); monthly.find(t => t.plan.repeat).plan.repeat.anchor = '2030-01-01';
+  ok(schedule.sectionDrafts().find(t => t.plan.repeat).plan.repeat.anchor === '', 'section data: draft edits cannot change a built-in repeat');
 
   const b = await L.start(); let p;
   async function step(label, run) {
@@ -166,19 +167,6 @@ const row = code => '.cln-plan-row[data-id="' + id(code) + '"]';
     ok(await p.locator('.cln-row[data-id="clean-template-c03"]').count() === 1 && shownGroups.at(-1) === 'floor', 'pack down order: the existing floor clean appears once in the last group after overhead shelving work');
     const sunday = await p.evaluate(() => { const C = LK_PREP.cleaning(), t = __fake.dump()[['kitchens', LK_PREP.state.pin, 'cleaningTasks', 'clean-template-pd-grill-02'].join('/')]; return [C.due(t, '2026-11-15'), C.due(t, '2026-11-16')]; });
     ok(sunday[0] && !sunday[1], 'pack down schedule: the deep grill and OZ tank clean applies on Sunday and is not due on Monday');
-    await p.locator('[data-cln="setup"]').first().click();
-    await p.fill('#cln-repeat-search', task('pd-grill-03').text);
-    await p.click('[data-cln="edit"][data-id="' + id('pd-grill-03') + '"]');
-    ok(await p.inputValue('#cln-repeat-days') === '2' && await p.inputValue('#cln-repeat-anchor') === '2026-11-09', 'pack down setup: the two-day interval and confirmed anchor are visible for prospective editing');
-    // A blank, decimal or out of range repeat says what to fix before any write, not "Could not save".
-    for (const days of ['', '2.5', '1', '31']) {
-      await p.fill('#cln-repeat-days', days); await p.click('[data-cln="save"]');
-      await L.waitFor(p, () => /\S/.test((document.querySelector('.cln-save-note') || {}).textContent || ''));
-      const said = await p.locator('.cln-save-note').innerText();
-      ok(/Repeat every 2 to 30 days, whole days only\./.test(said), 'pack down setup: repeat every "' + days + '" days is refused with a clear message (' + said + ')');
-    }
-    await p.fill('#cln-repeat-days', '2');
-    await p.click('[data-cln="cancel-edit"]');
     await p.click('[data-cln="today"]');
     await p.click('[data-cln="group"][data-group="hot"]');
     await p.locator('[data-cln="details"][data-id="' + id('pd-hot-02') + '"]').first().click();
@@ -192,6 +180,35 @@ const row = code => '.cln-plan-row[data-id="' + id(code) + '"]';
     await p.evaluate(() => LK_PREP.cleaning().importTasks(LK_CLEANING_SCHEDULE.packDownDrafts()));
     ok(JSON.stringify(await records(p, 'cleaningDone')) === JSON.stringify(saved), 'pack down import: later imports preserve completed nightly work');
     ok(!(await L.overflow(p)), 'pack down work: the saved nightly checklist fits a 390 px phone');
+  });
+
+  await step('a repeat goes back to the ticked days', async () => {
+    // the live book's drip tray was loaded every two days; the head chef wants it every night (16 Dec 2026)
+    const two = task('pd-grill-03', { from: at('2026-11-01'), plan: { ...task('pd-grill-03').plan, repeat: { days: 2, anchor: '2026-11-09' } } });
+    p = await open(b, { clock: Date.parse('2026-11-10T02:00:00Z'), extra: { [key('cleaningTasks', id('pd-grill-03'))]: two } });
+    await p.locator('[data-cln="setup"]').first().click();
+    await p.fill('#cln-repeat-search', two.text);
+    await p.click('[data-cln="edit"][data-id="' + id('pd-grill-03') + '"]');
+    ok(await p.inputValue('#cln-repeat-days') === '2' && await p.inputValue('#cln-repeat-anchor') === '2026-11-09', 'repeat setup: a saved two-day job shows its interval and first date for prospective editing');
+    // A blank, decimal or out of range repeat says what to fix before any write, not "Could not save".
+    for (const days of ['', '2.5', '1', '31']) {
+      await p.fill('#cln-repeat-days', days); await p.click('[data-cln="save"]');
+      await L.waitFor(p, () => /\S/.test((document.querySelector('.cln-save-note') || {}).textContent || ''));
+      const said = await p.locator('.cln-save-note').innerText();
+      ok(/Repeat every 2 to 30 days, whole days only\./.test(said), 'pack down setup: repeat every "' + days + '" days is refused with a clear message (' + said + ')');
+    }
+    await p.fill('#cln-repeat-days', '2');
+    await p.click('[data-cln="repeat-off"]');
+    ok(!(await p.$('#cln-repeat-days')) && /Now on the ticked days, not every few days\. Save to start it tomorrow\./.test(await p.locator('.cln-save-note').innerText()) && await p.evaluate(() => !!document.activeElement && document.activeElement.classList.contains('cln-save-note')), 'repeat setup: Repeat on the ticked days instead takes the interval off and says so');
+    await p.click('[data-cln="revert"]');
+    ok(await p.inputValue('#cln-repeat-days') === '2', 'repeat setup: Undo unsaved changes brings the interval back');
+    await p.click('[data-cln="repeat-off"]');
+    await p.click('[data-cln="save"]');
+    await L.waitFor(p, () => /^Saved/.test((document.querySelector('.cln-save-note') || {}).textContent || '') && !LK_PREP.unsent());
+    const live = (await records(p, 'cleaningTasks')).filter(t => t.root === id('pd-grill-03') && t.until === OPEN);
+    ok(live.length === 1 && !live[0].plan.repeat && live[0].dows.length === 7 && live[0].plan.template === 'pd-grill-03' && live[0].plan.checks.includes('No aluminium foil used'), 'repeat setup: saved with no interval, on all seven days, still the drip tray step with its checks');
+    const due = await p.evaluate(t => ['2026-11-10', '2026-11-11', '2026-11-12', '2026-11-13'].map(day => LK_PREP.cleaning().due(t, day)), live[0]);
+    ok(due.join() === 'false,true,true,true', 'repeat setup: due every night from tomorrow, the 12th included (it was off on the two-day turn) (' + due.join() + ')');
   });
 
   await step('prospective template edits', async () => {
@@ -309,7 +326,8 @@ const row = code => '.cln-plan-row[data-id="' + id(code) + '"]';
   });
 
   await step('anchored repeat cadence', async () => {
-    const repeated = task('pd-grill-03', { from: at('2026-11-01') });
+    // the drip tray as the live book saved it before 16 Dec 2026: every two days from 9 November
+    const repeated = task('pd-grill-03', { from: at('2026-11-01'), plan: { ...task('pd-grill-03').plan, repeat: { days: 2, anchor: '2026-11-09' } } });
     p = await open(b, { who: 'ann', clock: Date.parse('2026-11-10T04:00:00Z'), extra: { [key('cleaningTasks', id('pd-grill-03'))]: repeated } });
     const dates = ['2026-11-07', '2026-11-09', '2026-11-10', '2026-11-11', '2026-11-15', '2026-11-16', '2026-12-31', '2027-01-01', '2027-01-02'];
     const due = await p.evaluate(dates => { const { C, tasks } = __cleanTest; return dates.map(day => C.due(tasks[0], day)); }, dates);

@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Cleaning: the grill drip tray every night, 16 December 2026
+
+The head chef answered his list against the book: the grill drip tray every night, not every 2 days from 9 November; the OZ tank every Sunday, as it was. The built-in Pack down step says every night in his words. The live book's job was loaded every 2 days and is never rewritten, so a job's editor now has **Repeat on the ticked days instead** under its interval: it takes the interval off, says so, and the job is due on its ticked days from tomorrow with its template, checks and history. No rules change (a plan without an interval was already allowed; a client-shapes row proves the revision). [Cleaning](cleaning-schedule.md), [the decision](head-chef-decisions.md).
+
+Files: `js/cleaning-schedule.js`, `js/cleaning.js`, `tests/cleaning-schedule.test.js`, `tests/rules/client-shapes.test.mjs`, `docs/cleaning-schedule.md`, `docs/head-chef-decisions.md`, `docs/open-work.md`.
+
 ## Tests: six more tests tap by selector, not a held element, 16 December 2026
 
 Six tests found an element, kept it, and tapped or read it later. The same pattern made waste-order-entry, chef-hat-dialog and prep-tick-expiry fail on a slow runner. None of these six has failed yet. Each now finds its element by selector when it uses it. With every found element swapped for a copy, five old tests fail with "Element is not attached to the DOM" and all six new ones pass; in cleaning-suggest the Save is gone by that step, so it changed only to match ([flaky tests](flaky-tests.md#six-held-elements-changed-before-they-failed)). Tests only.

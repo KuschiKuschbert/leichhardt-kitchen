@@ -38,7 +38,6 @@
     task('c26', 'Dishes, utensils and equipment stored in appropriate areas', 'Equipment storage', 'Everything in its place.', 'Night KP')
   ];
   // Pack down follows the confirmed section order. It is imported separately, never silently added to live jobs.
-  // The drip-tray anchor was confirmed by the head chef on 9 November 2026, not derived from an import date.
   var packDown = [
     task('pd-hot-01', 'Decant ingredients and clean hot larder', 'Hot larder', 'Decant all ingredients into fresh containers. Wipe sauce bottles and the fridge. Scrub the shelves above hot larder and the bench tops.', 'Hot larder', null, 'close', ['Ingredients decanted into fresh containers', 'Sauce bottles and fridge wiped', 'Overhead shelves scrubbed', 'Bench tops scrubbed']),
     task('pd-hot-02', 'Retub parmie ingredients and shut down tabletop fridge', 'Hot larder', 'Retub all parmie ingredients into new containers. Turn off the tabletop fridge. Wipe down and sanitise it, then wipe under the bench-top fridge.', 'Hot larder', null, 'close', ['Parmie ingredients retubbed', 'Tabletop fridge turned off', 'Tabletop fridge wiped and sanitised', 'Under the bench-top fridge wiped'], 'Follow the approved cold-storage pack-down procedure when turning off the tabletop fridge.'),
@@ -48,7 +47,7 @@
 
     task('pd-grill-01', 'Scrub grill and remove build-up', 'Grill', 'Use the grill brush and spatula to get into the grill and remove the build-up.', 'Grill', null, 'close', ['Grill scrubbed with brush and spatula', 'Build-up removed']),
     task('pd-grill-02', 'Sunday grill and OZ tank deep clean', 'Grill', 'Every Sunday, empty the OZ tank and clean what is in it first. Put the whole grill into the OZ tank. Spray the back of the grill with grill cleaner, leave for 3 minutes, then scrub with steel wool and a spatula.', 'Grill', [0], 'close', ['OZ tank emptied and its contents cleaned', 'Grill cleaned using the approved OZ tank procedure', 'Back of grill cleaned and scrubbed'], 'Confirm which grill components can go into the OZ tank and follow the manufacturer procedure. The stated 3 minutes must be compatible with the approved cleaner instructions.'),
-    task('pd-grill-03', 'Change grill drip trays', 'Grill', 'Change the grill drip trays every two days. Do not use aluminium foil, as it may block the gas valves.', 'Grill', null, 'close', ['Grill drip trays changed', 'No aluminium foil used']),
+    task('pd-grill-03', 'Change grill drip trays', 'Grill', 'Every night take out the drip tray, clean it and hose it down. Do not use aluminium foil, as it may block the gas valves.', 'Grill', null, 'close', ['Grill drip trays changed', 'No aluminium foil used']),
     task('pd-grill-04', 'Wipe under grill', 'Grill', 'Wipe down under the grill at the end of every night.', 'Grill', null, 'close'),
     task('pd-grill-05', 'Clean hot-line shelf and frame before floors', 'Grill', 'Remove the shelf above the grill along the hot line and clean it in the oven. Spray the frame with grill cleaner and scrub every night, before the floor is done.', 'Grill', null, 'close', ['Hot-line shelf removed and cleaned', 'Shelf frame sprayed and scrubbed', 'Overhead cleaning finished before the floor clean'], 'Use the approved procedure for removing the shelf, oven cleaning and chemical use.'),
     task('pd-grill-06', 'Wrap and label nine-drawer grill fridge', 'Grill', 'Wrap all ingredients in the nine-drawer grill fridge and label with service stickers.', 'Grill', null, 'close', ['All grill-fridge ingredients wrapped', 'Service stickers applied']),
@@ -68,7 +67,6 @@
     task('pd-pans-09', 'Turn off pans heat lamps and clean next to oven', 'Pans', 'Turn off the heat lamps and clean down next to the oven.', 'Pans', null, 'close', ['Heat lamps turned off', 'Area next to oven cleaned']),
     task('pd-pans-10', 'Clean back of stove tops', 'Pans', 'Spray the back of the stove tops with grill cleaner and scrub.', 'Pans', null, 'close', [], 'Follow the approved equipment and chemical procedure.')
   ];
-  packDown.filter(function (entry) { return entry.plan.template === 'pd-grill-03'; })[0].plan.repeat = { days: 2, anchor: '2026-11-09' };
   /* Section cleaning (head chef, 25 November 2026, docs/cleaning-sections-options/brief.md): his own weekly, monthly and
      extra daily jobs for each section, in his words. Only lines with a stated day that Pack down and the general list do
      not already hold; a line with no day is left for a chef to add in Repeat tasks, never guessed. A chef loads the list
