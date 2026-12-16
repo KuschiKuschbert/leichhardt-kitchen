@@ -350,6 +350,24 @@ try {
   await put({ [taskPath('tab-ctl')]: task('tab-ctl', { plan: plan() }) });
   await check('shared screen ticks a job due today for a cook', () => flowWrite(dbs.tablet, performed(flowRecord('tab-ctl', 'other'), 'other', { workerId: 'staff', worker: name('staff') }), 'perform'));
   await check('carried: the shared screen ticks a carried job off its turn for a cook', () => flowWrite(dbs.tablet, performed(flowRecord('carry-tablet', 'other'), 'other', { workerId: 'staff', worker: name('staff') }), 'perform'));
+  // The heaviest carried writes, each beside the same write on a job due today, so a refusal points at the carry and
+  // not the write: the full checklist with a second check on the shared screen, save then perform (an update), the
+  // chef's second check and a reopen. A carried tick reads the most: the turn runs to false, then the list.
+  const heavyChecks = Array.from({ length: 12 }, (_, i) => 'Check ' + i);
+  const heavyPlan = anchor => plan({ checks: heavyChecks, verification: true, verifiers: ['sous'], repeat: { days: 2, anchor } });
+  await put({ [taskPath('heavy-due')]: task('heavy-due', { plan: heavyPlan(TODAY) }), [taskPath('heavy-carried')]: task('heavy-carried', { plan: heavyPlan(YDAY) }),
+    [carryPath(TODAY)]: { day: TODAY, c: { 'carry-weekly': YDAY, 'carry-monthly': YDAY, 'carry-ended': YDAY, 'carry-tablet': YDAY, 'heavy-carried': YDAY }, at: Date.now() } });
+  for (const t of ['heavy-due', 'heavy-carried']) {
+    const saved = flowRecord(t, 'other'); saved.flow.checked = heavyChecks.slice(0, 6);
+    await check(t + ': the shared screen saves half the full checklist', () => flowWrite(dbs.tablet, saved, 'save'));
+    const done = performed({ ...saved, version: 2 }, 'other', { done: false, workerId: 'staff', worker: name('staff') });
+    done.flow = { ...done.flow, checked: heavyChecks.slice(), status: 'awaiting' };
+    await check(t + ': the shared screen performs it for a cook, awaiting the second check', () => flowWrite(dbs.tablet, done, 'perform'));
+    const second = { ...done, version: 3, by: 'sous', done: true, flow: { ...done.flow, status: 'complete', verifiedBy: 'sous', verifiedAt: Date.now() } };
+    await check(t + ': the mapped chef gives the second check', () => flowWrite(dbs.sous, second, 'verify'));
+    const again = flowRecord(t, 'other', { version: 4 }); again.flow.note = 'Ticked the wrong job.';
+    await check(t + ': the shared screen reopens it with a reason', () => flowWrite(dbs.tablet, again, 'reopen'));
+  }
   await check('carried: a job not on today\'s list is still refused', () => flowWrite(dbs.staff, performed(flowRecord('carry-other'), 'staff'), 'perform'), false);
   await check('carried: yesterday\'s carried list does not count today', () => flowWrite(dbs.staff, performed(flowRecord('carry-stale'), 'staff'), 'perform'), false);
   await check('carried: a revision that has ended is refused even on the list', () => flowWrite(dbs.staff, performed(flowRecord('carry-ended'), 'staff'), 'perform'), false);
