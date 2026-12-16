@@ -18,9 +18,9 @@ const assert = require('node:assert/strict');
   ok(JSON.stringify(list([job('wk')], [rec('wk', MON)])) === '{}', 'done on its turn: not carried');
   ok(JSON.stringify(list([job('wk')], [rec('wk', TUE)])) === '{}', 'done late on Tuesday, a carried day: not carried on Wednesday');
   ok(JSON.stringify(list([job('wk')], [rec('wk', MON, 'awaiting')])) === '{}', 'done and awaiting its second check: not carried');
-  ok(JSON.stringify(list([job('wk')], [rec('wk', MON, 'blocked')])) === JSON.stringify({ wk: MON }), 'Unable to complete on its turn: still carried, the job is not done');
+  ok(JSON.stringify(list([job('wk')], [rec('wk', MON, 'blocked')])) === '{}', 'Unable to complete on its turn: not carried, a chef answered it (owner, 17 Dec 2026)');
   ok(JSON.stringify(list([job('wk')], [rec('wk', MON, 'pending')])) === JSON.stringify({ wk: MON }), 'half the checks saved: still carried');
-  ok(JSON.stringify(list([job('wk')], [rec('wk', TUE, 'blocked')])) === JSON.stringify({ wk: MON }), 'Unable to complete on a carried day: still carried');
+  ok(JSON.stringify(list([job('wk')], [rec('wk', TUE, 'blocked')])) === '{}', 'Unable to complete on a carried day: the carry ends');
   ok(JSON.stringify(list([job('wk')], [], '2026-12-21')) === '{}', 'today is its next turn: not carried, it is due as usual');
   ok(JSON.stringify(list([job('wk')], [], '2026-12-22')) === JSON.stringify({ wk: '2026-12-21' }), 'missed again on the next Monday: carried since that Monday, the old carry ended');
 

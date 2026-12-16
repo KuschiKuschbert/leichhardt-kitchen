@@ -114,11 +114,23 @@ async function openGroups(p) {
     ok(!(await p.$(row('wk'))) && /not known yet/.test(await words(p)), 'a list that says another day is not applied, and reads as not known');
   });
 
-  await step('Cleaning for chefs only', async () => {
+  await step('Cleaning for chefs only (owner, 17 Dec 2026: their missed jobs carry too)', async () => {
     p = await open(b, { who: 'sam', extra: fixture({}, { cleaning: false }) });
     await openGroups(p);
-    ok(await carryReads(p) === 0, 'with Cleaning off for the team, the carried list is not read');
-    ok(!(await p.$(row('wk'))) && !/not known yet/.test(await words(p)), 'no carried job and no note');
+    await L.waitFor(p, () => !!document.querySelector('.cln-row[data-id="wk"]'));
+    ok(await carryReads(p) === 1, 'with Cleaning on for chefs only, the carried list is read once');
+    ok((await L.txt(p, row('wk'))).includes('Not done since ' + sinceWords), 'the chef sees the carried job with Not done since');
+    await p.click('[data-cln="tick"][data-id="wk"]');
+    await L.waitFor(p, k => { const d = __fake.dump()[k]; return d && d.done === true && !LK_PREP.unsent(); }, key('cleaningDone', today + '_wk'));
+    ok((await record(p, today + '_wk')).task === 'wk', 'and ticks it on today');
+  });
+
+  await step('Cleaning for chefs only, no list after 05:00', async () => {
+    const extra = fixture({}, { cleaning: false });
+    delete extra[key('cleaningCarry', today)];
+    p = await open(b, { who: 'sam', extra });
+    await openGroups(p);
+    ok(/Missed jobs from earlier days are not known yet/.test(await words(p)), 'the chef is told missed jobs are not known yet');
   });
 
   await step('midnight', async () => {

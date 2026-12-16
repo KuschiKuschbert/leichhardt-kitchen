@@ -2774,14 +2774,14 @@
     return sdk().then(function () {
       if (!cleaningOK() || context !== cleaningContext() || today !== dayNow()) throw cleaningError('cancelled');
       var f = fb.fs, q = cleaningChef() ? [f.where('day', '>=', from), f.where('day', '<=', to)] : [f.where('day', '==', today)];
-      /* Today's carried list: one read with the Cleaning page's list of today, only while Cleaning is on for the team (the
-         03:00 run writes it only then). Night close's own reads leave it out. Its own catch: a lost read shows "not known
-         yet" and never fails the list or reads as nothing carried. */
-      var carry = ask && (S.config.staffSee || {}).cleaning === true ? f.getDocFromServer(docRef('cleaningCarry', today)).then(function (d) {
+      /* Today's carried list: one read with the Cleaning page's list of today, whether Cleaning is on for the team or
+         only for chefs (the 03:00 run writes it for both, owner 17 Dec 2026). Night close's own reads leave it out. Its
+         own catch: a lost read shows "not known yet" and never fails the list or reads as nothing carried. */
+      var carry = ask ? f.getDocFromServer(docRef('cleaningCarry', today)).then(function (d) {
         if (d.metadata && d.metadata.fromCache) return { state: 'unknown' };
         var data = d.exists() ? d.data() : null;
         return data && data.day === today && data.c && typeof data.c === 'object' ? { state: 'ok', day: today, c: data.c } : { state: d.exists() ? 'unknown' : 'missing' };
-      }, function () { return { state: 'unknown' }; }) : Promise.resolve({ state: ask ? 'off' : 'skip' });
+      }, function () { return { state: 'unknown' }; }) : Promise.resolve({ state: 'skip' });
       return Promise.all([
         f.getDocsFromServer(f.query(colRef('cleaningTasks'), f.where('until', '>', T.at(from)), f.limit(501))),
         f.getDocsFromServer(f.query.apply(null, [colRef('cleaningDone')].concat(q, [f.limit(2001)]))),
