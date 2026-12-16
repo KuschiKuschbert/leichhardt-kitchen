@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Cleaning: a missed weekly or monthly job shows "Not done since" and can be ticked, 16 December 2026
+
+Opening Cleaning reads today's carried list once (1 record, 4 rule lookups). A carried job joins today's list with "Not done since" on its line and is ticked like any other; Night close never waits for it and the week never shows it. A missing or lost list shows no carried job and is read again on the next open; after 05:00 a chef sees that missed jobs are not known yet. Records showing a late clean against its turn is the next pull request. [Cleaning](cleaning-schedule.md#a-missed-weekly-or-monthly-job-stays-due-16-december-2026)
+
+Files: `js/cleaning.js`, `js/prep.js`, `tests/cleaning-stays-due.test.js`, `tests/cleaning-core.test.js`, `tests/fake/firebase-firestore.js`, `tests/read-budget.test.js`, `docs/cleaning-schedule.md`, `docs/firestore-usage.md`, `docs/session-map.md`, `README.md`.
+
 ## Cleaning: the 03:00 run writes each day's carried list, 16 December 2026
 
 After the analysis, the 03:00 run works out which weekly or monthly jobs were missed on their turn and still not done, and writes today's list (`cleaningCarry/<today>`) for the rules of #1189. It starts carrying from its first night, so nothing from before is carried. About 150 reads a night. The page that shows "Not done since" comes next. [Cleaning](cleaning-schedule.md#a-missed-weekly-or-monthly-job-stays-due-16-december-2026).

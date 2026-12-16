@@ -36,7 +36,7 @@ function bookClock(bootSrc) {
 // own source, over a fixed day: page state M, the book's clock with "today" fixed, and the shared core when there is one.
 function pageReader(cleaningSrc, prepSrc, LT, today, M, core) {
   const T = { at: LT.at, dow: LT.dow, clock: LT.clock, day: ms => LT.day(ms == null ? LT.at(today, 600) : ms) };
-  const names = ['due', 'tasksOn', 'record', 'occurrence', 'hasPlan', 'flowList', 'flowRecord', 'flowSummary', 'workTotals', 'flowState'];
+  const names = ['due', 'carried', 'onList', 'since', 'tasksOn', 'record', 'occurrence', 'hasPlan', 'flowList', 'flowRecord', 'flowSummary', 'workTotals', 'flowState'];
   const ctx = { T, M, window: { LK_CLEANING_CORE: core }, K: core, C: {} };
   vm.runInNewContext(grab(prepSrc, 'cleaningDue') + '\nC.due = cleaningDue;\n' +
     names.map(name => grab(cleaningSrc, name)).join('\n') + '\nthis.page = { ' + names.join(', ') + ' };', ctx);
