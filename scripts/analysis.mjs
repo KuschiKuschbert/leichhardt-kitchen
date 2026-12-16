@@ -160,11 +160,16 @@ export async function analyse(K, options = {}) {
     // only the days the count covers are read; the rest are marked not counted, with no read
     const need = dash.filter(r => r && isDay(r.day) && !counted(r.day) && cleanFrom && r.day >= cleanFrom).map(r => r.day).sort();
     let tasks = [], done = [];
+    const carries = {};
     if (need.length) {
       const r0 = reads;
       tasks = await read(K.collection('cleaningTasks').where('until', '>', qldAt(need[0])));
       if (need.length > 3) done = await read(K.collection('cleaningDone').where('day', '>=', need[0]).where('day', '<=', need[need.length - 1]));
       else for (const d of need) done = done.concat(await read(K.collection('cleaningDone').where('day', '==', d)));
+      /* Each counted day's carried list (16 Dec 2026, docs/cleaning-schedule.md): 1 read a day, normally only last
+         night's. The lists are kept 15 days, so an older day is not read and keeps no late cleans. nightly-analysis.mjs runs
+         this before writeCarry() deletes the oldest lists: keep that order. */
+      for (const d of need.filter(x => x >= shift(today, -15))) { const cd = await K.collection('cleaningCarry').doc(d).get(); reads += 1; if (cd.exists) carries[d] = cd.data(); }
       recReads += reads - r0;
     }
     // Cooling (14 Nov 2026): the current batch and its confirmations, 2 reads; a day already decided is carried
@@ -196,7 +201,7 @@ export async function analyse(K, options = {}) {
       const [a, b] = await Promise.all([K.collection('cooling').doc('current').get(), K.collection('cooling').doc('recorded').get()]); reads += 2; recReads += 2;
       cur = a.exists ? a.data() : null; rec = b.exists ? b.data() : null;
     }
-    dash.forEach(row => { if (row && isDay(row.day)) row.fs = { v: 1, del: dayDeliveries(deliveries, row.day), c: counted(row.day) || (need.indexOf(row.day) >= 0 ? cleanDay(tasks, done, row.day, team) : notCounted()), cool: kept(row.day) || coolDay(cur, rec, row.day, names, firstRun, yday) }; const pk = row && isDay(row.day) && (pkNew[row.day] || pkKept(row.day)); if (pk) row.fs.pk = pk; });
+    dash.forEach(row => { if (row && isDay(row.day)) row.fs = { v: 1, del: dayDeliveries(deliveries, row.day), c: counted(row.day) || (need.indexOf(row.day) >= 0 ? cleanDay(tasks, done, row.day, team, carries[row.day]) : notCounted()), cool: kept(row.day) || coolDay(cur, rec, row.day, names, firstRun, yday) }; const pk = row && isDay(row.day) && (pkNew[row.day] || pkKept(row.day)); if (pk) row.fs.pk = pk; });
     // the board has one size limit for everything on it: if the one-by-one cleaning detail would push it near, the
     // detail goes (oldest days first) and the whole counts stay, so the rest still publishes
     const cut = fitClean(dash, 600000, bytes);

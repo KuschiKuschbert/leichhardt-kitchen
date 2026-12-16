@@ -15,7 +15,7 @@ const DAY = 86400000, day = n => L.ymd(new Date(NOW - n * DAY));
 // "Wed 18 Nov", worded in the page the way the book words it (the tests run on today's date, and the short name of a
 // month is the browser's: June, July and Sept are not three letters in Australian English)
 const shorts = (p, days) => p.evaluate(ds => { const o = {}, DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']; ds.forEach(d => { const t = new Date(d + 'T12:00:00Z'); o[d] = DOW[t.getUTCDay()] + ' ' + t.getUTCDate() + ' ' + t.toLocaleDateString('en-AU', { month: 'short', timeZone: 'UTC' }); }); return o; }, days);
-const y = day(1), wk = day(8), wk2 = day(15), cutDay = day(22), ncDay = day(2), oldDay = day(3), nullDay = day(4);
+const y = day(1), wk = day(8), late = day(6), wk2 = day(15), cutDay = day(22), ncDay = day(2), oldDay = day(3), nullDay = day(4);
 const whole = (o) => Object.assign({ cv: 2, due: 52, done: 47, miss: [], missN: 0, unable: [], unableN: 0, wait: [], waitN: 0, ev: 4, evRec: 4, r: [], rN: 0, rn: { due: 0, done: 0, miss: 0, unable: 0, wait: 0 } }, o);
 const pizza = (st, more) => Object.assign({ k: 'w1', t: 'Clean behind the pizza ovens', s: 'hot', sn: 'Hot side', st }, more || {});
 const counts = {
@@ -24,6 +24,8 @@ const counts = {
       { k: 'w3', t: 'Clean the drawers', s: 'grill', sn: 'Grill', st: 'd', by: 'Bo', at: '22:05' }, { k: 'w5', t: 'Deep clean the oil filter machine', s: 'gone', sn: 'Old section', st: 'u', n: 'No degreaser' }],
     rN: 5, rn: { due: 4, done: 2, miss: 2, unable: 1, wait: 0 }, ro: [{ s: 'hot', k: 'l', pk: 1, w: [{ n: 'Lou', sh: 'dinner', by: 'p' }, { n: 'Vic', sh: 'retired', by: 'k' }] }] }),
   [wk]: whole({ r: [pizza('m')], rN: 1, rn: { due: 1, done: 0, miss: 1, unable: 0, wait: 0 }, missN: 1, miss: ['Clean behind the pizza ovens'], ro: [{ s: 'hot', k: 'n', pk: 1, w: [] }] }),
+  // done late (16 Dec 2026): the pizza ovens job missed on wk was done two days after, from that day's carried list
+  [late]: whole({ l: [pizza('d', { turn: wk, by: 'Lou', at: '15:10' })], lN: 1 }),
   [wk2]: whole({ r: [pizza('d', { by: 'Lou', at: '21:55' })], rN: 1, rn: { due: 1, done: 1, miss: 0, unable: 0, wait: 0 } }),
   // trimmed: the whole counts without the jobs one by one. It says a job was missed, but not which
   [cutDay]: (() => { const c = whole({ missN: 1, miss: ['Clean behind the pizza ovens'], rN: 1, rn: { due: 1, done: 0, miss: 1, unable: 0, wait: 0 }, cut: 1 }); delete c.r; return c; })(),
@@ -47,7 +49,7 @@ const NAMES = /\b(Lou|Vic|Bo)\b/;
   const b = await L.start();
   for (const width of [390, 768, 1280]) {
     const p = await inbox(b, base(board()), width);
-    const SH = await shorts(p, [wk, wk2]), short = d => SH[d];
+    const SH = await shorts(p, [wk, wk2, late]), short = d => SH[d];
     const row = await p.evaluate(() => { const e = document.querySelector('.dsh-need-miss'); if (!e) return null; const btn = e.querySelector('button');
       return { tag: e.querySelector('.dsh-tag').textContent, title: e.querySelector('.dsh-need-title').textContent, detail: e.querySelector('.dsh-need-detail').textContent, btn: btn ? btn.textContent : '', cls: btn ? btn.className : '', h: btn ? Math.round(btn.getBoundingClientRect().height) : 0 }; });
     ok(!!row && row.tag === 'Missed' && row.title === '2 weekly or monthly cleaning jobs missed last night', width + ': the Inbox has one row for last night\'s missed weekly and monthly jobs (' + JSON.stringify(row && [row.tag, row.title]) + ')');
@@ -104,6 +106,11 @@ const NAMES = /\b(Lou|Vic|Bo)\b/;
       await p.evaluate(() => { const bk = document.querySelector('[data-p="rec-back"]'); if (bk) bk.click(); }); await L.settle(p, 200);
       await p.evaluate(dd => { const r = document.querySelector('.rec-dayrow[data-d="' + dd + '"]'); if (r) r.click(); }, d); await L.settle(p, 300);
       return p.evaluate(() => ({ head: !!document.querySelector('#rec-clean-sec'), miss: document.querySelectorAll('.rec-miss').length, text: (document.querySelector('.rec-clean') || document.querySelector('.rec-dayv')).textContent.replace(/\s+/g, ' ') })); };
+    const turn = await open(wk);
+    ok(turn.head && turn.text.indexOf('Missed: Clean behind the pizza ovens. Not ticked by midnight. Done late ' + short(late) + '.') >= 0 && !NAMES.test(turn.text),
+      width + ': a missed job later done from the carried list says when it was done late, with no name on the face (' + turn.text.slice(-160) + ')');
+    const lateDay = await open(late);
+    ok(lateDay.text.indexOf('Done late: Clean behind the pizza ovens (missed ' + short(wk) + ').') >= 0, width + ': the day it was done lists it as done late, with its missed turn (' + lateDay.text.slice(0, 200) + ')');
     const cut = await open(cutDay);
     ok(cut.head && cut.miss === 0 && /0 of 1 done, 1 missed\. The jobs were not kept one by one for this day\./.test(cut.text), width + ': a trimmed day gives the count and says the jobs were not kept one by one (' + cut.text.slice(-120) + ')');
     const nc = await open(ncDay), old = await open(oldDay), none = await open(nullDay);

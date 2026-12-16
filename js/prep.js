@@ -9537,6 +9537,17 @@
   }
   // the weekly and monthly jobs a counted day keeps one by one, or null (not counted, an older count, or trimmed)
   function recRound(c) { return c && !c.nc && !c.cut && Array.isArray(c.r) ? c.r.filter(function (x) { return x && typeof x.k === 'string' && typeof x.t === 'string'; }) : null; }
+  /* A missed weekly or monthly job done late (16 Dec 2026, docs/cleaning-schedule.md): the nightly count keeps, on the
+     day it was done, each job done off its turn because that day's carried list named it (l, with its missed turn).
+     recLate() reads a day's, checked by type; recAfter() finds, for a missed turn, the later day it was done. */
+  function recLate(c) { return c && !c.nc && !c.cut && Array.isArray(c.l) ? c.l.filter(function (x) { return x && typeof x.k === 'string' && typeof x.t === 'string' && typeof x.turn === 'string' && /^\d{4}-\d\d-\d\d$/.test(x.turn); }) : []; }
+  function recAfter(day) {
+    var rows = recRows(), out = {};
+    Object.keys(rows).filter(function (d) { return d > day; }).sort().forEach(function (d) {
+      recLate(rows[d].fs && rows[d].fs.c).forEach(function (x) { if (x.turn === day && !out[x.k]) out[x.k] = { day: d, st: x.st, by: typeof x.by === 'string' ? x.by : '' }; });
+    });
+    return out;
+  }
   // one job on the days before this one: when it was missed (newest first) and when it was last done. Only a day
   // that kept the job counts: a day not counted, trimmed, or where the job was not due says nothing.
   // Built once for a drawn night (one pass over the board), then read per job: { key: { missed: [days], done } }.
@@ -9571,7 +9582,7 @@
     list.forEach(function (x) { var s = typeof x.s === 'string' ? x.s : ''; if (!by[s]) { by[s] = []; secs.push(s); } by[s].push(x); });
     var missed = function (s) { return by[s].filter(function (x) { return x.st === 'm'; }).length; };
     secs.sort(function (a, b) { return (missed(b) ? 1 : 0) - (missed(a) ? 1 : 0) || (a ? 0 : 1) - (b ? 0 : 1); });
-    var short = function (d) { return recShort(d) + ' ' + parseYmd(d).toLocaleDateString('en-AU', { month: 'short' }); }, before = recBefore(day);
+    var short = function (d) { return recShort(d) + ' ' + parseYmd(d).toLocaleDateString('en-AU', { month: 'short' }); }, before = recBefore(day), after = recAfter(day);
     // the count keeps at most 40 jobs a day: past that, a section's lines are only the jobs listed, and say so
     var part = c.rN > list.length;
     // the face of the page: the job, its state, its times and dates. Never a person's name (those are behind the fold)
@@ -9580,8 +9591,9 @@
       if (x.st === 'u') return 'Not possible: ' + x.t + (x.n ? ' (' + x.n + ')' : '') + '.';
       if (x.st === 'w') return 'Awaiting second check: ' + x.t + '.';
       var b = before[x.k] || { missed: [], done: null };
-      return 'Missed: ' + x.t + '. Not ticked by midnight.' + (b.missed.length ? ' Also missed ' + b.missed.map(short).join(' and ') + '.' : '') +
-        (b.done ? ' Last done ' + short(b.done.day) + '.' : '');
+      var a = after[x.k];
+      return 'Missed: ' + x.t + '. Not ticked by midnight.' + (a ? ' Done late ' + short(a.day) + (a.st === 'w' ? ', awaiting second check' : '') + '.' : '') +
+        (b.missed.length ? ' Also missed ' + b.missed.map(short).join(' and ') + '.' : '') + (b.done ? ' Last done ' + short(b.done.day) + '.' : '');
     };
     // behind the fold: who did each done job that day, and who last did a job that was missed
     var doers = function (jobs) {
@@ -9590,6 +9602,8 @@
         if (x.st === 'd' && x.by) out.push('Done by: ' + x.t + ', ' + x.by + '.');
         var b = x.st === 'm' ? before[x.k] : null;
         if (b && b.done && b.done.by) out.push('Last done by: ' + x.t + ', ' + b.done.by + ' (' + short(b.done.day) + ').');
+        var a = x.st === 'm' ? after[x.k] : null;
+        if (a && a.by) out.push('Done late by: ' + x.t + ', ' + a.by + ' (' + short(a.day) + ').');
       });
       return out;
     };
@@ -9828,6 +9842,8 @@
     if (c.missN) out.push('Missed: ' + c.miss.join(', ') + (c.missN > c.miss.length ? ' and ' + (c.missN - c.miss.length) + ' more' : '') + '.');
     if (c.unableN) out.push('Not possible: ' + c.unable.map(function (u) { return u.t + (u.n ? ' (' + u.n + ')' : ''); }).join(', ') + (c.unableN > c.unable.length ? ' and ' + (c.unableN - c.unable.length) + ' more' : '') + '.');
     if (c.waitN) out.push('Awaiting second check: ' + c.wait.join(', ') + (c.waitN > c.wait.length ? ' and ' + (c.waitN - c.wait.length) + ' more' : '') + '.');
+    var late = recLate(c), lN = typeof c.lN === 'number' && c.lN > late.length ? c.lN : late.length;
+    if (late.length) out.push('Done late: ' + late.slice(0, 8).map(function (x) { return x.t + ' (missed ' + clkDayWords(x.turn) + (x.st === 'w' ? ', awaiting second check' : '') + ')'; }).join(', ') + (lN > Math.min(8, late.length) ? ' and ' + (lN - Math.min(8, late.length)) + ' more' : '') + '.');
     if (c.ev) out.push('Each-service tasks: ' + c.evRec + ' of ' + c.ev + ' with something recorded.');
     return out;
   }

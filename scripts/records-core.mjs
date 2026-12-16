@@ -19,7 +19,12 @@
      are in the whole-day counts above and not in r. Weekly Pack down steps are in r.
    - ro: for each section with a missed weekly or monthly job, who was on that section that day, as facts with their
      source: the chef's plan or a cook's own pick, each with its shift. Three states: listed, nobody, not kept (the
-     run reads 8 weeks of plans and 30 days of picks). No judgement of who "closed": the page decides what to show. */
+     run reads 8 weeks of plans and 30 days of picks). No judgement of who "closed": the page decides what to show.
+   - l (16 Dec 2026, docs/cleaning-schedule.md, a missed weekly or monthly job stays due): each job done that day off
+     its turn because that day's carried list (cleaningCarry/<day>) named it, with its missed turn: { k, t, s, sn, st:
+     'd' or 'w', turn, by, at }. lN is the whole count. Records shows it on the missed turn ("Done late") and on the day.
+     A carried day is not a turn, so it adds nothing to due or missed. No CLEAN_V bump: no day before the first carried
+     list (17 Dec 2026) can have one, so the days already counted read the same. */
 import { createRequire } from 'node:module';
 const core = createRequire(import.meta.url)('../js/cleaning-core.js');
 export const CLEAN_V = 2;
@@ -63,9 +68,10 @@ export function rostered(day, sec, team) {
   });
   return { s: sec, k: w.length ? 'l' : 'n', pk: pk ? 1 : 0, w: w.slice(0, STINTS) };
 }
-export function cleanDay(tasks, done, day, team) {
+export function cleanDay(tasks, done, day, team, carry) {
   const out = { cv: CLEAN_V, due: 0, done: 0, miss: [], missN: 0, unable: [], unableN: 0, wait: [], waitN: 0, ev: 0, evRec: 0,
     r: [], rN: 0, rn: { due: 0, done: 0, miss: 0, unable: 0, wait: 0 } };
+  const carried = carry && carry.day === day && carry.c && typeof carry.c === 'object' ? carry.c : null;
   const mine = (done || []).filter(r => r && r.day === day), missedIn = [];
   (tasks || []).filter(task => due(task, day)).forEach(task => {
     const name = text(task.text, 80) || 'A cleaning task', p = core.past(task, day, mine);
@@ -88,16 +94,28 @@ export function cleanDay(tasks, done, day, team) {
     out.r.push(row);
   });
   if (team && missedIn.length) out.ro = missedIn.slice(0, 12).map(sec => rostered(day, sec, team));
+  // a carried job done that day: the revision in force that day, named on that day's list, not on its turn
+  if (carried) {
+    const start = at(day), late = [];
+    (tasks || []).forEach(task => {
+      if (!task || !Object.prototype.hasOwnProperty.call(carried, task.id) || !(task.from <= start && task.until > start) || due(task, day) || !core.round(task)) return;
+      const turn = carried[task.id], p = core.past(task, day, mine);
+      if (typeof turn !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(turn) || turn >= day || (p.state !== 'done' && p.state !== 'awaiting')) return;
+      late.push(Object.assign({ k: text(task.root, 120) || text(task.id, 120), t: text(task.text, 80) || 'A cleaning task', s: task.shared ? '' : text(task.section, 40),
+        sn: task.shared ? '' : text(task.sectionName, 40), st: p.state === 'done' ? 'd' : 'w', turn }, doer(task, day, mine)));
+    });
+    if (late.length) { out.lN = late.length; out.l = late.slice(0, ROUND); }
+  }
   return out;
 }
 // When the board would be too large, the one-by-one detail goes and the whole counts stay; cut says so.
-export function trimClean(c) { if (c && !c.nc && (c.r || c.ro)) { delete c.r; delete c.ro; c.cut = 1; } return c; }
+export function trimClean(c) { if (c && !c.nc && (c.r || c.ro || c.l)) { delete c.r; delete c.ro; delete c.l; c.cut = 1; } return c; }
 /* The board (analysis/dashboard) has one size limit for everything on it. If its rows would pass `limit` bytes the
    cleaning detail is dropped, oldest day first, until they fit; the whole counts stay. A trimmed day is carried as
    counted like any other, so its detail does not come back. Returns how many days were trimmed. */
 export function fitClean(rows, limit, bytes) {
   let n = 0;
-  for (let i = 0; i < rows.length && bytes(rows) > limit; i++) { const c = rows[i] && rows[i].fs && rows[i].fs.c; if (c && !c.nc && (c.r || c.ro)) { trimClean(c); n++; } }
+  for (let i = 0; i < rows.length && bytes(rows) > limit; i++) { const c = rows[i] && rows[i].fs && rows[i].fs.c; if (c && !c.nc && (c.r || c.ro || c.l)) { trimClean(c); n++; } }
   return n;
 }
 // A day's deliveries as recorded: time, supplier, temperatures (as recorded, never judged), note and who received it
