@@ -71,8 +71,10 @@
      extra daily jobs for each section, in his words. Only lines that Pack down and the general list do not already hold.
      His lines with no day have the day the council gave them, taken by the owner (16 Dec 2026,
      docs/cleaning-sections-options/open-questions-council.md): Sunday to Thursday, as Friday and Saturday take light jobs
-     only and these have no weight yet. Two lines nobody can read yet are left out: which top Fryers steps up to clean, and
-     Hot larder's weekly fridges (maybe Monday's). A chef loads the list
+     only and these have no weight yet. The owner answered the rest on 17 Dec 2026: the screens are wiped every night at
+     every section (Grill's and Fryers' are already Pack down steps), Fryers steps up to clean the top of the ovens (on
+     Wednesday, the lightest day, with the shelves under the oven), and Hot larder's weekly "empty out the fridges" is its
+     Monday fridges, not another job. A chef loads the list
      once and chooses the kitchen section for each group (groups below); a group left alone loads under Shared kitchen.
      A monthly job repeats every 28 days from a first date the chef sets in Repeat tasks: until then it is never due.
      A line his list gives to two sections is one shared job that names both, with a note to set one owner.
@@ -101,13 +103,14 @@
     job('pans', '02', 'Clean both sides of the stove', [2], 'Pull the infill benches forward and clean the sides of the stove on both sides.'),
     job('pans', '03', 'Clean behind the stove', null, 'Pull the stove forward and clean behind it.', { monthly: true }),
     job('pans', '04', 'Wipe out and sanitise the drawer fridge', [1]),
-    job('pans', '05', 'Wipe down the screens', [3], 'Wipe down the screens with degreaser and sanitise.'),
+    job('pans', '05', 'Wipe down the screens', null, 'Every night wipe down the screens with degreaser and sanitise.'),
     job('fry', '01', 'Clean out the topper ingredients fridge', [4], 'Clean out the left fridge with the topper ingredients. Wipe the bottom.'),
     job('fry', '02', 'Clean the takeaway container shelves', [1], 'Clean the shelves with the takeaway containers and wipe them down.'),
     job('fry', '03', 'Clean out the salad fridge', [2], 'Clean out the salad fridge. Wipe the bottom and clean the shelves.'),
     job('fry', '04', 'Clean the shelves under the microwave', [4]),
     job('fry', '05', 'Clean the corner shelves above the sink', [0], 'Clean the shelves in the corner above the sink.'),
     job('fry', '06', 'Clean the rack shelves under the oven', [3]),
+    job('fry', '07', 'Step up and clean the top of the ovens', [3], 'Use the step. Clean the top of the ovens.'),
     job('hot', '01', 'Clean out the fridges', [1], 'Clean out the fridges and wipe the bottom.'),
     job('hot', '02', 'Clean behind the pizza ovens', [3], 'Pull the impinger forward. Clean the back of the pizza ovens and the wall behind them.'),
     job('hot', '03', 'Clean down the Hot larder shelves', [0], 'Clean down the shelves in the Hot larder section.'),
@@ -115,7 +118,7 @@
     job('hot', '05', 'Wipe down the oil drum', [2], 'Wipe down the oil drum from all sides.'),
     job('hot', '06', 'Clean the rack trolley', [2]),
     job('hot', '07', 'Deep clean the oil filter machine', [4]),
-    job('hot', '08', 'Wipe down the screens', [3], 'Wipe down the screens with degreaser and sanitise.'),
+    job('hot', '08', 'Wipe down the screens', null, 'Every night wipe down the screens with degreaser and sanitise.'),
     job('', '01', 'Clean the shelves above the pass', [3], 'Wipe down the shelves above the pass and clean the plate shelf.', { area: 'Pass', who: 'Grill and Pans', review: TWO }),
     job('', '02', 'Clean behind the deep fryers', null, 'Pull the deep fryers forward and clean behind them.', { area: 'Deep fryers', who: 'Fryers and Hot larder', review: TWO, monthly: true }),
     job('', '03', 'Decant sauces into smaller containers', null, '', { area: 'Sauces', who: 'Everyone' }),
@@ -129,17 +132,17 @@
   /* The order a chef cleans down in (owner, 8 Dec 2026): food away first, then switch off, then top to bottom, floors last.
      Kept from the method notes: Pans' stove tops come off early so they cool before scrubbing, and its holding shelves are
      cleaned in the oven before the kick oven goes off. The section's nightly jobs sit among its Pack down steps (Wipe under
-     the meat sticks, the kick oven door). The weekly and monthly section jobs follow the same rule. Pages sort by this, not
+     the meat sticks, the kick oven door, the screens). The weekly and monthly section jobs follow the same rule. Pages sort by this, not
      by the job's number; a job not listed here (one a chef added) keeps its place after these, and floors stay last. */
   var closeOrder = [
     'pd-grill-08', 'pd-grill-06', 'pd-grill-09', 'pd-grill-05', 'pd-grill-07', 'pd-grill-01', 'pd-grill-02', 'pd-grill-10',
     'pd-grill-03', 'sc-grill-03', 'pd-grill-04',
-    'pd-pans-01', 'pd-pans-07', 'pd-pans-02', 'pd-pans-04', 'pd-pans-09', 'pd-pans-03', 'pd-pans-08', 'sc-pans-01',
+    'pd-pans-01', 'pd-pans-07', 'pd-pans-02', 'pd-pans-04', 'pd-pans-09', 'pd-pans-03', 'sc-pans-05', 'pd-pans-08', 'sc-pans-01',
     'pd-pans-10', 'pd-pans-05', 'pd-pans-06',
-    'pd-hot-01', 'pd-hot-02', 'pd-hot-03', 'pd-hot-05', 'pd-hot-04',
+    'pd-hot-01', 'pd-hot-02', 'pd-hot-03', 'sc-hot-08', 'pd-hot-05', 'pd-hot-04',
     // weekly and monthly: food first, up high, equipment, behind and under, floors
     'sc-hot-01', 'sc-fry-01', 'sc-fry-03', 'sc-pans-04', 'sc-gen-03',
-    'sc-gen-01', 'sc-fry-05', 'sc-hot-03', 'sc-fry-02', 'sc-grill-04', 'sc-pans-05', 'sc-hot-08',
+    'sc-gen-01', 'sc-fry-05', 'sc-fry-07', 'sc-hot-03', 'sc-fry-02', 'sc-grill-04',
     'sc-fry-04', 'sc-grill-01', 'sc-grill-05', 'sc-pans-02', 'sc-hot-05', 'sc-hot-06', 'sc-hot-07',
     'sc-grill-02', 'sc-pans-03', 'sc-fry-06', 'sc-grill-06', 'sc-hot-02', 'sc-gen-02', 'sc-gen-04',
     'sc-hot-04'
