@@ -83,6 +83,11 @@ const assert = require('node:assert/strict');
   assert.equal(R.cleanDay(round, lateTicks, lateDay, null, { day: '2026-11-11', c: lateList.c }).l, undefined, 'a list for another day is not used');
   assert.equal(R.cleanDay(round, lateTicks, lateDay).l, undefined, 'no list: no late cleans');
   assert.equal(R.trimClean(Object.assign({}, lc)).l, undefined, 'a trimmed day drops the late cleans with the rest of the detail');
+  // Unable to complete on a carried day ends the carry (owner, 17 Dec 2026): kept as not possible, with its note
+  const noTicks = [lateTicks[0], { day: lateDay, task: 'w3', flow: { slot: 'daily', status: 'blocked', note: 'Fryer on' } }];
+  const nc = R.cleanDay(round.map(t => t.id === 'w2' || t.id === 'w3' ? Object.assign({}, t, { dows: [0] }) : t), noTicks, lateDay, null, lateList);
+  assert.deepEqual([nc.lN, nc.l.map(x => [x.k, x.st, x.n || ''])], [2, [['w2', 'd', ''], ['w3', 'u', 'Fryer on']]], 'Unable to complete on a carried day is kept, st u with its note: ' + JSON.stringify(nc.l));
+  assert.deepEqual([nc.due, nc.unableN], [lc.due, lc.unableN], 'and adds nothing to due or Unable on that day');
   // a pick record marked auto with no log is the plan's section copied to the phone, not a cook's own pick
   const mirrored = { names: { lou: 'Lou' }, from: { plans: '2026-09-13', picks: '2026-10-09' }, plans: [{ day, on: [{ id: 'lou', sh: 'dinner', sec: 'hot' }] }],
     picks: [{ day, by: 'lou', sec: 'hot', sh: 'dinner', auto: true }, { day, by: 'vic', sec: 'hot', sh: 'dinner', auto: true, log: [{ sh: 'dinner', sec: 'hot', at: 1 }] }] };

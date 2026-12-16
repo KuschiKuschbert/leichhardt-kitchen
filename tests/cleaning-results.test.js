@@ -18,14 +18,16 @@ const shorts = (p, days) => p.evaluate(ds => { const o = {}, DOW = ['Sun', 'Mon'
 const y = day(1), wk = day(8), late = day(6), wk2 = day(15), cutDay = day(22), ncDay = day(2), oldDay = day(3), nullDay = day(4);
 const whole = (o) => Object.assign({ cv: 2, due: 52, done: 47, miss: [], missN: 0, unable: [], unableN: 0, wait: [], waitN: 0, ev: 4, evRec: 4, r: [], rN: 0, rn: { due: 0, done: 0, miss: 0, unable: 0, wait: 0 } }, o);
 const pizza = (st, more) => Object.assign({ k: 'w1', t: 'Clean behind the pizza ovens', s: 'hot', sn: 'Hot side', st }, more || {});
+const hood = (st, more) => Object.assign({ k: 'w6', t: 'Degrease the extraction hood', s: 'hot', sn: 'Hot side', st }, more || {});
 const counts = {
   [y]: whole({ done: 47, miss: ['Clean behind the pizza ovens', 'Clean the shelves above the pass', 'Fryer oil change'], missN: 3, unable: [{ t: 'Deep clean the oil filter machine', n: 'No degreaser' }], unableN: 1,
     r: [pizza('m'), { k: 'w4', t: 'Clean out the fridges', s: 'hot', sn: 'Hot side', st: 'd', by: 'Lou', at: '21:40' }, { k: 'w2', t: 'Clean the shelves above the pass', s: '', sn: '', st: 'm' },
       { k: 'w3', t: 'Clean the drawers', s: 'grill', sn: 'Grill', st: 'd', by: 'Bo', at: '22:05' }, { k: 'w5', t: 'Deep clean the oil filter machine', s: 'gone', sn: 'Old section', st: 'u', n: 'No degreaser' }],
     rN: 5, rn: { due: 4, done: 2, miss: 2, unable: 1, wait: 0 }, ro: [{ s: 'hot', k: 'l', pk: 1, w: [{ n: 'Lou', sh: 'dinner', by: 'p' }, { n: 'Vic', sh: 'retired', by: 'k' }] }] }),
-  [wk]: whole({ r: [pizza('m')], rN: 1, rn: { due: 1, done: 0, miss: 1, unable: 0, wait: 0 }, missN: 1, miss: ['Clean behind the pizza ovens'], ro: [{ s: 'hot', k: 'n', pk: 1, w: [] }] }),
+  [wk]: whole({ r: [pizza('m'), hood('m')], rN: 2, rn: { due: 2, done: 0, miss: 2, unable: 0, wait: 0 }, missN: 2, miss: ['Clean behind the pizza ovens', 'Degrease the extraction hood'], ro: [{ s: 'hot', k: 'n', pk: 1, w: [] }] }),
   // done late (16 Dec 2026): the pizza ovens job missed on wk was done two days after, from that day's carried list
-  [late]: whole({ l: [pizza('d', { turn: wk, by: 'Lou', at: '15:10' })], lN: 1 }),
+  // and the hood job, missed on wk too, was marked Unable to complete that day, which ends its carry (17 Dec 2026)
+  [late]: whole({ l: [pizza('d', { turn: wk, by: 'Lou', at: '15:10' }), hood('u', { turn: wk, n: 'Hood fan out', by: 'Lou', at: '' })], lN: 2 }),
   [wk2]: whole({ r: [pizza('d', { by: 'Lou', at: '21:55' })], rN: 1, rn: { due: 1, done: 1, miss: 0, unable: 0, wait: 0 } }),
   // trimmed: the whole counts without the jobs one by one. It says a job was missed, but not which
   [cutDay]: (() => { const c = whole({ missN: 1, miss: ['Clean behind the pizza ovens'], rN: 1, rn: { due: 1, done: 0, miss: 1, unable: 0, wait: 0 }, cut: 1 }); delete c.r; return c; })(),
@@ -109,7 +111,11 @@ const NAMES = /\b(Lou|Vic|Bo)\b/;
     const turn = await open(wk);
     ok(turn.head && turn.text.indexOf('Missed: Clean behind the pizza ovens. Not ticked by midnight. Done late ' + short(late) + '.') >= 0 && !NAMES.test(turn.text),
       width + ': a missed job later done from the carried list says when it was done late, with no name on the face (' + turn.text.slice(-160) + ')');
+    ok(turn.text.indexOf('Missed: Degrease the extraction hood. Not ticked by midnight. Not possible ' + short(late) + ' (Hood fan out).') >= 0,
+      width + ': a missed job later marked not possible says when, with its note (' + turn.text.slice(-200) + ')');
     const lateDay = await open(late);
+    ok(lateDay.text.indexOf('Not possible, from an earlier day: Degrease the extraction hood (missed ' + short(wk) + ': Hood fan out).') >= 0 && !NAMES.test(lateDay.text),
+      width + ': the day it was marked lists it as not possible, with its missed turn and note, and no name (' + lateDay.text.slice(0, 260) + ')');
     ok(lateDay.text.indexOf('Done late: Clean behind the pizza ovens (missed ' + short(wk) + ').') >= 0, width + ': the day it was done lists it as done late, with its missed turn (' + lateDay.text.slice(0, 200) + ')');
     const cut = await open(cutDay);
     ok(cut.head && cut.miss === 0 && /0 of 1 done, 1 missed\. The jobs were not kept one by one for this day\./.test(cut.text), width + ': a trimmed day gives the count and says the jobs were not kept one by one (' + cut.text.slice(-120) + ')');

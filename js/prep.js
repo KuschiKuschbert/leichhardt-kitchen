@@ -9538,13 +9538,14 @@
   // the weekly and monthly jobs a counted day keeps one by one, or null (not counted, an older count, or trimmed)
   function recRound(c) { return c && !c.nc && !c.cut && Array.isArray(c.r) ? c.r.filter(function (x) { return x && typeof x.k === 'string' && typeof x.t === 'string'; }) : null; }
   /* A missed weekly or monthly job done late (16 Dec 2026, docs/cleaning-schedule.md): the nightly count keeps, on the
-     day it was done, each job done off its turn because that day's carried list named it (l, with its missed turn).
-     recLate() reads a day's, checked by type; recAfter() finds, for a missed turn, the later day it was done. */
+     day it was done, each job done off its turn because that day's carried list named it (l, with its missed turn),
+     or marked Unable to complete that day (st 'u' with its note n, owner 17 Dec 2026). recLate() reads a day's,
+     checked by type; recAfter() finds, for a missed turn, the later day it was done or marked not possible. */
   function recLate(c) { return c && !c.nc && !c.cut && Array.isArray(c.l) ? c.l.filter(function (x) { return x && typeof x.k === 'string' && typeof x.t === 'string' && typeof x.turn === 'string' && /^\d{4}-\d\d-\d\d$/.test(x.turn); }) : []; }
   function recAfter(day) {
     var rows = recRows(), out = {};
     Object.keys(rows).filter(function (d) { return d > day; }).sort().forEach(function (d) {
-      recLate(rows[d].fs && rows[d].fs.c).forEach(function (x) { if (x.turn === day && !out[x.k]) out[x.k] = { day: d, st: x.st, by: typeof x.by === 'string' ? x.by : '' }; });
+      recLate(rows[d].fs && rows[d].fs.c).forEach(function (x) { if (x.turn === day && !out[x.k]) out[x.k] = { day: d, st: x.st, by: typeof x.by === 'string' ? x.by : '', n: typeof x.n === 'string' ? x.n : '' }; });
     });
     return out;
   }
@@ -9592,7 +9593,8 @@
       if (x.st === 'w') return 'Awaiting second check: ' + x.t + '.';
       var b = before[x.k] || { missed: [], done: null };
       var a = after[x.k];
-      return 'Missed: ' + x.t + '. Not ticked by midnight.' + (a ? ' Done late ' + short(a.day) + (a.st === 'w' ? ', awaiting second check' : '') + '.' : '') +
+      var lateWords = !a ? '' : a.st === 'u' ? ' Not possible ' + short(a.day) + (a.n ? ' (' + a.n + ')' : '') + '.' : ' Done late ' + short(a.day) + (a.st === 'w' ? ', awaiting second check' : '') + '.';
+      return 'Missed: ' + x.t + '. Not ticked by midnight.' + lateWords +
         (b.missed.length ? ' Also missed ' + b.missed.map(short).join(' and ') + '.' : '') + (b.done ? ' Last done ' + short(b.done.day) + '.' : '');
     };
     // behind the fold: who did each done job that day, and who last did a job that was missed
@@ -9603,7 +9605,7 @@
         var b = x.st === 'm' ? before[x.k] : null;
         if (b && b.done && b.done.by) out.push('Last done by: ' + x.t + ', ' + b.done.by + ' (' + short(b.done.day) + ').');
         var a = x.st === 'm' ? after[x.k] : null;
-        if (a && a.by) out.push('Done late by: ' + x.t + ', ' + a.by + ' (' + short(a.day) + ').');
+        if (a && a.by) out.push((a.st === 'u' ? 'Marked not possible by: ' : 'Done late by: ') + x.t + ', ' + a.by + ' (' + short(a.day) + ').');
       });
       return out;
     };
@@ -9843,7 +9845,10 @@
     if (c.unableN) out.push('Not possible: ' + c.unable.map(function (u) { return u.t + (u.n ? ' (' + u.n + ')' : ''); }).join(', ') + (c.unableN > c.unable.length ? ' and ' + (c.unableN - c.unable.length) + ' more' : '') + '.');
     if (c.waitN) out.push('Awaiting second check: ' + c.wait.join(', ') + (c.waitN > c.wait.length ? ' and ' + (c.waitN - c.wait.length) + ' more' : '') + '.');
     var late = recLate(c), lN = typeof c.lN === 'number' && c.lN > late.length ? c.lN : late.length;
-    if (late.length) out.push('Done late: ' + late.slice(0, 8).map(function (x) { return x.t + ' (missed ' + clkDayWords(x.turn) + (x.st === 'w' ? ', awaiting second check' : '') + ')'; }).join(', ') + (lN > Math.min(8, late.length) ? ' and ' + (lN - Math.min(8, late.length)) + ' more' : '') + '.');
+    // a missed job done on this day, then one marked not possible on it (it ends the carry too); at most 8 named
+    var shown = late.slice(0, 8), more = lN > shown.length ? ' and ' + (lN - shown.length) + ' more' : '', lateDone = shown.filter(function (x) { return x.st !== 'u'; }), lateNo = shown.filter(function (x) { return x.st === 'u'; });
+    if (lateDone.length) out.push('Done late: ' + lateDone.map(function (x) { return x.t + ' (missed ' + clkDayWords(x.turn) + (x.st === 'w' ? ', awaiting second check' : '') + ')'; }).join(', ') + (lateNo.length ? '' : more) + '.');
+    if (lateNo.length) out.push('Not possible, from an earlier day: ' + lateNo.map(function (x) { return x.t + ' (missed ' + clkDayWords(x.turn) + (typeof x.n === 'string' && x.n ? ': ' + x.n : '') + ')'; }).join(', ') + more + '.');
     if (c.ev) out.push('Each-service tasks: ' + c.evRec + ' of ' + c.ev + ' with something recorded.');
     return out;
   }
