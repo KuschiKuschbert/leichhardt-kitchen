@@ -1651,7 +1651,7 @@
     else if (action === 'archive' && task) archive(task);
     else if (action === 'repeat' && M.draft && !M.saveBusy) { var dow = +button.getAttribute('data-dow'), i = M.draft.dows.indexOf(dow); if (i < 0) M.draft.dows.push(dow); else M.draft.dows.splice(i, 1); M.draft.dows.sort(); M.saveError = M.savedText = M.saveState = ''; if (addOn()) patchAddDay(); else button.setAttribute('aria-pressed', String(i < 0)); patchSave(); }
     else if (action === 'repeat-off' && M.draft && M.draft.plan && M.draft.plan.repeat && !M.saveBusy) {
-      delete M.draft.plan.repeat; M.saveError = M.saveState = ''; M.savedText = 'Now on the ticked days, not every few days. Save to start it tomorrow.'; draw();
+      delete M.draft.plan.repeat; M.saveError = M.saveState = ''; M.savedText = 'Now on the ticked days, not every few days. Check the method words: they may still say every few days. Save to start it tomorrow.'; draw();
       var said = M.root.querySelector('.cln-save-note'); if (said) { said.setAttribute('tabindex', '-1'); said.focus(); }
     }
     else if (action === 'add-weight' && M.draft && !M.saveBusy && addOn()) { var wv = +button.getAttribute('data-w'); M.newW = M.newW === wv ? 0 : wv; patchAddDay(); }

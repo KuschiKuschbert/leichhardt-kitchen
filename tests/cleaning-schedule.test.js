@@ -199,7 +199,7 @@ const row = code => '.cln-plan-row[data-id="' + id(code) + '"]';
     }
     await p.fill('#cln-repeat-days', '2');
     await p.click('[data-cln="repeat-off"]');
-    ok(!(await p.$('#cln-repeat-days')) && /Now on the ticked days, not every few days\. Save to start it tomorrow\./.test(await p.locator('.cln-save-note').innerText()) && await p.evaluate(() => !!document.activeElement && document.activeElement.classList.contains('cln-save-note')), 'repeat setup: Repeat on the ticked days instead takes the interval off and says so');
+    ok(!(await p.$('#cln-repeat-days')) && /Now on the ticked days, not every few days\. Check the method words: they may still say every few days\. Save to start it tomorrow\./.test(await p.locator('.cln-save-note').innerText()) && await p.evaluate(() => !!document.activeElement && document.activeElement.classList.contains('cln-save-note')), 'repeat setup: Repeat on the ticked days instead takes the interval off and says so');
     await p.click('[data-cln="revert"]');
     ok(await p.inputValue('#cln-repeat-days') === '2', 'repeat setup: Undo unsaved changes brings the interval back');
     await p.click('[data-cln="repeat-off"]');

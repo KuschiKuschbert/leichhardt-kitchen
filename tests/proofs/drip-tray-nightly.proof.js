@@ -30,7 +30,7 @@ module.exports = {
       await L.settle(p, 200);
       await P.step(width + ' px: Sam taps Repeat on the ticked days instead', p);
       await P.check(width + ' px: the every-2-days box goes and the page says what happened', async () => !(await p.$('#cln-repeat-days')) &&
-        /Now on the ticked days, not every few days\. Save to start it tomorrow\./.test(await p.locator('.cln-save-note').innerText()));
+        /Now on the ticked days, not every few days\. Check the method words: they may still say every few days\. Save to start it tomorrow\./.test(await p.locator('.cln-save-note').innerText()));
       await p.click('[data-cln="save"]', { timeout: 2000 }).catch(() => {});
       await L.waitFor(p, () => /^Saved/.test((document.querySelector('.cln-save-note') || {}).textContent || '') && !LK_PREP.unsent(), null, 5000).catch(() => {});
       await L.settle(p, 200);
