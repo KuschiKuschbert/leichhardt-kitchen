@@ -296,6 +296,8 @@ function colRefused(ref, list) {
     return store[k] !== undefined && !isToday(store[k].day);   // a new receipt's id may be checked before it is written
   }
   if (c === 'cleaningTasks') return !cleaningReader(ref);
+  // today's carried list (16 Dec 2026): read one at a time, today's by anyone who reads Cleaning, any day's by a chef
+  if (c === 'cleaningCarry') return list || !cleaningReader(ref) || !chefReader(ref) && rel[1] !== new Date(requestNow() + 36000000).toISOString().slice(0, 10);
   // the cleaning weights (26 Nov 2026): one record, read by chefs (the release switch does not matter), listed by the Google account
   if (c === 'cleaningPlan') return list || rel.length !== 2 || rel[1] !== 'main' || !chefReader(ref);
   if (c === 'cleaningDone' || c === 'cleaningActions') {
@@ -957,12 +959,14 @@ function commitOps(ops) {
         const next = pathAfter(taskPath(d.next));
         return d.next === id || !!store[taskPath(d.next)] || !next || next.prev !== id || next.root !== d.root || next.from !== d.until;
       }
+      // a missed weekly or monthly job stays due (cleanCarried() in the rules, 16 Dec 2026): today's list names it
+      const carriedToday = r => { const list = store[root + '/cleaningCarry/' + r.day]; return !!(list && list.c && Object.prototype.hasOwnProperty.call(list.c, r.task)); };
       if (d.flow) {
         const task = store[taskPath(d.task)], p = task && task.plan, f = d.flow, previous = old && old.flow, stampKeys = ['doneAt', 'doneById', 'doneBy', 'workerId', 'worker'];
         const event = pathAfter(root + '/cleaningActions/' + id + '_v' + d.version), weekday = ((today + 36000000) / 86400000 + 4) % 7;
         if (!hasCap(c, 'tick') || !p || !exactKeys(d, ['day', 'task', 'version', 'done', 'doneAt', 'doneById', 'doneBy', 'workerId', 'worker', 'by', 'flow']) ||
           dayStart(d.day) !== today || !identifier(d.task) || !Number.isInteger(d.version) || d.version < 1 ||
-          task.from > today || task.until <= today || !task.dows.includes(weekday) || !intervalDue(task) || typeof d.done !== 'boolean' || !Number.isFinite(d.doneAt) ||
+          task.from > today || task.until <= today || !(task.dows.includes(weekday) && intervalDue(task) || carriedToday(d)) || typeof d.done !== 'boolean' || !Number.isFinite(d.doneAt) ||
           !stampKeys.slice(1).every(field => bounded(d[field], 80)) || !exactKeys(f, ['slot', 'kind', 'status', 'checked', 'note', 'verifiedBy', 'verifiedAt']) ||
           !identifier(f.slot) || id !== d.day + '_' + d.task + '__' + f.slot || !['pending', 'blocked', 'awaiting', 'complete'].includes(f.status) ||
           d.done !== (f.status === 'complete') || !Array.isArray(f.checked) || f.checked.length > 12 || new Set(f.checked).size !== f.checked.length ||
@@ -988,7 +992,7 @@ function commitOps(ops) {
         typeof d.done !== 'boolean' || !Number.isFinite(d.doneAt) || d.doneAt <= 0 || !identifier(d.doneById) || !name(d.doneBy) ||
         !identifier(d.workerId) || !name(d.worker)) return true;
       const task = store[taskPath(d.task)], weekday = ((today + 36000000) / 86400000 + 4) % 7;
-      if (!task || task.plan || task.from > today || task.until <= today || !task.dows.includes(weekday) || !intervalDue(task)) return true;
+      if (!task || task.plan || task.from > today || task.until <= today || !(task.dows.includes(weekday) && intervalDue(task) || carriedToday(d))) return true;
       const tick = () => d.done && recent(d.doneAt) && d.doneById === d.by && (c.staffIds || []).includes(d.workerId) &&
         !(c.fnOnlyIds || []).includes(d.workerId) && (sessNow.mode === 'shared' || d.workerId === d.by);
       if (!old) return d.version !== 1 || !tick();
