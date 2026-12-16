@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Cleaning: the 03:00 run writes each day's carried list, 16 December 2026
+
+After the analysis, the 03:00 run works out which weekly or monthly jobs were missed on their turn and still not done, and writes today's list (`cleaningCarry/<today>`) for the rules of #1189. It starts carrying from its first night, so nothing from before is carried. About 150 reads a night. The page that shows "Not done since" comes next. [Cleaning](cleaning-schedule.md#a-missed-weekly-or-monthly-job-stays-due-16-december-2026).
+
+Files: `scripts/cleaning-carry.mjs`, `scripts/nightly-analysis.mjs`, `scripts/cleaning-carry-check.mjs`, `tests/cleaning-carry.test.js`, `.github/workflows/pr-tests.yml`, `docs/cleaning-schedule.md`, `docs/firestore-usage.md`, `docs/reading-map.md`, `docs/session-map.md`.
+
 ## Cleaning: a missed weekly or monthly job may be ticked the days after, rules first, 16 December 2026
 
 The rules let a cook tick a weekly or monthly job on a day that is not its turn when today's carried list names it. Only the 03:00 job will write the list; the page that shows it comes after. Publish the rules first; nothing changes on the phones until the page does. The same rules let a section screen tick a job with the full 12-line checklist and a second check, which was refused for being over Google's expression limit. [Cleaning](cleaning-schedule.md#a-missed-weekly-or-monthly-job-stays-due-16-december-2026).
