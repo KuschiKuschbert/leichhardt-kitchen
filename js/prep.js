@@ -2881,14 +2881,19 @@
       if (!cleaningChef() || access !== cleaningContext() || today !== dayNow()) throw cleaningError('cancelled');
       if (sn.metadata && sn.metadata.fromCache) throw cleaningError('unavailable');
       if (sn.docs.length > 500) throw cleaningError('too-many');
-      var existing = sn.docs.map(function (d) { return d.id; }), ops = [];
+      // A job a chef already added by hand under the same words and section is not added twice (reviewer, 16 Dec 2026):
+      // the old notes told chefs to add a line with no day in Repeat jobs themselves. Same snapshot, no extra read.
+      var existing = sn.docs.map(function (d) { return d.id; }), ops = [], named = [], start = T.at(today);
+      var nameKey = function (d) { return String(d.text || '').trim().toLowerCase() + '|' + (d.shared ? '' : String(d.section || '')); };
+      var open = sn.docs.filter(function (d) { var v = d.data() || {}; return v.until > start && d.id.indexOf('clean-template-') !== 0; }).map(function (d) { return nameKey(d.data()); });
       drafts.forEach(function (d) { var id = 'clean-template-' + d.plan.template; if (existing.indexOf(id) >= 0) return;
+        if (open.indexOf(nameKey(d)) >= 0) { named.push(d.text); return; }
         var data = Object.assign({}, d, { root: id, prev: '', next: '', from: T.at(today), until: CLEAN_OPEN, at: now(), by: context.by });
         ops.push(['set', docRef('cleaningTasks', id), data]);
       });
       if (sn.docs.length + ops.length > 500) throw cleaningError('too-many');
       return (ops.length ? W(ops, context) : Promise.resolve()).then(function () {
-        return cleaningLoad(today, today).then(function (data) { return Object.assign(data, { imported: ops.length, skipped: drafts.length - ops.length }); });
+        return cleaningLoad(today, today).then(function (data) { return Object.assign(data, { imported: ops.length, skipped: drafts.length - ops.length - named.length, named: named }); });
       });
     });
   }

@@ -245,18 +245,25 @@ const meta = (p, code) => p.locator(row(code) + ' .nb-meta').innerText();
   });
 
 
-  await step('a kitchen that loaded the 21 jobs before gets only the 8 of 16 Dec 2026 when a chef loads again', async () => {
+  await step('a kitchen that loaded the 21 jobs before gets only the 8 of 16 Dec 2026 when a chef loads again, less any added by hand', async () => {
     // the live book loaded the list before the 8 had days: every one of the 21 is there, saved to its section
     const before = schedule.sectionDrafts().map(t => t.plan.template).filter(c => !['sc-grill-04', 'sc-grill-05', 'sc-grill-06', 'sc-pans-04', 'sc-pans-05', 'sc-fry-06', 'sc-hot-08', 'sc-gen-04'].includes(c));
     const sec = c => ({ grill: 'grill', pans: 'pans', fry: 'fryers', hot: 'hl' })[schedule.sectionGroupOf({ plan: { template: c } })] || '';
-    p = await L.open(b, '#/cleaning', { who: 'sam', wait: 1000, clock: MON, extra: loaded(before.map(c => [c, sec(c)])) });
+    // a chef already added the drawer fridge by hand in Repeat jobs, as the old notes said to, in other capitals;
+    // the same words on another section's hand-added job do not stop a section's own job
+    const hand = (code, section, text) => { const t = task(code, section); return { ...t, text, root: 'clean-hand-' + code, plan: { ...t.plan, template: '' } }; };
+    p = await L.open(b, '#/cleaning', { who: 'sam', wait: 1000, clock: MON, extra: loaded(before.map(c => [c, sec(c)]), {
+      [key('cleaningTasks', 'clean-hand-sc-pans-04')]: hand('sc-pans-04', 'pans', ' wipe out and sanitise the drawer FRIDGE '),
+      [key('cleaningTasks', 'clean-hand-sc-pans-05')]: hand('sc-pans-05', 'grill', 'Wipe down the screens') }) });
     await listed(p);
     await p.locator('[data-cln="setup"]').first().click(); await p.click('.cln-section-import summary');
     await L.pick(p, '[data-cln-import-section="fry"]', 'fryers');
     await p.click('[data-cln="import-section"]');
-    await L.waitFor(p, () => /Loaded section cleaning: 8 added, 21 already present/.test((document.querySelector('.cln-section-import') || {}).textContent || '') && !LK_PREP.unsent());
+    await L.waitFor(p, () => /Loaded section cleaning: 7 added, 21 already present\. 1 already on your list by name, not added: Wipe out and sanitise the drawer fridge\./.test((document.querySelector('.cln-section-import') || {}).textContent || '') && !LK_PREP.unsent());
     const saved = await records(p, 'cleaningTasks'), find = code => saved.find(t => t.plan.template === code);
-    ok(saved.length === 29 && before.every(c => find(c).from === at('2026-11-01')), 'load again: 8 added, the 21 already there are not touched (' + saved.length + ')');
+    ok(saved.length === 30 && before.every(c => find(c).from === at('2026-11-01')), 'load again: 7 added, the 21 and the 2 added by hand are not touched (' + saved.length + ')');
+    ok(!find('sc-pans-04') && saved.filter(t => /drawer fridge/i.test(t.text)).length === 1, 'load again: the drawer fridge a chef added by hand is not added twice, and the message names it');
+    ok(saved.filter(t => t.text === 'Wipe down the screens').length === 3, 'load again: the same words on another section do not stop Pans and Hot larder getting their screens');
     ok(find('sc-pans-05').section === 'pans' && JSON.stringify(find('sc-pans-05').dows) === '[3]' && find('sc-fry-06').section === 'fryers' && find('sc-hot-08').section === 'hl' && find('sc-grill-06').section === 'grill' && JSON.stringify(find('sc-grill-06').dows) === '[1]', 'load again: each new job goes to the section the chef chose, on its day');
     ok(find('sc-gen-04').shared === true && JSON.stringify(find('sc-gen-04').dows) === '[0]', 'load again: the outside area and the takeaway containers are one shared job on Sunday');
   });

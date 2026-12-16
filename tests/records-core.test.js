@@ -90,6 +90,7 @@ const assert = require('node:assert/strict');
   const size = x => Buffer.byteLength(JSON.stringify(x)), detail = size(board.map(r => ({ r: r.fs.c.r, ro: r.fs.c.ro, rn: r.fs.c.rn, rN: r.fs.c.rN })));
   assert.deepEqual([full.length, full.filter(require('../js/cleaning-core.js').round).length], [80, 31], 'the three lists hold 80 jobs, 31 of them weekly or monthly');
   // 128,000 bytes of detail with 72 jobs; 176,038 with the 8 of 16 Dec 2026 (31 weekly or monthly). The board trims at 600,000.
+  // About 13 % headroom: the next batch of section jobs will trip this. Measure again and write the new size here, do not only raise it.
   assert.ok(detail < 200000 && size(board) < 250000, 'full lists, 90 days, nothing ticked: the one-by-one detail is ' + detail + ' bytes and the cleaning rows ' + size(board) + ' in all');
   assert.ok(board.every(r => r.fs.c.rN <= 40 && r.fs.c.r.length === r.fs.c.rN), 'no day reaches the 40 a day cap on the real lists');
   // and if a board were too large anyway, the detail goes oldest day first until it fits, and the whole counts stay

@@ -139,9 +139,9 @@
     'pd-hot-01', 'pd-hot-02', 'pd-hot-03', 'pd-hot-05', 'pd-hot-04',
     // weekly and monthly: food first, up high, equipment, behind and under, floors
     'sc-hot-01', 'sc-fry-01', 'sc-fry-03', 'sc-pans-04', 'sc-gen-03',
-    'sc-gen-01', 'sc-fry-05', 'sc-hot-03', 'sc-fry-02', 'sc-grill-04', 'sc-pans-05', 'sc-hot-08', 'sc-grill-06',
-    'sc-fry-04', 'sc-fry-06', 'sc-grill-01', 'sc-grill-05', 'sc-pans-02', 'sc-hot-05', 'sc-hot-06', 'sc-hot-07',
-    'sc-grill-02', 'sc-pans-03', 'sc-hot-02', 'sc-gen-02', 'sc-gen-04',
+    'sc-gen-01', 'sc-fry-05', 'sc-hot-03', 'sc-fry-02', 'sc-grill-04', 'sc-pans-05', 'sc-hot-08',
+    'sc-fry-04', 'sc-grill-01', 'sc-grill-05', 'sc-pans-02', 'sc-hot-05', 'sc-hot-06', 'sc-hot-07',
+    'sc-grill-02', 'sc-pans-03', 'sc-fry-06', 'sc-grill-06', 'sc-hot-02', 'sc-gen-02', 'sc-gen-04',
     'sc-hot-04'
   ];
   function closeRank(task) { var i = closeOrder.indexOf(task && task.plan && task.plan.template || ''); return i < 0 ? closeOrder.length : i; }
