@@ -1989,10 +1989,10 @@ service cloud.firestore {
       }
       // Due today: in force today, and on its turn or on today's carried list. A weekly or monthly job missed on its
       // turn stays due until done (owner, 16 Dec 2026): the 03:00 job writes cleaningCarry/<day> with each carried
-      // revision id. cleanToday(d.day) runs first, so today's start is cleanStart(). Built once, as one function, to
-      // stay inside the request's expression budget on the shared screen's flow write.
-      function cleanDue(d) {
-        let task = get(cleanTaskPath(d.task)).data;
+      // revision id. Today's start is cleanStart(): any caller must check cleanToday(d.day) first, or it would judge
+      // another day's turn by today. Built once, as one function, with the task read once by cleanState(), to stay
+      // inside Google's 1,000 expressions per document on the shared screen's flow write.
+      function cleanDue(d, task) {
         let start = cleanStart();
         return task.from <= start && task.until > start && (cleanOnTurn(task, start) || cleanCarried(d));
       }
@@ -2006,7 +2006,6 @@ service cloud.firestore {
       }
       function cleanInterval(repeat, start) { return repeat.anchor != '' && cleanGap(start - cleanDayStart(repeat.anchor), repeat.days); }
       function cleanGap(gap, days) { return gap >= 0 && (gap / 86400000) % days == 0; }
-      function cleanLegacy(d) { return !('plan' in get(cleanTaskPath(d.task)).data); }
       function cleanSlot(p, f) {
         return cleanId(f.slot) && (f.kind == 'daily' ? p.timing == 'daily' && f.slot == 'daily'
           : f.kind == 'start' ? p.timing == 'food' && f.slot == 'start'
@@ -2017,7 +2016,8 @@ service cloud.firestore {
       }
       function cleanFlowShape(id, d, p) {
         let f = d.flow;
-        return d.keys().hasOnly(['day', 'task', 'version', 'done', 'doneAt', 'doneById', 'doneBy', 'workerId', 'worker', 'by', 'flow']) && d.keys().size() == 11
+        let k = d.keys();
+        return k.hasOnly(['day', 'task', 'version', 'done', 'doneAt', 'doneById', 'doneBy', 'workerId', 'worker', 'by', 'flow']) && k.size() == 11
           && posInt(d.version) && d.done is bool && d.doneAt is number
           && f is map && f.keys().hasOnly(['slot', 'kind', 'status', 'checked', 'note', 'verifiedBy', 'verifiedAt']) && f.keys().size() == 7
           && cleanSlot(p, f) && id == d.day + '_' + d.task + '__' + f.slot
@@ -2048,8 +2048,7 @@ service cloud.firestore {
             && f.note.matches('(?s).*\\S.*') && f.checked.size() == 0 && cleanEmptyPerformance(d) && blankVerification
             && (old.doneById == d.by && nowMs() >= old.doneAt && nowMs() - old.doneAt < 120000 || chefId(d.by));
       }
-      function cleanFlowWrite(id, d, initial) {
-        let p = get(cleanTaskPath(d.task)).data.plan;
+      function cleanFlowWrite(id, d, initial, p) {
         let event = getAfter(cleanActionPath(id, d.version)).data;
         let old = initial ? {} : od();
         return cleanFlowShape(id, d, p) && (initial ? d.version == 1 : d.task == old.task && d.day == old.day
@@ -2067,17 +2066,16 @@ service cloud.firestore {
       }
       allow get: if cleanRead() && (chefId(reader()) || resource == null || cleanToday(od().day));
       allow list: if cleanRead() && (chefId(reader()) || cleanToday(od().day));
-      allow create: if cleanWriter()
-        && cleanToday(nd().day) && cleanDue(nd())
-        && ('flow' in nd() ? cleanFlowWrite(id, nd(), true)
-          : cleanLegacy(nd()) && cleanDoneShape(id, nd()) && nd().version == 1 && cleanTick(nd()));
-      allow update: if cleanWriter()
-        && cleanToday(nd().day) && cleanDue(nd())
-        && ('flow' in nd() ? cleanFlowWrite(id, nd(), false)
-          : cleanLegacy(nd()) && cleanDoneShape(id, nd())
-          && nd().task == od().task && nd().day == od().day
-          && (nd() == od() || (nd().version == od().version + 1
-            && nd().done != od().done && (nd().done ? cleanTick(nd()) : cleanUndo(nd())))));
+      // One read of the job's revision for the whole check. A record with no flow is the older tick: its job has no plan.
+      function cleanState(id, d, initial) {
+        let task = get(cleanTaskPath(d.task)).data;
+        return cleanDue(d, task) && ('flow' in d ? cleanFlowWrite(id, d, initial, task.plan)
+          : !('plan' in task) && cleanDoneShape(id, d) && (initial ? d.version == 1 && cleanTick(d)
+            : d.task == od().task && d.day == od().day
+              && (d == od() || (d.version == od().version + 1 && d.done != od().done && (d.done ? cleanTick(d) : cleanUndo(d))))));
+      }
+      allow create: if cleanWriter() && cleanToday(nd().day) && cleanState(id, nd(), true);
+      allow update: if cleanWriter() && cleanToday(nd().day) && cleanState(id, nd(), false);
     }
     // Every enhanced transition has an immutable, server-stamped snapshot in the same batch.
     match /kitchens/KITCHEN_PIN/cleaningActions/{id} {
