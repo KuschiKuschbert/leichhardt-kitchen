@@ -1,6 +1,6 @@
 # Show nights: taking the hotel's events further (council round 1, 17 Dec 2026)
 
-**Status: round 1 done (Build smaller, 5 of 5). The fix it found is built (the shows' own read time). Round 2 done: A scored first (50 of 70), the council recommends the mix M. Waiting for the owner's choice; nothing of the designs is built. The owner's limit (17 Dec 2026): no new chip, tab or page for functions and events.**
+**Status: built (owner, 17 Dec 2026: "I take the recommendation"). The mix M is on the Events at the hotel card, with the night job's season, genre and cancelled shows and the break-it repairs below. No new chip, tab or page for functions and events.**
 
 ## What was asked (owner, 17 Dec 2026)
 
@@ -179,3 +179,14 @@ Seven scorers, each given the packet, the pictures and the numbers above, scorin
 ## Recommendation (round 2)
 
 **Recommend M.** It keeps A's strengths (first for 6 of 7), takes B's own fold and wide-screen columns without B's 1920 column, and answers the scorers' main points (no strike, "2 shows", the count without the cancelled one, no fold in a fold). Building it changes `js/functions.js` and the night job (`scripts/nightly-events.mjs`, `scripts/events-core.mjs`) with the break-it repairs above, and the click tests and events check with them. The owner chooses; nothing is built until then.
+
+## Built (owner, 17 Dec 2026)
+
+The owner took the recommendation. What was built, and how each break-it finding was met:
+
+- **The night job** (`scripts/events-core.mjs`, `scripts/nightly-events.mjs`): the record keeps `shows`, every ticketed show from today on (at most 60), each `{ id, d, t, n, a, k, g, x }`, `x` "c" for cancelled and "p" for postponed. Cancelled and postponed shows are only ever in `shows`, never in `days`, so a phone not yet updated never shows one as on. The genre `g` comes from the listing's categories (`genreOf()`: "Music" and the kind's own words left out, two at most, a long word or a $ refused) and is also on the ticketed entries in `days`.
+- **Never an empty season:** a failed What's On night, a failed search, or a search that suddenly answers nothing keeps last night's `shows`. `hadShows()` counts a season whose next show is months away. A listing whose only shows are cancelled is a good read (it counts `listed`, cancelled ones too), so a cancelled show comes off instead of being kept as on.
+- **The card** (`js/functions.js`, `evShows()`, `evOn()`, `evMerge()`, `evAhead()`; `css/app.css`): the genre on every show's grey line; "Cancelled:" or "Postponed:" bold in ink before the name, the kind not said, nothing struck; two sessions of one name, day and state on one row with stacked times and "2 shows"; a cancelled show never counted as an event; the phone's closed line "Today: Cancelled: 19:30 ..."; Shows ahead at the card's foot, closed at every width, its line saying "5 shows, to 20 Nov · 1 cancelled" ("Old list" first when the shows are old); opened, each date with its month, a year line where the year turns, two columns at 1100 px and wider, its line kept to shut it. It stays as the person left it when the page draws again. A show the ticket listing cancelled that What's On still lists under its name is said once, as cancelled (found by the code review).
+- **Today's team:** `LK_FN.events()` still reads `days` only, so the week strip never shows a cancelled show. `js/prep.js` is not changed.
+
+Tests: `scripts/events-check.mjs` (genre, season, cancelled kept apart, failed nights, a far-only season, cancelled only), `tests/fn-events.test.js` (the season block), `tests/safe-text.test.js` (`g` and `shows`), proof `tests/proofs/show-season.proof.js` (11 of 11 on the new book, 4 fail on the old one).
