@@ -15,7 +15,7 @@ const EX = {   // template -> [kind, weight 1 light, 2 medium, 3 heavy]   (examp
    them; tests/cleaning-sections.test.js and tests/cleaning-schedule.test.js check the 8 themselves. */
 const ADDED_16_DEC = ['sc-grill-04', 'sc-grill-05', 'sc-grill-06', 'sc-pans-04', 'sc-pans-05', 'sc-fry-06', 'sc-hot-08', 'sc-gen-04'];
 // and the top of the ovens, the owner's answer of 17 Dec 2026
-const ADDED_17_DEC = ['sc-fry-07'];
+const ADDED_17_DEC = ['sc-fry-07', 'sc-pass-01', 'sc-prep-01'];
 const sectionDrafts21 = () => schedule.sectionDrafts().filter(t => !ADDED_16_DEC.includes(t.plan.template) && !ADDED_17_DEC.includes(t.plan.template));
 const SEC = { grill: 'Grill', pans: 'Pans', fry: 'Fryers, salads and dessert', hot: 'Hot larder' };
 function jobs(chosen) {

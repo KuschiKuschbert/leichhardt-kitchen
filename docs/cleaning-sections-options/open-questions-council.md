@@ -53,10 +53,12 @@ Jobs that come round each day after this: Sunday 5, Monday 4, Tuesday 5, Wednesd
 
 ## Still for the head chef
 
-1. Do the grill tops go in the OZ tank on Thursday as well as Sunday, as he chose on 1 December?
-2. "Step up and clean the top": the top of what, and what does the cook stand on?
-3. Is "empty out the fridges" the same job as Monday's "clean out the fridges"?
-4. Grill and Fryers wipe their screens every night. Pans and Hot larder every night too, or weekly?
+All four answered by the owner on 17 Dec 2026 and built ([the decision](../head-chef-decisions.md)): the OZ tank on Thursday as well as Sunday; the top of the ovens, at Fryers, on Wednesday; Hot larder's weekly fridges are its Monday fridges; the screens every night at every section, Pass and Prep included.
+
+1. Do the grill tops go in the OZ tank on Thursday as well as Sunday, as he chose on 1 December? Yes.
+2. "Step up and clean the top": the top of what, and what does the cook stand on? The top of the ovens, with the step.
+3. Is "empty out the fridges" the same job as Monday's "clean out the fridges"? Yes.
+4. Grill and Fryers wipe their screens every night. Pans and Hot larder every night too, or weekly? Every night, and Pass and Prep too.
 
 ## Chosen
 

@@ -37,7 +37,9 @@
     task('c25', 'Dishwasher and filters', 'Dishwasher', 'Drain; descale; run cycle.', 'Night KP', null, 'daily', ['Dishwasher drained', 'Filters cleaned', 'Descale and cycle completed']),
     task('c26', 'Dishes, utensils and equipment stored in appropriate areas', 'Equipment storage', 'Everything in its place.', 'Night KP')
   ];
-  // Pack down follows the confirmed section order. It is imported separately, never silently added to live jobs.
+  /* Pack down follows the confirmed section order. The grill goes in the OZ tank on Sunday and Thursday (head chef,
+     1 Dec 2026; the owner, 17 Dec 2026), the same routine both days. It is imported separately, never
+     silently added to live jobs. */
   var packDown = [
     task('pd-hot-01', 'Decant ingredients and clean hot larder', 'Hot larder', 'Decant all ingredients into fresh containers. Wipe sauce bottles and the fridge. Scrub the shelves above hot larder and the bench tops.', 'Hot larder', null, 'close', ['Ingredients decanted into fresh containers', 'Sauce bottles and fridge wiped', 'Overhead shelves scrubbed', 'Bench tops scrubbed']),
     task('pd-hot-02', 'Retub parmie ingredients and shut down tabletop fridge', 'Hot larder', 'Retub all parmie ingredients into new containers. Turn off the tabletop fridge. Wipe down and sanitise it, then wipe under the bench-top fridge.', 'Hot larder', null, 'close', ['Parmie ingredients retubbed', 'Tabletop fridge turned off', 'Tabletop fridge wiped and sanitised', 'Under the bench-top fridge wiped'], 'Follow the approved cold-storage pack-down procedure when turning off the tabletop fridge.'),
@@ -46,7 +48,7 @@
     task('pd-hot-05', 'Wipe hot larder back wall and cryovac machine', 'Hot larder', 'Wipe the back wall of the hot larder section and wipe down the cryovac machine.', 'Hot larder', null, 'close', ['Back wall wiped', 'Cryovac machine wiped']),
 
     task('pd-grill-01', 'Scrub grill and remove build-up', 'Grill', 'Use the grill brush and spatula to get into the grill and remove the build-up.', 'Grill', null, 'close', ['Grill scrubbed with brush and spatula', 'Build-up removed']),
-    task('pd-grill-02', 'Sunday grill and OZ tank deep clean', 'Grill', 'Every Sunday, empty the OZ tank and clean what is in it first. Put the whole grill into the OZ tank. Spray the back of the grill with grill cleaner, leave for 3 minutes, then scrub with steel wool and a spatula.', 'Grill', [0], 'close', ['OZ tank emptied and its contents cleaned', 'Grill cleaned using the approved OZ tank procedure', 'Back of grill cleaned and scrubbed'], 'Confirm which grill components can go into the OZ tank and follow the manufacturer procedure. The stated 3 minutes must be compatible with the approved cleaner instructions.'),
+    task('pd-grill-02', 'Grill and OZ tank deep clean', 'Grill', 'Every Sunday and Thursday, empty the OZ tank and clean what is in it first. Put the whole grill into the OZ tank. Spray the back of the grill with grill cleaner, leave for 3 minutes, then scrub with steel wool and a spatula.', 'Grill', [0, 4], 'close', ['OZ tank emptied and its contents cleaned', 'Grill cleaned using the approved OZ tank procedure', 'Back of grill cleaned and scrubbed'], 'Confirm which grill components can go into the OZ tank and follow the manufacturer procedure. The stated 3 minutes must be compatible with the approved cleaner instructions.'),
     task('pd-grill-03', 'Change grill drip trays', 'Grill', 'Every night take out the drip tray, clean it and hose it down. Do not use aluminium foil, as it may block the gas valves.', 'Grill', null, 'close', ['Grill drip trays changed', 'No aluminium foil used']),
     task('pd-grill-04', 'Wipe under grill', 'Grill', 'Wipe down under the grill at the end of every night.', 'Grill', null, 'close'),
     task('pd-grill-05', 'Clean hot-line shelf and frame before floors', 'Grill', 'Remove the shelf above the grill along the hot line and clean it in the oven. Spray the frame with grill cleaner and scrub every night, before the floor is done.', 'Grill', null, 'close', ['Hot-line shelf removed and cleaned', 'Shelf frame sprayed and scrubbed', 'Overhead cleaning finished before the floor clean'], 'Use the approved procedure for removing the shelf, oven cleaning and chemical use.'),
@@ -74,14 +76,17 @@
      only and these have no weight yet. The owner answered the rest on 17 Dec 2026: the screens are wiped every night at
      every section (Grill's and Fryers' are already Pack down steps), Fryers steps up to clean the top of the ovens (on
      Wednesday, the lightest day, with the shelves under the oven), and Hot larder's weekly "empty out the fridges" is its
-     Monday fridges, not another job. A chef loads the list
+     Monday fridges, not another job. Pass and Prep wipe their screens every night too (owner, 17 Dec 2026): two more
+     groups, so a kitchen with a Pass and a Prep section gets them on its own Night close. Their names say which station,
+     so with no such section they still read apart under Shared kitchen. A chef loads the list
      once and chooses the kitchen section for each group (groups below); a group left alone loads under Shared kitchen.
      A monthly job repeats every 28 days from a first date the chef sets in Repeat tasks: until then it is never due.
      A line his list gives to two sections is one shared job that names both, with a note to set one owner.
      Days: 0 is Sunday. No checks, so each is one tap. */
   var sectionGroups = [
     { id: 'grill', name: 'Grill' }, { id: 'pans', name: 'Pans' },
-    { id: 'fry', name: 'Fryers, salads and dessert' }, { id: 'hot', name: 'Hot larder' }
+    { id: 'fry', name: 'Fryers, salads and dessert' }, { id: 'hot', name: 'Hot larder' },
+    { id: 'pass', name: 'Pass' }, { id: 'prep', name: 'Prep' }
   ];
   function job(group, n, text, days, method, more) {
     more = more || {};
@@ -119,6 +124,8 @@
     job('hot', '06', 'Clean the rack trolley', [2]),
     job('hot', '07', 'Deep clean the oil filter machine', [4]),
     job('hot', '08', 'Wipe down the screens', null, 'Every night wipe down the screens with degreaser and sanitise.'),
+    job('pass', '01', 'Wipe down the Pass screens', null, 'Every night wipe down the screens with degreaser and sanitise.'),
+    job('prep', '01', 'Wipe down the Prep screens', null, 'Every night wipe down the screens with degreaser and sanitise.'),
     job('', '01', 'Clean the shelves above the pass', [3], 'Wipe down the shelves above the pass and clean the plate shelf.', { area: 'Pass', who: 'Grill and Pans', review: TWO }),
     job('', '02', 'Clean behind the deep fryers', null, 'Pull the deep fryers forward and clean behind them.', { area: 'Deep fryers', who: 'Fryers and Hot larder', review: TWO, monthly: true }),
     job('', '03', 'Decant sauces into smaller containers', null, '', { area: 'Sauces', who: 'Everyone' }),
@@ -140,6 +147,8 @@
     'pd-pans-01', 'pd-pans-07', 'pd-pans-02', 'pd-pans-04', 'pd-pans-09', 'pd-pans-03', 'sc-pans-05', 'pd-pans-08', 'sc-pans-01',
     'pd-pans-10', 'pd-pans-05', 'pd-pans-06',
     'pd-hot-01', 'pd-hot-02', 'pd-hot-03', 'sc-hot-08', 'pd-hot-05', 'pd-hot-04',
+    // Pass and Prep have no numbered Pack down: their screens are their only nightly job
+    'sc-pass-01', 'sc-prep-01',
     // weekly and monthly: food first, up high, equipment, behind and under, floors
     'sc-hot-01', 'sc-fry-01', 'sc-fry-03', 'sc-pans-04', 'sc-gen-03',
     'sc-gen-01', 'sc-fry-05', 'sc-fry-07', 'sc-hot-03', 'sc-fry-02', 'sc-grill-04',
