@@ -184,7 +184,7 @@ ok(!/\.get\(|getDoc|\.doc\('health'\)/.test(writer) && /checkJobs\(/.test(writer
     if ((m = /\/actions\/workflows\/([a-z-]+\.yml)\/runs\?/.exec(p))) return { workflow_runs: (runsByFile[m[1]] || [])
       .filter(r => !/status=failure/.test(p) || r.conclusion === 'failure').filter((r, i) => /[?&]page=[2-9]/.test(p) ? false : !/status=failure/.test(p) || i < 20).map(r => ({ id: r.id, status: 'completed', conclusion: r.conclusion || 'success', created_at: r.created_at, run_started_at: r.created_at, head_repository: { full_name: 'KuschiKuschbert/leichhardt-kitchen' } })) };
     if ((m = /\/actions\/runs\/(\d+)\/jobs\?/.exec(p))) return { jobs: jobsById[m[1]] || [] };
-    if (/\/issues\?state=all&labels=night-watch/.test(p)) return issues;
+    if (/\/issues\?state=all&labels=night-watch/.test(p)) { const pg = +((/[?&]page=(\d+)/.exec(p) || [])[1] || 1); return issues.slice((pg - 1) * 100, pg * 100); }
     if (/\/issues$/.test(p) && opts && opts.method === 'POST') { const b = JSON.parse(opts.body); issues.push({ title: b.title, body: b.body, labels: b.labels }); return {}; }
     throw new Error('not expected: ' + p);
   };
@@ -230,6 +230,9 @@ ok(!/\.get\(|getDoc|\.doc\('health'\)/.test(writer) && /checkJobs\(/.test(writer
     const rulesRun = runOf(320, '2026-12-14T19:00:00Z', [job('changes', 'success', '2026-12-14T19:00:05Z'), job('Publish (leichhardt)', 'failure', '2026-12-14T19:00:40Z', URL0 + '320/job/321', [['Publish', 'failure']])], 'failure');
     const lockRun = runOf(300, '2026-12-14T18:00:00Z', [job('Venues', 'success', '2026-12-14T18:00:05Z'), job('Probe (leichhardt)', 'failure', '2026-12-14T18:00:40Z', URL0 + '300/job/301', [['Prove the lock on the live book', 'failure']])]);
     runsByFile = { 'nightly-backup.yml': store(real), 'nightly-learning.yml': store([pass]), 'lock-probe.yml': store([lockRun, runOf(290, '2026-12-07T18:00:00Z', [job('Probe (leichhardt)', 'success', '2026-12-07T18:00:30Z', URL0 + '290/job/291', [])])]), 'publish-rules.yml': store([rulesRun, noPublish(110), goodPublish]) };
+    // the push timer ran 10 minutes before this look (section 11 has the timer's own cases)
+    runsByFile['cutoff-push.yml'] = [{ id: 900, created_at: '2026-12-14T19:50:00Z' }];
+    C.settings.now = () => at('2026-12-14T20:00:00Z');
     process.env.GITHUB_OUTPUT = out; fs.writeFileSync(out, '');
     calls = []; issues = [];
     await quiet(() => C.look());
@@ -264,7 +267,66 @@ ok(!/\.get\(|getDoc|\.doc\('health'\)/.test(writer) && /checkJobs\(/.test(writer
     fs.writeFileSync(out, '');
     await quiet(() => C.look());
     ok(/^jobs=/.test(fs.readFileSync(out, 'utf8')), 'issues GitHub refuses: the record still goes to the writer');
-  } finally { NW.api = realApi; }
+
+    // 11. The push timer (owner's council, 17 Dec 2026): renew the token in time, and say when the timer stopped
+    const T = C.TIMER, H = 3600e3;
+    eq(C.timerRenew(at('2027-09-30T13:59:00Z')), null, 'renew: 23:59 on 30 Sep 2027 kitchen time, the day before it starts telling: nothing');
+    const renew = C.timerRenew(at('2027-09-30T14:00:00Z'));
+    ok(renew && renew.title === 'Renew the Cut-off push timer token by ' + T.tokenEnds && renew.open === false, 'renew: from 00:00 on 1 Oct 2027 kitchen time, one issue named for the day the token ends');
+    ok(renew && /TIMER\.tokenEnds and TIMER\.warnFrom in scripts\/overnight-check\.cjs/.test(renew.body) && /docs\/firestore-usage\.md/.test(renew.body),
+      'renew: the issue says to move both dates here and in the note, or next year\'s reminder never comes');
+    ok(T.warnFrom < T.tokenEnds && (at(T.tokenEnds) - at(T.warnFrom)) / (24 * H) >= 30, 'renew: it starts telling at least 30 days before the token ends');
+    const usage = fs.readFileSync(path.join(__dirname, '..', 'docs', 'firestore-usage.md'), 'utf8');
+    const [ty, tm, td] = T.tokenEnds.split('-').map(Number), MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    ok(usage.indexOf('Renew the token before ' + td + ' ' + MON[tm - 1] + ' ' + ty) >= 0, 'renew: the date here is the one docs/firestore-usage.md gives for renewing the token');
+    const fresh = [{ created_at: new Date(at('2026-12-17T05:00:00Z') - (3 * H - 60e3)).toISOString() }];
+    eq(C.timerStopped(fresh, at('2026-12-17T05:00:00Z')), null, 'stopped: the timer\'s newest run 2 h 59 min ago: nothing');
+    const stale = C.timerStopped([{ created_at: new Date(at('2026-12-17T05:00:00Z') - (3 * H + 60e3)).toISOString() }], at('2026-12-17T05:00:00Z'));
+    ok(stale && stale.title === 'The push timer has stopped' && stale.open === true && /2026-12-17 11:59 kitchen time/.test(stale.body), 'stopped: 3 h 01 min ago: one issue, with when it last ran in kitchen time');
+    const none = C.timerStopped([], at('2026-12-17T05:00:00Z'));
+    ok(none && /No run of Cut-off pushes started by Google's scheduler was found/.test(none.body), 'stopped: no run the timer started at all: told too');
+    ok([renew, stale, none].every(a => !/github_pat_|ghp_|Bearer|Authorization/i.test(a.body)), 'neither issue holds a token or a header');
+    eq([C.toldTitle([{ title: renew.title, state: 'closed' }], renew), C.toldTitle([{ title: stale.title, state: 'closed' }], stale), C.toldTitle([{ title: stale.title, state: 'open' }], stale)],
+      [true, false, true], 'told: renew once ever; stopped while its issue is open, so a timer that stops again later is told again');
+    const cutoffYml = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', T.file), 'utf8');
+    ok(/^name: Cut-off pushes$/m.test(cutoffYml) && /\n  workflow_dispatch:/.test(cutoffYml) && /\n  schedule:/.test(cutoffYml), 'the timer\'s workflow is there, started by hand or by the timer (workflow_dispatch) and by GitHub\'s fallback (schedule)');
+
+    // A whole look with the timer stopped: one issue, not two, and again once the owner closed it and it stopped again
+    const lookRuns = { 'nightly-backup.yml': store(real), 'nightly-learning.yml': store([pass]), 'lock-probe.yml': store([runOf(290, '2026-12-07T18:00:00Z', [job('Probe (leichhardt)', 'success', '2026-12-07T18:00:30Z', URL0 + '290/job/291', [])])]), 'publish-rules.yml': store([noPublish(110), goodPublish]) };
+    runsByFile = Object.assign({}, lookRuns, { 'cutoff-push.yml': [{ id: 901, created_at: '2026-12-14T10:00:00Z' }] });
+    fail = null; issues = []; calls = []; fs.writeFileSync(out, '');
+    await quiet(() => C.look());
+    ok(/^jobs=/.test(fs.readFileSync(out, 'utf8')), 'timer stopped: the record still goes to the writer first');
+    eq(issues.map(i => [i.title, i.labels]), [['The push timer has stopped', ['night-watch']]], 'timer stopped 10 hours ago: one issue, labelled night-watch');
+    ok(calls.some(c => /cutoff-push\.yml\/runs\?branch=main&event=workflow_dispatch/.test(c)), 'the look asks only for the runs the timer started (workflow_dispatch), never GitHub\'s fallback');
+    await quiet(() => C.look());
+    eq(issues.length, 1, 'the next look while that issue is open opens no second one');
+    issues[0].state = 'closed';
+    await quiet(() => C.look());
+    eq(issues.length, 2, 'closed by the owner and still stopped: told again');
+    // From 1 Oct 2027: the renew issue, once
+    runsByFile['cutoff-push.yml'] = [{ id: 902, created_at: '2027-10-01T00:55:00Z' }];
+    C.settings.now = () => at('2027-10-01T01:00:00Z');
+    issues = [];
+    await quiet(() => C.look());
+    eq(issues.map(i => i.title), ['Renew the Cut-off push timer token by ' + T.tokenEnds], 'on 1 Oct 2027 with the timer running: the renew issue alone');
+    issues[0].state = 'closed';
+    await quiet(() => C.look());
+    eq(issues.length, 1, 'the renew issue is never opened twice, even once closed');
+    // 150 newer night-watch issues since: the renew issue is on the second page, still found
+    issues = Array.from({ length: 150 }, (_, i) => ({ title: 'A check did not pass: Publish rules (leichhardt), day ' + i, body: '', state: 'closed' })).concat([{ title: 'Renew the Cut-off push timer token by ' + T.tokenEnds, state: 'closed' }]);
+    calls = [];
+    await quiet(() => C.look());
+    eq([issues.length, calls.filter(c => /\/issues\?state=all/.test(c)).length], [151, 2], 'the renew issue told long ago, behind 150 newer issues: found on page 2, not opened again');
+    // The timer's list not answering: not checked, nothing about it opened, the record and the rules issue go ahead
+    C.settings.now = () => at('2026-12-14T20:00:00Z');
+    runsByFile = Object.assign({}, lookRuns, { 'publish-rules.yml': store([rulesRun, noPublish(110), goodPublish]) });
+    fail = /cutoff-push\.yml\/runs/; issues = []; fs.writeFileSync(out, '');
+    await quiet(() => C.look());
+    ok(/^jobs=/.test(fs.readFileSync(out, 'utf8')), 'the timer\'s runs not answering: the record still goes to the writer');
+    eq(issues.map(i => i.title), ['A check did not pass: Publish rules (leichhardt), 2026-12-15'], 'the timer\'s runs not answering: no timer issue (not checked), the failed publish still told');
+    fail = null;
+  } finally { NW.api = realApi; C.settings.now = () => Date.now(); }
 
   console.log((n - fails) + ' of ' + n + ' passed');
   process.exit(fails ? 1 : 0);

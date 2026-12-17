@@ -54,7 +54,7 @@ Each night job keeps GitHub's own `schedule` as a fallback. Its first job asks `
 
 A run it stops shows green, with the reason in the log, and counts as nothing. The watch finds the work job by its name ("Learn (leichhardt)", `report`), and the test fails if one is renamed; as a backstop, 6 runs in a night or week that all ended with no work also stop the watch, so a rename can never start a job every 10 minutes. If GitHub cannot be asked, the run goes ahead. With no watch at all (the push timer stopped), the timed run finds nothing done tonight and does the work, as before, with one difference: a timed Fold recipes run that comes before tonight's backup does nothing, and that night is not folded. The next fold reads a whole backup, so it catches every change.
 
-If the push timer stops (its token runs out on 19 Nov 2027, `docs/firestore-usage.md`), the watch stops with it and the night jobs fall back to GitHub's late timer. Renew the token in time.
+If the push timer stops (its token runs out on 19 Nov 2027, `docs/firestore-usage.md`), the watch stops with it and the night jobs fall back to GitHub's late timer. Renew the token in time. The overnight check tells the owner in an issue when the timer has not started a run for 3 hours, and from 1 Oct 2027 that the token is due ([overnight checks](overnight-checks.md)); it runs on GitHub's own daily timer too, so it still runs when the push timer has stopped.
 
 ## Checking it
 
