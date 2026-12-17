@@ -44,7 +44,19 @@ gcloud firestore operations list --database=restore-YYYYMMDD
 ```
 
   The new database starts with no security rules, so no phone can read it, which is right for a recovery copy. Compare it with the live book, then bring back only what was lost with a reviewed script, with the same care as the encrypted file (Isolated recovery assurance, below). Never point the book at it, and delete it when done (`gcloud firestore databases delete --database=restore-YYYYMMDD`), as it is billed while it exists.
-- **Checked from Google's docs, not yet rehearsed.** The commands are from Google's Firestore backup page (read 14 Nov 2026). Try one restore on a quiet day and note the result here.
+- **Checked from Google's docs, not yet rehearsed.** The commands are from Google's Firestore backup page (read 14 Nov 2026). Rehearse one restore, below, and note the result here.
+
+### Rehearse one restore
+
+The owner's council (17 Dec 2026, [open items council](open-items-council.md)): the owner does it once, in Cloud Shell, on a quiet morning, about 15 minutes. Not from a workflow: the account the workflows use would need the right to create and delete databases, and every job would carry it.
+
+1. List the backups and copy the newest daily one's name: `gcloud firestore backups list --format="table(name, database, state)"`.
+2. Restore it into a new database named for today, never `(default)` (a restore refuses a name that exists): the restore command above with that name and `--destination-database=restore-YYYYMMDD`. Wait until `gcloud firestore operations list --database=restore-YYYYMMDD` says it is done.
+3. In the Firebase console, Firestore, pick `restore-YYYYMMDD` from the database list (not `(default)`), and open three things: the `config` collection's `main` document, yesterday's prep day, and last night's `analysis`. Each is there and matches what the book showed yesterday. A few reads, billed on that database; do not compare it with the live book, which spends the live day's reads.
+4. Delete it the same day: `gcloud firestore databases delete --database=restore-YYYYMMDD`. It is billed while it exists.
+5. Note here: the date, the backup's time, how long the restore took, and yes or no for each of the three checks. No project names, document contents or staff names.
+
+Expected: the restore finishes in minutes at this size, the three are there, and the copy has no security rules, so no phone can read it. If a check is missing or different, keep the copy, stop, and say so before anything else.
 
 ## Read a new archive
 

@@ -2,6 +2,10 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## The council on every open item, 17 December 2026
+
+The owner asked for a council on everything still open that needs him or the head chef, and took its recommendations: [open items council](open-items-council.md). It dropped the Claude summary, Chef looked for Pass and Prep and the old Drive files from `docs/open-work.md`, put the restore rehearsal with the owner ([backup recovery](backup-recovery.md#rehearse-one-restore)), and moved the show holiday and the "Was" labels to one January phone update. The push timer alarm is its own entry.
+
 ## A hidden game for a break, 17 December 2026
 
 The owner chose a live kitchen ladder discoverable inside the hidden Easter egg. On personal devices the Home mascot in `js/mascot.js` tells one of ten jokes on taps four to six. Each joke has three matching actions. Each cook has a separate rotation on the phone. Tap seven reveals Play for the three games. The personalised menu shows scores only. The private report in Admin and the chef panel under Team, Staff and roles shows today’s counts by cook and the kitchen total. Its layout is in `css/app.css`. The daily counts and the score boards use separate documents and read permissions. The [practice Home](mini-games-options/shortlist.html#home) has the same timing. The session and write checks are in `js/prep.js` and `firestore.rules`. The [brief](mini-games-options/brief.md) covers the score, access and clock contracts.
