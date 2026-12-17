@@ -25,9 +25,7 @@ extra[fsKey(['transfers', today, 'lines', 'x1'])] = { dir: 'out" data-pwn="1', v
 extra[fsKey(['summary', 'transfers'])] = { day: today, from: today, to: today, venues: [{ v: 'Venue ' + P, n: 3, out: 3, in: 0, people: ['Who ' + P, 'Pal ' + P] }],
   items: [{ t: 'Taken ' + P, n: 3, unit: 'kg" data-pwn="1', amt: '2" data-pwn="1', dir: 'out', venue: 'Venue ' + P }] };
 // the hotel's events (13 Dec 2026): a name, an act (14 Dec 2026), a kind and times as a damaged record could hold them
-extra[fsKey(['summary', 'events'])] = { v: 1, from: today, okAt: L.NOW - 3600000, failedAt: 0, days: { [today]: [{ id: 'x', n: 'Event ' + P, a: 'with ' + P, t: '18:30" data-pwn="1', e: '<i id="pwn">', k: 'Kind ' + P, g: 'Genre ' + P, one: true }] },
-  // the season (17 Dec 2026): a show far ahead and a cancelled one, every field as a damaged record could hold it
-  shows: [{ id: 'oz-1', d: L.ymd(new Date(L.NOW + 40 * 86400000)), t: '20:00" data-pwn="1', n: 'Show ' + P, a: 'with ' + P, k: 'Kind ' + P, g: 'Genre ' + P }, { id: 'oz-2', d: today, t: '17:00', n: 'Gone ' + P, k: P, g: P, x: 'c' }] };
+extra[fsKey(['summary', 'events'])] = { v: 1, from: today, okAt: L.NOW - 3600000, failedAt: 0, days: { [today]: [{ id: 'x', n: 'Event ' + P, a: 'with ' + P, t: '18:30" data-pwn="1', e: '<i id="pwn">', k: 'Kind ' + P, one: true }] } };
 extra[fsKey(['waste', today])] = { avoidable: 'Avoid ' + P, change: 'Change ' + P, reviewBy: 'Sam' + P, reviewAt: L.NOW - 300000 };
 extra[fsKey(['notes', 'x1'])] = { text: 'Ping ' + P, tag: 'none', start: today, until: today, dows: [], tm: 835, removed: false, by: 'sam', author: 'sam' };
 extra[fsKey(['mail', 'x1'])] = { from: 'ann', by: 'ann', cat: 'equipment', pri: 'today', text: 'Mail ' + P, at: L.NOW - 3600000, done: false, seen: false };

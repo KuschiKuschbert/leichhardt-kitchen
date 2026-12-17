@@ -6,13 +6,11 @@ Dated entries come first. At the start of a month, move the month before last in
 
 The owner asked to take the events and their acts "over 9000", and to see how before any code. A study, no change to the book: the proposal (a menu of 12 ways, sorted by what the hotel's ticket listing gives for free, what needs an owner decision and what is never kept), the evidence packet, today's pictures, and the council's verdict. Brief: `docs/show-nights-options/brief.md`.
 
-Round 2 drew three designs inside the existing Events at the hotel card and Today's team's week (the owner: no new chip or page), scored A 50, B 36, C 29 of 70, and recommends the mix M: the genre on every show, "Cancelled:" in words, the season in its own closed fold at the card's foot. The owner took it ("I take the recommendation") and it is built: the night job keeps the season (`shows`), the genre and cancelled shows apart from `days`; the card shows them, with Shows ahead at its foot.
+Round 2 drew three designs inside the existing Events at the hotel card and Today's team's week (the owner: no new chip or page), scored A 50, B 36, C 29 of 70, and recommends the mix M: the genre on every show, "Cancelled:" in words, the season in its own closed fold at the card's foot. Waiting for the owner's choice.
 
 Files: `docs/show-nights-options/brief.md`, `docs/show-nights-options/proposal.md`, `docs/show-nights-options/packet.md`, `docs/show-nights-options/today/`, `docs/show-nights-options/designs/` (common, now, a, b, c and m), `docs/show-nights-options/study.cjs`, `docs/show-nights-options/previews/` (all new), `docs/reading-map.md`.
 
 The fix the council found, asked for by the owner: the ticketed shows keep their own read time, and the card says when they could not be read (`docs/events-options/brief.md`, The shows' own read time). Files: `scripts/nightly-events.mjs`, `js/functions.js` (`evLoad()`, `evHTML()`), `docs/firestore-usage.md`, `docs/head-chef-decisions.md`. Tests: `scripts/events-check.mjs`, `tests/fn-events.test.js`, `tests/proofs/shows-read.proof.js` (new), `tests/proofs/events-acts.proof.js` (its fixture shared).
-
-The mix M, built: `scripts/events-core.mjs` (`genreOf()`, `ticketDays()` season list, `hadShows()`, `keepShows()`), `scripts/nightly-events.mjs` (`shows`), `js/functions.js` (`evShows()`, `evOn()`, `evMerge()`, `evRow()`, `evAhead()`), `css/app.css` (`.ev-ahead`, `.ev-xw`, `.ev-yr`), `README.md`, `docs/firestore-usage.md`, `docs/head-chef-decisions.md`. Tests: `scripts/events-check.mjs`, `tests/fn-events.test.js`, `tests/safe-text.test.js`, `tests/proofs/show-season.proof.js` (new).
 
 ## The hidden games wear the book's flat look, 17 December 2026
 
