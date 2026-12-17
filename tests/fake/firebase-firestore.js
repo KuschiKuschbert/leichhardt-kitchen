@@ -6,6 +6,7 @@
 //   answer, so it is not no signal: __fake.cold below is)
 //   __fake.deny = /regex/ refuses only the writes whose path matches
 //   __fake.lose = /regex/ applies the writes whose path matches but answers unavailable, like an answer lost after the send
+//   __fake.loseCode = 'unavailable' or 'cancelled' makes that answer an SDK error, so a transaction can retry it
 //   __fake.failReads = /regex/ makes getDoc, getDocs and getDocFromServer fail (unavailable) for the paths that match, like a read lost to a bad signal
 //   __fake.denyReads = /regex/ makes queries and explicit server reads refuse matching paths (permission-denied), like unpublished rules
 //   __fake.cold = /regex/ is no signal the way the book's memory cache answers it (26 Oct 2026, #387, memoryLocalCache), for
@@ -529,7 +530,11 @@ function finishOps(ops) {
     return new Promise((res, rej) => { res.rej = rej; held.push(res); });
   }
   // __fake.lose: the write lands on the server but its answer is lost (a dropped connection after the send)
-  if (window.__fake.lose && ops.some(o => window.__fake.lose.test(key(o.ref.path)))) { run(); return delay(undefined).then(() => Promise.reject({ code: 'unavailable' })); }
+  if (window.__fake.lose && ops.some(o => window.__fake.lose.test(key(o.ref.path)))) {
+    const code = window.__fake.loseCode;
+    run();
+    return delay(undefined).then(() => Promise.reject(code ? { name: 'FirebaseError', code } : { code: 'unavailable' }));
+  }
   run(); return delay(undefined);
 }
 const exactKeys = (value, names) => value && Object.keys(value).length === names.length && names.every(name => Object.hasOwn(value, name));
@@ -1210,11 +1215,11 @@ async function liteCommit(ops, reads) {
   return commitOps(ops);
 }
 let transactionChain = Promise.resolve();
-export function runTransaction(db, fn) {
+export function runTransaction(db, fn, { maxAttempts = 5 } = {}) {
   // Transactions on the same test backend are serialised, and a concurrent external write retries the callback.
   // Staged writes are applied together only after all reads and failure checks have succeeded.
   async function run() {
-    for (let attempt = 0; attempt < 5; attempt++) {
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
       const reads = new Map(), ops = [];
       const tx = {
         async get(ref) {
@@ -1229,7 +1234,12 @@ export function runTransaction(db, fn) {
       if ([...reads].some(([path, version]) => JSON.stringify(store[path]) !== version)) continue;
       if (ops.length) {
         try { await liteCommit(ops, reads); }
-        catch (e) { if (e && e.code === 'aborted') continue; throw e; }
+        catch (e) {
+          // The SDK can retry a lost commit answer even when the write already landed.
+          const lost = e?.name === 'FirebaseError' && ['unavailable', 'cancelled'].includes(e.code);
+          if (attempt + 1 < maxAttempts && (e?.code === 'aborted' || lost)) continue;
+          throw e;
+        }
       }
       return value;
     }

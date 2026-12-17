@@ -59,7 +59,11 @@ module.exports = {
       P.ok(found && await G.clear(ann) && !await ann.isVisible('#kitchen-games'), 'Tap seven clears the joke and drawing and waits for Ann to choose Play');
       await P.step('Ann opens the secret menu', found ? ann : null, async () => {
         if (!found) return;
+        // The server saves the taps, then the reply to this phone goes missing.
+        await ann.evaluate(() => { __fake.lose = /gameDays/; __fake.loseCode = 'unavailable'; });
         await G.play(ann);
+        await G.counted(ann, 'visits', 1);
+        await ann.evaluate(() => { __fake.lose = null; });
       });
       await P.check('The three games and Kitchen ladder are together', async () =>
         await G.game(ann, '[data-game]').count() === 3 && await G.game(ann, '#scores').isVisible());
@@ -78,7 +82,7 @@ module.exports = {
           await G.counted(sam, 'visits', 1, 'sam');
           await G.other(ann, daily, await G.read(sam, daily));
         }
-      });
+      }, { el: '#kitchen-games .mast' });
       await P.check('Even a sous chef sees no activity in the games', async () =>
         await G.named(sam, 'Sam') && await G.noCounts(sam) && await G.noActivityReads(sam));
       await P.step('Sam opens the same order on his phone and leaves the ladder open', found ? sam : null, async () => {
@@ -86,7 +90,7 @@ module.exports = {
         await G.tap(sam, '#scores');
         await G.tap(sam, '[data-tab="3"]');
         await G.status(sam, '.ladder', '75,000');
-      });
+      }, { el: '#kitchen-games .page' });
       await P.check('Sam leads with 75,000 before Ann plays', async () =>
         await G.game(sam, '.ladder li.you').filter({ hasText: '75,000' }).isVisible() && await G.game(sam, '.ladder li').count() === 2);
       await P.step('Ann finishes Fridge Raid order one and taps See results', found ? ann : null, async () => {
@@ -104,12 +108,25 @@ module.exports = {
         if (saved?.by !== 'ann') return;
         await G.other(sam, G.fridge, saved);
         await G.status(sam, '.ladder', '98,113');
-      });
+      }, { el: '#kitchen-games .page' });
       await P.check('Ann is first, Sam is second and Bo is third on Sam’s phone', async () => {
         const rows = await G.game(sam, '.ladder li').allTextContents();
         return rows.length === 3 && /Ann.*98,113/.test(rows[0]) && /Sam.*75,000/.test(rows[1]) && /Bo.*50,000/.test(rows[2]);
       });
-      if (found) await G.tap(ann, '#choose');
+      await P.step('Ann checks what happens on a guest turn', found ? ann : null, async () => {
+        if (found) await G.tap(ann, '#versus');
+      }, { el: '#kitchen-games .page' });
+      await P.check('The guest page says the phone stays signed in before anyone starts', async () =>
+        await G.game(ann, '.page').filter({ hasText: /still signed in to the Kitchen Book/i }).isVisible());
+      let challenge;
+      await P.step('Ann pastes the full invitation into Enter challenge', found ? ann : null, async () => {
+        if (!found) return;
+        await G.tap(ann, '#back');
+        challenge = await G.pasteChallenge(ann);
+      }, { el: '#kitchen-games .page' });
+      await P.check('The message fills in the challenge code and leaves the score alone', async () =>
+        !!challenge && await G.game(ann, '#code').inputValue() === challenge && (await G.read(ann)).scores.ann === 98113);
+      if (found) await G.tap(ann, '#back');
       await P.check('Returning to the games shows no activity counts or staff data', async () =>
         await G.named(ann, 'Ann') && await G.noCounts(ann) && await G.noActivityReads(ann));
       const recorded = await G.read(ann, daily);
@@ -122,7 +139,7 @@ module.exports = {
         crop.el = '#game-activity';
         await G.total(admin, 80);
       }, crop);
-      await P.check('The admin sees 13 mascot taps for Ann, 67 for Sam and 80 for the kitchen', async () =>
+      await P.check('Even after a lost reply the admin sees 13 taps for Ann, 67 for Sam and 80 for the kitchen', async () =>
         (await G.activity(admin, 'ann')).mascot === '13' && (await G.activity(admin, 'sam')).mascot === '67' &&
         (await G.activity(admin, 'total')).mascot === '80');
       await P.check('The two visits and Ann’s completed round appear on the staff page', async () => {
@@ -132,6 +149,19 @@ module.exports = {
       });
       await P.check('Both phones fit with no page errors', async () =>
         !(await L.overflow(ann)) && !(await L.overflow(sam)) && !ann.errors.length && !sam.errors.length);
+      await P.step('The admin scrolls back to the roster', admin, async () => {
+        await admin.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      });
+      await P.check('No extra navigation row pushes the staff list down', async () =>
+        await admin.locator('.pp-room').isVisible() && !await admin.locator('.a-onpage').isVisible());
+      await P.step('Ann taps the mascot again before signing out', ann, async () => {
+        if (found) await G.tap(ann, '#back');
+        await ann.evaluate(() => { __fake.liteCommitDelay = 20000; });
+        await G.reveal(ann, 1);
+        await ann.clock.runFor(5300);
+      }, { el: '#rtitle' });
+      await P.check('A delayed mascot count never blocks sign-out', async () =>
+        await ann.evaluate(() => !LK_PREP.unsent() && LK_PREP.signOut()));
     } finally {
       if (admin) await admin.context().close();
       await ann.context().close();

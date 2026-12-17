@@ -64,6 +64,24 @@ async function play(p) {
   await p.locator('#kitchen-play').tap();
   await game(p, '#scores').waitFor();
 }
+// Keep the team invitation inside the synthetic browser, off the real clipboard.
+async function pasteChallenge(p) {
+  await tap(p, '#duel');
+  const code = await game(p, '.match-code').textContent();
+  await p.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { async writeText(text) { window.invite = text; } } });
+  });
+  await tap(p, '#copy');
+  await tap(p, '#back');
+  await tap(p, '#choose');
+  await tap(p, '#match');
+  await game(p, '#code').evaluate(el => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData('text/plain', window.invite);
+    el.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData }));
+  });
+  return code;
+}
 async function order(p, perfect = false) {
   // Order one on this date. Let the tiles settle between taps.
   const path = perfect ? [8, 17, 19, 19, 12, 10, 21] : [8, 19, 19, 17, 12, 10, 21];
@@ -77,4 +95,4 @@ const read = (p, path = fridge) => p.evaluate(k => __fake.dump()[k], path);
 const other = (p, path, record) => p.evaluate(({ k, v }) => __fake.write(k, v), { k: path, v: record });
 const status = (p, selector, text) => game(p, selector).filter({ hasText: text }).waitFor();
 module.exports = { day, daily, key, fridge, open, jokes, fullSet, quip, clear, frame, named, noCounts, noActivityReads,
-  counted, member, activity, total, hidden, game, tap, reveal, play, order, read, other, status };
+  counted, member, activity, total, hidden, game, tap, reveal, play, pasteChallenge, order, read, other, status };

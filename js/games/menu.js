@@ -330,7 +330,7 @@ export function mount(shadow, session, close, account, share) {
       '<p>Pick a nickname for challenges. The kitchen ladder uses your sign-in.</p><div class="names">'+
       crew.map(([name,icon],i)=>i===excluded ? '' : '<button class="second" data-player="'+i+'" aria-pressed="'+(selected===i)+'">'+
         food(icon)+'<span>'+(ref?.mode==='pair'?'Team ':'')+name+'</span></button>').join('')+'</div>' +
-      '<p class="fine">Pass the phone lets a guest play off the ladder.</p>', () => done(), 'Back');
+      '<p class="fine">Guest turns stay off the ladder.</p>', () => done(), 'Back');
     root.querySelectorAll('[data-player]').forEach(btn=>btn.onclick=()=>{
       const choice = Number(btn.dataset.player);
       if (excluded===-1) chooseAlias(choice);
@@ -409,7 +409,7 @@ export function mount(shadow, session, close, account, share) {
       '<p role="status" id="post-state"></p><button id="retry-post" class="second" hidden>Try again</button>'+
       '<div class="retry"><button class="primary" id="again">Play again</button>'+
       (ref.id==='C' ? '<button class="second" id="next-order">'+(ref.level+1===raidCount?'Order 1':'Next order')+' →</button>':'')+'</div>'+
-      '<div class="retry"><button class="second" id="duel">Challenge a mate</button><button class="second" id="versus">Pass the phone</button></div>'+
+      '<div class="retry"><button class="second" id="duel">Challenge a mate</button><button class="second" id="versus">Guest turn</button></div>'+
       (eligible && !guest ? '<details id="team-fold"><summary>Kitchen ladder · '+category(ref)+'</summary>'+ladderMarkup()+'</details>' : '')+
       '<button id="choose" class="try">Choose another game</button></section>');
     const detach = saved.receipt(root);
@@ -430,7 +430,8 @@ export function mount(shadow, session, close, account, share) {
     ],{duration:420,easing:'ease-out'});
   }
   function passPhone(ref,player,score,back) {
-    panel('Pass the phone','<p>Can you '+(score===100000?'match ':'beat ')+playerName(player,ref)+' on the same round?</p><div class="goal">'+pointsText(score)+' pts</div><div class="names">'+
+    panel('Guest turn','<p>Stay with your phone. You’re still signed in to the Kitchen Book.</p>'+
+      '<p>Can your mate '+(score===100000?'match ':'beat ')+playerName(player,ref)+' on the same round?</p><div class="goal">'+pointsText(score)+' pts</div><div class="names">'+
       crew.map(([name,icon],i)=>i===player ? '' : '<button class="second" data-rival="'+i+'">'+food(icon)+'<span>'+playerName(i,ref)+'</span></button>').join('')+
       '</div><p class="fine">Guest rounds stay off the kitchen ladder.</p>',back,'Results');
     root.querySelectorAll('[data-rival]').forEach(btn=>btn.onclick=()=>{
@@ -458,9 +459,15 @@ export function mount(shadow, session, close, account, share) {
   }
   function challengePage(error = '') {
     panel('Enter challenge',
-      '<p>Use the code from a mate’s scorecard to try the same round.</p><form id="redeem">'+
+      '<p>Paste your mate’s message or type the code to try the same round.</p><form id="redeem">'+
       '<label for="code">Challenge code</label><input id="code" maxlength="15" placeholder="ABC-DEF-GHJ" required autocomplete="off" autocapitalize="characters" spellcheck="false">'+
       '<p role="status" id="error">'+error+'</p><button class="primary">Check challenge</button></form>');
+    byId('code').onpaste = e => {
+      const tail = e.clipboardData?.getData('text/plain').trim().match(/(?:^|\s)([A-Z2-9]{3}-[A-Z2-9]{3}-[A-Z2-9]{3})$/i);
+      if (!tail) return;
+      e.preventDefault();
+      e.currentTarget.value = tail[1].toUpperCase();
+    };
     byId('redeem').onsubmit = e=>{
       e.preventDefault();
       openMatch(byId('code').value);

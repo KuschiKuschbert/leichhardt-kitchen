@@ -1412,9 +1412,8 @@
   /* Every write carries the writer's id (by), and the security rules check this phone's PIN session for that person (see
      PIN sessions below), so only people who know a personal PIN can write. While a session is being opened (a PIN just
      typed, a phone moving from the older proof), a write waits for it, so it reaches the server after the session.
-     quiet (the error log only, 11 Dec 2026): the write is left out of the Not sent strip, the handover wait and the write
-     tickets (installWriteRecovery()), so an error record never holds up a person's Sign out or a reload, never says their
-     work is not sent, and a refused one never locks the screen. */
+     Quiet error log batches and game transactions stay out of the Not sent strip and handover wait.
+     Only error log batches can skip write tickets (installWriteRecovery()). */
   function W(ops, context, check, quiet) {
     context = context || writeContext();
     var keep = quiet ? function (p) { return p; } : track;
@@ -1437,7 +1436,7 @@
     // A guarded write uses a server transaction and requires a fresh user retry after failure.
     if (check) {
       if (!context.by || typeof fb.fs.runTransaction !== 'function') return Promise.reject({ code: 'unavailable' });
-      return keep(fb.fs.runTransaction(fb.db, function (tx) { return check(tx).then(function () { stage(tx); }); }));
+      return keep(fb.fs.runTransaction(fb.db, function (tx) { return check(tx).then(function () { stage(tx); }); }, context.transactionOptions));
     }
     var b = fb.fs.writeBatch(fb.db);
     stage(b);
@@ -9193,7 +9192,7 @@
       (S.level === 'owner' && S.platformSt === 'err' ? '<p class="p-err a-plat-err" role="status">Could not check which profile is the owner\'s own. A change to it may not save. The book tries again by itself.</p>' : '') +
       (S.pins && S.pins.err && S.pins.epoch === accessEpoch ? '<p class="hint pp-pin-err" role="status">Could not check who has set a PIN. It checks again when you next open People.</p>' : '') +
       (headIdOf(d.people) ? '' : '<p class="hint a-nohead" role="note">No one is marked Head chef yet. Set your own name to Head chef and save, so your PIN has full rights on the kitchen devices.</p>') +
-      peopleListHTML(d) + '<div class="pp-folds"><div class="pp-bulk">' + bulk + stSheetHTML() + '</div><details class="a-how"><summary>How roles and ticks work</summary><p class="hint">Pick a role to set the usual permissions (Sous chef can also add and remove people from the prep book itself), then tap their name and adjust their ticks if you need to: Add writes lines, Tick ticks them off, Remove takes lines off, Functions enters and changes function bookings. Shift pings are written by you and the sous chefs. Functions coordinator ticks Functions for you; only your save here gives it or takes it away, and nothing else comes with it. Reset PIN lets that person choose a new one: do it with them there, as whoever signs in with that name next sets the PIN. Stopped working here keeps their name on old lines, and their PIN stops working for anything. Delete for good takes them off the list and wipes their PIN when you save. Head chef is for your own name: it gets the kitchen and sous chef pages, and a sous chef cannot change or remove it.</p></details></div></section>' + gameActivityHTML() + saveBlock
+      peopleListHTML(d) + '<div class="pp-folds"><div class="pp-bulk">' + bulk + stSheetHTML() + '</div><details class="a-how"><summary>How roles and ticks work</summary><p class="hint">Pick a role to set the usual permissions (Sous chef can also add and remove people from the prep book itself), then tap their name and adjust their ticks if you need to: Add writes lines, Tick ticks them off, Remove takes lines off, Functions enters and changes function bookings. Shift pings are written by you and the sous chefs. Functions coordinator ticks Functions for you; only your save here gives it or takes it away, and nothing else comes with it. Reset PIN lets that person choose a new one: do it with them there, as whoever signs in with that name next sets the PIN. Stopped working here keeps their name on old lines, and their PIN stops working for anything. Delete for good takes them off the list and wipes their PIN when you save. Head chef is for your own name: it gets the kitchen and sous chef pages, and a sous chef cannot change or remove it.</p></details></div>' + (S.personId ? '' : gameActivityHTML()) + '</section>' + saveBlock
     ) : (
       '<section class="set-block"><span class="label">Backup</span><span class="hint">Saves everything the prep book holds as one file on this device. The server also backs the book up every night at 03:30.</span><div class="btn-row"><button type="button" class="btn" data-p="export"' + (S.exporting ? ' disabled' : '') + '>' + (S.exporting ? esc(S.exporting) : 'Download a backup') + '</button></div>' +
         '<details class="a-how"><summary>What a backup holds</summary><p class="hint">People, prep lines, orders, wastage, delivery temperatures and transfers between venues from the last 400 days, shift pings and who has seen them, meeting minutes with earlier versions and sign-offs, function bookings with their contacts and earlier versions, the chef to-do list, what the prep and order lists have learned, tallies and the guides\' words. The current Operandio timer and its start times are included. Expiry batches include their labels, stock checks and links to Prep and Wastage. People\'s PIN fingerprints and the guides\' page pictures are left out (keep the original files).</p></details></section>' +
@@ -10306,7 +10305,7 @@
   function staffContentHTML(heading) {
     var d = S.draft || (startDraft(), S.draft);
     var bulk = '<div class="field"><label class="label" for="a-bulk">Add several names</label><textarea id="a-bulk" class="p-bulk" data-k="a-bulk" rows="3" placeholder="One name per line">' + esc(S.bulk || '') + '</textarea></div><div class="btn-row"><button type="button" class="btn" data-p="a-bulk-add">Add these names as Staff</button></div>';
-    return '<section class="set-block">' + (heading ? '<h3 class="a-ch-h">Manage staff</h3>' : '') + '<span class="hint">Add a person or remove one, then save. New people start as Staff. Removing someone keeps their name on old lines. Roles and PINs are looked after by the head chef.</span>' + staffListHTML(d) + '<div class="btn-row"><button type="button" class="btn" data-p="a-add-person">Add a person</button></div>' + bulk + stSheetHTML() + '</section>' + (heading ? gameActivityHTML() : '') + saveBarHTML(!!heading);
+    return '<section class="set-block">' + (heading ? '<h3 class="a-ch-h">Manage staff</h3>' : '') + '<span class="hint">Add a person or remove one, then save. New people start as Staff. Removing someone keeps their name on old lines. Roles and PINs are looked after by the head chef.</span>' + staffListHTML(d) + '<div class="btn-row"><button type="button" class="btn" data-p="a-add-person">Add a person</button></div>' + bulk + stSheetHTML() + (heading ? gameActivityHTML() : '') + '</section>' + saveBarHTML(!!heading);
   }
   /* While connecting, show the page that is opening (not a generic prep book card), so nothing flashes. */
   // the pages other scripts draw are named too: before the kitchen's settings are in, they show this card (27 Oct 2026)
@@ -22464,6 +22463,7 @@ if (list.length) sg('oreg', 's');
   // activity/<id>, which other kitchen screens can read, or in a staff draft.
   var gameFields = { mascot: 'Mascot taps', games: 'Game taps', jokes: 'Jokes', unlocks: 'Unlocks', visits: 'Visits', rounds: 'Rounds' };
   var gameReport = null;
+  // Keep this within Staff and roles. A second top-level section adds a navigation row above the roster.
   function gameActivityHTML() {
     return '<section class="set-block" id="game-activity"><h3 class="a-ch-h">Game activity today</h3>' +
       '<div class="game-counts"><p class="hint" role="status">Loading today’s counts…</p></div></section>';
@@ -22586,7 +22586,7 @@ if (list.length) sg('oreg', 's');
           changes[id] = points;
           ops.push(['set', ref, { scores: changes }, true]);
         }
-      }).catch(async function (error) {
+      }, true).catch(async function (error) {
         // Two phones for one cook can finish together. The no-downgrade rule
         // may refuse a stale write before Firestore retries the transaction.
         // One server read on that refusal only. Never infer success from cache.
@@ -22602,11 +22602,14 @@ if (list.length) sg('oreg', 's');
     // Keep the last writer and the other cooks' entries in the same merge.
     async function addTally(day, delta) {
       if (!valid() || day !== dayNow()) throw { code: 'cancelled' };
-      var patch = {};
+      var patch = {}, context = writeContext();
+      // An increment may have landed even if its reply was lost. Never let
+      // the SDK send it twice. Score transactions keep their normal retries.
+      context.transactionOptions = { maxAttempts: 1 };
       Object.keys(gameFields).forEach(function (key) { patch[key] = fb.fs.increment(delta[key]); });
-      await W([['set', docRef('gameDays', day), { people: { [id]: patch } }, true]], writeContext(), async function () {
+      await W([['set', docRef('gameDays', day), { people: { [id]: patch } }, true]], context, async function () {
         if (!valid() || day !== dayNow()) throw { code: 'cancelled' };
-      });
+      }, true);
     }
     return { id: id, valid: valid, closed: sheetNext, watch: watch, post: post, esc: esc,
       addTally: addTally,

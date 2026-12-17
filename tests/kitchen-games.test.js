@@ -225,6 +225,8 @@ const menu = async p => { await G.reveal(p); await G.play(p); };
     ok(completed.people.sam.mascot === 14 && completed.people.ann.games > 7 && await tallyWrites(p) === 3,
       'Each round sends one batch including the moves and preserves the other phone’s contribution');
     await tap(p, '#versus');
+    ok(await game(p, 'main').filter({ hasText: /still signed in to the Kitchen Book/i }).isVisible(),
+      'The cook sees that the Kitchen Book stays signed in before choosing a guest');
     await game(p, '[data-rival]').first().tap();
     await p.clock.fastForward(6000);
     ok(await tallyWrites(p) === 3, 'A guest can pause to read the order without sending a batch');
@@ -253,16 +255,30 @@ const menu = async p => { await G.reveal(p); await G.play(p); };
     ok(result.higher === 75000 && result.refused, 'Only a confirmed higher best for the same cook settles a refused score');
   });
 
-  await check('Lost tally answer', {}, async p => {
-    await p.evaluate(() => { __fake.lose = /gameDays/; });
+  await check('Slow game sends', {}, async p => {
+    await p.evaluate(() => { __fake.liteCommitDelay = 20000; });
+    await G.reveal(p, 1);
+    await p.clock.runFor(5300);
+    ok(await p.evaluate(() => !LK_PREP.unsent()), 'A delayed mascot count stays out of unsent kitchen work');
+    const free = await p.evaluate(day => {
+      const session = LK_PREP.gameSession();
+      session.post(day, 'rush', 75).catch(() => {});
+      return !LK_PREP.unsent() && LK_PREP.signOut() && !session.valid();
+    }, G.day);
+    ok(free, 'A delayed score and mascot tap still let the cook sign out');
+  });
+
+  for (const code of ['unavailable', 'cancelled']) await check('Lost tally answer ' + code, {}, async p => {
+    await p.evaluate(error => { __fake.lose = /gameDays/; __fake.loseCode = error; }, code);
     await menu(p);
-    await counted(p, 'visits', 1);
+    await L.waitFor(p, path => __fake.dump()[path]?.people?.ann?.visits >= 1, daily);
     await p.evaluate(() => { __fake.lose = null; });
     await tap(p, '#back');
     await menu(p);
-    await counted(p, 'mascot', 14);
-    ok((await read(p, daily)).people.ann.visits === 2 && await noCounts(p) && await noActivityReads(p),
-      'A lost answer never adds the same batch twice or exposes counts to the player');
+    await L.waitFor(p, path => __fake.dump()[path]?.people?.ann?.mascot >= 14, daily);
+    const entry = (await read(p, daily)).people.ann;
+    ok(entry.visits === 2 && entry.mascot === 14 && await noCounts(p) && await noActivityReads(p),
+      'A lost ' + code + ' answer never repeats a batch or exposes counts (' + entry.mascot + ' taps, ' + entry.visits + ' visits)');
   });
 
   await check('Waiting and refused reads', { cold: 'gameDays', extra: { [key('rush')]: board('ann', { ann: 42300 }) } }, async p => {

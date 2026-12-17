@@ -391,7 +391,7 @@
       await batch.session.addTally(batch.day, batch.delta);
     } catch (e) {
       if (!batch.session.valid() || batch.day !== today() ||
-          ['cancelled', 'permission-denied', 'aborted'].indexOf(e.code) < 0) return;
+          ['permission-denied', 'aborted'].indexOf(e.code) < 0) return;
       if (!pending) pending = batch;
       else Object.keys(batch.delta).forEach(function (key) { pending.delta[key] += batch.delta[key]; });
     }
