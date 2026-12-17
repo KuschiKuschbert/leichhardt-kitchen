@@ -29,7 +29,8 @@ const fault = (p, id) => L.txt(p, row(id) + ' .nb-tick-status');
     ok(/Not saved/.test(await fault(p, 'i3') || '') && !(await fault(p, 'i1')), width + ': ticking a different line cannot dismiss the failure');
     ok(/^Ticked Slice onions/.test(await slipText(p) || '') && await p.locator('.p-toast [data-p="toast-act"]').isVisible(), width + ': Slice onions still has its named feedback and Undo');
 
-    const box = await p.locator(row('i3') + ' .nb-box').boundingBox();
+    /* Found and measured in one call: the tick saves and redraws, and a locator's find then measure could read a box that was gone (docs/flaky-tests.md). */
+    const box = await p.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return { width: r.width, height: r.height }; }, row('i3') + ' .nb-box');
     const focusDescription = await p.locator(row('i3') + ' .nb-box').getAttribute('aria-describedby');
     ok(box.width >= 44 && box.height >= 44 && !!focusDescription, width + ': the same tick retains a 44 px target and describes the error');
 
