@@ -14,6 +14,12 @@ The owner asked to improve the council's three picks and the scoring. The [playt
 
 Files in `docs/mini-games-options/` include `brief.md`, `index.html`, `shortlist.html`, `art.js`, `galley-art.js`, `pass-panic.js`, `rush.css`, `burger.js`, `burger.css`, `raid.js`, `raid.css`, `arcade.js`, `arcade.css`, `preview.js`, `preview.css` and the pictures at each width. The preview uses the existing mascot stills and study fonts.
 
+## Tests: the older Undo on Orders read in one call, 17 December 2026
+
+A Live click tests run failed the older Undo's 44 px check twice: the chip, drawn twice as an order saves, was read after a redraw had replaced it (height 0). The test waits for the chip and reads it in one call that queries the page. [Flaky tests](flaky-tests.md#the-older-undo-read-between-two-drawings)
+
+Files: `tests/feedback-continuity.test.js`, `docs/flaky-tests.md`, `docs/session-map.md`.
+
 ## Cleaning: the OZ tank on Thursday too, screens at Pass and Prep, 17 December 2026
 
 The owner's yes to both. The grill and OZ tank deep clean (pd-grill-02) is on Sunday and Thursday, the same routine; a kitchen that loaded it on Sunday changes it from the job's details. Pass and Prep are two more sections in the section list, each with its own screens job (Wipe down the Pass screens, Wipe down the Prep screens) every night, matched by name at Load and placed in that station's Night close. Two more task reads on every Cleaning open and Night close check. [Cleaning](cleaning-schedule.md#section-cleaning-25-november-2026)
