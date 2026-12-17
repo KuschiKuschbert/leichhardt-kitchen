@@ -4,6 +4,12 @@ Dated entries come first. At the start of a month, move the month before last in
 
 ## A hidden game for a break, 17 December 2026
 
+The owner chose a live kitchen ladder discoverable inside the hidden Easter egg. On personal devices the Home mascot in `js/mascot.js` opens the three games. The session and write checks are in `js/prep.js` and `firestore.rules`. The [brief](mini-games-options/brief.md) covers the score, access and clock contracts.
+
+The lazy game files are `js/games/menu.js`, `js/games/ladder.js`, `js/games/art.js`, `js/games/games.css`, `js/games/pass-panic.js`, `js/games/burger.js` and `js/games/raid.js`.
+
+Checks are in `tests/game-round.js`, `tests/game-rounds.test.js`, `tests/kitchen-games.test.js`, `tests/proofs/kitchen-games.proof.js`, `tests/fake/firebase-firestore.js`, `tests/safe-text.test.js`, `tests/rules/client-shapes.test.mjs`, `tests/rules/game-boards.test.mjs` and `tests/rules/package.json`.
+
 The owner asked to improve the council's three picks and the scoring. The [playtest](mini-games-options/brief.md) now has daily challenges, medals up to 100,000 and rematches by code. Pass Panic separates solo and pairs. Burger Drop rewards first-pass hits. Fridge Raid has a ladder for each of 18 orders. Daily bests stay on the device. The five-game comparison remains available.
 
 Files in `docs/mini-games-options/` include `brief.md`, `index.html`, `shortlist.html`, `art.js`, `galley-art.js`, `pass-panic.js`, `rush.css`, `burger.js`, `burger.css`, `raid.js`, `raid.css`, `arcade.js`, `arcade.css`, `preview.js`, `preview.css` and the pictures at each width. The preview uses the existing mascot stills and study fonts.

@@ -22458,7 +22458,56 @@ if (list.length) sg('oreg', 's');
       });
     });
   }
+  // The Home mascot asks on a deliberate reveal only. No game reads on Home.
+  function gameSession() {
+    var epoch = accessEpoch, identity = stableIdentity(), id = S.who;
+    function valid() {
+      return epoch === accessEpoch && identity === stableIdentity() && deviceMode() === 'personal' &&
+        canW() && kitchenAccess() && !!ptPerson(id) && !!fb;
+    }
+    if (!valid() || sheetBusy()) return null;
+    function target(day, board) {
+      if (!valid() || day !== dayNow() || !/^(rush|pairs|burger|fridge([1-9]|1[0-8]))$/.test(board)) throw { code: 'cancelled' };
+      return fb.fs.doc(docRef('gameDays', day), 'boards', board);
+    }
+    function scores(snap) {
+      if (cacheOnly(snap) || (snap.metadata && snap.metadata.hasPendingWrites)) return null;
+      if (!snap.exists()) return {};
+      var map = snap.data().scores;
+      return map && typeof map === 'object' && !Array.isArray(map) ? map : null;
+    }
+    // One document when today's ladder is visible, then one per change. No history or polling.
+    function watch(day, board, paint, fail) {
+      var ref = target(day, board);
+      return fb.fs.onSnapshot(ref, { includeMetadataChanges: true }, function (snap) {
+        if (valid() && day === dayNow()) paint(scores(snap));
+      }, fail);
+    }
+    // One transaction read per attempt on a completed round. Concurrent finishes retry against
+    // the latest board. Only a new best writes, and the rules allow only the signed-in person's key.
+    async function post(day, board, points) {
+      var ref = target(day, board), ops = [], best;
+      if (!Number.isInteger(points) || points < 0 || points > 100000) throw { code: 'invalid-argument' };
+      await W(ops, writeContext(), async function (tx) {
+        ops.length = 0;
+        var map = scores(await tx.get(ref));
+        if (!valid() || day !== dayNow() || !map) throw { code: 'cancelled' };
+        var previous = Object.prototype.hasOwnProperty.call(map, id) ? map[id] : -1;
+        best = Math.max(previous, points);
+        if (points > previous) {
+          var changes = {};
+          changes[id] = points;
+          ops.push(['set', ref, { scores: changes }, true]);
+        }
+      });
+      if (!valid() || day !== dayNow()) throw { code: 'cancelled' };
+      return best;
+    }
+    return { id: id, valid: valid, closed: sheetNext, watch: watch, post: post, esc: esc,
+      name: function (key) { var p = valid() && ptPerson(key); return p ? p.name : ''; } };
+  }
   window.LK_PREP = {
+    gameSession: gameSession,
     adminWhere: adminWhere,
     nightReviews: { load: nightReviewLoad, mark: nightReviewMark },
     afterOverlay: ovAfterBack,

@@ -254,6 +254,13 @@ const coolingCollection = ref => ref.path[0] === 'kitchens' && ref.path[2] === '
 function colRefused(ref, list) {
   const rel = ref.path.slice(2), c = rel[0], k = key(ref.path);
   if (ref.path[0] !== 'kitchens' || ref.group) return false;
+  if (c === 'gameDays') {
+    const signed = kitchenReader(ref);
+    const currentDay = new Date(requestNow() + 36000000).toISOString().slice(0, 10);
+    return list || rel.length !== 4 || rel[1] !== currentDay || rel[2] !== 'boards' ||
+      !/^(rush|pairs|burger|fridge([1-9]|1[0-8]))$/.test(rel[3]) || !signed ||
+      !(cfgOf(ref).staffIds || []).includes(signed) || store[rootOfRef(ref) + '/sessions/' + authUid(ref)].mode !== 'personal';
+  }
   if (c === 'nightClose') {
     const dinner = new Date(requestNow() + 6 * 3600000).toISOString().slice(0, 10);
     return list || rel.length !== 4 || rel[1] !== dinner || rel[2] !== 'sections' || !/^[a-zA-Z0-9_-]{1,80}$/.test(rel[3]) ||
@@ -800,6 +807,14 @@ function commitOps(ops) {
   };
   const capabilityRefused = ops.some(o => {
     const path = key(o.ref.path), old = store[path], next = o.kind === 'delete' ? null : after(o), c = cfgOf(o.ref), changes = fieldsChanged(old, next);
+    if (o.ref.path[2] === 'gameDays') {
+      const by = kitchenReader(o.ref), before = old ? old.scores : {};
+      // A merged map keeps the scores set by the other phones, as applyOp does.
+      const scores = next && resolveVal(next.scores, o.merge ? before : {}, stamp);
+      return colRefused(o.ref, false) || !exactKeys(next, ['by', 'scores']) || next.by !== by ||
+        !scores || Array.isArray(scores) || fieldsChanged(before, scores).some(k => k !== by) ||
+        !Number.isInteger(scores[by]) || scores[by] > 100000 || scores[by] <= (before[by] ?? -1);
+    }
     if (o.ref.path[2] === 'nightClose') {
       if (!next || colRefused(o.ref, false) || !(admin || hasCap(c, 'add') && hasCap(c, 'tick')) || next.by !== kitchenReader(o.ref)) return true;
       const section = (c.kitSecs || [])[next.sectionIndex], mark = next[next.step];

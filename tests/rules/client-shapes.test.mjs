@@ -223,6 +223,27 @@ const ROWS = [];
 const row = (label, o) => ROWS.push(Object.assign({ label }, o));
 const ownId = (role, who) => who || 'owner';   // the owner's own record id, where a page would use one
 
+// The daily ladder is for personal kitchen sessions, including people with no list editing ticks.
+// These rows use the real emulator clock. game-boards.test.mjs checks midnight itself.
+const PLAYERS = not('ownkit', 'tab', 'fay'), boardPath = () => 'gameDays/' + kday(Date.now()) + '/boards/rush';
+row('Kitchen ladder: one live board on a personal device', { ok: PLAYERS, asks: PLAYERS,
+  run: db => listen(D(db, boardPath())) });
+row('Kitchen ladder: first result through a guarded W()', { ok: PLAYERS, asks: PLAYERS,
+  prep: () => put({ [boardPath()]: null }),
+  run: (db, w) => runTransaction(db, async tx => {
+    const ref = D(db, boardPath());
+    await tx.get(ref);
+    tx.set(ref, { by: w, scores: { [w]: 10000 } }, { merge: true });
+  }) });
+row('Kitchen ladder: improve one result and keep the other player', { ok: PLAYERS, asks: PLAYERS,
+  prep: (r, w) => put({ [boardPath()]: { by: 'bo', scores: { bo: 123, [w]: 10000 } } }),
+  run: (db, w, r) => W(r, [['set', boardPath(), { scores: { [w]: 100000 } }, true]]) });
+row('Kitchen ladder: no collection reads', { ok: [], asks: [],
+  run: db => getDocs(C(db, 'gameDays/' + kday(Date.now()) + '/boards')) });
+row('Kitchen ladder: no player can post for someone else', { ok: [], asks: [],
+  prep: () => put({ [boardPath()]: null }),
+  run: (db, w, r) => W(r, [['set', boardPath(), { by: 'bo', scores: { bo: 75000 } }, true]]) });
+
 // Station close uses the authentication day. A shared confirmation never changes the owning books.
 const DINNER = kday(NOW - 4 * 3600000), NIGHT = 'nightClose/' + DINNER + '/sections/larder';
 function stationMark(by, step = 'waste', revision = 'a'.repeat(64)) {

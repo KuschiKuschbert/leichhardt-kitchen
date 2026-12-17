@@ -196,6 +196,60 @@
     return null;
   }
 
+  // Only an explicit Play opens the games. The native dialog keeps taps and Tab off Home,
+  // and the book's sheet queue waits for it. A later import cannot outlive this session.
+  function openGames(session) {
+    var page = document.createElement('dialog'), box = document.createElement('div');
+    var events = new AbortController(), listen = { signal: events.signal }, dispose, back;
+    page.setAttribute('aria-label', 'The secret menu');
+    page.style.cssText = 'width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--surface-paper);color:var(--ink);overflow:hidden';
+    page.innerHTML = '<div style="padding:1.25rem"><button type="button" class="btn">Back to Home</button><p role="status">Opening the games…</p></div>';
+    page.querySelector('button').onclick = closeGames;
+    document.body.appendChild(page);
+    page.showModal();
+    back = window.LK_PREP.pickerOverlay(function () { back = null; closeGames(); });
+    function closeGames() {
+      if (events.signal.aborted) return;
+      events.abort();
+      page.close();
+      page.remove();
+      if (back) back();
+      if (dispose) dispose();
+      if (session.valid()) {
+        var mascot = document.querySelector('button.mascot');
+        if (mascot) mascot.focus({ preventScroll: true });
+        session.closed();
+      }
+    }
+    function check() {
+      if (!session.valid()) closeGames();
+    }
+    page.addEventListener('cancel', function (e) { e.preventDefault(); closeGames(); }, listen);
+    page.addEventListener('close', closeGames, listen);
+    ['lk-access', 'lk-who', 'lk-cfg', 'lk-device'].forEach(function (name) { window.addEventListener(name, check, listen); });
+    document.addEventListener('visibilitychange', check, listen);
+    window.addEventListener('hashchange', closeGames, listen);
+    window.addEventListener('pagehide', closeGames, listen);
+    import('./games/menu.js?v=1').then(function (games) {
+      check();
+      if (!page.open) return;
+      box.id = 'kitchen-games';
+      box.style.cssText = 'height:100%;overflow:auto;overscroll-behavior:contain';
+      var message = page.firstElementChild;
+      message.hidden = true;
+      page.appendChild(box);
+      dispose = games.mount(box.attachShadow({ mode: 'open' }), session, closeGames);
+    }).catch(function () {
+      if (!page.open) return;
+      box.remove();
+      page.firstElementChild.hidden = false;
+      var note = page.querySelector('p');
+      note.setAttribute('role', 'alert');
+      note.textContent = 'Could not open the games. Check your signal and try again.';
+      page.querySelector('button').focus();
+    });
+  }
+
   function Mascot(host, id, hat) {
     var self = this, btn = document.createElement('button'), cv = document.createElement('canvas'), ctx = cv.getContext('2d');
     var timer = null, sheets = {}, rests = {}, playing = false, busy = false, frame = 0, clip = '', plays = 0, gone = false, holdTimer = null, io = null, ro = null;
@@ -242,11 +296,45 @@
       }
       if (sheets[name]) go(sheets[name]); else image(name + '-sheet-compact.webp', go, function () { busy = false; });
     }
-    function onVis() { if (document.hidden && playing) rest(); }
+    // A short run of taps turns the same button into Play. It never covers the welcome
+    // or moves a line. Other screens and people keep the usual replay.
+    var taps = 0, tapTimer, hatch;
+    function resetTaps() {
+      taps = 0;
+      clearTimeout(tapTimer);
+      document.removeEventListener('pointerdown', elsewhere);
+      if (!hatch) return;
+      hatch.remove(); hatch = null;
+      btn.removeAttribute('id');
+      btn.setAttribute('aria-label', 'Kitchen mascot, play again');
+    }
+    function elsewhere(e) { if (!btn.contains(e.target)) resetTaps(); }
+    function onVis() { if (document.hidden) { resetTaps(); if (playing) rest(); } }
     function onTap() {
+      if (gone || document.hidden) return;
+      var P = window.LK_PREP;
+      if (hatch) {
+        resetTaps();
+        var session = P && P.gameSession && P.gameSession();
+        if (session && session.id === id) openGames(session);
+        return;
+      }
       var d = today(), r = load(id);
       if (r.day !== d) { r = draw(id, d, r); save(id, r); }
       play(r.today, true);
+      if (!P || !P.gameSession) return;
+      if (!taps) document.addEventListener('pointerdown', elsewhere);
+      clearTimeout(tapTimer);
+      if (++taps < 5) { tapTimer = setTimeout(resetTaps, 2000); return; }
+      var ready = P.gameSession();
+      if (!ready || ready.id !== id) { resetTaps(); return; }
+      hatch = document.createElement('span');
+      hatch.style.cssText = 'position:absolute;inset:0;display:grid;place-content:center;background:var(--bar);color:var(--bar-text);border-radius:var(--r-act);font:700 1rem/1 var(--display)';
+      hatch.innerHTML = '<span aria-hidden="true" style="color:var(--bar-accent);font-size:1.25rem">★</span>Play';
+      btn.id = 'kitchen-play';
+      btn.setAttribute('aria-label', 'Play the daily games');
+      btn.appendChild(hatch);
+      tapTimer = setTimeout(resetTaps, 12000);
     }
     btn.addEventListener('click', onTap);
     document.addEventListener('visibilitychange', onVis);
@@ -285,7 +373,7 @@
     };
     this.state = function () { return { id: id, clip: clip, frame: frame, playing: playing, plays: plays, scheduled: !!timer, hidden: btn.hidden, mounted: btn.isConnected, rest: btn.getAttribute('data-state'), hat: wear }; };
     this.dispose = function () {
-      gone = true; stop(); clearTimeout(holdTimer); if (io) io.disconnect(); if (ro) ro.disconnect();
+      gone = true; resetTaps(); stop(); clearTimeout(holdTimer); if (io) io.disconnect(); if (ro) ro.disconnect();
       document.removeEventListener('visibilitychange', onVis); btn.removeEventListener('click', onTap);
       if (btn.parentNode) btn.parentNode.removeChild(btn); host.classList.remove('mascot-host');
       room(host, false); plain(host);

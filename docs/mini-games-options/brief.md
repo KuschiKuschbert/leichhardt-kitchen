@@ -1,8 +1,38 @@
 # The secret menu on Home
 
-**[Play the three daily games](shortlist.html)** · [Compare all five](index.html) · [Find the egg](egg-390.png)
+**[Try the three local practice games](shortlist.html)** · [Compare all five](index.html) · [Find the egg](egg-390.png)
 
-## The 100,000 point challenge, 17 December 2026
+## Hidden team ladder, 17 December 2026
+
+**Chosen by the owner.** Keep the three games together with a live leaderboard for everyone in the kitchen team. Discover the games and ladder through the hidden Easter egg. The comparison pages below still demonstrate local scoring only. They have no access to the team.
+
+**In the book.** On a personal device, sign into the kitchen and tap the Home mascot five times with less than two seconds between taps. Play appears in the same spot for 12 seconds. Tap it, then **Kitchen ladder**. The usual animation still plays on a normal tap. Tapping elsewhere cancels the reveal. Home, Back or Escape leaves the hidden menu. No work page advertises the games.
+
+- Today's best score for each signed-in cook appears under their current kitchen name. The menu tells them before play. Food nicknames are for challenge codes. A borrowed turn through **Pass the phone** stays off the ladder. A code sets the target and never awards its points.
+- Pass Panic has separate Solo and Pairs ladders. Pairs use the cook who signed in on that phone. Burger Drop has one ladder. Each Fridge Raid order has its own ladder. Equal scores share a place. Queensland midnight starts a fresh round, separately from the usual 04:00 kitchen lock.
+- Finished service and ten-layer runs submit automatically. Fridge Raid waits for **See results** so the seventh move is still undoable. The result says Sending until confirmed. If a save fails, retry on that result before leaving. A round left behind is not queued for the next person.
+
+### Council follow-up
+
+**Build smaller, five of five in the earlier vote.** The owner chose the three-game mix and then requested shared scores. The quick check keeps the same entrance, games, leaderboard page and result fold. There is no extra posting step, work control, admin setup or print job. The vote concerned the games. The access and live data changes have separate checks below.
+
+**Placement and contracts.** The Things principle keeps an occasional action off work pages. The One tap rule keeps normal replay and the Prep tick. Flighty favours showing live status only while the selected board has a current answer. The daily standing goes on the existing ladder, the best score and retry stay beside the result. A final missed order matters during play. The ladder has no deadline that could justify a banner during service. A charcoal status line, plain text for rank, an explicit You label, a tick only after server confirmation and words beside a failed save follow the [surface](../surface-colours.md), [state](../colour-coding.md) and [feedback](../action-feedback.md) rules. Control positions were checked in Chrome. Complete contrast coverage and real phone play are not evidenced.
+
+**Implemented app, synthetic kitchen.** At 390 × 844 the 48 × 64 px mascot becomes Play without moving the greeting. The three games fit. The last game's control ends at 602 px, the same as the shortlist. Five taps, Play, then one choice to open the ladder or a game. Three seeded players fit together on the ladder. The previous book had no game step. In the busy Prep fixture with 16 extra lines the phone kept six full rows and one tap to tick. Counts before and after at 768, 1280 and 1920 px stayed at 10, 5 and 5. The 768 and 1920 service fixtures were shared screens. Shared screens keep ordinary mascot playback. Also played the personal version at 320, 390, 768, 1280 and 1920 px with the test browser's fallback fonts. Sampled controls were at least 44 px.
+
+### Score and access contract
+
+One Firestore document per venue, Queensland day and board at `gameDays/<yyyy-mm-dd>/boards/<board>` below the existing kitchen. Board keys are `rush`, `pairs`, `burger` and `fridge1` to `fridge18`. The document stores only the last writer's `by` and a `scores` map from staff ID to integer points. Current names come from the existing roster. The app keeps scores in memory for this open menu only.
+
+Only active kitchen staff with a current personal PIN session can get today's specific board or improve their own score. View only may play. Shared devices, Functions-only, signed-out and locked sessions cannot. No listing, deleting, changing other players or viewing past days. The rules check identity, date, board, range and improvements. They do not replay the game to verify a score. This is friendly competition.
+
+One document listener while a ladder is visible. No reads on Home, entering the menu, during a game or from a closed fold. Opening a board or resuming it reads one document, then one per change. Hiding, switching boards, closing, locking or changing person drops the listener. Each eligible result uses a guarded transaction through `W()` with one document read per attempt and at most one write for a new best. A retry reads the current map again. Usual session checks also apply. No extra service at startup. No change to the work read budget.
+
+**Break-it checks.** A cached or refused read must never mean nobody played. Tested cold, warming, refusal, retry and confirmed empty in the stand-in. Checked ties, late changes to an old order, a guest perfect score, long names as text, a hidden entrance on a shared device and the daily lock. The emulator exercised two live clients, three competing device sessions, all 18 orders, roles and date boundaries. The old and new books use the same synthetic fixtures for the proof. The browser proof delivers the saved document to the second isolated store. The emulator checks the actual subscription separately.
+
+**Release and rollback.** Additive rules. Publish before the client at each live venue, then verify the Lock probe. Each venue uses its own roster and data. Past boards stay in Firestore and are inaccessible from the app. Recreational scores are outside the operational nightly backup. No migration. Revert the client before removing its rule. The earlier book ignores the scores.
+
+## Standalone 100,000 point challenge, 17 December 2026
 
 The owner asked to enhance the three games the council chose and their scoring. Each has a reachable 100,000 point Golden egg. Try a round, then tap **Pass the phone** to set a target for the next player. On two phones, choose **Challenge a mate** and enter the nine-character code under **Enter challenge**. Both players get the same round. A perfect score sets a target to match.
 

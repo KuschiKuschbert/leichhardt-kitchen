@@ -4,6 +4,8 @@ Built 9 November 2026 (owner). The Smashed Burger star robot with the navy banda
 
 ## What it does
 
+- **The secret menu** (owner, 17 December 2026). On a kitchen team member's personal device, five quick taps on the Home mascot turn it into Play for 12 seconds. Play opens the [three games and team ladder](mini-games-options/brief.md). Tapping elsewhere cancels it. No extra control or score reads on ordinary Home visits. The other mascots and shared screens keep their usual behaviour.
+
 - **A shuffled action each day, per person.** Each signed-in person has their own shuffled set of all 11 actions: Idle, Welcome, Look around, Recipe reading, Ready to cook, Smash, Flip, Build, Serve, Walk and At the smoker. No action repeats for that person until all 11 have played, then the set reshuffles. A new set never starts with the action shown last, so no action shows two days running.
 - **Once, then still.** On the first Home view of the kitchen day where it can play, today's action plays once (2.5 to 3.9 seconds), then the mascot rests on the Welcome pose. Returning to Home the same day opens at rest.
 - **Tap to replay.** A tap replays today's action. It never draws a new one or changes the set. A second tap while it plays does nothing. With reduced motion a tap shows today's pose as a still for 2 seconds, then the Welcome pose.
