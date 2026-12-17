@@ -29,7 +29,8 @@ const fault = (p, id) => L.txt(p, row(id) + ' .nb-tick-status');
     ok(/Not saved/.test(await fault(p, 'i3') || '') && !(await fault(p, 'i1')), width + ': ticking a different line cannot dismiss the failure');
     ok(/^Ticked Slice onions/.test(await slipText(p) || '') && await p.locator('.p-toast [data-p="toast-act"]').isVisible(), width + ': Slice onions still has its named feedback and Undo');
 
-    const box = await p.locator(row('i3') + ' .nb-box').boundingBox();
+    /* Found and measured in one call: the tick saves and redraws, and a locator's find then measure could read a box that was gone (docs/flaky-tests.md). */
+    const box = await p.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return { width: r.width, height: r.height }; }, row('i3') + ' .nb-box');
     const focusDescription = await p.locator(row('i3') + ' .nb-box').getAttribute('aria-describedby');
     ok(box.width >= 44 && box.height >= 44 && !!focusDescription, width + ': the same tick retains a 44 px target and describes the error');
 
@@ -53,8 +54,12 @@ const fault = (p, id) => L.txt(p, row(id) + ' .nb-tick-status');
     await tick(p, id);
     await L.waitFor(p, k => !!window.__fake.dump()[k].ordered, orderKey(id), 6000);
   }
-  const label = await p.locator('.p-toast-chip').evaluate(e => ({ text: e.textContent, clipped: e.scrollWidth > e.clientWidth, height: e.getBoundingClientRect().height }));
-  ok(/Undo ordered Roasted pumpkin for afternoon function/.test(label.text) && !label.clipped && label.height >= 44, 'Extra large phone text shows the full older Undo in its own 44 px target');
+  /* The chip is drawn twice as the order saves (7 ms apart here). A locator finds it in one call and reads it in a second, so
+     a redraw between them read the chip out of the page: no size, height 0 (Live click tests, 17 Dec 2026). Wait for the
+     chip, then read it in one call that queries the page itself (docs/flaky-tests.md, A check that read an old element). */
+  await L.waitFor(p, () => /Undo ordered Roasted pumpkin/.test((document.querySelector('.p-toast-chip') || {}).textContent || ''));
+  const label = await p.evaluate(() => { const e = document.querySelector('.p-toast-chip'); return { text: e.textContent, clipped: e.scrollWidth > e.clientWidth, height: e.getBoundingClientRect().height }; });
+  ok(/Undo ordered Roasted pumpkin for afternoon function/.test(label.text) && !label.clipped && label.height >= 44, 'Extra large phone text shows the full older Undo in its own 44 px target (' + JSON.stringify(label) + ')');
   await p.click('.p-toast-chip');
   await L.waitFor(p, k => !window.__fake.dump()[k].ordered, orderKey('older'), 6000);
   ok((await stored(p, orderKey('newer'))).ordered && /pumpkin.*back on the order list/.test(await slipText(p) || ''), 'the older Undo restores only the named request');
