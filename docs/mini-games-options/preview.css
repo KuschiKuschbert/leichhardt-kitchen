@@ -48,7 +48,7 @@ svg,img { display:block; max-width:100% }
 .intro>.note { color:var(--ink); margin:6px auto }
 .sheet { width:min(480px,calc(100% - 24px)); margin:clamp(12px,4vh,40px) auto; padding:clamp(14px,4vw,24px) }
 .head { display:flex; align-items:center; justify-content:space-between; gap:8px }
-.head img { width:60px; image-rendering:pixelated }
+.head img { width:60px; aspect-ratio:3/4; image-rendering:pixelated }
 .sheet h1 { margin:4px 0 }
 .sheet>p { margin-top:8px }
 .score { border-block:1px dashed var(--faint); display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 0; margin:11px 0; font-weight:700 }
