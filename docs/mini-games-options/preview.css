@@ -313,7 +313,13 @@ button,summary { scroll-margin-top:72px }
   @keyframes steam { from{transform:translateY(120%) scale(.58); opacity:0} 25%{opacity:.9} to{transform:translateY(-120%) scale(1.2); opacity:0} }
   .paused .station::after { animation-play-state:paused }
   .station:disabled::after { display:none }
-  .can-serve .deliver { animation:bounce .28s ease-out }
+  .station[data-mode="cutting"] .prep-knife { transform-origin:91px 52px; animation:chop .44s ease-in-out infinite }
+  @keyframes chop {
+    0%,100% { transform:translate(-22px,-8px) rotate(-34deg) }
+    52%,65% { transform:translate(-25px,6px) rotate(-8deg) }
+  }
+  .station:first-of-type[data-mode="take"] .portion { transform-box:fill-box; transform-origin:center; animation:bounce .28s ease-out }
+  .can-serve .deliver,.needs .checked svg { animation:bounce .28s ease-out }
 }
 @media(min-width:731px) and (max-width:970px) {
   .choice>div { padding:5px 10px; gap:4px }

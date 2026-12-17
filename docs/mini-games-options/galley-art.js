@@ -34,12 +34,60 @@ function galleyFloor() {
   </svg>`;
 }
 
-function galleyStation(index, foodIndex, burnt = false) {
-  const occupied = Number.isInteger(foodIndex) && Boolean(drawings[foodIndex]);
+// Same portion on a ticket, in hand or on a bench.
+const galleySlices = {
+  0: `<g fill="#F64D32">
+      <circle cx="21" cy="21" r="16"/>
+      <circle cx="17" cy="39" r="14"/>
+      <circle cx="39" cy="34" r="18"/>
+    </g>
+    <path stroke="#FFA879" stroke-width="3.5" d="M10 20Q12 10 22 10M9 39Q10 32 16 31"/>
+    <circle cx="39" cy="34" r="12" stroke="#FF9968" fill="#D72B26"/>
+    <path stroke="#FF9968" stroke-width="4" d="M39 22V34L29 40M39 34L49 40"/>
+    <path stroke="#FFE39A" d="M32 31L34 32M46 30L44 32M39 40V42M18 16V19M13 43L15 41"/>`,
+  2: mushroomHalves(false),
+  4: `<path fill="#FFAC2E" d="M4 35L37 27L56 46L20 55Z"/>
+    <path fill="#FFCC39" d="M5 27L39 18L56 36L21 46Z"/>
+    <path fill="#FFDF52" d="M4 17L37 6L56 26L21 36Z"/>
+    <path stroke="#FFF6AE" d="M12 18L30 12"/>
+    <g fill="#F99D23" stroke="#A55920" stroke-width="2">
+      <ellipse cx="24" cy="23" rx="4.5" ry="3"/>
+      <ellipse cx="38" cy="16" rx="3" ry="2"/>
+      <ellipse cx="42" cy="24" rx="3" ry="2.5"/>
+    </g>`
+};
+const friedMushroom = mushroomHalves(true);
+function mushroomHalves(fried) {
+  return `<g transform="rotate(-27 18 24)">
+      <path fill="${fried ? '#87442B' : '#C77F3D'}" d="M11 31C-3 33 1 8 17 8S40 33 25 31L27 43H9Z"/>
+      <path fill="${fried ? '#E99240' : '#FFE7BC'}" stroke="none" d="M7 27Q6 14 17 14Q28 14 28 27L21 25L22 39H14L15 25Z"/>
+      <path stroke="#85502A" d="M8 27L13 24M27 27L23 24"/>
+      ${fried ? '<path stroke="#873C22" d="M13 17L10 23M21 17L18 23"/>' : ''}
+    </g>
+    <g transform="rotate(24 39 35)">
+      <path fill="${fried ? '#87442B' : '#C77F3D'}" d="M32 40C15 47 17 16 38 16S62 47 46 40L48 54H29Z"/>
+      <path fill="${fried ? '#FFB651' : '#FFF0CC'}" stroke="none" d="M26 36Q25 22 38 22Q51 22 51 36L43 33L44 50H33L35 33Z"/>
+      <path stroke="#85502A" d="M26 36L33 33M51 36L45 33M39 42V46"/>
+      ${fried ? '<path stroke="#873C22" d="M33 25L30 31M41 25L38 31M48 27L45 33"/>' : ''}
+    </g>`;
+}
+function galleyFoodArt({id, cut, ready}) {
+  if (id === 2 && ready) return friedMushroom;
+  return cut ? galleySlices[id] : drawings[id];
+}
+
+function galleyStation(index, item, burnt = false) {
   const steel = `
     <rect width="112" height="78" fill="#43454D" stroke="none"/>
     <rect x="1" y="1" width="110" height="71" rx="6" fill="#94A6AA"/>
     <path fill="#D9E6E1" stroke="none" d="M4 12V5H108V10H7V65H4Z"/>`;
+  const knife = index === 0 ? `
+      <g class="prep-knife" transform="rotate(14 93 43)">
+        <path fill="#DEE7E8" d="M95 43H79V25Q80 9 95 6Z"/>
+        <path stroke="#FFF" stroke-width="2.5" d="M83 36V24L86 17"/>
+        <rect x="86" y="43" width="10" height="25" rx="3" fill="#435058"/>
+        <path stroke="#FFD9AA" d="M91 50H92M91 61H92"/>
+      </g>` : '';
   const stations = [
     `<rect width="112" height="78" fill="#8A6747" stroke="none"/>
       <rect x="1" y="1" width="110" height="71" rx="6" fill="#E4A561"/>
@@ -48,19 +96,13 @@ function galleyStation(index, foodIndex, burnt = false) {
       <rect x="8" y="10" width="87" height="59" rx="9" fill="#B77941"/>
       <rect x="8" y="6" width="87" height="58" rx="9" fill="#FFDB91"/>
       <path stroke="#CE9252" stroke-width="1.7" d="M25 13H41M13 40H24M69 58H79M63 16H75M46 54L51 58M51 52L58 58M34 28L46 40M42 27L51 36M41 42L57 26"/>
-      <ellipse cx="16" cy="16" rx="3" ry="4" fill="#B87C48" stroke-width="1.7"/>
-      <g transform="rotate(14 93 43)">
-        <path fill="#DEE7E8" d="M95 43H79V25Q80 9 95 6Z"/>
-        <path stroke="#FFF" stroke-width="2.5" d="M83 36V24L86 17"/>
-        <rect x="86" y="43" width="10" height="25" rx="3" fill="#435058"/>
-        <path stroke="#FFD9AA" d="M91 50H92M91 61H92"/>
-      </g>`,
+      <ellipse cx="16" cy="16" rx="3" ry="4" fill="#B87C48" stroke-width="1.7"/>`,
     `${steel}
       <rect x="9" y="8" width="91" height="55" rx="10" fill="#37343B"/>
       <circle cx="16" cy="65" r="5" fill="#EBE6D6"/>
       <path d="M16 65L18 62"/>
       <path d="M81 66H85M91 66H95" stroke="#FFC354"/>
-      <ellipse cx="50" cy="39" rx="36" ry="31" fill="${occupied || burnt ? '#FF7832' : '#565565'}"/>
+      <ellipse cx="50" cy="39" rx="36" ry="31" fill="${item || burnt ? '#FF7832' : '#565565'}"/>
       <path fill="#455059" d="M71 29L97 10Q103 5 107 12Q109 17 104 21L79 40Z"/>
       <path stroke="#F9F3DD" d="M99 16L101 15"/>
       <ellipse cx="49" cy="35" rx="34" ry="30" fill="#64666D"/>
@@ -99,13 +141,15 @@ function galleyStation(index, foodIndex, burnt = false) {
       <path stroke="#FF8351" d="M32 43L35 40M44 48L49 46M55 37L57 35M62 43H65"/>
       <path fill="#ACABB5" d="M42 35C54 23 31 33 34 18C20 12 33 0 45 7C49 0 66 0 65 11C83 13 74 30 62 25Q50 22 50 33Z"/>
       <path d="M34 12L38 11M57 9L60 11" stroke="#E1E4EE"/>`;
-  } else if (index !== 2 && occupied) {
+  } else if (item) {
     const x = [45,49,0,56][index];
     topping = `
       <ellipse cx="${x}" cy="52" rx="23" ry="7" fill="#462E22" opacity=".26" stroke="none"/>
-      <g transform="translate(${x-27} 8) scale(.9)">${drawings[foodIndex]}</g>`;
+      <g transform="translate(${x} 35) scale(${index === 0 && item.cut ? 1.04 : .9}) translate(-30 -30)">
+        <g class="portion">${galleyFoodArt(item)}</g>
+      </g>`;
   }
-  return `<svg aria-hidden="true" viewBox="0 0 112 78" fill="none" stroke="#272322" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${stations[index]}${topping}</svg>`;
+  return `<svg aria-hidden="true" viewBox="0 0 112 78" fill="none" stroke="#272322" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${stations[index]}${topping}${knife}</svg>`;
 }
 
 function galleyChef() {

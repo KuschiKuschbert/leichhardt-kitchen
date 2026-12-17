@@ -41,7 +41,15 @@ function passPanic(board, end) {
   const stars = () => targets.filter(n=>served>=n).length;
   function word(el, text) { if (el.textContent !== text) el.textContent = text; }
   function name(item) {
-    return (item.ready ? 'Ready ' : item.cut ? 'Chopped ' : 'Raw ') + foodNames[item.id].toLowerCase();
+    const foodName = foodNames[item.id].toLowerCase();
+    if (item.ready && item.id === 2) return 'Fried ' + foodName;
+    if (item.cut) return (item.id === 4 ? 'Sliced ' : 'Chopped ') + foodName;
+    return (item.ready ? 'Ready ' : 'Raw ') + foodName;
+  }
+  function artKey(item) {
+    if (!item) return 'empty';
+    if (item.id === 2 && item.ready) return '2-fried';
+    return item.id + (item.cut ? '-cut' : '-whole');
   }
   function guide() {
     if (!hand) return 'Pick food from the pantry below.';
@@ -151,6 +159,9 @@ function passPanic(board, end) {
     if (!t.plated.size && !clean) return say('No plates. Tap the sink to wash.');
     if (!t.plated.size) clean--;
     t.plated.add(hand.id);
+    const icon = t.icons[t.needs.indexOf(hand.id)];
+    icon.innerHTML = svgArt(galleyFoodArt(hand)) + '<small>Plated</small>';
+    icon.classList.add('checked');
     hand = null;
     walk(side ? 56 : 44,15);
     say(t.plated.size === t.needs.length ? 'Tap again to serve ' + t.title + '!' : 'Plated. Bring the next ingredient.');
@@ -225,9 +236,9 @@ function passPanic(board, end) {
   function processFood() {
     if (block.state === 'cutting' && clock >= block.due) {
       block.state = 'take';
-      if (block.item.id === 2) block.item.cut = true;
-      else block.item.ready = true;
-      say('Board ready. Tap Take.');
+      block.item.cut = true;
+      block.item.ready = block.item.id !== 2;
+      say(name(block.item) + '. Tap Take.');
     }
     if (washing && clock >= washDue) {
       clean += washing;
@@ -252,10 +263,10 @@ function passPanic(board, end) {
   }
   function drawStation(i, item, mode, label, fraction = 0) {
     const btn = stations[i];
-    const art = (item?.id ?? '-') + '/' + (mode === 'burnt');
+    const art = mode === 'burnt' ? 'burnt' : artKey(item);
     if (art !== btn.dataset.art) {
       btn.dataset.art = art;
-      btn.innerHTML = galleyStation(i,item?.id,mode==='burnt') + '<span></span><i></i>';
+      btn.innerHTML = galleyStation(i,item,mode==='burnt') + '<span></span><i></i>';
     }
     if (btn.dataset.mode !== mode) btn.dataset.mode = mode;
     word(btn.querySelector('span'), label);
@@ -279,9 +290,9 @@ function passPanic(board, end) {
         'Serve two dishes within 6s for +75.');
     }
     const itemArt = runner.querySelector('b');
-    if (itemArt.dataset.food !== String(hand?.id)) {
-      itemArt.dataset.food = String(hand?.id);
-      itemArt.innerHTML = hand ? food(hand.id) : '';
+    if (itemArt.dataset.food !== artKey(hand)) {
+      itemArt.dataset.food = artKey(hand);
+      itemArt.innerHTML = hand ? svgArt(galleyFoodArt(hand)) : '';
     }
     for (const btn of board.querySelectorAll('.supply')) {
       const held = hand?.id === Number(btn.dataset.food);
@@ -303,7 +314,6 @@ function passPanic(board, end) {
       word(t.label,status);
       t.el.classList.toggle('urgent',left<=6);
       t.el.classList.toggle('can-serve',full);
-      t.needs.forEach((id,j)=>t.icons[j].classList.toggle('checked',t.plated.has(id)));
       const description = t.title + ', ' + t.needs.map(id=>foodNames[id] + ' ' + (t.plated.has(id)?'plated':steps[id])).join(', ') + ', ' + status;
       if (t.el.getAttribute('aria-label') !== description) t.el.setAttribute('aria-label',description);
     }
