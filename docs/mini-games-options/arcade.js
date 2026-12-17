@@ -8,6 +8,37 @@ const storagePrefix = 'kb.secret.arcade.v1.';
 let alias = 0, orderIndex = 0, storageWorks = true, soundOn = false, audioBus;
 const localCache = new Map();
 
+function statRow(id, title, stats) {
+  const labels = {mascot:'Mascot taps', games:'Game taps', jokes:'Jokes', unlocks:'Unlocks', rounds:'Rounds'};
+  const visits = stats ? pointsText(stats.visits)+(stats.visits===1?' visit':' visits') : 'Connecting…';
+  return '<section class="totals" id="'+id+'"><h2>'+title+' · '+visits+'</h2><dl>'+
+    Object.entries(labels).map(([key,label])=>'<div><dt>'+label+'</dt><dd data-stat="'+key+'">'+(stats ? pointsText(stats[key]) : '…')+'</dd></div>').join('')+
+    '</dl></section>';
+}
+
+function practiceStats(event, choice) {
+  const key = 'activity.' + alias;
+  let previous;
+  try { previous = JSON.parse(loadLocal(key)); } catch { previous = null; }
+  const totals = window.LK_MASCOT.tally(previous, event, choice);
+  if (event) {
+    saveLocal(key, JSON.stringify(totals));
+    practiceKitchen(event, choice);
+  }
+  return totals;
+}
+
+// The study has no real staff or shared database. Combine today's practice
+// nicknames on this phone and start a fresh kitchen total at Brisbane midnight.
+function practiceKitchen(event, choice) {
+  const date = gameDate();
+  let record;
+  try { record = JSON.parse(loadLocal('kitchen')); } catch { record = null; }
+  const totals = window.LK_MASCOT.tally(record?.date === date ? record.totals : null, event, choice);
+  if (event) saveLocal('kitchen', JSON.stringify({date,totals}));
+  return totals;
+}
+
 function gameDate() {
   const [d,m,y] = localDay.format(new Date()).split('/');
   return Number(y+m+d);
@@ -62,6 +93,7 @@ function high(ref, player = alias) {
   return date===ref.date && Number.isInteger(score) && score>=0 && score<=100000 ? score : null;
 }
 function record(ref, player, score) {
+  practiceStats('rounds');
   const previous = high(ref,player);
   const eligible = ref.date === gameDate();
   const improved = eligible && (previous === null || previous < score);
@@ -207,14 +239,15 @@ function arcadeMenu(secret) {
     '<div><span class="eyebrow">'+tag+'</span><h2>'+games[id].title+'</h2><p>'+pitch+'</p><div class="plays">'+buttons+'</div></div></article>';
   const playButton = (id,label) => '<button class="primary" data-game="'+id+'" aria-label="Play '+games[id].title+(id==='B'?'':' '+label)+'">'+label+' <span>▶</span></button>';
   show('<header class="top arcade-top">'+(secret ? '<button id="back">← Home</button>' : stamp) +person()+'<button id="sound"></button></header>' +
-    '<section class="arcade"><div class="mast"><h1>The secret menu</h1><span>'+dayText(ref.date)+' · Daily games</span></div>' +
+    '<section class="arcade"><div class="mast"><h1>'+(secret ? 'Ann' : crew[alias][0])+'’s secret menu</h1><span>'+dayText(ref.date)+' · Daily games</span></div>' +
     '<div class="arcade-list">'+
     art('E', 'Kitchen rush · 90s','Solo or two on one phone.',playButton('E','Solo')+'<button class="second" id="pairs">Pairs</button>') +
     art('B','Timing · '+menuTag(gameRef('B'),'10 layers'),'Hit all four hot layers.',playButton('B','Play')) +
     art('C','Strategy · '+menuTag(ref,'18 orders'),'Fill the order in seven moves.',playButton('C','Order '+(orderIndex+1))+'<button class="second" id="levels">Pick order</button>')+
     '</div><div class="menu-tools"><button id="scores">'+trophyIcon()+' Kitchen ladder</button><button id="match">Enter challenge</button></div>'+
+    statRow('chef-stats','On this phone',practiceStats())+statRow('kitchen-stats','Practice kitchen today',practiceKitchen())+
     '<button class="try score-guide" id="medals">How to earn medals · 100,000 max</button>'+
-    '<p class="fine">Fresh rounds at midnight in Queensland.</p>'+
+    '<p class="fine share-note">Practice only. The kitchen total combines all nicknames on this phone.</p>'+
     (secret ? '' : '<button class="try" id="secret">Try the hidden entrance on Home →</button>')+'</section>');
   wireSound();
   if (secret) byId('back').onclick = home;

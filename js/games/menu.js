@@ -3,7 +3,7 @@ import { food, svgArt, goldenEgg, fillings, galleyChef } from './art.js?v=1';
 import { passPanic } from './pass-panic.js?v=1';
 import { burgerDrop } from './burger.js?v=1';
 import { fridgeRaid, raidCount } from './raid.js?v=1';
-import { gameDate, course, pointsText, ladderMarkup, followBoard, submitResult } from './ladder.js?v=1';
+import { gameDate, course, pointsText, ladderMarkup, followBoard, followKitchen, submitResult } from './ladder.js?v=1';
 
 const games = {
   E: { title: 'Pass Panic', kind: 'Kitchen rush', pose: 'flip', rule: 'Prep the food, then tap a ticket to plate.' },
@@ -105,18 +105,33 @@ function generator(seed) {
   };
 }
 
-export function mount(shadow, session, close) {
+function statRow(id, title, stats) {
+  const labels = {mascot:'Mascot taps', games:'Game taps', jokes:'Jokes', unlocks:'Unlocks', rounds:'Rounds'};
+  const visits = stats ? pointsText(stats.visits)+(stats.visits===1?' visit':' visits') : 'Connecting…';
+  return '<section class="totals" id="'+id+'"><h2>'+title+' · '+visits+'</h2><dl>'+
+    Object.entries(labels).map(([key,label])=>'<div><dt>'+label+'</dt><dd data-stat="'+key+'">'+(stats ? pointsText(stats[key]) : '…')+'</dd></div>').join('')+
+    '</dl></section>';
+}
+
+export function mount(shadow, session, close, account, share) {
   const root = document.createElement('main');
   const style = document.createElement('link');
   style.rel = 'stylesheet';
-  style.href = new URL('./games.css?v=1', import.meta.url).href;
+  style.href = new URL('./games.css?v=2', import.meta.url).href;
   const byId = id => shadow.getElementById(id);
   const mascot = pose => '<img alt="" src="art/mascot/' + pose + '-still.png">';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const bests = new Map();
-  let alias = 0, ownAlias = 0, orderIndex = 0, soundOn = false, audioBus, guest = false;
+  const savedAlias = account()?.alias;
+  let alias = crew[savedAlias] ? savedAlias : 0, ownAlias = alias, orderIndex = 0, soundOn = false, audioBus, guest = false;
   let cleanUp = () => {}, disposed = false;
-  function chooseAlias(choice) { alias = choice; if (!guest) ownAlias = choice; }
+  window.LK_MASCOT.gameTaps(root, () => !guest && !disposed && account('games'));
+  function pause() { if (document.hidden) share(); }
+  document.addEventListener('visibilitychange', pause);
+  function chooseAlias(choice) {
+    alias = choice;
+    if (!guest) { ownAlias = choice; account('alias', choice); }
+  }
   function key(ref) { return ref.date + '/' + course(ref) + (guest ? '/guest/' + alias : ''); }
   function high(ref) { return bests.get(key(ref)) ?? null; }
   function remember(ref) {
@@ -126,6 +141,10 @@ export function mount(shadow, session, close) {
     };
   }
   function record(ref, score) {
+    if (!guest && !disposed) {
+      account('rounds');
+      share();
+    }
     const previous = high(ref);
     const eligible = ref.date === gameDate();
     const improved = eligible && (previous === null || previous < score);
@@ -259,19 +278,24 @@ export function mount(shadow, session, close) {
     return score===null ? fallback : 'Best '+pointsText(score);
   }
   function arcadeMenu() {
+    const stats = account();
+    if (!stats) return;
+    const full = session.name(session.id);
+    const first = full.trim().split(/\s+/)[0] || 'Chef';
     const ref = gameRef('C','solo',orderIndex);
     const art = (id,tag,pitch,buttons) => '<article class="arcade-card paper">'+ kitchenPoster(id)+
       '<div><span class="eyebrow">'+tag+'</span><h2>'+games[id].title+'</h2><p>'+pitch+'</p><div class="plays">'+buttons+'</div></div></article>';
     const playButton = (id,label) => '<button class="primary" data-game="'+id+'" aria-label="Play '+games[id].title+(id==='B'?'':' '+label)+'">'+label+' <span>▶</span></button>';
     show('<header class="top arcade-top"><button id="back">← Home</button>'+person(alias)+'<button id="sound"></button></header>' +
-      '<section class="arcade"><div class="mast"><h1>The secret menu</h1><span>'+dayText(ref.date)+' · Daily games</span></div>' +
+      '<section class="arcade"><div class="mast"><h1 class="'+(first.length > 7 ? 'long-name' : '')+'">'+session.esc(first)+'’s secret menu</h1><span>'+dayText(ref.date)+' · Daily games</span></div>' +
       '<div class="arcade-list">'+
       art('E', 'Kitchen rush · 90s','Solo or two on one phone.',playButton('E','Solo')+'<button class="second" id="pairs">Pairs</button>') +
       art('B','Timing · '+menuTag(gameRef('B'),'10 layers'),'Hit all four hot layers.',playButton('B','Play')) +
       art('C','Strategy · '+menuTag(ref,'18 orders'),'Fill the order in seven moves.',playButton('C','Order '+(orderIndex+1))+'<button class="second" id="levels">Pick order</button>')+
       '</div><div class="menu-tools"><button id="scores">'+trophyIcon()+' Kitchen ladder</button><button id="match">Enter challenge</button></div>'+
+      statRow('chef-stats','On this phone',stats)+statRow('kitchen-stats','Kitchen today')+
       '<button class="try score-guide" id="medals">How to earn medals · 100,000 max</button>'+
-      '<p class="fine share-note">Your best scores appear as <strong>'+session.esc(session.name(session.id))+'</strong> on the kitchen ladder. New rounds at midnight.</p></section>');
+      '<p class="fine share-note">Your best scores appear as <strong>'+session.esc(full)+'</strong> on the kitchen ladder. New rounds at midnight.</p></section>');
     wireSound();
     byId('back').onclick = close;
     root.querySelectorAll('[data-game]').forEach(btn=>btn.onclick=()=>{
@@ -284,6 +308,7 @@ export function mount(shadow, session, close) {
     byId('scores').onclick = () => ladderPage(gameRef('E'));
     byId('match').onclick = () => challengePage();
     byId('player').onclick = () => pickPlayer(backToMenu);
+    cleanUp = followKitchen(byId('kitchen-stats'), session, share, arcadeMenu);
   }
   function trophyIcon() {
     return svgArt('<path d="M15 11H5V18Q5 30 21 30M45 11H55V18Q55 30 39 30M30 31V49M15 53H45" stroke="currentColor" stroke-width="5"/><path fill="#ffd466" d="M14 6H46V15Q45 35 30 37Q15 35 14 15Z"/><path fill="#fff5be" d="M30 11L33 17L40 18L35 23L36 29L30 26L24 29L25 23L20 18L27 17Z" stroke-width="2"/>');
@@ -455,12 +480,17 @@ export function mount(shadow, session, close) {
   function dispose() {
     disposed = true;
     cleanUp();
+    document.removeEventListener('visibilitychange', pause);
+    share();
     bests.clear();
     if (audioBus) audioBus.close().catch(() => {});
     shadow.replaceChildren();
   }
   style.onload = () => {
-    if (!disposed && session.valid()) backToMenu();
+    if (!disposed && session.valid()) {
+      account('visits');
+      backToMenu();
+    }
   };
   const back = document.createElement('button');
   back.textContent = 'Back to Home';

@@ -5,7 +5,8 @@
 // The editable source name and the linked stock row are checked together in prep-expiry-hints.test.js.
 // Recipe card words in Sales links (the card line on a row, the filled form, its line picker) are checked in
 // supplier-sales-cards.test.js.
-// Kitchen ladder names and long roster text are exercised in kitchen-games.test.js. Scores are integers.
+// Kitchen ladder names and long roster text are exercised in kitchen-games.test.js.
+// Scores and shared counters accept only integers. The menu uses textContent for incoming totals.
 const L = require('./lib');
 const { R, ok } = L.results();
 const fsKey = p => ['kitchens', L.PIN].concat(p).join('/');

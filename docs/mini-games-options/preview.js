@@ -115,9 +115,11 @@ function home() {
   byId('back').onclick = exitGame;
   const btn = byId('mascot'), quip = byId('kitchen-quips');
   const jokeKey = 'jokes.' + alias;
-  let taps = 0, timer, joke;
+  let taps = 0, timer, joke, actor;
+  function stopActor() { if (actor) { actor.stop(); actor = null; } }
   function reset() {
     clearTimeout(timer);
+    stopActor();
     taps = 0;
     btn.className = '';
     btn.replaceChildren();
@@ -125,15 +127,21 @@ function home() {
     btn.setAttribute('aria-label','Kitchen mascot, play again');
   }
   btn.onclick = () => {
-    if (taps === 7) return menu(true);
+    if (taps === 7) { practiceStats('visits'); return menu(true); }
     btn.className = 'changed';
-    if (++taps === 1) btn.innerHTML = mascot('flip');
+    practiceStats('mascot', ++taps);
+    if (taps === 1) btn.innerHTML = mascot('flip');
     clearTimeout(timer);
     if (taps === 4) {
       let seen;
       try { seen = JSON.parse(loadLocal(jokeKey)); } catch { seen = []; }
       joke = window.LK_MASCOT.drawJoke(seen);
       saveLocal(jokeKey, JSON.stringify(joke.seen));
+      const sheet = '../../art/mascot/' + joke.pose + '-sheet-compact.webp';
+      actor = window.LK_MASCOT.jokeActor(btn, joke, sheet, btn.querySelector('img'));
+    }
+    if (taps >= 4 && taps < 7) {
+      actor.say(taps - 4);
     }
     quip.textContent = taps >= 4 && taps < 7 ? joke.lines[taps - 4] : '';
     // The picture has a fixed bubble. A fallback font can be wider while Caveat loads.
@@ -142,6 +150,7 @@ function home() {
       quip.style.fontSize = (5 * quip.clientWidth / quip.scrollWidth) + 'cqw';
     }
     if (taps === 7) {
+      stopActor();
       btn.innerHTML = '<span id="hatch">' + goldenEgg + 'Play</span>';
       btn.setAttribute('aria-label','Play the daily games');
     }
@@ -152,6 +161,7 @@ function home() {
   document.addEventListener('visibilitychange', reset);
   cleanUp = () => {
     clearTimeout(timer);
+    stopActor();
     document.removeEventListener('pointerdown', elsewhere);
     document.removeEventListener('visibilitychange', reset);
   };
@@ -462,4 +472,5 @@ function results(id, score, isBest, summary) {
   }
   standings();
 }
+window.LK_MASCOT.gameTaps(root, () => !byId('mascot') && practiceStats('games'));
 route();

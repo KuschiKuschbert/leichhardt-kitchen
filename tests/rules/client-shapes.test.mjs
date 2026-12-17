@@ -225,7 +225,19 @@ const ownId = (role, who) => who || 'owner';   // the owner's own record id, whe
 
 // The daily ladder is for personal kitchen sessions, including people with no list editing ticks.
 // These rows use the real emulator clock. game-boards.test.mjs checks midnight itself.
-const PLAYERS = not('ownkit', 'tab', 'fay'), boardPath = () => 'gameDays/' + kday(Date.now()) + '/boards/rush';
+const PLAYERS = not('ownkit', 'tab', 'fay'), tallyPath = () => 'gameDays/' + kday(Date.now()), boardPath = () => tallyPath() + '/boards/rush';
+const tallyWrite = (db, w) => runTransaction(db, async tx => {
+  tx.set(D(db, tallyPath()), { by: w, mascot: increment(7), games: increment(0), jokes: increment(1),
+    unlocks: increment(1), visits: increment(0), rounds: increment(0) }, { merge: true });
+});
+row('Kitchen tally: live totals on a personal device', { ok: PLAYERS, asks: PLAYERS,
+  run: db => listen(D(db, tallyPath())) });
+row('Kitchen tally: first batch of increments through W()', { ok: PLAYERS, asks: PLAYERS,
+  prep: () => put({ [tallyPath()]: null }), run: tallyWrite });
+row('Kitchen tally: add to the existing totals through W()', { ok: PLAYERS, asks: PLAYERS,
+  prep: () => put({ [tallyPath()]: { by: 'bo', mascot: 12, games: 7, jokes: 2, unlocks: 1, visits: 1, rounds: 1 } }),
+  run: tallyWrite });
+row('Kitchen tally: no collection reads', { ok: [], asks: [], run: db => getDocs(C(db, 'gameDays')) });
 row('Kitchen ladder: one live board on a personal device', { ok: PLAYERS, asks: PLAYERS,
   run: db => listen(D(db, boardPath())) });
 row('Kitchen ladder: first result through a guarded W()', { ok: PLAYERS, asks: PLAYERS,
@@ -238,6 +250,8 @@ row('Kitchen ladder: first result through a guarded W()', { ok: PLAYERS, asks: P
 row('Kitchen ladder: improve one result and keep the other player', { ok: PLAYERS, asks: PLAYERS,
   prep: (r, w) => put({ [boardPath()]: { by: 'bo', scores: { bo: 123, [w]: 10000 } } }),
   run: (db, w, r) => W(r, [['set', boardPath(), { scores: { [w]: 100000 } }, true]]) });
+row('Kitchen ladder: server check after a stale result is refused', { ok: PLAYERS, asks: PLAYERS,
+  run: db => getDocFromServer(D(db, boardPath())) });
 row('Kitchen ladder: no collection reads', { ok: [], asks: [],
   run: db => getDocs(C(db, 'gameDays/' + kday(Date.now()) + '/boards')) });
 row('Kitchen ladder: no player can post for someone else', { ok: [], asks: [],

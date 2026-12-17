@@ -2,7 +2,7 @@
    Loaded by js/app.js only when a named person opens Home. Not in the saved shell.
    Each person has their own shuffled set of all 11 actions, kept on this device. On the first Home view
    of the kitchen day where it can play, today's action plays once, then the mascot rests on the Welcome pose.
-   A tap replays today's action and never draws a new one. No reads, no writes, nothing over a list.
+   A tap replays today's action and never draws a new one. No game network traffic on Home.
    Since 17 Nov 2026 he says the welcome: he stands left of the heading, which js/app.js draws as his speech bubble.
    Where that cannot be (an older js/app.js, no room under the top bar) he takes his older places: the right end
    of the Welcome row, then the Your day card, then room kept in the heading; only a name that cannot wrap leaves
@@ -43,20 +43,27 @@
   // Saved on this device, one record per staff id: the actions still to come this round, the last one shown,
   // the kitchen day it was drawn and whether it has played. Never out of date: the day stamp only gates a new draw.
   // If the phone refuses storage, the record lives in this page's memory so a return to Home stays still.
-  function load(id) {
-    var r = null;
-    if (!unsaved[id]) {
-      try { r = JSON.parse(localStorage.getItem(KEY + id) || 'null'); } catch (e) { r = null; }
+  function localRecord(key) {
+    if (!unsaved[key]) {
+      try {
+        var raw = localStorage.getItem(key);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
     }
+    return memo[key] ? JSON.parse(memo[key]) : null;
+  }
+  function saveRecord(key, r) {
+    memo[key] = JSON.stringify(r);
+    // A full phone may still return stale data. Keep the latest copy until a save works.
+    try { localStorage.setItem(key, memo[key]); delete unsaved[key]; }
+    catch (e) { unsaved[key] = true; }
+  }
+  function load(id) {
+    var r = localRecord(KEY + id);
     if (r && Array.isArray(r.bag) && r.bag.every(function (x) { return ALL.indexOf(x) >= 0; }) && (!r.today || ALL.indexOf(r.today) >= 0)) return r;
-    return memo[id] ? JSON.parse(JSON.stringify(memo[id])) : blank();
+    return blank();
   }
-  function save(id, r) {
-    memo[id] = JSON.parse(JSON.stringify(r));
-    // A phone with full storage can still read an older record. Keep our newer draw until a save works.
-    try { localStorage.setItem(KEY + id, JSON.stringify(r)); delete unsaved[id]; }
-    catch (e) { unsaved[id] = true; }
-  }
+  function save(id, r) { saveRecord(KEY + id, r); }
   // Today's action: a new kitchen day takes the next one from the set. An empty set reshuffles all 11
   // and never starts with the action shown last, so no action shows two days running.
   function draw(id, day, rec) {
@@ -70,16 +77,26 @@
   // One joke per run of taps. Only its number goes in the cook's local mascot record.
   // The practice page uses the same draw with its own history, separate from the book.
   var JOKES = [
-    ['Ding! Order up!', 'Oi, I’m not a bell!', 'Fine. One more ding.'],
-    ['Easy, chef!', 'I bruise like avo.', 'One more. Gently.'],
-    ['Who’s there?', 'Oh. Your finger.', 'Knock once more.'],
-    ['I’m on a break!', 'Well, that was it.', 'Tap me back in.'],
-    ['Psst. Act casual.', 'Chef’s looking.', 'Quick! Tap now!'],
-    ['Am I a spud?', 'I feel mashed.', 'One last mash!'],
-    ['You knead me?', 'I’m on a roll.', 'One last poke.'],
-    ['I won’t talk.', 'Is that a chip?', 'OK, one more tap.'],
-    ['Oi! My hat!', 'It’s gone wonky.', 'Tap it straight.'],
-    ['I hid the key.', 'Inside an egg.', 'Give it a crack!']
+    { kind: 'bell', pose: 'welcome', frames: ['01234', '45432', '23453'],
+      lines: ['Ding! Order up!', 'Oi, I’m not a bell!', 'Fine. One more ding.'] },
+    { kind: 'avo', pose: 'idle', frames: ['02120', '32321', '45672'],
+      lines: ['Easy, chef!', 'I bruise like avo.', 'One more. Gently.'] },
+    { kind: 'knock', pose: 'welcome', frames: ['01231', '23234', '43435'],
+      lines: ['Who’s there?', 'Oh. Your finger.', 'Knock once more.'] },
+    { kind: 'break', pose: 'idle', frames: ['01222', '22345', '56701'],
+      lines: ['I’m on a break!', 'Well, that was it.', 'Tap me back in.'] },
+    { kind: 'sneak', pose: 'look-around', frames: ['01221', '23455', '54367'],
+      lines: ['Psst. Act casual.', 'Chef’s looking.', 'Quick! Tap now!'] },
+    { kind: 'spud', pose: 'smash', frames: ['01212', '12345', '12346'],
+      lines: ['Am I a spud?', 'I feel mashed.', 'One last mash!'] },
+    { kind: 'roll', pose: 'build', frames: ['01232', '23454', '45677'],
+      lines: ['You knead me?', 'I’m on a roll.', 'One last poke.'] },
+    { kind: 'chip', pose: 'burger', frames: ['01212', '12343', '34567'],
+      lines: ['I won’t talk.', 'Is that a chip?', 'OK, one more tap.'] },
+    { kind: 'hat', pose: 'welcome', frames: ['01234', '43452', '23456'],
+      lines: ['Oi! My hat!', 'It’s gone wonky.', 'Tap it straight.'] },
+    { kind: 'egg', pose: 'ready-to-cook', frames: ['01234', '44455', '34567'],
+      lines: ['I hid the key.', 'Inside an egg.', 'Give it a crack!'] }
   ];
   function drawJoke(seen) {
     var all = JOKES.map(function (_, i) { return i; });
@@ -92,7 +109,7 @@
       seen = [];
     }
     var pick = left[Math.floor(Math.random() * left.length)];
-    return { lines: JOKES[pick].slice(), seen: seen.concat(pick) };
+    return Object.assign({ seen: seen.concat(pick) }, JOKES[pick]);
   }
 
   /* Festive hats on Home (head chef, 17 Nov 2026; docs/kitchen-mascot.md, Festive hats on Home). js/app.js says which
@@ -147,6 +164,119 @@
     ctx.restore();
   }
   function image(file, ok, no) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = no; i.src = ART + file + V; return i; }
+
+  // Four source pixels make one square on the phone. The last frame also works on its own.
+  function jokeProp(ctx, kind, beat, phase) {
+    var colours = { k: '#18151d', w: '#fffdf1', h: '#fff5a0', y: '#ffcc23', o: '#f08214', r: '#f3442d',
+      c: '#9ce5ee', b: '#87411f', d: '#3b792d', g: '#93d33c', a: '#e3f985', s: '#b8c9dc' };
+    var hop = [0, 2, 3, 1, 0][phase], sway = [0, 1, -1, 1, 0][phase], rise = beat + hop;
+    function stamp(x, y, art) {
+      art.split(' ').forEach(function (row, j) {
+        for (var i = 0; i < row.length; i++) {
+          if (row[i] === '.') continue;
+          ctx.fillStyle = colours[row[i]];
+          ctx.fillRect(4 * (x + i), 4 * (y + j), 4, 4);
+        }
+      });
+    }
+    function sparkle(x, y) {
+      stamp(x, y, '....k ....k ...kyk ..kywyk kkwwwwwkk ..kywyk ...kyk ....k ....k');
+    }
+    var puff = '..kkk .kwwwkk kwwwwwsk kwwwwssk .kssssk ..kkkk';
+    ctx.save();
+    if (kind === 'bell') {
+      stamp(32 + sway, 39 - rise, '.....kkkk .....kwwk .....kkkk ...kkkyykkk ..kwhyyyyyok .kwhyyyyyyook .khyyyyyyyook .kyyyyyyyyook .kooooooooook kkkkkkkkkkkkkk ksswwwwwwssssk kkkkkkkkkkkkkk');
+      stamp(38 + sway, 31 - rise, '....kk ...kyk ..kyk ..kk..kkk ....kkyyk ....kkkk');
+    } else if (kind === 'avo') {
+      stamp(34 - sway, 37 - hop, '......kkk .....kggdk ....kwagdk ...kwgaagdk ..kwgaaagdk .kwgaaaaagdk .kgaabbbagdk kgabhoobbggk kgabooobbgdk kgabboobbgdk kdgaabbbagdk .kdgaaaagdk .kddggggddk ..kkddddkk ....kkkk');
+      if (beat) stamp(41 - sway, 40 - hop, beat === 1 ? 'b' : 'bb .bb');
+    } else if (kind === 'knock') {
+      stamp(0, 23 - rise, 'kk kyk kyk .kyk .kyk ..kk kk kkyykk ..kkkk');
+    } else if (kind === 'break') {
+      stamp(38 + sway, 33 - rise, '.kk...kk kk...kk kk...kk .kk...kk .kk...kk kk...kk');
+      stamp(32, 40 - hop, 'kkkkkkkkkkk kwbbbbbbbwkkk kwwwwwwwwckwwk kwwwwwwwwck.kwk kwwrrwrrwck.kwk kwwrrrrrwckwsk kwcwrrrwwckkk kwccwrwccsk .kcccccssk ..kkkkkkk');
+    } else if (kind === 'sneak') {
+      stamp(5 - sway, 3 - hop, '.kkkkk kwrrrok kwrrrok kwrrrok .krrrk .krrrk .krrrk ..krk ..kkk . ..kkk .kwrok .krrrk ..kkk');
+    } else if (kind === 'spud') {
+      stamp(32 + hop, 40 - hop, '...kk.....kk ...kyk...kyk k..kwyk.kyk .kkyyykkyk ..khywwyyyykk ...kywwwykk ..kyywyok .kkkkkkkk');
+      stamp(39, 31 - rise, '..kk .khok .kok ..k');
+    } else if (kind === 'roll') {
+      stamp(7 - rise, 42 - hop, puff);
+      stamp(33 + rise, 41 - rise, puff);
+      stamp(40 + sway, 33 - rise, '.kk kwwk .kk');
+    } else if (kind === 'chip') {
+      stamp([32, 35, 39, 41, 40][phase], [38, 33, 28, 25, 31][phase] - beat,
+        '...kkk ..khwwk ..khyok ..khyok .khyok .khyok .khyok khyok khyok kyyok .kkk');
+      if (phase >= 2) stamp(38, 42 - beat, '.k..kk .k..kk k...k');
+    } else if (kind === 'hat') {
+      sparkle(3 + sway, 7 - hop);
+      if (beat) stamp(39, 8 - rise, '..k .kyk kywyk .kyk ..k');
+    } else if (kind === 'egg') {
+      stamp(34 + sway, 37 - hop, '....kkkk ...khyyyk ..khwhyyok ..kwhyyyok .khwhyyyyok .khyyyyyyok khyyyyyyyook khyyyyyyyook kyyyyyyyyook kyyyyyyyyook .kyyyyyyook .koyyyyyook ..kooooook ...kkkkkk');
+      if (beat === 2) stamp(35 + sway, 41 - hop, '........k ...k...kk k.k.k.kk .k...kk .....k ....k ....kk');
+    }
+    ctx.restore();
+  }
+
+  // Keep the daily greeting on its own canvas. Only a fourth tap asks for the
+  // matching sheet. If it is slow or missing, animate the prop over the still.
+  function jokeActor(btn, joke, src, still, festive) {
+    var cv = document.createElement('canvas'), ctx = cv.getContext('2d'), under = btn.firstElementChild;
+    var sheet = new Image(), beat = 0, phase = 0, timer;
+    cv.width = 192; cv.height = 256;
+    cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none';
+    cv.setAttribute('aria-hidden', 'true');
+    cv.dataset.reaction = joke.kind;
+    btn.appendChild(cv);
+    function paint() {
+      if (!ctx || !cv.isConnected) return;
+      var frame = Number(joke.frames[beat][phase]), hasSheet = sheet.naturalWidth > 0;
+      cv.dataset.beat = beat;
+      cv.dataset.phase = phase;
+      ctx.clearRect(0, 0, 192, 256);
+      ctx.imageSmoothingEnabled = false;
+      if (hasSheet || (still && still.naturalWidth)) {
+        under.style.visibility = 'hidden';
+        if (hasSheet) ctx.drawImage(sheet, frame % 4 * 192, Math.floor(frame / 4) * 256, 192, 256, 0, 0, 192, 256);
+        else ctx.drawImage(still, 0, 0, 192, 256);
+        var pose = hasSheet ? joke.pose : 'welcome', index = hasSheet ? frame : 8;
+        if (festive) hatDraw(ctx, festive, pose, index);
+        else if (joke.kind === 'hat') {
+          var tip = HEAD[pose][index + 1];
+          ctx.save();
+          ctx.translate(tip[0], tip[1] + 14);
+          ctx.rotate([0.05, -0.38, 0][beat] + [0, 0.14, -0.11, 0.05, 0][phase]);
+          ctx.fillStyle = INK.k;
+          ctx.fillRect(-26, -22, 52, 32); ctx.fillRect(-34, -28, 68, 22); ctx.fillRect(-18, -36, 36, 12);
+          ctx.fillStyle = INK.w;
+          ctx.fillRect(-22, -20, 44, 26); ctx.fillRect(-30, -24, 60, 14); ctx.fillRect(-14, -32, 28, 12);
+          ctx.fillStyle = INK.W; ctx.fillRect(-22, -4, 44, 4);
+          ctx.restore();
+        }
+      }
+      ctx.save();
+      if (!hasSheet) ctx.translate(0, 4 - 4 * beat);
+      jokeProp(ctx, joke.kind, beat, phase);
+      ctx.restore();
+    }
+    sheet.onload = paint;
+    sheet.src = src;
+    function advance() {
+      paint();
+      if (phase < 4 && cv.isConnected) timer = setTimeout(function () { phase++; advance(); }, 110);
+    }
+    return {
+      say: function (line) {
+        clearTimeout(timer);
+        beat = line; phase = reduced.matches ? 4 : 0;
+        advance();
+      },
+      wear: function (name) { festive = name; paint(); },
+      stop: function () {
+        clearTimeout(timer); sheet.onload = null; cv.remove(); under.style.visibility = '';
+      }
+    };
+  }
 
   function textBoxes(el) {
     var out = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), t, r;
@@ -231,6 +361,82 @@
     return null;
   }
 
+  // Only totals and a preset nickname number. The cook's name always comes from the current sign-in.
+  // A missing or older record starts at zero. Personal totals outlast the daily score reset.
+  function tally(previous, event, choice) {
+    var totals = {};
+    ['mascot', 'jokes', 'unlocks', 'visits', 'games', 'rounds', 'alias'].forEach(function (key) {
+      var n = previous && previous[key];
+      totals[key] = Number.isSafeInteger(n) && n >= 0 ? n : 0;
+    });
+    if (event === 'alias') totals.alias = choice;
+    else if (event === 'mascot') {
+      totals.mascot++;
+      if (choice === 4) totals.jokes++;
+      if (choice === 7) totals.unlocks++;
+    } else if (event) totals[event]++;
+    return totals;
+  }
+
+  // Separate from today's action. Only unsent counts for the current Queensland
+  // day can join the kitchen tally. They stay on the phone until the cook plays.
+  function pending(record, day, event, choice) {
+    var delta = tally(record && record.day === day ? record.pending : null, event, choice);
+    delete delta.alias;
+    return delta;
+  }
+  function activity(id, event, choice) {
+    var key = 'lk.arcade.' + id;
+    var record = localRecord(key), totals = tally(record, event, choice);
+    if (event) {
+      totals.day = today();
+      totals.pending = pending(record, totals.day, event, choice);
+      saveRecord(key, totals);
+    }
+    return totals;
+  }
+
+  async function shareTally(session) {
+    if (!session.valid() || !navigator.onLine) return false;
+    var key = 'lk.arcade.' + session.id, day = today(), record = localRecord(key);
+    var batch = pending(record, day), fields = Object.keys(batch);
+    if (!fields.some(function (k) { return batch[k]; })) return true;
+    // Reserve the batch before awaiting the network. A fast return to the menu
+    // cannot send it twice, and new taps can accumulate during the save.
+    delete record.pending;
+    saveRecord(key, record);
+    try {
+      await session.addTally(day, batch);
+      return true;
+    } catch (e) {
+      // A dropped acknowledgement may already have added the taps. Never
+      // blindly replay an increment. Only put definite refusals back.
+      if (['cancelled', 'permission-denied', 'aborted'].indexOf(e.code) < 0) return false;
+      record = localRecord(key);
+      if (day === today() && record && record.day === day) {
+        var rest = pending(record, day);
+        fields.forEach(function (k) { rest[k] += batch[k]; });
+        record.pending = rest;
+        saveRecord(key, record);
+      }
+      return false;
+    }
+  }
+
+  // Count each enabled control once. The burger takes a press on contact, and a second
+  // finger in Pairs can release without a click. Keyboard and assistive clicks have detail zero.
+  function gameTaps(root, count) {
+    function pressed(e) {
+      if (e.button !== 0 || (e.type === 'click' && e.detail !== 0)) return;
+      if (!e.target.closest('button:enabled, summary, select:enabled')) return;
+      var stats = count();
+      var label = root.querySelector('#chef-stats [data-stat="games"]');
+      if (label && stats) label.textContent = stats.games.toLocaleString('en-AU');
+    }
+    root.addEventListener('pointerdown', pressed, true);
+    root.addEventListener('click', pressed, true);
+  }
+
   // Only an explicit Play opens the games. The native dialog keeps taps and Tab off Home,
   // and the book's sheet queue waits for it. A later import cannot outlive this session.
   function openGames(session) {
@@ -265,7 +471,11 @@
     document.addEventListener('visibilitychange', check, listen);
     window.addEventListener('hashchange', closeGames, listen);
     window.addEventListener('pagehide', closeGames, listen);
-    import('./games/menu.js?v=1').then(function (games) {
+    function account(event, choice) {
+      if (!session.valid()) return null;
+      return activity(session.id, event, choice);
+    }
+    import('./games/menu.js?v=2').then(function (games) {
       check();
       if (!page.open) return;
       box.id = 'kitchen-games';
@@ -273,7 +483,7 @@
       var message = page.firstElementChild;
       message.hidden = true;
       page.appendChild(box);
-      dispose = games.mount(box.attachShadow({ mode: 'open' }), session, closeGames);
+      dispose = games.mount(box.attachShadow({ mode: 'open' }), session, closeGames, account, function () { return shareTally(session); });
     }).catch(function () {
       if (!page.open) return;
       box.remove();
@@ -334,7 +544,7 @@
     }
     // The greeting still sets the size of the row, even if the name or shift changes mid-joke.
     // Use a separate live region so we never replace the heading or move the tap target.
-    var taps = 0, tapTimer, hatch, quip, joke;
+    var taps = 0, tapTimer, hatch, quip, joke, actor;
     function placeQuip() {
       var h = host.querySelector('#rtitle.hm-welcome');
       if (!h || !quip) return;
@@ -348,6 +558,7 @@
       if (quip.scrollWidth > quip.clientWidth) s.fontSize = (1.25 * quip.clientWidth / quip.scrollWidth) + 'rem';
     }
     function clearQuip() {
+      if (actor) { actor.stop(); actor = null; }
       if (quip) { quip.remove(); quip = null; }
     }
     function resetTaps() {
@@ -374,23 +585,27 @@
       var d = today(), r = load(id);
       if (r.day !== d) { r = draw(id, d, r); save(id, r); }
       play(r.today, true);
-      if (!P || !P.gameSession) return;
+      var ready = P && P.gameSession && P.gameSession();
+      if (!ready || ready.id !== id) { resetTaps(); return; }
       if (!taps) document.addEventListener('pointerdown', elsewhere);
       clearTimeout(tapTimer);
-      if (++taps < 4) { tapTimer = setTimeout(resetTaps, 2000); return; }
-      var ready = P.gameSession();
-      if (!ready || ready.id !== id) { resetTaps(); return; }
+      activity(id, 'mascot', ++taps);
+      if (taps === 4) {
+        joke = drawJoke(r.jokes);
+        r.jokes = joke.seen;
+        save(id, r);
+      }
+      if (taps < 4) { tapTimer = setTimeout(resetTaps, 2000); return; }
       if (taps < 7) {
         if (!quip) {
-          joke = drawJoke(r.jokes);
-          r.jokes = joke.seen;
-          save(id, r);
           quip = document.createElement('span');
           quip.id = 'kitchen-quips'; quip.className = 'wall-h hm-welcome hm-say';
           quip.setAttribute('role', 'status'); quip.setAttribute('aria-atomic', 'true');
           quip.style.cssText = 'position:absolute;pointer-events:none;margin:0;display:grid;place-items:center;white-space:nowrap;line-height:1';
           host.appendChild(quip);
+          actor = jokeActor(btn, joke, ART + joke.pose + '-sheet-compact.webp' + V, rests.welcome, wear);
         }
+        actor.say(taps - 4);
         quip.textContent = joke.lines[taps - 4];
         placeQuip();
         tapTimer = setTimeout(resetTaps, 3000);
@@ -442,6 +657,7 @@
       h = HATS[h] ? h : '';
       if (h === wear) return;
       wear = h;
+      if (actor) actor.wear(h);
       if (!playing && rests.welcome && btn.getAttribute('data-state') === 'rest') paintImg(rests.welcome, null, 'welcome');
     };
     this.state = function () { return { id: id, clip: clip, frame: frame, playing: playing, plays: plays, scheduled: !!timer, hidden: btn.hidden, mounted: btn.isConnected, rest: btn.getAttribute('data-state'), hat: wear }; };
@@ -516,7 +732,8 @@
   window.LK_MASCOT = {
     api: API, mount: mount, unmount: unmount,
     // Since 17 Nov 2026 he can stand beside the welcome and say it (js/app.js asks before drawing the bubble).
-    say: 1, artOff: function () { return artOff; }, drawJoke: drawJoke,
+    say: 1, artOff: function () { return artOff; }, drawJoke: drawJoke, jokeActor: jokeActor,
+    tally: tally, gameTaps: gameTaps,
     // Since 17 Nov 2026 the hats he can wear on Home (mount()'s person.hat).
     hats: Object.keys(HATS),
     sprite: function () { lastSprite = Sprite(); return lastSprite; },

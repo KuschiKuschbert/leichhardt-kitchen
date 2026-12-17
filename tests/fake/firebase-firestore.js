@@ -257,8 +257,8 @@ function colRefused(ref, list) {
   if (c === 'gameDays') {
     const signed = kitchenReader(ref);
     const currentDay = new Date(requestNow() + 36000000).toISOString().slice(0, 10);
-    return list || rel.length !== 4 || rel[1] !== currentDay || rel[2] !== 'boards' ||
-      !/^(rush|pairs|burger|fridge([1-9]|1[0-8]))$/.test(rel[3]) || !signed ||
+    const board = rel.length === 4 && rel[2] === 'boards' && /^(rush|pairs|burger|fridge([1-9]|1[0-8]))$/.test(rel[3]);
+    return list || (rel.length !== 2 && !board) || rel[1] !== currentDay || !signed ||
       !(cfgOf(ref).staffIds || []).includes(signed) || store[rootOfRef(ref) + '/sessions/' + authUid(ref)].mode !== 'personal';
   }
   if (c === 'nightClose') {
@@ -809,6 +809,12 @@ function commitOps(ops) {
     const path = key(o.ref.path), old = store[path], next = o.kind === 'delete' ? null : after(o), c = cfgOf(o.ref), changes = fieldsChanged(old, next);
     if (o.ref.path[2] === 'gameDays') {
       const by = kitchenReader(o.ref), before = old ? old.scores : {};
+      if (o.ref.path.length === 4) {
+        const fields = ['mascot','games','jokes','unlocks','visits','rounds'];
+        if (!next || colRefused(o.ref, false) || !exactKeys(next, ['by', ...fields]) || next.by !== by) return true;
+        const changes = fields.map(k => resolveVal(next[k], old?.[k], stamp) - (old?.[k] ?? 0));
+        return !changes.some(n => n > 0) || changes.some((n, i) => !Number.isSafeInteger(n) || n < 0 || n > (i < 2 ? 50000 : 10000));
+      }
       // A merged map keeps the scores set by the other phones, as applyOp does.
       const scores = next && resolveVal(next.scores, o.merge ? before : {}, stamp);
       return colRefused(o.ref, false) || !exactKeys(next, ['by', 'scores']) || next.by !== by ||

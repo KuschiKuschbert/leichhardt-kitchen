@@ -4,9 +4,15 @@ const L = require('./lib');
 const G = require('./game-round');
 const { R, ok } = L.results();
 const config = ['kitchens', L.PIN, 'config', 'main'].join('/');
-const { key, game, tap, status, read, other } = G;
-const calls = p => p.evaluate(() => __fake.bill.filter(r => r.path.includes('/gameDays/')));
-const writes = p => p.evaluate(() => __fake.writes.flat().filter(r => r.path.includes('/gameDays/')));
+const { key, game, tap, status, read, other, kitchen, counted } = G;
+const daily = G.daily();
+const sam = { by: 'sam', mascot: 14, games: 12, jokes: 2, unlocks: 2, visits: 2, rounds: 1 };
+const calls = p => p.evaluate(() => __fake.bill.filter(r => r.path.includes('/boards/')));
+const writes = p => p.evaluate(() => __fake.writes.flat().filter(r => r.path.includes('/boards/')));
+const quiet = p => p.evaluate(() => !__fake.reads.some(k => k.includes('/gameDays/')) &&
+  ![...__fake.bill, ...__fake.refused, ...__fake.writes.flat()].some(r => r.path.includes('/gameDays/')));
+const tallyWrites = p => p.evaluate(k => __fake.writes.flat().filter(r => r.path === k).length, daily);
+const tallyReads = p => p.evaluate(k => __fake.bill.filter(r => r.path === k && r.kind.startsWith('listen')).length, daily);
 const fits = p => p.locator('#kitchen-games').evaluate(el => el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().right <= innerWidth + 1);
 const board = (by, scores) => ({ by, scores });
 const text = p => game(p, '.ladder li').allTextContents();
@@ -26,6 +32,7 @@ const menu = async p => { await G.reveal(p); await G.play(p); };
     } finally { await p.context().close(); }
   }
   await check('Reveal and live scores', { extra: {
+    [daily]: sam,
     [key('rush')]: board('sam', { sam: 15000, ann: 15000, bo: 500 }),
     [key('pairs')]: board('bo', { bo: 31750 }),
     [key('burger')]: board('ann', { ann: 61900 }),
@@ -40,7 +47,7 @@ const menu = async p => { await G.reveal(p); await G.play(p); };
     await p.locator('.mascot').waitFor();
     const before = await layout();
     await G.reveal(p, 3);
-    ok(!await G.quip(p) && await G.hidden(p), 'Three mascot taps still give ordinary replay');
+    ok(await G.clear(p) && await G.hidden(p), 'Three mascot taps still give ordinary replay');
     const lines = new Set();
     for (let i = 4; i <= 6; i++) {
       await G.reveal(p, 1);
@@ -50,10 +57,44 @@ const menu = async p => { await G.reveal(p); await G.play(p); };
       ok(await layout() === before, 'Tap ' + i + ' leaves the mascot, greeting and Home cards in place');
     }
     await G.reveal(p, 1);
-    ok(await p.isVisible('#kitchen-play') && !await G.quip(p) && !await p.isVisible('#kitchen-games') && await layout() === before,
-      'The seventh tap clears the remark and reveals Play without moving Home or starting a game');
+    ok(await p.isVisible('#kitchen-play') && await G.clear(p) && !await p.isVisible('#kitchen-games') && await layout() === before,
+      'Tap seven removes the joke and reaction and reveals Play without moving Home or starting a game');
+    ok(await quiet(p), 'Home and all seven taps read and write nothing for the games');
     await G.play(p);
     ok(await game(p, '[data-game]').count() === 3 && await fits(p), 'The three choices fit on the phone');
+    const stats = await G.stats(p);
+    ok(await G.named(p, 'Ann') && stats.mascot === '7' && stats.jokes === '1' && stats.unlocks === '1' &&
+      stats.games === '0' && stats.rounds === '0', 'Ann sees seven mascot taps, one joke and one unlock before playing');
+    await counted(p, 'mascot', 21);
+    const totals = await kitchen(p), saved = await read(p, daily);
+    ok(totals.jokes === '3' && totals.unlocks === '3' && totals.games === '12' && totals.rounds === '1' &&
+      await game(p, '#kitchen-stats h2').filter({ hasText: /3 visits/i }).isVisible(), 'The kitchen combines Ann’s first visit with Sam’s two');
+    ok(await tallyWrites(p) === 1 && saved.by === 'ann' && saved.visits === 3 && saved.mascot === 21 &&
+      Object.keys(saved).sort().join() === 'by,games,jokes,mascot,rounds,unlocks,visits', 'Play saves one daily total without names, nicknames or scores');
+    await other(p, daily, { ...sam, mascot: 28, jokes: 4, unlocks: 4, visits: 4 });
+    await counted(p, 'mascot', 28);
+    ok((await G.stats(p)).mascot === '7' && (await kitchen(p)).jokes === '4', 'Sam’s next visit changes only the kitchen row on Ann’s open menu');
+    await p.context().setOffline(true);
+    await status(p, '#kitchen-stats h2', /offline/i);
+    ok(!Object.values(await kitchen(p)).some(n => /\d/.test(n)) && (await G.stats(p)).mascot === '7',
+      'Offline hides the stale kitchen numbers and keeps Ann’s own totals');
+    await p.context().setOffline(false);
+    await counted(p, 'mascot', 28);
+    await tap(p, '#player');
+    const option = game(p, '[data-player][aria-pressed="false"]').first();
+    const nickname = await option.locator('span').innerText();
+    await option.tap();
+    ok((await G.stats(p)).games === '2', 'Choosing a challenge nickname takes two game taps');
+    await counted(p, 'games', 14);
+    ok(await tallyWrites(p) === 2, 'Both nickname taps reach the kitchen together on return to the menu');
+    await tap(p, '#back');
+    await p.locator('#kitchen-games').waitFor({ state: 'detached' });
+    await L.waitFor(p, k => __fake.dump()[k].games === 15, daily);
+    ok(await tallyWrites(p) === 3, 'Leaving the menu sends the final tap once');
+    await menu(p);
+    await counted(p, 'mascot', 35);
+    ok(await G.named(p, 'Ann') && await game(p, '#player').filter({ hasText: nickname }).isVisible() &&
+      (await G.stats(p)).mascot === '14', 'After Home, Ann keeps her challenge nickname and sees fourteen mascot taps');
     ok(!(await calls(p)).length, 'Home, replay and the secret menu read no scores');
     await tap(p, '#scores');
     await ready(p, '15,000');
@@ -86,12 +127,12 @@ const menu = async p => { await G.reveal(p); await G.play(p); };
     await p.reload();
     await p.locator('.mascot').waitFor();
     first.push(...await G.jokes(p, 5));
-    ok(G.fullSet(first), 'Ann sees all ten jokes once, even with a reload halfway through');
+    ok(G.fullSet(first), 'All ten jokes get their own three reactions, even with a reload halfway through');
     const next = await G.jokes(p, 10);
     const sorted = draws => draws.map(lines => JSON.stringify(lines)).sort().join();
     ok(G.fullSet(next) && sorted(first) === sorted(next), 'After ten draws the same jokes return with their three lines in order');
-    ok(first[9][0] !== next[0][0], 'The first joke after a shuffle is different from the last one');
-    ok(await G.hidden(p) && !(await calls(p)).length, 'Interrupted jokes never open a game or read scores');
+    ok(first[9].reaction !== next[0].reaction, 'The first joke after a shuffle is different from the last one');
+    ok(await G.hidden(p) && await quiet(p), 'Interrupted jokes never open a game or contact the shared kitchen');
     // Reads can still return the last saved joke after storage fills up.
     await p.evaluate(() => {
       const set = Storage.prototype.setItem;
@@ -107,14 +148,24 @@ const menu = async p => { await G.reveal(p); await G.play(p); };
     await G.reveal(p, 3);
     await p.clock.fastForward(2100);
     await G.reveal(p, 1);
-    ok(!await G.quip(p) && await G.hidden(p), 'A two-second gap starts the early taps again');
-    await G.reveal(p, 3);
+    ok(await G.clear(p) && await G.hidden(p), 'A two-second gap starts the early taps again');
+    await G.reveal(p, 2);
+    const start = await G.frame(p, true);
     const interrupted = await G.quip(p);
-    ok(!!interrupted, 'The first line arrives on the new fourth tap');
+    await p.clock.runFor(230);
+    const middle = await G.frame(p);
+    await p.clock.runFor(290);
+    const end = await G.frame(p);
+    ok(interrupted && start?.phase === '0' && end?.phase === '4' && start.art && middle?.art && end.art &&
+      (start.art !== middle.art || middle.art !== end.art) &&
+      await p.locator('.mascot canvas').count() === 2, 'Tap four animates a separate drawing over the ordinary mascot');
     await p.clock.fastForward(3100);
-    ok(!await G.quip(p) && await G.hidden(p), 'A three-second gap clears the remark');
-    await G.reveal(p, 4);
+    ok(await G.clear(p) && await p.isVisible('.mascot canvas') && await G.hidden(p), 'A three-second gap restores the ordinary mascot');
+    await p.emulateMedia({ reducedMotion: 'reduce' });
+    await G.reveal(p, 3);
+    const still = await G.frame(p, true);
     const fresh = await G.quip(p);
+    ok(still?.phase === '4' && !!still.art, 'Reduced motion shows the final pose straight away');
     ok(fresh && fresh !== interrupted, 'An interruption after line one still uses up that joke');
     await p.clock.fastForward(2500);
     await G.reveal(p, 2);
@@ -122,7 +173,7 @@ const menu = async p => { await G.reveal(p); await G.play(p); };
     ok(last && last !== fresh && await G.hidden(p), 'A pause shorter than three seconds keeps the joke going through tap six');
     await p.locator('.wall-date').tap();
     await G.reveal(p, 1);
-    ok(!await G.quip(p) && await G.hidden(p) && !(await calls(p)).length, 'Tapping elsewhere cancels the reveal without reading the ladder');
+    ok(await G.clear(p) && await G.hidden(p) && await quiet(p), 'Tapping elsewhere removes the reaction without reading or writing game data');
     await G.reveal(p, 6);
     await p.clock.fastForward(12010);
     ok(!await G.quip(p) && await G.hidden(p), 'Play goes away after twelve seconds');
@@ -134,12 +185,16 @@ const menu = async p => { await G.reveal(p); await G.play(p); };
 
   await check('Send and retry', { extra: { [G.fridge]: board('sam', { sam: 75000, bo: 50000 }) } }, async p => {
     await menu(p);
+    await counted(p, 'mascot', 7);
     await tap(p, '[data-game="C"]');
+    const watched = await tallyReads(p);
+    await other(p, daily, { ...sam, games: 0, rounds: 0 });
     await G.order(p);
+    ok(await tallyReads(p) === watched && await tallyWrites(p) === 1, 'The puzzle stops the kitchen listener and seven moves make no extra writes');
     await tap(p, '#undo');
     ok(!await game(p, '#go').count() && !(await writes(p)).length, 'Undo on move seven never publishes the provisional score');
     await game(p, '.tile').nth(21).tap();
-    await p.evaluate(() => { __fake.failReads = /gameDays/; });
+    await p.evaluate(() => { __fake.failReads = /\/boards\//; });
     await tap(p, '#go');
     await status(p, '#post-state', /not sent/i);
     ok(!('ann' in (await read(p)).scores) && await game(p, '#retry-post').isVisible(), 'A failed send keeps the result and offers retry');
@@ -164,22 +219,64 @@ const menu = async p => { await G.reveal(p); await G.play(p); };
     await tap(p, '#go');
     await status(p, '#post-state', /best/i);
     ok((await writes(p)).length === 1, 'An equal replay makes no duplicate write');
+    await L.waitFor(p, k => __fake.dump()[k].rounds === 2, daily);
+    const completed = await read(p, daily);
+    ok(completed.mascot === 14 && completed.games > 7 && await tallyWrites(p) === 3,
+      'Each round sends one batch, including the moves and preserving the other phone’s contribution');
     await tap(p, '#versus');
     await game(p, '[data-rival]').first().tap();
+    await other(p, daily, { ...completed, by: 'sam', games: completed.games + 1 });
     await G.order(p, true);
     await tap(p, '#go');
     await status(p, '#post-state', /guest round/i);
     ok((await writes(p)).length === 1 && (await read(p)).scores.ann === 98113, 'A guest’s perfect round cannot replace Ann’s score');
+    ok(await tallyReads(p) === watched && await tallyWrites(p) === 3, 'A guest turn neither watches nor updates the kitchen totals');
+    await tap(p, '#choose');
+    await counted(p, 'rounds', 2);
+    ok((await G.stats(p)).rounds === '2', 'Both totals include Ann’s round and replay, with the guest round left out');
+  });
+
+  await check('Two devices for one cook', {}, async p => {
+    await p.locator('.mascot').waitFor();
+    const result = await p.evaluate(async ({ day, path }) => {
+      const session = LK_PREP.gameSession();
+      __fake.deny = /\/boards\//;
+      // The other device wins between the transaction read and the server's refusal.
+      __fake.server = { [path]: { by: 'ann', scores: { ann: 75000 } } };
+      const higher = await session.post(day, 'burger', 50000);
+      __fake.server[path] = { by: 'sam', scores: { ann: 25000, sam: 100000 } };
+      const refused = await session.post(day, 'burger', 50000).then(() => false, e => e.code === 'permission-denied');
+      return { higher, refused };
+    }, { day: G.day, path: key('burger') });
+    ok(result.higher === 75000 && result.refused, 'Only a confirmed higher best for the same cook settles a refused score');
+  });
+
+  await check('Lost tally answer', {}, async p => {
+    await p.evaluate(() => { __fake.lose = /gameDays/; });
+    await menu(p);
+    await status(p, '#kitchen-stats h2', /unconfirmed/i);
+    await p.evaluate(() => { __fake.lose = null; });
+    await tap(p, '#back');
+    await menu(p);
+    await counted(p, 'mascot', 14);
+    ok((await read(p, daily)).visits === 2 && (await G.stats(p)).mascot === '14',
+      'A lost answer never adds the same batch twice');
+    await other(p, daily, { ...sam, games: '<img id=bad>' });
+    await status(p, '#kitchen-stats h2', /unavailable/i);
+    ok(!await game(p, '#bad').count() && !(await game(p, '#kitchen-stats').innerText()).includes('img'),
+      'An invalid counter clears the numbers without inserting text or markup');
   });
 
   await check('Waiting and refused reads', { cold: 'gameDays', extra: { [key('rush')]: board('ann', { ann: 42300 }) } }, async p => {
     await menu(p);
+    await status(p, '#kitchen-stats h2', /waiting/i);
+    ok(!Object.values(await kitchen(p)).some(n => /\d/.test(n)), 'A cached answer never starts the kitchen total at zero');
     await tap(p, '#scores');
     await status(p, '#live-state', /offline|connecting/i);
     ok(!await game(p, '.no-score').count() && !await game(p, '.ladder li').count(), 'An empty cache is not an empty board');
     await p.evaluate(() => { __fake.warm(); });
     await ready(p, '42,300');
-    await p.evaluate(() => { __fake.denyListen = /gameDays/; });
+    await p.evaluate(() => { __fake.denyListen = /\/boards\//; });
     await tab(p, 2);
     await status(p, '#live-state', /could not load/i);
     ok(!await game(p, '.no-score').count() && !await game(p, '.ladder li').count(), 'A refused read does not show another game’s scores or claim a first round');
@@ -192,16 +289,37 @@ const menu = async p => { await G.reveal(p); await G.play(p); };
   const cfg = L.seed()[config];
   const long = 'Bo <img id=bad> ' + 'M'.repeat(49);
   cfg.people.find(r => r.id === 'bo').name = long;
-  await check('Midnight', { clock: Date.parse('2026-12-17T23:59:00+10:00'), extra: {
+  const full = 'Sam <img id=bad> Cook';
+  cfg.people.find(r => r.id === 'sam').name = full;
+  await check('Midnight', { who: 'sam', clock: Date.parse('2026-12-17T23:59:00+10:00'), extra: {
+    [G.daily('2026-12-18')]: sam,
     [config]: cfg, [key('rush')]: board('bo', { bo: 56000 }), [key('rush', '2026-12-18')]: board('sam', { sam: 29500 })
   } }, async p => {
     await menu(p);
+    ok(await G.named(p, full) && !await game(p, '#bad').count() &&
+      !await game(p, '.mast h1').filter({ hasText: 'Cook' }).count(), 'Sam sees his first name in the heading and his full kitchen name as plain text');
     await tap(p, '#scores');
     await ready(p, '56,000');
     ok((await text(p))[0].includes('Bo <img id=bad>') && !await game(p, '#bad').count() && await fits(p), 'A long kitchen name stays text and fits');
     await p.clock.fastForward(65000);
     await ready(p, '29,500');
     ok((await text(p)).length === 1 && !(await text(p))[0].includes('56,000'), 'At Queensland midnight the previous scores leave the screen');
+    await tap(p, '#back');
+    await counted(p, 'mascot', 14);
+    ok((await G.stats(p)).mascot === '7', 'The new kitchen day keeps the phone’s own totals separate');
+    await p.evaluate(() => { __fake.denyListen = /gameDays/; });
+    await other(p, G.daily('2026-12-18'), { ...sam, games: 20 });
+    await status(p, '#kitchen-stats h2', /unavailable/i);
+    ok(!Object.values(await kitchen(p)).some(n => /\d/.test(n)), 'A refused listener clears the shared numbers');
+  });
+
+  await check('Menu open at midnight', { clock: Date.parse('2026-12-17T23:59:00+10:00') }, async p => {
+    await menu(p);
+    await counted(p, 'mascot', 7);
+    await p.clock.fastForward(65000);
+    await counted(p, 'mascot', 0);
+    ok((await G.stats(p)).mascot === '7' && /18 Dec/i.test(await game(p, '.mast span').innerText()) &&
+      !(await read(p, G.daily('2026-12-18'))), 'A new day refreshes the menu without counting another visit');
   });
 
   await check('Daily lock', { clock: Date.parse('2026-12-17T03:59:00+10:00'), extra: { [key('rush')]: board('ann', { ann: 50000 }) } }, async p => {
@@ -219,9 +337,9 @@ const menu = async p => { await G.reveal(p); await G.play(p); };
     await G.reveal(p, 3);
     for (let i = 4; i <= 7; i++) {
       await G.reveal(p, 1);
-      ok(!await G.quip(p) && await G.hidden(p), label + ' keeps the Easter egg private on tap ' + i);
+      ok(await G.clear(p) && await G.hidden(p), label + ' keeps the Easter egg private on tap ' + i);
     }
-    ok(!(await calls(p)).length, label + ' reads no scores');
+    ok(!await p.locator('#chef-stats, #kitchen-stats').count() && await quiet(p), label + ' shows no counts and reads or writes no game data');
   });
   await b.close();
   L.report(R);

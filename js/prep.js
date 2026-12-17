@@ -22458,7 +22458,7 @@ if (list.length) sg('oreg', 's');
       });
     });
   }
-  // The Home mascot asks on a deliberate reveal only. No game reads on Home.
+  // The Home mascot checks eligibility on each tap. No game reads or writes until Play.
   function gameSession() {
     var epoch = accessEpoch, identity = stableIdentity(), id = S.who;
     function valid() {
@@ -22499,11 +22499,47 @@ if (list.length) sg('oreg', 's');
           changes[id] = points;
           ops.push(['set', ref, { scores: changes }, true]);
         }
+      }).catch(async function (error) {
+        // Two phones for one cook can finish together. The no-downgrade rule
+        // may refuse a stale write before Firestore retries the transaction.
+        // One server read on that refusal only. Never infer success from cache.
+        if (!ops.length || error.code !== 'permission-denied' || !valid() || day !== dayNow()) throw error;
+        var latest = scores(await fb.fs.getDocFromServer(ref));
+        if (!latest || !Number.isInteger(latest[id]) || latest[id] < points || latest[id] > 100000) throw error;
+        best = latest[id];
       });
       if (!valid() || day !== dayNow()) throw { code: 'cancelled' };
       return best;
     }
+    // Only the visible secret menu follows the kitchen's totals. One read on open,
+    // then one per change. Never persist a shared count or show a cached zero.
+    var counters = ['mascot', 'games', 'jokes', 'unlocks', 'visits', 'rounds'];
+    function watchTally(day, paint, fail) {
+      if (!valid() || day !== dayNow()) throw { code: 'cancelled' };
+      return fb.fs.onSnapshot(docRef('gameDays', day), { includeMetadataChanges: true }, function (snap) {
+        if (!valid() || day !== dayNow()) return;
+        if (cacheOnly(snap) || (snap.metadata && snap.metadata.hasPendingWrites)) return paint(null);
+        var data = snap.exists() ? snap.data() : null, totals = {};
+        for (var key of counters) {
+          var n = data ? data[key] : 0;
+          if (!Number.isSafeInteger(n) || n < 0) return fail();
+          totals[key] = n;
+        }
+        paint(totals);
+      }, fail);
+    }
+    // A batch of taps is one guarded write with atomic increments, no read or
+    // per-person breakdown. Recheck day and session before every attempt.
+    async function addTally(day, delta) {
+      if (!valid() || day !== dayNow()) throw { code: 'cancelled' };
+      var patch = {};
+      counters.forEach(function (key) { patch[key] = fb.fs.increment(delta[key]); });
+      await W([['set', docRef('gameDays', day), patch, true]], writeContext(), async function () {
+        if (!valid() || day !== dayNow()) throw { code: 'cancelled' };
+      });
+    }
     return { id: id, valid: valid, closed: sheetNext, watch: watch, post: post, esc: esc,
+      watchTally: watchTally, addTally: addTally,
       name: function (key) { var p = valid() && ptPerson(key); return p ? p.name : ''; } };
   }
   window.LK_PREP = {
