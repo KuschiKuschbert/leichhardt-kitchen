@@ -2,6 +2,10 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## The push timer tells the owner before it stops, 17 December 2026
+
+The owner's council on every open item (17 Dec 2026) found one failure that would happen silently: the GitHub token Google's scheduler uses to start Cut-off pushes ends on 19 Nov 2027, and nothing said so. `scripts/overnight-check.cjs` now reads the newest run the timer started (one GitHub list a look) and opens a `night-watch` issue when it is more than 3 hours old or missing, and from 1 Oct 2027 one to renew the token. Issues only, no Inbox kind, so no phone update. Detail: [overnight checks](overnight-checks.md), [the push timer](firestore-usage.md). Checks: `tests/overnight-check.test.js` section 11.
+
 ## A hidden game for a break, 17 December 2026
 
 The owner chose a live kitchen ladder discoverable inside the hidden Easter egg. On personal devices the Home mascot in `js/mascot.js` tells one of ten jokes on taps four to six. Each joke has three matching actions. Each cook has a separate rotation on the phone. Tap seven reveals Play for the three games. The personalised menu shows scores only. The private report in Admin and the chef panel under Team, Staff and roles shows today’s counts by cook and the kitchen total. Its layout is in `css/app.css`. The daily counts and the score boards use separate documents and read permissions. The [practice Home](mini-games-options/shortlist.html#home) has the same timing. The session and write checks are in `js/prep.js` and `firestore.rules`. The [brief](mini-games-options/brief.md) covers the score, access and clock contracts.

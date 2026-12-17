@@ -17,12 +17,14 @@
 
     node scripts/overnight-check.cjs look   job Look of overnight-check.yml: reads GitHub, writes jobs=<JSON> to the job's
                                             output ({ <venue>: { jobs: {...} } }), then opens one issue (label
-                                            night-watch) for a failed Publish rules job, never twice for one job
+                                            night-watch) for a failed Publish rules job, never twice for one job,
+                                            and one for the push timer (below) when it has stopped or its token is
+                                            due for renewal
   scripts/overnight-write.mjs (job Write, per venue) checks the shape with checkJobs() and saves analysis/jobs whole.
   Needs GITHUB_TOKEN (or GH_TOKEN) and GITHUB_REPOSITORY. No secrets, no Firestore. GitHub calls: one list per workflow
   (4), at most 25 job lists per workflow, for Publish rules 1 more list and up to 8 failed runs' job lists (and, after a
-  failed publish older than those, up to 2 more lists and 50 job lists), and 1 or 2 for issues: about 10 on a normal
-  night, never more than about 170.
+  failed publish older than those, up to 2 more lists and 50 job lists), 1 for the push timer's runs, and 1 or 2 for
+  issues: about 11 on a normal night, never more than about 171.
   A GitHub call that fails (after one more try) stops the look: nothing is written, so the record grows old and the
   Inbox says the checks did not run, never that they are fine.
   tests/overnight-check.test.js checks judge() with real runs, the record's shape and that every name it looks for is in
@@ -155,10 +157,47 @@ function told(issues, url) {
   return !!url && (issues || []).some(i => String(i.body || '').split(url).slice(1).some(after => !/^\d/.test(after)));
 }
 
+/*
+  The push timer (owner's council, 17 Dec 2026; docs/firestore-usage.md, The push timer). Google's scheduler starts
+  cutoff-push.yml every 10 minutes with a GitHub token that ends on TIMER.tokenEnds, and the night watch rides on those
+  runs. Two alarms, each an issue with the night-watch label, never the Inbox record (no phone update):
+    renew    from TIMER.warnFrom (kitchen date), once: renew the token by TIMER.tokenEnds. Told once by its title, open
+             or closed. Its body says to move both dates here to the new token's end, or next year's reminder never comes.
+    stopped  the newest run the timer started (event workflow_dispatch; GitHub's own fallback timer is event schedule
+             and does not count) is more than TIMER.staleHours old, or there is none. Told while an issue with its
+             title is open, so a timer fixed and stopped again later is told again.
+  Nothing here reads, holds or prints the token.
+*/
+const TIMER = { file: 'cutoff-push.yml', tokenEnds: '2027-11-19', warnFrom: '2027-10-01', staleHours: 3 };
+const RENEW_TITLE = 'Renew the Cut-off push timer token by ' + TIMER.tokenEnds;
+const STOPPED_TITLE = 'The push timer has stopped';
+// The renew issue from TIMER.warnFrom on (kitchen date), else null.
+function timerRenew(now) {
+  if (NW.nightDay(now) < TIMER.warnFrom) return null;
+  return { title: RENEW_TITLE, open: false, body: [
+    'The GitHub token Google\'s scheduler uses to start Cut-off pushes every 10 minutes ends on ' + TIMER.tokenEnds + '. After that the timer stops quietly: pushes before a cut-off come late, and the night jobs fall back to GitHub\'s own timer, hours late.',
+    'Renew it before then: the steps are in docs/firestore-usage.md, The push timer. Never print the scheduler job without --format: it shows the token.',
+    'Then change TIMER.tokenEnds and TIMER.warnFrom in scripts/overnight-check.cjs, and the date in docs/firestore-usage.md, to the new token\'s end, or next year\'s reminder never comes. Close this issue once that is merged.'].join('\n\n') };
+}
+// The stopped issue from the timer's newest run (GitHub's list, newest first), else null.
+function timerStopped(runs, now) {
+  const last = (runs || []).map(r => t(r.created_at)).filter(Boolean).sort((a, b) => b - a)[0] || 0;
+  if (last && now - last <= TIMER.staleHours * 3600e3) return null;
+  return { title: STOPPED_TITLE, open: true, body: [
+    (last ? 'Google\'s scheduler last started Cut-off pushes ' + NW.nightDay(last) + ' ' + NW.kitchenTime(last) + ' kitchen time' : 'No run of Cut-off pushes started by Google\'s scheduler was found') +
+      ', more than ' + TIMER.staleHours + ' hours before this check (' + NW.nightDay(now) + ' ' + NW.kitchenTime(now) + '). Pushes before a cut-off come late, and the night jobs fall back to GitHub\'s own timer, hours late.',
+    'Check the timer in Cloud Shell with the commands in docs/firestore-usage.md, The push timer (Check it). 401 means the token is wrong or ran out (it ends ' + TIMER.tokenEnds + '), 403 that it lost Actions write. Never print the scheduler job without --format: it shows the token.',
+    'Close this issue once the timer runs again.'].join('\n\n') };
+}
+// Already told: an issue with this title (only an open one, for an alarm that can come back).
+function toldTitle(issues, alarm) {
+  return (issues || []).some(i => i.title === alarm.title && (!alarm.open || i.state !== 'closed'));
+}
+
 /* GitHub */
 const repo = () => process.env.GITHUB_REPOSITORY || '';
 const pause = ms => new Promise(r => setTimeout(r, ms));
-const settings = { retryMs: 3000 };   // the tests make the wait short
+const settings = { retryMs: 3000, now: () => Date.now() };   // the tests make the wait short and fix the clock
 // One more try after 3 s: a single dropped call should not cost the night's record.
 function api(p, opts) { return NW.api(p, opts).catch(() => pause(settings.retryMs).then(() => NW.api(p, opts))); }
 
@@ -252,6 +291,16 @@ async function look() {
   }
   console.log(lines.join('\n'));
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
+  // The push timer: one list, after the record, so a failure here never stops it
+  const now = settings.now(), alarms = [timerRenew(now)];
+  try {
+    const timer = await api('/repos/' + repo() + '/actions/workflows/' + TIMER.file + '/runs?branch=main&event=workflow_dispatch&per_page=5');
+    alarms.push(timerStopped(timer.workflow_runs, now));
+    const last = (timer.workflow_runs || [])[0];
+    console.log('Push timer: ' + (last ? 'last started ' + NW.nightDay(t(last.created_at)) + ' ' + NW.kitchenTime(t(last.created_at)) + ' kitchen time' : 'no run started by Google\'s scheduler found') + '; token ends ' + TIMER.tokenEnds + '.');
+  } catch (e) {
+    console.log('::warning::The push timer\'s runs could not be read, so it was not checked: ' + e.message);
+  }
   try {
     const want = [];
     for (const v of venues) for (const k of KINDS.filter(x => WATCH[x].issue)) {   // Publish rules only (issueFor())
@@ -260,7 +309,8 @@ async function look() {
       if (!J.url) { console.log('::warning::' + WATCH[k].issue + ' (' + v + ') failed, but its link is not in the usual form, so no issue was opened.'); continue; }
       want.push({ J, issue: issueFor(v, k, J) });
     }
-    if (!want.length) return;
+    const tell = alarms.filter(Boolean);
+    if (!want.length && !tell.length) return;
     const issues = await api('/repos/' + repo() + '/issues?state=all&labels=' + NW.ISSUE_LABEL + '&per_page=100');
     for (const x of want) {
       if (told(issues, x.J.url)) { console.log('Already told: ' + x.issue.title + '.'); continue; }
@@ -268,12 +318,20 @@ async function look() {
       await NW.api('/repos/' + repo() + '/issues', { method: 'POST', body: JSON.stringify({ title: x.issue.title, labels: [NW.ISSUE_LABEL], body: x.issue.body }) });
       console.log('Told the owner: ' + x.issue.title + '.');
     }
+    // each alarm on its own: one GitHub refuses never stops the next, and none is tried twice
+    for (const a of tell) {
+      if (toldTitle(issues, a)) { console.log('Already told: ' + a.title + '.'); continue; }
+      try {
+        await NW.api('/repos/' + repo() + '/issues', { method: 'POST', body: JSON.stringify({ title: a.title, labels: [NW.ISSUE_LABEL], body: a.body }) });
+        console.log('Told the owner: ' + a.title + '.');
+      } catch (e) { console.log('::warning::The issue "' + a.title + '" could not be opened: ' + e.message); }
+    }
   } catch (e) {
     console.log('::warning::The issue for a failed check could not be opened: ' + e.message);
   }
 }
 
-module.exports = { KINDS, STATES, WATCH, SETUP_JOBS, MAX_FETCH, JOB_URL, judge, checkJobs, issueFor, told, settled, runsOf, rulesGap, look, settings };
+module.exports = { KINDS, STATES, WATCH, SETUP_JOBS, MAX_FETCH, JOB_URL, TIMER, judge, checkJobs, issueFor, told, timerRenew, timerStopped, toldTitle, settled, runsOf, rulesGap, look, settings };
 
 if (require.main === module) {
   const [cmd] = process.argv.slice(2);
