@@ -4,6 +4,75 @@
 
 [Play all five](index.html) · [Pass Panic](index.html#E) · [Fridge Raid](index.html#C) · [Compare the games](menu-1280.png) · [Find the egg](egg-390.png)
 
+## Which games to keep, 17 December 2026
+
+**Recommend Pass Panic, Burger Drop and Fridge Raid for the first team trial.** [Play the three](shortlist.html) · [Compare all five](index.html) · [Phone](shortlist-390.png) · [Tablet](shortlist-768.png) · [Laptop](shortlist-1280.png) · [Wide](shortlist-1920.png)
+
+Six of the seven scorers picked this exact menu. One game lets two mates run a kitchen, one gives a quick rematch and one rewards careful planning without a timer. The cost is losing the harder deduction game and the familiar matching game. The head chef has yet to choose. All five stay in the full preview.
+
+### First round
+
+**Build smaller, five of five.** The question was whether to keep all five games for friendly competition on a break. No work task depends on play. No staff usage figures are available. This is role-based analysis without staff research. Independent Codex reviewers worked in batches because Opus and enough simultaneous seats were unavailable. They used the same current games, contract excerpts, pictures and measurements. The earlier three-game rankings below concern different versions.
+
+The cook, head chef, sceptic and keeper wanted Burger Drop, Chef’s Code and Pass Panic. All valued the quick rematch, a hard puzzle and playing together. The new starter would also keep Fridge Raid for cooks who prefer pictures to reading. Nobody wanted five compulsory memory levels in a short team contest. The cook and chef wanted separate scores for pairs. The sceptic and keeper questioned whether puzzle penalties would survive reload. The new starter wanted the menu to say two can play on one phone.
+
+**Design frame.** Preserve the Home greeting, section, shift, break, return, people and normal mascot replay. Nothing about a game earns attention during service. Only show the secret menu after a deliberate reveal on a personal device. Use a page for the choices and one for play. A fold would hide alternatives. Keep Exit one tap away. Inside play, emphasise the next move or deadline. Put replay beside results and keep the optional ladder in its fold. Shared tablets and section screens keep their work. The wider preview shows the same choices across the page. Look for memorised answers, repeated instructions and unfair rematches on the fiftieth go.
+
+### Second round
+
+Seven fresh scorers ranked every current game, then named any number to keep. The designer who wrote the frame did not score. Keep votes count inclusion, including conditional support for practice. First choices count only the top rank. No points or averages were assigned. These two rounds answer different questions and their votes stay separate.
+
+| Play a round | Keep | First | What earns a place | Main cost |
+| --- | ---: | ---: | --- | --- |
+| [E Pass Panic](index.html#E) | 7/7 | 3 | Two people can share the kitchen. Three waves in 90 seconds. | Two players share one chef and can interrupt each other. |
+| [B Burger Drop](index.html#B) | 7/7 | 2 | Ten drops with a moving, narrowing target. Easy to challenge a mate again. | Still demands quick timing with reduced motion. |
+| [C Fridge Raid](index.html#C) | 6/7 | 2 | Solve a pictured order in seven moves. Undo works through the last move. | Just three boards. Compare runs on the same order. |
+| [D Chef’s Code](index.html#D) | 1/7 | 0 | Five clues give the hardest deduction challenge. | Replaying a known solution adds little. The final control is below the fold on short phones. |
+| [A Pantry Pairs](index.html#A) | 0/7 | 0 | Familiar pictures and fresh shuffles. | At least 62 flips. Different deals make high scores hard to compare. |
+
+| Role | Best first | Keep | Deciding point |
+| --- | --- | --- | --- |
+| Cook | B E C D A | B E C | A quick rematch, teamwork and planning. Give each its own score. |
+| Head chef | E B D C A | E B D | Preserve the hardest puzzle. The three fridge boards could wear out. |
+| Sceptic | E B C D A | E B C | Keep pairs unranked. Fridge orders differ even with the same maximum. |
+| New starter | C B E A D | C B E | The order and counters take little English. Keep the rush for practice. |
+| Keeper | B C E D A | B C E | Same burger sequence. Compare like orders. Keep rush scores informal. |
+| Kitchen screen | C B E D A | C B E | Order, board and Undo sit together. Separate pair scores before ranking. |
+| UI and UX | E B C D A | E B C | Playing together changes the challenge. Make a burning pan easier to spot. |
+
+**The split was over the puzzle.** All five first reviewers valued Chef’s Code. In the direct comparison, six scorers favoured Fridge Raid for the short, visual strategy round. At 375 × 667 the fridge controls end at 636 px. Check order in Chef’s Code ends at 751 px. The head chef reviewer still preferred deduction. A fresh occasional Chef’s Code puzzle could preserve that extra challenge. That is an option for the owner, outside the three-game vote.
+
+### Same task and contract checks
+
+The five existing designs differ in both board layout and action sequence. Each starts one level below the menu. From the Home trial, add five taps on the mascot and one separate Play. Exit takes one tap. Each game has a results page, optional practice post and replay. No changes to the working book, reads, rules, saved fields, printing, setup or Admin. A future build would need Home and game integration and a separate review for any live scores. No team ladder is authorised by this vote.
+
+| Compare | A | B | C | D | E |
+| --- | --- | --- | --- | --- | --- |
+| Choice through results, minimum taps for a completed run | 64 | 13 | 9 | 8 | Variable. 10 to serve the first Sunnyside once playing. |
+| Main action to learn | Flip and remember | Time a drop | Tap touching groups | Order and check | Prep, swap, plate and wash |
+| Clear next move, Headspace and Flighty | Works, matching ticks | Works, striped zone | Works, counts by food | Needs work, long clues | Needs work, competing timers |
+| Task together, Airbnb and Linear | Works, fixed cards | Works, fixed Drop | Works, order beside grid | Needs work on short phones | Works, heat and tickets together |
+| Progress and recovery, Duolingo | Works, streak and turns | Works, miss direction | Works, Undo | Needs work for reload | Works for pause. Pair results need work. |
+
+**Combined preview.** The three-game shortlist keeps the separate boards, scores and original routes through play. The all-five menu adds memory and deduction but divides practice across five ladders and pushes two choices below the fold at 375 × 667. The shortlist names the duration and shared phone. The UI and UX reviewer found no new interaction conflict. The sceptic flagged the added invitation to pairs while scores still mix. Keep the comparison informal. This preview is a follow-up to the ballot. Reviewers voted on the games before seeing the shorter menu.
+
+**Measured in Chrome.** Game source `88e3e65b` and the separate shortlist in this study. Synthetic personal player, Barlow, Barlow Condensed and Caveat. Touch except the laptop. Opened and exited each game through both entrances. Checked results, practice posts and replay. The last Play button ends at these heights in px.
+
+| Preview | 320 × 568 | 375 × 667 | 390 × 844 | 768 × 1024 | 1280 × 900 | 1920 × 1080 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Five | 839 | 802 | 802 | 958 | 652 | 661 |
+| Three | 556 | 556 | 556 | 668 | 652 | 661 |
+
+**Works in preview.** The Things principle keeps occasional choices off Home. Todoist supports quick entry with no staff typing. All three Play buttons fit at 320 × 568. The practice note still needs scrolling there. Sampled opening buttons were at least 44 px. The shared paper, orange actions and named outcomes follow the [surface](../surface-colours.md) and [colour](../colour-coding.md) rules. Sampled opaque text at 390 px measured at least 5.05 to 1, including ancestor opacity. Focus and reduced motion were sampled. Full layered, disabled, enlarged text, assistive technology and physical device checks remain unverified. The [earlier stand-in](#measurements-for-review) had six visible Prep lines and a one-tap tick at 390 px. No work page changed. Recheck both after real integration.
+
+**Competition checks.** Reproduced in the local preview or checked against its source. No real people or scores.
+
+- A pair and a solo player can share the same Pass Panic best. Keep co-op for fun. Separate results before comparing players. Check the best and post after switching modes.
+- Fridge Raid carries one best across orders. Exhaustive enumeration found 98, 42 and 32 perfect group sequences out of 1,576, 6,195 and 12,502. Those counts describe routes through each board, not a player's odds. Three of the four invented rival scores cannot be reached on any board. Use attainable examples and match the order before comparing results.
+- At 390 px a hint in Chef’s Code reduced 500 to 450. Exit and re-entry kept 450. Reload restored 500 with the same clues. Fine for a resettable demo. Keep a known answer off a ranked ladder until attempts and hints are handled consistently.
+
+Real posting, offline failure, handover, role checks, venue separation, daily changes and the 04:00 lock remain outside the preview. The [earlier checks](#contract-fit-and-break-it-findings) still apply.
+
 ## Kitchen rush and fridge orders, 17 December 2026
 
 **Pass Panic.** [Phone](rush-390.png) · [Chopped and fried](chopped-390.png) · [Ready to serve](serve-390.png) · [Tablet](rush-768.png) · [Laptop](rush-1280.png) · [Wide](rush-1920.png)

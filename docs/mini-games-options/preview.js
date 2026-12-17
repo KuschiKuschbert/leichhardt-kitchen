@@ -4,7 +4,7 @@
 const root = document.querySelector('#game');
 const day = '17 Dec';
 const daySeed = 20261217;
-const games = {
+const catalogue = {
   E: { title: 'Pass Panic', kind: 'Kitchen rush', pose: 'flip', icons: [0,1],
     pitch: 'Three waves. One chef.',
     rule: 'Prep the food, then tap a ticket to plate.',
@@ -26,6 +26,13 @@ const games = {
     rule: 'Put the foods in order from left to right. Wrong guesses cost 25. Hints cost 50. Penalties stay on replay. Undo is free.',
     rivals: [475, 450, 400, 300] }
 };
+// The separate council preview uses the same rounds as the full playtest.
+const shortlist = root.hasAttribute('data-shortlist');
+const games = shortlist ? {
+  E: {...catalogue.E, pitch:'90 seconds. Solo or together on one phone.'},
+  B: catalogue.B,
+  C: catalogue.C
+} : catalogue;
 const fridgeOrders = [
   {rows:['32000','41402','24121','31101','22443'], order:[0,1,2]},
   {rows:['24130','21442','03242','13330','44241'], order:[3,2,4]},

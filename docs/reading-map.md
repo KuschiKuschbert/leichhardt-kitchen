@@ -24,7 +24,7 @@ How a row is kept: a new feature note goes in `docs/`, its path in the matching 
 | Code contracts: pings, minutes, mail, to-do, drinks, sections, guides, recipes and drawings, functions, wastage, transfers, cut-offs, the clock | `docs/code-contracts.md` |
 | Firestore reads and writes, what each page costs | `docs/firestore-usage.md` |
 | Home: staff-first, signed out, later sign-ins that day; the named welcome; the team board and roster hours | `docs/home-staff-first.md`, `docs/signed-out-home-options/brief.md`; `docs/staff-personalisation-options/brief.md`; `docs/home-roster-options/brief.md` |
-| Hidden games on Home, five playable ideas and the practice ladder | `docs/mini-games-options/brief.md` |
+| Hidden games on Home, five playable ideas, the council shortlist and the practice ladder | `docs/mini-games-options/brief.md` |
 | The mascot: Home, finished lists, wide screens, festive hats | `docs/kitchen-mascot.md` (the contract); the studies: `docs/mascot-cheer-options/brief.md` and its `ideas.md`, `docs/mascot-desktop-options/brief.md`, `docs/mascot-presence-options/brief.md`, `docs/mascot-festive-options/brief.md`, `docs/mascot-voice-options/brief.md` |
 | Seasonal celebrations and the New Year show; April Fools | `docs/seasonal-celebrations.md`, `docs/seasonal-calendar.md`, `docs/celebration-options/brief.md`; `docs/april-fools.md` (the contract), `docs/april-fools-options/brief.md` and `pool.md`, `docs/april-fools-smarter-options/brief.md` |
 | Your season: the staff recap (the offer on Home, the story, the head chef's lines; the count, run by hand) | `docs/staff-recap-options/brief.md`; the count: `scripts/season-recap.mjs`, `.github/workflows/season-recap.yml` |

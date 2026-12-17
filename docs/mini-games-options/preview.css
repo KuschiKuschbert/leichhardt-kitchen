@@ -231,6 +231,7 @@ button,summary { scroll-margin-top:72px }
 .choice:first-child .poster span { font-size:1rem; text-transform:uppercase; color:var(--bar-accent) }
 @media(min-width:971px) {
   .choices { grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px }
+  [data-shortlist] .choices { grid-template-columns:repeat(3,minmax(0,1fr)); max-width:920px; margin-inline:auto }
   .choice>div { padding-inline:3px }
   .choice h2 { font-size:clamp(1.85rem,2.8vw,2.2rem) }
   .choice button { padding-inline:5px }
