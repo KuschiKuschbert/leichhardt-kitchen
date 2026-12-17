@@ -38,6 +38,8 @@ Done on 22 Oct 2026 by the head chef: the Browser key works only from `kuschikus
 
 22. **Parked: KBSnap puts the ODM and the book side by side for the night clean** (owner, 15 Dec 2026: "too much new stuff" for now). Nothing is built, and the service council has not run. Raise it again only when the owner asks. So far: the ODM computer is also a section screen, so the book there opens the night close by itself, and the book runs as the installed app. Still to ask: when it starts and ends (KBSnap's own times, the book's close time copied in, or a tray switch only), which side the ODM goes, and whether it is one monitor. Risks to give the council: KBSnap never reads the book; the dinner picture (21:10 to 21:30) brings the ODM forward and taps at learned spots, which a half-width ODM would move; and nothing new on the kitchen screen unless a cook must act ([KBSnap](kbsnap.md)).
 
+23. **Chef looked covers the four numbered Pack down stations only** (reviewer, 17 Dec 2026). Pass and Prep now close with their screens jobs, but `closeLooks` in `firestore.rules` accepts only `g` in hot, grill, pans and fry, and the admin's Chef looked offers those four. A change that adds Chef looked for every station changes that rule list too (rules first, [rules publication](rules-publication.md)). Nothing to do until then.
+
 Remove each item here once it is done.
 
 ### Bringing the code in line (22 Oct 2026)

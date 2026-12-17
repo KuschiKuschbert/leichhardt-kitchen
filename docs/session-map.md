@@ -4,7 +4,7 @@ Dated entries come first. At the start of a month, move the month before last in
 
 ## Cleaning: the OZ tank on Thursday too, screens at Pass and Prep, 17 December 2026
 
-The owner's yes to both. The grill and OZ tank deep clean (pd-grill-02) is on Sunday and Thursday, the same routine; a kitchen that loaded it on Sunday changes it from the job's details. Pass and Prep are two more sections in the section list, each with Wipe down the screens every night, matched by name at Load and placed in that station's Night close. Two more task reads on every Cleaning open and Night close check. [Cleaning](cleaning-schedule.md#section-cleaning-25-november-2026)
+The owner's yes to both. The grill and OZ tank deep clean (pd-grill-02) is on Sunday and Thursday, the same routine; a kitchen that loaded it on Sunday changes it from the job's details. Pass and Prep are two more sections in the section list, each with its own screens job (Wipe down the Pass screens, Wipe down the Prep screens) every night, matched by name at Load and placed in that station's Night close. Two more task reads on every Cleaning open and Night close check. [Cleaning](cleaning-schedule.md#section-cleaning-25-november-2026)
 
 Files: `js/cleaning-schedule.js`, `tests/cleaning-sections.test.js`, `tests/cleaning-schedule.test.js`, `tests/cleaning-plan.test.js`, `tests/cleaning-plan-jobs.js`, `tests/cleaning-carry.test.js`, `tests/records-core.test.js`, `tests/read-budget.test.js`, `tests/proofs/oz-tank-pass-prep.proof.js`, `docs/cleaning-schedule.md`, `docs/cleaning-sections-options/open-questions-council.md`, `docs/head-chef-decisions.md`, `docs/open-work.md`, `docs/session-map.md`.
 

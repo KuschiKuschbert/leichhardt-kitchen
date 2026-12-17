@@ -68,10 +68,10 @@ module.exports = {
       await L.waitFor(p, () => /Loaded section cleaning/.test((document.querySelector('.cln-section-import') || {}).textContent || '') && !LK_PREP.unsent(), null, 6000).catch(() => {});
       await L.settle(p, 200);
       await P.step('Pass and Prep, ' + width + ' px: Sam taps Load section cleaning', p);
-      await P.check('Pass and Prep, ' + width + ' px: Pass and Prep each get Wipe down the screens, every night, on their own section', async () => p.evaluate(() => {
+      await P.check('Pass and Prep, ' + width + ' px: Pass and Prep each get their own screens job, every night, on their own section', async () => p.evaluate(() => {
         const rows = Object.values(__fake.dump()).filter(r => r && r.plan && ['sc-pass-01', 'sc-prep-01'].includes(r.plan.template));
         const where = Object.fromEntries(rows.map(r => [r.plan.template, r.section + ':' + r.text + ':' + r.dows.length]));
-        return rows.length === 2 && where['sc-pass-01'] === 'pass:Wipe down the screens:7' && where['sc-prep-01'] === 'prep:Wipe down the screens:7' &&
+        return rows.length === 2 && where['sc-pass-01'] === 'pass:Wipe down the Pass screens:7' && where['sc-prep-01'] === 'prep:Wipe down the Prep screens:7' &&
           rows.every(t => ['2026-12-24', '2026-12-25', '2026-12-26'].every(d => LK_PREP.cleaning().due(t, d)));
       }));
       await P.check('Pass and Prep, ' + width + ' px: no sideways scroll and no page errors', async () => !(await L.overflow(p)) && p.errors.length === 0);

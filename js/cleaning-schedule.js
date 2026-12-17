@@ -77,7 +77,8 @@
      every section (Grill's and Fryers' are already Pack down steps), Fryers steps up to clean the top of the ovens (on
      Wednesday, the lightest day, with the shelves under the oven), and Hot larder's weekly "empty out the fridges" is its
      Monday fridges, not another job. Pass and Prep wipe their screens every night too (owner, 17 Dec 2026): two more
-     groups, so a kitchen with a Pass and a Prep section gets them on its own Night close. A chef loads the list
+     groups, so a kitchen with a Pass and a Prep section gets them on its own Night close. Their names say which station,
+     so with no such section they still read apart under Shared kitchen. A chef loads the list
      once and chooses the kitchen section for each group (groups below); a group left alone loads under Shared kitchen.
      A monthly job repeats every 28 days from a first date the chef sets in Repeat tasks: until then it is never due.
      A line his list gives to two sections is one shared job that names both, with a note to set one owner.
@@ -123,8 +124,8 @@
     job('hot', '06', 'Clean the rack trolley', [2]),
     job('hot', '07', 'Deep clean the oil filter machine', [4]),
     job('hot', '08', 'Wipe down the screens', null, 'Every night wipe down the screens with degreaser and sanitise.'),
-    job('pass', '01', 'Wipe down the screens', null, 'Every night wipe down the screens with degreaser and sanitise.'),
-    job('prep', '01', 'Wipe down the screens', null, 'Every night wipe down the screens with degreaser and sanitise.'),
+    job('pass', '01', 'Wipe down the Pass screens', null, 'Every night wipe down the screens with degreaser and sanitise.'),
+    job('prep', '01', 'Wipe down the Prep screens', null, 'Every night wipe down the screens with degreaser and sanitise.'),
     job('', '01', 'Clean the shelves above the pass', [3], 'Wipe down the shelves above the pass and clean the plate shelf.', { area: 'Pass', who: 'Grill and Pans', review: TWO }),
     job('', '02', 'Clean behind the deep fryers', null, 'Pull the deep fryers forward and clean behind them.', { area: 'Deep fryers', who: 'Fryers and Hot larder', review: TWO, monthly: true }),
     job('', '03', 'Decant sauces into smaller containers', null, '', { area: 'Sauces', who: 'Everyone' }),
