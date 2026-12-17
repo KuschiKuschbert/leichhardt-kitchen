@@ -108,34 +108,35 @@ function home() {
   current = null;
   fromHome = true;
   show(gameBar('Home preview', 'All games') +
-    '<section class="secret"><h1>Find the golden egg</h1><p>Tap the little chef five times, then tap Play.<br>Only the chef works in this Home picture.</p>' +
+    '<section class="secret"><h1>Find the golden egg</h1><p>Keep tapping the little chef.<br>He’s hiding something.</p>' +
     '<div class="phone"><img alt="Example Kitchen Book Home" src="home-390.png">' +
-    '<button aria-label="Kitchen mascot, play again" id="mascot"></button>' +
-    '<button hidden id="hatch" aria-label="Play the daily games">Play</button></div></section>', '#mascot');
+    '<span id="kitchen-quips" role="status" aria-atomic="true"></span>' +
+    '<button aria-label="Kitchen mascot, play again" id="mascot"></button></div></section>', '#mascot');
   byId('back').onclick = exitGame;
-  const btn = byId('mascot'), hatch = byId('hatch');
+  const btn = byId('mascot'), quip = byId('kitchen-quips');
+  const lines = ['Ding! Order up!', 'Oi, I’m not a bell!', 'Fine. One more ding.'];
   let taps = 0, timer;
   function reset() {
     clearTimeout(timer);
     taps = 0;
     btn.className = '';
     btn.replaceChildren();
-    hatch.hidden = true;
+    quip.textContent = '';
     btn.setAttribute('aria-label','Kitchen mascot, play again');
   }
   btn.onclick = () => {
-    if (!hatch.hidden) return;
+    if (taps === 7) return menu(true);
     btn.className = 'changed';
     if (++taps === 1) btn.innerHTML = mascot('flip');
     clearTimeout(timer);
-    if (taps === 5) {
-      btn.innerHTML = goldenEgg;
-      btn.setAttribute('aria-label','Golden egg found. Play is next.');
-      hatch.hidden = false;
-    } else timer = setTimeout(reset, 2000);
+    quip.textContent = lines[taps - 4] || '';
+    if (taps === 7) {
+      btn.innerHTML = '<span id="hatch">' + goldenEgg + 'Play</span>';
+      btn.setAttribute('aria-label','Play the daily games');
+    }
+    timer = setTimeout(reset, taps === 7 ? 12000 : taps >= 4 ? 3000 : 2000);
   };
-  hatch.onclick = () => menu(true);
-  function elsewhere(e) { if (!btn.contains(e.target) && !hatch.contains(e.target)) reset(); }
+  function elsewhere(e) { if (!btn.contains(e.target)) reset(); }
   document.addEventListener('pointerdown', elsewhere);
   document.addEventListener('visibilitychange', reset);
   cleanUp = () => {

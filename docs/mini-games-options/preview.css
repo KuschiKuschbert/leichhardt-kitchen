@@ -114,12 +114,14 @@ summary { min-height:48px; padding:12px 2px; cursor:pointer; font-weight:700; fo
 .results #postAnswer { text-align:center; font-weight:700; margin-bottom:10px }
 .secret { max-width:450px; margin:16px auto; text-align:center; padding:0 8px }
 .secret p { margin:6px 0 12px }
-.phone { position:relative; width:min(390px,100%); margin:auto; overflow:hidden; border-radius:10px; box-shadow:var(--lift-raised) }
+.phone { position:relative; container-type:inline-size; width:min(390px,100%); margin:auto; overflow:hidden; border-radius:10px; box-shadow:var(--lift-raised) }
 .phone>img { width:100% }
-#mascot { position:absolute; left:4.10%; top:10.73%; width:max(44px,12.31%); height:7.58%; border-radius:0 }
+#kitchen-quips:not(:empty) { position:absolute; pointer-events:none; left:21%; top:10.95%; width:42%; height:3.6%; display:grid; place-items:center; background:var(--surface-paper); font:700 5.1cqw/1 Caveat,cursive; white-space:nowrap }
+#mascot { position:absolute; left:4.10%; top:10.73%; width:max(44px,12.31%); height:7.58%; border-radius:0; -webkit-tap-highlight-color:transparent }
 #mascot.changed { background:repeating-linear-gradient(115deg,#fff1 0 4px,transparent 4px 8px),#d0bc9a }
 #mascot img,#mascot svg { width:100%; height:100%; object-fit:contain; image-rendering:pixelated }
-#hatch { position:absolute; top:10%; right:4%; width:20%; background:var(--surface-paper); border:2px solid var(--ink); border-radius:8px; font-size:1.1rem }
+#hatch { position:absolute; inset:0; display:grid; place-content:center; justify-items:center; background:var(--bar); color:var(--bar-text); border-radius:8px; font:700 1rem/1 var(--display) }
+#mascot #hatch svg { width:24px; height:24px }
 @media(hover:hover) and (pointer:fine){
   .primary:hover,.second:hover,.card:not(:disabled):hover,.tile:not(.empty):not(:disabled):hover { box-shadow:inset 0 0 0 3px var(--bar-accent) }
   .primary:hover { background:var(--ink) }
@@ -147,7 +149,6 @@ h1[tabindex="-1"]:focus { outline:none }
 .top { position:sticky; top:0; z-index:5 }
 button,summary { scroll-margin-top:72px }
 
-@media(max-width:355px) { #hatch { font-size:1rem } }
 @media(max-height:760px) {
   .sheet { margin-block:10px; padding-block:10px }
   .head img { width:45px }

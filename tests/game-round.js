@@ -6,9 +6,12 @@ const fridge = key('fridge1');
 const open = (b, options = {}) => L.open(b, '#/', {
   clock: Date.parse(day + 'T14:00:00+10:00'), who: 'ann', width: 390, height: 844, touch: true, ...options
 });
+const quips = ['Ding! Order up!', 'Oi, I’m not a bell!', 'Fine. One more ding.'];
+const quip = async p => await p.isVisible('#kitchen-quips') ? (await p.locator('#kitchen-quips').innerText()).trim() : '';
+const hidden = async p => !await p.isVisible('#kitchen-play') && !await p.isVisible('#kitchen-games');
 const game = (p, selector) => p.locator('#kitchen-games').locator(selector);
 const tap = (p, selector) => game(p, selector).tap();
-async function reveal(p, count = 5) {
+async function reveal(p, count = 7) {
   const chef = p.locator('.mascot');
   for (let i = 0; i < count; i++) await chef.tap();
 }
@@ -28,4 +31,4 @@ async function order(p, perfect = false) {
 const read = (p, path = fridge) => p.evaluate(k => __fake.dump()[k], path);
 const other = (p, path, record) => p.evaluate(({ k, v }) => __fake.write(k, v), { k: path, v: record });
 const status = (p, selector, text) => game(p, selector).filter({ hasText: text }).waitFor();
-module.exports = { day, key, fridge, open, game, tap, reveal, play, order, read, other, status };
+module.exports = { day, key, fridge, open, quips, quip, hidden, game, tap, reveal, play, order, read, other, status };

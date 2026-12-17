@@ -1,12 +1,12 @@
 # The secret menu on Home
 
-**[Try the three local practice games](shortlist.html)** · [Compare all five](index.html) · [Find the egg](egg-390.png)
+**[Try the three local practice games](shortlist.html)** · [Compare all five](index.html) · [Try the hidden entrance](shortlist.html#home) · [Find the egg](egg-390.png)
 
 ## Hidden team ladder, 17 December 2026
 
 **Chosen by the owner.** Keep the three games together with a live leaderboard for everyone in the kitchen team. Discover the games and ladder through the hidden Easter egg. The comparison pages below still demonstrate local scoring only. They have no access to the team.
 
-**In the book.** On a personal device, sign into the kitchen and tap the Home mascot five times with less than two seconds between taps. Play appears in the same spot for 12 seconds. Tap it, then **Kitchen ladder**. The usual animation still plays on a normal tap. Tapping elsewhere cancels the reveal. Home, Back or Escape leaves the hidden menu. No work page advertises the games.
+**In the book.** On a personal device, sign into the kitchen and tap the Home mascot seven times. Keep the gaps under two seconds until he speaks, then under three seconds so you can read each line. Play appears in the same spot for 12 seconds. Tap it, then **Kitchen ladder**. The usual animation still plays on a normal tap. Tapping elsewhere cancels the reveal. Home, Back or Escape leaves the hidden menu. No work page advertises the games.
 
 - Today's best score for each signed-in cook appears under their current kitchen name. The menu tells them before play. Food nicknames are for challenge codes. A borrowed turn through **Pass the phone** stays off the ladder. A code sets the target and never awards its points.
 - Pass Panic has separate Solo and Pairs ladders. Pairs use the cook who signed in on that phone. Burger Drop has one ladder. Each Fridge Raid order has its own ladder. Equal scores share a place. Queensland midnight starts a fresh round, separately from the usual 04:00 kitchen lock.
@@ -14,11 +14,13 @@
 
 ### Council follow-up
 
+**Seven taps, chosen by the owner.** The first three taps keep ordinary replay. The mascot says “Ding! Order up!” on tap four, “Oi, I’m not a bell!” on five and “Fine. One more ding.” on six. The two extra taps keep the menu a surprise. The jokes use the greeting bubble, so the button and work cards stay still. Tapping elsewhere, leaving Home or hiding the page cancels the sequence. The practice entrance uses the same timing and puts Play on the mascot too. The earlier five-tap studies below record the original trials.
+
 **Build smaller, five of five in the earlier vote.** The owner chose the three-game mix and then requested shared scores. The quick check keeps the same entrance, games, leaderboard page and result fold. There is no extra posting step, work control, admin setup or print job. The vote concerned the games. The access and live data changes have separate checks below.
 
 **Placement and contracts.** The Things principle keeps an occasional action off work pages. The One tap rule keeps normal replay and the Prep tick. Flighty favours showing live status only while the selected board has a current answer. The daily standing goes on the existing ladder, the best score and retry stay beside the result. A final missed order matters during play. The ladder has no deadline that could justify a banner during service. A charcoal status line, plain text for rank, an explicit You label, a tick only after server confirmation and words beside a failed save follow the [surface](../surface-colours.md), [state](../colour-coding.md) and [feedback](../action-feedback.md) rules. Control positions were checked in Chrome. Complete contrast coverage and real phone play are not evidenced.
 
-**Implemented app, synthetic kitchen.** At 390 × 844 the 48 × 64 px mascot becomes Play without moving the greeting. The three games fit. The last game's control ends at 602 px, the same as the shortlist. Five taps, Play, then one choice to open the ladder or a game. Three seeded players fit together on the ladder. The previous book had no game step. In the busy Prep fixture with 16 extra lines the phone kept six full rows and one tap to tick. Counts before and after at 768, 1280 and 1920 px stayed at 10, 5 and 5. The 768 and 1920 service fixtures were shared screens. Shared screens keep ordinary mascot playback. Also played the personal version at 320, 390, 768, 1280 and 1920 px with the test browser's fallback fonts. Sampled controls were at least 44 px.
+**Implemented app, synthetic kitchen.** At 390 × 844 the 48 × 64 px mascot becomes Play without moving the greeting. The three games fit. The last game's control ends at 602 px, the same as the shortlist. Seven taps, Play, then one choice to open the ladder or a game. Three seeded players fit together on the ladder. The previous book had no game step. In the busy Prep fixture with 16 extra lines the phone kept six full rows and one tap to tick. Counts before and after at 768, 1280 and 1920 px stayed at 10, 5 and 5. The 768 and 1920 service fixtures were shared screens. Shared screens keep ordinary mascot playback. Also played the personal version at 320, 390, 768, 1280 and 1920 px with the test browser's fallback fonts. Sampled controls were at least 44 px.
 
 ### Score and access contract
 
@@ -59,7 +61,7 @@ Tested in Chrome with simulated screens, touch except on the laptop and reduced 
 | Previous three | 556 | 556 | 556 | 668 | 652 | 661 |
 | Daily games | 510 | 524 | 602 | 616 | 629 | 638 |
 
-- The Home demonstration still takes five taps on the mascot, one on Play and one to pick a game. Exit takes one tap. At 390 px the Prep stand-in keeps six full rows and a one-tap tick. The study adds no work controls.
+- The Home demonstration takes seven taps on the mascot, one on Play and one to pick a game. Exit takes one tap. At 390 px the Prep stand-in keeps six full rows and a one-tap tick. The study adds no work controls.
 - The menu gives the main game action the strongest colour. The order picker and challenge entry have separate pages. During play the next deadline, stripe or order count takes priority. Words, numbers and shapes accompany colour. The ladder folds under results.
 - Scripted runs reached 100,000 in every game, including an 11-dish service. Burger Drop returned the same 85,841 on mixed drops with both motion settings. Checked pause, replay, late flips, burns, dishes and consecutive orders. On the web preview a slow mascot image moved the Drop button by up to 16 px. The header now reserves its space before loading.
 - Checked 215,274 fridge paths including reflections. All 18 orders can reach 100,000. No path ran out of moves early. A filled order always earns at least Gold and an incomplete one stays below Gold. Checked Undo through move seven.
@@ -106,7 +108,7 @@ Seven fresh scorers ranked every current game, then named any number to keep. Th
 
 ### Same task and contract checks
 
-The five existing designs differ in both board layout and action sequence. Each starts one level below the menu. From the Home trial, add five taps on the mascot and one separate Play. Exit takes one tap. Each game has a results page, optional practice post and replay. No changes to the working book, reads, rules, saved fields, printing, setup or Admin. A future build would need Home and game integration and a separate review for any live scores. No team ladder is authorised by this vote.
+The five existing designs differ in both board layout and action sequence. Each starts one level below the menu. From the current Home trial, add seven taps on the mascot and one separate Play. Exit takes one tap. Each game has a results page, optional practice post and replay. No changes to the working book, reads, rules, saved fields, printing, setup or Admin. A future build would need Home and game integration and a separate review for any live scores. No team ladder is authorised by this vote.
 
 | Compare | A | B | C | D | E |
 | --- | --- | --- | --- | --- | --- |
@@ -186,9 +188,9 @@ A pair starts at 100. Each consecutive match adds 25 to the next pair up to 200.
 
 ## First four games together
 
-[Five taps](egg-390.png) · [The secret menu](unlocked-390.png) · [Chef’s Code](code-390.png) · [An answer](solved-390.png)
+[Seven taps](egg-390.png) · [The secret menu](unlocked-390.png) · [Chef’s Code](code-390.png) · [An answer](solved-390.png)
 
-Open the local playtest. Try the hidden entrance on Home. Tap the mascot five times in succession, then Play to the right of the greeting. This is the only extra control on the sample Home, shown only after discovery. One more tap chooses the game. Leave through Exit game, or after results tap Choose another game. The main playtest menu is a shortcut to compare the four. Only the simulated Home route models the secret.
+Open the local playtest. Try the hidden entrance on Home. Tap the mascot seven times in succession, then Play in the same spot. This is the only extra control on the sample Home, shown only after discovery. One more tap chooses the game. Leave through Exit game, or after results tap Choose another game. The main playtest menu is a shortcut to compare the four. Only the simulated Home route models the secret.
 
 Chef’s Code is a five-place logic problem. The clues are all visible. Tap the five foods in order and check. Undo a pick for free. A new wrong order costs 25 points. Hint gives a position for 50. Scores start at 500. A repeat of the same wrong guess takes nothing more. Today’s hints and penalties carry through a replay in this open preview. Reloading resets the study. A real ladder needs to address that reset before it can claim fair daily results.
 

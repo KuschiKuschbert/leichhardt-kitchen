@@ -255,6 +255,7 @@
     var timer = null, sheets = {}, rests = {}, playing = false, busy = false, frame = 0, clip = '', plays = 0, gone = false, holdTimer = null, io = null, ro = null;
     var wear = HATS[hat] ? hat : '';
     btn.type = 'button'; btn.className = 'mascot'; btn.setAttribute('aria-label', 'Kitchen mascot, play again');
+    btn.style.touchAction = 'manipulation';
     cv.width = 192; cv.height = 256; btn.appendChild(cv);
     // name: the action whose sheet (frame f) or still (no f) this is, for today's hat
     function paintImg(img, f, name) {
@@ -296,12 +297,29 @@
       }
       if (sheets[name]) go(sheets[name]); else image(name + '-sheet-compact.webp', go, function () { busy = false; });
     }
-    // A short run of taps turns the same button into Play. It never covers the welcome
-    // or moves a line. Other screens and people keep the usual replay.
-    var taps = 0, tapTimer, hatch;
+    // The greeting still sets the size of the row, even if the name or shift changes mid-joke.
+    // Use a separate live region so we never replace the heading or move the tap target.
+    var taps = 0, tapTimer, hatch, quip;
+    var lines = ['Ding! Order up!', 'Oi, I’m not a bell!', 'Fine. One more ding.'];
+    function placeQuip() {
+      var h = host.querySelector('#rtitle.hm-welcome');
+      if (!h || !quip) return;
+      var s = quip.style, right = btn.offsetLeft > h.offsetLeft ? btn.offsetLeft : host.clientWidth;
+      var space = right - h.offsetLeft - 8;
+      s.left = h.offsetLeft + 'px'; s.top = h.offsetTop + 'px';
+      s.height = h.getBoundingClientRect().height + 'px';
+      s.minWidth = Math.min(h.offsetWidth, space) + 'px';
+      s.maxWidth = space + 'px';
+      s.fontSize = '1.25rem';
+      if (quip.scrollWidth > quip.clientWidth) s.fontSize = (1.25 * quip.clientWidth / quip.scrollWidth) + 'rem';
+    }
+    function clearQuip() {
+      if (quip) { quip.remove(); quip = null; }
+    }
     function resetTaps() {
       taps = 0;
       clearTimeout(tapTimer);
+      clearQuip();
       document.removeEventListener('pointerdown', elsewhere);
       if (!hatch) return;
       hatch.remove(); hatch = null;
@@ -325,9 +343,23 @@
       if (!P || !P.gameSession) return;
       if (!taps) document.addEventListener('pointerdown', elsewhere);
       clearTimeout(tapTimer);
-      if (++taps < 5) { tapTimer = setTimeout(resetTaps, 2000); return; }
+      if (++taps < 4) { tapTimer = setTimeout(resetTaps, 2000); return; }
       var ready = P.gameSession();
       if (!ready || ready.id !== id) { resetTaps(); return; }
+      if (taps < 7) {
+        if (!quip) {
+          quip = document.createElement('span');
+          quip.id = 'kitchen-quips'; quip.className = 'wall-h hm-welcome hm-say';
+          quip.setAttribute('role', 'status'); quip.setAttribute('aria-atomic', 'true');
+          quip.style.cssText = 'position:absolute;pointer-events:none;margin:0;display:grid;place-items:center;white-space:nowrap;line-height:1';
+          host.appendChild(quip);
+        }
+        quip.textContent = lines[taps - 4];
+        placeQuip();
+        tapTimer = setTimeout(resetTaps, 3000);
+        return;
+      }
+      clearQuip();
       hatch = document.createElement('span');
       hatch.style.cssText = 'position:absolute;inset:0;display:grid;place-content:center;background:var(--bar);color:var(--bar-text);border-radius:var(--r-act);font:700 1rem/1 var(--display)';
       hatch.innerHTML = '<span aria-hidden="true" style="color:var(--bar-accent);font-size:1.25rem">★</span>Play';
@@ -336,13 +368,17 @@
       btn.appendChild(hatch);
       tapTimer = setTimeout(resetTaps, 12000);
     }
+    btn.addEventListener('keydown', function (e) {
+      if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
+    });
     btn.addEventListener('click', onTap);
     document.addEventListener('visibilitychange', onVis);
     this.id = id; this.host = host;
     this.place = function () {
       var f = fit(host);
-      if (!f) { btn.hidden = true; if (playing) rest(); return false; }
+      if (!f) { resetTaps(); btn.hidden = true; if (playing) rest(); return false; }
       btn.hidden = false; btn.setAttribute('data-spot', f.spot || 'corner'); btn.style.width = f.w + 'px'; btn.style.height = (f.w * 4 / 3) + 'px'; btn.style.left = f.left + 'px'; btn.style.top = f.top + 'px';
+      if (quip) placeQuip();
       return true;
     };
     this.start = function () {

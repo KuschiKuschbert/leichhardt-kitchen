@@ -32,13 +32,23 @@ const menu = async p => { await G.reveal(p); await G.play(p); };
     [key('fridge1')]: board('sam', { sam: 91100 }),
     [key('fridge18')]: board('ann', { ann: 80401 })
   } }, async p => {
-    const titles = () => p.locator('#rtitle').boundingBox();
+    // The pressed button briefly scales to 97%. Measure the layout boxes independently of that animation.
+    const layout = () => p.evaluate(() => JSON.stringify(['.mascot', '#rtitle', '.wall-date', '#hm-day', '#hm-with'].map(selector => {
+      const el = document.querySelector(selector);
+      return el && [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight];
+    })));
     await p.locator('.mascot').waitFor();
-    const before = await titles();
-    await G.reveal(p, 4);
-    ok(!await p.isVisible('#kitchen-play') && !await p.isVisible('#kitchen-games'), 'Four mascot taps still leave only Home');
+    const before = await layout();
+    await G.reveal(p, 3);
+    ok(!await G.quip(p) && await G.hidden(p), 'Three mascot taps still give ordinary replay');
+    for (const [i, line] of G.quips.entries()) {
+      await G.reveal(p, 1);
+      ok(await G.quip(p) === line && await G.hidden(p), 'Tap ' + (i + 4) + ' says “' + line + '” with no Play or games');
+      ok(await layout() === before, 'Tap ' + (i + 4) + ' leaves the mascot, greeting and Home cards in place');
+    }
     await G.reveal(p, 1);
-    ok(await p.isVisible('#kitchen-play') && JSON.stringify(before) === JSON.stringify(await titles()), 'The fifth tap reveals Play without moving the greeting');
+    ok(await p.isVisible('#kitchen-play') && !await G.quip(p) && !await p.isVisible('#kitchen-games') && await layout() === before,
+      'The seventh tap clears the remark and reveals Play without moving Home or starting a game');
     await G.play(p);
     ok(await game(p, '[data-game]').count() === 3 && await fits(p), 'The three choices fit on the phone');
     ok(!(await calls(p)).length, 'Home, replay and the secret menu read no scores');
@@ -65,6 +75,31 @@ const menu = async p => { await G.reveal(p); await G.play(p); };
     await p.locator('#kitchen-games').waitFor({ state: 'detached' });
     await other(p, key('fridge18'), board('bo', { ann: 80401, bo: 97500 }));
     ok((await calls(p)).length === cost && await p.isVisible('.mascot'), 'Escape restores Home and stops board reads');
+  });
+
+  await check('Interrupted taps', {}, async p => {
+    await G.reveal(p, 3);
+    await p.clock.fastForward(2100);
+    await G.reveal(p, 1);
+    ok(!await G.quip(p) && await G.hidden(p), 'A two-second gap starts the early taps again');
+    await G.reveal(p, 3);
+    ok(await G.quip(p) === G.quips[0], 'The first remark returns on the new fourth tap');
+    await p.clock.fastForward(3100);
+    ok(!await G.quip(p) && await G.hidden(p), 'A three-second gap clears the remark');
+    await G.reveal(p, 4);
+    await p.clock.fastForward(2500);
+    await G.reveal(p, 2);
+    ok(await G.quip(p) === G.quips[2] && await G.hidden(p), 'After a pause it takes six more taps to hear the last remark');
+    await p.locator('.wall-date').tap();
+    await G.reveal(p, 1);
+    ok(!await G.quip(p) && await G.hidden(p) && !(await calls(p)).length, 'Tapping elsewhere cancels the reveal without reading the ladder');
+    await G.reveal(p, 6);
+    await p.clock.fastForward(12010);
+    ok(!await G.quip(p) && await G.hidden(p), 'Play goes away after twelve seconds');
+    await p.locator('.mascot').focus();
+    for (let i = 0; i < 8; i++) await p.keyboard.down('Enter');
+    await p.keyboard.up('Enter');
+    ok(!await G.quip(p) && await G.hidden(p), 'Holding Enter cannot discover or open the games');
   });
 
   await check('Send and retry', { extra: { [G.fridge]: board('sam', { sam: 75000, bo: 50000 }) } }, async p => {
@@ -151,9 +186,12 @@ const menu = async p => { await G.reveal(p); await G.play(p); };
     ['Shared tablet', { width: 768, height: 1024, deviceMode: 'shared' }],
     ['Functions only', { width: 1920, height: 1080, extra: { [config]: { ...cfg, fnOnlyIds: ['ann'] } } }]
   ]) await check(label, options, async p => {
-    await G.reveal(p);
-    ok(!await p.isVisible('#kitchen-play') && !await p.isVisible('#kitchen-games') && !(await calls(p)).length,
-      label + ' keeps ordinary mascot replay and cannot open the ladder');
+    await G.reveal(p, 3);
+    for (let i = 4; i <= 7; i++) {
+      await G.reveal(p, 1);
+      ok(!await G.quip(p) && await G.hidden(p), label + ' keeps the Easter egg private on tap ' + i);
+    }
+    ok(!(await calls(p)).length, label + ' reads no scores');
   });
   await b.close();
   L.report(R);

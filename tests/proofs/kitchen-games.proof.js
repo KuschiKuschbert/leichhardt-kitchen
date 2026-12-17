@@ -2,18 +2,21 @@
 const G = require('../game-round');
 module.exports = {
   title: 'A new high score reaches another phone inside the Easter egg',
-  asked: 'A live leaderboard for everyone in the kitchen team, discovered in the hidden Easter egg.',
+  asked: 'Keep the team’s live leaderboard inside the Easter egg. Three remarks lead to Play on tap seven.',
   async run(P) {
     const { L, b } = P;
     const extra = { [G.fridge]: { by: 'sam', scores: { sam: 75000, bo: 50000 } } };
     const ann = await G.open(b, { extra });
     const sam = await G.open(b, { extra, who: 'sam', deviceUid: 'other-phone' });
     try {
-      await P.step('Ann taps the Home mascot four times on a 390 px phone', ann, () => G.reveal(ann, 4));
-      P.ok(!await ann.isVisible('#kitchen-play') && !await ann.isVisible('#kitchen-games'), 'The games stay hidden through four taps');
-      await P.step('One more tap reveals Play', ann, () => G.reveal(ann, 1));
+      for (const [i, line] of G.quips.entries()) {
+        await P.step('Ann taps the mascot on a 390 px phone. Tap ' + (i + 4) + ' says “' + line + '”', ann,
+          () => G.reveal(ann, i === 0 ? 4 : 1));
+        P.ok(await G.quip(ann) === line && await G.hidden(ann), 'Tap ' + (i + 4) + ' shows the remark and keeps the games hidden');
+      }
+      await P.step('Tap seven reveals Play in the mascot’s place', ann, () => G.reveal(ann, 1));
       const found = await ann.isVisible('#kitchen-play');
-      P.ok(found, 'The fifth tap reveals Play on Home');
+      P.ok(found && !await G.quip(ann) && !await ann.isVisible('#kitchen-games'), 'Tap seven clears the remark and waits for Ann to choose Play');
       await P.step('Ann opens the secret menu', found ? ann : null, async () => {
         if (found) await G.play(ann);
       });

@@ -4,7 +4,7 @@ Dated entries come first. At the start of a month, move the month before last in
 
 ## A hidden game for a break, 17 December 2026
 
-The owner chose a live kitchen ladder discoverable inside the hidden Easter egg. On personal devices the Home mascot in `js/mascot.js` opens the three games. The session and write checks are in `js/prep.js` and `firestore.rules`. The [brief](mini-games-options/brief.md) covers the score, access and clock contracts.
+The owner chose a live kitchen ladder discoverable inside the hidden Easter egg. On personal devices the Home mascot in `js/mascot.js` jokes on taps four to six. Tap seven reveals Play for the three games. The [practice Home](mini-games-options/shortlist.html#home) has the same timing. The session and write checks are in `js/prep.js` and `firestore.rules`. The [brief](mini-games-options/brief.md) covers the score, access and clock contracts.
 
 The lazy game files are `js/games/menu.js`, `js/games/ladder.js`, `js/games/art.js`, `js/games/games.css`, `js/games/pass-panic.js`, `js/games/burger.js` and `js/games/raid.js`.
 
