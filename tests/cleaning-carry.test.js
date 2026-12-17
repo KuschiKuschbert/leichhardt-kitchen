@@ -29,6 +29,11 @@ const assert = require('node:assert/strict');
   ok(JSON.stringify(list([two], [])) === JSON.stringify({ two: MON }), 'Monday and Thursday job missed on Monday: carried on Wednesday');
   ok(JSON.stringify(list([two], [], THU)) === '{}', 'Thursday is its turn: not carried');
   ok(JSON.stringify(list([two], [], '2026-12-18')) === JSON.stringify({ two: THU }), 'missed on Thursday: carried on Friday since Thursday');
+  // the real one (owner, 17 Dec 2026): the grill and OZ tank deep clean on Sunday and Thursday
+  const ozDraft = require('../js/cleaning-schedule.js').packDownDrafts().find(t => t.plan.template === 'pd-grill-02');
+  const oz = job('oz', { dows: ozDraft.dows, plan: plan({ timing: ozDraft.plan.timing }) });
+  ok(JSON.stringify(list([oz], [])) === JSON.stringify({ oz: '2026-12-13' }) && JSON.stringify(list([oz], [], THU)) === '{}' && JSON.stringify(list([oz], [rec('oz', TUE, 'complete', 'close')])) === '{}',
+    'the OZ tank missed on Sunday: carried on Wednesday since Sunday, due once on Thursday as its own turn, and done on Tuesday ends it');
 
   // an edit mid-carry: Tuesday's edit starts a new revision on Wednesday; the list names the new revision, since Monday
   const old = job('ed-1', { root: 'ed', until: R.at(WED), next: 'ed-2' }), now = job('ed-2', { root: 'ed', from: R.at(WED), prev: 'ed-1', text: 'Edited' });

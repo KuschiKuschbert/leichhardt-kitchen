@@ -273,6 +273,7 @@ async function reportData(p) {
   // list's own Refresh (the cleaning range only) is gone from the guide. Counted from the guide already open: measured 112
   // (the 72 task documents, 28 rule lookups, 7 prep, 2 orders, 1 waste, the review marks and the day's records).
   // 121 on 17 Dec 2026 with 81 task documents (the top of the ovens: one job, one read on every open); budget 120 -> 125.
+  // 123 on 17 Dec 2026 with 83 (the Pass and Prep screens: two more reads), inside the budget; the next job wants the budget reworded.
   const cfgKey = fsKey(['config', 'main']), withClose = Object.assign({}, withClean);
   withClose[cfgKey] = Object.assign({}, (withClean[cfgKey] || L.seed()[cfgKey]), { kitSecs: [{ id: 'grill', name: 'Grill' }], nightCloseTime: '13:30' });
   p = await measure(b, '#/', { who: 'ann', deviceMode: 'shared', profile: { v: 2, mode: 'shared', ownerId: '', sec: 'grill' }, extra: withClose,
@@ -292,8 +293,8 @@ async function reportData(p) {
   {
     ok(proof <= BUDGET.proof, 'admin panel opened on the Proofreader with the day digests: ' + proof + ' reads (budget ' + BUDGET.proof + ')');
     ok(fnManage <= BUDGET.fnManage, 'Manage functions with 12 bookings ahead: ' + fnManage + ' reads (budget ' + BUDGET.fnManage + ')');
-    ok(nightCheck <= BUDGET.nightCheck, 'Night close Check again on a Grill screen with every built-in task loaded (81): ' + nightCheck + ' reads (budget ' + BUDGET.nightCheck + ')');
-    ok(cleaning <= BUDGET.cleaning, 'Cleaning opened by a cook with every built-in task loaded (81): ' + cleaning + ' reads (budget ' + BUDGET.cleaning + ')');
+    ok(nightCheck <= BUDGET.nightCheck, 'Night close Check again on a Grill screen with every built-in task loaded (83): ' + nightCheck + ' reads (budget ' + BUDGET.nightCheck + ')');
+    ok(cleaning <= BUDGET.cleaning, 'Cleaning opened by a cook with every built-in task loaded (83): ' + cleaning + ' reads (budget ' + BUDGET.cleaning + ')');
     ok(first <= BUDGET.first, 'staff first open today: ' + first + ' reads (budget ' + BUDGET.first + ')');
     ok(firstSum <= BUDGET.firstSum, 'staff first open today with the nightly summaries: ' + firstSum + ' reads (budget ' + BUDGET.firstSum + ')');
     ok(firstDig <= BUDGET.firstDig, 'staff first open today with the summaries and day digests: ' + firstDig + ' reads (budget ' + BUDGET.firstDig + ')');

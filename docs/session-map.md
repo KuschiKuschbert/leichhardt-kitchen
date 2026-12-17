@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Cleaning: the OZ tank on Thursday too, screens at Pass and Prep, 17 December 2026
+
+The owner's yes to both. The grill and OZ tank deep clean (pd-grill-02) is on Sunday and Thursday, the same routine; a kitchen that loaded it on Sunday changes it from the job's details. Pass and Prep are two more sections in the section list, each with Wipe down the screens every night, matched by name at Load and placed in that station's Night close. Two more task reads on every Cleaning open and Night close check. [Cleaning](cleaning-schedule.md#section-cleaning-25-november-2026)
+
+Files: `js/cleaning-schedule.js`, `tests/cleaning-sections.test.js`, `tests/cleaning-schedule.test.js`, `tests/cleaning-plan.test.js`, `tests/cleaning-plan-jobs.js`, `tests/cleaning-carry.test.js`, `tests/records-core.test.js`, `tests/read-budget.test.js`, `tests/proofs/oz-tank-pass-prep.proof.js`, `docs/cleaning-schedule.md`, `docs/cleaning-sections-options/open-questions-council.md`, `docs/head-chef-decisions.md`, `docs/open-work.md`, `docs/session-map.md`.
+
 ## Cleaning: screens every night, the top of the ovens on Wednesday, 17 December 2026
 
 The owner's answers. Pans' and Hot larder's screens are nightly jobs in their Pack down, after the shelves up high; Fryers gets "Step up and clean the top of the ovens" every Wednesday; Hot larder's weekly fridges are its Monday fridges. A kitchen gets the new job with Load section cleaning; screens already loaded on Wednesday are changed by a chef (Change this job). One more task read on every Cleaning open and Night close check. [Cleaning](cleaning-schedule.md#section-cleaning-25-november-2026)

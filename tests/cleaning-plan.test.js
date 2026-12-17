@@ -44,7 +44,8 @@ ok(fort.days.a.length === 1 && fort.days.a.every(d => d !== 5 && d !== 6) && for
 ok(jobs.filter(j => j.every > 1 && j.every % 7).every(j => !j.move && r.days[j.id] === undefined), 'the one job every few days in the book\'s lists is a Pack down step and is never touched');
 // a new job proposed for today is due tonight: the page leaves it out by default, and the rest still breaks no rule
 const WED = 3, late = P.tonight(jobs, r.days, WED), open = Object.assign({}, r.days); late.forEach(id => delete open[id]);
-ok(late.join() === 'new-pans-fridge' && P.tonight(jobs, apart.days, WED).length === 0, 'saved on a Wednesday, one new job would be due tonight with same-kind days on, and none with them off (' + late + ')');
+// with them off, the OZ tank's Thursday (owner, 17 Dec 2026) makes Grill's Thursday heavier, so the meat sticks go to Wednesday
+ok(late.join() === 'new-pans-fridge' && P.tonight(jobs, apart.days, WED).join() === 'new-grill-sticks', 'saved on a Wednesday, one new job would be due tonight either way: the drawer fridge with same-kind days on, the meat sticks with them off (' + late + ' / ' + P.tonight(jobs, apart.days, WED) + ')');
 ok(P.check(jobs, open).length === 1 && /is on Friday and is not marked light/.test(P.check(jobs, open)[0]), 'with same-kind days on and the job due tonight left out, as that page is drawn, no rule is broken');
 ok(jobs.filter(j => j.move && j.days.length).every(j => P.tonight(jobs, r.days, j.days[0]).indexOf(j.id) < 0), 'a job that already has a day is never called due tonight: a move starts tomorrow');
 // the switch after a save: Off never moves a job that has a day, so it puts none back either
@@ -103,9 +104,9 @@ const loose = P.plan(bj, Object.assign({}, BOOK, { twoHeavy: false })), looseCh 
 ok(looseCh.length <= datedMoves.length && looseCh.every(c => /^\w+ takes up to|heaviest night goes from/.test(loose.why[c.id])) && P.check(bj, loose.days, Object.assign({}, BOOK, { twoHeavy: false })).every(m => !/two heavy jobs/.test(m)), 'with the lead\'s two-heavy rule dropped, only jobs on a day too light for them move, and the check no longer names two heavy jobs (' + looseCh.length + ' against ' + datedMoves.length + ')');
 // the real list (reviewer, 16 Dec 2026): the 29 section jobs as the book loads them, the 8 of 16 Dec with no weight yet
 const full = adapt(schedule.drafts().concat(schedule.packDownDrafts(), schedule.sectionDrafts()).map(d => { const id = 'clean-template-' + d.plan.template, g = schedule.sectionGroupOf(d); return Object.assign(JSON.parse(JSON.stringify(d)), { id, root: id, section: g || '', shared: !g }); }).filter(K.round));
-// the screens went nightly on 17 Dec 2026 (owner), so they are not weekly jobs to plan; the top of the ovens joined the weekly ones
-const NIGHTLY = ['sc-pans-05', 'sc-hot-08'];
-const NEW8 = J.ADDED_16_DEC.filter(c => !NIGHTLY.includes(c)).concat(J.ADDED_17_DEC).map(c => 'clean-template-' + c), fp = P.plan(full, BOOK), fc = P.changes(full, fp, clock, TODAY);
+// the screens went nightly on 17 Dec 2026 (owner), Pass and Prep's too, so they are not weekly jobs to plan; the top of the ovens joined the weekly ones
+const NIGHTLY = ['sc-pans-05', 'sc-hot-08', 'sc-pass-01', 'sc-prep-01'];
+const NEW8 = J.ADDED_16_DEC.concat(J.ADDED_17_DEC).filter(c => !NIGHTLY.includes(c)).map(c => 'clean-template-' + c), fp = P.plan(full, BOOK), fc = P.changes(full, fp, clock, TODAY);
 ok(NEW8.length === 7 && NEW8.every(id => full.some(j => j.id === id && j.w === 0 && j.days.length === 1 && j.days.every(d => d !== 5 && d !== 6))) && NIGHTLY.every(c => !full.some(j => j.id === 'clean-template-' + c)), 'the real list: the weekly lines with no day come in on their own days, none on Friday or Saturday, with no weight yet; the nightly screens are not planned');
 ok(NEW8.every(id => fp.noWeight.includes(id) && fp.why[id] === 'No weight yet. Not planned.') && fc.every(c => !NEW8.includes(c.id)), 'the real list: a job with no weight is not planned or moved, and says No weight yet, never read as a light job');
 ok(Object.keys(fp.days).every(id => !(fp.days[id] || []).some(d => d === 5 || d === 6) || full.find(j => j.id === id).w === 1) && P.check(full, fp.days, BOOK).every(m => !/only a light job goes on|a heavy job does not go on/.test(m)), 'the real list: Friday and Saturday still take light jobs only (' + P.check(full, fp.days, BOOK).join('; ') + ')');
