@@ -1,5 +1,5 @@
 /* Show nights, council round 2 (17 Dec 2026, docs/show-nights-options/brief.md): today's Functions and events and
-   Today's team on the click-test stand-in, and each design (designs/a.js, b.js, c.js over designs/common.js) laid over
+   Today's team on the click-test stand-in, and each design (designs/a.js, b.js, c.js and the mix m.js over designs/common.js; now.js is today's card from the same shows) laid over
    them. A preview, never the live book: the designs redraw the Events at the hotel card (and the week strip's words)
    after the page draws, and never change the book's code.
      node docs/show-nights-options/study.cjs     from the repo root (ONLY=b retakes one design), click test packages
@@ -12,9 +12,9 @@ const path = require('path'), fs = require('fs'), ROOT = process.cwd(), DIR = pa
 const L = require(path.join(ROOT, 'tests/lib')), server = require(path.join(ROOT, 'tests/serve'));
 const F = require(path.join(ROOT, 'tests/proofs/fn-events.proof.js'));
 const K = (...p) => ['kitchens', L.PIN, ...p].join('/'), today = L.ymd(new Date(L.NOW));
-const DESIGNS = (process.env.ONLY || 'now,a,b,c').split(',');
+const DESIGNS = (process.env.ONLY || 'now,a,b,c,m').split(',');
 // views: fn (as opened), fn-open (the card opened by a tap on a phone), fn-season (scrolled to the shows ahead), team-week
-const VIEWS = { fn: [390, 768, 1920], 'fn-open': [390], 'fn-season': [390, 1920], 'team-week': [390, 1920] };
+const VIEWS = { fn: [390, 768, 1920], 'fn-open': [390], 'fn-season': [390, 1920], 'fn-cancel': [390], 'team-week': [390, 1920] };
 const JS = d => d === 'today' ? '' : fs.readFileSync(path.join(DIR, 'designs/common.js'), 'utf8') + '\n' + fs.readFileSync(path.join(DIR, 'designs', d + '.js'), 'utf8');
 (async () => {
   const port = 20000 + Math.floor(Math.random() * 20000); await new Promise(r => server.listen(port, '127.0.0.1', r));
@@ -22,6 +22,7 @@ const JS = d => d === 'today' ? '' : fs.readFileSync(path.join(DIR, 'designs/com
   const file = path.join(DIR, 'previews/study.json'), out = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
   for (const d of DESIGNS) for (const [v, widths] of Object.entries(VIEWS)) for (const w of widths) {
     if (v === 'team-week' && !['now', 'c'].includes(d)) continue;   // only C changes Today's team
+    if (v === 'fn-cancel' && d !== 'm') continue;   // the mix only: tonight's show cancelled, on the closed line
     const team = v === 'team-week', who = team ? 'sam' : w === 1920 ? 'fay' : 'ann';
     const extra = F.fixture(L);
     // the live card's own record for the 14 days, so "today" shows the book as it is; the designs redraw from designs/common.js

@@ -1,6 +1,6 @@
 # Show nights: taking the hotel's events further (council round 1, 17 Dec 2026)
 
-**Status: round 1 done (Build smaller, 5 of 5). The fix it found is built (the shows' own read time). Round 2 designs drawn, being scored. The owner's limit (17 Dec 2026): no new chip, tab or page for functions and events.**
+**Status: round 1 done (Build smaller, 5 of 5). The fix it found is built (the shows' own read time). Round 2 done: A scored first (50 of 70), the council recommends the mix M. Waiting for the owner's choice; nothing of the designs is built. The owner's limit (17 Dec 2026): no new chip, tab or page for functions and events.**
 
 ## What was asked (owner, 17 Dec 2026)
 
@@ -115,3 +115,67 @@ Click-test stand-in, origin/main 9df4c28 plus this branch. A function on today (
 | Files to change (besides the night job) | | `js/functions.js` | `js/functions.js`, `css/app.css` (three columns) | `js/functions.js`, `js/prep.js` (Today's team's week) |
 
 Not evidenced in the preview: the night job's work, Extra large text, the tablet in landscape, a section screen at the bench, Today's team on a real far week (C's preview draws the week of 25 Jan in place of this week, so its date button still says 17 December).
+
+## Round 2 scores (17 Dec 2026)
+
+Seven scorers, each given the packet, the pictures and the numbers above, scoring 1 to 10.
+
+| Scorer | A | B | C | Main point |
+| --- | --- | --- | --- | --- |
+| Cook | 8 | 5 | 4 | A keeps my week where it was. C hides the shows where I never go. |
+| Head chef | 8 | 6 | 4 | A plans the season with no new place. C's 8 taps and sous-only Today's team lose front of house. |
+| Skeptic | 6 | 3 | 5 | B's 1920 column pushes Service view to 1025, off the screen on the fiftieth use. A's fold inside a fold does not say shows are inside. |
+| New starter | 6 | 7 | 3 | Stacked times read as a range (18:00 to 20:00). A strike is hard to read. |
+| Keeper | 8 | 6 | 4 | C's › arrows cost 1 to 7 reads a tap; "Cancelled" in a roster cell reads as a cancelled shift. |
+| Screen designer | 7 | 5 | 4 | Month headings repeat the month already on every date. B's grey "Cancelled" is too quiet. |
+| UI/UX | 7 | 4 | 5 | "9 shows" counted the cancelled one. A nested fold costs a tap with no word on it. |
+| **Total** | **50** | **36** | **29** | A first for 6 of 7 scorers; the new starter put B first. |
+
+## The mix (M, 17 Dec 2026)
+
+| Part | From | Taken or left, and why |
+| --- | --- | --- |
+| Genre on every show line | A | Taken: the cook and head chef plan by kind of crowd, this week too. |
+| "Cancelled:" in bold words | A, C | Taken, without A's strike (hard to read, the new starter). Never red or amber. |
+| Two shows one night | A | Times stacked, and "2 shows" in the grey line so they do not read as a range. |
+| Season in its own fold at the card's foot | B | Taken, but closed at every width (B's 1920 column failed the fiftieth use). Not inside Next week (A's fold in a fold hid it). |
+| The closed line says what is inside | new | "Shows ahead · 8 shows, to 27 Aug · 1 cancelled": the count leaves the cancelled show out and names it. |
+| Month on every date, a year line where the year turns | A, B | Taken; month headings left out (they repeat the month). |
+| Two columns when open at 1100 px and wider | B | Taken: the open season takes half the height on the front of house screen. |
+| Today's team's week | C | Left out: 8 taps, sous chefs and the head chef only, reads on every arrow, and "Cancelled" in a roster cell reads as a cancelled shift. |
+
+**What M is.** The card as it is now, with the genre on every show and "Cancelled:" in words. Under both weeks one closed line, "Shows ahead · 8 shows, to 27 Aug · 1 cancelled"; a tap lists every show past the 14 days, each date with its month, "2027" where the year turns, two columns on a wide screen. Pictures: [previews/m/](previews/m/), with `fn-cancel-390.png` for a cancelled show tonight.
+
+| Measure (Preview) | Now | M |
+| --- | --- | --- |
+| Service view top, 390, card closed (screen ends 776) | 484 | 484 |
+| Service view top, 390, card opened | 958 | 1009 |
+| Service view top, 768 (screen ends 1024) | 843 | 914 |
+| Service view top, 1920 front of house (screen ends 1080) | 896 | 948 |
+| Taps to see a show 6 weeks ahead, phone with a function today | not shown | 2 (closed line, Shows ahead) |
+| Taps to see it at 1920 | not shown | 1 |
+| Tonight's show, cancelled, phone closed line | | "Today: Cancelled: 19:30 Solo Sin..." |
+| Sideways scroll, page errors | none | none |
+
+**Contract fit.** No new chip, tab, page, sheet, read or rule. The fold is the card's existing closed-line pattern. "Cancelled" is plain ink. Service view stays on the first screen at 390, 768 and 1920 (768: its foot at about 962 of 1024).
+
+**Reference fit.** Things 3 (a quiet Upcoming list behind one line), Flighty (the cancellation said in words on the row, not only a colour).
+
+**Main downside.** Nothing of the season is seen at a glance: 2 taps on a phone with a function today, 1 at 1920. The 768 tablet loses 71 px above Service view.
+
+**Review status.** M is the lead's synthesis of the seven scores. It was drawn and measured, not scored again by the council.
+
+## Break-it findings for whichever design is built
+
+| Finding | Repair |
+| --- | --- |
+| Phones not yet updated would show a cancelled show as on, and the strip would print "Concert 19:00". | Keep cancelled shows outside `days` (their own list), or ship the phone change before the night job keeps them. `ticketDays` counts cancelled shows in `shows`. |
+| Two sessions one night with one cancelled would merge into one row. | Merge only when the name, the day and the cancelled flag match. |
+| The new fold snaps shut when the card redraws (the toggle memory knows `ev-next` and `ev-all` only). | Add `sn-ahead` to the toggle memory. |
+| The season can go stale with no words. | The old-shows line (built in the fix) also shows on the season's closed line. |
+| `evDay` drops the id; days 14 to 20 hold weekly entries; `ticketDays` and `carry()` stop at today + 20. | The season gets its own end date and list in the night job, not `days`. |
+| A postponed show vanishes without a word. | Keep it like a cancelled one, said "Postponed". |
+
+## Recommendation (round 2)
+
+**Recommend M.** It keeps A's strengths (first for 6 of 7), takes B's own fold and wide-screen columns without B's 1920 column, and answers the scorers' main points (no strike, "2 shows", the count without the cancelled one, no fold in a fold). Building it changes `js/functions.js` and the night job (`scripts/nightly-events.mjs`, `scripts/events-core.mjs`) with the break-it repairs above, and the click tests and events check with them. The owner chooses; nothing is built until then.

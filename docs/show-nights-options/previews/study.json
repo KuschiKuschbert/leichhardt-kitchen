@@ -278,5 +278,75 @@
   "viewBottom": 1080,
   "sideways": false,
   "errors": 0
+ },
+ "m/fn-390": {
+  "serviceView": 484,
+  "cardTop": 325,
+  "cardBottom": 375,
+  "rowsSeen": 8,
+  "rowsAll": 27,
+  "viewBottom": 776,
+  "sideways": false,
+  "errors": 0
+ },
+ "m/fn-768": {
+  "serviceView": 914,
+  "cardTop": 382,
+  "cardBottom": 826,
+  "rowsSeen": 22,
+  "rowsAll": 27,
+  "viewBottom": 1024,
+  "sideways": false,
+  "errors": 0
+ },
+ "m/fn-1920": {
+  "serviceView": 948,
+  "cardTop": 440,
+  "cardBottom": 859,
+  "rowsSeen": 24,
+  "rowsAll": 27,
+  "viewBottom": 1080,
+  "sideways": false,
+  "errors": 0
+ },
+ "m/fn-open-390": {
+  "serviceView": 1009,
+  "cardTop": 70,
+  "cardBottom": 901,
+  "rowsSeen": 15,
+  "rowsAll": 27,
+  "viewBottom": 776,
+  "sideways": false,
+  "errors": 0
+ },
+ "m/fn-season-390": {
+  "serviceView": 713,
+  "cardTop": -712,
+  "cardBottom": 604,
+  "rowsSeen": 11,
+  "rowsAll": 27,
+  "viewBottom": 776,
+  "sideways": false,
+  "errors": 0
+ },
+ "m/fn-season-1920": {
+  "serviceView": 402,
+  "cardTop": -305,
+  "cardBottom": 314,
+  "rowsSeen": 11,
+  "rowsAll": 27,
+  "viewBottom": 1080,
+  "sideways": false,
+  "errors": 0
+ },
+ "m/fn-cancel-390": {
+  "serviceView": 484,
+  "cardTop": 325,
+  "cardBottom": 375,
+  "rowsSeen": 7,
+  "rowsAll": 27,
+  "viewBottom": 776,
+  "sideways": false,
+  "errors": 0
  }
 }
