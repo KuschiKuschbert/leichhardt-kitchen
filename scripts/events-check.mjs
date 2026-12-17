@@ -146,6 +146,7 @@ try {
   assert.equal(r1.ok, true, 'a good night');
   let e = await rec();
   assert.equal(e.from, T); assert.equal(e.okAt, clock); assert.equal(e.failedAt, 0);
+  assert.ok(!('tixOkAt' in e) && !('tixFailedAt' in e), 'a venue with no ticketed page keeps no shows read time');
   assert.deepEqual(e.days['2026-12-18'], [{ id: 'live', n: 'Live Night', t: '21:00', e: '', k: 'Live music' }], 'Friday live music');
   assert.equal(e.days['2026-12-20'][0].n, 'Breakfast with Santa');
   assert.equal(e.days['2026-12-20'][0].one, true, 'a dated event is marked one-off');
@@ -191,16 +192,29 @@ try {
   e = await rec();
   assert.deepEqual(e.days[sday].find(x => x.id === 'oz-1001'), { id: 'oz-1001', n: 'The Example Band - Big Tour', t: e.days[sday].find(x => x.id === 'oz-1001').t, e: '', k: 'Concert', one: true, a: 'with A Guest' }, 'the show and its act saved');
   assert.ok(!/\$|Tickets/.test(JSON.stringify(e)), 'no price or description saved');
+  assert.equal(e.tixOkAt, at2, 'the shows say when they were read'); assert.equal(e.tixFailedAt, 0);
   // the search fails: the What's On list is read, last night's show stays
   const r7 = await readEvents(K, tcfg, get(tsite), at2 + 3600000, ask(new Error('down')));
   assert.equal(r7.ok, true); assert.equal(r7.showsOk, false);
   assert.ok((await rec()).days[sday].some(x => x.id === 'oz-1001'), 'a failed search keeps last night\'s show');
+  // ... and says so (17 Dec 2026): What's On was read now, the shows were last read the night before
+  e = await rec();
+  assert.equal(e.okAt, at2 + 3600000); assert.equal(e.failedAt, 0, 'What\'s On read: its own read time is now');
+  assert.equal(e.tixOkAt, at2, 'a failed search keeps when the shows were last read'); assert.equal(e.tixFailedAt, at2 + 3600000, 'a failed search is marked');
   // the search answers no shows at all while last night had one to come: kept, never wiped
   const r8 = await readEvents(K, tcfg, get(tsite), at2 + 7200000, ask([]));
   assert.equal(r8.showsOk, false); assert.ok((await rec()).days[sday].some(x => x.id === 'oz-1001'), 'a suddenly empty search keeps last night\'s show');
+  e = await rec();
+  assert.equal(e.tixOkAt, at2); assert.equal(e.tixFailedAt, at2 + 7200000, 'a suddenly empty search is marked as not read');
   // the show is cancelled, another is still on: the cancelled one goes
   const r9 = await readEvents(K, tcfg, get(tsite), at2 + 10800000, ask([show({ DateStartUnix: big.DateStartUnix, IsCancelled: true }), show({ EventId: 1003, DateStartUnix: Date.UTC(2027, 5, 1, 9) / 1000 })]));
   assert.equal(r9.showsOk, true); assert.ok(!(await rec()).days[sday]?.some(x => x.id === 'oz-1001'), 'a cancelled show is taken off');
+  e = await rec();
+  assert.equal(e.tixOkAt, at2 + 10800000); assert.equal(e.tixFailedAt, 0, 'a good search clears the mark');
+  // What's On fails: the shows keep their own read time, never reset
+  const r9b = await readEvents(K, tcfg, get({}), at2 + 12600000, ask([big]));
+  assert.equal(r9b.ok, false); e = await rec();
+  assert.equal(e.tixOkAt, at2 + 10800000, 'a failed night keeps when the shows were read'); assert.equal(e.tixFailedAt, 0);
   // a ticketed page on another site is never read
   asked = 0;
   const r10 = await readEvents(K, Object.assign({}, cfg, { ticketed: 'https://other.example/ticketed-events/' }), get(tsite), at2 + 14400000, ask([big]));

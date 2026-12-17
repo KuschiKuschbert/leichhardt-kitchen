@@ -1,7 +1,8 @@
 /*
   The hotel's events, every night (13 Dec 2026, docs/events-options/brief.md). Reads the venue's What's On page and
   each event page it links to, one at a time, and writes kitchens/<PIN>/summary/events:
-    { v: 1, from: 'YYYY-MM-DD', okAt, triedAt, failedAt, days: { 'YYYY-MM-DD': [{ id, n, t, e, k, one }] } }
+    { v: 1, from: 'YYYY-MM-DD', okAt, triedAt, failedAt, tixOkAt, tixFailedAt, days: { 'YYYY-MM-DD': [{ id, n, t, e, k, one }] } }
+  (tixOkAt and tixFailedAt: the ticketed shows' own read time, only for a venue with a ticketed page.)
   for today and the next 20 days (the Functions and events page shows 14). id is the page's short name, n its name,
   t and e the start and end time ('' when the page does not say), k the kind ('' is "Kind to come"), one: true for a
   dated event (left out for a weekly one).
@@ -55,8 +56,10 @@ export async function askTickets(s) {
 export async function readEvents(K, cfg, get = getPage, clock = Date.now(), ask = askTickets) {
   const today = qldDay(clock), ref = K.collection('summary').doc('events');
   const prev = (await ref.get()).data() || null;
+  // the ticketed shows keep their own read time (17 Dec 2026): a night What's On cannot be read keeps it as it was
+  const tixKept = cfg.ticketed ? { tixOkAt: prev?.tixOkAt || 0, tixFailedAt: prev?.tixFailedAt || 0 } : {};
   const fail = async why => {
-    await ref.set({ v: 1, from: today, okAt: prev?.okAt || 0, triedAt: clock, failedAt: clock, days: keepDays(prev, today) });
+    await ref.set(Object.assign({ v: 1, from: today, okAt: prev?.okAt || 0, triedAt: clock, failedAt: clock, days: keepDays(prev, today) }, tixKept));
     return { ok: false, failed: why, events: 0, days: 0, pages: 0 };
   };
   let links;
@@ -87,7 +90,11 @@ export async function readEvents(K, cfg, get = getPage, clock = Date.now(), ask 
     } catch { tix = null; }
   }
   const days = buildDays(pages, today, DAYS_AHEAD, prev, cfg.skip, tix);
-  await ref.set({ v: 1, from: today, okAt: clock, triedAt: clock, failedAt: 0, days });
+  /* The shows' own read time (17 Dec 2026, docs/show-nights-options/brief.md): a search that failed, or suddenly answered
+     no shows (tix null), keeps last night's shows and marks tixFailedAt, so the card can say the shows are old even
+     when What's On was read tonight. okAt and failedAt stay What's On's. Left out for a venue with no ticketed page. */
+  const tixAt = !cfg.ticketed ? {} : tix === null ? { tixOkAt: tixKept.tixOkAt, tixFailedAt: clock } : { tixOkAt: clock, tixFailedAt: 0 };
+  await ref.set(Object.assign({ v: 1, from: today, okAt: clock, triedAt: clock, failedAt: 0, days }, tixAt));
   await K.collection('summary').doc('events-' + today.slice(0, 7)).set({ days: { [today]: days[today] || [] } }, { merge: true });
   const events = Object.values(days).reduce((n, l) => n + l.length, 0);
   return { ok: true, events, days: Object.keys(days).length, pages: read, missed: tried - read, ticketed: !!cfg.ticketed, shows, showsOk: tix !== null };
