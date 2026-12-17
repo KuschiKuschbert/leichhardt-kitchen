@@ -184,7 +184,7 @@ ok(!/\.get\(|getDoc|\.doc\('health'\)/.test(writer) && /checkJobs\(/.test(writer
     if ((m = /\/actions\/workflows\/([a-z-]+\.yml)\/runs\?/.exec(p))) return { workflow_runs: (runsByFile[m[1]] || [])
       .filter(r => !/status=failure/.test(p) || r.conclusion === 'failure').filter((r, i) => /[?&]page=[2-9]/.test(p) ? false : !/status=failure/.test(p) || i < 20).map(r => ({ id: r.id, status: 'completed', conclusion: r.conclusion || 'success', created_at: r.created_at, run_started_at: r.created_at, head_repository: { full_name: 'KuschiKuschbert/leichhardt-kitchen' } })) };
     if ((m = /\/actions\/runs\/(\d+)\/jobs\?/.exec(p))) return { jobs: jobsById[m[1]] || [] };
-    if (/\/issues\?state=all&labels=night-watch/.test(p)) return issues;
+    if (/\/issues\?state=all&labels=night-watch/.test(p)) { const pg = +((/[?&]page=(\d+)/.exec(p) || [])[1] || 1); return issues.slice((pg - 1) * 100, pg * 100); }
     if (/\/issues$/.test(p) && opts && opts.method === 'POST') { const b = JSON.parse(opts.body); issues.push({ title: b.title, body: b.body, labels: b.labels }); return {}; }
     throw new Error('not expected: ' + p);
   };
@@ -313,6 +313,11 @@ ok(!/\.get\(|getDoc|\.doc\('health'\)/.test(writer) && /checkJobs\(/.test(writer
     issues[0].state = 'closed';
     await quiet(() => C.look());
     eq(issues.length, 1, 'the renew issue is never opened twice, even once closed');
+    // 150 newer night-watch issues since: the renew issue is on the second page, still found
+    issues = Array.from({ length: 150 }, (_, i) => ({ title: 'A check did not pass: Publish rules (leichhardt), day ' + i, body: '', state: 'closed' })).concat([{ title: 'Renew the Cut-off push timer token by ' + T.tokenEnds, state: 'closed' }]);
+    calls = [];
+    await quiet(() => C.look());
+    eq([issues.length, calls.filter(c => /\/issues\?state=all/.test(c)).length], [151, 2], 'the renew issue told long ago, behind 150 newer issues: found on page 2, not opened again');
     // The timer's list not answering: not checked, nothing about it opened, the record and the rules issue go ahead
     C.settings.now = () => at('2026-12-14T20:00:00Z');
     runsByFile = Object.assign({}, lookRuns, { 'publish-rules.yml': store([rulesRun, noPublish(110), goodPublish]) });

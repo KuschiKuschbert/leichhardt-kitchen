@@ -23,8 +23,8 @@
   scripts/overnight-write.mjs (job Write, per venue) checks the shape with checkJobs() and saves analysis/jobs whole.
   Needs GITHUB_TOKEN (or GH_TOKEN) and GITHUB_REPOSITORY. No secrets, no Firestore. GitHub calls: one list per workflow
   (4), at most 25 job lists per workflow, for Publish rules 1 more list and up to 8 failed runs' job lists (and, after a
-  failed publish older than those, up to 2 more lists and 50 job lists), 1 for the push timer's runs, and 1 or 2 for
-  issues: about 11 on a normal night, never more than about 171.
+  failed publish older than those, up to 2 more lists and 50 job lists), 1 for the push timer's runs, and 1 to 6 for
+  issues: about 11 on a normal night, never more than about 175.
   A GitHub call that fails (after one more try) stops the look: nothing is written, so the record grows old and the
   Inbox says the checks did not run, never that they are fine.
   tests/overnight-check.test.js checks judge() with real runs, the record's shape and that every name it looks for is in
@@ -165,12 +165,17 @@ function told(issues, url) {
              or closed. Its body says to move both dates here to the new token's end, or next year's reminder never comes.
     stopped  the newest run the timer started (event workflow_dispatch; GitHub's own fallback timer is event schedule
              and does not count) is more than TIMER.staleHours old, or there is none. Told while an issue with its
-             title is open, so a timer fixed and stopped again later is told again.
+             title is open, so a timer fixed and stopped again later is told again. A Run workflow by hand is
+             workflow_dispatch too (GitHub does not say who started it), so one in the last 3 hours hides a
+             stopped timer until it is 3 hours old.
+  The overnight check runs on GitHub's own timer and after the night jobs, so with the push timer stopped it still runs,
+  later: the alarm comes within about a day.
   Nothing here reads, holds or prints the token.
 */
 const TIMER = { file: 'cutoff-push.yml', tokenEnds: '2027-11-19', warnFrom: '2027-10-01', staleHours: 3 };
 const RENEW_TITLE = 'Renew the Cut-off push timer token by ' + TIMER.tokenEnds;
 const STOPPED_TITLE = 'The push timer has stopped';
+const ISSUE_PAGES = 5;   // night-watch issues read when an alarm is due: up to 500
 // The renew issue from TIMER.warnFrom on (kitchen date), else null.
 function timerRenew(now) {
   if (NW.nightDay(now) < TIMER.warnFrom) return null;
@@ -311,7 +316,13 @@ async function look() {
     }
     const tell = alarms.filter(Boolean);
     if (!want.length && !tell.length) return;
-    const issues = await api('/repos/' + repo() + '/issues?state=all&labels=' + NW.ISSUE_LABEL + '&per_page=100');
+    // newest 100 first; for an alarm, up to 5 pages, so a renew issue told long ago is still found (reviewer, 17 Dec 2026)
+    const issues = [];
+    for (let page = 1; page <= (tell.length ? ISSUE_PAGES : 1); page++) {
+      const got = await api('/repos/' + repo() + '/issues?state=all&labels=' + NW.ISSUE_LABEL + '&per_page=100' + (page > 1 ? '&page=' + page : ''));
+      issues.push(...(got || []));
+      if ((got || []).length < 100) break;
+    }
     for (const x of want) {
       if (told(issues, x.J.url)) { console.log('Already told: ' + x.issue.title + '.'); continue; }
       // never tried twice: a slow answer may still have opened it, and a second try would open it again
