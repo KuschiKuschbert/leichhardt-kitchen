@@ -4,9 +4,9 @@ Dated entries come first. At the start of a month, move the month before last in
 
 ## A hidden game for a break, 17 December 2026
 
-The owner asked for three games and a harder fourth behind the Home mascot. The revised study adds five shuffled memory levels, a shifting burger target and one-tap fridge groups with Undo. Scores and ladders stay in the preview.
+The owner asked for three games and a harder fourth behind the Home mascot. The revised study adds a fifth game, Pass Panic. Fridge Raid now has three orders and no advance answers. Scores and ladders stay in the preview.
 
-Files in `docs/mini-games-options/` include `brief.md`, `index.html`, `art.js`, `preview.js`, `preview.css` and the pictures at each width. The preview uses the existing mascot stills and study fonts.
+Files in `docs/mini-games-options/` include `brief.md`, `index.html`, `art.js`, `galley-art.js`, `pass-panic.js`, `preview.js`, `preview.css` and the pictures at each width. The preview uses the existing mascot stills and study fonts.
 
 ## Cleaning: the OZ tank on Thursday too, screens at Pass and Prep, 17 December 2026
 

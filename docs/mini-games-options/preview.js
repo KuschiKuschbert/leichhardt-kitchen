@@ -1,10 +1,14 @@
 // Standalone design study. The date is pinned to the synthetic Home fixture.
-// All four trials use the same entry and exit, with separate scores.
+// All five trials use the same entry and exit, with separate scores.
 'use strict';
 const root = document.querySelector('#game');
 const day = '17 Dec';
 const daySeed = 20261217;
 const games = {
+  E: { title: 'Pass Panic', kind: 'Kitchen rush', pose: 'flip', icons: [0,1],
+    pitch: 'Two tickets. One minute.',
+    rule: 'Tap a station to prep. Tap Plate when ready, then tap the ticket to serve.',
+    rivals: [1425, 1025, 775, 425] },
   A: { title: 'Pantry Pairs', kind: 'Memory', pose: 'recipe-reading', icons: [2, 4],
     pitch: 'Five levels. Fresh cards every run.',
     rule: 'Match pairs in a row for extra points. Finish within the turn target for 100 more.',
@@ -14,14 +18,20 @@ const games = {
     rule: 'Hit the striped zone for a streak. It shifts and shrinks as the layers speed up.',
     rivals: [1275, 1025, 850, 615] },
   C: { title: 'Fridge Raid', kind: 'Strategy', pose: 'ready-to-cook', icons: [3, 5],
-    pitch: 'Tap a group to clear it.',
-    rule: 'Tap any bright group to score.',
-    rivals: [145, 102, 76, 48] },
+    pitch: 'Fill an order in seven moves.',
+    rule: 'Tap a group of 2+ matching foods that share an edge.',
+    rivals: [161, 149, 68, 43] },
   D: { title: 'Chef’s Code', kind: 'Logic · Hard', pose: 'build', icons: [4, 2],
     pitch: 'Solve five clues. One order fits.',
     rule: 'Put the foods in order from left to right. Wrong guesses cost 25. Hints cost 50. Penalties stay on replay. Undo is free.',
     rivals: [475, 450, 400, 300] }
 };
+const fridgeOrders = [
+  {rows:['32000','41402','24121','31101','22443'], order:[0,1,2]},
+  {rows:['24130','21442','03242','13330','44241'], order:[3,2,4]},
+  {rows:['40044','13234','14341','00330','21210'], order:[0,4,1]}
+];
+let fridgeIndex = 0;
 const best = {}, posted = {};
 const wrongOrders = new Set(), usedHints = [];
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -50,7 +60,8 @@ function menu(secret = false) {
   show(header +
     '<section class="intro"><h1>The secret menu</h1><p>Beat your best or take on the kitchen.</p>' +
     '<div class="choices">' + Object.entries(games).map(([id, g]) =>
-      '<article class="choice paper"><figure class="poster"><span>' + id + '</span>' + mascot(g.pose) + g.icons.map(food).join('') + '</figure>' +
+      '<article class="choice paper"><figure class="poster">' +
+      (id === 'E' ? '<span>New</span><div class="chef-art">' + galleyChef() + '</div>' : mascot(g.pose)) + g.icons.map(food).join('') + '</figure>' +
       '<div><span class="eyebrow">' + g.kind + '</span><h2>' + g.title + '</h2><p>' + g.pitch + '</p>' +
       '<button class="primary" data-game="' + id + '">Play ' + g.title + '</button></div></article>').join('') +
     '</div><button class="try" id="secret">Try the hidden entrance on Home →</button>' +
@@ -200,7 +211,13 @@ function play(id) {
     best[id] = Math.max(score, best[id] ?? 0);
     results(id, score, isBest, summary);
   }
-  if (id === 'A') {
+  if (id === 'E') {
+    cleanUp = passPanic(board, (total, recap) => {
+      score = total;
+      action('See results', () => finish(recap));
+      byId('go').focus({preventScroll:true});
+    });
+  } else if (id === 'A') {
     const sizes = [3, 4, 6, 8, 10];
     const coverArt = svgArt('<path d="M10 42H50M5 48H55M12 37A18 18 0 0 1 48 37ZM30 19V13M26 13H34" stroke="currentColor"/><path d="M8 12V20M4 16H12M49 8V16M45 12H53" stroke="#F08A4B"/>');
     let level = 0, timer, chain = 0, peak = 0;
@@ -496,18 +513,19 @@ function play(id) {
       refresh('Hint used. −50 points.');
     };
     refresh('Tap a food to fill the next spot.');
-  } else {
-    board.className = 'grid pop';
-    // Keep a cursor into a fixed refill order so Undo also restores the next drop.
-    const supply = [];
-    let cursor = 0;
-    function take() {
-      if (cursor === supply.length) supply.push(random(4));
-      return supply[cursor++];
-    }
-    let pieces = Array.from({length:25}, take), lastTap = -Infinity;
+  } else if (id === 'C') {
+    // Each digit is a food index. All three layouts allow seven moves on every path.
+    const {rows, order} = fridgeOrders[fridgeIndex];
+    const quota = [5,5,4];
+    const initial = rows.join('').split('').map(Number);
     const moves = [];
-    const groups = [];
+    let pieces = initial.slice(), lastTap = -Infinity;
+    board.className = 'grid pop';
+    root.querySelector('.sheet').classList.add('raid');
+    root.querySelector('.eyebrow').textContent = 'Order ' + (fridgeIndex+1) + ' of ' + fridgeOrders.length;
+    const ticket = document.createElement('div');
+    ticket.className = 'ticket';
+    board.before(ticket);
     const undo = document.createElement('button');
     undo.className = 'second';
     undo.id = 'undo';
@@ -523,26 +541,27 @@ function play(id) {
       }
       return [...found];
     }
+    function collected(foodId) {
+      return initial.filter(f => f === foodId).length - pieces.filter(f => f === foodId).length;
+    }
+    function filled() { return order.every((f,j) => collected(f) >= quota[j]); }
     function paint(message) {
-      groups.length = 0;
       const done = moves.length === 7;
+      const complete = filled();
+      score = moves.reduce((sum,move) => sum + move.size ** 2, 0) + (complete ? 100 : 0);
+      ticket.innerHTML = '<strong>' + (complete ? 'Filled' : 'Order') + '<br>+100</strong>' + order.map((f,j) => {
+        const count = Math.min(collected(f), quota[j]);
+        const met = count === quota[j];
+        return '<span class="' + (met ? 'met' : '') + '">' + food(f) +
+          '<span class="sr">' + foodNames[f] + ' </span>' + count + '/' + quota[j] + (met ? ' ✓' : '') + '</span>';
+      }).join('');
       board.classList.toggle('finished', done);
-      if (!pieces.some((_,i) => connected(i).length > 1)) pieces[1] = pieces[0];
-      for (const [i, el] of [...board.children].entries()) {
-        if (!groups[i]) {
-          const group = connected(i);
-          group.forEach(j => groups[j] = group);
-        }
-        const group = groups[i], alone = group.length === 1;
-        const value = group.length ** 2;
-        el.className = 'tile' + (alone ? ' single' : '');
-        el.classList.toggle('across', i%5 !== 4 && group.includes(i+1));
-        el.classList.toggle('down', group.includes(i+5));
+      for (const [i,el] of [...board.children].entries()) {
+        const empty = pieces[i] === null;
+        el.className = empty ? 'tile empty' : 'tile';
         el.disabled = done;
-        el.setAttribute('aria-disabled',String(alone || done));
-        el.setAttribute('aria-label', foodNames[pieces[i]] + ', row ' + (Math.floor(i/5)+1) + ', column ' + (i%5+1) +
-          (alone ? ', single' : ', clear ' + group.length + ' for ' + value + ' points'));
-        el.innerHTML = food(pieces[i]) + (!done && !alone && group[0] === i ? '<b>+' + value + '</b>' : '');
+        el.setAttribute('aria-label', (empty ? 'Empty' : foodNames[pieces[i]]) + ', row ' + (Math.floor(i/5)+1) + ', column ' + (i%5+1));
+        el.innerHTML = empty ? '' : food(pieces[i]);
       }
       undo.disabled = !moves.length;
       byId('go')?.remove();
@@ -553,52 +572,52 @@ function play(id) {
         result.id = 'go';
         result.className = 'primary';
         result.textContent = 'See results';
-        result.onclick = () => finish('Biggest group · ' + Math.max(...moves.map(h => h.size)) + ' foods');
+        result.onclick = () => finish(complete ? 'Order filled · 100 bonus points' : 'Order incomplete · No bonus');
         byId('action').append(result);
         result.focus({preventScroll:true});
       }
     }
     function clearGroup(i) {
       const t = performance.now();
-      if (t-lastTap < 230 || moves.length === 7) return;
-      const selected = groups[i];
+      if (t-lastTap < 230 || moves.length === 7 || pieces[i] === null) return;
+      const selected = connected(i);
       if (selected.length === 1) {
-        reply.textContent = 'Tap a bright group with a score.';
+        reply.textContent = 'No match. Find two touching sides.';
         return;
       }
       lastTap = t;
-      const gained = selected.length ** 2;
       const name = foodNames[pieces[i]];
-      moves.push({pieces:pieces.slice(), cursor, score, i, size:selected.length});
-      score += gained;
+      const wasFilled = filled();
+      moves.push({pieces:pieces.slice(), i, size:selected.length});
       const falls = [];
       for (let x=0; x<5; x++) {
-        const kept = [];
-        for (let j=x+20; j>=0; j-=5) if (!selected.includes(j)) kept.push(j);
-        const refill = 5-kept.length;
+        let dest = x+20;
         for (let j=x+20; j>=0; j-=5) {
-          const source = kept.shift();
-          pieces[j] = source === undefined ? take() : pieces[source];
-          falls[j] = source === undefined ? refill : (j-source)/5;
+          if (pieces[j] === null || selected.includes(j)) continue;
+          pieces[dest] = pieces[j];
+          falls[dest] = (dest-j)/5;
+          dest -= 5;
         }
+        for (;dest>=0;dest-=5) pieces[dest] = null;
       }
-      paint((selected.length >= 5 ? 'Big haul! ' : '') + name + ' × ' + selected.length + ' · +' + gained);
+      const bonus = !wasFilled && filled();
+      const gained = selected.length ** 2 + (bonus ? 100 : 0);
+      const status = bonus ? 'Order filled!' : name + ' × ' + selected.length;
+      paint(status + ' · +' + gained);
       celebrate(board.children[i], gained);
-      if (!reduced.matches) falls.forEach((rows, j) => {
+      if (!reduced.matches) falls.forEach((rows,j) => {
         if (rows) board.children[j].querySelector('svg').animate([
-          {translate:'0 -' + Math.min(120, rows*65) + '%', opacity:0},
+          {translate:'0 -' + rows*125 + '%', opacity:.3},
           {translate:'0 0', opacity:1}
-        ], {duration:190, easing:'ease-out'});
+        ], {duration:210, easing:'ease-out'});
       });
     }
     undo.onclick = () => {
       root.querySelectorAll('.burst').forEach(b => b.remove());
       const before = moves.pop();
       pieces = before.pieces;
-      cursor = before.cursor;
-      score = before.score;
       lastTap = -Infinity;
-      paint('Move undone. Pick a group.');
+      paint('Move undone.');
       board.children[before.i].focus({preventScroll:true});
     };
     board.onkeydown = e => {
@@ -614,11 +633,11 @@ function play(id) {
     };
     pieces.forEach((_, i) => {
       const btn = document.createElement('button');
+      board.append(btn);
       btn.tabIndex = i ? -1 : 0;
       btn.onclick = () => clearGroup(i);
-      board.append(btn);
     });
-    paint('Bigger groups score more.');
+    paint('Food drops into gaps. No refills.');
   }
 }
 function results(id, score, isBest, summary) {
@@ -634,6 +653,10 @@ function results(id, score, isBest, summary) {
     (fromHome ? '<button class="try" id="choose">Choose another game</button>' : '') +
     '<p class="note">' + (id === 'A' ? 'Fresh cards every run.' : 'This preview stays on 17 Dec.') + ' Reload to reset scores.</p></section>');
   byId('back').onclick = exitGame;
+  if (id === 'C') {
+    fridgeIndex = (fridgeIndex+1) % fridgeOrders.length;
+    byId('again').textContent = 'Play order ' + (fridgeIndex+1) + ' of ' + fridgeOrders.length;
+  }
   byId('again').onclick = () => play(id);
   if (fromHome) byId('choose').onclick = () => menu(true);
   function standings() {

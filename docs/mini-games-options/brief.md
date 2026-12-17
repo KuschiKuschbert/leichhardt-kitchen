@@ -1,18 +1,37 @@
 # The secret menu on Home
 
-**Recommend one secret menu with four independent games.** The owner asked for the original three plus a harder brain teaser. Let a cook choose a favourite and compare scores for that game alone. Each game has its own practice best and optional ladder. Pantry Pairs now deals fresh cards. The other three use a sample day. Four games cost more to test, especially the timing game. Fridge Raid was the first choice of six out of seven when recommending just one.
+**Try five games behind one hidden entrance.** The owner asked for three games and a harder brain teaser, then a kitchen rush to play together. Each game has a personal best and its own practice ladder. Trial only. The working book has no game controls.
 
-**Chosen** by the owner on 17 December 2026, the three games and a harder fourth. Chef’s Code is the proposed extra. Study only.
+[Play all five](index.html) · [Pass Panic](index.html#E) · [Fridge Raid](index.html#C) · [Compare the games](menu-1280.png) · [Find the egg](egg-390.png)
 
-[Play all four games](index.html) · [Compare the games](menu-1280.png) · [Find the egg](egg-390.png) · [Try a score](ladder-390.png)
+## Kitchen rush and fridge orders, 17 December 2026
 
-## Replay changes after the phone trial
+**Pass Panic.** [Phone](rush-390.png) · [Ready to serve](serve-390.png) · [Tablet](rush-768.png) · [Laptop](rush-1280.png) · [Wide](rush-1920.png)
+
+One minute, two order tickets, four stations. The first station starts the clock. Tap the foods on the tickets to send the little chef to prep them. Several stations can work at once. Tap Plate when a food is ready. An egg or mushroom left on the heat burns. Serve by tapping a ticket with all its ingredients plated. They are shared between tickets. If two orders need the same ingredient, the second will need another portion. The next order takes its place. A two-food dish costs five taps from an empty kitchen, a three-food dish seven.
+
+Play alone or split stations with a mate beside you. Both hands control the same runner and score. Serving earns 50 per ingredient. Unbroken service adds 25 per consecutive dish, capped at 100 extra. Burnt food or a late ticket breaks the streak. The second half has shorter deadlines on new orders. Pause and switching away stop the shift until Resume.
+
+**Fridge Raid.** [Phone](fridge-390.png) · [Tablet](fridge-768.png) · [Laptop](fridge-1280.png) · [Wide](fridge-1920.png)
+
+At `e16a9f68`, the game gave away five groups through their scores. It also revealed all 25 tiles’ status to a screen reader. The owner wanted more strategy. All occupied squares now look and behave alike. Each announces its food and position. Tap one food to clear its whole matching group along shared edges. A single costs nothing. Food above drops into gaps. There are no refills.
+
+Collect the three quantities on the order for 100 bonus points. Each group still scores its size squared. Undo restores the board, counts and bonus even at the end. Each round takes seven valid taps, or nine with choosing the game and opening results. Play the next order from results. Three boards cycle through increasingly demanding orders. Undo remains available for experimenting.
+
+### Focused follow-up and evidence
+
+- **Recommendation.** Keep the runner automatic, both tickets in reach and one shared score. The UI and UX reviewer favoured fixed stations, immediate answers and a start on the first tap. The skeptic flagged hints from hover and spoken labels, and early dead ends if the original board lost its refills. Replaced that board. This is role-based review and preview testing, without staff research.
+- **Layout.** The work page and five-tap discovery stay as they were. No admin trip, typing, saved fields, new work controls or print. The kitchen, timer, tickets and feedback stay together. The counters stay still. Pause is on the score line. Colour has words and icons alongside it. Reduced motion stops the runner travel and steam. All five Play buttons end by 802 px on the 390 × 844 phone, up from 735 px for four. Short phones can scroll. No work list loses a line.
+- **Preview in Chrome.** Exercised 320 × 568, 375 × 667, 390 × 844, 768 × 1024, 1280 × 900 and 1920 × 1080 with the study fonts. Using a controlled clock, two simultaneous contacts started both stations. Two consecutive serves gave 225 points. Checked a premature serve, burn and retry, timed expiry, pause, hiding, results, posting, replay and exiting mid-shift. This does not establish physical device performance, play with staff or network multiplayer.
+- **Puzzle checks.** Enumerated every sequence of group choices on all three boards. All paths have seven moves. Each order has more than one solution and a maximum of 166. Always picking the biggest group fails on each. Played all three to 166 and one incomplete order to 57. Verified gravity, empty cells, single taps, keyboard travel and Undo on bonus and final moves. The earlier study's linked tiles, score labels, hover differences and spoken hints are gone. Rankings below refer to the earlier designs.
+
+## Earlier four-game trial
 
 On 17 December the owner asked for more excitement, fresh memory levels, a harder burger stack and an easier Fridge Raid. The first trial at `b50920b1` dealt the same 12 cards on reload and replay. A memorised round scored 750 twice. The eight burger drops always aimed at the centre. Seven fridge moves took 14 taps.
 
-**Quick check. Keep the four choices.** Put difficulty in the play itself. Keep controls in place, the next action clear and each score visible where it happens. No setup, typing, printing or Admin. A player can undo a fridge move where it happened. There is no extra navigation or change to a service page. This is role-based analysis and a working study, without staff research.
+**Quick check for the earlier trial.** Put difficulty in the play itself. Keep controls in place, the next action clear and each score visible where it happens. No setup, typing, printing or Admin. A player can undo a fridge move where it happened. There is no extra navigation or change to a service page. This is role-based analysis and a working study, without staff research.
 
-| Game | How it plays now | Taps from choosing the game through See results, before and after |
+| Game | How it played then | Taps from choosing the game through See results, before and after |
 | --- | --- | --- |
 | [Pantry Pairs](pairs-390.png) | Deal from 12 foods. Match 3, 4, 6, 8 and 10 pairs. Each level starts on its own. | 14 to 64 minimum for five levels. Two taps per turn as before. |
 | [Burger Drop](burger-390.png) | Warm-up, Rush, Precision. The striped zone shifts, then narrows from five slots to three to one. | 11 to 13 including Start. The two extra drops are part of the challenge. |
@@ -29,7 +48,7 @@ A pair starts at 100. Each consecutive match adds 25 to the next pair up to 200.
 - **Fridge Raid.** A second quick tap could hide a score and the last board looked playable. The score now survives the extra tap and the last board dims. Undo restored score, board and refill order on moves one and seven. The same seven choices still scored 107. Undo and See results ended at 530 px on the shortest phone, down from 621 px during development.
 - **Contract fit.** Linear's steady controls, Headspace's plain instructions and Duolingo's immediate feedback keep the extra challenge on the board. Points rise from the action unless motion is reduced. White badge text measured 5.59 to 1 against the orange and the focus outline 14.35 to 1 against the board. Real phones, screen readers and a live ladder still need checks. No saved fields or service reads. Earlier rankings and original counts below describe the first trial.
 
-## Four games together
+## First four games together
 
 [Five taps](egg-390.png) · [The secret menu](unlocked-390.png) · [Chef’s Code](code-390.png) · [An answer](solved-390.png)
 
