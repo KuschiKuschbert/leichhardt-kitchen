@@ -5,11 +5,13 @@
 // this site's /events/ pages only; and the nightly read: a good night, one bad page keeps its last entries, a failed
 // night keeps the last good days and says so, today's list kept by month. Ticketed shows (14 Dec 2026): the page's own
 // search found, Queensland days and times from the show's start, the act line, other venues, cancelled shows and
-// prices never kept, and a failed or suddenly empty search keeps last night's shows.
+// prices never kept, and a failed or suddenly empty search keeps last night's shows. The season (17 Dec 2026): every
+// show from today on in its own list, the genre, cancelled and postponed shows kept there only, never in days, and a
+// failed night or search keeps it.
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import assert from 'node:assert/strict';
-import { parseWhen, readPage, daysOf, buildDays, eventLinks, kindOf, qldDay, addDays, ticketSearch, ticketDays, actLine } from './events-core.mjs';
+import { parseWhen, readPage, daysOf, buildDays, eventLinks, kindOf, qldDay, addDays, ticketSearch, ticketDays, actLine, genreOf, hadShows } from './events-core.mjs';
 import { readEvents } from './nightly-events.mjs';
 
 const T = '2026-12-13'; // a Sunday
@@ -103,7 +105,7 @@ const show = (o = {}) => Object.assign({ EventId: 1001, EventName: 'The Example 
   Venue: { Name: 'Example Hotel', Locality: 'Exampletown' }, MinPrice: 45, PriceFrom: '$45.00', EventDescription: 'Tickets $45 at the door' }, o);
 const tk = hits => ticketDays(hits, ['Example Hotel'], T, 21);
 let td = tk([show()]);
-assert.deepEqual(td.days['2026-12-18'], [{ id: 'oz-1001', n: 'The Example Band - Big Tour', t: '19:30', e: '', k: 'Concert', one: true }], 'a show: its Queensland day and time, kind, one-off; no act said twice');
+assert.deepEqual(td.days['2026-12-18'], [{ id: 'oz-1001', n: 'The Example Band - Big Tour', t: '19:30', e: '', k: 'Concert', one: true, g: 'Rock' }], 'a show: its Queensland day and time, kind, one-off; no act said twice');
 assert.equal(td.shows, 1);
 assert.ok(!/\$|45|Tickets/.test(JSON.stringify(td)), 'no price or description kept');
 td = tk([show({ DateStartUnix: Date.UTC(2026, 11, 18, 15, 0) / 1000 })]);
@@ -117,11 +119,29 @@ assert.equal(actLine('Solo Singer - Songbook', ['Solo Singer'], 'with A Guest (O
 assert.equal(actLine('Tribute Show', ['Tribute'], '50th Anniversary Tour'), '', 'a support line without "with" is not an act');
 assert.equal(actLine('Party', ['Act $20'], ''), '', 'a $ in the act: refused');
 assert.equal(tk([show({ Categories: ['Comedy'], Bands: ['A Comic'], EventName: 'A Comic - Live' })]).days['2026-12-18'][0].k, 'Comedy', 'comedy from its category');
-assert.deepEqual(tk([show({ Venue: { Name: 'Another Pub', Locality: 'Elsewhere' } })]), { days: {}, shows: 0 }, 'another venue\'s show: never kept');
-assert.equal(tk([show({ IsCancelled: true }), show({ EventId: 1002, IsPostponed: true })]).shows, 0, 'cancelled and postponed shows left out');
+assert.deepEqual(tk([show({ Venue: { Name: 'Another Pub', Locality: 'Elsewhere' } })]), { days: {}, shows: 0, listed: 0, list: [] }, 'another venue\'s show: never kept');
+td = tk([show({ IsCancelled: true }), show({ EventId: 1002, IsPostponed: true })]);
+assert.deepEqual([td.shows, td.listed, td.days], [0, 2, {}], 'cancelled and postponed shows: never in the days, but counted as listed');
+assert.deepEqual(td.list.map(x => [x.id, x.x]), [['oz-1001', 'c'], ['oz-1002', 'p']], 'the season keeps them, marked');
+// the genre (17 Dec 2026): from the categories, the kind's own words left out, two at most
+assert.equal(genreOf(['Music', 'Hip Hop', 'Rap', 'R&B']), 'Hip hop, rap', 'two genres, Music left out');
+assert.equal(genreOf(['Comedy']), '', 'Comedy is the kind, not a genre');
+assert.equal(genreOf(['Music', 'Rock $10', 'A very long category name here']), '', 'a $ or a long word: refused');
+assert.equal(genreOf('Rock'), '', 'not a list: nothing');
+assert.equal(genreOf(['Tribute', 'tribute', 'Rock']), 'Tribute, rock', 'a word said twice once');
+// the season: every show from today on, whatever its date, by date and time; the days stay at the window
+td = tk([show({ EventId: 1005, DateStartUnix: Date.UTC(2027, 5, 9, 10) / 1000, EventName: 'A Comic - Show', Categories: ['Comedy'], Bands: [] }),
+  show({ EventId: 1004, DateStartUnix: Date.UTC(2027, 5, 9, 8) / 1000, EventName: 'A Comic - Show', Categories: ['Comedy'], Bands: [] }),
+  show({ EventId: 1003, DateStartUnix: Date.UTC(2026, 11, 10, 9) / 1000 }), show()]);
+assert.deepEqual(td.list.map(x => x.d + ' ' + x.t), ['2026-12-18 19:30', '2027-06-09 18:00', '2027-06-09 20:00'], 'the season: a past show left out, two sessions in time order');
+assert.deepEqual(td.list[1], { id: 'oz-1004', d: '2027-06-09', t: '18:00', n: 'A Comic - Show', k: 'Comedy' }, 'a season entry: no genre or act when there is none');
+assert.equal(td.list[0].g, 'Rock');
+assert.equal(ticketDays(Array.from({ length: 70 }, (_, i) => show({ EventId: 2000 + i })), ['Example Hotel'], T, 21).list.length, 60, 'at most 60 shows kept');
+assert.ok(hadShows({ shows: [{ id: 'oz-1', d: '2027-06-01', n: 'Far Show' }] }, T), 'a season with its next show months away still counts as shows to come');
+assert.ok(!hadShows({ shows: [{ id: 'oz-1', d: '2027-06-01', n: 'Far Show', x: 'c' }] }, T), 'a cancelled one does not');
 assert.deepEqual(tk([show({ EventName: 'Show $30' })]).days, {}, 'a $ in the name: refused');
 td = tk([show({ DateStartUnix: Date.UTC(2027, 3, 1, 9) / 1000 })]);
-assert.deepEqual([Object.keys(td.days).length, td.shows], [0, 1], 'a show past the window is counted but not listed');
+assert.deepEqual([Object.keys(td.days).length, td.shows, td.list.length], [0, 1, 1], 'a show past the window is counted and in the season, not in the days');
 const prevT = { days: { '2026-12-15': [{ id: 'oz-9', n: 'Old Show', t: '20:00', e: '', k: 'Concert', one: true, a: 'with Someone' }, { id: 'quiz', n: 'Quiz', t: '19:00', e: '', k: 'Trivia' }] } };
 assert.deepEqual(buildDays({}, T, 7, prevT, [], null)['2026-12-15'].map(x => x.id), ['oz-9'], 'ticketed not read: last night\'s shows kept');
 assert.equal(buildDays({}, T, 7, prevT, [], {})['2026-12-15'], undefined, 'ticketed read with no shows this week: none kept');
@@ -190,13 +210,15 @@ try {
   assert.equal(r6.ok, true); assert.equal(r6.showsOk, true); assert.equal(r6.shows, 1);
   const sday = qldDay(at2 + 2 * 86400000);
   e = await rec();
-  assert.deepEqual(e.days[sday].find(x => x.id === 'oz-1001'), { id: 'oz-1001', n: 'The Example Band - Big Tour', t: e.days[sday].find(x => x.id === 'oz-1001').t, e: '', k: 'Concert', one: true, a: 'with A Guest' }, 'the show and its act saved');
+  assert.deepEqual(e.days[sday].find(x => x.id === 'oz-1001'), { id: 'oz-1001', n: 'The Example Band - Big Tour', t: e.days[sday].find(x => x.id === 'oz-1001').t, e: '', k: 'Concert', one: true, a: 'with A Guest', g: 'Rock' }, 'the show and its act saved');
+  assert.deepEqual(e.shows.map(x => [x.id, x.d]), [['oz-1001', sday]], 'the season saved');
   assert.ok(!/\$|Tickets/.test(JSON.stringify(e)), 'no price or description saved');
   assert.equal(e.tixOkAt, at2, 'the shows say when they were read'); assert.equal(e.tixFailedAt, 0);
   // the search fails: the What's On list is read, last night's show stays
   const r7 = await readEvents(K, tcfg, get(tsite), at2 + 3600000, ask(new Error('down')));
   assert.equal(r7.ok, true); assert.equal(r7.showsOk, false);
   assert.ok((await rec()).days[sday].some(x => x.id === 'oz-1001'), 'a failed search keeps last night\'s show');
+  assert.deepEqual((await rec()).shows.map(x => x.id), ['oz-1001'], 'a failed search keeps last night\'s season');
   // ... and says so (17 Dec 2026): What's On was read now, the shows were last read the night before
   e = await rec();
   assert.equal(e.okAt, at2 + 3600000); assert.equal(e.failedAt, 0, 'What\'s On read: its own read time is now');
@@ -210,11 +232,22 @@ try {
   const r9 = await readEvents(K, tcfg, get(tsite), at2 + 10800000, ask([show({ DateStartUnix: big.DateStartUnix, IsCancelled: true }), show({ EventId: 1003, DateStartUnix: Date.UTC(2027, 5, 1, 9) / 1000 })]));
   assert.equal(r9.showsOk, true); assert.ok(!(await rec()).days[sday]?.some(x => x.id === 'oz-1001'), 'a cancelled show is taken off');
   e = await rec();
+  assert.deepEqual(e.shows.map(x => [x.id, x.x || '']), [['oz-1001', 'c'], ['oz-1003', '']], 'the season keeps the cancelled show, marked');
   assert.equal(e.tixOkAt, at2 + 10800000); assert.equal(e.tixFailedAt, 0, 'a good search clears the mark');
   // What's On fails: the shows keep their own read time, never reset
   const r9b = await readEvents(K, tcfg, get({}), at2 + 12600000, ask([big]));
   assert.equal(r9b.ok, false); e = await rec();
   assert.equal(e.tixOkAt, at2 + 10800000, 'a failed night keeps when the shows were read'); assert.equal(e.tixFailedAt, 0);
+  assert.deepEqual(e.shows.map(x => x.id), ['oz-1001', 'oz-1003'], 'a failed night keeps the season');
+  // the only show still listed is cancelled: a good read (the show comes off), never a search that suddenly has none
+  const r9c = await readEvents(K, tcfg, get(tsite), at2 + 13000000, ask([show({ DateStartUnix: big.DateStartUnix, IsCancelled: true })]));
+  assert.equal(r9c.showsOk, true, 'a listing of cancelled shows only is a good read'); e = await rec();
+  assert.deepEqual(e.shows.map(x => x.id + (x.x || '')), ['oz-1001c'], 'only the cancelled show left, marked');
+  // the season's next show is months away, then the search suddenly answers none: the season stays
+  await readEvents(K, tcfg, get(tsite), at2 + 13200000, ask([show({ EventId: 1003, DateStartUnix: Date.UTC(2027, 5, 1, 9) / 1000 })]));
+  const r9d = await readEvents(K, tcfg, get(tsite), at2 + 13400000, ask([]));
+  assert.equal(r9d.showsOk, false, 'a far-only season then nothing: not read'); e = await rec();
+  assert.deepEqual(e.shows.map(x => x.id), ['oz-1003'], 'the far season kept'); assert.equal(e.tixFailedAt, at2 + 13400000);
   // a ticketed page on another site is never read
   asked = 0;
   const r10 = await readEvents(K, Object.assign({}, cfg, { ticketed: 'https://other.example/ticketed-events/' }), get(tsite), at2 + 14400000, ask([big]));

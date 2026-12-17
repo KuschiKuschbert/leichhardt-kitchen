@@ -3,6 +3,10 @@
   each event page it links to, one at a time, and writes kitchens/<PIN>/summary/events:
     { v: 1, from: 'YYYY-MM-DD', okAt, triedAt, failedAt, tixOkAt, tixFailedAt, days: { 'YYYY-MM-DD': [{ id, n, t, e, k, one }] } }
   (tixOkAt and tixFailedAt: the ticketed shows' own read time, only for a venue with a ticketed page.)
+  shows (17 Dec 2026, the season: Shows ahead on the card, docs/show-nights-options/brief.md): every ticketed show from
+  today on, whatever its date, cancelled and postponed ones too, [{ id, d, t, n, a, k, g, x }] (ticketDays() in
+  scripts/events-core.mjs). Cancelled and postponed shows are only ever here, never in days. A night the shows or
+  What's On cannot be read keeps last night's season. Only for a venue with a ticketed page.
   for today and the next 20 days (the Functions and events page shows 14). id is the page's short name, n its name,
   t and e the start and end time ('' when the page does not say), k the kind ('' is "Kind to come"), one: true for a
   dated event (left out for a weekly one).
@@ -23,7 +27,7 @@
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { createRequire } from 'module';
-import { qldDay, eventLinks, readPage, buildDays, keepDays, ticketSearch, ticketDays, hadShows, TICKET_FIELDS } from './events-core.mjs';
+import { qldDay, eventLinks, readPage, buildDays, keepDays, keepShows, ticketSearch, ticketDays, hadShows, TICKET_FIELDS } from './events-core.mjs';
 
 export const DAYS_AHEAD = 21;
 const UA = 'KitchenBook-events/1 (nightly read of the venue\'s own What\'s On page)';
@@ -57,7 +61,7 @@ export async function readEvents(K, cfg, get = getPage, clock = Date.now(), ask 
   const today = qldDay(clock), ref = K.collection('summary').doc('events');
   const prev = (await ref.get()).data() || null;
   // the ticketed shows keep their own read time (17 Dec 2026): a night What's On cannot be read keeps it as it was
-  const tixKept = cfg.ticketed ? { tixOkAt: prev?.tixOkAt || 0, tixFailedAt: prev?.tixFailedAt || 0 } : {};
+  const tixKept = cfg.ticketed ? { tixOkAt: prev?.tixOkAt || 0, tixFailedAt: prev?.tixFailedAt || 0, shows: keepShows(prev, today) } : {};
   const fail = async why => {
     await ref.set(Object.assign({ v: 1, from: today, okAt: prev?.okAt || 0, triedAt: clock, failedAt: clock, days: keepDays(prev, today) }, tixKept));
     return { ok: false, failed: why, events: 0, days: 0, pages: 0 };
@@ -77,7 +81,7 @@ export async function readEvents(K, cfg, get = getPage, clock = Date.now(), ask 
   const tried = Object.keys(pages).length;
   if (!tried || read * 2 < tried) return fail('most event pages');
   // the ticketed shows: undefined for a venue with none, null when they could not be read (last night's are kept)
-  let tix, shows = 0;
+  let tix, shows = 0, season = tixKept.shows;
   if (cfg.ticketed) {
     try {
       const tu = new URL(cfg.ticketed);
@@ -86,14 +90,15 @@ export async function readEvents(K, cfg, get = getPage, clock = Date.now(), ask 
       if (!s) throw new Error('no search on the page');
       const t = ticketDays(await ask(s), s.venues, today, DAYS_AHEAD);
       shows = t.shows;
-      tix = !t.shows && hadShows(prev, today) ? null : t.days;
+      tix = !t.listed && hadShows(prev, today) ? null : t.days;
+      if (tix) season = t.list;
     } catch { tix = null; }
   }
   const days = buildDays(pages, today, DAYS_AHEAD, prev, cfg.skip, tix);
   /* The shows' own read time (17 Dec 2026, docs/show-nights-options/brief.md): a search that failed, or suddenly answered
      no shows (tix null), keeps last night's shows and marks tixFailedAt, so the card can say the shows are old even
      when What's On was read tonight. okAt and failedAt stay What's On's. Left out for a venue with no ticketed page. */
-  const tixAt = !cfg.ticketed ? {} : tix === null ? { tixOkAt: tixKept.tixOkAt, tixFailedAt: clock } : { tixOkAt: clock, tixFailedAt: 0 };
+  const tixAt = !cfg.ticketed ? {} : tix === null ? { tixOkAt: tixKept.tixOkAt, tixFailedAt: clock, shows: season } : { tixOkAt: clock, tixFailedAt: 0, shows: season };
   await ref.set(Object.assign({ v: 1, from: today, okAt: clock, triedAt: clock, failedAt: 0, days }, tixAt));
   await K.collection('summary').doc('events-' + today.slice(0, 7)).set({ days: { [today]: days[today] || [] } }, { merge: true });
   const events = Object.values(days).reduce((n, l) => n + l.length, 0);

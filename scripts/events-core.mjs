@@ -229,33 +229,69 @@ function showKind(name, bands, cats) {
   if (bands.length) return 'Concert';
   return kindOf(name) || (c.length ? 'Live music' : '');
 }
-/* The search's answer to entries by day, from today for n days: { days: { 'YYYY-MM-DD': [entry] }, shows } where shows
-   counts this venue's shows on any date (not cancelled or postponed), so a search that suddenly has none can be told
-   from a quiet month. Each entry: { id: 'oz-<show id>', n, a, t, e: '', k, one: true }; a is left out when empty. */
+/* A show's genre from the listing's categories (17 Dec 2026, docs/show-nights-options/brief.md, the mix M): "Hip hop,
+   rap" from ["Music", "Hip Hop", "Rap"]. Words the kind already says ("Music", "Comedy") are left out; two at most,
+   in the listing's order; one with a $ or longer than 20 characters is refused. '' when nothing is left. */
+const NOT_GENRE = ['music', 'live music', 'comedy', 'concert', 'concerts', 'event', 'events', 'other'];
+export function genreOf(cats) {
+  const out = [];
+  for (const c of Array.isArray(cats) ? cats : []) {
+    const w = clean(c, 40).trim();
+    if (!w || w.length > 20 || /\$/.test(w) || NOT_GENRE.includes(low(w)) || out.some(x => low(x) === low(w))) continue;
+    out.push(w);
+    if (out.length === 2) break;
+  }
+  const s = out.map(low).join(', ');
+  return s ? s[0].toUpperCase() + s.slice(1) : '';
+}
+/* The search's answer to entries by day, from today for n days: { days: { 'YYYY-MM-DD': [entry] }, shows, listed, list }.
+   shows counts this venue's shows on any date that are on (not cancelled or postponed); listed counts every show the
+   search gave for this venue, cancelled ones too, so a season whose last shows were all cancelled is never mistaken
+   for a search that suddenly has none. Each day's entry: { id: 'oz-<show id>', n, a, t, e: '', k, g, one: true }; a
+   and g are left out when empty. Cancelled and postponed shows are never in days (a phone not yet updated would show
+   them as on).
+   list (17 Dec 2026, the season, Shows ahead on the card): every show from today on, whatever its date, cancelled and
+   postponed ones too, by date and time: { id, d: 'YYYY-MM-DD', t, n, a, k, g, x } where x is 'c' (cancelled) or 'p'
+   (postponed), left out for a show that is on. At most 60. */
 export function ticketDays(hits, venues, today, n) {
-  const out = {}, last = addDays(today, n - 1);
-  let shows = 0;
+  const out = {}, last = addDays(today, n - 1), list = [];
+  let shows = 0, listed = 0;
   for (const h of Array.isArray(hits) ? hits : []) {
-    if (!h || typeof h !== 'object' || h.IsCancelled === true || h.IsPostponed === true) continue;
+    if (!h || typeof h !== 'object') continue;
     const venue = String(h.Venue?.Name || '');
     if (!venues.includes(venue)) continue;
     const id = String(h.EventId ?? ''), unix = +h.DateStartUnix;
     const raw = clean(h.EventName, 120);
     if (!/^\d{1,12}$/.test(id) || !Number.isFinite(unix) || unix <= 0 || !raw || /\$/.test(raw)) continue;
-    shows++;
+    const x = h.IsCancelled === true ? 'c' : h.IsPostponed === true ? 'p' : '';
+    listed++;
+    if (!x) shows++;
     const start = unix * 1000, day = qldDay(start);
-    if (day < today || day > last) continue;
+    if (day < today) continue;
     const name = showName(raw, venue, String(h.Venue?.Locality || '')).slice(0, 60);
     const bands = (Array.isArray(h.Bands) ? h.Bands : []).filter(b => typeof b === 'string' && b.trim());
-    const entry = { id: 'oz-' + id, n: name, t: new Date(start + ZONE).toISOString().slice(11, 16), e: '', k: showKind(name, bands, h.Categories), one: true };
+    const t = new Date(start + ZONE).toISOString().slice(11, 16), k = showKind(name, bands, h.Categories), g = genreOf(h.Categories);
     const a = actLine(name, bands, h.SpecialGuests);
+    const item = { id: 'oz-' + id, d: day, t, n: name, k };
+    if (a) item.a = a;
+    if (g) item.g = g;
+    if (x) item.x = x;
+    list.push(item);
+    if (x || day > last) continue;
+    const entry = { id: 'oz-' + id, n: name, t, e: '', k, one: true };
     if (a) entry.a = a;
+    if (g) entry.g = g;
     (out[day] = out[day] || []).push(entry);
   }
-  return { days: out, shows };
+  list.sort((p, q) => p.d < q.d ? -1 : p.d > q.d ? 1 : p.t < q.t ? -1 : p.t > q.t ? 1 : p.n < q.n ? -1 : 1);
+  return { days: out, shows, listed, list: list.slice(0, 60) };
 }
-// last night's ticketed entries still to come: a sudden empty answer keeps them rather than wiping them
-export const hadShows = (prev, today) => Object.entries(prev?.days || {}).some(([d, l]) => d >= today && Array.isArray(l) && l.some(x => x && /^oz-/.test(x.id)));
+// last night's ticketed shows still to come, in the days or the season: a sudden empty answer keeps them rather than
+// wiping them (a season whose next show is months away has none in the days)
+export const hadShows = (prev, today) => Object.entries(prev?.days || {}).some(([d, l]) => d >= today && Array.isArray(l) && l.some(x => x && /^oz-/.test(x.id))) ||
+  keepShows(prev, today).some(x => !x.x);
+// last night's season carried over a night the shows or What's On could not be read: today and later only
+export const keepShows = (prev, today) => (Array.isArray(prev?.shows) ? prev.shows : []).filter(x => x && typeof x.d === 'string' && x.d >= today);
 
 const byTime = (a, b) => (a.t || '99') < (b.t || '99') ? -1 : (a.t || '99') > (b.t || '99') ? 1 : a.n < b.n ? -1 : 1;
 
