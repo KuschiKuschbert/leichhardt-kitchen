@@ -6,9 +6,9 @@ const day = '17 Dec';
 const daySeed = 20261217;
 const games = {
   E: { title: 'Pass Panic', kind: 'Kitchen rush', pose: 'flip', icons: [0,1],
-    pitch: 'Two tickets. One minute.',
-    rule: 'Tap a station to prep. Tap Plate when ready, then tap the ticket to serve.',
-    rivals: [1425, 1025, 775, 425] },
+    pitch: 'Three waves. One chef.',
+    rule: 'Prep the food, then tap a ticket to plate.',
+    rivals: [1475, 1020, 785, 460] },
   A: { title: 'Pantry Pairs', kind: 'Memory', pose: 'recipe-reading', icons: [2, 4],
     pitch: 'Five levels. Fresh cards every run.',
     rule: 'Match pairs in a row for extra points. Finish within the turn target for 100 more.',
@@ -215,7 +215,8 @@ function play(id) {
     cleanUp = passPanic(board, (total, recap) => {
       score = total;
       action('See results', () => finish(recap));
-      byId('go').focus({preventScroll:true});
+      byId('go').focus();
+      byId('go').scrollIntoView({block:'nearest'});
     });
   } else if (id === 'A') {
     const sizes = [3, 4, 6, 8, 10];

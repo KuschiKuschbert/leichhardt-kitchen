@@ -1,30 +1,35 @@
-// A one-minute shift. Taps queue jobs for one runner. The stations keep working in parallel.
+// Pass Panic. Food belongs to exactly one place, from the pantry to a particular ticket.
 function passPanic(board, end) {
   const dishes = [
-    ['Sunnyside', 0, 1], ['Mushroom melt', 2, 3], ['Cheesy eggs', 1, 3],
-    ['Grill plate', 0, 2], ['Big brekkie', 0, 1, 2], ['Double melt', 0, 2, 3],
-    ['Omelette', 1, 2, 3], ['Garden eggs', 0, 1, 3]
+    ['Sunnyside', 0, 1], ['Tomato melt', 0, 4], ['Cheesy eggs', 1, 4],
+    ['Mushroom melt', 2, 4], ['Grill plate', 0, 2], ['Big brekkie', 0, 1, 2],
+    ['Omelette', 1, 2, 4], ['Garden eggs', 0, 1, 4], ['Veggie melt', 0, 2, 4]
   ];
-  const recipes = [[0,2,4,7,6,3,5,1],[1,3,5,6,7,2,4,0]];
-  const stations = [
-    {food:0, verb:'Chop', duration:1650},
-    {food:1, verb:'Fry', duration:2850, hot:true},
-    {food:2, verb:'Grill', duration:3150, hot:true},
-    {food:4, verb:'Slice', duration:1450}
+  const waves = [
+    {name:'Opening', menu:[0,1,2], patience:32000, flip:5200},
+    {name:'Lunch rush', menu:[3,4,7], patience:28500, flip:4300},
+    {name:'Last call', menu:[5,8,6,7], patience:24500, flip:3500}
   ];
-  const queue = [];
-  const tickets = [];
-  const shift = 60000;
-  let phase = 'waiting', clock = 0, origin, frame;
-  let served = 0, streak = 0, score = 0, missed = 0, burnt = 0;
-  let lastRefresh = -Infinity;
-  let trip, x = 50, y = 50;
+  const pantry = [0,1,2,4];
+  const steps = {0:'Chop', 1:'Fry', 2:'Chop+fry', 4:'Slice'};
+  const shift = 90000;
+  const tickets = [], stations = [];
+  const targets = [4,6,8];
+  let phase = 'waiting', clock = 0, origin, frame, wave = 0, orderIndex = 0;
+  let served = 0, streak = 0, paired = 0, score = 0, missed = 0, burnt = 0;
+  let pairUntil = 0, clean = 3, dirty = 0, washing = 0, washDue = 0;
+  let hand = null, bench = null;
+  const pan = {item:null, state:'empty'}, block = {item:null, state:'empty'};
   const sheet = board.closest('.sheet');
   sheet.classList.add('rush');
-  sheet.querySelector('.head img').remove();
-  const count = sheet.querySelector('.count');
-  count.className = 'shift-best';
-  sheet.querySelector('.head').append(count);
+  const best = sheet.querySelector('.count');
+  const header = sheet.querySelector('.head');
+  header.querySelector('img').remove();
+  header.append(best);
+  best.className = 'shift-best';
+  const progress = document.createElement('span');
+  progress.id = 'progress';
+  header.insertBefore(progress,best);
   const pause = document.createElement('button');
   pause.id = 'pause';
   pause.textContent = 'Pause';
@@ -33,20 +38,62 @@ function passPanic(board, end) {
   const reply = byId('reply');
   const say = text => { reply.textContent = text; };
   const seconds = ms => Math.max(0, Math.ceil(ms/1000));
-  function word(el, value) {
-    if (el.textContent !== value) el.textContent = value;
+  const stars = () => targets.filter(n=>served>=n).length;
+  function word(el, text) { if (el.textContent !== text) el.textContent = text; }
+  function name(item) {
+    return (item.ready ? 'Ready ' : item.cut ? 'Chopped ' : 'Raw ') + foodNames[item.id].toLowerCase();
+  }
+  function guide() {
+    if (!hand) return 'Pick food from the pantry below.';
+    if (hand.ready) return 'Tap a matching ticket to plate it.';
+    if (hand.cut || hand.id === 1) return 'Cook it in the pan.';
+    return hand.id === 4 ? 'Slice it on the board.' : 'Chop it on the board.';
   }
   board.innerHTML = '<div class="orders"></div><div class="galley">' + galleyFloor() +
-    '<div class="runner">' + galleyChef() + '</div></div>';
+    '<div class="runner">' + galleyChef() + '<b></b></div></div>' +
+    '<div class="inventory"><span id="holding"></span><span id="plates"></span></div><div class="pantry"></div>';
   const galley = board.querySelector('.galley');
   const runner = board.querySelector('.runner');
-  // Pointer tracking allows two thumbs to work different stations together.
-  function control(parent, css, html, tap) {
+  const lead = sheet.querySelector('p');
+  const helper = byId('action');
+  const legend = '<div class="play-guide"><b>Kitchen guide</b>' +
+    '<p>Pick food below. Tap the board to chop or the pan to fry. Tap Take, then a matching ticket. Tap the full ticket to serve.</p>' +
+    '<p>Chop mushrooms before frying. Flip once, then take the food before it burns. Park or swap food on the bench. Tap the same pantry food to put it back.</p>' +
+    '<p>Wash dirty plates at the sink. Serve two dishes within 6 seconds for 75 extra points. Earn stars at 4, 6 and 8 dishes.</p></div>';
+  // Taps give immediate feedback. Travel to a station adds to its preparation time.
+  let trip, x = 50, y = 50;
+  function walk(tx,ty) {
+    const duration = 115 + Math.hypot(tx-x,ty-y)*6;
+    trip = {x, y, tx, ty, start:clock, duration};
+    return duration;
+  }
+  function move() {
+    if (!trip) return;
+    const t = Math.min(1,(clock-trip.start)/trip.duration);
+    x = trip.x + (trip.tx-trip.x)*t;
+    y = trip.y + (trip.ty-trip.y)*t;
+    if (!reduced.matches) {
+      runner.style.left = x + '%';
+      runner.style.top = y + '%';
+      runner.style.transform = 'rotate(' + (6*Math.sin(4*Math.PI*t)) + 'deg)';
+    }
+    if (t === 1) trip = null;
+  }
+  // Keep separate touches for team play. A browser may send a mouse click after a tap.
+  function control(parent, css, html, fn, ticket = () => null) {
     const btn = document.createElement('button');
     btn.className = css;
     btn.innerHTML = html;
-    let finger, lastTouch = -Infinity;
+    function tap(original = ticket()) {
+      if (phase === 'running') advance();
+      if (original !== ticket()) return;
+      if (phase !== 'waiting' && phase !== 'running') return;
+      fn();
+      paint();
+    }
+    let finger, pressed, lastTouch = -Infinity;
     btn.onpointerdown = e => {
+      pressed = ticket();
       if (e.pointerType === 'touch') finger = e.pointerId;
     };
     btn.onpointercancel = () => { finger = undefined; };
@@ -54,157 +101,246 @@ function passPanic(board, end) {
       if (e.pointerId !== finger) return;
       finger = undefined;
       lastTouch = performance.now();
-      if (btn.contains(document.elementFromPoint(e.clientX,e.clientY))) tap();
+      if (btn.contains(document.elementFromPoint(e.clientX,e.clientY))) tap(pressed);
     };
     btn.onclick = e => {
-      // Some touch browsers also send a mouse click. Keep keyboard activation independent.
-      if (e.detail === 0 || performance.now()-lastTouch > 450) tap();
+      if (e.detail === 0) tap();
+      else if (performance.now()-lastTouch > 450) tap(pressed);
     };
     parent.append(btn);
     return btn;
   }
-  function newTicket(side, first) {
-    const el = first ? control(board.querySelector('.orders'), 'bill', '', () => serve(side)) : tickets[side].el;
-    const index = first ? 0 : (tickets[side].index+1) % dishes.length;
-    let dish = recipes[side][index];
-    if (dish === tickets[1-side]?.dish) dish = (dish+2) % dishes.length;
-    const [name,...needs] = dishes[dish];
-    const duration = first ? 24000 + side*5000 : clock < 30000 ? 19500 : 14500;
-    const order = {el, dish, name, needs, index, deadline:clock+duration};
-    tickets[side] = order;
-    el.innerHTML = '<span class="bill-name">' + name + '</span><span class="needs">' +
-      needs.map(i => '<span>' + food(stations[i].food) + '</span>').join('') +
+  function newTicket(side, first = false) {
+    const el = first ? control(board.querySelector('.orders'), 'bill', '', () => plate(side), () => tickets[side]) : tickets[side].el;
+    const menu = waves[wave].menu;
+    let dish;
+    do { dish = menu[orderIndex++ % menu.length]; }
+    while (dish === tickets[1-side]?.dish || dish === tickets[side]?.dish);
+    const [title,...needs] = dishes[dish];
+    const deadline = clock + waves[wave].patience + (first && side ? 5500 : 0);
+    const ticket = {el,title,dish,needs,deadline,printed:first ? -Infinity : clock,plated:new Set()};
+    tickets[side] = ticket;
+    el.innerHTML = '<span class="bill-name">' + title + '</span><span class="needs">' +
+      needs.map(i=>'<span>' + food(i) + '<small>' + steps[i] + '</small></span>').join('') +
       '</span><span class="deliver"></span>';
-    order.icons = [...el.querySelector('.needs').children];
-    order.label = el.querySelector('.deliver');
+    ticket.icons = [...el.querySelector('.needs').children];
+    ticket.label = el.querySelector('.deliver');
   }
-  function refresh() {
-    const stopped = phase === 'finished' || phase === 'paused';
-    word(byId('turn'), seconds(shift-clock) + 's left');
-    word(byId('points'), score + ' pts');
-    for (const s of stations) {
-      const left = seconds(s.due-clock);
-      const foodName = foodNames[s.food];
-      const labels = {
-        idle:s.verb, queued:'On the way', working:left+'s', ready:s.hot ? 'Plate · '+left+'s' : 'Plate',
-        carrying:'Plating', plated:'✓ Plated', burnt:'Burnt · Redo'
-      };
-      const state = labels[s.mode];
-      s.btn.disabled = stopped;
-      if (s.btn.dataset.mode !== s.mode) s.btn.dataset.mode = s.mode;
-      if (state !== s.lastLabel) {
-        word(s.label, state);
-        s.btn.setAttribute('aria-label', foodName + ', ' + state);
-        s.lastLabel = state;
-      }
-      if (s.mode === 'working' || (s.mode === 'ready' && s.hot)) {
-        const fraction = (s.due-clock)/(s.mode === 'working' ? s.duration : s.hold);
-        s.bar.style.width = Math.round(100*Math.max(0, Math.min(1, fraction))) + '%';
-      }
-    }
-    for (const t of tickets) {
-      const ready = t.needs.every(i=>stations[i].mode === 'plated');
-      t.el.disabled = stopped;
-      t.el.classList.toggle('can-serve',ready);
-      const time = seconds(t.deadline-clock);
-      t.el.classList.toggle('urgent',time <= 5);
-      t.needs.forEach((i,j) => t.icons[j].classList.toggle('checked',stations[i].mode === 'plated'));
-      const status = (ready ? 'Serve · ' : 'Due in ') + time + 's';
-      word(t.label, status);
-      const list = t.needs.map(i=>foodNames[stations[i].food]+(stations[i].mode==='plated'?' plated':' needed')).join(', ');
-      const desc = t.name + ', ' + list + ', ' + status;
-      if (t.description !== desc) {
-        t.el.setAttribute('aria-label',desc);
-        t.description = desc;
-      }
-    }
-  }
-  function serve(side) {
-    const t = tickets[side];
-    if (phase === 'running') advance();
-    if (phase === 'paused' || phase === 'finished' || tickets[side] !== t) return;
-    const missing = t.needs.filter(i => stations[i].mode !== 'plated');
-    if (missing.length) {
-      say('Still needed · ' + missing.map(i => foodNames[stations[i].food].toLowerCase()).join(', '));
-      return;
-    }
-    t.needs.forEach(i => { stations[i].mode = 'idle'; });
+  function serve(t, side) {
+    dirty++;
     served++;
     streak++;
-    const points = t.needs.length*50 + Math.min(streak-1,4)*25;
+    const double = clock < pairUntil;
+    paired += double ? 1 : 0;
+    pairUntil = double ? 0 : clock+6000;
+    const points = 50*t.needs.length + (t.needs.includes(2) ? 40 : 0) +
+      Math.min(streak-1,4)*10 + (double ? 75 : 0);
     score += points;
-    say(t.name + ' served! +' + points + (streak>1 ? ' · Streak ' + streak : ''));
+    say((double ? 'Double service! ' : t.title + ' served! ') + '+' + points);
     celebrate(t.el,points);
-    newTicket(side,false);
-    refresh();
+    newTicket(side);
   }
-  function walk(at) {
-    if (trip || !queue.length) return;
-    const i = queue.shift();
-    const tx = i%2 ? 56 : 44, ty = i<2 ? 26 : 74;
-    trip = {i, x, y, tx, ty, start:at, end:at+230+Math.hypot(tx-x,ty-y)*7};
+  function plate(side) {
+    const t = tickets[side];
+    // A second tap as the paper changes still belongs to the old ticket.
+    if (clock-t.printed < 250) return;
+    if (t.plated.size === t.needs.length) return serve(t,side);
+    if (!hand) return say('Bring prepared food to this ticket.');
+    if (!hand.ready) return say(guide());
+    if (!t.needs.includes(hand.id) || t.plated.has(hand.id)) return say('Not needed here. Try the bench.');
+    if (!t.plated.size && !clean) return say('No plates. Tap the sink to wash.');
+    if (!t.plated.size) clean--;
+    t.plated.add(hand.id);
+    hand = null;
+    walk(side ? 56 : 44,15);
+    say(t.plated.size === t.needs.length ? 'Tap again to serve ' + t.title + '!' : 'Plated. Bring the next ingredient.');
   }
-  function arrive(at) {
-    const s = stations[trip.i];
-    x = trip.tx;
-    y = trip.ty;
-    if (s.mode === 'carrying') {
-      s.mode = 'plated';
-      const ready = tickets.find(t => t.needs.every(i=>stations[i].mode === 'plated'));
-      say(ready ? 'Tap ' + ready.name + ' to serve!' : foodNames[s.food] + ' plated.');
-    } else {
-      s.mode = 'working';
-      s.due = at+s.duration;
+  function pick(id) {
+    if (phase === 'waiting') start();
+    if (hand && hand.id !== id) return say('Hands full. Use the bench or put it back.');
+    walk(id < 2 ? 44 : 56,84);
+    if (hand) {
+      hand = null;
+      return say('Hands free. Pick another ingredient.');
     }
-    trip = null;
-    walk(at);
+    hand = {id};
+    say(guide());
   }
-  function advance(force = true) {
-    clock = Math.min(shift, performance.now()-origin);
-    while (trip && clock >= trip.end) {
-      arrive(trip.end);
-      force = true;
+  function begin(station, state, duration) {
+    station.state = state;
+    station.due = clock + duration;
+    station.duration = duration;
+  }
+  function take(station) {
+    if (hand) return say('Hands full. Park or swap on the bench.');
+    hand = station.item;
+    station.item = null;
+    station.state = 'empty';
+    walk(station===block ? 44 : 56,25);
+    say(guide());
+  }
+  function chop() {
+    if (block.state === 'take') return take(block);
+    if (block.item) return say('Board busy. Use another station.');
+    if (!hand || hand.ready || hand.cut || hand.id === 1) return say('Board takes tomatoes, cheese or mushrooms.');
+    block.item = hand;
+    hand = null;
+    begin(block,'cutting',1350 + walk(44,25));
+    say('Chopping. You can start the pan.');
+  }
+  function fry() {
+    if (pan.state === 'burnt') {
+      pan.item = null;
+      pan.state = 'empty';
+      walk(56,25);
+      return say('Pan cleared. Ready to fry.');
     }
-    if (!reduced.matches) {
-      const t = trip ? (clock-trip.start)/(trip.end-trip.start) : 0;
-      runner.style.left = (trip ? x+(trip.tx-x)*t : x) + '%';
-      runner.style.top = (trip ? y+(trip.ty-y)*t : y) + '%';
-      runner.style.transform = 'rotate(' + (trip ? 6*Math.sin(4*Math.PI*t) : 0) + 'deg)';
+    if (pan.state === 'flip') {
+      begin(pan,'second',1450);
+      walk(56,25);
+      return say('Flipped! Take it when ready.');
     }
-    if (!force && clock < shift && clock-lastRefresh < 80) return;
-    lastRefresh = clock;
-    for (const s of stations) {
-      const name = foodNames[s.food];
-      if (s.mode === 'working' && s.due <= clock) {
-        s.mode = 'ready';
-        s.hold = clock < 30000 ? 6500 : 5000;
-        s.due += s.hold;
-        say(name + ' ready. Tap Plate' + (s.hot ? ' before it burns!' : '.'));
-      }
-      if (s.mode === 'ready' && s.hot && s.due <= clock) {
-        s.mode = 'burnt';
+    if (pan.state === 'take') return take(pan);
+    if (pan.item) return say('Wait for Flip or Take.');
+    if (!hand || hand.ready || !(hand.id === 1 || hand.cut)) return say('Fry eggs or chopped mushrooms.');
+    pan.item = hand;
+    hand = null;
+    begin(pan,'first',2000 + walk(56,25));
+    say('Frying. Watch for Flip.');
+  }
+  function park() {
+    if (!hand && !bench) return say('Leave an ingredient here for later.');
+    [hand,bench] = [bench,hand];
+    walk(56,75);
+    say(hand ? guide() : 'Food parked. Hands free.');
+  }
+  function wash() {
+    if (washing) return say('Still washing. Keep cooking.');
+    if (!dirty) return say('No dirty plates yet.');
+    washing = dirty;
+    dirty = 0;
+    washDue = clock + 2700 + walk(44,75);
+    say('Washing ' + washing + (washing===1 ? ' plate.' : ' plates.'));
+  }
+  function processFood() {
+    if (block.state === 'cutting' && clock >= block.due) {
+      block.state = 'take';
+      if (block.item.id === 2) block.item.cut = true;
+      else block.item.ready = true;
+      say('Board ready. Tap Take.');
+    }
+    if (washing && clock >= washDue) {
+      clean += washing;
+      washing = 0;
+      say('Clean plates ready.');
+    }
+    while (pan.item && pan.state !== 'burnt' && clock >= pan.due) {
+      if (pan.state === 'first' || pan.state === 'second') {
+        const flip = pan.state === 'first';
+        pan.state = flip ? 'flip' : 'take';
+        pan.duration = flip ? waves[wave].flip : 5000;
+        pan.due += pan.duration;
+        pan.item.ready = !flip;
+        say(flip ? 'Flip before it burns!' : 'Take the food off the heat!');
+      } else {
+        pan.state = 'burnt';
         burnt++;
-        streak = 0;
-        say(name + ' burnt. Tap Redo.');
+        streak = pairUntil = 0;
+        say('Burnt! Tap the pan to clear it.');
       }
     }
-    tickets.forEach((t,i) => {
-      if (t.deadline <= clock && clock < shift) {
+  }
+  function drawStation(i, item, mode, label, fraction = 0) {
+    const btn = stations[i];
+    const art = (item?.id ?? '-') + '/' + (mode === 'burnt');
+    if (art !== btn.dataset.art) {
+      btn.dataset.art = art;
+      btn.innerHTML = galleyStation(i,item?.id,mode==='burnt') + '<span></span><i></i>';
+    }
+    if (btn.dataset.mode !== mode) btn.dataset.mode = mode;
+    word(btn.querySelector('span'), label);
+    const description = ['Board','Pan','Sink','Bench'][i] + ', ' +
+      (item && mode!=='burnt' ? name(item) + ', ' : '') + label;
+    if (btn.getAttribute('aria-label') !== description) btn.setAttribute('aria-label', description);
+    btn.querySelector('i').style.width = Math.round(100*Math.min(1,Math.max(0,fraction))) + '%';
+  }
+  function paint() {
+    const stopped = phase === 'finished' || phase === 'paused';
+    for (const btn of board.querySelectorAll('button')) if (btn.disabled !== stopped) btn.disabled = stopped;
+    word(header.querySelector('.eyebrow'), waves[wave].name + ' · ' + (wave+1) + '/3');
+    const level = stars();
+    word(progress, level === 3 ? '★★★ · ' + served + ' served' : served + '/' + targets[level] + ' served ' + '★'.repeat(level+1));
+    word(byId('turn'), seconds(shift-clock) + 's left');
+    word(byId('points'), score + ' pts');
+    word(byId('plates'),clean + (clean===1 ? ' plate' : ' plates'));
+    word(byId('holding'),hand ? name(hand) : 'Hands free');
+    if (phase === 'running') {
+      word(lead, clock < pairUntil ? 'Serve again in ' + seconds(pairUntil-clock) + 's for +75!' :
+        'Serve two dishes within 6s for +75.');
+    }
+    const itemArt = runner.querySelector('b');
+    if (itemArt.dataset.food !== String(hand?.id)) {
+      itemArt.dataset.food = String(hand?.id);
+      itemArt.innerHTML = hand ? food(hand.id) : '';
+    }
+    for (const btn of board.querySelectorAll('.supply')) {
+      const held = hand?.id === Number(btn.dataset.food);
+      btn.setAttribute('aria-pressed',String(held));
+      word(btn.querySelector('span'),held ? 'Put back' : foodNames[btn.dataset.food]);
+    }
+    drawStation(0,block.item,block.state,block.state === 'empty' ? 'Board' :
+      block.state === 'cutting' ? 'Cut · '+seconds(block.due-clock)+'s' : 'Take', block.state === 'cutting' ? (block.due-clock)/block.duration : 0);
+    const panTime = seconds(pan.due-clock) + 's';
+    const panLabel = {empty:'Pan', burnt:'Clear burnt', first:'Fry · '+panTime, second:'Fry · '+panTime, flip:'Flip · '+panTime, take:'Take · '+panTime};
+    drawStation(1,pan.item,pan.state,panLabel[pan.state],pan.item && pan.state!=='burnt' ? (pan.due-clock)/pan.duration : 0);
+    drawStation(2,null,washing ? 'washing' : dirty ? 'dirty' : 'empty',
+      washing ? 'Wash · '+seconds(washDue-clock)+'s' : dirty ? 'Wash '+dirty : 'Sink',washing ? (washDue-clock)/3200 : 0);
+    drawStation(3,bench,bench ? 'stored' : 'empty',bench ? (hand ? 'Swap' : 'Pick up') : (hand ? 'Put down' : 'Bench'));
+    for (const t of tickets) {
+      const full = t.plated.size===t.needs.length;
+      const left = seconds(t.deadline-clock);
+      const status = (full ? 'Serve' : 'Plate '+t.plated.size+'/'+t.needs.length) + ' · ' + left + 's';
+      word(t.label,status);
+      t.el.classList.toggle('urgent',left<=6);
+      t.el.classList.toggle('can-serve',full);
+      t.needs.forEach((id,j)=>t.icons[j].classList.toggle('checked',t.plated.has(id)));
+      const description = t.title + ', ' + t.needs.map(id=>foodNames[id] + ' ' + (t.plated.has(id)?'plated':steps[id])).join(', ') + ', ' + status;
+      if (t.el.getAttribute('aria-label') !== description) t.el.setAttribute('aria-label',description);
+    }
+  }
+  let lastPaint = -Infinity;
+  function advance(force = true) {
+    clock = Math.min(shift,performance.now()-origin);
+    move();
+    if (!force && clock<shift && clock-lastPaint<70) return;
+    lastPaint = clock;
+    const nextWave = Math.min(2,Math.floor(clock/30000));
+    if (wave!==nextWave) {
+      wave = nextWave;
+      orderIndex = 0;
+      say(waves[wave].name + '! Watch the pan.');
+    }
+    processFood();
+    tickets.forEach((t,i)=>{
+      if (clock >= t.deadline && clock<shift) {
+        if (t.plated.size) dirty++;
         missed++;
-        streak = 0;
-        newTicket(i,false);
+        streak = pairUntil = 0;
+        newTicket(i);
         say('Ticket missed. New order in!');
       }
     });
-    if (clock >= shift) {
+    if (clock>=shift) {
       phase = 'finished';
       cancelAnimationFrame(frame);
       pause.disabled = true;
       pause.textContent = 'Closed';
-      say('Time! ' + served + ' served · ' + missed + ' missed · ' + burnt + ' burnt');
-      end(score, served + ' served · ' + missed + ' missed · ' + burnt + ' burnt');
+      const rating = stars() ? '★'.repeat(stars()) : 'No stars';
+      say('Time! ' + rating + ' · ' + served + ' served');
+      word(lead,paired + ' doubles · ' + missed + ' missed · ' + burnt + ' burnt');
+      end(score, rating + ' · ' + served + ' served · ' + paired + ' doubles · ' + missed + ' missed · ' + burnt + ' burnt');
     }
-    refresh();
+    paint();
   }
   function tick() {
     if (phase !== 'running') return;
@@ -217,59 +353,41 @@ function passPanic(board, end) {
     pause.disabled = false;
     pause.textContent = 'Pause';
     sheet.classList.remove('paused');
+    helper.replaceChildren();
+    paint();
     tick();
   }
-  function work(i) {
-    if (phase === 'waiting') start();
-    else if (phase === 'running') advance();
-    if (phase !== 'running') return;
-    const s = stations[i];
-    const name = foodNames[s.food];
-    if (s.mode === 'plated') return say(name + ' plated. Serve a matching ticket.');
-    if (s.mode === 'working') return say('Still prepping. Try another station.');
-    if (s.mode === 'queued' || s.mode === 'carrying') return say('Chef is on the way.');
-    if (s.mode === 'ready') {
-      s.mode = 'carrying';
-      say('Plating ' + name.toLowerCase() + '.');
-    } else {
-      s.mode = 'queued';
-      say(name + ' started. Prep the rest.');
-    }
-    queue.push(i);
-    walk(clock);
-    refresh();
-  }
   function hold() {
-    if (phase !== 'running') return;
+    if (phase!=='running') return;
     advance();
-    if (phase !== 'running') return;
+    if (phase!=='running') return;
     phase = 'paused';
     cancelAnimationFrame(frame);
     pause.textContent = 'Resume';
     sheet.classList.add('paused');
-    say('Shift paused. All timers stopped.');
-    refresh();
+    say('All timers paused.');
+    helper.innerHTML = legend;
+    paint();
   }
   function hide() { if (document.hidden) hold(); }
   pause.onclick = () => {
-    if (phase === 'running') hold();
-    else if (phase === 'paused') {
-      say('Back to the pass!');
+    if (phase==='running') hold();
+    else if (phase==='paused') {
+      say(guide());
       start();
     }
   };
-  stations.forEach((s,i) => {
-    s.mode = 'idle';
-    s.due = 0;
-    s.btn = control(galley,'station',galleyStation(i) + '<span></span><i></i>',()=>work(i));
-    s.label = s.btn.querySelector('span');
-    s.bar = s.btn.querySelector('i');
+  [chop,fry,wash,park].forEach(fn=>stations.push(control(galley,'station','',fn)));
+  pantry.forEach(id=>{
+    const btn = control(board.querySelector('.pantry'),'supply',food(id)+'<span></span>',()=>pick(id));
+    btn.dataset.food = id;
+    btn.setAttribute('aria-label',foodNames[id] + ', pick up or put back');
   });
   newTicket(0,true);
   newTicket(1,true);
-  refresh();
-  say('Tap a station to start the 60s shift.');
-  byId('action').innerHTML = '<p class="note together">Playing together? Take two stations each.</p>';
+  paint();
+  say('Pick a pantry item to start the 90s shift.');
+  helper.innerHTML = '<p class="note together">Team up on one screen. One preps, one flips and washes.</p>';
   document.addEventListener('visibilitychange',hide);
   return () => {
     phase = 'closed';

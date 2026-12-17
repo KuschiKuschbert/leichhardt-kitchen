@@ -4,7 +4,7 @@ Dated entries come first. At the start of a month, move the month before last in
 
 ## A hidden game for a break, 17 December 2026
 
-The owner asked for three games and a harder fourth behind the Home mascot. The revised study adds a fifth game, Pass Panic. Fridge Raid now has three orders and no advance answers. Scores and ladders stay in the preview.
+The owner asked for three games and a harder fourth behind the Home mascot. The revised study adds a fifth game, Pass Panic. The harder version has three waves, one chef, two tickets and three plates. Fridge Raid now has three orders and no advance answers. Scores and ladders stay in the preview.
 
 Files in `docs/mini-games-options/` include `brief.md`, `index.html`, `art.js`, `galley-art.js`, `pass-panic.js`, `preview.js`, `preview.css` and the pictures at each width. The preview uses the existing mascot stills and study fonts.
 
