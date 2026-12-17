@@ -1,18 +1,25 @@
 // cd tests && npm run prove -- kitchen-games
 const G = require('../game-round');
 module.exports = {
-  title: 'A new high score reaches another phone inside the Easter egg',
-  asked: 'Keep the team’s live leaderboard inside the Easter egg. Three remarks lead to Play on tap seven.',
+  title: 'Ten mascot jokes hide the kitchen games and live scores',
+  asked: 'Rotate through ten jokes before repeating. Keep the live team leaderboard behind the seventh tap.',
   async run(P) {
     const { L, b } = P;
     const extra = { [G.fridge]: { by: 'sam', scores: { sam: 75000, bo: 50000 } } };
     const ann = await G.open(b, { extra });
     const sam = await G.open(b, { extra, who: 'sam', deviceUid: 'other-phone' });
     try {
-      for (const [i, line] of G.quips.entries()) {
-        await P.step('Ann taps the mascot on a 390 px phone. Tap ' + (i + 4) + ' says “' + line + '”', ann,
-          () => G.reveal(ann, i === 0 ? 4 : 1));
-        P.ok(await G.quip(ann) === line && await G.hidden(ann), 'Tap ' + (i + 4) + ' shows the remark and keeps the games hidden');
+      const lines = new Set();
+      for (const [i, start] of ['Ann taps the mascot on her phone.', 'Ann taps away and starts another joke.'].entries()) {
+        if (i) await ann.locator('.wall-date').tap();
+        for (let tap = 4; tap <= 6; tap++) {
+          // Keep the first view in context, then show the next two lines up close.
+          const crop = tap === 4 ? {} : { el: await ann.isVisible('#kitchen-quips') ? '#kitchen-quips' : '#rtitle' };
+          await P.step(start + ' Tap ' + tap, ann, () => G.reveal(ann, tap === 4 ? 4 : 1), crop);
+          const line = await G.quip(ann);
+          P.ok(!!line && !lines.has(line) && await G.hidden(ann), 'Joke ' + (i + 1) + ', tap ' + tap + ' shows a new line with the games still hidden');
+          lines.add(line);
+        }
       }
       await P.step('Tap seven reveals Play in the mascot’s place', ann, () => G.reveal(ann, 1));
       const found = await ann.isVisible('#kitchen-play');
@@ -22,6 +29,8 @@ module.exports = {
       });
       await P.check('The three games and Kitchen ladder are together', async () =>
         await G.game(ann, '[data-game]').count() === 3 && await G.game(ann, '#scores').isVisible());
+      await P.check('Sam can read ten complete jokes without a repeated line', async () =>
+        G.fullSet(await G.jokes(sam, 10)));
       await P.step('Sam opens the same order on his phone and leaves the ladder open', found ? sam : null, async () => {
         if (!found) return;
         await G.reveal(sam);

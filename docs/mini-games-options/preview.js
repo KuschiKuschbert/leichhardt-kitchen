@@ -114,8 +114,8 @@ function home() {
     '<button aria-label="Kitchen mascot, play again" id="mascot"></button></div></section>', '#mascot');
   byId('back').onclick = exitGame;
   const btn = byId('mascot'), quip = byId('kitchen-quips');
-  const lines = ['Ding! Order up!', 'Oi, I’m not a bell!', 'Fine. One more ding.'];
-  let taps = 0, timer;
+  const jokeKey = 'jokes.' + alias;
+  let taps = 0, timer, joke;
   function reset() {
     clearTimeout(timer);
     taps = 0;
@@ -129,7 +129,18 @@ function home() {
     btn.className = 'changed';
     if (++taps === 1) btn.innerHTML = mascot('flip');
     clearTimeout(timer);
-    quip.textContent = lines[taps - 4] || '';
+    if (taps === 4) {
+      let seen;
+      try { seen = JSON.parse(loadLocal(jokeKey)); } catch { seen = []; }
+      joke = window.LK_MASCOT.drawJoke(seen);
+      saveLocal(jokeKey, JSON.stringify(joke.seen));
+    }
+    quip.textContent = taps >= 4 && taps < 7 ? joke.lines[taps - 4] : '';
+    // The picture has a fixed bubble. A fallback font can be wider while Caveat loads.
+    quip.style.fontSize = '';
+    if (quip.textContent && quip.scrollWidth > quip.clientWidth) {
+      quip.style.fontSize = (5 * quip.clientWidth / quip.scrollWidth) + 'cqw';
+    }
     if (taps === 7) {
       btn.innerHTML = '<span id="hatch">' + goldenEgg + 'Play</span>';
       btn.setAttribute('aria-label','Play the daily games');

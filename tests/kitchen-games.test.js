@@ -41,10 +41,13 @@ const menu = async p => { await G.reveal(p); await G.play(p); };
     const before = await layout();
     await G.reveal(p, 3);
     ok(!await G.quip(p) && await G.hidden(p), 'Three mascot taps still give ordinary replay');
-    for (const [i, line] of G.quips.entries()) {
+    const lines = new Set();
+    for (let i = 4; i <= 6; i++) {
       await G.reveal(p, 1);
-      ok(await G.quip(p) === line && await G.hidden(p), 'Tap ' + (i + 4) + ' says “' + line + '” with no Play or games');
-      ok(await layout() === before, 'Tap ' + (i + 4) + ' leaves the mascot, greeting and Home cards in place');
+      const line = await G.quip(p);
+      ok(line && !lines.has(line) && await G.hidden(p), 'Tap ' + i + ' reveals the next line of the joke with no Play or games');
+      lines.add(line);
+      ok(await layout() === before, 'Tap ' + i + ' leaves the mascot, greeting and Home cards in place');
     }
     await G.reveal(p, 1);
     ok(await p.isVisible('#kitchen-play') && !await G.quip(p) && !await p.isVisible('#kitchen-games') && await layout() === before,
@@ -77,19 +80,46 @@ const menu = async p => { await G.reveal(p); await G.play(p); };
     ok((await calls(p)).length === cost && await p.isVisible('.mascot'), 'Escape restores Home and stops board reads');
   });
 
+  await check('Ten mascot jokes', {}, async p => {
+    await p.locator('.mascot').waitFor();
+    const first = await G.jokes(p, 5);
+    await p.reload();
+    await p.locator('.mascot').waitFor();
+    first.push(...await G.jokes(p, 5));
+    ok(G.fullSet(first), 'Ann sees all ten jokes once, even with a reload halfway through');
+    const next = await G.jokes(p, 10);
+    const sorted = draws => draws.map(lines => JSON.stringify(lines)).sort().join();
+    ok(G.fullSet(next) && sorted(first) === sorted(next), 'After ten draws the same jokes return with their three lines in order');
+    ok(first[9][0] !== next[0][0], 'The first joke after a shuffle is different from the last one');
+    ok(await G.hidden(p) && !(await calls(p)).length, 'Interrupted jokes never open a game or read scores');
+    // Reads can still return the last saved joke after storage fills up.
+    await p.evaluate(() => {
+      const set = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (k, v) {
+        if (k === 'lk.mascot.ann') throw new Error('Storage full');
+        return set.call(this, k, v);
+      };
+    });
+    ok(G.fullSet(await G.jokes(p, 10)), 'The next ten stay different when the phone cannot save');
+  });
+
   await check('Interrupted taps', {}, async p => {
     await G.reveal(p, 3);
     await p.clock.fastForward(2100);
     await G.reveal(p, 1);
     ok(!await G.quip(p) && await G.hidden(p), 'A two-second gap starts the early taps again');
     await G.reveal(p, 3);
-    ok(await G.quip(p) === G.quips[0], 'The first remark returns on the new fourth tap');
+    const interrupted = await G.quip(p);
+    ok(!!interrupted, 'The first line arrives on the new fourth tap');
     await p.clock.fastForward(3100);
     ok(!await G.quip(p) && await G.hidden(p), 'A three-second gap clears the remark');
     await G.reveal(p, 4);
+    const fresh = await G.quip(p);
+    ok(fresh && fresh !== interrupted, 'An interruption after line one still uses up that joke');
     await p.clock.fastForward(2500);
     await G.reveal(p, 2);
-    ok(await G.quip(p) === G.quips[2] && await G.hidden(p), 'After a pause it takes six more taps to hear the last remark');
+    const last = await G.quip(p);
+    ok(last && last !== fresh && await G.hidden(p), 'A pause shorter than three seconds keeps the joke going through tap six');
     await p.locator('.wall-date').tap();
     await G.reveal(p, 1);
     ok(!await G.quip(p) && await G.hidden(p) && !(await calls(p)).length, 'Tapping elsewhere cancels the reveal without reading the ladder');

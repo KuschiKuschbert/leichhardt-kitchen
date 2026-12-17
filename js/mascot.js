@@ -27,7 +27,7 @@
   };
   var ALL = Object.keys(CLIPS);
   var reduced = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
-  var memo = {}, cur = null;
+  var memo = {}, unsaved = Object.create(null), cur = null;
   // His art failed to load on this page: js/app.js then draws the plain welcome until the signal comes back.
   var artOff = false;
   window.addEventListener('online', function () { artOff = false; });
@@ -45,11 +45,18 @@
   // If the phone refuses storage, the record lives in this page's memory so a return to Home stays still.
   function load(id) {
     var r = null;
-    try { r = JSON.parse(localStorage.getItem(KEY + id) || 'null'); } catch (e) { r = null; }
+    if (!unsaved[id]) {
+      try { r = JSON.parse(localStorage.getItem(KEY + id) || 'null'); } catch (e) { r = null; }
+    }
     if (r && Array.isArray(r.bag) && r.bag.every(function (x) { return ALL.indexOf(x) >= 0; }) && (!r.today || ALL.indexOf(r.today) >= 0)) return r;
     return memo[id] ? JSON.parse(JSON.stringify(memo[id])) : blank();
   }
-  function save(id, r) { memo[id] = JSON.parse(JSON.stringify(r)); try { localStorage.setItem(KEY + id, JSON.stringify(r)); } catch (e) {} }
+  function save(id, r) {
+    memo[id] = JSON.parse(JSON.stringify(r));
+    // A phone with full storage can still read an older record. Keep our newer draw until a save works.
+    try { localStorage.setItem(KEY + id, JSON.stringify(r)); delete unsaved[id]; }
+    catch (e) { unsaved[id] = true; }
+  }
   // Today's action: a new kitchen day takes the next one from the set. An empty set reshuffles all 11
   // and never starts with the action shown last, so no action shows two days running.
   function draw(id, day, rec) {
@@ -59,6 +66,34 @@
     return rec;
   }
   function today() { return window.LK_TIME.day(); }
+
+  // One joke per run of taps. Only its number goes in the cook's local mascot record.
+  // The practice page uses the same draw with its own history, separate from the book.
+  var JOKES = [
+    ['Ding! Order up!', 'Oi, I’m not a bell!', 'Fine. One more ding.'],
+    ['Easy, chef!', 'I bruise like avo.', 'One more. Gently.'],
+    ['Who’s there?', 'Oh. Your finger.', 'Knock once more.'],
+    ['I’m on a break!', 'Well, that was it.', 'Tap me back in.'],
+    ['Psst. Act casual.', 'Chef’s looking.', 'Quick! Tap now!'],
+    ['Am I a spud?', 'I feel mashed.', 'One last mash!'],
+    ['You knead me?', 'I’m on a roll.', 'One last poke.'],
+    ['I won’t talk.', 'Is that a chip?', 'OK, one more tap.'],
+    ['Oi! My hat!', 'It’s gone wonky.', 'Tap it straight.'],
+    ['I hid the key.', 'Inside an egg.', 'Give it a crack!']
+  ];
+  function drawJoke(seen) {
+    var all = JOKES.map(function (_, i) { return i; });
+    if (!Array.isArray(seen) || seen.length > all.length ||
+        !seen.every(function (id, i) { return all.indexOf(id) >= 0 && seen.indexOf(id) === i; })) seen = [];
+    var left = all.filter(function (i) { return seen.indexOf(i) < 0; });
+    if (!left.length) {
+      // Start a fresh set without repeating the punchline just shown.
+      left = all.filter(function (i) { return i !== seen[seen.length - 1]; });
+      seen = [];
+    }
+    var pick = left[Math.floor(Math.random() * left.length)];
+    return { lines: JOKES[pick].slice(), seen: seen.concat(pick) };
+  }
 
   /* Festive hats on Home (head chef, 17 Nov 2026; docs/kitchen-mascot.md, Festive hats on Home). js/app.js says which
      hat today wears, by the welcome's own rule for the day; only the mascot on Home wears it, from the first frame of
@@ -299,8 +334,7 @@
     }
     // The greeting still sets the size of the row, even if the name or shift changes mid-joke.
     // Use a separate live region so we never replace the heading or move the tap target.
-    var taps = 0, tapTimer, hatch, quip;
-    var lines = ['Ding! Order up!', 'Oi, I’m not a bell!', 'Fine. One more ding.'];
+    var taps = 0, tapTimer, hatch, quip, joke;
     function placeQuip() {
       var h = host.querySelector('#rtitle.hm-welcome');
       if (!h || !quip) return;
@@ -348,13 +382,16 @@
       if (!ready || ready.id !== id) { resetTaps(); return; }
       if (taps < 7) {
         if (!quip) {
+          joke = drawJoke(r.jokes);
+          r.jokes = joke.seen;
+          save(id, r);
           quip = document.createElement('span');
           quip.id = 'kitchen-quips'; quip.className = 'wall-h hm-welcome hm-say';
           quip.setAttribute('role', 'status'); quip.setAttribute('aria-atomic', 'true');
           quip.style.cssText = 'position:absolute;pointer-events:none;margin:0;display:grid;place-items:center;white-space:nowrap;line-height:1';
           host.appendChild(quip);
         }
-        quip.textContent = lines[taps - 4];
+        quip.textContent = joke.lines[taps - 4];
         placeQuip();
         tapTimer = setTimeout(resetTaps, 3000);
         return;
@@ -479,7 +516,7 @@
   window.LK_MASCOT = {
     api: API, mount: mount, unmount: unmount,
     // Since 17 Nov 2026 he can stand beside the welcome and say it (js/app.js asks before drawing the bubble).
-    say: 1, artOff: function () { return artOff; },
+    say: 1, artOff: function () { return artOff; }, drawJoke: drawJoke,
     // Since 17 Nov 2026 the hats he can wear on Home (mount()'s person.hat).
     hats: Object.keys(HATS),
     sprite: function () { lastSprite = Sprite(); return lastSprite; },

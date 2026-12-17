@@ -14,7 +14,11 @@
 
 ### Council follow-up
 
-**Seven taps, chosen by the owner.** The first three taps keep ordinary replay. The mascot says “Ding! Order up!” on tap four, “Oi, I’m not a bell!” on five and “Fine. One more ding.” on six. The two extra taps keep the menu a surprise. The jokes use the greeting bubble, so the button and work cards stay still. Tapping elsewhere, leaving Home or hiding the page cancels the sequence. The practice entrance uses the same timing and puts Play on the mascot too. The earlier five-tap studies below record the original trials.
+**Seven taps, chosen by the owner.** The first three taps keep ordinary replay. On taps four, five and six the mascot tells one of ten jokes in writing, one line per tap. For instance, “Who’s there?”, “Oh. Your finger.” and “Knock once more.” The two extra taps keep the menu a surprise. The jokes use the greeting bubble, so the button and work cards stay still. Tapping elsewhere, leaving Home or hiding the page cancels the sequence. The practice entrance uses the same timing and puts Play on the mascot too. The earlier five-tap studies below record the original trials.
+
+**Ten jokes, requested by the owner.** A new joke starts on tap four, even if the cook leaves halfway through the last one. Each cook sees all ten on their phone before a repeat. The first one after the shuffle differs from the last one before it. `js/mascot.js` supplies the lines and draw for the book and both practice pages. The book keeps the joke numbers with the daily mascot on the phone. Practice keeps its own list for each nickname. No score reads, sounds, new controls or extra taps. A cook can try again by tapping the date and starting over.
+
+The browser checks covered two sets, a reload halfway through the first and another set when saving failed. All 30 lines fit the greeting at 320 and 390 px with both the book fonts and stand-ins. The practice picture also fits at 320, 375, 390, 768, 1280 and 1920 px. The preview shrinks wide fallback text while the handwriting loads.
 
 **Build smaller, five of five in the earlier vote.** The owner chose the three-game mix and then requested shared scores. The quick check keeps the same entrance, games, leaderboard page and result fold. There is no extra posting step, work control, admin setup or print job. The vote concerned the games. The access and live data changes have separate checks below.
 
