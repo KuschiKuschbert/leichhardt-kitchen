@@ -94,7 +94,7 @@ Saving links reads only the one weekly document again: the planning weeks never 
 
 ### On the order sheet
 
-A linked item shows **Order from sales** after **On hand** (once Plan order or prep). Nothing else on the sheet changes: no weekly line under **To order** and no **With sales** chip (both removed 1 December 2026). [Sales planning](#sales-planning) says how a plan works.
+A linked item shows its own sales answer after **On hand** once it is counted, with a quiet **Sales plan** (17 December 2026; **Order from sales** from 13 December). Nothing else on the sheet changes: no weekly line under **To order** and no **With sales** chip (both removed 1 December 2026). [Sales planning](#sales-planning) says how a plan works.
 
 - The book adds up every confirmed part for an item, then rounds up once to the supplier's order unit, after taking off usable and incoming stock.
 - Publishing a report changes no **To order** field. **Use in draft** puts a planned amount into an empty field; with an amount already there, **Keep** and **Replace** show both and the chef chooses.
@@ -180,15 +180,22 @@ Rollback: revert the client change to take the sales controls off. Keep the snap
 
 The head chef approved a trial on 29 November 2026 and made it the book's sales view on 1 December 2026, with no Try switch. Every published report joins the planning history. The import reads the trading dates from the first file pick when the export has them; otherwise the week is saved as weekly totals. **Include current weekly totals** in Sales links adds a report published before then. To add trading dates to such a week, import the same dated export again: it replaces that week's figures.
 
-**When it reads.** Opening Supplier order reads the one weekly document, as before, and loads the planner once a report is in. The planning weeks (one query, up to eight) are read only when a chef opens **Sales links**, an import or **Order from sales**, and again after a report is published, a week is added or Refresh, once they have been read. Saving or leaving out links does not read them again (13 December 2026).
+**When it reads.** Opening Supplier order reads the one weekly document, as before, and loads the planner once a report is in. The planning weeks (one query, up to eight) are read only when a chef opens **Sales links**, an import or **Sales plan**, or counts a linked item in **On hand** (17 December 2026), and again after a report is published, a week is added or Refresh, once they have been read. Saving or leaving out links does not read them again (13 December 2026).
 
 **Set up pre-cut items.** In Sales links, choose the purchased cut and size by its supplier catalogue item. For a dish using one pre-cut steak, confirm one piece per sale and the number of pieces in its order unit. Separate purchased sizes need distinct catalogue items. Multiple dishes can use the same purchased item. Confirm each link against the dish and current supplier pack. An existing weight-based link continues to mean weight until a chef changes it.
 
-**Order for the next delivery.** Type what is on hand in the row's **On hand**, then open **Order from sales** (13 December 2026; once Plan order or prep). The answer comes first, in big type: "Order 3.8 kg", or "Enough on hand for these days", with **Use 3.8 kg in draft** under it. Under that, the sum: Sales need, On hand (your count) and Coming, and one plain line of arithmetic with the rounding to the supplier's order unit.
+**Order for the next delivery.** Type what is on hand in the row's **On hand**. Since 17 December 2026 the answer shows on the row itself (owner, step 1 of [ordering a whole supplier from sales](supplier-sales-order-options/brief.md)):
+
+- **The answer.** An outline button **From sales 0.5 kg · Use** beside On hand, with the working under it: "Need 2 kg, have 1.5 kg." **Use** puts it in the draft, with the usual Keep and Replace when a figure is typed; afterwards the row says "In draft from sales: 0.5 kg." Use works the amount out again at the tap and fills nothing if it changed. It takes the par top-up's place on a linked row; the top-up stays when the sales cannot answer (only weekly totals, a failed read, no cut-off).
+- **Coming, once for the supplier.** The first linked row asks "Anything else coming before Mon 21 Dec? Asked once for Northside." with **Nothing coming** and **For some items**, nothing pressed. Until it is answered the other rows say "Sales need 16 pieces, have 6 pieces. Answer Coming at TEST STOCK 1KG BAG first." **For some items** puts a **Coming** box on each counted row, in On hand's unit; blank is nothing for that item, and the working says so. **Change** asks again. The answer lives on this page for this supplier, kitchen day and delivery: after the cut-off, or the next day, it is asked again. When an order for this delivery is already placed, there is no Nothing coming: each counted row asks **Still coming**, and a blank is asked for, never taken as nothing.
+- **Not counted yet:** "Sales need 2 kg. Count it for the order." A failed read says so, with no answer and no Use.
+- **Sales plan** opens the plan below, as **Order from sales** did: the days, the need, Coming for this item and **Tomorrow’s prep**.
+
+**The plan** (13 December 2026; once Plan order or prep). The answer comes first, in big type: "Order 3.8 kg", or "Enough on hand for these days", with **Use 3.8 kg in draft** under it. Under that, the sum: Sales need, On hand (your count) and Coming, and one plain line of arithmetic with the rounding to the supplier's order unit.
 
 - **The days** come from the supplier's cut-offs: from today (On hand is today's count) to the day before the delivery after this one. "To last until the delivery on Thu 17 Dec: sales from today to Wed 16 Dec." When the book cannot tell (a holiday, no next cut-off), it shows the date boxes instead. **Change days** opens them too.
 - **On hand** is the row's count, in its unit; kg and g convert. A blank count asks for it, never treats it as 0.
-- **Coming** is asked once: "Anything else coming before Thu 17 Dec?" with **Nothing coming** and **Type it**. When an order for this delivery is already placed, it asks what is still coming.
+- **Coming** is asked once in the plan, for its item: "Anything else coming before Thu 17 Dec?" with **Nothing coming** and **Type it**. When an order for this delivery is already placed, it asks what is still coming.
 - **The need** comes from the planning weeks. When they have no trading days, or after **Change the need**, the chef types it.
 - While the plan is open, the row's par top-up hides, so there is one suggestion on screen. A typed figure has the usual Keep and Replace controls. Placing and recording the order remain separate chef actions.
 

@@ -45,7 +45,7 @@ async function openCutoffs(p) {
     window.LK_SUP_SALES_REPORT.planning === 1), 'the new capabilities are available after a mixed-version start');
   // Sales planning is live (head chef, 1 Dec 2026): an import opens it at its revised address and keeps the typed order.
   await L.waitFor(p, () => window.LK_SUP_PLANNING && typeof window.LK_SUP_PLANNING.create === 'function');
-  ok(await draft.inputValue() === '4' && requested('supplier-planning.js', '3'),
+  ok(await draft.inputValue() === '4' && requested('supplier-planning.js', '4'),
     'opening a sales preview keeps a typed order and loads sales planning at its revised address');
   ok(p.errors.length === 0, 'previous sales modules upgrade without page errors ' + p.errors.join(' | '));
   await p.context().close();

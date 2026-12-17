@@ -68,7 +68,7 @@ async function layout(p, stage, withSuggestion = false) {
       const plan = p.locator(planOn('open'));
       await plan.scrollIntoViewIfNeeded();
       const target = await plan.boundingBox();
-      ok(target && target.width >= 44 && target.height >= 44, width + ' px: Order from sales has a 44 px tap target');
+      ok(target && target.width >= 44 && target.height >= 44, width + ' px: Sales plan has a 44 px tap target');
     }
   }
   return sizes;
@@ -233,7 +233,7 @@ async function run(browser) {
   await planOpen2.scrollIntoViewIfNeeded();
   await planOpen2.click();
   await p.locator('[data-sf="sales-plan-expected"]').waitFor({ state: 'visible' });
-  ok(await weekReads(p) === 1 && await p.locator('[data-sf="sales-plan-expected"]').isVisible(), 'one tap on Order from sales reads the planning weeks once and opens the plan');
+  ok(await weekReads(p) === 1 && await p.locator('[data-sf="sales-plan-expected"]').isVisible(), 'one tap on Sales plan reads the planning weeks once and opens the plan');
   await planOpen2.click();
   ok(!await p.locator('[data-sf="sales-plan-expected"]').count() && await weekReads(p) === 1, 'Close folds it again with no further read');
   ok(p.errors.length === 0, 'head chef sales journey has no browser errors ' + p.errors.join(' | '));

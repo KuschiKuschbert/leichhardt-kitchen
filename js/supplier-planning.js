@@ -1,7 +1,10 @@
 /* Sales planning on the supplier sheet (live for every chef since 1 Dec 2026). Inputs and calculated quantities
    live only in this person's supplier session. Order from sales (council, 13 Dec 2026, step 1 of the mix,
    docs/sales-links-recipe-options/brief.md): the days to cover in words from the supplier's cut-offs, On hand from
-   the row's own count, one question (anything else coming?) and then the answer, with no Calculate step. */
+   the row's own count, one question (anything else coming?) and then the answer, with no Calculate step.
+   Order a whole supplier from sales, step 1 (owner, 17 Dec 2026, docs/supplier-sales-order-options/brief.md): a
+   counted linked row shows its answer itself, From sales 6.5 kg · Use, with the working and a quiet Sales plan that
+   opens the plan above. Coming is asked once for the supplier and delivery, in the first linked row drawn. */
 (function () {
   'use strict';
 
@@ -9,6 +12,8 @@
     var weeks = null, prepared = null, reading = false, readError = '', sequence = 0, form = null;
     var indexedSales = null, indexedWeeks = null, currentWeek = null, currentMatches = false, linkedItems = new Set();
     var recipe = null, recipeOpen = false, recipeError = '', recipeLoading = false;
+    // The row answers: Coming once per supplier and delivery, the row that asks it, and the amount each row showed
+    var asks = {}, askAt = null, shown = {};
     var esc = B.esc, button = B.button, field = B.field, core = B.core;
 
     function redraw() { if (B.active()) B.draw(); }
@@ -16,6 +21,7 @@
       sequence++; weeks = null; prepared = null; form = null; reading = false; recipeOpen = false;
       if (recipe) recipe.reset();
       recipe = null; indexedSales = null; indexedWeeks = null; currentWeek = null; linkedItems.clear();
+      asks = {}; askAt = null; shown = {};
     }
     // One query for at most eight weeks, only when a chef opens Sales links, an import or Plan order or prep;
     // again after a save or on explicit retry. No reads while calculating.
@@ -68,7 +74,7 @@
         html += button('sales-plan-archive', 'Add this week’s sales') + '<p class="hint">For a guess day by day, import a report with daily sales.</p>';
       }
       if (!historyReady()) return html;
-      html += '<p class="hint">Use Order from sales under a linked supplier item. For pre-cut steaks, link each cut and size in pieces.</p>' +
+      html += '<p class="hint">Count a linked item in On hand and its order from sales shows on its row. For pre-cut steaks, link each cut and size in pieces.</p>' +
         button('sales-plan-recipe', recipeOpen ? 'Close recipe prep' : 'Plan recipe prep', ' aria-expanded="' + recipeOpen + '"');
       if (recipeOpen) html += recipeLoading ? '<p role="status">Opening recipe prep...</p>' :
         recipeError ? '<p class="su-error" role="alert">' + esc(recipeError) + '</p>' :
@@ -120,11 +126,24 @@
         if (form.standardsBusy || form.standardsError) throw new Error('Wait for the prep minimums, or try reading them again.');
         top = core.prepTopUp(projected, number(form.ready, 'usable stock'), minimumInUnit(form, projected.unit));
       } else {
-        var count = onHand(item, projected);
-        if (count.problem) throw new Error(count.problem);
-        if (!form.coming) throw new Error('Answer: anything else coming?');
-        top = core.orderTopUp(projected, count.amount, form.coming === 'none' ? 0 : number(form.incoming, 'what is coming'));
+        return orderFor(item, form, projected);
       }
+      if (!top) throw new Error('Check the quantities and units against this item’s confirmed sales links.');
+      return top;
+    }
+    // The one order sum, for the open plan and for a row's own answer alike
+    function orderFor(item, state, projected) {
+      if (!projected) {
+        if (!historyReady()) throw new Error('Refresh the sales plan and try again.');
+        if (state.today !== B.day()) throw new Error('The kitchen day changed. Close this plan and open it again.');
+        if (!state.from || !state.until || state.from < state.today || state.until < state.from) throw new Error('Choose the days this order covers, from today onwards.');
+        projected = forecast(item, state, true);
+        if (projected.amount == null) throw new Error(projected.reason || 'Type the sales need for these days.');
+      }
+      var count = onHand(item, projected);
+      if (count.problem) throw new Error(count.problem);
+      if (!state.coming) throw new Error('Answer: anything else coming?');
+      var top = core.orderTopUp(projected, count.amount, state.coming === 'none' ? 0 : state.likeCount ? comingIn(item, state.incoming, projected) : number(state.incoming, 'what is coming'));
       if (!top) throw new Error('Check the quantities and units against this item’s confirmed sales links.');
       return top;
     }
@@ -219,12 +238,92 @@
       if (form.coming === 'typed') html += '<div class="su-form-grid">' + input('incoming', 'Coming in these days' + unit) + '</div>';
       return html;
     }
+    /* The row's own answer (owner, 17 Dec 2026). Coming is kept for this supplier, kitchen day and delivery, so a new
+       cut-off asks again. Nothing is saved: like the counts, it lives on this page until the order goes. */
+    function askFor(cover) {
+      var key = [B.sid(), B.day(), cover ? cover.until + '>' + cover.next + (cover.placed ? ' placed' : '') : '-'].join('|');
+      return asks[key] || (asks[key] = { mode: '', incoming: {} });
+    }
+    // A row's Coming box reads like its On hand box: the same unit, and 2 kg or 1 carton typed in full also works
+    function comingUnit(item, f) { return B.stockUnit(item.id) || f.unit; }
+    function comingIn(item, text, f) {
+      var q = B.units.parseStock(String(text).trim(), comingUnit(item, f)), n = q ? core.countIn(q, f) : null;
+      if (n == null || !Number.isFinite(n) || n < 0) throw new Error('Type what is coming like On hand, for example 2 ' + comingUnit(item, f) + ', or 0.');
+      return n;
+    }
+    function quickState(item) {
+      var state = fresh(item, 'order'), cover = state.cover, a = askFor(cover), typed = String(a.incoming[item.id] || '').trim();
+      if (cover && cover.placed) state.incoming = typed;
+      else if (a.mode === 'none' || (a.mode === 'some' && !typed)) state.coming = 'none';
+      else if (a.mode === 'some') { state.coming = 'typed'; state.incoming = typed; }
+      state.likeCount = true;
+      return state;
+    }
+    // The working and the Use button, drawn again while Coming is typed in the row, without touching the box
+    function quickLine(item) {
+      var attrs = ' data-i="' + esc(item.id) + '"', state = quickState(item), f, count, top;
+      var plan = '<button type="button" class="p-x" data-su="sales-plan-open"' + attrs + ' aria-expanded="false" aria-label="Sales plan for ' + esc(item.name) + '">Sales plan</button>';
+      function quiet(text) { return '<span class="hint su-quick-work">' + esc(text) + '</span>' + plan; }
+      delete shown[item.id];
+      if (!historyReady()) {
+        if (!B.onHand(item.id)) return plan;
+        if (reading) return '<span class="hint su-quick-work" role="status">Reading the sales weeks...</span>' + plan;
+        if (readError) return '<span class="su-error su-quick-work">Could not read the sales weeks. Sales plan has Try again.</span>' + plan;
+        return plan;
+      }
+      if (!state.cover) return quiet('Choose the days for this order in the Sales plan.');
+      try { f = forecast(item, state, false); } catch (e) { return quiet(e.message); }
+      if (f.amount == null) return quiet(f.weekly == null ? B.words(f.reason) || 'Link a dish to this item to order from sales.' : 'Only weekly sales are saved. Type the need in the Sales plan.');
+      var need = amountText(f.amount, f.unit);
+      count = onHand(item, f);
+      if (count.problem) return B.onHand(item.id) ? '<span class="su-warn su-quick-work">' + esc(count.problem) + '</span>' + plan : quiet('Sales need ' + need + '. Count it for the order.');
+      var have = 'need ' + need + ', have ' + amountText(count.amount, f.unit), first = askAt && B.item(askAt);
+      if (!state.coming) return quiet('Sales ' + have + '. ' + (askAt === item.id ? 'Answer Coming above.' : 'Answer Coming at ' + (first ? first.name : 'the first linked item') + ' first.'));
+      if (state.coming === 'typed' && !state.incoming) return quiet('Sales ' + have + '. Type what is still coming, or 0.');
+      try { top = orderFor(item, state); } catch (e) { return '<span class="su-error su-quick-work">' + esc(e.message) + '</span>' + plan; }
+      var coming = state.coming === 'none' ? 0 : comingIn(item, state.incoming, f), mode = askFor(state.cover).mode;
+      var work = have + (state.coming === 'typed' ? ', ' + amountText(coming, f.unit) + ' coming' : mode === 'some' ? ', nothing coming' : '') + '.';
+      if (!top.amount) return quiet('Enough on hand: ' + work);
+      var saved = B.draftText(item.id);
+      if (saved === top.qty) return quiet('In draft from sales: ' + top.qty + '. ' + work.charAt(0).toUpperCase() + work.slice(1));
+      shown[item.id] = top.qty;
+      var html = button('sales-plan-use', 'From sales ' + esc(top.qty) + ' · Use', attrs + ' aria-label="Use ' + esc(top.qty) + ' from sales for ' + esc(item.name) + '"') +
+        quiet(work.charAt(0).toUpperCase() + work.slice(1));
+      var swap = B.swap();
+      if (swap && swap.id === core.itemKey(B.sid(), item.id) && swap.saved === saved && swap.qty === top.qty) {
+        html += '<div class="su-confirm su-sales-replace"><p>Replace your existing draft for ' + esc(item.name) + '?</p>' +
+          button('sales-plan-keep', 'Keep ' + esc(saved), attrs) + button('sales-plan-replace', 'Replace with ' + esc(top.qty), attrs, true) + '</div>';
+      }
+      return html;
+    }
+    // Coming, asked once in the first linked row; an order already placed asks each row what is still coming
+    function askHTML(cover, attrs) {
+      var a = askFor(cover), when = 'before ' + B.date(cover.next), name = B.supplierName() || 'this supplier';
+      if (cover.placed) return '<p class="hint su-ask">An order for ' + esc(B.date(cover.delivery)) + ' is already placed. Each counted item asks what is still coming ' + esc(when) + '.</p>';
+      if (!a.mode) return '<div class="su-ask" role="group" aria-label="Coming for ' + esc(name) + '"><p class="su-q">' + esc('Anything else coming ' + when + '? Asked once for ' + name + '.') + '</p>' +
+        '<div class="btn-row">' + button('sales-plan-ask-none', 'Nothing coming', attrs) + button('sales-plan-ask-some', 'For some items', attrs) + '</div></div>';
+      return '<p class="hint su-ask">' + esc(a.mode === 'none' ? 'Coming ' + when + ': nothing else for ' + name + '.' : 'Coming ' + when + ': typed on each counted item. Blank is nothing.') + ' ' +
+        '<button type="button" class="p-x" data-su="sales-plan-ask-change"' + attrs + ' aria-label="Change what is coming for ' + esc(name) + '">Change</button></p>';
+    }
+    function quickHTML(item, attrs) {
+      var html = '<div class="su-sales-row su-quick">', cover = historyReady() ? B.cover() : null, box = '';
+      if (cover && askAt === item.id) html += askHTML(cover, attrs);
+      if (cover && (cover.placed || askFor(cover).mode === 'some')) {
+        var state = quickState(item), f = null;
+        try { f = forecast(item, state, false); } catch (e) { f = null; }
+        if (f && f.amount != null && !onHand(item, f).problem) {
+          box = '<label class="su-onhand su-quick-coming"><span>' + esc((cover.placed ? 'Still coming (' : 'Coming (') + comingUnit(item, f) + ')') + '</span>' +
+            '<input class="search" data-sf="sales-plan-rowcoming"' + attrs + ' aria-label="' + esc((cover.placed ? 'Still coming before ' : 'Coming before ') + B.date(cover.next) + ': ' + item.name) + '" value="' + esc(askFor(cover).incoming[item.id] || '') + '" placeholder="0" inputmode="decimal" maxlength="20"></label>';
+        }
+      }
+      return html + box + '<div class="su-quick-answer" aria-live="polite">' + quickLine(item) + '</div></div>';
+    }
     function row(item) {
       if (!B.available() || !linked(B.sid(), item.id)) return '';
       var attrs = ' data-i="' + esc(item.id) + '"', opened = current(item);
-      var html = '<div class="su-sales-row">' + button('sales-plan-open', opened ? 'Close' : 'Order from sales',
-        attrs + ' aria-label="' + esc((opened ? 'Close the plan for ' : 'Order from sales for ') + item.name) + '" aria-expanded="' + !!opened + '"');
-      if (!opened) return html + '</div>';
+      if (!opened && askAt === null) askAt = item.id;
+      if (!opened) return quickHTML(item, attrs);
+      var html = '<div class="su-sales-row">' + button('sales-plan-open', 'Close', attrs + ' aria-label="' + esc('Close the plan for ' + item.name) + '" aria-expanded="true"');
       // The weeks are read on the first open: say so, or what is missing, inside the plan.
       if (!historyReady()) return html + '<section class="su-sales-form su-sales-explain" aria-label="Plan ' + esc(item.name) + '">' +
         '<h3 tabindex="-1" id="su-plan-title">' + esc(item.name) + '</h3>' + panel(false) + '</section></div>';
@@ -294,6 +393,16 @@
       }
     }
     function change(key, el, changed) {
+      if (key === 'rowcoming') {
+        var id = el.getAttribute('data-i'), it = B.item(id), cover = B.cover();
+        if (!it || !cover || !linked(B.sid(), id)) return;
+        askFor(cover).incoming[id] = el.value;
+        if (changed) return;
+        B.clearSwap();
+        var line = el.closest('.su-sales-row'), region = line && line.querySelector('.su-quick-answer');
+        if (region) region.innerHTML = quickLine(it);
+        return;
+      }
       if (!form || form.sid !== B.sid() || !['from','until','expected','incoming','section','name','minimum','ready'].includes(key)) return;
       if (key === 'minimum' && form.standard && form.standard.minimum != null) return;
       if (key === 'section' && !changed) return;
@@ -312,7 +421,13 @@
       if (changed && (key === 'from' || key === 'until' || key === 'name')) redraw();
     }
     function orderSuggestion(item) {
-      if (!current(item) || form.mode !== 'order' || !form.result) return null;
+      if (!current(item)) {
+        // A row's own Use: worked out again at the tap through the same sum, and refused if it is not the one shown
+        var was = shown[item.id];
+        try { var top = orderFor(item, quickState(item)); if (was && top.amount > 0 && top.qty === was) return top; } catch (e) { /* drawn again below */ }
+        B.clearSwap(); redraw(); return null;
+      }
+      if (form.mode !== 'order' || !form.result) return null;
       try {
         var next = resultFor(item);
         if (next.amount > 0 && next.qty === form.result.qty) return next;
@@ -343,6 +458,15 @@
       if (action === 'recipe' && historyReady()) { openRecipe(); return; }
       var item = B.item(id);
       if (!item || !linked(B.sid(), id)) return;
+      if (action === 'ask-none' || action === 'ask-some' || action === 'ask-change') {
+        var cover = B.cover();
+        if (!cover || cover.placed || !historyReady()) return;
+        askFor(cover).mode = action === 'ask-none' ? 'none' : action === 'ask-some' ? 'some' : '';
+        B.clearSwap(); redraw();
+        var box = '[data-sf="sales-plan-rowcoming"][data-i="' + id + '"]';
+        B.focus(action === 'ask-change' ? '[data-su="sales-plan-ask-none"]' : action === 'ask-some' && document.querySelector(box) ? box : '[data-su="sales-plan-ask-change"]');
+        return;
+      }
       if (action === 'open') {
         form = current(item) ? null : fresh(item, 'order'); B.clearSwap();
         if (form) need();
@@ -392,8 +516,23 @@
     }
     // While the plan is open the row shows its answer only: today's par top-up button goes (council, 13 Dec 2026)
     function isOpen(id) { return !!form && form.sid === B.sid() && form.iid === id; }
+    // A linked row's sales answer takes the par top-up's place, unless the sales cannot answer for this delivery
+    function owns(id) {
+      var item = B.item(id), f;
+      if (!item || !B.available() || !linked(B.sid(), id) || !B.cover() || readError) return false;
+      if (!weeks) return reading;
+      if (!historyReady()) return false;
+      try { f = forecast(item, fresh(item, 'order'), false); } catch (e) { return false; }
+      return f.amount != null;
+    }
+    // The weeks are read once, when a linked row is first counted (one query, at most eight docs; none again after).
+    // After a failed read only Try again reads, never the next keystroke
+    function counted(id) { if (!readError && B.available() && linked(B.sid(), id) && B.onHand(id)) need(); }
+    // A whole list is about to be drawn: its first linked row asks Coming
+    function beginRows() { askAt = null; }
     return { reload: reload, need: need, refresh: refresh, reset: reset, panel: panel, row: row, act: act, change: change,
-      recipeAction: recipeAction, recipeChange: recipeChange, orderSuggestion: orderSuggestion, isOpen: isOpen };
+      recipeAction: recipeAction, recipeChange: recipeChange, orderSuggestion: orderSuggestion, isOpen: isOpen,
+      owns: owns, counted: counted, beginRows: beginRows };
   }
-  window.LK_SUP_PLANNING = { api: 2, create: create };
+  window.LK_SUP_PLANNING = { api: 3, create: create };
 })();

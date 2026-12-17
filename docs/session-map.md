@@ -2,6 +2,14 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Order a whole supplier from sales: step 1 built, 17 December 2026
+
+The owner took the council's recommendation. A linked row counted in On hand shows **From sales 0.5 kg · Use** with its working and a quiet **Sales plan**; Coming is asked once for the supplier and delivery in the first linked row (**Nothing coming**, **For some items** with a Coming box a row, or **Still coming** a row once an order is placed). The par top-up gives way only where the row can answer. Use works the amount out again at the tap through the same sum as the plan. The weeks are read on the first linked count (one query, up to eight). Files: `js/supplier-planning.js` (api 3, `?v=4`), `js/suppliers.js`, `css/app.css`, `docs/supplier-sales.md`, `README.md`, `docs/head-chef-decisions.md`, the brief. Tests: `tests/supplier-sales-rows.test.js` (33 checks, fails on the old book; the idle lock hands over with Coming asked again; a failed read never retries on the next count), `tests/supplier-planning.test.js`, `tests/supplier-sales.test.js`; proof `tests/proofs/supplier-row-answer.proof.js` (10 of 10 pass, 8 fail on the old book).
+
+## Order a whole supplier from sales: council study, 17 December 2026
+
+The owner asked for the council on ordering a whole supplier from sales, not one item at a time. Round 1: Build smaller (5 of 5). Round 2: three designs, seven scorers, a combined design corrected after a focused follow-up. The recommendation is step 1: the sales answer in each linked row in place of the par top-up, with its working, and Coming asked once in the first counted row (30 taps to 11 for 10 items). The compact view with Use all waits for the live number of linked items. Nothing in the book changed; the head chef chooses. Brief and pictures: `docs/supplier-sales-order-options/brief.md`.
+
 ## Show nights: the council on taking events further, 17 December 2026
 
 The owner asked to take the events and their acts "over 9000", and to see how before any code. A study, no change to the book: the proposal (a menu of 12 ways, sorted by what the hotel's ticket listing gives for free, what needs an owner decision and what is never kept), the evidence packet, today's pictures, and the council's verdict. Brief: `docs/show-nights-options/brief.md`.
