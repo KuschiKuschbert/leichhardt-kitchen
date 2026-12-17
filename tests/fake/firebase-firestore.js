@@ -257,8 +257,10 @@ function colRefused(ref, list) {
   if (c === 'gameDays') {
     const signed = kitchenReader(ref);
     const currentDay = new Date(requestNow() + 36000000).toISOString().slice(0, 10);
+    if (rel.length === 2) return list || rel[1] !== currentDay ||
+      !(isAdmin(ref) || chefReader(ref) && (cfgOf(ref).staffIds || []).includes(signed));
     const board = rel.length === 4 && rel[2] === 'boards' && /^(rush|pairs|burger|fridge([1-9]|1[0-8]))$/.test(rel[3]);
-    return list || (rel.length !== 2 && !board) || rel[1] !== currentDay || !signed ||
+    return list || !board || rel[1] !== currentDay || !signed ||
       !(cfgOf(ref).staffIds || []).includes(signed) || store[rootOfRef(ref) + '/sessions/' + authUid(ref)].mode !== 'personal';
   }
   if (c === 'nightClose') {
@@ -810,9 +812,16 @@ function commitOps(ops) {
     if (o.ref.path[2] === 'gameDays') {
       const by = kitchenReader(o.ref), before = old ? old.scores : {};
       if (o.ref.path.length === 4) {
+        const currentDay = new Date(requestNow() + 36000000).toISOString().slice(0, 10);
+        if (!next || !by || !(c.staffIds || []).includes(by) || o.ref.path[3] !== currentDay ||
+            store[rootOfRef(o.ref) + '/sessions/' + authUid(o.ref)].mode !== 'personal' ||
+            !exactKeys(next, ['by','people']) || next.by !== by) return true;
+        const previous = old?.people || {};
+        const people = resolveVal(next.people, o.merge ? previous : {}, stamp);
+        if (!people || Array.isArray(people) || fieldsChanged(previous, people).some(key => key !== by)) return true;
         const fields = ['mascot','games','jokes','unlocks','visits','rounds'];
-        if (!next || colRefused(o.ref, false) || !exactKeys(next, ['by', ...fields]) || next.by !== by) return true;
-        const changes = fields.map(k => resolveVal(next[k], old?.[k], stamp) - (old?.[k] ?? 0));
+        if (!exactKeys(people[by], fields) || !fields.every(k => Number.isSafeInteger(people[by][k]))) return true;
+        const changes = fields.map(k => people[by][k] - (previous[by]?.[k] ?? 0));
         return !changes.some(n => n > 0) || changes.some((n, i) => !Number.isSafeInteger(n) || n < 0 || n > (i < 2 ? 50000 : 10000));
       }
       // A merged map keeps the scores set by the other phones, as applyOp does.

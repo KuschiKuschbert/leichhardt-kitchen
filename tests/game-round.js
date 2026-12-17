@@ -4,8 +4,8 @@ const day = '2026-12-17';
 const daily = (date = day) => ['kitchens', L.PIN, 'gameDays', date].join('/');
 const key = (board, date) => [daily(date), 'boards', board].join('/');
 const fridge = key('fridge1');
-const open = (b, options = {}) => L.open(b, '#/', {
-  clock: Date.parse(day + 'T14:00:00+10:00'), who: 'ann', width: 390, height: 844, touch: true, ...options
+const open = (b, { route = '#/', ...options } = {}) => L.open(b, route, {
+  clock: Date.parse(day + 'T14:00:00+10:00'), who: options.admin ? undefined : 'ann', width: 390, height: 844, touch: true, ...options
 });
 const quip = async p => await p.isVisible('#kitchen-quips') ? (await p.locator('#kitchen-quips').innerText()).trim() : '';
 const clear = async p => !await p.locator('#kitchen-quips, .mascot canvas[data-reaction]').count();
@@ -14,10 +14,16 @@ const game = (p, selector) => p.locator('#kitchen-games').locator(selector);
 const tap = (p, selector) => game(p, selector).tap();
 const named = async (p, name) => await game(p, '.mast h1').filter({ hasText: name.split(' ')[0] }).isVisible() &&
   await game(p, '.share-note').filter({ hasText: name }).isVisible();
-const stats = (p, row = '#chef-stats') => game(p, row + ' [data-stat]:visible').evaluateAll(items =>
-  Object.fromEntries(items.map(el => [el.dataset.stat, el.innerText.trim()])));
-const kitchen = p => stats(p, '#kitchen-stats');
-const counted = (p, field, n) => status(p, '#kitchen-stats [data-stat="' + field + '"]', new RegExp('^' + n + '$'));
+const noCounts = async p => !await game(p, '#chef-stats, #kitchen-stats, #game-activity, [data-stat], [data-count]').count() &&
+  !await game(p, 'main').filter({ hasText: /mascot taps|game taps|game activity|kitchen today/i }).count();
+const noActivityReads = p => p.evaluate(() => !__fake.reads.concat([...__fake.bill, ...__fake.refused].map(r => r.path))
+  .some(path => /\/gameDays\/[^/]+$/.test(path)));
+const counted = (p, field, n, id = 'ann') => L.waitFor(p,
+  ([path, k, who, expected]) => __fake.dump()[path]?.people?.[who]?.[k] === expected, [daily(), field, id, n]);
+const member = (p, id) => p.locator('#game-activity [data-member="' + id + '"]');
+const activity = (p, id) => member(p, id).locator('[data-count]:visible').evaluateAll(items =>
+  Object.fromEntries(items.map(el => [el.dataset.count, el.innerText.trim()])));
+const total = (p, taps) => member(p, 'total').locator('[data-count="mascot"]').filter({ hasText: new RegExp('^' + taps + '$') }).waitFor();
 async function reveal(p, count = 7) {
   const chef = p.locator('.mascot');
   for (let i = 0; i < count; i++) await chef.tap();
@@ -70,5 +76,5 @@ async function order(p, perfect = false) {
 const read = (p, path = fridge) => p.evaluate(k => __fake.dump()[k], path);
 const other = (p, path, record) => p.evaluate(({ k, v }) => __fake.write(k, v), { k: path, v: record });
 const status = (p, selector, text) => game(p, selector).filter({ hasText: text }).waitFor();
-module.exports = { day, daily, key, fridge, open, jokes, fullSet, quip, clear, frame, named, stats, kitchen, counted,
-  hidden, game, tap, reveal, play, order, read, other, status };
+module.exports = { day, daily, key, fridge, open, jokes, fullSet, quip, clear, frame, named, noCounts, noActivityReads,
+  counted, member, activity, total, hidden, game, tap, reveal, play, order, read, other, status };

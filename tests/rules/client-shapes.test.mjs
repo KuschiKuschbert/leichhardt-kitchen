@@ -226,17 +226,28 @@ const ownId = (role, who) => who || 'owner';   // the owner's own record id, whe
 // The daily ladder is for personal kitchen sessions, including people with no list editing ticks.
 // These rows use the real emulator clock. game-boards.test.mjs checks midnight itself.
 const PLAYERS = not('ownkit', 'tab', 'fay'), tallyPath = () => 'gameDays/' + kday(Date.now()), boardPath = () => tallyPath() + '/boards/rush';
+const tallyCounts = { mascot: 12, games: 7, jokes: 2, unlocks: 1, visits: 1, rounds: 1 };
 const tallyWrite = (db, w) => runTransaction(db, async tx => {
-  tx.set(D(db, tallyPath()), { by: w, mascot: increment(7), games: increment(0), jokes: increment(1),
-    unlocks: increment(1), visits: increment(0), rounds: increment(0) }, { merge: true });
+  // A guarded W() with no transaction read. Ordinary players cannot see the tally.
+  const counts = { mascot: increment(7), games: increment(0), jokes: increment(1),
+    unlocks: increment(1), visits: increment(0), rounds: increment(0) };
+  tx.set(D(db, tallyPath()), { by: w, people: { [w]: counts } }, { merge: true });
 });
-row('Kitchen tally: live totals on a personal device', { ok: PLAYERS, asks: PLAYERS,
+row('Kitchen tally: only the chef and admin panels can listen on an empty day', { ok: CHEFS, asks: CHEFS,
+  prep: () => put({ [tallyPath()]: null }), run: db => listen(D(db, tallyPath())) });
+row('Kitchen tally: live counts on the panel, ordinary players cannot read even their own', { ok: CHEFS, asks: CHEFS,
+  prep: (r, w) => put({ [tallyPath()]: { by: w, people: { [w]: tallyCounts } } }),
   run: db => listen(D(db, tallyPath())) });
+row('Kitchen tally: the same restriction on a direct read', { ok: CHEFS, asks: [],
+  prep: (r, w) => put({ [tallyPath()]: { by: w, people: { [w]: tallyCounts } } }),
+  run: db => getDocFromServer(D(db, tallyPath())) });
 row('Kitchen tally: first batch of increments through W()', { ok: PLAYERS, asks: PLAYERS,
   prep: () => put({ [tallyPath()]: null }), run: tallyWrite });
 row('Kitchen tally: add to the existing totals through W()', { ok: PLAYERS, asks: PLAYERS,
-  prep: () => put({ [tallyPath()]: { by: 'bo', mascot: 12, games: 7, jokes: 2, unlocks: 1, visits: 1, rounds: 1 } }),
+  prep: (r, w) => put({ [tallyPath()]: { by: 'bo', people: { bo: tallyCounts, [w]: tallyCounts } } }),
   run: tallyWrite });
+row('Kitchen tally: nobody can change another person’s counts', { ok: [], asks: [],
+  run: (db, w, r) => W(r, [['set', tallyPath(), { people: { [w === 'ann' ? 'sam' : 'ann']: tallyCounts } }, true]]) });
 row('Kitchen tally: no collection reads', { ok: [], asks: [], run: db => getDocs(C(db, 'gameDays')) });
 row('Kitchen ladder: one live board on a personal device', { ok: PLAYERS, asks: PLAYERS,
   run: db => listen(D(db, boardPath())) });

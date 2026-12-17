@@ -14,14 +14,15 @@ async function bookFonts(page) {
   await page.evaluate(list => Promise.all(list.map(([family,weight]) => document.fonts.load(weight + ' 16px "' + family + '"'))), faces);
 }
 module.exports = {
-  title: 'The mascot acts out ten jokes and opens a personal game menu',
-  asked: 'Give each joke its own reactions. Show each cook their name, personal counts and today’s kitchen totals. Keep the live team ladder behind tap seven.',
+  title: 'Hidden games and live scores for the cooks, activity for the chefs',
+  asked: 'Keep tap counts out of the games. Show each cook’s activity and today’s kitchen total only in staff management.',
   async run(P) {
     const { L, b } = P;
     const daily = G.daily();
     const extra = { [G.fridge]: { by: 'sam', scores: { sam: 75000, bo: 50000 } } };
     const ann = await G.open(b, { extra });
     const sam = await G.open(b, { extra, who: 'sam', deviceUid: 'other-phone' });
+    let admin;
     try {
       await Promise.all([bookFonts(ann), bookFonts(sam)]);
       // Clip the seven Home pictures to the greeting and mascot. Seven whole phones
@@ -59,34 +60,27 @@ module.exports = {
       await P.step('Ann opens the secret menu', found ? ann : null, async () => {
         if (!found) return;
         await G.play(ann);
-        if (await G.game(ann, '#kitchen-stats').count()) await G.counted(ann, 'mascot', 13);
       });
       await P.check('The three games and Kitchen ladder are together', async () =>
         await G.game(ann, '[data-game]').count() === 3 && await G.game(ann, '#scores').isVisible());
-      await P.check('Ann sees her name, 13 mascot taps, two jokes and one unlock before playing', async () => {
-        const counts = await G.stats(ann);
-        return await G.named(ann, 'Ann') && counts.mascot === '13' && counts.jokes === '2' && counts.unlocks === '1' && counts.rounds === '0';
-      });
+      await P.check('Ann sees her name and no activity counts. Her phone never reads the staff record.', async () =>
+        await G.named(ann, 'Ann') && await G.noCounts(ann) && await G.noActivityReads(ann));
       await P.check('Sam can read ten complete jokes with ten different reactions and no repeated line', async () =>
         G.fullSet(await G.jokes(sam, 10)));
-      await P.step('Sam opens the games and sees today’s kitchen totals beside his own', found ? sam : null, async () => {
+      await P.step('Sam opens his own secret menu', found ? sam : null, async () => {
         if (!found) return;
-        // Each stand-in has its own store. Carry the confirmed daily totals between the two phones.
+        // Pass the committed daily record between the two isolated stand-ins.
         const opened = await G.read(ann, daily);
-        if (opened) await G.other(sam, daily, opened);
+        if (opened?.people) await G.other(sam, daily, opened);
         await G.reveal(sam);
         await G.play(sam);
-        if (!opened) return;
-        await G.counted(sam, 'mascot', 80);
-        await G.other(ann, daily, await G.read(sam, daily));
-        await G.counted(ann, 'mascot', 80);
-        await G.game(sam, '#kitchen-stats').scrollIntoViewIfNeeded();
+        if (opened?.people) {
+          await G.counted(sam, 'visits', 1, 'sam');
+          await G.other(ann, daily, await G.read(sam, daily));
+        }
       });
-      await P.check('Sam sees his own name and counts', async () => await G.named(sam, 'Sam') && (await G.stats(sam)).jokes === '11');
-      await P.check('Both phones show 80 kitchen taps and two visits. Ann keeps her 13 taps and Sam keeps his 67.', async () =>
-        (await G.kitchen(ann)).mascot === '80' && (await G.kitchen(sam)).mascot === '80' &&
-        (await G.stats(ann)).mascot === '13' && (await G.stats(sam)).mascot === '67' &&
-        await G.game(sam, '#kitchen-stats h2').filter({ hasText: /2 visits/i }).isVisible());
+      await P.check('Even a sous chef sees no activity in the games', async () =>
+        await G.named(sam, 'Sam') && await G.noCounts(sam) && await G.noActivityReads(sam));
       await P.step('Sam opens the same order on his phone and leaves the ladder open', found ? sam : null, async () => {
         if (!found) return;
         await G.tap(sam, '#scores');
@@ -115,21 +109,31 @@ module.exports = {
         const rows = await G.game(sam, '.ladder li').allTextContents();
         return rows.length === 3 && /Ann.*98,113/.test(rows[0]) && /Sam.*75,000/.test(rows[1]) && /Bo.*50,000/.test(rows[2]);
       });
-      await P.step('Ann returns to her own menu after one round', found ? ann : null, async () => {
-        if (!found) return;
-        await G.tap(ann, '#choose');
-        if (await G.game(ann, '#kitchen-stats').count()) {
-          await G.counted(ann, 'rounds', 1);
-          await G.game(ann, '#kitchen-stats').scrollIntoViewIfNeeded();
-        }
-      });
-      await P.check('Ann sees the completed round in both rows and her game taps', async () => {
-        const counts = await G.stats(ann);
-        return counts.rounds === '1' && Number(counts.games) > 0 && (await G.kitchen(ann)).rounds === '1';
+      if (found) await G.tap(ann, '#choose');
+      await P.check('Returning to the games shows no activity counts or staff data', async () =>
+        await G.named(ann, 'Ann') && await G.noCounts(ann) && await G.noActivityReads(ann));
+      const recorded = await G.read(ann, daily);
+      admin = await G.open(b, { route: '#/admin', admin: true, width: 1280, height: 900, extra: recorded ? { [daily]: recorded } : {} });
+      await bookFonts(admin);
+      const crop = { el: '.ad-main .ad-heading' };
+      await P.step('The admin opens the staff list in Team', admin, async () => {
+        await L.adminTab(admin, 'people');
+        if (!await admin.locator('#game-activity').count()) return;
+        crop.el = '#game-activity';
+        await G.total(admin, 80);
+      }, crop);
+      await P.check('The admin sees 13 mascot taps for Ann, 67 for Sam and 80 for the kitchen', async () =>
+        (await G.activity(admin, 'ann')).mascot === '13' && (await G.activity(admin, 'sam')).mascot === '67' &&
+        (await G.activity(admin, 'total')).mascot === '80');
+      await P.check('The two visits and Ann’s completed round appear on the staff page', async () => {
+        const totals = await G.activity(admin, 'total');
+        return totals.visits === '2' && totals.rounds === '1' && (await G.activity(admin, 'ann')).rounds === '1' &&
+          !await L.overflow(admin) && !admin.errors.length;
       });
       await P.check('Both phones fit with no page errors', async () =>
         !(await L.overflow(ann)) && !(await L.overflow(sam)) && !ann.errors.length && !sam.errors.length);
     } finally {
+      if (admin) await admin.context().close();
       await ann.context().close();
       await sam.context().close();
     }

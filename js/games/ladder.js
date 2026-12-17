@@ -14,59 +14,6 @@ export function ladderMarkup() {
     '<div id="standings"></div></div>';
 }
 
-// The kitchen total belongs to the menu. Stop its listener before showing a
-// game, the ladder or a guest turn. Never carry a day or a cached answer over.
-export function followKitchen(row, session, share, nextDay) {
-  const title = row.querySelector('h2'), counts = row.querySelectorAll('[data-stat]');
-  const shownDay = clock.day();
-  let timer, off, generation = 0;
-  function stop() {
-    generation++;
-    clearTimeout(timer);
-    if (off) off();
-    off = null;
-  }
-  function start() {
-    stop();
-    if (document.hidden || !row.isConnected || !session.valid()) return;
-    const day = clock.day(), ticket = generation;
-    if (day !== shownDay) return nextDay();
-    let waiting = false;
-    const current = () => ticket === generation && row.isConnected && session.valid() && day === clock.day();
-    timer = setTimeout(start, Math.max(100, clock.at(day,1440)-clock.now()+20));
-    function paint(status, totals) {
-      title.textContent = 'Kitchen today · '+status;
-      counts.forEach(el => { el.textContent = totals ? pointsText(totals[el.dataset.stat]) : '…'; });
-    }
-    if (!navigator.onLine) return paint('Offline');
-    paint('Connecting…');
-    function failed() { if (current()) paint('Unavailable'); }
-    try {
-      off = session.watchTally(day, totals => {
-        if (!current()) return;
-        if (!totals) return paint('Offline or waiting');
-        const visits = pointsText(totals.visits)+(totals.visits === 1 ? ' visit' : ' visits');
-        paint(waiting ? 'Taps unconfirmed' : visits, totals);
-      }, failed);
-    } catch { return failed(); }
-    share().then(sent => {
-      if (!sent && current()) {
-        waiting = true;
-        title.textContent = 'Kitchen today · Taps unconfirmed';
-      }
-    });
-  }
-  const events = ['online', 'offline', 'lk-clock'];
-  events.forEach(name => window.addEventListener(name, start));
-  document.addEventListener('visibilitychange', start);
-  start();
-  return () => {
-    stop();
-    events.forEach(name => window.removeEventListener(name, start));
-    document.removeEventListener('visibilitychange', start);
-  };
-}
-
 // The source of names is the same active kitchen roster that grants access.
 // No copies of names, scores or session details go to browser storage.
 function ranks(node, scores, session, pairs) {

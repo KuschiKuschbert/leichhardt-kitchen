@@ -522,6 +522,7 @@
   var unsubW = null, wKey = '', unsubX = null, xKey = '', unsubXO = null, wSnap = {}, xSnap = {}, xoSnap = {};
   /* Stops every live listener (kitchen PIN forgotten or moved), so nothing keeps reading the old PIN. */
   function stopLive() {
+    stopGameReport();
     fnbReset();
     [unsubCfg, unsubItems, unsubAct, unsubOrd, unsubW, unsubX, unsubXO].forEach(function (u) { if (u) u(); });
     unsubCfg = unsubItems = unsubAct = unsubOrd = unsubW = unsubX = unsubXO = null; S.xOpen = []; S.xOpenState = 'idle'; cfgKey = itemsKey = ordKey = wKey = xKey = '';
@@ -9192,7 +9193,7 @@
       (S.level === 'owner' && S.platformSt === 'err' ? '<p class="p-err a-plat-err" role="status">Could not check which profile is the owner\'s own. A change to it may not save. The book tries again by itself.</p>' : '') +
       (S.pins && S.pins.err && S.pins.epoch === accessEpoch ? '<p class="hint pp-pin-err" role="status">Could not check who has set a PIN. It checks again when you next open People.</p>' : '') +
       (headIdOf(d.people) ? '' : '<p class="hint a-nohead" role="note">No one is marked Head chef yet. Set your own name to Head chef and save, so your PIN has full rights on the kitchen devices.</p>') +
-      peopleListHTML(d) + '<div class="pp-folds"><div class="pp-bulk">' + bulk + stSheetHTML() + '</div><details class="a-how"><summary>How roles and ticks work</summary><p class="hint">Pick a role to set the usual permissions (Sous chef can also add and remove people from the prep book itself), then tap their name and adjust their ticks if you need to: Add writes lines, Tick ticks them off, Remove takes lines off, Functions enters and changes function bookings. Shift pings are written by you and the sous chefs. Functions coordinator ticks Functions for you; only your save here gives it or takes it away, and nothing else comes with it. Reset PIN lets that person choose a new one: do it with them there, as whoever signs in with that name next sets the PIN. Stopped working here keeps their name on old lines, and their PIN stops working for anything. Delete for good takes them off the list and wipes their PIN when you save. Head chef is for your own name: it gets the kitchen and sous chef pages, and a sous chef cannot change or remove it.</p></details></div></section>' + saveBlock
+      peopleListHTML(d) + '<div class="pp-folds"><div class="pp-bulk">' + bulk + stSheetHTML() + '</div><details class="a-how"><summary>How roles and ticks work</summary><p class="hint">Pick a role to set the usual permissions (Sous chef can also add and remove people from the prep book itself), then tap their name and adjust their ticks if you need to: Add writes lines, Tick ticks them off, Remove takes lines off, Functions enters and changes function bookings. Shift pings are written by you and the sous chefs. Functions coordinator ticks Functions for you; only your save here gives it or takes it away, and nothing else comes with it. Reset PIN lets that person choose a new one: do it with them there, as whoever signs in with that name next sets the PIN. Stopped working here keeps their name on old lines, and their PIN stops working for anything. Delete for good takes them off the list and wipes their PIN when you save. Head chef is for your own name: it gets the kitchen and sous chef pages, and a sous chef cannot change or remove it.</p></details></div></section>' + gameActivityHTML() + saveBlock
     ) : (
       '<section class="set-block"><span class="label">Backup</span><span class="hint">Saves everything the prep book holds as one file on this device. The server also backs the book up every night at 03:30.</span><div class="btn-row"><button type="button" class="btn" data-p="export"' + (S.exporting ? ' disabled' : '') + '>' + (S.exporting ? esc(S.exporting) : 'Download a backup') + '</button></div>' +
         '<details class="a-how"><summary>What a backup holds</summary><p class="hint">People, prep lines, orders, wastage, delivery temperatures and transfers between venues from the last 400 days, shift pings and who has seen them, meeting minutes with earlier versions and sign-offs, function bookings with their contacts and earlier versions, the chef to-do list, what the prep and order lists have learned, tallies and the guides\' words. The current Operandio timer and its start times are included. Expiry batches include their labels, stock checks and links to Prep and Wastage. People\'s PIN fingerprints and the guides\' page pictures are left out (keep the original files).</p></details></section>' +
@@ -10305,7 +10306,7 @@
   function staffContentHTML(heading) {
     var d = S.draft || (startDraft(), S.draft);
     var bulk = '<div class="field"><label class="label" for="a-bulk">Add several names</label><textarea id="a-bulk" class="p-bulk" data-k="a-bulk" rows="3" placeholder="One name per line">' + esc(S.bulk || '') + '</textarea></div><div class="btn-row"><button type="button" class="btn" data-p="a-bulk-add">Add these names as Staff</button></div>';
-    return '<section class="set-block">' + (heading ? '<h3 class="a-ch-h">Manage staff</h3>' : '') + '<span class="hint">Add a person or remove one, then save. New people start as Staff. Removing someone keeps their name on old lines. Roles and PINs are looked after by the head chef.</span>' + staffListHTML(d) + '<div class="btn-row"><button type="button" class="btn" data-p="a-add-person">Add a person</button></div>' + bulk + stSheetHTML() + '</section>' + saveBarHTML(!!heading);
+    return '<section class="set-block">' + (heading ? '<h3 class="a-ch-h">Manage staff</h3>' : '') + '<span class="hint">Add a person or remove one, then save. New people start as Staff. Removing someone keeps their name on old lines. Roles and PINs are looked after by the head chef.</span>' + staffListHTML(d) + '<div class="btn-row"><button type="button" class="btn" data-p="a-add-person">Add a person</button></div>' + bulk + stSheetHTML() + '</section>' + (heading ? gameActivityHTML() : '') + saveBarHTML(!!heading);
   }
   /* While connecting, show the page that is opening (not a generic prep book card), so nothing flashes. */
   // the pages other scripts draw are named too: before the kitchen's settings are in, they show this card (27 Oct 2026)
@@ -10531,6 +10532,7 @@
     if (teamHere()) tmKeepView();
     try { S.root.innerHTML = practiceHTML() + quotaHTML() + bodyHTML() + toastHTML(); }
     finally { if (key) delete ae._uxRedrawing; }
+    if (gameReport || panelHere()) syncGameReport();
     // the wait ends once nothing on the page has waited for its first load for 0.4 s: a draw or two of something else
     // between the roster and the settings (the list's own placeholder rows) are the same wait, so the breath and the
     // 8 s carry on through them
@@ -22458,7 +22460,92 @@ if (list.length) sg('oreg', 's');
       });
     });
   }
-  // The Home mascot checks eligibility on each tap. No game reads or writes until Play.
+  // Only the two Staff and roles pages share this report. Never put it in
+  // activity/<id>, which other kitchen screens can read, or in a staff draft.
+  var gameFields = { mascot: 'Mascot taps', games: 'Game taps', jokes: 'Jokes', unlocks: 'Unlocks', visits: 'Visits', rounds: 'Rounds' };
+  var gameReport = null;
+  function gameActivityHTML() {
+    return '<section class="set-block" id="game-activity"><h3 class="a-ch-h">Game activity today</h3>' +
+      '<div class="game-counts"><p class="hint" role="status">Loading today’s counts…</p></div></section>';
+  }
+  function gameRows(data) {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return '';
+    var ids = Object.keys(data), fields = Object.keys(gameFields), totals = {};
+    fields.forEach(function (field) { totals[field] = 0; });
+    var rows = [];
+    for (var id of ids) {
+      var entry = data[id];
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return '';
+      for (var field of fields) {
+        var n = entry[field];
+        if (!Number.isSafeInteger(n) || n < 0 || !Number.isSafeInteger(totals[field] + n)) return '';
+        totals[field] += n;
+      }
+      rows.push({ id: id, name: personName(id) || 'Former staff', values: entry });
+    }
+    rows.sort(function (a, b) { return a.name.localeCompare(b.name, 'en-AU'); });
+    rows.unshift({ id: 'total', name: 'Kitchen total', values: totals });
+    return '<p class="hint" role="status">' + (ids.length ? 'Live · Since midnight. Game taps include menu choices. Guest rounds are left out.' : 'No game activity recorded yet.') + '</p>' +
+      '<ul>' + rows.map(function (row) {
+        return '<li data-member="' + esc(row.id) + '"><strong>' + esc(row.name) + '</strong><dl>' +
+          fields.map(function (key) {
+            return '<div><dt>' + gameFields[key] + '</dt><dd data-count="' + key + '">' + row.values[key].toLocaleString('en-AU') + '</dd></div>';
+          }).join('') + '</dl></li>';
+      }).join('') + '</ul>';
+  }
+  function stopGameReport() {
+    var last = gameReport;
+    if (!last) return;
+    gameReport = null;
+    clearTimeout(last.timer);
+    if (last.off) last.off();
+    if (last.slot) last.slot.replaceChildren();
+  }
+  function gameReportHere() {
+    return !document.hidden && fb && S.root && S.root.isConnected && !S.privacyLocked &&
+      (adminPage('people') && !S.personId || chefPage('people')) && S.root.querySelector('#game-activity .game-counts');
+  }
+  // One read on opening Staff and roles and one per changed document while
+  // visible. Repaint only this section so a live tap never disturbs an edit.
+  function syncGameReport() {
+    var slot = gameReportHere();
+    if (!slot) { stopGameReport(); return; }
+    var day = dayNow(), identity = stableIdentity(), epoch = accessEpoch;
+    function current() {
+      return gameReport === view && epoch === accessEpoch && identity === stableIdentity() && day === dayNow() && gameReportHere();
+    }
+    function paint() {
+      var html = view.people && gameRows(view.people);
+      view.slot.innerHTML = html || '<p class="hint" role="status">' + (view.text || 'Could not load game activity. Reopen Staff and roles to try again.') + '</p>';
+    }
+    var view = gameReport;
+    if (view && view.day === day && view.identity === identity && view.epoch === epoch) {
+      view.slot = slot;
+      paint();
+      return;
+    }
+    stopGameReport();
+    view = gameReport = { slot: slot, day: day, identity: identity, epoch: epoch, text: 'Loading today’s counts…' };
+    paint();
+    view.timer = setTimeout(syncGameReport, Math.max(100, T.at(day, 1440) - now() + 20));
+    function answer(people, text) {
+      if (!current()) return;
+      view.people = people;
+      view.text = text;
+      paint();
+    }
+    try {
+      view.off = fb.fs.onSnapshot(docRef('gameDays', day), { includeMetadataChanges: true }, function (snap) {
+        if (cacheOnly(snap) || (snap.metadata && snap.metadata.hasPendingWrites)) return answer(null, 'Offline or waiting for today’s counts.');
+        answer(snap.exists() ? snap.data().people : {});
+      }, function () { answer(null); });
+    } catch (e) { answer(null); }
+  }
+  window.addEventListener('hashchange', syncGameReport);
+  window.addEventListener('pagehide', stopGameReport);
+  document.addEventListener('visibilitychange', syncGameReport);
+
+  // The Home mascot checks eligibility on each tap. A player never reads the activity report.
   function gameSession() {
     var epoch = accessEpoch, identity = stableIdentity(), id = S.who;
     function valid() {
@@ -22511,35 +22598,18 @@ if (list.length) sg('oreg', 's');
       if (!valid() || day !== dayNow()) throw { code: 'cancelled' };
       return best;
     }
-    // Only the visible secret menu follows the kitchen's totals. One read on open,
-    // then one per change. Never persist a shared count or show a cached zero.
-    var counters = ['mascot', 'games', 'jokes', 'unlocks', 'visits', 'rounds'];
-    function watchTally(day, paint, fail) {
-      if (!valid() || day !== dayNow()) throw { code: 'cancelled' };
-      return fb.fs.onSnapshot(docRef('gameDays', day), { includeMetadataChanges: true }, function (snap) {
-        if (!valid() || day !== dayNow()) return;
-        if (cacheOnly(snap) || (snap.metadata && snap.metadata.hasPendingWrites)) return paint(null);
-        var data = snap.exists() ? snap.data() : null, totals = {};
-        for (var key of counters) {
-          var n = data ? data[key] : 0;
-          if (!Number.isSafeInteger(n) || n < 0) return fail();
-          totals[key] = n;
-        }
-        paint(totals);
-      }, fail);
-    }
-    // A batch of taps is one guarded write with atomic increments, no read or
-    // per-person breakdown. Recheck day and session before every attempt.
+    // One blind increment batch for the cook's key, with no activity read.
+    // Keep the last writer and the other cooks' entries in the same merge.
     async function addTally(day, delta) {
       if (!valid() || day !== dayNow()) throw { code: 'cancelled' };
       var patch = {};
-      counters.forEach(function (key) { patch[key] = fb.fs.increment(delta[key]); });
-      await W([['set', docRef('gameDays', day), patch, true]], writeContext(), async function () {
+      Object.keys(gameFields).forEach(function (key) { patch[key] = fb.fs.increment(delta[key]); });
+      await W([['set', docRef('gameDays', day), { people: { [id]: patch } }, true]], writeContext(), async function () {
         if (!valid() || day !== dayNow()) throw { code: 'cancelled' };
       });
     }
     return { id: id, valid: valid, closed: sheetNext, watch: watch, post: post, esc: esc,
-      watchTally: watchTally, addTally: addTally,
+      addTally: addTally,
       name: function (key) { var p = valid() && ptPerson(key); return p ? p.name : ''; } };
   }
   window.LK_PREP = {

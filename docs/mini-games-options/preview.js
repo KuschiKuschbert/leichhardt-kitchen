@@ -127,10 +127,9 @@ function home() {
     btn.setAttribute('aria-label','Kitchen mascot, play again');
   }
   btn.onclick = () => {
-    if (taps === 7) { practiceStats('visits'); return menu(true); }
+    if (taps === 7) return menu(true);
     btn.className = 'changed';
-    practiceStats('mascot', ++taps);
-    if (taps === 1) btn.innerHTML = mascot('flip');
+    if (++taps === 1) btn.innerHTML = mascot('flip');
     clearTimeout(timer);
     if (taps === 4) {
       let seen;
@@ -472,5 +471,4 @@ function results(id, score, isBest, summary) {
   }
   standings();
 }
-window.LK_MASCOT.gameTaps(root, () => !byId('mascot') && practiceStats('games'));
 route();

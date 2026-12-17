@@ -2,7 +2,7 @@
    Loaded by js/app.js only when a named person opens Home. Not in the saved shell.
    Each person has their own shuffled set of all 11 actions, kept on this device. On the first Home view
    of the kitchen day where it can play, today's action plays once, then the mascot rests on the Welcome pose.
-   A tap replays today's action and never draws a new one. No game network traffic on Home.
+   A tap replays today's action and never draws a new one. No game reads on Home.
    Since 17 Nov 2026 he says the welcome: he stands left of the heading, which js/app.js draws as his speech bubble.
    Where that cannot be (an older js/app.js, no room under the top bar) he takes his older places: the right end
    of the Welcome row, then the Your day card, then room kept in the heading; only a name that cannot wrap leaves
@@ -361,81 +361,44 @@
     return null;
   }
 
-  // Only totals and a preset nickname number. The cook's name always comes from the current sign-in.
-  // A missing or older record starts at zero. Personal totals outlast the daily score reset.
-  function tally(previous, event, choice) {
-    var totals = {};
-    ['mascot', 'jokes', 'unlocks', 'visits', 'games', 'rounds', 'alias'].forEach(function (key) {
-      var n = previous && previous[key];
-      totals[key] = Number.isSafeInteger(n) && n >= 0 ? n : 0;
-    });
-    if (event === 'alias') totals.alias = choice;
-    else if (event === 'mascot') {
-      totals.mascot++;
-      if (choice === 4) totals.jokes++;
-      if (choice === 7) totals.unlocks++;
-    } else if (event) totals[event]++;
-    return totals;
-  }
-
-  // Separate from today's action. Only unsent counts for the current Queensland
-  // day can join the kitchen tally. They stay on the phone until the cook plays.
-  function pending(record, day, event, choice) {
-    var delta = tally(record && record.day === day ? record.pending : null, event, choice);
-    delete delta.alias;
-    return delta;
-  }
-  function activity(id, event, choice) {
-    var key = 'lk.arcade.' + id;
-    var record = localRecord(key), totals = tally(record, event, choice);
-    if (event) {
-      totals.day = today();
-      totals.pending = pending(record, totals.day, event, choice);
-      saveRecord(key, totals);
+  // Keep only the current unsent batch in memory. A new kitchen, person or day
+  // invalidates it. Only the chef panels can read the recorded counts.
+  var pending = null, sendTimer;
+  function count(session, event, tap) {
+    var day = today();
+    if (!pending || pending.day !== day || !pending.session.valid()) {
+      pending = { session: session, day: day, delta: { mascot: 0, games: 0, jokes: 0, unlocks: 0, visits: 0, rounds: 0 } };
     }
-    return totals;
+    pending.delta[event]++;
+    if (event === 'mascot') {
+      if (tap === 4) pending.delta.jokes++;
+      if (tap === 7) pending.delta.unlocks++;
+      // A single replay and an interrupted joke count even if Play never opens.
+      clearTimeout(sendTimer);
+      sendTimer = setTimeout(sendActivity, 5000);
+    }
   }
-
-  async function shareTally(session) {
-    if (!session.valid() || !navigator.onLine) return false;
-    var key = 'lk.arcade.' + session.id, day = today(), record = localRecord(key);
-    var batch = pending(record, day), fields = Object.keys(batch);
-    if (!fields.some(function (k) { return batch[k]; })) return true;
-    // Reserve the batch before awaiting the network. A fast return to the menu
-    // cannot send it twice, and new taps can accumulate during the save.
-    delete record.pending;
-    saveRecord(key, record);
+  async function sendActivity() {
+    clearTimeout(sendTimer);
+    var batch = pending;
+    if (!batch) return;
+    if (!batch.session.valid() || batch.day !== today()) { pending = null; return; }
+    if (!navigator.onLine) return;
+    // Take the batch before awaiting the network. A lost acknowledgement
+    // might mean the increments landed. Never replay them blindly.
+    pending = null;
     try {
-      await session.addTally(day, batch);
-      return true;
+      await batch.session.addTally(batch.day, batch.delta);
     } catch (e) {
-      // A dropped acknowledgement may already have added the taps. Never
-      // blindly replay an increment. Only put definite refusals back.
-      if (['cancelled', 'permission-denied', 'aborted'].indexOf(e.code) < 0) return false;
-      record = localRecord(key);
-      if (day === today() && record && record.day === day) {
-        var rest = pending(record, day);
-        fields.forEach(function (k) { rest[k] += batch[k]; });
-        record.pending = rest;
-        saveRecord(key, record);
-      }
-      return false;
+      if (!batch.session.valid() || batch.day !== today() ||
+          ['cancelled', 'permission-denied', 'aborted'].indexOf(e.code) < 0) return;
+      if (!pending) pending = batch;
+      else Object.keys(batch.delta).forEach(function (key) { pending.delta[key] += batch.delta[key]; });
     }
   }
-
-  // Count each enabled control once. The burger takes a press on contact, and a second
-  // finger in Pairs can release without a click. Keyboard and assistive clicks have detail zero.
-  function gameTaps(root, count) {
-    function pressed(e) {
-      if (e.button !== 0 || (e.type === 'click' && e.detail !== 0)) return;
-      if (!e.target.closest('button:enabled, summary, select:enabled')) return;
-      var stats = count();
-      var label = root.querySelector('#chef-stats [data-stat="games"]');
-      if (label && stats) label.textContent = stats.games.toLocaleString('en-AU');
-    }
-    root.addEventListener('pointerdown', pressed, true);
-    root.addEventListener('click', pressed, true);
-  }
+  window.addEventListener('online', sendActivity);
+  window.addEventListener('pagehide', sendActivity);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) sendActivity(); });
 
   // Only an explicit Play opens the games. The native dialog keeps taps and Tab off Home,
   // and the book's sheet queue waits for it. A later import cannot outlive this session.
@@ -473,7 +436,10 @@
     window.addEventListener('pagehide', closeGames, listen);
     function account(event, choice) {
       if (!session.valid()) return null;
-      return activity(session.id, event, choice);
+      var key = 'lk.arcade.' + session.id;
+      if (!event) return (localRecord(key) || {}).alias;
+      if (event === 'alias') saveRecord(key, { alias: choice });
+      else count(session, event);
     }
     import('./games/menu.js?v=2').then(function (games) {
       check();
@@ -483,7 +449,7 @@
       var message = page.firstElementChild;
       message.hidden = true;
       page.appendChild(box);
-      dispose = games.mount(box.attachShadow({ mode: 'open' }), session, closeGames, account, function () { return shareTally(session); });
+      dispose = games.mount(box.attachShadow({ mode: 'open' }), session, closeGames, account, sendActivity);
     }).catch(function () {
       if (!page.open) return;
       box.remove();
@@ -589,7 +555,7 @@
       if (!ready || ready.id !== id) { resetTaps(); return; }
       if (!taps) document.addEventListener('pointerdown', elsewhere);
       clearTimeout(tapTimer);
-      activity(id, 'mascot', ++taps);
+      count(ready, 'mascot', ++taps);
       if (taps === 4) {
         joke = drawJoke(r.jokes);
         r.jokes = joke.seen;
@@ -733,7 +699,6 @@
     api: API, mount: mount, unmount: unmount,
     // Since 17 Nov 2026 he can stand beside the welcome and say it (js/app.js asks before drawing the bubble).
     say: 1, artOff: function () { return artOff; }, drawJoke: drawJoke, jokeActor: jokeActor,
-    tally: tally, gameTaps: gameTaps,
     // Since 17 Nov 2026 the hats he can wear on Home (mount()'s person.hat).
     hats: Object.keys(HATS),
     sprite: function () { lastSprite = Sprite(); return lastSprite; },

@@ -6,7 +6,8 @@
 // Recipe card words in Sales links (the card line on a row, the filled form, its line picker) are checked in
 // supplier-sales-cards.test.js.
 // Kitchen ladder names and long roster text are exercised in kitchen-games.test.js.
-// Scores and shared counters accept only integers. The menu uses textContent for incoming totals.
+// Scores and private activity counts accept only integers. The staff report rejects malformed rows
+// and escapes each name and staff id. See kitchen-games.test.js for the hostile counter check.
 const L = require('./lib');
 const { R, ok } = L.results();
 const fsKey = p => ['kitchens', L.PIN].concat(p).join('/');

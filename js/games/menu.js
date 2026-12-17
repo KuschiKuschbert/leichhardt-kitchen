@@ -3,7 +3,7 @@ import { food, svgArt, goldenEgg, fillings, galleyChef } from './art.js?v=1';
 import { passPanic } from './pass-panic.js?v=1';
 import { burgerDrop } from './burger.js?v=1';
 import { fridgeRaid, raidCount } from './raid.js?v=1';
-import { gameDate, course, pointsText, ladderMarkup, followBoard, followKitchen, submitResult } from './ladder.js?v=1';
+import { gameDate, course, pointsText, ladderMarkup, followBoard, submitResult } from './ladder.js?v=1';
 
 const games = {
   E: { title: 'Pass Panic', kind: 'Kitchen rush', pose: 'flip', rule: 'Prep the food, then tap a ticket to plate.' },
@@ -105,14 +105,6 @@ function generator(seed) {
   };
 }
 
-function statRow(id, title, stats) {
-  const labels = {mascot:'Mascot taps', games:'Game taps', jokes:'Jokes', unlocks:'Unlocks', rounds:'Rounds'};
-  const visits = stats ? pointsText(stats.visits)+(stats.visits===1?' visit':' visits') : 'Connecting…';
-  return '<section class="totals" id="'+id+'"><h2>'+title+' · '+visits+'</h2><dl>'+
-    Object.entries(labels).map(([key,label])=>'<div><dt>'+label+'</dt><dd data-stat="'+key+'">'+(stats ? pointsText(stats[key]) : '…')+'</dd></div>').join('')+
-    '</dl></section>';
-}
-
 export function mount(shadow, session, close, account, share) {
   const root = document.createElement('main');
   const style = document.createElement('link');
@@ -122,12 +114,16 @@ export function mount(shadow, session, close, account, share) {
   const mascot = pose => '<img alt="" src="art/mascot/' + pose + '-still.png">';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const bests = new Map();
-  const savedAlias = account()?.alias;
+  const savedAlias = account();
   let alias = crew[savedAlias] ? savedAlias : 0, ownAlias = alias, orderIndex = 0, soundOn = false, audioBus, guest = false;
   let cleanUp = () => {}, disposed = false;
-  window.LK_MASCOT.gameTaps(root, () => !guest && !disposed && account('games'));
-  function pause() { if (document.hidden) share(); }
-  document.addEventListener('visibilitychange', pause);
+  // Count a press once, including the second finger in Pairs and keyboard activation.
+  function press(e) {
+    if (guest || disposed || e.button !== 0 || (e.type === 'click' && e.detail !== 0)) return;
+    if (e.target.closest('button:enabled, summary, select:enabled')) account('games');
+  }
+  root.addEventListener('pointerdown', press, true);
+  root.addEventListener('click', press, true);
   function chooseAlias(choice) {
     alias = choice;
     if (!guest) { ownAlias = choice; account('alias', choice); }
@@ -278,8 +274,7 @@ export function mount(shadow, session, close, account, share) {
     return score===null ? fallback : 'Best '+pointsText(score);
   }
   function arcadeMenu() {
-    const stats = account();
-    if (!stats) return;
+    if (!session.valid()) return;
     const full = session.name(session.id);
     const first = full.trim().split(/\s+/)[0] || 'Chef';
     const ref = gameRef('C','solo',orderIndex);
@@ -293,7 +288,6 @@ export function mount(shadow, session, close, account, share) {
       art('B','Timing · '+menuTag(gameRef('B'),'10 layers'),'Hit all four hot layers.',playButton('B','Play')) +
       art('C','Strategy · '+menuTag(ref,'18 orders'),'Fill the order in seven moves.',playButton('C','Order '+(orderIndex+1))+'<button class="second" id="levels">Pick order</button>')+
       '</div><div class="menu-tools"><button id="scores">'+trophyIcon()+' Kitchen ladder</button><button id="match">Enter challenge</button></div>'+
-      statRow('chef-stats','On this phone',stats)+statRow('kitchen-stats','Kitchen today')+
       '<button class="try score-guide" id="medals">How to earn medals · 100,000 max</button>'+
       '<p class="fine share-note">Your best scores appear as <strong>'+session.esc(full)+'</strong> on the kitchen ladder. New rounds at midnight.</p></section>');
     wireSound();
@@ -308,7 +302,20 @@ export function mount(shadow, session, close, account, share) {
     byId('scores').onclick = () => ladderPage(gameRef('E'));
     byId('match').onclick = () => challengePage();
     byId('player').onclick = () => pickPlayer(backToMenu);
-    cleanUp = followKitchen(byId('kitchen-stats'), session, share, arcadeMenu);
+    share();
+    // Keep the date and daily bests current while the menu stays open.
+    const clock = window.LK_TIME;
+    function nextDay() {
+      if (session.valid() && !disposed && ref.date !== gameDate()) arcadeMenu();
+    }
+    const timer = setTimeout(nextDay, Math.max(100, clock.at(clock.day(),1440)-clock.now()+20));
+    window.addEventListener('lk-clock', nextDay);
+    document.addEventListener('visibilitychange', nextDay);
+    cleanUp = () => {
+      clearTimeout(timer);
+      window.removeEventListener('lk-clock', nextDay);
+      document.removeEventListener('visibilitychange', nextDay);
+    };
   }
   function trophyIcon() {
     return svgArt('<path d="M15 11H5V18Q5 30 21 30M45 11H55V18Q55 30 39 30M30 31V49M15 53H45" stroke="currentColor" stroke-width="5"/><path fill="#ffd466" d="M14 6H46V15Q45 35 30 37Q15 35 14 15Z"/><path fill="#fff5be" d="M30 11L33 17L40 18L35 23L36 29L30 26L24 29L25 23L20 18L27 17Z" stroke-width="2"/>');
@@ -480,7 +487,6 @@ export function mount(shadow, session, close, account, share) {
   function dispose() {
     disposed = true;
     cleanUp();
-    document.removeEventListener('visibilitychange', pause);
     share();
     bests.clear();
     if (audioBus) audioBus.close().catch(() => {});
