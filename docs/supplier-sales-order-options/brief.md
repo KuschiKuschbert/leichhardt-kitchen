@@ -242,7 +242,7 @@ It went to the two reviewers who preferred A, the skeptic and the kitchen screen
   - Step 2 waits for the live linked counts.
 
 **Disposition:**
-- **Fixed in the pictures:** Coming asked in the first counted row; no amounts or Use before it is answered; no Use all and no entry button in step 1.
+- **Fixed in the pictures:** Coming asked in the first linked row; no amounts or Use before it is answered; no Use all and no entry button in step 1.
 - **Still open, for step 2 only:** the tap that fills in a row but opens the plan in the view, the bar height, and the shifting Use number. These are why step 2 waits.
 
 ### Contract fit (step 1, Preview)
@@ -281,7 +281,7 @@ It went to the two reviewers who preferred A, the skeptic and the kitchen screen
 
 ### Recommendation
 
-**Recommend step 1 of the combined design now: A's answer in the row, with C's working line, and Coming asked once in the first counted row.** Step 2 (B's compact view with Use all and Undo) waits for evidence.
+**Recommend step 1 of the combined design now: A's answer in the row, with C's working line, and Coming asked once in the first linked row.** Step 2 (B's compact view with Use all and Undo) waits for evidence.
 
 - **Why it wins.** It takes 10 items from 30 taps to 11. It removes the 497 px plan from the everyday path, while keeping it and Tomorrow's prep one tap away. It adds nothing above the list, no new view and no new button. It keeps one suggestion a row. Every reviewer took its parts, and both A-leaning reviewers recommend it after the follow-up.
 - **Why not B now.** B scored highest (47.5 against A's 43.5). Its gain is counting while walking: 6 lines on screen against 2. That gain depends on how many items each supplier has linked, which nobody has measured, and it brings the open step 2 faults above.
@@ -303,4 +303,10 @@ Also: **is Coming once for the whole supplier right?** It changes the rule from 
 
 ## Chosen
 
-To come.
+**Step 1, 17 December 2026 (owner: "I take your recommendations").** The sales answer in each linked row, with Coming asked once for the supplier and delivery in the first linked row: the departure from once per item is accepted. Step 2 waits for the live number of linked items per supplier, and is built if most suppliers have 8 or more. Recorded in [head chef decisions](../head-chef-decisions.md).
+
+**Built, 17 December 2026 (Implemented app, click-test stand-in, Bo, Northside with two linked items, 1.5 kg and 6 pieces counted, Nothing coming).**
+- Taps for two linked items: 2 counts, 1 Coming, 2 Use = 5 (today 2 counts and 3 taps an item = 8). For 10 items it is the 11 against 30 above.
+- Rows fully on screen, scrolled to the first row: 390 px 2, 768 px 4, 1920 px 5 (preview 2, 4, 4; today 2, 6, 6). The 768 px repair (the working beside Use) does not fit there: the answer column beside On hand is too narrow, so the working wraps under Use. It stays **Needs work** at 768 px.
+- Built as drawn, with three changes: the Coming box reads in On hand's unit (kg for the bag, not g), so a chef types what they would count; a kitchen with weekly totals only, a failed read or no cut-off keeps the par top-up, because the row cannot answer; the weeks are read when a linked item is first counted, one query of up to eight, and never again for the next counts.
+- Break-it checks in `tests/supplier-sales-rows.test.js`: no reads before a linked count; nothing to Use before Coming is answered; Keep and Replace; after the 15:00 cut-off Use fills nothing and Coming is asked again; a failed read shows no answer and no Use; an order already placed asks each row what is still coming and never takes a blank as nothing. The 04:00 lock is **Risk / Not evidenced** in a test of its own: Coming is keyed by the kitchen day, so after 04:00 it is asked again, and the counts follow the existing held-draft rules.

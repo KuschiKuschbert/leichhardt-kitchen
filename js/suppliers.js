@@ -452,7 +452,7 @@
      2026, head chef: "the usual amount as a hint"; every-page.html e-supplier). A hint is never a value: nothing is
      ordered until a number is typed, + is tapped or Use is taken. With no last order it says e.g. 2, as before. */
   function rowHTML(i) {
-    var d = draft(), h = hist(), found = h.rows && h.byItem[i.id], l = found && found.line, source = i.source || {}, match = matchInfo().matches.filter(function (m) { return m.itemId === i.id; })[0], top = M.sales.planner && M.sales.planner.isOpen(i.id) ? null : topUp(i, d);
+    var d = draft(), h = hist(), found = h.rows && h.byItem[i.id], l = found && found.line, source = i.source || {}, match = matchInfo().matches.filter(function (m) { return m.itemId === i.id; })[0], top = M.sales.planner && (M.sales.planner.isOpen(i.id) || M.sales.planner.owns(i.id)) ? null : topUp(i, d);
     var stockUnit = entryUnit('stock', i, d), qtyInput = '<input class="search" data-sf="qty" data-i="' + esc(i.id) + '" aria-label="To order: ' + esc(i.name) + '" placeholder="' + esc(l ? quantityText(l) : 'e.g. 2') + '" value="' + esc(d.qty[i.id] || '') + '" maxlength="40"' + validationAttrs('qty', i.id) + '>';
     return '<div class="su-row" data-item="' + esc(i.id) + '"><details class="su-item"' + (M.openItems[i.id] ? ' open' : '') + '><summary><b>' + esc(i.name) + '</b><span class="hint">Pack: ' + esc(i.pack || 'Not set') + ' · Details</span></summary><div class="su-item-more"><dl><dt>Source</dt><dd>' + (i.manual ? 'Added manually' : esc(source.file) + ' · page ' + esc(source.page)) + '</dd><dt>Original PDF par</dt><dd>' + esc(i.manual ? 'Not applicable' : source.par === '' ? 'Not set' : source.par) + '</dd><dt>Par unit</dt><dd>' + esc(i.parUnit || 'Unconfirmed') + '</dd><dt>Order unit</dt><dd>' + esc(i.orderUnit || 'Unconfirmed') + '</dd></dl>' +
       '<p class="hint">Only compatible confirmed units or a verified pack conversion can produce a top-up.</p>' + (match ? '<p class="hint">Matched by the exact item name or an explicit alias. Check the staff order list before deciding the quantity.</p>' : '') + '</div></details>' +
@@ -945,16 +945,16 @@
     function active() { return generation === g && key === ctx() && M.sales === sale && canRead(); }
     sale.plannerLoading = true; sale.planProblem = '';
     (async function () {
-      // api 2: Order from sales (13 Dec 2026). An older copy in memory cannot draw it, so the new one is loaded.
-      if (!window.LK_SUP_PLANNING || window.LK_SUP_PLANNING.api !== 2) await A.load('js/supplier-planning.js?v=3');
+      // api 3: each linked row answers from sales (17 Dec 2026). An older copy in memory cannot draw it, so the new one is loaded.
+      if (!window.LK_SUP_PLANNING || window.LK_SUP_PLANNING.api !== 3) await A.load('js/supplier-planning.js?v=4');
       if (!active()) return;
-      if (!window.LK_SUP_PLANNING || window.LK_SUP_PLANNING.api !== 2 || typeof salesCore().coverDays !== 'function' || typeof store.loadSalesWeeks !== 'function') throw Error('Reload the book for sales planning.');
+      if (!window.LK_SUP_PLANNING || window.LK_SUP_PLANNING.api !== 3 || typeof salesCore().coverDays !== 'function' || typeof store.loadSalesWeeks !== 'function') throw Error('Reload the book for sales planning.');
       sale.planner = window.LK_SUP_PLANNING.create({
         esc: esc, button: button, field: field, active: active, draw: draw, focus: focusBack, edit: canEdit,
         core: salesCore(), units: C, bridge: B, app: A, day: day, date: salesDate,
         available: function () { return sale.ready && !sale.reading && !sale.stale && !M.busy && !M.readFail; },
         sales: function () { return sale.data; }, items: function () { return M.suppliers || []; },
-        sid: function () { return M.sid; }, item: item, swap: function () { return sale.replace; },
+        sid: function () { return M.sid; }, supplierName: function () { var s = supplier(); return s ? s.name : ''; }, item: item, swap: function () { return sale.replace; },
         clearSwap: function () { if (sale.replace) sale.replace = null; },
         draftText: function (id) { return String(draft().qty[id] || '').trim(); },
         history: function () { return store.loadSalesWeeks(sale.data); },
@@ -1867,6 +1867,7 @@
   function orderHTML() {
     var s = supplier(), d = draft(), list = filterItems(false).filter(function (i) { return shown(i, d); }), last = ''; M.page = Math.max(0, Math.min(M.page, Math.ceil(list.length / 20) - 1));
     if (activeTask() === 'review') return reviewHTML();
+    if (M.sales.planner) M.sales.planner.beginRows();
     var table = list.map(function (i) { var title = i.category !== last ? '<div class="su-category" data-cat="' + esc(i.category || 'Other items') + '" tabindex="-1">' + esc(i.category || 'Other items') + '</div>' : ''; last = i.category; return title + rowHTML(i); }).join('');
     var context = '<div class="su-order-context">' + infoHTML() + button('history', 'Order history', ' aria-controls="su-order-history" aria-expanded="' + M.historyOpen + '"') + '</div>';
     return toolbarHTML() + '<div class="su-supplier-title"><h3 class="h3">' + esc(s.name) + '</h3>' + '<span class="hint">' + items().length + ' items</span></div>' + salesPanelHTML() + context + filterChips(d) + jumpsHTML(list) + requestsFailHTML() + '<div class="su-table-head"><span>Item / pack</span><span>Par</span><span>Last bought</span><span>To order</span></div>' + (table || '<p class="empty">' + (M.filter ? 'No items match this filter.' : 'No items match.') + '</p>') + dockHTML(d) + unmatchedHTML() + suggestionsHTML() + '<p class="hint su-help">A number uses the order unit shown; type a unit for another, e.g. 2 kg. Par blank is Not set; 0 stays 0.</p>' + historyHTML();
@@ -2751,7 +2752,7 @@
     if (f === 'cutQ') { M.cutQ = el.value; draw(); return; }
     if (f === 'sameQ') { if (M.sameAs) M.sameAs.q = el.value; draw(); return; }
     if (f === 'importQ') { M.importQ = el.value; draw(); return; }
-    if (f === 'qty' || f === 'stock') { draft()[f][id] = el.value; var enteredItem = item(id); if (String(el.value).trim() && enteredItem) draft().units[f][id] = f === 'qty' ? enteredItem.orderUnit : enteredItem.parUnit; else delete draft().units[f][id]; if (f === 'qty') { delete draft().suggestions[id]; salesCancelReplacement(id); } M.review = null; clearEntryError(f, id, el.value); if (M.smart) draw(); else if (f === 'stock') redrawRow(id); else { var hint = el.closest('.su-qty').querySelector('.hint'); if (hint) hint.textContent = orderUnitHint(item(id), draft()); var count = M.root.querySelector('.su-order-actions:not(.su-dock-linking) > .hint'); if (count) count.textContent = itemCount(Object.keys(draft().qty).filter(function (k) { return String(draft().qty[k]).trim(); }).length) + ' in this supplier draft'; var reviewButton = M.root.querySelector('[data-su="review"]'); if (reviewButton) reviewButton.disabled = !Object.keys(draft().qty).some(function (k) { return String(draft().qty[k]).trim(); });
+    if (f === 'qty' || f === 'stock') { draft()[f][id] = el.value; var enteredItem = item(id); if (String(el.value).trim() && enteredItem) draft().units[f][id] = f === 'qty' ? enteredItem.orderUnit : enteredItem.parUnit; else delete draft().units[f][id]; if (f === 'qty') { delete draft().suggestions[id]; salesCancelReplacement(id); } M.review = null; clearEntryError(f, id, el.value); if (f === 'stock' && M.sales.planner) M.sales.planner.counted(id); if (M.smart) draw(); else if (f === 'stock') redrawRow(id); else { var hint = el.closest('.su-qty').querySelector('.hint'); if (hint) hint.textContent = orderUnitHint(item(id), draft()); var count = M.root.querySelector('.su-order-actions:not(.su-dock-linking) > .hint'); if (count) count.textContent = itemCount(Object.keys(draft().qty).filter(function (k) { return String(draft().qty[k]).trim(); }).length) + ' in this supplier draft'; var reviewButton = M.root.querySelector('[data-su="review"]'); if (reviewButton) reviewButton.disabled = !Object.keys(draft().qty).some(function (k) { return String(draft().qty[k]).trim(); });
       // the row's Use chips (the top-up and what staff asked for) step aside once a quantity is typed; In this order
       // keeps its count (no redraw, the caret stays)
       Array.prototype.forEach.call(M.root.querySelectorAll('.su-use'), function (b) { if (b.getAttribute('data-i') === id) b.hidden = !!String(el.value).trim(); });
