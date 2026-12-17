@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Show nights: the council on taking events further, 17 December 2026
+
+The owner asked to take the events and their acts "over 9000", and to see how before any code. A study, no change to the book: the proposal (a menu of 12 ways, sorted by what the hotel's ticket listing gives for free, what needs an owner decision and what is never kept), the evidence packet, today's pictures, and the council's verdict. Brief: `docs/show-nights-options/brief.md`.
+
+Files: `docs/show-nights-options/brief.md`, `docs/show-nights-options/proposal.md`, `docs/show-nights-options/packet.md`, `docs/show-nights-options/today/` (new), `docs/reading-map.md`.
+
 ## The council on every open item, 17 December 2026
 
 The owner asked for a council on everything still open that needs him or the head chef, and took its recommendations: [open items council](open-items-council.md). It dropped the Claude summary, Chef looked for Pass and Prep and the old Drive files from `docs/open-work.md`, put the restore rehearsal with the owner ([backup recovery](backup-recovery.md#rehearse-one-restore)), and moved the show holiday and the "Was" labels to one January phone update. The push timer alarm is its own entry.
