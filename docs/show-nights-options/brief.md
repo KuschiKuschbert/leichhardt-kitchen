@@ -1,6 +1,6 @@
 # Show nights: taking the hotel's events further (council round 1, 17 Dec 2026)
 
-**Status: round 1 done (Build smaller, 5 of 5). Round 2 (designs) waits for the owner. No change to the book.**
+**Status: round 1 done (Build smaller, 5 of 5). The fix it found is built (the shows' own read time). Round 2 designs drawn, being scored. The owner's limit (17 Dec 2026): no new chip, tab or page for functions and events.**
 
 ## What was asked (owner, 17 Dec 2026)
 
@@ -65,8 +65,53 @@ The [proposal](proposal.md) lists 12 ways, sorted by what the hotel's ticket lis
 
 Needs work. Items 1 to 4 stay on Functions and events, inside the 13 Dec placement. Unresolved: the stale ticket read shown as current (conflicts with the old-list contract and Flighty's "no stale status shown as live"); "Cancelled" in words, never red alone (red is a failed save); and not evidenced: a season fold at 390 px with a function today, where the closed line must keep Service view on the first screen, and the 1920 front of house screen.
 
-## Next
+## Next (round 1)
 
-1. **A fix first, no council (a bug in what is built):** the shows say when they were last read, kept apart from What's On's read time.
-2. **Round 2, if the owner says go:** the design frame, three designs for items 1 to 4 (where the season sits, how genre and Cancelled read, the month on far dates), seven scorers, one recommendation.
-3. **The owner's calls:** item 8 (show-day line on Home, Prep or the screens) and item 9 (the prep sheet header) stay off unless the owner wants them in round 2.
+1. **A fix first (a bug in what is built): done, 17 Dec 2026.** The shows say when they were last read, kept apart from What's On's read time ([events brief](../events-options/brief.md#the-shows-own-read-time-owner-17-dec-2026)).
+2. **Round 2: below.** The owner said go on 17 Dec 2026, "keep the whole app kitchen first": no new chip, tab or page for functions and events.
+3. **The owner's calls:** item 8 (show-day line on Home, Prep or the screens) and item 9 (the prep sheet header) stay off.
+
+## Design frame (UI and UX designer, 17 Dec 2026)
+
+- **Must stay visible:** on the busiest day (a function today and a show tonight, 390 px) the card stays one closed line and Service view stays on the first screen. The line says "Today: 19:30 [show]", and "Cancelled" if tonight's show is. Nothing else joins the closed line.
+- **Loudness:** nothing new earns loud. Service view stays the loudest thing. "Cancelled" is plain ink words, never red (a failed save) or amber. The old-shows line keeps its attention edge.
+- **Devices:** phone: the closed line, the season behind it. Tablet (768): Service view's foot is near the bottom of the first screen, so anything added above the functions pushes it off. Section screen: not where planning happens. Front of house 1920: the empty width can hold a season column with no extra height. Laptop: the season can be open.
+- **Placements:** the season (a) inside the existing Next week fold, (b) a fold of its own, (c) Today's team's week through its existing week arrows (no chip, read or page; `LK_FN.events(d)` has no 14-day cap). Genre inline on the grey line, or the season only, never in the strip (its day cells are about 50 px at 390). Early and late shows in the time column, or after the name. Cancelled in words on the row (a strike alone is not enough); the strip skips a cancelled show; the night job keeps cancelled shows (today it drops them). The month on every far date (month headings alone fail).
+- **Fiftieth use:** the same 11 shows sitting open on the everyday path at 768 and 1920; "Cancelled" lingering on the phone's closed line.
+
+## The three designs (17 Dec 2026)
+
+Each design needs the same night job work (not drawn): ticketed shows kept to their own horizon (all the listing holds, the weekly events stay at 14 days), the genre in its own field from the listing's categories ("Music" left out, two words at most), a cancelled show kept for 14 days with its flag. No design adds a read, a rule, a chip, a tab, a page or a sheet.
+
+- **A, In the Next week fold (changes the least).** The two weeks stay. Next week's fold ends with its own closed line, "Shows ahead · 9 shows, to 27 Aug"; a tap lists every show past the 14 days, each date with its month ("Thu 28 Jan"). The genre joins the grey line on every show, this week included ("Concert · Acoustic, rock · one-off"). Two shows one night stack their times in the time column. A cancelled show keeps its row: "Cancelled:" in bold words, the name struck through. Today's team unchanged.
+- **B, A shows fold of its own (rethinks the card).** The weeks stay quiet, no genre. The season is a fold of its own at the card's foot, "Shows ahead · 9 shows, to 27 Aug", under month headings ("January 2027"), each date with its month, the genre in its grey line. A second show is said after the kind ("Comedy · also 20:00"). A cancelled show says "Cancelled" in its grey line, nothing struck. On the 1920 front of house screen the shows are a third column beside the two weeks: the next five, then "More shows · 4" folded.
+- **C, Plan them in the week (removes the most from the card).** Functions and events keeps its 14 days, with the genre and Cancelled in words, and one quiet line at its foot: "Next show after these two weeks: Thu 31 Dec, No Strings: NYE Party. 8 more to 27 Aug, on Today's team's week." The season lives on Today's team's week, where the roster is planned: the existing ‹ › arrows reach any week the hotel lists shows for; a show day's word in the strip says "Show 20:00" ("Cancelled" for a cancelled one); under the strip one line per show that week, with its act and genre ("Thu 28 Jan 20:00 Rapper Example - Summer Tour with special guest A Support, Concert · Hip hop, rap").
+
+**How they differ:**
+
+| | A | B | C |
+| --- | --- | --- | --- |
+| Where the season sits | Inside Next week's fold, its own closed line | Its own fold at the card's foot; a third column at 1920 | Today's team's week (‹ › arrows), one foot line on the card |
+| Genre | Every show line, both weeks too | The season only | Every show line, and Today's team's show line |
+| Two shows one night | Stacked in the time column | "also 20:00" in the grey line | "18:00 and 20:00" in Today's team's line |
+| Cancelled | Bold "Cancelled:" and the name struck | "Cancelled" in the grey line | Bold "Cancelled:", and "Cancelled" in the strip |
+| Grouping | A plain list, the month on each date | Month headings and the month on each date | A week at a time |
+
+## Measured (Preview, 17 Dec 2026)
+
+Click-test stand-in, origin/main 9df4c28 plus this branch. A function on today (Club lunch) and a show tonight. Made-up season of 11 shows over 8 months ([designs/common.js](designs/common.js)), drawn by [study.cjs](study.cjs). Ann (cook) at 390 and 768, Fay (front of house) at 1920, Sam (sous chef) on Today's team. "Now" is today's card drawn from the same shows. Pictures: [previews/](previews/) (`<design>/<view>-<width>.png`), numbers in [previews/study.json](previews/study.json). The designs redraw the card after the page draws; the real shell, header and Functions band are in place.
+
+| Measure | Now | A | B | C |
+| --- | --- | --- | --- | --- |
+| Service view top, 390, card closed (screen ends 776) | 484 | 484 | 484 | 484 |
+| Service view top, 390, card opened by a tap | 958 | 1009 | 1008 | 1026 |
+| Service view top, 768 (screen ends 1024) | 843 | 863 | 894 | 911 |
+| Service view top, 1920 front of house (screen ends 1080) | 896 | 896 | 1025 | 924 |
+| Taps to see a show 6 weeks ahead, phone with a function today | not shown | 3 (closed line, Next week, Shows ahead) | 2 (closed line, Shows ahead) | 8 on Today's team (open it, the date list, › six times) |
+| Taps to see it at 1920 | not shown | 1 | 0 (next five), 1 for the rest | not on the front of house screen |
+| Taps to see tonight's show | 0 | 0 | 0 | 0 |
+| Sideways scroll, page errors | none | none | none | none |
+| New reads, rules, chips, pages | | none | none | none |
+| Files to change (besides the night job) | | `js/functions.js` | `js/functions.js`, `css/app.css` (three columns) | `js/functions.js`, `js/prep.js` (Today's team's week) |
+
+Not evidenced in the preview: the night job's work, Extra large text, the tablet in landscape, a section screen at the bench, Today's team on a real far week (C's preview draws the week of 25 Jan in place of this week, so its date button still says 17 December).
