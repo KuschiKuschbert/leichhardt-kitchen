@@ -5152,10 +5152,23 @@ p.ev-src { margin: 0 0 0.2rem; color: var(--muted); font-size: 0.8125rem; }   /*
 .ev-short > details[open] { padding-bottom: 0.3rem; }
 /* say it once: opened, the list below shows today's event (and an old list's own line), so the closed line's words go */
 .ev-short > details[open] > summary span { display: none; }
+/* the season and show states (owner, 17 Dec 2026, docs/show-nights-options/brief.md, the mix M): Shows ahead closed at
+   the card's foot; "Cancelled:" in bold ink words, nothing struck, never red or amber; a date with its month needs the
+   wider day column; a year line where the year turns */
+.ev-ahead { margin-top: 0.45rem; }
+.ev-ahead li { grid-template-columns: 5.6rem 2.7rem minmax(0, 1fr); }
+@media (min-width: 600px) { .ev-ahead li { grid-template-columns: 6rem 2.8rem minmax(0, 1fr); } }
+.ev-xw { font-weight: 700; }
+.ev-off .ev-n { font-weight: 400; }
+p.ev-yr { margin: 0.55rem 0 0.1rem; font: 700 0.75rem var(--display); letter-spacing: 0.12em; color: var(--muted); }
 @media (min-width: 1100px) {
   .ev-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.6rem; }
   .ev-card details[open] > summary { display: none; }
   .ev-card details[open] > .ev-wl { display: block; }
+  /* Shows ahead keeps its closed line open, so front of house can shut it again; two columns of shows */
+  .ev-card .ev-ahead[open] > summary { display: block; }
+  .ev-ahead[open] > ul { columns: 2; column-gap: 1.6rem; }
+  .ev-ahead li { break-inside: avoid; }
 }
 /* the day's ingredients in its To make for the day box: counts link to their card, the missing card in words, the fold */
 .fn-dtot a { color: var(--ink); text-underline-offset: 3px; }

@@ -2420,7 +2420,7 @@
      Functions and events or Today's team opens, kept in lk.ev until the kitchen day changes, and only when the night job
      wrote it for today (a record from an earlier night is used but read again on the next open). No listener. A copy
      answered from the phone's cache with no record is not "nothing on": it is a failed read, tried again in 5 minutes. */
-  var EV = { v: null, state: 'idle', key: '', retry: 0, open: null, all: false, again: false };
+  var EV = { v: null, state: 'idle', key: '', retry: 0, open: null, all: false, ahead: false, again: false };
   function evLoad() {
     var prep = P(); if (!prep || !prep.privateAccess || !prep.privateAccess() || !prep.book) return;
     var st = prep.state || {}, api = prep.book();
@@ -2437,7 +2437,7 @@
       var copy = !!(sn.metadata && sn.metadata.fromCache);
       if (!sn.exists()) { if (copy) throw new Error('cache'); EV.v = null; EV.state = 'none'; changed(); return; }
       var v = sn.data() || {};
-      EV.v = v.days && typeof v.days === 'object' ? { from: String(v.from || ''), okAt: +v.okAt || 0, failedAt: +v.failedAt || 0, tixOkAt: +v.tixOkAt || 0, tixFailedAt: +v.tixFailedAt || 0, days: v.days, _k: st.pin } : null;
+      EV.v = v.days && typeof v.days === 'object' ? { from: String(v.from || ''), okAt: +v.okAt || 0, failedAt: +v.failedAt || 0, tixOkAt: +v.tixOkAt || 0, tixFailedAt: +v.tixFailedAt || 0, days: v.days, shows: Array.isArray(v.shows) ? v.shows : null, _k: st.pin } : null;
       EV.state = EV.v ? 'ok' : 'none'; EV.again = false;
       if (EV.v && EV.v.from === today && !copy && api.dayCacheSet) api.dayCacheSet('lk.ev', key, EV.v);
       changed();
@@ -2449,7 +2449,7 @@
   }
   // signed out or locked: the page forgets what it drew. lk.ev stays: it is the hotel's public website, kept per PIN and
   // day, and the book starts signed out on every open, so clearing it here would read it again on every open
-  function evClear() { EV = { v: null, state: 'idle', key: '', retry: 0, open: null, all: false, again: false }; }
+  function evClear() { EV = { v: null, state: 'idle', key: '', retry: 0, open: null, all: false, ahead: false, again: false }; }
   /* Try again on a failed read (14 Dec 2026, docs/events-options/brief.md, Smaller and flat: the rest): the book's own
      failed-read line (LK_PREP.readErr(), docs/design-patterns.md, A failed read). A tap runs the read now instead of after
      the 5-minute wait: one read of summary/events per tap, and only after a failure with nothing known. An old list says
@@ -2459,26 +2459,84 @@
     if (p && p.readErr) return p.readErr(w, null, at);
     return '<p class="p-err p-readerr" role="status">' + esc(w) + ' <button type="button" class="p-link" ' + at + '>Try again</button></p>';
   }
-  // one day's events from the record, each checked by type: [{ n, a, t, e, k, one }]. a: a ticketed show's act line,
-  // said after its name ("with Matt Smith", 14 Dec 2026); '' for the rest
+  // one day's events from the record, each checked by type: [{ n, a, t, e, k, g, one }]. a: a ticketed show's act line,
+  // said after its name ("with Matt Smith", 14 Dec 2026); g: its genre ("Hip hop, rap", 17 Dec 2026); '' for the rest.
+  // Only what is on: Today's team's week strip reads this (LK_FN.events), so a cancelled show is never in it
+  var evHm = function (x) { return typeof x === 'string' && /^\d{2}:\d{2}$/.test(x) ? x : ''; };
+  var evStr = function (x, n) { return typeof x === 'string' ? x.slice(0, n) : ''; };
   function evDay(d) {
     var l = EV.v && EV.v.days && EV.v.days[d];
     if (!Array.isArray(l)) return [];
-    var hm = function (x) { return typeof x === 'string' && /^\d{2}:\d{2}$/.test(x) ? x : ''; };
     return l.filter(function (x) { return x && typeof x.n === 'string' && x.n; }).slice(0, 12).map(function (x) {
-      return { n: x.n.slice(0, 60), a: typeof x.a === 'string' ? x.a.slice(0, 90) : '', t: hm(x.t), e: hm(x.e), k: typeof x.k === 'string' ? x.k.slice(0, 20) : '', one: x.one === true };
+      return { n: x.n.slice(0, 60), a: evStr(x.a, 90), t: evHm(x.t), e: evHm(x.e), k: evStr(x.k, 20), g: evStr(x.g, 40), one: x.one === true, oz: /^oz-/.test(String(x.id || '')) };
     });
   }
-  function evRows(days, today) {
+  /* The season (owner, 17 Dec 2026, docs/show-nights-options/brief.md, the mix M): every ticketed show from today on,
+     cancelled and postponed ones too, from the record's own list (summary/events shows, scripts/nightly-events.mjs). Each
+     checked by type: { d, n, a, t, k, g, x } where x is 'Cancelled', 'Postponed' or ''. [] for a venue with no
+     ticketed page, or a record from before the season was kept. */
+  function evShows() {
+    var l = EV.v && Array.isArray(EV.v.shows) ? EV.v.shows : [];
+    return l.filter(function (x) { return x && isYmd(x.d) && typeof x.n === 'string' && x.n; }).slice(0, 60).map(function (x) {
+      return { d: x.d, n: x.n.slice(0, 60), a: evStr(x.a, 90), t: evHm(x.t), e: '', k: evStr(x.k, 20), g: evStr(x.g, 40), one: true, x: x.x === 'c' ? 'Cancelled' : x.x === 'p' ? 'Postponed' : '' };
+    });
+  }
+  /* Two shows of one name one night are one row, their times stacked and "2 shows" said (17 Dec 2026, the mix M: 18:00
+     over 20:00 never reads as 18:00 to 20:00). Only shows (one-offs) of the same name, day and state: a cancelled
+     early show and a late one that is on stay two rows. */
+  function evMerge(l) {
     var out = [];
+    l.forEach(function (x) {
+      var m = x.one && out.filter(function (y) { return y.one && y.n === x.n && (y.d || '') === (x.d || '') && (y.x || '') === (x.x || ''); })[0];
+      if (m) { m.ts = (m.ts || [m.t]).concat([x.t]); return; }
+      out.push(Object.assign({}, x));
+    });
+    return out;
+  }
+  var evByTime = function (p, q) { return (p.t || '99') < (q.t || '99') ? -1 : (p.t || '99') > (q.t || '99') ? 1 : 0; };
+  // a day on the card: what is on, and that day's cancelled or postponed shows from the season, by time, a show's two
+  // sessions on one row. A show the ticket listing cancelled that What's On still lists under its name is said once, as
+  // cancelled: the What's On line goes, so the card never says both (the ticket listing is the newer word)
+  var evKey = function (n) { return String(n || '').toLowerCase().replace(/[^a-z0-9]+/g, ''); };
+  function evOn(d) {
+    var off = evShows().filter(function (x) { return x.x && x.d === d; }), gone = off.map(function (x) { return evKey(x.n); });
+    var on = evDay(d).filter(function (x) { return x.oz || gone.indexOf(evKey(x.n)) < 0; });
+    return evMerge(on.concat(off).sort(evByTime));
+  }
+  function evRow(x, dn, far) {
+    var two = x.ts && x.ts.length > 1;
+    var sub = [x.x ? '' : x.k || 'Kind to come', x.g, two ? x.ts.length + ' shows' : '', x.one && !x.x && !far ? 'one-off' : '', x.e ? 'until ' + x.e : ''].filter(Boolean).join(' \u00b7 ');
+    var t = (x.ts || [x.t]).filter(Boolean).map(esc).join('<br>');
+    return '<li class="' + (x.one ? 'ev-one' : '') + (x.x ? ' ev-off' : '') + '"><span class="ev-d">' + esc(dn) + '</span><b class="ev-t">' + t + '</b><span class="ev-w">' +
+      (x.x ? '<b class="ev-xw">' + esc(x.x) + ':</b> ' : '') + '<span class="ev-n">' + esc(x.n) + '</span> ' + (x.a ? '<span class="ev-a">' + esc(x.a) + '</span> ' : '') + (sub ? '<i>' + esc(sub) + '</i>' : '') + '</span></li>';
+  }
+  // the rows of some days, and how many of them are on (a cancelled show is a row, never counted as an event)
+  function evRows(days, today) {
+    var out = []; out.on = 0;
     days.forEach(function (d) {
-      evDay(d).forEach(function (x, i) {
-        var dn = i ? '' : d === today ? 'Today' : dayName(d).replace(/ \w+$/, '');
-        var sub = (x.k || 'Kind to come') + (x.one ? ' \u00b7 one-off' : '') + (x.e ? ' \u00b7 until ' + x.e : '');
-        out.push('<li' + (x.one ? ' class="ev-one"' : '') + '><span class="ev-d">' + esc(dn) + '</span><b class="ev-t">' + esc(x.t) + '</b><span class="ev-w"><span class="ev-n">' + esc(x.n) + '</span> ' + (x.a ? '<span class="ev-a">' + esc(x.a) + '</span> ' : '') + '<i>' + esc(sub) + '</i></span></li>');
+      evOn(d).forEach(function (x, i) {
+        out.push(evRow(x, i ? '' : d === today ? 'Today' : dayName(d).replace(/ \w+$/, '')));
+        if (!x.x) out.on++;
       });
     });
     return out;
+  }
+  /* Shows ahead: the shows past the card's 14 days, at its foot, behind one closed line at every width (the mix M). The
+     closed line says what is inside: "8 shows, to 27 Aug · 1 cancelled". Opened: every show, each date with its month,
+     a year line where the year turns, two columns on a wide screen (css/app.css). '' when there is none. stale: the
+     shows are old (the card says so above); the closed line says it too. */
+  function evAhead(today, stale) {
+    var end = addDays(today, 13), far = evMerge(evShows().filter(function (x) { return x.d > end; }));
+    if (!far.length) return '';
+    var on = far.filter(function (x) { return !x.x; }), c = far.length - on.length - far.filter(function (x) { return x.x === 'Postponed'; }).length, pp = far.length - on.length - c;
+    var last = on.length ? on[on.length - 1].d : '', yr = today.slice(0, 4), rows = [];
+    var words = [stale ? 'Old list' : '', on.length ? on.length + (on.length === 1 ? ' show, on ' : ' shows, to ') + dayName(last).replace(/^\w+ /, '') : '',
+      c ? c + ' cancelled' : '', pp ? pp + ' postponed' : ''].filter(Boolean).join(' \u00b7 ');
+    far.forEach(function (x) {
+      if (x.d.slice(0, 4) !== yr) { yr = x.d.slice(0, 4); rows.push('</ul><p class="ev-yr">' + esc(yr) + '</p><ul>'); }
+      rows.push(evRow(x, dayName(x.d), true));
+    });
+    return '<details class="ev-ahead" id="ev-ahead"' + (EV.ahead ? ' open' : '') + '><summary class="tm-fold">Shows ahead<small>' + esc(words) + '</small></summary><ul>' + rows.join('') + '</ul></details>';
   }
   // The card across the top of #/fn: this week, then next week behind a fold (open side by side on a wide screen).
   // No record yet (before the first night's read): no card. A failed read with nothing known: one quiet line.
@@ -2503,7 +2561,7 @@
     if (tixOld) old = v.tixOkAt > 0 ? 'Couldn\'t read the hotel\'s ticketed shows last night. The shows below are from ' + dayName(kday(v.tixOkAt)) + '.' : 'Couldn\'t read the hotel\'s ticketed shows yet.';
     var w1 = [], w2 = [], i;
     for (i = 0; i < 14; i++) (i < 7 ? w1 : w2).push(addDays(today, i));
-    var r1 = evRows(w1, today), r2 = evRows(w2, today);
+    var r1 = evRows(w1, today), r2 = evRows(w2, today), ahead = evAhead(today, !!old);
     var list = function (r) { return r.length ? '<ul>' + r.join('') + '</ul>' : '<p class="hint">Nothing on at the hotel.</p>'; };
     var mq = function (q) { return !!(window.matchMedia && window.matchMedia(q).matches); };
     var open = EV.open === null ? mq('(min-width: 1100px)') : EV.open, short = fnToday && mq('(max-width: 767px)');
@@ -2511,17 +2569,17 @@
     var wl = function (w) { var h = short ? 'h3' : 'h4'; return '<' + h + ' class="ev-wl">' + w + '</' + h + '>'; };
     var inner = (old ? '<p class="ev-old">' + esc(old) + '</p>' : '') +
       '<div class="ev-cols"><div class="ev-wk">' + wl('This week') + list(r1) + '</div>' +
-      '<div class="ev-wk"><details id="ev-next"' + (open ? ' open' : '') + '><summary class="tm-fold">Next week<small>' + r2.length + (r2.length === 1 ? ' event' : ' events') + '</small></summary>' + wl('Next week') + list(r2) + '</details></div></div>';
+      '<div class="ev-wk"><details id="ev-next"' + (open ? ' open' : '') + '><summary class="tm-fold">Next week<small>' + r2.on + (r2.on === 1 ? ' event' : ' events') + '</small></summary>' + wl('Next week') + list(r2) + '</details></div></div>' + ahead;
     if (short) {
-      var now0 = evDay(today), n = r1.length + r2.length;
-      var line = (tixOld ? 'Old shows. ' : old ? 'Old list. ' : '') + (now0.length ? 'Today: ' + (now0[0].t ? now0[0].t + ' ' : '') + now0[0].n + (now0.length > 1 ? ' +' + (now0.length - 1) : '') : n + (n === 1 ? ' event' : ' events') + ' in 14 days');
+      var now0 = evOn(today), n = r1.on + r2.on;
+      var line = (tixOld ? 'Old shows. ' : old ? 'Old list. ' : '') + (now0.length ? 'Today: ' + (now0[0].x ? now0[0].x + ': ' : '') + (now0[0].t ? now0[0].t + ' ' : '') + now0[0].n + (now0.length > 1 ? ' +' + (now0.length - 1) : '') : n + (n === 1 ? ' event' : ' events') + ' in 14 days');
       return '<section class="ev-card ev-short" aria-label="Events at the hotel"><details id="ev-all"' + (EV.all ? ' open' : '') + '><summary class="tm-fold"><b>Events at the hotel</b><span>' + esc(line) + '</span></summary>' +
         '<p class="ev-not">Not functions: nothing to prep or send</p>' + (old && !tixOld ? '' : '<p class="ev-src">' + SRC + '</p>') + inner + '</details></section>';
     }
     return '<section class="ev-card" aria-label="Events at the hotel">' + head(old && !tixOld ? '' : SRC) + inner + '</section>';
   }
   // the fold remembers being opened or shut until the page is left (a redraw keeps it as the person left it)
-  document.addEventListener('toggle', function (e) { var id = e.target && e.target.id; if (id === 'ev-next') EV.open = e.target.open; else if (id === 'ev-all') EV.all = e.target.open; }, true);
+  document.addEventListener('toggle', function (e) { var id = e.target && e.target.id; if (id === 'ev-next') EV.open = e.target.open; else if (id === 'ev-all') EV.all = e.target.open; else if (id === 'ev-ahead') EV.ahead = e.target.open; }, true);
 
   function newKept() { try { return !!localStorage.getItem('lk.fe.draft.new'); } catch (e) { return false; } }
   function waitHTML() { return F.state === 'error' ? '' : F.state === 'offline' ? '<p role="status">No signal. Functions show here when the phone is back online.</p>' : '<p role="status">Loading functions...</p>'; }

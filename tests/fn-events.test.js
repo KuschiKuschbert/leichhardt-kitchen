@@ -2,8 +2,8 @@
 // One card across the top of #/fn, labelled as events, never as functions; this week listed, next week behind a fold on
 // a phone and beside it on a wide screen; read only. Front of house only staff see it too. One read a day (lk.ev), none
 // on a second open the same day. A failed read never says "nothing on". An old record says when it was read. Today's
-// team shows a word and a time under each event night. A ticketed show says its act. Made-up events and people on the
-// click-test stand-in.
+// team shows a word and a time under each event night. A ticketed show says its act. The season (17 Dec 2026): the
+// genre, Cancelled in words, two sessions on one row, Shows ahead. Made-up events and people on the click-test stand-in.
 const L = require('./lib'), M = require('../js/functions.js');
 const { R, ok } = L.results();
 const K = (...p) => ['kitchens', L.PIN, ...p].join('/'), today = L.ymd(new Date(L.NOW)), D = n => M.addDays(today, n);
@@ -72,6 +72,7 @@ const card = p => p.evaluate(() => {
     ok(c.wide, 'no sideways scroll at 390');
     ok(/Not functions: nothing to prep or send/.test(c.text), 'opened on a phone, it still says it holds events, not functions');
     ok(!/Couldn't|said on/.test(c.text), 'a fresh record shows no read line');
+    ok(!(await p.$('#ev-ahead')), 'a record with no season: no Shows ahead');
     await p.click('#ev-next summary'); await L.settle(p, 200);
     c = await card(p);
     ok(c.open === true && /Early New Year/.test(c.text) && /Kind to come/.test(c.text), 'next week opens in place; a kind not matched says Kind to come');
@@ -135,6 +136,71 @@ const card = p => p.evaluate(() => {
     await L.waitFor(p, () => !!document.querySelector('.ev-card'));
     c = await card(p);
     ok(!/Couldn't read/.test(c.text), 'shows read tonight: no read line');
+    await p.context().close();
+
+    // The season (owner, 17 Dec 2026, docs/show-nights-options/brief.md, the mix M): the genre on the line, a cancelled
+    // show in words, two sessions on one row, Shows ahead closed at the card's foot with every show past 14 days
+    const yr2 = String(+today.slice(0, 4) + 1);
+    const season = () => {
+      const r = record();
+      r.days[D(5)][0].g = 'Acoustic, rock';
+      r.days[today].push(ev('gone-gig', 'Gone  Gig', '17:00', 'Live music', { one: true }));   // What's On still lists the cancelled show
+      r.shows = [
+        { id: 'oz-9', d: today, t: '17:00', n: 'Gone Gig', k: 'Concert', x: 'c' },
+        { id: 'oz-7', d: D(5), t: '19:00', n: 'Solo Singer - Songbook', a: 'with A Guest (Old Band)', k: 'Concert', g: 'Acoustic, rock' },
+        { id: 'oz-8', d: D(8), t: '20:00', n: 'Off Next Week', k: 'Comedy', x: 'c' },
+        { id: 'oz-10', d: D(20), t: '20:00', n: 'Far Show', k: 'Live music', g: 'Pop, rock' },
+        { id: 'oz-11', d: D(40), t: '18:00', n: 'Comic Show', k: 'Comedy' },
+        { id: 'oz-12', d: D(40), t: '20:00', n: 'Comic Show', k: 'Comedy' },
+        { id: 'oz-13', d: D(60), t: '19:00', n: 'Gone Show <i>', k: 'Concert', x: 'c' },
+        { id: 'oz-14', d: yr2 + '-11-20', t: '19:30', n: 'Next Year Show', k: 'Concert', g: 'Indie, rock' }];
+      return r;
+    };
+    p = await L.open(b, '#/fn', { who: 'ann', extra: data({ rec: season() }), wait: 2000 });
+    await L.waitFor(p, () => !!document.querySelector('.ev-card'));
+    const line = await p.evaluate(() => document.querySelector('#ev-all summary').textContent);
+    ok(/^Events at the hotelToday: Cancelled: 17:00 Gone Gig \+2$/.test(line), 'closed on a phone, tonight\'s cancelled show says so in words (' + line + ')');
+    await p.click('#ev-all summary'); await L.settle(p, 200);
+    c = await card(p);
+    ok(/Cancelled: Gone Gig/.test(c.text) && !/Gone Gig Concert/.test(c.text), 'a cancelled show keeps its row, "Cancelled:" first, its kind not said');
+    ok(await p.evaluate(() => [...document.querySelectorAll('.ev-card li')].filter(li => /Gone\s+Gig/.test(li.textContent)).map(li => li.textContent).join('|')).then(t => /^Today17:00Cancelled: Gone Gig/.test(t) && !t.includes('|')), 'What\'s On still listing the cancelled show: said once, as cancelled');
+    ok(await p.evaluate(() => { const li = [...document.querySelectorAll('.ev-card li.ev-off')].find(x => /Gone Gig/.test(x.textContent)), w = li && li.querySelector('.ev-xw'), n = li && li.querySelector('.ev-n');
+      return !!w && getComputedStyle(w).fontWeight === '700' && getComputedStyle(n).textDecorationLine === 'none' && getComputedStyle(w).color === getComputedStyle(n).color; }), 'the word is bold ink, nothing struck, never a colour of its own');
+    ok(/Solo Singer - Songbook with A Guest \(Old Band\) Concert · Acoustic, rock · one-off/.test(c.text), 'the genre on the show\'s grey line');
+    const nx = await p.evaluate(() => document.querySelector('#ev-next summary').textContent);
+    ok(nx === 'Next week1 event', 'a cancelled show is never counted as an event (' + nx + ')');
+    const ah = await p.evaluate(() => { const d = document.querySelector('.ev-card #ev-ahead'); return d && { open: d.open, sum: d.querySelector('summary').textContent, last: d === d.closest('.ev-card').querySelector('details:last-of-type, #ev-ahead') }; });
+    ok(ah && ah.open === false && /^Shows ahead3 shows, to \d{1,2} \w{3} · 1 cancelled$/.test(ah.sum), 'Shows ahead is closed and says what is inside, the cancelled one not counted as a show (' + JSON.stringify(ah) + ')');
+    await p.click('#ev-ahead summary'); await L.settle(p, 200);
+    const far = await p.evaluate(() => { const d = document.querySelector('#ev-ahead'); return { text: d.innerText, html: d.innerHTML, yr: [...d.querySelectorAll('.ev-yr')].map(x => x.textContent), two: (d.querySelector('li .ev-t br') || {}).parentElement ? d.querySelector('li .ev-t br').parentElement.textContent : '' }; });
+    ok(/Far Show/.test(far.text) && /Pop, rock/.test(far.text) && !/Solo Singer|Gone Gig/.test(far.text), 'opened: only the shows past the 14 days, with their genre');
+    ok(far.two === '18:0020:00' && /Comic Show\s+Comedy · 2 shows/.test(far.text), 'two sessions one night: one row, times stacked, "2 shows" (' + far.two + ')');
+    ok(/Cancelled: Gone Show <i>/.test(far.text) && far.html.includes('Gone Show &lt;i&gt;'), 'a far cancelled show in words, its name escaped');
+    ok(far.yr.length === 1 && far.yr[0] === yr2 && /20 Nov/.test(far.text), 'a year line where the year turns, the month on the date (' + far.yr.join(',') + ')');
+    ok(!/one-off/.test(far.text), 'the season does not say one-off on every show');
+    await p.evaluate(() => window.dispatchEvent(new Event('online'))); await L.settle(p, 400);
+    ok(await p.evaluate(() => { const d = document.querySelector('#ev-ahead'); return !!d && d.open; }), 'Shows ahead stays open when the page draws again');
+    ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll at 390 with the season open');
+    ok(p.errors.length === 0, 'season: no page errors ' + p.errors.join(' | '));
+    await p.context().close();
+    // front of house at 1920: closed at first, and its line stays to close it again; two columns open
+    p = await L.open(b, '#/fn', { who: 'fay', deviceMode: 'shared', width: 1920, height: 1008, touch: true, extra: data({ rec: season() }), wait: 2000 });
+    await L.waitFor(p, () => !!document.querySelector('#ev-ahead'));
+    ok(await p.evaluate(() => !document.querySelector('#ev-ahead').open), 'closed on the front of house screen too');
+    await p.click('#ev-ahead summary'); await L.settle(p, 200);
+    const wide = await p.evaluate(() => { const d = document.querySelector('#ev-ahead'); return { open: d.open, sum: d.querySelector('summary').getClientRects().length, cols: getComputedStyle(d.querySelector('ul')).columnCount }; });
+    ok(wide.open && wide.sum === 1 && wide.cols === '2', 'opened at 1920: its line stays to shut it, the shows in two columns (' + JSON.stringify(wide) + ')');
+    await p.context().close();
+    // old shows: the season's line says so too
+    p = await L.open(b, '#/fn', { who: 'ann', extra: data({ rec: Object.assign(season(), { tixOkAt: L.NOW - 2 * 86400000, tixFailedAt: L.NOW - 1800000 }) }), wait: 2000 });
+    await L.waitFor(p, () => !!document.querySelector('#ev-ahead'));
+    ok(await p.evaluate(() => /^Shows aheadOld list · 3 shows/.test(document.querySelector('#ev-ahead summary').textContent)), 'old shows: Shows ahead says so on its line');
+    await p.context().close();
+    // Today's team: a cancelled show is never a word in the strip
+    p = await L.open(b, '#/team', { who: 'sam', extra: data({ rec: season() }), wait: 2000 });
+    await L.waitFor(p, () => document.querySelectorAll('.tm-daypick .tm-ev').length > 0, null, 8000).catch(() => {});
+    const w0 = await p.evaluate(d => ((document.querySelector('.tm-daypick[data-d="' + d + '"] .tm-ev') || {}).textContent || ''), today);
+    ok(w0 === 'Trivia 18:30', 'the strip skips tonight\'s cancelled show (' + w0 + ')');
     await p.context().close();
 
     // The record could not be read: one quiet line, never "Nothing on at the hotel"
