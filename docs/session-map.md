@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## A hidden game for a break, 17 December 2026
+
+The owner asked for three games and a harder fourth behind the Home mascot. A daily challenge, personal best and optional kitchen ladder for each. Study only.
+
+Files in `docs/mini-games-options/` include `brief.md`, `index.html`, `art.js`, `preview.js`, `preview.css` and the pictures at each width. The preview uses the existing mascot stills and study fonts.
+
 ## Cleaning: the OZ tank on Thursday too, screens at Pass and Prep, 17 December 2026
 
 The owner's yes to both. The grill and OZ tank deep clean (pd-grill-02) is on Sunday and Thursday, the same routine; a kitchen that loaded it on Sunday changes it from the job's details. Pass and Prep are two more sections in the section list, each with its own screens job (Wipe down the Pass screens, Wipe down the Prep screens) every night, matched by name at Load and placed in that station's Night close. Two more task reads on every Cleaning open and Night close check. [Cleaning](cleaning-schedule.md#section-cleaning-25-november-2026)

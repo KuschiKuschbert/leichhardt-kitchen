@@ -1,0 +1,137 @@
+# The secret menu on Home
+
+**Recommend one secret menu with four independent games.** The owner asked for the original three plus a harder brain teaser. Let a cook choose a favourite and compare scores for that game alone. Each game gets a daily challenge, personal best and optional kitchen ladder. Four games cost more to test, especially the timing game. Fridge Raid was the first choice of six out of seven when recommending just one.
+
+**Chosen** by the owner on 17 December 2026, the three games and a harder fourth. Chef’s Code is the proposed extra. Study only.
+
+[Play all four games](index.html) · [Compare the games](menu-1280.png) · [Find the egg](egg-390.png) · [Try a score](ladder-390.png)
+
+## Four games together
+
+[Five taps](egg-390.png) · [The secret menu](unlocked-390.png) · [Chef’s Code](code-390.png) · [An answer](solved-390.png)
+
+Open the local playtest. Try the hidden entrance on Home. Tap the mascot five times in succession, then Play to the right of the greeting. This is the only extra control on the sample Home, shown only after discovery. One more tap chooses the game. Leave through Exit game, or after results tap Choose another game. The main playtest menu is a shortcut to compare the four. Only the simulated Home route models the secret.
+
+Chef’s Code is a five-place logic problem. The clues are all visible. Tap the five foods in order and check. Undo a pick for free. A new wrong order costs 25 points. Hint gives a position for 50. Scores start at 500. A repeat of the same wrong guess takes nothing more. Today’s hints and penalties carry through a replay in this open preview. Reloading resets the study. A real ladder needs to address that reset before it can claim fair daily results.
+
+### Combined preview checks
+
+Focused follow-up with the UI and UX reviewer, skeptic and keeper. They supported separate games behind a single entrance. The UI and UX reviewer found the fourth action ended at 938 px on a 390 by 844 phone. Shorter copy and smaller posters brought all four actions above 757 px. The skeptic found a perfect replay could erase earlier hints. Penalties now survive replay. The keeper called for a separate ladder per game, player, venue and day and a bounded read only on opening.
+
+Checked in Chrome with the preview and its self-contained copy. The secret flow adds one game choice to the single-game counts below. From Home to a result with no mistakes takes 20 taps for A, 17 for B, 22 for C and 14 for D. One tap posts to the practice ladder under a made-up name. Exit costs one tap from a round. The combined menu’s last Play ends at 757, 918, 653 and 662 px on the four main widths. Short phones can scroll. No work list is part of this preview. No extra sheet.
+
+For D, checked all 120 permutations against the visible clues at every size. Only one fit. The three clue patterns also each have a unique answer before swapping the food labels. A wrong guess followed by the same guess, Undo, a hint and a correct solution gave 425 points. Replaying kept that ceiling. The six sizes also covered separate practice posts and bests for each game. Keyboard and assistive technology coverage for all four games is incomplete. The puzzle is untimed, with visible numbers, named foods and feedback after each pick. It follows the same paper and status rules as C. Its longer clues need more scrolling on short phones.
+
+[Logic at 768](code-768.png) · [Logic at 1280](code-1280.png) · [Logic at 1920](code-1920.png)
+
+## Original proposal for the council
+
+The owner wants a little game hidden as an Easter egg. A cook could find it on a break and challenge someone else. The owner would like a bit of competition. There is no report of how often anyone would play. Today the Home mascot replays his daily move, with a still for reduced motion. There is no work problem to fix.
+
+Try a secret on the signed-in Home mascot on a personal device. Keep today's replay on a tap. Five deliberate taps in a row reveal an egg in his space. Choose Play to start a short kitchen game and leave in one tap. Compare a score for the same numbered round on separate phones, by word of mouth. Try different games before choosing. No leaderboard, handing over unlocked phones, hint, score, prompt, sound or menu row in the working book. Shared screens, finished lists, signed-out Home and Functions-only users keep what they have.
+
+Use invented play pieces. Nothing to type, upload, fix in Admin, print or set up. Progress belongs to the current round on screen and vanishes on exit. No new record or replacement for any existing control. Keep the mascot's shuffle and saved day intact.
+
+A build could touch the Home and mascot scripts, a lazy game file and styles, plus click tests. No new Firestore reads, writes, rules, listeners or shell files. Check replay, mistaken taps, keyboard access, loading without signal, leaving, locks, a delayed load and a return to work. Test keeping the entry out of the way (Things), giving a straight answer to every move (Duolingo) and making the next move clear (Headspace).
+
+### The owner's follow-up
+
+The owner asked for friendly competition with the team. Given a daily game, a hidden team ladder and a personal best, the owner chose a mix. Consider one identical challenge each Queensland day, a best for that challenge, and a kitchen ladder hidden inside the game. Each cook plays on their own device. The game works alone. A cook can choose to put their best score on the kitchen ladder under a game alias. No private names or real scores in the preview. No notifications or work rewards.
+
+This changes the cost of a future build. A shared ladder needs a private, venue-specific store, a binding between players and their own results, checks on submitted scores, read limits, day boundaries and tests on the emulator. A possible budget is one lookup of your existing result on opening play, a bounded query on opening the ladder and one update per chosen improvement. Include checks made by the rules in the budget. No polling. Do not show an unconfirmed score as posted. The preview uses made-up rivals and session results only, with no network or permanent data.
+
+## Round 1
+
+**Build smaller, four of five.** Five independent role reviews, followed up on the owner's mix. The vote held. This is role-based analysis without staff research. The available Codex model stood in for Opus and reviews ran in batches.
+
+- Cook, Build. People on separate shifts can compete. Leave in a tap even if a score is on its way.
+- Head chef, Build smaller. One daily game, one best per entrant. No history or performance measures.
+- Skeptic, Build smaller. Prove ownership and improvement before sharing. Keep the game independent of the ladder.
+- New starter, Build smaller. Explain the reveal, the alias and the new day in plain words.
+- Keeper, Build smaller. Keep personal play separate, bound the ladder, check writes and lock behaviour. No prizes.
+
+## Design frame
+
+Keep Home's whole greeting, date, section, shift, break, return, people and reminders. Only work deadlines earn attention there. The 48 by 64 px phone mascot can reveal a secret in place. Starting in that same spot risks a stray tap. A fold shifts Home. A separate deliberate start avoids both. On the personal laptop use the same flow with keyboard access. Leave the shared tablet, bench screens and Functions alone.
+
+Play could unfold inline, competing with work, or take its own page with a way back. A sheet needs approval and must never sit over a list. Show results beside play or in its place for more room. Keep the best near the result or in a fold. A ladder fold saves a trip, a separate view gives aliases room. A post beside the score is quicker, one beside rivals makes the audience clearer. Even on the fiftieth replay a burst of taps must never launch a game. Leave in one action and drop any late answer.
+
+## The original three games
+
+Open [the playtest](index.html) in a browser. The first study compared three single games. The updated trial opens the combined menu from the Home picture. Only the mascot and revealed Play work there. The first drawing covered the greeting. The repaired version reveals Play beside it. A real build must also fit long names and keep the heading accessible. Exit returns to Home from that trial, or to the comparison when opened directly.
+
+| Same task, a daily score | A, Pantry Pairs | B, Burger Drop | C, Fridge Raid |
+| --- | --- | --- | --- |
+| Decision | Remember two places | Time the drop | Choose a group and plan the next fall |
+| Board | Four by three hidden cards | One moving layer above a stack | Five by five open grid |
+| Sequence after entry | Flip twice per turn, at most 12 turns | Start then drop eight layers | Pick and clear seven times |
+| Taps to results from a revealed Play | 14 to 26 | 11 | 16 minimum |
+| New navigation | One play page, result in place | Same | Same |
+| Learning and risk | Familiar, memorise on replay | Easy first move, timing can exclude | Needs a scoring example, more thinking |
+| Cost if chosen | One game change plus ladder work | Also timing and reduced motion | Also group selection and refill |
+| Reads and rules | Local trial, none | Same | Same |
+
+All three use five Home taps before Play, one Exit and one optional post after results. A correct first attempt on A needs 12 flips. B asks for nine actions including Start. C requires 14 if every choice is valid. One See results tap in each. Plan two small changes for a chosen game and its private ladder. No change to Prep. Any game is a prototype with a fixed 17 December board. The made-up competitors and your alias illustrate sharing. Your best and your practice post last until the page reloads.
+
+### Measurements for review
+
+Baseline at `23a99d89`, Chrome with the Kitchen Book stand-in and stand-in fonts, synthetic staff. [Home](home-390.png) and [Prep](prep-390.png) are independent captures. 22 lines on Prep, one urgent. Fully visible rows were 6, 10, 5 and 5 at 390, 768, 1280 and 1920. Ticks were 44 by 44 and tested in one tap on both personal sizes. Opening and closing the existing hat retained the counts. No real after-game integration yet. Expect the same counts and taps since the game adds nothing on a list.
+
+Preview in Chrome, same four widths plus 320 and 375. Barlow, Barlow Condensed and Caveat from the existing study fonts. Touch apart from the laptop. Widths represent available room, not permission to play on a shared screen. The preview uses a phone picture for the reveal at every width. The mascot accepts click, tap and keyboard. Four taps left Play hidden. Five showed it. More taps in the same place and holding Enter did not start the game. A separate Play opens the menu. Escape returns. Tested a mismatch, repeated card, perfect pairs after one miss (725 points), then a zero round which kept 725. Tested eight drops, seven groups, personal best on replay and opt-in post in all three. All six widths had the same C starting board and scored 107 with the same picks. No sampled sideways overflow or buttons below 44 px. Reduced motion at 375 and 768 uses fixed slots for B. Timing remains essential in B.
+
+Rendered opaque samples on C at 390, against actual backgrounds, ranged from 5.05 for primary text to 15.90 for body text. The selected boundary measured 15.24 against its fill. Keyboard focus inspected. Screen reader play, all backdrop combinations, a live leaderboard, posting failures, anti-cheat, locks, midnight and the complete book after a game remain unproved.
+
+## Round 2
+
+Seven independent rankings. No numeric scores. Reviewers saw the initial reveal, followed by the repairs recorded below.
+
+| Reviewer | Best first | Reason |
+| --- | --- | --- |
+| Cook | C, A, B | A wet thumb can choose again before Clear. A call from the pass breaks timing. |
+| Head chef | C, A, B | Better strategy on a second go. Keep setup out. |
+| Skeptic | C, A, B | The same card layout is easy to memorise. Repair keyboard travel on C. |
+| New starter | A, C, B | Pairs is easiest to learn alone. Spell out who can see a post. |
+| Keeper | C, A, B | The same choices scored alike, even with reduced motion. Sharing needs separate checks. |
+| Kitchen screen | C, A, B | The board and Clear fit at 390. The small plus needs the outline and words. |
+| UI and UX | C, A, B | Steady controls, no race. Avoid saying the best twice. |
+
+### All three together
+
+| Source | Take or reject | Benefit and trade-off |
+| --- | --- | --- |
+| A | Keep named answers. Leave hidden cards out of C. | Headspace clarity. A remembered deck favours repeat attempts. |
+| B | Keep the stable main action. Leave timing out. | Linear placement. Quick reactions give an advantage even with motion reduced. |
+| C | Keep the open board, selection and Clear. | Duolingo feedback. A second tap protects the move and costs seven taps a round. |
+
+Original recommendation, C on its own. The three mechanics together would need unrelated instructions and scoring systems. Each preview already includes the owner's mix of daily play, own best and a ladder. The later request keeps the mechanics separate behind one entry, as tested above.
+
+### Reference fit
+
+| Principle | Pantry Pairs | Burger Drop | Fridge Raid |
+| --- | --- | --- | --- |
+| Things and Linear, optional and consistent | Works, hidden entry and Exit | Works, one steady action | Works, one place to clear |
+| Duolingo, answer each move | Works, tick and food named | Works, points on each drop | Works, value before Clear |
+| Headspace, plain next step | Works, pick a card | Needs work, quick reactions | Works, matching edges with an example |
+| Airbnb, task and action together | Works at 390 | Works at 390 | Needs work on short phones |
+| Flighty, honest current information | Not evidenced beyond fixed trial date | Same | Same |
+
+Todoist's entry defaults are not relevant. Nothing is entered. Nobody needs to print, import or correct work in Admin. The prototype replaces no working control, field or file. An actual build would add a deliberate exception to the mascot's replay-only behaviour. It needs the owner's choice.
+
+### Contract fit and break-it findings
+
+- **Works in preview.** [Home](../home-staff-first.md), [mascot](../kitchen-mascot.md), [patterns](../design-patterns.md) and [misses](../design-misses.md). Discovery adds no permanent control or band. Play opens its own page. The always available Exit leaves in one action. Every game uses the same [paper](../surface-colours.md), [orange action and named outcomes](../colour-coding.md). No work status colours for scores. The board shows a tick, named points or an outlined selection. [Feedback](../action-feedback.md) is local. [Reduced motion](../loading-motion.md) removes the card effect and replaces sliding food with fixed slot indicators. B still needs timing.
+- **Reproduced and repaired.** The first Play covered the name on the sample Home. Moved it beside the bubble. The first keyboard path from C's second tile to Clear cost 24 Tabs. One Tab now reaches Clear, Shift+Tab returns and arrows move across the board. Retested both repairs on six sizes. The 375 px mascot shrank to 43.3 px while pressed. Changed press feedback and checked a minimum 44 px again.
+- **Needs work.** At 375 by 667 the bottom of C's selected action reached 679 px. Results can need scrolling on the two short phones. Exit stays at the top. Before building, keep the action in reach with a smaller board where necessary. The repaired results show the best just once when it equals the current score.
+- **Risk / Not evidenced.** Real long greetings, missing mascot art, a hidden tab during a round, the shuffle through midnight, and a late download after leaving Home. Use a disposable Home visit, cancel on navigation or lock and test the complete shell with reminders and enlarged text. No testing with staff, real identities or live screens.
+- **Risk / Not evidenced.** Real reads and writes. Use [private access](../private-kitchen-access.md), [sessions](../device-sessions.md) and [venue boundaries](../venues.md). Before exposing a ladder, test refusals and pending posts with explicit retry, competing improvements, yesterday's score at midnight, the 04:00 unlock, handover, scope by venue, role and author and bounded queries on the emulator. A locally computed score alone cannot prove a fair result. Avoid rewards. Loading, empty, saving, saved, not sent and server failure are not applicable to the offline example data.
+
+### Pictures
+
+| Width | Implemented Home | Implemented Prep | Preview menu | A | B | C |
+| --- | --- | --- | --- | --- | --- | --- |
+| 390 | [Home](home-390.png) | [Prep](prep-390.png) | [Menu](menu-390.png) | [Pairs](pairs-390.png) | [Drop](burger-390.png) | [Raid](fridge-390.png) |
+| 768 | [Home](home-768.png) | [Prep](prep-768.png) | [Menu](menu-768.png) | [Pairs](pairs-768.png) | [Drop](burger-768.png) | [Raid](fridge-768.png) |
+| 1280 | [Home](home-1280.png) | [Prep](prep-1280.png) | [Menu](menu-1280.png) | [Pairs](pairs-1280.png) | [Drop](burger-1280.png) | [Raid](fridge-1280.png) |
+| 1920 | [Home](home-1920.png) | [Prep](prep-1920.png) | [Menu](menu-1920.png) | [Pairs](pairs-1920.png) | [Drop](burger-1920.png) | [Raid](fridge-1920.png) |
+
+[The finished stack](stack-390.png) · [A score on the ladder](ladder-390.png)
