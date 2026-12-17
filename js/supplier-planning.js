@@ -525,8 +525,9 @@
       try { f = forecast(item, fresh(item, 'order'), false); } catch (e) { return false; }
       return f.amount != null;
     }
-    // The weeks are read once, when a linked row is first counted (one query, at most eight docs; none again after)
-    function counted(id) { if (B.available() && linked(B.sid(), id) && B.onHand(id)) need(); }
+    // The weeks are read once, when a linked row is first counted (one query, at most eight docs; none again after).
+    // After a failed read only Try again reads, never the next keystroke
+    function counted(id) { if (!readError && B.available() && linked(B.sid(), id) && B.onHand(id)) need(); }
     // A whole list is about to be drawn: its first linked row asks Coming
     function beginRows() { askAt = null; }
     return { reload: reload, need: need, refresh: refresh, reset: reset, panel: panel, row: row, act: act, change: change,

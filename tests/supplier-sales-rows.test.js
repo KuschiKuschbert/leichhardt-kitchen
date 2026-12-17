@@ -149,8 +149,49 @@ async function placed(browser) {
   await p.context().close();
 }
 
+// A shared screen locks when left: the next cook never inherits Bo's Coming answer or his amounts
+async function handover(browser) {
+  const p = await open(browser, { deviceMode: 'shared', wait: 900 });
+  await p.fill(stock(bag.id), '1.5');
+  await p.click(own('ask-none', bag.id));
+  await p.locator(own('use', bag.id)).waitFor({ state: 'visible' });
+  await p.evaluate(() => { if (document.activeElement) document.activeElement.blur(); });
+  await p.clock.fastForward(11 * 60000);
+  await L.waitFor(p, () => !!LK_PREP.workLock() && !LK_PREP.privateAccess());
+  await L.settle(p, 250);
+  if (!await p.locator('#pf1').count()) { await p.locator('#supplier-root a[href="#/prep"]').click(); await L.settle(p, 250); }
+  // Bo's count is held for him: Sam taps Not me twice to let it go, then types his own PIN
+  await p.locator('[data-p="who-change"]').first().click(); await L.settle(p, 200);
+  await p.locator('[data-p="who-change"]').first().click();
+  await L.waitFor(p, () => !LK_PREP.workLock(), null, 5000); await L.settle(p, 300);
+  await p.locator('.p-name[data-id="sam"]').click();
+  await p.fill('#pf1', '1111');
+  await L.waitFor(p, () => LK_PREP.privateAccess() && LK_PREP.state.who === 'sam', null, 8000);
+  await p.evaluate(h => { location.hash = h; }, '#/suppliers/' + sid);
+  await p.locator(stock(bag.id)).waitFor({ state: 'visible' });
+  await p.fill(stock(bag.id), '1.5');
+  await p.locator(own('ask-none', bag.id)).waitFor({ state: 'visible' });
+  ok(!await p.locator(cmd('sales-plan-use')).count() && /Anything else coming before/.test(await line(p, bag.id)), 'after the idle lock, Sam is asked Coming again and sees no amount to Use until he answers');
+  ok(p.errors.length === 0, 'the handover has no browser errors ' + p.errors.join(' | '));
+  await p.context().close();
+}
+
+// After a failed read, counting more items never reads again: only Try again does
+async function noRetry(browser) {
+  const p = await open(browser, { failReads: 'supplierSalesWeeks' });
+  const tries = () => p.evaluate(() => window.__fake.reads.filter(r => /supplierSalesWeeks/.test(r.path || r)).length);
+  await p.type(stock(bag.id), '1.5');
+  await L.waitFor(p, id => /Could not read the sales weeks/.test(document.querySelector('.su-row[data-item="' + id + '"] .su-sales-row')?.textContent || ''), bag.id);
+  const first = await tries();
+  await p.type(stock(bag.id), '0');
+  await p.type(stock(item.id), '6 pieces');
+  await L.settle(p, 300);
+  ok(first >= 1 && await tries() === first, 'after a failed read, more counting tries no more reads (' + first + ' then ' + await tries() + ')');
+  await p.context().close();
+}
+
 (async () => {
   const browser = await L.start();
-  try { await rows(browser); await failed(browser); await placed(browser); } finally { await browser.close(); }
+  try { await rows(browser); await failed(browser); await placed(browser); await handover(browser); await noRetry(browser); } finally { await browser.close(); }
   L.report(R);
 })().catch(error => { console.log(R.join('\n')); console.error(error); process.exit(1); });
