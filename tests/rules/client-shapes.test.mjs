@@ -223,6 +223,52 @@ const ROWS = [];
 const row = (label, o) => ROWS.push(Object.assign({ label }, o));
 const ownId = (role, who) => who || 'owner';   // the owner's own record id, where a page would use one
 
+// The daily ladder is for personal kitchen sessions, including people with no list editing ticks.
+// These rows use the real emulator clock. game-boards.test.mjs checks midnight itself.
+const PLAYERS = not('ownkit', 'tab', 'fay'), tallyPath = () => 'gameDays/' + kday(Date.now()), boardPath = () => tallyPath() + '/boards/rush';
+const tallyCounts = { mascot: 12, games: 7, jokes: 2, unlocks: 1, visits: 1, rounds: 1 };
+const tallyWrite = (db, w) => runTransaction(db, async tx => {
+  // A guarded W() with no transaction read. Ordinary players cannot see the tally.
+  const counts = { mascot: increment(7), games: increment(0), jokes: increment(1),
+    unlocks: increment(1), visits: increment(0), rounds: increment(0) };
+  tx.set(D(db, tallyPath()), { by: w, people: { [w]: counts } }, { merge: true });
+});
+row('Kitchen tally: only the chef and admin panels can listen on an empty day', { ok: CHEFS, asks: CHEFS,
+  prep: () => put({ [tallyPath()]: null }), run: db => listen(D(db, tallyPath())) });
+row('Kitchen tally: live counts on the panel, ordinary players cannot read even their own', { ok: CHEFS, asks: CHEFS,
+  prep: (r, w) => put({ [tallyPath()]: { by: w, people: { [w]: tallyCounts } } }),
+  run: db => listen(D(db, tallyPath())) });
+row('Kitchen tally: the same restriction on a direct read', { ok: CHEFS, asks: [],
+  prep: (r, w) => put({ [tallyPath()]: { by: w, people: { [w]: tallyCounts } } }),
+  run: db => getDocFromServer(D(db, tallyPath())) });
+row('Kitchen tally: first batch of increments through W()', { ok: PLAYERS, asks: PLAYERS,
+  prep: () => put({ [tallyPath()]: null }), run: tallyWrite });
+row('Kitchen tally: add to the existing totals through W()', { ok: PLAYERS, asks: PLAYERS,
+  prep: (r, w) => put({ [tallyPath()]: { by: 'bo', people: { bo: tallyCounts, [w]: tallyCounts } } }),
+  run: tallyWrite });
+row('Kitchen tally: nobody can change another person’s counts', { ok: [], asks: [],
+  run: (db, w, r) => W(r, [['set', tallyPath(), { people: { [w === 'ann' ? 'sam' : 'ann']: tallyCounts } }, true]]) });
+row('Kitchen tally: no collection reads', { ok: [], asks: [], run: db => getDocs(C(db, 'gameDays')) });
+row('Kitchen ladder: one live board on a personal device', { ok: PLAYERS, asks: PLAYERS,
+  run: db => listen(D(db, boardPath())) });
+row('Kitchen ladder: first result through a guarded W()', { ok: PLAYERS, asks: PLAYERS,
+  prep: () => put({ [boardPath()]: null }),
+  run: (db, w) => runTransaction(db, async tx => {
+    const ref = D(db, boardPath());
+    await tx.get(ref);
+    tx.set(ref, { by: w, scores: { [w]: 10000 } }, { merge: true });
+  }) });
+row('Kitchen ladder: improve one result and keep the other player', { ok: PLAYERS, asks: PLAYERS,
+  prep: (r, w) => put({ [boardPath()]: { by: 'bo', scores: { bo: 123, [w]: 10000 } } }),
+  run: (db, w, r) => W(r, [['set', boardPath(), { scores: { [w]: 100000 } }, true]]) });
+row('Kitchen ladder: server check after a stale result is refused', { ok: PLAYERS, asks: PLAYERS,
+  run: db => getDocFromServer(D(db, boardPath())) });
+row('Kitchen ladder: no collection reads', { ok: [], asks: [],
+  run: db => getDocs(C(db, 'gameDays/' + kday(Date.now()) + '/boards')) });
+row('Kitchen ladder: no player can post for someone else', { ok: [], asks: [],
+  prep: () => put({ [boardPath()]: null }),
+  run: (db, w, r) => W(r, [['set', boardPath(), { by: 'bo', scores: { bo: 75000 } }, true]]) });
+
 // Station close uses the authentication day. A shared confirmation never changes the owning books.
 const DINNER = kday(NOW - 4 * 3600000), NIGHT = 'nightClose/' + DINNER + '/sections/larder';
 function stationMark(by, step = 'waste', revision = 'a'.repeat(64)) {

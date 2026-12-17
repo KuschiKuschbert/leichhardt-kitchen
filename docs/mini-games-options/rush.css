@@ -1,0 +1,76 @@
+/* Pass Panic. Keep the meter and tickets still while the chef moves. */
+.rush .head>div { flex-shrink:0 }
+.rush .shift-best { letter-spacing:0; text-align:right }
+.rush #progress { font:700 1.04rem/1 var(--display) }
+.rush .score { border:0; font-variant-numeric:tabular-nums }
+.rush #points { font-variant-numeric:tabular-nums }
+.rush.last-ten #turn { color:#9b2716 }
+.rush .heat {
+  display:flex; gap:9px; align-items:center; background:var(--bar); color:var(--bar-text);
+  margin-top:5px; padding:6px 9px; border-radius:7px; font:700 1rem/1.05 var(--display);
+}
+.heat strong { color:var(--bar-accent); text-transform:uppercase; letter-spacing:.04em }
+.heat i { flex:1; overflow:hidden; background:#ffffff30; border-radius:6px; height:8px }
+.heat b { display:block; height:100%; background:var(--bar-accent); border-radius:inherit }
+.heat.hot b { background:repeating-linear-gradient(115deg,#ffe981 0 6px,#f8b94e 6px 12px) }
+.heat.hot strong { color:#ffe981 }
+.rush .close-report { text-align:center }
+.rush .bill { position:relative; overflow:hidden; padding-bottom:8px }
+.rush .bill-life {
+  position:absolute; bottom:0; left:0; background:var(--bar); height:4px; width:100%; pointer-events:none;
+}
+.rush .special { border-color:var(--small-ink); background:var(--hit) }
+.rush .special .bill-life { background:var(--accent-ink) }
+.rush .urgent .bill-life { background:#9b2716 }
+.rush .bill-name {
+  display:flex; align-items:center; justify-content:center; gap:4px; font-size:1.09rem; min-height:1.18em;
+}
+.rush .special .bill-name { font-size:1.02rem }
+.rush .special .bill-name b {
+  flex-shrink:0; padding:3px 4px; background:var(--bar); color:#ffe981;
+  border-radius:5px; font:700 .83rem/1 var(--display);
+}
+.rush .feast .needs { gap:1px }
+.rush .feast .needs>span { width:21% }
+.rush .feast .needs>span:nth-child(3) { width:33% }
+.rush .needs small { font-size:.83rem }
+.rush .station.gold { color:var(--ink); background:#ffe981; outline:2px solid #ffe981; outline-offset:-2px }
+.rush .station.gold i { background:#ffe981 }
+.rush .station.gold span { font-size:1.23rem; text-transform:uppercase; letter-spacing:.04em }
+.rush .station[data-mode="dirty"] { background:#504b44 }
+.rush .station[data-mode="dirty"] span { color:#ffe981 }
+.rush .station:focus-visible { outline-color:white }
+.rush .inventory { font-variant-numeric:tabular-nums }
+.rush .pantry .supply[aria-pressed="true"] { box-shadow:inset 0 0 0 1px var(--small-ink) }
+.rush .pantry .supply:focus-visible { outline-offset:0 }
+.rush #reply { min-height:2.45em; line-height:1.15 }
+@media(prefers-reduced-motion:no-preference) {
+  .rush .bill.can-serve .deliver,.rush .station.gold span { animation:rush-ready .32s ease-out }
+  .rush .supply[aria-pressed=true] svg { animation:rush-ready .19s ease-out }
+  @keyframes rush-ready { 0% { scale:.86 } 58% { scale:1.08 } 100% { scale:1 } }
+}
+@media(max-height:760px), (max-width:365px) {
+  .rush .heat { gap:6px; padding:4px 7px; margin-top:2px; font-size:.92rem }
+  .rush .bill-name,.rush .special .bill-name { font-size:.93rem }
+  .rush .special .bill-name b { padding:2px 3px; font-size:.78rem }
+  .rush .bill { gap:1px; padding:3px 2px 7px }
+  .rush .orders { gap:6px }
+  .rush .head h1 { font-size:1.46rem }
+  .rush #progress { font-size:.94rem }
+  .rush .score strong,.rush #turn { font-size:1.3rem }
+  .rush .shift-best { font-size:.82rem }
+  .rush #reply { font-size:.94rem; margin-top:3px }
+  .rush .station.gold span { font-size:1rem }
+}
+@media(max-width:365px) {
+  .rush .special .bill-name { font-size:.86rem; gap:2px }
+  .rush .special .bill-name b { font-size:.76rem; padding:2px }
+  .rush .needs small { font-size:.78rem }
+  .rush #pause { min-width:66px }
+}
+@media(max-height:620px) {
+  .rush .heat { padding-block:3px }
+  .rush .bill-name { min-height:18px }
+  .rush .head h1 { font-size:1.3rem }
+  .rush #reply { padding-block:0; min-height:2.3em }
+}

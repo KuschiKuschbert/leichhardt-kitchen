@@ -6,6 +6,7 @@
 //   answer, so it is not no signal: __fake.cold below is)
 //   __fake.deny = /regex/ refuses only the writes whose path matches
 //   __fake.lose = /regex/ applies the writes whose path matches but answers unavailable, like an answer lost after the send
+//   __fake.loseCode = 'unavailable' or 'cancelled' makes that answer an SDK error, so a transaction can retry it
 //   __fake.failReads = /regex/ makes getDoc, getDocs and getDocFromServer fail (unavailable) for the paths that match, like a read lost to a bad signal
 //   __fake.denyReads = /regex/ makes queries and explicit server reads refuse matching paths (permission-denied), like unpublished rules
 //   __fake.cold = /regex/ is no signal the way the book's memory cache answers it (26 Oct 2026, #387, memoryLocalCache), for
@@ -254,6 +255,15 @@ const coolingCollection = ref => ref.path[0] === 'kitchens' && ref.path[2] === '
 function colRefused(ref, list) {
   const rel = ref.path.slice(2), c = rel[0], k = key(ref.path);
   if (ref.path[0] !== 'kitchens' || ref.group) return false;
+  if (c === 'gameDays') {
+    const signed = kitchenReader(ref);
+    const currentDay = new Date(requestNow() + 36000000).toISOString().slice(0, 10);
+    if (rel.length === 2) return list || rel[1] !== currentDay ||
+      !(isAdmin(ref) || chefReader(ref) && (cfgOf(ref).staffIds || []).includes(signed));
+    const board = rel.length === 4 && rel[2] === 'boards' && /^(rush|pairs|burger|fridge([1-9]|1[0-8]))$/.test(rel[3]);
+    return list || !board || rel[1] !== currentDay || !signed ||
+      !(cfgOf(ref).staffIds || []).includes(signed) || store[rootOfRef(ref) + '/sessions/' + authUid(ref)].mode !== 'personal';
+  }
   if (c === 'nightClose') {
     const dinner = new Date(requestNow() + 6 * 3600000).toISOString().slice(0, 10);
     return list || rel.length !== 4 || rel[1] !== dinner || rel[2] !== 'sections' || !/^[a-zA-Z0-9_-]{1,80}$/.test(rel[3]) ||
@@ -520,7 +530,11 @@ function finishOps(ops) {
     return new Promise((res, rej) => { res.rej = rej; held.push(res); });
   }
   // __fake.lose: the write lands on the server but its answer is lost (a dropped connection after the send)
-  if (window.__fake.lose && ops.some(o => window.__fake.lose.test(key(o.ref.path)))) { run(); return delay(undefined).then(() => Promise.reject({ code: 'unavailable' })); }
+  if (window.__fake.lose && ops.some(o => window.__fake.lose.test(key(o.ref.path)))) {
+    const code = window.__fake.loseCode;
+    run();
+    return delay(undefined).then(() => Promise.reject(code ? { name: 'FirebaseError', code } : { code: 'unavailable' }));
+  }
   run(); return delay(undefined);
 }
 const exactKeys = (value, names) => value && Object.keys(value).length === names.length && names.every(name => Object.hasOwn(value, name));
@@ -800,6 +814,27 @@ function commitOps(ops) {
   };
   const capabilityRefused = ops.some(o => {
     const path = key(o.ref.path), old = store[path], next = o.kind === 'delete' ? null : after(o), c = cfgOf(o.ref), changes = fieldsChanged(old, next);
+    if (o.ref.path[2] === 'gameDays') {
+      const by = kitchenReader(o.ref), before = old ? old.scores : {};
+      if (o.ref.path.length === 4) {
+        const currentDay = new Date(requestNow() + 36000000).toISOString().slice(0, 10);
+        if (!next || !by || !(c.staffIds || []).includes(by) || o.ref.path[3] !== currentDay ||
+            store[rootOfRef(o.ref) + '/sessions/' + authUid(o.ref)].mode !== 'personal' ||
+            !exactKeys(next, ['by','people']) || next.by !== by) return true;
+        const previous = old?.people || {};
+        const people = resolveVal(next.people, o.merge ? previous : {}, stamp);
+        if (!people || Array.isArray(people) || fieldsChanged(previous, people).some(key => key !== by)) return true;
+        const fields = ['mascot','games','jokes','unlocks','visits','rounds'];
+        if (!exactKeys(people[by], fields) || !fields.every(k => Number.isSafeInteger(people[by][k]))) return true;
+        const changes = fields.map(k => people[by][k] - (previous[by]?.[k] ?? 0));
+        return !changes.some(n => n > 0) || changes.some((n, i) => !Number.isSafeInteger(n) || n < 0 || n > (i < 2 ? 50000 : 10000));
+      }
+      // A merged map keeps the scores set by the other phones, as applyOp does.
+      const scores = next && resolveVal(next.scores, o.merge ? before : {}, stamp);
+      return colRefused(o.ref, false) || !exactKeys(next, ['by', 'scores']) || next.by !== by ||
+        !scores || Array.isArray(scores) || fieldsChanged(before, scores).some(k => k !== by) ||
+        !Number.isInteger(scores[by]) || scores[by] > 100000 || scores[by] <= (before[by] ?? -1);
+    }
     if (o.ref.path[2] === 'nightClose') {
       if (!next || colRefused(o.ref, false) || !(admin || hasCap(c, 'add') && hasCap(c, 'tick')) || next.by !== kitchenReader(o.ref)) return true;
       const section = (c.kitSecs || [])[next.sectionIndex], mark = next[next.step];
@@ -1180,11 +1215,11 @@ async function liteCommit(ops, reads) {
   return commitOps(ops);
 }
 let transactionChain = Promise.resolve();
-export function runTransaction(db, fn) {
+export function runTransaction(db, fn, { maxAttempts = 5 } = {}) {
   // Transactions on the same test backend are serialised, and a concurrent external write retries the callback.
   // Staged writes are applied together only after all reads and failure checks have succeeded.
   async function run() {
-    for (let attempt = 0; attempt < 5; attempt++) {
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
       const reads = new Map(), ops = [];
       const tx = {
         async get(ref) {
@@ -1199,7 +1234,12 @@ export function runTransaction(db, fn) {
       if ([...reads].some(([path, version]) => JSON.stringify(store[path]) !== version)) continue;
       if (ops.length) {
         try { await liteCommit(ops, reads); }
-        catch (e) { if (e && e.code === 'aborted') continue; throw e; }
+        catch (e) {
+          // The SDK can retry a lost commit answer even when the write already landed.
+          const lost = e?.name === 'FirebaseError' && ['unavailable', 'cancelled'].includes(e.code);
+          if (attempt + 1 < maxAttempts && (e?.code === 'aborted' || lost)) continue;
+          throw e;
+        }
       }
       return value;
     }

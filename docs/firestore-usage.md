@@ -1,5 +1,9 @@
 # Firestore reads and writes: audit, 5 November 2026
 
+## Kitchen ladder, 17 December 2026
+
+The [hidden games](mini-games-options/brief.md) add no reads to Home. The visible leaderboard listens to one document for today's selected round, one read on open or resume and one per change. Empty also costs one read. A result transaction reads that document once per attempt and writes at most once for a new best. The usual session checks apply. Old rounds and guest turns do not post.
+
 ## The hotel's events, 13 December 2026
 
 The nightly job (`scripts/nightly-events.mjs`) writes `summary/events` and `summary/events-<yyyy-mm>`: two writes a night, and one read of the last good record. A phone reads `summary/events` once a day, the first time Functions and events or Today's team opens (about 30 phones and screens: up to about 30 reads a day), kept in `lk.ev` until the kitchen day changes. A record from an earlier night (the job has not run yet) is used but not kept, so the next open reads it again. A failed read tries again after 5 minutes. No listener.

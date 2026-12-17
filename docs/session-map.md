@@ -2,6 +2,18 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## A hidden game for a break, 17 December 2026
+
+The owner chose a live kitchen ladder discoverable inside the hidden Easter egg. On personal devices the Home mascot in `js/mascot.js` tells one of ten jokes on taps four to six. Each joke has three matching actions. Each cook has a separate rotation on the phone. Tap seven reveals Play for the three games. The personalised menu shows scores only. The private report in Admin and the chef panel under Team, Staff and roles shows today’s counts by cook and the kitchen total. Its layout is in `css/app.css`. The daily counts and the score boards use separate documents and read permissions. The [practice Home](mini-games-options/shortlist.html#home) has the same timing. The session and write checks are in `js/prep.js` and `firestore.rules`. The [brief](mini-games-options/brief.md) covers the score, access and clock contracts.
+
+The lazy game files are `js/games/menu.js`, `js/games/ladder.js`, `js/games/art.js`, `js/games/games.css`, `js/games/pass-panic.js`, `js/games/burger.js` and `js/games/raid.js`.
+
+Checks are in `tests/game-round.js`, `tests/game-rounds.test.js`, `tests/kitchen-games.test.js`, `tests/proofs/kitchen-games.proof.js`, `tests/fake/firebase-firestore.js`, `tests/safe-text.test.js`, `tests/rules/client-shapes.test.mjs`, `tests/rules/game-boards.test.mjs` and `tests/rules/package.json`.
+
+The owner asked to improve the council's three picks and the scoring. The [playtest](mini-games-options/brief.md) now has daily challenges, medals up to 100,000 and rematches by code. Pass Panic separates solo and pairs. Burger Drop rewards first-pass hits. Fridge Raid has a ladder for each of 18 orders. Daily bests stay on the device. The five-game comparison remains available.
+
+Files in `docs/mini-games-options/` include `brief.md`, `index.html`, `shortlist.html`, `art.js`, `galley-art.js`, `pass-panic.js`, `rush.css`, `burger.js`, `burger.css`, `raid.js`, `raid.css`, `arcade.js`, `arcade.css`, `preview.js`, `preview.css` and the pictures at each width. The preview uses the existing mascot stills and study fonts.
+
 ## Tests: the older Undo on Orders read in one call, 17 December 2026
 
 A Live click tests run failed the older Undo's 44 px check twice: the chip, drawn twice as an order saves, was read after a redraw had replaced it (height 0). The test waits for the chip and reads it in one call that queries the page. [Flaky tests](flaky-tests.md#the-older-undo-read-between-two-drawings)

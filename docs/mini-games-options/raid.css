@@ -1,0 +1,80 @@
+/* A paper docket above the cold shelves. Count each food, even after a combo. */
+.raid.sheet {
+  margin-block:clamp(8px,2.2vh,24px);
+  padding:clamp(12px,3.5vw,18px);
+  font-variant-numeric:tabular-nums;
+}
+.raid .head .eyebrow { display:block; line-height:1.2 }
+.raid .head + p { margin-top:5px; line-height:1.22 }
+.raid .score { margin-block:10px 6px; padding-block:6px }
+.raid .score strong { color:var(--small-ink) }
+.raid .ticket { gap:6px; padding-block:3px 12px }
+.raid .ticket strong { flex:0 0 3.6em; line-height:1.1; font-size:1rem }
+.raid .ticket > span { position:relative; min-width:0; padding-bottom:6px; line-height:1; gap:3px }
+.raid .ticket svg { width:clamp(22px,7vw,34px); flex-shrink:0; pointer-events:none }
+.raid .ticket i {
+  position:absolute; inset:auto 2px 0; height:4px; border-radius:3px;
+  background:linear-gradient(to right,var(--ink) var(--got),var(--line) var(--got));
+}
+.raid .ticket .met { color:var(--ink) }
+.raid .ticket .met i { background:var(--small-ink) }
+.raid .ticket b { white-space:nowrap }
+.raid .pop {
+  --gap:5px;
+  padding:8px; border:2px solid var(--ink); border-radius:14px;
+  background:linear-gradient(to bottom,color-mix(in srgb,var(--bar),var(--faint) 47%),var(--bar));
+  box-shadow:inset 0 2px 0 #fff5,0 3px 0 #1c1d1f38;
+  max-width:clamp(260px,45vh,100%);
+  user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent;
+}
+.raid .tile {
+  background:linear-gradient(150deg,var(--paper) 28%,var(--surface-reference));
+  box-shadow:inset 0 -3px 0 #1c1d1f22,0 2px 0 #1c1d1f88;
+  border-radius:15%;
+}
+.raid .tile.empty { background:#fff1; box-shadow:inset 0 2px 0 #1c1d1f44 }
+.raid .tile svg { width:81%; filter:drop-shadow(0 2px 0 #1c1d1f1a) }
+.raid .tile:focus-visible { outline:2px solid white; box-shadow:inset 0 0 0 3px var(--ink) }
+.raid .pop.finished .tile { opacity:.6 }
+.raid #reply { margin-top:5px; min-height:2.1em; line-height:1.2 }
+.raid #action { justify-content:center }
+.raid #action button { max-width:55%; padding-inline:5px }
+.raid-lift { position:absolute; inset:0; display:grid; place-items:center; pointer-events:none; animation:raid-lift .21s ease-in both; z-index:1 }
+@keyframes raid-lift {
+  0% { scale:1 }
+  35% { scale:1.15; rotate:-10deg }
+  100% { translate:0 -35%; scale:.2; opacity:0 }
+}
+@media(hover:hover) and (pointer:fine) {
+  .raid .tile:not(.empty):not(:disabled):hover { box-shadow:inset 0 0 0 3px var(--accent-ink) }
+}
+@media(max-width:400px) {
+  .raid .ticket:has(>span:nth-of-type(4)) strong { position:absolute; clip-path:inset(50%) }
+  .raid .ticket > span { font:700 1.08rem/1 var(--display) }
+  .raid .score { gap:4px }
+  .raid .score strong { font-size:1.35rem }
+  .raid .score .count { letter-spacing:0 }
+}
+@media(max-height:760px) {
+  .raid.sheet { margin-block:7px; padding-block:9px }
+  .raid .head h1 { font-size:1.8rem; margin-block:1px }
+  .raid .score { margin-block:5px; padding-block:4px }
+  .raid .ticket { padding-block:1px 8px }
+  .raid .pop { max-width:min(100%,max(260px,42vh)) }
+  .raid #reply { margin-top:4px; min-height:2em }
+}
+@media(max-height:620px), (max-width:355px) {
+  .raid.sheet { margin-block:5px; padding:6px 9px; width:calc(100% - 14px) }
+  .raid .head>div { width:100%; display:flex; align-items:center; justify-content:space-between; flex-direction:row-reverse }
+  .raid .head h1 { font-size:1.53rem; margin:0 }
+  .raid .head img { display:none }
+  .raid .head + p { font-size:.94rem; margin-top:4px }
+  .raid .score { font-size:.92rem; padding-block:3px; margin-block:4px }
+  .raid .score strong { font-size:1.22rem }
+  .raid .score .count { font-size:.86rem }
+  .raid .pop { --gap:4px; padding:5px; max-width:clamp(250px,42vh,100%) }
+  .raid #reply { font-size:.95rem; min-height:1.8em }
+  .raid .ticket { gap:3px }
+  .raid .ticket > span { gap:1px }
+  .raid .ticket:has(>span:nth-of-type(4)) b { font-size:.98rem }
+}

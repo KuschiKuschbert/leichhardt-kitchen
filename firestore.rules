@@ -1701,6 +1701,46 @@ service cloud.firestore {
     match /kitchens/KITCHEN_PIN/cheer/{pid} {
       allow get: if isAdmin() || (kitchenRead() && pid == reader());
     }
+    // The private counts and game scores change day at Queensland midnight, without the delivery clock allowance.
+    match /kitchens/KITCHEN_PIN/gameDays/{day} {
+      function gameToday() {
+        return day.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') && effectDay(day, nowMs());
+      }
+      function gameOpen() {
+        let s = get(sessDoc()).data;
+        return s.mode == 'personal' && s.by in cfg().get('staffIds', []) && gameToday();
+      }
+      // A phone can add to its own counts without reading anyone's figures. The panel sums these rows.
+      function tallyStep(value, before, limit) {
+        return value is int && value >= before && value <= before + limit;
+      }
+      function tallyAdded(d) {
+        let start = { 'mascot': 0, 'games': 0, 'jokes': 0, 'unlocks': 0, 'visits': 0, 'rounds': 0 };
+        let people = resource == null ? {} : od().people;
+        let old = people.get(d.by, start);
+        let row = d.people[d.by];
+        return ndk().hasOnly(['by', 'people']) && d.people is map && d.people.diff(people).affectedKeys().hasOnly([d.by])
+          && row is map && row.keys().hasOnly(start.keys()) && row.keys().hasAll(start.keys())
+          && row.diff(old).affectedKeys().hasAny(start.keys())
+          && tallyStep(row.mascot, old.mascot, 50000) && tallyStep(row.games, old.games, 50000)
+          && tallyStep(row.jokes, old.jokes, 10000) && tallyStep(row.unlocks, old.unlocks, 10000)
+          && tallyStep(row.visits, old.visits, 10000) && tallyStep(row.rounds, old.rounds, 10000);
+      }
+      allow get: if gameToday() && (isAdmin() || (kitchenRead() && chefId(reader()) && reader() in cfg().get('staffIds', [])));
+      allow create, update: if staff() && gameOpen() && tallyAdded(nd());
+      // One live document per game, mode or fridge order. A personal session may improve only its own entry.
+      match /boards/{board} {
+        function gameBoard() { return board.matches('(rush|pairs|burger|fridge([1-9]|1[0-8]))'); }
+        function betterScore(d) {
+          let old = resource == null ? {} : od().scores;
+          return ndk().hasOnly(['by', 'scores']) && d.scores is map
+            && d.scores.diff(old).affectedKeys().hasOnly([d.by])
+            && d.scores[d.by] is int && d.scores[d.by] <= 100000 && d.scores[d.by] > old.get(d.by, -1);
+        }
+        allow get: if kitchenRead() && gameOpen() && gameBoard();
+        allow create, update: if staff() && gameOpen() && gameBoard() && betterScore(nd());
+      }
+    }
     match /kitchens/KITCHEN_PIN/kbsnap/{kb} {
       function kbHead() { return isAdmin() || (sessOk(reader()) && reader() == cfg().get('headId', '')); }
       allow get: if kb in ['days', 'team', 'fixes'] && kbHead();

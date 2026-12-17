@@ -5,6 +5,9 @@
 // The editable source name and the linked stock row are checked together in prep-expiry-hints.test.js.
 // Recipe card words in Sales links (the card line on a row, the filled form, its line picker) are checked in
 // supplier-sales-cards.test.js.
+// Kitchen ladder names and long roster text are exercised in kitchen-games.test.js.
+// Scores and private activity counts accept only integers. The staff report rejects malformed rows
+// and escapes each name and staff id. See kitchen-games.test.js for the hostile counter check.
 const L = require('./lib');
 const { R, ok } = L.results();
 const fsKey = p => ['kitchens', L.PIN].concat(p).join('/');
