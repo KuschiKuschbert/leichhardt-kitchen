@@ -2,6 +2,9 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## The council on every open item, 17 December 2026
+
+The owner asked for a council on everything still open that needs him or the head chef, and took its recommendations: [open items council](open-items-council.md). It dropped the Claude summary, Chef looked for Pass and Prep and the old Drive files from `docs/open-work.md`, put the restore rehearsal with the owner ([backup recovery](backup-recovery.md#rehearse-one-restore)), and moved the show holiday and the "Was" labels to one January phone update. The push timer alarm is its own entry.
 ## The push timer tells the owner before it stops, 17 December 2026
 
 The owner's council on every open item (17 Dec 2026) found one failure that would happen silently: the GitHub token Google's scheduler uses to start Cut-off pushes ends on 19 Nov 2027, and nothing said so. `scripts/overnight-check.cjs` now reads the newest run the timer started (one GitHub list a look) and opens a `night-watch` issue when it is more than 3 hours old or missing, and from 1 Oct 2027 one to renew the token. Issues only, no Inbox kind, so no phone update. Detail: [overnight checks](overnight-checks.md), [the push timer](firestore-usage.md). Checks: `tests/overnight-check.test.js` section 11.
