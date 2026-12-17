@@ -375,3 +375,14 @@ A head chef's card is now the size a cook's always was.
 **Window.** The job keeps 21 days and the card shows 14, so a show appears about two weeks out. On 14 Dec 2026 only the 31 Dec party was inside, with no act named; the first act (28 Jan) shows from about 14 Jan.
 
 Proof: `tests/proofs/events-acts.proof.js`. Checks: `scripts/events-check.mjs`, `tests/fn-events.test.js`, `tests/safe-text.test.js`.
+
+## The shows' own read time (owner, 17 Dec 2026)
+
+Found by the [show nights](../show-nights-options/brief.md) council: a night the ticket search failed, or suddenly answered no shows, but What's On was read, the job kept last night's shows and still wrote `okAt: now`, `failedAt: 0`, so the card looked up to date. The owner said fix it.
+
+- **The night job** (`scripts/nightly-events.mjs`) keeps `tixOkAt` (the last time the search answered) and `tixFailedAt` (a night it did not), only for a venue with a ticketed page. A night What's On fails keeps both as they were. `okAt` and `failedAt` stay What's On's.
+- **The card** (`evHTML()`, `js/functions.js`): when `tixFailedAt` is later than `tixOkAt` and the list is not already old, one line in the old-list place: "Couldn't read the hotel's ticketed shows last night. The shows below are from Tue 15 Dec." The source line stays (What's On was read). On a phone with a function today, the closed line starts "Old shows." Said once.
+- **Old phones** ignore the two fields; a copy saved today before the update shows no line until tomorrow.
+
+Checks: `scripts/events-check.mjs` (a failed and an empty search mark it, a good one clears it, a failed What's On keeps it, a venue with no ticketed page has none), `tests/fn-events.test.js`. Proof: `tests/proofs/shows-read.proof.js`. Both new checks failed on the old code first.
+

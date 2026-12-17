@@ -8,6 +8,8 @@ The owner asked to take the events and their acts "over 9000", and to see how be
 
 Files: `docs/show-nights-options/brief.md`, `docs/show-nights-options/proposal.md`, `docs/show-nights-options/packet.md`, `docs/show-nights-options/today/` (new), `docs/reading-map.md`.
 
+The fix the council found, asked for by the owner: the ticketed shows keep their own read time, and the card says when they could not be read (`docs/events-options/brief.md`, The shows' own read time). Files: `scripts/nightly-events.mjs`, `js/functions.js` (`evLoad()`, `evHTML()`), `docs/firestore-usage.md`, `docs/head-chef-decisions.md`. Tests: `scripts/events-check.mjs`, `tests/fn-events.test.js`, `tests/proofs/shows-read.proof.js` (new), `tests/proofs/events-acts.proof.js` (its fixture shared).
+
 ## The council on every open item, 17 December 2026
 
 The owner asked for a council on everything still open that needs him or the head chef, and took its recommendations: [open items council](open-items-council.md). It dropped the Claude summary, Chef looked for Pass and Prep and the old Drive files from `docs/open-work.md`, put the restore rehearsal with the owner ([backup recovery](backup-recovery.md#rehearse-one-restore)), and moved the show holiday and the "Was" labels to one January phone update. The push timer alarm is its own entry.

@@ -21,6 +21,7 @@ function fixture(L, o = {}) {
 }
 const rows = p => p.evaluate(() => [...document.querySelectorAll('.ev-card li')].map(li => ({ t: li.textContent.replace(/\s+/g, ' ').trim(), a: (li.querySelector('.ev-a') || {}).textContent || '' })));
 module.exports = {
+  fixture,
   title: 'Functions and events: ticketed shows with their acts',
   asked: 'So when we scrape the data for the events from What\'s On, can we find out the artists for live events? (Yes, please.)',
   async run(P) {

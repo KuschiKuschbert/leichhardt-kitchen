@@ -123,6 +123,20 @@ const card = p => p.evaluate(() => {
     ok(await p.evaluate(() => /^Events at the hotelOld list\. Today:/.test(document.querySelector('#ev-all summary').textContent)), 'closed on a phone, the line says the list is old');
     await p.context().close();
 
+    // What's On read tonight, the ticket search not (17 Dec 2026, docs/show-nights-options/brief.md): the shows say they are old
+    p = await L.open(b, '#/fn', { who: 'ann', extra: data({ rec: record({ tixOkAt: L.NOW - 2 * 86400000, tixFailedAt: L.NOW - 1800000 }) }), wait: 2000 });
+    await L.waitFor(p, () => !!document.querySelector('.ev-card'));
+    c = await card(p);
+    ok(/Couldn't read the hotel's ticketed shows last night\. The shows below are from \w{3} \d{1,2} \w{3}\./.test(c.text) && /Solo Singer/.test(c.text) && /Quiz Night/.test(c.text), 'a failed ticket search keeps the shows and says when they were read');
+    ok(!/Couldn't read the hotel's website/.test(c.text) && /From the hotel's website, read each night/.test(c.text), 'What\'s On was read: its own line stays as usual');
+    ok(await p.evaluate(() => /^Events at the hotelOld shows\. Today:/.test(document.querySelector('#ev-all summary').textContent)), 'closed on a phone, the line says the shows are old');
+    await p.context().close();
+    p = await L.open(b, '#/fn', { who: 'ann', extra: data({ rec: record({ tixOkAt: L.NOW - 3600000, tixFailedAt: 0 }) }), wait: 2000 });
+    await L.waitFor(p, () => !!document.querySelector('.ev-card'));
+    c = await card(p);
+    ok(!/Couldn't read/.test(c.text), 'shows read tonight: no read line');
+    await p.context().close();
+
     // The record could not be read: one quiet line, never "Nothing on at the hotel"
     p = await L.open(b, '#/fn', { who: 'ann', extra: data(), wait: 2000, init: () => { window.__fake = window.__fake || { mode: 'ok', writes: [], reads: [] }; window.__fake.failReads = /summary\/events/; } });
     await p.evaluate(() => { window.__fake.failReads = /summary\/events/; localStorage.removeItem('lk.ev'); });

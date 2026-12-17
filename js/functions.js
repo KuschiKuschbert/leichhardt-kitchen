@@ -2437,7 +2437,7 @@
       var copy = !!(sn.metadata && sn.metadata.fromCache);
       if (!sn.exists()) { if (copy) throw new Error('cache'); EV.v = null; EV.state = 'none'; changed(); return; }
       var v = sn.data() || {};
-      EV.v = v.days && typeof v.days === 'object' ? { from: String(v.from || ''), okAt: +v.okAt || 0, failedAt: +v.failedAt || 0, days: v.days, _k: st.pin } : null;
+      EV.v = v.days && typeof v.days === 'object' ? { from: String(v.from || ''), okAt: +v.okAt || 0, failedAt: +v.failedAt || 0, tixOkAt: +v.tixOkAt || 0, tixFailedAt: +v.tixFailedAt || 0, days: v.days, _k: st.pin } : null;
       EV.state = EV.v ? 'ok' : 'none'; EV.again = false;
       if (EV.v && EV.v.from === today && !copy && api.dayCacheSet) api.dayCacheSet('lk.ev', key, EV.v);
       changed();
@@ -2497,6 +2497,10 @@
     var v = EV.v, old = '';
     if (v.failedAt && v.failedAt > v.okAt) old = v.okAt ? 'Couldn\'t read the hotel\'s website last night. This is what it said on ' + dayName(kday(v.okAt)) + '.' : 'Couldn\'t read the hotel\'s website yet.';
     else if (v.from && v.from < today) old = 'This is what the hotel\'s website said on ' + dayName(v.from) + '.';
+    // the ticketed shows have their own read time (17 Dec 2026): What's On read tonight, the ticket search not, says so
+    // once, only when the whole list is not already old (Say it once)
+    var tixOld = !old && typeof v.tixFailedAt === 'number' && v.tixFailedAt > (typeof v.tixOkAt === 'number' ? v.tixOkAt : 0);
+    if (tixOld) old = v.tixOkAt > 0 ? 'Couldn\'t read the hotel\'s ticketed shows last night. The shows below are from ' + dayName(kday(v.tixOkAt)) + '.' : 'Couldn\'t read the hotel\'s ticketed shows yet.';
     var w1 = [], w2 = [], i;
     for (i = 0; i < 14; i++) (i < 7 ? w1 : w2).push(addDays(today, i));
     var r1 = evRows(w1, today), r2 = evRows(w2, today);
@@ -2510,11 +2514,11 @@
       '<div class="ev-wk"><details id="ev-next"' + (open ? ' open' : '') + '><summary class="tm-fold">Next week<small>' + r2.length + (r2.length === 1 ? ' event' : ' events') + '</small></summary>' + wl('Next week') + list(r2) + '</details></div></div>';
     if (short) {
       var now0 = evDay(today), n = r1.length + r2.length;
-      var line = (old ? 'Old list. ' : '') + (now0.length ? 'Today: ' + (now0[0].t ? now0[0].t + ' ' : '') + now0[0].n + (now0.length > 1 ? ' +' + (now0.length - 1) : '') : n + (n === 1 ? ' event' : ' events') + ' in 14 days');
+      var line = (tixOld ? 'Old shows. ' : old ? 'Old list. ' : '') + (now0.length ? 'Today: ' + (now0[0].t ? now0[0].t + ' ' : '') + now0[0].n + (now0.length > 1 ? ' +' + (now0.length - 1) : '') : n + (n === 1 ? ' event' : ' events') + ' in 14 days');
       return '<section class="ev-card ev-short" aria-label="Events at the hotel"><details id="ev-all"' + (EV.all ? ' open' : '') + '><summary class="tm-fold"><b>Events at the hotel</b><span>' + esc(line) + '</span></summary>' +
-        '<p class="ev-not">Not functions: nothing to prep or send</p>' + (old ? '' : '<p class="ev-src">' + SRC + '</p>') + inner + '</details></section>';
+        '<p class="ev-not">Not functions: nothing to prep or send</p>' + (old && !tixOld ? '' : '<p class="ev-src">' + SRC + '</p>') + inner + '</details></section>';
     }
-    return '<section class="ev-card" aria-label="Events at the hotel">' + head(old ? '' : SRC) + inner + '</section>';
+    return '<section class="ev-card" aria-label="Events at the hotel">' + head(old && !tixOld ? '' : SRC) + inner + '</section>';
   }
   // the fold remembers being opened or shut until the page is left (a redraw keeps it as the person left it)
   document.addEventListener('toggle', function (e) { var id = e.target && e.target.id; if (id === 'ev-next') EV.open = e.target.open; else if (id === 'ev-all') EV.all = e.target.open; }, true);
