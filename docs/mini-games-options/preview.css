@@ -88,30 +88,6 @@ svg,img { display:block; max-width:100% }
 .tile:focus-visible { outline-color:var(--paper); box-shadow:inset 0 0 0 3px var(--ink) }
 .pop ~ #action { display:flex; gap:10px }
 .pop ~ #action button { flex:1 }
-.grill {
-  position:relative; height:clamp(244px,36vh,325px); border-radius:10px; margin-bottom:12px; overflow:hidden;
-  background:radial-gradient(#ffffff14 1px,transparent 1.5px) 0 0/14px 14px,var(--bar);
-}
-#zone {
-  position:absolute; height:100%; transform:translateX(-50%); border-inline:2px solid var(--bar-accent);
-  background:repeating-linear-gradient(-45deg,#f08a4b42 0 5px,#f08a4b16 5px 10px);
-}
-#zone::before { content:''; position:absolute; left:50%; height:100%; border-left:2px dashed var(--bar-accent); translate:-1px }
-.grill:after { content:''; position:absolute; bottom:10px; left:13%; width:74%; height:10px; background:var(--surface-paper); border-radius:0 0 50% 50% }
-.layer {
-  position:absolute; width:40%; max-width:154px; transform:translateX(-50%); left:50%;
-  bottom:calc(19px + var(--height) * clamp(12px,1.68vh,16px));
-}
-.layer.active { top:12px; bottom:auto }
-.layer.active:after {
-  content:''; position:absolute; left:50%; translate:-50% 0;
-  border:9px solid transparent; border-top:12px solid var(--paper); filter:drop-shadow(0 2px 1px #1c1d1f);
-}
-#slots:not([hidden]) { position:absolute; left:19.2%; width:61.6%; top:10px; display:grid; grid-template-columns:repeat(11,1fr); background:var(--bar); z-index:1 }
-#slots i { height:34px; border:1px solid var(--bar); background:#ffffff24; border-radius:4px }
-#slots .target { border:2px solid var(--bar-accent); position:relative }
-#slots .target:before { content:''; position:absolute; inset:calc(100% + 4px) 15% auto; height:4px; background:var(--bar-accent) }
-#slots i.lit { background:var(--bar-text) }
 .burst { animation:float .8s ease-out both; pointer-events:none; position:absolute; z-index:3; translate:-50% -50%; background:var(--ink); color:white; font:700 1.35rem/1 var(--display); border:2px solid var(--bar-accent); padding:5px 8px; border-radius:22px }
 .burst i { position:absolute; left:50%; top:50%; width:5px; height:7px; border:1px solid var(--ink); background:var(--bar-accent); animation:scatter .52s ease-out both }
 .burst i:nth-child(odd) { background:var(--paper) }
@@ -124,7 +100,6 @@ svg,img { display:block; max-width:100% }
   @keyframes pop { from{transform:rotateY(75deg)}to{transform:rotateY(0)} }
   @keyframes bounce { 50%{transform:scale(1.16) rotate(-8deg)} }
 }
-@media(prefers-reduced-motion:reduce) { .layer.active { visibility:hidden } }
 .results { text-align:center }
 .results h1 { margin:4px auto 0 }
 .results img { width:102px; margin:0 auto; image-rendering:pixelated }
@@ -206,8 +181,6 @@ button,summary { scroll-margin-top:72px }
   .score { margin-block:5px; padding-block:4px }
   .sheet>p { margin-top:3px }
   .round { margin-bottom:5px }
-  .grill { height:218px; margin-bottom:4px }
-  .layer { bottom:calc(19px + var(--height) * 12px) }
   #reply { font-size:1rem; min-height:1.95em }
   .primary,.second { min-height:44px; padding:10px }
 }
@@ -231,7 +204,6 @@ button,summary { scroll-margin-top:72px }
 .choice:first-child .poster span { font-size:1rem; text-transform:uppercase; color:var(--bar-accent) }
 @media(min-width:971px) {
   .choices { grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px }
-  [data-shortlist] .choices { grid-template-columns:repeat(3,minmax(0,1fr)); max-width:920px; margin-inline:auto }
   .choice>div { padding-inline:3px }
   .choice h2 { font-size:clamp(1.85rem,2.8vw,2.2rem) }
   .choice button { padding-inline:5px }

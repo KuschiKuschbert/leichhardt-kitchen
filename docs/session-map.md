@@ -4,9 +4,9 @@ Dated entries come first. At the start of a month, move the month before last in
 
 ## A hidden game for a break, 17 December 2026
 
-The owner asked for three games and a harder fourth behind the Home mascot. The revised study adds a fifth game, Pass Panic. The harder version has three waves, one chef, two tickets and three plates. Portions change shape on the board and keep that shape through plating. Fridge Raid now has three orders and no advance answers. Scores and ladders stay in the preview. The council recommends trying Pass Panic, Burger Drop and Fridge Raid together. The owner has yet to choose.
+The owner asked to improve the council's three picks and the scoring. The [playtest](mini-games-options/brief.md) now has daily challenges, medals up to 100,000 and rematches by code. Pass Panic separates solo and pairs. Burger Drop rewards first-pass hits. Fridge Raid has a ladder for each of 18 orders. Daily bests stay on the device. The five-game comparison remains available.
 
-Files in `docs/mini-games-options/` include `brief.md`, `index.html`, `shortlist.html`, `art.js`, `galley-art.js`, `pass-panic.js`, `preview.js`, `preview.css` and the pictures at each width. The preview uses the existing mascot stills and study fonts.
+Files in `docs/mini-games-options/` include `brief.md`, `index.html`, `shortlist.html`, `art.js`, `galley-art.js`, `pass-panic.js`, `rush.css`, `burger.js`, `burger.css`, `raid.js`, `raid.css`, `arcade.js`, `arcade.css`, `preview.js`, `preview.css` and the pictures at each width. The preview uses the existing mascot stills and study fonts.
 
 ## Cleaning: the OZ tank on Thursday too, screens at Pass and Prep, 17 December 2026
 

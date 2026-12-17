@@ -1,14 +1,46 @@
 # The secret menu on Home
 
-**Try five games behind one hidden entrance.** The owner asked for three games and a harder brain teaser, then a kitchen rush to play together. Each game has a personal best and its own practice ladder. Trial only. The working book has no game controls.
+**[Play the three daily games](shortlist.html)** · [Compare all five](index.html) · [Find the egg](egg-390.png)
 
-[Play all five](index.html) · [Pass Panic](index.html#E) · [Fridge Raid](index.html#C) · [Compare the games](menu-1280.png) · [Find the egg](egg-390.png)
+## The 100,000 point challenge, 17 December 2026
 
-## Which games to keep, 17 December 2026
+The owner asked to enhance the three games the council chose and their scoring. Each has a reachable 100,000 point Golden egg. Try a round, then tap **Pass the phone** to set a target for the next player. On two phones, choose **Challenge a mate** and enter the nine-character code under **Enter challenge**. Both players get the same round. A perfect score sets a target to match.
+
+| Game | What earns points | Play it again |
+| --- | --- | --- |
+| [Pass Panic](special-390.png) | Serve specials, time the flip and send dishes within 11 seconds of one another. A chain of three speeds up chopping and washing. | Three waves in 90 seconds. Try the bigger dishes solo or share a chef with a mate. Each mode has its own ladder. |
+| [Burger Drop](hot-390.png) | Earn up to 72,000 for accuracy, 18,000 for a streak and 10,000 for catching the four hot layers on their first pass. | A moving stripe gets narrower as the stack grows. Ten drops, three stages and the same scoring with reduced motion. |
+| [Fridge Raid](feast-390.png) | Fill the order in seven taps. Chain large groups for bonuses. Each order has its own best possible score scaled to 100,000. | [Pick from 18 orders](orders-390.png) across Starter, Main and Feast. No timer or answers. Undo works until you submit the last move. |
+
+[Results](receipt-390.png) show how each part adds up and what to try next. Bronze starts at 25,000, Silver at 50,000 and Gold at 75,000. Eight food names let players take turns. Today's ladder counts each player's best once. Ties share a place. The sound switch starts off.
+
+**Fair rematches.** The daily round changes at midnight in Queensland. Fridge layouts vary by reflection and food, preserving the difficulty of the underlying puzzle. [Challenge codes](challenge-390.png) carry the date, game, mode, order, alias and score. Older rounds stay playable off today's ladder. A checksum catches typing slips. The score is taken on trust.
+
+**Scope.** This is a separate preview. The working book, venue clocks, access, staff records and backups are untouched. The preview keeps the selected food name and the most recent daily best per player, game, mode and order in browser storage under `kb.secret.arcade.v1.`. Scores last until reload if storage is blocked. Each preview address has its own ladder. Sharing a target does not post anyone's score. The five-game comparison keeps the original practice ladders for Pantry Pairs and Chef’s Code.
+
+### Checks on the upgraded three
+
+[Phone](arcade-390.png) · [Tablet](arcade-768.png) · [Laptop](arcade-1280.png) · [Wide](arcade-1920.png)
+
+Tested in Chrome with simulated screens, touch except on the laptop and reduced motion at 375 px. The table shows the bottom of the last game button in pixels. Scores and rematches sit below the games. All three games fit even on the shortest phone. The smallest sampled control measured 44 px.
+
+| Preview | 320 × 568 | 375 × 667 | 390 × 844 | 768 × 1024 | 1280 × 900 | 1920 × 1080 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Previous three | 556 | 556 | 556 | 668 | 652 | 661 |
+| Daily games | 510 | 524 | 602 | 616 | 629 | 638 |
+
+- The Home demonstration still takes five taps on the mascot, one on Play and one to pick a game. Exit takes one tap. At 390 px the Prep stand-in keeps six full rows and a one-tap tick. The study adds no work controls.
+- The menu gives the main game action the strongest colour. The order picker and challenge entry have separate pages. During play the next deadline, stripe or order count takes priority. Words, numbers and shapes accompany colour. The ladder folds under results.
+- Scripted runs reached 100,000 in every game, including an 11-dish service. Burger Drop returned the same 85,841 on mixed drops with both motion settings. Checked pause, replay, late flips, burns, dishes and consecutive orders.
+- Checked 215,274 fridge paths including reflections. All 18 orders can reach 100,000. No path ran out of moves early. A filled order always earns at least Gold and an incomplete one stays below Gold. Checked Undo through move seven.
+- Reproduced a reload switching pairs to solo and losing the selected order. Reproduced a stale order when the menu stayed open overnight. Rechecked the repairs, ties, blocked storage, previous days, replay links and target scores. Checked 840 code round trips, 234,360 single-character changes and 6,585 adjacent unequal swaps in the sample.
+- The council vote below predates these scoring changes. These checks cover the preview. Real phone play, how often cooks reach each medal and a shared online ladder remain untested.
+
+## Earlier council vote on which games to keep, 17 December 2026
 
 **Recommend Pass Panic, Burger Drop and Fridge Raid for the first team trial.** [Play the three](shortlist.html) · [Compare all five](index.html) · [Phone](shortlist-390.png) · [Tablet](shortlist-768.png) · [Laptop](shortlist-1280.png) · [Wide](shortlist-1920.png)
 
-Six of the seven scorers picked this exact menu. One game lets two mates run a kitchen, one gives a quick rematch and one rewards careful planning without a timer. The cost is losing the harder deduction game and the familiar matching game. The head chef has yet to choose. All five stay in the full preview.
+Six of the seven scorers picked this exact menu. One game lets two mates run a kitchen, one gives a quick rematch and one rewards careful planning without a timer. The cost is losing the harder deduction game and the familiar matching game. The owner subsequently asked to enhance the recommended three. All five stay in the full preview.
 
 ### First round
 

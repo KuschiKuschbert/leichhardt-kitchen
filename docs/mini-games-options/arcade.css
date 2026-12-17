@@ -1,0 +1,145 @@
+#sound { display:grid; place-items:center }
+#sound svg { width:22px; height:22px }
+.top.game-top { padding-inline:max(8px,calc(50% - 230px)); gap:4px }
+.game-top .stamp { letter-spacing:.05em; font-size:clamp(.8rem,3.8vw,.98rem) }
+.arcade-top { padding-inline:max(12px,calc(50% - 508px)); gap:8px }
+.mini-brand,#player,.menu-tools button,.plays { display:flex; align-items:center; justify-content:center; gap:7px }
+.mini-brand { font:700 1.08rem var(--display); text-transform:uppercase; letter-spacing:.05em }
+.mini-brand svg,#player svg { width:29px }
+#player { margin-left:auto; font-weight:700; font-size:1.06rem }
+#player span { margin-top:-6px; color:var(--bar-accent) }
+.arcade { width:min(100% - 24px,1016px); margin:0 auto 16px; text-align:center }
+.mast { margin:clamp(20px,5vh,60px) 0 28px; display:flex; flex-direction:column; align-items:center; gap:8px }
+.mast h1 { font:700 clamp(3rem,8vw,5.5rem)/1 Caveat; letter-spacing:-.045em; rotate:-3deg }
+.mast span { font:700 1rem/1.1 var(--display); text-transform:uppercase; letter-spacing:.095em; display:flex; align-items:center; gap:10px }
+.mast span:before,.mast span:after { content:''; display:block; width:32px; height:1px; background:currentColor }
+.arcade-list { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px }
+.arcade-card { display:flex; flex-direction:column; text-align:left; padding:11px; box-shadow:0 3px 0 #9c8365,0 7px 14px #4424001f }
+.arcade-card>div:last-child { flex:1; display:flex; flex-direction:column; align-items:stretch; padding:18px 7px 8px }
+.arcade-card h2 { font:700 2.5rem/1 var(--display); margin-top:4px }
+.arcade-card p { font-size:1.06rem; line-height:1.25; margin:6px 0 16px; color:var(--muted) }
+.plays { margin-top:auto }
+.plays button { flex:1; white-space:nowrap; font:700 1.14rem/1 var(--display); padding:9px 6px }
+.plays .primary { box-shadow:inset 0 -3px 0 #64230e44 }
+.plays .primary span { font:700 .72em/1 system-ui; vertical-align:1px; margin-left:3px }
+.poster-art { height:200px; display:grid; place-items:center; overflow:hidden; position:relative; border-radius:10px; isolation:isolate; background:var(--base); box-shadow:inset 0 0 0 2px #27232219 }
+.poster-art:before { content:''; position:absolute; inset:0; background:repeating-conic-gradient(from -12deg at 50% 55%,transparent 0deg 16deg,#ffffff18 16deg 26deg),radial-gradient(ellipse at center, #ffffff40,transparent 78%); z-index:-1 }
+.art-E { --base:#f58b52 }
+.art-B { --base:#f9c54b }
+.art-C { --base:#80cdbd }
+.poster-art i { position:absolute; left:9%; bottom:11%; color:#fff8d6; font:700 1.6rem/1 Georgia; text-shadow:0 1px 2px #2a211947; z-index:2 }
+.poster-art i:last-child { top:8%; right:8%; bottom:auto; left:auto; font-size:1.16rem }
+.mini-chef,.mini-burger,.mini-fridge { filter:drop-shadow(0 6px 0 #2a211932); width:min(75%,156px) }
+.mini-chef { rotate:-7deg; width:min(73%,142px) }
+.art-E>svg { position:absolute; width:min(27%,53px); right:4%; bottom:12%; rotate:18deg }
+.art-E>svg:first-of-type { left:4%; top:8%; rotate:-20deg; bottom:auto }
+.mini-burger { rotate:9deg; width:min(78%,158px) }
+.mini-fridge { width:min(76%,141px); background:var(--bar); border:3px solid var(--bar); border-radius:10%; display:grid; grid-template-columns:repeat(3,1fr); gap:3px; rotate:-8deg }
+.mini-fridge span { background:var(--surface-paper); border-radius:21%; padding:6% }
+.menu-tools { display:flex; justify-content:center; gap:12px; margin:24px auto 0 }
+.menu-tools button { background:var(--bar); color:var(--surface-paper); font:700 1.12rem/1.05 var(--display); padding:8px 19px; box-shadow:0 2px 0 #160c0266 }
+.menu-tools svg { width:23px }
+.fine { font-size:.95rem; margin:12px auto 4px; line-height:1.25 }
+.arcade .try { font-size:.99rem; margin-top:0 }
+.page,.receipt { text-align:center }
+.page h2 { font:700 1.5rem/1.1 var(--display); margin:18px 0 8px }
+.page small { color:var(--muted); font-size:1.05rem }
+.page p { text-wrap:pretty }
+.page>button,.page form { margin-top:12px }
+.names,.order-tier>div,.rank-tabs,.retry { display:grid; gap:9px; grid-template-columns:1fr 1fr; margin-top:14px }
+.names button { display:flex; flex-direction:column; gap:4px; align-items:center; justify-content:center; padding:8px 4px; font-size:1rem }
+.names svg { width:clamp(33px,6.4vh,54px) }
+.names [aria-pressed=true],.rank-tabs [aria-pressed=true] { border:2px solid var(--small-ink); background:var(--hit); color:var(--small-ink) }
+.order-tier>div { grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin-top:7px }
+.order-tier button { padding:5px 0; font:700 1rem/1.05 var(--display); display:grid; align-content:center; justify-items:center; gap:1px }
+.order-tier button b { font-size:1.38rem }
+.order-tier button span { color:var(--small-ink) }
+.rank-tabs { grid-template-columns:repeat(4,1fr); gap:5px }
+.rank-tabs button { padding:3px 0; font:700 1rem/1.05 var(--display); border:1px solid var(--faint) }
+.level-select { font-weight:700 }
+.level-select select { min-width:80px; min-height:44px; margin-left:4px; font:inherit; text-align:center; border:1px solid var(--faint); border-radius:8px; background:white; color:var(--ink) }
+.ladder span { display:flex; align-items:center; gap:6px; text-align:left }
+.ladder svg { width:28px }
+.no-score { padding:16px 0; border-block:1px dashed var(--faint); margin-top:18px }
+.prize { margin:8px auto 12px; display:flex; align-items:center; gap:10px; justify-content:center; font:700 1.2rem/1 var(--display); color:var(--small-ink); text-transform:uppercase; letter-spacing:.05em }
+.prize svg { width:67px; color:var(--bar) }
+.prize .total { margin:0; font:700 3.4rem/1 var(--display); letter-spacing:-.02em; color:var(--ink) }
+.medal-track { background:var(--bar); height:13px; border:2px solid var(--bar); border-radius:20px; position:relative; overflow:hidden }
+.medal-track:after { content:''; position:absolute; inset:0; background:repeating-linear-gradient(to right,transparent 0 calc(25% - 2px), var(--paper) calc(25% - 2px) 25%) }
+.medal-track i { display:block; height:100%; background:var(--bar-accent); border-radius:8px }
+.threshold { font-weight:700; color:var(--small-ink) }
+.itemised { margin:13px auto; padding:8px 0; border-block:1px dashed var(--faint); font-variant-numeric:tabular-nums }
+.itemised>div,.compare { display:flex; justify-content:space-between; align-items:center; gap:6px; line-height:1.5 }
+.compare { padding:6px 9px; border-radius:7px; background:var(--hit); color:var(--small-ink) }
+.advice { color:var(--muted); font-size:.97rem; text-wrap:pretty }
+.retry { margin-top:9px }
+.retry button { padding:6px 2px; font:700 1.1rem/1.1 var(--display) }
+.retry button:only-child { grid-column:span 2 }
+.receipt summary { margin-top:7px }
+.goal,.match-code { font:700 clamp(1.8rem,8vw,2.4rem) var(--display); color:var(--small-ink); margin:12px auto }
+.match-code { font-variant-numeric:tabular-nums; padding:18px 0; background:var(--bar); color:var(--bar-text); border-radius:10px; letter-spacing:.06em; user-select:all; -webkit-user-select:all }
+#redeem label { font-weight:700 }
+#redeem input { display:block; width:100%; text-align:center; margin:6px auto 12px; text-transform:uppercase; font:700 1.6rem/1 var(--display); letter-spacing:.08em; height:58px; color:var(--ink); background:white; border:1px solid var(--faint); border-radius:8px }
+#error { color:#9b2716; margin-bottom:12px }
+@media(prefers-reduced-motion:no-preference) {
+  .medal-track i { transform-origin:left; animation:fill-medal .55s ease-out }
+  @keyframes fill-medal { from { transform:scaleX(0) } }
+  @media(hover:hover) {
+    .arcade-card:focus-within .poster-art>div,.arcade-card:hover .poster-art>div { transform:scale(1.06); transition:transform .2s ease }
+  }
+}
+@media(max-width:850px) {
+  .arcade { max-width:510px }
+  .mast { margin:16px auto 14px; gap:6px }
+  .mast h1 { font-size:clamp(2.6rem,11.7vw,3.7rem) }
+  .mast span { font-size:.96rem }
+  .arcade-list { grid-template-columns:1fr; gap:12px }
+  .arcade-card { flex-direction:row; padding:8px; gap:13px }
+  .arcade-card>div:last-child { flex:1; padding:3px 3px 3px 0 }
+  .arcade-card h2 { font-size:1.96rem; margin:2px 0 }
+  .arcade-card .eyebrow { font-size:.88rem; letter-spacing:.055em }
+  .arcade-card p { font-size:.995rem; margin:1px 0 7px; line-height:1.15 }
+  .poster-art { width:31%; height:auto }
+  .mini-fridge { gap:2px; border-width:2px }
+  .plays button { min-height:44px }
+  .menu-tools { margin:17px 0 0; gap:8px }
+  .menu-tools button { flex:1; font-size:1.05rem; padding:7px 3px }
+  .arcade .fine { font-size:.89rem; margin-top:10px }
+}
+@media(max-height:730px) and (max-width:850px), (max-width:359px) {
+  .mast { margin:9px auto }
+  .mast h1 { font-size:2.38rem }
+  .mast span { font-size:.84rem }
+  .arcade-card { padding:6px; gap:9px }
+  .arcade-card h2 { font-size:1.7rem }
+  .arcade-card p { font-size:.91rem; margin-bottom:4px }
+  .arcade-card>div:last-child { padding-block:0 }
+  .arcade-list { gap:9px }
+  .plays button { padding-inline:2px; font-size:1.04rem }
+  .menu-tools button { font-size:1rem }
+  .page,.receipt { margin:9px auto }
+  .receipt .total { font-size:2.6rem }
+  .order-tier h2 { margin:10px 0 3px }
+  .order-tier button { min-height:44px; padding-block:3px }
+}
+.arcade .score-guide { margin-top:7px; padding-bottom:3px; line-height:1.15 }
+.score-guide+.fine { margin:0 0 4px }
+.thresholds { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:14px 0; font-weight:700 }
+.thresholds div { padding:8px; background:var(--surface-reference); border:1px solid var(--line); border-radius:9px }
+.thresholds b { display:block; font:700 1.4rem var(--display); color:var(--small-ink) }
+.thresholds div:last-of-type { background:var(--bar); color:var(--bar-text) }
+.thresholds div:last-of-type b { color:#ffd466 }
+.score-rules { display:grid; gap:10px; text-align:left }
+.score-rules b { color:var(--small-ink) }
+.itemised span { text-align:left }
+.itemised b { text-align:right }
+@media(max-width:359px) {
+  .mini-brand { font-size:.93rem; gap:4px; white-space:nowrap }
+  .mini-brand svg { width:20px }
+  .arcade-top { gap:3px; padding:6px 7px }
+  .arcade-card p { font-size:.88rem }
+  .arcade-card .eyebrow { font-size:.79rem; letter-spacing:.03em }
+  .mast { margin:6px 0 }
+  .poster-art { width:29% }
+  .itemised { font-size:.93rem }
+}
