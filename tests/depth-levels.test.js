@@ -4,9 +4,10 @@
 // same kinds of thing. A new outer shadow in the book's own stylesheets uses a token. The short list below holds
 // the small ones that are not a surface's depth (pins, a slider knob, the notebook spines, the hover lift, the tab
 // underline), each with its reason; anything else fails here. Inset edges and focus rings (0 0 0 Npx) are not depth.
+// The hidden games (js/games/games.css, 17 Dec 2026) wear the same levels as the book: no glow, bevel or blur of their own.
 // The seasonal, April Fools and Your season sheets are their own occasions and are not checked.
 const fs = require('fs'), path = require('path'), assert = require('assert');
-const files = ['css/app.css', 'css/cooling.css', 'css/prep-expiry.css'];
+const files = ['css/app.css', 'css/cooling.css', 'css/prep-expiry.css', 'js/games/games.css'];
 const ALLOWED = {
   '0 3px 0 rgb(0 0 0 / .16)': 'the dark top bar\'s ledge (made quieter, head chef 2 Dec 2026)',
   '0 3px 0 var(--accent)': 'the chosen tab and PIN cell underline, not depth',
@@ -22,7 +23,9 @@ const ALLOWED = {
   '0 2px 8px rgba(0, 0, 0, 0.12)': 'the drawing studio drawer\'s close button',
   '0 -6px 16px rgba(28, 29, 31, 0.14)': 'a slip that stacks above another',
   '5px 0 9px color-mix(in srgb, var(--ink) 8%, transparent)': 'the to-do and drinks notebook spine, right side',
-  '-5px 0 9px color-mix(in srgb, var(--ink) 8%, transparent)': 'the to-do and drinks notebook spine, left side'
+  '-5px 0 9px color-mix(in srgb, var(--ink) 8%, transparent)': 'the to-do and drinks notebook spine, left side',
+  '1.8em .2em 0 #fff9': 'the hidden games, Pass Panic: a steam puff drawn with a shadow, not depth',
+  '.9em -.5em 0 #fffa': 'the hidden games, Pass Panic: a steam puff drawn with a shadow, not depth'
 };
 // the parts of a box-shadow list split at top-level commas
 function parts(v) { const out = []; let depth = 0, cur = ''; for (const ch of v) { if (ch === '(') depth++; if (ch === ')') depth--; if (ch === ',' && !depth) { out.push(cur.trim()); cur = ''; } else cur += ch; } out.push(cur.trim()); return out; }
