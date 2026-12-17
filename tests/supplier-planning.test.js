@@ -44,7 +44,7 @@ async function run(browser) {
   });
   ok(!await p.evaluate(() => window.__fake.bill.some(e => e.path.includes('supplierSalesWeeks'))), 'ordinary supplier work reads zero planning weeks');
   await p.fill(qty, '6');
-  ok(!await p.locator(cmd('sales-trial')).count() && (await p.locator(own('open')).innerText()).trim() === 'Order from sales', 'a linked item shows Order from sales with no trial switch');
+  ok(!await p.locator(cmd('sales-trial')).count() && (await p.locator(own('open')).innerText()).trim() === 'Sales plan', 'a linked item shows a quiet Sales plan with no trial switch (17 Dec 2026: the answer itself shows on the row once counted)');
   await p.click(cmd('sales-links'));
   await p.locator(plan('archive')).waitFor({ state: 'visible' });
   const archiveWords = (await p.locator(plan('archive')).innerText()).trim() + ' / ' + await L.txt(p, '.su-sales-links');
@@ -53,7 +53,8 @@ async function run(browser) {
   await L.waitFor(p, path => window.__fake.dump()[path]?.v === 1, week);
   ok(!await p.evaluate(() => window.publishedPeriods.length), 'enrolling an existing week leaves the upload reminder alone');
 
-  // The g against kg trap: the row's 1.5 (kg) is 1500 g for a link in grams, and the par top-up goes while the plan is open
+  // The g against kg trap: the row's 1.5 (kg) is 1500 g for a link in grams. This week has weekly totals only, so the row
+  // cannot answer by itself and keeps the par top-up; it goes while the plan is open
   await p.fill(stock(bag.id), '1.5');
   const topUp = cmd('apply') + '[data-i="' + bag.id + '"]';
   await p.locator(topUp).waitFor({ state: 'visible' });

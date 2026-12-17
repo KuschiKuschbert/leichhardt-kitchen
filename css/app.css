@@ -3859,6 +3859,15 @@ html[data-text="xlarge"] .dk-name { white-space: normal; }
 .su-sales-row { grid-column: 2 / -1; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 0.65rem; min-width: 0; }
 .su-sales-explain, .su-sales-replace { flex: 1 0 100%; min-width: 0; overflow-wrap: anywhere; margin: 0.2rem 0 0; }
 .su-sales-compact { display: none; }
+/* A linked row's own answer from sales, Coming asked once in the first linked row (owner, 17 Dec 2026). From 720 px
+   the answer sits beside On hand and the working stays on the Use button's line where it fits. */
+.su-quick { display: block; }
+.su-quick .su-ask { margin: 0.1rem 0 0.35rem; }
+.su-quick .su-ask .su-q { margin: 0 0 0.3rem; }
+.su-quick-coming { margin: 0.1rem 0 0.3rem; }
+.su-quick-answer { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.6rem; min-width: 0; }
+.su-quick-answer .su-quick-work { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.su-quick-answer .p-x { padding-inline: 0.25rem; }
 
 /* From 720 px On hand keeps the row's second line. The weekly sales line that sat above it went on 1 Dec 2026. */
 @media (min-width: 720px) { .su-row > .su-count { grid-row: 2; } }
