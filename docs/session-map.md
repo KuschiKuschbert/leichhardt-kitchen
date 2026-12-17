@@ -4,7 +4,7 @@ Dated entries come first. At the start of a month, move the month before last in
 
 ## A hidden game for a break, 17 December 2026
 
-The owner asked for three games and a harder fourth behind the Home mascot. A daily challenge, personal best and optional kitchen ladder for each. Study only.
+The owner asked for three games and a harder fourth behind the Home mascot. The revised study adds five shuffled memory levels, a shifting burger target and one-tap fridge groups with Undo. Scores and ladders stay in the preview.
 
 Files in `docs/mini-games-options/` include `brief.md`, `index.html`, `art.js`, `preview.js`, `preview.css` and the pictures at each width. The preview uses the existing mascot stills and study fonts.
 

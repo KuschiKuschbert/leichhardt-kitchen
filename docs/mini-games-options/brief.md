@@ -1,10 +1,33 @@
 # The secret menu on Home
 
-**Recommend one secret menu with four independent games.** The owner asked for the original three plus a harder brain teaser. Let a cook choose a favourite and compare scores for that game alone. Each game gets a daily challenge, personal best and optional kitchen ladder. Four games cost more to test, especially the timing game. Fridge Raid was the first choice of six out of seven when recommending just one.
+**Recommend one secret menu with four independent games.** The owner asked for the original three plus a harder brain teaser. Let a cook choose a favourite and compare scores for that game alone. Each game has its own practice best and optional ladder. Pantry Pairs now deals fresh cards. The other three use a sample day. Four games cost more to test, especially the timing game. Fridge Raid was the first choice of six out of seven when recommending just one.
 
 **Chosen** by the owner on 17 December 2026, the three games and a harder fourth. Chef’s Code is the proposed extra. Study only.
 
 [Play all four games](index.html) · [Compare the games](menu-1280.png) · [Find the egg](egg-390.png) · [Try a score](ladder-390.png)
+
+## Replay changes after the phone trial
+
+On 17 December the owner asked for more excitement, fresh memory levels, a harder burger stack and an easier Fridge Raid. The first trial at `b50920b1` dealt the same 12 cards on reload and replay. A memorised round scored 750 twice. The eight burger drops always aimed at the centre. Seven fridge moves took 14 taps.
+
+**Quick check. Keep the four choices.** Put difficulty in the play itself. Keep controls in place, the next action clear and each score visible where it happens. No setup, typing, printing or Admin. A player can undo a fridge move where it happened. There is no extra navigation or change to a service page. This is role-based analysis and a working study, without staff research.
+
+| Game | How it plays now | Taps from choosing the game through See results, before and after |
+| --- | --- | --- |
+| [Pantry Pairs](pairs-390.png) | Deal from 12 foods. Match 3, 4, 6, 8 and 10 pairs. Each level starts on its own. | 14 to 64 minimum for five levels. Two taps per turn as before. |
+| [Burger Drop](burger-390.png) | Warm-up, Rush, Precision. The striped zone shifts, then narrows from five slots to three to one. | 11 to 13 including Start. The two extra drops are part of the challenge. |
+| [Fridge Raid](fridge-390.png) | Tap any food in a bright group. The badge gives its value. Singles cost nothing. Undo works through the last move. | 16 to 9 for seven valid groups. No separate Clear. |
+| [Chef’s Code](code-390.png) | Same five clues, hints, Undo and penalties. | 8 to 8 minimum. |
+
+A pair starts at 100. Each consecutive match adds 25 to the next pair up to 200. Finish within twice the number of pairs in turns for another 100 per level. Missing the bonus never blocks the next level. The longest streak shows in results. A burger hit starts at 100 and rises by 25 for each hit in a row up to 175. A miss earns less according to distance and resets the streak. Fridge groups score their size squared. The practice ladder uses invented rivals. Fresh deals vary in difficulty, so a memory score is for friendly comparison only.
+
+### Checks on the revised preview
+
+- **Checked in Chrome.** Source and single-file copies at 320 × 568, 375 × 667, 390 × 844, 768 × 1024, 1280 × 900 and 1920 × 1080, with the study fonts. Played all four games through results, best, practice post and replay. Five mascot taps still reveal Play. At 390 all four choices end by 735 px. No sampled sideways scroll or target smaller than 44 px. The shortest phones scroll for the menu and logic clues.
+- **Pantry Pairs.** Checked 1,000 fresh deals for each level. Every food had exactly one match. Checked a repeated tap, mismatches, the 6,450 maximum with all bonuses, playing beyond the bonus and leaving before the next deal. Starting a new run changed the opening board.
+- **Burger Drop.** A tap guard initially swallowed hits on the first pass at layers eight and nine. Movement now starts after landing. A controlled frame clock hit every first pass for 1,600 points at five widths with both motion settings, including a pause and resume. Reduced motion uses fixed slots. The timing challenge remains.
+- **Fridge Raid.** A second quick tap could hide a score and the last board looked playable. The score now survives the extra tap and the last board dims. Undo restored score, board and refill order on moves one and seven. The same seven choices still scored 107. Undo and See results ended at 530 px on the shortest phone, down from 621 px during development.
+- **Contract fit.** Linear's steady controls, Headspace's plain instructions and Duolingo's immediate feedback keep the extra challenge on the board. Points rise from the action unless motion is reduced. White badge text measured 5.59 to 1 against the orange and the focus outline 14.35 to 1 against the board. Real phones, screen readers and a live ladder still need checks. No saved fields or service reads. Earlier rankings and original counts below describe the first trial.
 
 ## Four games together
 
@@ -14,11 +37,11 @@ Open the local playtest. Try the hidden entrance on Home. Tap the mascot five ti
 
 Chef’s Code is a five-place logic problem. The clues are all visible. Tap the five foods in order and check. Undo a pick for free. A new wrong order costs 25 points. Hint gives a position for 50. Scores start at 500. A repeat of the same wrong guess takes nothing more. Today’s hints and penalties carry through a replay in this open preview. Reloading resets the study. A real ladder needs to address that reset before it can claim fair daily results.
 
-### Combined preview checks
+### Original combined preview checks
 
 Focused follow-up with the UI and UX reviewer, skeptic and keeper. They supported separate games behind a single entrance. The UI and UX reviewer found the fourth action ended at 938 px on a 390 by 844 phone. Shorter copy and smaller posters brought all four actions above 757 px. The skeptic found a perfect replay could erase earlier hints. Penalties now survive replay. The keeper called for a separate ladder per game, player, venue and day and a bounded read only on opening.
 
-Checked in Chrome with the preview and its self-contained copy. The secret flow adds one game choice to the single-game counts below. From Home to a result with no mistakes takes 20 taps for A, 17 for B, 22 for C and 14 for D. One tap posts to the practice ladder under a made-up name. Exit costs one tap from a round. The combined menu’s last Play ends at 757, 918, 653 and 662 px on the four main widths. Short phones can scroll. No work list is part of this preview. No extra sheet.
+In the original trial, checked in Chrome with the preview and its self-contained copy. The secret flow adds one game choice to the single-game counts below. From Home to a result with no mistakes takes 20 taps for A, 17 for B, 22 for C and 14 for D. One tap posts to the practice ladder under a made-up name. Exit costs one tap from a round. The combined menu’s last Play ends at 757, 918, 653 and 662 px on the four main widths. Short phones can scroll. No work list is part of this preview. No extra sheet.
 
 For D, checked all 120 permutations against the visible clues at every size. Only one fit. The three clue patterns also each have a unique answer before swapping the food labels. A wrong guess followed by the same guess, Undo, a hint and a correct solution gave 425 points. Replaying kept that ceiling. The six sizes also covered separate practice posts and bests for each game. Keyboard and assistive technology coverage for all four games is incomplete. The puzzle is untimed, with visible numbers, named foods and feedback after each pick. It follows the same paper and status rules as C. Its longer clues need more scrolling on short phones.
 
@@ -125,7 +148,7 @@ Todoist's entry defaults are not relevant. Nothing is entered. Nobody needs to p
 - **Risk / Not evidenced.** Real long greetings, missing mascot art, a hidden tab during a round, the shuffle through midnight, and a late download after leaving Home. Use a disposable Home visit, cancel on navigation or lock and test the complete shell with reminders and enlarged text. No testing with staff, real identities or live screens.
 - **Risk / Not evidenced.** Real reads and writes. Use [private access](../private-kitchen-access.md), [sessions](../device-sessions.md) and [venue boundaries](../venues.md). Before exposing a ladder, test refusals and pending posts with explicit retry, competing improvements, yesterday's score at midnight, the 04:00 unlock, handover, scope by venue, role and author and bounded queries on the emulator. A locally computed score alone cannot prove a fair result. Avoid rewards. Loading, empty, saving, saved, not sent and server failure are not applicable to the offline example data.
 
-### Pictures
+### Pictures of the revised preview
 
 | Width | Implemented Home | Implemented Prep | Preview menu | A | B | C |
 | --- | --- | --- | --- | --- | --- | --- |

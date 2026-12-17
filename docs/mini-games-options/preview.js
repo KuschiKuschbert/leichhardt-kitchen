@@ -6,16 +6,16 @@ const day = '17 Dec';
 const daySeed = 20261217;
 const games = {
   A: { title: 'Pantry Pairs', kind: 'Memory', pose: 'recipe-reading', icons: [2, 4],
-    pitch: 'Find six pairs in 12 turns.',
-    rule: 'Tap two cards. Each pair earns 100 points. Find all six for 25 extra per turn left.',
-    rivals: [700, 625, 500, 300] },
+    pitch: 'Five levels. Fresh cards every run.',
+    rule: 'Match pairs in a row for extra points. Finish within the turn target for 100 more.',
+    rivals: [4400, 4050, 3775, 3525] },
   B: { title: 'Burger Drop', kind: 'Timing', pose: 'burger', icons: [0, 1],
-    pitch: 'Stack eight layers on target.',
-    rule: 'Drop each layer on the centre line. The closer you get, the more you score. Up to 100 per drop.',
-    rivals: [694, 605, 519, 410] },
+    pitch: 'Ten layers. A shifting target.',
+    rule: 'Hit the striped zone for a streak. It shifts and shrinks as the layers speed up.',
+    rivals: [1275, 1025, 850, 615] },
   C: { title: 'Fridge Raid', kind: 'Strategy', pose: 'ready-to-cook', icons: [3, 5],
-    pitch: 'Clear groups in seven moves.',
-    rule: 'Tap matching foods that share an edge. Three together score 3 × 3 = 9.',
+    pitch: 'Tap a group to clear it.',
+    rule: 'Tap any bright group to score.',
     rivals: [145, 102, 76, 48] },
   D: { title: 'Chef’s Code', kind: 'Logic · Hard', pose: 'build', icons: [4, 2],
     pitch: 'Solve five clues. One order fits.',
@@ -48,7 +48,7 @@ function menu(secret = false) {
   const header = secret ? gameBar('Daily games', 'Back to Home') :
     '<header class="top"><span class="brand"><i>KB</i> Kitchen Book</span><span class="stamp">Playtest</span></header>';
   show(header +
-    '<section class="intro"><h1>The secret menu</h1><p>Four daily games. Beat your best or take on the kitchen.</p>' +
+    '<section class="intro"><h1>The secret menu</h1><p>Beat your best or take on the kitchen.</p>' +
     '<div class="choices">' + Object.entries(games).map(([id, g]) =>
       '<article class="choice paper"><figure class="poster"><span>' + id + '</span>' + mascot(g.pose) + g.icons.map(food).join('') + '</figure>' +
       '<div><span class="eyebrow">' + g.kind + '</span><h2>' + g.title + '</h2><p>' + g.pitch + '</p>' +
@@ -129,12 +129,56 @@ function generator(seed) {
     return Math.floor(state / 4294967296 * n);
   };
 }
+// Pick different foods as well as new positions. Avoid a repeat opening deal within a session.
+let previousOpening;
+function freshDeck(count) {
+  function shuffle(items) {
+    for (let i = items.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [items[i], items[j]] = [items[j], items[i]];
+    }
+    return items;
+  }
+  const foods = shuffle([...foodNames.keys()]).slice(0, count);
+  const deck = shuffle(foods.concat(foods));
+  if (count === 3) {
+    if (deck.join() === previousOpening) {
+      const j = deck.findIndex(f => f !== deck[0]);
+      [deck[0], deck[j]] = [deck[j], deck[0]];
+    }
+    previousOpening = deck.join();
+  }
+  return deck;
+}
+// Let the points rise from the tap without changing the size or position of any control.
+function celebrate(el, value) {
+  if (reduced.matches) return;
+  const rect = el.getBoundingClientRect();
+  const badge = document.createElement('span');
+  badge.className = 'burst';
+  badge.setAttribute('aria-hidden','true');
+  badge.textContent = '+' + value;
+  badge.style.left = rect.left + rect.width/2 + window.scrollX + 'px';
+  badge.style.top = rect.top + rect.height/2 + window.scrollY + 'px';
+  root.append(badge);
+  if (value >= 16) {
+    for (let i=0; i<8; i++) {
+      const spark = document.createElement('i');
+      const angle = Math.PI*i/4;
+      spark.style.setProperty('--dx', Math.round(30*Math.cos(angle)) + 'px');
+      spark.style.setProperty('--dy', Math.round(28*Math.sin(angle)) + 'px');
+      badge.append(spark);
+    }
+  }
+  badge.addEventListener('animationend', e => { if (e.target === badge) badge.remove(); });
+}
 function play(id) {
   current = id;
   const g = games[id];
-  show(gameBar('Daily challenge · ' + day) + '<section class="sheet paper">' +
+  const rule = id === 'B' && reduced.matches ? 'Drop when a marked slot lights up. Hit several in a row for a bonus.' : g.rule;
+  show(gameBar(id === 'A' ? 'Fresh shuffle' : 'Daily challenge · ' + day) + '<section class="sheet paper">' +
     '<div class="head"><div><span class="eyebrow">' + g.kind + '</span><h1>' + g.title + '</h1></div>' + mascot(g.pose) + '</div>' +
-    '<p>' + g.rule + '</p><div class="score"><span id="turn"></span><strong id="points"></strong>' +
+    '<p>' + rule + '</p><div class="score"><span id="turn"></span><strong id="points"></strong>' +
     '<span class="count">' + (best[id] === undefined ? 'First go' : 'Best ' + best[id]) + '</span></div>' +
     '<div id="board"></div><p role="status" id="reply"></p><div id="action"></div></section>');
   byId('back').onclick = exitGame;
@@ -151,143 +195,214 @@ function play(id) {
     byId('action').innerHTML = '<button class="primary" id="go">' + label + '</button>';
     byId('go').onclick = fn;
   }
-  function finish() {
+  function finish(summary = '') {
     const isBest = best[id] === undefined || score > best[id];
     best[id] = Math.max(score, best[id] ?? 0);
-    results(id, score, isBest);
+    results(id, score, isBest, summary);
   }
   if (id === 'A') {
-    const deck = [...foodNames.keys(), ...foodNames.keys()];
-    for (let i = deck.length - 1; i > 0; i--) {
-      const j = random(i + 1);
-      [deck[i], deck[j]] = [deck[j], deck[i]];
-    }
-    board.className = 'grid';
-    let turns = 0, pairs = 0, first = -1, miss = [];
-    function cover(i) {
-      const btn = board.children[i];
-      btn.className = 'card';
-      btn.textContent = '?';
-      btn.setAttribute('aria-label', 'Card ' + (i+1) + ', face down');
-    }
-    deck.forEach((piece, i) => {
-      const btn = document.createElement('button');
-      board.append(btn);
-      cover(i);
-      btn.onclick = () => {
-        if (first === i || btn.disabled) return;
-        miss.forEach(cover);
-        miss = [];
-        btn.className = 'card open';
-        btn.innerHTML = food(piece);
-        const name = foodNames[piece];
-        btn.setAttribute('aria-label', 'Card ' + (i+1) + ', ' + name);
-        if (first === -1) {
-          first = i;
-          update('Turn ' + (turns+1) + ' of 12', name + '. Pick another card.');
-          return;
-        }
-        turns++;
-        const match = deck[first] === piece;
-        if (match) {
-          pairs++;
-          score += 100;
-          for (const j of [first, i]) {
-            board.children[j].className = 'card paired';
-            board.children[j].disabled = true;
-          }
-        } else miss = [first, i];
-        first = -1;
-        const done = pairs === 6 || turns === 12;
-        if (pairs === 6) score += (12-turns)*25;
-        update('Turn ' + (done ? turns : turns+1) + ' of 12', done ? pairs + ' of 6 pairs found.' :
-          match ? name + ' pair! +100' : 'Different foods. Pick a card to try again.');
-        if (done) {
-          [...board.children].forEach(b => b.disabled = true);
-          action('See results', finish);
-          byId('go').focus();
-        }
+    const sizes = [3, 4, 6, 8, 10];
+    const coverArt = svgArt('<path d="M10 42H50M5 48H55M12 37A18 18 0 0 1 48 37ZM30 19V13M26 13H34" stroke="currentColor"/><path d="M8 12V20M4 16H12M49 8V16M45 12H53" stroke="#F08A4B"/>');
+    let level = 0, timer, chain = 0, peak = 0;
+    cleanUp = () => clearTimeout(timer);
+    board.className = 'grid memory';
+    function deal(welcome) {
+      const count = sizes[level];
+      const deck = freshDeck(count);
+      const limit = 2 * count;
+      const cols = [3, 4, 4, 4, 5][level];
+      let first = -1, miss = [], turns = 0, pairs = 0;
+      const status = () => pairs + '/' + count + ' pairs';
+      const track = root.querySelector('.track');
+      track.innerHTML = sizes.map((_,j) => '<i class="' + (j < level ? 'won' : j === level ? 'here' : '') + '"></i>').join('');
+      root.querySelector('.eyebrow').textContent = 'Level ' + (level+1) + ' of 5';
+      const target = () => {
+        byId('goal').textContent = turns < limit ? 'Turns left for bonus · ' + (limit-turns) : 'Keep matching';
       };
-    });
-    update('Turn 1 of 12', 'Pick a card.');
+      board.style.setProperty('--cols', cols);
+      board.replaceChildren();
+      function cover(i) {
+        const btn = board.children[i];
+        btn.className = 'card';
+        btn.innerHTML = coverArt;
+        btn.setAttribute('aria-label', 'Card ' + (i+1) + ', face down');
+      }
+      deck.forEach((piece, i) => {
+        const btn = document.createElement('button');
+        board.append(btn);
+        cover(i);
+        btn.onclick = () => {
+          if (first === i || btn.disabled) return;
+          miss.forEach(cover);
+          miss = [];
+          btn.className = 'card open';
+          btn.innerHTML = food(piece);
+          const name = foodNames[piece];
+          btn.setAttribute('aria-label', 'Card ' + (i+1) + ', ' + name);
+          if (first === -1) {
+            first = i;
+            update(status(), name + '. Find its match.');
+            return;
+          }
+          turns++;
+          target();
+          const other = first;
+          first = -1;
+          if (deck[other] !== piece) {
+            miss = [other, i];
+            chain = 0;
+            update(status(), 'No match. Tap to try again.');
+            return;
+          }
+          pairs++;
+          peak = Math.max(peak, ++chain);
+          const complete = pairs === count;
+          const bonus = complete && turns <= limit ? 100 : 0;
+          const points = 100 + Math.min(chain - 1, 4) * 25 + bonus;
+          score += points;
+          for (const j of [other, i]) {
+            const tile = board.children[j];
+            tile.className = 'card paired';
+            tile.disabled = true;
+            tile.setAttribute('aria-label', name + ', matched');
+          }
+          celebrate(btn, points);
+          const feedback = chain > 1 ? chain + ' in a row!' : name + ' pair!';
+          if (!complete) {
+            update(status(), feedback + ' +' + points);
+            if (btn.matches(':focus-visible') || document.activeElement === document.body) {
+              board.querySelector('.card:not(:disabled)').focus({preventScroll:true});
+            }
+            return;
+          }
+          const last = level === sizes.length - 1;
+          track.children[level].className = 'won';
+          byId('goal').textContent = bonus ? 'Bonus +100' : 'Level clear';
+          update(status(), (last ? 'All five levels clear!' : 'Level ' + (level+1) + ' clear!') + ' +' + points);
+          if (last) {
+            action('See results', () => finish('5 levels cleared · Best streak ' + peak));
+            byId('go').focus({preventScroll:true});
+          } else {
+            timer = setTimeout(() => {
+              level++;
+              deal('Level ' + (level+1) + '! Find ' + sizes[level] + ' pairs.');
+              board.firstElementChild.focus({preventScroll:true});
+            }, 1100);
+          }
+        };
+      });
+      target();
+      update(status(), welcome);
+    }
+    board.insertAdjacentHTML('beforebegin', '<div class="round"><div class="track" aria-hidden="true"></div><span id="goal"></span></div>');
+    deal('Turn over two cards.');
   } else if (id === 'B') {
-    const sequence = ['patty','cheese','lettuce','tomato','patty','cheese','lettuce','bun'];
+    const sequence = ['patty','cheese','lettuce','tomato','bacon','patty','cheese','onion','lettuce','bun'];
     const offsets = sequence.map(() => random(2) ? 1 : -1);
+    // Centre first, then shift the target. The final three need a single-slot hit.
+    const targets = [5,5,5,3,7,4,6,3,7,5];
+    const speeds = [2550,2300,2150,2000,1900,1800,1700,1550,1450,1320];
     board.className = 'grill';
-    function add(type, pos) {
+    board.innerHTML = '<div id="zone"></div><div id="slots" hidden>' + '<i></i>'.repeat(11) + '</div>';
+    const slots = byId('slots'), zone = byId('zone');
+    const centre = n => 50 + (n-5)*5.6;
+    let i = 0, frame, began, active, last = -Infinity, shift = 0, hits = 0, streak = 0;
+    const landingTime = 230;
+    const radius = () => i < 3 ? 2 : i < 7 ? 1 : 0;
+    const progress = () => 'Layer ' + (i+1) + ' of ' + sequence.length;
+    const label = () => 'Drop ' + sequence[i];
+    function aim() {
+      root.querySelector('.eyebrow').textContent = i < 3 ? '1 / 3 · Warm-up' : i < 7 ? '2 / 3 · Rush' : '3 / 3 · Precision';
+      zone.style.left = centre(targets[i]) + '%';
+      zone.style.width = (radius()*2+1)*5.6 + '%';
+      [...slots.children].forEach((el, n) => el.classList.toggle('target', Math.abs(n-targets[i]) <= radius()));
+    }
+    function add(type) {
       const el = document.createElement('div');
       el.className = 'layer';
       el.innerHTML = layer(type);
-      el.style.bottom = pos + 'px';
       board.append(el);
       return el;
     }
-    add('base', 19);
-    const step = () => Math.min(18, board.clientWidth * .045, (board.clientHeight - 75) / 8);
-    let i = 0, frame, began, active, last = -Infinity, shift = 0;
+    const base = add('base');
+    base.style.bottom = '19px';
     function fly(t) {
-      if (began === undefined) began = t;
-      const period = 2400 - i*165;
-      const phase = (Math.max(0, t - began) % period) / period;
+      // Let the last layer land before the next one moves. Every target is reachable on its first pass.
+      if (began === undefined) began = t + landingTime;
+      const phase = (Math.max(0, t - began) % speeds[i]) / speeds[i];
       shift = (Math.abs(phase*4 - 2) - 1) * offsets[i];
-      // Reduced motion keeps the ingredient still. Light one fixed slot at a time.
+      // Reduced motion keeps the food still and lights one of eleven fixed slots.
       if (reduced.matches) {
         active.style.left = '50%';
-        [...byId('slots').children].forEach((el, n) => el.classList.toggle('lit', n === Math.round(5 + shift*5)));
-      } else active.style.left = (50 + 29*shift) + '%';
-      byId('slots').hidden = !reduced.matches;
+        [...slots.children].forEach((el, n) => el.classList.toggle('lit', n === Math.round(5 + shift*5)));
+      } else active.style.left = centre(5 + shift*5) + '%';
+      slots.hidden = !reduced.matches;
       frame = requestAnimationFrame(fly);
     }
     function next() {
-      active = add(sequence[i], 0);
-      active.style.bottom = 'auto';
+      aim();
+      active = add(sequence[i]);
       active.classList.add('active');
       began = undefined;
       fly(performance.now());
     }
     function drop() {
       const t = performance.now();
-      if (t - last < 250) return;
+      if (t - last < landingTime) return;
       last = t;
       cancelAnimationFrame(frame);
-      const gained = Math.round(100 * (1-Math.abs(shift)));
-      const startY = active.getBoundingClientRect().top;
+      const slot = 5 + shift*5;
+      const distance = Math.abs(slot - targets[i]);
+      const hit = Math.abs(Math.round(slot) - targets[i]) <= radius();
+      streak = hit ? streak+1 : 0;
+      if (hit) hits++;
+      const extra = Math.min(3, Math.max(0, streak-1)) * 25;
+      const gained = hit ? 100 + extra : Math.max(0, 75 - Math.round(distance*12));
       score += gained;
+      const start = active.getBoundingClientRect();
       active.classList.remove('active');
-      active.style.left = (50 + 15*shift) + '%';
-      active.style.bottom = 19 + (++i)*step() + 'px';
+      active.style.left = (50 + 1.95*(slot-5)) + '%';
+      active.style.setProperty('--height', ++i);
       if (!reduced.matches) {
-        const rise = startY - active.getBoundingClientRect().top;
-        const drift = board.clientWidth * .14 * shift;
-        active.animate([{translate:drift + 'px ' + rise + 'px'}, {translate:'0 0'}],
-          {duration:190, easing:'cubic-bezier(.45,0,.8,.65)'});
+        const end = active.getBoundingClientRect();
+        if (hit) celebrate(active, gained);
+        active.animate([
+          {translate:(start.left-end.left) + 'px ' + (start.top-end.top) + 'px', easing:'ease-in'},
+          {translate:'0 0', scale:'1.04 .83', offset:.76},
+          {translate:'0 -3px', scale:'.99 1.05', offset:.89},
+          {translate:'0 0', scale:'1'}
+        ], {duration:landingTime});
       }
-      const message = gained >= 95 ? 'Bullseye!' : gained >= 75 ? 'Nice drop!' : 'Landed.';
-      update(i === 8 ? '8 layers' : 'Layer ' + (i+1) + ' of 8', message + ' +' + gained + ' points');
-      if (i < 8) next();
-      else {
-        byId('slots').hidden = true;
-        action('See results', finish);
-        byId('go').focus();
+      const text = hit ? (extra ? streak + ' in a row!' : 'On target!') :
+        (slot < targets[i-1] ? 'Too far left.' : 'Too far right.');
+      const done = i === sequence.length;
+      update(done ? hits + '/10 on target' : progress(), text + ' +' + gained);
+      if (!done) {
+        next();
+        byId('go').textContent = label();
+      } else {
+        slots.hidden = zone.hidden = true;
+        action('See results', () => finish(hits + ' of 10 on target'));
+        byId('go').focus({preventScroll:true});
       }
     }
-    board.insertAdjacentHTML('beforeend','<div hidden id="slots">' + '<i></i>'.repeat(11) + '</div>');
-    update('Layer 1 of 8', reduced.matches ? 'Drop when the centre slot lights up.' : 'Tap Drop when the layer lines up.');
-    function start() {
+    aim();
+    slots.hidden = !reduced.matches;
+    const tip = reduced.matches ? 'Watch for the outlined slots.' : 'Line up the pointer with the stripe.';
+    update(progress(), tip);
+    function ready() {
       last = performance.now();
-      next();
-      action('Drop', drop);
+      action(label(), drop);
       byId('go').focus({preventScroll:true});
     }
-    action('Start stacking', start);
+    action('Start stacking', () => { next(); ready(); });
     function pause() {
-      if (!document.hidden || !active || i === 8) return;
+      if (!document.hidden || !active || i === sequence.length) return;
       cancelAnimationFrame(frame);
       action('Resume stacking', () => {
         began = undefined;
         fly(performance.now());
-        action('Drop', drop);
-        byId('go').focus();
+        ready();
       });
     }
     document.addEventListener('visibilitychange', pause);
@@ -347,7 +462,7 @@ function play(id) {
       score = Math.max(0, 500 - wrongOrders.size * 25 - usedHints.length * 50);
       byId('hints').textContent = usedHints.join(' ');
       update(solved ? 'Code cracked' : 'Worth up to', text);
-      if (solved) action('See results',finish);
+      if (solved) action('See results', () => finish());
       else {
         action('Check order', check);
         byId('go').disabled = picks.length !== 5;
@@ -383,30 +498,22 @@ function play(id) {
     refresh('Tap a food to fill the next spot.');
   } else {
     board.className = 'grid pop';
-    const pieces = Array.from({length:25}, () => random(4));
-    let selection = [], moves = 0;
-    // Tab goes straight to the point preview after a pick. Arrows can still change the pick.
-    board.onkeydown = e => {
-      const i = [...board.children].indexOf(e.target);
-      if (i < 0 || moves === 7) return;
-      if (e.key === 'Tab' && !e.shiftKey && selection.includes(i)) {
-        e.preventDefault();
-        byId('go').focus();
-        return;
-      }
-      const delta = { ArrowLeft:-1, ArrowRight:1, ArrowUp:-5, ArrowDown:5 }[e.key];
-      if (!delta) return;
-      e.preventDefault();
-      if (Math.abs(delta) === 1 && Math.floor((i+delta)/5) !== Math.floor(i/5)) return;
-      board.children[i + delta]?.focus();
-    };
-    byId('action').onkeydown = e => {
-      if (e.key === 'Tab' && e.shiftKey && selection.length) {
-        e.preventDefault();
-        board.children[selection[0]].focus();
-      }
-    };
-    function group(index) {
+    // Keep a cursor into a fixed refill order so Undo also restores the next drop.
+    const supply = [];
+    let cursor = 0;
+    function take() {
+      if (cursor === supply.length) supply.push(random(4));
+      return supply[cursor++];
+    }
+    let pieces = Array.from({length:25}, take), lastTap = -Infinity;
+    const moves = [];
+    const groups = [];
+    const undo = document.createElement('button');
+    undo.className = 'second';
+    undo.id = 'undo';
+    undo.textContent = 'Undo move';
+    byId('action').append(undo);
+    function connected(index) {
       const found = new Set([index]);
       for (const n of found) {
         for (const j of [n-5,n+5,n-1,n+1]) {
@@ -416,71 +523,116 @@ function play(id) {
       }
       return [...found];
     }
-    function paint() {
+    function paint(message) {
+      groups.length = 0;
+      const done = moves.length === 7;
+      board.classList.toggle('finished', done);
+      if (!pieces.some((_,i) => connected(i).length > 1)) pieces[1] = pieces[0];
       for (const [i, el] of [...board.children].entries()) {
-        const chosen = selection.includes(i);
-        el.className = 'tile' + (chosen ? ' chosen' : '');
-        el.setAttribute('aria-pressed', String(chosen));
-        el.setAttribute('aria-label', foodNames[pieces[i]] + ', row ' + (Math.floor(i/5)+1) + ', column ' + (i%5+1));
-        el.innerHTML = food(pieces[i]);
+        if (!groups[i]) {
+          const group = connected(i);
+          group.forEach(j => groups[j] = group);
+        }
+        const group = groups[i], alone = group.length === 1;
+        const value = group.length ** 2;
+        el.className = 'tile' + (alone ? ' single' : '');
+        el.classList.toggle('across', i%5 !== 4 && group.includes(i+1));
+        el.classList.toggle('down', group.includes(i+5));
+        el.disabled = done;
+        el.setAttribute('aria-disabled',String(alone || done));
+        el.setAttribute('aria-label', foodNames[pieces[i]] + ', row ' + (Math.floor(i/5)+1) + ', column ' + (i%5+1) +
+          (alone ? ', single' : ', clear ' + group.length + ' for ' + value + ' points'));
+        el.innerHTML = food(pieces[i]) + (!done && !alone && group[0] === i ? '<b>+' + value + '</b>' : '');
+      }
+      undo.disabled = !moves.length;
+      byId('go')?.remove();
+      const left = 7 - moves.length;
+      update(done ? 'Round over' : left + (left === 1 ? ' move left' : ' moves left'), message);
+      if (done) {
+        const result = document.createElement('button');
+        result.id = 'go';
+        result.className = 'primary';
+        result.textContent = 'See results';
+        result.onclick = () => finish('Biggest group · ' + Math.max(...moves.map(h => h.size)) + ' foods');
+        byId('action').append(result);
+        result.focus({preventScroll:true});
       }
     }
-    function prepare() {
-      selection = [];
-      if (!pieces.some((_,i) => group(i).length > 1)) pieces[1] = pieces[0];
-      paint();
-      byId('action').replaceChildren();
-    }
-    function clearGroup() {
-      if (selection.length < 2) return;
-      const gained = selection.length ** 2;
+    function clearGroup(i) {
+      const t = performance.now();
+      if (t-lastTap < 230 || moves.length === 7) return;
+      const selected = groups[i];
+      if (selected.length === 1) {
+        reply.textContent = 'Tap a bright group with a score.';
+        return;
+      }
+      lastTap = t;
+      const gained = selected.length ** 2;
+      const name = foodNames[pieces[i]];
+      moves.push({pieces:pieces.slice(), cursor, score, i, size:selected.length});
       score += gained;
-      moves++;
+      const falls = [];
       for (let x=0; x<5; x++) {
         const kept = [];
-        for (let i=x+20; i>=0; i-=5) if (!selection.includes(i)) kept.push(pieces[i]);
-        for (let i=x+20; i>=0; i-=5) pieces[i] = kept.shift() ?? random(4);
+        for (let j=x+20; j>=0; j-=5) if (!selected.includes(j)) kept.push(j);
+        const refill = 5-kept.length;
+        for (let j=x+20; j>=0; j-=5) {
+          const source = kept.shift();
+          pieces[j] = source === undefined ? take() : pieces[source];
+          falls[j] = source === undefined ? refill : (j-source)/5;
+        }
       }
-      const focus = selection[0];
-      prepare();
-      update(moves===7 ? '7 moves' : 'Move ' + (moves+1) + ' of 7', '+' + gained + ' points. ' + (moves===7 ? 'Fridge raided!' : 'Pick another group.'));
-      if (moves === 7) {
-        [...board.children].forEach(btn => btn.disabled = true);
-        action('See results', finish);
-        byId('go').focus();
-      } else board.children[focus].focus({preventScroll:true});
+      paint((selected.length >= 5 ? 'Big haul! ' : '') + name + ' × ' + selected.length + ' · +' + gained);
+      celebrate(board.children[i], gained);
+      if (!reduced.matches) falls.forEach((rows, j) => {
+        if (rows) board.children[j].querySelector('svg').animate([
+          {translate:'0 -' + Math.min(120, rows*65) + '%', opacity:0},
+          {translate:'0 0', opacity:1}
+        ], {duration:190, easing:'ease-out'});
+      });
     }
+    undo.onclick = () => {
+      root.querySelectorAll('.burst').forEach(b => b.remove());
+      const before = moves.pop();
+      pieces = before.pieces;
+      cursor = before.cursor;
+      score = before.score;
+      lastTap = -Infinity;
+      paint('Move undone. Pick a group.');
+      board.children[before.i].focus({preventScroll:true});
+    };
+    board.onkeydown = e => {
+      const i = [...board.children].indexOf(e.target);
+      const delta = { ArrowLeft:-1, ArrowRight:1, ArrowUp:-5, ArrowDown:5 }[e.key];
+      if (!delta || i < 0) return;
+      e.preventDefault();
+      if (Math.abs(delta) === 1 && Math.floor((i+delta)/5) !== Math.floor(i/5)) return;
+      board.children[i + delta]?.focus();
+    };
+    board.onfocusin = e => {
+      for (const btn of board.children) btn.tabIndex = btn === e.target ? 0 : -1;
+    };
     pieces.forEach((_, i) => {
       const btn = document.createElement('button');
+      btn.tabIndex = i ? -1 : 0;
+      btn.onclick = () => clearGroup(i);
       board.append(btn);
-      btn.onclick = () => {
-        selection = group(i);
-        if (selection.length < 2) {
-          selection = [];
-          byId('action').replaceChildren();
-          reply.textContent = 'That one stands alone. Pick a group.';
-        } else {
-          reply.textContent = foodNames[pieces[i]] + ' group, ' + selection.length + ' together.';
-          action('Clear for ' + selection.length**2 + ' points', clearGroup);
-        }
-        paint();
-      };
     });
-    prepare();
-    update('Move 1 of 7', 'The bigger the group, the better.');
+    paint('Bigger groups score more.');
   }
 }
-function results(id, score, isBest) {
+function results(id, score, isBest, summary) {
   const g = games[id];
   show(gameBar('Today · ' + day) +
     '<section class="sheet paper results"><span class="eyebrow">' + g.title + '</span>' + mascot('burger') +
     '<h1>' + (isBest && score > 0 ? 'New personal best!' : 'Round complete') + '</h1><div class="total">' + score + ' points</div>' +
+    (summary ? '<p class="recap">' + summary + '</p>' : '') +
     (best[id] > score ? '<b>Your best today · ' + best[id] + '</b>' : '') +
     '<details open><summary>Kitchen ladder</summary><p class="note">Made-up rivals. Post as Hash Brown to join them. Ties share a place.</p>' +
     '<ol class="ladder"></ol><div id="post"></div><div id="postAnswer" role="status"></div></details>' +
     '<button class="primary" id="again">Play again</button>' +
     (fromHome ? '<button class="try" id="choose">Choose another game</button>' : '') +
-    '<p class="note">A new game at midnight Queensland time.<br>This preview stays on 17 Dec. Reload to reset.</p></section>');
+    '<p class="note">' + (id === 'A' ? 'Fresh cards every run.' : 'This preview stays on 17 Dec.') + ' Reload to reset scores.</p></section>');
   byId('back').onclick = exitGame;
   byId('again').onclick = () => play(id);
   if (fromHome) byId('choose').onclick = () => menu(true);
