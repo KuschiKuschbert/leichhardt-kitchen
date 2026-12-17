@@ -10,6 +10,10 @@ Files: `docs/show-nights-options/brief.md`, `docs/show-nights-options/proposal.m
 
 The fix the council found, asked for by the owner: the ticketed shows keep their own read time, and the card says when they could not be read (`docs/events-options/brief.md`, The shows' own read time). Files: `scripts/nightly-events.mjs`, `js/functions.js` (`evLoad()`, `evHTML()`), `docs/firestore-usage.md`, `docs/head-chef-decisions.md`. Tests: `scripts/events-check.mjs`, `tests/fn-events.test.js`, `tests/proofs/shows-read.proof.js` (new), `tests/proofs/events-acts.proof.js` (its fixture shared).
 
+## The hidden games wear the book's flat look, 17 December 2026
+
+The owner found the secret menu and its games deeper and less flat than the rest of the app. `js/games/games.css` now uses only the book's levels: the one raised paper card (`--lift-raised`), flat buttons, tickets, tiles and boards, no sunburst behind the posters, no glow, bevel, blur or drop shadow, and the same kraft wall as `css/app.css`. Stripes that show a hit zone or a segment stay, because they carry meaning. `tests/depth-levels.test.js` now reads `js/games/games.css`, so a new glow fails there. Files: `js/games/games.css`, `tests/depth-levels.test.js`, `tests/proofs/games-flat.proof.js`, `docs/design-patterns.md`, `docs/session-map.md`. Tests: depth levels, kitchen games, game rounds, design patterns and safe text pass; the proof fails 4 of 4 checks on the old book and passes 4 of 4 on the new.
+
 ## The council on every open item, 17 December 2026
 
 The owner asked for a council on everything still open that needs him or the head chef, and took its recommendations: [open items council](open-items-council.md). It dropped the Claude summary, Chef looked for Pass and Prep and the old Drive files from `docs/open-work.md`, put the restore rehearsal with the owner ([backup recovery](backup-recovery.md#rehearse-one-restore)), and moved the show holiday and the "Was" labels to one January phone update. The push timer alarm is its own entry.
