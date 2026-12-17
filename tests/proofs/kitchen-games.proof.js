@@ -1,5 +1,18 @@
 // cd tests && npm run prove -- kitchen-games
 const G = require('../game-round');
+const fs = require('node:fs');
+const path = require('node:path');
+// The stand-in blocks external fonts. Use the council's copies of the book's
+// fonts on both sides to show the same menu width a cook sees on the phone.
+async function bookFonts(page) {
+  const faces = [['Barlow',400,'barlow'],['Barlow',600,'barlow-600'],['Barlow',700,'barlow-700'],
+    ['Barlow Condensed',700,'barlow-condensed'],['Caveat',700,'caveat']];
+  await page.addStyleTag({ content: faces.map(([family,weight,file]) => {
+    const data = fs.readFileSync(path.join(__dirname, '../../docs/cleaning-chef-options/fonts', file + '.woff2'));
+    return '@font-face{font-family:"' + family + '";font-weight:' + weight + ';src:url(data:font/woff2;base64,' + data.toString('base64') + ')}';
+  }).join('') });
+  await page.evaluate(list => Promise.all(list.map(([family,weight]) => document.fonts.load(weight + ' 16px "' + family + '"'))), faces);
+}
 module.exports = {
   title: 'The mascot acts out ten jokes and opens a personal game menu',
   asked: 'Give each joke its own reactions. Show each cook their name, personal counts and today’s kitchen totals. Keep the live team ladder behind tap seven.',
@@ -10,6 +23,7 @@ module.exports = {
     const ann = await G.open(b, { extra });
     const sam = await G.open(b, { extra, who: 'sam', deviceUid: 'other-phone' });
     try {
+      await Promise.all([bookFonts(ann), bookFonts(sam)]);
       // Clip the seven Home pictures to the greeting and mascot. Seven whole phones
       // here push the end of the sheet past the browser's image size limit.
       await ann.evaluate(() => {
