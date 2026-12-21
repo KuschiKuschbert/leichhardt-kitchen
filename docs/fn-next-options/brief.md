@@ -7,7 +7,7 @@ This is a study only. Nothing in the book changes. Files:
 - `packet.md`: the evidence every reviewer was given.
 - `today/`: today's pictures, taken by `today.cjs` from the show-season proof fixture. They are Preview pictures from the click-test stand-in.
 
-Status: round 1 done. The owner said "yes fix Duplicate and do round 2" (21 Dec 2026). Duplicate's fix is its own pull request (#1207). Round 2 below: the frame, designs A, B and C, the scores, the mix M and the recommendation. Waiting for the owner's choice.
+Status: round 1 done. The owner said "yes fix Duplicate and do round 2" (21 Dec 2026). Duplicate's fix is its own pull request (#1207). Round 2 below: the frame, designs A, B and C, the scores, the mix M and the recommendation. Chosen: the mix M (owner, "Yeah", 21 Dec 2026).
 
 ## Round 1 verdict: Build smaller (5 of 5)
 
@@ -201,3 +201,7 @@ Why it beats A alone: it meets frame point 3 (allergens one tap away on a phone)
 Review status: a lead synthesis of parts the scorers named, not re-scored as a whole. It adds no flow the reviews did not cover. Not evidenced: the trips shelf, a 12-platter, 8-round booking, Extra large text, the section screens, and contrast measured on screen (worked out from the colours: 7.7:1 or more, screen designer).
 
 Build, if chosen (two pull requests): (1) rules for `diet` and the emulator checks, published first; (2) the form, board, trips, sheet, card, Home and paper, with the click tests above. The owner decides; nothing is built until then.
+
+## Chosen
+
+The mix M (owner, 21 Dec 2026: "Yeah"). Built in two pull requests: the rule for `diet` with its emulator checks, published first, then the pages.
