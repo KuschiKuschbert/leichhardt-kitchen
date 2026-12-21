@@ -2,6 +2,10 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## KBSnap two screens line on the covers card, 21 December 2026
+
+KBSnap 2.12 makes one screen at each venue send the report; the others only keep their ODM logged in. KBSnap's data line now carries `screen=`. The night job notes each day's screens when two or more sent its report. The covers card's top line names them, with the fix on the extra screen. No new read, no rules change. Notes: `docs/kbsnap.md`, Two screens sent the report. Proof: `tests/proofs/covers-two-screens.proof.js`.
+
 ## KBSnap auto login and helper screens: service council, 21 December 2026
 
 The owner asked for KBSnap to log the ODM back in by itself, and how to stop several screens at one venue each sending a daily email. Round 1: Build smaller (4 of 5). The owner then said each ODM screen logs in by itself on the same account. Round 2: three designs, seven scorers (C first for 5 of 7), and a recommended mix checked by three of them: C's Welcome when the venue list knows, A's question when it cannot, a weekly email line, an action-first red note and a covers card line for two senders. The owner chooses. Brief: `docs/kbsnap-helper-screens-options/brief.md`.

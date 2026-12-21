@@ -177,3 +177,8 @@ All three cannot blend: B's first step and C's no question choose twice. The mix
 ## Chosen (owner, 21 Dec 2026)
 
 The mix. The owner accepts that a helper which stops is seen only by the cook at its screen. No kitchen PC screenshot first: the owner's photos are the reference, a stand-in of the login page tests the bar finder, and the first live tap is the proof. Built as KBSnap 2.12 (the kbsnap repository) and the book's covers card line (its own pull request).
+
+Built (21 Dec 2026). KBSnap 2.12 is a draft in the kbsnap repository. The book's line is in this pull request, with two changes from the picture above, both to match what was built:
+- It says "the covers report", not the venue's name. Each book is one venue.
+- The fix reads "untick Send the daily report from this screen". That is the tick box KBSnap 2.12 has in More settings.
+The night job keeps `two` on a day only when two or more PCs sent its report. Notes: `docs/kbsnap.md`, Two screens sent the report.

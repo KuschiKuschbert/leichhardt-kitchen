@@ -7260,6 +7260,8 @@ html:has(.tm-focus-page) {
 /* Lunch and dinner covers for the head chef (js/cover-chef.js, 13 Dec 2026, docs/kbsnap.md): quiet paper, words for
    every state, no colour that means anything new. */
 .cov-y { margin: 0; line-height: 1.45; }
+/* KBSnap 2.12: two screens sent one day's report. A plain bordered line, the same as Held for your look. */
+.cov-two { margin: 0; line-height: 1.45; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); padding: .75rem .9rem; }
 .cov-n { font-family: var(--display); font-size: 1.6rem; }
 .cov-held, .cov-gate { border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); padding: .75rem .9rem; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .cov-held p, .cov-gate p { margin: 0; flex-basis: 100%; }

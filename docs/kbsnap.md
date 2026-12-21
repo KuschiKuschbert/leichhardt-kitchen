@@ -157,6 +157,16 @@ Reads: `kbsnap/days`, `kbsnap/team` and `kbsnap/fixes` when the card first shows
 
 Rules: the head chef on their own PIN session (`config/main.headId`) and the admin read `days`, `team` and `fixes` and write `fixes` (only those fields, `teamOn` a bool, at most 400 days, `v` one up). Nobody reads `kbsnap/cheer`; `cheer/<id>` is read only by its person (step 3, below). Tests: `tests/covers-chef.test.js`, `tests/rules/access.test.mjs`, `tests/rules/client-shapes.test.mjs`; proof `tests/proofs/covers-chef.proof.js`.
 
+## Two screens sent the report (KBSnap 2.12, 21 December 2026)
+
+One screen at each venue sends the daily report. The others only keep their ODM logged in (`docs/kbsnap-helper-screens-options/brief.md`, Chosen).
+
+- **KBSnap's data line** gains `screen=<name>` after the venue, from 2.12. The name is plain words, at most 40 characters. The night job keeps it when it is plain words and drops it otherwise (`readDataLine` in `scripts/kbsnap-core.mjs`).
+- **The night job** (`pickDays`) notes which screens sent each day's report. The key is the PC, or the screen name when no PC is given. A quiet copy or a correction from the same PC counts once. A day gets `two: [names]` (the screen name, else the PC, at most 5) only when two or more sent its report. All screens send from the venue's account, so the sender check is unchanged.
+- **The covers card's top line** (`twoHTML()` in `js/cover-chef.js`, at `?v=4`) names the newest such day in the last 7, the screens and the fix: "Two screens sent the covers report on Sun, 20 Dec: Kitchen ODM 1 and Kitchen ODM 2. Only one should. On the one that should not send: the KB icon by the clock, Settings, More settings, untick Send the daily report from this screen." With more days it reads "on 3 days this week, the last on ...". A name that is not plain words is dropped, never drawn. It comes from the read the card already makes: no new read or write, and no rules change.
+
+Tests: the `two` and `screen=` checks in `scripts/kbsnap-check.mjs`, the two screens checks in `tests/covers-chef.test.js`, a row in `tests/safe-text.test.js`. Proof: `tests/proofs/covers-two-screens.proof.js`.
+
 ## The line on Home (step 3 of 4, 14 December 2026)
 
 On a morning the night job wrote a cook their line (`cheer/<id>`, only while the head chef has the team's lines on), the mascot says it in the welcome bubble on Home instead of the welcome: "You and 6 others sent out 341 meals yesterday." Nothing else on Home moves.
@@ -165,7 +175,7 @@ On a morning the night job wrote a cook their line (`cheer/<id>`, only while the
 - **Never kept on the device.** The words live in the page's memory and show only to their own person. A lock, Not me or another name shows that person's own words; the first person's line comes back with them, with no second read. Only "no line today" is kept on the device (`lk.cheer.<id>`, the day), so a reload does not ask again.
 - **A line about working today** (`onToday`) shows only when the phone holds today's saved team plan with the person on it (`LK_PREP.cheerOnToday()`, no read). Otherwise the next line, or the welcome.
 - **The head chef** also sees "Not right? Change" under their line, to the covers card on their panel.
-- **Fix from tomorrow** (owner, 14 Dec 2026). Lines are not taken back. When the head chef changes last night's number after the night job wrote this morning's lines (`kbsnap/team` dated today), the covers card says "Today's lines already went out with the old number. Tomorrow's use yours." (`js/cover-chef.js` at `?v=3`).
+- **Fix from tomorrow** (owner, 14 Dec 2026). Lines are not taken back. When the head chef changes last night's number after the night job wrote this morning's lines (`kbsnap/team` dated today), the covers card says "Today's lines already went out with the old number. Tomorrow's use yours." (`js/cover-chef.js`, now at `?v=4`).
 - **Serve** (the mascot's play for a record) is left out: there is no Serve sheet in `art/mascot/` yet.
 
 Cost: 1 read on the person's first Home view after each page load while they have a line that day (the page reloads about once a day, at 04:00), none again that day after a day with no line, and at most one more an hour while the night's record is not in. Rules: `cheer/{pid}` is read by its own person on their own session and the admin, nobody else (the head chef included); nobody writes it from a phone. Tests: `tests/covers-home.test.js`, the cheer rows in `tests/rules/access.test.mjs` and `tests/rules/client-shapes.test.mjs`, the Fix from tomorrow check in `tests/covers-chef.test.js`; proof `tests/proofs/covers-home.proof.js`.
