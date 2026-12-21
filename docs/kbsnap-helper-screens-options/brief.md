@@ -173,3 +173,7 @@ All three cannot blend: B's first step and C's no question choose twice. The mix
 1. The mix above (recommended), or C, A or B as drawn.
 2. A helper that stops is seen only by the cook at its screen: accept, or ask for a way for helpers to be heard (that needs a sending account or a new service, a bigger change).
 3. Before building: one KBSnap probe screenshot of the logged out ODM from the kitchen PC, to prove where the bar is.
+
+## Chosen (owner, 21 Dec 2026)
+
+The mix. The owner accepts that a helper which stops is seen only by the cook at its screen. No kitchen PC screenshot first: the owner's photos are the reference, a stand-in of the login page tests the bar finder, and the first live tap is the proof. Built as KBSnap 2.12 (the kbsnap repository) and the book's covers card line (its own pull request).
