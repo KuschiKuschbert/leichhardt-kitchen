@@ -80,11 +80,11 @@ module.exports = {
     await P.check('The card\'s line starts with Dietary needs 2 coeliac', async () => /^Dietary needs 2 coeliac, 1 nut allergy, 3 vegetarian/.test(((await L.txt(p, '.fn-card .fn-cnote')) || '').replace(/\s+/g, ' ').trim()));
     await p.context().close();
     p = await L.open(b, '#/', { who: 'ann', extra: Object.fromEntries(Object.entries(seeded).filter(([k]) => !/functions\/(jones|club)$/.test(k))), width: 390, wait: 1500 });
-    await P.step('Home: Function tomorrow has a Dietary needs row above Notes', p, async () => {
+    await P.step('Home: Function tomorrow has one Dietary needs row, counts then the notes', p, async () => {
       await L.waitFor(p, () => !!document.querySelector('#fn-hm .fn-hu-facts'), null, 6000);
       await p.evaluate(() => document.querySelector('#fn-hm').scrollIntoView({ block: 'start' }));
     });
-    await P.check('Home says Dietary needs 4 gluten free, 2 vegan', async () => (await p.$$eval('#fn-hm .fn-hu-facts > div', l => l.map(x => x.textContent.replace(/\s+/g, ' ').trim()))).indexOf('Dietary needs4 gluten free, 2 vegan') >= 0);
+    await P.check('Home says Dietary needs 4 gluten free, 2 vegan', async () => (await p.$$eval('#fn-hm .fn-hu-facts > div', l => l.map(x => x.textContent.replace(/\s+/g, ' ').trim()))).some(x => /^Dietary needs4 gluten free, 2 vegan/.test(x)));
     await p.context().close();
 
     // the run sheet

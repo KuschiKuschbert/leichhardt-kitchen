@@ -126,7 +126,7 @@ const setV = async (p, sel, v) => { await p.fill(sel, v); await p.$eval(sel, e =
   ok(!p.errors.length && !(await L.overflow(p)), 'board 1280: no page errors, no sideways scroll ' + p.errors.join(' | '));
   await p.context().close();
 
-  // 4. #/fn: the card's line is Dietary needs, counts first, shown whole; Home's card has a Dietary needs row above Notes
+  // 4. #/fn: the card's line is Dietary needs, counts first, shown whole; Home's card has one Dietary needs row, counts then the notes
   p = await L.open(b, '#/fn', { who: 'sam', extra: extra(), width: 390, wait: 1500 });
   await L.waitFor(p, () => !!document.querySelector('.fn-card .fn-cnote'));
   const note = await p.evaluate(() => { const n = [...document.querySelectorAll('.fn-card')].filter(c => /Jones wedding/.test(c.textContent))[0].querySelector('.fn-cnote');
@@ -136,7 +136,7 @@ const setV = async (p, sel, v) => { await p.fill(sel, v); await p.$eval(sel, e =
   p = await L.open(b, '#/', { who: 'sam', extra: extra({ smith: F.smith }), width: 390, wait: 1500 });
   await L.waitFor(p, () => !!document.querySelector('#fn-hm .fn-hu-facts'), null, 8000).catch(() => {});
   const facts = await p.$$eval('#fn-hm .fn-hu-facts > div', l => l.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
-  ok(facts.indexOf('Dietary needs4 gluten free, 2 vegan') >= 0 && facts.indexOf('Dietary needs4 gluten free, 2 vegan') === facts.findIndex(x => /^Notes/.test(x)) - 1, 'Home: a Dietary needs row above Notes (' + facts.join(' | ') + ')');
+  ok(facts.indexOf('Dietary needs4 gluten free, 2 vegan. Speeches at 19:00.') >= 0 && !facts.some(x => /^Notes/.test(x)), 'Home: one Dietary needs row, counts then the notes whole (' + facts.join(' | ') + ')');
   await p.context().close();
 
   // 5. safe text: whatever is saved in the counts, only numbers and the book's own words reach the page

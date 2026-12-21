@@ -1180,7 +1180,6 @@
   function huFood(f) { return f.first ? (f.rounds || []).map(function (r) { return kclock(r.at); }).join(' and ') + ((f.rounds || []).length > 1 ? ' (' + f.rounds.length + ' rounds)' : '') : 'Times TBC'; }
   function huDays(f, t) { var n = Math.round((kat(f.date, 12 * 60) - kat(kday(t), 12 * 60)) / DAY); return n <= 0 ? 'today' : n === 1 ? 'tomorrow' : 'in ' + n + ' days'; }
   // the notes as they were typed (service and dietary notes), never shortened by rule: an allergy keeps its words
-  function huNotes(f) { return f.notes ? esc(f.notes) : 'None entered'; }
   /* Dietary needs (the mix M, owner 21 Dec 2026, docs/fn-next-options/brief.md): one name everywhere. The counts come
      first, the allergies bold, then the notes whole. Never 0 and never "none": a need nobody entered is not said, and a
      function with no counts says "not entered". */
@@ -1191,7 +1190,7 @@
   function dietWordsHTML(f) {
     var c = dietCountsHTML(f);
     if (!c && !f.notes) return '<i class="fn-ne">not entered</i>';
-    return (c || '<i class="fn-ne">counts not entered, read the notes</i>') + (f.notes ? '. ' + esc(f.notes) : '');
+    return (c || '<i class="fn-ne">counts not entered, read the notes</i>') + (f.notes ? '. <span class="fn-dnotes">' + esc(f.notes) + '</span>' : '');
   }
   // the board's box on a round or a trip; with nothing at all, one quiet line
   function dietBox(f) {
@@ -1260,7 +1259,7 @@
     var c0 = (f.chg || [])[0], chgAt = c0 && c0.at > (c.since || 0) ? c0.at : 0;
     var tag = c.back ? '<span class="fn-tag fn-t-new">Back on</span>' : c.chg ? '<span class="fn-tag fn-t-new">Changed' + (chgAt ? ' ' + esc(kclock(chgAt)) : '') + '</span>' :
       kind === 'tom' ? '<span class="fn-tag fn-t-tom">Tomorrow</span>' : p.total > 1 ? '<span class="fn-hu-n">' + p.total + ' this week</span>' : '';
-    var facts = '<dl class="fn-hu-facts"><div><dt>Food out</dt><dd>' + esc(huFood(f)) + '</dd></div><div><dt>Platters</dt><dd>' + huPlatters(f) + '</dd></div><div><dt>Dietary needs</dt><dd>' + (dietCountsHTML(f) || '<i class="fn-ne">Not entered</i>') + '</dd></div><div><dt>Notes</dt><dd>' + huNotes(f) + '</dd></div></dl>';
+    var facts = '<dl class="fn-hu-facts"><div><dt>Food out</dt><dd>' + esc(huFood(f)) + '</dd></div><div><dt>Platters</dt><dd>' + huPlatters(f) + '</dd></div><div><dt>Dietary needs</dt><dd>' + dietWordsHTML(f) + '</dd></div></dl>';
     var other = kind === 'week' && p.also ? huFn(p.also) : null;
     return '<section class="hm-paper fn-hu' + (kind === 'tom' ? ' is-tom' : '') + '" aria-labelledby="fn-hu-h"><div class="hm-ph"><h3 class="hm-pt" id="fn-hu-h">' + (kind === 'tom' ? 'Function tomorrow' : 'Function this week') + '</h3>' + tag + '</div>' +
       '<p class="fn-hu-when">' + esc(dayName(f.date)) + ' · ' + huDays(f, t) + '</p><p class="fn-hu-name">' + esc(f.name) + '</p><p class="fn-hu-sub">' + esc(sub) + '</p>' + facts +
