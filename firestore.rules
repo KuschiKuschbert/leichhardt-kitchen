@@ -1500,11 +1500,15 @@ service cloud.firestore {
       function fnCheck(id, d, was) {
         return id.matches('[a-z0-9][a-z0-9-]{0,47}')
           && d.keys().hasOnly(['v', 'status', 'name', 'date', 'start', 'st', 'loc', 'guests', 'gu', 'mode', 'lines', 'rounds', 'notes', 'kc', 'kcBy', 'kcAt', 'od',
-            'first', 'last', 'from', 'until', 'kq', 'was', 'chg', 'cBy', 'cAt', 'confBy', 'confAt', 'canBy', 'canAt', 'by', 'upd', 'removed', 'effects', 'stockAt', 'seen'])
+            'first', 'last', 'from', 'until', 'kq', 'was', 'chg', 'cBy', 'cAt', 'confBy', 'confAt', 'canBy', 'canAt', 'by', 'upd', 'removed', 'effects', 'stockAt', 'seen', 'diet'])
           // the kitchen's clear (fnSeen) is its own write: any other save keeps it as it is (the Google account's copy aside)
           && (d.get('seen', null) == was.get('seen', null) || isAdmin())
           && (!('stockAt' in d) || d.stockAt is int && d.stockAt >= was.get('stockAt', 0) && d.stockAt <= d.upd)
           && (!('effects' in was) || 'effects' in d)
+          // dietary needs as counts, one text checked in one step (the largest booking is at Google's 1000-step limit):
+          // "coeliac:2;nut:1;" in this order, each 1 to 2000, a need nobody asked for left out (never 0). Unchanged costs
+          // nothing more; once a booking has it, a save without it is refused, so an old phone cannot drop it ('' when all cleared)
+          && (d.get('diet', '') == was.get('diet', '') || d.diet.matches('(coeliac:([1-9][0-9]{0,2}|1[0-9]{3}|2000);)?(nut:([1-9][0-9]{0,2}|1[0-9]{3}|2000);)?(gf:([1-9][0-9]{0,2}|1[0-9]{3}|2000);)?(dairy:([1-9][0-9]{0,2}|1[0-9]{3}|2000);)?(other:([1-9][0-9]{0,2}|1[0-9]{3}|2000);)?(vegan:([1-9][0-9]{0,2}|1[0-9]{3}|2000);)?(veg:([1-9][0-9]{0,2}|1[0-9]{3}|2000);)?'))
           && (!('effects' in d) || (d.effects is map && d.effects.keys().hasOnly(['prep', 'order', 'cancel', 'restore'])
             && d.effects.prep is map && d.effects.prep.size() <= 12 && d.effects.order is map && d.effects.cancel is map && d.effects.restore is map))
           && d.get('removed', false) is bool && (d.get('removed', false) == false || (d.status == 'cancelled' && d.kq == 0))

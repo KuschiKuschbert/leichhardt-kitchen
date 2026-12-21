@@ -99,6 +99,9 @@ try {
     if (actor === 'view') {
       const edited = { ...restored, v: 4, name: 'Changed synthetic largest event', upd: Date.now(), by: 'view' }; edited.effects = model.effects(edited, id);
       await check('View+Functions edits the largest booking with history, 12 generated lines, order and contact', () => fullEditorBatch(restored, edited), true);
+      // 21 Dec 2026: the counts are one text checked in one step, because this save sits at Google's 1000-step limit
+      const dietary = { ...edited, v: 5, upd: Date.now(), diet: 'coeliac:2000;nut:2000;gf:2000;dairy:2000;other:2000;vegan:2000;veg:1999;' };
+      await check('View+Functions adds every dietary need to the largest booking in the same full save', () => fullEditorBatch(edited, dietary), true);
     }
   }
   {
