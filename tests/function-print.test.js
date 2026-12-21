@@ -43,13 +43,14 @@ async function a4(p, filename) {
   fs.writeFileSync(path.join(__dirname, 'shots', filename), bytes);
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
   const pdf = await pdfjs.getDocument({ data: new Uint8Array(bytes), useSystemFonts: true }).promise;
-  let text = '';
+  let text = ''; const byPage = [];
   for (let i = 1; i <= pdf.numPages; i++) {
     const page = await pdf.getPage(i);
     ok(Math.abs(page.view[2] - 595.28) < 1 && Math.abs(page.view[3] - 841.89) < 1, filename + ': page ' + i + ' is A4 portrait');
-    text += (await page.getTextContent()).items.map(item => item.str).join(' ') + '\n';
+    byPage.push((await page.getTextContent()).items.map(item => item.str).join(' '));
+    text += byPage[i - 1] + '\n';
   }
-  return { pages: pdf.numPages, text };
+  return { pages: pdf.numPages, text, byPage };
 }
 
 (async () => {
@@ -65,10 +66,15 @@ async function a4(p, filename) {
     ok(/Birthday celebration/.test(content) && /Total booked \/ 16 platters/.test(content), 'staff: print includes the whole booking and the correct total');
     const rounds = await p.$$eval('#fn-print .fn-paper-round', rows => rows.map(e => e.textContent));
     ok(rounds.length === 3 && /18:307 platters/.test(rounds[0]) && /19:005 platters/.test(rounds[1]) && /19:304 platters/.test(rounds[2]), 'staff: all three rounds have the correct times and 7, 5, 4 allocation');
-    ok(/Service & dietary notes/.test(content) && /Wait for the function lead/.test(content) && /Finn/.test(content) && /Version 3/.test(content) && /AEST/.test(content), 'staff: notes, comment author, version and Queensland print time are included');
+    ok(/Dietary needs/.test(content) && /Keep sauces with the matching platters/.test(content) && /Wait for the function lead/.test(content) && /Finn/.test(content) && /Version 3/.test(content) && /AEST/.test(content), 'staff: notes, comment author, version and Queensland print time are included');
     ok(!/Private contact|0400|private@example/.test(content) && !(await p.$('#fn-print input, #fn-print button, #fn-print a')), 'staff: paper includes no contact fields or app controls');
     const pdf = await a4(p, 'function-print-layout-2.pdf');
-    ok(pdf.pages === 1, 'Layout 2: the six-platter, three-round example fits one A4 page');
+    // 21 Dec 2026 (the mix M): the allergens by platter come last and may run onto a second page; the dietary needs, every
+    // round, the totals and the kitchen comment stay on the first
+    // (letters and digits only: some machines' fonts split a PDF's text into single letters)
+    const bare = t => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), first = bare(pdf.byPage[0]);
+    ok(pdf.pages <= 2 && /DIETARYNEEDS/.test(first) && /1930/.test(first) && /TOTALBOOKED/.test(first) && /WAITFORTHEFUNCTIONLEAD/.test(first) && /ALLERGENSBYPLATTER/.test(bare(pdf.text)),
+      'Layout 2: the six-platter, three-round example keeps the dietary needs, rounds, totals and kitchen comment on page 1, the allergens after them');
     ok(/Birthday celebration/.test(pdf.text) && !/Kitchen Book|My section|Private contact|private@example/.test(pdf.text), 'PDF: only the function sheet prints, including when opened above the app');
     const after = await stats(p);
     ok(before.reads === after.reads && before.writes === after.writes && before.docs === after.docs, 'printing performs no database reads or writes');

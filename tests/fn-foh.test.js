@@ -80,7 +80,7 @@ const tapH = (p, sel, text) => p.evaluate(([sel, text]) => {
   await L.waitFor(p, () => !!document.querySelector('.fn-svc-trip'), null, 8000).catch(() => {});
   const trip = await p.evaluate(() => { const t = document.querySelector('.fn-svc-trip'), d = t && t.querySelector('.fn-svc-diet'), o = t && t.querySelector('[data-fn="trip-out"]');
     return { diet: d ? d.textContent.replace(/\s+/g, ' ').trim() : '', before: !!(d && o && (d.compareDocumentPosition(o) & Node.DOCUMENT_POSITION_FOLLOWING)) }; });
-  ok(/^Dietaries and notes ?3 gluten free\. Nut allergy at table 4\.$/.test(trip.diet) && trip.before, 'service view: the trip waiting shows its dietaries, above Confirm out (' + JSON.stringify(trip) + ')');
+  ok(/^Dietary needs ?counts not entered, read the notes\. 3 gluten free\. Nut allergy at table 4\.$/.test(trip.diet) && trip.before, 'service view: the trip waiting shows its dietary needs (no counts yet: read the notes), above Confirm out (' + JSON.stringify(trip) + ')');
   const nameTap = await tapH(p, '.fn-svc-board .fn-svc-name');
   ok(nameTap >= 44, 'service view: a function\'s name on the board takes a 44 px tap (' + nameTap + ')');
   ok(!p.errors.length && !(await L.overflow(p)), 'service view: no page errors, no sideways scroll ' + p.errors.join(' | '));
@@ -89,7 +89,7 @@ const tapH = (p, sel, text) => p.evaluate(([sel, text]) => {
   // 4. a function's page: the notes straight under the day line, before Next out
   p = await open(b, '#/fn/b60');
   await L.waitFor(p, () => !!document.querySelector('.fn-one .fn-sub'), null, 8000).catch(() => {});
-  const order = await p.evaluate(() => [...document.querySelectorAll('.fn-one .fn-cardbox > *')].map(e => e.matches('.fn-sub') ? 'day' : /Service and dietary notes/.test(e.textContent) && e.matches('h3') ? 'notes' : e.matches('.fn-next') ? 'next' : '').filter(Boolean).slice(0, 3).join(','));
+  const order = await p.evaluate(() => [...document.querySelectorAll('.fn-one .fn-cardbox > *')].map(e => e.matches('.fn-sub') ? 'day' : /^Dietary needs$/.test(e.textContent) && e.matches('h3') ? 'notes' : e.matches('.fn-next') ? 'next' : '').filter(Boolean).slice(0, 3).join(','));
   ok(order === 'day,notes,next', 'function page: the day line, then the notes, then Next out (' + order + ')');
   await p.context().close();
 
