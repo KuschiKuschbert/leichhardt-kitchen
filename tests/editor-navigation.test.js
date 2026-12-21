@@ -15,7 +15,7 @@ const extra = {
 };
 const go = async (p, hash) => { await p.evaluate(h => { location.hash = h; }, hash); await L.settle(p, 200); };
 const back = '.wtop [data-act="back"]';
-const recipeEditorVersion = '20', drawingEditorVersion = '14';
+const recipeEditorVersion = '20', drawingEditorVersion = '14', functionEditorVersion = '15';
 const editor = p => L.waitFor(p, () => !!document.querySelector('#mg-name'), null, 10000);
 const noOverflow = async (p, name) => ok(!(await L.overflow(p)), name + ': no sideways scroll');
 const pendingBack = async (p, mod, save, field, name) => {
@@ -78,7 +78,7 @@ const pendingBack = async (p, mod, save, field, name) => {
   await L.waitFor(p, () => !!document.querySelector('.fe-rows a[href="#/functions/test"]'), null, 10000);
   await p.click('.fe-rows a[href="#/functions/test"]');
   await L.waitFor(p, () => !!document.querySelector('#fe-name'), null, 10000);
-  ok(p.urls.some(url => /\/js\/fnedit\.js\?v=14$/.test(url)), 'function form requests the revised editor address');
+  ok(p.urls.some(url => url.endsWith('/js/fnedit.js?v=' + functionEditorVersion)), 'function form requests the revised editor address');
   ok(await p.getAttribute(back, 'aria-label') === 'Back to all functions', 'function form: header arrow names the parent list');
   ok(await p.locator('#fe-root a[href="#/functions"], [data-fe-back]').count() === 0, 'function form: no repeated return rows');
   await p.fill('#fe-name', 'Test booking draft');
@@ -138,7 +138,7 @@ const pendingBack = async (p, mod, save, field, name) => {
   // A revised address can still receive an older offline response. Reject its API before mounting a partial form.
   for (const c of [
     { name: 'recipe', file: 'manage', global: 'LK_MG', route: '#/manage/r/burger', root: '#mg-root', field: '#mg-name', v: recipeEditorVersion },
-    { name: 'function', file: 'fnedit', global: 'LK_FE', route: '#/functions/test', root: '#fe-root', field: '#fe-name', v: '14' },
+    { name: 'function', file: 'fnedit', global: 'LK_FE', route: '#/functions/test', root: '#fe-root', field: '#fe-name', v: functionEditorVersion },
     { name: 'drawing', file: 'draw', global: 'LK_DRAW', route: '#/manage/draw/new/burger/plate', root: '#mg-root', field: '.dw-svg', v: drawingEditorVersion }
   ]) {
     p = await L.open(b, '#/', { who: 'ann', extra, wait: 1500 });

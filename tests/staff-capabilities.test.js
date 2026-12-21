@@ -78,17 +78,19 @@ async function direct(p, path, value) {
   ok(p.errors.length === 0, 'owner role Undo has no browser errors');
   await p.context().close();
 
-  for (const mixed of ['old editor', 'old app', 'old function model']) {
+  for (const mixed of ['old editor', 'old app', 'old function model', 'function model without the counts']) {
     const c = L.seed()[configPath]; c.fnIds = ['sam']; c.people.find(x => x.id === 'sam').fn = true;
     p = await L.open(b, '#/prep', { who: 'sam', extra: { [configPath]: c }, wait: 1000 });
     await p.evaluate(() => localStorage.setItem('lk.fe.draft.new', 'synthetic unsent draft'));
     if (mixed === 'old editor') await p.context().route(/\/js\/fnedit\.js(?:\?|$)/, r => r.fulfill({ contentType: 'text/javascript', body: 'window.LK_FE={api:9,mount:function(){window.oldEditorMounted=true},unmount:function(){},hasDraft:function(){return true}};' }));
     if (mixed === 'old app') {
-      const oldApp = require('node:fs').readFileSync(require('node:path').join(__dirname, '../js/app.js'), 'utf8').replace('var FE_API = 10', 'var FE_API = 9');
+      const oldApp = require('node:fs').readFileSync(require('node:path').join(__dirname, '../js/app.js'), 'utf8').replace('var FE_API = 11', 'var FE_API = 10');
       await p.context().route(/\/js\/app\.js(?:\?|$)/, r => r.fulfill({ contentType: 'text/javascript', body: oldApp }));
       await p.reload(); await L.settle(p, 1200);
     }
     if (mixed === 'old function model') await p.evaluate(() => { delete LK_FN.M.effects; });
+    // 21 Dec 2026: a saved shell from before the dietary needs counts with the new form would save a booking without them
+    if (mixed === 'function model without the counts') await p.evaluate(() => { delete LK_FN.M.dietText; });
     await p.evaluate(() => { location.hash = '#/functions/new'; });
     await L.waitFor(p, () => /Reload the book/.test((document.querySelector('#fe-root') || {}).textContent || ''));
     ok(await p.evaluate(() => !window.oldEditorMounted && !document.querySelector('[data-fe="save"]')), mixed + ': incompatible editor refuses to mount before a save');

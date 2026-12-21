@@ -46,7 +46,7 @@ const flat = s => (s || '').replace(/\s+/g, ' ').trim();
   const c60 = cards.filter(c => c.name === 'Birthday 60th')[0] || {};
   ok(cards.map(c => c.name).join() === 'Birthday 60th,Club lunch,Wedding reception,Quiz night', 'list: today\'s two by the next round, then the booked days (' + cards.map(c => c.name).join() + ')');
   ok(c60.eb === 'Starts 13:45 · Function room · 40 guests' && /^Next out 14:10 Round 1 of 3: 2 × Antipasto, 2 × Pizza \(4 of 8\)$/.test(c60.next), 'a card today: the start line, and what goes out next (' + c60.eb + ' / ' + c60.next + ')');
-  ok(/Notes 3 gluten free, 1 vegan\. <b>Nut<\/b> allergy/.test(c60.note) && !c60.noteHtml, 'a card: the service and dietary notes in short, as text (' + c60.note + ')');
+  ok(/^Dietary needs counts not entered, read the notes\. 3 gluten free, 1 vegan\. <b>Nut<\/b> allergy/.test(c60.note) && !c60.noteHtml, 'a card: Dietary needs, with no counts the notes whole, as text (' + c60.note + ')');
   ok(cards.filter(c => c.name === 'Wedding reception')[0].next === '', 'a card on another day: no next round');
   // Cancel off the cards (owner, 14 Dec 2026): a card opens the function, and Cancel is last on the function's own page
   ok(cards.length === 4 && cards.every(c => !c.cancel && c.last !== 'fn-card-actions'), 'no card has Cancel: a scroll or a wet thumb on a card never cancels a booking');
@@ -81,7 +81,7 @@ const flat = s => (s || '').replace(/\s+/g, ' ').trim();
   const rows = await p.$$eval('.fn-svc-board .fn-svc-row', l => l.map(r => ({ t: r.textContent.replace(/\s+/g, ' ').trim(), cd: r.querySelector('.fn-svc-cd').textContent,
     diet: ((r.querySelector('.fn-svc-diet') || {}).textContent || ''), html: !!r.querySelector('.fn-svc-diet b') })));
   ok(/^14:10 Birthday 60th · Function room · round 1 of 3/.test(rows[0].t) && rows[0].cd === 'In 10 min' && rows[1].cd === 'In 30 min' && rows[2].cd === 'In 50 min' && rows[3].cd === 'In 1 h 30 min' && /^14:30 Club lunch/.test(rows[1].t) && /round 3 of 3/.test(rows[3].t), 'service: every round in time order, each saying how long until it goes (' + rows.map(r => r.cd).join(', ') + ')');
-  ok(/^Dietaries and notes3 gluten free, 1 vegan\. <b>Nut<\/b> allergy at table 4\.$/.test(rows[0].diet) && !rows[0].html && rows[1].diet === '' && rows[2].diet === rows[0].diet && rows[3].diet === rows[0].diet, 'service: the dietaries on every round, as text; none where the booking has none (' + rows[0].diet + ')');
+  ok(/^Dietary needscounts not entered, read the notes\. 3 gluten free, 1 vegan\. <b>Nut<\/b> allergy at table 4\.$/.test(rows[0].diet) && !rows[0].html && rows[1].diet === 'Dietary needsnot entered' && rows[2].diet === rows[0].diet && rows[3].diet === rows[0].diet, 'service: Dietary needs on every round, as text; one quiet not entered where the booking has nothing (' + rows[0].diet + ')');
   ok(rows.every(r => !/Later/.test(r.t)), 'service: one state a row: no Later beside a time left');
   const ends = await p.evaluate(() => { const bd = document.querySelector('.fn-svc-board'), pr = document.querySelector('.fn-svc-prints'); return !!pr && !!(bd.compareDocumentPosition(pr) & Node.DOCUMENT_POSITION_FOLLOWING) && !!pr.querySelector('[data-fn="print-prep"]') && !!pr.querySelector('[data-fn="print-day"]'); });
   ok(ends, 'service: both prints at the end, after the board');
@@ -105,7 +105,7 @@ const flat = s => (s || '').replace(/\s+/g, ' ').trim();
   const nr = await p.$$eval('.fn-svc-board .fn-svc-row', l => l.map(r => ({ t: r.querySelector('.fn-due').textContent, cd: r.querySelector('.fn-svc-cd').textContent, top: r.querySelector('.fn-svc-top').textContent,
     diet: ((r.querySelector('.fn-svc-dt') || {}).textContent || ''), sent: !!r.querySelector('[data-fn="send"]') })));
   ok(nr.map(r => r.t).join() === '18:30,19:15,20:00' && nr.map(r => r.cd).join() === 'In 20 min,In 1 h 5 min,In 1 h 50 min', 'service at 18:10: all three rounds in order, each with its time left (' + JSON.stringify(nr.map(r => [r.t, r.cd])) + ')');
-  ok(nr.every(r => r.diet === '3 gluten free, 1 vegan.' && r.sent), 'service at 18:10: the dietaries and a Sent on every round');
+  ok(nr.every(r => r.diet === 'counts not entered, read the notes. 3 gluten free, 1 vegan.' && r.sent), 'service at 18:10: the dietaries and a Sent on every round');
   ok(nr.every(r => !(/Later/.test(r.top) && /In \d/.test(r.cd))) && !(await p.$('.fn-svc-page .fn-rounds')), 'service at 18:10: no row says Later and In N min; no second list of the next hour');
   ok(p.errors.length === 0 && !(await L.overflow(p)), 'service at 18:10: no page errors, no sideways scroll ' + p.errors.join(' | '));
   await p.screenshot({ path: '/tmp/claude-0/-home-user-leichhardt-kitchen/36563980-12d7-5a57-ba66-3e8ec92e72c1/scratchpad/gap-service-390.png', fullPage: true }).catch(() => {});

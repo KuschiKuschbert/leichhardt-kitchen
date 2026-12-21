@@ -1205,7 +1205,7 @@ row('js/fnedit.js save(): change a confirmed function (2 platters to 3)', { ok: 
 // 21 Dec 2026, the mix M: the dietary needs counts ride on the same save (toDoc(): "coeliac:2;nut:1;", only the needs with a number, 1 to 2000)
 row('js/fnedit.js save(): a function with its dietary needs counts', { ok: ['owner', 'ownkit', 'fay'], asks: FNMGR,
   prep: r => put({ ['functions/d' + FN(r)]: null }),
-  run: (db, w, r) => { const id = 'd' + FN(r), t = Date.now(), f = fnRec(id, { status: 'draft', cBy: w, cAt: t, by: w, upd: t, diet: 'coeliac:2;nut:1;vegan:3;' });
+  run: (db, w, r) => { const id = 'd' + FN(r), t = Date.now(), f = fnRec(id, { status: 'draft', cBy: w, cAt: t, by: w, upd: t, diet: functionModel.dietText({ coeliac: 2, nut: 1, vegan: 3 }) });
     return W(r, [['set', 'functions/' + id, f]]); } });
 row('js/fnedit.js setRemoved(): delete a cancelled function from the list', { ok: ['owner', 'ownkit', 'fay'], asks: FNMGR,
   prep: r => { const id = 'd' + FN(r), f = fnRec(id, { v: 2, status: 'cancelled', od: '', canBy: 'fay', canAt: NOW - DAY, upd: NOW - DAY }); return put({ ['functions/' + id]: f, [`functions/${id}/hist/2`]: null }); },

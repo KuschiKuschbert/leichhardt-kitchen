@@ -14,6 +14,17 @@ const fsKey = p => ['kitchens', L.PIN].concat(p).join('/');
 const today = L.ymd(new Date(L.NOW));
 const P = 'Zz<i id="pwn"></i><img src=x onerror="window.__pwn=1">" data-pwn="1 \'Zz';
 const extra = {};
+// a function's dietary needs (the mix M, 21 Dec 2026): the counts as a damaged record could hold them, beside notes with
+// the trap; only numbers and the book's own words reach the board, the card and the sheet (its own data, so the events
+// check on #/fn keeps its page as it was)
+const dietX = {};
+{
+  const FM = require('../js/functions.js'), t0 = L.NOW + 20 * 60000;
+  dietX[fsKey(['functions', 'diet-x'])] = FM.derive({ v: 1, status: 'confirmed', name: 'Fn ' + P, date: today, start: L.NOW - 30 * 60000, st: false, loc: 'Room ' + P, guests: 40, gu: false, mode: 'all',
+    notes: 'Diet ' + P, diet: 'coeliac:2;<img src=x onerror="window.__pwn=1">;nut:1;" data-pwn="1', kc: '', kcBy: '', kcAt: 0, rounds: [{ at: t0, note: '' }],
+    lines: [{ rid: 'antipasto-platter', name: 'Platter ' + P, unit: 'platter', spec: '', fp: '', qty: 2, u: [0, 0] }],
+    was: {}, chg: [], cBy: 'sam', cAt: 1, confBy: 'sam', confAt: 1, by: 'sam', upd: L.NOW - 3600000 });
+}
 extra[fsKey(['deliveries', 'bad-delivery'])] = { day: today, receivedAt: L.NOW - 60000, recordedAt: L.NOW, supplier: 'Delivery ' + P, chilled: 0, frozen: -18.5, note: 'Goods ' + P, receivedBy: 'Receiver ' + P, receivedById: 'ann', by: 'ann' };
 extra[fsKey(['days', today, 'items', 'x1'])] = { text: 'Line ' + P, station: 'Larder' + P, qty: '2' + P, recipe: '', addedBy: 'Ann' + P, addedById: 'ann', addedAt: L.NOW - 600000, done: false, deleted: false, onBy: 'Bo' + P, onById: 'bo', onAt: L.NOW - 60000 };
 extra[fsKey(['orders', today, 'lines', 'x1'])] = { text: 'Order ' + P, qty: '1' + P, need: 'out' + P, recipes: [], addedBy: 'Ann' + P, addedById: 'ann', addedAt: L.NOW - 600000, ordered: false, deleted: false };
@@ -87,6 +98,9 @@ async function check(b, hash, o, name, see, then) {
   });
   await check(b, '#/deliveries', { who: 'ann' }, 'deliveries', 'Delivery');
   await check(b, '#/fn', { who: 'ann' }, 'events at the hotel', 'Event');
+  await check(b, '#/fn', { who: 'ann', extra: Object.assign({}, extra, dietX) }, 'function card dietary needs', 'Diet');
+  await check(b, '#/fn/now', { who: 'sam', extra: Object.assign({}, extra, dietX) }, 'service board dietary needs and allergens', 'Diet');
+  await check(b, '#/fn/diet-x', { who: 'ann', extra: Object.assign({}, extra, dietX) }, 'function sheet dietary needs and allergens', 'Diet');
   // Section cleaning (26 Nov 2026): a cook's Cleaning page leads with their section's name, and a shared kitchen screen's
   // Settings names the section the screen is set to. Both are the kitchen's own section names, shown as typed.
   const secCfg = { [fsKey(['config', 'main'])]: Object.assign({}, L.seed()[fsKey(['config', 'main'])], { kitSecs: [{ id: 'x1', name: 'Section ' + P, off: false }] }) };

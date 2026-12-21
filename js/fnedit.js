@@ -17,7 +17,7 @@
 (function () {
   'use strict';
 
-  var API = 10;
+  var API = 11;   // with FE_API in js/app.js: 11 sends the dietary needs counts, so the rules never see a save without them
   var FN = window.LK_FN, M = FN.M, P = window.LK_PREP, esc = FN.esc, T = window.LK_TIME;
   // Optional in lazy files: an older saved shell keeps its existing text feedback.
   function inkLabel(text, icon, state) { return window.LK_MOTION ? window.LK_MOTION.label(text, icon || 'save', state || 'busy') : esc(text); }
@@ -68,14 +68,19 @@
   /* ---------- the form's model: what is typed (strings), and the saved shape worked out from it ---------- */
   function blank() {
     return { name: '', date: '', startT: '', loc: '', guests: '', gu: false, st: false, cname: '', phone: '', email: '', mode: 'all', foodDate: '', foodT: '', foodSet: false,
-      n: '3', gap: '30', rounds: [], lines: [], notes: '', kc: '', custom: false };
+      n: '3', gap: '30', rounds: [], lines: [], notes: '', kc: '', custom: false, diet: dietBlank() };
   }
+  // the dietary needs boxes as typed, one per need in M.NEEDS order; '' is not entered (never 0)
+  function dietBlank() { var o = {}; M.NEEDS.forEach(function (n) { o[n[0]] = ''; }); return o; }
+  // an older draft kept on this phone has no boxes yet
+  function dietOf(d) { return Object.assign(dietBlank(), d && d.diet || {}); }
   // a saved function (and its contact) back into the form
   function fromDoc(f, c) {
     var d = blank(), n = (f.rounds || []).length;
     d.name = f.name || ''; d.date = f.date || ''; d.startT = f.start ? M.kclock(f.start) : ''; d.st = !!f.st; d.loc = f.loc || ''; d.guests = f.guests ? String(f.guests) : ''; d.gu = !!f.gu;
     d.cname = (c && c.cname) || ''; d.phone = (c && c.phone) || ''; d.email = (c && c.email) || '';
     d.mode = f.mode || 'all'; d.notes = f.notes || ''; d.kc = f.kc || '';
+    var counts = M.dietRead(f.diet); M.NEEDS.forEach(function (n) { d.diet[n[0]] = counts[n[0]] ? String(counts[n[0]]) : ''; });
     // a round with no time yet (at 0: the start is TBC) comes back on the function's date with an empty time. Before, it
     // came back as 01/01/1970 10:00 and the next Save changes was refused (13 Nov 2026).
     d.rounds = (f.rounds || []).map(function (r) { return r.at ? { d: M.kday(r.at), t: M.kclock(r.at), note: r.note || '' } : { d: d.date, t: '', note: r.note || '' }; });
@@ -114,6 +119,8 @@
     var f = {
       status: e.status, name: d.name.trim().slice(0, 80), date: M.isYmd(d.date) ? d.date : '', start: d.st ? 0 : atOf(d.date, d.startT), st: !!d.st, loc: d.loc.trim().slice(0, 60),
       guests: d.gu ? 0 : int(d.guests), gu: !!d.gu, mode: d.mode, notes: d.notes.trim().slice(0, 1000), kc: d.kc.replace(/\s+$/, '').slice(0, 2000),
+      // always sent, '' when none: once a booking has counts the rules refuse a save without them
+      diet: M.dietText(dietCounts(d)),
       rounds: d.rounds.map(function (r) { return { at: atOf(r.d, r.t), note: String(r.note || '').trim().slice(0, 80) }; }),
       lines: d.lines.map(function (l) { return { rid: l.rid, name: l.name, unit: l.unit, spec: l.spec, fp: l.fp, qty: int(l.qty), u: M.toU(l.a.slice(0, n).map(function (x) { var v = int(x); return v >= 0 ? v : 0; })) }; })
     };
@@ -125,6 +132,7 @@
     var out = M.problems(f).filter(function (x) { return !(x.k === 'start' && has('startT')) && !(x.k === 'rounds' && has('foodT')); });
     // one guests message: the schedule's own when it has one, else the save limit (up to 2000)
     if (!out.some(function (x) { return x.k === 'guests'; })) out = out.concat(guestProblems(d));
+    out = out.concat(dietProblems(d));
     d.lines.forEach(function (l, i) {
       if (int(l.qty) !== int(l.qty)) out.push({ k: 'qty' + i, t: M.short(l.name) + ': whole platters only.' });
       l.a.forEach(function (x, r) { var v = int(x); if (r < d.rounds.length && (v !== v || v < 0)) out.push({ k: 'a' + i + '_' + r, t: M.short(l.name) + ', round ' + (r + 1) + ': a whole number, 0 or more.' }); });
@@ -136,6 +144,22 @@
   }
   // guests the book cannot save: checked on every save, a draft too, since the rules take only a whole number up to
   // 2000 (before, a draft sent "1.5" as NaN and the refusal blamed Functions access, 13 Nov 2026)
+  // the typed boxes as numbers: an empty box is left out (int('') is 0, which would save as none)
+  function dietCounts(d) {
+    var dd = dietOf(d), out = {};
+    M.NEEDS.forEach(function (n) { var t = String(dd[n[0]] == null ? '' : dd[n[0]]).trim(); if (t) out[n[0]] = int(t); });
+    return out;
+  }
+  // a box that is not 1 to 2000 stops every save, a draft too (the rules refuse it); 0 says to leave it empty
+  function dietProblems(d) {
+    var dd = dietOf(d), out = [];
+    M.NEEDS.forEach(function (n) {
+      var t = String(dd[n[0]] == null ? '' : dd[n[0]]).trim(), v = int(t), w = n[1].charAt(0).toUpperCase() + n[1].slice(1);
+      if (!t || (v >= 1 && v <= M.DIET_MAX)) return;
+      out.push({ k: 'dt_' + n[0], t: v === 0 ? w + ': leave it empty when nobody asked.' : w + ': a whole number up to ' + M.DIET_MAX + '.' });
+    });
+    return out;
+  }
   function guestProblems(d) {
     var v = int(d.guests);
     return !d.gu && String(d.guests == null ? '' : d.guests).trim() && !(v >= 0 && v <= 2000) ? [{ k: 'guests', t: 'Guests: a whole number up to 2000.' }] : [];
@@ -406,20 +430,33 @@
     var d = k && k.d;
     if (!d || (k.identity && k.identity !== E.identity)) return null;
     var typed = ['name', 'date', 'startT', 'loc', 'guests', 'cname', 'phone', 'email', 'notes', 'kc'].some(function (f) { return String(d[f] || '').trim() !== ''; });
-    if (!typed && !(Array.isArray(d.lines) && d.lines.length)) return null;
+    if (!typed && !(Array.isArray(d.lines) && d.lines.length) && !dietTyped(d)) return null;
     return String(d.name || '').trim();
   }
   function dirty() {
     var e = E.ed; if (!e || !e.d) return false;
     // a new form: anything typed in it (28 Oct 2026: also the place, guests, times and the contact, since Save draft is
     // off until something is in it)
-    if (e.isNew) { var n = e.d; return !!(['name', 'date', 'startT', 'loc', 'guests', 'cname', 'phone', 'email', 'kc', 'notes'].some(function (k) { return String(n[k] || '').trim(); }) || n.lines.length || n.gu || n.st); }
+    if (e.isNew) { var n = e.d; return !!(['name', 'date', 'startT', 'loc', 'guests', 'cname', 'phone', 'email', 'kc', 'notes'].some(function (k) { return String(n[k] || '').trim(); }) || dietTyped(n) || n.lines.length || n.gu || n.st); }
     return plain(e.d) !== plain(fromDoc(e.saved, e.savedC)) || e.status !== e.saved.status;
   }
-  // the form as text without the set-by-hand markers, which are never saved
-  function plain(d) { return JSON.stringify(d, function (k, v) { return k === 'h' ? undefined : v; }); }
+  function dietTyped(d) { var dd = dietOf(d); return M.NEEDS.some(function (n) { return String(dd[n[0]] == null ? '' : dd[n[0]]).trim() !== ''; }); }
+  // the form as text without the set-by-hand markers, which are never saved; the dietary boxes as typed, trimmed, so an
+  // older draft with no boxes and a form with all of them empty read the same
+  function plain(d) { return JSON.stringify(d, function (k, v) { if (k === 'h') return undefined; if (k === 'diet') { var dd = dietOf({ diet: v }); return M.NEEDS.map(function (n) { return String(dd[n[0]] == null ? '' : dd[n[0]]).trim(); }).join(','); } return v; }); }
 
   /* ---------- the form ---------- */
+  /* Dietary needs (the mix M, owner 21 Dec 2026): how many guests have each need, beside the notes, in M.NEEDS order.
+     An empty box is not entered and the kitchen reads "not entered", never "none". */
+  function dietHTML(d) {
+    var dd = dietOf(d);
+    return '<section class="set-block fe-diet"><span class="label" id="fe-diet-l">Dietary needs: how many guests</span>' +
+      '<div class="fe-diet-g" role="group" aria-labelledby="fe-diet-l">' + M.NEEDS.map(function (n) {
+        var k = 'dt_' + n[0], err = (E.ed.shown || []).some(function (x) { return x.k === k; }), w = n[1].charAt(0).toUpperCase() + n[1].slice(1);
+        return '<label class="fe-diet-n" for="fe-' + k + '"><span>' + esc(w) + '</span><input id="fe-' + k + '" class="search' + (err ? ' fe-bad' : '') + '" data-ff="' + k + '" type="text" inputmode="numeric" ' +
+          'autocomplete="off" maxlength="4" value="' + esc(dd[n[0]]) + '"' + (err ? ' aria-invalid="true" aria-describedby="fe-e-' + k + '"' : '') + '></label>' + fieldErr(k);
+      }).join('') + '</div><span class="hint">Leave a need empty when nobody asked. Empty shows as "not entered", never "none".</span></section>';
+  }
   function fieldErr(k) { var e = E.ed, p = (e.shown || []).filter(function (x) { return x.k === k; })[0]; return p ? '<span class="fe-err" id="fe-e-' + k + '">' + esc(p.t) + '</span>' : ''; }
   function inp(k, label, val, attrs, hint) {
     var err = (E.ed.shown || []).some(function (x) { return x.k === k; });
@@ -573,7 +610,7 @@
       '<datalist id="fe-locs">' + locs().map(function (l) { return '<option value="' + esc(l) + '">'; }).join('') + '</datalist>' + contactHTML(e) + '</section>' +
       '<div class="fe-out"><section class="set-block"><span class="label">Platters</span><span class="hint">Whole platters, as booked. Guests never change them.</span>' + linesHTML(e) + '</section>' +
       '<section class="set-block"><span class="label">When the platters go out</span>' + serviceHTML(e) + '</section></div>' +
-      '<div class="fe-side"><section class="set-block"><span class="label">Service and dietary notes</span><label class="visually-hidden" for="fe-notes">Service and dietary notes</label><textarea id="fe-notes" class="search fe-ta" data-ff="notes" maxlength="1000" rows="3" placeholder="Two guests coeliac: keep their platter apart.">' + esc(d.notes) + '</textarea></section>' +
+      '<div class="fe-side">' + dietHTML(d) + '<section class="set-block"><span class="label">Service and dietary notes</span><label class="visually-hidden" for="fe-notes">Service and dietary notes</label><textarea id="fe-notes" class="search fe-ta" data-ff="notes" maxlength="1000" rows="3" placeholder="Two guests coeliac: keep their platter apart.">' + esc(d.notes) + '</textarea></section>' +
       '<section class="set-block fe-kcb"><span class="label">Kitchen comment</span><span class="hint">The kitchen reads this with your name and the time. No phone numbers or emails.</span>' +
       '<label class="visually-hidden" for="fe-kc">Kitchen comment</label><textarea id="fe-kc" class="search fe-ta" data-ff="kc" maxlength="2000" rows="4">' + esc(d.kc) + '</textarea>' +
       (s && s.kc ? '<span class="hint">Saved comment by ' + esc(FN.nameOf(s.kcBy)) + ', ' + esc(stamp(s.kcAt)) + '.</span>' : '') + '</section></div></div>' +
@@ -659,7 +696,7 @@
     if (!P.fnOK()) { e.msg = 'Not saved: you are not ticked for Functions any more. Your changes are kept on this device.'; draw(); return; }
     var next = kind === 'confirm' ? 'confirmed' : kind === 'cancel' ? 'cancelled' : e.status;
     var probs = check({ d: e.d, status: next });
-    var contactBad = guestProblems(e.d).concat(timeProblems(e.d), contactProblems(e.d));
+    var contactBad = guestProblems(e.d).concat(dietProblems(e.d), timeProblems(e.d), contactProblems(e.d));
     if ((next === 'confirmed' && probs.length) || contactBad.length) { e.shown = next === 'confirmed' ? probs : contactBad; e.review = false; draw(); goto(e.shown[0].k); return; }
     var api = B(), id = e.id, me = api.who(), owner = E.identity, submitted = clone(e.d), context = api.writeContext ? api.writeContext() : null;
     var contactSubmitted = false;
@@ -808,6 +845,7 @@
     else if ((m = /^rn(\d+)$/.exec(k))) { d.rounds[+m[1]].note = v; }
     else if (k === 'st') { d.st = !!v; if (v) d.startT = ''; retime(e); }
     else if (k === 'gu') { d.gu = !!v; if (v) d.guests = ''; }
+    else if ((m = /^dt_([a-z]+)$/.exec(k)) && M.NEEDS.some(function (n) { return n[0] === m[1]; })) { d.diet = dietOf(d); d.diet[m[1]] = String(v == null ? '' : v).slice(0, 5); }
     else if (k in d) d[k] = v;
     if (CONTACT_FIELDS.indexOf(k) >= 0 && E.root) {
       var summary = E.root.querySelector('.fe-contact .fe-sum');

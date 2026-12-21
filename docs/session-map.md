@@ -2,6 +2,10 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Functions: dietary needs as counts and each platter's allergens on the pages, 21 December 2026
+
+Step 2 of the mix M the owner chose ("Yeah", [brief](fn-next-options/brief.md)), after the rule (step 1). The booking form has a box per need beside the notes; the board says Dietary needs on every round and trip, counts first with the allergies bold, then the notes whole, and one quiet line when nothing is entered; each function's first round names its allergens ("Allergens: tap <name>." on a phone, beside the round on the front of house screen); the sheet, the `#/fn` card, Home and the run sheet say the same. Files: `js/functions.js` (the counts model, `dietBox()`, `algHTML()`, the board, trips, sheet, card, Home, run sheet), `js/fnedit.js` (the boxes, `API` 11), `js/app.js` (`FE_API` 11), `css/app.css`. Tests: `tests/fn-diet.test.js` (new), `tests/safe-text.test.js`, `tests/functions-board.test.js`, `tests/fn-foh.test.js`, `tests/function-print.test.js`, `tests/staff-capabilities.test.js`; proof `tests/proofs/fn-dietary-needs.proof.js` (new).
+
 ## Functions: the rule for dietary needs counts, 21 December 2026
 
 Step 1 of the mix M the owner chose ("Yeah", [brief](fn-next-options/brief.md)): the rule first, so the pages can save the counts once it is published. A booking may carry `diet`, one short text like `"coeliac:2;nut:1;"` (format in `docs/code-contracts.md`, Functions). Text, not a set of numbers: the largest booking's save is a few steps under Google's 1000-step limit and a set's check went over (`docs/open-work.md` item 23). Nothing on screen changes yet. Files: `firestore.rules` (`fnCheck`). Tests: `tests/rules/rules.test.mjs` (the counts, the refusals, the largest saves with every need), `tests/rules/capabilities.test.mjs` (the largest full save with every need), `tests/rules/client-shapes.test.mjs` (a function with its counts, by role).

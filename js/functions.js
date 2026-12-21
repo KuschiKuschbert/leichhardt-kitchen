@@ -153,6 +153,8 @@
     else if (ua !== ub) out.push('Rounds changed');
     if (JSON.stringify((a.rounds || []).map(function (r) { return r.note || ''; })) !== JSON.stringify((b.rounds || []).map(function (r) { return r.note || ''; }))) out.push('Round notes changed');
     if ((a.notes || '') !== (b.notes || '')) out.push('Service and dietary notes changed');
+    var da = dietPlain(a), db = dietPlain(b);
+    if (da !== db) out.push(db ? 'Dietary needs now ' + db : 'Dietary needs taken off');
     if ((a.kc || '') !== (b.kc || '')) out.push(b.kc ? 'Kitchen comment changed' : 'Kitchen comment taken off');
     return out;
   }
@@ -323,11 +325,40 @@
     (f.lines || []).forEach(function (l) { prep[('fn-' + id + '-' + l.rid).slice(0, 120)] = prepBody(f, l, id); });
     return { prep: prep, order: orderBody(f, id), cancel: orderBody(f, id, 'Function cancelled, check the order'), restore: orderBody(f, id, 'Function restored, check the order') };
   }
+  /* Dietary needs as counts (the mix M, owner 21 Dec 2026, docs/fn-next-options/brief.md). Saved as one short text,
+     "coeliac:2;nut:1;", the needs in this order, each a whole number from 1 to 2000: the rules check it in one step,
+     because the largest booking's save is near Google's 1000-step limit (docs/code-contracts.md, Functions). A need
+     nobody asked for is left out, never 0; '' is none entered. dietText() is the only writer, dietRead() the only reader:
+     anything else in the text is ignored, never guessed. The allergies come first and are said loud (third value 1). */
+  var NEEDS = [['coeliac', 'coeliac', 1], ['nut', 'nut allergy', 1], ['gf', 'gluten free', 1], ['dairy', 'dairy free', 1], ['other', 'other allergy', 1], ['vegan', 'vegan', 0], ['veg', 'vegetarian', 0]];
+  var DIET_MAX = 2000;
+  function dietOk(n) { return typeof n === 'number' && n === Math.floor(n) && n >= 1 && n <= DIET_MAX; }
+  function dietRead(text) {
+    var out = {};
+    String(text || '').split(';').forEach(function (part) {
+      var m = /^([a-z]+):([1-9]\d{0,3})$/.exec(part);
+      if (m && NEEDS.some(function (n) { return n[0] === m[1]; }) && dietOk(+m[2]) && !(m[1] in out)) out[m[1]] = +m[2];
+    });
+    return out;
+  }
+  function dietText(counts) {
+    var c = counts || {};
+    return NEEDS.filter(function (n) { return dietOk(c[n[0]]); }).map(function (n) { return n[0] + ':' + c[n[0]] + ';'; }).join('');
+  }
+  // the counts in the kitchen's words, in order: [{ n: 2, w: 'coeliac', loud: true }]; [] when none entered
+  function dietList(f) {
+    var c = dietRead(f && f.diet);
+    return NEEDS.filter(function (n) { return c[n[0]]; }).map(function (n) { return { n: c[n[0]], w: n[1], loud: !!n[2] }; });
+  }
+  function dietPlain(f) { return dietList(f).map(function (x) { return x.n + ' ' + x.w; }).join(', '); }
   // what the kitchen sees of a booking (not its contact, which lives apart in fncontact): Home's Function this week card
   // comes back, marked Changed, when this differs from what a person's Got it saw (10 Nov 2026)
   function kitchenSig(f) {
-    var s = JSON.stringify([f.name, f.date, f.start || 0, f.loc || '', f.guests || 0, !!f.gu, f.notes || '', (f.rounds || []).map(function (r) { return r.at; }),
-      (f.lines || []).map(function (l) { return [l.rid, l.qty, l.u]; })]), h = 5381, i;
+    var sig = [f.name, f.date, f.start || 0, f.loc || '', f.guests || 0, !!f.gu, f.notes || '', (f.rounds || []).map(function (r) { return r.at; }),
+      (f.lines || []).map(function (l) { return [l.rid, l.qty, l.u]; })];
+    // the counts only when there are some: a booking saved with none ('') keeps the Got it it had (21 Dec 2026)
+    var dt = dietText(dietRead(f.diet)); if (dt) sig.push(dt);
+    var s = JSON.stringify(sig), h = 5381, i;
     for (i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
     return h.toString(36);
   }
@@ -523,7 +554,7 @@
     kday: kday, kat: kat, kclock: kclock, dayStart: dayStart, addDays: addDays, isYmd: isYmd, hmMin: hmMin, dayName: dayName, when: when,
     even: even, toU: toU, fromU: fromU, sum: sum, roundTimes: roundTimes, windowOf: windowOf, derive: derive, counts: counts,
     short: short, unitOf: unitOf, totalQty: totalQty, guestsText: guestsText, problems: problems, changes: changes, dayTotals: dayTotals,
-    overlaps: overlaps, showing: showing, cleared: cleared, liveFirst: liveFirst, service: service, soon: soon, orderDay: orderDay, orderOn: orderOn, nextRound: nextRound, nextOpen: nextOpen, fingerprint: fingerprint, kitchenSig: kitchenSig, prepBody: prepBody, orderBody: orderBody, effects: effects, orderTag: orderTag
+    overlaps: overlaps, showing: showing, cleared: cleared, liveFirst: liveFirst, service: service, soon: soon, orderDay: orderDay, orderOn: orderOn, nextRound: nextRound, nextOpen: nextOpen, fingerprint: fingerprint, kitchenSig: kitchenSig, NEEDS: NEEDS, DIET_MAX: DIET_MAX, dietRead: dietRead, dietText: dietText, dietList: dietList, dietPlain: dietPlain, prepBody: prepBody, orderBody: orderBody, effects: effects, orderTag: orderTag
   };
   if (typeof module === 'object' && module.exports) { module.exports = M; return; }
 
@@ -1149,7 +1180,47 @@
   function huFood(f) { return f.first ? (f.rounds || []).map(function (r) { return kclock(r.at); }).join(' and ') + ((f.rounds || []).length > 1 ? ' (' + f.rounds.length + ' rounds)' : '') : 'Times TBC'; }
   function huDays(f, t) { var n = Math.round((kat(f.date, 12 * 60) - kat(kday(t), 12 * 60)) / DAY); return n <= 0 ? 'today' : n === 1 ? 'tomorrow' : 'in ' + n + ' days'; }
   // the notes as they were typed (service and dietary notes), never shortened by rule: an allergy keeps its words
-  function huNotes(f) { return f.notes ? esc(f.notes) : 'None entered'; }
+  /* Dietary needs (the mix M, owner 21 Dec 2026, docs/fn-next-options/brief.md): one name everywhere. The counts come
+     first, the allergies bold, then the notes whole. Never 0 and never "none": a need nobody entered is not said, and a
+     function with no counts says "not entered". */
+  function dietCountsHTML(f) {
+    return dietList(f).map(function (x) { var w = esc(x.n + ' ' + x.w); return x.loud ? '<b>' + w + '</b>' : w; }).join(', ');
+  }
+  // the counts, then the notes; with notes but no counts (every booking from before), say to read the notes
+  function dietWordsHTML(f) {
+    var c = dietCountsHTML(f);
+    if (!c && !f.notes) return '<i class="fn-ne">not entered</i>';
+    return (c || '<i class="fn-ne">counts not entered, read the notes</i>') + (f.notes ? '. <span class="fn-dnotes">' + esc(f.notes) + '</span>' : '');
+  }
+  // the board's box on a round or a trip; with nothing at all, one quiet line
+  function dietBox(f) {
+    var none = !dietList(f).length && !f.notes;
+    return '<p class="fn-svc-diet' + (none ? ' is-none' : '') + '"><span class="fn-svc-dl">Dietary needs</span><span class="fn-svc-dt">' + dietWordsHTML(f) + '</span></p>';
+  }
+  /* Allergens by platter, worked out from the book's own ingredients (LK_APP.tags, missing, unchecked: the recipe card's
+     words). Never "no allergens found", which reads as free of them; a part nobody checked is "Ingredients not checked
+     yet", so a ham is never read as an allergen. A platter gone from the book says so. */
+  var ALG_LABEL = 'Worked out from the ingredients. Check the supplier labels before answering a guest.';
+  function algWords(rid) {
+    var A = window.LK_APP;
+    if (!A || !A.byId || !A.tags) return 'Check the label';
+    if (!A.byId(rid)) return 'No longer in the book: check the label';
+    var t = A.tags(rid) || [], miss = A.missing ? A.missing(rid) : [], unk = A.unchecked ? A.unchecked(rid) : [], out = [];
+    var has = t.filter(function (x) { return !/\?$/.test(x); }).map(function (x) { return String(x).toLowerCase(); });
+    var may = t.filter(function (x) { return /\?$/.test(x); }).map(function (x) { return String(x).slice(0, -1).toLowerCase(); });
+    if (has.length) out.push('contains ' + has.join(', '));
+    if (may.length) out.push('check the label: ' + may.join(', '));
+    if (miss.length) out.push('incomplete: ' + miss.join(', ').toLowerCase());
+    if (unk.length) out.push('ingredients not checked yet: ' + unk.join(', ').toLowerCase());
+    if (!out.length) out.push('nothing marked in the book: check the label');
+    return out.map(function (x) { return x.charAt(0).toUpperCase() + x.slice(1); }).join('. ');
+  }
+  function algHTML(f, cls) {
+    var seen = {}, L = (f.lines || []).filter(function (l) { if (seen[l.rid]) return false; seen[l.rid] = true; return true; });
+    if (!L.length) return '';
+    return '<ul class="fn-alg' + (cls ? ' ' + cls : '') + '">' + L.map(function (l) { return '<li><b>' + esc(short(l.name)) + '</b>: ' + esc(algWords(l.rid)) + '.</li>'; }).join('') + '</ul>' +
+      '<p class="fn-alg-lab">' + esc(ALG_LABEL) + '</p>';
+  }
   function huPlatters(f) { var tot = totalQty(f); return esc(linesText(f)) + (tot ? ' (' + tot + ')' : ''); }
   // the chefs see who has said Got it only while a function is on (seenHTML()), so the cancelled card does not say so
   function huGotBtn(ids, s, name, plain) {
@@ -1188,7 +1259,7 @@
     var c0 = (f.chg || [])[0], chgAt = c0 && c0.at > (c.since || 0) ? c0.at : 0;
     var tag = c.back ? '<span class="fn-tag fn-t-new">Back on</span>' : c.chg ? '<span class="fn-tag fn-t-new">Changed' + (chgAt ? ' ' + esc(kclock(chgAt)) : '') + '</span>' :
       kind === 'tom' ? '<span class="fn-tag fn-t-tom">Tomorrow</span>' : p.total > 1 ? '<span class="fn-hu-n">' + p.total + ' this week</span>' : '';
-    var facts = '<dl class="fn-hu-facts"><div><dt>Food out</dt><dd>' + esc(huFood(f)) + '</dd></div><div><dt>Platters</dt><dd>' + huPlatters(f) + '</dd></div><div><dt>Notes</dt><dd>' + huNotes(f) + '</dd></div></dl>';
+    var facts = '<dl class="fn-hu-facts"><div><dt>Food out</dt><dd>' + esc(huFood(f)) + '</dd></div><div><dt>Platters</dt><dd>' + huPlatters(f) + '</dd></div><div><dt>Dietary needs</dt><dd>' + dietWordsHTML(f) + '</dd></div></dl>';
     var other = kind === 'week' && p.also ? huFn(p.also) : null;
     return '<section class="hm-paper fn-hu' + (kind === 'tom' ? ' is-tom' : '') + '" aria-labelledby="fn-hu-h"><div class="hm-ph"><h3 class="hm-pt" id="fn-hu-h">' + (kind === 'tom' ? 'Function tomorrow' : 'Function this week') + '</h3>' + tag + '</div>' +
       '<p class="fn-hu-when">' + esc(dayName(f.date)) + ' · ' + huDays(f, t) + '</p><p class="fn-hu-name">' + esc(f.name) + '</p><p class="fn-hu-sub">' + esc(sub) + '</p>' + facts +
@@ -1741,7 +1812,10 @@
     var sub = [dayName(f.date), f.loc, 'starts ' + when(f.start, f.date), guestsText(f)].filter(Boolean).join(' · ');
     // the service and dietary notes come straight under the day line, before the kitchen's Next out (head chef, 26 Nov
     // 2026, step 3: on a function's page they sat below the first screen); the sheet, the page and Check and confirm agree
-    var out = status + '<p class="fn-sub">' + esc(sub) + '</p>' + (f.notes ? '<h3 class="fn-h">Service and dietary notes</h3><p class="fn-text">' + esc(f.notes) + '</p>' : '') + nextHTML(f) + wholeHTML(f) +
+    // Dietary needs, counts first, then the notes; the allergens by platter below Next out (the mix M, 21 Dec 2026)
+    var alg = algHTML(f);
+    var out = status + '<p class="fn-sub">' + esc(sub) + '</p>' + '<h3 class="fn-h">Dietary needs</h3><p class="fn-text fn-diet-t">' + dietWordsHTML(f) + '</p>' + nextHTML(f) +
+      (alg ? '<section class="fn-alg-s"><h3 class="fn-h">Allergens by platter</h3>' + alg + '</section>' : '') + wholeHTML(f) +
       ((f.rounds || []).length > 1 || f.status !== 'confirmed' ? '<h3 class="fn-h">Every round</h3>' + roundsList(f) +
         (f.status === 'confirmed' && f.first ? '<p class="hint fn-note">Tick each round as it goes out.</p>' : '') : '');
     if (f.kc) out += '<section class="fn-kc" aria-labelledby="fn-kc-' + esc(f.id) + '"><h3 class="fn-h" id="fn-kc-' + esc(f.id) + '">Kitchen comment</h3><p class="fn-text">' + esc(f.kc) + '</p>' +
@@ -2040,6 +2114,8 @@
     if (opts.source) out += '<p class="fn-paper-warning">' + esc(opts.source) + '</p>';
     var probs = problems(f);
     if (probs.length) out += '<section class="fn-paper-warning"><h2>Still to check</h2><ul>' + probs.map(function (p) { return '<li>' + esc(p.t) + '</li>'; }).join('') + '</ul></section>';
+    // Dietary needs, boxed at the top, before the rounds (the mix M, 21 Dec 2026): counts, then the notes whole
+    out += '<section class="fn-paper-diet"><h2>Dietary needs</h2><p class="fn-paper-text">' + dietWordsHTML(f) + '</p></section>';
     out += '<section><h2>Send in this order</h2><ol class="fn-paper-rounds">' + R.map(function (r, i) {
       var a = roundCounts(f, i), sent = !opts.unsaved && sentRec(f, i), otherDay = r.at && kday(r.at) !== f.date;
       // the trips this round went out in (14 Nov 2026): who sent what when, and whether Functions confirmed it
@@ -2056,9 +2132,12 @@
     out += '<section class="fn-paper-totals"><h2>Total booked / ' + esc(printQty(totalQty(f))) + ' platters</h2><ul class="fn-paper-lines">' + L.map(function (l) {
       return '<li><b>' + esc(printQty(l.qty)) + '</b><span>' + esc(l.name) + (l.unit && l.unit !== 'platter' ? ' (' + esc(unitOf(l, l.qty)) + ')' : '') + '</span></li>';
     }).join('') + '</ul>' + (!L.length ? '<p>No platters entered yet.</p>' : '') + '</section>';
-    out += '<section class="fn-paper-notes"><h2>Service &amp; dietary notes</h2><p class="fn-paper-text">' + esc(f.notes || 'None entered.') + '</p></section>' +
-      '<section class="fn-paper-notes"><h2>Kitchen comment</h2><p class="fn-paper-text">' + esc(f.kc || 'None entered.') + '</p>' +
-      (f.kc && f.kcAt && !opts.unsaved ? '<p class="fn-paper-by">' + esc(nameOf(f.kcBy)) + ' / ' + esc(printStamp(f.kcAt)) + '</p>' : '') + '</section>';
+    // the kitchen comment straight after the totals, then the allergens by platter last: on a big booking the allergens may
+    // run onto a second page, never the rounds, the totals or the comment (21 Dec 2026)
+    var palg = algHTML(f, 'fn-paper-alg');
+    out += '<section class="fn-paper-notes"><h2>Kitchen comment</h2><p class="fn-paper-text">' + esc(f.kc || 'None entered.') + '</p>' +
+      (f.kc && f.kcAt && !opts.unsaved ? '<p class="fn-paper-by">' + esc(nameOf(f.kcBy)) + ' / ' + esc(printStamp(f.kcAt)) + '</p>' : '') + '</section>' +
+      (palg ? '<section class="fn-paper-notes fn-paper-algs"><h2>Allergens by platter</h2>' + palg + '</section>' : '');
     return out + '<footer class="fn-paper-foot"><span>' + (opts.unsaved ? 'Unsaved copy' : 'Version ' + esc(f.v || 1) + ' / last changed ' + esc(printStamp(f.upd))) + '</span><span>Printed ' + esc(printStamp(printed)) + '</span></footer></article>';
   }
   function printError(button, message) {
@@ -2165,7 +2244,8 @@
       (off ? ' <span class="fn-tag fn-t-off">Cancelled</span>' : '') + (f.kc ? ' <span class="fn-tag fn-t-kc">Kitchen comment</span>' : '') + '</span>' + nx +
       (once ? '' : '<span class="fn-c2">' + esc(food) + '</span><span class="fn-c3">' + esc(linesText(f)) + ' (' + tot + ')</span>') +
       (cleared(f) ? '<span class="fn-c2 fn-cleared">' + esc(clearedWords(f)) + '</span>' : '') +
-      (f.notes ? '<span class="fn-cnote"><span class="fn-cnote-l">Notes</span> ' + esc(f.notes) + '</span>' : '') + '</a>' +
+      // Dietary needs, counts first, the notes whole: an allergy is never cut off (the mix M, 21 Dec 2026)
+      '<span class="fn-cnote"><span class="fn-cnote-l">Dietary needs</span> ' + dietWordsHTML(f) + '</span></a>' +
       (undoOK(f) && statusHTML(f) ? '<div class="fn-card-actions">' + statusHTML(f) + '</div>' : '') + '</li>';
   }
   /* A day's box on #/fn (head chef, 6 Dec 2026, docs/fn-day-summary-options/brief.md): To make for the day, each platter
@@ -2293,7 +2373,7 @@
         '<p class="fn-svc-tm">' + (pend && !x.outAt ? '' : I_TICK + ' sent ' + esc(kclock(x.sentAt)) + ' ' + esc(nameOf(x.sentBy)) + ' ') + (w.held ? outWords(x) : waitPill(f, x, t)) + '</p>' +
         // the dietaries go with the trip, read before Confirm out (head chef, 26 Nov 2026, step 3): they were only on the
         // rounds still to go, so a function's last trip showed none
-        (f.notes ? '<p class="fn-svc-diet"><span class="fn-svc-dl">Dietaries and notes</span><span class="fn-svc-dt">' + esc(f.notes) + '</span></p>' : '') +
+        dietBox(f) +
         (acts ? '<div class="fn-svc-tacts">' + acts + '</div>' : '') + '</li>';
     }).join('') + '</ul>';
     if (outs.length) {
@@ -2319,19 +2399,25 @@
       (coord ? 'What the kitchen has sent, waiting for you to confirm, then every round still to go out.' : 'Every round still to go out, in order. Tap what goes now, + for more of a kind, then Send. Functions confirms each trip.') + '</p>' +
       stateNote() + (known() ? '' : waitHTML());   // the freshness line under the heading, above the board (20 Nov 2026)
     if (known() && !sv.all.length && !wt.length) out += '<p class="hint">Nothing to send: no function has a round still to go out.</p>';
+    // each function's first round still to go carries its allergens: beside the round on the front of house screen
+    // (1100 px and wider, the row grows), "Allergens: tap <name>." on a phone (the mix M, 21 Dec 2026)
+    var algSeen = {};
     var rows = sv.all.length ? '<ul class="fn-svc-rows">' + sv.all.map(function (r) {
+      var first = !algSeen[r.f.id], alg = first ? algHTML(r.f) : ''; algSeen[r.f.id] = true;
       var n = r.f.rounds.length, st = roundState(r.f, r.k), key = r.f.id + '_' + r.f.rounds[r.k].at, pk = cook ? pickOf(r.f, r.k, st) : {}, pq = sum(Object.keys(pk).map(function (x) { return pk[x]; }));
       var busy = cook && sendBusy(key), lab = busy ? sendRest(key) : pq ? 'Send ' + pq + (pq === 1 ? ' platter' : ' platters') : 'Send all ' + st.leftTot;
-      return '<li class="fn-svc-row' + (r.late ? ' is-late' : r.due ? '' : ' is-later') + '"><p class="fn-svc-top"><b class="fn-due' + (r.late ? ' is-late' : '') + '">' + esc(when(r.at, kday(t))) + '</b>' +
+      return '<li class="fn-svc-row' + (r.late ? ' is-late' : r.due ? '' : ' is-later') + (alg ? ' has-alg' : '') + '"><p class="fn-svc-top"><b class="fn-due' + (r.late ? ' is-late' : '') + '">' + esc(when(r.at, kday(t))) + '</b>' +
         (r.late ? ' <span class="fn-late">Late</span>' : '') + ' <button type="button" class="linkish fn-svc-name" data-fn="open" data-id="' + esc(r.f.id) + '" aria-haspopup="dialog">' + esc(r.f.name) + '</button>' +
         (r.f.loc ? ' · ' + esc(r.f.loc) : '') + (n > 1 ? ' · round ' + (r.k + 1) + ' of ' + n : '') + ' <span class="fn-svc-cd">' + esc(left(r.at)) + '</span></p>' +
         (st.sentTot ? '<p class="fn-svc-sub">' + I_TICK + ' ' + st.sentTot + ' of ' + st.bookedTot + ' sent in ' + st.trips.length + (st.trips.length === 1 ? ' trip' : ' trips') + '. <b>' + st.leftTot + ' left</b>' + (cook ? ', tap what goes now:' : ':') + '</p>' : '') +
         (pq ? '<p class="fn-svc-sub fn-svc-pend">' + I_CLOCK + ' <i>In this trip: ' + esc(tripText(r.f, pk)) + '. Not sent yet.</i>' + (PK.note[key] ? ' ' + esc(PK.note[key]) : '') + '</p>' : '') +
         (cook ? kindsHTML(r.f, r.k, st, pk) : '<p class="fn-svc-what">' + svcLine(r.f, r.a) + ' <span class="fn-of">(' + sum(r.a) + ')</span></p>') +
         (r.f.rounds[r.k].note ? '<p class="fn-svc-note">' + esc(r.f.rounds[r.k].note) + '</p>' : '') +
-        (r.f.notes ? '<p class="fn-svc-diet"><span class="fn-svc-dl">Dietaries and notes</span><span class="fn-svc-dt">' + esc(r.f.notes) + '</span></p>' : '') +
+        dietBox(r.f) +
+        (alg ? '<p class="fn-svc-tap">Allergens: tap ' + esc(r.f.name) + '.</p>' : '') +
         (cook ? '<div class="fn-next-sent"><button type="button" class="btn fn-sent-b" data-fn="send" data-id="' + esc(r.f.id) + '" data-r="' + r.k + '"' + (busy ? ' disabled aria-disabled="true"' : '') + '>' + esc(lab) + '</button>' +
-          (pq && !busy ? '<button type="button" class="linkish fn-svc-link" data-fn="pick-clear" data-id="' + esc(r.f.id) + '" data-r="' + r.k + '">Clear</button>' : '') + '</div>' : '') + '</li>';
+          (pq && !busy ? '<button type="button" class="linkish fn-svc-link" data-fn="pick-clear" data-id="' + esc(r.f.id) + '" data-r="' + r.k + '">Clear</button>' : '') + '</div>' : '') +
+        (alg ? '<div class="fn-svc-alg"><span class="fn-svc-dl">Allergens</span>' + alg + '</div>' : '') + '</li>';
     }).join('') + '</ul>' : '';
     var shelf = shelfHTML(t, me, coord, wt, sending);
     var shortcut = waiting + (waiting === 1 ? ' trip' : ' trips') + ' waiting for Functions' + (long ? ', ' + long + ' over 10 min' : '');

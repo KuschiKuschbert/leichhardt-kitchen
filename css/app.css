@@ -3265,6 +3265,12 @@ html.has-upd .dw-studio .dw-stage { top: 0; }
   #fn-print .fn-paper-round-note { margin-top: 2mm; font-size: 10.5pt; }
   #fn-print .fn-paper-totals { padding: 2mm 0 3mm; break-inside: avoid; }
   #fn-print .fn-paper-notes { margin: 2mm 0 3mm; }
+  #fn-print .fn-paper-diet { margin: 2mm 0 3mm; padding: 2mm 3mm; border: 0.8mm solid #000; }
+  #fn-print .fn-paper-diet h2 { margin-top: 0; }
+  /* allergens by platter in two columns, smaller, like the totals: a six-platter run sheet stays one page */
+  #fn-print .fn-alg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1mm 5mm; margin: 0; font-size: 9pt; line-height: 1.2; }
+  #fn-print .fn-alg li { margin: 0; break-inside: avoid; }
+  #fn-print .fn-alg-lab { margin-top: 1.5mm; font-size: 8.5pt; }
   #fn-print .fn-paper-by { margin-top: 2mm; font-size: 9pt; color: #55585E; }
   #fn-print .fn-paper-warning { margin-bottom: 5mm; padding: 3mm; border: 1.2pt solid #1C1D1F; font-weight: 600; }
   #fn-print .fn-paper-warning ul { list-style: disc; padding-left: 5mm; }
@@ -3350,6 +3356,13 @@ a.fn-svc { display: inline-flex; align-items: center; color: var(--bar-text); te
 .fe .fe-num, .fe .fe-time { min-height: 40px; }
 .fe-row { padding: 0.4rem 0.6rem; }
 @media (min-width: 900px) { .fe .set-block .fe-row2 { grid-template-columns: repeat(2, minmax(0, 18rem)); } }
+/* Dietary needs on the booking form (the mix M, 21 Dec 2026): a box for each need, two to a row on a phone, beside the
+   notes; an empty box is not entered. The boxes are 44 px tall for a thumb. */
+.fe-diet-g { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem 0.9rem; margin: 0.35rem 0 0.4rem; }
+.fe-diet-n { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: 1rem; }
+.fe-diet-n .search { width: 4.6rem; min-height: 44px; text-align: center; font-size: 1.05rem; flex: none; }
+.fe-diet-n .search[aria-invalid="true"] { border-color: var(--bad-ink); box-shadow: 0 0 0 1px var(--bad-ink); }
+.fe-diet-g .fe-err { grid-column: 1 / -1; }
 /* The booking form in two columns from 1150 px (head chef, 26 Nov 2026, docs/foh-layout-options/brief.md): The function,
    then the notes and the kitchen comment on the left (.fe-side); Platters and When the platters go out on the right
    (.fe-out), which spans both rows so no gap opens under The function. The wrappers are plain and in the page's own
@@ -5108,7 +5121,9 @@ html.tm-open, html.tm-open body { overflow: hidden; }
 .fn-cnext-l { font: 700 0.72rem var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--bar-accent); }
 .fn-cnext.is-done { background: var(--done-tint); color: var(--done-ink); }
 .fn-cnext.is-done .fn-of { color: var(--muted); }
-.fn-cnote { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 2px; font-size: 0.9rem; color: var(--ink); }
+/* the card's Dietary needs line shows whole: an allergy in the notes is never cut off (the mix M, 21 Dec 2026) */
+.fn-cnote { display: block; margin-top: 2px; font-size: 0.9rem; color: var(--ink); overflow-wrap: anywhere; }
+.fn-cnote b { font-weight: 800; }
 .fn-cnote-l { font: 700 0.72rem var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
 .fn-page .fn-card-actions { padding: 0.3rem 0.85rem; border-top: 1px solid var(--line); }
 .fn-day-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 0.8rem; margin: 0.9rem 0 0.4rem; }
@@ -5226,6 +5241,27 @@ p.ev-yr { margin: 0.55rem 0 0.1rem; font: 700 0.75rem var(--display); letter-spa
 .fn-svc-diet { margin: 0.45rem 0 0; padding: 0.4rem 0.6rem; border-radius: 6px; background: rgba(251, 248, 241, 0.1); font-size: 0.95rem; line-height: 1.35; overflow-wrap: anywhere; }
 .fn-svc-dt { display: block; white-space: pre-wrap; }
 .fn-svc-dl { display: block; font: 700 0.72rem var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--bar-text); white-space: normal; }
+/* Dietary needs and allergens (the mix M, owner 21 Dec 2026, docs/fn-next-options/brief.md). The counts lead, the
+   allergies bold; "not entered" is quiet, never red and never 0. A function with nothing entered gets one quiet line, not
+   a box. Each function's first round still to go names its allergens: "Allergens: tap <name>." on a phone, beside the
+   round inside its own row on the front of house screen (1100 px and wider, the row grows, nothing overlaps). */
+.fn-ne { font-style: italic; }
+.fn-svc-diet.is-none { padding: 0; background: none; font-size: 0.9rem; }
+.fn-svc-diet.is-none .fn-svc-dl, .fn-svc-diet.is-none .fn-svc-dt { display: inline; }
+.fn-svc-diet.is-none .fn-svc-dl { margin-right: 0.4rem; }
+.fn-svc-dt b { font-weight: 800; }
+.fn-svc-tap { margin: 0.3rem 0 0; font-size: 0.9rem; }
+.fn-svc-alg { display: none; }
+.fn-alg { list-style: none; margin: 0.3rem 0 0; padding: 0; font-size: 0.95rem; line-height: 1.4; overflow-wrap: anywhere; }
+.fn-alg li { margin: 0.15rem 0; }
+.fn-alg-lab { margin: 0.3rem 0 0; font-size: 0.85rem; }
+.fn-alg-s { margin: 0; }
+@media (min-width: 1100px) {
+  .fn-svc-tap { display: none; }
+  .fn-svc-row.has-alg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 42%); column-gap: 24px; align-items: start; }
+  .fn-svc-row.has-alg > * { grid-column: 1; }
+  .fn-svc-row.has-alg > .fn-svc-alg { display: block; grid-column: 2; grid-row: 1 / span 8; padding: 0.3rem 0 0.3rem 0.9rem; border-left: 2px solid rgba(251, 248, 241, 0.35); }
+}
 .fn-svc-board .fn-sent-ok { color: var(--done-on-dark); }
 .fn-svc-board .fn-sent-ok small { color: rgba(251, 248, 241, 0.72); }
 .fn-svc-board .linkish { color: var(--bar-text); }
