@@ -397,6 +397,18 @@
     }));
   }
   function forget(e) { lsSet(draftKey(e.isNew ? 'new' : e.id), ''); }
+  /* a new function typed on this device and not saved yet, by this person: its name ('' when it has none yet), or null.
+     Opening New function keeps an empty one at once, so only something typed counts. Duplicate asks for a second tap
+     before it takes the new draft's place (21 Dec 2026, docs/fn-next-options/brief.md). */
+  function keptNew() {
+    var kept = lsGet(draftKey('new')), k = null;
+    try { k = kept ? JSON.parse(kept) : null; } catch (x) { k = null; }
+    var d = k && k.d;
+    if (!d || (k.identity && k.identity !== E.identity)) return null;
+    var typed = ['name', 'date', 'startT', 'loc', 'guests', 'cname', 'phone', 'email', 'notes', 'kc'].some(function (f) { return String(d[f] || '').trim() !== ''; });
+    if (!typed && !(Array.isArray(d.lines) && d.lines.length)) return null;
+    return String(d.name || '').trim();
+  }
   function dirty() {
     var e = E.ed; if (!e || !e.d) return false;
     // a new form: anything typed in it (28 Oct 2026: also the place, guests, times and the contact, since Save draft is
@@ -608,7 +620,10 @@
   // the rest, at the foot of the form: Duplicate, Cancel function or Delete, Drop my changes
   function moreRowHTML(e) {
     var more = [];
-    if (!e.isNew) more.push('<button type="button" class="btn" data-fe="dup">Duplicate</button>');
+    if (!e.isNew) {
+      var kn = armed('dup') ? keptNew() : null;
+      more.push('<button type="button" class="btn' + (kn != null ? ' lk-del' : '') + '" data-fe="dup">' + (kn != null ? 'Tap again: the new function ' + (kn ? esc('"' + kn + '" ') : '') + 'not saved yet goes' : 'Duplicate') + '</button>');
+    }
     if (!e.isNew && e.saved) { more.push(FN.statusHTML(e.saved, 'fe')); more.push(removeHTML(e.saved, true)); }
     if (dirty()) more.push('<button type="button" class="btn lk-del" data-fe="drop">' + (armed('drop') ? 'Tap again to drop your changes' : 'Drop my changes') + '</button>');
     return more.length ? '<div class="btn-row">' + more.join('') + '</div>' : '';
@@ -994,7 +1009,7 @@
       e.reviewY = window.scrollY; e.review = true; e.shown = []; draw(); var h = E.root.querySelector('#fe-rv-h'); if (h) { h.focus({ preventScroll: true }); h.scrollIntoView({ block: 'start' }); } return;
     }
     if (a === 'confirm') { save('confirm'); return; }
-    if (a === 'dup') { var src = clone(d); history.pushState(null, '', '#/functions/new'); if (window.LK_APP && window.LK_APP.noteRoute) window.LK_APP.noteRoute(false); E.sub = ['new']; openNew(src); return; }
+    if (a === 'dup') { if (keptNew() != null && !arm('dup')) return; var src = clone(d); history.pushState(null, '', '#/functions/new'); if (window.LK_APP && window.LK_APP.noteRoute) window.LK_APP.noteRoute(false); E.sub = ['new']; openNew(src); return; }
     if (a === 'drop') { if (!arm('drop')) return; forget(e); if (e.isNew) { E.ed = null; window.LK_APP.returnTo(E.back); return; } e.d = fromDoc(e.saved, e.savedC); e.status = e.saved.status; e.legacyContactV = null; e.restored = false; e.shown = []; draw(); return; }
     // their version over the changes typed here: a second tap first, like Drop my changes (29 Oct 2026)
     if (a === 'theirs') { if (dirty() && !arm('theirs')) return; forget(e); E.ed = null; openId(e.id); return; }

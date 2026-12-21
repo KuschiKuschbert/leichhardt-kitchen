@@ -158,6 +158,34 @@ const saved = async (p, name) => Object.values(await store(p)).filter(x => x && 
   ok(p.errors.length === 0, 'moved, times TBC: no page errors ' + p.errors.join(' | '));
   await p.context().close();
 
+  // 7. Duplicate never drops a new function typed and not saved yet without a second tap (21 Dec 2026). The old code
+  // opened the copy over the kept new draft at once, and the half-typed booking was gone without a word.
+  const smithD = fn({});
+  p = await L.open(b, '#/functions/new', { who: 'fay', extra: extra({ smith: smithD }), wait: 1500 });
+  await L.waitFor(p, () => !!document.querySelector('[data-ff="name"]'));
+  await p.fill('[data-ff="name"]', 'Jones wedding'); await p.$eval('[data-ff="name"]', e => e.dispatchEvent(new Event('change', { bubbles: true }))); await L.settle(p, 200);
+  const keptName = () => p.evaluate(() => { try { return JSON.parse(localStorage.getItem('lk.fe.draft.new')).d.name; } catch (e) { return null; } });
+  ok(await keptName() === 'Jones wedding', 'duplicate: the half-typed new function is kept on this device');
+  await p.evaluate(() => { location.hash = '#/functions/smith'; });
+  await L.waitFor(p, () => !!document.querySelector('[data-fe="dup"]'), null, 8000);
+  await tap(p, '[data-fe="dup"]'); await L.settle(p, 200);
+  const armedTxt = (await txt(p, '[data-fe="dup"]') || '').replace(/\s+/g, ' ');
+  ok(/Tap again: the new function "Jones wedding" not saved yet goes/.test(armedTxt), 'duplicate: the first tap names the unsaved new function and asks again (' + armedTxt + ')');
+  ok(await keptName() === 'Jones wedding' && /#\/functions\/smith$/.test(await p.evaluate(() => location.hash)), 'duplicate: after one tap the new function is still kept and the page has not moved');
+  await tap(p, '[data-fe="dup"]'); await L.settle(p, 300);
+  ok(await p.$eval('[data-ff="name"]', e => e.value) === 'Smith 50th (copy)', 'duplicate: the second tap opens the copy');
+  ok(p.errors.length === 0, 'duplicate over a new draft: no page errors ' + p.errors.join(' | '));
+  await p.context().close();
+  // an empty New function left open asks nothing: one tap duplicates, as before
+  p = await L.open(b, '#/functions/new', { who: 'fay', extra: extra({ smith: smithD }), wait: 1500 });
+  await L.waitFor(p, () => !!document.querySelector('[data-ff="name"]'));
+  await p.evaluate(() => { location.hash = '#/functions/smith'; });
+  await L.waitFor(p, () => !!document.querySelector('[data-fe="dup"]'), null, 8000);
+  await tap(p, '[data-fe="dup"]'); await L.settle(p, 300);
+  ok(await p.$eval('[data-ff="name"]', e => e.value) === 'Smith 50th (copy)', 'duplicate: with nothing typed in New function, one tap copies');
+  ok(p.errors.length === 0, 'duplicate, nothing kept: no page errors ' + p.errors.join(' | '));
+  await p.context().close();
+
   // The status tag in the form's head keeps its own height beside Print function at every width: from 768 px the row
   // stretched it to the button's 48 px with its words at the top (audit, 15 Nov 2026)
   for (const w of [390, 768, 1280]) {
