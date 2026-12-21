@@ -124,6 +124,10 @@ function artCheck() {
   await step('the finished prep list keeps his work clothes', async () => {
     const day = '2026-12-25', done = { done: true, doneBy: 'Ann', doneById: 'ann', doneAt: XMAS - 600000, preparedBy: 'Ann', preparedById: 'ann', preparedAt: XMAS - 600000 };
     const extra = {};
+    // The usual fixture puts six open lines on the real today. From 18 to 24 December they roll into Christmas Day and
+    // the list is never finished (failed on 21 Dec 2026), and on 25 December three of them stay open beside these. So
+    // they are taken off here, whatever the real date is.
+    ['i1', 'i2', 'i3', 'i4', 'i5', 'i6'].forEach(id => { extra[key(['days', L.ymd(new Date(L.NOW)), 'items', id])] = { text: 'Gone ' + id, station: 'Larder', qty: '', recipe: '', addedBy: 'Sam', addedById: 'sam', addedAt: L.NOW - 3600000, done: false, deleted: true }; });
     ['i1', 'i2', 'i3'].forEach((id, k) => { extra[key(['days', day, 'items', id])] = Object.assign({ text: 'Line ' + id, station: 'Larder', qty: '', recipe: '', addedBy: 'Sam', addedById: 'sam', addedAt: XMAS - (60 - k) * 60000, deleted: false }, done); });
     await open({ clock: XMAS, hash: '#/prep', extra });
     await L.waitFor(p, () => { const s = window.LK_MASCOT && window.LK_MASCOT.stillState && window.LK_MASCOT.stillState(); return !!s && s.rest === 'rest'; }, null, 6000);
