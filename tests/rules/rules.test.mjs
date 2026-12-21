@@ -528,6 +528,19 @@ await ok(W([['functions/fh', fnc({ status: 'draft', gu: 'yes' })]], { id: 'fay' 
 await ok(W([['functions/f1', fnc({ v: 4, status: 'confirmed', kc: 'Cake at 20:00', kcBy: 'finn', kcAt: 3, mode: 'all' })]], { id: 'fay' }), false, 'functions: all at once is one round');
 await ok(W([['functions/f1', fnc({ v: 4, status: 'confirmed', kc: 'Cake at 20:00', kcBy: 'finn', kcAt: 3, price: 300 })]], { id: 'fay' }), false, 'functions: no fields beyond the function fields (no prices)');
 await ok(W([['functions/f1', fnc({ v: 4, status: 'confirmed', kc: 'Cake at 20:00', kcBy: 'finn', kcAt: 3, phone: '0400' })]], { id: 'fay' }), false, 'functions: no phone on the kitchen copy');
+// 21 Dec 2026: dietary needs as counts (the mix M), one short text the rules check in one step: "coeliac:2;nut:1;" in the
+// form's order, each 1 to 2000, a need nobody asked for left out. The largest booking is at Google's 1000-step limit.
+await ok(W([['functions/fd1', fnc({ diet: 'coeliac:2;nut:1;gf:3;dairy:1;other:1;vegan:2;veg:4;' })]], { id: 'fay' }), true, 'functions: a draft saves its dietary needs as counts');
+await ok(W([['functions/fd1', fnc({ v: 2, status: 'confirmed', confBy: 'fay', confAt: 2, diet: 'coeliac:2;' })], ['functions/fd1/hist/1', { was: fnc({ diet: 'coeliac:2;nut:1;gf:3;dairy:1;other:1;vegan:2;veg:4;' }), at: 2, what: 'Confirmed' }]], { id: 'fay' }), true, 'functions: confirming keeps one need and leaves the empty ones out');
+await ok(W([['functions/fd1', fnc({ v: 3, status: 'confirmed', confBy: 'fay', confAt: 2 })], ['functions/fd1/hist/2', { was: fnc(), at: 3, what: 'Changed' }]], { id: 'fay' }), false, 'functions: once a function has dietary needs, a save cannot drop them (an old phone)');
+await ok(W([['functions/fd1', fnc({ v: 3, status: 'confirmed', confBy: 'fay', confAt: 2, diet: '' })], ['functions/fd1/hist/2', { was: fnc(), at: 3, what: 'Changed' }]], { id: 'fay' }), true, 'functions: every need cleared saves an empty text');
+for (const [diet, why] of [['coeliac:0;', 'never 0 (an empty box is left out)'], ['nut:-1;', 'never below 1'], ['gf:2001;', 'at most 2000'], ['dairy:1.5;', 'whole people'],
+  ['coeliac:02;', 'a plain number'], ['halal:2;', 'only the seven needs'], ['nut:1;coeliac:2;', 'in the form\'s order'], ['coeliac:2', 'each closed with ;'],
+  ['coeliac:2;coeliac:3;', 'each need once'], ['coeliac:2; <b>', 'no words beside the counts'], [{ coeliac: 2 }, 'text, not a set'], [2, 'text, not a number']]) {
+  await ok(W([['functions/fd2', fnc({ diet })]], { id: 'fay' }), false, 'functions: dietary needs are ' + why);
+}
+await ok(W([['functions/fd4', fnc({ diet: 'coeliac:2000;veg:1;' })]], { id: 'fay' }), true, 'functions: 2000 is the most for one need, like guests');
+await ok(W([['functions/fd3', fnc({ diet: 'coeliac:2;nut:1;gf:3;dairy:1;other:1;vegan:2;veg:4;' })]], { id: 'ann' }), false, 'functions: staff cannot save dietary needs');
 await ok(W([['functions/f2', fnc()]], { id: 'fox' }), false, 'functions: a coordinator without the tick cannot save');
 await ok(W([['functions/f2', fnc()]], { id: 'ann' }), false, 'functions: staff cannot save');
 await ok(W([['functions/f2', fnc()]], { id: 'hd' }), false, 'functions: the head chef by PIN needs the tick too');
@@ -585,7 +598,7 @@ await ok(ownerBatch([['functions/f3', fnc()]]), true, 'functions: the Google acc
   const futureDay = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10), baseAt = Date.now() + 7 * 86400000;
   const largest = fnc({ status: 'confirmed', by: 'fay', confBy: 'fay', confAt: 2, date: futureDay, od: futureDay, start: baseAt,
     lines: Array.from({ length: 12 }, (_, i) => ({ rid: 'large-' + i, name: 'Platter ' + i, unit: 'platter', spec: '', fp: '', qty: 40, u: Array.from({ length: 40 }, (_, n) => Math.floor(n / 5)) })),
-    rounds: Array.from({ length: 8 }, (_, i) => ({ at: baseAt + i * 1200000, note: '' })), first: baseAt, last: baseAt + 7 * 1200000, until: baseAt + 8 * 1200000, kq: baseAt + 8 * 1200000 });
+    rounds: Array.from({ length: 8 }, (_, i) => ({ at: baseAt + i * 1200000, note: '' })), first: baseAt, last: baseAt + 7 * 1200000, until: baseAt + 8 * 1200000, kq: baseAt + 8 * 1200000, diet: 'coeliac:2;nut:1;gf:3;dairy:1;other:1;vegan:2;veg:4;' });
   await env.withSecurityRulesDisabled(async ctx => {
     const db = ctx.firestore();
     await setDoc(doc(db, K + 'functions/cancel-largest'), largest);
@@ -661,7 +674,7 @@ await ok(ownerBatch([['functions/f3', fnc()]]), true, 'functions: the Google acc
   const futureDay = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10), baseAt = Date.now() + 7 * 86400000;
   const largest = fnc({ status: 'cancelled', by: 'fay', confBy: 'fay', confAt: 2, canBy: 'fay', canAt, upd: canAt, v: 3, date: futureDay, start: baseAt,
     lines: Array.from({ length: 12 }, (_, i) => ({ rid: 'large-' + i, name: 'Platter ' + i, unit: 'platter', spec: '', fp: '', qty: 40, u: Array.from({ length: 40 }, (_, n) => Math.floor(n / 5)) })),
-    rounds: Array.from({ length: 8 }, (_, i) => ({ at: baseAt + i * 1200000, note: '' })), first: baseAt, last: baseAt + 7 * 1200000, until: baseAt + 8 * 1200000, kq: baseAt + 8 * 1200000 });
+    rounds: Array.from({ length: 8 }, (_, i) => ({ at: baseAt + i * 1200000, note: '' })), first: baseAt, last: baseAt + 7 * 1200000, until: baseAt + 8 * 1200000, kq: baseAt + 8 * 1200000, diet: 'coeliac:2;nut:1;gf:3;dairy:1;other:1;vegan:2;veg:4;' });
   await seed('clr-large', largest);
   await ok(W([['functions/clr-large', Object.assign(mark(largest, 'ann'), keep(largest))]], { id: 'ann' }), true, 'clear: the largest booking (12 lines, 8 rounds) is cleared in one write');
   await env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), K + 'config/main'), { fnIds: cfgBefore.fnIds || [], fnOnlyIds: cfgBefore.fnOnlyIds || [], sousIds: cfgBefore.sousIds || [] }, { merge: true }));
@@ -676,9 +689,11 @@ await ok(getDocs(collection(owner, K + 'fncontact')), true, 'functions: the Goog
 {
   const L6 = Array.from({ length: 12 }, (_, i) => ({ rid: 'p' + i, name: 'Platter ' + i, unit: 'platter', spec: 'Per platter.', fp: 'abcdef', qty: 40, u: Array.from({ length: 40 }, (_, k) => k % 8) }));
   const R8 = Array.from({ length: 8 }, (_, i) => ({ at: T0 + i * 600000, note: 'Round note' }));
-  const big = fnc({ status: 'confirmed', lines: L6, rounds: R8, first: T0, last: T0 + 7 * 600000, kc: 'x'.repeat(2000), kcBy: 'fay', kcAt: 1, notes: 'n'.repeat(1000) });
+  const big = fnc({ status: 'confirmed', lines: L6, rounds: R8, first: T0, last: T0 + 7 * 600000, kc: 'x'.repeat(2000), kcBy: 'fay', kcAt: 1, notes: 'n'.repeat(1000), diet: 'coeliac:2;nut:1;gf:3;dairy:1;other:1;vegan:2;veg:4;' });
   await ok(W([['functions/f8', big], ['fncontact/f8', { cname: 'Jo', phone: '0400 000 000', email: 'jo@example.com', upd: 1 }]], { id: 'fay' }), true, 'functions: the largest booking (12 platter lines over 8 rounds, 480 platters) is checked in full');
   await ok(W([['functions/f8', Object.assign({}, big, { v: 2 })], ['functions/f8/hist/1', { was: big, at: 2, what: 'Changed' }], ['fncontact/f8', { cname: 'Jo', phone: '0400 000 001', email: 'jo@example.com', upd: 2 }]], { id: 'fay' }), true, 'functions: the largest booking saved again with its earlier version and contact (the largest batch)');
+  const big3 = Object.assign({}, big, { v: 3, diet: 'coeliac:2000;nut:2000;gf:2000;dairy:2000;other:2000;vegan:2000;veg:1999;' });
+  await ok(W([['functions/f8', big3], ['functions/f8/hist/2', { was: Object.assign({}, big, { v: 2 }), at: 3, what: 'Dietary needs changed' }], ['fncontact/f8', { cname: 'Jo', phone: '0400 000 002', email: 'jo@example.com', upd: 3 }]], { id: 'fay' }), true, 'functions: the largest batch with every dietary need changed still fits Google\'s 1000-step limit');
   await ok(W([['functions/f9', fnc({ status: 'draft', lines: L6.concat([L6[0]]) })]], { id: 'fay' }), false, 'functions: at most 12 platter lines');
 }
 // a coordinator's tick taken away (owner save): the next save is refused; someone taken off the list cannot write at all
