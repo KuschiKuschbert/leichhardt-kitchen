@@ -20,15 +20,18 @@
   }
   function shortName(n) { return String(n).replace(/ Platter$/, ''); }
   // one platter's allergens in the book's four states, in words: contains; check the label (X?); incomplete; not checked yet
-  function alg(rid, name) {
+  function alg(rid, name, ingr) {
     var A = window.LK_APP, t = A ? A.tags(rid) : [], miss = A ? A.missing(rid) : [], unk = A ? A.unchecked(rid) : [];
     var has = t.filter(function (x) { return !/\?$/.test(x); }).map(function (x) { return x.toLowerCase(); });
     var may = t.filter(function (x) { return /\?$/.test(x); }).map(function (x) { return x.slice(0, -1).toLowerCase(); });
     var out = [];
-    out.push(has.length ? 'contains ' + has.join(', ') : 'no allergens found');
+    // the mix (ingr): never "no allergens found", which reads as free of them (the skeptic, round 2)
+    if (ingr) { if (has.length) out.push('contains ' + has.join(', ')); }
+    else out.push(has.length ? 'contains ' + has.join(', ') : 'no allergens found');
     if (may.length) out.push('check the label: ' + may.join(', '));
     if (miss.length) out.push('incomplete: ' + miss.join(', '));
-    if (unk.length) out.push('not checked yet: ' + unk.join(', ').toLowerCase());
+    if (unk.length) out.push((ingr ? 'ingredients not checked yet: ' : 'not checked yet: ') + unk.join(', ').toLowerCase());
+    if (ingr && !out.length) out.push(A && A.tags && !t.length && !miss.length && !unk.length ? 'nothing marked in the book: check the label' : 'check the label');
     return '<b>' + esc(shortName(name)) + '</b>: ' + esc(out.map(function (x, i) { return i ? x.charAt(0).toUpperCase() + x.slice(1) : x; }).join('. ')) + '.';
   }
   var LINES = {
@@ -36,8 +39,9 @@
     jones: [['antipasto-platter', 'Antipasto Platter'], ['pizza-platter', 'Pizza Platter'], ['seafood-platter', 'Seafood Platter']],
     smith: [['pizza-platter', 'Pizza Platter'], ['vege-platter', 'Vege Platter']]
   };
-  function algList(id, cls) {
-    return '<ul class="fx-alg ' + (cls || '') + '">' + (LINES[id] || []).map(function (l) { return '<li>' + alg(l[0], l[1]) + '</li>'; }).join('') + '</ul>';
+  // ingr (the mix, after round 2): "Ingredients not checked yet", so a ham or salami is never read as an allergen
+  function algList(id, cls, ingr) {
+    return '<ul class="fx-alg ' + (cls || '') + '">' + (LINES[id] || []).map(function (l) { return '<li>' + alg(l[0], l[1], ingr) + '</li>'; }).join('') + '</ul>';
   }
   var LABEL = 'Worked out from the ingredients. Check the supplier labels before answering a guest.';
   function style(css) { var s = document.getElementById('fx-style'); if (!s) { s = document.createElement('style'); s.id = 'fx-style'; document.head.appendChild(s); } s.textContent = css; }

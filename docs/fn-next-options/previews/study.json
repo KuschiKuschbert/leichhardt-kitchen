@@ -250,5 +250,68 @@
   "viewBottom": 1024,
   "sideways": false,
   "errors": 0
+ },
+ "m/now-390": {
+  "boardTop": 227,
+  "boardHeight": 1396,
+  "firstSend": 443,
+  "sendOnFirstScreen": true,
+  "viewBottom": 776,
+  "sideways": false,
+  "errors": 0
+ },
+ "m/now-1920": {
+  "boardTop": 321,
+  "boardHeight": 767,
+  "firstSend": null,
+  "sendOnFirstScreen": null,
+  "viewBottom": 1080,
+  "sideways": false,
+  "errors": 0
+ },
+ "m/sheet-390": {
+  "boardTop": 227,
+  "boardHeight": 1396,
+  "firstSend": 443,
+  "sendOnFirstScreen": true,
+  "viewBottom": 776,
+  "sideways": false,
+  "errors": 0
+ },
+ "m/fn-390": {
+  "boardTop": null,
+  "boardHeight": null,
+  "firstSend": null,
+  "sendOnFirstScreen": null,
+  "viewBottom": 776,
+  "sideways": false,
+  "errors": 0
+ },
+ "m/home-390": {
+  "boardTop": null,
+  "boardHeight": null,
+  "firstSend": null,
+  "sendOnFirstScreen": null,
+  "viewBottom": 776,
+  "sideways": false,
+  "errors": 0
+ },
+ "m/form-390": {
+  "boardTop": null,
+  "boardHeight": null,
+  "firstSend": null,
+  "sendOnFirstScreen": null,
+  "viewBottom": 776,
+  "sideways": false,
+  "errors": 0
+ },
+ "m/paper-768": {
+  "boardTop": 0,
+  "boardHeight": 0,
+  "firstSend": 0,
+  "sendOnFirstScreen": true,
+  "viewBottom": 1024,
+  "sideways": false,
+  "errors": 0
  }
 }

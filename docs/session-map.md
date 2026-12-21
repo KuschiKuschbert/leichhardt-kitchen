@@ -6,9 +6,9 @@ Dated entries come first. At the start of a month, move the month before last in
 
 The owner asked to take the events and functions feature "over 9000", with no new chip, tab or page. A study, no change to the book: the proposal (a menu of 12 items), the evidence packet, today's pictures and the round 1 verdict, Build smaller from all five reviewers. Dietary needs as counts (blank means "Not entered") and allergens on the function in the book's four states lead; Book again is already Duplicate, which can lose a half-typed booking. Brief: `docs/fn-next-options/brief.md`.
 
-Round 2 (owner: "yes fix Duplicate and do round 2"): dietary counts and allergens on the function drawn three ways, A beside the notes, B safety first, C behind the name.
+Round 2 (owner: "yes fix Duplicate and do round 2"): dietary counts and allergens on the function drawn three ways, A beside the notes, B safety first, C behind the name; all seven scorers put A first (A 48, C 37, B 32 of 70), and the recommendation is the mix M: A's board, card, Home and form, C's quiet blank line and allergens behind the name, B's run sheet box.
 
-Files: `docs/fn-next-options/brief.md`, `docs/fn-next-options/proposal.md`, `docs/fn-next-options/packet.md`, `docs/fn-next-options/today.cjs`, `docs/fn-next-options/today/`, `docs/fn-next-options/study.cjs`, `docs/fn-next-options/designs/` (common, a, b, c), `docs/fn-next-options/previews/` (all new), `docs/reading-map.md`.
+Files: `docs/fn-next-options/brief.md`, `docs/fn-next-options/proposal.md`, `docs/fn-next-options/packet.md`, `docs/fn-next-options/today.cjs`, `docs/fn-next-options/today/`, `docs/fn-next-options/study.cjs`, `docs/fn-next-options/designs/` (common, a, b, c and the mix m), `docs/fn-next-options/previews/` (all new), `docs/reading-map.md`.
 
 ## KBSnap two screens line on the covers card, 21 December 2026
 

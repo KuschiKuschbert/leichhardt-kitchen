@@ -7,7 +7,7 @@ This is a study only. Nothing in the book changes. Files:
 - `packet.md`: the evidence every reviewer was given.
 - `today/`: today's pictures, taken by `today.cjs` from the show-season proof fixture. They are Preview pictures from the click-test stand-in.
 
-Status: round 1 done. The owner said "yes fix Duplicate and do round 2" (21 Dec 2026). Duplicate's fix is its own pull request (#1207). Round 2 below: the frame, designs A, B and C, scores to come.
+Status: round 1 done. The owner said "yes fix Duplicate and do round 2" (21 Dec 2026). Duplicate's fix is its own pull request (#1207). Round 2 below: the frame, designs A, B and C, the scores, the mix M and the recommendation. Waiting for the owner's choice.
 
 ## Round 1 verdict: Build smaller (5 of 5)
 
@@ -124,3 +124,80 @@ Found by the frame: the 26 Nov choice puts the dietaries on every round and trip
 | New reads or rules (when built) | | one field and its rule, for all three | | |
 
 How they differ: A keeps every place and adds the counts there; B moves the dietary line to the front and once, and puts the allergens on the board; C shortens the board and moves the detail behind the name. A and B differ in the board's order, the allergens' place, the form and Home; A and C in the notes on the board, the allergens' place and the form; B and C in where the dietary line sits, the allergens' place and the card.
+
+### Scores (seven fresh reviewers, 1 to 10, role-based on Preview pictures, not research with staff)
+
+| Reviewer | A | B | C | Their pick |
+| --- | --- | --- | --- | --- |
+| Cook mid-service | 7 | 4 | 6 | A's board, C's quiet blank line and sheet, A's front of house column and paper, B's paper box |
+| Head chef | 7 | 4 | 6 | A, with C's form and sheet allergens, B's paper box |
+| Skeptic | 6 | 4 | 3 | A's board and grid, allergens in the sheet, B's paper box |
+| New starter | 7 | 6 | 5 | A with C's "Allergens: tap ..." line and sheet |
+| Keeper of the book | 7 | 4 | 5 | A, B's paper, C's sheet below Next out |
+| Kitchen screen designer | 7 | 5 | 6 | A plus B's paper box (no blend of all three) |
+| UI and UX designer | 7 | 5 | 6 | A's board and card, B's paper and sheet order, C's chips and quiet blank |
+| **Total of 70** | **48** | **32** | **37** | |
+
+Every reviewer put A first. Six of seven recommend A with parts of the others; the screen designer would take only B's paper box.
+
+Found by more than one reviewer, in the pictures:
+- A's front of house allergen column runs past its round into the next (`a/now-1920`).
+- A's card on `#/fn` cuts the notes at two lines, so "One nut allergy, table 9" is lost (`a/fn-390`).
+- C files "Speeches at 19:00" under Dietary on Home (`c/home-390`).
+- B puts "not entered" above Club lunch's time and the Jones wedding box under Club lunch's Send, so it reads as Club lunch's (`b/now-390`); Send drops to 562.
+- C moves "keep their platter apart, table 4" behind a tap: folding away what stops a mistake.
+- Five names for one thing across the designs (Dietary, Dietary needs, Dietary needs and notes, Service and dietary notes, Service & dietary notes).
+- "Not checked yet: leg ham, salami" can read as if ham were an allergen (new starter).
+
+### Try to break it (round 2)
+
+1. **"No allergens found" can read as free of allergens** (skeptic). A platter with only "X?" tags, or a recipe no longer in the book, printed "no allergens found". Risk, from the source; no picture shows it. Repair in the mix: the phrase is gone; a platter with nothing marked says "nothing marked in the book: check the label". The build adds a test for both, and "no longer in the book" for a gone recipe.
+2. **Blank counts beside a real allergy** (skeptic, keeper). On update day every booking has notes and no counts. Repair in the mix: the notes stay whole on every round, and blank counts beside notes say "counts not entered, read the notes". The reverse (counts not updated when the notes change) stays a risk: the build shows both, never one over the other.
+3. **The trips waiting for Confirm out** (skeptic). The designs changed only the rounds; the trip rows keep the old notes. Repair in the mix: the same Dietary needs line on every trip. Not evidenced: no trip was sent in the fixture; the build adds a click test.
+4. **An older phone drops the counts** (round 1, keeper). The rule keeps `diet` on every save like `effects`; only the seven needs, whole numbers from 1; clearing all writes `diet: {}`; emulator checks for each; `API` bumped. A blank box saves nothing, never 0 (`int('')` gives 0 today).
+5. **Got it cards come back as Changed** (keeper). `kitchenSig()` counts `diet` only when present; `changes()` gets a line, so History says the counts changed.
+
+### Compare a mix
+
+| From | Part | Take or reject | Why, and the principle | Cost or conflict |
+| --- | --- | --- | --- | --- |
+| A | The board's box on every round and trip, counts first | Take | 26 Nov contract kept; Airbnb, the requirement beside the job | Board +140 px at 390 with 4 rounds |
+| A | Card line and Home row, "Dietary needs" | Take, notes shown whole | Linear, one frame one name | Card grows a line |
+| A | Number grid on the form | Take | Todoist, known fields visible; 3 of 7 named it | Two taps a need |
+| A | Allergens on the front of house screen | Take, inside its own row | Frame point 3, the empty right side | Row grows |
+| B | Dietary line once, above the name | Reject | Breaks 26 Nov; reads as the function above | |
+| B | Allergens on the phone's board | Reject | Send drops to 562; dense words at arm's length | |
+| B | Boxed Dietary needs at the top of the run sheet | Take | 6 of 7; loud first on paper, no colour | Check the largest booking still fits A4 |
+| B | The sheet's order: allergens below Next out | Take | Send stays on the first screen of the sheet | |
+| C | Notes and allergens behind the name | Reject the notes; take the allergens | Never fold what stops a mistake; allergens one tap away (frame 3) | One tap on a phone |
+| C | One quiet line when nothing is entered | Take | Things 3, quiet when nothing is there | |
+| C | "+ Coeliac" chips on the form | Reject for now | 2 of 7; A's grid is plainer for the first week | |
+| C | "Allergens: tap ..." | Take, on each function's first round only | Says in words what to tap; said once | One short line |
+
+A blend of all three boards cannot work (their board orders conflict); the mix takes one part per surface.
+
+### The mix M: recommended
+
+**Recommend A's board, card, Home and form + C's quiet blank line and allergens behind the name + B's run sheet box.** Pictures: `previews/m/`.
+
+- Board: "Dietary needs" on every round (and trip), counts first in bold, then the notes, whole. A function with nothing at all says one quiet line, "Dietary needs not entered". Counts blank beside notes: "counts not entered, read the notes".
+- Phone: "Allergens: tap Jones wedding." once, on the function's first round; the sheet the name already opens has "Allergens by platter" below Next out.
+- Front of house screen: the allergens beside each function's first round, inside it: the row grows, nothing runs into the next round.
+- `#/fn` card and Home: a "Dietary needs" line or row, the notes whole.
+- Form: A's grid beside the notes, empty means not entered.
+- Run sheet: a boxed Dietary needs at the top; "Allergens by platter" after the totals, with the supplier label line.
+- Words: one name, "Dietary needs"; "Ingredients not checked yet"; never "no allergens found".
+
+| | Today | A | Mix M |
+| --- | --- | --- | --- |
+| Board height at 390, 4 rounds | 1256 | 1370 | 1396 |
+| First Send's top at 390 | 389 | 442 | 443 |
+| Board at 1920 | 619 | 733 (overlapping) | 767 (no overlap) |
+| Taps to read allergens on a phone | | not on the phone | 1 |
+| Taps to send a round | 1 | 1 | 1 |
+
+Why it beats A alone: it meets frame point 3 (allergens one tap away on a phone), fixes A's two layout faults, and takes the best piece of paper. Why not B or C: B moves Send to 562 and departs from 26 Nov; C folds away the plating instruction. Main downside: the board grows about 140 px at 390, and the same fact can be said twice ("2 coeliac" beside "Two coeliac guests"): the skeptic's strongest case that the notes already do most of this.
+
+Review status: a lead synthesis of parts the scorers named, not re-scored as a whole. It adds no flow the reviews did not cover. Not evidenced: the trips shelf, a 12-platter, 8-round booking, Extra large text, the section screens, and contrast measured on screen (worked out from the colours: 7.7:1 or more, screen designer).
+
+Build, if chosen (two pull requests): (1) rules for `diet` and the emulator checks, published first; (2) the form, board, trips, sheet, card, Home and paper, with the click tests above. The owner decides; nothing is built until then.
