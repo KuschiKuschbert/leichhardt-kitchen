@@ -34,6 +34,8 @@ Done on 22 Oct 2026 by the head chef: the Browser key works only from `kuschikus
 
 22. **Parked: KBSnap puts the ODM and the book side by side for the night clean** (owner, 15 Dec 2026: "too much new stuff" for now). Nothing is built, and the service council has not run. Raise it again only when the owner asks. So far: the ODM computer is also a section screen, so the book there opens the night close by itself, and the book runs as the installed app. Still to ask: when it starts and ends (KBSnap's own times, the book's close time copied in, or a tray switch only), which side the ODM goes, and whether it is one monitor. Risks to give the council: KBSnap never reads the book; the dinner picture (21:10 to 21:30) brings the ODM forward and taps at learned spots, which a half-width ODM would move; and nothing new on the kitchen screen unless a cook must act ([KBSnap](kbsnap.md)).
 
+23. **Functions rules have about 3 to 5 steps left** (21 Dec 2026). The largest booking's save (12 lines, 8 rounds, history, contact, 12 prep lines, the order line) is just under Google's 1000-step limit; the next check added to `fnCheck` refuses it. Measured on the emulator with dummy steps: 2 more pass, 6 fail. Before adding a field to functions, make room first (for example, a check that skips an unchanged field) and keep `tests/rules/capabilities.test.mjs` (the largest full save) green.
+
 Remove each item here once it is done.
 
 ### Bringing the code in line (22 Oct 2026)
