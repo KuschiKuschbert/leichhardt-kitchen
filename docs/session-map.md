@@ -2,6 +2,10 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Functions: Duplicate asks before it replaces a new function not saved yet, 21 December 2026
+
+A fix the council found (round 1 of taking functions further, Try to break it 1), asked for by the owner. A new function typed on this device and not saved yet was replaced without a word when Duplicate was tapped on another function. Now the first tap names it ("Tap again: the new function "Jones wedding" not saved yet goes"), the book's two-tap pattern; an empty New function asks nothing. Files: `js/fnedit.js` (`keptNew()`, the Duplicate button and tap). Tests: `tests/function-form-fixes.test.js` (two fail on the old code), the proof `tests/proofs/duplicate-new-draft.proof.js` (new).
+
 ## KBSnap two screens line on the covers card, 21 December 2026
 
 KBSnap 2.12 makes one screen at each venue send the report; the others only keep their ODM logged in. KBSnap's data line now carries `screen=`. The night job notes each day's screens when two or more sent its report. The covers card's top line names them, with the fix on the extra screen. No new read, no rules change. Notes: `docs/kbsnap.md`, Two screens sent the report. Proof: `tests/proofs/covers-two-screens.proof.js`.
