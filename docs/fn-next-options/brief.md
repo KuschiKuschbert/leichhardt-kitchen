@@ -7,7 +7,7 @@ This is a study only. Nothing in the book changes. Files:
 - `packet.md`: the evidence every reviewer was given.
 - `today/`: today's pictures, taken by `today.cjs` from the show-season proof fixture. They are Preview pictures from the click-test stand-in.
 
-Status: round 1 done. Round 2 (designs) waits for the owner.
+Status: round 1 done. The owner said "yes fix Duplicate and do round 2" (21 Dec 2026). Duplicate's fix is its own pull request (#1207). Round 2 below: the frame, designs A, B and C, scores to come.
 
 ## Round 1 verdict: Build smaller (5 of 5)
 
@@ -83,3 +83,44 @@ Not evidenced yet: there are no designs, only today's Preview pictures. Round 2 
 4. Defer the rest. Item 5 stays the owner's call.
 
 The council advises; the owner decides.
+
+## Round 2: dietary needs and allergens on the function (items 6 and 1)
+
+Pictures: `previews/<design>/<view>.png`, drawn by `study.cjs` over the click-test stand-in (Preview, not the implemented app), with `designs/common.js` and `designs/a.js`, `b.js`, `c.js`; `previews/now/` is the book today from the same made-up functions. Made-up data, today at 14:00: Club lunch (25 guests, one round at 15:00, no dietary counts entered), Jones wedding (80 guests, three rounds from 18:30, 2 coeliac, 1 nut allergy, 3 vegetarian, with its typed notes), Smith 60th on Thursday for Home (4 gluten free, 6 vegetarian). The counts are made up: the `diet` field does not exist yet. The allergens are the book's own, from `LK_APP.tags`, `missing` and `unchecked`.
+
+Views: `now-390` (Ann, the service board on a phone), `now-1920` (Fay, the front of house screen), `sheet-390` (the function's sheet, from its name on the board), `fn-390` (today's cards on `#/fn`), `home-390` (Home's Function this week), `form-390` (the booking form at the notes), `paper-768` (the run sheet as printed).
+
+Shared by all three: blank counts say "not entered" in words, never 0 or "none". The allergy counts (coeliac, nut allergy, gluten free, dairy free, other allergy) are bold; vegan and vegetarian are not. Nothing is red: red is a failed save. Each platter's allergens are said once, in the book's four states ("contains ...", "Check the label: ..." for X?, "incomplete: ...", "Not checked yet: ...") with "Worked out from the ingredients. Check the supplier labels before answering a guest." No new tab, page or pop-up: the sheet is the one the name already opens.
+
+### The design frame (the UI and UX designer, before anything was drawn)
+
+1. **Must stay visible** on `#/fn/now` at 390 px: the next round's time, function, platters, Send, and that function's dietary line, read before Send. Allergens need not fit; Send must.
+2. **Loudness budget:** one loud thing, an entered allergy count, on the board and the run sheet. Loud means first and bold words, never red or colour alone. "Not entered" stays quiet; the allergen words stay quiet.
+3. **Devices:** phone, the dietary line and Send, allergens one tap away at most; tablet, the same; section screen, the dietary line read from the bench (whether it shows `#/fn/now` is not evidenced); front of house screen and laptop, allergens per platter in the empty right side.
+4. **Placements:** the board's dietary line on every round and trip (the 26 Nov contract) or once at the top (a departure); dietary first everywhere including Home, or not on Home; counts inline on the form or in a fold like Booking contact; allergens under the first board row, in the sheet behind the name, or only on the front of house screen and paper.
+5. **Fiftieth use:** "not entered" on every round beside the notes' "None entered", two words for blank; the same Antipasto allergens every day.
+Found by the frame: the 26 Nov choice puts the dietaries on every round and trip, so a single line at the top is a departure; "None entered" is already the notes' word for blank.
+
+### The three designs
+
+**A, "Beside the notes" (changes the least).** The counts go where the dietary notes already are: the board's box on every round, now "Dietary needs" with the counts first, then the notes; the card's Notes line on `#/fn` (now "Dietary"); a Dietary row above Notes on Home; the sheet's heading "Dietary needs and notes". On the form, a grid of number boxes beside the notes, empty until typed. Allergens are not on the phone at all: on the front of house screen they sit to the right of each function's first round; on paper, "Allergens by platter" after the totals.
+
+**B, "Safety first" (rethinks the flow).** The dietary line leads, above the name, wherever a function shows: the board, the card, Home and the sheet. On the board it is said once, on the function's first round, with each platter's allergens under that round's platters, at every width; later rounds say "Dietary needs and allergens: as 18:30". On the form, a fold "Dietary needs" with steppers, its closed line the counts. The run sheet opens with a boxed Dietary needs and puts the allergens in the totals.
+
+**C, "Behind the name" (removes the most friction).** The board stays short: each round keeps one line, "Dietary 2 coeliac, 1 nut allergy, 3 vegetarian", and "Notes and allergens: tap Jones wedding". The typed notes and the allergens move into the sheet the name already opens. The card on `#/fn` does not change; Home's Notes row becomes "Dietary" with the counts first. On the form, only the needs entered show, with steppers; the rest are "+ Coeliac" buttons, so nothing empty shows. Paper: counts first in the notes, allergens at the foot. A departure: the notes leave the board's rounds (26 Nov).
+
+### Measured (Preview, the stand-in)
+
+| | Today | A | B | C |
+| --- | --- | --- | --- | --- |
+| Board height at 390 px, 4 rounds | 1256 px | 1370 | 1627 | 1284 |
+| First Send's top at 390 px (first screen ends at 776) | 389 | 442 | 562 | 435 |
+| Board height at 1920 x 1080 | 619 | 733 | 838 | 666 |
+| Taps to send a round | 1 | 1 | 1 | 1 |
+| Taps to read a platter's allergens on a phone | none on the board | not on the phone | 0 | 1 (the name) |
+| Taps to enter 2 coeliac on the form | (typed in notes) | 2 (box, type) | 3 (fold, + twice) | 2 (+ Coeliac, + once) |
+| Dietary words on the board for Jones wedding | notes on 3 rounds | counts and notes on 3 rounds | once, on round 1 | counts on 3 rounds, notes behind the name |
+| Departure from an approved choice | | none | dietaries once, not on every round | notes off the rounds |
+| New reads or rules (when built) | | one field and its rule, for all three | | |
+
+How they differ: A keeps every place and adds the counts there; B moves the dietary line to the front and once, and puts the allergens on the board; C shortens the board and moves the detail behind the name. A and B differ in the board's order, the allergens' place, the form and Home; A and C in the notes on the board, the allergens' place and the form; B and C in where the dietary line sits, the allergens' place and the card.
