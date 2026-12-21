@@ -2,6 +2,10 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## KBSnap auto login and helper screens: council round 1, 21 December 2026
+
+The owner asked for KBSnap to log the ODM back in by itself, and how to stop several screens at one venue each sending a daily email. Round 1: Build smaller (4 of 5). Auto login first; a helper is a screen with no sending account, started that way from the venue list; the book compares PCs, not emails. Round 2 waits for the owner. Brief: `docs/kbsnap-helper-screens-options/brief.md`.
+
 ## Order a whole supplier from sales: step 1 built, 17 December 2026
 
 The owner took the council's recommendation. A linked row counted in On hand shows **From sales 0.5 kg · Use** with its working and a quiet **Sales plan**; Coming is asked once for the supplier and delivery in the first linked row (**Nothing coming**, **For some items** with a Coming box a row, or **Still coming** a row once an order is placed). The par top-up gives way only where the row can answer. Use works the amount out again at the tap through the same sum as the plan. The weeks are read on the first linked count (one query, up to eight). Files: `js/supplier-planning.js` (api 3, `?v=4`), `js/suppliers.js`, `css/app.css`, `docs/supplier-sales.md`, `README.md`, `docs/head-chef-decisions.md`, the brief. Tests: `tests/supplier-sales-rows.test.js` (33 checks, fails on the old book; the idle lock hands over with Coming asked again; a failed read never retries on the next count), `tests/supplier-planning.test.js`, `tests/supplier-sales.test.js`; proof `tests/proofs/supplier-row-answer.proof.js` (10 of 10 pass, 8 fail on the old book).
