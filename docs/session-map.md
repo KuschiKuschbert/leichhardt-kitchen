@@ -2,9 +2,19 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+<<<<<<< HEAD
 ## Functions: the rule for dietary needs counts, 21 December 2026
 
 Step 1 of the mix M the owner chose ("Yeah", [brief](fn-next-options/brief.md)): the rule first, so the pages can save the counts once it is published. A booking may carry `diet`, one short text like `"coeliac:2;nut:1;"` (format in `docs/code-contracts.md`, Functions). Text, not a set of numbers: the largest booking's save is a few steps under Google's 1000-step limit and a set's check went over (`docs/open-work.md` item 23). Nothing on screen changes yet. Files: `firestore.rules` (`fnCheck`). Tests: `tests/rules/rules.test.mjs` (the counts, the refusals, the largest saves with every need), `tests/rules/capabilities.test.mjs` (the largest full save with every need), `tests/rules/client-shapes.test.mjs` (a function with its counts, by role).
+=======
+## Functions and events further: the council, round 1, 21 December 2026
+
+The owner asked to take the events and functions feature "over 9000", with no new chip, tab or page. A study, no change to the book: the proposal (a menu of 12 items), the evidence packet, today's pictures and the round 1 verdict, Build smaller from all five reviewers. Dietary needs as counts (blank means "Not entered") and allergens on the function in the book's four states lead; Book again is already Duplicate, which can lose a half-typed booking. Brief: `docs/fn-next-options/brief.md`.
+
+Round 2 (owner: "yes fix Duplicate and do round 2"): dietary counts and allergens on the function drawn three ways, A beside the notes, B safety first, C behind the name; all seven scorers put A first (A 48, C 37, B 32 of 70), and the recommendation is the mix M: A's board, card, Home and form, C's quiet blank line and allergens behind the name, B's run sheet box.
+
+Files: `docs/fn-next-options/brief.md`, `docs/fn-next-options/proposal.md`, `docs/fn-next-options/packet.md`, `docs/fn-next-options/today.cjs`, `docs/fn-next-options/today/`, `docs/fn-next-options/study.cjs`, `docs/fn-next-options/designs/` (common, a, b, c and the mix m), `docs/fn-next-options/previews/` (all new), `docs/reading-map.md`.
+>>>>>>> origin/main
 
 ## Functions: Duplicate asks before it replaces a new function not saved yet, 21 December 2026
 
