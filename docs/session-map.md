@@ -2,6 +2,10 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Functions: the rule for dietary needs counts, 21 December 2026
+
+Step 1 of the mix M the owner chose ("Yeah", [brief](fn-next-options/brief.md)): the rule first, so the pages can save the counts once it is published. A booking may carry `diet`, one short text like `"coeliac:2;nut:1;"` (format in `docs/code-contracts.md`, Functions). Text, not a set of numbers: the largest booking's save is a few steps under Google's 1000-step limit and a set's check went over (`docs/open-work.md` item 23). Nothing on screen changes yet. Files: `firestore.rules` (`fnCheck`). Tests: `tests/rules/rules.test.mjs` (the counts, the refusals, the largest saves with every need), `tests/rules/capabilities.test.mjs` (the largest full save with every need), `tests/rules/client-shapes.test.mjs` (a function with its counts, by role).
+
 ## Functions: Duplicate asks before it replaces a new function not saved yet, 21 December 2026
 
 A fix the council found (round 1 of taking functions further, Try to break it 1), asked for by the owner. A new function typed on this device and not saved yet was replaced without a word when Duplicate was tapped on another function. Now the first tap names it ("Tap again: the new function "Jones wedding" not saved yet goes"), the book's two-tap pattern; an empty New function asks nothing. Files: `js/fnedit.js` (`keptNew()`, the Duplicate button and tap). Tests: `tests/function-form-fixes.test.js` (two fail on the old code), the proof `tests/proofs/duplicate-new-draft.proof.js` (new).
