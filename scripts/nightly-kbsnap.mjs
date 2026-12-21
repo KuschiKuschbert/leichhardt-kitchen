@@ -5,7 +5,7 @@
   writes kitchens/<PIN>/kbsnap/days:
     { v: 1, okAt, triedAt, failedAt, sender, days: { 'YYYY-MM-DD': { l, d, pc, got } }, last }
   l and d: lunch and dinner, each { i: items, k: kitchen minutes, f: front of house minutes, at: 'HH:MM' } or null.
-  got: when that email came. sender: a hash of the address the first good report came from (never the address).
+  got: when that email came. two (KBSnap 2.12): the screens that sent that day's report, only when two or more did. sender: a hash of the address the first good report came from (never the address).
   last: the night's counts, for the log and for a later page that says what was left out.
 
   No phone can read it: the rules have no line for kbsnap, so it is closed to every phone. Screens come later, after

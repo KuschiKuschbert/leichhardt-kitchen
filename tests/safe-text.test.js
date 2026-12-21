@@ -164,6 +164,15 @@ async function check(b, hash, o, name, see, then) {
     ok(await p.evaluate(() => /The nightly backup failed/.test(document.querySelector('.dsh-needs').textContent) && !document.querySelector('[data-dsh="gh"]') && !/Step Zz/.test(document.body.textContent)),
       'admin inbox, overnight checks: the row shows, with no GitHub button for a damaged address and no step words');
   });
+  // KBSnap 2.12: the screens that sent one day's report (kbsnap/days, days[d].two), as a damaged record could hold them.
+  // A name that is not plain words is never drawn; the plain ones still show, so the line still says two screens sent.
+  const y2 = L.ymd(new Date(L.NOW - 86400000));
+  const kx = { [fsKey(['kbsnap', 'days'])]: { v: 1, okAt: L.NOW - 3600000, failedAt: 0, days: { [y2]: { l: null, d: { i: 200, k: 14, f: 20, at: '21:15' }, pc: 'PC1', got: L.NOW - 3600000, two: ['Kitchen ODM 1', 'Screen ' + P, '<img src=x onerror="window.__pwn=1">', 'Kitchen ODM 2'] } } } };
+  await check(b, '#/admin', { admin: true, adminPage: '', who: '', extra: Object.assign({}, extra, kx) }, 'admin inbox, two screens sent the covers report', null, async p => {
+    await L.waitFor(p, () => !!document.querySelector('.cov-two'), null, 8000).catch(() => {});
+    ok(await p.evaluate(() => /Two screens sent the covers report on .+: Kitchen ODM 1 and Kitchen ODM 2\./.test((document.querySelector('.cov-two') || {}).textContent || '') && !/Screen Zz/.test(document.body.textContent)),
+      'admin inbox, two screens: the plain names show and the damaged ones are dropped');
+  });
   // Settings' Backup row (14 Dec 2026): only fixed words and times worked out from numbers reach it. The step and the
   // address never show; a time that is not a number is never drawn, and never reads as a good copy.
   await check(b, '#/settings', { admin: true, who: '', extra: jx }, 'settings, backup row', null, async p => {

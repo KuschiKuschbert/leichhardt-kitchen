@@ -142,6 +142,45 @@ const fixesWrites = p => p.evaluate(() => window.__fake.writes.flat().filter(x =
     ok(/Not saved: only the head chef, on their own PIN, can change the covers\./.test(await text(p)) && /lines are off/.test(await text(p)), 'a save the rules refuse says so in words and the lines stay off');
     await p.close();
   }
+  // KBSnap 2.12: two screens at the venue sent the report (the night job names them in days[d].two). The top line names
+  // the newest such day, how many days this week, and the fix on the extra screen; a name that is not plain words is
+  // dropped, never drawn. One screen: no line (every other case above).
+  for (const width of [390, 1280]) {
+    const twoDays = JSON.parse(JSON.stringify(days));
+    twoDays[ymd(4)].two = ['Kitchen ODM 1', 'Kitchen ODM 2'];
+    twoDays[ymd(2)].two = ['Kitchen ODM 1', 'Kitchen ODM 2', '<img src=x onerror=alert(1)>'];
+    twoDays[ymd(12)].two = ['Old ODM', 'Kitchen ODM 1'];             // older than a week: not counted
+    const p = await L.open(b, '#/admin', { admin: true, adminPage: '', who: '', width, height: 900, extra: extra({ v: 2, teamOn: false, days: {}, release: {}, at: 1, by: 'head' }, true, { days: twoDays }), wait: 1600 });
+    await card(p).catch(() => {});
+    const line = await p.evaluate(() => { const e = document.querySelector('.cov .cov-two'); return e ? e.textContent : ''; });
+    const day = L.ymd(new Date(L.NOW - 2 * DAY)).slice(8) * 1;
+    ok(/^Two screens sent the covers report on 2 days this week, the last on [^:]+: Kitchen ODM 1 and Kitchen ODM 2\. Only one should\. On the one that should not send: the KB icon by the clock, Settings, More settings, untick Send the daily report from this screen\.$/.test(line) && new RegExp('\\b' + day + '\\b').test(line),
+      width + ': two screens sent: the top line names them, the newest day and the fix (' + line + ')');
+    const first = await p.evaluate(() => { const c = document.querySelector('.cov'); const e = c && c.querySelector('.cov-two'); return !!e && !e.previousElementSibling.matches('p, .cov-held'); });
+    ok(first, width + ': it is the card\'s top line, above last night\'s numbers');
+    ok(!(await p.$('.cov img')) && !(await p.evaluate(() => /onerror/.test(document.querySelector('.cov').innerHTML))), width + ': a name that is not plain words is never drawn');
+    ok(!(await L.overflow(p)), width + ': no sideways scroll');
+    const reads = await p.evaluate(() => window.__fake.bill.filter(x => /\/kbsnap\//.test(x.path)).length);
+    ok(reads === 3, width + ': no new read for the line (' + reads + ')');
+    await p.close();
+  }
+  {
+    // one day only: no count of days
+    const oneDay = JSON.parse(JSON.stringify(days));
+    oneDay[ymd(1)].two = ['ODMPC1', 'ODMPC2'];
+    const p = await L.open(b, '#/admin', { admin: true, adminPage: '', who: '', width: 1280, height: 900, extra: extra({ v: 2, teamOn: false, days: {}, release: {}, at: 1, by: 'head' }, true, { days: oneDay }), wait: 1600 });
+    await card(p).catch(() => {});
+    const line = await p.evaluate(() => { const e = document.querySelector('.cov .cov-two'); return e ? e.textContent : ''; });
+    ok(/^Two screens sent the covers report on [^:]+: ODMPC1 and ODMPC2\. Only one should\./.test(line) && !/days this week/.test(line), 'one day: the line names it without a count (' + line + ')');
+    await p.close();
+  }
+  {
+    // one screen: no line
+    const p = await L.open(b, '#/admin', { admin: true, adminPage: '', who: '', width: 1280, height: 900, extra: extra({ v: 2, teamOn: false, days: {}, release: {}, at: 1, by: 'head' }, true), wait: 1600 });
+    await card(p).catch(() => {});
+    ok(!(await p.$('.cov-two')), 'one screen sent each day: no line');
+    await p.close();
+  }
   // sous chefs and staff: no card, no read
   for (const who of ['sam', 'ann']) {
     const p = await L.open(b, who === 'sam' ? '#/chef' : '#/', { who, width: 390, height: 900, extra: extra(null), wait: 1600 });
