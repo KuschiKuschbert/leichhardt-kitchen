@@ -10,6 +10,10 @@ Round 2 (owner: "yes fix Duplicate and do round 2"): dietary counts and allergen
 
 Files: `docs/fn-next-options/brief.md`, `docs/fn-next-options/proposal.md`, `docs/fn-next-options/packet.md`, `docs/fn-next-options/today.cjs`, `docs/fn-next-options/today/`, `docs/fn-next-options/study.cjs`, `docs/fn-next-options/designs/` (common, a, b, c and the mix m), `docs/fn-next-options/previews/` (all new), `docs/reading-map.md`.
 
+## Functions: Duplicate asks before it replaces a new function not saved yet, 21 December 2026
+
+A fix the council found (round 1 of taking functions further, Try to break it 1), asked for by the owner. A new function typed on this device and not saved yet was replaced without a word when Duplicate was tapped on another function. Now the first tap names it ("Tap again: the new function "Jones wedding" not saved yet goes"), the book's two-tap pattern; an empty New function asks nothing. Files: `js/fnedit.js` (`keptNew()`, the Duplicate button and tap). Tests: `tests/function-form-fixes.test.js` (two fail on the old code), the proof `tests/proofs/duplicate-new-draft.proof.js` (new).
+
 ## KBSnap two screens line on the covers card, 21 December 2026
 
 KBSnap 2.12 makes one screen at each venue send the report; the others only keep their ODM logged in. KBSnap's data line now carries `screen=`. The night job notes each day's screens when two or more sent its report. The covers card's top line names them, with the fix on the extra screen. No new read, no rules change. Notes: `docs/kbsnap.md`, Two screens sent the report. Proof: `tests/proofs/covers-two-screens.proof.js`.
