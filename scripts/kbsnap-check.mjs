@@ -35,7 +35,12 @@ assert.equal(readService(undefined), null, 'nothing: null');
 
 // The data line
 const L = readDataLine('<p>Report</p>' + line());
-assert.deepEqual(L, { v: 1, day: '2026-12-09', pc: 'TESTPC1', venue: 'leichhardt', lunch: { i: 125, k: 9, f: 12, at: '15:59' }, dinner: { i: 249, k: 14, f: 21, at: '21:15' }, bad: 0 }, 'a full line');
+assert.deepEqual(L, { v: 1, day: '2026-12-09', pc: 'TESTPC1', venue: 'leichhardt', screen: '', lunch: { i: 125, k: 9, f: 12, at: '15:59' }, dinner: { i: 249, k: 14, f: 21, at: '21:15' }, bad: 0 }, 'a full line');
+// KBSnap 2.12: the screen's name after the venue
+assert.equal(readDataLine(line().replace('venue=leichhardt;', 'venue=leichhardt; screen=Kitchen ODM 1;')).screen, 'Kitchen ODM 1', 'the screen\'s name is read');
+assert.equal(readDataLine(line().replace('venue=leichhardt;', 'venue=leichhardt; screen=<b>x</b>;')), null, 'a tag in the line ends it before the day: refused');
+assert.equal(readDataLine(line().replace('venue=leichhardt;', 'venue=leichhardt; screen=a"b;')).screen, '', 'a name that is not plain words is dropped');
+assert.equal(readDataLine(line().replace('venue=leichhardt;', 'venue=leichhardt; screen=' + 'a'.repeat(41) + ';')).screen, '', 'a name past 40 characters is dropped');
 assert.equal(readDataLine(line({ lunch: 'items 125, kitchen 999, foh 12, at 15:59', dinner: 'plates 3' })).bad, 2, 'services named but not readable are counted');
 assert.equal(readDataLine(line({ dinner: 'closed' })).bad, 0, 'a closed service is not counted as unreadable');
 assert.equal(readDataLine(line({ lunch: null })).bad, 0, 'a service not named is not counted as unreadable');
@@ -66,6 +71,15 @@ assert.equal(p.days['2026-12-09'].d.i, 300, 'the newest email for a day wins, wh
 assert.equal(p.sender, H, 'the first good report\'s sender is kept');
 assert.deepEqual(p.n, { read: 3, noLine: 1, otherVenue: 1, noVenue: 1, otherSender: 1, badService: 0 }, 'everything left out is counted');
 assert.equal(pickDays([R({}, 1, Hx)], 'leichhardt', H).n.otherSender, 1, 'a known sender: another address is refused');
+assert.equal(p.days['2026-12-09'].two, undefined, 'one screen sent: no two');
+// KBSnap 2.12: two screens at one venue sent the report the same day (same account, different PCs)
+{ const S = (pc, screen, at, day) => ({ line: readDataLine(line({ day }).replace('pc=TESTPC1; venue=leichhardt;', 'pc=' + pc + '; venue=leichhardt;' + (screen ? ' screen=' + screen + ';' : ''))), at, from: H });
+  const two = pickDays([S('ODMPC1', 'Kitchen ODM 1', 1), S('ODMPC2', 'Kitchen ODM 2', 2), S('ODMPC1', 'Kitchen ODM 1', 3), S('ODMPC1', '', 4, '2026-12-10'), S('odmpc1', '', 5, '2026-12-10')], 'leichhardt', '');
+  assert.deepEqual(two.days['2026-12-09'].two, ['Kitchen ODM 1', 'Kitchen ODM 2'], 'two screens the same day: both named');
+  assert.equal(two.days['2026-12-09'].pc, 'ODMPC1', 'the newest email still gives the day its numbers');
+  assert.equal(two.days['2026-12-10'].two, undefined, 'a second copy from the same PC is the same screen');
+  const old = pickDays([S('ODMPC1', '', 1), S('ODMPC2', '', 2)], 'leichhardt', '');
+  assert.deepEqual(old.days['2026-12-09'].two, ['ODMPC1', 'ODMPC2'], 'before 2.12, no screen name: the PC names'); }
 
 // Keeping days
 const T = '2026-12-13';

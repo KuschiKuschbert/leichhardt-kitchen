@@ -8,6 +8,14 @@ The owner asked to take the events and functions feature "over 9000", with no ne
 
 Files: `docs/fn-next-options/brief.md`, `docs/fn-next-options/proposal.md`, `docs/fn-next-options/packet.md`, `docs/fn-next-options/today.cjs`, `docs/fn-next-options/today/` (all new), `docs/reading-map.md`.
 
+## KBSnap two screens line on the covers card, 21 December 2026
+
+KBSnap 2.12 makes one screen at each venue send the report; the others only keep their ODM logged in. KBSnap's data line now carries `screen=`. The night job notes each day's screens when two or more sent its report. The covers card's top line names them, with the fix on the extra screen. No new read, no rules change. Notes: `docs/kbsnap.md`, Two screens sent the report. Proof: `tests/proofs/covers-two-screens.proof.js`.
+
+## KBSnap auto login and helper screens: service council, 21 December 2026
+
+The owner asked for KBSnap to log the ODM back in by itself, and how to stop several screens at one venue each sending a daily email. Round 1: Build smaller (4 of 5). The owner then said each ODM screen logs in by itself on the same account. Round 2: three designs, seven scorers (C first for 5 of 7), and a recommended mix checked by three of them: C's Welcome when the venue list knows, A's question when it cannot, a weekly email line, an action-first red note and a covers card line for two senders. The owner chooses. Brief: `docs/kbsnap-helper-screens-options/brief.md`.
+
 ## Order a whole supplier from sales: step 1 built, 17 December 2026
 
 The owner took the council's recommendation. A linked row counted in On hand shows **From sales 0.5 kg · Use** with its working and a quiet **Sales plan**; Coming is asked once for the supplier and delivery in the first linked row (**Nothing coming**, **For some items** with a Coming box a row, or **Still coming** a row once an order is placed). The par top-up gives way only where the row can answer. Use works the amount out again at the tap through the same sum as the plan. The weeks are read on the first linked count (one query, up to eight). Files: `js/supplier-planning.js` (api 3, `?v=4`), `js/suppliers.js`, `css/app.css`, `docs/supplier-sales.md`, `README.md`, `docs/head-chef-decisions.md`, the brief. Tests: `tests/supplier-sales-rows.test.js` (33 checks, fails on the old book; the idle lock hands over with Coming asked again; a failed read never retries on the next count), `tests/supplier-planning.test.js`, `tests/supplier-sales.test.js`; proof `tests/proofs/supplier-row-answer.proof.js` (10 of 10 pass, 8 fail on the old book).

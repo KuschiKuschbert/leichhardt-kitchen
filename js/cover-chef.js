@@ -74,6 +74,25 @@
     var newest = newestRead();
     return '<p class="hint ev-old cov-mail" role="status">Could not read KBSnap\'s email last night. ' + (newest ? 'The numbers below are from ' + esc(api.dayShort(newest)) + '.' : 'Nothing has come in yet.') + '</p>';
   }
+  /* KBSnap 2.12 (docs/kbsnap-helper-screens-options/brief.md, the mix): one screen at each venue sends the report. The
+     night job names the screens when two or more sent one day's report (days[d].two). The top line names the newest
+     such day in the last 7, and how many days it happened, with the fix on the extra screen. From the read the card
+     already makes. */
+  var COUNT = ['', 'One', 'Two', 'Three', 'Four', 'Five'];
+  function twoNames(d) {
+    var t = st.days && st.days[d] && st.days[d].two;
+    if (!Array.isArray(t)) return [];
+    return t.filter(function (x) { return typeof x === 'string' && /^[A-Za-z0-9][A-Za-z0-9 ._'()-]{0,39}$/.test(x); }).slice(0, 5);
+  }
+  function twoHTML() {
+    var hit = [], d = api.shift(api.today(), -1);
+    for (var i = 0; i < 7; i++, d = api.shift(d, -1)) if (twoNames(d).length > 1) hit.push(d);
+    if (!hit.length) return '';
+    var names = twoNames(hit[0]), list = names.length === 2 ? names.join(' and ') : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
+    return '<p class="cov-two" role="status"><b>' + COUNT[names.length] + ' screens sent the covers report ' +
+      (hit.length > 1 ? 'on ' + hit.length + ' days this week, the last on ' : 'on ') + esc(api.dayShort(hit[0])) + ':</b> ' + esc(list) +
+      '. Only one should. On the one that should not send: the KB icon by the clock, Settings, More settings, untick Send the daily report from this screen.</p>';
+  }
   // last night's numbers; after a night the email could not be read, the newest day that has numbers
   function yesterdayHTML() {
     var y = (mailFailed() && newestRead()) || api.shift(api.today(), -1), n = numsOf(y), t = total(n);
@@ -127,7 +146,7 @@
     if (st.state === 'error') return head + '<p class="p-err" role="status">Could not load the covers. Check the connection and tap Refresh.</p></section>';
     if (!st.days || !Object.keys(st.days).length) return head + (mailHTML() || '<p class="hint" role="status">KBSnap\'s numbers come in each night at 03:00. None have come in yet.</p>') + '</section>';
     var held = heldHTML(), editHeld = st.edit && st.edit < api.shift(api.today(), -7) ? editHTML(st.edit) : '';
-    return head + mailHTML() + yesterdayHTML() + held + editHeld + switchHTML() + say + weekHTML() + '</section>';
+    return head + twoHTML() + mailHTML() + yesterdayHTML() + held + editHeld + switchHTML() + say + weekHTML() + '</section>';
   }
 
   // a save: read fixes again, refuse when another device changed it, then write through the book's W()

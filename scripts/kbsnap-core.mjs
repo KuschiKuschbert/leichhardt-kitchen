@@ -14,6 +14,8 @@ export const LOOK_BACK = 8;     // days of mail read each night, so a night the 
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const VENUE = /^[a-z][a-z0-9-]{1,30}$/;
+// KBSnap 2.12: the screen's own name, plain words only (KBSnap cleans it the same way before it sends)
+const SCREEN = /^[A-Za-z0-9][A-Za-z0-9 ._'()-]{0,39}$/;
 
 // Today in Queensland (UTC+10, no daylight saving), from a time in ms.
 export function qldDay(ms) { return new Date(ms + 10 * 3600000).toISOString().slice(0, 10); }
@@ -31,7 +33,8 @@ export function readService(s) {
 }
 
 // The data line in a report's HTML or text. Returns { v, pc, venue, day, lunch, dinner } or null when there is no
-// line, it is not v1, or it has no valid day. Only the first line counts.
+// line, it is not v1, or it has no valid day. Only the first line counts. From KBSnap 2.12 the line may also carry
+// screen=<name> after the venue (for example screen=Kitchen ODM 1): kept as screen, '' when absent or not plain words.
 // The line may sit in an HTML comment (up to KBSnap 2.10), or as words on the page or in the text part (Gmail drops
 // comments from the copy it delivers, 14 Dec 2026): it ends at the comment's end, the next tag or the line's end.
 export function readDataLine(body) {
@@ -52,6 +55,7 @@ export function readDataLine(body) {
     v: 1, day: f.day,
     pc: /^[A-Za-z0-9-]{1,30}$/.test(f.pc || '') ? f.pc : '',
     venue: VENUE.test(f.venue || '') ? f.venue : '',
+    screen: SCREEN.test(f.screen || '') ? f.screen : '',
     lunch, dinner, bad
   };
 }
@@ -82,16 +86,20 @@ export function readPage(html) {
   }
   if (days.size !== 1) return null;
   const pc = /\bKBSnap \d+(?:\.\d+){1,2} on ([A-Za-z0-9-]{1,30})\b/.exec(t);
-  return { v: 1, day: [...days][0], pc: pc ? pc[1] : '', venue: '', lunch: got.lunch || null, dinner: got.dinner || null, bad: 0, page: true };
+  return { v: 1, day: [...days][0], pc: pc ? pc[1] : '', venue: '', screen: '', lunch: got.lunch || null, dinner: got.dinner || null, bad: 0, page: true };
 }
 
 /* The night's reports, each { line (readDataLine's answer or null), at (when the email came, ms), from (the sender's
    address, lower case) }, into the days to keep for venue. Only this venue's lines, newest email per day. Also counts
    what was left out, for the log: no data line, another venue, no venue named, another sender, and services named
    but not readable. from and sender are a
-   hash of the sender's address: sender is the first good report's (kept in the record); later ones must match it. */
+   hash of the sender's address: sender is the first good report's (kept in the record); later ones must match it.
+   KBSnap 2.12 (docs/kbsnap-helper-screens-options/brief.md, the mix): one screen at each venue sends the report. Each
+   day also gets two: the names of the screens that sent it (screen, else pc), only when two or more did. All screens
+   at a venue send from the same account, so the PC tells them apart; a quiet copy or a correction from the same PC is
+   the same screen. A report that names no PC or screen is not counted here. */
 export function pickDays(reports, venue, sender) {
-  const days = {}, n = { read: 0, noLine: 0, otherVenue: 0, noVenue: 0, otherSender: 0, badService: 0 };
+  const days = {}, screens = {}, n = { read: 0, noLine: 0, otherVenue: 0, noVenue: 0, otherSender: 0, badService: 0 };
   let from = sender || '';
   const list = reports.slice().sort((a, b) => a.at - b.at);
   for (const r of list) {
@@ -104,6 +112,12 @@ export function pickDays(reports, venue, sender) {
     n.read++;
     n.badService += r.line.bad || 0;
     days[r.line.day] = { l: r.line.lunch, d: r.line.dinner, pc: r.line.pc, got: r.at };   // newer email wins
+    const key = r.line.pc || r.line.screen;
+    if (key) (screens[r.line.day] = screens[r.line.day] || {})[key.toUpperCase()] = r.line.screen || r.line.pc;
+  }
+  for (const d of Object.keys(days)) {
+    const names = Object.keys(screens[d] || {}).sort().map(k => screens[d][k]);
+    if (names.length > 1) days[d].two = names.slice(0, 5);
   }
   return { days, sender: from, n };
 }
