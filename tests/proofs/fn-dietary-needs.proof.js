@@ -2,7 +2,7 @@
 // each platter's allergens. Fay types 2 coeliac, 1 nut allergy and 3 vegetarian beside the notes; the board says
 // Dietary needs on every round, counts first, the allergies bold, then the notes whole; a function with nothing entered
 // gets one quiet line; the name opens the allergens by platter; the front of house screen shows them beside the round;
-// the card, Home and the run sheet say the same. Made-up kitchen on the stand-in.
+// the card, Home and the run sheet say the same; the largest booking's A4 pages side by side. Made-up kitchen on the stand-in.
 // cd tests && npm run prove -- fn-dietary-needs
 const DAY = 86400000;
 function fixture(L, diet) {
@@ -29,6 +29,10 @@ function fixture(L, diet) {
       [['antipasto-platter', 'Antipasto Platter', [2, 1, 1]], ['pizza-platter', 'Pizza Platter', [2, 2, 2]], ['seafood-platter', 'Seafood Platter', [1, 1, 0]]],
       'Coeliac guests at table 4: keep their platter apart. Nut allergy at table 9.', diet),
     [key(['functions', 'club'])]: fn('Club lunch', today, '14:00', ['14:40'], [['antipasto-platter', 'Antipasto Platter', [3]]], '', ''),
+    [key(['functions', 'big'])]: fn('Big wedding', M.addDays(today, 3), '17:30', ['18:00', '18:20', '18:40', '19:00', '19:20', '19:40', '20:00', '20:20'],
+      [['pizza-platter', 'Pizza Platter', [2, 2, 2, 2, 2, 2, 2, 2]], ['aussie-platter', 'Aussie Platter', [1, 1, 1, 1, 1, 1, 1, 1]], ['vege-platter', 'Vege Platter', [1, 1, 1, 1, 1, 1, 1, 1]],
+       ['yumcha-platter', 'Yumcha Platter', [1, 1, 1, 1, 1, 1, 1, 1]], ['antipasto-platter', 'Antipasto Platter', [1, 1, 1, 1, 1, 1, 1, 1]], ['seafood-platter', 'Seafood Platter', [1, 1, 1, 1, 1, 1, 1, 1]]],
+      'Coeliac guests at tables 2 and 7: their platters go out first, on the marked boards. Nut allergy at table 9. Speeches at 19:30, hold the round.', diet ? 'coeliac:6;nut:2;gf:4;dairy:3;other:1;vegan:5;veg:12;' : ''),
     [key(['functions', 'smith'])]: fn('Smith 60th', tomorrow, '18:00', ['18:30'], [['pizza-platter', 'Pizza Platter', [4]]], 'Speeches at 19:00.', diet ? 'gf:4;vegan:2;' : '')
   };
 }
@@ -37,7 +41,7 @@ module.exports = {
   asked: 'Build the recommended mix for dietary needs and allergens ("Yeah").',
   async run(P) {
     const { L, b } = P;
-    const seeded = fixture(L, 'coeliac:2;nut:1;veg:3;');
+    const all = fixture(L, 'coeliac:2;nut:1;veg:3;'), seeded = Object.fromEntries(Object.entries(all).filter(([k]) => !/functions\/big$/.test(k)));
     // the form: Fay types the counts beside the notes
     let p = await L.open(b, '#/functions/jones', { who: 'fay', extra: fixture(L, ''), wait: 1500 });
     await P.step('Fay opens the Jones wedding: a box for each dietary need, beside the notes', p, async () => {
@@ -96,6 +100,32 @@ module.exports = {
       await p.emulateMedia({ media: 'print' }); await L.settle(p, 300);
     }, { full: true });
     await P.check('The run sheet has a boxed Dietary needs and Allergens by platter', async () => !!(await p.$('#fn-print .fn-paper-diet')) && /Allergens by platter/i.test(await p.$eval('#fn-print', e => e.textContent)));
+    await p.context().close();
+
+    // the largest kind of booking (6 platters, 8 rounds, every need) printed on A4: each page side by side
+    p = await L.open(b, '#/fn/big', { who: 'ann', extra: all, width: 768, height: 1100, wait: 1500 });
+    await L.waitFor(p, () => !!document.querySelector('[data-fn="print"]'), null, 6000);
+    await p.evaluate(() => { window.print = () => {}; });
+    await p.click('[data-fn="print"]'); await L.settle(p, 500);
+    await p.emulateMedia({ media: 'print' }); await L.settle(p, 300);
+    const fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lk-a4-'));
+    // the order on the sheet: Dietary needs (with the counts) before the first round, Allergens by platter after the totals
+    const order = await p.$eval('#fn-print', e => { const t = e.innerText.toUpperCase(), at = w => t.indexOf(w);
+      return at('DIETARY NEEDS') >= 0 && at('DIETARY NEEDS') < at('SEND IN THIS ORDER') && /6 COELIAC/.test(t) && at('ALLERGENS BY PLATTER') > at('TOTAL BOOKED'); });
+    fs.writeFileSync(path.join(dir, 'a4.pdf'), await p.pdf({ preferCSSPageSize: true, printBackground: false }));
+    cp.execFileSync('pdftoppm', ['-r', '60', '-png', path.join(dir, 'a4.pdf'), path.join(dir, 'pg')]);
+    const pages = fs.readdirSync(dir).filter(f => /^pg.*\.png$/.test(f)).sort();
+    const imgs = pages.map(f => 'data:image/png;base64,' + fs.readFileSync(path.join(dir, f)).toString('base64'));
+    fs.rmSync(dir, { recursive: true, force: true });
+    await p.context().close();
+    p = await L.open(b, '#/', { who: 'ann', extra: seeded, width: 1100, height: 760, wait: 300 });
+    await P.step('The largest booking on A4: ' + imgs.length + ' page' + (imgs.length > 1 ? 's' : '') + ' (6 platters, 8 rounds, every need)', p, async () => {
+      await p.setContent('<body style="margin:0;padding:12px;background:#ccc;display:flex;gap:12px;align-items:flex-start">' +
+        imgs.map((u, i) => '<figure style="margin:0;font:14px sans-serif"><img src="' + u + '" style="display:block;width:500px;background:#fff;border:1px solid #888"><figcaption>Page ' + (i + 1) + '</figcaption></figure>').join('') + '</body>');
+      await L.settle(p, 300);
+    }, { full: true });
+    await P.check('The largest booking: Dietary needs with the counts before the first round, the allergens after the totals', async () => order);
     await p.context().close();
   }
 };
