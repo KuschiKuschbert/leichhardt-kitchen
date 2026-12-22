@@ -193,9 +193,9 @@ const waitHealth = (p, label) => L.waitFor(p, msg => Object.values(JSON.parse(lo
   await p.evaluate(() => { const book = LK_PREP.book(); return book.W([['set', book.docRef('misses', 'synthetic'), { q: 'synthetic', n: 1 }, true]]).catch(() => {}); });
   ok((await tried(p)).length === 1 && !(await saves(p)).length, 'a missed search counted in the background is no failed save');
   await refuse(p, '/sections/');
-  const nothing = await p.evaluate(() => { const book = LK_PREP.book(); return book.W([['del', book.docRef('sections', 'synthetic')]]).then(() => 'saved', e => e.code); });
+  const nothing = await p.evaluate(() => { const book = LK_PREP.book(); return Promise.all([['del', book.docRef('sections', 'synthetic')], ['set', book.docRef('sections', 'synthetic2'), null]].map(op => book.W([op]).then(() => 'saved', e => e.code))).then(l => l.join()); });
   await waitHealth(p, 'Save refused');
-  ok(nothing === 'permission-denied' && (await saves(p)).length === 1, 'a refused delete, which carries no fields, is a failed save and nothing breaks (' + nothing + ')');
+  ok(nothing === 'permission-denied,permission-denied' && (await saves(p)).length === 1, 'a refused delete or a write with no fields is a failed save and nothing breaks (' + nothing + ')');
   await p.context().close();
 
   // The same two through the buttons a person taps: Got it on Home's function card, and Hide on the admin's list
@@ -206,7 +206,9 @@ const waitHealth = (p, label) => L.waitFor(p, msg => Object.values(JSON.parse(lo
   p = await L.open(b, '#/', { who: 'ann', extra: { [at(['functions', 'smith'])]: smith } });
   await p.locator('#fn-hm .fn-hu-got').waitFor();
   await refuse(p, '/fnseen/');
+  await p.clock.runFor(1500);   // a card that has only just shown ignores a tap (HU.shown)
   await p.click('#fn-hm .fn-hu-got');
+  await p.locator('#fn-hm .fn-hu-undo').waitFor();
   await p.clock.runFor(12000);   // its Undo goes, then the mark is sent
   await L.waitFor(p, () => window.__tried.length > 0);
   await L.settle(p, 400);
@@ -308,45 +310,93 @@ const waitHealth = (p, label) => L.waitFor(p, msg => Object.values(JSON.parse(lo
     await p.context().close();
   }
 
-  // The morning's rolled lines: two devices opening together both write them, and the rules keep the first. The first
-  // refusal is looked at again after its wait; one that is still refused then is a real failed save.
-  const yday = L.ymd(new Date(L.NOW - 86400000)), rolled = 'r' + today.replace(/-/g, '') + '-y1';
-  const old = { qty: '', addedBy: 'Ann', addedById: 'ann', addedAt: L.NOW - 90000000, deleted: false };
+  // the same cook comes back and signs again before the old answer: the newer signature stands
+  p = await L.open(b, '#/minutes', { who: 'ann', deviceMode: 'shared', extra: minutes, fakeSDK: heldSdk });
+  await signRefused(p);
+  await p.evaluate(() => { window.__late = window.__sign; LK_PREP.nightLock(); });
+  await L.waitFor(p, () => LK_PREP.state.privacyLocked);
+  await p.evaluate(() => { window.__fake.deny = null; });
+  await unlock(p, '2222');
+  await p.click('.mn-signbtn');
+  await p.locator('.mn-sign.is-done').waitFor();
+  await p.evaluate(() => { window.__fake.failReads = /\/signs\//; window.__late('none'); });
+  await L.settle(p, 500);
+  await p.evaluate(() => { location.hash = '#/recipes'; }); await L.settle(p, 200);
+  await p.evaluate(() => { location.hash = '#/minutes'; }); await L.settle(p, 300);
+  ok(await p.locator('.mn-sign.is-done').count() === 1 && !(await saves(p)).length, 'an old answer never takes away the same cook\'s newer signature ' + await L.txt(p, '.mn-sign'));
+  await p.context().close();
+
+  // Someone else has just done the very same thing, so the rules refuse it here: looked at once on the server, and no
+  // failed save. The other device's records land in the moment before this one's write (stage: one step per refusal).
+  const race = { init: '(' + (() => {
+    window.__race = (source, stages) => { const match = new RegExp(source); window.__tried = [];
+      window.__fake.deny = { test: path => { if (!match.test(path) || !stages.length) return false; window.__tried.push(path); const rows = stages.shift(); Object.keys(rows).forEach(k => window.__fake.write(k, rows[k])); return true; } }; };
+    const wait = setInterval(() => { if (!window.__fake) return; clearInterval(wait); if (window.__stages) window.__race(window.__stages[0], window.__stages[1]); }, 1);
+  }) + ')()' };
+  const staged = (source, stages) => ({ init: 'window.__stages = ' + JSON.stringify([source, stages]) + ';' + race.init });
+  const yday = L.ymd(new Date(L.NOW - 86400000)), old = { qty: '', addedBy: 'Ann', addedById: 'ann', addedAt: L.NOW - 90000000, deleted: false };
   const lists = [
-    ['Prep', 'prep', 'days', 'items', Object.assign({ text: 'Synthetic stock', station: 'Sauce', recipe: '', done: false }, old), 'roll'],
-    ['Orders', 'orders', 'orders', 'lines', Object.assign({ text: 'Synthetic cream', recipes: [], ordered: false }, old), 'ordroll']
+    ['Prep', 'prep', 'days', 'items', n => Object.assign({ text: 'Synthetic stock ' + n, station: 'Sauce', recipe: '', done: false }, old), 'roll', 'lk.prep.rolled'],
+    ['Orders', 'orders', 'orders', 'lines', n => Object.assign({ text: 'Synthetic cream ' + n, recipes: [], ordered: false }, old), 'ordroll', 'lk.ord.rolled']
   ];
-  for (const [label, page, col, sub, line, retry] of lists) for (const other of [true, false]) {
-    const id = at([col, today, sub, rolled]);
-    p = await L.open(b, '#/' + page, { who: 'ann', wait: 0, extra: { [at([col, yday, sub, 'y1'])]: line },
-      init: '(' + (source => { const wait = setInterval(() => {
-        if (!window.__fake) return;
-        clearInterval(wait); window.__tried = [];
-        const match = new RegExp(source);
-        window.__fake.deny = { test: path => { const hit = match.test(path); if (hit) window.__tried.push(path); return hit; } };
-      }, 1); }) + ')(' + JSON.stringify('/' + col + '/[^/]+/' + sub + '/r') + ')' });
-    await L.waitFor(p, key => window.__tried && window.__tried.length === 1 && !!LK_PREP.state.retryAt[key], retry);
-    await L.settle(p, 300);
-    ok(!(await saves(p)).length, label + ': the rollover refused once, as on a second device, is no failed save');
-    if (other) await p.evaluate(([k, x]) => window.__fake.write(k, x), [id, Object.assign({}, line, { addedBy: 'Rolled over', addedById: '', rolled: 1, root: 'y1', from: 'y1', rolledFrom: yday })]);
-    await p.evaluate(key => { LK_PREP.state.retryAt[key] = 1; location.hash = '#/recipes'; }, retry);
-    await L.settle(p, 200);
+  const again = async (p, page, retry) => {
+    await p.evaluate(key => { LK_PREP.state.retryAt[key] = 1; location.hash = '#/recipes'; }, retry); await L.settle(p, 200);
     await p.evaluate(to => { location.hash = '#/' + to; }, page);
-    if (other) {
-      await L.waitFor(p, key => localStorage.getItem(key) === LK_TIME.day(), page === 'prep' ? 'lk.prep.rolled' : 'lk.ord.rolled');
-      ok((await tried(p)).length === 1 && !(await saves(p)).length, label + ': the retry finds the other device\'s lines and writes nothing');
-      await refuse(p, '/items/');
-      if (page !== 'prep') await p.evaluate(() => { location.hash = '#/prep'; });
-      await p.locator('[data-p="write"]').waitFor();
-      await L.pLog(p); await add(p, 'Synthetic refused after a rollover');
-      await waitHealth(p, 'Save refused');
-      ok((await saves(p)).length === 1, label + ': a cook\'s refused line after the rollover leaves its sample');
-    } else {
-      await waitHealth(p, 'Save refused');
-      ok((await tried(p)).length === 2 && (await saves(p)).length === 1, label + ': the rollover refused again after its retry is a failed save');
+  };
+  for (const [label, page, col, sub, line, retry, mark] of lists) {
+    const id = n => at([col, today, sub, 'r' + today.replace(/-/g, '') + '-y' + n]), source = '/' + col + '/[^/]+/' + sub + '/r';
+    const copy = n => ({ [id(n)]: Object.assign(line(n), { addedBy: 'Rolled over', addedById: '', rolled: 1, root: 'y' + n, from: 'y' + n, rolledFrom: yday }) });
+    const before = Object.assign({}, ...[1, 2, 3].map(n => ({ [at([col, yday, sub, 'y' + n])]: line(n) })));
+    // another device wins one row, then another one at the retry: two refusals, no failed save, and every row arrives once
+    p = await L.open(b, '#/' + page, Object.assign({ who: 'ann', wait: 0, extra: before }, staged(source, [copy(1), copy(2)])));
+    for (const n of [1, 2]) {
+      await L.waitFor(p, ([key, k]) => window.__tried && window.__tried.length === k && LK_PREP.state.retryAt[key] > 1, [retry, n]);
+      await L.settle(p, 400);
+      ok(!(await saves(p)).length, label + ': rollover refusal ' + n + ', another device wrote a line first, is no failed save');
+      await again(p, page, retry);
     }
+    await L.waitFor(p, key => localStorage.getItem(key) === LK_TIME.day(), mark);
+    ok(await p.evaluate(ids => ids.every(k => window.__fake.dump()[k]), [1, 2, 3].map(id)) && !(await saves(p)).length, label + ': all three lines are on today\'s list after the retries');
+    await refuse(p, '/items/');
+    if (page !== 'prep') await p.evaluate(() => { location.hash = '#/prep'; });
+    await p.locator('[data-p="write"]').waitFor();
+    await L.pLog(p); await add(p, 'Synthetic refused after a rollover');
+    await waitHealth(p, 'Save refused');
+    ok((await saves(p)).length === 1, label + ': a cook\'s refused line after that leaves its sample');
+    await p.context().close();
+    // refused with nothing there: a real one, said at once, so a reload before the retry cannot hide it
+    p = await L.open(b, '#/' + page, Object.assign({ who: 'ann', wait: 0, extra: before }, staged(source, Array(9).fill({}))));
+    await waitHealth(p, 'Save refused');
+    ok((await tried(p)).length === 1 && (await saves(p)).length === 1, label + ': a rollover the server refuses for good is a failed save at the first try');
     await p.context().close();
   }
+
+  // Clear for everyone on a cancelled function, and Confirm out for a trip, done on another device a moment before
+  const gone = Object.assign({}, smith, { status: 'cancelled', canBy: 'sam', canAt: L.NOW - 3600000, date: today, start: M.kat(today, M.hmMin('18:00')), rounds: [{ at: M.kat(today, M.hmMin('18:30')), note: '' }] });
+  const live = Object.assign({}, gone, { status: 'confirmed', start: M.kat(today, M.hmMin('13:30')), rounds: [{ at: M.kat(today, M.hmMin('14:10')), note: '' }] }); delete live.canBy; delete live.canAt;
+  const trip = 'live_' + live.rounds[0].at + '_t1', tripRec = { fid: 'live', at: live.rounds[0].at, day: today, k: 1, n: { 'antipasto-platter': 1 }, sentAt: L.NOW - 1200000, sentBy: 'sam', by: 'sam' };
+  const doubles = [
+    ['Clear for everyone', '#/fn/gone', { [at(['functions', 'gone'])]: gone }, '[data-fn="clear"]', '/functions/gone$', { [at(['functions', 'gone'])]: Object.assign({}, gone, { seen: { c: gone.canAt, by: 'bo', at: L.NOW } }) }],
+    ['Confirm out', '#/fn/now', { [at(['functions', 'live'])]: live, [at(['fnsent', trip])]: tripRec }, '[data-fn="trip-for"], [data-fn="trip-out"]', '/fnsent/', { [at(['fnsent', trip])]: Object.assign({}, tripRec, { outAt: L.NOW, outBy: 'bo', outFor: false }) }]
+  ];
+  for (const [label, hash, extra, button, source, other] of doubles) for (const first of [true, false]) {
+    p = await L.open(b, hash, Object.assign({ who: 'sam', width: 1280, height: 900, wait: 1800, extra }, race));
+    await p.locator(button).first().waitFor();
+    await p.evaluate(([src, rows]) => window.__race(src, [rows]), [source, first ? other : {}]);
+    await p.locator(button).first().click();
+    await L.waitFor(p, () => window.__tried.length === 1);
+    if (!first) await waitHealth(p, 'Save refused');
+    await L.settle(p, 500);
+    ok((await saves(p)).length === (first ? 0 : 1), label + (first ? ' already done on another device is no failed save' : ' refused with nothing done is a failed save') + ' ' + JSON.stringify(await saves(p)));
+    await p.context().close();
+  }
+  // the same record with something else in it is not the same thing
+  p = await L.open(b, '#/prep', Object.assign({ who: 'sam' }, race));
+  await p.evaluate(k => window.__race('/sections/', [{ [k]: { name: 'Other', uses: 1, at: 5 } }]), at(['sections', 'synthetic']));
+  await p.evaluate(() => { const book = LK_PREP.book(); return book.W([['set', book.docRef('sections', 'synthetic'), { name: 'Synthetic', uses: 1, at: 6 }]]).catch(() => {}); });
+  await waitHealth(p, 'Save refused');
+  ok((await saves(p)).length === 1, 'refused because another device wrote something different: a failed save');
+  await p.context().close();
 
   p = await L.open(b, '#/prep', { who: 'sam' });
   await closeAdd(p, false);

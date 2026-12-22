@@ -1457,24 +1457,39 @@
         clearTimeout(waitingTimer);
         if (!sameVisit() || e && (e.code === 'cancelled' || e.locked || e.terminalWork)) return;
         if (noSignal(e)) health.report('Save connection failure', 'Connection failure');
-        else if (e && e.code === 'permission-denied') { if (!refusalWaits(ops)) health.report('Save refused', 'Save refused'); }
+        else if (e && e.code === 'permission-denied') {
+          // signMinutes() looks for its signature itself
+          if (!(ops.length === 1 && writeParts(ops[0])[4] === 'signs')) alreadySo(ops).then(function (so) { if (!so && sameVisit()) health.report('Save refused', 'Save refused'); });
+        }
         else health.report('Save failed', 'Save did not complete');
       });
     }
     return save;
   }
   function writeParts(op) { var path = op && op[1] && op[1].path; return typeof path === 'string' ? path.split('/') : path || []; }
-  /* A refusal another device may explain is looked at again before it counts as a failed save. A sign-off: signMinutes()
-     reads the signature, then reports it itself. The morning's rolled lines (maybeRoll(), ordRoll()): two devices opening
-     the day together both write them and the rules keep the first. The retry reads the day again and writes only what is
-     still missing, so a second refusal for that day is a real one. rollNo: the days refused once, in memory. */
-  var rollNo = {};
-  function refusalWaits(ops) {
-    if (ops.length === 1 && writeParts(ops[0])[4] === 'signs') return true;
-    if (!ops.every(function (op) { return op[0] === 'set' && (op[2] || {}).addedBy === 'Rolled over'; })) return false;
-    var day = writeParts(ops[0]).slice(0, 4).join('/'), first = !rollNo[day];
-    rollNo[day] = 1;
-    return first;
+  /* The rules also refuse what another device has just done: the same trip confirmed, the same cancellation cleared, the
+     same line returned, the morning's rolled lines when two devices open the day together. That is no failed save, so a
+     refused write is looked at once on the server before it counts: is every record it wrote already so? Who and when may
+     differ. Rolled lines: does today's list hold any of them (what is still missing is written, and judged, again by the
+     retry). One read after a refusal, or today's list for rolled lines. No sure answer is no: it counts. */
+  function alreadySo(ops) {
+    var work = ops.filter(function (op) { return savesWork(op) && writeParts(op)[2] !== 'transferOpen'; }), first = writeParts(ops[0]);
+    if (ops.every(function (op) { return op[0] === 'set' && (op[2] || {}).addedBy === 'Rolled over'; })) {
+      return fb.fs.getDocs(first[2] === 'days' ? itemsCol(first[3]) : ordCol(first[3])).then(function (sn) {
+        return sn.docs.some(function (d) { return ops.some(function (op) { return writeParts(op).slice(-1)[0] === d.id; }); });
+      }).catch(function () { return false; });
+    }
+    if (!work.length || work.length > 3 || work.some(function (op) { return op[0] === 'del' || !op[2] || !Object.keys(op[2]).length; })) return Promise.resolve(false);
+    return Promise.all(work.map(function (op) {
+      return fb.fs.getDocFromServer(op[1]).then(function (sn) { return sn.exists() && !(sn.metadata && sn.metadata.hasPendingWrites) && soIn(op[2], sn.data()); });
+    })).then(function (l) { return l.every(Boolean); }).catch(function () { return false; });
+  }
+  // is everything in a also in b? A who or when field only has to be filled in, or empty, on both (outFor, a trip
+  // confirmed for Functions, is part of who)
+  function soIn(a, b) {
+    if (!a || typeof a !== 'object') return a === b;
+    if (!b || typeof b !== 'object' || Array.isArray(a) && a.length !== b.length) return false;
+    return Object.keys(a).every(function (k) { return k === 'outFor' || (/[a-z](?:At|By|ById)$|^(?:at|by|upd)$/.test(k) ? !a[k] === !b[k] : soIn(a[k], b[k])); });
   }
   /* Is this write somebody's work, for the health samples in W()? Not the background tallies (a missed search counted, but
      Hide on one is the chef's), and not the marks a second device can be refused by design: April Fools started
@@ -14199,36 +14214,39 @@ if (list.length) sg('oreg', 's');
     var my = (m.att || []).filter(function (x) { return x.id === S.who; })[0], st = my ? my.st : 'absent', k = mnKey(m);
     if (S.mmine[k] !== null) return;
     var ref = fb.fs.doc.apply(null, [fb.db].concat(base(), ['minutes', m.id, 'signs', m.v + '_' + S.who])), data = { v: m.v, st: st, at: now(), name: p.name };
-    // an answer after a lock, a sign-out or a change of person leaves the page alone: the sign-off is read again for its person
+    // an answer after a lock, a sign-out or a change of person leaves the page and the sample alone
     var epoch = accessEpoch;
-    function gone() { if (epoch === accessEpoch) return false; delete S.mmine[k]; return true; }
+    function gone() { return epoch !== accessEpoch; }
     function refused() { if (window.LK_HEALTH) window.LK_HEALTH.report('Save refused', 'Save refused'); }
     S.mSigning = k; S.mErr = ''; draw();
     sset(ref, data, false).then(function () {
-      if (gone()) return;
+      if (gone()) { if (S.mmine[k] === null) S.mmine[k] = data; return; }   // kept under its own person's name (mnKey())
       // the slip names what was signed (action-feedback rule 2): "Signed: Kitchen meeting, Monday 30 November"
       var md = parseYmd(m.date || dayNow());
       S.mSigning = ''; S.mmine[k] = data; minCard(); toast('Signed: Kitchen meeting, ' + md.toLocaleDateString('en-AU', { weekday: 'long' }) + ' ' + md.toLocaleDateString('en-AU', { day: 'numeric', month: 'long' }) + '. Thank you.'); draw();
     }, function (e) {
       if (gone()) return;
-      S.mSigning = ''; delete S.mmine[k];
       if (e && e.code === 'permission-denied') {
         /* refused: this version is already signed (the record is there), the minutes moved on to a new version (read again),
-           or this phone's PIN no longer counts (the head chef reset it), which is what failed() handles */
+           or this phone's PIN no longer counts (the head chef reset it), which is what failed() handles. The button says
+           Signing... until the look is done */
         fb.fs.getDoc(ref).then(function (sn) {
           // only the server's own answer says it is signed, as in loadMine()
           if (cacheOnly(sn) || sn.metadata && sn.metadata.hasPendingWrites) throw { code: 'unavailable' };
           return sn;
         }).then(function (sn) {
           if (gone()) return;
+          S.mSigning = ''; delete S.mmine[k];
           if (sn.exists()) { S.mmine[k] = sn.data(); S.mErr = ''; minCard(); draw(); return; }
           refused(); S.mErr = ''; loadMinutes(true); failed(e);
         }, function (err) {
           if (gone() || err && err.code === 'cancelled') return;
+          S.mSigning = ''; delete S.mmine[k];
           refused(); S.mErr = 'Could not sign. Check the connection and try again.'; loadMinutes(true); draw();
         });
         return;
       }
+      S.mSigning = ''; delete S.mmine[k];
       S.mErr = 'Could not sign. Check the connection and try again.';
       loadMinutes(true); draw();
     });
