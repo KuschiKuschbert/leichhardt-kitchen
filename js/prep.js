@@ -596,7 +596,7 @@
      that sheet is open its plain adds are said there (and read out), not on a slip over the page; a slip that stops a
      mistake (a spelling or section corrected, already on the list) still shows. Close puts the last add on the slip, with
      its Undo, where people know it. Memory only: nothing is saved. */
-  var JUST_UNDO = 110000, justList = [], justOpenAt = 0;
+  var JUST_UNDO = 110000, justList = [], justOpenAt = 0, justTaken = {};
   function sheetPg() { return S.pLog ? 'p' : S.oLog ? 'o' : S.wLog ? 'w' : S.xLog ? 'x' : ''; }
   // pg: p, o, w or x; text: the line; more: what follows its name ("to Sauce", "1.5 kg"); msg: the slip's words;
   // undo: takes the add back, or null where staff are told to ask the head chef; plain: the slip's words then
@@ -608,7 +608,8 @@
     return e;
   }
   function justUndoOk(e) { return !!e.undo && !e.undone && Date.now() - e.t < JUST_UNDO; }
-  function justAct(e) { return { label: 'Undo', line: e.id, fn: function () { if (justUndoOk(e)) { e.undone = true; e.undo(); } } }; }
+  function justAct(e) { return { label: 'Undo', line: e.id, fn: function () { if (justUndoOk(e)) justTake(e); } }; }
+  function justTake(e) { e.undone = true; justTaken[e.id] = 1; e.undo(); }
   // one place a plain add is confirmed: the open add sheet's receipt (read out), else the slip
   function addSay(pg, id, text, more, msg, undo, plain) {
     var e = justAdd(pg, id, text, more, msg, undo, plain);
@@ -647,24 +648,37 @@
   }
   /* Every add on Prep, Orders, Wastage and Transfers watches its save here. A save still waiting for signal has not
      answered, so its receipt stays; only a save that failed drops it. An answer lost on the way is not a no: the line is
-     looked for on the server first (one read, only then), and one that is there keeps its receipt and Undo, so nobody
-     adds it twice. pg: p, o, w or x. ref: the line. text: its words for the slip, or a function that gives them.
-     drop: takes it off a receipt it shares (a pick-up), instead of justDrop(). */
+     looked for on the server first, and one that is there keeps its receipt and Undo, so nobody adds it twice. The look
+     is unsent work like the save was (recoverCommit()): it holds back Sign out and a reload, and after a lock its answer
+     waits for the same person's PIN. Reads: one for each line whose answer was lost, never on a refusal; a pick-up of 31
+     items that all lost theirs reads 31. pg: p, o, w or x. ref: the line. text: its words for the slip, or a function
+     that gives them. drop: takes it off a receipt it shares (a pick-up), instead of justDrop(). A line already taken back
+     with Undo is not put back in the box (drop says so with true). */
   function addWatch(save, pg, ref, text, restore, drop) {
-    var epoch = accessEpoch;
-    function no(e) { if (drop) drop(); else justDrop(ref.id); failed(e, restore, typeof text === 'function' ? text() : text, pg); draw(); }
+    function no(e) {
+      if (drop ? drop() : justTaken[ref.id]) return;
+      if (!drop) justDrop(ref.id);
+      failed(e, restore, typeof text === 'function' ? text() : text, pg); draw();
+    }
+    function look(e, again) {
+      var there = null, stale = false;
+      function unsure() { no({ code: 'unavailable', unsure: true }); }
+      recoverCommit(function () {
+        return Promise.race([fb.fs.getDocFromServer(ref), new Promise(function (yes, late) { setTimeout(function () { late({ code: 'unavailable' }); }, 8000); })])
+          .then(function (sn) { there = sn.exists(); }, function (e2) { stale = !!e2 && e2.code === 'cancelled'; });
+      }).then(function () {
+        if (there === false) no(e);
+        else if (there === null) { if (stale && !again) look(e, true); else unsure(); }   // the screen locked meanwhile: once more
+      }, unsure);
+    }
     save.then(null, function (e) {
-      if (!e || ['unavailable', 'deadline-exceeded', 'aborted', 'internal', 'unknown'].indexOf(e.code) < 0) { no(e); return; }
-      if (epoch !== accessEpoch) return;
-      Promise.race([fb.fs.getDocFromServer(ref), new Promise(function (yes, late) { setTimeout(function () { late({ code: 'unavailable' }); }, 8000); })]).then(function (sn) {
-        if (epoch === accessEpoch && !sn.exists()) no(e);
-      }, function () { if (epoch === accessEpoch) no({ code: 'unavailable', unsure: true }); });
+      if (e && ['unavailable', 'deadline-exceeded', 'aborted', 'internal', 'unknown'].indexOf(e.code) >= 0 && !justTaken[ref.id]) look(e); else no(e);
     });
   }
   function justUndo(id) {
     var e = justList.filter(function (x) { return x.id === id; }).pop();
     if (!e || !justUndoOk(e)) { draw(); return; }
-    e.undone = true; e.undo(); liveSay('Undone: ' + e.text); draw();
+    justTake(e); liveSay('Undone: ' + e.text); draw();
   }
   // the sheet closed: its last add goes on the slip, with Undo while it may still be taken back
   function justClosed(pg) {
@@ -1205,14 +1219,14 @@
     if (e && e.terminalWork) return;
     dropUndo();
     if (e && e.code === 'permission-denied' && S.authed && S.who && S.name !== 'admin') {
-      var p = who(), epoch = accessEpoch;
+      var p = who(), mine = stableIdentity();
       toast('Not saved' + what + '. Checking your PIN...', null, 12000);
       if (functionOnly()) return;
     sset(docRef('activity', S.who), { name: p ? p.name : '', lastSeen: now() }, true).then(function () {
-        if (epoch !== accessEpoch) return;   // locked, or someone else signed in, meanwhile
+        if (mine !== stableIdentity()) return;   // someone else signed in meanwhile
         toast('Not saved' + what + '. Ask the head chef.' + kept(), { label: 'OK', fn: function () {} }, 0, 'bad');
       }, function () {
-        if (epoch !== accessEpoch) return;
+        if (mine !== stableIdentity()) return;
         pickName(S.who);
         toast((what ? 'Not saved' + what + '. Sign in again with your PIN.' : 'Not saved: sign in again with your PIN.') + kept(), { label: 'OK', fn: function () {} }, 0, 'bad');
       });
@@ -12696,19 +12710,24 @@ if (list.length) sg('oreg', 's');
     });
     /* One receipt covers the pick-up, but each item is its own save. An item the server refused goes back in the form by
        itself and leaves the receipt; the items that were saved keep it and its Undo, so a retry never logs them twice. */
-    var live = saved.slice(), refused = [], entry = null, fresh = '', back = null;
+    var live = saved.slice(), refused = [], entry = null, back = null;
+    // the next pick-up is being written: an item, an amount, a note, or a venue or person typed. A chip tapped is not
+    function next(form) {
+      var v = xStr(form.venue, 40), w = xStr(form.person, 40);
+      return !!(form.text.trim() || String(form.amt).trim() || (form.basket || []).length || String(form.note || '').trim() || v && v !== venue && !xVenueOf(v) || w && w !== person);
+    }
     saved.forEach(function (x, k) {
       addWatch(xWrite(date, x.id, x.record), 'x', xRef(date, x.id), function () { return refused.join(', '); }, function () {
-        if (entry && entry.undone) return false;   // taken back with Undo already
         var form = S.xf;
         if (form !== back) {
-          if (JSON.stringify(form) !== fresh) return false;   // the next pick-up is being written
+          if (next(form)) return false;
           back = form = S.xf = Object.assign({}, f, { basket: [], text: '', amt: '', amtAuto: false });
         } else if (form.dir !== f.dir || form.venue !== f.venue || form.person !== f.person) return false;
         // the item from the boxes goes back in them, the others in the list above
         if (one && k === items.length - 1 && !form.text.trim() && !String(form.amt).trim()) { form.text = f.text; form.amt = f.amt; form.unit = f.unit; form.amtAuto = f.amtAuto; }
         else form.basket.push(items[k]);
       }, function () {
+        if (entry && entry.undone) return true;   // taken back with Undo already
         refused.push(items[k].t);
         live = live.filter(function (y) { return y !== x; });
         if (entry && live.length) justKeep(entry, live[0].id, say(live));
@@ -12718,7 +12737,6 @@ if (list.length) sg('oreg', 's');
     // the next pick-up keeps the way, the venue, the person and the unit
     if (f.fill && f.fill.unit && f.unit === f.fill.unit) sg('xfill', 't');
     S.xf = xBlank({ dir: dir, venue: venue, person: person, unit: f.fill && f.fill.unit && f.unit === f.fill.unit ? f.fill.prevUnit || f.unit : items[items.length - 1].unit });
-    fresh = JSON.stringify(S.xf);
     draw(); focusK('tr-text');
     saved.forEach(function (x) { justMark(x.id); });
     function say(list) {

@@ -200,16 +200,50 @@ const refused = async p => { await L.waitFor(p, BAD); await L.settle(p, 300); };
       await p.context().close();
     }
 
-    // the screen locks while a refused save checks the PIN: the old answer says nothing to whoever comes next
-    p = await L.open(b, '#/prep', { who: 'sam', deviceMode: 'shared', width: 390, wait: 1500 });
-    await L.pLog(p);
-    await deny(p, '/items/');
-    await p.evaluate(() => { const deny = window.__fake.deny; window.__fake.deny = { test: k => { const no = deny.test(k); if (no) window.__fake.mode = 'hold'; return no; } }; });
-    await add(p, 'Pick mint');
-    await L.waitFor(p, () => /Checking your PIN/.test(LK_PREP.state.toast));
-    await p.evaluate(() => LK_PREP.nightLock()); await L.waitFor(p, () => LK_PREP.state.privacyLocked);
-    await p.evaluate(() => { LK_PREP.state.toast = ''; window.__fake.mode = 'ok'; window.__fake.release(); }); await L.settle(p, 500);
-    ok(!/Ask the head chef|Sign in again/.test(await p.evaluate(() => LK_PREP.state.toast || '')), 'locked during the PIN check: its late answer shows no old slip');
+    // a screen that locks meanwhile keeps the answer for the same person: it says nothing until their PIN, then says so.
+    // when: the save itself still waits, or the look for a lost answer is under way
+    const lock = async p => { await p.evaluate(() => LK_PREP.nightLock()); await L.waitFor(p, () => LK_PREP.state.privacyLocked); await p.evaluate(() => { LK_PREP.state.toast = ''; }); };
+    const unlock = async p => { const n = p.locator('.p-name[data-id="sam"]'); if (await n.count() && await n.first().isVisible()) await n.first().click(); await p.locator('#pf1').fill('1111'); await L.waitFor(p, () => LK_PREP.privateAccess(), null, 8000); };
+    const lost = p => p.evaluate(() => { const all = window.__fake.dump(); Object.keys(all).filter(k => /\/items\//.test(k) && all[k].text === 'Pick mint').forEach(k => window.__fake.write(k, null)); window.__fake.mode = 'ok'; window.__fake.failHeld('unavailable'); });
+    for (const when of ['save', 'look']) {
+      p = await L.open(b, '#/prep', { who: 'sam', deviceMode: 'shared', width: 390, wait: 1500 });
+      await L.pLog(p);
+      // the look hangs until __look() lets it answer, and a lock cancels it, as the page's own reads are
+      if (when === 'look') await p.evaluate(async () => { const fb = await LK_PREP.book().ready(), real = fb.fs.getDocFromServer; fb.fs.getDocFromServer = ref => { fb.fs.getDocFromServer = real; window.__looking = 1; return new Promise((ok, no) => { window.__look = () => no({ code: 'cancelled' }); }); }; });
+      await p.evaluate(() => { window.__fake.mode = 'hold'; });
+      await add(p, 'Pick mint'); await L.waitFor(p, () => LK_PREP.unsent());
+      if (when === 'look') {
+        await lost(p); await L.waitFor(p, () => window.__looking); await L.settle(p, 200);
+        ok(await p.evaluate(() => LK_PREP.unsent() && LK_PREP.unsaved() && !LK_PREP.signOut(true)), 'lost answer, still looking: the line is unsent work, so Sign out and a reload wait');
+      }
+      await lock(p);
+      if (when === 'look') await p.evaluate(() => window.__look()); else await lost(p);
+      await L.settle(p, 400);
+      ok(!/saved/.test(await p.evaluate(() => LK_PREP.state.toast || '')) && await p.evaluate(() => LK_PREP.unsent()), 'locked before the ' + when + ' answered: nothing is said on the lock screen, and the line is still held');
+      await unlock(p); await refused(p);
+      ok(/^Not saved: Pick mint\./.test(await txt(p, '.p-toast-bad') || '') && !(await p.evaluate(() => LK_PREP.unsent())), 'locked before the ' + when + ' answered: after the PIN the slip names the line (' + await txt(p, '.p-toast-bad') + ')');
+      await L.pLog(p).catch(() => {}); ok(await p.inputValue('#p-text') === 'Pick mint' && !(await saved(p, 'Pick mint')), 'locked before the ' + when + ' answered: the words are back in the box');
+      ok(!p.errors.length, 'locked before the ' + when + ' answered: no page errors ' + p.errors.join(' | '));
+      await p.context().close();
+    }
+
+    // a chip tapped for the next pick-up is not a pick-up being written: the refused one comes back whole
+    p = await L.open(b, '#/transfers', { who: 'sam', width: 390, wait: 1500 });
+    await L.xLog(p); await p.evaluate(() => { window.__fake.mode = 'hold'; });
+    await p.fill('#tr-venue', 'Riviera'); await p.fill('#tr-person', 'Tom'); await p.fill('#tr-text', 'Cream'); await p.fill('#tr-amt', '2');
+    await p.evaluate(() => document.querySelector('.tr-sheet form [type="submit"]').click()); await L.waitFor(p, () => LK_PREP.unsent());
+    await p.evaluate(() => document.querySelector('.tr-sheet [data-p="tr-unit"][data-v="L"]').click()); await L.settle(p, 200);
+    await refuseHeld(p, 'Cream'); await refused(p);
+    ok(await p.inputValue('#tr-text') === 'Cream' && await p.inputValue('#tr-amt') === '2' && await p.getAttribute('.tr-sheet [data-p="tr-unit"][data-v="kg"]', 'aria-checked') === 'true', 'transfers: a unit tapped meanwhile does not lose the refused item');
+    await p.context().close();
+
+    // taken back with Undo before the server said no: it does not come back in the box
+    p = await L.open(b, '#/prep', { who: 'sam', width: 390, wait: 1500 });
+    await L.pLog(p); await p.evaluate(() => { window.__fake.mode = 'hold'; });
+    await add(p, 'Pick mint'); await L.waitFor(p, () => LK_PREP.unsent());
+    await L.tap(p, '.p-sheet [data-p="just-undo"]'); await L.settle(p, 200);
+    await refuseHeld(p, 'Pick mint'); await L.waitFor(p, () => !LK_PREP.unsent()); await L.settle(p, 500);
+    ok(await p.inputValue('#p-text') === '' && !/Pick mint/.test(await txt(p, '.p-toasts') || ''), 'undone, then refused: the line stays gone (' + await txt(p, '.p-toasts') + ')');
     await p.context().close();
   } finally {
     await b.close();
