@@ -40,7 +40,7 @@ The existing log also carries fixed Health events. A threshold crossing is a rea
 | Slow startup or slow kitchen load | Record visible startup taking at least five seconds separately from a kitchen wait lasting eight seconds in the same visit. |
 | Slow interaction | Two distinct clicks taking at least 500 ms in a minute on a browser with Event Timing. |
 | Slow save or save still waiting | Record a confirmation after at least eight seconds separately from no confirmation after 30 seconds. The same save may trigger both. |
-| Save refused, connection failure or other failure | Separate signals for ordinary foreground batches. Exclude quiet diagnostics, transactions and batches containing only activity, daily, view or miss tallies. |
+| Save refused, connection failure or other failure | Separate signals for ordinary foreground batches. Exclude quiet diagnostics, transactions and batches containing only background writes: activity, daily, view or miss tallies, and the marks the rules take once (April Fools started, Your season opened, a shift ping seen), where a second device is refused by design. One real write in the batch makes it count. |
 | Repeated sign-in refusals | The existing three-failure wait starts. Refusals can span days. No PIN digits are recorded. The next person to sign in can be the sender. |
 | Prep add sheet reopened | Three quick closes of the untouched sheet in 45 seconds. |
 | Repeated tab returns | Four consecutive taps alternating between the same two main tabs in 30 seconds. Comparing two lists can be intentional. |

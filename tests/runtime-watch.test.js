@@ -122,6 +122,67 @@ const waitHealth = (p, label) => L.waitFor(p, msg => Object.values(JSON.parse(lo
   ok(!(await local(p)).some(x => /^Health: Save/.test(x.msg)), 'a refused background activity tally is not a failed item save');
   await p.context().close();
 
+  // Marks the rules take once: April Fools started, Your season opened, a shift ping seen (to everyone or to one person).
+  // A second device is refused by design. A sample spent on it would hide a real refusal for the rest of the day.
+  const today = L.ymd(new Date(L.NOW)), at = path => ['kitchens', L.PIN].concat(path).join('/');
+  const note = { text: 'Synthetic ping', tag: 'none', start: today, until: today, dows: [], tm: 835, removed: false, at: 1, by: 'sam', author: 'sam' };
+  const pinged = { [at(['notes', 'n1'])]: note, [at(['directnotes', 'd1'])]: Object.assign({}, note, { to: 'ann', by: 'sam' }) };
+  const season = { [at(['recap', '2026_ann'])]: { by: 'season-script', at: 1, seenAt: 1 } };
+  const saves = async p => (await local(p)).filter(x => /^Health: (?:Save|Slow save)/.test(x.msg)).map(x => x.msg);
+  const tried = p => p.evaluate(() => window.__tried);
+  const refuse = (p, pattern) => p.evaluate(source => {
+    const match = new RegExp(source);
+    window.__tried = [];
+    window.__fake.deny = { test: path => { const hit = match.test(path); if (hit) window.__tried.push(path); return hit; } };
+  }, pattern);
+  const marks = [
+    ['the April Fools mark', '/fools/', p => p.evaluate(() => LK_PREP.foolsMark('ann', '2027-04-01', 'A1')), 1],
+    ['the Your season mark', '/recap/', p => p.evaluate(() => LK_PREP.seasonSeen('ann')), 1],
+    ['Got it on the shift pings', '/(?:notes|directnotes)/[^/]+/seen/', async p => { await p.locator('.nt-got').waitFor(); await p.click('.nt-got'); }, 2]
+  ];
+  for (const [label, pattern, mark, count] of marks) {
+    p = await L.open(b, '#/prep', { who: 'ann', extra: Object.assign({}, label.includes('pings') ? pinged : {}, season) });
+    await refuse(p, pattern);
+    await mark(p);
+    await L.waitFor(p, n => window.__tried.length >= n && !LK_PREP.unsent(), count);
+    await L.settle(p, 400);
+    ok((await tried(p)).length === count && !(await saves(p)).length, label + ' refused on a second device is no failed save ' + JSON.stringify([await tried(p), await saves(p)]));
+    if (label.includes('pings')) ok((await tried(p)).some(x => /\/notes\//.test(x)) && (await tried(p)).some(x => /\/directnotes\//.test(x)), 'pings to everyone and to one person were both tried');
+    await refuse(p, '/items/');
+    await add(p, 'Synthetic refused after a mark');
+    await waitHealth(p, 'Save refused');
+    ok((await saves(p)).join() === 'Health: Save refused', label + ': a real refusal later that day still leaves its sample');
+    await p.context().close();
+  }
+
+  // A batch is refused whole, so a mark or a tally beside a real record is still a failed save, whichever comes first.
+  for (const markFirst of [true, false]) {
+    p = await L.open(b, '#/prep', { who: 'ann', extra: season });
+    await refuse(p, '/(?:recap|activity)/');
+    await p.evaluate(first => {
+      const book = LK_PREP.book(), real = [['set', book.docRef('sections', 'synthetic'), { name: 'Synthetic', uses: 1 }]];
+      const quiet = [['upd', book.docRef('recap', '2026_ann'), { seenAt: 2 }], ['set', book.docRef('activity', 'ann'), { added: 1 }, true]];
+      return book.W(first ? quiet.concat(real) : real.concat(quiet)).catch(() => {});
+    }, markFirst);
+    await waitHealth(p, 'Save refused');
+    ok((await saves(p)).join() === 'Health: Save refused', 'a mark ' + (markFirst ? 'before' : 'after') + ' a real record in one refused batch is a failed save');
+    await p.context().close();
+  }
+
+  // Only the marks are left out, never everything else in the same collection.
+  p = await L.open(b, '#/prep', { who: 'sam', extra: season });
+  await refuse(p, '/(?:recap|notes)/');
+  await p.evaluate(() => { const book = LK_PREP.book(); return book.W([['upd', book.docRef('recap', '2026_ann'), { note: 'Synthetic', seenAt: 2 }]]).catch(() => {}); });
+  await waitHealth(p, 'Save refused');
+  ok((await saves(p)).length === 1, 'another change to a season record is a real save');
+  await p.context().close();
+  p = await L.open(b, '#/prep', { who: 'sam' });
+  await refuse(p, '/notes/');
+  await p.evaluate(() => { const book = LK_PREP.book(); return book.W([['set', book.docRef('notes', 'n2'), { text: 'Synthetic ping' }]]).catch(() => {}); });
+  await waitHealth(p, 'Save refused');
+  ok((await saves(p)).length === 1, 'a refused shift ping itself is a real failed save');
+  await p.context().close();
+
   p = await L.open(b, '#/prep', { who: 'sam' });
   await closeAdd(p, false);
   await closeAdd(p, true);

@@ -1441,11 +1441,7 @@
     var b = fb.fs.writeBatch(fb.db);
     stage(b);
     if (quiet) return b.commit(Object.assign({}, context, { quiet: true }));
-    // Activity probes and background counts can be refused even when the cook's work saved.
-    var health = window.LK_HEALTH, run = health && context.by && S.authed && !S.privacyLocked && ops.some(function (op) {
-      var path = op[1].path, parts = typeof path === 'string' ? path.split('/') : path;
-      return parts && parts.length >= 4 && ['activity', 'daily', 'views', 'misses'].indexOf(parts[2]) < 0;
-    }) ? health.active() : -1;
+    var health = window.LK_HEALTH, run = health && context.by && S.authed && !S.privacyLocked && ops.some(savesWork) ? health.active() : -1;
     var started = run >= 0 ? performance.now() : 0, epoch = accessEpoch;
     var save = keep(b.commit(context));
     if (run >= 0) {
@@ -1466,6 +1462,16 @@
       });
     }
     return save;
+  }
+  /* Is this write somebody's work, for the health samples in W()? Not the background tallies, and not the marks the rules
+     take once, where a second device is refused by design: April Fools started (foolsMark()), Your season opened
+     (seasonSeen()) and a shift ping seen (noteWriteSeen()). One real write in a batch makes the whole batch work. A new
+     mark of that kind joins this list and tests/runtime-watch.test.js. */
+  function savesWork(op) {
+    var path = op[1].path, parts = typeof path === 'string' ? path.split('/') : path, col = parts && parts[2];
+    if (!parts || parts.length < 4 || ['activity', 'daily', 'views', 'misses', 'fools'].indexOf(col) >= 0) return false;
+    if (col === 'recap') return !(op[0] === 'upd' && Object.keys(op[2]).join() === 'seenAt');
+    return !((col === 'notes' || col === 'directnotes') && parts[4] === 'seen');
   }
   /* A long list of writes (a rollover, a big merge) goes in batches of 400, one after the other, so nothing past the
      first 400 is dropped (a Firestore batch holds 500 writes). */
