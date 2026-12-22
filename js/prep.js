@@ -1457,14 +1457,25 @@
         clearTimeout(waitingTimer);
         if (!sameVisit() || e && (e.code === 'cancelled' || e.locked || e.terminalWork)) return;
         if (noSignal(e)) health.report('Save connection failure', 'Connection failure');
-        // a refused sign-off may already be there from another device: signMinutes() looks, then reports it itself
-        else if (e && e.code === 'permission-denied') { if (!(ops.length === 1 && writeParts(ops[0])[4] === 'signs')) health.report('Save refused', 'Save refused'); }
+        else if (e && e.code === 'permission-denied') { if (!refusalWaits(ops)) health.report('Save refused', 'Save refused'); }
         else health.report('Save failed', 'Save did not complete');
       });
     }
     return save;
   }
   function writeParts(op) { var path = op && op[1] && op[1].path; return typeof path === 'string' ? path.split('/') : path || []; }
+  /* A refusal another device may explain is looked at again before it counts as a failed save. A sign-off: signMinutes()
+     reads the signature, then reports it itself. The morning's rolled lines (maybeRoll(), ordRoll()): two devices opening
+     the day together both write them and the rules keep the first. The retry reads the day again and writes only what is
+     still missing, so a second refusal for that day is a real one. rollNo: the days refused once, in memory. */
+  var rollNo = {};
+  function refusalWaits(ops) {
+    if (ops.length === 1 && writeParts(ops[0])[4] === 'signs') return true;
+    if (!ops.every(function (op) { return op[0] === 'set' && (op[2] || {}).addedBy === 'Rolled over'; })) return false;
+    var day = writeParts(ops[0]).slice(0, 4).join('/'), first = !rollNo[day];
+    rollNo[day] = 1;
+    return first;
+  }
   /* Is this write somebody's work, for the health samples in W()? Not the background tallies (a missed search counted, but
      Hide on one is the chef's), and not the marks a second device can be refused by design: April Fools started
      (foolsMark()), Your season opened (seasonSeen()), a shift ping seen (noteWriteSeen()) and Got it on a function card,
@@ -2031,7 +2042,7 @@
     if (pt && pt.busy) pt.lockRetained = S.lockIdentity;
     // only the idle lock keeps this person's name on the shift card: a PIN reset, a removal or a handover drops it
     if (reason !== 'idle' && S.who) shiftDrop(S.who);
-    S.lockRecorder = S.who || ''; S.shiftPin = ''; S.privacyLocked = true; S.lockReason = reason; S.authed = false; S.level = ''; S.grantExp = 0; accessEpoch++; digestMem = null; S.tmrPlan = null;
+    S.lockRecorder = S.who || ''; S.shiftPin = ''; S.mSigning = S.mErr = ''; S.privacyLocked = true; S.lockReason = reason; S.authed = false; S.level = ''; S.grantExp = 0; accessEpoch++; digestMem = null; S.tmrPlan = null;
     prepTickFaults.clear(); stopLive(); clearPrivateCache(); ptClose(true, true); ksClose(); noteClose('shut'); lmClose();
     chefHistoryClear(); fdLast = []; fdClose(true, true); ajClose(true, true);
     if (window.LK_UX) window.LK_UX.close();
@@ -2075,7 +2086,7 @@
     cleaningAttempts = Object.create(null); cleaningActionAttempts = Object.create(null);
     S.privacyLocked = false; S.unlocking = false; S.lockRecorder = ''; S.lockHasDraft = false; S.lockIdentity = ''; S.workNotice = ''; S.grantExp = 0;
     S.ctab = 'dashboard'; S.cgLast = {}; S.cDate = ''; chefHistoryClear(); fdLast = []; fdClose(true, true);
-    prepTickFaults.clear(); accessEpoch++; digestMem = null;   // the day digests read for the person before
+    S.mSigning = S.mErr = ''; prepTickFaults.clear(); accessEpoch++; digestMem = null;   // the day digests read for the person before
     stopLive(); if (coolingController) coolingController.stop(); clearPrivateCache();
     S.text = S.qty = S.otext = S.oqty = ''; S.wf = { text: '', amt: '', unit: 'kg', reason: '', sec: '', act: '' }; S.xf = xBlank();
     if (mlf) mlf.text = '';
@@ -14188,21 +14199,34 @@ if (list.length) sg('oreg', 's');
     var my = (m.att || []).filter(function (x) { return x.id === S.who; })[0], st = my ? my.st : 'absent', k = mnKey(m);
     if (S.mmine[k] !== null) return;
     var ref = fb.fs.doc.apply(null, [fb.db].concat(base(), ['minutes', m.id, 'signs', m.v + '_' + S.who])), data = { v: m.v, st: st, at: now(), name: p.name };
+    // an answer after a lock, a sign-out or a change of person leaves the page alone: the sign-off is read again for its person
+    var epoch = accessEpoch;
+    function gone() { if (epoch === accessEpoch) return false; delete S.mmine[k]; return true; }
+    function refused() { if (window.LK_HEALTH) window.LK_HEALTH.report('Save refused', 'Save refused'); }
     S.mSigning = k; S.mErr = ''; draw();
     sset(ref, data, false).then(function () {
+      if (gone()) return;
       // the slip names what was signed (action-feedback rule 2): "Signed: Kitchen meeting, Monday 30 November"
       var md = parseYmd(m.date || dayNow());
       S.mSigning = ''; S.mmine[k] = data; minCard(); toast('Signed: Kitchen meeting, ' + md.toLocaleDateString('en-AU', { weekday: 'long' }) + ' ' + md.toLocaleDateString('en-AU', { day: 'numeric', month: 'long' }) + '. Thank you.'); draw();
     }, function (e) {
+      if (gone()) return;
       S.mSigning = ''; delete S.mmine[k];
       if (e && e.code === 'permission-denied') {
         /* refused: this version is already signed (the record is there), the minutes moved on to a new version (read again),
            or this phone's PIN no longer counts (the head chef reset it), which is what failed() handles */
         fb.fs.getDoc(ref).then(function (sn) {
+          // only the server's own answer says it is signed, as in loadMine()
+          if (cacheOnly(sn) || sn.metadata && sn.metadata.hasPendingWrites) throw { code: 'unavailable' };
+          return sn;
+        }).then(function (sn) {
+          if (gone()) return;
           if (sn.exists()) { S.mmine[k] = sn.data(); S.mErr = ''; minCard(); draw(); return; }
-          if (window.LK_HEALTH) window.LK_HEALTH.report('Save refused', 'Save refused');
-          S.mErr = ''; loadMinutes(true); failed(e);
-        }, function () { if (window.LK_HEALTH) window.LK_HEALTH.report('Save refused', 'Save refused'); S.mErr = 'Could not sign. Check the connection and try again.'; draw(); });
+          refused(); S.mErr = ''; loadMinutes(true); failed(e);
+        }, function (err) {
+          if (gone() || err && err.code === 'cancelled') return;
+          refused(); S.mErr = 'Could not sign. Check the connection and try again.'; loadMinutes(true); draw();
+        });
         return;
       }
       S.mErr = 'Could not sign. Check the connection and try again.';

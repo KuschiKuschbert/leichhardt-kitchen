@@ -80,7 +80,10 @@ const { R, ok } = L.results();
     await until(p, () => !!document.querySelector('[data-wait]'), null, 5000);
     await p.clock.runFor(4000);
     await p.evaluate(() => { location.hash = '#/orders'; });
-    await until(p, () => /Still waiting/.test((document.querySelector('[data-wait] .ink-status') || {}).textContent || ''), null, 9000);
+    await p.clock.runFor(3500);
+    ok(await p.evaluate(() => !!document.querySelector('[data-wait]') && !/Still waiting/.test(document.querySelector('[data-wait] .ink-status').textContent)), 'a tab tapped during the wait: before 8 s in all it has not said it is still waiting');
+    await p.clock.runFor(900);   // 8.4 s in all: a wait counted again from the tap would only be at 4.4 s
+    ok(await p.evaluate(() => /Still waiting/.test((document.querySelector('[data-wait] .ink-status') || {}).textContent || '')), 'a tab tapped during the wait: the 8 seconds count from the start, not from the tap');
     ok(await p.evaluate(() => location.hash === '#/orders' && Object.values(JSON.parse(localStorage.getItem('lk.errlog') || '{}').list || {}).filter(x => x.msg === 'Health: Slow kitchen load').length === 1),
       'a tab tapped during the wait still leaves the one slow load sample');
     await p.context().close();

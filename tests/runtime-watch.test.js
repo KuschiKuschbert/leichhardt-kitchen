@@ -1,5 +1,5 @@
 // Device health samples travel through the quiet error log. These checks use the synthetic kitchen.
-const L = require('./lib');
+const L = require('./lib'), M = require('../js/functions.js');
 const { R, ok } = L.results();
 const local = p => p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('lk.errlog') || '{}').list || {}));
 const health = async (p, label) => (await local(p)).filter(x => x.msg === 'Health: ' + label);
@@ -192,6 +192,33 @@ const waitHealth = (p, label) => L.waitFor(p, msg => Object.values(JSON.parse(lo
   await refuse(p, '/misses/');
   await p.evaluate(() => { const book = LK_PREP.book(); return book.W([['set', book.docRef('misses', 'synthetic'), { q: 'synthetic', n: 1 }, true]]).catch(() => {}); });
   ok((await tried(p)).length === 1 && !(await saves(p)).length, 'a missed search counted in the background is no failed save');
+  await refuse(p, '/sections/');
+  const nothing = await p.evaluate(() => { const book = LK_PREP.book(); return book.W([['del', book.docRef('sections', 'synthetic')]]).then(() => 'saved', e => e.code); });
+  await waitHealth(p, 'Save refused');
+  ok(nothing === 'permission-denied' && (await saves(p)).length === 1, 'a refused delete, which carries no fields, is a failed save and nothing breaks (' + nothing + ')');
+  await p.context().close();
+
+  // The same two through the buttons a person taps: Got it on Home's function card, and Hide on the admin's list
+  const day2 = M.addDays(today, 2), t2 = hm => M.kat(day2, M.hmMin(hm));
+  const smith = M.derive({ v: 1, status: 'confirmed', name: 'Synthetic function', date: day2, start: t2('17:30'), loc: 'Function room', guests: 40, mode: 'all', notes: '', kc: '', kcBy: '', kcAt: 0,
+    rounds: [{ at: t2('18:30'), note: '' }], od: M.addDays(today, -2), lines: [{ rid: 'antipasto-platter', name: 'Antipasto Platter', unit: 'platter', spec: '', fp: '', qty: 5, u: M.toU([5]) }],
+    was: {}, chg: [], cBy: 'sam', cAt: 1, confBy: 'sam', confAt: 1, by: 'sam', upd: L.NOW - 86400000 });
+  p = await L.open(b, '#/', { who: 'ann', extra: { [at(['functions', 'smith'])]: smith } });
+  await p.locator('#fn-hm .fn-hu-got').waitFor();
+  await refuse(p, '/fnseen/');
+  await p.click('#fn-hm .fn-hu-got');
+  await p.clock.runFor(12000);   // its Undo goes, then the mark is sent
+  await L.waitFor(p, () => window.__tried.length > 0);
+  await L.settle(p, 400);
+  ok(!(await saves(p)).length, 'Got it tapped on Home, refused: no failed save');
+  await p.context().close();
+  p = await L.open(b, '#/admin', { admin: true, width: 1280, height: 900, extra: { [at(['misses', 'synthetic'])]: { q: 'synthetic', n: 2, last: 1 } } });
+  await L.adminTab(p, 'insights');
+  await p.locator('[data-p="miss-hide"]').first().waitFor({ state: 'attached' });
+  await refuse(p, '/misses/');
+  await p.evaluate(() => document.querySelector('[data-p="miss-hide"]').click());
+  await waitHealth(p, 'Save refused');
+  ok((await tried(p)).length === 1 && (await saves(p)).length === 1, 'Hide tapped on a missed search, refused: a failed save');
   await p.context().close();
 
   // Minutes: the rules take one signature a version. Already signed on another device is Signed, not a failed save.
@@ -206,7 +233,7 @@ const waitHealth = (p, label) => L.waitFor(p, msg => Object.values(JSON.parse(lo
     if (already) {
       await L.waitFor(p, () => !document.querySelector('.mn-signbtn') && window.__tried.length === 1);
       await L.settle(p, 300);
-      ok(!(await saves(p)).length, 'minutes signed on another device first: Signed, and no failed save');
+      ok(!(await saves(p)).length && /signed on/.test(await L.txt(p, '.mn-sign') || ''), 'minutes signed on another device first: the page says Signed, and no failed save ' + await L.txt(p, '.mn-sign'));
       await refuse(p, '/items/');
       await p.evaluate(() => { location.hash = '#/prep'; });
       await p.locator('[data-p="write"]').waitFor();
@@ -216,6 +243,107 @@ const waitHealth = (p, label) => L.waitFor(p, msg => Object.values(JSON.parse(lo
     } else {
       await waitHealth(p, 'Save refused');
       ok((await saves(p)).length === 1, 'a signature refused with none on the server is a failed save');
+    }
+    await p.context().close();
+  }
+
+  // The look for that signature, held back: only the server's own answer counts, and only for the person who tapped
+  const sdk = require('fs').readFileSync(__dirname + '/fake/firebase-firestore.js', 'utf8'), get = 'export function getDoc(ref) {\n';
+  if (!sdk.includes(get)) throw new Error('The fixture must be able to hold the sign-off read');
+  const heldSdk = { 'firebase-firestore.js': sdk.replace(get, get + `  if (window.__holdSign && /\\/signs\\//.test(key(ref.path))) return new Promise((yes, no) => { window.__holdSign = false; window.__sign = how => {
+    window.__sign = null;
+    if (how === 'unavailable') return no({ code: how });
+    yes({ id: ref.path[ref.path.length - 1], ref, exists: () => how !== 'none', data: () => ({ v: 1, st: 'present', at: 1, name: 'Ann', by: 'ann' }),
+      metadata: { fromCache: how === 'cache', hasPendingWrites: how === 'pending' } });
+  }; });\n`) };
+  const signRefused = async (p) => {
+    await p.locator('.mn-signbtn').waitFor();
+    await refuse(p, '/signs/');
+    await p.evaluate(() => { window.__holdSign = true; });
+    await p.click('.mn-signbtn');
+    await L.waitFor(p, () => !!window.__sign);
+  };
+  for (const how of ['cache', 'pending', 'unavailable']) {
+    p = await L.open(b, '#/minutes', { who: 'ann', extra: minutes, fakeSDK: heldSdk });
+    await signRefused(p);
+    await p.evaluate(x => window.__sign(x), how);
+    await waitHealth(p, 'Save refused');
+    await p.locator('.mn-signbtn').waitFor();
+    const words = await L.txt(p, '.mn-sign');
+    ok((await saves(p)).length === 1 && /Could not sign/.test(words) && !/signed on/.test(words), 'a refused signature the server has not confirmed (' + how + ') is a failed save and is never shown as Signed ' + words);
+    await p.context().close();
+  }
+  const unlock = async (p, pin) => { await p.fill('#pf1', pin); await L.waitFor(p, () => LK_PREP.state.authed); await p.evaluate(() => { location.hash = '#/minutes'; }); await p.locator('.mn-signbtn').waitFor(); };
+  for (const how of ['none', 'unavailable', 'server']) {
+    p = await L.open(b, '#/minutes', { who: 'ann', deviceMode: 'shared', extra: minutes, fakeSDK: heldSdk });
+    await signRefused(p);
+    await p.evaluate(() => LK_PREP.signOut(true, true));
+    await p.locator('.p-name[data-id="bo"]').click();
+    await unlock(p, '3333');
+    await p.evaluate(x => window.__sign(x), how);
+    await L.settle(p, 600);
+    ok(await p.evaluate(() => LK_PREP.state.who === 'bo' && LK_PREP.state.authed && !LK_PREP.state.mErr) && !(await saves(p)).length && await p.locator('.mn-signbtn:not([disabled])').count() === 1,
+      'Ann\'s late sign-off answer (' + how + ') after Bo signs in leaves Bo\'s page and sample alone ' + JSON.stringify([await saves(p), await L.txt(p, '.mn-sign')]));
+    await refuse(p, '/items/');
+    await p.evaluate(() => { location.hash = '#/prep'; });
+    await p.locator('[data-p="write"]').waitFor();
+    await L.pLog(p); await add(p, 'Synthetic refused for Bo');
+    await waitHealth(p, 'Save refused');
+    ok((await saves(p)).length === 1, 'Bo\'s own refused line still leaves its sample (' + how + ')');
+    await p.context().close();
+  }
+  // the signature itself still on its way when the shared screen locks: refused or saved, the late answer changes nothing
+  for (const refusedLate of [true, false]) {
+    p = await L.open(b, '#/minutes', { who: 'ann', deviceMode: 'shared', extra: minutes });
+    await p.locator('.mn-signbtn').waitFor();
+    await p.evaluate(() => { window.__fake.mode = 'hold'; });
+    await p.click('.mn-signbtn');
+    await L.waitFor(p, () => LK_PREP.unsent());
+    await p.evaluate(() => LK_PREP.nightLock());
+    await L.waitFor(p, () => LK_PREP.state.privacyLocked);
+    await p.evaluate(no => { window.__fake.mode = 'ok'; if (no) window.__fake.failHeld('permission-denied'); else window.__fake.release(); }, refusedLate);
+    await L.settle(p, 600);
+    ok(await p.evaluate(() => !LK_PREP.state.mErr && !LK_PREP.state.mSigning && !/^Signed|sign in again/.test(LK_PREP.state.toast || '')) && !(await saves(p)).length,
+      'a signature ' + (refusedLate ? 'refused' : 'saved') + ' after the screen locked says nothing over the lock and spends no sample');
+    await p.context().close();
+  }
+
+  // The morning's rolled lines: two devices opening together both write them, and the rules keep the first. The first
+  // refusal is looked at again after its wait; one that is still refused then is a real failed save.
+  const yday = L.ymd(new Date(L.NOW - 86400000)), rolled = 'r' + today.replace(/-/g, '') + '-y1';
+  const old = { qty: '', addedBy: 'Ann', addedById: 'ann', addedAt: L.NOW - 90000000, deleted: false };
+  const lists = [
+    ['Prep', 'prep', 'days', 'items', Object.assign({ text: 'Synthetic stock', station: 'Sauce', recipe: '', done: false }, old), 'roll'],
+    ['Orders', 'orders', 'orders', 'lines', Object.assign({ text: 'Synthetic cream', recipes: [], ordered: false }, old), 'ordroll']
+  ];
+  for (const [label, page, col, sub, line, retry] of lists) for (const other of [true, false]) {
+    const id = at([col, today, sub, rolled]);
+    p = await L.open(b, '#/' + page, { who: 'ann', wait: 0, extra: { [at([col, yday, sub, 'y1'])]: line },
+      init: '(' + (source => { const wait = setInterval(() => {
+        if (!window.__fake) return;
+        clearInterval(wait); window.__tried = [];
+        const match = new RegExp(source);
+        window.__fake.deny = { test: path => { const hit = match.test(path); if (hit) window.__tried.push(path); return hit; } };
+      }, 1); }) + ')(' + JSON.stringify('/' + col + '/[^/]+/' + sub + '/r') + ')' });
+    await L.waitFor(p, key => window.__tried && window.__tried.length === 1 && !!LK_PREP.state.retryAt[key], retry);
+    await L.settle(p, 300);
+    ok(!(await saves(p)).length, label + ': the rollover refused once, as on a second device, is no failed save');
+    if (other) await p.evaluate(([k, x]) => window.__fake.write(k, x), [id, Object.assign({}, line, { addedBy: 'Rolled over', addedById: '', rolled: 1, root: 'y1', from: 'y1', rolledFrom: yday })]);
+    await p.evaluate(key => { LK_PREP.state.retryAt[key] = 1; location.hash = '#/recipes'; }, retry);
+    await L.settle(p, 200);
+    await p.evaluate(to => { location.hash = '#/' + to; }, page);
+    if (other) {
+      await L.waitFor(p, key => localStorage.getItem(key) === LK_TIME.day(), page === 'prep' ? 'lk.prep.rolled' : 'lk.ord.rolled');
+      ok((await tried(p)).length === 1 && !(await saves(p)).length, label + ': the retry finds the other device\'s lines and writes nothing');
+      await refuse(p, '/items/');
+      if (page !== 'prep') await p.evaluate(() => { location.hash = '#/prep'; });
+      await p.locator('[data-p="write"]').waitFor();
+      await L.pLog(p); await add(p, 'Synthetic refused after a rollover');
+      await waitHealth(p, 'Save refused');
+      ok((await saves(p)).length === 1, label + ': a cook\'s refused line after the rollover leaves its sample');
+    } else {
+      await waitHealth(p, 'Save refused');
+      ok((await tried(p)).length === 2 && (await saves(p)).length === 1, label + ': the rollover refused again after its retry is a failed save');
     }
     await p.context().close();
   }
