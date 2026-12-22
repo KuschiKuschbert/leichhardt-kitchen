@@ -6,6 +6,7 @@ How a row is kept: a new feature note goes in `docs/`, its path in the matching 
 
 | Changing | Read |
 | --- | --- |
+| Development assignments, independent review and issue monitoring | `docs/studio.md` |
 | A new page, tab, button, setting, sheet or workflow; how a service task is done; removing a feature; any design choice | `.claude/skills/service-council/SKILL.md`: run the service council first; `docs/design-misses.md` (changes reworked after use) |
 | Chef first: fix it where you see it, plain words, uploads, defaults; places still to bring in line | `docs/chef-first.md` |
 | Any screen piece: a page card, chips and pickers, Save, a sheet, a top bar chip, a list header line, a fold, an admin block, a chef hat tile; where a piece goes (inline, fold, sheet, page) and how loud it is; which screen sizes each page is checked at | `docs/design-patterns.md`: use one, or add the new one there and its names to `tests/design-patterns.test.js`; `docs/device-coverage.md`, the section screens at 1920: `docs/screen-1920-options/brief.md` |
