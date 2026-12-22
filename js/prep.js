@@ -1103,11 +1103,11 @@
   var toastOldTimer;
   /* One live region that is never redrawn (outside the prep root), so screen readers hear every toast: a region added
      together with its text, as a redrawn toast is, is often not read out. */
-  var liveT = 0;
+  var sayT = 0;
   function liveSay(t) {
     var el = document.getElementById('lk-live');
     if (!el) { el = document.createElement('div'); el.id = 'lk-live'; el.className = 'visually-hidden'; el.setAttribute('aria-live', 'polite'); el.setAttribute('role', 'status'); document.body.appendChild(el); }
-    el.textContent = ''; clearTimeout(liveT); liveT = setTimeout(function () { el.textContent = t; }, 60);
+    el.textContent = ''; clearTimeout(sayT); sayT = setTimeout(function () { el.textContent = t; }, 60);
   }
   /* Off the prep pages there is no prep root for a toast, so it sits on the body. Its optional button handles its
      own tap there. It is not kept for the prep page, so the same words never come up again later. */
@@ -1132,7 +1132,7 @@
      body: slipsLock() takes it away with the read-out words, and slipsBack() shows a Not saved one again after their PIN */
   function slipShut() { return !!workLock() || !S.authed && !S.user; }
   function slipsLock() {
-    var el = document.getElementById('lk-live'); clearTimeout(liveT); if (el) el.textContent = '';
+    var el = document.getElementById('lk-live'); clearTimeout(sayT); if (el) el.textContent = '';
     if (!plainEl || plainMine !== 1 && !(plainAct && plainAct.line)) return;
     if (plainMine === 1) plainKept = { mine: stableIdentity(), msg: plainEl.querySelector('.p-toast-msg').textContent, act: plainAct };
     plainAway();
@@ -2090,14 +2090,14 @@
     // only the idle lock keeps this person's name on the shift card: a PIN reset, a removal or a handover drops it
     if (reason !== 'idle' && S.who) shiftDrop(S.who);
     S.lockRecorder = S.who || ''; S.shiftPin = ''; S.privacyLocked = true; S.lockReason = reason; S.authed = false; S.level = ''; S.grantExp = 0; accessEpoch++; digestMem = null; S.tmrPlan = null;
-    slipsLock(); prepTickFaults.clear(); stopLive(); clearPrivateCache(); ptClose(true, true); ksClose(); noteClose('shut'); lmClose();
+    prepTickFaults.clear(); stopLive(); clearPrivateCache(); ptClose(true, true); ksClose(); noteClose('shut'); lmClose();
     chefHistoryClear(); fdLast = []; fdClose(true, true); ajClose(true, true);
     if (window.LK_UX) window.LK_UX.close();
     if (shared()) { if (fb && S.uid) fb.fs.deleteDoc(sessRef()).catch(function () {}); dropGoogle().catch(function () {}); }
     // back on Today after the lock, and an add sheet open for a later day closes (its words stay in the box)
     if (S.pLog && S.pLogDay && S.pLogDay !== dayNow()) { S.pLog = false; ovDone('wsheet', true); }
     if (S.date !== dayNow()) { S.date = dayNow(); S.tab = ''; }
-    admMark(false); featSync(); accessChanged(); draw(); whoSync();
+    slipsLock(); admMark(false); featSync(); accessChanged(); draw(); whoSync();
     if (S.who) pickName(S.who);
   }
   function idleLock() { privacyLock('idle'); }
