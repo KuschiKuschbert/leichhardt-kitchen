@@ -198,6 +198,8 @@ async function handover(p, label, expectedAttempts = 1) {
       ok(before.unsent && !before.done && !before.error && before.blocked === 'ann', label + ': authority loss cannot turn an unknown response into an atomic refusal');
       ok(await ambiguous.evaluate(() => !LK_PREP.signOut(true) && LK_PREP.unsent()), label + ': forced handover cannot abandon an uncertain write');
       const change = ambiguous.locator('[data-p="who-change"]');
+      // the lock screen draws a moment after access goes (about 28 ms late in 6 of 40 runs, 23 Dec 2026)
+      await L.waitFor(ambiguous, () => !!document.querySelector('[data-p="who-change"]'));
       if (await change.count() && await change.first().isVisible()) {
         await change.first().click(); await L.settle(ambiguous, 120); await change.first().click();
       }
