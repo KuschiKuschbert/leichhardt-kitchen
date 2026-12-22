@@ -289,7 +289,9 @@ const refused = async p => { await L.waitFor(p, BAD); await L.settle(p, 300); };
 
     // the first item is back in the form, the cook drops it and writes the next pick-up: the second answer leaves that alone
     // logged: the cook logs Flour again instead, before the second answer: the slip is about Cream alone
-    for (const logged of [false, true]) {
+    // same: Flour stays in the form and the same venue is typed again
+    for (const how of ['dropped', 'logged', 'same']) {
+    const logged = how === 'logged', same = how === 'same';
     p = await L.open(b, '#/transfers', { who: 'sam', width: 390, wait: 1500 });
     await L.xLog(p);
     await p.evaluate(async () => { const fb = await LK_PREP.book().ready(), real = fb.fs.getDocFromServer; window.__looks = {}; fb.fs.getDocFromServer = ref => { const at = Array.isArray(ref.path) ? ref.path.join('/') : ref.path; return !/\/transfers\//.test(at) ? real(ref) : new Promise(ok => { window.__looks[ref.id] = () => ok({ exists: () => false }); }); }; window.__fake.mode = 'hold'; });
@@ -299,9 +301,11 @@ const refused = async p => { await L.waitFor(p, BAD); await L.settle(p, 300); };
     await p.evaluate(() => { window.__fake.mode = 'ok'; window.__fake.failHeld('unavailable'); }); await L.waitFor(p, () => Object.keys(window.__looks).length === 2);
     await p.evaluate(id => window.__looks[id](), two.Flour); await L.waitFor(p, () => !!document.querySelector('.tr-sheet [data-p="tr-bk-del"]'));
     if (logged) { await p.evaluate(() => document.querySelector('.tr-sheet form [type="submit"]').click()); await L.waitFor(p, () => Object.values(window.__fake.dump()).some(v => v && v.text === 'Flour')); await L.settle(p, 300); }
+    else if (same) { await p.fill('#tr-venue', ''); await p.locator('#tr-venue').pressSequentially('Riviera'); }
     else await p.evaluate(() => document.querySelector('.tr-sheet [data-p="tr-bk-del"]').click());
-    await p.fill('#tr-text', 'Butter'); await p.fill('#tr-amt', '3');
+    if (!same) { await p.fill('#tr-text', 'Butter'); await p.fill('#tr-amt', '3'); }
     await p.evaluate(id => window.__looks[id](), two.Cream); await L.waitFor(p, () => /Cream/.test((document.querySelector('.p-toast-bad') || {}).textContent || '')); await L.settle(p, 300);
+    if (same) { ok(await p.locator('.tr-sheet [data-p="tr-bk-del"]').count() === 1 && await p.inputValue('#tr-text') === '', 'pick-up, answers apart, the same venue typed again: Cream stays out of the form (' + await says(p) + ')'); await p.context().close(); continue; }
     ok(!(await p.locator('.tr-sheet [data-p="tr-bk-del"]').count()) && await p.inputValue('#tr-text') === 'Butter' && !/in the box/.test(await txt(p, '.p-toast-bad')), 'pick-up, answers apart' + (logged ? ', the first logged again' : '') + ': the next pick-up holds only what the cook wrote (' + await says(p) + ')');
     ok(/^Not saved: Cream\./.test(await txt(p, '.p-toast-bad') || '') === logged && await saved(p, 'Flour') === (logged ? 1 : 0), 'pick-up, answers apart: the slip ' + (logged ? 'no longer names Flour, which is saved now' : 'names both') + ' (' + await txt(p, '.p-toast-bad') + ')');
     await p.context().close();
@@ -340,6 +344,51 @@ const refused = async p => { await L.waitFor(p, BAD); await L.settle(p, 300); };
     await L.pLog(p); await p.evaluate(() => { window.__fake.mode = 'deny'; });
     await add(p, 'Pick mint'); await L.waitFor(p, () => !!document.querySelector('#pf1')); await L.settle(p, 300);
     ok(/^Not saved: sign in again with your PIN\. Your text is kept\./.test(await txt(p, '.p-toast-bad') || '') && !/Pick mint/.test(await says(p) + await txt(p, '#lk-live')), 'stale PIN: the PIN screen says to sign in again and does not name the line (' + await says(p) + ')');
+    await p.context().close();
+
+    // the same person's PIN: the slip names the line now
+    // (Ann's PIN check was refused too, so she signs in again)
+    p = await L.open(b, '#/prep', { who: 'ann', deviceMode: 'shared', width: 390, wait: 1500 });
+    await L.pLog(p); await p.evaluate(() => { window.__fake.mode = 'deny'; });
+    await add(p, 'Pick mint'); await L.waitFor(p, () => !!document.querySelector('#pf1')); await L.settle(p, 200);
+    await p.evaluate(() => { window.__fake.mode = 'ok'; }); await p.locator('#pf1').fill('2222'); await L.waitFor(p, () => LK_PREP.privateAccess(), null, 8000); await L.settle(p, 700);
+    ok(/^Not saved: Pick mint\./.test(await txt(p, '.p-toast-bad') || '') && !/[Ss]ign in again/.test(await says(p)), 'stale PIN, then the PIN: the slip names the line and no longer asks for the PIN (' + await says(p) + ')');
+    await p.context().close();
+
+    // signed out from another tab: neither the slip nor the words read out stay for the next person
+    for (const bad of [true, false]) {
+      p = await L.open(b, '#/prep', { who: 'sam', deviceMode: 'shared', width: 390, wait: 1500 });
+      await L.pLog(p); if (bad) await deny(p, '/items/');
+      await add(p, 'Pick mint'); if (bad) await refused(p); else await p.evaluate(() => document.querySelector('.p-sheet .sheet-x[data-p="p-log-close"]').click()); await L.settle(p, 200);
+      ok(/Pick mint/.test(await says(p)), 'signed out elsewhere, ' + (bad ? 'refused' : 'added') + ': Sam read the slip');
+      await p.evaluate(() => window.dispatchEvent(new StorageEvent('storage', { key: 'lk.prep.who', newValue: null }))); await L.waitFor(p, () => !LK_PREP.privateAccess()); await L.settle(p, 250);
+      ok(!/Pick mint/.test(await says(p) + await txt(p, '#lk-live')), 'signed out elsewhere, ' + (bad ? 'refused' : 'added') + ': the line is gone from the slip and the read-out (' + await says(p) + '|' + await txt(p, '#lk-live') + ')');
+      await p.context().close();
+    }
+
+    // two lines refused together while the next is being written: the slip names both
+    p = await L.open(b, '#/prep', { who: 'sam', width: 390, wait: 1500 });
+    await L.pLog(p); await p.evaluate(() => { window.__fake.mode = 'hold'; });
+    await add(p, 'Pick mint'); await add(p, 'Grate ginger'); await p.fill('#p-text', 'Slice leeks'); await L.waitFor(p, () => LK_PREP.unsent());
+    await drop(p, 'Pick mint'); await refuseHeld(p, 'Grate ginger'); await refused(p);
+    ok(/^Not saved: Pick mint, Grate ginger\. Ask the head chef\./.test(await txt(p, '.p-toast-bad') || '') && await p.inputValue('#p-text') === 'Slice leeks', 'two refused together: the slip names both, and the next line stays (' + await txt(p, '.p-toast-bad') + ')');
+    // one of them added again: the slip is about the other only, then about nothing
+    await add(p, 'Pick mint'); await L.settle(p, 300);
+    ok(/^Not saved: Grate ginger\./.test(await txt(p, '.p-toast-bad') || '') && await saved(p, 'Pick mint') === 1, 'one added again: the slip names the other only (' + await txt(p, '.p-toast-bad') + ')');
+    await add(p, 'Grate ginger'); await L.settle(p, 300);
+    ok(!(await p.locator('.p-toast-bad').count()) && await saved(p, 'Grate ginger') === 1, 'both added again: no Not saved slip beside their receipts (' + await says(p) + ')');
+    await p.context().close();
+
+    // the signal band: a lost answer whose line is there is sent; the next line refused takes All sent away
+    p = await L.open(b, '#/prep', { who: 'sam', width: 390, wait: 1500 });
+    const band = () => p.evaluate(() => (document.querySelector('.p-sync.is-on') || {}).textContent || '');
+    await L.pLog(p); await p.evaluate(() => { window.__fake.mode = 'hold'; });
+    await add(p, 'Pick mint'); await L.waitFor(p, () => LK_PREP.unsent()); await p.clock.runFor(4000);
+    await L.waitFor(p, () => /Not sent yet/.test((document.querySelector('.p-sync.is-on') || {}).textContent || ''));
+    await p.evaluate(() => { window.__fake.mode = 'ok'; window.__fake.failHeld('unavailable'); }); await L.waitFor(p, () => !LK_PREP.unsent()); await L.settle(p, 200);
+    ok(/All sent/.test(await band()) && await saved(p, 'Pick mint') === 1 && !(await p.locator('.p-toast-bad').count()), 'signal band, lost answer and the line is there: All sent (' + await band() + ')');
+    await deny(p, '/items/'); await add(p, 'Grate ginger'); await refused(p);
+    ok(!/All sent/.test(await band()), 'signal band: a refusal takes an All sent still up away (' + await band() + ')');
     await p.context().close();
 
     // the signal band: All sent is only for a wait that ended with everything saved
