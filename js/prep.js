@@ -614,7 +614,7 @@
   function addSay(pg, id, text, more, msg, undo, plain) {
     var e = justAdd(pg, id, text, more, msg, undo, plain);
     if (sheetPg() === pg) { liveSay(msg); draw(); return e; }
-    if (undo) toast(msg, justAct(e)); else toast(plain || msg, null, 6000);
+    if (undo) toast(msg, justAct(e)); else { toast(plain || msg, null, 6000); S.toastLine = id; }
     return e;
   }
   function justHTML(pg) {
@@ -632,7 +632,7 @@
     var gone = [].concat(ids), on = function (act) { return !!act && gone.indexOf(act.line) >= 0; };
     justList = justList.filter(function (x) { return gone.indexOf(x.id) < 0; });
     gone.forEach(function (id) { delete justAt[id]; delete flashAt[id]; });
-    if (on(S.toastAct)) { clearTimeout(toastTimer); S.toast = ''; S.toastAct = null; }
+    if (on(S.toastAct) || S.toast && gone.indexOf(S.toastLine) >= 0) { clearTimeout(toastTimer); S.toast = ''; S.toastAct = null; }
     if (S.toastOld && on(S.toastOld.act)) { clearTimeout(toastOldTimer); S.toastOld = null; }
     if (on(plainAct)) plainAway();
   }
@@ -640,7 +640,8 @@
   function justKeep(e, id, say) {
     var was = e.id, words = [e.msg, e.plain], on = function (act) { return !!act && act.line === was; };
     function next(t) { return t === words[0] ? say.msg : t === words[1] ? say.plain : t; }
-    if (S.toast) S.toast = next(S.toast);
+    // by line, not by its words: the next pick-up can read the same
+    if (S.toast && S.toastLine === was) { S.toast = next(S.toast); S.toastLine = id; }
     if (S.toastOld && on(S.toastOld.act)) { S.toastOld.msg = next(S.toastOld.msg); S.toastOld.act.line = id; }
     if (on(S.toastAct)) S.toastAct.line = id;
     if (on(plainAct)) { plainAct.line = id; var el = plainEl && plainEl.querySelector('.p-toast-msg'); if (el) el.textContent = next(el.textContent); }
@@ -652,23 +653,24 @@
      is unsent work like the save was (recoverCommit()): it holds back Sign out and a reload, and after a lock its answer
      waits for the same person's PIN. Reads: one for each line whose answer was lost, never on a refusal; a pick-up of 31
      items that all lost theirs reads 31. pg: p, o, w or x. ref: the line. text: its words for the slip, or a function
-     that gives them. drop: takes it off a receipt it shares (a pick-up), instead of justDrop(). A line already taken back
+     that gives { no, maybe }, the names of a pick-up not saved and of those nobody could check. drop: takes it off a receipt it shares (a pick-up), instead of justDrop(). A line already taken back
      with Undo is not put back in the box (drop says so with true). */
   function addWatch(save, pg, ref, text, restore, drop) {
     function no(e) {
-      if (drop ? drop() : justTaken[ref.id]) return;
+      if (drop ? drop(e) : justTaken[ref.id]) return;
       if (!drop) justDrop(ref.id);
-      failed(e, restore, typeof text === 'function' ? text() : text, pg); draw();
+      failed(e, restore, text, pg); draw();
     }
     function look(e, again) {
-      var there = null, stale = false;
-      function unsure() { no({ code: 'unavailable', unsure: true }); }
+      var seen = { there: null }, stale = false;
+      // let go by the next person: nothing to say to them. Revoked: the lock screen says it, and the words are kept
+      function unsure(e2) { if (e2 && e2.dropped) return; no(e2 && e2.terminalWork ? e2 : { code: 'unavailable', unsure: true }); }
       recoverCommit(function () {
         return Promise.race([fb.fs.getDocFromServer(ref), new Promise(function (yes, late) { setTimeout(function () { late({ code: 'unavailable' }); }, 8000); })])
-          .then(function (sn) { there = sn.exists(); }, function (e2) { stale = !!e2 && e2.code === 'cancelled'; });
-      }).then(function () {
-        if (there === false) no(e);
-        else if (there === null) { if (stale && !again) look(e, true); else unsure(); }   // the screen locked meanwhile: once more
+          .then(function (sn) { seen.there = sn.exists(); }, function (e2) { stale = !!e2 && e2.code === 'cancelled'; });
+      }, null, seen).then(function () {
+        if (seen.there === false) no(e);
+        else if (seen.there === null) { if (stale && !again) look(e, true); else unsure(); }   // the screen locked meanwhile: once more
       }, unsure);
     }
     save.then(null, function (e) {
@@ -1133,7 +1135,7 @@
     if (S.toast && S.toastAct && !S.toastBad && S.toastAct !== act) { S.toastOld = { msg: S.toast, act: S.toastAct }; clearTimeout(toastOldTimer); toastOldTimer = setTimeout(function () { S.toastOld = null; draw(); }, 6000); }
     toastAt = Date.now(); toastScroll = document.scrollingElement ? { el: document.scrollingElement, y: document.scrollingElement.scrollTop } : null;
     S.toastBad = kind === 'bad'; S.toastLife = ms || (act ? 9000 : 3500);
-    S.toast = msg; S.toastAct = act || null; draw(); clearTimeout(toastTimer);
+    S.toast = msg; S.toastAct = act || null; S.toastLine = act && act.line || ''; S.toastMine = false; draw(); clearTimeout(toastTimer);
     if (!S.toastBad) toastTimer = setTimeout(function () { S.toast = ''; S.toastAct = null; draw(); }, S.toastLife);
   }
   function toastClass(act, bad, fresh) { return 'p-toast' + (act ? '' : ' p-toast-plain') + (bad ? ' p-toast-bad' : '') + (fresh ? ' p-toast-in' : ''); }
@@ -1149,7 +1151,7 @@
   }
   function toastHTML() {
     var o = S.toastOld;
-    if (!S.toast && !o) return '';
+    if (!S.toast && !o || S.toastMine && S.privacyLocked) return '';
     // the new toast comes first (screen readers and the tests meet it first); the stack shows the chip above it. The
     // older Undo keeps its own 6 seconds when a short toast after it goes first (4 Nov 2026, LF-02).
     // a tick that finished a section: its own slip carries one more line of words (secWords(), 10 Nov 2026)
@@ -1210,30 +1212,39 @@
      they are: the box on screen, or the add box on that page. e.unsure: nobody could say if it was saved (addWatch()). */
   var FORM_AT = { p: ['p-text', 'the prep list'], o: ['o-text', 'the order list'], w: ['w-text', 'Wastage'], x: ['tr-text', 'Transfers'] };
   function failed(e, restore, name, pg) {
-    var back = typeof restore === 'function' && restore() !== false, what = name ? ': ' + slipName(name) : '';
+    var back = typeof restore === 'function' && restore() !== false;
     function kept() {
       if (!back) return '';
       var at = FORM_AT[pg], box = at && S.root && document.body.contains(S.root) && S.root.querySelector('[data-k="' + at[0] + '"]');
       return !at || box && box.getClientRects().length ? ' Your text is still in the box.' : ' Your text is kept in the add box on ' + at[1] + '.';
     }
+    // asked for when the slip is written, since another item of the same pick-up may have failed while the PIN was checked
+    function names(k) {
+      var l = typeof name === 'function' ? name()[k] : name && (k === 'maybe') === !!(e && e.unsure) ? [name] : [];
+      return l.slice(0, 3).map(slipName).join(', ') + (l.length > 3 ? ' and ' + (l.length - 3) + ' more' : '');
+    }
+    function what() { var n = names('no'); return n ? ': ' + n : ''; }
+    function maybe() { var n = names('maybe'); return n ? ' ' + n + ' may not be saved. Check the list before you add it again.' : ''; }
+    // it can name this cook's line, so it waits behind a lock and goes when someone else takes the screen (leave())
+    function say(msg, act, ms, kind) { toast(msg, act, ms, kind); S.toastMine = !!name; }
     if (e && e.terminalWork) return;
     dropUndo();
     if (e && e.code === 'permission-denied' && S.authed && S.who && S.name !== 'admin') {
       var p = who(), mine = stableIdentity();
-      toast('Not saved' + what + '. Checking your PIN...', null, 12000);
+      say('Not saved' + what() + '. Checking your PIN...', null, 12000);
       if (functionOnly()) return;
     sset(docRef('activity', S.who), { name: p ? p.name : '', lastSeen: now() }, true).then(function () {
         if (mine !== stableIdentity()) return;   // someone else signed in meanwhile
-        toast('Not saved' + what + '. Ask the head chef.' + kept(), { label: 'OK', fn: function () {} }, 0, 'bad');
-      }, function () {
-        if (mine !== stableIdentity()) return;
+        say('Not saved' + what() + '. Ask the head chef.' + maybe() + kept(), { label: 'OK', fn: function () {} }, 0, 'bad');
+      }, function (e2) {
+        if (e2 && e2.dropped || mine !== stableIdentity()) return;   // let go on the lock screen, or someone else's
         pickName(S.who);
-        toast((what ? 'Not saved' + what + '. Sign in again with your PIN.' : 'Not saved: sign in again with your PIN.') + kept(), { label: 'OK', fn: function () {} }, 0, 'bad');
+        say((what() ? 'Not saved' + what() + '. Sign in again with your PIN.' : 'Not saved: sign in again with your PIN.') + maybe() + kept(), { label: 'OK', fn: function () {} }, 0, 'bad');
       });
       return;
     }
-    if (e && e.unsure) { toast((name ? slipName(name) : 'This') + ' may not be saved. Check the list before you add it again.' + kept(), { label: 'OK', fn: function () {} }, 0, 'bad'); return; }
-    toast('Not saved' + what + '. Check the connection and try again.' + (pg ? kept() : ''), { label: 'OK', fn: function () {} }, 0, 'bad');
+    if (e && e.unsure) { say(((what() ? 'Not saved' + what() + '.' : '') + maybe()).trim() + kept(), { label: 'OK', fn: function () {} }, 0, 'bad'); return; }
+    say('Not saved' + what() + '. Check the connection and try again.' + maybe() + (pg ? kept() : ''), { label: 'OK', fn: function () {} }, 0, 'bad');
   }
   /* Writes still waiting for the server. With no signal Firestore queues them and sends them later, so the page looks
      saved when nobody else can see the change yet. Since 26 Oct 2026 (#387, memoryLocalCache) that queue lives only in
@@ -1261,19 +1272,21 @@
   }
   function settleRevokedTicket(ticket) {
     if (ticket.retired || !lostCanonicalAccess(ticket) || stableIdentity() !== [ticket.pin, ticket.uid, ticket.person].join('|')) return false;
-    var accepted = ticket.phase === 'acked';
-    if (!accepted && !ticket.atomicRefusal && ticket.attempted) return false;
+    var look = ticket.look, accepted = ticket.phase === 'acked' && (!look || look.there === true);
+    if (!accepted && !look && !ticket.atomicRefusal && ticket.attempted) return false;
     // An accepted save can report its acknowledgement to the same still-authenticated person, without another grant.
     if (accepted && !workLock() && S.authed && canW()) return false;
     if (!workLock()) privacyLock('revoked');
     S.lockReason = 'revoked'; S.lockHasDraft = true; S.lockRecorder = ticket.person; S.lockIdentity = [ticket.pin, ticket.uid, ticket.person].join('|');
-    S.workNotice = accepted ? 'The save was sent before your access changed. Your original work is kept until you discard it.' : 'The save was refused because your access changed. Your original work is kept until you discard it.';
+    S.workNotice = look && !accepted ? (look.there === false ? 'Your last line was not saved, and your access changed.' : 'Your access changed before the book could check your last line, so it may not be saved.') + ' Your original work is kept until you discard it.' : accepted ? 'The save was sent before your access changed. Your original work is kept until you discard it.' : 'The save was refused because your access changed. Your original work is kept until you discard it.';
     ticket.retired = true; var index = writeTickets.indexOf(ticket); if (index >= 0) writeTickets.splice(index, 1);
     if (accepted) ticket.resolve(); else ticket.reject(Object.assign({}, ticket.error || {}, { code: 'permission-denied', terminalWork: true }));
     notifySent(); draw(); return true;
   }
   function settleRevokedWrites() { writeTickets.slice().forEach(settleRevokedTicket); }
-  function recoverCommit(run, context) {
+  // look: { there } for the look after a lost answer (addWatch()), which writes nothing: it is held like a save, but let
+  // go or revoked it never says the line was sent unless it was found
+  function recoverCommit(run, context, look) {
     context = context || writeContext();
     if (!context.uid || !context.pin || !context.by || context.by !== context.person) return Promise.reject({ code: 'permission-denied' });
     /* A save that starts after the lock (its context taken before it: a late timer, a blur, a retry) cannot reach the
@@ -1281,7 +1294,7 @@
        could not hand the screen over (1 Dec 2026). Refuse it now; the form keeps its words as a draft. The next part of
        a long list, released while still locked (releaseSaved()), is kept as unsent work as before. */
     if (S.privacyLocked && !S.unlocking && !lockFollow) return Promise.reject({ code: 'cancelled', locked: true });
-    var ticket = { uid: context.uid, person: context.person, pin: context.pin, exp: context.exp || 0, issued: millis(context.issuedAt), admin: !!context.admin, platform: context.platform || '', canonicalSerial: context.canonicalSerial || 0, attempted: false, phase: 'waiting', run: run, at: now() }, resolve, reject;
+    var ticket = { uid: context.uid, person: context.person, pin: context.pin, exp: context.exp || 0, issued: millis(context.issuedAt), admin: !!context.admin, platform: context.platform || '', canonicalSerial: context.canonicalSerial || 0, attempted: false, phase: 'waiting', look: look || null, run: run, at: now() }, resolve, reject;
     var promise = new Promise(function (ok, no) { resolve = ok; reject = no; }); ticket.resolve = resolve; ticket.reject = reject; writeTickets.push(ticket);
     function release() {
       if (ticket.retired || settleRevokedTicket(ticket)) return;
@@ -2092,6 +2105,7 @@
      section typed on the prep list, which went on the next person's lines; and an open recipe, drawing or function
      form, which the page closing after the sign-out kept as a draft again for the next person) */
   function leave() {
+    if (S.toastMine) { S.toastMine = false; clearTimeout(toastTimer); S.toast = ''; S.toastAct = null; S.toastBad = false; if (plainEl) plainAway(); }
     supplierPrepDraft = nightBookTrip = null; nightHeld = {};
     uploadUI = null; uploadTrail = []; uploadTarget = null; svStop('uploads');
     if (window.LK_PREP_EXPIRY_UI) window.LK_PREP_EXPIRY_UI.reset();
@@ -2657,7 +2671,7 @@
   /* Saves the server accepted while the book was locked (13 Nov 2026). Their answer waits for the same person's PIN,
      but nothing in them is left to send. Before, they held Not me on the lock screen ("Not sent yet") until that
      person came back, so nobody else could sign in. Nothing waiting to send, and no cooling stage on its way. */
-  function savedOnly() { return !!workLock() && writeTickets.length > 0 && writeTickets.every(function (t) { return t.phase === 'acked'; }) && !coolingBusy(); }
+  function savedOnly() { return !!workLock() && writeTickets.length > 0 && writeTickets.every(function (t) { return t.phase === 'acked' && (!t.look || t.look.there === true); }) && !coolingBusy(); }
   /* A handover lets those saves answer while still locked, as the person who made them. A save that follows on from
      one (the next part of a long list) is then kept behind the lock like any other unsent work. done() runs once
      every answer has run: sendingNow() is true again only if such a follow-on is waiting. */
@@ -2727,7 +2741,7 @@
     holdNote(6);
     writeTickets.slice().forEach(function (t) {
       if (t.retired) return; t.retired = true; writeTickets.splice(writeTickets.indexOf(t), 1);
-      if (t.phase === 'acked') t.resolve(); else t.reject({ code: 'cancelled', definite: true, terminalWork: true, dropped: true });
+      if (t.phase === 'acked' && !t.look) t.resolve(); else t.reject({ code: 'cancelled', definite: true, terminalWork: true, dropped: true });
     });
     if (coolingController && coolingController.drop) coolingController.drop();
     notifySent();
@@ -12710,14 +12724,14 @@ if (list.length) sg('oreg', 's');
     });
     /* One receipt covers the pick-up, but each item is its own save. An item the server refused goes back in the form by
        itself and leaves the receipt; the items that were saved keep it and its Undo, so a retry never logs them twice. */
-    var live = saved.slice(), refused = [], entry = null, back = null;
+    var live = saved.slice(), out = { no: [], maybe: [] }, entry = null, back = null;
     // the next pick-up is being written: an item, an amount, a note, or a venue or person typed. A chip tapped is not
     function next(form) {
-      var v = xStr(form.venue, 40), w = xStr(form.person, 40);
-      return !!(form.text.trim() || String(form.amt).trim() || (form.basket || []).length || String(form.note || '').trim() || v && v !== venue && !xVenueOf(v) || w && w !== person);
+      return !!(form.text.trim() || String(form.amt).trim() || (form.basket || []).length || String(form.note || '').trim() ||
+        form.vTyped && xStr(form.venue, 40) !== venue || form.pTyped && xStr(form.person, 40) !== person);
     }
     saved.forEach(function (x, k) {
-      addWatch(xWrite(date, x.id, x.record), 'x', xRef(date, x.id), function () { return refused.join(', '); }, function () {
+      addWatch(xWrite(date, x.id, x.record), 'x', xRef(date, x.id), function () { return out; }, function () {
         var form = S.xf;
         if (form !== back) {
           if (next(form)) return false;
@@ -12726,9 +12740,9 @@ if (list.length) sg('oreg', 's');
         // the item from the boxes goes back in them, the others in the list above
         if (one && k === items.length - 1 && !form.text.trim() && !String(form.amt).trim()) { form.text = f.text; form.amt = f.amt; form.unit = f.unit; form.amtAuto = f.amtAuto; }
         else form.basket.push(items[k]);
-      }, function () {
+      }, function (e) {
         if (entry && entry.undone) return true;   // taken back with Undo already
-        refused.push(items[k].t);
+        out[e && e.unsure ? 'maybe' : 'no'].push(items[k].t);
         live = live.filter(function (y) { return y !== x; });
         if (entry && live.length) justKeep(entry, live[0].id, say(live));
         justDrop(x.id);
@@ -12944,8 +12958,8 @@ if (list.length) sg('oreg', 's');
       xFillPatch(); return;
     }
     if (k === 'tr-amt') { if (f.amtAuto && f.amt !== el.value) sg('xchip', 'e'); f.amt = el.value.replace(/[^0-9.,]/g, ''); f.amtAuto = false; if (el.value !== f.amt) el.value = f.amt; xFillPatch(); return; }
-    if (k === 'tr-venue') { f.venue = el.value; xChipsSync(); return; }
-    if (k === 'tr-person') { f.person = el.value; var pc = S.root.querySelector('#tr-pchips'); if (pc) pc.innerHTML = xPeopleChips(); return; }
+    if (k === 'tr-venue') { f.venue = el.value; f.vTyped = true; xChipsSync(); return; }
+    if (k === 'tr-person') { f.person = el.value; f.pTyped = true; var pc = S.root.querySelector('#tr-pchips'); if (pc) pc.innerHTML = xPeopleChips(); return; }
     if (k === 'tr-note') { f.note = el.value; }
   }
   function trClick(a, el) {
@@ -12957,8 +12971,8 @@ if (list.length) sg('oreg', 's');
     if (a === 'tr-dir') { f.dir = v === 'in' ? 'in' : 'out'; draw(); return; }
     if (a === 'tr-unit') { if (X_UNITS.indexOf(v) >= 0) { if (f.fill && f.fill.unit !== v) sg('xfill', 'e'); f.unit = v; } f.fill = null; draw(); return; }
     if (a === 'tr-unfill') { sg('xfill', 'd'); xUnfill(); f.noFill = okey(f.text); f.emptied = true; xFillPatch(); return; }
-    if (a === 'tr-vpick') { f.venue = xStr(v, 40); draw(); focusK(f.person.trim() ? (f.text.trim() ? 'tr-amt' : 'tr-text') : 'tr-person'); return; }
-    if (a === 'tr-ppick') { f.person = xStr(v, 40); draw(); focusK(f.text.trim() ? 'tr-amt' : 'tr-text'); return; }
+    if (a === 'tr-vpick') { f.venue = xStr(v, 40); f.vTyped = false; draw(); focusK(f.person.trim() ? (f.text.trim() ? 'tr-amt' : 'tr-text') : 'tr-person'); return; }
+    if (a === 'tr-ppick') { f.person = xStr(v, 40); f.pTyped = false; draw(); focusK(f.text.trim() ? 'tr-amt' : 'tr-text'); return; }
     if (a === 'tr-sugg') { var t = (S.xsugg || [])[i]; if (t) { sg('xchip', 't'); xUnfill(); f.emptied = false; f.text = t; xFill(xLast(t)); draw(); focusFilled('tr-amt'); } return; }
     if (a === 'tr-often') { var o = xOften()[i]; if (o) { sg('xchip', 't'); xUnfill(); f.emptied = false; f.text = o.text; xFill(o); draw(); focusFilled('tr-amt'); } return; }
     if (a === 'tr-note-open') { f.noteOpen = true; draw(); focusSel('#tr-note'); return; }

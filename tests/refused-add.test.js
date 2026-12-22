@@ -227,6 +227,99 @@ const refused = async p => { await L.waitFor(p, BAD); await L.settle(p, 300); };
       await p.context().close();
     }
 
+    // the look for a lost answer can be held here: __hang() keeps the next one, __look(there) answers it
+    const hang = p => p.evaluate(async () => { const fb = await LK_PREP.book().ready(), real = fb.fs.getDocFromServer; window.__looking = 0; fb.fs.getDocFromServer = () => { fb.fs.getDocFromServer = real; window.__looking = 1; return new Promise((ok, no) => { window.__look = there => there === null ? no({ code: 'permission-denied' }) : ok({ exists: () => there }); }); }; });
+    const lostLook = async p => { await hang(p); await p.evaluate(() => { window.__fake.mode = 'hold'; }); await add(p, 'Pick mint'); await L.waitFor(p, () => LK_PREP.unsent()); await lost(p); await L.waitFor(p, () => window.__looking); await L.settle(p, 200); };
+    const says = p => p.evaluate(() => [...document.querySelectorAll('.p-toasts')].map(x => x.textContent).join(' '));
+    // Sam's line is let go on the lock screen (Not me twice): Ann never reads it, whatever the look had found by then
+    for (const when of ['still looking', 'found missing', 'said before the lock']) {
+      p = await L.open(b, '#/prep', { who: 'sam', deviceMode: 'shared', width: 390, wait: 1500 });
+      await L.pLog(p); await lostLook(p);
+      if (when === 'said before the lock') { await p.evaluate(() => window.__look(false)); await refused(p); ok(/Pick mint/.test(await says(p)), 'handover, ' + when + ': Sam reads the slip'); }
+      await p.evaluate(() => LK_PREP.nightLock()); await L.waitFor(p, () => LK_PREP.state.privacyLocked);
+      if (when === 'found missing') await p.evaluate(() => window.__look(false));
+      await L.settle(p, 300);
+      ok(!/Pick mint/.test(await says(p)), 'handover, ' + when + ': the lock screen does not name the line');
+      const me = p.locator('[data-p="who-change"]').first();
+      if (!(await me.count())) await p.locator('.p-name[data-id="sam"]').click().catch(() => {});
+      await me.waitFor(); await me.click(); await L.settle(p, 200);
+      if (await p.locator('[data-p="who-change"]').count()) await p.locator('[data-p="who-change"]').first().click();
+      await p.locator('.p-name[data-id="ann"]').waitFor();
+      ok(!/Pick mint/.test(await says(p)), 'handover, ' + when + ': let go, the line is not named for the next person (' + await says(p) + ')');
+      await p.locator('.p-name[data-id="ann"]').click(); await p.locator('#pf1').fill('2222'); await L.waitFor(p, () => LK_PREP.privateAccess(), null, 8000); await L.settle(p, 400);
+      ok(await p.evaluate(() => LK_PREP.state.who === 'ann' && !LK_PREP.state.text) && !/Pick mint/.test(await says(p)), 'handover, ' + when + ': Ann reads nothing of Sam\'s line (' + await says(p) + ')');
+      ok(!p.errors.length, 'handover, ' + when + ': no page errors ' + p.errors.join(' | '));
+      await p.context().close();
+    }
+
+    // Sam is taken off the list while the book still looks: the lock screen never says the line was sent
+    for (const there of [null, false]) {
+      p = await L.open(b, '#/prep', { who: 'sam', deviceMode: 'shared', width: 390, wait: 1500 });
+      await L.pLog(p); await lostLook(p);
+      await p.evaluate(() => { const k = 'kitchens/' + LK_PREP.state.pin + '/config/main', v = window.__fake.dump()[k]; window.__fake.write(k, Object.assign({}, v, { staffIds: v.staffIds.filter(id => id !== 'sam'), people: v.people.map(x => x.id === 'sam' ? Object.assign({}, x, { active: false }) : x) })); });
+      await L.waitFor(p, () => !LK_PREP.privateAccess()); await p.evaluate(t => window.__look(t), there); await L.settle(p, 500);
+      const notice = await p.evaluate(() => LK_PREP.state.workNotice || '');
+      ok(/may not be saved|was not saved/.test(notice) && !/was sent/.test(notice) && !/Pick mint/.test(await says(p)) && await p.evaluate(() => LK_PREP.state.text) === 'Pick mint', 'access taken away while it looks: the lock says it may not be saved and keeps the words (' + notice + ')');
+      await p.context().close();
+    }
+
+    // one pick-up, both answers lost: Cream is there but cannot be checked, Flour is not there. The slip tells them apart
+    const pick = async (p, a, c) => {
+      await p.fill('#tr-venue', 'Riviera'); await p.fill('#tr-person', 'Tom'); await p.fill('#tr-text', a); await p.fill('#tr-amt', '2');
+      await p.evaluate(() => document.querySelector('.tr-sheet [data-p="tr-bk-add"]').click()); await L.settle(p, 200);
+      await p.fill('#tr-text', c); await p.fill('#tr-amt', '5'); await p.evaluate(() => document.querySelector('.tr-sheet form [type="submit"]').click()); await L.settle(p, 300);
+    };
+    const drop = (p, text) => p.evaluate(t => { const all = window.__fake.dump(); Object.keys(all).filter(k => all[k] && (all[k].text === t || all[k].record && all[k].record.text === t)).forEach(k => window.__fake.write(k, null)); }, text);
+    for (const first of ['Cream', 'Flour']) {
+      p = await L.open(b, '#/transfers', { who: 'sam', width: 390, wait: 1500 });
+      await L.xLog(p); await p.evaluate(() => { window.__fake.mode = 'hold'; });
+      await pick(p, first, first === 'Cream' ? 'Flour' : 'Cream'); await L.waitFor(p, () => LK_PREP.unsent());
+      const cream = await p.evaluate(() => Object.entries(window.__fake.dump()).filter(([k, v]) => /\/transfers\//.test(k) && v.text === 'Cream').map(([k]) => k.split('/').pop())[0]);
+      await drop(p, 'Flour');
+      await p.evaluate(id => { window.__fake.mode = 'ok'; window.__fake.failReads = new RegExp(id); window.__fake.failHeld('unavailable'); }, cream);
+      await refused(p);
+      const said = await says(p);
+      ok(/Not saved: Flour\./.test(said) && /Cream may not be saved\. Check the list before you add it again\./.test(said) && !/Not saved: [^.]*Cream/.test(said), 'pick-up, ' + first + ' first: Flour is not saved, Cream may not be (' + said + ')');
+      await p.context().close();
+    }
+
+    // two pick-ups that read the same: the older one losing an item never touches the newer one's Undo
+    p = await L.open(b, '#/transfers', { who: 'sam', width: 390, wait: 1500 });
+    await L.xLog(p); await p.evaluate(() => { window.__fake.mode = 'hold'; });
+    await pick(p, 'Cream', 'Flour'); await L.waitFor(p, () => LK_PREP.unsent());
+    await p.evaluate(() => { window.__fake.mode = 'ok'; }); await pick(p, 'Butter', 'Sugar');
+    await p.evaluate(() => document.querySelector('.tr-sheet .sheet-x').click()); await L.settle(p, 300);
+    ok(/Logged: Riviera took 2 items/.test(await says(p)), 'two pick-ups: closing the sheet puts the newer one on the slip (' + await says(p) + ')');
+    await drop(p, 'Flour'); await p.evaluate(() => window.__fake.failHeld('unavailable')); await refused(p);
+    const chip = await txt(p, '.p-toast-old button') || '';
+    ok(/2 items/.test(chip) && !/Cream/.test(chip), 'two pick-ups: the chip still names the newer one (' + chip + ')');
+    await p.locator('.p-toast-old button').click(); await L.settle(p, 500);
+    ok(!(await saved(p, 'Butter')) && !(await saved(p, 'Sugar')) && await saved(p, 'Cream') === 1, 'two pick-ups: its Undo takes back Butter and Sugar, and Cream stays');
+    await p.context().close();
+
+    // a venue typed for the next pick-up is being written, even one the book knows; the same venue tapped is not
+    const known = { [['kitchens', L.PIN, 'transfers', L.ymd(new Date(L.NOW)), 'lines', 'known'].join('/')]: { dir: 'out', venue: 'Other venue', person: 'Jo', text: 'Salt', amount: 1, unit: 'kg', note: '', addedBy: 'Sam', addedById: 'sam', addedAt: L.NOW - 3600000, deleted: false, by: 'sam' } };
+    for (const typed of [true, false]) {
+      p = await L.open(b, '#/transfers', { who: 'sam', width: 390, wait: 1500, extra: known });
+      await L.xLog(p); await p.evaluate(() => { window.__fake.mode = 'hold'; });
+      await p.fill('#tr-venue', 'Riviera'); await p.fill('#tr-person', 'Tom'); await p.fill('#tr-text', 'Cream'); await p.fill('#tr-amt', '2');
+      await p.evaluate(() => document.querySelector('.tr-sheet form [type="submit"]').click()); await L.waitFor(p, () => LK_PREP.unsent());
+      if (typed) await p.fill('#tr-venue', 'Other venue'); else await p.evaluate(() => document.querySelector('.tr-sheet [data-p="tr-vpick"][data-v="Other venue"]').click());
+      await refuseHeld(p, 'Cream'); await refused(p);
+      ok(await p.inputValue('#tr-venue') === (typed ? 'Other venue' : 'Riviera') && await p.inputValue('#tr-text') === (typed ? '' : 'Cream'), 'transfers: a venue ' + (typed ? 'typed meanwhile stays' : 'tapped meanwhile does not lose the refused item'));
+      await p.context().close();
+    }
+
+    // a name half typed and then picked from the chips is a chip tapped too
+    p = await L.open(b, '#/transfers', { who: 'sam', width: 390, wait: 1500, extra: known });
+    await L.xLog(p); await p.evaluate(() => { window.__fake.mode = 'hold'; });
+    await p.fill('#tr-venue', 'Other venue'); await p.fill('#tr-person', 'Tom'); await p.fill('#tr-text', 'Cream'); await p.fill('#tr-amt', '2');
+    await p.evaluate(() => document.querySelector('.tr-sheet form [type="submit"]').click()); await L.waitFor(p, () => LK_PREP.unsent());
+    await p.fill('#tr-person', 'J'); await p.evaluate(() => document.querySelector('.tr-sheet [data-p="tr-ppick"][data-v="Jo"]').click());
+    await refuseHeld(p, 'Cream'); await refused(p);
+    ok(await p.inputValue('#tr-person') === 'Tom' && await p.inputValue('#tr-text') === 'Cream', 'transfers: a name typed and then picked from the chips does not lose the refused item');
+    await p.context().close();
+
     // a chip tapped for the next pick-up is not a pick-up being written: the refused one comes back whole
     p = await L.open(b, '#/transfers', { who: 'sam', width: 390, wait: 1500 });
     await L.xLog(p); await p.evaluate(() => { window.__fake.mode = 'hold'; });
