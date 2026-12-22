@@ -688,7 +688,7 @@
     var e = justList.filter(function (x) { return x.pg === pg && x.t >= justOpenAt && !x.undone; }).pop();
     if (!e) return;
     if (justUndoOk(e)) toast(e.msg, justAct(e), Math.min(9000, JUST_UNDO - (Date.now() - e.t)));
-    else toast(e.plain || e.msg, null, e.plain ? 6000 : 3500);
+    else { toast(e.plain || e.msg, null, e.plain ? 6000 : 3500); S.toastLine = e.id; }
   }
   function markRow(row, on) {
     var s = row && row.querySelector('.nb-mk'), h = markHTML(on);
@@ -1103,16 +1103,17 @@
   var toastOldTimer;
   /* One live region that is never redrawn (outside the prep root), so screen readers hear every toast: a region added
      together with its text, as a redrawn toast is, is often not read out. */
+  var liveT = 0;
   function liveSay(t) {
     var el = document.getElementById('lk-live');
     if (!el) { el = document.createElement('div'); el.id = 'lk-live'; el.className = 'visually-hidden'; el.setAttribute('aria-live', 'polite'); el.setAttribute('role', 'status'); document.body.appendChild(el); }
-    el.textContent = ''; setTimeout(function () { el.textContent = t; }, 60);
+    el.textContent = ''; clearTimeout(liveT); liveT = setTimeout(function () { el.textContent = t; }, 60);
   }
   /* Off the prep pages there is no prep root for a toast, so it sits on the body. Its optional button handles its
      own tap there. It is not kept for the prep page, so the same words never come up again later. */
-  var plainEl = null, plainTimer = null, plainAct = null;
+  var plainEl = null, plainTimer = null, plainAct = null, plainMine = 0, plainKept = null;
   function plainToast(msg, ms, act, kind) {
-    plainAct = act || null;
+    plainAct = act || null; plainMine = 0;
     var bad = kind === 'bad', life = ms || (act ? 9000 : 3500);
     if (!plainEl || !document.body.contains(plainEl)) { plainEl = document.createElement('div'); plainEl.className = 'p-toasts'; document.body.appendChild(plainEl); }
     plainEl.innerHTML = '<div class="' + toastClass(act, bad, true) + '" role="presentation"' + toastClock(act, bad, life, 0) + '><span class="p-toast-msg">' + esc(msg) + '</span>' +
@@ -1124,8 +1125,24 @@
   function plainAway() {
     clearTimeout(plainTimer);
     if (plainEl && plainEl.parentNode) plainEl.parentNode.removeChild(plainEl);
-    plainEl = null; plainAct = null;
+    plainEl = null; plainAct = null; plainMine = 0;
   }
+  /* A slip that names a line a cook added (Added, Not saved) is theirs, so a locked screen or a PIN screen does not show
+     it (#1211, 23 Dec 2026). On the prep pages toastHTML() leaves it out until they are back. Off them it sits on the
+     body: slipsLock() takes it away with the read-out words, and slipsBack() shows a Not saved one again after their PIN */
+  function slipShut() { return !!workLock() || !S.authed && !S.user; }
+  function slipsLock() {
+    var el = document.getElementById('lk-live'); clearTimeout(liveT); if (el) el.textContent = '';
+    if (!plainEl || plainMine !== 1 && !(plainAct && plainAct.line)) return;
+    if (plainMine === 1) plainKept = { mine: stableIdentity(), msg: plainEl.querySelector('.p-toast-msg').textContent, act: plainAct };
+    plainAway();
+  }
+  function slipsBack() {
+    var k = plainKept; plainKept = null;
+    if (k) setTimeout(function () { if (S.authed && k.mine === stableIdentity()) { toast(k.msg, k.act, 0, 'bad'); slipMine(1); } }, 400);
+  }
+  // 1: the slip names this cook's line. 2: it is about their line but names nothing. Both go when they leave (leave())
+  function slipMine(v) { S.toastMine = v; if (plainEl) plainMine = v; }
   /* The docket slip (4 Nov 2026, docs/loading-feedback-options/brief.md): one solid slip on the tab bar. kind 'bad' is
      an error: a red edge, and it stays until OK, a tap, a swipe or the next toast, never on a timer (before, a refused
      save went after 12 seconds and some errors after 3.5). A toast with a button shows its time left as a line. */
@@ -1135,7 +1152,7 @@
     if (S.toast && S.toastAct && !S.toastBad && S.toastAct !== act) { S.toastOld = { msg: S.toast, act: S.toastAct }; clearTimeout(toastOldTimer); toastOldTimer = setTimeout(function () { S.toastOld = null; draw(); }, 6000); }
     toastAt = Date.now(); toastScroll = document.scrollingElement ? { el: document.scrollingElement, y: document.scrollingElement.scrollTop } : null;
     S.toastBad = kind === 'bad'; S.toastLife = ms || (act ? 9000 : 3500);
-    S.toast = msg; S.toastAct = act || null; S.toastLine = act && act.line || ''; S.toastMine = false; draw(); clearTimeout(toastTimer);
+    S.toast = msg; S.toastAct = act || null; S.toastLine = act && act.line || ''; S.toastMine = 0; draw(); clearTimeout(toastTimer);
     if (!S.toastBad) toastTimer = setTimeout(function () { S.toast = ''; S.toastAct = null; draw(); }, S.toastLife);
   }
   function toastClass(act, bad, fresh) { return 'p-toast' + (act ? '' : ' p-toast-plain') + (bad ? ' p-toast-bad' : '') + (fresh ? ' p-toast-in' : ''); }
@@ -1150,15 +1167,15 @@
     return o.act.label === 'Undo' ? 'Undo ' + (/^[A-Z][a-z]/.test(o.msg) ? o.msg.charAt(0).toLowerCase() + o.msg.slice(1) : o.msg) : o.act.label + ': ' + o.msg;
   }
   function toastHTML() {
-    var o = S.toastOld;
-    if (!S.toast && !o || S.toastMine && S.privacyLocked) return '';
+    var shut = slipShut(), o = S.toastOld && !(shut && S.toastOld.act.line) ? S.toastOld : null, now1 = !!S.toast && !(shut && (S.toastMine === 1 || S.toastLine));
+    if (!now1 && !o) return '';
     // the new toast comes first (screen readers and the tests meet it first); the stack shows the chip above it. The
     // older Undo keeps its own 6 seconds when a short toast after it goes first (4 Nov 2026, LF-02).
     // a tick that finished a section: its own slip carries one more line of words (secWords(), 10 Nov 2026)
-    var say = S.toast && S.toastAct && S.toastAct.sec && !S.toastBad ? secWords(S.toastAct) : '';
+    var say = now1 && S.toastAct && S.toastAct.sec && !S.toastBad ? secWords(S.toastAct) : '';
     // once it stops being true, or the cook moves to another view, it is gone for this slip
     if (S.toastAct && S.toastAct.sec && !say) S.toastAct.sec = null;
-    return '<div class="p-toasts">' + (S.toast ? '<div class="' + toastClass(S.toastAct, S.toastBad, Date.now() - toastAt < 250) + (say ? ' p-toast-two' : '') + '" data-toast="new" data-p="toast-hide"' + toastClock(S.toastAct, S.toastBad, S.toastLife, Date.now() - toastAt) + '><span class="p-toast-msg">' + esc(S.toast) + '</span>' +
+    return '<div class="p-toasts">' + (now1 ? '<div class="' + toastClass(S.toastAct, S.toastBad, Date.now() - toastAt < 250) + (say ? ' p-toast-two' : '') + '" data-toast="new" data-p="toast-hide"' + toastClock(S.toastAct, S.toastBad, S.toastLife, Date.now() - toastAt) + '><span class="p-toast-msg">' + esc(S.toast) + '</span>' +
       (say ? '<span class="p-toast-say">' + esc(say) + '</span>' : '') +
       (S.toastAct ? '<button type="button" class="p-toast-btn" data-p="toast-act">' + esc(S.toastAct.label) + '</button>' : '') + '</div>' : '') +
       (o ? '<div class="p-toast p-toast-old" data-toast="old"><button type="button" class="p-toast-btn p-toast-chip" data-p="toast-old">' + esc(toastChip(o)) + '</button></div>' : '') + '</div>';
@@ -1212,21 +1229,23 @@
      they are: the box on screen, or the add box on that page. e.unsure: nobody could say if it was saved (addWatch()). */
   var FORM_AT = { p: ['p-text', 'the prep list'], o: ['o-text', 'the order list'], w: ['w-text', 'Wastage'], x: ['tr-text', 'Transfers'] };
   function failed(e, restore, name, pg) {
-    var back = typeof restore === 'function' && restore() !== false;
+    var back = typeof restore === 'function' && restore(e) !== false, many = typeof name === 'function';
     function kept() {
-      if (!back) return '';
+      var l = many ? name().kept : [], all = !many || l.length === name().no.length + name().maybe.length;
+      if (many ? !l.length : !back) return '';
       var at = FORM_AT[pg], box = at && S.root && document.body.contains(S.root) && S.root.querySelector('[data-k="' + at[0] + '"]');
-      return !at || box && box.getClientRects().length ? ' Your text is still in the box.' : ' Your text is kept in the add box on ' + at[1] + '.';
+      var what = all ? ' Your text is' : ' ' + names('kept') + (l.length > 1 ? ' are' : ' is');
+      return what + (!at || box && box.getClientRects().length ? ' still in the box.' : ' kept in the add box on ' + at[1] + '.');
     }
     // asked for when the slip is written, since another item of the same pick-up may have failed while the PIN was checked
     function names(k) {
-      var l = typeof name === 'function' ? name()[k] : name && (k === 'maybe') === !!(e && e.unsure) ? [name] : [];
+      var l = many ? name()[k] : name && (k === 'maybe') === !!(e && e.unsure) ? [name] : [];
       return l.slice(0, 3).map(slipName).join(', ') + (l.length > 3 ? ' and ' + (l.length - 3) + ' more' : '');
     }
     function what() { var n = names('no'); return n ? ': ' + n : ''; }
     function maybe() { var n = names('maybe'); return n ? ' ' + n + ' may not be saved. Check the list before you add it again.' : ''; }
     // it can name this cook's line, so it waits behind a lock and goes when someone else takes the screen (leave())
-    function say(msg, act, ms, kind) { toast(msg, act, ms, kind); S.toastMine = !!name; }
+    function say(msg, act, ms, kind) { toast(msg, act, ms, kind); slipMine(name ? 1 : 0); }
     if (e && e.terminalWork) return;
     dropUndo();
     if (e && e.code === 'permission-denied' && S.authed && S.who && S.name !== 'admin') {
@@ -1239,7 +1258,8 @@
       }, function (e2) {
         if (e2 && e2.dropped || mine !== stableIdentity()) return;   // let go on the lock screen, or someone else's
         pickName(S.who);
-        say((what() ? 'Not saved' + what() + '. Sign in again with your PIN.' : 'Not saved: sign in again with your PIN.') + maybe() + kept(), { label: 'OK', fn: function () {} }, 0, 'bad');
+        // the PIN screen names no line: anybody can read it
+        toast('Not saved: sign in again with your PIN.' + (names('maybe') ? ' Check the list before you add it again.' : '') + (back ? ' Your text is kept.' : ''), { label: 'OK', fn: function () {} }, 0, 'bad'); slipMine(name ? 2 : 0);
       });
       return;
     }
@@ -1253,7 +1273,7 @@
      no polling. */
   /* Counts include the recorder and PIN cycle. Privacy locks keep write payloads and callbacks in this tab until
      that same person signs in again. Only an atomic permission refusal permits a retry after the new daily PIN. */
-  var pending = 0, pendFor = {}, pendSince = 0, offline = navigator.onLine === false, lastSync = '', writeTickets = [], lockFollow = 0;
+  var pending = 0, pendFor = {}, pendSince = 0, offline = navigator.onLine === false, lastSync = '', writeTickets = [], lockFollow = 0, sendMiss = false;
   function writerKey() { return [S.uid || '', S.who || '', millis(S.sessIssuedAt)].join('|'); }
   function stableIdentity() { return [S.pin, S.uid || '', S.who || ''].join('|'); }
   function writeContext() { return { uid: S.uid, person: S.who, pin: S.pin, by: wBy(), admin: ownerHere(), platform: platformMine(), identity: stableIdentity(), exp: S.sessExp || 0, issuedAt: S.sessIssuedAt, canonicalSerial: S.canonicalSerial || 0 }; }
@@ -1345,7 +1365,7 @@
   }
   function track(pr) {
     var uid = writerKey();
-    pending++; pendFor[uid] = (pendFor[uid] || 0) + 1; if (pending === 1) pendSince = Date.now();
+    pending++; pendFor[uid] = (pendFor[uid] || 0) + 1; if (pending === 1) { pendSince = Date.now(); sendMiss = false; }
     setTimeout(syncDraw, 3100);
     var done = function () {
       pending = Math.max(0, pending - 1); pendFor[uid] = Math.max(0, pendFor[uid] - 1);
@@ -1353,7 +1373,8 @@
       notifySent();
       syncDraw();
     };
-    pr.then(done, done);
+    // one of them was not saved: the signal band goes without All sent (bandSync())
+    pr.then(done, function () { sendMiss = true; done(); });
     return pr;
   }
   function sendingNow() { return pending > 0 || writeTickets.length > 0 || coolingBusy(); }
@@ -1393,7 +1414,7 @@
       var mine = here && bandHad && privateAccess();
       // the signal is back and the last change is on its way (the strip waits 3 seconds before it says Not sent yet)
       if (mine && !offline && sendingNow()) { bandShow('wait'); return; }
-      if (mine && !offline) { bandShow('ok'); return; }
+      if (mine && !offline && !sendMiss) { bandShow('ok'); return; }
       bandHide();
     } else if (bandSt === 'ok' && !(here && privateAccess())) bandHide();
   }
@@ -1794,7 +1815,7 @@
     S.signFrom = '';
     setTimeout(dailyFlush, 3000);   // yesterday's counts, once someone is signed in (W writes as them)
     S.privacyLocked = false; S.unlocking = false; S.lockHasDraft = false; S.lockIdentity = ''; S.lockRecorder = ''; S.shiftPin = ''; S.shiftBusy = ''; S.authed = true; S.tok = hash; S.pf1 = S.pf2 = ''; S.pinMsg = ''; S.pinStep = '';
-    lsSet('lk.prep.tok', ''); lsSet('lk.prep.seen', String(Date.now())); lsSet('lk.prep.day', dayNow()); ssSet('lk.prep.nightgap', ''); lastAct = Date.now(); startIdle();
+    lsSet('lk.prep.tok', ''); lsSet('lk.prep.seen', String(Date.now())); lsSet('lk.prep.day', dayNow()); ssSet('lk.prep.nightgap', ''); lastAct = Date.now(); startIdle(); slipsBack();
     hereAdd(id);
     var pend = S.pending; S.pending = null; S.picking = false;
     // signed in on a shared device only to tick or add: no start of shift sheet (see noteMaybePop). Sign in from the
@@ -2069,7 +2090,7 @@
     // only the idle lock keeps this person's name on the shift card: a PIN reset, a removal or a handover drops it
     if (reason !== 'idle' && S.who) shiftDrop(S.who);
     S.lockRecorder = S.who || ''; S.shiftPin = ''; S.privacyLocked = true; S.lockReason = reason; S.authed = false; S.level = ''; S.grantExp = 0; accessEpoch++; digestMem = null; S.tmrPlan = null;
-    prepTickFaults.clear(); stopLive(); clearPrivateCache(); ptClose(true, true); ksClose(); noteClose('shut'); lmClose();
+    slipsLock(); prepTickFaults.clear(); stopLive(); clearPrivateCache(); ptClose(true, true); ksClose(); noteClose('shut'); lmClose();
     chefHistoryClear(); fdLast = []; fdClose(true, true); ajClose(true, true);
     if (window.LK_UX) window.LK_UX.close();
     if (shared()) { if (fb && S.uid) fb.fs.deleteDoc(sessRef()).catch(function () {}); dropGoogle().catch(function () {}); }
@@ -2105,7 +2126,8 @@
      section typed on the prep list, which went on the next person's lines; and an open recipe, drawing or function
      form, which the page closing after the sign-out kept as a draft again for the next person) */
   function leave() {
-    if (S.toastMine) { S.toastMine = false; clearTimeout(toastTimer); S.toast = ''; S.toastAct = null; S.toastBad = false; if (plainEl) plainAway(); }
+    plainKept = null;
+    if (S.toastMine) { S.toastMine = 0; clearTimeout(toastTimer); S.toast = ''; S.toastAct = null; S.toastBad = false; if (plainEl) plainAway(); }
     supplierPrepDraft = nightBookTrip = null; nightHeld = {};
     uploadUI = null; uploadTrail = []; uploadTarget = null; svStop('uploads');
     if (window.LK_PREP_EXPIRY_UI) window.LK_PREP_EXPIRY_UI.reset();
@@ -12724,22 +12746,30 @@ if (list.length) sg('oreg', 's');
     });
     /* One receipt covers the pick-up, but each item is its own save. An item the server refused goes back in the form by
        itself and leaves the receipt; the items that were saved keep it and its Undo, so a retry never logs them twice. */
-    var live = saved.slice(), out = { no: [], maybe: [] }, entry = null, back = null;
+    var live = saved.slice(), out = { no: [], maybe: [], kept: [] }, entry = null, back = null, left = '';
+    // the form as the last failed item left it: changed since, the cook has it
+    function sig(form) { return JSON.stringify([form.dir, form.venue, form.person, form.text, form.amt, form.unit, form.note, form.basket]); }
     // the next pick-up is being written: an item, an amount, a note, or a venue or person typed. A chip tapped is not
     function next(form) {
       return !!(form.text.trim() || String(form.amt).trim() || (form.basket || []).length || String(form.note || '').trim() ||
-        form.vTyped && xStr(form.venue, 40) !== venue || form.pTyped && xStr(form.person, 40) !== person);
+        form.vTyped || form.pTyped);
     }
     saved.forEach(function (x, k) {
-      addWatch(xWrite(date, x.id, x.record), 'x', xRef(date, x.id), function () { return out; }, function () {
-        var form = S.xf;
-        if (form !== back) {
+      addWatch(xWrite(date, x.id, x.record), 'x', xRef(date, x.id), function () { return out; }, function (e) {
+        var form = S.xf, unsure = !!(e && e.unsure), t = items[k].t;
+        // the form they came back in has been logged since: the slip is about this item only, never one saved meanwhile
+        if (back && form !== back) { out.no = unsure ? [] : [t]; out.maybe = unsure ? [t] : []; out.kept = []; back = null; }
+        // one item of several that nobody could check stays out of the form: one tap would log the lot, and it may be there
+        if (unsure && items.length > 1) return false;
+        if (form !== back || sig(form) !== left) {
+          out.kept = [];
           if (next(form)) return false;
-          back = form = S.xf = Object.assign({}, f, { basket: [], text: '', amt: '', amtAuto: false });
-        } else if (form.dir !== f.dir || form.venue !== f.venue || form.person !== f.person) return false;
+          back = form = S.xf = Object.assign({}, f, { basket: [], text: '', amt: '', amtAuto: false, vTyped: false, pTyped: false });
+        }
         // the item from the boxes goes back in them, the others in the list above
         if (one && k === items.length - 1 && !form.text.trim() && !String(form.amt).trim()) { form.text = f.text; form.amt = f.amt; form.unit = f.unit; form.amtAuto = f.amtAuto; }
         else form.basket.push(items[k]);
+        out.kept.push(t); left = sig(form);
       }, function (e) {
         if (entry && entry.undone) return true;   // taken back with Undo already
         out[e && e.unsure ? 'maybe' : 'no'].push(items[k].t);

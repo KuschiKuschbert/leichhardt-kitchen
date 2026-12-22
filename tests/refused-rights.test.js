@@ -19,7 +19,7 @@ const { R, ok } = L.results(), { txt } = L;
   await p.evaluate(() => { window.__fake.deny = null; window.__fake.mode = 'deny'; });
   await p.press('#p-text', 'Enter');
   await L.settle(p, 700);
-  ok(/^Not saved: Crumb schnitzels\. Sign in again with your PIN/.test(await txt(p, '.p-toast') || ''), 'stale PIN: still asks to sign in again');
+  ok(/sign in again with your PIN/.test(await txt(p, '.p-toast') || ''), 'stale PIN: still asks to sign in again');
   ok(await p.$('#pf1') !== null, 'stale PIN: the own PIN screen shows');
   ok(p.errors.length === 0, 'refused rights: no page errors ' + p.errors.join(' | '));
   await p.context().close();

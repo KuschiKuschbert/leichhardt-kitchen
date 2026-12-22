@@ -53,7 +53,7 @@ const { R, ok } = L.results(), { txt } = L;
   await p.evaluate(() => { window.__fake.mode = 'deny'; });
   await p.press('#p-text', 'Enter');
   await L.settle(p, 500);
-  ok(/^Not saved: Crumb schnitzels\. Sign in again with your PIN/.test(await txt(p, '.p-toast') || ''), 'refused: names the line and asks to sign in again');
+  ok(/sign in again with your PIN/.test(await txt(p, '.p-toast') || ''), 'refused: asks to sign in again');
   ok(await p.$('#pf1') !== null, 'refused: own PIN screen shows');
   await p.evaluate(() => { window.__fake.mode = 'ok'; });
   await p.type('#pf1', '1111');
