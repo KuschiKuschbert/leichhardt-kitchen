@@ -16,6 +16,7 @@ Admin means the owner's verified Google identity plus this device's live head-ch
 
 | Changing | Read |
 | --- | --- |
+| Coordinating assignments, review and background issue triage | `docs/studio.md` |
 | A new page, tab, button, setting, sheet or workflow; how a service task is done; removing a feature; any design choice | `.claude/skills/service-council/SKILL.md`: run the service council first; `docs/design-misses.md`; `docs/chef-first.md` |
 | Any screen piece and where it goes | `docs/design-patterns.md` (use one, or add it there and to `tests/design-patterns.test.js`); `docs/device-coverage.md` |
 | Login, who can read or write what, recipes, function writes | `docs/private-kitchen-access.md` (wins over anything older in this file) |

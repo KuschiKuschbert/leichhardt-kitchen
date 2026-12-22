@@ -4,6 +4,8 @@ The Leichhardt Hotel kitchen's app: the recipe book, the prep list, the order li
 
 > **Current access and device policy:** recipes and plating drawings are public. Kitchen operations require the kitchen PIN plus a personal login. Functions-only accounts may use functions and today's delivery temperature records; they receive no other kitchen access. Head chef, sous chef and admin can manage recipes. Personal devices remember Google and unlock daily with a PIN after 04:00. Shared screens also clear Google on idle/nightly lock. Admin requires verified owner Google, this device's live head-chef PIN session and its matching grant. See [private kitchen access](docs/private-kitchen-access.md) and [device sessions](docs/device-sessions.md) for the current storage, rollout and recovery contracts. Dated owner decisions below retain their historical context.
 
+[Studio responsibilities and review process](docs/studio.md)
+
 ## What it does
 
 Each line names a part of the book and the note that holds its detail. The text this page used to hold, word for word, is in [README history](docs/readme-history.md).
