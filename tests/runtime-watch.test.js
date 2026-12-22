@@ -372,12 +372,15 @@ const waitHealth = (p, label) => L.waitFor(p, msg => Object.values(JSON.parse(lo
   const trip = 'live_' + live.rounds[0].at + '_t1', tripRec = { fid: 'live', at: live.rounds[0].at, day: today, k: 1, n: { 'antipasto-platter': 1 }, sentAt: L.NOW - 1200000, sentBy: 'sam', by: 'sam' };
   const cleared = Object.assign({}, gone, { seen: { c: gone.canAt, by: 'sam', at: L.NOW - 30000 } });
   const oldDay = L.ymd(new Date(L.NOW - 9 * 86400000)), loan = { dir: 'out', venue: 'Other venue', person: 'Jo', text: 'Butter', amount: 2, unit: 'kg', note: '', addedBy: 'Bo', addedById: 'bo', addedAt: L.NOW - 9 * 86400000, deleted: false, by: 'bo' };
-  const loanAt = (day, more) => { const record = Object.assign({}, loan, day === today ? { addedAt: L.NOW - 3600000 } : {}, more); return { [at(['transfers', day, 'lines', 'loan'])]: record, [at(['transferOpen', day + '_loan'])]: { date: day, lineId: 'loan', record, open: !record.returned } }; };
+  const loanAt = (day, more) => { const record = Object.assign({}, loan, day === today ? { addedAt: L.NOW - 3600000 } : {}, more); return { [at(['transfers', day, 'lines', 'loan'])]: record, [at(['transferOpen', day + '_loan'])]: { date: day, lineId: 'loan', record, open: !record.returned && !record.deleted } }; };
   const back = { returned: true, returnedBy: 'Bo', returnedById: 'bo', returnedAt: L.NOW };
   const doubles = [
     ['Undo clear', '#/fn/gone', { [at(['functions', 'gone'])]: cleared }, '[data-fn="clear"][data-v="undo"]', '/functions/gone$', { [at(['functions', 'gone'])]: gone }],
     ['Mark returned, today\'s loan', '#/transfers', loanAt(today), '.tr-outstanding [data-p="tr-return"]', '/transfers/', loanAt(today, back), 'ann'],
     ['Mark returned, an older loan', '#/transfers', loanAt(oldDay), '.tr-outstanding [data-p="tr-return"]', '/transfers/', loanAt(oldDay, back), 'ann'],
+    // removed first: the loan is closed all the same, and the rules hide from a cook which of the two it was
+    ['Mark returned, today\'s loan removed,', '#/transfers', loanAt(today), '.tr-outstanding [data-p="tr-return"]', '/transfers/', loanAt(today, { deleted: true, deletedBy: 'Head chef', deletedAt: L.NOW }), 'ann'],
+    ['Mark returned, an older loan removed,', '#/transfers', loanAt(oldDay), '.tr-outstanding [data-p="tr-return"]', '/transfers/', loanAt(oldDay, { deleted: true, deletedBy: 'Head chef', deletedAt: L.NOW }), 'ann'],
     ['Clear for everyone', '#/fn/gone', { [at(['functions', 'gone'])]: gone }, '[data-fn="clear"]', '/functions/gone$', { [at(['functions', 'gone'])]: Object.assign({}, gone, { seen: { c: gone.canAt, by: 'bo', at: L.NOW } }) }],
     ['Confirm out', '#/fn/now', { [at(['functions', 'live'])]: live, [at(['fnsent', trip])]: tripRec }, '[data-fn="trip-for"], [data-fn="trip-out"]', '/fnsent/', { [at(['fnsent', trip])]: Object.assign({}, tripRec, { outAt: L.NOW, outBy: 'bo', outFor: false }) }]
   ];
@@ -390,6 +393,19 @@ const waitHealth = (p, label) => L.waitFor(p, msg => Object.values(JSON.parse(lo
     if (!first) await waitHealth(p, 'Save refused');
     await L.settle(p, 500);
     ok((await saves(p)).length === (first ? 0 : 1), label + (first ? ' already done on another device is no failed save' : ' refused with nothing done is a failed save') + ' ' + JSON.stringify(await saves(p)));
+    await p.context().close();
+  }
+  // the cook looks at another app before the answer: a refusal still counts, a lost connection behind it does not
+  for (const [code, name, n] of [['permission-denied', 'Save refused', 1], ['unavailable', 'Save connection failure', 0]]) {
+    p = await L.open(b, '#/prep', { who: 'ann' });
+    await L.pLog(p); await p.evaluate(() => { window.__fake.mode = 'hold'; });
+    await add(p, 'Synthetic line behind another app'); await L.waitFor(p, () => LK_PREP.unsent());
+    const see = on => p.evaluate(v => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => !v }); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v ? 'visible' : 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); }, on);
+    await see(false); await see(true);
+    await p.evaluate(c => { const all = window.__fake.dump(); Object.keys(all).filter(k => /\/items\//.test(k) && all[k].text === 'Synthetic line behind another app').forEach(k => window.__fake.write(k, null)); window.__fake.mode = 'ok'; window.__fake.failHeld(c); }, code);
+    if (n) await waitHealth(p, name);
+    await L.waitFor(p, () => !LK_PREP.unsent()); await L.settle(p, 500);
+    ok((await health(p, name)).length === n, 'the page behind another app meanwhile: ' + (n ? 'a refused line is still a failed save' : 'a lost connection leaves no sample'));
     await p.context().close();
   }
   // the same record with something else in it is not the same thing, and only a time to change is never taken as done

@@ -1446,7 +1446,9 @@
     var save = keep(b.commit(context));
     if (run >= 0) {
       // Observe the existing acknowledgement. Quiet log writes and guarded transaction conflicts stay out.
-      function sameVisit() { return epoch === accessEpoch && run === health.active() && !S.privacyLocked; }
+      function sameCook() { return epoch === accessEpoch && !S.privacyLocked; }
+      // the page never left the screen: a wait or a lost connection behind another app says nothing about the book
+      function sameVisit() { return sameCook() && run === health.active(); }
       var waitingTimer = setTimeout(function () {
         if (sameVisit()) health.report('Save still waiting', 'No confirmation after 30 seconds');
       }, 30000);
@@ -1455,12 +1457,13 @@
         if (performance.now() - started >= 8000 && sameVisit()) health.report('Slow save', 'Save took at least 8 seconds to confirm');
       }, function (e) {
         clearTimeout(waitingTimer);
-        if (!sameVisit() || e && (e.code === 'cancelled' || e.locked || e.terminalWork)) return;
-        if (noSignal(e)) health.report('Save connection failure', 'Connection failure');
+        // a refusal is an answer wherever the page was: a cook who looked at another app meanwhile still lost the line
+        if (!sameCook() || e && (e.code === 'cancelled' || e.locked || e.terminalWork)) return;
+        if (noSignal(e)) { if (sameVisit()) health.report('Save connection failure', 'Connection failure'); }
         else if (e && e.code === 'permission-denied') {
           // signMinutes() looks for its signature itself
           if (!(ops.length === 1 && writeParts(ops[0])[4] === 'signs')) alreadySo(ops).then(function (so) {
-            if (!sameVisit()) return;
+            if (!sameCook()) return;
             if (!so) health.report('Save refused', 'Save refused'); else if (rolledDay(ops)) rollAgain(ops);
           });
         }
@@ -1477,7 +1480,7 @@
      counts. Costs one read a record, or today's list for rolled lines, only after a refusal. */
   function alreadySo(ops) {
     if (rolledDay(ops)) return fb.fs.getDocs(rolledDay(ops)).then(function (sn) {
-      return sn.docs.some(function (d) { return ops.some(function (op) { return writeParts(op).slice(-1)[0] === d.id; }); });
+      return sn.docs.some(function (d) { return !(d.metadata && d.metadata.hasPendingWrites) && ops.some(function (op) { return writeParts(op).slice(-1)[0] === d.id; }); });
     }).catch(function () { return false; });
     var opens = {}, work = ops.filter(function (op) {
       var parts = writeParts(op), data = op[2] || {};
@@ -1487,8 +1490,10 @@
     if (!work.length || work.length > 3 || work.some(function (op) { return op[0] === 'del' || !op[2] || !factIn(op[2]); })) return Promise.resolve(false);
     return Promise.all(work.map(function (op) {
       var parts = writeParts(op), open = parts[2] === 'transfers' ? opens[parts[3] + '_' + parts[5]] : null;
-      // a cook reads only today's transfers: an older loan is looked up in the open list, which a returned one has left
-      var line = open && parts[3] !== dayNow() && !wAll() ? true : fb.fs.getDocFromServer(op[1]).then(function (sn) {
+      // a return is for a loan still open, so one that has left the open list was closed on another device first, returned
+      // or removed. Which one is not asked: the rules hide a closed older loan from a cook, and either way nothing is owed.
+      // A cook reads only today's transfers, so any other change to an older loan is looked up in the open list too
+      var line = open && (op[2].returned === true || parts[3] !== dayNow() && !wAll()) ? true : fb.fs.getDocFromServer(op[1]).then(function (sn) {
         return sn.exists() && !(sn.metadata && sn.metadata.hasPendingWrites) && soIn(op[2], sn.data(), op[0] === 'set' && !op[3], !!op[3]);
       });
       var list = !open || line !== true && !open.open ? true : fb.fs.getDocsFromServer(fb.fs.query(colRef('transferOpen'), fb.fs.where('open', '==', true), fb.fs.where('lineId', '==', open.lineId))).then(function (sn) {
