@@ -122,7 +122,8 @@ const waitHealth = (p, label) => L.waitFor(p, msg => Object.values(JSON.parse(lo
   ok(!(await local(p)).some(x => /^Health: Save/.test(x.msg)), 'a refused background activity tally is not a failed item save');
   await p.context().close();
 
-  // Marks the rules take once: April Fools started, Your season opened, a shift ping seen (to everyone or to one person).
+  // Marks a second device can be refused by design: April Fools started, Your season opened, a shift ping seen (to
+  // everyone or to one person), and Got it on a function card when another device holds a newer one.
   // A second device is refused by design. A sample spent on it would hide a real refusal for the rest of the day.
   const today = L.ymd(new Date(L.NOW)), at = path => ['kitchens', L.PIN].concat(path).join('/');
   const note = { text: 'Synthetic ping', tag: 'none', start: today, until: today, dows: [], tm: 835, removed: false, at: 1, by: 'sam', author: 'sam' };
@@ -138,7 +139,8 @@ const waitHealth = (p, label) => L.waitFor(p, msg => Object.values(JSON.parse(lo
   const marks = [
     ['the April Fools mark', '/fools/', p => p.evaluate(() => LK_PREP.foolsMark('ann', '2027-04-01', 'A1')), 1],
     ['the Your season mark', '/recap/', p => p.evaluate(() => LK_PREP.seasonSeen('ann')), 1],
-    ['Got it on the shift pings', '/(?:notes|directnotes)/[^/]+/seen/', async p => { await p.locator('.nt-got').waitFor(); await p.click('.nt-got'); }, 2]
+    ['Got it on the shift pings', '/(?:notes|directnotes)/[^/]+/seen/', async p => { await p.locator('.nt-got').waitFor(); await p.click('.nt-got'); }, 2],
+    ['Got it on a function card', '/fnseen/', p => p.evaluate(() => { const book = LK_PREP.book(); return book.W([['set', book.docRef('fnseen', 'f1_ann_week_1'), { fid: 'f1', g: '1', s: 'week', day: '2026-12-23', at: 1 }]]).catch(() => {}); }), 1]
   ];
   for (const [label, pattern, mark, count] of marks) {
     p = await L.open(b, '#/prep', { who: 'ann', extra: Object.assign({}, label.includes('pings') ? pinged : {}, season) });
@@ -151,37 +153,72 @@ const waitHealth = (p, label) => L.waitFor(p, msg => Object.values(JSON.parse(lo
     await refuse(p, '/items/');
     await add(p, 'Synthetic refused after a mark');
     await waitHealth(p, 'Save refused');
-    ok((await saves(p)).join() === 'Health: Save refused', label + ': a real refusal later that day still leaves its sample');
+    ok((await saves(p)).join() === 'Health: Save refused' && (await tried(p)).some(x => /\/items\//.test(x)), label + ': a real refusal later that day still leaves its sample');
     await p.context().close();
   }
 
-  // A batch is refused whole, so a mark or a tally beside a real record is still a failed save, whichever comes first.
-  for (const markFirst of [true, false]) {
+  // A batch is refused whole, so a mark or a tally beside a real record is still a failed save, whichever comes first
+  // and whichever of them the server refused.
+  for (const markFirst of [true, false]) for (const pattern of ['/recap/', '/activity/', '/sections/']) {
     p = await L.open(b, '#/prep', { who: 'ann', extra: season });
-    await refuse(p, '/(?:recap|activity)/');
+    await refuse(p, pattern);
     await p.evaluate(first => {
       const book = LK_PREP.book(), real = [['set', book.docRef('sections', 'synthetic'), { name: 'Synthetic', uses: 1 }]];
       const quiet = [['upd', book.docRef('recap', '2026_ann'), { seenAt: 2 }], ['set', book.docRef('activity', 'ann'), { added: 1 }, true]];
       return book.W(first ? quiet.concat(real) : real.concat(quiet)).catch(() => {});
     }, markFirst);
     await waitHealth(p, 'Save refused');
-    ok((await saves(p)).join() === 'Health: Save refused', 'a mark ' + (markFirst ? 'before' : 'after') + ' a real record in one refused batch is a failed save');
+    ok((await saves(p)).join() === 'Health: Save refused' && !(await p.evaluate(() => Object.keys(window.__fake.dump()).some(k => /\/sections\/synthetic$/.test(k)))),
+      'a mark ' + (markFirst ? 'before' : 'after') + ' a real record, ' + pattern + ' refused: nothing saved, one failed save');
     await p.context().close();
   }
 
   // Only the marks are left out, never everything else in the same collection.
-  p = await L.open(b, '#/prep', { who: 'sam', extra: season });
-  await refuse(p, '/(?:recap|notes)/');
-  await p.evaluate(() => { const book = LK_PREP.book(); return book.W([['upd', book.docRef('recap', '2026_ann'), { note: 'Synthetic', seenAt: 2 }]]).catch(() => {}); });
-  await waitHealth(p, 'Save refused');
-  ok((await saves(p)).length === 1, 'another change to a season record is a real save');
+  const real = [
+    ['another change to a season record', '/recap/', ['upd', 'recap', '2026_ann', { note: 'Synthetic', seenAt: 2 }]],
+    ['a shift ping itself', '/notes/', ['set', 'notes', 'n2', { text: 'Synthetic ping' }]],
+    ['a ping to one person', '/directnotes/', ['set', 'directnotes', 'd2', { text: 'Synthetic ping', to: 'ann' }]],
+    ['Hide on a missed search', '/misses/', ['set', 'misses', 'synthetic', { hidden: true, q: 'synthetic' }, true]]
+  ];
+  for (const [label, pattern, op] of real) {
+    p = await L.open(b, '#/prep', { who: 'sam', extra: season });
+    await refuse(p, pattern);
+    await p.evaluate(([kind, col, id, data, merge]) => { const book = LK_PREP.book(); return book.W([[kind, book.docRef(col, id), data, merge]]).catch(() => {}); }, op);
+    await waitHealth(p, 'Save refused');
+    ok((await saves(p)).length === 1, label + ', refused, is a real failed save');
+    await p.context().close();
+  }
+  p = await L.open(b, '#/prep', { who: 'ann' });
+  await refuse(p, '/misses/');
+  await p.evaluate(() => { const book = LK_PREP.book(); return book.W([['set', book.docRef('misses', 'synthetic'), { q: 'synthetic', n: 1 }, true]]).catch(() => {}); });
+  ok((await tried(p)).length === 1 && !(await saves(p)).length, 'a missed search counted in the background is no failed save');
   await p.context().close();
-  p = await L.open(b, '#/prep', { who: 'sam' });
-  await refuse(p, '/notes/');
-  await p.evaluate(() => { const book = LK_PREP.book(); return book.W([['set', book.docRef('notes', 'n2'), { text: 'Synthetic ping' }]]).catch(() => {}); });
-  await waitHealth(p, 'Save refused');
-  ok((await saves(p)).length === 1, 'a refused shift ping itself is a real failed save');
-  await p.context().close();
+
+  // Minutes: the rules take one signature a version. Already signed on another device is Signed, not a failed save.
+  const minutes = { [at(['minutes', 'm1'])]: { no: 1, v: 1, status: 'published', date: today, start: '14:00', loc: 'Kitchen', chair: 'sam', taker: 'sam', att: [{ id: 'ann', st: 'present' }], guests: '',
+    decisions: 'Synthetic', menu: '', safety: '', dates: '', other: '', acts: [], next: '', pubAt: L.NOW - 3600000, removed: false, at: 1, upd: 1, by: 'sam' } };
+  for (const already of [true, false]) {
+    p = await L.open(b, '#/minutes', { who: 'ann', extra: minutes });
+    await p.locator('.mn-signbtn').waitFor();
+    if (already) await p.evaluate(k => window.__fake.write(k, { v: 1, st: 'present', at: 1, name: 'Ann', by: 'ann' }), at(['minutes', 'm1', 'signs', '1_ann']));
+    await refuse(p, '/signs/');
+    await p.click('.mn-signbtn');
+    if (already) {
+      await L.waitFor(p, () => !document.querySelector('.mn-signbtn') && window.__tried.length === 1);
+      await L.settle(p, 300);
+      ok(!(await saves(p)).length, 'minutes signed on another device first: Signed, and no failed save');
+      await refuse(p, '/items/');
+      await p.evaluate(() => { location.hash = '#/prep'; });
+      await p.locator('[data-p="write"]').waitFor();
+      await L.pLog(p); await add(p, 'Synthetic refused after signing');
+      await waitHealth(p, 'Save refused');
+      ok((await saves(p)).length === 1 && (await tried(p)).some(x => /\/items\//.test(x)), 'a real refusal after that signature leaves its sample');
+    } else {
+      await waitHealth(p, 'Save refused');
+      ok((await saves(p)).length === 1, 'a signature refused with none on the server is a failed save');
+    }
+    await p.context().close();
+  }
 
   p = await L.open(b, '#/prep', { who: 'sam' });
   await closeAdd(p, false);

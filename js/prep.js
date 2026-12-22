@@ -1457,20 +1457,24 @@
         clearTimeout(waitingTimer);
         if (!sameVisit() || e && (e.code === 'cancelled' || e.locked || e.terminalWork)) return;
         if (noSignal(e)) health.report('Save connection failure', 'Connection failure');
-        else if (e && e.code === 'permission-denied') health.report('Save refused', 'Save refused');
+        // a refused sign-off may already be there from another device: signMinutes() looks, then reports it itself
+        else if (e && e.code === 'permission-denied') { if (!(ops.length === 1 && writeParts(ops[0])[4] === 'signs')) health.report('Save refused', 'Save refused'); }
         else health.report('Save failed', 'Save did not complete');
       });
     }
     return save;
   }
-  /* Is this write somebody's work, for the health samples in W()? Not the background tallies, and not the marks the rules
-     take once, where a second device is refused by design: April Fools started (foolsMark()), Your season opened
-     (seasonSeen()) and a shift ping seen (noteWriteSeen()). One real write in a batch makes the whole batch work. A new
-     mark of that kind joins this list and tests/runtime-watch.test.js. */
+  function writeParts(op) { var path = op && op[1] && op[1].path; return typeof path === 'string' ? path.split('/') : path || []; }
+  /* Is this write somebody's work, for the health samples in W()? Not the background tallies (a missed search counted, but
+     Hide on one is the chef's), and not the marks a second device can be refused by design: April Fools started
+     (foolsMark()), Your season opened (seasonSeen()), a shift ping seen (noteWriteSeen()) and Got it on a function card,
+     where another device may hold a newer one (huSync() in js/functions.js). One real write in a batch makes the whole
+     batch work. A new mark of that kind joins this list and tests/runtime-watch.test.js. */
   function savesWork(op) {
-    var path = op[1].path, parts = typeof path === 'string' ? path.split('/') : path, col = parts && parts[2];
-    if (!parts || parts.length < 4 || ['activity', 'daily', 'views', 'misses', 'fools'].indexOf(col) >= 0) return false;
-    if (col === 'recap') return !(op[0] === 'upd' && Object.keys(op[2]).join() === 'seenAt');
+    var parts = writeParts(op), col = parts[2], data = op[2] || {};
+    if (parts.length < 4 || ['activity', 'daily', 'views', 'fools', 'fnseen'].indexOf(col) >= 0) return false;
+    if (col === 'misses') return 'hidden' in data;
+    if (col === 'recap') return !(op[0] === 'upd' && Object.keys(data).join() === 'seenAt');
     return !((col === 'notes' || col === 'directnotes') && parts[4] === 'seen');
   }
   /* A long list of writes (a rollover, a big merge) goes in batches of 400, one after the other, so nothing past the
@@ -10364,14 +10368,14 @@
     if (!waitSince) {
       waitSince = Date.now();
       var health = window.LK_HEALTH, run = health ? health.active() : -1;
-      waitHealth = run >= 0 ? { run: run, page: S.name, epoch: accessEpoch, start: performance.now() } : null;
+      waitHealth = run >= 0 ? { run: run, epoch: accessEpoch, start: performance.now() } : null;
       waitTimers = [1500, 8000].map(function (ms) { return setTimeout(function () { if (S.root && S.root.querySelector('[data-wait]')) draw(); }, ms + 20); });
     }
     var waited = Date.now() - waitSince;
     if (waited >= 8000 && waitHealth) {
       var sample = waitHealth;
       waitHealth = null;
-      if (sample.run === window.LK_HEALTH.active() && sample.page === S.name && sample.epoch === accessEpoch &&
+      if (sample.run === window.LK_HEALTH.active() && sample.epoch === accessEpoch &&
           performance.now() - sample.start >= 8000) window.LK_HEALTH.report('Slow kitchen load', 'Kitchen page still loading after 8 seconds');
     }
     if (waited >= 8000) return window.LK_MOTION ? window.LK_MOTION.status('Still waiting for an answer from the kitchen book.', { icon: icon, state: 'still', detail: 'You can use the recipes while you wait.', rows: rows }) :
@@ -14196,8 +14200,9 @@ if (list.length) sg('oreg', 's');
            or this phone's PIN no longer counts (the head chef reset it), which is what failed() handles */
         fb.fs.getDoc(ref).then(function (sn) {
           if (sn.exists()) { S.mmine[k] = sn.data(); S.mErr = ''; minCard(); draw(); return; }
+          if (window.LK_HEALTH) window.LK_HEALTH.report('Save refused', 'Save refused');
           S.mErr = ''; loadMinutes(true); failed(e);
-        }, function () { S.mErr = 'Could not sign. Check the connection and try again.'; draw(); });
+        }, function () { if (window.LK_HEALTH) window.LK_HEALTH.report('Save refused', 'Save refused'); S.mErr = 'Could not sign. Check the connection and try again.'; draw(); });
         return;
       }
       S.mErr = 'Could not sign. Check the connection and try again.';

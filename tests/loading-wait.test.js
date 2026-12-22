@@ -73,6 +73,18 @@ const { R, ok } = L.results();
     ok(p.errors.length === 0, 'no page errors ' + p.errors.join(' | '));
     await p.context().close();
 
+    // the same wait with a tab tapped halfway: the card carries on, so the sample is still left (review of #1212)
+    p = await L.open(b, '#/recipes', { who: 'sam', wait: 100, fakeSDK: { 'firebase-firestore.js': held }, init });
+    await still(p);
+    await p.evaluate(() => { location.hash = '#/prep'; });
+    await until(p, () => !!document.querySelector('[data-wait]'), null, 5000);
+    await p.clock.runFor(4000);
+    await p.evaluate(() => { location.hash = '#/orders'; });
+    await until(p, () => /Still waiting/.test((document.querySelector('[data-wait] .ink-status') || {}).textContent || ''), null, 9000);
+    ok(await p.evaluate(() => location.hash === '#/orders' && Object.values(JSON.parse(localStorage.getItem('lk.errlog') || '{}').list || {}).filter(x => x.msg === 'Health: Slow kitchen load').length === 1),
+      'a tab tapped during the wait still leaves the one slow load sample');
+    await p.context().close();
+
     // reduce motion: the words still change, nothing breathes
     p = await L.open(b, '#/recipes', { who: 'sam', wait: 100, fakeSDK: { 'firebase-firestore.js': held }, init });
     await p.emulateMedia({ reducedMotion: 'reduce' });

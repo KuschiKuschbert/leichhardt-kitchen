@@ -73,7 +73,8 @@ window.LK_ERR = (function () {
   // each device, each day: 15 different errors and 15 different events kept, 40 records sent (events at most 20 of them,
   // errors first), a repeat at most every 10 minutes, 30 entries on the phone (15 + 15, so nothing waiting is cut), the first send 5 seconds after
   var KEY = 'lk.errlog', MAX_NEW = 15, MAX_SEND = 40, MAX_EV_SEND = 20, GAP = 600000, KEEP = 30, FIRST = 5000;
-  // Health has its own small allowance, so it cannot displace ordinary errors or app events.
+  // Health has its own small allowance, so on this phone it cannot displace ordinary errors or app events. The admin
+  // Error log reads the newest 300 records of both kinds together (docs/error-log.md).
   var HEALTH_SEND = 13, HEALTH_KEEP = 26;
   var st = null, sender = null, timer = 0, timerAt = 0, busy = false, healthBusy = false, healthRetry = 0, inside = false;
   function isHealth(x) { return x.kind === 'event' && typeof x.msg === 'string' && x.msg.indexOf('Health: ') === 0; }
