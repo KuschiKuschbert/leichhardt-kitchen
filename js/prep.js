@@ -1459,7 +1459,10 @@
         if (noSignal(e)) health.report('Save connection failure', 'Connection failure');
         else if (e && e.code === 'permission-denied') {
           // signMinutes() looks for its signature itself
-          if (!(ops.length === 1 && writeParts(ops[0])[4] === 'signs')) alreadySo(ops).then(function (so) { if (!so && sameVisit()) health.report('Save refused', 'Save refused'); });
+          if (!(ops.length === 1 && writeParts(ops[0])[4] === 'signs')) alreadySo(ops).then(function (so) {
+            if (!sameVisit()) return;
+            if (!so) health.report('Save refused', 'Save refused'); else if (rolledDay(ops)) rollAgain(ops);
+          });
         }
         else health.report('Save failed', 'Save did not complete');
       });
@@ -1468,28 +1471,55 @@
   }
   function writeParts(op) { var path = op && op[1] && op[1].path; return typeof path === 'string' ? path.split('/') : path || []; }
   /* The rules also refuse what another device has just done: the same trip confirmed, the same cancellation cleared, the
-     same line returned, the morning's rolled lines when two devices open the day together. That is no failed save, so a
-     refused write is looked at once on the server before it counts: is every record it wrote already so? Who and when may
-     differ. Rolled lines: does today's list hold any of them (what is still missing is written, and judged, again by the
-     retry). One read after a refusal, or today's list for rolled lines. No sure answer is no: it counts. */
+     same loan returned, the morning's rolled lines when two devices open the day together. That is no failed save, so a
+     refused write is looked at once on the server before it counts: is every record it wrote already as it would have
+     left it? Who and when may differ (soIn()). No sure answer is no, and more than three records are not looked at: it
+     counts. Costs one read a record, or today's list for rolled lines, only after a refusal. */
   function alreadySo(ops) {
-    var work = ops.filter(function (op) { return savesWork(op) && writeParts(op)[2] !== 'transferOpen'; }), first = writeParts(ops[0]);
-    if (ops.every(function (op) { return op[0] === 'set' && (op[2] || {}).addedBy === 'Rolled over'; })) {
-      return fb.fs.getDocs(first[2] === 'days' ? itemsCol(first[3]) : ordCol(first[3])).then(function (sn) {
-        return sn.docs.some(function (d) { return ops.some(function (op) { return writeParts(op).slice(-1)[0] === d.id; }); });
-      }).catch(function () { return false; });
-    }
-    if (!work.length || work.length > 3 || work.some(function (op) { return op[0] === 'del' || !op[2] || !Object.keys(op[2]).length; })) return Promise.resolve(false);
+    if (rolledDay(ops)) return fb.fs.getDocs(rolledDay(ops)).then(function (sn) {
+      return sn.docs.some(function (d) { return ops.some(function (op) { return writeParts(op).slice(-1)[0] === d.id; }); });
+    }).catch(function () { return false; });
+    var opens = {}, work = ops.filter(function (op) {
+      var parts = writeParts(op), data = op[2] || {};
+      if (parts[2] === 'transferOpen') { opens[parts[3]] = data; return false; }
+      return savesWork(op) && !(parts[2] === 'config' && Object.keys(data).join() === 'pastEdit');   // the note that a past day changed
+    });
+    if (!work.length || work.length > 3 || work.some(function (op) { return op[0] === 'del' || !op[2] || !factIn(op[2]); })) return Promise.resolve(false);
     return Promise.all(work.map(function (op) {
-      return fb.fs.getDocFromServer(op[1]).then(function (sn) { return sn.exists() && !(sn.metadata && sn.metadata.hasPendingWrites) && soIn(op[2], sn.data()); });
+      var parts = writeParts(op), open = parts[2] === 'transfers' ? opens[parts[3] + '_' + parts[5]] : null;
+      // a cook reads only today's transfers: an older loan is looked up in the open list, which a returned one has left
+      var line = open && parts[3] !== dayNow() && !wAll() ? true : fb.fs.getDocFromServer(op[1]).then(function (sn) {
+        return sn.exists() && !(sn.metadata && sn.metadata.hasPendingWrites) && soIn(op[2], sn.data(), op[0] === 'set' && !op[3], !!op[3]);
+      });
+      var list = !open || line !== true && !open.open ? true : fb.fs.getDocsFromServer(fb.fs.query(colRef('transferOpen'), fb.fs.where('open', '==', true), fb.fs.where('lineId', '==', open.lineId))).then(function (sn) {
+        if (sn.metadata && sn.metadata.hasPendingWrites) return false;
+        var d = sn.docs.filter(function (x) { return x.id === parts[3] + '_' + parts[5]; })[0];
+        return open.open ? !!d && soIn(open.record, d.data().record, true) : !d;
+      });
+      return Promise.all([line, list]).then(function (l) { return l[0] && l[1]; });
     })).then(function (l) { return l.every(Boolean); }).catch(function () { return false; });
   }
-  // is everything in a also in b? A who or when field only has to be filled in, or empty, on both (outFor, a trip
-  // confirmed for Functions, is part of who)
-  function soIn(a, b) {
+  var STAMP = /[a-z](?:At|By|ById)$|^(?:at|by|upd|outFor)$/;   // who and when; outFor is a trip confirmed for Functions
+  // something besides who and when, so a match means the same thing was done. A trip's time out is the thing itself
+  function factIn(data) { return Object.keys(data).some(function (k) { return k === 'outAt' || !STAMP.test(k); }); }
+  /* Is b what writing a would have left? A who or when field has to be filled in, or empty, on both. whole: a replaced the
+     record, so b holds nothing more (its by aside, which W() adds). merge: maps inside a are merged too, not replaced. */
+  function soIn(a, b, whole, merge) {
     if (!a || typeof a !== 'object') return a === b;
-    if (!b || typeof b !== 'object' || Array.isArray(a) && a.length !== b.length) return false;
-    return Object.keys(a).every(function (k) { return k === 'outFor' || (/[a-z](?:At|By|ById)$|^(?:at|by|upd)$/.test(k) ? !a[k] === !b[k] : soIn(a[k], b[k])); });
+    if (!b || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b) || Array.isArray(a) && a.length !== b.length) return false;
+    if (whole && Object.keys(b).some(function (k) { return k !== 'by' && !(k in a); })) return false;
+    return Object.keys(a).every(function (k) { return k === 'outFor' || (STAMP.test(k) ? !a[k] === !b[k] : soIn(a[k], b[k], !merge, merge)); });
+  }
+  // the list a batch of rolled lines goes on (maybeRoll(), ordRoll()), or null for any other batch
+  function rolledDay(ops) {
+    if (!ops.length || !ops.every(function (op) { return op[0] === 'set' && (op[2] || {}).addedBy === 'Rolled over'; })) return null;
+    var parts = writeParts(ops[0]);
+    return parts[2] === 'days' ? itemsCol(parts[3]) : ordCol(parts[3]);
+  }
+  // another device wrote some of them first, so the batch went as a whole: what is still missing rolls now, not in 5
+  // minutes, and a line refused for good is then refused on its own and counts. Each round has fewer lines left to write
+  function rollAgain(ops) {
+    if (writeParts(ops[0])[2] === 'days') { delete S.retryAt.roll; maybeRoll(); } else { delete S.retryAt.ordroll; ordRoll(); }
   }
   /* Is this write somebody's work, for the health samples in W()? Not the background tallies (a missed search counted, but
      Hide on one is the chef's), and not the marks a second device can be refused by design: April Fools started

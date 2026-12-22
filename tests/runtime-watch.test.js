@@ -336,27 +336,17 @@ const waitHealth = (p, label) => L.waitFor(p, msg => Object.values(JSON.parse(lo
   const staged = (source, stages) => ({ init: 'window.__stages = ' + JSON.stringify([source, stages]) + ';' + race.init });
   const yday = L.ymd(new Date(L.NOW - 86400000)), old = { qty: '', addedBy: 'Ann', addedById: 'ann', addedAt: L.NOW - 90000000, deleted: false };
   const lists = [
-    ['Prep', 'prep', 'days', 'items', n => Object.assign({ text: 'Synthetic stock ' + n, station: 'Sauce', recipe: '', done: false }, old), 'roll', 'lk.prep.rolled'],
-    ['Orders', 'orders', 'orders', 'lines', n => Object.assign({ text: 'Synthetic cream ' + n, recipes: [], ordered: false }, old), 'ordroll', 'lk.ord.rolled']
+    ['Prep', 'prep', 'days', 'items', n => Object.assign({ text: 'Synthetic stock ' + n, station: 'Sauce', recipe: '', done: false }, old), 'lk.prep.rolled'],
+    ['Orders', 'orders', 'orders', 'lines', n => Object.assign({ text: 'Synthetic cream ' + n, recipes: [], ordered: false }, old), 'lk.ord.rolled']
   ];
-  const again = async (p, page, retry) => {
-    await p.evaluate(key => { LK_PREP.state.retryAt[key] = 1; location.hash = '#/recipes'; }, retry); await L.settle(p, 200);
-    await p.evaluate(to => { location.hash = '#/' + to; }, page);
-  };
-  for (const [label, page, col, sub, line, retry, mark] of lists) {
+  for (const [label, page, col, sub, line, mark] of lists) {
     const id = n => at([col, today, sub, 'r' + today.replace(/-/g, '') + '-y' + n]), source = '/' + col + '/[^/]+/' + sub + '/r';
     const copy = n => ({ [id(n)]: Object.assign(line(n), { addedBy: 'Rolled over', addedById: '', rolled: 1, root: 'y' + n, from: 'y' + n, rolledFrom: yday }) });
     const before = Object.assign({}, ...[1, 2, 3].map(n => ({ [at([col, yday, sub, 'y' + n])]: line(n) })));
-    // another device wins one row, then another one at the retry: two refusals, no failed save, and every row arrives once
+    // another device wins one row, then another one on the next try: no failed save, and the rest arrives without a wait
     p = await L.open(b, '#/' + page, Object.assign({ who: 'ann', wait: 0, extra: before }, staged(source, [copy(1), copy(2)])));
-    for (const n of [1, 2]) {
-      await L.waitFor(p, ([key, k]) => window.__tried && window.__tried.length === k && LK_PREP.state.retryAt[key] > 1, [retry, n]);
-      await L.settle(p, 400);
-      ok(!(await saves(p)).length, label + ': rollover refusal ' + n + ', another device wrote a line first, is no failed save');
-      await again(p, page, retry);
-    }
     await L.waitFor(p, key => localStorage.getItem(key) === LK_TIME.day(), mark);
-    ok(await p.evaluate(ids => ids.every(k => window.__fake.dump()[k]), [1, 2, 3].map(id)) && !(await saves(p)).length, label + ': all three lines are on today\'s list after the retries');
+    ok(await p.evaluate(ids => ids.every(k => window.__fake.dump()[k]), [1, 2, 3].map(id)) && (await tried(p)).length === 2 && !(await saves(p)).length, label + ': refused twice because another device wrote a line first, all three lines are on today\'s list and no failed save');
     await refuse(p, '/items/');
     if (page !== 'prep') await p.evaluate(() => { location.hash = '#/prep'; });
     await p.locator('[data-p="write"]').waitFor();
@@ -369,18 +359,30 @@ const waitHealth = (p, label) => L.waitFor(p, msg => Object.values(JSON.parse(lo
     await waitHealth(p, 'Save refused');
     ok((await tried(p)).length === 1 && (await saves(p)).length === 1, label + ': a rollover the server refuses for good is a failed save at the first try');
     await p.context().close();
+    // another device wrote one line, and the next one is refused for good: it counts at once, not after a wait
+    p = await L.open(b, '#/' + page, Object.assign({ who: 'ann', wait: 0, extra: before }, staged(source, [copy(1)].concat(Array(9).fill({})))));
+    await waitHealth(p, 'Save refused');
+    ok((await tried(p)).length === 2 && (await saves(p)).length === 1, label + ': one line there already, another refused for good, is a failed save without waiting for the retry');
+    await p.context().close();
   }
 
   // Clear for everyone on a cancelled function, and Confirm out for a trip, done on another device a moment before
   const gone = Object.assign({}, smith, { status: 'cancelled', canBy: 'sam', canAt: L.NOW - 3600000, date: today, start: M.kat(today, M.hmMin('18:00')), rounds: [{ at: M.kat(today, M.hmMin('18:30')), note: '' }] });
   const live = Object.assign({}, gone, { status: 'confirmed', start: M.kat(today, M.hmMin('13:30')), rounds: [{ at: M.kat(today, M.hmMin('14:10')), note: '' }] }); delete live.canBy; delete live.canAt;
   const trip = 'live_' + live.rounds[0].at + '_t1', tripRec = { fid: 'live', at: live.rounds[0].at, day: today, k: 1, n: { 'antipasto-platter': 1 }, sentAt: L.NOW - 1200000, sentBy: 'sam', by: 'sam' };
+  const cleared = Object.assign({}, gone, { seen: { c: gone.canAt, by: 'sam', at: L.NOW - 30000 } });
+  const oldDay = L.ymd(new Date(L.NOW - 9 * 86400000)), loan = { dir: 'out', venue: 'Other venue', person: 'Jo', text: 'Butter', amount: 2, unit: 'kg', note: '', addedBy: 'Bo', addedById: 'bo', addedAt: L.NOW - 9 * 86400000, deleted: false, by: 'bo' };
+  const loanAt = (day, more) => { const record = Object.assign({}, loan, day === today ? { addedAt: L.NOW - 3600000 } : {}, more); return { [at(['transfers', day, 'lines', 'loan'])]: record, [at(['transferOpen', day + '_loan'])]: { date: day, lineId: 'loan', record, open: !record.returned } }; };
+  const back = { returned: true, returnedBy: 'Bo', returnedById: 'bo', returnedAt: L.NOW };
   const doubles = [
+    ['Undo clear', '#/fn/gone', { [at(['functions', 'gone'])]: cleared }, '[data-fn="clear"][data-v="undo"]', '/functions/gone$', { [at(['functions', 'gone'])]: gone }],
+    ['Mark returned, today\'s loan', '#/transfers', loanAt(today), '.tr-outstanding [data-p="tr-return"]', '/transfers/', loanAt(today, back), 'ann'],
+    ['Mark returned, an older loan', '#/transfers', loanAt(oldDay), '.tr-outstanding [data-p="tr-return"]', '/transfers/', loanAt(oldDay, back), 'ann'],
     ['Clear for everyone', '#/fn/gone', { [at(['functions', 'gone'])]: gone }, '[data-fn="clear"]', '/functions/gone$', { [at(['functions', 'gone'])]: Object.assign({}, gone, { seen: { c: gone.canAt, by: 'bo', at: L.NOW } }) }],
     ['Confirm out', '#/fn/now', { [at(['functions', 'live'])]: live, [at(['fnsent', trip])]: tripRec }, '[data-fn="trip-for"], [data-fn="trip-out"]', '/fnsent/', { [at(['fnsent', trip])]: Object.assign({}, tripRec, { outAt: L.NOW, outBy: 'bo', outFor: false }) }]
   ];
-  for (const [label, hash, extra, button, source, other] of doubles) for (const first of [true, false]) {
-    p = await L.open(b, hash, Object.assign({ who: 'sam', width: 1280, height: 900, wait: 1800, extra }, race));
+  for (const [label, hash, extra, button, source, other, who] of doubles) for (const first of [true, false]) {
+    p = await L.open(b, hash, Object.assign({ who: who || 'sam', width: 1280, height: 900, wait: 1800, extra }, race));
     await p.locator(button).first().waitFor();
     await p.evaluate(([src, rows]) => window.__race(src, [rows]), [source, first ? other : {}]);
     await p.locator(button).first().click();
@@ -390,12 +392,26 @@ const waitHealth = (p, label) => L.waitFor(p, msg => Object.values(JSON.parse(lo
     ok((await saves(p)).length === (first ? 0 : 1), label + (first ? ' already done on another device is no failed save' : ' refused with nothing done is a failed save') + ' ' + JSON.stringify(await saves(p)));
     await p.context().close();
   }
-  // the same record with something else in it is not the same thing
+  // the same record with something else in it is not the same thing, and only a time to change is never taken as done
+  const rec = { name: 'Synthetic', uses: 1, at: 5, map: { a: 1 } };
+  for (const [label, there, op] of [
+    ['wrote something different', Object.assign({}, rec, { name: 'Other' }), ['set', rec]],
+    ['kept a field this write takes away', Object.assign({}, rec, { extra: 1 }), ['set', rec]],
+    ['kept a value in a list of values this write replaces', Object.assign({}, rec, { map: { a: 1, b: 2 } }), ['upd', { map: { a: 1 } }]],
+    ['left an older time, and the time is all this write changes', rec, ['upd', { lastAt: 9 }]]
+  ]) {
+    p = await L.open(b, '#/prep', Object.assign({ who: 'sam', extra: { [at(['sections', 'synthetic'])]: rec } }, race));
+    await p.evaluate(([k, x]) => window.__race('/sections/', [{ [k]: x }]), [at(['sections', 'synthetic']), Object.assign({ lastAt: 5 }, there)]);
+    await p.evaluate(([kind, data]) => { const book = LK_PREP.book(); return book.W([[kind, book.docRef('sections', 'synthetic'), data]]).catch(() => {}); }, op);
+    await waitHealth(p, 'Save refused');
+    ok((await saves(p)).length === 1, 'another device ' + label + ': a refused write is a failed save');
+    await p.context().close();
+  }
   p = await L.open(b, '#/prep', Object.assign({ who: 'sam' }, race));
-  await p.evaluate(k => window.__race('/sections/', [{ [k]: { name: 'Other', uses: 1, at: 5 } }]), at(['sections', 'synthetic']));
-  await p.evaluate(() => { const book = LK_PREP.book(); return book.W([['set', book.docRef('sections', 'synthetic'), { name: 'Synthetic', uses: 1, at: 6 }]]).catch(() => {}); });
-  await waitHealth(p, 'Save refused');
-  ok((await saves(p)).length === 1, 'refused because another device wrote something different: a failed save');
+  await p.evaluate(([k, x]) => window.__race('/sections/', [{ [k]: x }]), [at(['sections', 'synthetic']), Object.assign({}, rec, { at: 4, by: 'bo' })]);
+  await p.evaluate(data => { const book = LK_PREP.book(); return book.W([['set', book.docRef('sections', 'synthetic'), data]]).catch(() => {}); }, rec);
+  await L.settle(p, 500);
+  ok((await tried(p)).length === 1 && !(await saves(p)).length, 'another device wrote the same record, apart from who and when: no failed save');
   await p.context().close();
 
   p = await L.open(b, '#/prep', { who: 'sam' });
