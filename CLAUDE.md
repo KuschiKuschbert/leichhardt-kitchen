@@ -95,9 +95,9 @@ Most of the cost is repeated test runs and reading big files, not the work. The 
 - **Keep this file short** (8 Nov 2026). It loads in every session and every agent. A new note or file joins its area's row in the reading map (`docs/reading-map.md`); the detail goes in `docs/session-map.md` or its own note.
 - **Push when the work is finished.** Each push cancels the running Click tests and starts again. Let the queue bring `main` in; merge it yourself only to fix a conflict, once.
 - **Every merge that changes the book costs the kitchen's reads:** each phone offers an update and reloads. Group small changes to one page in one pull request.
-- **Wait without spending.** One check-in per pull request (about 50 minutes, then 4 hours). Do not poll, do not re-read a pull request that has not changed, do not reply to a notice that needs nothing.
+- **Wait without spending.** The separate background issue watch checks issue and main workflow metadata every 15 minutes. It does not poll pull requests. One check-in per pull request (about 50 minutes, then 4 hours). Do not poll, do not re-read a pull request that has not changed, do not reply to a notice that needs nothing.
 - **A timing failure is not your bug until it repeats.** Read the failing test's name first. Re-run once; if it fails again, say so in the pull request and fix it in its own pull request, never by loosening a check (`docs/flaky-tests.md`, the weekly issue #523).
-- **Agents only where they pay:** the service council and wide audits. Every Agent call names its `model`. The session's model comes from the model-router plugin, never Fable; Opus advises (`.claude/settings.json`).
+- **Agents only where they pay:** the service council, wide audits and independent checks under `docs/studio.md`. Every Agent call names its `model`. The session's model comes from the model-router plugin, never Fable; Opus advises (`.claude/settings.json`).
 - **Few sessions at once.** Three or four open pull requests merge smoothly; eight make each other run Click tests again and again. Keep "Require branches to be up to date before merging" on (head chef, 4 Nov 2026).
 
 ## Commits and pull requests
