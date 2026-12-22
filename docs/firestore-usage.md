@@ -1,5 +1,11 @@
 # Firestore reads and writes: audit, 5 November 2026
 
+## Service diagnostics, 23 December 2026
+
+The phone reuses quiet writes to errors with a separate daily cap. There are no extra phone reads. The admin list keeps its 300 record bound. No new collection, index or rule.
+
+The optional local monitor is separate from the site. Every five minutes while running it checks the single venue scope and reads up to 16 recent error records with a 15 minute overlap. About every six hours it checks up to 101 records from the last 72 hours instead, and up to 31 previous-day speed summaries. A capped result is flagged as incomplete. An idle full day is roughly 580 document reads assuming one venue and minimum query charges. Traffic, retries and larger results cost more. Pause the collector if read headroom falls.
+
 ## Kitchen ladder, 17 December 2026
 
 The [hidden games](mini-games-options/brief.md) add no reads to Home. The visible leaderboard listens to one document for today's selected round, one read on open or resume and one per change. Empty also costs one read. A result transaction reads that document once per attempt and writes at most once for a new best. The usual session checks apply. Old rounds and guest turns do not post.

@@ -28,7 +28,27 @@ The events (fixed words, so each groups by itself; the detail says who, why and 
 - **Screen redrawn again and again**: more than 40 redraws (`draw()`) in 2 seconds, at most once a minute. This is
   the flicker the head chef saw.
 
-Not caught: a browser extension's errors, `ResizeObserver loop` warnings, images or scripts that failed to load.
+The general error handler ignores browser extension errors, `ResizeObserver loop` warnings and missing assets. The separate detector below covers local scripts and stylesheets.
+
+## Service diagnostics
+
+The existing log also carries fixed Health events. A threshold crossing is a reason to investigate. It cannot establish that a particular person was locked out, a tap was wasted or data was lost.
+
+| Signal | Trigger |
+| --- | --- |
+| App asset missing | A local book script or stylesheet fails to load after the detector starts, or a local stylesheet is missing at page readiness. |
+| Slow loading | Visible startup takes at least five seconds or the kitchen wait lasts eight seconds in the same visit. |
+| Slow interaction | Two distinct clicks taking at least 500 ms in a minute on a browser with Event Timing. |
+| Slow save or Save failed | An ordinary batch takes at least eight seconds to confirm or fails in the same active visit. Quiet diagnostics and guarded transactions are excluded. |
+| Repeated sign-in refusals | The existing three-failure wait starts. The detector never receives PIN digits. |
+| Prep add sheet reopened | Three quick closes of the untouched sheet in 45 seconds. |
+| Repeated tab returns | Four consecutive taps alternating between the same two main tabs in 30 seconds. Comparing two lists can be intentional. |
+
+There is no tap trail. The phone keeps a short counter in memory. Samples contain fixed words and no typed text, page path or staff name in the detail. The existing private sender still attaches its normal role, writer, device and version metadata at upload. A sample during lockout stays local until the device has an authorised session and a connection. A phone which cannot recover, cannot start the logger or never reconnects may send nothing.
+
+Only the first sample of each kind per device and kitchen day is queued. All eight kinds share a separate daily allowance of eight successful record sends and 16 retained samples. Ordinary errors and events go first. There are no extra reads on the phone, new endpoints or listeners. The original local limits below describe ordinary entries. Clearing local storage can lose unsent samples. A previous release ignores the detector and still understands event records.
+
+The separate owner-side watch reads bounded diagnostic fields and daily speed buckets. It keeps recent classifications private. Do not use absence of reports as proof of normal service. Reproduce with synthetic data before assigning a repair. No automated changes to grants, PINs, records, or live releases.
 
 ## On the phone
 

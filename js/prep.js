@@ -1440,7 +1440,21 @@
     }
     var b = fb.fs.writeBatch(fb.db);
     stage(b);
-    return keep(b.commit(quiet ? Object.assign({}, context, { quiet: true }) : context));
+    if (quiet) return b.commit(Object.assign({}, context, { quiet: true }));
+    var health = window.LK_HEALTH, run = health && context.by && S.authed && !S.privacyLocked ? health.active() : -1;
+    var started = run >= 0 ? performance.now() : 0, epoch = accessEpoch;
+    var save = keep(b.commit(context));
+    if (run >= 0) {
+      // Observe the existing acknowledgement. Quiet log writes and guarded transaction conflicts stay out.
+      function sameVisit() { return epoch === accessEpoch && run === health.active() && !S.privacyLocked; }
+      save.then(function () {
+        if (performance.now() - started >= 8000 && sameVisit()) health.report('Slow save', 'Save took at least 8 seconds to confirm');
+      }, function (e) {
+        if (!sameVisit() || e && (e.code === 'cancelled' || e.locked || e.terminalWork)) return;
+        health.report('Save failed', noSignal(e) ? 'Connection failure' : e && e.code === 'permission-denied' ? 'Save refused' : 'Save did not complete');
+      });
+    }
+    return save;
   }
   /* A long list of writes (a rollover, a big merge) goes in batches of 400, one after the other, so nothing past the
      first 400 is dropped (a Firestore batch holds 500 writes). */
@@ -1822,7 +1836,10 @@
   function lockLeft() { var l = lockGet(); return Math.max(0, Math.ceil(((l.until || 0) - Date.now()) / 1000)); }
   function lockFail() {
     var l = lockGet(); l.n = (l.n || 0) + 1; l.f = l.f || 0;
-    if (l.n >= 3) { l.until = Date.now() + WAITS[Math.min(l.f, WAITS.length - 1)] * 1000; l.f++; l.n = 0; }
+    if (l.n >= 3) {
+      l.until = Date.now() + WAITS[Math.min(l.f, WAITS.length - 1)] * 1000; l.f++; l.n = 0;
+      if (window.LK_HEALTH) window.LK_HEALTH.report('Repeated sign-in refusals', 'Three refused personal PIN checks triggered a wait');
+    }
     lsSet(lockKey(), JSON.stringify(l)); return l;
   }
   function lockWait(sec) { return 'Too many wrong tries. Wait ' + (sec >= 60 ? Math.ceil(sec / 60) + ' minute' + (sec > 60 ? 's' : '') : sec + ' seconds') + ' and try again.'; }
@@ -2546,7 +2563,7 @@
     if (S.notesOpen && !nfDirty()) S.notesOpen = false;
     if (S.recipeOpen) { S.recipeOpen = false; S.recipeSearch = ''; S.recipeAll = false; }
   }
-  window.addEventListener('hashchange', function () { if (location.hash !== '#/prep') leftPrep(); if (S.sheet) wasteSheetClose(true); if ((S.wLog || S.wRv) && location.hash !== '#/waste' || S.xLog && location.hash !== '#/transfers' || S.pLog && location.hash !== '#/prep' || S.oLog && location.hash !== '#/orders') wSheetClose(true); });
+  window.addEventListener('hashchange', function () { if (location.hash !== '#/prep') { prepAddProbe = null; prepAddStreak = null; leftPrep(); } if (S.sheet) wasteSheetClose(true); if ((S.wLog || S.wRv) && location.hash !== '#/waste' || S.xLog && location.hash !== '#/transfers' || S.pLog && location.hash !== '#/prep' || S.oLog && location.hash !== '#/orders') wSheetClose(true); });
   function chefOpen(k) {
     if (!isSous()) return;
     if (adminTabs()) { S.atab = k === 'pings' ? 'notes' : k === 'register' ? 'minutes' : 'people'; lsSet('lk.prep.atab', S.atab); if (location.hash === '#/admin') draw(); else location.hash = '#/admin'; return; }
@@ -10318,9 +10335,9 @@
      so a redraw (the clock, the sign-in, each answer) carries the breath on instead of starting it again. Past 8 s it
      says it is still waiting and the rows rest. Counted on this phone (Date.now()); the two timers only redraw the card
      if it is still there, and go when it goes (waitDone()). Offline and failure cards are unchanged. */
-  var waitSince = 0, waitTimers = [], waitGone = 0;
+  var waitSince = 0, waitTimers = [], waitGone = 0, waitHealth = null;
   var WAIT_LIST = { prep: 'prep list', orders: 'order list', waste: 'wastage', transfers: 'transfers' };
-  function waitDone() { waitSince = 0; waitTimers.forEach(clearTimeout); waitTimers = []; }
+  function waitDone() { waitSince = 0; waitHealth = null; waitTimers.forEach(clearTimeout); waitTimers = []; }
   function waitWords() {
     if (T.ready() && cfgKey === S.pin + '|kitchen' && S.configState === 'loading') return WAIT_LIST[S.name] ? 'Getting today\'s ' + WAIT_LIST[S.name] : 'Opening ' + (PAGE_NAME[S.name] || 'the prep book');
     return 'Connecting to the kitchen book';
@@ -10328,9 +10345,17 @@
   function waitHTML(icon, rows) {
     if (!waitSince) {
       waitSince = Date.now();
+      var health = window.LK_HEALTH, run = health ? health.active() : -1;
+      waitHealth = run >= 0 ? { run: run, page: S.name, epoch: accessEpoch, start: performance.now() } : null;
       waitTimers = [1500, 8000].map(function (ms) { return setTimeout(function () { if (S.root && S.root.querySelector('[data-wait]')) draw(); }, ms + 20); });
     }
     var waited = Date.now() - waitSince;
+    if (waited >= 8000 && waitHealth) {
+      var sample = waitHealth;
+      waitHealth = null;
+      if (sample.run === window.LK_HEALTH.active() && sample.page === S.name && sample.epoch === accessEpoch &&
+          performance.now() - sample.start >= 8000) window.LK_HEALTH.report('Slow loading', 'Kitchen page still loading after 8 seconds');
+    }
     if (waited >= 8000) return window.LK_MOTION ? window.LK_MOTION.status('Still waiting for an answer from the kitchen book.', { icon: icon, state: 'still', detail: 'You can use the recipes while you wait.', rows: rows }) :
       '<p class="hint" role="status">Still waiting for an answer from the kitchen book. You can use the recipes while you wait.</p>';
     var html = inkWait(waitWords(), icon, rows);
@@ -12184,6 +12209,23 @@ if (list.length) sg('oreg', 's');
   /* Log waste, the end-of-day review and Log a transfer open as sheets on the page (3 Nov 2026, work pages redesign A).
      They are drawn from S.wLog, S.wRv and S.xLog with the page, like the forms were, so a redraw during service keeps what
      is typed; Close keeps it too. Back, Escape and the dimmed page close them. which: 'log', 'rv' or 'xlog'. */
+  // A quick, deliberate return from an untouched Add a line sheet can indicate a navigation problem.
+  // Count a repeated pattern on today's Prep only. Typing, selecting, saving or leaving resets the run.
+  var prepAddProbe = null, prepAddStreak = null;
+  function prepAddEnd() {
+    var sample = prepAddProbe, at = performance.now();
+    prepAddProbe = null;
+    if (!sample || !sample.close || sample.epoch !== accessEpoch || sample.run !== window.LK_HEALTH.active() ||
+        !prepPlaceHere() || at - sample.at < 500 || at - sample.at > 4000) { prepAddStreak = null; return; }
+    var streak = prepAddStreak;
+    if (!streak || streak.epoch !== sample.epoch || streak.run !== sample.run || at - streak.at > 45000) {
+      streak = prepAddStreak = { at: at, n: 0, epoch: sample.epoch, run: sample.run };
+    }
+    if (++streak.n === 3) {
+      prepAddStreak = null;
+      window.LK_HEALTH.report('Prep add sheet reopened', 'Three quick closes of the untouched Prep add sheet within 45 seconds');
+    }
+  }
   function wSheetOpen(which) {
     if (which === 'rv' || S.wRv) rvShowDay(which === 'rv' ? dayNow() : '');
     S.wLog = which === 'log'; S.wRv = which === 'rv'; S.xLog = which === 'xlog'; S.pLog = which === 'plog'; S.oLog = which === 'olog';
@@ -12211,7 +12253,10 @@ if (list.length) sg('oreg', 's');
       }
       supplierPrepDraft = null;
     }
-    if (S.pLog && window.LK_PREP_EXPIRY_UI) window.LK_PREP_EXPIRY_UI.clearAdd();
+    if (S.pLog) {
+      prepAddEnd();
+      if (window.LK_PREP_EXPIRY_UI) window.LK_PREP_EXPIRY_UI.clearAdd();
+    }
     if (S.wRv) rvShowDay('');
     var back = S.wLog ? '.w-logbtn' : S.wRv ? '.w-rvbtn' : S.pLog || S.oLog ? '.nb-addline' : '.tr-logbtn', pg = sheetPg(); S.wLog = S.wRv = S.xLog = S.pLog = S.oLog = false;
     ovDone('wsheet', noBack); if (pg) justClosed(pg); draw(); focusSel(back);
@@ -18168,6 +18213,10 @@ if (list.length) sg('oreg', 's');
     var el = e.target.closest('[data-p]');
     if (!el || !S.root || !S.root.contains(el)) return;
     var a = el.getAttribute('data-p'), id = el.getAttribute('data-id'), i = +el.getAttribute('data-i'), dt = el.getAttribute('data-d');
+    if (prepAddProbe && S.pLog) {
+      if (a === 'p-log-close' && e.isTrusted && el.classList.contains('sheet-x')) prepAddProbe.close = true;
+      else { prepAddProbe = null; prepAddStreak = null; }
+    } else if (a !== 'write') prepAddStreak = null;
     if (a.indexOf('px-') === 0 && pxUI()) { pxUI().click(el,e); return; }
     if (a === 'ps-load') { psError = false; psLoad(); draw(); return; }
     if (a === 'read-retry') { readRetry(el.getAttribute('data-r')); draw(); return; }
@@ -18508,7 +18557,13 @@ if (list.length) sg('oreg', 's');
       return;
     }
     // Add a line (3 Nov 2026, work pages redesign A): the add form opens as a sheet, like Log waste
-    if (a === 'write') { wSheetOpen('plog'); return; }
+    if (a === 'write') {
+      var health = window.LK_HEALTH, run = health ? health.active() : -1;
+      if (e.isTrusted && run >= 0 && !S.pLog && S.date === dayNow() && !nightBookTrip && S.authed && !practice() &&
+          !S.text && !S.qty) prepAddProbe = { at: performance.now(), epoch: accessEpoch, run: run, close: false };
+      else prepAddStreak = null;
+      wSheetOpen('plog'); return;
+    }
     if (a === 'learn-hide') { hideLearned(id, el.getAttribute('data-hide') === '1'); return; }
     if (a === 'c-tab') { if (S.name === 'chef') chefSelect(el.getAttribute('data-t'), el.getAttribute('data-day')); return; }
     if (a === 'c-group') {
@@ -18667,6 +18722,7 @@ if (list.length) sg('oreg', 's');
   function onInput(e) {
     var el = e.target, k = el.getAttribute && el.getAttribute('data-k');
     if (!S.root || !S.root.contains(el)) return;
+    if (prepAddProbe && el.closest('.p-sheet')) { prepAddProbe = null; prepAddStreak = null; }
     clearReturnArm();
     // Removing the main item deliberately releases a parked close draft's date and section.
     if (!nightBookTrip && nightHeld[S.name] && !el.value && ['w-text', 'p-text', 'o-text'].includes(k)) delete nightHeld[S.name];
@@ -18782,6 +18838,7 @@ if (list.length) sg('oreg', 's');
   function onChange(e) {
     var el = e.target, k = el.getAttribute && el.getAttribute('data-k');
     if (!S.root || !S.root.contains(el)) return;
+    if (prepAddProbe && el.closest('.p-sheet')) { prepAddProbe = null; prepAddStreak = null; }
     if (k === 'uploads-enabled' || k === 'uploads-day') { uploadField(k, el); return; }
     if (el.hasAttribute('data-px-repeat-id') && pxUI()) { pxUI().change(el); return; }
     if (k === 'c-date') {
@@ -18839,7 +18896,7 @@ if (list.length) sg('oreg', 's');
     var f = e.target.getAttribute && e.target.getAttribute('data-p-form');
     if (f === 'uploads') { e.preventDefault(); if (uploadAllowed() && S.root && S.root.contains(e.target)) uploadSave(); return; }
     if (guest() && (f === 'add' || f === 'oadd' || f === 'wadd' || f === 'tradd')) { e.preventDefault(); if (f !== 'add' || S.text.trim()) guestAsk({ form: f }); return; }
-    if (f === 'add') { e.preventDefault(); if (!S.text.trim()) { var pt = S.root.querySelector('[data-k="p-text"]'); if (pt) pt.focus(); return; } addTyped(); }
+    if (f === 'add') { prepAddProbe = null; prepAddStreak = null; e.preventDefault(); if (!S.text.trim()) { var pt = S.root.querySelector('[data-k="p-text"]'); if (pt) pt.focus(); return; } addTyped(); }
     else if (f === 'oadd') { e.preventDefault(); addOrder(); }
     else if (f === 'wadd') { e.preventDefault(); addWaste(); }
     else if (f === 'tradd') { e.preventDefault(); addXfer(); }

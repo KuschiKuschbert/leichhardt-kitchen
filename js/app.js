@@ -446,13 +446,29 @@
   /* A tap on a main tab settles the page in from the side it comes from, as a swipe does, but shorter (16 px, 180 ms;
      head chef, 1 Dec 2026, the flatness audit). The tab bar stays put; reduced motion and Back or Forward stay still,
      since only a tab tap sets the arrival. Nothing waits for it: the page is usable at once. */
+  var tabReturns = null;
   document.addEventListener('click', function (e) {
     var link = !e.defaultPrevented && e.target.closest && e.target.closest('.tabbar a[href], .pnav a[href]');
-    if (!link || e.button || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    if (!link || e.button || e.metaKey || e.ctrlKey || e.shiftKey) { tabReturns = null; return; }
     var to = link.getAttribute('href'), tabs = navList();
     var from = tabs.findIndex(function (t) { return t[2] === location.hash; }), at = tabs.findIndex(function (t) { return t[2] === to; });
-    if (from < 0 || at < 0 || from === at) return;
+    if (from < 0 || at < 0 || from === at) { tabReturns = null; return; }
     pageSwipeArrival = { hash: to, direction: at > from ? 1 : -1, px: 16 };
+    // A short run of alternating tabs is a clue to investigate, never proof of a mistake.
+    // Count only consecutive real taps. Keep no history, names or route parameters.
+    var health = window.LK_HEALTH;
+    if (!health || !e.isTrusted) { tabReturns = null; return; }
+    var visit = health.active(), time = performance.now();
+    if (visit < 0) { tabReturns = null; return; }
+    var previous = tabReturns;
+    if (!previous || previous.visit !== visit || previous.from !== at || previous.to !== from || time - previous.start > 30000) {
+      previous = { start: time, count: 0 };
+    }
+    tabReturns = { visit: visit, from: from, to: at, count: previous.count + 1, start: previous.start };
+    if (tabReturns.count === 4) {
+      tabReturns = null;
+      health.report('Repeated tab returns', 'Four consecutive switches in 30 seconds ending on ' + tabs[at][1]);
+    }
   });
   /* A tap on a link inside the page (a recipe, a Home docket or board row) fades the new page in from 0.55 over
      0.18 s, with nothing moving (head chef's choice after the council's round 2, 1 Dec 2026, docs/navigation.md).
@@ -2441,7 +2457,7 @@
     requestAnimationFrame(function () { requestAnimationFrame(function () { app.classList.remove('cv-all'); }); });
   }
   window.addEventListener('lk-night-render', render);
-  window.addEventListener('lk-access', function () { whoMenuClose(false, true); render(); });
+  window.addEventListener('lk-access', function () { tabReturns = null; whoMenuClose(false, true); render(); });
   function render() {
     if (navBackTarget && (!history.state || history.state.lkPage !== navBackTarget)) return;
     var returning = navVisit();
@@ -2707,6 +2723,7 @@
   // Enter (the Search key) drops the phone keyboard so the results can be seen
   app.addEventListener('keydown', function (e) { if (e.target.id === 'find' && e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
   app.addEventListener('input', function (e) {
+    tabReturns = null;
     if (e.target.id === 'st-find') { stFind = e.target.value; stFilter(); return; }
     if (e.target.id !== 'find') return;
     ui.query = e.target.value;
