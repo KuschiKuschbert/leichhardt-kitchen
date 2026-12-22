@@ -412,6 +412,7 @@ row('js/prep.js pastRead() (admin Reports): a past day\'s wastage lines', { ok: 
 // transfers
 row('js/prep.js watchXOpen(): open loans listener (transferOpen, open == true)', { ok: KITCHEN, asks: KITCHEN, run: db => listen(query(C(db, 'transferOpen'), where('open', '==', true))) });
 row('js/prep.js alreadySo(): a refused transfer\'s own open loan (transferOpen, open == true and lineId)', { ok: KITCHEN, asks: KITCHEN, run: db => getDocs(query(C(db, 'transferOpen'), where('open', '==', true), where('lineId', '==', 't1'))) });
+row('js/prep.js alreadySo(): refused returns, one or a whole card (transferOpen, open == true and lineId in)', { ok: KITCHEN, asks: KITCHEN, run: db => getDocs(query(C(db, 'transferOpen'), where('open', '==', true), where('lineId', 'in', ['t1', 't2', 't3', 't4']))) });
 row('js/prep.js dashHTML() loans(): the admin Dashboard\'s open loans, one query (transferOpen, open == true)', { ok: KITCHEN, asks: GOOGLE, run: db => getDocs(query(C(db, 'transferOpen'), where('open', '==', true))) });
 row('Admin Prep reads the latest food acceptance chart matches', { ok: GOOGLE, asks: GOOGLE, run: db => getDocFromServer(D(db, 'analysis/prep-chart')) });
 row('js/prep.js dashHTML() get(): the admin Dashboard\'s nightly numbers, run health and overnight checks (analysis/dashboard, analysis/health, analysis/jobs)', { ok: GOOGLE, asks: GOOGLE, run: db => Promise.all([getDocFromServer(D(db, 'analysis/dashboard')), getDocFromServer(D(db, 'analysis/health')), getDocFromServer(D(db, 'analysis/jobs'))]) });

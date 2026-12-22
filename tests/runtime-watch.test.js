@@ -374,7 +374,12 @@ const waitHealth = (p, label) => L.waitFor(p, msg => Object.values(JSON.parse(lo
   const oldDay = L.ymd(new Date(L.NOW - 9 * 86400000)), loan = { dir: 'out', venue: 'Other venue', person: 'Jo', text: 'Butter', amount: 2, unit: 'kg', note: '', addedBy: 'Bo', addedById: 'bo', addedAt: L.NOW - 9 * 86400000, deleted: false, by: 'bo' };
   const loanAt = (day, more) => { const record = Object.assign({}, loan, day === today ? { addedAt: L.NOW - 3600000 } : {}, more); return { [at(['transfers', day, 'lines', 'loan'])]: record, [at(['transferOpen', day + '_loan'])]: { date: day, lineId: 'loan', record, open: !record.returned && !record.deleted } }; };
   const back = { returned: true, returnedBy: 'Bo', returnedById: 'bo', returnedAt: L.NOW };
+  // a card of four, returned in one tap
+  const four = (more, n = 4) => Object.assign({}, ...[1, 2, 3, 4].map(i => { const record = Object.assign({}, loan, { text: 'Item ' + i, addedAt: loan.addedAt + i * 1000 }, i <= n ? more : {}), id = 'four' + i;
+    return { [at(['transfers', oldDay, 'lines', id])]: record, [at(['transferOpen', oldDay + '_' + id])]: { date: oldDay, lineId: id, record, open: !record.returned } }; }));
+  const allBtn = '.tr-outstanding [data-p="tr-return-all"]';
   const doubles = [
+    ['Mark all 4 returned', '#/transfers', four({}), allBtn, '/transfers/', four(back), 'ann'],
     ['Undo clear', '#/fn/gone', { [at(['functions', 'gone'])]: cleared }, '[data-fn="clear"][data-v="undo"]', '/functions/gone$', { [at(['functions', 'gone'])]: gone }],
     ['Mark returned, today\'s loan', '#/transfers', loanAt(today), '.tr-outstanding [data-p="tr-return"]', '/transfers/', loanAt(today, back), 'ann'],
     ['Mark returned, an older loan', '#/transfers', loanAt(oldDay), '.tr-outstanding [data-p="tr-return"]', '/transfers/', loanAt(oldDay, back), 'ann'],
@@ -395,6 +400,12 @@ const waitHealth = (p, label) => L.waitFor(p, msg => Object.values(JSON.parse(lo
     ok((await saves(p)).length === (first ? 0 : 1), label + (first ? ' already done on another device is no failed save' : ' refused with nothing done is a failed save') + ' ' + JSON.stringify(await saves(p)));
     await p.context().close();
   }
+  p = await L.open(b, '#/transfers', Object.assign({ who: 'ann', width: 1280, height: 900, wait: 1800, extra: four({}) }, race));
+  await p.locator(allBtn).first().waitFor();
+  await p.evaluate(rows => window.__race('/transfers/', [rows]), four(back, 3));
+  await p.locator(allBtn).first().click(); await waitHealth(p, 'Save refused');
+  ok((await saves(p)).length === 1, 'Mark all 4 returned, three done on another device and one still out: a failed save');
+  await p.context().close();
   // the cook looks at another app before the answer: a refusal still counts, a lost connection behind it does not
   for (const [code, name, n] of [['permission-denied', 'Save refused', 1], ['unavailable', 'Save connection failure', 0]]) {
     p = await L.open(b, '#/prep', { who: 'ann' });

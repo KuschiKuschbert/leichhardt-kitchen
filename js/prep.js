@@ -1477,7 +1477,7 @@
      same loan returned, the morning's rolled lines when two devices open the day together. That is no failed save, so a
      refused write is looked at once on the server before it counts: is every record it wrote already as it would have
      left it? Who and when may differ (soIn()). No sure answer is no, and more than three records are not looked at: it
-     counts. Costs one read a record, or today's list for rolled lines, only after a refusal. */
+     counts. Costs one read a record, one look for all returns, or today's list for rolled lines, only after a refusal. */
   function alreadySo(ops) {
     if (rolledDay(ops)) return fb.fs.getDocs(rolledDay(ops)).then(function (sn) {
       return sn.docs.some(function (d) { return !(d.metadata && d.metadata.hasPendingWrites) && ops.some(function (op) { return writeParts(op).slice(-1)[0] === d.id; }); });
@@ -1487,13 +1487,19 @@
       if (parts[2] === 'transferOpen') { opens[parts[3]] = data; return false; }
       return savesWork(op) && !(parts[2] === 'config' && Object.keys(data).join() === 'pastEdit');   // the note that a past day changed
     });
+    /* Returns, one or a whole card (Mark all returned): a return is for a loan still open, so one that has left the open
+       list was closed on another device first, returned or removed. Which one is not asked: the rules hide a closed older
+       loan from a cook, and either way nothing is owed. One look for all of them, up to the 30 ids a query takes; it reads
+       those still open, at least 1. Any still open: the return is still to do, and it counts. */
+    var backs = work.map(function (op) { var parts = writeParts(op); return parts[2] === 'transfers' && (op[2] || {}).returned === true && opens[parts[3] + '_' + parts[5]] ? parts : null; });
+    if (work.length && backs.every(Boolean)) return work.length > 30 ? Promise.resolve(false) : fb.fs.getDocsFromServer(fb.fs.query(colRef('transferOpen'), fb.fs.where('open', '==', true), fb.fs.where('lineId', 'in', backs.map(function (x) { return x[5]; })))).then(function (sn) {
+      return !(sn.metadata && sn.metadata.hasPendingWrites) && !sn.docs.some(function (d) { return backs.some(function (x) { return d.id === x[3] + '_' + x[5]; }); });
+    }).catch(function () { return false; });
     if (!work.length || work.length > 3 || work.some(function (op) { return op[0] === 'del' || !op[2] || !factIn(op[2]); })) return Promise.resolve(false);
     return Promise.all(work.map(function (op) {
       var parts = writeParts(op), open = parts[2] === 'transfers' ? opens[parts[3] + '_' + parts[5]] : null;
-      // a return is for a loan still open, so one that has left the open list was closed on another device first, returned
-      // or removed. Which one is not asked: the rules hide a closed older loan from a cook, and either way nothing is owed.
-      // A cook reads only today's transfers, so any other change to an older loan is looked up in the open list too
-      var line = open && (op[2].returned === true || parts[3] !== dayNow() && !wAll()) ? true : fb.fs.getDocFromServer(op[1]).then(function (sn) {
+      // a cook reads only today's transfers, so a change to an older loan is looked up in the open list
+      var line = open && parts[3] !== dayNow() && !wAll() ? true : fb.fs.getDocFromServer(op[1]).then(function (sn) {
         return sn.exists() && !(sn.metadata && sn.metadata.hasPendingWrites) && soIn(op[2], sn.data(), op[0] === 'set' && !op[3], !!op[3]);
       });
       var list = !open || line !== true && !open.open ? true : fb.fs.getDocsFromServer(fb.fs.query(colRef('transferOpen'), fb.fs.where('open', '==', true), fb.fs.where('lineId', '==', open.lineId))).then(function (sn) {
