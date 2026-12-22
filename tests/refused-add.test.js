@@ -3,12 +3,18 @@
 // for signal is not a refusal: it stays until the server answers. Prep, Orders, Wastage and Transfers share the receipt.
 const L = require('./lib');
 const { R, ok } = L.results(), { txt } = L;
-const BAD = () => /Not saved/.test((document.querySelector('.p-toast-bad') || {}).textContent || '');
+const BAD = () => /Not saved|may not be saved/.test((document.querySelector('.p-toast-bad') || {}).textContent || '');
 const receipt = p => p.evaluate(() => [...document.querySelectorAll('.just-r .just-l')].map(l => l.querySelector('.just-n').textContent.trim() + (l.querySelector('[data-p="just-undo"]') ? ' [Undo]' : '')));
 const saved = (p, text) => p.evaluate(t => Object.entries(window.__fake.dump()).filter(([k, v]) => !/\/(?:learned|transferOpen)\//.test(k) && v && v.text === t && !v.deleted).length, text);
 const deny = (p, pattern) => p.evaluate(s => { window.__fake.deny = s ? new RegExp(s) : null; }, pattern || '');
 const undos = p => p.evaluate(() => [...document.querySelectorAll('.p-toasts button')].map(b => b.textContent.trim()).filter(t => /^Undo/.test(t)));
 const add = async (p, text) => { await p.fill('#p-text', text); await p.press('#p-text', 'Enter'); };
+// the server says no to what is still waiting: failHeld() alone leaves the rows in the stand-in's store
+const refuseHeld = (p, text) => p.evaluate(t => {
+  const all = window.__fake.dump(); window.__fake.mode = 'ok';
+  Object.keys(all).filter(k => /\/(?:items|lines)\//.test(k) && all[k].text === t).forEach(k => window.__fake.write(k, null));
+  window.__fake.failHeld('permission-denied');
+}, text);
 const refused = async p => { await L.waitFor(p, BAD); await L.settle(p, 300); };
 
 (async () => {
@@ -56,7 +62,7 @@ const refused = async p => { await L.waitFor(p, BAD); await L.settle(p, 300); };
     ok((await receipt(p)).length === 2, 'waiting: the second line is listed while it waits');
     // the cook has started the next line by the time the answer comes
     await p.fill('#p-text', 'Peel garlic');
-    await p.evaluate(() => { window.__fake.mode = 'ok'; window.__fake.failHeld('permission-denied'); });
+    await refuseHeld(p, 'Blanch beans');
     await refused(p);
     ok(JSON.stringify(await receipt(p)) === '["Reduce stock to Sauce [Undo]"]', 'late refusal: only that line leaves the receipt ' + JSON.stringify(await receipt(p)));
     ok(await p.inputValue('#p-text') === 'Peel garlic' && /Blanch beans/.test(await txt(p, '.p-toast-bad') || '') && !/still in the box/.test(await txt(p, '.p-toast-bad') || ''), 'late refusal: the line being typed is left alone, and the slip names the one not saved (' + await txt(p, '.p-toast-bad') + ')');
@@ -71,7 +77,7 @@ const refused = async p => { await L.waitFor(p, BAD); await L.settle(p, 300); };
     await p.fill('#p-section', 'Sauce'); await add(p, 'Pick mint'); await L.waitFor(p, () => LK_PREP.unsent());
     await L.tap(p, '.p-sheet .sheet-x[data-p="p-log-close"]'); await L.settle(p, 300);
     ok(/^Added Pick mint/.test(await txt(p, '.p-toast[data-toast="new"] .p-toast-msg') || ''), 'closed: the slip names the line still waiting');
-    await p.evaluate(() => { window.__fake.mode = 'ok'; window.__fake.failHeld('permission-denied'); });
+    await refuseHeld(p, 'Pick mint');
     await refused(p);
     ok(!(await undos(p)).length, 'closed: no Undo is left for a line that was not saved ' + JSON.stringify(await undos(p)));
     ok(!(await p.evaluate(() => [...document.querySelectorAll('.lk-stamp.is-new')].some(e => /Pick mint/.test((e.closest('.nb-row') || {}).textContent || '')))), 'closed: the refused line wears no New stamp');
@@ -87,7 +93,7 @@ const refused = async p => { await L.waitFor(p, BAD); await L.settle(p, 300); };
     await p.evaluate(() => { window.__fake.mode = 'ok'; });
     await quick(p, 'Mise onions'); await L.settle(p, 300);
     ok(JSON.stringify(await undos(p)) === '["Undo","Undo added Make aioli to Sauce"]', 'quick adds: both offer Undo while the first waits ' + JSON.stringify(await undos(p)));
-    await p.evaluate(() => window.__fake.failHeld('permission-denied'));
+    await refuseHeld(p, 'Make aioli');
     await refused(p);
     ok(JSON.stringify(await undos(p)) === '["Undo added Mise onions to Larder"]', 'quick adds: only the refused one loses its Undo ' + JSON.stringify(await undos(p)));
     ok(/^Not saved: Make aioli\. Ask the head chef\./.test(await txt(p, '.p-toast-bad') || ''), 'quick adds: the slip names the refused one (' + await txt(p, '.p-toast-bad') + ')');
@@ -128,6 +134,82 @@ const refused = async p => { await L.waitFor(p, BAD); await L.settle(p, 300); };
     await deny(p); await p.evaluate(() => document.querySelector('.tr-sheet form [type="submit"]').click()); await L.settle(p, 500);
     ok(await saved(p, 'Cream') === 1 && (await receipt(p)).length === 1, 'transfers: the retry logs one transfer');
     ok(!p.errors.length, 'transfers: no page errors ' + p.errors.join(' | '));
+    await p.context().close();
+
+    // one pick-up, two items, one refused: only that one goes back in the form, the saved one keeps the receipt and Undo
+    for (const bad of ['Flour', 'Cream']) {
+      const good = bad === 'Flour' ? 'Cream' : 'Flour';
+      p = await L.open(b, '#/transfers', { who: 'sam', width: 390, wait: 1500 });
+      await L.xLog(p);
+      await p.fill('#tr-venue', 'Riviera'); await p.fill('#tr-person', 'Tom'); await p.fill('#tr-text', 'Cream'); await p.fill('#tr-amt', '2');
+      await p.evaluate(() => document.querySelector('.tr-sheet [data-p="tr-bk-add"]').click()); await L.settle(p, 200);
+      await p.fill('#tr-text', 'Flour'); await p.fill('#tr-amt', '5');
+      await p.evaluate(t => { window.__n = 0; const at = t === 'Cream' ? 1 : 2; window.__fake.deny = { test: k => /\/transfers\//.test(k) && ++window.__n === at }; }, bad);
+      await p.evaluate(() => document.querySelector('.tr-sheet form [type="submit"]').click()); await refused(p);
+      rc = await receipt(p);
+      ok(await saved(p, good) === 1 && !(await saved(p, bad)) && rc.length === 1 && rc[0].indexOf(good + ' ') === 0 && /\[Undo\]$/.test(rc[0]), 'pick-up, ' + bad + ' refused: ' + good + ' keeps the receipt and its Undo ' + JSON.stringify(rc));
+      const form = await p.evaluate(() => ({ basket: [...document.querySelectorAll('.tr-basket li')].map(x => x.textContent.trim()), text: document.querySelector('#tr-text').value, venue: document.querySelector('#tr-venue').value }));
+      ok((bad === 'Flour' ? form.text === 'Flour' && !form.basket.length : !form.text && form.basket.length === 1 && /Cream/.test(form.basket[0])) && form.venue === 'Riviera', 'pick-up, ' + bad + ' refused: only it is back in the form ' + JSON.stringify(form));
+      ok(new RegExp('^Not saved: ' + bad + '\\.').test(await txt(p, '.p-toast-bad') || ''), 'pick-up: the slip names ' + bad + ' (' + await txt(p, '.p-toast-bad') + ')');
+      await deny(p); await p.evaluate(() => document.querySelector('.tr-sheet form [type="submit"]').click()); await L.settle(p, 500);
+      ok(await saved(p, 'Cream') === 1 && await saved(p, 'Flour') === 1 && (await receipt(p)).length === 2, 'pick-up, ' + bad + ' refused: the retry logs each item once ' + JSON.stringify(await receipt(p)));
+      await p.evaluate(t => [...document.querySelectorAll('.just-r .just-l')].filter(l => l.textContent.indexOf(t) >= 0).forEach(l => { const u = l.querySelector('[data-p="just-undo"]'); if (u) u.click(); }), good); await L.settle(p, 400);
+      ok(!(await saved(p, good)) && await saved(p, bad) === 1, 'pick-up, ' + bad + ' refused: the kept Undo takes back ' + good + ' only');
+      ok(!p.errors.length, 'pick-up: no page errors ' + p.errors.join(' | '));
+      await p.context().close();
+    }
+
+    // the answer is lost on the way. The entry landed: its receipt and Undo stay, and nobody is told to log it again
+    const waste = async p => { await p.fill('#w-text', 'Bread'); await p.fill('#w-amt', '2'); await p.evaluate(() => document.querySelector('[data-p="wreason"]').click()); await L.settle(p, 150); await p.evaluate(() => document.querySelector('.w-sheet form [type="submit"]').click()); };
+    p = await L.open(b, '#/waste', { who: 'sam', width: 390, wait: 1500 });
+    await L.wLog(p); await p.evaluate(() => { window.__fake.lose = /\/waste\//; }); await waste(p); await L.settle(p, 800);
+    ok(await saved(p, 'Bread') === 1 && /^\["Bread.*\[Undo\]"\]$/.test(JSON.stringify(await receipt(p))) && !(await p.$('.p-toast-bad')) && await p.inputValue('#w-text') === '', 'lost answer, saved: the receipt stands and the form stays empty ' + JSON.stringify([await receipt(p), await txt(p, '.p-toast-bad')]));
+    await p.context().close();
+    // it did not land: refused like any other. Nobody can tell: the slip says so
+    for (const there of [true, false]) {
+      p = await L.open(b, '#/waste', { who: 'sam', width: 390, wait: 1500 });
+      await L.wLog(p); await p.evaluate(() => { window.__fake.mode = 'hold'; }); await waste(p); await L.waitFor(p, () => LK_PREP.unsent());
+      await p.evaluate(look => { const all = window.__fake.dump(); Object.keys(all).filter(k => /\/waste\//.test(k) && all[k].text === 'Bread').forEach(k => window.__fake.write(k, null)); window.__fake.mode = 'ok'; if (!look) window.__fake.failReads = /\/waste\//; window.__fake.failHeld('unavailable'); }, there);
+      await refused(p);
+      const say = await txt(p, '.p-toast-bad') || '';
+      ok(!(await receipt(p)).length && await p.inputValue('#w-text') === 'Bread' && (there ? /^Not saved: Bread\. Check the connection/ : /^Bread may not be saved\. Check the list before you add it again\./).test(say), 'lost answer, ' + (there ? 'not on the server' : 'nobody can tell') + ': ' + say);
+      await p.context().close();
+    }
+
+    // the next line's amount is typed before its name, on each page
+    p = await L.open(b, '#/prep', { who: 'sam', width: 390, wait: 1500 });
+    await L.pLog(p);
+    await p.evaluate(() => { window.__fake.mode = 'hold'; });
+    await p.fill('#p-qty', '2 kg'); await add(p, 'Pick mint'); await L.waitFor(p, () => LK_PREP.unsent());
+    await p.fill('#p-qty', '5 kg'); await refuseHeld(p, 'Pick mint'); await refused(p);
+    ok(await p.inputValue('#p-qty') === '5 kg' && await p.inputValue('#p-text') === '' && /^Not saved: Pick mint\. Ask the head chef\./.test(await txt(p, '.p-toast-bad') || '') && !/Your text/.test(await txt(p, '.p-toast-bad') || ''), 'next amount typed: it stays, and the slip names the refused line (' + await txt(p, '.p-toast-bad') + ')');
+    await p.context().close();
+
+    // the sheet closed, or another page open, by the time the answer comes: the slip names the line and says where it is
+    for (const away of [false, true]) {
+      p = await L.open(b, '#/prep', { who: 'sam', width: 390, wait: 1500 });
+      await L.pLog(p);
+      await p.evaluate(() => { window.__fake.mode = 'hold'; });
+      await add(p, 'Pick mint'); await L.waitFor(p, () => LK_PREP.unsent());
+      await L.tap(p, '.p-sheet .sheet-x[data-p="p-log-close"]'); await L.settle(p, 300);
+      if (away) { await p.evaluate(() => { location.hash = '#/recipes'; }); await L.settle(p, 400); }
+      await refuseHeld(p, 'Pick mint'); await refused(p);
+      ok(/^Not saved: Pick mint\. Ask the head chef\. Your text is kept in the add box on the prep list\./.test(await txt(p, '.p-toast-bad') || ''), (away ? 'on Recipes' : 'sheet closed') + ': the slip says which line and where it is (' + await txt(p, '.p-toast-bad') + ')');
+      if (away) { await p.evaluate(() => { location.hash = '#/prep'; }); await L.settle(p, 500); }
+      await L.pLog(p); ok(await p.inputValue('#p-text') === 'Pick mint', (away ? 'on Recipes' : 'sheet closed') + ': the words are there');
+      await p.context().close();
+    }
+
+    // the screen locks while a refused save checks the PIN: the old answer says nothing to whoever comes next
+    p = await L.open(b, '#/prep', { who: 'sam', deviceMode: 'shared', width: 390, wait: 1500 });
+    await L.pLog(p);
+    await deny(p, '/items/');
+    await p.evaluate(() => { const deny = window.__fake.deny; window.__fake.deny = { test: k => { const no = deny.test(k); if (no) window.__fake.mode = 'hold'; return no; } }; });
+    await add(p, 'Pick mint');
+    await L.waitFor(p, () => /Checking your PIN/.test(LK_PREP.state.toast));
+    await p.evaluate(() => LK_PREP.nightLock()); await L.waitFor(p, () => LK_PREP.state.privacyLocked);
+    await p.evaluate(() => { LK_PREP.state.toast = ''; window.__fake.mode = 'ok'; window.__fake.release(); }); await L.settle(p, 500);
+    ok(!/Ask the head chef|Sign in again/.test(await p.evaluate(() => LK_PREP.state.toast || '')), 'locked during the PIN check: its late answer shows no old slip');
     await p.context().close();
   } finally {
     await b.close();

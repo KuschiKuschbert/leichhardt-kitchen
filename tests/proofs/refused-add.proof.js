@@ -37,5 +37,22 @@ module.exports = {
     await P.check('The slip names Reduce stock, and Peel garlic is left in the box', async () => /Not saved: Reduce stock/.test(await L.txt(p, '.p-toast-bad') || '') && await p.inputValue('#p-text') === 'Peel garlic');
     await P.check('No sideways scroll and no page errors', async () => !(await L.overflow(p)) && p.errors.length === 0);
     await p.context().close();
+    const t = await L.open(b, '#/transfers', { who: 'sam', width: 390, height: 844, wait: 1500 });
+    const log = () => t.evaluate(() => document.querySelector('.tr-sheet form [type="submit"]').click());
+    const listed = () => t.evaluate(() => [...document.querySelectorAll('.just-r .just-l')].map(l => l.querySelector('.just-n').textContent.trim() + (l.querySelector('[data-p="just-undo"]') ? ' [Undo]' : '')).join(' | '));
+    const times = text => t.evaluate(x => Object.entries(window.__fake.dump()).filter(([k, v]) => /\/transfers\//.test(k) && v.text === x && !v.deleted).length, text);
+    await P.step('Transfers: a pick-up of Cream and Flour, and the stand-in refuses Flour', t, async () => {
+      await L.xLog(t);
+      await t.fill('#tr-venue', 'Riviera'); await t.fill('#tr-person', 'Tom'); await t.fill('#tr-text', 'Cream'); await t.fill('#tr-amt', '2');
+      await t.evaluate(() => document.querySelector('.tr-sheet [data-p="tr-bk-add"]').click()); await L.settle(t, 200);
+      await t.fill('#tr-text', 'Flour'); await t.fill('#tr-amt', '5');
+      await t.evaluate(() => { let n = 0; window.__fake.deny = { test: k => /\/transfers\//.test(k) && ++n === 2 }; });
+      await log(); await L.waitFor(t, () => /Not saved/.test((document.querySelector('.p-toast-bad') || {}).textContent || ''), null, 5000); await L.settle(t, 300);
+    });
+    await P.check('Cream was saved: it stays listed with its Undo', async () => await times('Cream') === 1 && /^Cream .*\[Undo\]$/.test(await listed()));
+    await P.check('Only Flour is back in the form', async () => await t.inputValue('#tr-text') === 'Flour' && !(await t.$('.tr-basket')));
+    await P.step('The save works again: Sam logs Flour', t, async () => { await t.evaluate(() => { window.__fake.deny = null; }); await log(); await L.settle(t, 500); });
+    await P.check('Cream and Flour are each logged once', async () => await times('Cream') === 1 && await times('Flour') === 1);
+    await t.context().close();
   }
 };

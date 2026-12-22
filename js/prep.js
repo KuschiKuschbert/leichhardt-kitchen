@@ -635,10 +635,31 @@
     if (S.toastOld && on(S.toastOld.act)) { clearTimeout(toastOldTimer); S.toastOld = null; }
     if (on(plainAct)) plainAway();
   }
+  // the receipt of a pick-up some of whose items were refused goes on for the rest: its words, slip, chip and Undo
+  function justKeep(e, id, say) {
+    var was = e.id, words = [e.msg, e.plain], on = function (act) { return !!act && act.line === was; };
+    function next(t) { return t === words[0] ? say.msg : t === words[1] ? say.plain : t; }
+    if (S.toast) S.toast = next(S.toast);
+    if (S.toastOld && on(S.toastOld.act)) { S.toastOld.msg = next(S.toastOld.msg); S.toastOld.act.line = id; }
+    if (on(S.toastAct)) S.toastAct.line = id;
+    if (on(plainAct)) { plainAct.line = id; var el = plainEl && plainEl.querySelector('.p-toast-msg'); if (el) el.textContent = next(el.textContent); }
+    e.id = id; e.text = say.text; e.more = say.more; e.msg = say.msg; e.plain = say.plain;
+  }
   /* Every add on Prep, Orders, Wastage and Transfers watches its save here. A save still waiting for signal has not
-     answered, so its receipt stays; only a save that failed drops it. text: the line, for failed() to name. */
-  function addWatch(save, ids, text, restore) {
-    save.then(null, function (e) { justDrop(ids); failed(e, restore, text); draw(); });
+     answered, so its receipt stays; only a save that failed drops it. An answer lost on the way is not a no: the line is
+     looked for on the server first (one read, only then), and one that is there keeps its receipt and Undo, so nobody
+     adds it twice. pg: p, o, w or x. ref: the line. text: its words for the slip, or a function that gives them.
+     drop: takes it off a receipt it shares (a pick-up), instead of justDrop(). */
+  function addWatch(save, pg, ref, text, restore, drop) {
+    var epoch = accessEpoch;
+    function no(e) { if (drop) drop(); else justDrop(ref.id); failed(e, restore, typeof text === 'function' ? text() : text, pg); draw(); }
+    save.then(null, function (e) {
+      if (!e || ['unavailable', 'deadline-exceeded', 'aborted', 'internal', 'unknown'].indexOf(e.code) < 0) { no(e); return; }
+      if (epoch !== accessEpoch) return;
+      Promise.race([fb.fs.getDocFromServer(ref), new Promise(function (yes, late) { setTimeout(function () { late({ code: 'unavailable' }); }, 8000); })]).then(function (sn) {
+        if (epoch === accessEpoch && !sn.exists()) no(e);
+      }, function () { if (epoch === accessEpoch) no({ code: 'unavailable', unsure: true }); });
+    });
   }
   function justUndo(id) {
     var e = justList.filter(function (x) { return x.id === id; }).pop();
@@ -1170,25 +1191,35 @@
      page shows but the rules do not give, or rules published behind the code), where signing in again would only
      loop. One small write any PIN holder may make (their own activity record) tells the two apart.
      Other errors stay up for 12 seconds with an OK button, so nobody misses them.
-     name: the line, said when nothing went back in a box (a one-tap add, or restore returned false because the box holds
-     the next line already), so the cook knows which one to add again. */
-  function failed(e, restore, name) {
-    var back = typeof restore === 'function' && restore() !== false, what = !back && name ? ': ' + slipName(name) : '';
+     name: the line an add was for, so the cook knows which one. pg (p, o, w or x): the list it was for. The words go
+     back in that list's box unless the next line is being written there (restore returns false), and the slip says where
+     they are: the box on screen, or the add box on that page. e.unsure: nobody could say if it was saved (addWatch()). */
+  var FORM_AT = { p: ['p-text', 'the prep list'], o: ['o-text', 'the order list'], w: ['w-text', 'Wastage'], x: ['tr-text', 'Transfers'] };
+  function failed(e, restore, name, pg) {
+    var back = typeof restore === 'function' && restore() !== false, what = name ? ': ' + slipName(name) : '';
+    function kept() {
+      if (!back) return '';
+      var at = FORM_AT[pg], box = at && S.root && document.body.contains(S.root) && S.root.querySelector('[data-k="' + at[0] + '"]');
+      return !at || box && box.getClientRects().length ? ' Your text is still in the box.' : ' Your text is kept in the add box on ' + at[1] + '.';
+    }
     if (e && e.terminalWork) return;
     dropUndo();
     if (e && e.code === 'permission-denied' && S.authed && S.who && S.name !== 'admin') {
-      var p = who(), kept = back ? ' Your text is still in the box.' : '';
+      var p = who(), epoch = accessEpoch;
       toast('Not saved' + what + '. Checking your PIN...', null, 12000);
       if (functionOnly()) return;
     sset(docRef('activity', S.who), { name: p ? p.name : '', lastSeen: now() }, true).then(function () {
-        toast('Not saved' + what + '. Ask the head chef.' + kept, { label: 'OK', fn: function () {} }, 0, 'bad');
+        if (epoch !== accessEpoch) return;   // locked, or someone else signed in, meanwhile
+        toast('Not saved' + what + '. Ask the head chef.' + kept(), { label: 'OK', fn: function () {} }, 0, 'bad');
       }, function () {
+        if (epoch !== accessEpoch) return;
         pickName(S.who);
-        toast((what ? 'Not saved' + what + '. Sign in again with your PIN.' : 'Not saved: sign in again with your PIN.') + kept, { label: 'OK', fn: function () {} }, 0, 'bad');
+        toast((what ? 'Not saved' + what + '. Sign in again with your PIN.' : 'Not saved: sign in again with your PIN.') + kept(), { label: 'OK', fn: function () {} }, 0, 'bad');
       });
       return;
     }
-    toast('Not saved' + what + '. Check the connection and try again.', { label: 'OK', fn: function () {} }, 0, 'bad');
+    if (e && e.unsure) { toast((name ? slipName(name) : 'This') + ' may not be saved. Check the list before you add it again.' + kept(), { label: 'OK', fn: function () {} }, 0, 'bad'); return; }
+    toast('Not saved' + what + '. Check the connection and try again.' + (pg ? kept() : ''), { label: 'OK', fn: function () {} }, 0, 'bad');
   }
   /* Writes still waiting for the server. With no signal Firestore queues them and sends them later, so the page looks
      saved when nobody else can see the change yet. Since 26 Oct 2026 (#387, memoryLocalCache) that queue lives only in
@@ -3775,7 +3806,7 @@
     if (closingPrep && d === closingPrep.day) data.dupOk = true;
     amtOn(data); practiceOn(data);
     var pr = companionOps ? W([['set', ref, data]].concat(companionOps)) : sset(ref, data);
-    pr.id = ref.id;
+    pr.id = ref.id; pr.ref = ref;
     if (S.pLog && S.name === 'prep') nightBookAck('prep', pr);
     return pr;
   }
@@ -3897,7 +3928,7 @@
       return;
     }
     var made = newItem(Object.assign({ text: t.slice(0, 160), qty: S.qty.trim().slice(0, 40), station: sec, recipe: rm ? rm.id : '' }, fixed ? { orig: typedAs.slice(0, 160) } : {}));
-    addWatch(made, made.id, t, function () { if (S.text.trim()) return false; S.text = typedAs; S.qty = q0; });
+    addWatch(made, 'p', made.ref, t, function () { if (S.text.trim() || S.qty.trim()) return false; S.text = typedAs; S.qty = q0; });
     noteSection(sec); bump({ added: 1, lastAdded: now() });
     if (pr.changes.length || secInfo.from) {
       var ch = pr.changes, mid = made.id, dte = S.date, sf = secInfo.from;
@@ -3931,7 +3962,7 @@
       return;
     }
     var made = newItem({ text: (r.short || r.name), recipe: r.id, qty: S.qty.trim().slice(0, 40), station: sec });
-    addWatch(made, made.id, r.short || r.name, function () { if (!S.qty.trim()) S.qty = q0; return false; });   // a tapped recipe has no words to put back
+    addWatch(made, 'p', made.ref, r.short || r.name, function () { if (!S.text.trim() && !S.qty.trim()) S.qty = q0; return false; });   // a tapped recipe has no words to put back
     noteSection(sec); bump({ added: 1, lastAdded: now() });
     S.qty = ''; S.recipeSearch = ''; S.recipeOpen = false; S.recipeAll = false;
     if (secInfo.from) { S.section = sec; var sf = secInfo.from, mid = made.id, dte = S.date; justMark(mid); justAdd('p', mid, r.short || r.name, 'to ' + sec, 'Added ' + slipName(r.short || r.name) + ' to ' + sec, prepUndo(dte, mid)); toast('Added ' + slipName(r.short || r.name) + ', section ' + sf + ' corrected to ' + sec, { label: 'Undo', line: mid, fn: function () { keepSection(sf); noteSection(sf); S.section = sf; supd(itemRef(dte, mid), { station: sf }).catch(failed); } }); }
@@ -4369,7 +4400,7 @@
     toast('Planned for tomorrow: ' + tp.text + (tp.qty ? ', ' + tp.qty : '') + '.', { label: 'Add anyway', fn: function () {
       if (!nightPrepRepeat(binding, dte, data.station)) return;
       var made = newItem(Object.assign({}, data, { dupOk: true }), dte);   // kept apart: the rollover copies it next to the plan
-      addWatch(made, made.id, data.text);
+      addWatch(made, 'p', made.ref, data.text);
       if (after) after();
       addedToast(data.station, dte, made.id, data.text);
     } });
@@ -4810,7 +4841,7 @@
       if (y && !y.deleted) Object.keys(prev).forEach(function (k) { if (JSON.stringify(y[k]) === JSON.stringify(up[k])) back[k] = prev[k]; });
       if (Object.keys(back).length) supd(itemRef(dte, tw.id), back).catch(failed);
       var made = newItem(Object.assign({}, data, { dupOk: true }));   // kept apart, so it keeps its own link (fnFor) if it had one
-      addWatch(made, made.id, data.text);
+      addWatch(made, 'p', made.ref, data.text);
       if (after) after();
       addedToast(data.station, dte, made.id, data.text);
     } });
@@ -4990,7 +5021,7 @@
     var tp = tmrTwin(text);
     if (tp) { tmrTwinSay(tp, { text: text.slice(0, 160), station: sec, recipe: rm ? rm.id : '', qty: uq }, function () { noteSection(sec); bump({ added: 1, lastAdded: now() }); }); return; }
     var made = newItem({ text: text.slice(0, 160), station: sec, recipe: rm ? rm.id : '', qty: uq });
-    addWatch(made, made.id, text);
+    addWatch(made, 'p', made.ref, text);
     noteSection(sec); bump({ added: 1, lastAdded: now() });
     addedToast(sec, dte, made.id, text);
   }
@@ -7869,7 +7900,7 @@
     var link = x.fids && x.fids.length ? { fnFor: x.fids.slice(0, 4) } : {};
     if (tw) { addToTwin(tw, Object.assign({ text: x.text.slice(0, 160), station: sec, recipe: x.recipe, qty: x.qty }, link), function () { noteSection(sec); bump({ added: 1, lastAdded: now() }); }); return; }
     var made = newItem(Object.assign({ text: x.text.slice(0, 160), station: sec, recipe: x.recipe || (matchRecipe(x.text) || {}).id || '', qty: x.qty }, link));
-    addWatch(made, made.id, x.text);
+    addWatch(made, 'p', made.ref, x.text);
     noteSection(sec); bump({ added: 1, lastAdded: now() });
     addedToast(sec, dte, made.id, x.text);
   }
@@ -11077,7 +11108,7 @@
     var ordered = sset(ref, practiceOn(amtOn(Object.assign({ text: t, qty: q, recipes: hit ? hit.ids : [], addedBy: p ? p.name : '', addedById: p ? p.id : '', addedAt: now(), ordered: false, deleted: false, orig: t !== typed ? typed.slice(0, 120) : '' }, station, need ? { need: need } : {}))));
     nightBookAck('orders', ordered);
     ordered.then(ordReload, function () {});
-    addWatch(ordered, ref.id, t, reg ? undefined : function () { if (S.otext.trim()) return false; S.otext = typed; S.oqty = q; S.oneed = need; });
+    addWatch(ordered, 'o', ref, t, reg ? undefined : function () { if (S.otext.trim() || S.oqty.trim() || S.oneed) return false; S.otext = typed; S.oqty = q; S.oneed = need; });
     /* like the prep list: Undo takes the line back, or after a spelling fix puts back what was typed */
     if (oFix) toast('Added, corrected ' + oFix, { label: 'Undo', line: ref.id, fn: function () { keepWords(pr.changes); supd(ref, { text: typed.slice(0, 120), orig: '' }).then(ordReload, failed); } });
     var oUndo = function () { supd(ref, { deleted: true, deletedBy: (me() || {}).name || '', deletedAt: now() }).then(ordReload, failed); };
@@ -11942,7 +11973,7 @@ if (list.length) sg('oreg', 's');
     var logged = sset(ref, practiceOn({ text: t, amount: amt, unit: f.unit, reason: f.reason, action: f.act.trim().slice(0, 120), station: sec, recipe: rm ? rm.id : '',
       addedBy: p ? p.name : '', addedById: p ? p.id : '', addedAt: now(), deleted: false }));
     nightBookAck('waste', logged);
-    addWatch(logged, ref.id, t, function () { if (S.wf.text.trim()) return false; S.wf = f; });
+    addWatch(logged, 'w', ref, t, function () { if (S.wf.text.trim() || String(S.wf.amt).trim() || S.wf.reason || S.wf.act.trim()) return false; S.wf = f; });
     if (sec) noteSection(sec);
     if (f.fill) sg('wfill', 't');
     // a section the book filled for this item is not kept for the next one (like keptSection() on Prep); a typed one is
@@ -12188,7 +12219,7 @@ if (list.length) sg('oreg', 's');
     var dte = dayNow(), t = String(x.text || '').slice(0, 160), sec = lineSec(x), rm = matchRecipe(t);
     var made = newItem({ text: t, station: sec, recipe: rm ? rm.id : '', qty: usualQty(t) || '' }, dte);
     S.wAgain[k] = made.id;
-    addWatch(made, made.id, t, function () { delete S.wAgain[k]; return false; });
+    addWatch(made, 'p', made.ref, t, function () { delete S.wAgain[k]; return false; });
     draw();
     toast('Added to the prep list' + (sec ? ', ' + sec : ''), { label: 'Undo', line: made.id, fn: function () { delete S.wAgain[k]; draw(); supd(itemRef(dte, made.id), { deleted: true, deletedBy: (me() || {}).name || '', deletedAt: now() }).catch(failed); } });
   }
@@ -12661,29 +12692,48 @@ if (list.length) sg('oreg', 's');
       // a millisecond apart, so the pick-up keeps the order it was written in
       var record = practiceOn({ dir: dir, venue: venue, person: person, text: it.t, amount: it.amt, unit: it.unit, note: note,
         addedBy: p ? p.name : '', addedById: p ? p.id : '', addedAt: at + k, deleted: false });
-      saved.push({ id: ref.id, record: record });
+      saved.push({ id: ref.id, record: record, it: it });
     });
-    // one receipt, kept under its first item, covers the pick-up: any item not saved takes it away
-    saved.forEach(function (x, k, all) {
-      addWatch(xWrite(date, x.id, x.record), [x.id, all[0].id], items[k].t, function () {
-        if (S.xf === f) return;   // an earlier item of this pick-up already put the form back
-        if (S.xf.text.trim() || (S.xf.basket || []).length) return false;
-        S.xf = f;
+    /* One receipt covers the pick-up, but each item is its own save. An item the server refused goes back in the form by
+       itself and leaves the receipt; the items that were saved keep it and its Undo, so a retry never logs them twice. */
+    var live = saved.slice(), refused = [], entry = null, fresh = '', back = null;
+    saved.forEach(function (x, k) {
+      addWatch(xWrite(date, x.id, x.record), 'x', xRef(date, x.id), function () { return refused.join(', '); }, function () {
+        if (entry && entry.undone) return false;   // taken back with Undo already
+        var form = S.xf;
+        if (form !== back) {
+          if (JSON.stringify(form) !== fresh) return false;   // the next pick-up is being written
+          back = form = S.xf = Object.assign({}, f, { basket: [], text: '', amt: '', amtAuto: false });
+        } else if (form.dir !== f.dir || form.venue !== f.venue || form.person !== f.person) return false;
+        // the item from the boxes goes back in them, the others in the list above
+        if (one && k === items.length - 1 && !form.text.trim() && !String(form.amt).trim()) { form.text = f.text; form.amt = f.amt; form.unit = f.unit; form.amtAuto = f.amtAuto; }
+        else form.basket.push(items[k]);
+      }, function () {
+        refused.push(items[k].t);
+        live = live.filter(function (y) { return y !== x; });
+        if (entry && live.length) justKeep(entry, live[0].id, say(live));
+        justDrop(x.id);
       });
     });
     // the next pick-up keeps the way, the venue, the person and the unit
     if (f.fill && f.fill.unit && f.unit === f.fill.unit) sg('xfill', 't');
     S.xf = xBlank({ dir: dir, venue: venue, person: person, unit: f.fill && f.fill.unit && f.unit === f.fill.unit ? f.fill.prevUnit || f.unit : items[items.length - 1].unit });
+    fresh = JSON.stringify(S.xf);
     draw(); focusK('tr-text');
-    var changes = [].concat.apply([], items.map(function (it) { return it.changes; }));
-    var what = items.length === 1 ? num(items[0].amt) + ' ' + items[0].unit + ' ' + items[0].t : items.length + ' items';
     saved.forEach(function (x) { justMark(x.id); });
-    var msg = 'Logged: ' + (dir === 'out' ? venue + ' took ' + what : 'we took ' + what + ' from ' + venue) +
-      (changes.length ? '. Corrected ' + changes.map(function (c) { return c[0] + ' to ' + c[1]; }).join(', ') : '');
+    function say(list) {
+      var one1 = list.length === 1 ? list[0].it : null, amt = one1 ? num(one1.amt) + ' ' + one1.unit : '', what = one1 ? amt + ' ' + one1.t : list.length + ' items';
+      var changes = [].concat.apply([], list.map(function (x) { return x.it.changes; }));
+      var msg = 'Logged: ' + (dir === 'out' ? venue + ' took ' + what : 'we took ' + what + ' from ' + venue) +
+        (changes.length ? '. Corrected ' + changes.map(function (c) { return c[0] + ' to ' + c[1]; }).join(', ') : '');
+      return { text: one1 ? one1.t : what, more: (one1 ? amt + ', ' : '') + (dir === 'out' ? 'to ' : 'from ') + venue, msg: msg, plain: msg + '. Wrong? Ask the head chef.' };
+    }
     // Undo like the wastage log: the rules let only the head chef or a sous chef take a line back, so staff are told who can
     // one receipt line for the pick-up, whatever it held
-    if (saved.length) addSay('x', saved[0].id, items.length === 1 ? items[0].t : what, (items.length === 1 ? num(items[0].amt) + ' ' + items[0].unit + ', ' : '') + (dir === 'out' ? 'to ' : 'from ') + venue, msg,
-      canBrowse() ? function () { saved.forEach(function (x) { xWrite(date, x.id, { deleted: true, deletedBy: (me() || {}).name || 'Head chef', deletedAt: now() }, x.record).catch(failed); }); } : null, msg + '. Wrong? Ask the head chef.');
+    if (!saved.length) return;
+    var words = say(saved);
+    entry = addSay('x', saved[0].id, words.text, words.more, words.msg,
+      canBrowse() ? function () { live.forEach(function (x) { xWrite(date, x.id, { deleted: true, deletedBy: (me() || {}).name || 'Head chef', deletedAt: now() }, x.record).catch(failed); }); } : null, words.plain);
   }
   /* Remove or put back a transfer: the head chef's Google account only (the admin log, or this page on that device).
      The admin log's 30 days are patched here (no read), so the change shows at once; today's lines come back through the listener. */
