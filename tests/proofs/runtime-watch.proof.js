@@ -36,7 +36,7 @@ module.exports = {
       await p.press('#p-text', 'Enter');
       await L.waitFor(p, () => /Could not (?:save|send)|Not saved|was refused/.test(document.body.innerText));
     });
-    await P.check('The refused save leaves one sample without the name of the line', () => local('Health: Save failed', 'Save refused'));
+    await P.check('The refused save leaves one sample without the name of the line', () => local('Health: Save refused', 'Save refused'));
     await P.check('The diagnostics add no work to the Not sent strip', () => p.evaluate(() => !LK_PREP.unsent()));
     await p.context().close();
   }

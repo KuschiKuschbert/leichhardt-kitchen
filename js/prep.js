@@ -1441,17 +1441,28 @@
     var b = fb.fs.writeBatch(fb.db);
     stage(b);
     if (quiet) return b.commit(Object.assign({}, context, { quiet: true }));
-    var health = window.LK_HEALTH, run = health && context.by && S.authed && !S.privacyLocked ? health.active() : -1;
+    // Activity probes and background counts can be refused even when the cook's work saved.
+    var health = window.LK_HEALTH, run = health && context.by && S.authed && !S.privacyLocked && ops.some(function (op) {
+      var path = op[1].path, parts = typeof path === 'string' ? path.split('/') : path;
+      return parts && parts.length >= 4 && ['activity', 'daily', 'views', 'misses'].indexOf(parts[2]) < 0;
+    }) ? health.active() : -1;
     var started = run >= 0 ? performance.now() : 0, epoch = accessEpoch;
     var save = keep(b.commit(context));
     if (run >= 0) {
       // Observe the existing acknowledgement. Quiet log writes and guarded transaction conflicts stay out.
       function sameVisit() { return epoch === accessEpoch && run === health.active() && !S.privacyLocked; }
+      var waitingTimer = setTimeout(function () {
+        if (sameVisit()) health.report('Save still waiting', 'No confirmation after 30 seconds');
+      }, 30000);
       save.then(function () {
+        clearTimeout(waitingTimer);
         if (performance.now() - started >= 8000 && sameVisit()) health.report('Slow save', 'Save took at least 8 seconds to confirm');
       }, function (e) {
+        clearTimeout(waitingTimer);
         if (!sameVisit() || e && (e.code === 'cancelled' || e.locked || e.terminalWork)) return;
-        health.report('Save failed', noSignal(e) ? 'Connection failure' : e && e.code === 'permission-denied' ? 'Save refused' : 'Save did not complete');
+        if (noSignal(e)) health.report('Save connection failure', 'Connection failure');
+        else if (e && e.code === 'permission-denied') health.report('Save refused', 'Save refused');
+        else health.report('Save failed', 'Save did not complete');
       });
     }
     return save;
@@ -1838,9 +1849,10 @@
     var l = lockGet(); l.n = (l.n || 0) + 1; l.f = l.f || 0;
     if (l.n >= 3) {
       l.until = Date.now() + WAITS[Math.min(l.f, WAITS.length - 1)] * 1000; l.f++; l.n = 0;
-      if (window.LK_HEALTH) window.LK_HEALTH.report('Repeated sign-in refusals', 'Three refused personal PIN checks triggered a wait');
     }
-    lsSet(lockKey(), JSON.stringify(l)); return l;
+    lsSet(lockKey(), JSON.stringify(l));
+    if (l.n === 0 && window.LK_HEALTH) window.LK_HEALTH.report('Repeated sign-in refusals', 'Three refused personal PIN checks triggered a wait. The sender may be a different person.');
+    return l;
   }
   function lockWait(sec) { return 'Too many wrong tries. Wait ' + (sec >= 60 ? Math.ceil(sec / 60) + ' minute' + (sec > 60 ? 's' : '') : sec + ' seconds') + ' and try again.'; }
   function submitKitchenPin() {
@@ -10354,7 +10366,7 @@
       var sample = waitHealth;
       waitHealth = null;
       if (sample.run === window.LK_HEALTH.active() && sample.page === S.name && sample.epoch === accessEpoch &&
-          performance.now() - sample.start >= 8000) window.LK_HEALTH.report('Slow loading', 'Kitchen page still loading after 8 seconds');
+          performance.now() - sample.start >= 8000) window.LK_HEALTH.report('Slow kitchen load', 'Kitchen page still loading after 8 seconds');
     }
     if (waited >= 8000) return window.LK_MOTION ? window.LK_MOTION.status('Still waiting for an answer from the kitchen book.', { icon: icon, state: 'still', detail: 'You can use the recipes while you wait.', rows: rows }) :
       '<p class="hint" role="status">Still waiting for an answer from the kitchen book. You can use the recipes while you wait.</p>';

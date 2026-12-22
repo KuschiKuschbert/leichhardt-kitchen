@@ -74,7 +74,7 @@ window.LK_ERR = (function () {
   // errors first), a repeat at most every 10 minutes, 30 entries on the phone (15 + 15, so nothing waiting is cut), the first send 5 seconds after
   var KEY = 'lk.errlog', MAX_NEW = 15, MAX_SEND = 40, MAX_EV_SEND = 20, GAP = 600000, KEEP = 30, FIRST = 5000;
   // Health has its own small allowance, so it cannot displace ordinary errors or app events.
-  var HEALTH_SEND = 8, HEALTH_KEEP = 16;
+  var HEALTH_SEND = 13, HEALTH_KEEP = 26;
   var st = null, sender = null, timer = 0, timerAt = 0, busy = false, healthBusy = false, healthRetry = 0, inside = false;
   function isHealth(x) { return x.kind === 'event' && typeof x.msg === 'string' && x.msg.indexOf('Health: ') === 0; }
   function t() { return LK_TIME.now(); }
@@ -285,7 +285,7 @@ window.LK_HEALTH = (function () {
   }
   window.addEventListener('error', function (e) {
     var kind = assetKind(e.target || {});
-    if (kind) report('App asset missing', kind);
+    if (kind && navigator.onLine !== false) report(kind + ' did not load', kind);
   }, true);
   document.addEventListener('DOMContentLoaded', function () {
     // The shell styles start before boot.js. Their sheets have settled by this point.
@@ -294,8 +294,8 @@ window.LK_HEALTH = (function () {
       // A failed load can leave an inaccessible CSSStyleSheet object behind.
       try { return !el.sheet || el.sheet.cssRules.length === 0; } catch (e) { return true; }
     });
-    if (missed) report('App asset missing', 'Book stylesheet');
-    if (startup && active() >= 0 && performance.now() >= 5000) report('Slow loading', 'Page startup took at least 5 seconds');
+    if (missed && navigator.onLine !== false) report('Book stylesheet did not load', 'Book stylesheet');
+    if (startup && active() >= 0 && performance.now() >= 5000) report('Slow startup', 'Page startup took at least 5 seconds');
   }, { once: true });
 
   // Event Timing supplies real click-to-paint samples without a listener on every tap.

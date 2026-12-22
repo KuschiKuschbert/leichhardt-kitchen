@@ -36,17 +36,18 @@ The existing log also carries fixed Health events. A threshold crossing is a rea
 
 | Signal | Trigger |
 | --- | --- |
-| App asset missing | A local book script or stylesheet fails to load after the detector starts, or a local stylesheet is missing at page readiness. |
-| Slow loading | Visible startup takes at least five seconds or the kitchen wait lasts eight seconds in the same visit. |
+| Book script or stylesheet did not load | Separate signals for local scripts and stylesheets. Ignore known offline failures. A network problem can also prevent a file loading. |
+| Slow startup or slow kitchen load | Record visible startup taking at least five seconds separately from a kitchen wait lasting eight seconds in the same visit. |
 | Slow interaction | Two distinct clicks taking at least 500 ms in a minute on a browser with Event Timing. |
-| Slow save or Save failed | An ordinary batch takes at least eight seconds to confirm or fails in the same active visit. Quiet diagnostics and guarded transactions are excluded. |
-| Repeated sign-in refusals | The existing three-failure wait starts. The detector never receives PIN digits. |
+| Slow save or save still waiting | Record a confirmation after at least eight seconds separately from no confirmation after 30 seconds. The same save may trigger both. |
+| Save refused, connection failure or other failure | Separate signals for ordinary foreground batches. Exclude quiet diagnostics, transactions and batches containing only activity, daily, view or miss tallies. |
+| Repeated sign-in refusals | The existing three-failure wait starts. Refusals can span days. No PIN digits are recorded. The next person to sign in can be the sender. |
 | Prep add sheet reopened | Three quick closes of the untouched sheet in 45 seconds. |
 | Repeated tab returns | Four consecutive taps alternating between the same two main tabs in 30 seconds. Comparing two lists can be intentional. |
 
 There is no tap trail. The phone keeps a short counter in memory. Samples contain fixed words and no typed text, page path or staff name in the detail. The existing private sender still attaches its normal role, writer, device and version metadata at upload. A sample during lockout stays local until the device has an authorised session and a connection. A phone which cannot recover, cannot start the logger or never reconnects may send nothing.
 
-Only the first sample of each kind per device and kitchen day is queued. All eight kinds share a separate daily allowance of eight successful record sends and 16 retained samples. Ordinary errors and events go first. There are no extra reads on the phone, new endpoints or listeners. The original local limits below describe ordinary entries. Clearing local storage can lose unsent samples. A previous release ignores the detector and still understands event records.
+Only the first sample of each kind per device and kitchen day is queued. All 13 kinds share a separate daily allowance of 13 successful record sends and 26 retained samples. Ordinary errors and events go first. There are no extra reads on the phone, new endpoints or listeners. The original local limits below describe ordinary entries. Clearing local storage can lose unsent samples. A previous release ignores the detector and still understands event records.
 
 The separate owner-side watch reads bounded diagnostic fields and daily speed buckets. It keeps recent classifications private. Do not use absence of reports as proof of normal service. Reproduce with synthetic data before assigning a repair. No automated changes to grants, PINs, records, or live releases.
 

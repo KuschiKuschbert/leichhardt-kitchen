@@ -63,7 +63,7 @@ const { R, ok } = L.results();
     ok(!!c3 && /Still waiting for an answer from the kitchen book\./.test(c3.words) && /You can use the recipes while you wait\./.test(c3.words), 'past 8 s: it says it is still waiting, and that the recipes work meanwhile ' + JSON.stringify(c3 && c3.words));
     ok(!!c3 && !c3.breathing && c3.icon === 'still' && c3.statuses === 1, 'past 8 s: the rows and the icon rest, one status line ' + JSON.stringify(c3));
     ok(await p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('lk.errlog') || '{}').list || {}).some(x =>
-      x.msg === 'Health: Slow loading' && x.stack === 'Kitchen page still loading after 8 seconds' && x.page === '')),
+      x.msg === 'Health: Slow kitchen load' && x.stack === 'Kitchen page still loading after 8 seconds' && x.page === '')),
     'a long, visible kitchen load leaves one safe health sample');
     await p.evaluate(() => window.__let('config/main$'));
     await until(p, () => [...document.querySelectorAll('.nb-row')].some(r => /Slice onions/.test(r.textContent)), null, 5000);

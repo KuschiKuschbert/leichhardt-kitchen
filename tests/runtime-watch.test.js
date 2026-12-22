@@ -35,7 +35,7 @@ const waitHealth = (p, label) => L.waitFor(p, msg => Object.values(JSON.parse(lo
       };
     }
   });
-  const missing = await health(p, 'App asset missing');
+  const missing = await health(p, 'Book stylesheet did not load');
   ok(missing.length === 1 && missing[0].stack === 'Book stylesheet' && missing[0].page === '' &&
     !JSON.stringify(missing).includes('private-test-fragment'), 'a shell stylesheet that fails before boot is reported without the URL or route');
   await p.evaluate(() => {
@@ -59,14 +59,23 @@ const waitHealth = (p, label) => L.waitFor(p, msg => Object.values(JSON.parse(lo
     image.onerror = resolve;
     image.src = 'js/runtime-watch-fixture-missing.png';
   }));
-  ok(!(await health(p, 'App asset missing')).length, 'a broken image is outside the app asset sample');
+  ok(!(await health(p, 'Book script did not load')).length, 'a broken image is outside the app asset sample');
+  await p.context().setOffline(true);
+  await p.evaluate(() => new Promise(resolve => {
+    const script = document.createElement('script');
+    script.onerror = resolve;
+    script.src = 'js/runtime-offline-fixture.js';
+    document.head.appendChild(script);
+  }));
+  ok(!(await local(p)).some(x => /^Health: (?:App asset|Book script)/.test(x.msg)), 'an offline script failure spends no asset sample');
+  await p.context().setOffline(false);
   await p.evaluate(() => new Promise(resolve => {
     const script = document.createElement('script');
     script.onerror = resolve;
     script.src = 'js/runtime-watch-fixture-missing.js?private-fixture';
     document.head.appendChild(script);
   }));
-  const missingScript = await health(p, 'App asset missing');
+  const missingScript = await health(p, 'Book script did not load');
   ok(missingScript.length === 1 && missingScript[0].stack === 'Book script' && missingScript[0].page === '' &&
     !JSON.stringify(missingScript).includes('private-fixture'), 'a failed app script is reported with a fixed category');
   await p.evaluate(() => LK_ERR.flush());
@@ -92,7 +101,7 @@ const waitHealth = (p, label) => L.waitFor(p, msg => Object.values(JSON.parse(lo
     if (attempt < 2) await p.clock.runFor(22000);
   }
   const refused = await health(p, 'Repeated sign-in refusals');
-  ok(refused.length === 1 && refused[0].stack === 'Three refused personal PIN checks triggered a wait' && refused[0].page === '' &&
+  ok(refused.length === 1 && refused[0].stack === 'Three refused personal PIN checks triggered a wait. The sender may be a different person.' && refused[0].page === '' &&
     !/9999|sam/i.test(JSON.stringify(refused)), 'the actual lockout threshold keeps one local sample with no PIN or profile');
   await p.evaluate(() => LK_ERR.flush());
   ok((await sent(p)).length === 0, 'the refusal sample cannot send during the lockout');
@@ -106,6 +115,14 @@ const waitHealth = (p, label) => L.waitFor(p, msg => Object.values(JSON.parse(lo
   await p.context().close();
 
   p = await L.open(b, '#/prep', { who: 'sam' });
+  await p.evaluate(() => { window.__fake.deny = /\/activity\//; });
+  await add(p, 'Synthetic tally test');
+  await L.waitFor(p, () => Object.values(__fake.dump()).some(v => v.text === 'Synthetic tally test') && !LK_PREP.unsent());
+  await L.settle(p, 400);
+  ok(!(await local(p)).some(x => /^Health: Save/.test(x.msg)), 'a refused background activity tally is not a failed item save');
+  await p.context().close();
+
+  p = await L.open(b, '#/prep', { who: 'sam' });
   await closeAdd(p, false);
   await closeAdd(p, true);
   await closeAdd(p, false);
@@ -115,10 +132,10 @@ const waitHealth = (p, label) => L.waitFor(p, msg => Object.values(JSON.parse(lo
   const friction = await health(p, 'Prep add sheet reopened');
   ok(friction.length === 1 && friction[0].stack === 'Three quick closes of the untouched Prep add sheet within 45 seconds',
     'three quick, consecutive and untouched visits to Add a line yield one health sample');
-  await p.evaluate(() => { window.__fake.deny = /\/items\//; });
+  await p.evaluate(() => { LK_HEALTH.report('Save connection failure', 'Connection failure'); window.__fake.deny = /\/items\//; });
   await add(p, 'Synthetic refused prep line');
-  await waitHealth(p, 'Save failed');
-  const failures = await health(p, 'Save failed');
+  await waitHealth(p, 'Save refused');
+  const failures = await health(p, 'Save refused');
   ok(failures.length === 1 && failures[0].stack === 'Save refused' && failures[0].page === '' &&
     !/Synthetic refused/.test(JSON.stringify(failures)), 'a terminal Prep save refusal records only its fixed reason');
   await p.evaluate(() => { window.__fake.deny = null; });
@@ -128,7 +145,9 @@ const waitHealth = (p, label) => L.waitFor(p, msg => Object.values(JSON.parse(lo
   await p.evaluate(() => { window.__fake.mode = 'hold'; });
   await add(p, 'Synthetic late prep line');
   await L.waitFor(p, () => LK_PREP.unsent());
-  await p.clock.runFor(8300);
+  await p.clock.runFor(30500);
+  ok((await health(p, 'Save still waiting')).length === 1 && await p.evaluate(() => LK_PREP.unsent()),
+    'a pending save is still intact after a single 30 second warning');
   ok(!(await health(p, 'Slow save')).length, 'a pending save has yet to confirm and is not counted as a slow confirmation');
   await p.evaluate(() => { window.__fake.mode = 'ok'; window.__fake.release(); });
   await waitHealth(p, 'Slow save');
@@ -154,7 +173,7 @@ const waitHealth = (p, label) => L.waitFor(p, msg => Object.values(JSON.parse(lo
       deliveries.push(list.map(x => x.msg));
       return list[0].msg.startsWith('Health: ') ? new Promise(resolve => { releaseHealth = resolve; }) : Promise.resolve();
     });
-    const kinds = ['App asset missing', 'Slow loading', 'Slow interaction', 'Repeated sign-in refusals', 'Save failed', 'Slow save', 'Prep add sheet reopened', 'Repeated tab returns'];
+    const kinds = ['Book stylesheet did not load', 'Book script did not load', 'Slow startup', 'Slow kitchen load', 'Save still waiting', 'Save refused', 'Save connection failure', 'Slow interaction', 'Repeated sign-in refusals', 'Save failed', 'Slow save', 'Prep add sheet reopened', 'Repeated tab returns'];
     for (const kind of kinds) for (let repeat = 0; repeat < 5; repeat++) LK_ERR.event('Health: ' + kind, 'test detail');
     LK_ERR.flush();
     for (let i = 0; i < 15; i++) LK_ERR.event('Normal event ' + String.fromCharCode(65 + i));
@@ -163,7 +182,7 @@ const waitHealth = (p, label) => L.waitFor(p, msg => Object.values(JSON.parse(lo
     releaseHealth();
     return { deliveries, stats: LK_ERR.stats(), count: records.filter(x => x.msg.startsWith('Health: ')).map(x => x.n) };
   });
-  ok(limits.count.length === 8 && limits.count.every(n => n === 1) && limits.stats.events === 15, 'health repeats are capped and preserve all 15 ordinary event slots');
+  ok(limits.count.length === 13 && limits.count.every(n => n === 1) && limits.stats.events === 15, 'health repeats are capped and preserve all 15 ordinary event slots');
   ok(limits.deliveries.length === 2 && limits.deliveries[0].length === 5 &&
     limits.deliveries[1].every(msg => msg.startsWith('Normal event ')), 'a health batch in flight does not delay normal events');
   await p.context().close();
