@@ -31,7 +31,8 @@
 // another day, what only the head chef's Google account reads, and record by record the chef, function manager, mail,
 // sign-off and personal ping rules. Each one is listed in __fake.refused ({ kind, path }), so a page that starts asking
 // for one shows up in the click tests (tests/roles.test.js). __fake.failReads and __fake.denyReads are not listed: a
-// test asked for those. The PIN screen's own reads (login/roster, pinset/<id>) are not checked here.
+// test asked for those. The PIN screen's own reads (login/roster, pinset/<id>) need a signed-in device, any one,
+// under the kitchen's own PIN, and pinset/<id> somebody on the staff list.
 const KEY = 'fake.fs';
 export class Timestamp {
   constructor(seconds, nanoseconds = 0) { this.seconds = seconds; this.nanoseconds = nanoseconds; }
@@ -255,6 +256,14 @@ const coolingCollection = ref => ref.path[0] === 'kitchens' && ref.path[2] === '
 function colRefused(ref, list) {
   const rel = ref.path.slice(2), c = rel[0], k = key(ref.path);
   if (ref.path[0] !== 'kitchens' || ref.group) return false;
+  // request.auth != null: a device that has lost its own sign-in is refused these two as well (23 Dec 2026)
+  if (!list && (c === 'login' || c === 'pinset') && !authUid(ref)) return true;
+  // and like the rules only under the kitchen's own PIN, and the PIN check only for somebody on the staff list (onList())
+  if (!list && (c === 'login' || c === 'pinset')) {
+    const main = store[rootOfRef(ref) + '/config/main'];
+    if (!main) return Object.keys(store).some(x => /^kitchens\/[^/]+\/config\/main$/.test(x));
+    return c === 'pinset' && !isAdmin(ref) && Array.isArray(main.staffIds) && !main.staffIds.includes(rel[1]);
+  }
   if (c === 'gameDays') {
     const signed = kitchenReader(ref);
     const currentDay = new Date(requestNow() + 36000000).toISOString().slice(0, 10);

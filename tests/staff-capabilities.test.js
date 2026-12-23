@@ -84,7 +84,7 @@ async function direct(p, path, value) {
     await p.evaluate(() => localStorage.setItem('lk.fe.draft.new', 'synthetic unsent draft'));
     if (mixed === 'old editor') await p.context().route(/\/js\/fnedit\.js(?:\?|$)/, r => r.fulfill({ contentType: 'text/javascript', body: 'window.LK_FE={api:9,mount:function(){window.oldEditorMounted=true},unmount:function(){},hasDraft:function(){return true}};' }));
     if (mixed === 'old app') {
-      const oldApp = require('node:fs').readFileSync(require('node:path').join(__dirname, '../js/app.js'), 'utf8').replace('var FE_API = 11', 'var FE_API = 10');
+      const oldApp = require('node:fs').readFileSync(require('node:path').join(__dirname, '../js/app.js'), 'utf8').replace('var FE_API = 12', 'var FE_API = 11');
       await p.context().route(/\/js\/app\.js(?:\?|$)/, r => r.fulfill({ contentType: 'text/javascript', body: oldApp }));
       await p.reload(); await L.settle(p, 1200);
     }
