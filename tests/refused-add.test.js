@@ -171,8 +171,9 @@ const refused = async p => { await L.waitFor(p, BAD); await L.settle(p, 300); };
       await L.wLog(p); await p.evaluate(() => { window.__fake.mode = 'hold'; }); await waste(p); await L.waitFor(p, () => LK_PREP.unsent());
       await p.evaluate(look => { const all = window.__fake.dump(); Object.keys(all).filter(k => /\/waste\//.test(k) && all[k].text === 'Bread').forEach(k => window.__fake.write(k, null)); window.__fake.mode = 'ok'; if (!look) window.__fake.failReads = /\/waste\//; window.__fake.failHeld('unavailable'); }, there);
       await refused(p);
-      const say = await txt(p, '.p-toast-bad') || '';
-      ok(!(await receipt(p)).length && await p.inputValue('#w-text') === 'Bread' && (there ? /^Not saved: Bread\. Check the connection/ : /^Bread may not be saved\. Check the list before you add it again\./).test(say), 'lost answer, ' + (there ? 'not on the server' : 'nobody can tell') + ': ' + say);
+      const say = await txt(p, '.p-toast-bad .p-toast-msg') || '';
+      // one that may be there stays out of the boxes, so a tap on Log it never counts it twice
+      ok(!(await receipt(p)).length && await p.inputValue('#w-text') === (there ? 'Bread' : '') && (there ? /^Not saved: Bread\. Check the connection/ : /^Bread may not be saved\. Check the list before you add it again\.$/).test(say), 'lost answer, ' + (there ? 'not on the server' : 'nobody can tell') + ': ' + say);
       await p.context().close();
     }
 
@@ -557,6 +558,27 @@ const refused = async p => { await L.waitFor(p, BAD); await L.settle(p, 300); };
     await noted('For dinner'); await refuseHeld(p, 'Cream'); await refused(p);
     await xGo(); await L.waitFor(p, () => !LK_PREP.unsent()); await L.settle(p, 400);
     ok(await saved(p, 'Cream') === 1 && /Not saved: Cream/.test(await txt(p, '.p-toast-bad') || ''), 'same item, another note: logging it leaves the refusal of the first on the slip (' + await txt(p, '.p-toast-bad') + ')');
+    await p.context().close();
+
+    // one transfer that is there, but nobody can tell: it stays out of the form, so a tap on Log it never logs it twice
+    p = await L.open(b, '#/transfers', { who: 'sam', width: 390, wait: 1500 });
+    await L.xLog(p); await p.evaluate(() => { window.__fake.mode = 'hold'; });
+    await one(p, 'Cream'); await L.waitFor(p, () => LK_PREP.unsent());
+    await p.evaluate(() => { window.__fake.mode = 'ok'; window.__fake.failReads = /\/transfers\//; window.__fake.failHeld('unavailable'); });
+    await refused(p); await p.evaluate(() => { window.__fake.failReads = null; });
+    const unknown = [await txt(p, '.p-toast-bad .p-toast-msg'), await p.inputValue('#tr-text'), await p.inputValue('#tr-venue')];
+    await xGo(); await L.settle(p, 500);
+    ok(unknown[0] === 'Cream may not be saved. Check the list before you add it again.' && unknown[1] === '' && unknown[2] === 'Riviera' && await saved(p, 'Cream') === 1, 'one transfer nobody can check: named, out of the form, and Log it does not log it twice ' + JSON.stringify([unknown, await saved(p, 'Cream')]));
+    await p.context().close();
+
+    // a line typed in the names never makes two transfers read as one
+    p = await L.open(b, '#/transfers', { who: 'sam', width: 390, wait: 1500 });
+    await L.xLog(p); await p.evaluate(() => { window.__fake.mode = 'hold'; });
+    const between = async (venue, person) => { await p.fill('#tr-venue', venue); await p.fill('#tr-person', person); await p.fill('#tr-text', 'Cream'); await p.fill('#tr-amt', '2'); };
+    await between('North|Port', 'Tom'); await xGo(); await L.waitFor(p, () => LK_PREP.unsent());
+    await between('North', 'Port|Tom'); await refuseHeld(p, 'Cream'); await refused(p);
+    await xGo(); await L.waitFor(p, () => !LK_PREP.unsent()); await L.settle(p, 400);
+    ok(await saved(p, 'Cream') === 1 && /Not saved: Cream/.test(await txt(p, '.p-toast-bad') || ''), 'names with a line in them: the first refusal stays on the slip (' + await txt(p, '.p-toast-bad') + ')');
     await p.context().close();
 
     // taken back with Undo before the server said no: it does not come back in the box

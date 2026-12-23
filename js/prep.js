@@ -3922,7 +3922,7 @@
     if (closingPrep && d === closingPrep.day) data.dupOk = true;
     amtOn(data); practiceOn(data);
     var pr = companionOps ? W([['set', ref, data]].concat(companionOps)) : sset(ref, data);
-    pr.id = ref.id; pr.ref = ref; pr.key = [data.text, data.qty, data.station, d].join('|');
+    pr.id = ref.id; pr.ref = ref; pr.key = JSON.stringify([data.text, data.qty, data.station, d]);
     if (S.pLog && S.name === 'prep') nightBookAck('prep', pr);
     return pr;
   }
@@ -11224,7 +11224,7 @@
     var ordered = sset(ref, practiceOn(amtOn(Object.assign({ text: t, qty: q, recipes: hit ? hit.ids : [], addedBy: p ? p.name : '', addedById: p ? p.id : '', addedAt: now(), ordered: false, deleted: false, orig: t !== typed ? typed.slice(0, 120) : '' }, station, need ? { need: need } : {}))));
     nightBookAck('orders', ordered);
     ordered.then(ordReload, function () {});
-    ordered.key = [t, q, need].join('|');
+    ordered.key = JSON.stringify([t, q, need]);
     addWatch(ordered, 'o', ref, t, reg ? undefined : function () { if (S.otext.trim() || S.oqty.trim() || S.oneed) return false; S.otext = typed; S.oqty = q; S.oneed = need; });
     /* like the prep list: Undo takes the line back, or after a spelling fix puts back what was typed */
     if (oFix) toast('Added, corrected ' + oFix, { label: 'Undo', line: ref.id, fn: function () { keepWords(pr.changes); supd(ref, { text: typed.slice(0, 120), orig: '' }).then(ordReload, failed); } });
@@ -12090,8 +12090,9 @@ if (list.length) sg('oreg', 's');
     var logged = sset(ref, practiceOn({ text: t, amount: amt, unit: f.unit, reason: f.reason, action: f.act.trim().slice(0, 120), station: sec, recipe: rm ? rm.id : '',
       addedBy: p ? p.name : '', addedById: p ? p.id : '', addedAt: now(), deleted: false }));
     nightBookAck('waste', logged);
-    logged.key = [t, amt, f.unit, f.reason, sec, f.act.trim()].join('|');
-    addWatch(logged, 'w', ref, t, function () { if (S.wf.text.trim() || String(S.wf.amt).trim() || S.wf.reason || S.wf.act.trim()) return false; S.wf = f; });
+    logged.key = JSON.stringify([t, amt, f.unit, f.reason, sec, f.act.trim()]);
+    // one nobody could check stays out of the boxes, as on Transfers: a tap on Log it would count the waste twice
+    addWatch(logged, 'w', ref, t, function (e) { if (e && e.unsure || S.wf.text.trim() || String(S.wf.amt).trim() || S.wf.reason || S.wf.act.trim()) return false; S.wf = f; });
     if (sec) noteSection(sec);
     if (f.fill) sg('wfill', 't');
     // a section the book filled for this item is not kept for the next one (like keptSection() on Prep); a typed one is
@@ -12823,15 +12824,15 @@ if (list.length) sg('oreg', 's');
         form.vTyped || form.pTyped);
     }
     // what the slip calls each item, and all of it: the same item to another venue is another line
-    var slips = items.map(function (it) { return { t: it.t, key: [dir, venue, person, it.t, it.amt, it.unit, note].join('|'), back: false }; });
+    var slips = items.map(function (it) { return { t: it.t, key: JSON.stringify([dir, venue, person, it.t, it.amt, it.unit, note]), back: false }; });
     slips.forEach(function (y) { missAgain('x', y.key, y.t); });
     saved.forEach(function (x, k) {
       addWatch(xWrite(date, x.id, x.record), 'x', xRef(date, x.id), function () { return out; }, function (e) {
         var form = S.xf, unsure = !!(e && e.unsure), t = slips[k];
         // the form they came back in has been logged since: the slip is about this item only, never one saved meanwhile
         if (back && form !== back) { out.no = unsure ? [] : [t]; out.maybe = unsure ? [t] : []; out.kept = []; back = null; }
-        // one item of several that nobody could check stays out of the form: one tap would log the lot, and it may be there
-        if (unsure && items.length > 1) return false;
+        // an item nobody could check stays out of the form: one tap on Log it would log it twice, and it may be there
+        if (unsure) return false;
         if (form !== back || sig(form) !== left) {
           out.kept = [];
           if (next(form)) return false;
