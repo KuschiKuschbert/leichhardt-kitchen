@@ -484,6 +484,21 @@ const waitHealth = (p, label) => L.waitFor(p, msg => Object.values(JSON.parse(lo
   ok(!(await health(p, 'Slow save')).length, 'an offline transition during a save does not produce a slow confirmation sample');
   await p.context().close();
 
+  // the server said no, and the signal went before the page read the answer: still a refused save, not a lost connection
+  p = await L.open(b, '#/prep', { who: 'sam' });
+  await p.evaluate(() => { window.__fake.mode = 'hold'; });
+  await add(p, 'Synthetic refused then offline');
+  await L.waitFor(p, () => LK_PREP.unsent());
+  await p.context().setOffline(true); await L.waitFor(p, () => navigator.onLine === false);
+  await p.evaluate(() => {
+    const all = window.__fake.dump(); Object.keys(all).filter(k => /\/items\//.test(k) && all[k].text === 'Synthetic refused then offline').forEach(k => window.__fake.write(k, null));
+    window.__fake.mode = 'ok'; window.__fake.failHeld('permission-denied');
+  });
+  await L.waitFor(p, () => !LK_PREP.unsent()); await waitHealth(p, 'Save refused');
+  ok((await health(p, 'Save refused')).length === 1 && !(await health(p, 'Save connection failure')).length, 'a refusal read after the signal went counts as refused, not as a lost connection');
+  await p.context().setOffline(false);
+  await p.context().close();
+
   p = await L.open(b, '#/prep', { who: 'sam' });
   const limits = await p.evaluate(() => {
     let releaseHealth;

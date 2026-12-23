@@ -1459,8 +1459,10 @@
         clearTimeout(waitingTimer);
         // a refusal is an answer wherever the page was: a cook who looked at another app meanwhile still lost the line
         if (!sameCook() || e && (e.code === 'cancelled' || e.locked || e.terminalWork)) return;
-        if (noSignal(e)) { if (sameVisit()) health.report('Save connection failure', 'Connection failure'); }
-        else if (e && e.code === 'permission-denied') {
+        // and wherever the signal was: a phone offline by the time its refusal is read was refused all the same
+        var refused = !!e && e.code === 'permission-denied';
+        if (!refused && noSignal(e)) { if (sameVisit()) health.report('Save connection failure', 'Connection failure'); }
+        else if (refused) {
           // signMinutes() looks for its signature itself
           if (!(ops.length === 1 && writeParts(ops[0])[4] === 'signs')) alreadySo(ops).then(function (so) {
             if (!sameCook()) return;
