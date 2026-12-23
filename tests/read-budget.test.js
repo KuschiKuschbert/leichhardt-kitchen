@@ -80,7 +80,9 @@ async function reportData(p) {
   // 14 Dec 2026, Settings' Backup row (owner: "show the last real backup time in Settings", docs/overnight-checks.md): the
   // owner's Settings reads the same record once a visit (settingsJobs, new: 1), none when the Inbox read it in the last
   // hour; staff never read it.
-  const BUDGET = { first: 960, firstSum: 580, firstDig: 240, reload: 110, admin: 1300, adminDig: 440, adminSamePage: 60, admin2: 400, proof: 260, fnManage: 140, cleaning: 100, nightCheck: 125, inboxRecords: 3, inbox: 200, settingsJobs: 1 };
+  // 23 Dec 2026, the device's own sign-in comes back after it was lost (docs/device-sessions.md, signInBack, new: 4): the
+  // staff roster and one PIN check, with 2 rule lookups. Nothing while it is away. A signal that only drops reads neither.
+  const BUDGET = { first: 960, firstSum: 580, firstDig: 240, reload: 110, admin: 1300, adminDig: 440, adminSamePage: 60, admin2: 400, proof: 260, fnManage: 140, cleaning: 100, nightCheck: 125, inboxRecords: 3, inbox: 200, settingsJobs: 1, signInBack: 4 };
   const show = !!process.env.RB_SHOW;
 
   // a staff phone opens the prep list for the first time today, then goes to orders, wastage and transfers
@@ -318,6 +320,20 @@ async function reportData(p) {
     await p.clock.runFor(60 * 60000); await L.settle(p, 800);
     ok(sum((await billed(p)).filter(x => /\/notes$/.test(x.path))) === 0, 'locked screen: an hour later, no more ping reads');
     await p.context().close();
+  }
+  // the device's own sign-in goes and comes back (23 Dec 2026): up to the PIN screen, before anyone is let in again
+  {
+    const q = await measure(b, '#/prep', { who: 'ann' });
+    await unbill(q);
+    await q.evaluate(async () => { window.__fakeNoAnon = true; const fb = await LK_PREP.book().ready(); await fb.au.signOut(fb.auth); });
+    await q.clock.runFor(20000); await L.settle(q, 500);
+    const away = sum(await billed(q));
+    await q.evaluate(() => { window.__fakeNoAnon = false; window.dispatchEvent(new Event('online')); });
+    await q.clock.runFor(3000); await L.settle(q, 800);
+    const bl = await billed(q), n = sum(bl);
+    ok(away === 0, 'device sign-in away: nothing is read (' + away + ')');
+    ok(n > 0 && n <= BUDGET.signInBack && await q.evaluate(() => LK_PREP.state.pinStep === 'enter' && !LK_PREP.privateAccess()), 'device sign-in back: ' + n + ' reads up to the PIN screen (budget ' + BUDGET.signInBack + ': ' + top(bl) + ')');
+    await q.context().close();
   }
   // Settings' Backup row (14 Dec 2026): the owner's Settings reads the overnight check's record once on a visit, and a
   // redraw, leaving and coming back within the hour read it no more; staff Settings never reads it

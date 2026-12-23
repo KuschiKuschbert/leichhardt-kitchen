@@ -78,7 +78,7 @@
      (n), the minutes (m), the guide editor (g), the staff list's Save bar (a) and the order cut-offs (c, 5 Nov 2026,
      docs/action-feedback.md). Date.now() is only time passing on
      this phone. No reads, no writes, nothing kept on the phone. */
-  var PIN_AGAIN = 'Your PIN is saved. Type it again to sign in.';
+  var PIN_AGAIN = 'Your PIN is saved. Type it again to sign in.', PIN_LOST = 'Type your PIN again.';
   var SV_SLOW = 4000, SV_DONE = 1200, SV_WAIT = 'Waiting for the signal. Keep the book open.', svRec = {}, errSeen = {};
   function svForm(k) {
     if (k === 'uploads') return JSON.stringify(uploadUI && uploadUI.draft);
@@ -346,11 +346,18 @@
           return old && !old.isAnonymous && !ownerAuth.currentUser && au.updateCurrentUser ? au.updateCurrentUser(ownerAuth, old) : null;
         }).then(function () { return old && !old.isAnonymous ? au.signOut(auth) : null; });
       }).then(function () { return anonIn(); }).then(function () {
+        anonOn = true;
         au.onAuthStateChanged(auth, function (u) {
+          var was = S.uid, renewed = !!u && u.isAnonymous && (anonGone || !!was && was !== u.uid);
           if (!u && S.uid) errEvent('Device sign-in lost', 'Firebase signed this device out. Signing in again.');
-          S.uid = u && u.isAnonymous ? u.uid : '';
+          // a date or time still in its box is taken into the function form while the form is still theirs.
+          // The lock below always follows
+          try { if (S.uid && (!u || u.uid !== S.uid) && window.LK_FE && window.LK_FE.take) window.LK_FE.take(); }
+          catch (e) { var why = ''; try { why = String(e.stack || e); } catch (x) {} errEvent('Typed time not kept', why); }
+          S.uid = u && u.isAnonymous ? u.uid : ''; anonGone = !u; idMoved(idTurn(S.uid));
           if (!u) anonIn(); else S.authState = 'ready';
           if (S.authState === 'ready' && S.configState === 'ok') resume();
+          if (renewed) anonBack();
         });
         au.onAuthStateChanged(ownerAuth, function (u) {
           var previous = S.user && S.user.uid, next = u && !u.isAnonymous ? u.uid : '';
@@ -383,15 +390,16 @@
     if (!/^\d{4,6}$/.test(S.pin)) return;
     var scope = S.pin + '|' + (kitchenAccess() ? 'kitchen' : 'login');
     if (cfgKey === scope && unsubCfg) return;
-    S.configState = 'loading'; draw();
+    S.configState = 'loading'; cfgNoId = !!fb && !liveUid(); cfgWait++; draw();
     // Slow login is not evidence of a broken cache. Real SDK assertion errors still use healCache().
     var epoch = accessEpoch;
-    sdk().then(function () {
+    sdk().then(signedOn).then(function () {
+      cfgWait--;
       if (epoch !== accessEpoch) return;
       scope = S.pin + '|' + (kitchenAccess() ? 'kitchen' : 'login');
       if (cfgKey === scope && unsubCfg) { S.configState = cfgLast || 'loading'; draw(); return; }
       if (unsubCfg) unsubCfg();
-      cfgKey = scope; cfgLast = ''; liveFor = S.uid + '|' + S.who;
+      cfgKey = scope; cfgLast = ''; liveFor = S.uid + '|' + S.who; cfgId = idTurn(); cfgNoId = false;
       var full = scope.slice(-7) === 'kitchen', cfgFromCache = null;
       // includeMetadataChanges: the server's answer also comes in when it is the same as the copy's (both missing);
       // those snapshots are not billed
@@ -443,15 +451,80 @@
           // personal PIN through the minimal roster; the old private listener cannot clear the kitchen address.
           privacyLock('revoked'); return;
         }
+        // refused for want of this device's own sign-in, not for the kitchen PIN: the PIN stays (idRefused())
+        if (err && err.code === 'permission-denied' && (!cfgId || cfgId !== idTurn())) { idRefused(); return; }
         S.configState = err && err.code === 'permission-denied' ? 'badpin' : 'error';
         if (S.configState === 'badpin') { S.pinError = 'That PIN is not right.'; S.pin = ''; lsSet('lk.prep.pin', ''); cfgKey = ''; unsubCfg = null; gForget(); }
+        // ended by any other error it never answers again: asked again under the same turns (renewCfg())
+        else { if (unsubCfg) unsubCfg(); unsubCfg = null; cfgKey = ''; cfgLast = ''; renewCfg(); return; }
         draw();
       });
       // today's list (and the page's own list) asks with the settings, not after them (listsMay(), 24 Nov 2026); the
       // settings' answer calls these again and they keep the listener they already have
       if (full && kitchenAccess()) { watchItems(); if (S.name === 'orders') watchOrders(); if (S.name === 'waste') watchWaste(); if (S.name === 'transfers') watchXfer(); }
-    }, function () { S.configState = 'error'; draw(); });
+    }, function () { cfgWait--; S.configState = 'error'; if (!anonOn) anonLater(); draw(); });
   }
+  /* This device's own sign-in went, or came back as another one (23 Dec 2026, docs/device-sessions.md). The rules refuse
+     the roster and the PIN check to a device with no sign-in, whatever the kitchen PIN is. So connect()
+     and pickName() wait for the sign-in, and a refusal counts only when the sign-in has not changed since it was asked: idTurn() counts every change, so one that went and came back as the same id counts too. Nothing here
+     opens the kitchen: the person types their own PIN again.
+     What goes again by itself keeps one rule, the roster and the PIN check each (askTurn()): once straight away, then at
+     most once in 5 minutes (RETRY_WAIT). The timer opens the next turn, never a sum with the clock, and asks for whoever
+     is on the screen then. The signal coming back asks for a failed PIN check at once, and that ask is the turn (askNow()),
+     so the two never add up. Try again is by hand and always goes. Reads: one roster and one PIN check for each turn, none
+     while the sign-in is away, none for a signal that only drops. */
+  var cfgId = '', cfgWait = 0, cfgNoId = false, idNow = null, idSeq = 0, askHold = {};
+  function liveUid() { var u = fb && fb.auth && fb.auth.currentUser; return u && u.isAnonymous ? u.uid : ''; }
+  // the sign-in this device has now, told from every one before it. '': none. id: the one Firebase says it changed to
+  function idTurn(id) {
+    if (id === undefined) id = liveUid();
+    if (id !== idNow) { idNow = id; idSeq++; }
+    return id ? idSeq + '|' + id : '';
+  }
+  // a sign-in that did not reach Google is no signal, in the code noSignal() knows
+  function signedOn() {
+    return liveUid() ? null : anonIn().then(function () { if (!liveUid()) throw { code: 'unavailable' }; }, function (e) { throw e && e.code === 'auth/network-request-failed' ? { code: 'unavailable' } : e; });
+  }
+  // The sign-in went or changed: the session belongs to the one before, so whoever is signed in locks here, at the change,
+  // on every page, with a signal or without, whatever lists their role reads
+  var idDone = '';
+  function idMoved(turn) {
+    if (turn === idDone) return;
+    idDone = turn; pinMoved(turn); if (S.authed) privacyLock('revoked');
+  }
+  function askTurn(k) {
+    if (askHold[k]) { askHold[k].again = true; return false; }
+    askNow(k); return true;
+  }
+  // this ask is the turn: the next one is 5 minutes from now, and one already waiting is dropped
+  function askNow(k) {
+    if (askHold[k]) clearTimeout(askHold[k].t);
+    var h = askHold[k] = { again: false, t: setTimeout(function () { askHold[k] = null; if (h.again) anonBack(); }, RETRY_WAIT) };
+  }
+  function idRefused() {
+    if (unsubCfg) unsubCfg();
+    unsubCfg = null; cfgKey = ''; cfgLast = ''; cfgNoId = true;
+    if (liveUid()) { renewCfg(); return; }
+    S.configState = 'loading'; draw();
+    anonIn().catch(function () { if (cfgNoId && !unsubCfg && !cfgWait) { S.configState = 'error'; draw(); } });   // back: anonBack()
+  }
+  function renewCfg() {
+    if (!S.pin || unsubCfg || cfgWait || S.configState === 'idle') return;
+    if (askTurn('cfg')) connect(); else { S.configState = 'error'; draw(); }
+  }
+  // signed in again, or the next turn is open: what was refused or could not be asked meanwhile is asked once more
+  function anonBack() {
+    renewCfg();
+    if (pickWaits() && askTurn('pick')) pickLater();
+  }
+  // Asked again later, by itself: a PIN goes in only while its person is at the screen, so four digits typed early are
+  // dropped and the card asks for them; fewer stay in the box
+  function pickLater() {
+    if (S.pf1.length > 3) { S.pf1 = ''; pinLost = S.who; }
+    pickName(S.who, S.pf1);
+  }
+  // somebody on the staff list waits for a PIN check that failed
+  function pickWaits() { return !!S.pin && !S.authed && S.pinStep === 'error' && !!who(); }
   /* An answer from the copy in memory (no signal), not from the server. Since 26 Oct 2026 (#387) that copy holds only
      what this page's live listeners and unsent writes hold, so it is "not loaded yet", never "nothing there". */
   function cacheOnly(sn) { return !!(sn && sn.metadata && sn.metadata.fromCache); }
@@ -1013,14 +1086,15 @@
     window.dispatchEvent(new Event('lk-access'));
   }
   // A selected staff name never inherits a Google account left on this browser.
-  function dropGoogle() {
+  // here: only this tab's Google goes, the other tabs and the grant are on a newer sign-in (sessMoved())
+  function dropGoogle(here) {
     if (!S.user || !fb) return Promise.resolve();
     S.level = ''; S.adminsFor = ''; S.adminsOff = null; admMark(false); S.user = null;
     S.platformFor = ''; S.platformMe = ''; S.platformSt = ''; lsSet('lk.platform', '');
-    lsSet('lk.auth.lock', String(Date.now()) + ':' + Math.random().toString(36).slice(2));
+    if (!here) lsSet('lk.auth.lock', String(Date.now()) + ':' + Math.random().toString(36).slice(2));
     // Local Google sign-out cannot wait for a network acknowledgement. The stable primary identity owns this
     // revocation, so its queued delete can still finish after the secondary account is gone.
-    if (S.uid && S.pin) fb.ownerFs.deleteDoc(docRef('adminDevices', S.uid)).catch(function () {});
+    if (!here && S.uid && S.pin) fb.ownerFs.deleteDoc(docRef('adminDevices', S.uid)).catch(function () {});
     return fb.au.signOut(fb.ownerAuth);
   }
   var ownerPersistenceMode = '';
@@ -1140,11 +1214,23 @@
      it (#1211, 23 Dec 2026). On the prep pages toastHTML() leaves it out until they are back. Off them it sits on the
      body: slipsLock() takes it away with the read-out words, and slipsBack() shows a Not saved one again after their PIN */
   function slipShut() { return !!workLock() || !S.authed && !S.user; }
+  // whose slip it is: the person under this kitchen PIN. Not the device's own sign-in, which can be a new one after the lock
+  function slipOwner() { return [S.pin, S.who || ''].join('|'); }
+  /* The slip and what goes with it are the person's it was raised for (slipFor). A lock does not end them, and that person
+     can be taken off the list or their name passed over without leave(), so one check, on every draw, slip and refusal:
+     with somebody else signed in, the slip, the chip and the lines it named are gone (23 Dec 2026). */
+  var slipFor = '';
+  function slipTurn() { if (slipFor && S.authed && S.who && slipFor !== slipOwner()) slipsGo(); }
+  function slipsGo() {
+    slipFor = ''; plainKept = null; unsavedList = [];
+    if (S.toastMine || S.toastLine || plainMine || plainAct && plainAct.line) slipClear();
+    if (S.toastOld && S.toastOld.act.line) { clearTimeout(toastOldTimer); S.toastOld = null; }
+  }
   function sayNone() { var el = document.getElementById('lk-live'); clearTimeout(sayT); if (el) el.textContent = ''; }
   function slipsLock() {
     sayNone();
     if (!plainEl || plainMine !== 1 && !(plainAct && plainAct.line)) return;
-    if (plainMine === 1) plainKept = { mine: stableIdentity(), msg: plainEl.querySelector('.p-toast-msg').textContent, act: plainAct };
+    if (plainMine === 1) plainKept = { mine: slipOwner(), msg: plainEl.querySelector('.p-toast-msg').textContent, act: plainAct };
     plainAway();
   }
   function slipsBack() {
@@ -1152,11 +1238,11 @@
     if (S.toastMine === 2) slipClear();   // Sign in again: done
     if (k) setTimeout(function () {
       var msg = typeof k.msg === 'function' ? k.msg() : k.msg;
-      if (msg && S.authed && k.mine === stableIdentity()) { toast(msg, k.act, 0, 'bad'); slipMine(1); }
+      if (msg && S.authed && k.mine === slipOwner()) { toast(msg, k.act, 0, 'bad'); slipMine(1); }
     }, 400);
   }
   // 1: the slip names this cook's line. 2: it is about their line but names nothing. Both go when they leave (leave())
-  function slipMine(v) { S.toastMine = v; if (plainEl) plainMine = v; }
+  function slipMine(v) { if (v) slipFor = slipOwner(); S.toastMine = v; if (plainEl) plainMine = v; }
   function slipClear() { clearTimeout(toastTimer); S.toast = ''; S.toastAct = null; S.toastBad = false; S.toastMine = 0; S.toastLine = ''; if (plainEl) plainAway(); }
   function slipUp() { return !!S.toast && S.toastMine === 1 || !!plainEl && plainMine === 1; }
   /* What the Not saved slip on screen names. Two lines refused together, or one after the other before OK, share the
@@ -1183,6 +1269,7 @@
      an error: a red edge, and it stays until OK, a tap, a swipe or the next toast, never on a timer (before, a refused
      save went after 12 seconds and some errors after 3.5). A toast with a button shows its time left as a line. */
   function toast(msg, act, ms, kind) {
+    slipTurn(); if (S.authed) slipFor = slipOwner();
     liveSay(msg + (act && act.label ? '. ' + act.label + ' is on screen.' : ''));
     if (!S.root || !document.body.contains(S.root)) { plainToast(msg, ms, act, kind); return; }
     if (S.toast && S.toastAct && !S.toastBad && S.toastAct !== act) { S.toastOld = { msg: S.toast, act: S.toastAct }; clearTimeout(toastOldTimer); toastOldTimer = setTimeout(function () { S.toastOld = null; draw(); }, 6000); }
@@ -1203,7 +1290,7 @@
     return o.act.label === 'Undo' ? 'Undo ' + (/^[A-Z][a-z]/.test(o.msg) ? o.msg.charAt(0).toLowerCase() + o.msg.slice(1) : o.msg) : o.act.label + ': ' + o.msg;
   }
   function toastHTML() {
-    var shut = slipShut(), o = S.toastOld && !(shut && S.toastOld.act.line) ? S.toastOld : null, now1 = !!S.toast && !(shut && (S.toastMine === 1 || S.toastLine));
+    var shut = slipShut() || !!slipFor && slipFor !== slipOwner(), o = S.toastOld && !(shut && S.toastOld.act.line) ? S.toastOld : null, now1 = !!S.toast && !(shut && (S.toastMine === 1 || S.toastLine));
     if (!now1 && !o) return '';
     // the new toast comes first (screen readers and the tests meet it first); the stack shows the chip above it. The
     // older Undo keeps its own 6 seconds when a short toast after it goes first (4 Nov 2026, LF-02).
@@ -1267,7 +1354,7 @@
   function failed(e, restore, name, pg, key) {
     var back = typeof restore === 'function' && restore(e) !== false, many = typeof name === 'function', unsure = !!(e && e.unsure);
     if (e && e.terminalWork) return;
-    sendMiss++; if (bandSt === 'ok') bandHide();   // the signal band: not all was sent
+    slipTurn(); sendMiss++; if (bandSt === 'ok') bandHide();   // the signal band: not all was sent
     var one = { t: name || 'another change', key: name ? key || name : '', back: back };
     var it = many ? name() : name || slipUp() ? { no: unsure ? [] : [one], maybe: unsure ? [one] : [], kept: name && back ? [one] : [] } : null;
     if (it) { it.pg = pg; if (!many) it.at = formText(pg); }
@@ -1309,14 +1396,14 @@
     var okay = { label: 'OK', fn: function () {} };
     dropUndo();
     if (e && e.code === 'permission-denied' && S.authed && S.who && S.name !== 'admin') {
-      var p = who(), mine = stableIdentity(), miss = sendMiss;
+      var p = who(), mine = slipOwner(), miss = sendMiss;
       say(function () { return 'Not saved' + what() + '. Checking your PIN...'; }, null, 12000);
       if (functionOnly()) return;
     sset(docRef('activity', S.who), { name: p ? p.name : '', lastSeen: now() }, true).then(function () {
-        if (mine !== stableIdentity()) return;   // someone else signed in meanwhile
+        if (mine !== slipOwner()) return;   // someone else signed in meanwhile
         say(told(' Ask the head chef.'), okay, 0, 'bad');
       }, function (e2) {
-        if (e2 && e2.dropped || mine !== stableIdentity()) return;   // let go on the lock screen, or someone else's
+        if (e2 && e2.dropped || mine !== slipOwner()) return;   // let go on the lock screen, or someone else's
         pickName(S.who);
         // the PIN screen names no line: anybody can read it. After their PIN the slip does (slipsBack())
         list.words = told('');
@@ -1339,6 +1426,16 @@
   var pending = 0, pendFor = {}, pendSince = 0, offline = navigator.onLine === false, lastSync = '', writeTickets = [], lockFollow = 0, sendMiss = 0, missWait = 0;
   function writerKey() { return [S.uid || '', S.who || '', millis(S.sessIssuedAt)].join('|'); }
   function stableIdentity() { return [S.pin, S.uid || '', S.who || ''].join('|'); }
+  /* A function draft kept on this device belongs to the person under this kitchen PIN, like slipOwner(), not to the
+     device's sign-in; one that names nobody is nobody's. draftMine: its stored identity, pin|uid|person. draftSlot: where
+     this person's own is kept. While another one is under the plain name, theirs has its own, so neither is replaced */
+  function draftMine(v) { var a = String(v || '').split('|'); return !!v && a[0] === S.pin && a[a.length - 1] === (S.who || ''); }
+  function draftSlot(key) {
+    var own = key + '~' + slipOwner(), k = null;
+    if (lsGet(own)) return own;
+    try { k = JSON.parse(lsGet(key) || 'null'); } catch (e) {}
+    return k && !draftMine(k.identity) ? own : key;
+  }
   function writeContext() { return { uid: S.uid, person: S.who, pin: S.pin, by: wBy(), admin: ownerHere(), platform: platformMine(), identity: stableIdentity(), exp: S.sessExp || 0, issuedAt: S.sessIssuedAt, canonicalSerial: S.canonicalSerial || 0 }; }
   function workLock() { return S.privacyLocked || S.unlocking ? { identity: S.lockIdentity, person: S.lockRecorder, reason: S.lockReason } : null; }
   function blockedRecorder() { return writeTickets.length ? writeTickets[0].person : coolingOwner() ? coolingOwner() : workLock() && (S.lockHasDraft || dirtyForUpdate()) ? S.lockRecorder || '' : ''; }
@@ -1718,7 +1815,8 @@
   }
   function sset(ref, data, merge) { return W([['set', ref, data, merge]]); }
   function supd(ref, data) { return W([['upd', ref, data]]); }
-  function pinHash(id, pin) { return sha('lk:' + id + ':' + pin); }
+  // in the chain, so a phone that cannot work it out answers like any other failed check
+  function pinHash(id, pin) { return Promise.resolve().then(function () { return sha('lk:' + id + ':' + pin); }); }
   /* four drawn cells over one real input: numbers only, shown as dots */
   function pinField(id, k, val, auto) {
     var cells = '', i;
@@ -1751,14 +1849,26 @@
      next recipe, drawing and Draw it for me save, and a Sent tick on a round someone took back (27 Oct 2026). W() and
      anything that copies the record it writes (xWrite) use this, so the copy and the record always agree. */
   function wBy() { return canW() ? S.who : ''; }
-  var anonTask = null;
+  // a sign-in that failed goes again once the phone is back online, or after 5 minutes. Its own timer: a lock or the next
+  // person clears the lists' retries (stopLive(), leave()), and this belongs to the device. No reads.
+  var anonTask = null, anonOn = false, anonGone = false, anonTimer = 0;
+  function anonLater() { clearTimeout(anonTimer); anonTimer = setTimeout(anonAgain, RETRY_WAIT); }
+  // the very first sign-in goes through the normal start, only for a kitchen PIN that could not connect
+  function anonAgain() {
+    clearTimeout(anonTimer);
+    if (anonOn) { if (!liveUid()) anonIn(); } else if (S.pin && S.configState === 'error' && !cfgWait) connect();
+  }
   function anonIn() {
     if (anonTask) return anonTask;
     if (!fb || !fb.au.signInAnonymously) return Promise.reject({ code: 'auth/unavailable' });
     S.anonBusy = true;
     var rememberDevice = fb.au.setPersistence && fb.au.browserLocalPersistence ? fb.au.setPersistence(fb.auth, fb.au.browserLocalPersistence) : Promise.resolve();
     anonTask = rememberDevice.then(function () { return fb.auth.currentUser && fb.auth.currentUser.isAnonymous ? null : fb.au.signInAnonymously(fb.auth); }).then(function () { S.anonBusy = false; anonTask = null; return fb; }, function (e) {
-      S.anonBusy = false; anonTask = null; S.authState = 'ready'; if (S.configState === 'ok') resume(); throw e;
+      S.anonBusy = false; anonTask = null; S.authState = 'ready'; if (S.configState === 'ok') resume();
+      // another tab signed this browser in while this request was out: what waited for it goes on (connect(), pickName())
+      if (liveUid()) return fb;
+      if (anonOn) anonLater();
+      throw e;
     });
     anonTask.catch(function () {}); // event handlers also start sign-in; sdk() receives the same result.
     return anonTask;
@@ -1771,6 +1881,9 @@
     lsSet('lk.prep.sess', JSON.stringify({ v: 2, by: id, exp: exp, uid: S.uid, pinAt: at, issuedAt: millis(issuedAt), mode: mode }));
     lsSet('lk.prep.tok', ''); setTimeout(cutPaint, 0); if (S.authed) setTimeout(accessChanged, 0);
   }
+  // the session on this screen was opened under an earlier sign-in of this device: the session and the admin grant the
+  // new one names belong to another tab, so this screen's lock leaves them alone
+  function sessMoved() { return !!S.uid && !!S.sessUid && S.sessUid !== S.uid; }
   // also a session only kept on the phone (a shared device asking who it is at the start of a new day)
   function sessDrop() {
     var kept = savedSession();
@@ -1785,15 +1898,17 @@
   // { code: 'permission-denied' } for a wrong PIN, { code: 'no-session' } when this phone has no anonymous sign-in
   function sessTry(id, h, pinAt) {
     if (!S.uid || !deviceReady()) return Promise.reject({ code: 'no-session' });
-    var f = fb.fs, exp = nextUnlock(now()), uid = S.uid, mode = deviceMode(), epoch = accessEpoch;
+    var f = fb.fs, exp = nextUnlock(now()), uid = S.uid, mode = deviceMode(), epoch = accessEpoch, turn = idTurn();
+    function still() { if (epoch !== accessEpoch || S.uid !== uid || turn !== idTurn() || S.who !== id || mode !== deviceMode()) throw { code: 'cancelled' }; }
     return (typeof pinAt === 'number' ? Promise.resolve(pinAt) : pinAtOf(id)).then(function (at) {
+      still();
       lastTry[id] = Date.now();
-      return track(f.setDoc(docRef('tries', id), { tok: h, at: f.serverTimestamp(), uid: uid })).then(function () {
-        if (epoch !== accessEpoch || S.uid !== uid || S.who !== id || mode !== deviceMode()) throw { code: 'cancelled' };
-        return track(f.setDoc(docRef('sessions', uid), { by: id, pinAt: at, exp: exp, at: f.serverTimestamp(), issuedAt: f.serverTimestamp(), mode: mode, v: 2 })).then(function () {
+      return track(pinOut(id, f.setDoc(docRef('tries', id), { tok: h, at: f.serverTimestamp(), uid: uid }))).then(function () {
+        still();
+        return track(pinOut(id, f.setDoc(docRef('sessions', uid), { by: id, pinAt: at, exp: exp, at: f.serverTimestamp(), issuedAt: f.serverTimestamp(), mode: mode, v: 2 }))).then(function () {
           return f.getDocFromServer(docRef('sessions', uid));
         }).then(function (snap) {
-          if (epoch !== accessEpoch || S.uid !== uid || S.who !== id || mode !== deviceMode()) throw { code: 'cancelled' };
+          still();
           var data = snap.exists() && snap.data(); if (!data || data.v !== 2 || !millis(data.issuedAt)) throw { code: 'no-session' };
           sessKeep(id, exp, at, data.issuedAt, mode);
         });
@@ -1808,10 +1923,12 @@
   function sessOpen(id, h, pinAt) { return sessHold(sessTry(id, h, pinAt)); }
   // the same, once more after the 20 seconds when the last try for this person was a moment ago (another phone, or this
   // one just before): a phone moving from the older proof, or a first PIN, needs no second typing. Writes wait throughout.
+  // Not once the device's sign-in changed (pinMoved()) or the person left meanwhile: a typed PIN is never sent again by itself
   function sessOpenRetry(id, h, pinAt) {
+    var turn = idTurn(), epoch = accessEpoch;
     return sessHold(sessTry(id, h, pinAt).catch(function (e) {
       if (!e || e.code !== 'wait') throw e;
-      return new Promise(function (ok) { setTimeout(ok, TRY_MS + 1000); }).then(function () { return sessTry(id, h, pinAt); });
+      return new Promise(function (ok) { setTimeout(ok, TRY_MS + 1000); }).then(function () { if (turn !== idTurn() || epoch !== accessEpoch) throw { code: 'cancelled' }; return sessTry(id, h, pinAt); });
     }));
   }
   /* Tap your name on a shared screen (head chef, 1 Dec 2026, docs/shift-pin-options/brief.md). A shift runs from 04:00
@@ -1899,13 +2016,13 @@
   }
   function shiftOpen(id, entry) {
     if (!S.uid || !deviceReady()) { S.shiftPin = id; pickName(id); return; }
-    var f = fb.fs, uid = S.uid, exp = nextUnlock(now()), mode = deviceMode(), epoch = accessEpoch;
-    function current() { return epoch === accessEpoch && uid === S.uid && S.who === id && mode === deviceMode(); }
+    var f = fb.fs, uid = S.uid, exp = nextUnlock(now()), mode = deviceMode(), epoch = accessEpoch, turn = idTurn();
+    function current() { return epoch === accessEpoch && uid === S.uid && turn === idTurn() && S.who === id && mode === deviceMode(); }
     clearPrivateCache(); noteClose('shut'); ksClose();
     S.who = id; lsSet('lk.prep.who', id); lsSet('lk.prep.tok', ''); S.authed = false; S.tok = ''; S.pf1 = S.pf2 = ''; S.pinMsg = ''; S.shiftBusy = id; draw(); whoSync();
     // 8 seconds with no answer: the no-signal card, and a late answer is dropped (accessEpoch), never a way in under it
     var slow = setTimeout(function () { if (S.shiftBusy === id) { accessEpoch++; S.shiftBusy = ''; S.shiftPin = id; S.pinStep = 'error'; S.pinOff = true; draw(); } }, 8000);
-    sessHold(track(f.setDoc(docRef('sessions', uid), { by: id, pinAt: entry.at, exp: exp, at: f.serverTimestamp(), issuedAt: f.serverTimestamp(), mode: mode, v: 2 })).then(function () {
+    sessHold(track(pinOut(id, f.setDoc(docRef('sessions', uid), { by: id, pinAt: entry.at, exp: exp, at: f.serverTimestamp(), issuedAt: f.serverTimestamp(), mode: mode, v: 2 }))).then(function () {
       return f.getDocFromServer(docRef('sessions', uid));
     }).then(function (snap) {
       if (!current()) throw { code: 'cancelled' };
@@ -1930,7 +2047,7 @@
       setTimeout(function () { document.addEventListener('click', away, true); }, 0);
     }, function (e) {
       clearTimeout(slow);
-      if (!current() || e && e.code === 'cancelled') { if (S.shiftBusy === id) S.shiftBusy = ''; return; }
+      if (!current() || e && e.code === 'cancelled') { if (S.shiftBusy === id) { S.shiftBusy = ''; draw(); } return; }
       S.shiftBusy = ''; S.shiftPin = id;
       if (e && e.code === 'permission-denied') { shiftDrop(id); S.pinStep = 'checking'; pickName(id); S.pinMsg = shiftNewWords() || 'Type your PIN once more this shift.'; draw(); return; }
       S.pinStep = 'error'; S.pinOff = noSignal(e); draw();
@@ -1951,28 +2068,34 @@
   }
   // once a day: a running session moves its end forward (one write, no read); the rules allow it only while it still
   // runs. The end kept in lk.prep.sess is what makes it once a day across reloads.
-  function pickName(id) {
+  function pickName(id, typed) {   // typed: digits already in the box, kept when the same check is asked again
     S.shiftNext = null;   // a name picked by hand wins over a name tap still waiting for the settings
     if (!deviceReady()) { window.LK_DEVICE.request(); return; }
     if (blockedRecorder() && blockedRecorder() !== id) { toast(S.workNotice && !sendingNow() ? 'Your original work is kept. Use Change person to discard it first.' : 'Sign in as the person whose work is waiting first.'); return; }
     if (deviceMode() === 'personal' && deviceOwner() && deviceOwner() !== id) { toast('This personal device belongs to another person. Change or forget it in Settings first.'); return; }
     if (S.user && !googleKeeps(id)) { S.authed = false; S.who = ''; dropGoogle().then(function () { pickName(id); }).catch(function () { S.pinMsg = 'Could not sign out the previous account. Try again.'; draw(); }); return; }
     clearPrivateCache(); noteClose('shut'); ksClose(); if (!S.privacyLocked) sessDrop();
-    S.who = id; lsSet('lk.prep.who', id); lsSet('lk.prep.tok', ''); S.authed = false; S.tok = ''; S.pf1 = S.pf2 = ''; S.pinMsg = ''; S.pinStep = 'checking'; S.pinOff = false; featSync(); draw(); whoSync();
+    S.who = id; lsSet('lk.prep.who', id); lsSet('lk.prep.tok', ''); S.authed = false; S.tok = ''; S.pf1 = typed || ''; S.pf2 = ''; if (pinLost !== id) pinLost = ''; S.pinMsg = pinLost ? PIN_LOST : ''; S.pinStep = 'checking'; S.pinOff = false; featSync(); draw(); whoSync();
     // one read: does this person have a PIN yet. An answer for a name picked before (another name since, or a handover)
     // is dropped. With no signal (28 Oct 2026, r2-2-2) the screen says so, and the same read goes again by itself once
     // the phone is back online, if this person is still on the screen. Any other failure (the reads used up, a refusal)
     // says it could not check, never No signal (13 Nov 2026, noSignal())
-    fb.fs.getDoc(docRef('pinset', id)).then(function (s) {
+    // it waits for this device's own sign-in; one refused because that changed meanwhile is asked again (askTurn())
+    var asked = '';
+    Promise.resolve(signedOn()).then(function () {
+      if (S.who !== id) throw { code: 'cancelled' };
+      asked = idTurn(); return fb.fs.getDoc(docRef('pinset', id));
+    }).then(function (s) {
       if (S.who !== id) return;
       var d = s.exists() ? s.data() : null;
       S.pinStep = d ? 'enter' : 'set'; S.pinAt = d && typeof d.at === 'number' ? { id: id, at: d.at } : null; draw();   // the session names the PIN's time
       if (/^\d{4}$/.test(S.pf1)) { if (S.pinStep === 'enter') submitPin(); else focusK('pf2'); }
     }, function (e) {
       if (S.who !== id || (e && e.code === 'cancelled')) return;
-      var refused = !!e && e.code === 'permission-denied';
+      var denied = !!e && e.code === 'permission-denied', refused = denied && asked === idTurn();
+      if (denied && !refused && liveUid() && askTurn('pick')) { pickName(id, S.pf1); return; }
       S.pinStep = 'error'; S.pinOff = !refused && noSignal(e);
-      if (!refused) onlineRetry.pick = function () { if (S.who === id && S.pinStep === 'error') pickName(id); };
+      if (!refused) onlineRetry.pick = function () { if (S.who === id && pickWaits()) { askNow('pick'); pickLater(); } };
       draw();
     });
   }
@@ -2101,22 +2224,54 @@
     if (!/^\d{4}$/.test(v)) { S.pinError = 'The kitchen PIN is 4 digits.'; draw(); return; }
     S.pin = v; S.pinError = ''; S.pinInput = ''; lsSet('lk.prep.pin', v); connect();
   }
+  /* The device's sign-in changed while a typed PIN was on its way (23 Dec 2026, docs/device-sessions.md). The answer to it
+     counts for the sign-in before, so it changes nothing, and the PIN is never sent again by itself: the box is emptied
+     and the card asks for it. A new PIN may be saved or not, so that is looked up again first (anonBack()).
+     pinsOut: every check on its way (step: its card, slow: its timer) and every write of one (drop), a tap on a name too.
+     Never a save of the kitchen's. Firestore does not answer a write whose sign-in changed, and a PIN check of somebody
+     who left is not work to wait for: once taken off (pinsGo()) it stops counting as unsent work.
+     pinLost: whose card says Type your PIN again until they type */
+  var pinsOut = [], pinLost = '';
+  function pinOff(w) { var i = pinsOut.indexOf(w); if (i >= 0) pinsOut.splice(i, 1); clearTimeout(w.slow); }
+  function pinsGo(list) { list.forEach(function (w) { pinOff(w); if (w.drop) w.drop(); }); }
+  function pinOut(id, pr) {
+    var w = { id: id, turn: idTurn() }; pinsOut.push(w);
+    return new Promise(function (ok, no) {
+      w.drop = function () { no({ code: 'cancelled' }); };
+      pr.then(function (v) { pinOff(w); ok(v); }, function (e) { pinOff(w); no(e); });
+    });
+  }
+  function pinMoved(turn) {
+    var gone = pinsOut.filter(function (w) { return w.turn !== turn; }), w = gone.filter(function (x) { return x.step && x.id === S.who && x.step === S.pinStep; })[0];
+    pinsGo(gone);
+    if (!w || S.authed) return;
+    S.tok = ''; S.pf1 = S.pf2 = ''; pinLost = w.id; S.pinMsg = PIN_LOST;
+    if (w.step === 'set') { S.pinStep = 'error'; S.pinOff = false; }
+    draw();
+  }
   function submitPin() {
-    var id = S.who, p = who(), epoch = accessEpoch, uid = S.uid, mode = deviceMode();
-    function current() { return epoch === accessEpoch && uid === S.uid && id === S.who && mode === deviceMode(); }
+    var id = S.who, p = who(), epoch = accessEpoch, uid = S.uid, mode = deviceMode(), turn = idTurn();
+    function current() { return epoch === accessEpoch && uid === S.uid && turn === idTurn() && id === S.who && mode === deviceMode(); }
+    function sent() { pinLost = ''; job = { id: id, turn: turn, step: S.pinStep, current: current, msg: 'Checking your PIN...' }; pinsOut.push(job); return job; }
+    function answered() { pinOff(job); return current(); }
+    var job, out = pinsOut.filter(function (w) { return w.step && w.step === S.pinStep && w.current(); })[0];
     if (!p) return;
+    // one check at a time: the one on its way answers for this card, so a second tap sends nothing
+    if (out) { S.pinMsg = out.msg; draw(); return; }
     if (!/^\d{4}$/.test(S.pf1)) { S.pinMsg = 'Your PIN is 4 digits.'; draw(); return; }
     if (S.pinStep === 'set') {
       if (S.pf1 !== S.pf2) { S.pinMsg = 'The two PINs do not match. Type it again.'; S.pf2 = ''; draw(); focusK('pf2'); return; }
+      sent();
       pinHash(id, S.pf1).then(function (h) {
         if (!current()) throw { code: 'cancelled' };
         var b = fb.fs.writeBatch(fb.db);
         b.set(docRef('staffpins', id), { hash: h, setAt: now(), name: p.name });
         var setAt = now();
         b.set(docRef('pinset', id), { at: setAt, name: p.name });
-        return track(b.commit()).then(function () {
+        return track(pinOut(id, b.commit())).then(function () {
+          if (!current()) throw { code: 'cancelled' };
           return sessOpenRetry(id, h, setAt).then(function () {
-            if (!current()) return;
+            if (!answered()) return;
             // One more thing (the usual drink) takes the whole prep list, so it comes only when the PIN was set there with
             // nothing waiting. Set on the order list or wastage, from the chef hat's Sign in or for a tap on a shared
             // device (S.pending, which signedIn() replays), the drinks run card asks instead and the page stays put.
@@ -2124,7 +2279,7 @@
             S.drinkAsk = ask ? 'first' : 'again'; if (ask) dkEdit();
             shiftAfterPin(id); signedIn(id, h); S.tok = h; bump({ visits: 1, lastSeen: now() });
           }, function (e) {
-            if (!current() || e && e.code === 'cancelled') return;
+            if (!answered() || e && e.code === 'cancelled') return;
             // the PIN is saved, but this phone could not sign in yet (no Firebase sign-in, or no signal): type it again
             S.pinStep = 'enter'; S.pinAt = { id: id, at: setAt }; S.pf1 = S.pf2 = '';
             S.pinMsg = e && e.code === 'no-session' ? NO_SIGNIN : PIN_AGAIN;
@@ -2132,7 +2287,7 @@
             draw();
           });
         });
-      }).catch(function (e) { if (!current() || e && e.code === 'cancelled') return; S.pinMsg = 'Could not save your PIN. If someone already set one for this name, pick the name again. Otherwise ask the head chef to reset your PIN, then set it within 30 minutes.'; draw(); });
+      }).catch(function (e) { if (!answered() || e && e.code === 'cancelled') return; S.pinMsg = 'Could not save your PIN. If someone already set one for this name, pick the name again. Otherwise ask the head chef to reset your PIN, then set it within 30 minutes.'; draw(); });
       return;
     }
     if (S.pinStep === 'enter') {
@@ -2149,24 +2304,23 @@
       }
       // the check is a write, which waits for the server: say so, and say when there is no signal (the write waits in
       // the queue and the person is signed in by itself once the signal is back)
-      S.pinMsg = 'Checking your PIN...'; draw();
-      var slow = setTimeout(function () { if (S.pinMsg === 'Checking your PIN...') { S.pinMsg = 'No signal. Your PIN cannot be checked until the phone is back online. Keep the book open: it signs you in by itself when the signal is back.'; draw(); } }, 8000);
+      S.pinMsg = sent().msg; draw();
+      job.slow = setTimeout(function () { if (current() && S.pinMsg === job.msg) { S.pinMsg = job.msg = 'No signal. Your PIN cannot be checked until the phone is back online. Keep the book open: it signs you in by itself when the signal is back.'; draw(); } }, 8000);
       pinHash(id, S.pf1).then(function (h) {
         if (!current()) throw { code: 'cancelled' };
         S.who = id; S.tok = h;
         // the try and the session: the rules compare the try with the stored PIN
         var check = sessOpen(id, h, S.pinAt && S.pinAt.id === id ? S.pinAt.at : null);
-        return check.then(function () { clearTimeout(slow); if (!current()) return; lsSet(lockKey(), ''); shiftAfterPin(id); signedIn(id, h); bump({ visits: 1, lastSeen: now() }); },
+        return check.then(function () { if (!answered()) return; lsSet(lockKey(), ''); shiftAfterPin(id); signedIn(id, h); bump({ visits: 1, lastSeen: now() }); },
           function (e) {
-            clearTimeout(slow);
-            if (!current() || e && e.code === 'cancelled') return;
+            if (!answered() || e && e.code === 'cancelled') return;
             S.tok = '';
             if (e && e.code === 'wait') { lastTry[id] = Date.now(); S.pinMsg = 'One try every 20 seconds. Wait a moment, then type it again.'; S.pf1 = ''; }
             else if (e && e.code === 'permission-denied') { S.pinAt = null; lockFail(); S.pinMsg = lockLeft() > 0 ? lockWait(lockLeft()) : 'That PIN is not right.'; S.pf1 = ''; }
             else S.pinMsg = 'Could not check your PIN. Check the connection.';
             draw();
           });
-      }).catch(function (e) { clearTimeout(slow); if (current() && !(e && e.code === 'cancelled')) { S.pinMsg = 'Could not check your PIN. Try again.'; draw(); } });
+      }).catch(function (e) { if (answered() && !(e && e.code === 'cancelled')) { S.pinMsg = 'Could not check your PIN. Try again.'; draw(); } });
     }
   }
   function resume() {
@@ -2266,7 +2420,7 @@
     prepTickFaults.clear(); stopLive(); clearPrivateCache(); ptClose(true, true); ksClose(); noteClose('shut'); lmClose();
     chefHistoryClear(); fdLast = []; fdClose(true, true); ajClose(true, true);
     if (window.LK_UX) window.LK_UX.close();
-    if (shared()) { if (fb && S.uid) fb.fs.deleteDoc(sessRef()).catch(function () {}); dropGoogle().catch(function () {}); }
+    if (shared()) { if (fb && S.uid && !sessMoved()) fb.fs.deleteDoc(sessRef()).catch(function () {}); dropGoogle(sessMoved()).catch(function () {}); }
     // back on Today after the lock, and an add sheet open for a later day closes (its words stay in the box)
     if (S.pLog && S.pLogDay && S.pLogDay !== dayNow()) { S.pLog = false; ovDone('wsheet', true); }
     if (S.date !== dayNow()) { S.date = dayNow(); S.tab = ''; }
@@ -2299,9 +2453,8 @@
      section typed on the prep list, which went on the next person's lines; and an open recipe, drawing or function
      form, which the page closing after the sign-out kept as a draft again for the next person) */
   function leave() {
-    plainKept = null; unsavedList = []; sayNone();
-    if (S.toastMine || S.toastLine || plainMine || plainAct && plainAct.line) slipClear();
-    if (S.toastOld && S.toastOld.act.line) { clearTimeout(toastOldTimer); S.toastOld = null; }
+    slipsGo(); sayNone();
+    pinsGo(pinsOut.slice()); pinLost = '';
     supplierPrepDraft = nightBookTrip = null; nightHeld = {};
     uploadUI = null; uploadTrail = []; uploadTarget = null; svStop('uploads');
     if (window.LK_PREP_EXPIRY_UI) window.LK_PREP_EXPIRY_UI.reset();
@@ -2983,7 +3136,7 @@
      proof) and helpers as the prep pages, so the rules and the "Not sent" handling are the same. */
   function bookApi() {
     return {
-      identity: stableIdentity, workLock: workLock, writeContext: writeContext,
+      identity: stableIdentity, workLock: workLock, writeContext: writeContext, draftMine: draftMine, draftSlot: draftSlot,
       ready: function () { return sdk().then(function () { return fb; }); },
       W: W, docRef: docRef, colRef: colRef,
       fs: function () { return fb.fs; }, db: function () { return fb.db; },
@@ -4548,7 +4701,7 @@
      here, so nothing is read when nothing failed, and each runs once. */
   var onlineRetry = {};
   // a moment after the event, so Firestore has its connection back first
-  window.addEventListener('online', function () { setTimeout(function () { var l = onlineRetry; onlineRetry = {}; Object.keys(l).forEach(function (k) { try { l[k](); } catch (e) {} }); }, 1500); });
+  window.addEventListener('online', function () { setTimeout(function () { anonAgain(); var l = onlineRetry; onlineRetry = {}; Object.keys(l).forEach(function (k) { try { l[k](); } catch (e) {} }); }, 1500); });
   /* both at once for a read that failed (28 Oct 2026): fn runs again after the wait (the caller checks waiting(k) on its
      next draw, or its own clock) or once the phone is back online, whichever comes first. e: the read's error. One cut
      short because the person on the phone changed ('cancelled', see sdk()) arms nothing, so the next person's phone
@@ -10637,6 +10790,8 @@
     if (S.pin && !T.ready()) return loadingHTML();
     if (!S.pin) { sdkEarly(); return gateHTML(); }
     if (S.configState === 'offline') return offlineHTML();
+    // locked while this device signs itself in again: the person's own card stays, with Not me for the next one
+    if (cfgNoId && (S.configState === 'loading' || S.configState === 'error') && S.privacyLocked && who() && !quotaOn()) return lpWrap(ownPinHTML());
     if (S.configState === 'ok' && !privateAccess() && S.name !== 'admin') return ownerWait() ? offlineHTML() : lpWrap(who() ? ownPinHTML() : whoHTML());
     if (privateAccess() && !routeAccess(S.name)) return '<section class="p-card"><h2>Functions account</h2><p>This account can access functions and delivery records.</p><a class="btn" href="#/fn">Open functions</a></section>';
     // a page held back from staff: say so once it is known who is on this phone (or this phone already knows)
@@ -10773,7 +10928,7 @@
     if (drawRun.length > 40 && t - drawRunLogged > 60000) { drawRunLogged = t; errEvent('Screen redrawn again and again', drawRun.length + ' draws in 2 seconds on ' + (location.hash || '#/') + '.'); }
   }
   function draw() {
-    reminderLeave();
+    reminderLeave(); slipTurn();
     if (holdDraw) { heldDraw = true; return; }
     drawCount();   // only a draw that paints counts toward a redraw run
     svTidy();

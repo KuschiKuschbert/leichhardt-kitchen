@@ -48,6 +48,7 @@ const facts = value => { const { v, by, at, ...data } = value; return data; };
     ok(equal(under(await dump(p), source('prepStandards') + '/'), under(original, source('prepStandards') + '/')), 'manual Backup leaves the source catalogue unchanged');
     ok(!(await p.evaluate(() => __fake.writes.flat().some(w => /\/prepStandards\//.test(w.path)))), 'manual Backup makes no prep standard writes');
 
+    await p.evaluate(pin => { window.__fake.rulesFor = [pin]; }, NEW);   // the rules are published for the new PIN first
     await p.fill('#a-newpin', NEW);
     await p.fill('#a-newpin2', NEW);
     // The error log (js/boot.js, LK_ERR) sends this device's app events 5 s after the book starts or logs one, to the

@@ -61,6 +61,7 @@ const store = page => page.evaluate(() => window.__fake.dump());
   p = await L.open(b, '#/admin', { admin: true, wait: 1800, extra: withSales });
   await L.adminTab(p, 'tools');
   await L.settle(p, 200);
+  await p.evaluate(pin => { window.__fake.rulesFor = [pin]; }, NEW);   // the rules are published for the new PIN first
   await p.fill('#a-newpin', NEW);
   await p.fill('#a-newpin2', NEW);
   await p.click('[data-p="move-pin"]');
