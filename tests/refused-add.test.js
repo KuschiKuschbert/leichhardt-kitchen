@@ -264,6 +264,10 @@ const refused = async p => { await L.waitFor(p, BAD); await L.settle(p, 300); };
     }
 
     // one pick-up, both answers lost: Cream is there but cannot be checked, Flour is not there. The slip tells them apart
+    const one = async (p, a) => {
+      await p.fill('#tr-venue', 'Riviera'); await p.fill('#tr-person', 'Tom'); await p.fill('#tr-text', a); await p.fill('#tr-amt', '2');
+      await p.evaluate(() => document.querySelector('.tr-sheet form [type="submit"]').click());
+    };
     const pick = async (p, a, c) => {
       await p.fill('#tr-venue', 'Riviera'); await p.fill('#tr-person', 'Tom'); await p.fill('#tr-text', a); await p.fill('#tr-amt', '2');
       await p.evaluate(() => document.querySelector('.tr-sheet [data-p="tr-bk-add"]').click()); await L.settle(p, 200);
@@ -497,6 +501,62 @@ const refused = async p => { await L.waitFor(p, BAD); await L.settle(p, 300); };
     await p.evaluate(() => document.querySelector('.tr-sheet [data-p="tr-unit"][data-v="L"]').click()); await L.settle(p, 200);
     await refuseHeld(p, 'Cream'); await refused(p);
     ok(await p.inputValue('#tr-text') === 'Cream' && await p.inputValue('#tr-amt') === '2' && await p.getAttribute('.tr-sheet [data-p="tr-unit"][data-v="kg"]', 'aria-checked') === 'true', 'transfers: a unit tapped meanwhile does not lose the refused item');
+    await p.context().close();
+
+    // the check of the PIN after a refusal is not a new round of saves: the band goes without All sent
+    p = await L.open(b, '#/transfers', { who: 'sam', width: 390, wait: 1500 });
+    await L.xLog(p); await p.evaluate(() => { window.__fake.mode = 'hold'; });
+    await one(p, 'Cream'); await L.waitFor(p, () => LK_PREP.unsent());
+    await p.clock.runFor(3500); await L.waitFor(p, () => /Not sent yet/.test((document.querySelector('.p-sync.is-on') || {}).textContent || ''));
+    await refuseHeld(p, 'Cream'); await refused(p); await L.waitFor(p, () => !LK_PREP.unsent()); await L.settle(p, 300);
+    const xBand = await txt(p, '.p-sync.is-on') || '';
+    ok(!/All sent/.test(xBand) && !(await saved(p, 'Cream')), 'signal band, a refused transfer: no All sent after the PIN check (' + xBand + ')');
+    await p.context().close();
+
+    // Sign out waits for the look after a lost answer too, so its Not sent yet stays until the look has answered
+    p = await L.open(b, '#/transfers', { who: 'head', admin: true, deviceMode: 'personal', width: 390, wait: 1500 });
+    await L.xLog(p);
+    await p.evaluate(async () => {
+      const f = (await LK_PREP.book().ready()).fs, read = f.getDocFromServer;
+      f.getDocFromServer = ref => !/\/transfers\//.test(Array.isArray(ref.path) ? ref.path.join('/') : ref.path) ? read(ref) : new Promise(go => { window.__look = () => go(read(ref)); });
+      window.__fake.mode = 'hold';
+    });
+    await one(p, 'Cream'); await L.waitFor(p, () => LK_PREP.unsent());
+    await p.evaluate(() => document.querySelector('.tr-sheet .sheet-x').click());
+    await p.evaluate(() => document.querySelector('[data-who=menu]').click()); await p.evaluate(() => document.querySelector('[data-who=out]').click());
+    const outSays = () => p.evaluate(() => document.querySelector('.wm-out small').textContent);
+    const outBefore = await outSays();
+    await p.evaluate(() => { window.__fake.mode = 'ok'; window.__fake.failHeld('unavailable'); });
+    await L.waitFor(p, () => !!window.__look); await L.settle(p, 300);
+    const outDuring = await outSays(), looking = await p.evaluate(() => LK_PREP.unsent());
+    await p.evaluate(() => window.__look()); await L.waitFor(p, () => !LK_PREP.unsent()); await L.settle(p, 300);
+    ok(/Not sent yet/.test(outBefore) && looking && /Not sent yet/.test(outDuring) && !(await outSays()), 'sign out: Not sent yet stays while the lost line is looked for, then goes (' + [outBefore, outDuring, await outSays()].join(' | ') + ')');
+    await p.context().close();
+
+    // Close never swaps a Not saved slip for the last add's: that one's Undo is the chip above it
+    p = await L.open(b, '#/prep', { who: 'sam', width: 390, wait: 1500 });
+    await L.pLog(p);
+    await add(p, 'Slice tomatoes'); await L.settle(p, 300); await deny(p, '/items/');
+    await add(p, 'Pick mint'); await refused(p);
+    await p.evaluate(() => document.querySelector('[data-p="p-log-close"]').click()); await L.settle(p, 300);
+    ok(/Not saved: Pick mint/.test(await txt(p, '.p-toast-bad') || '') && JSON.stringify(await undos(p)) === '["Undo added Slice tomatoes"]', 'close: the refusal stays on the slip, with the saved line\'s Undo above it (' + await txt(p, '.p-toasts') + ')');
+    await deny(p); await p.locator('.p-toast-old button').click(); await L.settle(p, 500);
+    ok(!(await saved(p, 'Slice tomatoes')), 'close: that Undo takes the saved line back');
+    await p.context().close();
+
+    // the same item with another note is another transfer
+    p = await L.open(b, '#/transfers', { who: 'sam', width: 390, wait: 1500 });
+    await L.xLog(p); await p.evaluate(() => { window.__fake.mode = 'hold'; });
+    const noted = async note => {
+      await p.fill('#tr-venue', 'Riviera'); await p.fill('#tr-person', 'Tom'); await p.fill('#tr-text', 'Cream'); await p.fill('#tr-amt', '2');
+      if (!(await p.$('#tr-note'))) await p.evaluate(() => document.querySelector('[data-p="tr-note-open"]').click());
+      await p.fill('#tr-note', note);
+    };
+    const xGo = () => p.evaluate(() => document.querySelector('.tr-sheet form [type="submit"]').click());
+    await noted('For lunch'); await xGo(); await L.waitFor(p, () => LK_PREP.unsent());
+    await noted('For dinner'); await refuseHeld(p, 'Cream'); await refused(p);
+    await xGo(); await L.waitFor(p, () => !LK_PREP.unsent()); await L.settle(p, 400);
+    ok(await saved(p, 'Cream') === 1 && /Not saved: Cream/.test(await txt(p, '.p-toast-bad') || ''), 'same item, another note: logging it leaves the refusal of the first on the slip (' + await txt(p, '.p-toast-bad') + ')');
     await p.context().close();
 
     // taken back with Undo before the server said no: it does not come back in the box

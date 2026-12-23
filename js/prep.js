@@ -691,6 +691,11 @@
     justList.forEach(function (x) { if (x.pg === pg && x.t >= justOpenAt && !x.undone) rowFlash(x.id); });
     var e = justList.filter(function (x) { return x.pg === pg && x.t >= justOpenAt && !x.undone; }).pop();
     if (!e) return;
+    // a Not saved slip stays until OK or the next try (#1211): the last add's Undo is the chip above it
+    if (slipUp() || S.toast && S.toastBad) {
+      if (justUndoOk(e)) { S.toastOld = { msg: e.msg, act: justAct(e) }; clearTimeout(toastOldTimer); toastOldTimer = setTimeout(function () { S.toastOld = null; draw(); }, 6000); }
+      return;
+    }
     if (justUndoOk(e)) toast(e.msg, justAct(e), Math.min(9000, JUST_UNDO - (Date.now() - e.t)));
     else { toast(e.plain || e.msg, null, e.plain ? 6000 : 3500); S.toastLine = e.id; }
   }
@@ -1304,7 +1309,7 @@
     var okay = { label: 'OK', fn: function () {} };
     dropUndo();
     if (e && e.code === 'permission-denied' && S.authed && S.who && S.name !== 'admin') {
-      var p = who(), mine = stableIdentity();
+      var p = who(), mine = stableIdentity(), miss = sendMiss;
       say(function () { return 'Not saved' + what() + '. Checking your PIN...'; }, null, 12000);
       if (functionOnly()) return;
     sset(docRef('activity', S.who), { name: p ? p.name : '', lastSeen: now() }, true).then(function () {
@@ -1318,6 +1323,7 @@
         if (it) plainKept = { mine: mine, act: okay, msg: function () { return list.length ? told('')() : ''; } };
         toast('Not saved: sign in again with your PIN.' + (back ? ' Your text is kept.' : ''), okay, 0, 'bad'); slipMine(it ? 2 : 0);
       });
+      sendMiss = miss;   // the PIN check is not a new round of saves (track()): what failed before it still counts
       return;
     }
     if (unsure) { say(told(''), okay, 0, 'bad'); return; }
@@ -1404,7 +1410,7 @@
     writeTickets.slice().forEach(function (t) { if (t.uid !== S.uid || t.person !== id || t.pin !== S.pin || t.admin && !ownerHere()) return; if (t.phase === 'blocked') t.start(); else t.release(); });
   }
   // everything sent: the chef hat's Sign out (lk-sent), and the signal band's All sent (bandSync())
-  function notifySent() { if (!pending && !writeTickets.length) { try { window.dispatchEvent(new Event('lk-sent')); } catch (e) {} bandSync(); } }
+  function notifySent() { if (!pending && !writeTickets.length && !missWait) { try { window.dispatchEvent(new Event('lk-sent')); } catch (e) {} bandSync(); } }
   function installWriteRecovery(fs, raw) {
     function loginOnly(ref) { var path = ref && ref.path || ''; if (Array.isArray(path)) path = path.join('/'); return /\/(sessions|tries|staffpins|pinset)\//.test(path); }
     ['setDoc', 'updateDoc', 'deleteDoc'].forEach(function (method) {
@@ -1430,9 +1436,9 @@
       notifySent();
       syncDraw();
     };
-    // a save that failed counts as done at once, but the signal band waits until its own words are up (failed()) or the
-    // look for it is under way (addWatch()), so it never says All sent first (bandSync())
-    pr.then(done, function () { missWait++; done(); setTimeout(function () { missWait--; bandSync(); }, 0); });
+    // a save that failed counts as done at once, but nothing says everything is sent (notifySent(), bandSync()) until its
+    // own words are up (failed()) or the look for it is under way (addWatch())
+    pr.then(done, function () { missWait++; done(); setTimeout(function () { missWait--; notifySent(); }, 0); });
     return pr;
   }
   function sendingNow() { return pending > 0 || writeTickets.length > 0 || coolingBusy(); }
@@ -12817,7 +12823,7 @@ if (list.length) sg('oreg', 's');
         form.vTyped || form.pTyped);
     }
     // what the slip calls each item, and all of it: the same item to another venue is another line
-    var slips = items.map(function (it) { return { t: it.t, key: [dir, venue, person, it.t, it.amt, it.unit].join('|'), back: false }; });
+    var slips = items.map(function (it) { return { t: it.t, key: [dir, venue, person, it.t, it.amt, it.unit, note].join('|'), back: false }; });
     slips.forEach(function (y) { missAgain('x', y.key, y.t); });
     saved.forEach(function (x, k) {
       addWatch(xWrite(date, x.id, x.record), 'x', xRef(date, x.id), function () { return out; }, function (e) {
