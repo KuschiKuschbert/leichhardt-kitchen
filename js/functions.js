@@ -1903,8 +1903,8 @@
       (busy ? ' disabled' : '') + ' aria-label="' + esc((undo ? 'Undo cancellation of ' : 'Cancel ') + f.name) + '">' +
       (busy ? (busy.undo ? 'Restoring...' : 'Cancelling...') : undo ? (compact ? 'Undo' : 'Undo cancel') : compact ? 'Cancel' : 'Cancel function') + '</button>';
   }
-  function statusPaint(id, saved) {
-    if (/^#\/functions(?:\/|$)/.test(location.hash) && window.LK_FE && window.LK_FE.statusChanged) { paint(); window.LK_FE.statusChanged(id, saved); }
+  function statusPaint(id, saved, beforeVersion) {
+    if (/^#\/functions(?:\/|$)/.test(location.hash) && window.LK_FE && window.LK_FE.statusChanged) { paint(); window.LK_FE.statusChanged(id, saved, beforeVersion); }
     else changed();
   }
   // bad: a failure (5 Nov 2026, docs/action-feedback.md): red, and it stays until OK, never on a timer
@@ -1946,12 +1946,15 @@
       var what = undo ? 'Cancellation undone' : 'Cancelled';
       f.chg = [{ at: t, by: me, what: what }].concat((before.chg || []).slice(0, 7));
       var ops = [['set', api.docRef('functions', id), f], ['set', api.fs().doc(api.db(), 'kitchens', api.pin(), 'functions', id, 'hist', String(before.v)), { was: before, at: t, what: what }]];
-      return api.W(ops.concat(prepOps(api, before, f, id, t), orderOps(api, before, f, id, t, undo))).then(function () { return Object.assign({ id: id }, f); });
-    }).then(function (f) {
+      return api.W(ops.concat(prepOps(api, before, f, id, t), orderOps(api, before, f, id, t, undo))).then(function () {
+        return { saved: Object.assign({ id: id }, f), beforeVersion: before.v };
+      });
+    }).then(function (change) {
+      var f = change.saved;
       delete F.jobs[id]; clearTimeout(slow);
       F.list = F.list.filter(function (g) { return g.id !== id; });
       if (f.kq >= T.at(T.day(), 0)) F.list.push(f);
-      statusPaint(id, f);
+      statusPaint(id, f, change.beforeVersion);
       statusNotice((f.name || 'Function') + (undo ? ': cancellation undone.' : ': cancelled. The kitchen is told.'), undo ? null : { label: 'Undo', fn: function () { setStatus(f, true); } });
       if (!undo) setTimeout(function () { statusPaint(id); }, 2 * MIN + 100);
     }).catch(function (err) {
