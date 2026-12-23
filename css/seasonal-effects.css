@@ -135,8 +135,8 @@
 /* Christmas snow (owner, 24 Dec 2026): over the whole of Home and inside the top bar elsewhere. Above the page and the
    bars (20 and 30), below every sheet (60), and it never takes a tap. Transform and opacity only. */
 #kb-festive-effects.kb-snowing{z-index:55}
-#kb-festive-effects .kb-snow-flake,.kb-bar-flake{position:absolute;left:var(--x);top:-24px;width:var(--size);height:var(--size);box-sizing:border-box;border-radius:50%;background:#fff;border:1px solid #5f7891;opacity:.95;font-style:normal;pointer-events:none;animation:kb-snow-fall var(--duration) linear infinite;animation-delay:var(--delay);will-change:transform}
-#kb-festive-effects .kb-snow-flake.is-star,.kb-bar-flake.is-star{background:none;border:0;border-radius:0;box-shadow:none}
+#kb-festive-effects.kb-snowing .kb-snow-flake,.kb-bar-flake{position:absolute;left:var(--x);top:-24px;width:var(--size);height:var(--size);box-sizing:border-box;border-radius:50%;background:#fff;border:1px solid #5f7891;opacity:.95;font-style:normal;pointer-events:none;animation:kb-snow-fall var(--duration) linear infinite;animation-delay:var(--delay);will-change:transform}
+#kb-festive-effects.kb-snowing .kb-snow-flake.is-star,.kb-bar-flake.is-star{background:none;border:0;border-radius:0;box-shadow:none}
 .kb-snow-flake svg,.kb-bar-flake svg{display:block;width:100%;height:100%;overflow:visible}
 .kb-bar-snow{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2}
 .kb-bar-flake{animation-name:kb-snow-bar}

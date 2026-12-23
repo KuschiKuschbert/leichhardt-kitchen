@@ -565,7 +565,8 @@
     if (!document.querySelector('#kb-festive-effects.kb-snowing') || !homeSurface() || window.LK_SOUND_OFF?.()) return;
     const day = window.LK_TIME?.day?.() || '';
     try { if (localStorage.getItem(JINGLE_KEY) === day) return; } catch (_) {}
-    if (window.LK_CHIME?.playJingle?.()) { try { localStorage.setItem(JINGLE_KEY, day); } catch (_) {} }
+    // The day is used up only once the notes are really going: a second tap can drop a sound still waking.
+    window.LK_CHIME?.playJingle?.(() => { try { localStorage.setItem(JINGLE_KEY, day); } catch (_) {} });
   });
   window.addEventListener('hashchange', () => {
     if (!homeSurface()) render(current.theme, current.mode, current.density, { surface: 'work' });

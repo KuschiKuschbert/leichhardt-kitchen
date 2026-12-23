@@ -150,10 +150,11 @@ async function cpuPerSecond(p, ms = 2000) {
         flakes.every(f => parseFloat(getComputedStyle(f).width) >= 7);
     }), 'Christmas snow is still falling after 8 seconds, over the whole of Home, and never takes a tap');
     // Jingle Bells: on the first tap on Home, once a day, and never with the kitchen's sound Off.
-    await p.evaluate(() => { window.jingles = 0; window.LK_CHIME.playJingle = () => (window.jingles++, true); localStorage.removeItem('lk.seasonal.jingle'); window.soundOff = window.LK_SOUND_OFF; window.LK_SOUND_OFF = () => true; document.body.click(); });
+    await p.evaluate(() => { window.jingles = 0; window.LK_CHIME.playJingle = played => (window.jingles++, played(), true); localStorage.removeItem('lk.seasonal.jingle'); window.soundOff = window.LK_SOUND_OFF; window.LK_SOUND_OFF = () => true; document.body.click(); });
     ok(await p.evaluate(() => window.jingles === 0), 'the kitchen\u2019s sound Off keeps the jingle quiet');
     await p.evaluate(() => { window.LK_SOUND_OFF = window.soundOff; document.body.click(); document.body.click(); });
     ok(await p.evaluate(() => window.jingles === 1), 'the first tap on a snowy Home plays Jingle Bells, once a day');
+    ok(await p.evaluate(() => [...document.querySelectorAll('.kb-snow-flake:not(.is-star)')].every(f => getComputedStyle(f).borderTopColor === 'rgb(95, 120, 145)')), 'every round flake on Christmas Day keeps its darker edge');
     await go(p, '#/prep');
     ok(await p.evaluate(() => {
       const box = document.querySelector('.wtop > .kb-bar-snow');
