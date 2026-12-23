@@ -28,9 +28,10 @@ module.exports = {
           if (await page.locator(F.warning).count()) await page.locator(F.warning).scrollIntoViewIfNeeded();
         });
         P.ok(keptAfterUndo === 1, screen + ', Undo cancel keeps the same starting version.');
-        await P.check(screen + ', Save gives the existing warning and Sam’s change stays saved.', async () => {
+        await P.check(screen + ', Save says Ann saved last, names Sam’s change and leaves his room saved.', async () => {
           const saved = await F.record(page), question = await F.L.txt(page, F.warning);
-          return !!question && question.includes('Someone else saved this function') && saved.loc === F.otherRoom && saved.v === 4;
+          return !!question && question.includes('The last save was by you, ') && question.includes('Sam also changed it.') &&
+            saved.loc === F.otherRoom && saved.v === 4;
         });
         await P.check(screen + ', the notes are still in the form and the page has no errors or sideways scroll.', async () =>
           await page.inputValue(F.notes) === F.localNotes && !page.errors.length && !await F.L.overflow(page));

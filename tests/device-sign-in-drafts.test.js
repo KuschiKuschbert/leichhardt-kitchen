@@ -86,7 +86,7 @@ const sent = (p, k) => p.evaluate(c => __fake.writes.filter(w => w.some(o => o.p
     ]) {
       const k = KINDS['opened function'], at = 'an older draft, ' + c.say + ': ', p = await L.open(b, k.hash, { who: 'bo', deviceMode: 'shared', extra, wait: 1800 });
       await open(p, k); await type(p, k); await go(p, '#/prep');
-      const was = await draft(p, 'lk.fe.draft.lantern', { base: null }); ok(Array.isArray(was.contactEdits) && !('base' in was) && was.v === 1, at + 'the draft is an older one');
+      const was = await draft(p, 'lk.fe.draft.lantern', { base: null, baseChanges: null }); ok(Array.isArray(was.contactEdits) && !('base' in was) && !('baseChanges' in was) && was.v === 1, at + 'the draft is an older one');
       if (c.more) await other(p, c.more);
       if (c.contact) await p.evaluate(() => __fake.write('kitchens/' + LK_PREP.state.pin + '/fncontact/lantern', { cname: 'Robin Vale', phone: '0400 000 000', email: '', upd: 1 }));
       if (c.swap) { await swap(p); await enter(p, 'bo', k.hash); } else await go(p, k.hash);
@@ -97,8 +97,11 @@ const sent = (p, k) => p.evaluate(c => __fake.writes.filter(w => w.some(o => o.p
       }
       ok(await shown(p, k) === k.words && (!c.again || await val(p, '#fe-startT') === '20:45'), at + 'the words are back (' + await shown(p, k) + ')');
       await save(p); let d = await lantern(p);
-      if (!c.more) ok(!ASKS.test(await text(p)) && d.v === 2 && d.name === k.words, at + 'Save goes through with no question ' + JSON.stringify([d.v, d.name]));
-      else ok(ASKS.test(await text(p)) && d.v === 2 && d.name === 'Lantern dinner' && (!c.more.loc || d.loc === c.more.loc), at + 'Save asks first and replaces nothing ' + JSON.stringify([d.v, d.loc, d.name]));
+      if (!c.more) ok(!await p.$('.fe-conflict') && d.v === 2 && d.name === k.words, at + 'Save goes through with no question ' + JSON.stringify([d.v, d.name]));
+      else {
+        const asks = c.contact ? /This function changed after you opened it\. The last save was by you,/ : ASKS;
+        ok(asks.test(await text(p)) && d.v === 2 && d.name === 'Lantern dinner' && (!c.more.loc || d.loc === c.more.loc), at + 'Save asks first and replaces nothing ' + JSON.stringify([d.v, d.loc, d.name]));
+      }
       if (c.contact) {
         for (let i = 0; i < 2 && await p.$('[data-fe="mine"]'); i++) { await p.click('[data-fe="mine"]'); await run(p, 1200); } d = await lantern(p);
         const con = await p.evaluate(() => __fake.dump()['kitchens/' + LK_PREP.state.pin + '/fncontact/lantern']);

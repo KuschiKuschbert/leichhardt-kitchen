@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Kept function changes after Cancel and Undo, 24 December 2026
+
+Cancel and Undo refresh an untouched form. They keep a typed draft on its starting version if somebody saved another copy first. The usual Save question explains whose last save it was. See [Function cancellation](function-cancellation.md) and [Functions](code-contracts.md#functions).
+
+Files: `js/functions.js`, `js/fnedit.js`, `js/app.js`. Checks: `tests/function-draft-status.test.js`, `tests/function-draft-status-fixture.cjs`. Proof: `tests/proofs/function-draft-status.proof.js`.
+
 ## The device's own sign-in comes back by itself, 23 December 2026
 
 `docs/device-sessions.md`, When the device's own sign-in goes: `js/prep.js` (`signedOn()`, `idTurn()`, `idRefused()`, `askTurn()`, `anonBack()`, `anonAgain()`, `idMoved()`, `pinMoved()`, `pinsOut`, `slipOwner()`, `slipTurn()`, `sessMoved()`, `draftMine()`, `draftSlot()`), with the kept words of a function in `js/fnedit.js` (`take()`, `API` 12) and `js/app.js` (`FE_API` 12). Tests: `tests/device-sign-in-back.test.js`, `tests/device-sign-in-typed-pin.test.js`, `tests/device-sign-in-lock.test.js`, `tests/device-sign-in-drafts.test.js`, `tests/slip-next-person.test.js`, and `signInBack` in `tests/read-budget.test.js`. Proof: `tests/proofs/device-sign-in-back.proof.js`. The stand-in (`tests/fake/firebase-firestore.js`) refuses the roster and the PIN check to a device with no sign-in, under any other kitchen PIN, and the PIN check for somebody off the staff list, as the rules do.

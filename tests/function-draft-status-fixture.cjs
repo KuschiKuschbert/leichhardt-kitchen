@@ -17,7 +17,7 @@ const extra = {
     v: 1, name: 'Lantern dinner', status: 'confirmed', date, start: L.NOW, loc: 'Beer garden', guests: 24, mode: 'all',
     notes: 'Booked for dinner', kc: '', rounds: [{ at: L.NOW + 15 * M.MIN, note: '' }],
     lines: [{ rid: 'antipasto-platter', name: 'Antipasto Platter', unit: 'platter', spec: '', fp: '', qty: 3, u: M.toU([3]) }],
-    was: {}, chg: [], cBy: 'sam', cAt: L.NOW - M.DAY, confBy: 'sam', confAt: L.NOW - M.DAY, by: 'sam', upd: L.NOW - M.MIN
+    was: {}, chg: [{ at: L.NOW - M.MIN, by: 'sam', what: 'Confirmed' }], cBy: 'sam', cAt: L.NOW - M.DAY, confBy: 'sam', confAt: L.NOW - M.DAY, by: 'sam', upd: L.NOW - M.MIN
   })
 };
 const band = '#fn-band [data-fn="open"][data-id="' + id + '"]';
@@ -38,14 +38,18 @@ async function edit(page) {
   await L.waitFor(page, key => localStorage.getItem(key) != null, draftKey);
 }
 
-async function colleagueSaves(page, contactOnly = false) {
-  await page.evaluate(({ key, otherRoom, contactOnly }) => {
+async function colleagueSaves(page, { contactOnly = false, confirms = false } = {}) {
+  const version = await page.evaluate(({ key, otherRoom, contactOnly, confirms }) => {
     const old = window.__fake.dump()[key];
     const upd = window.LK_TIME.now();
     if (contactOnly) window.__fake.write(key.replace('/functions/', '/fncontact/'), { cname: 'Example contact', phone: '', email: '', upd });
-    window.__fake.write(key, Object.assign({}, old, { v: 2, loc: contactOnly ? old.loc : otherRoom, by: 'sam', upd }));
-  }, { key, otherRoom, contactOnly });
-  await L.waitFor(page, id => window.LK_FN.list().some(f => f.id === id && f.v === 2), id);
+    const chg = contactOnly ? old.chg : [{ at: upd, by: 'sam', what: 'Place now ' + otherRoom }].concat(old.chg);
+    const change = { v: old.v + 1, loc: contactOnly ? old.loc : otherRoom, by: 'sam', upd, chg };
+    if (confirms) change.status = 'confirmed';
+    window.__fake.write(key, Object.assign({}, old, change));
+    return change.v;
+  }, { key, otherRoom, contactOnly, confirms });
+  await L.waitFor(page, ({ id, version }) => window.LK_FN.list().some(f => f.id === id && f.v === version), { id, version });
 }
 
 async function reopen(page) {
@@ -55,10 +59,36 @@ async function reopen(page) {
   await page.locator(notes).waitFor();
 }
 
+function waitForStatus(page, version) {
+  return L.waitFor(page, ({ key, id, version }) => window.__fake.dump()[key].v === version && !window.LK_FN.statusBusy(id),
+    { key, id, version });
+}
+
 async function status(page, action, version) {
   await page.click(sheet + ' [data-fn="status"][data-v="' + action + '"]');
-  await L.waitFor(page, ({ key, id, version }) => window.__fake.dump()[key].v === version && !window.LK_FN.statusBusy(id),
-    { key, id, version });
+  await waitForStatus(page, version);
+}
+
+async function holdCancellation(page) {
+  await page.evaluate(() => {
+    const book = window.LK_PREP.book;
+    window.LK_PREP.book = function () {
+      const api = book(), W = api.W;
+      api.W = function () {
+        window.LK_PREP.book = book;
+        window.__fake.mode = 'hold';
+        return W.apply(api, arguments);
+      };
+      return api;
+    };
+  });
+  await page.click(sheet + ' [data-fn="status"][data-v="cancel"]');
+  await L.waitFor(page, () => window.__fake.mode === 'hold');
+}
+
+async function releaseCancellation(page, version) {
+  await page.evaluate(() => { window.__fake.mode = 'ok'; window.__fake.release(); });
+  await waitForStatus(page, version);
 }
 
 async function saveNotes(page, previousVersion) {
@@ -67,4 +97,4 @@ async function saveNotes(page, previousVersion) {
     { key, previousVersion, warning });
 }
 
-module.exports = { L, open, edit, record, draft, colleagueSaves, reopen, status, saveNotes, localNotes, otherRoom, notes, warning, band, sheet };
+module.exports = { L, open, edit, record, draft, colleagueSaves, reopen, status, holdCancellation, releaseCancellation, saveNotes, localNotes, otherRoom, notes, warning, band, sheet };
