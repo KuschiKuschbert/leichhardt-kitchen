@@ -124,10 +124,10 @@ async function cpuPerSecond(p, ms = 2000) {
     ok(await p.evaluate(() => KB_EFFECTS.status().quiet && !document.querySelector('#kb-festive-effects .complete-particle,.kb-hang-item')) && await movingPieces(p) === 0, 'Nyepi stays quiet on Home: drawing only, nothing moving');
     ok(await p.locator('[data-kb-coming]').count() === 0, 'a celebration chosen by hand does not show Coming up');
     // Arrive, then settle: Replay plays the full arrival, then Home rests with at most 4 slow pieces.
-    await theme(p, 'au-christmas-day');
+    await theme(p, 'au-easter-sunday');
     await p.evaluate(() => KB_EFFECTS.replay());
     await p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    ok(await p.evaluate(() => KB_EFFECTS.status().phase === 'arrival') && await movingPieces(p) > 4, 'Replay plays the full Christmas arrival on Home');
+    ok(await p.evaluate(() => KB_EFFECTS.status().phase === 'arrival') && await movingPieces(p) > 4, 'Replay plays the full Easter arrival on Home');
     await p.clock.runFor(5000);
     await p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     ok(await p.evaluate(() => KB_EFFECTS.status().phase === 'rest') && await movingPieces(p) <= 4, 'after about 4 seconds Home settles to at most 4 moving pieces');
@@ -142,6 +142,28 @@ async function cpuPerSecond(p, ms = 2000) {
     await theme(p, 'au-christmas-day');
     ok(await p.locator('.kb-season-note').count() === 1 && await p.locator('.wtop-brand').count() === 1, 'Christmas Home keeps Kitchen Book branding and one explanation board');
     ok(await p.evaluate(() => KB_EFFECTS.status().ambientPreset === 'snow' && KB_EFFECTS.status().ambientCount > 0), 'Christmas snow moves across Home');
+    // Owner, 24 Dec 2026: over the whole page, clearly visible, never in the way of a tap, and in the top bar elsewhere.
+    await p.clock.runFor(8000);
+    ok(await p.evaluate(() => {
+      const layer = document.querySelector('#kb-festive-effects'), flakes = [...layer.querySelectorAll('.kb-snow-flake')];
+      return Number(getComputedStyle(layer).zIndex) === 55 && getComputedStyle(layer).pointerEvents === 'none' && flakes.length >= 40 &&
+        flakes.every(f => parseFloat(getComputedStyle(f).width) >= 7);
+    }), 'Christmas snow is still falling after 8 seconds, over the whole of Home, and never takes a tap');
+    // Jingle Bells: on the first tap on Home, once a day, and never with the kitchen's sound Off.
+    await p.evaluate(() => { window.jingles = 0; window.LK_CHIME.playJingle = () => (window.jingles++, true); localStorage.removeItem('lk.seasonal.jingle'); window.soundOff = window.LK_SOUND_OFF; window.LK_SOUND_OFF = () => true; document.body.click(); });
+    ok(await p.evaluate(() => window.jingles === 0), 'the kitchen\u2019s sound Off keeps the jingle quiet');
+    await p.evaluate(() => { window.LK_SOUND_OFF = window.soundOff; document.body.click(); document.body.click(); });
+    ok(await p.evaluate(() => window.jingles === 1), 'the first tap on a snowy Home plays Jingle Bells, once a day');
+    await go(p, '#/prep');
+    ok(await p.evaluate(() => {
+      const box = document.querySelector('.wtop > .kb-bar-snow');
+      return Boolean(box) && box.children.length >= 10 && getComputedStyle(box).pointerEvents === 'none' && getComputedStyle(box).overflow === 'hidden' &&
+        box.firstElementChild.getAnimations()[0].playState === 'running' && !document.querySelector('#kb-festive-effects .complete-particle');
+    }), 'on Prep the snow falls inside the top bar only, and never takes a tap');
+    await theme(p, 'au-christmas-day', 'still');
+    ok(await p.locator('.kb-bar-snow').count() === 0, 'Still stops the snow in the top bar');
+    await theme(p, 'au-christmas-day');
+    await go(p, '#/');
     await go(p, '#/recipes');
     let facts = await navFacts(p);
     ok(facts.brand === 1 && facts.nameText === 'Kitchen Book' && facts.hat, 'work pages keep Kitchen Book and the chef hat');
@@ -234,6 +256,10 @@ async function cpuPerSecond(p, ms = 2000) {
       // A busy runner can start the arrival late: give it the rest of its time, then count (4 Nov 2026).
       for (let i = 0; i < 5 && await p.evaluate(() => KB_EFFECTS.status().phase === 'arrival'); i++) await p.clock.runFor(1000);
       const pieces = await movingPieces(p), heavy = await heavyMotion(p), phase = await p.evaluate(() => KB_EFFECTS.status().phase);
+      if (['au-christmas-eve', 'au-christmas-day', 'au-boxing-day'].includes(id)) {
+        ok(pieces >= 30 && heavy.length === 0, id + ': snow keeps falling on Home (' + pieces + ' pieces), only transform and opacity');
+        continue;
+      }
       ok(pieces <= 4 && heavy.length === 0, id + ': Home at rest moves ' + pieces + ' pieces, only transform and opacity' + (pieces <= 4 ? '' : ' (phase ' + phase + ')'));
     }
     await go(p, '#/recipes');

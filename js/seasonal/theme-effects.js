@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const ownedSelector = '.kb-motion-target,.complete-particle,.kb-hang-item,.kb-motion-addon path,.kb-ambient-motion,.kb-saber-blade,.kb-horse-leg,.kb-horse-tail,.kb-clover-leaf,.kb-ambient-detail,.kb-navbar-particle,.kb-nav-horizon';
+  const ownedSelector = '.kb-motion-target,.complete-particle,.kb-hang-item,.kb-motion-addon path,.kb-ambient-motion,.kb-saber-blade,.kb-horse-leg,.kb-horse-tail,.kb-clover-leaf,.kb-ambient-detail,.kb-navbar-particle,.kb-bar-flake,.kb-nav-horizon';
   let current = { theme: null, mode: 'still', density: 'festive', surface: 'work' }, paused = false, resizeTimer = 0, replayRevision = 0;
   // Home arrives once, then settles (3 Nov 2026): a short full show, then at most 4 slow pieces (2 on Subtle).
   const ARRIVAL_MS = 4600, ARRIVAL_KEY = 'lk.seasonal.arrival';
@@ -408,6 +408,37 @@
     edge.innerHTML = '<defs><pattern id="' + id + '" width="' + w + '" height="12" patternUnits="userSpaceOnUse">' + tile + '</pattern></defs><rect width="100%" height="12" fill="url(#' + id + ')"/>';
     header.append(edge);
   }
+  /* Christmas snow you can see (owner, 24 Dec 2026): Christmas Eve, Day and Boxing Day. It falls over the whole of Home,
+     cards and bars included, and inside the top bar of every other page, all the time the page is open. It never takes a
+     tap and sits below every sheet. Still, Off, reduced motion and a hidden tab stop it, like every other motif. */
+  const SIX_ARM = 'M12 2V22M3.3 7L20.7 17M3.3 17L20.7 7M9 3.5L12 6L15 3.5M9 20.5L12 18L15 20.5';
+  function snowFlakes(count, bar) {
+    return Array.from({ length: count }, (_, i) => {
+      const node = document.createElement('i'), star = i % 4 === 0;
+      node.className = (bar ? 'kb-bar-flake' : 'complete-particle kb-snow-flake') + (star ? ' is-star' : '');
+      // Spread by the golden ratio so no two flakes share a lane, and start part way down so the snow is there at once.
+      const seconds = bar ? 2.6 + (i % 5) * .45 : 7 + (i % 7);
+      node.style.setProperty('--x', ((i * 61.8) % 97 + 1).toFixed(1) + '%');
+      node.style.setProperty('--size', (star ? (bar ? 14 : 17) + i % 5 : 7 + i % (bar ? 4 : 6)) + 'px');
+      node.style.setProperty('--duration', seconds + 's');
+      node.style.setProperty('--delay', (-((i * .382) % 1) * seconds).toFixed(2) + 's');
+      node.style.setProperty('--drift', ((i % 2 ? -1 : 1) * ((bar ? 6 : 16) + i % (bar ? 9 : 31))) + 'px');
+      if (star) node.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round"><path d="' + SIX_ARM + '" stroke="#5f7891" stroke-width="4"/><path d="' + SIX_ARM + '" stroke="#fff" stroke-width="2"/></svg>';
+      return node;
+    });
+  }
+  function renderSnow(layer, visible) {
+    layer.dataset.ambientPreset = 'snow'; layer.classList.add('kb-snowing');
+    layer.append(...snowFlakes(visible ? 46 : 26, false));
+  }
+  function renderBarSnow(visible) {
+    const header = document.querySelector('#app .wtop');
+    if (!header) return;
+    const box = document.createElement('div'); box.className = 'kb-bar-snow'; box.setAttribute('aria-hidden', 'true');
+    box.style.setProperty('--fall', ((header.offsetHeight || 64) + 24) + 'px');
+    box.append(...snowFlakes(visible ? 24 : 12, true));
+    header.append(box);
+  }
   function effectFor(theme) {
     const requested = theme && (theme.previewEffect || theme.effect);
     const effect = normalize[requested] || requested;
@@ -424,7 +455,7 @@
     return [...document.querySelectorAll('#app .kb-season-note-art>svg,#app .kb-season-work svg')];
   }
   function clean() {
-    document.querySelectorAll('.kb-nav-festive-effects,.kb-nav-edge,.kb-hang').forEach(node => node.remove());
+    document.querySelectorAll('.kb-nav-festive-effects,.kb-nav-edge,.kb-bar-snow,.kb-hang').forEach(node => node.remove());
     document.querySelectorAll('.kb-motion-addon,.complete-steam').forEach(node => node.remove());
     document.querySelectorAll('.kb-motion-target').forEach(node => { node.classList.remove('kb-motion-target'); delete node.dataset.kbMotion; });
   }
@@ -450,7 +481,10 @@
     if (!stopped) {
       targets().forEach(art => { art.classList.add('kb-motion-target'); art.dataset.kbMotion = particleEffects.has(effect) ? (effect === 'stars' ? 'glow' : 'accent') : effect; if (effect === 'steam') addSteam(art); });
       if (current.surface === 'work') {
-        // The still edge is drawn below, for Still and reduced motion too.
+        // The still edge is drawn below, for Still and reduced motion too. Only Christmas snow moves here.
+        if (ambient?.preset === 'snow') renderBarSnow(current.density === 'festive');
+      } else if (current.surface === 'home' && ambient?.preset === 'snow') {
+        renderSnow(layer, current.density === 'festive');
       } else if (current.surface === 'home' && ambient) {
         renderAmbient(layer, ambient, current.density === 'festive', options?.arrive);
       } else if (current.surface === 'home' && particleEffects.has(effect)) {
@@ -521,9 +555,18 @@
     const layer = document.querySelector('#kb-festive-effects');
     const ambientAnimations = animations.filter(a => layer && layer.contains(a.effect.target));
     const edge = document.querySelector('#app .wtop .kb-nav-edge');
-    return { state, effect, label, animationCount: state === 'running' ? running : animations.length, intensity: current.density, replayRevision, surface: current.surface, scope: current.surface === 'home' ? 'page' : 'navbar', ambientPreset: ambient ? ambient.preset : null, ambientLabel: ambient ? ambient.label : null, quiet: Boolean(current.theme && current.theme.classification && current.theme.classification !== 'celebratory'), phase, ambientCount: layer ? layer.querySelectorAll('.kb-ambient-particle,.kb-ambient-horizon').length : 0, hangCount: document.querySelectorAll('#app .kb-hang-item').length, ambientAnimationCount: state === 'running' ? ambientAnimations.filter(a => a.playState === 'running').length : ambientAnimations.length, edgePreset: edge?.dataset.edgePreset || null, edgeMotif: edge?.dataset.edgeMotif || null };
+    return { state, effect, label, animationCount: state === 'running' ? running : animations.length, intensity: current.density, replayRevision, surface: current.surface, scope: current.surface === 'home' ? 'page' : 'navbar', ambientPreset: ambient ? ambient.preset : null, ambientLabel: ambient ? ambient.label : null, quiet: Boolean(current.theme && current.theme.classification && current.theme.classification !== 'celebratory'), phase, ambientCount: layer ? layer.querySelectorAll('.kb-snow-flake, .kb-ambient-particle,.kb-ambient-horizon').length : 0, hangCount: document.querySelectorAll('#app .kb-hang-item').length, ambientAnimationCount: state === 'running' ? ambientAnimations.filter(a => a.playState === 'running').length : ambientAnimations.length, edgePreset: edge?.dataset.edgePreset || null, edgeMotif: edge?.dataset.edgeMotif || null };
   }
   document.addEventListener('visibilitychange', () => pause(document.hidden));
+  /* Jingle Bells (owner, 24 Dec 2026): a few seconds, on the first tap on Home while the snow is falling, once a kitchen
+     day on each device (a page may not make sound before a tap). The kitchen's sound Off keeps it quiet. */
+  const JINGLE_KEY = 'lk.seasonal.jingle';
+  document.addEventListener('click', () => {
+    if (!document.querySelector('#kb-festive-effects.kb-snowing') || !homeSurface() || window.LK_SOUND_OFF?.()) return;
+    const day = window.LK_TIME?.day?.() || '';
+    try { if (localStorage.getItem(JINGLE_KEY) === day) return; } catch (_) {}
+    if (window.LK_CHIME?.playJingle?.()) { try { localStorage.setItem(JINGLE_KEY, day); } catch (_) {} }
+  });
   window.addEventListener('hashchange', () => {
     if (!homeSurface()) render(current.theme, current.mode, current.density, { surface: 'work' });
   });

@@ -85,3 +85,13 @@ The head chef confirmed all five on 4 November 2026.
 ## Working rules (moved from CLAUDE.md, 3 Nov 2026)
 
 Preserve Home ambience behind the page (except the New Year show, 17 Nov 2026: over the page for about 7 seconds on New Year's Eve and New Year's Day), work pages that keep Kitchen Book and the chef hat (a stamp beside the name, a still edge in the top bar), arrive-then-settle motion that moves only transform and opacity, automatic six-language cycling, one celebration for everyone with no picker, On/Off and Still per device, and the immutable offline shell. The redesign record is `docs/celebration-options/brief.md`.
+
+## The Christmas snow (24 December 2026)
+
+Christmas Eve, Christmas Day and Boxing Day only, for Animated celebrations.
+
+- **Home.** Snow falls over the whole page, cards and bars included, for as long as Home is open. It does not settle. 46 flakes (26 on Subtle). It takes no tap and sits below every sheet.
+- **Other pages.** 24 flakes (12 on Subtle) fall inside the top bar only. Nothing moves over a list.
+- **Jingle Bells.** About 5 seconds, made on the phone (`js/chime.js`), on the first tap on Home, once a kitchen day on each device. A page may not make sound before a tap. The kitchen's ping sound Off keeps it quiet, and a phone on silent stays silent.
+- **Still, Off, reduced motion and a hidden tab** stop the snow. With no snow on Home there is no jingle.
+
