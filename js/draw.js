@@ -249,8 +249,9 @@
     if (/senior/.test(t)) return { fam: 'plate', shape: 'round', size: 27, rim: 'wide', finish: 'gloss', col: 'white' };
     return { fam: 'plate', shape: 'round', size: 30, rim: 'wide', finish: 'gloss', col: 'white' };
   }
+  function idBase(rid, slot) { return (rid + '-' + slot).slice(0, 56); }
   function newId(rid, slot) {
-    var base = (rid + '-' + slot).slice(0, 56), id = base, k = 2, have = X.artVersions();
+    var base = idBase(rid, slot), id = base, k = 2, have = X.artVersions();
     while (have[id]) id = base + '-' + (k++);
     return id;
   }
@@ -264,13 +265,19 @@
   /* An undo step also keeps how the drawing was laid out (15 Nov 2026): Undo after Draw it again on a plate laid out the
      older way puts its old layout back too, so it is still kept until the head chef redraws it. snapNow() stays the
      baseline for unsaved changes. */
-  function snapUndo() { return JSON.stringify({ surf: W.d.surf, els: W.d.els, name: W.d.name, layout: W.d.layout || null }); }
+  function snapUndo() { return JSON.stringify({ surf: W.d.surf, els: W.d.els, name: W.d.name, layout: W.d.layout || null, draftVersion: W.d.draftVersion, openedVersion: W.d.meta.v }); }
   /* Keep editing them: the drawing kept on this device comes back, as one undo step. The first change made while the
      "Changes not saved yet" box shows does this first (28 Oct 2026), so nothing drawn lands on the saved copy, is never
      kept and is lost on leaving. The part picked on the saved copy is let go: its place may hold another part now. */
   function takeKept() {
     var k = W.d.kept; W.undo.push(snapUndo()); if (W.undo.length > 100) W.undo.shift(); W.redo = []; W.d.kept = null; W.sel = [];
     W.d.surf = k.surf; W.d.els = k.els; W.d.name = k.name || W.d.name;
+    if (typeof k.from === 'string') W.d.from = k.from;
+    W.d.draftVersion = Number.isInteger(k.v) && k.v >= 0 ? k.v : null;
+    if (W.d.isNew && typeof k.id === 'string') {
+      var base = idBase(W.d.rid, W.d.slot);
+      if (k.id === base || k.id.indexOf(base + '-') === 0 && /^-\d+$/.test(k.id.slice(base.length))) W.d.id = k.id;
+    }
     Object.keys(k.defs || {}).forEach(function (x) { if (W.d.defs[x] === undefined) W.d.defs[x] = k.defs[x]; });
   }
   function keptBack() { takeKept(); toast('Your kept drawing is back.'); }
@@ -283,10 +290,10 @@
   // the book's one two-tap helper (js/prep.js arm(), through LK_PREP.book()), drawing this page again
   function arm(k) { var b = B(); return b.arm ? b.arm(k, draw) : true; }
   function armed(k) { var b = B(); return !!(b.armed && b.armed(k)); }
-  function restore(s) { var o = JSON.parse(s); W.d.surf = o.surf; W.d.els = o.els; W.d.name = o.name; if ('layout' in o) W.d.layout = o.layout; W.sel = W.sel.filter(function (i) { return i < W.d.els.length; }); }
+  function restore(s) { var o = JSON.parse(s); W.d.surf = o.surf; W.d.els = o.els; W.d.name = o.name; if ('layout' in o) W.d.layout = o.layout; if (o.openedVersion === W.d.meta.v) W.d.draftVersion = o.draftVersion; W.sel = W.sel.filter(function (i) { return i < W.d.els.length; }); }
   function undo() { if (!W.undo.length) return; W.noteShut = W.smart; W.redo.push(snapUndo()); restore(W.undo.pop()); changed(); }
   function redo() { if (!W.redo.length) return; W.undo.push(snapUndo()); restore(W.redo.pop()); changed(); }
-  function draftKey() { return 'lk.dw.draft.' + (W.d.isNew ? 'new-' + W.d.rid + '-' + W.d.slot : W.d.id); }
+  function draftKey(d) { d = d || W.d; return 'lk.dw.draft.' + (d.isNew ? 'new-' + d.rid + '-' + d.slot : d.id); }
   function dirty() { return !!(W.d && W.d.saved !== snapNow()); }
   // a new drawing with no parts yet: saving it would put an empty plate with no Pass labels on every phone (27 Oct
   // 2026), so Save stays off until one part is on it, like persist(). A saved drawing keeps its Save.
@@ -299,7 +306,9 @@
     if (!W.d || W.d.kept) return false;
     if (!dirty()) { lsSet(draftKey(), ''); return false; }
     var used = {}; W.d.els.forEach(function (el) { if (isPiece(el)) used[el.a] = W.d.defs[el.a] !== undefined ? W.d.defs[el.a] : bodyOf(el.a); });
-    lsSet(draftKey(), JSON.stringify({ identity: W.identity, at: B().now(), surf: W.d.surf, els: W.d.els, name: W.d.name, defs: used }));
+    var d = W.d, v = d.draftVersion === undefined ? d.meta.v : d.draftVersion;
+    d.keptRaw = JSON.stringify({ identity: W.identity, at: B().now(), id: d.id, v: v, surf: d.surf, els: d.els, name: d.name, defs: used, from: d.from });
+    lsSet(draftKey(d), d.keptRaw);
     return true;
   }
   // every change: kept on this device, the page drawn again (soft: only the canvas, so a tap that is half done on a
@@ -830,7 +839,11 @@
   function pageHTML() {
     var d = W.d, r = rec();
     var kept = d.kept ? '<div class="box beige mg-kept" role="note"><span class="label">Changes not saved yet</span><div>This device kept changes to this drawing from ' + esc(B().dayShort(d.kept.at) + ' ' + B().clock(d.kept.at)) + '.</div><div class="btn-row">' + btn('kept-use', 'Keep editing them', { cls: 'btn dark' }) + btn('kept-drop', armed('kept-drop') ? 'Tap again to throw them away' : 'Throw them away', { cls: 'btn lk-del' }) + '</div></div>' : '';
-    var conflict = W.conflict ? '<div class="warn" role="alert"><span class="label">Changed on another device</span><span>Version ' + esc(W.conflict.v) + ' of this drawing was saved after you opened it.</span><div class="btn-row">' + btn('theirs', armed('theirs') ? 'Tap again: your changes go' : 'Open theirs', { cls: 'btn' + (armed('theirs') ? ' lk-del' : '') }) + btn('mine', 'Save mine over it', { cls: 'btn dark' }) + '</div></div>' : '';
+    var clash = !W.saving && W.conflict, who = clash && clash.who ? ' by ' + esc(clash.who) : '';
+    var versionWords = window.LK_MG.conflictSaveWords && window.LK_MG.conflictSaveWords(clash, 'drawing');
+    var conflictWords = versionWords || (!clash ? '' : clash.older ? 'This is an older draft. ' + (clash.v ? 'The saved drawing is version ' + esc(clash.v) + (who ? ',' + who : '') + '. Check it before you save over it.' : 'Check the drawing before you save over it.')
+      : 'Version ' + esc(clash.v) + ' of this drawing was saved' + who + ' after you opened it.');
+    var conflict = clash ? '<div class="warn" role="alert"><span class="label">Changed on another device</span><span>' + conflictWords + '</span><div class="btn-row">' + btn('theirs', armed('theirs') ? 'Tap again: your changes go' : 'Open theirs', { cls: 'btn' + (armed('theirs') ? ' lk-del' : '') }) + btn('mine', 'Save mine over it', { cls: 'btn dark' }) + '</div></div>' : '';
     var newer = d.els.some(function (el) { var it = el.t === 'item' && itemOf(el.a); return it && it.id + '@' + it.v !== el.a; }) ? '<div class="box beige" role="note"><span class="label">Newer library drawings</span><div>Some pieces have a newer drawing in the library. This drawing keeps its own copy until you ask.</div><div class="btn-row">' + btn('newer', 'Use the newer drawings', { cls: 'btn' }) + '</div></div>' : '';
     var empty = nothingDrawn(d);
     var state = W.saving || stateWords(d);
@@ -1234,9 +1247,30 @@
     if (a === 'save') { W.noteShut = W.smart; save(false); return; }
     if (a === 'mine') { save(true); return; }
     // Open theirs drops what was drawn here, and Throw them away the kept drawing: both ask first, like the recipe form
-    if (a === 'theirs') { if (dirty() && !arm('theirs')) return; var t = W.conflict && W.conflict.rec; W.conflict = null; if (t) { W.d = fromDoc(W.d.id, t); W.d.saved = snapNow(); } lsSet(draftKey(), ''); draw(); return; }
+    if (a === 'theirs') {
+      if (dirty() && !arm('theirs')) return;
+      var t = W.conflict && W.conflict.rec;
+      lsSet(draftKey(), ''); W.conflict = null; W.sel = []; W.undo = []; W.redo = [];
+      W.smart = null; W.check = null; W.panel = ''; W.piece = null;
+      if (t) {
+        var wasNew = W.d.isNew;
+        W.d = fromDoc(W.d.id, t); W.d.saved = snapNow();
+        if (wasNew) {
+          W.key = 'draw/' + W.d.id;
+          history.replaceState(history.state, '', '#/manage/draw/' + encodeURIComponent(W.d.id));
+          if (A.noteRoute) A.noteRoute(true);
+        }
+      } else { restore(W.d.saved); W.d.draftVersion = undefined; }
+      draw(); return;
+    }
     if (a === 'kept-use') { if (W.d.kept) takeKept(); changed(); return; }
-    if (a === 'kept-drop') { if (!arm('kept-drop')) return; W.d.kept = null; lsSet(draftKey(), ''); draw(); return; }
+    if (a === 'kept-drop') {
+      if (!arm('kept-drop')) return;
+      W.d.kept = null; lsSet(draftKey(), ''); draw();
+      var copy = W.d.isNew && W.key.split('/').slice(4).join('/');
+      if (copy) startFrom(copy);
+      return;
+    }
     if (a === 'newer') { before(); W.d.els.forEach(function (e) { if (e.t !== 'item') return; var it = itemOf(e.a); if (it && it.id + '@' + it.v !== e.a) { e.a = it.id + '@' + it.v; W.d.defs[e.a] = LIB.body(it.id); } }); changed(); return; }
     cmd(a, v, el);
   });
@@ -1578,17 +1612,19 @@
     return { out: out, vb: vb, big: out.defs.length > 300000 || out.svgF.length > 300000 || out.els.length > 600 };
   }
   /* One batch, as for every drawing: the drawing, its earlier version, the index, and the recipe's link and Pass labels.
-     The version is read from the server first; a version saved on another device meanwhile comes back as { conflict }
-     unless force. picks: the head chef's picks for the matcher ride along (the open drawing only). */
-  function commit(d, o, force, picks) {
+     The editor checks the version it started from or the one the chef agreed to replace. Automatic redraws use the
+     latest version. A new automatic drawing only fills an empty slot. The head chef's picks ride along with editor saves. */
+  function commit(d, o, picks, expected) {
     var api = B(), fs, out = o.out, vb = o.vb, source = clone(d), owner = identity(), context = api.writeContext ? api.writeContext() : null;
     return api.ready().then(function () {
       fs = api.fs();
       return (api.fromServer ? api.fromServer(api.docRef('drawings', d.id)) : fs.getDocFromServer(api.docRef('drawings', d.id))).then(function (sn) { return sn.exists() ? sn.data() : null; }, function () { return 'offline'; });
     }).then(function (server) {
       if (identity() !== owner) return null;
-      var sv = server === 'offline' ? source.meta.v : (server ? server.v : 0);
-      if (server !== 'offline' && sv !== source.meta.v && !force) return { conflict: { v: sv, rec: server } };
+      if (picks && server === 'offline' && (expected === null || source.draftVersion !== undefined && source.meta.v > expected)) throw { code: 'unavailable' };
+      var sv = server === 'offline' ? (picks ? expected : source.meta.v) : (server ? server.v : 0);
+      if (!picks && source.isNew && server && server !== 'offline') return { conflict: { v: sv, rec: server } };
+      if (picks && sv !== expected && !(source.isNew && server === null && expected === null)) return { conflict: { v: sv, rec: server, who: server && server.by ? api.nameOf(server.by) : '', older: source.draftVersion === null, fromVersion: source.draftVersion === undefined ? source.meta.v : source.draftVersion } };
       var v = sv + 1, prev = server === 'offline' ? null : server;
       out.v = v; out.upd = api.now();
       var ops = [['set', api.docRef('drawings', d.id), out]], idx = { d: {}, upd: api.now() };
@@ -1610,10 +1646,24 @@
       if (!done || done.conflict || identity() !== owner) return done;
       X.putArt(api.pin(), d.id, out);
       if (done.rp) X.put(api.pin(), d.rid, done.rp.rec, { r: done.idx.r });
+      if (!picks && done.rp && window.LK_MG.followDrawing) window.LK_MG.followDrawing(d.rid, done.rp);
       api.changed();
       d.meta.v = done.v;
       return done;
     });
+  }
+  // A drawing save can finish after leaving the editor. Only the exact draft left by that editor can follow the save.
+  function settleLeft(d, owner, submitted, version) {
+    var key = draftKey(d), raw = lsGet(key);
+    if (identity() !== owner || !raw || raw !== d.keptRaw || (W.d && (draftKey() === key || W.d.id === d.id))) return;
+    var kept = JSON.parse(raw);
+    if (JSON.stringify({ surf: kept.surf, els: kept.els, name: kept.name }) === submitted) { lsSet(key, ''); return; }
+    var nextKey = 'lk.dw.draft.' + d.id;
+    if (key !== nextKey && lsGet(nextKey)) return;
+    kept.v = version;
+    var next = JSON.stringify(kept);
+    lsSet(nextKey, next);
+    if (key !== nextKey && lsGet(nextKey) === next) lsSet(key, '');
   }
   function save(force) {
     var d = W.d, owner = W.identity;
@@ -1630,11 +1680,14 @@
     var slow = setTimeout(function () { if (W.d === d && W.saving) { W.saving = 'Waiting for the signal. Your drawing is kept on this device.'; var s = W.root && W.root.querySelector('.mg-state'); if (s) s.textContent = W.saving; } }, 4000);
     var o = outOf(d), submitted = snapNow();
     if (o.big) { clearTimeout(slow); W.saving = ''; W.msg = 'Not saved: this drawing is too big for the book. Take some parts off.'; draw(); return; }
-    commit(d, o, force, true).then(function (done) {
+    var baseVersion = d.draftVersion === undefined ? d.meta.v : d.draftVersion;
+    var expected = force && W.conflict ? W.conflict.v : baseVersion;
+    commit(d, o, true, expected).then(function (done) {
       clearTimeout(slow);
-      if (!done || !owns(d, owner)) return;
+      if (!done) return;
+      if (!owns(d, owner)) { if (!done.conflict) settleLeft(d, owner, submitted, done.v); return; }
       if (done.conflict) { W.saving = ''; W.conflict = done.conflict; draw(); return; }
-      W.saving = ''; W.conflict = null; var wasNew = d.isNew, oldKey = draftKey(); d.isNew = false; d.saved = submitted; d.followed = false;
+      W.saving = ''; W.conflict = null; var wasNew = d.isNew, oldKey = draftKey(); d.isNew = false; d.saved = submitted; d.followed = false; d.draftVersion = undefined;
       lsSet(oldKey, ''); lsSet(draftKey(), '');
       toast('Saved the ' + (SLOT_SAVED[d.slot] || 'drawing') + ' of ' + rname + '. Version ' + done.v + '.' + (done.rp ? ' The recipe shows it.' : ''), true);
       if (wasNew) {
@@ -1651,8 +1704,7 @@
   }
   /* A drawing the book makes away from the editor (drawn when its recipe is saved, or drawn again when a card it is
      drawn from changes, head chef 21 Oct 2026): fn runs with d as the drawing, so the editor's helpers work on it, and
-     the editor's own drawing is back after. persist() saves it the same way as the Save button, over the version on the
-     server. */
+     the editor's own drawing is back after. persist() saves through the drawing batch. */
   function withDrawing(d, fn) {
     var keep = [W.d, W.sel, W.smart, W.styleChoice, W.seed];
     W.d = d; W.sel = []; W.smart = null; W.styleChoice = null;
@@ -1661,7 +1713,7 @@
   function persist(d) {
     var o = withDrawing(d, function () { return outOf(d); });
     if (o.big || !d.els.length) return Promise.resolve(null);
-    return commit(d, o, true, false).then(function (done) { if (done && !done.conflict) d.isNew = false; return done; });
+    return commit(d, o, false).then(function (done) { if (done && !done.conflict) d.isNew = false; return done; });
   }
 
   /* ---------- opening a drawing ---------- */
@@ -1724,7 +1776,7 @@
       if (!recipeOf(rid) || !SLOT_NAME[slot]) { root.innerHTML = note('Drawing not found', 'There is no recipe "' + rid + '" or no drawing slot "' + slot + '".'); return; }
       // #/manage/draw/new/<recipe>/<slot>/<from>: a copy of a template, a drawing or the book's own drawing
       W.d = blank(rid, slot); finishOpen();
-      if (sub[4]) startFrom(sub.slice(4).join('/'));
+      if (sub[4] && !W.d.kept) startFrom(sub.slice(4).join('/'));
       return;
     }
     var id = sub[1] || '', api = B(), load = W.load = {};

@@ -327,6 +327,10 @@ async function form(p) {
   await p.click(none0); await L.settle(p, 200);
   ss = await sums();
   ok(/No allergens/.test(ss[0]) && !/Not checked/.test(ss[0]) && /Not checked/.test(ss[1]), 'form: No allergens checks that row only (' + ss.join(' | ') + ')');
+  ok(await p.isEnabled('[data-mg="save"]') && await p.evaluate(() => window.LK_MG.dirty()), 'form: checking an unchecked ingredient counts as an edit');
+  await p.click(none0);
+  ok(await p.isDisabled('[data-mg="save"]') && !await p.evaluate(() => window.LK_MG.dirty()), 'form: turning No allergens back off leaves nothing unsaved');
+  await p.click(none0);
   await L.chapter(p, 'alg');
   ok(/Not checked yet/i.test(await txt(p, '.mg-alg-now') || '') && /Water/.test(await txt(p, '.mg-alg-now') || ''), 'form: The card shows says Water is not checked yet');
   // an allergen and No allergens never stand together: a tag takes No allergens off

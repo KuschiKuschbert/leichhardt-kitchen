@@ -215,6 +215,7 @@
       '<div class="btn-row"><a class="btn dark" href="#/manage/new">New recipe</a><a class="btn" href="#/manage/print">Print cards</a></div></div>';
     var kind = kindOf(M.chip), n = {};
     if (kind === 'all') listRows().forEach(function (row) { var st = status(row.id); STATES.forEach(function (s) { if (chipOk({ r: row.r }, st, s[0])) n[s[0]] = (n[s[0]] || 0) + 1; }); });
+    if (M.chip === 'drafts' && !n.drafts) M.chip = 'all';
     var chips = '<div class="chips scroll mg-kinds" role="group" aria-label="What to show">' + KINDS.map(function (c) {
       return '<button type="button" class="chip" data-mg="kind" data-v="' + c[0] + '" aria-pressed="' + (kind === c[0]) + '">' + esc(c[1]) + (c[0] === 'tocome' && toCome.length ? ' · ' + toCome.length : '') + '</button>';
     }).join('') + '</div>' + (kind !== 'all' ? '' : '<div class="mg-filters"><div class="chips" role="group" aria-label="Which recipes">' + SORTS.map(function (c) {
@@ -292,8 +293,40 @@
     var i = s.ids.indexOf(id);
     return i > 0 ? s.ids[i - 1] : '^';
   }
-  // what the save compares with: the recipe, the menu place, hidden and the go-back flag
+  // The raw snapshot also backs Undo all changes and opening the saved copy.
   function snapOf(e) { return JSON.stringify([e.d, e.menu, e.meta.removed, e.meta.off]); }
+  // A plain ingredient can be unchecked without a 'none' field, and Save omits empty tag lists.
+  function ingredientsForComparison(rows) {
+    if (!Array.isArray(rows)) return rows;
+    return rows.map(function (i) {
+      if (!i) return i;
+      var emptyTags = Array.isArray(i.tags) && i.tags.length === 0;
+      var unchecked = i.none === false && !i.link && !(i.tags && i.tags.length);
+      if (!emptyTags && !unchecked) return i;
+      var row = Object.assign({}, i);
+      if (emptyTags) delete row.tags;
+      if (unchecked) delete row.none;
+      return row;
+    });
+  }
+  // Book cards and saves can put the same fields in a different order. Lists keep the order the chef chose.
+  function comparisonJSON(value) {
+    return JSON.stringify(value, function (key, data) {
+      if (!data || typeof data !== 'object' || Array.isArray(data)) return data;
+      var fields = Object.create(null);
+      Object.keys(data).sort().forEach(function (k) { fields[k] = data[k]; });
+      return fields;
+    });
+  }
+  function sameSnap(a, b) {
+    if (a === b) return true;
+    function forComparison(snap) {
+      var parts = JSON.parse(snap);
+      if (parts[0]) parts[0].ingredients = ingredientsForComparison(parts[0].ingredients);
+      return comparisonJSON(parts);
+    }
+    return forComparison(a) === forComparison(b);
+  }
   // which saved copy of a recipe the form was opened from (none yet when the book was still on its way)
   function stampOf(id) { var c = id && X.change(id); return c ? c.v + ':' + (c.upd || 0) + ':' + !!c.off + ':' + !!c.removed : ''; }
   function openEditor(sub) {
@@ -306,10 +339,13 @@
     e.key = e.isNew ? (sub[1] ? 'new-' + e.id : 'new') : e.id;
     e.snap = snapOf(e);
     e.open = -1; e.pinOpen = -1; e.errs = []; e.warns = []; e.msg = ''; e.hist = null; e.ing0 = ingMap(e.d); e.stamp = stampOf(e.id);
-    // a draft kept on this device from before: offered back
+    // Offer a differing draft back. Clear a match only when this device knows whose draft it is.
     try {
-      var kept = JSON.parse(lsGet(draftKey(e.key)) || 'null');
-      if (kept && kept.e && (!kept.identity || kept.identity === M.identity) && JSON.stringify([kept.e.d, kept.e.menu, kept.e.meta.removed, kept.e.meta.off]) !== e.snap) e.kept = kept;
+      var key = draftKey(e.key), raw = lsGet(key), kept = JSON.parse(raw || 'null');
+      if (kept && kept.e && (!kept.identity || kept.identity === M.identity)) {
+        if (!sameSnap(snapOf(kept.e), e.snap)) e.kept = kept;
+        else if (!e.isNew && kept.identity === M.identity && !(kept.v > e.meta.v) && lsGet(key) === raw) lsSet(key, '');
+      }
     } catch (x) {}
     M.ed = e;
   }
@@ -319,8 +355,10 @@
     clearTimeout(keepTimer);
     if (M.suspended) return false;
     var e = M.ed; if (!e || !e.d || e.kept) return false;
-    if (snapOf(e) === e.snap) { lsSet(draftKey(e.key), ''); return false; }
-    lsSet(draftKey(e.key), JSON.stringify({ identity: M.identity, at: B().now(), e: { id: e.id, d: e.d, menu: e.menu, meta: e.meta, handTags: e.handTags, idTyped: e.idTyped } }));
+    if (sameSnap(snapOf(e), e.snap)) { lsSet(draftKey(e.key), ''); return false; }
+    var version = e.draftVersion === undefined ? e.meta.v : e.draftVersion;
+    e.keptRaw = JSON.stringify({ identity: M.identity, at: B().now(), v: version, e: { id: e.id, d: e.d, menu: e.menu, meta: e.meta, handTags: e.handTags, idTyped: e.idTyped } });
+    lsSet(draftKey(e.key), e.keptRaw);
     dirtyNote();
     return true;
   }
@@ -329,6 +367,9 @@
      dragged), so nothing typed lands on the saved copy, where it was never kept and was lost on leaving. */
   function useKept(e) {
     var k = e.kept.e; e.d = k.d; e.menu = k.menu || e.menu; e.meta = Object.assign(e.meta, { removed: !!k.meta.removed, off: !!k.meta.off }); e.handTags = !!k.handTags;
+    // Older editors copied the open form's version into its metadata even when the draft started elsewhere.
+    var version = e.kept.v;
+    e.draftVersion = Number.isInteger(version) && version >= 0 ? version : null;
     if (e.isNew) { e.id = k.id || e.id; e.idTyped = !!k.idTyped; }
     // an open ingredient row stays open (3 Nov 2026), so a tap in its note or link box keeps the focus there
     e.kept = null; if (!(e.open >= 0 && e.open < e.d.ingredients.length)) e.open = -1; e.pinOpen = -1; unarm();
@@ -337,24 +378,33 @@
   function keepDraft() { clearTimeout(keepTimer); keepTimer = setTimeout(keepNow, 400); }
   /* A save answered after the form was left (14 Dec 2026): leaving kept the form as a draft, as it was at Save. Once the
      save lands, a draft that holds just what was saved goes, so reopening offers nothing. A change made after Save stays
-     kept: the draft holds no version, so it opens on the saved copy with no clash. A new recipe's draft moves to its
+     kept on the version this save just made. A new recipe's draft moves to its
      name, as the open form does after a save, so it opens on the saved copy too and never on a blank new form. Only a
      draft of this recipe is touched: New recipe shares one draft, so it can hold another new recipe started since. */
   var keptSlip = '';
-  function settleLeft(e, owner, id, submitted, said) {
+  function settleLeft(e, owner, id, submitted, version, said, carried) {
     var key = draftKey(e.key), raw = lsGet(key), kept = null;
+    if (!raw || raw !== e.keptRaw) return;
     try { kept = JSON.parse(raw || 'null'); } catch (x) {}
     if (!kept || !kept.e || kept.identity && kept.identity !== owner || (kept.e.id || '') !== id) return;
     // the same recipe open in the form again owns its draft from here: that form saves or keeps it, not this late answer
     if (M.ed && M.ed.d && (M.ed.key === e.key || M.ed.id === id)) return;
-    var km = kept.e.meta || {}, same = JSON.stringify([kept.e.d, kept.e.menu, km.removed, km.off]) === submitted;
+    var km = kept.e.meta || {}, same = sameSnap(JSON.stringify([kept.e.d, kept.e.menu, km.removed, km.off]), submitted);
     if (same) lsSet(key, '');
-    else if (e.isNew && draftKey(id) !== key && !lsGet(draftKey(id))) { lsSet(draftKey(id), raw); if (lsGet(draftKey(id)) === raw) lsSet(key, ''); }
+    else {
+      if (carried) applyLinks(kept.e.d, carried.before, carried.recipe);
+      kept.v = version;
+      var nextKey = e.isNew ? draftKey(id) : key, next = JSON.stringify(kept);
+      if (nextKey === key || !lsGet(nextKey)) {
+        lsSet(nextKey, next);
+        if (nextKey !== key && lsGet(nextKey) === next) lsSet(key, '');
+      }
+    }
     // the slip that said "kept as a draft" for this recipe says what is true now, only while it still shows and only
     // for the person who saved: nothing new comes up over the page they went to, and another recipe's slip stays
     if (keptSlip === e.key && identity() === owner && toastEl && /kept as a draft/.test(toastEl.textContent)) { keptSlip = ''; toast('Saved ' + said + (same ? '' : ' Your later changes are kept as a draft on this device.'), true); }
   }
-  function dirty() { var e = M.ed; return !!(e && e.d && snapOf(e) !== e.snap); }
+  function dirty() { var e = M.ed; return !!(e && e.d && !sameSnap(snapOf(e), e.snap)); }
   // Save on a recipe already in the book is off until something changed: a save makes a new version, and for a recipe
   // from js/data.js it makes the book's copy win over the file from then on. A new recipe keeps Save on (check() says
   // what it needs). A newer card waiting (14 Dec 2026, was Book file changed with Save on): Keep mine on its note keeps
@@ -776,8 +826,15 @@
   function chOf(e) { return e.ch || (e.isNew ? 'card' : 'ing'); }
   function chChanged(e) {
     var was = JSON.parse(e.snap), d0 = was[0] || {}, d = e.d, out = {}, known = {};
-    Object.keys(CH_KEYS).forEach(function (k) { out[k] = CH_KEYS[k].some(function (f) { known[f] = 1; return JSON.stringify(d[f]) !== JSON.stringify(d0[f]); }); });
-    out.card = Object.keys(Object.assign({}, d0, d)).some(function (f) { return !known[f] && JSON.stringify(d[f]) !== JSON.stringify(d0[f]); }) || JSON.stringify(e.menu) !== JSON.stringify(was[1]) || e.meta.removed !== was[2];
+    Object.keys(CH_KEYS).forEach(function (k) {
+      out[k] = CH_KEYS[k].some(function (f) {
+        known[f] = 1;
+        var before = d0[f], after = d[f];
+        if (f === 'ingredients') { before = ingredientsForComparison(before); after = ingredientsForComparison(after); }
+        return comparisonJSON(after) !== comparisonJSON(before);
+      });
+    });
+    out.card = Object.keys(Object.assign({}, d0, d)).some(function (f) { return !known[f] && comparisonJSON(d[f]) !== comparisonJSON(d0[f]); }) || comparisonJSON(e.menu) !== comparisonJSON(was[1]) || e.meta.removed !== was[2];
     out.hist = e.meta.off !== was[3];
     return out;
   }
@@ -799,6 +856,20 @@
         (bad[k] ? '<span class="mg-chx" aria-hidden="true">!</span><span class="visually-hidden">, needs a fix</span>' : chg[k] ? '<span class="mg-chd" aria-hidden="true"></span><span class="visually-hidden">, changed, not saved</span>' : '') + '</button>';
     }).join('') + '</nav>';
   }
+  function conflictSaveWords(clash, item) {
+    if (!clash) return '';
+    var api = B(), rec = clash.rec, ownSave = !!(rec && rec.by && rec.by === api.who());
+    var by = ownSave ? ' by you' : clash.who ? ' by ' + esc(clash.who) : '';
+    var date = when(rec && rec.upd), at = date ? ' at ' + esc(date) : '';
+    var v = esc(clash.v), drawing = item === 'drawing';
+    if (clash.older) return 'This is an older draft. ' +
+      (clash.v ? 'The saved ' + item + ' is version ' + v + (clash.who ? ', by ' + esc(clash.who) : '') + at + '. ' : '') +
+      'Check the ' + (drawing ? 'drawing' : 'recipe card') + ' before you save over it.';
+    var count = clash.v - clash.fromVersion;
+    if (count > 1) return 'This ' + item + ' has ' + count + ' newer versions. The last was saved' + by + at + ' (version ' + v + ').';
+    if (drawing && !ownSave) return 'Version ' + v + ' of this drawing was saved' + by + at + ' after you opened it.';
+    return 'Version ' + v + ' was saved' + by + at + ' after you opened this ' + item + '.';
+  }
   function editorHTML() {
     var e = M.ed;
     if (e.missing !== undefined) return '<div class="mg-wrap"><h2 id="rtitle" tabindex="-1">Recipe not found</h2><p>There is no recipe "' + esc(e.missing) + '" in the book.</p></div>';
@@ -808,7 +879,8 @@
     var kept = e.kept ? '<div class="box beige mg-kept" role="note"><span class="label">Changes not saved yet</span><div>This device kept changes to this recipe from ' + esc(B().dayShort(e.kept.at) + ' ' + B().clock(e.kept.at)) + '.</div>' +
       '<div class="btn-row"><button type="button" class="btn dark" data-mg="kept-use">Keep editing them</button><button type="button" class="btn lk-del" data-mg="kept-drop">' + (armed('kept-drop') ? 'Tap again to throw them away' : 'Throw them away') + '</button></div></div>' : '';
     var fileNote = st ? newerHTML(e, st) : '';
-    var conflict = e.conflict ? '<div class="warn" role="alert"><span class="label">Changed on another device</span><span>Version ' + esc(e.conflict.v) + ' was saved' + (e.conflict.who ? ' by ' + esc(e.conflict.who) : '') + (e.conflict.when ? ' at ' + esc(e.conflict.when) : '') + ' after you opened this recipe.</span>' +
+    var clash = !e.saving && e.conflict, conflictWords = conflictSaveWords(clash, 'recipe');
+    var conflict = clash ? '<div class="warn" role="alert"><span class="label">Changed on another device</span><span>' + conflictWords + '</span>' +
       '<div class="btn-row"><button type="button" class="btn' + (armed('theirs') ? ' lk-del' : '') + '" data-mg="theirs">' + (armed('theirs') ? 'Tap again: your changes go' : 'Open theirs') + '</button><button type="button" class="btn dark" data-mg="mine">Save mine over it</button></div></div>' : '';
     var errs = e.errs.length ? '<div class="warn" role="alert"><span class="label">Not saved yet</span><ul class="mg-errs">' + e.errs.map(function (x) { return '<li><a href="#' + esc(x.at) + '" data-mg="goto" data-v="' + esc(x.at) + '">' + esc(x.msg) + '</a></li>'; }).join('') + '</ul></div>' : '';
     var warns = e.warns.length ? '<div class="box beige" role="note">' + e.warns.map(function (w) { return '<div>' + esc(w) + '</div>'; }).join('') + '</div>' : '';
@@ -829,6 +901,35 @@
   // the ingredients by the name they had when the form opened (the same objects stay in the list when moved or renamed)
   function bare(n) { return String(n || '').replace(/\s*\([^)]*\)/g, '').trim(); }
   function ingMap(d) { var m = {}; (d.ingredients || []).forEach(function (i) { m[bare(i.name)] = i; }); return m; }
+  function labelIngredientIndex(e, name) { return (e.d.ingredients || []).indexOf(e.ing0 && e.ing0[name]); }
+  function followPinName(pin, ingredient) {
+    var name = ingredient && bare(ingredient.name);
+    if (name && name !== pin.ing) { pin.ing = name; pin.label = name.slice(0, 60); }
+  }
+  function cleanPins(pins, ingredientFor) {
+    return (pins || []).filter(function (p) { return trimStr(p.label); }).map(function (p) {
+      var o = { label: trimStr(p.label), x: Math.round(Number(p.x) * 10) / 10, y: Math.round(Number(p.y) * 10) / 10 };
+      if (p.side) o.side = p.side;
+      if (p.link) o.link = p.link; else o.tags = (p.tags || []).slice();
+      if (trimStr(p.note)) o.note = trimStr(p.note);
+      if (p.ing) o.ing = p.ing;
+      if (p.own) o.own = true;
+      else if (p.ing) followPinName(o, ingredientFor(p.ing));
+      return o;
+    });
+  }
+  function carryPins(pins, ingredients, rows) {
+    return pins.map(function (pin) {
+      var ingredient = !pin.own && pin.ing && ingredients[rows[bare(pin.ing).toLowerCase()]];
+      if (!ingredient) return pin;
+      var next = Object.assign({}, pin), tags = pin.tags || [];
+      followPinName(next, ingredient);
+      // A chef may have added an allergen to the drawing label itself. Keep those tags and add any from the ingredient.
+      var added = (ingredient.tags || []).filter(function (tag) { return tags.indexOf(tag) < 0; });
+      if (added.length) next.tags = tags.concat(added);
+      return next;
+    });
+  }
   function cleanRecipe(e) {
     var d = e.d, out = { id: e.id, kind: d.kind, no: trimStr(d.no), forLine: trimStr(d.forLine), name: trimStr(d.name), yield: trimStr(d.yield) };
     ['short', 'avc', 'menu', 'labelNote', 'aka', 'art', 'diagram', 'side'].forEach(function (k) { var v = trimStr(d[k]); if (v) out[k] = v; });
@@ -843,18 +944,7 @@
       else if (!i.link) o.none = i.none === true;
       return o;
     });
-    out.pins = (d.pins || []).filter(function (p) { return trimStr(p.label); }).map(function (p) {
-      var o = { label: trimStr(p.label), x: Math.round(Number(p.x) * 10) / 10, y: Math.round(Number(p.y) * 10) / 10 };
-      if (p.side) o.side = p.side;
-      if (p.link) o.link = p.link; else o.tags = (p.tags || []).slice();
-      if (trimStr(p.note)) o.note = trimStr(p.note);
-      if (p.ing) o.ing = p.ing;
-      // a label made from a drawing follows its ingredient's new name; one written by hand stays as it is
-      var ig = !p.own && p.ing && e.ing0 && e.ing0[p.ing];
-      if (ig && d.ingredients.indexOf(ig) >= 0 && bare(ig.name) && bare(ig.name) !== p.ing) { o.ing = bare(ig.name); o.label = o.ing.slice(0, 60); }
-      if (p.own) o.own = true;
-      return o;
-    });
+    out.pins = cleanPins(d.pins, function (name) { return d.ingredients[labelIngredientIndex(e, name)]; });
     var secs = (d.sections || []).map(function (s) { return { title: trimStr(s.title) || 'Method', steps: (s.steps || []).map(trimStr).filter(Boolean) }; }).filter(function (s) { return s.steps.length; });
     if (secs.length) out.sections = secs;
     if (e.handTags) {
@@ -865,12 +955,20 @@
     if (d.done) out.done = true;
     return out;
   }
+  function linkTaken(id, name, own) {
+    var msg = own ? 'You already saved a recipe with the link name ' + id + '. Check it in the recipe list first. If this is a different recipe, add a word to the link name, for example ' + id + '-2.'
+      : 'The link name ' + id + ' is already used by ' + name + '. Add a word to it, for example ' + id + '-2.';
+    return { at: 'mg-id', msg: msg };
+  }
   function check(e) {
     var d = e.d, errs = [], warns = [], ids = allIds();
     if (!trimStr(d.name)) errs.push({ at: 'mg-name', msg: 'Give the recipe a name.' });
     if (e.isNew) {
       if (!idOk(e.id)) errs.push({ at: 'mg-id', msg: 'Give the recipe a name first. The link name is made from it, for example beer-batter.' });
-      else if (ids[e.id] || X.pristine(e.id)) errs.push({ at: 'mg-id', msg: 'The link name ' + e.id + ' is already used by ' + nameOf(e.id) + '. Add a word to it, for example ' + e.id + '-2.' });
+      else if (ids[e.id] || X.pristine(e.id)) {
+        var taken = X.mine ? X.mine(e.id) : X.change(e.id);
+        errs.push(linkTaken(e.id, nameOf(e.id), taken && taken.by && taken.by === B().who()));
+      }
     }
     (d.ingredients || []).forEach(function (i, k) { if (trimStr(i.q) && !trimStr(i.name)) errs.push({ at: 'mg-h-ing', msg: 'Ingredient ' + (k + 1) + ' has an amount but no name.' }); });
     if ((d.ingredients || []).length > 100) errs.push({ at: 'mg-h-ing', msg: 'At most 100 ingredients.' });
@@ -921,31 +1019,56 @@
     // nothing changed: Save is off, and a button left on by an older page saves nothing either (Go back to the book
     // file's copy, Hide and Earlier versions change the form first, so they still save; Save mine over it is force)
     if (!force && unchanged(e) && choice !== 'mine') { draw(); return; }
-    e.msg = ''; e.failed = false; e.conflict = force ? null : e.conflict;
+    var baseVersion = e.draftVersion === undefined ? e.meta.v : e.draftVersion;
+    var clash = force && e.conflict, expected = clash ? clash.v : baseVersion;
+    e.msg = ''; e.failed = false;
     keepNow();   // kept on this device until the save is confirmed
     if (!e.meta.off && !e.meta.removed && !check(e)) { draw(); focusId(e.errs[0].at); return; }
     if (!P.bookEdit()) { e.msg = 'Not saved. Sign in as a head chef, sous chef or admin. Your changes are kept on this device.'; draw(); return; }
     var api = B(), owner = M.identity, context = api.writeContext ? api.writeContext() : null, pin = api.pin();
     var id = e.id, clean = cleanRecipe(e), menu = menuAfter(e), submitted = snapOf(e), recorder = api.who();
     var savedMeta = { src: e.meta.src, removed: !!e.meta.removed, off: !!e.meta.off };
+    // A kept draft can have started from a different copy than the one now open. That copy cannot tell us what the chef changed.
+    var opened = clash && baseVersion === e.meta.v && !savedMeta.off && !savedMeta.removed ? JSON.parse(e.snap)[0] : null;
+    var pinRows = Object.create(null);
+    if (opened) (opened.ingredients || []).forEach(function (ingredient) {
+      var name = bare(ingredient.name), key = name.toLowerCase();
+      // A Studio label drops the brackets. Only a unique name in the opened recipe can tell us which row it followed.
+      pinRows[key] = key in pinRows ? -1 : labelIngredientIndex(e, name);
+    });
     // the words after the tap for the newer card's two choices (Show the newer card, Keep mine)
     var newerOff = savedMeta.off && !!choice, keptMine = !savedMeta.off && choice === 'mine';
     e.saving = 'Saving...'; draw();
     var slow = setTimeout(function () { if (M.ed === e && e.saving) { e.saving = 'Waiting for the signal. Your changes are kept on this device and go when the signal is back.'; dirtyNote(); } }, 4000);
-    var fs, prev;
+    var fs, prev, carried;
     api.ready().then(function () {
       fs = api.fs();
       return (api.fromServer ? api.fromServer(api.docRef('recipes', id)) : fs.getDocFromServer(api.docRef('recipes', id))).then(function (sn) { return sn.exists() ? sn.data() : null; }, function () { return 'offline'; });
     }).then(function (server) {
       if (!owns(e, owner)) return null;
-      var sv = server === 'offline' ? e.meta.v : (server ? server.v : 0);
-      if (server !== 'offline' && sv !== e.meta.v && !force) {
+      if (server === 'offline' && (expected === null || e.draftVersion !== undefined && e.meta.v > expected)) throw { code: 'unavailable' };
+      if (e.isNew && server && server !== 'offline') {
+        clearTimeout(slow); e.saving = ''; e.conflict = null;
+        e.errs = [linkTaken(id, server.r && server.r.name || nameOf(id), recorder && server.by === recorder)];
+        draw(); focusId('mg-id'); return null;
+      }
+      var sv = server === 'offline' ? expected : (server ? server.v : 0);
+      if (sv !== expected && !(e.isNew && server === null && expected === null)) {
         clearTimeout(slow); e.saving = '';
-        e.conflict = { v: sv, who: server && server.by ? api.nameOf(server.by) : '', when: when(server && server.upd), rec: server };
+        e.conflict = { v: sv, who: server && server.by ? api.nameOf(server.by) : '', rec: server, older: baseVersion === null, fromVersion: baseVersion };
         draw(); return null;
       }
       // Earlier versions keep the head chef's own copy as saved: with no signal, X.mine, never the newer card X.change shows
       prev = server === 'offline' ? (X.mine ? X.mine(id) : X.change(id)) : server;
+      var replacing = opened && (server === 'offline' ? clash.rec : server);
+      if (replacing && replacing.r) {
+        var saved = JSON.parse(submitted), before = Object.assign({}, saved[0]);
+        if (applyLinks(saved[0], opened, replacing.r, clean) && saved[0].pins) {
+          var recipe = saved[0];
+          recipe.pins = clean.pins = carryPins(recipe.pins, recipe.ingredients, pinRows);
+        }
+        carried = { before: before, recipe: saved[0], snap: JSON.stringify(saved) };
+      }
       var v = sv + 1, rec = { r: clean, v: v, upd: api.now(), src: savedMeta.src, base: savedMeta.src === 'book' ? X.fingerprint(id) : '', removed: savedMeta.removed };
       if (savedMeta.off) rec.off = true;
       var idx = { r: {}, upd: api.now() };
@@ -964,11 +1087,14 @@
       /* the saved card shows on this device once the server has it, even when the form was left before the answer
          came (Save, then the card or Back on a slow signal): before, the card kept the older copy until the next
          read, up to 30 minutes (14 Dec 2026). Not when this device has moved to another kitchen since. */
-      if (!owns(e, owner)) { if (api.pin() === pin) { X.put(pin, id, done.rec, done.idx); api.changed(); settleLeft(e, owner, id, submitted, (clean.name || id) + '. Version ' + done.v + '.'); } return; }
-      var newer = snapOf(e) !== submitted;
+      if (!owns(e, owner)) { if (api.pin() === pin) { X.put(pin, id, done.rec, done.idx); api.changed(); settleLeft(e, owner, id, submitted, done.v, (clean.name || id) + '. Version ' + done.v + '.', carried); } return; }
+      var newer = !sameSnap(snapOf(e), submitted);
+      if (carried) applyLinks(e.d, carried.before, carried.recipe);
       X.put(api.pin(), id, done.rec, done.idx);
+      // Switching back to the file or newer card needs changed() to reopen the form.
+      if (!savedMeta.off) e.stamp = stampOf(id);
       api.changed();
-      e.saving = ''; e.meta.v = done.v; e.meta.by = recorder; e.meta.upd = done.rec.upd; e.conflict = null; e.hist = null; e.taken = false;
+      e.saving = ''; e.meta.v = done.v; e.meta.by = recorder; e.meta.upd = done.rec.upd; e.draftVersion = undefined; e.conflict = null; e.hist = null; e.taken = false;
       e.savedAt = B().clock(done.rec.upd); e.doneUntil = Date.now() + 1200;
       setTimeout(function () { if (M.ed === e && !e.saving) draw(); }, 1250);
       lsSet(draftKey(e.key), '');
@@ -984,7 +1110,7 @@
       if (e.drawPend) { e.drawPend.added.forEach(function (n) { if (drawO.added.indexOf(n) < 0) drawO.added.push(n); }); drawO.ingsChanged = drawO.ingsChanged || e.drawPend.ingsChanged; }
       e.drawPend = drawO;
       if (!newer) { e.menu = menuOf(id); e.d.pins = clean.pins; e.ing0 = ingMap(e.d); e.snap = snapOf(e); }
-      else { e.snap = submitted; keepNow(); }
+      else { e.snap = carried ? carried.snap : submitted; keepNow(); }
       // the slip names the recipe (6 Nov 2026, docs/action-feedback.md): never "Saved" alone when the thing has a name
       var nm = clean.name || id;
       toast(savedMeta.removed ? 'Hidden from the book: ' + nm + '. Version ' + done.v + '.' : savedMeta.off ? (newerOff ? 'Showing the newer card: ' + nm + '. Version ' + done.v + '.' : 'Back to the book file\'s copy: ' + nm + '. Version ' + done.v + '.') : keptMine ? 'Kept your card: ' + nm + '. Version ' + done.v + '.' : 'Saved ' + nm + '. Version ' + done.v + '.', true);
@@ -1011,8 +1137,48 @@
      and a second note says what was drawn. Those drawings link to the recipe and make its Pass labels, so the open form
      takes the new version and links (an edit made meanwhile stays). */
   var SLOT_WORD = { plate: 'plate', pan: 'GN pan', side: 'side view', build: 'build' };
+  var drawingEdits = Object.create(null);
+  function applyLinks(data, opened, saved, clean) {
+    var artChanged = (data.art || '') !== (opened.art || '');
+    var pinsChanged = artChanged || comparisonJSON(data.pins || []) !== comparisonJSON(opened.pins || []);
+    ['art', 'side', 'diagram', 'pins'].forEach(function (k) {
+      if (k === 'pins' ? pinsChanged : (data[k] || '') !== (opened[k] || '')) return;
+      if (saved[k] === undefined) {
+        delete data[k];
+        if (clean) delete clean[k];
+      } else {
+        data[k] = clone(saved[k]);
+        if (clean) clean[k] = clone(saved[k]);
+      }
+    });
+    return !pinsChanged;
+  }
+  function followDrawing(id, patch) {
+    var run = drawingEdits[id], e = run && run.editor;
+    if (!e || run.owner !== identity() || e.meta.v !== patch.fromVersion || e.draftVersion !== undefined) return;
+    var saved = JSON.parse(e.snap), old = saved[0];
+    if (M.ed === e) {
+      applyLinks(e.d, old, patch.rec.r);
+    } else {
+      var key = draftKey(id), raw = lsGet(key);
+      if (!raw || raw !== e.keptRaw || (M.ed && M.ed.id === id)) return;
+      var kept = JSON.parse(raw);
+      if (kept.v !== patch.fromVersion) return;
+      applyLinks(kept.e.d, old, patch.rec.r);
+      kept.v = patch.v;
+      e.keptRaw = JSON.stringify(kept);
+      lsSet(key, e.keptRaw);
+    }
+    applyLinks(old, old, patch.rec.r);
+    e.snap = JSON.stringify(saved);
+    e.meta.v = patch.v;
+    e.stamp = stampOf(id);
+    if (M.ed === e) { if (dirty()) keepNow(); draw(); }
+  }
   function autoDraw(id, e, o) {
     if (!P.bookEdit()) return;
+    var run = { editor: e, owner: identity() };
+    drawingEdits[id] = run;
     loadDraw().then(function () {
       var S = window.LK_SMART;
       return S && S.autoDraw ? S.autoDraw(id, o || {}) : null;
@@ -1020,14 +1186,6 @@
       if (!res) return;
       // the drawings were checked with this save's ingredient changes: nothing left to carry to the next save
       if (e && !res.nopicks && !res.reload && !(res.unread && res.unread.length)) e.drawPend = null;
-      var cur = X.change(id);
-      if (e && M.ed === e && cur && cur.v > e.meta.v) {
-        var clean = snapOf(e) === e.snap;
-        e.meta.v = cur.v;
-        ['art', 'side', 'diagram', 'pins'].forEach(function (k) { if (cur.r && cur.r[k] !== undefined) e.d[k] = cur.r[k]; });
-        if (clean) e.snap = snapOf(e);
-        draw();
-      }
       var say = [];
       if (res.drawn.length) say.push('Drawn: ' + res.drawn.map(function (s) { return SLOT_WORD[s] || s; }).join(' and ').replace(/ and (?=.* and )/g, ', ') + '.');
       if (res.redrawn.length) say.push('Redrawn: ' + res.redrawn.join(', ') + '.');
@@ -1044,7 +1202,7 @@
       if (res.unread && res.unread.length) say.push('Drawings not checked, no signal: ' + names(res.unread) + '. They are checked again on the next save.');
       // a drawing not drawn is a failure: red until OK (6 Nov 2026)
       if (say.length) toast(say.join(' '), false, !!(res.nopicks || res.sideLeft && res.sideLeft.length || res.reload || res.unlabelled && res.unlabelled.length || res.unread && res.unread.length));
-    }).catch(function () {});
+    }).catch(function () {}).finally(function () { if (drawingEdits[id] === run) delete drawingEdits[id]; });
   }
   function focusId(id) {
     var el = M.root && M.root.querySelector('#' + id), e = M.ed, box = el && el.closest('[data-ch]');
@@ -1107,7 +1265,9 @@
         var old = {}; ['r', 'v', 'upd', 'by', 'src', 'base', 'removed', 'off'].forEach(function (k) { if (was0[k] !== undefined) old[k] = was0[k]; });
         ops.push(['set', fs.doc(api.db(), 'kitchens', api.pin(), 'recipes', id, 'hist', String(cur.v)), { was: old, at: api.now() }]);
       }
-      return { ops: ops, rec: rec, v: v };
+      // Only a patch of the saved recipe can move that form's version forward. A copy taken from the
+      // book file can change the recipe itself, even if the drawing supplied only its link and labels.
+      return { ops: ops, rec: rec, v: v, fromVersion: cur && cur.r && !cur.off && !tk ? cur.v : null };
     });
   }
 
@@ -1188,7 +1348,7 @@
     if (!drawLoad) {
       drawLoad = A.load('js/library.js').then(function () {
         // a category file that fails to load leaves its drawings out; the editor still opens
-        return Promise.all(window.LK_LIB.files.map(function (f) { return A.load(f).catch(function () {}); }).concat([A.load('js/draw.js?v=14')]));
+        return Promise.all(window.LK_LIB.files.map(function (f) { return A.load(f).catch(function () {}); }).concat([A.load('js/draw.js?v=15')]));
       }).then(function () {
         // without the smart creator the editor still works by hand; the recipe reader (js/compose.js) needs it first
         return A.load('js/smart.js').then(function () { return A.load('js/compose.js'); }).catch(function () {});
@@ -1353,13 +1513,21 @@
     if (a === 'theirs') {
       // the changes typed here go: ask first, like Throw them away
       if (dirty() && !arm('theirs')) return;
-      var c = e.conflict && e.conflict.rec;
-      if (c && c.r) { e.d = clone(c.r); e.meta.v = c.v; e.meta.removed = !!c.removed; e.meta.off = !!c.off; e.handTags = !!(c.r.contains || c.r.check); }
-      e.conflict = null; e.snap = snapOf(e); lsSet(draftKey(e.key), ''); unarm(); draw(); return;
+      var c = e.conflict && e.conflict.rec, saved = JSON.parse(e.snap);
+      lsSet(draftKey(e.key), '');
+      e.d = c && c.r ? clone(c.r) : saved[0];
+      e.menu = c && c.r ? menuOf(e.id) : saved[1];
+      if (c && c.r) {
+        e.meta = { v: c.v, src: c.src || e.meta.src, base: c.base || '', removed: !!c.removed, off: !!c.off, by: c.by || '', upd: c.upd || 0 };
+      } else { e.meta.removed = saved[2]; e.meta.off = saved[3]; }
+      e.handTags = !!(e.d.contains || e.d.check); e.ing0 = ingMap(e.d); e.open = -1; e.pinOpen = -1;
+      e.hist = null; e.errs = []; e.warns = []; e.msg = ''; e.failed = false;
+      e.draftVersion = undefined;
+      e.conflict = null; e.snap = snapOf(e); unarm(); draw(); return;
     }
     if (a === 'kept-use') { if (e.kept) useKept(e); draw(); return; }
     if (a === 'kept-drop') { if (!arm('kept-drop')) return; e.kept = null; lsSet(draftKey(e.key), ''); draw(); return; }
-    if (a === 'undo-all') { if (!arm('undo-all')) return; var fr = JSON.parse(e.snap); e.d = fr[0]; e.menu = fr[1]; e.meta.removed = fr[2]; e.meta.off = fr[3]; e.handTags = !!(e.d.contains || e.d.check); lsSet(draftKey(e.key), ''); draw(); return; }
+    if (a === 'undo-all') { if (!arm('undo-all')) return; var fr = JSON.parse(e.snap); e.d = fr[0]; e.menu = fr[1]; e.meta.removed = fr[2]; e.meta.off = fr[3]; e.handTags = !!(e.d.contains || e.d.check); e.draftVersion = undefined; e.conflict = null; lsSet(draftKey(e.key), ''); draw(); return; }
     if (a === 'scale') { if (scaleOpen(e) && !e.scaled) { e.scaleOpen = false; e.scaleMsg = ''; e.scaleSkipped = []; draw(); return; } e.scaleOpen = true; draw(); focusId('mg-multiplier'); return; }
     if (a === 'multiply') { multiply(e); return; }
     if (a === 'multiply-undo') {
@@ -1529,6 +1697,8 @@
     open: function () { return !!(M.root && (M.ed || (window.LK_DRAW && window.LK_DRAW.open()))); },
     dirty: function () { return dirty() || !!(window.LK_DRAW && window.LK_DRAW.dirty()); },
     patchRecipe: patchRecipe,
+    followDrawing: followDrawing,
+    conflictSaveWords: conflictSaveWords,
     hasDraft: function () { return Object.keys(LS || {}).some(function (k) { return k.indexOf('lk.mg.draft.') === 0 || k.indexOf('lk.dw.draft.') === 0; }); },
     // new recipe changes came in from another device: the list shows them; an open form keeps what is typed. A form
     // nobody has typed in yet opens again from the new copy (the book often arrives just after the form opened)
@@ -1544,7 +1714,7 @@
         openEditor(M.sub); if (M.ed) M.ed.sub = missingKey; draw();
         return;
       }
-      if (!e.d || e.isNew || e.kept || snapOf(e) !== e.snap || stampOf(e.id) === e.stamp) return;
+      if (!e.d || e.isNew || e.kept || !sameSnap(snapOf(e), e.snap) || stampOf(e.id) === e.stamp) return;
       var key = e.sub; openEditor(['r', e.id]); if (M.ed) M.ed.sub = key; draw();
     }
   };

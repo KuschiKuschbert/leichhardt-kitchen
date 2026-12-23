@@ -2,6 +2,12 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Kept recipe and drawing changes, 23 December 2026
+
+When a chef returns to a kept draft, Save asks in the editor before replacing another saved version. The question names the chef who saved it when their name is known. Contract: [Recipes and Drawings](code-contracts.md#manage-recipes--drawings-jsmanagejs).
+
+Files: `js/manage.js`, `js/draw.js`, `js/app.js`. Checks: `tests/recipe-draft-version.test.js`, `tests/recipe-draft-version-fixture.cjs`, `tests/recipe-draft-drawing-followup.test.js`, `tests/recipe-draft-legacy.test.js`, `tests/legacy-recipe-draft-fixture.json`, `tests/recipe-draft-save-choices.test.js`. Proof: `tests/proofs/recipe-draft-version.proof.js`.
+
 ## Runtime monitoring, 23 December 2026
 
 `docs/error-log.md` covers the quiet diagnostic samples in `js/boot.js`, `js/app.js` and `js/prep.js`. See `tests/runtime-watch.test.js`, `tests/runtime-navigation.test.js`, `tests/loading-wait.test.js` and `tests/proofs/runtime-watch.proof.js`.

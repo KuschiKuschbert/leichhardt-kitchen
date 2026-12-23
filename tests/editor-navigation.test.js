@@ -15,7 +15,7 @@ const extra = {
 };
 const go = async (p, hash) => { await p.evaluate(h => { location.hash = h; }, hash); await L.settle(p, 200); };
 const back = '.wtop [data-act="back"]';
-const recipeEditorVersion = '20', drawingEditorVersion = '14', functionEditorVersion = '15';
+const recipeEditorVersion = '22', drawingEditorVersion = '15', functionEditorVersion = '15';
 const editor = p => L.waitFor(p, () => !!document.querySelector('#mg-name'), null, 10000);
 const noOverflow = async (p, name) => ok(!(await L.overflow(p)), name + ': no sideways scroll');
 const pendingBack = async (p, mod, save, field, name) => {

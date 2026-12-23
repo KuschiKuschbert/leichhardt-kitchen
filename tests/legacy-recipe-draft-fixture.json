@@ -1,0 +1,117 @@
+{
+  "draft": "{\"identity\":\"000000|anon-test|ann\",\"at\":1797998401997,\"e\":{\"id\":\"burger\",\"d\":{\"id\":\"burger\",\"kind\":\"main\",\"no\":\"02\",\"forLine\":\"Plate\",\"name\":\"Fixture old plum\",\"avc\":\"Ranch Chicken Burger Complete S26\",\"yield\":\"Per plate. Thigh and ranch bought in.\",\"art\":\"@burger-plate\",\"diagram\":\"burger-build\",\"ingredients\":[{\"q\":\"1\",\"name\":\"Burger bun\",\"note\":\"milk bun\",\"tags\":[\"Gluten\",\"Milk\"]},{\"q\":\"1\",\"name\":\"Crumbed chicken thigh\",\"note\":\"bought in, 170 g\",\"tags\":[\"Gluten\"]},{\"q\":\"1 slice\",\"name\":\"Sliced cheese\",\"tags\":[\"Milk\"]},{\"q\":\"100 g\",\"name\":\"Ranch\",\"link\":\"ranch\",\"note\":\"bought in, across both layers\",\"tags\":[\"Milk\",\"Egg\"]},{\"q\":\"1 leaf\",\"name\":\"Oak leaf\"},{\"q\":\"2 slices\",\"name\":\"Tomato\"},{\"q\":\"150 g\",\"name\":\"Chips\"}],\"pins\":[],\"sections\":[{\"title\":\"Cooking\",\"steps\":[\"Deep-fry the bought-in crumbed thigh until golden brown.\",\"Probe the thigh: core 75 °C before it goes to the pass.\",\"Chips in the fryer, as current.\"]},{\"title\":\"Plating, bottom to top\",\"steps\":[\"Bun base.\",\"Ranch.\",\"1 oak leaf.\",\"2 slices of tomato.\",\"Chicken thigh, sliced cheese on top.\",\"Ranch.\",\"Bun top.\",\"Chips on the side.\"]}],\"contains\":[{\"allergen\":\"Gluten\",\"from\":\"bun, crumb on the thigh\"},{\"allergen\":\"Milk\",\"from\":\"milk bun, cheese, ranch\"},{\"allergen\":\"Egg\",\"from\":\"ranch\"}],\"check\":[{\"allergen\":\"Soy\",\"from\":\"possibly\"}]},\"menu\":{\"sec\":\"Hand Held\",\"after\":\"chickpea-burger\"},\"meta\":{\"v\":1,\"src\":\"book\",\"base\":\"5243bee4\",\"removed\":false,\"off\":false,\"by\":\"ann\",\"upd\":1797998402156},\"handTags\":true}}",
+  "record": {
+    "by": "sam",
+    "r": {
+      "id": "burger",
+      "kind": "main",
+      "no": "02",
+      "forLine": "Plate",
+      "name": "Fixture old plum",
+      "yield": "Per plate. Thigh and ranch bought in.",
+      "avc": "Ranch Chicken Burger Complete S26",
+      "art": "@burger-plate",
+      "diagram": "burger-build",
+      "ingredients": [
+        {
+          "q": "1",
+          "name": "Burger bun",
+          "note": "milk bun",
+          "tags": [
+            "Gluten",
+            "Milk"
+          ]
+        },
+        {
+          "q": "1",
+          "name": "Crumbed chicken thigh",
+          "note": "bought in, 170 g",
+          "tags": [
+            "Gluten"
+          ]
+        },
+        {
+          "q": "1 slice",
+          "name": "Sliced cheese",
+          "tags": [
+            "Milk"
+          ]
+        },
+        {
+          "q": "100 g",
+          "name": "Ranch",
+          "link": "ranch",
+          "note": "bought in, across both layers",
+          "tags": [
+            "Milk",
+            "Egg"
+          ]
+        },
+        {
+          "q": "1 leaf",
+          "name": "Oak leaf",
+          "none": false
+        },
+        {
+          "q": "2 slices",
+          "name": "Tomato",
+          "none": false
+        },
+        {
+          "q": "150 g",
+          "name": "Chips",
+          "none": false
+        }
+      ],
+      "pins": [],
+      "sections": [
+        {
+          "title": "Cooking",
+          "steps": [
+            "Deep-fry the bought-in crumbed thigh until golden brown.",
+            "Probe the thigh: core 75 °C before it goes to the pass.",
+            "Chips in the fryer, as current."
+          ]
+        },
+        {
+          "title": "Plating, bottom to top",
+          "steps": [
+            "Bun base.",
+            "Ranch.",
+            "1 oak leaf.",
+            "2 slices of tomato.",
+            "Chicken thigh, sliced cheese on top.",
+            "Ranch.",
+            "Bun top.",
+            "Chips on the side."
+          ]
+        }
+      ],
+      "contains": [
+        {
+          "allergen": "Gluten",
+          "from": "bun, crumb on the thigh"
+        },
+        {
+          "allergen": "Milk",
+          "from": "milk bun, cheese, ranch"
+        },
+        {
+          "allergen": "Egg",
+          "from": "ranch"
+        }
+      ],
+      "check": [
+        {
+          "allergen": "Soy",
+          "from": "possibly"
+        }
+      ]
+    },
+    "v": 2,
+    "upd": 1797998402018,
+    "src": "book",
+    "base": "5243bee4",
+    "removed": false
+  }
+}
