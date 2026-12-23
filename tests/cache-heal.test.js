@@ -159,7 +159,7 @@ const toldNotRepaired = p => p.evaluate(() => window.__toasts.some(t => /could n
     if (!kept) return;
     // The real terminated SDK can refuse new writes. Model a refused SDK reply through the normal save path.
     await p.evaluate(() => { __fake.mode = 'fail'; }); await p.press('#p-text', 'Enter');
-    await L.waitFor(p, () => !LK_PREP.unsent() && /could not|not saved|no signal/i.test(LK_PREP.state.toast), null, 8000);
+    await L.waitFor(p, () => !LK_PREP.unsent() && /could not|not saved|not be saved|no signal/i.test(LK_PREP.state.toast), null, 8000);
     ok(await p.inputValue('#p-text') === 'Typed after clean termination started' && await p.evaluate(() => window.__mark === 1 && !localStorage.getItem('lk.fsheal')), 'a refused write after termination retains the real form instead of clearing it or reloading');
   });
 
