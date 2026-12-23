@@ -43,7 +43,7 @@ const { R, ok } = L.results(), { txt } = L;
   await p.fill('#p-qty', '40');
   await p.press('#p-text', 'Enter');
   await L.settle(p, 400);
-  ok(/Not saved\. Check the connection/.test(await txt(p, '.p-toast') || ''), 'failed: connection error message');
+  ok(/^Crumb schnitzels may not be saved\. Check the list before you add it again\. Your text is still in the box\./.test(await txt(p, '.p-toast') || ''), 'failed: no answer and no signal to look for the line: the message says so, and to check the list first (' + await txt(p, '.p-toast') + ')');
   ok(await p.$('.p-toast .p-toast-btn') !== null, 'failed: message has an OK button');
   ok(await p.inputValue('#p-text') === 'Crumb schnitzels' && await p.inputValue('#p-qty') === '40', 'failed: the line and amount are back in the boxes');
   await L.settle(p, 9500);
@@ -72,7 +72,8 @@ const { R, ok } = L.results(), { txt } = L;
   ok(await p.inputValue('#o-text') === 'Cream' && await p.inputValue('#o-qty') === '4 L', 'orders: failed line goes back in the box');
   await p.context().close();
 
-  // waste: form back on failure
+  // waste: no answer and no signal to look, so it may be there. It is named and stays out of the form (23 Dec 2026, #1211):
+  // one tap on Log it logged it twice. A refused one still goes back (tests/refused-add.test.js)
   p = await L.open(b, '#/waste', { wait: 1500 });
   await L.wLog(p);
   await p.evaluate(() => { window.__fake.mode = 'fail'; });
@@ -82,7 +83,7 @@ const { R, ok } = L.results(), { txt } = L;
   await L.settle(p, 100);
   await p.click('.w-add .nb-addbtn');
   await L.settle(p, 400);
-  ok(await p.inputValue('#w-text') === 'Rice' && await p.inputValue('#w-amt') === '1.5', 'waste: failed entry goes back in the form');
+  ok(await p.inputValue('#w-text') === '' && /^Rice may not be saved\. Check the list before you add it again\./.test(await txt(p, '.p-toast') || ''), 'waste: an entry nobody could check is named and stays out of the form (' + await txt(p, '.p-toast') + ')');
   await p.context().close();
 
   // admin: the Add several names box keeps its text through a redraw

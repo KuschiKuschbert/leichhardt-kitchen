@@ -2343,6 +2343,8 @@ button.wm-a.wm-tile { text-align: left; }
 .p-toasts .p-toast[style*="--toast-life"]::before { content: ""; position: absolute; left: 0; right: 0; top: -2.5px; height: 3px; background: var(--accent); transform-origin: 0 50%; animation: slip-time var(--toast-life) linear var(--toast-since, 0ms) forwards; }
 /* Errors share the page's failure red and pale surface. */
 .p-toasts .p-toast.p-toast-bad { border-top-color: var(--bad-ink); background: var(--bad-tint); }
+/* a refusal shows all its words: which lines, and what to do about them (#1211) */
+.p-toast-bad .p-toast-msg { display: block; overflow: auto; max-height: 60vh; }
 .p-toasts .p-toast-bad .p-toast-btn { background: var(--bad-ink); }
 .p-toasts .p-toast.p-toast-old { align-self: flex-start; min-height: 0; margin: 0 0 0 12px; padding: 0; border: 0; background: transparent; box-shadow: none; }
 .p-toasts .p-toast-chip { display: block; max-width: min(22rem, calc(100vw - 24px)); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; border-radius: 8px 8px 0 0; font-weight: 600; }

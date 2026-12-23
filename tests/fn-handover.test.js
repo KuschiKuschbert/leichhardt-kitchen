@@ -136,7 +136,9 @@ const moreOff = (p, rid) => p.$eval(wedRow + ' [data-fn="pick-more"][data-r="0|'
   await p.evaluate(() => { window.__fake.mode = 'ok'; window.__fake.release(); });
   await L.waitFor(p, k => !!window.__fake.dump()[k], TRIP(4)); await L.settle(p, 400);
   ok(/Trip 4 · 18:30 Wedding reception · Marquee ?1 × Fruit ?sent 18:3\d Ann/.test(flat(await txt(p, '.fn-svc-shelf'))), 'signal back: the trip is sent and says who sent it');
-  ok(await p.evaluate(() => window.__fake.reads.length) === asked, 'the service view, picks and sends ask for no read: only the listener hears each saved trip (' + (await reads(p) - bill) + ' billed by it)');
+  // the one refused send above is looked for once on the server (alreadySo() in js/prep.js, 23 Dec 2026)
+  const more = await p.evaluate(n => window.__fake.reads.slice(n), asked);
+  ok(more.length === 1 && more[0] === TRIP(4), 'the service view, picks and sends ask for no read, a refused send for its own record once (' + more.join(', ') + '): only the listener hears each saved trip (' + (await reads(p) - bill) + ' billed by it)');
   ok(p.errors.length === 0 && !(await L.overflow(p)), '390 px cook: no page errors, no sideways scroll ' + p.errors.join(' | '));
   s = await store(p);
   await p.context().close();
