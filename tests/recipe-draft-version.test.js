@@ -134,4 +134,4 @@ async function legacyIngredientChecks(b) {
     await legacyIngredientChecks(b);
   } finally { await b.close(); }
   L.report(R);
-})().catch(e => { console.error(R.join('\n')); console.error(e); process.exitCode = 1; });
+})().catch(e => { console.error(R.join('\n')); console.error(e); process.exit(1); });
