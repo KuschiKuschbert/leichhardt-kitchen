@@ -379,6 +379,44 @@ const refused = async p => { await L.waitFor(p, BAD); await L.settle(p, 300); };
     ok(!(await p.locator('.p-toast-bad').count()) && await saved(p, 'Grate ginger') === 1, 'both added again: no Not saved slip beside their receipts (' + await says(p) + ')');
     await p.context().close();
 
+    // five refused together: the slip names every one and shows all its words (it was cut off after three lines)
+    p = await L.open(b, '#/prep', { who: 'sam', width: 390, wait: 1500 });
+    await L.pLog(p); await p.evaluate(() => { window.__fake.mode = 'hold'; });
+    const five = ['Pick mint', 'Grate ginger', 'Slice leeks', 'Toast almonds', 'Zest lemons'];
+    for (const t of five) await add(p, t);
+    await p.fill('#p-text', 'Peel garlic'); await L.waitFor(p, () => LK_PREP.unsent());
+    for (const t of five.slice(1)) await drop(p, t);
+    await refuseHeld(p, 'Pick mint'); await refused(p);
+    const all5 = await p.evaluate(() => { const m = document.querySelector('.p-toast-bad .p-toast-msg'), t = document.querySelector('.p-toast-bad').getBoundingClientRect(); return { text: m.textContent, whole: m.scrollHeight <= m.clientHeight + 1, on: t.top >= 0 && t.bottom <= innerHeight }; });
+    ok(five.every(t => all5.text.includes(t)) && all5.whole && all5.on, 'five refused together: every line is named and the whole slip can be read (' + JSON.stringify(all5) + ')');
+    await p.context().close();
+
+    // the same item to another venue is another transfer: logging it leaves the refused one on the slip
+    p = await L.open(b, '#/transfers', { who: 'sam', width: 390, wait: 1500 });
+    await L.xLog(p); await p.evaluate(() => { window.__fake.mode = 'hold'; });
+    const one1 = async (venue, amt) => { await p.fill('#tr-venue', venue); await p.fill('#tr-person', 'Tom'); await p.fill('#tr-text', 'Cream'); await p.fill('#tr-amt', amt); };
+    const log1 = () => p.evaluate(() => document.querySelector('.tr-sheet form [type="submit"]').click());
+    await one1('Riviera', '2'); await log1(); await L.waitFor(p, () => LK_PREP.unsent());
+    await one1('Strand', '4'); await drop(p, 'Cream'); await p.evaluate(() => { window.__fake.mode = 'ok'; window.__fake.failHeld('permission-denied'); }); await refused(p);
+    await log1(); await L.waitFor(p, () => !LK_PREP.unsent()); await L.settle(p, 300);
+    ok(/^Not saved: Cream\./.test(await txt(p, '.p-toast-bad') || '') && await saved(p, 'Cream') === 1, 'same item, another venue: logging it leaves the refusal of the first on the slip (' + await says(p) + ')');
+    await one1('Riviera', '2'); await log1(); await L.waitFor(p, () => !LK_PREP.unsent()); await L.settle(p, 300);
+    ok(!(await p.locator('.p-toast-bad').count()) && await saved(p, 'Cream') === 2, 'same item, another venue: the refused one logged again takes the slip away (' + await says(p) + ')');
+    await p.context().close();
+
+    // two refused with a PIN that no longer counts: after the PIN and one retry, the slip is about the other, not the PIN
+    p = await L.open(b, '#/prep', { who: 'ann', deviceMode: 'shared', width: 390, wait: 1500 });
+    await L.pLog(p); await p.evaluate(() => { window.__fake.mode = 'hold'; });
+    await add(p, 'Pick mint'); await add(p, 'Grate ginger'); await p.fill('#p-text', 'Peel garlic'); await L.waitFor(p, () => LK_PREP.unsent());
+    await drop(p, 'Pick mint'); await drop(p, 'Grate ginger'); await p.evaluate(() => { window.__fake.mode = 'deny'; window.__fake.failHeld('permission-denied'); });
+    await L.waitFor(p, () => !!document.querySelector('#pf1')); await L.settle(p, 300);
+    await p.evaluate(() => { window.__fake.mode = 'ok'; }); await p.locator('#pf1').fill('2222'); await L.waitFor(p, () => LK_PREP.privateAccess(), null, 8000); await L.settle(p, 700);
+    ok(/^Not saved: Pick mint, Grate ginger\./.test(await txt(p, '.p-toast-bad') || ''), 'stale PIN, two lines: after the PIN the slip names both (' + await says(p) + ')');
+    if (!(await p.locator('#p-text').count())) await L.pLog(p);
+    await add(p, 'Pick mint'); await L.settle(p, 400);
+    ok(/^Not saved: Grate ginger\./.test(await txt(p, '.p-toast-bad') || '') && !/PIN/.test(await says(p)), 'stale PIN, two lines: one added again, the slip names the other and no PIN check (' + await says(p) + ')');
+    await p.context().close();
+
     // the signal band: a lost answer whose line is there is sent; the next line refused takes All sent away
     p = await L.open(b, '#/prep', { who: 'sam', width: 390, wait: 1500 });
     const band = () => p.evaluate(() => (document.querySelector('.p-sync.is-on') || {}).textContent || '');

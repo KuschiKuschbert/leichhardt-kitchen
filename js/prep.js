@@ -657,11 +657,11 @@
      with Undo is not put back in the box (drop says so with true). */
   function lostAnswer(e) { return !!e && ['unavailable', 'deadline-exceeded', 'aborted', 'internal', 'unknown'].indexOf(e.code) >= 0; }
   function addWatch(save, pg, ref, text, restore, drop) {
-    if (typeof text === 'string') missAgain(pg, text);
+    if (typeof text === 'string') missAgain(pg, save.key || text, text);
     function no(e) {
       if (drop ? drop(e) : justTaken[ref.id]) return;
       if (!drop) justDrop(ref.id);
-      failed(e, restore, text, pg); draw();
+      failed(e, restore, text, pg, save.key); draw();
     }
     function look(e, again) {
       var seen = { there: null }, stale = false;
@@ -1156,15 +1156,20 @@
   function slipUp() { return !!S.toast && S.toastMine === 1 || !!plainEl && plainMine === 1; }
   /* What the Not saved slip on screen names. Two lines refused together, or one after the other before OK, share the
      slip, so neither goes without a word. Each is { pg, no, maybe, kept, at }: not saved, nobody could check, back in the
-     form, and the form's words then. unsavedList.words() writes the slip again */
+     form (each a list of { t, key }: the line's name, and all of it), and the form's words then. unsavedList.words()
+     writes the slip again */
   var unsavedList = [];
   function formText(pg) { return pg === 'p' ? S.text : pg === 'o' ? S.otext : pg === 'w' ? S.wf.text : pg === 'x' ? S.xf.text : ''; }
-  // the cook adds that line again: the slip no longer says it is not saved
-  function missAgain(pg, t) {
-    var was = unsavedList.length, hit = false;
-    unsavedList.forEach(function (m) { if (m.pg === pg) ['no', 'maybe', 'kept'].forEach(function (k) { var i; while ((i = m[k].indexOf(t)) >= 0) { m[k].splice(i, 1); hit = true; } }); });
-    for (var i = was - 1; i >= 0; i--) if (!unsavedList[i].no.length && !unsavedList[i].maybe.length) unsavedList.splice(i, 1);
-    if (!hit || !slipUp()) return;
+  // the cook adds that line again: the slip no longer says it is not saved. The same item with another amount, section or
+  // venue is a line of its own, unless the refused one went back in the form and was changed there
+  function missAgain(pg, key, t) {
+    var hit = null;
+    unsavedList.forEach(function (m) { if (m.pg === pg) m.no.concat(m.maybe).forEach(function (x) { if (!hit && (x.key === key || x.back && x.t === t)) hit = x; }); });
+    if (!hit) return;
+    // one line for each time it is added: two the same are two
+    unsavedList.forEach(function (m) { ['no', 'maybe', 'kept'].forEach(function (k) { m[k] = m[k].filter(function (x) { return x !== hit; }); }); });
+    for (var i = unsavedList.length - 1; i >= 0; i--) if (!unsavedList[i].no.length && !unsavedList[i].maybe.length) unsavedList.splice(i, 1);
+    if (!slipUp()) return;
     if (!unsavedList.length) { slipClear(); return; }
     var msg = unsavedList.words(); if (S.toast && S.toastMine === 1) S.toast = msg;
     if (plainEl && plainMine === 1) plainEl.querySelector('.p-toast-msg').textContent = msg;
@@ -1254,28 +1259,35 @@
      back in that list's box unless the next line is being written there (restore returns false), and the slip says where
      they are: the box on screen, or the add box on that page. e.unsure: nobody could say if it was saved (addWatch()). */
   var FORM_AT = { p: ['p-text', 'the prep list'], o: ['o-text', 'the order list'], w: ['w-text', 'Wastage'], x: ['tr-text', 'Transfers'] };
-  function failed(e, restore, name, pg) {
+  function failed(e, restore, name, pg, key) {
     var back = typeof restore === 'function' && restore(e) !== false, many = typeof name === 'function', unsure = !!(e && e.unsure);
     if (e && e.terminalWork) return;
     sendMiss++; if (bandSt === 'ok') bandHide();   // the signal band: not all was sent
-    var it = many ? name() : name ? { no: unsure ? [] : [name], maybe: unsure ? [name] : [], kept: back ? [name] : [] } :
-      slipUp() ? { no: ['another change'], maybe: [], kept: [] } : null;
+    var one = { t: name || 'another change', key: name ? key || name : '', back: back };
+    var it = many ? name() : name || slipUp() ? { no: unsure ? [] : [one], maybe: unsure ? [one] : [], kept: name && back ? [one] : [] } : null;
     if (it) { it.pg = pg; if (!many) it.at = formText(pg); }
     if (!slipUp() || !it) unsavedList = [];
     if (it) { if (unsavedList.indexOf(it) >= 0) unsavedList.splice(unsavedList.indexOf(it), 1); unsavedList.push(it); }
     var list = unsavedList;
     // asked for when the slip is written, since another line may have failed while the PIN was checked
+    function has(l, x) { return l.some(function (y) { return y === x || !y.key && !x.key; }); }
     function all(k) {
       var l = [];
-      list.forEach(function (m) { m[k].forEach(function (t) { if (l.indexOf(t) < 0 && (k !== 'kept' || m === it || stillIn(m, t))) l.push(t); }); });
+      list.forEach(function (m) { m[k].forEach(function (x) { if (!has(l, x) && (k !== 'kept' || m === it || stillIn(m, x))) l.push(x); }); });
       return l;
     }
     // an earlier line's words count as in the box only while they are still there
-    function stillIn(m, t) {
+    function stillIn(m, x) {
       if (m.pg !== pg) return false;
-      return m.at !== undefined ? m.at === formText(pg) : S.xf.text === t || (S.xf.basket || []).some(function (x) { return x.t === t; });
+      return m.at !== undefined ? m.at === formText(pg) : S.xf.text === x.t || (S.xf.basket || []).some(function (y) { return y.t === x.t; });
     }
-    function names(k) { var l = all(k); return l.slice(0, 3).map(slipName).join(', ') + (l.length > 3 ? ' and ' + (l.length - 3) + ' more' : ''); }
+    // every line is named: after three, only those back in the form, where the cook reads them, are counted instead
+    function names(k) {
+      var l = all(k), form = all('kept'), seen = [], shown = l.filter(function (x, i) { return i < 3 || k !== 'kept' && !has(form, x); });
+      shown.forEach(function (x) { if (seen.indexOf(x.t) < 0) seen.push(x.t); });
+      return seen.map(function (t) { var n = shown.filter(function (x) { return x.t === t; }).length; return slipName(t) + (n > 1 ? ' (' + n + ' lines)' : ''); }).join(', ') +
+        (l.length > shown.length ? ' and ' + (l.length - shown.length) + ' more' : '');
+    }
     function kept() {
       var l = all('kept');
       if (it ? !l.length : !back) return '';
@@ -1302,6 +1314,7 @@
         if (e2 && e2.dropped || mine !== stableIdentity()) return;   // let go on the lock screen, or someone else's
         pickName(S.who);
         // the PIN screen names no line: anybody can read it. After their PIN the slip does (slipsBack())
+        list.words = told('');
         if (it) plainKept = { mine: mine, act: okay, msg: function () { return list.length ? told('')() : ''; } };
         toast('Not saved: sign in again with your PIN.' + (back ? ' Your text is kept.' : ''), okay, 0, 'bad'); slipMine(it ? 2 : 0);
       });
@@ -1317,7 +1330,7 @@
      no polling. */
   /* Counts include the recorder and PIN cycle. Privacy locks keep write payloads and callbacks in this tab until
      that same person signs in again. Only an atomic permission refusal permits a retry after the new daily PIN. */
-  var pending = 0, pendFor = {}, pendSince = 0, offline = navigator.onLine === false, lastSync = '', writeTickets = [], lockFollow = 0, sendMiss = 0;
+  var pending = 0, pendFor = {}, pendSince = 0, offline = navigator.onLine === false, lastSync = '', writeTickets = [], lockFollow = 0, sendMiss = 0, missWait = 0;
   function writerKey() { return [S.uid || '', S.who || '', millis(S.sessIssuedAt)].join('|'); }
   function stableIdentity() { return [S.pin, S.uid || '', S.who || ''].join('|'); }
   function writeContext() { return { uid: S.uid, person: S.who, pin: S.pin, by: wBy(), admin: ownerHere(), platform: platformMine(), identity: stableIdentity(), exp: S.sessExp || 0, issuedAt: S.sessIssuedAt, canonicalSerial: S.canonicalSerial || 0 }; }
@@ -1417,9 +1430,9 @@
       notifySent();
       syncDraw();
     };
-    // a save that failed counts as done once its own words are up (failed()) or the look for it is under way (addWatch()),
-    // so the signal band never says All sent first (bandSync())
-    pr.then(done, function () { setTimeout(done, 0); });
+    // a save that failed counts as done at once, but the signal band waits until its own words are up (failed()) or the
+    // look for it is under way (addWatch()), so it never says All sent first (bandSync())
+    pr.then(done, function () { missWait++; done(); setTimeout(function () { missWait--; bandSync(); }, 0); });
     return pr;
   }
   function sendingNow() { return pending > 0 || writeTickets.length > 0 || coolingBusy(); }
@@ -1459,6 +1472,7 @@
       var mine = here && bandHad && privateAccess();
       // the signal is back and the last change is on its way (the strip waits 3 seconds before it says Not sent yet)
       if (mine && !offline && sendingNow()) { bandShow('wait'); return; }
+      if (mine && !offline && missWait) return;   // a save just failed: its own words come first (track())
       if (mine && !offline && !sendMiss) { bandShow('ok'); return; }
       bandHide();
     } else if (bandSt === 'ok' && !(here && privateAccess())) bandHide();
@@ -3902,7 +3916,7 @@
     if (closingPrep && d === closingPrep.day) data.dupOk = true;
     amtOn(data); practiceOn(data);
     var pr = companionOps ? W([['set', ref, data]].concat(companionOps)) : sset(ref, data);
-    pr.id = ref.id; pr.ref = ref;
+    pr.id = ref.id; pr.ref = ref; pr.key = [data.text, data.qty, data.station, d].join('|');
     if (S.pLog && S.name === 'prep') nightBookAck('prep', pr);
     return pr;
   }
@@ -11204,6 +11218,7 @@
     var ordered = sset(ref, practiceOn(amtOn(Object.assign({ text: t, qty: q, recipes: hit ? hit.ids : [], addedBy: p ? p.name : '', addedById: p ? p.id : '', addedAt: now(), ordered: false, deleted: false, orig: t !== typed ? typed.slice(0, 120) : '' }, station, need ? { need: need } : {}))));
     nightBookAck('orders', ordered);
     ordered.then(ordReload, function () {});
+    ordered.key = [t, q, need].join('|');
     addWatch(ordered, 'o', ref, t, reg ? undefined : function () { if (S.otext.trim() || S.oqty.trim() || S.oneed) return false; S.otext = typed; S.oqty = q; S.oneed = need; });
     /* like the prep list: Undo takes the line back, or after a spelling fix puts back what was typed */
     if (oFix) toast('Added, corrected ' + oFix, { label: 'Undo', line: ref.id, fn: function () { keepWords(pr.changes); supd(ref, { text: typed.slice(0, 120), orig: '' }).then(ordReload, failed); } });
@@ -12069,6 +12084,7 @@ if (list.length) sg('oreg', 's');
     var logged = sset(ref, practiceOn({ text: t, amount: amt, unit: f.unit, reason: f.reason, action: f.act.trim().slice(0, 120), station: sec, recipe: rm ? rm.id : '',
       addedBy: p ? p.name : '', addedById: p ? p.id : '', addedAt: now(), deleted: false }));
     nightBookAck('waste', logged);
+    logged.key = [t, amt, f.unit, f.reason, sec, f.act.trim()].join('|');
     addWatch(logged, 'w', ref, t, function () { if (S.wf.text.trim() || String(S.wf.amt).trim() || S.wf.reason || S.wf.act.trim()) return false; S.wf = f; });
     if (sec) noteSection(sec);
     if (f.fill) sg('wfill', 't');
@@ -12800,10 +12816,12 @@ if (list.length) sg('oreg', 's');
       return !!(form.text.trim() || String(form.amt).trim() || (form.basket || []).length || String(form.note || '').trim() ||
         form.vTyped || form.pTyped);
     }
-    items.forEach(function (it) { missAgain('x', it.t); });
+    // what the slip calls each item, and all of it: the same item to another venue is another line
+    var slips = items.map(function (it) { return { t: it.t, key: [dir, venue, person, it.t, it.amt, it.unit].join('|'), back: false }; });
+    slips.forEach(function (y) { missAgain('x', y.key, y.t); });
     saved.forEach(function (x, k) {
       addWatch(xWrite(date, x.id, x.record), 'x', xRef(date, x.id), function () { return out; }, function (e) {
-        var form = S.xf, unsure = !!(e && e.unsure), t = items[k].t;
+        var form = S.xf, unsure = !!(e && e.unsure), t = slips[k];
         // the form they came back in has been logged since: the slip is about this item only, never one saved meanwhile
         if (back && form !== back) { out.no = unsure ? [] : [t]; out.maybe = unsure ? [t] : []; out.kept = []; back = null; }
         // one item of several that nobody could check stays out of the form: one tap would log the lot, and it may be there
@@ -12816,10 +12834,10 @@ if (list.length) sg('oreg', 's');
         // the item from the boxes goes back in them, the others in the list above
         if (one && k === items.length - 1 && !form.text.trim() && !String(form.amt).trim()) { form.text = f.text; form.amt = f.amt; form.unit = f.unit; form.amtAuto = f.amtAuto; }
         else form.basket.push(items[k]);
-        out.kept.push(t); left = sig(form);
+        t.back = true; out.kept.push(t); left = sig(form);
       }, function (e) {
         if (entry && entry.undone) return true;   // taken back with Undo already
-        out[e && e.unsure ? 'maybe' : 'no'].push(items[k].t);
+        out[e && e.unsure ? 'maybe' : 'no'].push(slips[k]);
         live = live.filter(function (y) { return y !== x; });
         if (entry && live.length) justKeep(entry, live[0].id, say(live));
         justDrop(x.id);
