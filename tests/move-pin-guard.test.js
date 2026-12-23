@@ -17,7 +17,9 @@ for (let d = 1; d <= 3; d++) for (let i = 0; i < 20; i++) {
 }
 extra[fsKey(['sections', 'larder'])] = { name: 'Larder', uses: 60 };
 extra[fsKey(['sections', 'grill'])] = { name: 'Grill', uses: 3 };
-async function move(p) {
+// rules: the kitchen PINs the rules are published for besides this kitchen's own (docs/prep-book.md, Changing the kitchen PIN)
+async function move(p, rules) {
+  await p.evaluate(pins => { window.__fake.rulesFor = pins; }, rules || [NEW]);
   await p.fill('#a-newpin', NEW); await p.fill('#a-newpin2', NEW);
   await p.click('[data-p="move-pin"]'); await L.settle(p, 150);
   await p.click('[data-p="move-pin"]');
@@ -85,6 +87,13 @@ async function admin(b, o) {
   ok(copied > 70 && copied <= recs, 'within the caps: the count says what was written (' + copied + ' said, ' + recs + ' on the new PIN)');
   ok(await p.evaluate(() => window.LK_PREP.state.pin) === NEW, 'within the caps: this device now uses the new PIN');
   ok(p.errors.length === 0, 'copied: no page errors ' + p.errors.join(' | '));
+  await p.context().close();
+
+  // 3b. Before the rules are published for the new PIN the move stops at the door: nothing written, the old PIN in use
+  p = await admin(b);
+  msg = await move(p, []); s = await store(p);
+  ok(/^The new PIN is not set up yet/.test(msg) && onNew(s).length === 0, 'rules not published for the new PIN: refused, nothing written (' + msg.slice(0, 40) + ')');
+  ok(await p.evaluate(() => window.LK_PREP.state.pin) === L.PIN && await p.evaluate(() => localStorage.getItem('lk.prep.pin')) === L.PIN, 'rules not published for the new PIN: this device keeps the old PIN');
   await p.context().close();
 
   // 4. Nothing is written while it reads: a write held back as with no signal shows no record on the new PIN

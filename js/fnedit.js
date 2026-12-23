@@ -17,7 +17,7 @@
 (function () {
   'use strict';
 
-  var API = 11;   // with FE_API in js/app.js: 11 sends the dietary needs counts, so the rules never see a save without them
+  var API = 12;   // with FE_API in js/app.js: 12 knows whose a kept draft is, whichever sign-in the device had (js/prep.js draftMine())
   var FN = window.LK_FN, M = FN.M, P = window.LK_PREP, esc = FN.esc, T = window.LK_TIME;
   // Optional in lazy files: an older saved shell keeps its existing text feedback.
   function inkLabel(text, icon, state) { return window.LK_MOTION ? window.LK_MOTION.label(text, icon || 'save', state || 'busy') : esc(text); }
@@ -63,7 +63,9 @@
     return s + '-' + now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
   }
   function stamp(ms) { return ms ? M.dayName(M.kday(ms)) + ' ' + M.kclock(ms) : ''; }
-  function draftKey(k) { return 'lk.fe.draft.' + k; }
+  // the person's own, whichever sign-in the device had (js/prep.js draftMine(), draftSlot()); an older book has neither
+  function mine(v) { var api = B(); return api.draftMine ? api.draftMine(v) : v === identity(); }
+  function draftKey(k) { var api = B(), key = 'lk.fe.draft.' + k; return api.draftSlot ? api.draftSlot(key) : key; }
 
   /* ---------- the form's model: what is typed (strings), and the saved shape worked out from it ---------- */
   function blank() {
@@ -353,7 +355,7 @@
   /* ---------- open a function in the form ---------- */
   function openNew(copyOf) {
     var kept = lsGet(draftKey('new')), e = null;
-    if (kept && !copyOf) { try { e = JSON.parse(kept); if (e.identity && e.identity !== E.identity) e = null; } catch (x) { e = null; } }
+    if (kept && !copyOf) { try { e = JSON.parse(kept); if (!mine(e.identity)) e = null; } catch (x) { e = null; } }
     if (!e) {
       e = { id: newId(''), isNew: true, v: 0, status: 'draft', saved: null, savedC: null, d: blank() };
       if (copyOf) {
@@ -391,7 +393,7 @@
       if (kept && !f.removed) {
         try {
           var k = JSON.parse(kept);
-          if (k && k.d && (!k.identity || k.identity === owner)) restoreDraft(e, k);
+          if (k && k.d && mine(k.identity)) restoreDraft(e, k);
         } catch (x) {}
       }
       e.contactOpen = contactRead !== 'verified' || e.legacyContactV != null || contactProblems(e.d).length > 0;
@@ -409,15 +411,20 @@
     e.d = kept.d;
     if (e.d.mode === 'stag' && Array.isArray(e.d.rounds)) markHand(e.d);
     e.status = kept.status || e.status;
+    // somebody changed the booking itself since the draft was started: it stays on its own version, so Save asks first.
+    // A newer version with only another contact does not ask. A draft from before base was kept cannot say what changed,
+    // so it asks for any newer version, and its base stays unknown (keep())
+    if (kept.v != null && kept.v !== e.v && kept.base !== baseOf(e.saved)) { e.v = kept.v; e.base = kept.base; }
     e.restored = true;
   }
+  function baseOf(f) { return f.status + plain(fromDoc(f, {})); }
   function keep() {
     var e = E.ed;
     if (!e || !e.d || workLock() || !owned(E.identity)) return;
     var legacy = e.legacyContactV != null;
     lsSet(draftKey(e.isNew ? 'new' : e.id), JSON.stringify({
       identity: E.identity, id: e.id, isNew: e.isNew, v: legacy ? e.legacyContactV : e.v,
-      status: e.status, d: e.d, saved: e.isNew ? null : undefined, contactEdits: legacy ? undefined : contactChanges(e.d, e.savedC)
+      status: e.status, d: e.d, base: e.isNew ? undefined : e.v === e.saved.v ? baseOf(e.saved) : e.base, saved: e.isNew ? null : undefined, contactEdits: legacy ? undefined : contactChanges(e.d, e.savedC)
     }));
   }
   function forget(e) { lsSet(draftKey(e.isNew ? 'new' : e.id), ''); }
@@ -428,7 +435,7 @@
     var kept = lsGet(draftKey('new')), k = null;
     try { k = kept ? JSON.parse(kept) : null; } catch (x) { k = null; }
     var d = k && k.d;
-    if (!d || (k.identity && k.identity !== E.identity)) return null;
+    if (!d || !mine(k.identity)) return null;
     var typed = ['name', 'date', 'startT', 'loc', 'guests', 'cname', 'phone', 'email', 'notes', 'kc'].some(function (f) { return String(d[f] || '').trim() !== ''; });
     if (!typed && !(Array.isArray(d.lines) && d.lines.length) && !dietTyped(d)) return null;
     return String(d.name || '').trim();
@@ -884,6 +891,14 @@
     delete E.pending[k];
     setField(k, ev.target.value, ev.type === 'change' && shape);
   }
+  // the device's sign-in is about to change (js/prep.js): a date or time still in its box is taken. Rounds and Minutes
+  // between rounds stay as they were until their box is left
+  function take() {
+    Object.keys(E.pending).forEach(function (k) {
+      if (!/^(date|startT|foodDate|foodT|rt\d+)$/.test(k)) return;
+      var v = E.pending[k]; delete E.pending[k]; setField(k, v, true, true);
+    });
+  }
   // Browser Back can leave a date or time box before its change event. Keep that last entry too.
   function flushPending() {
     var pending = E.pending; E.pending = {};
@@ -1048,7 +1063,7 @@
     }
     if (a === 'confirm') { save('confirm'); return; }
     if (a === 'dup') { if (keptNew() != null && !arm('dup')) return; var src = clone(d); history.pushState(null, '', '#/functions/new'); if (window.LK_APP && window.LK_APP.noteRoute) window.LK_APP.noteRoute(false); E.sub = ['new']; openNew(src); return; }
-    if (a === 'drop') { if (!arm('drop')) return; forget(e); if (e.isNew) { E.ed = null; window.LK_APP.returnTo(E.back); return; } e.d = fromDoc(e.saved, e.savedC); e.status = e.saved.status; e.legacyContactV = null; e.restored = false; e.shown = []; draw(); return; }
+    if (a === 'drop') { if (!arm('drop')) return; forget(e); if (e.isNew) { E.ed = null; window.LK_APP.returnTo(E.back); return; } e.d = fromDoc(e.saved, e.savedC); e.v = e.saved.v; e.status = e.saved.status; e.legacyContactV = null; e.restored = false; e.shown = []; draw(); return; }
     // their version over the changes typed here: a second tap first, like Drop my changes (29 Oct 2026)
     if (a === 'theirs') { if (dirty() && !arm('theirs')) return; forget(e); E.ed = null; openId(e.id); return; }
     if (a === 'mine') { e.v = e.conflict.v; e.saved = e.conflict.doc; e.legacyContactV = null; e.conflict = null; save('save'); return; }
@@ -1115,6 +1130,7 @@
     // a hand-over (leave() in js/prep.js, 29 Oct 2026): a date or time typed and not taken yet goes with the person.
     // Before, the page closing after the sign-out took it and kept the whole form as a draft again
     drop: drop,
+    take: take,
     back: back,
     backLabel: function () { return !E.root || !document.body.contains(E.root) || !E.sub.length ? '' : E.ed && E.ed.review ? 'Back to the form' : 'Back to all functions'; },
     backDisabled: function () { return !!(E.root && document.body.contains(E.root) && E.ed && E.ed.saving); },

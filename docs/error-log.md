@@ -19,6 +19,8 @@ The events (fixed words, so each groups by itself; the detail says who, why and 
 - **Lock screen: <reason>**: `privacyLock()`. Detail: who, shared or personal device, minutes since last use, the page.
 - **Signed out**: `signOutPerson()`. Detail: who, and Tapped Sign out or Handed over.
 - **Device sign-in lost**: Firebase signed the device's own sign-in out (the book signs in again).
+- **Typed time not kept**: the device's sign-in changed and the function form could not take in a time still in its box.
+  The lock goes on. Detail: the error.
 - **Google sign-in ended by itself**: the owner's Google sign-in ended without the book ending it (`dropGoogle()`
   clears it first, so the book's own sign-outs are not logged here).
 - **Book reloaded by itself: <why>**: the next open after a reload the book made (the 04:00 refresh, an update nobody

@@ -2667,7 +2667,8 @@
   // the fold remembers being opened or shut until the page is left (a redraw keeps it as the person left it)
   document.addEventListener('toggle', function (e) { var id = e.target && e.target.id; if (id === 'ev-next') EV.open = e.target.open; else if (id === 'ev-all') EV.all = e.target.open; else if (id === 'ev-ahead') EV.ahead = e.target.open; }, true);
 
-  function newKept() { try { return !!localStorage.getItem('lk.fe.draft.new'); } catch (e) { return false; } }
+  // this person's own
+  function newKept() { try { return !!localStorage.getItem(P().book().draftSlot('lk.fe.draft.new')); } catch (e) { return false; } }
   function waitHTML() { return F.state === 'error' ? '' : F.state === 'offline' ? '<p role="status">No signal. Functions show here when the phone is back online.</p>' : '<p role="status">Loading functions...</p>'; }
   function pageHTML(id) {
     if (!window.LK_PREP || !window.LK_PREP.privateAccess()) return '';

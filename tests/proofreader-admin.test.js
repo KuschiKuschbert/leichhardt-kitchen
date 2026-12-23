@@ -122,6 +122,7 @@ const changed = (before, after, fields) => fields.every(field => JSON.stringify(
       const backup = JSON.parse(Buffer.concat(chunks).toString('utf8'));
       ok(backup.proofHistory.length === beforeHistory.length && beforeHistory.every(([path, event]) => backup.proofHistory.some(saved => saved.id === path.split('/').pop() && saved.before === event.before && saved.after === event.after && saved.word === event.word && saved.at === event.at)) && backup.config.proofWords.includes('brie'), 'manual Backup preserves exact repair events and the protected-word configuration');
       ok(backup.days[yesterday].some(row => row.id === 'pr-brie' && row.text === 'Cut brie' && row.proofEvent === beforeCopy[prepKey].proofEvent) && backup.orders[yesterday].some(row => row.id === 'pr-order' && row.text === edited && row.proofV === 1), 'manual Backup retains repaired prep and order wording with their audit pointers');
+      await p.evaluate(() => { window.__fake.rulesFor = ['4321']; });   // the rules are published for the new PIN first
       await p.fill('#a-newpin', '4321'); await p.fill('#a-newpin2', '4321'); await p.click('[data-p="move-pin"]'); await L.settle(p, 100); await p.click('[data-p="move-pin"]');
       await L.waitFor(p, () => !LK_PREP.state.moving, null, 15000);
       const copied = await dump(p), destination = path => path.replace('kitchens/' + L.PIN + '/', 'kitchens/4321/');
