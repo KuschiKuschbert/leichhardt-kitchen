@@ -13734,6 +13734,9 @@ if (list.length) sg('oreg', 's');
     if (C) return C.has(v) ? v : C.first;
     return typeof v === 'string' && /^[a-z]{1,16}$/.test(v) ? v : 'bell';   // js/chime.js did not load: kept as stored
   }
+  // The Christmas jingle asks (js/seasonal/theme-effects.js). Signed out or locked, the settings are not here: the sound
+  // this phone last saw answers, so an Off kitchen stays quiet.
+  window.LK_SOUND_OFF = function () { return (S.config ? pingSound() : (lpKept() || {}).sound) === 'off'; };
   function noteChime() { var v = pingSound(); if (v !== 'off' && window.LK_CHIME) window.LK_CHIME.play(v); }
   // the head chef's own Google device with their PIN and its grant: the only one the rules let save the sound
   function pingSoundOK() { return S.level === 'owner' && ownerHere(); }
