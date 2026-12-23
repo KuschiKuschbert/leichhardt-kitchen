@@ -1379,11 +1379,23 @@
     var short = ingredients.filter(function (i) { return i.short === name; });
     return short.length ? short : ingredients.filter(function (i) { return i.parts.indexOf(name) >= 0; });
   }
+  function pinTagsBeyond(given, checked) {
+    return given.some(function (tag) {
+      return checked.indexOf(tag) < 0 && !(tag.endsWith('?') && checked.indexOf(tag.slice(0, -1)) >= 0);
+    });
+  }
+  function pinAddsAllergensToLink(link, localTags) {
+    return link && byId[link] && pinTagsBeyond(localTags, tags[link]);
+  }
   function pinRecipeLink(p, ingredients) {
-    if (!p.link || !p.ing || p.own) return p.link;
+    if (!p.link) return p.link;
+    if (!p.ing || p.own) return pinAddsAllergensToLink(p.link, p.tags || []) ? null : p.link;
     // A retained Studio drawing can have the old link from before the ingredient was edited.
     var matches = pinIngredientMatches(ingredients, pinPartName(p.ing), true);
-    return matches.length === 1 ? matches[0].ingredient.link : null;
+    if (matches.length !== 1) return null;
+    var ingredient = matches[0].ingredient;
+    // Show details here when the linked recipe would hide an allergen from the label or the ingredient.
+    return pinAddsAllergensToLink(ingredient.link, (p.tags || []).concat(ingredient.tags || [])) ? null : ingredient.link;
   }
   function pinAllergens(r, p, link, ingredients) {
     var info = { tags: (p.tags || []).slice(), unchecked: false, incomplete: false, unverified: false, cardOnly: false, tagConflict: false };
@@ -1393,15 +1405,36 @@
       if (unchecked[id].length) info.unchecked = true;
       if (missing[id].length) info.incomplete = true;
     }
-    if (link) addLink(link);
+    if (link || p.link && (!p.ing || p.own)) {
+      addLink(link || p.link);
+      if (!link) info.tagConflict = true;
+    }
     else {
       var ref = pinPartName(p.ing || p.label), studioName = p.ing && !p.own;
       var exact = pinIngredientMatches(ingredients, ref, studioName), parts = ref.split(PIN_PARTS);
       var candidates = exact.length ? [exact] : parts.map(function (name) { return pinIngredientMatches(ingredients, name, studioName); });
-      if (studioName && exact.length === 1 && exact[0].ingredient.none === true && info.tags.length) {
-        // Old pin tags can be a Studio copy or tags a chef assigned. Keep the warning without calling it definite.
-        info.tags = info.tags.map(function (t) { return t.endsWith('?') ? t : t + '?'; });
-        info.tagConflict = true;
+      if (studioName && exact.length === 1) {
+        var ingredient = exact[0].ingredient, ingredientTags = ingredient.tags || [];
+        var ingredientRecipe = ingredient.link && byId[ingredient.link];
+        var currentTags = ingredientTags.concat(ingredientRecipe ? tags[ingredient.link] : []);
+        if (ingredient.none === true && info.tags.length) {
+          // Old pin tags can be a Studio copy or tags a chef assigned. Keep the warning without calling it definite.
+          info.tags = info.tags.map(function (t) { return t.endsWith('?') ? t : t + '?'; });
+          info.tagConflict = true;
+        } else if (ingredientTags.length && pinTagsBeyond(info.tags, currentTags)) {
+          info.tagConflict = true;
+        }
+        if ((p.link || '') !== (ingredient.link || '')) {
+          var labelRecipe = p.link && byId[p.link];
+          var labelKnown = !p.link || labelRecipe && !unsure(p.link);
+          var ingredientKnown = ingredient.link ? ingredientRecipe && !unsure(ingredient.link) : ingredient.none || ingredientTags.length;
+          var labelTags = (p.tags || []).concat(labelRecipe ? tags[p.link] : []);
+          // A stronger confirmation of an allergen already on the label does not add a different allergen.
+          var currentPossible = currentTags.map(function (t) { return t.endsWith('?') ? t : t + '?'; });
+          if (!labelKnown || !ingredientKnown || pinTagsBeyond(labelTags, currentTags) || pinTagsBeyond(currentPossible, labelTags)) info.tagConflict = true;
+          if (labelRecipe) info.tags = info.tags.concat(tags[p.link]);
+        }
+        if (pinAddsAllergensToLink(ingredient.link, (p.tags || []).concat(ingredientTags))) info.tagConflict = true;
       }
       candidates.forEach(function (matches) {
         if (matches.length !== 1) {
@@ -1596,7 +1629,7 @@
     });
   }
   function loadManage() {
-    if (!mgLoad) mgLoad = mgScript('js/manage.js?v=20').catch(function (e) { mgLoad = null; throw e; });
+    if (!mgLoad) mgLoad = mgScript('js/manage.js?v=22').catch(function (e) { mgLoad = null; throw e; });
     return mgLoad;
   }
   function mgNote(title, text, link, waitingIcon) {

@@ -169,7 +169,10 @@ async function go(p, hash) { await p.evaluate(h => { location.hash = h; }, hash)
   await L.reveal(p, '#mg-name'); await p.fill('#mg-name', 'Chicken Burger Mine');
   await p.click('[data-mg="save"]');
   await wait(p, () => !!document.querySelector('[data-mg="mine"]'));
-  ok(/Changed on another device/.test(await txt(p, '.mg-ed .warn') || '') && /Version 2/.test(await txt(p, '.mg-ed .warn') || ''), 'another device: the save stops and says version 2 was saved meanwhile');
+  // This phone opened the file copy. Ann has since saved versions 1 and 2.
+  const clashWords = await txt(p, '.mg-ed .warn') || '';
+  const saveDay = await p.evaluate(at => window.LK_PREP.book().dayShort(at), L.NOW - 60000);
+  ok(clashWords.includes('Changed on another device') && clashWords.includes('This recipe has 2 newer versions. The last was saved by you at ' + saveDay + ' 13:59 (version 2).'), 'another device: the save stops and counts both newer versions (' + clashWords + ')');
   await p.click('[data-mg="mine"]');
   await toast(p);
   ok(/Version 3/.test(await toastText(p) || ''), 'another device: Save mine over it saves version 3');
