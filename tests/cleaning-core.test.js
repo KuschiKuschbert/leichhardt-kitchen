@@ -27,7 +27,9 @@ function grab(src, name) {
 // The book's own clock (LK_TIME from js/boot.js), run with a quiet stand-in page.
 function bookClock(bootSrc) {
   const noop = () => {}, window = { addEventListener: noop, dispatchEvent: noop };
-  const sandbox = { window, document: { documentElement: { classList: { toggle: noop }, setAttribute: noop } }, navigator: { onLine: true },
+  // Boot also registers page events and resolves local assets relative to the book.
+  const sandbox = { window, URL, location: { href: 'https://example.invalid/book/' },
+    document: { addEventListener: noop, documentElement: { classList: { toggle: noop }, setAttribute: noop } }, navigator: { onLine: true },
     localStorage: { getItem: () => null, setItem: noop }, setTimeout: noop, Event: function () {}, Intl, Date, Math, JSON, isFinite };
   vm.runInNewContext(bootSrc, sandbox);
   return window.LK_TIME;

@@ -1602,7 +1602,111 @@
     }
     var b = fb.fs.writeBatch(fb.db);
     stage(b);
-    return keep(b.commit(quiet ? Object.assign({}, context, { quiet: true }) : context));
+    if (quiet) return b.commit(Object.assign({}, context, { quiet: true }));
+    var health = window.LK_HEALTH, run = health && context.by && S.authed && !S.privacyLocked && ops.some(savesWork) ? health.active() : -1;
+    var started = run >= 0 ? performance.now() : 0, epoch = accessEpoch;
+    var save = keep(b.commit(context));
+    if (run >= 0) {
+      // Observe the existing acknowledgement. Quiet log writes and guarded transaction conflicts stay out.
+      function sameCook() { return epoch === accessEpoch && !S.privacyLocked; }
+      // the page never left the screen: a wait or a lost connection behind another app says nothing about the book
+      function sameVisit() { return sameCook() && run === health.active(); }
+      var waitingTimer = setTimeout(function () {
+        if (sameVisit()) health.report('Save still waiting', 'No confirmation after 30 seconds');
+      }, 30000);
+      save.then(function () {
+        clearTimeout(waitingTimer);
+        if (performance.now() - started >= 8000 && sameVisit()) health.report('Slow save', 'Save took at least 8 seconds to confirm');
+      }, function (e) {
+        clearTimeout(waitingTimer);
+        // a refusal is an answer wherever the page was: a cook who looked at another app meanwhile still lost the line
+        if (!sameCook() || e && (e.code === 'cancelled' || e.locked || e.terminalWork)) return;
+        // and wherever the signal was: a phone offline by the time its refusal is read was refused all the same
+        var refused = !!e && e.code === 'permission-denied';
+        if (!refused && noSignal(e)) { if (sameVisit()) health.report('Save connection failure', 'Connection failure'); }
+        else if (refused) {
+          // signMinutes() looks for its signature itself
+          if (!(ops.length === 1 && writeParts(ops[0])[4] === 'signs')) alreadySo(ops).then(function (so) {
+            if (!sameCook()) return;
+            if (!so) health.report('Save refused', 'Save refused'); else if (rolledDay(ops)) rollAgain(ops);
+          });
+        }
+        else health.report('Save failed', 'Save did not complete');
+      });
+    }
+    return save;
+  }
+  function writeParts(op) { var path = op && op[1] && op[1].path; return typeof path === 'string' ? path.split('/') : path || []; }
+  /* The rules also refuse what another device has just done: the same trip confirmed, the same cancellation cleared, the
+     same loan returned, the morning's rolled lines when two devices open the day together. That is no failed save, so a
+     refused write is looked at once on the server before it counts: is every record it wrote already as it would have
+     left it? Who and when may differ (soIn()). No sure answer is no, and more than three records are not looked at: it
+     counts. Costs one read a record, one look for all returns, or today's list for rolled lines, only after a refusal. */
+  function alreadySo(ops) {
+    if (rolledDay(ops)) return fb.fs.getDocs(rolledDay(ops)).then(function (sn) {
+      return sn.docs.some(function (d) { return !(d.metadata && d.metadata.hasPendingWrites) && ops.some(function (op) { return writeParts(op).slice(-1)[0] === d.id; }); });
+    }).catch(function () { return false; });
+    var opens = {}, work = ops.filter(function (op) {
+      var parts = writeParts(op), data = op[2] || {};
+      if (parts[2] === 'transferOpen') { opens[parts[3]] = data; return false; }
+      return savesWork(op) && !(parts[2] === 'config' && Object.keys(data).join() === 'pastEdit');   // the note that a past day changed
+    });
+    /* Returns, one or a whole card (Mark all returned): a return is for a loan still open, so one that has left the open
+       list was closed on another device first, returned or removed. Which one is not asked: the rules hide a closed older
+       loan from a cook, and either way nothing is owed. One look for all of them, up to the 30 ids a query takes; it reads
+       those still open, at least 1. Any still open: the return is still to do, and it counts. */
+    var backs = work.map(function (op) { var parts = writeParts(op); return parts[2] === 'transfers' && (op[2] || {}).returned === true && opens[parts[3] + '_' + parts[5]] ? parts : null; });
+    if (work.length && backs.every(Boolean)) return work.length > 30 ? Promise.resolve(false) : fb.fs.getDocsFromServer(fb.fs.query(colRef('transferOpen'), fb.fs.where('open', '==', true), fb.fs.where('lineId', 'in', backs.map(function (x) { return x[5]; })))).then(function (sn) {
+      return !(sn.metadata && sn.metadata.hasPendingWrites) && !sn.docs.some(function (d) { return backs.some(function (x) { return d.id === x[3] + '_' + x[5]; }); });
+    }).catch(function () { return false; });
+    if (!work.length || work.length > 3 || work.some(function (op) { return op[0] === 'del' || !op[2] || !factIn(op[2]); })) return Promise.resolve(false);
+    return Promise.all(work.map(function (op) {
+      var parts = writeParts(op), open = parts[2] === 'transfers' ? opens[parts[3] + '_' + parts[5]] : null;
+      // a cook reads only today's transfers, so a change to an older loan is looked up in the open list
+      var line = open && parts[3] !== dayNow() && !wAll() ? true : fb.fs.getDocFromServer(op[1]).then(function (sn) {
+        return sn.exists() && !(sn.metadata && sn.metadata.hasPendingWrites) && soIn(op[2], sn.data(), op[0] === 'set' && !op[3], !!op[3]);
+      });
+      var list = !open || line !== true && !open.open ? true : fb.fs.getDocsFromServer(fb.fs.query(colRef('transferOpen'), fb.fs.where('open', '==', true), fb.fs.where('lineId', '==', open.lineId))).then(function (sn) {
+        if (sn.metadata && sn.metadata.hasPendingWrites) return false;
+        var d = sn.docs.filter(function (x) { return x.id === parts[3] + '_' + parts[5]; })[0];
+        return open.open ? !!d && soIn(open.record, d.data().record, true) : !d;
+      });
+      return Promise.all([line, list]).then(function (l) { return l[0] && l[1]; });
+    })).then(function (l) { return l.every(Boolean); }).catch(function () { return false; });
+  }
+  var STAMP = /[a-z](?:At|By|ById)$|^(?:at|by|upd|outFor)$/;   // who and when; outFor is a trip confirmed for Functions
+  // something besides who and when, so a match means the same thing was done. A trip's time out is the thing itself
+  function factIn(data) { return Object.keys(data).some(function (k) { return k === 'outAt' || !STAMP.test(k); }); }
+  /* Is b what writing a would have left? A who or when field has to be filled in, or empty, on both. whole: a replaced the
+     record, so b holds nothing more (its by aside, which W() adds). merge: maps inside a are merged too, not replaced. */
+  function soIn(a, b, whole, merge) {
+    if (!a || typeof a !== 'object') return a === b;
+    if (!b || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b) || Array.isArray(a) && a.length !== b.length) return false;
+    if (whole && Object.keys(b).some(function (k) { return k !== 'by' && !(k in a); })) return false;
+    return Object.keys(a).every(function (k) { return k === 'outFor' || (STAMP.test(k) ? !a[k] === !b[k] : soIn(a[k], b[k], !merge, merge)); });
+  }
+  // the list a batch of rolled lines goes on (maybeRoll(), ordRoll()), or null for any other batch
+  function rolledDay(ops) {
+    if (!ops.length || !ops.every(function (op) { return op[0] === 'set' && (op[2] || {}).addedBy === 'Rolled over'; })) return null;
+    var parts = writeParts(ops[0]);
+    return parts[2] === 'days' ? itemsCol(parts[3]) : ordCol(parts[3]);
+  }
+  // another device wrote some of them first, so the batch went as a whole: what is still missing rolls now, not in 5
+  // minutes, and a line refused for good is then refused on its own and counts. Each round has fewer lines left to write
+  function rollAgain(ops) {
+    if (writeParts(ops[0])[2] === 'days') { delete S.retryAt.roll; maybeRoll(); } else { delete S.retryAt.ordroll; ordRoll(); }
+  }
+  /* Is this write somebody's work, for the health samples in W()? Not the background tallies (a missed search counted, but
+     Hide on one is the chef's), and not the marks a second device can be refused by design: April Fools started
+     (foolsMark()), Your season opened (seasonSeen()), a shift ping seen (noteWriteSeen()) and Got it on a function card,
+     where another device may hold a newer one (huSync() in js/functions.js). One real write in a batch makes the whole
+     batch work. A new mark of that kind joins this list and tests/runtime-watch.test.js. */
+  function savesWork(op) {
+    var parts = writeParts(op), col = parts[2], data = op[2] || {};
+    if (parts.length < 4 || ['activity', 'daily', 'views', 'fools', 'fnseen'].indexOf(col) >= 0) return false;
+    if (col === 'misses') return 'hidden' in data;
+    if (col === 'recap') return !(op[0] === 'upd' && Object.keys(data).join() === 'seenAt');
+    return !((col === 'notes' || col === 'directnotes') && parts[4] === 'seen');
   }
   /* A long list of writes (a rollover, a big merge) goes in batches of 400, one after the other, so nothing past the
      first 400 is dropped (a Firestore batch holds 500 writes). */
@@ -1984,8 +2088,12 @@
   function lockLeft() { var l = lockGet(); return Math.max(0, Math.ceil(((l.until || 0) - Date.now()) / 1000)); }
   function lockFail() {
     var l = lockGet(); l.n = (l.n || 0) + 1; l.f = l.f || 0;
-    if (l.n >= 3) { l.until = Date.now() + WAITS[Math.min(l.f, WAITS.length - 1)] * 1000; l.f++; l.n = 0; }
-    lsSet(lockKey(), JSON.stringify(l)); return l;
+    if (l.n >= 3) {
+      l.until = Date.now() + WAITS[Math.min(l.f, WAITS.length - 1)] * 1000; l.f++; l.n = 0;
+    }
+    lsSet(lockKey(), JSON.stringify(l));
+    if (l.n === 0 && window.LK_HEALTH) window.LK_HEALTH.report('Repeated sign-in refusals', 'Three refused personal PIN checks triggered a wait. The sender may be a different person.');
+    return l;
   }
   function lockWait(sec) { return 'Too many wrong tries. Wait ' + (sec >= 60 ? Math.ceil(sec / 60) + ' minute' + (sec > 60 ? 's' : '') : sec + ' seconds') + ' and try again.'; }
   function submitKitchenPin() {
@@ -2154,7 +2262,7 @@
     if (pt && pt.busy) pt.lockRetained = S.lockIdentity;
     // only the idle lock keeps this person's name on the shift card: a PIN reset, a removal or a handover drops it
     if (reason !== 'idle' && S.who) shiftDrop(S.who);
-    S.lockRecorder = S.who || ''; S.shiftPin = ''; S.privacyLocked = true; S.lockReason = reason; S.authed = false; S.level = ''; S.grantExp = 0; accessEpoch++; digestMem = null; S.tmrPlan = null;
+    S.lockRecorder = S.who || ''; S.shiftPin = ''; S.mSigning = S.mErr = ''; S.privacyLocked = true; S.lockReason = reason; S.authed = false; S.level = ''; S.grantExp = 0; accessEpoch++; digestMem = null; S.tmrPlan = null;
     prepTickFaults.clear(); stopLive(); clearPrivateCache(); ptClose(true, true); ksClose(); noteClose('shut'); lmClose();
     chefHistoryClear(); fdLast = []; fdClose(true, true); ajClose(true, true);
     if (window.LK_UX) window.LK_UX.close();
@@ -2201,7 +2309,7 @@
     cleaningAttempts = Object.create(null); cleaningActionAttempts = Object.create(null);
     S.privacyLocked = false; S.unlocking = false; S.lockRecorder = ''; S.lockHasDraft = false; S.lockIdentity = ''; S.workNotice = ''; S.grantExp = 0;
     S.ctab = 'dashboard'; S.cgLast = {}; S.cDate = ''; chefHistoryClear(); fdLast = []; fdClose(true, true);
-    prepTickFaults.clear(); accessEpoch++; digestMem = null;   // the day digests read for the person before
+    S.mSigning = S.mErr = ''; prepTickFaults.clear(); accessEpoch++; digestMem = null;   // the day digests read for the person before
     stopLive(); if (coolingController) coolingController.stop(); clearPrivateCache();
     S.text = S.qty = S.otext = S.oqty = ''; S.wf = { text: '', amt: '', unit: 'kg', reason: '', sec: '', act: '' }; S.xf = xBlank();
     if (mlf) mlf.text = '';
@@ -2711,7 +2819,7 @@
     if (S.notesOpen && !nfDirty()) S.notesOpen = false;
     if (S.recipeOpen) { S.recipeOpen = false; S.recipeSearch = ''; S.recipeAll = false; }
   }
-  window.addEventListener('hashchange', function () { if (location.hash !== '#/prep') leftPrep(); if (S.sheet) wasteSheetClose(true); if ((S.wLog || S.wRv) && location.hash !== '#/waste' || S.xLog && location.hash !== '#/transfers' || S.pLog && location.hash !== '#/prep' || S.oLog && location.hash !== '#/orders') wSheetClose(true); });
+  window.addEventListener('hashchange', function () { if (location.hash !== '#/prep') { prepAddProbe = null; prepAddStreak = null; leftPrep(); } if (S.sheet) wasteSheetClose(true); if ((S.wLog || S.wRv) && location.hash !== '#/waste' || S.xLog && location.hash !== '#/transfers' || S.pLog && location.hash !== '#/prep' || S.oLog && location.hash !== '#/orders') wSheetClose(true); });
   function chefOpen(k) {
     if (!isSous()) return;
     if (adminTabs()) { S.atab = k === 'pings' ? 'notes' : k === 'register' ? 'minutes' : 'people'; lsSet('lk.prep.atab', S.atab); if (location.hash === '#/admin') draw(); else location.hash = '#/admin'; return; }
@@ -10483,9 +10591,9 @@
      so a redraw (the clock, the sign-in, each answer) carries the breath on instead of starting it again. Past 8 s it
      says it is still waiting and the rows rest. Counted on this phone (Date.now()); the two timers only redraw the card
      if it is still there, and go when it goes (waitDone()). Offline and failure cards are unchanged. */
-  var waitSince = 0, waitTimers = [], waitGone = 0;
+  var waitSince = 0, waitTimers = [], waitGone = 0, waitHealth = null;
   var WAIT_LIST = { prep: 'prep list', orders: 'order list', waste: 'wastage', transfers: 'transfers' };
-  function waitDone() { waitSince = 0; waitTimers.forEach(clearTimeout); waitTimers = []; }
+  function waitDone() { waitSince = 0; waitHealth = null; waitTimers.forEach(clearTimeout); waitTimers = []; }
   function waitWords() {
     if (T.ready() && cfgKey === S.pin + '|kitchen' && S.configState === 'loading') return WAIT_LIST[S.name] ? 'Getting today\'s ' + WAIT_LIST[S.name] : 'Opening ' + (PAGE_NAME[S.name] || 'the prep book');
     return 'Connecting to the kitchen book';
@@ -10493,9 +10601,17 @@
   function waitHTML(icon, rows) {
     if (!waitSince) {
       waitSince = Date.now();
+      var health = window.LK_HEALTH, run = health ? health.active() : -1;
+      waitHealth = run >= 0 ? { run: run, epoch: accessEpoch, start: performance.now() } : null;
       waitTimers = [1500, 8000].map(function (ms) { return setTimeout(function () { if (S.root && S.root.querySelector('[data-wait]')) draw(); }, ms + 20); });
     }
     var waited = Date.now() - waitSince;
+    if (waited >= 8000 && waitHealth) {
+      var sample = waitHealth;
+      waitHealth = null;
+      if (sample.run === window.LK_HEALTH.active() && sample.epoch === accessEpoch &&
+          performance.now() - sample.start >= 8000) window.LK_HEALTH.report('Slow kitchen load', 'Kitchen page still loading after 8 seconds');
+    }
     if (waited >= 8000) return window.LK_MOTION ? window.LK_MOTION.status('Still waiting for an answer from the kitchen book.', { icon: icon, state: 'still', detail: 'You can use the recipes while you wait.', rows: rows }) :
       '<p class="hint" role="status">Still waiting for an answer from the kitchen book. You can use the recipes while you wait.</p>';
     var html = inkWait(waitWords(), icon, rows);
@@ -12353,6 +12469,23 @@ if (list.length) sg('oreg', 's');
   /* Log waste, the end-of-day review and Log a transfer open as sheets on the page (3 Nov 2026, work pages redesign A).
      They are drawn from S.wLog, S.wRv and S.xLog with the page, like the forms were, so a redraw during service keeps what
      is typed; Close keeps it too. Back, Escape and the dimmed page close them. which: 'log', 'rv' or 'xlog'. */
+  // A quick, deliberate return from an untouched Add a line sheet can indicate a navigation problem.
+  // Count a repeated pattern on today's Prep only. Typing, selecting, saving or leaving resets the run.
+  var prepAddProbe = null, prepAddStreak = null;
+  function prepAddEnd() {
+    var sample = prepAddProbe, at = performance.now();
+    prepAddProbe = null;
+    if (!sample || !sample.close || sample.epoch !== accessEpoch || sample.run !== window.LK_HEALTH.active() ||
+        !prepPlaceHere() || at - sample.at < 500 || at - sample.at > 4000) { prepAddStreak = null; return; }
+    var streak = prepAddStreak;
+    if (!streak || streak.epoch !== sample.epoch || streak.run !== sample.run || at - streak.at > 45000) {
+      streak = prepAddStreak = { at: at, n: 0, epoch: sample.epoch, run: sample.run };
+    }
+    if (++streak.n === 3) {
+      prepAddStreak = null;
+      window.LK_HEALTH.report('Prep add sheet reopened', 'Three quick closes of the untouched Prep add sheet within 45 seconds');
+    }
+  }
   function wSheetOpen(which) {
     if (which === 'rv' || S.wRv) rvShowDay(which === 'rv' ? dayNow() : '');
     S.wLog = which === 'log'; S.wRv = which === 'rv'; S.xLog = which === 'xlog'; S.pLog = which === 'plog'; S.oLog = which === 'olog';
@@ -12380,7 +12513,10 @@ if (list.length) sg('oreg', 's');
       }
       supplierPrepDraft = null;
     }
-    if (S.pLog && window.LK_PREP_EXPIRY_UI) window.LK_PREP_EXPIRY_UI.clearAdd();
+    if (S.pLog) {
+      prepAddEnd();
+      if (window.LK_PREP_EXPIRY_UI) window.LK_PREP_EXPIRY_UI.clearAdd();
+    }
     if (S.wRv) rvShowDay('');
     var back = S.wLog ? '.w-logbtn' : S.wRv ? '.w-rvbtn' : S.pLog || S.oLog ? '.nb-addline' : '.tr-logbtn', pg = sheetPg(); S.wLog = S.wRv = S.xLog = S.pLog = S.oLog = false;
     ovDone('wsheet', noBack); if (pg) justClosed(pg); draw(); focusSel(back);
@@ -14331,22 +14467,39 @@ if (list.length) sg('oreg', 's');
     var my = (m.att || []).filter(function (x) { return x.id === S.who; })[0], st = my ? my.st : 'absent', k = mnKey(m);
     if (S.mmine[k] !== null) return;
     var ref = fb.fs.doc.apply(null, [fb.db].concat(base(), ['minutes', m.id, 'signs', m.v + '_' + S.who])), data = { v: m.v, st: st, at: now(), name: p.name };
+    // an answer after a lock, a sign-out or a change of person leaves the page and the sample alone
+    var epoch = accessEpoch;
+    function gone() { return epoch !== accessEpoch; }
+    function refused() { if (window.LK_HEALTH) window.LK_HEALTH.report('Save refused', 'Save refused'); }
     S.mSigning = k; S.mErr = ''; draw();
     sset(ref, data, false).then(function () {
+      if (gone()) { if (S.mmine[k] === null) S.mmine[k] = data; return; }   // kept under its own person's name (mnKey())
       // the slip names what was signed (action-feedback rule 2): "Signed: Kitchen meeting, Monday 30 November"
       var md = parseYmd(m.date || dayNow());
       S.mSigning = ''; S.mmine[k] = data; minCard(); toast('Signed: Kitchen meeting, ' + md.toLocaleDateString('en-AU', { weekday: 'long' }) + ' ' + md.toLocaleDateString('en-AU', { day: 'numeric', month: 'long' }) + '. Thank you.'); draw();
     }, function (e) {
-      S.mSigning = ''; delete S.mmine[k];
+      if (gone()) return;
       if (e && e.code === 'permission-denied') {
         /* refused: this version is already signed (the record is there), the minutes moved on to a new version (read again),
-           or this phone's PIN no longer counts (the head chef reset it), which is what failed() handles */
+           or this phone's PIN no longer counts (the head chef reset it), which is what failed() handles. The button says
+           Signing... until the look is done */
         fb.fs.getDoc(ref).then(function (sn) {
+          // only the server's own answer says it is signed, as in loadMine()
+          if (cacheOnly(sn) || sn.metadata && sn.metadata.hasPendingWrites) throw { code: 'unavailable' };
+          return sn;
+        }).then(function (sn) {
+          if (gone()) return;
+          S.mSigning = ''; delete S.mmine[k];
           if (sn.exists()) { S.mmine[k] = sn.data(); S.mErr = ''; minCard(); draw(); return; }
-          S.mErr = ''; loadMinutes(true); failed(e);
-        }, function () { S.mErr = 'Could not sign. Check the connection and try again.'; draw(); });
+          refused(); S.mErr = ''; loadMinutes(true); failed(e);
+        }, function (err) {
+          if (gone() || err && err.code === 'cancelled') return;
+          S.mSigning = ''; delete S.mmine[k];
+          refused(); S.mErr = 'Could not sign. Check the connection and try again.'; loadMinutes(true); draw();
+        });
         return;
       }
+      S.mSigning = ''; delete S.mmine[k];
       S.mErr = 'Could not sign. Check the connection and try again.';
       loadMinutes(true); draw();
     });
@@ -18378,6 +18531,10 @@ if (list.length) sg('oreg', 's');
     var el = e.target.closest('[data-p]');
     if (!el || !S.root || !S.root.contains(el)) return;
     var a = el.getAttribute('data-p'), id = el.getAttribute('data-id'), i = +el.getAttribute('data-i'), dt = el.getAttribute('data-d');
+    if (prepAddProbe && S.pLog) {
+      if (a === 'p-log-close' && e.isTrusted && el.classList.contains('sheet-x')) prepAddProbe.close = true;
+      else { prepAddProbe = null; prepAddStreak = null; }
+    } else if (a !== 'write') prepAddStreak = null;
     if (a.indexOf('px-') === 0 && pxUI()) { pxUI().click(el,e); return; }
     if (a === 'ps-load') { psError = false; psLoad(); draw(); return; }
     if (a === 'read-retry') { readRetry(el.getAttribute('data-r')); draw(); return; }
@@ -18718,7 +18875,13 @@ if (list.length) sg('oreg', 's');
       return;
     }
     // Add a line (3 Nov 2026, work pages redesign A): the add form opens as a sheet, like Log waste
-    if (a === 'write') { wSheetOpen('plog'); return; }
+    if (a === 'write') {
+      var health = window.LK_HEALTH, run = health ? health.active() : -1;
+      if (e.isTrusted && run >= 0 && !S.pLog && S.date === dayNow() && !nightBookTrip && S.authed && !practice() &&
+          !S.text && !S.qty) prepAddProbe = { at: performance.now(), epoch: accessEpoch, run: run, close: false };
+      else prepAddStreak = null;
+      wSheetOpen('plog'); return;
+    }
     if (a === 'learn-hide') { hideLearned(id, el.getAttribute('data-hide') === '1'); return; }
     if (a === 'c-tab') { if (S.name === 'chef') chefSelect(el.getAttribute('data-t'), el.getAttribute('data-day')); return; }
     if (a === 'c-group') {
@@ -18877,6 +19040,7 @@ if (list.length) sg('oreg', 's');
   function onInput(e) {
     var el = e.target, k = el.getAttribute && el.getAttribute('data-k');
     if (!S.root || !S.root.contains(el)) return;
+    if (prepAddProbe && el.closest('.p-sheet')) { prepAddProbe = null; prepAddStreak = null; }
     clearReturnArm();
     // Removing the main item deliberately releases a parked close draft's date and section.
     if (!nightBookTrip && nightHeld[S.name] && !el.value && ['w-text', 'p-text', 'o-text'].includes(k)) delete nightHeld[S.name];
@@ -18992,6 +19156,7 @@ if (list.length) sg('oreg', 's');
   function onChange(e) {
     var el = e.target, k = el.getAttribute && el.getAttribute('data-k');
     if (!S.root || !S.root.contains(el)) return;
+    if (prepAddProbe && el.closest('.p-sheet')) { prepAddProbe = null; prepAddStreak = null; }
     if (k === 'uploads-enabled' || k === 'uploads-day') { uploadField(k, el); return; }
     if (el.hasAttribute('data-px-repeat-id') && pxUI()) { pxUI().change(el); return; }
     if (k === 'c-date') {
@@ -19049,7 +19214,7 @@ if (list.length) sg('oreg', 's');
     var f = e.target.getAttribute && e.target.getAttribute('data-p-form');
     if (f === 'uploads') { e.preventDefault(); if (uploadAllowed() && S.root && S.root.contains(e.target)) uploadSave(); return; }
     if (guest() && (f === 'add' || f === 'oadd' || f === 'wadd' || f === 'tradd')) { e.preventDefault(); if (f !== 'add' || S.text.trim()) guestAsk({ form: f }); return; }
-    if (f === 'add') { e.preventDefault(); if (!S.text.trim()) { var pt = S.root.querySelector('[data-k="p-text"]'); if (pt) pt.focus(); return; } addTyped(); }
+    if (f === 'add') { prepAddProbe = null; prepAddStreak = null; e.preventDefault(); if (!S.text.trim()) { var pt = S.root.querySelector('[data-k="p-text"]'); if (pt) pt.focus(); return; } addTyped(); }
     else if (f === 'oadd') { e.preventDefault(); addOrder(); }
     else if (f === 'wadd') { e.preventDefault(); addWaste(); }
     else if (f === 'tradd') { e.preventDefault(); addXfer(); }
