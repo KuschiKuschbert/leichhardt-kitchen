@@ -10,6 +10,13 @@ A phone that opened Home before the recaps were saved kept "none" until midnight
 
 `docs/device-sessions.md`, What the team sees: `js/prep.js` (`sessLock()`, `sessKeep()`, `resume()`, `startIdle()`, `draftWaits()`, `askFirst()`). Checks: `tests/lock-reload.test.js`; `__fake.mute` in `tests/fake/firebase-firestore.js` and `sessBefore` in `tests/lib.js`.
 
+## Missing answers to function Cancel and Undo, 24 December 2026
+
+Cancel and Undo check the same booking once if the reply to the save is lost. When the outcome is still unclear, Read again checks it once more. See [Function cancellation](function-cancellation.md).
+
+Files: `js/functions.js`. Checks: `tests/function-cancel-lost-answer.test.js`, `tests/function-cancel-lost-answer-fixture.cjs`. Proof: `tests/proofs/function-cancel-lost-answer.proof.js`.
+
+
 ## Keep mine saves function changes without changing the status, 24 December 2026
 
 The Save question names a change to the status. Keep mine keeps the saved status and the person's typed words. Unlock can show the live status in an open form without moving the draft's starting version. See [Function cancellation](function-cancellation.md) and [Functions](code-contracts.md#functions).
