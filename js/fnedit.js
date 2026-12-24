@@ -339,11 +339,25 @@
       if (Array.isArray(E.list)) E.list = E.list.filter(function (x) { return x.id !== id; }).concat([f]);
       // The saved draft was explicitly deleted. Other drafts and customer contact records stay untouched.
       if (removed) lsSet(draftKey(id), '');
-      if (E.ed && E.ed.id === id) {
+      var kept = false, e = E.ed;
+      if (e && e.id === id) {
         if (removed) { E.ed = null; if (active()) window.LK_APP.returnTo(E.back); }
-        else { E.ed.saved = f; E.ed.v = f.v; E.ed.status = f.status; E.ed.hist = null; E.ed.d = fromDoc(f, E.ed.savedC); }
+        else if (e.d && e.saved) {
+          flushPending();
+          kept = dirty();
+          if (kept) {
+            // Restore can move the draft forward only if the booking still has its starting words.
+            if (draftBase(e) === draftStatus(e) + bookingWords(f)) {
+              var legacyContactV = e.legacyContactV;
+              clearDraftBase(e); e.legacyContactV = legacyContactV; e.v = f.v;
+            } else keepDraftBase(e);
+            e.restored = true; e.review = false; e.savedAt = ''; e.msg = ''; e.shown = [];
+            showSavedStatus(e, f); keep();
+          } else takeSavedForm(e, f);
+        }
       }
-      toast(removed ? 'Deleted from the list. History is kept. Restore it from Deleted.' : 'Restored to Cancelled. Review and confirm it before service.');
+      toast(removed ? 'Deleted from the list. History is kept. Restore it from Deleted.' :
+        'Restored to Cancelled. Review and confirm it before service.' + (kept ? ' Your changes are still in the form and have not been saved.' : ''));
       draw();
     }).catch(function (err) {
       if (!owned(owner)) return;
@@ -390,7 +404,7 @@
       var verified = meta ? meta.fromCache === false && !meta.hasPendingWrites : contactFromServer;
       var contactRead = !snap ? 'unavailable' : verified ? 'verified' : 'unverified';
       var e = { id: id, isNew: false, v: f.v, status: f.status, saved: f, savedC: c, contactRead: contactRead, d: fromDoc(f, c) };
-      if (kept && !f.removed) {
+      if (kept) {
         try {
           var k = JSON.parse(kept);
           if (k && k.d && mine(k.identity)) restoreDraft(e, k);
@@ -410,24 +424,29 @@
     }
     e.d = kept.d;
     if (e.d.mode === 'stag' && Array.isArray(e.d.rounds)) markHand(e.d);
-    e.status = kept.status || e.status;
+    // Show the saved status even though the typed words and their starting copy still belong to the draft.
     // Keep the starting version when the booking changed or Cancel was done on a newer copy.
     // Another contact alone does not ask. A draft from before base was kept cannot say what changed,
     // so it asks about any newer version, and its base stays unknown (keep()).
     if (kept.v != null && kept.v !== e.v && (kept.statusConflict || kept.base !== baseOf(e.saved))) {
-      e.v = kept.v; e.base = kept.base; e.baseChanges = kept.baseChanges; e.statusConflict = kept.statusConflict;
+      e.v = kept.v; e.base = kept.base; e.baseChanges = kept.baseChanges; e.baseStatus = kept.status; e.statusConflict = kept.statusConflict;
     }
     e.restored = true;
   }
-  function baseOf(f) { return f.status + plain(fromDoc(f, {})); }
+  function bookingWords(f) { return plain(fromDoc(f, {})); }
+  function baseOf(f) { return f.status + bookingWords(f); }
   function draftBase(e) { return e.v === e.saved.v ? baseOf(e.saved) : e.base; }
+  function draftStatus(e) { return e.baseStatus || e.status; }
+  function keepDraftBase(e) {
+    e.base = draftBase(e); e.baseChanges = draftChanges(e); e.baseStatus = draftStatus(e);
+  }
   // Keep the author and time of the changes already in the draft's starting copy. The booking only prepends to its list.
   function draftChanges(e) {
     if (e.v !== e.saved.v) return e.baseChanges;
     return (e.saved.chg || []).map(function (c) { return [c.by, c.at]; });
   }
   function clearDraftBase(e) {
-    e.base = undefined; e.baseChanges = undefined; e.statusConflict = false; e.legacyContactV = null;
+    e.base = undefined; e.baseChanges = undefined; e.baseStatus = undefined; e.statusConflict = false; e.legacyContactV = null;
   }
   function keep() {
     var e = E.ed;
@@ -435,12 +454,21 @@
     var legacy = e.legacyContactV != null;
     lsSet(draftKey(e.isNew ? 'new' : e.id), JSON.stringify({
       identity: E.identity, id: e.id, isNew: e.isNew, v: legacy ? e.legacyContactV : e.v,
-      status: e.status, d: e.d, base: e.isNew ? undefined : draftBase(e),
+      status: draftStatus(e), d: e.d, base: e.isNew ? undefined : draftBase(e),
       baseChanges: e.isNew || legacy ? undefined : draftChanges(e), statusConflict: e.statusConflict || undefined,
       saved: e.isNew ? null : undefined, contactEdits: legacy ? undefined : contactChanges(e.d, e.savedC)
     }));
   }
   function forget(e) { lsSet(draftKey(e.isNew ? 'new' : e.id), ''); }
+  function showSavedStatus(e, saved) {
+    e.saved = saved; e.status = saved.status; e.hist = null; e.conflict = null;
+  }
+  function takeSavedForm(e, saved) {
+    if (!workLock() && owned(E.identity)) forget(e);
+    E.pending = {}; e.d = fromDoc(saved, e.savedC); e.v = saved.v;
+    e.restored = false; e.savedAt = ''; e.review = false; e.msg = ''; e.shown = [];
+    clearDraftBase(e); showSavedStatus(e, saved);
+  }
   /* a new function typed on this device and not saved yet, by this person: its name ('' when it has none yet), or null.
      Opening New function keeps an empty one at once, so only something typed counts. Duplicate asks for a second tap
      before it takes the new draft's place (21 Dec 2026, docs/fn-next-options/brief.md). */
@@ -615,7 +643,10 @@
     if (e.missing) return '<section class="set-block"><h2 id="rtitle" tabindex="-1">Function not found</h2><p>It may have a different link.</p></section>';
     if (e.failed) return '<section class="set-block"><h2 id="rtitle" tabindex="-1">Could not open the function</h2><p>Check the signal and try again.</p><div class="btn-row"><button type="button" class="btn dark" data-fe="reopen">Try again</button></div></section>';
     var d = e.d, s = e.saved, st = e.status;
-    if (s && s.removed) return '<div class="fe-head"><h2 id="rtitle" tabindex="-1">' + esc(s.name || 'Function') + '</h2><span class="fn-tag fn-t-off">Deleted</span></div><p>This function is removed from the list. Its booking and history are kept. Restoring it leaves it cancelled.</p><div class="btn-row">' + removeHTML(s) + '</div>' + histHTML(e);
+    if (s && s.removed) return '<div class="fe-head"><h2 id="rtitle" tabindex="-1">' + esc(s.name || 'Function') +
+      '</h2><span class="fn-tag fn-t-off">Deleted</span></div><p>This function is removed from the list. Its booking and history are kept. Restoring it leaves it cancelled.</p>' +
+      (dirty() ? '<p class="fe-note" role="status">Your changes were not saved and are kept on this device.</p>' : '') +
+      '<div class="btn-row">' + removeHTML(s) + '</div>' + histHTML(e);
     if (e.review) return '<div class="fe-head"><h2 id="rtitle" tabindex="-1">' + esc(d.name || 'New function') + '</h2></div>' + reviewHTML(e);
     var stTag = st === 'draft' ? '<span class="fn-tag">Draft: the kitchen does not see it</span>' : st === 'cancelled' ? '<span class="fn-tag fn-t-off">Cancelled</span>' : '<span class="fn-tag fn-t-ok">Confirmed: in the kitchen\'s band on the day</span>';
     var out = '<div class="fe-head"><h2 id="rtitle" tabindex="-1">' + esc(e.isNew ? 'New function' : (s.name || 'Function')) + '</h2><div class="btn-row">' + stTag + (e.savedAt && !dirty() ? '<span class="lk-stamp">Saved ' + esc(e.savedAt) + '</span>' : '') + '<button type="button" class="btn" data-fe="print"' + (e.saving ? ' disabled' : '') + '>Print function</button></div></div>' +
@@ -647,7 +678,9 @@
     var out = '';
     if (e.conflict) {
       var c = e.conflict;
-      var words = c.self
+      var stays = c.doc && (c.doc.status === 'draft' ? 'as a draft' : c.doc.status);
+      var words = c.status ? '<b>' + esc(c.status) + '</b> Your changes are not saved yet. ' + esc(c.details || 'Keep mine saves your changes and keeps the function ' + stays + '.')
+        : c.self
         ? '<b>This function changed after you opened it.</b> The last save was by you, ' + esc(stamp(c.when)) + ', version ' + c.v + '. Saving now would put your copy over the newer one.' + (c.also ? ' ' + esc(c.also) + ' also changed it.' : '')
         : '<b>Someone else saved this function</b> (' + esc(c.who || 'another device') + ', ' + esc(stamp(c.when)) + ', version ' + c.v + ') after you opened it. Saving now would put your copy over theirs.';
       out += '<div class="fe-conflict" role="alert"><p>' + words + '</p>' +
@@ -674,7 +707,10 @@
     var again = e.saveFailed && !e.saving ? 'Try again' : '';
     if (st === 'draft') { b.push('<button type="button" class="btn dark" data-fe="review"' + dis + '>Check and confirm</button>'); b.push('<button type="button" class="btn ink-busy-button" data-fe="save"' + sdis + '>' + (e.saving ? inkLabel('Saving...') : again || 'Save draft') + '</button>'); }
     else if (st === 'confirmed') b.push('<button type="button" class="btn dark ink-busy-button" data-fe="save"' + sdis + '>' + (e.saving ? inkLabel('Saving...') : again || 'Save changes') + '</button>');
-    else b.push('<button type="button" class="btn dark" data-fe="review"' + dis + '>Put it back on</button>');
+    else {
+      b.push('<button type="button" class="btn dark" data-fe="review"' + dis + '>Put it back on</button>');
+      b.push('<button type="button" class="btn ink-busy-button" data-fe="save"' + sdis + '>' + (e.saving ? inkLabel('Saving...') : again || 'Save changes') + '</button>');
+    }
     return '<div class="btn-row fe-btns">' + b.join('') + '</div>';
   }
   // the rest, at the foot of the form: Duplicate, Cancel function or Delete, Drop my changes
@@ -708,17 +744,50 @@
   }
 
   /* ---------- saving ---------- */
-  function otherChange(e, server, api, me, expected) {
-    if (e.isNew || expected !== e.v || server.v <= expected) return '';
+  function historyAfterDraft(e, server, expected) {
+    if (e.isNew || !server || expected !== e.v || server.v <= expected) return [];
     var base = draftChanges(e);
-    if (!Array.isArray(base)) return '';
+    if (!Array.isArray(base)) return [];
     // An entry missing from the starting copy was added later. Do not compare clocks from different devices.
-    var other = (server.chg || []).find(function (c) {
-      return c.by && c.by !== me && api.nameOf(c.by) && !base.some(function (b) { return b[0] === c.by && b[1] === c.at; });
+    return (server.chg || []).filter(function (c) {
+      return !base.some(function (b) { return b[0] === c.by && b[1] === c.at; });
     });
-    return other ? api.nameOf(other.by) : '';
   }
-  function save(kind) {
+  function changedDetails(c) {
+    return !!c.what && !/^(Cancelled|Confirmed|Back on|Back to draft|New function|Cancellation undone|Deleted from list|Restored to cancelled list)$/.test(c.what);
+  }
+  function statusConflictWords(e, f, me) {
+    if (!f) return '';
+    var words = {
+      cancelled: { history: /^(Cancelled|Deleted from list|Restored to cancelled list)(;|$)/, did: 'cancelled this function', who: f.canBy, at: f.canAt },
+      confirmed: { history: /^(Confirmed|Back on|Cancellation undone)(;|$)/, did: 'confirmed this function', who: f.confBy, at: f.confAt },
+      draft: { history: /^(Back to draft|New function)(;|$)/, did: 'moved this function back to draft' }
+    }[f.status];
+    if (!words) return '';
+    var change = (f.chg || []).find(function (c) { return words.history.test(c.what); });
+    var action = change && change.what.split(';')[0];
+    var removal = action === 'Deleted from list' ? 'deleted this function' :
+      action === 'Restored to cancelled list' ? 'restored this function to the cancelled list' : '';
+    // After the editor's own Undo, keep the usual self-save warning if their open form already shows that status.
+    var ownUndo = me && f.by === me && action === 'Cancellation undone';
+    if (f.status === e.status && (f.status === draftStatus(e) || ownUndo)) {
+      if (!removal) return '';
+      var base = draftChanges(e);
+      if (Array.isArray(base) ? base.some(function (b) { return b[0] === change.by && b[1] === change.at; }) : change !== f.chg[0]) return '';
+    }
+    var by = change ? change.by : words.who, at = change ? change.at : words.at;
+    if (!at) return 'This function is now ' + (f.status === 'draft' ? 'a draft' : f.status) + '. The last save was by ' + FN.nameOf(f.by) + (f.upd ? ', ' + stamp(f.upd) : '') + '.';
+    var when = M.kclock(at);
+    if (M.kday(at) !== today()) when += ' on ' + M.dayName(M.kday(at));
+    var name = by == null ? 'Someone' : me && by === me ? 'You' : FN.nameOf(by);
+    return name + ' ' + (removal || words.did) + ' at ' + when + '.';
+  }
+  function showProblems(e, probs, message) {
+    e.shown = probs; e.review = false;
+    if (message) e.msg = message;
+    if (active()) { draw(); goto(probs[0].k); }
+  }
+  function save(kind, keepingMine) {
     var e = E.ed;
     if (!e || e.saving || E.removing[e.id] || (e.saved && e.saved.removed)) return;
     // nothing changed: Save is off, and a button left on by an older page saves nothing either (a new version for
@@ -727,10 +796,10 @@
     if (kind === 'save' && !dirty()) { draw(); return; }
     e.msg = ''; e.saveFailed = false; keep();
     if (!P.fnOK()) { e.msg = 'Not saved: you are not ticked for Functions any more. Your changes are kept on this device.'; draw(); return; }
-    var next = kind === 'confirm' ? 'confirmed' : kind === 'cancel' ? 'cancelled' : e.status;
-    var probs = check({ d: e.d, status: next });
-    var contactBad = guestProblems(e.d).concat(dietProblems(e.d), timeProblems(e.d), contactProblems(e.d));
-    if ((next === 'confirmed' && probs.length) || contactBad.length) { e.shown = next === 'confirmed' ? probs : contactBad; e.review = false; draw(); goto(e.shown[0].k); return; }
+    var probs = kind === 'confirm' ? check({ d: e.d, status: 'confirmed' })
+      : guestProblems(e.d).concat(dietProblems(e.d), timeProblems(e.d), contactProblems(e.d));
+    var confirmedNow = 'Not saved. This function is confirmed now. Fix these first.';
+    if (probs.length) { showProblems(e, probs, keepingMine && e.status === 'confirmed' ? confirmedNow : ''); return; }
     var api = B(), id = e.id, me = api.who(), owner = E.identity, submitted = clone(e.d), context = api.writeContext ? api.writeContext() : null;
     var contactSubmitted = false;
     e.saving = 'Saving...'; e.shown = []; draw();
@@ -742,6 +811,21 @@
       if (E.ed !== e || !owned(owner)) return null;
       var lock = workLock();
       if (!P.fnOK() && !(context && lock && lock.identity === owner)) throw { code: 'permission-denied' };
+      if (server && server.removed) {
+        clearTimeout(slow);
+        e.saving = '';
+        flushPending();
+        if (dirty()) {
+          keepDraftBase(e); e.statusConflict = true; e.review = false;
+          showSavedStatus(e, server); keep();
+        } else takeSavedForm(e, server);
+        draw(); return null;
+      }
+      if (server === null && !e.isNew) {
+        clearTimeout(slow); e.saving = ''; e.conflict = null;
+        e.msg = 'This function is no longer available. Your changes are kept on this device.';
+        draw(); return null;
+      }
       var sv = server === 'offline' ? e.v : (server ? server.v : 0);
       if (e.legacyContactV != null && (server === 'offline' || e.contactRead !== 'verified')) {
         clearTimeout(slow); e.saving = '';
@@ -752,17 +836,40 @@
       if (server !== 'offline' && sv !== expected) {
         clearTimeout(slow); e.saving = '';
         var self = !!(me && server && server.by === me);
+        var status = statusConflictWords(e, server, me), history = historyAfterDraft(e, server, expected);
+        var recent = status ? history.filter(changedDetails) : history;
+        var other = self && recent.find(function (c) { return c.by && c.by !== me && api.nameOf(c.by); });
+        var also = other ? api.nameOf(other.by) : '', details = '';
+        if (status && !e.isNew) {
+          var start = draftBase(e);
+          if (start !== draftStatus(e) + bookingWords(server)) {
+            var last = recent[0], name = start && (self ? also : last && api.nameOf(last.by));
+            details = name ? name + ' also changed the details. Keep mine puts your copy over theirs.' :
+              'The details changed too. Keep mine puts your copy over them.';
+          }
+        }
         e.conflict = { v: sv, who: server ? FN.nameOf(server.by) : '', when: server && server.upd, doc: server,
-          self: self, also: self ? otherChange(e, server, api, me, expected) : '' };
+          self: self, also: also, status: status, details: details };
         draw(); return null;
       }
       var prev = server === 'offline' ? e.saved : server, t = now();
+      // The ordinary Save, including Keep mine, only saves the words. Validate against the status being written.
+      var next = kind === 'confirm' ? 'confirmed' : kind === 'cancel' ? 'cancelled' : prev ? prev.status : 'draft';
+      if (kind === 'save' && next === 'confirmed') {
+        var needs = check({ d: submitted, status: next });
+        if (needs.length) { clearTimeout(slow); e.saving = ''; showProblems(e, needs, keepingMine ? confirmedNow : ''); return null; }
+      }
       var f = toDoc({ d: submitted, status: next });
       f.v = sv + 1; f.upd = t;
       f.cBy = prev ? prev.cBy || '' : me; f.cAt = prev ? prev.cAt || 0 : t;
       if (prev && prev.confAt) { f.confBy = prev.confBy || ''; f.confAt = prev.confAt; }
       if (next === 'confirmed' && !(prev && prev.status === 'confirmed')) { f.confBy = me; f.confAt = t; }
-      if (next === 'cancelled') { f.canBy = me; f.canAt = t; }
+      if (next === 'cancelled') {
+        if (prev && prev.status === 'cancelled') {
+          if (prev.canBy != null) f.canBy = prev.canBy;
+          if (prev.canAt != null) f.canAt = prev.canAt;
+        } else { f.canBy = me; f.canAt = t; }
+      }
       // the kitchen's Clear for everyone stays as it is: the rules refuse a save that drops or changes it (9 Dec 2026)
       if (prev && prev.seen) f.seen = prev.seen;
       // the kitchen comment keeps its own author: only a change to it says who and when
@@ -810,7 +917,9 @@
       // the page goes back to its top, as before: the stamp beside the status says the save went through (5 Nov 2026)
       e.savedAt = M.kclock(f.upd);
       if (Array.isArray(E.list)) { E.list = E.list.filter(function (x) { return x.id !== id; }).concat([f]); }
-      toast(kind === 'confirm' ? 'Confirmed. The kitchen sees it on the day.' : kind === 'cancel' ? 'Cancelled. The kitchen is told.' : f.status === 'confirmed' ? 'Saved. The kitchen sees the change now.' : 'Draft saved. The kitchen does not see it yet.', true);
+      toast(kind === 'confirm' ? 'Confirmed. The kitchen sees it on the day.' : kind === 'cancel' ? 'Cancelled. The kitchen is told.' :
+        f.status === 'confirmed' ? 'Saved. The kitchen sees the change now.' : f.status === 'cancelled' ?
+          'Changes saved. The function is still cancelled.' : 'Draft saved. The kitchen does not see it yet.', true);
       if (wasNew) e.canonical = true;
       if (changed) keep();
       if (active()) { canonical(); draw(); var h = E.root.querySelector('#rtitle'); if (h) h.focus({ preventScroll: true }); window.scrollTo(0, 0); }
@@ -1095,7 +1204,17 @@
     if (a === 'drop') { if (!arm('drop')) return; forget(e); if (e.isNew) { E.ed = null; window.LK_APP.returnTo(E.back); return; } e.d = fromDoc(e.saved, e.savedC); e.v = e.saved.v; e.status = e.saved.status; clearDraftBase(e); e.restored = false; e.shown = []; draw(); return; }
     // their version over the changes typed here: a second tap first, like Drop my changes (29 Oct 2026)
     if (a === 'theirs') { if (dirty() && !arm('theirs')) return; forget(e); E.ed = null; openId(e.id); return; }
-    if (a === 'mine') { e.v = e.conflict.v; e.saved = e.conflict.doc; e.conflict = null; clearDraftBase(e); save('save'); return; }
+    if (a === 'mine' && e.conflict && e.conflict.doc && !e.saving) {
+      flushPending();
+      e.v = e.conflict.v; e.saved = e.conflict.doc; e.status = e.saved.status;
+      e.conflict = null; e.review = false; e.hist = null; clearDraftBase(e);
+      if (dirty()) save('save', true);
+      else {
+        forget(e); e.restored = false; e.savedAt = ''; draw();
+        toast('No changes to save. The booking already has your changes.');
+      }
+      return;
+    }
     if (a === 'hist') { loadHist(); return; }
   });
   function focusF(k) { var el = E.root && E.root.querySelector('[data-ff="' + k + '"]'); if (el) el.focus({ preventScroll: true }); }
@@ -1117,7 +1236,10 @@
     if (E.identity && E.identity !== owner) drop();
     E.identity = owner;
     var sameRoute = JSON.stringify(sub) === JSON.stringify(E.sub), same = E.root === root && sameRoute;
-    if (E.ed && sameRoute) { E.root = root; E.suspended = false; canonical(); draw(); return; }
+    if (E.ed && sameRoute) {
+      if (E.suspended && E.ed.saved) E.ed.checkStatusOnReturn = true;
+      E.root = root; E.suspended = false; refreshUnlockedStatus(); canonical(); draw(); return;
+    }
     if (!same) flushPending();
     E.root = root;
     if (same && (E.ed || !sub.length)) { draw(); return; }
@@ -1125,6 +1247,20 @@
     if (!sub.length) { E.ed = null; loadList(); return; }
     if (!Array.isArray(E.list)) loadList();
     if (sub[0] === 'new') openNew(); else openId(sub[0]);
+  }
+  // A returning form can use the booking already on the kitchen's live list. Its draft still starts on the old version.
+  function refreshUnlockedStatus() {
+    var e = E.ed, live = e && e.checkStatusOnReturn && !e.saving && FN.live && FN.live();
+    if (!live) return false;
+    var saved = live.find(function (f) { return f.id === e.id; });
+    e.checkStatusOnReturn = false;
+    if (!saved || saved.v <= e.saved.v) return false;
+    flushPending();
+    if (!dirty()) { takeSavedForm(e, saved); return true; }
+    if (saved.status === e.status && !saved.removed) return false;
+    keepDraftBase(e);
+    showSavedStatus(e, saved); e.statusConflict = true; e.review = false; keep();
+    return true;
   }
   function canonical() {
     var e = E.ed;
@@ -1171,7 +1307,9 @@
     // every functions event: a booking changed, any change to config/main, coming back to the app, the signal coming or
     // going. The whole list is read again on open, on Read again, and at a change once the list is 30 minutes old.
     changed: function () {
-      if (!E.root || E.sub.length || E.list === 'loading' || E.listAsk) return;
+      if (!E.root) return;
+      if (E.sub.length) { if (refreshUnlockedStatus()) draw(); return; }
+      if (E.list === 'loading' || E.listAsk) return;
       var live = FN.live ? FN.live() : null;
       if (!live || !Array.isArray(E.list) || now() - (E.listAt || 0) > LIST_STALE || live.length >= 150) { loadList(); return; }
       var by = {}, start = T.at(T.day(), 0); live.forEach(function (f) { by[f.id] = f; });
@@ -1186,21 +1324,21 @@
       if (saved && Array.isArray(E.list)) E.list = E.list.filter(function (f) { return f.id !== id; }).concat([saved]);
       var e = E.ed;
       if (saved && e && e.id === id && e.d && e.saved && saved.v >= e.saved.v) {
-        var changed = canSave(), untouched = !changed && !e.saving;
-        if (changed) flushPending();
-        // Cancel and Undo can carry a draft across their own version, starting from the copy it was typed on.
-        var follows = beforeVersion != null && beforeVersion === e.v && e.legacyContactV == null && !e.saving;
-        if (untouched) {
-          if (!workLock() && owned(E.identity)) forget(e);
-          E.pending = {}; e.d = fromDoc(saved, e.savedC); e.v = saved.v; e.restored = false; clearDraftBase(e);
-        } else if (follows) e.v = saved.v;
-        else if (saved.v !== e.v) {
-          e.base = draftBase(e); e.baseChanges = draftChanges(e);
-          // Undo can put the same words back. Reopening must still ask about a status change that started on a newer copy.
-          if (beforeVersion != null || saved.status !== e.saved.status) e.statusConflict = true;
+        flushPending();
+        var changed = dirty();
+        if (!changed && !e.saving) takeSavedForm(e, saved);
+        else {
+          // Cancel and Undo can carry a draft across their own version, starting from the copy it was typed on.
+          var follows = beforeVersion != null && beforeVersion === e.v && e.legacyContactV == null && !e.saving;
+          if (follows) { e.v = saved.v; e.baseStatus = undefined; }
+          else if (saved.v !== e.v) {
+            keepDraftBase(e);
+            // Undo can put the same words back. Reopening must still ask about a status change that started on a newer copy.
+            if (beforeVersion != null || saved.status !== e.saved.status) e.statusConflict = true;
+          }
+          showSavedStatus(e, saved);
+          if (changed) keep();
         }
-        e.saved = saved; e.status = saved.status; e.hist = null; e.conflict = null;
-        if (changed) keep();
       }
       draw();
     }

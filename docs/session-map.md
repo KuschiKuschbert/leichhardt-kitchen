@@ -6,6 +6,13 @@ Dated entries come first. At the start of a month, move the month before last in
 
 `docs/device-sessions.md`, What the team sees: `js/prep.js` (`sessLock()`, `sessKeep()`, `resume()`, `startIdle()`, `draftWaits()`, `askFirst()`). Checks: `tests/lock-reload.test.js`; `__fake.mute` in `tests/fake/firebase-firestore.js` and `sessBefore` in `tests/lib.js`.
 
+## Keep mine saves function changes without changing the status, 24 December 2026
+
+The Save question names a change to the status. Keep mine keeps the saved status and the person's typed words. Unlock can show the live status in an open form without moving the draft's starting version. See [Function cancellation](function-cancellation.md) and [Functions](code-contracts.md#functions).
+
+Files: `js/fnedit.js`, `js/app.js`. Checks: `tests/function-stays-cancelled.test.js`, `tests/function-stays-cancelled-fixture.cjs`, `tests/function-draft-status-fixture.cjs`, `tests/editor-navigation.test.js`. Proof: `tests/proofs/function-stays-cancelled.proof.js`.
+
+
 ## Kept function changes after Cancel and Undo, 24 December 2026
 
 Cancel and Undo refresh an untouched form. They keep a typed draft on its starting version if somebody saved another copy first. The usual Save question explains whose last save it was. See [Function cancellation](function-cancellation.md) and [Functions](code-contracts.md#functions).
