@@ -180,3 +180,7 @@ On a morning the night job wrote a cook their line (`cheer/<id>`, only while the
 
 Cost: 1 read on the person's first Home view after each page load while they have a line that day (the page reloads about once a day, at 04:00), none again that day after a day with no line, and at most one more an hour while the night's record is not in. Rules: `cheer/{pid}` is read by its own person on their own session and the admin, nobody else (the head chef included); nobody writes it from a phone. Tests: `tests/covers-home.test.js`, the cheer rows in `tests/rules/access.test.mjs` and `tests/rules/client-shapes.test.mjs`, the Fix from tomorrow check in `tests/covers-chef.test.js`; proof `tests/proofs/covers-home.proof.js`.
 
+
+## A login picture in problem reports (KBSnap 2.13, 24 December 2026)
+
+When KBSnap cannot log the ODM back in (no grey bar found, or its tap left the ODM logged out), it keeps that picture of the login page and the words Windows read on it, and sends them with its next problem report to the KBSnap maker, at most once a day. The picture shows the venue's ODM account name, never a password. [The privacy page](../kbsnap/privacy.html) says so.
