@@ -60,6 +60,7 @@ export function signInAnonymously(auth = getAuth()) {
   return Promise.resolve({ user: auth.currentUser });
 }
 export function signInWithPopup(auth = getAuth()) {
+  if (window.__fakePopup) return Promise.reject({ code: window.__fakePopup });   // the window closed or blocked
   const user = window.__fakeGoogleUser || { uid: 'owner', email: 'headchef@test.local', emailVerified: true, isAnonymous: false, authTime: Math.floor(Date.now() / 1000) };
   changed(auth, user); return Promise.resolve({ user: auth.currentUser });
 }

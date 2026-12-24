@@ -19,7 +19,7 @@
   ];
   var FIRST = 'bell';   // when nothing (or something unknown) is picked
   var ctx = null, out = null, woke = false, sleepT = 0;
-  var coolingSerial = 0, coolingVoices = [], coolingWaiting = false, coolingEnd = 0;
+  var jingleEnd = 0, coolingSerial = 0, coolingVoices = [], coolingWaiting = false, coolingEnd = 0;
   var taps = 0;   // taps and keys on the page so far: a sound still waiting when one comes is never played (play())
 
   function has(id) { return SOUNDS.some(function (s) { return s[0] === id; }); }
@@ -46,6 +46,8 @@
     clearTimeout(sleepT);
     // An ordinary short ping must not put the context to sleep before the last scheduled cooling chime.
     if (ctx && coolingVoices.length) ms = Math.max(ms, (coolingEnd - ctx.currentTime) * 1000 + 400);
+    // Nor before the jingle's last note: the rest of the tune would ring over the next sound.
+    if (ctx && jingleEnd > ctx.currentTime) ms = Math.max(ms, (jingleEnd - ctx.currentTime) * 1000 + 400);
     sleepT = setTimeout(function () { sleepT = 0; if (ctx && ctx.state === 'running') { try { ctx.suspend().catch(function () {}); } catch (e) {} } }, ms);
   }
   function restIfIdle() { if (!coolingWaiting && !sleepT) sleepSoon(1500); }
@@ -124,18 +126,29 @@
     timer: function (c, t) { beep(c, t, 1480, 0.29, 0.12); beep(c, t + 0.2, 1480, 0.29, 0.12); return beep(c, t + 0.4, 1480, 0.29, 0.12); }
   };
 
+  // Jingle Bells, the first half of the chorus (1857, long out of copyright): Christmas only, never a ping sound.
+  function jingle(c, t) {
+    var E = 659.3, G = 784, C = 523.3, D = 587.3, at = t, end = t;
+    [[E, 1], [E, 1], [E, 2], [E, 1], [E, 1], [E, 2], [E, 1], [G, 1], [C, 1.5], [D, 0.5], [E, 4]].forEach(function (n) {
+      end = bellNote(c, at, n[0], 0.9); at += n[1] * 0.22;
+    });
+    jingleEnd = end;
+    return end;
+  }
+
   /* Plays one sound now. False when it cannot: an unknown sound, no Web Audio, or the sound could not be woken (nobody
      has touched the page yet). A sound that is still waiting when someone taps the page, or once the screen is off,
      is dropped: the browser was holding it back for a tap, so it would ring late. A slow phone still rings (no time
      limit: a limit timed by the phone's clock dropped sounds on a busy phone, and in the tests' fast-forwarded clock). */
-  function play(id) {
-    if (!has(id)) return false;
+  function play(id, played) {
+    if (!has(id) && id !== 'jingle') return false;
     var c = context();
     if (!c) return false;
     function go() {
       if (c.state !== 'running') return;
-      var end = SHAPES[id](c, c.currentTime + 0.03);
+      var end = (id === 'jingle' ? jingle : SHAPES[id])(c, c.currentTime + 0.03);
       sleepSoon(Math.max(0, end - c.currentTime) * 1000 + 400);
+      if (played) played();
     }
     clearTimeout(sleepT); sleepT = 0;
     var at = taps;
@@ -197,6 +210,7 @@
   window.addEventListener('pagehide', stopCooling);
   window.LK_CHIME = {
     list: SOUNDS.map(function (s) { return { id: s[0], name: s[1], say: s[2] }; }),
-    first: FIRST, has: has, play: play, wake: wake, playCooling: playCooling, stopCooling: stopCooling
+    first: FIRST, has: has, play: play, playJingle: function (played) { return play('jingle', played); },
+    wake: wake, playCooling: playCooling, stopCooling: stopCooling
   };
 })();

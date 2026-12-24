@@ -1876,9 +1876,19 @@
   function sessRef() { return docRef('sessions', S.uid); }
   function millis(t) { return t && typeof t.toMillis === 'function' ? t.toMillis() : typeof t === 'number' ? t : 0; }
   function savedSession() { try { var v = JSON.parse(lsGet('lk.prep.sess') || 'null'); return v && v.v === 2 ? v : null; } catch (e) { return null; } }
+  /* A locked shared screen stays locked after a reload (24 Dec 2026, docs/device-sessions.md). The lock's first step
+     puts this mark in place of the session saved on the device. Only a PIN or a shift pass that passes puts a session
+     back (sessKeep()); Sign out, Not me and Sign in with Google clear it. It is never empty, because an empty one signs
+     the other tabs out. Storage that refuses the mark loses the saved session instead: the PIN is asked all the same,
+     and the other tabs sign out. */
+  function sessLock(reason) {
+    var mark = JSON.stringify({ v: 2, uid: S.uid || '', locked: reason });
+    lsSet('lk.prep.sess', mark); if (lsGet('lk.prep.sess') !== mark) lsSet('lk.prep.sess', '');
+  }
+  // holds: saved by a book whose lock leaves that mark (resume())
   function sessKeep(id, exp, at, issuedAt, mode) {
     S.sessFor = id; S.sessExp = exp; S.sessUid = S.uid; S.sessPinAt = at; S.sessIssuedAt = issuedAt; S.sessMode = mode;
-    lsSet('lk.prep.sess', JSON.stringify({ v: 2, by: id, exp: exp, uid: S.uid, pinAt: at, issuedAt: millis(issuedAt), mode: mode }));
+    lsSet('lk.prep.sess', JSON.stringify({ v: 2, by: id, exp: exp, uid: S.uid, pinAt: at, issuedAt: millis(issuedAt), mode: mode, holds: 1 }));
     lsSet('lk.prep.tok', ''); setTimeout(cutPaint, 0); if (S.authed) setTimeout(accessChanged, 0);
   }
   // the session on this screen was opened under an earlier sign-in of this device: the session and the admin grant the
@@ -1998,7 +2008,7 @@
         dropHeld(function () { if (S.toast && !S.toastBad) toastAway('new'); shiftHandOver(prev, next); });
         return;
       }
-      if (window.LK_PREP.unsaved() && !arm('shift-name:' + id)) return;
+      if (askFirst() && !arm('shift-name:' + id)) return;
       shiftHandOver(prev, next); return;
     }
     shiftGo(next);
@@ -2344,13 +2354,15 @@
     }
     if (S.user && !googleKeeps(S.who)) { var previous = S.who; dropGoogle().then(function () { pickName(previous); accessChanged(); }); return; }
     var sv = savedSession(), hasSess = sv && sv.by === S.who && sv.exp > now() && sv.exp === nextUnlock(sv.issuedAt) && sv.issuedAt < now() + 60000 && sv.uid === S.uid && sv.mode === deviceMode() && (deviceMode() !== 'personal' || deviceOwner() === S.who);
+    // a session saved by a book from before 24 Dec 2026, without holds: a shared device asks once
+    var old = !!hasSess && shared() && !sv.holds; if (old) hasSess = false;
     if (hasSess) homeLoginKeep(S.who, sv.exp);
     // a shared device handing over when it opens (a new kitchen day, or its idle time passed with the tab closed) takes
     // what the last person left on it, like Sign out (29 Oct 2026: their recipe, drawing and function drafts stayed for
     // the next person). A personal phone keeps its own drafts: the same person types their PIN again.
     // with no session, a phone that signed in before sessions opens one with its kept proof; with no Firebase sign-in it
     // cannot, so the PIN is asked (and the PIN screen says why)
-    if (!hasSess || idleExpired()) { if (shared() && (idleExpired() || !!lsGet('lk.prep.sess'))) privacyLock(idleExpired() ? 'idle' : 'daily'); if (S.who) pickName(S.who); startIdle(); return; }
+    if (!hasSess || idleExpired()) { if (shared() && (idleExpired() || !!lsGet('lk.prep.sess'))) privacyLock(sv && sv.locked || (old || idleExpired() ? 'idle' : 'daily')); if (S.who) pickName(S.who); startIdle(); return; }
     startIdle();
     if (hasSess) { S.sessFor = S.who; S.sessExp = sv.exp; S.sessUid = sv.uid; S.sessPinAt = sv.pinAt; S.sessIssuedAt = sv.issuedAt; S.sessMode = sv.mode; }
     S.authed = true; S.tok = ''; setTimeout(accessChanged, 0); loadAdmins(); hereAdd(S.who); draw(); whoSync(); dkCheck();
@@ -2403,6 +2415,7 @@
      person never finds it (docs/private-kitchen-access.md). */
   function privacyLock(reason) {
     if (S.privacyLocked || !S.who && !S.user) return;
+    if (S.who && shared()) sessLock(reason);
     // the error log (Kuschi, 11 Dec 2026: locked out when it should not have been): every lock, why, and how long
     // since this screen was last used, so an unexpected one shows up
     errEvent('Lock screen: ' + reason, errWho() + '. ' + (shared() ? 'Shared' : 'Personal') + ' device. Last used ' + Math.round((Date.now() - (+lsGet('lk.prep.seen') || lastAct)) / 60000) + ' min ago. Page ' + (location.hash || '#/') + '.');
@@ -3012,7 +3025,24 @@
   /* The first words of a second tap over something not saved (28 Oct 2026): "Not saved" while something is typed or open
      here, "Not sent" when the only thing waiting is a change on its way to the server (the strip's words). On a PIN
      phone a sign-out does not lose that change while the tab stays open. */
-  function notSaved() { return unsavedHere() ? 'Not saved' : 'Not sent'; }
+  function notSaved() { return unsavedHere() || draftWaits() ? 'Not saved' : 'Not sent'; }
+  /* A recipe, drawing or function draft kept on this device with something in it (24 Dec 2026). Its editor may not be
+     loaded, and a hand-over clears every one of them, whoever kept it (forgetMine()), so Not me and another name ask
+     first, like any unsaved work, and the second tap goes on. It is safe on the device, so it holds no reload and keeps
+     the names on the card. New function keeps an untouched form at once: only what differs from that one counts, and a
+     field added later counts by itself. One that cannot be read does not ask. */
+  var FN_UNTOUCHED = { mode: 'all', n: '3', gap: '30' };   // the rest of blank() in js/fnedit.js is empty
+  function filled(v) { return v && typeof v === 'object' ? Object.keys(v).some(function (k) { return filled(v[k]); }) : typeof v === 'string' ? !!v.trim() : !!v; }
+  function draftWaits() {
+    return !!workLock() && Object.keys(LS || {}).some(function (k) {
+      if (!/^lk\.(fe|mg|dw)\.draft\./.test(k)) return false;
+      try {
+        var v = JSON.parse(lsGet(k)), d = v.d || {};
+        return v.isNew ? Object.keys(d).some(function (f) { return d[f] !== FN_UNTOUCHED[f] && filled(d[f]); }) : filled(v.e) || filled(v.els) || filled(v.d);
+      } catch (e) { return false; }
+    });
+  }
+  function askFirst() { return window.LK_PREP.unsaved() || draftWaits(); }
   /* Every manual handover and update waits for all unsent work. A privacy lock hides the page immediately and keeps
      the original recorder's tickets. Reauthenticating that same person can finish them without changing the writer. */
   function sendFirst() { return sendingNow(); }
@@ -3058,7 +3088,7 @@
       if (!armed('who-change:sent')) arm('who-change:sent'); toast(sendFirstMsg()); return;
     }
     if (heldHere() && window.LK_PREP.unsaved()) holdNote();
-    if ((S.authed || S.user || workLock()) && window.LK_PREP.unsaved() && !arm('who-change')) { if (e) e.preventDefault(); return; }
+    if ((S.authed || S.user || workLock()) && askFirst() && !arm('who-change')) { if (e) e.preventDefault(); return; }
     if (!S.authed) { lockHandOver(); return; }
     signOutPerson(true, true);
   }
@@ -13734,6 +13764,9 @@ if (list.length) sg('oreg', 's');
     if (C) return C.has(v) ? v : C.first;
     return typeof v === 'string' && /^[a-z]{1,16}$/.test(v) ? v : 'bell';   // js/chime.js did not load: kept as stored
   }
+  // The Christmas jingle asks (js/seasonal/theme-effects.js). Signed out or locked, the settings are not here: the sound
+  // this phone last saw answers, so an Off kitchen stays quiet.
+  window.LK_SOUND_OFF = function () { return (S.config ? pingSound() : (lpKept() || {}).sound) === 'off'; };
   function noteChime() { var v = pingSound(); if (v !== 'off' && window.LK_CHIME) window.LK_CHIME.play(v); }
   // the head chef's own Google device with their PIN and its grant: the only one the rules let save the sound
   function pingSoundOK() { return S.level === 'owner' && ownerHere(); }

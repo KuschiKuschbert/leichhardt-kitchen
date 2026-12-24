@@ -2,6 +2,10 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## A locked shared screen stays locked after a reload, 24 December 2026
+
+`docs/device-sessions.md`, What the team sees: `js/prep.js` (`sessLock()`, `sessKeep()`, `resume()`, `startIdle()`, `draftWaits()`, `askFirst()`). Checks: `tests/lock-reload.test.js`; `__fake.mute` in `tests/fake/firebase-firestore.js` and `sessBefore` in `tests/lib.js`.
+
 ## Kept function changes after Cancel and Undo, 24 December 2026
 
 Cancel and Undo refresh an untouched form. They keep a typed draft on its starting version if somebody saved another copy first. The usual Save question explains whose last save it was. See [Function cancellation](function-cancellation.md) and [Functions](code-contracts.md#functions).
