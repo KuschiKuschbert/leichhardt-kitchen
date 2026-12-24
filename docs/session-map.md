@@ -2,6 +2,10 @@
 
 Dated entries come first. At the start of a month, move the month before last into `docs/session-map-<yyyy-mm>.md`, word for word, as `docs/head-chef-decisions.md` does. The two sections at the end, Which note to read before you change it and Every file, stay here.
 
+## Your season shows after a late save, 25 December 2026
+
+A phone that opened Home before the recaps were saved kept "none" until midnight. "None" is no longer kept: `js/app.js` (`seasonRec()`, `seasonSync()`) asks again on the next page load. The story says "deliveries checked in" (`js/season.js`): it counts Delivery received records. Tests: `tests/season.test.js`. Proof: `tests/proofs/season-late-save.proof.js`. Reads: `docs/firestore-usage.md`.
+
 ## A locked shared screen stays locked after a reload, 24 December 2026
 
 `docs/device-sessions.md`, What the team sees: `js/prep.js` (`sessLock()`, `sessKeep()`, `resume()`, `startIdle()`, `draftWaits()`, `askFirst()`). Checks: `tests/lock-reload.test.js`; `__fake.mute` in `tests/fake/firebase-firestore.js` and `sessBefore` in `tests/lib.js`.
