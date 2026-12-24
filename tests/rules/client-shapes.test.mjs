@@ -1215,6 +1215,50 @@ row('js/fnedit.js setRemoved(): delete a cancelled function from the list', { ok
     const t = Date.now(), f = Object.assign(JSON.parse(JSON.stringify(before)), { removed: true, status: 'cancelled', od: '', kq: 0, v: before.v + 1, upd: t, by: w, chg: [{ at: t, by: w, what: 'Deleted from list' }] });
     f.effects = functionModel.effects(f, id);
     return W(r, [['set', 'functions/' + id, f], ['set', `functions/${id}/hist/${before.v}`, { was: before, at: t, what: 'Deleted from list' }]]); } });
+
+// Save changes and Keep mine use the ordinary editor write. The cancelling manager is a third person.
+// Give Sam the Functions tick for these rows only. Kit's PIN alone still cannot edit a booking.
+for (const [state, description] of [
+  ['plain', 'after another manager cancelled'],
+  ['seen', 'after Clear for everyone'],
+  ['restored', 'after Restore to Cancelled']
+]) {
+  const bookingId = r => `save-${state}-${FN(r)}`;
+  row('js/fnedit.js save(): save notes without putting the function back on ' + description, {
+    ok: ['owner', 'ownkit', 'sam', 'fay'], asks: [...FNMGR, 'sam'],
+    prep: async r => {
+      const id = bookingId(r), canAt = NOW - 4 * MIN, canBy = 'finn';
+      const cancelled = fnRec(id, {
+        v: 2, status: 'cancelled', od: '', canAt, canBy, upd: canAt, by: canBy, diet: 'coeliac:2;',
+        chg: [{ at: canAt, by: canBy, what: 'Cancelled' }]
+      });
+      const saved = { ...cancelled };
+      if (state === 'seen') saved.seen = { c: canAt, by: 'ann', at: canAt + MIN };
+      if (state === 'restored') {
+        const deleted = { at: canAt + MIN, by: 'finn', what: 'Deleted from list' };
+        const restored = { at: canAt + 2 * MIN, by: 'kit', what: 'Restored to cancelled list' };
+        Object.assign(saved, { v: 4, removed: false, upd: restored.at, by: restored.by, chg: [restored, deleted, ...saved.chg] });
+      }
+      await cfgMerge({ fnIds: [...CFG.fnIds, 'sam'] });
+      await put({ ['functions/' + id]: saved, [`functions/${id}/hist/${saved.v}`]: null });
+    },
+    after: () => cfgMerge({ fnIds: CFG.fnIds }),
+    run: async (db, w, r) => {
+      const id = bookingId(r), path = 'functions/' + id;
+      const before = (await getDocFromServer(D(db, path))).data(), t = Date.now();
+      const saved = { ...before, notes: 'Put the small platters aside', st: false, gu: false, v: before.v + 1, upd: t, by: w,
+        stockAt: Math.max(before.stockAt || 0, before.canAt) };
+      // The ordinary Save builds a fresh document. The Restore marker belongs to the history copy only.
+      delete saved.removed;
+      functionModel.derive(saved);
+      saved.effects = functionModel.effects(saved, id);
+      const what = functionModel.changes(before, saved).join('; ');
+      saved.chg = [{ at: t, by: w, what }, ...before.chg].slice(0, 8);
+      return W(r, [['set', path, saved], ['set', `${path}/hist/${before.v}`, { was: before, at: t, what }]]);
+    }
+  });
+}
+
 row('js/deliveries.js save(): a delivery receipt', { ok: ALL, asks: ALL,
   run: (db, w, r) => { const by = w || 'owner'; return W(r, [['set', 'deliveries/' + MINE(r), { day: TODAY, receivedAt: Date.now() - 60000, recordedAt: Date.now(), supplier: 'Valley Veg', chilled: 4, frozen: -18, note: '', receivedBy: NAME[r] || 'Admin', receivedById: by, by }]]); } });
 

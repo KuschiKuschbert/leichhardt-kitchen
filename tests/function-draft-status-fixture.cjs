@@ -97,4 +97,4 @@ async function saveNotes(page, previousVersion) {
     { key, previousVersion, warning });
 }
 
-module.exports = { L, open, edit, record, draft, colleagueSaves, reopen, status, holdCancellation, releaseCancellation, saveNotes, localNotes, otherRoom, notes, warning, band, sheet };
+module.exports = { L, extra, open, edit, record, draft, colleagueSaves, reopen, status, holdCancellation, releaseCancellation, saveNotes, localNotes, otherRoom, notes, warning, band, sheet };

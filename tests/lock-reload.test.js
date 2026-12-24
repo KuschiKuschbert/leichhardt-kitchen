@@ -10,6 +10,18 @@ const JOB = 'Quokka stock', WORDS = 'Quokka burger by Sam';
 const run = async (p, ms) => { await p.clock.runFor(ms).catch(() => {}); await L.settle(p, 300); };
 const idle = p => run(p, 11 * 60000);
 const reload = async p => { await p.reload({ waitUntil: 'load' }); await L.settle(p, 1100); };
+// The book reloads itself: wait until the old page (window.__mark) is gone and the new one is up. A question asked at the
+// very moment the page goes gets no answer ("context was destroyed"): it is asked again. Any other error still fails.
+const reloadedItself = async p => {
+  const end = Date.now() + 12000;
+  for (;;) {
+    const up = await p.evaluate(() => window.__mark !== 1 && document.readyState === 'complete' && !!window.LK_PREP)
+      .catch(e => { if (/context was destroyed/.test(e.message)) return false; throw e; });
+    if (up) return L.settle(p, 1200);
+    if (Date.now() > end) throw new Error('the page did not load again by itself');
+    await L.sleep(50);
+  }
+};
 // two moves, over the 5 seconds between two saves of the last use
 const touch = async p => { await run(p, 6000); await p.mouse.move(40, 300); await p.mouse.move(80, 340); await run(p, 300); };
 const pin = async (p, id, digits) => {
@@ -119,7 +131,7 @@ const SERVER = {
     const at = 'the 04:00 refresh behind a lock: ', p = keep(await open(b, { clock: cutoff - 20 * 60000 }));
     await p.evaluate(() => { window.__mark = 1; __fake.mute = /\/sessions\//; }); await idle(p); await touch(p);
     ok(await p.evaluate(() => window.__mark === 1 && !!LK_PREP.workLock()), at + 'locked before it');
-    await p.clock.fastForward('00:12:00'); await L.waitFor(p, () => window.__mark !== 1, null, 12000); await L.settle(p, 1200);
+    await p.clock.fastForward('00:12:00'); await reloadedItself(p);
     const r = await look(p); ok(shut(r), at + 'it asks for the PIN ' + JSON.stringify(r));
     return p;
   });
@@ -276,7 +288,7 @@ const SERVER = {
     await idle(p); await reload(p); await p.evaluate(() => { window.__mark = 1; });
     if (four) await p.clock.fastForward('00:12:00');
     else { await p.clock.fastForward(10000); await p.evaluate(() => navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: 'lk-new' }))); await L.updateNow(p); }
-    await L.waitFor(p, () => window.__mark !== 1, null, 12000); await L.settle(p, 1200);
+    await reloadedItself(p);
     ok(shut(await look(p)) && (await drafts(p)).length === 1, at + 'the page loads again by itself, still locked, with the draft kept');
     return p;
   });
