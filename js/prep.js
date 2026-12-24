@@ -466,7 +466,7 @@
         if (full && err && err.code === 'permission-denied') {
           // A live PIN/grant revocation does not mean the kitchen PIN changed. Keep its path and return to the
           // personal PIN through the minimal roster; the old private listener cannot clear the kitchen address.
-          privacyLock('revoked'); return;
+          privacyLock('revoked', cfgWhy()); return;
         }
         // refused for want of this device's own sign-in, not for the kitchen PIN: the PIN stays (idRefused())
         if (err && err.code === 'permission-denied' && (!cfgId || cfgId !== idTurn())) { idRefused(); return; }
@@ -512,7 +512,7 @@
   var idDone = '';
   function idMoved(turn) {
     if (turn === idDone) return;
-    idDone = turn; pinMoved(turn); if (S.authed) privacyLock('revoked');
+    idDone = turn; pinMoved(turn); if (S.authed) privacyLock('revoked', turn ? 'idNew' : 'idLost');
   }
   function askTurn(k) {
     if (askHold[k]) { askHold[k].again = true; return false; }
@@ -564,7 +564,8 @@
     var wait = state !== 'ok' && !!m.fromCache && docs.every(function (d) { return !!(d.metadata && d.metadata.hasPendingWrites); });
     var sig = JSON.stringify(docs.map(function (d) { return [d.id, d.data()]; })), st = wait ? 'offline' : 'ok';
     var same = last.sig === sig && last.st === st && state === st;
-    last.sig = sig; last.st = st;
+    last.sig = sig; last.st = st; last.sure = !m.fromCache;   // the server has answered for this list (waitOpened())
+    if (last.sure && waitNote && waitNote.said) setTimeout(waitOpened, 0);   // its answer can be the same as the copy: nothing is drawn then
     return same ? 'same' : wait ? 'wait' : 'new';
   }
   var OFF_LIST = 'No signal. This list shows when the phone is back online. What you add now is sent then.';
@@ -1506,7 +1507,7 @@
     if (!accepted && !look && !ticket.atomicRefusal && ticket.attempted) return false;
     // An accepted save can report its acknowledgement to the same still-authenticated person, without another grant.
     if (accepted && !workLock() && S.authed && canW()) return false;
-    if (!workLock()) privacyLock('revoked');
+    if (!workLock()) privacyLock('revoked', 'work');
     S.lockReason = 'revoked'; S.lockHasDraft = true; S.lockRecorder = ticket.person; S.lockIdentity = [ticket.pin, ticket.uid, ticket.person].join('|');
     S.workNotice = look && !accepted ? (look.there === false ? 'Your last line was not saved, and your access changed.' : 'Your access changed before the book could check your last line, so it may not be saved.') + ' Your original work is kept until you discard it.' : accepted ? 'The save was sent before your access changed. Your original work is kept until you discard it.' : 'The save was refused because your access changed. Your original work is kept until you discard it.';
     ticket.retired = true; var index = writeTickets.indexOf(ticket); if (index >= 0) writeTickets.splice(index, 1);
@@ -1694,7 +1695,7 @@
   }
   // leaving the kitchen pages for another page takes the band away, as the box in the page went with it; the next
   // kitchen page brings back a band that was put away (both in one turn, so it never flashes on the way out)
-  window.addEventListener('hashchange', function () { setTimeout(function () { bandBack(); bandSync(); }, 0); });
+  window.addEventListener('hashchange', function () { setTimeout(function () { bandBack(); bandSync(); waitLeft(); }, 0); });
   /* Two taps for anything that is hard to take back: the first tap arms the button ("Tap again..."), a second tap
      within 4 seconds does it. Left alone, the button goes back to normal by itself. redraw: the page that shows the
      button, when it is not the prep pages (the drawing editor and Delivery received, through bookApi()). */
@@ -1775,7 +1776,7 @@
           // signMinutes() looks for its signature itself
           if (!(ops.length === 1 && writeParts(ops[0])[4] === 'signs')) alreadySo(ops).then(function (so) {
             if (!sameCook()) return;
-            if (!so) health.report('Save refused', 'Save refused'); else if (rolledDay(ops)) rollAgain(ops);
+            if (!so) health.report('Save refused', saveKind(ops)); else if (rolledDay(ops)) rollAgain(ops);
           });
         }
         else health.report('Save failed', 'Save did not complete');
@@ -1854,6 +1855,34 @@
     if (col === 'misses') return 'hidden' in data;
     if (col === 'recap') return !(op[0] === 'upd' && Object.keys(data).join() === 'seenAt');
     return !((col === 'notes' || col === 'directnotes') && parts[4] === 'seen');
+  }
+  /* What kind of save was refused, for the error log: one of a fixed list (docs/error-log.md), told by the collection, the
+     kind of write and which fields are there. Never what is in them: no words, names, ids, paths or errors. A collection
+     not named here is 'other'. A new one that somebody's work goes to joins this list, the note and
+     tests/error-log-causes.test.js. */
+  var SAVE_KIND = { functions: 'booking', fncontact: 'booking', fnorders: 'booking', fnsent: 'function sent', days: 'prep line', orders: 'order line',
+    waste: 'wastage', transfers: 'transfer', transferOpen: 'transfer', deliveries: 'delivery', expiryBatches: 'batch label', recipes: 'recipe', book: 'recipe',
+    drawings: 'drawing', drawlib: 'drawing', drawtpl: 'drawing', minutes: 'minutes', guides: 'guide', tutorials: 'guide', notes: 'ping', directnotes: 'ping',
+    mail: 'mail', mailstat: 'mail', todos: 'to-do', team: 'team', shifts: 'shift', sections: 'section tally', closeLooks: 'close check',
+    cleaningTasks: 'cleaning', cleaningDone: 'cleaning', cleaningActions: 'cleaning', cleaningPlan: 'cleaning', cleaningCarry: 'cleaning', cooling: 'cooling',
+    prepStandards: 'prep standard', drinks: 'drinks', learned: 'suggestion', ordlearned: 'suggestion', misses: 'suggestion', cutdone: 'supplier order tick',
+    config: 'setting', login: 'setting', push: 'setting', pingscreens: 'setting', proofHistory: 'admin', dashwatch: 'admin', kbsnap: 'admin', references: 'admin', training: 'admin', errors: 'admin' };
+  // one save of several records is named by what the person did, and these are what it writes along the way
+  var KIND_WITH = { booking: ['prep line', 'prep tick', 'order line'], 'close check': ['mail', 'to-do'], drawing: ['recipe'], 'prep line': ['prep tick'] };
+  function saveKind(ops) {
+    var main = [], side = [];   // side: records that only go along, named when there is nothing else
+    ops.filter(savesWork).forEach(function (op) {
+      var parts = writeParts(op), col = parts[2], fields = Object.keys(op[2] || {}), kind = Object.prototype.hasOwnProperty.call(SAVE_KIND, col) ? SAVE_KIND[col] : 'other';
+      if (col === 'days' && op[0] === 'upd' && fields.indexOf('done') >= 0) kind = 'prep tick';
+      if (col === 'functions' && ops.length === 1 && fields.indexOf('canAt') >= 0) kind = 'cancellation clear';   // Clear for everyone (js/functions.js): the only write of a booking on its own that was cancelled
+      if (col === 'config' && parts[3] === 'rosterLinks') kind = 'team';
+      if (col === 'config' && (fields.join() === 'pastEdit' || fields.join() === 'mailOpened')) kind = 'change mark';
+      var to = parts[4] === 'hist' || ['change mark', 'section tally', 'batch label', 'admin'].indexOf(kind) >= 0 || col === 'book' ? side : main;
+      if (to.indexOf(kind) < 0) to.push(kind);
+    });
+    var kinds = main.length ? main : side;
+    kinds = kinds.filter(function (k) { return !kinds.some(function (lead) { return (KIND_WITH[lead] || []).indexOf(k) >= 0; }); });
+    return kinds.length === 1 ? kinds[0] : kinds.length ? 'mixed' : 'other';
   }
   /* A long list of writes (a rollover, a big merge) goes in batches of 400, one after the other, so nothing past the
      first 400 is dropped (a Firestore batch holds 500 writes). */
@@ -2424,7 +2453,7 @@
     // the next person). A personal phone keeps its own drafts: the same person types their PIN again.
     // with no session, a phone that signed in before sessions opens one with its kept proof; with no Firebase sign-in it
     // cannot, so the PIN is asked (and the PIN screen says why)
-    if (!hasSess || idleExpired()) { if (shared() && (idleExpired() || !!lsGet('lk.prep.sess'))) privacyLock(sv && sv.locked || (old || idleExpired() ? 'idle' : 'daily')); if (S.who) pickName(S.who); startIdle(); return; }
+    if (!hasSess || idleExpired()) { if (shared() && (idleExpired() || !!lsGet('lk.prep.sess'))) privacyLock(sv && sv.locked || (old || idleExpired() ? 'idle' : 'daily'), 'mark'); if (S.who) pickName(S.who); startIdle(); return; }
     startIdle();
     if (hasSess) { S.sessFor = S.who; S.sessExp = sv.exp; S.sessUid = sv.uid; S.sessPinAt = sv.pinAt; S.sessIssuedAt = sv.issuedAt; S.sessMode = sv.mode; }
     S.authed = true; S.tok = ''; setTimeout(accessChanged, 0); loadAdmins(); hereAdd(S.who); draw(); whoSync(); dkCheck();
@@ -2488,14 +2517,24 @@
       document.querySelectorAll('dialog.px-sheet').forEach(function (d) { d.remove(); });
     }
   }
+  /* Why a screen locked as 'revoked', for the error log only: the lock, its words and the PIN are the same for all of them.
+     The whole list, and never a name, an id or an error's own words (docs/error-log.md, which says what each can mean). */
+  var LOCK_WHY = { work: 'held work', over: 'session time over / settings refused', inDate: 'session in date / settings refused',
+    idLost: 'device sign-in lost', idNew: 'device sign-in changed', mark: 'locked before a reload', other: 'other' };
+  // the kitchen's settings were refused: was the session's own time over? This device's own estimate: within two minutes of
+  // the end the server's clock may say the other thing, and with no session or no checked clock there is nothing to tell by
+  function cfgWhy() {
+    var left = S.sessExp - now();
+    return !S.sessExp || !T.ready() || Math.abs(left) < 120000 ? 'other' : left > 0 ? 'inDate' : 'over';
+  }
   /* a sign-out like Sign out (signOutPerson()): what was typed and not saved goes with the person, drafts too, so the next
-     person never finds it (docs/private-kitchen-access.md). */
-  function privacyLock(reason) {
+     person never finds it (docs/private-kitchen-access.md). cause: a key of LOCK_WHY, for 'revoked' only. */
+  function privacyLock(reason, cause) {
     if (S.privacyLocked || !S.who && !S.user) return;
     if (S.who && shared()) sessLock(reason);
     // the error log (Kuschi, 11 Dec 2026: locked out when it should not have been): every lock, why, and how long
     // since this screen was last used, so an unexpected one shows up
-    errEvent('Lock screen: ' + reason, errWho() + '. ' + (shared() ? 'Shared' : 'Personal') + ' device. Last used ' + Math.round((Date.now() - (+lsGet('lk.prep.seen') || lastAct)) / 60000) + ' min ago. Page ' + (location.hash || '#/') + '.');
+    errEvent('Lock screen: ' + reason, errWho() + '. ' + (shared() ? 'Shared' : 'Personal') + ' device. Last used ' + Math.round((Date.now() - (+lsGet('lk.prep.seen') || lastAct)) / 60000) + ' min ago. Page ' + (location.hash || '#/') + '.' + (reason === 'revoked' ? ' Cause: ' + (LOCK_WHY[cause] || LOCK_WHY.other) + '.' : ''));
     ssSet('lk.prep.nighthold', ''); ssSet('lk.prep.nightgap', '');   // Night close's hold ends with the session (nightHoldOn())
     // A new session may resume the same recorder's local words after the preference is read again.
     var typed = !!(uploadUI && uploadUI.draft) && lockReminder();
@@ -10938,9 +10977,61 @@
      so a redraw (the clock, the sign-in, each answer) carries the breath on instead of starting it again. Past 8 s it
      says it is still waiting and the rows rest. Counted on this phone (Date.now()); the two timers only redraw the card
      if it is still there, and go when it goes (waitDone()). Offline and failure cards are unchanged. */
-  var waitSince = 0, waitTimers = [], waitGone = 0, waitHealth = null;
+  var waitSince = 0, waitTimers = [], waitGone = 0;
   var WAIT_LIST = { prep: 'prep list', orders: 'order list', waste: 'wastage', transfers: 'transfers' };
-  function waitDone() { waitSince = 0; waitHealth = null; waitTimers.forEach(clearTimeout); waitTimers = []; }
+  function waitDone() { waitSince = 0; if (waitNote && !waitNote.said) waitNote = null; waitTimers.forEach(clearTimeout); waitTimers = []; }
+  function waitLook(ms) { waitTimers.push(setTimeout(function () { if (S.root && S.root.querySelector('[data-wait]')) draw(); }, ms + 20)); }
+  /* The error log's own count of this wait (docs/error-log.md, Slow kitchen load), apart from the words on the card, which
+     go by waitSince. It starts with the card, goes on from Prep to Orders, and ends when the person leaves for a page
+     without the card (waitLeft()): coming back starts a new one, so time spent on Recipes is never counted. A visit that
+     broke (another app, no signal, a lock) counts no more until the card has gone. After the note, one more says that the
+     page's list did come up in the same visit (waitOpened()); without it nobody knows. No read, no listener. */
+  var waitNote = null;
+  function waitSame(n) { return n.run >= 0 && n.run === window.LK_HEALTH.active() && n.epoch === accessEpoch; }
+  function waitCount() {
+    if (!window.LK_HEALTH) return;
+    var n = waitNote;
+    // the card was away for the moment its 8 seconds were up (the roster just in): looked at now that it is back
+    if (n) { if (!n.over && performance.now() - n.start >= 8000) setTimeout(function () { waitDue(n); }, 0); return; }
+    n = waitNote = { run: window.LK_HEALTH.active(), epoch: accessEpoch, start: performance.now(), over: false, said: false };
+    setTimeout(function () { waitDue(n); }, 8000);   // only looks at the card: the card's own timer draws it
+  }
+  function waitDue(n) {
+    if (n !== waitNote || n.over || !S.root || !document.body.contains(S.root) || !S.root.querySelector('[data-wait]')) return;
+    // looked at over 3 seconds late: the device slept or stood still, so this is no count of a wait. It starts again
+    if (performance.now() - n.start > 11000) { waitNote = null; waitCount(); return; }
+    n.over = true;
+    // said only when this wait is the one in the log: the first of the day on this device
+    if (waitSame(n) && performance.now() - n.start >= 7990) n.said = window.LK_HEALTH.report('Slow kitchen load', waitStep());
+  }
+  // what the card is waiting for right now, as one of a fixed list
+  function waitStep() {
+    if (!/^\d{4,6}$/.test(S.pin)) return 'invalid setting';   // the kitchen code kept on this device cannot be one, so connect() never asks
+    if (!T.ready()) return 'clock';
+    if (!fb) return 'files';
+    if (!liveUid() || !S.uid) return 'device sign-in';
+    if (S.configState === 'loading') return cfgKey === S.pin + '|login' ? 'roster' : cfgKey === S.pin + '|kitchen' ? 'settings' : 'other';
+    if (S.configState !== 'ok') return 'other';
+    return kitchenAccess() && !S.configFull ? 'settings' : 'other';
+  }
+  // a new page: the wait goes on only on one that is itself loading (the card, or a list's own rows)
+  function waitLeft() {
+    if (waitNote && !(S.root && document.body.contains(S.root) && S.root.querySelector(WAIT_LIST[S.name] ? '[data-wait], .ink-skeleton' : '[data-wait]'))) waitNote = null;
+  }
+  // a page of its own (Functions, Deliveries, Cleaning, Suppliers, the admin's lists) waits behind the same card and then
+  // opens in its place: the wait ended there, and coming back to Prep is not its opening
+  window.addEventListener('lk-access', function () { setTimeout(function () { if (waitNote && !(S.root && document.body.contains(S.root))) waitNote = null; }, 0); });
+  // the page's own list is up for the person signed in, and the server has answered for it: not only the card gone, a list
+  // from the copy, a PIN box, names or an error
+  function waitOpened() {
+    if (!waitNote || !waitNote.said || !S.root || !document.body.contains(S.root) || S.root.querySelector(WAIT_LIST[S.name] ? '[data-wait], .ink-skeleton' : '[data-wait]')) return;
+    if (!WAIT_LIST[S.name]) { waitNote = null; return; }   // another page is up (Guides): the wait ended there, and coming back is not its opening
+    if (!privateAccess() || !routeAccess(S.name) || S.configState !== 'ok' || !S.configFull) return;
+    var list = { prep: [S.itemsState, itemsLast], orders: [S.ordState, ordSnap], waste: [S.wState, wSnap], transfers: [S.xState, xSnap] }[S.name];
+    if (list[0] !== 'ok' || !list[1].sure) return;
+    if (waitSame(waitNote)) window.LK_HEALTH.report('Kitchen opened later', 'opened in the same visit');
+    waitNote = null;
+  }
   function waitWords() {
     if (T.ready() && cfgKey === S.pin + '|kitchen' && S.configState === 'loading') return WAIT_LIST[S.name] ? 'Getting today\'s ' + WAIT_LIST[S.name] : 'Opening ' + (PAGE_NAME[S.name] || 'the prep book');
     return 'Connecting to the kitchen book';
@@ -10948,17 +11039,10 @@
   function waitHTML(icon, rows) {
     if (!waitSince) {
       waitSince = Date.now();
-      var health = window.LK_HEALTH, run = health ? health.active() : -1;
-      waitHealth = run >= 0 ? { run: run, epoch: accessEpoch, start: performance.now() } : null;
-      waitTimers = [1500, 8000].map(function (ms) { return setTimeout(function () { if (S.root && S.root.querySelector('[data-wait]')) draw(); }, ms + 20); });
+      waitLook(1500); waitLook(8000);
     }
+    waitCount();
     var waited = Date.now() - waitSince;
-    if (waited >= 8000 && waitHealth) {
-      var sample = waitHealth;
-      waitHealth = null;
-      if (sample.run === window.LK_HEALTH.active() && sample.epoch === accessEpoch &&
-          performance.now() - sample.start >= 8000) window.LK_HEALTH.report('Slow kitchen load', 'Kitchen page still loading after 8 seconds');
-    }
     if (waited >= 8000) return window.LK_MOTION ? window.LK_MOTION.status('Still waiting for an answer from the kitchen book.', { icon: icon, state: 'still', detail: 'You can use the recipes while you wait.', rows: rows }) :
       '<p class="hint" role="status">Still waiting for an answer from the kitchen book. You can use the recipes while you wait.</p>';
     var html = inkWait(waitWords(), icon, rows);
@@ -11170,6 +11254,7 @@
       if (S.root.querySelector('[data-wait], .ink-skeleton')) { clearTimeout(waitGone); waitGone = 0; }
       else if (!waitGone) waitGone = setTimeout(function () { waitGone = 0; if (S.root && !S.root.querySelector('[data-wait], .ink-skeleton')) waitDone(); }, 400);
     }
+    waitOpened();
     if (S.toast && !slipHid()) plainAway();   // one hidden by a lock covers nothing
     S.root.classList.toggle('is-book', S.name === 'prep' && !!S.root.querySelector('.nb'));
     document.documentElement.classList.toggle('sheet-open', !!S.root.querySelector('.sheet') || !!ptPop);
@@ -14824,7 +14909,7 @@ if (list.length) sg('oreg', 's');
     // an answer after a lock, a sign-out or a change of person leaves the page and the sample alone
     var epoch = accessEpoch;
     function gone() { return epoch !== accessEpoch; }
-    function refused() { if (window.LK_HEALTH) window.LK_HEALTH.report('Save refused', 'Save refused'); }
+    function refused() { if (window.LK_HEALTH) window.LK_HEALTH.report('Save refused', 'minutes sign'); }
     S.mSigning = k; S.mErr = ''; draw();
     sset(ref, data, false).then(function () {
       if (gone()) { if (S.mmine[k] === null) S.mmine[k] = data; return; }   // kept under its own person's name (mnKey())
