@@ -29,8 +29,9 @@
   function now() { return T.now(); }
   var LIST_STALE = 30 * 60000;   // Manage functions reads its whole list again at a change once it is this old (changed())
   function today() { return T.day(); }
-  var E = { root: null, sub: [], list: null, listErr: false, q: '', chip: 'draft', back: '#/fn', ed: null, pending: {}, armed: '', armTimer: null, removing: {}, identity: '', suspended: false };
+  var E = { root: null, sub: [], list: null, listErr: false, q: '', chip: 'draft', back: '#/fn', ed: null, pending: {}, armed: '', armTimer: null, removing: {}, identity: '', turn: 0, suspended: false };
   function identity() { var api = B(); return api.identity ? api.identity() : [api.pin(), api.who()].join('|'); }
+  function turn() { var api = B(); return api.handOver ? api.handOver() : 0; }   // the hand-overs so far (js/prep.js)
   function workLock() { var api = B(); return api.workLock ? api.workLock() : null; }
   function owned(owner) { var lock = workLock(); return E.identity === owner && (identity() === owner || lock && lock.identity === owner); }
   function active() { return !!(E.root && document.body.contains(E.root) && !workLock() && E.identity === identity() && P.fnOK()); }
@@ -450,7 +451,7 @@
   }
   function keep() {
     var e = E.ed;
-    if (!e || !e.d || workLock() || !owned(E.identity)) return;
+    if (!e || !e.d || workLock() || !owned(E.identity) || E.turn !== turn()) return;
     var legacy = e.legacyContactV != null;
     lsSet(draftKey(e.isNew ? 'new' : e.id), JSON.stringify({
       identity: E.identity, id: e.id, isNew: e.isNew, v: legacy ? e.legacyContactV : e.v,
@@ -1218,8 +1219,10 @@
     if (a === 'hist') { loadHist(); return; }
   });
   function focusF(k) { var el = E.root && E.root.querySelector('[data-ff="' + k + '"]'); if (el) el.focus({ preventScroll: true }); }
-  // Discard and update already said the changes may go (LK_UPDATE.letGo() in js/upkeep.js): no second question
-  window.addEventListener('beforeunload', function (ev) { flushPending(); if (dirty() && !(window.LK_UPDATE && window.LK_UPDATE.letGo && window.LK_UPDATE.letGo())) { ev.preventDefault(); ev.returnValue = ''; } });
+  // the last entry is kept
+  // Closing the tab asks from one place, the beforeunload in js/prep.js (24 Dec 2026). A page opened before that has a
+  // js/prep.js that does not ask for this form, so the form asks itself there
+  window.addEventListener('beforeunload', function (ev) { flushPending(); if (!(window.LK_PREP && window.LK_PREP.closeAsks) && dirty() && !(window.LK_UPDATE && window.LK_UPDATE.letGo && window.LK_UPDATE.letGo())) { ev.preventDefault(); ev.returnValue = ''; } });
 
   function mount(root, route) {
     var owner = identity(), sub = route.sub || [];
@@ -1233,8 +1236,8 @@
     // where a form goes back to: this list when it was opened from here, else Functions and events, where New function,
     // a draft's Carry on and Change this function are (owner, 13 Dec 2026)
     if (sub.length && !E.sub.length) E.back = E.root && !E.ed ? '#/functions' : '#/fn';
-    if (E.identity && E.identity !== owner) drop();
-    E.identity = owner;
+    if (E.identity && (E.identity !== owner || E.turn !== turn())) drop();
+    E.identity = owner; E.turn = turn();
     var sameRoute = JSON.stringify(sub) === JSON.stringify(E.sub), same = E.root === root && sameRoute;
     if (E.ed && sameRoute) {
       if (E.suspended && E.ed.saved) E.ed.checkStatusOnReturn = true;

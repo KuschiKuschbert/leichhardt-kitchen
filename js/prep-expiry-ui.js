@@ -1,7 +1,7 @@
 /* The Prep book's section expiry fold. Every action refers to the physical batch document. */
 (function () {
   'use strict';
-  var api, section = '', scope = '', scopeDay = '', stop = null, generation = 0, read = 'idle', rows = [], truncated = false;
+  var api, section = '', scope = '', scopeDay = '', turn = 0, stop = null, generation = 0, read = 'idle', rows = [], truncated = false;
   var open = false, selected = '', folds = new Set(), busy = new Set(), receipt = null, receiptTimer;
   var addKey = '', checked = new Set(), panel = null;
   var drafts = new Map();
@@ -47,16 +47,22 @@
   }
   function retainPanel(owner) {
     if (!panel) return;
-    if (panel.record.identity === owner && (panel.edited || panel.busy)) {
-      panel.record.values = Object.fromEntries(new FormData(panel.form));
-      drafts.set(panel.record.key, panel.record);
-    }
-    dismissPanel(false);
+    try {
+      if (panel.record.identity === owner && (panel.edited || panel.busy)) {
+        panel.record.values = Object.fromEntries(new FormData(panel.form));
+        drafts.set(panel.record.key, panel.record);
+      }
+    } finally { dismissPanel(false); }
   }
+  // The live list can throw as it is let go. The sheet is still put away and its words kept, and the caller hears of it
+  // (labelsAway() in js/prep.js). Let go first, so the next reset() does not throw again (24 Dec 2026)
   function reset(options) {
+    var end=stop; stop=null;
+    try { if (end) end(); } finally { putAway(options); }
+  }
+  function putAway(options) {
     generation++;
-    if (stop) stop();
-    stop=null; loadMore=null; loadingMore=false; scope=''; scopeDay=''; section=''; rows=[]; sameStamp.clear(); read='idle'; open=false; selected=''; folds.clear(); busy.clear();
+    loadMore=null; loadingMore=false; scope=''; scopeDay=''; section=''; rows=[]; sameStamp.clear(); read='idle'; open=false; selected=''; folds.clear(); busy.clear();
     clearTimeout(receiptTimer); receipt=null; lastTap=null; clearAdd(); shiftKey=''; shiftIds=[]; shiftSeen=false;
     var owner = options && options.retainDraft && options.identity;
     retainPanel(owner);
@@ -121,6 +127,8 @@
   function bind(adapter, wanted) {
     api=adapter;
     var id=api.identity();
+    // a sheet or draft that could not be put away at a hand-over goes now, whoever is back (handOver() in js/prep.js)
+    if (api.handOver && turn!==api.handOver()) { turn=api.handOver(); reset(); }
     if (!api.active() || !id) { if(scope)reset({retainDraft:true,identity:id});return; }
     if (id===scope && api.day()===scopeDay && wanted===section) {getShift();return;}
     reset({retainDraft:true,identity:id}); scope=id; scopeDay=api.day(); section=wanted;

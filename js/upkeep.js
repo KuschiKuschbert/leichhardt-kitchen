@@ -1,7 +1,8 @@
 /* Runs at the end of <body>, before the deferred app scripts (moved out of index.html for the security header, 20 Oct 2026). */
 /* Something not saved or not sent yet in the prep pages (a line, a shift ping, minutes, the staff list, a write waiting
    for the server): LK_PREP.unsaved() in js/prep.js decides. */
-function lkUnsaved() { try { return !!(window.LK_PREP && window.LK_PREP.unsaved && window.LK_PREP.unsaved()); } catch (e) { return false; } }
+// true: a form that cannot be read does not hold back a reload nobody asked for (24 Dec 2026, formAsks() in js/prep.js)
+function lkUnsaved() { try { return !!(window.LK_PREP && window.LK_PREP.unsaved && window.LK_PREP.unsaved(true)); } catch (e) { return false; } }
 // of those, a write waiting for the server (LK_PREP.unsent()), which the strip on the prep pages calls Not sent yet
 function lkUnsent() { try { return !!(window.LK_PREP && window.LK_PREP.unsent && window.LK_PREP.unsent()); } catch (e) { return false; } }
 // a cooling check running or due on a kitchen screen turned on for the lock (LK_PREP.coolHold(), owner, 14 Dec 2026,
@@ -14,12 +15,16 @@ function lkDirty() {
     return !!(p && (p.dirtyForUpdate ? p.dirtyForUpdate() : p.unsavedHere ? p.unsavedHere() : lkUnsaved() && !lkUnsent()));
   } catch (e) { return true; }
 }
+// work kept behind a lock? tapped: js/prep.js also says whose it is. false with an older js/prep.js, or one that fails:
+// Update now asks
+function lkHeld(tapped) { try { return !!(window.LK_PREP && window.LK_PREP.heldSay && window.LK_PREP.heldSay(!tapped)); } catch (e) { return false; } }
 /* The floating band (4 Nov 2026, docs/loading-feedback-options, design B). The update offer below and the No signal /
    Not sent yet / All sent band of the kitchen pages (js/prep.js) are fixed over the page, so nothing on the page moves
    for them. They sit just under the top bar, and at the top of the screen once it has scrolled away (under the
    Functions strip: css/app.css takes the lower of --band-top and --fn-stick). --band-top is where the top bar ends on
    the screen. It is kept only while a band is up (html.has-upd, html.has-sync): on scroll, resize, a new page and the
    fonts arriving, never on a timer. */
+var lkOwnAt = 0;   // the book's own reload is on its way (LK_UPDATE.own()). Date.now(): time passing on the phone
 var lkBandAt = null;
 function lkBandPlace() {
   var de = document.documentElement;
@@ -143,7 +148,7 @@ function lkIdle() { return !lkTyping() && Date.now() - lkTouch > 120000; }
         // asked before later(), which counts as a wait
         var ok = got && navigator.onLine !== false && !held();
         later();
-        if (ok) { try { sessionStorage.setItem('lk.upd.auto', '1'); } catch (e) {} if (window.LK_ERR) window.LK_ERR.why('the 04:00 refresh'); location.reload(); }   // nobody asked: see startTab() in js/prep.js
+        if (ok) { try { sessionStorage.setItem('lk.upd.auto', '1'); } catch (e) {} if (window.LK_ERR) window.LK_ERR.why('the 04:00 refresh'); lkOwnAt = Date.now(); location.reload(); }   // nobody asked: see startTab() in js/prep.js
       });
     });
   }
@@ -291,6 +296,7 @@ function lkIdle() { return !lkTyping() && Date.now() - lkTouch > 120000; }
         // in js/prep.js, 5 Nov 2026). This tab only, read once.
         if (!me.tapped && !me.asked) { try { sessionStorage.setItem('lk.upd.auto', '1'); } catch (e) {} }
         if (window.LK_ERR) window.LK_ERR.why(me.tapped || me.asked ? 'Update now' : 'an update nobody asked for');   // the error log (docs/error-log.md)
+        if (!me.tapped) lkOwnAt = Date.now();
         location.reload();
       };
       /* Once, when every file is in (lkFresh(), all or nothing): a reload turned down (a page asks first) is not tried
@@ -343,7 +349,7 @@ function lkIdle() { return !lkTyping() && Date.now() - lkTouch > 120000; }
     document.documentElement.classList.add('has-upd');
     var t = barText = document.createElement('span'); t.textContent = 'New version available.';
     var b = barBtn = document.createElement('button'); b.type = 'button'; b.textContent = 'Update now';
-    b.onclick = updateNow;
+    b.onclick = function () { updateNow(); };
     reset();
     bar.appendChild(t); bar.appendChild(b); document.body.insertBefore(bar, document.getElementById('app') || document.body.firstChild);
     t.addEventListener('click', putAway);
@@ -362,15 +368,16 @@ function lkIdle() { return !lkTyping() && Date.now() - lkTouch > 120000; }
   }
   /* Update now, and the Reload buttons of a page loaded on its own that is a different version from the book (28 Oct
      2026, LK_UPDATE.now() from js/app.js): they reloaded at once, over a change waiting to send or half a line typed.
-     Now they follow Update now's rules, with the strip saying what happens, and reload into the whole new set. */
-  function updateNow() {
+     Now they follow Update now's rules, with the strip saying what happens, and reload into the whole new set.
+     late: Settings' Check for an update got its answer a while after the tap, so a lock that came meanwhile shows no slip */
+  function updateNow(late) {
     found = true; showBar(); goodLook();
     // a tapped update already running ("Checking the signal...", "Updating..."): the tap is ignored
     if (run && run.tapped) return;
     // a change waiting for the server (head chef, 28 Oct 2026): Update now waits, because the reload loses it, and the
     // book updates by itself at its next look once it is sent (wanted). No second tap gets past it.
     if (lkUnsent()) { wanted = Date.now(); say(UNSENT_NOTE, 'Update now'); return; }
-    if (lkDirty() && consentRevision !== lkEdits) { confirmUpdate(); return; }
+    if (lkDirty() && consentRevision !== lkEdits) { confirmUpdate(!late); return; }
     beginTapped();
   }
   function beginTapped() {
@@ -382,10 +389,15 @@ function lkIdle() { return !lkTyping() && Date.now() - lkTouch > 120000; }
     if (run) { run.tapped = true; run.half = lkDirty() && consentRevision === lkEdits; run.edits = lkEdits; run.asked = 0; busy(run.files ? 'Updating...' : 'Checking the signal...'); return; }
     reloadNow(true);
   }
-  function confirmUpdate() {
+  // tapped: somebody tapped just now. Not for the update already on its way that finds new words (stop())
+  function confirmUpdate(tapped) {
     if (confirmation) { confirmation.keep.focus(); return; }
     // Stop an in-flight automatic update before asking. Its callbacks are guarded by their run identity.
     run = null; wanted = 0; consentRevision = null; clearTimeout(calm); reset();
+    // Behind a lock the work is somebody else's to keep or let go, so whoever calls this gets no question (25 Dec 2026).
+    // The strip offers the update again, and a tap gets a slip that says whose work waits (heldSay() in js/prep.js).
+    // A question already open closes with the lock (sheetsAway() there)
+    if (lkHeld(tapped)) return;
     var dialog = document.createElement('dialog'), trigger = barBtn || document.activeElement, openedHash = location.hash;
     dialog.id = 'lk-update-confirm'; dialog.className = 'ux-picker';
     dialog.setAttribute('aria-labelledby', 'lk-update-confirm-title'); dialog.setAttribute('aria-describedby', 'lk-update-confirm-note');
@@ -442,7 +454,7 @@ function lkIdle() { return !lkTyping() && Date.now() - lkTouch > 120000; }
   function resumeSoon() { clearTimeout(resumeTimer); resumeTimer = setTimeout(resumeWanted, 100); }
   window.addEventListener('lk-sent', resumeSoon);
   window.addEventListener('hashchange', function () { consentRevision = null; if (confirmation) confirmation.close(); });
-  /* Words typed on the prep pages make a reload or closing the tab ask first (typedHere() in js/prep.js, 28 Oct 2026).
+  /* Words typed on the prep pages make a reload or closing the tab ask first (draftsForUpdate() in js/prep.js, 28 Oct 2026).
      The reload after Discard and update is the one the person already said yes to, so for a moment
      around it letGo() is true and the book does not ask again. Date.now(): time passing on the phone. */
   var letGoAt = 0;
@@ -452,6 +464,7 @@ function lkIdle() { return !lkTyping() && Date.now() - lkTouch > 120000; }
      look as the automatic one (a header-only request, no Firestore) and it answers 'ready', 'current' or 'nosignal'. A new
      version found this way shows no strip (silent, 13 Nov 2026): Settings then offers Update now. */
   window.LK_UPDATE = { now: updateNow, letGo: function () { return !!letGoAt && Date.now() - letGoAt < 3000; },
+    own: function () { return !!lkOwnAt && Date.now() - lkOwnAt < 3000; },
     state: function () { return found ? 'ready' : base === null ? '' : 'current'; },
     copied: function () { var t = base ? Date.parse(base.split('|')[0]) : NaN; return isFinite(t) ? t : 0; },
     check: function () { return check(false).catch(function () { return 'nosignal'; }); } };

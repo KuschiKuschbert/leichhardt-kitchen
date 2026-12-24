@@ -343,6 +343,8 @@ const says = p => p.evaluate(() => [...document.querySelectorAll('.p-toast, .p-t
       await p.fill('#p-text', 'Pick mint'); await p.press('#p-text', 'Enter');
       await L.waitFor(p, () => /sign in again with your PIN/.test((document.querySelector('.p-toast-bad') || {}).textContent || ''), null, 6000).catch(() => {});
       ok(/sign in again with your PIN/.test(await says(p)), at + 'the slip asks for the PIN (' + await says(p) + ')');
+      await p.clock.runFor(1500); await L.settle(p, 600);   // the refusal also locks the screen, a moment later
+      ok(/sign in again with your PIN/.test(await says(p)), at + 'and it is still there once the screen has locked (' + await says(p) + ')');
       await lose(p, true); await p.evaluate(() => { __fake.deny = null; }); await back(p);
       ok(!/Pick mint/.test(await says(p)), at + 'the PIN screen does not name the line');
       if (next === 'bo') for (let i = 0; i < 2 && await p.$('[data-p="who-change"]'); i++) { await p.click('[data-p="who-change"]'); await L.settle(p, 500); }

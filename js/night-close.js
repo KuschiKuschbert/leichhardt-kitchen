@@ -97,8 +97,10 @@
       [window.LK_FE, window.LK_MG, window.LK_SUP, window.LK_CLEANING, window.LK_DELIVERY].some(function (m) {
         return (
           m &&
-          ['unsaved', 'dirty', 'busy'].some(function (key) {
-            return typeof m[key] === 'function' && m[key]();
+          P.formAsks('Night close', function () {
+            return ['unsaved', 'dirty', 'busy'].some(function (key) {
+              return typeof m[key] === 'function' && m[key]();
+            });
           })
         );
       }) ||
@@ -248,7 +250,12 @@
     if (!context) {
       if (route === 'night-close' && P.nightCloseOff()) {
         var cleaning = window.LK_CLEANING;
-        location.replace(cleaning && cleaning.dirty() ? '#/cleaning' : back && back !== '#/night-close' ? back : '#/');
+        var held =
+          cleaning &&
+          P.formAsks('Cleaning', function () {
+            return cleaning.dirty();
+          });
+        location.replace(held ? '#/cleaning' : back && back !== '#/night-close' ? back : '#/');
         return true;
       }
       return false;

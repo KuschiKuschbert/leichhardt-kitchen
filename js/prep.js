@@ -277,12 +277,29 @@
     });
   }
   function healCache() {
+    sdkDead = true; pinDead();
     if (lsGet('lk.fsheal') === dayNow()) return;
     healWanted = true; healSoon();
   }
+  /* The SDK of this page has failed for good: nothing it is asked answers again until the book loads again (24 Dec 2026).
+     The repair above does that by itself once a day, when no work is open. Try again does it when a person taps it, and
+     work not saved asks for a second tap first, by name when it is kept for the person before. A change still on its way
+     never blocks the second tap: it cannot finish any more, and nobody could get in. */
+  var sdkDead = false;
+  function openAgain() {
+    if (healWork() && !arm('open-again')) {
+      var f = heldHere() && heldFirst();
+      toast(f ? f + "'s work is kept in this tab. Tap again to let " + f + "'s work go." : 'Your changes are not saved. Save them or confirm they may be discarded first.'); return;
+    }
+    if (window.LK_ERR) window.LK_ERR.why('Try again after the database part failed');
+    location.reload();
+  }
   ['lk-sent', 'online'].forEach(function (name) { window.addEventListener(name, healSoon); });
   ['input', 'change', 'click', 'focusout'].forEach(function (name) { document.addEventListener(name, healSoon, true); });
-  function brokenCache(x) { var s = x ? String(x.stack || x.message || x) : ''; return /FIRESTORE[^\n]*INTERNAL ASSERTION FAILED|canonifyTarget|IndexedDbTargetCache/.test(s); }
+  // an error that cannot be turned into text is not this failure: asking must never stop a lock or a sign-out half way
+  function brokenCache(x) {
+    try { return /FIRESTORE[^\n]*INTERNAL ASSERTION FAILED|canonifyTarget|IndexedDbTargetCache/.test(x ? String(x.stack || x.message || x) : ''); } catch (e) { return false; }
+  }
   window.addEventListener('error', function (e) { if (brokenCache(e.error || e.message)) healCache(); });
   window.addEventListener('unhandledrejection', function (e) { if (brokenCache(e.reason)) healCache(); });
   // App Check: Fraud Defense (reCAPTCHA Enterprise, appCheckEnterpriseKey) or the older reCAPTCHA v3 (appCheckKey)
@@ -353,7 +370,7 @@
           // a date or time still in its box is taken into the function form while the form is still theirs.
           // The lock below always follows
           try { if (S.uid && (!u || u.uid !== S.uid) && window.LK_FE && window.LK_FE.take) window.LK_FE.take(); }
-          catch (e) { var why = ''; try { why = String(e.stack || e); } catch (x) {} errEvent('Typed time not kept', why); }
+          catch (e) { errEvent('Typed time not kept'); }
           S.uid = u && u.isAnonymous ? u.uid : ''; anonGone = !u; idMoved(idTurn(S.uid));
           if (!u) anonIn(); else S.authState = 'ready';
           if (S.authState === 'ready' && S.configState === 'ok') resume();
@@ -462,7 +479,12 @@
       // today's list (and the page's own list) asks with the settings, not after them (listsMay(), 24 Nov 2026); the
       // settings' answer calls these again and they keep the listener they already have
       if (full && kitchenAccess()) { watchItems(); if (S.name === 'orders') watchOrders(); if (S.name === 'waste') watchWaste(); if (S.name === 'transfers') watchXfer(); }
-    }, function () { cfgWait--; S.configState = 'error'; if (!anonOn) anonLater(); draw(); });
+    }, function () { cfgWait--; S.configState = 'error'; if (!anonOn) anonLater(); draw(); }).catch(function (e) {
+      // a failed SDK throws from the listener itself: say so, with Try again, not a wait that never ends
+      // (the log gets fixed words, and the error goes no further). Any other error goes on as before
+      if (!brokenCache(e)) throw e;
+      errEvent('Database part failed'); unsubCfg = null; cfgKey = ''; S.configState = 'error'; healCache(); draw();
+    });
   }
   /* This device's own sign-in went, or came back as another one (23 Dec 2026, docs/device-sessions.md). The rules refuse
      the roster and the PIN check to a device with no sign-in, whatever the kitchen PIN is. So connect()
@@ -593,11 +615,18 @@
   var liveFor = '';   // the device identity and person the live lists were started for (connect(), accessChanged())
   var unsubOrd = null, ordKey = '', ordSnap = {};
   var unsubW = null, wKey = '', unsubX = null, xKey = '', unsubXO = null, wSnap = {}, xSnap = {}, xoSnap = {};
+  /* Stops one live list, or sends the last write of a session. The Firestore SDK (10.14.1) throws from every one once its
+     own queue has failed, which stopped a lock with the page still showing (24 Dec 2026). A list let go hears nothing
+     more either way, and the book's own repair (healCache()) is asked for as it was when the error came out. */
+  function letGo(step) {
+    if (!step) return;
+    try { step(); } catch (e) { errEvent('Live list not stopped'); if (brokenCache(e)) healCache(); }
+  }
   /* Stops every live listener (kitchen PIN forgotten or moved), so nothing keeps reading the old PIN. */
   function stopLive() {
     stopGameReport();
     fnbReset();
-    [unsubCfg, unsubItems, unsubAct, unsubOrd, unsubW, unsubX, unsubXO].forEach(function (u) { if (u) u(); });
+    [unsubCfg, unsubItems, unsubAct, unsubOrd, unsubW, unsubX, unsubXO].forEach(letGo);
     unsubCfg = unsubItems = unsubAct = unsubOrd = unsubW = unsubX = unsubXO = null; S.xOpen = []; S.xOpenState = 'idle'; cfgKey = itemsKey = ordKey = wKey = xKey = '';
     Object.keys(liveT).forEach(function (k) { clearTimeout(liveT[k]); retryDone(k); }); liveT = {};
     cutStop();
@@ -1079,10 +1108,11 @@
     var keep = S.level === 'owner' && kitchenAccess() && !!unsubCfg && cfgKey === S.pin + '|kitchen' && liveFor === S.uid + '|' + S.who &&
       [S.itemsState, S.ordState, S.wState, S.xState].indexOf('error') < 0;
     if (keep) { if (S.configFull) seedPinOpen(); cutWatch(); try { window.dispatchEvent(new Event('lk-cfg')); } catch (e) {} }
-    else { stopLive(); connect(); }
-    notesInit();
-    if (window.LK_FN) window.LK_FN.watch();
-    if (window.LK_ERR) window.LK_ERR.kick();   // errors kept on this phone go once it may write (errSend())
+    else putAway('Live lists', function () { stopLive(); connect(); });
+    // each on its own: the page behind the lock is drawn again on lk-access, so that always goes
+    putAway('Notes', notesInit);
+    putAway('Functions list', function () { if (window.LK_FN) window.LK_FN.watch(); });
+    putAway('Error log', function () { if (window.LK_ERR) window.LK_ERR.kick(); });   // errors kept on this phone go once it may write (errSend())
     window.dispatchEvent(new Event('lk-access'));
   }
   // A selected staff name never inherits a Google account left on this browser.
@@ -1094,8 +1124,8 @@
     if (!here) lsSet('lk.auth.lock', String(Date.now()) + ':' + Math.random().toString(36).slice(2));
     // Local Google sign-out cannot wait for a network acknowledgement. The stable primary identity owns this
     // revocation, so its queued delete can still finish after the secondary account is gone.
-    if (!here && S.uid && S.pin) fb.ownerFs.deleteDoc(docRef('adminDevices', S.uid)).catch(function () {});
-    return fb.au.signOut(fb.ownerAuth);
+    if (!here && S.uid && S.pin) letGo(function () { fb.ownerFs.deleteDoc(docRef('adminDevices', S.uid)).catch(function () {}); });
+    try { return Promise.resolve(fb.au.signOut(fb.ownerAuth)); } catch (e) { return Promise.reject(e); }
   }
   var ownerPersistenceMode = '';
   function ownerPersistence() {
@@ -1212,7 +1242,9 @@
   }
   /* A slip that names a line a cook added (Added, Not saved) is theirs, so a locked screen or a PIN screen does not show
      it (#1211, 23 Dec 2026). On the prep pages toastHTML() leaves it out until they are back. Off them it sits on the
-     body: slipsLock() takes it away with the read-out words, and slipsBack() shows a Not saved one again after their PIN */
+     body: slipsLock() takes it away with the read-out words, and slipsBack() shows a Not saved one again after their PIN.
+     The same goes for every slip with an action (Undo) and for whatever was up when the screen locked (S.toastWas): the
+     words can name a job, and the next person must not tap it (24 Dec 2026). What the lock itself says stays */
   function slipShut() { return !!workLock() || !S.authed && !S.user; }
   // whose slip it is: the person under this kitchen PIN. Not the device's own sign-in, which can be a new one after the lock
   function slipOwner() { return [S.pin, S.who || ''].join('|'); }
@@ -1220,17 +1252,31 @@
      can be taken off the list or their name passed over without leave(), so one check, on every draw, slip and refusal:
      with somebody else signed in, the slip, the chip and the lines it named are gone (23 Dec 2026). */
   var slipFor = '';
-  function slipTurn() { if (slipFor && S.authed && S.who && slipFor !== slipOwner()) slipsGo(); }
-  function slipsGo() {
+  function slipTurn() { if (slipFor && S.authed && S.who && slipFor !== slipOwner()) slipsGo(slipFor.split('|')[1] === S.who); }
+  // somebody else is here, or nobody. slipHid(): and the slip up now is not for them
+  function slipOthers() { return slipShut() || !!slipFor && slipFor !== slipOwner(); }
+  function slipHid() { return slipOthers() && (S.toastMine === 1 || !!S.toastLine || !!S.toastAct && !S.toastBad || !!S.toastWas); }
+  // at a hand-over every slip goes, with the chip and the read-out words, before Signed out is said. same: only the
+  // kitchen PIN changed under the same person, so what they were just told stays, without the lines it named
+  function slipsGo(same) {
     slipFor = ''; plainKept = null; unsavedList = [];
-    if (S.toastMine || S.toastLine || plainMine || plainAct && plainAct.line) slipClear();
-    if (S.toastOld && S.toastOld.act.line) { clearTimeout(toastOldTimer); S.toastOld = null; }
+    if (!same || S.toastMine || S.toastLine || plainMine || plainAct && plainAct.line) slipClear();
+    if (S.toastOld && (!same || S.toastOld.act.line)) { clearTimeout(toastOldTimer); S.toastOld = null; }
+    if (!same) { sayNone(); formSlips().forEach(function (el) { el.textContent = ''; }); }
   }
+  // the recipe, drawing and function editors have a slip of their own on the page (js/manage.js, js/draw.js, js/fnedit.js)
+  function formSlips() { return Array.prototype.slice.call(document.querySelectorAll('.mg-toasts, .fe-toasts')); }
   function sayNone() { var el = document.getElementById('lk-live'); clearTimeout(sayT); if (el) el.textContent = ''; }
   function slipsLock() {
-    sayNone();
-    if (!plainEl || plainMine !== 1 && !(plainAct && plainAct.line)) return;
-    if (plainMine === 1) plainKept = { mine: slipOwner(), msg: plainEl.querySelector('.p-toast-msg').textContent, act: plainAct };
+    // Not saved: sign in again (2) names nothing and says what to do on the lock screen, so it stays
+    sayNone(); if (S.toast && S.toastMine !== 2) S.toastWas = true;
+    formSlips().forEach(function (el) {
+      var bad = el.querySelector('.p-toast-bad .p-toast-msg');
+      if (bad) plainKept = { mine: slipOwner(), msg: bad.textContent, act: { label: 'OK', fn: function () {} }, no: 0 };
+      el.textContent = '';
+    });
+    if (!plainEl || plainMine === 2) return;
+    if (plainMine === 1 || !plainMine && plainEl.querySelector('.p-toast-bad')) plainKept = { mine: slipOwner(), msg: plainEl.querySelector('.p-toast-msg').textContent, act: plainAct, no: plainMine };
     plainAway();
   }
   function slipsBack() {
@@ -1238,7 +1284,7 @@
     if (S.toastMine === 2) slipClear();   // Sign in again: done
     if (k) setTimeout(function () {
       var msg = typeof k.msg === 'function' ? k.msg() : k.msg;
-      if (msg && S.authed && k.mine === slipOwner()) { toast(msg, k.act, 0, 'bad'); slipMine(1); }
+      if (msg && S.authed && k.mine === slipOwner()) { toast(msg, k.act, 0, 'bad'); slipMine(k.no === 0 ? 0 : 1); }
     }, 400);
   }
   // 1: the slip names this cook's line. 2: it is about their line but names nothing. Both go when they leave (leave())
@@ -1269,13 +1315,15 @@
      an error: a red edge, and it stays until OK, a tap, a swipe or the next toast, never on a timer (before, a refused
      save went after 12 seconds and some errors after 3.5). A toast with a button shows its time left as a line. */
   function toast(msg, act, ms, kind) {
-    slipTurn(); if (S.authed) slipFor = slipOwner();
-    liveSay(msg + (act && act.label ? '. ' + act.label + ' is on screen.' : ''));
-    if (!S.root || !document.body.contains(S.root)) { plainToast(msg, ms, act, kind); return; }
+    slipTurn(); if (S.authed || S.user && act) slipFor = slipOwner();
+    // an answer that came after the lock, with an Undo: nobody here to read it or tap it
+    var late = !!act && kind !== 'bad' && slipShut();
+    if (!late) liveSay(msg + (act && act.label ? '. ' + act.label + ' is on screen.' : ''));
+    if (!S.root || !document.body.contains(S.root)) { if (!late) plainToast(msg, ms, act, kind); return; }
     if (S.toast && S.toastAct && !S.toastBad && S.toastAct !== act) { S.toastOld = { msg: S.toast, act: S.toastAct }; clearTimeout(toastOldTimer); toastOldTimer = setTimeout(function () { S.toastOld = null; draw(); }, 6000); }
     toastAt = Date.now(); toastScroll = document.scrollingElement ? { el: document.scrollingElement, y: document.scrollingElement.scrollTop } : null;
     S.toastBad = kind === 'bad'; S.toastLife = ms || (act ? 9000 : 3500);
-    S.toast = msg; S.toastAct = act || null; S.toastLine = act && act.line || ''; S.toastMine = 0; draw(); clearTimeout(toastTimer);
+    S.toast = msg; S.toastAct = act || null; S.toastLine = act && act.line || ''; S.toastMine = 0; S.toastWas = false; draw(); clearTimeout(toastTimer);
     if (!S.toastBad) toastTimer = setTimeout(function () { S.toast = ''; S.toastAct = null; draw(); }, S.toastLife);
   }
   function toastClass(act, bad, fresh) { return 'p-toast' + (act ? '' : ' p-toast-plain') + (bad ? ' p-toast-bad' : '') + (fresh ? ' p-toast-in' : ''); }
@@ -1290,7 +1338,7 @@
     return o.act.label === 'Undo' ? 'Undo ' + (/^[A-Z][a-z]/.test(o.msg) ? o.msg.charAt(0).toLowerCase() + o.msg.slice(1) : o.msg) : o.act.label + ': ' + o.msg;
   }
   function toastHTML() {
-    var shut = slipShut() || !!slipFor && slipFor !== slipOwner(), o = S.toastOld && !(shut && S.toastOld.act.line) ? S.toastOld : null, now1 = !!S.toast && !(shut && (S.toastMine === 1 || S.toastLine));
+    var o = S.toastOld && !slipOthers() ? S.toastOld : null, now1 = !!S.toast && !slipHid();
     if (!now1 && !o) return '';
     // the new toast comes first (screen readers and the tests meet it first); the stack shows the chip above it. The
     // older Undo keeps its own 6 seconds when a short toast after it goes first (4 Nov 2026, LF-02).
@@ -1430,6 +1478,8 @@
      device's sign-in; one that names nobody is nobody's. draftMine: its stored identity, pin|uid|person. draftSlot: where
      this person's own is kept. While another one is under the plain name, theirs has its own, so neither is replaced */
   function draftMine(v) { var a = String(v || '').split('|'); return !!v && a[0] === S.pin && a[a.length - 1] === (S.who || ''); }
+  // an editor's late save of its draft: not once its person has gone (24 Dec 2026). A lock keeps the person
+  function draftStays(v, turn) { return turn === handNo && draftMine(v) && !!(S.who || S.user || workLock()); }
   function draftSlot(key) {
     var own = key + '~' + slipOwner(), k = null;
     if (lsGet(own)) return own;
@@ -1897,7 +1947,7 @@
   // also a session only kept on the phone (a shared device asking who it is at the start of a new day)
   function sessDrop() {
     var kept = savedSession();
-    if (fb && S.uid && (S.sessUid === S.uid || kept && kept.uid === S.uid)) fb.fs.deleteDoc(sessRef()).catch(function () {});
+    if (fb && S.uid && (S.sessUid === S.uid || kept && kept.uid === S.uid)) letGo(function () { fb.fs.deleteDoc(sessRef()).catch(function () {}); });
     S.sessFor = ''; S.sessExp = 0; S.sessUid = ''; S.sessIssuedAt = null; S.sessMode = ''; S.grantExp = 0; lsSet('lk.prep.sess', '');
   }
   function pinAtOf(id) {
@@ -2025,7 +2075,7 @@
     shiftOpen(next.id, next.entry);
   }
   function shiftOpen(id, entry) {
-    if (!S.uid || !deviceReady()) { S.shiftPin = id; pickName(id); return; }
+    if (!S.uid || !deviceReady() || sdkDead) { S.shiftPin = id; pickName(id); return; }
     var f = fb.fs, uid = S.uid, exp = nextUnlock(now()), mode = deviceMode(), epoch = accessEpoch, turn = idTurn();
     function current() { return epoch === accessEpoch && uid === S.uid && turn === idTurn() && S.who === id && mode === deviceMode(); }
     clearPrivateCache(); noteClose('shut'); ksClose();
@@ -2068,7 +2118,7 @@
     return '<section class="p-card p-shift"><h2 class="p-h" id="rtitle" tabindex="-1">Tap your name</h2>' +
       '<p class="hint">Your name opens the book on this screen until ' + (w.late ? '04:00' : tmHHMM(shiftAtOf(S.config))) + '.</p>' +
       // the card shows with work waiting only when its person taps their name (shiftCardOn())
-      (waiting ? '<p class="p-err" role="status">' + esc(String(personName(waiting) || '').split(' ')[0]) + '\'s work is kept in this tab. ' + esc(String(personName(waiting) || '').split(' ')[0]) + ' taps their name to finish it.</p>' : '') +
+      (waiting ? '<p class="p-err" role="status">' + esc(heldText('shift')) + '</p>' : '') +
       '<div class="p-shift-names">' + l.map(function (x) {
         var chef = shiftChef(x.id), busy = S.shiftBusy === x.id, k = 'shift-name:' + x.id;
         return '<button type="button" class="p-shift-name' + armCls(k) + '" data-p="shift-name" data-id="' + esc(x.id) + '"' + (S.shiftBusy ? ' disabled' : '') + '>' +
@@ -2102,6 +2152,7 @@
       if (/^\d{4}$/.test(S.pf1)) { if (S.pinStep === 'enter') submitPin(); else focusK('pf2'); }
     }, function (e) {
       if (S.who !== id || (e && e.code === 'cancelled')) return;
+      if (brokenCache(e)) healCache();   // Try again then loads the book again
       var denied = !!e && e.code === 'permission-denied', refused = denied && asked === idTurn();
       if (denied && !refused && liveUid() && askTurn('pick')) { pickName(id, S.pf1); return; }
       S.pinStep = 'error'; S.pinOff = !refused && noSignal(e);
@@ -2259,11 +2310,22 @@
     if (w.step === 'set') { S.pinStep = 'error'; S.pinOff = false; }
     draw();
   }
+  /* The database part failed (sdkDead) while this PIN was being checked, or a name was: no answer comes any more, so the
+     card with Try again, which opens the book again (24 Dec 2026). Before, the box said it could not check, for ever. */
+  function pinDead() {
+    if (!S.who || S.authed || S.pinStep !== 'checking' && !pinsOut.some(function (w) { return w.step && w.step === S.pinStep && w.current(); })) return false;
+    pinsGo(pinsOut.slice()); S.tok = ''; S.pf1 = S.pf2 = S.pinMsg = pinLost = ''; S.pinStep = 'error'; S.pinOff = false; draw();
+    return true;
+  }
   function submitPin() {
     var id = S.who, p = who(), epoch = accessEpoch, uid = S.uid, mode = deviceMode(), turn = idTurn();
     function current() { return epoch === accessEpoch && uid === S.uid && turn === idTurn() && id === S.who && mode === deviceMode(); }
     function sent() { pinLost = ''; job = { id: id, turn: turn, step: S.pinStep, current: current, msg: 'Checking your PIN...' }; pinsOut.push(job); return job; }
-    function answered() { pinOff(job); return current(); }
+    // a failed database part gives no PIN answer: its card with Try again is up instead (pinDead())
+    function answered(e) {
+      if (e && brokenCache(e)) healCache(); else if (e && !e.code && sdkDead && current()) pinDead();
+      pinOff(job); return current() && S.pinStep !== 'error';
+    }
     var job, out = pinsOut.filter(function (w) { return w.step && w.step === S.pinStep && w.current(); })[0];
     if (!p) return;
     // one check at a time: the one on its way answers for this card, so a second tap sends nothing
@@ -2289,7 +2351,7 @@
             S.drinkAsk = ask ? 'first' : 'again'; if (ask) dkEdit();
             shiftAfterPin(id); signedIn(id, h); S.tok = h; bump({ visits: 1, lastSeen: now() });
           }, function (e) {
-            if (!answered() || e && e.code === 'cancelled') return;
+            if (!answered(e) || e && e.code === 'cancelled') return;
             // the PIN is saved, but this phone could not sign in yet (no Firebase sign-in, or no signal): type it again
             S.pinStep = 'enter'; S.pinAt = { id: id, at: setAt }; S.pf1 = S.pf2 = '';
             S.pinMsg = e && e.code === 'no-session' ? NO_SIGNIN : PIN_AGAIN;
@@ -2297,7 +2359,7 @@
             draw();
           });
         });
-      }).catch(function (e) { if (!answered() || e && e.code === 'cancelled') return; S.pinMsg = 'Could not save your PIN. If someone already set one for this name, pick the name again. Otherwise ask the head chef to reset your PIN, then set it within 30 minutes.'; draw(); });
+      }).catch(function (e) { if (!answered(e) || e && e.code === 'cancelled') return; S.pinMsg = 'Could not save your PIN. If someone already set one for this name, pick the name again. Otherwise ask the head chef to reset your PIN, then set it within 30 minutes.'; draw(); });
       return;
     }
     if (S.pinStep === 'enter') {
@@ -2323,14 +2385,14 @@
         var check = sessOpen(id, h, S.pinAt && S.pinAt.id === id ? S.pinAt.at : null);
         return check.then(function () { if (!answered()) return; lsSet(lockKey(), ''); shiftAfterPin(id); signedIn(id, h); bump({ visits: 1, lastSeen: now() }); },
           function (e) {
-            if (!answered() || e && e.code === 'cancelled') return;
+            if (!answered(e) || e && e.code === 'cancelled') return;
             S.tok = '';
             if (e && e.code === 'wait') { lastTry[id] = Date.now(); S.pinMsg = 'One try every 20 seconds. Wait a moment, then type it again.'; S.pf1 = ''; }
             else if (e && e.code === 'permission-denied') { S.pinAt = null; lockFail(); S.pinMsg = lockLeft() > 0 ? lockWait(lockLeft()) : 'That PIN is not right.'; S.pf1 = ''; }
             else S.pinMsg = 'Could not check your PIN. Check the connection.';
             draw();
           });
-      }).catch(function (e) { if (answered() && !(e && e.code === 'cancelled')) { S.pinMsg = 'Could not check your PIN. Try again.'; draw(); } });
+      }).catch(function (e) { if (answered(e) && !(e && e.code === 'cancelled')) { S.pinMsg = 'Could not check your PIN. Try again.'; draw(); } });
     }
   }
   function resume() {
@@ -2411,6 +2473,21 @@
   }
   /* a new kitchen day on a shared device: the person who signed in yesterday is not the person holding it today */
   function dayExpired() { return !!S.sessExp && S.sessExp <= now(); }
+  /* A form that is open can throw when it is asked for its unsaved work or put away (24 Dec 2026, docs/device-sessions.md).
+     It never stops the lock: what cannot be read counts as held, so it waits for its person's PIN, and Not me asks first.
+     The error log gets fixed words for each cause and which form, never the error, which can hold a recipe or a name. */
+  function lockHeld() { return draftsForUpdate(true, { say: 'Unsaved work not read at a lock' }); }
+  function lockReminder() {
+    try { return uploadDirty(); } catch (e) { errEvent('Sales reminder not read at a lock'); return true; }
+  }
+  // the batch sheet is a window over the page, so one that could not be put away is taken off the screen here
+  function labelsAway(options) {
+    if (!window.LK_PREP_EXPIRY_UI) return;
+    try { window.LK_PREP_EXPIRY_UI.reset(options); } catch (e) {
+      errEvent('Batch labels not put away');
+      document.querySelectorAll('dialog.px-sheet').forEach(function (d) { d.remove(); });
+    }
+  }
   /* a sign-out like Sign out (signOutPerson()): what was typed and not saved goes with the person, drafts too, so the next
      person never finds it (docs/private-kitchen-access.md). */
   function privacyLock(reason) {
@@ -2421,23 +2498,26 @@
     errEvent('Lock screen: ' + reason, errWho() + '. ' + (shared() ? 'Shared' : 'Personal') + ' device. Last used ' + Math.round((Date.now() - (+lsGet('lk.prep.seen') || lastAct)) / 60000) + ' min ago. Page ' + (location.hash || '#/') + '.');
     ssSet('lk.prep.nighthold', ''); ssSet('lk.prep.nightgap', '');   // Night close's hold ends with the session (nightHoldOn())
     // A new session may resume the same recorder's local words after the preference is read again.
-    if (uploadUI && uploadUI.draft) uploadUI.held = uploadDirty() && uploadUI.key === stableIdentity();
+    var typed = !!(uploadUI && uploadUI.draft) && lockReminder();
+    if (uploadUI && uploadUI.draft) uploadUI.held = typed && uploadUI.key === stableIdentity();
     uploadTrail = []; uploadTarget = null;
     // Wastage page reviews keep their own dated drafts and can be acknowledged while this lock is on.
-    S.lockHasDraft = !!(workLock() && S.lockHasDraft) || draftsForUpdate(true); S.lockIdentity = stableIdentity();
-    if (window.LK_PREP_EXPIRY_UI) window.LK_PREP_EXPIRY_UI.reset({ retainDraft: true, identity: S.lockIdentity });
+    S.lockHasDraft = !!(workLock() && S.lockHasDraft) || typed || lockHeld(); S.lockIdentity = stableIdentity();
+    labelsAway({ retainDraft: true, identity: S.lockIdentity });
     if (pt && pt.busy) pt.lockRetained = S.lockIdentity;
     // only the idle lock keeps this person's name on the shift card: a PIN reset, a removal or a handover drops it
     if (reason !== 'idle' && S.who) shiftDrop(S.who);
     S.lockRecorder = S.who || ''; S.shiftPin = ''; S.mSigning = S.mErr = ''; S.privacyLocked = true; S.lockReason = reason; S.authed = false; S.level = ''; S.grantExp = 0; accessEpoch++; digestMem = null; S.tmrPlan = null;
-    prepTickFaults.clear(); stopLive(); clearPrivateCache(); ptClose(true, true); ksClose(); noteClose('shut'); lmClose();
-    chefHistoryClear(); fdLast = []; fdClose(true, true); ajClose(true, true);
-    if (window.LK_UX) window.LK_UX.close();
-    if (shared()) { if (fb && S.uid && !sessMoved()) fb.fs.deleteDoc(sessRef()).catch(function () {}); dropGoogle(sessMoved()).catch(function () {}); }
+    prepTickFaults.clear(); stopLive(); clearPrivateCache(); chefHistoryClear(); fdLast = [];
+    sheetsAway();
+    if (shared()) { if (fb && S.uid && !sessMoved()) letGo(function () { fb.fs.deleteDoc(sessRef()).catch(function () {}); }); dropGoogle(sessMoved()).catch(function () {}); }
     // back on Today after the lock, and an add sheet open for a later day closes (its words stay in the box)
     if (S.pLog && S.pLogDay && S.pLogDay !== dayNow()) { S.pLog = false; ovDone('wsheet', true); }
     if (S.date !== dayNow()) { S.date = dayNow(); S.tab = ''; }
-    slipsLock(); admMark(false); featSync(); accessChanged(); draw(); whoSync();
+    // the lock card comes even when one of these throws: accessChanged() has the page drawn again behind
+    // the lock. A page that broke while it was being drawn does not keep the card away (rendering)
+    rendering = false;
+    [slipsLock, function () { admMark(false); }, featSync, accessChanged, draw, whoSync].forEach(function (step) { putAway('Lock screen', step); });
     if (S.who) pickName(S.who);
   }
   function idleLock() { privacyLock('idle'); }
@@ -2465,18 +2545,72 @@
      29 Oct 2026: also the waste reason sheet, which kept the next person's Sign out and the self-update waiting; the
      section typed on the prep list, which went on the next person's lines; and an open recipe, drawing or function
      form, which the page closing after the sign-out kept as a draft again for the next person) */
+  /* Each page's own clean-up at a hand-over, one at a time (24 Dec 2026, docs/device-sessions.md): one that throws never
+     stops the pages after it or the sign-out. A page clears its words before any step that can throw, and checks whose
+     they are again when it opens. fresh: what cannot be cleared is dropped, so it loads new for the next person. */
+  function putAway(form, step, fresh) {
+    try { step(); return true; } catch (e) { errEvent('Open form not put away', form); if (fresh) try { fresh(); } catch (x) {} return false; }
+  }
+  // the open lists and sheets over the page. A list whose own close fails is taken off the screen
+  function listsAway() { document.querySelectorAll('dialog.ux-picker:not([id^="lk-device"])').forEach(function (d) { d.remove(); }); }
+  /* Every kind of sheet sheetOpen() knows, each closed on its own, at a lock and at a hand-over (24 Dec 2026): one that
+     stayed kept the last person's day, page, video or list over the PIN box. tests/lock-sheets.test.js opens each kind and
+     locks, and fails when sheetOpen() names one it does not know. Each takes its own Back step off, so the next person's
+     Back is an ordinary one. The next sheet waiting (sheetNext()) is not shown to
+     the person who is going. The sheets drawn in the page (Add to prep and the like) go with the page. */
+  var sheetsShut = false;
+  // a sheet whose own close fails is taken off the screen here
+  function sheetOff(el, cls) { if (el && el.parentNode) el.parentNode.removeChild(el); if (cls) document.documentElement.classList.remove(cls); }
+  function sheetsAway() {
+    sheetsShut = true;
+    [[function () { ptClose(false, true); }, function () { sheetOff(ptPop, 'sheet-open'); ptPop = null; }],
+      [ksClose, function () { sheetOff(ksPop, 'ks-open'); ksPop = null; }],
+      [function () { noteClose('shut'); }, function () { sheetOff(npop, 'note-open'); npop = null; }],
+      [lmClose, function () { sheetOff(document.getElementById('lm-sheet'), 'sheet-open'); }],
+      [function () { fdClose(true); }, function () { sheetOff(document.getElementById('fd-sheet'), 'sheet-open'); }],
+      [function () { ajClose(true); }, function () { sheetOff(document.getElementById('aj-sheet'), 'sheet-open'); }],
+      [function () { tmDayClose(false, true); }, function () { sheetOff(tmPop, 'tm-open'); tmPop = null; }],
+      [function () { gzClose(); }, function () { sheetOff(gz && gz.el, 'gz-open'); gz = null; }],
+      [function () { gvClose(); }, function () { sheetOff(gv && gv.el, 'gz-open'); gv = null; }],
+      [function () { hqClose(); }, function () { sheetOff(hqPop); hqPop = null; }],
+      [function () { mlPopClose(); }, function () { sheetOff(mlPop); mlPop = null; }],
+      // the ones other files draw close themselves on lk-access too, but that comes last and can be stopped on its way
+      [function () { if (window.LK_FN && window.LK_FN.sheetAway) window.LK_FN.sheetAway(); }, function () { sheetOff(document.querySelector('.fn-pop')); }],
+      [function () { if (window.LK_APP && window.LK_APP.menuAway) window.LK_APP.menuAway(); }, function () { sheetOff(document.querySelector('dialog.wm-wrap')); }],
+      [function () { if (coolingController && coolingController.shut) coolingController.shut(); }, function () { sheetOff(document.querySelector('.cooling-wrap'), 'cooling-open'); }],
+      [function () { if (window.LK_SEASON && window.LK_SEASON.busy()) window.LK_SEASON.end(); }, function () { sheetOff(document.querySelector('.ys-st'), 'ys-on'); }],
+      [function () { if (window.LK_CLEANING && window.LK_CLEANING.sheetAway) window.LK_CLEANING.sheetAway(); }, function () { sheetOff(document.getElementById('cln-worker-sheet'), 'sheet-open'); }]
+    ].forEach(function (s) { putAway('Open sheet', s[0], s[1]); });
+    putAway('Open list', function () { if (window.LK_UX) window.LK_UX.close(); }, listsAway);
+    recPrintAway();
+    // any other window over the page (Update now's question, changing this device) closes as with Escape. Only a new
+    // device's first question stays: there is no person on it yet
+    document.querySelectorAll('dialog[open]').forEach(function (d) {
+      if (d.id === 'lk-device-choice' && !deviceReady()) return;
+      putAway('Open list', function () { d.dispatchEvent(new Event('cancel', { cancelable: true })); });
+      if (d.open) sheetOff(d);
+    });
+    sheetsShut = false;
+  }
+  /* The hand-overs since the book opened (24 Dec 2026): one more at every Sign out, Not me, other name and change of
+     device, never at a lock. A form keeps the number it opened with, so one that could not be put away is not given back
+     to anybody, the same person signed in again included, and saves no draft late (draftStays()). */
+  var handNo = 0;
+  function handOver() { return handNo; }
   function leave() {
-    slipsGo(); sayNone();
+    var signed = !!(S.authed || S.user || workLock());
+    handNo++;
+    slipsGo();
     pinsGo(pinsOut.slice()); pinLost = '';
     supplierPrepDraft = nightBookTrip = null; nightHeld = {};
     uploadUI = null; uploadTrail = []; uploadTarget = null; svStop('uploads');
-    if (window.LK_PREP_EXPIRY_UI) window.LK_PREP_EXPIRY_UI.reset();
-    ptClose(true, true);
+    labelsAway();
+    sheetsAway();
     cleaningAttempts = Object.create(null); cleaningActionAttempts = Object.create(null);
     S.privacyLocked = false; S.unlocking = false; S.lockRecorder = ''; S.lockHasDraft = false; S.lockIdentity = ''; S.workNotice = ''; S.grantExp = 0;
-    S.ctab = 'dashboard'; S.cgLast = {}; S.cDate = ''; chefHistoryClear(); fdLast = []; fdClose(true, true);
+    S.ctab = 'dashboard'; S.cgLast = {}; S.cDate = ''; chefHistoryClear(); fdLast = [];
     S.mSigning = S.mErr = ''; prepTickFaults.clear(); accessEpoch++; digestMem = null;   // the day digests read for the person before
-    stopLive(); if (coolingController) coolingController.stop(); clearPrivateCache();
+    stopLive(); putAway('Cooling', function () { if (coolingController) coolingController.stop(); }, function () { coolingController = null; }); clearPrivateCache();
     S.text = S.qty = S.otext = S.oqty = ''; S.wf = { text: '', amt: '', unit: 'kg', reason: '', sec: '', act: '' }; S.xf = xBlank();
     if (mlf) mlf.text = '';
     S.config = null; S.configFull = false; S.configState = 'idle'; S.past = []; S.pastFor = ''; S.week = null; S.ordHist = []; S.ordHistFor = ''; S.wSum = S.xSum = S.wStats = S.xStats = S.wNote = null;
@@ -2487,13 +2621,25 @@
     S.pastBusy = S.minsBusy = S.viewBusy = S.missBusy = S.useBusy = false; S.pastPart = null; S.ordStats = null; S.views = S.misses = null; S.viewErr = S.missErr = S.useErr = S.wReviewErr = false; S.wReview = null; S.wReviewFor = S.wNoteFor = '';
     svReset(); S.items = []; S.tmrPlan = null; S.ordLines = []; S.ordAll = []; S.wLines = []; S.xLines = []; S.notes = null; S.notesBusy = false; S.nSaving = false; S.notesFor = ''; S.nPast = null; S.nPastOpen = false; S.nSeen = null; S.nPrivateError = ''; S.mins = null; S.guides = null; S.activity = []; S.actState = ''; S.hist = {}; S.stats = null;
     ['lk.fn', 'lk.mail.sent', 'lk.drinks', 'lk.guides', 'lk.notes', 'lk.minutes'].forEach(function (k) { lsSet(k, ''); });
- if (psModule()) psModule().reset(); psView = 'work'; psError = false; psRolloutBusy = psRolloutBad = false; psRolloutMessage = ''; psRolloutTarget = false; if (window.LK_INTELLIGENCE) window.LK_INTELLIGENCE.reset(); if (window.LK_PROOFREADER) window.LK_PROOFREADER.reset(); proofRepairStamp = {}; if (window.LK_DELIVERY) window.LK_DELIVERY.reset(); if (window.LK_CLEANING) window.LK_CLEANING.reset(); if (window.LK_SUP) window.LK_SUP.reset(true); if (supplierService) supplierService.reset();
-    // an editor an older copy of its file has no drop(): it closes as before
-    if (window.LK_MG && window.LK_MG.drop) window.LK_MG.drop(); if (window.LK_FE && window.LK_FE.drop) window.LK_FE.drop();
-    if (window.LK_UX) window.LK_UX.close();
-    if (S.sheet) { S.sheet = ''; ovDone('reason'); } S.section = ''; S.secTyped = false;
-    if (S.wLog || S.wRv || S.xLog || S.pLog || S.oLog) { S.wLog = S.wRv = S.xLog = S.pLog = S.oLog = false; ovDone('wsheet'); }
-    sessDrop(); ksClose(); noteClose('shut'); lmClose(); S.nJust = null; S.guestIn = false; lsSet('lk.prep.guest', ''); S.drinkAsk = ''; S.who = ''; S.authed = false; S.pinStep = ''; S.staffOpen = false; S.minOpen = false; S.notesOpen = false; S.draft = null; S.nf = null; S.nOpen = false; S.mf = null; S.gf = null; S.gfSnap = ''; S.cutDraft = null; S.cutSnap = ''; S.bulk = ''; rvClear(true); rvClear(false); S.recipeOpen = false; S.recipeSearch = ''; S.recipeAll = false; tdReset(); tmReset(); dkf = null; dkSnap = ''; dkEditing = false; dkMsg = ''; dkOpen = ''; lsSet('lk.prep.who', ''); lsSet('lk.prep.tok', ''); resumed = true; featSync(); draw(); whoSync(); accessChanged(); }
+    psView = 'work'; psError = false; psRolloutBusy = psRolloutBad = false; psRolloutMessage = ''; psRolloutTarget = false; proofRepairStamp = {};
+    var clean = [
+      putAway('Prep standards', function () { if (psModule()) psModule().reset(); }, function () { window.LK_PREP_STANDARDS = null; }),
+      putAway('Admin insights', function () { if (window.LK_INTELLIGENCE) window.LK_INTELLIGENCE.reset(); }, function () { window.LK_INTELLIGENCE = null; }),
+      putAway('Proofreader', function () { if (window.LK_PROOFREADER) window.LK_PROOFREADER.reset(); }, function () { window.LK_PROOFREADER = null; }),
+      putAway('Delivery', function () { if (window.LK_DELIVERY) window.LK_DELIVERY.reset(); }),
+      putAway('Cleaning', function () { if (window.LK_CLEANING) window.LK_CLEANING.reset(); }),
+      putAway('Suppliers', function () { if (window.LK_SUP) window.LK_SUP.reset(true); }),
+      putAway('Supplier list', function () { if (supplierService) supplierService.reset(); }, function () { supplierService = supplierToolsPromise = null; }),
+      // an editor an older copy of its file has no drop(): it closes as before
+      putAway('Recipes', function () { if (window.LK_MG && window.LK_MG.drop) window.LK_MG.drop(); }),
+      putAway('Functions', function () { if (window.LK_FE && window.LK_FE.drop) window.LK_FE.drop(); })
+    ].every(Boolean);
+    if (S.sheet) { S.sheet = ''; ovDone('reason', false, true); } S.section = ''; S.secTyped = false;
+    if (S.wLog || S.wRv || S.xLog || S.pLog || S.oLog) { S.wLog = S.wRv = S.xLog = S.pLog = S.oLog = false; ovDone('wsheet', false, true); }
+    sessDrop(); S.nJust = null; S.guestIn = false; lsSet('lk.prep.guest', ''); S.drinkAsk = ''; S.who = ''; S.authed = false; S.pinStep = ''; S.staffOpen = false; S.minOpen = false; S.notesOpen = false; S.draft = null; S.nf = null; S.nOpen = false; S.mf = null; S.gf = null; S.gfSnap = ''; S.cutDraft = null; S.cutSnap = ''; S.bulk = ''; rvClear(true); rvClear(false); S.recipeOpen = false; S.recipeSearch = ''; S.recipeAll = false; tdReset(); tmReset(); dkf = null; dkSnap = ''; dkEditing = false; dkMsg = ''; dkOpen = ''; lsSet('lk.prep.who', ''); lsSet('lk.prep.tok', ''); resumed = true; rendering = false;
+    [featSync, draw, whoSync, accessChanged].forEach(function (step) { putAway('Lock screen', step); });
+    if (!clean && signed) formDraftsGo();   // a form still open closes with the page, just now, and keeps its words on the device
+  }
   /* The chef mark's menu (js/app.js) asks what to show: Meeting minutes for everyone (when the page is on), and for the
      head chef and sous chefs Shift pings and Manage staff (22 Oct 2026: the Minutes register is "See who has signed" at
      the top of Meeting minutes). head: no Kitchen mail, the head chef's mail is read in the admin panel. tab: the head
@@ -3003,16 +3149,17 @@
      Not you?, the idle lock, the head chef's Google account signing out with nobody on a PIN, and a shared device that
      opens on a new kitchen day or after its idle time (resume(), 29 Oct 2026), also when only the head chef's Google
      account was on it. */
+  function formDraftsGo() { Object.keys(LS || {}).forEach(function (k) { if (/^lk\.(fe|mg|dw)\.draft\./.test(k)) lsSet(k, ''); }); }
   function forgetMine(id) {
     try {
-      Object.keys(LS || {}).forEach(function (k) { if (/^lk\.(fe|mg|dw)\.draft\./.test(k)) lsSet(k, ''); });
+      formDraftsGo();
       var l = mlSentAll(); if (l.some(function (x) { return x && x.w === id; })) mlSentSave(l.filter(function (x) { return x && x.w !== id; }));
     } catch (e) {}
   }
   function signOutPerson(force, quiet) {
     if (!S.authed && !S.user && !workLock()) return true;
     if (sendingNow()) { if (force) privacyLock('handover'); toast('Not sent yet. Sign in as the same person to finish sending.'); return false; }
-    if (!force && window.LK_PREP.unsaved()) return false;
+    if (!force && askFirst()) return false;
     forgetMine(S.who);
     errEvent('Signed out', errWho() + (force ? '. Tapped Sign out.' : '. Handed over.'));
     S.picking = true; S.pending = null; leave(); S.signFrom = 'start'; dropGoogle().then(accessChanged).catch(function () { toast('Sign-out could not finish. Close this tab before handing over the device.', { label: 'OK', fn: function () {} }, 0, 'bad'); }); if (!quiet) toast('Signed out. Hand the phone over.');
@@ -3027,18 +3174,18 @@
      phone a sign-out does not lose that change while the tab stays open. */
   function notSaved() { return unsavedHere() || draftWaits() ? 'Not saved' : 'Not sent'; }
   /* A recipe, drawing or function draft kept on this device with something in it (24 Dec 2026). Its editor may not be
-     loaded, and a hand-over clears every one of them, whoever kept it (forgetMine()), so Not me and another name ask
-     first, like any unsaved work, and the second tap goes on. It is safe on the device, so it holds no reload and keeps
-     the names on the card. New function keeps an untouched form at once: only what differs from that one counts, and a
-     field added later counts by itself. One that cannot be read does not ask. */
+     loaded, and a hand-over clears every one of them, whoever kept it (forgetMine()), so Sign out, Not me, another
+     name and changing this device ask first, like any unsaved work, and the second tap goes on. It is safe on the
+     device, so it holds no reload and keeps the names on the card. New function keeps an untouched form at once: only
+     what differs from that one counts, and a field added later counts by itself. A drawing says so itself (plain, js/draw.js); one kept before that word was there asks. One that cannot be read does not ask. */
   var FN_UNTOUCHED = { mode: 'all', n: '3', gap: '30' };   // the rest of blank() in js/fnedit.js is empty
   function filled(v) { return v && typeof v === 'object' ? Object.keys(v).some(function (k) { return filled(v[k]); }) : typeof v === 'string' ? !!v.trim() : !!v; }
   function draftWaits() {
-    return !!workLock() && Object.keys(LS || {}).some(function (k) {
+    return (S.authed || !!S.user || !!workLock()) && Object.keys(LS || {}).some(function (k) {
       if (!/^lk\.(fe|mg|dw)\.draft\./.test(k)) return false;
       try {
         var v = JSON.parse(lsGet(k)), d = v.d || {};
-        return v.isNew ? Object.keys(d).some(function (f) { return d[f] !== FN_UNTOUCHED[f] && filled(d[f]); }) : filled(v.e) || filled(v.els) || filled(v.d);
+        return v.isNew ? Object.keys(d).some(function (f) { return d[f] !== FN_UNTOUCHED[f] && filled(d[f]); }) : filled(v.e) || filled(v.els) || k.indexOf('lk.dw.') === 0 && v.plain !== true || filled(v.d);
       } catch (e) { return false; }
     });
   }
@@ -3122,7 +3269,7 @@
       if (t.retired) return; t.retired = true; writeTickets.splice(writeTickets.indexOf(t), 1);
       if (t.phase === 'acked' && !t.look) t.resolve(); else t.reject({ code: 'cancelled', definite: true, terminalWork: true, dropped: true });
     });
-    if (coolingController && coolingController.drop) coolingController.drop();
+    putAway('Cooling', function () { if (coolingController && coolingController.drop) coolingController.drop(); });
     notifySent();
     // the answers run while the screen is still locked, so a save that follows on from one is refused (recoverCommit())
     setTimeout(done, 0);
@@ -3166,7 +3313,7 @@
      proof) and helpers as the prep pages, so the rules and the "Not sent" handling are the same. */
   function bookApi() {
     return {
-      identity: stableIdentity, workLock: workLock, writeContext: writeContext, draftMine: draftMine, draftSlot: draftSlot,
+      identity: stableIdentity, workLock: workLock, writeContext: writeContext, draftMine: draftMine, draftStays: draftStays, draftSlot: draftSlot, handOver: handOver,
       ready: function () { return sdk().then(function () { return fb; }); },
       W: W, docRef: docRef, colRef: colRef,
       fs: function () { return fb.fs; }, db: function () { return fb.db; },
@@ -3810,7 +3957,7 @@
   }
   function nightBookReturnReady(book) {
     if (sendingNow() || location.hash !== '#/' + book) return false;
-    if (book === 'cleaning') return !window.LK_CLEANING || !window.LK_CLEANING.dirty();
+    if (book === 'cleaning') return !window.LK_CLEANING || !formAsks('Cleaning', function () { return window.LK_CLEANING.dirty(); });
     if (S.name !== book || nightBookDirty(book)) return false;
     if (S.pLog || S.oLog || S.wLog) wSheetClose(true);
     return true;
@@ -7404,10 +7551,24 @@
   function pinGoLabel() { var back = !blockedRecorder() && !homeNext(S.who) && lastNext(S.who); return blockedRecorder() ? 'Resume your work' : homeNext(S.who) ? 'Open Home' : back ? lastLabel(back) : openLabel(); }
   // whose work the lock screen keeps, and the way in for everyone else (dropHeld(), 11 Dec 2026)
   // gone: the person was taken off the list since (Stopped working here), so their PIN no longer finishes it
-  function heldLine(gone) {
+  // way: '' the PIN card, 'gone', or 'shift' for the shift card, where a cook taps their name
+  function heldText(way) {
     var first = heldFirst();
-    return first ? esc(first) + '\'s work is kept in this tab. ' + (gone ? '' : esc(first) + '\'s PIN finishes it. ') + 'Not ' + esc(first) + '? Tap Not me twice to let it go.' :
-      'Your work is kept in this tab. Enter the same person\'s PIN to finish. Keep the book open.';
+    if (!first) return 'Your work is kept in this tab. Enter the same person\'s PIN to finish. Keep the book open.';
+    return first + '\'s work is kept in this tab. ' + (way === 'shift' ? first + ' taps their name to finish it.' :
+      (way === 'gone' ? '' : first + '\'s PIN finishes it. ') + 'Not ' + first + '? Tap Not me twice to let it go.');
+  }
+  function heldLine(gone) { return esc(heldText(gone ? 'gone' : '')); }
+  /* Update now behind a lock that keeps somebody's work (24 Dec 2026, confirmUpdate() in js/upkeep.js): it never offers to
+     discard it. The slip says whose work waits, in the lock card's own words, and Not me stays the one way to let it go.
+     false: not behind a lock, so Update now asks as it does for the person signed in. quiet: only the answer, no slip.
+     A failure slip the lock hides keeps its place: these words go beside it, and it is there again after the PIN */
+  function heldSay(quiet) {
+    if (!heldHere()) return false;
+    if (quiet) return true;
+    var msg = heldText(shiftCardOn() ? 'shift' : who() ? '' : 'gone');
+    if (S.toast && S.toastBad && slipHid()) { liveSay(msg); plainToast(msg, 9000); } else toast(msg, null, 9000);
+    return true;
   }
   function gateHTML() {
     return '<section class="p-card"><h2 class="p-h" id="rtitle" tabindex="-1">Kitchen PIN</h2><p class="hint">' + (S.name === 'admin' ? 'The admin panel needs the kitchen PIN on this device once, then the head chef\'s Google sign-in.' : 'Enter the kitchen PIN to open the prep list, orders, wastage, transfers, minutes and guides. This device remembers it.') + '</p>' +
@@ -8395,7 +8556,7 @@
     return shift ? [dayNow(),p.id,assigned.id,shift].join('.') : '';
   }
   var pxAdapter = {
-    active: pxActive, identity: stableIdentity, esc: esc, draw: draw, day: dayNow, short: dayShort, shift: pxShift,
+    active: pxActive, identity: stableIdentity, handOver: handOver, esc: esc, draw: draw, day: dayNow, short: dayShort, shift: pxShift,
     permissions: function () { return { tick: can('tick'), add: can('add') }; },
     wastage: function (name) { return { units: UNITS, reasons: REASONS, big: W_BIG, unit: (wLastAll(name) || {}).unit || '' }; },
     time: now,
@@ -9069,7 +9230,7 @@
   }
   function psClearChart() {
     var p = psModule();
-    if (p && p.clearChart) p.clearChart();
+    if (p && p.clearChart) putAway('Prep standards', function () { p.clearChart(); });
     if (LVR) delete LVR['ps-chart'];
     if (LV) delete LV['ps-chart'];
   }
@@ -9273,7 +9434,7 @@
     var app = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone ? ' app' : '';
     return (d + (b ? ' ' + b : '') + app).slice(0, 60);
   }
-  function errEvent(msg, detail) { if (window.LK_ERR && window.LK_ERR.event) window.LK_ERR.event(msg, detail); }
+  function errEvent(msg, detail) { try { if (window.LK_ERR && window.LK_ERR.event) window.LK_ERR.event(msg, detail); } catch (e) {} }   // the log never stops a lock
   // who an event happened to, for the admin only: their name and role, or that nobody was signed in
   function errWho() { var p = S.who && who(); return p ? (p.name || S.who) + ' (' + (p.role || 'staff') + ')' : S.user ? 'Owner, Google only' : 'Nobody signed in'; }
   function errRole() { var p = me(); return !p ? '' : functionOnly() ? 'function' : String(p.role || 'staff').slice(0, 12); }
@@ -10408,13 +10569,15 @@
     }
     return out;
   }
+  // the paper's own copy of the records: gone after printing, at a lock and at a hand-over (sheetsAway())
+  function recPrintAway() { var el = document.getElementById('rec-print'); document.body.classList.remove('rec-printing'); if (el) el.remove(); }
   function recPrint(kind) {
     if (!recOutputAllowed(kind)) return;
-    var old = document.getElementById('rec-print'); if (old) old.remove();
+    recPrintAway();
     var el = document.createElement('div'); el.id = 'rec-print';
     el.innerHTML = recPrintText(kind).map(function (x) { return x[0] === 'h' ? '<h1>' + esc(x[1]) + '</h1>' : x[0] === 'd' ? '<h2>' + esc(x[1]) + '</h2>' : '<p>' + esc(x[1]) + '</p>'; }).join('');
     document.body.appendChild(el); document.body.classList.add('rec-printing');
-    var done = function () { document.body.classList.remove('rec-printing'); el.remove(); window.removeEventListener('afterprint', done); };
+    var done = function () { if (el.isConnected) recPrintAway(); window.removeEventListener('afterprint', done); };
     window.addEventListener('afterprint', done);
     try { window.print(); } catch (e) { done(); }
   }
@@ -10718,8 +10881,9 @@
   function draftDirty() { return !!S.draft && JSON.stringify(S.draft) !== S.draftSnap; }
   /* The admin drafts not saved yet: the staff list and Add several names, minutes, a ping, a guide and the order
      cut-offs. They live in this tab's memory only and stay there on every page, so a reload or closing the tab asks
-     first wherever the book is (28 Oct 2026, typedHere(); before, only the staff list did, and only on its own page). */
-  function draftsDirty() { return draftDirty() || !!String(S.bulk || '').trim() || mfDirty() || nfDirty() || gfDirty() || cutDirty(); }
+     first wherever the book is (28 Oct 2026, typedParts(); before, only the staff list did, and only on its own page). */
+  // the admin drafts, one question each (typedParts())
+  function draftParts() { return [draftDirty, function () { return String(S.bulk || '').trim(); }, mfDirty, nfDirty, gfDirty, cutDirty]; }
   function staffHTML() {
     return '<div class="p-admin p-staff-page"><h2 class="p-h" id="rtitle" tabindex="-1">Manage staff</h2>' + prepLeaveHTML('staff-close') + staffContentHTML() + '</div>';
   }
@@ -10828,7 +10992,8 @@
     var fk = S.name === 'guides' || S.name === 'minutes' ? S.name : '';
     if (fk && !featOn(fk)) { if (S.configState === 'ok' || featHave[fk] === false) return notYetHTML(fk); if (S.configState !== 'error') return loadingHTML(); }
     // guides need only the kitchen PIN (reading, like the recipes); a list kept on the phone shows straight away, even with no signal
-    if (S.name === 'guides' && (S.guides || S.configState === 'ok')) return guidesPageHTML();
+    // (not behind a lock: with the settings in error as well, that is the card with Try again below)
+    if (S.name === 'guides' && privateAccess() && (S.guides || S.configState === 'ok')) return guidesPageHTML();
     if (S.configState === 'error') return '<section class="p-card"><h2 class="p-h" id="rtitle" tabindex="-1">Prep book</h2><p class="p-err">' + (quotaOn() ? esc(quotaText()) : 'Could not connect. Check the connection and try again.') + '</p><div class="btn-row"><button type="button" class="btn dark" data-p="retry">Try again</button></div></section>';
     if (S.configState !== 'ok') return loadingHTML();
     // The roster let this person into the kitchen pages and the kitchen's own settings are asked for on the next turn
@@ -11005,7 +11170,7 @@
       if (S.root.querySelector('[data-wait], .ink-skeleton')) { clearTimeout(waitGone); waitGone = 0; }
       else if (!waitGone) waitGone = setTimeout(function () { waitGone = 0; if (S.root && !S.root.querySelector('[data-wait], .ink-skeleton')) waitDone(); }, 400);
     }
-    if (S.toast) plainAway();
+    if (S.toast && !slipHid()) plainAway();   // one hidden by a lock covers nothing
     S.root.classList.toggle('is-book', S.name === 'prep' && !!S.root.querySelector('.nb'));
     document.documentElement.classList.toggle('sheet-open', !!S.root.querySelector('.sheet') || !!ptPop);
     if (S.name === 'prep') syncDoneHistory();
@@ -11027,7 +11192,7 @@
         history.scrollTop = sameTick ? sameTick.offsetTop - tickOffset : historyY;
       }
     }
-    if (window.LK_UX) window.LK_UX.enhance(S.root);
+    putAway('Open list', function () { if (window.LK_UX) window.LK_UX.enhance(S.root); });   // the PIN box is on this page too
     if (teamHere()) tmRestoreView();
     if (key === 'p-quick-find' && !quickFind) {
       var quickBack = quickFocusBack();
@@ -11113,7 +11278,7 @@
     return S.ordState === 'ok' && fn && fn.state === 'ok' ? 'ready' : 'loading';
   }
   function fnbReset() {
-    if (fnbParts) fnbParts.forEach(function (part) { if (part.stop) part.stop(); });
+    if (fnbParts) fnbParts.forEach(function (part) { letGo(part.stop); });
     fnbScope = ''; fnbVisit++; fnbParts = new Map(); fnbDocs = Object.create(null);
     clearTimeout(liveT && liveT.fnorders); if (liveT) delete liveT.fnorders;
     retryDone('fnorders');
@@ -13882,6 +14047,7 @@ if (list.length) sg('oreg', 's');
   // also while an Undo or OK toast is up, so nothing covers the Undo (the minute tick opens what waited)
   function sheetBusy() { return sheetOpen() || ksWait || ovBack || dkFirstUp() || !!S.toastAct || !!plainAct || document.visibilityState === 'hidden' || typing(); }
   function sheetNext() {
+    if (sheetsShut) return;   // a lock or a hand-over is closing them all (sheetsAway())
     if (ovBack) { nextWait = true; return; }
     nextWait = false;
     if (ksWant && !sheetOpen() && !dkFirstUp()) { ksWant = false; ksOpen(); if (ksPop) return; }
@@ -16086,7 +16252,9 @@ if (list.length) sg('oreg', 's');
     try { history.pushState(Object.assign({}, history.state || {}, { lkOv: k }), '', location.href); } catch (e) {}
   }
   // ovBack: our own Back is on its way; the next sheet waits for it (sheetNext), or that Back would close the new sheet
-  function ovDone(k, noBack) {
+  // under: a hand-over closes this sheet and the list over it at once, so its own step comes off once the list's has gone
+  var ovUnder = '';
+  function ovDone(k, noBack, under) {
     if (ovOn !== k) return; ovOn = ''; ovClose = null; if (noBack) return;
     try {
       if (history.state && history.state.lkOv === k) {
@@ -16095,7 +16263,7 @@ if (list.length) sg('oreg', 's');
         Promise.resolve().then(function () { if (ovBack) ovScroll = { x: window.scrollX, y: window.scrollY }; });
         history.back();
         clearTimeout(ovBackT); ovBackT = setTimeout(ovLanded, 600);   // in case the Back never reports back
-      }
+      } else if (under && ovBack) ovUnder = k;
     } catch (e) { ovBack = false; ovScroll = null; }
   }
   // A jump waits until Back has restored the sheet's opening scroll position, then moves to its heading.
@@ -16112,7 +16280,11 @@ if (list.length) sg('oreg', 's');
     if (w && nextWait) sheetNext();
   }
   window.addEventListener('popstate', function () {
-    if (ovBack) { ovLanded(); return; }
+    if (ovBack) {
+      var under = ovUnder; ovUnder = '';
+      if (under && history.state && history.state.lkOv === under) { history.back(); return; }
+      ovLanded(); return;
+    }
     var k = ovOn, close = ovClose; ovOn = ''; ovClose = null;
     if (close) close();
     else if (k === 'gz' && gz) gzClose(true);
@@ -16891,7 +17063,7 @@ if (list.length) sg('oreg', 's');
   }
   // the shared ticks changed on this phone: the bar, the tick lists and the card in Supplier order (lk-cut) follow
   function cutShow() { cutPaint(); if (S.name === 'orders' || todoHere()) draw(); try { window.dispatchEvent(new Event('lk-cut')); } catch (e) {} }
-  function cutStop() { if (cutSub) cutSub(); cutSub = null; cutSubKey = ''; cutSeen = {}; cutState = 'loading'; }
+  function cutStop() { letGo(cutSub); cutSub = null; cutSubKey = ''; cutSeen = {}; cutState = 'loading'; }
   // the ticks are not in from the server yet (no signal): said on the bar and above the tick list
   var CUT_OFF = 'No signal. Orders ticked on other phones show when the phone is back online.';
   // what is ticked: { '<supplier id>|<cut-off day>': { by, at } }
@@ -18576,7 +18748,7 @@ if (list.length) sg('oreg', 's');
     if (!ksPop) return;
     ovDone('ks', noBack);
     var old = ksPop; ksPop = null; old.remove();
-    var picker = ksAdaptive; ksAdaptive = null; if (picker) picker.close();
+    var picker = ksAdaptive; ksAdaptive = null; if (picker) putAway('Open list', function () { picker.close(); }, listsAway);
     document.documentElement.classList.remove('ks-open');
     if (ksPrev && ksPrev.focus && document.body.contains(ksPrev)) { try { ksPrev.focus({ preventScroll: true }); } catch (e) {} }
     ksPrev = null;
@@ -18777,6 +18949,7 @@ if (list.length) sg('oreg', 's');
     if (a === 'recipe-all') { S.recipeAll = true; draw(); var rse2 = S.root.querySelector('#p-rs'); if (rse2) rse2.focus({ preventScroll: true }); return; }
     if (a === 'pin-go') { submitKitchenPin(); return; }
     // head chef only (admin Tools tab): this device forgets the kitchen PIN and goes to the PIN screen of the prep book
+    if (sdkDead && (a === 'retry' || a === 'who' && S.pinStep === 'error')) { openAgain(); return; }
     if (a === 'retry') { cfgKey = ''; connect(); return; }
     if (a === 'notes-open') { if (canPing()) { S.notesOpen = true; if (!nfDirty()) { S.nf = null; S.nOpen = false; } S.nMsg = ''; loadNotes(); draw(); window.scrollTo(0, 0); } return; }
     if (a === 'n-new') { S.nf = nfNew(); S.nfSnap = JSON.stringify(S.nf); S.nOpen = true; S.nScheduleOpen = false; S.nMsg = ''; draw(); var ntx = S.root.querySelector('[data-k="n-text"]'); if (ntx) { focusNoteText(ntx); } return; }
@@ -18956,6 +19129,7 @@ if (list.length) sg('oreg', 's');
     if (a === 'toast-hide') { if (e.target.closest('.p-toast-say')) return; toastAway('all'); return; }
     // an Undo says what it undid (5 Nov 2026, docs/action-feedback.md), unless what it ran said so itself (Put back...)
     // an Undo that returns false changed nothing and said why (undoMiss()): no Undone then
+    if (a === 'toast-old' && slipOthers() || a === 'toast-act' && slipHid()) return;   // somebody else's, or behind a lock
     if (a === 'toast-old') { var to = S.toastOld; S.toastOld = null; clearTimeout(toastOldTimer); if (to && to.act && to.act.fn) { if (to.act.fn() !== false) undoneSay(to.act, to.msg); } draw(); return; }
     if (a === 'just-undo') { justUndo(el.getAttribute('data-id')); return; }
     if (a === 'toast-act') { var ta = S.toastAct, tm = S.toast; S.toast = ''; S.toastAct = null; if (ta && ta.fn) { if (ta.fn() !== false) undoneSay(ta, tm); } draw(); return; }
@@ -19109,7 +19283,7 @@ if (list.length) sg('oreg', 's');
     // it, and no second tap gets past it (29 Oct 2026, sendFirst())
     if (a === 'signout') {
       if (sendFirst()) { if (!armed('signout:sent')) arm('signout:sent'); toast(SEND_FIRST); return; }
-      if (window.LK_PREP.unsaved() && !arm('signout')) { toast(notSaved() + ' yet. Tap Sign out of Google again to sign out.'); return; }
+      if (askFirst() && !arm('signout')) { toast(notSaved() + ' yet. Tap Sign out of Google again to sign out.'); return; }
       signOut(); draw(); return;
     }
     if (a === 'sec-hide') { hideSection(id, el.getAttribute('data-hide') === '1'); return; }
@@ -22457,11 +22631,12 @@ if (list.length) sg('oreg', 's');
     tmSeenSet(p.id); tmPaint();
     var f = el.querySelector('.nt-later'); if (f) f.focus({ preventScroll: true });
   }
-  function tmDayClose(noBack) {
+  function tmDayClose(noBack, shut) {   // shut: a lock or a hand-over, which draws the page itself
     if (!tmPop) return;
     ovDone('tmday', noBack);
     tmPop.remove(); tmPop = null;
     document.documentElement.classList.remove('tm-open');
+    if (shut) { tmPrev = null; return; }
     draw();
     if (tmPrev && tmPrev.focus && document.body.contains(tmPrev)) { try { tmPrev.focus({ preventScroll: true }); } catch (e) {} }
     else { var c = document.querySelector('.wtop [data-tm="day"]'); if (c) c.focus({ preventScroll: true }); }
@@ -22711,32 +22886,58 @@ if (list.length) sg('oreg', 's');
     return !!(S.root && document.body.contains(S.root) && (S.busy || S.nSaving || S.mSaving || pt && pt.busy || S.gf && (S.gf.busy || S.gf.saving) || psBusy() || intelligenceBusy()));
   }
   /* Something not saved on this device apart from a change waiting to send (LK_PREP.unsaved() is this or a write
-     waiting): words typed here (typedHere(): a line half typed, an admin draft, a review, the drinks run), a sheet or
+     waiting): words typed here (typedParts(): a line half typed, an admin draft, a review, the drinks run), a sheet or
      the recipe picker open on the prep pages, or a page loaded on its own with changes (Delivery received, Manage
      Recipes, Manage functions, Supplier order). The Add a line sheets on Prep and Orders open with nothing typed in
-     them are not unsaved work (their words are in typedHere()), so it does not hold back the 04:00 refresh or a repair reload. */
-  function unsavedHere() {
-    return dirtyForUpdate() || !!S.sheet || !!S.wLog || !!S.xLog || !!S.recipeOpen || !!ptPop;
+     them are not unsaved work (their words are in typedParts()), so it does not hold back the 04:00 refresh or a repair reload. */
+  function unsavedHere(readable) {
+    return dirtyForUpdate(readable) || !!S.sheet || !!S.wLog || !!S.xLog || !!S.recipeOpen || !!ptPop;
   }
   /* Words typed on the pages this file draws and not saved yet: half a prep, order, wastage or transfer line (the venue
      and person stay after Log it on purpose, so they do not count), kitchen mail, a to-do job, a review, the drinks run,
-     or an admin draft (draftsDirty()). They live in this tab's memory only, so a reload or closing the tab asks first
+     or an admin draft (draftParts()). They live in this tab's memory only, so a reload or closing the tab asks first
      (28 Oct 2026; before, only the admin drafts did, and a pull-to-refresh lost half a line with no question). An open
      picker (the waste reason sheet, the recipe picker) holds no words, and the pages loaded on their own ask for
      themselves. Discard and update explicitly permits losing these words, so its own reload does not ask again
      (LK_UPDATE.letGo() in js/upkeep.js). iPhone Safari never asks, and a phone that drops the tab in the background
      does not either. */
-  function typedHere(skipPageReview) {
-    if (uploadDirty()) return true;
-    if (window.LK_PREP_EXPIRY_UI && window.LK_PREP_EXPIRY_UI.hasDraft()) return true;
-    return (!skipPageReview && rvPageDirty()) || !!(psModule() && psModule().unsaved()) || !!(proofModule() && proofModule().dirty()) || !!(window.LK_INTELLIGENCE && window.LK_INTELLIGENCE.dirty()) || draftsDirty() || !!mlf.text.trim() || tdDirty() || tmAnyDirty() || dkDirty() || whReviewDirty() ||
-      !!(S.text.trim() || S.qty.trim() || S.otext.trim() || S.oqty.trim() || S.wf.text.trim() || String(S.wf.amt).trim() || S.wf.act.trim() || S.xf.text.trim() || String(S.xf.amt).trim() || S.xf.note.trim() || !!(S.xf.basket || []).length);
+  // one part a line, each asked on its own (draftsForUpdate()): a part that cannot be read never hides the words in another
+  function typedParts(skipPageReview) {
+    return [
+      uploadDirty,
+      function () { return window.LK_PREP_EXPIRY_UI && window.LK_PREP_EXPIRY_UI.hasDraft(); },
+      function () { return !skipPageReview && rvPageDirty(); },
+      function () { return psModule() && psModule().unsaved(); },
+      function () { return proofModule() && proofModule().dirty(); },
+      function () { return window.LK_INTELLIGENCE && window.LK_INTELLIGENCE.dirty(); },
+      function () { if (coolingController) coolingController.isBusy(); return false; },   // a stage on its way is sendingNow()'s
+      function () { return mlf.text.trim(); }, tdDirty, tmAnyDirty, dkDirty, whReviewDirty,
+      function () { return S.text.trim() || S.qty.trim(); },       // Prep
+      function () { return S.otext.trim() || S.oqty.trim(); },     // Orders
+      function () { return S.wf.text.trim() || String(S.wf.amt).trim() || S.wf.act.trim(); },   // Wastage
+      function () { return S.xf.text.trim() || String(S.xf.amt).trim() || S.xf.note.trim() || (S.xf.basket || []).length; }   // Transfers
+    ].concat(draftParts());
   }
-  function draftsForUpdate(skipPageReview) {
-    return !!(window.LK_CLEANING && window.LK_CLEANING.dirty()) || !!(window.LK_DELIVERY && window.LK_DELIVERY.dirty()) || !!(window.LK_MG && window.LK_MG.dirty()) || !!(window.LK_FE && window.LK_FE.dirty()) || !!(window.LK_SUP && window.LK_SUP.dirty()) || typedHere(skipPageReview);
+  /* One open form asked whether it holds unsaved work (24 Dec 2026, docs/device-sessions.md). One that cannot be read
+     counts as unsaved, so Sign out, Not me, a name tap, Update now and closing the tab ask first and the second tap goes
+     on. o.readable: it is passed over instead, for the reloads nobody asked for (lkUnsaved() in js/upkeep.js), which
+     would wait for it for ever. The error log gets fixed words and the form, once for each opening of the book; the lock
+     has its own words, each time (o.say). */
+  var unreadSaid = {};
+  function formAsks(form, ask, o) {
+    try { return !!ask(); } catch (e) {
+      if (o && o.say) errEvent(o.say, form);
+      else if (!unreadSaid[form]) { unreadSaid[form] = true; errEvent('Unsaved work not read', form); }
+      return !(o && o.readable);
+    }
   }
-  function dirtyForUpdate() {
-    return !!(workLock() && S.lockHasDraft) || draftsForUpdate();
+  function draftsForUpdate(skipPageReview, o) {
+    function asks(form, editor) { return !!editor && formAsks(form, function () { return editor.dirty(); }, o); }
+    return asks('Cleaning', window.LK_CLEANING) || asks('Delivery', window.LK_DELIVERY) || asks('Recipes', window.LK_MG) || asks('Functions', window.LK_FE) || asks('Suppliers', window.LK_SUP) ||
+      typedParts(skipPageReview).some(function (part) { return formAsks('Prep pages', part, o); });
+  }
+  function dirtyForUpdate(readable) {
+    return !!(workLock() && S.lockHasDraft) || draftsForUpdate(false, { readable: readable === true });
   }
   function canChangeDevice() {
     return deviceReady() && canW() && !!me() && (shared() ? whoHead() : deviceOwner() === S.who);
@@ -22761,10 +22962,11 @@ if (list.length) sg('oreg', 's');
     if (id && !kitSecs().some(function (x) { return x.id === id; })) return 'gone';
     return window.LK_DEVICE.setSection(id || '') ? '' : 'storage';
   }
+  function deviceAsks() { return dirtyForUpdate() || draftWaits(); }   // a change of device clears the kept drafts too
   function changeDevice(mode, discard) {
     if (sendingNow()) { toast('Not sent yet. Wait until all changes on this device are sent.'); return Promise.resolve(false); }
     if (!canChangeDevice()) { toast(sendingNow() ? 'Not sent yet. Wait until your changes are sent.' : 'Sign in as this device\'s owner before changing it.'); return Promise.resolve(false); }
-    if (dirtyForUpdate() && !discard) { toast('Your changes are not saved. Save them or confirm they may be discarded first.'); return Promise.resolve(false); }
+    if (deviceAsks() && !discard) { toast('Your changes are not saved. Save them or confirm they may be discarded first.'); return Promise.resolve(false); }
     if (mode !== 'forget' && mode !== 'personal' && mode !== 'shared') return Promise.resolve(false);
     S.deviceChanging = true; forgetMine(S.who); leave();
     return dropGoogle().then(function () { window.LK_DEVICE.reset(); if (mode === 'forget') window.LK_DEVICE.request(); else window.LK_DEVICE.choose(mode); S.deviceChanging = false; resumed = false; accessChanged(); draw(); return true; }, function () { S.deviceChanging = false; toast('Could not sign out of Google. Try again before handing over this device.'); return false; });
@@ -22775,7 +22977,9 @@ if (list.length) sg('oreg', 's');
     setTimeout(function () { if (!S.authed && !S.privacyLocked && S.configState === 'ok' && !S.sessFor) { resumed = false; resume(); } loadAdmins(); accessChanged(); draw(); }, 0);
   });
   window.addEventListener('beforeunload', function (e) {
-    if ((typedHere() || coolingBusy()) && !(window.LK_UPDATE && window.LK_UPDATE.letGo && window.LK_UPDATE.letGo())) { e.preventDefault(); e.returnValue = ''; }
+    // every page's own form too (24 Dec 2026): one place asks, so a form that cannot be read asks as well
+    var own = !!(window.LK_UPDATE && window.LK_UPDATE.own && window.LK_UPDATE.own());
+    if ((draftsForUpdate(false, { readable: own }) || coolingBusy()) && !(window.LK_UPDATE && window.LK_UPDATE.letGo && window.LK_UPDATE.letGo())) { e.preventDefault(); e.returnValue = ''; }
   });
   window.addEventListener('storage', function (e) { if (((e.key === 'lk.prep.who' || e.key === 'lk.prep.sess') && !e.newValue || e.key === 'lk.auth.lock') && (S.authed || S.user)) signOutPerson(true, true); });
   /* Operandio: two bounded live records while authorised, two reads on subscribe and one per shared change.
@@ -22796,7 +23000,8 @@ if (list.length) sg('oreg', 's');
       fromCache: !!(sn.metadata && sn.metadata.fromCache), hasPendingWrites: !!(sn.metadata && sn.metadata.hasPendingWrites) };
   }
   function coolingWatch(path, next, fail, session) {
-    return fb.fs.onSnapshot(coolingRef(path, session), { includeMetadataChanges: true }, function (sn) { next(coolingSnapshot(sn)); }, fail);
+    var off = fb.fs.onSnapshot(coolingRef(path, session), { includeMetadataChanges: true }, function (sn) { next(coolingSnapshot(sn)); }, fail);
+    return function () { letGo(off); };
   }
   function coolingSessionCurrent(session) {
     return coolingEligible() && session.uid === S.uid && session.by === S.who && session.pin === S.pin
@@ -22881,8 +23086,9 @@ if (list.length) sg('oreg', 's');
   }
   function coolingOpen(anchor) { var c = coolingGet(); if (c) { c.sync(); c.open(anchor); } }
   function coolingPaint() { var c = coolingGet(); if (c) { c.sync(); c.paintChip(); } }
-  function coolingBusy() { return !!(coolingController && coolingController.isBusy()); }
-  function coolingOwner() { var p = coolingController && coolingController.pendingWork(); return p && (p.by || p.person) || ''; }
+  // a clock that cannot be read holds nobody here: it counts as unsaved work instead (typedParts()), with a second tap
+  function coolingBusy() { try { return !!(coolingController && coolingController.isBusy()); } catch (e) { return false; } }
+  function coolingOwner() { try { var p = coolingController && coolingController.pendingWork(); return p && (p.by || p.person) || ''; } catch (e) { return ''; } }
   function coolingRoute() { if (coolingRouteHandled === location.hash) return; coolingRouteHandled = location.hash; coolingRouteWant = true; coolingSync(); coolingTick(); }
   window.addEventListener('lk-clock', coolingTick);
   window.addEventListener('lk-access', coolingSync);
@@ -23061,7 +23267,7 @@ if (list.length) sg('oreg', 's');
     if (!last) return;
     gameReport = null;
     clearTimeout(last.timer);
-    if (last.off) last.off();
+    letGo(last.off);
     if (last.slot) last.slot.replaceChildren();
   }
   function gameReportHere() {
@@ -23179,6 +23385,7 @@ if (list.length) sg('oreg', 's');
       name: function (key) { var p = valid() && ptPerson(key); return p ? p.name : ''; } };
   }
   window.LK_PREP = {
+    closeAsks: true,   // closing the tab: this file asks for every open form too, so the form does not ask again
     gameSession: gameSession,
     adminWhere: adminWhere,
     nightReviews: { load: nightReviewLoad, mark: nightReviewMark },
@@ -23198,12 +23405,14 @@ if (list.length) sg('oreg', 's');
     workLock: workLock,
     identity: stableIdentity,
     dirtyForUpdate: dirtyForUpdate,
+    heldSay: heldSay,
     blockedRecorder: blockedRecorder,
     // what held a locked screen, the last 20 times on this device (holdNote()): for a session looking into a lock
     holdLog: function () { try { return JSON.parse(lsGet('lk.prep.holdlog') || '[]'); } catch (e) { return []; } },
     nightContext: nightContext, nightCloseOff: nightCloseOff, nightHold: nightHold, nightAsking: function () { return !!ksPop; }, nightLock: function () { if (shared() && canW()) privacyLock('idle'); }, nightBusy: function () { return unsavedHere() || sendingNow() || sheetOpen() || S.pLog || S.oLog; },
     canChangeDevice: canChangeDevice, setScreenSection: setScreenSection, screenSectionId: screenSecId, kitSections: secList,
     changeDevice: changeDevice,
+    deviceAsks: deviceAsks,
     // the kitchen PIN is on this device (js/app.js: the signed-out Home says a new device enters it first)
     kitchenPin: function () { return !!S.pin; },
     privateAccess: privateAccess, kitchenAccess: kitchenAccess, routeAccess: routeAccess, functionOnly: functionOnly,
@@ -23227,7 +23436,10 @@ if (list.length) sg('oreg', 's');
       if (S.pin) { connect(); if (name === 'admin') sdk(); if (name === 'orders') { S.ordDate = dayNow(); watchOrders(); } if (name === 'waste') { S.wDate = dayNow(); watchWaste(); } if (name === 'transfers') { S.xDate = dayNow(); watchXfer(); } notesInit(); }
     },
     warm: function () { sdk().then(function () { rxSync(); }).catch(function () {}); if (S.pin && S.configState !== 'ok' && S.configState !== 'loading') connect(); notesInit(); },
-    unsaved: function () { return sendingNow() || unsavedHere(); },
+    // readable: only what can be read (formAsks()), for a reload nobody asked for
+    unsaved: function (readable) { return sendingNow() || unsavedHere(readable === true); },
+    formAsks: formAsks,
+    notSaved: notSaved,
     // a write waiting for the server (part of unsaved()), so Update now can say "Not sent yet." like the strip
     unsent: sendingNow,
     // the rest of unsaved(): typed or open here, so the chef hat's Sign out says "Not saved yet." or "Not sent yet."

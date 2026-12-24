@@ -18,6 +18,9 @@
 //   release(); __fake.answer() is the other order: the promises are answered, the listeners still say pending;
 //   __fake.quiet = true tells a listener only what changed for it, like the SDK (see sigOf below).
 //   __fake.notOwner = true: the Google account is not the head chef's (the owner check, config/admins, is refused)
+//   __fake.dead = true: the SDK's own queue has failed (an internal assertion). As in 10.14.1, every new listener, every
+//   listener being stopped and every write then throws at once, instead of answering with a refusal
+//   __fake.deadStop = an error: only a listener being stopped throws it, after it has stopped
 //   __fake.failApp = '[DEFAULT]' or 'kitchen-owner': __fake.failReads fails only that app's reads (the device's or Google's)
 // window.__fakePlatform = { email, id } (24 Nov 2026, docs/venues.md): a second venue, whose platform owner signs in
 //   with that Google email and his own profile id, like PLATFORM_EMAIL and PLATFORM_ID in the rules. Without it the
@@ -476,8 +479,14 @@ export function getDocsFromCache(ref) {
   const r = listCol(ref.path, ref.c, ref.group, appOf(ref)), docs = r.docs.filter(d => seen.has(cacheKey(key(d.ref.path), appOf(ref))));
   return delay({ docs, empty: !docs.length, size: docs.length, forEach: f => docs.forEach(f) });
 }
+function deadQueue() { if (window.__fake.dead) throw new Error('FIRESTORE (10.14.1) INTERNAL ASSERTION FAILED: Unexpected state'); }
 export function onSnapshot(ref, next, err) {
-  if (next && typeof next === 'object') { next = err; err = arguments[3]; }   // onSnapshot(ref, options, next, error)
+  deadQueue();
+  const stop = listen(ref, next, err, arguments[3]);
+  return () => { stop(); deadQueue(); if (window.__fake.deadStop) throw window.__fake.deadStop; };
+}
+function listen(ref, next, err, last) {
+  if (next && typeof next === 'object') { next = err; err = last; }   // onSnapshot(ref, options, next, error)
   if (spent(ref)) { let live = true; setTimeout(() => { if (live && err) err({ code: 'resource-exhausted' }); }, 5); return () => { live = false; }; }
   // a listener the rules refuse gets the refusal instead of its first answer, and nothing after (like the SDK). One
   // started with no signal (cold) answers from the copy in memory, as the SDK does, and is not refused here later
@@ -703,6 +712,7 @@ function platformRefused(ops) {
   });
 }
 function commitOps(ops) {
+  deadQueue();
   window.__fake.writes.push(ops.map(o => ({ kind: o.kind, path: key(o.ref.path), data: o.data, app: appOf(o.ref) })));
   if (ops.some(o => appOf(o.ref) !== appOf(ops[0].ref))) return Promise.reject({ code: 'invalid-argument' });
   const stamp = requestNow();

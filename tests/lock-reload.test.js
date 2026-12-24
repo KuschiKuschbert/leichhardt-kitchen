@@ -238,11 +238,13 @@ const SERVER = {
     ok(!(await drafts(p)).length && !await p.evaluate(() => LK_PREP.state.who), at + 'the second lets it go');
     return p;
   });
-  await step('an empty drawing', async keep => {
-    const at = 'a drawing kept with nothing on it: ', p = keep(await open(b));
-    await p.evaluate(() => localStorage.setItem('lk.dw.draft.new-burger-plate', JSON.stringify({ identity: '', at: 1, id: 'x1', v: 0, surf: { fam: 'round' }, els: [], name: 'Burger, plate', defs: {}, from: '' })));
-    await idle(p); await reload(p); await change(p).click(); await run(p, 600); const g = await look(p);
-    ok(!g.who && shut(g, 'names'), at + 'one tap on Not me shows the names ' + JSON.stringify(g));
+  // the editor marks an untouched one itself (plain). One kept by the book before has no mark, so it asks once
+  for (const plain of [true, undefined]) await step('an empty drawing' + (plain ? '' : ' with no mark'), async keep => {
+    const at = 'a drawing kept with nothing on it' + (plain ? '' : ', by the book before') + ': ', p = keep(await open(b));
+    await p.evaluate(plain => localStorage.setItem('lk.dw.draft.new-burger-plate', JSON.stringify({ identity: '', at: 1, id: 'x1', v: 0, surf: { fam: 'round' }, els: [], name: 'Burger, plate', defs: {}, from: '', plain })), plain);
+    await idle(p); await reload(p); await change(p).click(); await run(p, 600); let g = await look(p);
+    if (!plain) { ok(g.who === 'sam' && g.locked, at + 'the first tap on Not me asks'); await change(p).click(); await run(p, 600); g = await look(p); }
+    ok(!g.who && shut(g, 'names'), at + (plain ? 'one tap' : 'the second tap') + ' on Not me shows the names ' + JSON.stringify(g));
     return p;
   });
   // a chef who looks for their PIN keeps the box: the hand-over is use, so the idle lock starts again from there

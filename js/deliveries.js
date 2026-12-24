@@ -26,8 +26,9 @@
   // the book's one two-tap helper (js/prep.js arm()), drawing this page again; an older book acts on the first tap
   function arm(k) { return B.arm ? B.arm(k, draw) : true; }
   function armed(k) { return !!(B.armed && B.armed(k)); }
-  function unwatch() { if (stop) stop(); stop = null; watchKey = ''; }
-  function reset() { var root = M.root; generation++; unwatch(); againStop(); clearTimeout(timer); context = recorder = ''; M = blank(); M.root = root; }
+  function unwatch() { var end = stop; stop = null; watchKey = ''; if (end) end(); }
+  // what was typed goes first, so a step that throws never leaves it for the next person (24 Dec 2026)
+  function reset() { var root = M.root; generation++; context = recorder = ''; M = blank(); M.root = root; clearTimeout(timer); againStop(); unwatch(); }
   function clearReads() { generation++; unwatch(); againStop(); clearTimeout(timer); M.rows = []; M.cache = Object.create(null); M.state = 'idle'; }
   /* A failed read, one look on every page (the consistency sweep, step 2, 20 Nov 2026, docs/design-patterns.md, A
      page): one red line with role status that says what could not be read, and Try again, which is Refresh's own
@@ -394,7 +395,8 @@
   window.addEventListener('lk-clock', tick);
   // back online: a failed read tries once more, a moment later so Firestore has its connection back (againArm())
   window.addEventListener('online', function () { if (readAgain) setTimeout(againRun, 1500); });
-  // Update now's second tap already said the readings may go (LK_UPDATE.letGo() in js/upkeep.js): no second question
-  window.addEventListener('beforeunload', function (e) { if (dirty() && !(window.LK_UPDATE && window.LK_UPDATE.letGo && window.LK_UPDATE.letGo())) { e.preventDefault(); e.returnValue = ''; } });
+  // Closing the tab asks from one place, the beforeunload in js/prep.js (24 Dec 2026). A page opened before that has a
+  // js/prep.js that does not ask for this form, so the form asks itself there
+  window.addEventListener('beforeunload', function (ev) { if (!(window.LK_PREP && window.LK_PREP.closeAsks) && dirty() && !(window.LK_UPDATE && window.LK_UPDATE.letGo && window.LK_UPDATE.letGo())) { ev.preventDefault(); ev.returnValue = ''; } });
   window.LK_DELIVERY = { api: 2, mount: mount, unmount: unmount, reset: reset, dirty: dirty };
 })();

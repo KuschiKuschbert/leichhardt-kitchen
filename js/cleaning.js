@@ -25,7 +25,8 @@
   function dirty() { return sheetDirty() || dirtyDraft() || weighDirty() || daysDirty() || sugDirty() || !!(M.sug && M.sug.saving) || M.wBusy || M.dBusy || M.saveBusy || M.importBusy || !!M.archiveBusy || Object.keys(M.pending).length > 0 || Object.keys(M.workDrafts).some(function (key) { return workDirty(M.workDrafts[key]); }) || !!(picker && (picker.busy || picker.selected)); }
   function busy() { return M.wBusy || M.dBusy || !!(M.sug && M.sug.saving) || M.saveBusy || M.importBusy || !!M.archiveBusy || Object.keys(M.pending).length > 0; }
   function clearReads() { generation++; M.tasks = []; M.done = []; M.cache = Object.create(null); M.state = 'idle'; M.range = ''; M.error = ''; M.readAt = 0; }
-  function reset() { var root = M.root; closePicker(true, true); clearTimeout(savedTimer); clearTimeout(boundaryTimer); if (C.discardAttempt) C.discardAttempt(); generation++; recorder = context = ''; M = blank(); M.root = root; }
+  // what was typed goes first, so a step that throws never leaves it for the next person (24 Dec 2026)
+  function reset() { var root = M.root; generation++; recorder = context = ''; M = blank(); M.root = root; clearTimeout(savedTimer); clearTimeout(boundaryTimer); if (C.discardAttempt) C.discardAttempt(); closePicker(true, true); }
   function access() {
     if (!C.allowed()) {
       var lock = B.workLock && B.workLock();
@@ -1745,11 +1746,13 @@
   document.addEventListener('keydown', function (event) { if (!popup) return; if (event.key === 'Escape') { event.preventDefault(); closePicker(); } if (event.key === 'Tab') { var pane = popup.querySelector('.pt-sheet'); if (picker.busy) { event.preventDefault(); pane.focus({ preventScroll: true }); } else B.trapTab(event, pane, 'button:not([disabled]), input:not([disabled])'); } });
   ['lk-access', 'lk-who', 'lk-admin', 'lk-cfg', 'lk-feat'].forEach(function (name) { window.addEventListener(name, function () { var open = access(); draw(); if (open && shown()) { drawPicker(); load(); } }); });
   window.addEventListener('lk-clock', checkDay);
+  // Closing the tab asks from one place, the beforeunload in js/prep.js (24 Dec 2026). A page opened before that has a
+  // js/prep.js that does not ask for this form, so the form asks itself there
+  window.addEventListener('beforeunload', function (ev) { if (!(window.LK_PREP && window.LK_PREP.closeAsks) && dirty() && !(window.LK_UPDATE && window.LK_UPDATE.letGo && window.LK_UPDATE.letGo())) { ev.preventDefault(); ev.returnValue = ''; } });
   window.addEventListener('focus', function () { if (shown()) checkDay(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && shown()) checkDay(); });
-  window.addEventListener('beforeunload', function (event) { if (dirty() && !(window.LK_UPDATE && window.LK_UPDATE.letGo && window.LK_UPDATE.letGo())) { event.preventDefault(); event.returnValue = ''; } });
   // This screen's section was changed, here or in another tab on this device: take it at the next draw that is not
   // waiting on a tick (draw() reads M.leadStale), so the change is never dropped and never lands mid-tick
   window.addEventListener('lk-device-section', function () { M.leadStale = true; if (shown() && M.state === 'ok') draw(); });
-  window.LK_CLEANING = { api: 2, mount: mount, mountClose: mountClose, closeProgress: closeProgress, readCloseProgress: readCloseProgress, unmount: unmount, reset: reset, dirty: dirty, busy: busy, overlay: function () { return !!popup; } };
+  window.LK_CLEANING = { api: 2, sheetAway: function () { closePicker(false, true); }, mount: mount, mountClose: mountClose, closeProgress: closeProgress, readCloseProgress: readCloseProgress, unmount: unmount, reset: reset, dirty: dirty, busy: busy, overlay: function () { return !!popup; } };
 })();

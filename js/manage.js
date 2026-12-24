@@ -30,8 +30,9 @@
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
   function B() { return P.book(); }
 
-  var M = { root: null, sub: [], q: '', chip: 'all', more: false, ed: null, armed: '', armTimer: null, identity: '', suspended: false };
+  var M = { root: null, sub: [], q: '', chip: 'all', more: false, ed: null, armed: '', armTimer: null, identity: '', turn: 0, suspended: false };
   function identity() { var api = B(); return api.identity ? api.identity() : [api.pin(), api.who()].join('|'); }
+  function turn() { var api = B(); return api.handOver ? api.handOver() : 0; }   // the hand-overs so far (js/prep.js)
   function owns(e, owner) { return M.ed === e && M.identity === owner && identity() === owner; }
   function workLock() { var api = B(); return api.workLock ? api.workLock() : null; }
 
@@ -353,7 +354,7 @@
   // true when the changes are now kept on this device (never while the kept box shows: that draft is not touched)
   function keepNow() {
     clearTimeout(keepTimer);
-    if (M.suspended) return false;
+    if (M.suspended || B().draftStays && !B().draftStays(M.identity, M.turn)) return false;
     var e = M.ed; if (!e || !e.d || e.kept) return false;
     if (sameSnap(snapOf(e), e.snap)) { lsSet(draftKey(e.key), ''); return false; }
     var version = e.draftVersion === undefined ? e.meta.v : e.draftVersion;
@@ -1348,7 +1349,7 @@
     if (!drawLoad) {
       drawLoad = A.load('js/library.js').then(function () {
         // a category file that fails to load leaves its drawings out; the editor still opens
-        return Promise.all(window.LK_LIB.files.map(function (f) { return A.load(f).catch(function () {}); }).concat([A.load('js/draw.js?v=15')]));
+        return Promise.all(window.LK_LIB.files.map(function (f) { return A.load(f).catch(function () {}); }).concat([A.load('js/draw.js?v=17')]));
       }).then(function () {
         // without the smart creator the editor still works by hand; the recipe reader (js/compose.js) needs it first
         return A.load('js/smart.js').then(function () { return A.load('js/compose.js'); }).catch(function () {});
@@ -1406,9 +1407,9 @@
   function mount(root, route) {
     var sub = route.sub || [], key = sub.join('/');
     var owner = identity();
-    if (M.identity && M.identity !== owner) drop();
+    if (M.identity && (M.identity !== owner || M.turn !== turn())) drop();
     if (workLock() || !P.bookEdit()) return;
-    M.identity = owner; M.suspended = false;
+    M.identity = owner; M.turn = turn(); M.suspended = false;
     // #/manage/waiting (the chef panel's Today row, 14 Dec 2026): the list, filtered to the newer cards waiting
     if (sub[0] === 'waiting' && !sub[1]) {
       M.chip = 'filechanged'; M.more = false; sub = []; key = ''; drawn = 'waiting';
@@ -1448,7 +1449,12 @@
   }
   /* A hand-over (Sign out, Not you?, the idle lock: leave() in js/prep.js, 29 Oct 2026): the open form and drawing go
      with the person. Before, the page closing after the sign-out kept them as a draft again, for the next person. */
-  function drop() { watchIngPanel(null); if (window.LK_RCP) window.LK_RCP.drop(); clearTimeout(keepTimer); if (window.LK_DRAW && window.LK_DRAW.drop) window.LK_DRAW.drop(); M.ed = null; M.identity = ''; M.suspended = false; drawn = ''; unarm(); }
+  // the form's own words go first, so a step that throws never leaves them for the next person (24 Dec 2026)
+  function drop() {
+    clearTimeout(keepTimer); M.ed = null; M.identity = ''; M.suspended = false; drawn = ''; unarm();
+    try { if (window.LK_DRAW && window.LK_DRAW.drop) window.LK_DRAW.drop(); }
+    finally { try { if (window.LK_RCP) window.LK_RCP.drop(); } finally { watchIngPanel(null); } }
+  }
   function unmount() {
     var hadRoot = !!M.root;
     watchIngPanel(null);
@@ -1675,8 +1681,9 @@
   }
   document.addEventListener('pointerup', dragEnd);
   document.addEventListener('pointercancel', dragEnd);
-  // Update now's second tap already said the changes may go (LK_UPDATE.letGo() in js/upkeep.js): no second question
-  window.addEventListener('beforeunload', function (ev) { if (dirty() && !(window.LK_UPDATE && window.LK_UPDATE.letGo && window.LK_UPDATE.letGo())) { ev.preventDefault(); ev.returnValue = ''; } });
+  // Closing the tab asks from one place, the beforeunload in js/prep.js (24 Dec 2026). A page opened before that has a
+  // js/prep.js that does not ask for this form, so the form asks itself there
+  window.addEventListener('beforeunload', function (ev) { if (!(window.LK_PREP && window.LK_PREP.closeAsks) && dirty() && !(window.LK_UPDATE && window.LK_UPDATE.letGo && window.LK_UPDATE.letGo())) { ev.preventDefault(); ev.returnValue = ''; } });
 
   // The shared header returns through the task without repeating large controls in the form.
   function back() {

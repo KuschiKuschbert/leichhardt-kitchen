@@ -50,8 +50,9 @@
 
   /* ---------- state ---------- */
   // W.d: the drawing being edited; W.sel: selected element indexes; W.view: the zoom and pan
-  var W = { root: null, key: '', d: null, sel: [], undo: [], redo: [], view: { z: 1, x: 0, y: 0 }, panel: '', msg: '', saving: '', many: false, q: '', cat: '', sub: '', more: 0, stretch: false, check: null, conflict: null, identity: '', suspended: false, load: null };
+  var W = { root: null, key: '', d: null, sel: [], undo: [], redo: [], view: { z: 1, x: 0, y: 0 }, panel: '', msg: '', saving: '', many: false, q: '', cat: '', sub: '', more: 0, stretch: false, check: null, conflict: null, identity: '', turn: 0, suspended: false, load: null };
   function identity() { var api = B(); return api.identity ? api.identity() : [api.pin(), api.who()].join('|'); }
+  function turn() { var api = B(); return api.handOver ? api.handOver() : 0; }   // the hand-overs so far (js/prep.js)
   function workLock() { var api = B(); return api.workLock ? api.workLock() : null; }
   function owns(d, owner) { return W.d === d && W.identity === owner && identity() === owner; }
   function writeOps(api, ops, context, owner) { return identity() === owner ? api.W(ops, context) : Promise.reject({ code: 'cancelled' }); }
@@ -302,12 +303,14 @@
   // true when the drawing is now kept on this device (never while the kept box shows: that one is not touched)
   function keepNow() {
     clearTimeout(keepT);
-    if (W.suspended) return false;
+    if (W.suspended || B().draftStays && !B().draftStays(W.identity, W.turn)) return false;
     if (!W.d || W.d.kept) return false;
     if (!dirty()) { lsSet(draftKey(), ''); return false; }
     var used = {}; W.d.els.forEach(function (el) { if (isPiece(el)) used[el.a] = W.d.defs[el.a] !== undefined ? W.d.defs[el.a] : bodyOf(el.a); });
     var d = W.d, v = d.draftVersion === undefined ? d.meta.v : d.draftVersion;
-    d.keptRaw = JSON.stringify({ identity: W.identity, at: B().now(), id: d.id, v: v, surf: d.surf, els: d.els, name: d.name, defs: used, from: d.from });
+    // plain: no part on it and the plate and name an untouched new drawing has, so letting it go loses nothing (draftWaits() in js/prep.js)
+    var b = d.isNew && !d.els.length && blank(d.rid, d.slot), plain = !!b && JSON.stringify([b.surf, b.name]) === JSON.stringify([d.surf, d.name]);
+    d.keptRaw = JSON.stringify({ identity: W.identity, at: B().now(), id: d.id, v: v, surf: d.surf, els: d.els, name: d.name, defs: used, from: d.from, plain: plain });
     lsSet(draftKey(d), d.keptRaw);
     return true;
   }
@@ -1308,8 +1311,9 @@
     var k = ev.target && ev.target.getAttribute && ev.target.getAttribute('data-dwf');
     if (k && !drawing && W.root && W.root.contains(ev.target) && /^(el\.|col\.|tint$|op$)/.test(k) && keptFirst()) { var s = W.root.querySelector('.dw-svg'); if (s) s.focus({ preventScroll: true }); }
   });
-  // Update now's second tap already said the changes may go (LK_UPDATE.letGo() in js/upkeep.js): no second question
-  window.addEventListener('beforeunload', function (ev) { if (W.root && dirty() && !(window.LK_UPDATE && window.LK_UPDATE.letGo && window.LK_UPDATE.letGo())) { ev.preventDefault(); ev.returnValue = ''; } });
+  // Closing the tab asks from one place, the beforeunload in js/prep.js (24 Dec 2026). A page opened before that has a
+  // js/prep.js that does not ask for this form, so the form asks itself there
+  window.addEventListener('beforeunload', function (ev) { if (!(window.LK_PREP && window.LK_PREP.closeAsks) && W.root && dirty() && !(window.LK_UPDATE && window.LK_UPDATE.letGo && window.LK_UPDATE.letGo())) { ev.preventDefault(); ev.returnValue = ''; } });
 
   /* ---------- reuse (21 Oct 2026): start from a copy, templates, the head chef's own pieces and servingware ----------
      A new drawing can start from a copy of a template, another drawing or the book's own drawing; the original never
@@ -1756,9 +1760,9 @@
   function mount(root, sub) {
     var key = sub.join('/');
     var owner = identity();
-    if (W.identity && W.identity !== owner) drop();
+    if (W.identity && (W.identity !== owner || W.turn !== turn())) drop();
     if (workLock() || !P.bookEdit()) return;
-    W.identity = owner; W.suspended = false;
+    W.identity = owner; W.turn = turn(); W.suspended = false;
     if (W.d && W.d.savedRoute && W.key === key) {
       sub = W.d.savedRoute; key = sub.join('/'); W.d.savedRoute = null; W.key = key;
       history.replaceState(history.state, '', '#/manage/' + sub.map(encodeURIComponent).join('/')); if (A.noteRoute) A.noteRoute(true);
