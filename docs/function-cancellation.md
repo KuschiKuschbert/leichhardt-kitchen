@@ -32,6 +32,8 @@ The approved [staff capability contract](staff-capabilities.md) adds booking-own
 
 Sous chefs, headId, function managers and the verified admin may cancel. Other editing and contact permissions still use fnIds. Cancel and the same person's two-minute Undo read the server, use version guards, keep matching immutable history and batch prep/order effects. Keep the shared helpers in `js/functions.js`; the form uses them too. Rules must pass the largest 12-line, 8-round batch and be published before this UI. The editor and app use API 10, loaded as `fnedit.js?v=7` with the compatible Ink in motion presentation. List/form deletion uses `setRemoved()` in `js/fnedit.js`, only for drafts/cancelled bookings. Deleted has explicit recovery that leaves the booking cancelled. The People checkbox grants create/edit access without changing a kitchen role; do not hardcode real staff names or grant a named person access as part of code authoring.
 
+Cancel and Undo refresh an untouched form. A draft follows a status change only from the version it started on, and Save asks before replacing a newer booking.
+
 ## Clear for everyone (9 Dec 2026)
 
 The head chef asked that a cancelled function stop showing on the functions bar once the kitchen has seen it ([council and choice](cancelled-fn-options/brief.md)).
