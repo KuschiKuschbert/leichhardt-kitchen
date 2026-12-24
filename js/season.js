@@ -86,7 +86,7 @@
     P.push({ mat: 'char', fx: 'open', h: '<div class="ys-k ys-k-a">Kitchen Book</div><div class="ys-big ys-pop">Your season</div>' +
       '<p>' + (from && to ? esc(from) + ' to ' + esc(to) + '. ' : '') + 'What we made together' + (o.name ? ', ' + esc(o.name) : '') + '.</p>' });
     if (count(k.lines)) P.push({ mat: 'orange', fx: 'rain', h: '<div class="ys-k">The kitchen, together</div><div class="ys-big" data-n="' + count(k.lines) + '">0</div><p>prep lines made by the whole kitchen.</p>' +
-      '<div class="ys-chips">' + (count(k.deliveries) ? '<span>' + count(k.deliveries) + ' deliveries</span>' : '') + (count(k.functions) ? '<span>' + count(k.functions) + ' functions</span>' : '') + '</div>' });
+      '<div class="ys-chips">' + (count(k.deliveries) ? '<span>' + count(k.deliveries) + (count(k.deliveries) === 1 ? ' delivery' : ' deliveries') + ' checked in</span>' : '') + (count(k.functions) ? '<span>' + count(k.functions) + ' functions</span>' : '') + '</div>' });
     if (k.dish && k.dish.name) P.push({ mat: 'green', fx: 'steam', h: '<div class="ys-plate ys-pop" aria-hidden="true"></div><div class="ys-k">The dish we made most</div><div class="ys-mid">' + esc(k.dish.name) + '</div>' +
       '<p><b data-n="' + count(k.dish.n) + '">0</b> prep lines, by the whole kitchen.</p>' });
     if (k.fn && k.fn.name && count(k.fn.guests)) P.push({ mat: 'char', fx: 'fireworks', h: '<div class="ys-k ys-k-a">Our biggest night</div><div class="ys-mid">' + esc(k.fn.name) + '</div>' +

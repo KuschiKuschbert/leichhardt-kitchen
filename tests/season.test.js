@@ -76,6 +76,7 @@ async function menuItems(p) {
     }
     const all = words.join(' | ');
     ok(/The kitchen, together/.test(all) && /Pulled pork/.test(all) && /Wedding reception/.test(all), 'the kitchen\'s panels: lines, the dish, the biggest night');
+    ok(/214 deliveries checked in/.test(all), 'deliveries are the ones checked in, and the words say so');
     ok(/Pickled red onion/.test(all) && /New to you/.test(all) && /Grill/.test(all) && /Counted since 5 Nov/.test(all), 'her panels: your dish, new to you, new sections, counted since');
     ok(/learnt 9 new recipes/.test(all) && await p.evaluate(() => /Chef/.test(document.querySelector('.ys-sig').textContent)), 'the last panel: her line, signed Chef');
     await p.click('.ys-done'); await L.settle(p, 200);
@@ -98,9 +99,30 @@ async function menuItems(p) {
 
   await step('No record', async () => {
     await open({ extra: seedOf(null, kitchen()) });
-    await L.waitFor(p, () => !!localStorage.getItem('lk.season.ann'), null, 8000);
-    ok(!(await offerUp(p)) && (await kept(p) || {}).has === false, 'no record: no offer, kept as none for today');
+    await L.waitFor(p, () => (window.__fake.reads || []).some(k => /recap\/2026_ann$/.test(k)), null, 8000);
+    await L.settle(p, 400);
+    ok(!(await offerUp(p)) && await kept(p) === null, 'no record: no offer, and "none" is not kept on the device');
     ok(!(await menuItems(p)).includes('season'), 'no record: no chef hat row');
+    await p.evaluate(() => { window.dispatchEvent(new Event('lk-cfg')); location.hash = '#/prep'; }); await L.settle(p, 500);
+    await p.evaluate(() => { location.hash = '#/'; }); await L.settle(p, 800);
+    ok(await reads(p, /recap\/2026_ann$/) === 1, 'no record: one read on this page load, whatever is opened');
+  });
+
+  // 25 Dec 2026: the recaps were saved at 04:49, after the first phones had looked, and "none" was kept until midnight
+  await step('The recaps are saved after this phone first looked', async () => {
+    await open({ extra: seedOf(null, kitchen()) });
+    await L.waitFor(p, () => (window.__fake.reads || []).some(k => /recap\/2026_ann$/.test(k)), null, 8000);
+    await L.settle(p, 400);
+    ok(!(await offerUp(p)), 'before the save: no offer');
+    await p.evaluate(([k, v]) => {
+      const s = JSON.parse(localStorage.getItem('fake.fs') || '{}'); s[k] = v; localStorage.setItem('fake.fs', JSON.stringify(s));
+      // what the book before this fix kept on the phone that morning
+      localStorage.setItem('lk.season.ann', JSON.stringify({ d: window.LK_TIME.day(), has: false, seen: false }));
+    }, [key(['recap', '2026_ann']), mine()]);
+    await p.reload();
+    await offered().catch(() => {});
+    ok(await offerUp(p), 'the book opened again the same day: the offer is there');
+    ok((await menuItems(p)).includes('season'), 'and the chef hat has Your season');
   });
 
   await step('A read that could not tell', async () => {
