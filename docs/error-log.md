@@ -20,11 +20,28 @@ The events (fixed words, so each groups by itself; the detail says who, why and 
 - **Signed out**: `signOutPerson()`. Detail: who, and Tapped Sign out or Handed over.
 - **Device sign-in lost**: Firebase signed the device's own sign-in out (the book signs in again).
 - **Typed time not kept**: the device's sign-in changed and the function form could not take in a time still in its box.
-  The lock goes on. Detail: the error.
+  The lock goes on. No detail: the error can hold a recipe or a name.
+- **Unsaved work not read at a lock**, **Sales reminder not read at a lock**, **Batch labels not put away** and
+  **Open form not closed at a lock**: an open form threw while the book was locking, or handing over (the batch labels).
+  The lock goes on, and work it could not read counts as held (`docs/device-sessions.md`). Detail: for the first and
+  the last, which form (Cleaning, Delivery, Recipes, Functions, Suppliers or Prep pages), Recipes for a drawing too, and
+  Night close for the last; nothing for the other two. Never the error, which can hold a recipe or a name. It comes after its Lock screen line.
+- **Unsaved work not read**: an open form threw when the book asked it for unsaved work outside a lock. It counts as
+  unsaved, so the person is asked first. Detail: which form, as above, or Night close. Once for each form each time the
+  book opens. Never the error.
+- **Open form not put away**: a page threw as Sign out or Not me put it away, its page closed for
+  another one, or one clean-up threw at a lock or a hand-over. The next page, the lock or the hand-over still comes. Detail: which page (Prep standards, Admin insights, Proofreader,
+  Delivery, Cleaning, Suppliers, Supplier list, Recipes, Functions, Night close) or which step (Open sheet, Open list,
+  Cooling, Functions list, Error log, Live lists, Notes, Lock screen).
+  Recipes covers drawings and print cards. Two pages at once are one line in the log, with the first page's name.
+- **Database part failed**: the Firestore SDK threw as the book asked for the kitchen's settings. Its own queue has
+  failed. The page shows Try again, which opens the book again. No detail, and the error itself is not logged there.
+- **Live list not stopped**: the Firestore SDK threw as a lock or a hand-over stopped a live list or ended the session.
+  Its own queue has failed. The lock goes on. No detail.
 - **Google sign-in ended by itself**: the owner's Google sign-in ended without the book ending it (`dropGoogle()`
   clears it first, so the book's own sign-outs are not logged here).
 - **Book reloaded by itself: <why>**: the next open after a reload the book made (the 04:00 refresh, an update nobody
-  asked for, a saved copy repaired). **Book reloaded: Update now tapped** when someone asked for it. Before each such
+  asked for, a saved copy repaired, Try again after the database part failed). **Book reloaded: Update now tapped** when someone asked for it. Before each such
   reload the book calls `LK_ERR.why()`.
 - **Book opened again and again**: four or more opens of the book in 3 minutes on one device, whatever caused them.
 - **Screen redrawn again and again**: more than 40 redraws (`draw()`) in 2 seconds, at most once a minute. This is

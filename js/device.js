@@ -121,7 +121,7 @@
     if (!p || !p.canChangeDevice || !p.canChangeDevice()) return;
     // Unsent work never has a discard path. The auth layer rechecks this before changing anything.
     if (p.unsent && p.unsent()) { if (reuse) reuse.finish(); p.changeDevice(value, false); return; }
-    var dirty = p.dirtyForUpdate && p.dirtyForUpdate();
+    var dirty = p.deviceAsks && p.deviceAsks();
     if (!dirty && reuse) reuse.finish();
     (dirty ? confirmDiscard(reuse) : Promise.resolve(true)).then(function (yes) { if (yes) p.changeDevice(value, !!dirty); });
   }

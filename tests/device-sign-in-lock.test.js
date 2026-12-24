@@ -127,7 +127,8 @@ const enter = async (p, who) => {
       const s = await look(p), is = await p.evaluate(async () => ({ uid: LK_PREP.state.uid, now: ((await LK_PREP.book().ready()).auth.currentUser || {}).uid || '' }));
       ok(at0.locked && !at0.inside && !at0.authed && s.locked && !s.lantern, at + 'it still locks at the change ' + JSON.stringify([at0, s.locked]));
       ok(is.uid === is.now && is.uid !== uid, at + 'the new sign-in is taken ' + JSON.stringify([uid, is]));
-      ok(await p.evaluate(none => Object.values(JSON.parse(localStorage.getItem('lk.errlog') || '{}').list || {}).some(x => x.kind === 'event' && x.msg === 'Typed time not kept' && (none || !!x.stack)), /no words/.test(how)), at + 'the error log has it');
+      const said = await p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('lk.errlog') || '{}').list || {}));
+      ok(said.some(x => x.kind === 'event' && x.msg === 'Typed time not kept' && !x.stack) && !/take failed/.test(JSON.stringify(said)), at + 'the error log has it, in fixed words only');
       if (away) await back(p); ok(await enter(p, 'bo'), at + 'and Bo is back with the PIN');
       ok(!p.errors.length, at + 'no page errors ' + p.errors.join(' | ')); await p.context().close();
     }

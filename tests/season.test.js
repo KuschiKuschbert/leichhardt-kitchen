@@ -42,6 +42,29 @@ async function menuItems(p) {
   const offered = () => L.waitFor(p, () => !!document.querySelector('#hm-season .ys-offer'), null, 8000);
   const opened = () => L.waitFor(p, () => !!document.querySelector('.ys-st .ys-pan.on'), null, 8000);
 
+  // the story's styles come late: after a lock, a hand-over or another page it stays shut, and nobody is told it failed
+  for (const how of ['nothing else', 'a lock', 'Sign out', 'Sign out, then Bo', 'another page', 'a lock, then Ann again on another page']) await step('late styles, ' + how, async () => {
+    await open({ deviceMode: 'shared' });
+    let let_ = null; const held = new Promise(r => { let_ = r; }); let asked = false;
+    await p.context().route(/css\/season\.css/, async r => { asked = true; await held; await r.continue(); });
+    await offered(); await p.click('[data-ys="open"]'); for (let i = 0; i < 60 && !asked; i++) await L.settle(p, 100);
+    ok(asked && !await storyUp(p), how + ': the styles are asked for, and not here yet');
+    if (/^a lock/.test(how)) await p.evaluate(() => LK_PREP.nightLock());
+    if (/^Sign out/.test(how)) await p.evaluate(() => LK_PREP.signOut(true));
+    await L.settle(p, 300);
+    const pin = async (id, n) => { await p.evaluate(() => { location.hash = '#/prep'; }); await L.settle(p, 500); if (!await p.$('#pf1')) { await p.click('.p-name[data-id="' + id + '"]'); await L.settle(p, 300); } await p.fill('#pf1', n); await L.waitFor(p, () => LK_PREP.privateAccess(), null, 8000); await L.settle(p, 300); };
+    if (/Bo$/.test(how)) { await pin('bo', '3333'); await p.evaluate(() => { location.hash = '#/'; }); await L.settle(p, 500); }
+    if (/Ann again/.test(how)) await pin('ann', '2222');
+    if (how === 'another page') { await p.evaluate(() => { location.hash = '#/recipes'; }); await L.settle(p, 500); }
+    let_(); await L.settle(p, 900);
+    if (how === 'nothing else') ok(await storyUp(p), how + ': the story opens');
+    else {
+      ok(!await storyUp(p) && !await p.evaluate(() => document.documentElement.classList.contains('ys-on')), how + ': the story does not open');
+      ok(!/did not open|pickled red onion/i.test(await p.innerText('body')), how + ': and nothing is said about it');
+      const seen = await served(p, key(['recap', '2026_ann'])); ok(!seen.seenAt, how + ': it is not marked as seen');
+    }
+  });
+
   await step('27 December: the offer, the story and seen', async () => {
     await open();
     await offered();

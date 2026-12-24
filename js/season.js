@@ -173,12 +173,14 @@
     if (k === 'finale') { fx.rain(100); [0, 400, 900, 1400].forEach(function (d) { later(function () { fx.firework(w * (0.15 + 0.7 * Math.random()), h * (0.1 + 0.1 * Math.random())); }, d); }); }
   }
 
-  /* o: { who, name, mine (the person's recap), kitchen (the kitchen's, or null), keep ('7 May'), started(), closed() }.
+  /* o: { who, name, mine (the person's recap), kitchen (the kitchen's, or null), keep ('7 May'), still() (this person, this page,
+     no lock), started(), closed() }.
      It opens only from a tap on Home's offer or the chef hat row, so no sheet is up then (the chef hat menu closes first). */
   function open(o) {
     if (S || !o || !o.mine) return Promise.resolve(false);
     return css().then(function () {
-      if (S) return false;
+      // the styles can come after a lock, a hand-over or another page: the story is this person's only (24 Dec 2026)
+      if (S || o.still && !o.still()) return false;
       var P = panels(o), root = D.createElement('div');
       root.className = 'ys-st';
       root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'Your season');

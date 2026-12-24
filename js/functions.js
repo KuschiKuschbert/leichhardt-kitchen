@@ -637,7 +637,12 @@
       }, function (e) { F.state = 'error'; F.err = e && e.code || ''; F.unsub = null; F.key = ''; retryLater(e); changed(); });
     }, function () { if (F.wait === key) F.wait = ''; F.state = 'error'; F.err = ''; retryLater(); changed(); });
   }
-  function stop() { clearTimeout(retryT); retryT = 0; if (F.unsub) F.unsub(); if (F.unsub2) F.unsub2(); F.unsub = F.unsub2 = null; F.key = F.wait = ''; F.sentState = ''; }
+  // the SDK can throw as a list is let go (letGo() in js/prep.js): a lock still goes on, and the next stop finds none
+  function stop() {
+    var lists = [F.unsub, F.unsub2];
+    clearTimeout(retryT); retryT = 0; F.unsub = F.unsub2 = null; F.key = F.wait = ''; F.sentState = '';
+    lists.forEach(function (off) { try { if (off) off(); } catch (e) { if (window.LK_ERR && window.LK_ERR.event) window.LK_ERR.event('Live list not stopped'); } });
+  }
   /* A failed read of the functions tries again by itself (the consistency sweep, step 2, 20 Nov 2026), like the work
      lists in js/prep.js (liveRetry()): after 5 minutes, or as soon as the phone is back online (the 'online' listener
      below calls watch()), whichever comes first. One timer, and any start of the listener clears it (watch()), so each
@@ -2362,7 +2367,7 @@
     if (!sheetEl) return;
     var api = P() && P().book && P().book();
     if (api && api.ovDone) api.ovDone('fn', noBack);
-    sheetEl.parentNode.removeChild(sheetEl); sheetEl = null; sheetId = '';
+    sheetEl.remove(); sheetEl = null; sheetId = '';
     strip();
     if (back && sheetBack) {
       var scope = sheetBackScope && document.querySelector(sheetBackScope);
@@ -3128,6 +3133,7 @@
   }
 
   window.LK_FN = {
+    sheetAway: function () { sheetClose(); },   // a lock or a hand-over (js/prep.js sheetsAway())
     M: M, list: function () { return F.list.slice(); }, state: function () { return F; },
     // every booking from today on as the live list has them, removed ones included; null until the server answered
     live: function () { return F.state === 'ok' && F.all ? F.all.slice() : null; },

@@ -347,7 +347,7 @@
     function drop() { pending = null; confirming = null; actionError = null; confirmError = null; paint(); }
     function dispose() { if (disposed) return; suspend(); disposed = true; ui.dispose(); }
     paint();
-    return { sync: sync, tick: tick, open: open, chipHTML: function () { return ui.chipHTML(); },
+    return { sync: sync, tick: tick, open: open, shut: function () { ui.close(); }, chipHTML: function () { return ui.chipHTML(); },
       paintChip: function () { if (ui.paintChip) ui.paintChip(); }, start: start, acknowledge: acknowledge, confirm: confirm, refreshSeen: refreshSeen,
       retryRead: retryRead, isBusy: function () { return !!(pending || confirming); }, pendingWork: pendingWork, drop: drop, stop: suspend, dispose: dispose,
       snapshot: function () { return model(); } };

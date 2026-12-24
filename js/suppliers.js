@@ -2592,8 +2592,10 @@
     // App access checks may run between the daily PIN and its refreshed catalogue permissions. A deliberate
     // handover calls reset(true), so another person never inherits the retained form.
     if (!force && (retainLock() || lockedIdentity && identity() === lockedIdentity)) return;
-    dropPlanner();
-    var root = M.root; generation++; againAll(); if (store) store.reset(); store = null; contextKey = ''; identityKey = ''; lockedIdentity = ''; M = blank(); M.root = root;
+    // the order goes first, so a step that throws never leaves it for the next person (24 Dec 2026)
+    var root = M.root, planner = M.sales.planner, was = store;
+    generation++; store = null; contextKey = ''; identityKey = ''; lockedIdentity = ''; M = blank(); M.root = root;
+    againAll(); try { if (planner) planner.reset(); } finally { if (was) was.reset(); }
   }
   function syncContext() {
     if (retainLock()) return false;
@@ -2808,8 +2810,9 @@
   window.addEventListener('online', function () { if (M.root) draw(); Object.keys(readAgain).forEach(function (k) { setTimeout(function () { againRun(k); }, 1500); }); }); window.addEventListener('offline', function () { if (M.root) draw(); });
   // Drafts live in this tab's memory only (docs/supplier-workspace.md): a reload or closing the tab asks first, like
   // the other editors. iPhone Safari never asks, and nothing is kept past the page.
-  // Update now's second tap already said the draft may go (LK_UPDATE.letGo() in js/upkeep.js): no second question
-  window.addEventListener('beforeunload', function (ev) { if (dirty() && !(window.LK_UPDATE && window.LK_UPDATE.letGo && window.LK_UPDATE.letGo())) { ev.preventDefault(); ev.returnValue = ''; } });
+  // Closing the tab asks from one place, the beforeunload in js/prep.js (24 Dec 2026). A page opened before that has a
+  // js/prep.js that does not ask for this form, so the form asks itself there
+  window.addEventListener('beforeunload', function (ev) { if (!(window.LK_PREP && window.LK_PREP.closeAsks) && dirty() && !(window.LK_UPDATE && window.LK_UPDATE.letGo && window.LK_UPDATE.letGo())) { ev.preventDefault(); ev.returnValue = ''; } });
   // The shared ticks changed (js/prep.js, lk-cut): the card follows a tick on the order list, its Undo or another chef's. No read.
   window.addEventListener('lk-cut', function () {
     if (!M.root || !canRead() || !cutCard()) return;

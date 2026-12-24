@@ -652,7 +652,7 @@
   var wmenu = null, wmenuHistory = null;
   function whoMenuClose(back, fromHistory) {
     if (!wmenu) return;
-    wmenu.parentNode.removeChild(wmenu); wmenu = null;
+    wmenu.remove(); wmenu = null;
     var finish = wmenuHistory; wmenuHistory = null; if (finish) finish(!!fromHistory);
     var b = app.querySelector('.wtop-who');
     if (b) { b.setAttribute('aria-expanded', 'false'); if (back) b.focus({ preventScroll: true }); }
@@ -744,7 +744,7 @@
       var wait = !!(window.LK_PREP.sendFirst && window.LK_PREP.sendFirst());
       if (!window.LK_PREP.signOut(!wait && el.classList.contains('is-armed'))) {
         el.classList.toggle('is-wait', wait); el.classList.toggle('is-armed', !wait); el.classList.toggle('lk-del', !wait);
-        el.querySelector('small').textContent = wait ? 'Not sent yet.' : (window.LK_PREP.unsavedHere && !window.LK_PREP.unsavedHere() ? 'Not sent yet.' : 'Not saved yet.') + ' Tap again to sign out'; return;
+        el.querySelector('small').textContent = wait ? 'Not sent yet.' : window.LK_PREP.notSaved() + ' yet. Tap again to sign out'; return;
       }
       // "Signed out" is the prep toast, which shows by itself off the prep pages too (toast() in js/prep.js)
       whoMenuClose(false, true);
@@ -1615,7 +1615,7 @@
     }
     if (window.LK_FE) { if (window.LK_FE.api === FE_API && window.LK_FN && typeof window.LK_FN.M.effects === 'function' && typeof window.LK_FN.M.dietText === 'function') window.LK_FE.mount(root, route); else root.innerHTML = mgNote('Reload the book', 'The functions page on this device is a different version from the book. Reload the page to update it. Changes not saved yet are kept on this device.', '<div class="btn-row"><button type="button" class="btn dark" data-act="reload">Reload</button></div>'); return; }
     root.innerHTML = mgNote('Functions', 'Opening functions...', ' ', 'chef');
-    if (!feLoad) feLoad = mgScript('js/fnedit.js?v=18').catch(function (e) { feLoad = null; throw e; });
+    if (!feLoad) feLoad = mgScript('js/fnedit.js?v=19').catch(function (e) { feLoad = null; throw e; });
     feLoad.then(function () { if (parseRoute().name === 'functions') mountFunctions(parseRoute()); }, function () {
       var el = document.getElementById('fe-root');
       if (el) el.innerHTML = mgNote('Could not open functions', 'It needs the signal the first time it opens on a device. Check the signal and try again.', '<div class="btn-row"><button type="button" class="btn dark" data-act="feretry">Try again</button></div>');
@@ -1629,7 +1629,7 @@
     });
   }
   function loadManage() {
-    if (!mgLoad) mgLoad = mgScript('js/manage.js?v=22').catch(function (e) { mgLoad = null; throw e; });
+    if (!mgLoad) mgLoad = mgScript('js/manage.js?v=24').catch(function (e) { mgLoad = null; throw e; });
     return mgLoad;
   }
   function mgNote(title, text, link, waitingIcon) {
@@ -1890,15 +1890,18 @@
     if (!id || (window.LK_SEASON && window.LK_SEASON.busy && window.LK_SEASON.busy())) return;
     var from = parseRoute().name;
     var b = document.querySelector('[data-ys="open"]'); if (b) { b.disabled = true; b.textContent = 'Opening...'; }
+    // the same person, still signed in: what loads late is not opened, or said, to anybody else (24 Dec 2026)
+    var here = function () { return seasonId() === id && P.privateAccess(); }, still = function () { return here() && parseRoute().name === from; };
     // a failed open says so where the person is looking: under the offer's Open, or in its place on Home
     var fail = function () {
+      if (!here()) return;
       var x = document.querySelector('[data-ys="open"]'), box = x && x.closest('.ys-offer'), slot = document.getElementById('hm-season');
       var msg = '<p class="ys-offer-err" role="alert">Your season did not open. Check the signal and try again.</p>';
       if (x) { x.disabled = false; x.textContent = 'Open'; var old = box.querySelector('.ys-offer-err'); if (old) old.remove(); box.insertAdjacentHTML('beforeend', msg); }
       else if (slot) slot.innerHTML = msg;
       else if (P && P.toast) P.toast('Your season did not open. Check the signal and try again.', null, 0, 'bad');
     };
-    if (!seasonLoad) seasonLoad = mgScript('js/season.js?v=2').catch(function (e) { seasonLoad = null; throw e; });
+    if (!seasonLoad) seasonLoad = mgScript('js/season.js?v=3').catch(function (e) { seasonLoad = null; throw e; });
     var mine = seasonMem[id] ? Promise.resolve(seasonMem[id]) : P.seasonRead(id);
     Promise.all([seasonLoad, mine, P.seasonKitchen()]).then(function (got) {
       var rec = got[1], kit = got[2];
@@ -1906,9 +1909,9 @@
       if (parseRoute().name !== from) return;   // they moved on while it loaded: do not open it over another page
       seasonRoute = from;
       seasonMem[id] = rec;
-      return window.LK_SEASON.open({ who: id, name: name, mine: rec, kitchen: kit || null, keep: seasonKeepWords(),
+      return window.LK_SEASON.open({ who: id, name: name, mine: rec, kitchen: kit || null, keep: seasonKeepWords(), still: still,
         started: function () { var was = seasonRec(id); if (!(was && was.seen)) P.seasonSeen(id); seasonKeep(id, true, true); var sl = document.getElementById('hm-season'); if (sl) sl.innerHTML = ''; },
-        closed: function () { var h = document.getElementById('rtitle'); if (h) h.focus({ preventScroll: true }); } }).then(function (shown) { if (!shown) fail(); });
+        closed: function () { var h = document.getElementById('rtitle'); if (h) h.focus({ preventScroll: true }); } }).then(function (shown) { if (!shown && still()) fail(); });
     }).catch(fail);
   }
   document.addEventListener('click', function (e) { var el = e.target.closest && e.target.closest('[data-ys="open"]'); if (el) { e.preventDefault(); seasonOpen(); } });
@@ -1926,7 +1929,7 @@
       return;
     }
     root.innerHTML = mgNote('Delivery received', 'Opening delivery records...', ' ', 'orders');
-    if (!deliveryLoad) deliveryLoad = mgScript('js/deliveries.js?v=16').catch(function (e) { deliveryLoad = null; throw e; });
+    if (!deliveryLoad) deliveryLoad = mgScript('js/deliveries.js?v=17').catch(function (e) { deliveryLoad = null; throw e; });
     deliveryLoad.then(function () { if (parseRoute().name === 'deliveries') mountDeliveries(); }, function () {
       if (parseRoute().name === 'deliveries' && root.isConnected) root.innerHTML = mgNote('Could not open delivery records', 'Check the connection and try again.', '<button type="button" class="btn dark" data-delivery-retry>Try again</button>');
     });
@@ -1935,7 +1938,7 @@
   var cleaningLoad = null;
   function loadCleaning() {
     // the schedule and the shared reading of a day (js/cleaning-core.js) first, side by side, then the page, which needs both
-    if (!cleaningLoad) cleaningLoad = Promise.all([window.LK_CLEANING_SCHEDULE ? null : mgScript('js/cleaning-schedule.js?v=2'), window.LK_CLEANING_CORE ? null : mgScript('js/cleaning-core.js?v=1')]).then(function () { return mgScript('js/cleaning.js?v=17'); }).then(function () {
+    if (!cleaningLoad) cleaningLoad = Promise.all([window.LK_CLEANING_SCHEDULE ? null : mgScript('js/cleaning-schedule.js?v=2'), window.LK_CLEANING_CORE ? null : mgScript('js/cleaning-core.js?v=1')]).then(function () { return mgScript('js/cleaning.js?v=18'); }).then(function () {
       if (!window.LK_CLEANING) throw new Error('Cleaning did not load');
     }).catch(function (e) { cleaningLoad = null; throw e; });
     return cleaningLoad;
@@ -1985,7 +1988,7 @@
       return;
     }
     root.innerHTML = mgNote('Supplier order', 'Opening supplier tools...', ' ', 'orders');
-    if (!supLoad) supLoad = mgScript('js/suppliers.js?v=38').catch(function (e) { supLoad = null; throw e; });
+    if (!supLoad) supLoad = mgScript('js/suppliers.js?v=39').catch(function (e) { supLoad = null; throw e; });
     supLoad.then(function () { if (parseRoute().name === 'suppliers') mountSuppliers(parseRoute()); }, function () {
       if (parseRoute().name === 'suppliers') root.innerHTML = mgNote('Could not open supplier tools', 'Check the connection and try again. The other kitchen pages still work.', '<div class="btn-row"><button type="button" class="btn dark" data-sup-retry>Try again</button><a class="btn" href="#/orders">Order list</a></div>');
     });
@@ -2008,6 +2011,7 @@
     mgApi: MG_API, KIND: KIND, isDish: isDish, esc: esc, art: art, rollFor: rollFor, load: mgScript,
     // April Fools, the admin panel's Preview (docs/april-fools.md): Home plays that joke now; nothing is kept
     fools: function (pick) { foolsAsk = pick; if (parseRoute().name === 'landing') foolsSync(); else location.hash = '#/'; },
+    menuAway: function () { whoMenuClose(); },   // a lock or a hand-over (js/prep.js sheetsAway())
     returnTo: function (hash) { parentReturn(hash); },
     noteRoute: function (replaced) {
       if (replaced && navPages[navHere]) navPages[navHere].hash = location.hash || '#/';
@@ -2498,7 +2502,17 @@
     var returning = navVisit();
     var route = parseRoute();
     var night = window.LK_NIGHT;
-    if (night && night.guard(route.name)) return;
+    // Night close or a form that throws never leaves a blank page behind a lock or after a hand-over: the lock card or
+    // the names still come (24 Dec 2026). The lock itself is asked, not the page: Admin and Settings are never "locked" below
+    var atLock = !!(window.LK_PREP && window.LK_PREP.workLock()), noOne = !!(window.LK_PREP && !window.LK_PREP.state.who);
+    // A form that throws as its page closes does not stop the next page either (always), and its own words stay out of the log
+    var guarded = function (form, step, always) {
+      try { return step(); } catch (e) {
+        if (!atLock && !noOne && !always) throw e;
+        if (window.LK_ERR) window.LK_ERR.event(atLock ? 'Open form not closed at a lock' : 'Open form not put away', form);
+      }
+    };
+    if (night && guarded('Night close', function () { return night.guard(route.name); })) return;
     if (route.name !== 'landing') homeWelcomeKey = '';
     var changed = location.hash !== lastHash;
     if (changed) {
@@ -2509,6 +2523,7 @@
     var keep = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute('data-k');
     var view = settings.view || 'pass';
     var locked = route.name !== 'landing' && route.name !== 'home' && route.name !== 'recipe' && route.name !== 'settings' && route.name !== 'admin' && window.LK_PREP && !window.LK_PREP.routeAccess(route.name);
+    atLock = atLock || locked;
     var html;
     // opening Recipes (not coming back from a recipe, which needs every plate for backHome()): the first screen now
     restStop();
@@ -2552,15 +2567,16 @@
     if (route.cooling && window.LK_PREP && window.LK_PREP.coolingRoute) window.LK_PREP.coolingRoute();
     if (!changed) Array.prototype.forEach.call(app.querySelectorAll('.chips.scroll'), function (el, i) { if (rowsAt[i]) el.scrollLeft = rowsAt[i]; });
     fitPins();
-    if (!locked && route.name === 'manage') mountManage(route); else if (window.LK_MG) window.LK_MG.unmount();
-    if (!locked && route.name === 'deliveries') mountDeliveries(); else if (window.LK_DELIVERY) window.LK_DELIVERY.unmount();
-    if (!locked && route.name === 'cleaning') mountCleaning(); else if (window.LK_CLEANING && (locked || route.name !== 'night-close')) window.LK_CLEANING.unmount();
-    if (!locked && route.name === 'suppliers') mountSuppliers(route); else if (window.LK_SUP) window.LK_SUP.unmount();
-    if (!locked && route.name === 'functions') mountFunctions(route); else if (window.LK_FE) window.LK_FE.unmount();
+    var close = function (form, editor) { guarded(form, function () { editor.unmount(); }, true); };
+    if (!locked && route.name === 'manage') mountManage(route); else if (window.LK_MG) close('Recipes', window.LK_MG);
+    if (!locked && route.name === 'deliveries') mountDeliveries(); else if (window.LK_DELIVERY) close('Delivery', window.LK_DELIVERY);
+    if (!locked && route.name === 'cleaning') mountCleaning(); else if (window.LK_CLEANING && (locked || route.name !== 'night-close')) close('Cleaning', window.LK_CLEANING);
+    if (!locked && route.name === 'suppliers') mountSuppliers(route); else if (window.LK_SUP) close('Suppliers', window.LK_SUP);
+    if (!locked && route.name === 'functions') mountFunctions(route); else if (window.LK_FE) close('Functions', window.LK_FE);
     if ((locked || PREP_PAGES[route.name]) && window.LK_PREP) window.LK_PREP.mount(route.name, document.getElementById('prep-root'), route.gid);
     // On any other page, connect to the prep book in the background so Prep, Orders and Wastage open straight away.
     else if (window.LK_PREP && window.LK_PREP.warm && !warmed) { warmed = true; setTimeout(function () { window.LK_PREP.warm(); }, 900); }
-    if (night) night.mount(route.name, loadCleaning);
+    if (night) guarded('Night close', function () { night.mount(route.name, loadCleaning); });
     backSync();
     mascotSync();
     foolsSync(); seasonSync(); cheerSync();
@@ -2835,10 +2851,12 @@
       // updates are silent (13 Nov 2026), so a new version found here is the update asked for: Update now's own path,
       // which waits for anything not sent, asks before discarding a draft and says what it does in the band
       if (U.state && U.state() === 'ready' && U.now) { stSay('Updating to the new version...'); U.now(); return; }
+      // locked already at the tap: Update now may say whose work waits. A lock that comes meanwhile says nothing
+      var shut = !!(window.LK_PREP && window.LK_PREP.workLock && window.LK_PREP.workLock());
       el.disabled = true; stSay('Checking...');
       U.check().then(function (r) {
         el.disabled = false; stVersionPaint();
-        if (r === 'ready' && U.now) { stSay('Updating to the new version...'); U.now(); return; }
+        if (r === 'ready' && U.now) { stSay('Updating to the new version...'); U.now(!shut); return; }
         stSay(r === 'current' ? 'This is the newest copy.' : 'No signal. Try again later.');
       });
       return;
