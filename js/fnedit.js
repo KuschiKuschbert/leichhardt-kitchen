@@ -411,20 +411,33 @@
     e.d = kept.d;
     if (e.d.mode === 'stag' && Array.isArray(e.d.rounds)) markHand(e.d);
     e.status = kept.status || e.status;
-    // somebody changed the booking itself since the draft was started: it stays on its own version, so Save asks first.
-    // A newer version with only another contact does not ask. A draft from before base was kept cannot say what changed,
-    // so it asks for any newer version, and its base stays unknown (keep())
-    if (kept.v != null && kept.v !== e.v && kept.base !== baseOf(e.saved)) { e.v = kept.v; e.base = kept.base; }
+    // Keep the starting version when the booking changed or Cancel was done on a newer copy.
+    // Another contact alone does not ask. A draft from before base was kept cannot say what changed,
+    // so it asks about any newer version, and its base stays unknown (keep()).
+    if (kept.v != null && kept.v !== e.v && (kept.statusConflict || kept.base !== baseOf(e.saved))) {
+      e.v = kept.v; e.base = kept.base; e.baseChanges = kept.baseChanges; e.statusConflict = kept.statusConflict;
+    }
     e.restored = true;
   }
   function baseOf(f) { return f.status + plain(fromDoc(f, {})); }
+  function draftBase(e) { return e.v === e.saved.v ? baseOf(e.saved) : e.base; }
+  // Keep the author and time of the changes already in the draft's starting copy. The booking only prepends to its list.
+  function draftChanges(e) {
+    if (e.v !== e.saved.v) return e.baseChanges;
+    return (e.saved.chg || []).map(function (c) { return [c.by, c.at]; });
+  }
+  function clearDraftBase(e) {
+    e.base = undefined; e.baseChanges = undefined; e.statusConflict = false; e.legacyContactV = null;
+  }
   function keep() {
     var e = E.ed;
     if (!e || !e.d || workLock() || !owned(E.identity)) return;
     var legacy = e.legacyContactV != null;
     lsSet(draftKey(e.isNew ? 'new' : e.id), JSON.stringify({
       identity: E.identity, id: e.id, isNew: e.isNew, v: legacy ? e.legacyContactV : e.v,
-      status: e.status, d: e.d, base: e.isNew ? undefined : e.v === e.saved.v ? baseOf(e.saved) : e.base, saved: e.isNew ? null : undefined, contactEdits: legacy ? undefined : contactChanges(e.d, e.savedC)
+      status: e.status, d: e.d, base: e.isNew ? undefined : draftBase(e),
+      baseChanges: e.isNew || legacy ? undefined : draftChanges(e), statusConflict: e.statusConflict || undefined,
+      saved: e.isNew ? null : undefined, contactEdits: legacy ? undefined : contactChanges(e.d, e.savedC)
     }));
   }
   function forget(e) { lsSet(draftKey(e.isNew ? 'new' : e.id), ''); }
@@ -634,7 +647,10 @@
     var out = '';
     if (e.conflict) {
       var c = e.conflict;
-      out += '<div class="fe-conflict" role="alert"><p><b>Someone else saved this function</b> (' + esc(c.who || 'another device') + ', ' + esc(stamp(c.when)) + ', version ' + c.v + ') after you opened it. Saving now would put your copy over theirs.</p>' +
+      var words = c.self
+        ? '<b>This function changed after you opened it.</b> The last save was by you, ' + esc(stamp(c.when)) + ', version ' + c.v + '. Saving now would put your copy over the newer one.' + (c.also ? ' ' + esc(c.also) + ' also changed it.' : '')
+        : '<b>Someone else saved this function</b> (' + esc(c.who || 'another device') + ', ' + esc(stamp(c.when)) + ', version ' + c.v + ') after you opened it. Saving now would put your copy over theirs.';
+      out += '<div class="fe-conflict" role="alert"><p>' + words + '</p>' +
         '<div class="btn-row"><button type="button" class="btn' + (armed('theirs') ? ' lk-del' : '') + '" data-fe="theirs">' + (armed('theirs') ? 'Tap again: your changes go' : 'Load theirs (yours here go)') + '</button><button type="button" class="btn dark" data-fe="mine">Keep mine and save over theirs</button></div></div>';
     }
     return out;
@@ -692,6 +708,16 @@
   }
 
   /* ---------- saving ---------- */
+  function otherChange(e, server, api, me, expected) {
+    if (e.isNew || expected !== e.v || server.v <= expected) return '';
+    var base = draftChanges(e);
+    if (!Array.isArray(base)) return '';
+    // An entry missing from the starting copy was added later. Do not compare clocks from different devices.
+    var other = (server.chg || []).find(function (c) {
+      return c.by && c.by !== me && api.nameOf(c.by) && !base.some(function (b) { return b[0] === c.by && b[1] === c.at; });
+    });
+    return other ? api.nameOf(other.by) : '';
+  }
   function save(kind) {
     var e = E.ed;
     if (!e || e.saving || E.removing[e.id] || (e.saved && e.saved.removed)) return;
@@ -725,7 +751,9 @@
       var expected = e.legacyContactV != null ? e.legacyContactV : e.v;
       if (server !== 'offline' && sv !== expected) {
         clearTimeout(slow); e.saving = '';
-        e.conflict = { v: sv, who: server ? FN.nameOf(server.by) : '', when: server && server.upd, doc: server };
+        var self = !!(me && server && server.by === me);
+        e.conflict = { v: sv, who: server ? FN.nameOf(server.by) : '', when: server && server.upd, doc: server,
+          self: self, also: self ? otherChange(e, server, api, me, expected) : '' };
         draw(); return null;
       }
       var prev = server === 'offline' ? e.saved : server, t = now();
@@ -777,6 +805,7 @@
       forget(e);
       e.isNew = false; e.v = f.v; e.status = f.status; e.saved = f; e.savedC = { cname: submitted.cname.trim(), phone: submitted.phone.trim(), email: submitted.email.trim() }; if (!changed) e.d = fromDoc(f, e.savedC);
       if (wasNew || contactSubmitted) e.contactRead = 'verified';
+      clearDraftBase(e);
       e.saving = ''; e.conflict = null; e.review = false; e.restored = false; e.hist = null;
       // the page goes back to its top, as before: the stamp beside the status says the save went through (5 Nov 2026)
       e.savedAt = M.kclock(f.upd);
@@ -1063,10 +1092,10 @@
     }
     if (a === 'confirm') { save('confirm'); return; }
     if (a === 'dup') { if (keptNew() != null && !arm('dup')) return; var src = clone(d); history.pushState(null, '', '#/functions/new'); if (window.LK_APP && window.LK_APP.noteRoute) window.LK_APP.noteRoute(false); E.sub = ['new']; openNew(src); return; }
-    if (a === 'drop') { if (!arm('drop')) return; forget(e); if (e.isNew) { E.ed = null; window.LK_APP.returnTo(E.back); return; } e.d = fromDoc(e.saved, e.savedC); e.v = e.saved.v; e.status = e.saved.status; e.legacyContactV = null; e.restored = false; e.shown = []; draw(); return; }
+    if (a === 'drop') { if (!arm('drop')) return; forget(e); if (e.isNew) { E.ed = null; window.LK_APP.returnTo(E.back); return; } e.d = fromDoc(e.saved, e.savedC); e.v = e.saved.v; e.status = e.saved.status; clearDraftBase(e); e.restored = false; e.shown = []; draw(); return; }
     // their version over the changes typed here: a second tap first, like Drop my changes (29 Oct 2026)
     if (a === 'theirs') { if (dirty() && !arm('theirs')) return; forget(e); E.ed = null; openId(e.id); return; }
-    if (a === 'mine') { e.v = e.conflict.v; e.saved = e.conflict.doc; e.legacyContactV = null; e.conflict = null; save('save'); return; }
+    if (a === 'mine') { e.v = e.conflict.v; e.saved = e.conflict.doc; e.conflict = null; clearDraftBase(e); save('save'); return; }
     if (a === 'hist') { loadHist(); return; }
   });
   function focusF(k) { var el = E.root && E.root.querySelector('[data-ff="' + k + '"]'); if (el) el.focus({ preventScroll: true }); }
@@ -1152,14 +1181,26 @@
       E.list = E.list.filter(function (x) { return !by[x.id]; }).concat(live.map(function (f) { return E.removing[f.id] || f; }));
       draw();
     },
-    statusChanged: function (id, saved) {
+    statusChanged: function (id, saved, beforeVersion) {
       if (!E.root) return;
       if (saved && Array.isArray(E.list)) E.list = E.list.filter(function (f) { return f.id !== id; }).concat([saved]);
       var e = E.ed;
-      if (saved && e && e.id === id && e.d) {
-        var changed = dirty(); e.saved = saved; e.v = saved.v; e.status = saved.status; e.hist = null; e.conflict = null;
-        if (!changed) e.d = fromDoc(saved, e.savedC);
-        else keep();
+      if (saved && e && e.id === id && e.d && e.saved && saved.v >= e.saved.v) {
+        var changed = canSave(), untouched = !changed && !e.saving;
+        if (changed) flushPending();
+        // Cancel and Undo can carry a draft across their own version, starting from the copy it was typed on.
+        var follows = beforeVersion != null && beforeVersion === e.v && e.legacyContactV == null && !e.saving;
+        if (untouched) {
+          if (!workLock() && owned(E.identity)) forget(e);
+          E.pending = {}; e.d = fromDoc(saved, e.savedC); e.v = saved.v; e.restored = false; clearDraftBase(e);
+        } else if (follows) e.v = saved.v;
+        else if (saved.v !== e.v) {
+          e.base = draftBase(e); e.baseChanges = draftChanges(e);
+          // Undo can put the same words back. Reopening must still ask about a status change that started on a newer copy.
+          if (beforeVersion != null || saved.status !== e.saved.status) e.statusConflict = true;
+        }
+        e.saved = saved; e.status = saved.status; e.hist = null; e.conflict = null;
+        if (changed) keep();
       }
       draw();
     }
