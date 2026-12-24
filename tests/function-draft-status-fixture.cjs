@@ -24,8 +24,8 @@ const band = '#fn-band [data-fn="open"][data-id="' + id + '"]';
 const sheet = '.fn-sheet';
 const save = '[data-fe="save"]';
 
-async function open(browser, width) {
-  const page = await L.open(browser, route, { who: 'ann', width, extra });
+async function open(browser, width, deviceMode) {
+  const page = await L.open(browser, route, { who: 'ann', width, extra, deviceMode });
   await page.locator(notes).waitFor();
   return page;
 }

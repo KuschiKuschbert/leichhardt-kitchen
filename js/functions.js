@@ -1478,6 +1478,7 @@
      top (search, signal, update, admin nav) move down by its height through --fn-stick. On Prep the band itself starts
      as the same strip (prepStrip()), so it pins the moment it scrolls away. */
   function strip() {
+    fitStatusSlip();
     var band = document.getElementById('fn-band'), held = foldBusy();
     var h = band && !band.hidden && !AH.on ? held ? stripWords : stripInner(now()) : '';
     if (!held) stripWords = h;
@@ -1908,26 +1909,175 @@
     else changed();
   }
   // bad: a failure (5 Nov 2026, docs/action-feedback.md): red, and it stays until OK, never on a timer
-  function statusNotice(message, action, bad) {
+  function statusNotice(message, action, bad, lifetime) {
     var prep = P(); if (!prep) return;
-    if (prep.toast) { if (bad) prep.toast(message, { label: 'OK', fn: function () {} }, 0, 'bad'); else prep.toast(message, action || null, action ? 9000 : 5000); }
+    if (prep.toast) { if (bad) prep.toast(message, action || { label: 'OK', fn: function () {} }, 0, 'bad'); else prep.toast(message, action || null, lifetime || (action ? 9000 : 5000)); }
     else if (prep.book) prep.book().say(message);
   }
   function statusFail(message) { var err = new Error(message); err.fnMessage = message; throw err; }
+  var statusSession = null, statusSlip = null;
+  function fitStatusSlip() {
+    if (!statusSlip || !statusSlip.isConnected) { statusSlip = null; return; }
+    // The footer can carry the sticky Save buttons above their usual place while the cook scrolls.
+    // If the longer notice reaches them, lift this slip above the buttons in its existing stack.
+    var buttons = document.querySelector('.fe-bar .fe-btns'), bottom = statusSlip.parentNode.getBoundingClientRect().bottom;
+    var r = buttons && buttons.getBoundingClientRect(), height = statusSlip.offsetHeight;
+    var lift = r && r.top > height && r.top < bottom && r.bottom > bottom - height ? bottom - r.top + 4 : 0;
+    var edge = lift ? lift + 'px' : '';
+    if (statusSlip.style.bottom !== edge) statusSlip.style.bottom = edge;
+  }
+  function statusSessionNow() {
+    var prep = P(), api = prep && prep.book();
+    // The PIN lock hides this sign-in's work. Only a handover or a different sign-in drops it.
+    var lock = api && api.workLock();
+    var key = lock ? lock.identity : api && prep.privateAccess() ? api.identity() : '';
+    if (!statusSession || statusSession.key !== key) {
+      var old = F.jobs;
+      F.jobs = {};
+      statusSession = { key: key };
+      Object.keys(old).forEach(function (id) { clearTimeout(old[id].slow); if (old[id].resume) old[id].resume(); });
+    }
+    return statusSession;
+  }
+  function statusOpen() {
+    var prep = P();
+    return prep && !prep.workLock() && prep.privateAccess();
+  }
+  function statusAccessChanged() {
+    statusSessionNow(); watch(); changed();
+    if (!statusOpen()) return;
+    Object.keys(F.jobs).forEach(function (id) {
+      var job = F.jobs[id], resume = job.resume;
+      if (resume) { job.resume = null; resume(); }
+    });
+  }
+  function statusDrawError() {
+    if (window.LK_ERR && window.LK_ERR.event) window.LK_ERR.event('Function status not drawn');
+  }
   function setStatus(view, undo) {
-    if (!view || !view.id || view.removed || F.jobs[view.id]) return;
-    if (!statusOK()) { statusNotice('Only a chef, function manager or admin can cancel a function.'); return; }
-    if (undo ? !undoOK(view) : view.status !== 'confirmed') return;
-    var api = P().book(), id = view.id, me = api.who(), label = undo ? 'Restoring' : 'Cancelling';
-    F.jobs[id] = { before: view, undo: !!undo }; statusPaint(id);
-    var slow = setTimeout(function () { if (F.jobs[id]) statusNotice(label + ' is waiting for the signal.'); }, 5000);
+    if (!view || !view.id || view.removed || !statusOpen()) return false;
+    if (!statusOK()) { statusNotice('Only a chef, function manager or admin can cancel a function.'); return false; }
+    var session = statusSessionNow();
+    if (!session.key || F.jobs[view.id] || (!undo && view.status !== 'confirmed')) return false;
+    var tooLate = 'Undo is available for two minutes. Ask a function manager to confirm the booking again.';
+    var noLongerAllowed = 'Your access changed. The function has not been changed.';
+    if (undo && !undoOK(view)) { statusNotice(tooLate, null, true); return false; }
+    var api = P().book(), id = view.id, me = api.who(), context = api.writeContext(), ref;
+    var label = undo ? 'Restoring' : 'Cancelling', name = view.name || 'Function';
+    var job = F.jobs[id] = { before: view, undo: !!undo }; statusPaint(id);
+    job.slow = setTimeout(function () {
+      if (current() && statusOpen() && F.jobs[id] === job) statusNotice(label + ' is waiting for the signal.');
+    }, 5000);
+    function current() { return session === statusSessionNow(); }
+    function whenOpen(run) {
+      return Promise.resolve().then(function () {
+        if (!current()) { release(false); return null; }
+        if (statusOpen()) return run();
+        // Wait for this person's PIN. A handover wakes this too, so current() can discard it.
+        return new Promise(function (resolve) { job.resume = resolve; }).then(function () { return whenOpen(run); });
+      });
+    }
+    function drawStatus(draw) {
+      try { draw(); } catch (err) { statusDrawError(); }
+    }
+    function release(redraw) {
+      clearTimeout(job.slow);
+      if (F.jobs[id] !== job) return;
+      delete F.jobs[id];
+      if (redraw) drawStatus(function () { statusPaint(id); });
+    }
+    function red(message, act) {
+      // Use the existing private slip handling so the notice goes with this sign-in.
+      statusNotice(message, Object.assign({ label: 'OK', fn: function () {}, line: 'function:' + id }, act), true);
+    }
+    function refusal(err) {
+      drawStatus(function () {
+        red(err && (err.fnMessage || (err.code === 'permission-denied' ? 'Not changed. Your access or the function changed. Read the list again.' : '')) ||
+          'Not changed. Check the signal and try again.');
+      });
+    }
+    function readNotice(message, act) {
+      drawStatus(function () {
+        red(message, act);
+        statusSlip = document.querySelector('body > .p-toasts:not(.fe-toasts) > .p-toast-bad');
+        fitStatusSlip();
+      });
+    }
+    function confirmed(change) {
+      if (!change) return;
+      return whenOpen(function () {
+        var f = change.saved;
+        release(false);
+        F.list = F.list.filter(function (g) { return g.id !== id; });
+        if (f.kq >= T.at(T.day(), 0)) F.list.push(f);
+        drawStatus(function () { statusPaint(id, f, change.beforeVersion); });
+        if (!current() || !statusOpen()) return;
+        var undoLeft = f.canAt + 2 * MIN - now(), canUndo = !undo && undoLeft > 0 && undoOK(f);
+        drawStatus(function () {
+          statusNotice((f.name || 'Function') + (undo ? ': cancellation undone.' : ': cancelled. The kitchen is told.'),
+            canUndo ? { label: 'Undo', fn: function () {
+              if (current() && statusOpen()) setStatus(f, true);
+              // Prep's immediate Undo receipt must wait for the save's own answer.
+              return false;
+            }, line: 'function:' + id } : null, false, canUndo ? Math.min(9000, undoLeft) : undefined);
+        });
+        if (canUndo) setTimeout(function () {
+          if (current() && statusOpen()) drawStatus(function () { statusPaint(id); });
+        }, undoLeft + 100);
+      });
+    }
+    function readStatus(change, again, refused) {
+      // One extra booking read after a rejected write, even if it sounds like a refusal: the first copy may have saved.
+      // No extra read after an acknowledgement or a W() stop. Read again costs one more read and never writes.
+      return whenOpen(function () {
+        return api.fromServer(ref).catch(function () { return null; });
+      }).then(function (sn) {
+        return whenOpen(function () { return checkedStatus(change, again, refused, sn); });
+      });
+    }
+    function checkedStatus(change, again, refused, sn) {
+      var wanted = change.saved;
+      var f = sn && !(sn.metadata && (sn.metadata.fromCache || sn.metadata.hasPendingWrites)) && sn.exists() ? sn.data() : null;
+      var entry = f && f.chg && f.chg[0], wantedEntry = wanted.chg[0];
+      if (f && f.v === wanted.v && f.status === wanted.status && f.by === wanted.by && f.upd === wanted.upd &&
+          (undo || f.canAt === wanted.canAt) && entry && entry.at === wantedEntry.at && entry.what === wantedEntry.what) {
+        return { saved: Object.assign({ id: id }, f), beforeVersion: change.beforeVersion };
+      }
+      release(true);
+      if (refused) { refusal(refused); return; }
+      if (again) {
+        readNotice(f && f.v > change.beforeVersion ? name + ' changed on another device. Open it again to see the latest.'
+          : name + ': still no answer. Open the function again before you try again.');
+        return;
+      }
+      var read = false, message = name + (undo ? ': no answer came. The cancellation may be undone.' : ': no answer came. It may be cancelled.');
+      var openAgain = ' Open the function again before you try again.';
+      function showReading() {
+        if (current() && statusOpen() && F.jobs[id] === job) {
+          readNotice('Reading again...', statusOK() ? { label: 'Read again', fn: showReading } : null);
+        }
+      }
+      function readAgain() {
+        if (!current() || !statusOpen() || read || F.jobs[id]) return;
+        if (!statusOK()) { readNotice(message + openAgain); return; }
+        read = true; F.jobs[id] = job;
+        drawStatus(function () { statusPaint(id); });
+        showReading();
+        readStatus(change, true).then(confirmed).catch(statusDrawError);
+      }
+      if (statusOK()) readNotice(message + ' Read it again before you try again.', { label: 'Read again', fn: readAgain });
+      else readNotice(message + openAgain);
+    }
     api.ready().then(function () {
-      return api.fromServer(api.docRef('functions', id));
+      if (!current() || !statusOpen()) throw { code: 'cancelled' };
+      ref = api.docRef('functions', id);
+      return api.fromServer(ref);
     }).then(function (sn) {
+      if (!current() || !statusOpen()) throw { code: 'cancelled' };
       if (!sn.exists()) statusFail('This function is no longer available. Read the list again.');
       var before = sn.data();
       if (before.v !== view.v || before.status !== view.status) statusFail('This function changed on another device. Read the latest copy before trying again.');
-      F.jobs[id].before = Object.assign({ id: id }, before);
+      job.before = Object.assign({ id: id }, before);
       if (!undo) return { before: before };
       // One extra read only on Undo. The rules let only the chefs, the function managers (fnIds) and the head chef's
       // Google account read the history, the same people who may Undo, and it holds no booking contact.
@@ -1936,31 +2086,37 @@
         if (!old || old.status !== 'confirmed') statusFail('This cancellation has changed. Ask a function manager to confirm the booking again.');
         return { before: before, restore: old };
       });
+    }).catch(function (err) {
+      if (current() && statusOpen() && !statusOK()) statusFail(noLongerAllowed);
+      throw err;
     }).then(function (state) {
-      if (!statusOK() || api.who() !== me) statusFail('Your access changed. The function has not been changed.');
+      if (!current()) throw { code: 'cancelled' };
+      if (!statusOpen() || !statusOK() || api.who() !== me) statusFail(noLongerAllowed);
       var before = state.before, f = JSON.parse(JSON.stringify(before)), t = now();
-      if (undo && !undoOK(Object.assign({ id: id }, before))) statusFail('Undo is available for two minutes. Ask a function manager to confirm the booking again.');
+      if (undo && !undoOK(Object.assign({ id: id }, before))) statusFail(tooLate);
       f.status = undo ? 'confirmed' : 'cancelled'; f.v = before.v + 1; f.upd = t; f.by = me;
       if (undo) { f.od = state.restore.od || ''; f.kq = state.restore.kq; }
       else { f.canBy = me; f.canAt = t; f.od = ''; }
       var what = undo ? 'Cancellation undone' : 'Cancelled';
       f.chg = [{ at: t, by: me, what: what }].concat((before.chg || []).slice(0, 7));
-      var ops = [['set', api.docRef('functions', id), f], ['set', api.fs().doc(api.db(), 'kitchens', api.pin(), 'functions', id, 'hist', String(before.v)), { was: before, at: t, what: what }]];
-      return api.W(ops.concat(prepOps(api, before, f, id, t), orderOps(api, before, f, id, t, undo))).then(function () {
-        return { saved: Object.assign({ id: id }, f), beforeVersion: before.v };
+      var ops = [['set', ref, f], ['set', api.fs().doc(api.db(), 'kitchens', api.pin(), 'functions', id, 'hist', String(before.v)), { was: before, at: t, what: what }]];
+      var change = { saved: Object.assign({ id: id }, f), beforeVersion: before.v };
+      return api.W(ops.concat(prepOps(api, before, f, id, t), orderOps(api, before, f, id, t, undo)), context).then(function () {
+        return change;
+      }, function (err) {
+        if (err && (err.dropped || err.locked || err.terminalWork)) throw err;
+        var refused = err && ['permission-denied', 'invalid-argument', 'not-found', 'already-exists', 'failed-precondition',
+          'out-of-range'].indexOf(err.code) >= 0 ? err : null;
+        return readStatus(change, false, refused);
       });
-    }).then(function (change) {
-      var f = change.saved;
-      delete F.jobs[id]; clearTimeout(slow);
-      F.list = F.list.filter(function (g) { return g.id !== id; });
-      if (f.kq >= T.at(T.day(), 0)) F.list.push(f);
-      statusPaint(id, f, change.beforeVersion);
-      statusNotice((f.name || 'Function') + (undo ? ': cancellation undone.' : ': cancelled. The kitchen is told.'), undo ? null : { label: 'Undo', fn: function () { setStatus(f, true); } });
-      if (!undo) setTimeout(function () { statusPaint(id); }, 2 * MIN + 100);
-    }).catch(function (err) {
-      delete F.jobs[id]; clearTimeout(slow); statusPaint(id);
-      statusNotice(err.fnMessage || (err.code === 'permission-denied' ? 'Not changed. Your access or the function changed. Read the list again.' : 'Not changed. Check the signal and try again.'), null, true);
-    });
+    }).then(confirmed, function (err) {
+      return whenOpen(function () {
+        release(true);
+        if (err && (err.code === 'cancelled' || err.dropped)) return;
+        refusal(err);
+      });
+    }).catch(statusDrawError);
+    return true;
   }
 
   /* Clear for everyone (head chef, 9 Dec 2026, docs/cancelled-fn-options/brief.md). Anyone in the kitchen on their own
@@ -2949,8 +3105,8 @@
   window.addEventListener('offline', changed);
   window.addEventListener('lk-clock', changed);
   window.addEventListener('lk-cfg', function () { watch(); changed(); });
-  window.addEventListener('lk-who', function () { watch(); changed(); });
-  window.addEventListener('lk-access', function () { watch(); changed(); });
+  window.addEventListener('lk-who', statusAccessChanged);
+  window.addEventListener('lk-access', statusAccessChanged);
   // the head chef's Google sign-in passed or failed on this device: To check before the functions follows
   window.addEventListener('lk-admin', changed);
   // the head chef's recipe changes arrived: the platter names in the picker follow (bookings keep what was agreed)
