@@ -324,8 +324,10 @@ const later = async p => (await logged(p, 'Health: Kitchen opened later')).lengt
   ok(await slow(p) === 'device sign-in', 'waiting for the device\'s own sign-in: ' + await slow(p));
   await p.context().close();
 
-  p = await L.open(b, '#/prep', { who: 'sam', wait: 100, init: () => { const real = window.fetch; window.fetch = (u, o) => o && o.method === 'HEAD' ? new Promise(() => {}) : real(u, o); } });
-  await still(p); await run(p, 8300 - await p.evaluate(() => performance.now()));
+  // js/boot.js stops waiting for the clock 10 seconds after the page opened. On a slow machine that came before the card had
+  // stood for 8, so here it waits longer
+  p = await begin({ init: 'const real = window.fetch, later = window.setTimeout; window.fetch = (u, o) => o && o.method === "HEAD" ? new Promise(() => {}) : real(u, o); window.setTimeout = (f, ms, ...a) => later(f, ms === 10000 ? 60000 : ms, ...a);' });
+  await run(p, 8500);
   ok(await card(p) && await slow(p) === 'clock', 'waiting for the clock: ' + await slow(p));
   await p.context().close();
 

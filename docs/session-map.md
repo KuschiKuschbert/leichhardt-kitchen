@@ -8,11 +8,11 @@ A phone that opened Home before the recaps were saved kept "none" until midnight
 
 ## A locked shared screen stays locked after a reload, 24 December 2026
 
-`docs/device-sessions.md`, What the team sees: `js/prep.js` (`sessLock()`, `sessKeep()`, `resume()`, `startIdle()`, `draftWaits()`, `askFirst()`). Checks: `tests/lock-reload.test.js`; `__fake.mute` in `tests/fake/firebase-firestore.js` and `sessBefore` in `tests/lib.js`.
+`docs/device-sessions.md`, What the team sees: `js/prep.js` (`sessLock()`, `sessKeep()`, `resume()`, `startIdle()`, `draftWaits()`, `askFirst()`). Checks: `tests/lock-reload.test.js`, pictures `tests/proofs/lock-reload.proof.js`; `__fake.mute` in `tests/fake/firebase-firestore.js` and `sessBefore` in `tests/lib.js`.
 
 ## An open form never stops the lock, 24 December 2026
 
-`docs/device-sessions.md`, The daily boundary and work in progress: `js/prep.js` (`lockHeld()`, `lockReminder()`, `labelsAway()`, `sheetsAway()`, `draftsForUpdate()`, `typedParts()`), `js/prep-expiry-ui.js` (`reset()`, `putAway()`, `retainPanel()`), `js/app.js` (`render()`, closing the editors behind a lock). A hand-over always finishes: `putAway()`, `leave()`, `handOver()` and `formDraftsGo()` in `js/prep.js`, `reset()` in `js/deliveries.js`, `js/cleaning.js` and `js/suppliers.js`, `drop()` in `js/manage.js`. Log words: `docs/error-log.md`. Tests: `tests/lock-editor-error.test.js`, `tests/leave-editor-error.test.js`. A failed Firestore SDK: `letGo()` in `js/prep.js`, `stop()` in `js/functions.js`, `tests/dead-queue-lock.test.js`, with `__fake.dead` in `tests/fake/firebase-firestore.js`; Try again and the PIN box: `openAgain()` and `pinDead()`. Every sheet closed at a lock and a hand-over: `sheetsAway()`, `sheetOff()`, `tests/lock-sheets.test.js` to `-5` (`tests/lock-sheets-fixture.cjs`). Update now behind a lock with held work: `heldText()`, `heldSay()`, `lkHeld()` and `confirmUpdate()` in `js/upkeep.js`, `tests/update-held.test.js`. A form that cannot be read counts as unsaved: `formAsks()` and `draftStays()` in `js/prep.js`, `lkUnsaved()` in `js/upkeep.js`, `busy()` in `js/night-close.js`, `tests/unread-form.test.js`.
+`docs/device-sessions.md`, The daily boundary and work in progress: `js/prep.js` (`lockHeld()`, `lockReminder()`, `labelsAway()`, `sheetsAway()`, `draftsForUpdate()`, `typedParts()`), `js/prep-expiry-ui.js` (`reset()`, `putAway()`, `retainPanel()`), `js/app.js` (`render()`, closing the editors behind a lock). A hand-over always finishes: `putAway()`, `leave()`, `handOver()` and `formDraftsGo()` in `js/prep.js`, `reset()` in `js/deliveries.js`, `js/cleaning.js` and `js/suppliers.js`, `drop()` in `js/manage.js`. Log words: `docs/error-log.md`. Tests: `tests/lock-editor-error.test.js`, `tests/leave-editor-error.test.js`. A failed Firestore SDK: `letGo()` in `js/prep.js`, `stop()` in `js/functions.js`, `tests/dead-queue-lock.test.js`, with `__fake.dead` in `tests/fake/firebase-firestore.js`; Try again and the PIN box: `openAgain()` and `pinDead()`. Every sheet closed at a lock and a hand-over: `sheetsAway()`, `sheetOff()`, `tests/lock-sheets.test.js` to `-5` (`tests/lock-sheets-fixture.cjs`). Update now behind a lock with held work: `heldText()`, `heldSay()`, `lkHeld()` and `confirmUpdate()` in `js/upkeep.js`, `tests/update-held.test.js`. A form that cannot be read counts as unsaved: `formAsks()` and `draftStays()` in `js/prep.js`, `lkUnsaved()` in `js/upkeep.js`, `busy()` in `js/night-close.js`, `tests/unread-form.test.js`. Pictures: `tests/proofs/lock-broken-form.proof.js`, `tests/proofs/lock-sheets.proof.js`.
 
 ## Missing answers to function Cancel and Undo, 24 December 2026
 
@@ -46,7 +46,7 @@ Files: `js/manage.js`, `js/draw.js`, `js/app.js`. Checks: `tests/recipe-draft-ve
 
 ## Runtime monitoring, 23 December 2026
 
-`docs/error-log.md` covers the quiet diagnostic samples in `js/boot.js`, `js/app.js` and `js/prep.js`. See `tests/runtime-watch.test.js`, `tests/runtime-navigation.test.js`, `tests/loading-wait.test.js`, `tests/error-log-causes.test.js` (the fixed causes) and `tests/proofs/runtime-watch.proof.js`.
+`docs/error-log.md` covers the quiet diagnostic samples in `js/boot.js`, `js/app.js` and `js/prep.js`. See `tests/runtime-watch.test.js`, `tests/runtime-navigation.test.js`, `tests/loading-wait.test.js`, `tests/error-log-causes.test.js` (the fixed causes), `tests/proofs/runtime-watch.proof.js` and `tests/proofs/log-says-why.proof.js`.
 
 ## Functions: dietary needs as counts and each platter's allergens on the pages, 21 December 2026
 
