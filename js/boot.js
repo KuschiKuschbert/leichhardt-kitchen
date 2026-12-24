@@ -75,7 +75,7 @@ window.LK_ERR = (function () {
   var KEY = 'lk.errlog', MAX_NEW = 15, MAX_SEND = 40, MAX_EV_SEND = 20, GAP = 600000, KEEP = 30, FIRST = 5000;
   // Health has its own small allowance, so on this phone it cannot displace ordinary errors or app events. The admin
   // Error log reads the newest 300 records of both kinds together (docs/error-log.md).
-  var HEALTH_SEND = 13, HEALTH_KEEP = 26;
+  var HEALTH_SEND = 14, HEALTH_KEEP = 28;
   var st = null, sender = null, timer = 0, timerAt = 0, busy = false, healthBusy = false, healthRetry = 0, inside = false;
   function isHealth(x) { return x.kind === 'event' && typeof x.msg === 'string' && x.msg.indexOf('Health: ') === 0; }
   function t() { return LK_TIME.now(); }
@@ -101,7 +101,7 @@ window.LK_ERR = (function () {
         .slice(0, list.length - limit).forEach(function (k) { delete st.list[k]; });
     }
     trim(ordinary, KEEP); trim(health, HEALTH_KEEP);
-    try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {}
+    try { localStorage.setItem(KEY, JSON.stringify(st)); return true; } catch (e) { return false; }   // full or blocked: only this page has it
   }
   // a short, stable name for an error (FNV-1a, twice): the same error in the same place gives the same 12 letters
   function hash(s) {
@@ -142,7 +142,7 @@ window.LK_ERR = (function () {
       var file0 = src.replace(/:\d+(:\d+)?$/, ''), fp = hash(kind + '|' + msg.replace(/\d+/g, '#') + '|' + file0 + '|' + (f && f.fn ? f.fn : src));
       var s = load(), k = s.day + '_' + fp, x = s.list[k], at = t();
       var health = kind === 'event' && msg.indexOf('Health: ') === 0;
-      if (health && x) return;   // one threshold sample per kind per device and kitchen day
+      if (health && x) return 'before';   // one threshold sample per kind per device and kitchen day
       if (!x) {
         // events have their own allowance, so a day of lock screens never pushes a real error out
         if (!health) {
@@ -154,7 +154,8 @@ window.LK_ERR = (function () {
       x.n++; x.last = at;
       if (!health) x.page = String(location.hash || '#/').split('?')[0].slice(0, 80);
       if (stack) x.stack = stack;
-      save(); soon(FIRST);
+      var kept = save(); soon(FIRST);
+      return kept ? 'kept' : '';
     } catch (e) {} finally { inside = false; }
   }
   // one timer; the earliest deadline wins, so errors that keep coming never push the send back
@@ -242,7 +243,7 @@ window.LK_ERR = (function () {
     API: 1,
     // an app event worth seeing in the log (a lock screen, a sign-out, a sign-in lost): msg is fixed words, so each
     // kind of event groups by itself; detail is free words for that time (who, why, how long away)
-    event: function (msg, detail) { record('event', msg, '', 0, 0, String(detail || '')); },
+    event: function (msg, detail) { return record('event', msg, '', 0, 0, String(detail || '')); },
     // just before a reload the book makes by itself (an update, a cache repair), so the next open can say why
     why: function (reason) { try { sessionStorage.setItem('lk.err.why', String(reason || '').slice(0, 60)); } catch (e) {} },
     // a failure the book caught but wants on the log (where: a short name for the place, for example 'prep save')
@@ -264,13 +265,16 @@ window.LK_HEALTH = (function () {
   document.addEventListener('visibilitychange', changed);
   window.addEventListener('offline', changed);
   function active() { return document.hidden || navigator.onLine === false ? -1 : run; }
+  // true when this one went into the log: the first of its kind on this device today. One the phone could not store does
+  // not count as said: the next report of its kind tries again, once
   function report(name, detail) {
     try {
       var day = window.LK_TIME.day();
       if (sampleDay !== day) { sampleDay = day; sampled.clear(); }
-      if (sampled.has(name)) return;
-      sampled.add(name);
-      window.LK_ERR.event('Health: ' + name, detail);
+      if (sampled.has(name)) return false;
+      var got = window.LK_ERR.event('Health: ' + name, detail);
+      if (got) sampled.add(name);
+      return got === 'kept';
     } catch (e) {}   // A diagnostic failure must never interrupt a lock, save or page change.
   }
 

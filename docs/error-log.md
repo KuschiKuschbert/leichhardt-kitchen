@@ -17,6 +17,7 @@ fixed.
 The events (fixed words, so each groups by itself; the detail says who, why and when):
 
 - **Lock screen: <reason>**: `privacyLock()`. Detail: who, shared or personal device, minutes since last use, the page.
+  **Lock screen: revoked** also ends with its cause, one of the fixed words under Fixed causes below.
 - **Signed out**: `signOutPerson()`. Detail: who, and Tapped Sign out or Handed over.
 - **Device sign-in lost**: Firebase signed the device's own sign-in out (the book signs in again).
 - **Typed time not kept**: the device's sign-in changed and the function form could not take in a time still in its box.
@@ -49,6 +50,73 @@ The events (fixed words, so each groups by itself; the detail says who, why and 
 
 The general error handler ignores browser extension errors, `ResizeObserver loop` warnings and missing assets. The separate detector below covers local scripts and stylesheets.
 
+## Fixed causes
+
+Three signals say which of a few things happened. Each word comes from a closed list in `js/prep.js` (`LOCK_WHY`,
+`SAVE_KIND`, `waitStep()`), never from a name, an id, a path, typed words or an error. `tests/error-log-causes.test.js`
+tries them and checks that each word is here. A new word joins the code, this note and that test together.
+
+**Lock screen: revoked** ends with `Cause: <words>.` The lock, the words on screen and the PIN are the same for all.
+
+| Cause | What it says |
+| --- | --- |
+| `held work` | The book was about to settle a save whose person had lost the right to make it, and locked for that. It does not say whether the save was sent, accepted or refused. |
+| `session time over / settings refused` | The server refused the kitchen's settings two minutes or more after this session's own end, by this device's clock: its own estimate, not the server's answer. |
+| `session in date / settings refused` | The same refusal while the session still had two minutes or more left, by the same estimate. Behind it can be: the person's PIN was reset or changed, they were taken off the staff list, the session was ended in another tab or on a handover, or the rules changed. The device cannot tell these apart. |
+| `device sign-in lost` | Firebase ended the device's own sign-in. A Device sign-in lost line comes with it. |
+| `device sign-in changed` | The device has another sign-in than the one the session belongs to, for example from another tab. |
+| `locked before a reload` | The book opened again on a screen that was locked as revoked. The first lock is the earlier one: do not count this as another. |
+| `other` | The settings were refused with no session to compare with, before the clock was checked, or within two minutes of the session's end, before or after, where the device's clock and the server's can disagree. |
+
+A repeat of the same event keeps only the latest detail, so with several revoked locks on one device in a day the log
+shows the number of them and the cause of the last. A reload of the locked screen before the next PIN is such a repeat: its
+`locked before a reload` can take the place of the first cause, and the cause is then not known. The kitchen's record is
+also one for each message and day, so when a second device sends the same message its detail (cause, kind or step) takes
+the place of the first device's.
+
+**Health: Save refused** has the kind of save as its detail. It goes by the collection, the kind of write and which
+fields are there, never by what is in them (`saveKind()`). A save of several records is named by what the person did: a
+booking with its prep and order lines is `booking`, a drawing with its recipe is `drawing`. Records that only go along
+(the past day mark, a section tally, a batch label, an earlier version, an audit line) are named only on their own.
+
+| Kind | Kind | Kind | Kind |
+| --- | --- | --- | --- |
+| `prep line` | `prep tick` | `order line` | `wastage` |
+| `transfer` | `delivery` | `batch label` | `supplier order tick` |
+| `booking` | `cancellation clear` | `function sent` | `recipe` |
+| `drawing` | `minutes` | `minutes sign` | `guide` |
+| `ping` | `mail` | `to-do` | `team` |
+| `shift` | `section tally` | `close check` | `cleaning` |
+| `cooling` | `prep standard` | `drinks` | `suggestion` |
+| `setting` | `change mark` | `admin` | `other` |
+| `mixed` | | | |
+
+`change mark` is the note that a past day changed, or that the mail was opened. `mixed` is several unrelated kinds in one
+save, `other` a collection not on the list. Only the first refused kind of the day is kept on each device. The note does
+not say that a line was lost: a refused `section tally` leaves its prep line saved.
+
+**Health: Slow kitchen load** has the step the card was waiting for at 8 seconds as its detail:
+
+| Step | Waiting for |
+| --- | --- |
+| `clock` | the server's time (it gives up after 10 seconds) |
+| `files` | the database files |
+| `device sign-in` | the device's own Firebase sign-in |
+| `roster` | the names for the sign-in page |
+| `settings` | the kitchen's own settings, after the names |
+| `invalid setting` | nothing: the kitchen code kept on this device cannot be one, so the card never ends by itself |
+| `other` | none of these |
+
+The count starts with the loading card and goes on from Prep to Orders. It ends when the person leaves for a page that
+is not itself loading, and starts again when they come back, so time spent on Recipes is not counted. The words on the card keep their
+own time. A visit that another app, a lost signal or a lock broke is not counted. When the 8 seconds are looked at more
+than 3 seconds late, the device slept or stood still: nothing is noted and the count starts again.
+
+**Health: Kitchen opened later** follows only a Slow kitchen load kept in the log, in the same visit, once the page's own
+list (Prep, Orders, Wastage or Transfers) is up for the person signed in and the server has answered for it. The card
+going away, a list from the copy on the device, another page (Guides, Functions, Deliveries), a PIN box, the names, an error or no signal is not that. Without it nobody knows whether the kitchen opened: the person may have
+gone elsewhere, closed the book, or opened a page this does not follow. Its detail is always `opened in the same visit`.
+
 ## Service diagnostics
 
 The existing log also carries fixed Health events. A threshold crossing is a reason to investigate. It cannot establish that a particular person was locked out, a tap was wasted or data was lost.
@@ -56,7 +124,8 @@ The existing log also carries fixed Health events. A threshold crossing is a rea
 | Signal | Trigger |
 | --- | --- |
 | Book script or stylesheet did not load | Separate signals for local scripts and stylesheets. Ignore known offline failures. A network problem can also prevent a file loading. |
-| Slow startup or slow kitchen load | Record visible startup taking at least five seconds separately from a kitchen wait lasting eight seconds in the same visit. |
+| Slow startup or slow kitchen load | Record visible startup taking at least five seconds separately from a kitchen wait lasting eight seconds in the same visit, with the step it waited on (Fixed causes). |
+| Kitchen opened later | After a slow kitchen load, the page's list came up in the same visit (Fixed causes). |
 | Slow interaction | Two distinct clicks taking at least 500 ms in a minute on a browser with Event Timing. |
 | Slow save or save still waiting | Record a confirmation after at least eight seconds separately from no confirmation after 30 seconds. The same save may trigger both. |
 | Save refused, connection failure or other failure | Separate signals for ordinary foreground batches. Exclude quiet diagnostics, transactions and batches containing only background writes: activity, daily, view or miss tallies, and the marks a second device can be refused by design (April Fools started, Your season opened, a shift ping seen, Got it on a function card). One real write in the batch makes it count. A refusal because another device has just done the same thing is not counted either: the write is looked for once on the server (`alreadySo()`), and it counts unless every record is already so, apart from who and when. A return counts only while the loan is still open: one another device has returned or removed first does not. A refusal counts even if the page was behind another app when it came. A refused batch of more than three records always counts, except Mark all returned, which is looked at whole up to 30 items. When another device wrote some of the morning's rolled lines first, the rest roll again at once, so a line refused for good still counts. A refused minutes sign-off counts unless the server itself confirms the signature is there. Nothing counts after a lock or a change of person. |
@@ -66,7 +135,7 @@ The existing log also carries fixed Health events. A threshold crossing is a rea
 
 There is no tap trail. The phone keeps a short counter in memory. Samples contain fixed words and no typed text, page path or staff name in the detail. The existing private sender still attaches its normal role, writer, device and version metadata at upload. A sample during lockout stays local until the device has an authorised session and a connection. A phone which cannot recover, cannot start the logger or never reconnects may send nothing.
 
-Only the first sample of each kind per device and kitchen day is queued. All 13 kinds share a separate daily allowance of 13 successful record sends and 26 retained samples. Ordinary errors and events go first. The admin Error log reads the newest 300 records of both kinds together, so on a busy fortnight samples can push the oldest errors off that page. The only extra reads on the phone are the look after a refused save (`docs/firestore-usage.md`). There are no new endpoints or listeners. The original local limits below describe ordinary entries. Clearing local storage can lose unsent samples. A previous release ignores the detector and still understands event records.
+Only the first sample of each kind per device and kitchen day is queued. One the device could not store (full or blocked storage) does not count: the next of its kind tries once more. All 14 kinds share a separate daily allowance of 14 successful record sends and 28 retained samples. Ordinary errors and events go first. The admin Error log reads the newest 300 records of both kinds together, so on a busy fortnight samples can push the oldest errors off that page. The only extra reads on the phone are the look after a refused save (`docs/firestore-usage.md`). There are no new endpoints or listeners. The original local limits below describe ordinary entries. Clearing local storage can lose unsent samples. A previous release ignores the detector and still understands event records.
 
 The separate owner-side watch reads bounded diagnostic fields and daily speed buckets. It keeps recent classifications private. Do not use absence of reports as proof of normal service. Reproduce with synthetic data before assigning a repair. No automated changes to grants, PINs, records, or live releases.
 

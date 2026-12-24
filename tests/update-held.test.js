@@ -12,6 +12,8 @@ const go = async (p, hash) => { await p.evaluate(h => { location.hash = h; }, ha
 const at0 = p => p.evaluate(() => ({ same: !!window.__same, who: LK_PREP.state.who || '', access: LK_PREP.privateAccess(), locked: !!LK_PREP.workLock(), held: LK_PREP.blockedRecorder() || '', text: LK_PREP.state.text || '' }));
 const slip = p => p.evaluate(() => [...document.querySelectorAll('.p-toast-msg')].filter(e => e.getClientRects().length).map(e => e.textContent).join(' | '));
 const asked = async p => !!await p.$(ASK);
+// after a tap that updates at once the old page can go while it is asked: then no question is up (settled() looks at the new one next)
+const askedGoing = p => asked(p).catch(e => { if (!/context was destroyed/.test(e.message)) throw e; return false; });
 const tapUpdate = async p => { await p.locator(BTN).click(); await run(p, 500); };
 // the book opens itself again (window.__same is gone). The old page can go while it is asked: only then it is asked again
 const opened = async p => {
@@ -54,7 +56,7 @@ const notMe = async p => { if (!/^#\/prep/.test(await p.evaluate(() => location.
       await pin(p, 'sam'); const s = await at0(p); ok(s.access && s.who === 'sam' && s.text === WORDS, at + 'Sam\'s PIN brings the words back ' + JSON.stringify(s));
       if (!await p.isVisible(BTN).catch(() => false)) await strip(p); else await p.evaluate(() => LK_UPDATE.now());
       await run(p, 500); ok(await asked(p), at + 'and Update now asks Sam as usual'); await p.click('[data-update="discard"]');
-    } else { await notMe(p); const s = await at0(p); ok(!s.who && !s.locked && !s.text, at + 'Not me twice lets it go ' + JSON.stringify(s)); await tapUpdate(p); ok(!await asked(p), at + 'then Update now asks nothing'); }
+    } else { await notMe(p); const s = await at0(p); ok(!s.who && !s.locked && !s.text, at + 'Not me twice lets it go ' + JSON.stringify(s)); await tapUpdate(p); ok(!await askedGoing(p), at + 'then Update now asks nothing'); }
     await settled(p); ok(!(await at0(p)).same, at + 'and one tap updates the book');
   });
   await test('no name known', {}, async (p, at) => {
@@ -133,7 +135,7 @@ const notMe = async p => { if (!/^#\/prep/.test(await p.evaluate(() => location.
     await strip(p); await settled(p); const s = await at0(p); ok(a.same && a.locked && !s.same && s.locked && !s.access, at + 'the yes still counts at the next tap, and the screen stays locked ' + JSON.stringify(s));
   });
   await test('nothing held', {}, async (p, at) => {
-    await lock(p); await strip(p); ok(!await asked(p), at + 'no question'); await settled(p);
+    await lock(p); await strip(p); ok(!await askedGoing(p), at + 'no question'); await settled(p);
     const s = await at0(p); ok(!s.same && s.locked && !s.access && s.who === 'sam', at + 'the book updates and the screen is still locked ' + JSON.stringify(s));
   });
   await test('a change still being sent', {}, async (p, at) => {

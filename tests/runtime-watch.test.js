@@ -245,6 +245,7 @@ const waitHealth = (p, label) => L.waitFor(p, msg => Object.values(JSON.parse(lo
     } else {
       await waitHealth(p, 'Save refused');
       ok((await saves(p)).length === 1, 'a signature refused with none on the server is a failed save');
+      ok((await health(p, 'Save refused'))[0].stack === 'minutes sign', 'and its kind is a minutes sign-off');
     }
     await p.context().close();
   }
@@ -455,8 +456,8 @@ const waitHealth = (p, label) => L.waitFor(p, msg => Object.values(JSON.parse(lo
   await add(p, 'Synthetic refused prep line');
   await waitHealth(p, 'Save refused');
   const failures = await health(p, 'Save refused');
-  ok(failures.length === 1 && failures[0].stack === 'Save refused' && failures[0].page === '' &&
-    !/Synthetic refused/.test(JSON.stringify(failures)), 'a terminal Prep save refusal records only its fixed reason');
+  ok(failures.length === 1 && failures[0].stack === 'prep line' && failures[0].page === '' &&
+    !/Synthetic refused/.test(JSON.stringify(failures)), 'a terminal Prep save refusal records only its fixed kind');
   await p.evaluate(() => { window.__fake.deny = null; });
   await p.context().close();
 
@@ -507,7 +508,7 @@ const waitHealth = (p, label) => L.waitFor(p, msg => Object.values(JSON.parse(lo
       deliveries.push(list.map(x => x.msg));
       return list[0].msg.startsWith('Health: ') ? new Promise(resolve => { releaseHealth = resolve; }) : Promise.resolve();
     });
-    const kinds = ['Book stylesheet did not load', 'Book script did not load', 'Slow startup', 'Slow kitchen load', 'Save still waiting', 'Save refused', 'Save connection failure', 'Slow interaction', 'Repeated sign-in refusals', 'Save failed', 'Slow save', 'Prep add sheet reopened', 'Repeated tab returns'];
+    const kinds = ['Book stylesheet did not load', 'Book script did not load', 'Slow startup', 'Slow kitchen load', 'Kitchen opened later', 'Save still waiting', 'Save refused', 'Save connection failure', 'Slow interaction', 'Repeated sign-in refusals', 'Save failed', 'Slow save', 'Prep add sheet reopened', 'Repeated tab returns'];
     for (const kind of kinds) for (let repeat = 0; repeat < 5; repeat++) LK_ERR.event('Health: ' + kind, 'test detail');
     LK_ERR.flush();
     for (let i = 0; i < 15; i++) LK_ERR.event('Normal event ' + String.fromCharCode(65 + i));
@@ -516,7 +517,7 @@ const waitHealth = (p, label) => L.waitFor(p, msg => Object.values(JSON.parse(lo
     releaseHealth();
     return { deliveries, stats: LK_ERR.stats(), count: records.filter(x => x.msg.startsWith('Health: ')).map(x => x.n) };
   });
-  ok(limits.count.length === 13 && limits.count.every(n => n === 1) && limits.stats.events === 15, 'health repeats are capped and preserve all 15 ordinary event slots');
+  ok(limits.count.length === 14 && limits.count.every(n => n === 1) && limits.stats.events === 15, 'health repeats are capped and preserve all 15 ordinary event slots');
   ok(limits.deliveries.length === 2 && limits.deliveries[0].length === 5 &&
     limits.deliveries[1].every(msg => msg.startsWith('Normal event ')), 'a health batch in flight does not delay normal events');
   await p.context().close();
