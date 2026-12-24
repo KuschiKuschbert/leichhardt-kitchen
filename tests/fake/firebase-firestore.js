@@ -536,6 +536,8 @@ function applyOp(o, stamp) {
   store[k] = out;
 }
 function finishOps(ops) {
+  // __fake.mute = /regex/: a write that never reaches the server and is never answered (no signal, or a dropped connection)
+  if (window.__fake.mute && ops.some(o => window.__fake.mute.test(key(o.ref.path)))) return new Promise(() => {});
   if (window.__fake.mode === 'deny' || window.__fake.deny && ops.some(o => window.__fake.deny.test(key(o.ref.path)))) return Promise.reject({ code: 'permission-denied', message: 'Missing or insufficient permissions.' });   // the real refusal carries Firebase's own words, which a page must never show
   if (window.__fake.mode === 'fail') return Promise.reject({ code: 'unavailable' });
   if (ops.length) ruleBill('write', ops[0].ref);   // one request, however many records it writes
