@@ -221,6 +221,7 @@ async function start() {
    o.denyReads        a regex source: getDocs is refused (permission-denied) for the collections that match
    o.exhausted        a regex source: every read and listener on the paths that match is refused with resource-exhausted,
                       like the free plan's 50,000 reads a day used up (5 Nov 2026)
+   o.sessBefore       the kept session was saved by a book from before 24 Dec 2026 (tests/lock-reload.test.js)
    o.cold             a regex source: no signal for the paths that match, the way the book's memory cache answers it
                       (__fake.cold in tests/fake/firebase-firestore.js); with fakeMode 'hold' writes wait too.
                       __fake.warm() in the page brings the signal back
@@ -307,7 +308,7 @@ async function open(browser, hash, o) {
     'lk.prep.pin': o.noPin ? '' : PIN,
     'lk.prep.who': who || '',
     'lk.prep.tok': who && o.oldTok ? who + ':' + sha('lk:' + who + ':' + pins[who]) : '',
-    'lk.prep.sess': sess ? JSON.stringify({ v: 2, by: who, exp, uid, pinAt, issuedAt, mode }) : '',
+    'lk.prep.sess': sess ? JSON.stringify({ v: 2, by: who, exp, uid, pinAt, issuedAt, mode, holds: o.sessBefore ? undefined : 1 }) : '',
     'lk.prep.seen': String(clock),   // on the phone's clock, like the idle check
     'lk.settings.v1': JSON.stringify(Object.assign({ installNo: true }, o.settings || {})),
     'lk.seasonal.v1': JSON.stringify(o.seasonal || { selection: 'off' }),
